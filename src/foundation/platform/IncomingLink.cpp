@@ -4,6 +4,7 @@
 #include "common/PbrCompat.h"
 
 #include <cctype>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
@@ -53,13 +54,19 @@ bool IncomingLink::DeliverIfCardFile(const std::string& path) {
   if (extension != ".ppcard") {
     return false;
   }
+  constexpr std::uintmax_t kMaxCardFileBytes = 128 * 1024; // pp-specs CARD.md: a card file is at most 128 KiB
+  std::error_code size_error;
+  const std::uintmax_t size = std::filesystem::file_size(path, size_error);
+  if (size_error || size > kMaxCardFileBytes) {
+    return false; // too large to be a card: never read whole
+  }
   std::ifstream in(path, std::ios::binary);
   if (!in) {
     return false;
   }
   std::string text((std::istreambuf_iterator<char>(in)), {});
-  if (text.size() > 128 * 1024) {
-    return false;
+  if (text.size() > kMaxCardFileBytes) {
+    return false; // grew while read
   }
   Deliver(std::move(text));
   return true;

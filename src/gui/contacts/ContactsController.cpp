@@ -1,7 +1,6 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
-#include "common/Utilities.h"
 #include "gui/contacts/ContactsController.h"
 #include "feature/presenters/ContactCardShare.h"
 #include "foundation/data/SessionStore.h"
@@ -3434,10 +3433,18 @@ void ContactsController::OnShareCardFile(const ShareAnchor anchor) {
     }
     file = *made;
   }
-  std::error_code ignored;
-  const std::filesystem::path path =
-      std::filesystem::temp_directory_path(ignored) / ("pp-card-" + std::to_string(pp::util::NowUnixMs()) + ".ppcard");
-  if (ignored || !(std::ofstream(path, std::ios::binary) << file)) {
+  // One folder holding the card being shared: the one before goes (the share sheet has read it by now), so cards do
+  // not gather in the temporary folder. The file is named for its person, as the receiver sees it.
+  std::error_code fs_error;
+  const std::filesystem::path dir = std::filesystem::temp_directory_path(fs_error) / "pp-card-share";
+  if (!fs_error) {
+    std::filesystem::remove_all(dir, fs_error);
+    fs_error.clear();
+    std::filesystem::create_directories(dir, fs_error);
+  }
+  const std::string file_name = CardFileNameFor(qr_name_.c_str());
+  const std::filesystem::path path = dir / std::filesystem::path(std::u8string(file_name.begin(), file_name.end()));
+  if (fs_error || !(std::ofstream(path, std::ios::binary) << file)) {
     ShowToast(Tr("contacts.qr.share_failed"));
     return;
   }
