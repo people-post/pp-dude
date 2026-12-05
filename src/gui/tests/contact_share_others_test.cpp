@@ -35,8 +35,8 @@ protected:
     full.id = "c-full";
     full.local.display_name = "Mom (private remark)";
     full.remote.nickname = "Alice";
-    full.remote.ids = {{mesh::ContactIdKind::Account, "account:abc", true},
-                       {mesh::ContactIdKind::PeerId, "QmPhone", true}};
+    full.remote.ids = {{mesh::ContactIdKind::Account, "account:9d3EU8gt4eIIZlWbS00RBjumgCZGW2N941KXcEg_J-0", true},
+                       {mesh::ContactIdKind::PeerId, "QmfEcsN7RkVPFm7Q16sG5vG2eJBD6yKMML8Qsdb63m46ST", true}};
     SyncContactMirrors(full);
     contacts_["c-full"] = full;
     Contact device_only;
@@ -103,15 +103,15 @@ TEST_F(ContactShareOthersTest, TheAccountTextNamesTheFriendByHisOwnNicknameNever
   controller_.OnSelectContact("c-full");
   const std::string text = controller_.FriendShareText();
   EXPECT_NE(text.find("Alice"), std::string::npos);
-  EXPECT_NE(text.find("account:abc"), std::string::npos);
+  EXPECT_NE(text.find("account:9d3EU8gt4eIIZlWbS00RBjumgCZGW2N941KXcEg_J-0"), std::string::npos);
   EXPECT_NE(text.find("Alice's PP account"), std::string::npos) << "says whose account it is, not 'my'";
   EXPECT_EQ(text.find("Mom"), std::string::npos);
   EXPECT_EQ(text.find("My PP account"), std::string::npos);
   auto locator = FindContactLocator(text);
   ASSERT_TRUE(locator) << locator.error().message;
-  EXPECT_EQ(locator->account_id, "account:abc");
+  EXPECT_EQ(locator->account_id, "account:9d3EU8gt4eIIZlWbS00RBjumgCZGW2N941KXcEg_J-0");
   EXPECT_EQ(locator->nickname, "Alice");
-  EXPECT_EQ(locator->devices, std::vector<std::string>{"QmPhone"});
+  EXPECT_EQ(locator->devices, std::vector<std::string>{"QmfEcsN7RkVPFm7Q16sG5vG2eJBD6yKMML8Qsdb63m46ST"});
 }
 
 TEST_F(ContactShareOthersTest, TheSheetOffersOnlyWhatCanWork) {
@@ -131,7 +131,7 @@ TEST_F(ContactShareOthersTest, TheQrChoiceOpensTheFriendsCodeAndMineAfterItShows
   EXPECT_EQ(controller_.QrPageName(), "Alice") << "his own nickname, not the remark";
   auto locator = FindContactLocator(controller_.QrPageLocator());
   ASSERT_TRUE(locator);
-  EXPECT_EQ(locator->account_id, "account:abc");
+  EXPECT_EQ(locator->account_id, "account:9d3EU8gt4eIIZlWbS00RBjumgCZGW2N941KXcEg_J-0");
   EXPECT_EQ(locator->nickname, "Alice");
 
   controller_.OpenMyQr();

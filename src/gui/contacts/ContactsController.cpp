@@ -1,4 +1,7 @@
+#include <filesystem>
+#include <fstream>
 #include <stdexcept>
+#include "common/Utilities.h"
 #include "gui/contacts/ContactsController.h"
 #include "feature/presenters/ContactCardShare.h"
 #include "foundation/data/SessionStore.h"
@@ -25,6 +28,8 @@
 #include "common/thread/ThreadTypes.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/CardKeys.h"
+#include "core/people/card/Card.h"
+#include "foundation/platform/PlatformShareFile.h"
 #include "core/people/ContactJson.h"
 #include "core/people/ContactTypes.h"
 #include "common/runtime/AppRuntime.h"
@@ -673,6 +678,7 @@ bool ContactsController::RegisterModel(ui::Context* context) {
         ctor.Bind("qr_name", &controller.qr_name_);
         ctor.Bind("qr_hint", &controller.qr_hint_);
         ctor.Bind("qr_can_share", &controller.qr_can_share_);
+        ctor.Bind("qr_can_share_file", &controller.qr_can_share_file_);
         ctor.Bind("qr_save_label", &controller.qr_save_label_);
         ctor.Bind("can_scan", &controller.can_scan_);
         ctor.Bind("can_new_group", &controller.can_new_group_);
@@ -705,6 +711,8 @@ bool ContactsController::RegisterModel(ui::Context* context) {
         });
         ctor.BindEventCallback("share_qr_image",
                                DataEventAt([this](ui::Event& ev) { OnShareQrImage(ShareAnchorFromEvent(ev)); }));
+        ctor.BindEventCallback("share_card_file",
+                               DataEventAt([this](ui::Event& ev) { OnShareCardFile(ShareAnchorFromEvent(ev)); }));
         ctor.BindEventCallback("save_qr_image", DataEvent<>([this]() { OnSaveQrImage(); }));
         ctor.BindEventCallback("toggle_trust_friendly", &ContactsController::ToggleTrustFriendlyCallback);
         ctor.BindEventCallback("tap_contact_avatar", DataEvent<>([this]() { OnTapAvatar(); }));
@@ -2151,18 +2159,20 @@ void ContactsController::AskToAddInvite(const std::string& link, const bool show
     return;
   }
   const std::string name = locator->nickname.empty() ? locator->account_id : locator->nickname;
-  auto ask = [this, link, name, account_id = locator->account_id, show_contacts_tab]() {
-    ShowConfirm(Tr("contacts.invite.open_title"),
-                Tr("contacts.invite.open_body", {{"name", name}, {"account", account_id}}),
-                [this, link, show_contacts_tab](const bool ok) {
-                  if (!ok) {
-                    return;
-                  }
-                  if (show_contacts_tab && shell_navigation_.select_nav_tab) {
-                    shell_navigation_.select_nav_tab(NavTab::Contacts);
-                  }
-                  AddContactByQuery(link);
-                });
+  std::string body = Tr("contacts.invite.open_body", {{"name", name}, {"account", locator->account_id}});
+  if (auto fingerprint = AccountIdFingerprint(locator->account_id)) {
+    body += "\n" + Tr("contacts.invite.fingerprint", {{"fingerprint", *fingerprint}});
+  }
+  auto ask = [this, link, body, show_contacts_tab]() {
+    ShowConfirm(Tr("contacts.invite.open_title"), body, [this, link, show_contacts_tab](const bool ok) {
+      if (!ok) {
+        return;
+      }
+      if (show_contacts_tab && shell_navigation_.select_nav_tab) {
+        shell_navigation_.select_nav_tab(NavTab::Contacts);
+      }
+      AddContactByQuery(link);
+    });
   };
   if (!unlock_ensure_.ensure_unlocked) {
     ask();
@@ -3349,12 +3359,14 @@ void ContactsController::OpenQrPage(const QrOwner owner, const std::string& name
     ReportQrShown(shape, display);
   }
   qr_can_share_ = static_cast<bool>(account_ports_.share_image);
+  qr_can_share_file_ = PlatformCanShareFile() && !locator.empty();
   const ImageSaveKind kind = account_ports_.save_image ? account_ports_.save_image_kind : ImageSaveKind::None;
   qr_save_label_ = kind == ImageSaveKind::Photos ? Tr("contacts.qr.save_photos").c_str()
                    : kind == ImageSaveKind::File ? Tr("contacts.qr.save_file").c_str()
                                                  : "";
   auto& host = DataModelHost::Instance();
-  for (const char* var : {"my_qr_svg_rml", "qr_size", "qr_name", "qr_hint", "qr_can_share", "qr_save_label"}) {
+  for (const char* var :
+       {"my_qr_svg_rml", "qr_size", "qr_name", "qr_hint", "qr_can_share", "qr_can_share_file", "qr_save_label"}) {
     host.Dirty("contacts", var);
   }
   if (my_qr_open_ || !shell_navigation_.push_layer) {
@@ -3402,6 +3414,34 @@ void ContactsController::OnShareQrImage(const ShareAnchor anchor) {
     return;
   }
   if (!account_ports_.share_image(*png, anchor)) {
+    ShowToast(Tr("contacts.qr.share_failed"));
+  }
+}
+
+void ContactsController::OnShareCardFile(const ShareAnchor anchor) {
+  std::string file;
+  if (qr_owner_ == QrOwner::Mine && account_ports_.own_card_file) {
+    if (auto made = account_ports_.own_card_file()) {
+      file = *made;
+    }
+  }
+  if (file.empty()) {
+    auto locator = FindContactLocator(qr_locator_);
+    auto made = locator ? ContactCardFile(*locator) : Roe<std::string>(locator.error());
+    if (!made) {
+      ShowToast(Tr("contacts.qr.share_failed"));
+      return;
+    }
+    file = *made;
+  }
+  std::error_code ignored;
+  const std::filesystem::path path =
+      std::filesystem::temp_directory_path(ignored) / ("pp-card-" + std::to_string(pp::util::NowUnixMs()) + ".ppcard");
+  if (ignored || !(std::ofstream(path, std::ios::binary) << file)) {
+    ShowToast(Tr("contacts.qr.share_failed"));
+    return;
+  }
+  if (!PlatformShareFile(Backend::GetWindow(), path.string(), "application/json", anchor)) {
     ShowToast(Tr("contacts.qr.share_failed"));
   }
 }

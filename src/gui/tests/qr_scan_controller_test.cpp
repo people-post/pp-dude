@@ -379,6 +379,9 @@ TEST(ContactQrScanTest, ACardsQrCodeAsksBeforeAdding) {
   ASSERT_TRUE(confirmation);
   EXPECT_NE(message.find("Alice Chen"), std::string::npos) << message;
   EXPECT_NE(message.find(account), std::string::npos) << message;
+  auto fingerprint = AccountIdFingerprint(account);
+  ASSERT_TRUE(fingerprint) << fingerprint.error().message;
+  EXPECT_NE(message.find(*fingerprint), std::string::npos) << message;
   EXPECT_TRUE(added.empty()) << "nothing before the answer";
   confirmation(true);
   EXPECT_EQ(added, std::vector<std::string>{text});

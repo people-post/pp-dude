@@ -4,6 +4,8 @@
 #include "common/PbrCompat.h"
 
 #include <cctype>
+#include <filesystem>
+#include <fstream>
 #include <mutex>
 #include <utility>
 #include <vector>
@@ -40,6 +42,26 @@ bool IncomingLink::LooksLikeLink(const std::string_view text) {
       return false;
     }
   }
+  return true;
+}
+
+bool IncomingLink::DeliverIfCardFile(const std::string& path) {
+  std::string extension = std::filesystem::path(path).extension().string();
+  for (char& c : extension) {
+    c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  }
+  if (extension != ".ppcard") {
+    return false;
+  }
+  std::ifstream in(path, std::ios::binary);
+  if (!in) {
+    return false;
+  }
+  std::string text((std::istreambuf_iterator<char>(in)), {});
+  if (text.size() > 128 * 1024) {
+    return false;
+  }
+  Deliver(std::move(text));
   return true;
 }
 

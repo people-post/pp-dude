@@ -1627,6 +1627,7 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   });
   contacts_->BindAccountPorts(ContactsAccountPorts{
       .load_identity = [&facade]() { return facade.LoadProfileIdentityView(); },
+      .own_card_file = [&facade]() { return facade.OwnContactCardFile(); },
       .share_image = PlatformCanShareImage() ? std::function<bool(const std::vector<uint8_t>&, ShareAnchor)>(
                                                    [](const std::vector<uint8_t>& png, const ShareAnchor at) {
                                                      return PlatformShareImage(Backend::GetWindow(), png, at);
