@@ -280,13 +280,23 @@ relay directory, and accepts it only for that `account_id`. Listed devices are h
   is only the inviter's word, as a card's is: it names whom the first send is for, never a pin of ours.
 
 - **Sharing:** the invite text (*Me → Profile → Invite*, and the share at the end of onboarding) ends
-  with the locator line, so pasting the whole message works.
+  with the card's text form, so pasting the whole message works. The QR page can also share the `.ppcard` file, which
+  carries this account's card.
+- **A card** (`pp-card-v1:` and `.ppcard`, pp-specs [CARD.md](https://github.com/people-post/pp-specs/blob/main/contracts/sharing/CARD.md),
+  cards step 5) is what this app writes, and what it reads wherever a locator is (`FindContactLocator`). The text form
+  is read first when the text holds both: its first `messaging` entry is the locator, the card's `name` its nickname
+  (a hint, as a locator's), its `device` hints its devices and its first `relay` hint its `relay`; a `node_relay` hint
+  is not kept. A `.ppcard` file is read the same way, and when its account card checks out the nickname shown is that
+  card's. A card with no `messaging` entry names no one to add, and a locator beside it is read instead. Adding asks
+  with the name and the Account ID's fingerprint. The app registers the `pp-card-v1` scheme and the `.ppcard`
+  extension beside the locator's scheme. The locator is still read, and no longer written: 1.1.0 reads the card
+  (the range rule; this writer ships in the release after it).
 - **Adding:** *Add contact* finds a locator anywhere in pasted text (`FindContactLocator`). The person is
   added at once under the locator's nickname; the card is fetched from the listed devices (each reached
   through the mesh if no link is up), then from the locator's `relay` (the card the account registered there,
   `GET /users/by-account`), then the directory. With neither answering the contact stays and
   the user is told they can write once a device is reachable; keys are then resolved as below.
-- **QR code:** *Me → Profile → QR code* shows the locator as a QR code on Mac, iOS and Android
+- **QR code:** *Me → Profile → QR code* shows the card's text form as a QR code on Mac, iOS and Android
   (`lib/ui/QrSvg`, vendored qrcodegen; dark on white whatever the theme).
 - **Link:** the locator is itself a URI, and the app registers its scheme `pp-browser-contact-v1` (iOS /
   macOS `CFBundleURLTypes`, an Android `VIEW` intent filter; a desktop launcher passes it as an argument).

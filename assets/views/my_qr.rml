@@ -9,9 +9,11 @@
     </div>
     <p class="qr-name">{{qr_name}}</p>
     <p class="qr-hint">{{qr_hint}}</p>
-    <div class="qr-actions" data-style-width="qr_size" data-if="qr_can_share || qr_save_label != ''">
+    <div class="qr-actions" data-style-width="qr_size" data-if="qr_can_share || qr_can_share_file || qr_save_label != ''">
       <button class="btn btn-primary qr-action" type="button" data-if="qr_can_share"
               data-event-click="share_qr_image()">{{i18n:contacts.qr.share}}</button>
+      <button class="btn btn-secondary qr-action" type="button" data-if="qr_can_share_file"
+              data-event-click="share_card_file()">{{i18n:contacts.qr.share_file}}</button>
       <button class="btn btn-secondary qr-action" type="button" data-if="qr_save_label != ''"
               data-event-click="save_qr_image()">{{qr_save_label}}</button>
     </div>

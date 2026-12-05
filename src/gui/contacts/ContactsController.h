@@ -409,6 +409,7 @@ public:
   std::string QrPageName() const { return qr_name_.c_str(); }
   /** Which buttons the page shows (tests): the share button, and the save button's words (empty: hidden). */
   bool QrPageCanShare() const { return qr_can_share_; }
+  bool QrPageCanShareFile() const { return qr_can_share_file_; }
   std::string QrPageSaveLabel() const { return qr_save_label_.c_str(); }
   /** The selected friend's QR code in the same page (his own nickname under it); a toast when he has no account. */
   void OpenSelectedFriendQr();
@@ -418,8 +419,9 @@ public:
   std::string FriendShareText() const;
   /** Share it through the system sheet; copied with a pill where there is none. */
   void OnShareFriendAccount();
-  /** The QR page's buttons: the picture through the system sheet, or saved (photos / a file). */
+  /** The QR page's buttons: the picture through the system sheet, the `.ppcard` file, or saved (photos / a file). */
   void OnShareQrImage(ShareAnchor anchor);
+  void OnShareCardFile(ShareAnchor anchor);
   void OnSaveQrImage();
   /** What a finished save says (UI thread): a pill for saved / not allowed / failed, nothing for a cancel. */
   void OnQrImageSaved(ImageSaveResult result);
@@ -669,6 +671,7 @@ private:
   ui::String qr_name_;
   ui::String qr_hint_;
   bool qr_can_share_ = false;
+  bool qr_can_share_file_ = false;
   /** The second button's words ("Save to Photos", "Save image…"); empty: not shown. */
   ui::String qr_save_label_;
   int my_qr_layer_id_ = -1;

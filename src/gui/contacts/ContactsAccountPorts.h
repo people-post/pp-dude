@@ -13,6 +13,8 @@ namespace pbr {
 /** This device's own account, for the phone Add contact sheet's "my account" card, QR code and invite. */
 struct ContactsAccountPorts {
   std::function<ProfileIdentityView()> load_identity;
+  /** This account's `.ppcard` (the file form, with the account card). Empty where the page does not share a file. */
+  std::function<Roe<std::string>()> own_card_file;
   /** The QR page's "Share" button: the system sheet for a picture (PNG from memory); empty where there is none. */
   std::function<bool(const std::vector<uint8_t>& png, ShareAnchor anchor)> share_image;
   /** The QR page's second button: what saving does here (nothing: the button is hidden) and how. */
