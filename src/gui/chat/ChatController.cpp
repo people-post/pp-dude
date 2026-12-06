@@ -114,7 +114,7 @@
 #include "common/Utilities.h"
 #include "core/base/StartupTiming.h"
 #include "foundation/platform/ui/RmlUi_Backend.h"
-#include "conversation/GroupTypes.h"
+#include "conversation/types/GroupTypes.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/ContactIdentity.h"
 #include "core/people/ContactTypes.h"

@@ -55,7 +55,7 @@
 #include "foundation/i18n/LocalizationService.h"
 #include "lib/media/MediaDeviceArbiter.h"
 #include "delivery/ChatPayloadValidator.h"
-#include "delivery/IPeerSessionStore.h"
+#include "delivery/types/IPeerSessionStore.h"
 #include "lib/storage/SqliteCallSessionStore.h"
 #include "gui/ChatStoreRecovery.h"
 #include "lib/storage/SqliteChatDbLadders.h"

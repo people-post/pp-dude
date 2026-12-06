@@ -23,7 +23,7 @@
 #include "foundation/platform/ILocalNotifier.h"
 #include "common/Utilities.h"
 #include "conversation/GroupRosterSync.h"
-#include "conversation/GroupTypes.h"
+#include "conversation/types/GroupTypes.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/ContactIdentity.h"
 #include "delivery/DirectChatTargetFromContact.h"

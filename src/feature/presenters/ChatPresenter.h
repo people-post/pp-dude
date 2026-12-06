@@ -12,7 +12,7 @@
 #include "feature/presenters/SendMark.h"
 #include "feature/presenters/SessionMenu.h"
 #include "delivery/DeliveryNotice.h"
-#include "conversation/GroupTypes.h"
+#include "conversation/types/GroupTypes.h"
 #include "messaging/types/IThreadLocalPrefsStore.h"
 #include "messaging/TranscriptAssembly.h"
 #include "core/people/PeerDisplayLabel.h"

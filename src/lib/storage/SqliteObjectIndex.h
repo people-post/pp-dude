@@ -1,6 +1,6 @@
 #pragma once
 
-#include "content/IObjectIndex.h"
+#include "content/types/IObjectIndex.h"
 
 #include "common/Error.h"
 #include "common/PbrCompat.h"

@@ -7,7 +7,7 @@
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
 #include "messaging/AttachmentDownloadPolicy.h"
-#include "conversation/GroupTypes.h"
+#include "conversation/types/GroupTypes.h"
 
 namespace pbr {
 
