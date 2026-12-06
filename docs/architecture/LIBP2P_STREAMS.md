@@ -152,7 +152,7 @@ Rejected unless `allow_empty_body` (media-relay may allow empty). Empty control 
 
 | Concern | Location |
 |---------|----------|
-| Limits | `capabilities/delivery/src/common/chat/MessagingLimits.h` |
+| Limits | `modules/delivery/types/MessagingLimits.h` |
 
 ## Design notes
 

@@ -255,6 +255,26 @@ def fix_forward_declarations(files: list[Path], name: str) -> None:
         path.write_text(text, encoding="utf-8", errors="surrogateescape")
 
 
+def rewrite_source_paths(files: list[Path], name: str, spec: dict) -> None:
+    """Paths to the moved folders in tests that read sources, scripts and docs (`capabilities/<name>/src/lib/<name>/`
+    → `modules/<name>/`)."""
+    pairs = []
+    for old, new in spec["dirs"]:
+        pairs.append((f"capabilities/{name}/src/{old}", f"modules/{name}/{new}".rstrip("/")))
+    pairs.append((f"capabilities/{name}/src", f"modules/{name}"))
+    for path in files:
+        if not path.exists() or path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm", ".py", ".sh", ".md", ".yml"}:
+            continue
+        if path.name == "move_to_module.py":
+            continue
+        text = path.read_text(encoding="utf-8", errors="surrogateescape")
+        new = text
+        for old, replacement in pairs:
+            new = new.replace(old, replacement)
+        if new != text:
+            path.write_text(new, encoding="utf-8", errors="surrogateescape")
+
+
 def bridge_for_app(name: str) -> None:
     """pbr code (the app, the capabilities not moved yet) reads the module's names as before."""
     path = ROOT / "compat" / "common" / "PbrCompat.h"
@@ -285,6 +305,7 @@ def main(argv: list[str]) -> int:
     rename_targets(files, spec["targets"])
     rewrite_paths([p for p in files if "scripts/dev/move_to_module.py" not in str(p)], name)
     fix_forward_declarations(tracked_files(), name)
+    rewrite_source_paths(tracked_files(), name, spec)
     bridge_for_app(name)
     git("add", "-A")
     print(f"modules/{name}: {len(moved)} files moved; write modules/{name}/CMakeLists.txt and its tests/ by hand")

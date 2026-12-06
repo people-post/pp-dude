@@ -43,22 +43,22 @@ void ExpectOnlyPublishedReads(const std::string& body, const std::string& where)
 }
 
 TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsWhatTheLanePublished) {
-  const std::string caps = std::string(PP_SOURCE_DIR) + "/capabilities/";
+  const std::string root = std::string(PP_SOURCE_DIR) + "/";
   for (const auto& [file, function] : {
-           std::pair<const char*, const char*>{"messaging/src/domain/attachments/AmpChatBlobTransport.cpp",
+           std::pair<const char*, const char*>{"capabilities/messaging/src/domain/attachments/AmpChatBlobTransport.cpp",
                                                "bool AmpChatBlobTransport::IsPeerReachable("},
-           {"messaging/src/feature/conversations/AmpChatHistoryTransport.cpp",
+           {"capabilities/messaging/src/feature/conversations/AmpChatHistoryTransport.cpp",
             "bool AmpChatHistoryTransport::IsPeerReachable("},
-           {"broadcast/src/feature/broadcast/AmpBroadcastTransport.cpp",
+           {"capabilities/broadcast/src/feature/broadcast/AmpBroadcastTransport.cpp",
             "bool AmpBroadcastTransport::IsPeerReachable("},
-           {"broadcast/src/feature/broadcast/AmpPeerAnnounceTransport.cpp",
+           {"capabilities/broadcast/src/feature/broadcast/AmpPeerAnnounceTransport.cpp",
             "bool AmpPeerAnnounceTransport::IsPeerReachable("},
-           {"broadcast/src/feature/broadcast/AmpBroadcastRpcClient.cpp", "bool IsPeerReachable(const State& state"},
-           {"delivery/src/domain/delivery/AmpDirectChatTransport.cpp",
-            "std::string AmpDirectChatTransport::ReachableKey("},
-           {"delivery/src/domain/delivery/AmpDirectChatTransport.cpp", "bool AmpDirectChatTransport::IsPeerConnected("},
+           {"capabilities/broadcast/src/feature/broadcast/AmpBroadcastRpcClient.cpp",
+            "bool IsPeerReachable(const State& state"},
+           {"modules/delivery/AmpDirectChatTransport.cpp", "std::string AmpDirectChatTransport::ReachableKey("},
+           {"modules/delivery/AmpDirectChatTransport.cpp", "bool AmpDirectChatTransport::IsPeerConnected("},
        }) {
-    ExpectOnlyPublishedReads(Body(ReadFile(caps + file), function), function);
+    ExpectOnlyPublishedReads(Body(ReadFile(root + file), function), function);
   }
 }
 
@@ -101,9 +101,8 @@ TEST(SendPathIoLockWiringTest, ACallsCountersReadThePublishedStats) {
 
 TEST(SendPathIoLockWiringTest, AContactsRegistrationReadsThePublishedAddress) {
   // RegisterContactEndpoints runs from the UI thread (after a reachability update) and per contact.
-  const std::string body =
-      Body(ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/delivery/src/feature/delivery/PeerAccess.cpp"),
-           "void PeerAccess::RegisterContactEndpoints(");
+  const std::string body = Body(ReadFile(std::string(PP_SOURCE_DIR) + "/modules/delivery/hub/PeerAccess.cpp"),
+                                "void PeerAccess::RegisterContactEndpoints(");
   ASSERT_FALSE(body.empty()) << "RegisterContactEndpoints not found";
   EXPECT_NE(body.find("PublishedPreferredMultiaddr("), std::string::npos);
   EXPECT_EQ(body.find("->PreferredMultiaddr("), std::string::npos) << "the live read takes the io lock";
