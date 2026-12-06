@@ -43,7 +43,6 @@ struct ThreadMessage;
 
 namespace pbr {
 
-
 /** The messaging calls the card flows make, from the facade (every one of them set). */
 ContactCardPorts FacadeContactCardPorts(ConversationsFacade* facade);
 

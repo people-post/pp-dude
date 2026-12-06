@@ -72,7 +72,6 @@ struct MessagingPeoplePickerPorts {
       dispatch_action_async;
 };
 
-
 MessagingPeoplePickerPorts MakeMessagingPeoplePickerPorts(ConversationsHub& hub);
 
 } // namespace pbr

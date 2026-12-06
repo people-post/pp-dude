@@ -361,12 +361,12 @@ namespace pp::account {}
 namespace pp::messaging {}
 namespace pbr {
 using namespace ::pp::core;
-using namespace ::pp::messaging; // modules/messaging (CR030 step 3)
-using namespace ::pp::account; // modules/account (CR030 step 3)
+using namespace ::pp::messaging;    // modules/messaging (CR030 step 3)
+using namespace ::pp::account;      // modules/account (CR030 step 3)
 using namespace ::pp::conversation; // modules/conversation (CR030 step 3)
-using namespace ::pp::pricing; // modules/pricing (CR030 step 3)
-using namespace ::pp::delivery; // modules/delivery (CR030 step 3)
-using namespace ::pp::content; // modules/content (CR030 step 3)
+using namespace ::pp::pricing;      // modules/pricing (CR030 step 3)
+using namespace ::pp::delivery;     // modules/delivery (CR030 step 3)
+using namespace ::pp::content;      // modules/content (CR030 step 3)
 
 // `using namespace` does not make `pbr::Name`. These do, until a module moves (CS006).
 namespace Err = ::pp::core::Err;

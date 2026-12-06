@@ -16,7 +16,6 @@ class IThreadStore;
 
 namespace pbr {
 
-
 /** Read-only agent turn chrome for chat UI binding. */
 struct AgentView {
   bool configured = false;

@@ -22,7 +22,6 @@ class ConversationsHub;
 
 namespace pbr {
 
-
 /**
  * Fixed fake data for the UI demo app (kUiDemoBuild, DEV/PLAN-ui-demo-data.md): 12 contacts, 10 direct chats and one
  * unread chat with someone who is not a contact, 2 groups and one AI chat, so every screen can be compared with the design with long names, long messages, unread counts,

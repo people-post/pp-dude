@@ -23,7 +23,7 @@ import os
 import re
 import subprocess
 
-# One tag per capability folder (capabilities/<name>/, CTest label capability:<name>, build.yml's `changes`
+# One tag per capability folder (capabilities/<name>/ or modules/<name>/, CTest label capability:<name>, build.yml's `changes`
 # filters). The base (capabilities/base) is below all of them and has no tag: a change there picks everything.
 CAPABILITY_TAGS = {
     "product": "the product base both apps use (capabilities/product): backends, paths, profiles, the build's identity",
@@ -101,7 +101,8 @@ def above(capability):
     return {c for c in BELOW if c == capability or capability in below(c)}
 
 
-# Path → tags, first match wins (fnmatch: `*` crosses `/`). `capabilities/<x>/*` is the one rule with a variable:
+# Path → tags, first match wins (fnmatch: `*` crosses `/`). `capabilities/<x>/*` (or `modules/<x>/*`, a capability that
+# moved there: capability-repos CR030) is the one rule with a variable:
 # x and the capabilities above it. A path in no rule picks everything (unknown is not safe to skip).
 PATH_RULES = [
     # The lab itself: its driver, its stack and its probe.
@@ -119,7 +120,7 @@ PATH_RULES = [
       ".exmaple-config.json"), NONE, "other platforms, tooling and CI (not on the lab's Linux build)"),
     (("capabilities/base/*", "capabilities/product/*", "cmake/*", "CMakeLists.txt", "src/CMakeLists.txt", "third_party/*"), ALL,
      "the base, the build and the pinned libraries (pp-cpp-*)"),
-    (("capabilities/*",), "capability", "a capability folder: it and the capabilities above it"),
+    (("capabilities/*", "modules/*"), "capability", "a capability folder: it and the capabilities above it"),
     (("src/feature/*", "src/foundation/*", "src/lib/storage/*", "src/domain/*", "src/app/Bootstrap.*"), ALL,
      "the app stack pp-app-probe runs (ProductStack, presenters, storage, config)"),
     # pp-node itself (its code, packaging and NAT gateways) is pp-node's (people-post/pp-node): it changes here by

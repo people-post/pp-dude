@@ -18,7 +18,6 @@ class RelayAccess;
 
 namespace pbr {
 
-
 /**
  * The Brief LLM token's renewal: the app's AI credential (capability-repos CR007: AI is the app's; CR029 move 2d), kept
  * by the profile session. The assistant reads the token from the profile's identity and takes a renewed one (the

@@ -26,7 +26,6 @@ class ConversationsFacade;
 
 namespace pbr {
 
-
 /**
  * The app's profile session and feature-level composition (capability-repos CR029 move 2a): the profile's stores and
  * data objects (ProfileData, opened on the app's storage), the runtimes that run on each profile (SessionRuntimes:

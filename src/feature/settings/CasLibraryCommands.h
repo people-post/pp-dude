@@ -18,7 +18,6 @@ class IChatBlobPeerClient;
 
 namespace pbr {
 
-
 /**
  * Me → Storage CAS workflows (P3/P4) on the profile's content store (the hub's). Content owns
  * tip/store/index; feature owns settings-facing orchestration. Application wires readiness only.

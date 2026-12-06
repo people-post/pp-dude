@@ -16,7 +16,6 @@ class IAudioFilePlayer;
 
 namespace pbr {
 
-
 /** A chat's name as the chat list shows it, and the seed of its letter avatar. */
 struct StorageChatName {
   std::string thread_id;

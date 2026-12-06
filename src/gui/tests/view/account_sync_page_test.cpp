@@ -105,8 +105,8 @@ std::string FunctionBody(const std::string& source, const std::string& signature
 // for it forever; one that only cannot run yet (messaging not up) reports nothing and stays pending. The locker's
 // publish is our own account's (OwnAccount, CR029 2c); the hub forwards its result.
 TEST(AccountSyncPageTest, TheHubReportsASyncThatCanNeverRunAndTheAppEndsTheIndicator) {
-  const std::string account = FunctionBody(ReadSource("modules/account/hub/OwnAccount.cpp"),
-                                           "void OwnAccount::PublishAccountLockerSoon() {");
+  const std::string account =
+      FunctionBody(ReadSource("modules/account/hub/OwnAccount.cpp"), "void OwnAccount::PublishAccountLockerSoon() {");
   ASSERT_FALSE(account.empty());
   const size_t impossible = account.find("LockerSyncImpossible(");
   ASSERT_NE(impossible, std::string::npos);
