@@ -191,7 +191,7 @@ bool CallsParticipant::InLiveCallWith(const std::string& call_id, const std::str
 
 Roe<void> CallsParticipant::OnStoresOpened(ProfileData& profile) {
   // The session's profile, opened before messaging initialized on it.
-  auto stores = OpenSqliteCallStores(profile.profile_db_path, profile.profile_id);
+  auto stores = OpenSqliteCallStores(SqliteProfileDbPath(profile.data_dir), profile.profile_id);
   if (!stores) {
     return stores.error();
   }

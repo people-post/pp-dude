@@ -5,7 +5,7 @@
 pp_browser_capability(messaging)
 include(PpBrowserFeature)
 
-# Chat keeps its data in the profile's SQLite, which headless configures do not build.
+# Built with the app only: its voice messages need media's devices; its stores are the app's, behind ports (CR024).
 if(NOT PP_HEADLESS)
   add_subdirectory(src/lib/messaging)
   # Voice messages: recording and playing a clip (Ogg Opus), on the media capability's devices.

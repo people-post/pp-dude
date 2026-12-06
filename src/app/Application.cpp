@@ -60,6 +60,7 @@
 #include "gui/ChatStoreRecovery.h"
 #include "lib/storage/SqliteChatDbLadders.h"
 #include "lib/storage/SqliteChatStoreGate.h"
+#include "lib/storage/ProfileStorage.h"
 #include "lib/storage/SqliteThreadSchema.h"
 #include "common/chat/MessagingLimits.h"
 #include "core/runtime/AppLifecycle.h"
@@ -1853,11 +1854,11 @@ void Application::WireCalls() {
         [this](const size_t limit) -> std::function<std::vector<call_queries::RecentCall>()> {
       ConversationsHub& hub = Conversations();
       const std::optional<LocalIdentity> identity = messaging_facade_ ? messaging_facade_->GetIdentity() : std::nullopt;
-      if (!hub.IsInitialized() || hub.ProfileDbPath().empty() || !identity || identity->account_id.empty()) {
+      if (!hub.IsInitialized() || hub.ProfileDataDir().empty() || !identity || identity->account_id.empty()) {
         return {};
       }
       // Its own handle on profile.db (each call opens and closes it), so the read can run on a worker.
-      return [db_path = hub.ProfileDbPath(), local = identity->account_id, limit]() {
+      return [db_path = SqliteProfileDbPath(hub.ProfileDataDir()), local = identity->account_id, limit]() {
         return call_queries::RecentCalls(SqliteCallSessionStore(db_path), local, limit);
       };
     };
@@ -1981,7 +1982,7 @@ void Application::WireUnlockPinAndFlow() {
     }
     // The PIN was right and the vault is open, but the chat store did not open after it (newer than this build, or
     // an upgrade that failed, D105): leave the PIN screen and offer the recovery, rather than a PIN error.
-    const auto failure = chat_store_gate::OpenFailure(messaging.ProfileDbPath());
+    const auto failure = chat_store_gate::OpenFailure(SqliteProfileDbPath(messaging.ProfileDataDir()));
     if (auto prompt = ChatStoreRecoveryFor(failure ? std::optional(failure->problem) : std::nullopt)) {
       AppRuntime::PostUI([this, prompt = *prompt]() { OfferChatStoreRecovery(prompt); });
       return {};
@@ -2734,7 +2735,7 @@ bool SeedUiDemoDataOnce(ConversationsHub& messaging, SessionStore& store) {
     return false;
   }
   // Home's widgets: missed calls in profile.db, and a couple of starred contacts when none is starred.
-  const SqliteCallSessionStore calls(messaging.ProfileDbPath());
+  const SqliteCallSessionStore calls(SqliteProfileDbPath(messaging.ProfileDataDir()));
   deps->calls = &calls;
   deps->star_contacts = [&store, &log](const std::vector<std::string>& ids) {
     ProfilePreferences prefs = store.Snapshot().profile_prefs;

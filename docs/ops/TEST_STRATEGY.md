@@ -67,7 +67,7 @@ protected:
     std::filesystem::remove_all(data_dir_);
     store_ = std::make_unique<SqliteThreadStore>(data_dir_.string());
     ASSERT_TRUE(store_->ListThreads());
-    // subject_ = std::make_unique<...>(store_->ProfileDbPath());
+    // subject_ = std::make_unique<...>(SqliteProfileDbPath(dir_));
   }
 
   void TearDown() override {

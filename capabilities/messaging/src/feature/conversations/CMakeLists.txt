@@ -33,7 +33,6 @@ pp_browser_add_feature_library(pp_feature_conversations
     pp_core_net
     pp_core_people
     pp_core_runtime
-    pp_core_runtime_app
-    CURL::libcurl)
+    pp_core_runtime_app)
 
 pp_add_test_subdirectory(tests)

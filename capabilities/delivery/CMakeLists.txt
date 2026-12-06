@@ -18,7 +18,7 @@ target_link_libraries(pp_delivery_common PUBLIC pp_core_base pp_core_people_type
 pp_browser_apply_warnings(pp_delivery_common)
 pp_add_test_subdirectory(src/common/chat/tests)
 
-# Sessions, envelopes and the relay client keep state in the profile's SQLite, which headless configures do not build.
+# Built with the app only (no headless build uses it yet); its stores are the app's, behind ports (CR024).
 if(NOT PP_HEADLESS)
   add_subdirectory(src/lib/delivery)
   add_subdirectory(src/domain/delivery)

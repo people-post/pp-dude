@@ -9,7 +9,7 @@ pp_browser_capability(content)
 add_library(pp_content_common INTERFACE)
 target_include_directories(pp_content_common INTERFACE ${PP_CAPABILITY_SRC})
 
-# Its index lives in the profile's SQLite (the app's storage, CR024), which headless configures do not build.
+# Built with the app only (no headless build uses it yet); its index is the app's, behind IObjectIndex (CR024).
 if(NOT PP_HEADLESS)
   add_subdirectory(src/lib/content)
   add_subdirectory(src/domain/content)

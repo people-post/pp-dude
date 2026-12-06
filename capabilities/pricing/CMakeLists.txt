@@ -3,7 +3,7 @@
 # It uses delivery and what is below it.
 pp_browser_capability(pricing)
 
-# Its stores keep data in the profile's SQLite, which headless configures do not build.
+# Built with the app only (no headless build uses it yet); its stores are JSON files in the profile.
 if(NOT PP_HEADLESS)
   add_subdirectory(src/lib/pricing)
 endif()
