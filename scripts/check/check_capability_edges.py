@@ -35,6 +35,9 @@ SRC = ROOT / "src"
 CAPABILITIES = ROOT / "capabilities"
 # Apps with a folder of their own (pp-node, CR028): apps/<name>/src mirrors the tree too, outside every capability.
 APPS = ROOT / "apps"
+# Capabilities moved into modules/<name>/ (cpp-source-layout CS006, capability-repos CR030 step 3): one include root,
+# modules/, so a module's paths read "<name>/…" and each module's group is its own name.
+MODULES = ROOT / "modules"
 
 
 def source_roots() -> list[tuple[Path, str | None]]:
@@ -49,6 +52,8 @@ def source_roots() -> list[tuple[Path, str | None]]:
         for folder in sorted(CAPABILITIES.iterdir()):
             if (folder / "src").is_dir():
                 roots.append((folder / "src", folder.name))
+    if MODULES.is_dir():
+        roots.append((MODULES, None))
     return roots
 ALLOWLIST = Path(__file__).with_name("capability_edges_allowlist.txt")
 
@@ -189,6 +194,12 @@ def misplaced_files() -> list[str]:
                 owner = capability_of(rel)
                 if owner != folder:
                     wrong.append(f"{path.relative_to(ROOT).as_posix()} belongs to {owner or 'no capability'}")
+    if MODULES.is_dir():
+        for path in sorted(p for p in MODULES.rglob("*") if p.is_file()):
+            rel = path.relative_to(MODULES).as_posix()
+            owner = capability_of(rel)
+            if owner != rel.split("/", 1)[0]:
+                wrong.append(f"{path.relative_to(ROOT).as_posix()} belongs to {owner or 'no capability'}")
     return wrong
 
 
