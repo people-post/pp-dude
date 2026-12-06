@@ -12,7 +12,7 @@
 #include "feature/product/ProductMesh.h"
 #include "feature/product/SessionMesh.h"
 #include "feature/product/SessionParticipant.h"
-#include "feature/live/LiveDevice.h"
+#include "live/hub/LiveDevice.h"
 
 #include <memory>
 #include <mutex>

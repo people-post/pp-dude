@@ -21,7 +21,7 @@ std::string ReadFile(const std::string& relative) {
 
 // The tone's lease release still closes its endpoint on the lane first; the diagnostic call comes after it.
 TEST(CallAudioDiagnosticsTest, TheLeaseReleaseStillUnholdsAndClosesBeforeItLogs) {
-  const std::string text = ReadFile("capabilities/media/src/lib/media/MediaDeviceArbiter.cpp");
+  const std::string text = ReadFile("modules/media/MediaDeviceArbiter.cpp");
   const size_t unhold = text.find("live->Unhold(id);");
   const size_t close = text.find("closing.reset();", unhold);
   const size_t note = text.find("AudioSession::NoteToneStreamClosed", unhold);

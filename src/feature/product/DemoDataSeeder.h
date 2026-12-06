@@ -3,7 +3,7 @@
 #include "common/Error.h"
 #include "conversation/types/IThreadStore.h"
 #include "core/crypto/CryptoTypes.h"
-#include "lib/calls/ICallSessionStore.h"
+#include "calls/ICallSessionStore.h"
 #include "content/CasStore.h"
 #include "conversation/types/IGroupRosterStore.h"
 #include "messaging/types/IThreadMentionsStore.h"

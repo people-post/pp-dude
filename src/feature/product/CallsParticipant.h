@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/calls/CallStack.h"
+#include "calls/hub/CallStack.h"
 #include "feature/product/ProductMesh.h"
 #include "feature/product/SessionParticipant.h"
 #include "conversation/types/ThreadTypes.h"

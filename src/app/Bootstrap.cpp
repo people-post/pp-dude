@@ -12,7 +12,7 @@
 #include "foundation/platform/CallKitDiagnostics.h"
 #include "core/product/DeploymentProfile.h"
 #include "foundation/platform/OsSecureBlobStore.h"
-#include "lib/media/AudioSession.h"
+#include "media/AudioSession.h"
 #include "core/product/ProfileManifest.h"
 #include "feature/product/HubSettingsProjection.h"
 #include "feature/product/UiDemoConfig.h"

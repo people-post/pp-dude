@@ -5,7 +5,7 @@ pp_browser_add_lib_library(pp_lib_scan
     QrDecode.cpp
     QrScanner.cpp
   PUBLIC_LIBS
-    pp_lib_media
+    pp_media
   PRIVATE_LIBS quirc)
 
 pp_add_test_subdirectory(tests)

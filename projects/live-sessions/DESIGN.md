@@ -511,7 +511,7 @@ Rules (LS002), each against one of the bugs above:
 ## Ports
 
 Neutral vocabulary only (L002's litmus, V048): no *call*, *roster*, *guest*, *program*, *ticket*, *show*, *hop owner*.
-Identifiers are opaque strings. Sketch (`capabilities/live/src/feature/live/LivePorts.h`):
+Identifiers are opaque strings. Sketch (`modules/live/hub/LivePorts.h`):
 
 ```cpp
 using LiveSessionId = std::string;   // a call id; a show's join handle
@@ -687,8 +687,8 @@ A deterministic, in-process network for live's tests, built **before** any path 
 today's `CallHopPath` / `CallDirectPath` so its traces pin today's behaviour.
 
 - **Where:** `pp_live_testing`, used by live's, calls' and broadcast's tests: in
-  `capabilities/live/src/domain/transport/testing/` (the layer whose ports it fakes) until S3 brought `feature/live`
-  into the gate; in `capabilities/live/src/feature/live/testing/` since.
+  `modules/live/transport/testing/` (the layer whose ports it fakes) until S3 brought `feature/live`
+  into the gate; in `modules/live/testing/` since.
 - **Clock and owner:** a manual clock (`pp::adp::Clock`, which rule 6's injected reads take), a `QueueOwnerExecutor`
   drained step by step (`DrainUntil`, [TEST_STRATEGY § Deterministic tests](../../docs/ops/TEST_STRATEGY.md#deterministic-tests)).
   No real threads: the data-plane "threads" are steps the simulator runs in a fixed order, and a seed per test drives
@@ -705,7 +705,7 @@ today's `CallHopPath` / `CallDirectPath` so its traces pin today's behaviour.
   `LiveEvent`), frames delivered per participant, drops by cause — plus invariants on every step: no cleartext
   frame, no send after a port closed, one writer (debug owner asserts).
 - **Where the traces are:** one golden file per scenario beside the tests that record it —
-  `capabilities/calls/src/feature/calls/tests/live_traces/` (`pair_*`, `hop_*`: `call_live_traces_pair_test`,
+  `modules/calls/hub/tests/live_traces/` (`pair_*`, `hop_*`: `call_live_traces_pair_test`,
   `call_live_traces_hop_test`) and `capabilities/broadcast/src/feature/broadcast/tests/live_traces/`
   (`broadcast_*`). A line is `+<ms> <who> <what>`: the reports up, the transport's and the relay's events, and per
   window the frames that reached each participant (`frames A:25`) and what each opened by sender and key epoch

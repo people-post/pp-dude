@@ -68,6 +68,43 @@ MODULES: dict[str, dict] = {
         "targets": {"pp_account": "pp_account", "pp_account_hub": "pp_account_hub"},
         "below": ["content", "delivery"],
     },
+    "media": {
+        "dirs": [("common/media_engine", "types"), ("lib/media", "")],
+        "targets": {"pp_media_types": "pp_media_types", "pp_media": "pp_media"},
+        "below": [],
+    },
+    "live": {
+        "dirs": [
+            ("common/live", "types"),
+            ("lib/live", ""),
+            ("domain/transport", "transport"),
+            ("feature/live/testing", "testing"),
+            ("feature/live", "hub"),
+        ],
+        "targets": {
+            "pp_live_types": "pp_live_types",
+            "pp_live": "pp_live",
+            "pp_live_transport": "pp_live_transport",
+            "pp_live_hub": "pp_live_hub",
+            "pp_live_testing": "pp_live_testing",
+        },
+        "below": ["media"],
+    },
+    "calls": {
+        "dirs": [
+            ("lib/calls/testing", "testing"),
+            ("lib/calls", ""),
+            ("lib/call_audio", "audio"),
+            ("feature/calls", "hub"),
+        ],
+        "targets": {
+            "pp_calls_testing": "pp_calls_testing",
+            "pp_calls": "pp_calls",
+            "pp_calls_audio": "pp_calls_audio",
+            "pp_calls_hub": "pp_calls_hub",
+        },
+        "below": ["content", "delivery", "pricing", "conversation", "media", "live"],
+    },
     "messaging": {
         "dirs": [
             ("lib/messaging", ""),
@@ -82,7 +119,7 @@ MODULES: dict[str, dict] = {
             "pp_messaging_attachments": "pp_messaging_attachments",
             "pp_messaging_hub": "pp_messaging_hub",
         },
-        "below": ["content", "delivery", "pricing", "conversation", "account"],
+        "below": ["content", "delivery", "pricing", "conversation", "account", "media"],
     },
 }
 
@@ -264,7 +301,10 @@ def rewrite_source_paths(files: list[Path], name: str, spec: dict) -> None:
         pairs.append((f"capabilities/{name}/src/{old}", f"modules/{name}/{new}".rstrip("/")))
     pairs.append((f"capabilities/{name}/src", f"modules/{name}"))
     for path in files:
-        if not path.exists() or path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm", ".py", ".sh", ".md", ".yml"}:
+        if not path.exists():
+            continue
+        if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm", ".py", ".sh", ".md", ".yml", ".cmake"} and \
+                path.name not in {"CMakeLists.txt", "CODEOWNERS"}:
             continue
         if path.name == "move_to_module.py":
             continue
@@ -304,9 +344,10 @@ def main(argv: list[str]) -> int:
     rewrite_namespace(moved, name)
     write_names_header(name, spec)
     rename_targets(files, spec["targets"])
+    # Full source paths before the folder, or `capabilities/<name>/src/…` would become `modules/<name>/src/…`.
+    rewrite_source_paths(tracked_files(), name, spec)
     rewrite_paths([p for p in files if "scripts/dev/move_to_module.py" not in str(p)], name)
     fix_forward_declarations(tracked_files(), name)
-    rewrite_source_paths(tracked_files(), name, spec)
     bridge_for_app(name)
     git("add", "-A")
     print(f"modules/{name}: {len(moved)} files moved; write modules/{name}/CMakeLists.txt and its tests/ by hand")

@@ -1,7 +1,7 @@
 // A call summary is drawn as a pill with an icon on the starter's side, not as a centered system line.
-#include "lib/calls/CallControlCodec.h"
-#include "lib/calls/CallControlFamily.h"
-#include "lib/calls/CallTypes.h"
+#include "calls/CallControlCodec.h"
+#include "calls/CallControlFamily.h"
+#include "calls/CallTypes.h"
 #include "lib/storage/SqliteThreadStore.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"

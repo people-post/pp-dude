@@ -1,11 +1,11 @@
 #include "feature/broadcast/BroadcasterWorkflow.h"
 
 #include "mesh/l4/shared/MediaFrame.h"
-#include "lib/media/VideoLevelProfile.h"
+#include "media/VideoLevelProfile.h"
 #include "lib/broadcast/BroadcastMedia.h"
 #include "lib/broadcast/BroadcastRecovery.h"
-#include "lib/live/LiveRole.h"
-#include "domain/transport/LiveRelayAttach.h"
+#include "live/LiveRole.h"
+#include "live/transport/LiveRelayAttach.h"
 
 #include "common/Logger.h"
 #include "common/MeshAlias.h"

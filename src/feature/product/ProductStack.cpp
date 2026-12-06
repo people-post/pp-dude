@@ -7,7 +7,7 @@
 #include "core/product/Platform.h"
 #include "foundation/platform/VideoPosterExtractor.h"
 #include "foundation/platform/os/OsDownloadMark.h"
-#include "lib/media/AudioSession.h"
+#include "media/AudioSession.h"
 #include "messaging/AttachmentPlatform.h"
 #include "lib/storage/ProfileStorage.h"
 

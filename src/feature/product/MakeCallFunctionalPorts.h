@@ -1,11 +1,14 @@
 #pragma once
 
-#include "feature/calls/CallFunctionalPorts.h"
+#include "calls/hub/CallFunctionalPorts.h"
 #include "messaging/hub/ConversationsHub.h"
+
+namespace pp::calls {
+class CallUiBackend;
+} // namespace pp::calls
 
 namespace pbr {
 
-class CallUiBackend;
 class SessionStore;
 
 /** Optional session_store wires profile `call_diagnostics` (CLI `--debug` still ORs in). */

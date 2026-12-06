@@ -97,7 +97,7 @@ fails there once is a test bug until shown otherwise. Each rule below is one we 
 1. **No timing guesses.** Never `sleep` to let work finish. Wait for what the test checks, with a bound: run the
    workers and the UI until the condition holds or a budget passes, and fail on the budget
    (`RunUntil` in [`settings_advanced_tester_test.cpp`](../../src/gui/tests/settings_advanced_tester_test.cpp),
-   `DrainUntil` in calls' [`call_stack_compose_support.h`](../../capabilities/calls/src/feature/calls/tests/call_stack_compose_support.h)).
+   `DrainUntil` in calls' [`call_stack_compose_support.h`](../../modules/calls/hub/tests/call_stack_compose_support.h)).
    Where the code takes a clock or a scheduler (`run_after`, `LinkStatus`'s scheduler), inject it instead.
 2. **One drain is one hop.** `AppRuntime::DrainWorkersThenUI()` waits only for work queued before it began, never for
    the background lane, timers or work posted while it runs, and returns `false` once its budget (2 s) passed. A click
@@ -201,15 +201,15 @@ Keep these **PR-blocking** when `PP_BUILD_TESTS=ON` (desktop). They are the loca
 
 | Concern | ctest / sources |
 |---------|-----------------|
-| Direct call-media | `live_link_coordinator_test` — [`capabilities/live/src/domain/transport/tests/live_link_coordinator_test.cpp`](../../capabilities/live/src/domain/transport/tests/live_link_coordinator_test.cpp) |
+| Direct call-media | `live_link_coordinator_test` — [`modules/live/transport/tests/live_link_coordinator_test.cpp`](../../modules/live/transport/tests/live_link_coordinator_test.cpp) |
 | Media relay fan-out | `media_relay_server_client_test` — pp-cpp-mesh [`tests/media_relay_server_client_test.cpp`](https://github.com/people-post/pp-cpp-mesh/blob/main/tests/media_relay_server_client_test.cpp) |
-| Circuit + call-media | `amp_circuit_pair_compose_test` — peer-id-only nest + private-MA hop-book poison contrast (hard-w5) — [`amp_circuit_pair_compose_test.cpp`](../../capabilities/live/src/domain/transport/tests/amp_circuit_pair_compose_test.cpp) |
+| Circuit + call-media | `amp_circuit_pair_compose_test` — peer-id-only nest + private-MA hop-book poison contrast (hard-w5) — [`amp_circuit_pair_compose_test.cpp`](../../modules/live/transport/tests/amp_circuit_pair_compose_test.cpp) |
 | Circuit + media_relay | `AmpCircuitMediaRelayComposeTest` — a hop behind a circuit gets a nested link, a data lane and media both ways — pp-cpp-mesh [`src/reach/tests/circuit_hop_media_relay_test.cpp`](https://github.com/people-post/pp-cpp-mesh/blob/main/src/reach/tests/circuit_hop_media_relay_test.cpp) |
 | AmpCircuitHopReach NAT policy | `amp_circuit_hop_reach_test` — skip EnsureAssociation / PreferredMultiaddr on nested; PeerId hop key; **dialable+DialInBackoff still Connected via circuit** — [`amp_circuit_hop_reach_test.cpp`](../../modules/messaging/hub/tests/amp_circuit_hop_reach_test.cpp) |
 | Amp IPv6 dial preference | `reachability_test` / `amp_observed_addrs_test` / `mesh_hop_policy_test` — global `/ip6` > private `/ip4`; Reachable-via-v6; directory PreferredDial |
 | Amp IPv6 dial smoke | `amp_ipv6_dial_test` — MemoryIo `/ip6` EnsureAssociation + PreferredMultiaddr prefers global `/ip6` |
 | Circuit bridges | `circuit_relay_service_test` |
-| Call phase SM | `call_lifecycle_test` — [`capabilities/calls/src/lib/calls/tests/call_lifecycle_test.cpp`](../../capabilities/calls/src/lib/calls/tests/call_lifecycle_test.cpp) |
+| Call phase SM | `call_lifecycle_test` — [`modules/calls/tests/call_lifecycle_test.cpp`](../../modules/calls/tests/call_lifecycle_test.cpp) |
 | V037/V038 planner + TX-only | `call_lifecycle_test`, `call_topology_controller_test` (`InboundSfuAttachIgnoredWhenStatusDirectConnecting`), `live_tx_only_escalation_test` |
 | Invite listen MAs (no mDNS) | `call_listen_addrs_logic_test` — V038 D3 |
 | Answerer Kick / ScheduleStart → BeginSession | `call_answerer_kick_logic_test`, `call_media_bridge_answerer_start_test` — V038 D3 product glue; **MediaKey wait exhaustion → ConnectFailed**; **dialable DialInBackoff + circuit → no Ensure hammer / no ConnectFailed** |

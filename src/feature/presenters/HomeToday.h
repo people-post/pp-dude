@@ -3,7 +3,7 @@
 #include "feature/presenters/ChatPresenter.h"
 
 #include "conversation/types/ThreadRecordTypes.h"
-#include "lib/calls/CallSessionQueries.h"
+#include "calls/CallSessionQueries.h"
 #include "messaging/types/IThreadMentionsStore.h"
 #include "core/people/PeerDisplayLabel.h"
 

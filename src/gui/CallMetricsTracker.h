@@ -1,8 +1,8 @@
 #pragma once
 
 #include "core/base/Metrics.h"
-#include "common/live/LiveHealth.h"
-#include "lib/media/DeviceVitals.h"
+#include "live/types/LiveHealth.h"
+#include "media/DeviceVitals.h"
 
 #include <algorithm>
 #include <cstdint>

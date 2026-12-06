@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """The comms modules' interface to the app (capability-repos CR030): what pp-dude may include of modules/<name>.
 
-The modules (content, delivery, pricing, conversation, account, messaging) are on their way to their own repository.
-What the app reaches of them must be their interface, so the move is a pin and not a rewrite. A module's public
+The modules (content, delivery, pricing, conversation, account, messaging, media, live, calls) are on their way to
+their own repository. What the app reaches of them must be their interface, so the move is a pin and not a rewrite. A module's public
 headers are its `types/` (vocabulary and ports), its `testing/` (from tests only) and what its `interface.txt` names:
 under `[app]`, for any of the app's code; under `[composition]`, for the app's composition root only (COMPOSITION:
 the session that builds and owns the hub, the app's start and its probes). Anything else the app includes is a leak. Today's leaks are in module_interface_allowlist.txt with their include sites; the list
 only shrinks: a new leak, or one that grows, fails; one that shrinks fails too, with the line to lower, so the list
 stays true as leaks are cut.
 
-The app here is everything outside modules/ but the capabilities that go to the same repository later (media, live,
-calls: the realtime plane, CR030 step 3), which may read the modules' insides as a module of that repository would.
+The app here is everything outside modules/.
 
 Usage: scripts/check/check_module_interface.py [--write]   (--write: rewrite the allowlist from the tree; review it)
 """
@@ -26,8 +25,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = ROOT / "modules"
 ALLOWLIST = Path(__file__).with_name("module_interface_allowlist.txt")
-# Folders whose code goes to the same repository as the modules (the realtime plane, CR030): not the app.
-SAME_REPO = ("capabilities/media/", "capabilities/live/", "capabilities/calls/")
 # The app's composition root: what builds and owns the modules' runtimes.
 COMPOSITION = ("src/app/", "src/feature/product/")
 SOURCE = (".h", ".hpp", ".cpp", ".cc", ".mm")
@@ -71,7 +68,7 @@ def leaks() -> tuple[Counter, list[str]]:
     sites: Counter = Counter()
     wrong: list[str] = []
     for rel in files:
-        if not rel.endswith(SOURCE) or rel.startswith("modules/") or rel.startswith(SAME_REPO):
+        if not rel.endswith(SOURCE) or rel.startswith("modules/"):
             continue
         text = (ROOT / rel).read_text(encoding="utf-8", errors="ignore")
         for match in INCLUDE.finditer(text):

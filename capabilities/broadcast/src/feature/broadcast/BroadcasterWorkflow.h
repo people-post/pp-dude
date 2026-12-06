@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/media/MediaEngine.h"
+#include "media/MediaEngine.h"
 #include "mesh/l4/media_relay/MediaRelayVideoLevels.h"
 #include "mesh/media_plane/MediaRelayAttach.h"
 #include "lib/broadcast/PeerAnnounceTypes.h"

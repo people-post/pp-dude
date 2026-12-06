@@ -10,12 +10,12 @@
 #include "foundation/platform/ProximityScreenOff.h"
 #include "foundation/platform/ScreenAwake.h"
 #include "gui/UiLatencyProbe.h"
-#include "common/live/LiveHealth.h"
-#include "lib/call_audio/CallRingtone.h"
+#include "live/types/LiveHealth.h"
+#include "calls/audio/CallRingtone.h"
 #include "lib/ui/CallConflictCopy.h"
 #include "lib/ui/ShellTypes.h"
 #include "common/Module.h"
-#include "feature/calls/CallFunctionalPorts.h"
+#include "calls/hub/CallFunctionalPorts.h"
 #include "feature/presenters/CallMediaFrame.h"
 #include "feature/presenters/CallPresenter.h"
 #include "feature/presenters/CallRingSteps.h"
@@ -38,10 +38,15 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
-namespace pbr {
-
-class IMediaView;
+namespace pp::calls {
 class CallUiBackend;
+} // namespace pp::calls
+
+namespace pp::media {
+class IMediaView;
+} // namespace pp::media
+
+namespace pbr {
 
 struct CallControllerTestAccess;
 

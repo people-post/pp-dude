@@ -31,7 +31,7 @@ Inventory 2026-11-20 (origin/main).
 
 **Network and signalling: covered thoroughly.** The app lab (`scripts/test/pp_app_lab.py`, `pp-app-probe` users over the real lab relay) has 127 scenarios: redial storms, crossed calls, restarts while ringing, a peer vanishing, push and background (`background_mid_call`, `answered_in_background`, …), NAT, network drops, relay churn, group calls.
 
-**Audio: covered as isolated rules.** Unit tests in `capabilities/media/src/lib/media/tests/`:
+**Audio: covered as isolated rules.** Unit tests in `modules/media/tests/`:
 
 | Area | Tests |
 |------|-------|

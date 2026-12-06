@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/media/MediaDeviceArbiter.h"
+#include "media/MediaDeviceArbiter.h"
 #include <chrono>
 #include <memory>
 #include <optional>
