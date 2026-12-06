@@ -14,7 +14,7 @@ set(PP_FEATURE_MODULE_LIBS
   pp_feature_live
   pp_feature_calls
   pp_feature_broadcast
-  pp_feature_conversations
+  pp_messaging_hub
   pp_feature_product
   pp_feature_presenters
 )

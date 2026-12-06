@@ -8,12 +8,12 @@
 #include "common/Utilities.h"
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/CryptoUtil.h"
-#include "lib/delivery/ChatPayloadCodec.h"
-#include "lib/delivery/E2eRelayPayloadCodec.h"
-#include "lib/conversation/testing/InMemoryConversationStore.h"
-#include "lib/messaging/RelayReceivePipeline.h"
-#include "lib/conversation/testing/InMemoryGroupStores.h"
-#include "lib/messaging/tests/TestAccount.h"
+#include "delivery/ChatPayloadCodec.h"
+#include "delivery/E2eRelayPayloadCodec.h"
+#include "conversation/testing/InMemoryConversationStore.h"
+#include "messaging/RelayReceivePipeline.h"
+#include "conversation/testing/InMemoryGroupStores.h"
+#include "messaging/tests/TestAccount.h"
 
 #include <gtest/gtest.h>
 

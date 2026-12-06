@@ -1,9 +1,9 @@
 #pragma once
 
-#include "feature/conversation/GroupInviteBatch.h"
+#include "conversation/hub/GroupInviteBatch.h"
 #include "lib/calls/CallTypes.h"
-#include "lib/conversation/GroupTypes.h"
-#include "common/thread/ThreadTypes.h"
+#include "conversation/GroupTypes.h"
+#include "conversation/types/ThreadTypes.h"
 #include "core/people/ContactTypes.h"
 #include "common/Error.h"
 
@@ -13,6 +13,10 @@
 #include <vector>
 #include "common/PbrCompat.h"
 #include "common/MeshAlias.h"
+
+namespace pp::messaging {
+class ConversationsHub;
+} // namespace pp::messaging
 
 namespace pbr {
 
@@ -67,8 +71,6 @@ struct MessagingPeoplePickerPorts {
   std::function<void(const std::string& payload_json, std::function<void(Roe<std::optional<std::string>>)> done)>
       dispatch_action_async;
 };
-
-class ConversationsHub;
 
 MessagingPeoplePickerPorts MakeMessagingPeoplePickerPorts(ConversationsHub& hub);
 

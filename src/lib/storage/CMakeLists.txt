@@ -23,12 +23,12 @@ pp_browser_add_lib_library(pp_lib_storage
     SqliteThreadSchema.cpp
     SqliteThreadStore.cpp
   PUBLIC_LIBS
-    pp_lib_conversation
-    pp_lib_messaging
+    pp_conversation
+    pp_messaging
     pp_lib_calls
     pp_lib_posts
-    pp_lib_content
-    pp_lib_delivery
+    pp_content
+    pp_delivery
     pp_core_crypto
     pp_core_error
     sodium

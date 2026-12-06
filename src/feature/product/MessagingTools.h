@@ -1,7 +1,7 @@
 #pragma once
 
 #include "lib/ai/ToolRegistry.h"
-#include "feature/conversations/ConversationsFacade.h"
+#include "messaging/hub/ConversationsFacade.h"
 
 namespace pbr {
 

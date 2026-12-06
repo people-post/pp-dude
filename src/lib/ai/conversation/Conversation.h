@@ -1,7 +1,7 @@
 #pragma once
 
 #include "lib/ai/conversation/ConversationTypes.h"
-#include "common/thread/ThreadMemoryTypes.h"
+#include "conversation/types/ThreadMemoryTypes.h"
 
 #include <mutex>
 #include <optional>

@@ -8,7 +8,7 @@
 #include "lib/broadcast/PeerAnnounceCodec.h"
 #include "lib/broadcast/PeerAnnounceRpcCodec.h"
 
-#include "common/chat/IDirectMessageClient.h"
+#include "delivery/types/IDirectMessageClient.h"
 #include "amp/L3/ChannelPolicy.h"
 #include "amp/L3/ChannelSession.h"
 #include "amp/L3/Types.h"

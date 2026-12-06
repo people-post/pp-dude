@@ -1,18 +1,18 @@
 #include <stdexcept>
 #include "gui/contacts/PeoplePickerController.h"
 
-#include "lib/conversation/GroupPermissions.h"
+#include "conversation/GroupPermissions.h"
 
-#include "common/thread/ThreadRecordTypes.h"
+#include "conversation/types/ThreadRecordTypes.h"
 
 #include "core/error/AppError.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/product/Platform.h"
 #include "lib/calls/CallSessionLogic.h"
 #include "lib/calls/CallTypes.h"
-#include "lib/delivery/DirectChatTargetFromContact.h"
-#include "lib/conversation/GroupTypes.h"
-#include "common/thread/ThreadTypes.h"
+#include "delivery/DirectChatTargetFromContact.h"
+#include "conversation/GroupTypes.h"
+#include "conversation/types/ThreadTypes.h"
 #include "core/people/ContactJson.h"
 #include "core/people/ContactTypes.h"
 #include "core/people/PeerDisplayLabel.h"

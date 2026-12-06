@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "foundation/data/Config.h"
 #include "foundation/data/ProfileServices.h"
 #include "foundation/data/UserPreferences.h"

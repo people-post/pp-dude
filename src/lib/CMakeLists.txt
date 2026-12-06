@@ -16,15 +16,15 @@ if(NOT PP_HEADLESS)
   # QR scanning for the scan feature, on the media capability's camera.
   add_subdirectory(scan)
   list(APPEND _pp_lib_peers
-    pp_lib_delivery
-    pp_lib_conversation
-    pp_lib_account
-    pp_lib_messaging
+    pp_delivery
+    pp_conversation
+    pp_account
+    pp_messaging
     pp_lib_live
     pp_lib_calls
     pp_lib_broadcast
-    pp_lib_pricing
-    pp_lib_content
+    pp_pricing
+    pp_content
     pp_lib_posts
     pp_common_ui
     pp_lib_ai
@@ -33,7 +33,7 @@ if(NOT PP_HEADLESS)
     pp_lib_ai_tools
     pp_lib_media
     pp_lib_call_audio
-    pp_lib_voice
+    pp_messaging_voice
     pp_lib_scan
     pp_lib_ui
     pp_lib_storage

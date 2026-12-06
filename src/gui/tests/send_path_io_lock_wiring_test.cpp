@@ -43,22 +43,21 @@ void ExpectOnlyPublishedReads(const std::string& body, const std::string& where)
 }
 
 TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsWhatTheLanePublished) {
-  const std::string caps = std::string(PP_SOURCE_DIR) + "/capabilities/";
+  const std::string root = std::string(PP_SOURCE_DIR) + "/";
   for (const auto& [file, function] : {
-           std::pair<const char*, const char*>{"messaging/src/domain/attachments/AmpChatBlobTransport.cpp",
+           std::pair<const char*, const char*>{"modules/messaging/attachments/AmpChatBlobTransport.cpp",
                                                "bool AmpChatBlobTransport::IsPeerReachable("},
-           {"messaging/src/feature/conversations/AmpChatHistoryTransport.cpp",
-            "bool AmpChatHistoryTransport::IsPeerReachable("},
-           {"broadcast/src/feature/broadcast/AmpBroadcastTransport.cpp",
+           {"modules/messaging/hub/AmpChatHistoryTransport.cpp", "bool AmpChatHistoryTransport::IsPeerReachable("},
+           {"capabilities/broadcast/src/feature/broadcast/AmpBroadcastTransport.cpp",
             "bool AmpBroadcastTransport::IsPeerReachable("},
-           {"broadcast/src/feature/broadcast/AmpPeerAnnounceTransport.cpp",
+           {"capabilities/broadcast/src/feature/broadcast/AmpPeerAnnounceTransport.cpp",
             "bool AmpPeerAnnounceTransport::IsPeerReachable("},
-           {"broadcast/src/feature/broadcast/AmpBroadcastRpcClient.cpp", "bool IsPeerReachable(const State& state"},
-           {"delivery/src/domain/delivery/AmpDirectChatTransport.cpp",
-            "std::string AmpDirectChatTransport::ReachableKey("},
-           {"delivery/src/domain/delivery/AmpDirectChatTransport.cpp", "bool AmpDirectChatTransport::IsPeerConnected("},
+           {"capabilities/broadcast/src/feature/broadcast/AmpBroadcastRpcClient.cpp",
+            "bool IsPeerReachable(const State& state"},
+           {"modules/delivery/AmpDirectChatTransport.cpp", "std::string AmpDirectChatTransport::ReachableKey("},
+           {"modules/delivery/AmpDirectChatTransport.cpp", "bool AmpDirectChatTransport::IsPeerConnected("},
        }) {
-    ExpectOnlyPublishedReads(Body(ReadFile(caps + file), function), function);
+    ExpectOnlyPublishedReads(Body(ReadFile(root + file), function), function);
   }
 }
 
@@ -72,8 +71,7 @@ TEST(SendPathIoLockWiringTest, ACallsMediaFramesArePostedToTheLane) {
 }
 
 TEST(SendPathIoLockWiringTest, TheHubTakesNoIoLock) {
-  const std::string source =
-      ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/messaging/src/feature/conversations/ConversationsHub.cpp");
+  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/modules/messaging/hub/ConversationsHub.cpp");
   ASSERT_FALSE(source.empty());
   EXPECT_EQ(source.find("WithIoLock"), std::string::npos) << "the warm-mark clear is posted";
 }
@@ -84,8 +82,7 @@ TEST(SendPathIoLockWiringTest, NobodyDrivesTheLaneByHand) {
       ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/live/src/domain/transport/LiveLinkCoordinator.cpp");
   ASSERT_FALSE(calls.empty());
   EXPECT_EQ(calls.find("runtime_.Pump()"), std::string::npos) << "a post wakes the pump";
-  const std::string hub =
-      ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/messaging/src/feature/conversations/ConversationsHub.cpp");
+  const std::string hub = ReadFile(std::string(PP_SOURCE_DIR) + "/modules/messaging/hub/ConversationsHub.cpp");
   EXPECT_EQ(hub.find("AmpDht()->Tick()"), std::string::npos) << "the DHT ticks on the lane (MeshHost's io tick)";
 }
 
@@ -101,9 +98,8 @@ TEST(SendPathIoLockWiringTest, ACallsCountersReadThePublishedStats) {
 
 TEST(SendPathIoLockWiringTest, AContactsRegistrationReadsThePublishedAddress) {
   // RegisterContactEndpoints runs from the UI thread (after a reachability update) and per contact.
-  const std::string body =
-      Body(ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/delivery/src/feature/delivery/PeerAccess.cpp"),
-           "void PeerAccess::RegisterContactEndpoints(");
+  const std::string body = Body(ReadFile(std::string(PP_SOURCE_DIR) + "/modules/delivery/hub/PeerAccess.cpp"),
+                                "void PeerAccess::RegisterContactEndpoints(");
   ASSERT_FALSE(body.empty()) << "RegisterContactEndpoints not found";
   EXPECT_NE(body.find("PublishedPreferredMultiaddr("), std::string::npos);
   EXPECT_EQ(body.find("->PreferredMultiaddr("), std::string::npos) << "the live read takes the io lock";

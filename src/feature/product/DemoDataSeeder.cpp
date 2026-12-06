@@ -1,17 +1,17 @@
 #include "feature/product/DemoDataSeeder.h"
 
-#include "domain/attachments/AttachmentContent.h"
+#include "messaging/attachments/AttachmentContent.h"
 #include "common/Logger.h"
 #include "common/Utilities.h"
 #include "core/people/types/DirectoryJson.h"
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "core/crypto/AttachmentContentHash.h"
 #include "foundation/platform/AssetIO.h"
 #include "foundation/platform/IAssetLocator.h"
 #include "foundation/platform/os/OsTime.h"
-#include "lib/delivery/ChatPayloadCodec.h"
-#include "lib/delivery/ReactionTypes.h"
-#include "lib/messaging/QuoteReply.h"
+#include "delivery/ChatPayloadCodec.h"
+#include "delivery/ReactionTypes.h"
+#include "messaging/QuoteReply.h"
 
 #include <algorithm>
 #include <array>

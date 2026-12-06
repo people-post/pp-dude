@@ -1,6 +1,6 @@
 #include "feature/settings/StorageManagerModel.h"
 
-#include "lib/messaging/AttachmentCache.h"
+#include "messaging/AttachmentCache.h"
 
 #include <algorithm>
 #include <map>

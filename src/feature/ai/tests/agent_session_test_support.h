@@ -10,7 +10,7 @@
 #include "core/error/AppError.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/runtime/AppRuntime.h"
-#include "common/thread/IThreadStore.h"
+#include "conversation/types/IThreadStore.h"
 #include "lib/ai/LlmClient.h"
 #include "lib/ai/ToolRegistry.h"
 #include "lib/ai/mcp/McpClient.h"

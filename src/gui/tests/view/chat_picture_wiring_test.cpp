@@ -108,7 +108,7 @@ TEST(ChatPictureWiringTest, ATapOpensTheFullPictureFoundFromTheMessage) {
   EXPECT_NE(open.find("[path = *path,"), std::string::npos) << "what is opened is the path looked up for the message";
 
   // That path is the message's own view (made from its stored bytes when missing), never its preview.
-  const char* facade = "capabilities/messaging/src/feature/conversations/ConversationsFacade.cpp";
+  const char* facade = "modules/messaging/hub/ConversationsFacade.cpp";
   const std::string local =
       Body(facade, "std::optional<std::string> ConversationsFacade::AttachmentLocalPathForMessage(");
   EXPECT_NE(local.find("AttachmentLocalPath(hub_.ProfileDataDir(), thread_id, fields->content_hash"),

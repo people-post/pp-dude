@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui/chat/ChatController.h"
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "gui/shell/ShellHost.h"
 #include "foundation/data/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"

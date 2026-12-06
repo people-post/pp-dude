@@ -1,8 +1,8 @@
 #pragma once
 
 #include "foundation/platform/CameraCapture.h"
-#include "lib/messaging/AttachmentCache.h"
-#include "lib/messaging/AttachmentLimits.h"
+#include "messaging/AttachmentCache.h"
+#include "messaging/AttachmentLimits.h"
 #include "lib/ui/ContextMenuHost.h"
 
 #include <cstdint>

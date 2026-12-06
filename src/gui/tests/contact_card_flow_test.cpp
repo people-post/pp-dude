@@ -3,7 +3,7 @@
 #include "common/ValueJson.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/chat/ContactCardFlow.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 
 #include <gtest/gtest.h>
 

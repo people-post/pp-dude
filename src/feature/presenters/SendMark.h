@@ -1,8 +1,8 @@
 #pragma once
 
-#include "common/thread/ThreadTypes.h"
-#include "feature/conversations/InboxController.h"
-#include "lib/delivery/DeliveryNotice.h"
+#include "conversation/types/ThreadTypes.h"
+#include "messaging/hub/InboxController.h"
+#include "delivery/DeliveryNotice.h"
 
 #include <cstdint>
 #include <optional>

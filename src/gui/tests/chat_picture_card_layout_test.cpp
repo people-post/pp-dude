@@ -3,8 +3,8 @@
 // file's own pixel size, as the engine reads it.
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/TranscriptRml.h"
-#include "lib/delivery/ChatPayloadCodec.h"
-#include "lib/messaging/TranscriptAssembly.h"
+#include "delivery/ChatPayloadCodec.h"
+#include "messaging/TranscriptAssembly.h"
 #include "gui/shell/DataModelHost.h"
 #include "foundation/i18n/LocalizationService.h"
 

@@ -2,7 +2,7 @@
 #include "gui/UserFeedback.h"
 #include "common/runtime/AppRuntime.h"
 #include "gui/contacts/ContactsController.h"
-#include "lib/account/ContactLocator.h"
+#include "account/ContactLocator.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/crypto/CryptoUtil.h"
 #include "core/people/card/Card.h"

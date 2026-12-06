@@ -2,7 +2,7 @@
 
 #include "lib/storage/SqliteChatStoreGate.h"
 #include "lib/storage/SqliteMigrations.h"
-#include "lib/delivery/IPeerSessionStore.h"
+#include "delivery/IPeerSessionStore.h"
 
 #include <optional>
 #include <string>

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "lib/calls/CallStores.h"
-#include "lib/content/IObjectIndex.h"
-#include "lib/messaging/ProfileStores.h"
+#include "content/IObjectIndex.h"
+#include "messaging/ProfileStores.h"
 
 #include <memory>
 #include <string>
@@ -25,6 +25,8 @@ Roe<ProfileStores> OpenSqliteProfileStores(const std::string& profile_data_dir, 
 std::unique_ptr<IObjectIndex> OpenSqliteObjectIndex(const std::string& profile_data_dir);
 
 /** A profile's call stores on its database (CR024 stage 3), for the calls stack (`CallStack::InitializeStores`). */
+/** The profile database of the profile at `profile_data_dir` (profile.db: the profile stores' and the calls'). */
+std::string SqliteProfileDbPath(const std::string& profile_data_dir);
 Roe<CallStores> OpenSqliteCallStores(const std::string& profile_db_path, const std::string& profile_id);
 
 } // namespace pbr

@@ -1,16 +1,16 @@
 #include "core/people/AvatarGlyph.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/conversation/GroupMembershipCodec.h"
-#include "lib/delivery/ReactionTypes.h"
+#include "conversation/GroupMembershipCodec.h"
+#include "delivery/ReactionTypes.h"
 #include "lib/storage/SqliteThreadStore.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"
-#include "feature/conversations/InboxController.h"
+#include "messaging/hub/InboxController.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/chat/ChatMenus.h"
-#include "lib/messaging/EditMessage.h"
-#include "feature/conversations/PeerDisplaySources.h"
+#include "messaging/EditMessage.h"
+#include "messaging/hub/PeerDisplaySources.h"
 
 #include <algorithm>
 #include <filesystem>

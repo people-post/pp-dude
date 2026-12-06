@@ -1,8 +1,8 @@
 #pragma once
 
 #include "common/Error.h"
-#include "common/thread/ThreadTypes.h"
-#include "lib/delivery/DeliveryNotice.h"
+#include "conversation/types/ThreadTypes.h"
+#include "delivery/DeliveryNotice.h"
 
 #include <cstdint>
 #include <optional>

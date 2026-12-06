@@ -2,11 +2,11 @@
 
 #include "gui/chat/ChatScreenState.h"
 #include "lib/media/MediaDeviceArbiter.h"
-#include "lib/voice/VoiceGesture.h"
+#include "messaging/voice/VoiceGesture.h"
 #include "lib/media/MicPermission.h"
-#include "lib/voice/VoiceRecorder.h"
-#include "lib/voice/VoiceTouchHold.h"
-#include "lib/messaging/AttachmentLimits.h"
+#include "messaging/voice/VoiceRecorder.h"
+#include "messaging/voice/VoiceTouchHold.h"
+#include "messaging/AttachmentLimits.h"
 
 #include <ui/dom/EventListener.h>
 

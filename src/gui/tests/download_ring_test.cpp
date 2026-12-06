@@ -1,16 +1,16 @@
 // The download ring (DEV/PLAN-attachment-auto-continue-and-cheap-progress.md, C and B1): the not-ready card shows the
 // upload ring's look (a translucent disc, a ring with the percent) instead of a text line; a tap cancels the download;
 // progress redraws only the ring(s) of its attachment key, found by the `dl-key` attribute.
-#include "feature/conversations/InboxController.h"
+#include "messaging/hub/InboxController.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/chat/DownloadRings.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/shell/DataModelHost.h"
 #include "lib/ai/StructuredTextParser.h"
 #include "common/Utilities.h"
-#include "lib/delivery/ChatPayloadCodec.h"
-#include "lib/messaging/AttachmentCache.h"
-#include "lib/messaging/TranscriptAssembly.h"
+#include "delivery/ChatPayloadCodec.h"
+#include "messaging/AttachmentCache.h"
+#include "messaging/TranscriptAssembly.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

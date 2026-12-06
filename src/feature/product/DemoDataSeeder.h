@@ -1,12 +1,12 @@
 #pragma once
 
 #include "common/Error.h"
-#include "common/thread/IThreadStore.h"
+#include "conversation/types/IThreadStore.h"
 #include "core/crypto/CryptoTypes.h"
 #include "lib/calls/ICallSessionStore.h"
-#include "lib/content/CasStore.h"
-#include "lib/conversation/IGroupRosterStore.h"
-#include "lib/messaging/IThreadMentionsStore.h"
+#include "content/CasStore.h"
+#include "conversation/IGroupRosterStore.h"
+#include "messaging/IThreadMentionsStore.h"
 #include "core/people/ContactsStore.h"
 #include "mesh/types/DirectoryTypes.h"
 
@@ -16,9 +16,11 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
-namespace pbr {
-
+namespace pp::messaging {
 class ConversationsHub;
+} // namespace pp::messaging
+
+namespace pbr {
 
 /**
  * Fixed fake data for the UI demo app (kUiDemoBuild, DEV/PLAN-ui-demo-data.md): 12 contacts, 10 direct chats and one

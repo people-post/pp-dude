@@ -7,7 +7,7 @@
 #include "core/base/ImageMetadata.h"
 #include "core/base/PathUtf8.h"
 #include "foundation/platform/NativeFileDialog.h"
-#include "lib/messaging/AttachmentCache.h"
+#include "messaging/AttachmentCache.h"
 
 #include <atomic>
 #include <filesystem>

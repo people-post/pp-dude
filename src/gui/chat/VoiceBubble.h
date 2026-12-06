@@ -1,7 +1,7 @@
 #pragma once
 
-#include "feature/conversations/InboxController.h"
-#include "lib/voice/VoiceFile.h"
+#include "messaging/hub/InboxController.h"
+#include "messaging/voice/VoiceFile.h"
 
 #include <string>
 #include <vector>

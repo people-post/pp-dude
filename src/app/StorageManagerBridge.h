@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/conversations/ConversationsFacade.h"
+#include "messaging/hub/ConversationsFacade.h"
 #include "feature/settings/StorageManagerPorts.h"
 
 #include <functional>

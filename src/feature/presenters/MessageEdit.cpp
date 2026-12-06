@@ -1,7 +1,7 @@
 #include "feature/presenters/MessageEdit.h"
 
 #include "common/Utilities.h"
-#include "lib/messaging/EditMessage.h"
+#include "messaging/EditMessage.h"
 
 namespace pbr {
 

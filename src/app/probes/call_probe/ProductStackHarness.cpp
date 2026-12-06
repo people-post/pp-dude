@@ -9,7 +9,7 @@
 
 #include "common/Utilities.h"
 #include "common/ValueJson.h"
-#include "common/chat/RelayEnvelope.h"
+#include "delivery/types/RelayEnvelope.h"
 #include "lib/calls/CallControlCodec.h"
 #include "lib/calls/CallTypes.h"
 #include "core/people/ContactIdentity.h"
@@ -27,7 +27,7 @@
 #include "core/people/MeshHopPolicy.h"
 #include "mesh/dht/AmpDhtProtocol.h"
 #include "mesh/reachability/Reachability.h"
-#include "common/thread/ThreadRecordTypes.h"
+#include "conversation/types/ThreadRecordTypes.h"
 
 #include <algorithm>
 #include <chrono>

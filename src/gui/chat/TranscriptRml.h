@@ -1,9 +1,9 @@
 #pragma once
 
-#include "lib/messaging/TranscriptAssembly.h"
+#include "messaging/TranscriptAssembly.h"
 #include "lib/ui/ChatWidgetTypes.h"
-#include "feature/conversations/GroupMentions.h"
-#include "feature/conversations/InboxController.h"
+#include "messaging/hub/GroupMentions.h"
+#include "messaging/hub/InboxController.h"
 #include "feature/presenters/PendingUpload.h"
 
 #include <functional>

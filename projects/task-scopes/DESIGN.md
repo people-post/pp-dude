@@ -48,7 +48,7 @@ at the pinned tag **v1.4.0** (`cmake/PpCppCommon.cmake:19`) and the mesh in pp-c
 
 ### 1.2 A representative owner: `ConversationsHub`
 
-All paths below are in `capabilities/messaging/src/feature/conversations/`.
+All paths below are in `modules/messaging/hub/`.
 
 - **It posts raw `this` 45 times.** The command
   `grep -nE "AppRuntime::(PostUI|PostWorker[A-Za-z]*|Schedule[A-Za-z]*)\(\s*\[this" ConversationsHub.cpp`
@@ -87,7 +87,7 @@ use global mechanisms:
 
 - `Shutdown` waits on the process-wide barrier `AppRuntime::DrainWorkersThenUI(2 s)` so that "LeaveCall /
   DeclineInvite workers" finish while the sessions live (`:785-799`). Those workers are delivery's
-  (`capabilities/delivery/src/domain/delivery/ControlLane.cpp:242`, which is bound to its own `Lifetime`, and
+  (`modules/delivery/ControlLane.cpp:242`, which is bound to its own `Lifetime`, and
   `DeliveryOutbox.cpp:138-140`, `:254-256`). The barrier waits for every owner's work, not only the calls'.
 - Its chrome refresh posts to UI through a separate `pp::Lifetime chrome_self_` (`CallStack.h:316`,
   `CallStack.cpp:752`).

@@ -16,13 +16,13 @@ root = Path(sys.argv[1])
 lib_peers = {
     "pp_core_people",
     "pp_lib_media",
-    "pp_lib_voice",
+    "pp_messaging_voice",
     "pp_lib_call_audio",
     "pp_lib_scan",
     "pp_core_net",
-    "pp_lib_delivery",
-    "pp_lib_messaging",
-    "pp_lib_pricing",
+    "pp_delivery",
+    "pp_messaging",
+    "pp_pricing",
     "pp_lib_ai",
     "pp_lib_ui",
     "pp_lib_storage",
@@ -131,11 +131,11 @@ fi
 echo "OK: ui/render lib names"
 
 
-# messaging must stay on pp_lib_messaging (no old target name aliases).
+# messaging must stay on pp_messaging (no old target name aliases).
 if rg -n '\bpp_base_messaging\b' \
   --glob '!build/**' --glob '!.git/**' --glob '!third_party/**' --glob '!scripts/**' \
   "$ROOT" >/tmp/pp_messaging_rename.txt 2>/dev/null; then
-  echo "FAIL: leftover pp_base_messaging (use pp_lib_messaging):"
+  echo "FAIL: leftover pp_base_messaging (use pp_messaging):"
   cat /tmp/pp_messaging_rename.txt
   exit 1
 fi

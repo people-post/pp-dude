@@ -1,7 +1,7 @@
 // DEV/PLAN-call-stranger-declined.md (b): a call "who can call me" dropped — the pill, the connecting page, the line.
 #include "feature/presenters/CallPresenter.h"
 
-#include "common/chat/RelayEnvelope.h"
+#include "delivery/types/RelayEnvelope.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/runtime/AppLifecycle.h"
 #include "lib/calls/CallTypes.h"

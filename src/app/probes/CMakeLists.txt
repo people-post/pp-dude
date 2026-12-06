@@ -16,7 +16,7 @@ set(_pp_probe_libs
 )
 
 # call_probe needs AmpDirectChatTransport (--with-chat); skip in headless (no messaging).
-if(TARGET pp_feature_conversations OR TARGET pp_lib_messaging)
+if(TARGET pp_messaging_hub OR TARGET pp_messaging)
   add_executable(pp-call-probe
     call_probe/main.cpp
     call_probe/ProductStackHarness.cpp
@@ -36,19 +36,19 @@ if(TARGET pp_feature_conversations OR TARGET pp_lib_messaging)
   if(TARGET pp_feature_calls)
     target_link_libraries(pp-call-probe PRIVATE pp_feature_calls pp_feature_broadcast)
   endif()
-  if(TARGET pp_feature_conversations)
+  if(TARGET pp_messaging_hub)
     # The mesh's reach inputs, hop policy feed and network reaction are the app's (feature/product, CR029 move 2d).
-    target_link_libraries(pp-call-probe PRIVATE pp_feature_conversations pp_feature_product)
+    target_link_libraries(pp-call-probe PRIVATE pp_messaging_hub pp_feature_product)
   else()
     target_sources(pp-call-probe PRIVATE
-      ${CMAKE_SOURCE_DIR}/capabilities/delivery/src/domain/delivery/AmpDirectChatTransport.cpp)
-    target_link_libraries(pp-call-probe PRIVATE pp_lib_messaging pp_lib_calls pp_lib_broadcast pp_lib_pricing)
+      ${CMAKE_SOURCE_DIR}/modules/delivery/src/domain/delivery/AmpDirectChatTransport.cpp)
+    target_link_libraries(pp-call-probe PRIVATE pp_messaging pp_lib_calls pp_lib_broadcast pp_pricing)
   endif()
   pp_browser_apply_warnings(pp-call-probe)
   set_target_properties(pp-call-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${_pp_node_tools_out}")
   install(TARGETS pp-call-probe RUNTIME DESTINATION bin)
 
-  if(PP_BUILD_TESTS AND TARGET pp_feature_calls AND TARGET pp_feature_conversations AND TARGET pp_feature_product)
+  if(PP_BUILD_TESTS AND TARGET pp_feature_calls AND TARGET pp_messaging_hub AND TARGET pp_feature_product)
     # Product stack over a real loopback Amp stack (the harness the hard lab drives).
     add_executable(pp_browser_call_probe_test
       tests/product_stack_harness_test.cpp
@@ -63,7 +63,7 @@ if(TARGET pp_feature_conversations OR TARGET pp_lib_messaging)
       pp_lib_storage
       pp_feature_calls
       pp_feature_broadcast
-      pp_feature_conversations
+      pp_messaging_hub
       pp_feature_product
       GTest::gtest
       GTest::gtest_main

@@ -4,7 +4,7 @@
 // height so the visible height and the content height (which grows with the rows) are known; the store is a test one
 // the scroller reads through StoreReads, its window drawn through the real AssembleTranscript as
 // InboxController::BuildTranscript does (reactions folded onto their messages, edits never shown).
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 #include "gui/UiFrameStats.h"
 #include "gui/chat/ChatController.h"
 #include "gui/chat/ChatDataModel.h"
@@ -16,8 +16,8 @@
 #include "gui/shell/ShellBaseHide.h"
 #include "core/diagnostics/OsCurrentMemory.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/delivery/ReactionTypes.h"
-#include "lib/messaging/TranscriptAssembly.h"
+#include "delivery/ReactionTypes.h"
+#include "messaging/TranscriptAssembly.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

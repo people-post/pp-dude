@@ -12,9 +12,11 @@
 #include <mutex>
 #include "common/PbrCompat.h"
 
-namespace pbr {
-
+namespace pp::delivery {
 class RelayAccess;
+} // namespace pp::delivery
+
+namespace pbr {
 
 /**
  * The Brief LLM token's renewal: the app's AI credential (capability-repos CR007: AI is the app's; CR029 move 2d), kept

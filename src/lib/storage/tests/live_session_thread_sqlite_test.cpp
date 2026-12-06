@@ -1,7 +1,7 @@
 // A live session's thread resolved over the app's SQLite thread store (the conversation's ResolveSessionThread): a
 // group's session lands where the group's messages are filed — the group's target (`group_targets`), as the receive
 // pipeline's membership step finds it — not in whichever thread with its group id the thread list shows first.
-#include "lib/conversation/LiveSessionConversation.h"
+#include "conversation/LiveSessionConversation.h"
 #include "lib/storage/SqliteThreadStore.h"
 
 #include "UnlockedThreadStore.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/delivery/IControlLaneSeenStore.h"
+#include "delivery/IControlLaneSeenStore.h"
 
 #include <cstdint>
 #include <mutex>

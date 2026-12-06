@@ -14,8 +14,9 @@ function(pp_browser_apply_warnings target)
   endif()
 
   # pp-cpp-core v1 moved its types to namespace pp::core. This header's using-directive keeps them
-  # visible inside namespace pbr until a module moves (cpp-source-layout CS006).
-  if(DEFINED PP_APP_ROOT)
+  # visible inside namespace pbr until a module moves (cpp-source-layout CS006). A module's targets
+  # (modules/<name>, PP_MODULE) read their names through their own <name>/types/Names.h instead.
+  if(DEFINED PP_APP_ROOT AND NOT PP_MODULE)
     set(_pp_pbr_compat "${PP_APP_ROOT}/compat/common/PbrCompat.h")
     if(MSVC)
       target_compile_options(${target} PRIVATE "/FI${_pp_pbr_compat}")

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "lib/ui/ChatWidgetTypes.h"
-#include "common/chat/ChatActionTypes.h"
+#include "delivery/types/ChatActionTypes.h"
 #include "common/ui/WorkingSetTypes.h"
 #include "gui/shell/ShellNavigationPorts.h"
 

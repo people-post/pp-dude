@@ -2,7 +2,7 @@
 
 #include "core/types/PlatformLimits.h"
 
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 
 #include <gtest/gtest.h>
 

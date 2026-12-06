@@ -23,9 +23,9 @@ pp_browser_add_feature_library(pp_feature_settings
     SupportThread.cpp
     VersionTapCounter.cpp
   PUBLIC_LIBS
-    pp_domain_attachments
-    pp_lib_messaging
-    pp_lib_content
+    pp_messaging_attachments
+    pp_messaging
+    pp_content
     pp_core_net)
 
 pp_add_test_subdirectory(tests)

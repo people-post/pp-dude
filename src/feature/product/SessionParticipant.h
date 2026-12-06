@@ -1,11 +1,11 @@
 #pragma once
 
-#include "feature/conversations/HubPolicyPrefs.h"
-#include "feature/conversations/ProfileData.h"
+#include "messaging/hub/HubPolicyPrefs.h"
+#include "messaging/hub/ProfileData.h"
 #include "core/types/NetworkChange.h"
 #include "mesh/host/LocalNetworkChange.h"
 #include "common/Error.h"
-#include "lib/conversation/IGroupRosterStore.h"
+#include "conversation/IGroupRosterStore.h"
 
 #include <functional>
 #include <vector>

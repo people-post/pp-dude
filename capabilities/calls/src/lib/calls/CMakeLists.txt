@@ -27,9 +27,9 @@ pp_browser_add_lib_library(pp_lib_calls
     pp_live_common
     pp_lib_live
     pp_media_common
-    pp_delivery_common
-    pp_conversation_common
-    pp_lib_pricing
+    pp_delivery_types
+    pp_conversation_types
+    pp_pricing
     pp_core_error
     pp_core_crypto
     sodium)

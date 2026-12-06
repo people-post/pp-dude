@@ -6,8 +6,8 @@
 #include "core/product/BackendTable.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
-#include "lib/messaging/AttachmentDownloadPolicy.h"
-#include "lib/conversation/GroupTypes.h"
+#include "messaging/AttachmentDownloadPolicy.h"
+#include "conversation/GroupTypes.h"
 
 namespace pbr {
 

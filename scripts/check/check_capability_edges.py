@@ -35,6 +35,9 @@ SRC = ROOT / "src"
 CAPABILITIES = ROOT / "capabilities"
 # Apps with a folder of their own (pp-node, CR028): apps/<name>/src mirrors the tree too, outside every capability.
 APPS = ROOT / "apps"
+# Capabilities moved into modules/<name>/ (cpp-source-layout CS006, capability-repos CR030 step 3): one include root,
+# modules/, so a module's paths read "<name>/…" and each module's group is its own name.
+MODULES = ROOT / "modules"
 
 
 def source_roots() -> list[tuple[Path, str | None]]:
@@ -49,6 +52,8 @@ def source_roots() -> list[tuple[Path, str | None]]:
         for folder in sorted(CAPABILITIES.iterdir()):
             if (folder / "src").is_dir():
                 roots.append((folder / "src", folder.name))
+    if MODULES.is_dir():
+        roots.append((MODULES, None))
     return roots
 ALLOWLIST = Path(__file__).with_name("capability_edges_allowlist.txt")
 
@@ -67,24 +72,24 @@ GROUPS: dict[str, list[str]] = {
     "payment": ["core/payment"],
     # The records plane's content (CR029): the file reference messages and posts carry, the content store, the
     # attachment cipher and the relay-file transfer. Below delivery, messaging and posts alike.
-    "content": ["lib/content", "common/content", "domain/content"],
+    "content": ["content"],
     # Public posts (CR009, amended by CR029). Never above messaging.
     "social": ["lib/posts"],
     # Secure delivery (CR020): sessions, envelopes and their codecs, the control lane, the outbox, the relay's
     # message client, and the records they carry (messages, channels, a direct chat's target) with the narrow ports
     # it keeps them through; its feature level (CR029 move 2b): the records plane's runtime messaging's hub composed
     # (our relays).
-    "delivery": ["lib/delivery", "common/chat", "domain/delivery", "feature/delivery"],
+    "delivery": ["delivery"],
     # Initiation pricing: what contacting someone costs, for messages and calls alike, and the control families
     # payment promises ride (the promise itself is payment's).
-    "pricing": ["lib/pricing"],
+    "pricing": ["pricing"],
     # The conversation messaging and calls share (CR029 move 3): the thread model and its store ports (step 3a), its
     # store in memory, and the groups' membership with its workflows (step 3b). Above delivery and pricing, below
     # messaging and calls.
-    "conversation": ["common/thread", "lib/conversation", "feature/conversation"],
+    "conversation": ["conversation"],
     # The identity and account workflows over people's data that need net and delivery (CR029 move 2c): the account
     # locker, contact refresh, card exchange, profile icons, people search, the account-card locator. Below messaging.
-    "account": ["lib/account", "feature/account"],
+    "account": ["account"],
     # Devices, hardware codecs and the media engine every realtime feature runs on (CR023 step 2, L016).
     "media": ["lib/media", "common/media_engine"],
     # The live plane's media session calls and broadcast share (CR029 move 4): one vocabulary and seat, each
@@ -97,7 +102,7 @@ GROUPS: dict[str, list[str]] = {
     # broadcast; never the conversation.
     "live": ["lib/live", "common/live", "domain/transport", "feature/live"],
     # Chat on top of delivery (CR008, CR020): the stores, inbox, groups, attachments, history, the hub; voice messages.
-    "messaging": ["lib/messaging", "lib/voice", "domain/attachments", "feature/conversations"],
+    "messaging": ["messaging"],
     "calls": ["lib/calls", "lib/call_audio", "feature/calls"],
     "broadcast": ["lib/broadcast", "feature/broadcast"],
     "node": ["domain/node", "core/node"],
@@ -189,6 +194,12 @@ def misplaced_files() -> list[str]:
                 owner = capability_of(rel)
                 if owner != folder:
                     wrong.append(f"{path.relative_to(ROOT).as_posix()} belongs to {owner or 'no capability'}")
+    if MODULES.is_dir():
+        for path in sorted(p for p in MODULES.rglob("*") if p.is_file()):
+            rel = path.relative_to(MODULES).as_posix()
+            owner = capability_of(rel)
+            if owner != rel.split("/", 1)[0]:
+                wrong.append(f"{path.relative_to(ROOT).as_posix()} belongs to {owner or 'no capability'}")
     return wrong
 
 
@@ -342,6 +353,8 @@ def standalone_mismatches() -> list[str]:
              for m in STANDALONE_BELOW.finditer(STANDALONE.read_text())}
     out = []
     folders = sorted(folder.name for folder in CAPABILITIES.iterdir() if (folder / "src").is_dir())
+    if MODULES.is_dir():  # a module (modules/<name>, CR030 step 3) is a capability folder of the standalone build too
+        folders = sorted(set(folders) | {f.name for f in MODULES.iterdir() if (f / "CMakeLists.txt").is_file()})
     for name in folders:
         if name not in table:
             out.append(f"{name}: no PP_CAPABILITY_BELOW_{name}")

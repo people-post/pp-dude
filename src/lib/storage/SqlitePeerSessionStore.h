@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/crypto/IDekConsumer.h"
-#include "lib/delivery/IPeerSessionStore.h"
+#include "delivery/IPeerSessionStore.h"
 #include "core/crypto/CryptoTypes.h"
 
 #include "common/Module.h"

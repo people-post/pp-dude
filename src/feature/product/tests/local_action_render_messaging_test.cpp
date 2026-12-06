@@ -1,10 +1,10 @@
 // The local "operate the app" renderer fed with what the REAL messaging tools return (registered on a real registry; no devices).
-#include "feature/conversations/ConversationsFacade.h"
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsFacade.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "feature/product/MessagingTools.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "lib/ai/LocalActionRender.h"
-#include "lib/messaging/ModelFacingJson.h"
+#include "messaging/ModelFacingJson.h"
 
 #include "common/ValueJson.h"
 #include "core/base/testing/TeardownLikeTheApp.h"

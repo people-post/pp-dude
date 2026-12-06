@@ -2,7 +2,7 @@
 
 #include "feature/presenters/PictureSendQueue.h"
 
-#include "common/thread/ThreadRecordTypes.h"
+#include "conversation/types/ThreadRecordTypes.h"
 
 #include <functional>
 #include <optional>

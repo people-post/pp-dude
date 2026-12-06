@@ -1,9 +1,9 @@
 #pragma once
 
 #include "common/Module.h"
-#include "common/thread/IThreadCatalog.h"
-#include "common/thread/IThreadMemory.h"
-#include "common/thread/IThreadTranscript.h"
+#include "conversation/types/IThreadCatalog.h"
+#include "conversation/types/IThreadMemory.h"
+#include "conversation/types/IThreadTranscript.h"
 
 #include <atomic>
 #include <memory>

@@ -45,8 +45,8 @@ class CapabilityOrderTest(unittest.TestCase):
         self.assertEqual(S.above("net"), {"net", "content", "delivery", "pricing", "conversation", "account", "live", "messaging", "calls", "broadcast", "node", "relay"})
 
     def test_every_capability_folder_has_a_tag(self):
-        folders = {d for d in os.listdir(os.path.join(ROOT, "capabilities"))
-                   if os.path.isdir(os.path.join(ROOT, "capabilities", d))}
+        folders = {d for root in ("capabilities", "modules") if os.path.isdir(os.path.join(ROOT, root))
+                   for d in os.listdir(os.path.join(ROOT, root)) if os.path.isdir(os.path.join(ROOT, root, d))}
         self.assertEqual((folders | CORE | NODE) - {"base"}, set(S.CAPABILITY_TAGS))
         self.assertEqual(set(S.BELOW), set(S.CAPABILITY_TAGS))
 
@@ -70,7 +70,7 @@ class CapabilityOrderTest(unittest.TestCase):
         # pp-cpp-core's and pp-node's folders are not in this tree: a change to them arrives by the pin (cmake/), the
         # base's filter.
         for capability in S.CAPABILITY_TAGS:
-            folders = {p.split("/")[1] for p in flat(filters[capability]) if p.startswith("capabilities/")}
+            folders = {p.split("/")[1] for p in flat(filters[capability]) if p.startswith(("capabilities/", "modules/"))}
             self.assertEqual(folders, (S.below(capability) | {capability}) - CORE - NODE, capability)
 
 
@@ -80,6 +80,7 @@ class PathTableTest(unittest.TestCase):
 
     def test_capability_folders(self):
         self.assertEqual(self.tags("capabilities/calls/src/lib/calls/CallSession.cpp"), {"calls"})
+        self.assertEqual(self.tags("modules/account/hub/OwnAccount.cpp"), {"account", "messaging"})
         self.assertEqual(self.tags("capabilities/live/src/lib/live/MediaKeyWrap.cpp"), {"live", "calls", "broadcast"})
         self.assertEqual(self.tags("capabilities/node/CMakeLists.txt"), {"node"})
         self.assertEqual(self.tags("capabilities/people/src/lib/people/ContactsStore.h"), S.above("people"))

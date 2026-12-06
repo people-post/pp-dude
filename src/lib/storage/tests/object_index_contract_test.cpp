@@ -1,6 +1,6 @@
 // Content's index port (CR024): one contract on the SQLite index and the in-memory one, and the SQLite one's rows
 // surviving a restart.
-#include "lib/content/testing/InMemoryObjectIndex.h"
+#include "content/testing/InMemoryObjectIndex.h"
 #include "lib/storage/SqliteObjectIndex.h"
 
 #include "common/Utilities.h"

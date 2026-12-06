@@ -193,22 +193,22 @@ jobs:
               - *people
             content: &content
               - *net
-              - 'capabilities/content/**'
+              - 'modules/content/**'
             social: &social
               - *people
               - 'capabilities/social/**'
             delivery: &delivery
               - *content
-              - 'capabilities/delivery/**'
+              - 'modules/delivery/**'
             pricing: &pricing
               - *delivery
-              - 'capabilities/pricing/**'
+              - 'modules/pricing/**'
             conversation: &conversation
               - *pricing
-              - 'capabilities/conversation/**'
+              - 'modules/conversation/**'
             account: &account
               - *delivery
-              - 'capabilities/account/**'
+              - 'modules/account/**'
             media: &media
               - *capability_base
               - 'capabilities/media/**'
@@ -221,7 +221,7 @@ jobs:
               - *content
               - *account
               - *media
-              - 'capabilities/messaging/**'
+              - 'modules/messaging/**'
             calls: &calls
               - *conversation
               - *live
@@ -281,6 +281,8 @@ jobs:
         run: ./scripts/check/check_platform_ifdefs.sh
       - name: RML text bindings
         run: ./scripts/check/check_rml_bindings.sh
+      - name: Capabilities' text keys (each declares the catalog keys it names, CR015 / CR030)
+        run: python3 scripts/check/check_text_keys.py
       - name: Shareable channels (what Send diagnostics reads)
         run: ./scripts/check/check_shareable_channels.sh
       - name: Release relay id check (SIGNED_FORMATS § 3.5)
