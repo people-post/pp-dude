@@ -22,7 +22,7 @@ lib_peers = {
     "pp_core_net",
     "pp_delivery",
     "pp_lib_messaging",
-    "pp_lib_pricing",
+    "pp_pricing",
     "pp_lib_ai",
     "pp_lib_ui",
     "pp_lib_storage",

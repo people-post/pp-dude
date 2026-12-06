@@ -42,7 +42,7 @@ if(TARGET pp_feature_conversations OR TARGET pp_lib_messaging)
   else()
     target_sources(pp-call-probe PRIVATE
       ${CMAKE_SOURCE_DIR}/modules/delivery/src/domain/delivery/AmpDirectChatTransport.cpp)
-    target_link_libraries(pp-call-probe PRIVATE pp_lib_messaging pp_lib_calls pp_lib_broadcast pp_lib_pricing)
+    target_link_libraries(pp-call-probe PRIVATE pp_lib_messaging pp_lib_calls pp_lib_broadcast pp_pricing)
   endif()
   pp_browser_apply_warnings(pp-call-probe)
   set_target_properties(pp-call-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${_pp_node_tools_out}")

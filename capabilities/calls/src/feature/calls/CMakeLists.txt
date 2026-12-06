@@ -27,7 +27,7 @@ pp_browser_add_feature_library(pp_feature_calls
     pp_core_crypto
     pp_lib_media
     pp_delivery
-    pp_lib_pricing
+    pp_pricing
     pp_lib_calls
     pp_amp_link
     pp_mesh

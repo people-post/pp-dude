@@ -27,7 +27,7 @@ pp_browser_add_feature_library(pp_feature_conversations
     pp_core_crypto
     pp_lib_messaging
     pp_content
-    pp_lib_pricing
+    pp_pricing
     pp_amp_link
     pp_mesh
     pp_core_net

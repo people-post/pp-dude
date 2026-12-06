@@ -82,7 +82,7 @@ GROUPS: dict[str, list[str]] = {
     "delivery": ["delivery"],
     # Initiation pricing: what contacting someone costs, for messages and calls alike, and the control families
     # payment promises ride (the promise itself is payment's).
-    "pricing": ["lib/pricing"],
+    "pricing": ["pricing"],
     # The conversation messaging and calls share (CR029 move 3): the thread model and its store ports (step 3a), its
     # store in memory, and the groups' membership with its workflows (step 3b). Above delivery and pricing, below
     # messaging and calls.

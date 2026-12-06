@@ -50,7 +50,7 @@ MODULES: dict[str, dict] = {
     },
     "pricing": {
         "dirs": [("lib/pricing", "")],
-        "targets": {"pp_lib_pricing": "pp_pricing"},
+        "targets": {"pp_pricing": "pp_pricing"},
         "below": ["content", "delivery"],
     },
     "conversation": {

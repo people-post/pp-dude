@@ -23,7 +23,7 @@ if(NOT PP_HEADLESS)
     pp_lib_live
     pp_lib_calls
     pp_lib_broadcast
-    pp_lib_pricing
+    pp_pricing
     pp_content
     pp_lib_posts
     pp_common_ui

@@ -355,8 +355,10 @@ struct TypedRead;
 
 namespace pp::content {}
 namespace pp::delivery {}
+namespace pp::pricing {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::pricing; // modules/pricing (CR030 step 3)
 using namespace ::pp::delivery; // modules/delivery (CR030 step 3)
 using namespace ::pp::content; // modules/content (CR030 step 3)
 
