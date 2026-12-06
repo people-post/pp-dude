@@ -3,15 +3,12 @@
 #include "gui/chat/ApprovalCard.h"
 
 #include "common/Utilities.h"
-#include "messaging/hub/ConversationsFacade.h"
-#include "messaging/hub/ConversationsHub.h"
 #include "feature/product/MessagingTools.h"
+#include "feature/product/testing/TestMessagingFacade.h"
 #include "feature/settings/SettingsTools.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "lib/ai/ToolRegistry.h"
 #include "lib/storage/SqliteThreadStore.h"
-
-#include "core/base/testing/TeardownLikeTheApp.h"
 
 #include <gtest/gtest.h>
 
@@ -174,10 +171,9 @@ TEST(ApprovalTapReactionTest, OnlyUnexpectedRefusalsRewriteAndNothingShowsARawCo
 
 // Every tool the permission policy can stop for (meta.mutating) reads in plain words, in both languages.
 TEST_P(ApprovalCardTest, EveryMutatingToolHasCopyAndNeverShowsItsName) {
-  test::TestOwner<ConversationsHub> hub;
-  ConversationsFacade facade(*hub);
+  TestMessagingFacade messaging;
   ToolRegistry registry;
-  RegisterMessagingTools(registry, facade);
+  RegisterMessagingTools(registry, messaging.Facade());
   RegisterSettingsTools(registry, SettingsToolPorts{});
 
   size_t mutating = 0;

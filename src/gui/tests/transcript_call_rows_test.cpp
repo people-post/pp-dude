@@ -6,8 +6,7 @@
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"
-#include "messaging/hub/InboxController.h"
-#include "messaging/hub/PeerDisplaySources.h"
+#include "messaging/testing/TranscriptHarness.h"
 #include "gui/chat/TranscriptRml.h"
 #include "common/Utilities.h"
 #include "delivery/types/SystemControl.h"
@@ -39,8 +38,7 @@ protected:
     ASSERT_TRUE(store_->SetDek(TestDek()));
     contacts_ = std::make_unique<ContactsStore>(data_dir_.string());
     shadows_ = std::make_unique<DirectoryShadowCache>(directory_);
-    labels_ = std::make_unique<PeerDisplayResolver>(*contacts_, PeerDisplaySourcesFrom(*shadows_));
-    inbox_ = std::make_unique<InboxController>(*store_, *contacts_, *labels_, shadows_.get());
+    inbox_ = std::make_unique<TranscriptHarness>(*store_, *contacts_, *shadows_);
     // The calls family as the app registers it: owns call control messages, no line of its own here.
     SystemControlFamily call;
     call.name = "call";
@@ -58,7 +56,6 @@ protected:
 
   void TearDown() override {
     inbox_.reset();
-    labels_.reset();
     shadows_.reset();
     contacts_.reset();
     store_.reset();
@@ -100,8 +97,7 @@ protected:
   std::unique_ptr<SqliteThreadStore> store_;
   std::unique_ptr<ContactsStore> contacts_;
   std::unique_ptr<DirectoryShadowCache> shadows_;
-  std::unique_ptr<PeerDisplayResolver> labels_;
-  std::unique_ptr<InboxController> inbox_;
+  std::unique_ptr<TranscriptHarness> inbox_;
 };
 
 TEST_F(TranscriptCallRowsTest, OurVoiceCallIsAPillOnOurSideWithThePhoneIcon) {

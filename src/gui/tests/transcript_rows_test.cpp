@@ -6,11 +6,10 @@
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"
-#include "messaging/hub/InboxController.h"
+#include "messaging/testing/TranscriptHarness.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/chat/ChatMenus.h"
 #include "messaging/EditMessage.h"
-#include "messaging/hub/PeerDisplaySources.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -43,8 +42,7 @@ TEST(InboxHideMessageTest, DeletedMessageBecomesATombstoneLine) {
     ContactsStore contacts(dir.string());
     MockDirectoryClient directory;
     DirectoryShadowCache shadows(directory);
-    PeerDisplayResolver labels(contacts, PeerDisplaySourcesFrom(shadows));
-    InboxController inbox(store, contacts, labels, &shadows);
+    TranscriptHarness inbox(store, contacts, shadows);
 
     Thread thread;
     thread.id = "thread-1";
@@ -116,8 +114,7 @@ TEST(InboxMessageLinksTest, SharedArticleShowsTheLabelAsALink) {
     ContactsStore contacts(dir.string());
     MockDirectoryClient directory;
     DirectoryShadowCache shadows(directory);
-    PeerDisplayResolver labels(contacts, PeerDisplaySourcesFrom(shadows));
-    InboxController inbox(store, contacts, labels, &shadows);
+    TranscriptHarness inbox(store, contacts, shadows);
 
     Thread thread;
     thread.id = "thread-1";
