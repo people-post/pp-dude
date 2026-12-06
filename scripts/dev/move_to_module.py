@@ -90,6 +90,21 @@ MODULES: dict[str, dict] = {
         },
         "below": ["media"],
     },
+    "calls": {
+        "dirs": [
+            ("lib/calls/testing", "testing"),
+            ("lib/calls", ""),
+            ("lib/call_audio", "audio"),
+            ("feature/calls", "hub"),
+        ],
+        "targets": {
+            "pp_lib_calls_testing": "pp_calls_testing",
+            "pp_lib_calls": "pp_calls",
+            "pp_lib_call_audio": "pp_calls_audio",
+            "pp_feature_calls": "pp_calls_hub",
+        },
+        "below": ["content", "delivery", "pricing", "conversation", "media", "live"],
+    },
     "messaging": {
         "dirs": [
             ("lib/messaging", ""),
