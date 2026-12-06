@@ -924,16 +924,21 @@ audits of `main` (2026-12-06) found what still ties the nine to pp-dude:
 **Decision (proposed):** Prepare in pp-dude, in this order, each step its own PR; create the repo only when the second
 app starts (CR005), then move the records plane, and realtime last.
 
-1. **Small cleanups** (no behaviour change): messaging's two storage leaks (the wipe goes, or moves to the app; the
-   calls stores come from an app-supplied opener instead of a database path); stale "SQLite" comments in four
-   capability CMake files; dead ties (an unused `PP_BROWSER_ASSETS_DIR` define, an unused curl link in account, an
-   option nothing defines in media).
-2. **Words out of the libraries:** the capabilities return codes and the app words them (as `MyRelaysFailureText`
-   does), so no locale key belongs to a library. Where a text must be built below (notifications), it becomes a port
-   the app fills.
-3. **Modules and namespaces** (CS006): each capability moves to `modules/<name>/` in `pp::<name>`, by a committed
-   script, at an announced time, `PbrCompat` and `MeshAlias` dropped for it; records plane first. The CMake helpers
-   they use get neutral names (CS011's rule for options, applied to functions).
+1. **Small cleanups** (no behaviour change): messaging's two storage leaks (the unused wipe goes; the profile
+   database's path stays the app's, which derives it from the profile's folder); stale "SQLite" comments in four
+   capability CMake files; dead ties (an unused `PP_BROWSER_ASSETS_DIR` define, curl links nothing uses).
+2. **Each library declares its text keys** (amended 2026-12-06: CR015 already settled that a capability names catalog
+   keys and the app's catalogs hold the words, so the words stay the app's): `<name>/text_keys.txt` lists the keys a
+   library names — passed to `Localized()` or returned for the app to word — which is what any app built on it must
+   word; `scripts/check/check_text_keys.py` (lint) keeps the lists true.
+3. **Modules and namespaces** (CS006): each capability moves to `modules/<name>/` in `pp::<name>` by
+   `scripts/dev/move_to_module.py` (git mv by role: `types/`, the module root, `hub/`; includes, targets, paths and
+   forward declarations rewritten across the tree; run again on a branch that touches the module to rebase it), its
+   `CMakeLists.txt` written by hand; records plane first, realtime with its plane. A module builds without the app's
+   bridge (`pp_dude_module`: no forced `PbrCompat.h`): its own `<name>/types/Names.h` brings in core's names and the
+   modules below it — a using-directive per module, transitional until names are qualified (`delivery::Foo`, CS002).
+   One exception until media moves: messaging's voice target reads media's `pbr` names through the bridge
+   (`pp_dude_module_reads_pbr`). The `pp_browser_*` CMake helpers keep their names here; a new repo brings its own.
 4. **Privacy policies** (each needs Hongwei's decision first; pp-dude's behaviour stays its default):
    - a lane-key policy: the control lane and the call media key keyed from the pair's strongest session, not always
      `e2e_public` (the one that would force a fork; L);
