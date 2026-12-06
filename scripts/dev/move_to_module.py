@@ -73,6 +73,23 @@ MODULES: dict[str, dict] = {
         "targets": {"pp_media_types": "pp_media_types", "pp_media": "pp_media"},
         "below": [],
     },
+    "live": {
+        "dirs": [
+            ("common/live", "types"),
+            ("lib/live", ""),
+            ("domain/transport", "transport"),
+            ("feature/live/testing", "testing"),
+            ("feature/live", "hub"),
+        ],
+        "targets": {
+            "pp_live_common": "pp_live_types",
+            "pp_lib_live": "pp_live",
+            "pp_domain_transport": "pp_live_transport",
+            "pp_feature_live": "pp_live_hub",
+            "pp_live_testing": "pp_live_testing",
+        },
+        "below": ["media"],
+    },
     "messaging": {
         "dirs": [
             ("lib/messaging", ""),
