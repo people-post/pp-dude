@@ -1,6 +1,6 @@
 // #210: our message shows a clock while it is being sent, a red mark when it did not go out (a tap says why), nothing
 // once it is out — on text, pictures and files, voice and cards alike (DEV/PLAN-message-send-status.md).
-#include "messaging/hub/InboxController.h"
+#include "messaging/types/TranscriptViews.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/chat/DeliveryNoticeText.h"
 #include "gui/chat/TranscriptRml.h"
@@ -46,7 +46,7 @@ TranscriptFacts FactsWith(const std::map<std::string, SendMark>& marks) {
   TranscriptFacts facts;
   facts.attachment = [](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/tmp/voice.ogg";
     return view;
   };

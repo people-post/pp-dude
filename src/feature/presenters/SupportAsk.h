@@ -1,7 +1,7 @@
 #pragma once
 
 #include "conversation/types/ThreadTypes.h"
-#include "messaging/hub/InboxController.h"
+#include "messaging/types/TranscriptViews.h"
 
 #include <cstdint>
 #include <optional>

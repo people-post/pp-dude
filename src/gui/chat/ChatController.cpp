@@ -5432,7 +5432,7 @@ std::optional<DrawnAttachment> DescribeDrawnAttachment(const ThreadMessage& mess
   }
   DrawnAttachment drawn;
   drawn.kind = KindOfAttachment(fields->mime, fields->filename, fields->byte_length, voice_max_seconds, voice_bubbles);
-  drawn.ready = view.state == AttachmentFetchWorkflow::DownloadState::Ready;
+  drawn.ready = view.state == AttachmentDownloadState::Ready;
   drawn.mime = fields->mime;
   drawn.suggested_name = SuggestedSaveName(fields->filename, fields->mime);
   return drawn;

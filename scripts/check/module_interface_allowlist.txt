@@ -20,7 +20,7 @@ messaging/RelayReceivePipeline.h 1
 messaging/attachments/AttachmentContent.h 3
 messaging/hub/ConversationsHub.h 1
 messaging/hub/GroupMentions.h 5
-messaging/hub/InboxController.h 17
+messaging/hub/InboxController.h 6
 messaging/hub/MeshDeliveryOrchestrator.h 1
 messaging/hub/MessageRouter.h 1
 messaging/hub/PeerDisplaySources.h 5

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "messaging/hub/InboxController.h"
+#include "messaging/types/TranscriptViews.h"
 
 #include <functional>
 #include <map>
@@ -31,7 +31,7 @@ public:
 
   /** What a not-ready card shows: its state and, while downloading, the percent (-1: waiting, drawn as 0%). */
   struct CardState {
-    AttachmentFetchWorkflow::DownloadState state = AttachmentFetchWorkflow::DownloadState::Pending;
+    AttachmentDownloadState state = AttachmentDownloadState::Pending;
     int percent = -1;
   };
   /**
