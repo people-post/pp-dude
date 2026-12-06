@@ -357,8 +357,10 @@ namespace pp::content {}
 namespace pp::delivery {}
 namespace pp::pricing {}
 namespace pp::conversation {}
+namespace pp::account {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::account; // modules/account (CR030 step 3)
 using namespace ::pp::conversation; // modules/conversation (CR030 step 3)
 using namespace ::pp::pricing; // modules/pricing (CR030 step 3)
 using namespace ::pp::delivery; // modules/delivery (CR030 step 3)

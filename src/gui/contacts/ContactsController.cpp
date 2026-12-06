@@ -8,7 +8,7 @@
 #include "core/product/DevTools.h"
 #include "core/types/ContactLimits.h"
 
-#include "lib/account/ContactLocator.h"
+#include "account/ContactLocator.h"
 
 #include "gui/BadgeAggregator.h"
 #include "core/crypto/CryptoUtil.h"

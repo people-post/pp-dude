@@ -18,7 +18,7 @@ if(NOT PP_HEADLESS)
   list(APPEND _pp_lib_peers
     pp_delivery
     pp_conversation
-    pp_lib_account
+    pp_account
     pp_lib_messaging
     pp_lib_live
     pp_lib_calls

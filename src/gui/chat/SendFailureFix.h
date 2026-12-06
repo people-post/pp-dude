@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/account/ContactRefreshWorkflow.h"
+#include "account/hub/ContactRefreshWorkflow.h"
 
 #include <cstdint>
 #include <functional>

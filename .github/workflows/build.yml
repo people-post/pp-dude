@@ -208,7 +208,7 @@ jobs:
               - 'modules/conversation/**'
             account: &account
               - *delivery
-              - 'capabilities/account/**'
+              - 'modules/account/**'
             media: &media
               - *capability_base
               - 'capabilities/media/**'

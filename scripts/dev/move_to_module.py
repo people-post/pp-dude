@@ -65,7 +65,7 @@ MODULES: dict[str, dict] = {
     },
     "account": {
         "dirs": [("lib/account", ""), ("feature/account", "hub")],
-        "targets": {"pp_lib_account": "pp_account", "pp_feature_account": "pp_account_hub"},
+        "targets": {"pp_account": "pp_account", "pp_account_hub": "pp_account_hub"},
         "below": ["content", "delivery"],
     },
     "messaging": {

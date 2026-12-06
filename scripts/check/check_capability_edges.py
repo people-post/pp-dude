@@ -89,7 +89,7 @@ GROUPS: dict[str, list[str]] = {
     "conversation": ["conversation"],
     # The identity and account workflows over people's data that need net and delivery (CR029 move 2c): the account
     # locker, contact refresh, card exchange, profile icons, people search, the account-card locator. Below messaging.
-    "account": ["lib/account", "feature/account"],
+    "account": ["account"],
     # Devices, hardware codecs and the media engine every realtime feature runs on (CR023 step 2, L016).
     "media": ["lib/media", "common/media_engine"],
     # The live plane's media session calls and broadcast share (CR029 move 4): one vocabulary and seat, each

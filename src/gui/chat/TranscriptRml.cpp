@@ -6,7 +6,7 @@
 #include "gui/chat/MessageTimeLabel.h"
 #include "feature/presenters/GroupEventText.h"
 #include "feature/presenters/MessageForward.h"
-#include "feature/account/ContactCardExchange.h"
+#include "account/hub/ContactCardExchange.h"
 #include "gui/chat/VoiceBubble.h"
 #include "lib/voice/AudioFilePlayer.h"
 #include "lib/voice/VoiceFile.h"
