@@ -49,10 +49,9 @@ bool UnquotableKey(const std::string& key) {
   return key.empty() || key.find_first_of("\"\\") != std::string::npos;
 }
 
-bool ShownByANotReadyCard(const AttachmentFetchWorkflow::DownloadState state) {
-  return state == AttachmentFetchWorkflow::DownloadState::Downloading ||
-         state == AttachmentFetchWorkflow::DownloadState::Pending ||
-         state == AttachmentFetchWorkflow::DownloadState::Failed;
+bool ShownByANotReadyCard(const AttachmentDownloadState state) {
+  return state == AttachmentDownloadState::Downloading || state == AttachmentDownloadState::Pending ||
+         state == AttachmentDownloadState::Failed;
 }
 
 /** Every `dl-card` element of `key` shows `face`; returns how many had to change. */

@@ -1,6 +1,7 @@
 // What the SQLite roster adds to the port's contract (messaging_store_contract_test): ending a group is one
-// transaction, what a dissolve still owes survives a restart (G016), and accepts over many connections all land.
-#include "conversation/GroupMembershipApply.h"
+// transaction and what a dissolve still owes survives a restart (G016). Conversation's roster cases run on it too
+// (GroupRosterConformance: accepts over many connections all land).
+#include "conversation/testing/GroupRosterConformance.h"
 #include "lib/storage/SqliteGroupRosterStore.h"
 
 #include "common/Utilities.h"
@@ -8,11 +9,8 @@
 #include <gtest/gtest.h>
 #include <sqlite3.h>
 
-#include <atomic>
 #include <filesystem>
 #include <memory>
-#include <thread>
-#include <vector>
 
 namespace pbr {
 namespace {
@@ -81,36 +79,27 @@ TEST_F(SqliteGroupRosterStoreTest, WhatADissolveStillOwesSurvivesARestart) {
   EXPECT_EQ(reopened.LoadMetadata("group:g").value()->sync_state, GroupSyncState::Dissolved);
 }
 
-TEST_F(SqliteGroupRosterStoreTest, ConcurrentAcceptsOverTheirOwnConnectionsAllLand) {
-  constexpr int kInvitees = 8;
-  for (int i = 0; i < kInvitees; ++i) {
-    PendingGroupInvite pending;
-    pending.invite_nonce = "nonce-" + std::to_string(i);
-    pending.group_id = "group:g";
-    pending.inviter_identity = "account:me";
-    pending.invitee_identity = "account:member" + std::to_string(i);
-    pending.created_at = util::NowUnixMs();
-    pending.outbound = true;
-    ASSERT_TRUE(rosters_->UpsertPendingInvite(pending));
+/** One roster in a profile database of its own: each store over it a connection of its own, as in the app. */
+class SqliteRosters : public RosterBackend {
+public:
+  SqliteRosters() : dir_(std::filesystem::temp_directory_path() / ("pp_sqlite_roster_" + util::GenerateUuid())) {
+    std::filesystem::create_directories(dir_);
   }
-  std::atomic<int> applied{0};
-  std::vector<std::thread> workers;
-  for (int i = 0; i < kInvitees; ++i) {
-    workers.emplace_back([this, i, &applied]() {
-      SqliteGroupRosterStore own(Db()); // each worker its own connection, as in the app
-      auto accepted = ApplyInviteAcceptToRoster(own, "nonce-" + std::to_string(i), "account:member" + std::to_string(i),
-                                                "group:g", "account:me", util::NowUnixMs());
-      if (accepted && *accepted == InviteAccepted::Added) {
-        applied.fetch_add(1);
-      }
-    });
+  ~SqliteRosters() override {
+    std::error_code ec;
+    std::filesystem::remove_all(dir_, ec);
   }
-  for (std::thread& worker : workers) {
-    worker.join();
+  std::shared_ptr<IGroupRosterStore> Open() override {
+    return std::make_shared<SqliteGroupRosterStore>((dir_ / "profile.db").string());
   }
-  EXPECT_EQ(applied.load(), kInvitees);
-  EXPECT_EQ(rosters_->LoadMetadata("group:g").value()->roster_epoch, 3u + kInvitees) << "every accept moved the epoch";
-}
+
+private:
+  std::filesystem::path dir_;
+};
+
+INSTANTIATE_TEST_SUITE_P(Sqlite, GroupRosterConformance,
+                         ::testing::Values(RosterKind{"Sqlite", [] { return std::make_unique<SqliteRosters>(); }}),
+                         RosterKindName);
 
 } // namespace
 } // namespace pbr

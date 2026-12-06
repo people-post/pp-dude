@@ -1,7 +1,7 @@
 // The download ring (DEV/PLAN-attachment-auto-continue-and-cheap-progress.md, C and B1): the not-ready card shows the
 // upload ring's look (a translucent disc, a ring with the percent) instead of a text line; a tap cancels the download;
 // progress redraws only the ring(s) of its attachment key, found by the `dl-key` attribute.
-#include "messaging/hub/InboxController.h"
+#include "messaging/types/TranscriptViews.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/chat/DownloadRings.h"
 #include "gui/chat/TranscriptRml.h"
@@ -28,7 +28,7 @@
 namespace pbr {
 namespace {
 
-using State = AttachmentFetchWorkflow::DownloadState;
+using State = AttachmentDownloadState;
 
 TranscriptRow Att(const std::string& id, const std::string& name, const std::string& mime, const uint64_t bytes) {
   ContentRef fields;

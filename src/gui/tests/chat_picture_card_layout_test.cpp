@@ -168,7 +168,7 @@ TEST_F(ChatPictureCardLayoutTest, ThePictureFillsItsCardWhateverTheFileSizeKnowl
     TranscriptFacts facts;
     facts.attachment = [&](const ThreadMessage&) {
       TranscriptAttachmentView view;
-      view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+      view.state = AttachmentDownloadState::Ready;
       view.local_path =
           std::string("/tmp/photo-") + c.name + ".jpg"; // one texture per case (the engine caches by source)
       view.inline_image_ok = true;

@@ -1,4 +1,4 @@
-#include "messaging/hub/GroupMentions.h"
+#include "messaging/GroupMentions.h"
 
 #include "feature/presenters/ChatPresenter.h"
 #include "messaging/AtAiParser.h"

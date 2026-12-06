@@ -4,7 +4,7 @@
 
 #include "conversation/types/ThreadRecordTypes.h"
 #include "lib/calls/CallSessionQueries.h"
-#include "messaging/IThreadMentionsStore.h"
+#include "messaging/types/IThreadMentionsStore.h"
 #include "core/people/PeerDisplayLabel.h"
 
 #include <cstdint>

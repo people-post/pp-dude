@@ -147,7 +147,7 @@ protected:
     facts.send_mark = [mark](const ThreadMessage&) { return mark; };
     facts.attachment = [this](const ThreadMessage& message) {
       TranscriptAttachmentView view;
-      view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+      view.state = AttachmentDownloadState::Ready;
       view.inline_image_ok = true;
       view.image_width = 4032;
       view.image_height = 3024;

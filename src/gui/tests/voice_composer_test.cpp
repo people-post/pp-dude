@@ -2,7 +2,7 @@
 #include "feature/presenters/VoiceSendQueue.h"
 #include "messaging/voice/VoiceSupport.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "messaging/voice/tests/voice_test_support.h"
+#include "messaging/testing/voice_test_support.h"
 
 #include <gtest/gtest.h>
 

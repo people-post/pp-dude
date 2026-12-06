@@ -127,10 +127,12 @@ On demand, not on a schedule. Before it (CR012):
 - [ ] pp-node's first release (`v10.1.0-rc.1` on `release/10.1`), after its release settings.
 - [ ] **pp-cpp-comms, its preparation** ([CR030](DECISIONS.md#cr030--pp-cpp-comms-what-to-do-before-the-cut), proposed):
   - [x] Payment promises and the provider receipt's client side to pp-cpp-core (v2.5.0, v2.6.0; #961).
-  - [x] 1, cleanups: messaging's storage leaks, stale comments, dead ties (in review: `refactor/comms-prep`).
-  - [x] 2, each library's text keys declared and checked (in review: `refactor/comms-prep`).
+  - [x] 1, cleanups: messaging's storage leaks, stale comments, dead ties (#963).
+  - [x] 2, each library's text keys declared and checked (#963).
   - [ ] 3, `modules/<name>/` in `pp::<name>`: the records plane done (content, delivery, pricing, conversation,
-        account, messaging; in review: `refactor/comms-prep`); media, live, calls with the realtime plane.
+        account, messaging; #963); media, live, calls with the realtime plane.
+  - [x] 3a, the interface: each module's `interface.txt`, checked in lint; app tests through the modules' test kits
+        and conformance suites; the allowlist empty (in review: `refactor/comms-interface`).
   - [ ] 4, privacy policies, each decided first (the lane key and the chat tier before the rest).
   - [ ] 5, the cut, when the second app starts: records plane, then realtime.
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "messaging/IThreadLocalPrefsStore.h"
+#include "messaging/types/IThreadLocalPrefsStore.h"
 
 #include <cstdint>
 #include <limits>

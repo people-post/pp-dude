@@ -3,8 +3,8 @@
 #include "common/Error.h"
 #include "conversation/types/ThreadRecordTypes.h"
 #include "core/crypto/CryptoTypes.h"
-#include "delivery/SendRelayOptions.h"
-#include "messaging/OutgoingAttachment.h"
+#include "delivery/types/SendRelayOptions.h"
+#include "messaging/types/OutgoingAttachment.h"
 
 #include <atomic>
 #include <cstddef>

@@ -1,7 +1,7 @@
 #include "gui/chat/ForwardPreview.h"
 
 #include "messaging/AttachmentCache.h"
-#include "messaging/voice/tests/voice_test_support.h"
+#include "messaging/testing/voice_test_support.h"
 
 #include <gtest/gtest.h>
 

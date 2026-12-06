@@ -2,7 +2,7 @@
 
 #include "core/crypto/CryptoTypes.h"
 #include "core/crypto/IDekConsumer.h"
-#include "conversation/IGroupInviteLinkStore.h"
+#include "conversation/types/IGroupInviteLinkStore.h"
 
 #include "common/Error.h"
 #include "common/Module.h"

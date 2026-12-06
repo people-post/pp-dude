@@ -1,6 +1,6 @@
 #pragma once
 
-#include "messaging/hub/InboxController.h"
+#include "messaging/types/TranscriptViews.h"
 #include "lib/media/MediaDeviceArbiter.h"
 #include "messaging/voice/AudioFilePlayer.h"
 #include "messaging/voice/VoicePlayer.h"

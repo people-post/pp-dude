@@ -6,9 +6,9 @@
 
 #include <optional>
 #include <string>
-#include "messaging/types/Names.h"
+#include "common/PbrCompat.h"
 
-namespace pp::messaging {
+namespace pbr {
 
 /** JSON codec for thread.db memory key `summary` (D070). */
 class ConversationSummaryCodec {
@@ -20,4 +20,4 @@ public:
   static Roe<ConversationSummary> Decode(const std::string& json);
 };
 
-} // namespace pp::messaging
+} // namespace pbr

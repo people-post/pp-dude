@@ -47,7 +47,7 @@ TranscriptRow PictureRow(const std::string& id, const uint8_t hash_byte = 1) {
 
 TranscriptAttachmentView ReadyView() {
   TranscriptAttachmentView view;
-  view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+  view.state = AttachmentDownloadState::Ready;
   view.inline_image_ok = true;
   view.image_width = 3024;
   view.image_height = 4032;

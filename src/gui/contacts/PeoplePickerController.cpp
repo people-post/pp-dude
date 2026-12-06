@@ -11,7 +11,7 @@
 #include "lib/calls/CallSessionLogic.h"
 #include "lib/calls/CallTypes.h"
 #include "delivery/DirectChatTargetFromContact.h"
-#include "conversation/GroupTypes.h"
+#include "conversation/types/GroupTypes.h"
 #include "conversation/types/ThreadTypes.h"
 #include "core/people/ContactJson.h"
 #include "core/people/ContactTypes.h"

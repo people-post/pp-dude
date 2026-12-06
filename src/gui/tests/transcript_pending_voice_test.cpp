@@ -188,7 +188,7 @@ protected:
     facts.voice_max_seconds = 120;
     facts.attachment = [](const ThreadMessage&) {
       TranscriptAttachmentView view;
-      view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+      view.state = AttachmentDownloadState::Ready;
       return view;
     };
     const auto rows = RenderTranscript({sent}, facts);

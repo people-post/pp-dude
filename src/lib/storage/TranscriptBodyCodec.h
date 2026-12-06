@@ -7,9 +7,9 @@
 #include <cstdint>
 #include <string>
 #include <vector>
-#include "messaging/types/Names.h"
+#include "common/PbrCompat.h"
 
-namespace pp::messaging {
+namespace pbr {
 
 /** Plaintext envelope for one message row before transcript AEAD (v1). */
 struct TranscriptBodyPlaintext {
@@ -30,4 +30,4 @@ public:
   static Roe<void> ApplyToMessage(const TranscriptBodyPlaintext& body, ThreadMessage& message);
 };
 
-} // namespace pp::messaging
+} // namespace pbr

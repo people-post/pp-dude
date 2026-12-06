@@ -2,7 +2,7 @@
 
 #include "conversation/hub/GroupInviteBatch.h"
 #include "lib/calls/CallTypes.h"
-#include "conversation/GroupTypes.h"
+#include "conversation/types/GroupTypes.h"
 #include "conversation/types/ThreadTypes.h"
 #include "core/people/ContactTypes.h"
 #include "common/Error.h"

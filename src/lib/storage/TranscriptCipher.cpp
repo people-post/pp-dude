@@ -1,10 +1,10 @@
-#include "messaging/TranscriptCipher.h"
+#include "lib/storage/TranscriptCipher.h"
 
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/FileCipher.h"
-#include "messaging/types/Names.h"
+#include "common/PbrCompat.h"
 
-namespace pp::messaging {
+namespace pbr {
 
 namespace {
 
@@ -97,4 +97,4 @@ Roe<std::string> TranscriptCipher::DecryptMemoryValue(const ByteVector& dek, std
   return std::string(plain->begin(), plain->end());
 }
 
-} // namespace pp::messaging
+} // namespace pbr

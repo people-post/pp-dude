@@ -10,7 +10,7 @@
 #include "foundation/platform/IAssetLocator.h"
 #include "foundation/platform/os/OsTime.h"
 #include "delivery/ChatPayloadCodec.h"
-#include "delivery/ReactionTypes.h"
+#include "delivery/types/ReactionTypes.h"
 #include "messaging/QuoteReply.h"
 
 #include <algorithm>

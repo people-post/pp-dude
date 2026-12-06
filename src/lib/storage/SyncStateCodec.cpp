@@ -1,11 +1,11 @@
-#include "messaging/SyncStateCodec.h"
+#include "lib/storage/SyncStateCodec.h"
 
 #include "common/ValueJson.h"
 
 #include <cstdint>
-#include "messaging/types/Names.h"
+#include "common/PbrCompat.h"
 
-namespace pp::messaging {
+namespace pbr {
 
 std::string PeerSyncPhaseToString(const PeerSyncPhase phase) {
   switch (phase) {
@@ -114,4 +114,4 @@ Roe<PeerSyncState> PeerSyncStateFromJson(const std::string& json_text) {
   return state;
 }
 
-} // namespace pp::messaging
+} // namespace pbr

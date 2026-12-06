@@ -6,7 +6,6 @@
 #include "gui/chat/MessageTimeLabel.h"
 #include "feature/presenters/GroupEventText.h"
 #include "feature/presenters/MessageForward.h"
-#include "account/hub/ContactCardExchange.h"
 #include "gui/chat/VoiceBubble.h"
 #include "messaging/voice/AudioFilePlayer.h"
 #include "messaging/voice/VoiceFile.h"
@@ -27,7 +26,6 @@
 #include "lib/ui/ChatFormHelper.h"
 #include "delivery/types/MessagingJson.h"
 #include "common/ui/WorkingSetCodec.h"
-#include "messaging/attachments/AttachmentContent.h"
 #include "foundation/i18n/LocalizationService.h"
 
 #include <algorithm>
@@ -774,12 +772,12 @@ std::string DownloadRingRml(const std::string& message_id, const std::string& ke
 
 } // namespace
 
-std::string DownloadStateInnerRml(const std::string& message_id, const AttachmentFetchWorkflow::DownloadState state,
+std::string DownloadStateInnerRml(const std::string& message_id, const AttachmentDownloadState state,
                                   const std::string& key, const int percent, const bool percent_in_disc) {
-  if (state == AttachmentFetchWorkflow::DownloadState::Downloading) {
+  if (state == AttachmentDownloadState::Downloading) {
     return DownloadRingRml(message_id, key, percent, percent_in_disc);
   }
-  if (state == AttachmentFetchWorkflow::DownloadState::Pending) {
+  if (state == AttachmentDownloadState::Pending) {
     return "<button class=\"chat-suggestion\" type=\"button\" data-event-click=\"download_attachment('" +
            JsArgInAttribute(message_id) + "')\">" + Tr("chat.attachment.download") + "</button>";
   }
@@ -788,8 +786,8 @@ std::string DownloadStateInnerRml(const std::string& message_id, const Attachmen
          JsArgInAttribute(message_id) + "')\">" + Tr("chat.attachment.retry") + "</button>";
 }
 
-std::string DownloadStateRml(const std::string& message_id, const AttachmentFetchWorkflow::DownloadState state,
-                             const std::string& key, const int percent, const bool percent_in_disc) {
+std::string DownloadStateRml(const std::string& message_id, const AttachmentDownloadState state, const std::string& key,
+                             const int percent, const bool percent_in_disc) {
   return "<div class=\"chat-download-state\" dl-card=\"" + StructuredTextParser::EscapeText(key) + "\" dl-msg=\"" +
          StructuredTextParser::EscapeText(message_id) + "\" dl-disc=\"" + (percent_in_disc ? "1" : "0") + "\">" +
          DownloadStateInnerRml(message_id, state, key, percent, percent_in_disc) + "</div>";
@@ -805,10 +803,10 @@ std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& f
 
   const TranscriptAttachmentView view =
       fields && facts.attachment ? facts.attachment(message) : TranscriptAttachmentView{};
-  const AttachmentFetchWorkflow::DownloadState state = view.state;
+  const AttachmentDownloadState state = view.state;
   const std::string& local_path = view.local_path;
 
-  const bool ready = fields && state == AttachmentFetchWorkflow::DownloadState::Ready;
+  const bool ready = fields && state == AttachmentDownloadState::Ready;
   const bool inline_image = ready && IsAttachmentImageMime(fields->mime) &&
                             (!local_path.empty() || view.picture_placeholder) && view.inline_image_ok;
   // A picture card is a thin frame around the picture on phones (its own modifier); files and videos are compact cards.
@@ -881,7 +879,7 @@ std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& f
       html += "<p class=\"text muted\">" +
               StructuredTextParser::EscapeText(FormatAttachmentByteSize(fields->byte_length)) + "</p>";
     }
-    if (state == AttachmentFetchWorkflow::DownloadState::TooLarge) {
+    if (state == AttachmentDownloadState::TooLarge) {
       html += "<p class=\"text muted\">" + Tr("chat.attachment.too_large_receive") + "</p>";
     } else {
       // The ring, the Download button or the failed line with Retry: one element a tap redraws on its own.

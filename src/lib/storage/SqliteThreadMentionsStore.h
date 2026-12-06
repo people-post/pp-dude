@@ -1,6 +1,6 @@
 #pragma once
 
-#include "messaging/IThreadMentionsStore.h"
+#include "messaging/types/IThreadMentionsStore.h"
 
 #include <cstdint>
 #include <optional>

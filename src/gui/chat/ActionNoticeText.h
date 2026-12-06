@@ -1,6 +1,6 @@
 #pragma once
 
-#include "messaging/hub/ActionNotice.h"
+#include "messaging/types/ActionNotice.h"
 
 #include <string>
 

@@ -3,8 +3,7 @@
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"
-#include "messaging/hub/InboxController.h"
-#include "messaging/hub/PeerDisplaySources.h"
+#include "messaging/testing/TranscriptHarness.h"
 #include "gui/chat/TranscriptRml.h"
 #include "common/Utilities.h"
 #include "foundation/i18n/LocalizationService.h"
@@ -38,8 +37,7 @@ protected:
     ASSERT_TRUE(store_->SetDek(TestDek()));
     contacts_ = std::make_unique<ContactsStore>(data_dir_.string());
     shadows_ = std::make_unique<DirectoryShadowCache>(directory_);
-    labels_ = std::make_unique<PeerDisplayResolver>(*contacts_, PeerDisplaySourcesFrom(*shadows_));
-    inbox_ = std::make_unique<InboxController>(*store_, *contacts_, *labels_, shadows_.get());
+    inbox_ = std::make_unique<TranscriptHarness>(*store_, *contacts_, *shadows_);
     Thread thread;
     thread.id = "thread-card";
     thread.kind = ThreadKind::Direct;
@@ -50,7 +48,6 @@ protected:
 
   void TearDown() override {
     inbox_.reset();
-    labels_.reset();
     shadows_.reset();
     contacts_.reset();
     store_.reset();
@@ -123,8 +120,7 @@ protected:
   std::unique_ptr<SqliteThreadStore> store_;
   std::unique_ptr<ContactsStore> contacts_;
   std::unique_ptr<DirectoryShadowCache> shadows_;
-  std::unique_ptr<PeerDisplayResolver> labels_;
-  std::unique_ptr<InboxController> inbox_;
+  std::unique_ptr<TranscriptHarness> inbox_;
 };
 
 TEST_F(TranscriptContactCardTest, AbsolutePathAvatarIsNotRendered) {

@@ -1,4 +1,4 @@
-#include "messaging/hub/InboxController.h"
+#include "messaging/types/TranscriptViews.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/chat/VoiceBubble.h"
 #include "delivery/ChatPayloadCodec.h"
@@ -31,8 +31,7 @@ TranscriptRow Attachment(const std::string& id, const std::string& name, const s
   return row;
 }
 
-TranscriptFacts Facts(const bool supported, const AttachmentFetchWorkflow::DownloadState state =
-                                                AttachmentFetchWorkflow::DownloadState::Ready) {
+TranscriptFacts Facts(const bool supported, const AttachmentDownloadState state = AttachmentDownloadState::Ready) {
   TranscriptFacts facts;
   facts.attachment = [state](const ThreadMessage&) {
     TranscriptAttachmentView view;
@@ -191,7 +190,7 @@ TEST(VoiceBubbleRender, ASoundFileCardShowsItsOwnTitleArtistCoverAndLength) {
   facts.audio_files_play = true;
   facts.attachment = [](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/tmp/x.mp3";
     view.audio_title = "Moon River";
     view.audio_artist = "Audrey <Hepburn>";
@@ -240,7 +239,7 @@ TEST(VoiceBubbleRender, APictureCardIsMarkedAndKeepsItsTailAndReactions) {
 }
 
 TEST(VoiceBubbleRender, NothingToPlayUntilItHasBeenDownloaded) {
-  const auto pending = Facts(true, AttachmentFetchWorkflow::DownloadState::Pending);
+  const auto pending = Facts(true, AttachmentDownloadState::Pending);
   EXPECT_FALSE(IsBubble(Render(Attachment("m", "voice-4200.ogg", "audio/ogg", 25000), pending)));
 }
 
@@ -294,7 +293,7 @@ TEST(VoiceBubbleRender, ALargePictureWithAThumbnailIsAnInlineImage) {
   TranscriptFacts facts;
   facts.attachment = [](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.on_demand = true;
     view.local_path = "/tmp/thumb.poster.jpg";
     view.inline_image_ok = true;
@@ -335,7 +334,7 @@ TEST(PictureBubbleFit, ThePictureCarriesItsFittedSize) {
   TranscriptFacts facts;
   facts.attachment = [](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/tmp/tall.jpg";
     view.image_width = 3024; // upright: InboxController has swapped a quarter-turned photo's sides
     view.image_height = 4032;
@@ -361,7 +360,7 @@ TEST(VideoBubbleRender, APosterFrameWithPlayDiscAndNoOpenButton) {
   TranscriptFacts facts = Facts(true);
   facts.attachment = [](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/tmp/v.mp4";
     view.poster_path = "/tmp/v.poster.jpg";
     view.image_width = 1280;
@@ -380,7 +379,7 @@ TEST(VideoBubbleRender, APosterFrameWithPlayDiscAndNoOpenButton) {
   // Unknown poster size: the 216 x 122dp fallback.
   facts.attachment = [](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/tmp/v.mp4";
     view.poster_path = "/tmp/v.poster.jpg";
     return view;
@@ -393,7 +392,7 @@ TEST(VideoBubbleRender, WithoutAPosterTheBadgeLayoutIsStillTappable) {
   TranscriptFacts facts = Facts(true);
   facts.attachment = [](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/tmp/v.mp4";
     return view;
   };

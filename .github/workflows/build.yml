@@ -281,6 +281,8 @@ jobs:
         run: ./scripts/check/check_platform_ifdefs.sh
       - name: RML text bindings
         run: ./scripts/check/check_rml_bindings.sh
+      - name: The comms modules' interface (what the app may include of modules/, CR030)
+        run: python3 scripts/check/check_module_interface.py
       - name: Capabilities' text keys (each declares the catalog keys it names, CR015 / CR030)
         run: python3 scripts/check/check_text_keys.py
       - name: Shareable channels (what Send diagnostics reads)

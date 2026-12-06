@@ -72,7 +72,7 @@ std::vector<MessageDisplayRow> PosterAndCoverRows() {
   facts.audio_files_play = true;
   facts.attachment = [](const ThreadMessage& message) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/v/" + message.id + ".bin";
     view.poster_path = "/v/" + message.id + ".poster.jpg";
     view.image_width = 640;

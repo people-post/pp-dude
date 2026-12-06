@@ -5,9 +5,9 @@
 #include "common/Error.h"
 
 #include <string>
-#include "messaging/types/Names.h"
+#include "common/PbrCompat.h"
 
-namespace pp::messaging {
+namespace pbr {
 
 std::string PeerSyncPhaseToString(PeerSyncPhase phase);
 PeerSyncPhase PeerSyncPhaseFromString(const std::string& value);
@@ -15,4 +15,4 @@ PeerSyncPhase PeerSyncPhaseFromString(const std::string& value);
 std::string PeerSyncStateToJson(const PeerSyncState& state);
 Roe<PeerSyncState> PeerSyncStateFromJson(const std::string& json);
 
-} // namespace pp::messaging
+} // namespace pbr

@@ -237,7 +237,7 @@ TEST_F(PendingPictureLayoutTest, TheBubbleHasTheSentPicturesSizeWithOrWithoutIts
   TranscriptFacts facts;
   facts.attachment = [](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/x/sent.jpg";
     view.inline_image_ok = true;
     view.image_width = 4032;
@@ -335,7 +335,7 @@ TranscriptFacts ReadyFacts(const std::string& poster = {}, const int w = 0, cons
   TranscriptFacts facts;
   facts.attachment = [poster, w, h](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/x/file.bin";
     view.poster_path = poster;
     view.image_width = w;

@@ -12,7 +12,7 @@
 #include "lib/media/IMediaView.h"
 #include "feature/calls/CallUiBackend.h"
 #include "core/base/Metrics.h"
-#include "pricing/PricingTypes.h"
+#include "pricing/types/PricingTypes.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/Utilities.h"
 

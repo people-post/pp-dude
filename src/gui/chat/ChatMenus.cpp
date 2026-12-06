@@ -13,7 +13,7 @@
 #include "gui/UserFeedback.h"
 #include "gui/chat/ChatPeerSheet.h"
 #include "gui/chat/MessageMenuSlots.h"
-#include "delivery/SendRelayOptions.h"
+#include "delivery/types/SendRelayOptions.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/dom/Context.h>

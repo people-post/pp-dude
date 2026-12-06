@@ -5,8 +5,8 @@
 #include "core/crypto/CryptoTypes.h"
 #include "lib/calls/ICallSessionStore.h"
 #include "content/CasStore.h"
-#include "conversation/IGroupRosterStore.h"
-#include "messaging/IThreadMentionsStore.h"
+#include "conversation/types/IGroupRosterStore.h"
+#include "messaging/types/IThreadMentionsStore.h"
 #include "core/people/ContactsStore.h"
 #include "mesh/types/DirectoryTypes.h"
 
