@@ -12,7 +12,7 @@ Its common layer (`common/media_engine`, headless) holds what the engine reports
 
 ## Docs about it
 
-- Projects: [media-client-layers](../../../projects/media-client-layers/)
+- Projects: [media-client-layers](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/media-client-layers/)
 - Decisions: [CR023](../../../projects/capability-repos/DECISIONS.md#cr023--calls-becomes-repo-ready-first)
 
 This folder holds the capability's own docs and leaves with its code when the capability leaves pp-browser ([CR025](../../../projects/capability-repos/DECISIONS.md#cr025--documentation-lives-with-what-it-describes-pp-specs-public-holds-shared-contracts-vectors-and-cross-repo-programs), [CR005](../../../projects/capability-repos/DECISIONS.md#cr005--move-a-capability-only-when-a-second-app-needs-it)). The contracts and projects above stay where they are until then; shared ones go to pp-specs after release 1.

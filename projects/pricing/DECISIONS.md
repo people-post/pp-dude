@@ -89,7 +89,7 @@ Escrow/settlement, public evidence, DEK encryption of `payment_promises.json`, d
 
 ### Decision (target)
 
-When the paying owner of a group call's hop leaves ([V050](../p2p-av-calls/DECISIONS.md#v050--group-call-topology-11-first-planned-hop-monotonic)), every remaining participant gets a confirmation to become the new owner, including payment. If nobody accepts, the call ends when the window the previous owner paid for runs out. Until then, ownership of re-picks passes to the earliest-joined remaining participant with no payment change (V050).
+When the paying owner of a group call's hop leaves ([V050](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v050--group-call-topology-11-first-planned-hop-monotonic)), every remaining participant gets a confirmation to become the new owner, including payment. If nobody accepts, the call ends when the window the previous owner paid for runs out. Until then, ownership of re-picks passes to the earliest-joined remaining participant with no payment change (V050).
 
 ### Needed first
 

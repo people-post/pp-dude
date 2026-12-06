@@ -793,10 +793,10 @@ shares the *publication* with posts. So the axes are layers and the products are
      messaging.
    - **Every call belongs to a conversation** (agreed; worded 2026-11-29 to the call decisions): the pair, a group,
      or — a 1:1 call grown by mid-call invites — the call's own roster while it lasts. A call is never a thread
-     ([p2p-av-calls V005](../p2p-av-calls/DECISIONS.md#v005--call-session-separate-from-chat-thread-invite-only-join));
+     ([p2p-av-calls V005](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v005--call-session-separate-from-chat-thread-invite-only-join));
      its own handle is its `call_id` and roster, a group's call names its `origin_group_id`, a grown call lasts while
      anyone is in it (V053), and "Make a group…" makes a new, separate group (group-chat G022). Each device resolves
-     where its call lands from that, as [CALLS.md § The call's thread](../../docs/architecture/CALLS.md) says: the
+     where its call lands from that, as [CALLS.md § The call's thread](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) says: the
      group's thread, else its direct chat with the caller — the private one when there is one (chat tiers D089 /
      E021).
    - **One live-session type with roles** (agreed): a group call is everyone publishing, a broadcast one publisher and
@@ -877,7 +877,7 @@ thread-bound keys and admission; 3d the receive pipeline's split; 3e calls' reso
 **above media, below calls and broadcast**, with no conversation in it. "One live-session type with roles" means one
 shared vocabulary and seat — the session id, the publisher and subscriber roles, the keys, the stream ids, the frame
 contexts — with each product's workflow on top, not a class hierarchy
-([media-client-layers L001](../media-client-layers/DECISIONS.md#l001--broadcast-is-a-sibling-feature-of-calls-not-part-of-the-call-path),
+([media-client-layers L001](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/media-client-layers/DECISIONS.md#l001--broadcast-is-a-sibling-feature-of-calls-not-part-of-the-call-path),
 L002: share mechanism only). In steps: 4a the capability, with the media session's shared parts from calls
 (`common/live`, `MediaKeyWrap`), broadcast linking it instead of calls; 4b the media legs (`domain/transport` and
 calls' leg files); 4c the pure session logic (`lib/live`); 4d the session's roles (`LiveSession`) and its attach
@@ -886,9 +886,9 @@ and the `Call*` names stay (they match the wire's). Broadcast's allowed edges dr
 used neither). No wire or stored-data change. The split of calls' hop and direct data paths (`CallHopPath`,
 `CallDirectPath`: about 8000 lines, behind new ports) is not part of move 4: a follow-up with its own design.
 
-**Note (2026-12-01), under move 4:** "the `Call*` names stay" is amended by [live-sessions LS003](../live-sessions/DECISIONS.md#ls003--neutral-names-in-live-wire-names-unchanged): live's types, functions and
+**Note (2026-12-01), under move 4:** "the `Call*` names stay" is amended by [live-sessions LS003](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/DECISIONS.md#ls003--neutral-names-in-live-wire-names-unchanged): live's types, functions and
 files take neutral names (one mechanical PR at the end of its S5); the wire's names stay byte for byte. Move 4's
-"one live-session type with roles" is refined by [LS001](../live-sessions/DECISIONS.md#ls001--one-live-session-engine-in-live-by-composition-policy-stays-per-product) (one engine by composition; still not a class
+"one live-session type with roles" is refined by [LS001](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/DECISIONS.md#ls001--one-live-session-engine-in-live-by-composition-policy-stays-per-product) (one engine by composition; still not a class
 hierarchy).
 
 ## CR030 — pp-cpp-comms: what to do before the cut

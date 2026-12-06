@@ -9,7 +9,7 @@
 ## B001 — Broadcast is not a large group call
 
 **Date:** 2026-09-05  
-**Decision:** Live audience scale is a **separate session shape** from group calls. Do **not** raise call soft-max ([V007](../p2p-av-calls/DECISIONS.md#v007--participant-cap-16-soft-engineering-floor-8)) or SoftMigrate into a mass-audience fan-out. Broadcast uses tip → join ticket → realtime attach; pickup is Notifications/banner, not ringing.  
+**Decision:** Live audience scale is a **separate session shape** from group calls. Do **not** raise call soft-max ([V007](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v007--participant-cap-16-soft-engineering-floor-8)) or SoftMigrate into a mass-audience fan-out. Broadcast uses tip → join ticket → realtime attach; pickup is Notifications/banner, not ringing.  
 **Rationale:** Call roster, rotate-on-leave, and one-hop SFU assumptions break at large N; stretching them couples UX and load incorrectly.  
 **Alternatives:** SoftMigrate to “big SFU” only (rejected — seed egress still ~N); full-mesh (rejected).
 
@@ -28,7 +28,7 @@
 
 **Date:** 2026-09-05  
 **Updated:** 2026-09-05 — all hops **must** carry opaque blobs; cleartext escape removed.  
-**Decision:** Keep app-layer **encrypt-once AEAD** under a **session broadcast key**; hops remain blind and copy ciphertext (same seal family as [V004](../p2p-av-calls/DECISIONS.md#v004--shared-call-media-key-not-group-n-ciphertext)). Encryption is **mandatory**. Every `media_relay` hop (root, intermediate, leaf) **must** forward opaque sealed frames without inspecting or requiring plaintext. Do **not** introduce a cleartext media path.  
+**Decision:** Keep app-layer **encrypt-once AEAD** under a **session broadcast key**; hops remain blind and copy ciphertext (same seal family as [V004](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v004--shared-call-media-key-not-group-n-ciphertext)). Encryption is **mandatory**. Every `media_relay` hop (root, intermediate, leaf) **must** forward opaque sealed frames without inspecting or requiring plaintext. Do **not** introduce a cleartext media path.  
 **Rationale:** AEAD cost is negligible vs egress; blindness enables PreferLocal / contact / `help_media` relays; cleartext does not reduce seed N× bitrate. Opaque-blob transport is a hop capability requirement, not an optional fallback.  
 **Alternatives:** Cleartext media (rejected); per-viewer encrypt (rejected — kills tree copy).
 
@@ -38,7 +38,7 @@
 
 **Date:** 2026-09-05  
 **Decision:** Broadcast uses a **stable session key** (or long epoch) for the show. Key distribution via **publisher-signed join ticket** (wrap or key id + grant). **Do not** rotate on every viewer leave. Rotate on end, revoke, or kick/ban epoch; tip may carry epoch bump (heartbeat floor bypass once).  
-**Rationale:** Call leave-rotate ([V003](../p2p-av-calls/DECISIONS.md#v003--rotate-media-key-on-every-leave-overlapping-epochs)) does not scale to large audiences; ticket join matches tip discovery and late join.  
+**Rationale:** Call leave-rotate ([V003](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v003--rotate-media-key-on-every-leave-overlapping-epochs)) does not scale to large audiences; ticket join matches tip discovery and late join.  
 **Alternatives:** Pairwise wrap to every viewer (rejected at scale); MLS sender keys (deferred).
 
 ---
@@ -86,9 +86,9 @@
 ## B008 — Broadcast client code leaves the call stack
 
 **Date:** 2026-09-26
-**Status:** Amended 2026-12-01 by [live-sessions LS001](../live-sessions/DECISIONS.md#ls001--one-live-session-engine-in-live-by-composition-policy-stays-per-product): broadcast shares live's engine, not only neutral layers.
+**Status:** Amended 2026-12-01 by [live-sessions LS001](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/DECISIONS.md#ls001--one-live-session-engine-in-live-by-composition-policy-stays-per-product): broadcast shares live's engine, not only neutral layers.
 **Decision:** The broadcaster and viewer become a sibling feature (`feature/broadcast`) sharing only feature-neutral layers with calls (reach, `media_relay` attach, capture / playback pipelines, device leases). The viewer path stops riding the group-joiner topology path; `BroadcastSessionCoordinator` and the call-side broadcast hooks are removed once the viewer workflow lands.
-**Rationale / plan:** [media-client-layers L001–L007](../media-client-layers/DECISIONS.md); phases l1–l6 in [media-client-layers PHASES](../media-client-layers/PHASES.md).
+**Rationale / plan:** [media-client-layers L001–L007](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/media-client-layers/DECISIONS.md); phases l1–l6 in [media-client-layers PHASES](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/media-client-layers/PHASES.md).
 
 ## B009 — Video levels: opaque ordered integers, negotiated per relay at attach
 
@@ -128,7 +128,7 @@ pass: a re-admission through the ladder):
    a loss cancels it. No clock read: the simulator and the tests run it on their manual clocks.
 4. **The viewer** recovers the same way and gives up after **30 s without media** since the loss (armed at the loss,
    cancelled once listening again) — calls' reconnect window, after which calls take a participant as gone
-   ([V067](../p2p-av-calls/DECISIONS.md#v067--every-participant-sends-every-40-ms-each-device-watches-each-participant),
+   ([V067](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v067--every-participant-sends-every-40-ms-each-device-watches-each-participant),
    `kParticipantGoneMs` = `kLiveReconnectWindowMs`, K008). It fails as before (Failed, `Status::error`), with
    "stream interrupted: no media for 30 s": what an app shows as "Stream interrupted" with Retry (watching the tip
    again). Other viewer failures stay as they were.
@@ -142,8 +142,8 @@ minute wants the show back when it returns, and viewers have their own give-up. 
 a relay that is unstable (drops the show again and again) is retried ever more slowly by the steps and the 30 s window,
 an outage (no hop at all) by the same capped retries without a budget. A viewer cannot wait forever on a publisher
 that may have gone, so it takes the window calls already use for "gone". This is broadcast's policy:
-[L009](../media-client-layers/DECISIONS.md#l009--relay-attach-is-a-stateless-capability-recovery-stays-with-each-feature)
-kept recovery with each feature, and [live-sessions LS001](../live-sessions/DECISIONS.md#ls001--one-live-session-engine-in-live-by-composition-policy-stays-per-product)
+[L009](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/media-client-layers/DECISIONS.md#l009--relay-attach-is-a-stateless-capability-recovery-stays-with-each-feature)
+kept recovery with each feature, and [live-sessions LS001](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/DECISIONS.md#ls001--one-live-session-engine-in-live-by-composition-policy-stays-per-product)
 moves the *mechanism* into live while the *choices* (how many tries, how long to wait, whether to move) stay the
 product's; when S6 moves broadcast onto live's engine, broadcast's `ILivePolicy` answers with this rule. Placement
 after a loss stays [B007](#b007--recursive-whitelist-ladder-discovery-admit-or-redirect)'s ladder, and a show still

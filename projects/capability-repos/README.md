@@ -34,6 +34,6 @@ they follow a two-axis layer model: audience layers and planes below thin produc
 | [profile-model](../profile-model/) | Providers and registrations ([PM014](../profile-model/DECISIONS.md#pm014--providers-run-services-an-account-registers-once-per-provider)), behind move 2c's `ProviderRegistrations` |
 | [multi-device-account](../multi-device-account/) | The account workflows (`account`), device-pair sessions staying delivery's (M024) |
 | [group-chat](../group-chat/) | Membership, now the `conversation` capability's (move 3b) |
-| [p2p-av-calls](../p2p-av-calls/) | Calls and their conversation (V005; moves 3e and 5) |
+| [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/) | Calls and their conversation (V005; moves 3e and 5) |
 | [chat-storage-and-memory](../chat-storage-and-memory/) | The threads the conversation took (move 3a); history sync stays messaging's |
 | [feature-layer-reorg](../feature-layer-reorg/) | The layers inside each capability (CR011) |

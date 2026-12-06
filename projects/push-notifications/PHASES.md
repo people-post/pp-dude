@@ -59,4 +59,4 @@
 
 ## Later — call ring wake
 
-- [x] Opaque **`call_wake`** type ([p2p-av-calls V006](../p2p-av-calls/DECISIONS.md#v006--call_wake-push-shape)); contract + client fetch-then-ring; relay emit on call invite path (P008)
+- [x] Opaque **`call_wake`** type ([p2p-av-calls V006](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v006--call_wake-push-shape)); contract + client fetch-then-ring; relay emit on call invite path (P008)

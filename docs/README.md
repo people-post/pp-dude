@@ -77,7 +77,7 @@ Specs and designs are public. Plans and infrastructure details are private, as [
 | [architecture/TESTING.md](architecture/TESTING.md) | Testing doctrine: tiers, push-down seams, promote failures downward, skip taxonomy, doc homes |
 | [architecture/RUNTIME_COMPOSITION.md](architecture/RUNTIME_COMPOSITION.md) | App ↔ messaging / shell / chat / settings wiring + threads |
 | [architecture/OWNERSHIP.md](architecture/OWNERSHIP.md) | Parent-only destroy (repo-wide); mesh detail [A027](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a027--parent-only-destroy-l3l4-ownership-hierarchy) |
-| [architecture/COMPOSITION_VOCABULARY.md](architecture/COMPOSITION_VOCABULARY.md) | No upward concepts through ports (repo-wide); calls [V048](../projects/p2p-av-calls/DECISIONS.md#v048--composition-vocabulary-no-upward-concepts) |
+| [architecture/COMPOSITION_VOCABULARY.md](architecture/COMPOSITION_VOCABULARY.md) | No upward concepts through ports (repo-wide); calls [V048](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v048--composition-vocabulary-no-upward-concepts) |
 | [architecture/COMPONENTS.md](architecture/COMPONENTS.md) | A component is what it owns: one state, one thread, one reason to change, a narrow surface, testable alone; the component card (repo-wide) |
 | [architecture/THREADING.md](architecture/THREADING.md) | Thread roles — coordinator, worker pool, `AppRuntime` |
 | [architecture/LOGGING.md](architecture/LOGGING.md) | Logger obtain rules — Module / static `InitLogging` / free-fn `Logger&` |
@@ -90,7 +90,7 @@ Specs and designs are public. Plans and infrastructure details are private, as [
 | [architecture/MESH.md](architecture/MESH.md) | Mesh layer organization (Amp + PeerId) |
 | [architecture/MESH_IDENTITY.md](architecture/MESH_IDENTITY.md) | Mesh identity binding |
 | [architecture/LIBP2P_STREAMS.md](architecture/LIBP2P_STREAMS.md) | Stream framing, exchanges, size/hang handling |
-| [architecture/CALLS.md](architecture/CALLS.md) | A/V call **code** map; product work in `projects/p2p-av-calls/` |
+| [architecture/CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) | A/V call **code** map; product work in `projects/p2p-av-calls/` |
 | [architecture/RMLUI_UPSTREAM.md](architecture/RMLUI_UPSTREAM.md) | In-tree RmlUi fork deltas |
 | [architecture/LIBP2P_UPSTREAM.md](architecture/LIBP2P_UPSTREAM.md) | In-tree libp2p fork deltas |
 
