@@ -11,3 +11,14 @@ macro(pp_dude_module name)
   get_filename_component(PP_CAPABILITY_SRC "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
   set(PP_MODULE ${name})
 endmacro()
+
+# A module target that still reads a capability not moved yet (namespace pbr; CR030: media moves with the realtime
+# plane): it gets the app's bridge forced in, as the capabilities' targets do. Transitional, one target per use.
+function(pp_dude_module_reads_pbr target)
+  set(_pp_pbr_compat "${PP_APP_ROOT}/compat/common/PbrCompat.h")
+  if(MSVC)
+    target_compile_options(${target} PRIVATE "/FI${_pp_pbr_compat}")
+  else()
+    target_compile_options(${target} PRIVATE "-include" "${_pp_pbr_compat}")
+  endif()
+endfunction()
