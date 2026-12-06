@@ -3,8 +3,8 @@
 // preview or unread count, stay in what the model is sent, and the list item stays read. A chat with a person never
 // gets a news item, whatever its text.
 #include "core/people/DirectoryShadowCache.h"
-#include "feature/conversations/InboxController.h"
-#include "feature/conversations/PeerDisplaySources.h"
+#include "messaging/hub/InboxController.h"
+#include "messaging/hub/PeerDisplaySources.h"
 #include "feature/presenters/NewsReader.h"
 #include "gui/chat/ChatAnswer.h"
 #include "gui/chat/TranscriptRml.h"

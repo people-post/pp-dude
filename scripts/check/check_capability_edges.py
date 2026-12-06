@@ -102,7 +102,7 @@ GROUPS: dict[str, list[str]] = {
     # broadcast; never the conversation.
     "live": ["lib/live", "common/live", "domain/transport", "feature/live"],
     # Chat on top of delivery (CR008, CR020): the stores, inbox, groups, attachments, history, the hub; voice messages.
-    "messaging": ["lib/messaging", "lib/voice", "domain/attachments", "feature/conversations"],
+    "messaging": ["messaging"],
     "calls": ["lib/calls", "lib/call_audio", "feature/calls"],
     "broadcast": ["lib/broadcast", "feature/broadcast"],
     "node": ["domain/node", "core/node"],

@@ -48,7 +48,7 @@ at the pinned tag **v1.4.0** (`cmake/PpCppCommon.cmake:19`) and the mesh in pp-c
 
 ### 1.2 A representative owner: `ConversationsHub`
 
-All paths below are in `capabilities/messaging/src/feature/conversations/`.
+All paths below are in `modules/messaging/hub/`.
 
 - **It posts raw `this` 45 times.** The command
   `grep -nE "AppRuntime::(PostUI|PostWorker[A-Za-z]*|Schedule[A-Za-z]*)\(\s*\[this" ConversationsHub.cpp`

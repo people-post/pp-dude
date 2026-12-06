@@ -19,7 +19,7 @@ if(NOT PP_HEADLESS)
     pp_delivery
     pp_conversation
     pp_account
-    pp_lib_messaging
+    pp_messaging
     pp_lib_live
     pp_lib_calls
     pp_lib_broadcast
@@ -33,7 +33,7 @@ if(NOT PP_HEADLESS)
     pp_lib_ai_tools
     pp_lib_media
     pp_lib_call_audio
-    pp_lib_voice
+    pp_messaging_voice
     pp_lib_scan
     pp_lib_ui
     pp_lib_storage

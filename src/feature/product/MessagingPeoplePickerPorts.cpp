@@ -1,6 +1,6 @@
 #include "feature/product/MessagingPeoplePickerPorts.h"
 
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "common/PbrCompat.h"
 #include "common/MeshAlias.h"
 

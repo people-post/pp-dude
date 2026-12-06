@@ -57,7 +57,7 @@ check_tree "foundation/runtime/ must not use OS #ifdefs" src/foundation/runtime
 
 check_tree "lib/media/ portable TUs must not use OS #ifdefs" capabilities/media/src/lib/media \
   "${BACKEND_GLOBS[@]}"
-check_tree "lib/voice/ portable TUs must not use OS #ifdefs" capabilities/messaging/src/lib/voice \
+check_tree "lib/voice/ portable TUs must not use OS #ifdefs" modules/messaging/src/lib/voice \
   "${BACKEND_GLOBS[@]}"
 
 check_tree "common/ must not use OS #ifdefs (except CivilTime.cpp, WorkerPool.cpp, Logger.h)" src/common \

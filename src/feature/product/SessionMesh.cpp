@@ -5,7 +5,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "core/people/AccountKeyResolver.h"
 #include "core/people/DirectoryShadowCache.h"
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
 #include "delivery/DirectChatTargetFromContact.h"
 #include "core/people/ContactAddressDisclosure.h"

@@ -2,7 +2,7 @@
 
 #include "core/net/ClientCompat.h"
 #include "common/Module.h"
-#include "feature/conversations/MessagingCompatPorts.h"
+#include "messaging/hub/MessagingCompatPorts.h"
 #include "gui/shell/ShellFeedbackPorts.h"
 #include "gui/SupportDiscoveryPorts.h"
 #include "gui/UpdateCard.h"

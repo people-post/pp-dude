@@ -3,7 +3,7 @@
 #include "common/Error.h"
 #include "delivery/types/ChatPayloadTypes.h"
 #include "conversation/types/ThreadRecordTypes.h"
-#include "feature/conversations/ContactShareResult.h"
+#include "messaging/hub/ContactShareResult.h"
 #include "feature/presenters/MessageForward.h"
 #include "core/people/ContactTypes.h"
 

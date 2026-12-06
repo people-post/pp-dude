@@ -4,9 +4,9 @@
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"
-#include "feature/conversations/InboxController.h"
+#include "messaging/hub/InboxController.h"
 #include "gui/chat/TranscriptRml.h"
-#include "feature/conversations/PeerDisplaySources.h"
+#include "messaging/hub/PeerDisplaySources.h"
 #include "common/Utilities.h"
 
 #include <filesystem>

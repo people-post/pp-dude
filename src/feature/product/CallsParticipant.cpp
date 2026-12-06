@@ -8,7 +8,7 @@
 #include "conversation/LiveSessionConversation.h"
 #include "feature/calls/CallSessionManager.h"
 #include "feature/calls/LocalNetworkReaction.h"
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
 
 #include <memory>

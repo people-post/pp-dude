@@ -24,7 +24,7 @@ pp_browser_add_lib_library(pp_lib_storage
     SqliteThreadStore.cpp
   PUBLIC_LIBS
     pp_conversation
-    pp_lib_messaging
+    pp_messaging
     pp_lib_calls
     pp_lib_posts
     pp_content

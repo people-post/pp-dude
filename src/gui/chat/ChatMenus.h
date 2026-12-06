@@ -2,7 +2,7 @@
 
 #include "feature/presenters/AttachmentExit.h"
 #include "feature/presenters/ChatPresenter.h"
-#include "feature/conversations/ConversationsFacade.h"
+#include "messaging/hub/ConversationsFacade.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/EmojiPickerNotifyPorts.h"
 #include "gui/chat/ChatScreenState.h"

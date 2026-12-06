@@ -3,8 +3,8 @@
 #include "gui/chat/ApprovalCard.h"
 
 #include "common/Utilities.h"
-#include "feature/conversations/ConversationsFacade.h"
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsFacade.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "feature/product/MessagingTools.h"
 #include "feature/settings/SettingsTools.h"
 #include "foundation/i18n/LocalizationService.h"

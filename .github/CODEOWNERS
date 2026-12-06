@@ -7,7 +7,7 @@
 # is documentation for reviewers.
 #
 # Network layer, Amp, call connection, chat protocol, server contracts, CI / release, Android shell.
-capabilities/messaging/src/lib/messaging/                @yhw1630
+modules/messaging/src/lib/messaging/                @yhw1630
 capabilities/calls/src/feature/calls/                   @yhw1630
 capabilities/live/                                      @yhw1630
 .github/                             @yhw1630

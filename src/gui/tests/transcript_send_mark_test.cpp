@@ -1,12 +1,12 @@
 // #210: our message shows a clock while it is being sent, a red mark when it did not go out (a tap says why), nothing
 // once it is out — on text, pictures and files, voice and cards alike (DEV/PLAN-message-send-status.md).
-#include "feature/conversations/InboxController.h"
+#include "messaging/hub/InboxController.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/chat/DeliveryNoticeText.h"
 #include "gui/chat/TranscriptRml.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "delivery/ReactionTypes.h"
-#include "lib/messaging/TranscriptAssembly.h"
+#include "messaging/TranscriptAssembly.h"
 
 #include <gtest/gtest.h>
 

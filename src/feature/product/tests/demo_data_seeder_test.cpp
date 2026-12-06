@@ -4,7 +4,7 @@
 #include "feature/product/DemoDataSeeder.h"
 
 #include "common/Utilities.h"
-#include "domain/attachments/AttachmentContent.h"
+#include "messaging/attachments/AttachmentContent.h"
 #include "core/crypto/CryptoConstants.h"
 #include "foundation/platform/IAssetLocator.h"
 #include "content/testing/InMemoryObjectIndex.h"

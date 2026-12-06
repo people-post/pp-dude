@@ -45,9 +45,9 @@ void ExpectOnlyPublishedReads(const std::string& body, const std::string& where)
 TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsWhatTheLanePublished) {
   const std::string root = std::string(PP_SOURCE_DIR) + "/";
   for (const auto& [file, function] : {
-           std::pair<const char*, const char*>{"capabilities/messaging/src/domain/attachments/AmpChatBlobTransport.cpp",
+           std::pair<const char*, const char*>{"modules/messaging/attachments/AmpChatBlobTransport.cpp",
                                                "bool AmpChatBlobTransport::IsPeerReachable("},
-           {"capabilities/messaging/src/feature/conversations/AmpChatHistoryTransport.cpp",
+           {"modules/messaging/hub/AmpChatHistoryTransport.cpp",
             "bool AmpChatHistoryTransport::IsPeerReachable("},
            {"capabilities/broadcast/src/feature/broadcast/AmpBroadcastTransport.cpp",
             "bool AmpBroadcastTransport::IsPeerReachable("},
@@ -73,7 +73,7 @@ TEST(SendPathIoLockWiringTest, ACallsMediaFramesArePostedToTheLane) {
 
 TEST(SendPathIoLockWiringTest, TheHubTakesNoIoLock) {
   const std::string source =
-      ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/messaging/src/feature/conversations/ConversationsHub.cpp");
+      ReadFile(std::string(PP_SOURCE_DIR) + "/modules/messaging/hub/ConversationsHub.cpp");
   ASSERT_FALSE(source.empty());
   EXPECT_EQ(source.find("WithIoLock"), std::string::npos) << "the warm-mark clear is posted";
 }
@@ -85,7 +85,7 @@ TEST(SendPathIoLockWiringTest, NobodyDrivesTheLaneByHand) {
   ASSERT_FALSE(calls.empty());
   EXPECT_EQ(calls.find("runtime_.Pump()"), std::string::npos) << "a post wakes the pump";
   const std::string hub =
-      ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/messaging/src/feature/conversations/ConversationsHub.cpp");
+      ReadFile(std::string(PP_SOURCE_DIR) + "/modules/messaging/hub/ConversationsHub.cpp");
   EXPECT_EQ(hub.find("AmpDht()->Tick()"), std::string::npos) << "the DHT ticks on the lane (MeshHost's io tick)";
 }
 

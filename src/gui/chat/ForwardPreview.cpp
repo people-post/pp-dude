@@ -2,8 +2,8 @@
 
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/chat/ChatPictureTextures.h"
-#include "lib/messaging/AttachmentCache.h"
-#include "lib/voice/VoiceFile.h"
+#include "messaging/AttachmentCache.h"
+#include "messaging/voice/VoiceFile.h"
 
 #include <ui/Core.h>
 

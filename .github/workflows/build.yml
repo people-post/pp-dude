@@ -221,7 +221,7 @@ jobs:
               - *content
               - *account
               - *media
-              - 'capabilities/messaging/**'
+              - 'modules/messaging/**'
             calls: &calls
               - *conversation
               - *live

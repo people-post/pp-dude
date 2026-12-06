@@ -6,11 +6,11 @@
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"
-#include "feature/conversations/InboxController.h"
+#include "messaging/hub/InboxController.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/chat/ChatMenus.h"
-#include "lib/messaging/EditMessage.h"
-#include "feature/conversations/PeerDisplaySources.h"
+#include "messaging/EditMessage.h"
+#include "messaging/hub/PeerDisplaySources.h"
 
 #include <algorithm>
 #include <filesystem>

@@ -6,7 +6,7 @@
 #include "common/Logger.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "delivery/TextSpans.h"
-#include "lib/messaging/QuoteReply.h"
+#include "messaging/QuoteReply.h"
 
 #include <gtest/gtest.h>
 

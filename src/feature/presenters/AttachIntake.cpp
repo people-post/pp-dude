@@ -3,7 +3,7 @@
 #include "core/base/ImageMetadata.h"
 #include "core/base/PathUtf8.h"
 #include "common/Logger.h"
-#include "lib/messaging/AttachmentCache.h"
+#include "messaging/AttachmentCache.h"
 
 #include <algorithm>
 #include <cctype>

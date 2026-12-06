@@ -17,7 +17,7 @@
 #include "core/diagnostics/OsCurrentMemory.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "delivery/ReactionTypes.h"
-#include "lib/messaging/TranscriptAssembly.h"
+#include "messaging/TranscriptAssembly.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

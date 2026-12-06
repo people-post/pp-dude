@@ -6,7 +6,7 @@
 #include "gui/shell/DataModelHost.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
-#include "lib/voice/VoiceFile.h"
+#include "messaging/voice/VoiceFile.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

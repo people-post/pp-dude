@@ -1,7 +1,7 @@
 #pragma once
 
 #include "feature/calls/CallFunctionalPorts.h"
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsHub.h"
 
 namespace pbr {
 

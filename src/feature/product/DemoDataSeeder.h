@@ -6,7 +6,7 @@
 #include "lib/calls/ICallSessionStore.h"
 #include "content/CasStore.h"
 #include "conversation/IGroupRosterStore.h"
-#include "lib/messaging/IThreadMentionsStore.h"
+#include "messaging/IThreadMentionsStore.h"
 #include "core/people/ContactsStore.h"
 #include "mesh/types/DirectoryTypes.h"
 
@@ -16,9 +16,12 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::messaging {
+class ConversationsHub;
+} // namespace pp::messaging
+
 namespace pbr {
 
-class ConversationsHub;
 
 /**
  * Fixed fake data for the UI demo app (kUiDemoBuild, DEV/PLAN-ui-demo-data.md): 12 contacts, 10 direct chats and one

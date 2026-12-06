@@ -1,8 +1,8 @@
-#include "feature/conversations/GroupMentions.h"
+#include "messaging/hub/GroupMentions.h"
 
 #include "feature/presenters/ChatPresenter.h"
-#include "lib/messaging/AtAiParser.h"
-#include "lib/messaging/QuoteReply.h"
+#include "messaging/AtAiParser.h"
+#include "messaging/QuoteReply.h"
 
 #include <gtest/gtest.h>
 

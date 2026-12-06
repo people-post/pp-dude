@@ -19,7 +19,7 @@
 #include "foundation/data/UiDemoConfig.h"
 #include "core/product/DevTools.h"
 #include "core/base/StartupTiming.h"
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "foundation/platform/PlatformLogSink.h"
 #include "foundation/platform/PlatformHooks.h"
 #include "core/tls/ContentSha256Policy.h"

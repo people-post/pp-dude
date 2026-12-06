@@ -1,6 +1,6 @@
 // The status popover's "Open network settings" link: the network rows now live on the Advanced page, which is hidden
 // until the five taps on the version, so the link is offered only while Advanced settings are shown.
-#include "feature/conversations/MessagingShellPorts.h"
+#include "messaging/hub/MessagingShellPorts.h"
 #include "gui/shell/ShellStatusbar.h"
 #include "lib/ui/ShellTypes.h"
 

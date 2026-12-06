@@ -6,7 +6,7 @@
 #include "gui/UserFeedback.h"
 
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/messaging/AttachmentCache.h"
+#include "messaging/AttachmentCache.h"
 
 #include <functional>
 #include <string>

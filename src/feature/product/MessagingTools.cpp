@@ -1,6 +1,6 @@
 #include "feature/product/MessagingTools.h"
 
-#include "lib/messaging/ModelFacingJson.h"
+#include "messaging/ModelFacingJson.h"
 
 #include "delivery/types/MessagingJson.h"
 #include "core/people/types/DirectoryJson.h"

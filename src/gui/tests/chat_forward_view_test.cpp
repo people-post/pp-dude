@@ -9,7 +9,7 @@
 
 #include "feature/presenters/ChatPresenter.h"
 #include "feature/presenters/MessageForward.h"
-#include "lib/messaging/TranscriptAssembly.h"
+#include "messaging/TranscriptAssembly.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 

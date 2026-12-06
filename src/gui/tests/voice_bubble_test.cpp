@@ -1,8 +1,8 @@
-#include "feature/conversations/InboxController.h"
+#include "messaging/hub/InboxController.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/chat/VoiceBubble.h"
 #include "delivery/ChatPayloadCodec.h"
-#include "lib/messaging/TranscriptAssembly.h"
+#include "messaging/TranscriptAssembly.h"
 
 #include <gtest/gtest.h>
 

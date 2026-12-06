@@ -48,7 +48,7 @@ bool Has(const std::string& text, const std::string& part) {
 }
 
 constexpr const char* kController = "src/gui/chat/ChatController.cpp";
-constexpr const char* kHub = "capabilities/messaging/src/feature/conversations/ConversationsHub.cpp";
+constexpr const char* kHub = "modules/messaging/hub/ConversationsHub.cpp";
 
 TEST(DownloadRingWiring, ProgressDrawsTheRingsAndTouchesNothingElse) {
   const std::string draw = Body(kController, "void ChatController::DrawDownloadProgress(");

@@ -2,7 +2,7 @@
 
 #include "lib/calls/CallStores.h"
 #include "content/IObjectIndex.h"
-#include "lib/messaging/ProfileStores.h"
+#include "messaging/ProfileStores.h"
 
 #include <memory>
 #include <string>

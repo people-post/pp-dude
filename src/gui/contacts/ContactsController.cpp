@@ -44,7 +44,7 @@
 #include "core/base/Metrics.h"
 #include "gui/ChatSessionPorts.h"
 #include "core/people/ContactReachability.h"
-#include "feature/conversations/MessagingContactsPorts.h"
+#include "messaging/hub/MessagingContactsPorts.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/UnlockEnsurePorts.h"
 #include "lib/ui/UiEditSession.h"

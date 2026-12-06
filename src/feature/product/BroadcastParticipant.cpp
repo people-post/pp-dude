@@ -9,7 +9,7 @@
 #include "core/people/CardKeys.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "feature/broadcast/AmpBroadcastTransport.h"
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/Logger.h"

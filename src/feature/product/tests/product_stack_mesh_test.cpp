@@ -9,7 +9,7 @@
 #include "core/runtime/AppLifecycle.h"
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "foundation/platform/PlatformOpenFile.h"
-#include "lib/messaging/AttachmentPlatform.h"
+#include "messaging/AttachmentPlatform.h"
 
 #include <algorithm>
 #include <atomic>

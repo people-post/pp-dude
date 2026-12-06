@@ -12,7 +12,7 @@
 #include "core/net/ClientCompat.h"
 #include "common/Error.h"
 #include "common/Module.h"
-#include "feature/conversations/ConversationsHub.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
 #include "core/runtime/AppLifecycle.h"
 
@@ -24,6 +24,10 @@
 #include "common/PbrCompat.h"
 
 class FontEngineInterfaceHarfBuzz;
+
+namespace pp::messaging {
+class ConversationsFacade;
+} // namespace pp::messaging
 
 namespace ui {
 class Context;
@@ -39,7 +43,6 @@ class CallUiBackend;
 class ClientCompatController;
 class FlowCoordinator;
 class InputCoordinator;
-class ConversationsFacade;
 class PinGateController;
 class SettingsController;
 class ContactsController;

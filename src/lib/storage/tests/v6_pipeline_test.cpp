@@ -1,6 +1,6 @@
 #include "conversation/E2eIngestClassifier.h"
 #include "lib/storage/SqliteThreadStore.h"
-#include "lib/messaging/SyncStateCodec.h"
+#include "messaging/SyncStateCodec.h"
 
 #include <filesystem>
 #include <gtest/gtest.h>

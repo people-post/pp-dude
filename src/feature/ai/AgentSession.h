@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/messaging/AtAiParser.h"
+#include "messaging/AtAiParser.h"
 #include "lib/ai/BriefAiClient.h"
 #include "lib/ai/LocalActionPlanner.h"
 #include "lib/ai/ToolRegistry.h"

@@ -11,9 +11,9 @@
 #include "delivery/ChatPayloadCodec.h"
 #include "delivery/E2eRelayPayloadCodec.h"
 #include "conversation/testing/InMemoryConversationStore.h"
-#include "lib/messaging/RelayReceivePipeline.h"
+#include "messaging/RelayReceivePipeline.h"
 #include "conversation/testing/InMemoryGroupStores.h"
-#include "lib/messaging/tests/TestAccount.h"
+#include "messaging/tests/TestAccount.h"
 
 #include <gtest/gtest.h>
 

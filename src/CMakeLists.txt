@@ -20,7 +20,7 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/modules/conversation ${CMAKE_BINARY_DIR}/mo
 add_subdirectory(${CMAKE_SOURCE_DIR}/modules/account ${CMAKE_BINARY_DIR}/modules/account)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/media ${CMAKE_BINARY_DIR}/capabilities/media)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/live ${CMAKE_BINARY_DIR}/capabilities/live)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/messaging ${CMAKE_BINARY_DIR}/capabilities/messaging)
+add_subdirectory(${CMAKE_SOURCE_DIR}/modules/messaging ${CMAKE_BINARY_DIR}/modules/messaging)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/calls ${CMAKE_BINARY_DIR}/capabilities/calls)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/broadcast ${CMAKE_BINARY_DIR}/capabilities/broadcast)
 # pp-node's services (include/node/<service>/, src/<service>/), for the node built here.

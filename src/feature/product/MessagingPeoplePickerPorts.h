@@ -14,6 +14,10 @@
 #include "common/PbrCompat.h"
 #include "common/MeshAlias.h"
 
+namespace pp::messaging {
+class ConversationsHub;
+} // namespace pp::messaging
+
 namespace pbr {
 
 /**
@@ -68,7 +72,6 @@ struct MessagingPeoplePickerPorts {
       dispatch_action_async;
 };
 
-class ConversationsHub;
 
 MessagingPeoplePickerPorts MakeMessagingPeoplePickerPorts(ConversationsHub& hub);
 

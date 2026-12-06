@@ -70,9 +70,9 @@ Inventory of what exists in the codebase today for message encryption. Update wh
 | PSK bundle codec | `src/foundation/crypto/tests/psk_bundle_codec_test.cpp` — **3 tests** |
 | PSK session coordinator | `modules/conversation/tests/psk_session_coordinator_test.cpp` — **1 test** |
 | Public device-lock coordinator (E027) | `modules/conversation/tests/public_psk_lock_coordinator_test.cpp` — **6 tests** |
-| Relay encrypt/decrypt + pipeline | `capabilities/messaging/src/feature/conversations/tests/e2e_relay_crypto_test.cpp` — **2 tests** |
-| Chat sync (encrypted envelopes) | `capabilities/messaging/src/feature/conversations/tests/chat_sync_test.cpp` — **13 tests** |
-| Cross-cutting ingest | `capabilities/messaging/src/feature/conversations/tests/messaging_cross_cutting_test.cpp` — **6 tests** |
+| Relay encrypt/decrypt + pipeline | `modules/messaging/hub/tests/e2e_relay_crypto_test.cpp` — **2 tests** |
+| Chat sync (encrypted envelopes) | `modules/messaging/hub/tests/chat_sync_test.cpp` — **13 tests** |
+| Cross-cutting ingest | `modules/messaging/hub/tests/messaging_cross_cutting_test.cpp` — **6 tests** |
 | Live relay (D093, env-gated) | `src/base/messaging/tests/relay_live_integration_test.cpp` |
 
 ## Known gaps (summary)

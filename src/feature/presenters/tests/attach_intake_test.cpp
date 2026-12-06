@@ -3,7 +3,7 @@
 #include "feature/presenters/AttachIntake.h"
 
 #include "core/base/PathUtf8.h"
-#include "lib/messaging/AttachmentLimits.h"
+#include "messaging/AttachmentLimits.h"
 
 #include <gtest/gtest.h>
 

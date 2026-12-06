@@ -1,5 +1,5 @@
-#include "feature/conversations/ConversationsHub.h"
-#include "feature/conversations/ConversationsFacade.h"
+#include "messaging/hub/ConversationsHub.h"
+#include "messaging/hub/ConversationsFacade.h"
 #include "feature/product/MessagingTools.h"
 
 #include "core/base/testing/TeardownLikeTheApp.h"

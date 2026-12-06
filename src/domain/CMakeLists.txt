@@ -11,7 +11,7 @@ set(_pp_domain_modules
   pp_domain_transport
 )
 if(NOT PP_HEADLESS)
-  list(APPEND _pp_domain_modules pp_core_people_peers pp_domain_attachments pp_delivery)
+  list(APPEND _pp_domain_modules pp_core_people_peers pp_messaging_attachments pp_delivery)
 endif()
 
 # Aggregate for this build's domain modules (mirrors pp_lib).

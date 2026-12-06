@@ -24,7 +24,7 @@
 #include "foundation/platform/ui/PlatformNavigation.h"
 #include "lib/ui/ContextMenuHost.h"
 #include "lib/ui/RmlVariantHelpers.h"
-#include "feature/conversations/MessagingShellPorts.h"
+#include "messaging/hub/MessagingShellPorts.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/FlowCoordinatorPorts.h"

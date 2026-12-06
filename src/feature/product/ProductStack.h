@@ -1,10 +1,10 @@
 #pragma once
 
-#include "feature/conversations/ConversationsHub.h"
-#include "feature/conversations/HubLifecycleListener.h"
-#include "feature/conversations/HubSettings.h"
-#include "feature/conversations/ProfileData.h"
-#include "feature/conversations/SessionRuntimes.h"
+#include "messaging/hub/ConversationsHub.h"
+#include "messaging/hub/HubLifecycleListener.h"
+#include "messaging/hub/HubSettings.h"
+#include "messaging/hub/ProfileData.h"
+#include "messaging/hub/SessionRuntimes.h"
 #include "feature/product/BriefLlmTokenRenewal.h"
 #include "feature/product/MessagingPeoplePickerPorts.h"
 #include "feature/product/BroadcastParticipant.h"
@@ -20,9 +20,12 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::messaging {
+class ConversationsFacade;
+} // namespace pp::messaging
+
 namespace pbr {
 
-class ConversationsFacade;
 
 /**
  * The app's profile session and feature-level composition (capability-repos CR029 move 2a): the profile's stores and

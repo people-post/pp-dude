@@ -2,7 +2,7 @@
 
 #include "conversation/GroupPermissions.h"
 
-#include "feature/conversations/ConversationsFacade.h"
+#include "messaging/hub/ConversationsFacade.h"
 #include "core/base/Metrics.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
@@ -13,10 +13,10 @@
 #include "foundation/i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "delivery/ChatPayloadValidator.h"
-#include "lib/messaging/AtAiParser.h"
-#include "lib/messaging/QuoteReply.h"
-#include "lib/messaging/DeleteForEveryone.h"
-#include "lib/messaging/EditMessage.h"
+#include "messaging/AtAiParser.h"
+#include "messaging/QuoteReply.h"
+#include "messaging/DeleteForEveryone.h"
+#include "messaging/EditMessage.h"
 #include "delivery/ReactionTypes.h"
 #include "core/types/EmojiKey.h"
 #include "feature/presenters/SessionListText.h"

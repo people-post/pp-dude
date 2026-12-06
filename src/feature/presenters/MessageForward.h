@@ -4,7 +4,7 @@
 #include "conversation/types/ThreadRecordTypes.h"
 #include "core/crypto/CryptoTypes.h"
 #include "delivery/SendRelayOptions.h"
-#include "lib/messaging/OutgoingAttachment.h"
+#include "messaging/OutgoingAttachment.h"
 
 #include <atomic>
 #include <cstddef>

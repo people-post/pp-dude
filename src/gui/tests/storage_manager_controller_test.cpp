@@ -3,7 +3,7 @@
 #include "gui/StorageManagerController.h"
 
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/voice/AudioFilePlayer.h"
+#include "messaging/voice/AudioFilePlayer.h"
 
 #include <gtest/gtest.h>
 

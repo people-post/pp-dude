@@ -1,6 +1,6 @@
 #include "core/base/ImageMetadata.h"
 #include "gui/chat/OutgoingAttachmentPrep.h"
-#include "lib/voice/VoiceFile.h"
+#include "messaging/voice/VoiceFile.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>

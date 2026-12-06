@@ -1,6 +1,6 @@
 #include "gui/chat/TranscriptRml.h"
 
-#include "lib/messaging/QuoteReply.h"
+#include "messaging/QuoteReply.h"
 #include "delivery/TextSpans.h"
 
 #include <gtest/gtest.h>

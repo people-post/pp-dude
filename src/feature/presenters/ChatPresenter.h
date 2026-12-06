@@ -4,7 +4,7 @@
 #include "feature/presenters/GroupLinkText.h"
 #include "common/Error.h"
 #include "common/Module.h"
-#include "feature/conversations/GroupMentions.h"
+#include "messaging/hub/GroupMentions.h"
 #include "feature/presenters/MessageEdit.h"
 #include "feature/presenters/ContactCardShare.h"
 #include "feature/presenters/MessageForward.h"
@@ -13,8 +13,8 @@
 #include "feature/presenters/SessionMenu.h"
 #include "delivery/DeliveryNotice.h"
 #include "conversation/GroupTypes.h"
-#include "lib/messaging/IThreadLocalPrefsStore.h"
-#include "lib/messaging/TranscriptAssembly.h"
+#include "messaging/IThreadLocalPrefsStore.h"
+#include "messaging/TranscriptAssembly.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "core/people/ContactTypes.h"
 
@@ -29,6 +29,10 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::messaging {
+class ConversationsFacade;
+} // namespace pp::messaging
+
 namespace pp::conversation {
 struct Thread;
 } // namespace pp::conversation
@@ -39,7 +43,6 @@ struct ThreadMessage;
 
 namespace pbr {
 
-class ConversationsFacade;
 
 /** The messaging calls the card flows make, from the facade (every one of them set). */
 ContactCardPorts FacadeContactCardPorts(ConversationsFacade* facade);

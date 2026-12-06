@@ -12,7 +12,7 @@
 #include "core/product/DevTools.h"
 #include "gui/UserFeedback.h"
 #include "gui/shell/DataModelHost.h"
-#include "lib/messaging/AttachmentCache.h"
+#include "messaging/AttachmentCache.h"
 #include "lib/ui/DataEvent.h"
 
 #include <ui/data/DataModelHandle.h>

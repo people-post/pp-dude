@@ -34,7 +34,7 @@ std::string Body(const std::string& source, const std::string& signature) {
 
 TEST(LaneFetchCompletionWiringTest, TheChatBlobFetchHandsItsCallerToTheWorker) {
   const std::string body = Body(
-      ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/messaging/src/domain/attachments/AmpChatBlobTransport.cpp"),
+      ReadFile(std::string(PP_SOURCE_DIR) + "/modules/messaging/attachments/AmpChatBlobTransport.cpp"),
       "void AmpChatBlobTransport::FetchChatBlobAsync(");
   ASSERT_FALSE(body.empty()) << "FetchChatBlobAsync not found";
   // Every lane-side completion goes through `finish`, which posts the caller's continuation to the worker.

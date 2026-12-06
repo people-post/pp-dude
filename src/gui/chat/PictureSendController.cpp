@@ -4,7 +4,7 @@
 #include "core/base/PathUtf8.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/shell/DataModelHost.h"
-#include "lib/messaging/AttachmentCache.h"
+#include "messaging/AttachmentCache.h"
 #include "lib/ui/DataEvent.h"
 
 #include <ui/data/DataModelHandle.h>

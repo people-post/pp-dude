@@ -5,7 +5,7 @@
 #include "lib/storage/SqliteThreadLocalPrefsStore.h"
 #include "lib/storage/SqliteThreadMentionsStore.h"
 #include "conversation/testing/InMemoryGroupStores.h"
-#include "lib/messaging/testing/InMemoryMessagingStores.h"
+#include "messaging/testing/InMemoryMessagingStores.h"
 
 #include "common/Utilities.h"
 

@@ -2,7 +2,7 @@
 
 #include "common/Lifetime.h"
 #include "common/Module.h"
-#include "feature/conversations/MessagingContactsPorts.h"
+#include "messaging/hub/MessagingContactsPorts.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/ChatSessionPorts.h"
 #include "gui/FlowCoordinatorPorts.h"

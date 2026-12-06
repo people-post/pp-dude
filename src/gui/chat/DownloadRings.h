@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/conversations/InboxController.h"
+#include "messaging/hub/InboxController.h"
 
 #include <functional>
 #include <map>
