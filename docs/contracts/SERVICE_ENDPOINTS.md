@@ -838,7 +838,7 @@ A `wake_hint` is `"<id>"` (<= 64 chars of `[A-Za-z0-9-]`; unsigned like `urgent`
 
 A relay pushes by the two unsigned hints only (the table above); a record with neither is stored silently, and no message class is sent ([P021](../../projects/push-notifications/DECISIONS.md#p021--the-relay-pushes-by-wake_hint-and-urgent-no-message-class-is-sent)).
 
-Payloads remain **opaque** — no names, thread ids, or media (an id the sender chose is all `wake_hint` carries). Failures must not fail message store. How the provider authenticates to FCM/APNs is outside this contract. See [projects/push-notifications](../../projects/push-notifications/) and [p2p-av-calls V006](../../projects/p2p-av-calls/DECISIONS.md).
+Payloads remain **opaque** — no names, thread ids, or media (an id the sender chose is all `wake_hint` carries). Failures must not fail message store. How the provider authenticates to FCM/APNs is outside this contract. See [projects/push-notifications](../../projects/push-notifications/) and [p2p-av-calls V006](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md).
 
 ## Native agent tools
 

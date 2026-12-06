@@ -98,7 +98,7 @@
 |------|-------|
 | Protocol | `/pp-mesh/datagram-relay/1.0.0` (`MediaRelayService`) |
 | Framing | N021 binary frames: `stream_id \| channel_id \| channel_type \| seq \| mark` + opaque payload |
-| QoS | `Forward` (audio: as it came, never resent), `LatestLossy` (stale-dropped, shed first); media only on each member's best-effort data lane, direct or through a circuit — [V065](../p2p-av-calls/DECISIONS.md#v065--call-audio-keeps-a-delay-budget-audio-before-video) |
+| QoS | `Forward` (audio: as it came, never resent), `LatestLossy` (stale-dropped, shed first); media only on each member's best-effort data lane, direct or through a circuit — [V065](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v065--call-audio-keeps-a-delay-budget-audio-before-video) |
 | Session | quote → accept → attach; subscribe `(stream_id, channel_id)`; ↑/↓ budget defaults; volunteer rate 0 |
 | Auth stub | `auth` must equal `call_id` (a4 will supply roster proof) |
 | Config | `capabilities.media_relay` **default on**; `pricing.media_relay`; `media_relay_budget` |
@@ -136,7 +136,7 @@
 
 | Area | State |
 |------|-------|
-| Call consumer (a4) | Soft-migrate + V024 shared policy — [p2p-av-calls](../p2p-av-calls/) |
+| Call consumer (a4) | Soft-migrate + V024 shared policy — [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/) |
 | **media_relay attach SM (N026)** | **s3a+s3b landed** — inbound + client `AcceptAndAttach` phases + Detach abort; circuit compose loopbacks green — [MEDIA_RELAY_ATTACH.md](MEDIA_RELAY_ATTACH.md) |
 | Peer message_relay | Deferred (N017); HTTP Brief remains. Taken up as relays on pp-node — the message relay of `pp-node-plus`, the relay protocol over Amp: [node-relay](../node-relay/README.md) (2026-11-27) |
 | Open public / paid settle UI | **N020 mid** — pricing regulates; not revenue-first |
@@ -160,4 +160,4 @@
 
 See [PHASES.md](PHASES.md) and [DESIGN § Relay selection and scope](DESIGN.md#relay-selection-and-scope).
 
-**Calls:** [p2p-av-calls](../p2p-av-calls/) **a4** — V020–V024. Shared adaptive policy (1:1 P2P + SFU); N021 framing on hop only.
+**Calls:** [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/) **a4** — V020–V024. Shared adaptive policy (1:1 P2P + SFU); N021 framing on hop only.

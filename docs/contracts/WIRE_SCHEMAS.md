@@ -624,7 +624,7 @@ JSON frames on the relay channel, every one with `"v": 1` and `"op"`; replies ca
 
 ### Media frames
 
-One frame for every path a call's or broadcast's media takes: through a hop's fan-out, straight to the 1:1 peer, and from a broadcaster to its viewers (pp-cpp-mesh `mesh/l4/shared/MediaFrame.h`, [A029](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a029--a-smaller-packet-one-sealed-header-derived-nonces-no-second-tag) H2; frame v4 since pp-cpp-mesh v8.0.0, [V066](../../projects/p2p-av-calls/DECISIONS.md)). Big endian:
+One frame for every path a call's or broadcast's media takes: through a hop's fan-out, straight to the 1:1 peer, and from a broadcaster to its viewers (pp-cpp-mesh `mesh/l4/shared/MediaFrame.h`, [A029](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a029--a-smaller-packet-one-sealed-header-derived-nonces-no-second-tag) H2; frame v4 since pp-cpp-mesh v8.0.0, [V066](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md)). Big endian:
 
 | Bytes | Field |
 |-------|-------|
@@ -632,7 +632,7 @@ One frame for every path a call's or broadcast's media takes: through a hop's fa
 | 1 | `channel` ([MEDIA_CHANNELS](MEDIA_CHANNELS.md): audio `0x00`, video `0x10 \| level`) |
 | 4 | `stream_id`: the sender's (`PublisherStreamIdForIdentity`; `0` on a 1:1 call) |
 | 4 | `seq`: per sender instance and channel, from 1, only increasing — order, losses and duplicates, never a clock |
-| 4 | `capture_ts`: ms since the sender session started (its `instance`), of the frame's first sample (audio: the packet's first sample; video: the camera frame), wrapping at 2^32. A capture gap (a stalled or reopened microphone, an OS hold) shows as a jump, so a receiver schedules playout by it ([CALLS.md § Audio playout](../architecture/CALLS.md)) |
+| 4 | `capture_ts`: ms since the sender session started (its `instance`), of the frame's first sample (audio: the packet's first sample; video: the camera frame), wrapping at 2^32. A capture gap (a stalled or reopened microphone, an OS hold) shows as a jump, so a receiver schedules playout by it ([CALLS.md § Audio playout](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md)) |
 | 8 | `instance`: random and nonzero, drawn where the sender's counters start |
 | 1 | `ext_len`: bytes of extensions that follow, 0–64 |
 | ext_len | extensions, each `type` (1) · `len` (1) · `value` (`len`) |

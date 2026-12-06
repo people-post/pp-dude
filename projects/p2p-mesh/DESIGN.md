@@ -39,7 +39,7 @@ flowchart TB
 | **p2p-mesh (this doc)** | Role, capabilities, config, Me → Network UI, relay **policy** (who, scope, quotes, settle), `pp-node` packaging |
 | **[media-hop-reachability](https://github.com/people-post/pp-cpp-mesh/tree/main/docs/projects/media-hop-reachability)** | In-stack **dialability**: addr book, ch0 ads, dial-back/UPnP, Amp Coordinated Punch, circuit evolution, `IsPeerDialable` |
 | **[RELAY_SCOPE.md](RELAY_SCOPE.md)** | Scope tags, escalation, bridge score, provider caps |
-| **[p2p-av-calls](../p2p-av-calls/)** | Call lifecycle; SoftMigrate **consumes** ranked hops |
+| **[p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/)** | Call lifecycle; SoftMigrate **consumes** ranked hops |
 | **HTTP Brief** | Message inbox durability when peer paths fail |
 
 ---
@@ -238,12 +238,12 @@ Homegrown **content-agnostic** forwarder — no media keys, no codec decode.
 |--------|--------|
 | Protocol | `/pp-mesh/datagram-relay/1.0.0` |
 | Framing | `stream_id \| channel_id \| channel_type \| seq \| mark` + opaque payload |
-| QoS types | `forward` (audio), `latest_lossy` (video: dropped stale, shed first); audio keeps a delay budget and is never resent — [V065](../p2p-av-calls/DECISIONS.md#v065--call-audio-keeps-a-delay-budget-audio-before-video); subscribe by `(stream_id, channel_id)` |
+| QoS types | `forward` (audio), `latest_lossy` (video: dropped stale, shed first); audio keeps a delay budget and is never resent — [V065](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v065--call-audio-keeps-a-delay-budget-audio-before-video); subscribe by `(stream_id, channel_id)` |
 | Session | Quote → accept → attach; ↑/↓ budgets (C/B/A per direction); volunteer rate 0 |
 | Auth | Before attach; roster proof tied to call context |
 | Pick | Contacts ∪ org seed; filter → score → quote → re-pick on failure |
 
-Call consumer maps audio/video layers per shared adaptive policy ([p2p-av-calls](../p2p-av-calls/)). Relay must not know payload contents.
+Call consumer maps audio/video layers per shared adaptive policy ([p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/)). Relay must not know payload contents.
 
 ### Blockchain node
 
@@ -473,9 +473,9 @@ HTTP Brief relay remains message offline fallback. Peer `message_relay` is optio
 
 ### A/V calls
 
-[p2p-av-calls](../p2p-av-calls/) consumes blind **`media_relay`** for SoftMigrate and group paths. Hop pick uses contacts ∪ org seed with scope escalation ([RELAY_SCOPE.md](RELAY_SCOPE.md)). Call layer selects hops and opens `media_relay`; reachability is a stack precondition ([media-hop-reachability](https://github.com/people-post/pp-cpp-mesh/tree/main/docs/projects/media-hop-reachability)).
+[p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/) consumes blind **`media_relay`** for SoftMigrate and group paths. Hop pick uses contacts ∪ org seed with scope escalation ([RELAY_SCOPE.md](RELAY_SCOPE.md)). Call layer selects hops and opens `media_relay`; reachability is a stack precondition ([media-hop-reachability](https://github.com/people-post/pp-cpp-mesh/tree/main/docs/projects/media-hop-reachability)).
 
-Code map: [docs/architecture/CALLS.md](../../docs/architecture/CALLS.md). Networking doctrine: [docs/architecture/NETWORKING.md](../../docs/architecture/NETWORKING.md).
+Code map: [docs/architecture/CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md). Networking doctrine: [docs/architecture/NETWORKING.md](../../docs/architecture/NETWORKING.md).
 
 ---
 

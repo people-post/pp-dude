@@ -356,8 +356,8 @@ out-of-order carve-outs in the chat stream.
 
 Call signaling rides the control lane; each call leaves one `call_summary` (outcome, media,
 duration) in its thread's chat stream, written by its starter. Media is a separate plane
-(PeerConnection or `media_relay`). Code ownership and target split: [CALLS.md](CALLS.md). Product
-ADRs: [projects/p2p-av-calls/](../../projects/p2p-av-calls/).
+(PeerConnection or `media_relay`). Code ownership and target split: [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md). Product
+ADRs: [projects/p2p-av-calls/](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/).
 
 ## Group chat (future)
 

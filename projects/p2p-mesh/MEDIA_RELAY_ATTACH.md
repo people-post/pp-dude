@@ -4,8 +4,8 @@
 **Status:** **s3a+s3b done** — inbound `MediaRelayAttachPhase` + client `MediaRelayClientPhase`; circuit compose loopbacks green  
 
 **ADR:** [N026](DECISIONS.md#n026--media_relay-per-stream-attach-state-machine)  
-**Calls overview:** [SESSION_MACHINES.md](../p2p-av-calls/SESSION_MACHINES.md) (V033)  
-**Admit / QoS:** [HOST_RECEIVE_POLICY.md](../p2p-av-calls/HOST_RECEIVE_POLICY.md) · [V032](../p2p-av-calls/DECISIONS.md#v032--media-qos-enforcement-playout-sfu-e2e)  
+**Calls overview:** [SESSION_MACHINES.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/SESSION_MACHINES.md) (V033)  
+**Admit / QoS:** [HOST_RECEIVE_POLICY.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/HOST_RECEIVE_POLICY.md) · [V032](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v032--media-qos-enforcement-playout-sfu-e2e)  
 **Framing:** [N021](DECISIONS.md#n021--generic-media_relay-framing-qos-channel-types)  
 **Code today:** [`MediaRelayService`](../../src/lib/mesh/MediaRelayService.cpp) + internal [`MediaRelayServiceImpl.h`](../../src/lib/mesh/MediaRelayServiceImpl.h)
 
@@ -35,7 +35,7 @@ Plus maps (`quotes_by_id`, `sessions_by_call`, `sessions_by_token`), `settled` a
 
 1. Explicit phases for **one inbound control stream** until Attached or Rejected/Closed.
 2. Keep **HostSession** as a session **object** (participants, meters, fan-out) — not one hierarchical SM for the whole call.
-3. Encode [HOST_RECEIVE_POLICY](../p2p-av-calls/HOST_RECEIVE_POLICY.md) admit rows as transition guards.
+3. Encode [HOST_RECEIVE_POLICY](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/HOST_RECEIVE_POLICY.md) admit rows as transition guards.
 4. Same style as call-media / `CallLifecycle`: flat enum + `Apply(event)` (V033).
 5. Behavior-preserving migration after call-media SM (preferred order — SMs share threading lessons).
 
@@ -152,7 +152,7 @@ InboundStreamSM (per stream)
 
 ## Threading
 
-Same as [SESSION_MACHINES.md](../p2p-av-calls/SESSION_MACHINES.md) / V033:
+Same as [SESSION_MACHINES.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/SESSION_MACHINES.md) / V033:
 
 - Handler on io → Post **Normal** for control JSON.
 - `Apply` on one service strand.
@@ -191,4 +191,4 @@ HostSession remains a map object inside `Impl` (not a hierarchical SM). `Stop()`
 - Prefer landing **call-media SM first** (V033 s2) so threading/waiter patterns are proven.
 - Strangler: replace `while (!session)` with event dispatch into phase enum; keep HostSession maps.
 - No N021 wire change required for success.
-- Update [CALLS.md](../../docs/architecture/CALLS.md) critical races when attach races gain phase homes.
+- Update [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) critical races when attach races gain phase homes.

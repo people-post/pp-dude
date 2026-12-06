@@ -2,7 +2,7 @@
 
 **Status:** Design sketch accepted (2026-09-05); **Spine B exit met; Spine C in progress** (tip→arm→accept without SoftMigrate) — see [CURRENT_STATE](CURRENT_STATE.md)
 **Owner:** Hongwei + agents  
-**Related:** [p2p-mesh](../p2p-mesh/), [p2p-av-calls](../p2p-av-calls/), [content-cas](../content-cas/), [L4_PROTOCOL_KINDS](../../docs/contracts/L4_PROTOCOL_KINDS.md)
+**Related:** [p2p-mesh](../p2p-mesh/), [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/), [content-cas](../content-cas/), [L4_PROTOCOL_KINDS](../../docs/contracts/L4_PROTOCOL_KINDS.md)
 
 ## One-line goal
 

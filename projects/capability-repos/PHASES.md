@@ -135,6 +135,9 @@ On demand, not on a schedule. Before it (CR012):
         and conformance suites; the allowlist empty (#964; media, live and calls in `refactor/comms-realtime`).
   - [ ] 4, privacy policies, each decided first (the lane key and the chat tier before the rest).
   - [ ] 5, the cut: all nine modules; the live-session work waits for it (Hongwei, 2026-12-06).
+        [pp-cpp-comms](https://github.com/people-post/pp-cpp-comms) created 2026-12-06 (public, with the modules'
+        history); the realtime plane's projects and CALLS.md moved there. Next: its v0.1.0, then pp-dude pins it and
+        deletes `modules/`.
 
 ## P5 — Layers (CR029)
 
@@ -220,7 +223,7 @@ The two-axis model ([CR029](DECISIONS.md#cr029--two-axes-audience-layers-and-pla
         publisher and subscriber, a broadcaster a publisher, a viewer a subscriber; the workflow tests pin every field
         of each request, before and after (broadcast's feature links `pp_domain_transport`).
   - [ ] Follow-ups: the split of calls' hop and direct data paths (`CallHopPath`, `CallDirectPath`, about 8000 lines)
-        behind new ports — its own design, not part of move 4: [live-sessions](../live-sessions/README.md) (one
+        behind new ports — its own design, not part of move 4: [live-sessions](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/README.md) (one
         live-session engine in live; accepted 2026-12-01, in progress there).
 - [x] **Move 5, calls resolve their conversation through the conversation layer** (no wire change): with 3e
       (`ILiveSessionConversation`, `CallStackDeps::conversation`).

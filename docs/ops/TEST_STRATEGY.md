@@ -7,7 +7,7 @@ How we stress and qualify **pp-node** (hop services) and **pp-browser** (product
 **Doctrine** (design as oracle, tiers vs layers, push-down seams, promote failures downward, skip taxonomy, doc homes): [TESTING.md](../architecture/TESTING.md).  
 **Hard lab** (forced A↛B / impairment ladder): [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md), [projects/hard-lab/](../../projects/hard-lab/).
 
-Related: [BUILD.md](BUILD.md), [CALLS.md](../architecture/CALLS.md), [NETWORKING.md](../architecture/NETWORKING.md).
+Related: [BUILD.md](BUILD.md), [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md), [NETWORKING.md](../architecture/NETWORKING.md).
 
 ---
 
@@ -386,7 +386,7 @@ inventory are pp-node's [TESTING.md](https://github.com/people-post/pp-node/blob
 | B-HARD-MSG+CALL | **Scaffold** | `pp_hard_call_smoke.sh --with-chat`; driver `--suite hard` |
 | B-HARD-* (Wave 6) | **Design** | [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md) Wave 6 |
 
-**Product-glue:** Answerer Kick + Bridge + CSM + CallStack/CallUiBackend + dual-stack Invite/Accept/InCall/Leave + Decline + K-cycle + **conflict Accept-B-ends-A** covered in-process (`CallDualStack*`). Remote Leave/Ended/Decline drive `RemoteEnded` → Idle when no remote interest remains (no offerer LeaveClicked heal). Amp smokes green locally: `pp_call_direct_smoke`, `pp_call_conflict_smoke`. Hard-lab / `pp-call-probe` product invite wire across OS processes still deferred (probe remains Amp duplex + busy reject). **V038 rewrite debt** exits via unit + compose + `B-CALL-HOP` / `B-HARD-CALL` — not a required human NAT-pair dogfood ([p2p-av-calls CURRENT_STATE](../../projects/p2p-av-calls/CURRENT_STATE.md#rd-automated-exit-v038--prefer-over-device-dogfood)).
+**Product-glue:** Answerer Kick + Bridge + CSM + CallStack/CallUiBackend + dual-stack Invite/Accept/InCall/Leave + Decline + K-cycle + **conflict Accept-B-ends-A** covered in-process (`CallDualStack*`). Remote Leave/Ended/Decline drive `RemoteEnded` → Idle when no remote interest remains (no offerer LeaveClicked heal). Amp smokes green locally: `pp_call_direct_smoke`, `pp_call_conflict_smoke`. Hard-lab / `pp-call-probe` product invite wire across OS processes still deferred (probe remains Amp duplex + busy reject). **V038 rewrite debt** exits via unit + compose + `B-CALL-HOP` / `B-HARD-CALL` — not a required human NAT-pair dogfood ([p2p-av-calls CURRENT_STATE](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/CURRENT_STATE.md#rd-automated-exit-v038--prefer-over-device-dogfood)).
 
 ---
 
