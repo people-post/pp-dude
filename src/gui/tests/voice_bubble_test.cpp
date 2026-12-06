@@ -1,4 +1,4 @@
-#include "messaging/hub/InboxController.h"
+#include "messaging/types/TranscriptViews.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/chat/VoiceBubble.h"
 #include "delivery/ChatPayloadCodec.h"

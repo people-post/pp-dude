@@ -2,15 +2,12 @@
 # capability-repos CR030): leaks still to cut. This list only shrinks.
 conversation/E2eIngestClassifier.h 2
 conversation/GroupMembershipApply.h 1
-conversation/GroupRosterSync.h 1
 conversation/LiveSessionConversation.h 1
-conversation/PeerThreadLogic.h 1
-delivery/BackendClientSet.h 1
 delivery/DeliveryOutbox.h 1
 delivery/E2eRelayPayloadCodec.h 1
 delivery/HttpRelayClient.h 1
 messaging/RelayReceivePipeline.h 1
 messaging/hub/ConversationsHub.h 1
-messaging/hub/InboxController.h 6
+messaging/hub/InboxController.h 5
 messaging/hub/PeerDisplaySources.h 5
 messaging/tests/TestAccount.h 1

@@ -1,3 +1,4 @@
+#include "conversation/types/GroupSendErrors.h"
 #include "feature/presenters/ChatPresenter.h"
 
 #include "conversation/GroupPermissions.h"
