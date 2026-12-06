@@ -16,7 +16,7 @@
 #include "gui/shell/ShellBaseHide.h"
 #include "core/diagnostics/OsCurrentMemory.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "delivery/ReactionTypes.h"
+#include "delivery/types/ReactionTypes.h"
 #include "messaging/TranscriptAssembly.h"
 
 #include <ui/core/Core.h>

@@ -56,7 +56,7 @@
 #include "CallVideoTileRenderer.h"
 #include "gui/UserFeedback.h"
 
-#include "pricing/PricingTypes.h"
+#include "pricing/types/PricingTypes.h"
 
 #include "common/Utilities.h"
 

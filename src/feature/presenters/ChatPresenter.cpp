@@ -17,7 +17,7 @@
 #include "messaging/QuoteReply.h"
 #include "messaging/DeleteForEveryone.h"
 #include "messaging/EditMessage.h"
-#include "delivery/ReactionTypes.h"
+#include "delivery/types/ReactionTypes.h"
 #include "core/types/EmojiKey.h"
 #include "feature/presenters/SessionListText.h"
 #include "foundation/platform/ILocalNotifier.h"

@@ -13,7 +13,7 @@
 #include "feature/presenters/SessionMenu.h"
 #include "delivery/DeliveryNotice.h"
 #include "conversation/GroupTypes.h"
-#include "messaging/IThreadLocalPrefsStore.h"
+#include "messaging/types/IThreadLocalPrefsStore.h"
 #include "messaging/TranscriptAssembly.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "core/people/ContactTypes.h"

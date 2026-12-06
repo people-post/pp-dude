@@ -3,7 +3,7 @@
 #include "feature/ai/AgentSession.h"
 #include "feature/ai/AgentUiPorts.h"
 #include "messaging/hub/ConversationsFacade.h"
-#include "messaging/AiImageRef.h"
+#include "messaging/types/AiImageRef.h"
 #include "foundation/data/Config.h"
 #include "gui/chat/AgentBusyRules.h"
 #include "gui/chat/ChatScreenState.h"
