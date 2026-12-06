@@ -934,18 +934,19 @@ app starts (CR005), then move the records plane, and realtime last.
 3. **Modules and namespaces** (CS006): each capability moves to `modules/<name>/` in `pp::<name>` by
    `scripts/dev/move_to_module.py` (git mv by role: `types/`, the module root, `hub/`; includes, targets, paths and
    forward declarations rewritten across the tree; run again on a branch that touches the module to rebase it), its
-   `CMakeLists.txt` written by hand; records plane first, realtime with its plane. A module builds without the app's
-   bridge (`pp_dude_module`: no forced `PbrCompat.h`): its own `<name>/types/Names.h` brings in core's names and the
-   modules below it — a using-directive per module, transitional until names are qualified (`delivery::Foo`, CS002).
-   One exception until media moves: messaging's voice target reads media's `pbr` names through the bridge
-   (`pp_dude_module_reads_pbr`). The `pp_browser_*` CMake helpers keep their names here; a new repo brings its own.
+   `CMakeLists.txt` written by hand; records plane first, then the realtime plane (media, live, calls; amended
+   2026-12-06: the live-session work waits for the new repo, so the realtime plane moves now). A module builds
+   without the app's bridge (`pp_dude_module`: no forced `PbrCompat.h`): its own `<name>/types/Names.h` brings in
+   core's names and the modules below it — a using-directive per module, transitional until names are qualified
+   (`delivery::Foo`, CS002). The `pp_browser_*` CMake helpers keep their names here; a new repo brings its own.
 3a. **The interface between the modules and the app** (added 2026-12-06, agreed with Hongwei step by step): what
    the app may include of a module is declared, so the cut moves files and changes no include.
    - Each module's `interface.txt` lists its `[app]` headers (the facade, ports, the voice API, stateless helpers)
      and its `[composition]` headers (the hub, settings, runtimes, workflows the app wires), which only `src/app/`
      and `src/feature/product/` (probes included) may include; `types/` is always public, `testing/` from tests.
      `scripts/check/check_module_interface.py` (lint) checks every include of `modules/` from the app; its allowlist
-     only shrinks, and is empty since this step (media, live and calls are exempt until they move).
+     only shrinks. It was empty after the records plane; the realtime plane's move left two presenter tests that build
+     a call stack themselves, until they move to calls' test kit.
    - Stores stay as CR024 has them: the app owns the database, the schemas and at-rest encryption; a module ships its
      records, the logic above a thin port, and an in-memory store. Logic a SQLite store applied (the PSK fingerprint,
      the session tail cap) moves to the module, so both stores behave alike.
@@ -963,9 +964,10 @@ app starts (CR005), then move the records plane, and realtime last.
      peers honour, log ids (S–M each);
    - what the relay sees on the wire (sealed sender, hashed direct stream keys, blinded grants, wake hints): pp-specs
      contract versions both apps speak, not per-app forks (L; after the cut).
-5. **The cut:** `pp-cpp-comms` created with the records-plane modules (content, delivery, pricing, conversation,
-   account, messaging), its own gate and pins (pp-cpp-core, pp-cpp-mesh, pp-cpp-amp, pp-specs); pp-dude pins it. Then
-   media, live and calls (with Opus vendored there and pp-cpp-ui pinned for SDL), after the live-session work.
+5. **The cut:** `pp-cpp-comms` created with the nine modules (content, delivery, pricing, conversation, account,
+   messaging, media, live, calls), its own gate and pins (pp-cpp-core, pp-cpp-mesh, pp-cpp-amp, pp-specs; Opus vendored
+   there and pp-cpp-ui pinned for SDL); pp-dude pins it. Amended 2026-12-06 (Hongwei): the live-session work is on hold
+   until the repo exists and continues there, so the cut no longer waits for the second app.
 
 **Consequences:** Steps 1–3 improve pp-dude whether or not the repo is made (CS006 is accepted). Step 4 is where the
 second app's needs are decided; it can start before the cut. pp-dude's `broadcast` then builds on the new repo's

@@ -301,7 +301,10 @@ def rewrite_source_paths(files: list[Path], name: str, spec: dict) -> None:
         pairs.append((f"capabilities/{name}/src/{old}", f"modules/{name}/{new}".rstrip("/")))
     pairs.append((f"capabilities/{name}/src", f"modules/{name}"))
     for path in files:
-        if not path.exists() or path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm", ".py", ".sh", ".md", ".yml"}:
+        if not path.exists():
+            continue
+        if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm", ".py", ".sh", ".md", ".yml", ".cmake"} and \
+                path.name not in {"CMakeLists.txt", "CODEOWNERS"}:
             continue
         if path.name == "move_to_module.py":
             continue
@@ -341,9 +344,10 @@ def main(argv: list[str]) -> int:
     rewrite_namespace(moved, name)
     write_names_header(name, spec)
     rename_targets(files, spec["targets"])
+    # Full source paths before the folder, or `capabilities/<name>/src/…` would become `modules/<name>/src/…`.
+    rewrite_source_paths(tracked_files(), name, spec)
     rewrite_paths([p for p in files if "scripts/dev/move_to_module.py" not in str(p)], name)
     fix_forward_declarations(tracked_files(), name)
-    rewrite_source_paths(tracked_files(), name, spec)
     bridge_for_app(name)
     git("add", "-A")
     print(f"modules/{name}: {len(moved)} files moved; write modules/{name}/CMakeLists.txt and its tests/ by hand")

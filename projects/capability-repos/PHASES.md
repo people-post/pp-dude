@@ -129,12 +129,12 @@ On demand, not on a schedule. Before it (CR012):
   - [x] Payment promises and the provider receipt's client side to pp-cpp-core (v2.5.0, v2.6.0; #961).
   - [x] 1, cleanups: messaging's storage leaks, stale comments, dead ties (#963).
   - [x] 2, each library's text keys declared and checked (#963).
-  - [ ] 3, `modules/<name>/` in `pp::<name>`: the records plane done (content, delivery, pricing, conversation,
-        account, messaging; #963); media, live, calls with the realtime plane.
+  - [x] 3, `modules/<name>/` in `pp::<name>`: the records plane (content, delivery, pricing, conversation, account,
+        messaging; #963); the realtime plane (media, live, calls; in review: `refactor/comms-realtime`).
   - [x] 3a, the interface: each module's `interface.txt`, checked in lint; app tests through the modules' test kits
-        and conformance suites; the allowlist empty (in review: `refactor/comms-interface`).
+        and conformance suites (#964; media, live and calls in `refactor/comms-realtime`).
   - [ ] 4, privacy policies, each decided first (the lane key and the chat tier before the rest).
-  - [ ] 5, the cut, when the second app starts: records plane, then realtime.
+  - [ ] 5, the cut: all nine modules; the live-session work waits for it (Hongwei, 2026-12-06).
 
 ## P5 — Layers (CR029)
 
