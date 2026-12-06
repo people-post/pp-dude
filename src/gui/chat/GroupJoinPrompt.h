@@ -1,6 +1,7 @@
 #pragma once
 
-#include "conversation/hub/GroupInviteLinkWorkflow.h"
+#include "conversation/types/GroupLinkViews.h"
+#include "conversation/types/ThreadTypes.h"
 
 #include "common/Error.h"
 

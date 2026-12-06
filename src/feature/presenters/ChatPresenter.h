@@ -4,7 +4,7 @@
 #include "feature/presenters/GroupLinkText.h"
 #include "common/Error.h"
 #include "common/Module.h"
-#include "messaging/hub/GroupMentions.h"
+#include "messaging/GroupMentions.h"
 #include "feature/presenters/MessageEdit.h"
 #include "feature/presenters/ContactCardShare.h"
 #include "feature/presenters/MessageForward.h"

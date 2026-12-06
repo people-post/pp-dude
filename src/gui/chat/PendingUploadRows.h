@@ -1,6 +1,6 @@
 #pragma once
 
-#include "messaging/hub/GroupMentions.h"
+#include "messaging/GroupMentions.h"
 #include "messaging/types/TranscriptViews.h"
 #include "feature/presenters/PendingUpload.h"
 #include "messaging/TranscriptAssembly.h"

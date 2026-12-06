@@ -1,27 +1,16 @@
 # The app's includes of a comms module's insides, with their include sites (check_module_interface.py,
 # capability-repos CR030): leaks still to cut. This list only shrinks.
-account/hub/ContactCardExchange.h 1
-account/hub/ContactRefreshWorkflow.h 1
 conversation/E2eIngestClassifier.h 2
-conversation/GroupInviteLink.h 1
-conversation/GroupLinkJoin.h 1
 conversation/GroupMembershipApply.h 1
-conversation/GroupRosterSync.h 3
-conversation/LiveSessionConversation.h 3
+conversation/GroupRosterSync.h 1
+conversation/LiveSessionConversation.h 1
 conversation/PeerThreadLogic.h 1
-conversation/hub/GroupInviteLinkWorkflow.h 3
-delivery/AmpDirectChatTransport.h 2
 delivery/BackendClientSet.h 1
 delivery/DeliveryOutbox.h 1
 delivery/E2eRelayPayloadCodec.h 1
 delivery/HttpRelayClient.h 1
-delivery/PeerRequestAuth.h 1
 messaging/RelayReceivePipeline.h 1
-messaging/attachments/AttachmentContent.h 3
 messaging/hub/ConversationsHub.h 1
-messaging/hub/GroupMentions.h 5
 messaging/hub/InboxController.h 6
-messaging/hub/MeshDeliveryOrchestrator.h 1
-messaging/hub/MessageRouter.h 1
 messaging/hub/PeerDisplaySources.h 5
 messaging/tests/TestAccount.h 1

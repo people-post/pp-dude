@@ -1,6 +1,6 @@
 #pragma once
 
-#include "messaging/hub/MeshDeliveryOrchestrator.h"
+#include "messaging/PeerLinkViews.h"
 
 namespace pbr {
 

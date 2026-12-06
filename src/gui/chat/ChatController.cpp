@@ -46,7 +46,7 @@
 #include "core/base/Diag.h"
 #include "core/base/Metrics.h"
 #include "messaging/hub/ConversationsFacade.h"
-#include "messaging/hub/MessageRouter.h"
+#include "messaging/AgentRouting.h"
 #include "gui/shell/ShellSetupPorts.h"
 #include "gui/shell/FavoritesRowModel.h"
 #include "gui/shell/NotificationTapCover.h"
@@ -6201,7 +6201,7 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
         }
         return;
       }
-      if (!MessageRouter::IsAgentLocalActionPayload(payload)) {
+      if (!IsAgentLocalActionPayload(payload)) {
         log().warning << "Local action with an unknown tool ignored";
         return;
       }
@@ -7171,7 +7171,7 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
         }
         auto routed = facade_->RouteConfirmedSharedAi(target_thread, trimmed);
         if (!routed) {
-          if (routed.error().message == MessageRouter::kAgentBusyError) {
+          if (routed.error().message == kAgentBusyError) {
             QueueAgentSend(target_thread, trimmed, std::nullopt, false, /*already_confirmed=*/true);
           } else {
             UserFeedback::Fail(PaymentErrorUserMessage(routed.error()));
@@ -7187,7 +7187,7 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
     std::optional<std::string> payload_copy = user_payload;
     auto routed = facade_->RouteMessage(target_thread, trimmed, std::move(user_payload));
     if (!routed) {
-      if (routed.error().message == MessageRouter::kAgentBusyError) {
+      if (routed.error().message == kAgentBusyError) {
         // The session took another turn the UI had not heard of yet: nothing was stored or sent, so queue it.
         log().warning << "Send refused by a busy assistant: queued";
         QueueAgentSend(target_thread, trimmed, std::move(payload_copy), home_thread_was_empty);
@@ -7356,7 +7356,7 @@ QueuedSendOutcome ChatController::RunQueuedAgentSend(const QueuedAgentSend& item
   auto routed = item.shared_confirmed ? facade_->RouteConfirmedSharedAi(item.thread_id, item.text)
                                       : facade_->RouteMessage(item.thread_id, item.text, item.payload);
   if (!routed) {
-    if (routed.error().message == MessageRouter::kAgentBusyError) {
+    if (routed.error().message == kAgentBusyError) {
       return QueuedSendOutcome::Busy;
     }
     log().warning << "Queued AI send failed: " << routed.error().message;

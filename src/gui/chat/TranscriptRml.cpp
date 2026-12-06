@@ -6,7 +6,6 @@
 #include "gui/chat/MessageTimeLabel.h"
 #include "feature/presenters/GroupEventText.h"
 #include "feature/presenters/MessageForward.h"
-#include "account/hub/ContactCardExchange.h"
 #include "gui/chat/VoiceBubble.h"
 #include "messaging/voice/AudioFilePlayer.h"
 #include "messaging/voice/VoiceFile.h"
@@ -27,7 +26,6 @@
 #include "lib/ui/ChatFormHelper.h"
 #include "delivery/types/MessagingJson.h"
 #include "common/ui/WorkingSetCodec.h"
-#include "messaging/attachments/AttachmentContent.h"
 #include "foundation/i18n/LocalizationService.h"
 
 #include <algorithm>
