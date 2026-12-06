@@ -32,7 +32,7 @@ pp_browser_add_lib_library(pp_lib_messaging
   PUBLIC_LIBS
     pp_lib_delivery
     pp_lib_conversation
-    pp_lib_content
+    pp_content
     pp_core_people
     pp_core_net
     pp_core_error

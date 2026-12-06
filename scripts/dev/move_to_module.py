@@ -30,10 +30,10 @@ MODULES: dict[str, dict] = {
     "content": {
         "dirs": [("common/content", "types"), ("lib/content", ""), ("domain/content", "")],
         "targets": {
-            "pp_content_common": "pp_content_types",
-            "pp_lib_content_testing": "pp_content_testing",
-            "pp_lib_content": "pp_content",
-            "pp_domain_content": "pp_content",
+            "pp_content_types": "pp_content_types",
+            "pp_content_testing": "pp_content_testing",
+            "pp_content": "pp_content",
+            "pp_content": "pp_content",
         },
         "below": [],
     },

@@ -7,7 +7,7 @@
 #include "domain/attachments/AttachmentContent.h"
 #include "core/crypto/CryptoConstants.h"
 #include "foundation/platform/IAssetLocator.h"
-#include "lib/content/testing/InMemoryObjectIndex.h"
+#include "content/testing/InMemoryObjectIndex.h"
 #include "lib/delivery/ChatPayloadCodec.h"
 #include "lib/calls/CallSessionQueries.h"
 #include "lib/storage/SqliteCallSessionStore.h"

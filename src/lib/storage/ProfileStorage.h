@@ -1,7 +1,7 @@
 #pragma once
 
 #include "lib/calls/CallStores.h"
-#include "lib/content/IObjectIndex.h"
+#include "content/IObjectIndex.h"
 #include "lib/messaging/ProfileStores.h"
 
 #include <memory>

@@ -4,7 +4,7 @@
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/UserFeedback.h"
 #include "gui/shell/DataModelHost.h"
-#include "lib/content/CasLibrary.h"
+#include "content/CasLibrary.h"
 #include "lib/ui/DataEvent.h"
 #include "common/Utilities.h"
 

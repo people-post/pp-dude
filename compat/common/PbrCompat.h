@@ -353,8 +353,10 @@ enum class TypedBlobStatus : uint8_t;
 struct TypedRead;
 } // namespace pp::core
 
+namespace pp::content {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::content; // modules/content (CR030 step 3)
 
 // `using namespace` does not make `pbr::Name`. These do, until a module moves (CS006).
 namespace Err = ::pp::core::Err;

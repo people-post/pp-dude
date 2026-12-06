@@ -6,7 +6,7 @@ target_link_libraries(pp_browser_domain_attachments_test PRIVATE
   pp_domain_attachments
   pp_core_net_testing
   pp_lib_messaging_testing
-  pp_lib_content_testing
+  pp_content_testing
   pp_core_sockets
   GTest::gtest
   GTest::gtest_main)

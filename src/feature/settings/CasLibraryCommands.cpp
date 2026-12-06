@@ -3,7 +3,7 @@
 #include "lib/delivery/RelayClients.h"
 #include "core/people/types/DirectoryJson.h"
 #include "common/chat/ChatBlobTypes.h"
-#include "lib/content/CasLibrary.h"
+#include "content/CasLibrary.h"
 #include "core/net/OrgBackendClients.h"
 #include "core/crypto/CryptoUtil.h"
 #include "common/runtime/AppRuntime.h"

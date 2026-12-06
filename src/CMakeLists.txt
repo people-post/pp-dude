@@ -12,7 +12,7 @@ add_subdirectory(common/ui)
 add_subdirectory(foundation)
 # Capabilities moved out of src/ (projects/capability-repos CR022), in the capability order: people, net and node from
 # pp-cpp-core (cmake/PpCore.cmake), the rest this tree's.
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/content ${CMAKE_BINARY_DIR}/capabilities/content)
+add_subdirectory(${CMAKE_SOURCE_DIR}/modules/content ${CMAKE_BINARY_DIR}/modules/content)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/social ${CMAKE_BINARY_DIR}/capabilities/social)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/delivery ${CMAKE_BINARY_DIR}/capabilities/delivery)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/pricing ${CMAKE_BINARY_DIR}/capabilities/pricing)

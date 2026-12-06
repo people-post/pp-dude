@@ -21,8 +21,8 @@ pp_browser_add_domain_library(pp_domain_attachments
     pp_lib_voice
     pp_core_people
     pp_core_net
-    pp_lib_content
-    pp_domain_content
+    pp_content
+    pp_content
     pp_core_crypto
     pp_core_diagnostics
     pp_core_runtime

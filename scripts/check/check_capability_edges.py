@@ -72,7 +72,7 @@ GROUPS: dict[str, list[str]] = {
     "payment": ["core/payment"],
     # The records plane's content (CR029): the file reference messages and posts carry, the content store, the
     # attachment cipher and the relay-file transfer. Below delivery, messaging and posts alike.
-    "content": ["lib/content", "common/content", "domain/content"],
+    "content": ["content"],
     # Public posts (CR009, amended by CR029). Never above messaging.
     "social": ["lib/posts"],
     # Secure delivery (CR020): sessions, envelopes and their codecs, the control lane, the outbox, the relay's
@@ -353,6 +353,8 @@ def standalone_mismatches() -> list[str]:
              for m in STANDALONE_BELOW.finditer(STANDALONE.read_text())}
     out = []
     folders = sorted(folder.name for folder in CAPABILITIES.iterdir() if (folder / "src").is_dir())
+    if MODULES.is_dir():  # a module (modules/<name>, CR030 step 3) is a capability folder of the standalone build too
+        folders = sorted(set(folders) | {f.name for f in MODULES.iterdir() if (f / "CMakeLists.txt").is_file()})
     for name in folders:
         if name not in table:
             out.append(f"{name}: no PP_CAPABILITY_BELOW_{name}")

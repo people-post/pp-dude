@@ -4,7 +4,7 @@
 #include "common/thread/IThreadStore.h"
 #include "core/crypto/CryptoTypes.h"
 #include "lib/calls/ICallSessionStore.h"
-#include "lib/content/CasStore.h"
+#include "content/CasStore.h"
 #include "lib/conversation/IGroupRosterStore.h"
 #include "lib/messaging/IThreadMentionsStore.h"
 #include "core/people/ContactsStore.h"

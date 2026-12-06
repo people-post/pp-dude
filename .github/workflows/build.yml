@@ -193,7 +193,7 @@ jobs:
               - *people
             content: &content
               - *net
-              - 'capabilities/content/**'
+              - 'modules/content/**'
             social: &social
               - *people
               - 'capabilities/social/**'
