@@ -8,18 +8,18 @@ two peers of one capability, or an edge against the order, may not — that cros
 | Peer (today) | Path | CMake |
 |--------------|------|-------|
 | people | [`capabilities/people/src/lib/people/`](https://github.com/people-post/pp-cpp-core/tree/main/capabilities/people/src/lib/people/) (CR022) | `pp_lib_people` |
-| media | [`modules/media/`](../../modules/media/) (CR022, CR023 step 2) | `pp_lib_media` |
-| live | [`modules/live/`](../../modules/live/) (CR029 move 4) | `pp_lib_live`: a media key wrapped for one peer (`MediaKeyWrap`), the direct leg's logic and control codec, the pure session logic (the seat, the path policy, the planners' decisions, the leg's errors, the hop's key ring); the media session's common layer is `common/live`, `pp_live_common` |
+| media | [pp-cpp-comms `modules/media/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/media/) (CR022, CR023 step 2) | `pp_lib_media` |
+| live | [pp-cpp-comms `modules/live/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/live/) (CR029 move 4) | `pp_lib_live`: a media key wrapped for one peer (`MediaKeyWrap`), the direct leg's logic and control codec, the pure session logic (the seat, the path policy, the planners' decisions, the leg's errors, the hop's key ring); the media session's common layer is `common/live`, `pp_live_common` |
 | net | [`capabilities/net/src/lib/net/`](https://github.com/people-post/pp-cpp-core/tree/main/capabilities/net/src/lib/net/) (CR022) | `pp_lib_net` |
 | ui | `lib/ui/` | `pp_lib_ui` (product shell: theme/catalogs/input) |
-| delivery | [`modules/delivery/`](../../modules/delivery/) (CR020, CR022) | `pp_lib_delivery` |
-| conversation | [`modules/conversation/`](../../modules/conversation/) (CR029 move 3) | `pp_lib_conversation`: the groups' membership (rosters, statements, changes, the member check, permissions, invites, links; step 3b) and a peer's direct thread; its stores in memory for tests, `pp_lib_conversation_testing` (the thread model and ports are `common/thread`, `pp_conversation_common`) |
-| account | [`modules/account/`](../../modules/account/) (CR022, CR029) | `pp_lib_account` |
-| messaging | [`modules/messaging/`](../../modules/messaging/) (CR022) | `pp_lib_messaging` |
-| calls | [`modules/calls/`](../../modules/calls/) (CR022) | `pp_lib_calls` |
+| delivery | [pp-cpp-comms `modules/delivery/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/delivery/) (CR020, CR022) | `pp_lib_delivery` |
+| conversation | [pp-cpp-comms `modules/conversation/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/conversation/) (CR029 move 3) | `pp_lib_conversation`: the groups' membership (rosters, statements, changes, the member check, permissions, invites, links; step 3b) and a peer's direct thread; its stores in memory for tests, `pp_lib_conversation_testing` (the thread model and ports are `common/thread`, `pp_conversation_common`) |
+| account | [pp-cpp-comms `modules/account/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/account/) (CR022, CR029) | `pp_lib_account` |
+| messaging | [pp-cpp-comms `modules/messaging/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/messaging/) (CR022) | `pp_lib_messaging` |
+| calls | [pp-cpp-comms `modules/calls/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/calls/) (CR022) | `pp_lib_calls` |
 | broadcast | [`capabilities/broadcast/src/lib/broadcast/`](../../capabilities/broadcast/src/lib/broadcast/) (CR022) | `pp_lib_broadcast` |
-| pricing | [`modules/pricing/`](../../modules/pricing/) (CR022) | `pp_lib_pricing` |
-| content | [`modules/content/`](../../modules/content/) (CR022, CR029) | `pp_lib_content` |
+| pricing | [pp-cpp-comms `modules/pricing/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/pricing/) (CR022) | `pp_lib_pricing` |
+| content | [pp-cpp-comms `modules/content/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/content/) (CR022, CR029) | `pp_lib_content` |
 | posts | [`capabilities/social/src/lib/posts/`](../../capabilities/social/src/lib/posts/) (CR022) | `pp_lib_posts` |
 | ai | `lib/ai/` | `pp_lib_ai` (+ conversation/mcp sublibs) |
 | storage | `lib/storage/` | `pp_lib_storage` — the app's storage: profile database and SQLite stores behind the capabilities' ports (CR024) |

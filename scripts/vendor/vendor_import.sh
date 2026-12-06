@@ -12,11 +12,9 @@ TMP="${ROOT}/.vendor_import_tmp"
 SQLITE_AMALGAMATION_VERSION="3530300"
 SQLITE_AMALGAMATION_YEAR="2026"
 
-declare -A REPOS=(
-  [opus]="https://github.com/xiph/opus.git|v1.5.2"
-)
+declare -A REPOS=()
 
-DEFAULT_ORDER=(opus sqlite qrcodegen)
+DEFAULT_ORDER=(sqlite qrcodegen)
 
 # QR Code generator (C++ only: two files and the license, from the tag's tree).
 QRCODEGEN_REPO="https://github.com/nayuki/QR-Code-generator.git"

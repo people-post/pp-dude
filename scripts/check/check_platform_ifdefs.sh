@@ -55,10 +55,6 @@ check_tree "foundation/error/ must not use OS #ifdefs" src/foundation/error
 check_tree "foundation/i18n/ must not use OS #ifdefs" src/foundation/i18n
 check_tree "foundation/runtime/ must not use OS #ifdefs" src/foundation/runtime
 
-check_tree "media/ portable TUs must not use OS #ifdefs" modules/media \
-  "${BACKEND_GLOBS[@]}"
-check_tree "messaging/voice/ portable TUs must not use OS #ifdefs" modules/messaging/voice \
-  "${BACKEND_GLOBS[@]}"
 
 check_tree "common/ must not use OS #ifdefs (except CivilTime.cpp, WorkerPool.cpp, Logger.h)" src/common \
   --glob '!CivilTime.cpp' --glob '!WorkerPool.cpp' --glob '!Logger.h'

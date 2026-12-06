@@ -894,9 +894,10 @@ hierarchy).
 ## CR030 — pp-cpp-comms: what to do before the cut
 
 **Date:** 2026-12-06  
-**Status:** proposed (the direction agreed with Hongwei, 2026-12-05: one bundle repo for the comms capabilities, each
-module keeping its own prefix and namespace — pp-specs cpp-source-layout CS001 as amended; records plane first, realtime
-after the live-session work settles; the name `pp-cpp-comms` is the default)
+**Status:** accepted, done 2026-12-06 (the direction agreed with Hongwei, 2026-12-05: one bundle repo for the comms
+capabilities, each module keeping its own prefix and namespace — pp-specs cpp-source-layout CS001 as amended; steps 1–3a
+in #963, #964, #967; the cut, Hongwei 2026-12-06: [pp-cpp-comms](https://github.com/people-post/pp-cpp-comms), public,
+with the modules' history and CI on every platform; step 4, the privacy policies, stays open)
 
 **Context:** The likely second app is a privacy-first calls and messaging app (CR027: a repo is born when a second app
 needs what it holds). It would share content, delivery, pricing, conversation, account (all but what goes to

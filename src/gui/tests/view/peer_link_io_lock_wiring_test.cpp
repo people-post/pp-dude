@@ -32,9 +32,9 @@ std::string Body(const std::string& source, const std::string& signature) {
   return source.substr(start, end == std::string::npos ? std::string::npos : end - start);
 }
 
-const std::string kConversations = std::string(PP_SOURCE_DIR) + "/modules/messaging/hub/";
+const std::string kConversations = std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/messaging/hub/";
 /** Delivery's feature level: PeerAccess holds the peer links (CR029 move 2b). */
-const std::string kDelivery = std::string(PP_SOURCE_DIR) + "/modules/delivery/hub/";
+const std::string kDelivery = std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/delivery/hub/";
 
 TEST(PeerLinkIoLockWiringTest, TheChatHeaderReadsWhatTheLanePublished) {
   const std::string body = Body(ReadFile(kConversations + "MeshDeliveryOrchestrator.cpp"),

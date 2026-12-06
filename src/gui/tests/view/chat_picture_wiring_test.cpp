@@ -43,7 +43,8 @@ std::optional<std::string> FunctionBody(const std::string& source, const std::st
 }
 
 std::string Body(const std::string& file, const std::string& signature) {
-  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/" + file);
+  const std::string source = ReadFile(
+      std::string(std::string(file).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) + "/" + file);
   EXPECT_FALSE(source.empty()) << file << " not found under PP_SOURCE_DIR";
   const auto body = FunctionBody(source, signature);
   EXPECT_TRUE(body.has_value()) << signature << " not found in " << file;

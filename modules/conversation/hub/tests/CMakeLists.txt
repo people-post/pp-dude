@@ -1,2 +1,0 @@
-pp_browser_add_feature_folder_tests(pp_conversation_hub pp_conversation_hub_test
-  LINK_LIBS pp_conversation_testing)

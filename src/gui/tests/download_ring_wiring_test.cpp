@@ -29,7 +29,8 @@ std::string ReadFile(const std::string& path) {
 }
 
 std::string Source(const std::string& file) {
-  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/" + file);
+  const std::string source = ReadFile(
+      std::string(std::string(file).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) + "/" + file);
   EXPECT_FALSE(source.empty()) << file << " not found under PP_SOURCE_DIR";
   return source;
 }

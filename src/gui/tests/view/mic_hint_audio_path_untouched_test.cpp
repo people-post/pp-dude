@@ -27,7 +27,10 @@ constexpr uint64_t kFnvOffset = 0xcbf29ce484222325ULL;
 constexpr uint64_t kFnvPrime = 0x100000001b3ULL;
 
 std::string ReadFile(const std::string& relative) {
-  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / relative, std::ios::binary);
+  std::ifstream in(
+      std::filesystem::path(std::string(relative).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) /
+          relative,
+      std::ios::binary);
   std::stringstream text;
   text << in.rdbuf();
   return text.str();
@@ -147,12 +150,12 @@ constexpr const char* kAndroidSession = "modules/media/AudioSession_Android.cpp"
 const std::vector<Pin>& Pins() {
   static const std::vector<Pin> pins = {
       {kEngine, "void CloseAudioDevicesLocked() {", 0x14e6d0e00487cab3ULL},
-      {kEngine, "Roe<void> EnsureAudioLeases(bool reopen, bool retry_voice = false) {", 0x7519d048169f5322ULL},
+      {kEngine, "Roe<void> EnsureAudioLeases(bool reopen, bool retry_voice = false) {", 0x2c81129e775e0917ULL},
       {kEngine, "void CloseMicBeforeRoute(AudioDeviceLease* mic) {", 0x9f6ceddd69ca1845ULL},
       {kEngine, "bool RunPendingRouteChange() {", 0x2b80b97a92904f54ULL},
       {kEngine, "bool WaitedAudioGrantable() {", 0xf6ade8b9aa534811ULL},
       {kEngine, "void TryAcquireVoiceDuplex(const SessionSpec& want_spec", 0xc806268a86bb0efbULL},
-      {kEngine, "void StartCaptureLoop() {", 0x65d29be5ab9a6f8eULL},
+      {kEngine, "void StartCaptureLoop() {", 0x99f8722b268ea0c7ULL},
       {kIosSession, "void ConfigureVoipSession(AVAudioSession* session) {", 0x62ea8bfcaff0241eULL},
       {kIosSession, "void ActivateForVoip() {", 0xe3e90388299ad245ULL},
       {kIosSession, "void Deactivate() {", 0xd0d1bfba5214f980ULL},

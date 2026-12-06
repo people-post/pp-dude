@@ -364,15 +364,15 @@ namespace pp::live {}
 namespace pp::calls {}
 namespace pbr {
 using namespace ::pp::core;
-using namespace ::pp::calls;        // modules/calls (CR030 step 3)
-using namespace ::pp::live;         // modules/live (CR030 step 3)
-using namespace ::pp::media;        // modules/media (CR030 step 3)
-using namespace ::pp::messaging;    // modules/messaging (CR030 step 3)
-using namespace ::pp::account;      // modules/account (CR030 step 3)
-using namespace ::pp::conversation; // modules/conversation (CR030 step 3)
-using namespace ::pp::pricing;      // modules/pricing (CR030 step 3)
-using namespace ::pp::delivery;     // modules/delivery (CR030 step 3)
-using namespace ::pp::content;      // modules/content (CR030 step 3)
+using namespace ::pp::calls;        // pp-cpp-comms (CR030)
+using namespace ::pp::live;         // pp-cpp-comms (CR030)
+using namespace ::pp::media;        // pp-cpp-comms (CR030)
+using namespace ::pp::messaging;    // pp-cpp-comms (CR030)
+using namespace ::pp::account;      // pp-cpp-comms (CR030)
+using namespace ::pp::conversation; // pp-cpp-comms (CR030)
+using namespace ::pp::pricing;      // pp-cpp-comms (CR030)
+using namespace ::pp::delivery;     // pp-cpp-comms (CR030)
+using namespace ::pp::content;      // pp-cpp-comms (CR030)
 
 // `using namespace` does not make `pbr::Name`. These do, until a module moves (CS006).
 namespace Err = ::pp::core::Err;
