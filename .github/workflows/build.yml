@@ -281,6 +281,8 @@ jobs:
         run: ./scripts/check/check_platform_ifdefs.sh
       - name: RML text bindings
         run: ./scripts/check/check_rml_bindings.sh
+      - name: Capabilities' text keys (each declares the catalog keys it names, CR015 / CR030)
+        run: python3 scripts/check/check_text_keys.py
       - name: Shareable channels (what Send diagnostics reads)
         run: ./scripts/check/check_shareable_channels.sh
       - name: Release relay id check (SIGNED_FORMATS § 3.5)
