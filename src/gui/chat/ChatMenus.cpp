@@ -1,7 +1,7 @@
 #include "gui/chat/ChatMenus.h"
 
 #include "common/Utilities.h"
-#include "common/thread/ThreadTypes.h"
+#include "conversation/types/ThreadTypes.h"
 #include "feature/presenters/PendingUpload.h"
 #include "feature/presenters/QuickReactions.h"
 #include "feature/presenters/SessionMenu.h"

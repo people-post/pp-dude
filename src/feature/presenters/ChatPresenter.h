@@ -12,7 +12,7 @@
 #include "feature/presenters/SendMark.h"
 #include "feature/presenters/SessionMenu.h"
 #include "delivery/DeliveryNotice.h"
-#include "lib/conversation/GroupTypes.h"
+#include "conversation/GroupTypes.h"
 #include "lib/messaging/IThreadLocalPrefsStore.h"
 #include "lib/messaging/TranscriptAssembly.h"
 #include "core/people/PeerDisplayLabel.h"
@@ -29,6 +29,10 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::conversation {
+struct Thread;
+} // namespace pp::conversation
+
 namespace pp::delivery {
 struct ThreadMessage;
 } // namespace pp::delivery
@@ -39,7 +43,6 @@ class ConversationsFacade;
 
 /** The messaging calls the card flows make, from the facade (every one of them set). */
 ContactCardPorts FacadeContactCardPorts(ConversationsFacade* facade);
-struct Thread;
 
 /** One row of the chats list, as the user sees it (no RmlUi types). */
 struct ChatSessionRow {

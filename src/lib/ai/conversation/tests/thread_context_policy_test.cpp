@@ -1,6 +1,6 @@
 #include "lib/ai/conversation/ThreadContextPolicy.h"
-#include "common/thread/ThreadMemoryTypes.h"
-#include "common/thread/ThreadTypes.h"
+#include "conversation/types/ThreadMemoryTypes.h"
+#include "conversation/types/ThreadTypes.h"
 
 #include <gtest/gtest.h>
 

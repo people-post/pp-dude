@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/thread/ThreadMemoryTypes.h"
+#include "conversation/types/ThreadMemoryTypes.h"
 
 #include "common/Error.h"
 

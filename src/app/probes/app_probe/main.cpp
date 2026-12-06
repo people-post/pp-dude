@@ -119,7 +119,7 @@
 // --synthetic-video: a camera and an H.264 stand-in with real frame sizes (SyntheticVideo): video calls run in a
 //   container with no camera or GPU, for measuring how video travels.
 
-#include "lib/conversation/GroupRosterSync.h"
+#include "conversation/GroupRosterSync.h"
 #include "core/people/DevicePeerId.h"
 #include "app/Bootstrap.h"
 #include "common/Logger.h"
@@ -136,9 +136,9 @@
 #include "lib/media/IMediaView.h"
 #include "lib/media/MediaDeviceArbiter.h"
 #include "lib/media/SyntheticVideo.h"
-#include "lib/conversation/GroupMembershipCodec.h"
+#include "conversation/GroupMembershipCodec.h"
 #include "feature/conversations/ContactActionDispatcher.h"
-#include "feature/conversation/GroupMembershipWorkflow.h"
+#include "conversation/hub/GroupMembershipWorkflow.h"
 #include "feature/presenters/CallPresenter.h"
 #include "feature/presenters/ChatPresenter.h"
 #include "feature/calls/CallStack.h"

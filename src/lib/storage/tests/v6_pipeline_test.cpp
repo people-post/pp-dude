@@ -1,4 +1,4 @@
-#include "lib/conversation/E2eIngestClassifier.h"
+#include "conversation/E2eIngestClassifier.h"
 #include "lib/storage/SqliteThreadStore.h"
 #include "lib/messaging/SyncStateCodec.h"
 

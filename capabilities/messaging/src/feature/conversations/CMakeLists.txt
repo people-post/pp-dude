@@ -18,7 +18,7 @@ pp_browser_add_feature_library(pp_feature_conversations
     SessionRuntimes.cpp
   PUBLIC_LIBS
     pp_feature_account
-    pp_feature_conversation
+    pp_conversation_hub
     pp_delivery_hub
     pp_core_net_registration
     pp_core_people_peers

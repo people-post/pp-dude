@@ -10,9 +10,9 @@
 #include "core/crypto/CryptoUtil.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "delivery/E2eRelayPayloadCodec.h"
-#include "lib/conversation/testing/InMemoryConversationStore.h"
+#include "conversation/testing/InMemoryConversationStore.h"
 #include "lib/messaging/RelayReceivePipeline.h"
-#include "lib/conversation/testing/InMemoryGroupStores.h"
+#include "conversation/testing/InMemoryGroupStores.h"
 #include "lib/messaging/tests/TestAccount.h"
 
 #include <gtest/gtest.h>

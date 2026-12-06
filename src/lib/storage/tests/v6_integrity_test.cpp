@@ -1,6 +1,6 @@
 #include "core/crypto/CryptoConstants.h"
-#include "common/thread/E2eIntegrityUtil.h"
-#include "lib/conversation/E2eIngestClassifier.h"
+#include "conversation/types/E2eIntegrityUtil.h"
+#include "conversation/E2eIngestClassifier.h"
 #include "lib/storage/SqliteThreadStore.h"
 #include "lib/messaging/SyncStateCodec.h"
 

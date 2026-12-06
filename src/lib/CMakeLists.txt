@@ -17,7 +17,7 @@ if(NOT PP_HEADLESS)
   add_subdirectory(scan)
   list(APPEND _pp_lib_peers
     pp_delivery
-    pp_lib_conversation
+    pp_conversation
     pp_lib_account
     pp_lib_messaging
     pp_lib_live

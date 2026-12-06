@@ -3,7 +3,7 @@
 #include "foundation/data/SessionStore.h"
 #include "common/live/LiveHealth.h"
 #include "feature/calls/CallUiBackend.h"
-#include "lib/conversation/LiveSessionConversation.h"
+#include "conversation/LiveSessionConversation.h"
 #include "core/types/Localized.h"
 #include "common/ValueJson.h"
 #include "common/Utilities.h"

@@ -13,8 +13,8 @@
 #include "lib/calls/CallControlCodec.h"
 #include "lib/calls/CallTypes.h"
 #include "lib/calls/testing/InMemoryCallStores.h"
-#include "lib/conversation/testing/FakeLiveSessionConversation.h"
-#include "lib/conversation/testing/InMemoryConversationStore.h"
+#include "conversation/testing/FakeLiveSessionConversation.h"
+#include "conversation/testing/InMemoryConversationStore.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/IdentityStore.h"
 #include "core/crypto/CryptoConstants.h"
@@ -23,7 +23,7 @@
 #include "common/live/MediaRelayStream.h"
 #include "common/live/MediaSessionsOwner.h"
 #include "common/runtime/AppRuntime.h"
-#include "common/thread/ThreadRecordTypes.h"
+#include "conversation/types/ThreadRecordTypes.h"
 #include "common/Utilities.h"
 
 #include <gtest/gtest.h>

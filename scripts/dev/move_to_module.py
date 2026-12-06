@@ -56,10 +56,10 @@ MODULES: dict[str, dict] = {
     "conversation": {
         "dirs": [("common/thread", "types"), ("lib/conversation", ""), ("feature/conversation", "hub")],
         "targets": {
-            "pp_conversation_common": "pp_conversation_types",
-            "pp_lib_conversation_testing": "pp_conversation_testing",
-            "pp_lib_conversation": "pp_conversation",
-            "pp_feature_conversation": "pp_conversation_hub",
+            "pp_conversation_types": "pp_conversation_types",
+            "pp_conversation_testing": "pp_conversation_testing",
+            "pp_conversation": "pp_conversation",
+            "pp_conversation_hub": "pp_conversation_hub",
         },
         "below": ["content", "delivery", "pricing"],
     },

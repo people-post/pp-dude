@@ -18,7 +18,7 @@
 #include "lib/messaging/AttachmentCache.h"
 #include "lib/messaging/EditMessage.h"
 #include "delivery/ChatPayloadCodec.h"
-#include "lib/conversation/GroupMembershipCodec.h"
+#include "conversation/GroupMembershipCodec.h"
 #include "lib/messaging/PlainTextLinks.h"
 #include "delivery/PskRotateCodec.h"
 #include "lib/messaging/QuoteReply.h"

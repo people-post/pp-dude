@@ -1,6 +1,6 @@
 // The relay grant store port (multi-relay MR005, CR024): one contract on the SQLite store and the in-memory one, and
 // the SQLite one's rows surviving a restart.
-#include "lib/conversation/testing/InMemoryConversationStore.h"
+#include "conversation/testing/InMemoryConversationStore.h"
 #include "delivery/testing/InMemoryDeliveryStores.h"
 #include "lib/storage/SqliteRelayGrantStore.h"
 

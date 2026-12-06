@@ -12,7 +12,7 @@
 #include "delivery/DeliveryNotice.h"
 #include "delivery/HttpRelayClient.h"
 #include "delivery/RelayClients.h"
-#include "lib/conversation/testing/InMemoryConversationStore.h"
+#include "conversation/testing/InMemoryConversationStore.h"
 
 #include <gtest/gtest.h>
 

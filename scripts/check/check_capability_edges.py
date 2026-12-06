@@ -86,7 +86,7 @@ GROUPS: dict[str, list[str]] = {
     # The conversation messaging and calls share (CR029 move 3): the thread model and its store ports (step 3a), its
     # store in memory, and the groups' membership with its workflows (step 3b). Above delivery and pricing, below
     # messaging and calls.
-    "conversation": ["common/thread", "lib/conversation", "feature/conversation"],
+    "conversation": ["conversation"],
     # The identity and account workflows over people's data that need net and delivery (CR029 move 2c): the account
     # locker, contact refresh, card exchange, profile icons, people search, the account-card locator. Below messaging.
     "account": ["lib/account", "feature/account"],

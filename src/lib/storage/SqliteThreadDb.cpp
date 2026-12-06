@@ -4,7 +4,7 @@
 #include "lib/storage/SqliteChatStoreGate.h"
 #include "lib/storage/SqliteMigrations.h"
 #include "lib/storage/SqliteThreadSchema.h"
-#include "common/thread/IThreadTranscript.h"
+#include "conversation/types/IThreadTranscript.h"
 #include "core/error/AppError.h"
 #include "delivery/types/MessagingLimits.h"
 #include "common/Utilities.h"

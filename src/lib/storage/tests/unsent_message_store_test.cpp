@@ -2,7 +2,7 @@
 // its "did not go out" lines and its outbox record — and nothing else ever is. Run on the app's SQLite store and on the
 // in-memory one the capabilities' tests use, through the IThreadStore port the facade calls.
 #include "delivery/DeliveryNotice.h"
-#include "lib/conversation/testing/InMemoryConversationStore.h"
+#include "conversation/testing/InMemoryConversationStore.h"
 #include "lib/storage/SqliteThreadStore.h"
 
 #include "common/Utilities.h"

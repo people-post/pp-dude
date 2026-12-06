@@ -27,7 +27,7 @@
 #include "core/people/MeshHopPolicy.h"
 #include "mesh/dht/AmpDhtProtocol.h"
 #include "mesh/reachability/Reachability.h"
-#include "common/thread/ThreadRecordTypes.h"
+#include "conversation/types/ThreadRecordTypes.h"
 
 #include <algorithm>
 #include <chrono>

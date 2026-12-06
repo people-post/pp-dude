@@ -24,7 +24,7 @@
 #include "lib/ui/QrSvg.h"
 #include "gui/QrBrightness.h"
 #include "gui/QrDisplay.h"
-#include "common/thread/ThreadTypes.h"
+#include "conversation/types/ThreadTypes.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/CardKeys.h"
 #include "core/people/card/Card.h"

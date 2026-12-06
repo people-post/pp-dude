@@ -1,9 +1,9 @@
 #pragma once
 
-#include "feature/conversation/GroupInviteBatch.h"
+#include "conversation/hub/GroupInviteBatch.h"
 #include "lib/calls/CallTypes.h"
-#include "lib/conversation/GroupTypes.h"
-#include "common/thread/ThreadTypes.h"
+#include "conversation/GroupTypes.h"
+#include "conversation/types/ThreadTypes.h"
 #include "core/people/ContactTypes.h"
 #include "common/Error.h"
 

@@ -2,7 +2,7 @@
 
 #include "feature/presenters/GroupLinkText.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/conversation/GroupInviteLink.h"
+#include "conversation/GroupInviteLink.h"
 
 namespace pbr {
 

@@ -1,6 +1,6 @@
 #include "gui/chat/ChatPeerSheet.h"
 
-#include "common/thread/ThreadTypes.h"
+#include "conversation/types/ThreadTypes.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "feature/presenters/StrangerChat.h"
 #include "gui/UserFeedback.h"

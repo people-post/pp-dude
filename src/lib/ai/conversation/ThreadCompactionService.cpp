@@ -2,8 +2,8 @@
 
 #include "lib/ai/LlmClient.h"
 #include "delivery/types/MessagingLimits.h"
-#include "common/thread/ThreadMemoryTypes.h"
-#include "common/thread/ThreadRecordTypes.h"
+#include "conversation/types/ThreadMemoryTypes.h"
+#include "conversation/types/ThreadRecordTypes.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/Utilities.h"
 

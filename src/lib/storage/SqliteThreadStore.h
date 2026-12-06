@@ -5,7 +5,7 @@
 #include "core/crypto/CryptoTypes.h"
 #include "core/crypto/IDekConsumer.h"
 #include "common/Module.h"
-#include "common/thread/IThreadStore.h"
+#include "conversation/types/IThreadStore.h"
 
 #include <functional>
 #include <optional>

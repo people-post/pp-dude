@@ -16,7 +16,7 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/modules/content ${CMAKE_BINARY_DIR}/modules
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/social ${CMAKE_BINARY_DIR}/capabilities/social)
 add_subdirectory(${CMAKE_SOURCE_DIR}/modules/delivery ${CMAKE_BINARY_DIR}/modules/delivery)
 add_subdirectory(${CMAKE_SOURCE_DIR}/modules/pricing ${CMAKE_BINARY_DIR}/modules/pricing)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/conversation ${CMAKE_BINARY_DIR}/capabilities/conversation)
+add_subdirectory(${CMAKE_SOURCE_DIR}/modules/conversation ${CMAKE_BINARY_DIR}/modules/conversation)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/account ${CMAKE_BINARY_DIR}/capabilities/account)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/media ${CMAKE_BINARY_DIR}/capabilities/media)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/live ${CMAKE_BINARY_DIR}/capabilities/live)

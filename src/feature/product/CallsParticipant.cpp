@@ -5,7 +5,7 @@
 #include "lib/storage/ProfileStorage.h"
 #include "lib/calls/CallSessionLogic.h"
 #include "lib/calls/CallSessionQueries.h"
-#include "lib/conversation/LiveSessionConversation.h"
+#include "conversation/LiveSessionConversation.h"
 #include "feature/calls/CallSessionManager.h"
 #include "feature/calls/LocalNetworkReaction.h"
 #include "feature/conversations/ConversationsHub.h"

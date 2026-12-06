@@ -205,7 +205,7 @@ jobs:
               - 'modules/pricing/**'
             conversation: &conversation
               - *pricing
-              - 'capabilities/conversation/**'
+              - 'modules/conversation/**'
             account: &account
               - *delivery
               - 'capabilities/account/**'

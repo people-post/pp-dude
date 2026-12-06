@@ -1,7 +1,7 @@
 #pragma once
 
-#include "common/thread/IThreadStore.h"
-#include "common/thread/ThreadTypes.h"
+#include "conversation/types/IThreadStore.h"
+#include "conversation/types/ThreadTypes.h"
 #include "delivery/DeliveryNotice.h"
 
 #include <cstdint>
