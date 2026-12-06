@@ -220,12 +220,13 @@ def rewrite_paths(files: list[Path], name: str) -> None:
             path.write_text(new, encoding="utf-8", errors="surrogateescape")
 
 
-DEFINITION = re.compile(r"^\s*(class|struct)\s+(?:\[\[[^\]]*\]\]\s*)?(\w+)\b(?:\s+final)?\s*(?::[^;{]*)?\{", re.M)
-FORWARD = re.compile(r"^([ \t]*)(class|struct)\s+(\w+)\s*;[ \t]*(?://.*)?\n", re.M)
+DEFINITION = re.compile(r"^(class|struct)\s+(?:\[\[[^\]]*\]\]\s*)?(\w+)\b(?:\s+final)?\s*(?::[^;{]*)?\{", re.M)
+# Namespace scope only: this tree does not indent inside a namespace, so an indented one is a class member.
+FORWARD = re.compile(r"^()(class|struct)\s+(\w+)\s*;[ \t]*(?://.*)?\n", re.M)
 
 
 def module_types(name: str) -> dict[str, str]:
-    """The classes and structs the module defines at namespace scope in its headers: name → keyword."""
+    """The classes and structs the module defines at namespace scope (column 0) in its headers: name → keyword."""
     kinds: dict[str, str] = {}
     for path in (ROOT / "modules" / name).rglob("*.h"):
         for kind, type_name in DEFINITION.findall(path.read_text(encoding="utf-8", errors="surrogateescape")):
