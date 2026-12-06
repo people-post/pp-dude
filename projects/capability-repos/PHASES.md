@@ -132,7 +132,7 @@ On demand, not on a schedule. Before it (CR012):
   - [x] 3, `modules/<name>/` in `pp::<name>`: the records plane (content, delivery, pricing, conversation, account,
         messaging; #963); the realtime plane (media, live, calls; in review: `refactor/comms-realtime`).
   - [x] 3a, the interface: each module's `interface.txt`, checked in lint; app tests through the modules' test kits
-        and conformance suites (#964; media, live and calls in `refactor/comms-realtime`).
+        and conformance suites; the allowlist empty (#964; media, live and calls in `refactor/comms-realtime`).
   - [ ] 4, privacy policies, each decided first (the lane key and the chat tier before the rest).
   - [ ] 5, the cut: all nine modules; the live-session work waits for it (Hongwei, 2026-12-06).
 

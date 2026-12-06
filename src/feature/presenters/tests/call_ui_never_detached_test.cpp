@@ -8,8 +8,7 @@
 #include "feature/presenters/CallPresenter.h"
 #include "feature/presenters/CallUiAttachGuard.h"
 
-#include "live/types/ILiveTransport.h"
-#include "calls/hub/CallStack.h"
+#include "calls/testing/call_stack_compose_support.h"
 #include "calls/hub/CallUiBackend.h"
 #include "calls/CallControlCodec.h"
 #include "calls/CallTypes.h"
@@ -44,14 +43,6 @@
 namespace pbr {
 namespace {
 
-ByteVector TestDek() {
-  ByteVector dek(kDataEncryptionKeySize);
-  for (size_t i = 0; i < dek.size(); ++i) {
-    dek[i] = static_cast<uint8_t>(0xd0 + i);
-  }
-  return dek;
-}
-
 ByteVector TestMediaKey() {
   ByteVector key(32);
   for (size_t i = 0; i < key.size(); ++i) {
@@ -60,69 +51,6 @@ ByteVector TestMediaKey() {
   return key;
 }
 
-class FakeDialRegistry final : public mesh::IDialRegistry {
-public:
-  Roe<void> RegisterEndpoint(const std::string& peer_key, const std::string& multiaddr) override {
-    endpoints[peer_key] = multiaddr;
-    return {};
-  }
-  bool IsDialable(const std::string& peer_key) const override {
-    return endpoints.count(peer_key) > 0 || connected.count(peer_key) > 0;
-  }
-  bool IsConnected(const std::string& peer_key) const override { return connected.count(peer_key) > 0; }
-  std::optional<std::string> PreferredMultiaddr(const std::string& peer_key) const override {
-    const auto it = endpoints.find(peer_key);
-    return it != endpoints.end() ? std::optional<std::string>(it->second) : std::nullopt;
-  }
-  void ClearDialBackoff(const std::string& /*peer_key*/) override {}
-  void AbortInflightDial(const std::string& /*peer_key*/) override {}
-  void ClearPeerCircuitHop(const std::string& /*peer_key*/) override {}
-
-  std::unordered_map<std::string, std::string> endpoints;
-  std::unordered_map<std::string, bool> connected;
-};
-
-/** The 1:1 media link: connects at once. */
-class FakeCallMediaTransport final : public ILiveTransport {
-public:
-  void Start() override {}
-  void Stop() override {}
-  void SetInboundHandler(LiveInboundHandler handler) override { inbound = std::move(handler); }
-  void ClearInboundHandler() override { inbound = {}; }
-  bool IsActive() const override { return active; }
-  LivePairConnectParams ActiveParams() const override { return active_params; }
-  LivePairSessionPhase Phase() const override {
-    return active ? LivePairSessionPhase::MediaReady : LivePairSessionPhase::Idle;
-  }
-  void Detach(const std::string& /*call_id*/) override { active = false; }
-  void DetachAll() override { Detach({}); }
-  void ConnectAsync(const LivePairConnectParams& params, LivePairCallbacks callbacks,
-                    std::function<void(LiveTransportRoe)> on_done, int /*timeout_ms*/) override {
-    active = true;
-    active_params = params;
-    if (callbacks.on_connected) {
-      callbacks.on_connected();
-    }
-    if (on_done) {
-      on_done({});
-    }
-  }
-  LiveTransportRoe Connect(const LivePairConnectParams& params, LivePairCallbacks callbacks, int timeout_ms) override {
-    LiveTransportRoe out;
-    ConnectAsync(params, std::move(callbacks), [&](LiveTransportRoe r) { out = std::move(r); }, timeout_ms);
-    return out;
-  }
-  Roe<void> SendAudio(const std::vector<uint8_t>& /*opus*/, uint32_t /*seq*/, uint8_t /*mark*/) override { return {}; }
-  Roe<void> SendMedia(uint8_t /*channel*/, const std::vector<uint8_t>& /*payload*/, uint32_t /*seq*/, uint8_t /*mark*/,
-                      uint64_t /*instance*/, uint32_t /*capture_ts*/) override {
-    return {};
-  }
-
-  bool active = false;
-  LivePairConnectParams active_params;
-  LiveInboundHandler inbound;
-};
-
 class CallUiNeverDetachedTest : public ::testing::Test {
 protected:
   void SetUp() override {
@@ -130,74 +58,30 @@ protected:
     AppRuntime::Initialize(MediaSessionsManualRuntimeConfig());
     AppRuntime::InitializeUI();
 
-    data_dir_ = std::filesystem::temp_directory_path() / ("pp_call_ui_attach_" + util::GenerateUuid());
-    std::filesystem::create_directories(data_dir_);
-    store_ = std::make_unique<InMemoryConversationStore>();
-    ASSERT_TRUE(store_->ListThreads());
-    contacts_ = std::make_unique<ContactsStore>(data_dir_.string());
-    identity_ = std::make_unique<IdentityStore>(data_dir_.string(), "call-ui-attach-test");
-    ASSERT_TRUE(identity_->SetDek(TestDek()));
-    auto loaded = identity_->LoadOrCreate();
-    ASSERT_TRUE(loaded) << loaded.error().message;
-    local_identity_ = loaded->account_id;
-
-    stack_ = std::make_unique<CallStack>();
-    CallStores stores = InMemoryCallStores();
-    auto sessions = std::make_unique<FailingCallSessionStore>();
-    sessions_ = sessions.get();
-    stores.sessions = std::move(sessions);
-    ASSERT_TRUE(stack_->InitializeStores(std::move(stores)));
-    ui_ = std::make_unique<CallUiBackend>(*stack_);
-
-    CallStackDeps deps;
-    deps.threads = store_.get();
-    deps.transcript = store_.get();
-    deps.contacts = contacts_.get();
-    deps.account = identity_.get();
-    deps.delivery.send_control = [](const std::string& /*peer*/, const ThreadMessage& /*control*/,
-                                    bool /*urgent*/) -> Roe<void> { return {}; };
-    deps.delivery.send_control_to_many = ControlSendsOneByOne(deps.delivery.send_control);
-    deps.delivery.send_to_thread = [](const std::string& thread_id, const std::string& text,
-                                      const SendRelayOptions& options) -> Roe<ThreadMessage> {
-      ThreadMessage msg;
-      msg.id = util::GenerateUuid();
-      msg.thread_id = thread_id;
-      msg.text = text;
-      msg.sender_contact_id = kLocalSelfContactId;
-      msg.content_type = options.content_type.value_or(ChatContentType::System);
-      return msg;
+    // One side of calls' compose kit, its media path faked (the peer connected, connecting at once), its session
+    // store one that fails on cue.
+    test::StackSideOptions options;
+    options.stores = [this](CallStores& stores) {
+      auto sessions = std::make_unique<FailingCallSessionStore>();
+      sessions_ = sessions.get();
+      stores.sessions = std::move(sessions);
     };
-    deps.conversation = std::make_shared<FakeLiveSessionConversation>(); // the pair's "dm:" + peer
-    deps.delivery.sync_inbox_from_wake = [](bool /*force*/) {};
-    deps.mesh_config = []() { return std::make_shared<const MeshConfig>(); };
-    deps.mesh = []() -> mesh::MeshHost* { return nullptr; };
-    deps.list_directory_nodes = []() { return std::vector<mesh::MeshDirectoryNode>{}; };
-    deps.list_dht_nodes = []() { return std::vector<mesh::MeshDirectoryNode>{}; };
-    deps.seed_dial_ok = []() { return false; };
-    deps.prefetch_peer_reachability = [](const std::string&) {};
-    deps.sync_mobile_ephemeral_listen = []() {};
-    deps.system_controls = &controls_;
-    deps.connectivity = &connectivity_;
-    deps.media_relay = &media_relay_;
     mesh::AddressDisclosurePolicy everyone;
     everyone.audience = mesh::DirectAudience::Everyone;
-    disclosure_.Publish(everyone);
-    deps.address_disclosure = &disclosure_;
-    stack_->BuildSessions(deps);
-    ASSERT_TRUE(ui_->Available());
-    ASSERT_NE(stack_->Engine(), nullptr);
-    stack_->Engine()->SetSkipDeviceOpenForTest(true); // never a real microphone or camera
-
-    transport_ = std::make_unique<FakeCallMediaTransport>();
-    dial_ = std::make_unique<FakeDialRegistry>();
-    dial_->connected["account:peer"] = true;
-    dial_->endpoints["account:peer"] = "/ip4/127.0.0.1/udp/47100/adp/2/p2p/12D3KooWPeer";
-    stack_->BindTestMediaPath(transport_.get(), dial_.get());
+    options.disclosure = everyone;
+    ASSERT_NO_FATAL_FAILURE(test::BuildStackSide(side_, "call-ui-attach-test", 0xd0, options));
+    ASSERT_NE(side_.stack->Engine(), nullptr) << "never a real microphone or camera: the kit skips the devices";
+    stack_ = side_.stack.get();
+    ui_ = side_.ui.get();
+    store_ = side_.store.get();
+    local_identity_ = side_.local_identity;
+    side_.dial->connected["account:peer"] = true;
+    side_.dial->endpoints["account:peer"] = "/ip4/127.0.0.1/udp/47100/adp/2/p2p/12D3KooWPeer";
 
     presenter_ = std::make_unique<CallPresenter>();
     CallFunctionalPorts ports;
     ports.initialized = []() { return true; };
-    ports.backend = [this]() { return ui_.get(); };
+    ports.backend = [this]() { return ui_; };
     ports.local_account_identity = [this]() { return std::optional<std::string>(local_identity_); };
     CallPresenter::Callbacks callbacks;
     callbacks.notify = [this](const CallNotice& notice) { notices_.push_back(notice); };
@@ -207,22 +91,15 @@ protected:
 
   void TearDown() override {
     (void)AppRuntime::DrainWorkersThenUI(std::chrono::milliseconds(2000));
-    if (stack_) {
-      stack_->AbortCallMediaForShutdown();
-      stack_->Shutdown();
-    }
-    ui_.reset();
-    stack_.reset();
-    transport_.reset();
-    dial_.reset();
+    stack_ = nullptr;
+    ui_ = nullptr;
+    store_ = nullptr;
+    sessions_ = nullptr;
+    test::SoftStopStackSide(side_);
     AppRuntime::ShutdownUI();
     AppRuntime::Shutdown();
     presenter_.reset();
-    identity_.reset();
-    contacts_.reset();
-    store_.reset();
-    std::error_code ec;
-    std::filesystem::remove_all(data_dir_, ec);
+    test::DestroyStackSide(side_);
   }
 
   void DrainUntil(const std::function<bool()>& done, int max_ms = 4000) {
@@ -284,7 +161,7 @@ protected:
     if (!msg) {
       return msg.error();
     }
-    const auto family = controls_.Find(*msg);
+    const auto family = side_.controls.Find(*msg);
     if (!family || !family->apply) {
       return Error("inbound not bound");
     }
@@ -339,19 +216,11 @@ protected:
     return false;
   }
 
-  SystemControlRegistry controls_;
-  std::filesystem::path data_dir_;
-  std::unique_ptr<InMemoryConversationStore> store_;
-  std::unique_ptr<ContactsStore> contacts_;
-  std::unique_ptr<IdentityStore> identity_;
-  mesh::MeshConnectivity connectivity_;
-  mesh::MeshMediaRelay media_relay_{connectivity_};
-  mesh::AddressDisclosureGate disclosure_;
-  std::unique_ptr<CallStack> stack_;
+  test::StackSide side_;
+  CallStack* stack_ = nullptr;
+  CallUiBackend* ui_ = nullptr;
+  InMemoryConversationStore* store_ = nullptr;
   FailingCallSessionStore* sessions_ = nullptr;
-  std::unique_ptr<CallUiBackend> ui_;
-  std::unique_ptr<FakeCallMediaTransport> transport_;
-  std::unique_ptr<FakeDialRegistry> dial_;
   std::unique_ptr<CallPresenter> presenter_;
   std::string local_identity_;
   std::vector<CallNotice> notices_;

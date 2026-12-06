@@ -945,8 +945,8 @@ app starts (CR005), then move the records plane, and realtime last.
      and its `[composition]` headers (the hub, settings, runtimes, workflows the app wires), which only `src/app/`
      and `src/feature/product/` (probes included) may include; `types/` is always public, `testing/` from tests.
      `scripts/check/check_module_interface.py` (lint) checks every include of `modules/` from the app; its allowlist
-     only shrinks. It was empty after the records plane; the realtime plane's move left two presenter tests that build
-     a call stack themselves, until they move to calls' test kit.
+     only shrinks, and is empty with all nine modules behind it (the presenter tests that built a call stack
+     themselves build it through calls' test kit).
    - Stores stay as CR024 has them: the app owns the database, the schemas and at-rest encryption; a module ships its
      records, the logic above a thin port, and an in-memory store. Logic a SQLite store applied (the PSK fingerprint,
      the session tail cap) moves to the module, so both stores behave alike.
