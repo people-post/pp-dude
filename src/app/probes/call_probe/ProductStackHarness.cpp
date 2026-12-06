@@ -14,7 +14,7 @@
 #include "calls/CallTypes.h"
 #include "core/people/ContactIdentity.h"
 #include "core/people/ContactTypes.h"
-#include "calls/CallLifecycleTypes.h"
+#include "calls/types/CallLifecycleTypes.h"
 #include "core/people/types/DirectoryJson.h"
 #include "mesh/types/DirectoryTypes.h"
 #include "core/crypto/CryptoConstants.h"

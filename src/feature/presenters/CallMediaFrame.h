@@ -4,7 +4,7 @@
 #include "feature/presenters/CallConnectStory.h"
 #include "feature/presenters/CallMediaHintClock.h"
 #include "feature/presenters/CallReconnectCapsule.h"
-#include "calls/CallLifecycleTypes.h"
+#include "calls/types/CallLifecycleTypes.h"
 #include "calls/CallScreen.h"
 
 #include <cstdint>

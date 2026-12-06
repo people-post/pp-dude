@@ -42,7 +42,7 @@
 #include "feature/presenters/CallStoryList.h"
 #include "lib/ui/ShellTypes.h"
 #include "calls/hub/CallFunctionalPorts.h"
-#include "calls/CallLifecycleTypes.h"
+#include "calls/types/CallLifecycleTypes.h"
 #include "calls/hub/CallUiBackend.h"
 #include "gui/CallChromeSync.h"
 #include "gui/CallDemoScenes.h"

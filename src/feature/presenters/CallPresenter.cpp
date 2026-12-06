@@ -4,7 +4,7 @@
 #include "feature/presenters/NewCallGuard.h"
 #include "core/runtime/AppLifecycle.h"
 #include "calls/CallGuests.h"
-#include "calls/CallLifecycleTypes.h"
+#include "calls/types/CallLifecycleTypes.h"
 #include "calls/CallMediaErrorText.h"
 #include "calls/CallTypes.h"
 #include "media/AudioSession.h"

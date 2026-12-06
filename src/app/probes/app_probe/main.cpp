@@ -132,7 +132,7 @@
 #include "account/hub/ContactCardExchange.h"
 #include "account/hub/ContactRefreshWorkflow.h"
 #include "delivery/types/MessagingJson.h"
-#include "calls/CallLifecycleTypes.h"
+#include "calls/types/CallLifecycleTypes.h"
 #include "media/types/IMediaView.h"
 #include "media/MediaDeviceArbiter.h"
 #include "media/SyntheticVideo.h"

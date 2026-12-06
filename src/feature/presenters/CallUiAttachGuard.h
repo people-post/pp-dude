@@ -1,7 +1,7 @@
 #pragma once
 
 #include "calls/hub/CallUiState.h"
-#include "calls/CallLifecycleTypes.h"
+#include "calls/types/CallLifecycleTypes.h"
 
 #include <cstdint>
 #include <string>

@@ -5,7 +5,7 @@
 // Media runs with its devices skipped (SetSkipDeviceOpenForTest): no microphone or camera is opened.
 #include "feature/presenters/CallPresenter.h"
 
-#include "calls/hub/tests/call_stack_compose_support.h"
+#include "calls/testing/call_stack_compose_support.h"
 #include "feature/presenters/CallUiAttachGuard.h"
 #include "core/runtime/AppLifecycle.h"
 #include "calls/CallControlCodec.h"
