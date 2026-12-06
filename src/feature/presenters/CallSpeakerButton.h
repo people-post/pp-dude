@@ -1,6 +1,6 @@
 #pragma once
 
-#include "media/IMediaView.h"
+#include "media/types/IMediaView.h"
 
 #include <cstdint>
 #include <optional>

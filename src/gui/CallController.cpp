@@ -6,7 +6,7 @@
 #include "foundation/i18n/LocalizationService.h"
 #include "media/AudioSession.h"
 #include "lib/live/LiveAdaptation.h"
-#include "media/IMediaView.h"
+#include "media/types/IMediaView.h"
 #include "media/CameraCaptureOrientation.h"
 #include "media/DeviceVitals.h"
 #include "media/ThreadCpu.h"

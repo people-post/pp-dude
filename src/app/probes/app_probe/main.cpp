@@ -133,7 +133,7 @@
 #include "account/hub/ContactRefreshWorkflow.h"
 #include "delivery/types/MessagingJson.h"
 #include "lib/calls/CallLifecycleTypes.h"
-#include "media/IMediaView.h"
+#include "media/types/IMediaView.h"
 #include "media/MediaDeviceArbiter.h"
 #include "media/SyntheticVideo.h"
 #include "conversation/GroupMembershipCodec.h"

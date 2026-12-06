@@ -2,7 +2,7 @@
 
 #include "CallVideoTileRenderer.h"
 #include "gui/UiFrameStats.h"
-#include "media/IMediaView.h"
+#include "media/types/IMediaView.h"
 #include "lib/ui/ShellTypes.h"
 
 #include <cstdint>

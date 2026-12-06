@@ -3,7 +3,7 @@
 #include "common/Error.h"
 #include "common/Module.h"
 #include "lib/calls/CallScreen.h"
-#include "media/IMediaView.h"
+#include "media/types/IMediaView.h"
 #include "feature/calls/CallFunctionalPorts.h"
 #include "feature/calls/CallUiBackend.h"
 #include "feature/presenters/CallBackOffer.h"

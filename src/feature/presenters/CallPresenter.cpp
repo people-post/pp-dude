@@ -9,7 +9,7 @@
 #include "lib/calls/CallTypes.h"
 #include "media/AudioSession.h"
 #include "lib/live/LiveAdaptation.h"
-#include "media/IMediaView.h"
+#include "media/types/IMediaView.h"
 #include "feature/calls/CallUiBackend.h"
 #include "core/base/Metrics.h"
 #include "pricing/types/PricingTypes.h"
