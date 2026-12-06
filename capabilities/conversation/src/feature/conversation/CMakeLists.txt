@@ -18,7 +18,7 @@ pp_browser_add_feature_library(pp_feature_conversation
     StrangerHold.cpp
   PUBLIC_LIBS
     pp_lib_conversation
-    pp_lib_delivery
+    pp_delivery
     pp_core_people_peers
     pp_core_people
     pp_core_crypto

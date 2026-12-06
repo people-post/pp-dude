@@ -8,7 +8,7 @@
 #include "gui/shell/DataModelHost.h"
 #include "lib/ai/StructuredTextParser.h"
 #include "common/Utilities.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 #include "lib/messaging/AttachmentCache.h"
 #include "lib/messaging/TranscriptAssembly.h"
 

@@ -20,7 +20,7 @@ lib_peers = {
     "pp_lib_call_audio",
     "pp_lib_scan",
     "pp_core_net",
-    "pp_lib_delivery",
+    "pp_delivery",
     "pp_lib_messaging",
     "pp_lib_pricing",
     "pp_lib_ai",

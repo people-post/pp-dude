@@ -11,7 +11,7 @@
 #include "gui/chat/ForwardProgressController.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/contacts/PeoplePickerController.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 #include "lib/ui/ViewCatalog.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/shell/ShellLayoutRml.h"

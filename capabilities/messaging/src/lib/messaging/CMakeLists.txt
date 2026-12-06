@@ -30,7 +30,7 @@ pp_browser_add_lib_library(pp_lib_messaging
     ModelFacingJson.cpp
     PeerDisplayResolver.cpp
   PUBLIC_LIBS
-    pp_lib_delivery
+    pp_delivery
     pp_lib_conversation
     pp_content
     pp_core_people
@@ -47,7 +47,7 @@ if(PP_BUILD_TESTS)
       testing/InMemoryMessagingStores.cpp
     PUBLIC_LIBS
       pp_lib_messaging
-      pp_lib_delivery_testing
+      pp_delivery_testing
       pp_lib_conversation_testing)
   pp_add_test_subdirectory(tests)
 endif()

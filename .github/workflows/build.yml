@@ -199,7 +199,7 @@ jobs:
               - 'capabilities/social/**'
             delivery: &delivery
               - *content
-              - 'capabilities/delivery/**'
+              - 'modules/delivery/**'
             pricing: &pricing
               - *delivery
               - 'capabilities/pricing/**'

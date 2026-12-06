@@ -10,7 +10,7 @@ pp_browser_add_lib_library(pp_lib_pricing
   PUBLIC_LIBS
     pp_core_payment
     pp_core_people_types
-    pp_delivery_common
+    pp_delivery_types
     pp_core_error
     pp_core_crypto)
 

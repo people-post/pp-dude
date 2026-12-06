@@ -14,7 +14,7 @@ add_subdirectory(foundation)
 # pp-cpp-core (cmake/PpCore.cmake), the rest this tree's.
 add_subdirectory(${CMAKE_SOURCE_DIR}/modules/content ${CMAKE_BINARY_DIR}/modules/content)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/social ${CMAKE_BINARY_DIR}/capabilities/social)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/delivery ${CMAKE_BINARY_DIR}/capabilities/delivery)
+add_subdirectory(${CMAKE_SOURCE_DIR}/modules/delivery ${CMAKE_BINARY_DIR}/modules/delivery)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/pricing ${CMAKE_BINARY_DIR}/capabilities/pricing)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/conversation ${CMAKE_BINARY_DIR}/capabilities/conversation)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/account ${CMAKE_BINARY_DIR}/capabilities/account)

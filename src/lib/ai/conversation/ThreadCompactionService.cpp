@@ -1,7 +1,7 @@
 #include "lib/ai/conversation/ThreadCompactionService.h"
 
 #include "lib/ai/LlmClient.h"
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 #include "common/thread/ThreadMemoryTypes.h"
 #include "common/thread/ThreadRecordTypes.h"
 #include "common/runtime/AppRuntime.h"

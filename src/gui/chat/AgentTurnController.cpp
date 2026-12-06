@@ -54,7 +54,7 @@
 #include "lib/ui/ChatFormHelper.h"
 #include "common/ui/WorkingSetCodec.h"
 #include "foundation/platform/ui/RmlUi_Backend.h"
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/UserFeedback.h"
 #include "foundation/data/LlmPreset.h"

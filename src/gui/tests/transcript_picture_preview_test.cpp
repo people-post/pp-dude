@@ -7,7 +7,7 @@
 #include "gui/chat/TranscriptRml.h"
 #include "gui/shell/DataModelHost.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 #include "lib/messaging/AttachmentCache.h"
 #include "lib/messaging/TranscriptAssembly.h"
 

@@ -8,7 +8,7 @@
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
 #include "common/Logger.h"
-#include "common/chat/SyncStateTypes.h"
+#include "delivery/types/SyncStateTypes.h"
 #include "common/thread/ThreadTypes.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/PeerDisplayLabel.h"

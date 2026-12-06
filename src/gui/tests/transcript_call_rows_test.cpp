@@ -10,7 +10,7 @@
 #include "feature/conversations/PeerDisplaySources.h"
 #include "gui/chat/TranscriptRml.h"
 #include "common/Utilities.h"
-#include "common/chat/SystemControl.h"
+#include "delivery/types/SystemControl.h"
 #include "foundation/i18n/LocalizationService.h"
 
 #include <filesystem>

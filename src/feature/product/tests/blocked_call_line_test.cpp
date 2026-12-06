@@ -4,7 +4,7 @@
 #include "lib/conversation/testing/InMemoryConversationStore.h"
 #include "lib/conversation/PeerThreadLogic.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "common/chat/ThreadChannel.h"
+#include "delivery/types/ThreadChannel.h"
 #include "common/ValueJson.h"
 
 #include <gtest/gtest.h>

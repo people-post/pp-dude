@@ -5,7 +5,7 @@
 #include "gui/chat/ChatMenus.h"
 #include "gui/chat/MessageMenuSlots.h"
 #include "gui/chat/TranscriptRml.h"
-#include "lib/delivery/DeliveryNotice.h"
+#include "delivery/DeliveryNotice.h"
 #include "lib/ui/ViewCatalog.h"
 #include "gui/shell/DataModelHost.h"
 #include "foundation/i18n/LocalizationService.h"

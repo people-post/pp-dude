@@ -6,7 +6,7 @@
 #include "lib/storage/SqliteThreadSchema.h"
 #include "common/thread/IThreadTranscript.h"
 #include "core/error/AppError.h"
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 #include "common/Utilities.h"
 
 #include <sqlite3.h>

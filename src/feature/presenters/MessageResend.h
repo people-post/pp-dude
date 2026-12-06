@@ -2,7 +2,7 @@
 
 #include "common/Error.h"
 #include "common/thread/ThreadTypes.h"
-#include "lib/delivery/DeliveryNotice.h"
+#include "delivery/DeliveryNotice.h"
 
 #include <cstdint>
 #include <optional>

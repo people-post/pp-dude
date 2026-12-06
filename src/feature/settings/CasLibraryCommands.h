@@ -1,7 +1,7 @@
 #pragma once
 
 #include "content/CasStore.h"
-#include "lib/delivery/RelayClients.h"
+#include "delivery/RelayClients.h"
 #include "common/Error.h"
 #include "common/PbrCompat.h"
 #include "feature/settings/SettingsPortsViews.h"
@@ -12,9 +12,12 @@
 #include <string>
 #include <vector>
 
+namespace pp::delivery {
+class IChatBlobPeerClient;
+} // namespace pp::delivery
+
 namespace pbr {
 
-class IChatBlobPeerClient;
 
 /**
  * Me → Storage CAS workflows (P3/P4) on the profile's content store (the hub's). Content owns

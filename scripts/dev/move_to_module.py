@@ -40,11 +40,11 @@ MODULES: dict[str, dict] = {
     "delivery": {
         "dirs": [("common/chat", "types"), ("lib/delivery", ""), ("domain/delivery", ""), ("feature/delivery", "hub")],
         "targets": {
-            "pp_delivery_common": "pp_delivery_types",
-            "pp_lib_delivery_testing": "pp_delivery_testing",
-            "pp_lib_delivery": "pp_delivery",
-            "pp_domain_delivery": "pp_delivery",
-            "pp_feature_delivery": "pp_delivery_hub",
+            "pp_delivery_types": "pp_delivery_types",
+            "pp_delivery_testing": "pp_delivery_testing",
+            "pp_delivery": "pp_delivery",
+            "pp_delivery": "pp_delivery",
+            "pp_delivery_hub": "pp_delivery_hub",
         },
         "below": ["content"],
     },
@@ -154,8 +154,8 @@ def rewrite_namespace(moved: list[Path], name: str) -> None:
         text = path.read_text(encoding="utf-8", errors="surrogateescape")
         new = re.sub(r"\bnamespace pbr(::|\s*\{)", lambda m: f"namespace {ns}" + m.group(1), text)
         new = re.sub(r"\}\s*//\s*namespace pbr\b", f"}} // namespace {ns}", new)
-        new = re.sub(r"\busing namespace pbr\b", f"using namespace {ns}", new)
-        new = re.sub(r"(?<![\w:])pbr::", f"{ns}::", new)
+        new = re.sub(r"\busing namespace (::)?pbr\b", lambda m: f"using namespace {m.group(1) or ''}{ns}", new)
+        new = re.sub(r"(?<![\w:])(::)?pbr::", lambda m: f"{m.group(1) or ''}{ns}::", new)
         new = re.sub(r'^\s*#include "common/MeshAlias\.h"\n', "", new, flags=re.M)
         if re.search(r'^\s*#include "common/PbrCompat\.h"', new, re.M):
             new = re.sub(r'^(\s*)#include "common/PbrCompat\.h"', r"\1" + names_header, new, count=1, flags=re.M)
@@ -220,6 +220,41 @@ def rewrite_paths(files: list[Path], name: str) -> None:
             path.write_text(new, encoding="utf-8", errors="surrogateescape")
 
 
+DEFINITION = re.compile(r"^\s*(class|struct)\s+(?:\[\[[^\]]*\]\]\s*)?(\w+)\b(?:\s+final)?\s*(?::[^;{]*)?\{", re.M)
+FORWARD = re.compile(r"^([ \t]*)(class|struct)\s+(\w+)\s*;[ \t]*(?://.*)?\n", re.M)
+
+
+def module_types(name: str) -> dict[str, str]:
+    """The classes and structs the module defines at namespace scope in its headers: name → keyword."""
+    kinds: dict[str, str] = {}
+    for path in (ROOT / "modules" / name).rglob("*.h"):
+        for kind, type_name in DEFINITION.findall(path.read_text(encoding="utf-8", errors="surrogateescape")):
+            kinds.setdefault(type_name, kind)
+    return kinds
+
+
+def fix_forward_declarations(files: list[Path], name: str) -> None:
+    """A forward declaration of a moved type in another namespace (`struct ThreadMessage;` in pbr) would declare a
+    second type: it becomes one in the module's namespace, before the file's first namespace."""
+    kinds = module_types(name)
+    own = str(ROOT / "modules" / name) + "/"
+    for path in files:
+        if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm"} or not path.exists() or str(path).startswith(own):
+            continue
+        text = path.read_text(encoding="utf-8", errors="surrogateescape")
+        found = [m for m in FORWARD.finditer(text) if m.group(3) in kinds]
+        if not found:
+            continue
+        names = sorted({m.group(3) for m in found})
+        for m in reversed(found):
+            text = text[: m.start()] + text[m.end() :]
+        block = f"namespace pp::{name} {{\n" + "".join(f"{kinds[n]} {n};\n" for n in names) + f"}} // namespace pp::{name}\n\n"
+        first = re.search(r"^namespace\s", text, re.M)
+        at = first.start() if first else len(text)
+        text = text[:at] + block + text[at:]
+        path.write_text(text, encoding="utf-8", errors="surrogateescape")
+
+
 def bridge_for_app(name: str) -> None:
     """pbr code (the app, the capabilities not moved yet) reads the module's names as before."""
     path = ROOT / "compat" / "common" / "PbrCompat.h"
@@ -249,6 +284,7 @@ def main(argv: list[str]) -> int:
     write_names_header(name, spec)
     rename_targets(files, spec["targets"])
     rewrite_paths([p for p in files if "scripts/dev/move_to_module.py" not in str(p)], name)
+    fix_forward_declarations(tracked_files(), name)
     bridge_for_app(name)
     git("add", "-A")
     print(f"modules/{name}: {len(moved)} files moved; write modules/{name}/CMakeLists.txt and its tests/ by hand")

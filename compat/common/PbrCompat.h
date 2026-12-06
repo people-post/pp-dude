@@ -354,8 +354,10 @@ struct TypedRead;
 } // namespace pp::core
 
 namespace pp::content {}
+namespace pp::delivery {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::delivery; // modules/delivery (CR030 step 3)
 using namespace ::pp::content; // modules/content (CR030 step 3)
 
 // `using namespace` does not make `pbr::Name`. These do, until a module moves (CS006).

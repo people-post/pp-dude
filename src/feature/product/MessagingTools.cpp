@@ -2,7 +2,7 @@
 
 #include "lib/messaging/ModelFacingJson.h"
 
-#include "common/chat/MessagingJson.h"
+#include "delivery/types/MessagingJson.h"
 #include "core/people/types/DirectoryJson.h"
 #include "core/people/ContactJson.h"
 #include "common/ValueJson.h"

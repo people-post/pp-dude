@@ -1,7 +1,7 @@
 #include "lib/messaging/TranscriptBodyCodec.h"
 
 #include "core/crypto/CryptoUtil.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 #include "lib/messaging/EditMessage.h"
 #include "common/ValueJson.h"
 #include "common/PbrCompat.h"

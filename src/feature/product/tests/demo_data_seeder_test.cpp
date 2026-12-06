@@ -8,7 +8,7 @@
 #include "core/crypto/CryptoConstants.h"
 #include "foundation/platform/IAssetLocator.h"
 #include "content/testing/InMemoryObjectIndex.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 #include "lib/calls/CallSessionQueries.h"
 #include "lib/storage/SqliteCallSessionStore.h"
 #include "lib/storage/SqliteGroupRosterStore.h"

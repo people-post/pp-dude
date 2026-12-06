@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 
 #include <cstdint>
 #include <string>

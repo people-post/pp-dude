@@ -79,7 +79,7 @@ GROUPS: dict[str, list[str]] = {
     # message client, and the records they carry (messages, channels, a direct chat's target) with the narrow ports
     # it keeps them through; its feature level (CR029 move 2b): the records plane's runtime messaging's hub composed
     # (our relays).
-    "delivery": ["lib/delivery", "common/chat", "domain/delivery", "feature/delivery"],
+    "delivery": ["delivery"],
     # Initiation pricing: what contacting someone costs, for messages and calls alike, and the control families
     # payment promises ride (the promise itself is payment's).
     "pricing": ["lib/pricing"],

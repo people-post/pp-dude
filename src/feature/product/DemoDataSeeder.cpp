@@ -9,8 +9,8 @@
 #include "foundation/platform/AssetIO.h"
 #include "foundation/platform/IAssetLocator.h"
 #include "foundation/platform/os/OsTime.h"
-#include "lib/delivery/ChatPayloadCodec.h"
-#include "lib/delivery/ReactionTypes.h"
+#include "delivery/ChatPayloadCodec.h"
+#include "delivery/ReactionTypes.h"
 #include "lib/messaging/QuoteReply.h"
 
 #include <algorithm>

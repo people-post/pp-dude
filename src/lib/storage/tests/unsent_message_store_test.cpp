@@ -1,7 +1,7 @@
 // #210 step 2: a message of ours that never went out is taken away when the user sends it again as a new one — the row,
 // its "did not go out" lines and its outbox record — and nothing else ever is. Run on the app's SQLite store and on the
 // in-memory one the capabilities' tests use, through the IThreadStore port the facade calls.
-#include "lib/delivery/DeliveryNotice.h"
+#include "delivery/DeliveryNotice.h"
 #include "lib/conversation/testing/InMemoryConversationStore.h"
 #include "lib/storage/SqliteThreadStore.h"
 

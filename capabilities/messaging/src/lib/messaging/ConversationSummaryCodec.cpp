@@ -1,6 +1,6 @@
 #include "lib/messaging/ConversationSummaryCodec.h"
 
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 #include "common/ValueJson.h"
 #include "common/PbrCompat.h"
 

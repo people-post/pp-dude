@@ -1,4 +1,4 @@
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 #include "gui/UiPerfTestController.h"
 
 #include "common/PbrCompat.h"

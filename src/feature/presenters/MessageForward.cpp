@@ -1,7 +1,7 @@
 #include "feature/presenters/MessageForward.h"
 
 #include "feature/presenters/PictureSendQueue.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 #include "lib/messaging/AttachmentCache.h"
 #include "lib/voice/VoiceFile.h"
 

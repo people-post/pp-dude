@@ -17,9 +17,9 @@ pp_browser_add_feature_library(pp_feature_account
     ProviderRegistrations.cpp
   PUBLIC_LIBS
     pp_lib_account
-    pp_feature_delivery
+    pp_delivery_hub
     pp_core_net_registration
-    pp_delivery_common
+    pp_delivery_types
     pp_core_people_peers
     pp_core_net
     pp_core_people

@@ -49,7 +49,7 @@ pp_browser_add_lib_library(pp_lib_conversation
     ThreadTimelineIngest.cpp
   PUBLIC_LIBS
     pp_conversation_common
-    pp_lib_delivery
+    pp_delivery
     pp_core_people
     pp_core_error
     pp_core_crypto
@@ -68,6 +68,6 @@ if(PP_BUILD_TESTS)
     PUBLIC_LIBS
       pp_conversation_common
       pp_lib_conversation
-      pp_lib_delivery)
+      pp_delivery)
   pp_add_test_subdirectory(tests)
 endif()

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/chat/ChatActionTypes.h"
+#include "delivery/types/ChatActionTypes.h"
 
 #include <optional>
 #include <string>

@@ -8,7 +8,7 @@
 #include "gui/chat/TranscriptRml.h"
 #include "common/Utilities.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 
 #include <algorithm>
 #include <filesystem>

@@ -4,8 +4,8 @@
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/chat/DeliveryNoticeText.h"
 #include "gui/chat/TranscriptRml.h"
-#include "lib/delivery/ChatPayloadCodec.h"
-#include "lib/delivery/ReactionTypes.h"
+#include "delivery/ChatPayloadCodec.h"
+#include "delivery/ReactionTypes.h"
 #include "lib/messaging/TranscriptAssembly.h"
 
 #include <gtest/gtest.h>

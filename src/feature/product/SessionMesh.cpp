@@ -7,7 +7,7 @@
 #include "core/people/DirectoryShadowCache.h"
 #include "feature/conversations/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
-#include "lib/delivery/DirectChatTargetFromContact.h"
+#include "delivery/DirectChatTargetFromContact.h"
 #include "core/people/ContactAddressDisclosure.h"
 #include "core/people/ContactIdentity.h"
 #include "core/people/MeshHopPolicy.h"

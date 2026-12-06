@@ -1,7 +1,7 @@
 #include "core/people/AvatarGlyph.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "lib/conversation/GroupMembershipCodec.h"
-#include "lib/delivery/ReactionTypes.h"
+#include "delivery/ReactionTypes.h"
 #include "lib/storage/SqliteThreadStore.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"

@@ -1,4 +1,4 @@
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 #include "lib/messaging/ConversationSummaryCodec.h"
 #include "lib/messaging/EditMessage.h"
 #include "lib/storage/SqliteThreadSchema.h"

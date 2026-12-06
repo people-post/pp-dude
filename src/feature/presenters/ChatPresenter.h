@@ -11,7 +11,7 @@
 #include "feature/presenters/MessageResend.h"
 #include "feature/presenters/SendMark.h"
 #include "feature/presenters/SessionMenu.h"
-#include "lib/delivery/DeliveryNotice.h"
+#include "delivery/DeliveryNotice.h"
 #include "lib/conversation/GroupTypes.h"
 #include "lib/messaging/IThreadLocalPrefsStore.h"
 #include "lib/messaging/TranscriptAssembly.h"
@@ -28,6 +28,10 @@
 #include <utility>
 #include <vector>
 #include "common/PbrCompat.h"
+
+namespace pp::delivery {
+struct ThreadMessage;
+} // namespace pp::delivery
 
 namespace pbr {
 
@@ -360,7 +364,6 @@ GroupInfoScreen BuildGroupInfoScreen(const GroupInfoFacts& facts);
 /** Visual chat type of a thread: ai | private | public | group. */
 std::string ChatSessionKindName(const Thread& thread);
 
-struct ThreadMessage;
 /**
  * Whether this device's own reaction `emoji_key` is on `message_id` now: its latest reaction /
  * clear annotation for that emoji in `messages` (D098) is a reaction.

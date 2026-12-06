@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/delivery/IRelayGrantStore.h"
+#include "delivery/IRelayGrantStore.h"
 
 #include <mutex>
 #include <string>

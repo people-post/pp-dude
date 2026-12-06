@@ -1,7 +1,7 @@
 #pragma once
 
 #include "common/Error.h"
-#include "common/chat/ChatPayloadTypes.h"
+#include "delivery/types/ChatPayloadTypes.h"
 #include "common/thread/ThreadRecordTypes.h"
 #include "feature/conversations/ContactShareResult.h"
 #include "feature/presenters/MessageForward.h"

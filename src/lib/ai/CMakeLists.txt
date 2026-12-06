@@ -25,7 +25,7 @@ pp_browser_add_lib_library(pp_lib_ai
   PUBLIC_LIBS
     pp_common_ui
     pp_core_people_types
-    pp_delivery_common
+    pp_delivery_types
     pp_conversation_common
     pp_core_crypto
     pp_core_error

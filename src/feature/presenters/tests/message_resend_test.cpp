@@ -7,11 +7,11 @@
 #include "feature/presenters/SendMark.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/base/testing/TeardownLikeTheApp.h"
-#include "domain/delivery/DeliveryOutbox.h"
+#include "delivery/DeliveryOutbox.h"
 #include "core/error/AppError.h"
-#include "lib/delivery/DeliveryNotice.h"
-#include "lib/delivery/HttpRelayClient.h"
-#include "lib/delivery/RelayClients.h"
+#include "delivery/DeliveryNotice.h"
+#include "delivery/HttpRelayClient.h"
+#include "delivery/RelayClients.h"
 #include "lib/conversation/testing/InMemoryConversationStore.h"
 
 #include <gtest/gtest.h>

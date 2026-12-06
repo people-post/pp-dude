@@ -1,6 +1,6 @@
 #include "lib/ai/StructuredTextParser.h"
 
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 
 #include "lib/ai/LocalizedLabels.h"
 #include "lib/ai/WorkingSetPolicy.h"

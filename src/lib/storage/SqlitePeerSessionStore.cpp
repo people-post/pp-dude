@@ -5,8 +5,8 @@
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/CryptoUtil.h"
 #include "core/crypto/FileCipher.h"
-#include "lib/delivery/PskBundleCodec.h"
-#include "lib/delivery/PskFingerprint.h"
+#include "delivery/PskBundleCodec.h"
+#include "delivery/PskFingerprint.h"
 #include "core/error/AppError.h"
 
 #include <sodium.h>

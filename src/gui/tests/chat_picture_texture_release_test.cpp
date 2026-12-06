@@ -8,7 +8,7 @@
 #include "gui/chat/VoiceBubble.h"
 #include "gui/shell/DataModelHost.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>

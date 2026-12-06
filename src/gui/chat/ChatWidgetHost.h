@@ -2,7 +2,7 @@
 
 #include "lib/ai/StructuredTextParser.h"
 #include "lib/ai/conversation/ConversationTypes.h"
-#include "common/chat/ChatActionTypes.h"
+#include "delivery/types/ChatActionTypes.h"
 #include "lib/ui/ChatWidgetTypes.h"
 
 #include <map>

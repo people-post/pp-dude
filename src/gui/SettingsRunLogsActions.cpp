@@ -1,6 +1,6 @@
 #include "gui/SettingsRunLogsActions.h"
 
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 #include "common/runtime/AppRuntime.h"
 #include "feature/settings/RunLogPrefs.h"
 #include "core/diagnostics/CrashDump.h"
