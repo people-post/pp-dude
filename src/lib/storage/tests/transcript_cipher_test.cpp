@@ -1,13 +1,13 @@
 #include "core/crypto/CryptoConstants.h"
-#include "messaging/TranscriptBodyCodec.h"
-#include "messaging/TranscriptCipher.h"
+#include "lib/storage/TranscriptBodyCodec.h"
+#include "lib/storage/TranscriptCipher.h"
 #include "conversation/GroupMembershipCodec.h"
 #include "messaging/EditMessage.h"
 
 #include <gtest/gtest.h>
-#include "messaging/types/Names.h"
+#include "common/PbrCompat.h"
 
-namespace pp::messaging {
+namespace pbr {
 namespace {
 
 ByteVector TestDek() {
@@ -159,4 +159,4 @@ TEST(TranscriptBodyCodecTest, AnEditedTextKeepsItsMarkWhenReadBack) {
 }
 
 } // namespace
-} // namespace pp::messaging
+} // namespace pbr

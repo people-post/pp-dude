@@ -1,12 +1,12 @@
-#include "messaging/TranscriptBodyCodec.h"
+#include "lib/storage/TranscriptBodyCodec.h"
 
 #include "core/crypto/CryptoUtil.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/EditMessage.h"
 #include "common/ValueJson.h"
-#include "messaging/types/Names.h"
+#include "common/PbrCompat.h"
 
-namespace pp::messaging {
+namespace pbr {
 
 namespace {
 
@@ -168,4 +168,4 @@ Roe<void> TranscriptBodyCodec::ApplyToMessage(const TranscriptBodyPlaintext& bod
   return {};
 }
 
-} // namespace pp::messaging
+} // namespace pbr

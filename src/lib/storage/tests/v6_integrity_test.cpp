@@ -2,7 +2,7 @@
 #include "conversation/types/E2eIntegrityUtil.h"
 #include "conversation/E2eIngestClassifier.h"
 #include "lib/storage/SqliteThreadStore.h"
-#include "messaging/SyncStateCodec.h"
+#include "lib/storage/SyncStateCodec.h"
 
 #include <filesystem>
 #include <gtest/gtest.h>

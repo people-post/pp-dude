@@ -7,9 +7,9 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include "messaging/types/Names.h"
+#include "common/PbrCompat.h"
 
-namespace pp::messaging {
+namespace pbr {
 
 /** AEAD helpers for transcript rows under the profile DEK. */
 class TranscriptCipher {
@@ -39,4 +39,4 @@ public:
                                              const ByteVector& ciphertext);
 };
 
-} // namespace pp::messaging
+} // namespace pbr

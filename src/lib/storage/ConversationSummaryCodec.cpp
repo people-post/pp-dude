@@ -1,10 +1,10 @@
-#include "messaging/ConversationSummaryCodec.h"
+#include "lib/storage/ConversationSummaryCodec.h"
 
 #include "delivery/types/MessagingLimits.h"
 #include "common/ValueJson.h"
-#include "messaging/types/Names.h"
+#include "common/PbrCompat.h"
 
-namespace pp::messaging {
+namespace pbr {
 
 Roe<std::string> ConversationSummaryCodec::Encode(const ConversationSummary& summary) {
   if (summary.text.size() > kMaxSummaryBytes) {
@@ -60,4 +60,4 @@ Roe<ConversationSummary> ConversationSummaryCodec::Decode(const std::string& jso
   return summary;
 }
 
-} // namespace pp::messaging
+} // namespace pbr
