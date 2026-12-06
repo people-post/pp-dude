@@ -211,7 +211,7 @@ jobs:
               - 'modules/account/**'
             media: &media
               - *capability_base
-              - 'capabilities/media/**'
+              - 'modules/media/**'
             live: &live
               - *net
               - *media

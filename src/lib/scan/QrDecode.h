@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/media/IVideoCodec.h"
+#include "media/IVideoCodec.h"
 #include <optional>
 #include <string>
 

@@ -15,7 +15,7 @@ from pathlib import Path
 root = Path(sys.argv[1])
 lib_peers = {
     "pp_core_people",
-    "pp_lib_media",
+    "pp_media",
     "pp_messaging_voice",
     "pp_lib_call_audio",
     "pp_lib_scan",
@@ -90,11 +90,11 @@ if rg -n '\bpp_base_people\b' \
 fi
 echo "OK: people lib name"
 
-# media must stay on pp_lib_media (no old target name aliases in CMake/code).
+# media must stay on pp_media (no old target name aliases in CMake/code).
 if rg -n '\bpp_base_media\b' \
   --glob '!build/**' --glob '!.git/**' --glob '!third_party/**' --glob '!scripts/**' \
   "$ROOT" >/tmp/pp_media_rename.txt 2>/dev/null; then
-  echo "FAIL: leftover pp_base_media (use pp_lib_media):"
+  echo "FAIL: leftover pp_base_media (use pp_media):"
   cat /tmp/pp_media_rename.txt
   exit 1
 fi

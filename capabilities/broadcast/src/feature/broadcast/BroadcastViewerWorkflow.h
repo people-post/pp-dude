@@ -1,7 +1,7 @@
 #pragma once
 
 #include "mesh/types/MediaChannel.h"
-#include "lib/media/MediaEngine.h"
+#include "media/MediaEngine.h"
 #include "mesh/media_plane/MediaRelayAttach.h"
 #include "mesh/reach/PeerReachCoordinator.h"
 #include "lib/broadcast/BroadcastRpcCodec.h"

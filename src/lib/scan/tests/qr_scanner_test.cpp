@@ -1,7 +1,7 @@
 #include "lib/scan/QrScanner.h"
 #include "lib/scan/QrDecode.h"
-#include "lib/media/CameraCandidates.h"
-#include "lib/media/VideoYuv.h"
+#include "media/CameraCandidates.h"
+#include "media/VideoYuv.h"
 #include <qrcodegen.hpp>
 #include <gtest/gtest.h>
 #include <atomic>

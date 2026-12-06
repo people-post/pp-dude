@@ -2,7 +2,7 @@
 #include "core/product/Platform.h"
 
 #include "lib/broadcast/PeerAnnouncePublisher.h"
-#include "lib/media/MediaDeviceArbiter.h"
+#include "media/MediaDeviceArbiter.h"
 #include "lib/broadcast/AnnounceOverlayReply.h"
 #include "lib/broadcast/PeerAnnounceKeyResolve.h"
 #include "core/people/ContactIdentity.h"

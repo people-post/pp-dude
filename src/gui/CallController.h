@@ -38,9 +38,12 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::media {
+class IMediaView;
+} // namespace pp::media
+
 namespace pbr {
 
-class IMediaView;
 class CallUiBackend;
 
 struct CallControllerTestAccess;

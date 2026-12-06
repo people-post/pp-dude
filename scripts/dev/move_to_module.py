@@ -70,7 +70,7 @@ MODULES: dict[str, dict] = {
     },
     "media": {
         "dirs": [("common/media_engine", "types"), ("lib/media", "")],
-        "targets": {"pp_media_common": "pp_media_types", "pp_lib_media": "pp_media"},
+        "targets": {"pp_media_types": "pp_media_types", "pp_media": "pp_media"},
         "below": [],
     },
     "messaging": {
@@ -87,7 +87,7 @@ MODULES: dict[str, dict] = {
             "pp_messaging_attachments": "pp_messaging_attachments",
             "pp_messaging_hub": "pp_messaging_hub",
         },
-        "below": ["content", "delivery", "pricing", "conversation", "account"],
+        "below": ["content", "delivery", "pricing", "conversation", "account", "media"],
     },
 }
 

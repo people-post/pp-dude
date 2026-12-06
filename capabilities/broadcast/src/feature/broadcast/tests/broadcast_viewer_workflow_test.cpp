@@ -1,7 +1,7 @@
 #include "feature/broadcast/BroadcastHub.h"
 #include "feature/broadcast/BroadcastViewerWorkflow.h"
 
-#include "lib/media/VideoCodecUnavailable.h"
+#include "media/VideoCodecUnavailable.h"
 #include "mesh/l4/shared/MediaFrame.h"
 #include "lib/broadcast/BroadcastJoinTicket.h"
 #include "lib/broadcast/BroadcastMedia.h"

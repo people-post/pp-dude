@@ -31,7 +31,7 @@ if(NOT PP_HEADLESS)
     pp_lib_ai_conversation
     pp_lib_ai_mcp
     pp_lib_ai_tools
-    pp_lib_media
+    pp_media
     pp_lib_call_audio
     pp_messaging_voice
     pp_lib_scan

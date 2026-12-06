@@ -14,7 +14,7 @@
 #include "lib/calls/CallControlCodec.h"
 #include "lib/calls/CallTypes.h"
 #include "lib/calls/testing/FailingCallSessionStore.h"
-#include "lib/media/IVideoCodec.h"
+#include "media/IVideoCodec.h"
 #include "conversation/testing/FakeLiveSessionConversation.h"
 #include "conversation/testing/InMemoryConversationStore.h"
 #include "core/people/ContactsStore.h"

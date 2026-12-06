@@ -53,7 +53,7 @@
 #include "core/error/AppError.h"
 #include "common/Error.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/media/MediaDeviceArbiter.h"
+#include "media/MediaDeviceArbiter.h"
 #include "delivery/ChatPayloadValidator.h"
 #include "delivery/types/IPeerSessionStore.h"
 #include "lib/storage/SqliteCallSessionStore.h"

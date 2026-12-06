@@ -2,7 +2,7 @@
 
 #include "amp/L1/Clock.h"
 #include "amp/link/AmpStack.h"
-#include "lib/media/MediaDeviceArbiter.h"
+#include "media/MediaDeviceArbiter.h"
 #include "mesh/types/AddressDisclosure.h"
 #include "mesh/host/MeshHost.h"
 #include "lib/storage/SqlitePeerSessionStore.h"

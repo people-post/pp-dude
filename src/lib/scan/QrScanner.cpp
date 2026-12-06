@@ -2,8 +2,8 @@
 
 #include "lib/scan/QrDecode.h"
 #include "lib/scan/QrScanPolicy.h"
-#include "lib/media/CameraCaptureOrientation.h"
-#include "lib/media/VideoYuv.h"
+#include "media/CameraCaptureOrientation.h"
+#include "media/VideoYuv.h"
 #include "core/base/Metrics.h"
 #include <algorithm>
 #include <chrono>

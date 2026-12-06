@@ -5,6 +5,6 @@ pp_browser_add_lib_library(pp_lib_call_audio
     CallRingtone.cpp
     Ringback.cpp
   PUBLIC_LIBS
-    pp_lib_media)
+    pp_media)
 
 pp_add_test_subdirectory(tests)

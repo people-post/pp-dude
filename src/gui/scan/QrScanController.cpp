@@ -7,7 +7,7 @@
 #include "gui/shell/DataModelHost.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "foundation/platform/ui/RmlUi_Backend.h"
-#include "lib/media/CameraCaptureOrientation.h"
+#include "media/CameraCaptureOrientation.h"
 
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"

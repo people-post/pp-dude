@@ -31,7 +31,7 @@ pp_browser_add_feature_library(pp_feature_live
     pp_live_common
     pp_lib_live
     pp_domain_transport
-    pp_media_common)
+    pp_media_types)
 
 if(PP_BUILD_TESTS)
   # pp_live_testing (live-sessions S2, LS004): the deterministic fake-network simulator live's, calls' and broadcast's

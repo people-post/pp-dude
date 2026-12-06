@@ -19,7 +19,7 @@ include(PpBrowserFeature)
 add_library(pp_live_common STATIC
   src/common/live/LiveHealth.cpp)
 target_include_directories(pp_live_common PUBLIC ${PP_CAPABILITY_SRC})
-target_link_libraries(pp_live_common PUBLIC pp_core_base pp_media_common)
+target_link_libraries(pp_live_common PUBLIC pp_core_base pp_media_types)
 pp_browser_apply_warnings(pp_live_common)
 
 add_subdirectory(src/lib/live)

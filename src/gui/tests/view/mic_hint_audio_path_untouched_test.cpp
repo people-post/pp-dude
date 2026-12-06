@@ -139,10 +139,10 @@ struct Pin {
   uint64_t hash;
 };
 
-constexpr const char* kEngine = "capabilities/media/src/lib/media/MediaEngine.cpp";
-constexpr const char* kIosSession = "capabilities/media/src/lib/media/AudioSession_Ios.mm";
-constexpr const char* kDefaultSession = "capabilities/media/src/lib/media/AudioSession_Default.cpp";
-constexpr const char* kAndroidSession = "capabilities/media/src/lib/media/AudioSession_Android.cpp";
+constexpr const char* kEngine = "modules/media/MediaEngine.cpp";
+constexpr const char* kIosSession = "modules/media/AudioSession_Ios.mm";
+constexpr const char* kDefaultSession = "modules/media/AudioSession_Default.cpp";
+constexpr const char* kAndroidSession = "modules/media/AudioSession_Android.cpp";
 
 const std::vector<Pin>& Pins() {
   static const std::vector<Pin> pins = {
@@ -161,9 +161,9 @@ const std::vector<Pin>& Pins() {
       {kDefaultSession, "void Deactivate() {", 0x280deb40a75327b2ULL},
       {kAndroidSession, "void ActivateForVoip() {", 0xba1666222b4c825eULL},
       {kAndroidSession, "void Deactivate() {", 0x35f129af3a12b17eULL},
-      {"capabilities/media/src/lib/media/MediaDeviceArbiter.cpp", "void OpenOnDevice(IMediaDeviceBackend& backend) {",
+      {"modules/media/MediaDeviceArbiter.cpp", "void OpenOnDevice(IMediaDeviceBackend& backend) {",
        0x6e26531375e5411eULL},
-      {"capabilities/media/src/lib/media/VoiceProcessingIo_Apple.cpp", "", 0x9bd69f21afd96a18ULL},
+      {"modules/media/VoiceProcessingIo_Apple.cpp", "", 0x9bd69f21afd96a18ULL},
   };
   return pins;
 }

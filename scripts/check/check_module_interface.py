@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MODULES = ROOT / "modules"
 ALLOWLIST = Path(__file__).with_name("module_interface_allowlist.txt")
 # Folders whose code goes to the same repository as the modules (the realtime plane, CR030): not the app.
-SAME_REPO = ("capabilities/media/", "capabilities/live/", "capabilities/calls/")
+SAME_REPO = ("modules/media/", "capabilities/live/", "capabilities/calls/")
 # The app's composition root: what builds and owns the modules' runtimes.
 COMPOSITION = ("src/app/", "src/feature/product/")
 SOURCE = (".h", ".hpp", ".cpp", ".cc", ".mm")

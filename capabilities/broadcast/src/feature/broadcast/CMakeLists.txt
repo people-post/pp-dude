@@ -12,7 +12,7 @@ pp_browser_add_feature_library(pp_feature_broadcast
     BroadcastViewerWorkflow.cpp
   PUBLIC_LIBS
     pp_amp_link
-    pp_lib_media
+    pp_media
     pp_delivery
     pp_lib_broadcast
     pp_domain_transport

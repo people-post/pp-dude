@@ -25,7 +25,7 @@ pp_browser_add_feature_library(pp_feature_calls
     CallLiveSignals.cpp
   PUBLIC_LIBS
     pp_core_crypto
-    pp_lib_media
+    pp_media
     pp_delivery
     pp_pricing
     pp_lib_calls

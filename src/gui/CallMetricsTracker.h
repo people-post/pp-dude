@@ -2,7 +2,7 @@
 
 #include "core/base/Metrics.h"
 #include "common/live/LiveHealth.h"
-#include "lib/media/DeviceVitals.h"
+#include "media/DeviceVitals.h"
 
 #include <algorithm>
 #include <cstdint>

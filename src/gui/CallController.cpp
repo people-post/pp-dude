@@ -4,12 +4,12 @@
 #include <chrono>
 
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/media/AudioSession.h"
+#include "media/AudioSession.h"
 #include "lib/live/LiveAdaptation.h"
-#include "lib/media/IMediaView.h"
-#include "lib/media/CameraCaptureOrientation.h"
-#include "lib/media/DeviceVitals.h"
-#include "lib/media/ThreadCpu.h"
+#include "media/IMediaView.h"
+#include "media/CameraCaptureOrientation.h"
+#include "media/DeviceVitals.h"
+#include "media/ThreadCpu.h"
 #include "gui/UiFrameStats.h"
 #include "gui/shell/ShellBaseHide.h"
 #include "common/live/LiveHealth.h"

@@ -91,7 +91,7 @@ Regressions are caught by [`scripts/check/check_platform_ifdefs.sh`](../../scrip
 Allowed paths for OS preprocessor branches:
 
 - `src/foundation/platform/` (including `os/`, `desktop/`, and `ui/`)
-- Dedicated backend files: `*_Win32`, `*_Posix`, `*_Darwin`, `*_Linux`, `*_Android`, `*_Ios`, `*_Default` (`.cpp` / `.mm` / `.h`) under `capabilities/media/src/lib/media/` (and in pp-cpp-mesh `src/reachability/`)
+- Dedicated backend files: `*_Win32`, `*_Posix`, `*_Darwin`, `*_Linux`, `*_Android`, `*_Ios`, `*_Default` (`.cpp` / `.mm` / `.h`) under `modules/media/` (and in pp-cpp-mesh `src/reachability/`)
 - `**/tests/**` (test harness env/path helpers)
 - `pp-cpp-ui rmlui/` (upstream; not product policy)
 

@@ -1,7 +1,7 @@
 #include "feature/broadcast/BroadcasterWorkflow.h"
 
 #include "mesh/l4/shared/MediaFrame.h"
-#include "lib/media/VideoLevelProfile.h"
+#include "media/VideoLevelProfile.h"
 #include "lib/broadcast/BroadcastMedia.h"
 #include "lib/broadcast/BroadcastRecovery.h"
 #include "lib/live/LiveRole.h"
