@@ -63,6 +63,8 @@ GROUPS: dict[str, list[str]] = {
     "people": ["lib/people", "domain/peers", "common/directory", "core/people"],
     # The Brief backend client (CR008): registration, directory, blobs, push. Deployment-specific.
     "net": ["lib/net", "domain/registration", "core/net"],
+    # Payment promises every paid service uses (pp-cpp-core's core/payment, over people).
+    "payment": ["core/payment"],
     # The records plane's content (CR029): the file reference messages and posts carry, the content store, the
     # attachment cipher and the relay-file transfer. Below delivery, messaging and posts alike.
     "content": ["lib/content", "common/content", "domain/content"],
@@ -73,7 +75,8 @@ GROUPS: dict[str, list[str]] = {
     # it keeps them through; its feature level (CR029 move 2b): the records plane's runtime messaging's hub composed
     # (our relays).
     "delivery": ["lib/delivery", "common/chat", "domain/delivery", "feature/delivery"],
-    # Initiation pricing and payment promises: what contacting someone costs, for messages and calls alike.
+    # Initiation pricing: what contacting someone costs, for messages and calls alike, and the control families
+    # payment promises ride (the promise itself is payment's).
     "pricing": ["lib/pricing"],
     # The conversation messaging and calls share (CR029 move 3): the thread model and its store ports (step 3a), its
     # store in memory, and the groups' membership with its workflows (step 3b). Above delivery and pricing, below
@@ -115,18 +118,19 @@ GROUPS: dict[str, list[str]] = {
 ALLOWED: dict[str, set[str]] = {
     "base": set(),
     "people": {"base"},
+    "payment": {"base", "people"},
     "net": {"base", "people"},
     "content": {"base", "people", "net"},
     "social": {"base", "people"},
     "delivery": {"base", "people", "net", "content"},
-    "pricing": {"base", "people", "net", "content", "delivery"},
-    "conversation": {"base", "people", "net", "content", "delivery", "pricing"},
+    "pricing": {"base", "people", "payment", "net", "content", "delivery"},
+    "conversation": {"base", "people", "payment", "net", "content", "delivery", "pricing"},
     "account": {"base", "people", "net", "content", "delivery"},
     "media": {"base"},
     "live": {"base", "people", "net", "media"},
-    "messaging": {"base", "people", "net", "content", "delivery", "pricing", "conversation", "account", "media"},
+    "messaging": {"base", "people", "payment", "net", "content", "delivery", "pricing", "conversation", "account", "media"},
     # Realtime rides delivery, not chat (CR020): call history reaches the conversation's thread ports (CR029 move 3).
-    "calls": {"base", "people", "net", "content", "delivery", "pricing", "conversation", "media", "live"},
+    "calls": {"base", "people", "payment", "net", "content", "delivery", "pricing", "conversation", "media", "live"},
     # Broadcast shares the live session with calls, not calls itself (CR029 move 4).
     "broadcast": {"base", "people", "net", "content", "delivery", "media", "live"},
     "node": {"base", "people", "net"},

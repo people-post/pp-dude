@@ -2,7 +2,7 @@
 # Convenience INTERFACEs `pp_foundation` and `pp_base` = foundation + Amp + mesh + lib: the app's and its tools'
 # (capabilities name what they link; check_capability_edges.py, CR016).
 # pp-cpp-core's modules (headers "core/<module>/…"). The app's own foundation/ is on top of them.
-set(_pp_core_modules types base error runtime diagnostics sockets tls crypto product people net node)
+set(_pp_core_modules types base error runtime diagnostics sockets tls crypto product people payment net node)
 foreach(_pp_mod IN LISTS _pp_core_modules)
   add_subdirectory(${PP_CPP_CORE_DIR}/src/core/${_pp_mod} ${CMAKE_BINARY_DIR}/core/${_pp_mod})
 endforeach()

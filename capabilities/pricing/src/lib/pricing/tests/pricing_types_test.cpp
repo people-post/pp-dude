@@ -6,7 +6,7 @@
 namespace {
 
 TEST(PricingTypesTest, CurrencyStub) {
-  EXPECT_STREQ(pbr::kPricingCurrencyId, "pp_credit");
+  EXPECT_STREQ(pbr::kPaymentCurrencyId, "pp_credit");
   EXPECT_STREQ(pbr::kPricingCurrencyDisplayName, "Credits");
   EXPECT_FALSE(pbr::PaymentRailsAvailable());
 }
