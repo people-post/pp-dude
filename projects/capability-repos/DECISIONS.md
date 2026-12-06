@@ -939,6 +939,21 @@ app starts (CR005), then move the records plane, and realtime last.
    modules below it — a using-directive per module, transitional until names are qualified (`delivery::Foo`, CS002).
    One exception until media moves: messaging's voice target reads media's `pbr` names through the bridge
    (`pp_dude_module_reads_pbr`). The `pp_browser_*` CMake helpers keep their names here; a new repo brings its own.
+3a. **The interface between the modules and the app** (added 2026-12-06, agreed with Hongwei step by step): what
+   the app may include of a module is declared, so the cut moves files and changes no include.
+   - Each module's `interface.txt` lists its `[app]` headers (the facade, ports, the voice API, stateless helpers)
+     and its `[composition]` headers (the hub, settings, runtimes, workflows the app wires), which only `src/app/`
+     and `src/feature/product/` (probes included) may include; `types/` is always public, `testing/` from tests.
+     `scripts/check/check_module_interface.py` (lint) checks every include of `modules/` from the app; its allowlist
+     only shrinks, and is empty since this step (media, live and calls are exempt until they move).
+   - Stores stay as CR024 has them: the app owns the database, the schemas and at-rest encryption; a module ships its
+     records, the logic above a thin port, and an in-memory store. Logic a SQLite store applied (the PSK fingerprint,
+     the session tail cap) moves to the module, so both stores behave alike.
+   - Tests: an app test reaches a module through its test kit (`testing/`: in-memory stores, doubles, harnesses such
+     as messaging's `TranscriptHarness`), never its hub; a module's behaviour is tested in the module. A case that
+     runs a module's logic over a store is a **conformance suite** in the module's `testing/` (a parameterized
+     fixture over a backend): the module runs it in memory, the app on its SQLite stores
+     (`GroupRosterConformance`, `TolerantReceiveConformance`).
 4. **Privacy policies** (each needs Hongwei's decision first; pp-dude's behaviour stays its default):
    - a lane-key policy: the control lane and the call media key keyed from the pair's strongest session, not always
      `e2e_public` (the one that would force a fork; L);
