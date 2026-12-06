@@ -361,8 +361,10 @@ namespace pp::account {}
 namespace pp::messaging {}
 namespace pp::media {}
 namespace pp::live {}
+namespace pp::calls {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::calls;        // modules/calls (CR030 step 3)
 using namespace ::pp::live;         // modules/live (CR030 step 3)
 using namespace ::pp::media;        // modules/media (CR030 step 3)
 using namespace ::pp::messaging;    // modules/messaging (CR030 step 3)

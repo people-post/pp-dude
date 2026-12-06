@@ -21,7 +21,7 @@ if(NOT PP_HEADLESS)
     pp_account
     pp_messaging
     pp_live
-    pp_lib_calls
+    pp_calls
     pp_lib_broadcast
     pp_pricing
     pp_content
@@ -32,7 +32,7 @@ if(NOT PP_HEADLESS)
     pp_lib_ai_mcp
     pp_lib_ai_tools
     pp_media
-    pp_lib_call_audio
+    pp_calls_audio
     pp_messaging_voice
     pp_lib_scan
     pp_lib_ui

@@ -228,7 +228,7 @@ Local `@ai` uses `AgentSession::SubmitScopedAssist` with thread transcript conte
 |------|------|
 | `modules/messaging/hub/ConversationsHub.*` | App messaging assembler (`ConversationsCore`): stores/inbox/P2P; owns `MeshHost`; it reports its lifecycle to the profile session (`HubLifecycleListener`: `feature/product/ProductStack`), which runs calls and broadcast as its participants |
 | pp-cpp-mesh `MeshHost.*` | Shared mesh host (NodeRuntime + dial-back + circuit/media relay + reachability); also used by `pp-node` |
-| `capabilities/calls/src/feature/calls/CallStack.*` | Call media / CSM / lifecycle / bridge (app-only) |
+| `modules/calls/hub/CallStack.*` | Call media / CSM / lifecycle / bridge (app-only) |
 | `modules/messaging/hub/ConversationsFacade.*` | UI/tools façade over Hub (no direct accessor peeks) |
 | `modules/messaging/hub/InboxController.*` | Active thread, unread, the transcript window (paging) and the facts drawing it needs (names, control lines, attachment state) |
 | `modules/messaging/TranscriptAssembly.*` | Which rows a transcript shows (never lane signaling, never what hung off a deleted message), reactions / badges folded onto their targets, unlinked annotations, the asked question on an AI answer |

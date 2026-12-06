@@ -3,5 +3,5 @@
 pp_browser_add_lib_folder_tests(
   pp_lib_storage
   pp_browser_storage_test
-  LINK_LIBS pp_delivery_testing pp_conversation_testing pp_messaging_testing pp_lib_calls_testing pp_core_people_testing pp_lib_posts_testing
+  LINK_LIBS pp_delivery_testing pp_conversation_testing pp_messaging_testing pp_calls_testing pp_core_people_testing pp_lib_posts_testing
             pp_content_testing)

@@ -84,7 +84,7 @@
 #include "core/product/AppPaths.h"
 #include "gui/chat/DropPane.h"
 #include "gui/chat/PasteTrigger.h"
-#include "lib/calls/CallControlFamily.h"
+#include "calls/CallControlFamily.h"
 #include "messaging/DeleteForEveryone.h"
 #include "messaging/MentionAlert.h"
 #include "messaging/AttachmentCache.h"

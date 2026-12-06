@@ -13,7 +13,7 @@
 #include "common/ValueJson.h"
 
 #include "lib/ai/StructuredTextParser.h"
-#include "lib/calls/CallControlFamily.h"
+#include "calls/CallControlFamily.h"
 #include "messaging/AttachmentCache.h"
 #include "messaging/EditMessage.h"
 #include "delivery/ChatPayloadCodec.h"

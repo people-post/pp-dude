@@ -3,11 +3,11 @@
 #include "core/types/Localized.h"
 
 #include "lib/storage/ProfileStorage.h"
-#include "lib/calls/CallSessionLogic.h"
-#include "lib/calls/CallSessionQueries.h"
+#include "calls/CallSessionLogic.h"
+#include "calls/CallSessionQueries.h"
 #include "conversation/LiveSessionConversation.h"
-#include "feature/calls/CallSessionManager.h"
-#include "feature/calls/LocalNetworkReaction.h"
+#include "calls/hub/CallSessionManager.h"
+#include "calls/hub/LocalNetworkReaction.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
 

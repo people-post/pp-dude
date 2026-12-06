@@ -225,7 +225,7 @@ jobs:
             calls: &calls
               - *conversation
               - *live
-              - 'capabilities/calls/**'
+              - 'modules/calls/**'
             broadcast: &broadcast
               - *delivery
               - *live

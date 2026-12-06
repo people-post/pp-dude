@@ -1,7 +1,7 @@
 #pragma once
 
-#include "lib/calls/CallScreen.h"
-#include "lib/calls/CallTypes.h"
+#include "calls/CallScreen.h"
+#include "calls/CallTypes.h"
 #include "core/base/ShareableLine.h"
 
 #include <cstdint>

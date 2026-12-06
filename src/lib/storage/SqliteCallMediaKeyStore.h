@@ -2,7 +2,7 @@
 
 #include "core/crypto/CryptoTypes.h"
 #include "core/crypto/IDekConsumer.h"
-#include "lib/calls/ICallMediaKeyStore.h"
+#include "calls/ICallMediaKeyStore.h"
 
 #include "common/Error.h"
 #include "common/Module.h"

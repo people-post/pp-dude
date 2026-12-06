@@ -9,7 +9,7 @@
 #include "foundation/platform/IAssetLocator.h"
 #include "content/testing/InMemoryObjectIndex.h"
 #include "delivery/ChatPayloadCodec.h"
-#include "lib/calls/CallSessionQueries.h"
+#include "calls/CallSessionQueries.h"
 #include "lib/storage/SqliteCallSessionStore.h"
 #include "lib/storage/SqliteGroupRosterStore.h"
 #include "lib/storage/SqliteThreadMentionsStore.h"

@@ -25,6 +25,10 @@
 
 class FontEngineInterfaceHarfBuzz;
 
+namespace pp::calls {
+class CallUiBackend;
+} // namespace pp::calls
+
 namespace pp::messaging {
 class ConversationsFacade;
 } // namespace pp::messaging
@@ -39,7 +43,6 @@ class OnboardingController;
 class ConfigSecretsStore;
 class BadgeAggregator;
 class CallController;
-class CallUiBackend;
 class ClientCompatController;
 class FlowCoordinator;
 class InputCoordinator;

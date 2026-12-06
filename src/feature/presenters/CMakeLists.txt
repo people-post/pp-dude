@@ -51,6 +51,6 @@ pp_browser_add_feature_library(pp_feature_presenters
     VoiceSendQueue.cpp
   PUBLIC_LIBS
     pp_messaging_hub
-    pp_feature_calls)
+    pp_calls_hub)
 
 pp_add_test_subdirectory(tests)

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "conversation/types/ThreadTypes.h"
-#include "lib/calls/CallControlFamily.h"
+#include "calls/CallControlFamily.h"
 
 #include <functional>
 #include <optional>

@@ -163,7 +163,7 @@ const std::vector<Pin>& Pins() {
       {kAndroidSession, "void Deactivate() {", 0x35f129af3a12b17eULL},
       {"modules/media/MediaDeviceArbiter.cpp", "void OpenOnDevice(IMediaDeviceBackend& backend) {",
        0x6e26531375e5411eULL},
-      {"modules/media/VoiceProcessingIo_Apple.cpp", "", 0x9bd69f21afd96a18ULL},
+      {"modules/media/VoiceProcessingIo_Apple.cpp", "", 0xa18e94ff7eeded1cULL},
   };
   return pins;
 }

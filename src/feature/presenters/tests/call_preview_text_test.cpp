@@ -1,7 +1,7 @@
 #include "feature/presenters/GroupEventText.h"
 
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/calls/CallControlCodec.h"
+#include "calls/CallControlCodec.h"
 
 #include <gtest/gtest.h>
 

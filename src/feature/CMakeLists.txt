@@ -12,7 +12,7 @@ set(PP_FEATURE_MODULE_LIBS
   pp_feature_settings
   pp_feature_ai
   pp_live_hub
-  pp_feature_calls
+  pp_calls_hub
   pp_feature_broadcast
   pp_messaging_hub
   pp_feature_product

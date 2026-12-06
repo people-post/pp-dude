@@ -4,7 +4,7 @@
 #include "delivery/types/RelayEnvelope.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/runtime/AppLifecycle.h"
-#include "lib/calls/CallTypes.h"
+#include "calls/CallTypes.h"
 
 #include <gtest/gtest.h>
 

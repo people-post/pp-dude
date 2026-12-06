@@ -16,7 +16,7 @@ two peers of one capability, or an edge against the order, may not — that cros
 | conversation | [`modules/conversation/`](../../modules/conversation/) (CR029 move 3) | `pp_lib_conversation`: the groups' membership (rosters, statements, changes, the member check, permissions, invites, links; step 3b) and a peer's direct thread; its stores in memory for tests, `pp_lib_conversation_testing` (the thread model and ports are `common/thread`, `pp_conversation_common`) |
 | account | [`modules/account/`](../../modules/account/) (CR022, CR029) | `pp_lib_account` |
 | messaging | [`modules/messaging/`](../../modules/messaging/) (CR022) | `pp_lib_messaging` |
-| calls | [`capabilities/calls/src/lib/calls/`](../../capabilities/calls/src/lib/calls/) (CR022) | `pp_lib_calls` |
+| calls | [`modules/calls/`](../../modules/calls/) (CR022) | `pp_lib_calls` |
 | broadcast | [`capabilities/broadcast/src/lib/broadcast/`](../../capabilities/broadcast/src/lib/broadcast/) (CR022) | `pp_lib_broadcast` |
 | pricing | [`modules/pricing/`](../../modules/pricing/) (CR022) | `pp_lib_pricing` |
 | content | [`modules/content/`](../../modules/content/) (CR022, CR029) | `pp_lib_content` |

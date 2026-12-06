@@ -17,7 +17,7 @@
 #include "live/types/ILiveTransport.h"
 #include "mesh/host/MeshPorts.h"
 #include "mesh/shared/AmpParkUntil.h"
-#include "lib/calls/CallTypes.h"
+#include "calls/CallTypes.h"
 #include "amp/link/PeerId.h"
 #include "crypto/PeerId.h"
 #include "delivery/AmpDirectChatTransport.h"

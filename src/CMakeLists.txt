@@ -21,7 +21,7 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/modules/account ${CMAKE_BINARY_DIR}/modules
 add_subdirectory(${CMAKE_SOURCE_DIR}/modules/media ${CMAKE_BINARY_DIR}/modules/media)
 add_subdirectory(${CMAKE_SOURCE_DIR}/modules/live ${CMAKE_BINARY_DIR}/modules/live)
 add_subdirectory(${CMAKE_SOURCE_DIR}/modules/messaging ${CMAKE_BINARY_DIR}/modules/messaging)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/calls ${CMAKE_BINARY_DIR}/capabilities/calls)
+add_subdirectory(${CMAKE_SOURCE_DIR}/modules/calls ${CMAKE_BINARY_DIR}/modules/calls)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/broadcast ${CMAKE_BINARY_DIR}/capabilities/broadcast)
 # pp-node's services (include/node/<service>/, src/<service>/), for the node built here.
 include(PpNodeLibrary)

@@ -2,10 +2,10 @@
 
 #include "common/Error.h"
 #include "common/Module.h"
-#include "lib/calls/CallScreen.h"
+#include "calls/CallScreen.h"
 #include "media/types/IMediaView.h"
-#include "feature/calls/CallFunctionalPorts.h"
-#include "feature/calls/CallUiBackend.h"
+#include "calls/hub/CallFunctionalPorts.h"
+#include "calls/hub/CallUiBackend.h"
 #include "feature/presenters/CallBackOffer.h"
 #include "feature/presenters/CallMediaFrame.h"
 #include "feature/presenters/CallHoldStuck.h"
@@ -26,9 +26,11 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
-namespace pbr {
-
+namespace pp::calls {
 class CallUiBackend;
+} // namespace pp::calls
+
+namespace pbr {
 
 /** Something to tell the user once (a toast, a banner, a notification); the renderer words it. */
 struct CallNotice {

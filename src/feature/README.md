@@ -40,7 +40,7 @@ src/feature/
 │   ├── tools/
 │   └── bindings/
 ├── live/             (in modules/live/feature/, live-sessions S3) The live-session engine calls and broadcast compose; passive (LS006), headless, names no product
-├── calls/            (in capabilities/calls/src/feature/, CR022) Call session (`pp_feature_calls`)
+├── calls/            (in modules/calls/feature/, CR022) Call session (`pp_feature_calls`)
 ├── broadcast/        (in capabilities/broadcast/src/feature/, CR022) Live broadcast viewer (`pp_feature_broadcast`) — sibling of calls, shared layers only
 ├── conversation/     (in modules/conversation/feature/, CR029 move 3) The groups' membership workflows (`pp_feature_conversation`); the hub owns them and fills their port to messaging's sends
 ├── conversations/    (in modules/messaging/feature/, CR022) Conversations hub, chat on delivery; ConversationsFacade; `HubLifecycleListener` (the hub's one listener: the profile session)

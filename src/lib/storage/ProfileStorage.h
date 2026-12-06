@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/calls/CallStores.h"
+#include "calls/CallStores.h"
 #include "content/types/IObjectIndex.h"
 #include "messaging/ProfileStores.h"
 

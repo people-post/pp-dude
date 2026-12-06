@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/calls/ICallSessionStore.h"
+#include "calls/ICallSessionStore.h"
 
 #include "common/Error.h"
 

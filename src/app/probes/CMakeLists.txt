@@ -32,9 +32,9 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
     pp_lib_storage
     pp_live_transport
   )
-  # Phase-2 NAT + HL004 product-stack: CallStack / AmpCircuitHopReach in pp_feature_calls.
-  if(TARGET pp_feature_calls)
-    target_link_libraries(pp-call-probe PRIVATE pp_feature_calls pp_feature_broadcast)
+  # Phase-2 NAT + HL004 product-stack: CallStack / AmpCircuitHopReach in pp_calls_hub.
+  if(TARGET pp_calls_hub)
+    target_link_libraries(pp-call-probe PRIVATE pp_calls_hub pp_feature_broadcast)
   endif()
   if(TARGET pp_messaging_hub)
     # The mesh's reach inputs, hop policy feed and network reaction are the app's (feature/product, CR029 move 2d).
@@ -42,13 +42,13 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
   else()
     target_sources(pp-call-probe PRIVATE
       ${CMAKE_SOURCE_DIR}/modules/delivery/src/domain/delivery/AmpDirectChatTransport.cpp)
-    target_link_libraries(pp-call-probe PRIVATE pp_messaging pp_lib_calls pp_lib_broadcast pp_pricing)
+    target_link_libraries(pp-call-probe PRIVATE pp_messaging pp_calls pp_lib_broadcast pp_pricing)
   endif()
   pp_browser_apply_warnings(pp-call-probe)
   set_target_properties(pp-call-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${_pp_node_tools_out}")
   install(TARGETS pp-call-probe RUNTIME DESTINATION bin)
 
-  if(PP_BUILD_TESTS AND TARGET pp_feature_calls AND TARGET pp_messaging_hub AND TARGET pp_feature_product)
+  if(PP_BUILD_TESTS AND TARGET pp_calls_hub AND TARGET pp_messaging_hub AND TARGET pp_feature_product)
     # Product stack over a real loopback Amp stack (the harness the hard lab drives).
     add_executable(pp_browser_call_probe_test
       tests/product_stack_harness_test.cpp
@@ -61,7 +61,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
       pp_foundation_platform
       pp_foundation_data
       pp_lib_storage
-      pp_feature_calls
+      pp_calls_hub
       pp_feature_broadcast
       pp_messaging_hub
       pp_feature_product

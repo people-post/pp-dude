@@ -79,7 +79,7 @@ class PathTableTest(unittest.TestCase):
         return S.tags_for_path(path)[0]
 
     def test_capability_folders(self):
-        self.assertEqual(self.tags("capabilities/calls/src/lib/calls/CallSession.cpp"), {"calls"})
+        self.assertEqual(self.tags("modules/calls/src/lib/calls/CallSession.cpp"), {"calls"})
         self.assertEqual(self.tags("modules/account/hub/OwnAccount.cpp"), {"account", "messaging"})
         self.assertEqual(self.tags("modules/live/src/lib/live/MediaKeyWrap.cpp"), {"live", "calls", "broadcast"})
         self.assertEqual(self.tags("capabilities/node/CMakeLists.txt"), {"node"})
@@ -93,8 +93,8 @@ class PathTableTest(unittest.TestCase):
 
     def test_docs_tests_and_gui_pick_nothing(self):
         for path in ("docs/ops/TEST_STRATEGY.md", "projects/release-compatibility/DESIGN.md", "README.md",
-                     "capabilities/calls/README.md", "src/gui/CallController.cpp", "assets/views/chat.rml",
-                     "src/lib/ai/PromptBuilder.cpp", "capabilities/calls/src/lib/calls/tests/CallTest.cpp",
+                     "modules/calls/README.md", "src/gui/CallController.cpp", "assets/views/chat.rml",
+                     "src/lib/ai/PromptBuilder.cpp", "modules/calls/src/lib/calls/tests/CallTest.cpp",
                      ".github/workflows/build.yml", "scripts/check/check_format.sh", "android/app/build.gradle",
                      "src/app/Application.cpp", "scripts/test/pp_hard_nat_smoke.sh"):
             self.assertEqual(self.tags(path), set(), path)
@@ -114,7 +114,7 @@ class PathTableTest(unittest.TestCase):
         self.assertEqual(self.tags("./docs/x.md"), set())
 
     def test_paths_add_up_and_say_why(self):
-        tags, lines = S.tags_for_paths(["docs/a.md", "docs/b.md", "capabilities/calls/src/x.cpp"])
+        tags, lines = S.tags_for_paths(["docs/a.md", "docs/b.md", "modules/calls/src/x.cpp"])
         self.assertEqual(tags, {"calls"})
         self.assertEqual(len(lines), 2)
         self.assertIn("2 paths (docs/a.md, docs/b.md): docs → none", lines)
@@ -142,14 +142,14 @@ class ChangedPathsTest(unittest.TestCase):
             git("add", "-A")
             git("commit", "-qm", "one")
             git("checkout", "-qb", "work")
-            write("capabilities/calls/x.cpp")
+            write("modules/calls/x.cpp")
             git("add", "-A")
             git("commit", "-qm", "two")
             write("docs/a.md")  # uncommitted
             write("src/gui/new.cpp")  # untracked
-            self.assertEqual(S.changed_paths("main...work", repo), ["capabilities/calls/x.cpp"])
+            self.assertEqual(S.changed_paths("main...work", repo), ["modules/calls/x.cpp"])
             self.assertEqual(sorted(S.changed_paths("main", repo)),
-                             ["capabilities/calls/x.cpp", "docs/a.md", "src/gui/new.cpp"])
+                             ["modules/calls/x.cpp", "docs/a.md", "src/gui/new.cpp"])
             with self.assertRaises(SystemExit):
                 S.changed_paths("nosuch...work", repo)
 

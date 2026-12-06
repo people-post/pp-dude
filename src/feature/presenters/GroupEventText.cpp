@@ -1,7 +1,7 @@
 #include "feature/presenters/GroupEventText.h"
 
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/calls/CallControlFamily.h"
+#include "calls/CallControlFamily.h"
 #include "conversation/GroupMembershipCodec.h"
 
 #include <string_view>

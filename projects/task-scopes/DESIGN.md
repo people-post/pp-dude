@@ -40,7 +40,7 @@ at the pinned tag **v1.4.0** (`cmake/PpCppCommon.cmake:19`) and the mesh in pp-c
 - **Owner runners already work the target way, on one thread.** `OwnerTasks` (`common:include/common/runtime/
   OwnerTasks.h:268`) is one object's posts and timers on an owner thread, all dropped with the object. A shared
   `Handle` outlives it and no-ops once it is closed (`common:src/runtime/OwnerTasks.cpp:16-47`). `CallsLoop`
-  (`capabilities/calls/src/feature/calls/CallsLoop.h:57`) and `BroadcastHub`
+  (`modules/calls/hub/CallsLoop.h:57`) and `BroadcastHub`
   (`capabilities/broadcast/src/feature/broadcast/BroadcastHub.h:120`) are built on it, and
   `scripts/check/check_owner_runners.sh:27-46` keeps posting inside the runners. That model covers the
   media-sessions thread only, and it lacks two things: a pool sequence, and a count of work in flight off the
@@ -81,7 +81,7 @@ All paths below are in `modules/messaging/hub/`.
 
 ### 1.3 `CallStack`
 
-`CallStack` (`capabilities/calls/src/feature/calls/CallStack.cpp`) is already a runner on the media-sessions owner.
+`CallStack` (`modules/calls/hub/CallStack.cpp`) is already a runner on the media-sessions owner.
 Its lifecycle edges are `RunAndWait` (`:44-57`), and the loop closes last, on the owner (`:31-41`). Two parts still
 use global mechanisms:
 

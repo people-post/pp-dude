@@ -2,7 +2,7 @@
 
 #include "core/base/Diag.h"
 #include "foundation/platform/CallPushAge.h"
-#include "lib/calls/CallTypes.h"
+#include "calls/CallTypes.h"
 
 #include <gtest/gtest.h>
 
