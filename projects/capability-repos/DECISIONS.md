@@ -890,3 +890,68 @@ used neither). No wire or stored-data change. The split of calls' hop and direct
 files take neutral names (one mechanical PR at the end of its S5); the wire's names stay byte for byte. Move 4's
 "one live-session type with roles" is refined by [LS001](../live-sessions/DECISIONS.md#ls001--one-live-session-engine-in-live-by-composition-policy-stays-per-product) (one engine by composition; still not a class
 hierarchy).
+
+## CR030 — pp-cpp-comms: what to do before the cut
+
+**Date:** 2026-12-06  
+**Status:** proposed (the direction agreed with Hongwei, 2026-12-05: one bundle repo for the comms capabilities, each
+module keeping its own prefix and namespace — pp-specs cpp-source-layout CS001 as amended; records plane first, realtime
+after the live-session work settles; the name `pp-cpp-comms` is the default)
+
+**Context:** The likely second app is a privacy-first calls and messaging app (CR027: a repo is born when a second app
+needs what it holds). It would share content, delivery, pricing, conversation, account (all but what goes to
+pp-cpp-core), messaging, media, live and calls; pp-dude keeps social, broadcast, the GUI, AI and the presenters.
+Payment promises and the provider receipt's client side are pp-cpp-core's already (v2.5.0, v2.6.0). Three read-only
+audits of `main` (2026-12-06) found what still ties the nine to pp-dude:
+
+- **Storage: nothing blocks CS006.** No capability opens SQLite or includes `src/lib/storage`; every database is behind
+  a port the app fills (`IThreadStore`, `IObjectIndex`, `IPeerSessionStore`, `CallStores`, …). Two leaks in messaging:
+  `WipeAllAttachmentCaches` deletes the app's `object_index.db` by name (only tests call it), and `ProfileStores`
+  passes `profile_db_path` through for the calls stores.
+- **pp-dude-only ties:** no include of `foundation/`, `src/`, `app/` or `gui/`. What does tie them: the `pbr`
+  namespace (1060 of 1076 files) with `compat/common/PbrCompat.h` force-included into every target by
+  `pp_browser_apply_warnings` and `MeshAlias.h` (152 files); the `pp_browser_*` CMake helpers and `PP_BROWSER_*` names;
+  about 46 locale keys in pp-dude's `assets/locales` that calls (23), conversation (13) and messaging (10) word through
+  `Localized()`; media's platform and vendor load (vendored Opus, SDL3 through the pp-cpp-ui pin, 10 `.mm` files, the
+  NDK and Media Foundation links), and messaging's voice player (`.mm`, SDL3 on Android).
+- **Privacy trade-offs inside the shared code** (a privacy-first app must set them, not fork): the control lane and
+  the call media key it carries are sealed under the `e2e_public` auto-key session for every pair (`SealLaneCopy`,
+  E024/M024/V058); the tier a chat takes and the stranger auto-create are chosen inside messaging and conversation
+  (D089/E021, D080); what the relay sees (clear direct stream keys, recipient ids, grants, wake hints, 90-day
+  retention); attachments' relay copy in parallel with the direct push; directory listing by nickname; volunteer call
+  relays and loose audience defaults; a peer's `@ai` reaching a cloud model. The rest are already ports or settings.
+
+**Decision (proposed):** Prepare in pp-dude, in this order, each step its own PR; create the repo only when the second
+app starts (CR005), then move the records plane, and realtime last.
+
+1. **Small cleanups** (no behaviour change): messaging's two storage leaks (the unused wipe goes; the profile
+   database's path stays the app's, which derives it from the profile's folder); stale "SQLite" comments in four
+   capability CMake files; dead ties (an unused `PP_BROWSER_ASSETS_DIR` define, curl links nothing uses).
+2. **Each library declares its text keys** (amended 2026-12-06: CR015 already settled that a capability names catalog
+   keys and the app's catalogs hold the words, so the words stay the app's): `<name>/text_keys.txt` lists the keys a
+   library names — passed to `Localized()` or returned for the app to word — which is what any app built on it must
+   word; `scripts/check/check_text_keys.py` (lint) keeps the lists true.
+3. **Modules and namespaces** (CS006): each capability moves to `modules/<name>/` in `pp::<name>` by
+   `scripts/dev/move_to_module.py` (git mv by role: `types/`, the module root, `hub/`; includes, targets, paths and
+   forward declarations rewritten across the tree; run again on a branch that touches the module to rebase it), its
+   `CMakeLists.txt` written by hand; records plane first, realtime with its plane. A module builds without the app's
+   bridge (`pp_dude_module`: no forced `PbrCompat.h`): its own `<name>/types/Names.h` brings in core's names and the
+   modules below it — a using-directive per module, transitional until names are qualified (`delivery::Foo`, CS002).
+   One exception until media moves: messaging's voice target reads media's `pbr` names through the bridge
+   (`pp_dude_module_reads_pbr`). The `pp_browser_*` CMake helpers keep their names here; a new repo brings its own.
+4. **Privacy policies** (each needs Hongwei's decision first; pp-dude's behaviour stays its default):
+   - a lane-key policy: the control lane and the call media key keyed from the pair's strongest session, not always
+     `e2e_public` (the one that would force a fork; L);
+   - a chat-tier policy: allowed tiers, default tier, stranger auto-create, ingest strictness (M–L);
+   - calls' own policy at the app (relay candidates, audiences), beside live's `ILivePolicy` (S–M);
+   - the small ones as ports or defaults: relay retention, attachments' relay copy, directory listing, a "no AI" flag
+     peers honour, log ids (S–M each);
+   - what the relay sees on the wire (sealed sender, hashed direct stream keys, blinded grants, wake hints): pp-specs
+     contract versions both apps speak, not per-app forks (L; after the cut).
+5. **The cut:** `pp-cpp-comms` created with the records-plane modules (content, delivery, pricing, conversation,
+   account, messaging), its own gate and pins (pp-cpp-core, pp-cpp-mesh, pp-cpp-amp, pp-specs); pp-dude pins it. Then
+   media, live and calls (with Opus vendored there and pp-cpp-ui pinned for SDL), after the live-session work.
+
+**Consequences:** Steps 1–3 improve pp-dude whether or not the repo is made (CS006 is accepted). Step 4 is where the
+second app's needs are decided; it can start before the cut. pp-dude's `broadcast` then builds on the new repo's
+live, media and delivery.
