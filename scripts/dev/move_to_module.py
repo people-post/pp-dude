@@ -68,6 +68,11 @@ MODULES: dict[str, dict] = {
         "targets": {"pp_account": "pp_account", "pp_account_hub": "pp_account_hub"},
         "below": ["content", "delivery"],
     },
+    "media": {
+        "dirs": [("common/media_engine", "types"), ("lib/media", "")],
+        "targets": {"pp_media_common": "pp_media_types", "pp_lib_media": "pp_media"},
+        "below": [],
+    },
     "messaging": {
         "dirs": [
             ("lib/messaging", ""),
