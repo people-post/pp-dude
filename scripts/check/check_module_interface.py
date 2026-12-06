@@ -3,8 +3,9 @@
 
 The modules (content, delivery, pricing, conversation, account, messaging) are on their way to their own repository.
 What the app reaches of them must be their interface, so the move is a pin and not a rewrite. A module's public
-headers are its `types/` (vocabulary and ports), its `testing/` (from tests only) and the headers PUBLIC names; anything
-else the app includes is a leak. Today's leaks are in module_interface_allowlist.txt with their include sites; the list
+headers are its `types/` (vocabulary and ports), its `testing/` (from tests only) and what its `interface.txt` names:
+under `[app]`, for any of the app's code; under `[composition]`, for the app's composition root only (COMPOSITION:
+the session that builds and owns the hub, the app's start and its probes). Anything else the app includes is a leak. Today's leaks are in module_interface_allowlist.txt with their include sites; the list
 only shrinks: a new leak, or one that grows, fails; one that shrinks fails too, with the line to lower, so the list
 stays true as leaks are cut.
 
@@ -27,16 +28,34 @@ MODULES = ROOT / "modules"
 ALLOWLIST = Path(__file__).with_name("module_interface_allowlist.txt")
 # Folders whose code goes to the same repository as the modules (the realtime plane, CR030): not the app.
 SAME_REPO = ("capabilities/media/", "capabilities/live/", "capabilities/calls/")
-# Headers outside types/ that are the module's interface.
-PUBLIC = {
-    "messaging/hub/ConversationsFacade.h",
-}
+# The app's composition root: what builds and owns the modules' runtimes.
+COMPOSITION = ("src/app/", "src/feature/product/")
 SOURCE = (".h", ".hpp", ".cpp", ".cc", ".mm")
 INCLUDE = re.compile(r'^\s*#\s*(?:include|import)\s+"([a-z_]+)/([^"]+)"', re.M)
 
 
 def module_names() -> set[str]:
     return {p.name for p in MODULES.iterdir() if (p / "CMakeLists.txt").is_file()} if MODULES.is_dir() else set()
+
+
+def interface() -> tuple[set[str], set[str]]:
+    """(headers any app code may include, headers its composition root may) from each module's interface.txt."""
+    app: set[str] = set()
+    composition: set[str] = set()
+    for name in sorted(module_names()):
+        path = MODULES / name / "interface.txt"
+        if not path.is_file():
+            continue
+        section = None
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.split("#", 1)[0].strip()
+            if line in ("[app]", "[composition]"):
+                section = line
+            elif line:
+                if not (MODULES / name / line).is_file():
+                    sys.exit(f"modules/{name}/interface.txt: {line} is no header of {name}")
+                (app if section == "[app]" else composition).add(f"{name}/{line}")
+    return app, composition
 
 
 def is_test(path: str) -> bool:
@@ -47,6 +66,7 @@ def is_test(path: str) -> bool:
 def leaks() -> tuple[Counter, list[str]]:
     """(include sites per leaked header, testing/ headers included from code that is no test)."""
     names = module_names()
+    public, composition = interface()
     files = subprocess.run(["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.split()
     sites: Counter = Counter()
     wrong: list[str] = []
@@ -59,7 +79,9 @@ def leaks() -> tuple[Counter, list[str]]:
             if module not in names:
                 continue
             header = f"{module}/{rest}"
-            if rest.startswith("types/") or header in PUBLIC:
+            if rest.startswith("types/") or header in public:
+                continue
+            if header in composition and rel.startswith(COMPOSITION):
                 continue
             if rest.startswith("testing/"):
                 if not is_test(rel):
