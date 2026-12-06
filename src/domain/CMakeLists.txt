@@ -8,7 +8,7 @@ include(PpBrowserDomain)
 set(_pp_domain_modules
   pp_core_net_registration
   pp_core_node
-  pp_domain_transport
+  pp_live_transport
 )
 if(NOT PP_HEADLESS)
   list(APPEND _pp_domain_modules pp_core_people_peers pp_messaging_attachments pp_delivery)

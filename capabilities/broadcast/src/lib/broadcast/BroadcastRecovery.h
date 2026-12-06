@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/live/LiveBundleLogic.h"
+#include "live/LiveBundleLogic.h"
 
 #include <array>
 #include <chrono>

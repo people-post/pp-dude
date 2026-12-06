@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/base/Metrics.h"
-#include "common/live/LiveHealth.h"
+#include "live/types/LiveHealth.h"
 #include "media/DeviceVitals.h"
 
 #include <algorithm>

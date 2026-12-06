@@ -24,8 +24,8 @@ pp_browser_add_lib_library(pp_lib_calls
     PeerCapsLogic.cpp
     SoftMigrateLogic.cpp
   PUBLIC_LIBS
-    pp_live_common
-    pp_lib_live
+    pp_live_types
+    pp_live
     pp_media_types
     pp_delivery_types
     pp_conversation_types

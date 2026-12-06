@@ -20,7 +20,7 @@ if(NOT PP_HEADLESS)
     pp_conversation
     pp_account
     pp_messaging
-    pp_lib_live
+    pp_live
     pp_lib_calls
     pp_lib_broadcast
     pp_pricing

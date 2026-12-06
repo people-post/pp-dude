@@ -9,7 +9,7 @@
 #include "feature/presenters/CallUiAttachGuard.h"
 #include "core/runtime/AppLifecycle.h"
 #include "lib/calls/CallControlCodec.h"
-#include "common/live/MediaSessionsOwner.h"
+#include "live/types/MediaSessionsOwner.h"
 
 #include <gtest/gtest.h>
 

@@ -81,7 +81,7 @@ class PathTableTest(unittest.TestCase):
     def test_capability_folders(self):
         self.assertEqual(self.tags("capabilities/calls/src/lib/calls/CallSession.cpp"), {"calls"})
         self.assertEqual(self.tags("modules/account/hub/OwnAccount.cpp"), {"account", "messaging"})
-        self.assertEqual(self.tags("capabilities/live/src/lib/live/MediaKeyWrap.cpp"), {"live", "calls", "broadcast"})
+        self.assertEqual(self.tags("modules/live/src/lib/live/MediaKeyWrap.cpp"), {"live", "calls", "broadcast"})
         self.assertEqual(self.tags("capabilities/node/CMakeLists.txt"), {"node"})
         self.assertEqual(self.tags("capabilities/people/src/lib/people/ContactsStore.h"), S.above("people"))
         self.assertEqual(self.tags("capabilities/base/src/foundation/crypto/Seal.cpp"), EVERYTHING)

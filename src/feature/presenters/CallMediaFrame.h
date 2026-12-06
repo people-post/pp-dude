@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/live/LiveHealth.h"
+#include "live/types/LiveHealth.h"
 #include "feature/presenters/CallConnectStory.h"
 #include "feature/presenters/CallMediaHintClock.h"
 #include "feature/presenters/CallReconnectCapsule.h"

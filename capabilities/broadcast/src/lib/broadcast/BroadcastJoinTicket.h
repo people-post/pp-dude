@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/live/MediaKeyWrap.h"
+#include "live/MediaKeyWrap.h"
 
 #include "core/crypto/CryptoTypes.h"
 #include "core/crypto/SignedReceive.h"

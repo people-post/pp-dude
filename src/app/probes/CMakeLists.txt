@@ -30,7 +30,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
     pp_foundation_platform
     pp_foundation_data
     pp_lib_storage
-    pp_domain_transport
+    pp_live_transport
   )
   # Phase-2 NAT + HL004 product-stack: CallStack / AmpCircuitHopReach in pp_feature_calls.
   if(TARGET pp_feature_calls)

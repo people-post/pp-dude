@@ -215,7 +215,7 @@ jobs:
             live: &live
               - *net
               - *media
-              - 'capabilities/live/**'
+              - 'modules/live/**'
             messaging: &messaging
               - *conversation
               - *content

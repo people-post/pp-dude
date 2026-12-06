@@ -34,7 +34,7 @@ app needs it ([CR027](../capability-repos/DECISIONS.md#cr027--layered-repos-each
 
 | In | Out |
 |----|-----|
-| The engine in `capabilities/live/src/feature/live`, its ports, events and threading rules | Invites, ringing, lifecycle, roster and guests, summaries, billing (calls) |
+| The engine in `modules/live/hub`, its ports, events and threading rules | Invites, ringing, lifecycle, roster and guests, summaries, billing (calls) |
 | Moving the mechanism of `CallHopPath`, `CallDirectPath` and their parts into it, behaviour unchanged | Tickets, programs, the ladder, tips, video levels, the viewer UI (broadcast) |
 | Broadcast's attach / frames / re-attach on the engine (after the lab confirms) | Any wire change (a neutral `live_*` family is optional and later, S7) |
 | A deterministic fake-network simulator and byte pins, first | The relay's serving side (pp-cpp-mesh, pp-node) |

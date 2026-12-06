@@ -10,7 +10,7 @@
 #include "foundation/platform/ProximityScreenOff.h"
 #include "foundation/platform/ScreenAwake.h"
 #include "gui/UiLatencyProbe.h"
-#include "common/live/LiveHealth.h"
+#include "live/types/LiveHealth.h"
 #include "lib/call_audio/CallRingtone.h"
 #include "lib/ui/CallConflictCopy.h"
 #include "lib/ui/ShellTypes.h"

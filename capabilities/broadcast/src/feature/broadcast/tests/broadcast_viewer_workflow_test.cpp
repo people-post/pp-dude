@@ -10,7 +10,7 @@
 #include "feature/broadcast/tests/broadcast_test_fakes.h"
 
 #include "common/runtime/AppRuntime.h"
-#include "common/live/MediaSessionsOwner.h"
+#include "live/types/MediaSessionsOwner.h"
 #include "common/runtime/OwnerOutbox.h"
 #include "common/PbrCompat.h"
 #include "common/MeshAlias.h"

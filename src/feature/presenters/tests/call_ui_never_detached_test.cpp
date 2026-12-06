@@ -8,7 +8,7 @@
 #include "feature/presenters/CallPresenter.h"
 #include "feature/presenters/CallUiAttachGuard.h"
 
-#include "domain/transport/ILiveTransport.h"
+#include "live/transport/ILiveTransport.h"
 #include "feature/calls/CallStack.h"
 #include "feature/calls/CallUiBackend.h"
 #include "lib/calls/CallControlCodec.h"
@@ -22,7 +22,7 @@
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/CryptoUtil.h"
 #include "core/types/MeshConfig.h"
-#include "common/live/MediaSessionsOwner.h"
+#include "live/types/MediaSessionsOwner.h"
 #include "common/runtime/AppRuntime.h"
 #include "conversation/types/ThreadRecordTypes.h"
 #include "common/Utilities.h"

@@ -1,7 +1,7 @@
 #include "feature/product/MakeCallFunctionalPorts.h"
 
 #include "foundation/data/SessionStore.h"
-#include "common/live/LiveHealth.h"
+#include "live/types/LiveHealth.h"
 #include "feature/calls/CallUiBackend.h"
 #include "conversation/LiveSessionConversation.h"
 #include "core/types/Localized.h"

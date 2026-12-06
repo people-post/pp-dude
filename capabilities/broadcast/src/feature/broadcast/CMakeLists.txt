@@ -15,7 +15,7 @@ pp_browser_add_feature_library(pp_feature_broadcast
     pp_media
     pp_delivery
     pp_lib_broadcast
-    pp_domain_transport
+    pp_live_transport
     pp_mesh
     pp_core_runtime
     pp_core_runtime_app)
