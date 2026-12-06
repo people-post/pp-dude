@@ -3,7 +3,9 @@
 
 A capability names user-facing text by catalog key; the app's catalogs (assets/locales) hold the words, through core's
 Localized() and the translator the app installs. A library that leaves this repo takes the list of keys it names
-(capabilities/<name>/text_keys.txt): what any app built on it must word. This fails when a capability's code names a
+(capabilities/<name>/text_keys.txt): what any app built on it must word. pp-cpp-comms' modules (CR030) are read at its
+pin ($PP_CPP_COMMS_DIR for a checkout): it checks their lists against their code, this the half it cannot, against this
+app's catalog. This fails when a capability's code names a
 catalog key its list does not declare (passed to Localized() or returned for the app to word), passes Localized() a
 key-shaped literal its list does not declare, or declares a key the English catalog lacks. A declared `prefix.*` stands
 for keys built at run time (`"call.summary." + kind`): at least one catalog key must start with the prefix.
@@ -18,6 +20,8 @@ import json
 import re
 import sys
 from pathlib import Path
+
+from pinned_checkout import pinned_checkout
 
 ROOT = Path(__file__).resolve().parents[2]
 CAPABILITIES = ROOT / "capabilities"
@@ -70,7 +74,7 @@ def named_keys(capability: Path, catalog: set[str]) -> tuple[set[str], set[str]]
         for match in LOCALIZED.finditer(text):
             for literal in LITERAL.findall(call_args(text, match.end() - 1)):
                 if KEY_SHAPE.match(literal) and literal not in catalog:
-                    unknown.add(f"{path.relative_to(ROOT)}: {literal}")
+                    unknown.add(f"{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}: {literal}")
     return named, unknown
 
 
@@ -106,7 +110,13 @@ def main(argv: list[str]) -> int:
         return write(argv[2], catalog)
     failed = False
     total = 0
-    for capability in sorted(p for p in CAPABILITIES.iterdir() if (p / "src").is_dir()):
+    modules = pinned_checkout("pp-cpp-comms") / "modules"
+    folders = sorted(p for p in CAPABILITIES.iterdir() if (p / "src").is_dir())
+    folders += sorted(p for p in modules.iterdir() if (p / "CMakeLists.txt").is_file())
+    if not any(p.parent == modules for p in folders):
+        print(f"FAIL: {modules}: no modules (pp-cpp-comms' checkout)")
+        return 1
+    for capability in folders:
         entries = declared(capability)
         named, unknown = named_keys(capability, catalog)
         for key in sorted(k for k in named if not covered(k, entries)):

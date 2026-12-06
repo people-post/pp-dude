@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """The comms modules' interface to the app (capability-repos CR030): what pp-dude may include of modules/<name>.
 
-The modules (content, delivery, pricing, conversation, account, messaging, media, live, calls) are on their way to
-their own repository. What the app reaches of them must be their interface, so the move is a pin and not a rewrite. A module's public
+The modules (content, delivery, pricing, conversation, account, messaging, media, live, calls) are pp-cpp-comms'
+(CR030), read here at its pin. What the app reaches of them must be their interface, so a pin bump is not a rewrite. A module's public
 headers are its `types/` (vocabulary and ports), its `testing/` (from tests only) and what its `interface.txt` names:
 under `[app]`, for any of the app's code; under `[composition]`, for the app's composition root only (COMPOSITION:
 the session that builds and owns the hub, the app's start and its probes). Anything else the app includes is a leak. Today's leaks are in module_interface_allowlist.txt with their include sites; the list
 only shrinks: a new leak, or one that grows, fails; one that shrinks fails too, with the line to lower, so the list
 stays true as leaks are cut.
 
-The app here is everything outside modules/.
+The app here is this whole tree.
 
 Usage: scripts/check/check_module_interface.py [--write]   (--write: rewrite the allowlist from the tree; review it)
 """
@@ -22,8 +22,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from pinned_checkout import pinned_checkout
+
 ROOT = Path(__file__).resolve().parents[2]
-MODULES = ROOT / "modules"
+# The modules at pp-cpp-comms' pin (cmake/PpPins.cmake; $PP_CPP_COMMS_DIR for a checkout): their interface.txt.
+MODULES = pinned_checkout("pp-cpp-comms") / "modules"
 ALLOWLIST = Path(__file__).with_name("module_interface_allowlist.txt")
 # The app's composition root: what builds and owns the modules' runtimes.
 COMPOSITION = ("src/app/", "src/feature/product/")
@@ -32,7 +35,10 @@ INCLUDE = re.compile(r'^\s*#\s*(?:include|import)\s+"([a-z_]+)/([^"]+)"', re.M)
 
 
 def module_names() -> set[str]:
-    return {p.name for p in MODULES.iterdir() if (p / "CMakeLists.txt").is_file()} if MODULES.is_dir() else set()
+    names = {p.name for p in MODULES.iterdir() if (p / "CMakeLists.txt").is_file()} if MODULES.is_dir() else set()
+    if not names:
+        sys.exit(f"{MODULES}: no modules (pp-cpp-comms' checkout)")
+    return names
 
 
 def interface() -> tuple[set[str], set[str]]:
@@ -68,7 +74,7 @@ def leaks() -> tuple[Counter, list[str]]:
     sites: Counter = Counter()
     wrong: list[str] = []
     for rel in files:
-        if not rel.endswith(SOURCE) or rel.startswith("modules/"):
+        if not rel.endswith(SOURCE):
             continue
         text = (ROOT / rel).read_text(encoding="utf-8", errors="ignore")
         for match in INCLUDE.finditer(text):

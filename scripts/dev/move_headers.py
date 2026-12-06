@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Moves headers inside modules/ and rewrites every include of them in the tree (capability-repos CR030: a module's
+"""Moves headers and rewrites every include of them in the tree (capability-repos CR030: a module's
 interface goes to its types/). Run again on a branch that includes the old paths to rebase it.
 
 Usage: scripts/dev/move_headers.py <old> <new> [<old> <new> ...]   paths as included ("delivery/ReactionTypes.h")

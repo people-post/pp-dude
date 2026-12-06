@@ -23,7 +23,8 @@ std::string ReadFile(const std::string& path) {
 }
 
 TEST(StatusbarIoLockWiringTest, TheStatusbarPortsTakeNoIoLock) {
-  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/modules/messaging/hub/MessagingShellPorts.cpp");
+  const std::string source =
+      ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/messaging/hub/MessagingShellPorts.cpp");
   ASSERT_FALSE(source.empty()) << "MessagingShellPorts.cpp not found";
   EXPECT_EQ(source.find("WithIoLock"), std::string::npos) << "the status bar must not wait for the io lock";
   EXPECT_EQ(source.find("RunAndWait"), std::string::npos) << "nor run a task on the lane and wait for it";

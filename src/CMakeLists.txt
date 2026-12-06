@@ -11,17 +11,10 @@ target_include_directories(pp_core_base PUBLIC "${CMAKE_SOURCE_DIR}/compat")
 add_subdirectory(common/ui)
 add_subdirectory(foundation)
 # Capabilities moved out of src/ (projects/capability-repos CR022), in the capability order: people, net and node from
-# pp-cpp-core (cmake/PpCore.cmake), the rest this tree's.
-add_subdirectory(${CMAKE_SOURCE_DIR}/modules/content ${CMAKE_BINARY_DIR}/modules/content)
+# pp-cpp-core (cmake/PpCore.cmake); the comms modules from pp-cpp-comms (cmake/PpCppComms.cmake, CR030); social and
+# broadcast this tree's.
+pp_comms_add_modules(${PP_COMMS_MODULES})
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/social ${CMAKE_BINARY_DIR}/capabilities/social)
-add_subdirectory(${CMAKE_SOURCE_DIR}/modules/delivery ${CMAKE_BINARY_DIR}/modules/delivery)
-add_subdirectory(${CMAKE_SOURCE_DIR}/modules/pricing ${CMAKE_BINARY_DIR}/modules/pricing)
-add_subdirectory(${CMAKE_SOURCE_DIR}/modules/conversation ${CMAKE_BINARY_DIR}/modules/conversation)
-add_subdirectory(${CMAKE_SOURCE_DIR}/modules/account ${CMAKE_BINARY_DIR}/modules/account)
-add_subdirectory(${CMAKE_SOURCE_DIR}/modules/media ${CMAKE_BINARY_DIR}/modules/media)
-add_subdirectory(${CMAKE_SOURCE_DIR}/modules/live ${CMAKE_BINARY_DIR}/modules/live)
-add_subdirectory(${CMAKE_SOURCE_DIR}/modules/messaging ${CMAKE_BINARY_DIR}/modules/messaging)
-add_subdirectory(${CMAKE_SOURCE_DIR}/modules/calls ${CMAKE_BINARY_DIR}/modules/calls)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/broadcast ${CMAKE_BINARY_DIR}/capabilities/broadcast)
 # pp-node's services (include/node/<service>/, src/<service>/), for the node built here.
 include(PpNodeLibrary)

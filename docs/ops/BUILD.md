@@ -41,9 +41,9 @@ curl uses **BoringSSL** from [`pp-cpp-crypto`](https://github.com/people-post/pp
 
 ## Dependencies
 
-**Vendored source** under [`third_party/`](../../third_party/) ([third_party/README.md](../../third_party/README.md), manifest [`UPSTREAM.json`](../../third_party/UPSTREAM.json): name, version, licence, upstream for each): SQLite (amalgamation), Opus, qrcodegen, quirc. curl, zlib and googletest are [pp-cpp-core](https://github.com/people-post/pp-cpp-core)'s, vendored there with the capabilities that use them. Never fetched at configure time (pp-cpp-core's come with its pin).
+**Vendored source** under [`third_party/`](../../third_party/) ([third_party/README.md](../../third_party/README.md), manifest [`UPSTREAM.json`](../../third_party/UPSTREAM.json): name, version, licence, upstream for each): SQLite (amalgamation), qrcodegen, quirc (Opus is pp-cpp-comms', with media). curl, zlib and googletest are [pp-cpp-core](https://github.com/people-post/pp-cpp-core)'s, vendored there with the capabilities that use them. Never fetched at configure time (pp-cpp-core's come with its pin).
 
-**People-post libraries**, each at a release tag of the **pin list** [`cmake/PpPins.cmake`](../../cmake/PpPins.cmake) ([below](#pins-and-sibling-builds)): the capabilities base, product, people, net and node, with the cmake helpers they build with, from [`pp-cpp-core`](https://github.com/people-post/pp-cpp-core) (capability-repos CR027; `cmake/PpCore.cmake`); JSON (`Value`/`Object`) and the runtime from [`pp-cpp-common`](https://github.com/people-post/pp-cpp-common); libsodium + ML-KEM/ML-DSA + BoringSSL from [`pp-cpp-crypto`](https://github.com/people-post/pp-cpp-crypto); Amp links from [`pp-cpp-amp`](https://github.com/people-post/pp-cpp-amp); the mesh (host, reachability, DHT, directory, relays) from [`pp-cpp-mesh`](https://github.com/people-post/pp-cpp-mesh); RmlUi + FreeType/HarfBuzz/LunaSVG + SDL3/SDL3_image from [`pp-cpp-ui`](https://github.com/people-post/pp-cpp-ui); pp-node's ledger role from [`pp-ledger`](https://github.com/people-post/pp-ledger).
+**People-post libraries**, each at a release tag of the **pin list** [`cmake/PpPins.cmake`](../../cmake/PpPins.cmake) ([below](#pins-and-sibling-builds)): the capabilities base, product, people, net and node, with the cmake helpers they build with, from [`pp-cpp-core`](https://github.com/people-post/pp-cpp-core) (capability-repos CR027; `cmake/PpCore.cmake`); JSON (`Value`/`Object`) and the runtime from [`pp-cpp-common`](https://github.com/people-post/pp-cpp-common); libsodium + ML-KEM/ML-DSA + BoringSSL from [`pp-cpp-crypto`](https://github.com/people-post/pp-cpp-crypto); Amp links from [`pp-cpp-amp`](https://github.com/people-post/pp-cpp-amp); the mesh (host, reachability, DHT, directory, relays) from [`pp-cpp-mesh`](https://github.com/people-post/pp-cpp-mesh); RmlUi + FreeType/HarfBuzz/LunaSVG + SDL3/SDL3_image from [`pp-cpp-ui`](https://github.com/people-post/pp-cpp-ui); pp-node's ledger role from [`pp-ledger`](https://github.com/people-post/pp-ledger); the comms modules (content, delivery, pricing, conversation, account, messaging, media, live, calls) from [`pp-cpp-comms`](https://github.com/people-post/pp-cpp-comms) (CR030; `cmake/PpCppComms.cmake`).
 
 **System packages:** Linux GUI (X11/GL) + voice (`libpulse-dev` + `libasound2-dev`) + optional video (`libva-dev`). Windows/macOS/mobile use OS audio/video stacks — see Prerequisites table above and [PLATFORMS.md § A/V media](../architecture/PLATFORMS.md#av-media-sdl--calls).
 
@@ -79,6 +79,13 @@ cmake -B build -S . -DCMAKE_BUILD_TYPE=Debug -DPP_SIBLINGS_DIR=..   # ../pp-cpp-
 a project; the app adds its five capability folders itself (`src/CMakeLists.txt`) and its `cmake/` joins the module
 path. A change to those capabilities is made there (its own CI holds them to the same gates), released, and pinned
 here; `-DPP_CPP_CORE_SOURCE_DIR=<checkout>` builds a local core with this tree before that.
+
+**pp-cpp-comms** too (`cmake/PpCppComms.cmake`): its `cmake/PpComms.cmake` joins the module path and
+`src/CMakeLists.txt` adds the nine modules (`pp_comms_add_modules`). Their own tests run in pp-cpp-comms; here they
+build their `testing/` kits for this tree's tests. A change to a module is made there, tagged, and pinned here in a
+pins-only PR; `-DPP_CPP_COMMS_SOURCE_DIR=<checkout>` (or `-DPP_SIBLINGS_DIR=..`) builds a local one with this tree.
+The lint job's interface and text-key gates read the modules at the pin; `PP_CPP_COMMS_DIR=<checkout>` points them at
+a checkout.
 
 **pp-node** ([people-post/pp-node](https://github.com/people-post/pp-node), CR027, CR028) is pinned the same way
 (`cmake/PpNode.cmake`): its `apps/node`, `capabilities/relay` and `capabilities/ledger` are added here from the pin,
@@ -166,12 +173,12 @@ CI uses ccache on every platform automatically via `-DPP_COMPILER_CACHE=ON`. Its
 `capabilities/CMakeLists.txt` builds chosen capability folders and what is below them, without the app — the shape of a capability repo (capability-repos [CR023](../../projects/capability-repos/DECISIONS.md#cr023--calls-becomes-repo-ready-first) step 4):
 
 ```bash
-cmake -S capabilities -B build-calls -DCMAKE_BUILD_TYPE=Debug -DPP_CAPABILITIES=calls   # base … media, calls
-cmake --build build-calls --target pp_capability_calls_tests -j                          # or everything
-ctest --test-dir build-calls -L '^capability:calls$' -j
+cmake -S capabilities -B build-broadcast -DCMAKE_BUILD_TYPE=Debug -DPP_CAPABILITIES=broadcast   # base … live, broadcast
+cmake --build build-broadcast --target pp_capability_broadcast_tests -j                              # or everything
+ctest --test-dir build-broadcast -L '^capability:broadcast$' -j
 ```
 
-It reads the same pin list and `third_party/`, and takes the same options (`PP_SIBLINGS_DIR`, `…_SOURCE_DIR`, `PP_COMPILER_CACHE`); `pp_capability_<name>_tests` builds one capability's tests. Linux and macOS desktop. CI's `capabilities` job runs it for calls ([capabilities/calls/README.md](../../capabilities/calls/README.md)).
+It reads the same pin list and `third_party/`, and takes the same options (`PP_SIBLINGS_DIR`, `…_SOURCE_DIR`, `PP_COMPILER_CACHE`); `pp_capability_<name>_tests` builds one capability's tests. Linux and macOS desktop. CI's `capabilities` job runs it for broadcast and social.
 
 ## Run
 

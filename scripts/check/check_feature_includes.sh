@@ -51,8 +51,8 @@ for module in broadcast settings ai product; do
     '#include "feature/presenters/' "src/feature/$module"
 done
 
-# The comms modules (modules/: the conversations hub, calls, live, …) are held by check_capability_edges.py: a module
-# includes only itself and the modules below it, never the app's feature/, gui/ or app/.
+# The comms modules (the conversations hub, calls, live, …) are pp-cpp-comms' (CR030): its own gate keeps a module to
+# itself and the modules below it; check_module_interface.py keeps this tree to their interface.
 
 # Broadcast is a sibling of calls (media-client-layers L001 / B008): shared layers only.
 check_absent "broadcast must not include calls/" \

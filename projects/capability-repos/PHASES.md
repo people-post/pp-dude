@@ -134,10 +134,10 @@ On demand, not on a schedule. Before it (CR012):
   - [x] 3a, the interface: each module's `interface.txt`, checked in lint; app tests through the modules' test kits
         and conformance suites; the allowlist empty (#964; media, live and calls in `refactor/comms-realtime`).
   - [ ] 4, privacy policies, each decided first (the lane key and the chat tier before the rest).
-  - [ ] 5, the cut: all nine modules; the live-session work waits for it (Hongwei, 2026-12-06).
+  - [x] 5, the cut: all nine modules; the live-session work waits for it (Hongwei, 2026-12-06).
         [pp-cpp-comms](https://github.com/people-post/pp-cpp-comms) created 2026-12-06 (public, with the modules'
-        history); the realtime plane's projects and CALLS.md moved there. Next: its v0.1.0, then pp-dude pins it and
-        deletes `modules/`.
+        history); the realtime plane's projects and CALLS.md moved there (#968); pp-dude pins its v0.1.0 and its
+        `modules/` is gone (in review: `refactor/pin-comms`).
 
 ## P5 — Layers (CR029)
 

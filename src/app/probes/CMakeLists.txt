@@ -41,7 +41,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
     target_link_libraries(pp-call-probe PRIVATE pp_messaging_hub pp_feature_product)
   else()
     target_sources(pp-call-probe PRIVATE
-      ${CMAKE_SOURCE_DIR}/modules/delivery/AmpDirectChatTransport.cpp)
+      ${PP_CPP_COMMS_DIR}/modules/delivery/AmpDirectChatTransport.cpp)
     target_link_libraries(pp-call-probe PRIVATE pp_messaging pp_calls pp_lib_broadcast pp_pricing)
   endif()
   pp_browser_apply_warnings(pp-call-probe)

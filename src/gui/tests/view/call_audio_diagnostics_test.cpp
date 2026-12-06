@@ -11,7 +11,10 @@ namespace pbr {
 namespace {
 
 std::string ReadFile(const std::string& relative) {
-  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / relative, std::ios::binary);
+  std::ifstream in(
+      std::filesystem::path(std::string(relative).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) /
+          relative,
+      std::ios::binary);
   std::stringstream text;
   text << in.rdbuf();
   return text.str();

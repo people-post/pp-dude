@@ -1,12 +1,11 @@
 # The capabilities on their own, without the app (projects/capability-repos CR023 step 4): a configure of chosen
-# capability folders and what is below them (pp-cpp-core's five from its pin, CR027), with the pin list's libraries
-# (cmake/PpPins.cmake) and third_party/. pp-browser's own configure does not read this file: the app adds each folder
-# from src/CMakeLists.txt.
+# capability folders and what is below them (pp-cpp-core's five and pp-cpp-comms' modules from their pins, CR027,
+# CR030), with the pin list's libraries (cmake/PpPins.cmake) and third_party/. pp-browser's own configure does not read
+# this file: the app adds each folder from src/CMakeLists.txt.
 #
-#   cmake -S capabilities -B build-calls -DPP_CAPABILITIES=calls
-#   cmake --build build-calls --target pp_capability_calls_tests   # calls' tests (and what they link); or everything
-#   ctest --test-dir build-calls -L '^capability:calls$'
-#   cmake -S capabilities -B build-live -DPP_CAPABILITIES=live -DPP_HEADLESS=ON   # live alone, headless (LS005)
+#   cmake -S capabilities -B build-broadcast -DPP_CAPABILITIES=broadcast
+#   cmake --build build-broadcast --target pp_capability_broadcast_tests   # broadcast's tests (and what they link)
+#   ctest --test-dir build-broadcast -L '^capability:broadcast$'
 #
 # Linux (CI's capabilities job) and macOS desktop. Windows and the phones build capabilities through the app.
 cmake_minimum_required(VERSION 3.24)
@@ -32,9 +31,10 @@ if(WIN32 OR CMAKE_SYSTEM_NAME MATCHES "iOS|Android")
 endif()
 
 set(PP_APP_ROOT "${_pp_root}") # the assets, relay certificates and commit the product capability reads
-set(PP_CAPABILITIES_DEFAULT "calls")
+set(PP_CAPABILITIES_DEFAULT "broadcast;social")
 include(PpPins)
 include(PpCore) # pp-cpp-core: base, product, people, net, node and cmake/PpCapabilitiesRoot.cmake
+include(PpCppComms) # pp-cpp-comms: the comms modules (pp_comms_add_modules)
 include(PpBrowserCapabilities)
 include(PpCapabilitiesRoot)
 # The namespace pbr bridge (compat/common/PbrCompat.h), as src/CMakeLists.txt gives it to the full build.
@@ -43,8 +43,8 @@ include(PpBrowserHelpers)
 include(PpOldOptionNames) # the old PP_BROWSER_* names, read for one release (CS011)
 foreach(_pp_cap IN LISTS PP_CAPABILITY_ORDER_EXTRA)
   if(_pp_cap IN_LIST PP_CAPABILITIES_BUILT)
-    if(EXISTS "${PP_APP_ROOT}/modules/${_pp_cap}/CMakeLists.txt") # moved to modules/ (CR030 step 3)
-      add_subdirectory(${PP_APP_ROOT}/modules/${_pp_cap} ${CMAKE_BINARY_DIR}/modules/${_pp_cap})
+    if(_pp_cap IN_LIST PP_COMMS_MODULES) # pp-cpp-comms' (CR030)
+      pp_comms_add_modules(${_pp_cap})
     else()
       add_subdirectory(${PP_CAPABILITIES_DIR}/${_pp_cap} ${CMAKE_BINARY_DIR}/capabilities/${_pp_cap})
     endif()
