@@ -504,19 +504,20 @@ jobs:
         shell: bash
         run: ccache --show-stats || true
 
-      # Only main saves (its pushes and the nightly), one cache per commit; PRs and other branches read main's latest.
+      # Only main saves (its pushes and the nightly, scheduled or dispatched with `nightly`), one cache per commit;
+      # PRs and other branches read main's latest.
       # What is saved is what this build used: a hit refreshes an object's time, so evicting what is older than the
       # build drops the objects of code main no longer has. Without it each save carried every earlier one forward
       # (Windows 0.5 GB → 1.1 GB in a day) and the repository went over GitHub's 10 GB cache limit.
       - name: Trim ccache to this build
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_RUN_PLATFORM == 'true' && env.PP_CCACHE_SINCE != '' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_RUN_PLATFORM == 'true' && env.PP_CCACHE_SINCE != '' }}
         shell: bash
         run: |
           ccache --evict-older-than "$(( $(date +%s) - PP_CCACHE_SINCE + 60 ))s" || true
           ccache --show-stats || true
 
       - name: Save ccache
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_RUN_PLATFORM == 'true' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_RUN_PLATFORM == 'true' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
@@ -678,9 +679,10 @@ jobs:
         if: always()
         run: ccache --show-stats || true
 
-      # Only main saves (its pushes and the nightly), one cache per commit; PRs and other branches read main's latest.
+      # Only main saves (its pushes and the nightly, scheduled or dispatched with `nightly`), one cache per commit;
+      # PRs and other branches read main's latest.
       - name: Save ccache
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' }}
         uses: actions/cache/save@v6
         with:
           path: .cache/ccache
@@ -799,9 +801,10 @@ jobs:
         if: always()
         run: ccache --show-stats || true
 
-      # Only main saves (its pushes and the nightly), one cache per commit; PRs and other branches read main's latest.
+      # Only main saves (its pushes and the nightly, scheduled or dispatched with `nightly`), one cache per commit;
+      # PRs and other branches read main's latest.
       - name: Save Android ccache
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
