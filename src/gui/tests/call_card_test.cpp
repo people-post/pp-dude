@@ -1829,6 +1829,32 @@ TEST_F(CallGroupVoiceTest, AStuckHoldIsAWarningOnTheCardsLine) {
   EXPECT_TRUE(warning_shown()) << "the warning beside the card's line";
 }
 
+// Review nit: a pushed page is an open layer for Escape too. With one up, Escape closes it before it leaves a group's
+// spotlight or brings a filled picture back to its two thirds.
+TEST_F(CallCardTest, EscapeClosesAPushedPageBeforeTheSpotlightOrTheFilledPicture) {
+  Show("chat", NavTab::Sessions, "g1");
+  Apply(GroupCall("g1", "11"));
+  host_.PushTransient({.key = "blocked_people", .rml_path = "views/blocked_people.rml"});
+  Settle();
+  ASSERT_NE(Id("shell-transient-layer"), nullptr);
+  Escape();
+  EXPECT_EQ(Id("shell-transient-layer"), nullptr) << "the page closes first";
+  EXPECT_EQ(grids_, 0) << "the spotlight stays";
+  Escape();
+  EXPECT_EQ(grids_, 1) << "then the spotlight";
+  End();
+
+  Show("chat");
+  Apply(Call("t1", /*video=*/true));
+  host_.SetCallPicture(CallPicture::FillColumn);
+  Settle();
+  host_.PushTransient({.key = "blocked_people", .rml_path = "views/blocked_people.rml"});
+  Settle();
+  Escape();
+  EXPECT_EQ(Id("shell-transient-layer"), nullptr) << "the page closes first";
+  EXPECT_EQ(host_.State().call_picture, CallPicture::FillColumn) << "the picture as it was";
+}
+
 // Filling the chat column: the transcript and the composer go; Restore brings them back.
 TEST_F(CallCardTest, FillingTheChatColumnHidesTheTranscriptAndComposerUntilRestored) {
   PaneHeight(776.f);
@@ -2310,6 +2336,29 @@ TEST_F(CallPictureKeysTest, AClickOnAFadedKeyOnlyBringsTheKeysBack) {
   Wait(kCallPictureKeysWakeGuard + std::chrono::milliseconds(50));
   Click(Id("call-picture-mute"));
   EXPECT_EQ(mutes_, 1) << "shown, the key works";
+}
+
+// Review nit: a press on a faded key only wakes the keys; released off the key it clicks nothing, and it leaves nothing
+// behind - a later click on that key that comes with no press of its own (the keyboard, a programmatic one) acts.
+TEST_F(CallPictureKeysTest, ASwallowedPressReleasedOffTheKeyDoesNotEatALaterClick) {
+  Show("chat");
+  Apply(Call("t1", true));
+  PointAtPicture();
+  Wait(kCallPictureKeysIdle * 2);
+  ASSERT_TRUE(Idle());
+  const Box b = BoxOf(Id("call-picture-mute"));
+  context_->ProcessMouseMove(static_cast<int>((b.left + b.right) / 2), static_cast<int>((b.top + b.bottom) / 2), 0);
+  context_->ProcessMouseButtonDown(0, 0);
+  PointAtPicture(); // off the key
+  context_->ProcessMouseButtonUp(0, 0);
+  Settle();
+  EXPECT_EQ(mutes_, 0) << "the press only woke the keys";
+  EXPECT_FALSE(Idle());
+  host_.Update(context_); // the next frame
+  Wait(kCallPictureKeysWakeGuard + std::chrono::milliseconds(50));
+  Id("call-picture-mute")->Click();
+  Settle();
+  EXPECT_EQ(mutes_, 1) << "a later click is its own";
 }
 
 // Review F3: a remount that leaves the picture in place (the same markup) must not leave its faded class behind while

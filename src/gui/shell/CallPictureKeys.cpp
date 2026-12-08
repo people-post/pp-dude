@@ -77,6 +77,7 @@ void CallPictureKeys::Attach(ui::ElementDocument* document) {
   document_->AddEventListener(ui::EventId::Mousemove, this);
   document_->AddEventListener(ui::EventId::Keydown, this, true);
   document_->AddEventListener(ui::EventId::Mousedown, this, true);
+  document_->AddEventListener(ui::EventId::Mouseup, this, true);
   document_->AddEventListener(ui::EventId::Click, this, true);
 }
 
@@ -89,6 +90,7 @@ void CallPictureKeys::Detach() {
   document->RemoveEventListener(ui::EventId::Mousemove, this);
   document->RemoveEventListener(ui::EventId::Keydown, this, true);
   document->RemoveEventListener(ui::EventId::Mousedown, this, true);
+  document->RemoveEventListener(ui::EventId::Mouseup, this, true);
   document->RemoveEventListener(ui::EventId::Click, this, true);
 }
 
@@ -104,6 +106,7 @@ void CallPictureKeys::Remounted(const bool on_screen) {
   // the class with the state, so the two never part (review F3: invisible keys that acted).
   SetIdle(false);
   swallow_click_ = false;
+  swallow_released_ = false;
   woke_ = false;
   due_ = now_() + kCallPictureKeysIdle;
 }
@@ -131,6 +134,12 @@ void CallPictureKeys::Wake(const bool from_event) {
 }
 
 void CallPictureKeys::Tick() {
+  if (swallow_released_) {
+    // The release of a swallowed press is over: if it clicked nothing (released off the key), a later click with no
+    // press of its own (the keyboard, a re-delivered one) is not eaten.
+    swallow_click_ = false;
+    swallow_released_ = false;
+  }
   if (!on_screen_ || idle_) {
     return;
   }
@@ -186,8 +195,12 @@ void CallPictureKeys::ProcessEvent(ui::Event& event) {
     case ui::EventId::Keydown:
       Wake(false);
       break;
+    case ui::EventId::Mouseup:
+      swallow_released_ = swallow_click_;
+      break;
     case ui::EventId::Mousedown: {
       swallow_click_ = false;
+      swallow_released_ = false;
       if (!target || !OnKeys(target) || OnHangUp(target)) {
         break;
       }

@@ -1391,9 +1391,10 @@ bool ShellHost::HandleDismiss() {
   }
   // A group call with someone spotlit: back / Escape returns to the grid (V069). After an open dialog (above), before
   // the rest. Then (wide layout) the call's picture filling the window or the chat column goes back to its two thirds
-  // (DEV/PLAN-desktop-call-ui.md C-2). One Escape does one thing; a layer open over the wide layout closes first.
+  // (DEV/PLAN-desktop-call-ui.md C-2). One Escape does one thing; a layer or a pushed page open over the wide layout
+  // closes first.
   const bool wide = state_.layout_mode != LayoutMode::Compact;
-  const bool wide_layer_open = wide && !state_.overlay_stack.empty();
+  const bool wide_layer_open = wide && (!state_.overlay_stack.empty() || !state_.transient_stack.empty());
   if (!wide_layer_open && state_.call_in_progress.active && state_.call_in_progress.show_roster &&
       (wide || state_.call_in_progress.mode != CallChromeMode::Minimized) &&
       !state_.call_in_progress.spotlight_stream.empty() && call_actions_.spotlight_grid) {
@@ -4218,6 +4219,9 @@ void ShellHost::Update(ui::Context* context) {
     ResizeComputerLinkPage(context);
   }
   if (previous != state_.layout_mode) {
+    if (previous == LayoutMode::Compact && state_.call_ring.active) {
+      StartRingTapGuard(); // the ring's card shows for the first time (the window widened, an iPad turned)
+    }
     OnLayoutModeChanged();
     SaveFocus();
     SyncLayout();

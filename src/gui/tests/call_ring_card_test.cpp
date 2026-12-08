@@ -738,6 +738,30 @@ TEST_F(CallRingCardTest, ATouchHeldAcrossAFullSyncLayoutIsLostNeverAnsweredLate)
   EXPECT_EQ(accepts_, 1) << "a tap with no rebuild answers once";
 }
 
+// Review nit: a card that appears through a layout switch (the window widened, an iPad turned) during a ring is a card
+// shown for the first time: its keys ignore presses for the guard's time.
+TEST_F(CallRingCardTest, ACardShownByALayoutSwitchDuringARingGetsTheGuard) {
+  context_->SetDimensions({390, 800});
+  host_.Update(context_);
+  Settle();
+  ASSERT_EQ(host_.State().layout_mode, LayoutMode::Compact) << "the premise: the phone layout";
+  StartRing();
+  Later(2000);
+  EXPECT_FALSE(ShellHostRingCardAccess::Guarded(host_));
+  context_->SetDimensions({1280, 800});
+  host_.Update(context_);
+  Settle();
+  ASSERT_NE(host_.State().layout_mode, LayoutMode::Compact);
+  ASSERT_NE(Card(), nullptr);
+  EXPECT_TRUE(ShellHostRingCardAccess::Guarded(host_)) << "the card just appeared";
+  EXPECT_TRUE(Card()->IsClassSet("call-card--locked"));
+  Click(Id("call-ring-accept"));
+  EXPECT_EQ(accepts_, 0);
+  PastTheGuard();
+  Click(Id("call-ring-accept"));
+  EXPECT_EQ(accepts_, 1);
+}
+
 // --- Covered pane tops ---------------------------------------------------------------------------------------------
 
 TEST_F(CallRingCardTest, WhileALayerIsOpenTheCardFloatsAtTheWindowsTopAndComesBackWhenItCloses) {

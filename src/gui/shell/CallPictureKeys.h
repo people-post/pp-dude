@@ -62,6 +62,8 @@ private:
   bool idle_ = false;
   bool attention_ = false;
   bool swallow_click_ = false;
+  /** The swallowed press was released: its click, if any, came in that release; the next frame forgets it (Tick). */
+  bool swallow_released_ = false;
   Clock::time_point due_{};
   /** When a move or a key last brought faded keys back (the wake guard runs from it). */
   bool woke_ = false;
