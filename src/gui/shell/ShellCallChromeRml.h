@@ -17,6 +17,10 @@ inline constexpr int kCallCardHeightDp = 100;
  * shrinks to kCallCardHeightDp.
  */
 inline constexpr int kCallCardConnectingHeightDp = 160;
+/** The floating cards: the ring card's distance from the window's top and bottom edge, and the gap between it and the
+ *  call's card under it (components.rcss .call-ring-float). */
+inline constexpr int kCallFloatEdgeDp = 12;
+inline constexpr int kCallFloatGapDp = 8;
 /** After the incoming-call card first shows, its answer / decline keys ignore clicks for this long (PinGateController's
  *  kChoiceTapGuard precedent): a click aimed at the page under it as the card slides in must not answer a call. */
 inline constexpr std::chrono::milliseconds kCallRingTapGuard{600};

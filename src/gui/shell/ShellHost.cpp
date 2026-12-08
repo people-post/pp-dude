@@ -859,6 +859,45 @@ int ShellHost::AskSideDrawerTopDp(const float layer_top_px, const float ratio) c
   return std::max(0, static_cast<int>(std::lround((bottom - layer_top_px) / ratio)));
 }
 
+bool ShellHost::PlaceFloatingCallCard(ui::ElementDocument* doc) {
+  ui::Element* mount = doc->GetElementById("shell-call-in-progress-mount");
+  if (!mount || !context_) {
+    return false;
+  }
+  ui::Element* under = mount->GetNumChildren() > 0 ? mount->GetChild(0) : nullptr;
+  ui::Element* ring = doc->GetElementById("call-ring-card");
+  const bool place = under && under->IsClassSet("call-ring-float--under-ring") && under->GetNumChildren() > 0 && ring;
+  bool over = false;
+  bool changed = false;
+  if (place) {
+    const float ratio =
+        context_->GetDensityIndependentPixelRatio() > 0.f ? context_->GetDensityIndependentPixelRatio() : 1.f;
+    const float mount_top = mount->GetAbsoluteOffset(ui::BoxArea::Border).y;
+    const float ring_bottom =
+        ring->GetAbsoluteOffset(ui::BoxArea::Border).y + ring->GetBox().GetSize(ui::BoxArea::Border).y;
+    const float card_dp = under->GetChild(0)->GetBox().GetSize(ui::BoxArea::Border).y / ratio;
+    const float mount_dp = mount->GetBox().GetSize(ui::BoxArea::Border).y / ratio;
+    float top_dp = (ring_bottom - mount_top) / ratio + static_cast<float>(kCallFloatGapDp);
+    if (mount_dp > 0.f && top_dp + card_dp + static_cast<float>(kCallFloatEdgeDp) > mount_dp) {
+      // Too short for both: the call's card at the window's bottom, over the ring's card where they meet.
+      top_dp =
+          std::max(static_cast<float>(kCallFloatEdgeDp), mount_dp - card_dp - static_cast<float>(kCallFloatEdgeDp));
+      over = true;
+    }
+    const std::string top = std::to_string(static_cast<int>(std::lround(top_dp))) + "dp";
+    if (under->GetAttribute<ui::String>("placed-top", "") != top.c_str()) {
+      under->SetAttribute("placed-top", top.c_str());
+      under->SetProperty("top", top.c_str());
+      changed = true;
+    }
+  }
+  if (mount->IsClassSet("shell-call-chrome-mount--over-ring") != over) {
+    mount->SetClass("shell-call-chrome-mount--over-ring", over);
+    changed = true;
+  }
+  return changed;
+}
+
 void ShellHost::ClearTabContext(const bool keep_compact_chat) {
   if (!keep_compact_chat) {
     state_.primary_pane_key.clear();
@@ -4549,6 +4588,10 @@ void ShellHost::NotifyFrameEnd(ui::Context* context) {
   // The slot's call cards follow the main pane's width as laid out; a new form is laid out next frame.
   if (state_.layout_mode != LayoutMode::Compact && (state_.call_ring.active || state_.call_in_progress.active) &&
       context->GetNumDocuments() > 0 && ApplyCallCardFits(context->GetDocument(0), true)) {
+    delay_sec = 0.0;
+  }
+  // The floating call card under the floating ring card: placed from the ring card's box as laid out.
+  if (context->GetNumDocuments() > 0 && PlaceFloatingCallCard(context->GetDocument(0))) {
     delay_sec = 0.0;
   }
 

@@ -520,6 +520,10 @@ private:
    * fits' classes on the slot's two mounts; true when a fit changed (one more frame lays the card out in its new form).
    */
   bool ApplyCallCardFits(ui::ElementDocument* doc, bool measure);
+  /** Second review, finding 3: the floating call card under the floating ring card is placed from the ring card's box
+   *  (kCallFloatGapDp under it); in a window too short for both, at the window's bottom with its mount over the ring's.
+   *  True when something moved (one more frame). */
+  bool PlaceFloatingCallCard(ui::ElementDocument* doc);
   /** The photo preview (#shell-photo-mount, z 56, over the ring's 53) is up. */
   bool PhotoViewerOpen() const;
   /** ApplyCallChromeSnapshot's steps after the copy: what ShellHost derives from the call (video, the picture keys'

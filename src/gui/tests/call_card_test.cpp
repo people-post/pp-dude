@@ -1807,6 +1807,66 @@ TEST_P(CallCardBothFloatTest, TheCallCardSitsUnderTheRingCardWithMuteAndEndReach
 
 INSTANTIATE_TEST_SUITE_P(PushedPageOrNoSlot, CallCardBothFloatTest, testing::Bool());
 
+// Second review, finding 3: the call's card goes under the ring's card by the ring card's box, not a guessed number.
+// The ring card is the same height at every wide width and in its three-key video form, and the call's card sits 8dp
+// under it. A window too short for both (the desktop has no minimum window height) keeps End inside it and clickable:
+// the call's card goes to the window's bottom, over the ring's card where they meet (a live microphone's hang-up wins).
+class CallCardUnderRingTest : public CallCardTest {
+protected:
+  void BothFloat(const bool video_ring) {
+    Show("contact_detail", NavTab::Contacts);
+    host_.PushTransient({.key = "blocked_people", .rml_path = "views/blocked_people.rml"});
+    Settle();
+    CallChromeSnapshot both = Call();
+    both.ring.active = true;
+    both.ring.call_id = "r2";
+    both.ring.conflict = true;
+    both.ring.phone_title = "Carol";
+    both.ring.video_allowed = video_ring;
+    Apply(both);
+    for (int i = 0; i < 3; ++i) {
+      host_.NotifyFrameEnd(context_);
+      Settle();
+    }
+  }
+};
+
+TEST_F(CallCardUnderRingTest, TheRingCardIsOneHeightAndTheCallCardSitsEightDpUnderIt) {
+  for (const int width : {780, 1024, 1280}) {
+    for (const bool video : {false, true}) {
+      SCOPED_TRACE(std::to_string(width) + (video ? " video" : " voice"));
+      context_->SetDimensions({width, 800});
+      BothFloat(video);
+      ASSERT_NE(Id("call-ring-card"), nullptr);
+      ASSERT_NE(Card(), nullptr);
+      EXPECT_FLOAT_EQ(BoxOf(Id("call-ring-card")).H(), static_cast<float>(kCallCardConnectingHeightDp));
+      EXPECT_NEAR(BoxOf(Card()).top - BoxOf(Id("call-ring-card")).bottom, 8.f, 0.5f);
+      host_.PopTransient();
+      End();
+    }
+  }
+}
+
+TEST_F(CallCardUnderRingTest, AWindowTooShortForBothKeepsEndInsideAndClickable) {
+  for (const int height : {280, 230, 200}) {
+    SCOPED_TRACE(height);
+    context_->SetDimensions({1280, height});
+    BothFloat(false);
+    ui::Element* end = Id("call-live-end");
+    ASSERT_NE(end, nullptr);
+    const Box b = BoxOf(end);
+    EXPECT_GE(b.top, 0.f);
+    EXPECT_LE(b.bottom, static_cast<float>(height)) << "End inside the window";
+    EXPECT_TRUE(Reachable(end)) << "and on top";
+    EXPECT_TRUE(Reachable(Id("call-live-mute")));
+    const int leaves = leaves_;
+    Click(end);
+    EXPECT_EQ(leaves_, leaves + 1);
+    host_.PopTransient();
+    End();
+  }
+}
+
 // Review item 6: a group VOICE call on the desktop shows each person's state again. In the call's chat a row of the
 // people's cards (the roster cards the picture's grid and the old full-window view have) sits under the call's card: the
 // person whose phone took the audio has the "Stepped away" pill and is dimmed, the one nothing comes from has the

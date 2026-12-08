@@ -7586,10 +7586,16 @@ call-video-tile {
   margin: 0;
 }
 
-/* A ring during a call while both float: the call's card directly under the ring's card (12dp from the top, 160dp tall
-   in every form, then an 8dp gap), never under it. */
+/* A ring during a call while both float: the call's card directly under the ring's card, never under it. This is the
+   first frame's place (12dp + the ring card's kCallCardConnectingHeightDp + 8dp); after each layout ShellHost
+   (PlaceFloatingCallCard) sets it from the ring card's measured box, and in a window too short for both puts the call's
+   card at the window's bottom with its mount over the ring's (a live microphone's hang-up stays clickable). */
 .call-ring-float--under-ring {
   top: 180dp;
+}
+
+.shell-call-chrome-mount--bar.shell-call-chrome-mount--over-ring {
+  z-index: 54; /* over the ring's mount (53), under the PIN gate (55) */
 }
 
 .call-card-text {
