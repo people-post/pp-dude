@@ -248,6 +248,10 @@ void AppendHints(std::ostringstream& out) {
          "{{call_in_progress_status_hint}}</p>";
   out << "<p class=\"call-phone-hint\" data-if=\"call_in_progress_status_hint == '' && "
          "call_in_progress_quality_hint != ''\">{{call_in_progress_quality_hint}}</p>";
+  // The camera is on but the network holds our video back: the others see none of it (as the desktop's card says).
+  out << "<p class=\"call-phone-hint\" data-if=\"call_in_progress_video_paused && call_in_progress_status_hint == '' "
+         "&& call_in_progress_quality_hint == ''\">"
+      << Tr("call.card.video_paused") << "</p>";
   out << "<p class=\"call-phone-debug\" data-if=\"call_in_progress_show_debug_subtitle\">"
          "{{call_in_progress_debug_subtitle}}</p>";
 }

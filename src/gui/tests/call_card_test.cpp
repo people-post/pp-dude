@@ -2746,6 +2746,42 @@ TEST_F(CallCardTest, OurVideoPausedByTheNetworkIsSaidOnThePictureAndTheCameraKey
   }
 }
 
+// Review item 7: the phone keeps its camera key once offered (shared with the desktop), so while the path cannot carry
+// video the user may turn the camera on and see the self-view with every frame held back. The phone's call page says
+// so too, in its hint line, as the desktop's card and picture do; it goes when the video goes out again.
+TEST_F(CallCardTest, OnThePhoneOurVideoHeldBackIsSaidOnTheCallPage) {
+  host_.State().layout_mode = LayoutMode::Compact;
+  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.SelectNavTab(NavTab::Home);
+  host_.SyncLayout();
+  Settle();
+  const auto paused_note_shown = [this]() {
+    for (ui::Element* hint : ShownIn(Id("call-phone-page"), "call-phone-hint")) {
+      if (std::string(hint->GetInnerRML().c_str()).find("can't see your video") != std::string::npos) {
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const char* what : {"1:1 video", "voice", "group"}) {
+    SCOPED_TRACE(what);
+    CallChromeSnapshot call = std::string(what) == "group" ? GroupOf(3, 3) : Call("t1", std::string(what) != "voice");
+    call.in_progress.camera_on = true;
+    Apply(call);
+    ASSERT_NE(Id("call-phone-page"), nullptr);
+    EXPECT_FALSE(paused_note_shown()) << "nothing held back";
+    call.in_progress.video_paused = true;
+    host_.ApplyCallChromeSnapshot(call, CallChromeUpdate::DirtyOnly);
+    Settle();
+    EXPECT_TRUE(paused_note_shown()) << "held back: the page says so";
+    call.in_progress.video_paused = false;
+    host_.ApplyCallChromeSnapshot(call, CallChromeUpdate::DirtyOnly);
+    Settle();
+    EXPECT_FALSE(paused_note_shown()) << "sent again: the note goes";
+    End();
+  }
+}
+
 // --- How a peer's frame sits in its tile (device screenshot 2026-12-02: an upright iPhone, its face cropped) --------
 
 std::string FitOf(ui::Element* tile) {

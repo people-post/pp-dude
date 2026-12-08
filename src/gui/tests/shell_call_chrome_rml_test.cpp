@@ -202,7 +202,8 @@ TEST(ShellCallChromeRmlTest, ThePhoneRingPageMarkupIsUnchangedByteForByte) {
 // page, a group page, a video page and the chip (FNV-1a of the markup; the values were taken from the code before step C,
 // which was also compared with today's over 1728 phone states). Changed on purpose once since: the voice and the 1:1
 // video pages put the connection pill on the timer's row (device screenshot 2026-12-02); the group page and the chip
-// kept theirs.
+// kept theirs. And once more: the three pages' hint lines say when the network holds our video back (review item 7,
+// one more hint line, 212 bytes); the chip is unchanged.
 TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByte) {
   ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
   LocalizationService::Instance().SetPreferredLanguage("en");
@@ -220,12 +221,12 @@ TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByt
   chip.call_in_progress.mode = CallChromeMode::Minimized;
   const std::string markups[] = {CallInProgressRml(voice), CallInProgressRml(group), CallInProgressRml(video),
                                  CallInProgressRml(chip)};
-  EXPECT_EQ(markups[0].size(), 5774u);
-  EXPECT_EQ(Fnv(markups[0]), 9664397111521300503ull);
-  EXPECT_EQ(markups[1].size(), 8034u);
-  EXPECT_EQ(Fnv(markups[1]), 7052968182347411335ull);
-  EXPECT_EQ(markups[2].size(), 6314u);
-  EXPECT_EQ(Fnv(markups[2]), 2721847762877905593ull);
+  EXPECT_EQ(markups[0].size(), 5986u);
+  EXPECT_EQ(Fnv(markups[0]), 11701760211633920321ull);
+  EXPECT_EQ(markups[1].size(), 8246u);
+  EXPECT_EQ(Fnv(markups[1]), 13335682170366888509ull);
+  EXPECT_EQ(markups[2].size(), 6526u);
+  EXPECT_EQ(Fnv(markups[2]), 14009243674076384715ull);
   EXPECT_EQ(markups[3].size(), 2059u);
   EXPECT_EQ(Fnv(markups[3]), 17107853565059271447ull);
 }
