@@ -162,7 +162,7 @@ CallChromeUpdate ClassifyCallChromeUpdate(const CallChromeLayer& synced, const C
       synced.in_call_debug_subtitle != next.in_call_debug_subtitle ||
       synced.in_call_speaking != next.in_call_speaking || synced.in_call_card_status != next.in_call_card_status ||
       synced.in_call_card_note != next.in_call_card_note || synced.in_call_card_dim != next.in_call_card_dim ||
-      synced.in_call_video_paused != next.in_call_video_paused; // one bound note (review F6(d))
+      synced.in_call_video_paused != next.in_call_video_paused; // one bound note
   if (parts_changed) {
     return CallChromeUpdate::PartsOnly; // the meters' variables go too when they changed
   }
@@ -172,9 +172,9 @@ CallChromeUpdate ClassifyCallChromeUpdate(const CallChromeLayer& synced, const C
       synced.in_call_mic_hint != next.in_call_mic_hint || synced.in_call_peer_hint != next.in_call_peer_hint;
   if (levels_changed) {
     // Meters existed only in the desktop's Expanded bar without a roster: elsewhere a level change is invisible, and
-    // pushing it re-laid the whole call screen every frame (B146). That bar is gone (DEV/PLAN-desktop-call-ui.md C) and
+    // pushing it re-laid the whole call screen every frame (B146). That bar is gone and
     // no markup binds the meters now (`meters_drawn` false): a level change is no update at all, not a LevelsOnly that
-    // ran the whole ApplyCallChromeSnapshot every frame for four unbound variables (review F6(a)).
+    // ran the whole ApplyCallChromeSnapshot every frame for four unbound variables.
     const bool meters_on_screen = next.meters_drawn && next.in_call_active &&
                                   next.in_call_mode == CallChromeMode::Expanded && !next.in_call_show_roster &&
                                   !next.phone; // the phone page has no meters

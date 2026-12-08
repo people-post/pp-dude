@@ -7,7 +7,7 @@
 namespace pbr {
 namespace {
 
-// The desktop in-call card's one status line and the plain sentence under it (DEV/PLAN-desktop-call-ui.md C-1): before
+// The desktop in-call card's one status line and the plain sentence under it: before
 // connect the current step; connected "Connected · 02:14" and how it got through; on hold / reconnecting the reason, the
 // avatar dimmed. Never a technical word: the keys below are the only ones it gives.
 

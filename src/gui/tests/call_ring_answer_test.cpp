@@ -1,4 +1,4 @@
-// DEV/PLAN-desktop-call-ui.md B: what answering a ring does on the desktop. The ring carries the chat it belongs to; a
+// What answering a ring does on the desktop. The ring carries the chat it belongs to; a
 // call that was answered closes the open layers and opens that chat, once and in that order; nothing else (a decline, a
 // ring with no chat, a call nobody answered, the phone's full-screen call page) moves anything. CallController only fills
 // the field and makes the two calls; the decisions are the presenter's.

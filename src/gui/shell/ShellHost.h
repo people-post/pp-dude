@@ -269,7 +269,7 @@ public:
   /** The call page's content height in dp (window less the status bar and the bottom inset); 0 before a window exists. */
   int CallPageHeightDp() const;
   /**
-   * The call's picture is on screen, so its frames are worth copying and uploading (DEV/PLAN-desktop-call-ui.md C-2):
+   * The call's picture is on screen, so its frames are worth copying and uploading:
    * the phone, always; the wide layout, while the picture fills the window, or is in the call's chat (its main pane)
    * and not collapsed.
    */
@@ -338,13 +338,13 @@ public:
   void SetOnCompactChatShownAgain(std::function<void()> callback);
   void SetOnLayoutModeChanged(std::function<void(LayoutMode mode)> callback);
   /**
-   * The chats a ring / a call belongs to, or the call's running time, or the layout changed (DEV/PLAN-desktop-call-ui.md
-   * step E): the Chats list marks its rows again (ChatController::OnCallRowsChanged). Not fired for the level meters and
-   * the other call updates that leave those alone.
+   * The chats a ring / a call belongs to, or the call's running time, or the layout changed: the Chats list marks its
+   * rows again (ChatController::OnCallRowsChanged). Not fired for the level meters and the other call updates that
+   * leave those alone.
    */
   void SetOnCallRowsChanged(std::function<void()> callback);
   /**
-   * The wide layout's call's running time ticked (review F6(e)): the call row's one text is rewritten
+   * The wide layout's call's running time ticked: the call row's one text is rewritten
    * (ChatController::OnCallClockChanged), no row is walked. Never on the phone layout (its list has no call marks).
    */
   void SetOnCallClockChanged(std::function<void()> callback);
@@ -459,7 +459,7 @@ private:
   void CallCardOpen(ui::Event& event);
   /** Wide in-call card / picture: "More" - add people, make a group, flip the camera (whichever the call offers). */
   void CallMore(ui::Event& event);
-  /** What CallMore offers: the folded keys first while the slot's card is folded (review F2), then More's own. */
+  /** What CallMore offers: the folded keys first while the slot's card is folded, then More's own. */
   std::vector<ContextMenuAction> CallMoreActions(const ui::Element* key);
   void CallDetails();
   void TitlebarMinimize();
@@ -515,7 +515,7 @@ private:
   /** What the current main pane's call slot holds now: CallSlotContentFor, or None while a pushed page covers it. */
   CallSlotContent CallSlotContentNow() const;
   /**
-   * Review F2: the slot's cards follow the main pane's width (CallCardFitFor): `measure` reads the pane's laid-out
+   * The slot's cards follow the main pane's width (CallCardFitFor): `measure` reads the pane's laid-out
    * width (after a layout: NotifyFrameEnd), else the last one is used (a mount, before its first layout). Sets the
    * fits' classes on the slot's two mounts; true when a fit changed (one more frame lays the card out in its new form).
    */
@@ -684,7 +684,7 @@ private:
   std::string ring_card_markup_;
   /** The wide call slot's card / picture as last mounted ("" none), and what the slot was to hold then. */
   std::string live_slot_markup_;
-  /** Review F2: the main pane's width (dp) as last laid out (0: not yet), and the slot's cards' forms. */
+  /** The main pane's width (dp) as last laid out (0: not yet), and the slot's cards' forms. */
   float call_pane_dp_ = 0.f;
   CallCardFit ring_card_fit_ = CallCardFit::Full;
   CallCardFit live_card_fit_ = CallCardFit::Full;
@@ -706,7 +706,7 @@ private:
   std::string end_guard_call_;
   /** The wide call picture's fading keys (on the ring guard's clock, which tests drive). */
   CallPictureKeys picture_keys_{[this]() { return RingGuardNow(); }, [this]() { return context_; }};
-  /** Review F5: a press on a call key held across a rebuild of the key still clicks it on release. */
+  /** A press on a call key held across a rebuild of the key still clicks it on release. */
   CallKeyPress call_key_press_{[this]() { return RingGuardNow(); },
                                [this](const std::string& key_id) { return CallKeyCard(key_id); }};
   /** #166: a call chrome remount kept the minimised chip as it was (a drag still owned it): rebuild once it settles. */
@@ -781,7 +781,7 @@ private:
   std::string call_rows_key_;
   /** The call's running time on_call_clock_changed_ last fired for ("" none). */
   std::string call_clock_key_;
-  /** The open chat as the frame loop last saw it during a wide call (review F6(b)). */
+  /** The open chat as the frame loop last saw it during a wide call. */
   std::string call_open_chat_seen_;
   std::function<void(int, bool)> on_sidebar_changed_;
   std::function<void(int)> on_auxiliary_width_changed_;

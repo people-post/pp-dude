@@ -2126,7 +2126,7 @@ void ChatController::OnCallRowsChanged() {
 }
 
 void ChatController::OnCallClockChanged() {
-  // The clock: one text, no walk of the rows (review F6(e)).
+  // The clock: one text, no walk of the rows.
   (void)ApplySessionCallClock(shell_.call_row_text, CallRowInputs(ChromeSnapshot()));
 }
 

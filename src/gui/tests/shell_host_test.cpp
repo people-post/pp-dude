@@ -410,7 +410,7 @@ TEST(ShellHostTest, TheChromeSnapshotSaysWhetherALayerIsOverTheChat) {
   ring.call_ring.active = true;
   EXPECT_TRUE(ProjectShellChromeSnapshot(ring).layer_over_chat);
 
-  // The wide layout's call is its card and its chat's picture (DEV/PLAN-desktop-call-ui.md C): the chat stays usable,
+  // The wide layout's call is its card and its chat's picture: the chat stays usable,
   // except while the picture fills the window.
   ShellState call = wide;
   call.call_in_progress.active = true;
@@ -1205,7 +1205,7 @@ TEST(ShellHostFailedPageTest, UnderTheKeptPageALayerIsTheTopNotACall) {
   EXPECT_EQ(ShellInterruption::Top(state), InterruptionKind::OverlayLayer);
   state.call_in_progress.failed_kept = false;
   EXPECT_EQ(ShellInterruption::Top(state), InterruptionKind::OverlayLayer)
-      << "the desktop: a layer over a call going on is the top (DEV/PLAN-desktop-call-ui.md C)";
+      << "the desktop: a layer over a call going on is the top";
   state.layout_mode = LayoutMode::Compact;
   EXPECT_EQ(ShellInterruption::Top(state), InterruptionKind::LiveSessionOn) << "the phone: a call going on, as before";
 }

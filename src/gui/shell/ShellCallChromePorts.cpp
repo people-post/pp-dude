@@ -13,7 +13,7 @@ ShellCallChromePorts MakeShellCallChromePorts(ShellHost& shell) {
   ports.call_page_height_dp = [&shell]() { return shell.CallPageHeightDp(); };
   ports.close_all_layers = [&shell]() {
     shell.CloseAllLayers();
-    // The pushed pages too (review F1): on the wide layout one fills the window over the chat about to open.
+    // The pushed pages too: on the wide layout one fills the window over the chat about to open.
     while (!shell.State().transient_stack.empty()) {
       shell.PopTransient();
     }

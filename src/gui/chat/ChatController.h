@@ -144,7 +144,7 @@ public:
   /**
    * The call chrome changed which chat a ring or a call belongs to, or ticked its clock, or the layout changed (wired
    * from ShellHost::SetOnCallRowsChanged): the Chats list rows of those chats are marked again, the others untouched.
-   * The clock rewrites one text and dirties only it. DEV/PLAN-desktop-call-ui.md step E.
+   * The clock rewrites one text and dirties only it.
    */
   void OnCallRowsChanged();
   /** The call's clock ticked (ShellHost::SetOnCallClockChanged): the call row's one text, no walk of the rows. */

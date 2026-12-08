@@ -1,4 +1,4 @@
-// DEV/PLAN-desktop-call-ui.md step B, through the real ShellHost on the real window document and stylesheets (the wide
+// The desktop's incoming-call card, through the real ShellHost on the real window document and stylesheets (the wide
 // layout, 1280 x 800): the incoming-call card sits in the current main pane's call slot, pushing the page down, takes no
 // focus, ignores clicks for the first 600 ms, floats at the window's top while the pane's top is covered, and leaves the
 // phone's ring page alone. Measured from boxes, as chat_wide_layout_test does.
@@ -581,7 +581,7 @@ TEST_F(CallRingCardTest, TheKeysAreNotRebuiltWhenWhatTheCardSaysChanges) {
   EXPECT_EQ(accepts_, 1) << "pressed before the change, released after it: one click";
 }
 
-// Review F5 (red line 3): a full SyncLayout rebuilds the pane and the card in its slot. A press on Accept or Decline
+// A full SyncLayout rebuilds the pane and the card in its slot. A press on Accept or Decline
 // held across one still answers / declines on release, once; and the tap guard still holds: a press in its first
 // 600 ms does nothing, rebuilt or not.
 TEST_F(CallRingCardTest, APressHeldAcrossAFullSyncLayoutStillAnswersOnceAndTheGuardStillHolds) {
@@ -865,7 +865,7 @@ TEST_F(CallRingCardTest, APicturePreviewOpenedWhileARingIsUpIsNotMountedAndTheCa
   EXPECT_EQ(Id("shell-photo-mount")->GetNumChildren(), 0);
 }
 
-// Review F1 (red line 2): a pushed page (Blocked people, Groups, a contact) fills the window at z 30, over the pane's
+// A pushed page (Blocked people, Groups, a contact) fills the window at z 30, over the pane's
 // slot. A ring arriving under one floats at the window's top over the page and can be answered or declined; popped,
 // the card is back in the pane, the ring and its tap guard as they were.
 TEST_F(CallRingCardTest, ARingUnderAPushedPageFloatsOverItAndComesBackWhenItIsPopped) {
@@ -1149,7 +1149,7 @@ TEST_F(CallRingCardTest, AGuestNoticeOrAPriceTakesTheStepsPlaceAndStaysInsideThe
   EXPECT_FLOAT_EQ(BoxOf(Card()).H(), static_cast<float>(kCallCardConnectingHeightDp));
 }
 
-// The card in the slot follows the PANE's width (review F2, CallCardFitFor): the pair while the pane has room for it
+// The card in the slot follows the PANE's width (CallCardFitFor): the pair while the pane has room for it
 // beside the words and the keys, else no avatars (then icon-only keys, then the folded form: CallCardWidthTest). A video
 // ring (three keys) is the widest case. The floating form has the whole window's width (up to its own maximum), takes
 // no fit and keeps the pair. Widest first: narrowing takes effect at once (widening waits for a margin, the hysteresis).

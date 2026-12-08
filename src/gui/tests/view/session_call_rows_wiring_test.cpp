@@ -1,4 +1,4 @@
-// DEV/PLAN-desktop-call-ui.md step E: ChatController cannot be built in a view test, so the wiring from the shell's call
+// The Chats list during a call: ChatController cannot be built in a view test, so the wiring from the shell's call
 // chrome to the Chats list is read from the source (as NewsReaderWiringTest does): deleting one of these calls fails
 // here. The decisions themselves are SessionCallRowsTest, the rendering is SessionCallListTest, the shell's side is in
 // call_card_test.cpp.
@@ -52,7 +52,7 @@ TEST(SessionCallRowsWiringTest, TheAppBindsTheShellsCallRowsCallbackToTheChatCon
   const std::string app = ReadFile("src/app/Application.cpp");
   ASSERT_FALSE(app.empty());
   EXPECT_NE(app.find("shell.SetOnCallRowsChanged([&chat]() { chat.OnCallRowsChanged(); });"), std::string::npos);
-  // Review F6(e): the clock goes to its own callback, which rewrites one text and walks no row.
+  // The clock goes to its own callback, which rewrites one text and walks no row.
   EXPECT_NE(app.find("shell.SetOnCallClockChanged([&chat]() { chat.OnCallClockChanged(); });"), std::string::npos);
   const std::string controller = ReadFile("src/gui/chat/ChatController.cpp");
   const size_t clock = controller.find("void ChatController::OnCallClockChanged()");

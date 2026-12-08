@@ -103,7 +103,7 @@ void CallPictureKeys::OnDetach(ui::Element* element) {
 void CallPictureKeys::Remounted(const bool on_screen) {
   on_screen_ = on_screen;
   // Shown again - also on a picture the remount left in place with its idle class (the same markup): SetIdle writes
-  // the class with the state, so the two never part (review F3: invisible keys that acted).
+  // the class with the state, so the two never part (invisible keys that acted).
   SetIdle(false);
   swallow_click_ = false;
   swallow_released_ = false;

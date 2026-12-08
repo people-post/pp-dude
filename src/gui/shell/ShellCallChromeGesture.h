@@ -20,8 +20,8 @@ class ElementDocument;
 namespace pbr {
 
 /**
- * The phone's call chrome gestures (V031; the wide layout's card and picture have keys only, DEV/PLAN-desktop-call-ui.md
- * C). ShellHost attaches Immersive for the full call page (in both open modes) and Minimized for the chip.
+ * The phone's call chrome gestures (V031; the wide layout's card and picture have keys only). ShellHost attaches
+ * Immersive for the full call page (in both open modes) and Minimized for the chip.
  *
  * Immersive: pull down on non-button chrome, or pull down in roster at scroll top → on_expand (the phone shrinks the
  * call to its chip). Not over the phone group page's members (grid, spotlight, strip): a drag there never changes the

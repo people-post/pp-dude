@@ -2220,12 +2220,11 @@ select selectbox option {
   transform-origin: 57.8% 70.4%;
 }
 
-/* Actions (AiDotModel::IdleLengthMs; the mockups' motions, DEV/ui-mockups/mascot-v1.html, mascot-v2.html,
-   mascot-compare.html): one run each, started and ended by a class; between them nothing animates, so the app draws
-   nothing for the dot. The mockup loops each state; here an action plays its loop once or twice, and particles that
-   loop out of step there (arcs, dots, bars, z's, hearts) start later or have their phase baked in, so each one starts
-   and ends invisible within the action. C and D (calm) use the mockup's smaller, slower variants. Every keyframe list
-   starts and ends at rest. */
+/* Actions (AiDotModel::IdleLengthMs; the mockups' motions): one run each, started and ended by a class; between them
+   nothing animates, so the app draws nothing for the dot. The mockup loops each state; here an action plays its loop
+   once or twice, and particles that loop out of step there (arcs, dots, bars, z's, hearts) start later or have their
+   phase baked in, so each one starts and ends invisible within the action. C and D (calm) use the mockup's smaller,
+   slower variants. Every keyframe list starts and ends at rest. */
 
 /* Sway: rocks side to side. */
 @keyframes ai-dot-sway {
@@ -3341,7 +3340,7 @@ select selectbox option {
   display: none;
 }
 
-/* The weekend looks (DEV/ui-mockups/mascot-weekend.html; classes `ai-dot--look-e/f/g` from the shell dot's binding and
+/* The weekend looks (classes `ai-dot--look-e/f/g` from the shell dot's binding and
    ShellHomeMascot). They are the face looks (not calm) with their own motions where the mockup has them, and the same
    lengths as AiDotModel, except G (Sunday), whose slower actions are AiDotModel::kTalkSlowMs, kWaveSlowMs, kFiveSlowMs,
    kHappySlowMs, kPokeSlowMs and kFloatSlowMs. The mockup's endless loops (E's sway, G's breathing, the pompom, the steam)
@@ -6175,7 +6174,7 @@ call-video-tile {
   margin-top: 2dp;
 }
 
-/* The group's tiles in the call's picture (DEV/PLAN-desktop-call-ui.md D; mockup "群视频"): every tile the same size, a
+/* The group's tiles in the call's picture (mockup "群视频"): every tile the same size, a
    person with no picture a tile with the round avatar and the name. The name is under the picture (the theme's own
    label colour sits on the card, not on a camera). The grid cell's padding is the gap; whoever speaks has the lit edge
    (colors.rcss.tmpl, .shell-call-peer-card--speaking). */
@@ -7512,7 +7511,7 @@ call-video-tile {
   line-height: 20dp;
 }
 
-/* ---- The wide layout's call cards (DEV/PLAN-desktop-call-ui.md B; mockup call-desktop-2026-12-02) ----------------------
+/* ---- The wide layout's call cards (mockup call-desktop-2026-12-02) ----------------------
    The slot is the cards' place at the top of a main pane, in the page's flow: no height while empty, and the card
    (fixed height: kCallCardHeightDp, the incoming-call card and the connecting card kCallCardConnectingHeightDp) pushes
    what is under it down. Its own material hides what scrolls under it (the
@@ -7752,7 +7751,7 @@ call-video-tile {
   flex-direction: column;
 }
 
-/* ---- The wide layout's in-call card (DEV/PLAN-desktop-call-ui.md C-1; mockup call-desktop-2026-12-02, "已连接") ----
+/* ---- The wide layout's in-call card (mockup call-desktop-2026-12-02, "已连接") ----
    The ring card's frame and height (.call-card, kCallCardHeightDp), its own avatar and keys. The keys are the last to
    give way: in a narrow main pane the text goes first, then the avatar, then the keys narrow to their minimum, so End
    (the right-most, the one red key) is always on the card. A click on the blank area opens the call's chat. */
@@ -8045,7 +8044,7 @@ call-video-tile {
   text-overflow: ellipsis;
 }
 
-/* ---- The call's picture (DEV/PLAN-desktop-call-ui.md C-2; mockup "视频通话") -------------------------------------------
+/* ---- The call's picture (mockup "视频通话") -------------------------------------------
    In the call's own chat, in place of the card: the slot takes two thirds of the chat column (header included) and
    gives way so that the transcript keeps kCallPictureReserveDp (a single-line composer bar with its margin, and two
    message rows; the composer floats over the transcript's bottom, so its growing never moves the picture). Filling the
@@ -8306,7 +8305,7 @@ call-video-tile {
   opacity: 1;
 }
 
-/* ---- The slot's cards in a narrow main pane (review F2) ----------------------------------------------------------------
+/* ---- The slot's cards in a narrow main pane ----------------------------------------------------------------
    The cards in a main pane's slot follow the PANE's width, not the window's: ShellHost measures the pane after each
    layout and sets these classes on the slot's mount (CallCardFitFor, with hysteresis; ShellCallChromeRml.h holds the
    widths they are computed from - change both together). A class, never a remount. Cumulative, in this order: the
@@ -9579,7 +9578,7 @@ input.checkbox {
   right: -4dp;
 }
 
-/* The Chats icon while a call rings or is on and another tab shows (DEV/PLAN-desktop-call-ui.md step E): a green dot on
+/* The Chats icon while a call rings or is on and another tab shows: a green dot on
    the icon's corner, ringed in the rail's colour. Colours: colors.rcss.tmpl. */
 .shell-nav-call-dot {
   position: absolute;

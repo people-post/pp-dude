@@ -14,7 +14,7 @@ inline constexpr int kSessionCallRinging = 1;
 inline constexpr int kSessionCallInCall = 2;
 
 /**
- * What the Chats list needs to know about the call (DEV/PLAN-desktop-call-ui.md step E): the chats a ring and a call
+ * What the Chats list needs to know about the call: the chats a ring and a call
  * belong to, read from the shell through ShellChromeSnapshot (the chat layer does not see the shell's state itself).
  * Only the wide layout marks rows; the phone's list never changes.
  */
@@ -59,7 +59,7 @@ SessionCallChange ApplySessionCalls(std::vector<SessionDisplayRow>& rows, ui::St
                                     const SessionCallInputs& inputs, bool dirty_list);
 
 /**
- * The call's clock ticked (review F6(e)): `call_row_text` rewritten from `inputs` and dirtied alone when it changed; no
+ * The call's clock ticked: `call_row_text` rewritten from `inputs` and dirtied alone when it changed; no
  * row is walked (which rows are marked has not changed: ShellHost tells that apart). True when it changed.
  */
 bool ApplySessionCallClock(ui::String& call_row_text, const SessionCallInputs& inputs);

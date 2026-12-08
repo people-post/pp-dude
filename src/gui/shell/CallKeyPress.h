@@ -16,7 +16,7 @@ class Event;
 namespace pbr {
 
 /**
- * Review F5 (no click on a call key is lost): the wide call cards live in the main panes, so a full SyncLayout (a layer
+ * No click on a call key is lost: the wide call cards live in the main panes, so a full SyncLayout (a layer
  * opening or closing, the side panel, a page change) rebuilds them, and a press that spans one used to lose its click -
  * the engine forgets a pressed element that is destroyed, so the release clicks nothing (the old "never full SyncLayout"
  * Accept bug). This listener on the shell document remembers which call key (a `button` whose id starts with "call-"

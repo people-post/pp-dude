@@ -1,8 +1,8 @@
-// DEV/PLAN-desktop-call-ui.md step C, through the real ShellHost on the real window document and stylesheets (the wide
-// layout): the in-call card in the current main pane's call slot (the call's chat under its header, every other page at
-// its top), the call's picture in the call's own chat (two thirds of the chat column, a reserve kept under it, collapsed /
-// filling the column / filling the window), the keys always on the card, Escape's order, and the phone left alone.
-// Measured from boxes, as chat_wide_layout_test and call_ring_card_test do.
+// The desktop's in-call card and picture, through the real ShellHost on the real window document and stylesheets (the
+// wide layout): the in-call card in the current main pane's call slot (the call's chat under its header, every other
+// page at its top), the call's picture in the call's own chat (two thirds of the chat column, a reserve kept under it,
+// collapsed / filling the column / filling the window), the keys always on the card, Escape's order, and the phone left
+// alone. Measured from boxes, as chat_wide_layout_test and call_ring_card_test do.
 #include "common/runtime/AppRuntime.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "foundation/platform/IAssetLocator.h"
@@ -1466,7 +1466,7 @@ TEST_F(CallCardTest, WithNoCallSlotTheCardFloatsAtTheWindowsTopWithItsHangUpKey)
   EXPECT_LT(BoxOf(Card()).top, 40.f) << "at the top of the window";
 }
 
-// Review F1 (red line 1): a pushed page (Blocked people, Groups, a contact) fills the window at z 30, over the main pane
+// A pushed page (Blocked people, Groups, a contact) fills the window at z 30, over the main pane
 // and its call slot. While it is up the card floats at the window's top in the root mount (z 45, above the page) with
 // its hang-up key; popped, the card is back in the pane's slot. A video call in its own chat too: the picture under the
 // page is not mounted (no frames for it), the card floats.
@@ -1513,7 +1513,7 @@ TEST_F(CallCardTest, APushedPageFloatsTheCardWithItsHangUpOverItAndPoppingPutsIt
   }
 }
 
-// Review F5 (red line 3): a full SyncLayout (a layer opening or closing, the side panel, a page change) rebuilds every
+// A full SyncLayout (a layer opening or closing, the side panel, a page change) rebuilds every
 // pane and so the call cards in them. A press on End held across one still ends the call on release, exactly once;
 // so does a press on a key of the floating card and of the picture.
 TEST_F(CallCardTest, APressOnEndHeldAcrossAFullSyncLayoutStillEndsTheCallOnce) {
@@ -1576,7 +1576,7 @@ TEST_F(CallCardTest, OnlyAReleaseOnTheSameKeyClicksAndNeverTwice) {
   EXPECT_EQ(leaves_, 1) << "no rebuild: the engine's own click, once";
 }
 
-// Second review: the duplicate guard of a rebuilt press covers the engine's click of that one release only. A later
+// The duplicate guard of a rebuilt press covers the engine's click of that one release only. A later
 // independent click on the same key (the keyboard, a programmatic Click) is a click of its own and is not swallowed.
 TEST_F(CallCardTest, ARebuiltPressClicksOnceAndALaterIndependentClickOnTheSameKeyStillFires) {
   Show("chat");
@@ -1596,7 +1596,7 @@ TEST_F(CallCardTest, ARebuiltPressClicksOnceAndALaterIndependentClickOnTheSameKe
   EXPECT_EQ(leaves_, 2) << "an independent click is not a duplicate";
 }
 
-// Second review: only a left release completes a press whose key was rebuilt; another button's release, or a second
+// Only a left release completes a press whose key was rebuilt; another button's release, or a second
 // press, cancels it.
 TEST_F(CallCardTest, OnlyALeftReleaseCompletesARebuiltPress) {
   Show("chat");
@@ -1949,12 +1949,12 @@ TEST_F(CallCardTest, AVideoCallWithNoChatOffersShowVideoStraightToTheFullWindow)
   EXPECT_EQ(host_.State().call_picture, CallPicture::FillWindow);
   ASSERT_NE(Id("call-window-picture"), nullptr);
   EXPECT_NE(Id("call-window-remote"), nullptr);
-  // A voice call with no chat has nothing to show (the key is there for a camera coming on, hidden: review F4).
+  // A voice call with no chat has nothing to show (the key is there for a camera coming on, hidden).
   Apply(Call("", /*video=*/false, "c2"));
   EXPECT_TRUE(Id("call-live-show-video") == nullptr || !Id("call-live-show-video")->IsVisible(true));
 }
 
-// Review F4: whether the call has video is bound, not written into the card's markup. A guest in a group (no chat here,
+// Whether the call has video is bound, not written into the card's markup. A guest in a group (no chat here,
 // so the card is never the picture and the slot's content never changes): someone's camera coming on shows Show video
 // and the status line's camera icon with no other event and no remount; going off hides them again.
 TEST_F(CallCardTest, AGuestsCardOffersShowVideoAsSoonAsACameraComesOnAndNotAfterItGoesOff) {
@@ -2048,7 +2048,7 @@ TEST_F(CallCardTest, OnThePhoneLayoutThereIsNoCardAndNoPicture) {
   EXPECT_TRUE(host_.CallPictureOnScreen()) << "the phone page always draws its tiles";
 }
 
-// Step E (DEV/PLAN-desktop-call-ui.md): what the call marks outside the cards: the Chats list's rows (a callback the
+// What the call marks outside the cards: the Chats list's rows (a callback the
 // app binds to ChatController), the Chats icon's green dot, the status bar's one sentence.
 CallChromeSnapshot RingFor(const char* thread, const bool video = false) {
   CallChromeSnapshot snapshot;
@@ -2085,7 +2085,7 @@ TEST_F(CallCardTest, TheChatsListIsToldWhenTheRingOrTheCallOrItsClockChangesAndO
   int clock = 0;
   host_.SetOnCallClockChanged([&clock]() { ++clock; });
   host_.ApplyCallChromeSnapshot(tick, CallChromeUpdate::PartsOnly);
-  EXPECT_EQ(told, 4) << "the clock does not walk the rows (review F6(e))";
+  EXPECT_EQ(told, 4) << "the clock does not walk the rows";
   EXPECT_EQ(clock, 1) << "it rewrites the call row's one text";
   CallChromeSnapshot meter = tick;
   meter.in_progress.mic_level = 3;
@@ -2098,7 +2098,7 @@ TEST_F(CallCardTest, TheChatsListIsToldWhenTheRingOrTheCallOrItsClockChangesAndO
   host_.SetOnCallClockChanged({});
 }
 
-// Review F6(e): the phone's Chats list has no call marks: its call's clock ticking walks no row and tells no one.
+// The phone's Chats list has no call marks: its call's clock ticking walks no row and tells no one.
 TEST_F(CallCardTest, OnThePhoneTheCallsClockTellsTheChatsListNothing) {
   host_.State().layout_mode = LayoutMode::Compact;
   ShellLayout::SyncLayoutModeString(host_.State());
@@ -2122,7 +2122,7 @@ TEST_F(CallCardTest, OnThePhoneTheCallsClockTellsTheChatsListNothing) {
   host_.SetOnCallClockChanged({});
 }
 
-// Review F6(b): the open chat changing with nothing else (a chat opened straight through the messaging layer, as an AI
+// The open chat changing with nothing else (a chat opened straight through the messaging layer, as an AI
 // tool or a restore does) moves the call's picture at the next frame, not at the next call update.
 TEST_F(CallCardTest, TheOpenChatChangingAloneMovesThePictureAtTheNextFrame) {
   PaneHeight(776.f);
@@ -2371,7 +2371,7 @@ TEST_F(CallPictureKeysTest, ASwallowedPressReleasedOffTheKeyDoesNotEatALaterClic
   EXPECT_EQ(mutes_, 1) << "a later click is its own";
 }
 
-// Review F3: a remount that leaves the picture in place (the same markup) must not leave its faded class behind while
+// A remount that leaves the picture in place (the same markup) must not leave its faded class behind while
 // the keys' state says they show: the class and the state are one. After it the keys show; a move keeps them shown;
 // faded again, a first click only brings them back.
 TEST_F(CallPictureKeysTest, ARemountWithTheSameMarkupLeavesNoInvisibleKeyThatActs) {
@@ -2808,7 +2808,7 @@ TEST_F(CallCardFlappingPathTest, AfterTheCameraGoesOffAFlappingPathRebuildsNoKey
   EXPECT_EQ(UiCostCounters::Instance().TakeAndReset().chrome_force_frames_remount, 0) << "no remount once settled";
 }
 
-// Review F6(c): CallMediaFrame is shared, so the phone's camera key also stays once offered while video is allowed,
+// CallMediaFrame is shared, so the phone's camera key also stays once offered while video is allowed,
 // instead of coming and going with the path's per-frame pressure: the same fix, intended for the phone too (a key that
 // vanishes under the finger is the bug). Pinned on the phone's call page.
 TEST_F(CallCardFlappingPathTest, OnThePhoneTooTheCameraKeyStaysWhileThePathFlaps) {
@@ -3061,7 +3061,7 @@ TEST_F(CallCardTest, OnThePhonesCallPagesTheConnectionPillSitsOnTheTimersRowRigh
   }
 }
 
-// --- Review F2: the keys at every main-pane width ------------------------------------------------------------------
+// --- The keys at every main-pane width ------------------------------------------------------------------
 // The main pane can be 420dp (the list at its widest in the narrowest wide window) and 240dp with the side panel open
 // (wide.rcss). Whatever the width, End and Mute (a call) and Decline and the answers (a ring) are wholly on the card,
 // inside the pane, and take a click. The cards follow the PANE's width, not the window's: ShellHost measures the pane
@@ -3296,7 +3296,7 @@ TEST_F(CallCardWidthTest, AFoldedCardsMoreHoldsTheFoldedKeys) {
       << "what folded, in the keys' order, then More's own";
 }
 
-// Second review: the fold is remembered while the slot holds the card; a pushed page (the card floats) or the picture
+// The fold is remembered while the slot holds the card; a pushed page (the card floats) or the picture
 // filling the window empties the slot and the old Folded stayed, so the card that is showing those keys listed them in
 // More again. The menu follows the card whose key is opened, and a slot that empties forgets the fold.
 TEST_F(CallCardWidthTest, AMoreOnAFloatingOrFullWindowCardNeverRepeatsTheKeysItShows) {

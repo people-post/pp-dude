@@ -287,7 +287,7 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
 
   shell.SetOnCompactChatShownAgain([&chat]() { chat.OnCompactChatShownAgain(); });
 
-  // The Chats list marks the rows of the chats a ring / a call belongs to (the wide layout; DEV/PLAN-desktop-call-ui.md E).
+  // The Chats list marks the rows of the chats a ring / a call belongs to (the wide layout).
   shell.SetOnCallRowsChanged([&chat]() { chat.OnCallRowsChanged(); });
   shell.SetOnCallClockChanged([&chat]() { chat.OnCallClockChanged(); });
 

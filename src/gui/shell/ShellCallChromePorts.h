@@ -34,7 +34,7 @@ struct ShellCallChromePorts {
    *  the desktop does before it opens the call's chat (nothing left over it). */
   std::function<void()> close_all_layers;
   /** The call's picture is on screen (ShellHost::CallPictureOnScreen; the phone: always). Unset: true. Frames are copied
-   *  and uploaded only then (DEV/PLAN-desktop-call-ui.md C-2). */
+   *  and uploaded only then. */
   std::function<bool()> call_picture_on_screen;
   /** The group tiles in view (ShellHost::CallVisiblePeerStreams): only their frames are copied (step D). Unset / nullopt:
    *  every stream. */

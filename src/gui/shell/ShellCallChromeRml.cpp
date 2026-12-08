@@ -832,7 +832,7 @@ std::string CallPhoneRml(const ShellState& state) {
 void AppendLivePairPath(std::ostringstream& out, bool inbound); // the connecting card's path (below)
 
 /**
- * The wide layout's incoming-call card (DEV/PLAN-desktop-call-ui.md B; mockup call-desktop-2026-12-02, "来电"): the
+ * The wide layout's incoming-call card (mockup call-desktop-2026-12-02, "来电"): the
  * connecting card's tall form (kCallCardConnectingHeightDp), so answering does not move what is under it, and the phone's
  * ring page: our round avatar, the path with the phone's travelling dot running from the caller to us, theirs (a group:
  * its picture alone), their name, one line of what is calling, the three steps (the phone ring page's own, the current
@@ -1032,7 +1032,7 @@ bool CallHasMore(const CallInProgressState& call) {
  * connect), and End, the one red key, always the right-most (Cancel while it still rings the others, Leave in a group).
  * The kept failed page has nothing to mute: Call again and Close only.
  */
-/** The keys that fold into More when the pane is too narrow for them (review F2, CallCardFit::Folded). */
+/** The keys that fold into More when the pane is too narrow for them (CallCardFit::Folded). */
 constexpr const char* kFoldKey = "call-live-key--fold";
 
 /** A key AppendLiveKeys writes that a fit can fold into More. */
@@ -1158,9 +1158,10 @@ void AppendConnectingCardBody(std::ostringstream& out, const CallInProgressState
 }
 
 /**
- * The wide layout's in-call card (DEV/PLAN-desktop-call-ui.md C-1; mockup "已连接"): one row (kCallCardHeightDp), the round avatar (dimmed while the call waits), the name, one status line and the plain sentence
- * under it, and the keys. A click on its blank area opens the call's chat (ShellHost::CallCardOpen leaves a key's click
- * to the key). Every line is a bound value, so the clock ticking or the line changing never rebuilds a key.
+ * The wide layout's in-call card (mockup "已连接"): one row (kCallCardHeightDp), the round avatar (dimmed while the call
+ * waits), the name, one status line and the plain sentence under it, and the keys. A click on its blank area opens the
+ * call's chat (ShellHost::CallCardOpen leaves a key's click to the key). Every line is a bound value, so the clock
+ * ticking or the line changing never rebuilds a key.
  */
 void AppendLiveCard(std::ostringstream& out, const CallInProgressState& call, const bool show_video_key) {
   // Before connect: the taller card (kCallCardConnectingHeightDp). The story starting or ending remounts the call chrome
@@ -1184,7 +1185,7 @@ void AppendLiveCard(std::ostringstream& out, const CallInProgressState& call, co
   // The phone line's warning (a hold that does not end, audio that does not play): the same amber triangle.
   out << "<span class=\"call-status-warn call-live-status-warn\" data-if=\"call_in_progress_subtitle_warning\"><svg "
          "src=\"../icons/v2/alert-triangle.svg\" width=\"14\" height=\"14\"></svg></span>";
-  // Bound (review F4): a camera coming on or going off needs no remount.
+  // Bound: a camera coming on or going off needs no remount.
   out << "<svg class=\"call-live-status-video\" src=\"../icons/video.svg\" width=\"14\" height=\"14\" "
          "crop-to-content=\"true\" data-if=\"call_in_progress_has_video\"></svg>";
   out << "<p class=\"call-card-line\">{{call_in_progress_card_status}}</p></div>";
@@ -1203,7 +1204,7 @@ void AppendPictureToggle(std::ostringstream& out, const char* id, const char* ev
 }
 
 /**
- * The call's picture (DEV/PLAN-desktop-call-ui.md C-2; mockup "视频通话"): a 1:1 call, their camera filling it (cropped,
+ * The call's picture (mockup "视频通话"): a 1:1 call, their camera filling it (cropped,
  * or the whole frame: a double tap toggles, as the full-window layer did - V069), ours small in a corner, their round avatar in the middle while their camera is off; a group, the
  * people's cards as the full-window grid had them (and its spotlight with a strip). Over it: the name with the status
  * line top left, the toggles top right, the keys along the bottom on a see-through strip. `window`: it fills the window
@@ -1397,7 +1398,7 @@ bool CallShowsVideoKey(const ShellState& state, const bool in_call_chat) {
 
 namespace {
 
-// Review F2: the widths the RCSS gives the slot's cards (components.rcss, "The wide layout's call cards" and the fit
+// The widths the RCSS gives the slot's cards (components.rcss, "The wide layout's call cards" and the fit
 // rules after "The call's picture"). Tests measure the cards at and around every edge these give.
 constexpr int kCardChromeDp = 32 + 36 + 2; // .call-card margins (16 + 16), padding (18 + 18), border (1 + 1)
 constexpr int kCardGapDp = 12;             // between the avatars, the words and the keys

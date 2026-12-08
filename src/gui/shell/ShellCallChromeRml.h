@@ -8,7 +8,7 @@
 
 namespace pbr {
 
-/** The fixed height (dp) of the wide layout's in-call card once connected (DEV/PLAN-desktop-call-ui.md C). */
+/** The fixed height (dp) of the wide layout's in-call card once connected. */
 inline constexpr int kCallCardHeightDp = 100;
 /**
  * The height of the wide layout's incoming-call card and of the in-call card before connect (mockup call-desktop-2026-12-02,
@@ -59,7 +59,7 @@ bool CallRingCardCovered(const ShellState& state, bool photo_viewer_open);
  */
 bool CallPaneCoveredByPage(const ShellState& state);
 /**
- * Wide layout, the call's picture in its chat (DEV/PLAN-desktop-call-ui.md C-2): two thirds of the chat column (header
+ * Wide layout, the call's picture in its chat: two thirds of the chat column (header
  * included), never so tall that less than kCallPictureReserveDp is left under it for the transcript and the composer
  * (a single-line composer bar with its margin, and two message rows). The composer growing over more lines does not
  * move it (the reserve is a constant, not the composer measured). The RCSS does the sizing (components.rcss, "The
@@ -78,7 +78,7 @@ int CallPictureHeightDp(int pane_height_dp);
 inline constexpr int kCallChatStripWidthDp = 320;
 
 /**
- * The group's tile grid in the call's picture (DEV/PLAN-desktop-call-ui.md D) for `others` people besides us: 2 -> 2
+ * The group's tile grid in the call's picture for `others` people besides us: 2 -> 2
  * columns, 3-4 -> 2, 5-6 -> 3, 7-8 -> 4, more -> 4 with extra rows. `rows_fit`: how many rows share the area's height,
  * 1 for a single row (sized as two, centred), 2 for two rows, else 3 (ten to twelve others fill it with three rows, and
  * still more rows scroll). One other: one column (the tile is not squeezed to half the width of a lonely call).
@@ -109,13 +109,13 @@ bool CallPictureFillsWindow(const ShellState& state);
 std::string CallLiveSlotRml(const ShellState& state, bool in_call_chat);
 /** Where the in-call card has a Show video key (written into the markup): the call's own chat with its picture
  *  collapsed, or a call with no chat here (its picture's only place is the full window). The key shows while the call
- *  has video (bound: `call_in_progress_has_video`, review F4). */
+ *  has video (bound: `call_in_progress_has_video`). */
 bool CallVideoKeyPlace(const ShellState& state, bool in_call_chat);
 /** The Show video key is on the card and shown now: CallVideoKeyPlace and CallHasVideo. */
 bool CallShowsVideoKey(const ShellState& state, bool in_call_chat);
 
 /**
- * Review F2: the wide call cards in a main pane's slot follow the PANE's width, not the window's (the main pane can be
+ * The wide call cards in a main pane's slot follow the PANE's width, not the window's (the main pane can be
  * 420dp, or 240dp with the side panel open: wide.rcss). As it narrows they give way in this order - the avatars (the
  * pair, the caller's, ours), then the keys' words (icon-only keys, still 44dp targets), then the secondary keys fold
  * into More (Show video, Speaker, Camera, Add people, More's own items; a video ring's voice answer becomes a small

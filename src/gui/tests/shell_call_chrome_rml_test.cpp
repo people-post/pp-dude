@@ -42,7 +42,7 @@ TEST(ShellCallChromeRmlTest, ARingingCallOffersItsAnswers) {
   EXPECT_TRUE(Has(rml, "data-model=\"window\""));
 }
 
-// --- DEV/PLAN-desktop-call-ui.md B: the wide layout's incoming-call card ------------------------------------------------
+// --- The wide layout's incoming-call card ---------------------------------------------------------------------------
 
 namespace {
 
@@ -660,7 +660,7 @@ TEST(ShellCallChromeRmlTest, WithNoCallSlotTheWideCardFloatsAtTheWindowsTop) {
 
 // "More" holds make a group and flip the camera; it is on the card only when one of them is offered. Add people is
 // its own key (the phone's person-plus), never inside More. (The overflow key that shows only while a narrow pane folds
-// the secondary keys - review F2 - is another key, "call-live-overflow", hidden by the RCSS otherwise.)
+// the secondary keys is another key, "call-live-overflow", hidden by the RCSS otherwise.)
 TEST(ShellCallChromeRmlTest, TheWideCardsMoreKeyIsThereOnlyWithSomethingInIt) {
   const char* const more_key = "id=\"call-live-more\"";
   ShellState state = WideCall();

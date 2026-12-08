@@ -157,7 +157,7 @@ TEST(CallChromeSyncTest, MicLevelOnlyIsLevelsOnlyWhileMetersShow) {
   EXPECT_EQ(pbr::ClassifyCallChromeUpdate(synced, next), pbr::CallChromeUpdate::LevelsOnly);
 }
 
-// Review F6(a): no markup draws the meters any more (the desktop's Expanded bar that had them is gone, the phone page
+// No markup draws the meters any more (the desktop's Expanded bar that had them is gone, the phone page
 // never had them), so a 1:1 desktop call's level change - every frame - is no update at all, not a LevelsOnly that
 // ran the whole ApplyCallChromeSnapshot for four unbound variables.
 TEST(CallChromeSyncTest, ALevelChangeIsNoUpdateWhileNoMarkupDrawsTheMeters) {
@@ -173,7 +173,7 @@ TEST(CallChromeSyncTest, ALevelChangeIsNoUpdateWhileNoMarkupDrawsTheMeters) {
   EXPECT_EQ(pbr::ClassifyCallChromeUpdate(synced, next), pbr::CallChromeUpdate::None);
 }
 
-// Review F6(d): our video paused by the network is one bound note (the picture's chip): a part, dirtied alone, not a
+// Our video paused by the network is one bound note (the picture's chip): a part, dirtied alone, not a
 // DirtyOnly that re-dirties every call variable.
 TEST(CallChromeSyncTest, OurVideoPausedIsAPartDirtiedAlone) {
   pbr::CallChromeLayer synced;

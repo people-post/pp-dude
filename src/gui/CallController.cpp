@@ -1509,7 +1509,7 @@ void CallController::RenderAnswering(const CallScreen& screen, const CallMediaSc
   in_call_.thread_id = screen.thread_id.c_str();
   // The answer's story from here ("You answered", setting up the encrypted line), in the layout the call will keep: a
   // group's grid from the start, so it does not flash the 1:1 page first. The phone page and the desktop's call card
-  // (DEV/PLAN-desktop-call-ui.md C-1: its line is the current step) both tell it.
+  // (its line is the current step) both tell it.
   in_call_.show_roster = screen.ring_group;
   if (screen.ring_group) {
     in_call_.title = screen.ring_video ? Tr("call.title.group_video").c_str() : Tr("call.title.group_voice").c_str();
@@ -1856,7 +1856,7 @@ void CallController::OpenCallChat() {
 }
 
 void CallController::OpenChatOfAnswered(const std::string& answered_call_id, const std::string& thread_id) {
-  // The desktop's call lives in the chat it belongs to (DEV/PLAN-desktop-call-ui.md B): a call answered opens it, over
+  // The desktop's call lives in the chat it belongs to: a call answered opens it, over
   // nothing left open (another chat's picture-send layer must not end up sending into this one). The phone's call page
   // is full screen and stays as it is. Nothing answered, or no chat for this call (a guest in a group this device has no
   // chat for): nothing moves.
@@ -2751,7 +2751,7 @@ void CallController::ApplyCardLine(const CallMediaScreen& frame) {
       if (in_call.card_status.empty()) {
         in_call.card_status = in_call.subtitle;
       }
-      // The taller card's three rows (DEV/PLAN-desktop-call-ui.md, mockup "接通中"): which steps, which is current.
+      // The taller card's three rows (mockup "接通中"): which steps, which is current.
       const CallCardSteps rows = DecideCallCardSteps(count, in_call.story_stage);
       ui::String* const card_rows[] = {&in_call.card_step1, &in_call.card_step2, &in_call.card_step3};
       for (int i = 0; i < 3; ++i) {

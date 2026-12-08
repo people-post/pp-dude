@@ -454,7 +454,7 @@ inline const char* CallChromeModeName(CallChromeMode mode) {
 }
 
 /**
- * Wide layout: how big the call's picture is (DEV/PLAN-desktop-call-ui.md C-2). It lives in the call's own chat, two
+ * Wide layout: how big the call's picture is. It lives in the call's own chat, two
  * thirds of the chat column by default; collapsed to the in-call card alone; filling the chat column (the transcript and
  * the composer go); or filling the window. Kept by ShellHost, back to TwoThirds with each new call.
  */
@@ -471,7 +471,7 @@ struct CallInProgressState {
   /** The chat this call belongs to (the 1:1 chat, the group's chat); empty: the device has none (a guest in a group it
    *  has no chat for). Wide layout: the call's picture lives in that chat and a click on the card opens it. Never bound. */
   ui::String thread_id;
-  /** Wide layout's in-call card (DEV/PLAN-desktop-call-ui.md C-1): its one status line, the plain sentence under it and
+  /** Wide layout's in-call card: its one status line, the plain sentence under it and
    *  whether its avatar is dimmed (the call waits: on hold, reconnecting). Decided by CallCardLine; bound. */
   ui::String card_status;
   ui::String card_note;
@@ -531,10 +531,10 @@ struct CallInProgressState {
   bool minimized_tucked = false;
   int participant_count = 0;
   /** Either side's camera is on or coming (CallHasVideo), set by ShellHost on each apply and bound (the wide card's
-   *  Show video key and status icon): a camera coming on needs no remount (review F4). */
+   *  Show video key and status icon): a camera coming on needs no remount. */
   bool has_video = false;
   /**
-   * The wide layout's group tiles (DEV/PLAN-desktop-call-ui.md D), set by ShellHost from the roster: the columns, and how
+   * The wide layout's group tiles, set by ShellHost from the roster: the columns, and how
    * many rows share the area's height (more rows scroll). Bound; see CallGridShapeFor.
    */
   int grid_cols = 2;
@@ -663,7 +663,7 @@ struct NavBadgeState {
   int contacts_unread = 0;
   ui::String sessions_unread_display;
   ui::String contacts_unread_display;
-  /** Wide layout (DEV/PLAN-desktop-call-ui.md step E): a ring or a call is up and another tab than Chats shows, so the
+  /** Wide layout: a ring or a call is up and another tab than Chats shows, so the
    *  Chats icon wears a green dot. Set by ShellHost alone (RefreshCallIndicators); BadgeAggregator's copies leave it. */
   bool sessions_call = false;
 };

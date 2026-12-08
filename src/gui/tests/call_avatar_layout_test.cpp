@@ -219,7 +219,7 @@ ShellState PhonePage(const bool roster) {
   return state;
 }
 
-/** The wide layout's picture in the call's chat (DEV/PLAN-desktop-call-ui.md C-2): the desktop's roster cards are there. */
+/** The wide layout's picture in the call's chat: the desktop's roster cards are there. */
 std::string DesktopPicture(const bool roster) {
   ShellState state = PhonePage(roster);
   state.layout_mode = LayoutMode::Expanded;

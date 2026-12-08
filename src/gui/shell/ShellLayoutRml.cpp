@@ -135,7 +135,7 @@ std::string ShellLayoutRml::CallSlotKey(const ShellState& state) {
 }
 
 std::string ShellLayoutRml::CallSlotRml(const std::string& key, const char* extra_class) {
-  // The ring's card on top, the call going on under it (a ring during a call shows both, DEV/PLAN-desktop-call-ui.md B).
+  // The ring's card on top, the call going on under it (a ring during a call shows both).
   return "<div class=\"shell-pane-call-slot" + std::string(extra_class) + "\" id=\"pane-call-slot-" + key +
          "\"><div class=\"shell-pane-call-ring\" id=\"pane-call-ring-" + key +
          "\"></div><div class=\"shell-pane-call-live\" id=\"pane-call-live-" + key + "\"></div></div>";

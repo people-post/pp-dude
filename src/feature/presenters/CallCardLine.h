@@ -6,7 +6,7 @@
 namespace pbr {
 
 /**
- * The wide layout's in-call card (DEV/PLAN-desktop-call-ui.md C-1): one status line and one plain sentence under it.
+ * The wide layout's in-call card: one status line and one plain sentence under it.
  * Step: before connect, the current connection step (the story's words). Live: connected, "Connected · 02:14" (a 1:1
  * call; "Video call · 02:14" with video) or the status line's own words (a group: "3 people · 02:14"). Reason: on hold,
  * reconnecting or any other words the status line says (they replace the line), the avatar dimmed while the call waits.

@@ -1,4 +1,4 @@
-// DEV/PLAN-desktop-call-ui.md step E, on the real Chats list (sidebar.rml, the real stylesheets, the real "shell"
+// The Chats list during a call, on the real Chats list (sidebar.rml, the real stylesheets, the real "shell"
 // model): a ringing row and an in-call row of the wide layout, what a change of the call does to the rows and the
 // scroll, the clock's tick touching one text, and the phone's rows left exactly as they were.
 #include "foundation/i18n/LocalizationService.h"

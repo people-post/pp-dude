@@ -188,7 +188,7 @@ TEST_F(CallVideoTilesTest, SomeoneNewOnTheSameStreamWithTheSameNumberIsStillShow
   EXPECT_TRUE(roster[1].has_remote_video);
 }
 
-// DEV/PLAN-desktop-call-ui.md C-2: the desktop's picture not on screen (another page, collapsed): the rows still learn
+// The desktop's picture not on screen (another page, collapsed): the rows still learn
 // whose camera is live, but no frame is copied out of the engine or handed to a tile; back on screen, they are again.
 TEST_F(CallVideoTilesTest, RosterFramesAreNotCopiedWhileThePictureIsNotOnScreen) {
   media.streams = {{21, 3}, {22, 4}};
@@ -204,7 +204,7 @@ TEST_F(CallVideoTilesTest, RosterFramesAreNotCopiedWhileThePictureIsNotOnScreen)
   EXPECT_EQ(tiles.HeldSeq(CallVideoTileKind::Peer, 21), 3u);
 }
 
-// DEV/PLAN-desktop-call-ui.md D: of the group's tiles only those in view are copied. A tile out of view keeps what it
+// The desktop's group picture: of its tiles only those in view are copied. A tile out of view keeps what it
 // holds (and its stream stays live); coming back, its newer frame is copied.
 TEST_F(CallVideoTilesTest, OnlyTheTilesInViewAreCopied) {
   media.streams = {{21, 3}, {22, 4}, {23, 5}};

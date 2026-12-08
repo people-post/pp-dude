@@ -1,4 +1,4 @@
-// DEV/PLAN-desktop-call-ui.md step E: the Chats list rows of the wide layout say which chat a ring or a call belongs to
+// The Chats list rows of the wide layout say which chat a ring or a call belongs to
 // ("Incoming · voice call" / "In call 02:14"). The marks are decided here, apart from ChatController, from the chat ids
 // and the call's chat id only; a clock tick touches one row's text and nothing else.
 #include "foundation/i18n/LocalizationService.h"
@@ -160,7 +160,7 @@ TEST_F(SessionCallRowsTest, TheTimerChangeTouchesOnlyTheCallsRowAndNoStateRow) {
   EXPECT_TRUE(same.state_rows.empty());
 }
 
-// Review F6(e): the clock's own path rewrites the call row's one text and walks no row; the phone, a call with no chat
+// The clock's own path rewrites the call row's one text and walks no row; the phone, a call with no chat
 // and a list with no call row on screen get nothing.
 TEST_F(SessionCallRowsTest, TheClocksOwnPathRewritesTheOneTextAndWalksNoRow) {
   ui::String text = "In call 02:14";

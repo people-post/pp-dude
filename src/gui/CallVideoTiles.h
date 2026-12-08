@@ -72,7 +72,7 @@ CallVideoTilesShown SubmitCallVideoTiles(Media& media, CallVideoTileRenderer& ti
  * The roster's peer pictures: each live stream's frame is copied only when it is not the one its tile holds; the
  * tiles of streams no longer live are let go (RetainPeers), so a stream id taken by someone new starts from nothing.
  * Sets each row's has_remote_video. Returns the live streams. `on_screen` false (desktop: the call's picture is not on
- * screen, DEV/PLAN-desktop-call-ui.md C-2): the flags are set, nothing is copied or submitted. `visible` (the wide
+ * screen): the flags are set, nothing is copied or submitted. `visible` (the wide
  * layout's group tiles, step D): only the streams listed are copied; a tile scrolled out of the picture's area keeps
  * the frame it holds and is copied for again when it comes back (its HeldSeq is older than the engine's). Null: all.
  */

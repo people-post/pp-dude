@@ -26,7 +26,7 @@ struct AiDotScene {
 
 /**
  * A short action the dot plays (RCSS keyframes switched on by a class; nothing runs between them). The motions and
- * their particles are the mockups' (DEV/ui-mockups/mascot-v1.html, mascot-v2.html, mascot-compare.html):
+ * their particles are the mockups':
  * - Sway: rocks side to side. Blink. Look: the two bubbles glance at each other (the mockup's idle glance).
  * - Talk: the mouth opens and shuts (C: three equalizer bars; D: text lines write themselves), the partner nods.
  * - Shy: the front bubble leans away and peeks aside with its eyes half shut and pink cheeks, the partner ducks behind.
