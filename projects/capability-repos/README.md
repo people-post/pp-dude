@@ -22,6 +22,7 @@ they follow a two-axis layer model: audience layers and planes below thin produc
 | [DECISIONS.md](DECISIONS.md) | ADRs (CR001+) |
 | [PHASES.md](PHASES.md) | Ordering and checkboxes, with PRs |
 | [CURRENT_STATE.md](CURRENT_STATE.md) | Where we are, what is in flight, defaults taken |
+| [NETWORK_LAYERS.md](NETWORK_LAYERS.md) | **Proposal under review (2026-12-08):** the network layers' shape — pp-cpp-amp, pp-cpp-mesh, a records repo, core without the mesh, the protocol port — and a bottom-up work order with the fewest pins |
 
 ## Related
 

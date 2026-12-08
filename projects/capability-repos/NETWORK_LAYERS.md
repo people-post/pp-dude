@@ -1,0 +1,151 @@
+# Capability repos — the network layers (proposal)
+
+**Status:** Proposed 2026-12-08, under Hongwei's review; nothing here is decided or scheduled. When accepted it becomes
+a CR decision and the work goes into [PHASES.md](PHASES.md).  
+**Starting point:** three proposals that will not be merged — pp-cpp-amp
+[#63](https://github.com/people-post/pp-cpp-amp/pull/63) (what Amp gives a host), pp-cpp-mesh
+[#30](https://github.com/people-post/pp-cpp-mesh/pull/30) (what the mesh gives a host) and pp-cpp-core
+[#39](https://github.com/people-post/pp-cpp-core/pull/39) (core without the mesh host or Amp) — and the review of them
+(§ [What the review found](#what-the-review-found)).  
+**Aim:** each repo gives the one above it a small surface it owns, and never passes on another repo's internals; the
+work lands bottom up, **one repo finished before the next**, with as few pins and pin bumps as possible on the way.
+
+## The shape
+
+```
+ pp-dude      the app people use              pp-node   the program that serves others
+     │                                            │
+     ├──────────── pp-cpp-comms ──────────────────┤        pp-ledger (the chain)
+     │         conversations between people       │            │
+     │                                            │            │
+ pp-cpp-core  the person's world, no networking   │            │
+     │                                            │            │
+     │              pp-cpp-mesh ──────────────────┘            │
+     │        finding and reaching peers; node services        │
+     │                     │                                   │
+     │              pp-cpp-amp  ◄──────────────────────────────┘
+     │        a private conversation with one peer over UDP
+     │                     │
+  pp-cpp-mesh-types:  the words for peers and addresses, no sockets
+     │
+ pp-cpp-common, pp-cpp-crypto   the foundation: runtime, logging, keys
+```
+
+| Repo | What it is for | What it gives the layer above | What it must not do |
+|---|---|---|---|
+| **pp-cpp-common / pp-cpp-crypto** | The runtime, logging, JSON, keys and PeerIds | As today, plus `PublicAddress` (moved down from core and mesh) | Know about peers or networks |
+| **pp-cpp-mesh-types** (new) | The words everyone uses about peers: the phone book (`DirectoryHit`, `MeshNodeHit`, `IDirectoryClient`), address disclosure, hop candidates, relay scope, capability flags | Plain data types and interfaces | Open a socket, or link Amp |
+| **pp-cpp-amp** | A private, reliable conversation with one peer over UDP | A node, one driver, a dial, a channel, a snapshot, budgets (#63's six things) | Hand out its link, mux or session objects |
+| **pp-cpp-mesh** | Finding and reaching peers, and the services a node offers others (relay, hop, DHT, directory) | A node, a policy, a reach request, a **protocol port**, a snapshot, a lookup, operator counters, role presets | Hand out the Amp stack or its coordinators |
+| **pp-cpp-core** | The person's world without networking: account, people and contacts, payment, HTTP to providers | The capabilities apps and comms build on | Link the mesh or Amp |
+| **pp-cpp-comms** | Conversations between people: messaging, delivery, calls, live | Hubs and facades the apps compose | Reach below the mesh's protocol port |
+| **pp-ledger** | The chain: blocks, consensus, its RPC | A library whose network side is a protocol on whatever node hosts it | Need the mesh, or a host's Amp internals |
+| **pp-node** | The program a person runs to serve others: relay, mailbox, hop, DHT, directory, the ledger role; and its library of node services | Node services, shared with pp-dude's desktop node role | — |
+| **pp-dude** | The app people use: UI, AI, composing everything; owns the version set | — | Reach past the facades below it |
+
+## Five decisions the shape rests on
+
+1. **One protocol port.** The mesh offers a port per registered protocol id: open, bind, send, receive, closed, warm
+   and clear warm, each with a coded result. comms uses it for chat and calls; pp-ledger uses it for its RPC when
+   pp-node hosts it; standalone, pp-ledger gets the same port from its own Amp node. pp-ledger's `AmpHost` (today
+   `MeshRuntime&` and `PeerLinkManager.h` in an installed header) becomes "give me a port", hosted or not.
+2. **The mesh passes on only Amp's promised surface.** The port may name Amp's channel policy, channel session, link
+   handle and snapshot — the things #63 makes Amp's supported API — and nothing else of Amp. An Amp major then forces a
+   mesh major only when that promised surface changes.
+3. **Node services move into pp-node's library.** pp-dude already pins it (`pp::node`, `lib-v1.5.0`), so the reason #39
+   gave for keeping `NodeMeshServices` in core ("a second library both apps pin") does not hold. Core then needs no
+   mesh at all, and the `PpCoreNode` include-order build is not needed.
+4. **The shared records get a small repo of their own**, `pp-cpp-mesh-types` (#39's option A). The name is agreed
+   (Hongwei, 2026-12-08): it is what the target (`pp_mesh_types`), the headers (`mesh/types/…`) and the names
+   (`pp::mesh::`) already say, so no call site changes; `pp-cpp-peers` (clashes with core's `people_peers`) and
+   `pp-cpp-directory` (too narrow) were weighed. One new
+   pin, only for the repos that talk about peers; a phone-book change moves only them. Option B (a second target in
+   pp-cpp-common) adds no pin but moves the most widely shared one for every phone-book change (§ [Pins](#pins)).
+5. **Budgets: Amp has the brakes, the mesh knows the role, the app picks it.** Amp builds the limits (#63 step 4,
+   A-ADV-01/05/07); the mesh offers presets — phone, desktop, serving node; pp-node picks "serving node", pp-dude
+   "phone" or "desktop". A minor pin bump never changes a host's limits by surprise.
+
+## Rules across the repos
+
+- **The app owns the version set** (CR012). Each library's CI also builds against a published set known to work
+  together, the same versions the apps pin, so a library is not built in an app against versions its CI never ran
+  (today Amp's CI uses pp-cpp-common v1.2.1 and the mesh's v1.5.0, while every app runs v1.7.1).
+- **A public header shows its own repo's surface**, plus the promised surface of the layer directly below; never
+  another repo's internals.
+- **Majors land bottom up as a release train:** the new surface in a minor; every consumer moves to it and releases;
+  then the major removes the old; then each consumer bumps its pin once.
+- **Maintenance branches:** a library keeps a branch for any major that a supported app release still pins, and
+  security fixes go there too. Today the release branches (pp-dude `release/app-1.1`, pp-node `release/10.1`) pin Amp
+  v6.1.0, mesh v10.2.0, core v0.1.3 and pp-ledger `release/v1.8.1`, and no library repo has a branch.
+
+## Pins
+
+People-post libraries each repo pins today, and after the shape (pp-specs, test vectors only, left out):
+
+| Repo | Today | After | Change |
+|---|---|---|---|
+| pp-cpp-mesh-types | — | common | new |
+| pp-cpp-amp | common, crypto | common, crypto | — |
+| pp-cpp-mesh | common, crypto, amp | common, crypto, amp, mesh-types | +1 |
+| pp-cpp-core | common, crypto, amp, mesh | common, crypto, mesh-types | −1 |
+| pp-cpp-comms | common, crypto, amp, mesh, core, ui | common, crypto, mesh, mesh-types, core, ui | ±0 (Amp comes through the mesh) |
+| pp-ledger | common, crypto, amp, core (card, apps only) | the same | — |
+| pp-node | common, crypto, amp, mesh, core, ledger | + mesh-types | +1 |
+| pp-dude | common, crypto, amp, mesh, core, comms, node, ui, ledger | + mesh-types | +1 |
+
+A phone-book change then moves mesh-types and the five repos that pin it; pp-ledger, pp-cpp-amp and pp-cpp-crypto never
+see it. Under option B the same change moves pp-cpp-common, which all eight pin.
+
+## Work order, bottom up
+
+Each step finishes its repo (a tag) before the next starts; "bumps" are the pins that step moves. Steps 1–8 are
+source-compatible for everyone above; only step 9 removes anything.
+
+| Step | Repo | Work | Tag | Bumps |
+|---|---|---|---|---|
+| 1 | pp-cpp-common | `PublicAddress` moves in | minor | none yet (taken at each consumer's own step) |
+| 2 | pp-cpp-mesh-types | Created from the shared records in `pp_mesh_types`; headers stay `mesh/types/…`, names `pp::mesh::` | v1.0.0 | — |
+| 3 | pp-cpp-amp | #63 steps 1–4: mark the surface; the missing methods (`RemoteIdentity`, `BindChannel` on a handle, `ChannelState`, admission, counts, disclosure); one coded result; the budgets | v7.x | common |
+| 4 | pp-cpp-mesh | Links mesh-types (drops its own copy of the records); the protocol port; the host methods #30 lists plus those core and pp-node need (`RegisterEndpoint`, the wire version, what `NodeBootstrap`, `LedgerRole` and `RelayService` read); role presets; moves itself off Amp's escapes | v11.x | common, amp, mesh-types |
+| 5 | pp-node (library) | Takes node services from core (a copy first, so core can remove them in the next step); `LedgerRole` hands pp-ledger a port; `NodeMetrics` reads the operator snapshot | lib minor | mesh |
+| 6 | pp-cpp-core | `people_peers` links mesh-types; `PublicAddress` from common; node services removed; the Amp and mesh pins dropped | major | common, mesh-types (−amp, −mesh) |
+| 7 | pp-ledger | `AmpHost` becomes the port: hosted (pp-node gives it) or its own Amp node; off `Links()` / `WithLiveLink` / `FindLink` | lib major | amp |
+| 8 | pp-cpp-comms, then pp-node (app), then pp-dude | Onto the port and the host methods (`LiveLinkCoordinator`, `ConversationsHub`, `CallMediaPlane`, `ProductMesh`, `SessionMesh`, the probes); each bumps its pins once | minors | all, once each |
+| 9 | the majors | Amp v8 removes its escapes, then mesh v12 removes its pointers; the consumers, already off them since step 8, bump once each, bottom up | majors | amp, then mesh |
+
+Two places go upward on purpose: step 5 copies node services into pp-node before step 6 removes them from core, and
+step 7's hosted port needs pp-node to hand it over (pp-node's step 8). Both keep every intermediate set buildable.
+
+## What the review found
+
+From each repo's `main` on 2026-12-08 (grep), the inputs each step must cover:
+
+- **Amp's escapes** (`Links()`, `WithLiveLink`, `FindLink`, `PeerLink*`, `Mux()`) outside Amp and the mesh: pp-ledger
+  about 70 (`AmpLedgerServer`, `AmpLedgerTransport`, `LedgerAmpRuntime`, tests; the installed header
+  `include/ledger/network/AmpHost.h`), pp-cpp-comms (`LiveLinkCoordinator` 52 — the "pp-dude live link coordinator" of
+  #63 now lives here; `MeshDeliveryOrchestrator`, `PeerAccess`, `AmpDirectChatTransport`, tests), pp-node (probe and
+  load tools, `NodeMetrics`, `ledger_role_test`), pp-dude (the call probe harness, about 38; two wiring tests),
+  pp-cpp-core (`NodeMeshServices`: `Links().RegisterEndpoint`, `Links().SetAdvertisedNodeInfo` — both already on
+  `MeshRuntime`, so this can move today).
+- **The mesh host's pointers** (`Amp()`, `AmpDht()`, `AmpDirectory()`, the relay servers, `CircuitDeps()`,
+  `Reachability()`): pp-dude (`ProductMesh`, `SessionMesh`, tests), pp-cpp-comms (`CallMediaPlane`, `CallStack`,
+  `CallDirectPath`, `MessagingShellPorts`, `ConversationsHub` — #30 placed the last in pp-dude), pp-cpp-core
+  (`NodeMeshServices`, 13), pp-node (`main`, `NodeMetrics`, `NodeBootstrap`, `LedgerRole`, `RelayService`).
+- **A library on the node's runtime:** pp-node's ledger role passes pp-ledger `&mesh.Amp()->Runtime()`
+  (`LedgerRole.cpp`); neither proposal said what replaces it once `Amp()` goes (decision 1 above).
+- **Core and mesh disagreed:** #39 step 5 waited for register-endpoint and the wire version from the mesh host; #30's
+  list had neither (step 4 above adds them).
+- **Behaviour in a minor:** #63 step 4 turns the budgets and refusals on in `AmpStack::Create`; its direct callers
+  outside the mesh (pp-ledger's standalone runtime, pp-node's tools, pp-dude's call probe) change behaviour on a minor
+  bump (decision 5 above).
+- **Released apps:** the attack budgets (A-ADV-01, "required for production UDP") would land in Amp v7 while the
+  release branches run v6.1.0 (rules: maintenance branches).
+
+## Open for the review
+
+- **The port's exact shape**, and whether it lives in the mesh (decision 1) or in Amp with the mesh passing it on.
+- **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release
+  branches.
+- **The presets' values** for phone, desktop and serving node.
+- **Whether steps 3 and 4 also align each library's CI pins** to the apps' set (pp-cpp-common v1.7.1), or that waits
+  for the published tested set.

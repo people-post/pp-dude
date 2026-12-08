@@ -1,6 +1,6 @@
 # Capability repos — current state
 
-**Updated:** 2026-12-01  
+**Updated:** 2026-12-08  
 **Phase:** P0–P3 done; P4 (layered repos, CR027): pp-cpp-core and the pp-node repo created 2026-11-28; P5 (layers,
 CR029): moves 1 to 5 done (3e on `refactor/conversation-sessions`; move 4, 4a to 4d, on `refactor/live-sessions`);
 move 6 waits until posts need announcements
@@ -50,6 +50,10 @@ PHASES and in git.
    variables and secrets, its access to the `pp-node` image package). `release/node-10.0` stays here for a 10.0.x fix.
 7. **pp-specs** (CR025 step 2, started 2026-11-27): the vectors are there, tagged, and read at a pin. Left: the shared
    contracts and the cross-repo programs (this project included) move there.
+8. **The network layers (proposal, under Hongwei's review, 2026-12-08):** [NETWORK_LAYERS.md](NETWORK_LAYERS.md) —
+   what pp-cpp-amp, pp-cpp-mesh, a new `pp-cpp-mesh-types`, pp-cpp-core, pp-cpp-comms, pp-ledger and pp-node each give
+   the layer above, and a bottom-up order that finishes one repo before the next. From the proposals pp-cpp-amp #63,
+   pp-cpp-mesh #30 and pp-cpp-core #39 (not to be merged). Not scheduled until accepted.
 
 ## Defaults taken (owners may revisit)
 
