@@ -2,6 +2,7 @@
 // file, checked whole before anything in it is used; kept on disk; joined with the built-in looks; guarded against a
 // pack that crashes. No test here reaches the network: fetches go to a fake port.
 #include "gui/MascotPackController.h"
+#include "gui/MascotPackHttpSource.h"
 #include "gui/SettingsController.h"
 #include "gui/shell/MascotFigure.h"
 #include "gui/shell/MascotPack.h"
@@ -719,8 +720,8 @@ protected:
     std::error_code ec;
     fs::remove_all(dir_, ec); // the folder this test made
   }
-  MascotPackCache Cache() const { return MascotPackCache(dir_.string(), "prod"); }
-  fs::path CacheDir() const { return dir_ / "mascot" / "prod"; }
+  MascotPackCache Cache() const { return MascotPackCache(dir_.string(), Roots()); }
+  fs::path CacheDir() const { return dir_ / "mascot" / MascotPackAuthority(Roots()); }
   /** Stores a key list naming `sign-a`, and `payload` signed by it, as a fetch would. */
   void StoreSigned(const std::string& payload, const int64_t keep = 0) {
     ASSERT_TRUE(Cache().StoreKeys(KeyListFile(1)));
@@ -729,18 +730,37 @@ protected:
     ASSERT_TRUE(read.content) << read.detail;
     ASSERT_TRUE(Cache().Store(file, *read.content, keep));
   }
-  MascotPackRead Load() const { return Cache().Load(CheckWith(std::nullopt), Roots()); }
+  MascotPackRead Load() const { return Cache().Load(CheckWith(std::nullopt)); }
   fs::path dir_;
 };
 
-TEST_F(MascotPackDiskTest, EachBackendHasItsOwnCacheAndAnOddBackendKeyHasNone) {
+TEST(MascotPackAuthorityTest, TheIdIsAShortHashOfTheRootSetInAnyOrderAndNoneWithoutRoots) {
+  // BLAKE2b-256 of "AAAA\nBBBB\n" (sorted, each key followed by a newline), its first 16 hex digits.
+  EXPECT_EQ(MascotPackAuthority({"BBBB", "AAAA"}), "5f8ea7a88defb981");
+  EXPECT_EQ(MascotPackAuthority({"AAAA", "BBBB", "AAAA"}), "5f8ea7a88defb981") << "a key listed twice counts once";
+  EXPECT_EQ(MascotPackAuthority(Roots()), MascotPackAuthority({BackupRoot().public_b64, Root().public_b64}));
+  EXPECT_NE(MascotPackAuthority(Roots()), MascotPackAuthority({Root().public_b64}));
+  EXPECT_EQ(MascotPackAuthority({}), "");
+  EXPECT_EQ(MascotPackAuthority({""}), "") << "an empty slot is no root";
+}
+
+TEST_F(MascotPackDiskTest, TheCacheBelongsToTheRootSetThatSignedItAndWithoutRootsThereIsNone) {
   StoreSigned(Payload(3, {{}}));
+  EXPECT_EQ(Cache().Root(), (dir_ / "mascot" / MascotPackAuthority(Roots())).generic_string());
   EXPECT_TRUE(fs::exists(CacheDir() / "3" / "pack.json"));
-  EXPECT_EQ(MascotPackCache(dir_.string(), "staging").CurrentVersion(), 0) << "packs differ by environment";
-  EXPECT_FALSE(MascotPackCache(dir_.string(), "staging").Load(CheckWith(std::nullopt), Roots()).content);
-  EXPECT_TRUE(MascotPackCache(dir_.string(), "../prod").Root().empty());
-  EXPECT_TRUE(MascotPackCache(dir_.string(), "").Root().empty());
-  EXPECT_TRUE(MascotPackCache("", "prod").Root().empty());
+  // The same roots (any order): the same folder, whichever source carried the files.
+  const MascotPackCache reordered(dir_.string(), {BackupRoot().public_b64, Root().public_b64});
+  EXPECT_EQ(reordered.CurrentVersion(), 3);
+  EXPECT_TRUE(reordered.Load(CheckWith(std::nullopt)).content);
+  // Other roots (an app update that changed them): another authority, nothing of the old one is read.
+  const MascotPackCache other(dir_.string(), {Stranger().public_b64});
+  EXPECT_NE(other.Root(), Cache().Root());
+  EXPECT_EQ(other.CurrentVersion(), 0);
+  EXPECT_FALSE(other.Load(CheckWith(std::nullopt)).content);
+  // No roots (today's builds) or no data folder: no cache at all, nothing is read or written.
+  EXPECT_TRUE(MascotPackCache(dir_.string(), {}).Root().empty());
+  EXPECT_FALSE(MascotPackCache(dir_.string(), {}).SetLastAttemptUnix(kNow));
+  EXPECT_TRUE(MascotPackCache("", Roots()).Root().empty());
 }
 
 TEST_F(MascotPackDiskTest, APackIsStoredWholeAndLoadedThroughTheStoredKeyList) {
@@ -777,8 +797,6 @@ TEST_F(MascotPackDiskTest, AMissingOrChangedFileOrAKeyListThatNoLongerVerifiesRe
   EXPECT_FALSE(Load().content) << "missing";
   StoreSigned(Payload(4, {{}}));
   EXPECT_TRUE(Load().content);
-  // Roots that changed with an app update (the stored list is checked against the roots again).
-  EXPECT_EQ(Cache().Load(CheckWith(std::nullopt), {Stranger().public_b64}).refusal, MascotPackRefusal::Unsigned);
   // A key list that no longer names the pack's key (revoked) refuses the pack that loaded before.
   ASSERT_TRUE(Cache().StoreKeys(KeyListFile(2, {{.id = "sign-b", .key = &OtherSigner()}})));
   EXPECT_EQ(Load().refusal, MascotPackRefusal::Unsigned);
@@ -793,7 +811,6 @@ protected:
   void SetUp() override {
     MascotPackDiskTest::SetUp();
     AppRuntime::Initialize(AppRuntimeConfig{});
-    keys_.status = 200;
     keys_.body = KeyListFile(1);
   }
   void TearDown() override {
@@ -802,22 +819,32 @@ protected:
     AppRuntime::Shutdown();
     MascotPackDiskTest::TearDown();
   }
-  /** A controller over the test folder, its fetches answered from keys_ and served_ by path (no network). */
-  void StartController() {
+  /** A source answering from `keys` and `pack`, noting each question as "<name>:keys" / "<name>:pack" (no network). */
+  MascotPackSource TestSource(const std::string& name, const MascotPackFetch* keys, const MascotPackFetch* pack) {
+    MascotPackSource source;
+    source.name = name;
+    source.newest_key_list = [this, name, keys]() {
+      std::lock_guard lock(mutex_);
+      requests_.push_back(name + ":keys");
+      return *keys;
+    };
+    source.current_pack = [this, name, pack]() {
+      std::lock_guard lock(mutex_);
+      requests_.push_back(name + ":pack");
+      return *pack;
+    };
+    return source;
+  }
+  /** A controller over the test folder, its one source answering from keys_ and served_ (or `sources`). */
+  void StartController(std::vector<MascotPackSource> sources = {}) {
     controller_ = std::make_unique<MascotPackController>();
     controller_->SetClock([this]() { return now_; });
     controller_->SetJitterForTest(0);
     MascotPackController::Ports ports;
     ports.data_dir = dir_.string();
-    ports.backend = "prod";
-    ports.api_base = "https://api.example.test/api/relay/";
+    ports.sources = sources.empty() ? std::vector<MascotPackSource>{TestSource("home", &keys_, &served_)} : sources;
     ports.root_keys = Roots();
     ports.act_playing = [this]() { return act_playing_; };
-    ports.fetch = [this](const MascotPackRequest& request) {
-      std::lock_guard lock(mutex_);
-      requests_.push_back(request);
-      return request.url.ends_with(kMascotKeysPath) ? keys_ : served_;
-    };
     controller_->Start(std::move(ports));
     Settle();
   }
@@ -829,7 +856,6 @@ protected:
     ASSERT_FALSE(controller_->Busy());
   }
   void Serve(const std::string& payload, const TestKey& key = Signer(), const std::string& key_id = "sign-a") {
-    served_.status = 200;
     served_.body = SignedFile(payload, key, key_id);
   }
   /** Fetches now and waits for it. */
@@ -852,7 +878,7 @@ protected:
   std::unique_ptr<MascotPackController> controller_;
   MascotPackFetch keys_;
   MascotPackFetch served_;
-  std::vector<MascotPackRequest> requests_;
+  std::vector<std::string> requests_;
   std::mutex mutex_;
   int64_t now_ = kNow;
   bool act_playing_ = false;
@@ -865,46 +891,91 @@ TEST_F(MascotPackControllerTest, WithNoPackTheBuiltInLooksStay) {
   EXPECT_FALSE(controller_->GuardArmed());
 }
 
-TEST_F(MascotPackControllerTest, TheRequestsGoToTheSelectedBackendAndCarryOnlyAnAcceptHeader) {
-  const MascotPackRequest keys = MascotPackController::KeysRequest("https://api.example.test/api/relay/");
-  const MascotPackRequest pack = MascotPackController::PackRequest("https://api.example.test/api/relay");
-  EXPECT_EQ(keys.url, "https://api.example.test/api/relay/v1/mascot/keys");
-  EXPECT_EQ(pack.url, "https://api.example.test/api/relay/v1/mascot/packs");
+TEST(MascotPackHttpSourceTest, TheHomeAddressAnswersFromItsOwnPathsWithOnlyAnAcceptHeader) {
+  std::vector<MascotPackHttpRequest> gets;
+  MascotPackHttpResponse answer{.status = 200, .body = "bytes"};
+  const std::optional<MascotPackSource> source =
+      MascotPackHttpSource("https://api.example.test/api/relay/", [&](const MascotPackHttpRequest& request) {
+        gets.push_back(request);
+        return answer;
+      });
+  ASSERT_TRUE(source);
+  EXPECT_EQ(source->name, "home-http");
+  EXPECT_EQ(source->newest_key_list().body, std::optional<std::string>("bytes"));
+  answer = {.status = 404, .body = "not found"};
+  const MascotPackFetch missing = source->current_pack();
+  EXPECT_FALSE(missing.body) << "only a 200 is an answer";
+  EXPECT_EQ(missing.error, "status 404");
+  answer = {.status = 0, .error = "timed out"};
+  EXPECT_EQ(source->current_pack().error, "timed out");
+  ASSERT_EQ(gets.size(), 3u);
+  EXPECT_EQ(gets[0].url, "https://api.example.test/api/relay/v1/mascot/keys");
+  EXPECT_EQ(gets[1].url, "https://api.example.test/api/relay/v1/mascot/packs");
   const std::map<std::string, std::string> only_accept{{"Accept", "application/json"}};
-  EXPECT_EQ(keys.headers, only_accept) << "no token, cookie, account or device id, X-PP-Client or User-Agent";
-  EXPECT_EQ(pack.headers, only_accept);
-  EXPECT_EQ(pack.max_bytes, 512u * 1024u);
-  // What the controller really hands the HTTP port: the key list first, then the pack.
-  served_.status = 404;
+  for (const MascotPackHttpRequest& get : gets) {
+    EXPECT_EQ(get.headers, only_accept) << "no token, cookie, account or device id, X-PP-Client or User-Agent";
+    EXPECT_GT(get.timeout_s, 0);
+  }
+  EXPECT_EQ(gets[0].max_bytes, kMascotKeysMaxBytes);
+  EXPECT_EQ(gets[1].max_bytes, kMascotPackMaxBytes);
+  // No address (a backend without the service; the UI demo has no backend) or no transport: no source.
+  EXPECT_FALSE(MascotPackHttpSource("", [](const MascotPackHttpRequest&) { return MascotPackHttpResponse{}; }));
+  EXPECT_FALSE(MascotPackHttpSource("https://api.example.test", nullptr));
+}
+
+TEST_F(MascotPackControllerTest, TheControllerAsksItsSourceForTheKeyListThenThePack) {
+  served_.body.reset(); // the source has no pack now
   StartController();
   Fetch();
-  ASSERT_EQ(requests_.size(), 2u);
-  EXPECT_EQ(requests_[0].url, keys.url);
-  EXPECT_EQ(requests_[1].url, pack.url);
-  for (const MascotPackRequest& request : requests_) {
-    EXPECT_EQ(request.headers, only_accept);
-  }
+  EXPECT_EQ(requests_, (std::vector<std::string>{"home:keys", "home:pack"}));
   EXPECT_TRUE(fs::exists(CacheDir() / "keys.json")) << "the verified key list is stored";
 }
 
-TEST_F(MascotPackControllerTest, NoRootsOrNoBackendMeansNoFetchAtAll) {
+TEST_F(MascotPackControllerTest, SourcesAreAskedInOrderUntilOneAnswersWithWhatVerifies) {
+  // The first source has nothing; the second a key list and a pack: both taken from it.
+  MascotPackFetch none;
+  none.error = "status 503";
+  Serve(Payload(2, {{.id = "blue"}}));
+  StartController({TestSource("first", &none, &none), TestSource("second", &keys_, &served_)});
+  Fetch();
+  EXPECT_EQ(requests_, (std::vector<std::string>{"first:keys", "second:keys", "first:pack", "second:pack"}));
+  EXPECT_EQ(Cache().CurrentVersion(), 2);
+  // A first source answering with what does not verify (a stranger's list, a pack signed by no listed key) is passed
+  // over the same way; one that verifies ends the search (the later sources are not asked).
+  MascotPackFetch bad_keys;
+  bad_keys.body = KeyListFile(9, {{.id = "sign-b", .key = &OtherSigner()}}, Stranger());
+  MascotPackFetch bad_pack;
+  bad_pack.body = SignedFile(Payload(3, {{.id = "blue"}}), OtherSigner());
+  Serve(Payload(3, {{.id = "blue"}}));
+  requests_.clear();
+  StartController({TestSource("first", &bad_keys, &bad_pack), TestSource("second", &keys_, &served_),
+                   TestSource("third", &keys_, &served_)});
+  Fetch();
+  EXPECT_EQ(requests_, (std::vector<std::string>{"first:keys", "second:keys", "first:pack", "second:pack"}));
+  EXPECT_EQ(Cache().CurrentVersion(), 3);
+  EXPECT_EQ(Cache().LoadKeys()->list_version, 1);
+}
+
+TEST_F(MascotPackControllerTest, NoRootsOrNoSourceMeansNoFetchAtAll) {
   controller_ = std::make_unique<MascotPackController>();
   MascotPackController::Ports ports;
   ports.data_dir = dir_.string();
-  ports.backend = "prod";
-  ports.api_base = "https://api.example.test";
   ports.root_keys = {}; // the build's placeholders
-  ports.fetch = [](const MascotPackRequest&) {
+  MascotPackSource never;
+  never.name = "never";
+  never.newest_key_list = never.current_pack = []() {
     ADD_FAILURE() << "nothing is fetched without a root";
     return MascotPackFetch{};
   };
+  ports.sources = {never};
   controller_->Start(ports);
   Settle();
   EXPECT_FALSE(controller_->FetchAsync());
+  EXPECT_FALSE(fs::exists(dir_ / "mascot")) << "nothing is written without a root either";
   controller_.reset();
   controller_ = std::make_unique<MascotPackController>();
   ports.root_keys = Roots();
-  ports.api_base.clear(); // a backend without the service (the UI demo has no backend at all)
+  ports.sources.clear(); // no source (the UI demo has no backend at all)
   controller_->Start(ports);
   Settle();
   EXPECT_FALSE(controller_->FetchAsync());
@@ -934,8 +1005,8 @@ TEST_F(MascotPackControllerTest, AFetchedPackIsStoredNotAppliedUntilTheAppComesB
 }
 
 TEST_F(MascotPackControllerTest, TheDailyFetchHasARandomDelayAndAFailedFetchCountsAsTheDaysTry) {
-  served_.status = 0; // blocked network
-  keys_.status = 0;
+  served_.body.reset(); // blocked network
+  keys_.body.reset();
   StartController();
   controller_->SetJitterForTest(2 * 3600);
   EXPECT_TRUE(controller_->FetchDue());
@@ -1000,17 +1071,17 @@ TEST_F(MascotPackControllerTest, AKeyListOnlyRisesAndANewerOneRevokesThePackInUs
   // An older list is refused (the stored one stays).
   ASSERT_TRUE(Cache().StoreKeys(KeyListFile(5)));
   keys_.body = KeyListFile(4, {{.id = "sign-b", .key = &OtherSigner()}});
-  served_.status = 404;
+  served_.body.reset();
   Fetch();
-  EXPECT_EQ(Cache().LoadKeys(Roots())->list_version, 5);
+  EXPECT_EQ(Cache().LoadKeys()->list_version, 5);
   // A list signed by no root is refused.
   keys_.body = KeyListFile(9, {{.id = "sign-b", .key = &OtherSigner()}}, Stranger());
   Fetch();
-  EXPECT_EQ(Cache().LoadKeys(Roots())->list_version, 5);
+  EXPECT_EQ(Cache().LoadKeys()->list_version, 5);
   // A newer list (by the backup root) without sign-a: the pack that loaded before is refused at the next chance.
   keys_.body = KeyListFile(6, {{.id = "sign-b", .key = &OtherSigner()}}, BackupRoot());
   Fetch();
-  EXPECT_EQ(Cache().LoadKeys(Roots())->list_version, 6);
+  EXPECT_EQ(Cache().LoadKeys()->list_version, 6);
   EXPECT_TRUE(controller_->PendingLoad());
   EXPECT_EQ(controller_->AppliedVersion(), 3) << "nothing changes on screen mid-use";
   Foreground();
@@ -1428,10 +1499,13 @@ TEST_F(MascotPackPreviewDiskTest, APreviewFileIsAppliedAtOnceWithoutAKeyAndWithE
   MascotPackController controller;
   MascotPackController::Ports ports;
   ports.data_dir = dir_.string();
-  ports.fetch = [](const MascotPackRequest&) {
+  ports.root_keys = Roots();
+  MascotPackSource never;
+  never.newest_key_list = never.current_pack = []() {
     ADD_FAILURE() << "a preview never fetches";
     return MascotPackFetch{};
   };
+  ports.sources = {never};
   ASSERT_TRUE(controller.StartPreview(ports, (dir_ / "preview.json").string()));
   EXPECT_EQ(LookForDate(2026, 12, 28), "blue") << "with the date override, the new look shows on its days";
   EXPECT_EQ(LookOrDefault("blue").files_dir, (dir_ / "mascot-preview").generic_string());

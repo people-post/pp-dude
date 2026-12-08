@@ -25,28 +25,12 @@ struct FetchOutcome {
 /** Unclean runs in a row on one version before it is blacklisted. */
 constexpr int kUncleanRunsToBlacklist = 2;
 
-MascotPackRequest Request(const std::string& api_base, const std::string_view path, const size_t max_bytes) {
-  MascotPackRequest request;
-  std::string base = api_base;
-  while (!base.empty() && base.back() == '/') {
-    base.pop_back();
-  }
-  request.url = base + std::string(path);
-  request.headers = {{"Accept", "application/json"}};
-  request.max_bytes = max_bytes;
-  request.timeout_s = 30;
-  return request;
+/** "no key list from <source> (<why>)" and the like, for the log. */
+std::string NoAnswer(const char* what, const MascotPackSource& source, const MascotPackFetch& got) {
+  return std::string("no ") + what + " from " + source.name + " (" + (got.error.empty() ? "none" : got.error) + ")";
 }
 
 } // namespace
-
-MascotPackRequest MascotPackController::KeysRequest(const std::string& api_base) {
-  return Request(api_base, kMascotKeysPath, kMascotKeysMaxBytes);
-}
-
-MascotPackRequest MascotPackController::PackRequest(const std::string& api_base) {
-  return Request(api_base, kMascotPackPath, kMascotPackMaxBytes);
-}
 
 MascotPackController::MascotPackController() {
   redirectLogger("MascotPacks");
@@ -81,7 +65,7 @@ void MascotPackController::Start(Ports ports) {
   }
   started_ = true;
   ports_ = std::move(ports);
-  cache_ = std::make_unique<MascotPackCache>(ports_.data_dir, ports_.backend);
+  cache_ = std::make_unique<MascotPackCache>(ports_.data_dir, ports_.root_keys);
   guard_ = cache_->ReadGuard();
   blacklist_ = cache_->Blacklist();
   // The last run ended with the guard armed: an unclean run for that version (a crash while applying or first drawing
@@ -122,7 +106,7 @@ bool MascotPackController::StartPreview(Ports ports, const std::string& path) {
   }
   started_ = true;
   ports_ = std::move(ports);
-  ports_.fetch = nullptr; // a preview never fetches
+  ports_.sources.clear(); // a preview never fetches
   namespace fs = std::filesystem;
   if (ports_.data_dir.empty() || !fs::path(ports_.data_dir).is_absolute()) {
     log().warning << "mascot pack preview: no data folder";
@@ -171,8 +155,8 @@ void MascotPackController::LoadAsync() {
   std::weak_ptr<MascotPackController*> alive = alive_;
   AppRuntime::PostWorkerAndReplyOnUI<MascotPackRead>(
       WorkerLane::Normal,
-      [data_dir = ports_.data_dir, backend = ports_.backend, roots = ports_.root_keys, check = Check()]() {
-        return MascotPackCache(data_dir, backend).Load(check, roots);
+      [data_dir = ports_.data_dir, roots = ports_.root_keys, check = Check()]() {
+        return MascotPackCache(data_dir, roots).Load(check);
       },
       [alive](MascotPackRead read) {
         const auto held = alive.lock();
@@ -308,21 +292,28 @@ bool MascotPackController::FetchAsync() {
   std::weak_ptr<MascotPackController*> alive = alive_;
   AppRuntime::PostWorkerAndReplyOnUI<FetchOutcome>(
       WorkerLane::Normal,
-      [data_dir = ports_.data_dir, backend = ports_.backend, api_base = ports_.api_base, fetch = ports_.fetch,
-       roots = ports_.root_keys, check = Check(), keep = applied_version_, now]() {
-        const MascotPackCache cache(data_dir, backend);
+      [data_dir = ports_.data_dir, sources = ports_.sources, roots = ports_.root_keys, check = Check(),
+       keep = applied_version_, now]() {
+        const MascotPackCache cache(data_dir, roots);
         FetchOutcome outcome;
         (void)cache.SetLastAttemptUnix(now);
-        // 1. The key list (signed by a root), never older than the stored one.
-        std::optional<MascotKeyList> keys = cache.LoadKeys(roots);
-        const MascotPackFetch got_keys = fetch(KeysRequest(api_base));
-        if (got_keys.status == 200) {
-          const MascotKeyListRead read = ReadMascotKeyList(got_keys.body, roots, keys ? keys->list_version : 0);
+        // 1. The key list (signed by a root), never older than the stored one: from the first source whose answer
+        // verifies (a source with none, or with a list that does not verify or is older, passes to the next).
+        std::optional<MascotKeyList> keys = cache.LoadKeys();
+        for (const MascotPackSource& source : sources) {
+          const MascotPackFetch got = source.newest_key_list();
+          if (!got.body) {
+            outcome.notes.push_back(NoAnswer("key list", source, got));
+            continue;
+          }
+          const MascotKeyListRead read = ReadMascotKeyList(*got.body, roots, keys ? keys->list_version : 0);
           if (!read.list) {
-            outcome.notes.push_back(std::string("fetched key list refused (") + MascotPackRefusalName(read.refusal) +
-                                    "): " + read.detail);
-          } else if (!keys || read.list->list_version > keys->list_version) {
-            if (auto stored = cache.StoreKeys(got_keys.body); stored) {
+            outcome.notes.push_back("key list from " + source.name + " refused (" +
+                                    MascotPackRefusalName(read.refusal) + "): " + read.detail);
+            continue;
+          }
+          if (!keys || read.list->list_version > keys->list_version) {
+            if (auto stored = cache.StoreKeys(*got.body); stored) {
               keys = read.list;
               outcome.stored = true; // a newer list may revoke the pack in use: loaded again at the next chance
               outcome.notes.push_back("mascot key list " + std::to_string(keys->list_version) + " stored");
@@ -330,38 +321,42 @@ bool MascotPackController::FetchAsync() {
               outcome.notes.push_back("fetched key list not stored: " + stored.error().message);
             }
           }
-        } else {
-          outcome.notes.push_back("no key list fetched (status " + std::to_string(got_keys.status) + ")");
+          break;
         }
         if (!keys) {
           return outcome; // no list: no pack could be checked
         }
-        // 2. The pack, signed by a key of the list.
-        const MascotPackFetch got = fetch(PackRequest(api_base));
-        if (got.status != 200) {
-          outcome.notes.push_back("no pack fetched (status " + std::to_string(got.status) + ")");
-          return outcome;
-        }
+        // 2. The pack, signed by a key of the list, not older than the stored one: from the first source whose answer
+        // verifies, the same way.
         MascotPackCheck newer = check;
         newer.keys = keys;
         const int64_t cached = cache.CurrentVersion();
         newer.min_version = std::max(newer.min_version, cached);
-        const MascotPackRead read = ReadMascotPackFile(got.body, newer);
-        if (!read.content) {
-          outcome.notes.push_back(std::string("fetched pack refused (") + MascotPackRefusalName(read.refusal) +
-                                  "): " + read.detail);
+        for (const MascotPackSource& source : sources) {
+          const MascotPackFetch got = source.current_pack();
+          if (!got.body) {
+            outcome.notes.push_back(NoAnswer("pack", source, got));
+            continue;
+          }
+          const MascotPackRead read = ReadMascotPackFile(*got.body, newer);
+          if (!read.content) {
+            outcome.notes.push_back("pack from " + source.name + " refused (" + MascotPackRefusalName(read.refusal) +
+                                    "): " + read.detail);
+            continue;
+          }
+          // The same version again is skipped only when the stored copy still loads whole (a damaged one is replaced).
+          if (read.version == cached && cache.Load(check).content) {
+            return outcome;
+          }
+          if (auto stored = cache.Store(*got.body, *read.content, keep); !stored) {
+            outcome.notes.push_back("fetched pack not stored: " + stored.error().message);
+            return outcome;
+          }
+          outcome.stored = true;
+          outcome.notes.push_back("mascot pack version " + std::to_string(read.version) + " stored (from " +
+                                  source.name + ")");
           return outcome;
         }
-        // The same version again is skipped only when the stored copy still loads whole (a damaged one is replaced).
-        if (read.version == cached && cache.Load(check, roots).content) {
-          return outcome;
-        }
-        if (auto stored = cache.Store(got.body, *read.content, keep); !stored) {
-          outcome.notes.push_back("fetched pack not stored: " + stored.error().message);
-          return outcome;
-        }
-        outcome.stored = true;
-        outcome.notes.push_back("mascot pack version " + std::to_string(read.version) + " stored");
         return outcome;
       },
       [alive](FetchOutcome outcome) {

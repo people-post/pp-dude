@@ -17,23 +17,15 @@
 namespace pbr {
 
 /**
- * The signed look pack file and the signed key list (docs/contracts/MASCOT_PACKS.md): where the app fetches them, the
- * root keys it trusts, the oldest pack version it takes, and how both are read and checked. The constants below are the
- * only place these are set.
+ * The signed look pack file and the signed key list (docs/contracts/MASCOT_PACKS.md): the root keys the app trusts,
+ * the oldest pack version it takes, and how both are read and checked, whichever source carried them (where the home
+ * HTTP source asks: MascotPackHttpSource.h). The constants below are the only place these are set.
  */
-
-/**
- * Where the files are fetched from: these paths under the selected backend's API base (the backend table's
- * client-compat service address, BackendTable::client_compat_url: prod, staging, dev or a custom backend). The API
- * owner serves them from a bucket of its own. Placeholders: to be confirmed by the API owner.
- */
-inline constexpr std::string_view kMascotPackPath = "/v1/mascot/packs";
-inline constexpr std::string_view kMascotKeysPath = "/v1/mascot/keys";
 
 /**
  * The root keys (typed ML-DSA-65 public keys, TypedBlob.h, standard base64): a primary and a backup slot. Roots are
- * kept offline and sign only key lists; a key list names the keys that sign packs. Empty: no root yet, so no key list
- * or pack is ever taken and none is fetched (MascotPackController).
+ * kept offline and sign only key lists; a key list names the keys that sign packs. They also name the cache's folder
+ * (MascotPackAuthority). Empty: no root yet, so there is no cache and no key list or pack is ever fetched or taken.
  * TODO(mascot packs): the real roots and who keeps their private halves (offline, apart) are being decided by the owner
  * with the security owner (Leo); put the public keys here once decided. Changing a root needs an app update.
  */

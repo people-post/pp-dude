@@ -101,6 +101,7 @@ pp_browser_add_feature_library(pp_gui
     chat/GroupLinkSheet.cpp
     ClientCompatController.cpp
     MascotPackController.cpp
+    MascotPackHttpSource.cpp
     contacts/ContactsController.cpp
     contacts/PeoplePickerController.cpp
     scan/QrScanController.cpp

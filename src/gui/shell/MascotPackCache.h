@@ -16,9 +16,17 @@
 namespace pbr {
 
 /**
- * The downloaded look pack on disk: `{data_dir}/mascot/<backend>/` (docs/contracts/DATA_LAYOUT.md), the device's, in no
- * profile (every user of a backend gets the same files), one folder per backend (its BackendProfileKey: `prod`,
- * `staging`, `dev`, `custom-<hex>`; the environments serve different packs):
+ * The signing authority a cache folder belongs to: the first 16 hex digits (lowercase) of BLAKE2b-256 over the root
+ * keys (standard base64 as compiled, kMascotRootKeysB64), sorted, each once, each followed by "\n". The same roots in
+ * any order give the same id; empty slots are left out; no root at all gives "" (no authority, so no cache).
+ */
+std::string MascotPackAuthority(const std::vector<std::string>& root_keys_b64);
+
+/**
+ * The downloaded look pack on disk: `{data_dir}/mascot/<authority>/` (docs/contracts/DATA_LAYOUT.md), the device's, in
+ * no profile, one folder per signing authority (MascotPackAuthority of the build's roots): a pack is the same pack
+ * whichever source carried it, so where it came from (or which backend is selected) does not split the cache. A build
+ * whose roots changed reads only its own folder. No roots (today's builds): no folder, nothing is read or written.
  *
  *   keys.json        the key list as fetched (its root signature checked again at every load)  written by the fetch
  *   current.json     {"version": V}                                 the newest pack stored  written by the fetch
@@ -35,8 +43,8 @@ namespace pbr {
  */
 class MascotPackCache {
 public:
-  /** `data_dir`: the app's data root; `backend`: the backend's key (`[a-z0-9-]{1,64}`, else there is no cache). */
-  MascotPackCache(const std::string& data_dir, const std::string& backend);
+  /** `data_dir`: the app's data root; `root_keys_b64`: the roots the files are checked against (none: no cache). */
+  MascotPackCache(const std::string& data_dir, std::vector<std::string> root_keys_b64);
 
   const std::string& Root() const { return root_; }
 
@@ -49,13 +57,13 @@ public:
    */
   Roe<void> Store(std::string_view file, const MascotPackContent& content, int64_t keep) const;
   /**
-   * Reads the current pack back: the stored key list through `root_keys_b64`, then the pack through `check` with that
-   * list (min_version: the build's), then its files; files_dir set.
+   * Reads the current pack back: the stored key list through the roots, then the pack through `check` with that list
+   * (min_version: the build's), then its files; files_dir set.
    */
-  MascotPackRead Load(MascotPackCheck check, const std::vector<std::string>& root_keys_b64) const;
+  MascotPackRead Load(MascotPackCheck check) const;
 
   /** The stored key list, checked against the roots again (nullopt: none, or it no longer verifies). */
-  std::optional<MascotKeyList> LoadKeys(const std::vector<std::string>& root_keys_b64) const;
+  std::optional<MascotKeyList> LoadKeys() const;
   /** Stores a checked key list file as it was fetched. Worker. */
   Roe<void> StoreKeys(std::string_view file) const;
 
@@ -80,6 +88,7 @@ public:
   void AddToBlacklist(int64_t version) const;
 
 private:
+  std::vector<std::string> roots_;
   std::string root_;
 };
 

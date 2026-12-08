@@ -123,6 +123,7 @@
 #include "gui/BadgeAggregator.h"
 #include "gui/ClientCompatController.h"
 #include "gui/MascotPackController.h"
+#include "gui/MascotPackHttpSource.h"
 #include "core/product/BackendTable.h"
 #include "gui/SupportDiscoveryPorts.h"
 #include "gui/shell/DataModelHost.h"
@@ -3058,27 +3059,29 @@ void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& 
   // set for release builds); the config key still wins.
   SetMascotDateOverride(MascotDateOverride(bootstrap.config.dev_mascot_date, kDevToolsBuild, kDevMascotDate));
   // Downloaded looks (MascotPackController): the cached pack before the first frame; the fetch a while after it, from
-  // the selected backend's API (its client-compat base; the cache is per backend). Only `Accept` is sent, over public
-  // HTTPS (HttpClient sets no User-Agent); never in the UI demo (no backend) and never while the build has no root key
-  // (nothing fetched could be taken).
+  // its sources in order. Today one: the home provider's HTTP address (MascotPackHttpSource; under the selected backend
+  // table's client-compat address), a mirror whose files are verified like any source's. The cache belongs to the
+  // build's root keys, not to the backend. Only `Accept` is sent, over public HTTPS (HttpClient sets no User-Agent);
+  // never in the UI demo (no backend) and never while the build has no root key (nothing fetched could be taken).
   {
     MascotPackController::Ports ports;
     ports.data_dir = bootstrap.data_dir;
-    ports.backend = bootstrap.backend_key;
-    ports.api_base = pp::core::ActiveBackendTable().client_compat_url;
     if constexpr (!kUiDemoBuild) {
-      ports.fetch = [](const MascotPackRequest& request) {
-        MascotPackFetch fetched;
+      MascotPackHttpGet get = [](const MascotPackHttpRequest& request) {
+        MascotPackHttpResponse got;
         auto response = HttpClient::Get(request.url, request.headers, request.max_bytes,
                                         HttpTimeout{.total_s = request.timeout_s}, /*restrict_to_public_https=*/true);
         if (!response) {
-          fetched.error = response.error().message;
-          return fetched;
+          got.error = response.error().message;
+          return got;
         }
-        fetched.status = response->status_code;
-        fetched.body = std::move(response->body);
-        return fetched;
+        got.status = response->status_code;
+        got.body = std::move(response->body);
+        return got;
       };
+      if (auto home = MascotPackHttpSource(pp::core::ActiveBackendTable().client_compat_url, std::move(get))) {
+        ports.sources.push_back(std::move(*home));
+      }
     }
     ports.act_playing = [this]() { return shell_ && shell_->MascotActPlaying(); };
     shell_->SetOnMascotPackRefused([this]() { mascot_packs_->OnEngineRefused(); });

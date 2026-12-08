@@ -1,5 +1,7 @@
 #include "gui/shell/MascotPackCache.h"
 
+#include "core/crypto/CryptoUtil.h"
+
 #include "common/AtomicFileWrite.h"
 #include "common/ValueJson.h"
 
@@ -7,6 +9,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
+#include <utility>
 #include <system_error>
 #include <vector>
 
@@ -82,25 +86,29 @@ void RemoveChild(const fs::path& root, const fs::path& child) {
 
 } // namespace
 
-namespace {
-bool IsBackendKey(const std::string& backend) {
-  if (backend.empty() || backend.size() > 64) {
-    return false;
+std::string MascotPackAuthority(const std::vector<std::string>& root_keys_b64) {
+  std::set<std::string> roots(root_keys_b64.begin(), root_keys_b64.end());
+  roots.erase(std::string());
+  if (roots.empty()) {
+    return {};
   }
-  for (const char c : backend) {
-    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) {
-      return false;
-    }
+  ByteVector joined;
+  for (const std::string& root : roots) {
+    joined.insert(joined.end(), root.begin(), root.end());
+    joined.push_back('\n');
   }
-  return true;
+  return pp::core::BytesToHex(pp::core::Blake2b256(joined)).substr(0, 16);
 }
-} // namespace
 
-MascotPackCache::MascotPackCache(const std::string& data_dir, const std::string& backend)
-    : root_(data_dir.empty() || !IsBackendKey(backend) ? std::string()
-                                                       : (fs::path(data_dir) / "mascot" / backend).generic_string()) {}
+MascotPackCache::MascotPackCache(const std::string& data_dir, std::vector<std::string> root_keys_b64)
+    : roots_(std::move(root_keys_b64)) {
+  const std::string authority = MascotPackAuthority(roots_);
+  if (!data_dir.empty() && !authority.empty()) {
+    root_ = (fs::path(data_dir) / "mascot" / authority).generic_string();
+  }
+}
 
-std::optional<MascotKeyList> MascotPackCache::LoadKeys(const std::vector<std::string>& root_keys_b64) const {
+std::optional<MascotKeyList> MascotPackCache::LoadKeys() const {
   if (root_.empty()) {
     return std::nullopt;
   }
@@ -108,7 +116,7 @@ std::optional<MascotKeyList> MascotPackCache::LoadKeys(const std::vector<std::st
   if (!file) {
     return std::nullopt;
   }
-  return ReadMascotKeyList(*file, root_keys_b64, 0).list;
+  return ReadMascotKeyList(*file, roots_, 0).list;
 }
 
 Roe<void> MascotPackCache::StoreKeys(const std::string_view file) const {
@@ -177,10 +185,10 @@ Roe<void> MascotPackCache::Store(const std::string_view file, const MascotPackCo
   return {};
 }
 
-MascotPackRead MascotPackCache::Load(MascotPackCheck check, const std::vector<std::string>& root_keys_b64) const {
+MascotPackRead MascotPackCache::Load(MascotPackCheck check) const {
   MascotPackRead none;
   none.refusal = MascotPackRefusal::Malformed;
-  check.keys = LoadKeys(root_keys_b64);
+  check.keys = LoadKeys();
   const int64_t version = CurrentVersion();
   if (version <= 0) {
     none.detail = "nothing cached";
