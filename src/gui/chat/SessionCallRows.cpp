@@ -23,7 +23,7 @@ Mark MarkFor(const std::string& id, const SessionCallInputs& in) {
   } else if (id == in.call_thread) {
     // While we still ring them: the phone's call page's own word ("Calling…"), not "In call".
     mark.state = kSessionCallInCall;
-    mark.text = in.call_calling          ? Tr("call.status.calling")
+    mark.text = in.call_calling           ? Tr("call.status.calling")
                 : in.call_elapsed.empty() ? Tr("call.chat.in_call")
                                           : Tr("sidebar.call.in_call_timed", {{"elapsed", in.call_elapsed}});
   }

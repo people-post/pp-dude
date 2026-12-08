@@ -1745,8 +1745,8 @@ protected:
   }
   ui::Element* PersonCard(const char* name) {
     for (ui::Element* card : ShownIn(Id("call-live-roster"), "shell-call-peer-card")) {
-      if (ui::Element* label = ShownIn(card, "shell-call-peer-name").empty() ? nullptr
-                                                                             : ShownIn(card, "shell-call-peer-name")[0];
+      if (ui::Element* label =
+              ShownIn(card, "shell-call-peer-name").empty() ? nullptr : ShownIn(card, "shell-call-peer-name")[0];
           label && std::string(label->GetInnerRML().c_str()) == name) {
         return card;
       }
