@@ -831,23 +831,8 @@ std::string CallPhoneRml(const ShellState& state) {
 
 void AppendLivePairPath(std::ostringstream& out, bool inbound); // the connecting card's path (below)
 
-/**
- * The wide layout's incoming-call card (mockup call-desktop-2026-12-02, "来电"): the
- * connecting card's tall form (kCallCardConnectingHeightDp), so answering does not move what is under it, and the phone's
- * ring page: our round avatar, the path with the phone's travelling dot running from the caller to us, theirs (a group:
- * its picture alone), their name, one line of what is calling, the three steps (the phone ring page's own, the current
- * one marked), and the keys left to right: Decline, then the answers (a video ring: voice only, then video; the answer
- * that matches the call is the right-most and the biggest). Everything that changes while it rings is a bound value, so
- * the markup is one constant string per language: a step moving on, the name or the photo arriving never rebuilds the
- * keys (a press and its release must land on the same button). The keys take no keyboard focus, and the card has no
- * Enter / Esc binding and opens no modal: a ring never takes what the person is typing.
- */
-std::string CallRingCardRml() {
-  const char* const check = "<svg src=\"../icons/v2/check.svg\" width=\"12\" height=\"12\"></svg>";
-  std::ostringstream out;
-  out << "<div id=\"call-ring-card\" class=\"call-card call-ring-card\" data-model=\"window\" "
-         "data-class-call-card--locked=\"call_ring_locked\" "
-         "data-class-call-card--waiting=\"call_ring_awaiting_invite\">";
+/** The ring card's pair (us, the path, the caller; a group: its picture alone). */
+void AppendRingCardPair(std::ostringstream& out) {
   // The pair, as the phone's ring page and the connecting card have it: us on the left (the photo, else the letter), the
   // path with the dot coming towards us, them on the right (a silhouette for a stranger and while the invite is awaited,
   // a photo, or the letter).
@@ -878,7 +863,11 @@ std::string CallRingCardRml() {
   out << "<div class=\"call-live-avatar-wrap call-live-avatar-wrap--tall\" data-if=\"call_ring_group\"><div "
          "class=\"call-live-avatar call-live-avatar--group avatar-tone-2 call-live-avatar--tall\"><svg "
          "src=\"../icons/v2/group.svg\" width=\"30\" height=\"30\"></svg></div></div>";
-  // Who, what, and where it is up to.
+}
+
+/** The ring card's words: who, what, and where it is up to (the three steps, or the guest notice / the price). */
+void AppendRingCardText(std::ostringstream& out) {
+  const char* const check = "<svg src=\"../icons/v2/check.svg\" width=\"12\" height=\"12\"></svg>";
   out << "<div class=\"call-card-text\">";
   out << "<p class=\"call-card-name\">{{call_ring_phone_title}}</p>";
   out << "<p class=\"call-card-line\" data-if=\"call_ring_conflict\">{{call_ring_conflict_hint}}</p>";
@@ -905,6 +894,10 @@ std::string CallRingCardRml() {
          "data-attrif-disabled=\"!call_ring_accept_charge_enabled\" "
          "data-event-click=\"call_accept_charge()\">{{call_ring_accept_charge_label}}</button></div>";
   out << "</div>";
+}
+
+/** The ring card's keys: Decline, then the answers (the matching one right-most and biggest). */
+void AppendRingCardKeys(std::ostringstream& out) {
   // The keys. Decline first; the answers sit apart from it (a bigger gap) so a slip lands on the neighbouring answer,
   // not on the other end of the card.
   out << "<div class=\"call-card-keys\">";
@@ -925,6 +918,27 @@ std::string CallRingCardRml() {
       << Tr("call.join")
       << "</span><span data-if=\"!call_ring_group || call_ring_conflict\">{{call_ring_accept_short}}</span></p></div>";
   out << "</div></div></div>";
+}
+
+/**
+ * The wide layout's incoming-call card (mockup call-desktop-2026-12-02, "来电"): the
+ * connecting card's tall form (kCallCardConnectingHeightDp), so answering does not move what is under it, and the phone's
+ * ring page: our round avatar, the path with the phone's travelling dot running from the caller to us, theirs (a group:
+ * its picture alone), their name, one line of what is calling, the three steps (the phone ring page's own, the current
+ * one marked), and the keys left to right: Decline, then the answers (a video ring: voice only, then video; the answer
+ * that matches the call is the right-most and the biggest). Everything that changes while it rings is a bound value, so
+ * the markup is one constant string per language: a step moving on, the name or the photo arriving never rebuilds the
+ * keys (a press and its release must land on the same button). The keys take no keyboard focus, and the card has no
+ * Enter / Esc binding and opens no modal: a ring never takes what the person is typing.
+ */
+std::string CallRingCardRml() {
+  std::ostringstream out;
+  out << "<div id=\"call-ring-card\" class=\"call-card call-ring-card\" data-model=\"window\" "
+         "data-class-call-card--locked=\"call_ring_locked\" "
+         "data-class-call-card--waiting=\"call_ring_awaiting_invite\">";
+  AppendRingCardPair(out);
+  AppendRingCardText(out);
+  AppendRingCardKeys(out);
   return out.str();
 }
 
@@ -1218,63 +1232,61 @@ const char* WideTileFit(const CallInProgressState& call) {
   return call.spotlight_fit_auto ? "auto" : call.spotlight_fill ? "fill" : "fit";
 }
 
-void AppendPicture(std::ostringstream& out, const ShellState& state, const bool window) {
-  const CallInProgressState& call = state.call_in_progress;
-  const bool fill_column = !window && state.call_picture == CallPicture::FillColumn;
-  out << "<div id=\"" << (window ? "call-window-picture" : "call-picture") << "\" class=\"call-picture"
-      << (window ? " call-picture--window" : "") << (fill_column ? " call-picture--column" : "") << "\""
-      << (window ? "" : " data-model=\"window\"") << ">"; // the full-window layer carries the model
-  if (call.show_roster) {
-    if (call.spotlight_stream.empty()) {
-      // Equal tiles, the columns by the number of others (the bound classes follow the roster, CallGridShapeFor); a
-      // person with no picture is a tile of the same size with the round avatar and the name. Our own picture is the
-      // corner window below.
-      out << "<div id=\"" << (window ? "call-window-grid-area" : "call-picture-grid-area")
-          << "\" class=\"call-picture-grid\"";
-      for (const int cols : {1, 2, 3, 4}) {
-        out << " data-class-call-picture-grid--c" << cols << "=\"call_in_progress_grid_cols == " << cols << "\"";
-      }
-      for (const int rows : {1, 2, 3}) {
-        out << " data-class-call-picture-grid--r" << rows << "=\"call_in_progress_grid_rows_fit == " << rows << "\"";
-      }
-      out << ">";
-      AppendRosterCards(out, "call_in_progress_roster", "call-tile", "data-event-click=\"call_spotlight(p.stream_id)\"",
-                        "auto", RosterCardPlace::GridCell);
-      out << "</div>";
-    } else {
-      out << "<div class=\"call-picture-spotlight\">";
-      AppendRosterCards(out, "call_in_progress_spotlight_rows", "shell-call-peer-card--spotlit call-tile",
-                        "data-event-click=\"call_spotlight_grid()\"", WideTileFit(call));
-      AppendSpotlightFitButton(out, "shell-call-fit-btn", call.spotlight_fill);
-      out << "</div>";
-      out << "<div class=\"call-picture-strip\">";
-      AppendRosterCards(out, "call_in_progress_strip_rows", "shell-call-peer-card--strip call-tile",
-                        "data-event-click=\"call_spotlight(p.stream_id)\"", "auto", RosterCardPlace::StripCard);
-      out << "</div>";
+/** Our own picture: the small window in the corner (or its "Restoring video…" place), on every picture. */
+void AppendPicturePip(std::ostringstream& out, const bool window) {
+  out << "<call-video-tile class=\"call-picture-pip\" id=\"" << (window ? "call-window-local" : "call-local-tile")
+      << "\" tile=\"local\" data-if=\"call_in_progress_local_preview\"></call-video-tile>";
+  out << "<div class=\"call-picture-pip call-picture-pip--resuming\" "
+         "data-if=\"!call_in_progress_local_preview && call_in_progress_camera_resuming\"><p "
+         "class=\"call-picture-pip-note\">"
+      << Tr("call.placeholder.camera_resuming") << "</p></div>";
+}
+
+/** A group's picture: the equal tiles, or the spotlit person with the others in a strip. */
+void AppendGroupPictureArea(std::ostringstream& out, const CallInProgressState& call, const bool window) {
+  if (call.spotlight_stream.empty()) {
+    // Equal tiles, the columns by the number of others (the bound classes follow the roster, CallGridShapeFor); a
+    // person with no picture is a tile of the same size with the round avatar and the name. Our own picture is the
+    // corner window below.
+    out << "<div id=\"" << (window ? "call-window-grid-area" : "call-picture-grid-area")
+        << "\" class=\"call-picture-grid\"";
+    for (const int cols : {1, 2, 3, 4}) {
+      out << " data-class-call-picture-grid--c" << cols << "=\"call_in_progress_grid_cols == " << cols << "\"";
     }
-    // Our own picture: the small window in the corner, as in a 1:1 call.
-    out << "<call-video-tile class=\"call-picture-pip\" id=\"" << (window ? "call-window-local" : "call-local-tile")
-        << "\" tile=\"local\" data-if=\"call_in_progress_local_preview\"></call-video-tile>";
-    out << "<div class=\"call-picture-pip call-picture-pip--resuming\" "
-           "data-if=\"!call_in_progress_local_preview && call_in_progress_camera_resuming\"><p "
-           "class=\"call-picture-pip-note\">"
-        << Tr("call.placeholder.camera_resuming") << "</p></div>";
-  } else {
-    out << "<call-video-tile class=\"call-picture-remote\" id=\""
-        << (window ? "call-window-remote" : "call-remote-tile") << "\" tile=\"remote\" fit=\"" << WideTileFit(call)
-        << "\" data-event-dblclick=\"call_spotlight_fit()\" "
-           "data-if=\"call_in_progress_remote_video\"></call-video-tile>";
-    out << "<div class=\"call-picture-away\" data-if=\"!call_in_progress_remote_video\">";
-    AppendLiveAvatar(out, call, "call-live-avatar--big");
-    out << "<p class=\"call-picture-away-text\" data-if=\"call_in_progress_remote_placeholder != ''\">"
-           "{{call_in_progress_remote_placeholder}}</p></div>";
-    out << "<call-video-tile class=\"call-picture-pip\" id=\"" << (window ? "call-window-local" : "call-local-tile")
-        << "\" tile=\"local\" data-if=\"call_in_progress_local_preview\"></call-video-tile>";
-    out << "<div class=\"call-picture-pip call-picture-pip--resuming\" "
-           "data-if=\"!call_in_progress_local_preview && call_in_progress_camera_resuming\"><p "
-           "class=\"call-picture-pip-note\">"
-        << Tr("call.placeholder.camera_resuming") << "</p></div>";
+    for (const int rows : {1, 2, 3}) {
+      out << " data-class-call-picture-grid--r" << rows << "=\"call_in_progress_grid_rows_fit == " << rows << "\"";
+    }
+    out << ">";
+    AppendRosterCards(out, "call_in_progress_roster", "call-tile", "data-event-click=\"call_spotlight(p.stream_id)\"",
+                      "auto", RosterCardPlace::GridCell);
+    out << "</div>";
+    return;
   }
+  out << "<div class=\"call-picture-spotlight\">";
+  AppendRosterCards(out, "call_in_progress_spotlight_rows", "shell-call-peer-card--spotlit call-tile",
+                    "data-event-click=\"call_spotlight_grid()\"", WideTileFit(call));
+  AppendSpotlightFitButton(out, "shell-call-fit-btn", call.spotlight_fill);
+  out << "</div>";
+  out << "<div class=\"call-picture-strip\">";
+  AppendRosterCards(out, "call_in_progress_strip_rows", "shell-call-peer-card--strip call-tile",
+                    "data-event-click=\"call_spotlight(p.stream_id)\"", "auto", RosterCardPlace::StripCard);
+  out << "</div>";
+}
+
+/** A 1:1 call's picture: their camera, or their round avatar in the middle while it is off. */
+void AppendPeerPictureArea(std::ostringstream& out, const CallInProgressState& call, const bool window) {
+  out << "<call-video-tile class=\"call-picture-remote\" id=\"" << (window ? "call-window-remote" : "call-remote-tile")
+      << "\" tile=\"remote\" fit=\"" << WideTileFit(call)
+      << "\" data-event-dblclick=\"call_spotlight_fit()\" "
+         "data-if=\"call_in_progress_remote_video\"></call-video-tile>";
+  out << "<div class=\"call-picture-away\" data-if=\"!call_in_progress_remote_video\">";
+  AppendLiveAvatar(out, call, "call-live-avatar--big");
+  out << "<p class=\"call-picture-away-text\" data-if=\"call_in_progress_remote_placeholder != ''\">"
+         "{{call_in_progress_remote_placeholder}}</p></div>";
+}
+
+/** The name and the status line top left, and our held-back video's note. */
+void AppendPictureChip(std::ostringstream& out, const bool window) {
   out << "<div class=\"call-picture-chip\">"
          "<p class=\"call-picture-chip-name\">{{call_in_progress_phone_title}}</p>"
          "<p class=\"call-picture-chip-status\">{{call_in_progress_card_status}}</p>";
@@ -1282,6 +1294,11 @@ void AppendPicture(std::ostringstream& out, const ShellState& state, const bool 
   out << "<p id=\"" << (window ? "call-window-paused" : "call-picture-paused")
       << "\" class=\"call-picture-chip-note\" data-if=\"call_in_progress_video_paused\">"
       << Tr("call.card.video_paused") << "</p></div>";
+}
+
+/** The toggles top right: back to the grid, and the picture's sizes (the full window's: restore and its chat strip). */
+void AppendPictureToggles(std::ostringstream& out, const ShellState& state, const bool window, const bool fill_column) {
+  const CallInProgressState& call = state.call_in_progress;
   out << "<div class=\"call-picture-toggles\">";
   if (call.show_roster && !call.spotlight_stream.empty()) {
     AppendPictureToggle(out, window ? "call-window-grid" : "call-picture-grid", "call_spotlight_grid()", "grid.svg",
@@ -1308,6 +1325,22 @@ void AppendPicture(std::ostringstream& out, const ShellState& state, const bool 
                         Tr("call.picture.fill_window"));
   }
   out << "</div>";
+}
+
+void AppendPicture(std::ostringstream& out, const ShellState& state, const bool window) {
+  const CallInProgressState& call = state.call_in_progress;
+  const bool fill_column = !window && state.call_picture == CallPicture::FillColumn;
+  out << "<div id=\"" << (window ? "call-window-picture" : "call-picture") << "\" class=\"call-picture"
+      << (window ? " call-picture--window" : "") << (fill_column ? " call-picture--column" : "") << "\""
+      << (window ? "" : " data-model=\"window\"") << ">"; // the full-window layer carries the model
+  if (call.show_roster) {
+    AppendGroupPictureArea(out, call, window);
+  } else {
+    AppendPeerPictureArea(out, call, window);
+  }
+  AppendPicturePip(out, window); // our own picture: the small window in the corner, as in a 1:1 call
+  AppendPictureChip(out, window);
+  AppendPictureToggles(out, state, window, fill_column);
   out << "<div class=\"call-picture-bar\">";
   AppendLiveKeys(out, call, window ? "call-window-" : "call-picture-", false);
   out << "</div>";

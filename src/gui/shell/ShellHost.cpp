@@ -1971,6 +1971,13 @@ void ShellHost::ApplyCallChromeSnapshot(const CallChromeSnapshot& snapshot, Call
   state_.call_ring = snapshot.ring;
   state_.call_in_progress = snapshot.in_progress;
   RefreshCallIndicators();
+  DeriveCallChromeState(had_video);
+  ApplyCallTapGuards(ring_was_active, ring_was_call);
+  ApplyCallChromeCovers(snapshot, awaiting_changed);
+  ApplyCallChromeUpdate(update, changed);
+}
+
+void ShellHost::DeriveCallChromeState(const bool had_video) {
   // Bound (the wide card's Show video key and status icon): dirtied whenever it changes, whatever the update is
   // (the camera, the remote video and the roster's flags only dirty their own values).
   state_.call_in_progress.has_video = CallHasVideo(state_.call_in_progress);
@@ -1998,6 +2005,9 @@ void ShellHost::ApplyCallChromeSnapshot(const CallChromeSnapshot& snapshot, Call
     state_.call_picture = CallPicture::TwoThirds;
     state_.call_strip_hidden = false; // the call's chat strip shows by default, for each call
   }
+}
+
+void ShellHost::ApplyCallTapGuards(const bool ring_was_active, const ui::String& ring_was_call) {
   if (!state_.call_ring.active) {
     ring_guard_until_ = {}; // the next ring has its own
   }
@@ -2024,6 +2034,9 @@ void ShellHost::ApplyCallChromeSnapshot(const CallChromeSnapshot& snapshot, Call
       }
     }
   }
+}
+
+void ShellHost::ApplyCallChromeCovers(const CallChromeSnapshot& snapshot, const bool awaiting_changed) {
   // The call page is no longer full screen (ended, hung up, cleared, shrunk to its chip): the pages under it show at
   // once, without waiting for the remount below. Hiding waits for the remount (ApplySafeAreaLayout), so the page is
   // mounted before what it covers goes.
@@ -2038,6 +2051,9 @@ void ShellHost::ApplyCallChromeSnapshot(const CallChromeSnapshot& snapshot, Call
   if (snapshot.ring.active || (snapshot.in_progress.active && snapshot.in_progress.mode != CallChromeMode::Minimized)) {
     CloseAiDrawer();
   }
+}
+
+void ShellHost::ApplyCallChromeUpdate(CallChromeUpdate update, const std::vector<const char*>& changed) {
   // Wide layout: the card becoming the picture or back (a camera came on in a group, the call ended) changes the slot's
   // markup, whatever else the update is.
   // The card's own markup also depends on whether the open chat is the call's (its Show video key): that is part of it.

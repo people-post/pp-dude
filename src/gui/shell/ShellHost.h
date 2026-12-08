@@ -522,6 +522,14 @@ private:
   bool ApplyCallCardFits(ui::ElementDocument* doc, bool measure);
   /** The photo preview (#shell-photo-mount, z 56, over the ring's 53) is up. */
   bool PhotoViewerOpen() const;
+  /** ApplyCallChromeSnapshot's steps after the copy: what ShellHost derives from the call (video, the picture keys'
+   *  attention, the group's grid, the picture's size per call); the ring's and the answered call's tap guards; what a
+   *  call covers or uncovers (the base pages, the startup cover, the PIN gate's layer, the AI drawer); the update itself
+   *  (remount, dirty, or each changed part). */
+  void DeriveCallChromeState(bool had_video);
+  void ApplyCallTapGuards(bool ring_was_active, const ui::String& ring_was_call);
+  void ApplyCallChromeCovers(const CallChromeSnapshot& snapshot, bool awaiting_changed);
+  void ApplyCallChromeUpdate(CallChromeUpdate update, const std::vector<const char*>& changed);
   /** The ring tap guard: starts when a ring's card first shows (wide layout), clears itself after kCallRingTapGuard. */
   void StartRingTapGuard();
   /** The ring's and the answered call's End guards running out: the keys' dimmed look goes. */
