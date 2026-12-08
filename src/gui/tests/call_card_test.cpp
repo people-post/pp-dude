@@ -1048,6 +1048,50 @@ TEST_F(CallAnsweredEndGuardTest, ADroppedTouchOnEndDoesNotKeepEndGuardedForTheRe
   EXPECT_EQ(leaves_, 2) << "and on the next call";
 }
 
+// Second review, finding 4: the guard is for the End that took Answer's place on the card only. The picture's End (a
+// video call answered into its chat) and the phone page's End show no dim and are never refused.
+TEST_F(CallAnsweredEndGuardTest, ThePicturesEndAndThePhonesEndAreNotGuarded) {
+  RingAndWait();
+  Click(Id("call-ring-accept"));
+  CallChromeSnapshot video = Call("t2", /*video=*/true, "c1");
+  Apply(video);
+  ASSERT_NE(Id("call-picture-end"), nullptr) << "the premise: the picture took the slot";
+  Click(Id("call-picture-end"));
+  EXPECT_EQ(leaves_, 1) << "the picture's End at once";
+  End();
+
+  RingAndWait();
+  Click(Id("call-ring-accept"));
+  Answered();
+  host_.State().layout_mode = LayoutMode::Compact;
+  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.SyncLayout();
+  Apply(Call("t2", false, "c1"));
+  ui::Element* phone_end = nullptr;
+  ui::ElementList buttons;
+  if (ui::Element* page = Id("call-phone-page")) {
+    page->GetElementsByTagName(buttons, "button");
+  }
+  for (ui::Element* button : buttons) {
+    if (button->GetAttribute<ui::String>("data-event-click", "") == "call_leave()") {
+      phone_end = button;
+    }
+  }
+  ASSERT_NE(phone_end, nullptr);
+  Click(phone_end);
+  EXPECT_EQ(leaves_, 2) << "the phone page's End at once";
+}
+
+// Second review, finding 4: the dim ends on the guard's deadline: the shell asks for a frame by then.
+TEST_F(CallAnsweredEndGuardTest, TheShellWakesForTheEndOfTheGuard) {
+  RingAndWait();
+  Click(Id("call-ring-accept"));
+  Answered();
+  ASSERT_TRUE(EndLocked());
+  host_.NotifyFrameEnd(context_);
+  EXPECT_LE(context_->GetNextUpdateDelay(), std::chrono::duration<double>(kCallAnsweredEndGuard).count() + 1e-6);
+}
+
 TEST_F(CallAnsweredEndGuardTest, ACallWeStartedHasNoGuard) {
   Show("chat", NavTab::Sessions, "t2");
   CallChromeSnapshot ours = Connecting();
