@@ -87,9 +87,13 @@ version cannot be typed by hand (the app also refuses anything above 10^9).
 
 ## 5. Upload
 
-Give `mascot-keys.json` and `mascot-pack.json` to the API owner's upload for each backend that should show the look
-(prod, staging, dev): they are served at `<api base>/v1/mascot/keys` and `<api base>/v1/mascot/packs`. **The paths and
-the upload procedure are placeholders until the API owner confirms them.** Publish a new key list before the first pack
+Give `mascot-keys.json` and `mascot-pack.json` to the API owner's upload for the home provider's HTTP source (today
+the one source, a mirror: [contracts/MASCOT_PACKS.md § Sources](../contracts/MASCOT_PACKS.md#sources)), on each backend
+whose testers should get the look (prod, staging, dev): they are served at `<base>/v1/mascot/keys` and
+`<base>/v1/mascot/packs`. They are the same files everywhere: a device keeps one copy per root set whichever backend it
+fetched from, and versions only rise across backends, so every backend gets the same published files (to try a look
+on a test device first, use a preview, § 3).
+**The paths and the upload procedure are placeholders until the API owner confirms them.** Publish a new key list before the first pack
 it signs. Upload a few days early: a device fetches at most about once a day and applies what it got at its next start
 or return to the front.
 
@@ -97,7 +101,7 @@ or return to the front.
 
 With a tester build of that backend whose date override is on the look's day, open the app (a day after its last
 fetch) and look at the log: `mascot key list N stored`, `mascot pack version N stored`, then `mascot pack version N in
-use`; a refusal is `fetched key list refused (…)` or `fetched pack refused (…)`.
+use`; a refusal is `key list from home-http refused (…)` or `pack from home-http refused (…)`.
 
 ## 7. Withdraw, replace, rotate, revoke
 

@@ -6,45 +6,67 @@
 paths are placeholders (§ Open items), so the app neither fetches nor takes a pack yet. Format 1 never shipped before
 this shape (no compatibility with any earlier draft).
 **Related:** [SIGNED_EXTENSIONS.md](SIGNED_EXTENSIONS.md) (signed bytes, typed blobs, the receiver's order),
-[DATA_LAYOUT.md](DATA_LAYOUT.md) (`{data_dir}/mascot/<backend>/`, `ai_dot_look`), [COMPATIBILITY.md](COMPATIBILITY.md),
-release-compatibility INVENTORY S5–S6.
+[DATA_LAYOUT.md](DATA_LAYOUT.md) (`{data_dir}/mascot/<authority>/`, `ai_dot_look`), [COMPATIBILITY.md](COMPATIBILITY.md),
+[SERVICE_ENDPOINTS § Service categories](SERVICE_ENDPOINTS.md#service-categories) (multi-relay MR009: authority and
+carriage are separate), release-compatibility INVENTORY S5–S6.
 
-The assistant mascot's looks can change without an app release: the app fetches two public, signed JSON files from the
-selected backend's API at most once a day — a key list signed by a root key compiled into the app, and a pack signed
-by a key of that list — checks all of it, and joins the pack's looks to the built-in ones (a–g everyday, h Christmas). A pack can add
+The assistant mascot's looks can change without an app release: the app fetches two public, signed JSON files from a
+source at most once a day — today the home provider's HTTP address, a mirror (§ Sources) — a key list signed by a root
+key compiled into the app, and a pack signed by a key of that list; it checks all of it, and joins the pack's looks to the built-in ones (a–g everyday, h Christmas). A pack can add
 looks, replace an everyday look's drawing, and show a look on given dates (holidays) to users whose look setting is
 Automatic. A pack holds only pictures (SVG) and style rules (a checked subset of RCSS): no code.
 
 Code: `src/gui/shell/MascotPackFile.{h,cpp}` (format, constants, reading), `MascotPackRules.{h,cpp}` (the content
 rules), `MascotPackCache.{h,cpp}` (disk), `MascotPack.{h,cpp}` (joining, the looks in use), `src/gui/MascotPackController.{h,cpp}`
-(fetch, apply, crash guard, preview), `src/gui/tools/MascotPackCheckMain.cpp` (the rules as a command),
+(the sources in order, apply, crash guard, preview), `src/gui/MascotPackHttpSource.{h,cpp}` (the home provider's HTTP
+source; built in `src/app/Application.cpp`), `src/gui/tools/MascotPackCheckMain.cpp` (the rules as a command),
 `scripts/mascot/pack_mascot.py` (key lists, packs, preview).
 
 ## Where
 
-| Constant (`MascotPackFile.h`, the only place each is set) | Value |
+| Constant (the only place each is set) | Value |
 |---|---|
-| `kMascotPackPath` | `/v1/mascot/packs` — **placeholder**, to be confirmed by the API owner |
-| `kMascotKeysPath` | `/v1/mascot/keys` — **placeholder**, to be confirmed by the API owner |
-| `kMascotRootKeysB64` | two slots, primary and backup, both `""` — **placeholders**: no root, so nothing is fetched or taken |
-| `kMascotPackMinVersion` | `1` — raised to the published pack version at each app release |
-| `kMascotPackMaxVersion` | `1000000000` — the ceiling for pack and key-list versions |
+| `kMascotRootKeysB64` (`MascotPackFile.h`) | two slots, primary and backup, both `""` — **placeholders**: no root, so nothing is cached, fetched or taken |
+| `kMascotPackMinVersion` (`MascotPackFile.h`) | `1` — raised to the published pack version at each app release |
+| `kMascotPackMaxVersion` (`MascotPackFile.h`) | `1000000000` — the ceiling for pack and key-list versions |
+| `kMascotKeysPath` (`MascotPackHttpSource.h`) | `/v1/mascot/keys` — the home provider's HTTP source only; **placeholder**, to be confirmed by the API owner |
+| `kMascotPackPath` (`MascotPackHttpSource.h`) | `/v1/mascot/packs` — the same |
 
-Both paths go under the **selected backend's API base**, today its client-compat service address
-(`BackendTable::client_compat_url`, e.g. `https://<origin>/api/relay`): prod, staging, dev or a custom backend each serve
-their own files. A backend without that address gets no packs. The UI demo has no backend and never fetches.
+## Sources
 
-## What the server must do (API owner)
+Who signs and who carries are separate ([MR009](../../projects/multi-relay/DECISIONS.md#mr009--every-connection-has-a-category-signed-content-is-carried-by-any-of-them)
+points 3 and 6). The files are **software data**, signed by the software's publisher: the roots compiled into the build
+(our org for our builds). Any source may carry them; a source is trusted for availability only, never for content.
 
-- `GET <api base>/v1/mascot/keys` → `200` with the current key list file (§ The key list), `Content-Type:
-  application/json`, at most 64 KB. `GET <api base>/v1/mascot/packs` → `200` with the current pack file (§ The pack), at
-  most 512 KB. Anything else (404 while nothing is published, 5xx) is "nothing new"; the app tries again the next day.
-- Both are **anonymous**: no auth, no cookies, nothing per user. The server serves the files as they were uploaded
+- The app asks an **ordered list of sources** (`MascotPackController::Ports::sources`). Each source answers two
+  questions over its own transport — "the newest key list" and "the current pack" — with bytes; the controller knows
+  a source only by its name (for the log) and never sees an address.
+- Each file is taken from the **first source whose answer verifies** (§ Validation): a source with nothing, or with a
+  file that does not verify or is older than the one stored, passes to the next. The key list and the pack are asked
+  separately, so they may come from different sources.
+- **Today there is one source**, `home-http`: the home provider's HTTP address, a mirror. It is built in the app layer
+  (`MascotPackHttpSource`) from the selected backend table's client-compat address (`BackendTable::client_compat_url`;
+  for `prod`, `staging`, `dev` and `PP_BROWSER_ORIGIN` that is `https://<origin>/api/relay`, the org relay's base; a
+  custom backend names its own): `GET <base>/v1/mascot/keys` and `GET <base>/v1/mascot/packs`. A backend without that
+  address gives no source, so no packs. The UI demo has no backend and never fetches.
+- Sources to add later without changing the controller, the cache or this format: a relay's file service, content by
+  id from mesh nodes, a small signed pointer with the body fetched by its hash (MR009 3). None is built.
+
+## What the home provider's HTTP source must do (API owner)
+
+What this one source must do; any later source serves the same files under its own transport.
+
+- `GET <base>/v1/mascot/keys` → `200` with the current key list file (§ The key list), `Content-Type:
+  application/json`, at most 64 KB. `GET <base>/v1/mascot/packs` → `200` with the current pack file (§ The pack), at
+  most 512 KB. Anything else (404 while nothing is published, 5xx) is "nothing new" from this source; the app tries
+  again the next day.
+- Both are **anonymous**: no auth, no cookies, nothing per user. The source serves the files as they were uploaded
   (the signatures cover their bytes); it never edits them. They come from a bucket of the API owner's; how they are
   uploaded is theirs to define (publishing: [ops/MASCOT_PACKS_PUBLISHING.md](../ops/MASCOT_PACKS_PUBLISHING.md)).
 - Caching: any CDN cache time up to a few hours is fine (devices fetch at most daily). A republished file must replace
   the old one at the same path; no redirects (the app does not follow them).
-- Each backend serves its own files; nothing ties one backend's pack to another's.
+- It serves the publisher's files as they are: a pack signed under the build's roots is the same pack whichever source
+  or backend carried it (§ Cache).
 
 ## The key list (format 1)
 
@@ -55,7 +77,7 @@ their own files. A backend without that address gets no packs. The UI demo has n
 Payload: `{"list_version": 3, "keys": [{"key_id": "sign-2026a", "public_key_b64": "<typed key>", "not_before":
 1767225600, "not_after": 1924991999}]}` — at most 8 keys; ids `[a-z0-9-]{1,32}`, unique; times Unix seconds, both ends
 included. Signed bytes: `"pp-browser:mascot-keys" 00 ‖ u8 1 ‖ LenBytes(payload) ‖ ext area (u64 0)`. Accepted when
-signed by **either** compiled root and `list_version` (1…10^9) is not below the list stored for this backend; the app
+signed by **either** compiled root and `list_version` (1…10^9) is not below the list stored for these roots; the app
 stores the verified file and checks it against the roots again at every load. Taking a key out of a newer list revokes
 it on every device at its next list fetch; a key past `not_after` (device clock) is not used.
 
@@ -163,12 +185,13 @@ screen, and makes the app load nothing from anywhere.
 
 - **Fetch**: 30 s plus a random part of up to 2 min after the first frame, and when the app comes to the front, once
   the run's interval has passed since the last try: 24 h plus a random 0–3 h chosen per run, so there is no fixed daily
-  rhythm. A failed fetch counts as the try. Each fetch asks for the key list first, then the pack. Headers sent by the
-  app: `Accept: application/json` only — no auth token, cookie, account or device id, `X-PP-Client` or User-Agent
-  (pp-cpp-core's `HttpClient` sets no User-Agent; libcurl adds only `Host`). Public HTTPS only, size caps, no
-  redirects, off the UI thread. Nothing is fetched while the build has no root key or the backend no API base.
+  rhythm. A failed fetch counts as the try. Each fetch asks for the key list first, then the pack, each from the sources
+  in order (§ Sources). Headers the home HTTP source sends: `Accept: application/json` only — no auth token, cookie,
+  account or device id, `X-PP-Client` or User-Agent (pp-cpp-core's `HttpClient` sets no User-Agent; libcurl adds only
+  `Host`). Public HTTPS only, size caps, no redirects, off the UI thread. Nothing is fetched while the build has no
+  root key or there is no source.
 - **Store**: a key list that passes and is newer than the stored one is stored (`keys.json`); a pack that passes is
-  written whole to `{data_dir}/mascot/<backend>/<version>/` (§ Cache); neither is applied then: the next start, or the
+  written whole to `{data_dir}/mascot/<authority>/<version>/` (§ Cache); neither is applied then: the next start, or the
   next return to the front with no act playing, loads again. The same pack version is skipped only when the stored
   copy still loads whole; a damaged copy is replaced by the same version.
 - **Load**: the stored key list is checked against the roots, the pack against that list (its key present and valid
@@ -186,9 +209,13 @@ screen, and makes the app load nothing from anywhere.
 
 ## Cache
 
-`{data_dir}/mascot/<backend>/`, one folder per backend: its key as profiles use it (`prod`, `staging`, `dev`,
-`custom-<12 hex>`, `test-custom-<12 hex>`; BackendProfileKey), since environments serve different files. A key that
-is not `[a-z0-9-]{1,64}` has no cache. In it:
+`{data_dir}/mascot/<authority>/`, one folder per **signing authority**, not per source or backend: `<authority>` is
+`MascotPackAuthority` of the build's roots, the first 16 hex digits (lowercase) of BLAKE2b-256 over the root keys
+(standard base64 as compiled), sorted, each once, each followed by a line feed. A pack signed under those roots is the
+same pack whichever source carried it, so it is stored once; switching backends (prod, staging, a custom one) keeps
+it, and a key list or pack version only rises across them. A build whose roots changed gets another folder and reads
+nothing of the old one (it is fetched again). **No roots** (today's builds): no folder; nothing is read, written or
+fetched. In it:
 
 | File | What |
 |---|---|
@@ -250,16 +277,11 @@ which CMake refuses for release builds). With `dev_mascot_date` it shows a holid
 
 ## Privacy
 
-Every user of a backend gets the same files; the requests carry no account, device, token or cookie, so the server
-learns only that an address fetched the public files at some time (no fixed time of day, § Client behaviour). Whether
-the API, its bucket and CDN keep access logs, and for how long, is the API owner's to confirm (§ Open items); until then
-nothing may say "we keep no logs".
-
-Proposed privacy-policy sentence (not yet in any legal document; to be added after the headers and logs are confirmed):
-
-> The app downloads public decorative content from our servers (such as holiday looks for the assistant). These
-> requests contain no account information; our servers can see the IP address a request comes from, and we do not
-> use it to identify you.
+Every device gets the same files; the requests carry no account, device, token or cookie, so a source learns only that
+an address fetched the public files at some time (no fixed time of day, § Client behaviour). Today's one source is the
+home provider's, listed in [privacy T2](../../projects/privacy/DESIGN.md#t2--what-the-home-providers-servers-see) with
+the proposed privacy-policy sentence. Whether the API, its bucket and CDN keep access logs, and for how long, is the API
+owner's to confirm (§ Open items); until then nothing may say "we keep no logs".
 
 ## How to publish a pack
 
@@ -272,8 +294,10 @@ folder path; nothing in this repository assumes where the art is kept.
 - **Root keys**: who keeps the two root private halves and where (offline, apart), decided by the owner with the
   security owner; then `kMascotRootKeysB64` is set. Until then nothing is fetched or taken. A root change needs an app
   update (the backup slot covers losing one root).
-- **API**: the two paths and the service address they go under (today the backend's client-compat base), the bucket,
-  the upload procedure, the cache time; whether access logs are kept and for how long.
+- **The home HTTP source**: the two paths and the service address they go under (today the backend table's
+  client-compat base, which for the built-in backends is the org relay's `/api/relay`; if the paths stay there they
+  are relay routes and need a pp-relay-apis `SPECS.md` entry, AGENTS.md; where they are hosted is the owners' call),
+  the bucket, the upload procedure, the cache time; whether access logs are kept and for how long.
 - A pp-specs vector file for both signed byte layouts (SIGNED_EXTENSIONS § Vector files); today they are frozen by
   `MascotPackFileTest.TheSignedBytesAreFrozen`.
 - Key validity uses the device clock: a device with a badly wrong clock may refuse a valid key until it is corrected.
