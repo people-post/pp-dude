@@ -2173,7 +2173,9 @@ void ShellHost::RefreshCallIndicators() {
   const bool wide = state_.layout_mode != LayoutMode::Compact;
   const CallRingState& ring = state_.call_ring;
   const CallInProgressState& call = state_.call_in_progress;
-  const bool dot = wide && (ring.active || call.active) && state_.nav_tab != NavTab::Sessions;
+  // The "Couldn't connect" page kept with no call behind it is no call: no dot, no row (review item 5).
+  const bool live = call.active && !call.failed_kept;
+  const bool dot = wide && (ring.active || live) && state_.nav_tab != NavTab::Sessions;
   if (state_.nav_badges.sessions_call != dot) {
     state_.nav_badges.sessions_call = dot;
     DataModelHost::Instance().Dirty("window", "nav_sessions_call");
@@ -2183,7 +2185,7 @@ void ShellHost::RefreshCallIndicators() {
   const std::string key = !wide ? std::string("n")
                                 : std::string("w") + (ring.active ? "r" : "-") + (ring.video_allowed ? "v" : "-") +
                                       "|" + (ring.active ? ring.thread_id.c_str() : "") + "|" +
-                                      (call.active ? call.thread_id.c_str() : "");
+                                      (live ? call.thread_id.c_str() : "") + (live && call.calling ? "|c" : "");
   const bool rows_changed = key != call_rows_key_;
   if (rows_changed) {
     call_rows_key_ = key;
@@ -2192,7 +2194,7 @@ void ShellHost::RefreshCallIndicators() {
     }
   }
   // The running time: the call row's one text, no walk; the wide layout's call in a chat only.
-  const std::string clock = wide && call.active && !call.thread_id.empty() ? call.elapsed.c_str() : "";
+  const std::string clock = wide && live && !call.thread_id.empty() ? call.elapsed.c_str() : "";
   if (clock != call_clock_key_) {
     call_clock_key_ = clock;
     if (!rows_changed && !clock.empty() && on_call_clock_changed_) {

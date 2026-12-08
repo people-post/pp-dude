@@ -27,6 +27,8 @@ struct SessionCallInputs {
   std::string call_thread;
   /** The call's running time as the in-call card shows it ("02:14"); "" before it starts. */
   std::string call_elapsed;
+  /** We still ring the other side (the phone's page says "Calling…"). */
+  bool call_calling = false;
 };
 
 /** What changed in a list after UpdateSessionCalls. */

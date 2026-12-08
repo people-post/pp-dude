@@ -87,6 +87,20 @@ TEST_F(SessionCallRowsTest, BeforeTheTimerStartsTheRowSaysJustInCall) {
   EXPECT_EQ(Text(rows[0]), "In call");
 }
 
+// Review item 5: while we still ring the other side the row says what the phone's call page says ("Calling…"), not
+// "In call"; once it connects, "In call" with the clock.
+TEST_F(SessionCallRowsTest, WhileRingingOutTheRowSaysCalling) {
+  auto rows = Rows();
+  SessionCallInputs calling = Call("t1", "");
+  calling.call_calling = true;
+  const SessionCallChange change = UpdateSessionCalls(rows, calling);
+  EXPECT_EQ(rows[0].call_state, kSessionCallInCall) << "the call's row is marked";
+  EXPECT_EQ(Text(rows[0]), "Calling\xE2\x80\xA6");
+  EXPECT_EQ(change.in_call_text, "Calling\xE2\x80\xA6");
+  UpdateSessionCalls(rows, Call("t1", "00:01"));
+  EXPECT_EQ(Text(rows[0]), "In call 00:01");
+}
+
 TEST_F(SessionCallRowsTest, AGroupCallMarksTheGroupsRowOnly) {
   auto rows = Rows();
   UpdateSessionCalls(rows, Call("g1"));

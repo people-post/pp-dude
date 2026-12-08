@@ -2112,7 +2112,8 @@ SessionCallInputs CallRowInputs(const ShellChromeSnapshot& chrome) {
           .ring_thread = chrome.call_ring_thread,
           .ring_video = chrome.call_ring_video,
           .call_thread = chrome.call_thread,
-          .call_elapsed = chrome.call_elapsed};
+          .call_elapsed = chrome.call_elapsed,
+          .call_calling = chrome.call_calling};
 }
 } // namespace
 

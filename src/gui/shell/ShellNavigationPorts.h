@@ -37,6 +37,8 @@ struct ShellChromeSnapshot {
   bool call_ring_video = false;
   std::string call_thread;
   std::string call_elapsed;
+  /** The call still rings the other side ("Calling…"). */
+  bool call_calling = false;
   /**
    * Something is over the chat (or, in a narrow window, the chat waits under a tab's page): a dialog, a pushed page,
    * a sheet, the PIN gate, a ring, a call's page. Read-only; the chat's own page and a minimised call chip are not it.
@@ -84,9 +86,11 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
     snap.call_ring_thread = state.call_ring.thread_id.c_str();
     snap.call_ring_video = state.call_ring.video_allowed;
   }
-  if (state.call_in_progress.active) {
+  // The "Couldn't connect" page kept with no call behind it marks no chat (review item 5).
+  if (state.call_in_progress.active && !state.call_in_progress.failed_kept) {
     snap.call_thread = state.call_in_progress.thread_id.c_str();
     snap.call_elapsed = state.call_in_progress.elapsed.c_str();
+    snap.call_calling = state.call_in_progress.calling;
   }
   InterruptionKind top = ShellInterruption::Top(state);
   if (top == InterruptionKind::LiveSessionOn && state.call_in_progress.mode == CallChromeMode::Minimized) {

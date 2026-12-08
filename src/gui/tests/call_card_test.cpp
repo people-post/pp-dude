@@ -2034,6 +2034,38 @@ TEST_F(CallCardTest, TheChatsIconWearsAGreenDotWhileARingOrACallIsUpAndAnotherTa
   EXPECT_FALSE(host_.State().nav_badges.sessions_call);
 }
 
+// Review item 5: the "Couldn't connect" page kept with no call behind it is not a call: no dot on the Chats icon, its
+// chat's row is not marked, and the list is told when the call turns into it. While we still ring the other side the
+// chat's row says "Calling…" (the list is told when that ends, too).
+TEST_F(CallCardTest, AFailedCallKeptOnItsPageMarksNoRowAndNoDot) {
+  int told = 0;
+  host_.SetOnCallRowsChanged([&told]() { ++told; });
+  Show("contact_detail", NavTab::Contacts);
+  CallChromeSnapshot calling = Connecting();
+  Apply(calling);
+  EXPECT_TRUE(host_.State().nav_badges.sessions_call);
+  ShellChromeSnapshot chrome = ProjectShellChromeSnapshot(host_.State());
+  EXPECT_EQ(chrome.call_thread, "t1");
+  EXPECT_TRUE(chrome.call_calling) << "still ringing them";
+  const int before = told;
+  CallChromeSnapshot connected = Call();
+  connected.in_progress.elapsed = "";
+  Apply(connected);
+  EXPECT_EQ(told, before + 1) << "Calling\xE2\x80\xA6 turning into In call rewrites the row";
+  EXPECT_FALSE(ProjectShellChromeSnapshot(host_.State()).call_calling);
+
+  CallChromeSnapshot failed = Call();
+  failed.in_progress.failed_kept = true;
+  failed.in_progress.show_retry = true;
+  failed.in_progress.elapsed = "";
+  Apply(failed);
+  EXPECT_FALSE(host_.State().nav_badges.sessions_call) << "no call: no dot";
+  chrome = ProjectShellChromeSnapshot(host_.State());
+  EXPECT_TRUE(chrome.call_thread.empty()) << "no row marked In call";
+  EXPECT_EQ(told, before + 2) << "the row's mark goes";
+  host_.SetOnCallRowsChanged({});
+}
+
 TEST_F(CallCardTest, TheDotSitsOnTheChatsIconAndTheUnreadCountsAreStillSetByTheAggregator) {
   Show("contact_detail", NavTab::Contacts);
   host_.State().nav_badges.sessions_unread = 3;
