@@ -142,7 +142,10 @@ CallCardFit CallCardFitFor(float pane_dp, const CallCardWidths& widths, CallCard
 /**
  * The in-call chrome for #shell-call-in-progress-mount: the phone's call page, or the phone's minimised chip (top right
  * until it is dragged, then docked on a side at its height — #166 — or tucked on the edge as a small handle, #189); on
- * the wide layout only the picture filling the window (CallPictureFillsWindow), else nothing (the card is in the slot).
+ * the wide layout the picture filling the window (CallPictureFillsWindow); else the in-call card floating at the
+ * window's top while a pushed page covers the pane or the pane has no call slot (under the ring's floating card when a
+ * ring is up, `call-ring-float--under-ring`); else nothing (the card is in the pane's slot, also under a dialog or
+ * layer).
  */
 std::string CallInProgressRml(const ShellState& state);
 /**
