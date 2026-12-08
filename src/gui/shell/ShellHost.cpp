@@ -793,6 +793,12 @@ bool ShellHost::ApplyAskSideFit(ui::ElementDocument* doc, const bool opening) {
     slot->SetClass("shell-ask-side--drawer", drawer);
     changed = true;
   }
+  if (drawer && InCallChat() && CallSlotContentNow() == CallSlotContent::Picture) {
+    // A call's picture in this chat and a drawer over it do not go together (the drawer would be a sliver under the
+    // picture): the picture collapses to the card, whose Show video brings it back (and closes the drawer).
+    SetCallPicture(CallPicture::Collapsed);
+    return true; // measured again once the card is laid out
+  }
   return ApplyAskSideDrawerEdges(slot, primary, ratio) || changed;
 }
 
@@ -821,6 +827,11 @@ bool ShellHost::ApplyAskSideDrawerEdges(ui::Element* slot, ui::Element* conversa
           std::max(0, static_cast<int>(std::lround((layer_at.x + layer_size.x - chat_at.x - chat_size.x) / ratio)));
       edges.second = std::max(0, static_cast<int>(std::lround((layer_at.y + layer_size.y - strip_top) / ratio)));
       top_dp = AskSideDrawerTopDp(layer_at.y, ratio);
+      if (top_dp >= 0 && layer_size.y / ratio - static_cast<float>(edges.second) - static_cast<float>(top_dp) <
+                             static_cast<float>(ShellLayout::kAskSideDrawerMinHeightDp)) {
+        // Under the call's card there is no room for the drawer: not open as one at all (never open and invisible).
+        AppRuntime::PostUI([this]() { CloseAskSide(); });
+      }
     }
   }
   // What is applied is kept on the slot itself (an attribute), so a layout that draws the slot anew starts clean.
@@ -4213,6 +4224,11 @@ void ShellHost::SetCallPicture(const CallPicture picture) {
     return;
   }
   state_.call_picture = picture;
+  // The picture back in the chat closes an ask-AI drawer over it (they do not go together: ApplyAskSideFit).
+  if ((picture == CallPicture::TwoThirds || picture == CallPicture::FillColumn) && state_.ask_side_open &&
+      state_.ask_side_drawer && InCallChat()) {
+    CloseAskSide();
+  }
   // The full window keeps the call's own chat as its strip: from another page, that chat opens first (as the card's
   // click does); the strip shows once it is the main pane (ApplyCallStrip on the remount that follows).
   if (picture == CallPicture::FillWindow && !state_.call_in_progress.thread_id.empty() && !InCallChat() &&

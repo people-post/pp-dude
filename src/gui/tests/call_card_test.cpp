@@ -3436,6 +3436,87 @@ TEST_F(CallAskSideTest, AsADrawerOverTheChatItStartsUnderTheCallsCard) {
   EXPECT_LT(BoxOf(Id("shell-ask-side")).top, BoxOf(Id("pane-chat")).top + 80.f);
 }
 
+// Second review, finding 2: the drawer never collapses to nothing over a call. A call's PICTURE in the chat's slot and
+// the drawer over that chat do not go together: opening the drawer collapses the picture to the card (its Show video key
+// brings it back, and that closes the drawer); under the card the drawer is at least kAskSideDrawerMinHeightDp tall, or
+// it is not open as a drawer. Mute and End are clickable in every case.
+class CallAskSideDrawerTest : public CallAskSideTest {
+protected:
+  void OpenDrawer() {
+    (void)host_.OpenAskSide();
+    Layout();
+  }
+  bool DrawerOpen() {
+    ui::Element* side = Id("shell-ask-side");
+    return host_.State().ask_side_open && side && side->IsVisible(true) && side->IsClassSet("shell-ask-side--drawer");
+  }
+  void ExpectDrawerFitsAndKeysWork() {
+    if (DrawerOpen()) {
+      EXPECT_GE(BoxOf(Id("shell-ask-side")).H(), static_cast<float>(ShellLayout::kAskSideDrawerMinHeightDp) - 0.5f);
+      ASSERT_NE(Card(), nullptr);
+      EXPECT_GE(BoxOf(Id("shell-ask-side")).top, BoxOf(Card()).bottom - 0.5f);
+    }
+    for (const char* id : {"call-live-mute", "call-live-end"}) {
+      SCOPED_TRACE(id);
+      ASSERT_NE(Id(id), nullptr);
+      EXPECT_TRUE(Reachable(Id(id)));
+    }
+  }
+};
+
+TEST_F(CallAskSideDrawerTest, OpeningTheDrawerCollapsesThePictureInTwoThirdsOrTheColumn) {
+  for (const CallPicture picture : {CallPicture::TwoThirds, CallPicture::FillColumn}) {
+    SCOPED_TRACE(static_cast<int>(picture));
+    context_->SetDimensions({1100, 800});
+    Show("chat", NavTab::Sessions, "t1");
+    Apply(Call("t1", /*video=*/true));
+    host_.SetCallPicture(picture);
+    Layout();
+    ASSERT_NE(Picture(), nullptr) << "the premise: the picture in the chat";
+    OpenDrawer();
+    ASSERT_TRUE(DrawerOpen());
+    EXPECT_EQ(Picture(), nullptr) << "collapsed to the card";
+    EXPECT_EQ(host_.State().call_picture, CallPicture::Collapsed);
+    ExpectDrawerFitsAndKeysWork();
+    host_.CloseAskSide();
+    Layout();
+    End();
+  }
+}
+
+TEST_F(CallAskSideDrawerTest, ShowingThePictureAgainClosesTheDrawer) {
+  context_->SetDimensions({1100, 800});
+  Show("chat", NavTab::Sessions, "t1");
+  Apply(Call("t1", /*video=*/true));
+  OpenDrawer();
+  ASSERT_TRUE(DrawerOpen());
+  ASSERT_NE(Id("call-live-show-video"), nullptr);
+  Click(Id("call-live-show-video"));
+  Layout();
+  EXPECT_FALSE(host_.State().ask_side_open) << "the picture the user asked for wins";
+  ASSERT_NE(Picture(), nullptr);
+  EXPECT_TRUE(Reachable(Id("call-picture-end")));
+}
+
+TEST_F(CallAskSideDrawerTest, AtTheShortestWindowTheDrawerIsTallEnoughOrNotOpen) {
+  for (const bool connecting : {false, true}) {
+    SCOPED_TRACE(connecting ? "connecting card" : "connected card");
+    context_->SetDimensions({1100, 500});
+    Show("chat", NavTab::Sessions, "t1");
+    CallChromeSnapshot call = Call("t1");
+    Apply(connecting ? Connecting(call) : call);
+    Layout();
+    OpenDrawer();
+    ExpectDrawerFitsAndKeysWork();
+    if (!DrawerOpen()) {
+      EXPECT_FALSE(host_.State().ask_side_open) << "not left open and invisible";
+    }
+    host_.CloseAskSide();
+    Layout();
+    End();
+  }
+}
+
 // What gives way, in order: the avatars, then the keys' words (icon-only keys, still 44dp targets), then the secondary
 // keys fold into More; Mute and End never go.
 TEST_F(CallCardWidthTest, TheCardGivesWayAvatarsFirstThenWordsThenTheSecondaryKeys) {

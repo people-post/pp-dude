@@ -51,6 +51,9 @@ struct ShellLayout {
   static int ClampAuxiliaryWidthDp(int width_dp);
   /** The ask-AI side panel's width, and the narrowest the conversation may get beside it (DEV/DESIGN-desktop-ui.md). */
   static constexpr int kAskSideWidthDp = 340;
+  /** The least height an ask-AI drawer is open at: its header (64dp), the privacy line (18dp) and the composer as laid
+   *  out (164dp), and a little of the conversation. Less room than this and it is not open as a drawer at all. */
+  static constexpr int kAskSideDrawerMinHeightDp = 260;
   static constexpr int kAskSideConversationMinDp = 420;
   /** Re-evaluated live, the mode changes only once the room is this far past the boundary (no flapping at +-1dp). */
   static constexpr float kAskSideHysteresisDp = 8.f;
