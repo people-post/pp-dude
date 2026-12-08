@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/conversations/MessagingShellPorts.h"
+#include "messaging/hub/MessagingShellPorts.h"
 #include "gui/shell/StatusbarText.h"
 #include "lib/ui/ShellTypes.h"
 

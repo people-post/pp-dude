@@ -1,9 +1,9 @@
 #pragma once
 
-#include "feature/conversations/InboxController.h"
-#include "lib/media/MediaDeviceArbiter.h"
-#include "lib/voice/AudioFilePlayer.h"
-#include "lib/voice/VoicePlayer.h"
+#include "messaging/types/TranscriptViews.h"
+#include "media/MediaDeviceArbiter.h"
+#include "messaging/voice/AudioFilePlayer.h"
+#include "messaging/voice/VoicePlayer.h"
 
 #include <ui/dom/EventListener.h>
 

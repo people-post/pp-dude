@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/media/MediaSessionsOwner.h"
+#include "live/types/MediaSessionsOwner.h"
 #include "common/runtime/AppRuntime.h"
 
 #include <vector>

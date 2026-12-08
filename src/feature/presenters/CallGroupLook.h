@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/calls/CallScreen.h"
+#include "calls/CallScreen.h"
 
 #include <string>
 #include <vector>

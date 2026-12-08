@@ -20,7 +20,7 @@ Tests guard **documented product intent** — architecture docs, ADRs, contracts
 
 Code is under test; **docs are the oracle** for *what* must stay true. Line/branch coverage is a discovery aid, not the goal.
 
-1. **Start from a normative sentence** — e.g. [CALLS.md](CALLS.md) “Leave / remote end → Idle”, an ADR rule, or a purpose ID in [TEST_STRATEGY.md](../ops/TEST_STRATEGY.md).
+1. **Start from a normative sentence** — e.g. [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) “Leave / remote end → Idle”, an ADR rule, or a purpose ID in [TEST_STRATEGY.md](../ops/TEST_STRATEGY.md).
 2. **Write the case so a wrong implementation fails** — assert user-visible / state outcomes (phase, session, listen, media). Avoid steps that exist only to make today’s code pass.
 3. **Heal / workaround in a fixture is a signal** — treat it as a product bug or `glue-gap`, not as harness lore to keep forever.
 4. **When code and docs disagree** — fix the docs or the code in the same change; do not encode the drift in the test.
@@ -205,5 +205,6 @@ Cross-cutting product journeys (calls, hop, messaging across processes) keep **p
 | [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md) | Forced-hop / NAT / impairment scenario ladder (design) |
 | [SRC_LAYOUT.md](SRC_LAYOUT.md) | Product layers and independence |
 | [OWNERSHIP.md](OWNERSHIP.md) | Parent-only destroy (also applies to test fixtures) |
-| [BUILD.md](../ops/BUILD.md) | `PP_BROWSER_BUILD_TESTS`, ctest |
+| [COMPONENTS.md](COMPONENTS.md) | A component is testable alone with fakes of its neighbours (rule 5; its card's "Tested by") |
+| [BUILD.md](../ops/BUILD.md) | `PP_BUILD_TESTS`, ctest |
 | [UI_FUNCTIONAL_BOUNDARY.md](UI_FUNCTIONAL_BOUNDARY.md) | Prefer headless/feature paths over GUI coupling |

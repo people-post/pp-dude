@@ -9,9 +9,9 @@
 #include "feature/broadcast/BroadcasterWorkflow.h"
 #include "feature/broadcast/AmpBroadcastTransport.h"
 
-#include "lib/media/MediaEngine.h"
-#include "lib/media/MediaDeviceArbiter.h"
-#include "lib/media/VideoCodecUnavailable.h"
+#include "media/MediaEngine.h"
+#include "media/MediaDeviceArbiter.h"
+#include "media/VideoCodecUnavailable.h"
 #include "mesh/l4/media_relay/client/AmpMediaRelayClient.h"
 #include "mesh/l4/media_relay/client/MediaRelayClientCoordinator.h"
 #include "mesh/l4/media_relay/serve/MediaRelayServer.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/thread/ThreadRecordTypes.h"
+#include "conversation/types/ThreadRecordTypes.h"
 #include "foundation/i18n/ScriptLanguageDetector.h"
 #include "lib/ai/ParkedApproval.h"
 #include "lib/ai/StructuredTextParser.h"

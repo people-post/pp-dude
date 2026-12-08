@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/messaging/AtAiParser.h"
+#include "messaging/AtAiParser.h"
 #include "lib/ai/BriefAiClient.h"
 #include "lib/ai/LocalActionPlanner.h"
 #include "lib/ai/ToolRegistry.h"
@@ -28,11 +28,14 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::conversation {
+class IThreadStore;
+} // namespace pp::conversation
+
 namespace pbr {
 
 class AiTurnPool;
 class Conversation;
-class IThreadStore;
 
 using ToolRegistrationHook = std::function<void(ToolRegistry&)>;
 using ToolPermissionsSaveFn = std::function<Roe<void>(const ToolPermissionsPrefs&)>;

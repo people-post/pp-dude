@@ -20,7 +20,7 @@ Add a new L4 `protocol_id` **only** when the conversation contract is new:
 |---------------------|----------------------------------------|
 | Different QoS / duplex / lifetime (see [AMP-CHANNEL channel classes](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md#channel-classes)) | New message or envelope type |
 | Different security posture (E2E session vs blind hop vs opaque splice) | New codec, media channel, or frame mark |
-| Different failure model (one-shot RPC vs long-lived session machine — [V033](../../projects/p2p-av-calls/DECISIONS.md)) | New hop attach/pricing step |
+| Different failure model (one-shot RPC vs long-lived session machine — [V033](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md)) | New hop attach/pricing step |
 | | New NAT / reachability trick |
 | | New tunnel hop count or broker path |
 
@@ -52,7 +52,7 @@ Namespaces: **`/pp/*`** = product conversation protocols (any PP app); **`/pp-me
 | **discover** | Control JSON with `op` discrimination (list/find/store/…). DHT and directory may keep separate ids if state machines differ; same family. |
 | **reach** | Short control probes and coordinated dial assist (dial-back, punch). Preference order stays publish → punch → circuit → fail — not parallel NAT toolkits. |
 | **circuit** | Broker opens a live opaque tunnel; bridge JSON selects `target_protocol` for the far side ([A019](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a019--circuit-relay--channel-tunnel), [A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session)). Multi-hop = **ops on the same kind**, not a new family. |
-| **rpc** | Reliable half-duplex (or short full) typed messages; one-shot or short exchanges — not long-lived media SMs ([V033](../../projects/p2p-av-calls/DECISIONS.md)). Envelopes, history queries, future inbox assist share this shape. |
+| **rpc** | Reliable half-duplex (or short full) typed messages; one-shot or short exchanges — not long-lived media SMs ([V033](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md)). Envelopes, history queries, future inbox assist share this shape. |
 | **blob** | Large content by hash/meta; ciphertext or error; CDN may be secondary. Same contract for chat attachments, profile icons, documents. |
 | **realtime** | Two postures under one kind: **E2E session** (call-media bundle: Reliable control + BestEffort media) and **blind hop** (media-relay / conceptual `datagram_relay` — content-agnostic fan-out, [N021](../../projects/p2p-mesh/DECISIONS.md#n021--generic-media_relay-framing-qos-channel-types)). |
 
@@ -128,7 +128,7 @@ Dimensions below describe **conversation behavior** on the OPEN, not delivery pa
 | **Latency sensitivity** | moderate (chat) | low–moderate (sync) | low (bulk) | **high** (media) | **high** |
 | **Lifetime** | short OPEN | short OPEN (longer read timeout) | short OPEN | **long-lived call SM** | **long-lived hop / SoftMigrate** |
 | **In-band “signal”** | envelope `op`s (call invite, attachment pointer, …) | history request fields | blob `op` fetch/push | bundle hello / channel admit | attach / quote / SoftMigrate ops |
-| **Code owner (approx.)** | `AmpDirectChatTransport` | `AmpChatHistoryTransport` | `AmpChatBlobTransport` | `CallMediaLegCoordinator` | `MediaRelayServer` / `MediaRelayClientCoordinator` |
+| **Code owner (approx.)** | `AmpDirectChatTransport` | `AmpChatHistoryTransport` | `AmpChatBlobTransport` | `LiveLinkCoordinator` | `MediaRelayServer` / `MediaRelayClientCoordinator` |
 
 **Mental model:** `rpc/chat` is the small **send + tiny return** bus (product signals via envelope `op`). `rpc/history` is the same reliability class with **pull + larger return**. `blob` is **large reliable** transfer. `realtime` / `datagram-relay` are **time-sensitive**, lossy media allowed, drop-oldest, long-lived.
 

@@ -7,7 +7,7 @@ How we stress and qualify **pp-node** (hop services) and **pp-browser** (product
 **Doctrine** (design as oracle, tiers vs layers, push-down seams, promote failures downward, skip taxonomy, doc homes): [TESTING.md](../architecture/TESTING.md).  
 **Hard lab** (forced A↛B / impairment ladder): [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md), [projects/hard-lab/](../../projects/hard-lab/).
 
-Related: [BUILD.md](BUILD.md), [CALLS.md](../architecture/CALLS.md), [NETWORKING.md](../architecture/NETWORKING.md).
+Related: [BUILD.md](BUILD.md), [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md), [NETWORKING.md](../architecture/NETWORKING.md).
 
 ---
 
@@ -67,7 +67,7 @@ protected:
     std::filesystem::remove_all(data_dir_);
     store_ = std::make_unique<SqliteThreadStore>(data_dir_.string());
     ASSERT_TRUE(store_->ListThreads());
-    // subject_ = std::make_unique<...>(store_->ProfileDbPath());
+    // subject_ = std::make_unique<...>(SqliteProfileDbPath(dir_));
   }
 
   void TearDown() override {
@@ -97,7 +97,7 @@ fails there once is a test bug until shown otherwise. Each rule below is one we 
 1. **No timing guesses.** Never `sleep` to let work finish. Wait for what the test checks, with a bound: run the
    workers and the UI until the condition holds or a budget passes, and fail on the budget
    (`RunUntil` in [`settings_advanced_tester_test.cpp`](../../src/gui/tests/settings_advanced_tester_test.cpp),
-   `DrainUntil` in calls' [`call_stack_compose_support.h`](../../capabilities/calls/src/feature/calls/tests/call_stack_compose_support.h)).
+   `DrainUntil` in calls' [`call_stack_compose_support.h`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/calls/hub/tests/call_stack_compose_support.h)).
    Where the code takes a clock or a scheduler (`run_after`, `LinkStatus`'s scheduler), inject it instead.
 2. **One drain is one hop.** `AppRuntime::DrainWorkersThenUI()` waits only for work queued before it began, never for
    the background lane, timers or work posted while it runs, and returns `false` once its budget (2 s) passed. A click
@@ -197,28 +197,28 @@ Each ctest test process runs with a private `TMPDIR` (`scripts/test/private_tmp.
 
 ## Core compose PR set (Tier B)
 
-Keep these **PR-blocking** when `PP_BROWSER_BUILD_TESTS=ON` (desktop). They are the local stand-ins for call/hop correctness:
+Keep these **PR-blocking** when `PP_BUILD_TESTS=ON` (desktop). They are the local stand-ins for call/hop correctness:
 
 | Concern | ctest / sources |
 |---------|-----------------|
-| Direct call-media | `call_media_leg_coordinator_test` — [`capabilities/live/src/domain/call_media/tests/call_media_leg_coordinator_test.cpp`](../../capabilities/live/src/domain/call_media/tests/call_media_leg_coordinator_test.cpp) |
+| Direct call-media | `live_link_coordinator_test` — [`modules/live/transport/tests/live_link_coordinator_test.cpp`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/live/transport/tests/live_link_coordinator_test.cpp) |
 | Media relay fan-out | `media_relay_server_client_test` — pp-cpp-mesh [`tests/media_relay_server_client_test.cpp`](https://github.com/people-post/pp-cpp-mesh/blob/main/tests/media_relay_server_client_test.cpp) |
-| Circuit + call-media | `amp_circuit_call_media_compose_test` — peer-id-only nest + private-MA hop-book poison contrast (hard-w5) — [`amp_circuit_call_media_compose_test.cpp`](../../capabilities/live/src/domain/call_media/tests/amp_circuit_call_media_compose_test.cpp) |
+| Circuit + call-media | `amp_circuit_pair_compose_test` — peer-id-only nest + private-MA hop-book poison contrast (hard-w5) — [`amp_circuit_pair_compose_test.cpp`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/live/transport/tests/amp_circuit_pair_compose_test.cpp) |
 | Circuit + media_relay | `AmpCircuitMediaRelayComposeTest` — a hop behind a circuit gets a nested link, a data lane and media both ways — pp-cpp-mesh [`src/reach/tests/circuit_hop_media_relay_test.cpp`](https://github.com/people-post/pp-cpp-mesh/blob/main/src/reach/tests/circuit_hop_media_relay_test.cpp) |
-| AmpCircuitHopReach NAT policy | `amp_circuit_hop_reach_test` — skip EnsureAssociation / PreferredMultiaddr on nested; PeerId hop key; **dialable+DialInBackoff still Connected via circuit** — [`amp_circuit_hop_reach_test.cpp`](../../capabilities/messaging/src/feature/conversations/tests/amp_circuit_hop_reach_test.cpp) |
+| AmpCircuitHopReach NAT policy | `amp_circuit_hop_reach_test` — skip EnsureAssociation / PreferredMultiaddr on nested; PeerId hop key; **dialable+DialInBackoff still Connected via circuit** — [`amp_circuit_hop_reach_test.cpp`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/messaging/hub/tests/amp_circuit_hop_reach_test.cpp) |
 | Amp IPv6 dial preference | `reachability_test` / `amp_observed_addrs_test` / `mesh_hop_policy_test` — global `/ip6` > private `/ip4`; Reachable-via-v6; directory PreferredDial |
 | Amp IPv6 dial smoke | `amp_ipv6_dial_test` — MemoryIo `/ip6` EnsureAssociation + PreferredMultiaddr prefers global `/ip6` |
 | Circuit bridges | `circuit_relay_service_test` |
-| Call phase SM | `call_lifecycle_test` — [`capabilities/calls/src/lib/calls/tests/call_lifecycle_test.cpp`](../../capabilities/calls/src/lib/calls/tests/call_lifecycle_test.cpp) |
-| V037/V038 planner + TX-only | `call_lifecycle_test`, `call_topology_controller_test` (`InboundSfuAttachIgnoredWhenStatusDirectConnecting`), `call_tx_only_escalate_test` |
+| Call phase SM | `call_lifecycle_test` — [`modules/calls/tests/call_lifecycle_test.cpp`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/calls/tests/call_lifecycle_test.cpp) |
+| V037/V038 planner + TX-only | `call_lifecycle_test`, `call_topology_controller_test` (`InboundSfuAttachIgnoredWhenStatusDirectConnecting`), `live_tx_only_escalation_test` |
 | Invite listen MAs (no mDNS) | `call_listen_addrs_logic_test` — V038 D3 |
 | Answerer Kick / ScheduleStart → BeginSession | `call_answerer_kick_logic_test`, `call_media_bridge_answerer_start_test` — V038 D3 product glue; **MediaKey wait exhaustion → ConnectFailed**; **dialable DialInBackoff + circuit → no Ensure hammer / no ConnectFailed** |
-| CSM Invite→Leave compose + inbound arms | `call_session_inbound_compose_test` — Invite→Leave, K-cycle, conflict, Decline, **outbound unanswered TTL**, **incoming expire → Idle**, MediaKey, HopRefuse, Broadcast, StartCall, Retry; **remote Leave/Ended/Decline → Idle**; Bridge offerer/KeyReady/ReleaseDirect |
+| CSM Invite→Leave compose + inbound arms | `call_session_inbound_compose_test` — Invite→Leave, K-cycle, conflict, Decline, **outbound unanswered TTL**, **incoming expire → Idle**, MediaKey, RelayRefuse, Broadcast, StartCall, Retry; **remote Leave/Ended/Decline → Idle**; Bridge offerer/KeyReady/ReleaseDirect |
 | CallStack + CallUiBackend façade | `call_ui_backend_stack_test` — InitializeStores→BuildSessions + `BindTestMediaPath` → Available/InviteSeen→Accept→Leave, **Invite→InCall media path**, Decline, StartCall, Broadcast arm/accept, ResetSessions unavailable |
 | Group CallStack product wire (N=3) | `call_group_stack_compose_test` — three CallStacks, A invites B+C: direct 1:1 at N=2 → SoftMigrate at N=3 onto one media_relay hop (in-process blind forwarder: subscribed streams only, never back to the sender); every side InCall/HopLive and decodes **each other publisher**; guest Leave keeps the remaining pair's audio; initiator Leave Idles all (**B-GROUP-CALL**) |
 | Dual CallStack product wire | `call_dual_stack_compose_test` — Offer↔Answer Invite/Accept/InCall/Leave (**either side Leave Idles peer**); **Answer Decline → offerer Idle**; **K-cycle**; **Accept second invite ends prior** (B-CONFLICT) |
-| N→planner select (Direct vs Hop) | `call_media_planner_select_logic_test` — joined N arms Hop (V050: ringing never counts); relay-cap SoftMigrate nudge gates |
-| Direct / Hop planner tables (V039); connect-failure decision (B44) | `call_direct_planner_logic_test`, `call_hop_planner_logic_test` |
+| N→planner select (Direct vs Hop) | `live_planner_select_logic_test` — joined N arms Hop (V050: ringing never counts); relay-cap SoftMigrate nudge gates |
+| Direct / Hop planner tables (V039); connect-failure decision (B44) | `live_pair_planner_test`, `live_relay_planner_test` |
 
 Run (from a configured desktop build tree):
 
@@ -374,11 +374,11 @@ inventory are pp-node's [TESTING.md](https://github.com/people-post/pp-node/blob
 
 | ID | Status | Primary evidence |
 |----|--------|------------------|
-| B-CALL-DIRECT | **Partial** (improved) | In-process: `call_media_leg_coordinator_test` (ex-`CallMediaDirectService`), `ICallMediaKeyStore` Put/Load, `call_listen_addrs_logic_test`, `call_answerer_kick_logic_test`, `call_media_planner_select_logic_test`, `call_media_bridge_answerer_start_test` (answerer + offerer ScheduleStart / KeyReady / ReleaseDirect / dial-backoff→circuit / **ConnectFailed stops media**), `call_session_inbound_compose_test` (CSM Invite→AcceptClicked→Leave Idle), `call_ui_backend_stack_test` (CallStack+CallUiBackend Invite→InCall), `call_dual_stack_compose_test` (Offer↔Answer Invite/Accept/InCall/Leave wire); multi-process: `pp-call-probe` + [`pp_call_direct_smoke.sh`](../../scripts/test/pp_call_direct_smoke.sh); thin smoke still Amp duplex (not product CSM wire) |
-| B-CALL-HOP | **Covered** (scaffold) | In-process: `AmpCircuitCallMediaComposeTest` / `circuit_call_media_compose_test`, pp-cpp-mesh `circuit_hop_media_relay_test` (a hop behind a circuit: nested link, both lanes); multi-process: `pp-call-probe --via-hop` + [`pp_call_hop_smoke.sh`](../../scripts/test/pp_call_hop_smoke.sh); driver `--suite call-hop`. **V038 D4 loopback gate.** |
+| B-CALL-DIRECT | **Partial** (improved) | In-process: `live_link_coordinator_test` (ex-`CallMediaDirectService`), `ICallMediaKeyStore` Put/Load, `call_listen_addrs_logic_test`, `call_answerer_kick_logic_test`, `live_planner_select_logic_test`, `call_media_bridge_answerer_start_test` (answerer + offerer ScheduleStart / KeyReady / ReleaseDirect / dial-backoff→circuit / **ConnectFailed stops media**), `call_session_inbound_compose_test` (CSM Invite→AcceptClicked→Leave Idle), `call_ui_backend_stack_test` (CallStack+CallUiBackend Invite→InCall), `call_dual_stack_compose_test` (Offer↔Answer Invite/Accept/InCall/Leave wire); multi-process: `pp-call-probe` + [`pp_call_direct_smoke.sh`](../../scripts/test/pp_call_direct_smoke.sh); thin smoke still Amp duplex (not product CSM wire) |
+| B-CALL-HOP | **Covered** (scaffold) | In-process: `AmpCircuitPairComposeTest` / `circuit_call_media_compose_test`, pp-cpp-mesh `circuit_hop_media_relay_test` (a hop behind a circuit: nested link, both lanes); multi-process: `pp-call-probe --via-hop` + [`pp_call_hop_smoke.sh`](../../scripts/test/pp_call_hop_smoke.sh); driver `--suite call-hop`. **V038 D4 loopback gate.** |
 | B-GROUP-CALL | **Covered** (in-process + hard lab) | In-process: `call_group_stack_compose_test` (CallStack×3 + CallUiBackend, `BindTestMediaPath(…, relay)` fake hop). Triple-NAT: **B-HARD-GROUP-CALL-NAT** (`--suite hard-w5 --phase group`) — [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md) Phase-13 |
 | B-TEARDOWN | **Partial** (improved) | `ConnectDetachKCycleNoHang` (direct); `--cycles` on `pp-call-probe` (direct and hop); Detach/timeout/Stop no-hang in services; in-process `InviteAcceptLeaveKCycleTeardown` (CSM); `OfferAnswerKCycleTeardown` (dual CallStack Leave→Idle→re-Invite) |
-| B-CONFLICT | **Covered** (scaffold) | In-process: `CallMediaLegCoordinator` second-inbound reject; `AcceptSecondInviteEndsPriorActiveCall` (CSM + dual CallStack); multi-process: `pp-call-probe --expect busy` + [`scripts/test/pp_call_conflict_smoke.sh`](../../scripts/test/pp_call_conflict_smoke.sh); driver `--suite conflict`. Chrome copy still unit-only. |
+| B-CONFLICT | **Covered** (scaffold) | In-process: `LiveLinkCoordinator` second-inbound reject; `AcceptSecondInviteEndsPriorActiveCall` (CSM + dual CallStack); multi-process: `pp-call-probe --expect busy` + [`scripts/test/pp_call_conflict_smoke.sh`](../../scripts/test/pp_call_conflict_smoke.sh); driver `--suite conflict`. Chrome copy still unit-only. |
 | B-MSG+CALL | **Covered** (scaffold) | Direct: `ChatDuringAndAfterCallMedia` + `pp_call_msg_smoke.sh` (`--suite msg-call`). Hop same-session: `CircuitCallMediaChatComposeTest.ChatDuringAndAfterCallViaCircuit` + `pp-call-probe --via-hop --with-chat` + [`scripts/test/pp_call_hop_msg_smoke.sh`](../../scripts/test/pp_call_hop_msg_smoke.sh); driver `--suite msg-call-hop`. Chat uses a **separate** circuit hop from call-media. |
 | B-UI | **Covered at unit** | `call_chrome_sync_test`, `call_conflict_copy_test`, `call_ui_backend_stack_test` (façade Available/phase/pending/active); GUI E2E manual only |
 | B-MIX | **Covered** (scaffold) | [`scripts/test/pp_mix_browser_smoke.sh`](../../scripts/test/pp_mix_browser_smoke.sh): call ∥ conflict ∥ msg-call (ports 47100/47120/47130). Driver `--suite mix` also runs N-MIX then same-session `pp_call_hop_msg_smoke.sh`. |
@@ -386,7 +386,7 @@ inventory are pp-node's [TESTING.md](https://github.com/people-post/pp-node/blob
 | B-HARD-MSG+CALL | **Scaffold** | `pp_hard_call_smoke.sh --with-chat`; driver `--suite hard` |
 | B-HARD-* (Wave 6) | **Design** | [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md) Wave 6 |
 
-**Product-glue:** Answerer Kick + Bridge + CSM + CallStack/CallUiBackend + dual-stack Invite/Accept/InCall/Leave + Decline + K-cycle + **conflict Accept-B-ends-A** covered in-process (`CallDualStack*`). Remote Leave/Ended/Decline drive `RemoteEnded` → Idle when no remote interest remains (no offerer LeaveClicked heal). Amp smokes green locally: `pp_call_direct_smoke`, `pp_call_conflict_smoke`. Hard-lab / `pp-call-probe` product invite wire across OS processes still deferred (probe remains Amp duplex + busy reject). **V038 rewrite debt** exits via unit + compose + `B-CALL-HOP` / `B-HARD-CALL` — not a required human NAT-pair dogfood ([p2p-av-calls CURRENT_STATE](../../projects/p2p-av-calls/CURRENT_STATE.md#rd-automated-exit-v038--prefer-over-device-dogfood)).
+**Product-glue:** Answerer Kick + Bridge + CSM + CallStack/CallUiBackend + dual-stack Invite/Accept/InCall/Leave + Decline + K-cycle + **conflict Accept-B-ends-A** covered in-process (`CallDualStack*`). Remote Leave/Ended/Decline drive `RemoteEnded` → Idle when no remote interest remains (no offerer LeaveClicked heal). Amp smokes green locally: `pp_call_direct_smoke`, `pp_call_conflict_smoke`. Hard-lab / `pp-call-probe` product invite wire across OS processes still deferred (probe remains Amp duplex + busy reject). **V038 rewrite debt** exits via unit + compose + `B-CALL-HOP` / `B-HARD-CALL` — not a required human NAT-pair dogfood ([p2p-av-calls CURRENT_STATE](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/CURRENT_STATE.md#rd-automated-exit-v038--prefer-over-device-dogfood)).
 
 ---
 

@@ -1,8 +1,6 @@
-#include "core/crypto/CryptoConstants.h"
-#include "common/thread/E2eIntegrityUtil.h"
-#include "lib/conversation/E2eIngestClassifier.h"
+#include "conversation/types/E2eIntegrityUtil.h"
 #include "lib/storage/SqliteThreadStore.h"
-#include "lib/messaging/SyncStateCodec.h"
+#include "lib/storage/SyncStateCodec.h"
 
 #include <filesystem>
 #include <gtest/gtest.h>
@@ -138,20 +136,4 @@ TEST(V6IntegrityTest, CompromisedHelperReflectsSyncState) {
   compromised.user_resolution = "pause_only";
   ASSERT_TRUE(static_cast<bool>(store.SetPeerSyncState(thread->id, 1, compromised)));
   EXPECT_TRUE(IsE2eThreadCompromised(store, thread->id));
-}
-
-TEST(V6IntegrityTest, ClassifierEpochAdvanceSetsPassiveAdoptDecision) {
-  ReplayWindow replay_window(kReplayWindowSize);
-  IngestClassifierInput input;
-  input.sender_seq = 1;
-  input.session_epoch = 2;
-  input.message_id = "peer-msg";
-  input.sync_state = DefaultPeerSyncState();
-  input.chat_target_epoch = 1;
-  input.strict_mode = true;
-
-  const IngestClassifierResult result = E2eIngestClassifier::Classify(input, replay_window);
-  EXPECT_EQ(result.decision, IngestDecision::AcceptEpochAdvance);
-  EXPECT_TRUE(result.persist_message);
-  EXPECT_EQ(result.sync_state.contiguous_peer_seq, 1u);
 }

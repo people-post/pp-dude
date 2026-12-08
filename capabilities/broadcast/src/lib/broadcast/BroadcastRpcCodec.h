@@ -3,7 +3,7 @@
 #include "lib/broadcast/BroadcastJoinTicket.h"
 #include "lib/broadcast/BroadcastLadderLogic.h"
 
-#include "common/chat/IDirectMessageClient.h"
+#include "delivery/types/IDirectMessageClient.h"
 #include "common/Error.h"
 
 #include <cstdint>

@@ -11,7 +11,7 @@
 #include "feature/presenters/HomeToday.h"
 #include "feature/presenters/NewsReader.h"
 #include "feature/presenters/ThreadSearchSession.h"
-#include "feature/conversations/ConversationsFacade.h"
+#include "messaging/hub/ConversationsFacade.h"
 #include "foundation/platform/NativeFileDialog.h"
 #include "foundation/platform/PlatformShareFile.h"
 #include "foundation/platform/ui/DropCollector.h"
@@ -55,7 +55,7 @@
 #include "gui/chat/SessionListWindow.h"
 #include "gui/chat/ThreadDrafts.h"
 #include "gui/chat/WorkingSetController.h"
-#include "feature/conversations/MessagingUiPorts.h"
+#include "messaging/hub/MessagingUiPorts.h"
 #include "gui/BadgeNotifyPorts.h"
 #include "gui/FlowCoordinatorPorts.h"
 #include "gui/CallActionsPorts.h"
@@ -64,7 +64,7 @@
 #include "gui/shell/ShellNavigationPorts.h"
 #include "gui/shell/ShellSetupPorts.h"
 #include "gui/UnlockEnsurePorts.h"
-#include "lib/messaging/AtAiParser.h"
+#include "messaging/AtAiParser.h"
 #include "lib/ai/StructuredTextParser.h"
 #include "lib/ai/TurnPlan.h"
 #include "foundation/data/Config.h"
@@ -488,6 +488,12 @@ private:
   PictureSendQueue* BeginPictureQueue(const std::string& thread_id);
   /** The queue's ports: everything it asks for, for queue `serial` only (a late call for an older one does nothing). */
   PictureSendPorts MakePictureSendPorts(uint64_t serial);
+  /** `thread_id` is an AI conversation (its pictures go to the assistant, not to a peer). */
+  bool IsAiThread(const std::string& thread_id) const;
+  /** The key files and pictures are taken for: the open chat's id, or ThreadDrafts::kHome on the AI page's own composer. */
+  std::string AttachChatId() const;
+  bool OpenAiPicturePreview(std::string path) override;
+  void OpenPictureFile(const std::string& path) override;
   /** After any call into the queue: the composer follows the slot, and a queue with nothing left to happen goes. */
   void SettlePictureQueue();
   /** What the picture preview page needs from this screen (its queue, files, textures, words). */

@@ -1,13 +1,13 @@
 #pragma once
 
-#include "lib/media/MediaEngine.h"
-#include "lib/media/MediaDeviceArbiter.h"
+#include "media/MediaEngine.h"
+#include "media/MediaDeviceArbiter.h"
 #include "mesh/host/MeshPorts.h"
 #include "lib/broadcast/PeerAnnounceTypes.h"
 #include "feature/broadcast/BroadcastViewerWorkflow.h"
 #include "feature/broadcast/BroadcasterWorkflow.h"
 #include "common/runtime/OwnerTasks.h"
-#include "common/media/MediaSessionsOwner.h"
+#include "live/types/MediaSessionsOwner.h"
 #include "common/runtime/RuntimeOwnerExecutor.h"
 
 #include "common/Error.h"

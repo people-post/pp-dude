@@ -7,7 +7,7 @@
 |-------|--------|
 | A — calls hop trustworthy | Prerequisite (owned by p2p-av-calls / p2p-mesh); not changed here |
 | **B — signed tips without mesh** | **Exit met** — tips + Amp 1:1 + IdentityStore resolve + DM reply |
-| **C — tip + live** | **In progress** — viewer moved to `feature/broadcast` (2026-09-26, [B008](DECISIONS.md), [media-client-layers l4](../media-client-layers/PHASES.md)): tip → ticket → ladder → receive-only attach → playback; broadcaster `GoLive` / `EndLive` (media-client-layers l5); the call-side arm/accept path was removed in l6. No UI entry yet |
+| **C — tip + live** | **In progress** — viewer moved to `feature/broadcast` (2026-09-26, [B008](DECISIONS.md), [media-client-layers l4](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/media-client-layers/PHASES.md)): tip → ticket → ladder → receive-only attach → playback; broadcaster `GoLive` / `EndLive` (media-client-layers l5); the call-side arm/accept path was removed in l6. No UI entry yet |
 | D — announce helpers | Not started |
 | E — CAS replay | Not started |
 | **F — media tree** | **B0/B1 + Amp handlers** — codecs + `AmpBroadcastTransport`; viewer / broadcaster in `feature/broadcast` |
@@ -55,7 +55,7 @@
 | Mesh advertise + wire | `MeshHost` advertises broadcast protocol; `MeshDeliveryOrchestrator` starts service + device key resolvers |
 | Tests | `amp_broadcast_service_test.cpp` (ticket / admit / slot-win round-trips) |
 
-| Viewer / broadcaster | `feature/broadcast/` — `BroadcastHub` (owned by `ConversationsHub`), `BroadcastViewerWorkflow`, `BroadcasterWorkflow`; facade `WatchLiveAnnounce` / `GoLive` / `EndLive` ([media-client-layers](../media-client-layers/CURRENT_STATE.md)) |
+| Viewer / broadcaster | `feature/broadcast/` — `BroadcastHub` (owned by `ConversationsHub`), `BroadcastViewerWorkflow`, `BroadcasterWorkflow`; facade `WatchLiveAnnounce` / `GoLive` / `EndLive` ([media-client-layers](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/media-client-layers/CURRENT_STATE.md)) |
 
 **Still out of scope for this slice:** watch / go-live UI, live redirect/slot-win media fan-out runtime.
 
@@ -80,7 +80,7 @@ See [PROGRAM.md](PROGRAM.md) for sequencing.
 
 | Piece | Path |
 |-------|------|
-| Channel = track kind + level | `common/media/MediaChannel.h`; [MEDIA_CHANNELS.md](../../docs/contracts/MEDIA_CHANNELS.md) |
+| Channel = track kind + level | `common/live/MediaChannel.h`; [MEDIA_CHANNELS.md](../../docs/contracts/MEDIA_CHANNELS.md) |
 | Relay policy + negotiation (offer / answer in the quote; ingest drop) | `MediaRelayVideoLevels.*`, `MediaRelayServer` (`SetVideoPolicy`), config `mesh.media_relay_video` |
 | Broadcaster offers device levels, publishes the answered one, tip lists it | `BroadcasterWorkflow` (`BroadcastLiveRequest::video`), `VideoLevelProfile.h`, `CallMediaEngine::SetVideoLevel`, `PeerAnnounceTip::video_levels` (signed) |
 | Viewer takes the nearest published level | `ChooseWatchVideoLevel`, `BroadcastViewerWorkflow` |

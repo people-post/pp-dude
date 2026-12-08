@@ -4,7 +4,7 @@
 **Stack ADRs:** [B001–B007](DECISIONS.md)  
 **Product home:** [DESIGN.md](DESIGN.md) (announce + live planes)  
 **Program spine:** [PROGRAM.md](PROGRAM.md) **Spine F**  
-**Related:** [MEDIA_RELAY_ATTACH](../p2p-mesh/MEDIA_RELAY_ATTACH.md), [HOST_RECEIVE_POLICY](../p2p-av-calls/HOST_RECEIVE_POLICY.md), [RELAY_SCOPE](../p2p-mesh/RELAY_SCOPE.md), [MULTI_HOP_CIRCUIT](https://github.com/people-post/pp-cpp-mesh/blob/main/docs/projects/media-hop-reachability/MULTI_HOP_CIRCUIT.md)
+**Related:** [MEDIA_RELAY_ATTACH](../p2p-mesh/MEDIA_RELAY_ATTACH.md), [HOST_RECEIVE_POLICY](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/HOST_RECEIVE_POLICY.md), [RELAY_SCOPE](../p2p-mesh/RELAY_SCOPE.md), [MULTI_HOP_CIRCUIT](https://github.com/people-post/pp-cpp-mesh/blob/main/docs/projects/media-hop-reachability/MULTI_HOP_CIRCUIT.md)
 
 ## Problem
 
@@ -20,9 +20,9 @@ Distribute **already-sealed** realtime frames through a **degree-capped tree of 
 
 | Non-goal | Why |
 |----------|-----|
-| Multi-SFU trees for **group calls** | Calls stay soft-max ~16 / one hop ([V007](../p2p-av-calls/DECISIONS.md#v007--participant-cap-16-soft-engineering-floor-8)); tree is **broadcast-only** |
+| Multi-SFU trees for **group calls** | Calls stay soft-max ~16 / one hop ([V007](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v007--participant-cap-16-soft-engineering-floor-8)); tree is **broadcast-only** |
 | Circuit legs as media fan-out | R1/R2 remain reachability brokers; media copies only at `media_relay` nodes |
-| Per-viewer media encrypt | Would destroy tree copy and uplink ([V004](../p2p-av-calls/DECISIONS.md#v004--shared-call-media-key-not-group-n-ciphertext)) |
+| Per-viewer media encrypt | Would destroy tree copy and uplink ([V004](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v004--shared-call-media-key-not-group-n-ciphertext)) |
 | Cleartext media “because public” | AEAD is cheap vs topology; hops stay blind and opportunistic |
 | New L4 kind | Still **rpc** (join/ticket/redirect/tree control) + **realtime** datagram fan-out |
 | Open helper market in v1 tree | Whitelisted / scoped relays only (`help_media`) |
@@ -158,7 +158,7 @@ Own in **p2p-mesh** policy + thin broadcast helpers (not SoftMigrate):
 2. **Child whitelist** — per-hop allowlist (+ optional publisher grant).
 3. **Admit-or-redirect** — viewer path ([§ Recursive ladder](#recursive-ladder-discovery-b007)).
 4. **Slot win / demotion** — relay path; rate-limited.
-5. **Degree / depth caps** — config; refuse over limit ([HOST_RECEIVE_POLICY](../p2p-av-calls/HOST_RECEIVE_POLICY.md) family).
+5. **Degree / depth caps** — config; refuse over limit ([HOST_RECEIVE_POLICY](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/HOST_RECEIVE_POLICY.md) family).
 6. **Repair** — parent death → children reparent or viewers re-enter at L1 tip hints; bump `tree_epoch` only when needed.
 7. **Budgets** — per-hop A↑/A↓ / ceiling; audio ≫ video_lo; never shed audio for video.
 
@@ -200,4 +200,4 @@ Horizon **N-HARD-MULTI-HOP-MEDIA** remains **off** for group calls. For broadcas
 
 ## Implementation note (code split)
 
-Viewer and broadcaster live in `feature/broadcast` (`BroadcastHub`, `BroadcastViewerWorkflow`, `BroadcasterWorkflow`), a sibling of calls — no call session, SoftMigrate or roster. A call row has no kind (the legacy `Broadcast` kind went 2026-11-12, no bridges pre-release).
+Viewer and broadcaster live in `feature/broadcast` (`BroadcastHub`, `BroadcastViewerWorkflow`, `BroadcasterWorkflow`), a sibling of calls — no call session, SoftMigrate or roster. Their attach, frames and re-attach move onto live's engine in live-sessions S6: a Tree `LiveSession` per show or watch, with one participant (the publisher) on a viewer's and none on a broadcaster's, which knows no viewers ([LS007](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/DECISIONS.md#ls007--session-and-participants-the-only-things-a-product-and-its-ui-see), proposed); tickets, the ladder and B010 stay broadcast's. A call row has no kind (the legacy `Broadcast` kind went 2026-11-12, no bridges pre-release).

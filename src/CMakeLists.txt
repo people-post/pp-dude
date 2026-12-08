@@ -2,7 +2,7 @@
 # Convenience INTERFACEs `pp_foundation` and `pp_base` = foundation + Amp + mesh + lib: the app's and its tools'
 # (capabilities name what they link; check_capability_edges.py, CR016).
 # pp-cpp-core's modules (headers "core/<module>/…"). The app's own foundation/ is on top of them.
-set(_pp_core_modules types base error runtime diagnostics sockets tls crypto product people net node)
+set(_pp_core_modules types base error runtime diagnostics sockets tls crypto product people payment net node)
 foreach(_pp_mod IN LISTS _pp_core_modules)
   add_subdirectory(${PP_CPP_CORE_DIR}/src/core/${_pp_mod} ${CMAKE_BINARY_DIR}/core/${_pp_mod})
 endforeach()
@@ -11,22 +11,15 @@ target_include_directories(pp_core_base PUBLIC "${CMAKE_SOURCE_DIR}/compat")
 add_subdirectory(common/ui)
 add_subdirectory(foundation)
 # Capabilities moved out of src/ (projects/capability-repos CR022), in the capability order: people, net and node from
-# pp-cpp-core (cmake/PpCore.cmake), the rest this tree's.
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/content ${CMAKE_BINARY_DIR}/capabilities/content)
+# pp-cpp-core (cmake/PpCore.cmake); the comms modules from pp-cpp-comms (cmake/PpCppComms.cmake, CR030); social and
+# broadcast this tree's.
+pp_comms_add_modules(${PP_COMMS_MODULES})
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/social ${CMAKE_BINARY_DIR}/capabilities/social)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/delivery ${CMAKE_BINARY_DIR}/capabilities/delivery)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/pricing ${CMAKE_BINARY_DIR}/capabilities/pricing)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/conversation ${CMAKE_BINARY_DIR}/capabilities/conversation)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/account ${CMAKE_BINARY_DIR}/capabilities/account)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/media ${CMAKE_BINARY_DIR}/capabilities/media)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/live ${CMAKE_BINARY_DIR}/capabilities/live)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/messaging ${CMAKE_BINARY_DIR}/capabilities/messaging)
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/calls ${CMAKE_BINARY_DIR}/capabilities/calls)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/broadcast ${CMAKE_BINARY_DIR}/capabilities/broadcast)
 # pp-node's services (include/node/<service>/, src/<service>/), for the node built here.
 include(PpNodeLibrary)
 foreach(_pp_service relay mailbox ledger)
-  if(_pp_service STREQUAL "ledger" AND NOT PP_BROWSER_WITH_LEDGER)
+  if(_pp_service STREQUAL "ledger" AND NOT PP_WITH_LEDGER)
     continue()
   endif()
   add_subdirectory(${PP_NODE_DIR}/src/${_pp_service} ${CMAKE_BINARY_DIR}/node/${_pp_service})
@@ -69,12 +62,12 @@ target_link_libraries(pp_base INTERFACE
 # Domain: capabilities composed from libs, shared by features (and pp-node / the probes).
 add_subdirectory(domain)
 
-if(NOT PP_BROWSER_HEADLESS)
+if(NOT PP_HEADLESS)
   add_subdirectory(feature)
   add_subdirectory(gui)
 endif()
 
-if(PP_BROWSER_BUILD_TESTS)
+if(PP_BUILD_TESTS)
   pp_browser_add_registered_tests()
 endif()
 

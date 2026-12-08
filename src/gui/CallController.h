@@ -10,12 +10,12 @@
 #include "foundation/platform/ProximityScreenOff.h"
 #include "foundation/platform/ScreenAwake.h"
 #include "gui/UiLatencyProbe.h"
-#include "common/media/CallMediaHealth.h"
-#include "lib/call_audio/CallRingtone.h"
+#include "live/types/LiveHealth.h"
+#include "calls/audio/CallRingtone.h"
 #include "lib/ui/CallConflictCopy.h"
 #include "lib/ui/ShellTypes.h"
 #include "common/Module.h"
-#include "feature/calls/CallFunctionalPorts.h"
+#include "calls/hub/CallFunctionalPorts.h"
 #include "feature/presenters/CallMediaFrame.h"
 #include "feature/presenters/CallPresenter.h"
 #include "feature/presenters/CallRingSteps.h"
@@ -38,10 +38,15 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
-namespace pbr {
-
-class IMediaView;
+namespace pp::calls {
 class CallUiBackend;
+} // namespace pp::calls
+
+namespace pp::media {
+class IMediaView;
+} // namespace pp::media
+
+namespace pbr {
 
 struct CallControllerTestAccess;
 
@@ -206,7 +211,7 @@ private:
   /** The quality chip, the debug subtitle, the media metrics and log, and a lasting audio fault's toast. */
   void ApplyMediaHealth(IMediaView& media, CallUiBackend& backend, const CallMediaScreen& frame, int64_t now_ms);
   void NoteMediaMetrics(CallUiBackend& backend, const CallMediaScreen& frame, int64_t now_ms);
-  void ApplyDebugSubtitle(IMediaView& media, const CallMediaHealthView& view, int64_t now_ms);
+  void ApplyDebugSubtitle(IMediaView& media, const LiveHealthView& view, int64_t now_ms);
   /** Phones: the frame's connection story (CallConnectStory) and reconnect capsule; desktop is left alone. */
   void ApplyConnectStory(const CallMediaScreen& frame);
   void RenderStorySteps(const CallStoryView& v);
@@ -214,7 +219,7 @@ private:
   void RenderReconnectCapsule(const CallReconnectView& rc);
   /** The "how this call got through" sheet's lines from the story's events. */
   void FillStoryLines(const CallStoryView& v);
-  CallDetailsCopy DetailsCopy(const CallMediaScreen& frame) const;
+  LiveDetailsCopy DetailsCopy(const CallMediaScreen& frame) const;
   void LogSubtitleChange(const CallScreen& screen, CallUiBackend& backend);
   void ApplyChromeModeToState(CallInProgressState& in_call);
   /** A new call (or answer) on screen: its default chrome mode, spotlight and speaking rings. */

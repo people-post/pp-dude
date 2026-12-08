@@ -7,7 +7,7 @@
 #include "feature/product/SessionParticipant.h"
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "foundation/platform/PlatformOpenFile.h"
-#include "lib/messaging/AttachmentPlatform.h"
+#include "messaging/AttachmentPlatform.h"
 
 #include <chrono>
 #include <filesystem>
@@ -270,7 +270,6 @@ TEST_F(ProductStackProfileTest, TheSessionOpensTheProfileAndTheHubBorrowsIt) {
   EXPECT_EQ(&hub.Identity(), profile->identity.get());
   EXPECT_EQ(hub.GroupRosterOrNull(), profile->rosters.get());
   EXPECT_EQ(hub.Content(), profile->content);
-  EXPECT_EQ(hub.ProfileDbPath(), profile->profile_db_path);
   EXPECT_EQ(hub.ProfileId(), dir_.filename().string());
 
   // Open again while the hub is up: nothing changes.

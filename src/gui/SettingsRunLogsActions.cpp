@@ -1,6 +1,6 @@
 #include "gui/SettingsRunLogsActions.h"
 
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 #include "common/runtime/AppRuntime.h"
 #include "feature/settings/RunLogPrefs.h"
 #include "core/diagnostics/CrashDump.h"
@@ -12,7 +12,7 @@
 #include "core/product/DevTools.h"
 #include "gui/UserFeedback.h"
 #include "gui/shell/DataModelHost.h"
-#include "lib/messaging/AttachmentCache.h"
+#include "messaging/AttachmentCache.h"
 #include "lib/ui/DataEvent.h"
 
 #include <ui/data/DataModelHandle.h>

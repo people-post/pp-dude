@@ -2,7 +2,7 @@
 
 **Tier:** contract
 
-Relay, directory, and registration share a common resolution pattern. Code calls the ports (`IRelayClient` — messaging's, `lib/delivery/RelayClients.h`; `IDirectoryClient`; `IRegistrationClient`), never an implementation, so other transports can plug in without changing messaging or agent code. The app builds the HTTP clients from the backend's table (`ConversationsHub` through [`BackendClientSet`](../../capabilities/delivery/src/lib/delivery/BackendClientSet.cpp); profile-model PM002); [`CreateOrgBackendClients`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/net/src/lib/net/OrgBackendClientFactory.cpp) is used by tests only.
+Relay, directory, and registration share a common resolution pattern. Code calls the ports (`IRelayClient` — messaging's, `lib/delivery/RelayClients.h`; `IDirectoryClient`; `IRegistrationClient`), never an implementation, so other transports can plug in without changing messaging or agent code. The app builds the HTTP clients from the backend's table (`ConversationsHub` through [`BackendClientSet`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/delivery/BackendClientSet.cpp); profile-model PM002); [`CreateOrgBackendClients`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/net/src/lib/net/OrgBackendClientFactory.cpp) is used by tests only.
 
 ## Resolution order
 
@@ -371,6 +371,35 @@ no address, and the settings model lists the feature with a reason (shown on a p
 Callers read the table: `ActiveBackendTable()` (the backend this run latched), `BriefLlmBaseUrl()`, `BriefMcpUrl()`,
 `BriefRelayBaseUrl()`, `BriefOrgRelayIdentity()`, `HubSettings` (`account_locker_url`, `client_compat_url`,
 `llm_token_url`).
+
+### Service categories
+
+Every connection the app makes is one of four categories ([multi-relay MR009](../../projects/multi-relay/DECISIONS.md#mr009--every-connection-has-a-category-signed-content-is-carried-by-any-of-them);
+provider and home provider as in [profile-model PM014](../../projects/profile-model/DECISIONS.md#pm014--providers-run-services-an-account-registers-once-per-provider)).
+A PR that adds a connection adds its row here.
+
+| Category | Who can provide it | Account | Connections today |
+|---|---|---|---|
+| **Home provider** — only the home provider can: its authority at run time, its money, a legal duty, or work on its side | The home provider's own services that are not relays | Some (the LLM) | Client compatibility and with it Support ([below](#client-compatibility-discovery)), crash reports ([below](#http-crash-reports-opt-in)), the Brief LLM gateway and its token ([below](#brief-llm-gateway)), the promoted MCP server, quotes and billing ([NETWORKING](../architecture/NETWORKING.md)) |
+| **Relay** — any provider's relay on the user's list, or a lookup any provider answers | Providers of the user's choosing ([My relays](#my-relays)) | Registration per provider | The inbox, push binding ([below](#http-device-push-opaque-wake)), cards, account lockers ([below](#http-account-lockers-multi-device-m023); the home provider's relay for release 1), profile photos and blobs, chat attachment files, stream history; the directory (no registration, [below](#the-directory-on-each)) |
+| **Node** — a capability any mesh node advertises | Any node ([MESH_DHT](MESH_DHT.md), [L4_PROTOCOL_KINDS](L4_PROTOCOL_KINDS.md)) | None | Circuit relay, media relay (hop), DHT, discovery; the seeds a backend lists |
+| **Peer** — this account's devices and its contacts, directly | Them | None (identity) | Messages and control over the mesh, calls (signalling and media), device-to-device sync |
+
+- **Home provider only when it must be:** for one of the reasons in its row; "it is ours" is not one. A third-party relay or
+  node need not run any home-provider service.
+- **Authority and carriage are separate.** Signed content the receiver checks against keys it already holds is fetched
+  through a source-agnostic port (a named item in, verified bytes out; an ordered list of sources, each with its own
+  transport), cached by the authority that signed it — not by the source or backend — and a home-provider address is at
+  most one source (a mirror). Planned on these terms: files from custom relays, social-posts' publish targets,
+  content-by-id from nodes.
+- **Who signs follows who owns the data** (MR009 6): software data (the app's looks and mascot packs, translations,
+  release policy and update advice) by the software's publisher — the roots compiled into the build, our org for our
+  builds; a provider's data about its own services (relay identity and certificate, prices, its backend table, its
+  policies and Support) by that provider; user content (messages, files, profiles and cards, posts — our org's
+  announcements included, posted through an account) by its users. Each is carried by any category: signed by us, not
+  only downloaded from us.
+- **Every category but Peer is optional:** an empty address is an absent service ([Backend tables](#backend-tables-profile-model-p2)).
+- **Each home-provider call** is also listed in [privacy](../../projects/privacy/DESIGN.md) T2 (what the org's servers see).
 
 ### Relay services and org services
 
@@ -809,7 +838,7 @@ A `wake_hint` is `"<id>"` (<= 64 chars of `[A-Za-z0-9-]`; unsigned like `urgent`
 
 A relay pushes by the two unsigned hints only (the table above); a record with neither is stored silently, and no message class is sent ([P021](../../projects/push-notifications/DECISIONS.md#p021--the-relay-pushes-by-wake_hint-and-urgent-no-message-class-is-sent)).
 
-Payloads remain **opaque** — no names, thread ids, or media (an id the sender chose is all `wake_hint` carries). Failures must not fail message store. How the provider authenticates to FCM/APNs is outside this contract. See [projects/push-notifications](../../projects/push-notifications/) and [p2p-av-calls V006](../../projects/p2p-av-calls/DECISIONS.md).
+Payloads remain **opaque** — no names, thread ids, or media (an id the sender chose is all `wake_hint` carries). Failures must not fail message store. How the provider authenticates to FCM/APNs is outside this contract. See [projects/push-notifications](../../projects/push-notifications/) and [p2p-av-calls V006](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md).
 
 ## Native agent tools
 

@@ -3,7 +3,7 @@
 #include "foundation/i18n/LocalizationService.h"
 #include "core/product/Platform.h"
 #include "common/runtime/AppRuntime.h"
-#include "lib/voice/VoiceSupport.h"
+#include "messaging/voice/VoiceSupport.h"
 
 #include <ui/dom/Element.h>
 #include <ui/dom/ElementDocument.h>

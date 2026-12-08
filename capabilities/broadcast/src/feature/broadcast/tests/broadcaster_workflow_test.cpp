@@ -3,8 +3,8 @@
 #include "common/runtime/OwnerOutbox.h"
 #include "common/PbrCompat.h"
 
-#include "lib/media/MediaDeviceArbiter.h"
-#include "lib/media/VideoCodecUnavailable.h"
+#include "media/MediaDeviceArbiter.h"
+#include "media/VideoCodecUnavailable.h"
 #include "mesh/l4/shared/MediaFrame.h"
 #include "lib/broadcast/BroadcastMedia.h"
 #include "lib/broadcast/BroadcastRecovery.h"

@@ -75,9 +75,9 @@ Feature code accesses mesh only through **`MeshHost` narrow ports**:
 |------|----------|-----|
 | Chat / dial | `MeshHost::ChatDeps()` → `IChatPeerLinks&` | Amp chat, history, blob, warm/dial |
 | Circuit | `MeshHost::CircuitDeps()` | Circuit bridge, hop reach |
-| Call-media transport | `CallMediaAmpTransport` via `CallStack` | `domain/call_media` (a client of the mesh's io lane and L4 helpers); `CallDirectPath` in `feature/calls` |
+| Call-media transport | `LiveAmpTransport` via `CallStack` | `domain/transport` (a client of the mesh's io lane and L4 helpers); `CallDirectPath` in `feature/calls` |
 | App protocols | `MeshHost::SetAppProtocols` | Advertise the protocols the app serves on the mesh's links (chat, history, blobs, announce, broadcast, call media, account cards: `ProductMeshProtocols`, `common/ProtocolIds.h`) beside the mesh's own |
-| Dial / reach / parking | `MeshConnectivity` (owned by `ProductMesh`, which keeps its relay-chosen slot and the last good relays — [NETWORKING § Last good relays](NETWORKING.md#address-disclosure-privacy)) | Borrowed by `CallStack` (`CallStackDeps::connectivity`; the chosen relay through `set_on_relay_chosen`); hop candidates injected by `MakeMeshConnectivityDeps` and pushed by `MeshHopPolicyFeed` ([L015](../../projects/media-client-layers/DECISIONS.md#l015--a-neutral-meshmediaplane-in-domainmesh-owned-by-the-product-hub-lent-to-calls-and-broadcast)) |
+| Dial / reach / parking | `MeshConnectivity` (owned by `ProductMesh`, which keeps its relay-chosen slot and the last good relays — [NETWORKING § Last good relays](NETWORKING.md#address-disclosure-privacy)) | Borrowed by `CallStack` (`CallStackDeps::connectivity`; the chosen relay through `set_on_relay_chosen`); hop candidates injected by `MakeMeshConnectivityDeps` and pushed by `MeshHopPolicyFeed` ([L015](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/media-client-layers/DECISIONS.md#l015--a-neutral-meshmediaplane-in-domainmesh-owned-by-the-product-hub-lent-to-calls-and-broadcast)) |
 | Media relay | `MeshMediaRelay` (owned by `ProductMesh` with `MeshConnectivity` and the hop policy feed; the hub says where the mesh is in its life — `HubMeshOwner`, CR018) | Borrowed by `CallStack` (`CallStackDeps::media_relay`) and broadcast (`RelayAttachPorts`) |
 
 Feature must **not** `#include "amp/link/*"` in headers. Implementation `.cpp` files may include `amp/link/PeerLink.h` only where channel session binding requires it; new code should prefer `IChatPeerLinks`.
@@ -92,7 +92,7 @@ Amp owns link liveness; the mesh layer only observes it ([ADR_LINK_PLANE §9–1
 
 - **Events:** `MeshRuntime::AddLinkEventListener` posts `Connected` / `Dropped` (+ `LinkDropReason`) / `PathChanged` off the strand. `host/MeshLinkEventLog` logs them under `MeshLink` with `path=direct|punched|carrier`, the remote endpoint and RX age — INFO for connects and path changes, WARNING for the drop of a connected link, DEBUG for failed attempts.
 - **Per-link, not per-peer:** a direct (ADP) link and a nested relay-carrier link to one PeerId coexist ([A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session)); drops, waits and lookups key on `LinkHandle`, and `PeerLinkManager::FindConnectedLinkByPeerId(peer, TransportClass)` picks exactly one class. Call media binds a path to one handle and never follows an alias to "whatever now carries the peer" ([AMP-CHANNEL.md § Call-media bundle](../contracts/AMP-CHANNEL.md#call-media-bundle)).
-- **Dual dial:** two associations to one PeerId of the same class (a simultaneous punch, a crossed dial) are elected down to one after both were Connected (`dual-dial-lost`). Consumers bound to the loser see an ordinary drop; call media rebinds quietly ([K011](../../projects/call-path-resilience/DECISIONS.md)).
+- **Dual dial:** two associations to one PeerId of the same class (a simultaneous punch, a crossed dial) are elected down to one after both were Connected (`dual-dial-lost`). Consumers bound to the loser see an ordinary drop; call media rebinds quietly ([K011](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/call-path-resilience/DECISIONS.md)).
 - **Hygiene** (pp-cpp-amp v2.4.0): carrier-closed and failed-inbound links are dropped; only fresh authenticated packets move the path or prove liveness; OS-unreachable sends drop the link at once. Keepalive tiers: product **hot 10 s** (relay reservations, standby paths, a call's paths while its control channel is open), **warm 25 s** (peers called or chatted with in the last 10 min — [P2P_MESSAGING.md § Warm peers](P2P_MESSAGING.md)), cold otherwise: 5 s of silence ends the link (`AmpLinkConfig.h`). A nested (carrier-backed) link sends no keepalives; since pp-cpp-amp v5.5.0 the link carrying it keeps its tier, so a relay link under a warm peer's or a call's carrier stays up (amp `docs/KEEPALIVE.md`, #577).
 
 ### Local network change (call-path-resilience k5)
@@ -155,7 +155,7 @@ pin, local-checkout override).
 | `pp-cpp-amp` | L1–L3 + link; links name peers by their PeerId (`PeerIdFromIdentityKey`); `PeerIdFromMultiaddr` |
 | `pp-cpp-crypto` | ML-DSA / ML-KEM, the AEAD (`XChaCha20Poly1305`), and the PeerId derivation ([MESH_IDENTITY.md](MESH_IDENTITY.md)) |
 | `pp-cpp-mesh` | host, connectivity, DHT, discovery, reach, reachability, circuit and media relay (both ends), media plane, the vocabulary it shares with apps (`types/`) and test harnesses (`testing/`) |
-| `pp-browser` | feature + app, **pp-node** (an app on pp-cpp-mesh), call media (`domain/call_media`: pp-browser's realtime protocol, a client of the mesh), policy (`MeshHopPolicy`, `SoftMigrateLogic`) |
+| `pp-browser` | feature + app, **pp-node** (an app on pp-cpp-mesh), call media (`domain/transport`: pp-browser's realtime protocol, a client of the mesh), policy (`MeshHopPolicy`, `SoftMigrateLogic`) |
 
 The library depends on pp-cpp-common, pp-cpp-crypto and pp-cpp-amp only; it carries protocols and
 bytes, product types stay in pp-browser; its threads and rules are its
@@ -166,7 +166,7 @@ bytes, product types stay in pp-browser; its threads and rules are its
 | Mesh config types out of the app's `Config` (now `mesh/types/MeshConfigTypes.h`) | done |
 | `DeferredSelf` → `pp::Lifetime` (pp-cpp-common), app-wide | done |
 | Mesh threads in place of `AppRuntime` ([THREADING.md § Mesh threads](THREADING.md#mesh-threads-control-runs-on-the-io-lane)): control on the io lane, `work` / `blocking` executors per instance, one driver | done |
-| `l4/call_media` out of the mesh (now `domain/call_media`); `host` names no app protocol (`MeshHost::SetAppProtocols`; pp-node advertises none); product `common/` types (chat, thread, media health) out of mesh code (`MediaRelayClientHealth`) | done |
+| `l4/call_media` out of the mesh (now `domain/transport`); `host` names no app protocol (`MeshHost::SetAppProtocols`; pp-node advertises none); product `common/` types (chat, thread, media health) out of mesh code (`MediaRelayClientHealth`) | done |
 | PeerId derivation into pp-cpp-crypto (below the network stack: product code derives PeerIds too) and the link hook / multiaddr helper into pp-cpp-amp; ML-DSA and the AEAD from pp-cpp-crypto (`XChaCha20Poly1305`, which `MessageCipher` now forwards to) | done |
 | Generic helpers into pp-cpp-common v1.2.0 (`ValueJson`, `SettledWait`, `CodedFailure`, `AtomicFileWrite`, `MetricsRegistry`) | done |
 | Metrics per mesh instance (`MeshHost(executors, metrics)`; the relay, punch and link-event counters go to that registry; the app passes `MetricsRegistry::Global()`) | done |

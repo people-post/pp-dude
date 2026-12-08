@@ -1,9 +1,9 @@
 #include "feature/product/MakeCallFunctionalPorts.h"
 
 #include "foundation/data/SessionStore.h"
-#include "common/media/CallMediaHealth.h"
-#include "feature/calls/CallUiBackend.h"
-#include "lib/conversation/LiveSessionConversation.h"
+#include "live/types/LiveHealth.h"
+#include "calls/hub/CallUiBackend.h"
+#include "conversation/LiveSessionConversation.h"
 #include "core/types/Localized.h"
 #include "common/ValueJson.h"
 #include "common/Utilities.h"
@@ -167,7 +167,7 @@ CallFunctionalPorts MakeCallFunctionalPorts(CallUiBackend& backend, Conversation
   ports.call_diagnostics_enabled = [session_store]() {
     const bool pref =
         session_store && session_store->IsInitialized() && session_store->Snapshot().profile_prefs.call_diagnostics;
-    return CallDiagnosticsEnabled(pref);
+    return LiveDiagnosticsEnabled(pref);
   };
   return ports;
 }

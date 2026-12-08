@@ -18,7 +18,7 @@
 ## T003 — Calls entry points on the media-sessions owner; sends prepare + enqueue; accept parks asynchronously
 
 **Date:** 2026-09-27
-**Status:** Accepted (t2a) — outcome superseded by [THREADING.md § Owner threads](../../../docs/architecture/THREADING.md#owner-threads) and [CALLS.md](../../../docs/architecture/CALLS.md) (rationale stays here)
+**Status:** Accepted (t2a) — outcome superseded by [THREADING.md § Owner threads](../../../docs/architecture/THREADING.md#owner-threads) and [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) (rationale stays here)
 **Decision:**
 - **Sends never block the sender.** A call-control send prepares on the sending owner (encrypt, store append) and enqueues: Amp on Mesh I/O with a completion callback, the relay (HTTP) fallback on a worker; the delivery outcome is recorded later. `MeshDeliveryOrchestrator::SendUserMessage` already works this way; every `send_user_message` implementation must (pp-call-probe's blocking send parked the owner on a gone peer's ack — hard-w5).
 - **Accept parks asynchronously.** The circuit park before `CallAccept` is `EnsureBootstrapSeedParkedAsync`, continuing on the owner; the blocking `AwaitCircuitReady` is gone.

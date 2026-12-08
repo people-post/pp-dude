@@ -1,8 +1,8 @@
 #pragma once
 
 #include "common/Error.h"
-#include "lib/messaging/AttachmentLimits.h"
-#include "lib/messaging/OutgoingAttachment.h"
+#include "messaging/AttachmentLimits.h"
+#include "messaging/types/OutgoingAttachment.h"
 
 #include <string>
 #include "common/PbrCompat.h"

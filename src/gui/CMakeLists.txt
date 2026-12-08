@@ -14,6 +14,7 @@ set(PP_GUI_VIEW_SOURCES
     QrDisplay.cpp
     avatar/AvatarViewController.cpp
     chat/ChatActionLabel.cpp
+    chat/ComposerReturnKey.cpp
     chat/DropPane.cpp
     chat/MessageTimeLabel.cpp
     chat/PasteTrigger.cpp
@@ -135,15 +136,15 @@ pp_browser_add_feature_library(pp_gui
     pp_gui_view
     pp_feature_settings
     pp_feature_ai
-    pp_feature_calls
-    pp_feature_conversations
+    pp_calls_hub
+    pp_messaging_hub
     pp_feature_product
     pp_feature_presenters
     pp_foundation_platform
     pp_lib_ui
     ui::core)
 
-if(PP_BROWSER_BUILD_TESTS)
+if(PP_BUILD_TESTS)
   # Links the whole pp_gui_view archive into an empty main, with only the libraries pp_gui_view names: a view source
   # that needs the feature layer or pp_gui (a symbol only they define) fails here, on every platform, even if no
   # test happens to reach it. Move such a file from PP_GUI_VIEW_SOURCES back to pp_gui.

@@ -1,7 +1,7 @@
 #include "feature/broadcast/AmpBroadcastRpcClient.h"
 #include "core/types/Localized.h"
 
-#include "common/chat/IDirectMessageClient.h"
+#include "delivery/types/IDirectMessageClient.h"
 #include "mesh/shared/AmpParkUntil.h"
 
 #include "amp/L3/ChannelPolicy.h"

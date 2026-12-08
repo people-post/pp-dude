@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/media/MediaRelayStream.h"
+#include "live/types/MediaRelayStream.h"
 
 #include <cstdint>
 #include <string>

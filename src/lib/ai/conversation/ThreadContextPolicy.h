@@ -2,8 +2,8 @@
 
 #include "lib/ai/conversation/ConversationTypes.h"
 #include "lib/ai/LlmClient.h"
-#include "common/thread/ThreadMemoryTypes.h"
-#include "common/thread/ThreadRecordTypes.h"
+#include "conversation/types/ThreadMemoryTypes.h"
+#include "conversation/types/ThreadRecordTypes.h"
 
 #include <string>
 #include <vector>

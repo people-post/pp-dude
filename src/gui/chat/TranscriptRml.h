@@ -1,9 +1,9 @@
 #pragma once
 
-#include "lib/messaging/TranscriptAssembly.h"
+#include "messaging/TranscriptAssembly.h"
 #include "lib/ui/ChatWidgetTypes.h"
-#include "feature/conversations/GroupMentions.h"
-#include "feature/conversations/InboxController.h"
+#include "messaging/GroupMentions.h"
+#include "messaging/types/TranscriptViews.h"
 #include "feature/presenters/PendingUpload.h"
 
 #include <functional>
@@ -58,6 +58,8 @@ PictureBubbleSize FitPictureInBubble(int width_px, int height_px);
  * the full picture (open_picture with the message id only: the open path is found from the message, never from the
  * bubble). The clip carries `pic-id` (the message) and `pic-hash` (its bytes, hex) for ReplacePictureClip.
  */
+/** The click attribute of a picture that opens big: ` data-event-click="open_picture('<id>')"` (a chat's and an AI question's). */
+std::string PictureTapAttr(const std::string& message_id);
 std::string PictureBubbleClipRml(const std::string& message_id, const std::string& hash_hex,
                                  const TranscriptAttachmentView& view);
 /**
@@ -66,10 +68,10 @@ std::string PictureBubbleClipRml(const std::string& message_id, const std::strin
  * of the same file is found), `dl-msg` the message the buttons name, `dl-disc` where a file's percent sits. The inner
  * markup alone is what DownloadCards puts in the element when the state changes (no row is rebuilt).
  */
-std::string DownloadStateRml(const std::string& message_id, AttachmentFetchWorkflow::DownloadState state,
-                             const std::string& key, int percent, bool percent_in_disc);
-std::string DownloadStateInnerRml(const std::string& message_id, AttachmentFetchWorkflow::DownloadState state,
-                                  const std::string& key, int percent, bool percent_in_disc);
+std::string DownloadStateRml(const std::string& message_id, AttachmentDownloadState state, const std::string& key,
+                             int percent, bool percent_in_disc);
+std::string DownloadStateInnerRml(const std::string& message_id, AttachmentDownloadState state, const std::string& key,
+                                  int percent, bool percent_in_disc);
 /** Puts `clip_rml` in place of the picture clip of `message_id` in a row's RML; false when the row has none. */
 bool ReplacePictureClip(std::string& rml, const std::string& message_id, const std::string& clip_rml);
 /** The row shows the placeholder of the picture with these bytes (hex). */

@@ -5,8 +5,6 @@
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/CryptoUtil.h"
 #include "core/crypto/FileCipher.h"
-#include "lib/delivery/PskBundleCodec.h"
-#include "lib/delivery/PskFingerprint.h"
 #include "core/error/AppError.h"
 
 #include <sodium.h>
@@ -55,18 +53,6 @@ std::vector<RetiredPskEntry> ParseRetiredPsks(const char* json_text) {
     retired_psks.push_back(std::move(entry));
   }
   return retired_psks;
-}
-
-void ApplyFingerprint(PeerSessionRecord& record) {
-  record.psk_fingerprint.reset();
-  if (!record.master_psk_b64) {
-    return;
-  }
-  if (auto psk = Base64Decode(*record.master_psk_b64)) {
-    if (auto fingerprint = PskFingerprint::Compute(*psk)) {
-      record.psk_fingerprint = PskFingerprint::FormatDisplay(*fingerprint);
-    }
-  }
 }
 
 constexpr const char* kDeviceSessionsSchema = R"sql(
@@ -597,11 +583,7 @@ Roe<std::vector<PeerSessionRecord>> SqlitePeerSessionStore::List() const {
 }
 
 Roe<void> SqlitePeerSessionStore::Save(const PeerSessionRecord& record) {
-  PeerSessionRecord to_save = record;
-  ApplyFingerprint(to_save);
-  PskBundleCodec::CapRetiredTail(to_save.retired_psks, to_save.session_epoch);
-
-  auto encrypted = EncryptRecord(std::move(to_save));
+  auto encrypted = EncryptRecord(PeerSessionRecord(record));
   if (!encrypted) {
     return encrypted.error();
   }

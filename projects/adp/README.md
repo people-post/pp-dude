@@ -3,7 +3,7 @@
 **Status:** L1 foundation landed; **AMP stack spec locked** (D0)  
 **Owner:** Hongwei + agents  
 **Stable refs:** [ADP.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/ADP.md) (L1) · [AMP-SESSION.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-SESSION.md) (L2) · [AMP-CHANNEL.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md) (L3)  
-**Related:** [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/STACK.md), [libp2p-pq-transport](../_archive/libp2p-pq-transport/), [p2p-av-calls](../p2p-av-calls/), [p2p-mesh](../p2p-mesh/)
+**Related:** [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/STACK.md), [libp2p-pq-transport](../_archive/libp2p-pq-transport/), [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/), [p2p-mesh](../p2p-mesh/)
 
 ## One-line goal
 

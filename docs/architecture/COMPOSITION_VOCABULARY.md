@@ -1,7 +1,7 @@
 # Composition vocabulary — no upward concepts
 
 **Tier:** architecture  
-**Related:** [OWNERSHIP.md](OWNERSHIP.md) (parent-only destroy), [RUNTIME_COMPOSITION.md](RUNTIME_COMPOSITION.md) (who wires whom), [SRC_LAYOUT.md](SRC_LAYOUT.md) (layer edges), calls application [V048](../../projects/p2p-av-calls/DECISIONS.md#v048--composition-vocabulary-no-upward-concepts).
+**Related:** [OWNERSHIP.md](OWNERSHIP.md) (parent-only destroy), [COMPONENTS.md](COMPONENTS.md) (a component is what it owns; decisions from a policy port), [RUNTIME_COMPOSITION.md](RUNTIME_COMPOSITION.md) (who wires whom), [SRC_LAYOUT.md](SRC_LAYOUT.md) (layer edges), calls application [V048](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v048--composition-vocabulary-no-upward-concepts).
 
 ## Rule
 
@@ -41,7 +41,7 @@ Prefer **“higher observes lower”** (progress callbacks, native phase) over *
 
 ## Ports
 
-**Owners and owned parts** ([V055](../../projects/p2p-av-calls/DECISIONS.md#v055--call-model-first-one-owner-per-fact-calls-down--events-up-one-media-call-per-device)):
+**Owners and owned parts** ([V055](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v055--call-model-first-one-owner-per-fact-calls-down--events-up-one-media-call-per-device)):
 an owner calls what it owns directly and may hold it; an owned part reports to its owner as **events on the owner's
 queue** (`OwnerOutbox` and the event variants), not through a port bag that calls back into the owner. Each fact has
 one writer; others read it or send that writer events. Ports are for a capability's edges (the app, the capabilities

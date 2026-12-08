@@ -133,7 +133,7 @@ Empty `mesh.bootstrap_peers` in config fills these; a non-empty config list **re
 
 | Track | What ships | Blocks |
 |-------|------------|--------|
-| **n4-media** | Homegrown **blind** selective forwarder as **`media_relay`** (N018) on org **`pp-node`** (volunteer on) **and** desktop Node checkbox (**default on**). Call consumer in [p2p-av-calls](../p2p-av-calls/) (V020 / V021). | **a4** group calls |
+| **n4-media** | Homegrown **blind** selective forwarder as **`media_relay`** (N018) on org **`pp-node`** (volunteer on) **and** desktop Node checkbox (**default on**). Call consumer in [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/) (V020 / V021). | **a4** group calls |
 | **message_relay** | Peer store-and-forward / inbox assist | **Not** an a4 gate. HTTP Brief relay remains the product offline path for now. Peer decentralization may never be the default. |
 | **pricing** | N010 `volunteer \| paid` + settle | **Design / schema only** for n4-media. Ship volunteer SFU; paid UI/metering/chain **later** without redesigning caps. |
 
@@ -151,7 +151,7 @@ Empty `mesh.bootstrap_peers` in config fills these; a non-empty config list **re
 ## N018 — Blind `media_relay`; bandwidth budgets; volunteer default on
 
 **Date:** 2026-07-30  
-**Decision:** Implement n4-media as a **homegrown blind selective forwarder** (calls [V021](../p2p-av-calls/DECISIONS.md#v021--blind-media-forwarder-11-p2p-soft-migrate-to-group-sfu)):
+**Decision:** Implement n4-media as a **homegrown blind selective forwarder** (calls [V021](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v021--blind-media-forwarder-11-p2p-soft-migrate-to-group-sfu)):
 
 | Rule | Detail |
 |------|--------|
@@ -173,7 +173,7 @@ Empty `mesh.bootstrap_peers` in config fills these; a non-empty config list **re
 ## N019 — `media_relay` ↑/↓ budgets, quotes, no surprise bills
 
 **Date:** 2026-07-30  
-**Decision:** `media_relay` capacity and future pricing use **separate upload and download** counters, session grants, and a **quote/accept** flow. Call-side rules: [V022](../p2p-av-calls/DECISIONS.md#v022--media-relay-bandwidth--quote-no-surprise-payer-bills). Hop pick algorithm: **N020** / **V023** (not a hardcoded N014 stage list).
+**Decision:** `media_relay` capacity and future pricing use **separate upload and download** counters, session grants, and a **quote/accept** flow. Call-side rules: [V022](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v022--media-relay-bandwidth--quote-no-surprise-payer-bills). Hop pick algorithm: **N020** / **V023** (not a hardcoded N014 stage list).
 
 ### Advertisement / grant shape (names illustrative)
 
@@ -205,7 +205,7 @@ Quotes and ↑/↓ fit are **inputs** to the hop scorer in **N020** / calls **V0
 ## N020 — Media hop pick: short-term closed set; pricing as regulation
 
 **Date:** 2026-07-30  
-**Decision:** `media_relay` hop selection is a **risk-aware scorer over eligibility classes**. **Revenue is not the goal**; the **pricing model regulates** scarcity, strangers, and abuse over time. Call twin: [V023](../p2p-av-calls/DECISIONS.md#v023--media-hop-pick-short-term-closed-set-pricing-regulates-later). Updates **N014** for media (intent retained; algorithm here).
+**Decision:** `media_relay` hop selection is a **risk-aware scorer over eligibility classes**. **Revenue is not the goal**; the **pricing model regulates** scarcity, strangers, and abuse over time. Call twin: [V023](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v023--media-hop-pick-short-term-closed-set-pricing-regulates-later). Updates **N014** for media (intent retained; algorithm here).
 
 ### Thesis
 
@@ -243,8 +243,8 @@ Circuit may keep simpler N014-style preference in **nf**. Peer `message_relay` r
 ## N021 — Generic `media_relay` framing; QoS channel types
 
 **Date:** 2026-07-30  
-**Status:** Accepted; the `reliable_ordered` behaviour ("deliver even if late") is **superseded by** [V065](../p2p-av-calls/DECISIONS.md#v065--call-audio-keeps-a-delay-budget-audio-before-video) — audio keeps a delay budget, is never resent, and goes before `latest_lossy` wherever the two queue together; the type is now `Forward` (V065 7), and `best_effort` is gone. Now: [MEDIA_CHANNELS § Channel type](../../docs/contracts/MEDIA_CHANNELS.md#channel-type-relay-qos)  
-**Decision:** The `media_relay` hop is a **content-agnostic multiplexed datagram forwarder**. It must not assume audio/video or decode payloads. Clear **framing metadata** enables subscribe, byte accounting, and QoS. Call A/V **policy** (1:1 P2P and SFU) and role→type mapping: [V024](../p2p-av-calls/DECISIONS.md#v024--adaptive-call-media-11-p2p-and-sfu-generic-relay-channels). Future non-call apps may reuse the same hop.
+**Status:** Accepted; the `reliable_ordered` behaviour ("deliver even if late") is **superseded by** [V065](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v065--call-audio-keeps-a-delay-budget-audio-before-video) — audio keeps a delay budget, is never resent, and goes before `latest_lossy` wherever the two queue together; the type is now `Forward` (V065 7), and `best_effort` is gone. Now: [MEDIA_CHANNELS § Channel type](../../docs/contracts/MEDIA_CHANNELS.md#channel-type-relay-qos)  
+**Decision:** The `media_relay` hop is a **content-agnostic multiplexed datagram forwarder**. It must not assume audio/video or decode payloads. Clear **framing metadata** enables subscribe, byte accounting, and QoS. Call A/V **policy** (1:1 P2P and SFU) and role→type mapping: [V024](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v024--adaptive-call-media-11-p2p-and-sfu-generic-relay-channels). Future non-call apps may reuse the same hop.
 
 ### Packet / frame header (illustrative)
 
@@ -288,7 +288,7 @@ Same capability may later carry other real-time opaque fan-out (e.g. in-call dat
 ## N022 — Libp2p investment; HTTP settle preferred; chain backup
 
 **Date:** 2026-07-31  
-**Decision:** Networking north star is **HTTP + libp2p** ([NETWORKING.md](../../docs/architecture/NETWORKING.md)). Continue **investing in the vendored libp2p fork** so it can serve peer discovery, dial/routing, transmission QoS, and price incentives under real network conditions. **HTTP backend** is preferred for org services and **pricing/settle UX** when reachable. **Direct blockchain settle** is a **backup** when HTTP is unavailable (or policy requires trust-minimized pay). Call media consumes this fabric ([V026](../p2p-av-calls/DECISIONS.md#v026--libp2p-only-call-media-http--libp2p-networking)); WebRTC is not a mesh substitute.
+**Decision:** Networking north star is **HTTP + libp2p** ([NETWORKING.md](../../docs/architecture/NETWORKING.md)). Continue **investing in the vendored libp2p fork** so it can serve peer discovery, dial/routing, transmission QoS, and price incentives under real network conditions. **HTTP backend** is preferred for org services and **pricing/settle UX** when reachable. **Direct blockchain settle** is a **backup** when HTTP is unavailable (or policy requires trust-minimized pay). Call media consumes this fabric ([V026](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v026--libp2p-only-call-media-http--libp2p-networking)); WebRTC is not a mesh substitute.
 
 
 **Amended 2026-11-29 (Hongwei):** settlement is **bank first, ledger final**: services bill bank accounts, and banks settle on the ledger ([pp-specs node-services NS008](https://github.com/people-post/pp-specs/blob/main/programs/node-services/DECISIONS.md#ns008--banks-are-the-fast-value-tier-custodial-first)). The networking north star is unchanged.
@@ -401,7 +401,7 @@ Desktop **Node** (`node_enabled`) is unchanged. Mobile does **not** gain a maste
 
 ### Call impact
 
-See [V027](../p2p-av-calls/DECISIONS.md#v027--mobile-call-scoped-listen-on-wi-fi). Unblocks LAN **PeerId-only** direct paths when combined with discovery (mDNS or seed-mediated Identify) and hop **L4**.
+See [V027](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v027--mobile-call-scoped-listen-on-wi-fi). Unblocks LAN **PeerId-only** direct paths when combined with discovery (mDNS or seed-mediated Identify) and hop **L4**.
 
 **Rationale:** “Mobile never listens” blocked LAN 1:1 libp2p and in-call mobile hops; full Node on mobile is wrong for battery and OS background limits. Scoped listen gets most LAN benefit with bounded cost.  
 **Alternatives:** Full mobile Node (rejected); forever Client-only (rejected for LAN PeerId goal); app `call_hop_addrs` (rejected — H007); listen on cellular always (rejected).  
@@ -413,14 +413,14 @@ See [V027](../p2p-av-calls/DECISIONS.md#v027--mobile-call-scoped-listen-on-wi-fi
 ## N026 — `media_relay` per-stream attach state machine
 
 **Date:** 2026-08-07  
-**Status:** Accepted (**s3a+s3b done** — inbound + client attach phases in code; circuit compose loopbacks green; after call-media [V033](../p2p-av-calls/DECISIONS.md#v033--transport-session-machines-not-host-wide-inbound-sm) s2a)  
+**Status:** Accepted (**s3a+s3b done** — inbound + client attach phases in code; circuit compose loopbacks green; after call-media [V033](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v033--transport-session-machines-not-host-wide-inbound-sm) s2a)  
 **Decision:** Formalize the inbound `media_relay` control handshake (`quote` → `accept` → `attach`) as a **per-inbound-stream** flat enum + `Apply(event)` state machine. Keep **`HostSession`** as a session object (participants, meters, fan-out) — do **not** model the entire QoS/fan-out graph as phases. Client outbound attach should gain a matching small event vocabulary so it does not remain on raw `settled` promises after the host path is cleaned up.
 
 | Rule | Detail |
 |------|--------|
 | **Spec** | [MEDIA_RELAY_ATTACH.md](MEDIA_RELAY_ATTACH.md) |
 | **Style** | Same as calls V033 / `CallLifecycle` — no framework, INFO phase/event logs |
-| **Guards** | Encode [HOST_RECEIVE_POLICY](../p2p-av-calls/HOST_RECEIVE_POLICY.md) / V032 admit rows (contact/scope, max 4 sessions, max 8 participants, auth stub) |
+| **Guards** | Encode [HOST_RECEIVE_POLICY](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/HOST_RECEIVE_POLICY.md) / V032 admit rows (contact/scope, max 4 sessions, max 8 participants, auth stub) |
 | **Non-goals** | Host-wide inbound SM; changing N021 framing; putting hop eligibility/pricing into the machine |
 | **Order** | Prefer call-media SM first (threading/waiter lessons), then this |
 
@@ -428,7 +428,7 @@ See [V027](../p2p-av-calls/DECISIONS.md#v027--mobile-call-scoped-listen-on-wi-fi
 
 **Alternatives rejected:** One giant HostSession hierarchical SM; SM per JSON op instance (lose multi-message stream context); bundling into CallLifecycle.
 
-**Cross-link:** N018–N021; V032 / V033; [SESSION_MACHINES.md](../p2p-av-calls/SESSION_MACHINES.md).
+**Cross-link:** N018–N021; V032 / V033; [SESSION_MACHINES.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/SESSION_MACHINES.md).
 
 ---
 

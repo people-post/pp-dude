@@ -49,24 +49,28 @@ uint64_t SqliteMessageStoreBytes(const std::string& profile_data_dir) {
 
 } // namespace
 
+std::string SqliteProfileDbPath(const std::string& profile_data_dir) {
+  return SqliteThreadProfileDbFile(profile_data_dir);
+}
+
 Roe<ProfileStores> OpenSqliteProfileStores(const std::string& profile_data_dir, const std::string& profile_id) {
   // Nothing is opened yet: the chat store opens (and its ladder runs) when the profile's data key arrives at unlock;
   // until then every store on the file refuses (chat_store_gate).
   auto threads = std::make_unique<SqliteThreadStore>(profile_data_dir);
   ProfileStores stores;
-  stores.profile_db_path = threads->ProfileDbPath();
-  auto peer_sessions = std::make_unique<SqlitePeerSessionStore>(stores.profile_db_path, profile_id);
-  auto invite_links = std::make_unique<SqliteGroupInviteLinkStore>(stores.profile_db_path, profile_id);
+  const std::string profile_db = threads->ProfileDbPath();
+  auto peer_sessions = std::make_unique<SqlitePeerSessionStore>(profile_db, profile_id);
+  auto invite_links = std::make_unique<SqliteGroupInviteLinkStore>(profile_db, profile_id);
   stores.at_rest = {threads.get(), peer_sessions.get(), invite_links.get()};
   stores.invite_links = std::move(invite_links);
   stores.threads = std::move(threads);
   stores.peer_sessions = std::move(peer_sessions);
-  stores.control_lane_seen = std::make_unique<SqliteControlLaneSeenStore>(stores.profile_db_path);
-  stores.relay_grants = std::make_unique<SqliteRelayGrantStore>(stores.profile_db_path);
-  stores.rosters = std::make_unique<SqliteGroupRosterStore>(stores.profile_db_path);
-  stores.thread_prefs = std::make_unique<SqliteThreadLocalPrefsStore>(stores.profile_db_path);
-  stores.thread_mentions = std::make_unique<SqliteThreadMentionsStore>(stores.profile_db_path);
-  stores.peer_cards = std::make_unique<SqlitePeerCardStore>(stores.profile_db_path);
+  stores.control_lane_seen = std::make_unique<SqliteControlLaneSeenStore>(profile_db);
+  stores.relay_grants = std::make_unique<SqliteRelayGrantStore>(profile_db);
+  stores.rosters = std::make_unique<SqliteGroupRosterStore>(profile_db);
+  stores.thread_prefs = std::make_unique<SqliteThreadLocalPrefsStore>(profile_db);
+  stores.thread_mentions = std::make_unique<SqliteThreadMentionsStore>(profile_db);
+  stores.peer_cards = std::make_unique<SqlitePeerCardStore>(profile_db);
   stores.message_store_bytes = [profile_data_dir]() { return SqliteMessageStoreBytes(profile_data_dir); };
   return stores;
 }

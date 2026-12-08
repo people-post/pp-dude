@@ -5,7 +5,7 @@
 #include "gui/shell/ShellFeedbackPorts.h"
 #include "gui/shell/ShellNavigationPorts.h"
 #include "common/Lifetime.h"
-#include "lib/voice/AudioFilePlayer.h"
+#include "messaging/voice/AudioFilePlayer.h"
 
 #include <ui/base/Types.h>
 

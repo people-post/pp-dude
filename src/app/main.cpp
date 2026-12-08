@@ -5,8 +5,8 @@
 #include "common/Logger.h"
 #include "core/base/StartupTiming.h"
 #include "common/runtime/AppRuntime.h"
-#include "common/media/CallMediaHealth.h"
-#include "lib/live/CallMobility.h"
+#include "live/types/LiveHealth.h"
+#include "live/LiveMobility.h"
 #include "core/product/AppPaths.h"
 #include "feature/settings/RunLogPrefs.h"
 #include "foundation/platform/IncomingLink.h"
@@ -92,6 +92,8 @@ int main(int argc, char** argv) {
       ++i;
     } else if (std::strncmp(argv[i], "--mobility=", 11) == 0) {
       pbr::SetMobilityCliOverride(argv[i] + 11);
+    } else if (pbr::IncomingLink::DeliverIfCardFile(argv[i])) {
+      // a .ppcard the desktop opened with the app
     } else if (pbr::IncomingLink::LooksLikeLink(argv[i])) {
       pbr::IncomingLink::Deliver(argv[i]); // a desktop launcher's %u: an invite link opened with the app
     }
@@ -101,7 +103,7 @@ int main(int argc, char** argv) {
   const auto default_level = pp::core::DefaultRootLogLevel(debug_mode);
   root.setLevel(default_level);
   pbr::logging::setEmitFloor(pp::core::DefaultEmitFloor(debug_mode));
-  pbr::SetCallDiagnosticsCliOverride(debug_mode);
+  pbr::SetLiveDiagnosticsCliOverride(debug_mode);
   // Install early so [startup] marks reach logcat before Bootstrap.
   pbr::InstallPlatformLogSink();
   if (startup_timing) {

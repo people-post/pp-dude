@@ -7,9 +7,6 @@
 # is documentation for reviewers.
 #
 # Network layer, Amp, call connection, chat protocol, server contracts, CI / release, Android shell.
-capabilities/messaging/src/lib/messaging/                @yhw1630
-capabilities/calls/src/feature/calls/                   @yhw1630
-capabilities/live/                                      @yhw1630
 .github/                             @yhw1630
 
 # What the build pulls in (PB-060): library pins, vendored sources and their import scripts. The pin list holds every
@@ -29,7 +26,6 @@ docs/contracts/                      @yhw1630 @gzdemon77
 src/feature/settings/RunLogPrefs*                      @yhw1630 @gzdemon77
 
 # Apple platform, media, call UI, AI client, GUI, assets.
-capabilities/media/                  @gzdemon77
 src/lib/ai/                       @gzdemon77
 src/feature/ai/                      @gzdemon77
 src/gui/                             @gzdemon77

@@ -1,7 +1,7 @@
 #include "app/MediaHost.h"
 
-#include "lib/media/AudioSession.h"
-#include "lib/media/MediaHost.h"
+#include "media/AudioSession.h"
+#include "media/MediaHost.h"
 
 #include <optional>
 #include <utility>

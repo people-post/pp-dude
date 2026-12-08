@@ -3,7 +3,7 @@
 #include "core/types/Localized.h"
 #include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
-#include "feature/delivery/RelayAccess.h"
+#include "delivery/hub/RelayAccess.h"
 #include "core/error/AppError.h"
 #include "core/people/RegistrationStatus.h"
 

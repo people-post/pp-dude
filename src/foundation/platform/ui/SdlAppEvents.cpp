@@ -211,6 +211,9 @@ bool SdlAppEvents::PreProcess(ui::Context* context, SDL_Event& event, bool& prop
       break;
     case SDL_EVENT_DROP_FILE:
       // macOS and iOS hand over an opened URL (a registered scheme) as a drop: a link, never a dropped file.
+      if (event.drop.data && IncomingLink::DeliverIfCardFile(event.drop.data)) {
+        return true; // a .ppcard dropped or opened: the invite, not a chat attachment
+      }
       if (event.drop.data && IncomingLink::LooksLikeLink(event.drop.data)) {
         IncomingLink::Deliver(event.drop.data);
         return true;

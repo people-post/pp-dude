@@ -5,11 +5,11 @@
 // Media runs with its devices skipped (SetSkipDeviceOpenForTest): no microphone or camera is opened.
 #include "feature/presenters/CallPresenter.h"
 
-#include "feature/calls/tests/call_stack_compose_support.h"
+#include "calls/testing/call_stack_compose_support.h"
 #include "feature/presenters/CallUiAttachGuard.h"
 #include "core/runtime/AppLifecycle.h"
-#include "lib/calls/CallControlCodec.h"
-#include "common/media/MediaSessionsOwner.h"
+#include "calls/CallControlCodec.h"
+#include "live/types/MediaSessionsOwner.h"
 
 #include <gtest/gtest.h>
 
@@ -121,7 +121,7 @@ protected:
   }
 
   static void Wire(Phone& dialer, Phone& peer) {
-    dialer.side.transport->peer_inbound = [&dialer, &peer](CallMediaDirectConnectParams params) {
+    dialer.side.transport->peer_inbound = [&dialer, &peer](LivePairConnectParams params) {
       if (!peer.side.transport || !peer.side.transport->inbound.Installed() || peer.side.transport->fail_connects) {
         return;
       }
@@ -134,19 +134,19 @@ protected:
       peer.side.transport->active = true;
       peer.side.transport->active_params = params;
       test::FakeCallMediaTransport* transport = peer.side.transport.get();
-      peer.side.transport->inbound.DeliverThen(
-          std::move(params), [transport](CallMediaDirectConnectParams answered, CallMediaDirectCallbacks cbs) {
-            if (answered.media_key.empty()) {
-              if (transport->active_params.call_id == answered.call_id) {
-                transport->active = false;
-                transport->active_params = {};
-              }
-              return;
-            }
-            if (cbs.on_connected) {
-              cbs.on_connected();
-            }
-          });
+      peer.side.transport->inbound.DeliverThen(std::move(params),
+                                               [transport](LivePairConnectParams answered, LivePairCallbacks cbs) {
+                                                 if (answered.media_key.empty()) {
+                                                   if (transport->active_params.session_id == answered.session_id) {
+                                                     transport->active = false;
+                                                     transport->active_params = {};
+                                                   }
+                                                   return;
+                                                 }
+                                                 if (cbs.on_connected) {
+                                                   cbs.on_connected();
+                                                 }
+                                               });
     };
   }
 

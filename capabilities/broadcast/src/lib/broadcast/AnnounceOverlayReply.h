@@ -4,7 +4,7 @@
 #include "lib/broadcast/PeerAnnounceTypes.h"
 
 #include "common/Error.h"
-#include "common/chat/MessageRecordTypes.h"
+#include "delivery/types/MessageRecordTypes.h"
 
 #include <cstdint>
 #include <string>

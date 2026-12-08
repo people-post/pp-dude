@@ -56,14 +56,14 @@ One-line intent only. **Phase detail → each folder’s CURRENT_STATE.md.**
 | [i18n](i18n/) | EN + zh-Hans UI language |
 | [pricing](pricing/) | Initiation floor + media quote gates |
 | [p2p-mesh](p2p-mesh/) | Mesh deepen, relay scope, name directory / pre-chain |
-| [p2p-av-calls](p2p-av-calls/) | Voice-first call media on mesh |
-| [call-path-resilience](call-path-resilience/) | Calls survive link / network changes; mobility-aware path policy |
-| [live-sessions](live-sessions/) | One live-session engine in the `live` capability that calls and broadcast compose (design, awaiting review) |
-| [audio-resilience](audio-resilience/) | Test the class of OS / hardware audio failures: disruptions × moments × session owner against five invariants (hearing measured, an emulated phone audio system); planned, starts after the ongoing projects |
+| [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/) (in pp-cpp-comms) | Voice-first call media on mesh |
+| [call-path-resilience](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/call-path-resilience/) (in pp-cpp-comms) | Calls survive link / network changes; mobility-aware path policy |
+| [live-sessions](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/live-sessions/) (in pp-cpp-comms) | One live-session engine in the `live` capability that calls and broadcast compose (design, awaiting review) |
+| [audio-resilience](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/audio-resilience/) (in pp-cpp-comms) | Test the class of OS / hardware audio failures: disruptions × moments × session owner against five invariants (hearing measured, an emulated phone audio system); planned, starts after the ongoing projects |
 | [capability-repos](capability-repos/) | Capability boundaries in the tree (gated); layered repos, each born when a second app needs it (pp-cpp-core, pp-node first); audience layers and planes below thin products (CR029) |
 | [peer-scoped-broadcast](peer-scoped-broadcast/) | Peer announce feeds + live broadcast (media tree scale = Spine F) |
 | [social-posts](social-posts/) | Public posts: signed hash-chained author logs, claimed → witnessed → anchored time |
-| [media-client-layers](media-client-layers/) | Neutral reach / relay-attach / pipeline / device layers; broadcast as a sibling feature of calls |
+| [media-client-layers](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/media-client-layers/) (in pp-cpp-comms) | Neutral reach / relay-attach / pipeline / device layers; broadcast as a sibling feature of calls |
 | [hard-lab](hard-lab/) | Docker/netns forced-hop + impairment/discovery scenarios (Wave 1–3 partial scaffold) |
 | [network-status-chrome](network-status-chrome/) | Desktop status bar cluster + popover |
 | [multi-device-account](multi-device-account/) | Account ID, shared DEK, link-device |
@@ -99,8 +99,8 @@ Delivery ended; use **docs/** for normative refs. Folders are kept in [`_archive
 
 | Project | Stable refs |
 |---------|-------------|
-| [node-monitoring](_archive/node-monitoring/) | [NODE_METRICS](../docs/contracts/NODE_METRICS.md), [WINDOW_SHELL](../docs/ui/WINDOW_SHELL.md), [CALLS § Call media health](../docs/architecture/CALLS.md) |
-| [thread-ownership](_archive/thread-ownership/) | [THREADING.md § Owner threads](../docs/architecture/THREADING.md#owner-threads), [CALLS.md](../docs/architecture/CALLS.md) |
+| [node-monitoring](_archive/node-monitoring/) | [NODE_METRICS](../docs/contracts/NODE_METRICS.md), [WINDOW_SHELL](../docs/ui/WINDOW_SHELL.md), [CALLS § Call media health](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) |
+| [thread-ownership](_archive/thread-ownership/) | [THREADING.md § Owner threads](../docs/architecture/THREADING.md#owner-threads), [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) |
 | [liquid-glass](_archive/liquid-glass/) | [UI_DESIGN_SYSTEM — Floating Chrome](../docs/ui/UI_DESIGN_SYSTEM.md#compact-floating-chrome-materials), [WINDOW_SHELL](../docs/ui/WINDOW_SHELL.md) |
 | [libp2p-pq-transport](_archive/libp2p-pq-transport/) | [AT_REST_ENCRYPTION](../docs/contracts/AT_REST_ENCRYPTION.md), [DATA_LAYOUT](../docs/contracts/DATA_LAYOUT.md), [LIBP2P_UPSTREAM](../docs/architecture/LIBP2P_UPSTREAM.md) |
 | [at-rest-crypto](_archive/at-rest-crypto/) | [AT_REST_ENCRYPTION](../docs/contracts/AT_REST_ENCRYPTION.md), [DATA_LAYOUT](../docs/contracts/DATA_LAYOUT.md) |

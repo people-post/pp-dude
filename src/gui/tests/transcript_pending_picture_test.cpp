@@ -7,8 +7,8 @@
 #include "gui/chat/TranscriptRml.h"
 #include "gui/shell/DataModelHost.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/delivery/ChatPayloadCodec.h"
-#include "lib/messaging/AttachmentCache.h"
+#include "delivery/ChatPayloadCodec.h"
+#include "messaging/AttachmentCache.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -237,7 +237,7 @@ TEST_F(PendingPictureLayoutTest, TheBubbleHasTheSentPicturesSizeWithOrWithoutIts
   TranscriptFacts facts;
   facts.attachment = [](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/x/sent.jpg";
     view.inline_image_ok = true;
     view.image_width = 4032;
@@ -335,7 +335,7 @@ TranscriptFacts ReadyFacts(const std::string& poster = {}, const int w = 0, cons
   TranscriptFacts facts;
   facts.attachment = [poster, w, h](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/x/file.bin";
     view.poster_path = poster;
     view.image_width = w;

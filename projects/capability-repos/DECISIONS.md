@@ -494,7 +494,7 @@ Namespaces and an `include/` split wait for an actual repo split (CR022).
   audio session), hardware codecs (`GuardedVideoCodec` over the platform's), and the engine — renamed
   `CallMediaEngine` → **`MediaEngine`**, since broadcast runs on it too (Hongwei). Its `common/media_engine` holds
   what the engine reports and is told (`MediaEngineHealth`, `MediaTargets`), headers only (`pp_media_common`).
-- Three calls concepts the engine reached are cut: it applies neutral **`MediaTargets`** (calls' `CallMediaAdaptation`,
+- Three calls concepts the engine reached are cut: it applies neutral **`MediaTargets`** (calls' `LiveAdaptation`,
   now in `lib/calls`, turns its V024 decision into them and answers "may the camera go on" from the engine's path
   pressure and uplink quote); the ringback's hold on the phone's audio session is a **tone hold** in
   `CallAudioSession` that the engine waits for; its health type is media's.
@@ -511,7 +511,7 @@ Namespaces and an `include/` split wait for an actual repo split (CR022).
 - **`src/` is no include root of a capability:** the helpers give a capability's targets its own `src/` only
   (`pp_browser_own_include_root`); everything else comes by link. All capability sources compile so: the compiler
   now holds what the gate checks.
-- **App concepts became values:** calls names its owner thread (`common/media/MediaSessionsOwner.h`) and the app
+- **App concepts became values:** calls names its owner thread (`common/live/MediaSessionsOwner.h`) and the app
   registers it (`feature/product/ProductOwners`); the product's name and version are the product's
   (`foundation/product`): the crash dump takes a `CrashIdentity`, text gets `product.name` / `{product}` from the
   app's translator, net's upgrade fallback is passed in. `AppLifecycle`, background activity / sync and diagnostics
@@ -793,10 +793,10 @@ shares the *publication* with posts. So the axes are layers and the products are
      messaging.
    - **Every call belongs to a conversation** (agreed; worded 2026-11-29 to the call decisions): the pair, a group,
      or — a 1:1 call grown by mid-call invites — the call's own roster while it lasts. A call is never a thread
-     ([p2p-av-calls V005](../p2p-av-calls/DECISIONS.md#v005--call-session-separate-from-chat-thread-invite-only-join));
+     ([p2p-av-calls V005](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v005--call-session-separate-from-chat-thread-invite-only-join));
      its own handle is its `call_id` and roster, a group's call names its `origin_group_id`, a grown call lasts while
      anyone is in it (V053), and "Make a group…" makes a new, separate group (group-chat G022). Each device resolves
-     where its call lands from that, as [CALLS.md § The call's thread](../../docs/architecture/CALLS.md) says: the
+     where its call lands from that, as [CALLS.md § The call's thread](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) says: the
      group's thread, else its direct chat with the caller — the private one when there is one (chat tiers D089 /
      E021).
    - **One live-session type with roles** (agreed): a group call is everyone publishing, a broadcast one publisher and
@@ -821,7 +821,7 @@ are the two uses of it.
 |---|---|---|
 | Identity / network | people, net, node (pp-cpp-core) | messaging's hub refreshes contacts, exchanges cards, searches people |
 | Records plane | delivery: envelopes, relay clients, outbox, control lane, transports | the content store (social `lib/content`); attachment transfer (messaging `domain/attachments`); push, mesh delivery, relay registration and grants (messaging's hub) |
-| Live plane | media: devices, codecs, engine | the session machinery broadcast shares, in calls: hop and path planning, migration, bundles, SFU keys, media key wrap and exchange, frame crypto, the media legs (`lib/calls`, `domain/call_media`, `feature/calls`); broadcast links `pp_lib_calls` for it |
+| Live plane | media: devices, codecs, engine | the session machinery broadcast shares, in calls: hop and path planning, migration, bundles, SFU keys, media key wrap and exchange, frame crypto, the media legs (`lib/calls`, `domain/transport`, `feature/calls`); broadcast links `pp_lib_calls` for it |
 | Conversation | the thread store and transcript sit below messaging (delivery `common/thread`); calls writes its summaries through a port | no home: threads and pairwise keys in delivery; groups (roster, membership, invites, permissions, standing), key epochs and stranger hold in messaging; pricing (admission) its own capability |
 | Publication | — | two feeds: broadcast's per-PeerId announce plane and posts' per-account lanes and heads |
 | Products | chat; calls' invites, lifecycle, guests, summaries, billing, ring; broadcast's programs and viewer ladder; post bodies | — |
@@ -877,16 +877,99 @@ thread-bound keys and admission; 3d the receive pipeline's split; 3e calls' reso
 **above media, below calls and broadcast**, with no conversation in it. "One live-session type with roles" means one
 shared vocabulary and seat — the session id, the publisher and subscriber roles, the keys, the stream ids, the frame
 contexts — with each product's workflow on top, not a class hierarchy
-([media-client-layers L001](../media-client-layers/DECISIONS.md#l001--broadcast-is-a-sibling-feature-of-calls-not-part-of-the-call-path),
+([media-client-layers L001](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/media-client-layers/DECISIONS.md#l001--broadcast-is-a-sibling-feature-of-calls-not-part-of-the-call-path),
 L002: share mechanism only). In steps: 4a the capability, with the media session's shared parts from calls
-(`common/media`, `MediaKeyWrap`), broadcast linking it instead of calls; 4b the media legs (`domain/call_media` and
+(`common/live`, `MediaKeyWrap`), broadcast linking it instead of calls; 4b the media legs (`domain/transport` and
 calls' leg files); 4c the pure session logic (`lib/live`); 4d the session's roles (`LiveSession`) and its attach
-helper. The paths `common/media/` and `domain/call_media/` keep their names under live (as `common/thread` did in 3a),
+helper. The paths `common/live/` and `domain/transport/` keep their names under live (as `common/thread` did in 3a),
 and the `Call*` names stay (they match the wire's). Broadcast's allowed edges drop the conversation and pricing (it
 used neither). No wire or stored-data change. The split of calls' hop and direct data paths (`CallHopPath`,
 `CallDirectPath`: about 8000 lines, behind new ports) is not part of move 4: a follow-up with its own design.
 
-**Note (2026-12-01), under move 4:** "the `Call*` names stay" is amended by [live-sessions LS003](../live-sessions/DECISIONS.md#ls003--neutral-names-in-live-wire-names-unchanged): live's types, functions and
+**Note (2026-12-01), under move 4:** "the `Call*` names stay" is amended by [live-sessions LS003](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/DECISIONS.md#ls003--neutral-names-in-live-wire-names-unchanged): live's types, functions and
 files take neutral names (one mechanical PR at the end of its S5); the wire's names stay byte for byte. Move 4's
-"one live-session type with roles" is refined by [LS001](../live-sessions/DECISIONS.md#ls001--one-live-session-engine-in-live-by-composition-policy-stays-per-product) (one engine by composition; still not a class
+"one live-session type with roles" is refined by [LS001](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/DECISIONS.md#ls001--one-live-session-engine-in-live-by-composition-policy-stays-per-product) (one engine by composition; still not a class
 hierarchy).
+
+## CR030 — pp-cpp-comms: what to do before the cut
+
+**Date:** 2026-12-06  
+**Status:** accepted, done 2026-12-06 (the direction agreed with Hongwei, 2026-12-05: one bundle repo for the comms
+capabilities, each module keeping its own prefix and namespace — pp-specs cpp-source-layout CS001 as amended; steps 1–3a
+in #963, #964, #967; the cut, Hongwei 2026-12-06: [pp-cpp-comms](https://github.com/people-post/pp-cpp-comms), public,
+with the modules' history and CI on every platform; step 4, the privacy policies, stays open)
+
+**Context:** The likely second app is a privacy-first calls and messaging app (CR027: a repo is born when a second app
+needs what it holds). It would share content, delivery, pricing, conversation, account (all but what goes to
+pp-cpp-core), messaging, media, live and calls; pp-dude keeps social, broadcast, the GUI, AI and the presenters.
+Payment promises and the provider receipt's client side are pp-cpp-core's already (v2.5.0, v2.6.0). Three read-only
+audits of `main` (2026-12-06) found what still ties the nine to pp-dude:
+
+- **Storage: nothing blocks CS006.** No capability opens SQLite or includes `src/lib/storage`; every database is behind
+  a port the app fills (`IThreadStore`, `IObjectIndex`, `IPeerSessionStore`, `CallStores`, …). Two leaks in messaging:
+  `WipeAllAttachmentCaches` deletes the app's `object_index.db` by name (only tests call it), and `ProfileStores`
+  passes `profile_db_path` through for the calls stores.
+- **pp-dude-only ties:** no include of `foundation/`, `src/`, `app/` or `gui/`. What does tie them: the `pbr`
+  namespace (1060 of 1076 files) with `compat/common/PbrCompat.h` force-included into every target by
+  `pp_browser_apply_warnings` and `MeshAlias.h` (152 files); the `pp_browser_*` CMake helpers and `PP_BROWSER_*` names;
+  about 46 locale keys in pp-dude's `assets/locales` that calls (23), conversation (13) and messaging (10) word through
+  `Localized()`; media's platform and vendor load (vendored Opus, SDL3 through the pp-cpp-ui pin, 10 `.mm` files, the
+  NDK and Media Foundation links), and messaging's voice player (`.mm`, SDL3 on Android).
+- **Privacy trade-offs inside the shared code** (a privacy-first app must set them, not fork): the control lane and
+  the call media key it carries are sealed under the `e2e_public` auto-key session for every pair (`SealLaneCopy`,
+  E024/M024/V058); the tier a chat takes and the stranger auto-create are chosen inside messaging and conversation
+  (D089/E021, D080); what the relay sees (clear direct stream keys, recipient ids, grants, wake hints, 90-day
+  retention); attachments' relay copy in parallel with the direct push; directory listing by nickname; volunteer call
+  relays and loose audience defaults; a peer's `@ai` reaching a cloud model. The rest are already ports or settings.
+
+**Decision (proposed):** Prepare in pp-dude, in this order, each step its own PR; create the repo only when the second
+app starts (CR005), then move the records plane, and realtime last.
+
+1. **Small cleanups** (no behaviour change): messaging's two storage leaks (the unused wipe goes; the profile
+   database's path stays the app's, which derives it from the profile's folder); stale "SQLite" comments in four
+   capability CMake files; dead ties (an unused `PP_BROWSER_ASSETS_DIR` define, curl links nothing uses).
+2. **Each library declares its text keys** (amended 2026-12-06: CR015 already settled that a capability names catalog
+   keys and the app's catalogs hold the words, so the words stay the app's): `<name>/text_keys.txt` lists the keys a
+   library names — passed to `Localized()` or returned for the app to word — which is what any app built on it must
+   word; `scripts/check/check_text_keys.py` (lint) keeps the lists true.
+3. **Modules and namespaces** (CS006): each capability moves to `modules/<name>/` in `pp::<name>` by
+   `scripts/dev/move_to_module.py` (git mv by role: `types/`, the module root, `hub/`; includes, targets, paths and
+   forward declarations rewritten across the tree; run again on a branch that touches the module to rebase it), its
+   `CMakeLists.txt` written by hand; records plane first, then the realtime plane (media, live, calls; amended
+   2026-12-06: the live-session work waits for the new repo, so the realtime plane moves now). A module builds
+   without the app's bridge (`pp_dude_module`: no forced `PbrCompat.h`): its own `<name>/types/Names.h` brings in
+   core's names and the modules below it — a using-directive per module, transitional until names are qualified
+   (`delivery::Foo`, CS002). The `pp_browser_*` CMake helpers keep their names here; a new repo brings its own.
+3a. **The interface between the modules and the app** (added 2026-12-06, agreed with Hongwei step by step): what
+   the app may include of a module is declared, so the cut moves files and changes no include.
+   - Each module's `interface.txt` lists its `[app]` headers (the facade, ports, the voice API, stateless helpers)
+     and its `[composition]` headers (the hub, settings, runtimes, workflows the app wires), which only `src/app/`
+     and `src/feature/product/` (probes included) may include; `types/` is always public, `testing/` from tests.
+     `scripts/check/check_module_interface.py` (lint) checks every include of `modules/` from the app; its allowlist
+     only shrinks, and is empty with all nine modules behind it (the presenter tests that built a call stack
+     themselves build it through calls' test kit).
+   - Stores stay as CR024 has them: the app owns the database, the schemas and at-rest encryption; a module ships its
+     records, the logic above a thin port, and an in-memory store. Logic a SQLite store applied (the PSK fingerprint,
+     the session tail cap) moves to the module, so both stores behave alike.
+   - Tests: an app test reaches a module through its test kit (`testing/`: in-memory stores, doubles, harnesses such
+     as messaging's `TranscriptHarness`), never its hub; a module's behaviour is tested in the module. A case that
+     runs a module's logic over a store is a **conformance suite** in the module's `testing/` (a parameterized
+     fixture over a backend): the module runs it in memory, the app on its SQLite stores
+     (`GroupRosterConformance`, `TolerantReceiveConformance`).
+4. **Privacy policies** (each needs Hongwei's decision first; pp-dude's behaviour stays its default):
+   - a lane-key policy: the control lane and the call media key keyed from the pair's strongest session, not always
+     `e2e_public` (the one that would force a fork; L);
+   - a chat-tier policy: allowed tiers, default tier, stranger auto-create, ingest strictness (M–L);
+   - calls' own policy at the app (relay candidates, audiences), beside live's `ILivePolicy` (S–M);
+   - the small ones as ports or defaults: relay retention, attachments' relay copy, directory listing, a "no AI" flag
+     peers honour, log ids (S–M each);
+   - what the relay sees on the wire (sealed sender, hashed direct stream keys, blinded grants, wake hints): pp-specs
+     contract versions both apps speak, not per-app forks (L; after the cut).
+5. **The cut:** `pp-cpp-comms` created with the nine modules (content, delivery, pricing, conversation, account,
+   messaging, media, live, calls), its own gate and pins (pp-cpp-core, pp-cpp-mesh, pp-cpp-amp, pp-specs; Opus vendored
+   there and pp-cpp-ui pinned for SDL); pp-dude pins it. Amended 2026-12-06 (Hongwei): the live-session work is on hold
+   until the repo exists and continues there, so the cut no longer waits for the second app.
+
+**Consequences:** Steps 1–3 improve pp-dude whether or not the repo is made (CS006 is accepted). Step 4 is where the
+second app's needs are decided; it can start before the cut. pp-dude's `broadcast` then builds on the new repo's
+live, media and delivery.

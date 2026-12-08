@@ -2157,11 +2157,26 @@ def scenario_users_on_two_relays_meet(lab):
 
 
 def locator_relay(locator):
-    """The preferred relay address a contact locator carries (multi-relay R4, MR008): (origin, relay id), or None."""
-    data = locator.split("pp-browser-contact-v1:", 1)[1]
-    body = json.loads(base64.urlsafe_b64decode(data + "=" * (-len(data) % 4)))
-    relay = body.get("relay")
-    return (relay.get("origin"), relay.get("relay_id")) if isinstance(relay, dict) else None
+    """The preferred relay address an invite carries (multi-relay R4, MR008): (origin, relay id), or None. The invite is
+    a card's text form (pp-card-v1:, pp-specs CARD.md: the messaging entry's first `relay` hint) since the app shares
+    cards (#958); the earlier locator (pp-browser-contact-v1:, its `relay`) is still read."""
+    def decoded(prefix):
+        data = re.match(r"[A-Za-z0-9_-]*", locator.split(prefix, 1)[1]).group(0)
+        return json.loads(base64.urlsafe_b64decode(data + "=" * (-len(data) % 4)))
+
+    if "pp-card-v1:" in locator:
+        for entry in decoded("pp-card-v1:").get("entries", []):
+            if entry.get("type") != "messaging":
+                continue
+            for hint in entry.get("reach", []):
+                relay = hint.get("relay") if isinstance(hint, dict) else None
+                if isinstance(relay, dict):
+                    return (relay.get("origin"), relay.get("relay_id"))
+        return None
+    if "pp-browser-contact-v1:" in locator:
+        relay = decoded("pp-browser-contact-v1:").get("relay")
+        return (relay.get("origin"), relay.get("relay_id")) if isinstance(relay, dict) else None
+    raise ProbeError("not an invite (no pp-card-v1: or pp-browser-contact-v1:): %r" % locator[:80])
 
 
 def scenario_invite_names_their_relay(lab):

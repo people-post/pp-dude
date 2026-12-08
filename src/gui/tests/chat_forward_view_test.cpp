@@ -9,9 +9,9 @@
 
 #include "feature/presenters/ChatPresenter.h"
 #include "feature/presenters/MessageForward.h"
-#include "lib/messaging/TranscriptAssembly.h"
+#include "messaging/TranscriptAssembly.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -312,7 +312,7 @@ std::vector<MessageDisplayRow> AttachmentTranscript() {
   facts.voice_max_seconds = 120;
   facts.attachment = [](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/views/preview.jpg";
     view.inline_image_ok = true;
     view.image_width = 800;

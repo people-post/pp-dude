@@ -6,7 +6,7 @@
 #include "foundation/platform/PickedFileLease.h"
 #include "foundation/platform/ProfileIconImagePrep.h"
 #include "core/people/ProfileIdentityView.h"
-#include "lib/messaging/OutgoingAttachment.h"
+#include "messaging/types/OutgoingAttachment.h"
 #include "foundation/data/SessionStore.h"
 #include "core/net/BlobQuota.h"
 #include "core/net/ClientCompat.h"

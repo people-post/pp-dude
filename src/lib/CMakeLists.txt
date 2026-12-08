@@ -7,7 +7,7 @@ set(_pp_lib_peers
   pp_core_net
 )
 
-if(NOT PP_BROWSER_HEADLESS)
+if(NOT PP_HEADLESS)
   add_subdirectory(ai)
   # Product shell (theme/catalogs). Host/overlays: foundation/platform/ui/.
   add_subdirectory(ui)
@@ -16,24 +16,24 @@ if(NOT PP_BROWSER_HEADLESS)
   # QR scanning for the scan feature, on the media capability's camera.
   add_subdirectory(scan)
   list(APPEND _pp_lib_peers
-    pp_lib_delivery
-    pp_lib_conversation
-    pp_lib_account
-    pp_lib_messaging
-    pp_lib_live
-    pp_lib_calls
+    pp_delivery
+    pp_conversation
+    pp_account
+    pp_messaging
+    pp_live
+    pp_calls
     pp_lib_broadcast
-    pp_lib_pricing
-    pp_lib_content
+    pp_pricing
+    pp_content
     pp_lib_posts
     pp_common_ui
     pp_lib_ai
     pp_lib_ai_conversation
     pp_lib_ai_mcp
     pp_lib_ai_tools
-    pp_lib_media
-    pp_lib_call_audio
-    pp_lib_voice
+    pp_media
+    pp_calls_audio
+    pp_messaging_voice
     pp_lib_scan
     pp_lib_ui
     pp_lib_storage

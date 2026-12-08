@@ -9,7 +9,7 @@
 #include "core/people/AvatarGlyph.h"
 #include "lib/ui/ContextMenuHost.h"
 #include "lib/ui/DataEvent.h"
-#include "lib/voice/VoiceAudioSession.h"
+#include "messaging/voice/VoiceAudioSession.h"
 #include "gui/chat/VoiceBubble.h"
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"

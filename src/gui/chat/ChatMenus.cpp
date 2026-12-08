@@ -1,7 +1,7 @@
 #include "gui/chat/ChatMenus.h"
 
 #include "common/Utilities.h"
-#include "common/thread/ThreadTypes.h"
+#include "conversation/types/ThreadTypes.h"
 #include "feature/presenters/PendingUpload.h"
 #include "feature/presenters/QuickReactions.h"
 #include "feature/presenters/SessionMenu.h"
@@ -13,7 +13,7 @@
 #include "gui/UserFeedback.h"
 #include "gui/chat/ChatPeerSheet.h"
 #include "gui/chat/MessageMenuSlots.h"
-#include "lib/delivery/SendRelayOptions.h"
+#include "delivery/types/SendRelayOptions.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/dom/Context.h>

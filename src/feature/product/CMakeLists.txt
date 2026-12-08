@@ -20,9 +20,9 @@ pp_browser_add_feature_library(pp_feature_product
     SessionMesh.cpp
     UiDemoConfig.cpp
   PUBLIC_LIBS
-    pp_feature_conversations
-    pp_feature_calls
-    pp_feature_live
+    pp_messaging_hub
+    pp_calls_hub
+    pp_live_hub
     pp_feature_broadcast
     pp_lib_ai
     pp_core_node

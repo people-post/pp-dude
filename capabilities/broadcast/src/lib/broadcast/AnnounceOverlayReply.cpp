@@ -2,7 +2,7 @@
 
 #include "common/ValueJson.h"
 #include "core/people/types/DirectoryJson.h"
-#include "common/chat/ThreadChannel.h"
+#include "delivery/types/ThreadChannel.h"
 #include "common/PbrCompat.h"
 #include "common/MeshAlias.h"
 

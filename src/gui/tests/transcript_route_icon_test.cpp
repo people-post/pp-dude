@@ -1,8 +1,8 @@
 // Each ordinary message shows how it travelled as a small icon right before its time: direct or encrypted relay.
-#include "feature/conversations/InboxController.h"
+#include "messaging/types/TranscriptViews.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/chat/TranscriptRml.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 
 #include <gtest/gtest.h>
 
@@ -45,7 +45,7 @@ TranscriptFacts FactsWith(const std::map<std::string, SendMark>& marks = {}) {
   TranscriptFacts facts;
   facts.attachment = [](const ThreadMessage&) {
     TranscriptAttachmentView view;
-    view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+    view.state = AttachmentDownloadState::Ready;
     view.local_path = "/tmp/voice.ogg";
     return view;
   };

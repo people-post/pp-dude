@@ -2,7 +2,7 @@
 
 #include <functional>
 
-#include "lib/conversation/IGroupRosterStore.h"
+#include "conversation/types/IGroupRosterStore.h"
 
 #include "common/Error.h"
 

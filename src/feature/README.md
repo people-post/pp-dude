@@ -39,11 +39,11 @@ src/feature/
 ├── ai/               Agent session, turn pipeline, tools, bindings
 │   ├── tools/
 │   └── bindings/
-├── live/             (in capabilities/live/src/feature/, live-sessions S3) The live-session engine calls and broadcast compose; passive (LS006), headless, names no product
-├── calls/            (in capabilities/calls/src/feature/, CR022) Call session (`pp_feature_calls`)
+├── live/             (in pp-cpp-comms' modules/live/hub/, live-sessions S3) The live-session engine calls and broadcast compose; passive (LS006), headless, names no product
+├── calls/            (in pp-cpp-comms' modules/calls/hub/, CR022) Call session (`pp_feature_calls`)
 ├── broadcast/        (in capabilities/broadcast/src/feature/, CR022) Live broadcast viewer (`pp_feature_broadcast`) — sibling of calls, shared layers only
-├── conversation/     (in capabilities/conversation/src/feature/, CR029 move 3) The groups' membership workflows (`pp_feature_conversation`); the hub owns them and fills their port to messaging's sends
-├── conversations/    (in capabilities/messaging/src/feature/, CR022) Conversations hub, chat on delivery; ConversationsFacade; `HubLifecycleListener` (the hub's one listener: the profile session)
+├── conversation/     (in pp-cpp-comms' modules/conversation/hub/, CR029 move 3) The groups' membership workflows (`pp_feature_conversation`); the hub owns them and fills their port to messaging's sends
+├── conversations/    (in pp-cpp-comms' modules/messaging/hub/, CR022) Conversations hub, chat on delivery; ConversationsFacade; `HubLifecycleListener` (the hub's one listener: the profile session)
 ├── product/          `ProductStack` (`pp_feature_product`): the profile session — the mesh, the hub (its messaging part) and calls and broadcast as its participants (`SessionParticipant`) — the one module that sees all three; only app/ and gui/ include it
 └── presenters/       The app's presenters (`pp_feature_presenters`, CR019): `ChatPresenter` (the chats list) and `CallPresenter` (the call screen) — decisions + buttons, headless; the GUI renders them, pp-app-probe drives them; only app/ and gui/ include it
 ```
@@ -97,7 +97,7 @@ calls → live, broadcast → live   (the products compose live's engine; live n
 conversations → calls   (delivery / inbound ports; no reverse include)
 ```
 
-Feature modules use domain modules directly (`conversations → domain/registration`; `product → domain/node`, for the mesh it builds for the profile's role; `calls → domain/call_media`).
+Feature modules use domain modules directly (`conversations → domain/registration`; `product → domain/node`, for the mesh it builds for the profile's role; `calls → domain/transport`).
 
 Conversations invoke AI through `AgentInboundPorts` (app-filled). Calls invoke delivery through `CallDeliveryPorts` (hub-filled). Calls bind their control messages as a system-control family (`common/chat/SystemControl.h`, [P2P_MESSAGING § System-control families](../../docs/architecture/P2P_MESSAGING.md#system-control-families)): the receive path, delivery and the inbox route by the registry, not by call types.
 

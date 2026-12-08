@@ -5,7 +5,7 @@
 
 #include "feature/ai/tests/agent_session_test_support.h"
 
-#include "common/thread/ThreadTypes.h"
+#include "conversation/types/ThreadTypes.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "lib/ai/LocalActionRender.h"
 

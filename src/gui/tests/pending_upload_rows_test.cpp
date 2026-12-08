@@ -5,7 +5,7 @@
 // tests at the end only read ChatController's source to pin that order and its wiring; they run none of it, so the
 // controller's own callbacks (a real send ending, cancel then success, the lock in a running app) stay device checks.
 #include "common/Utilities.h"
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "gui/chat/MessageTimeLabel.h"

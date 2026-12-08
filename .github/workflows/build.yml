@@ -93,8 +93,8 @@ jobs:
       src: ${{ steps.filter.outputs.src }}
       apple: ${{ steps.filter.outputs.apple }}
       android: ${{ steps.filter.outputs.android }}
-      # calls or anything below it, or the standalone root: the capabilities job (CR023 step 4).
-      calls_standalone: ${{ steps.filter.outputs.calls_standalone }}
+      # broadcast, social or anything below them, or the standalone root: the capabilities job (CR023 step 4).
+      capabilities_standalone: ${{ steps.filter.outputs.capabilities_standalone }}
       # The filters that matched, as a JSON list: the Test step reads the capability folders' from it.
       changes: ${{ steps.filter.outputs.changes }}
     steps:
@@ -191,39 +191,30 @@ jobs:
               - *people
             content: &content
               - *net
-              - 'capabilities/content/**'
             social: &social
               - *people
               - 'capabilities/social/**'
             delivery: &delivery
               - *content
-              - 'capabilities/delivery/**'
             pricing: &pricing
               - *delivery
-              - 'capabilities/pricing/**'
             conversation: &conversation
               - *pricing
-              - 'capabilities/conversation/**'
             account: &account
               - *delivery
-              - 'capabilities/account/**'
             media: &media
               - *capability_base
-              - 'capabilities/media/**'
             live: &live
               - *net
               - *media
-              - 'capabilities/live/**'
             messaging: &messaging
               - *conversation
               - *content
               - *account
               - *media
-              - 'capabilities/messaging/**'
             calls: &calls
               - *conversation
               - *live
-              - 'capabilities/calls/**'
             broadcast: &broadcast
               - *delivery
               - *live
@@ -234,9 +225,11 @@ jobs:
               - *net
             ledger: &ledger
               - *capability_base
-            # The standalone calls build (capabilities/CMakeLists.txt; the capabilities job): calls and what is below it.
-            calls_standalone:
-              - *calls
+            # The standalone build (capabilities/CMakeLists.txt; the capabilities job): broadcast and social, and what is
+            # below them (pp-cpp-comms' modules by their pin).
+            capabilities_standalone:
+              - *broadcast
+              - *social
               - 'capabilities/CMakeLists.txt'
 
   lint:
@@ -247,6 +240,8 @@ jobs:
       !cancelled() && needs.changes.result == 'success' &&
       (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-24.04
+    # A minute's work; an apt mirror that hangs (2026-12-04: 2.5 hours on Install ripgrep) fails it instead.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - name: Install ripgrep
@@ -263,12 +258,20 @@ jobs:
         run: ./scripts/check/check_capability_edges.py
       - name: Test folders (only through pp_add_test_subdirectory)
         run: python3 scripts/check/check_test_subdirs.py
+      - name: Option names (PP_<name>, not the old PP_BROWSER_<name>, CS011)
+        run: python3 scripts/check/check_option_names.py
+      - name: pp-cpp-core's CMake modules (the copies a root loads before fetching it, CS012)
+        run: ./scripts/check/check_core_cmake_copies.sh
       - name: Owner runners
         run: ./scripts/check/check_owner_runners.sh
       - name: Platform ifdef locations
         run: ./scripts/check/check_platform_ifdefs.sh
       - name: RML text bindings
         run: ./scripts/check/check_rml_bindings.sh
+      - name: The comms modules' interface (what the app may include of pp-cpp-comms' modules, CR030)
+        run: python3 scripts/check/check_module_interface.py
+      - name: Capabilities' text keys (each declares the catalog keys it names, CR015 / CR030)
+        run: python3 scripts/check/check_text_keys.py
       - name: Shareable channels (what Send diagnostics reads)
         run: ./scripts/check/check_shareable_channels.sh
       - name: Release relay id check (SIGNED_FORMATS § 3.5)
@@ -397,7 +400,20 @@ jobs:
         shell: bash
         # ccache misses everything after a compiler change, so a new runner image starts its own cache
         # (falling back to the newest one); a self-hosted runner has no image version.
-        run: echo "PP_RUNNER_IMAGE=${ImageOS:-self-hosted}-${ImageVersion:-none}" >> "$GITHUB_ENV"
+        # Windows keys on the MSVC build instead, and ccache checks the compiler by it: by default ccache checks
+        # cl.exe's mtime, which every new image changes, so a run on an image no cache was saved on missed every
+        # object with the same compiler (2026-12-03, win22-20261129 beside 20261123: 0.1% hits, 80-minute builds).
+        run: |
+          image="${ImageOS:-self-hosted}-${ImageVersion:-none}"
+          if [ "$RUNNER_OS" = Windows ]; then
+            msvc=$( (cl 2>&1 >/dev/null || true) | sed -n 's/.*Version \([0-9][0-9.]*\) .*/\1/p' | head -n 1)
+            if [ -n "$msvc" ]; then
+              image="msvc-${msvc}-${VCToolsVersion:-none}-sdk-${UCRTVersion:-none}"
+              echo "CCACHE_COMPILERCHECK=string:${image}" >> "$GITHUB_ENV"
+            fi
+          fi
+          echo "ccache key component: ${image}"
+          echo "PP_RUNNER_IMAGE=${image}" >> "$GITHUB_ENV"
 
       - name: Restore ccache
         id: ccache-restore
@@ -417,6 +433,7 @@ jobs:
         run: |
           ccache --zero-stats || true
           ccache --show-stats || true
+          echo "PP_CCACHE_SINCE=$(date +%s)" >> "$GITHUB_ENV"
 
       - name: Configure
         if: env.PP_RUN_PLATFORM == 'true'
@@ -427,7 +444,7 @@ jobs:
             generator=(-G Ninja)
           fi
           cmake -B build -S . -DCMAKE_BUILD_TYPE=Release \
-            -DPP_BROWSER_COMPILER_CACHE=ON \
+            -DPP_COMPILER_CACHE=ON \
             "${generator[@]}"
 
       - name: Build
@@ -487,9 +504,20 @@ jobs:
         shell: bash
         run: ccache --show-stats || true
 
-      # Only main saves (its pushes and the nightly), one cache per commit; PRs and other branches read main's latest.
+      # Only main saves (its pushes and the nightly, scheduled or dispatched with `nightly`), one cache per commit;
+      # PRs and other branches read main's latest.
+      # What is saved is what this build used: a hit refreshes an object's time, so evicting what is older than the
+      # build drops the objects of code main no longer has. Without it each save carried every earlier one forward
+      # (Windows 0.5 GB → 1.1 GB in a day) and the repository went over GitHub's 10 GB cache limit.
+      - name: Trim ccache to this build
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_RUN_PLATFORM == 'true' && env.PP_CCACHE_SINCE != '' }}
+        shell: bash
+        run: |
+          ccache --evict-older-than "$(( $(date +%s) - PP_CCACHE_SINCE + 60 ))s" || true
+          ccache --show-stats || true
+
       - name: Save ccache
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_RUN_PLATFORM == 'true' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_RUN_PLATFORM == 'true' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
@@ -537,8 +565,8 @@ jobs:
       - name: Configure
         run: |
           cmake -B build -S . -DCMAKE_BUILD_TYPE=Release \
-            -DPP_BROWSER_COMPILER_CACHE=ON \
-            -DPP_BROWSER_PACKAGED_BUILD=ON \
+            -DPP_COMPILER_CACHE=ON \
+            -DPP_PACKAGED_BUILD=ON \
             -DPP_RELAY_CONTENT_SHA256=${{ vars.PP_RELAY_CONTENT_SHA256 || 'OFF' }}
 
       - name: Build
@@ -640,9 +668,9 @@ jobs:
             -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
             -DPP_BROWSER_IOS_DEPLOYMENT_TARGET=15.0 \
             -DCMAKE_BUILD_TYPE=Release \
-            -DPP_BROWSER_PACKAGED_BUILD=ON \
-            -DPP_BROWSER_BUILD_TESTS=OFF \
-            -DPP_BROWSER_COMPILER_CACHE=ON
+            -DPP_PACKAGED_BUILD=ON \
+            -DPP_BUILD_TESTS=OFF \
+            -DPP_COMPILER_CACHE=ON
 
       - name: Build pp-dude
         run: cmake --build out-ios/build/device --config Release -j "$(cmake -P cmake/HostCores.cmake)" --target pp-dude
@@ -651,9 +679,10 @@ jobs:
         if: always()
         run: ccache --show-stats || true
 
-      # Only main saves (its pushes and the nightly), one cache per commit; PRs and other branches read main's latest.
+      # Only main saves (its pushes and the nightly, scheduled or dispatched with `nightly`), one cache per commit;
+      # PRs and other branches read main's latest.
       - name: Save ccache
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' }}
         uses: actions/cache/save@v6
         with:
           path: .cache/ccache
@@ -772,9 +801,10 @@ jobs:
         if: always()
         run: ccache --show-stats || true
 
-      # Only main saves (its pushes and the nightly), one cache per commit; PRs and other branches read main's latest.
+      # Only main saves (its pushes and the nightly, scheduled or dispatched with `nightly`), one cache per commit;
+      # PRs and other branches read main's latest.
       - name: Save Android ccache
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
@@ -804,15 +834,16 @@ jobs:
             | tail -n +$((KEEP + 1)) \
             | while read -r id; do gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}"; done
 
-  # Calls on its own (projects/capability-repos CR023 step 4): the standalone configure of capabilities/ with calls and
-  # what is below it — no app — builds calls' tests and runs them (label capability:calls). A link to something above
-  # calls fails its configure. Linux only. Release and the build job's tree layout, so its ccache (restored, never
-  # saved here) serves most objects.
+  # This tree's capabilities on their own (projects/capability-repos CR023 step 4): the standalone configure of
+  # capabilities/ with broadcast and social and what is below them — no app; pp-cpp-comms' modules by their pin, CR030 —
+  # builds their tests and runs them (labels capability:broadcast, capability:social). A link to something above them
+  # fails its configure. (Calls and live are pp-cpp-comms' since CR030, which builds them on their own.) Linux only. Release and the build job's tree layout, so its ccache (restored, never saved here)
+  # serves most objects.
   capabilities:
     needs: changes
     if: >-
       !cancelled() && needs.changes.result == 'success' &&
-      (needs.changes.outputs.platforms == 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.base_ref != 'main' || needs.changes.outputs.calls_standalone == 'true'))))
+      (needs.changes.outputs.platforms == 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.base_ref != 'main' || needs.changes.outputs.capabilities_standalone == 'true'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -843,20 +874,20 @@ jobs:
             ${{ runner.os }}-ccache-v2-${{ env.PP_RUNNER_IMAGE }}-
             ${{ runner.os }}-ccache-v2-
 
-      - name: Configure (capabilities/, calls)
+      - name: Configure (capabilities/, broadcast and social)
         run: |
           ccache --zero-stats || true
           cmake -B build -S capabilities -DCMAKE_BUILD_TYPE=Release \
-            -DPP_BROWSER_COMPILER_CACHE=ON \
-            -DPP_CAPABILITIES=calls
+            -DPP_COMPILER_CACHE=ON \
+            -DPP_CAPABILITIES="broadcast;social"
 
-      - name: Build calls' tests
-        run: cmake --build build --target pp_capability_calls_tests -j "$(cmake -P cmake/HostCores.cmake)"
+      - name: Build their tests
+        run: cmake --build build --target pp_capability_broadcast_tests pp_capability_social_tests -j "$(cmake -P cmake/HostCores.cmake)"
 
-      - name: Test (capability:calls)
+      - name: Test (capability:broadcast, capability:social)
         env:
           TRACE_DEBUG: "1"
-        run: ctest --test-dir build -j --output-on-failure -L '^capability:calls$'
+        run: ctest --test-dir build -j --output-on-failure -L '^capability:(broadcast|social)$'
 
       - name: ccache stats
         if: always()
@@ -884,10 +915,10 @@ jobs:
           # name, source folder and arguments
           modes=(
             "desktop, tests:.:"
-            "desktop, no tests (a release; the phones):.:-DPP_BROWSER_BUILD_TESTS=OFF"
-            "headless, tests:.:-DPP_BROWSER_HEADLESS=ON"
-            "headless, no tests:.:-DPP_BROWSER_HEADLESS=ON -DPP_BROWSER_BUILD_TESTS=OFF"
-            "capabilities/, calls:capabilities:-DPP_CAPABILITIES=calls"
+            "desktop, no tests (a release; the phones):.:-DPP_BUILD_TESTS=OFF"
+            "headless, tests:.:-DPP_HEADLESS=ON"
+            "headless, no tests:.:-DPP_HEADLESS=ON -DPP_BUILD_TESTS=OFF"
+            "capabilities/, broadcast and social:capabilities:-DPP_CAPABILITIES=broadcast;social"
           )
           failed=0
           for i in "${!modes[@]}"; do

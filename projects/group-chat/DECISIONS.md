@@ -204,7 +204,7 @@ Cross-project refs: [D076/D089/D095](../chat-storage-and-memory/DECISIONS.md), [
 1. **Roles.** `owner` (one), `admin` (any number, appointed and demoted by the owner), `member`. Roles live in the owner's signed statement (G012, G018).
 2. **Two presets, set by the owner:**
 
-| Preset | Invite, make invite links (G021), bring guests into the group's call ([calls V062](../p2p-av-calls/DECISIONS.md#v062--guests-in-a-groups-call-labelled-brought-by-members-removed-by-owner-and-admins)) | Rename |
+| Preset | Invite, make invite links (G021), bring guests into the group's call ([calls V062](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v062--guests-in-a-groups-call-labelled-brought-by-members-removed-by-owner-and-admins)) | Rename |
 |---|---|---|
 | **Open** (default) | any member | any member |
 | **Managed** | admins and the owner | admins and the owner |

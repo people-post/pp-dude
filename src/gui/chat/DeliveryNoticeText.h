@@ -1,7 +1,7 @@
 #pragma once
 
 #include "feature/presenters/MessageResend.h"
-#include "lib/delivery/DeliveryNotice.h"
+#include "delivery/DeliveryNotice.h"
 
 #include <optional>
 #include <string>

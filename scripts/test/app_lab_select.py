@@ -23,8 +23,8 @@ import os
 import re
 import subprocess
 
-# One tag per capability folder (capabilities/<name>/, CTest label capability:<name>, build.yml's `changes`
-# filters). The base (capabilities/base) is below all of them and has no tag: a change there picks everything.
+# One tag per capability (capabilities/<name>/ here, or a pinned repo's: pp-cpp-core, pp-node, pp-cpp-comms; CTest label
+# capability:<name>, build.yml's `changes` filters). The base (capabilities/base) is below all of them and has no tag: a change there picks everything.
 CAPABILITY_TAGS = {
     "product": "the product base both apps use (capabilities/product): backends, paths, profiles, the build's identity",
     "people": "identity, contacts, account cards and keys, the directory",

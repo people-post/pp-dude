@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/conversations/MessagingShellPorts.h"
+#include "messaging/hub/MessagingShellPorts.h"
 
 #include <string>
 

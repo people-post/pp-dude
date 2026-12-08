@@ -1,7 +1,7 @@
 #include "foundation/data/Config.h"
 #include "core/product/MeshRole.h"
 #include "foundation/data/UserPreferences.h"
-#include "lib/messaging/AttachmentDownloadPolicy.h"
+#include "messaging/AttachmentDownloadPolicy.h"
 #include "feature/product/HubSettingsProjection.h"
 #include "foundation/data/ConfigJson.h"
 #include "foundation/platform/ILocalNotifier.h"

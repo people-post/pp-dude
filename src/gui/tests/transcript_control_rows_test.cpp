@@ -1,12 +1,11 @@
 // How a feature's control messages draw in a transcript: lines from the family, lane signaling never.
-#include "common/chat/SystemControl.h"
+#include "delivery/types/SystemControl.h"
 #include "lib/storage/SqliteThreadStore.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"
-#include "feature/conversations/InboxController.h"
+#include "messaging/testing/TranscriptHarness.h"
 #include "gui/chat/TranscriptRml.h"
-#include "feature/conversations/PeerDisplaySources.h"
 #include "common/Utilities.h"
 
 #include <filesystem>
@@ -45,8 +44,7 @@ protected:
     ASSERT_TRUE(store_->SetDek(TestDek()));
     contacts_ = std::make_unique<ContactsStore>(data_dir_.string());
     shadows_ = std::make_unique<DirectoryShadowCache>(directory_);
-    labels_ = std::make_unique<PeerDisplayResolver>(*contacts_, PeerDisplaySourcesFrom(*shadows_));
-    inbox_ = std::make_unique<InboxController>(*store_, *contacts_, *labels_, shadows_.get());
+    inbox_ = std::make_unique<TranscriptHarness>(*store_, *contacts_, *shadows_);
     inbox_->SetSystemControls(&controls_);
     Thread thread;
     thread.id = "thread-rows";
@@ -58,7 +56,6 @@ protected:
 
   void TearDown() override {
     inbox_.reset();
-    labels_.reset();
     shadows_.reset();
     contacts_.reset();
     store_.reset();
@@ -80,8 +77,7 @@ protected:
   std::unique_ptr<SqliteThreadStore> store_;
   std::unique_ptr<ContactsStore> contacts_;
   std::unique_ptr<DirectoryShadowCache> shadows_;
-  std::unique_ptr<PeerDisplayResolver> labels_;
-  std::unique_ptr<InboxController> inbox_;
+  std::unique_ptr<TranscriptHarness> inbox_;
 };
 
 TEST_F(InboxControlRowsTest, AFamilyWithoutALineShowsTheMessageText) {
