@@ -51,9 +51,10 @@ PHASES and in git.
 7. **pp-specs** (CR025 step 2, started 2026-11-27): the vectors are there, tagged, and read at a pin. Left: the shared
    contracts and the cross-repo programs (this project included) move there.
 8. **The network layers, CR031** (accepted 2026-12-08; [NETWORK_LAYERS.md](NETWORK_LAYERS.md), [PHASES §
-   P6](PHASES.md#p6--the-network-layers-cr031)): bottom up, one repo finished before the next. **Step 1 in review:**
-   pp-cpp-common's `PublicAddress` (people-post/pp-cpp-common#39), then v1.8.0. Next: step 2, the
-   `pp-cpp-mesh-types` repo.
+   P6](PHASES.md#p6--the-network-layers-cr031)): bottom up, one repo finished before the next. **Step 1 done:**
+   pp-cpp-common v1.8.0 has `PublicAddress` (people-post/pp-cpp-common#39, #40). **Step 2 next:** the
+   [`pp-cpp-mesh-types`](https://github.com/people-post/pp-cpp-mesh-types) repo is created (public); which headers
+   move is being settled.
 
 ## Defaults taken (owners may revisit)
 

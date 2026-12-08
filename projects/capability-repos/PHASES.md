@@ -237,9 +237,10 @@ Calls can leave once moves 2–5 are done.
 The shape, rules and pins: [NETWORK_LAYERS.md](NETWORK_LAYERS.md). Bottom up, one repo finished (a tag) before the
 next; steps 1–8 are source-compatible, step 9 is the two majors.
 
-- [ ] **Step 1, pp-cpp-common:** `PublicAddress` (`common/net/PublicAddress.h`, `pp::common::net`), moved from
-      pp-cpp-mesh with the same rules; every range tested at its edges — people-post/pp-cpp-common#39; then v1.8.0.
-- [ ] **Step 2, pp-cpp-mesh-types:** the repo, from the shared records in `pp_mesh_types` (headers `mesh/types/…`,
+- [x] **Step 1, pp-cpp-common:** `PublicAddress` (`common/net/PublicAddress.h`, `pp::common::net`), moved from
+      pp-cpp-mesh with the same rules; every range tested at its edges — people-post/pp-cpp-common#39 and #40;
+      **v1.8.0** (2026-12-08). Nothing above bumps for it until steps 4 and 6.
+- [ ] **Step 2, pp-cpp-mesh-types:** the repo ([created](https://github.com/people-post/pp-cpp-mesh-types) 2026-12-08, public), from the shared records in `pp_mesh_types` (headers `mesh/types/…`,
       names `pp::mesh::`); v1.0.0.
 - [ ] **Step 3, pp-cpp-amp:** pp-cpp-amp #63 steps 1–4 (the surface marked; `RemoteIdentity`, `BindChannel` on a
       handle, `ChannelState`, admission, counts, disclosure; one coded result; the budgets); v7.x.
