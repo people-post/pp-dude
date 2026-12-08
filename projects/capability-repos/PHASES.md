@@ -240,9 +240,10 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
 - [x] **Step 1, pp-cpp-common:** `PublicAddress` (`common/net/PublicAddress.h`, `pp::common::net`), moved from
       pp-cpp-mesh with the same rules; every range tested at its edges — people-post/pp-cpp-common#39 and #40;
       **v1.8.0** (2026-12-08). Nothing above bumps for it until steps 4 and 6.
-- [ ] **Step 2, pp-cpp-mesh-types:** the repo ([created](https://github.com/people-post/pp-cpp-mesh-types) 2026-12-08,
+- [x] **Step 2, pp-cpp-mesh-types:** the repo ([created](https://github.com/people-post/pp-cpp-mesh-types) 2026-12-08,
       public) with all of `pp_mesh_types` from pp-cpp-mesh v11.0.0, unchanged (headers `mesh/types/…`, names
-      `pp::mesh::`; `PublicAddress.h` forwards to common v1.8.0) — people-post/pp-cpp-mesh-types#1; then v1.0.0.
+      `pp::mesh::`; `PublicAddress.h` forwards to common v1.8.0) — people-post/pp-cpp-mesh-types#1; **v1.0.0**
+      (2026-12-08); its repo files (agent guide, CODEOWNERS, release notes) in #2; protected and set up as its siblings.
 - [ ] **Step 3, pp-cpp-amp:** pp-cpp-amp #63 steps 1–4 (the surface marked; `RemoteIdentity`, `BindChannel` on a
       handle, `ChannelState`, admission, counts, disclosure; one coded result; the budgets); v7.x.
 - [ ] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
