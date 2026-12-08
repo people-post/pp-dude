@@ -1019,6 +1019,35 @@ TEST_F(CallAnsweredEndGuardTest, AfterTheGuardEndHangsUp) {
   EXPECT_EQ(leaves_, 1) << "a deliberate hang-up after the guard";
 }
 
+// Second review, finding 1: a finger on End held across a rebuild is dropped by the engine (no release comes), so no
+// pointer release completes that press. A later activation with no press of its own (the keyboard, a programmatic click)
+// is judged by its own time: after the guard it hangs up, also on the next call.
+TEST_F(CallAnsweredEndGuardTest, ADroppedTouchOnEndDoesNotKeepEndGuardedForTheRestOfTheCall) {
+  RingAndWait();
+  Click(Id("call-ring-accept"));
+  Answered();
+  now_ += std::chrono::milliseconds(100);
+  const Box end = BoxOf(Id("call-live-end"));
+  ui::TouchList finger;
+  finger.push_back(ui::Touch{1, ui::Vector2f((end.left + end.right) / 2, (end.top + end.bottom) / 2)});
+  (void)context_->ProcessTouchStart(finger, 0);
+  host_.RequestSyncLayout(false, "test"); // the key is rebuilt under the finger: the engine drops the touch
+  Settle();
+  now_ += kCallAnsweredEndGuard;
+  ShellHostRingCardAccess::Tick(host_);
+  Settle();
+  Id("call-live-end")->Click();
+  Settle();
+  EXPECT_EQ(leaves_, 1) << "after the guard, End hangs up";
+  End();
+  Show("chat", NavTab::Sessions, "t2");
+  CallChromeSnapshot next = Call("t2", false, "c2");
+  Apply(next);
+  Id("call-live-end")->Click();
+  Settle();
+  EXPECT_EQ(leaves_, 2) << "and on the next call";
+}
+
 TEST_F(CallAnsweredEndGuardTest, ACallWeStartedHasNoGuard) {
   Show("chat", NavTab::Sessions, "t2");
   CallChromeSnapshot ours = Connecting();
