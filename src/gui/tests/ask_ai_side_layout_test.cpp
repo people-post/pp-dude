@@ -21,6 +21,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -116,6 +117,11 @@ protected:
     SetWindow(1280);
     host_->SetPrimaryPane("chat");
     Frames();
+    // The window's own frame takes room from the pane row: none on macOS (the system draws the outline), a 1dp border
+    // on each side on Windows / Linux. Measured once, so the boundary below follows the platform.
+    ui::Element* row = Find("shell-ask-side") ? Find("shell-ask-side")->GetParentNode() : nullptr;
+    ASSERT_NE(row, nullptr);
+    chrome_dp_ = 1280 - static_cast<int>(std::lround(row->GetBox().GetSize(ui::BoxArea::Border).x));
   }
 
   void TearDown() override {
@@ -130,6 +136,9 @@ protected:
     ui::Shutdown();
     ui::SetRenderInterface(nullptr);
   }
+
+  /** The window width at which the row is `row_dp` wide: the window's frame added (0 on macOS, 2 on Windows / Linux). */
+  int WindowForRow(const int row_dp) const { return row_dp + chrome_dp_; }
 
   void SetWindow(const int width_dp) { context_->SetDimensions({width_dp, 800}); }
 
@@ -176,6 +185,20 @@ protected:
     ASSERT_NE(Find("pane-contact"), nullptr);
   }
   bool Drawer() { return Has("shell-ask-side", "shell-ask-side--drawer"); }
+  /** The widths ApplyAskSideFit reads, for a failure message: the window and every child of the pane row, in px. */
+  std::string Dump() {
+    std::ostringstream out;
+    out << "window=" << context_->GetDimensions().x << " ratio=" << context_->GetDensityIndependentPixelRatio();
+    ui::Element* slot = Find("shell-ask-side");
+    ui::Element* row = slot ? slot->GetParentNode() : nullptr;
+    out << " row=" << (row ? row->GetBox().GetSize(ui::BoxArea::Border).x : -1.f);
+    for (int i = 0; row && i < row->GetNumChildren(); ++i) {
+      ui::Element* child = row->GetChild(i);
+      out << " [" << child->GetId().c_str() << "/" << child->GetClassNames().c_str() << "="
+          << child->GetBox().GetSize(ui::BoxArea::Border).x << "]";
+    }
+    return out.str();
+  }
   bool Open() { return Has("shell-ask-side", "shell-ask-side--open"); }
 
   NullRender renderer_;
@@ -185,6 +208,7 @@ protected:
   ChatScreenState chat_state_;
   std::unique_ptr<ShellHost> host_;
   std::vector<bool> changes_;
+  int chrome_dp_ = 0;
 };
 
 TEST_F(AskSideLayoutTest, TheSlotIsThereBesideAnOpenChatAndHiddenUntilOpened) {
@@ -196,13 +220,13 @@ TEST_F(AskSideLayoutTest, TheSlotIsThereBesideAnOpenChatAndHiddenUntilOpened) {
 }
 
 TEST_F(AskSideLayoutTest, WideEnoughItSitsBesideTheConversationAndTheConversationKeepsFourHundredTwenty) {
-  for (const int window : {1104, 1144, 1280, 1600}) {
+  for (const int window : {WindowForRow(1104), WindowForRow(1144), 1280, 1600}) {
     SetWindow(window);
     Frames();
     ASSERT_TRUE(host_->OpenAskSide()) << window;
     Frames();
     EXPECT_TRUE(Open()) << window;
-    EXPECT_FALSE(Drawer()) << "beside at " << window;
+    EXPECT_FALSE(Drawer()) << "beside at " << window << " " << Dump();
     EXPECT_FLOAT_EQ(Width("shell-ask-side"), 340.f) << window;
     EXPECT_GE(Width("pane-chat"), 420.f) << "the conversation at " << window;
     host_->CloseAskSide();
@@ -309,16 +333,17 @@ TEST_F(AskSideLayoutTest, ResizingAcrossTheBoundarySwitchesByClassWithoutARemoun
 }
 
 TEST_F(AskSideLayoutTest, JitterOfOneDpAroundTheBoundaryNeverFlapsTheMode) {
-  // 64 rail + 280 list floor + 420 conversation + 340 panel = 1104: the boundary window width.
-  SetWindow(1110);
+  // 64 rail + 280 list floor + 420 conversation + 340 panel = 1104: the boundary width of the pane row.
+  SetWindow(WindowForRow(1110));
   Frames();
   ASSERT_TRUE(host_->OpenAskSide());
   Frames();
-  ASSERT_FALSE(Drawer()) << "opened beside";
+  ASSERT_FALSE(Drawer()) << "opened beside " << Dump();
   int switches = 0;
   bool drawer = Drawer();
   for (int round = 0; round < 10; ++round) {
-    for (const int window : {1104, 1103, 1104, 1105, 1103, 1110, 1104, 1103}) {
+    for (const int row : {1104, 1103, 1104, 1105, 1103, 1110, 1104, 1103}) {
+      const int window = WindowForRow(row);
       SetWindow(window);
       Frames(2);
       switches += Drawer() != drawer ? 1 : 0;
@@ -328,10 +353,10 @@ TEST_F(AskSideLayoutTest, JitterOfOneDpAroundTheBoundaryNeverFlapsTheMode) {
   EXPECT_EQ(switches, 1) << "beside until the room is really gone (1103), then a drawer, and it stays one in the band";
   EXPECT_TRUE(drawer);
   // Going back: a drawer stays one until 8dp of room past the boundary.
-  SetWindow(1111);
+  SetWindow(WindowForRow(1111));
   Frames();
   EXPECT_TRUE(Drawer());
-  SetWindow(1112);
+  SetWindow(WindowForRow(1112));
   Frames();
   EXPECT_FALSE(Drawer());
 }
@@ -340,11 +365,11 @@ TEST_F(AskSideLayoutTest, AWiderListColumnTakesTheRoomOnlyDownToItsFloor) {
   // The list may be dragged to 480: it gives way first (down to 280), so the panel still sits beside at 1104.
   host_->State().sidebar_width_dp = 480;
   host_->RequestSyncLayout();
-  SetWindow(1104);
+  SetWindow(WindowForRow(1104));
   Frames();
   ASSERT_TRUE(host_->OpenAskSide());
   Frames();
-  EXPECT_FALSE(Drawer());
+  EXPECT_FALSE(Drawer()) << Dump();
   EXPECT_GE(Width("pane-chat"), 420.f);
 }
 
