@@ -52,9 +52,9 @@ PHASES and in git.
    contracts and the cross-repo programs (this project included) move there.
 8. **The network layers, CR031** (accepted 2026-12-08; [NETWORK_LAYERS.md](NETWORK_LAYERS.md), [PHASES §
    P6](PHASES.md#p6--the-network-layers-cr031)): bottom up, one repo finished before the next. **Step 1 done:**
-   pp-cpp-common v1.8.0 has `PublicAddress` (people-post/pp-cpp-common#39, #40). **Step 2 next:** the
-   [`pp-cpp-mesh-types`](https://github.com/people-post/pp-cpp-mesh-types) repo is created (public); which headers
-   move is being settled.
+   pp-cpp-common v1.8.0 has `PublicAddress` (people-post/pp-cpp-common#39, #40). **Step 2 in review:** the
+   [`pp-cpp-mesh-types`](https://github.com/people-post/pp-cpp-mesh-types) repo (public) with all of `mesh/types` from
+   pp-cpp-mesh v11.0.0 (people-post/pp-cpp-mesh-types#1), then v1.0.0.
 
 ## Defaults taken (owners may revisit)
 

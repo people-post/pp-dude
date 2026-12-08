@@ -979,8 +979,9 @@ live, media and delivery.
 **Date:** 2026-12-08  
 **Status:** accepted (Hongwei, 2026-12-08: "agreed, let's start first step of work"; the records repo's name,
 `pp-cpp-mesh-types`, agreed the same day). The shape, the five decisions, the rules, the pins and the work order:
-[NETWORK_LAYERS.md](NETWORK_LAYERS.md); the steps: [PHASES § P6](PHASES.md#p6--the-network-layers-cr031). Step 1 in
-progress (people-post/pp-cpp-common#39).
+[NETWORK_LAYERS.md](NETWORK_LAYERS.md); the steps: [PHASES § P6](PHASES.md#p6--the-network-layers-cr031). Step 1 done
+(pp-cpp-common v1.8.0). Amended the same day (Hongwei): all of `mesh/types` moves to `pp-cpp-mesh-types`, not only the
+shared records, because core uses the mesh's configuration, multiaddr, load and executor types too.
 
 **Context:** Three proposals — pp-cpp-amp #63 (what Amp gives a host), pp-cpp-mesh #30 (what the mesh gives a host),
 pp-cpp-core #39 (core without the mesh host or Amp) — agreed on narrowing each library's surface, and are not merged.
@@ -991,7 +992,7 @@ core needs; and the majors had no order across a graph where every layer pins Am
 **Decision:**
 - **Each repo gives the one above it a small surface it owns, and never passes on another repo's internals.**
   pp-cpp-amp: a private conversation with one peer. pp-cpp-mesh: finding and reaching peers, node services, and one
-  **protocol port** comms and pp-ledger both use. A new **`pp-cpp-mesh-types`** holds the shared records (no sockets).
+  **protocol port** comms and pp-ledger both use. A new **`pp-cpp-mesh-types`** holds all of `mesh/types` (no sockets).
   pp-cpp-core: the person's world with no mesh and no Amp. Node services move into pp-node's library.
 - **Rules:** the app owns the version set (CR012) and each library's CI builds against the apps' tested set; a public
   header shows its own surface plus the promised surface of the layer directly below; majors land bottom up as a

@@ -26,7 +26,7 @@ work lands bottom up, **one repo finished before the next**, with as few pins an
      │              pp-cpp-amp  ◄──────────────────────────────┘
      │        a private conversation with one peer over UDP
      │                     │
-  pp-cpp-mesh-types:  the words for peers and addresses, no sockets
+  pp-cpp-mesh-types:  the words for peers and the mesh, no sockets
      │
  pp-cpp-common, pp-cpp-crypto   the foundation: runtime, logging, keys
 ```
@@ -34,7 +34,7 @@ work lands bottom up, **one repo finished before the next**, with as few pins an
 | Repo | What it is for | What it gives the layer above | What it must not do |
 |---|---|---|---|
 | **pp-cpp-common / pp-cpp-crypto** | The runtime, logging, JSON, keys and PeerIds | As today, plus `PublicAddress` (moved down from core and mesh) | Know about peers or networks |
-| **pp-cpp-mesh-types** (new) | The words everyone uses about peers: the phone book (`DirectoryHit`, `MeshNodeHit`, `IDirectoryClient`), address disclosure, hop candidates, relay scope, capability flags | Plain data types and interfaces | Open a socket, or link Amp |
+| **pp-cpp-mesh-types** (new) | All of `mesh/types`: the words for peers and the mesh — the phone book (`DirectoryHit`, `MeshNodeHit`, `IDirectoryClient`), address disclosure, hop candidates and multiaddr reading, relay scope, service load, media channels, the mesh's configuration records and its executors | Plain data types and interfaces | Open a socket, or link Amp |
 | **pp-cpp-amp** | A private, reliable conversation with one peer over UDP | A node, one driver, a dial, a channel, a snapshot, budgets (#63's six things) | Hand out its link, mux or session objects |
 | **pp-cpp-mesh** | Finding and reaching peers, and the services a node offers others (relay, hop, DHT, directory) | A node, a policy, a reach request, a **protocol port**, a snapshot, a lookup, operator counters, role presets | Hand out the Amp stack or its coordinators |
 | **pp-cpp-core** | The person's world without networking: account, people and contacts, payment, HTTP to providers | The capabilities apps and comms build on | Link the mesh or Amp |
@@ -55,7 +55,9 @@ work lands bottom up, **one repo finished before the next**, with as few pins an
 3. **Node services move into pp-node's library.** pp-dude already pins it (`pp::node`, `lib-v1.5.0`), so the reason #39
    gave for keeping `NodeMeshServices` in core ("a second library both apps pin") does not hold. Core then needs no
    mesh at all, and the `PpCoreNode` include-order build is not needed.
-4. **The shared records get a small repo of their own**, `pp-cpp-mesh-types` (#39's option A). The name is agreed
+4. **All of `mesh/types` gets a small repo of their own**, `pp-cpp-mesh-types` (#39's option A). Not only the shared
+   records #39 named: pp-cpp-core uses `MeshHopDial`, `MeshConfigTypes`, `ServiceLoad` and `MeshExecutors` in the parts
+   that stay in core, and every header depends on pp-cpp-common alone, so they all move (Hongwei, 2026-12-08). The name is agreed
    (Hongwei, 2026-12-08): it is what the target (`pp_mesh_types`), the headers (`mesh/types/…`) and the names
    (`pp::mesh::`) already say, so no call site changes; `pp-cpp-peers` (clashes with core's `people_peers`) and
    `pp-cpp-directory` (too narrow) were weighed. One new
@@ -93,7 +95,7 @@ People-post libraries each repo pins today, and after the shape (pp-specs, test 
 | pp-node | common, crypto, amp, mesh, core, ledger | + mesh-types | +1 |
 | pp-dude | common, crypto, amp, mesh, core, comms, node, ui, ledger | + mesh-types | +1 |
 
-A phone-book change then moves mesh-types and the five repos that pin it; pp-ledger, pp-cpp-amp and pp-cpp-crypto never
+A change to these types then moves mesh-types and the five repos that pin it; pp-ledger, pp-cpp-amp and pp-cpp-crypto never
 see it. Under option B the same change moves pp-cpp-common, which all eight pin.
 
 ## Work order, bottom up
@@ -104,9 +106,9 @@ source-compatible for everyone above; only step 9 removes anything.
 | Step | Repo | Work | Tag | Bumps |
 |---|---|---|---|---|
 | 1 | pp-cpp-common | `PublicAddress` moves in | minor | none yet (taken at each consumer's own step) |
-| 2 | pp-cpp-mesh-types | Created from the shared records in `pp_mesh_types`; headers stay `mesh/types/…`, names `pp::mesh::` | v1.0.0 | — |
+| 2 | pp-cpp-mesh-types | All of `pp_mesh_types` from pp-cpp-mesh v11.0.0, unchanged; headers stay `mesh/types/…`, names `pp::mesh::`; `PublicAddress.h` forwards to common's | v1.0.0 | common (v1.8.0) |
 | 3 | pp-cpp-amp | #63 steps 1–4: mark the surface; the missing methods (`RemoteIdentity`, `BindChannel` on a handle, `ChannelState`, admission, counts, disclosure); one coded result; the budgets | v7.x | common |
-| 4 | pp-cpp-mesh | Links mesh-types (drops its own copy of the records); the protocol port; the host methods #30 lists plus those core and pp-node need (`RegisterEndpoint`, the wire version, what `NodeBootstrap`, `LedgerRole` and `RelayService` read); role presets; moves itself off Amp's escapes | v11.x | common, amp, mesh-types |
+| 4 | pp-cpp-mesh | Links mesh-types (drops its own `mesh/types`); the protocol port; the host methods #30 lists plus those core and pp-node need (`RegisterEndpoint`, the wire version, what `NodeBootstrap`, `LedgerRole` and `RelayService` read); role presets; moves itself off Amp's escapes | v11.x | common, amp, mesh-types |
 | 5 | pp-node (library) | Takes node services from core (a copy first, so core can remove them in the next step); `LedgerRole` hands pp-ledger a port; `NodeMetrics` reads the operator snapshot | lib minor | mesh |
 | 6 | pp-cpp-core | `people_peers` links mesh-types; `PublicAddress` from common; node services removed; the Amp and mesh pins dropped | major | common, mesh-types (−amp, −mesh) |
 | 7 | pp-ledger | `AmpHost` becomes the port: hosted (pp-node gives it) or its own Amp node; off `Links()` / `WithLiveLink` / `FindLink` | lib major | amp |
