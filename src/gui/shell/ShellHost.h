@@ -542,8 +542,8 @@ private:
   std::chrono::steady_clock::time_point CallPressTime() const;
   /** The ring's answer / decline click comes from a press that began inside the ring's guard (review item 3). */
   bool RingPressGuarded() const;
-  /** Review item 1: the in-call card replaced an answered ring's card in its place: its End / Cancel / Leave (that card's
-   *  key only, the dimmed one) ignore presses that begin within kCallAnsweredEndGuard. */
+  /** Review item 1: the in-call card replaced an answered ring's card in its place: its End / Cancel / Leave ignore
+   *  presses that begin within kCallAnsweredEndGuard (dimmed meanwhile). */
   void StartAnsweredEndGuard();
   bool EndPressGuarded() const;
   /** Which card a call key is on now (CallKeyPress): the ring's ("ring:<id>") or the call's ("call:<id>"). */

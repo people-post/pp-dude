@@ -73,8 +73,6 @@ void CallKeyPress::Forget() {
 
 void CallKeyPress::EndRelease() {
   clicked_id_.clear();
-  click_key_.clear();
-  click_completes_press_ = false;
   if (press_released_) {
     press_key_.clear();
     press_card_.clear();
@@ -83,7 +81,7 @@ void CallKeyPress::EndRelease() {
 }
 
 std::optional<CallKeyPress::Clock::time_point> CallKeyPress::PressedAt() const {
-  if (!click_completes_press_ || press_key_.empty()) {
+  if (press_key_.empty()) {
     return std::nullopt;
   }
   return press_began_;
@@ -171,14 +169,11 @@ void CallKeyPress::ProcessEvent(ui::Event& event) {
       break;
     }
     case ui::EventId::Click: {
-      ui::Element* key = CallKeyOf(event.GetTargetElement());
-      const std::string key_id = key ? key->GetId().c_str() : "";
-      click_key_ = key_id;
-      // Only the release of the recorded press (ours re-delivered, or the engine's in that release) is that press.
-      click_completes_press_ = key && press_key_ == key_id && (clicking_ || press_released_);
       if (clicking_) {
         break;
       }
+      ui::Element* key = CallKeyOf(event.GetTargetElement());
+      const std::string key_id = key ? key->GetId().c_str() : "";
       if (!clicked_id_.empty()) {
         const bool duplicate = key && clicked_id_ == key_id;
         clicked_id_.clear();
@@ -187,7 +182,7 @@ void CallKeyPress::ProcessEvent(ui::Event& event) {
           break;
         }
       }
-      if (click_completes_press_ && CardChanged(key_id)) {
+      if (key && CardChanged(key_id)) {
         event.StopImmediatePropagation(); // pressed on one ring or call, released on the next in its place
       }
       break;

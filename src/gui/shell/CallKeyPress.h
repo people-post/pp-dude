@@ -29,10 +29,7 @@ namespace pbr {
  * Review items 3 and 4: it also remembers when the press began and on which card (`card_of`: the ring or the call the
  * key belongs to, ShellHost::CallKeyCard). A release - re-delivered or the engine's own click - on a key whose card is
  * no longer the one pressed (ring A pressed, ring B in its place) clicks nothing, and the tap guards compare the press's
- * start (PressedAt), not the click's time, whichever way the click comes. Only a click that completes that press - its
- * key's release, the engine's or ours - counts as pressed then: a click with no release behind it (the keyboard, a
- * programmatic click; or after the engine dropped a finger whose key was rebuilt, so no release came) is its own, at
- * its own time and on whatever card it lands.
+ * start (PressedAt), not the click's time, whichever way the click comes.
  */
 class CallKeyPress : public ui::EventListener {
 public:
@@ -53,12 +50,9 @@ public:
    *  released press is no longer the one behind a click. */
   void EndRelease();
 
-  /** When the press behind the click being delivered now began (the button or the finger down on that call key, and
-   *  the click is its release's); none for a click with no release of a press behind it (the keyboard, a programmatic
-   *  click, a finger the engine dropped). */
+  /** When the press behind the click being delivered now began (the button or the finger down on a call key); none for
+   *  a click with no press of a call key behind it (the keyboard, a programmatic click). */
   std::optional<Clock::time_point> PressedAt() const;
-  /** The call key whose click is being delivered now ("" none, or between clicks). */
-  const std::string& ClickKey() const { return click_key_; }
 
   void ProcessEvent(ui::Event& event) override;
   void OnDetach(ui::Element* element) override;
@@ -88,9 +82,6 @@ private:
   Clock::time_point press_began_{};
   std::string press_card_;
   bool press_released_ = false;
-  /** The click being delivered: its key, and whether it is the release of the recorded press (then PressedAt). */
-  std::string click_key_;
-  bool click_completes_press_ = false;
 };
 
 } // namespace pbr

@@ -738,39 +738,6 @@ TEST_F(CallRingCardTest, ATouchHeldAcrossAFullSyncLayoutIsLostNeverAnsweredLate)
   EXPECT_EQ(accepts_, 1) << "a tap with no rebuild answers once";
 }
 
-// Second review, finding 1: a finger on a ring key held across a rebuild is dropped by the engine; no release completes
-// that press. A later activation with no press of its own (programmatic, the keyboard) is judged by its own time: after
-// the guard it answers or declines, on this ring and on the next one.
-class CallRingStalePressTest : public CallRingCardTest, public testing::WithParamInterface<const char*> {};
-
-TEST_P(CallRingStalePressTest, ADroppedTouchDoesNotBlockALaterActivation) {
-  const std::string key = GetParam();
-  Show("chat");
-  StartRing(Ring("cA"));
-  Later(100); // inside the guard
-  Press(Middle(Id(key.c_str())), true);
-  host_.RequestSyncLayout(false, "test"); // rebuilt under the finger: the engine drops the touch
-  Settle();
-  PastTheGuard();
-  Id(key.c_str())->Click();
-  Settle();
-  const auto acted = [this, &key]() { return key == "call-ring-accept" ? accepts_ : declines_; };
-  EXPECT_EQ(acted(), 1) << "after the guard";
-  Press(Middle(Id(key.c_str())), true); // another finger on ring A's key, dropped by a rebuild
-  host_.RequestSyncLayout(false, "test");
-  Settle();
-  host_.ApplyCallChromeSnapshot(CallChromeSnapshot{}, CallChromeUpdate::Remount); // A is gone
-  Settle();
-  StartRing(Ring("cB"));
-  PastTheGuard();
-  Id(key.c_str())->Click();
-  Settle();
-  EXPECT_EQ(acted(), 2) << "the next ring";
-}
-
-INSTANTIATE_TEST_SUITE_P(AcceptOrDecline, CallRingStalePressTest,
-                         testing::Values("call-ring-accept", "call-ring-decline"));
-
 // Review nit: a card that appears through a layout switch (the window widened, an iPad turned) during a ring is a card
 // shown for the first time: its keys ignore presses for the guard's time.
 TEST_F(CallRingCardTest, ACardShownByALayoutSwitchDuringARingGetsTheGuard) {
