@@ -3934,7 +3934,10 @@ void ShellHost::StartAnsweredEndGuard() {
 }
 
 bool ShellHost::EndPressGuarded() const {
-  return state_.call_in_progress.active && CallPressTime() < end_guard_until_;
+  // Only the card's End, the key that took Answer's place (and shows the dim): the picture's key bar and the phone's
+  // page are elsewhere, so a click there is never the second click of a double-click on Answer.
+  return state_.call_in_progress.active && state_.layout_mode != LayoutMode::Compact &&
+         call_key_press_.ClickKey() == "call-live-end" && CallPressTime() < end_guard_until_;
 }
 
 std::string ShellHost::CallKeyCard(const std::string& key_id) const {
