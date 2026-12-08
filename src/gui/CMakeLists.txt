@@ -153,7 +153,7 @@ if(PP_BUILD_TESTS)
   add_executable(pp_gui_view_closure_check ${CMAKE_CURRENT_BINARY_DIR}/gui_view_closure_check_main.cpp)
   target_link_libraries(pp_gui_view_closure_check PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,pp_gui_view>")
   # The app's mascot look pack checks as a command, for scripts/mascot/pack_mascot.py (desktop builds with tests).
-  if(NOT PP_BROWSER_IS_MOBILE)
+  if(NOT PP_IS_MOBILE)
     add_executable(pp_mascot_pack_check tools/MascotPackCheckMain.cpp)
     target_link_libraries(pp_mascot_pack_check PRIVATE pp_gui)
     include(pp_lib_rmlui)
