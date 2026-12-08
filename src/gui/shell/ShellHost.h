@@ -763,6 +763,8 @@ private:
   bool ApplyAskSideFit(ui::ElementDocument* doc, bool opening);
   bool AskSideSlotShown() const;
   /** A drawer's inline right / bottom (dp) measured from the conversation and its composer strip; {-1, -1}: none. */
+  /** A drawer's top (dp from its layer's top) when the chat's call slot holds a card or picture: its bottom; -1 none. */
+  int AskSideDrawerTopDp(float layer_top_px, float ratio) const;
   bool ApplyAskSideDrawerEdges(ui::Element* slot, ui::Element* conversation, float ratio);
   ShellLargeTitleScroll large_title_scroll_;
   /** Phone chat header and pushed pages: their bars collapse while the content scrolls. */

@@ -6062,6 +6062,11 @@ call-video-tile {
   right: 320dp;
 }
 
+/* The Ask AI side panel stays open but hidden while the strip shows: the strip is the call's chat alone. */
+.shell-body--wide.shell-body--call-strip .shell-ask-side.shell-ask-side--open {
+  display: none;
+}
+
 .shell-call-peer-card {
   width: 46%;
   min-width: 140dp;

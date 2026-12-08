@@ -799,8 +799,11 @@ bool ShellHost::ApplyAskSideFit(ui::ElementDocument* doc, const bool opening) {
 bool ShellHost::ApplyAskSideDrawerEdges(ui::Element* slot, ui::Element* conversation, const float ratio) {
   // A drawer is absolutely placed in the window's layer, so its right and bottom are measured: the right edge is the
   // conversation's (not the window's: a contact-detail pane may sit on the right of it) and the bottom is the top of
-  // the composer strip (so the drawer never covers the Send button). Not a drawer: the inline edges go.
+  // the composer strip (so the drawer never covers the Send button). A call's card or picture in the conversation's
+  // slot (under the header) pushes its top down to the slot's bottom: a live call's keys are never under it. Not a
+  // drawer: the inline edges go.
   std::pair<int, int> edges{-1, -1};
+  int top_dp = -1;
   if (state_.ask_side_drawer && conversation) {
     ui::Element* layer = slot->GetOffsetParent();
     if (layer) {
@@ -817,11 +820,13 @@ bool ShellHost::ApplyAskSideDrawerEdges(ui::Element* slot, ui::Element* conversa
       edges.first =
           std::max(0, static_cast<int>(std::lround((layer_at.x + layer_size.x - chat_at.x - chat_size.x) / ratio)));
       edges.second = std::max(0, static_cast<int>(std::lround((layer_at.y + layer_size.y - strip_top) / ratio)));
+      top_dp = AskSideDrawerTopDp(layer_at.y, ratio);
     }
   }
   // What is applied is kept on the slot itself (an attribute), so a layout that draws the slot anew starts clean.
   const std::string applied =
-      edges.first < 0 ? std::string() : std::to_string(edges.first) + "," + std::to_string(edges.second);
+      edges.first < 0 ? std::string()
+                      : std::to_string(edges.first) + "," + std::to_string(edges.second) + "," + std::to_string(top_dp);
   if (applied == slot->GetAttribute("ask-edges", ui::String()).c_str()) {
     return false;
   }
@@ -833,7 +838,25 @@ bool ShellHost::ApplyAskSideDrawerEdges(ui::Element* slot, ui::Element* conversa
     slot->SetProperty("right", (std::to_string(edges.first) + "dp").c_str());
     slot->SetProperty("bottom", (std::to_string(edges.second) + "dp").c_str());
   }
+  if (top_dp < 0) {
+    slot->RemoveProperty("top"); // the RCSS's: under the header strip
+  } else {
+    slot->SetProperty("top", (std::to_string(top_dp) + "dp").c_str());
+  }
   return true;
+}
+
+int ShellHost::AskSideDrawerTopDp(const float layer_top_px, const float ratio) const {
+  if (!context_ || context_->GetNumDocuments() == 0) {
+    return -1;
+  }
+  ui::Element* call_slot = context_->GetDocument(0)->GetElementById("pane-call-slot-chat");
+  if (!call_slot || call_slot->GetBox().GetSize(ui::BoxArea::Border).y <= 0.f) {
+    return -1; // no call in this chat's slot: the RCSS's top
+  }
+  const float bottom =
+      call_slot->GetAbsoluteOffset(ui::BoxArea::Border).y + call_slot->GetBox().GetSize(ui::BoxArea::Border).y;
+  return std::max(0, static_cast<int>(std::lround((bottom - layer_top_px) / ratio)));
 }
 
 void ShellHost::ClearTabContext(const bool keep_compact_chat) {

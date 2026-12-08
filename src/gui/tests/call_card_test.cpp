@@ -2477,6 +2477,29 @@ protected:
   }
 };
 
+// The Ask AI side panel (#935) open beside the call's chat: while the picture fills the window with that chat as its
+// strip, the panel is hidden (the strip is the chat alone, 320dp); back to two thirds, the panel is beside the chat again.
+TEST_F(CallChatStripTest, TheAskAiPanelHidesWhileTheStripShowsAndComesBackAfter) {
+  Show("chat", NavTab::Sessions, "t1");
+  Apply(Call("t1", true));
+  ASSERT_TRUE(host_.OpenAskSide());
+  Settle();
+  ui::Element* side = Id("shell-ask-side");
+  ASSERT_NE(side, nullptr);
+  ASSERT_TRUE(side->IsVisible(true)) << "the premise: the panel is open beside the chat";
+  host_.SetCallPicture(CallPicture::FillWindow);
+  Settle();
+  ASSERT_TRUE(StripShown());
+  EXPECT_TRUE(host_.State().ask_side_open) << "still open: only hidden";
+  ASSERT_NE(Id("shell-ask-side"), nullptr);
+  EXPECT_FALSE(Id("shell-ask-side")->IsVisible(true)) << "no panel beside the strip";
+  EXPECT_NEAR(BoxOf(Id("pane-chat")).right, 1280.f, 1.f) << "the strip is on the window's right edge";
+  Escape(); // back to two thirds
+  ASSERT_FALSE(StripShown());
+  ASSERT_NE(Id("shell-ask-side"), nullptr);
+  EXPECT_TRUE(Id("shell-ask-side")->IsVisible(true)) << "the panel is back";
+}
+
 TEST_F(CallChatStripTest, FillingTheWindowLeavesTheCallsChatAsANarrowStripOnTheRight) {
   FillWindow();
   ui::Element* layer = Layer();
@@ -3192,6 +3215,79 @@ TEST_F(CallCardWidthTest, TheConnectingCardKeepsEndAndMuteAtEveryPaneWidth) {
     ASSERT_EQ(names.size(), 1u);
     EXPECT_LE(BoxOf(names[0]).right, BoxOf(Card()).right + 0.5f) << "the name stays on the card";
   }
+}
+
+// The Ask AI side panel (#935) and a call in the chat it sits beside. Beside the chat, the panel narrows the chat pane:
+// the call's card takes its form from the pane as measured (not the window), Mute and End inside the pane and clear of
+// the panel; closing the panel gives the wider form back. As a drawer over the chat (a narrower window), the drawer
+// starts under the call's card, so the call's keys are never under it.
+class CallAskSideTest : public CallCardWidthTest {
+protected:
+  void StartCallInChat() {
+    Show("chat", NavTab::Sessions, "t1");
+    CallChromeSnapshot call = Call("t1");
+    call.in_progress.show_invite = true;
+    call.in_progress.show_make_group = true;
+    Apply(call);
+    Layout();
+    ASSERT_NE(Card(), nullptr);
+  }
+  std::string LiveFit() {
+    return FitClasses([this]() { return Id("pane-call-live-chat"); });
+  }
+  static std::string Classes(const CallCardFit fit) {
+    const int level = static_cast<int>(fit);
+    return std::string(level >= 1 ? "1" : "0") + (level >= 2 ? "1" : "0") + (level >= 3 ? "1" : "0");
+  }
+};
+
+TEST_F(CallAskSideTest, BesideTheChatTheCardFollowsTheNarrowedPane) {
+  // A window where the chat pane, the panel beside it, is narrower than the card's full form but still a beside panel.
+  const int full = CallLiveSlotWidths(host_.State(), true, 1600.f).full;
+  context_->SetDimensions({64 + 320 + 340 + full - 30, 800});
+  StartCallInChat();
+  const float wide_pane = PaneDp();
+  const CallCardFit before =
+      CallCardFitFor(wide_pane, CallLiveSlotWidths(host_.State(), true, WindowDp()), CallCardFit::Full);
+  EXPECT_EQ(LiveFit(), Classes(before));
+  ASSERT_TRUE(host_.OpenAskSide());
+  Layout();
+  ui::Element* side = Id("shell-ask-side");
+  ASSERT_NE(side, nullptr);
+  ASSERT_TRUE(side->IsVisible(true));
+  ASSERT_FALSE(side->IsClassSet("shell-ask-side--drawer")) << "the premise: beside the chat";
+  const float narrow_pane = PaneDp();
+  EXPECT_LT(narrow_pane, wide_pane - 300.f) << "the panel took its room from the chat pane";
+  const CallCardFit after = CallCardFitFor(narrow_pane, CallLiveSlotWidths(host_.State(), true, WindowDp()), before);
+  EXPECT_GT(static_cast<int>(after), static_cast<int>(before))
+      << "the premise: the narrower pane needs a narrower form";
+  EXPECT_EQ(LiveFit(), Classes(after)) << "the card follows the pane as measured";
+  ExpectUsable("call-live-end", Card());
+  ExpectUsable("call-live-mute", Card());
+  EXPECT_LE(BoxOf(Id("call-live-end")).right, BoxOf(side).left + 0.5f) << "End is clear of the panel";
+  host_.CloseAskSide();
+  Layout();
+  EXPECT_NEAR(PaneDp(), wide_pane, 0.5f);
+  EXPECT_EQ(LiveFit(), Classes(before)) << "the wider form back";
+}
+
+TEST_F(CallAskSideTest, AsADrawerOverTheChatItStartsUnderTheCallsCard) {
+  context_->SetDimensions({1100, 800});
+  StartCallInChat();
+  ASSERT_TRUE(host_.OpenAskSide());
+  Layout();
+  ui::Element* side = Id("shell-ask-side");
+  ASSERT_NE(side, nullptr);
+  ASSERT_TRUE(side->IsClassSet("shell-ask-side--drawer")) << "the premise: a drawer over the chat";
+  EXPECT_GE(BoxOf(side).top, BoxOf(Card()).bottom - 0.5f) << "under the call's card";
+  ExpectUsable("call-live-end", Card());
+  ExpectUsable("call-live-mute", Card());
+  const int leaves = leaves_;
+  Click(Id("call-live-end"));
+  EXPECT_EQ(leaves_, leaves + 1) << "End works with the drawer open";
+  End(); // no call: the drawer goes back under the header strip
+  Layout();
+  EXPECT_LT(BoxOf(Id("shell-ask-side")).top, BoxOf(Id("pane-chat")).top + 80.f);
 }
 
 // What gives way, in order: the avatars, then the keys' words (icon-only keys, still 44dp targets), then the secondary
