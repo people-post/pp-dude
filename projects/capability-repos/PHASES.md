@@ -231,3 +231,29 @@ The two-axis model ([CR029](DECISIONS.md#cr029--two-axes-audience-layers-and-pla
       posts and broadcast on it. When posts need announcements.
 
 Calls can leave once moves 2–5 are done.
+
+## P6 — The network layers (CR031)
+
+The shape, rules and pins: [NETWORK_LAYERS.md](NETWORK_LAYERS.md). Bottom up, one repo finished (a tag) before the
+next; steps 1–8 are source-compatible, step 9 is the two majors.
+
+- [ ] **Step 1, pp-cpp-common:** `PublicAddress` (`common/net/PublicAddress.h`, `pp::common::net`), moved from
+      pp-cpp-mesh with the same rules; every range tested at its edges — people-post/pp-cpp-common#39; then v1.8.0.
+- [ ] **Step 2, pp-cpp-mesh-types:** the repo, from the shared records in `pp_mesh_types` (headers `mesh/types/…`,
+      names `pp::mesh::`); v1.0.0.
+- [ ] **Step 3, pp-cpp-amp:** pp-cpp-amp #63 steps 1–4 (the surface marked; `RemoteIdentity`, `BindChannel` on a
+      handle, `ChannelState`, admission, counts, disclosure; one coded result; the budgets); v7.x.
+- [ ] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
+      (pp-cpp-mesh #30's, plus `RegisterEndpoint`, the wire version and what pp-node reads); role presets; off Amp's
+      escapes itself; v11.x.
+- [ ] **Step 5, pp-node's library:** node services copied in from core; `LedgerRole` hands pp-ledger a port;
+      `NodeMetrics` on the operator snapshot.
+- [ ] **Step 6, pp-cpp-core:** `people_peers` on mesh-types, `PublicAddress` from common, node services removed, the
+      Amp and mesh pins dropped; a major.
+- [ ] **Step 7, pp-ledger:** `AmpHost` becomes the port (hosted, or its own Amp node); off Amp's escapes; a library
+      major.
+- [ ] **Step 8, pp-cpp-comms, then pp-node, then pp-dude:** onto the port and the host methods; each bumps its pins
+      once.
+- [ ] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
+      once, bottom up.
+

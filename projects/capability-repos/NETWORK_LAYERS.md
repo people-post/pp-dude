@@ -1,7 +1,7 @@
-# Capability repos — the network layers (proposal)
+# Capability repos — the network layers (CR031)
 
-**Status:** Proposed 2026-12-08, under Hongwei's review; nothing here is decided or scheduled. When accepted it becomes
-a CR decision and the work goes into [PHASES.md](PHASES.md).  
+**Status:** Accepted 2026-12-08 as [CR031](DECISIONS.md#cr031--the-network-layers-each-repo-gives-the-one-above-a-small-surface-it-owns) (Hongwei); the steps are
+[PHASES § P6](PHASES.md#p6--the-network-layers-cr031).  
 **Starting point:** three proposals that will not be merged — pp-cpp-amp
 [#63](https://github.com/people-post/pp-cpp-amp/pull/63) (what Amp gives a host), pp-cpp-mesh
 [#30](https://github.com/people-post/pp-cpp-mesh/pull/30) (what the mesh gives a host) and pp-cpp-core
@@ -141,7 +141,7 @@ From each repo's `main` on 2026-12-08 (grep), the inputs each step must cover:
 - **Released apps:** the attack budgets (A-ADV-01, "required for production UDP") would land in Amp v7 while the
   release branches run v6.1.0 (rules: maintenance branches).
 
-## Open for the review
+## Open, decided at their steps
 
 - **The port's exact shape**, and whether it lives in the mesh (decision 1) or in Amp with the mesh passing it on.
 - **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release
