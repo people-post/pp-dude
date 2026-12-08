@@ -2716,6 +2716,12 @@ void CallController::ApplyCardLine(const CallMediaScreen& frame) {
     in_call.card_dim = false;
     return;
   }
+  int others_on_hold = 0;
+  int others_reconnecting = 0;
+  for (const CallRosterParticipantState& row : in_call.roster) {
+    others_on_hold += !row.is_local && row.on_hold ? 1 : 0;
+    others_reconnecting += !row.is_local && row.reconnecting && !row.on_hold ? 1 : 0;
+  }
   const CallCardLine line = DecideCallCardLine({
       .connecting = frame.story.connecting,
       .line = frame.line.kind,
@@ -2727,6 +2733,8 @@ void CallController::ApplyCardLine(const CallMediaScreen& frame) {
       .route = frame.story.route,
       .hint = !in_call.status_hint.empty() || !in_call.quality_hint.empty(),
       .video_paused = frame.media.video_send_paused,
+      .others_on_hold = others_on_hold,
+      .others_reconnecting = others_reconnecting,
   });
   switch (line.kind) {
     case CallCardLineKind::Step: {
@@ -2750,6 +2758,11 @@ void CallController::ApplyCardLine(const CallMediaScreen& frame) {
       in_call.card_status = line.status_key[0] && !in_call.elapsed.empty()
                                 ? Tr(line.status_key, {{"elapsed", in_call.elapsed.c_str()}}).c_str()
                                 : in_call.subtitle;
+      if (line.attention_key[0]) {
+        in_call.card_status = (std::string(in_call.card_status.c_str()) + " \xC2\xB7 " +
+                               Tr(line.attention_key, {{"count", std::to_string(line.attention_count)}}))
+                                  .c_str();
+      }
       break;
     case CallCardLineKind::Reason:
       in_call.card_status = in_call.subtitle;

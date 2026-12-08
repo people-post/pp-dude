@@ -10,6 +10,7 @@ namespace pbr {
  * Step: before connect, the current connection step (the story's words). Live: connected, "Connected · 02:14" (a 1:1
  * call; "Video call · 02:14" with video) or the status line's own words (a group: "3 people · 02:14"). Reason: on hold,
  * reconnecting or any other words the status line says (they replace the line), the avatar dimmed while the call waits.
+ * A group's live line also counts the others on hold or reconnecting ("· 1 stepped away"): other pages show only the card.
  * Decided here (no GUI); CallController words it. Never a technical word (no path, relay or codec names).
  */
 enum class CallCardLineKind { Step, Live, Reason };
@@ -29,6 +30,9 @@ struct CallCardLineFacts {
   bool hint = false;
   /** The network holds our video back while the camera is on (CallMediaDecision::video_send_paused). */
   bool video_paused = false;
+  /** A group: how many of the others are on hold (the OS took their audio) / being reconnected. */
+  int others_on_hold = 0;
+  int others_reconnecting = 0;
 };
 
 struct CallCardLine {
@@ -40,6 +44,9 @@ struct CallCardLine {
   bool note_is_hint = false;
   /** The avatar is dimmed: the call waits (on hold, reconnecting). */
   bool dim = false;
+  /** A group's live line: who needs attention, after the line's words ("1 stepped away"; key with {count}); "" none. */
+  const char* attention_key = "";
+  int attention_count = 0;
 };
 
 CallCardLine DecideCallCardLine(const CallCardLineFacts& facts);

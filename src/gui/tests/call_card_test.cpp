@@ -1721,6 +1721,114 @@ TEST_P(CallCardBothFloatTest, TheCallCardSitsUnderTheRingCardWithMuteAndEndReach
 
 INSTANTIATE_TEST_SUITE_P(PushedPageOrNoSlot, CallCardBothFloatTest, testing::Bool());
 
+// Review item 6: a group VOICE call on the desktop shows each person's state again. In the call's chat a row of the
+// people's cards (the roster cards the picture's grid and the old full-window view have) sits under the call's card: the
+// person whose phone took the audio has the "Stepped away" pill and is dimmed, the one nothing comes from has the
+// reconnecting pill, a muted one the mic-off badge. Other pages show the card alone (its line counts them).
+class CallGroupVoiceTest : public CallCardTest {
+protected:
+  /** Us and three others, nobody with a camera: P1 on hold, P2 reconnecting, P3 muted. */
+  static CallChromeSnapshot GroupVoice() {
+    CallChromeSnapshot call = GroupOf(3, 0);
+    CallInProgressState& in = call.in_progress;
+    in.video = false;
+    in.stage_visible = false;
+    in.camera_on = false;
+    in.local_preview = false;
+    in.remote_video = false;
+    in.roster[0].video_enabled = false;
+    in.roster[1].on_hold = true;
+    in.roster[2].reconnecting = true;
+    in.roster[3].audio_muted = true;
+    in.card_status = "4 participants \xC2\xB7 05:12 \xC2\xB7 1 stepped away";
+    return call;
+  }
+  ui::Element* PersonCard(const char* name) {
+    for (ui::Element* card : ShownIn(Id("call-live-roster"), "shell-call-peer-card")) {
+      if (ui::Element* label = ShownIn(card, "shell-call-peer-name").empty() ? nullptr
+                                                                             : ShownIn(card, "shell-call-peer-name")[0];
+          label && std::string(label->GetInnerRML().c_str()) == name) {
+        return card;
+      }
+    }
+    return nullptr;
+  }
+  static bool MicOffShown(ui::Element* card) {
+    ui::ElementList icons;
+    card->GetElementsByTagName(icons, "svg");
+    for (ui::Element* icon : icons) {
+      if (std::string(icon->GetAttribute<ui::String>("src", "").c_str()).find("mic-off") != std::string::npos &&
+          icon->IsVisible(true)) {
+        return true;
+      }
+    }
+    return false;
+  }
+};
+
+TEST_F(CallGroupVoiceTest, InTheCallsChatEachPersonsHoldReconnectAndMuteShowUnderTheCard) {
+  Show("chat", NavTab::Sessions, "t1");
+  Apply(GroupVoice());
+  ASSERT_NE(Card(), nullptr) << "a voice call: the card, no picture";
+  EXPECT_EQ(Picture(), nullptr);
+  ASSERT_NE(Id("call-live-roster"), nullptr);
+  EXPECT_GE(BoxOf(Id("call-live-roster")).top, BoxOf(Card()).bottom) << "under the card";
+  EXPECT_EQ(ShownIn(Id("call-live-roster"), "shell-call-peer-card").size(), 3u) << "the others; we are the card";
+  ui::Element* away = PersonCard("P1");
+  ASSERT_NE(away, nullptr);
+  EXPECT_TRUE(away->IsClassSet("shell-call-peer-card--on-hold")) << "dimmed";
+  EXPECT_EQ(ShownIn(away, "call-hold-pill").size(), 1u) << "the Stepped away pill";
+  ui::Element* reconnecting = PersonCard("P2");
+  ASSERT_NE(reconnecting, nullptr);
+  EXPECT_TRUE(reconnecting->IsClassSet("shell-call-peer-card--reconnecting"));
+  EXPECT_EQ(ShownIn(reconnecting, "call-reconnect-pill").size(), 1u);
+  EXPECT_FALSE(MicOffShown(reconnecting));
+  ui::Element* muted = PersonCard("P3");
+  ASSERT_NE(muted, nullptr);
+  EXPECT_TRUE(MicOffShown(muted));
+  EXPECT_TRUE(ShownIn(muted, "call-hold-pill").empty());
+  // P1 comes back: bound, the cards stay.
+  CallChromeSnapshot back = GroupVoice();
+  back.in_progress.roster[1].on_hold = false;
+  host_.ApplyCallChromeSnapshot(back, CallChromeUpdate::DirtyOnly);
+  Settle();
+  ASSERT_NE(PersonCard("P1"), nullptr);
+  EXPECT_FALSE(PersonCard("P1")->IsClassSet("shell-call-peer-card--on-hold"));
+  EXPECT_TRUE(ShownIn(PersonCard("P1"), "call-hold-pill").empty());
+}
+
+TEST_F(CallGroupVoiceTest, OtherPagesShowTheCardAloneWithItsLine) {
+  Show("contact_detail", NavTab::Contacts);
+  Apply(GroupVoice());
+  ASSERT_NE(Card(), nullptr);
+  EXPECT_EQ(Id("call-live-roster"), nullptr) << "not on another page";
+  EXPECT_NE(std::string(ShownIn(Card(), "call-card-line")[0]->GetInnerRML().c_str()).find("1 stepped away"),
+            std::string::npos);
+  host_.PushTransient({.key = "blocked_people", .rml_path = "views/blocked_people.rml"});
+  Settle();
+  EXPECT_EQ(Id("call-live-roster"), nullptr) << "nor on the floating card";
+  host_.PopTransient();
+  Settle();
+}
+
+// Review item 6: a hold of ours that does not end ("Sound may have a problem. Leave and join again") is a warning on the
+// phone's line (the amber triangle, subtitle_warning); the card's line shows the same.
+TEST_F(CallGroupVoiceTest, AStuckHoldIsAWarningOnTheCardsLine) {
+  Show("chat", NavTab::Sessions, "t1");
+  CallChromeSnapshot call = GroupVoice();
+  Apply(call);
+  const auto warning_shown = [this]() {
+    const std::vector<ui::Element*> shown = ShownIn(Card(), "call-status-warn");
+    return !shown.empty();
+  };
+  EXPECT_FALSE(warning_shown());
+  call.in_progress.subtitle_warning = true;
+  call.in_progress.card_status = "Sound may have a problem. Leave and join again";
+  host_.ApplyCallChromeSnapshot(call, CallChromeUpdate::DirtyOnly);
+  Settle();
+  EXPECT_TRUE(warning_shown()) << "the warning beside the card's line";
+}
+
 // Filling the chat column: the transcript and the composer go; Restore brings them back.
 TEST_F(CallCardTest, FillingTheChatColumnHidesTheTranscriptAndComposerUntilRestored) {
   PaneHeight(776.f);

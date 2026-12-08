@@ -7729,6 +7729,22 @@ call-video-tile {
   cursor: default;
 }
 
+/* A group with no picture, in its own chat: the people's cards (the old full-window view's strip cards) in a row
+   under the in-call card, each with its hold / reconnecting pill and mic-off badge; scrolls sideways when long. */
+.call-live-roster {
+  display: flex;
+  flex-direction: row;
+  gap: 8dp;
+  margin: 8dp 16dp 0 16dp;
+  overflow-x: auto;
+}
+
+.call-live-status .call-status-warn {
+  width: 14dp;
+  height: 18dp;
+  margin-right: 4dp;
+}
+
 /* The slot's two mounts: the ring's card above the call going on (a ring during a call shows both). */
 .shell-pane-call-ring,
 .shell-pane-call-live {

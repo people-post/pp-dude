@@ -1181,6 +1181,9 @@ void AppendLiveCard(std::ostringstream& out, const CallInProgressState& call, co
   out << "<div class=\"call-card-text\">";
   out << "<p class=\"call-card-name\">{{call_in_progress_phone_title}}</p>";
   out << "<div class=\"call-live-status\">";
+  // The phone line's warning (a hold that does not end, audio that does not play): the same amber triangle.
+  out << "<span class=\"call-status-warn call-live-status-warn\" data-if=\"call_in_progress_subtitle_warning\"><svg "
+         "src=\"../icons/v2/alert-triangle.svg\" width=\"14\" height=\"14\"></svg></span>";
   // Bound (review F4): a camera coming on or going off needs no remount.
   out << "<svg class=\"call-live-status-video\" src=\"../icons/video.svg\" width=\"14\" height=\"14\" "
          "crop-to-content=\"true\" data-if=\"call_in_progress_has_video\"></svg>";
@@ -1366,6 +1369,14 @@ std::string CallLiveSlotRml(const ShellState& state, const bool in_call_chat) {
   const CallInProgressState& call = state.call_in_progress;
   out << "<div class=\"call-live\" data-model=\"window\">";
   AppendLiveCard(out, call, CallVideoKeyPlace(state, in_call_chat)); // shown while there is video (bound)
+  if (in_call_chat && call.show_roster && !call.failed_kept) {
+    // A group with no picture (voice, or every camera off): who is on hold, reconnecting or muted, on the roster cards
+    // the picture's grid has, under the card - in the call's own chat only (elsewhere the card's line counts them).
+    out << "<div id=\"call-live-roster\" class=\"call-live-roster\" data-if=\"!call_in_progress_has_video\">";
+    AppendRosterCards(out, "call_in_progress_roster", "shell-call-peer-card--strip", "", "fill",
+                      RosterCardPlace::StripCard);
+    out << "</div>";
+  }
   AppendGroupOffer(out, call, false);
   AppendGuestActions(out, call, false);
   out << "</div>";

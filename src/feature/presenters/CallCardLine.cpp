@@ -3,6 +3,23 @@
 #include <algorithm>
 
 namespace pbr {
+namespace {
+
+/** A group's live line: the others who need attention, after its words (the card is all other pages show). */
+void AddAttention(CallCardLine& line, const CallCardLineFacts& facts) {
+  if (!facts.group) {
+    return;
+  }
+  if (facts.others_on_hold > 0) {
+    line.attention_key = "call.card.attention_on_hold";
+    line.attention_count = facts.others_on_hold;
+  } else if (facts.others_reconnecting > 0) {
+    line.attention_key = "call.card.attention_reconnecting";
+    line.attention_count = facts.others_reconnecting;
+  }
+}
+
+} // namespace
 
 CallCardLine DecideCallCardLine(const CallCardLineFacts& facts) {
   CallCardLine line;
@@ -23,6 +40,7 @@ CallCardLine DecideCallCardLine(const CallCardLineFacts& facts) {
   if (facts.line == LineKind::Participants) {
     line.kind = CallCardLineKind::Live;
     line.note_key = paused ? paused : "call.story.event.group_encrypted";
+    AddAttention(line, facts);
     return line;
   }
   if (facts.line == LineKind::Timer) {
@@ -31,6 +49,7 @@ CallCardLine DecideCallCardLine(const CallCardLineFacts& facts) {
     line.note_key = paused        ? paused
                     : facts.group ? "call.story.event.group_encrypted"
                                   : CallRouteResultKey(facts.route);
+    AddAttention(line, facts);
     return line;
   }
   line.kind = CallCardLineKind::Reason;

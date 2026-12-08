@@ -112,6 +112,30 @@ TEST(CallCardLineTest, OurVideoPausedByASlowConnectionTakesTheSecondLine) {
   EXPECT_STREQ(DecideCallCardLine(facts).note_key, "call.card.reconnecting_note");
 }
 
+// Review item 6: a group's card is the only thing other pages show of the call, so its line counts the people who need
+// attention: "4 participants · 05:12 · 1 stepped away" (or reconnecting, when nobody is away). A 1:1 call, a line that
+// already gives a reason, and a group with nobody waiting add nothing.
+TEST(CallCardLineTest, AGroupsLineCountsThePeopleOnHoldOrReconnecting) {
+  CallCardLineFacts facts = Live(LineKind::Participants);
+  facts.group = true;
+  EXPECT_STREQ(DecideCallCardLine(facts).attention_key, "") << "nobody waiting";
+  facts.others_on_hold = 1;
+  facts.others_reconnecting = 2;
+  CallCardLine line = DecideCallCardLine(facts);
+  EXPECT_STREQ(line.attention_key, "call.card.attention_on_hold");
+  EXPECT_EQ(line.attention_count, 1);
+  EXPECT_FALSE(line.dim) << "the call itself is not waiting";
+  facts.others_on_hold = 0;
+  line = DecideCallCardLine(facts);
+  EXPECT_STREQ(line.attention_key, "call.card.attention_reconnecting");
+  EXPECT_EQ(line.attention_count, 2);
+  facts.line = LineKind::Words;
+  EXPECT_STREQ(DecideCallCardLine(facts).attention_key, "") << "a reason on the line says enough";
+  CallCardLineFacts one = Live();
+  one.others_on_hold = 1;
+  EXPECT_STREQ(DecideCallCardLine(one).attention_key, "") << "a 1:1 call's line says it already";
+}
+
 // The tall card before connect (mockup call-desktop-2026-12-02, "接通中"): three rows of the story's steps, the current
 // one last once two are behind it, so the two before it read as done.
 TEST(CallCardLineTest, TheConnectingCardShowsThreeStepsEndingWithTheCurrentOne) {
