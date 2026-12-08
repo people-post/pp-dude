@@ -2076,10 +2076,7 @@ bool CallController::PictureOnScreen() const {
 void CallController::SubmitVideoTiles(IMediaView& media, const int64_t now_ms) {
   auto& in_call = in_call_;
   if (!PictureOnScreen()) {
-    // Desktop, the picture not on screen (another page, collapsed): nothing is copied out of the engine or uploaded.
-    // Our own camera still counts as video for the card's line (CallCardLine) and the picture's coming back.
-    in_call.local_preview = in_call.camera_on;
-    metrics_.NoteVideoFrame(in_call.local_preview, false, in_call.remote_video, false, now_ms);
+    NoteTilesOffScreen(now_ms);
     return;
   }
   // Copied only when the tile does not already hold the frame (CallVideoTiles.h): most frames find nothing new.
@@ -2087,6 +2084,14 @@ void CallController::SubmitVideoTiles(IMediaView& media, const int64_t now_ms) {
       SubmitCallVideoTiles(media, CallVideoTileRenderer::Instance(), in_call.remote_video);
   in_call.local_preview = shown.local_preview;
   metrics_.NoteVideoFrame(in_call.local_preview, shown.self_new, in_call.remote_video, shown.peer_new, now_ms);
+}
+
+void CallController::NoteTilesOffScreen(const int64_t now_ms) {
+  // Desktop, the picture not on screen (another page, collapsed): nothing is copied out of the engine or uploaded.
+  // Our own camera still counts as video for the card's line (CallCardLine) and the picture's coming back.
+  in_call_.local_preview = in_call_.camera_on;
+  // No tile is drawn: that time is no tile time (the summary's shown_*_fps would read like a rendering stall).
+  metrics_.NoteVideoFrame(false, false, false, false, now_ms);
 }
 
 void CallController::SubmitRosterTiles(IMediaView& media) {

@@ -1829,6 +1829,16 @@ TEST_F(CallGroupVoiceTest, AStuckHoldIsAWarningOnTheCardsLine) {
   EXPECT_TRUE(warning_shown()) << "the warning beside the card's line";
 }
 
+// Review nit: the card's note while the line is being brought back does not blame the other side: it cannot tell whose
+// network dropped (ours as likely). Neither language says "they" there.
+TEST_F(CallCardTest, TheReconnectingNoteBlamesNobody) {
+  EXPECT_EQ(Tr("call.card.reconnecting_note").find("Their"), std::string::npos) << Tr("call.card.reconnecting_note");
+  LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
+  const std::string zh = Tr("call.card.reconnecting_note");
+  LocalizationService::Instance().SetPreferredLanguage("en");
+  EXPECT_EQ(zh.find("\xE5\xAF\xB9\xE6\x96\xB9"), std::string::npos) << zh; // 对方
+}
+
 // Review nit: a pushed page is an open layer for Escape too. With one up, Escape closes it before it leaves a group's
 // spotlight or brings a filled picture back to its two thirds.
 TEST_F(CallCardTest, EscapeClosesAPushedPageBeforeTheSpotlightOrTheFilledPicture) {

@@ -93,5 +93,35 @@ TEST_F(CallSpotlightControllerTest, TheSpotlitPersonLeavingReturnsToTheGrid) {
   EXPECT_TRUE(call.spotlight_rows.empty());
 }
 
+// Review nit: with the desktop's picture off screen (another page, the picture collapsed) no tile is drawn, so that time
+// is not tile time: the summary's shown_self_fps / shown_peer_fps must not read 0 fps, like a rendering stall.
+TEST_F(CallSpotlightControllerTest, TimeWithThePictureOffScreenIsNoTileTimeInTheSummary) {
+  CallMetricsTracker& metrics = CallControllerTestAccess::Metrics(*controller);
+  int64_t now = 1000;
+  (void)metrics.NoteOutbound("c1", true, now, DeviceVitals{});
+  CallMetricsTracker::MediaTick connected;
+  connected.connected = true;
+  (void)metrics.NoteMedia("c1", connected, now += 100, DeviceVitals{});
+  CallInProgressState& call = CallControllerTestAccess::InCall(*controller);
+  call.active = true;
+  call.camera_on = true;
+  call.remote_video = true;
+  for (int frame = 0; frame < 100; ++frame) {
+    now += 33;
+    CallControllerTestAccess::TilesOffScreen(*controller, now);
+  }
+  EXPECT_TRUE(call.local_preview) << "our camera still counts for the card's line";
+  std::string summary;
+  for (int i = 0; i < 10 && metrics.Tracking(); ++i) {
+    now += 500;
+    for (const ShareableLine& line : metrics.Tick(false, now, DeviceVitals{})) {
+      summary = line.str();
+    }
+  }
+  ASSERT_NE(summary.find("event=call.summary"), std::string::npos) << summary;
+  EXPECT_EQ(summary.find("shown_self_fps"), std::string::npos) << summary;
+  EXPECT_EQ(summary.find("shown_peer_fps"), std::string::npos) << summary;
+}
+
 } // namespace
 } // namespace pbr

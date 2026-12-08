@@ -29,6 +29,9 @@ struct CallControllerTestAccess {
     c.NoteActiveSpeaker(engine, self_level, now_ms);
   }
   static CallRingState& Ring(CallController& c) { return c.ring_; }
+  static CallMetricsTracker& Metrics(CallController& c) { return c.metrics_; }
+  /** One frame of the desktop's call with its picture off screen (SubmitVideoTiles' branch). */
+  static void TilesOffScreen(CallController& c, const int64_t now_ms) { c.NoteTilesOffScreen(now_ms); }
   static void OpenChatOfAnswered(CallController& c, const std::string& answered, const std::string& thread_id) {
     c.OpenChatOfAnswered(answered, thread_id);
   }

@@ -199,6 +199,8 @@ private:
   /** The video stage, its placeholder and the tiles' pictures; key frames asked for a stalled picture. */
   void ApplyVideo(IMediaView& media, CallUiBackend& backend, const CallMediaScreen& frame, int64_t now_ms);
   void SubmitVideoTiles(IMediaView& media, int64_t now_ms);
+  /** Desktop, the picture off screen: nothing copied; our camera still counts for the card's line. */
+  void NoteTilesOffScreen(int64_t now_ms);
   /** The call's picture is on screen (the shell says; the phone always): only then are frames copied and uploaded. */
   bool PictureOnScreen() const;
   /** Group calls: each roster row's picture (and its has_remote_video flag). */
