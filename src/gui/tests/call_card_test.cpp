@@ -1092,6 +1092,19 @@ TEST_F(CallAnsweredEndGuardTest, TheShellWakesForTheEndOfTheGuard) {
   EXPECT_LE(context_->GetNextUpdateDelay(), std::chrono::duration<double>(kCallAnsweredEndGuard).count() + 1e-6);
 }
 
+// Second review, finding 5: a new call taking the card's place while the guard runs is not dimmed.
+TEST_F(CallAnsweredEndGuardTest, ANewCallInTheCardsPlaceIsNotLeftDimmed) {
+  RingAndWait();
+  Click(Id("call-ring-accept"));
+  Answered();
+  ASSERT_TRUE(EndLocked());
+  CallChromeSnapshot other = Connecting();
+  other.in_progress.call_id = "c9";
+  other.in_progress.thread_id = "t2";
+  Apply(other);
+  EXPECT_FALSE(EndLocked()) << "the next frame shows it live";
+}
+
 TEST_F(CallAnsweredEndGuardTest, ACallWeStartedHasNoGuard) {
   Show("chat", NavTab::Sessions, "t2");
   CallChromeSnapshot ours = Connecting();
