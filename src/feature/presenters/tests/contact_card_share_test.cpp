@@ -4,7 +4,7 @@
 #include "feature/presenters/ContactCardShare.h"
 
 #include "common/ValueJson.h"
-#include "lib/delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadCodec.h"
 
 #include <gtest/gtest.h>
 

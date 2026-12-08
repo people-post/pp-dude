@@ -53,15 +53,16 @@
 #include "core/error/AppError.h"
 #include "common/Error.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/media/MediaDeviceArbiter.h"
-#include "lib/delivery/ChatPayloadValidator.h"
-#include "lib/delivery/IPeerSessionStore.h"
+#include "media/MediaDeviceArbiter.h"
+#include "delivery/ChatPayloadValidator.h"
+#include "delivery/types/IPeerSessionStore.h"
 #include "lib/storage/SqliteCallSessionStore.h"
 #include "gui/ChatStoreRecovery.h"
 #include "lib/storage/SqliteChatDbLadders.h"
 #include "lib/storage/SqliteChatStoreGate.h"
+#include "lib/storage/ProfileStorage.h"
 #include "lib/storage/SqliteThreadSchema.h"
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 #include "core/runtime/AppLifecycle.h"
 #include "foundation/product/ProductBranding.h"
 #include "lib/ui/InputCoordinator.h"
@@ -88,12 +89,12 @@
 #include "foundation/platform/StayConnectedService.h"
 #include "foundation/platform/WindowIcon.h"
 #include "feature/ai/AgentUiPorts.h"
-#include "feature/conversations/AgentInboundPorts.h"
+#include "messaging/hub/AgentInboundPorts.h"
 #include "feature/product/MakeCallFunctionalPorts.h"
-#include "feature/calls/CallFunctionalPorts.h"
-#include "feature/calls/CallUiBackend.h"
-#include "feature/conversations/ConversationsFacade.h"
-#include "feature/conversations/ConversationsHub.h"
+#include "calls/hub/CallFunctionalPorts.h"
+#include "calls/hub/CallUiBackend.h"
+#include "messaging/hub/ConversationsFacade.h"
+#include "messaging/hub/ConversationsHub.h"
 #include "feature/settings/MyRelays.h"
 #include "feature/settings/OwnDevices.h"
 #include "feature/settings/CasLibraryCommands.h"
@@ -149,11 +150,11 @@
 #include "core/people/ContactTypes.h"
 #include "core/people/SupportContact.h"
 #include "common/Utilities.h"
-#include "feature/conversations/MessagingCompatPorts.h"
-#include "feature/conversations/MessagingContactsPorts.h"
-#include "feature/conversations/MessagingShellPorts.h"
+#include "messaging/hub/MessagingCompatPorts.h"
+#include "messaging/hub/MessagingContactsPorts.h"
+#include "messaging/hub/MessagingShellPorts.h"
 #include "feature/product/MessagingPeoplePickerPorts.h"
-#include "feature/conversations/MessagingUiPorts.h"
+#include "messaging/hub/MessagingUiPorts.h"
 #include "gui/shell/ShellCallChromePorts.h"
 #include "gui/shell/ShellPinGatePorts.h"
 #include "ElementCallVideoTile.h"
@@ -1631,6 +1632,7 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   });
   contacts_->BindAccountPorts(ContactsAccountPorts{
       .load_identity = [&facade]() { return facade.LoadProfileIdentityView(); },
+      .own_card_file = [&facade]() { return facade.OwnContactCardFile(); },
       .share_image = PlatformCanShareImage() ? std::function<bool(const std::vector<uint8_t>&, ShareAnchor)>(
                                                    [](const std::vector<uint8_t>& png, const ShareAnchor at) {
                                                      return PlatformShareImage(Backend::GetWindow(), png, at);
@@ -1863,11 +1865,11 @@ void Application::WireCalls() {
         [this](const size_t limit) -> std::function<std::vector<call_queries::RecentCall>()> {
       ConversationsHub& hub = Conversations();
       const std::optional<LocalIdentity> identity = messaging_facade_ ? messaging_facade_->GetIdentity() : std::nullopt;
-      if (!hub.IsInitialized() || hub.ProfileDbPath().empty() || !identity || identity->account_id.empty()) {
+      if (!hub.IsInitialized() || hub.ProfileDataDir().empty() || !identity || identity->account_id.empty()) {
         return {};
       }
       // Its own handle on profile.db (each call opens and closes it), so the read can run on a worker.
-      return [db_path = hub.ProfileDbPath(), local = identity->account_id, limit]() {
+      return [db_path = SqliteProfileDbPath(hub.ProfileDataDir()), local = identity->account_id, limit]() {
         return call_queries::RecentCalls(SqliteCallSessionStore(db_path), local, limit);
       };
     };
@@ -1991,7 +1993,7 @@ void Application::WireUnlockPinAndFlow() {
     }
     // The PIN was right and the vault is open, but the chat store did not open after it (newer than this build, or
     // an upgrade that failed, D105): leave the PIN screen and offer the recovery, rather than a PIN error.
-    const auto failure = chat_store_gate::OpenFailure(messaging.ProfileDbPath());
+    const auto failure = chat_store_gate::OpenFailure(SqliteProfileDbPath(messaging.ProfileDataDir()));
     if (auto prompt = ChatStoreRecoveryFor(failure ? std::optional(failure->problem) : std::nullopt)) {
       AppRuntime::PostUI([this, prompt = *prompt]() { OfferChatStoreRecovery(prompt); });
       return {};
@@ -2744,7 +2746,7 @@ bool SeedUiDemoDataOnce(ConversationsHub& messaging, SessionStore& store) {
     return false;
   }
   // Home's widgets: missed calls in profile.db, and a couple of starred contacts when none is starred.
-  const SqliteCallSessionStore calls(messaging.ProfileDbPath());
+  const SqliteCallSessionStore calls(SqliteProfileDbPath(messaging.ProfileDataDir()));
   deps->calls = &calls;
   deps->star_contacts = [&store, &log](const std::vector<std::string>& ids) {
     ProfilePreferences prefs = store.Snapshot().profile_prefs;

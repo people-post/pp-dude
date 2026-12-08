@@ -11,7 +11,7 @@
 #include "feature/presenters/HomeToday.h"
 #include "feature/presenters/NewsReader.h"
 #include "feature/presenters/ThreadSearchSession.h"
-#include "feature/conversations/ConversationsFacade.h"
+#include "messaging/hub/ConversationsFacade.h"
 #include "foundation/platform/NativeFileDialog.h"
 #include "foundation/platform/PlatformShareFile.h"
 #include "foundation/platform/ui/DropCollector.h"
@@ -55,7 +55,7 @@
 #include "gui/chat/SessionListWindow.h"
 #include "gui/chat/ThreadDrafts.h"
 #include "gui/chat/WorkingSetController.h"
-#include "feature/conversations/MessagingUiPorts.h"
+#include "messaging/hub/MessagingUiPorts.h"
 #include "gui/BadgeNotifyPorts.h"
 #include "gui/FlowCoordinatorPorts.h"
 #include "gui/CallActionsPorts.h"
@@ -64,7 +64,7 @@
 #include "gui/shell/ShellNavigationPorts.h"
 #include "gui/shell/ShellSetupPorts.h"
 #include "gui/UnlockEnsurePorts.h"
-#include "lib/messaging/AtAiParser.h"
+#include "messaging/AtAiParser.h"
 #include "lib/ai/StructuredTextParser.h"
 #include "lib/ai/TurnPlan.h"
 #include "foundation/data/Config.h"
@@ -923,6 +923,7 @@ private:
   bool AskAiPanelShows(const std::string& thread_id) const override { return ask_ai_.Shows(thread_id); }
   // The ask-AI panel's side of the screen (AskAiPanelHost).
   bool AskAiCompact() const override;
+  bool AskAiSideAvailable() const override;
   void AskAiOpenEmoji(std::function<void(const std::string& emoji)> insert) override;
   std::string AskAiSharedThread(bool create) override;
   std::string AskAiNewThread() override;
@@ -1197,6 +1198,16 @@ private:
   std::unique_ptr<ForwardPreviewFiles> forward_preview_files_;
   /** The ask-AI half sheet over any page (DEV/PLAN-ui-batch5-ask-ai.md 5a). */
   AskAiPanel ask_ai_{*this, agent_};
+  /** The wide layout's side panel (AskAiEntry::Side) stands in for a layer id: >= 0 while it is open. */
+  static constexpr int kAskSideLayerId = 1 << 30;
+  int ask_side_layer_ = -1;
+  /** The close in progress is the user's (the top bar button), not a layout switch, a chat move or "Open in AI chat". */
+  bool ask_side_user_close_ = false;
+  std::function<void()> ask_side_on_closed_;
+  void ToggleAskAiSide();
+  /** The top bar's "Ask AI" button (wide layout) and closing the panel when the chat becomes an AI chat. */
+  void SyncAskAiSide();
+  void OnAskSideChanged(bool open);
   std::function<Roe<std::string>()> ensure_support_;
   std::function<void(const std::string& section_id)> open_settings_section_;
   std::function<void(const std::string& text, const std::optional<NameWords>& words)> set_drop_hint_;

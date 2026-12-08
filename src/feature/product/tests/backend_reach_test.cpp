@@ -12,7 +12,7 @@
 #include "core/diagnostics/CrashReportEnvelope.h"
 #include "core/product/BackendTable.h"
 #include "core/product/DeploymentProfile.h"
-#include "lib/delivery/BackendClientSet.h"
+#include "delivery/BackendClientSet.h"
 #include "core/net/OrgBackendClientsImpl.h"
 #include "core/net/HttpClient.h"
 #include "core/net/SwitchableDirectoryClient.h"

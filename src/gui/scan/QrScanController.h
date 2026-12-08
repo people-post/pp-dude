@@ -3,7 +3,7 @@
 #include "gui/scan/ScanPorts.h"
 #include "gui/FlowCoordinatorPorts.h"
 #include "gui/shell/ShellNavigationPorts.h"
-#include "lib/media/CameraPermission.h"
+#include "media/CameraPermission.h"
 #include "lib/scan/QrScanner.h"
 #include "core/runtime/AppLifecycle.h"
 

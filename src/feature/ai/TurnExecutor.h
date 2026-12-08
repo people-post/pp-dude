@@ -7,7 +7,7 @@
 #include "lib/ai/ToolRegistry.h"
 #include "common/Error.h"
 #include "core/people/ContactTypes.h"
-#include "common/thread/ThreadTypes.h"
+#include "conversation/types/ThreadTypes.h"
 
 #include <atomic>
 #include <functional>

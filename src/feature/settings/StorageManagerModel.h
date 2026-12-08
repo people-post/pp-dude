@@ -1,6 +1,6 @@
 #pragma once
 
-#include "domain/attachments/StoredAttachments.h"
+#include "messaging/attachments/StoredAttachments.h"
 
 #include <cstddef>
 #include <cstdint>

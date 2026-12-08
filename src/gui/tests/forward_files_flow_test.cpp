@@ -9,8 +9,8 @@
 
 #include "feature/presenters/ChatPresenter.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/delivery/ChatPayloadCodec.h"
-#include "lib/voice/VoiceFile.h"
+#include "delivery/ChatPayloadCodec.h"
+#include "messaging/voice/VoiceFile.h"
 
 #include <gtest/gtest.h>
 

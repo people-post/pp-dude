@@ -2,7 +2,7 @@
 
 #include "gui/chat/ChatOpenMetrics.h"
 #include "lib/ui/ChatWidgetTypes.h"
-#include "feature/conversations/ConversationsFacade.h"
+#include "messaging/hub/ConversationsFacade.h"
 #include "core/base/ShareableLine.h"
 
 #include <ui/base/Types.h>

@@ -1,6 +1,6 @@
-#include "common/chat/MessagingJson.h"
+#include "delivery/types/MessagingJson.h"
 #include "lib/storage/SqliteThreadStore.h"
-#include "lib/messaging/SyncStateCodec.h"
+#include "lib/storage/SyncStateCodec.h"
 
 #include <filesystem>
 #include <gtest/gtest.h>

@@ -31,8 +31,8 @@
 #include "gui/chat/VoiceSendPolicy.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_touch.h>
-#include "lib/voice/VoiceFile.h"
-#include "lib/voice/VoiceSupport.h"
+#include "messaging/voice/VoiceFile.h"
+#include "messaging/voice/VoiceSupport.h"
 #include "foundation/platform/PickedFileName.h"
 #include "gui/chat/AttachmentBackfillPolicy.h"
 #include "gui/chat/ChatOpenMetrics.h"
@@ -45,8 +45,8 @@
 #include "core/diagnostics/OsCurrentMemory.h"
 #include "core/base/Diag.h"
 #include "core/base/Metrics.h"
-#include "feature/conversations/ConversationsFacade.h"
-#include "feature/conversations/MessageRouter.h"
+#include "messaging/hub/ConversationsFacade.h"
+#include "messaging/AgentRouting.h"
 #include "gui/shell/ShellSetupPorts.h"
 #include "gui/shell/FavoritesRowModel.h"
 #include "gui/shell/NotificationTapCover.h"
@@ -85,12 +85,12 @@
 #include "core/product/AppPaths.h"
 #include "gui/chat/DropPane.h"
 #include "gui/chat/PasteTrigger.h"
-#include "lib/calls/CallControlFamily.h"
-#include "lib/messaging/DeleteForEveryone.h"
-#include "lib/messaging/MentionAlert.h"
-#include "lib/messaging/AttachmentCache.h"
-#include "lib/messaging/PlainTextLinks.h"
-#include "lib/messaging/QuoteReply.h"
+#include "calls/CallControlFamily.h"
+#include "messaging/DeleteForEveryone.h"
+#include "messaging/MentionAlert.h"
+#include "messaging/AttachmentCache.h"
+#include "messaging/PlainTextLinks.h"
+#include "messaging/QuoteReply.h"
 #include "foundation/platform/PlatformOpenFile.h"
 #include "foundation/platform/PlatformOpenUrl.h"
 #include "foundation/platform/PlatformShareFile.h"
@@ -115,7 +115,7 @@
 #include "common/Utilities.h"
 #include "core/base/StartupTiming.h"
 #include "foundation/platform/ui/RmlUi_Backend.h"
-#include "lib/conversation/GroupTypes.h"
+#include "conversation/types/GroupTypes.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/ContactIdentity.h"
 #include "core/people/ContactTypes.h"
@@ -124,15 +124,15 @@
 #include "core/people/ContactJson.h"
 #include "core/net/BriefLlmKeyRenewal.h"
 #include "core/net/RegistrationClient.h"
-#include "lib/messaging/AtAiParser.h"
-#include "lib/delivery/ChatPayloadCodec.h"
-#include "lib/delivery/ChatPayloadValidator.h"
-#include "common/chat/MessagingLimits.h"
-#include "common/chat/MessagingJson.h"
-#include "lib/delivery/ReactionTypes.h"
-#include "lib/delivery/SendRelayOptions.h"
-#include "common/chat/SyncStateTypes.h"
-#include "common/thread/ThreadTypes.h"
+#include "messaging/AtAiParser.h"
+#include "delivery/ChatPayloadCodec.h"
+#include "delivery/ChatPayloadValidator.h"
+#include "delivery/types/MessagingLimits.h"
+#include "delivery/types/MessagingJson.h"
+#include "delivery/types/ReactionTypes.h"
+#include "delivery/types/SendRelayOptions.h"
+#include "delivery/types/SyncStateTypes.h"
+#include "conversation/types/ThreadTypes.h"
 #include "core/types/EmojiKey.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/shell/DocumentLoader.h"
@@ -1258,6 +1258,9 @@ void ChatController::BindUnlockEnsure(UnlockEnsurePorts ports) {
 
 void ChatController::BindShellNavigation(ShellNavigationPorts ports) {
   shell_navigation_ = std::move(ports);
+  if (shell_navigation_.set_on_ask_side_changed) {
+    shell_navigation_.set_on_ask_side_changed([this](const bool open) { OnAskSideChanged(open); });
+  }
   chrome_.BindShellNavigation(shell_navigation_);
   working_set_.BindShellNavigation(shell_navigation_);
   picture_send_.BindShellNavigation(shell_navigation_);
@@ -2989,6 +2992,7 @@ void ChatController::OnLockPublicToThisDevice() {
 
 void ChatController::UpdateThreadChrome() {
   chrome_.Update();
+  SyncAskAiSide();
   RefreshBarEmojis();
   RefreshPendingAttachmentChip(/*force=*/false);
   if (const std::string thread_id = ActiveThreadId(); thread_id != voice_thread_) {
@@ -5456,7 +5460,7 @@ std::optional<DrawnAttachment> DescribeDrawnAttachment(const ThreadMessage& mess
   }
   DrawnAttachment drawn;
   drawn.kind = KindOfAttachment(fields->mime, fields->filename, fields->byte_length, voice_max_seconds, voice_bubbles);
-  drawn.ready = view.state == AttachmentFetchWorkflow::DownloadState::Ready;
+  drawn.ready = view.state == AttachmentDownloadState::Ready;
   drawn.mime = fields->mime;
   drawn.suggested_name = SuggestedSaveName(fields->filename, fields->mime);
   return drawn;
@@ -6225,7 +6229,7 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
         }
         return;
       }
-      if (!MessageRouter::IsAgentLocalActionPayload(payload)) {
+      if (!IsAgentLocalActionPayload(payload)) {
         log().warning << "Local action with an unknown tool ignored";
         return;
       }
@@ -6973,6 +6977,7 @@ void ChatController::OnShellLayoutSynced() {
   // SyncLayout remounts the shell DOM and resets scroll offsets — re-arm follow-tail.
   scroller_.OnShellRemounted();
   SyncHomeFavoriteSize(); // a turn or a resize changes the width the row divides
+  SyncAskAiSide();        // the layout changed: the top bar's Ask AI button is there on the wide layout only
   if (!focus_draft_after_sync_) {
     return;
   }
@@ -7195,7 +7200,7 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
         }
         auto routed = facade_->RouteConfirmedSharedAi(target_thread, trimmed);
         if (!routed) {
-          if (routed.error().message == MessageRouter::kAgentBusyError) {
+          if (routed.error().message == kAgentBusyError) {
             QueueAgentSend(target_thread, trimmed, std::nullopt, false, /*already_confirmed=*/true);
           } else {
             UserFeedback::Fail(PaymentErrorUserMessage(routed.error()));
@@ -7211,7 +7216,7 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
     std::optional<std::string> payload_copy = user_payload;
     auto routed = facade_->RouteMessage(target_thread, trimmed, std::move(user_payload));
     if (!routed) {
-      if (routed.error().message == MessageRouter::kAgentBusyError) {
+      if (routed.error().message == kAgentBusyError) {
         // The session took another turn the UI had not heard of yet: nothing was stored or sent, so queue it.
         log().warning << "Send refused by a busy assistant: queued";
         QueueAgentSend(target_thread, trimmed, std::move(payload_copy), home_thread_was_empty);
@@ -7380,7 +7385,7 @@ QueuedSendOutcome ChatController::RunQueuedAgentSend(const QueuedAgentSend& item
   auto routed = item.shared_confirmed ? facade_->RouteConfirmedSharedAi(item.thread_id, item.text)
                                       : facade_->RouteMessage(item.thread_id, item.text, item.payload);
   if (!routed) {
-    if (routed.error().message == MessageRouter::kAgentBusyError) {
+    if (routed.error().message == kAgentBusyError) {
       return QueuedSendOutcome::Busy;
     }
     log().warning << "Queued AI send failed: " << routed.error().message;
@@ -8038,6 +8043,7 @@ bool ChatController::Setup(ui::Context* context) {
         ctor.BindEventCallback("clear_history", DataEvent([this] { OnClearHistory(); }));
         ctor.BindEventCallback("forget_memory", DataEvent([this] { OnForgetMemory(); }));
         ctor.BindEventCallback("open_search", DataEvent([this] { OnOpenSearch(); }));
+        ctor.BindEventCallback("toggle_ask_ai_side", DataEvent([this] { ToggleAskAiSide(); }));
         ctor.BindEventCallback("close_search", DataEvent([this] { CloseSearch(/*refocus_composer=*/true); }));
         ctor.BindEventCallback("forward_tap", DataEvent<std::string>([this](const std::string& message_id) {
                                  if (!IsPendingUploadRowId(message_id)) {
@@ -9208,7 +9214,46 @@ std::string ChatController::AskAiStoreQuestion(const std::string& thread_id, con
   return stored->id.empty() ? message.id : stored->id;
 }
 
+bool ChatController::AskAiSideAvailable() const {
+  return ChromeSnapshot().layout_mode == LayoutMode::Expanded && shell_navigation_.open_ask_side != nullptr;
+}
+
+void ChatController::ToggleAskAiSide() {
+  if (ask_ai_.IsOpen()) {
+    ask_side_user_close_ = true; // the top bar's button: the composer takes the focus back
+    ask_ai_.Close();
+    ask_side_user_close_ = false;
+  } else {
+    (void)ask_ai_.Open(AskAiEntry::Side);
+  }
+}
+
+void ChatController::SyncAskAiSide() {
+  // The top bar's button: a chat with people on the wide layout (an AI chat is the AI already).
+  const bool show =
+      TopBarOffersAskAi(AskAiSideAvailable(), messaging_ready_, !ActiveThreadId().empty(), chat_.thread_is_ai);
+  if (show != chat_.show_ask_ai_side) {
+    chat_.show_ask_ai_side = show;
+    DataModelHost::Instance().Dirty("chat", "show_ask_ai_side");
+  }
+  // The panel stays open while the user moves between chats, but not into an AI chat.
+  if (chat_.thread_is_ai && ask_side_layer_ >= 0) {
+    ask_ai_.Close();
+  }
+}
+
 int ChatController::AskAiPushSheet(const PaneSpec& spec, std::function<void()> on_closed) {
+  if (spec.key == "ask_ai_side") {
+    // The wide layout's side slot (one view, the same panel): not a layer. `ask_side_layer_` stands for it.
+    if (!shell_navigation_.open_ask_side || !shell_navigation_.open_ask_side()) {
+      return -1;
+    }
+    ask_side_on_closed_ = std::move(on_closed);
+    ask_side_layer_ = kAskSideLayerId;
+    chat_.ask_ai_side_open = true;
+    DataModelHost::Instance().Dirty("chat", "ask_ai_side_open");
+    return ask_side_layer_;
+  }
   if (!shell_navigation_.push_layer) {
     return -1;
   }
@@ -9219,7 +9264,25 @@ int ChatController::AskAiPushSheet(const PaneSpec& spec, std::function<void()> o
   return layer_id;
 }
 
+void ChatController::OnAskSideChanged(const bool open) {
+  chat_.ask_ai_side_open = open;
+  DataModelHost::Instance().Dirty("chat", "ask_ai_side_open");
+  if (!open && ask_side_layer_ >= 0) {
+    ask_side_layer_ = -1;
+    if (auto closed = std::move(ask_side_on_closed_)) {
+      ask_side_on_closed_ = nullptr;
+      closed(); // the panel hears it closed, whoever closed it (its X, Escape, the top bar's button, a layout change)
+    }
+  }
+}
+
 void ChatController::AskAiCloseSheet(const int layer_id) {
+  if (layer_id >= 0 && layer_id == ask_side_layer_) {
+    if (shell_navigation_.close_ask_side) {
+      shell_navigation_.close_ask_side(ask_side_user_close_); // OnAskSideChanged(false) tells the panel
+    }
+    return;
+  }
   if (layer_id >= 0 && shell_navigation_.close_layer) {
     shell_navigation_.close_layer(layer_id); // the coordinator hears it closing and tells the panel
   }

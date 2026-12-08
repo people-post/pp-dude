@@ -2,7 +2,7 @@
 
 **Tier:** contract
 
-Relay, directory, and registration share a common resolution pattern. Code calls the ports (`IRelayClient` — messaging's, `lib/delivery/RelayClients.h`; `IDirectoryClient`; `IRegistrationClient`), never an implementation, so other transports can plug in without changing messaging or agent code. The app builds the HTTP clients from the backend's table (`ConversationsHub` through [`BackendClientSet`](../../capabilities/delivery/src/lib/delivery/BackendClientSet.cpp); profile-model PM002); [`CreateOrgBackendClients`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/net/src/lib/net/OrgBackendClientFactory.cpp) is used by tests only.
+Relay, directory, and registration share a common resolution pattern. Code calls the ports (`IRelayClient` — messaging's, `lib/delivery/RelayClients.h`; `IDirectoryClient`; `IRegistrationClient`), never an implementation, so other transports can plug in without changing messaging or agent code. The app builds the HTTP clients from the backend's table (`ConversationsHub` through [`BackendClientSet`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/delivery/BackendClientSet.cpp); profile-model PM002); [`CreateOrgBackendClients`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/net/src/lib/net/OrgBackendClientFactory.cpp) is used by tests only.
 
 ## Resolution order
 
@@ -838,7 +838,7 @@ A `wake_hint` is `"<id>"` (<= 64 chars of `[A-Za-z0-9-]`; unsigned like `urgent`
 
 A relay pushes by the two unsigned hints only (the table above); a record with neither is stored silently, and no message class is sent ([P021](../../projects/push-notifications/DECISIONS.md#p021--the-relay-pushes-by-wake_hint-and-urgent-no-message-class-is-sent)).
 
-Payloads remain **opaque** — no names, thread ids, or media (an id the sender chose is all `wake_hint` carries). Failures must not fail message store. How the provider authenticates to FCM/APNs is outside this contract. See [projects/push-notifications](../../projects/push-notifications/) and [p2p-av-calls V006](../../projects/p2p-av-calls/DECISIONS.md).
+Payloads remain **opaque** — no names, thread ids, or media (an id the sender chose is all `wake_hint` carries). Failures must not fail message store. How the provider authenticates to FCM/APNs is outside this contract. See [projects/push-notifications](../../projects/push-notifications/) and [p2p-av-calls V006](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md).
 
 ## Native agent tools
 

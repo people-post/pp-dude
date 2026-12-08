@@ -1,7 +1,7 @@
 #pragma once
 
-#include "common/live/LiveHealth.h"
-#include "lib/calls/CallScreen.h"
+#include "live/types/LiveHealth.h"
+#include "calls/CallScreen.h"
 
 #include <cstdint>
 #include <string>

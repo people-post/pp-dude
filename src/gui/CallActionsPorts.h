@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/calls/CallSessionQueries.h"
+#include "calls/CallSessionQueries.h"
 
 #include <functional>
 #include <string>

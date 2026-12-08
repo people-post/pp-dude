@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/conversations/ActionNotice.h"
+#include "messaging/types/ActionNotice.h"
 
 #include <string>
 

@@ -39,7 +39,7 @@ If a task cannot name which **spine exit** it advances, it waits.
 
 | | |
 |--|--|
-| **Owners** | [p2p-av-calls](../p2p-av-calls/), [p2p-mesh](../p2p-mesh/), [media-hop-reachability](https://github.com/people-post/pp-cpp-mesh/tree/main/docs/projects/media-hop-reachability) |
+| **Owners** | [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/), [p2p-mesh](../p2p-mesh/), [media-hop-reachability](https://github.com/people-post/pp-cpp-mesh/tree/main/docs/projects/media-hop-reachability) |
 | **Exit** | Group / N≥3 SoftMigrate + `media_relay` dogfood stable; attach tokens + A↑/A↓ quotas understood |
 | **Why first** | `help_media` and live broadcast reuse this path |
 
@@ -90,7 +90,7 @@ If a task cannot name which **spine exit** it advances, it waits.
 
 | | |
 |--|--|
-| **Owners** | peer-scoped-broadcast + [p2p-av-calls](../p2p-av-calls/) + [p2p-mesh](../p2p-mesh/) |
+| **Owners** | peer-scoped-broadcast + [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/) + [p2p-mesh](../p2p-mesh/) |
 | **Spec** | [MEDIA_TREE.md](MEDIA_TREE.md), [DECISIONS.md](DECISIONS.md) B001–B007, [PHASES.md](PHASES.md) B0–B3 |
 | **Discovery** | **B007** recursive whitelist ladder — tip names online L1 only; hops admit-or-redirect; slot-win demotion |
 | **Exit (first)** | **B1** — 2-tier blind tree + L1 tip hints + redirect when full + relay slot-win demotes piped viewers; root egress ≉ N × bitrate |

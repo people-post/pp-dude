@@ -1,16 +1,15 @@
 // A call summary is drawn as a pill with an icon on the starter's side, not as a centered system line.
-#include "lib/calls/CallControlCodec.h"
-#include "lib/calls/CallControlFamily.h"
-#include "lib/calls/CallTypes.h"
+#include "calls/CallControlCodec.h"
+#include "calls/CallControlFamily.h"
+#include "calls/CallTypes.h"
 #include "lib/storage/SqliteThreadStore.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"
-#include "feature/conversations/InboxController.h"
-#include "feature/conversations/PeerDisplaySources.h"
+#include "messaging/testing/TranscriptHarness.h"
 #include "gui/chat/TranscriptRml.h"
 #include "common/Utilities.h"
-#include "common/chat/SystemControl.h"
+#include "delivery/types/SystemControl.h"
 #include "foundation/i18n/LocalizationService.h"
 
 #include <filesystem>
@@ -39,8 +38,7 @@ protected:
     ASSERT_TRUE(store_->SetDek(TestDek()));
     contacts_ = std::make_unique<ContactsStore>(data_dir_.string());
     shadows_ = std::make_unique<DirectoryShadowCache>(directory_);
-    labels_ = std::make_unique<PeerDisplayResolver>(*contacts_, PeerDisplaySourcesFrom(*shadows_));
-    inbox_ = std::make_unique<InboxController>(*store_, *contacts_, *labels_, shadows_.get());
+    inbox_ = std::make_unique<TranscriptHarness>(*store_, *contacts_, *shadows_);
     // The calls family as the app registers it: owns call control messages, no line of its own here.
     SystemControlFamily call;
     call.name = "call";
@@ -58,7 +56,6 @@ protected:
 
   void TearDown() override {
     inbox_.reset();
-    labels_.reset();
     shadows_.reset();
     contacts_.reset();
     store_.reset();
@@ -100,8 +97,7 @@ protected:
   std::unique_ptr<SqliteThreadStore> store_;
   std::unique_ptr<ContactsStore> contacts_;
   std::unique_ptr<DirectoryShadowCache> shadows_;
-  std::unique_ptr<PeerDisplayResolver> labels_;
-  std::unique_ptr<InboxController> inbox_;
+  std::unique_ptr<TranscriptHarness> inbox_;
 };
 
 TEST_F(TranscriptCallRowsTest, OurVoiceCallIsAPillOnOurSideWithThePhoneIcon) {

@@ -11,7 +11,7 @@ Delivery order for live **media capacity** (Spine F). Do not start B1 until Spin
 
 Prerequisite for tree work; may land as C ribs.
 
-- [x] Viewing is not a call session — superseded: the call-shaped arm/accept path (`CallSessionKind::Broadcast`, SoftMigrate skip, `BroadcastSessionCoordinator`) was removed in [media-client-layers l6](../media-client-layers/PHASES.md#l6--remove-broadcast-from-calls-done); the viewer is `feature/broadcast` ([B008](DECISIONS.md)). `AcceptInvite` still refuses legacy Broadcast rows
+- [x] Viewing is not a call session — superseded: the call-shaped arm/accept path (`CallSessionKind::Broadcast`, SoftMigrate skip, `BroadcastSessionCoordinator`) was removed in [media-client-layers l6](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/media-client-layers/PHASES.md#l6--remove-broadcast-from-calls-done); the viewer is `feature/broadcast` ([B008](DECISIONS.md)). `AcceptInvite` still refuses legacy Broadcast rows
 - [x] Stable session media key helpers (no rotate-on-viewer-leave) — `BroadcastJoinTicket` mint / `ExtractBroadcastMediaKey`
 - [x] Join ticket (publisher-signed) delivers key / grant — domain mint/verify/extract + unit tests
 - [x] Tip → ticket RPC codec (`ticket_request`/`ticket_response`)
@@ -33,7 +33,7 @@ Locks [B007](DECISIONS.md#b007--recursive-whitelist-ladder-discovery-admit-or-re
 - [ ] Child `media_relay` (`help_media`) subscribes upstream, fans out downstream (blind)
 - [x] **Admit-or-redirect:** domain `BroadcastLadderLogic` + `BroadcastRpcCodec` viewer_attach(_result); `AmpBroadcastTransport` handler
 - [x] **Slot win:** domain + `BroadcastRpcCodec` relay_slot_win(_result); `AmpBroadcastTransport` handler
-- [ ] Degree + per-hop A↓ / ceiling enforced ([HOST_RECEIVE_POLICY](../p2p-av-calls/HOST_RECEIVE_POLICY.md))
+- [ ] Degree + per-hop A↓ / ceiling enforced ([HOST_RECEIVE_POLICY](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/HOST_RECEIVE_POLICY.md))
 - [ ] Lab: root + ≥1 child; L1 full → redirect; new relay join demotes a viewer downward; root egress ≉ N × bitrate
 
 **Exit:** Demonstrable seed/first-tier pressure relief under N ≫ degree using ladder discovery (no central leaf map).

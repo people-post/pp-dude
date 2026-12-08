@@ -1,7 +1,7 @@
 #pragma once
 
 #include "feature/ai/AgentSession.h"
-#include "lib/messaging/AiImageRef.h"
+#include "messaging/types/AiImageRef.h"
 #include "foundation/platform/AiImagePrep.h"
 #include "gui/chat/TranscriptRml.h"
 

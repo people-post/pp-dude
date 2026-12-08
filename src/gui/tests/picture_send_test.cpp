@@ -9,7 +9,7 @@
 #include "feature/presenters/AttachIntake.h"
 #include "gui/chat/PictureSendController.h"
 #include "gui/chat/ThreadDrafts.h"
-#include "lib/messaging/AttachmentCache.h"
+#include "messaging/AttachmentCache.h"
 #include "gui/shell/DataModelHost.h"
 #include "foundation/platform/IAssetLocator.h"
 #include "lib/ui/ViewCatalog.h"

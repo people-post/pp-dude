@@ -35,6 +35,8 @@ SRC = ROOT / "src"
 CAPABILITIES = ROOT / "capabilities"
 # Apps with a folder of their own (pp-node, CR028): apps/<name>/src mirrors the tree too, outside every capability.
 APPS = ROOT / "apps"
+# pp-cpp-comms' modules (CR030) are not in this tree: its own gate holds them, and includes of their paths ("<name>/…")
+# from here are classified by GROUPS as before.
 
 
 def source_roots() -> list[tuple[Path, str | None]]:
@@ -63,39 +65,39 @@ GROUPS: dict[str, list[str]] = {
     "people": ["lib/people", "domain/peers", "common/directory", "core/people"],
     # The Brief backend client (CR008): registration, directory, blobs, push. Deployment-specific.
     "net": ["lib/net", "domain/registration", "core/net"],
+    # Payment promises every paid service uses (pp-cpp-core's core/payment, over people).
+    "payment": ["core/payment"],
     # The records plane's content (CR029): the file reference messages and posts carry, the content store, the
     # attachment cipher and the relay-file transfer. Below delivery, messaging and posts alike.
-    "content": ["lib/content", "common/content", "domain/content"],
+    "content": ["content"],
     # Public posts (CR009, amended by CR029). Never above messaging.
     "social": ["lib/posts"],
     # Secure delivery (CR020): sessions, envelopes and their codecs, the control lane, the outbox, the relay's
     # message client, and the records they carry (messages, channels, a direct chat's target) with the narrow ports
     # it keeps them through; its feature level (CR029 move 2b): the records plane's runtime messaging's hub composed
     # (our relays).
-    "delivery": ["lib/delivery", "common/chat", "domain/delivery", "feature/delivery"],
-    # Initiation pricing and payment promises: what contacting someone costs, for messages and calls alike.
-    "pricing": ["lib/pricing"],
+    "delivery": ["delivery"],
+    # Initiation pricing: what contacting someone costs, for messages and calls alike, and the control families
+    # payment promises ride (the promise itself is payment's).
+    "pricing": ["pricing"],
     # The conversation messaging and calls share (CR029 move 3): the thread model and its store ports (step 3a), its
     # store in memory, and the groups' membership with its workflows (step 3b). Above delivery and pricing, below
     # messaging and calls.
-    "conversation": ["common/thread", "lib/conversation", "feature/conversation"],
+    "conversation": ["conversation"],
     # The identity and account workflows over people's data that need net and delivery (CR029 move 2c): the account
     # locker, contact refresh, card exchange, profile icons, people search, the account-card locator. Below messaging.
-    "account": ["lib/account", "feature/account"],
+    "account": ["account"],
     # Devices, hardware codecs and the media engine every realtime feature runs on (CR023 step 2, L016).
-    "media": ["lib/media", "common/media_engine"],
+    "media": ["media"],
     # The live plane's media session calls and broadcast share (CR029 move 4): one vocabulary and seat, each
-    # product's workflow on top (media-client-layers L001, L002). Step 4a: the leg's health and wire names, the relay
-    # stream, the media sessions' owner (common/live) and the media key wrap (lib/live); step 4b: the media legs
-    # (lib/live's direct-leg logic and codec, domain/transport); step 4c: the pure session logic (lib/live: the seat,
-    # mobility and path policy, adaptation, the planners' decisions, the leg's errors, the hop's key ring); step 4d: the
-    # roles and their relay seat (lib/live's LiveSession, domain/transport's LiveRelayAttach); live-sessions S3: its
-    # feature level, the live-session engine the products compose (feature/live, LS001). Above media, below calls and
-    # broadcast; never the conversation.
-    "live": ["lib/live", "common/live", "domain/transport", "feature/live"],
+    # product's workflow on top (media-client-layers L001, L002): its types (the leg's health and wire names, the relay
+    # stream, the media sessions' owner), the pure session logic, the media legs on the mesh (live/transport) and the
+    # live-session engine the products compose (live/hub, LS001). Above media, below calls and broadcast; never the
+    # conversation.
+    "live": ["live"],
     # Chat on top of delivery (CR008, CR020): the stores, inbox, groups, attachments, history, the hub; voice messages.
-    "messaging": ["lib/messaging", "lib/voice", "domain/attachments", "feature/conversations"],
-    "calls": ["lib/calls", "lib/call_audio", "feature/calls"],
+    "messaging": ["messaging"],
+    "calls": ["calls"],
     "broadcast": ["lib/broadcast", "feature/broadcast"],
     "node": ["domain/node", "core/node"],
     # The message relay, an add-on only pp-node-plus links (node-relay NR001).
@@ -115,18 +117,19 @@ GROUPS: dict[str, list[str]] = {
 ALLOWED: dict[str, set[str]] = {
     "base": set(),
     "people": {"base"},
+    "payment": {"base", "people"},
     "net": {"base", "people"},
     "content": {"base", "people", "net"},
     "social": {"base", "people"},
     "delivery": {"base", "people", "net", "content"},
-    "pricing": {"base", "people", "net", "content", "delivery"},
-    "conversation": {"base", "people", "net", "content", "delivery", "pricing"},
+    "pricing": {"base", "people", "payment", "net", "content", "delivery"},
+    "conversation": {"base", "people", "payment", "net", "content", "delivery", "pricing"},
     "account": {"base", "people", "net", "content", "delivery"},
     "media": {"base"},
     "live": {"base", "people", "net", "media"},
-    "messaging": {"base", "people", "net", "content", "delivery", "pricing", "conversation", "account", "media"},
+    "messaging": {"base", "people", "payment", "net", "content", "delivery", "pricing", "conversation", "account", "media"},
     # Realtime rides delivery, not chat (CR020): call history reaches the conversation's thread ports (CR029 move 3).
-    "calls": {"base", "people", "net", "content", "delivery", "pricing", "conversation", "media", "live"},
+    "calls": {"base", "people", "payment", "net", "content", "delivery", "pricing", "conversation", "media", "live"},
     # Broadcast shares the live session with calls, not calls itself (CR029 move 4).
     "broadcast": {"base", "people", "net", "content", "delivery", "media", "live"},
     "node": {"base", "people", "net"},

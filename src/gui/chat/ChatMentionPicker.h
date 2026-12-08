@@ -1,7 +1,7 @@
 #pragma once
 
 #include "feature/presenters/ChatPresenter.h"
-#include "feature/conversations/GroupMentions.h"
+#include "messaging/GroupMentions.h"
 #include "gui/chat/ChatMenus.h"
 #include "gui/chat/ChatScreenState.h"
 

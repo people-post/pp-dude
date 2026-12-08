@@ -1,9 +1,9 @@
 #pragma once
 
-#include "feature/calls/CallStack.h"
+#include "calls/hub/CallStack.h"
 #include "feature/product/ProductMesh.h"
 #include "feature/product/SessionParticipant.h"
-#include "common/thread/ThreadTypes.h"
+#include "conversation/types/ThreadTypes.h"
 
 #include <string>
 #include <vector>

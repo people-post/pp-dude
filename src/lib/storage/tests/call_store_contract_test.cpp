@@ -1,5 +1,5 @@
 // Calls' store ports (CR024): one contract, run against the SQLite stores and the in-memory ones calls' tests use.
-#include "lib/calls/testing/InMemoryCallStores.h"
+#include "calls/testing/InMemoryCallStores.h"
 #include "lib/storage/SqliteCallMediaKeyStore.h"
 #include "lib/storage/SqliteCallSessionStore.h"
 

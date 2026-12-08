@@ -353,8 +353,26 @@ enum class TypedBlobStatus : uint8_t;
 struct TypedRead;
 } // namespace pp::core
 
+namespace pp::content {}
+namespace pp::delivery {}
+namespace pp::pricing {}
+namespace pp::conversation {}
+namespace pp::account {}
+namespace pp::messaging {}
+namespace pp::media {}
+namespace pp::live {}
+namespace pp::calls {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::calls;        // pp-cpp-comms (CR030)
+using namespace ::pp::live;         // pp-cpp-comms (CR030)
+using namespace ::pp::media;        // pp-cpp-comms (CR030)
+using namespace ::pp::messaging;    // pp-cpp-comms (CR030)
+using namespace ::pp::account;      // pp-cpp-comms (CR030)
+using namespace ::pp::conversation; // pp-cpp-comms (CR030)
+using namespace ::pp::pricing;      // pp-cpp-comms (CR030)
+using namespace ::pp::delivery;     // pp-cpp-comms (CR030)
+using namespace ::pp::content;      // pp-cpp-comms (CR030)
 
 // `using namespace` does not make `pbr::Name`. These do, until a module moves (CS006).
 namespace Err = ::pp::core::Err;

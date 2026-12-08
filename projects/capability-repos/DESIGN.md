@@ -75,18 +75,19 @@ Each in `capabilities/<name>/src/` (CR022), its paths mirroring `src/`; pp-cpp-c
 | base | pp-cpp-core | — | mechanisms every capability uses (rule 1) |
 | product | pp-cpp-core | base | the apps' shared product base; only apps include it (CR015, CR028) |
 | people | pp-cpp-core | base | identity: keys, cards, contacts, devices, the locker format (CR008) |
+| payment | pp-cpp-core | base, people | payment promises every paid service uses (pp-cpp-core v2.5.0; CR030) |
 | net | pp-cpp-core | base, people | the backend client: registration, directory, blobs, push — deployment-specific (CR008) |
 | node | pp-cpp-core | base, people, net | node services and roles; reaches messaging and calls only through ports the app wires |
-| content | `capabilities/content` | base, people, net | records plane: the file reference, the content store, the attachment cipher, relay files (CR029 move 1) |
+| content | `modules/content` (`pp::content`, CR030) | base, people, net | records plane: the file reference, the content store, the attachment cipher, relay files (CR029 move 1) |
 | social | `capabilities/social` | base, people | posts (CR009, amended by CR029); never above messaging |
-| delivery | `capabilities/delivery` | base, people, net, content | sessions, envelopes and codecs, the control lane, the outbox, the relay's message client, the records they carry and the narrow ports it keeps them through (CR020; the threads are the conversation's, CR029 move 3) |
-| pricing | `capabilities/pricing` | base, people, net, content, delivery | initiation pricing and payment promises, for messages and calls (CR020) |
-| account | `capabilities/account` | base, people, net, content, delivery | our own account, the people we know, registrations with providers (CR029 move 2c) |
-| conversation | `capabilities/conversation` | base, people, net, content, delivery, pricing | the threads and their store ports, membership, thread-bound keys, admission (CR029 move 3); next the receive pipeline's steps (3d) and calls' resolution (3e) |
+| delivery | `modules/delivery` (`pp::delivery`, CR030) | base, people, net, content | sessions, envelopes and codecs, the control lane, the outbox, the relay's message client, the records they carry and the narrow ports it keeps them through (CR020; the threads are the conversation's, CR029 move 3) |
+| pricing | `modules/pricing` (`pp::pricing`, CR030) | base, people, payment, net, content, delivery | initiation pricing and the control families payment promises ride (the promise is pp-cpp-core's `payment`), for messages and calls (CR020) |
+| account | `modules/account` (`pp::account`, CR030) | base, people, net, content, delivery | our own account, the people we know, registrations with providers (CR029 move 2c) |
+| conversation | `modules/conversation` (`pp::conversation`, CR030) | base, people, payment, net, content, delivery, pricing | the threads and their store ports, membership, thread-bound keys, admission (CR029 move 3); next the receive pipeline's steps (3d) and calls' resolution (3e) |
 | media | `capabilities/media` | base | devices, hardware codecs, the media engine (CR023 step 2) |
 | live | `capabilities/live` | base, people, net, media | the media session calls and broadcast share (CR029 move 4): the leg's health and wire names, the relay stream id, the media sessions' owner (`common/live`), the media key wrap, the direct leg's logic and codec and the pure session logic — seat, path policy, planners' decisions, the hop's key ring (`lib/live`, 4b, 4c), the roles and their relay seat (`LiveSession`, 4d), the media legs on the mesh (`domain/transport`, 4b); never the conversation; uses only the base and media so far (and the mesh and Amp) |
-| messaging | `capabilities/messaging` | base, people, net, content, delivery, pricing, conversation, account, media | chat: the stores' ports, inbox, a group's chat, attachments' policy, history, the conversations hub, voice messages |
-| calls | `capabilities/calls` | base, people, net, content, delivery, pricing, conversation, media, live | delivery carries call signaling; call history reaches the threads through the conversation's ports (CR020, CR029 move 3) |
+| messaging | `modules/messaging` (`pp::messaging`, CR030) | base, people, payment, net, content, delivery, pricing, conversation, account, media | chat: the stores' ports, inbox, a group's chat, attachments' policy, history, the conversations hub, voice messages |
+| calls | `capabilities/calls` | base, people, payment, net, content, delivery, pricing, conversation, media, live | delivery carries call signaling; call history reaches the threads through the conversation's ports (CR020, CR029 move 3) |
 | broadcast | `capabilities/broadcast` | base, people, net, content, delivery, media, live | on the live session, not on calls (move 4a); calls never names broadcast |
 | relay | pp-node | base, people, net | the message relay, an add-on only pp-node-plus links (node-relay NR001) |
 | ledger | pp-node | base | pp-node's ledger role (CR027) |

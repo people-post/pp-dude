@@ -3,6 +3,7 @@
 # Capabilities ship ideas and in-memory stores; only the app links this.
 pp_browser_add_lib_library(pp_lib_storage
   SOURCES
+    ConversationSummaryCodec.cpp
     ProfileStorage.cpp
     SqliteCallMediaKeyStore.cpp
     SqliteCallSessionStore.cpp
@@ -22,13 +23,16 @@ pp_browser_add_lib_library(pp_lib_storage
     SqliteThreadMentionsStore.cpp
     SqliteThreadSchema.cpp
     SqliteThreadStore.cpp
+    SyncStateCodec.cpp
+    TranscriptBodyCodec.cpp
+    TranscriptCipher.cpp
   PUBLIC_LIBS
-    pp_lib_conversation
-    pp_lib_messaging
-    pp_lib_calls
+    pp_conversation
+    pp_messaging
+    pp_calls
     pp_lib_posts
-    pp_lib_content
-    pp_lib_delivery
+    pp_content
+    pp_delivery
     pp_core_crypto
     pp_core_error
     sodium

@@ -42,7 +42,7 @@ PHASES and in git.
    `ToMediaRelayAttachRequest`, in `domain/transport`): calls' group attach, the broadcaster's and the viewer's build
    their requests with it, field for field as before (pinned by their workflow tests). **Move 4 is done.**
    Follow-ups (PHASES § P5): the split of calls' hop and direct data paths (`CallHopPath`, `CallDirectPath`, about
-   8000 lines, behind new ports) with its own design — [live-sessions](../live-sessions/README.md) (accepted
+   8000 lines, behind new ports) with its own design — [live-sessions](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/README.md) (accepted
    2026-12-01, in progress: S0's fixes and S1 done, S2 the simulator and the pins next).
 5. **Next in CR029: move 6, the `publication` capability** (the author feed, announcements scoped to the account,
    audience replies; posts and broadcast on it) — when posts need announcements, not before.

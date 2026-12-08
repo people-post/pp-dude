@@ -1,7 +1,7 @@
 #include "feature/broadcast/BroadcastHub.h"
 #include "feature/broadcast/BroadcastViewerWorkflow.h"
 
-#include "lib/media/VideoCodecUnavailable.h"
+#include "media/VideoCodecUnavailable.h"
 #include "mesh/l4/shared/MediaFrame.h"
 #include "lib/broadcast/BroadcastJoinTicket.h"
 #include "lib/broadcast/BroadcastMedia.h"
@@ -10,7 +10,7 @@
 #include "feature/broadcast/tests/broadcast_test_fakes.h"
 
 #include "common/runtime/AppRuntime.h"
-#include "common/live/MediaSessionsOwner.h"
+#include "live/types/MediaSessionsOwner.h"
 #include "common/runtime/OwnerOutbox.h"
 #include "common/PbrCompat.h"
 #include "common/MeshAlias.h"

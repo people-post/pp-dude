@@ -1,8 +1,8 @@
 #include "gui/chat/VoiceComposer.h"
 #include "feature/presenters/VoiceSendQueue.h"
-#include "lib/voice/VoiceSupport.h"
+#include "messaging/voice/VoiceSupport.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/voice/tests/voice_test_support.h"
+#include "messaging/testing/voice_test_support.h"
 
 #include <gtest/gtest.h>
 

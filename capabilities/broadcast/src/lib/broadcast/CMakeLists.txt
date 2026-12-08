@@ -17,9 +17,9 @@ pp_browser_add_lib_library(pp_lib_broadcast
     PeerAnnounceRpcCodec.cpp
   PUBLIC_LIBS
     pp_core_people_types
-    pp_delivery_common
-    pp_live_common
-    pp_lib_live
+    pp_delivery_types
+    pp_live_types
+    pp_live
     pp_core_error
     pp_core_crypto
     sodium)

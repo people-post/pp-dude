@@ -77,7 +77,9 @@ TEST(AccountSyncPageTest, TheSpinnerIsAnimatedAndColouredInBothThemes) {
 
 TEST(AccountSyncPageTest, TheBothModelsBindTheTwoFlags) {
   for (const char* source : {"src/gui/contacts/ContactsController.cpp", "src/gui/chat/ChatDataModel.cpp"}) {
-    std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / source);
+    std::ifstream in(
+        std::filesystem::path(std::string(source).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) /
+        source);
     std::stringstream buffer;
     buffer << in.rdbuf();
     const std::string text = buffer.str();
@@ -87,7 +89,9 @@ TEST(AccountSyncPageTest, TheBothModelsBindTheTwoFlags) {
 }
 
 std::string ReadSource(const std::string& relative) {
-  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / relative);
+  std::ifstream in(
+      std::filesystem::path(std::string(relative).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) /
+      relative);
   std::stringstream buffer;
   buffer << in.rdbuf();
   return buffer.str();
@@ -105,8 +109,8 @@ std::string FunctionBody(const std::string& source, const std::string& signature
 // for it forever; one that only cannot run yet (messaging not up) reports nothing and stays pending. The locker's
 // publish is our own account's (OwnAccount, CR029 2c); the hub forwards its result.
 TEST(AccountSyncPageTest, TheHubReportsASyncThatCanNeverRunAndTheAppEndsTheIndicator) {
-  const std::string account = FunctionBody(ReadSource("capabilities/account/src/feature/account/OwnAccount.cpp"),
-                                           "void OwnAccount::PublishAccountLockerSoon() {");
+  const std::string account =
+      FunctionBody(ReadSource("modules/account/hub/OwnAccount.cpp"), "void OwnAccount::PublishAccountLockerSoon() {");
   ASSERT_FALSE(account.empty());
   const size_t impossible = account.find("LockerSyncImpossible(");
   ASSERT_NE(impossible, std::string::npos);

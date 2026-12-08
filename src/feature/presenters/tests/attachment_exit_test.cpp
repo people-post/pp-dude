@@ -7,7 +7,7 @@
 #include "common/Utilities.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "foundation/platform/SavedFileCopy.h"
-#include "lib/messaging/AttachmentCache.h"
+#include "messaging/AttachmentCache.h"
 
 #include <gtest/gtest.h>
 

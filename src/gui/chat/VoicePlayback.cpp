@@ -4,8 +4,8 @@
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
 #include "gui/chat/VoiceBubble.h"
-#include "lib/voice/VoiceAudioSession.h"
-#include "lib/voice/VoiceFile.h"
+#include "messaging/voice/VoiceAudioSession.h"
+#include "messaging/voice/VoiceFile.h"
 
 #include <ui/dom/Element.h>
 #include <ui/dom/ElementDocument.h>

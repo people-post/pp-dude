@@ -1,6 +1,5 @@
-#include "lib/conversation/E2eIngestClassifier.h"
 #include "lib/storage/SqliteThreadStore.h"
-#include "lib/messaging/SyncStateCodec.h"
+#include "lib/storage/SyncStateCodec.h"
 
 #include <filesystem>
 #include <gtest/gtest.h>
@@ -58,23 +57,4 @@ TEST(V6PipelineTest, ClearHistorySetsHistoryFloorToLoadedMax) {
   EXPECT_EQ(state->history_floor_seq, 3u);
   EXPECT_EQ(state->contiguous_peer_seq, 0u);
   EXPECT_EQ(state->loaded_max_seq, 0u);
-}
-
-TEST(V6PipelineTest, BelowFloorInboundDiscardedByClassifier) {
-  using namespace pbr;
-
-  PeerSyncState state = DefaultPeerSyncState();
-  state.history_floor_seq = 10;
-  state.contiguous_peer_seq = 10;
-
-  IngestClassifierInput input;
-  input.sender_seq = 8;
-  input.session_epoch = 1;
-  input.message_id = "old-msg";
-  input.chat_target_epoch = 1;
-  input.sync_state = state;
-
-  ReplayWindow window(32);
-  const IngestClassifierResult result = E2eIngestClassifier::Classify(input, window);
-  EXPECT_EQ(result.decision, IngestDecision::SilentDiscard);
 }

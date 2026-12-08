@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/thread/ThreadTypes.h"
+#include "conversation/types/ThreadTypes.h"
 #include "gui/chat/ChatScreenState.h"
 
 #include <ui/base/Types.h>

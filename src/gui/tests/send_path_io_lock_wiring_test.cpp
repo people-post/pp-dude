@@ -43,28 +43,28 @@ void ExpectOnlyPublishedReads(const std::string& body, const std::string& where)
 }
 
 TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsWhatTheLanePublished) {
-  const std::string caps = std::string(PP_SOURCE_DIR) + "/capabilities/";
   for (const auto& [file, function] : {
-           std::pair<const char*, const char*>{"messaging/src/domain/attachments/AmpChatBlobTransport.cpp",
+           std::pair<const char*, const char*>{"modules/messaging/attachments/AmpChatBlobTransport.cpp",
                                                "bool AmpChatBlobTransport::IsPeerReachable("},
-           {"messaging/src/feature/conversations/AmpChatHistoryTransport.cpp",
-            "bool AmpChatHistoryTransport::IsPeerReachable("},
-           {"broadcast/src/feature/broadcast/AmpBroadcastTransport.cpp",
+           {"modules/messaging/hub/AmpChatHistoryTransport.cpp", "bool AmpChatHistoryTransport::IsPeerReachable("},
+           {"capabilities/broadcast/src/feature/broadcast/AmpBroadcastTransport.cpp",
             "bool AmpBroadcastTransport::IsPeerReachable("},
-           {"broadcast/src/feature/broadcast/AmpPeerAnnounceTransport.cpp",
+           {"capabilities/broadcast/src/feature/broadcast/AmpPeerAnnounceTransport.cpp",
             "bool AmpPeerAnnounceTransport::IsPeerReachable("},
-           {"broadcast/src/feature/broadcast/AmpBroadcastRpcClient.cpp", "bool IsPeerReachable(const State& state"},
-           {"delivery/src/domain/delivery/AmpDirectChatTransport.cpp",
-            "std::string AmpDirectChatTransport::ReachableKey("},
-           {"delivery/src/domain/delivery/AmpDirectChatTransport.cpp", "bool AmpDirectChatTransport::IsPeerConnected("},
+           {"capabilities/broadcast/src/feature/broadcast/AmpBroadcastRpcClient.cpp",
+            "bool IsPeerReachable(const State& state"},
+           {"modules/delivery/AmpDirectChatTransport.cpp", "std::string AmpDirectChatTransport::ReachableKey("},
+           {"modules/delivery/AmpDirectChatTransport.cpp", "bool AmpDirectChatTransport::IsPeerConnected("},
        }) {
-    ExpectOnlyPublishedReads(Body(ReadFile(caps + file), function), function);
+    // The comms modules are read from pp-cpp-comms' pinned checkout, broadcast from this tree.
+    const std::string root = std::string(file).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR;
+    ExpectOnlyPublishedReads(Body(ReadFile(root + "/" + file), function), function);
   }
 }
 
 TEST(SendPathIoLockWiringTest, ACallsMediaFramesArePostedToTheLane) {
   const std::string body =
-      Body(ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/live/src/domain/transport/LiveLinkCoordinator.cpp"),
+      Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/live/transport/LiveLinkCoordinator.cpp"),
            "Roe<void> LiveLinkCoordinator::SendMedia(");
   ASSERT_FALSE(body.empty()) << "SendMedia not found";
   EXPECT_NE(body.find("frame_poster.Post(runtime_,"), std::string::npos) << "posted, at most so many waiting";
@@ -73,7 +73,7 @@ TEST(SendPathIoLockWiringTest, ACallsMediaFramesArePostedToTheLane) {
 
 TEST(SendPathIoLockWiringTest, TheHubTakesNoIoLock) {
   const std::string source =
-      ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/messaging/src/feature/conversations/ConversationsHub.cpp");
+      ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/messaging/hub/ConversationsHub.cpp");
   ASSERT_FALSE(source.empty());
   EXPECT_EQ(source.find("WithIoLock"), std::string::npos) << "the warm-mark clear is posted";
 }
@@ -81,18 +81,18 @@ TEST(SendPathIoLockWiringTest, TheHubTakesNoIoLock) {
 TEST(SendPathIoLockWiringTest, NobodyDrivesTheLaneByHand) {
   // Pump() from a thread that is not the lane's driver takes the io lock, waits for the turn, then is refused.
   const std::string calls =
-      ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/live/src/domain/transport/LiveLinkCoordinator.cpp");
+      ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/live/transport/LiveLinkCoordinator.cpp");
   ASSERT_FALSE(calls.empty());
   EXPECT_EQ(calls.find("runtime_.Pump()"), std::string::npos) << "a post wakes the pump";
   const std::string hub =
-      ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/messaging/src/feature/conversations/ConversationsHub.cpp");
+      ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/messaging/hub/ConversationsHub.cpp");
   EXPECT_EQ(hub.find("AmpDht()->Tick()"), std::string::npos) << "the DHT ticks on the lane (MeshHost's io tick)";
 }
 
 TEST(SendPathIoLockWiringTest, ACallsCountersReadThePublishedStats) {
   // Read after every task of the calls owner (CallStack's after-task hook): never under the io lock.
   const std::string body =
-      Body(ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/live/src/domain/transport/LiveLinkCoordinator.cpp"),
+      Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/live/transport/LiveLinkCoordinator.cpp"),
            "LiveLinkCounters LiveLinkCoordinator::ActiveLinkCounters() const {");
   ASSERT_FALSE(body.empty()) << "ActiveLinkCounters not found";
   EXPECT_NE(body.find("runtime_.PublishedConnectionStats("), std::string::npos);
@@ -101,9 +101,8 @@ TEST(SendPathIoLockWiringTest, ACallsCountersReadThePublishedStats) {
 
 TEST(SendPathIoLockWiringTest, AContactsRegistrationReadsThePublishedAddress) {
   // RegisterContactEndpoints runs from the UI thread (after a reachability update) and per contact.
-  const std::string body =
-      Body(ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/delivery/src/feature/delivery/PeerAccess.cpp"),
-           "void PeerAccess::RegisterContactEndpoints(");
+  const std::string body = Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/delivery/hub/PeerAccess.cpp"),
+                                "void PeerAccess::RegisterContactEndpoints(");
   ASSERT_FALSE(body.empty()) << "RegisterContactEndpoints not found";
   EXPECT_NE(body.find("PublishedPreferredMultiaddr("), std::string::npos);
   EXPECT_EQ(body.find("->PreferredMultiaddr("), std::string::npos) << "the live read takes the io lock";
@@ -118,7 +117,7 @@ TEST(SendPathIoLockWiringTest, DebugBuildsLogWhatStillWaitsForTheLane) {
   EXPECT_LT(app.rfind("#if !defined(NDEBUG)", installed), installed) << "Debug builds only";
   EXPECT_NE(app.find("IoLaneMutex::SetOffLaneReporter(nullptr)"), std::string::npos) << "cleared at teardown";
   const std::string leg =
-      Body(ReadFile(std::string(PP_SOURCE_DIR) + "/capabilities/live/src/domain/transport/LiveLinkCoordinator.cpp"),
+      Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/live/transport/LiveLinkCoordinator.cpp"),
            "LiveLinkId LiveLinkCoordinator::StartLink(");
   EXPECT_NE(leg.find("IoLaneMutex::SetupScope leg_start;"), std::string::npos);
 }

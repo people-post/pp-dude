@@ -2,7 +2,7 @@
 
 #include "common/CivilTime.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/messaging/AiThreadTitle.h"
+#include "messaging/AiThreadTitle.h"
 
 #include <cstddef>
 #include <cstdint>

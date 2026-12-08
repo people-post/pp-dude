@@ -1,11 +1,11 @@
 #pragma once
 
-#include "common/live/LiveHealth.h"
+#include "live/types/LiveHealth.h"
 #include "feature/presenters/CallConnectStory.h"
 #include "feature/presenters/CallMediaHintClock.h"
 #include "feature/presenters/CallReconnectCapsule.h"
-#include "lib/calls/CallLifecycleTypes.h"
-#include "lib/calls/CallScreen.h"
+#include "calls/types/CallLifecycleTypes.h"
+#include "calls/CallScreen.h"
 
 #include <cstdint>
 #include <map>

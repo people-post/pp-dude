@@ -2,8 +2,8 @@
 
 #include "feature/ai/AgentSession.h"
 #include "feature/ai/AgentUiPorts.h"
-#include "feature/conversations/ConversationsFacade.h"
-#include "lib/messaging/AiImageRef.h"
+#include "messaging/hub/ConversationsFacade.h"
+#include "messaging/types/AiImageRef.h"
 #include "foundation/data/Config.h"
 #include "gui/chat/AgentBusyRules.h"
 #include "gui/chat/ChatScreenState.h"
@@ -17,7 +17,7 @@
 #include "lib/ai/MarkdownToRml.h"
 #include "lib/ai/StructuredTextParser.h"
 #include "lib/ai/TurnPlan.h"
-#include "lib/messaging/AtAiParser.h"
+#include "messaging/AtAiParser.h"
 #include "common/Module.h"
 
 #include <chrono>

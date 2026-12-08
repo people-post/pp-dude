@@ -4,7 +4,7 @@
 committed here, never fetched at configure time, and every copy is in the manifest [`UPSTREAM.json`](UPSTREAM.json) —
 one entry per dependency with its `path`, `version`, `license`, upstream (`repository` + `tag` + `commit`, or
 `source`) and how it is imported. A capability folder holds no vendored code; one that needs a library links its
-target from here (media: Opus) or from a pinned people-post library (below).
+target from here or from a pinned people-post library (below); Opus, media's, is pp-cpp-comms'.
 
 Built via `add_subdirectory` from [`cmake/dependencies.cmake`](../cmake/dependencies.cmake). curl, zlib and
 googletest are [pp-cpp-core](https://github.com/people-post/pp-cpp-core)'s (CR027): vendored there, beside the
@@ -15,11 +15,10 @@ capabilities that use them, and built from its pin (`cmake/PpCore.cmake`, its `c
 | Directory | Upstream | Version | License | Used by |
 |-----------|----------|---------|---------|---------|
 | `sqlite/` | [SQLite amalgamation](https://www.sqlite.org/download.html) `3530300` | 3.53.3 | Public domain | The app's storage (`src/lib/storage`) |
-| `opus/` | [xiph/opus](https://github.com/xiph/opus) `v1.5.2` | 1.5.2 | BSD-3-Clause | media (call and voice-message audio) |
 | `qrcodegen/` | [nayuki/QR-Code-generator](https://github.com/nayuki/QR-Code-generator) `v1.8.0` (C++ only) | 1.8.0 | MIT | Invite QR codes |
 | `quirc/` | [dlbeer/quirc](https://github.com/dlbeer/quirc) `v1.2` (`lib/` only) | 1.2 | ISC | QR scanning (`src/lib/scan`) |
 
-Imported by [`scripts/vendor/vendor_import.sh`](../scripts/vendor/vendor_import.sh) (SQLite, Opus, qrcodegen) and
+Imported by [`scripts/vendor/vendor_import.sh`](../scripts/vendor/vendor_import.sh) (SQLite, qrcodegen) and
 [`quirc_import.sh`](../scripts/vendor/quirc_import.sh). The scripts refresh an
 entry's upstream fields in the manifest and keep the rest; bump its `version` with the tag.
 

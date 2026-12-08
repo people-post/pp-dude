@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/live/LiveHealth.h"
+#include "live/types/LiveHealth.h"
 
 namespace pbr {
 

@@ -3,7 +3,7 @@
 #include "common/Utilities.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
-#include "lib/conversation/GroupRosterVersion.h"
+#include "conversation/types/GroupRosterVersion.h"
 #include "gui/shell/DataModelHost.h"
 #include "lib/ui/ContextMenuHost.h"
 

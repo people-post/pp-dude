@@ -7,9 +7,9 @@
 #include "gui/chat/TranscriptRml.h"
 #include "gui/shell/DataModelHost.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/delivery/ChatPayloadCodec.h"
-#include "lib/messaging/AttachmentCache.h"
-#include "lib/messaging/TranscriptAssembly.h"
+#include "delivery/ChatPayloadCodec.h"
+#include "messaging/AttachmentCache.h"
+#include "messaging/TranscriptAssembly.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -47,7 +47,7 @@ TranscriptRow PictureRow(const std::string& id, const uint8_t hash_byte = 1) {
 
 TranscriptAttachmentView ReadyView() {
   TranscriptAttachmentView view;
-  view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+  view.state = AttachmentDownloadState::Ready;
   view.inline_image_ok = true;
   view.image_width = 3024;
   view.image_height = 4032;

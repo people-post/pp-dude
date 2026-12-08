@@ -43,7 +43,8 @@ std::optional<std::string> FunctionBody(const std::string& source, const std::st
 }
 
 std::string Body(const std::string& file, const std::string& signature) {
-  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/" + file);
+  const std::string source = ReadFile(
+      std::string(std::string(file).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) + "/" + file);
   EXPECT_FALSE(source.empty()) << file << " not found under PP_SOURCE_DIR";
   const auto body = FunctionBody(source, signature);
   EXPECT_TRUE(body.has_value()) << signature << " not found in " << file;
@@ -108,7 +109,7 @@ TEST(ChatPictureWiringTest, ATapOpensTheFullPictureFoundFromTheMessage) {
   EXPECT_NE(open.find("[path = *path,"), std::string::npos) << "what is opened is the path looked up for the message";
 
   // That path is the message's own view (made from its stored bytes when missing), never its preview.
-  const char* facade = "capabilities/messaging/src/feature/conversations/ConversationsFacade.cpp";
+  const char* facade = "modules/messaging/hub/ConversationsFacade.cpp";
   const std::string local =
       Body(facade, "std::optional<std::string> ConversationsFacade::AttachmentLocalPathForMessage(");
   EXPECT_NE(local.find("AttachmentLocalPath(hub_.ProfileDataDir(), thread_id, fields->content_hash"),

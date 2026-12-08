@@ -51,6 +51,11 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
   mesh_node_reputation.json # mesh nodes and operators this profile demoted for a contradicted claim (N032; schema_version 1; demoted_until_ms / last_strike_ms / strikes); local only, never sent
   mesh_last_good_relays.json # relays that last carried this device's circuits (call-path-resilience K015; schema_version 1; relays: ≤3 PeerIds, most recent first);
                             # plaintext like the directory cache — read at mesh start, before any PIN unlock; local only, never sent; optional
+  provider_receipts.json    # the account's provider receipts (pp-specs PROVIDER_RECEIPT.md; pp-cpp-core ProviderReceipts): {schema_version: 1, receipts: [{receipt
+                            # (the receipt JSON as its registrar signed it), registrar (where it is renewed: a relay's base URL or a node relay's key),
+                            # retry_at_ms? (the registrar could not sign: not asked before then)}]}, one per provider, at most 64; kept from a registration's answer,
+                            # renewed with two days left, dropped when it ends or its provider revokes the account; plaintext (not a credential: a request is still
+                            # the account's signed call); a newer schema_version is refused and never written
   our_relays.json           # My relays (multi-relay R3, MR006, MR008, SIGNED_FORMATS § 3.3): {schema_version: 3, relays: [{origin, relay_id? (`relay:…`, the relay id its address names: its relay link's,
                             # the build's / config's for the org's relay, our own card's on a linked device; absent only for a developer build's bare origin, or the org's
                             # in a build that names none; one that is not a relay id drops the entry), registration: {state registered|failed|not_registered|expired|unknown,
@@ -60,7 +65,10 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # cursors (the card already names these relays); written atomically on every change and every registration answer
   our_node_relays.json      # Our node relays (node-relay NR4 step 5; relays with no https:// address, reached over Amp, never preferred):
                             # {schema_version: 1, relays: [{relay_id (`relay:…`), peer_id (the PeerId Amp dials), addrs (at most 4 multiaddrs, each ending /p2p/<peer_id>),
-                            # owner? (the account its certificate names), certificate_b64 (as last accepted), registration: {as our_relays.json's}}]}; at most 4 (the card's
+                            # owner? (the account its certificate names), certificate_b64 (as last accepted), registration: {as our_relays.json's}, invites? (ours: [{invitee_account_id,
+                            # issued_at, expires_at, confirmed, sent_at}], ACCOUNT_CARD § Relay invites)}], received_invites? ([{invite, link}]: others' to us,
+                            # pending or the admission of a relay added from one), delivery? ("all"; absent: first —
+                            # how contacts deliver to us, NR009, the person's choice, on our card)}; at most 4 (the card's
                             # amp_relays bound); absent: none. Added by the relay's link (pp-specs contracts/relay/LINK.md) after its certificate is checked over Amp; a newer
                             # schema_version is left alone and never written
   preferences.json

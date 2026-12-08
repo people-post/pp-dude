@@ -11,7 +11,10 @@ namespace pbr {
 namespace {
 
 std::string ReadFile(const std::string& relative) {
-  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / relative, std::ios::binary);
+  std::ifstream in(
+      std::filesystem::path(std::string(relative).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) /
+          relative,
+      std::ios::binary);
   std::stringstream text;
   text << in.rdbuf();
   return text.str();
@@ -21,7 +24,7 @@ std::string ReadFile(const std::string& relative) {
 
 // The tone's lease release still closes its endpoint on the lane first; the diagnostic call comes after it.
 TEST(CallAudioDiagnosticsTest, TheLeaseReleaseStillUnholdsAndClosesBeforeItLogs) {
-  const std::string text = ReadFile("capabilities/media/src/lib/media/MediaDeviceArbiter.cpp");
+  const std::string text = ReadFile("modules/media/MediaDeviceArbiter.cpp");
   const size_t unhold = text.find("live->Unhold(id);");
   const size_t close = text.find("closing.reset();", unhold);
   const size_t note = text.find("AudioSession::NoteToneStreamClosed", unhold);

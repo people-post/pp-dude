@@ -4,18 +4,18 @@
 #include <chrono>
 
 #include "foundation/i18n/LocalizationService.h"
-#include "lib/media/AudioSession.h"
-#include "lib/live/LiveAdaptation.h"
-#include "lib/media/IMediaView.h"
-#include "lib/media/CameraCaptureOrientation.h"
-#include "lib/media/DeviceVitals.h"
-#include "lib/media/ThreadCpu.h"
+#include "media/AudioSession.h"
+#include "live/LiveAdaptation.h"
+#include "media/types/IMediaView.h"
+#include "media/CameraCaptureOrientation.h"
+#include "media/DeviceVitals.h"
+#include "media/ThreadCpu.h"
 #include "gui/UiFrameStats.h"
 #include "gui/shell/ShellBaseHide.h"
-#include "common/live/LiveHealth.h"
-#include "lib/calls/CallTypes.h"
-#include "lib/calls/CallHopAttachLogic.h"
-#include "lib/calls/CallScreen.h"
+#include "live/types/LiveHealth.h"
+#include "calls/CallTypes.h"
+#include "calls/CallHopAttachLogic.h"
+#include "calls/CallScreen.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/ContactTypes.h"
 #include "core/runtime/AppLifecycle.h"
@@ -42,22 +42,22 @@
 #include "feature/presenters/CallStepScroll.h"
 #include "feature/presenters/CallStoryList.h"
 #include "lib/ui/ShellTypes.h"
-#include "feature/calls/CallFunctionalPorts.h"
-#include "lib/calls/CallLifecycleTypes.h"
-#include "feature/calls/CallUiBackend.h"
+#include "calls/hub/CallFunctionalPorts.h"
+#include "calls/types/CallLifecycleTypes.h"
+#include "calls/hub/CallUiBackend.h"
 #include "gui/CallChromeSync.h"
 #include "gui/CallDemoScenes.h"
 #include "gui/chat/MessageTimeLabel.h"
 #include "core/product/DevTools.h"
 #include "gui/CallMetricsTracker.h"
 #include "lib/ui/CallConflictCopy.h"
-#include "lib/calls/CallMediaErrorText.h"
+#include "calls/CallMediaErrorText.h"
 #include "lib/ui/PaymentFeedback.h"
 #include "gui/contacts/PeoplePickerNotifyPorts.h"
 #include "CallVideoTileRenderer.h"
 #include "gui/UserFeedback.h"
 
-#include "lib/pricing/PricingTypes.h"
+#include "pricing/types/PricingTypes.h"
 
 #include "common/Utilities.h"
 
@@ -2345,7 +2345,7 @@ LiveDetailsCopy CallController::DetailsCopy(const CallMediaScreen& frame) const 
       copy.network_label += " · " + Tr("call.details.network.resend", {{"pct", pct}});
     }
   }
-  copy.call_id = presenter_.ActiveCallId();
+  copy.session_id = presenter_.ActiveCallId();
   copy.duration_heading = Tr("call.details.duration");
   copy.path_heading = Tr("call.details.path");
   copy.quality_heading = Tr("call.details.quality");
@@ -2354,6 +2354,7 @@ LiveDetailsCopy CallController::DetailsCopy(const CallMediaScreen& frame) const 
   copy.note_heading = Tr("call.details.note");
   copy.network_heading = Tr("call.details.network");
   copy.diagnostics_heading = Tr("call.details.diagnostics");
+  copy.session_heading = "call_id"; // the diagnostics' own label, as it always read
   return copy;
 }
 

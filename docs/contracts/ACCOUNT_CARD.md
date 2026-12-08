@@ -280,13 +280,23 @@ relay directory, and accepts it only for that `account_id`. Listed devices are h
   is only the inviter's word, as a card's is: it names whom the first send is for, never a pin of ours.
 
 - **Sharing:** the invite text (*Me → Profile → Invite*, and the share at the end of onboarding) ends
-  with the locator line, so pasting the whole message works.
+  with the card's text form, so pasting the whole message works. The QR page can also share the `.ppcard` file, which
+  carries this account's card.
+- **A card** (`pp-card-v1:` and `.ppcard`, pp-specs [CARD.md](https://github.com/people-post/pp-specs/blob/main/contracts/sharing/CARD.md),
+  cards step 5) is what this app writes, and what it reads wherever a locator is (`FindContactLocator`). The text form
+  is read first when the text holds both: its first `messaging` entry is the locator, the card's `name` its nickname
+  (a hint, as a locator's), its `device` hints its devices and its first `relay` hint its `relay`; a `node_relay` hint
+  is not kept. A `.ppcard` file is read the same way, and when its account card checks out the nickname shown is that
+  card's. A card with no `messaging` entry names no one to add, and a locator beside it is read instead. Adding asks
+  with the name and the Account ID's fingerprint. The app registers the `pp-card-v1` scheme and the `.ppcard`
+  extension beside the locator's scheme. The locator is still read, and no longer written: 1.1.0 reads the card
+  (the range rule; this writer ships in the release after it).
 - **Adding:** *Add contact* finds a locator anywhere in pasted text (`FindContactLocator`). The person is
   added at once under the locator's nickname; the card is fetched from the listed devices (each reached
   through the mesh if no link is up), then from the locator's `relay` (the card the account registered there,
   `GET /users/by-account`), then the directory. With neither answering the contact stays and
   the user is told they can write once a device is reachable; keys are then resolved as below.
-- **QR code:** *Me → Profile → QR code* shows the locator as a QR code on Mac, iOS and Android
+- **QR code:** *Me → Profile → QR code* shows the card's text form as a QR code on Mac, iOS and Android
   (`lib/ui/QrSvg`, vendored qrcodegen; dark on white whatever the theme).
 - **Link:** the locator is itself a URI, and the app registers its scheme `pp-browser-contact-v1` (iOS /
   macOS `CFBundleURLTypes`, an Android `VIEW` intent filter; a desktop launcher passes it as an argument).
@@ -359,7 +369,7 @@ card's when a device answered or a relay's card was kept, else the verified rela
 the verified relay row's. The toast says, in the plain *card* wording, what changed ("Got their latest card"), that it
 is already up to date, or that nothing could be reached or found; it names no source. What each relay answered is kept in memory for the contact page, which shows
 the preferred relay by host with its reachability at the last refresh (*Not known yet* before one asked it; *Mesh
-only* when the card lists no relay) ([`ContactRefreshWorkflow`](../../capabilities/account/src/feature/account/ContactRefreshWorkflow.h)).
+only* when the card lists no relay) ([`ContactRefreshWorkflow`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/account/hub/ContactRefreshWorkflow.h)).
 
 **Using the devices.** A send to an account goes over a live link to any device its kept card lists
 (`AmpDirectChatTransport::ReachableKey`); the contact's endpoint rows follow the card, so dials to those
@@ -458,6 +468,27 @@ When a grant arrives, the sends to its grantor that the stranger quota held back
 issues to each granted peer whose grant has less than **10 days** left. A blocked contact or a removed
 member is no longer granted: nothing is renewed, and the grant it holds runs out. A call's grant to someone
 who is neither is not renewed: asked for, it is sent again while it lasts, and then it runs out.
+
+### Relay invites
+
+A node relay (a `pp-node-plus` reached over Amp; pp-node node-relay NR008) admits an account only with an invite its
+owner signed (pp-specs `contracts/relay/NODE_RELAY_RECORDS.md` § Invite; the owner itself needs none). The owner's app
+gives them to contacts the person chooses ("Invite to my relay"), over the control lane, peer to peer
+(`RelayInvites`; family `relay_invite`):
+
+| `control_type` | `detail` | Meaning |
+|----------------|----------|---------|
+| `relay_invite` | `{ "invite": <the invite>, "link": "pp-relay-v1:…" }` | an invite to the receiver, with where its relay is (pp-specs `contracts/relay/LINK.md`) |
+| `relay_invite_ack` | `{ "relay_id", "issued_at" }` | the invitee kept the invite issued then |
+| `relay_invite_end` | `{ "relay_id" }` | the owner ended the invite: the invitee drops the relay |
+
+An invite is kept only when its sender is its provider (the relay's owner), it names the receiver and it verifies with
+the sender's account key; the newest per relay is kept, pending until the person adds the relay from it (then it is
+that relay's admission). Lane records of this family are read for 7 days. An invite lasts 90 days; the owner's sweep
+(the grants' schedule) renews one with less than 30 days left, sends again one not confirmed (at most daily), and
+revokes those of an invitee no longer a contact or blocked: the relay first (its signed `invite-revoke`; the invitee
+gets no new mail there, and what waits stays fetchable until it expires unless the owner chose to delete it), then the
+invitee (`relay_invite_end`). A revoke the relay did not take is tried again at the next sweep.
 
 **On a send.** The relay client attaches the recipient's grant when it is still usable (more than 10 min
 left). When the relay answers `grant_expired` or `invalid_grant`, the grant is dropped and asked for

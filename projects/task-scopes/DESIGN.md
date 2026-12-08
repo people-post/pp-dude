@@ -40,7 +40,7 @@ at the pinned tag **v1.4.0** (`cmake/PpCppCommon.cmake:19`) and the mesh in pp-c
 - **Owner runners already work the target way, on one thread.** `OwnerTasks` (`common:include/common/runtime/
   OwnerTasks.h:268`) is one object's posts and timers on an owner thread, all dropped with the object. A shared
   `Handle` outlives it and no-ops once it is closed (`common:src/runtime/OwnerTasks.cpp:16-47`). `CallsLoop`
-  (`capabilities/calls/src/feature/calls/CallsLoop.h:57`) and `BroadcastHub`
+  (`modules/calls/hub/CallsLoop.h:57`) and `BroadcastHub`
   (`capabilities/broadcast/src/feature/broadcast/BroadcastHub.h:120`) are built on it, and
   `scripts/check/check_owner_runners.sh:27-46` keeps posting inside the runners. That model covers the
   media-sessions thread only, and it lacks two things: a pool sequence, and a count of work in flight off the
@@ -48,7 +48,7 @@ at the pinned tag **v1.4.0** (`cmake/PpCppCommon.cmake:19`) and the mesh in pp-c
 
 ### 1.2 A representative owner: `ConversationsHub`
 
-All paths below are in `capabilities/messaging/src/feature/conversations/`.
+All paths below are in `modules/messaging/hub/`.
 
 - **It posts raw `this` 45 times.** The command
   `grep -nE "AppRuntime::(PostUI|PostWorker[A-Za-z]*|Schedule[A-Za-z]*)\(\s*\[this" ConversationsHub.cpp`
@@ -81,13 +81,13 @@ All paths below are in `capabilities/messaging/src/feature/conversations/`.
 
 ### 1.3 `CallStack`
 
-`CallStack` (`capabilities/calls/src/feature/calls/CallStack.cpp`) is already a runner on the media-sessions owner.
+`CallStack` (`modules/calls/hub/CallStack.cpp`) is already a runner on the media-sessions owner.
 Its lifecycle edges are `RunAndWait` (`:44-57`), and the loop closes last, on the owner (`:31-41`). Two parts still
 use global mechanisms:
 
 - `Shutdown` waits on the process-wide barrier `AppRuntime::DrainWorkersThenUI(2 s)` so that "LeaveCall /
   DeclineInvite workers" finish while the sessions live (`:785-799`). Those workers are delivery's
-  (`capabilities/delivery/src/domain/delivery/ControlLane.cpp:242`, which is bound to its own `Lifetime`, and
+  (`modules/delivery/ControlLane.cpp:242`, which is bound to its own `Lifetime`, and
   `DeliveryOutbox.cpp:138-140`, `:254-256`). The barrier waits for every owner's work, not only the calls'.
 - Its chrome refresh posts to UI through a separate `pp::Lifetime chrome_self_` (`CallStack.h:316`,
   `CallStack.cpp:752`).

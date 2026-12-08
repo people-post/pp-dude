@@ -11,7 +11,7 @@
 #include "crypto/PeerId.h"
 
 #include "core/people/types/DirectoryJson.h"
-#include "common/chat/ThreadChannel.h"
+#include "delivery/types/ThreadChannel.h"
 
 #include <gtest/gtest.h>
 #include <map>

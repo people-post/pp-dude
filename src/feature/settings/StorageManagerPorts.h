@@ -1,6 +1,6 @@
 #pragma once
 
-#include "domain/attachments/StoredAttachments.h"
+#include "messaging/attachments/StoredAttachments.h"
 
 #include <chrono>
 #include <cstdint>
@@ -10,9 +10,11 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
-namespace pbr {
-
+namespace pp::messaging {
 class IAudioFilePlayer;
+} // namespace pp::messaging
+
+namespace pbr {
 
 /** A chat's name as the chat list shows it, and the seed of its letter avatar. */
 struct StorageChatName {

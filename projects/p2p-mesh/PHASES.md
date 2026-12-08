@@ -69,7 +69,7 @@ Preferred order is **N015** as amended by **N017**: n1 → np → nr → nu → 
 
 ## n4-media-sm — `media_relay` attach SM (N026) — docs before code
 
-Pairs with calls [V033](../p2p-av-calls/DECISIONS.md#v033--transport-session-machines-not-host-wide-inbound-sm) / [SESSION_MACHINES.md](../p2p-av-calls/SESSION_MACHINES.md). Spec: [MEDIA_RELAY_ATTACH.md](MEDIA_RELAY_ATTACH.md). Prefer after call-media SM lands.
+Pairs with calls [V033](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v033--transport-session-machines-not-host-wide-inbound-sm) / [SESSION_MACHINES.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/SESSION_MACHINES.md). Spec: [MEDIA_RELAY_ATTACH.md](MEDIA_RELAY_ATTACH.md). Prefer after call-media SM lands.
 
 - [x] N026 + MEDIA_RELAY_ATTACH design doc
 - [x] Freeze with calls V033 s1; call-media s2a landed first
@@ -166,7 +166,7 @@ Pairs with stack [L3.5](https://github.com/people-post/pp-cpp-mesh/blob/main/doc
 
 ## nm — Mobile call-scoped listen (N025)
 
-**In progress.** Spec: [N025](DECISIONS.md#n025--mobile-call-scoped-listen-on-wi-fi-not-full-node). Call consumer: [V027](../p2p-av-calls/DECISIONS.md#v027--mobile-call-scoped-listen-on-wi-fi).
+**In progress.** Spec: [N025](DECISIONS.md#n025--mobile-call-scoped-listen-on-wi-fi-not-full-node). Call consumer: [V027](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v027--mobile-call-scoped-listen-on-wi-fi).
 
 - [x] ADR + DESIGN (N025 / V027)
 - [x] Wi‑Fi + foreground-call gating; start/stop ephemeral `host->listen`

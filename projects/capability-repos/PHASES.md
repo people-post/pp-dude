@@ -125,6 +125,19 @@ On demand, not on a schedule. Before it (CR012):
       packaging and node scripts (#832), pp-node's docs are its own (#835). Its versions are plain `vX.Y.Z`, continuing
       pp-browser's `pp-node/v10` line, on `release/X.Y`; pp-browser pins `vX.Y.Z-dev.N` tags on its main.
 - [ ] pp-node's first release (`v10.1.0-rc.1` on `release/10.1`), after its release settings.
+- [ ] **pp-cpp-comms, its preparation** ([CR030](DECISIONS.md#cr030--pp-cpp-comms-what-to-do-before-the-cut), proposed):
+  - [x] Payment promises and the provider receipt's client side to pp-cpp-core (v2.5.0, v2.6.0; #961).
+  - [x] 1, cleanups: messaging's storage leaks, stale comments, dead ties (#963).
+  - [x] 2, each library's text keys declared and checked (#963).
+  - [x] 3, `modules/<name>/` in `pp::<name>`: the records plane (content, delivery, pricing, conversation, account,
+        messaging; #963); the realtime plane (media, live, calls; in review: `refactor/comms-realtime`).
+  - [x] 3a, the interface: each module's `interface.txt`, checked in lint; app tests through the modules' test kits
+        and conformance suites; the allowlist empty (#964; media, live and calls in `refactor/comms-realtime`).
+  - [ ] 4, privacy policies, each decided first (the lane key and the chat tier before the rest).
+  - [x] 5, the cut: all nine modules; the live-session work waits for it (Hongwei, 2026-12-06).
+        [pp-cpp-comms](https://github.com/people-post/pp-cpp-comms) created 2026-12-06 (public, with the modules'
+        history); the realtime plane's projects and CALLS.md moved there (#968); pp-dude pins its v0.1.0 and its
+        `modules/` is gone (in review: `refactor/pin-comms`).
 
 ## P5 — Layers (CR029)
 
@@ -210,7 +223,7 @@ The two-axis model ([CR029](DECISIONS.md#cr029--two-axes-audience-layers-and-pla
         publisher and subscriber, a broadcaster a publisher, a viewer a subscriber; the workflow tests pin every field
         of each request, before and after (broadcast's feature links `pp_domain_transport`).
   - [ ] Follow-ups: the split of calls' hop and direct data paths (`CallHopPath`, `CallDirectPath`, about 8000 lines)
-        behind new ports — its own design, not part of move 4: [live-sessions](../live-sessions/README.md) (one
+        behind new ports — its own design, not part of move 4: [live-sessions](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/README.md) (one
         live-session engine in live; accepted 2026-12-01, in progress there).
 - [x] **Move 5, calls resolve their conversation through the conversation layer** (no wire change): with 3e
       (`ILiveSessionConversation`, `CallStackDeps::conversation`).

@@ -1,7 +1,7 @@
 #include "feature/product/BriefLlmTokenRenewal.h"
 
 #include "common/Utilities.h"
-#include "feature/delivery/RelayAccess.h"
+#include "delivery/hub/RelayAccess.h"
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/CryptoUtil.h"
 #include "core/error/AppError.h"

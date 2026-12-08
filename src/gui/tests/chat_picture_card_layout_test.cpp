@@ -3,8 +3,8 @@
 // file's own pixel size, as the engine reads it.
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/TranscriptRml.h"
-#include "lib/delivery/ChatPayloadCodec.h"
-#include "lib/messaging/TranscriptAssembly.h"
+#include "delivery/ChatPayloadCodec.h"
+#include "messaging/TranscriptAssembly.h"
 #include "gui/shell/DataModelHost.h"
 #include "foundation/i18n/LocalizationService.h"
 
@@ -168,7 +168,7 @@ TEST_F(ChatPictureCardLayoutTest, ThePictureFillsItsCardWhateverTheFileSizeKnowl
     TranscriptFacts facts;
     facts.attachment = [&](const ThreadMessage&) {
       TranscriptAttachmentView view;
-      view.state = AttachmentFetchWorkflow::DownloadState::Ready;
+      view.state = AttachmentDownloadState::Ready;
       view.local_path =
           std::string("/tmp/photo-") + c.name + ".jpg"; // one texture per case (the engine caches by source)
       view.inline_image_ok = true;

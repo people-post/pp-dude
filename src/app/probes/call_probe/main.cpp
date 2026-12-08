@@ -1,4 +1,4 @@
-#include "lib/live/LiveMobility.h"
+#include "live/LiveMobility.h"
 #include "app/probes/call_probe/ProductStackHarness.h"
 #include "core/crypto/CryptoUtil.h"
 #include "amp/L1/Clock.h"
@@ -8,20 +8,20 @@
 #include "amp/link/AdpMultiaddr.h"
 #include "amp/link/AmpStack.h"
 #include "amp/link/Types.h"
-#include "common/chat/RelayEnvelope.h"
+#include "delivery/types/RelayEnvelope.h"
 #include "mesh/l4/circuit/CircuitRelayTypes.h"
 #include "mesh/l4/circuit/client/AmpCircuitHopRegistry.h"
-#include "domain/transport/LiveLinkCoordinator.h"
-#include "domain/transport/MonotonicClock.h"
+#include "live/transport/LiveLinkCoordinator.h"
+#include "live/transport/MonotonicClock.h"
 #include "mesh/l4/circuit/client/CircuitClientCoordinator.h"
-#include "domain/transport/ILiveTransport.h"
+#include "live/types/ILiveTransport.h"
 #include "mesh/host/MeshPorts.h"
 #include "mesh/shared/AmpParkUntil.h"
-#include "lib/calls/CallTypes.h"
+#include "calls/CallTypes.h"
 #include "amp/link/PeerId.h"
 #include "crypto/PeerId.h"
-#include "domain/delivery/AmpDirectChatTransport.h"
-#include "common/chat/IDirectMessageClient.h"
+#include "delivery/AmpDirectChatTransport.h"
+#include "delivery/types/IDirectMessageClient.h"
 #include "common/Utilities.h"
 
 #include "common/Logger.h"
@@ -997,7 +997,7 @@ int RunAnswerer(const std::string& listen_ma, const std::string& call_id, const 
 
   media->SetInboundHandler(pbr::AnswerInline([&](pbr::LivePairConnectParams& params, pbr::LivePairCallbacks& cbs) {
     params.media_key = media_key;
-    params.call_id = call_id;
+    params.session_id = call_id;
     params.media_epoch = 1;
     params.offerer = false;
     cbs.on_connected = [&] {
@@ -1158,7 +1158,7 @@ int RunOfferer(const std::string& peer_ma, const std::string& call_id, int cycle
     std::atomic<bool> connected{false};
     pbr::LivePairConnectParams params;
     params.peer_key = peer_key;
-    params.call_id = call_id;
+    params.session_id = call_id;
     params.media_key = media_key;
     params.media_epoch = 1;
     params.offerer = true;

@@ -51,7 +51,7 @@ pp_browser_add_feature_library(pp_feature_presenters
     TwoFingerGesture.cpp
     VoiceSendQueue.cpp
   PUBLIC_LIBS
-    pp_feature_conversations
-    pp_feature_calls)
+    pp_messaging_hub
+    pp_calls_hub)
 
 pp_add_test_subdirectory(tests)

@@ -10,9 +10,11 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
-namespace pbr {
-
+namespace pp::conversation {
 class IThreadStore;
+} // namespace pp::conversation
+
+namespace pbr {
 
 /** Read-only agent turn chrome for chat UI binding. */
 struct AgentView {

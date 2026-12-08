@@ -29,7 +29,8 @@ std::string ReadFile(const std::string& path) {
 }
 
 std::string Source(const std::string& file) {
-  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/" + file);
+  const std::string source = ReadFile(
+      std::string(std::string(file).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) + "/" + file);
   EXPECT_FALSE(source.empty()) << file << " not found under PP_SOURCE_DIR";
   return source;
 }
@@ -48,7 +49,7 @@ bool Has(const std::string& text, const std::string& part) {
 }
 
 constexpr const char* kController = "src/gui/chat/ChatController.cpp";
-constexpr const char* kHub = "capabilities/messaging/src/feature/conversations/ConversationsHub.cpp";
+constexpr const char* kHub = "modules/messaging/hub/ConversationsHub.cpp";
 
 TEST(DownloadRingWiring, ProgressDrawsTheRingsAndTouchesNothingElse) {
   const std::string draw = Body(kController, "void ChatController::DrawDownloadProgress(");

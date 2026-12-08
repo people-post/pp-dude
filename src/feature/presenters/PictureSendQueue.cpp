@@ -2,7 +2,7 @@
 
 #include "core/error/AppError.h"
 #include "core/base/PathUtf8.h"
-#include "lib/messaging/AttachmentCache.h"
+#include "messaging/AttachmentCache.h"
 
 #include <algorithm>
 #include <atomic>

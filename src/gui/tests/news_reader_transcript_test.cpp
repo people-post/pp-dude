@@ -3,8 +3,7 @@
 // preview or unread count, stay in what the model is sent, and the list item stays read. A chat with a person never
 // gets a news item, whatever its text.
 #include "core/people/DirectoryShadowCache.h"
-#include "feature/conversations/InboxController.h"
-#include "feature/conversations/PeerDisplaySources.h"
+#include "messaging/testing/TranscriptHarness.h"
 #include "feature/presenters/NewsReader.h"
 #include "gui/chat/ChatAnswer.h"
 #include "gui/chat/TranscriptRml.h"
@@ -52,17 +51,12 @@ std::vector<std::string> Ids(const std::vector<MessageDisplayRow>& rows) {
 
 struct Inbox {
   explicit Inbox(const std::filesystem::path& dir)
-      : store(dir.string()),
-        contacts(dir.string()),
-        shadows(directory),
-        labels(contacts, PeerDisplaySourcesFrom(shadows)),
-        inbox(store, contacts, labels, &shadows) {}
+      : store(dir.string()), contacts(dir.string()), shadows(directory), inbox(store, contacts, shadows) {}
   SqliteThreadStore store;
   ContactsStore contacts;
   MockDirectoryClient directory;
   DirectoryShadowCache shadows;
-  PeerDisplayResolver labels;
-  InboxController inbox;
+  TranscriptHarness inbox;
 
   std::vector<MessageDisplayRow> Rows(const std::string& thread) {
     return RenderTranscript(inbox.BuildTranscript(thread, std::nullopt, std::nullopt), inbox.Facts());

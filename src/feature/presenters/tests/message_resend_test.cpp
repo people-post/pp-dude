@@ -5,14 +5,8 @@
 #include "feature/presenters/MessageEdit.h"
 #include "feature/presenters/MessageResend.h"
 #include "feature/presenters/SendMark.h"
-#include "common/runtime/AppRuntime.h"
-#include "core/base/testing/TeardownLikeTheApp.h"
-#include "domain/delivery/DeliveryOutbox.h"
-#include "core/error/AppError.h"
-#include "lib/delivery/DeliveryNotice.h"
-#include "lib/delivery/HttpRelayClient.h"
-#include "lib/delivery/RelayClients.h"
-#include "lib/conversation/testing/InMemoryConversationStore.h"
+#include "delivery/DeliveryNotice.h"
+#include "conversation/testing/InMemoryConversationStore.h"
 
 #include <gtest/gtest.h>
 
@@ -379,44 +373,11 @@ TEST_F(MessageResendTest, AfterTheCardIsUpdatedTheMessageIsResentWithoutAskingAg
   EXPECT_TRUE(Row("m1"));
 }
 
-/** A relay that answers every send as HttpRelayClient does a 404 `recipient_not_registered` (no registration there). */
-class RecipientNotFoundRelay final : public IRelayClient {
-public:
-  Roe<void> Send(const RelayEnvelope&) override {
-    ++sends;
-    return AppError::Network(Err::Network::RecipientNotRegistered, "Relay send: the recipient is not registered here");
-  }
-  Roe<RelayPollResult> PollInbox(const std::string&, const std::string&) override { return Error("unused"); }
-  Roe<RelayDeleteResult> AckInbox(const std::string&, const std::string&) override { return Error("unused"); }
-  Roe<RelayDeleteResult> ClearInbox(const std::string&, const std::string&) override { return Error("unused"); }
-  Roe<ChatHistoryResponse> FetchChatHistory(const ChatHistoryRequest&) override { return Error("unused"); }
-  int sends = 0;
-};
-
-// The whole way a failed message takes, but for the orchestrator that joins the two halves (it has no test fixture):
-// a relay answering 404 recipient_not_registered -> the outbox's outcome -> the notice the orchestrator builds from it ->
-// the stored send_failure row -> the tap's decision.
+// The way a failed message takes from the outbox's failure to the tap: a relay answering 404 recipient_not_registered
+// is RecipientNotOnRelay (delivery's DeliveryOutboxTest pins that half) -> the notice the orchestrator builds from it
+// -> the stored send_failure row -> the tap's decision.
 TEST_F(MessageResendTest, ARelayAnswering404RecipientNotRegisteredLeadsToUpdateTheirCardFirst) {
-  AppRuntime::Initialize(AppRuntimeConfig{});
-  RecipientNotFoundRelay relay;
-  std::vector<DeliveryOutcome> outcomes;
-  {
-    test::TestOwner<DeliveryOutbox> outbox([]() -> IDirectMessageClient* { return nullptr; });
-    outbox->SetRelayClient(&relay);
-    outbox->SetOnOutcome([&outcomes](const DeliveryOutcome& outcome) { outcomes.push_back(outcome); });
-    DeliveryRequest request;
-    request.envelope.message_id = "m1";
-    request.envelope.timestamp = 1;
-    request.thread_id = "t1";
-    request.message_id = "m1";
-    request.relay_recipient = "account:bob";
-    outbox->Send(std::move(request));
-    ASSERT_TRUE(AppRuntime::DrainWorkersThenUI());
-  }
-  AppRuntime::Shutdown();
-  ASSERT_EQ(outcomes.size(), 1u);
-  EXPECT_FALSE(outcomes[0].ok);
-  ASSERT_EQ(outcomes[0].failure, SendFailure::RecipientNotOnRelay);
+  const SendFailure failure = SendFailure::RecipientNotOnRelay;
 
   // What MeshDeliveryOrchestrator::NotifyDeliveryIssue builds, and ChatPresenter applies to the store.
   Add(Unsent("m1"));
@@ -424,7 +385,7 @@ TEST_F(MessageResendTest, ARelayAnswering404RecipientNotRegisteredLeadsToUpdateT
   notice.kind = DeliveryNotice::Kind::SendFailed;
   notice.thread_id = "t1";
   notice.message_id = "m1";
-  notice.send = SendFailureForThread(outcomes[0].failure, /*trusted_peer=*/false);
+  notice.send = SendFailureForThread(failure, /*trusted_peer=*/false);
   EXPECT_EQ(ApplyDeliveryNoticeTo(&store_, notice, kNow), NoticeTell::Nothing);
   auto line = store_.GetMessage("t1", SendFailureRowId("m1", ""));
   ASSERT_TRUE(line && *line);

@@ -1,4 +1,4 @@
-#include "common/chat/MessagingLimits.h"
+#include "delivery/types/MessagingLimits.h"
 #include "lib/ui/ChatWidgetTypes.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 

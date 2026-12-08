@@ -1,7 +1,7 @@
 #pragma once
 
 #include "common/Error.h"
-#include "lib/messaging/AttachmentLimits.h"
+#include "messaging/AttachmentLimits.h"
 
 #include <cstddef>
 #include <cstdint>

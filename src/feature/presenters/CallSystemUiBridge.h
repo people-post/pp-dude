@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/calls/CallScreen.h"
+#include "calls/CallScreen.h"
 #include "foundation/platform/CallSystemUi.h"
 #include "foundation/platform/DeviceScreenState.h"
 #include "feature/presenters/CallRingHandBack.h"

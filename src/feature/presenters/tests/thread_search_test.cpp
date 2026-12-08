@@ -1,7 +1,7 @@
 #include "feature/presenters/ThreadSearch.h"
 
-#include "lib/messaging/EditMessage.h"
-#include "lib/messaging/QuoteReply.h"
+#include "messaging/EditMessage.h"
+#include "messaging/QuoteReply.h"
 
 #include <gtest/gtest.h>
 

@@ -3,7 +3,7 @@
 #include <functional>
 #include <string>
 
-#include "lib/calls/CallScreen.h"
+#include "calls/CallScreen.h"
 
 namespace pbr {
 

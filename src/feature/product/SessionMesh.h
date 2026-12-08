@@ -18,9 +18,12 @@
 #include "common/PbrCompat.h"
 #include "common/MeshAlias.h"
 
+namespace pp::messaging {
+class ConversationsHub;
+} // namespace pp::messaging
+
 namespace pbr {
 
-class ConversationsHub;
 class ProductStack;
 
 /**

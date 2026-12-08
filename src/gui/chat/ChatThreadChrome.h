@@ -1,7 +1,7 @@
 #pragma once
 
 #include "lib/ui/ChatWidgetTypes.h"
-#include "feature/conversations/ConversationsFacade.h"
+#include "messaging/hub/ConversationsFacade.h"
 
 #include <ui/base/Types.h>
 

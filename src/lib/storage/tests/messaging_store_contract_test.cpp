@@ -1,11 +1,11 @@
 // Messaging's store ports (CR024): one contract, run against the SQLite stores and the in-memory ones the tests use,
 // so a test passing in memory means what it would mean on the app's storage.
-#include "lib/conversation/testing/InMemoryConversationStore.h"
+#include "conversation/testing/InMemoryConversationStore.h"
 #include "lib/storage/SqliteGroupRosterStore.h"
 #include "lib/storage/SqliteThreadLocalPrefsStore.h"
 #include "lib/storage/SqliteThreadMentionsStore.h"
-#include "lib/conversation/testing/InMemoryGroupStores.h"
-#include "lib/messaging/testing/InMemoryMessagingStores.h"
+#include "conversation/testing/InMemoryGroupStores.h"
+#include "messaging/testing/InMemoryMessagingStores.h"
 
 #include "common/Utilities.h"
 

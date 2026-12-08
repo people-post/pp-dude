@@ -21,9 +21,6 @@ endfunction()
 # GUI / AI / messaging / A-V — not needed for headless pp-node.
 # FreeType / HarfBuzz / LunaSVG / SDL3 / SDL3_image come from pp-cpp-ui.
 pp_require_vendored(sqlite) # headless too: pp-node-plus's relay store (projects/node-relay)
-if(NOT PP_BROWSER_HEADLESS)
-  pp_require_vendored(opus)
-endif()
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
@@ -35,7 +32,7 @@ if(NOT TARGET sqlite3)
                    "${CMAKE_BINARY_DIR}/third_party/sqlite" EXCLUDE_FROM_ALL)
 endif()
 
-if(PP_BROWSER_HEADLESS)
+if(PP_HEADLESS)
   pp_configure_status("Headless deps ready (pp-cpp-core's curl and zlib, sqlite); skipping GUI third_party")
   return()
 endif()
@@ -53,13 +50,7 @@ pp_require_vendored(quirc)
 add_subdirectory("${PP_THIRD_PARTY_DIR}/quirc"
                  "${CMAKE_BINARY_DIR}/third_party/quirc" EXCLUDE_FROM_ALL)
 
-# Opus (p2p-av-calls a2 voice)
-set(OPUS_BUILD_TESTING OFF CACHE BOOL "" FORCE)
-set(OPUS_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
-set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
-set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
-add_subdirectory("${PP_THIRD_PARTY_DIR}/opus"
-                 "${CMAKE_BINARY_DIR}/third_party/opus" EXCLUDE_FROM_ALL)
+# Opus is pp-cpp-comms' (media), added with the comms modules (cmake/PpCppComms.cmake).
 
 # SDL3 + SDL3_image come from pp-cpp-ui (included after this file for non-headless).
 # PP_BROWSER_SDL3_* aliases are set in cmake/PpCppUi.cmake.

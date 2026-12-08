@@ -8,10 +8,10 @@ include(PpBrowserDomain)
 set(_pp_domain_modules
   pp_core_net_registration
   pp_core_node
-  pp_domain_transport
+  pp_live_transport
 )
-if(NOT PP_BROWSER_HEADLESS)
-  list(APPEND _pp_domain_modules pp_core_people_peers pp_domain_attachments pp_domain_delivery)
+if(NOT PP_HEADLESS)
+  list(APPEND _pp_domain_modules pp_core_people_peers pp_messaging_attachments pp_delivery)
 endif()
 
 # Aggregate for this build's domain modules (mirrors pp_lib).

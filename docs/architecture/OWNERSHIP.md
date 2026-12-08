@@ -38,7 +38,7 @@ Destroy on the **owner’s thread**:
 | `ChannelSession` / mux / PeerLink | IO (`MeshPump`) |
 | SQLite stores | whatever opened them — close store before wiping files (a profile's: its session, `ProductStack`'s `ProfileData`, after the hub's `Shutdown`) |
 
-Post teardown to the owner rather than destroying from a worker/callback on another thread. Calls chrome: [CALLS.md](CALLS.md) (never TearDown SDL on a worker).
+Post teardown to the owner rather than destroying from a worker/callback on another thread. Calls chrome: [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) (never TearDown SDL on a worker).
 
 ## No use-after-erase
 

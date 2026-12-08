@@ -1,14 +1,14 @@
 #include "feature/product/ProductStack.h"
 
-#include "feature/conversations/ConversationsFacade.h"
+#include "messaging/hub/ConversationsFacade.h"
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "foundation/platform/ImageThumbnail.h"
 #include "foundation/platform/PlatformOpenFile.h"
 #include "core/product/Platform.h"
 #include "foundation/platform/VideoPosterExtractor.h"
 #include "foundation/platform/os/OsDownloadMark.h"
-#include "lib/media/AudioSession.h"
-#include "lib/messaging/AttachmentPlatform.h"
+#include "media/AudioSession.h"
+#include "messaging/AttachmentPlatform.h"
 #include "lib/storage/ProfileStorage.h"
 
 #include <algorithm>

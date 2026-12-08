@@ -29,6 +29,8 @@ EVERYTHING = set(S.VOCABULARY)
 CORE = {"base", "product", "people", "net", "node"}
 # pp-node's (CR027, CR028): tagged here too, their folders in pp-node.
 NODE = {"relay", "ledger"}
+# pp-cpp-comms' modules (CR030): tagged here too, their folders in pp-cpp-comms.
+COMMS = {"content", "delivery", "pricing", "conversation", "account", "media", "live", "messaging", "calls"}
 
 
 class CapabilityOrderTest(unittest.TestCase):
@@ -47,7 +49,7 @@ class CapabilityOrderTest(unittest.TestCase):
     def test_every_capability_folder_has_a_tag(self):
         folders = {d for d in os.listdir(os.path.join(ROOT, "capabilities"))
                    if os.path.isdir(os.path.join(ROOT, "capabilities", d))}
-        self.assertEqual((folders | CORE | NODE) - {"base"}, set(S.CAPABILITY_TAGS))
+        self.assertEqual((folders | CORE | NODE | COMMS) - {"base"}, set(S.CAPABILITY_TAGS))
         self.assertEqual(set(S.BELOW), set(S.CAPABILITY_TAGS))
 
     def test_below_matches_the_ci_capability_filters(self):
@@ -67,11 +69,11 @@ class CapabilityOrderTest(unittest.TestCase):
                 else:
                     yield item
 
-        # pp-cpp-core's and pp-node's folders are not in this tree: a change to them arrives by the pin (cmake/), the
-        # base's filter.
+        # pp-cpp-core's, pp-node's and pp-cpp-comms' folders are not in this tree: a change to them arrives by the pin
+        # (cmake/), the base's filter.
         for capability in S.CAPABILITY_TAGS:
             folders = {p.split("/")[1] for p in flat(filters[capability]) if p.startswith("capabilities/")}
-            self.assertEqual(folders, (S.below(capability) | {capability}) - CORE - NODE, capability)
+            self.assertEqual(folders, (S.below(capability) | {capability}) - CORE - NODE - COMMS, capability)
 
 
 class PathTableTest(unittest.TestCase):
@@ -79,8 +81,6 @@ class PathTableTest(unittest.TestCase):
         return S.tags_for_path(path)[0]
 
     def test_capability_folders(self):
-        self.assertEqual(self.tags("capabilities/calls/src/lib/calls/CallSession.cpp"), {"calls"})
-        self.assertEqual(self.tags("capabilities/live/src/lib/live/MediaKeyWrap.cpp"), {"live", "calls", "broadcast"})
         self.assertEqual(self.tags("capabilities/node/CMakeLists.txt"), {"node"})
         self.assertEqual(self.tags("capabilities/people/src/lib/people/ContactsStore.h"), S.above("people"))
         self.assertEqual(self.tags("capabilities/base/src/foundation/crypto/Seal.cpp"), EVERYTHING)
@@ -92,8 +92,8 @@ class PathTableTest(unittest.TestCase):
 
     def test_docs_tests_and_gui_pick_nothing(self):
         for path in ("docs/ops/TEST_STRATEGY.md", "projects/release-compatibility/DESIGN.md", "README.md",
-                     "capabilities/calls/README.md", "src/gui/CallController.cpp", "assets/views/chat.rml",
-                     "src/lib/ai/PromptBuilder.cpp", "capabilities/calls/src/lib/calls/tests/CallTest.cpp",
+                     "capabilities/broadcast/README.md", "src/gui/CallController.cpp", "assets/views/chat.rml",
+                     "src/lib/ai/PromptBuilder.cpp", "capabilities/broadcast/src/feature/broadcast/tests/BroadcastTest.cpp",
                      ".github/workflows/build.yml", "scripts/check/check_format.sh", "android/app/build.gradle",
                      "src/app/Application.cpp", "scripts/test/pp_hard_nat_smoke.sh"):
             self.assertEqual(self.tags(path), set(), path)
@@ -113,8 +113,8 @@ class PathTableTest(unittest.TestCase):
         self.assertEqual(self.tags("./docs/x.md"), set())
 
     def test_paths_add_up_and_say_why(self):
-        tags, lines = S.tags_for_paths(["docs/a.md", "docs/b.md", "capabilities/calls/src/x.cpp"])
-        self.assertEqual(tags, {"calls"})
+        tags, lines = S.tags_for_paths(["docs/a.md", "docs/b.md", "capabilities/broadcast/x.cpp"])
+        self.assertEqual(tags, {"broadcast"})
         self.assertEqual(len(lines), 2)
         self.assertIn("2 paths (docs/a.md, docs/b.md): docs → none", lines)
         self.assertEqual(S.tags_for_paths([]), (set(), []))
@@ -141,14 +141,14 @@ class ChangedPathsTest(unittest.TestCase):
             git("add", "-A")
             git("commit", "-qm", "one")
             git("checkout", "-qb", "work")
-            write("capabilities/calls/x.cpp")
+            write("modules/calls/x.cpp")
             git("add", "-A")
             git("commit", "-qm", "two")
             write("docs/a.md")  # uncommitted
             write("src/gui/new.cpp")  # untracked
-            self.assertEqual(S.changed_paths("main...work", repo), ["capabilities/calls/x.cpp"])
+            self.assertEqual(S.changed_paths("main...work", repo), ["modules/calls/x.cpp"])
             self.assertEqual(sorted(S.changed_paths("main", repo)),
-                             ["capabilities/calls/x.cpp", "docs/a.md", "src/gui/new.cpp"])
+                             ["docs/a.md", "modules/calls/x.cpp", "src/gui/new.cpp"])
             with self.assertRaises(SystemExit):
                 S.changed_paths("nosuch...work", repo)
 
