@@ -55,7 +55,7 @@ PHASES and in git.
    pp-cpp-common v1.8.0 has `PublicAddress` (people-post/pp-cpp-common#39, #40). **Step 2 done:**
    [`pp-cpp-mesh-types`](https://github.com/people-post/pp-cpp-mesh-types) v1.0.0, all of `mesh/types` from
    pp-cpp-mesh v11.0.0 (people-post/pp-cpp-mesh-types#1; repo files in #2). **Step 3 in progress:** pp-cpp-amp's surface — 3a
-   (people-post/pp-cpp-amp#64) and 3b (#65) in review; then 3c, 3d and v7.1.0.
+   done (people-post/pp-cpp-amp#64), 3b (#65) and 3c (#66) in review; then 3d and v7.1.0.
 
 ## Defaults taken (owners may revisit)
 
