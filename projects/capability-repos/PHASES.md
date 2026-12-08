@@ -249,12 +249,15 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
       (v7.1.0):
   - [x] 3a, the surface marked: `docs/HOST_API.md` (23 supported headers, 2 testing, 27 internal) —
         people-post/pp-cpp-amp#64
-  - [ ] 3b, the replacements on `MeshRuntime` (`BindChannel` / `GetChannelState` / `RemoteIdentity` by link handle;
+  - [x] 3b, the replacements on `MeshRuntime` (`BindChannel` / `GetChannelState` / `RemoteIdentity` by link handle;
         admission, counts, disclosure; `SetAcceptInbound`, `DatagramStats`) — people-post/pp-cpp-amp#65
-  - [ ] 3c, one coded result for open (`AwaitChannelOpen`), send (`ChannelSession::Send`) and end (`ChannelEnd`), a
+  - [x] 3c, one coded result for open (`AwaitChannelOpen`), send (`ChannelSession::Send`) and end (`ChannelEnd`), a
         burst dial's code, and one `CodedFailure` (pp-cpp-common's; Amp's common pin v1.2.1 → v1.8.0) —
         people-post/pp-cpp-amp#66
-  - [ ] 3d, the budgets (A-ADV-01/05/07), built but off by default until the mesh's role presets (step 4)
+  - [ ] 3d, the budgets (A-ADV-01/05/07) in `PeerLinkConfig::budgets`, built but off by default until the mesh's
+        role presets (step 4): strangers per source and per association before a handshake, a peer's opens, a
+        peer's rekeys (held, not refused); `MeshRuntime::BudgetStats` — people-post/pp-cpp-amp#67 (in review)
+  - [ ] v7.1.0: the version bump (`chore/v7.1.0`) and the tag
 - [ ] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
       (pp-cpp-mesh #30's, plus `RegisterEndpoint`, the wire version and what pp-node reads); role presets; off Amp's
       escapes itself; v11.x.
