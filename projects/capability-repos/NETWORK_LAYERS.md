@@ -180,8 +180,12 @@ the operator snapshot, as JSON lines. **One privileged container** builds the to
 namespace per peer; router namespaces doing NAT with nftables — cone, symmetric, CGNAT; `tc netem` for loss and
 jitter), the same image locally (Docker) and in CI. **First scenarios:** L1 same LAN → direct; L2 cone NAT → punched;
 L3 symmetric NAT or no route → relayed; L4 relayed, then the direct path opens → open channels stay, new ones go direct;
-L5 CGNAT; L6 L3 under loss and jitter. **The lab is required to tag the mesh** (from v11.1.0); it runs on PRs touching
-reach, punch, relay or the host, and nightly. pp-node's hard lab keeps packaged binaries and product flows.
+L5 CGNAT; L6 L3 under loss and jitter. **The lab should be green to tag the mesh** — soft-required, as pp-dude's: it
+runs **nightly** on main (a failing scenario opens an issue labelled `lab-nightly`), not on pull requests, and by hand
+for a change to reach, punch, relay or the host (Hongwei, 2026-12-09). pp-node's hard lab keeps packaged binaries and
+product flows. **Its first find:** a punch through two Linux NATs made a usable link 5 times in 10 — the NAT that saw
+the peer's first datagram gave its own side another port. Fixed with NAT primers (a low-TTL datagram that opens this
+side's NAT and dies before the peer's) and a hold before the burst: 20 in 20 (pp-cpp-amp v7.3.0, pp-cpp-mesh#35).
 
 ## Open, decided at their steps
 

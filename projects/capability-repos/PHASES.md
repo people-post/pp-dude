@@ -279,7 +279,8 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         and the mechanical moves; 4c-2 `AmpDriver`; 4c-3 the relays and the DHT client on the new verbs; 4c-4 the
         mesh's port
   - [ ] The mesh's lab ([NETWORK_LAYERS § The mesh's own lab](NETWORK_LAYERS.md#the-meshs-own-lab-decided-at-step-4-hongwei-2026-12-09)):
-        the lab node, the container and L1–L3, then L4–L6; required to tag (before 4c-3 lands)
+        the lab node (people-post/pp-cpp-mesh#33), the container, L1–L3 and a nightly run (#36), then L4–L6; green to
+        tag (soft, nightly). Its first find, the punch's NAT port race, fixed: pp-cpp-amp v7.3.0 + pp-cpp-mesh#35
   - [ ] 4d, the role presets (phone, desktop, serving node): the link table and the budgets
 - [ ] **Step 5, pp-node's library:** node services copied in from core; `LedgerRole` hands pp-ledger a port;
       `NodeMetrics` on the operator snapshot.
