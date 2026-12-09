@@ -166,3 +166,9 @@ x-drop-no-ring	#78788059	#78788066	extra: the refused drop hint's ring
 x-xmas-glow	#cee4f7f2	#4d7aa859	extra: the Christmas look's glow behind the AI Home mascot, its middle (the mockup's pale blue)
 x-xmas-glow-mid	#deedfa99	#3a5f852e	extra: the Christmas glow at 42%
 x-xmas-glow-edge	#deedfa00	#3a5f8500	extra: the Christmas glow's clear edge
+x-pin-key	#7878802e	#7878802e	extra: PIN pad and biometric key fill (grey 18%), the same in both themes
+x-pin-key-active	#78788066	#78788066	extra: PIN pad and biometric key while pressed (grey 40%)
+x-audio-fill	#0a84ff	#0a84ff	extra: Me -> Storage manager, the audio tile's fill bar (the dark accent in both themes)
+x-menu-detail	#6b7280	#6b7280	extra: the second line of a context menu row
+x-pending-clip	#c7c7cc	#c7c7cc	extra: the sent picture's placeholder until its thumbnail is there (opaque: a translucent grey reads as blue on our own bubble)
+x-file-tile	#80808038	#80808038	extra: the file tile in a file bubble (grey 22%)
