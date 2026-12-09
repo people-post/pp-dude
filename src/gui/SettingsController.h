@@ -450,6 +450,7 @@ private:
   void PerformResetSection(const std::string& section_id);
   /** `show_toast=false` for switches: the knob moving is the feedback (Kenneth 2026-10-14). */
   void MarkSectionDirty(const std::string& section_id, bool show_toast = true);
+  void OnNetworkFieldChanged();
   void FlushPending();
   void FlushAllDirty();
   bool FlushSection(const std::string& section_id, bool show_toast = true);
