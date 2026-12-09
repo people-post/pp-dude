@@ -11,11 +11,13 @@
 #include "delivery/types/RelayEnvelope.h"
 #include "mesh/l4/circuit/CircuitRelayTypes.h"
 #include "mesh/l4/circuit/client/AmpCircuitHopRegistry.h"
-#include "live/transport/LiveLinkCoordinator.h"
+#include "live/transport/LivePairLegs.h"
 #include "live/transport/MonotonicClock.h"
 #include "mesh/l4/circuit/client/CircuitClientCoordinator.h"
 #include "live/types/ILiveTransport.h"
 #include "mesh/host/MeshPorts.h"
+#include "mesh/live/LivePathPort.h"
+#include "mesh/live/LivePaths.h"
 #include "mesh/shared/AmpParkUntil.h"
 #include "calls/CallTypes.h"
 #include "amp/link/PeerId.h"
@@ -46,6 +48,18 @@
 #include <vector>
 
 namespace {
+
+/**
+ * A call's legs on `runtime` without a mesh: the mesh's live paths through Amp's port (comms' LivePairLegs, CR031 step
+ * 8), timed on the process's monotonic clock as the product's are.
+ */
+std::unique_ptr<pbr::LivePairLegs> MakeCallLegs(pp::amp::AmpRuntime& runtime) {
+  const pp::adp::Clock& clock = pbr::MonotonicClock::Process();
+  pp::mesh::LivePaths::Options options;
+  options.timer_clock = &clock;
+  return std::make_unique<pbr::LivePairLegs>(
+      pp::mesh::LivePaths::Create(runtime, pp::mesh::AmpLivePathPort(runtime), options), runtime.Guest(), clock);
+}
 
 /** --rx-stall-ms (product-stack): fail a hold when rx frames go flat. */
 int g_rx_stall_ms = 0;
@@ -970,7 +984,7 @@ int RunAnswerer(const std::string& listen_ma, const std::string& call_id, const 
     std::cout << "ok  warm-hop associated hop=" << warm_hop_ma << "\n";
   }
 
-  auto media = std::make_unique<pbr::LiveLinkCoordinator>((*peer)->Runtime(), pbr::MonotonicClock::Process());
+  auto media = MakeCallLegs((*peer)->Runtime());
   media->Start();
 
   auto circuit = std::make_unique<pp::mesh::CircuitClientCoordinator>((*peer)->Runtime());
@@ -1103,7 +1117,7 @@ int RunOfferer(const std::string& peer_ma, const std::string& call_id, int cycle
   auto circuit = std::make_unique<pp::mesh::CircuitClientCoordinator>((*offerer)->Runtime());
   circuit->Start();
 
-  auto media = std::make_unique<pbr::LiveLinkCoordinator>((*offerer)->Runtime(), pbr::MonotonicClock::Process());
+  auto media = MakeCallLegs((*offerer)->Runtime());
   media->Start();
 
   auto pump = [p = offerer->get()]() { p->Pump(); };

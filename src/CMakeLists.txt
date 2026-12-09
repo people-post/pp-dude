@@ -2,7 +2,7 @@
 # Convenience INTERFACEs `pp_foundation` and `pp_base` = foundation + Amp + mesh + lib: the app's and its tools'
 # (capabilities name what they link; check_capability_edges.py, CR016).
 # pp-cpp-core's modules (headers "core/<module>/…"). The app's own foundation/ is on top of them.
-set(_pp_core_modules types base error runtime diagnostics sockets tls crypto product people payment net node)
+set(_pp_core_modules types base error runtime diagnostics sockets tls crypto product people payment net)
 foreach(_pp_mod IN LISTS _pp_core_modules)
   add_subdirectory(${PP_CPP_CORE_DIR}/src/core/${_pp_mod} ${CMAKE_BINARY_DIR}/core/${_pp_mod})
 endforeach()
@@ -10,15 +10,16 @@ endforeach()
 target_include_directories(pp_core_base PUBLIC "${CMAKE_SOURCE_DIR}/compat")
 add_subdirectory(common/ui)
 add_subdirectory(foundation)
-# Capabilities moved out of src/ (projects/capability-repos CR022), in the capability order: people, net and node from
+# Capabilities moved out of src/ (projects/capability-repos CR022), in the capability order: people and net from
 # pp-cpp-core (cmake/PpCore.cmake); the comms modules from pp-cpp-comms (cmake/PpCppComms.cmake, CR030); social and
-# broadcast this tree's.
+# broadcast this tree's; node (folder hosting) from pp-node since pp-cpp-core v3.0.0 (CR031).
 pp_comms_add_modules(${PP_COMMS_MODULES})
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/social ${CMAKE_BINARY_DIR}/capabilities/social)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/broadcast ${CMAKE_BINARY_DIR}/capabilities/broadcast)
-# pp-node's services (include/node/<service>/, src/<service>/), for the node built here.
+# pp-node's libraries (include/node/<folder>/, src/<folder>/), for the node built here and the app: hosting (what a
+# node hosts for the mesh, capability node; pp_node_hosting) and its services.
 include(PpNodeLibrary)
-foreach(_pp_service relay mailbox ledger)
+foreach(_pp_service hosting relay mailbox ledger)
   if(_pp_service STREQUAL "ledger" AND NOT PP_WITH_LEDGER)
     continue()
   endif()

@@ -33,7 +33,7 @@ endif()
 set(PP_APP_ROOT "${_pp_root}") # the assets, relay certificates and commit the product capability reads
 set(PP_CAPABILITIES_DEFAULT "broadcast;social")
 include(PpPins)
-include(PpCore) # pp-cpp-core: base, product, people, net, node and cmake/PpCapabilitiesRoot.cmake
+include(PpCore) # pp-cpp-core: base, product, people, payment, net and cmake/PpCapabilitiesRoot.cmake
 include(PpCppComms) # pp-cpp-comms: the comms modules (pp_comms_add_modules)
 include(PpBrowserCapabilities)
 include(PpCapabilitiesRoot)

@@ -25,7 +25,7 @@ pp_browser_add_feature_library(pp_feature_product
     pp_live_hub
     pp_feature_broadcast
     pp_lib_ai
-    pp_core_node
+    pp_node_hosting
     pp_lib_storage
     pp_foundation_platform)
 

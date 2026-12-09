@@ -2,7 +2,7 @@
 
 #include "core/product/AppVersion.h"
 
-#include "core/node/NodeMeshServices.h"
+#include "node/hosting/NodeMeshServices.h"
 #include "feature/product/MeshNetworkReaction.h"
 #include "core/product/MeshRole.h"
 #include "core/runtime/AppRuntimeMeshExecutors.h"
@@ -54,7 +54,7 @@ std::vector<std::string> DirectoryQueryKeys(const DirectoryConfig& directory, co
       keys.push_back(key);
     }
   }
-  for (const std::string& key : CollectNodeQueryPeerKeys(mesh_cfg.bootstrap_peers, {})) {
+  for (const std::string& key : ::pp::node::CollectNodeQueryPeerKeys(mesh_cfg.bootstrap_peers, {})) {
     if (!key.empty() && seen.insert(key).second) {
       keys.push_back(key);
     }
@@ -179,7 +179,7 @@ Roe<mesh::MeshHost*> ProductMesh::Start(StartRequest request) {
   if (auto pub = request.identity->GetDeviceMlDsaPublicKey()) {
     mesh_cfg.host.device_ml_dsa_public_key = *pub;
   }
-  ApplyNodeHosting(mesh_cfg, request.mesh, node);
+  ::pp::node::ApplyNodeHosting(mesh_cfg, request.mesh, node);
   // Skip the blocking UPnP / seed probe when the app is already quitting.
   mesh_cfg.start_reachability_probe = node && !request.stopping;
   if (node) {
@@ -392,8 +392,9 @@ void ProductMesh::ConfigureDht(const QueryInputs& inputs, const bool node_role) 
   const std::vector<mesh::MeshDirectoryNode> directory_nodes =
       inputs.directory_nodes ? inputs.directory_nodes() : std::vector<mesh::MeshDirectoryNode>{};
   // The DHT's liveness is the reach record's (pp-cpp-mesh docs/DHT.md D5).
-  ConfigureNodeAmpDht(*mesh_, *inputs.identity, inputs.mesh, node_role,
-                      CollectNodeQueryPeerKeys(mesh_cfg.bootstrap_peers, directory_nodes), inputs.reach_held_down);
+  ::pp::node::ConfigureNodeAmpDht(*mesh_, *inputs.identity, inputs.mesh, node_role,
+                                  ::pp::node::CollectNodeQueryPeerKeys(mesh_cfg.bootstrap_peers, directory_nodes),
+                                  inputs.reach_held_down);
 }
 
 void ProductMesh::ConfigureDirectory(const QueryInputs& inputs, const bool node_role) {
@@ -404,8 +405,8 @@ void ProductMesh::ConfigureDirectory(const QueryInputs& inputs, const bool node_
   NormalizeMeshConfig(mesh_cfg);
   // A refresh asks a couple of providers that are up or answered lately — not every one, and not
   // one the mesh found gone (pp-cpp-mesh docs/PEER_REACH.md, § 5).
-  ConfigureNodeAmpDirectory(*mesh_, node_role, DirectoryQueryKeys(inputs.directory, mesh_cfg),
-                            inputs.choose_directory_peers);
+  ::pp::node::ConfigureNodeAmpDirectory(*mesh_, node_role, DirectoryQueryKeys(inputs.directory, mesh_cfg),
+                                        inputs.choose_directory_peers);
   if (!node_role) {
     return;
   }
@@ -417,7 +418,7 @@ void ProductMesh::ConfigureDirectory(const QueryInputs& inputs, const bool node_
   mesh_->AmpDirectory()->SetNodesProvider(
       [mesh = mesh_.get(), identity = inputs.identity, directory_nodes = inputs.directory_nodes, mesh_cfg]() {
         std::vector<mesh::MeshNodeHit> nodes;
-        nodes.push_back(BuildLocalMeshNodeHit(*identity, *mesh, mesh_cfg, AppVersionString()));
+        nodes.push_back(::pp::node::BuildLocalMeshNodeHit(*identity, *mesh, mesh_cfg, AppVersionString()));
         if (directory_nodes) {
           for (const mesh::MeshDirectoryNode& row : directory_nodes()) {
             if (!row.peer_id.empty()) {

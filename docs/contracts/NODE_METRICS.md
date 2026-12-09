@@ -16,6 +16,7 @@ What pp-node serves at `GET /metrics` on its status HTTP server (`--status-addr`
 |------|------|--------|---------|
 | `pp_build_info` | gauge | `version`, `commit`, `tag` | Always 1. `commit` / `tag`: the build's ([BUILD.md § Build identity](../ops/BUILD.md#build-identity-commit-and-tag)); `tag` empty when it has none |
 | `pp_node_capability` | gauge | `service` = `circuit_relay` \| `media_relay` \| `dht` | 1 while serving |
+| `pp_node_role` | gauge | `role` = `desktop` \| `phone` \| `serving_node` | 1 for the role the mesh runs as — its link table and Amp's budgets (the mesh's role presets, pp-cpp-mesh ≥ v11.1); pp-node runs as `serving_node`. Present while Amp runs |
 | `pp_process_start_time_seconds` | gauge | | Unix seconds |
 | `pp_process_uptime_seconds` | gauge | | |
 | `pp_process_cpu_seconds` | gauge | | User + system CPU, monotonic (use `rate()`); Linux |
@@ -37,6 +38,7 @@ What pp-node serves at `GET /metrics` on its status HTTP server (`--status-addr`
 | `pp_amp_datagrams_total` | counter | `direction` = `sent` \| `received` | Amp UDP datagrams |
 | `pp_amp_bytes_total` | counter | `direction` | Amp UDP datagram bytes |
 | `pp_amp_datagrams_rejected_total` | counter | | Received datagrams no association took (bad HMAC / decode) |
+| `pp_amp_budget_refusals_total` | counter | `reason` = `over_source` \| `over_association` \| `opens_refused` \| `rekeys_held` \| `rekey_acks_ignored` | What Amp's per-peer budgets turned away or held: datagrams naming no association over a source's budget, plain datagrams over an association's before its keys, channel opens over a peer's budget, rekeys answered no sooner than the budget allows, and their acks ignored. Present while Amp runs |
 | `pp_amp_reliable_packets_total` | counter | `event` = `sent` \| `retransmitted` \| `lost` | `lost` = given up after the retry cap |
 | `pp_amp_rtt_seconds` | histogram | | Round trips: acks of never-retransmitted reliable packets (buckets 0.005 … 2.5) |
 | `pp_link_active` | gauge | | Amp links in the link table |
@@ -72,6 +74,6 @@ What pp-node serves at `GET /metrics` on its status HTTP server (`--status-addr`
 
 Owner names: `pp-media-sess` (`pp-connectivity` until 2026-10: mesh control moved onto the mesh's io lane). Histogram buckets (seconds): 0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5.
 
-Code: pp-cpp-common `common/metrics/MetricsRegistry.*` (registry + rendering), `app/node/NodeMetrics.*` (scrape-time collectors). The mesh records into the registry its `MeshHost` is given; pp-node gives it the process registry (`MetricsRegistry::Global()`), the one `/metrics` renders.
+Code: pp-cpp-common `common/metrics/MetricsRegistry.*` (registry + rendering), pp-node's `src/app/NodeMetrics.*` (scrape-time collectors, from the mesh's operator snapshot). The mesh records into the registry its `MeshHost` is given; pp-node gives it the process registry (`MetricsRegistry::Global()`), the one `/metrics` renders.
 
 Grafana dashboard on these series (and the collector labels it expects): [`packaging/pp-node/monitoring/`](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/monitoring/README.md). Keep it in step when a series is added or renamed.
