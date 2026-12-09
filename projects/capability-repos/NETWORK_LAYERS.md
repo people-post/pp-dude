@@ -116,14 +116,17 @@ source-compatible for everyone above; only step 9 removes anything.
 | 2 | pp-cpp-mesh-types | All of `pp_mesh_types` from pp-cpp-mesh v11.0.0, unchanged; headers stay `mesh/types/…`, names `pp::mesh::`; `PublicAddress.h` forwards to common's | v1.0.0 | common (v1.8.0) |
 | 3 | pp-cpp-amp | #63 steps 1–4: mark the surface; the missing methods (`RemoteIdentity`, `BindChannel` on a handle, `ChannelState`, admission, counts, disclosure); one coded result; the budgets (v7.1.0). 3e, found at step 4: the port, the driver and the missing verbs above (v7.2.0) | v7.x | common |
 | 4 | pp-cpp-mesh | Links mesh-types (drops its own `mesh/types`); the protocol port; the host methods #30 lists plus those core and pp-node need (`RegisterEndpoint`, the wire version, what `NodeBootstrap`, `LedgerRole` and `RelayService` read); role presets; moves itself off Amp's escapes | v11.x | common, amp, mesh-types |
-| 5 | pp-node (library) | Takes node services from core (a copy first, so core can remove them in the next step); `LedgerRole` hands pp-ledger a port; `NodeMetrics` reads the operator snapshot | lib minor | mesh |
-| 6 | pp-cpp-core | `people_peers` links mesh-types; `PublicAddress` from common; node services removed; the Amp and mesh pins dropped | major | common, mesh-types (−amp, −mesh) |
-| 7 | pp-ledger | `AmpHost` becomes the port: hosted (pp-node gives it) or its own Amp node; off `Links()` / `WithLiveLink` / `FindLink` | lib major | amp |
-| 8 | pp-cpp-comms, then pp-node (app), then pp-dude | Onto the port and the host methods (`LiveLinkCoordinator`, `ConversationsHub`, `CallMediaPlane`, `ProductMesh`, `SessionMesh`, the probes); each bumps its pins once | minors | all, once each |
+| 5 | pp-cpp-core | Node services removed (pp-node takes them at step 7); `people_peers` links mesh-types; `PublicAddress` from common; the Amp and mesh pins dropped | major (v3.0.0) | common, mesh-types (−amp, −mesh) |
+| 6 | pp-ledger | `AmpHost` becomes the port: hosted (what the host hands over — a port, the lane, dial registration, a count — settled in its design) or its own Amp node; off `Links()` / `WithLiveLink` / `FindLink`; how its RPC uses channels (one per request meets the serving node's open budget) | lib major | amp |
+| 7 | pp-node (library and app) | One pin move: core v3 with the node services moved in (`pp::node`, on the host methods), mesh v11.x, the ledger's library v2; `LedgerRole` hands over what step 6 defined; `NodeMetrics` reads the operator snapshot; `main`, `RelayService` and the probes onto the host methods | lib minor | all, once |
+| 8 | pp-cpp-comms, then pp-dude | Onto the port and the host methods (`LiveLinkCoordinator`, `ConversationsHub`, `CallMediaPlane`, `ProductMesh`, `SessionMesh`, the probe harness); each bumps its pins once | minors | all, once each |
 | 9 | the majors | Amp v8 removes its escapes, then mesh v12 removes its pointers; the consumers, already off them since step 8, bump once each, bottom up | majors | amp, then mesh |
 
-Two places go upward on purpose: step 5 copies node services into pp-node before step 6 removes them from core, and
-step 7's hosted port needs pp-node to hand it over (pp-node's step 8). Both keep every intermediate set buildable.
+**Lower layers first, pp-node once** (Hongwei, 2026-12-09): core and pp-ledger, both below pp-node, finish before it,
+so pp-node moves its pins once instead of twice. No copy step: core removes the node services, and pp-node takes them
+in the PR that moves it to core v3 (pp-node leads pin moves; pp-dude follows at its library tag). Until their own
+steps pp-node and pp-dude stay on core v2.6.0, so every set in between builds. One step may go back down: if step 6
+finds a hosted ledger needs a mesh host method (Amp's port handed over), the mesh gets it as a minor before step 7.
 
 ## What the review found
 

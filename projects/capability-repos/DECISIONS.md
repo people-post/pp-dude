@@ -981,7 +981,9 @@ live, media and delivery.
 `pp-cpp-mesh-types`, agreed the same day). The shape, the five decisions, the rules, the pins and the work order:
 [NETWORK_LAYERS.md](NETWORK_LAYERS.md); the steps: [PHASES § P6](PHASES.md#p6--the-network-layers-cr031). Step 1 done
 (pp-cpp-common v1.8.0). Amended the same day (Hongwei): all of `mesh/types` moves to `pp-cpp-mesh-types`, not only the
-shared records, because core uses the mesh's configuration, multiaddr, load and executor types too.
+shared records, because core uses the mesh's configuration, multiaddr, load and executor types too. Amended 2026-12-09 (Hongwei):
+after step 4, core and pp-ledger go before pp-node, which moves its pins once (no copy step: pp-node takes the node
+services when it moves to core v3) — [NETWORK_LAYERS § Work order](NETWORK_LAYERS.md#work-order-bottom-up).
 
 **Context:** Three proposals — pp-cpp-amp #63 (what Amp gives a host), pp-cpp-mesh #30 (what the mesh gives a host),
 pp-cpp-core #39 (core without the mesh host or Amp) — agreed on narrowing each library's surface, and are not merged.

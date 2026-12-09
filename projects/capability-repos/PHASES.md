@@ -299,14 +299,16 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         people-post/pp-cpp-mesh#41)
   - [x] v11.1.0: the bump (people-post/pp-cpp-mesh#42) and the tag on its merge `ef818be` (2026-12-09); lab L1–L4
         green on its tree
-- [ ] **Step 5, pp-node's library:** node services copied in from core; `LedgerRole` hands pp-ledger a port;
-      `NodeMetrics` on the operator snapshot.
-- [ ] **Step 6, pp-cpp-core:** `people_peers` on mesh-types, `PublicAddress` from common, node services removed, the
-      Amp and mesh pins dropped; a major.
-- [ ] **Step 7, pp-ledger:** `AmpHost` becomes the port (hosted, or its own Amp node); off Amp's escapes; a library
-      major.
-- [ ] **Step 8, pp-cpp-comms, then pp-node, then pp-dude:** onto the port and the host methods; each bumps its pins
-      once.
+- [ ] **Step 5, pp-cpp-core:** node services removed (pp-node takes them at step 7), `people_peers` on mesh-types,
+      `PublicAddress` from common, the Amp and mesh pins dropped; v3.0.0. (Reordered 2026-12-09, Hongwei: lower layers
+      first, pp-node once — [NETWORK_LAYERS § Work order](NETWORK_LAYERS.md#work-order-bottom-up).)
+- [ ] **Step 6, pp-ledger:** `AmpHost` becomes the port (hosted, or its own Amp node); what a hosted ledger is handed
+      (a port, the lane, dial registration, a count); how its RPC uses channels; pins Amp v7.5; off Amp's escapes; a
+      library major. Its design first, for review.
+- [ ] **Step 7, pp-node, once:** core v3 with the node services moved in, mesh v11.x, the ledger's library v2;
+      `LedgerRole` hands over what step 6 defined; `NodeMetrics` on the operator snapshot; `main`, `RelayService`, the
+      probes onto the host methods; a library tag.
+- [ ] **Step 8, pp-cpp-comms, then pp-dude:** onto the port and the host methods; each bumps its pins once.
 - [ ] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
       once, bottom up.
   - [ ] Amp v8: one rule for the link an open by key takes — `OpenChannel` takes the port's (a direct link over a
