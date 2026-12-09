@@ -62,9 +62,9 @@ PHASES and in git.
    people-post/pp-cpp-mesh#40, on pp-cpp-amp v7.5.0 (#83, #85: the port prefers a direct link). 4d, the role
    presets (values agreed 2026-12-09), people-post/pp-cpp-mesh#41 — both merged. Released as v11.1.0 (#42, tagged
    2026-12-09): **step 4 done.** Reordered 2026-12-09 (lower layers first, pp-node once). **Step 5
-   done:** pp-cpp-core v3.0.0 (people-post/pp-cpp-core#40: node services out, no Amp or mesh pin). **Step 6 in
-   progress:** pp-cpp-amp v7.6.0 (`AmpGuest`), pp-cpp-mesh v11.2.0 (`MeshHost::AmpGuest()`, serving node's opens
-   2048/s) tagged; pp-ledger's library v2 on the guest next; then pp-node at step 7.
+   done:** pp-cpp-core v3.0.0 (people-post/pp-cpp-core#40: node services out, no Amp or mesh pin). **Step 6
+   done:** pp-cpp-amp v7.6.0 (`AmpGuest`), pp-cpp-mesh v11.2.0 (`MeshHost::AmpGuest()`, serving node's opens 2048/s),
+   pp-ledger `lib-v2.0.0` (on the guest, hosted or standalone). **Step 7 in progress:** pp-node, one pin move.
 
 ## Defaults taken (owners may revisit)
 
