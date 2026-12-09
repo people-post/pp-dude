@@ -1000,7 +1000,7 @@ core needs; and the majors had no order across a graph where every layer pins Am
   header shows its own surface plus the promised surface of the layer directly below; majors land bottom up as a
   release train; a library keeps a maintenance branch for any major a supported app release still pins.
 - **The work goes bottom up, one repo finished before the next** (nine steps), source-compatible until the two majors
-  at the end; two steps go upward on purpose so every set in between builds.
+  at the end; every set in between builds (since 2026-12-09 core and pp-ledger go before pp-node, see above).
 
 **Rationale:** Fewer pins moving at once: a phone-book change moves only the repos that talk about peers; an Amp
 major forces a mesh major only when Amp's promised surface changes; core drops two pins. Finishing one repo at a time
