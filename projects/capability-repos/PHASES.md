@@ -244,7 +244,7 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
       public) with all of `pp_mesh_types` from pp-cpp-mesh v11.0.0, unchanged (headers `mesh/types/…`, names
       `pp::mesh::`; `PublicAddress.h` forwards to common v1.8.0) — people-post/pp-cpp-mesh-types#1; **v1.0.0**
       (2026-12-08); its repo files (agent guide, CODEOWNERS, release notes) in #2; protected and set up as its siblings.
-- [ ] **Step 3, pp-cpp-amp:** pp-cpp-amp #63 steps 1–4 (the surface marked; `RemoteIdentity`, `BindChannel` on a
+- [x] **Step 3, pp-cpp-amp:** pp-cpp-amp #63 steps 1–4 (the surface marked; `RemoteIdentity`, `BindChannel` on a
       handle, `ChannelState`, admission, counts, disclosure; one coded result; the budgets); v7.x. Four PRs, one tag
       (v7.1.0):
   - [x] 3a, the surface marked: `docs/HOST_API.md` (23 supported headers, 2 testing, 27 internal) —
@@ -254,10 +254,10 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] 3c, one coded result for open (`AwaitChannelOpen`), send (`ChannelSession::Send`) and end (`ChannelEnd`), a
         burst dial's code, and one `CodedFailure` (pp-cpp-common's; Amp's common pin v1.2.1 → v1.8.0) —
         people-post/pp-cpp-amp#66
-  - [ ] 3d, the budgets (A-ADV-01/05/07) in `PeerLinkConfig::budgets`, built but off by default until the mesh's
+  - [x] 3d, the budgets (A-ADV-01/05/07) in `PeerLinkConfig::budgets`, built but off by default until the mesh's
         role presets (step 4): strangers per source and per association before a handshake, a peer's opens, a
-        peer's rekeys (held, not refused); `MeshRuntime::BudgetStats` — people-post/pp-cpp-amp#67 (in review)
-  - [ ] v7.1.0: the version bump (`chore/v7.1.0`) and the tag
+        peer's rekeys (held, not refused); `MeshRuntime::BudgetStats` — people-post/pp-cpp-amp#67
+  - [x] v7.1.0: the version bump (people-post/pp-cpp-amp#68) and the tag, on its merge `1e0754e` (2026-12-09)
 - [ ] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
       (pp-cpp-mesh #30's, plus `RegisterEndpoint`, the wire version and what pp-node reads); role presets; off Amp's
       escapes itself; v11.x.

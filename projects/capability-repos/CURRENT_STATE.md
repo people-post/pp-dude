@@ -54,8 +54,8 @@ PHASES and in git.
    P6](PHASES.md#p6--the-network-layers-cr031)): bottom up, one repo finished before the next. **Step 1 done:**
    pp-cpp-common v1.8.0 has `PublicAddress` (people-post/pp-cpp-common#39, #40). **Step 2 done:**
    [`pp-cpp-mesh-types`](https://github.com/people-post/pp-cpp-mesh-types) v1.0.0, all of `mesh/types` from
-   pp-cpp-mesh v11.0.0 (people-post/pp-cpp-mesh-types#1; repo files in #2). **Step 3 in progress:** pp-cpp-amp's surface — 3a
-   (people-post/pp-cpp-amp#64), 3b (#65) and 3c (#66) merged; 3d, the budgets, in review (#67); then v7.1.0.
+   pp-cpp-mesh v11.0.0 (people-post/pp-cpp-mesh-types#1; repo files in #2). **Step 3 done:** pp-cpp-amp v7.1.0, its host surface —
+   3a–3d (people-post/pp-cpp-amp#64–#67; the budgets off by default), the release in #68. **Next: step 4,** pp-cpp-mesh.
 
 ## Defaults taken (owners may revisit)
 
