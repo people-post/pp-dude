@@ -280,6 +280,15 @@ void SettingsController::OnProfileReset() {
   if (shell_navigation_.clear_local_back) {
     shell_navigation_.clear_local_back("settings_detail");
   }
+  // The new profile's switches (the reset put the profile's preferences back to their defaults): the Help switch back
+  // to off, and the section list without the Advanced row (selected_id_ was cleared above, so no page is left open on
+  // a section that is gone). Without the rebuild the row stayed listed and opened an empty page until a relaunch.
+  if (commands_.session_store) {
+    const BootstrapResult& bootstrap = Store().Snapshot();
+    ui_state_.show_advanced_settings = bootstrap.profile_prefs.show_advanced_settings ? "on" : "off";
+    ui_state_.show_tester_options = bootstrap.machine_prefs.show_tester_options ? "on" : "off";
+  }
+  InitSections();
   PushUiStateToBindings();
   DirtyAll(/*include_profile_nickname=*/true);
 }

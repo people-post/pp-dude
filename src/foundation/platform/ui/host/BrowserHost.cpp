@@ -292,6 +292,10 @@ bool Backend::Initialize(const char* window_name, int width, int height, bool al
 
   EventLoopWake::Start();
 
+  // The last window's close request must not turn into SDL_EVENT_QUIT: SdlAppEvents decides what a close does
+  // (CloseRequestPolicy.h; on the desktop it may only hide or minimize). Cmd+Q / the app menu's Quit still send QUIT.
+  SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
+
   // Submit click events when focusing the window.
   SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
   // Touch events are handled natively, no need to generate synthetic mouse events for touch devices.
@@ -637,6 +641,11 @@ bool Backend::ProcessEvents(ui::Context* context, KeyDownCallback key_down_callb
     }
 #endif
     switch (ev.type) {
+#if SDL_MAJOR_VERSION >= 3
+      case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+        // Normally taken by SdlAppEvents first; without it (probes, tests) a close request ends the loop as it did
+        // when SDL turned it into a quit itself.
+#endif
       case event_quit: {
         propagate_event = false;
         result = false;

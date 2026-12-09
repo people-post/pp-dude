@@ -1,5 +1,7 @@
 #pragma once
 
+#include "foundation/platform/ui/CloseRequestPolicy.h"
+
 namespace pbr {
 
 /**
@@ -44,7 +46,15 @@ public:
 
   static void Minimize();
   static void ToggleMaximize();
+  /** The title bar's close button: HandleCloseRequest(CloseSource::TitlebarButton). */
   static void Close();
+  /**
+   * Carry out what DecideCloseAction says for this request: quit, hide the window (macOS) or minimize it (Windows,
+   * Linux). Hiding and minimizing keep the app running, ringing and receiving. UI thread.
+   */
+  static void HandleCloseRequest(CloseSource source);
+  /** Show the window if it was hidden by a close request (macOS); a no-op otherwise. A ring calls it. UI thread. */
+  static void ShowIfHidden();
   static bool IsMaximized();
 
   /** Restore if minimized and raise/activate the main window (UI thread). */

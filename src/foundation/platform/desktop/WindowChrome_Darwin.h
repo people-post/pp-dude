@@ -18,5 +18,11 @@ namespace desktop {
  */
 void ApplyMacWindowRoundedCorners(SDL_Window* window, bool square_corners, bool dark);
 
+/**
+ * macOS: bring a window hidden by the close button back when the user clicks the Dock icon (the app delegate's reopen
+ * request) or activates the app again (Cmd+Tab). Idempotent; call once with the main window.
+ */
+void InstallShowHiddenWindowOnReopen(SDL_Window* window);
+
 } // namespace desktop
 } // namespace pbr
