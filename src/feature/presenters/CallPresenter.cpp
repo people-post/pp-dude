@@ -326,6 +326,25 @@ bool CallPresenter::TakeStackNotices(CallUiBackend& backend) {
   return false;
 }
 
+void CallPresenter::MaybePlayCallEndTone(const CallScreen& before, const CallEndCause cause,
+                                         const bool other_call_live) {
+  if (before.kind != CallScreen::Kind::InCall) {
+    return;
+  }
+  CallEndToneFacts facts;
+  facts.was_connected = before.was_connected;
+  facts.group = before.group;
+  facts.cause = cause;
+  facts.sounds_allowed = !callbacks_.call_end_tone_allowed || callbacks_.call_end_tone_allowed();
+  facts.other_call_live = other_call_live;
+  if (end_tone_once_.Take(before.call_id, facts)) {
+    log().info << "call ended: tone call_id=" << before.call_id << " cause=" << static_cast<int>(cause);
+    if (callbacks_.play_call_end_tone) {
+      callbacks_.play_call_end_tone();
+    }
+  }
+}
+
 void CallPresenter::Refresh() {
   if (!AppRuntime::CurrentlyOnUI()) {
     AppRuntime::PostUI([this]() { Refresh(); });
@@ -474,6 +493,17 @@ void CallPresenter::Refresh() {
     notice.kind = CallNotice::Kind::Error;
     notice.key = "call.status.ended_alone";
     Notify(notice);
+  }
+  if (EndsConnectedCall(screen_, next)) {
+    // The connected call's page is gone without the user's End (that clears the screen first, see Leave): the other
+    // side ended it, it dropped, or this device left by itself (the group's alone wait).
+    CallEndCause cause = CallEndCause::WentAway;
+    if (remote_ended) {
+      cause = CallEndCause::RemoteEnded;
+    } else if (went_away && EndedAlone(screen_, next, now)) {
+      cause = CallEndCause::LeftHere;
+    }
+    MaybePlayCallEndTone(screen_, cause, /*other_call_live=*/next.kind != CallScreen::Kind::None);
   }
   if (failed_page_ && next.kind != CallScreen::Kind::None &&
       !(next.kind == CallScreen::Kind::InCall && next.call_id == failed_page_->call_id)) {
@@ -1042,7 +1072,11 @@ bool CallPresenter::GuardNewCall(const std::string& thread_id, const std::functi
     }
     finish(CallStartResult::Kind::Cancelled);
   };
-  steps.leave_current = [this]() { (void)Leave(); };
+  steps.leave_current = [this]() {
+    end_tone_suppressed_ = true; // a new call follows at once: no tone over its ringback
+    (void)Leave();
+    end_tone_suppressed_ = false;
+  };
   steps.place = place;
   steps.cancelled = [finish]() { finish(CallStartResult::Kind::Cancelled); };
   RunNewCall(verdict, steps);
@@ -1577,6 +1611,8 @@ std::string CallPresenter::Leave() {
   active_call_id_.clear();
   ringing_call_id_.clear();
   ring_shown_ = false;
+  // Hung up here: the page of a connected call goes with the tone (not when a new call replaces it).
+  MaybePlayCallEndTone(screen_, CallEndCause::LeftHere, /*other_call_live=*/end_tone_suppressed_);
   screen_ = {};
   Changed();
   if (!call_id.empty() && backend && backend->Available()) {
@@ -1597,6 +1633,9 @@ void CallPresenter::HangUpEngineCall(const std::string& call_id) {
     active_call_id_.clear();
     ringing_call_id_.clear();
     ring_shown_ = false;
+    if (screen_.kind == CallScreen::Kind::InCall && screen_.call_id == call_id) {
+      MaybePlayCallEndTone(screen_, CallEndCause::LeftHere, /*other_call_live=*/false);
+    }
     screen_ = {};
     Changed();
   }

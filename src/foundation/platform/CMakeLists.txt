@@ -129,6 +129,7 @@ if(PP_DESKTOP_OS STREQUAL "WIN32")
     PlatformAppBadge_Default.cpp
     DeviceScreenState_Default.cpp
     DeviceRinger_Default.cpp
+    OneShotSound_Default.cpp
     ProximityScreenOff_Default.cpp
     PlatformScreenBrightness_Default.cpp
   )
@@ -155,13 +156,13 @@ elseif(PP_DESKTOP_OS STREQUAL "DARWIN")
          PlatformShareImage_Darwin.mm PlatformShareFile_Default.cpp
          NativeFileDialog_Default.cpp ClipboardFiles_Darwin.mm CameraCapture_Default.cpp PlatformOpenFile.cpp
          PlatformNotificationSettings_Default.cpp PlatformAppBadge_Darwin.mm DeviceScreenState_Default.cpp
-         DeviceRinger_Default.cpp ProximityScreenOff_Default.cpp PlatformScreenBrightness_Default.cpp)
+         DeviceRinger_Default.cpp OneShotSound_Default.cpp ProximityScreenOff_Default.cpp PlatformScreenBrightness_Default.cpp)
   else()
     # SDL3 has no iOS file dialog (its dummy backend answers "nothing picked" at once).
     list(APPEND _pp_platform_gui_sources VideoPosterExtractor_Default.cpp PlatformShare_Ios.mm
          PlatformShareImage_Ios.mm PlatformShareFile_Ios.mm
          NativeFileDialog_Ios.mm ClipboardFiles_Ios.cpp CameraCapture_Ios.mm PlatformOpenFile_Ios.mm PlatformNotificationSettings_Ios.mm
-         PlatformAppBadge_Ios.mm DeviceScreenState_Default.cpp DeviceRinger_Default.cpp
+         PlatformAppBadge_Ios.mm DeviceScreenState_Default.cpp DeviceRinger_Default.cpp OneShotSound_Ios.mm
          ProximityScreenOff_Ios.mm PlatformScreenBrightness_Ios.mm)
   endif()
 else()
@@ -190,12 +191,12 @@ else()
     list(APPEND _pp_platform_gui_sources NetworkMonitor_Linux.cpp ClipboardFiles_Default.cpp CameraCapture_Default.cpp PlatformOpenFile.cpp
          PlatformShareFile_Default.cpp
          PlatformNotificationSettings_Default.cpp PlatformAppBadge_Default.cpp DeviceScreenState_Default.cpp
-         DeviceRinger_Default.cpp)
+         DeviceRinger_Default.cpp OneShotSound_Default.cpp)
   else()
     # A file:// address is refused by Android 7+ (FileUriExposedException): a FileProvider address instead.
     list(APPEND _pp_platform_gui_sources ClipboardFiles_Android.cpp CameraCapture_Android.cpp PlatformOpenFile_Android.cpp PlatformShareFile_Android.cpp
          PlatformNotificationSettings_Android.cpp PlatformAppBadge_Android.cpp DeviceScreenState_Android.cpp
-         DeviceRinger_Android.cpp)
+         DeviceRinger_Android.cpp OneShotSound_Android.cpp)
   endif()
 endif()
 
@@ -348,6 +349,7 @@ if(PP_IS_IOS)
   target_link_libraries(pp_foundation_platform PUBLIC
     "-framework UserNotifications"
     "-framework UIKit"
+    "-framework AudioToolbox"
     "-framework AVFoundation"
     "-framework PhotosUI"
     "-framework Photos"

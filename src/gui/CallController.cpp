@@ -149,6 +149,14 @@ CallController::CallController()
       RestoreChromeFromMinimized();
     }
   };
+  callbacks.call_end_tone_allowed = []() { return CallEndTonePlayer::Available(); };
+  callbacks.play_call_end_tone = [this]() {
+    // A ring or ringback in progress (another call) is never talked over; the presenter already holds the tone back
+    // while another call is on screen, this is for the sounds themselves.
+    if (!ringtone_.IsPlaying() && !ringback_.IsPlaying()) {
+      end_tone_player_.Play();
+    }
+  };
   presenter_.BindCallbacks(std::move(callbacks));
   // Mobile: the camera's rest and return follow the real background / return edges (CallLocalHold, B225).
   background_listener_ = AppLifecycle::AddBackgroundListener([this]() { OnAppBackground(); });
@@ -916,6 +924,9 @@ void CallController::PrepareForShutdown() {
   }
   if (!ringback_.StopAndJoin(CallRingtone::kDefaultShutdownJoinBudget)) {
     log().warning << "PrepareForShutdown: ringback join budget exceeded — detached";
+  }
+  if (!end_tone_player_.StopAndJoin(std::chrono::milliseconds(300))) {
+    log().warning << "PrepareForShutdown: call end tone join budget exceeded — detached";
   }
 }
 
