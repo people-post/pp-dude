@@ -224,6 +224,26 @@ Per association was proposed at 64 and agreed; the tests showed it too small: Am
 handshake is done, so an honest handshake's plain datagrams grow with the RTT (64 enough at 100 ms, 128 at 2 s) —
 256 for every role (pp-cpp-amp#84 corrects Amp's note).
 
+## Decided at step 6: what a hosted ledger is handed (Hongwei, 2026-12-09)
+
+pp-ledger already needs nothing outside Amp's supported surface: its serve becomes a port's `Serve`, its policy change
+before a reply `ChannelSession::SetPolicy`, its opens a port's `Open` by dial key, and its timers, posts,
+`RegisterEndpoint`, `NowMs`, `CountLinks` and endpoint stats are `AmpRuntime`'s own verbs. The question was what a
+hosted library may touch — the driver, admission, advertising and listen addresses are the host's (decision 1).
+
+1. **An Amp guest view.** `AmpGuest` (pp-cpp-amp v7.6): what a library hosted on another's Amp node uses — ports, the
+   lane (posts, timers, the executor), `NowMs`, `RegisterEndpoint`, counts and snapshots — and not the driver,
+   advertising, listen addresses, the refuse-unhandled switch or stopping. `AmpRuntime::Guest()` makes one; the mesh
+   hands one out (`MeshHost::AmpGuest()`, v11.2, kept at v12). pp-ledger's library v2 runs on a guest both ways:
+   hosted, the one it is handed; standalone, its own node's, after doing the host's part itself. Rejected: the mesh
+   handing out each piece (Amp's lane verbs spread over the mesh's API); `AmpRuntime&` (breaks decision 1).
+2. **One channel per request stays**, and the serving node's open budget rises to 2048 per peer a second (mesh
+   v11.2): no wire change for deployed ledger nodes, the ledger's own lanes bound what a peer has in flight, and
+   honest traffic measured ~125 a second per identity while a relay forwards thousands a second to its beacon.
+   Rejected: a long-lived channel per peer with request ids (a new wire protocol, both served for a while).
+
+The order: Amp v7.6, mesh v11.2, pp-ledger's library v2.0.0, then pp-node (step 7).
+
 ## Open, decided at their steps
 
 - **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release
