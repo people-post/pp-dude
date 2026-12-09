@@ -45,10 +45,15 @@ work lands bottom up, **one repo finished before the next**, with as few pins an
 
 ## Five decisions the shape rests on
 
-1. **One protocol port.** The mesh offers a port per registered protocol id: open, bind, send, receive, closed, warm
-   and clear warm, each with a coded result. comms uses it for chat and calls; pp-ledger uses it for its RPC when
-   pp-node hosts it; standalone, pp-ledger gets the same port from its own Amp node. pp-ledger's `AmpHost` (today
-   `MeshRuntime&` and `PeerLinkManager.h` in an installed header) becomes "give me a port", hosted or not.
+1. **One protocol port, in two layers** (decided at step 4, Hongwei 2026-12-09). **Amp's port is "a protocol on a
+   link":** serve a protocol id (each inbound channel arrives as a `ChannelSession` with its link handle) and open it
+   on a link or dial key (a coded result and a `ChannelSession`), with warm and clear warm — built only from Amp's
+   promised surface. **The mesh's port is "a protocol to a peer":** the same shape, but open takes a PeerId and the
+   mesh reaches the peer first (direct, punched, relayed), then opens through Amp's. The same `ChannelSession` comes
+   back either way. comms uses the mesh's; pp-ledger uses Amp's — from its own Amp node standalone, handed over by
+   pp-node when hosted. pp-ledger's `AmpHost` (today `MeshRuntime&` and `PeerLinkManager.h` in an installed header)
+   becomes "give me a port", hosted or not. The mesh hands out ports, not the Amp node (its driver claim, admission
+   and config are the host's).
 2. **The mesh passes on only Amp's promised surface.** The port may name Amp's channel policy, channel session, link
    handle and snapshot — the things #63 makes Amp's supported API — and nothing else of Amp. An Amp major then forces a
    mesh major only when that promised surface changes.
@@ -107,7 +112,7 @@ source-compatible for everyone above; only step 9 removes anything.
 |---|---|---|---|---|
 | 1 | pp-cpp-common | `PublicAddress` moves in | minor | none yet (taken at each consumer's own step) |
 | 2 | pp-cpp-mesh-types | All of `pp_mesh_types` from pp-cpp-mesh v11.0.0, unchanged; headers stay `mesh/types/…`, names `pp::mesh::`; `PublicAddress.h` forwards to common's | v1.0.0 | common (v1.8.0) |
-| 3 | pp-cpp-amp | #63 steps 1–4: mark the surface; the missing methods (`RemoteIdentity`, `BindChannel` on a handle, `ChannelState`, admission, counts, disclosure); one coded result; the budgets | v7.x | common |
+| 3 | pp-cpp-amp | #63 steps 1–4: mark the surface; the missing methods (`RemoteIdentity`, `BindChannel` on a handle, `ChannelState`, admission, counts, disclosure); one coded result; the budgets (v7.1.0). 3e, found at step 4: the port, the driver and the missing verbs above (v7.2.0) | v7.x | common |
 | 4 | pp-cpp-mesh | Links mesh-types (drops its own `mesh/types`); the protocol port; the host methods #30 lists plus those core and pp-node need (`RegisterEndpoint`, the wire version, what `NodeBootstrap`, `LedgerRole` and `RelayService` read); role presets; moves itself off Amp's escapes | v11.x | common, amp, mesh-types |
 | 5 | pp-node (library) | Takes node services from core (a copy first, so core can remove them in the next step); `LedgerRole` hands pp-ledger a port; `NodeMetrics` reads the operator snapshot | lib minor | mesh |
 | 6 | pp-cpp-core | `people_peers` links mesh-types; `PublicAddress` from common; node services removed; the Amp and mesh pins dropped | major | common, mesh-types (−amp, −mesh) |
@@ -143,9 +148,31 @@ From each repo's `main` on 2026-12-08 (grep), the inputs each step must cover:
 - **Released apps:** the attack budgets (A-ADV-01, "required for production UDP") would land in Amp v7 while the
   release branches run v6.1.0 (rules: maintenance branches).
 
+## Decided at step 4: what Amp opens, and where the gaps are fixed
+
+(Hongwei, 2026-12-09.) **No user of Amp needs a mux, a `PeerLink` or the `Endpoint`** — the mesh included: each use
+of one is a verb missing on one of Amp's six things (node, driver, dial, channel, snapshot, budgets), and the mesh's
+relays, Amp's most demanding user, are the proof the surface is complete. Amp knows links and addresses; the mesh knows
+peers and paths. A survey of the mesh's own uses of Amp's escapes (2026-12-09) sorted them:
+
+- **Already possible on v7.1 (fixed in the mesh):** binding a session on a link's mux (`BindChannel` by handle;
+  protocol handlers already get the handle), learning why an open failed (`AwaitChannelOpen`'s code), finding a link
+  for its peer id, endpoint or channel state (snapshots, `GetChannelState`), peer-connected listeners (link events),
+  the reachability engine's `PeerLinkManager*` (the node), and the host's accept, listen, admission, counts,
+  disclosure and stats calls.
+- **Missing verbs (fixed in Amp, v7.2.0 — step 3e):** open on a given link; change a bound channel's policy (the
+  relay's near leg, after it reads the request); a peer's connected links (a snapshot list); `VerifyLink`; a split of
+  "refused" into "refused, no handler"; `AwaitChannelOpen` **resets the channel when its deadline passes** (nobody
+  should leave a half-open channel behind); **the driver moves into Amp** — the mesh's pump thread (idle wait on the
+  socket, wake, the driver claim) becomes Amp's driver, which pp-ledger's standalone node uses too; the socket heals
+  itself (or with `NotifyNetworkChanged`) instead of the host reopening it; an RTT observer and `NowMs()` on the node;
+  the accepted-association cap derived from `max_links` / `max_pending_inbound` (the host stops setting it);
+  `PeerLinkManager::Err` lifted into the supported `link/Types.h` (an alias now, the only name at v8).
+- **The mesh's own pointers** (`Amp()`, `AmpDht()`, the relay servers, `Reachability()`) become host methods and
+  snapshots (step 4b); `LedgerRole`'s `&Amp()->Runtime()` becomes Amp's port.
+
 ## Open, decided at their steps
 
-- **The port's exact shape**, and whether it lives in the mesh (decision 1) or in Amp with the mesh passing it on.
 - **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release
   branches.
 - **The presets' values** for phone, desktop and serving node.

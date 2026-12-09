@@ -258,9 +258,17 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         role presets (step 4): strangers per source and per association before a handshake, a peer's opens, a
         peer's rekeys (held, not refused); `MeshRuntime::BudgetStats` — people-post/pp-cpp-amp#67
   - [x] v7.1.0: the version bump (people-post/pp-cpp-amp#68) and the tag, on its merge `1e0754e` (2026-12-09)
+- [ ] **Step 3e, pp-cpp-amp v7.2.0** (found at step 4, [NETWORK_LAYERS § Decided at step 4](NETWORK_LAYERS.md#decided-at-step-4-what-amp-opens-and-where-the-gaps-are-fixed)):
+      Amp's port (a protocol on a link), the driver (the mesh's pump thread moves down), and the missing verbs the
+      mesh's relays and host reach past the surface for; `HOST_API.md` first.
 - [ ] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
       (pp-cpp-mesh #30's, plus `RegisterEndpoint`, the wire version and what pp-node reads); role presets; off Amp's
       escapes itself; v11.x.
+  - [ ] 4a, the vocabulary from pp-cpp-mesh-types v1.0.0; pins pp-cpp-common v1.8.0, pp-cpp-amp v7.1.0 —
+        people-post/pp-cpp-mesh#31
+  - [ ] 4b, the host methods (additive; no Amp change)
+  - [ ] 4c, the mesh's port (reach, then Amp's) and the mesh off Amp's escapes (needs 3e)
+  - [ ] 4d, the role presets (phone, desktop, serving node): the link table and the budgets
 - [ ] **Step 5, pp-node's library:** node services copied in from core; `LedgerRole` hands pp-ledger a port;
       `NodeMetrics` on the operator snapshot.
 - [ ] **Step 6, pp-cpp-core:** `people_peers` on mesh-types, `PublicAddress` from common, node services removed, the
