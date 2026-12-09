@@ -284,19 +284,20 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] 4a, the vocabulary from pp-cpp-mesh-types v1.0.0; pins pp-cpp-common v1.8.0, pp-cpp-amp v7.1.0 —
         people-post/pp-cpp-mesh#31
   - [x] 4b, the host methods (additive; no Amp change) — people-post/pp-cpp-mesh#32
-  - [ ] 4c, the mesh's port (reach, then Amp's) and the mesh off Amp's escapes (needs 3e): 4c-1 the pin (Amp v7.2.0)
+  - [x] 4c, the mesh's port (reach, then Amp's) and the mesh off Amp's escapes (needs 3e): 4c-1 the pin (Amp v7.2.0)
         and the mechanical moves (people-post/pp-cpp-mesh#34); the punch fix and Amp v7.3.0 (#35); 4c-2 `AmpDriver`,
         the host and reachability on the runtime (#37); 4c-3 the relays and the DHT client on the new verbs (#38); the
         socket's health on Amp's `CheckSocket`, the lab on Amp's machinery (#39) — all merged. 4c-4 the mesh's port
-        (`MeshPort`) and the `AmpRuntime` name (people-post/pp-cpp-mesh#40, on Amp v7.5.0; lab L1–L4 green). Left on
+        (`MeshPort`) and the `AmpRuntime` name (people-post/pp-cpp-mesh#40, on Amp v7.5.0) — merged. Left on
         Amp's internals after them: one circuit-relay fallback (`WithLiveLink` when the identity has no peer id) and the
         forward declarations of `MeshRuntime` — both go at v8/v12.
   - [ ] The mesh's lab ([NETWORK_LAYERS § The mesh's own lab](NETWORK_LAYERS.md#the-meshs-own-lab-decided-at-step-4-hongwei-2026-12-09)):
         the lab node (people-post/pp-cpp-mesh#33), the container, L1–L3 and a nightly run (#36), the machinery moved to
         Amp's lab (#39), L4 (the port: relayed, then direct; #40), then L5–L6; green to tag (soft, nightly). Its first find, the punch's NAT port race, fixed: pp-cpp-amp v7.3.0 + pp-cpp-mesh#35
-  - [ ] 4d, the role presets (phone, desktop, serving node): the link table and the budgets
+  - [x] 4d, the role presets (phone, desktop, serving node): the link table and the budgets
         ([NETWORK_LAYERS § The role presets](NETWORK_LAYERS.md#the-role-presets-decided-at-step-4d-hongwei-2026-12-09);
-        people-post/pp-cpp-mesh#41, in review)
+        people-post/pp-cpp-mesh#41)
+  - [ ] v11.1.0: the bump (people-post/pp-cpp-mesh#42) and the tag; lab L1–L4 green on its tree
 - [ ] **Step 5, pp-node's library:** node services copied in from core; `LedgerRole` hands pp-ledger a port;
       `NodeMetrics` on the operator snapshot.
 - [ ] **Step 6, pp-cpp-core:** `people_peers` on mesh-types, `PublicAddress` from common, node services removed, the
