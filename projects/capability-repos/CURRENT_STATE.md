@@ -64,7 +64,9 @@ PHASES and in git.
    2026-12-09): **step 4 done.** Reordered 2026-12-09 (lower layers first, pp-node once). **Step 5
    done:** pp-cpp-core v3.0.0 (people-post/pp-cpp-core#40: node services out, no Amp or mesh pin). **Step 6
    done:** pp-cpp-amp v7.6.0 (`AmpGuest`), pp-cpp-mesh v11.2.0 (`MeshHost::AmpGuest()`, serving node's opens 2048/s),
-   pp-ledger `lib-v2.0.0` (on the guest, hosted or standalone). **Step 7 in progress:** pp-node, one pin move.
+   pp-ledger `lib-v2.0.0` (on the guest, hosted or standalone). **Step 7
+   done:** pp-node `lib-v1.6.0` (#48, #49). **Step 8:** direction agreed (path mechanics into the mesh); its design
+   next.
 
 ## Defaults taken (owners may revisit)
 

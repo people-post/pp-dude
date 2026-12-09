@@ -310,13 +310,17 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         (people-post/pp-cpp-mesh#43, tag on `58aa10a`; lab L1–L4 green)
   - [x] pp-ledger's library v2.0.0 on a guest (hosted and standalone); ports for serve and open; pins Amp v7.6 and
         common v1.8.0 (people-post/pp-ledger#199, `lib-v2.0.0` on `2fe9660`)
-- [ ] **Step 7, pp-node, once** (in progress: 7a the pin move with the node services in `pp_node_hosting` and
-      `LedgerRole` on the guest — people-post/pp-node#48, green; 7b `NodeMetrics` on the snapshot (new
+- [x] **Step 7, pp-node, once:** 7a the pin move (core v3, mesh v11.2, Amp v7.6, pp-ledger lib-v2), the node services
+      in `pp_node_hosting`, `LedgerRole` on the guest (people-post/pp-node#48); 7b `NodeMetrics` on the snapshot (new
       `pp_node_role`, `pp_amp_budget_refusals_total`) and 7c `main`, `RelayService`, `NodeMeshPublish`, the probe
-      and load tools — ready, after #48; then `lib-v1.6.0`): core v3 with the node services moved in, mesh v11.x, the ledger's library v2;
-      `LedgerRole` hands over what step 6 defined; `NodeMetrics` on the operator snapshot; `main`, `RelayService`, the
-      probes onto the host methods; a library tag.
-- [ ] **Step 8, pp-cpp-comms, then pp-dude:** onto the port and the host methods; each bumps its pins once. pp-dude's
+      and load tools off the pointers and escapes (#49); `lib-v1.6.0` on `378d701` (2026-12-09)
+- [ ] **Step 8, pp-cpp-comms, then pp-dude:** onto the port and the host methods; each bumps its pins once. Direction
+      agreed 2026-12-09 (Hongwei): what the survey found missing is logic sitting too high, not verbs — path
+      mechanics (choosing, holding, upgrading, migrating a call's links; opens on a link; standby) move down into
+      the mesh as a live-path service (comms keeps path policy and the call); Amp applies a per-class policy on a
+      served port (control and media on one protocol id, no wire change); the lane's turn budget follows the role,
+      with a slow-turn observer; peer lookup through reach; directory listing a host method. The audio freeze is not
+      a constraint here. Design first, for review; then Amp v7.7, mesh v11.3, comms, pp-dude. pp-dude's
       pin move also: its loop over pp-node's library folders gains `hosting`; `docs/contracts/NODE_METRICS.md` gains
       `pp_node_role` and `pp_amp_budget_refusals_total` (pp-node 7b) and its "Code:" line names pp-node's
       `src/app/NodeMetrics.*`.
