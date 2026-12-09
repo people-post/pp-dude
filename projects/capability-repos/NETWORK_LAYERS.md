@@ -189,6 +189,17 @@ product flows. **Its first find:** a punch through two Linux NATs made a usable 
 the peer's first datagram gave its own side another port. Fixed with NAT primers (a low-TTL datagram that opens this
 side's NAT and dies before the peer's) and a hold before the burst: 20 in 20 (pp-cpp-amp v7.3.0, pp-cpp-mesh#35).
 
+### By key and by handle (Hongwei 2026-12-09)
+
+Amp's port opens both ways, and both stay. **By key** (a dial key or a PeerId) is the normal way: "this protocol to
+that peer, on its best link now" — no handle to track, and reconnects, network changes and a relayed link's upgrade
+to direct happen under the caller; the mesh's port opens this way. Its cost is that "best" must be a written rule:
+the port's is a direct link over a relayed one (v7.5, found by the lab's L4). **By handle** is the narrow exception:
+"on exactly this link, or LinkGone" — for callers whose correctness is the path (the circuit relay's target link, an
+answer on the inbound path, comparing paths, a media path policy holding a call on its path); the caller owns the
+link's lifetime. **At v8, one rule:** `OpenChannel` still takes the key's own link first (#235); it takes the port's
+rule, so "by key" means one thing across Amp.
+
 ### The role presets (decided at step 4d, Hongwei 2026-12-09)
 
 The mesh's host names its role — phone, desktop or serving node (a host serving others is a serving node whatever

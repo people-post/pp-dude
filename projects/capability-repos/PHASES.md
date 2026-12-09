@@ -306,4 +306,7 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
       once.
 - [ ] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
       once, bottom up.
+  - [ ] Amp v8: one rule for the link an open by key takes — `OpenChannel` takes the port's (a direct link over a
+        relayed one, v7.5), not the key's own link first (#235)
+        ([NETWORK_LAYERS § By key and by handle](NETWORK_LAYERS.md#by-key-and-by-handle-hongwei-2026-12-09))
 
