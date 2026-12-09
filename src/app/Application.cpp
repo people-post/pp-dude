@@ -171,6 +171,7 @@
 #include <ui/base/Input.h>
 #include <ui/base/TextLoupe.h>
 
+#include "foundation/platform/ui/DesktopWindowChrome.h"
 #include "foundation/platform/ui/RmlUi_Backend.h"
 #include <ui/render/Renderer_GL3.h>
 #include "TextLoupeRenderer.h"
@@ -3217,7 +3218,9 @@ void Application::Run() {
     qr_scan_->NotifyFrameEnd();
     avatar_crop_->NotifyFrameEnd();
     // A phone in the background: events and posted tasks run above, nothing draws (B127).
-    const bool draw_frame = ShouldDrawFrame(Platform::IsMobile(), AppLifecycle::IsForeground());
+    // A desktop window the close button hid (macOS) draws nothing either, and draws again on the first frame after it is shown.
+    const bool draw_frame =
+        ShouldDrawFrame(Platform::IsMobile(), AppLifecycle::IsForeground(), DesktopWindowChrome::IsHidden());
     // Skip Clear/Present when the Android EGL surface is gone or size is not ready yet.
     if (draw_frame && Backend::CanRender()) {
       const auto draw_started = std::chrono::steady_clock::now(); // after AfterLayout / NotifyFrameEnd
