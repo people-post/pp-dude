@@ -101,6 +101,7 @@ void CallEndTonePlayer::Play() {
     }
     auto worker = std::make_shared<Worker>();
     worker->route = route;
+    worker->asked_at = options_->wall_clock ? options_->wall_clock() : std::chrono::system_clock::now();
     worker->path = options_->sound_path ? options_->sound_path() : IAssetLocator::Instance().Resolve(kToneAsset);
     thread_ = std::thread(&CallEndTonePlayer::Run, worker, &devices_, options_);
     worker_ = std::move(worker);
@@ -153,6 +154,10 @@ void CallEndTonePlayer::Run(std::shared_ptr<Worker> worker, pp::media::MediaDevi
                             std::shared_ptr<const CallEndToneOptions> options) {
   using namespace std::chrono;
   const auto finish = [&worker]() { worker->done.store(true); };
+  const auto stale = [&]() {
+    const auto now = options->wall_clock ? options->wall_clock() : system_clock::now();
+    return now - worker->asked_at > options->max_age;
+  };
   const auto mic_held = [&]() { return !devices->Holders(pp::media::MediaDeviceKind::Mic).empty(); };
 
   // The call's microphone closes first (see the class comment): nothing is opened or played before it has.
@@ -170,6 +175,12 @@ void CallEndTonePlayer::Run(std::shared_ptr<Worker> worker, pp::media::MediaDevi
   // A lease's holder is dropped before its close is posted: what is queued on the audio thread runs first.
   if (!devices->DrainAudio(milliseconds(500)) || worker->stop.load() || mic_held()) {
     Say(*worker, "call end tone: the audio devices are busy; no tone");
+    return finish();
+  }
+
+  if (stale()) {
+    // The app slept between the hang-up and now: a tone long after the call would only confuse.
+    Say(*worker, "call end tone: asked too long ago; no tone");
     return finish();
   }
 
@@ -201,14 +212,21 @@ void CallEndTonePlayer::Run(std::shared_ptr<Worker> worker, pp::media::MediaDevi
       pp::media::AudioDeviceLease& speaker = **lease;
       const int bytes_to_play = static_cast<int>(sound.samples.size() * sizeof(int16_t));
       if (speaker.Write(sound.samples.data(), bytes_to_play)) {
-        // Until the stream has handed everything to the device, then the tail for the device to play its last buffer.
-        const auto deadline = steady_clock::now() + milliseconds(static_cast<int>(sound.Seconds() * 1000) + 1000);
-        while (!worker->stop.load() && speaker.Queued() > 0 && steady_clock::now() < deadline) {
+        // Held for the tone's own length and until the stream has handed everything to the device, then the tail for
+        // the device to play its last buffer (a Bluetooth route is late). Stop() cuts in at any point.
+        const auto started = steady_clock::now();
+        const auto length = milliseconds(static_cast<int>(sound.Seconds() * 1000));
+        const auto give_up_at = started + 2 * length + milliseconds(1000);
+        while (!worker->stop.load() && steady_clock::now() < give_up_at &&
+               (steady_clock::now() < started + length || speaker.Queued() > 0)) {
           std::this_thread::sleep_for(milliseconds(10));
         }
         const auto tail_end = steady_clock::now() + options->tail;
         while (!worker->stop.load() && steady_clock::now() < tail_end) {
           std::this_thread::sleep_for(milliseconds(10));
+        }
+        if (worker->stop.load()) {
+          speaker.Clear(); // flush what the stream still holds: the sound ends now, not when the buffer has played
         }
       }
     }
