@@ -275,8 +275,9 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] v7.4.0 (found at step 4): `CheckSocket`, the UDP socket's health in Amp (#80); Amp's own lab — the shared
         machinery (namespaces, NATs, the runner, the nightly issues), A3 primers, A5 socket check (#81); the bump #82,
         the tag on `48903aa`. A1, A2, A4, A6, A7 after mesh v11.1.0
-  - [ ] v7.5.0 (found at 4c-4's lab, L4): Amp's port opens on a direct link over a relayed one under the key
-        (people-post/pp-cpp-amp#83, in review); then the bump and the tag
+  - [x] v7.5.0 (found at 4c-4's lab, L4): Amp's port opens on a direct link over a relayed one under the key
+        (people-post/pp-cpp-amp#83); the bump #85, the tag on `27405c8` (2026-12-09). Its TUNING note on a
+        handshake's plain datagrams corrected in #84
 - [ ] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
       (pp-cpp-mesh #30's, plus `RegisterEndpoint`, the wire version and what pp-node reads); role presets; off Amp's
       escapes itself; v11.x.
@@ -287,7 +288,7 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         and the mechanical moves (people-post/pp-cpp-mesh#34); the punch fix and Amp v7.3.0 (#35); 4c-2 `AmpDriver`,
         the host and reachability on the runtime (#37); 4c-3 the relays and the DHT client on the new verbs (#38); the
         socket's health on Amp's `CheckSocket`, the lab on Amp's machinery (#39) — all merged. 4c-4 the mesh's port
-        (`MeshPort`) and the `AmpRuntime` name (people-post/pp-cpp-mesh#40, draft until it pins Amp v7.5.0). Left on
+        (`MeshPort`) and the `AmpRuntime` name (people-post/pp-cpp-mesh#40, on Amp v7.5.0; lab L1–L4 green). Left on
         Amp's internals after them: one circuit-relay fallback (`WithLiveLink` when the identity has no peer id) and the
         forward declarations of `MeshRuntime` — both go at v8/v12.
   - [ ] The mesh's lab ([NETWORK_LAYERS § The mesh's own lab](NETWORK_LAYERS.md#the-meshs-own-lab-decided-at-step-4-hongwei-2026-12-09)):

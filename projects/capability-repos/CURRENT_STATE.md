@@ -59,7 +59,7 @@ PHASES and in git.
    the design of the port and of what Amp opens agreed (NETWORK_LAYERS § Decided at step 4), which added step 3e
    (pp-cpp-amp v7.2.0–v7.4.0: the port, the driver, the missing verbs, NAT primers, `AmpRuntime`, the socket's
    health, Amp's own lab). 4b and 4c-1 to 4c-3 merged (people-post/pp-cpp-mesh#32–#39); 4c-4, the mesh's port, is
-   people-post/pp-cpp-mesh#40, which waits on pp-cpp-amp v7.5.0 (#83: the port prefers a direct link). 4d, the role
+   people-post/pp-cpp-mesh#40, on pp-cpp-amp v7.5.0 (#83, #85: the port prefers a direct link). 4d, the role
    presets (values agreed 2026-12-09), is people-post/pp-cpp-mesh#41. Then the mesh's v11.1.0.
 
 ## Defaults taken (owners may revisit)
