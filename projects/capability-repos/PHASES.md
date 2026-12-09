@@ -333,8 +333,26 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
       pin move also: its loop over pp-node's library folders gains `hosting`; `docs/contracts/NODE_METRICS.md` gains
       `pp_node_role` and `pp_amp_budget_refusals_total` (pp-node 7b) and its "Code:" line names pp-node's
       `src/app/NodeMetrics.*`.
+- [ ] **Cleanups found on the way** (listed 2026-12-09, Hongwei agreed):
+  - [ ] Every callback answers once: `MeshHost::ListDirectoryNodes` and `MeshConnectivity::LookUpPeer` answer a
+        stopped or cancelled code instead of dropping a queued request (mesh patch)
+  - [ ] Amp: `AmpGuest::IsConnected` reads the link table under the lock it promises; a mux teardown tells the
+        sessions of its pending opens (v7.7.1)
+  - [ ] The role said, not inferred: pp-node sets `ServingNode`; the mesh logs when serving overrides a role asked
+        for (pp-node, mesh patch)
+  - [ ] Mesh leftovers marked for v12: `AcceptedConnectionsFor` (no caller since Amp derives the accept cap),
+        `MakeProductAmpLinkConfig` / `AmpLinkTable` (mesh patch, comments only)
+  - [ ] pp-ledger: the client keeps "not sent" by the `PortOpenErr` code, not the message text; the standalone node
+        runs the same budgets as a hosted one (its next release)
+  - [ ] One `MeshLimits` (table, budgets, turn budget, the live paths' timers) as preset and override, before pp-node
+        exposes its config keys
+  - [ ] A sweep, no behaviour change: "pp-browser" in mesh and Amp comments and docs (54 and 25 files), Amp tests'
+        `pbr::test`; one release-PR habit (bump in the feature PR, or a separate one) across the libraries
 - [ ] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
       once, bottom up.
+  - [ ] Mesh v12: every `MeshPort` open answers with the link's kind (one answer type); chat, history, blob, relay
+        watch and broadcast transports on `MeshPort` (no second way to open a protocol to a peer); `AmpPunch()` and
+        `AttachAmpStack` decided (the latter to the testing header)
   - [ ] Mesh v12: a host method for a DHT lookup (pp-node's lab-only `PP_NODE_LAB_DHT_FIND` still reads `AmpDht()`
         for `FindPeer`), or that lab step drops it
   - [ ] Amp v8: one rule for the link an open by key takes — `OpenChannel` takes the port's (a direct link over a
