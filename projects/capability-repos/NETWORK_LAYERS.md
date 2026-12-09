@@ -244,6 +244,41 @@ hosted library may touch — the driver, admission, advertising and listen addre
 
 The order: Amp v7.6, mesh v11.2, pp-ledger's library v2.0.0, then pp-node (step 7).
 
+## Decided at step 8: a call's paths belong to the mesh (Hongwei, 2026-12-09)
+
+What step 8's survey found missing was logic sitting too high, not verbs. Every path change of a call is two halves
+today: comms' `CallDirectPath` asks the mesh's reach for a link of a kind, then tells comms' `LiveLinkCoordinator`
+(~2800 lines) to move the call onto it — which it does by reaching into Amp's links and muxes.
+
+1. **The mesh's live paths.** A service on the io lane owns the mechanics: a call's path table (active, candidate,
+   retiring, standby), opening control and media on a reached link, make-before-break migration, heartbeats,
+   silence, failover, quiet rebind, the reconnect window (its length a parameter), de-dupe across paths, noticing a
+   direct link. One path set per call: `Open(spec, within)`, `AddStandby`, `MigrateTo`, `SetAutoUpgrade`, `Send` /
+   `SendControl`, `State` / `Counters`, `Close(say_bye)`; events for control, media, path changed (its kind), path
+   lost, paths gone, direct available; inbound through `Serve`. A `PathSpec` is the reach request plus `relay_only`.
+   comms keeps the call (hello, bye, glare, busy, PB-018), media keys and sealing, and the path policy as `PathSpec`
+   choices (standby, re-anchor, escalate to relay, upgrade).
+2. **No wire change.** The path messages (`migrate`, `path_add`, `path_release`, `hb`) keep their JSON on the call's
+   control channel; the mesh handles those and passes the rest up; comms says whether this side offered the call
+   (the migration glare tiebreak).
+3. **Relay-only holds everywhere.** A quiet rebind today can land a relay-only call on a direct link
+   (`LiveLinkCoordinator.cpp:1497–1507`); the mesh's paths honour `relay_only` on every path they take.
+4. **Amp applies a class's policy on a port** (v7.7): control and media share `/pp/realtime/1.0.0`, told apart by
+   the channel class the open carries; `Port(id, policies by class)` binds each inbound with its class's policy and
+   refuses a class it has none for; `PortChannel` carries the class; `Open` takes one. `MeshPort` opens on a link
+   with a class and says the link's kind.
+5. **What the product's mesh wiring needed was reach and setup:** a peer's addresses before an invite → the mesh's
+   reach and `Warm` look in the DHT themselves; candidate relays and hops → `DhtNodes()`; the directory cache →
+   `ListDirectoryNodes()`; the node role's directory list → `SetDirectoryNodesProvider`; the lane's turn budget →
+   the role presets (10 ms phone and desktop, as pp-dude sets now; a serving node unbudgeted); the slow-turn log →
+   `AddSlowTurnObserver(threshold, cb)`.
+
+The order: Amp v7.7; mesh v11.3 (the host methods, `MeshPort` by link and class, the turn budget); mesh v11.4 (the
+live paths, with `LiveLinkCoordinator`'s mechanics tests, ~40, and lab L5: a relayed call upgrading while media
+flows); comms (pins, its own mesh and Amp modules, a thin call layer on the live paths, `CallMediaPlane`,
+`ConversationsHub`, the status bar); pp-dude (pins, `hosting`, the role, `ProductMesh`, `SessionMesh`, the probe, the
+wiring tests, `NODE_METRICS.md`). The audio freeze is not a constraint here.
+
 ## Open, decided at their steps
 
 - **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release
