@@ -26,6 +26,7 @@ pp_browser_add_feature_library(pp_feature_presenters
     CallSystemUiBridge.cpp
     CallUiAttachGuard.cpp
     ChatPresenter.cpp
+    ChatsReceivingWatch.cpp
     ContactCardShare.cpp
     CropFingerOwnership.cpp
     CropGestureAccumulator.cpp

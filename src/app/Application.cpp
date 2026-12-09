@@ -5,6 +5,7 @@
 #include "common/ValueJson.h"
 #include <map>
 #include "foundation/platform/InboxArrivals.h"
+#include "foundation/platform/PlatformLifecycleEvents.h"
 #include "foundation/platform/IncomingLink.h"
 #include "core/product/os/OsThreadName.h"
 #include "app/ConfigApplyBridge.h"
@@ -593,6 +594,8 @@ void Application::ShutdownMessaging() {
     return;
   }
   InboxArrivals::Instance().SetMessagingReady(false);
+  chats_receiving_.MessagingStopped();
+  SyncChatsReceiving();
   {
     StartupPhase phase("Shutdown::ConversationsHub");
     if (!product_) {
@@ -712,6 +715,12 @@ Roe<void> Application::ResetActiveProfile() {
   return {};
 }
 
+void Application::SyncChatsReceiving() {
+  if (shell_) {
+    shell_->SetChatsReceiving(chats_receiving_.Receiving()); // shown only on the online line (ShellHost)
+  }
+}
+
 void Application::RefreshWindowTitle() {
   if (!shell_) {
     return;
@@ -827,6 +836,8 @@ Roe<void> Application::StopMessagingForReset(const bool with_secrets) {
     return AppError::Storage(Err::Storage::Unavailable, "Background work is still running — try again");
   }
   InboxArrivals::Instance().SetMessagingReady(false); // set again at the next messaging-ready
+  chats_receiving_.MessagingStopped();
+  SyncChatsReceiving();
   if (with_secrets) {
     ShutdownMessaging();
   } else if (messaging_ && messaging_->IsInitialized()) {
@@ -2184,6 +2195,18 @@ void Application::WireUnlockPinAndFlow() {
       badges_->Refresh();
     }
   });
+  // The Chats list's "Receiving messages…" (ChatsReceivingWatch): the phone's real background edges (on the UI thread)
+  // and every stored message. Removed in Shutdown.
+  receiving_background_listener_ = PlatformLifecycleEvents::AddEnteredBackgroundListener(
+      [this]() { chats_receiving_.EnteredBackground(ChatsReceivingWatch::Clock::now()); });
+  receiving_foreground_listener_ = PlatformLifecycleEvents::AddWillEnterForegroundListener([this]() {
+    chats_receiving_.WillEnterForeground(ChatsReceivingWatch::Clock::now());
+    SyncChatsReceiving();
+  });
+  receiving_arrivals_listener_ = InboxArrivals::Instance().AddListener([this]() {
+    chats_receiving_.Arrival(ChatsReceivingWatch::Clock::now());
+    SyncChatsReceiving();
+  });
 
   {
     OnboardingPorts onboarding_ports;
@@ -2860,6 +2883,8 @@ void Application::WireHubCallbacks() {
       }
     });
     InboxArrivals::Instance().SetMessagingReady(true); // the background refresh asks (BackgroundRefreshRun)
+    chats_receiving_.MessagingReady(ChatsReceivingWatch::Clock::now()); // the app's first one starts the line
+    SyncChatsReceiving();
     {
       StartupPhase phase("ChatController::OnMessagingReady");
       chat_->OnMessagingReady();
@@ -2940,6 +2965,9 @@ void Application::WireHubCallbacks() {
           shell_->SetChatsLink(ChatsLink::Unknown);
           break;
       }
+      // "Receiving messages…" counts its time only while online; a reconnect never starts it.
+      chats_receiving_.LinkOnline(ChatsReceivingWatch::Clock::now(), state == ConversationsHub::LinkState::Online);
+      SyncChatsReceiving();
     });
   });
   messaging.SetOnPeerIconsChanged([this]() {
@@ -3198,6 +3226,10 @@ void Application::Run() {
       UiCostTimer timer(&UiCostCounters::AddCallTickUs);
       call_->Tick();
     }
+    if (chats_receiving_.Receiving()) {
+      chats_receiving_.Tick(ChatsReceivingWatch::Clock::now()); // its end: within an idle frame's wait (≤ 2 s)
+      SyncChatsReceiving();
+    }
     qr_scan_->Tick();
     avatar_crop_->Tick();
     SdlAppEvents::TickDrop(); // the drop hint's one second
@@ -3309,6 +3341,12 @@ void Application::Shutdown() {
   AppLifecycle::RemoveListener(attentive_listener_);
   AppLifecycle::RemoveListener(remote_notification_listener_);
   remote_notification_listener_ = 0;
+  PlatformLifecycleEvents::RemoveListener(receiving_background_listener_);
+  PlatformLifecycleEvents::RemoveListener(receiving_foreground_listener_);
+  InboxArrivals::Instance().RemoveListener(receiving_arrivals_listener_);
+  receiving_background_listener_ = 0;
+  receiving_foreground_listener_ = 0;
+  receiving_arrivals_listener_ = 0;
   grace_foreground_listener_ = 0;
   grace_background_listener_ = 0;
   attentive_listener_ = 0;

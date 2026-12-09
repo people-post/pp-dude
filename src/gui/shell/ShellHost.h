@@ -207,6 +207,12 @@ public:
   void SetChatsLink(const bool known, const bool online) {
     SetChatsLink(!known ? ChatsLink::Unknown : (online ? ChatsLink::Online : ChatsLink::Offline));
   }
+  /**
+   * The inbox is being caught up (ChatsReceivingWatch): the status line says "Receiving messages…" with a spinner
+   * while the link is online; the connecting / offline words win, and the receiving line comes back once online if
+   * still asked. One decision with SetChatsLink (ApplyChatsLinkLine). Dirties only on change.
+   */
+  void SetChatsReceiving(bool receiving);
   /** `keep_compact_chat`: a chat overlay stays open (under a hidden tab, or again on the way back to it). */
   void ClearTabContext(bool keep_compact_chat = false);
   void SetPrimaryPane(const std::string& key);
@@ -522,6 +528,10 @@ private:
   ui::Context* context_ = nullptr;
   ShellState state_;
   ShellConfig config_;
+  /** The status line's inputs (SetChatsLink, SetChatsReceiving); ApplyChatsLinkLine turns them into state_'s fields. */
+  ChatsLink chats_link_ = ChatsLink::Unknown;
+  bool chats_receiving_asked_ = false;
+  void ApplyChatsLinkLine();
   int safe_area_top_from_prefs_dp_ = 0;
   int safe_area_bottom_from_prefs_dp_ = 0;
   SafeAreaSettle safe_area_settle_;             // iPad: keeps frames coming while the window controls' inset settles

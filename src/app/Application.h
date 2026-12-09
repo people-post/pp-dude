@@ -2,6 +2,7 @@
 
 #include "feature/ai/AgentSessions.h"
 #include "feature/presenters/AccountSyncState.h"
+#include "feature/presenters/ChatsReceivingWatch.h"
 #include "gui/ChatStoreRecovery.h"
 #include "app/ChatShellBridge.h"
 #include "app/ContactsShellBridge.h"
@@ -105,6 +106,8 @@ private:
   void ApplyAccountSyncView();
   void ArmAccountSyncTimeout();
   void OnAccountSyncResult(AccountSyncResult result);
+  /** The Chats list's status line says "Receiving messages…" while chats_receiving_ is on (UI thread). */
+  void SyncChatsReceiving();
   /** One info line per new call-alert tap: when it was recorded against the first presented frame. Any thread. */
   void LogCallTapTiming();
   /**
@@ -165,6 +168,12 @@ private:
   AppLifecycle::ListenerId attentive_listener_ = 0;
   /** iOS: a push arrived and may have set the icon number itself. */
   AppLifecycle::ListenerId remote_notification_listener_ = 0;
+  /** When the Chats list says "Receiving messages…" (UI thread), and what feeds it: the phone's background edges
+   * (PlatformLifecycleEvents ids) and stored messages (an InboxArrivals id). */
+  ChatsReceivingWatch chats_receiving_;
+  uint64_t receiving_background_listener_ = 0;
+  uint64_t receiving_foreground_listener_ = 0;
+  uint64_t receiving_arrivals_listener_ = 0;
   SessionStore store_;
   /** The chat-store recovery is on screen (OfferChatStoreRecovery): not asked twice at once. */
   bool chat_store_recovery_up_ = false;
