@@ -9372,13 +9372,16 @@ input.checkbox {
   pointer-events: none;
 }
 
+/* Its own class, not .sync-pending-spinner: the account-sync views count that one. */
 .recv-pill-spinner {
   display: block;
+  flex-shrink: 0;
   width: 10dp;
   height: 10dp;
   margin-right: 8dp;
   border-width: 2dp;
   border-radius: 7dp;
+  animation: 0.9s linear infinite sync-pending-spin;
   pointer-events: none;
 }
 

@@ -49,7 +49,7 @@
     <div class="recv-pill-slot" data-model="window" data-if="chats_link_state == 'receiving'">
       <div class="recv-pill-wrap">
         <div class="recv-pill">
-          <span class="sync-pending-spinner recv-pill-spinner"></span>
+          <span class="recv-pill-spinner"></span>
           <span class="recv-pill-text">{{i18n:shell.chats.link_receiving}}</span>
         </div>
       </div>
