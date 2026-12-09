@@ -1,5 +1,6 @@
 #include "messaging/GroupMentions.h"
 
+#include "feature/presenters/AtAiPickerRows.h"
 #include "feature/presenters/ChatPresenter.h"
 #include "messaging/AtAiParser.h"
 #include "messaging/QuoteReply.h"
@@ -668,6 +669,70 @@ TEST(GroupMentionsTest, RunsComeInTextOrderUnknownKindsAreNotHighlighted) {
   ASSERT_EQ(runs.size(), 2u);
   EXPECT_EQ(runs[0].account_id, kBob);
   EXPECT_EQ(runs[1].account_id, kAlice);
+}
+
+
+// The picker's fixed `@ai` / `@ai+` / `@ai++` rows (offered where typing them by hand works).
+
+std::vector<std::string> AiTokens(AtAiPickerChat chat, const std::string& text, size_t at, size_t caret) {
+  std::vector<std::string> tokens;
+  for (const AtAiRow& row : AtAiPickerRows(chat, text, at, caret)) {
+    tokens.push_back(row.token);
+  }
+  return tokens;
+}
+
+using Tokens = std::vector<std::string>;
+
+TEST(AtAiPickerRowsTest, AnAtThatOpensTheMessageOffersAllThreeInAGroupAndInADirectChat) {
+  const Tokens all{"@ai", "@ai+", "@ai++"};
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@", 0, 1), all);
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Direct, "@", 0, 1), all);
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Direct, "  @", 2, 3), all); // leading whitespace is trimmed by the parser too
+}
+
+TEST(AtAiPickerRowsTest, NotOfferedWhenTheAtIsNotTheStartOfTheMessage) {
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::Group, "hello @", 6, 7).empty());
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::Direct, "hi\n@", 3, 4).empty());
+}
+
+TEST(AtAiPickerRowsTest, NotOfferedInAnAiThreadOrWithoutAChat) {
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::None, "@", 0, 1).empty());
+  EXPECT_EQ(AtAiPickerChatOf(/*is_ai_thread=*/true, /*is_group=*/false, /*is_direct=*/false), AtAiPickerChat::None);
+  EXPECT_EQ(AtAiPickerChatOf(true, true, true), AtAiPickerChat::None);
+  EXPECT_EQ(AtAiPickerChatOf(false, true, false), AtAiPickerChat::Group);
+  EXPECT_EQ(AtAiPickerChatOf(false, false, true), AtAiPickerChat::Direct);
+  EXPECT_EQ(AtAiPickerChatOf(false, false, false), AtAiPickerChat::None);
+}
+
+TEST(AtAiPickerRowsTest, WhatIsTypedAfterTheAtFiltersByPrefix) {
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@a", 0, 2), (Tokens{"@ai", "@ai+", "@ai++"}));
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@ai", 0, 3), (Tokens{"@ai", "@ai+", "@ai++"}));
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@AI+", 0, 4), (Tokens{"@ai+", "@ai++"}));
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Direct, "@ai++", 0, 5), (Tokens{"@ai++"}));
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::Direct, "@ai+++", 0, 6).empty());
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::Direct, "@bo", 0, 3).empty());
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::Direct, "@ai hi", 0, 6).empty()); // whitespace after the `@`: typed on
+}
+
+TEST(AtAiPickerRowsTest, ChoosingWritesTheLiteralAndASpaceWithTheCaretAfterItAndNoMention) {
+  for (const AtAiRow& row : AtAiPickerRows(AtAiPickerChat::Group, "@a", 0, 2)) {
+    const MentionInsert inserted = InsertMention("@a", 0, 2, row.token);
+    EXPECT_EQ(inserted.text, row.token + " ");
+    EXPECT_EQ(inserted.caret, inserted.text.size());
+    // Nothing is recorded for it, so no mention span is sent; the parser reads the literal itself.
+    EXPECT_TRUE(MentionSpansForDraft(inserted.text + "who won?", {}).empty());
+    const auto parsed = pp::messaging::ParseAtAiPrefix(inserted.text + "who won?");
+    EXPECT_TRUE(parsed.is_ai_invoke);
+    EXPECT_EQ(parsed.prompt, "who won?");
+  }
+  EXPECT_EQ(InsertMention("@ai+ later", 0, 4, "@ai++").text, "@ai++ later");
+}
+
+TEST(AtAiPickerRowsTest, EveryRowHasAHintKey) {
+  for (const AtAiRow& row : AtAiPickerRows(AtAiPickerChat::Direct, "@", 0, 1)) {
+    EXPECT_FALSE(row.hint_key.empty());
+  }
 }
 
 } // namespace
