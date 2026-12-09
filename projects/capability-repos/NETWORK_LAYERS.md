@@ -171,6 +171,18 @@ peers and paths. A survey of the mesh's own uses of Amp's escapes (2026-12-09) s
 - **The mesh's own pointers** (`Amp()`, `AmpDht()`, the relay servers, `Reachability()`) become host methods and
   snapshots (step 4b); `LedgerRole`'s `&Amp()->Runtime()` becomes Amp's port.
 
+### The mesh's own lab (decided at step 4, Hongwei 2026-12-09)
+
+pp-cpp-mesh owns reach, punch and relay, so it checks them on real network shapes itself, not a release later through
+pp-node's hard lab or pp-dude's app lab. **A lab node** (`tools/lab`, built with `PP_MESH_BUILD_LAB`): a `MeshHost`
+from a JSON config that reaches a peer and says how (direct, punched, relayed), echoes on a test protocol and reports
+the operator snapshot, as JSON lines. **One privileged container** builds the topology from network namespaces (a
+namespace per peer; router namespaces doing NAT with nftables — cone, symmetric, CGNAT; `tc netem` for loss and
+jitter), the same image locally (Docker) and in CI. **First scenarios:** L1 same LAN → direct; L2 cone NAT → punched;
+L3 symmetric NAT or no route → relayed; L4 relayed, then the direct path opens → open channels stay, new ones go direct;
+L5 CGNAT; L6 L3 under loss and jitter. **The lab is required to tag the mesh** (from v11.1.0); it runs on PRs touching
+reach, punch, relay or the host, and nightly. pp-node's hard lab keeps packaged binaries and product flows.
+
 ## Open, decided at their steps
 
 - **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release

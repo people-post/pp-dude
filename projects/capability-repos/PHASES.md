@@ -275,7 +275,11 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] 4a, the vocabulary from pp-cpp-mesh-types v1.0.0; pins pp-cpp-common v1.8.0, pp-cpp-amp v7.1.0 —
         people-post/pp-cpp-mesh#31
   - [x] 4b, the host methods (additive; no Amp change) — people-post/pp-cpp-mesh#32
-  - [ ] 4c, the mesh's port (reach, then Amp's) and the mesh off Amp's escapes (needs 3e)
+  - [ ] 4c, the mesh's port (reach, then Amp's) and the mesh off Amp's escapes (needs 3e): 4c-1 the pin (Amp v7.2.0)
+        and the mechanical moves; 4c-2 `AmpDriver`; 4c-3 the relays and the DHT client on the new verbs; 4c-4 the
+        mesh's port
+  - [ ] The mesh's lab ([NETWORK_LAYERS § The mesh's own lab](NETWORK_LAYERS.md#the-meshs-own-lab-decided-at-step-4-hongwei-2026-12-09)):
+        the lab node, the container and L1–L3, then L4–L6; required to tag (before 4c-3 lands)
   - [ ] 4d, the role presets (phone, desktop, serving node): the link table and the budgets
 - [ ] **Step 5, pp-node's library:** node services copied in from core; `LedgerRole` hands pp-ledger a port;
       `NodeMetrics` on the operator snapshot.
