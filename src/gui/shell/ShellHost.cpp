@@ -1097,6 +1097,7 @@ void ShellHost::ApplyChatsLinkLine() {
   // Receiving shows only on the online line: connecting / offline / unknown keep their own words.
   const bool receiving = chats_receiving_asked_ && chats_link_ == ChatsLink::Online;
   if (receiving) {
+    state = "receiving"; // its own state, so the view's "ok" dot gives way to the spinner without a second condition
     text_key = "shell.chats.link_receiving";
   }
   const ui::String text = text_key ? ui::String(Tr(text_key).c_str()) : ui::String();
