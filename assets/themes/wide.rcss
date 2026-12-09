@@ -2979,7 +2979,10 @@
   gap: 0;
 }
 
-.shell-body--wide .settings-detail-panel .settings-detail-body > * {
+/* Not `> *`: the scroller's own scrollbar elements (scrollbarvertical …) are its children too, and giving them a width
+   and auto margins put the bar at the left and squeezed the content to one letter per line. */
+.shell-body--wide .settings-detail-panel .settings-detail-body > div,
+.shell-body--wide .settings-detail-panel .settings-detail-body > p {
   width: 100%;
   max-width: 608dp;
   margin-left: auto;
