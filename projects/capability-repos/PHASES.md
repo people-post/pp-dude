@@ -311,12 +311,19 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] pp-ledger's library v2.0.0 on a guest (hosted and standalone); ports for serve and open; pins Amp v7.6 and
         common v1.8.0 (people-post/pp-ledger#199, `lib-v2.0.0` on `2fe9660`)
 - [ ] **Step 7, pp-node, once** (in progress: 7a the pin move with the node services in `pp_node_hosting` and
-      `LedgerRole` on the guest; 7b `NodeMetrics` on the snapshot; 7c `main`, `RelayService`, the probes): core v3 with the node services moved in, mesh v11.x, the ledger's library v2;
+      `LedgerRole` on the guest — people-post/pp-node#48, green; 7b `NodeMetrics` on the snapshot (new
+      `pp_node_role`, `pp_amp_budget_refusals_total`) and 7c `main`, `RelayService`, `NodeMeshPublish`, the probe
+      and load tools — ready, after #48; then `lib-v1.6.0`): core v3 with the node services moved in, mesh v11.x, the ledger's library v2;
       `LedgerRole` hands over what step 6 defined; `NodeMetrics` on the operator snapshot; `main`, `RelayService`, the
       probes onto the host methods; a library tag.
-- [ ] **Step 8, pp-cpp-comms, then pp-dude:** onto the port and the host methods; each bumps its pins once.
+- [ ] **Step 8, pp-cpp-comms, then pp-dude:** onto the port and the host methods; each bumps its pins once. pp-dude's
+      pin move also: its loop over pp-node's library folders gains `hosting`; `docs/contracts/NODE_METRICS.md` gains
+      `pp_node_role` and `pp_amp_budget_refusals_total` (pp-node 7b) and its "Code:" line names pp-node's
+      `src/app/NodeMetrics.*`.
 - [ ] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
       once, bottom up.
+  - [ ] Mesh v12: a host method for a DHT lookup (pp-node's lab-only `PP_NODE_LAB_DHT_FIND` still reads `AmpDht()`
+        for `FindPeer`), or that lab step drops it
   - [ ] Amp v8: one rule for the link an open by key takes — `OpenChannel` takes the port's (a direct link over a
         relayed one, v7.5), not the key's own link first (#235)
         ([NETWORK_LAYERS § By key and by handle](NETWORK_LAYERS.md#by-key-and-by-handle-hongwei-2026-12-09))
