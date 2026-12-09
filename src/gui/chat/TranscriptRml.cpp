@@ -13,6 +13,7 @@
 #include "common/ValueJson.h"
 
 #include "lib/ai/StructuredTextParser.h"
+#include "calls/CallControlCodec.h"
 #include "calls/CallControlFamily.h"
 #include "messaging/AttachmentCache.h"
 #include "messaging/EditMessage.h"
@@ -34,6 +35,7 @@
 #include <memory>
 #include <sstream>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "common/PbrCompat.h"
 
@@ -149,6 +151,60 @@ std::optional<std::string> CallBlockedLine(const ThreadMessage& message) {
   auto detail = TryParseObject(payload->getString("detail").value_or(""));
   const uint64_t count = detail ? detail->getNonNegInt("count").value_or(1) : 1;
   return count <= 1 ? Tr("call.blocked.row.one") : Tr("call.blocked.row.many", {{"n", std::to_string(count)}});
+}
+
+/** A local missed / declined call line (a stranger's ring nobody answered here): its payload's call id and words. */
+struct MissedCallLine {
+  std::string call_id;
+  std::string text;
+};
+
+std::optional<MissedCallLine> MissedCallLineOf(const ThreadMessage& message) {
+  if (message.sender_contact_id != kLocalSelfContactId ||
+      message.payload_json.find("call_missed") == std::string::npos) {
+    return std::nullopt;
+  }
+  auto payload = TryParseObject(message.payload_json);
+  if (!payload || payload->getString("control_type").value_or("") != "call_missed") {
+    return std::nullopt;
+  }
+  auto detail = TryParseObject(payload->getString("detail").value_or(""));
+  if (!detail) {
+    return std::nullopt;
+  }
+  const bool video = detail->getNonNegInt("video").value_or(0) != 0;
+  const bool declined = detail->getNonNegInt("declined").value_or(0) != 0;
+  const std::string key = std::string(declined ? "call.summary.declined" : "call.summary.missed") +
+                          (video ? "_video" : "_voice");
+  return MissedCallLine{.call_id = detail->getString("call_id").value_or(""), .text = Tr(key)};
+}
+
+/** The calls the caller's own call summaries in `entries` record (a local missed line for one of them is a duplicate). */
+std::unordered_set<std::string> SummarizedCallIds(const std::vector<TranscriptRow>& entries) {
+  std::unordered_set<std::string> ids;
+  bool any_missed_line = false;
+  for (const TranscriptRow& entry : entries) {
+    any_missed_line = any_missed_line || MissedCallLineOf(entry.message).has_value();
+  }
+  if (!any_missed_line) {
+    return ids;
+  }
+  for (const TranscriptRow& entry : entries) {
+    const ThreadMessage& message = entry.message;
+    const auto type = CallControlCodec::ControlTypeFromMessage(message);
+    if (!type || *type != CallControlType::CallSummary) {
+      continue;
+    }
+    const auto payload = TryParseObject(message.payload_json);
+    const auto detail = payload ? payload->getString("detail") : std::nullopt;
+    if (!detail) {
+      continue;
+    }
+    if (auto summary = CallControlCodec::DecodeSummary(*detail)) {
+      ids.insert(summary->call_id);
+    }
+  }
+  return ids;
 }
 
 /** A local "this message did not go out" line under a message: worded from its payload, in the reader's language. */
@@ -302,6 +358,9 @@ std::string SystemRml(const TranscriptRow& entry, const TranscriptFacts& facts,
   }
   if (auto blocked = CallBlockedLine(message)) {
     return SystemLineRml(*blocked);
+  }
+  if (auto missed = MissedCallLineOf(message)) {
+    return SystemLineRml(missed->text);
   }
   if (PskRotateCodec::IsPskRotateMessage(message) && message.sender_contact_id != kLocalSelfContactId) {
     return SystemLineRml(Tr("chat.psk_rotate_notice"));
@@ -1396,7 +1455,14 @@ std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>
     }
   }
   const std::string failure_prefix = SendFailureRowId("", "");
+  const std::unordered_set<std::string> summarized = SummarizedCallIds(entries);
   for (const TranscriptRow& entry : entries) {
+    if (!summarized.empty()) {
+      // The caller's own summary of this call is in the chat: it says it, the local missed line does not say it twice.
+      if (const auto missed = MissedCallLineOf(entry.message); missed && summarized.contains(missed->call_id)) {
+        continue;
+      }
+    }
     if (const auto reason = SendFailureRowReason(entry.message);
         reason && *reason != kGroupMembersMissedWire && entry.message.id.rfind(failure_prefix, 0) == 0) {
       const auto marked = marks.find(entry.message.id.substr(failure_prefix.size()));

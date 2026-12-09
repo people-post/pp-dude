@@ -53,6 +53,10 @@ void CallPresenter::BindPorts(CallFunctionalPorts ports) {
   BindToMessaging();
 }
 
+void CallPresenter::BindStrangerCallPorts(StrangerCallPorts ports) {
+  stranger_ports_ = std::move(ports);
+}
+
 void CallPresenter::BindCallbacks(Callbacks callbacks) {
   callbacks_ = std::move(callbacks);
 }
@@ -161,6 +165,33 @@ CallPresenter::WakeStep CallPresenter::StepWakePlaceholder(const bool phone_layo
     wake_ring_shown_ = false;
   }
   return step;
+}
+
+void CallPresenter::OnRingShown(const PendingCallInvite& invite) {
+  if (invite.origin_group_id.has_value() || !ports_.find_contact_by_identity) {
+    return;
+  }
+  // Someone with no contact record: a failed lookup or a known person (blocked included) is not a stranger.
+  const auto contact = ports_.find_contact_by_identity(invite.inviter_identity, mesh::ContactIdKind::Account);
+  if (!contact || *contact) {
+    return;
+  }
+  if (stranger_ring_.Begin(invite.call_id, invite.inviter_identity, invite.video_allowed)) {
+    log().info << "ring from a stranger: its chat is listed call_id=" << invite.call_id;
+    if (stranger_ports_.keep_chat_listed) {
+      stranger_ports_.keep_chat_listed(invite.inviter_identity);
+    }
+  }
+}
+
+void CallPresenter::ObserveStrangerRing(const std::string& ringing_id, const std::string& live_id,
+                                        const std::string& answered_id, const std::string& declined_id) {
+  if (const auto ended = stranger_ring_.Observe(ringing_id, live_id, answered_id, declined_id)) {
+    log().info << "ring from a stranger ended unanswered call_id=" << ended->call_id << " declined=" << ended->declined;
+    if (stranger_ports_.record_missed_call) {
+      stranger_ports_.record_missed_call(*ended);
+    }
+  }
 }
 
 void CallPresenter::PruneBlocked(const int64_t now_ms) {
@@ -369,6 +400,12 @@ void CallPresenter::Refresh() {
   CallScreen next;
   // A click the stack has not taken yet: its ring stays answered / declined meanwhile.
   const std::string ringing_id = surface.kind == SurfaceKind::Ringing ? surface.invite->call_id : std::string();
+  // Before the clicks below are forgotten: did a followed stranger's ring just end without us answering?
+  ObserveStrangerRing(ringing_id,
+                      surface.kind == SurfaceKind::Answering ? surface.invite->call_id
+                      : surface.kind == SurfaceKind::InCall  ? surface.active->call_id
+                                                             : std::string(),
+                      answered_call_id_, declined_call_id_);
   if (answered_call_id_ != ringing_id) {
     answered_call_id_.clear();
   }
@@ -420,6 +457,7 @@ void CallPresenter::Refresh() {
     if (!ring_shown_) {
       ring_shown_ = true;
       log().warning << "ring shown call_id=" << top.call_id;
+      OnRingShown(top);
       if (callbacks_.on_ring_started) {
         callbacks_.on_ring_started(top.call_id, top.video_allowed);
       }

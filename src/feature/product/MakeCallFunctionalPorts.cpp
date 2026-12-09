@@ -89,6 +89,77 @@ Roe<std::optional<std::string>> RecordBlockedCallLine(IThreadStore& store, const
   return Words{words};
 }
 
+std::string MissedCallLineId(const std::string& call_id) {
+  return "call-missed:" + call_id;
+}
+
+Roe<std::optional<std::string>> RecordMissedCallLine(IThreadStore& store, const std::string& thread_id,
+                                                     const MissedCall& missed, const int64_t now_ms) {
+  const std::string id = MissedCallLineId(missed.call_id);
+  auto existing = store.GetMessage(thread_id, id);
+  if (!existing) {
+    return existing.error();
+  }
+  if (existing->has_value()) {
+    return std::optional<std::string>{}; // written already (the end seen twice, a restart)
+  }
+  const std::string words = Localized(std::string(missed.declined ? "call.summary.declined" : "call.summary.missed") +
+                                      (missed.video ? "_video" : "_voice"));
+  Object detail;
+  detail.set("call_id", missed.call_id);
+  detail.set("video", static_cast<int64_t>(missed.video ? 1 : 0));
+  detail.set("declined", static_cast<int64_t>(missed.declined ? 1 : 0));
+  Object payload;
+  payload.set("control_type", "call_missed");
+  payload.set("detail", DumpJson(detail));
+  ThreadMessage line;
+  line.id = id;
+  line.thread_id = thread_id;
+  line.sender_contact_id = kLocalSelfContactId;
+  line.content_type = ChatContentType::System;
+  line.text = words; // the stored words stand in for the chat list's preview; the transcript words it from the payload
+  line.payload_json = DumpJson(payload);
+  line.timestamp = now_ms;
+  line.delivery = MessageDelivery::Local;
+  line.relay_visible = false;
+  line.generation = kLocalActionGeneration; // a local note: never part of what a model is sent
+  if (auto written = store.UpsertMessage(line); !written) {
+    return written.error();
+  }
+  return std::optional<std::string>{words};
+}
+
+void KeepStrangerCallChatListed(ConversationsHub& hub, const std::string& caller) {
+  if (!hub.IsInitialized()) {
+    return;
+  }
+  auto resolved = ResolveSessionThread(hub.Store(), hub.Contacts(), caller, std::nullopt);
+  if (!resolved || !*resolved) {
+    return;
+  }
+  hub.Inbox().KeepListed(**resolved);
+  hub.Inbox().NotifyThreadChanged();
+}
+
+void RecordMissedStrangerCall(ConversationsHub& hub, const std::string& caller, const MissedCall& missed) {
+  if (!hub.IsInitialized()) {
+    return;
+  }
+  auto resolved = ResolveSessionThread(hub.Store(), hub.Contacts(), caller, std::nullopt);
+  if (!resolved || !*resolved) {
+    return;
+  }
+  const std::string thread = **resolved;
+  auto words = RecordMissedCallLine(hub.Store(), thread, missed, util::NowUnixMs());
+  if (!words || !*words) {
+    return;
+  }
+  // As the blocked call's line: the list shows it, no unread, no badge, no sound (not OnInboundMessagePersisted).
+  hub.Inbox().KeepListed(thread);
+  (void)hub.Inbox().UpdatePreview(thread, **words);
+  hub.Inbox().NotifyThreadChanged();
+}
+
 CallFunctionalPorts MakeCallFunctionalPorts(CallUiBackend& backend, ConversationsHub& hub,
                                             SessionStore* session_store) {
   CallFunctionalPorts ports;

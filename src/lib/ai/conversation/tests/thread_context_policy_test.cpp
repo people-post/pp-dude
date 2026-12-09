@@ -79,6 +79,30 @@ TEST(ThreadContextPolicyTest, TranscriptUsesRoleLabelsNotContactIds) {
   EXPECT_EQ(all.find(kLocalSelfContactId), std::string::npos) << all;
 }
 
+// A stranger's missed-call line is a local note in the chat: never part of what a model is sent.
+TEST(ThreadContextPolicyTest, AMissedCallLineStaysOutOfModelContext) {
+  ThreadContextPolicy policy;
+  ThreadMessage missed;
+  missed.id = "call-missed:c1";
+  missed.sender_contact_id = kLocalSelfContactId;
+  missed.content_type = ChatContentType::System;
+  missed.text = "Missed voice call";
+  missed.payload_json = R"({"control_type":"call_missed","detail":"{}"})";
+  missed.generation = kLocalActionGeneration; // what RecordMissedCallLine sets
+  ThreadMessage plain;
+  plain.id = "m3";
+  plain.sender_contact_id = kLocalSelfContactId;
+  plain.text = "what is new";
+
+  const ContextBuildResult built = policy.Build({missed, plain}, "system prompt", "follow up");
+  std::string all;
+  for (const ChatMessage& message : built.messages) {
+    all += message.content + "\n";
+  }
+  EXPECT_EQ(all.find("Missed voice call"), std::string::npos) << all;
+  EXPECT_EQ(built.provenance.included_entry_ids, std::vector<std::string>{"m3"});
+}
+
 // An on-device app action may carry the user's remarks for contacts: its entries are shown, never model context.
 TEST(ThreadContextPolicyTest, AppActionEntriesStayOutOfTheTranscript) {
   ThreadContextPolicy policy;

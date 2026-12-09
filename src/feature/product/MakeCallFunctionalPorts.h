@@ -29,4 +29,26 @@ inline constexpr size_t kBlockedCallIdsKept = 20;
 Roe<std::optional<std::string>> RecordBlockedCallLine(IThreadStore& store, const std::string& thread_id,
                                                       const BlockedCallInvite& blocked, int64_t now_ms);
 
+/** A stranger's ring that ended without us answering (the callee's device keeps no record of it otherwise). */
+struct MissedCall {
+  std::string call_id;
+  bool video = false;
+  /** We pressed Decline (the line says "Declined"); else missed. */
+  bool declined = false;
+};
+/** The stable id of a call's one local line, so it is written at most once. */
+std::string MissedCallLineId(const std::string& call_id);
+/**
+ * Write the one local line for `missed` in `thread_id`: a local system row (control_type `call_missed`, its detail has
+ * the call id so the transcript can leave it out when the caller's own call summary for that call is there), never
+ * sent, no unread (as call_blocked), never model history (kLocalActionGeneration). Returns the preview words when it
+ * was written; none when the line was there already (nothing changes).
+ */
+Roe<std::optional<std::string>> RecordMissedCallLine(IThreadStore& store, const std::string& thread_id,
+                                                     const MissedCall& missed, int64_t now_ms);
+/** A stranger rings: its caller's chat (made if there is none) is shown in the chat list, with the Add / Block bar. */
+void KeepStrangerCallChatListed(ConversationsHub& hub, const std::string& caller);
+/** The ring ended unanswered: the line in the caller's chat, which is listed too; the list shows it as the preview. */
+void RecordMissedStrangerCall(ConversationsHub& hub, const std::string& caller, const MissedCall& missed);
+
 } // namespace pbr

@@ -1679,6 +1679,19 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   // A failed message's "update their card" is the contact page's refresh (the same hub call).
   chat_->BindRefreshContact(MakeMessagingContactsPorts(messaging).refresh_contact);
   call_->BindCallPorts(MakeCallFunctionalPorts(*call_ui_, messaging, store_.IsInitialized() ? &store_ : nullptr));
+  {
+    // A stranger's call counts like a message: its chat is listed when it rings, and a ring nobody answered here
+    // leaves one local line in it (the callee's device has no other record of the call).
+    StrangerCallPorts stranger;
+    stranger.keep_chat_listed = [&messaging](const std::string& caller) {
+      KeepStrangerCallChatListed(messaging, caller);
+    };
+    stranger.record_missed_call = [&messaging](const StrangerRing& ring) {
+      RecordMissedStrangerCall(messaging, ring.caller,
+                               {.call_id = ring.call_id, .video = ring.video, .declined = ring.declined});
+    };
+    call_->BindStrangerCallPorts(std::move(stranger));
+  }
   call_->BindShellCallChrome(MakeShellCallChromePorts(shell));
   call_->BindPeerLinkRefresh([this]() {
     if (chat_) {
