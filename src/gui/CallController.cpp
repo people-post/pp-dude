@@ -650,6 +650,10 @@ void CallController::BindCallPorts(CallFunctionalPorts ports) {
   presenter_.BindPorts(std::move(ports));
 }
 
+void CallController::BindStrangerCallPorts(StrangerCallPorts ports) {
+  presenter_.BindStrangerCallPorts(std::move(ports));
+}
+
 void CallController::BindShellCallChrome(ShellCallChromePorts ports) {
   shell_call_chrome_ = std::move(ports);
 }

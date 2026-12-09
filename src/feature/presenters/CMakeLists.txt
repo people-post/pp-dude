@@ -22,6 +22,7 @@ pp_browser_add_feature_library(pp_feature_presenters
     CallRingSteps.cpp
     CallStepScroll.cpp
     CallStoryList.cpp
+    CallStrangerRing.cpp
     CallWakePlaceholder.cpp
     CallPresenter.cpp
     CallSystemUiBridge.cpp
