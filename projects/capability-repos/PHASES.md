@@ -269,6 +269,9 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         does; `CountOpenChannelsByProtocol`) — people-post/pp-cpp-amp#72
   - [x] v7.2.0: the bump (people-post/pp-cpp-amp#73) and the tag on its merge `a330f84` (2026-12-09; a timing test
         flaked on the shared Mac runner and passed on rerun; made robust in #74)
+  - [x] v7.3.0 (found at step 4): the peer-connected listener (#75), NAT primers (#76), `MeshRuntime` → `AmpRuntime`
+        (#77: the class keeps the old name until v8 so forward declarations build; `AmpRuntime` aliases it), burst
+        options (#78); the bump #79, the tag on `7672ba5` (2026-12-09)
 - [ ] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
       (pp-cpp-mesh #30's, plus `RegisterEndpoint`, the wire version and what pp-node reads); role presets; off Amp's
       escapes itself; v11.x.
@@ -276,8 +279,10 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         people-post/pp-cpp-mesh#31
   - [x] 4b, the host methods (additive; no Amp change) — people-post/pp-cpp-mesh#32
   - [ ] 4c, the mesh's port (reach, then Amp's) and the mesh off Amp's escapes (needs 3e): 4c-1 the pin (Amp v7.2.0)
-        and the mechanical moves; 4c-2 `AmpDriver`; 4c-3 the relays and the DHT client on the new verbs; 4c-4 the
-        mesh's port
+        and the mechanical moves (people-post/pp-cpp-mesh#34, merged); the punch fix and Amp v7.3.0 (#35, merged);
+        4c-2 `AmpDriver`, the host and reachability on the runtime (#37, in review); 4c-3 the relays and the DHT
+        client on the new verbs (in progress); 4c-4 the mesh's port and the `AmpRuntime` name. Left on Amp's internals
+        after them: the UDP socket's health (probe, reopen) — an Amp piece before v8.
   - [ ] The mesh's lab ([NETWORK_LAYERS § The mesh's own lab](NETWORK_LAYERS.md#the-meshs-own-lab-decided-at-step-4-hongwei-2026-12-09)):
         the lab node (people-post/pp-cpp-mesh#33), the container, L1–L3 and a nightly run (#36), then L4–L6; green to
         tag (soft, nightly). Its first find, the punch's NAT port race, fixed: pp-cpp-amp v7.3.0 + pp-cpp-mesh#35
