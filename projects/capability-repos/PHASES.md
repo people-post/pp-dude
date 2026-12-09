@@ -329,10 +329,10 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] pp-cpp-mesh v11.4: the live paths (from comms' `LiveLinkCoordinator`, with its mechanics tests), lab L5 —
         people-post/pp-cpp-mesh#45, tag on `6c95430` (wire pinned byte for byte, relay-only fixed, L5 max media gap
         21 ms)
-  - [ ] pp-cpp-comms v0.3.0: pins, its own mesh and Amp modules (copies of pp-node's, checked), the call on the live
+  - [x] pp-cpp-comms v0.3.0: pins, its own mesh and Amp modules (copies of pp-node's, checked), the call on the live
         paths (`LivePairLegs` on `LivePathSet`; `LiveLinkCoordinator` deleted, ~2900 lines), off the pointers but the
         status bar's three reads (after Amp v7.7.1 makes `CountLinks` lock-free, `OperatorSnapshot` serves them) —
-        people-post/pp-cpp-comms#5 (green; the relay-only answerer gap closed)
+        people-post/pp-cpp-comms#5, tag `v0.3.0` on `81afb44` (the relay-only answerer gap closed)
   - [ ] pp-dude: pins, `hosting`, the role, `ProductMesh` / `SessionMesh`, the probe, wiring tests, `NODE_METRICS.md`;
         from comms v0.3.0: the call probe on `LivePairLegs`, `send_path_io_lock_wiring_test` on `LivePairLegs.cpp`,
         its own `PpCppAmp` / `PpCppMesh`, the inbound `peer_key` now the authenticated PeerId pp-dude's
@@ -345,7 +345,9 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         (mesh v11.4.1, people-post/pp-cpp-mesh#46). Left: `SignalingPunchBurstAsync`, `RegisterPeerListenMultiaddrs`'
         `on_registered`, `TryEnsurePeerReachableAsync`
   - [x] Amp: link-state reads off the lane no longer wait for the turn (published views, a try-lock between turns,
-        `CountLinks` lock-free); a link drop tells sessions bound before their OPEN (v7.7.1, people-post/pp-cpp-amp#90)
+        `CountLinks` lock-free); a link drop tells sessions bound before their OPEN (v7.7.1, people-post/pp-cpp-amp#90).
+        A guest does not turn link-state publishing on: a host whose guests read off the lane does (Hongwei
+        2026-12-09)
   - [x] The role said, not inferred: pp-node sets `ServingNode` (people-post/pp-node#50); the mesh logs when serving
         overrides a role asked for — a warning for a phone, info for a desktop (v11.4.1)
   - [x] Mesh leftovers marked for v12: `AcceptedConnectionsFor` (no caller since Amp derives the accept cap),
