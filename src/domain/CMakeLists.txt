@@ -7,7 +7,7 @@ include(PpBrowserDomain)
 
 set(_pp_domain_modules
   pp_core_net_registration
-  pp_core_node
+  pp_node_hosting
   pp_live_transport
 )
 if(NOT PP_HEADLESS)

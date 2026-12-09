@@ -162,6 +162,9 @@ mesh::MeshHopPolicy ComputeMeshHopPolicy(const MeshConnectivityWiringInputs& in)
     grant(hop, mesh::kReachRoleIntroducer);
   }
   policy.last_good_relays = ParkableLastGoodRelays(in, policy, directory_nodes);
+  // A port's open and Warm look a peer with no known address up in the DHT (pp-cpp-mesh v11.3): only on the node role
+  // with the DHT capability, as the app's own prefetch did — asking the DHT tells its nodes whom this device looks for.
+  policy.dht_peer_lookup = MeshRoleOf(mesh_cfg) == MeshRole::Node && mesh_cfg.capabilities.dht;
   return policy;
 }
 

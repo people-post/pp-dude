@@ -140,6 +140,25 @@ TEST_F(MeshConnectivityWiringTest, UnreachableSeedsAreNoParkTarget) {
   }
 }
 
+// A port's open and Warm look a peer with no known address up in the DHT (pp-cpp-mesh v11.3) only where the app's own
+// prefetch did: the node role with the DHT capability. A client, or a node without the DHT, never asks it whom it looks for.
+TEST_F(MeshConnectivityWiringTest, OnlyANodeWithTheDhtLooksPeersUpInIt) {
+  struct Case {
+    bool node;
+    bool dht;
+    bool lookups;
+  };
+  for (const Case& c :
+       {Case{true, true, true}, Case{true, false, false}, Case{false, true, false}, Case{false, false, false}}) {
+    MeshConnectivityWiringInputs in = Inputs(false);
+    MeshConfig cfg = *in.mesh_config();
+    cfg.node_enabled = c.node;
+    cfg.capabilities.dht = c.dht;
+    in.mesh_config = [cfg]() { return std::make_shared<const MeshConfig>(cfg); };
+    EXPECT_EQ(ComputeMeshHopPolicy(in).dht_peer_lookup, c.lookups) << "node=" << c.node << " dht=" << c.dht;
+  }
+}
+
 // N032 rules 5–8 on the park / circuit surface: a node whose claim was contradicted (it said a newer version than
 // it runs) is demoted with its operator and goes last, a second relay of one operator comes after the others, and an
 // anchor (org seed or Friendly contact's node) leads.

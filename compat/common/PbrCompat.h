@@ -138,7 +138,6 @@ struct DirectoryAnswer;
 class DirectoryCardSink;
 struct DirectoryConfig;
 struct DirectoryRowKeyFields;
-struct DirectoryRowKeys;
 class DirectoryShadowCache;
 class EncryptedPayload;
 enum class ErrorCategory : int32_t;
