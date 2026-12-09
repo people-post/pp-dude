@@ -321,10 +321,11 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
       served port (control and media on one protocol id, no wire change); the lane's turn budget follows the role,
       with a slow-turn observer; peer lookup through reach; directory listing a host method. The audio freeze is not
       a constraint here. Designed and agreed 2026-12-09 ([NETWORK_LAYERS § Decided at step 8](NETWORK_LAYERS.md#decided-at-step-8-a-calls-paths-belong-to-the-mesh-hongwei-2026-12-09)):
-  - [ ] pp-cpp-amp v7.7: a class's policy on a port (`Port(id, policies by class)`, `PortChannel::cls`, `Open` with
-        a class)
+  - [x] pp-cpp-amp v7.7: a class's policy on a port (`Port(id, policies by class)`, `PortChannel::cls`, `Open` with
+        a class) — people-post/pp-cpp-amp#88, the bump #89, tag on `c32849f`
   - [ ] pp-cpp-mesh v11.3: the host methods (`DhtNodes`, `ListDirectoryNodes`, `SetDirectoryNodesProvider`,
-        `AddSlowTurnObserver`; DHT lookup in reach and `Warm`), `MeshPort` by link and class, the turn budget by role
+        `AddSlowTurnObserver`; DHT lookup in reach and `Warm`), `MeshPort` by link and class, the turn budget by role,
+        `MeshTuning` over the presets — people-post/pp-cpp-mesh#44 (in review)
   - [ ] pp-cpp-mesh v11.4: the live paths (from comms' `LiveLinkCoordinator`, with its mechanics tests), lab L5
   - [ ] pp-cpp-comms: pins, its own mesh and Amp modules, the call on the live paths, off the pointers
   - [ ] pp-dude: pins, `hosting`, the role, `ProductMesh` / `SessionMesh`, the probe, wiring tests, `NODE_METRICS.md` pp-dude's

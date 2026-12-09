@@ -270,8 +270,13 @@ today: comms' `CallDirectPath` asks the mesh's reach for a link of a kind, then 
 5. **What the product's mesh wiring needed was reach and setup:** a peer's addresses before an invite → the mesh's
    reach and `Warm` look in the DHT themselves; candidate relays and hops → `DhtNodes()`; the directory cache →
    `ListDirectoryNodes()`; the node role's directory list → `SetDirectoryNodesProvider`; the lane's turn budget →
-   the role presets (10 ms phone and desktop, as pp-dude sets now; a serving node unbudgeted); the slow-turn log →
-   `AddSlowTurnObserver(threshold, cb)`.
+   the role presets (10 ms for every role, as pp-dude sets now — its desktop node role is a serving node); the
+   slow-turn log → `AddSlowTurnObserver(threshold, cb)`.
+6. **Presets are defaults; configuration tunes them** (Hongwei, 2026-12-09). `MeshHostConfig::tuning` (`MeshTuning`,
+   v11.3) overrides any preset value field by field (unset keeps the role's, 0 turns a limit off); Amp validates the
+   result and a bad one fails the start; the operator snapshot says the effective limits. pp-node exposes them in its
+   config at its next pin move; pp-dude keeps them in product config, per platform. A wrong budget is a config
+   change, not a mesh release.
 
 The order: Amp v7.7; mesh v11.3 (the host methods, `MeshPort` by link and class, the turn budget); mesh v11.4 (the
 live paths, with `LiveLinkCoordinator`'s mechanics tests, ~40, and lab L5: a relayed call upgrading while media
