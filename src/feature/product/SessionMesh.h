@@ -139,7 +139,6 @@ private:
   std::vector<mesh::MeshDirectoryNode> DirectoryNodes() const;
   void RegisterMeshDirectoryEndpoints();
   void RegisterDhtBootstrapEndpoints();
-  void ApplyDhtFindPeerResult(const std::string& peer_id, const mesh::PeerRoutingRecord& record);
 
   ProductMesh& mesh_;
   ProductStack& session_;

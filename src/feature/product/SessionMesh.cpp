@@ -149,6 +149,7 @@ Roe<void> SessionMesh::StartMesh() {
   request.identity = profile != nullptr ? profile->identity.get() : nullptr;
   request.profile_data_dir = profile != nullptr ? profile->data_dir : std::string();
   request.stopping = hub.ShutdownRequested();
+  request.mobile = hub.HostKind().mobile; // the mesh's role: a phone's link table and budgets, else a desktop's
   // Runs on the mesh's io lane (ReachabilityEngine): the session's work is on UI.
   request.on_reachability_updated = [this]() { AppRuntime::PostUI([this]() { OnReachabilityUpdated(); }); };
   auto started = mesh_.Start(std::move(request)); // the mesh keeps a failure as its last error
@@ -161,7 +162,7 @@ Roe<void> SessionMesh::StartMesh() {
     mesh_.Release();
     return Error("shutdown in progress");
   }
-  if (host->Amp()) {
+  if (host->IsRunning()) {
     log().info << "amp stack listen=" << host->AmpListenMultiaddr();
   } else {
     log().info << "mesh disabled (mesh_enabled=false); peer mesh underlay off";
@@ -377,7 +378,7 @@ void SessionMesh::SyncMobileEphemeralListen() {
     return;
   }
   // D10/A017: Amp UDP accept is always on — TCP ephemeral listen retired. Refresh mDNS for LAN.
-  if (mesh::MeshHost* host = mesh_.Host(); host != nullptr && host->Amp()) {
+  if (mesh::MeshHost* host = mesh_.Host(); host != nullptr && host->IsRunning()) {
     SyncLanMdnsAdvertisement();
   }
 }
@@ -465,18 +466,10 @@ void SessionMesh::RegisterDhtBootstrapEndpoints() {
   RegisterMeshDirectoryEndpoints();
 }
 
-void SessionMesh::ApplyDhtFindPeerResult(const std::string& peer_id, const mesh::PeerRoutingRecord& record) {
-  MeshDeliveryOrchestrator* messaging = Hub().MeshMessagingOrNull();
-  if (messaging == nullptr || peer_id.empty()) {
-    return;
-  }
-  messaging->Peers().RegisterRankedEndpoints(peer_id, record.multiaddrs);
-}
-
 void SessionMesh::ConfigureMeshQueries() {
   mesh::MeshHost* host = mesh_.Host();
   ProfileData* profile = session_.Profile();
-  if (host == nullptr || !host->Amp() || profile == nullptr || !profile->identity) {
+  if (host == nullptr || !host->IsRunning() || profile == nullptr || !profile->identity) {
     return;
   }
   RegisterDhtBootstrapEndpoints();
@@ -507,10 +500,10 @@ MeshConnectivityWiringInputs SessionMesh::MeshInputs() {
   reach.list_directory_nodes = [this]() { return DirectoryNodes(); };
   reach.list_dht_nodes = [this]() {
     mesh::MeshHost* host = mesh_.Host();
-    if (host == nullptr || !host->AmpDht()) {
+    if (host == nullptr) {
       return std::vector<mesh::MeshDirectoryNode>{};
     }
-    return mesh::MeshDirectoryNodesFromDhtRecords(host->AmpDht()->SnapshotRecords());
+    return mesh::MeshDirectoryNodesFromDhtRecords(host->DhtNodes()); // none while the DHT is down
   };
   reach.seed_dial_ok = [this]() {
     mesh::MeshHost* host = mesh_.Host();
@@ -519,18 +512,19 @@ MeshConnectivityWiringInputs SessionMesh::MeshInputs() {
     }
     // Only a seed dial that failed rules the seeds out. A device that never probed (client role — every phone — or a
     // node before its first probe) has not learned they are unreachable.
-    const mesh::ReachabilitySignals signals = host->Reachability().Snapshot().signals;
+    // The hop policy's worker (or the session's thread at a push), never the io lane: the operator snapshot's.
+    const mesh::ReachabilitySignals signals = host->OperatorSnapshot().reachability.signals;
     return signals.seed_dial_ok || signals.seed_dial_error.empty();
   };
   reach.node_reputation = [this]() -> std::shared_ptr<MeshNodeReputation> { return mesh_.NodeReputation(); };
   reach.observe_node = [this](const std::string& peer_id) {
     ObservedNode seen;
     mesh::MeshHost* host = mesh_.Host();
-    if (host != nullptr && host->Amp()) {
+    if (host != nullptr) {
       // Under the io lock on purpose: rare (once per directory node, on a worker), and capabilities are not in what the
       // lane publishes (#816 step 5).
       pp::amp::IoLaneMutex::SetupScope rare_read;
-      if (auto told = host->Amp()->Links().RemoteCapability(peer_id)) {
+      if (auto told = host->RemoteCapability(peer_id)) {
         seen.told = true;
         seen.amp_wire = told->amp_wire;
         seen.node_version = told->node_version;
@@ -582,14 +576,11 @@ void SessionMesh::PrefetchPeerReachability(const std::string& identity) {
   }
   // Same Amp warm path as open-chat WarmPeerForThread — call invite/accept should share it.
   messaging->WarmPeerByKey(peer_id);
-  mesh::MeshHost* host = mesh_.Host();
-  if (host != nullptr && host->AmpDht() && hub.IsHelpNetworkEnabled() && hub.MeshSettings().capabilities.dht) {
-    host->AmpDht()->FindPeer(peer_id, [this, peer_id](mesh::AmpDhtProtocol::FindPeerRoe result) {
-      if (!result) {
-        return;
-      }
-      ApplyDhtFindPeerResult(peer_id, result->record);
-    });
+  // A peer with no known address is looked up in the DHT, and what its record holds registered (the mesh's reach does
+  // it: LookUpPeer). Only on the node role with the DHT capability — the hop policy's rule too (dht_peer_lookup):
+  // asking the DHT tells its nodes whom this device looks for.
+  if (hub.IsHelpNetworkEnabled() && hub.MeshSettings().capabilities.dht && mesh_.Host() != nullptr) {
+    mesh_.Connectivity().LookUpPeer(peer_id);
   }
 }
 

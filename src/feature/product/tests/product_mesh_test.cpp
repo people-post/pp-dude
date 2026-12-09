@@ -54,8 +54,9 @@ protected:
   }
 
   /** Starts the mesh on an ephemeral UDP port with no seeds: `node` with a circuit relay, no media relay. */
-  mesh::MeshHost* Start(bool node) {
+  mesh::MeshHost* Start(bool node, bool mobile = false) {
     ProductMesh::StartRequest request;
+    request.mobile = mobile;
     request.mesh.mesh_enabled = true;
     request.mesh.amp_udp_port = 0;
     request.mesh.node_enabled = node;
@@ -75,32 +76,49 @@ protected:
 TEST_F(ProductMeshTest, AClientServesNothingInbound) {
   mesh::MeshHost* mesh = Start(false);
   ASSERT_NE(mesh, nullptr);
-  ASSERT_NE(mesh->Amp(), nullptr);
-  if (auto* circuit = mesh->AmpCircuitServer()) {
-    EXPECT_FALSE(circuit->ServeInbound());
-  }
+  ASSERT_TRUE(mesh->IsRunning());
+  EXPECT_FALSE(mesh->Serving().circuit_relay);
   MeshConfig config;
   config.node_enabled = false;
   config.capabilities.circuit_relay = true;
   mesh_.ApplyServing(config);
-  if (auto* circuit = mesh->AmpCircuitServer()) {
-    EXPECT_FALSE(circuit->ServeInbound()) << "a client serves nothing, whatever its capabilities say";
-  }
+  EXPECT_FALSE(mesh->Serving().circuit_relay) << "a client serves nothing, whatever its capabilities say";
+  EXPECT_FALSE(mesh->Serving().media_relay);
 }
 
 TEST_F(ProductMeshTest, ANodeServesWhatItsCapabilitiesSay) {
   mesh::MeshHost* mesh = Start(true);
   ASSERT_NE(mesh, nullptr);
-  ASSERT_NE(mesh->AmpCircuitServer(), nullptr) << "a node with a circuit relay hosts it";
+  EXPECT_TRUE(mesh->Serving().circuit_relay) << "a node with a circuit relay hosts it";
   MeshConfig config;
   config.node_enabled = true;
   config.capabilities.circuit_relay = true;
   mesh_.ApplyServing(config);
-  EXPECT_TRUE(mesh->AmpCircuitServer()->ServeInbound());
+  EXPECT_TRUE(mesh->Serving().circuit_relay);
 
   config.capabilities.circuit_relay = false;
   mesh_.ApplyServing(config);
-  EXPECT_FALSE(mesh->AmpCircuitServer()->ServeInbound()) << "the capability turned off: no new circuits";
+  EXPECT_FALSE(mesh->Serving().circuit_relay) << "the capability turned off: no new circuits";
+}
+
+// The mesh's role (CR031 step 8) sets its link table and Amp's budgets: a phone's on a phone, a desktop's otherwise;
+// a node serves others, which the mesh runs as a serving node whatever the desktop asked for.
+TEST_F(ProductMeshTest, TheMeshRunsAsThePhoneOrTheDesktopItIsOn) {
+  mesh::MeshHost* desktop = Start(false);
+  ASSERT_NE(desktop, nullptr);
+  EXPECT_EQ(desktop->OperatorSnapshot().role, mesh::MeshRole::Desktop);
+  mesh_.Stop();
+  mesh_.Release();
+
+  mesh::MeshHost* phone = Start(false, /*mobile=*/true);
+  ASSERT_NE(phone, nullptr);
+  EXPECT_EQ(phone->OperatorSnapshot().role, mesh::MeshRole::Phone);
+}
+
+TEST_F(ProductMeshTest, ANodeRunsAsAServingNode) {
+  mesh::MeshHost* node = Start(true);
+  ASSERT_NE(node, nullptr);
+  EXPECT_EQ(node->OperatorSnapshot().role, mesh::MeshRole::ServingNode);
 }
 
 // K015 (#577): the relays the last run's circuits used are read at the mesh's start, from the profile, and the hop

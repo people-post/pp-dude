@@ -61,10 +61,13 @@ TEST(StatusbarIoLockWiringTest, TheLinkCountIsPublishedFromTheLane) {
   const size_t start = source.find("void ProductMesh::StartLinkState()");
   ASSERT_NE(start, std::string::npos);
   const std::string body = source.substr(start, source.find("\n}\n", start) - start);
-  EXPECT_NE(body.find("AddLinkStateListener"), std::string::npos) << "counted from what the lane published";
-  EXPECT_NE(body.find("view->link_count"), std::string::npos);
+  // Counted on the lane at each link event (the host's listener), from Amp's count that takes no io lock (v7.7.1).
+  EXPECT_NE(body.find("mesh_->AddLinkEventListener("), std::string::npos) << "counted on the lane, at each change";
+  EXPECT_NE(body.find("guest.CountLinks()"), std::string::npos) << "Amp's lock-free count";
   EXPECT_NE(body.find("PublishLinkState()"), std::string::npos) << "the mesh's owner turns publishing on";
   EXPECT_EQ(body.find("WithIoLock"), std::string::npos);
+  EXPECT_EQ(body.find("RunOnLane"), std::string::npos);
+  EXPECT_EQ(body.find("OperatorSnapshot()"), std::string::npos) << "not from the lane's own callbacks";
   // The session stops the mesh (SessionMesh, step 2a-4): the listener goes first.
   const std::string session = ReadFile(std::string(PP_SOURCE_DIR) + "/src/feature/product/SessionMesh.cpp");
   const size_t stop = session.find("void SessionMesh::StopMesh()");

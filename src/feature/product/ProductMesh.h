@@ -62,7 +62,8 @@ mesh::DirectAudience EffectiveDirectAudience(const MeshConfig& mesh, bool mobile
 /**
  * The app's mesh: one `MeshHost`, built for the profile's role, and its mechanics (capability-repos CR018). The node
  * role's services — what it hosts and serves, the DHT and directory it runs, its own directory row — come from
- * domain/node, the same ones pp-node runs; messaging never names them.
+ * pp-node's hosting library (`pp::node`), the same ones pp-node runs; messaging never names them. It reaches the mesh
+ * through the host's methods (CR031 step 8), not the services' pointers the mesh drops at v12.
  *
  * The profile session's mesh part (`SessionMesh`, CR029 move 2a step 2a-4) runs it: it starts and stops the host and
  * says what to apply — the admission, who may learn our address, the published config, the LAN announcement, the
@@ -84,6 +85,11 @@ public:
     std::string profile_data_dir;
     /** Shutdown was requested: start stopping, skip the blocking probe. */
     bool stopping = false;
+    /**
+     * The device is a phone: the mesh runs as `MeshRole::Phone` (its link table and Amp's budgets), else as `Desktop`.
+     * A node role stays Desktop: the mesh runs a host that serves others as a ServingNode whatever it is told.
+     */
+    bool mobile = false;
     /** The reachability probe finished — on the mesh's io lane. */
     std::function<void()> on_reachability_updated;
   };
@@ -163,13 +169,17 @@ public:
 
   // --- The io lane ----------------------------------------------------------------------------------------------
   size_t LinkCount() const override { return link_count_->load(std::memory_order_relaxed); }
-  /** Turns on the lane's link-state publishing (the UI's link reads) and follows it for LinkCount. */
+  /**
+   * Turns on the lane's link-state publishing (the UI's link reads) and follows the links for LinkCount: Amp's count
+   * at each link event (the host's AddLinkEventListener).
+   */
   void StartLinkState();
   /** Before the runtime goes with the mesh. */
   void StopLinkState();
   /**
-   * The mesh lane's guards (#816): a turn past 50 ms is logged, at most once per 10 s, and each turn's posted tasks
-   * and timers stop at 10 ms (the rest run in the next turn).
+   * The mesh lane's guard (#816): a turn past 50 ms is logged, at most once per 10 s (the host's slow-turn observer).
+   * Each turn's posted tasks and timers stop at 10 ms, the rest running in the next turn: the role's preset (pp-cpp-mesh
+   * v11.3), no longer set here.
    */
   void WatchLaneTurns();
 
@@ -292,10 +302,10 @@ private:
   std::unique_ptr<MeshHopPolicyFeed> hop_feed_;
   /** The seed reservation's renewal (coordinator timer); 0 = none. */
   uint64_t stay_reachable_timer_ = 0;
-  /** LinkCount(): written on the lane at each link-state change (StartLinkState), read from any thread. */
+  /** LinkCount(): written on the lane at each link event (StartLinkState), read from any thread. */
   std::shared_ptr<std::atomic<size_t>> link_count_ = std::make_shared<std::atomic<size_t>>(0);
-  /** The lane's link-state listener (0: none). */
-  std::atomic<uint64_t> link_state_listener_{0};
+  /** The host's link-event listener that keeps LinkCount (0: none). */
+  std::atomic<uint64_t> link_event_listener_{0};
   std::unique_ptr<mesh::MeshHost> mesh_;
   /** The OS network monitor while the session watches. */
   std::unique_ptr<NetworkMonitor> network_monitor_;
