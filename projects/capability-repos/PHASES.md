@@ -264,14 +264,15 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] The plan in `HOST_API.md` — people-post/pp-cpp-amp#69
   - [x] The verbs (open on a link, `SetPolicy`, `RefusedNoHandler`, reset on timeout, `LinksOfPeer`, `VerifyLink`,
         `NowMs`, the RTT observer, the accept cap, `LinkErr`) — people-post/pp-cpp-amp#70
-  - [ ] The driver (`AmpDriver`; the mesh's pump thread moves down) — people-post/pp-cpp-amp#71 (in review)
-  - [ ] Amp's port (a protocol on a link); then v7.2.0
+  - [x] The driver (`AmpDriver`; the mesh's pump thread moves down) — people-post/pp-cpp-amp#71
+  - [ ] Amp's port (`ProtocolPort`: a protocol on a link; `PortOpenErr` sorts the dial's reasons into what a caller
+        does; `CountOpenChannelsByProtocol`) — people-post/pp-cpp-amp#72 (in review); then v7.2.0
 - [ ] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
       (pp-cpp-mesh #30's, plus `RegisterEndpoint`, the wire version and what pp-node reads); role presets; off Amp's
       escapes itself; v11.x.
   - [x] 4a, the vocabulary from pp-cpp-mesh-types v1.0.0; pins pp-cpp-common v1.8.0, pp-cpp-amp v7.1.0 —
         people-post/pp-cpp-mesh#31
-  - [ ] 4b, the host methods (additive; no Amp change)
+  - [ ] 4b, the host methods (additive; no Amp change) — people-post/pp-cpp-mesh#32 (in review)
   - [ ] 4c, the mesh's port (reach, then Amp's) and the mesh off Amp's escapes (needs 3e)
   - [ ] 4d, the role presets (phone, desktop, serving node): the link table and the budgets
 - [ ] **Step 5, pp-node's library:** node services copied in from core; `LedgerRole` hands pp-ledger a port;
