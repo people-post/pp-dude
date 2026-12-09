@@ -10,6 +10,7 @@ endif()
 set(PP_BROWSER_APP_SOURCES
   main.cpp
   Application.cpp
+  BackgroundRefreshRun.cpp
   Bootstrap.cpp
   CrashReportUpload.cpp
   ConfigApplyBridge.cpp
@@ -143,6 +144,9 @@ endif()
 if(ANDROID AND NOT TARGET ${PP_BROWSER_DIST_NAME})
   add_library(${PP_BROWSER_DIST_NAME} ALIAS main)
 endif()
+
+# The app layer's portable logic (BackgroundRefreshRun) on the Mac and in CI.
+pp_add_test_subdirectory(tests)
 
 if(NOT PP_IS_MOBILE)
   # pp-node's own folder (CR028), built where it always was (build/src/app/node); the app's probes beside it.

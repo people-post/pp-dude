@@ -356,6 +356,15 @@ if(PP_IS_IOS)
     "-framework UniformTypeIdentifiers")
 endif()
 
+# The system's background refresh (BGTaskScheduler's app refresh task; DEV/PLAN-ios-background-fetch-and-receiving.md
+# A): iOS only; elsewhere nothing is available.
+if(PP_IS_IOS)
+  target_sources(pp_foundation_platform PRIVATE BackgroundRefresh_Ios.mm)
+  target_link_libraries(pp_foundation_platform PUBLIC "-framework BackgroundTasks")
+else()
+  target_sources(pp_foundation_platform PRIVATE BackgroundRefresh_Default.cpp)
+endif()
+
 # Orientations the window may take (SDL_HINT_ORIENTATIONS): iOS asks the device idiom (iPad rotates, iPhone portrait).
 if(PP_IS_IOS)
   target_sources(pp_foundation_platform PRIVATE MobileOrientation_Ios.mm)

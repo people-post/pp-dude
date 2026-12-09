@@ -4,6 +4,9 @@
 #include "foundation/platform/PendingNotificationTap.h"
 #include "common/ValueJson.h"
 #include <map>
+#include "app/BackgroundRefreshRun.h"
+#include "core/runtime/BackgroundSyncScheduler.h"
+#include "foundation/platform/BackgroundRefresh.h"
 #include "foundation/platform/InboxArrivals.h"
 #include "foundation/platform/PlatformLifecycleEvents.h"
 #include "foundation/platform/IncomingLink.h"
@@ -713,6 +716,58 @@ Roe<void> Application::ResetActiveProfile() {
   // decision, BeginDeferredUnlockAfterFirstPresent, runs once per process).
   unlock_gate_->EnsureUnlocked(nullptr);
   return {};
+}
+
+void Application::WireBackgroundRefresh() {
+  if (!BackgroundRefresh::Available()) {
+    return; // not iOS, or the system refused the task handler at launch (the platform logged it)
+  }
+  BackgroundRefreshPorts ports;
+  ports.now = []() { return BackgroundRefreshPorts::Clock::now(); };
+  ports.messaging_ready = []() { return InboxArrivals::Instance().MessagingReady(); };
+  ports.request_wake_sync = []() { BackgroundSyncScheduler::Instance().RequestWakeSync(); };
+  ports.keep_awake = [](const std::chrono::milliseconds window) { AppLifecycle::OpenWakeWindow(window); };
+  ports.run_on_ui_after = [](const std::chrono::milliseconds delay, std::function<void()> fn) {
+    AppRuntime::ScheduleCoordinatorOneShot(delay,
+                                           [fn = std::move(fn)]() mutable { AppRuntime::PostUI(std::move(fn)); });
+  };
+  ports.run_on_ui = [](std::function<void()> fn) { AppRuntime::PostUI(std::move(fn)); };
+  ports.add_arrival_listener = [](std::function<void()> fn) {
+    return InboxArrivals::Instance().AddListener(std::move(fn));
+  };
+  ports.remove_arrival_listener = [](const uint64_t id) { InboxArrivals::Instance().RemoveListener(id); };
+  ports.finish = [](const uint64_t task, const bool success) { BackgroundRefresh::Finish(task, success); };
+  // An account here: its vault exists (made at the account's first unlock, gone with a reset).
+  ports.has_account = [this]() { return secrets_ && secrets_->IsInitialized() && secrets_->HasVault(); };
+  ports.submit = [](const std::chrono::seconds earliest) { return BackgroundRefresh::Submit(earliest); };
+  ports.log_line = [](const std::string& line) {
+    static logging::Logger refresh_log = logging::getLogger("BackgroundRefresh");
+    refresh_log.info << line;
+  };
+  bg_refresh_ = std::make_shared<BackgroundRefreshTasks>(std::move(ports));
+  const std::weak_ptr<BackgroundRefreshTasks> weak = bg_refresh_;
+  // The system's threads; a task begun before this (a launch into the background) is handed over now.
+  BackgroundRefresh::SetHandlers(
+      [weak](const uint64_t task) {
+        if (auto tasks = weak.lock()) {
+          tasks->OnBegin(task);
+        } else {
+          BackgroundRefresh::Finish(task, false);
+        }
+      },
+      [weak](const uint64_t task) {
+        if (auto tasks = weak.lock()) {
+          tasks->OnExpired(task);
+        } else {
+          BackgroundRefresh::Finish(task, false);
+        }
+      });
+  // The next one is asked for on every real entry into the background (and after each run).
+  bg_refresh_background_listener_ = PlatformLifecycleEvents::AddEnteredBackgroundListener([this]() {
+    if (bg_refresh_) {
+      bg_refresh_->ScheduleNext();
+    }
+  });
 }
 
 void Application::SyncChatsReceiving() {
@@ -2207,6 +2262,7 @@ void Application::WireUnlockPinAndFlow() {
     chats_receiving_.Arrival(ChatsReceivingWatch::Clock::now());
     SyncChatsReceiving();
   });
+  WireBackgroundRefresh();
 
   {
     OnboardingPorts onboarding_ports;
@@ -3341,6 +3397,10 @@ void Application::Shutdown() {
   AppLifecycle::RemoveListener(attentive_listener_);
   AppLifecycle::RemoveListener(remote_notification_listener_);
   remote_notification_listener_ = 0;
+  BackgroundRefresh::SetHandlers({}, {}); // a task still on ends as failed at its expiry
+  PlatformLifecycleEvents::RemoveListener(bg_refresh_background_listener_);
+  bg_refresh_background_listener_ = 0;
+  bg_refresh_.reset();
   PlatformLifecycleEvents::RemoveListener(receiving_background_listener_);
   PlatformLifecycleEvents::RemoveListener(receiving_foreground_listener_);
   InboxArrivals::Instance().RemoveListener(receiving_arrivals_listener_);
