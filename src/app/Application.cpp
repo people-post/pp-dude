@@ -1686,18 +1686,22 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
     stranger.keep_chat_listed = [&messaging](const std::string& caller) {
       KeepStrangerCallChatListed(messaging, caller);
     };
-    stranger.record_missed_call = [this, &messaging](const StrangerRing& ring) {
-      // A missed call counts as unread and notifies, like a contact's (the caller's own summary then takes one back).
-      const auto notice = RecordMissedStrangerCall(
-          messaging, ring.caller, {.call_id = ring.call_id, .video = ring.video, .declined = ring.declined});
-      if (notice && chat_) {
-        chat_->NoticeMissedCall(notice->thread_id, notice->body);
+    stranger.ring_timed_out = [this](const std::string& call_id) {
+      // The call store's own row (its own handle on profile.db, as the Calls widget's read): the ring is over, so
+      // this read is not in a ring's way.
+      ConversationsHub& hub = Conversations();
+      const std::optional<LocalIdentity> identity = messaging_facade_ ? messaging_facade_->GetIdentity() : std::nullopt;
+      if (!hub.IsInitialized() || hub.ProfileDataDir().empty() || !identity || identity->account_id.empty()) {
+        return false;
       }
+      return RingRanOutHere(SqliteCallSessionStore(SqliteProfileDbPath(hub.ProfileDataDir())), call_id,
+                            identity->account_id);
+    };
+    stranger.record_missed_call = [&messaging](const StrangerRing& ring) {
+      RecordMissedStrangerCall(messaging, ring.caller,
+                               {.call_id = ring.call_id, .video = ring.video, .declined = ring.declined});
     };
     call_->BindStrangerCallPorts(std::move(stranger));
-    chat_->BindCallSummaryAfterMissedLine([&messaging](const std::string& id, const std::string& thread_id) {
-      return NoteCallSummaryAfterMissedLine(messaging, id, thread_id);
-    });
   }
   call_->BindShellCallChrome(MakeShellCallChromePorts(shell));
   call_->BindPeerLinkRefresh([this]() {

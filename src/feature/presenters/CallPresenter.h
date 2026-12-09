@@ -243,14 +243,17 @@ public:
   void OnInviteBlocked(const BlockedCallInvite& blocked,
                        PendingNotificationTap::Clock::time_point now = PendingNotificationTap::Clock::now());
   /**
-   * A 1:1 ring is on screen (a stranger's call counts like a message): from someone who is no contact yet (a blocked
-   * person is one), their chat is listed so they can be added; followed until it ends (ObserveStrangerRing). A
-   * group's ring and a contact's: nothing.
+   * A 1:1 ring is on screen (a stranger's call counts like a message): followed by its call id, so a ring that takes
+   * the screen from another is followed too. Only the ledger's note is made here; who the caller is (a store read) and
+   * the chat's listing are posted to the UI queue, after the ring was shown and announced, never in the ring's frame.
+   * A group's ring: nothing.
    */
   void OnRingShown(const PendingCallInvite& invite);
   /**
-   * One look at the call surface (the arguments are StrangerRingLedger::Observe's): a followed ring that ended without
-   * being answered here is told to the ports' record_missed_call, once.
+   * One look at the call surface (the arguments are StrangerRingLedger::Observe's). A followed stranger's ring that
+   * left without us answering is told to the ports' record_missed_call, once, only on evidence: our own Decline for it,
+   * or the ports' ring_timed_out. A ring that just disappeared (answered on another device, one empty frame) is not
+   * evidence.
    */
   void ObserveStrangerRing(const std::string& ringing_id, const std::string& live_id, const std::string& answered_id,
                            const std::string& declined_id);
@@ -441,6 +444,9 @@ private:
   CallFunctionalPorts ports_;
   StrangerCallPorts stranger_ports_;
   StrangerRingLedger stranger_ring_;
+  /** Whether `call_id`'s caller is a stranger (the contact read happens once per ring). */
+  bool CallerIsStranger(const std::string& call_id);
+  bool HasNoContact(const std::string& caller) const;
   /** The last speaker tap handed to the media engine as a route change (CallSpeakerButtonOn). */
   std::optional<CallSpeakerTap> speaker_tap_;
   /** When the speaker was last toggled (util::MonotonicNowMs; 0: never): the call's quality reads it (B231). */

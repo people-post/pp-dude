@@ -7478,8 +7478,7 @@ void ChatController::WithSecrets(std::function<void()> action) {
 
 void ChatController::OnBackgroundUnread(std::string title, std::string body, std::string thread_id,
                                         bool mentions_us) {
-  if (thread_id == swallow_notice_thread_ && util::MonotonicNowMs() < swallow_notice_until_ms_) {
-    swallow_notice_thread_.clear(); // the caller's summary of a missed call already noticed: one notice for the call
+  if (!facade_) {
     return;
   }
   if (ask_ai_.SuppressesNoticeFor(thread_id)) {
@@ -7531,18 +7530,6 @@ void ChatController::OnBackgroundUnread(std::string title, std::string body, std
         }
         ILocalNotifier::Instance().NotifyIncoming(resolved, body, thread_id, unread_of(thread_id));
       });
-}
-
-void ChatController::NoticeMissedCall(const std::string& thread_id, const std::string& body) {
-  std::string title = Tr("notification.new_message");
-  if (facade_) {
-    if (auto thread = facade_->GetThread(thread_id); thread && *thread) {
-      if (std::string label = facade_->ResolveThreadLabel(**thread).title; !label.empty()) {
-        title = std::move(label);
-      }
-    }
-  }
-  OnBackgroundUnread(std::move(title), body, thread_id, /*mentions_us=*/false);
 }
 
 void ChatController::WireMessagingBindings() {
@@ -7613,11 +7600,6 @@ void ChatController::WireMessagingBindings() {
   // A message or call alert's tap waits for the message (or the missed call's summary) it announced to sync,
   // then opens its chat.
   facade_->SetOnInboundMessage([this](std::string id, std::string thread_id) {
-    // Runs before the notice of the same message (both are posted to the UI thread in that order).
-    if (call_summary_after_missed_line_ && call_summary_after_missed_line_(id, thread_id)) {
-      swallow_notice_thread_ = thread_id;
-      swallow_notice_until_ms_ = util::MonotonicNowMs() + 10'000;
-    }
     if (PendingNotificationTap::Instance().TakeHintedRoute(id, PendingNotificationTap::Clock::now())) {
       OpenTappedThread(std::move(thread_id));
     }

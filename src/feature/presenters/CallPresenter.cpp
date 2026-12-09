@@ -167,29 +167,56 @@ CallPresenter::WakeStep CallPresenter::StepWakePlaceholder(const bool phone_layo
   return step;
 }
 
-void CallPresenter::OnRingShown(const PendingCallInvite& invite) {
-  if (invite.origin_group_id.has_value() || !ports_.find_contact_by_identity) {
-    return;
-  }
+bool CallPresenter::HasNoContact(const std::string& caller) const {
   // Someone with no contact record: a failed lookup or a known person (blocked included) is not a stranger.
-  const auto contact = ports_.find_contact_by_identity(invite.inviter_identity, mesh::ContactIdKind::Account);
-  if (!contact || *contact) {
+  if (!ports_.find_contact_by_identity) {
+    return false;
+  }
+  const auto contact = ports_.find_contact_by_identity(caller, mesh::ContactIdKind::Account);
+  return contact && !*contact;
+}
+
+bool CallPresenter::CallerIsStranger(const std::string& call_id) {
+  StrangerRing* ring = stranger_ring_.Find(call_id);
+  if (!ring) {
+    return false;
+  }
+  if (!ring->stranger) {
+    ring->stranger = HasNoContact(ring->caller); // once per ring
+  }
+  return *ring->stranger;
+}
+
+void CallPresenter::OnRingShown(const PendingCallInvite& invite) {
+  if (invite.origin_group_id.has_value() ||
+      !stranger_ring_.Follow(invite.call_id, invite.inviter_identity, invite.video_allowed)) {
     return;
   }
-  if (stranger_ring_.Begin(invite.call_id, invite.inviter_identity, invite.video_allowed)) {
-    log().info << "ring from a stranger: its chat is listed call_id=" << invite.call_id;
-    if (stranger_ports_.keep_chat_listed) {
-      stranger_ports_.keep_chat_listed(invite.inviter_identity);
+  // Not in the ring's frame: the contact read and the listing (which redraws the chat list) come after it.
+  AppRuntime::PostUI(WhileAlive([this, call_id = invite.call_id]() {
+    if (CallerIsStranger(call_id)) {
+      log().info << "ring from a stranger: its chat is listed call_id=" << call_id;
+      if (stranger_ports_.keep_chat_listed) {
+        stranger_ports_.keep_chat_listed(stranger_ring_.Find(call_id)->caller);
+      }
     }
-  }
+  }));
 }
 
 void CallPresenter::ObserveStrangerRing(const std::string& ringing_id, const std::string& live_id,
                                         const std::string& answered_id, const std::string& declined_id) {
-  if (const auto ended = stranger_ring_.Observe(ringing_id, live_id, answered_id, declined_id)) {
-    log().info << "ring from a stranger ended unanswered call_id=" << ended->call_id << " declined=" << ended->declined;
-    if (stranger_ports_.record_missed_call) {
-      stranger_ports_.record_missed_call(*ended);
+  for (const StrangerRing& ended : stranger_ring_.Observe(ringing_id, live_id, answered_id, declined_id)) {
+    // Evidence only: we declined it, or its invite ran out here. Anything else (answered on another device, a frame
+    // with no ring, another invite taking the screen) says nothing about whether it was missed.
+    const bool evidence =
+        ended.declined || (stranger_ports_.ring_timed_out && stranger_ports_.ring_timed_out(ended.call_id));
+    log().info << "followed ring left call_id=" << ended.call_id << " declined=" << ended.declined
+               << " evidence=" << evidence;
+    if (!evidence || !stranger_ports_.record_missed_call) {
+      continue;
+    }
+    if (ended.stranger.has_value() ? *ended.stranger : HasNoContact(ended.caller)) {
+      stranger_ports_.record_missed_call(ended);
     }
   }
 }
@@ -457,7 +484,6 @@ void CallPresenter::Refresh() {
     if (!ring_shown_) {
       ring_shown_ = true;
       log().warning << "ring shown call_id=" << top.call_id;
-      OnRingShown(top);
       if (callbacks_.on_ring_started) {
         callbacks_.on_ring_started(top.call_id, top.video_allowed);
       }
@@ -471,6 +497,7 @@ void CallPresenter::Refresh() {
       notice.ending = next.ending;
       Notify(notice);
     }
+    OnRingShown(top); // by call id, after the ring was shown and announced: another ring taking the screen is followed
   } else if (surface.kind == SurfaceKind::InCall) {
     active_call_id_ = surface.active->call_id;
     ringing_call_id_.clear();

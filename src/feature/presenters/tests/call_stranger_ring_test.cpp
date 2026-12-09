@@ -1,12 +1,17 @@
-// A stranger's call counts like a message: its chat is listed when it rings; a ring nobody answered here is told once.
+// A stranger's call counts like a message: its chat is listed when it rings (after the ring is up); a followed ring
+// that left leaves a line only on evidence. The ledger and the presenter's decisions, with no call stack behind them.
 #include "feature/presenters/CallPresenter.h"
 #include "feature/presenters/CallStrangerRing.h"
 
 #include "calls/CallTypes.h"
+#include "common/runtime/AppRuntime.h"
+#include "live/types/MediaSessionsOwner.h"
 
 #include <gtest/gtest.h>
 
 #include <array>
+#include <chrono>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -24,35 +29,35 @@ PendingCallInvite Invite(const std::string& call_id, const std::string& caller =
 
 TEST(StrangerRingLedgerTest, ARingIsFollowedOnce) {
   StrangerRingLedger ledger;
-  EXPECT_TRUE(ledger.Begin("c1", kCaller, false));
-  EXPECT_FALSE(ledger.Begin("c1", kCaller, false)) << "the same ring again (a redraw)";
+  EXPECT_TRUE(ledger.Follow("c1", kCaller, false));
+  EXPECT_FALSE(ledger.Follow("c1", kCaller, false)) << "the same ring again (every refresh says it)";
 }
 
 TEST(StrangerRingLedgerTest, ARingingCallIsNotOver) {
   StrangerRingLedger ledger;
-  ledger.Begin("c1", kCaller, false);
-  EXPECT_FALSE(ledger.Observe("c1", "", "", ""));
-  EXPECT_FALSE(ledger.Observe("c1", "", "", ""));
+  ledger.Follow("c1", kCaller, false);
+  EXPECT_TRUE(ledger.Observe("c1", "", "", "").empty());
+  EXPECT_TRUE(ledger.Observe("c1", "", "", "").empty());
 }
 
-TEST(StrangerRingLedgerTest, ARingThatEndsUnansweredIsToldOnce) {
+TEST(StrangerRingLedgerTest, ARingThatLeavesIsToldOnce) {
   StrangerRingLedger ledger;
-  ledger.Begin("c1", kCaller, true);
+  ledger.Follow("c1", kCaller, true);
   const auto ended = ledger.Observe("", "", "", "");
-  ASSERT_TRUE(ended);
-  EXPECT_EQ(ended->call_id, "c1");
-  EXPECT_EQ(ended->caller, kCaller);
-  EXPECT_TRUE(ended->video);
-  EXPECT_FALSE(ended->declined);
-  EXPECT_FALSE(ledger.Observe("", "", "", "")) << "the end seen twice";
+  ASSERT_EQ(ended.size(), 1u);
+  EXPECT_EQ(ended[0].call_id, "c1");
+  EXPECT_EQ(ended[0].caller, kCaller);
+  EXPECT_TRUE(ended[0].video);
+  EXPECT_FALSE(ended[0].declined);
+  EXPECT_TRUE(ledger.Observe("", "", "", "").empty()) << "the end seen twice";
 }
 
 TEST(StrangerRingLedgerTest, DecliningIsToldAsDeclined) {
   StrangerRingLedger ledger;
-  ledger.Begin("c1", kCaller, false);
+  ledger.Follow("c1", kCaller, false);
   const auto ended = ledger.Observe("c1", "", "", "c1"); // the click not taken by the stack yet
-  ASSERT_TRUE(ended);
-  EXPECT_TRUE(ended->declined);
+  ASSERT_EQ(ended.size(), 1u);
+  EXPECT_TRUE(ended[0].declined);
 }
 
 TEST(StrangerRingLedgerTest, AnAnsweredCallIsNeverTold) {
@@ -60,24 +65,29 @@ TEST(StrangerRingLedgerTest, AnAnsweredCallIsNeverTold) {
                            std::array<std::string, 4>{"c1", "", "c1", ""},  // Accept pressed, ring still up
                            std::array<std::string, 4>{"", "", "c1", ""}}) { // Accept pressed, the surface empty a moment
     StrangerRingLedger ledger;
-    ledger.Begin("c1", kCaller, false);
-    EXPECT_FALSE(ledger.Observe(look[0], look[1], look[2], look[3]));
-    EXPECT_FALSE(ledger.Observe("", "", "", "")) << "and not after the call ends either";
+    ledger.Follow("c1", kCaller, false);
+    EXPECT_TRUE(ledger.Observe(look[0], look[1], look[2], look[3]).empty());
+    EXPECT_TRUE(ledger.Observe("", "", "", "").empty()) << "and not after the call ends either";
   }
 }
 
-TEST(StrangerRingLedgerTest, ASecondRingEndsTheFirst) {
+TEST(StrangerRingLedgerTest, ASecondRingTakingTheScreenLeavesTheFirstFollowedAndEnded) {
   StrangerRingLedger ledger;
-  ledger.Begin("c1", kCaller, false);
+  ledger.Follow("c1", kCaller, false);
+  ledger.Follow("c2", kCaller, false);
   const auto ended = ledger.Observe("c2", "", "", "");
-  ASSERT_TRUE(ended);
-  EXPECT_EQ(ended->call_id, "c1");
+  ASSERT_EQ(ended.size(), 1u);
+  EXPECT_EQ(ended[0].call_id, "c1");
+  EXPECT_NE(ledger.Find("c2"), nullptr) << "the second is followed on";
 }
 
 class CallStrangerRingPresenterTest : public ::testing::Test {
 protected:
   void SetUp() override {
+    AppRuntime::Initialize(MediaSessionsManualRuntimeConfig());
+    AppRuntime::InitializeUI();
     ports_.find_contact_by_identity = [this](const std::string&, mesh::ContactIdKind) -> Roe<std::optional<Contact>> {
+      ++lookups_;
       if (lookup_fails_) {
         return Error("store busy");
       }
@@ -86,23 +96,47 @@ protected:
     presenter_.BindPorts(ports_);
     StrangerCallPorts stranger;
     stranger.keep_chat_listed = [this](const std::string& caller) { listed_.push_back(caller); };
+    stranger.ring_timed_out = [this](const std::string&) { return timed_out_; };
     stranger.record_missed_call = [this](const StrangerRing& ring) { missed_.push_back(ring); };
     presenter_.BindStrangerCallPorts(std::move(stranger));
   }
+  void TearDown() override {
+    (void)AppRuntime::DrainWorkersThenUI(std::chrono::milliseconds(1000));
+    AppRuntime::ShutdownUI();
+    AppRuntime::Shutdown();
+  }
+  void RunPosted() { AppRuntime::RunUIAndOwnerTasks(); }
 
   CallFunctionalPorts ports_;
   CallPresenter presenter_;
   bool lookup_fails_ = false;
+  bool timed_out_ = false;
+  int lookups_ = 0;
   std::optional<Contact> contact_; // none: a stranger
   std::vector<std::string> listed_;
   std::vector<StrangerRing> missed_;
 };
 
-TEST_F(CallStrangerRingPresenterTest, AStrangersRingListsItsChatOnce) {
+TEST_F(CallStrangerRingPresenterTest, AStrangersRingListsItsChatOnceAndNotInTheRingsFrame) {
   presenter_.OnRingShown(Invite("c1"));
-  presenter_.OnRingShown(Invite("c1"));
+  EXPECT_TRUE(listed_.empty()) << "nothing but the ledger's note while the ring's frame runs";
+  EXPECT_EQ(lookups_, 0);
+  RunPosted();
+  presenter_.OnRingShown(Invite("c1")); // every refresh says it
+  RunPosted();
   ASSERT_EQ(listed_.size(), 1u);
   EXPECT_EQ(listed_[0], kCaller);
+  EXPECT_EQ(lookups_, 1) << "the contact is read once per ring, not per refresh";
+}
+
+TEST_F(CallStrangerRingPresenterTest, ASecondRingTakingTheScreenIsFollowedAndListedToo) {
+  presenter_.OnRingShown(Invite("c1", "account:one"));
+  presenter_.OnRingShown(Invite("c2", "account:two"));
+  RunPosted();
+  ASSERT_EQ(listed_.size(), 2u);
+  EXPECT_EQ(listed_[1], "account:two");
+  presenter_.ObserveStrangerRing("c2", "", "", ""); // c1 left with no sign
+  EXPECT_TRUE(missed_.empty());
 }
 
 TEST_F(CallStrangerRingPresenterTest, AContactsRingChangesNothing) {
@@ -110,6 +144,8 @@ TEST_F(CallStrangerRingPresenterTest, AContactsRingChangesNothing) {
   known.id = "contact-1";
   contact_ = known;
   presenter_.OnRingShown(Invite("c1"));
+  RunPosted();
+  timed_out_ = true;
   presenter_.ObserveStrangerRing("", "", "", "");
   EXPECT_TRUE(listed_.empty());
   EXPECT_TRUE(missed_.empty());
@@ -118,6 +154,7 @@ TEST_F(CallStrangerRingPresenterTest, AContactsRingChangesNothing) {
 TEST_F(CallStrangerRingPresenterTest, AFailedContactLookupChangesNothing) {
   lookup_fails_ = true;
   presenter_.OnRingShown(Invite("c1"));
+  RunPosted();
   EXPECT_TRUE(listed_.empty());
 }
 
@@ -125,13 +162,25 @@ TEST_F(CallStrangerRingPresenterTest, AGroupsRingChangesNothing) {
   PendingCallInvite invite = Invite("c1");
   invite.origin_group_id = "group-1";
   presenter_.OnRingShown(invite);
+  RunPosted();
+  timed_out_ = true;
   presenter_.ObserveStrangerRing("", "", "", "");
   EXPECT_TRUE(listed_.empty());
   EXPECT_TRUE(missed_.empty());
 }
 
-TEST_F(CallStrangerRingPresenterTest, AnUnansweredEndWritesOneLineEvenIfSeenTwice) {
+TEST_F(CallStrangerRingPresenterTest, ARingThatJustLeavesWithNoSignWritesNoLine) {
   presenter_.OnRingShown(Invite("c1"));
+  RunPosted();
+  presenter_.ObserveStrangerRing("c1", "", "", "");
+  presenter_.ObserveStrangerRing("", "", "", ""); // answered on another device, or one empty frame
+  EXPECT_TRUE(missed_.empty());
+}
+
+TEST_F(CallStrangerRingPresenterTest, ARingThatRanOutWritesOneLineEvenIfSeenTwice) {
+  presenter_.OnRingShown(Invite("c1"));
+  RunPosted();
+  timed_out_ = true;
   presenter_.ObserveStrangerRing("c1", "", "", "");
   EXPECT_TRUE(missed_.empty()) << "still ringing";
   presenter_.ObserveStrangerRing("", "", "", "");
@@ -139,10 +188,21 @@ TEST_F(CallStrangerRingPresenterTest, AnUnansweredEndWritesOneLineEvenIfSeenTwic
   ASSERT_EQ(missed_.size(), 1u);
   EXPECT_EQ(missed_[0].call_id, "c1");
   EXPECT_EQ(missed_[0].caller, kCaller);
+  EXPECT_FALSE(missed_[0].declined);
+}
+
+TEST_F(CallStrangerRingPresenterTest, OurDeclineIsEvidenceByItself) {
+  presenter_.OnRingShown(Invite("c1"));
+  RunPosted();
+  presenter_.ObserveStrangerRing("", "", "", "c1");
+  ASSERT_EQ(missed_.size(), 1u);
+  EXPECT_TRUE(missed_[0].declined);
 }
 
 TEST_F(CallStrangerRingPresenterTest, AnAnsweredCallWritesNoLine) {
   presenter_.OnRingShown(Invite("c1"));
+  RunPosted();
+  timed_out_ = true;
   presenter_.ObserveStrangerRing("", "c1", "c1", "");
   presenter_.ObserveStrangerRing("", "", "", "");
   EXPECT_TRUE(missed_.empty());
@@ -159,8 +219,10 @@ TEST_F(CallStrangerRingPresenterTest, ACallRefusedByThePolicyStaysTheBlockedCall
   blocked.call_id = "c1";
   blocked.sender_identity = kCaller;
   presenter_.OnInviteBlocked(blocked);
+  RunPosted();
   EXPECT_EQ(recorded.size(), 1u);
   EXPECT_TRUE(listed_.empty());
+  timed_out_ = true;
   presenter_.ObserveStrangerRing("", "", "", "");
   EXPECT_TRUE(missed_.empty());
 }
