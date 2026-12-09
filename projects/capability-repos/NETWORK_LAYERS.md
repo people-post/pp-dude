@@ -189,10 +189,30 @@ product flows. **Its first find:** a punch through two Linux NATs made a usable 
 the peer's first datagram gave its own side another port. Fixed with NAT primers (a low-TTL datagram that opens this
 side's NAT and dies before the peer's) and a hold before the burst: 20 in 20 (pp-cpp-amp v7.3.0, pp-cpp-mesh#35).
 
+### The role presets (decided at step 4d, Hongwei 2026-12-09)
+
+The mesh's host names its role — phone, desktop or serving node (a host serving others is a serving node whatever
+it says) — and the role sets the link table and turns on Amp's budgets, which Amp v7.x leaves off
+(people-post/pp-cpp-mesh#41):
+
+| | Phone | Desktop | Serving node |
+|---|---|---|---|
+| links / pending handshakes | 48 / 16 | 48 / 16 | 16384 (`capacity.links`) / 128 |
+| datagrams naming no association, per source a second | 32 | 64 | 256 |
+| sources counted a window | 4096 | 4096 | 16384 |
+| plain datagrams per association before keys | 256 | 256 | 256 |
+| channel opens per peer a second | 32 | 64 | 128 |
+| a peer's rekeys answered at most every | 10 s | 10 s | 10 s |
+
+A serving node's per-source budget is generous because one carrier CGNAT address fronts many phones, which redial
+together after a blip; its open budget, because a relay in front of many clients opens a circuit's channel each.
+Per association was proposed at 64 and agreed; the tests showed it too small: Amp seals only once the whole
+handshake is done, so an honest handshake's plain datagrams grow with the RTT (64 enough at 100 ms, 128 at 2 s) —
+256 for every role (pp-cpp-amp#84 corrects Amp's note).
+
 ## Open, decided at their steps
 
 - **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release
   branches.
-- **The presets' values** for phone, desktop and serving node.
 - **Whether steps 3 and 4 also align each library's CI pins** to the apps' set (pp-cpp-common v1.7.1), or that waits
   for the published tested set.

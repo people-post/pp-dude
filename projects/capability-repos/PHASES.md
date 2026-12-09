@@ -294,6 +294,8 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         the lab node (people-post/pp-cpp-mesh#33), the container, L1–L3 and a nightly run (#36), the machinery moved to
         Amp's lab (#39), L4 (the port: relayed, then direct; #40), then L5–L6; green to tag (soft, nightly). Its first find, the punch's NAT port race, fixed: pp-cpp-amp v7.3.0 + pp-cpp-mesh#35
   - [ ] 4d, the role presets (phone, desktop, serving node): the link table and the budgets
+        ([NETWORK_LAYERS § The role presets](NETWORK_LAYERS.md#the-role-presets-decided-at-step-4d-hongwei-2026-12-09);
+        people-post/pp-cpp-mesh#41, in review)
 - [ ] **Step 5, pp-node's library:** node services copied in from core; `LedgerRole` hands pp-ledger a port;
       `NodeMetrics` on the operator snapshot.
 - [ ] **Step 6, pp-cpp-core:** `people_peers` on mesh-types, `PublicAddress` from common, node services removed, the
