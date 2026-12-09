@@ -4095,6 +4095,17 @@ input.checkbox:checked {
   color: #3c3c4399;
 }
 
+/* The "Receiving messages…" pill over the chat list: the result pill's look (card colour, hairline, no shadow). */
+.recv-pill {
+  background-color: #ffffff;
+  border-color: #3c3c434a;
+}
+
+.recv-pill-text {
+  color: #000000;
+}
+
+
 /* The ask-AI panel's input bar is clear (TODO #202): a floating pill and two round buttons over the bubbles. */
 .ask-ai-composer {
   background-color: transparent;

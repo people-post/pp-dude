@@ -8736,14 +8736,55 @@ input.checkbox {
   animation: 0.9s linear infinite sync-pending-spin;
 }
 
-/* The same spinner, small, in the chat list's link-status line while messages are being received (chats_receiving). */
-.sync-pending-spinner.link-spinner {
+/* "Receiving messages…" while the app catches up: a small pill floating over the top of the chat list. The slot has no
+   height (rows do not move when it appears); the pill and everything in it take no touches, so a tap lands on the row
+   beneath. Starts 4dp up into the gap under the search box. */
+.recv-pill-slot {
+  position: relative;
+  height: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.recv-pill-wrap {
+  position: absolute;
+  top: -4dp;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.recv-pill {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 30dp;
+  padding: 0 14dp;
+  box-sizing: border-box;
+  border-width: 0.5dp;
+  border-radius: 15dp;
+  pointer-events: none;
+}
+
+.recv-pill-spinner {
   display: block;
   width: 10dp;
   height: 10dp;
-  margin-right: 6dp;
+  margin-right: 8dp;
   border-width: 2dp;
   border-radius: 7dp;
+  pointer-events: none;
+}
+
+.recv-pill-text {
+  display: block;
+  font-size: 13dp;
+  line-height: 30dp;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .sidebar-empty .btn {
