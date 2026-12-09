@@ -10,7 +10,7 @@ namespace pbr {
 /**
  * Who is spotlit in Immersive (V059): one person's tile fills the call area, the others line up in a strip below.
  * The user's tap wins while that person is in the call; "back to grid" stays until another tap; otherwise a 1:1
- * call spotlights the peer and a group call shows the grid. A group never follows its active speaker (V069): whoever
+ * call spotlights the peer and a group call shows the grid. A group never follows its active speaker (V070): whoever
  * speaks only gets the speaking highlight (CallActiveSpeaker).
  */
 struct CallSpotlightChoice {

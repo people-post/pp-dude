@@ -44,7 +44,7 @@ void AppendReconnectingPill(std::ostringstream& out, const char* when, const cha
 /**
  * A group call's spotlit tile / card has one small round corner button: fill (cropped) <-> fit (the whole frame). It
  * is a SIBLING of the tile, never inside it: the tile's own click returns to the grid, and a click on a child would
- * bubble up to it. The icon shows what the next tap does. (A 1:1 call keeps its double tap instead: V069.)
+ * bubble up to it. The icon shows what the next tap does. (A 1:1 call keeps its double tap instead: V070.)
  */
 void AppendSpotlightFitButton(std::ostringstream& out, const char* button_class, const bool filling) {
   out << "<button class=\"" << button_class << "\" type=\"button\" data-event-click=\"call_spotlight_fit()\">"
@@ -738,7 +738,7 @@ std::string CallPhoneRml(const ShellState& state) {
                        !call.story_active);
       out << "</div>";
     } else {
-      // The person the user tapped fills the area; a tap on them goes back to the grid (V069), the corner button
+      // The person the user tapped fills the area; a tap on them goes back to the grid (V070), the corner button
       // toggles whole frame / cropped.
       out << "<div class=\"call-phone-spotlight\">";
       AppendPhoneTiles(out, "call_in_progress_spotlight_rows", " call-phone-tile--spotlit",
@@ -1219,7 +1219,7 @@ void AppendPictureToggle(std::ostringstream& out, const char* id, const char* ev
 
 /**
  * The call's picture (mockup "视频通话"): a 1:1 call, their camera filling it (cropped,
- * or the whole frame: a double tap toggles, as the full-window layer did - V069), ours small in a corner, their round avatar in the middle while their camera is off; a group, the
+ * or the whole frame: a double tap toggles, as the full-window layer did - V070), ours small in a corner, their round avatar in the middle while their camera is off; a group, the
  * people's cards as the full-window grid had them (and its spotlight with a strip). Over it: the name with the status
  * line top left, the toggles top right, the keys along the bottom on a see-through strip. `window`: it fills the window
  * (the layer), else it is in the chat (`fill_column`: the whole chat column).

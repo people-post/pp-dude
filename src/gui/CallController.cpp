@@ -1062,7 +1062,7 @@ void CallController::NoteActiveSpeaker(const MediaEngineHealth& engine, const fl
   for (const MediaStreamHealth& stream : engine.streams) {
     levels.emplace_back(std::to_string(stream.stream_id), stream.peak_level);
   }
-  active_speaker_.Update(levels, now_ms); // keeps the debounce; the spotlight no longer follows it (V069)
+  active_speaker_.Update(levels, now_ms); // keeps the debounce; the spotlight no longer follows it (V070)
 
   // The speaking rings: the others by their streams, we by our microphone. A change shows at most every
   // kSpeakingRingRefreshMs; it dirties the rows only (CallChromeSync).

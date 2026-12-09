@@ -31,7 +31,7 @@ TEST(CallSpotlightTest, TheTappedTileIsSpotlitWhileThatPersonIsInTheCall) {
   EXPECT_EQ(ResolveCallSpotlight(pair, false, {.stream = "11"}), "11") << "1:1: the user swapped to the self-view";
 }
 
-// 2026-12 (V069): a group call never spotlights anyone by itself (its active speaker included: the resolver no longer
+// 2026-12 (V070): a group call never spotlights anyone by itself (its active speaker included: the resolver no longer
 // takes one); only a tap does. 1:1 is unchanged.
 TEST(CallSpotlightTest, AGroupStaysOnTheGridUntilSomeoneTaps) {
   const std::vector<CallRosterParticipantState> group = {Row("11", true), Row("22"), Row("33")};

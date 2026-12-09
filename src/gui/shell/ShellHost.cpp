@@ -1645,7 +1645,7 @@ bool ShellHost::HandleDismiss() {
     }
     return true;
   }
-  // A group call with someone spotlit: back / Escape returns to the grid (V069). After an open dialog (above), before
+  // A group call with someone spotlit: back / Escape returns to the grid (V070). After an open dialog (above), before
   // the rest. Then (wide layout) the call's picture filling the window or the chat column goes back to its two thirds.
   // One Escape does one thing; a layer or a pushed page open over the wide layout
   // closes first.
