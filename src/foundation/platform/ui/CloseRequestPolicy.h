@@ -19,16 +19,18 @@ enum class CloseAction {
  * What a close request does (pure; the SDL code only carries it out).
  * - Phones: always Quit (they have no window to close; unchanged).
  * - macOS: the title-bar button and a system close request hide the window (the app keeps ringing and receiving; the
- *   Dock icon shows it again). Cmd+Q and the app menu's Quit still quit.
+ *   Dock icon shows it again). Cmd+Q and the app menu's Quit still quit. While a call is on (ringing in, ringing out,
+ *   connecting, in call) the window is minimized instead: macOS has no system call UI, so a hidden window would leave
+ *   nothing on screen that can answer or hang up; a minimized one is in the Dock and one click restores it.
  * - Windows / Linux: there is no tray icon, so a hidden window could not come back. The title-bar button minimizes to
  *   the taskbar. Alt+F4 and the taskbar's "Close window" are deliberate and quit, as does a quit command.
  */
-inline CloseAction DecideCloseAction(bool is_desktop, bool is_macos, CloseSource source) {
+inline CloseAction DecideCloseAction(bool is_desktop, bool is_macos, CloseSource source, bool call_active) {
   if (!is_desktop || source == CloseSource::QuitCommand) {
     return CloseAction::Quit;
   }
   if (is_macos) {
-    return CloseAction::Hide;
+    return call_active ? CloseAction::Minimize : CloseAction::Hide;
   }
   return source == CloseSource::TitlebarButton ? CloseAction::Minimize : CloseAction::Quit;
 }

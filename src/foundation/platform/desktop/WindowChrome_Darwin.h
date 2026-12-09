@@ -23,6 +23,8 @@ void ApplyMacWindowRoundedCorners(SDL_Window* window, bool square_corners, bool 
  * request) or activates the app again (Cmd+Tab). Idempotent; call once with the main window.
  */
 void InstallShowHiddenWindowOnReopen(SDL_Window* window);
+/** Stops the activation observer and forgets the window (shutdown). */
+void RemoveShowHiddenWindowOnReopen();
 
 } // namespace desktop
 } // namespace pbr

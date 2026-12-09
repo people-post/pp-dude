@@ -9,29 +9,42 @@ constexpr bool kDesktop = true;
 constexpr bool kMobile = false;
 constexpr bool kMac = true;
 constexpr bool kNotMac = false;
+constexpr bool kNoCall = false;
+constexpr bool kCall = true;
 
 TEST(CloseRequestPolicyTest, MacTitlebarButtonAndCloseRequestHideTheWindow) {
-  EXPECT_EQ(DecideCloseAction(kDesktop, kMac, CloseSource::TitlebarButton), CloseAction::Hide);
-  EXPECT_EQ(DecideCloseAction(kDesktop, kMac, CloseSource::SystemCloseRequest), CloseAction::Hide);
+  EXPECT_EQ(DecideCloseAction(kDesktop, kMac, CloseSource::TitlebarButton, kNoCall), CloseAction::Hide);
+  EXPECT_EQ(DecideCloseAction(kDesktop, kMac, CloseSource::SystemCloseRequest, kNoCall), CloseAction::Hide);
 }
 
-TEST(CloseRequestPolicyTest, MacQuitCommandStillQuits) {
-  EXPECT_EQ(DecideCloseAction(kDesktop, kMac, CloseSource::QuitCommand), CloseAction::Quit);
+TEST(CloseRequestPolicyTest, MacDuringACallMinimizesInsteadOfHiding) {
+  EXPECT_EQ(DecideCloseAction(kDesktop, kMac, CloseSource::TitlebarButton, kCall), CloseAction::Minimize);
+  EXPECT_EQ(DecideCloseAction(kDesktop, kMac, CloseSource::SystemCloseRequest, kCall), CloseAction::Minimize);
 }
 
-TEST(CloseRequestPolicyTest, WindowsAndLinuxTitlebarButtonMinimizes) {
-  EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::TitlebarButton), CloseAction::Minimize);
+TEST(CloseRequestPolicyTest, MacQuitCommandStillQuitsWithOrWithoutACall) {
+  EXPECT_EQ(DecideCloseAction(kDesktop, kMac, CloseSource::QuitCommand, kNoCall), CloseAction::Quit);
+  EXPECT_EQ(DecideCloseAction(kDesktop, kMac, CloseSource::QuitCommand, kCall), CloseAction::Quit);
 }
 
-TEST(CloseRequestPolicyTest, WindowsAndLinuxAltF4AndQuitCommandQuit) {
-  EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::SystemCloseRequest), CloseAction::Quit);
-  EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::QuitCommand), CloseAction::Quit);
+TEST(CloseRequestPolicyTest, WindowsAndLinuxTitlebarButtonMinimizesWithOrWithoutACall) {
+  EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::TitlebarButton, kNoCall), CloseAction::Minimize);
+  EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::TitlebarButton, kCall), CloseAction::Minimize);
+}
+
+TEST(CloseRequestPolicyTest, WindowsAndLinuxAltF4AndQuitCommandQuitWithOrWithoutACall) {
+  for (const bool call : {kNoCall, kCall}) {
+    EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::SystemCloseRequest, call), CloseAction::Quit);
+    EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::QuitCommand, call), CloseAction::Quit);
+  }
 }
 
 TEST(CloseRequestPolicyTest, PhonesAlwaysQuit) {
   for (const CloseSource source :
        {CloseSource::TitlebarButton, CloseSource::SystemCloseRequest, CloseSource::QuitCommand}) {
-    EXPECT_EQ(DecideCloseAction(kMobile, kNotMac, source), CloseAction::Quit);
+    for (const bool call : {kNoCall, kCall}) {
+      EXPECT_EQ(DecideCloseAction(kMobile, kNotMac, source, call), CloseAction::Quit);
+    }
   }
 }
 
