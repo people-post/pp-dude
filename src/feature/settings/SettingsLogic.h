@@ -26,6 +26,22 @@ std::string EndpointLinkText(const ServiceEndpointConfig& endpoint);
 /** The field's text back into `endpoint`: a relay link sets the base URL and the relay id; a bare URL clears it. */
 void SetEndpointFromLinkText(ServiceEndpointConfig& endpoint, const std::string& text);
 
+/**
+ * Opens a service-prefill session on the custom-addresses page (#769): active only for a custom backend whose whole
+ * services table is empty (a new one); remembers the current addresses and what each fillable field holds. Opening
+ * changes no field.
+ */
+void BeginServicePrefill(SettingsUiState& state);
+/**
+ * Run on every change of a Network field while the session is open. A fillable field (account locker, client compat,
+ * crash intake) the person edited or cleared since our last fill is theirs and is never filled again. When the relay or
+ * registration address changed since the last check, each field still holding our last fill follows: the account locker
+ * is the registration address, client compat and crash intake the relay address (as scripts/test/pp_app_lab.py
+ * `lab_relay_services`, MR006), no relay id, no added path. The LLM gateway and token are never filled. Returns whether
+ * a field changed.
+ */
+bool ApplyServicePrefill(SettingsUiState& state);
+
 AppConfig ApplyNetworkSettingsDraft(const AppConfig& base, const SettingsUiState& state);
 /**
  * The setting a release build misses to use the backend's relay (multi-relay MR008 item 4): `relay.relay_id`, or

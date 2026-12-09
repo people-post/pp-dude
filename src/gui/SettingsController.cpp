@@ -22,6 +22,7 @@
 #include "feature/settings/BackendChoices.h"
 #include "feature/settings/ReachabilityNudge.h"
 #include "feature/settings/StorageSettingsSection.h"
+#include "feature/settings/SettingsLogic.h"
 #include "feature/settings/SettingsPages.h"
 #include "feature/settings/SettingsPortsViews.h"
 #include "gui/shell/DataModelHost.h"
@@ -936,7 +937,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.BindEventCallback("toggle_auto_renew_registration", DataEvent<>([this]() { ToggleAutoRenewRegistration(); }));
     ctor.BindEventCallback("on_integrations_field_changed",
                            DataEvent<>([this]() { MarkSectionDirty("integrations"); }));
-    ctor.BindEventCallback("on_network_field_changed", DataEvent<>([this]() { MarkSectionDirty("network"); }));
+    ctor.BindEventCallback("on_network_field_changed", DataEvent<>([this]() { OnNetworkFieldChanged(); }));
     ctor.BindEventCallback("toggle_node_enabled", DataEvent<>([this]() { ToggleNodeEnabled(); }));
     ctor.BindEventCallback("retest_reachability", DataEvent<>([this]() { RetestReachability(); }));
     ctor.BindEventCallback("try_upnp_port", DataEvent<>([this]() { TryUpnpPort(); }));
@@ -1341,6 +1342,20 @@ void SettingsController::MarkSectionDirty(const std::string& section_id, const b
   }
 
   FlushSection(section_id, show_toast);
+}
+
+void SettingsController::OnNetworkFieldChanged() {
+  // A new custom backend's service fields follow its relay / registration addresses (#769): the fill is made before the
+  // save, so what the fields show is what is saved.
+  PullBindingsToUiState();
+  if (ApplyServicePrefill(ui_state_)) {
+    PushUiStateToBindings();
+    auto& host = DataModelHost::Instance();
+    host.Dirty("settings", "service_account_locker");
+    host.Dirty("settings", "service_client_compat");
+    host.Dirty("settings", "service_crash_intake");
+  }
+  MarkSectionDirty("network");
 }
 
 void SettingsController::FlushPending() {
@@ -1763,6 +1778,8 @@ void SettingsController::OpenSecurityPage(const std::string& page) {
     security_page_title_ = Tr("settings.integrations.page.title").c_str();
   } else if (on_advanced && page == "backend_custom" && bindings_.backend_is_custom) {
     security_page_title_ = Tr("settings.network.backend.custom_addresses").c_str();
+    PullBindingsToUiState();
+    BeginServicePrefill(ui_state_); // a new backend's service fields will follow its addresses (#769)
   } else if (on_advanced && page == "relays") {
     security_page_title_ = Tr("settings.relays.title").c_str();
     my_relays_.Refresh();
