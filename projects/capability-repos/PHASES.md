@@ -332,7 +332,7 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [ ] pp-cpp-comms v0.3.0: pins, its own mesh and Amp modules (copies of pp-node's, checked), the call on the live
         paths (`LivePairLegs` on `LivePathSet`; `LiveLinkCoordinator` deleted, ~2900 lines), off the pointers but the
         status bar's three reads (after Amp v7.7.1 makes `CountLinks` lock-free, `OperatorSnapshot` serves them) —
-        local, closing the relay-only answerer gap
+        people-post/pp-cpp-comms#5 (green; the relay-only answerer gap closed)
   - [ ] pp-dude: pins, `hosting`, the role, `ProductMesh` / `SessionMesh`, the probe, wiring tests, `NODE_METRICS.md`;
         from comms v0.3.0: the call probe on `LivePairLegs`, `send_path_io_lock_wiring_test` on `LivePairLegs.cpp`,
         its own `PpCppAmp` / `PpCppMesh`, the inbound `peer_key` now the authenticated PeerId pp-dude's
@@ -340,13 +340,15 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
       `pp_node_role` and `pp_amp_budget_refusals_total` (pp-node 7b) and its "Code:" line names pp-node's
       `src/app/NodeMetrics.*`.
 - [ ] **Cleanups found on the way** (listed 2026-12-09, Hongwei agreed):
-  - [ ] Every callback answers once: `MeshHost::ListDirectoryNodes` and `MeshConnectivity::LookUpPeer` answer a
-        stopped or cancelled code instead of dropping a queued request (mesh patch)
-  - [ ] Amp: `AmpGuest::IsConnected` reads the link table under the lock it promises; a mux teardown tells the
-        sessions of its pending opens (v7.7.1)
-  - [ ] The role said, not inferred: pp-node sets `ServingNode`; the mesh logs when serving overrides a role asked
-        for (pp-node, mesh patch)
-  - [ ] Mesh leftovers marked for v12: `AcceptedConnectionsFor` (no caller since Amp derives the accept cap),
+  - [x] Every callback answers once: `MeshHost::ListDirectoryNodes` and `MeshConnectivity::LookUpPeer` answer a
+        stopped or cancelled code instead of dropping a queued request; also the DHT's `FindPeer` and `LivePaths`
+        (mesh v11.4.1, people-post/pp-cpp-mesh#46). Left: `SignalingPunchBurstAsync`, `RegisterPeerListenMultiaddrs`'
+        `on_registered`, `TryEnsurePeerReachableAsync`
+  - [x] Amp: link-state reads off the lane no longer wait for the turn (published views, a try-lock between turns,
+        `CountLinks` lock-free); a link drop tells sessions bound before their OPEN (v7.7.1, people-post/pp-cpp-amp#90)
+  - [x] The role said, not inferred: pp-node sets `ServingNode` (people-post/pp-node#50); the mesh logs when serving
+        overrides a role asked for — a warning for a phone, info for a desktop (v11.4.1)
+  - [x] Mesh leftovers marked for v12: `AcceptedConnectionsFor` (no caller since Amp derives the accept cap),
         `MakeProductAmpLinkConfig` / `AmpLinkTable` (mesh patch, comments only)
   - [ ] pp-ledger: the client keeps "not sent" by the `PortOpenErr` code, not the message text; the standalone node
         runs the same budgets as a hosted one (its next release)
