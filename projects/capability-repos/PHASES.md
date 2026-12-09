@@ -333,7 +333,9 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         paths (`LivePairLegs` on `LivePathSet`; `LiveLinkCoordinator` deleted, ~2900 lines), off the pointers but the
         status bar's three reads (after Amp v7.7.1 makes `CountLinks` lock-free, `OperatorSnapshot` serves them) —
         people-post/pp-cpp-comms#5, tag `v0.3.0` on `81afb44` (the relay-only answerer gap closed)
-  - [ ] pp-dude: pins, `hosting`, the role, `ProductMesh` / `SessionMesh`, the probe, wiring tests, `NODE_METRICS.md`;
+  - [ ] pp-dude: the pin move with `hosting`, the probe on `LivePairLegs`, the wiring tests and `NODE_METRICS.md` —
+        people-post/pp-dude#985 (merged); the role, the turn budget by preset, `ProductMesh` / `SessionMesh` on the
+        host's methods — the feature PR (in review);
         from comms v0.3.0: the call probe on `LivePairLegs`, `send_path_io_lock_wiring_test` on `LivePairLegs.cpp`,
         its own `PpCppAmp` / `PpCppMesh`, the inbound `peer_key` now the authenticated PeerId pp-dude's
       pin move also: its loop over pp-node's library folders gains `hosting`; `docs/contracts/NODE_METRICS.md` gains
@@ -365,7 +367,9 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
       once, bottom up.
   - [ ] Mesh v12: every `MeshPort` open answers with the link's kind (one answer type); chat, history, blob, relay
         watch and broadcast transports on `MeshPort` (no second way to open a protocol to a peer); `AmpPunch()` and
-        `AttachAmpStack` decided (the latter to the testing header)
+        `AttachAmpStack` decided (the latter to the testing header); a host method to turn link-state publishing on
+        (pp-dude's `ProductMesh` still calls `Amp()->Runtime().PublishLinkState()`); the probe harness's
+        `EnsureAssociation`, `AbortInflightDial`, `MarkHot` and its DHT lookup returning the record
   - [ ] Mesh v12: a host method for a DHT lookup (pp-node's lab-only `PP_NODE_LAB_DHT_FIND` still reads `AmpDht()`
         for `FindPeer`), or that lab step drops it
   - [ ] Amp v8: one rule for the link an open by key takes — `OpenChannel` takes the port's (a direct link over a
