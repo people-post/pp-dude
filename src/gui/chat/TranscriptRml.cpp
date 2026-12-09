@@ -174,8 +174,8 @@ std::optional<MissedCallLine> MissedCallLineOf(const ThreadMessage& message) {
   }
   const bool video = detail->getNonNegInt("video").value_or(0) != 0;
   const bool declined = detail->getNonNegInt("declined").value_or(0) != 0;
-  const std::string key = std::string(declined ? "call.summary.declined" : "call.summary.missed") +
-                          (video ? "_video" : "_voice");
+  const std::string key =
+      std::string(declined ? "call.summary.declined" : "call.summary.missed") + (video ? "_video" : "_voice");
   return MissedCallLine{.call_id = detail->getString("call_id").value_or(""), .text = Tr(key)};
 }
 

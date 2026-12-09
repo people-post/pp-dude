@@ -63,9 +63,10 @@ TEST(StrangerRingLedgerTest, DecliningIsToldAsDeclined) {
 }
 
 TEST(StrangerRingLedgerTest, AnAnsweredCallIsNeverTold) {
-  for (const auto& look : {std::array<std::string, 4>{"", "c1", "", ""},    // in the call
-                           std::array<std::string, 4>{"c1", "", "c1", ""},  // Accept pressed, ring still up
-                           std::array<std::string, 4>{"", "", "c1", ""}}) { // Accept pressed, the surface empty a moment
+  for (const auto& look :
+       {std::array<std::string, 4>{"", "c1", "", ""},    // in the call
+        std::array<std::string, 4>{"c1", "", "c1", ""},  // Accept pressed, ring still up
+        std::array<std::string, 4>{"", "", "c1", ""}}) { // Accept pressed, the surface empty a moment
     StrangerRingLedger ledger;
     ledger.Follow("c1", kCaller, false);
     EXPECT_TRUE(ledger.Observe(look[0], look[1], look[2], look[3]).empty());

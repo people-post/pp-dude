@@ -321,7 +321,6 @@ TEST(CallRecordMenuTest, TheMessageMenuIsEmptyForACallRecordBeforeAnythingIsOffe
   EXPECT_NE(controller.find("CallSummaryRowOf(", is_record), std::string::npos);
 }
 
-
 // A stranger's call that rang and was not answered here leaves a local line; the caller's own summary of the same call
 // (which may arrive later) says it too, so only one of the two is drawn.
 namespace {

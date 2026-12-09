@@ -26,8 +26,7 @@ StrangerRing* StrangerRingLedger::Find(const std::string& call_id) {
 }
 
 std::vector<StrangerRing> StrangerRingLedger::Observe(const std::string& ringing_id, const std::string& live_id,
-                                                      const std::string& answered_id,
-                                                      const std::string& declined_id) {
+                                                      const std::string& answered_id, const std::string& declined_id) {
   std::vector<StrangerRing> ended;
   std::erase_if(rings_, [&](StrangerRing& ring) {
     const std::string& id = ring.call_id;

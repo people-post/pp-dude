@@ -235,8 +235,8 @@ void CallPresenter::FinishEndedRing(StrangerRing ring) {
     write(ring);
     return;
   }
-  std::function<bool()> ran_out = stranger_ports_.ring_timed_out ? stranger_ports_.ring_timed_out(ring.call_id)
-                                                                  : std::function<bool()>();
+  std::function<bool()> ran_out =
+      stranger_ports_.ring_timed_out ? stranger_ports_.ring_timed_out(ring.call_id) : std::function<bool()>();
   if (!ran_out) {
     return;
   }

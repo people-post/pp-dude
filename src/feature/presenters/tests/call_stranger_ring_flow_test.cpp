@@ -105,7 +105,9 @@ protected:
   /** The posted work and the workers' reads with their replies. */
   void Settle() { (void)AppRuntime::DrainWorkersThenUI(std::chrono::milliseconds(1000)); }
 
-  int Count(const std::string& event) const { return static_cast<int>(std::count(events_.begin(), events_.end(), event)); }
+  int Count(const std::string& event) const {
+    return static_cast<int>(std::count(events_.begin(), events_.end(), event));
+  }
   int IndexOf(const std::string& event) const {
     const auto it = std::find(events_.begin(), events_.end(), event);
     return it == events_.end() ? -1 : static_cast<int>(it - events_.begin());
@@ -193,7 +195,7 @@ TEST_F(CallStrangerRingFlowTest, DecliningLeavesOneDeclinedRow) {
 
 TEST_F(CallStrangerRingFlowTest, ARingThatRanOutLeavesOneMissedRow) {
   ASSERT_NO_FATAL_FAILURE(RingUp("call:s3"));
-  timed_out_ = true; // the call store's row for us says Missed
+  timed_out_ = true;                                 // the call store's row for us says Missed
   ASSERT_NO_FATAL_FAILURE(CallerHangsUp("call:s3")); // the ring leaves the screen
   presenter_->Refresh();
   Settle();

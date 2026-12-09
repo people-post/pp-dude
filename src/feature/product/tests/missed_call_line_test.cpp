@@ -116,7 +116,7 @@ TEST(RingRanOutHereTest, OnlyAMissedRowOfOursIsASign) {
     ASSERT_TRUE(sessions.UpsertParticipant(row));
   };
   put("call:ran-out", CallParticipantState::Missed);
-  put("call:ringing", CallParticipantState::Ringing);   // a caller who hung up, or another device took it
+  put("call:ringing", CallParticipantState::Ringing); // a caller who hung up, or another device took it
   put("call:invited", CallParticipantState::Invited);
   put("call:joined", CallParticipantState::Joined);
   put("call:declined", CallParticipantState::Declined);
