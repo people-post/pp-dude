@@ -1250,7 +1250,8 @@ select selectbox option:hover {
   border-top-color: #ffffff;
 }
 
-.sync-pending-spinner {
+.sync-pending-spinner,
+.recv-pill-spinner {
   border-color: #78788033;
   border-top-color: #007aff;
 }
