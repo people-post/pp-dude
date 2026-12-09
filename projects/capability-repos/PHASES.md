@@ -299,15 +299,17 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         people-post/pp-cpp-mesh#41)
   - [x] v11.1.0: the bump (people-post/pp-cpp-mesh#42) and the tag on its merge `ef818be` (2026-12-09); lab L1–L4
         green on its tree
-- [ ] **Step 5, pp-cpp-core:** people-post/pp-cpp-core#40 (green, in review); node services removed (pp-node takes them at step 7), `people_peers` on mesh-types,
+- [x] **Step 5, pp-cpp-core:** people-post/pp-cpp-core#40, tagged v3.0.0 on `460df41` (2026-12-09); node services removed (pp-node takes them at step 7), `people_peers` on mesh-types,
       `PublicAddress` from common, the Amp and mesh pins dropped; v3.0.0. (Reordered 2026-12-09, Hongwei: lower layers
       first, pp-node once — [NETWORK_LAYERS § Work order](NETWORK_LAYERS.md#work-order-bottom-up).)
 - [ ] **Step 6, pp-ledger:** `AmpHost` becomes the port (hosted, or its own Amp node); what a hosted ledger is handed
       (a port, the lane, dial registration, a count); how its RPC uses channels; pins Amp v7.5; off Amp's escapes; a
       library major. Designed and agreed 2026-12-09 ([NETWORK_LAYERS § Decided at step 6](NETWORK_LAYERS.md#decided-at-step-6-what-a-hosted-ledger-is-handed-hongwei-2026-12-09)):
-  - [ ] pp-cpp-amp v7.6: `AmpGuest`, `AmpRuntime::Guest()`
-  - [ ] pp-cpp-mesh v11.2: `MeshHost::AmpGuest()`; the serving node's open budget 2048 per peer a second
-  - [ ] pp-ledger's library v2.0.0 on a guest (hosted and standalone); ports for serve and open; pins Amp v7.6
+  - [x] pp-cpp-amp v7.6: `AmpGuest`, `AmpRuntime::Guest()` (people-post/pp-cpp-amp#86; the bump #87, tag on `f5321f2`)
+  - [x] pp-cpp-mesh v11.2: `MeshHost::AmpGuest()`; the serving node's open budget 2048 per peer a second
+        (people-post/pp-cpp-mesh#43, tag on `58aa10a`; lab L1–L4 green)
+  - [ ] pp-ledger's library v2.0.0 on a guest (hosted and standalone); ports for serve and open; pins Amp v7.6 (in
+        progress)
 - [ ] **Step 7, pp-node, once:** core v3 with the node services moved in, mesh v11.x, the ledger's library v2;
       `LedgerRole` hands over what step 6 defined; `NodeMetrics` on the operator snapshot; `main`, `RelayService`, the
       probes onto the host methods; a library tag.

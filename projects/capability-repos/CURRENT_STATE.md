@@ -61,8 +61,10 @@ PHASES and in git.
    health, Amp's own lab). 4b and 4c-1 to 4c-3 merged (people-post/pp-cpp-mesh#32–#39); 4c-4, the mesh's port, is
    people-post/pp-cpp-mesh#40, on pp-cpp-amp v7.5.0 (#83, #85: the port prefers a direct link). 4d, the role
    presets (values agreed 2026-12-09), people-post/pp-cpp-mesh#41 — both merged. Released as v11.1.0 (#42, tagged
-   2026-12-09): **step 4 done.** Next (reordered 2026-12-09: lower layers first, pp-node once): step 5,
-   pp-cpp-core v3.0.0; then step 6, pp-ledger's library v2; then pp-node at step 7.
+   2026-12-09): **step 4 done.** Reordered 2026-12-09 (lower layers first, pp-node once). **Step 5
+   done:** pp-cpp-core v3.0.0 (people-post/pp-cpp-core#40: node services out, no Amp or mesh pin). **Step 6 in
+   progress:** pp-cpp-amp v7.6.0 (`AmpGuest`), pp-cpp-mesh v11.2.0 (`MeshHost::AmpGuest()`, serving node's opens
+   2048/s) tagged; pp-ledger's library v2 on the guest next; then pp-node at step 7.
 
 ## Defaults taken (owners may revisit)
 

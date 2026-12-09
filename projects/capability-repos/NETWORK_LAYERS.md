@@ -215,7 +215,7 @@ it says) — and the role sets the link table and turns on Amp's budgets, which 
 | datagrams naming no association, per source a second | 32 | 64 | 256 |
 | sources counted a window | 4096 | 4096 | 16384 |
 | plain datagrams per association before keys | 256 | 256 | 256 |
-| channel opens per peer a second | 32 | 64 | 128 |
+| channel opens per peer a second | 32 | 64 | 2048 (v11.2, step 6; 128 in v11.1) |
 | a peer's rekeys answered at most every | 10 s | 10 s | 10 s |
 
 A serving node's per-source budget is generous because one carrier CGNAT address fronts many phones, which redial
