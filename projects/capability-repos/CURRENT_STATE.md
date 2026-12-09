@@ -56,8 +56,11 @@ PHASES and in git.
    [`pp-cpp-mesh-types`](https://github.com/people-post/pp-cpp-mesh-types) v1.0.0, all of `mesh/types` from
    pp-cpp-mesh v11.0.0 (people-post/pp-cpp-mesh-types#1; repo files in #2). **Step 3 done:** pp-cpp-amp v7.1.0, its host surface —
    3a–3d (people-post/pp-cpp-amp#64–#67; the budgets off by default), the release in #68. **Step 4 in progress:** pp-cpp-mesh 4a (people-post/pp-cpp-mesh#31) merged;
-   the design of the port and of what Amp opens agreed (NETWORK_LAYERS § Decided at step 4), which adds step 3e
-   (pp-cpp-amp v7.2.0: the port, the driver, the missing verbs) before the mesh's 4c.
+   the design of the port and of what Amp opens agreed (NETWORK_LAYERS § Decided at step 4), which added step 3e
+   (pp-cpp-amp v7.2.0–v7.4.0: the port, the driver, the missing verbs, NAT primers, `AmpRuntime`, the socket's
+   health, Amp's own lab). 4b and 4c-1 to 4c-3 merged (people-post/pp-cpp-mesh#32–#39); 4c-4, the mesh's port, is
+   people-post/pp-cpp-mesh#40, which waits on pp-cpp-amp v7.5.0 (#83: the port prefers a direct link). Then 4d (role
+   presets) and the mesh's v11.1.0.
 
 ## Defaults taken (owners may revisit)
 

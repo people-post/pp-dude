@@ -272,6 +272,11 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] v7.3.0 (found at step 4): the peer-connected listener (#75), NAT primers (#76), `MeshRuntime` → `AmpRuntime`
         (#77: the class keeps the old name until v8 so forward declarations build; `AmpRuntime` aliases it), burst
         options (#78); the bump #79, the tag on `7672ba5` (2026-12-09)
+  - [x] v7.4.0 (found at step 4): `CheckSocket`, the UDP socket's health in Amp (#80); Amp's own lab — the shared
+        machinery (namespaces, NATs, the runner, the nightly issues), A3 primers, A5 socket check (#81); the bump #82,
+        the tag on `48903aa`. A1, A2, A4, A6, A7 after mesh v11.1.0
+  - [ ] v7.5.0 (found at 4c-4's lab, L4): Amp's port opens on a direct link over a relayed one under the key
+        (people-post/pp-cpp-amp#83, in review); then the bump and the tag
 - [ ] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
       (pp-cpp-mesh #30's, plus `RegisterEndpoint`, the wire version and what pp-node reads); role presets; off Amp's
       escapes itself; v11.x.
@@ -279,13 +284,15 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         people-post/pp-cpp-mesh#31
   - [x] 4b, the host methods (additive; no Amp change) — people-post/pp-cpp-mesh#32
   - [ ] 4c, the mesh's port (reach, then Amp's) and the mesh off Amp's escapes (needs 3e): 4c-1 the pin (Amp v7.2.0)
-        and the mechanical moves (people-post/pp-cpp-mesh#34, merged); the punch fix and Amp v7.3.0 (#35, merged);
-        4c-2 `AmpDriver`, the host and reachability on the runtime (#37, in review); 4c-3 the relays and the DHT
-        client on the new verbs (in progress); 4c-4 the mesh's port and the `AmpRuntime` name. Left on Amp's internals
-        after them: the UDP socket's health (probe, reopen) — an Amp piece before v8.
+        and the mechanical moves (people-post/pp-cpp-mesh#34); the punch fix and Amp v7.3.0 (#35); 4c-2 `AmpDriver`,
+        the host and reachability on the runtime (#37); 4c-3 the relays and the DHT client on the new verbs (#38); the
+        socket's health on Amp's `CheckSocket`, the lab on Amp's machinery (#39) — all merged. 4c-4 the mesh's port
+        (`MeshPort`) and the `AmpRuntime` name (people-post/pp-cpp-mesh#40, draft until it pins Amp v7.5.0). Left on
+        Amp's internals after them: one circuit-relay fallback (`WithLiveLink` when the identity has no peer id) and the
+        forward declarations of `MeshRuntime` — both go at v8/v12.
   - [ ] The mesh's lab ([NETWORK_LAYERS § The mesh's own lab](NETWORK_LAYERS.md#the-meshs-own-lab-decided-at-step-4-hongwei-2026-12-09)):
-        the lab node (people-post/pp-cpp-mesh#33), the container, L1–L3 and a nightly run (#36), then L4–L6; green to
-        tag (soft, nightly). Its first find, the punch's NAT port race, fixed: pp-cpp-amp v7.3.0 + pp-cpp-mesh#35
+        the lab node (people-post/pp-cpp-mesh#33), the container, L1–L3 and a nightly run (#36), the machinery moved to
+        Amp's lab (#39), L4 (the port: relayed, then direct; #40), then L5–L6; green to tag (soft, nightly). Its first find, the punch's NAT port race, fixed: pp-cpp-amp v7.3.0 + pp-cpp-mesh#35
   - [ ] 4d, the role presets (phone, desktop, serving node): the link table and the budgets
 - [ ] **Step 5, pp-node's library:** node services copied in from core; `LedgerRole` hands pp-ledger a port;
       `NodeMetrics` on the operator snapshot.

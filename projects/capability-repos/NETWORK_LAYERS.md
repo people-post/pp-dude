@@ -49,8 +49,10 @@ work lands bottom up, **one repo finished before the next**, with as few pins an
    link":** serve a protocol id (each inbound channel arrives as a `ChannelSession` with its link handle) and open it
    on a link or dial key (a coded result and a `ChannelSession`), with warm and clear warm — built only from Amp's
    promised surface. **The mesh's port is "a protocol to a peer":** the same shape, but open takes a PeerId and the
-   mesh reaches the peer first (direct, punched, relayed), then opens through Amp's. The same `ChannelSession` comes
-   back either way. comms uses the mesh's; pp-ledger uses Amp's — from its own Amp node standalone, handed over by
+   mesh reaches the peer first (direct, punched, relayed), then opens through Amp's by the PeerId, never pinning the
+   link the reach found. Amp's port picks the peer's Connected link, a direct one over a relayed one (v7.5, found by
+   the mesh's lab L4): a channel opened while relayed stays on its link when a punch lands; the next open goes
+   direct. The same `ChannelSession` comes back either way. comms uses the mesh's; pp-ledger uses Amp's — from its own Amp node standalone, handed over by
    pp-node when hosted. pp-ledger's `AmpHost` (today `MeshRuntime&` and `PeerLinkManager.h` in an installed header)
    becomes "give me a port", hosted or not. The mesh hands out ports, not the Amp node (its driver claim, admission
    and config are the host's).
