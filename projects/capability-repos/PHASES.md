@@ -356,6 +356,9 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         runs the same budgets as a hosted one (its next release)
   - [ ] One `MeshLimits` (table, budgets, turn budget, the live paths' timers) as preset and override, before pp-node
         exposes its config keys
+  - [ ] The live paths carry the product's protocol (seam 1): `LivePaths::Options::protocol` (`LivePathProtocol`: id
+        and policies by class), the call's by default — mesh v11.5.0, people-post/pp-cpp-mesh#47 (in review); comms
+        passes its own at its next pin move
   - [ ] A sweep, no behaviour change: "pp-browser" in mesh and Amp comments and docs (54 and 25 files), Amp tests'
         `pbr::test`; one release-PR habit (bump in the feature PR, or a separate one) across the libraries
 - [ ] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
