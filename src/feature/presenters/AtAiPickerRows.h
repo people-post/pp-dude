@@ -79,4 +79,24 @@ inline std::string MentionTextBefore(const std::string& thread_id, const std::st
   return text == "@" ? std::string() : text;
 }
 
+
+/**
+ * The order of the picker's lines. Nothing typed after the `@` yet: the three `@ai` rows come first (the message
+ * starts with them). Once a character is typed and a member matches, the members come first and the `@ai` rows follow:
+ * "@a" then Enter must pick Alice, not send the next words to the AI. No member matches (or a 1:1 chat has none): the
+ * `@ai` rows are the list. Enter / Tab always picks the first line shown.
+ */
+inline bool AtAiRowsFirst(const std::string& query, size_t matching_members) {
+  return query.empty() || matching_members == 0;
+}
+
+/**
+ * The picker was open (its menu was shown) and is not any more, while the picker still thinks it is: the user dismissed
+ * it from outside (a click elsewhere, Escape). It stays dismissed until a new `@` is typed, so a later key or the
+ * members arriving must not show it again.
+ */
+inline bool MentionDismissedFromOutside(bool at_set, bool menu_was_shown, bool menu_open) {
+  return at_set && menu_was_shown && !menu_open;
+}
+
 } // namespace pbr
