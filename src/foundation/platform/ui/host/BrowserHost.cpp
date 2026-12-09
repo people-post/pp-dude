@@ -270,11 +270,8 @@ static void ApplyMinimumWindowSize(SDL_Window* window) {
   if (const SDL_DisplayID display = SDL_GetDisplayForWindow(window); display != 0) {
     (void)SDL_GetDisplayUsableBounds(display, &usable);
   }
-  // SDL_SetWindowMinimumSize takes WINDOW coordinates: pixels on Windows, points on macOS. The display scale is pixels
-  // per dp, so divide by the window's pixel density (pixels per window coordinate): 1.5 on a 150% Windows display,
-  // 2.0 / 2.0 = 1 on a Retina Mac. (Using the display scale alone made a Retina Mac's minimum 720 x 1120 points.)
-  const float density = SDL_GetWindowPixelDensity(window);
-  const float per_dp = density > 0.f ? SDL_GetWindowDisplayScale(window) / density : 1.f;
+  // SDL_SetWindowMinimumSize takes WINDOW coordinates: pixels on Windows, points on macOS (pbr::WindowCoordsPerDp).
+  const float per_dp = pbr::WindowCoordsPerDp(SDL_GetWindowDisplayScale(window), SDL_GetWindowPixelDensity(window));
   const pbr::WindowSizePx min_size = pbr::MinWindowSizePx(per_dp, usable.w, usable.h);
   SDL_SetWindowMinimumSize(window, min_size.width, min_size.height);
 }

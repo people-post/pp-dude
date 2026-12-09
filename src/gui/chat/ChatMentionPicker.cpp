@@ -232,7 +232,11 @@ void ChatMentionPicker::Show(const std::vector<AtAiRow>& ai_rows, const std::vec
     const ui::Vector2f offset = draft->GetAbsoluteOffset(ui::BoxArea::Border);
     position = ui::Vector2i(static_cast<int>(offset.x), static_cast<int>(offset.y) - 4);
   }
-  ContextMenuHost::Instance().ShowActionsAbove(position, std::move(actions), {}, Tr("chat.mention.title"));
+  // A card wide enough for "@everyone — all members" on one line and a detail line in two (the wide layout; the phone
+  // gets the sheet).
+  constexpr int kPickerMinWidthDp = 280;
+  ContextMenuHost::Instance().ShowActionsAbove(position, std::move(actions), {}, Tr("chat.mention.title"),
+                                               kPickerMinWidthDp);
 }
 
 void ChatMentionPicker::Choose(const MentionCandidate& line) {
