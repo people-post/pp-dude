@@ -11,6 +11,8 @@
 
 #include <SDL3/SDL.h>
 
+#import <objc/runtime.h>
+
 namespace pbr {
 namespace desktop {
 namespace {
@@ -88,6 +90,45 @@ void ApplyMacWindowRoundedCorners(SDL_Window* window, bool square_corners, bool 
                                          alpha:(dark ? kOutlineDarkAlpha : kOutlineLightAlpha)];
   layer.borderColor = outline.CGColor;
   [nswindow invalidateShadow];
+}
+
+namespace {
+
+SDL_Window* g_reopen_window = nullptr;
+bool g_reopen_installed = false;
+
+void ShowWindowIfHidden() {
+  if (g_reopen_window && (SDL_GetWindowFlags(g_reopen_window) & SDL_WINDOW_HIDDEN) != 0) {
+    SDL_ShowWindow(g_reopen_window);
+    SDL_RaiseWindow(g_reopen_window);
+  }
+}
+
+// The Dock icon of a running app with no visible window. SDL's app delegate does not answer this, so the method is added
+// to its class (when the class already has one, class_addMethod leaves it alone and the activation observer below covers it).
+BOOL ApplicationShouldHandleReopen(id /*self*/, SEL /*cmd*/, NSApplication* /*app*/, BOOL /*has_visible_windows*/) {
+  ShowWindowIfHidden();
+  return YES;
+}
+
+} // namespace
+
+void InstallShowHiddenWindowOnReopen(SDL_Window* window) {
+  g_reopen_window = window;
+  if (g_reopen_installed || !window) {
+    return;
+  }
+  g_reopen_installed = true;
+  if (id delegate = NSApp.delegate) {
+    class_addMethod([delegate class], @selector(applicationShouldHandleReopen:hasVisibleWindows:),
+                    reinterpret_cast<IMP>(ApplicationShouldHandleReopen), "c@:@c");
+  }
+  [[NSNotificationCenter defaultCenter] addObserverForName:NSApplicationDidBecomeActiveNotification
+                                                    object:nil
+                                                     queue:nil
+                                                usingBlock:^(NSNotification* /*note*/) {
+                                                  ShowWindowIfHidden();
+                                                }];
 }
 
 } // namespace desktop

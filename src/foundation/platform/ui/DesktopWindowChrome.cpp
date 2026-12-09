@@ -233,6 +233,7 @@ void DesktopWindowChrome::Install() {
   }
   RefreshAppearance();
 #if defined(__APPLE__) && !TARGET_OS_IPHONE
+  desktop::InstallShowHiddenWindowOnReopen(window); // the Dock icon brings back a window the close button hid
   ScheduleFrameSettle(); // once more after the first frame has been presented
 #endif
 #endif
@@ -352,10 +353,42 @@ void DesktopWindowChrome::ToggleMaximize() {
 }
 
 void DesktopWindowChrome::Close() {
+  HandleCloseRequest(CloseSource::TitlebarButton);
+}
+
+void DesktopWindowChrome::HandleCloseRequest(CloseSource source) {
+  const bool is_macos = std::strcmp(Platform::OsName(), "macos") == 0;
+  switch (DecideCloseAction(Enabled(), is_macos, source)) {
+    case CloseAction::Quit:
+      if (Enabled()) {
+        Backend::RequestExit();
+      }
+      return;
+    case CloseAction::Hide:
+#if UI_SDL_VERSION_MAJOR >= 3
+      // Not a lifecycle change: SdlAppEvents marks it like a minimize (SDL_EVENT_WINDOW_HIDDEN), still working.
+      if (SDL_Window* window = Backend::GetWindow()) {
+        SDL_HideWindow(window);
+      }
+#endif
+      return;
+    case CloseAction::Minimize:
+      Minimize();
+      return;
+  }
+}
+
+void DesktopWindowChrome::ShowIfHidden() {
+#if UI_SDL_VERSION_MAJOR >= 3
   if (!Enabled()) {
     return;
   }
-  Backend::RequestExit();
+  SDL_Window* window = Backend::GetWindow();
+  if (window && (SDL_GetWindowFlags(window) & SDL_WINDOW_HIDDEN) != 0) {
+    SDL_ShowWindow(window);
+    SDL_RaiseWindow(window);
+  }
+#endif
 }
 
 bool DesktopWindowChrome::IsMaximized() {
