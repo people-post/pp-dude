@@ -23,6 +23,7 @@ set(_pp_platform_gui_sources
   DesktopLocalNotifier.cpp
   desktop/LocalNotifierActivation.cpp
   ILocalNotifier.cpp
+  InboxArrivals.cpp
   IncomingLink.cpp
   IosAssetLocator.cpp
   IosPathProvider.cpp

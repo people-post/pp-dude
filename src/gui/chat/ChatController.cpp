@@ -36,6 +36,7 @@
 #include "foundation/platform/PickedFileName.h"
 #include "gui/chat/AttachmentBackfillPolicy.h"
 #include "gui/chat/ChatOpenMetrics.h"
+#include "gui/chat/InboundMessageRoute.h"
 #include "gui/chat/ChatPictureTextures.h"
 #include "gui/ScreenAwakeHolds.h"
 #include "foundation/platform/ImageThumbnail.h"
@@ -7590,11 +7591,12 @@ void ChatController::WireMessagingBindings() {
   };
   ILocalNotifier::Instance().SetActivationHandler(activate);
   // A message or call alert's tap waits for the message (or the missed call's summary) it announced to sync,
-  // then opens its chat.
+  // then opens its chat; every stored message is then an arrival for the inbox watchers (the slot is single: the
+  // background refresh and the "Receiving messages…" line listen at InboxArrivals, not here).
   facade_->SetOnInboundMessage([this](std::string id, std::string thread_id) {
-    if (PendingNotificationTap::Instance().TakeHintedRoute(id, PendingNotificationTap::Clock::now())) {
-      OpenTappedThread(std::move(thread_id));
-    }
+    RouteInboundMessage(id, std::move(thread_id), PendingNotificationTap::Instance(),
+                        PendingNotificationTap::Clock::now(), InboxArrivals::Instance(),
+                        [this](std::string tapped) { OpenTappedThread(std::move(tapped)); });
   });
   // A tap that arrived before unlock found no handler; it is still waiting.
   if (auto pending = PendingNotificationTap::Instance().TakeThread(PendingNotificationTap::Clock::now())) {

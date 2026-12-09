@@ -4,6 +4,7 @@
 #include "foundation/platform/PendingNotificationTap.h"
 #include "common/ValueJson.h"
 #include <map>
+#include "foundation/platform/InboxArrivals.h"
 #include "foundation/platform/IncomingLink.h"
 #include "core/product/os/OsThreadName.h"
 #include "app/ConfigApplyBridge.h"
@@ -591,6 +592,7 @@ void Application::ShutdownMessaging() {
     }
     return;
   }
+  InboxArrivals::Instance().SetMessagingReady(false);
   {
     StartupPhase phase("Shutdown::ConversationsHub");
     if (!product_) {
@@ -824,6 +826,7 @@ Roe<void> Application::StopMessagingForReset(const bool with_secrets) {
     }
     return AppError::Storage(Err::Storage::Unavailable, "Background work is still running — try again");
   }
+  InboxArrivals::Instance().SetMessagingReady(false); // set again at the next messaging-ready
   if (with_secrets) {
     ShutdownMessaging();
   } else if (messaging_ && messaging_->IsInitialized()) {
@@ -2856,6 +2859,7 @@ void Application::WireHubCallbacks() {
         log().warning << "Retired Keychain backup not removed: " << removed.error().message;
       }
     });
+    InboxArrivals::Instance().SetMessagingReady(true); // the background refresh asks (BackgroundRefreshRun)
     {
       StartupPhase phase("ChatController::OnMessagingReady");
       chat_->OnMessagingReady();

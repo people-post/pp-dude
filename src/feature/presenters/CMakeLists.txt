@@ -34,6 +34,7 @@ pp_browser_add_feature_library(pp_feature_presenters
     GroupLinkText.cpp
     HomeBrief.cpp
     HomeToday.cpp
+    InboxQuietWatch.cpp
     MessageEdit.cpp
     MessageForward.cpp
     MessageResend.cpp
