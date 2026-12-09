@@ -49,6 +49,7 @@
     "shell.settings.empty_title": "选一项设置",
     "shell.settings.empty_body": "从左边的列表里选一个分类，就能在这里看它的设置。",
     "shell.chats.link_connecting": "正在连接…",
+    "shell.chats.link_receiving": "正在收取消息…",
     "shell.statusbar.direct_off": "直接连接关闭",
     "shell.statusbar.brief_offline": "PP 离线",
     "shell.statusbar.brief_ok": "在线",

@@ -9369,6 +9369,16 @@ input.checkbox {
   animation: 0.9s linear infinite sync-pending-spin;
 }
 
+/* The same spinner, small, in the chat list's link-status line while messages are being received (chats_receiving). */
+.sync-pending-spinner.link-spinner {
+  display: block;
+  width: 10dp;
+  height: 10dp;
+  margin-right: 6dp;
+  border-width: 2dp;
+  border-radius: 7dp;
+}
+
 .sidebar-empty .btn {
   margin-top: 16dp;
 }
