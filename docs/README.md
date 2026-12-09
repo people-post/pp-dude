@@ -90,7 +90,7 @@ Specs and designs are public. Plans and infrastructure details are private, as [
 | [architecture/MESH.md](architecture/MESH.md) | Mesh layer organization (Amp + PeerId) |
 | [architecture/MESH_IDENTITY.md](architecture/MESH_IDENTITY.md) | Mesh identity binding |
 | [architecture/LIBP2P_STREAMS.md](architecture/LIBP2P_STREAMS.md) | Stream framing, exchanges, size/hang handling |
-| [architecture/CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) | A/V call **code** map; product work in `projects/p2p-av-calls/` |
+| [architecture/CALLS.md](architecture/CALLS.md) | Calls in the app: the ring on screen, the call screen, the phone's call screens; decisions in [projects/call-screen](../projects/call-screen/). The call itself: pp-cpp-comms' [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) (code map) and [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/) |
 | [architecture/RMLUI_UPSTREAM.md](architecture/RMLUI_UPSTREAM.md) | In-tree RmlUi fork deltas |
 | [architecture/LIBP2P_UPSTREAM.md](architecture/LIBP2P_UPSTREAM.md) | In-tree libp2p fork deltas |
 
