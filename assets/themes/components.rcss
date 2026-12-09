@@ -11288,6 +11288,14 @@ input.checkbox {
   color: #6b7280;
 }
 
+/* A picker's card (ContextMenuHost::ShowActionsAbove with a width, the composer's "@" list): a label that is too long ends
+   in an ellipsis inside the card instead of running past its edge; a detail line wraps (two lines at the card's width). */
+.context-menu-panel--rows .context-menu-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .context-menu-item-check {
   flex-shrink: 0;
   margin-left: 8dp;

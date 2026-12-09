@@ -870,8 +870,14 @@ void ContextMenuHost::RenderMenu(const ContextMenuRequest& request, const std::v
       AppendActionButtons(out, actions, ActionFilter::Quick);
       out << "</div>";
     }
-    out << "<div class=\"context-menu-panel\" id=\"context-menu-panel\" style=\"left: " << request.position.x
-        << "px; top: " << request.position.y << "px;\">";
+    // A picker's card (ShowActionsAbove with a width): at least that wide, and its labels end in an ellipsis inside it.
+    out << "<div class=\"context-menu-panel" << (float_min_width_dp_ > 0 ? " context-menu-panel--rows" : "")
+        << "\" id=\"context-menu-panel\" style=\"left: " << request.position.x << "px; top: " << request.position.y
+        << "px;";
+    if (float_min_width_dp_ > 0) {
+      out << " min-width: " << float_min_width_dp_ << "dp;";
+    }
+    out << "\">";
     AppendActionButtons(out, actions, anchored ? ActionFilter::List : ActionFilter::All, phone_popover ? 20 : 16);
     out << "</div>";
   }
@@ -971,8 +977,9 @@ void ContextMenuHost::ShowAt(const ContextMenuRequest& request) {
 }
 
 void ContextMenuHost::ShowActionsAbove(ui::Vector2i position, std::vector<ContextMenuAction> actions,
-                                       std::function<void()> on_dismissed, std::string title) {
+                                       std::function<void()> on_dismissed, std::string title, int min_width_dp) {
   next_show_above_ = true;
+  next_min_width_dp_ = min_width_dp;
   ShowActions(position, std::move(actions), std::move(on_dismissed), std::move(title));
 }
 
@@ -1013,18 +1020,20 @@ void ContextMenuHost::ShowActions(ui::Vector2i position, std::vector<ContextMenu
   const bool above = std::exchange(next_show_above_, false);
   const bool popover = std::exchange(next_show_popover_, false);
   const bool left = std::exchange(next_show_left_, false);
+  const int min_width_dp = std::exchange(next_min_width_dp_, 0);
   if (dismiss_pending_) {
     // Opened from a menu item's click (Mute…, React): the first menu's DOM is still dispatching that
     // event, which is why its teardown was deferred. Tearing it down here instead would leave the
     // dangling Context::active pointers RequestDismiss() exists to avoid. Open this one from Update().
     pending_show_ =
-        PendingShow{position, std::move(actions), above, popover, left, std::move(on_dismissed), std::move(title)};
+        PendingShow{position, std::move(actions), above, popover, left, min_width_dp, std::move(on_dismissed), std::move(title)};
     return;
   }
   Dismiss(); // a menu still open went away without a choice: its notice runs in there
   float_above_ = above;
   float_popover_ = popover;
   float_left_ = left;
+  float_min_width_dp_ = min_width_dp;
   if (!context_ || actions.empty()) {
     if (on_dismissed) {
       on_dismissed(); // nothing was shown, so nothing can be chosen
@@ -1088,6 +1097,7 @@ void ContextMenuHost::Dismiss() {
   float_above_ = false;
   float_popover_ = false;
   float_left_ = false;
+  float_min_width_dp_ = 0;
   if (layer) {
     layer->RemoveEventListener(ui::EventId::Mousedown, this, true);
     layer->RemoveEventListener(ui::EventId::Click, this, true);
@@ -1139,6 +1149,7 @@ void ContextMenuHost::Update() {
     next_show_above_ = show.above;
     next_show_popover_ = show.popover;
     next_show_left_ = show.left;
+    next_min_width_dp_ = show.min_width_dp;
     ShowActions(show.position, std::move(show.actions), std::move(show.on_dismissed), std::move(show.title));
   }
   // Not from inside the menu's own click: the old layer had to be gone first.
