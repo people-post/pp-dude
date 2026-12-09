@@ -806,7 +806,7 @@
 .shell-body--wide .sidebar-sessions scrollbarvertical,
 .shell-body--wide .settings-wide-scroll scrollbarvertical,
 .shell-body--wide .settings-detail-body scrollbarvertical,
-.shell-body--wide .contact-detail-panel scrollbarvertical,
+.shell-body--wide .contact-detail-scroll scrollbarvertical,
 .shell-body--wide .blocked-page scrollbarvertical,
 .shell-body--wide .news-reader-scroll--wide scrollbarvertical,
 .shell-body--wide .people-picker-wide-list scrollbarvertical,
@@ -838,7 +838,7 @@
 .shell-body--wide .sidebar-sessions scrollbarvertical sliderbar,
 .shell-body--wide .settings-wide-scroll scrollbarvertical sliderbar,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderbar,
-.shell-body--wide .contact-detail-panel scrollbarvertical sliderbar,
+.shell-body--wide .contact-detail-scroll scrollbarvertical sliderbar,
 .shell-body--wide .blocked-page scrollbarvertical sliderbar,
 .shell-body--wide .news-reader-scroll--wide scrollbarvertical sliderbar,
 .shell-body--wide .people-picker-wide-list scrollbarvertical sliderbar,
@@ -853,7 +853,7 @@
 .shell-body--wide .sidebar-sessions scrollbarvertical sliderarrowdec,
 .shell-body--wide .settings-wide-scroll scrollbarvertical sliderarrowdec,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderarrowdec,
-.shell-body--wide .contact-detail-panel scrollbarvertical sliderarrowdec,
+.shell-body--wide .contact-detail-scroll scrollbarvertical sliderarrowdec,
 .shell-body--wide .blocked-page scrollbarvertical sliderarrowdec,
 .shell-body--wide .news-reader-scroll--wide scrollbarvertical sliderarrowdec,
 .shell-body--wide .people-picker-wide-list scrollbarvertical sliderarrowdec,
@@ -862,7 +862,7 @@
 .shell-body--wide .sidebar-sessions scrollbarvertical sliderarrowinc,
 .shell-body--wide .settings-wide-scroll scrollbarvertical sliderarrowinc,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderarrowinc,
-.shell-body--wide .contact-detail-panel scrollbarvertical sliderarrowinc,
+.shell-body--wide .contact-detail-scroll scrollbarvertical sliderarrowinc,
 .shell-body--wide .blocked-page scrollbarvertical sliderarrowinc,
 .shell-body--wide .news-reader-scroll--wide scrollbarvertical sliderarrowinc,
 .shell-body--wide .people-picker-wide-list scrollbarvertical sliderarrowinc,
@@ -875,7 +875,7 @@
 .shell-body--wide .sidebar-sessions scrollbarvertical slidertrack,
 .shell-body--wide .settings-wide-scroll scrollbarvertical slidertrack,
 .shell-body--wide .settings-detail-body scrollbarvertical slidertrack,
-.shell-body--wide .contact-detail-panel scrollbarvertical slidertrack,
+.shell-body--wide .contact-detail-scroll scrollbarvertical slidertrack,
 .shell-body--wide .blocked-page scrollbarvertical slidertrack,
 .shell-body--wide .news-reader-scroll--wide scrollbarvertical slidertrack,
 .shell-body--wide .people-picker-wide-list scrollbarvertical slidertrack,
@@ -2766,14 +2766,23 @@
   bottom: 12dp;
 }
 
-/* The selected contact: the phone's page in a centred column, not stretched across the window. */
+/* The selected contact: the phone's page in a centred column, not stretched across the window. The pane-wide
+   .contact-detail-scroll is the scroller (its scrollbar sits at the pane's right edge); the column is just content. */
+.shell-body--wide .contact-detail-scroll {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+}
+
 .shell-body--wide .contact-detail-panel {
   box-sizing: border-box;
   width: 100%;
+  height: auto;
   max-width: 640dp;
   margin: 0 auto;
   padding: 24dp 16dp 32dp 16dp;
-  overflow-y: auto;
+  overflow: visible;
 }
 
 /* The New chat tiles (New group, Add contact) at the top of the list, as on the phone's New chat page. */
