@@ -36,8 +36,12 @@ struct CallEndToneOptions {
   std::function<std::string()> sound_path;
   /** How long the call's microphone may still be held before the tone is given up (a new call took it, or it is stuck). */
   std::chrono::milliseconds mic_wait{1500};
-  /** How long the speaker is held after the stream ran empty (a Bluetooth route plays its last buffer late). */
+  /** How long the speaker is held after the tone's own length has played (a Bluetooth route plays its last buffer late). */
   std::chrono::milliseconds tail{300};
+  /** The wall clock (not the steady one: that stands still while the Mac sleeps or the app is suspended). */
+  std::function<std::chrono::system_clock::time_point()> wall_clock;
+  /** A tone asked for longer ago than this (the app was suspended meanwhile) is a stale one: not played. */
+  std::chrono::milliseconds max_age{3000};
 };
 
 /**
@@ -50,10 +54,14 @@ struct CallEndToneOptions {
  * for the arbiter's audio thread to run what is queued, and only then plays; when the wait runs out (a new call took the
  * microphone, a device is stuck) it plays nothing.
  *
- * Per platform (OneShotSoundRoute): iOS asks the system to play it as a system sound, which follows the ring / silent
- * switch and never touches the app's audio session (the system mutes system sounds while the call's audio unit records,
- * which is why it waits for the microphone to be closed); desktop leases the shared speaker from the arbiter for the
- * tone's length and never the microphone; Android plays nothing.
+ * The tone is three short beeps (about 0.9 s). Per platform (OneShotSoundRoute): iOS asks the system to play it as a
+ * system sound, which follows the ring / silent switch and never touches the app's audio session (the system mutes
+ * system sounds while the call's audio unit records, which is why it waits for the microphone to be closed). A system
+ * sound already started cannot be cut (AudioServicesDisposeSystemSoundID lets it finish, and the app keeps its sound ids),
+ * so there Stop() only prevents one that has not started. Desktop leases the shared speaker from the arbiter for the
+ * tone's length plus a tail and never the microphone; Stop() there clears the stream and releases the lease within
+ * about 10 ms. Android plays nothing. A tone asked for more than `max_age` of wall-clock time before it would play (the
+ * app slept in between) is dropped.
  *
  * Play() / Stop() on the UI thread; neither blocks (the worker waits, and reads the file, off the UI thread).
  */
@@ -86,6 +94,8 @@ private:
     std::atomic<bool> done{false};
     OneShotSoundRoute route = OneShotSoundRoute::None;
     std::string path;
+    /** Wall-clock time of the Play() that asked for it. */
+    std::chrono::system_clock::time_point asked_at;
   };
   static void Run(std::shared_ptr<Worker> worker, pp::media::MediaDeviceArbiter* devices,
                   std::shared_ptr<const CallEndToneOptions> options);

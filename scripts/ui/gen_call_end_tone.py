@@ -1,35 +1,37 @@
 #!/usr/bin/env python3
-"""Generate assets/sounds/call_end.wav, the short soft tone played when a connected call ends.
+"""Generate assets/sounds/call_end.wav, the tone played when a connected call ends: a phone line's hang-up beeps.
 
-Two descending sine notes (660 Hz then 440 Hz), 90 ms each with a 30 ms gap, a 10 ms fade in and out on each,
-peak about -12 dBFS, mono 16-bit at 24 kHz (the rate of call_ring.wav). About 0.21 s. Standard library only.
+Three identical 450 Hz sine beeps (the mainland-China busy / disconnect tone's pitch), 0.20 s on with 0.15 s of
+silence between them, an 8 ms fade in and out on each beep, peak about -14 dBFS, mono 16-bit at 24 kHz (the rate of
+call_ring.wav). About 0.9 s. Standard library only.
 
     python3 scripts/ui/gen_call_end_tone.py [out.wav]     # default: assets/sounds/call_end.wav
 """
 import math, os, struct, sys, wave
 
 RATE = 24000
-PEAK = 10 ** (-12 / 20)   # about -12 dBFS
-FADE = 0.010
-NOTE = 0.090
-GAP = 0.030
-NOTES = (660.0, 440.0)
+PEAK = 10 ** (-14 / 20)   # about -14 dBFS
+FADE = 0.008
+BEEP = 0.200
+GAP = 0.150
+BEEPS = 3
+FREQ = 450.0
 
-def note(freq):
-    n = int(RATE * NOTE)
+def beep():
+    n = int(RATE * BEEP)
     fade = int(RATE * FADE)
     out = []
     for i in range(n):
         gain = min(1.0, i / fade, (n - 1 - i) / fade)
-        out.append(math.sin(2 * math.pi * freq * i / RATE) * gain * PEAK)
+        out.append(math.sin(2 * math.pi * FREQ * i / RATE) * gain * PEAK)
     return out
 
 def render():
     samples = []
-    for k, freq in enumerate(NOTES):
+    for k in range(BEEPS):
         if k:
             samples += [0.0] * int(RATE * GAP)
-        samples += note(freq)
+        samples += beep()
     return samples
 
 def main():

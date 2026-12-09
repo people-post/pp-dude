@@ -80,12 +80,12 @@ TEST(CallEndTonePlayerTest, RefusesWhatTheSpeakerWouldNotTake) {
   EXPECT_FALSE(ParsePcm16Wav(not_riff).Valid());
 }
 
-// assets/sounds/call_end.wav is what ships: a short, soft, mono 16-bit file (scripts/ui/gen_call_end_tone.py).
-TEST(CallEndTonePlayerTest, TheShippedToneIsShortAndSoft) {
+// assets/sounds/call_end.wav is what ships: three hang-up beeps, soft, mono 16-bit (scripts/ui/gen_call_end_tone.py).
+TEST(CallEndTonePlayerTest, TheShippedToneIsThreeSoftBeeps) {
   const Pcm16Sound sound = ParsePcm16Wav(ReadFile(std::string(PP_BROWSER_ASSETS_DIR) + "/sounds/call_end.wav"));
   ASSERT_TRUE(sound.Valid()) << "assets/sounds/call_end.wav is missing or not 16-bit mono PCM";
-  EXPECT_GT(sound.Seconds(), 0.15);
-  EXPECT_LT(sound.Seconds(), 0.5);
+  EXPECT_GT(sound.Seconds(), 0.7);
+  EXPECT_LT(sound.Seconds(), 1.2);
   int peak = 0;
   for (const int16_t s : sound.samples) {
     peak = std::max(peak, std::abs(static_cast<int>(s)));
@@ -93,6 +93,20 @@ TEST(CallEndTonePlayerTest, TheShippedToneIsShortAndSoft) {
   const double dbfs = 20.0 * std::log10(peak / 32768.0);
   EXPECT_LT(dbfs, -9.0) << "soft: well under full scale";
   EXPECT_GT(dbfs, -20.0) << "still audible";
+  // Bursts: runs of sound apart by at least 50 ms of quiet (a sine dips through zero many times inside a beep).
+  const int quiet = peak / 20;
+  const int gap = sound.freq / 20;
+  int bursts = 0;
+  int last_loud = -gap - 1;
+  for (int i = 0; i < static_cast<int>(sound.samples.size()); ++i) {
+    if (std::abs(static_cast<int>(sound.samples[i])) > quiet) {
+      if (i - last_loud > gap) {
+        ++bursts;
+      }
+      last_loud = i;
+    }
+  }
+  EXPECT_EQ(bursts, 3) << "three beeps";
   // It starts and ends at silence (faded), so it never clicks.
   EXPECT_LT(std::abs(static_cast<int>(sound.samples.front())), 200);
   EXPECT_LT(std::abs(static_cast<int>(sound.samples.back())), 200);
@@ -113,6 +127,7 @@ struct BackendLog {
   std::atomic<int> mic_opens{0};
   std::atomic<int> speaker_opens{0};
   std::atomic<int> speaker_closes{0};
+  std::atomic<int> speaker_clears{0};
   std::atomic<int> speaker_bytes{0};
   std::atomic<int> mic_closed_at{0};
   std::atomic<int> speaker_opened_at{0};
@@ -134,7 +149,11 @@ public:
     return true;
   }
   int Queued() const override { return 0; }
-  void Clear() override {}
+  void Clear() override {
+    if (kind_ == MediaDeviceKind::Speaker) {
+      ++log_.speaker_clears;
+    }
+  }
 
 private:
   BackendLog& log_;
@@ -171,6 +190,7 @@ protected:
 
   void MakePlayer(const OneShotSoundRoute route, const int mic_wait_ms = 1500) {
     CallEndToneOptions options;
+    options.wall_clock = [this]() { return Wall(); };
     options.route = [route]() { return route; };
     options.play_system = [this](const std::string& path) {
       std::lock_guard lock(mu_);
@@ -203,12 +223,17 @@ protected:
     }
     return done();
   }
+  /** The wall clock the player reads: real time plus whatever the test makes pass (a sleep, a suspended app). */
+  std::chrono::system_clock::time_point Wall() {
+    return std::chrono::system_clock::now() + std::chrono::milliseconds(skew_ms_.load());
+  }
   int SystemPlays() {
     std::lock_guard lock(mu_);
     return static_cast<int>(system_paths_.size());
   }
 
   BackendLog log_;
+  std::atomic<int> skew_ms_{0};
   std::unique_ptr<MediaDeviceArbiter> arbiter_;
   std::unique_ptr<pp::media::AudioDeviceLease> mic_;
   std::unique_ptr<CallEndTonePlayer> player_;
@@ -273,6 +298,53 @@ TEST_F(CallEndTonePlayerOverFakeTest, StopEndsTheWaitAtOnce) {
   ASSERT_TRUE(WaitUntil([&]() { return !player_->Busy(); }, 1000)) << "a ring does not wait for the tone";
   mic_.reset();
   EXPECT_EQ(log_.speaker_opens.load(), 0);
+}
+
+// The three beeps are about 0.9 s: a ring starting meanwhile cuts them, flushing the stream, not only ending the feed.
+TEST_F(CallEndTonePlayerOverFakeTest, StopCutsTheTonePromptlyAndFlushesTheStream) {
+  MakePlayer(OneShotSoundRoute::SharedSpeaker);
+  player_->Play();
+  ASSERT_TRUE(WaitUntil([&]() { return log_.speaker_bytes.load() > 0; })) << "it started";
+  const auto before = std::chrono::steady_clock::now();
+  player_->Stop();
+  ASSERT_TRUE(WaitUntil([&]() { return !player_->Busy(); }, 1000));
+  EXPECT_LT(std::chrono::steady_clock::now() - before, std::chrono::milliseconds(300)) << "well before 0.9 s";
+  EXPECT_EQ(log_.speaker_clears.load(), 1) << "the stream was flushed";
+  ASSERT_TRUE(arbiter_->DrainAudio(std::chrono::milliseconds(2000)));
+  EXPECT_EQ(log_.speaker_closes.load(), 1) << "and the lease released";
+}
+
+TEST_F(CallEndTonePlayerOverFakeTest, ThePlayedToneHoldsTheSpeakerForItsOwnLength) {
+  MakePlayer(OneShotSoundRoute::SharedSpeaker);
+  const auto before = std::chrono::steady_clock::now();
+  player_->Play();
+  ASSERT_TRUE(WaitUntil([&]() { return !player_->Busy(); }));
+  EXPECT_GE(std::chrono::steady_clock::now() - before, std::chrono::milliseconds(850))
+      << "the file's 0.9 s, not a constant";
+  EXPECT_EQ(log_.speaker_clears.load(), 0) << "played to its end: nothing to flush";
+}
+
+// The app slept (or the Mac did) between the hang-up and the moment the tone would play: it is dropped.
+TEST_F(CallEndTonePlayerOverFakeTest, AToneAskedForLongAgoIsNotPlayed) {
+  MakePlayer(OneShotSoundRoute::SharedSpeaker);
+  ASSERT_NO_FATAL_FAILURE(HoldMic());
+  player_->Play();
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  skew_ms_ = 10'000; // the wall clock jumps while the worker waits for the microphone
+  mic_.reset();
+  ASSERT_TRUE(WaitUntil([&]() { return !player_->Busy(); }));
+  EXPECT_EQ(log_.speaker_opens.load(), 0);
+}
+
+TEST_F(CallEndTonePlayerOverFakeTest, ASystemSoundAskedForLongAgoIsNotPlayed) {
+  MakePlayer(OneShotSoundRoute::SystemSound);
+  ASSERT_NO_FATAL_FAILURE(HoldMic());
+  player_->Play();
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  skew_ms_ = 10'000;
+  mic_.reset();
+  ASSERT_TRUE(WaitUntil([&]() { return !player_->Busy(); }));
+  EXPECT_EQ(SystemPlays(), 0);
 }
 
 TEST_F(CallEndTonePlayerOverFakeTest, NothingPlaysAfterStopAndJoin) {

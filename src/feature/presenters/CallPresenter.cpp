@@ -1106,10 +1106,26 @@ void CallPresenter::LogMedia(const CallMediaFacts& facts, const CallMediaScreen&
 
 // --- buttons ------------------------------------------------------------------------------------
 
+namespace {
+
+/** Sets `flag` for its scope and puts it back as it was: an early return or a throw never leaves it set. */
+class FlagScope {
+public:
+  explicit FlagScope(bool& flag) : flag_(flag), before_(flag) { flag_ = true; }
+  ~FlagScope() { flag_ = before_; }
+  FlagScope(const FlagScope&) = delete;
+  FlagScope& operator=(const FlagScope&) = delete;
+
+private:
+  bool& flag_;
+  bool before_;
+};
+
+} // namespace
+
 void CallPresenter::LeaveForNewCall() {
-  end_tone_suppressed_ = true; // a new call follows at once: no tone over its ringback
+  const FlagScope no_tone(end_tone_suppressed_); // a new call follows at once: no tone over its ringback
   (void)Leave();
-  end_tone_suppressed_ = false;
 }
 
 bool CallPresenter::GuardNewCall(const std::string& thread_id, const std::function<void()>& place,
