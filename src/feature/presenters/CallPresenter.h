@@ -7,6 +7,7 @@
 #include "calls/hub/CallFunctionalPorts.h"
 #include "calls/hub/CallUiBackend.h"
 #include "feature/presenters/CallBackOffer.h"
+#include "feature/presenters/CallEndToneRule.h"
 #include "feature/presenters/CallMediaFrame.h"
 #include "feature/presenters/CallHoldStuck.h"
 #include "feature/presenters/CallPlayoutStuck.h"
@@ -192,6 +193,10 @@ public:
     std::function<void()> camera_closed_by_engine;
     /** The call narrowed to voice and turns the camera off: our close. */
     std::function<void()> camera_closed_by_policy;
+    /** A call that was connected ended here (CallEndToneWanted): play the short "call ended" tone. Once per call. */
+    std::function<void()> play_call_end_tone;
+    /** The platform can play that tone now (none: it can). */
+    std::function<bool()> call_end_tone_allowed;
   };
   using StartDone = std::function<void(const CallStartResult&)>;
 
@@ -343,6 +348,8 @@ public:
   static constexpr int64_t kLeavingLatchMs = 15'000;
   /** Tests: the steady clock (ms) the latch's time limit reads. */
   void SetSteadyClockForTest(std::function<int64_t()> now_ms);
+  /** Tests: the call screen as it is (what Leave and the new-call guard read), with no call stack behind it. */
+  void SetScreenForTest(CallScreen screen) { screen_ = std::move(screen); }
   /** A group's failed call: the call stack connects the same call again ("Try again"). */
   void Retry();
   /**
@@ -390,6 +397,8 @@ private:
    * A call button while a call is up: another chat's call asks first (then leaves it and runs `place` again), the
    * same chat's call is shown, no question. True when handled here (`place` is for the Place case only).
    */
+  /** Leave() for a call a new one replaces (or a failed page it clears): no "call ended" tone over the new call. */
+  void LeaveForNewCall();
   bool GuardNewCall(const std::string& thread_id, const std::function<void()>& place, const StartDone& done);
   void RequestStart(const std::string& thread_id, bool video, const std::vector<std::string>& invitees, StartDone done);
   std::string RingCallId(CallUiBackend& backend) const;
@@ -402,6 +411,11 @@ private:
   void FillInCall(CallScreen& s, CallUiBackend& backend, const std::string& call_id, bool video, bool group_call);
   /** The store shows no call while the engine has one open: `next` keeps (or takes) the engine's call. */
   void KeepEngineCall(CallScreen& next, CallUiBackend& backend, const EngineCall& engine);
+  /**
+   * The call `before` showed ended with `cause`; `other_call_live`: another call, ring or answer is on screen. Asks
+   * the platform for the short "call ended" tone when the rule wants it, once per call.
+   */
+  void MaybePlayCallEndTone(const CallScreen& before, CallEndCause cause, bool other_call_live);
   /** `call_id` is the call being left (LeavingCallId). */
   bool Leaving(const std::string& call_id) const;
   /** The call being left is forgotten once the engine let go of it (Idle, another call, or no calls), or in time. */
@@ -494,6 +508,9 @@ private:
   bool RingingFrom(const std::string& identity) const;
   /** The last 1:1 call shown that this device was in and that had not connected (KeepsFailedPage's kind). */
   std::string unconnected_call_id_;
+  /** The "call ended" tone, once per call; and off while a new call replaces the one just left (GuardNewCall). */
+  CallEndToneOnce end_tone_once_;
+  bool end_tone_suppressed_ = false;
   NoMediaWatch no_media_watch_;
   CallGroupLook group_look_;
   int64_t no_media_checked_ms_ = 0;

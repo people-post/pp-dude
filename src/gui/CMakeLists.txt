@@ -67,6 +67,7 @@ pp_browser_add_feature_library(pp_gui
     avatar/AvatarCropTouch.cpp
     avatar/ElementAvatarCrop.cpp
     CallController.cpp
+    CallEndTonePlayer.cpp
     CallDemoScenes.cpp
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp

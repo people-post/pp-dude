@@ -12,6 +12,7 @@ pp_browser_add_feature_library(pp_feature_presenters
     CallBackOffer.cpp
     CallCardLine.cpp
     CallConnectStory.cpp
+    CallEndToneRule.cpp
     CallLocalHold.cpp
     CallMediaFrame.cpp
     CallMediaHintClock.cpp
