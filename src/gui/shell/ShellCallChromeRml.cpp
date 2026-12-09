@@ -1296,7 +1296,7 @@ void AppendPictureChip(std::ostringstream& out, const bool window) {
       << Tr("call.card.video_paused") << "</p></div>";
 }
 
-/** The toggles top right: back to the grid, and the picture's sizes (the full window's: restore and its chat strip). */
+/** The toggles top right: back to the grid, and the picture's sizes (the full window's: Restore alone, no chat). */
 void AppendPictureToggles(std::ostringstream& out, const ShellState& state, const bool window, const bool fill_column) {
   const CallInProgressState& call = state.call_in_progress;
   out << "<div class=\"call-picture-toggles\">";
@@ -1307,11 +1307,6 @@ void AppendPictureToggles(std::ostringstream& out, const ShellState& state, cons
   if (window) {
     AppendPictureToggle(out, "call-window-restore", "call_picture_restore()", "collapse.svg",
                         Tr("call.picture.restore"));
-    // The call's own chat as a strip beside the picture (mockup "铺满窗口"); a call with no chat here has none.
-    if (!call.thread_id.empty()) {
-      AppendPictureToggle(out, "call-window-strip", "call_strip_toggle()", "chat-strip.svg",
-                          Tr(state.call_strip_shown ? "call.picture.hide_chat" : "call.picture.show_chat"));
-    }
   } else {
     AppendPictureToggle(out, "call-picture-hide", "call_picture_hide()", "chevron-up.svg", Tr("call.picture.hide"));
     if (fill_column) {
@@ -1385,7 +1380,7 @@ CallSlotContent CallSlotContentFor(const ShellState& state, const bool in_call_c
       in_call_chat && !call.failed_kept && CallHasVideo(call) &&
       (state.call_picture == CallPicture::TwoThirds || state.call_picture == CallPicture::FillColumn);
   if (in_call_chat && CallPictureFillsWindow(state)) {
-    return CallSlotContent::None; // the picture fills the window and this chat is its strip: no card in the strip
+    return CallSlotContent::None; // the picture fills the window over this chat: the picture is the call, no card
   }
   return picture_here ? CallSlotContent::Picture : CallSlotContent::Card;
 }
