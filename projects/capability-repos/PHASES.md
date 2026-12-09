@@ -258,21 +258,23 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         role presets (step 4): strangers per source and per association before a handshake, a peer's opens, a
         peer's rekeys (held, not refused); `MeshRuntime::BudgetStats` — people-post/pp-cpp-amp#67
   - [x] v7.1.0: the version bump (people-post/pp-cpp-amp#68) and the tag, on its merge `1e0754e` (2026-12-09)
-- [ ] **Step 3e, pp-cpp-amp v7.2.0** (found at step 4, [NETWORK_LAYERS § Decided at step 4](NETWORK_LAYERS.md#decided-at-step-4-what-amp-opens-and-where-the-gaps-are-fixed)):
+- [x] **Step 3e, pp-cpp-amp v7.2.0** (found at step 4, [NETWORK_LAYERS § Decided at step 4](NETWORK_LAYERS.md#decided-at-step-4-what-amp-opens-and-where-the-gaps-are-fixed)):
       Amp's port (a protocol on a link), the driver (the mesh's pump thread moves down), and the missing verbs the
       mesh's relays and host reach past the surface for; `HOST_API.md` first.
   - [x] The plan in `HOST_API.md` — people-post/pp-cpp-amp#69
   - [x] The verbs (open on a link, `SetPolicy`, `RefusedNoHandler`, reset on timeout, `LinksOfPeer`, `VerifyLink`,
         `NowMs`, the RTT observer, the accept cap, `LinkErr`) — people-post/pp-cpp-amp#70
   - [x] The driver (`AmpDriver`; the mesh's pump thread moves down) — people-post/pp-cpp-amp#71
-  - [ ] Amp's port (`ProtocolPort`: a protocol on a link; `PortOpenErr` sorts the dial's reasons into what a caller
-        does; `CountOpenChannelsByProtocol`) — people-post/pp-cpp-amp#72 (in review); then v7.2.0
+  - [x] Amp's port (`ProtocolPort`: a protocol on a link; `PortOpenErr` sorts the dial's reasons into what a caller
+        does; `CountOpenChannelsByProtocol`) — people-post/pp-cpp-amp#72
+  - [x] v7.2.0: the bump (people-post/pp-cpp-amp#73) and the tag on its merge `a330f84` (2026-12-09; a timing test
+        flaked on the shared Mac runner and passed on rerun; made robust in #74)
 - [ ] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
       (pp-cpp-mesh #30's, plus `RegisterEndpoint`, the wire version and what pp-node reads); role presets; off Amp's
       escapes itself; v11.x.
   - [x] 4a, the vocabulary from pp-cpp-mesh-types v1.0.0; pins pp-cpp-common v1.8.0, pp-cpp-amp v7.1.0 —
         people-post/pp-cpp-mesh#31
-  - [ ] 4b, the host methods (additive; no Amp change) — people-post/pp-cpp-mesh#32 (in review)
+  - [x] 4b, the host methods (additive; no Amp change) — people-post/pp-cpp-mesh#32
   - [ ] 4c, the mesh's port (reach, then Amp's) and the mesh off Amp's escapes (needs 3e)
   - [ ] 4d, the role presets (phone, desktop, serving node): the link table and the budgets
 - [ ] **Step 5, pp-node's library:** node services copied in from core; `LedgerRole` hands pp-ledger a port;
