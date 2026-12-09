@@ -205,20 +205,48 @@ void CallPresenter::OnRingShown(const PendingCallInvite& invite) {
 
 void CallPresenter::ObserveStrangerRing(const std::string& ringing_id, const std::string& live_id,
                                         const std::string& answered_id, const std::string& declined_id) {
-  for (const StrangerRing& ended : stranger_ring_.Observe(ringing_id, live_id, answered_id, declined_id)) {
-    // Evidence only: we declined it, or its invite ran out here. Anything else (answered on another device, a frame
-    // with no ring, another invite taking the screen) says nothing about whether it was missed.
-    const bool evidence =
-        ended.declined || (stranger_ports_.ring_timed_out && stranger_ports_.ring_timed_out(ended.call_id));
-    log().info << "followed ring left call_id=" << ended.call_id << " declined=" << ended.declined
-               << " evidence=" << evidence;
-    if (!evidence || !stranger_ports_.record_missed_call) {
-      continue;
+  for (StrangerRing& ended : stranger_ring_.Observe(ringing_id, live_id, answered_id, declined_id)) {
+    log().info << "followed ring left call_id=" << ended.call_id << " declined=" << ended.declined;
+    if (ended.stranger.has_value() && !*ended.stranger) {
+      continue; // a contact's ring: nothing, and no store read
     }
-    if (ended.stranger.has_value() ? *ended.stranger : HasNoContact(ended.caller)) {
-      stranger_ports_.record_missed_call(ended);
-    }
+    // Not in this frame (a new ring may be showing in it): the rest is posted.
+    AppRuntime::PostUI(WhileAlive([this, ended]() { FinishEndedRing(ended); }));
   }
+}
+
+void CallPresenter::FinishEndedRing(StrangerRing ring) {
+  if (!ring.stranger.has_value()) {
+    ring.stranger = HasNoContact(ring.caller); // the ring ended before its listing looked
+  }
+  if (!*ring.stranger || !stranger_ports_.record_missed_call || missed_line_asked_.contains(ring.call_id)) {
+    return;
+  }
+  // Evidence only: we declined it, or its invite ran out here. Anything else (answered on another device, a frame
+  // with no ring, another invite taking the screen) says nothing about whether it was missed.
+  const auto write = [this](const StrangerRing& done) {
+    if (active_call_id_ == done.call_id || answered_call_id_ == done.call_id ||
+        !missed_line_asked_.insert(done.call_id).second) {
+      return; // taken after all, or told already
+    }
+    stranger_ports_.record_missed_call(done);
+  };
+  if (ring.declined) {
+    write(ring);
+    return;
+  }
+  std::function<bool()> ran_out = stranger_ports_.ring_timed_out ? stranger_ports_.ring_timed_out(ring.call_id)
+                                                                  : std::function<bool()>();
+  if (!ran_out) {
+    return;
+  }
+  AppRuntime::PostWorkerAndReplyOnUI<bool>(
+      WorkerLane::Background, [ran_out = std::move(ran_out)]() { return ran_out(); },
+      WhileAlive([write, ring = std::move(ring)](const bool timed_out) {
+        if (timed_out) {
+          write(ring);
+        }
+      }));
 }
 
 void CallPresenter::PruneBlocked(const int64_t now_ms) {

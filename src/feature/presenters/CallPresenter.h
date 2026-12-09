@@ -243,7 +243,7 @@ public:
   void OnInviteBlocked(const BlockedCallInvite& blocked,
                        PendingNotificationTap::Clock::time_point now = PendingNotificationTap::Clock::now());
   /**
-   * A 1:1 ring is on screen (a stranger's call counts like a message): followed by its call id, so a ring that takes
+   * A 1:1 ring is on screen: followed by its call id, so a ring that takes
    * the screen from another is followed too. Only the ledger's note is made here; who the caller is (a store read) and
    * the chat's listing are posted to the UI queue, after the ring was shown and announced, never in the ring's frame.
    * A group's ring: nothing.
@@ -447,6 +447,10 @@ private:
   /** Whether `call_id`'s caller is a stranger (the contact read happens once per ring). */
   bool CallerIsStranger(const std::string& call_id);
   bool HasNoContact(const std::string& caller) const;
+  /** A followed ring that left, off the frame (posted): who the caller is, the evidence, then the line. */
+  void FinishEndedRing(StrangerRing ring);
+  /** The calls whose line was asked for already (a ring is told once). */
+  std::set<std::string> missed_line_asked_;
   /** The last speaker tap handed to the media engine as a route change (CallSpeakerButtonOn). */
   std::optional<CallSpeakerTap> speaker_tap_;
   /** When the speaker was last toggled (util::MonotonicNowMs; 0: never): the call's quality reads it (B231). */

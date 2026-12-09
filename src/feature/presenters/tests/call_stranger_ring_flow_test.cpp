@@ -15,6 +15,7 @@
 
 #include <gtest/gtest.h>
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <functional>
 #include <memory>
@@ -71,7 +72,9 @@ protected:
     presenter_->BindPorts(std::move(ports));
     StrangerCallPorts stranger;
     stranger.keep_chat_listed = [this](const std::string&) { events_.push_back("listed"); };
-    stranger.ring_timed_out = [this](const std::string&) { return timed_out_; };
+    stranger.ring_timed_out = [this](const std::string&) -> std::function<bool()> {
+      return [this]() { return timed_out_.load(); };
+    };
     stranger.record_missed_call = [this](const StrangerRing& ring) {
       events_.push_back(ring.declined ? "declined row" : "missed row");
     };
@@ -98,6 +101,9 @@ protected:
     }
     AppRuntime::RunUIAndOwnerTasks();
   }
+
+  /** The posted work and the workers' reads with their replies. */
+  void Settle() { (void)AppRuntime::DrainWorkersThenUI(std::chrono::milliseconds(1000)); }
 
   int Count(const std::string& event) const { return static_cast<int>(std::count(events_.begin(), events_.end(), event)); }
   int IndexOf(const std::string& event) const {
@@ -158,7 +164,7 @@ protected:
   std::unique_ptr<CallPresenter> presenter_;
   std::string local_identity_;
   std::optional<Contact> contact_; // none: a stranger
-  bool timed_out_ = false;
+  std::atomic<bool> timed_out_{false};
   std::vector<std::string> events_;
 };
 
@@ -180,6 +186,7 @@ TEST_F(CallStrangerRingFlowTest, DecliningLeavesOneDeclinedRow) {
     return Count("declined row") > 0;
   });
   presenter_->Refresh();
+  Settle();
   EXPECT_EQ(Count("declined row"), 1);
   EXPECT_EQ(Count("missed row"), 0);
 }
@@ -189,7 +196,7 @@ TEST_F(CallStrangerRingFlowTest, ARingThatRanOutLeavesOneMissedRow) {
   timed_out_ = true; // the call store's row for us says Missed
   ASSERT_NO_FATAL_FAILURE(CallerHangsUp("call:s3")); // the ring leaves the screen
   presenter_->Refresh();
-  presenter_->Refresh();
+  Settle();
   EXPECT_EQ(Count("missed row"), 1);
 }
 
@@ -198,6 +205,7 @@ TEST_F(CallStrangerRingFlowTest, ARingThatLeavesWithNoEvidenceLeavesNoRow) {
   timed_out_ = false; // answered on another device looks like this: the ring just goes
   ASSERT_NO_FATAL_FAILURE(CallerHangsUp("call:s4"));
   presenter_->Refresh();
+  Settle();
   EXPECT_EQ(Count("missed row"), 0);
   EXPECT_EQ(Count("declined row"), 0);
 }
@@ -215,6 +223,7 @@ TEST_F(CallStrangerRingFlowTest, AnAnsweredRingLeavesNoRow) {
     presenter_->Tick();
     return presenter_->Screen().kind == CallScreen::Kind::None;
   });
+  Settle();
   EXPECT_EQ(Count("missed row"), 0);
   EXPECT_EQ(Count("declined row"), 0);
   EXPECT_EQ(Count("listed"), 1);
@@ -228,6 +237,7 @@ TEST_F(CallStrangerRingFlowTest, AContactsRingChangesNothing) {
   timed_out_ = true;
   ASSERT_NO_FATAL_FAILURE(CallerHangsUp("call:s6"));
   presenter_->Refresh();
+  Settle();
   EXPECT_EQ(Count("listed"), 0);
   EXPECT_EQ(Count("missed row"), 0);
   EXPECT_EQ(Count("ring notice"), 1) << "the ring itself is as before";

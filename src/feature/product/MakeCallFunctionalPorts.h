@@ -30,7 +30,7 @@ inline constexpr size_t kBlockedCallIdsKept = 20;
 Roe<std::optional<std::string>> RecordBlockedCallLine(IThreadStore& store, const std::string& thread_id,
                                                       const BlockedCallInvite& blocked, int64_t now_ms);
 
-/** A stranger's ring that ended without us answering (the callee's device keeps no record of it otherwise). */
+/** A stranger's ring that ended without us answering (the caller's own summary of the call may or may not arrive). */
 struct MissedCall {
   std::string call_id;
   bool video = false;

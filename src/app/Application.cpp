@@ -1680,22 +1680,23 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   chat_->BindRefreshContact(MakeMessagingContactsPorts(messaging).refresh_contact);
   call_->BindCallPorts(MakeCallFunctionalPorts(*call_ui_, messaging, store_.IsInitialized() ? &store_ : nullptr));
   {
-    // A stranger's call counts like a message: its chat is listed when it rings, and a ring nobody answered here
-    // leaves one local line in it (the callee's device has no other record of the call).
+    // A stranger's ring: its chat is listed when it rings (so the person can be added), and a ring that ran out here
+    // or that we declined leaves one display-only line in it.
     StrangerCallPorts stranger;
     stranger.keep_chat_listed = [&messaging](const std::string& caller) {
       KeepStrangerCallChatListed(messaging, caller);
     };
-    stranger.ring_timed_out = [this](const std::string& call_id) {
-      // The call store's own row (its own handle on profile.db, as the Calls widget's read): the ring is over, so
-      // this read is not in a ring's way.
+    stranger.ring_timed_out = [this](const std::string& call_id) -> std::function<bool()> {
+      // Prepared here on the UI thread, run on a worker: the call store's own row for us, on its own handle on
+      // profile.db (as the Calls widget's read).
       ConversationsHub& hub = Conversations();
       const std::optional<LocalIdentity> identity = messaging_facade_ ? messaging_facade_->GetIdentity() : std::nullopt;
       if (!hub.IsInitialized() || hub.ProfileDataDir().empty() || !identity || identity->account_id.empty()) {
-        return false;
+        return {};
       }
-      return RingRanOutHere(SqliteCallSessionStore(SqliteProfileDbPath(hub.ProfileDataDir())), call_id,
-                            identity->account_id);
+      return [db_path = SqliteProfileDbPath(hub.ProfileDataDir()), local = identity->account_id, call_id]() {
+        return RingRanOutHere(SqliteCallSessionStore(db_path), call_id, local);
+      };
     };
     stranger.record_missed_call = [&messaging](const StrangerRing& ring) {
       RecordMissedStrangerCall(messaging, ring.caller,

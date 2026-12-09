@@ -10,6 +10,8 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <atomic>
+#include <thread>
 #include <chrono>
 #include <optional>
 #include <string>
@@ -96,8 +98,18 @@ protected:
     presenter_.BindPorts(ports_);
     StrangerCallPorts stranger;
     stranger.keep_chat_listed = [this](const std::string& caller) { listed_.push_back(caller); };
-    stranger.ring_timed_out = [this](const std::string&) { return timed_out_; };
-    stranger.record_missed_call = [this](const StrangerRing& ring) { missed_.push_back(ring); };
+    stranger.ring_timed_out = [this](const std::string&) -> std::function<bool()> {
+      ++readers_made_;
+      return [this]() {
+        read_thread_ = std::this_thread::get_id();
+        ++reads_;
+        return timed_out_;
+      };
+    };
+    stranger.record_missed_call = [this](const StrangerRing& ring) {
+      write_thread_ = std::this_thread::get_id();
+      missed_.push_back(ring);
+    };
     presenter_.BindStrangerCallPorts(std::move(stranger));
   }
   void TearDown() override {
@@ -105,13 +117,19 @@ protected:
     AppRuntime::ShutdownUI();
     AppRuntime::Shutdown();
   }
-  void RunPosted() { AppRuntime::RunUIAndOwnerTasks(); }
+  /** The posted UI work, and the workers' reads with their replies. */
+  void RunPosted() { (void)AppRuntime::DrainWorkersThenUI(std::chrono::milliseconds(1000)); }
 
   CallFunctionalPorts ports_;
   CallPresenter presenter_;
   bool lookup_fails_ = false;
   bool timed_out_ = false;
   int lookups_ = 0;
+  std::atomic<int> reads_{0};
+  int readers_made_ = 0;
+  std::thread::id read_thread_;
+  std::thread::id write_thread_;
+  const std::thread::id ui_thread_ = std::this_thread::get_id();
   std::optional<Contact> contact_; // none: a stranger
   std::vector<std::string> listed_;
   std::vector<StrangerRing> missed_;
@@ -136,7 +154,10 @@ TEST_F(CallStrangerRingPresenterTest, ASecondRingTakingTheScreenIsFollowedAndLis
   ASSERT_EQ(listed_.size(), 2u);
   EXPECT_EQ(listed_[1], "account:two");
   presenter_.ObserveStrangerRing("c2", "", "", ""); // c1 left with no sign
-  EXPECT_TRUE(missed_.empty());
+  EXPECT_EQ(readers_made_, 0) << "nothing of c1's end runs in the new ring's frame";
+  RunPosted();
+  EXPECT_EQ(reads_, 1) << "c1 was a stranger: its store read runs, off the frame";
+  EXPECT_TRUE(missed_.empty()) << "and says nothing";
 }
 
 TEST_F(CallStrangerRingPresenterTest, AContactsRingChangesNothing) {
@@ -147,8 +168,11 @@ TEST_F(CallStrangerRingPresenterTest, AContactsRingChangesNothing) {
   RunPosted();
   timed_out_ = true;
   presenter_.ObserveStrangerRing("", "", "", "");
+  RunPosted();
   EXPECT_TRUE(listed_.empty());
   EXPECT_TRUE(missed_.empty());
+  EXPECT_EQ(readers_made_, 0) << "a contact's ring end never reaches the store read";
+  EXPECT_EQ(reads_, 0);
 }
 
 TEST_F(CallStrangerRingPresenterTest, AFailedContactLookupChangesNothing) {
@@ -165,8 +189,10 @@ TEST_F(CallStrangerRingPresenterTest, AGroupsRingChangesNothing) {
   RunPosted();
   timed_out_ = true;
   presenter_.ObserveStrangerRing("", "", "", "");
+  RunPosted();
   EXPECT_TRUE(listed_.empty());
   EXPECT_TRUE(missed_.empty());
+  EXPECT_EQ(readers_made_, 0);
 }
 
 TEST_F(CallStrangerRingPresenterTest, ARingThatJustLeavesWithNoSignWritesNoLine) {
@@ -174,6 +200,8 @@ TEST_F(CallStrangerRingPresenterTest, ARingThatJustLeavesWithNoSignWritesNoLine)
   RunPosted();
   presenter_.ObserveStrangerRing("c1", "", "", "");
   presenter_.ObserveStrangerRing("", "", "", ""); // answered on another device, or one empty frame
+  RunPosted();
+  EXPECT_EQ(reads_, 1) << "asked once, off the frame";
   EXPECT_TRUE(missed_.empty());
 }
 
@@ -185,6 +213,12 @@ TEST_F(CallStrangerRingPresenterTest, ARingThatRanOutWritesOneLineEvenIfSeenTwic
   EXPECT_TRUE(missed_.empty()) << "still ringing";
   presenter_.ObserveStrangerRing("", "", "", "");
   presenter_.ObserveStrangerRing("", "", "", "");
+  EXPECT_EQ(readers_made_, 0) << "nothing of it runs in the frame that saw the ring leave";
+  EXPECT_TRUE(missed_.empty());
+  RunPosted();
+  EXPECT_EQ(reads_, 1) << "the store read, once";
+  EXPECT_NE(read_thread_, ui_thread_) << "on a worker";
+  EXPECT_EQ(write_thread_, ui_thread_) << "the line is written in the UI reply";
   ASSERT_EQ(missed_.size(), 1u);
   EXPECT_EQ(missed_[0].call_id, "c1");
   EXPECT_EQ(missed_[0].caller, kCaller);
@@ -195,6 +229,9 @@ TEST_F(CallStrangerRingPresenterTest, OurDeclineIsEvidenceByItself) {
   presenter_.OnRingShown(Invite("c1"));
   RunPosted();
   presenter_.ObserveStrangerRing("", "", "", "c1");
+  EXPECT_TRUE(missed_.empty()) << "posted, not in the frame";
+  RunPosted();
+  EXPECT_EQ(reads_, 0) << "our own Decline needs no store read";
   ASSERT_EQ(missed_.size(), 1u);
   EXPECT_TRUE(missed_[0].declined);
 }
@@ -205,6 +242,8 @@ TEST_F(CallStrangerRingPresenterTest, AnAnsweredCallWritesNoLine) {
   timed_out_ = true;
   presenter_.ObserveStrangerRing("", "c1", "c1", "");
   presenter_.ObserveStrangerRing("", "", "", "");
+  RunPosted();
+  EXPECT_EQ(reads_, 0);
   EXPECT_TRUE(missed_.empty());
   EXPECT_EQ(listed_.size(), 1u) << "the chat was listed when it rang";
 }
@@ -224,6 +263,7 @@ TEST_F(CallStrangerRingPresenterTest, ACallRefusedByThePolicyStaysTheBlockedCall
   EXPECT_TRUE(listed_.empty());
   timed_out_ = true;
   presenter_.ObserveStrangerRing("", "", "", "");
+  RunPosted();
   EXPECT_TRUE(missed_.empty());
 }
 

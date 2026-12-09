@@ -1,4 +1,4 @@
-// A stranger's call counts like a message: the callee's chat gets one local "missed call" line (written once per call).
+// A stranger's ring: the callee's chat gets one display-only local "missed call" line (written once per call).
 #include "feature/product/MakeCallFunctionalPorts.h"
 
 #include "calls/testing/InMemoryCallStores.h"
