@@ -671,7 +671,6 @@ TEST(GroupMentionsTest, RunsComeInTextOrderUnknownKindsAreNotHighlighted) {
   EXPECT_EQ(runs[1].account_id, kAlice);
 }
 
-
 // The picker's fixed `@ai` / `@ai+` / `@ai++` rows (offered where typing them by hand works).
 
 std::vector<std::string> AiTokens(AtAiPickerChat chat, const std::string& text, size_t at, size_t caret) {
@@ -735,7 +734,6 @@ TEST(AtAiPickerRowsTest, EveryRowHasAHintKey) {
   }
 }
 
-
 // The first `@` typed after a chat is opened must open the picker (it used to need a second one).
 
 TEST(AtAiPickerRowsTest, TheFirstAtTypedInANewlyOpenedChatOffersTheRowsInADirectChatAndAGroup) {
@@ -760,7 +758,6 @@ TEST(AtAiPickerRowsTest, WithTheOpenedChatsDraftAsBaselineTheFirstAtTriggersAndA
   // Another chat's longer draft coming in (no baseline) is not typing.
   EXPECT_FALSE(TypedMentionTrigger(MentionTextBefore("chat-2", "chat-1", "", "hello @"), "hello @").has_value());
 }
-
 
 // The order of the lines: the `@ai` rows first on a bare "@", members first once one matches what is typed.
 
@@ -795,9 +792,9 @@ TEST(AtAiPickerRowsTest, ADirectChatHasNoMembersSoTheAiRowsAreTheList) {
 
 TEST(AtAiPickerRowsTest, ADismissedMenuIsNoticedWhateverElseIsWaiting) {
   EXPECT_TRUE(MentionDismissedFromOutside(/*at_set=*/true, /*menu_was_shown=*/true, /*menu_open=*/false));
-  EXPECT_FALSE(MentionDismissedFromOutside(true, true, true));    // still open
-  EXPECT_FALSE(MentionDismissedFromOutside(true, false, false));  // never shown yet (members loading, nothing to show)
-  EXPECT_FALSE(MentionDismissedFromOutside(false, true, false));  // no `@` open
+  EXPECT_FALSE(MentionDismissedFromOutside(true, true, true));   // still open
+  EXPECT_FALSE(MentionDismissedFromOutside(true, false, false)); // never shown yet (members loading, nothing to show)
+  EXPECT_FALSE(MentionDismissedFromOutside(false, true, false)); // no `@` open
 }
 
 } // namespace

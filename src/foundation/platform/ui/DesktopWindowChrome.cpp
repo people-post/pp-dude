@@ -235,7 +235,7 @@ void DesktopWindowChrome::Install() {
   RefreshAppearance();
 #if defined(__APPLE__) && !TARGET_OS_IPHONE
   desktop::InstallShowHiddenWindowOnReopen(window); // the Dock icon brings back a window the close button hid
-  ScheduleFrameSettle(); // once more after the first frame has been presented
+  ScheduleFrameSettle();                            // once more after the first frame has been presented
 #endif
 #endif
 }

@@ -1025,8 +1025,8 @@ void ContextMenuHost::ShowActions(ui::Vector2i position, std::vector<ContextMenu
     // Opened from a menu item's click (Mute…, React): the first menu's DOM is still dispatching that
     // event, which is why its teardown was deferred. Tearing it down here instead would leave the
     // dangling Context::active pointers RequestDismiss() exists to avoid. Open this one from Update().
-    pending_show_ =
-        PendingShow{position, std::move(actions), above, popover, left, min_width_dp, std::move(on_dismissed), std::move(title)};
+    pending_show_ = PendingShow{position,     std::move(actions),      above,           popover, left,
+                                min_width_dp, std::move(on_dismissed), std::move(title)};
     return;
   }
   Dismiss(); // a menu still open went away without a choice: its notice runs in there

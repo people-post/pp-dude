@@ -83,15 +83,16 @@ protected:
     context_ = ui::CreateContext("at-picker-menu-test", {GetParam().width, 800});
     ASSERT_NE(context_, nullptr);
     const std::string rml =
-        "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/base.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/base.rcss") +
+        Asset("themes/components.rcss") + Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
         ".context-menu-layer { position: absolute; left: 0; top: 0; right: auto; bottom: auto; width: " +
         std::to_string(GetParam().width) +
         "px; height: 800px; }" // the window-sized containing block the app's fixed layer has
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body" +
-        std::string(GetParam().width >= 768 ? " shell-body--wide" : "") + "\" style=\"width: " +
-        std::to_string(GetParam().width) + "px; height: 800px;\"><input id=\"draft-input\" style=\"width: 300px;\"/>"
+        std::string(GetParam().width >= 768 ? " shell-body--wide" : "") +
+        "\" style=\"width: " + std::to_string(GetParam().width) +
+        "px; height: 800px;\"><input id=\"draft-input\" style=\"width: 300px;\"/>"
         "</div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);
@@ -173,8 +174,7 @@ TEST_P(AtPickerMenuLayoutTest, EveryRowsTextStaysInsideTheCard) {
       if (text == rows[3].label) {
         everyone = label;
       }
-      EXPECT_LE(label->GetScrollWidth(), label->GetClientWidth() + 0.5f)
-          << "its text fits on one line: " << text;
+      EXPECT_LE(label->GetScrollWidth(), label->GetClientWidth() + 0.5f) << "its text fits on one line: " << text;
     }
   }
   ASSERT_NE(everyone, nullptr);

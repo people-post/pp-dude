@@ -79,7 +79,6 @@ inline std::string MentionTextBefore(const std::string& thread_id, const std::st
   return text == "@" ? std::string() : text;
 }
 
-
 /**
  * The order of the picker's lines. Nothing typed after the `@` yet: the three `@ai` rows come first (the message
  * starts with them). Once a character is typed and a member matches, the members come first and the `@ai` rows follow:

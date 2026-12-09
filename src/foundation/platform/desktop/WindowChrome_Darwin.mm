@@ -118,7 +118,7 @@ BOOL ApplicationShouldHandleReopen(id self, SEL cmd, NSApplication* app, BOOL ha
   BOOL result = YES;
   if (g_original_reopen) {
     result = reinterpret_cast<BOOL (*)(id, SEL, NSApplication*, BOOL)>(g_original_reopen)(self, cmd, app,
-                                                                                           has_visible_windows);
+                                                                                          has_visible_windows);
   }
   ShowWindowIfHidden();
   return result;
@@ -142,7 +142,8 @@ void InstallShowHiddenWindowOnReopen(SDL_Window* window) {
     Class delegate_class = [delegate class];
     // BOOL is a char on Intel and a bool on Apple silicon: the encoding comes from the compiler.
     const std::string types = std::string(@encode(BOOL)) + "@:@" + @encode(BOOL);
-    if (class_addMethod(delegate_class, selector, reinterpret_cast<IMP>(ApplicationShouldHandleReopen), types.c_str())) {
+    if (class_addMethod(delegate_class, selector, reinterpret_cast<IMP>(ApplicationShouldHandleReopen),
+                        types.c_str())) {
       hooked = true;
     } else if (Method existing = class_getInstanceMethod(delegate_class, selector)) {
       // The delegate already answers it (class_addMethod does not replace): ours goes in, the old one runs first.
@@ -154,13 +155,13 @@ void InstallShowHiddenWindowOnReopen(SDL_Window* window) {
     ::pp::logging::getLogger("Window").error << "Dock reopen hook not installed: no app delegate or no method to hook";
   }
   // Cmd+Tab (or any other activation) brings a hidden window back too.
-  g_activation_observer = [[[NSNotificationCenter defaultCenter]
-      addObserverForName:NSApplicationDidBecomeActiveNotification
-                  object:nil
-                   queue:nil
-              usingBlock:^(NSNotification* /*note*/) {
-                ShowWindowIfHidden();
-              }] retain];
+  g_activation_observer =
+      [[[NSNotificationCenter defaultCenter] addObserverForName:NSApplicationDidBecomeActiveNotification
+                                                         object:nil
+                                                          queue:nil
+                                                     usingBlock:^(NSNotification* /*note*/) {
+                                                       ShowWindowIfHidden();
+                                                     }] retain];
 }
 
 void RemoveShowHiddenWindowOnReopen() {
