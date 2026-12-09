@@ -7476,62 +7476,6 @@ void ChatController::WithSecrets(std::function<void()> action) {
   });
 }
 
-void ChatController::OnBackgroundUnread(std::string title, std::string body, std::string thread_id,
-                                        bool mentions_us) {
-  if (!facade_) {
-    return;
-  }
-  if (ask_ai_.SuppressesNoticeFor(thread_id)) {
-    return; // the PP 客服 sheet shows this chat to someone looking: it was read there
-  }
-  const ProfilePreferences& profile_prefs = Store().Snapshot().profile_prefs;
-  if (!profile_prefs.show_notifications) {
-    return;
-  }
-  body =
-      NotificationBodyFor(profile_prefs.show_notification_preview, std::move(body), Tr("notification.hidden_body"));
-  // A muted thread still counts as unread in the list; it just does not notify — unless the message
-  // mentions us (G015), and then once a minute per group at most.
-  const std::optional<ThreadLocalPrefs> prefs = presenter_.PrefsOf(thread_id);
-  const int64_t now_ms = util::NowUnixMs(); // wall: the stored muted_until
-  const bool muted = prefs && ThreadIsMuted(prefs->muted_until, now_ms);
-  if (!NoticeAlerts(muted, prefs && prefs->mute_mentions, mentions_us, muted_mention_alert_ms_[thread_id],
-                    util::MonotonicNowMs())) {
-    return;
-  }
-  // A stranger's first message arrives before the directory answered, so the title would be a bare
-  // id. Give the lookup a moment and use whatever name is known by then.
-  bool bare_id = false;
-  if (auto thread = facade_->GetThread(thread_id); thread && *thread) {
-    bare_id = facade_->ResolveThreadLabel(**thread).trust == PeerLabelTrust::RawId;
-  }
-  // The unread count now (the message that raised this notice is in it): Android's notification number.
-  const auto unread_of = [this](const std::string& id) {
-    auto thread = facade_->GetThread(id);
-    return thread && *thread ? (*thread)->unread_count : 0;
-  };
-  if (!bare_id) {
-    ILocalNotifier::Instance().NotifyIncoming(title, body, thread_id, unread_of(thread_id));
-    return;
-  }
-  AppRuntime::PostWorkerAndReplyOnUI<int>(
-      WorkerLane::Normal,
-      []() {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1500));
-        return 0;
-      },
-      [this, body, thread_id, title, unread_of](int) {
-        std::string resolved = title;
-        if (auto thread = facade_->GetThread(thread_id); thread && *thread) {
-          const std::string now = facade_->ResolveThreadLabel(**thread).title;
-          if (!now.empty()) {
-            resolved = now;
-          }
-        }
-        ILocalNotifier::Instance().NotifyIncoming(resolved, body, thread_id, unread_of(thread_id));
-      });
-}
-
 void ChatController::WireMessagingBindings() {
   if (!MessagingInitialized() || !agent_.AgentReady()) {
     return;
@@ -7588,7 +7532,55 @@ void ChatController::WireMessagingBindings() {
     NotifySurfaceChanged();
   });
   facade_->SetOnBackgroundUnread([this](std::string title, std::string body, std::string thread_id, bool mentions_us) {
-    OnBackgroundUnread(std::move(title), std::move(body), std::move(thread_id), mentions_us);
+    if (ask_ai_.SuppressesNoticeFor(thread_id)) {
+      return; // the PP 客服 sheet shows this chat to someone looking: it was read there
+    }
+    const ProfilePreferences& profile_prefs = Store().Snapshot().profile_prefs;
+    if (!profile_prefs.show_notifications) {
+      return;
+    }
+    body =
+        NotificationBodyFor(profile_prefs.show_notification_preview, std::move(body), Tr("notification.hidden_body"));
+    // A muted thread still counts as unread in the list; it just does not notify — unless the message
+    // mentions us (G015), and then once a minute per group at most.
+    const std::optional<ThreadLocalPrefs> prefs = presenter_.PrefsOf(thread_id);
+    const int64_t now_ms = util::NowUnixMs(); // wall: the stored muted_until
+    const bool muted = prefs && ThreadIsMuted(prefs->muted_until, now_ms);
+    if (!NoticeAlerts(muted, prefs && prefs->mute_mentions, mentions_us, muted_mention_alert_ms_[thread_id],
+                      util::MonotonicNowMs())) {
+      return;
+    }
+    // A stranger's first message arrives before the directory answered, so the title would be a bare
+    // id. Give the lookup a moment and use whatever name is known by then.
+    bool bare_id = false;
+    if (auto thread = facade_->GetThread(thread_id); thread && *thread) {
+      bare_id = facade_->ResolveThreadLabel(**thread).trust == PeerLabelTrust::RawId;
+    }
+    // The unread count now (the message that raised this notice is in it): Android's notification number.
+    const auto unread_of = [this](const std::string& id) {
+      auto thread = facade_->GetThread(id);
+      return thread && *thread ? (*thread)->unread_count : 0;
+    };
+    if (!bare_id) {
+      ILocalNotifier::Instance().NotifyIncoming(title, body, thread_id, unread_of(thread_id));
+      return;
+    }
+    AppRuntime::PostWorkerAndReplyOnUI<int>(
+        WorkerLane::Normal,
+        []() {
+          std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+          return 0;
+        },
+        [this, body, thread_id, title, unread_of](int) {
+          std::string resolved = title;
+          if (auto thread = facade_->GetThread(thread_id); thread && *thread) {
+            const std::string now = facade_->ResolveThreadLabel(**thread).title;
+            if (!now.empty()) {
+              resolved = now;
+            }
+          }
+          ILocalNotifier::Instance().NotifyIncoming(resolved, body, thread_id, unread_of(thread_id));
+        });
   });
   const auto activate = [this](std::string thread_id) {
     DesktopWindowChrome::RaiseAndFocus();

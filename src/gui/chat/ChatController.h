@@ -1024,8 +1024,6 @@ private:
   ChatPresenter presenter_;
   /** When each muted group last alerted on a mention (G015: at most once a minute). */
   std::unordered_map<std::string, int64_t> muted_mention_alert_ms_; // util::MonotonicNowMs
-  /** The background notice's rules (the setting, the preview, mute, a name to show) for an inbound message. */
-  void OnBackgroundUnread(std::string title, std::string body, std::string thread_id, bool mentions_us);
   std::function<void(ToolRegistry&)> register_messaging_tools_;
   ContactsNotifyPorts contacts_notify_;
   PeoplePickerNotifyPorts people_picker_notify_;
