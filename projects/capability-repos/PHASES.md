@@ -329,8 +329,13 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] pp-cpp-mesh v11.4: the live paths (from comms' `LiveLinkCoordinator`, with its mechanics tests), lab L5 —
         people-post/pp-cpp-mesh#45, tag on `6c95430` (wire pinned byte for byte, relay-only fixed, L5 max media gap
         21 ms)
-  - [ ] pp-cpp-comms: pins, its own mesh and Amp modules, the call on the live paths, off the pointers
-  - [ ] pp-dude: pins, `hosting`, the role, `ProductMesh` / `SessionMesh`, the probe, wiring tests, `NODE_METRICS.md` pp-dude's
+  - [ ] pp-cpp-comms v0.3.0: pins, its own mesh and Amp modules (copies of pp-node's, checked), the call on the live
+        paths (`LivePairLegs` on `LivePathSet`; `LiveLinkCoordinator` deleted, ~2900 lines), off the pointers but the
+        status bar's three reads (after Amp v7.7.1 makes `CountLinks` lock-free, `OperatorSnapshot` serves them) —
+        local, closing the relay-only answerer gap
+  - [ ] pp-dude: pins, `hosting`, the role, `ProductMesh` / `SessionMesh`, the probe, wiring tests, `NODE_METRICS.md`;
+        from comms v0.3.0: the call probe on `LivePairLegs`, `send_path_io_lock_wiring_test` on `LivePairLegs.cpp`,
+        its own `PpCppAmp` / `PpCppMesh`, the inbound `peer_key` now the authenticated PeerId pp-dude's
       pin move also: its loop over pp-node's library folders gains `hosting`; `docs/contracts/NODE_METRICS.md` gains
       `pp_node_role` and `pp_amp_budget_refusals_total` (pp-node 7b) and its "Code:" line names pp-node's
       `src/app/NodeMetrics.*`.
