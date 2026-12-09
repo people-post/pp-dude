@@ -286,6 +286,16 @@ public:
    * A failed message's "update their card": the contact page's refresh (contacts_ports_.refresh_contact, one hub call),
    * `done` once on the UI thread; false when one already runs for that contact.
    */
+  /**
+   * A stranger's missed call counts as unread and notifies (its local line); the caller's own summary of the same call
+   * then reaches the chat as news too. This is asked with each inbound message id (a summary's call id among them) and
+   * thread; true: the call's notice was raised already, the one the summary brings is dropped.
+   */
+  void BindCallSummaryAfterMissedLine(std::function<bool(const std::string& id, const std::string& thread_id)> after) {
+    call_summary_after_missed_line_ = std::move(after);
+  }
+  /** The background notice of a stranger's missed call (the same one an inbound message raises; prefs and mute apply). */
+  void NoticeMissedCall(const std::string& thread_id, const std::string& body);
   void BindRefreshContact(
       std::function<bool(const std::string& contact_id, std::function<void(const ContactRefreshResult&)> done)>
           refresh) {
@@ -1024,6 +1034,12 @@ private:
   ChatPresenter presenter_;
   /** When each muted group last alerted on a mention (G015: at most once a minute). */
   std::unordered_map<std::string, int64_t> muted_mention_alert_ms_; // util::MonotonicNowMs
+  /** The background notice's rules (the setting, the preview, mute, a name to show), for an inbound message or a call. */
+  void OnBackgroundUnread(std::string title, std::string body, std::string thread_id, bool mentions_us);
+  std::function<bool(const std::string&, const std::string&)> call_summary_after_missed_line_;
+  /** The chat whose next background notice is a missed call's second one (until swallow_notice_until_ms_). */
+  std::string swallow_notice_thread_;
+  int64_t swallow_notice_until_ms_ = 0; // util::MonotonicNowMs
   std::function<void(ToolRegistry&)> register_messaging_tools_;
   ContactsNotifyPorts contacts_notify_;
   PeoplePickerNotifyPorts people_picker_notify_;

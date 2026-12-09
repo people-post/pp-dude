@@ -41,7 +41,7 @@ protected:
   std::string thread_id_;
 };
 
-TEST_F(MissedCallLineTest, AnUnansweredCallIsOneLocalLineWithAStableIdAndNoUnread) {
+TEST_F(MissedCallLineTest, AnUnansweredCallIsOneLocalLineWithAStableId) {
   auto words = RecordMissedCallLine(store_, thread_id_, Missed("call:1"), 1'000);
   ASSERT_TRUE(words);
   EXPECT_EQ(*words, std::optional<std::string>("Missed voice call")) << "the list's preview";
@@ -59,9 +59,6 @@ TEST_F(MissedCallLineTest, AnUnansweredCallIsOneLocalLineWithAStableIdAndNoUnrea
   const auto detail = TryParseObject(payload->getString("detail").value_or(""));
   ASSERT_TRUE(detail);
   EXPECT_EQ(detail->getString("call_id").value_or(""), "call:1") << "what the transcript matches the summary by";
-  auto thread = store_.GetThread(thread_id_);
-  ASSERT_TRUE(thread && *thread);
-  EXPECT_EQ((*thread)->unread_count, 0) << "as the blocked call's line";
 }
 
 TEST_F(MissedCallLineTest, TheLineIsNeverPartOfWhatAModelIsSent) {
@@ -101,6 +98,121 @@ TEST_F(MissedCallLineTest, ThePreviewIsInTheReadersLanguage) {
   auto words = RecordMissedCallLine(store_, thread_id_, Missed("call:1"), 1'000);
   ASSERT_TRUE(words && *words);
   EXPECT_EQ(**words, "未接语音通话");
+}
+
+// The unread of a stranger's call: the missed line counts like a contact's missed call (the chat's OnInboundMessage
+// Persisted does the counting, as the caller's summary would); marks in the row say what it added, for the summary.
+Thread* UnreadOf(InMemoryConversationStore& store, const std::string& thread_id, Thread& out) {
+  auto thread = store.GetThread(thread_id);
+  if (!thread || !*thread) {
+    return nullptr;
+  }
+  out = **thread;
+  return &out;
+}
+
+TEST(MissedLineMarksTest, AMissedCallCountsAndNoticesWhenTheUserIsAway) {
+  const auto marks = MissedLineMarksFor(/*declined=*/false, /*chat_is_open=*/false, /*user_attentive=*/false);
+  EXPECT_TRUE(marks.counted);
+  EXPECT_TRUE(marks.noticed);
+}
+
+TEST(MissedLineMarksTest, AMissedCallCountsWithoutANoticeWhenTheUserLooksAtAnotherChat) {
+  const auto marks = MissedLineMarksFor(false, /*chat_is_open=*/false, /*user_attentive=*/true);
+  EXPECT_TRUE(marks.counted);
+  EXPECT_FALSE(marks.noticed);
+}
+
+TEST(MissedLineMarksTest, TheChatOpenInFrontOfTheUserDoesNotBecomeUnread) {
+  const auto marks = MissedLineMarksFor(false, /*chat_is_open=*/true, /*user_attentive=*/true);
+  EXPECT_FALSE(marks.counted);
+  EXPECT_FALSE(marks.noticed);
+}
+
+TEST(MissedLineMarksTest, TheOpenChatOfAnAwayUserCountsAndNotices) {
+  const auto marks = MissedLineMarksFor(false, /*chat_is_open=*/true, /*user_attentive=*/false);
+  EXPECT_TRUE(marks.counted);
+  EXPECT_TRUE(marks.noticed);
+}
+
+TEST(MissedLineMarksTest, ADeclinedCallIsQuietLikeItsSummary) {
+  const auto marks = MissedLineMarksFor(/*declined=*/true, false, false);
+  EXPECT_FALSE(marks.counted);
+  EXPECT_FALSE(marks.noticed);
+}
+
+TEST_F(MissedCallLineTest, TheSummaryAfterAMissedCallLeavesOneUnreadAndOneNotice) {
+  MissedCall missed = Missed("call:1");
+  missed.counted = true;
+  missed.noticed = true;
+  ASSERT_TRUE(RecordMissedCallLine(store_, thread_id_, missed, 1'000));
+  Thread thread;
+  ASSERT_TRUE(UnreadOf(store_, thread_id_, thread));
+  thread.unread_count = 2; // the line's one, and the summary's the chat has just counted
+  ASSERT_TRUE(store_.UpsertThread(thread));
+
+  const auto undo = SettleSummaryAfterMissedLine(store_, thread_id_, "call:1", /*summary_counts_unread=*/true,
+                                                 /*user_attentive=*/false);
+  EXPECT_TRUE(undo.take_back_unread);
+  EXPECT_TRUE(undo.swallow_notice) << "the line's notice was raised";
+  ASSERT_TRUE(UnreadOf(store_, thread_id_, thread));
+  EXPECT_EQ(thread.unread_count, 1) << "one unread for the call";
+
+  const auto again = SettleSummaryAfterMissedLine(store_, thread_id_, "call:1", true, false);
+  EXPECT_FALSE(again.take_back_unread) << "taken back once";
+  EXPECT_FALSE(again.swallow_notice);
+  ASSERT_TRUE(UnreadOf(store_, thread_id_, thread));
+  EXPECT_EQ(thread.unread_count, 1);
+}
+
+TEST_F(MissedCallLineTest, ASummaryTheChatDidNotCountTakesNothingBack) {
+  MissedCall missed = Missed("call:1");
+  missed.counted = true;
+  ASSERT_TRUE(RecordMissedCallLine(store_, thread_id_, missed, 1'000));
+  Thread thread;
+  ASSERT_TRUE(UnreadOf(store_, thread_id_, thread));
+  thread.unread_count = 1;
+  ASSERT_TRUE(store_.UpsertThread(thread));
+  const auto undo = SettleSummaryAfterMissedLine(store_, thread_id_, "call:1", /*summary_counts_unread=*/false, true);
+  EXPECT_FALSE(undo.take_back_unread);
+  ASSERT_TRUE(UnreadOf(store_, thread_id_, thread));
+  EXPECT_EQ(thread.unread_count, 1);
+}
+
+TEST_F(MissedCallLineTest, TheSummaryOfADeclinedCallOrAnotherCallChangesNothing) {
+  MissedCall declined = Missed("call:d", false, /*declined=*/true); // not counted, not noticed
+  ASSERT_TRUE(RecordMissedCallLine(store_, thread_id_, declined, 1'000));
+  Thread thread;
+  ASSERT_TRUE(UnreadOf(store_, thread_id_, thread));
+  thread.unread_count = 3;
+  ASSERT_TRUE(store_.UpsertThread(thread));
+  for (const std::string& id : {std::string("call:d"), std::string("call:none"), std::string("a message id")}) {
+    const auto undo = SettleSummaryAfterMissedLine(store_, thread_id_, id, true, false);
+    EXPECT_FALSE(undo.take_back_unread) << id;
+    EXPECT_FALSE(undo.swallow_notice) << id;
+  }
+  ASSERT_TRUE(UnreadOf(store_, thread_id_, thread));
+  EXPECT_EQ(thread.unread_count, 3);
+}
+
+TEST_F(MissedCallLineTest, AnAnsweredCallHasNoLineSoItsSummaryChangesNothing) {
+  Thread thread;
+  ASSERT_TRUE(UnreadOf(store_, thread_id_, thread));
+  thread.unread_count = 0;
+  ASSERT_TRUE(store_.UpsertThread(thread));
+  EXPECT_TRUE(Rows().empty());
+  const auto undo = SettleSummaryAfterMissedLine(store_, thread_id_, "call:answered", true, false);
+  EXPECT_FALSE(undo.take_back_unread);
+  EXPECT_FALSE(undo.swallow_notice);
+  EXPECT_TRUE(Rows().empty()) << "no row is made by the summary's arrival";
+}
+
+TEST(SummaryAfterMissedLineTest, WhatTheLineDidNotAddIsNotUndone) {
+  EXPECT_FALSE(DecideAfterSummary({}, true, false).take_back_unread);
+  EXPECT_FALSE(DecideAfterSummary({.counted = true, .noticed = false}, true, false).swallow_notice);
+  EXPECT_FALSE(DecideAfterSummary({.counted = true, .noticed = true}, true, /*user_attentive=*/true).swallow_notice)
+      << "no notice comes for the summary now";
+  EXPECT_TRUE(DecideAfterSummary({.counted = true, .noticed = true}, true, false).swallow_notice);
 }
 
 } // namespace

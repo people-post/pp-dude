@@ -9,6 +9,8 @@
 #include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/MeshAlias.h"
+#include "core/runtime/AppLifecycle.h"
+#include "messaging/hub/InboxController.h"
 
 #include <algorithm>
 
@@ -109,6 +111,8 @@ Roe<std::optional<std::string>> RecordMissedCallLine(IThreadStore& store, const 
   detail.set("call_id", missed.call_id);
   detail.set("video", static_cast<int64_t>(missed.video ? 1 : 0));
   detail.set("declined", static_cast<int64_t>(missed.declined ? 1 : 0));
+  detail.set("counted", static_cast<int64_t>(missed.counted ? 1 : 0));
+  detail.set("noticed", static_cast<int64_t>(missed.noticed ? 1 : 0));
   Object payload;
   payload.set("control_type", "call_missed");
   payload.set("detail", DumpJson(detail));
@@ -141,23 +145,117 @@ void KeepStrangerCallChatListed(ConversationsHub& hub, const std::string& caller
   hub.Inbox().NotifyThreadChanged();
 }
 
-void RecordMissedStrangerCall(ConversationsHub& hub, const std::string& caller, const MissedCall& missed) {
+Roe<MissedLineMarks> TakeMissedLineMarks(IThreadStore& store, const std::string& thread_id,
+                                         const std::string& call_id) {
+  auto row = store.GetMessage(thread_id, MissedCallLineId(call_id));
+  if (!row) {
+    return row.error();
+  }
+  if (!row->has_value()) {
+    return MissedLineMarks{};
+  }
+  ThreadMessage line = **row;
+  auto payload = TryParseObject(line.payload_json);
+  auto detail = payload ? TryParseObject(payload->getString("detail").value_or("")) : std::nullopt;
+  if (!payload || !detail) {
+    return MissedLineMarks{};
+  }
+  MissedLineMarks marks;
+  marks.counted = detail->getNonNegInt("counted").value_or(0) != 0;
+  marks.noticed = detail->getNonNegInt("noticed").value_or(0) != 0;
+  if (!marks.counted && !marks.noticed) {
+    return marks;
+  }
+  detail->set("counted", static_cast<int64_t>(0));
+  detail->set("noticed", static_cast<int64_t>(0));
+  payload->set("detail", DumpJson(*detail));
+  line.payload_json = DumpJson(*payload);
+  if (auto written = store.UpsertMessage(line); !written) {
+    return written.error();
+  }
+  return marks;
+}
+
+SummaryAfterMissedLine DecideAfterSummary(const MissedLineMarks& marks, const bool summary_counts_unread,
+                                          const bool user_attentive) {
+  SummaryAfterMissedLine undo;
+  undo.take_back_unread = marks.counted && summary_counts_unread;
+  undo.swallow_notice = marks.noticed && !user_attentive;
+  return undo;
+}
+
+MissedLineMarks MissedLineMarksFor(const bool declined, const bool chat_is_open, const bool user_attentive) {
+  MissedLineMarks marks;
+  marks.counted = !declined && !(chat_is_open && user_attentive); // CountsAsUnread's rule
+  marks.noticed = marks.counted && !user_attentive;
+  return marks;
+}
+
+SummaryAfterMissedLine SettleSummaryAfterMissedLine(IThreadStore& store, const std::string& thread_id,
+                                                    const std::string& call_id, const bool summary_counts_unread,
+                                                    const bool user_attentive) {
+  auto marks = TakeMissedLineMarks(store, thread_id, call_id);
+  if (!marks) {
+    return {};
+  }
+  const auto undo = DecideAfterSummary(*marks, summary_counts_unread, user_attentive);
+  if (undo.take_back_unread) {
+    if (auto thread = store.GetThread(thread_id); thread && *thread && (*thread)->unread_count > 0) {
+      Thread updated = **thread;
+      --updated.unread_count;
+      (void)store.UpsertThread(updated);
+    }
+  }
+  return undo;
+}
+
+bool NoteCallSummaryAfterMissedLine(ConversationsHub& hub, const std::string& id, const std::string& thread_id) {
+  if (!hub.IsInitialized() || id.empty() || thread_id.empty()) {
+    return false;
+  }
+  const bool attentive = AppLifecycle::IsUserAttentive();
+  const auto undo =
+      SettleSummaryAfterMissedLine(hub.Store(), thread_id, id,
+                                   CountsAsUnread(thread_id, hub.Inbox().ActiveThreadId(), attentive), attentive);
+  if (undo.take_back_unread) {
+    hub.Inbox().NotifyThreadChanged();
+  }
+  return undo.swallow_notice;
+}
+
+std::optional<MissedCallNotice> RecordMissedStrangerCall(ConversationsHub& hub, const std::string& caller,
+                                                         const MissedCall& missed_in) {
   if (!hub.IsInitialized()) {
-    return;
+    return std::nullopt;
   }
   auto resolved = ResolveSessionThread(hub.Store(), hub.Contacts(), caller, std::nullopt);
   if (!resolved || !*resolved) {
-    return;
+    return std::nullopt;
   }
   const std::string thread = **resolved;
+  // A missed (or cancelled, timed-out) call is news like a contact's missed call: one unread, a notice when the user is
+  // away. The chat open in front of the user is not unread; a call we declined is quiet (its summary is too).
+  MissedCall missed = missed_in;
+  const bool attentive = AppLifecycle::IsUserAttentive();
+  const MissedLineMarks marks =
+      MissedLineMarksFor(missed.declined, thread == hub.Inbox().ActiveThreadId(), attentive);
+  missed.counted = marks.counted;
+  missed.noticed = marks.noticed;
   auto words = RecordMissedCallLine(hub.Store(), thread, missed, util::NowUnixMs());
   if (!words || !*words) {
-    return;
+    return std::nullopt;
   }
-  // As the blocked call's line: the list shows it, no unread, no badge, no sound (not OnInboundMessagePersisted).
   hub.Inbox().KeepListed(thread);
-  (void)hub.Inbox().UpdatePreview(thread, **words);
+  if (missed.counted) {
+    hub.Inbox().OnInboundMessagePersisted(thread, **words, attentive); // the preview and the one unread
+  } else {
+    (void)hub.Inbox().UpdatePreview(thread, **words);
+  }
   hub.Inbox().NotifyThreadChanged();
+  if (!missed.noticed) {
+    return std::nullopt;
+  }
+  return MissedCallNotice{.thread_id = thread, .body = **words};
 }
 
 CallFunctionalPorts MakeCallFunctionalPorts(CallUiBackend& backend, ConversationsHub& hub,

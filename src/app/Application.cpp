@@ -1686,11 +1686,18 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
     stranger.keep_chat_listed = [&messaging](const std::string& caller) {
       KeepStrangerCallChatListed(messaging, caller);
     };
-    stranger.record_missed_call = [&messaging](const StrangerRing& ring) {
-      RecordMissedStrangerCall(messaging, ring.caller,
-                               {.call_id = ring.call_id, .video = ring.video, .declined = ring.declined});
+    stranger.record_missed_call = [this, &messaging](const StrangerRing& ring) {
+      // A missed call counts as unread and notifies, like a contact's (the caller's own summary then takes one back).
+      const auto notice = RecordMissedStrangerCall(
+          messaging, ring.caller, {.call_id = ring.call_id, .video = ring.video, .declined = ring.declined});
+      if (notice && chat_) {
+        chat_->NoticeMissedCall(notice->thread_id, notice->body);
+      }
     };
     call_->BindStrangerCallPorts(std::move(stranger));
+    chat_->BindCallSummaryAfterMissedLine([&messaging](const std::string& id, const std::string& thread_id) {
+      return NoteCallSummaryAfterMissedLine(messaging, id, thread_id);
+    });
   }
   call_->BindShellCallChrome(MakeShellCallChromePorts(shell));
   call_->BindPeerLinkRefresh([this]() {
