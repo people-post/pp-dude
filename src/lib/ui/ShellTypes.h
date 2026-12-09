@@ -666,7 +666,7 @@ struct ShellState {
    * Set by event only (ShellHost::SetChatsLink); chats_link_text is the translated label. */
   ui::String chats_link_state;
   ui::String chats_link_text;
-  /** The line says "Receiving messages…" with a spinner (ShellHost::SetChatsReceiving): asked for and the link is "ok";
+  /** The chat list shows its "Receiving messages…" pill (ShellHost::SetChatsReceiving): asked for and the link is "ok";
    * a connecting / offline line wins (the ask is kept and shows again once online). chats_link_state is "receiving" meanwhile. */
   bool chats_receiving = false;
   /** Expanded layout only: auxiliary pane width (dp, clamped by ShellLayout). */

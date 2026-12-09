@@ -1097,8 +1097,9 @@ void ShellHost::ApplyChatsLinkLine() {
   // Receiving shows only on the online line: connecting / offline / unknown keep their own words.
   const bool receiving = chats_receiving_asked_ && chats_link_ == ChatsLink::Online;
   if (receiving) {
-    state = "receiving"; // its own state, so the view's "ok" dot gives way to the spinner without a second condition
-    text_key = "shell.chats.link_receiving";
+    // Its own state: the view shows the "Receiving messages…" pill over the list for it. The line itself keeps the
+    // online word (the pill carries the message; saying it twice would be noise).
+    state = "receiving";
   }
   const ui::String text = text_key ? ui::String(Tr(text_key).c_str()) : ui::String();
   if (state_.chats_link_state == state && state_.chats_link_text == text && state_.chats_receiving == receiving) {
