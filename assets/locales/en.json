@@ -49,6 +49,7 @@
     "shell.settings.empty_title": "Choose a setting",
     "shell.settings.empty_body": "Pick a category from the list on the left to see its settings here.",
     "shell.chats.link_connecting": "Connecting…",
+    "shell.chats.link_receiving": "Receiving messages…",
     "shell.statusbar.direct_off": "Direct link off",
     "shell.statusbar.brief_offline": "PP offline",
     "shell.statusbar.brief_ok": "Online",
