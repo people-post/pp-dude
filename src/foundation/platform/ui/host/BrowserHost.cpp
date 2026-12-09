@@ -327,6 +327,14 @@ bool Backend::Initialize(const char* window_name, int width, int height, bool al
   MobileGlLifecycle::SetMobileWindowCreateProperties(props);
   SDL_Window* window = SDL_CreateWindowWithProperties(props);
   SDL_DestroyProperties(props);
+  // A resizable (desktop) window stops at about one small phone: under 768dp wide it shows the phone layout, and that
+  // layout needs this much room (two floating call cards are 292dp tall; the Ask AI drawer in a call needs 260dp).
+  if (window && allow_resize) {
+    constexpr int kMinWindowWidthDp = 360;
+    constexpr int kMinWindowHeightDp = 560;
+    SDL_SetWindowMinimumSize(window, int(kMinWindowWidthDp * window_size_scale),
+                             int(kMinWindowHeightDp * window_size_scale));
+  }
 #else
   Uint32 window_flags = (SDL_WINDOW_OPENGL | (allow_resize ? SDL_WINDOW_RESIZABLE : 0));
   if (borderless) {
