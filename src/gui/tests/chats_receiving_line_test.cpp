@@ -48,8 +48,7 @@ protected:
         "<rml><body><div id=\"page\" data-model=\"window\">"
         "<p id=\"line\" data-if=\"chats_link_state != ''\">{{chats_link_text}}</p>"
         "<span id=\"spin\" style=\"width: 5px; height: 5px;\" data-if=\"chats_receiving\"></span>"
-        "<span id=\"ok\" style=\"width: 5px; height: 5px;\" "
-        "data-if=\"chats_link_state == 'ok' &amp;&amp; !chats_receiving\"></span>"
+        "<span id=\"ok\" style=\"width: 5px; height: 5px;\" data-if=\"chats_link_state == 'ok'\"></span>"
         "</div></body></rml>");
     ASSERT_NE(document, nullptr);
     document->Show();
@@ -83,7 +82,7 @@ protected:
 TEST_P(ChatsReceivingLineTest, OnlineAndReceivingShowsTheReceivingLine) {
   host_->SetChatsLink(ChatsLink::Online);
   host_->SetChatsReceiving(true);
-  EXPECT_EQ(host_->State().chats_link_state, "ok");
+  EXPECT_EQ(host_->State().chats_link_state, "receiving");
   EXPECT_TRUE(host_->State().chats_receiving);
   EXPECT_EQ(Text(), Tr("shell.chats.link_receiving"));
   EXPECT_TRUE(Visible("line"));
