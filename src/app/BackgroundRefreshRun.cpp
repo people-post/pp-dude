@@ -20,6 +20,8 @@ const char* ReasonWord(const BackgroundRefreshRun::EndReason reason) {
       return "not_ready";
     case BackgroundRefreshRun::EndReason::Expired:
       return "expired";
+    case BackgroundRefreshRun::EndReason::Shutdown:
+      return "shutdown";
   }
   return "expired";
 }
@@ -53,6 +55,15 @@ BackgroundRefreshRun::BackgroundRefreshRun(const uint64_t task, BackgroundRefres
       began_(ports_.now()),
       ready_at_begin_(ports_.messaging_ready()) {}
 
+BackgroundRefreshRun::~BackgroundRefreshRun() {
+  if (finish_.TryFinish(false)) {
+    if (ports_.log_line) {
+      const int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(ports_.now() - began_).count();
+      ports_.log_line(EndLine(EndReason::Shutdown, stored_, ready_at_begin_, false, ms));
+    }
+  }
+}
+
 void BackgroundRefreshRun::Start() {
   if (Finished()) {
     return; // the system's expiry came first; its cleanup logs the end
@@ -75,8 +86,13 @@ void BackgroundRefreshRun::Start() {
 }
 
 void BackgroundRefreshRun::ScheduleTick() {
+  // To the next whole tick from the begin, not kTick from now: a late tick does not push the rest back.
+  const auto elapsed = std::max(Clock::duration::zero(), ports_.now() - began_);
+  const auto next = (std::chrono::duration_cast<std::chrono::milliseconds>(elapsed) / kTick + 1) * kTick;
+  const auto delay =
+      std::max(std::chrono::ceil<std::chrono::milliseconds>(next - elapsed), std::chrono::milliseconds(1));
   const std::weak_ptr<BackgroundRefreshRun> weak = weak_from_this();
-  ports_.run_on_ui_after(kTick, [weak]() {
+  ports_.run_on_ui_after(delay, [weak]() {
     if (auto self = weak.lock()) {
       self->Tick();
     }
@@ -88,6 +104,10 @@ void BackgroundRefreshRun::Tick() {
     return; // ended (the expiry): the ticks stop here
   }
   const auto elapsed = ports_.now() - began_;
+  if (synced_ && !ports_.messaging_ready()) {
+    End(EndReason::NotReady); // messaging went down (a logout, a reset): failed, now
+    return;
+  }
   if (!synced_ && ports_.messaging_ready()) {
     // Ready late (the vault opened, messaging came up): one forced sync now, the end still 20 s from the begin.
     synced_ = true;
@@ -131,6 +151,7 @@ void BackgroundRefreshTasks::OnBegin(const uint64_t task) {
   {
     std::lock_guard lock(mu_);
     pending_task_ = task;
+    request_pending_ = false; // the system used our request
   }
   ports_.run_on_ui([weak = weak_from_this(), task]() {
     if (auto self = weak.lock()) {
@@ -140,19 +161,22 @@ void BackgroundRefreshTasks::OnBegin(const uint64_t task) {
 }
 
 void BackgroundRefreshTasks::StartOnUi(const uint64_t task) {
-  auto run =
-      std::make_shared<BackgroundRefreshRun>(task, ports_, [weak = weak_from_this()](const BackgroundRefreshRun* done) {
-        if (auto self = weak.lock()) {
-          self->RunDone(done);
-        }
-      });
+  std::shared_ptr<BackgroundRefreshRun> run;
   std::shared_ptr<BackgroundRefreshRun> previous;
   {
     std::lock_guard lock(mu_);
     if (pending_task_ != task) {
-      return; // an expiry already ended this task (or a newer one began)
+      return; // an expiry already ended this task (or a newer one began): no run, so nothing to end again
     }
     pending_task_ = 0;
+    // Made and published under the lock (its constructor only reads the clock and the ready flag), so an expiry is
+    // either still "pending" above or finds this run.
+    run = std::make_shared<BackgroundRefreshRun>(task, ports_,
+                                                 [weak = weak_from_this()](const BackgroundRefreshRun* done) {
+                                                   if (auto self = weak.lock()) {
+                                                     self->RunDone(done);
+                                                   }
+                                                 });
     previous = std::exchange(current_, run);
   }
   if (previous) {
@@ -184,7 +208,7 @@ void BackgroundRefreshTasks::OnExpired(const uint64_t task) {
   ports_.log_line(EndLine(BackgroundRefreshRun::EndReason::Expired, 0, false, ready, 0));
   ports_.run_on_ui([weak = weak_from_this()]() {
     if (auto self = weak.lock()) {
-      self->ScheduleNext();
+      self->SubmitNext();
     }
   });
 }
@@ -196,14 +220,33 @@ void BackgroundRefreshTasks::RunDone(const BackgroundRefreshRun* run) {
       current_.reset();
     }
   }
-  ScheduleNext();
+  SubmitNext();
 }
 
-void BackgroundRefreshTasks::ScheduleNext() {
+void BackgroundRefreshTasks::OnEnteredBackground() {
+  bool pending = false;
+  {
+    std::lock_guard lock(mu_);
+    pending = request_pending_;
+  }
+  if (pending && last_submit_ && ports_.now() - *last_submit_ < kNextAfter) {
+    return; // ours is waiting: asking again would only move its earliest begin out
+  }
+  SubmitNext();
+}
+
+void BackgroundRefreshTasks::SubmitNext() {
   if (!ports_.has_account()) {
     return;
   }
-  if (const long code = ports_.submit(kNextAfter); code != 0) {
+  const long code = ports_.submit(kNextAfter);
+  if (code == 0) {
+    last_submit_ = ports_.now();
+    std::lock_guard lock(mu_);
+    request_pending_ = true;
+    return;
+  }
+  if (logged_submit_codes_.insert(code).second) {
     ports_.log_line("bg-refresh submit failed code=" + std::to_string(code));
   }
 }

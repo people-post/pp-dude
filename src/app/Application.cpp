@@ -762,10 +762,10 @@ void Application::WireBackgroundRefresh() {
           BackgroundRefresh::Finish(task, false);
         }
       });
-  // The next one is asked for on every real entry into the background (and after each run).
+  // The next one is asked for on a real entry into the background when none of ours is waiting (and after each run).
   bg_refresh_background_listener_ = PlatformLifecycleEvents::AddEnteredBackgroundListener([this]() {
     if (bg_refresh_) {
-      bg_refresh_->ScheduleNext();
+      bg_refresh_->OnEnteredBackground();
     }
   });
 }

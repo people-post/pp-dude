@@ -30,7 +30,10 @@ public:
     ports.now = [this]() { return now; };
     ports.messaging_ready = [this]() { return ready.load(); };
     ports.request_wake_sync = [this]() { ++wake_syncs; };
-    ports.keep_awake = [this](const std::chrono::milliseconds window) { awake_until.push_back(now + window); };
+    ports.keep_awake = [this](const std::chrono::milliseconds window) {
+      awake.push_back(window);
+      awake_until.push_back(now + window);
+    };
     ports.run_on_ui_after = [this](const std::chrono::milliseconds delay, std::function<void()> fn) {
       timers.push_back({now + delay, std::move(fn)});
     };
@@ -109,6 +112,7 @@ public:
   bool account = true;
   long submit_code = 0;
   int wake_syncs = 0;
+  std::vector<std::chrono::milliseconds> awake;
   std::vector<Clock::time_point> awake_until;
   std::vector<Timer> timers;
   std::vector<std::function<void()>> ui;
@@ -211,20 +215,128 @@ TEST(BackgroundRefreshRunTest, WithoutAnAccountNothingIsAskedFor) {
   FakeApp app;
   app.account = false;
   BackgroundRefreshTasks tasks(app.Ports());
-  tasks.ScheduleNext();
+  tasks.OnEnteredBackground();
   EXPECT_TRUE(app.submits.empty());
   app.account = true;
-  tasks.ScheduleNext();
+  tasks.OnEnteredBackground();
   EXPECT_EQ(app.submits, (std::vector<std::chrono::seconds>{15min}));
 }
 
-TEST(BackgroundRefreshRunTest, ASubmitFailureIsLoggedWithItsCode) {
+// Entering the background asks again only when none of ours is waiting, or ours went in longer ago than the interval:
+// each submit moves the earliest begin out, so an app opened every few minutes would postpone it for ever.
+TEST(BackgroundRefreshRunTest, EnteringTheBackgroundDoesNotPostponeAWaitingRequest) {
+  FakeApp app;
+  auto tasks = std::make_shared<BackgroundRefreshTasks>(app.Ports());
+  tasks->OnEnteredBackground();
+  EXPECT_EQ(app.submits.size(), 1u);
+  app.AdvanceTo(app.t0 + 10min);
+  tasks->OnEnteredBackground();
+  EXPECT_EQ(app.submits.size(), 1u) << "ours is waiting";
+  app.AdvanceTo(app.t0 + 16min);
+  tasks->OnEnteredBackground();
+  EXPECT_EQ(app.submits.size(), 2u) << "ours went in more than the interval ago";
+  app.AdvanceTo(app.t0 + 17min);
+  tasks->OnBegin(kTask); // the system used it
+  tasks->OnExpired(kTask);
+  app.Pump(); // the early expiry's own next request
+  EXPECT_EQ(app.submits.size(), 3u);
+  tasks->OnBegin(kTask + 1);
+  tasks->OnExpired(kTask + 1);
+  tasks->OnEnteredBackground(); // before the expiry's posted request ran: none of ours is waiting
+  EXPECT_EQ(app.submits.size(), 4u);
+}
+
+// Background App Refresh turned off: every submit fails; the line is written once per code per run of the app.
+TEST(BackgroundRefreshRunTest, ASubmitFailureIsLoggedOncePerCode) {
   FakeApp app;
   app.submit_code = 3;
   BackgroundRefreshTasks tasks(app.Ports());
-  tasks.ScheduleNext();
-  ASSERT_FALSE(app.logs.empty());
-  EXPECT_EQ(app.logs.back(), "bg-refresh submit failed code=3");
+  tasks.OnEnteredBackground();
+  tasks.OnEnteredBackground();
+  app.submit_code = 1;
+  tasks.OnEnteredBackground();
+  tasks.OnEnteredBackground();
+  EXPECT_EQ(app.submits.size(), 4u) << "a failed submit leaves none of ours waiting";
+  EXPECT_EQ(app.logs, (std::vector<std::string>{"bg-refresh submit failed code=3", "bg-refresh submit failed code=1"}));
+}
+
+// How long the app's background work is kept running: to the run's last tick plus the slack, and never more after an
+// end (no further call; the window is not shortened, see BackgroundRefreshRun).
+TEST(BackgroundRefreshRunTest, KeepAwakeCoversTheRunAndNoMore) {
+  const auto slack = BackgroundRefreshRun::kAwakeSlack;
+  {
+    FakeApp app; // a normal end
+    app.ready = true;
+    auto tasks = BeginTask(app);
+    app.AdvanceTo(app.t0 + 30s);
+    EXPECT_EQ(app.awake, (std::vector<std::chrono::milliseconds>{20s + slack}));
+  }
+  {
+    FakeApp app; // not ready
+    auto tasks = BeginTask(app);
+    app.AdvanceTo(app.t0 + 30s);
+    EXPECT_EQ(app.awake, (std::vector<std::chrono::milliseconds>{8s + slack}));
+  }
+  {
+    FakeApp app; // ready late, at 3 s
+    auto tasks = BeginTask(app);
+    app.AdvanceTo(app.t0 + 2500ms);
+    app.ready = true;
+    app.AdvanceTo(app.t0 + 30s);
+    EXPECT_EQ(app.awake, (std::vector<std::chrono::milliseconds>{8s + slack, 17s + slack}));
+  }
+  {
+    FakeApp app; // the system's expiry at 5 s
+    app.ready = true;
+    auto tasks = BeginTask(app);
+    app.AdvanceTo(app.t0 + 5s);
+    tasks->OnExpired(kTask);
+    app.AdvanceTo(app.t0 + 30s);
+    EXPECT_EQ(app.awake, (std::vector<std::chrono::milliseconds>{20s + slack}));
+  }
+}
+
+// The ticks land on whole seconds from the begin: a late one does not push the end back.
+TEST(BackgroundRefreshRunTest, ALateTickDoesNotMoveTheEnd) {
+  FakeApp app;
+  app.ready = true;
+  auto tasks = BeginTask(app);
+  ASSERT_EQ(app.timers.size(), 1u);
+  app.timers.front().due += 400ms; // the coordinator was late with the first tick
+  app.AdvanceTo(app.t0 + 1400ms);
+  ASSERT_EQ(app.timers.size(), 1u);
+  EXPECT_EQ(app.timers.front().due, app.t0 + 2s);
+  app.AdvanceTo(app.t0 + 20s);
+  EXPECT_EQ(app.EndLine(), "bg-refresh end reason=window stored=0 ready_at_begin=1 ready=1 ms=20000");
+}
+
+// Messaging goes down during the run (a logout, a reset): it ends at the next tick, failed, not at 20 s with a stale
+// success.
+TEST(BackgroundRefreshRunTest, MessagingGoingDownEndsItFailed) {
+  FakeApp app;
+  app.ready = true;
+  auto tasks = BeginTask(app);
+  app.AdvanceTo(app.t0 + 5500ms);
+  app.ready = false;
+  app.AdvanceTo(app.t0 + 6s);
+  EXPECT_EQ(app.finishes, (std::vector<bool>{false}));
+  EXPECT_EQ(app.EndLine(), "bg-refresh end reason=not_ready stored=0 ready_at_begin=1 ready=0 ms=6000");
+  app.AdvanceTo(app.t0 + 30s);
+  EXPECT_EQ(app.finishes.size(), 1u);
+}
+
+// A quit while a run is on: the task ends at once, failed, without waiting for the system's expiry.
+TEST(BackgroundRefreshRunTest, ItsDestructionEndsTheTaskFailed) {
+  FakeApp app;
+  app.ready = true;
+  auto tasks = BeginTask(app);
+  app.AdvanceTo(app.t0 + 5s);
+  tasks.reset();
+  EXPECT_EQ(app.finishes, (std::vector<bool>{false}));
+  EXPECT_EQ(app.finished_tasks, (std::vector<uint64_t>{kTask}));
+  EXPECT_EQ(app.EndLine(), "bg-refresh end reason=shutdown stored=0 ready_at_begin=1 ready=0 ms=5000");
+  app.AdvanceTo(app.t0 + 30s);
+  EXPECT_EQ(app.finishes.size(), 1u);
 }
 
 // The system's expiry comes before the begin it raced reached the UI thread: the task ends, nothing starts later.

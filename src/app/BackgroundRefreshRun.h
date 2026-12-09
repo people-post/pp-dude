@@ -6,6 +6,8 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <set>
 #include <string>
 
 namespace pbr {
@@ -69,8 +71,14 @@ private:
  * One system background refresh task, from its begin to its end (PLAN A). Messaging ready at the begin: one forced
  * sync, then the library's whole 20 s window (no early end: nothing says when the inbox is drained). Not ready: wait up
  * to kReadyWait, checking every kTick; ready meanwhile, one forced sync then, and the end at 20 s from the begin; still
- * not ready, the end then. The system's expiry ends it at any time. The task's success is "messaging ready at the end".
- * Counts the messages stored meanwhile (InboxArrivals) and logs one begin and one end line.
+ * not ready, the end then. Messaging going down during the run (a logout, a reset) ends it at the next tick, failed.
+ * The system's expiry ends it at any time; so does its destruction (a quit), failed. The task's success is "messaging
+ * ready at the end". Counts the messages stored meanwhile (InboxArrivals) and logs one begin and one end line.
+ *
+ * The app's background work is kept running (keep_awake) to the run's last tick plus kAwakeSlack, never shortened at
+ * the end: the wake window is newest-wins and cannot be read, so closing it could cut a push's own window opened
+ * meanwhile (RequestWakeSync) or a call's end grace. The ticks land on whole seconds from the begin (no drift), so the
+ * last one is due well before the window closes.
  *
  * UI thread, except Expire (any thread). Held by a shared pointer (BackgroundRefreshTasks); its timers and its arrival
  * listener hold weak ones.
@@ -78,14 +86,17 @@ private:
 class BackgroundRefreshRun : public std::enable_shared_from_this<BackgroundRefreshRun> {
 public:
   using Clock = BackgroundRefreshPorts::Clock;
-  enum class EndReason { Window, NotReady, Expired };
+  enum class EndReason { Window, NotReady, Expired, Shutdown };
 
   /** The library's background wake window (core's kBackgroundWakeWindowMs; checked in the .cpp). */
   static constexpr std::chrono::milliseconds kWindow{20000};
   static constexpr std::chrono::milliseconds kReadyWait{8000};
   static constexpr std::chrono::milliseconds kTick{1000};
-  /** keep_awake runs this much past the run's own end, so its last tick is not cut by the window closing. */
-  static constexpr std::chrono::milliseconds kAwakeSlack{3000};
+  /**
+   * keep_awake runs this much past the run's last tick: the tick and the window's close are both coordinator timers,
+   * and the tick must come first. Small, as the work goes on this long after the task ended.
+   */
+  static constexpr std::chrono::milliseconds kAwakeSlack{250};
 
   /**
    * The begin of system task `task` is now (readiness read now too). `on_done(this)`: on the UI thread once the end is
@@ -93,6 +104,10 @@ public:
    */
   BackgroundRefreshRun(uint64_t task, BackgroundRefreshPorts ports,
                        std::function<void(const BackgroundRefreshRun*)> on_done);
+  /** Not ended yet (a quit while it runs): the task ends now, failed, rather than at the system's expiry. */
+  ~BackgroundRefreshRun();
+  BackgroundRefreshRun(const BackgroundRefreshRun&) = delete;
+  BackgroundRefreshRun& operator=(const BackgroundRefreshRun&) = delete;
 
   /** UI thread. Nothing when already ended (an expiry came first). */
   void Start();
@@ -121,11 +136,15 @@ private:
 /**
  * The app's side of the system's refresh tasks: one run at a time, the next request. OnBegin and OnExpired come from
  * the platform on any thread; the run starts on the UI thread. An expiry before the begin reached the UI thread ends the
- * task itself (and nothing starts). ScheduleNext (UI thread): on entering the background and after each run, a request
- * for 15 minutes on — not without an account.
+ * task itself (and nothing starts). The next request, for kNextAfter on (never without an account): after each run
+ * always (the system used the last one), and on entering the background only when none of ours is believed pending or
+ * the last one went in more than kNextAfter ago — each submit moves the earliest begin out again, so a user who opens
+ * the app every few minutes would otherwise postpone it for ever. A failed submit is logged once per code per run of
+ * the app (Background App Refresh turned off fails every time).
  */
 class BackgroundRefreshTasks : public std::enable_shared_from_this<BackgroundRefreshTasks> {
 public:
+  using Clock = BackgroundRefreshPorts::Clock;
   static constexpr std::chrono::seconds kNextAfter{15 * 60};
 
   explicit BackgroundRefreshTasks(BackgroundRefreshPorts ports) : ports_(std::move(ports)) {}
@@ -134,18 +153,26 @@ public:
   void OnBegin(uint64_t task);
   /** The system wants task `task` ended now. Any thread. */
   void OnExpired(uint64_t task);
-  /** UI thread. */
-  void ScheduleNext();
+  /** The app entered the background. UI thread. */
+  void OnEnteredBackground();
 
 private:
   void StartOnUi(uint64_t task);
   void RunDone(const BackgroundRefreshRun* run);
+  /** Asks for the next task now (with an account). UI thread. */
+  void SubmitNext();
 
   BackgroundRefreshPorts ports_;
   std::mutex mu_;
   /** A task whose begin is on its way to the UI thread; 0 = none. */
   uint64_t pending_task_ = 0;
   std::shared_ptr<BackgroundRefreshRun> current_;
+  /** A request of ours went in and no task has begun since (under mu_: a begin comes on any thread). */
+  bool request_pending_ = false;
+  /** When the last request went in (UI thread). */
+  std::optional<Clock::time_point> last_submit_;
+  /** Submit error codes already logged this run of the app (UI thread). */
+  std::set<long> logged_submit_codes_;
 };
 
 } // namespace pbr
