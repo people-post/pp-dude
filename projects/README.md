@@ -57,6 +57,7 @@ One-line intent only. **Phase detail → each folder’s CURRENT_STATE.md.**
 | [pricing](pricing/) | Initiation floor + media quote gates |
 | [p2p-mesh](p2p-mesh/) | Mesh deepen, relay scope, name directory / pre-chain |
 | [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/) (in pp-cpp-comms) | Voice-first call media on mesh |
+| [call-screen](call-screen/) | What the user sees of a call: the ring, the call screen and its modes, the spotlight, the phone's own call screens (V018, V031, V059, V064 from p2p-av-calls; new ones `CU…`) |
 | [call-path-resilience](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/call-path-resilience/) (in pp-cpp-comms) | Calls survive link / network changes; mobility-aware path policy |
 | [live-sessions](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/live-sessions/) (in pp-cpp-comms) | One live-session engine in the `live` capability that calls and broadcast compose (design, awaiting review) |
 | [audio-resilience](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/audio-resilience/) (in pp-cpp-comms) | Test the class of OS / hardware audio failures: disruptions × moments × session owner against five invariants (hearing measured, an emulated phone audio system); planned, starts after the ongoing projects |
