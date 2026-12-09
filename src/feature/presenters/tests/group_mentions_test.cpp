@@ -735,5 +735,31 @@ TEST(AtAiPickerRowsTest, EveryRowHasAHintKey) {
   }
 }
 
+
+// The first `@` typed after a chat is opened must open the picker (it used to need a second one).
+
+TEST(AtAiPickerRowsTest, TheFirstAtTypedInANewlyOpenedChatOffersTheRowsInADirectChatAndAGroup) {
+  for (const AtAiPickerChat chat : {AtAiPickerChat::Direct, AtAiPickerChat::Group}) {
+    // The picker has seen no draft of "chat-1" (last thread is another chat or none): the first change is "@".
+    for (const char* last_thread : {"", "chat-0"}) {
+      const std::string before = MentionTextBefore("chat-1", last_thread, "stale text", "@");
+      const auto trigger = TypedMentionTrigger(before, "@");
+      ASSERT_TRUE(trigger.has_value());
+      EXPECT_EQ(*trigger, 0u);
+      EXPECT_EQ(AiTokens(chat, "@", *trigger, 1), (Tokens{"@ai", "@ai+", "@ai++"}));
+    }
+  }
+}
+
+TEST(AtAiPickerRowsTest, WithTheOpenedChatsDraftAsBaselineTheFirstAtTriggersAndAnIncomingDraftDoesNot) {
+  // SyncThread took the baseline "" for the opened chat: typing "@" is one inserted character.
+  EXPECT_EQ(TypedMentionTrigger(MentionTextBefore("chat-1", "chat-1", "", "@"), "@"), std::optional<size_t>(0));
+  // A baseline with a draft: "@" typed at its end triggers there.
+  EXPECT_EQ(TypedMentionTrigger(MentionTextBefore("chat-1", "chat-1", "hi ", "hi @"), "hi @"),
+            std::optional<size_t>(3));
+  // Another chat's longer draft coming in (no baseline) is not typing.
+  EXPECT_FALSE(TypedMentionTrigger(MentionTextBefore("chat-2", "chat-1", "", "hello @"), "hello @").has_value());
+}
+
 } // namespace
 } // namespace pbr
