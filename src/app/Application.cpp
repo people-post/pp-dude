@@ -2252,12 +2252,16 @@ void Application::WireUnlockPinAndFlow() {
   });
   // The Chats list's "Receiving messages…" (ChatsReceivingWatch): the phone's real background edges (on the UI thread)
   // and every stored message. Removed in Shutdown.
+  // The time away is read on a clock that counts the device's sleep (util::MonotonicNowMs); Apple's steady clock does
+  // not. Will-enter and did-enter both report the foreground (a process launched in the background may show only one).
   receiving_background_listener_ = PlatformLifecycleEvents::AddEnteredBackgroundListener(
-      [this]() { chats_receiving_.EnteredBackground(ChatsReceivingWatch::Clock::now()); });
-  receiving_foreground_listener_ = PlatformLifecycleEvents::AddWillEnterForegroundListener([this]() {
-    chats_receiving_.WillEnterForeground(ChatsReceivingWatch::Clock::now());
+      [this]() { chats_receiving_.EnteredBackground(util::MonotonicNowMs()); });
+  const auto receiving_foreground = [this]() {
+    chats_receiving_.Foreground(ChatsReceivingWatch::Clock::now(), util::MonotonicNowMs());
     SyncChatsReceiving();
-  });
+  };
+  receiving_foreground_listener_ = PlatformLifecycleEvents::AddWillEnterForegroundListener(receiving_foreground);
+  receiving_active_listener_ = PlatformLifecycleEvents::AddDidEnterForegroundListener(receiving_foreground);
   receiving_arrivals_listener_ = InboxArrivals::Instance().AddListener([this]() {
     chats_receiving_.Arrival(ChatsReceivingWatch::Clock::now());
     SyncChatsReceiving();
@@ -2939,7 +2943,8 @@ void Application::WireHubCallbacks() {
       }
     });
     InboxArrivals::Instance().SetMessagingReady(true); // the background refresh asks (BackgroundRefreshRun)
-    chats_receiving_.MessagingReady(ChatsReceivingWatch::Clock::now()); // the app's first one starts the line
+    // The app's first one in the foreground starts the line; one in the background leaves it for the first return.
+    chats_receiving_.MessagingReady(ChatsReceivingWatch::Clock::now(), os::AppShownNow());
     SyncChatsReceiving();
     {
       StartupPhase phase("ChatController::OnMessagingReady");
@@ -3403,9 +3408,11 @@ void Application::Shutdown() {
   bg_refresh_.reset();
   PlatformLifecycleEvents::RemoveListener(receiving_background_listener_);
   PlatformLifecycleEvents::RemoveListener(receiving_foreground_listener_);
+  PlatformLifecycleEvents::RemoveListener(receiving_active_listener_);
   InboxArrivals::Instance().RemoveListener(receiving_arrivals_listener_);
   receiving_background_listener_ = 0;
   receiving_foreground_listener_ = 0;
+  receiving_active_listener_ = 0;
   receiving_arrivals_listener_ = 0;
   grace_foreground_listener_ = 0;
   grace_background_listener_ = 0;

@@ -176,6 +176,7 @@ private:
   ChatsReceivingWatch chats_receiving_;
   uint64_t receiving_background_listener_ = 0;
   uint64_t receiving_foreground_listener_ = 0;
+  uint64_t receiving_active_listener_ = 0;
   uint64_t receiving_arrivals_listener_ = 0;
   /** iOS: the system's background refresh tasks (null where unavailable), and the background edge that asks for the
    * next one (a PlatformLifecycleEvents id). */

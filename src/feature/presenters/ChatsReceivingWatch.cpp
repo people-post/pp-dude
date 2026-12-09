@@ -2,20 +2,27 @@
 
 namespace pbr {
 
-void ChatsReceivingWatch::EnteredBackground(const Clock::time_point now) {
-  background_since_ = now;
+void ChatsReceivingWatch::EnteredBackground(const int64_t away_ms) {
+  foreground_ = false;
+  background_since_ms_ = away_ms;
 }
 
-void ChatsReceivingWatch::WillEnterForeground(const Clock::time_point now) {
-  if (background_since_ && now - *background_since_ > kAwayBeforeReceiving) {
-    start_due_ = true;
+void ChatsReceivingWatch::Foreground(const Clock::time_point now, const int64_t away_ms) {
+  if (background_since_ms_) {
+    const int64_t away = away_ms - *background_since_ms_;
+    const int64_t long_enough = std::chrono::duration_cast<std::chrono::milliseconds>(kAwayBeforeReceiving).count();
+    if (away < 0 || away > long_enough) {
+      start_due_ = true;
+    }
+    background_since_ms_.reset();
   }
-  background_since_.reset();
+  foreground_ = true;
   TryStart(now);
 }
 
-void ChatsReceivingWatch::MessagingReady(const Clock::time_point now) {
+void ChatsReceivingWatch::MessagingReady(const Clock::time_point now, const bool shown) {
   messaging_ready_ = true;
+  foreground_ = shown;
   TryStart(now);
 }
 
@@ -42,7 +49,7 @@ void ChatsReceivingWatch::Tick(const Clock::time_point now) {
 }
 
 void ChatsReceivingWatch::TryStart(const Clock::time_point now) {
-  if (!start_due_ || !messaging_ready_) {
+  if (!start_due_ || !messaging_ready_ || !foreground_) {
     return;
   }
   start_due_ = false;
