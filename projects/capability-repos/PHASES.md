@@ -278,7 +278,7 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] v7.5.0 (found at 4c-4's lab, L4): Amp's port opens on a direct link over a relayed one under the key
         (people-post/pp-cpp-amp#83); the bump #85, the tag on `27405c8` (2026-12-09). Its TUNING note on a
         handshake's plain datagrams corrected in #84
-- [ ] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
+- [x] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
       (pp-cpp-mesh #30's, plus `RegisterEndpoint`, the wire version and what pp-node reads); role presets; off Amp's
       escapes itself; v11.x.
   - [x] 4a, the vocabulary from pp-cpp-mesh-types v1.0.0; pins pp-cpp-common v1.8.0, pp-cpp-amp v7.1.0 —
@@ -297,7 +297,8 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] 4d, the role presets (phone, desktop, serving node): the link table and the budgets
         ([NETWORK_LAYERS § The role presets](NETWORK_LAYERS.md#the-role-presets-decided-at-step-4d-hongwei-2026-12-09);
         people-post/pp-cpp-mesh#41)
-  - [ ] v11.1.0: the bump (people-post/pp-cpp-mesh#42) and the tag; lab L1–L4 green on its tree
+  - [x] v11.1.0: the bump (people-post/pp-cpp-mesh#42) and the tag on its merge `ef818be` (2026-12-09); lab L1–L4
+        green on its tree
 - [ ] **Step 5, pp-node's library:** node services copied in from core; `LedgerRole` hands pp-ledger a port;
       `NodeMetrics` on the operator snapshot.
 - [ ] **Step 6, pp-cpp-core:** `people_peers` on mesh-types, `PublicAddress` from common, node services removed, the

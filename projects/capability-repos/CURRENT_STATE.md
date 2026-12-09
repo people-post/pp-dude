@@ -55,13 +55,13 @@ PHASES and in git.
    pp-cpp-common v1.8.0 has `PublicAddress` (people-post/pp-cpp-common#39, #40). **Step 2 done:**
    [`pp-cpp-mesh-types`](https://github.com/people-post/pp-cpp-mesh-types) v1.0.0, all of `mesh/types` from
    pp-cpp-mesh v11.0.0 (people-post/pp-cpp-mesh-types#1; repo files in #2). **Step 3 done:** pp-cpp-amp v7.1.0, its host surface —
-   3a–3d (people-post/pp-cpp-amp#64–#67; the budgets off by default), the release in #68. **Step 4 in progress:** pp-cpp-mesh 4a (people-post/pp-cpp-mesh#31) merged;
+   3a–3d (people-post/pp-cpp-amp#64–#67; the budgets off by default), the release in #68. **Step 4 done:** pp-cpp-mesh 4a (people-post/pp-cpp-mesh#31) merged;
    the design of the port and of what Amp opens agreed (NETWORK_LAYERS § Decided at step 4), which added step 3e
    (pp-cpp-amp v7.2.0–v7.4.0: the port, the driver, the missing verbs, NAT primers, `AmpRuntime`, the socket's
    health, Amp's own lab). 4b and 4c-1 to 4c-3 merged (people-post/pp-cpp-mesh#32–#39); 4c-4, the mesh's port, is
    people-post/pp-cpp-mesh#40, on pp-cpp-amp v7.5.0 (#83, #85: the port prefers a direct link). 4d, the role
-   presets (values agreed 2026-12-09), people-post/pp-cpp-mesh#41 — both merged. The release, v11.1.0, is #42; then
-   step 5 (pp-node's library).
+   presets (values agreed 2026-12-09), people-post/pp-cpp-mesh#41 — both merged. Released as v11.1.0 (#42, tagged
+   2026-12-09): **step 4 done.** Next: step 5 (pp-node's library).
 
 ## Defaults taken (owners may revisit)
 
