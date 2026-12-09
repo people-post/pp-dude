@@ -778,7 +778,7 @@ TEST(ShellCallChromeRmlTest, ThePictureHeightIsTwoThirdsUntilTheReserveIsReached
 }
 
 // Desktop, 1:1 video: their camera is the big picture, cropped or whole as the frame's shape decides ("auto") until a
-// double tap chooses (spotlight_fill, V069), and nothing returns to a grid.
+// double tap chooses (spotlight_fill, V070), and nothing returns to a grid.
 TEST(ShellCallChromeRmlTest, TheOneToOnePictureKeepsItsDoubleTap) {
   ShellState state = WideCall(true);
   EXPECT_TRUE(Has(CallLiveSlotRml(state, true), "tile=\"remote\" fit=\"auto\"")) << "no choice yet";

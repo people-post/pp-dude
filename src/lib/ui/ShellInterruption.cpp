@@ -13,11 +13,10 @@ InterruptionKind ShellInterruption::Top(const ShellState& state) {
   }
   // The failure page kept with no call behind it is a page, not a call going on (its back is Try later: ShellHost).
   // The wide layout's call lives in its card and its chat's picture: it covers the
-  // window only while its picture fills it (with the call's chat strip beside it the chat is usable: not covered), and
-  // a dialog or a layer opened over that is the top.
-  const bool wide_call_covers = state.layout_mode == LayoutMode::Compact ||
-                                (state.call_picture == CallPicture::FillWindow && !state.call_strip_shown &&
-                                 !state.dialog.active && state.overlay_stack.empty());
+  // window only while its picture fills it (no chat beside it), and a dialog or a layer opened over that is the top.
+  const bool wide_call_covers =
+      state.layout_mode == LayoutMode::Compact ||
+      (state.call_picture == CallPicture::FillWindow && !state.dialog.active && state.overlay_stack.empty());
   if (state.call_in_progress.active && !state.call_in_progress.failed_kept && wide_call_covers) {
     return InterruptionKind::LiveSessionOn;
   }

@@ -44,7 +44,7 @@ void AppendReconnectingPill(std::ostringstream& out, const char* when, const cha
 /**
  * A group call's spotlit tile / card has one small round corner button: fill (cropped) <-> fit (the whole frame). It
  * is a SIBLING of the tile, never inside it: the tile's own click returns to the grid, and a click on a child would
- * bubble up to it. The icon shows what the next tap does. (A 1:1 call keeps its double tap instead: V069.)
+ * bubble up to it. The icon shows what the next tap does. (A 1:1 call keeps its double tap instead: V070.)
  */
 void AppendSpotlightFitButton(std::ostringstream& out, const char* button_class, const bool filling) {
   out << "<button class=\"" << button_class << "\" type=\"button\" data-event-click=\"call_spotlight_fit()\">"
@@ -738,7 +738,7 @@ std::string CallPhoneRml(const ShellState& state) {
                        !call.story_active);
       out << "</div>";
     } else {
-      // The person the user tapped fills the area; a tap on them goes back to the grid (V069), the corner button
+      // The person the user tapped fills the area; a tap on them goes back to the grid (V070), the corner button
       // toggles whole frame / cropped.
       out << "<div class=\"call-phone-spotlight\">";
       AppendPhoneTiles(out, "call_in_progress_spotlight_rows", " call-phone-tile--spotlit",
@@ -1219,7 +1219,7 @@ void AppendPictureToggle(std::ostringstream& out, const char* id, const char* ev
 
 /**
  * The call's picture (mockup "视频通话"): a 1:1 call, their camera filling it (cropped,
- * or the whole frame: a double tap toggles, as the full-window layer did - V069), ours small in a corner, their round avatar in the middle while their camera is off; a group, the
+ * or the whole frame: a double tap toggles, as the full-window layer did - V070), ours small in a corner, their round avatar in the middle while their camera is off; a group, the
  * people's cards as the full-window grid had them (and its spotlight with a strip). Over it: the name with the status
  * line top left, the toggles top right, the keys along the bottom on a see-through strip. `window`: it fills the window
  * (the layer), else it is in the chat (`fill_column`: the whole chat column).
@@ -1296,7 +1296,7 @@ void AppendPictureChip(std::ostringstream& out, const bool window) {
       << Tr("call.card.video_paused") << "</p></div>";
 }
 
-/** The toggles top right: back to the grid, and the picture's sizes (the full window's: restore and its chat strip). */
+/** The toggles top right: back to the grid, and the picture's sizes (the full window's: Restore alone, no chat). */
 void AppendPictureToggles(std::ostringstream& out, const ShellState& state, const bool window, const bool fill_column) {
   const CallInProgressState& call = state.call_in_progress;
   out << "<div class=\"call-picture-toggles\">";
@@ -1307,11 +1307,6 @@ void AppendPictureToggles(std::ostringstream& out, const ShellState& state, cons
   if (window) {
     AppendPictureToggle(out, "call-window-restore", "call_picture_restore()", "collapse.svg",
                         Tr("call.picture.restore"));
-    // The call's own chat as a strip beside the picture (mockup "铺满窗口"); a call with no chat here has none.
-    if (!call.thread_id.empty()) {
-      AppendPictureToggle(out, "call-window-strip", "call_strip_toggle()", "chat-strip.svg",
-                          Tr(state.call_strip_shown ? "call.picture.hide_chat" : "call.picture.show_chat"));
-    }
   } else {
     AppendPictureToggle(out, "call-picture-hide", "call_picture_hide()", "chevron-up.svg", Tr("call.picture.hide"));
     if (fill_column) {
@@ -1385,7 +1380,7 @@ CallSlotContent CallSlotContentFor(const ShellState& state, const bool in_call_c
       in_call_chat && !call.failed_kept && CallHasVideo(call) &&
       (state.call_picture == CallPicture::TwoThirds || state.call_picture == CallPicture::FillColumn);
   if (in_call_chat && CallPictureFillsWindow(state)) {
-    return CallSlotContent::None; // the picture fills the window and this chat is its strip: no card in the strip
+    return CallSlotContent::None; // the picture fills the window over this chat: the picture is the call, no card
   }
   return picture_here ? CallSlotContent::Picture : CallSlotContent::Card;
 }

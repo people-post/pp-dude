@@ -37,6 +37,8 @@ struct ShellChromeSnapshot {
   bool call_ring_video = false;
   std::string call_thread;
   std::string call_elapsed;
+  /** Wide layout: the call's picture fills the window over everything, so the open chat is not on screen. */
+  bool call_picture_covers_chat = false;
   /** The call still rings the other side ("Calling…"). */
   bool call_calling = false;
   /**
@@ -82,6 +84,8 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   snap.compact_chat_open = state.compact_chat_open && !ShellLayout::HiddenTabShown(state);
   snap.call_shown = state.call_ring.active || state.call_in_progress.active;
   snap.call_in_progress = state.call_in_progress.active;
+  snap.call_picture_covers_chat = state.layout_mode != LayoutMode::Compact && state.call_in_progress.active &&
+                                  !state.call_in_progress.failed_kept && state.call_picture == CallPicture::FillWindow;
   if (state.call_ring.active) {
     snap.call_ring_thread = state.call_ring.thread_id.c_str();
     snap.call_ring_video = state.call_ring.video_allowed;
