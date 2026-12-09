@@ -330,6 +330,8 @@ public:
   static constexpr int64_t kLeavingLatchMs = 15'000;
   /** Tests: the steady clock (ms) the latch's time limit reads. */
   void SetSteadyClockForTest(std::function<int64_t()> now_ms);
+  /** Tests: the call screen as it is (what Leave and the new-call guard read), with no call stack behind it. */
+  void SetScreenForTest(CallScreen screen) { screen_ = std::move(screen); }
   /** A group's failed call: the call stack connects the same call again ("Try again"). */
   void Retry();
   /**
@@ -377,6 +379,8 @@ private:
    * A call button while a call is up: another chat's call asks first (then leaves it and runs `place` again), the
    * same chat's call is shown, no question. True when handled here (`place` is for the Place case only).
    */
+  /** Leave() for a call a new one replaces (or a failed page it clears): no "call ended" tone over the new call. */
+  void LeaveForNewCall();
   bool GuardNewCall(const std::string& thread_id, const std::function<void()>& place, const StartDone& done);
   void RequestStart(const std::string& thread_id, bool video, const std::vector<std::string>& invitees, StartDone done);
   std::string RingCallId(CallUiBackend& backend) const;

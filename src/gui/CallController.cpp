@@ -118,6 +118,7 @@ CallController::CallController()
   callbacks.on_ring_started = [this](const std::string& call_id, const bool video) {
     const int64_t now = util::MonotonicNowMs();
     EmitMetrics(metrics_.NoteRing(call_id, video, now, Vitals(now)));
+    end_tone_player_.Stop(); // a ring never waits for, or plays over, the last call's end tone
   };
   callbacks.on_outbound_started = [this](const std::string& call_id, const bool video) {
     const int64_t now = util::MonotonicNowMs();
@@ -1161,6 +1162,7 @@ void CallController::SyncRingtone() {
   const bool should_ring = ring_.active && !system_call_screen_.SystemRings(presenter_.Screen().ring_call_id);
   if (should_ring && !ringtone_.IsPlaying()) {
     ringer_logged_.clear(); // each ring logs the phone's ringer once
+    end_tone_player_.Stop();
     ringtone_.Start();
   } else if (!should_ring && ringtone_.IsPlaying()) {
     ringtone_.Stop();
@@ -1172,6 +1174,7 @@ void CallController::SyncRingtone() {
   const bool should_ringback = !should_ring && backend && backend->Available() &&
                                backend->Phase() == CallPhase::OutboundCalling && !backend->Media().IsActive();
   if (should_ringback && !ringback_.IsPlaying()) {
+    end_tone_player_.Stop();
     ringback_.Start();
   } else if (!should_ringback && ringback_.IsPlaying()) {
     StopRingback(backend);

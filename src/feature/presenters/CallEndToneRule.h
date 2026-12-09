@@ -34,10 +34,14 @@ struct CallEndToneFacts {
 /**
  * One short soft tone when a call that was connected ends (the other side hangs up, it drops, or the user hangs up).
  * None for a call that never connected (declined, missed, cancelled, failed to connect), none while another call is
- * live or ringing, none where sounds are not allowed. A group's call: only when this device leaves it, never when
- * another member leaves or the call is taken away from us.
+ * live or ringing, none where sounds are not allowed. A group's call: when this device leaves it, and when it drops
+ * (as a dropped 1:1 call does); never when another member leaves or the other side ends it (RemoteEnded). Another
+ * member leaving does not end this device's call at all, so it never reaches this rule.
  */
 bool CallEndToneWanted(const CallEndToneFacts& facts);
+
+/** How a connected call's page went: the stack reported the other side ending it, or this device's alone wait ran out. */
+CallEndCause CallEndCauseOf(bool remote_ended, bool ended_alone);
 
 /**
  * The screen showed a call that was connected (`before`) and now shows neither it nor any in-call page of it (`after`:

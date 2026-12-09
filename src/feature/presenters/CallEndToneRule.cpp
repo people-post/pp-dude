@@ -8,8 +8,15 @@ bool CallEndToneWanted(const CallEndToneFacts& facts) {
   if (!facts.was_connected || !facts.sounds_allowed || facts.other_call_live) {
     return false;
   }
-  // A group goes on without us when someone else leaves: its tone is our own leaving only.
-  return !facts.group || facts.cause == CallEndCause::LeftHere;
+  // A group's call ended by the other side is not ours to mark; our own leaving and a drop (as in a 1:1 call) are.
+  return !facts.group || facts.cause != CallEndCause::RemoteEnded;
+}
+
+CallEndCause CallEndCauseOf(const bool remote_ended, const bool ended_alone) {
+  if (remote_ended) {
+    return CallEndCause::RemoteEnded;
+  }
+  return ended_alone ? CallEndCause::LeftHere : CallEndCause::WentAway;
 }
 
 bool EndsConnectedCall(const CallScreen& before, const CallScreen& after) {

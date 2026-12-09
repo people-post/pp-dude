@@ -37,14 +37,32 @@ TEST(CallEndToneRuleTest, ACallThatNeverConnectedHasNoTone) {
   }
 }
 
-TEST(CallEndToneRuleTest, AGroupCallHasTheToneOnlyWhenThisDeviceLeaves) {
+TEST(CallEndToneRuleTest, AGroupCallHasTheToneWhenThisDeviceLeavesOrItDropsNotWhenTheOtherSideEndsIt) {
   CallEndToneFacts f = Facts(CallEndCause::LeftHere);
   f.group = true;
-  EXPECT_TRUE(CallEndToneWanted(f));
+  EXPECT_TRUE(CallEndToneWanted(f)); // we left (End, or the alone wait ran out)
+  f.cause = CallEndCause::WentAway;
+  EXPECT_TRUE(CallEndToneWanted(f)); // it dropped, as a 1:1 call does
   f.cause = CallEndCause::RemoteEnded;
   EXPECT_FALSE(CallEndToneWanted(f));
-  f.cause = CallEndCause::WentAway;
-  EXPECT_FALSE(CallEndToneWanted(f));
+}
+
+TEST(CallEndToneRuleTest, AGroupMemberLeavingDoesNotEndOurCall) {
+  CallScreen before = InCall("call:g", true);
+  before.group = true;
+  CallScreen after = before; // the roster loses one member; the page stays
+  after.members.resize(0);
+  EXPECT_FALSE(EndsConnectedCall(before, after));
+}
+
+TEST(CallEndToneRuleTest, TheCauseOfAPageGoing) {
+  EXPECT_EQ(CallEndCauseOf(true, false), CallEndCause::RemoteEnded);
+  EXPECT_EQ(CallEndCauseOf(true, true), CallEndCause::RemoteEnded);
+  EXPECT_EQ(CallEndCauseOf(false, true), CallEndCause::LeftHere); // the group's alone wait ran out: we left
+  EXPECT_EQ(CallEndCauseOf(false, false), CallEndCause::WentAway);
+  CallEndToneFacts alone = Facts(CallEndCauseOf(false, true));
+  alone.group = true;
+  EXPECT_TRUE(CallEndToneWanted(alone)); // a group's wait-alone end plays
 }
 
 TEST(CallEndToneRuleTest, NoToneWhereSoundsAreNotAllowed) {

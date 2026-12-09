@@ -497,12 +497,7 @@ void CallPresenter::Refresh() {
   if (EndsConnectedCall(screen_, next)) {
     // The connected call's page is gone without the user's End (that clears the screen first, see Leave): the other
     // side ended it, it dropped, or this device left by itself (the group's alone wait).
-    CallEndCause cause = CallEndCause::WentAway;
-    if (remote_ended) {
-      cause = CallEndCause::RemoteEnded;
-    } else if (went_away && EndedAlone(screen_, next, now)) {
-      cause = CallEndCause::LeftHere;
-    }
+    const CallEndCause cause = CallEndCauseOf(remote_ended, went_away && EndedAlone(screen_, next, now));
     MaybePlayCallEndTone(screen_, cause, /*other_call_live=*/next.kind != CallScreen::Kind::None);
   }
   if (failed_page_ && next.kind != CallScreen::Kind::None &&
@@ -1046,12 +1041,18 @@ void CallPresenter::LogMedia(const CallMediaFacts& facts, const CallMediaScreen&
 
 // --- buttons ------------------------------------------------------------------------------------
 
+void CallPresenter::LeaveForNewCall() {
+  end_tone_suppressed_ = true; // a new call follows at once: no tone over its ringback
+  (void)Leave();
+  end_tone_suppressed_ = false;
+}
+
 bool CallPresenter::GuardNewCall(const std::string& thread_id, const std::function<void()>& place,
                                  const StartDone& done) {
   const NewCallVerdict verdict = DecideNewCall(screen_, thread_id);
   if (verdict == NewCallVerdict::Place) {
     if (CallScreenIsFailedPage(screen_)) {
-      (void)Leave(); // clear the failed page (shown or minimized) and its dead call before the new one
+      LeaveForNewCall(); // clear the failed page (shown or minimized) and its dead call before the new one
     }
     return false;
   }
@@ -1072,11 +1073,7 @@ bool CallPresenter::GuardNewCall(const std::string& thread_id, const std::functi
     }
     finish(CallStartResult::Kind::Cancelled);
   };
-  steps.leave_current = [this]() {
-    end_tone_suppressed_ = true; // a new call follows at once: no tone over its ringback
-    (void)Leave();
-    end_tone_suppressed_ = false;
-  };
+  steps.leave_current = [this]() { LeaveForNewCall(); };
   steps.place = place;
   steps.cancelled = [finish]() { finish(CallStartResult::Kind::Cancelled); };
   RunNewCall(verdict, steps);
@@ -1611,13 +1608,14 @@ std::string CallPresenter::Leave() {
   active_call_id_.clear();
   ringing_call_id_.clear();
   ring_shown_ = false;
-  // Hung up here: the page of a connected call goes with the tone (not when a new call replaces it).
-  MaybePlayCallEndTone(screen_, CallEndCause::LeftHere, /*other_call_live=*/end_tone_suppressed_);
+  const CallScreen left = std::move(screen_); // what the tone decides on, after the hang-up itself has gone out
   screen_ = {};
   Changed();
   if (!call_id.empty() && backend && backend->Available()) {
     backend->Apply(CallLifecycleEvent::LeaveClicked, call_id);
   }
+  // Hung up here: the page of a connected call goes with the tone (not when a new call replaces it).
+  MaybePlayCallEndTone(left, CallEndCause::LeftHere, /*other_call_live=*/end_tone_suppressed_);
   return call_id;
 }
 
@@ -1629,17 +1627,21 @@ void CallPresenter::HangUpEngineCall(const std::string& call_id) {
   }
   backend->StopCallMedia(call_id); // the engine's call by its id, whatever this screen holds
   StartLeaving(call_id);
+  std::optional<CallScreen> left; // this screen's connected call, for the tone once the leave has gone out
   if (active_call_id_.empty() || active_call_id_ == call_id) {
     active_call_id_.clear();
     ringing_call_id_.clear();
     ring_shown_ = false;
     if (screen_.kind == CallScreen::Kind::InCall && screen_.call_id == call_id) {
-      MaybePlayCallEndTone(screen_, CallEndCause::LeftHere, /*other_call_live=*/false);
+      left = screen_;
     }
     screen_ = {};
     Changed();
   }
   backend->Apply(CallLifecycleEvent::LeaveClicked, call_id);
+  if (left) {
+    MaybePlayCallEndTone(*left, CallEndCause::LeftHere, /*other_call_live=*/false);
+  }
   if (!active_call_id_.empty()) {
     Refresh(); // this screen held another call: what it shows is decided again
   }
