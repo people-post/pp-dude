@@ -170,6 +170,7 @@ bool SdlAppEvents::PreProcess(ui::Context* context, SDL_Event& event, bool& prop
     case SDL_EVENT_WINDOW_SHOWN:
       if (Platform::IsDesktop()) {
         AppLifecycle::OnDesktopRestored();
+        Backend::RequestForceFrame(); // a hidden window drew nothing: the first frame after it is shown draws at once
       }
       break;
     case SDL_EVENT_WINDOW_RESTORED:

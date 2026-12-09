@@ -53,6 +53,10 @@ ChatMentionPicker::ChatMentionPicker(ChatMenusHost& host, ChatPresenter& present
           []() { return GroupRosterVersion::Get(); }, []() { return util::MonotonicNowMs(); }) {
   // Lines that landed: an open picker (or one waiting for its first lines) shows them.
   preload_.SetOnLoaded([this]() {
+    if (MentionDismissedFromOutside(at_.has_value(), shown_, ContextMenuHost::Instance().IsOpen())) {
+      ForgetOpen(); // dismissed while the members were loading: it stays dismissed until a new `@`
+      return;
+    }
     if (at_ && (waiting_ || ContextMenuHost::Instance().IsOpen())) {
       waiting_ = false;
       RefreshLines();
@@ -107,10 +111,15 @@ void ChatMentionPicker::Close() {
   if (IsOpen()) {
     ContextMenuHost::Instance().Dismiss();
   }
+  ForgetOpen();
+}
+
+void ChatMentionPicker::ForgetOpen() {
   at_.reset();
   lines_.clear();
   ai_rows_.clear();
   waiting_ = false;
+  shown_ = false;
 }
 
 AtAiPickerChat ChatMentionPicker::PickerChat() const {
@@ -139,10 +148,8 @@ void ChatMentionPicker::OnDraftChanged() {
     Close();
     return;
   }
-  if (at_ && !waiting_ && !ContextMenuHost::Instance().IsOpen()) {
-    at_.reset(); // closed from outside (Escape, a tap beside it): typing on does not bring it back
-    lines_.clear();
-    ai_rows_.clear();
+  if (MentionDismissedFromOutside(at_.has_value(), shown_, ContextMenuHost::Instance().IsOpen())) {
+    ForgetOpen(); // closed from outside (Escape, a tap beside it): typing on does not bring it back
   }
   if (!at_) {
     const std::optional<size_t> trigger = TypedMentionTrigger(before, text);
@@ -161,8 +168,8 @@ void ChatMentionPicker::OnDraftChanged() {
     // The group's lines are still being read (off the UI thread): the picker opens when they land. The fixed `@ai`
     // rows need no reading, so they show at once.
     waiting_ = true;
-    const std::string text = CurrentDraft();
-    if (AtAiPickerRows(PickerChat(), text, *at_, CaretByte(text)).empty()) {
+    const std::string draft = CurrentDraft();
+    if (AtAiPickerRows(PickerChat(), draft, *at_, CaretByte(draft)).empty()) {
       return;
     }
   }
@@ -183,29 +190,41 @@ void ChatMentionPicker::RefreshLines() {
     Close();
     return;
   }
-  if (lines == lines_ && ai_rows == ai_rows_ && ContextMenuHost::Instance().IsOpen()) {
+  const bool ai_first = AtAiRowsFirst(query.value_or(""), lines.size());
+  if (lines == lines_ && ai_rows == ai_rows_ && ai_first == ai_first_ && ContextMenuHost::Instance().IsOpen()) {
     return; // the same lines are showing
   }
-  Show(ai_rows, lines);
+  Show(ai_rows, lines, ai_first);
 }
 
-void ChatMentionPicker::Show(const std::vector<AtAiRow>& ai_rows, const std::vector<MentionCandidate>& lines) {
+void ChatMentionPicker::Show(const std::vector<AtAiRow>& ai_rows, const std::vector<MentionCandidate>& lines,
+                             const bool ai_first) {
   lines_ = lines;
   ai_rows_ = ai_rows;
+  ai_first_ = ai_first;
+  shown_ = true;
   std::vector<ContextMenuAction> actions;
   actions.reserve(ai_rows.size() + lines.size());
-  for (size_t i = 0; i < ai_rows.size(); ++i) {
-    const AtAiRow& row = ai_rows[i];
-    ContextMenuAction action{"mention_ai_" + std::to_string(i), row.token, nullptr, [this, row]() { ChooseAtAi(row); },
-                             "../icons/v2/sparkle.svg"};
-    action.detail = Tr(row.hint_key.c_str());
-    actions.push_back(std::move(action));
+  const auto add_ai_rows = [&]() {
+    for (size_t i = 0; i < ai_rows.size(); ++i) {
+      const AtAiRow& row = ai_rows[i];
+      ContextMenuAction action{"mention_ai_" + std::to_string(i), row.token, nullptr,
+                               [this, row]() { ChooseAtAi(row); }, "../icons/v2/sparkle.svg"};
+      action.detail = Tr(row.hint_key.c_str());
+      actions.push_back(std::move(action));
+    }
+  };
+  if (ai_first) {
+    add_ai_rows();
   }
   for (size_t i = 0; i < lines.size(); ++i) {
     const MentionCandidate& line = lines[i];
     const bool everyone = line.kind == TextSpanKind::Everyone;
     actions.push_back({"mention_" + std::to_string(i), everyone ? Tr("chat.mention.everyone") : line.Label(), nullptr,
                        [this, line]() { Choose(line); }, everyone ? "../icons/group.svg" : "../icons/contacts.svg"});
+  }
+  if (!ai_first) {
+    add_ai_rows(); // a member matched what was typed: the members come first, the `@ai` rows follow
   }
   // Over the composer, so the list does not hide what is being typed.
   ui::Vector2i position(120, 120);
@@ -227,9 +246,7 @@ void ChatMentionPicker::Choose(const MentionCandidate& line) {
   const std::string kept_text = draft_text.substr(0, *at_) + draft_text.substr(std::min(caret_, draft_text.size()));
   std::vector<ComposerMention>& picks = recorded_[thread_id];
   PruneRecordedMentions(kept_text, picks);
-  at_.reset();
-  lines_.clear();
-  ai_rows_.clear();
+  ForgetOpen();
   picks.push_back({line.kind, line.account_id, line.Token()});
   ApplyInserted(thread_id, inserted);
 }
@@ -240,9 +257,7 @@ void ChatMentionPicker::ChooseAtAi(const AtAiRow& row) {
   }
   const std::string thread_id = host_.ActiveThreadId();
   const MentionInsert inserted = InsertMention(CurrentDraft(), *at_, caret_, row.token);
-  at_.reset();
-  lines_.clear();
-  ai_rows_.clear();
+  ForgetOpen();
   ApplyInserted(thread_id, inserted); // no mention is recorded: `@ai` is read from the text at send
 }
 
@@ -266,7 +281,7 @@ bool ChatMentionPicker::ChooseFirst() {
   if (!IsOpen() || (lines_.empty() && ai_rows_.empty())) {
     return false;
   }
-  if (!ai_rows_.empty()) { // the fixed rows are shown first
+  if (!ai_rows_.empty() && (ai_first_ || lines_.empty())) { // the first line shown is a fixed row
     const AtAiRow first = ai_rows_.front();
     ContextMenuHost::Instance().Dismiss();
     ChooseAtAi(first);

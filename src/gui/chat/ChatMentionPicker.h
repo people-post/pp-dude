@@ -63,7 +63,9 @@ private:
   size_t CaretByte(const std::string& text) const;
   /** Query and show the lines for the draft as it is now (the picker is open on `at_`). */
   void RefreshLines();
-  void Show(const std::vector<AtAiRow>& ai_rows, const std::vector<MentionCandidate>& lines);
+  void Show(const std::vector<AtAiRow>& ai_rows, const std::vector<MentionCandidate>& lines, bool ai_first);
+  /** Forget the open picker (no menu call): the `@`, its lines, the waiting for members, whether it was shown. */
+  void ForgetOpen();
   void Choose(const MentionCandidate& line);
   /** A fixed `@ai` row: its literal replaces the typed `@…`; nothing is recorded for it. */
   void ChooseAtAi(const AtAiRow& row);
@@ -84,6 +86,9 @@ private:
   std::vector<MentionCandidate> lines_;
   /** The fixed `@ai` rows shown above the members. */
   std::vector<AtAiRow> ai_rows_;
+  /** Which kind is the first line shown (AtAiRowsFirst), and whether the menu has been shown for this `@`. */
+  bool ai_first_ = true;
+  bool shown_ = false;
   /** All the open group's lines, read ahead on a worker; the picker filters them. */
   MentionCandidatePreload preload_;
   /** `@` typed before the lines were there: the picker opens when they arrive. */

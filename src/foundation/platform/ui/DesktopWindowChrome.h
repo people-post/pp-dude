@@ -53,8 +53,13 @@ public:
    * Linux). Hiding and minimizing keep the app running, ringing and receiving. UI thread.
    */
   static void HandleCloseRequest(CloseSource source);
-  /** Show the window if it was hidden by a close request (macOS); a no-op otherwise. A ring calls it. UI thread. */
+  /**
+   * Show the window if it was hidden by a close request (macOS); a no-op otherwise. A ring calls it. It shows without
+   * raising or activating the app: the keyboard stays where the user is typing. UI thread.
+   */
   static void ShowIfHidden();
+  /** The window was hidden by a close request (macOS) and is not on screen. UI thread. */
+  static bool IsHidden();
   static bool IsMaximized();
 
   /** Restore if minimized and raise/activate the main window (UI thread). */

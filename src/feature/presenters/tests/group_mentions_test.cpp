@@ -761,5 +761,44 @@ TEST(AtAiPickerRowsTest, WithTheOpenedChatsDraftAsBaselineTheFirstAtTriggersAndA
   EXPECT_FALSE(TypedMentionTrigger(MentionTextBefore("chat-2", "chat-1", "", "hello @"), "hello @").has_value());
 }
 
+
+// The order of the lines: the `@ai` rows first on a bare "@", members first once one matches what is typed.
+
+TEST(AtAiPickerRowsTest, ABareAtListsTheAiRowsBeforeTheMembers) {
+  EXPECT_TRUE(AtAiRowsFirst("", /*matching_members=*/3));
+  EXPECT_TRUE(AtAiRowsFirst("", 0));
+}
+
+TEST(AtAiPickerRowsTest, ATypedCharacterThatMatchesAMemberPutsTheMembersFirst) {
+  const std::vector<MentionCandidate> members{{TextSpanKind::Mention, kAlice, "Alice", ""}};
+  const auto filtered = FilterMentionCandidates(members, "a");
+  EXPECT_FALSE(AtAiRowsFirst("a", filtered.size())); // "@a" then Enter picks Alice, then the `@ai` rows follow
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@a", 0, 2), (Tokens{"@ai", "@ai+", "@ai++"})); // still listed after
+  const std::vector<MentionCandidate> aiden{{TextSpanKind::Mention, kBob, "Aiden", ""}};
+  EXPECT_FALSE(AtAiRowsFirst("ai", FilterMentionCandidates(aiden, "ai").size()));
+}
+
+TEST(AtAiPickerRowsTest, WithNoMatchingMemberTheAiRowsAreTheList) {
+  const std::vector<MentionCandidate> members{{TextSpanKind::Mention, kAlice, "Alice", ""}};
+  const auto filtered = FilterMentionCandidates(members, "ai+");
+  EXPECT_TRUE(filtered.empty());
+  EXPECT_TRUE(AtAiRowsFirst("ai+", filtered.size()));
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@ai+", 0, 4), (Tokens{"@ai+", "@ai++"}));
+}
+
+TEST(AtAiPickerRowsTest, ADirectChatHasNoMembersSoTheAiRowsAreTheList) {
+  EXPECT_TRUE(AtAiRowsFirst("a", /*matching_members=*/0));
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Direct, "@a", 0, 2), (Tokens{"@ai", "@ai+", "@ai++"}));
+}
+
+// A menu the user dismissed stays dismissed until a new `@` (the members arriving or a key must not reopen it).
+
+TEST(AtAiPickerRowsTest, ADismissedMenuIsNoticedWhateverElseIsWaiting) {
+  EXPECT_TRUE(MentionDismissedFromOutside(/*at_set=*/true, /*menu_was_shown=*/true, /*menu_open=*/false));
+  EXPECT_FALSE(MentionDismissedFromOutside(true, true, true));    // still open
+  EXPECT_FALSE(MentionDismissedFromOutside(true, false, false));  // never shown yet (members loading, nothing to show)
+  EXPECT_FALSE(MentionDismissedFromOutside(false, true, false));  // no `@` open
+}
+
 } // namespace
 } // namespace pbr

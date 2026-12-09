@@ -17,6 +17,9 @@
 #include "EventLoopWake.h"
 #include <ui/render/GlBackend.h>
 #include "MobileGlLifecycle.h"
+#include "core/product/Platform.h"
+#include "foundation/platform/ui/MinWindowSize.h"
+
 #include <ui/dom/Context.h>
 #include <ui/Core.h>
 #include <ui/base/FileInterface.h>
@@ -259,6 +262,19 @@ static bool SDLCALL LiveResizeEventWatch(void* /*userdata*/, SDL_Event* event) {
 #endif
 // The wake flag, its SDL user event and the idle wait live in EventLoopWake (testable without a window).
 
+#if SDL_MAJOR_VERSION >= 3
+// The minimum follows the window's display scale and the usable area of the display it is on (SDL3 sizes are pixels on
+// Windows); called after creation and again when the scale or the display changes.
+static void ApplyMinimumWindowSize(SDL_Window* window) {
+  SDL_Rect usable{0, 0, 0, 0};
+  if (const SDL_DisplayID display = SDL_GetDisplayForWindow(window); display != 0) {
+    (void)SDL_GetDisplayUsableBounds(display, &usable);
+  }
+  const pbr::WindowSizePx min_size = pbr::MinWindowSizePx(SDL_GetWindowDisplayScale(window), usable.w, usable.h);
+  SDL_SetWindowMinimumSize(window, min_size.width, min_size.height);
+}
+#endif
+
 bool Backend::Initialize(const char* window_name, int width, int height, bool allow_resize, bool borderless) {
   UI_ASSERT(!data);
 
@@ -331,13 +347,9 @@ bool Backend::Initialize(const char* window_name, int width, int height, bool al
   MobileGlLifecycle::SetMobileWindowCreateProperties(props);
   SDL_Window* window = SDL_CreateWindowWithProperties(props);
   SDL_DestroyProperties(props);
-  // A resizable (desktop) window stops at about one small phone: under 768dp wide it shows the phone layout, and that
-  // layout needs this much room (two floating call cards are 292dp tall; the Ask AI drawer in a call needs 260dp).
-  if (window && allow_resize) {
-    constexpr int kMinWindowWidthDp = 360;
-    constexpr int kMinWindowHeightDp = 560;
-    SDL_SetWindowMinimumSize(window, int(kMinWindowWidthDp * window_size_scale),
-                             int(kMinWindowHeightDp * window_size_scale));
+  // Desktop only (`allow_resize` is true on phones too): the window stops at about one small phone.
+  if (window && allow_resize && pp::core::Platform::IsDesktop()) {
+    ApplyMinimumWindowSize(window);
   }
 #else
   Uint32 window_flags = (SDL_WINDOW_OPENGL | (allow_resize ? SDL_WINDOW_RESIZABLE : 0));
@@ -677,7 +689,12 @@ bool Backend::ProcessEvents(ui::Context* context, KeyDownCallback key_down_callb
 
 #if SDL_MAJOR_VERSION >= 3
       case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+      case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
+        if (data->window && pp::core::Platform::IsDesktop() &&
+            (ev.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED || ev.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)) {
+          ApplyMinimumWindowSize(data->window); // another display or scale: the minimum follows
+        }
         // iOS: a view SDL resized away from its window (keyboard show / hide) is put back before its size is read.
         pbr::SyncUikitWindowGeometry(data->window);
         SyncContext(context);
