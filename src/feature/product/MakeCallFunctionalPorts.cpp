@@ -129,7 +129,7 @@ Roe<std::optional<std::string>> RecordMissedCallLine(IThreadStore& store, const 
   return std::optional<std::string>{words};
 }
 
-bool RingRanOutHere(const pp::calls::ICallSessionReader& sessions, const std::string& call_id,
+bool RingRanOutHere(const pp::calls::ICallSessionStore& sessions, const std::string& call_id,
                     const std::string& local_identity) {
   if (call_id.empty() || local_identity.empty()) {
     return false;

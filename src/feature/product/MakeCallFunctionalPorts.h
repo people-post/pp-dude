@@ -1,7 +1,7 @@
 #pragma once
 
 #include "calls/hub/CallFunctionalPorts.h"
-#include "calls/ICallSessionReader.h"
+#include "calls/ICallSessionStore.h"
 #include "messaging/hub/ConversationsHub.h"
 
 namespace pp::calls {
@@ -53,7 +53,7 @@ Roe<std::optional<std::string>> RecordMissedCallLine(IThreadStore& store, const 
  * a caller who hung up first, or another device of ours taking the call, leave our row as it was (invited / ringing),
  * and the library's end reason is not exposed. Nothing found or unreadable: false.
  */
-bool RingRanOutHere(const pp::calls::ICallSessionReader& sessions, const std::string& call_id,
+bool RingRanOutHere(const pp::calls::ICallSessionStore& sessions, const std::string& call_id,
                     const std::string& local_identity);
 /** A stranger rings: its caller's chat (made if there is none) is shown in the chat list, with the Add / Block bar. */
 void KeepStrangerCallChatListed(ConversationsHub& hub, const std::string& caller);
