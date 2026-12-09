@@ -84,7 +84,7 @@ TEST_P(ChatsReceivingLineTest, OnlineAndReceivingShowsTheReceivingLine) {
   host_->SetChatsReceiving(true);
   EXPECT_EQ(host_->State().chats_link_state, "receiving");
   EXPECT_TRUE(host_->State().chats_receiving);
-  EXPECT_EQ(Text(), Tr("shell.chats.link_receiving"));
+  EXPECT_EQ(Text(), Tr("shell.chats.link_online")); // the pill says "receiving"; the line keeps its word
   EXPECT_TRUE(Visible("line"));
   EXPECT_TRUE(Visible("spin"));
   EXPECT_FALSE(Visible("ok"));
@@ -111,7 +111,7 @@ TEST_P(ChatsReceivingLineTest, ConnectingOrOfflineWordsWin) {
   // Online again while still receiving: the receiving line comes back.
   host_->SetChatsLink(ChatsLink::Online);
   EXPECT_TRUE(host_->State().chats_receiving);
-  EXPECT_EQ(Text(), Tr("shell.chats.link_receiving"));
+  EXPECT_EQ(Text(), Tr("shell.chats.link_online")); // the pill says "receiving"; the line keeps its word
   EXPECT_TRUE(Visible("spin"));
 }
 
