@@ -8248,13 +8248,8 @@ input.checkbox {
   padding: 0;
   border-width: 0;
   border-radius: 56dp;
-  background-color: #7878802e;
   text-align: center;
   box-sizing: border-box;
-}
-
-.shell-pin-bio-key:active {
-  background-color: #78788066;
 }
 
 .shell-pin-bio-icon {
@@ -8287,13 +8282,8 @@ input.checkbox {
   height: 14dp;
   margin: 0 8dp;
   border-width: 1.5dp;
-  border-color: #8e8e93;
   border-radius: 7dp;
   box-sizing: border-box;
-}
-
-.shell-pin-dot--filled {
-  background-color: #8e8e93;
 }
 
 @keyframes shell-pin-dots-busy {
@@ -8322,25 +8312,13 @@ input.checkbox {
   padding: 0;
   border-width: 0;
   border-radius: 36dp;
-  background-color: #7878802e;
   font-size: 28dp;
   line-height: 72dp;
   text-align: center;
   box-sizing: border-box;
 }
 
-.shell-pin-key:active {
-  background-color: #78788066;
-}
-
-.shell-pin-key--plain {
-  background-color: transparent;
-}
-
-.shell-pin-key--blank {
-  background-color: transparent;
-}
-
+/* The key fill (and the transparent plain / blank keys) is in colors.rcss.tmpl: x-pin-key. */
 .shell-pin-key--word {
   font-size: 17dp;
 }
@@ -11285,7 +11263,6 @@ input.checkbox {
   white-space: normal;
   font-family: LatoLatin;
   font-size: 13dp;
-  color: #6b7280;
 }
 
 .context-menu-item-check {
@@ -13333,14 +13310,13 @@ input.checkbox {
 /* The picture being sent (DEV/PLAN-picture-upload-bubble.md): the sent picture's card and clip box, a grey placeholder
    until the thumbnail is there, and over it a 48dp dark disc (the tap target) whose ring fills with the upload percent
    (the ring's decorator is set inline: a conic-gradient from 12 o'clock), the percent under it, and after a failure a
-   44dp ✕ in the top-right corner. The same translucent black and white on both themes (no colour tokens). */
+   44dp ✕ in the top-right corner. The same translucent black and white on both themes (x-ring-* and x-pending-clip, colors.rcss.tmpl). */
 .chat-pending-picture-clip {
   position: relative;
   display: inline-block;
   vertical-align: top;
   overflow: hidden;
   border-radius: 9dp;
-  background-color: #c7c7cc; /* opaque: a translucent grey reads as blue on our own bubble */
 }
 
 .chat-pending-picture-clip .chat-attachment-image {
@@ -13370,7 +13346,6 @@ input.checkbox {
   padding: 0;
   border: 0;
   border-radius: 24dp;
-  background-color: rgba(0, 0, 0, 128); /* the engine reads alpha as 0..255 */
   cursor: pointer;
 }
 
@@ -13386,15 +13361,12 @@ input.checkbox {
   width: 40dp;
   height: 40dp;
   border-radius: 20dp;
-  background-color: rgba(255, 255, 255, 77);
 }
 
 /* The fallback (kPendingProgressRing false) and the cancelling disc: the ring spins, no amount shown. */
 .chat-pending-ring--spin {
   box-sizing: border-box;
-  background-color: transparent;
   border-width: 3dp;
-  border-color: #ffffff #ffffff #ffffff transparent;
   animation: 0.9s linear infinite prompt-upload-spin;
 }
 
@@ -13406,7 +13378,6 @@ input.checkbox {
   width: 32dp;
   height: 32dp;
   border-radius: 16dp;
-  background-color: #262626;
 }
 
 .chat-pending-icon {
@@ -13458,7 +13429,6 @@ input.checkbox {
   width: 28dp;
   height: 28dp;
   border-radius: 14dp;
-  background-color: rgba(0, 0, 0, 128);
 }
 
 /* A voice message being sent: the sent bubble itself, the 36dp upload disc laid over the 28dp play button (it takes no
@@ -13540,7 +13510,6 @@ input.checkbox {
   width: 72dp;
   height: 72dp;
   border-radius: 14dp;
-  background-color: rgba(128, 128, 128, 56);
 }
 
 .chat-file-tile-label {
@@ -17711,7 +17680,6 @@ textarea:composing ~ .prompt-composer-label,
 .storage-audio-fill {
   height: 3dp;
   border-radius: 2dp;
-  background-color: #0a84ff;
 }
 
 .storage-more {

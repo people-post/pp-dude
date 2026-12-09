@@ -5570,4 +5570,63 @@ input.checkbox:checked {
   background-color: {{x-fwd-scrim}};
 }
 
+/* Picture / voice upload disc and ring in a chat bubble (components.rcss): the same tokens as the composer's upload ring. */
+.chat-pending-center,
+.chat-pending-discard-disc {
+  background-color: {{x-ring-disc}};
+}
+
+.chat-pending-ring {
+  background-color: {{x-ring-track}};
+}
+
+.chat-pending-ring--spin {
+  background-color: transparent;
+  border-color: {{x-ring-ink}} {{x-ring-ink}} {{x-ring-ink}} transparent;
+}
+
+.chat-pending-core {
+  background-color: {{x-ring-core}};
+}
+
+.chat-pending-picture-clip {
+  background-color: {{x-pending-clip}};
+}
+
+.chat-file-tile {
+  background-color: {{x-file-tile}};
+}
+
+/* PIN pad: key fills; the plain and blank keys stay clear (they follow the base key rule, so they come after it). */
+.shell-pin-bio-key,
+.shell-pin-key {
+  background-color: {{x-pin-key}};
+}
+
+.shell-pin-bio-key:active,
+.shell-pin-key:active {
+  background-color: {{x-pin-key-active}};
+}
+
+.shell-pin-key--plain,
+.shell-pin-key--blank {
+  background-color: transparent;
+}
+
+.shell-pin-dot {
+  border-color: {{gray}};
+}
+
+.shell-pin-dot--filled {
+  background-color: {{gray}};
+}
+
+.context-menu-item-detail {
+  color: {{x-menu-detail}};
+}
+
+.storage-audio-fill {
+  background-color: {{x-audio-fill}};
+}
+
 }

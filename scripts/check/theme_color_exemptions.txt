@@ -56,7 +56,22 @@ assets/themes/components.rcss	#2563eb	1
 assets/themes/components.rcss	#6366f1	2
 assets/themes/components.rcss	#818cf8	2
 assets/themes/components.rcss	#b42318	1
-assets/themes/components.rcss	#ffffff	7
+# 2026-12 (#683): fixed on purpose, the same in both themes; each is a dark / coloured / over-media surface with white ink.
+# #1a1a1a: video frame without a poster (dark stage, white text); #1f2937 + rgba(255,255,255,0.55): the voice knob (dark dot, light rim).
+assets/themes/components.rcss	#1a1a1a	1
+assets/themes/components.rcss	#1f2937	1
+# #ff3b30: the red cancel disc of an upload (white glyph on it). #ffffff x24: white ink on coloured / dark fixed surfaces
+# (avatar letters, QR tint, cancel / remove glyphs, play icon, picking box text, spinner on the red disc), tinted by image-color or color.
+assets/themes/components.rcss	#ff3b30	1
+assets/themes/components.rcss	#ffffff	24
+# rgba(0,0,0,N) scrims over a photo / video / HUD (avatar uploading 140, video play disc 140, percent pill 115, picking box 170).
+assets/themes/components.rcss	rgba(0,0,0,115)	1
+assets/themes/components.rcss	rgba(0,0,0,140)	2
+assets/themes/components.rcss	rgba(0,0,0,170)	1
+# Decimal alpha: this engine reads the last rgba() number as 0..255 (atoi), so 0.14 / 0.28 / 0.55 / 0.16... render alpha 0 (clear). Kept as is, see #683.
+assets/themes/components.rcss	rgba(127,127,127,0.14)	1
+assets/themes/components.rcss	rgba(127,127,127,0.28)	1
+assets/themes/components.rcss	rgba(255,255,255,0.55)	1
 assets/themes/components.rcss	rgba(0,0,0,0.18)	1
 assets/themes/components.rcss	rgba(128,128,128,0.08)	1
 assets/themes/components.rcss	rgba(128,128,128,0.12)	1
