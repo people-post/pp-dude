@@ -326,7 +326,8 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] pp-cpp-mesh v11.3: the host methods (`DhtNodes`, `ListDirectoryNodes`, `SetDirectoryNodesProvider`,
         `AddSlowTurnObserver`; DHT lookup in reach and `Warm`), `MeshPort` by link and class, the turn budget by role,
         `MeshTuning` over the presets — people-post/pp-cpp-mesh#44, tag on `5a25c69`
-  - [ ] pp-cpp-mesh v11.4: the live paths (from comms' `LiveLinkCoordinator`, with its mechanics tests), lab L5
+  - [ ] pp-cpp-mesh v11.4: the live paths (from comms' `LiveLinkCoordinator`, with its mechanics tests), lab L5 —
+        people-post/pp-cpp-mesh#45 (in review; wire pinned byte for byte, relay-only fixed, L5 max media gap 21 ms)
   - [ ] pp-cpp-comms: pins, its own mesh and Amp modules, the call on the live paths, off the pointers
   - [ ] pp-dude: pins, `hosting`, the role, `ProductMesh` / `SessionMesh`, the probe, wiring tests, `NODE_METRICS.md` pp-dude's
       pin move also: its loop over pp-node's library folders gains `hosting`; `docs/contracts/NODE_METRICS.md` gains
