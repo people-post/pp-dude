@@ -156,6 +156,7 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("large_title_collapsed", &host.state_.large_title_collapsed);
     ctor.Bind("chats_link_state", &host.state_.chats_link_state);
     ctor.Bind("chats_link_text", &host.state_.chats_link_text);
+    ctor.Bind("chats_receiving", &host.state_.chats_receiving);
     ctor.Bind("auxiliary_available", &host.state_.auxiliary_available);
     ctor.Bind("transient_active", &host.state_.transient_active);
     ctor.Bind("banner_message", &host.state_.banner_message);
@@ -1170,9 +1171,19 @@ void ShellHost::SetLargeTitleCollapsed(const bool collapsed) {
 }
 
 void ShellHost::SetChatsLink(const ChatsLink link) {
+  chats_link_ = link;
+  ApplyChatsLinkLine();
+}
+
+void ShellHost::SetChatsReceiving(const bool receiving) {
+  chats_receiving_asked_ = receiving;
+  ApplyChatsLinkLine();
+}
+
+void ShellHost::ApplyChatsLinkLine() {
   ui::String state;
   const char* text_key = nullptr;
-  switch (link) {
+  switch (chats_link_) {
     case ChatsLink::Online:
       state = "ok";
       text_key = "shell.chats.link_online";
@@ -1188,14 +1199,21 @@ void ShellHost::SetChatsLink(const ChatsLink link) {
     case ChatsLink::Unknown:
       break;
   }
+  // Receiving shows only on the online line: connecting / offline / unknown keep their own words.
+  const bool receiving = chats_receiving_asked_ && chats_link_ == ChatsLink::Online;
+  if (receiving) {
+    text_key = "shell.chats.link_receiving";
+  }
   const ui::String text = text_key ? ui::String(Tr(text_key).c_str()) : ui::String();
-  if (state_.chats_link_state == state && state_.chats_link_text == text) {
+  if (state_.chats_link_state == state && state_.chats_link_text == text && state_.chats_receiving == receiving) {
     return;
   }
   state_.chats_link_state = state;
   state_.chats_link_text = text;
+  state_.chats_receiving = receiving;
   DataModelHost::Instance().Dirty("window", "chats_link_state");
   DataModelHost::Instance().Dirty("window", "chats_link_text");
+  DataModelHost::Instance().Dirty("window", "chats_receiving");
 }
 
 void ShellHost::OpenCompactChat() {

@@ -36,6 +36,8 @@
 #include "foundation/platform/PickedFileName.h"
 #include "gui/chat/AttachmentBackfillPolicy.h"
 #include "gui/chat/ChatOpenMetrics.h"
+#include "gui/chat/InboundMessageRoute.h"
+#include "gui/chat/PushRegisterLogText.h"
 #include "gui/chat/ChatPictureTextures.h"
 #include "gui/ScreenAwakeHolds.h"
 #include "foundation/platform/ImageThumbnail.h"
@@ -831,7 +833,17 @@ void ChatController::MakeReadyTasks() {
   };
   ports.session = [this]() { return messaging_session_; };
   ports.still_ready = [this](const uint64_t started) { return started == messaging_session_ && MessagingReady(); };
-  ports.register_push = [facade]() { (void)facade->SyncPushDevices(); };
+  // Its result in the log (the controller's channel; this runs on a worker, so not through `this`): never the error's
+  // text, which may carry an address or a token (PushRegisterLogText).
+  ports.register_push = [facade]() {
+    static logging::Logger push_log = logging::getLogger("ChatController");
+    const Roe<void> result = facade->SyncPushDevices();
+    if (result) {
+      push_log.info << PushRegisterLogText(result);
+    } else {
+      push_log.warning << PushRegisterLogText(result);
+    }
+  };
   ports.auto_renew = [this]() { return Store().Snapshot().profile_prefs.auto_renew_registration; };
   ports.renew_network = [facade](const bool auto_renew) {
     RenewResult out;
@@ -7614,11 +7626,12 @@ void ChatController::WireMessagingBindings() {
   };
   ILocalNotifier::Instance().SetActivationHandler(activate);
   // A message or call alert's tap waits for the message (or the missed call's summary) it announced to sync,
-  // then opens its chat.
+  // then opens its chat; every stored message is then an arrival for the inbox watchers (the slot is single: the
+  // background refresh and the "Receiving messages…" line listen at InboxArrivals, not here).
   facade_->SetOnInboundMessage([this](std::string id, std::string thread_id) {
-    if (PendingNotificationTap::Instance().TakeHintedRoute(id, PendingNotificationTap::Clock::now())) {
-      OpenTappedThread(std::move(thread_id));
-    }
+    RouteInboundMessage(id, std::move(thread_id), PendingNotificationTap::Instance(),
+                        PendingNotificationTap::Clock::now(), InboxArrivals::Instance(),
+                        [this](std::string tapped) { OpenTappedThread(std::move(tapped)); });
   });
   // A tap that arrived before unlock found no handler; it is still waiting.
   if (auto pending = PendingNotificationTap::Instance().TakeThread(PendingNotificationTap::Clock::now())) {
