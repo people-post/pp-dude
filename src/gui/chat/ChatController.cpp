@@ -1652,6 +1652,7 @@ void ChatController::OnSelectThread(std::string thread_id) { // by value: ShellS
     ShellSetPrimaryPane("chat");
     FinalizeThreadDisplay();
     forward_flow_->OnChatEntered(); // a forward that stopped part-way says so, once
+    mentions_.OnChatOpened();
     mentions_.SyncThread();         // a group chat: its @ lines are read now, before anyone types `@`
     // Opened at its oldest unread mention (G015), read before the open dropped the marker.
     if (const std::optional<std::string>& mention = presenter_.OpenedAtMention()) {

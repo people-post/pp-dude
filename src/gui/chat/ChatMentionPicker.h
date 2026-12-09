@@ -41,6 +41,8 @@ public:
    * ready — read once on a worker when a group chat opens, again when the group changes, dropped on another chat.
    */
   void SyncThread();
+  /** A chat was just opened (even one opened before): the next SyncThread takes its draft as the baseline. */
+  void OnChatOpened() { last_thread_.clear(); }
   /** The composer's text changed (typing, or the app setting it): opens, filters or closes the picker. */
   void OnDraftChanged();
   bool IsOpen() const;

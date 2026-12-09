@@ -62,6 +62,12 @@ ChatMentionPicker::ChatMentionPicker(ChatMenusHost& host, ChatPresenter& present
 
 void ChatMentionPicker::SyncThread() {
   const std::string thread_id = host_.ActiveThreadId();
+  if (!thread_id.empty() && thread_id != last_thread_) {
+    // A chat was opened: its draft is the baseline the first typed `@` is compared with (not a typed change).
+    Close();
+    last_thread_ = thread_id;
+    last_text_ = chat_.draft.c_str();
+  }
   if (thread_id.empty() || !chat_.thread_is_group || !host_.MessagingIsReady()) {
     preload_.Drop();
     return;
@@ -118,7 +124,7 @@ void ChatMentionPicker::OnDraftChanged() {
   if (thread_id != last_thread_) {
     Close();
   }
-  const std::string before = thread_id == last_thread_ ? last_text_ : text;
+  const std::string before = MentionTextBefore(thread_id, last_thread_, last_text_, text);
   // Picks whose token was deleted go now (not an empty draft: a refused send clears it, then restores it).
   if (thread_id == last_thread_ && !text.empty()) {
     if (const auto it = recorded_.find(thread_id); it != recorded_.end()) {

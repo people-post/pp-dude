@@ -65,4 +65,18 @@ inline std::vector<AtAiRow> AtAiPickerRows(AtAiPickerChat chat, const std::strin
   return rows;
 }
 
+/**
+ * The draft as it was before this change, for TypedMentionTrigger. In the chat the picker last saw it is the last text.
+ * In another chat (the first change after one was opened, when no baseline was taken) the draft that came in is not
+ * something typed, so nothing is typed against it — except a lone "@", which can only be the first key typed into an
+ * empty composer (without this the first `@` of a newly opened chat opened nothing; the second one did).
+ */
+inline std::string MentionTextBefore(const std::string& thread_id, const std::string& last_thread,
+                                     const std::string& last_text, const std::string& text) {
+  if (thread_id == last_thread) {
+    return last_text;
+  }
+  return text == "@" ? std::string() : text;
+}
+
 } // namespace pbr
