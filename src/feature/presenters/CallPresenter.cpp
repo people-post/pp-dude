@@ -192,13 +192,11 @@ void CallPresenter::OnRingShown(const PendingCallInvite& invite) {
       !stranger_ring_.Follow(invite.call_id, invite.inviter_identity, invite.video_allowed)) {
     return;
   }
-  // Not in the ring's frame: the contact read and the listing (which redraws the chat list) come after it.
+  // Not in the ring's frame: the contact read comes after it. Nothing is made or listed for the chat here: it is made
+  // only when a line is written for the ring (FinishEndedRing), so a caller who hangs up leaves no chat.
   AppRuntime::PostUI(WhileAlive([this, call_id = invite.call_id]() {
     if (CallerIsStranger(call_id)) {
-      log().info << "ring from a stranger: its chat is listed call_id=" << call_id;
-      if (stranger_ports_.keep_chat_listed) {
-        stranger_ports_.keep_chat_listed(stranger_ring_.Find(call_id)->caller);
-      }
+      log().info << "ring from a stranger call_id=" << call_id;
     }
   }));
 }

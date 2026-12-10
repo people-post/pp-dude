@@ -1,5 +1,5 @@
-// A stranger's call counts like a message: its chat is listed when it rings (after the ring is up); a followed ring
-// that left leaves a line only on evidence. The ledger and the presenter's decisions, with no call stack behind them.
+// A stranger's call counts like a message: a ring alone makes and lists no chat; a followed ring
+// that left leaves a line (which makes and lists the chat) only on evidence. The ledger and the presenter's decisions, with no call stack behind them.
 #include "feature/presenters/CallPresenter.h"
 #include "feature/presenters/CallStrangerRing.h"
 
@@ -98,7 +98,6 @@ protected:
     };
     presenter_.BindPorts(ports_);
     StrangerCallPorts stranger;
-    stranger.keep_chat_listed = [this](const std::string& caller) { listed_.push_back(caller); };
     stranger.ring_timed_out = [this](const std::string&) -> std::function<bool()> {
       ++readers_made_;
       return [this]() {
@@ -132,28 +131,24 @@ protected:
   std::thread::id write_thread_;
   const std::thread::id ui_thread_ = std::this_thread::get_id();
   std::optional<Contact> contact_; // none: a stranger
-  std::vector<std::string> listed_;
   std::vector<StrangerRing> missed_;
 };
 
-TEST_F(CallStrangerRingPresenterTest, AStrangersRingListsItsChatOnceAndNotInTheRingsFrame) {
+TEST_F(CallStrangerRingPresenterTest, AStrangersRingMakesNothingAndReadsTheContactOnceOffTheRingsFrame) {
   presenter_.OnRingShown(Invite("c1"));
-  EXPECT_TRUE(listed_.empty()) << "nothing but the ledger's note while the ring's frame runs";
-  EXPECT_EQ(lookups_, 0);
+  EXPECT_EQ(lookups_, 0) << "nothing but the ledger's note while the ring's frame runs";
   RunPosted();
   presenter_.OnRingShown(Invite("c1")); // every refresh says it
   RunPosted();
-  ASSERT_EQ(listed_.size(), 1u);
-  EXPECT_EQ(listed_[0], kCaller);
+  EXPECT_TRUE(missed_.empty()) << "a ring alone writes no line (so it makes and lists no chat)";
   EXPECT_EQ(lookups_, 1) << "the contact is read once per ring, not per refresh";
 }
 
-TEST_F(CallStrangerRingPresenterTest, ASecondRingTakingTheScreenIsFollowedAndListedToo) {
+TEST_F(CallStrangerRingPresenterTest, ASecondRingTakingTheScreenIsFollowedToo) {
   presenter_.OnRingShown(Invite("c1", "account:one"));
   presenter_.OnRingShown(Invite("c2", "account:two"));
   RunPosted();
-  ASSERT_EQ(listed_.size(), 2u);
-  EXPECT_EQ(listed_[1], "account:two");
+  EXPECT_EQ(lookups_, 2);
   presenter_.ObserveStrangerRing("c2", "", "", ""); // c1 left with no sign
   EXPECT_EQ(readers_made_, 0) << "nothing of c1's end runs in the new ring's frame";
   RunPosted();
@@ -170,7 +165,6 @@ TEST_F(CallStrangerRingPresenterTest, AContactsRingChangesNothing) {
   timed_out_ = true;
   presenter_.ObserveStrangerRing("", "", "", "");
   RunPosted();
-  EXPECT_TRUE(listed_.empty());
   EXPECT_TRUE(missed_.empty());
   EXPECT_EQ(readers_made_, 0) << "a contact's ring end never reaches the store read";
   EXPECT_EQ(reads_, 0);
@@ -180,7 +174,6 @@ TEST_F(CallStrangerRingPresenterTest, AFailedContactLookupChangesNothing) {
   lookup_fails_ = true;
   presenter_.OnRingShown(Invite("c1"));
   RunPosted();
-  EXPECT_TRUE(listed_.empty());
 }
 
 TEST_F(CallStrangerRingPresenterTest, AGroupsRingChangesNothing) {
@@ -191,7 +184,6 @@ TEST_F(CallStrangerRingPresenterTest, AGroupsRingChangesNothing) {
   timed_out_ = true;
   presenter_.ObserveStrangerRing("", "", "", "");
   RunPosted();
-  EXPECT_TRUE(listed_.empty());
   EXPECT_TRUE(missed_.empty());
   EXPECT_EQ(readers_made_, 0);
 }
@@ -246,7 +238,6 @@ TEST_F(CallStrangerRingPresenterTest, AnAnsweredCallWritesNoLine) {
   RunPosted();
   EXPECT_EQ(reads_, 0);
   EXPECT_TRUE(missed_.empty());
-  EXPECT_EQ(listed_.size(), 1u) << "the chat was listed when it rang";
 }
 
 TEST_F(CallStrangerRingPresenterTest, ACallRefusedByThePolicyStaysTheBlockedCallsPath) {
@@ -261,7 +252,6 @@ TEST_F(CallStrangerRingPresenterTest, ACallRefusedByThePolicyStaysTheBlockedCall
   presenter_.OnInviteBlocked(blocked);
   RunPosted();
   EXPECT_EQ(recorded.size(), 1u);
-  EXPECT_TRUE(listed_.empty());
   timed_out_ = true;
   presenter_.ObserveStrangerRing("", "", "", "");
   RunPosted();

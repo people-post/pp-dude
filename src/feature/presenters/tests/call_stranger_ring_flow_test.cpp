@@ -1,5 +1,5 @@
 // A stranger's ring on the real call stack (as call_ui_never_detached_test drives it): what the presenter does through
-// Refresh — the chat listed after the ring was announced, and a line only on evidence — with the call store's sign
+// Refresh — a ring alone writes nothing, a line only on evidence — with the call store's sign
 // of a ring that ran out faked at the port.
 //
 // Media runs with its devices skipped (SetSkipDeviceOpenForTest): no microphone or camera is opened.
@@ -71,7 +71,6 @@ protected:
     presenter_->BindCallbacks(std::move(callbacks));
     presenter_->BindPorts(std::move(ports));
     StrangerCallPorts stranger;
-    stranger.keep_chat_listed = [this](const std::string&) { events_.push_back("listed"); };
     stranger.ring_timed_out = [this](const std::string&) -> std::function<bool()> {
       return [this]() { return timed_out_.load(); };
     };
@@ -144,7 +143,7 @@ protected:
     presenter_->Refresh();
     DrainUntil([&]() { return presenter_->Screen().kind == CallScreen::Kind::Ringing; });
     ASSERT_EQ(presenter_->Screen().kind, CallScreen::Kind::Ringing);
-    DrainUntil([&]() { return Count("listed") > 0 || contact_.has_value(); }, 500);
+    DrainUntil([]() { return false; }, 100); // the posted contact read
   }
 
   void CallerHangsUp(const std::string& call_id) {
@@ -170,14 +169,14 @@ protected:
   std::vector<std::string> events_;
 };
 
-TEST_F(CallStrangerRingFlowTest, AStrangersRingListsItsChatOnceAfterTheRingWasAnnounced) {
+TEST_F(CallStrangerRingFlowTest, AStrangersRingAloneWritesNothing) {
   ASSERT_NO_FATAL_FAILURE(RingUp("call:s1"));
   presenter_->Refresh();
   presenter_->Refresh();
   DrainUntil([]() { return false; }, 100);
   EXPECT_EQ(Count("ring notice"), 1);
-  ASSERT_EQ(Count("listed"), 1);
-  EXPECT_LT(IndexOf("ring notice"), IndexOf("listed")) << "the ring never waits for the listing";
+  EXPECT_EQ(Count("missed row"), 0);
+  EXPECT_EQ(Count("declined row"), 0);
 }
 
 TEST_F(CallStrangerRingFlowTest, DecliningLeavesOneDeclinedRow) {
@@ -228,7 +227,6 @@ TEST_F(CallStrangerRingFlowTest, AnAnsweredRingLeavesNoRow) {
   Settle();
   EXPECT_EQ(Count("missed row"), 0);
   EXPECT_EQ(Count("declined row"), 0);
-  EXPECT_EQ(Count("listed"), 1);
 }
 
 TEST_F(CallStrangerRingFlowTest, AContactsRingChangesNothing) {
@@ -240,7 +238,6 @@ TEST_F(CallStrangerRingFlowTest, AContactsRingChangesNothing) {
   ASSERT_NO_FATAL_FAILURE(CallerHangsUp("call:s6"));
   presenter_->Refresh();
   Settle();
-  EXPECT_EQ(Count("listed"), 0);
   EXPECT_EQ(Count("missed row"), 0);
   EXPECT_EQ(Count("ring notice"), 1) << "the ring itself is as before";
 }

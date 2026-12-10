@@ -1754,12 +1754,9 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   chat_->BindRefreshContact(MakeMessagingContactsPorts(messaging).refresh_contact);
   call_->BindCallPorts(MakeCallFunctionalPorts(*call_ui_, messaging, store_.IsInitialized() ? &store_ : nullptr));
   {
-    // A stranger's ring: its chat is listed when it rings (so the person can be added), and a ring that ran out here
-    // or that we declined leaves one display-only line in it.
+    // A stranger's ring that ran out here or that we declined leaves one display-only line in its chat, which makes
+    // and lists the chat; a ring alone (hung up, answered elsewhere) makes nothing.
     StrangerCallPorts stranger;
-    stranger.keep_chat_listed = [&messaging](const std::string& caller) {
-      KeepStrangerCallChatListed(messaging, caller);
-    };
     stranger.ring_timed_out = [this](const std::string& call_id) -> std::function<bool()> {
       // Prepared here on the UI thread, run on a worker: the call store's own row for us, on its own handle on
       // profile.db (as the Calls widget's read).

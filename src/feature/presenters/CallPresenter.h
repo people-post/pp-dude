@@ -249,8 +249,9 @@ public:
                        PendingNotificationTap::Clock::time_point now = PendingNotificationTap::Clock::now());
   /**
    * A 1:1 ring is on screen: followed by its call id, so a ring that takes
-   * the screen from another is followed too. Only the ledger's note is made here; who the caller is (a store read) and
-   * the chat's listing are posted to the UI queue, after the ring was shown and announced, never in the ring's frame.
+   * the screen from another is followed too. Only the ledger's note is made here; who the caller is (a store read) is
+   * posted to the UI queue, after the ring was shown and announced, never in the ring's frame. The caller's chat is not
+   * made or listed by a ring: only the missed / declined line does that.
    * A group's ring: nothing.
    */
   void OnRingShown(const PendingCallInvite& invite);

@@ -55,9 +55,13 @@ Roe<std::optional<std::string>> RecordMissedCallLine(IThreadStore& store, const 
  */
 bool RingRanOutHere(const pp::calls::ICallSessionStore& sessions, const std::string& call_id,
                     const std::string& local_identity);
-/** A stranger rings: its caller's chat (made if there is none) is shown in the chat list, with the Add / Block bar. */
-void KeepStrangerCallChatListed(ConversationsHub& hub, const std::string& caller);
-/** The ring ended unanswered: the line in the caller's chat, which is listed too; the list shows it as the preview. */
+/**
+ * The ring ended unanswered (declined here or ran out here): the caller's direct chat is made if there is none, the
+ * local line is written, and the chat is listed with the line as its preview. Nothing is made or listed before this
+ * (a ring that was cancelled or answered elsewhere writes no line, so it leaves no chat). Written once per call.
+ */
+void RecordMissedStrangerCall(IThreadStore& store, ContactsStore& contacts, InboxController& inbox,
+                              const std::string& caller, const MissedCall& missed);
 void RecordMissedStrangerCall(ConversationsHub& hub, const std::string& caller, const MissedCall& missed);
 
 } // namespace pbr

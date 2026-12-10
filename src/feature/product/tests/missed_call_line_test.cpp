@@ -6,9 +6,18 @@
 #include "conversation/PeerThreadLogic.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "common/ValueJson.h"
+#include "common/Utilities.h"
+#include "core/net/testing/MockOrgBackendClients.h"
+#include "core/people/ContactsStore.h"
+#include "core/people/DirectoryShadowCache.h"
+#include "messaging/PeerDisplayResolver.h"
+#include "messaging/hub/InboxController.h"
+#include "messaging/hub/PeerDisplaySources.h"
 
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -130,6 +139,82 @@ TEST(RingRanOutHereTest, OnlyAMissedRowOfOursIsASign) {
   EXPECT_FALSE(RingRanOutHere(sessions, "call:unknown", local));
   EXPECT_FALSE(RingRanOutHere(sessions, "", local));
   EXPECT_FALSE(RingRanOutHere(sessions, "call:ran-out", ""));
+}
+
+// The chat of a stranger's call is made and listed only when the local line is written (never when the ring appears).
+class StrangerCallChatTest : public ::testing::Test {
+protected:
+  void SetUp() override {
+    ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+    LocalizationService::Instance().SetPreferredLanguage("en");
+    data_dir_ = std::filesystem::temp_directory_path() / ("pp_stranger_chat_" + util::GenerateUuid());
+    std::filesystem::create_directories(data_dir_);
+    contacts_ = std::make_unique<ContactsStore>(data_dir_.string());
+    shadows_ = std::make_unique<DirectoryShadowCache>(directory_);
+    labels_ = std::make_unique<PeerDisplayResolver>(*contacts_, PeerDisplaySourcesFrom(*shadows_));
+    inbox_ = std::make_unique<InboxController>(store_, *contacts_, *labels_, shadows_.get());
+  }
+  void TearDown() override {
+    inbox_.reset();
+    labels_.reset();
+    shadows_.reset();
+    contacts_.reset();
+    std::filesystem::remove_all(data_dir_);
+  }
+
+  size_t ThreadCount() { return store_.ListThreads().value().size(); }
+  size_t ListedCount() {
+    const auto listed = inbox_->ListThreads();
+    return listed ? listed->size() : 0;
+  }
+  std::optional<Thread> TheThread() {
+    const auto all = store_.ListThreads().value();
+    return all.size() == 1 ? std::optional<Thread>(all[0]) : std::nullopt;
+  }
+
+  InMemoryConversationStore store_;
+  MockDirectoryClient directory_;
+  std::filesystem::path data_dir_;
+  std::unique_ptr<ContactsStore> contacts_;
+  std::unique_ptr<DirectoryShadowCache> shadows_;
+  std::unique_ptr<PeerDisplayResolver> labels_;
+  std::unique_ptr<InboxController> inbox_;
+};
+
+TEST_F(StrangerCallChatTest, ARingThatNeverWritesALineMakesNoChatAndListsNothing) {
+  // A caller who hangs up, or a call answered on another device: the presenter never reaches the writer.
+  EXPECT_EQ(ThreadCount(), 0u);
+  EXPECT_EQ(ListedCount(), 0u);
+}
+
+TEST_F(StrangerCallChatTest, ADeclinedOrRanOutCallMakesTheChatListsItAndHasTheOneLine) {
+  RecordMissedStrangerCall(store_, *contacts_, *inbox_, kCaller, Missed("call:1", false, /*declined=*/true));
+  const auto thread = TheThread();
+  ASSERT_TRUE(thread.has_value()) << "made when the line is written";
+  EXPECT_TRUE(thread->listed);
+  EXPECT_EQ(ListedCount(), 1u);
+  const auto rows = store_.GetMessages(thread->id).value();
+  ASSERT_EQ(rows.size(), 1u);
+  EXPECT_EQ(rows[0].id, MissedCallLineId("call:1"));
+  EXPECT_EQ(thread->unread_count, 0);
+}
+
+TEST_F(StrangerCallChatTest, TheSameCallToldTwiceKeepsOneLine) {
+  RecordMissedStrangerCall(store_, *contacts_, *inbox_, kCaller, Missed("call:1"));
+  RecordMissedStrangerCall(store_, *contacts_, *inbox_, kCaller, Missed("call:1"));
+  const auto thread = TheThread();
+  ASSERT_TRUE(thread.has_value());
+  EXPECT_EQ(store_.GetMessages(thread->id).value().size(), 1u);
+}
+
+// Add / Block live in the chat's bar and in the contact card, not on the ring: neither needs a chat before the person
+// acts. Opening the chat is the person's own action and lists it (InboxController::OpenThread).
+TEST_F(StrangerCallChatTest, OpeningAChatListsItWithoutAnyLine) {
+  auto thread = ResolveDirectThreadForPeer(store_, kCaller, "", "");
+  ASSERT_TRUE(thread);
+  EXPECT_EQ(ListedCount(), 0u) << "made unlisted";
+  ASSERT_TRUE(inbox_->OpenThread(*thread));
+  EXPECT_EQ(ListedCount(), 1u);
 }
 
 } // namespace

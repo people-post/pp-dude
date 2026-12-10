@@ -20,8 +20,6 @@ struct StrangerRing {
 
 /** What the app does for the chat of a stranger's ring (the app layer fills these from the messaging hub). */
 struct StrangerCallPorts {
-  /** The caller's direct chat is shown in the chat list (made if there is none). Never inside a ring's frame. */
-  std::function<void(const std::string& caller)> keep_chat_listed;
   /**
    * Prepared on the UI thread, run on a worker: whether the ring ran out here (the call store's row for us says
    * Missed). A caller who hung up first, a call another of our devices took, and a ring that just left the screen leave
@@ -33,8 +31,8 @@ struct StrangerCallPorts {
 };
 
 /**
- * A stranger's ring: its chat is listed when it rings (so the person can be added), and a ring that ended without
- * being answered here may leave a display-only line (CallPresenter decides on evidence). Pure: the presenter says what the call
+ * A stranger's ring: a ring that ended without being answered here may leave a display-only line, and that line makes
+ * and lists the chat (CallPresenter decides on evidence; a ring alone makes nothing). Pure: the presenter says what the call
  * surface shows each time it looks. A few rings at a time (a second ring may replace the first on screen).
  */
 class StrangerRingLedger {

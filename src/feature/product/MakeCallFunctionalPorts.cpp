@@ -138,35 +138,30 @@ bool RingRanOutHere(const pp::calls::ICallSessionStore& sessions, const std::str
   return row && row->has_value() && (*row)->state == CallParticipantState::Missed;
 }
 
-void KeepStrangerCallChatListed(ConversationsHub& hub, const std::string& caller) {
-  if (!hub.IsInitialized()) {
-    return;
-  }
-  auto resolved = ResolveSessionThread(hub.Store(), hub.Contacts(), caller, std::nullopt);
+void RecordMissedStrangerCall(IThreadStore& store, ContactsStore& contacts, InboxController& inbox,
+                              const std::string& caller, const MissedCall& missed) {
+  // The thread is made here, not when the ring appeared: a caller who hangs up leaves nothing behind.
+  auto resolved = ResolveSessionThread(store, contacts, caller, std::nullopt);
   if (!resolved || !*resolved) {
     return;
   }
-  hub.Inbox().KeepListed(**resolved);
-  hub.Inbox().NotifyThreadChanged();
+  const std::string thread = **resolved;
+  auto words = RecordMissedCallLine(store, thread, missed, util::NowUnixMs());
+  if (!words || !*words) {
+    return;
+  }
+  // As the blocked call's line: the list shows it, no unread, no badge, no sound (not OnInboundMessagePersisted).
+  // The line is the readable row that lists the chat.
+  inbox.KeepListed(thread);
+  (void)inbox.UpdatePreview(thread, **words);
+  inbox.NotifyThreadChanged();
 }
 
 void RecordMissedStrangerCall(ConversationsHub& hub, const std::string& caller, const MissedCall& missed) {
   if (!hub.IsInitialized()) {
     return;
   }
-  auto resolved = ResolveSessionThread(hub.Store(), hub.Contacts(), caller, std::nullopt);
-  if (!resolved || !*resolved) {
-    return;
-  }
-  const std::string thread = **resolved;
-  auto words = RecordMissedCallLine(hub.Store(), thread, missed, util::NowUnixMs());
-  if (!words || !*words) {
-    return;
-  }
-  // As the blocked call's line: the list shows it, no unread, no badge, no sound (not OnInboundMessagePersisted).
-  hub.Inbox().KeepListed(thread);
-  (void)hub.Inbox().UpdatePreview(thread, **words);
-  hub.Inbox().NotifyThreadChanged();
+  RecordMissedStrangerCall(hub.Store(), hub.Contacts(), hub.Inbox(), caller, missed);
 }
 
 CallFunctionalPorts MakeCallFunctionalPorts(CallUiBackend& backend, ConversationsHub& hub,
