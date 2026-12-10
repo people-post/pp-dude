@@ -490,6 +490,14 @@ void ProductMesh::SetLanDiscoveryAllowed(const bool allowed) {
   lan_gate_.SetAllowed(allowed);
 }
 
+void ProductMesh::SetLanAccountRegistered(const bool registered) {
+  lan_gate_.SetAccountRegistered(registered);
+}
+
+void ProductMesh::SetLanUserEnabled(const bool enabled) {
+  lan_gate_.SetUserEnabled(enabled);
+}
+
 void ProductMesh::AdvertiseOnLan(const std::string& peer_id, const int amp_udp_port) {
   lan_gate_.Advertise(peer_id, amp_udp_port);
 }

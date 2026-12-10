@@ -91,7 +91,7 @@
         </div>
         <p class="text group-head">{{i18n:settings.advanced.group.connection}}</p>
         <div class="group-card">
-          <div class="settings-toggle-row row group-row">
+          <div class="settings-toggle-row row group-row" data-class-settings-registering="profile_registered != 'yes'">
             <span class="group-row-body">
               <span class="group-row-label">
                 <span class="group-row-text">{{i18n:settings.network.lan_discovery}}</span>

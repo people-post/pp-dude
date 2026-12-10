@@ -222,7 +222,8 @@ void AccountGate::StartRestore() {
   }
   if (auto reset = ports_.reset_profile(); !reset) {
     restore_requested_ = false;
-    GateLog().warning << "Reset for a restore failed: " << reset.error().message;
+    GateLog().warning << "Reset for a restore failed" << " (category " << reset.error().category << ", code "
+                      << reset.error().code << ")";
     if (ports_.reset_failed) {
       ports_.reset_failed(reset.error());
     }

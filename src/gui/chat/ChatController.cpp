@@ -7234,7 +7234,8 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
           if (routed.error().message == kAgentBusyError) {
             QueueAgentSend(target_thread, trimmed, std::nullopt, false, /*already_confirmed=*/true);
           } else {
-            log().warning << "Send failed at the message router (RouteConfirmedSharedAi): " << routed.error().message;
+            log().warning << "Send failed at the message router (RouteConfirmedSharedAi)" << " (category "
+                          << routed.error().category << ", code " << routed.error().code << ")";
             UserFeedback::Fail(PaymentErrorUserMessage(routed.error()));
           }
           return;
@@ -7254,7 +7255,8 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
         QueueAgentSend(target_thread, trimmed, std::move(payload_copy), home_thread_was_empty);
         return;
       }
-      log().warning << "Send failed at the message router (MessageRouter::Route): " << routed.error().message;
+      log().warning << "Send failed at the message router (MessageRouter::Route)" << " (category "
+                    << routed.error().category << ", code " << routed.error().code << ")";
       UserFeedback::Fail(PaymentErrorUserMessage(routed.error()));
       DirtyChatChrome();
       SyncDisplayFromThread();

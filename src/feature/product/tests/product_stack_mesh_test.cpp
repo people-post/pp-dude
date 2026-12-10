@@ -129,7 +129,7 @@ protected:
     AppRuntime::Initialize(ProductRuntimeConfig());
     dir_ = std::filesystem::temp_directory_path() / ("pp_browser_product_stack_mesh_" + util::GenerateUuid());
     std::filesystem::create_directories(dir_);
-    stack_ = std::make_unique<ProductStack>();
+    stack_ = std::make_unique<ProductStack>(ProductStack::LanDiscoveryStart::Closed);
     stack_->Mesh().SetLanDiscoveryAllowed(false); // no multicast in a test: the LAN's start is held
   }
   void TearDown() override {

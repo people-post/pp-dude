@@ -81,7 +81,7 @@ protected:
   void SetUp() override {
     AppRuntime::Initialize(ProductRuntimeConfig());
     dir_ = std::filesystem::temp_directory_path() / ("pp_browser_product_stack_" + util::GenerateUuid());
-    stack_ = std::make_unique<ProductStack>();
+    stack_ = std::make_unique<ProductStack>(ProductStack::LanDiscoveryStart::Closed);
   }
   void TearDown() override {
     test::FreeLikeTheApp(stack_);
@@ -348,6 +348,26 @@ TEST_F(ProductStackProfileTest, LanDiscoveryIsClosedByDefaultAfterRegistration) 
   EXPECT_FALSE(stack_->Mesh().LanDiscoveryAllowed()) << "closed from the start";
   stack_->ApplyAccountNetworkGates(/*registered=*/true);
   EXPECT_FALSE(stack_->Mesh().LanDiscoveryAllowed()) << "registering does not start it";
+}
+
+// What the unlock paths do (Application::ApplyAccountNetworkGates): the stored switch first, then the account. Any
+// startup unlock (--pin, PP_BROWSER_PIN, the UI demo) ends there, so a stored "on" of a registered account opens it.
+TEST_F(ProductStackProfileTest, AStoredOnOpensLanDiscoveryOnceTheUnlockAppliesTheGates) {
+  stack_->SetLanDiscoveryEnabled(true);
+  stack_->ApplyAccountNetworkGates(true);
+  EXPECT_TRUE(stack_->Mesh().LanDiscoveryAllowed());
+  stack_->SetLanDiscoveryEnabled(true); // applied again by the next refresh: idempotent
+  stack_->ApplyAccountNetworkGates(true);
+  EXPECT_TRUE(stack_->Mesh().LanDiscoveryAllowed());
+}
+
+// The app's stack starts closed; a tool that does not run the app's account flow (the transport lab's probe) keeps
+// the gate open, as discovery behaved before the gate existed.
+TEST_F(ProductStackProfileTest, TheStartStateOfTheLanGateIsTheCallersChoice) {
+  EXPECT_FALSE(stack_->Mesh().LanDiscoveryAllowed()) << "the app's start";
+  auto probe = std::make_unique<ProductStack>(ProductStack::LanDiscoveryStart::Open);
+  EXPECT_TRUE(probe->Mesh().LanDiscoveryAllowed()) << "the probe's start";
+  test::FreeLikeTheApp(probe);
 }
 
 TEST_F(ProductStackProfileTest, TheSwitchOpensAndClosesLanDiscoveryForARegisteredAccount) {

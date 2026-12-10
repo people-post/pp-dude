@@ -51,7 +51,14 @@ namespace pbr {
  */
 class ProductStack : private HubLifecycleListener {
 public:
-  ProductStack();
+  /**
+   * The state LAN (mDNS) discovery's gate starts in. The app starts it Closed (its first multicast use raises the iOS
+   * local-network alert: it opens only for a registered account whose user turned the switch on). A tool that does not
+   * run the app's account flow (the transport lab's probe, a test of discovery itself) starts it Open: a discovery
+   * request runs at once, as it always did. Said by every caller, so none inherits one by accident.
+   */
+  enum class LanDiscoveryStart { Closed, Open };
+  explicit ProductStack(LanDiscoveryStart lan_discovery);
   /**
    * Closes the profile (messaging shut down while the participants are still alive), then messaging forgets the
    * session (its listener cleared) and the session its participants, before any of them goes.
@@ -146,7 +153,8 @@ public:
   /**
    * The user's "connect directly on the same Wi-Fi" switch (a profile preference, off unless the user turned it on).
    * LAN (mDNS) discovery runs only while it is on AND the account is registered (ApplyAccountNetworkGates): its first
-   * multicast use raises the system's local-network alert, so nothing starts it on its own. Any thread.
+   * multicast use raises the system's local-network alert, so nothing starts it on its own. Both are combined by the
+   * mesh's gate under one mutex (any thread, any order). Any thread.
    */
   void SetLanDiscoveryEnabled(bool enabled);
   BroadcastParticipant& Broadcast() { return broadcast_; }
@@ -207,10 +215,6 @@ private:
   ProductMesh mesh_;
   SessionMesh session_mesh_;
   std::atomic<bool> inbox_held_for_account_{false};
-  std::atomic<bool> account_registered_{false};
-  std::atomic<bool> lan_discovery_enabled_{false};
-  /** Opens the LAN discovery gate only when both the account and the user's switch say so. */
-  void ApplyLanDiscoveryGate();
   /** Puts `inbox_held_for_account_` on the live delivery host, if there is one. */
   void ApplyInboxHold();
   /** The registered participants (non-owning), in registration order: calls, broadcast, then any added later. */

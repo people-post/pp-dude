@@ -70,7 +70,8 @@ struct SettingsCommands {
   std::function<Roe<void>(int older_than_days)> clear_undelivered_older_than;
   std::function<void(bool try_upnp)> run_reachability_probe;
   /** The "connect directly on the same Wi-Fi" switch: saves the preference and opens or closes LAN discovery at once. */
-  std::function<void(bool enabled)> set_lan_discovery;
+  /** Saves the same-Wi-Fi switch and applies it; false when nothing was applied (the save failed, or turning it on without an account). */
+  std::function<bool(bool enabled)> set_lan_discovery;
   std::function<void()> try_upnp_port_mapping;
   /** Wipe profile data and reinit hub/secrets — app owns that lifecycle. */
   std::function<Roe<void>()> reset_active_profile;

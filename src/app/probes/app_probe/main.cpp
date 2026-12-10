@@ -262,7 +262,7 @@ const char* NoticeKindName(CallNotice::Kind kind) {
 class Probe {
 public:
   Probe() {
-    product_ = std::make_unique<ProductStack>();
+    product_ = std::make_unique<ProductStack>(ProductStack::LanDiscoveryStart::Open);
     product_->BindSecrets(secrets_);
     facade_ = std::make_unique<ConversationsFacade>(product_->Hub());
     product_->BindFacade(*facade_);

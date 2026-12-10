@@ -515,7 +515,7 @@ Application::Application() {
       log().warning << "config secrets not applied: " << applied.error().message;
     }
   });
-  product_ = std::make_unique<ProductStack>();
+  product_ = std::make_unique<ProductStack>(ProductStack::LanDiscoveryStart::Closed);
   messaging_ = &product_->Hub();
   product_->BindSecrets(*secrets_);
   messaging_facade_ = std::make_unique<ConversationsFacade>(*messaging_);
@@ -1016,6 +1016,11 @@ void Application::StartGraceTimer() {
 
 void Application::ApplyAccountNetworkGates(const bool registered) {
   if (product_) {
+    // The user's "connect directly on the same Wi-Fi" switch is read here, where every path that makes messaging
+    // ready ends up (the PIN page, the silent start, a startup unlock by --pin / PP_BROWSER_PIN / the UI demo, a
+    // reset). LAN discovery (the first multicast use raises iOS's local-network alert) opens only for a registered
+    // account whose switch is on; both calls are idempotent.
+    product_->SetLanDiscoveryEnabled(store_.IsInitialized() && store_.Snapshot().profile_prefs.lan_discovery_enabled);
     product_->ApplyAccountNetworkGates(registered);
   }
 }
@@ -1055,7 +1060,8 @@ void Application::StoreCarriedGuestKey() {
       },
   };
   if (auto stored = StoreBriefGuestKeyIfNone(store, key, identity->account_id); !stored) {
-    log().warning << "The AI key kept across the reset was not stored: " << stored.error().message;
+    log().warning << "The AI key kept across the reset was not stored" << " (category " << stored.error().category
+                  << ", code " << stored.error().code << ")";
   } else {
     log().info << "The AI key was kept across the reset";
   }
@@ -1407,19 +1413,33 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   settings_commands.try_upnp_port_mapping = [&facade]() { facade.TryUpnpPortMapping(); };
   settings_commands.reset_active_profile = [this]() { return ResetActiveProfile(); };
   // Me -> Advanced -> "Connect directly on the same Wi-Fi": saved now, and LAN discovery opens or closes at once (the
-  // system's local-network prompt appears because the user asked for it). Unregistered accounts start nothing either way.
-  settings_commands.set_lan_discovery = [this](const bool enabled) {
-    if (store_.IsInitialized()) {
-      ProfilePreferences prefs = store_.Snapshot().profile_prefs;
-      if (prefs.lan_discovery_enabled != enabled) {
-        prefs.lan_discovery_enabled = enabled;
-        prefs.schema_version = ProfilePreferences::kSchemaVersion;
-        (void)store_.SaveProfilePrefs(prefs);
+  // system's local-network prompt appears because the user asked for it). Only a registered account can turn it on
+  // (the row is greyed otherwise), so a stored "on" always comes from a registered user. False: nothing was applied
+  // (not saved, or not registered) and the switch stays as it was.
+  settings_commands.set_lan_discovery = [this](const bool enabled) -> bool {
+    if (!store_.IsInitialized()) {
+      return false;
+    }
+    if (enabled) {
+      const std::optional<LocalIdentity> identity = messaging_facade_ ? messaging_facade_->GetIdentity() : std::nullopt;
+      if (!identity || !identity->registered) {
+        return false;
+      }
+    }
+    ProfilePreferences prefs = store_.Snapshot().profile_prefs;
+    if (prefs.lan_discovery_enabled != enabled) {
+      prefs.lan_discovery_enabled = enabled;
+      prefs.schema_version = ProfilePreferences::kSchemaVersion;
+      if (auto saved = store_.SaveProfilePrefs(prefs); !saved) {
+        log().warning << "The same-Wi-Fi switch was not saved (category " << saved.error().category << ", code "
+                      << saved.error().code << ")";
+        return false;
       }
     }
     if (product_) {
       product_->SetLanDiscoveryEnabled(enabled);
     }
+    return true;
   };
   settings_commands.set_backend_switch_pending = [&facade](const bool pending) {
     facade.SetBackendSwitchPending(pending);
@@ -2205,7 +2225,8 @@ void Application::WireUnlockPinAndFlow() {
         ProfilePreferences prefs = store_.Snapshot().profile_prefs;
         prefs.pin_is_default = is_default;
         if (auto saved = store_.SaveProfilePrefs(prefs); !saved) {
-          log().warning << "The default-PIN flag was not saved: " << saved.error().message;
+          log().warning << "The default-PIN flag was not saved" << " (category " << saved.error().category << ", code "
+                        << saved.error().code << ")";
           return false;
         }
         return true;
@@ -2267,8 +2288,8 @@ void Application::WireUnlockPinAndFlow() {
         account_gate_->ClearRestoreRequest();
       }
     };
-    gate_complete.on_auto_complete_failed = [this](const std::string& message) {
-      log().warning << "The device's storage is not ready: " << message;
+    gate_complete.on_auto_complete_failed = [this](const std::string&) { // the text can name a path: not logged
+      log().warning << "The device's storage is not ready";
       if (account_gate_) {
         account_gate_->SetStorageFailed(true);
       }
@@ -2281,12 +2302,6 @@ void Application::WireUnlockPinAndFlow() {
   unlock_ports.messaging_initialized = [&messaging]() { return messaging.IsInitialized(); };
   unlock_ports.messaging_ready = [&messaging]() { return messaging.IsMessagingReady(); };
   unlock_ports.ensure_messaging_ready = [this, &messaging, &facade]() -> Roe<void> {
-    // LAN discovery (the first multicast use raises the system's "local network" alert) runs only when the user turned
-    // "Connect directly on the same Wi-Fi" on (off by default, also after registering) and the account is registered
-    // (ApplyAccountNetworkGates below). Only this waits: the rest of the mesh comes up now.
-    if (product_) {
-      product_->SetLanDiscoveryEnabled(store_.IsInitialized() && store_.Snapshot().profile_prefs.lan_discovery_enabled);
-    }
     // DEV/DESIGN-register-later.md: an identity that is not registered joins no mesh and asks the relays for no mail;
     // decided here, before messaging comes up (which brings the mesh up and starts the inbox polls). The vault is open.
     const std::optional<LocalIdentity> identity = facade.GetIdentity();

@@ -17,7 +17,7 @@
 
 namespace pbr {
 
-ProductStack::ProductStack()
+ProductStack::ProductStack(const LanDiscoveryStart lan_discovery)
     : session_mesh_(mesh_, *this, [this]() { return Participants(); }),
       hub_(std::make_unique<ConversationsHub>(runtimes_)),
       calls_(mesh_, *this),
@@ -54,7 +54,9 @@ ProductStack::ProductStack()
   AddParticipant(calls_);
   AddParticipant(broadcast_);
   hub_->SetLifecycleListener(this);
-  mesh_.SetLanDiscoveryAllowed(false); // closed until the user's switch is on for a registered account
+  if (lan_discovery == LanDiscoveryStart::Closed) {
+    mesh_.SetLanDiscoveryAllowed(false); // closed until the user's switch is on for a registered account
+  }
 }
 
 ProductStack::~ProductStack() {
@@ -229,17 +231,11 @@ void ProductStack::ApplyAccountNetworkGates(const bool registered) {
   session_mesh_.SetMeshAllowed(registered);
   inbox_held_for_account_.store(!registered);
   ApplyInboxHold();
-  account_registered_.store(registered);
-  ApplyLanDiscoveryGate();
+  mesh_.SetLanAccountRegistered(registered);
 }
 
 void ProductStack::SetLanDiscoveryEnabled(const bool enabled) {
-  lan_discovery_enabled_.store(enabled);
-  ApplyLanDiscoveryGate();
-}
-
-void ProductStack::ApplyLanDiscoveryGate() {
-  mesh_.SetLanDiscoveryAllowed(account_registered_.load() && lan_discovery_enabled_.load());
+  mesh_.SetLanUserEnabled(enabled);
 }
 
 void ProductStack::ApplyInboxHold() {

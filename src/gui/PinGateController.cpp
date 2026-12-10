@@ -700,7 +700,8 @@ void PinGateController::OnForkConfirm() {
   const ForkChoice choice = std::exchange(pending_fork_choice_, ForkChoice::None);
   if (gate_complete_.reset_leftover) {
     if (auto reset = gate_complete_.reset_leftover(); !reset) {
-      GateLog().warning << "Clearing the old data failed: " << reset.error().message;
+      GateLog().warning << "Clearing the old data failed" << " (category " << reset.error().category << ", code "
+                        << reset.error().code << ")";
       ShowIdentityFork(IdentityForkMode::Leftover);
       pin_state_.error = UserFeedback::UserMessage(reset.error()).c_str();
       ApplyPinGate();

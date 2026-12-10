@@ -2595,10 +2595,14 @@ void SettingsController::ToggleStayConnected() {
 }
 
 void SettingsController::ToggleLanDiscovery() {
-  bindings_.lan_discovery = bindings_.lan_discovery == "on" ? "off" : "on";
-  if (commands_.set_lan_discovery) {
-    commands_.set_lan_discovery(bindings_.lan_discovery == "on"); // the system's local-network prompt follows this tap
+  if (bindings_.profile_registered != "yes") {
+    return; // the row is greyed until there is an account: its prompt must not come up during account setup
   }
+  const bool enabled = bindings_.lan_discovery != "on";
+  if (commands_.set_lan_discovery && !commands_.set_lan_discovery(enabled)) { // the system's prompt follows this tap
+    return;                                                                   // not saved: the switch stays as it was
+  }
+  bindings_.lan_discovery = enabled ? "on" : "off";
   PullBindingsToUiState();
   MarkSectionDirty("profile", /*show_toast=*/false);
   DirtyAll();

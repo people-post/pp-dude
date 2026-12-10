@@ -38,13 +38,24 @@ public:
   /** The app's word: discovery may run (true) or not (false). Starts a held request when it opens, stops a running one when it closes. */
   void SetAllowed(const bool allowed) {
     std::unique_lock<std::mutex> lock(mu_);
-    allowed_ = allowed;
-    if (!allowed && started_) {
-      started_ = false;
-      stop_due_ = true; // the request stays: opening again starts it again
-      advertisement_due_ = advertisement_.has_value();
-    }
-    Run(lock);
+    ApplyAllowedLocked(allowed, lock);
+  }
+
+  /**
+   * The two inputs an app has: the account is registered, and the user's switch is on. The gate is open only while
+   * both are true; the combination is made and applied under the gate's one mutex, so calls from two threads (the
+   * settings switch, the unlock path) can never leave the gate disagreeing with the last values of both. Use these two
+   * instead of SetAllowed (a later call of either replaces what SetAllowed said). Both start false.
+   */
+  void SetAccountRegistered(const bool registered) {
+    std::unique_lock<std::mutex> lock(mu_);
+    registered_ = registered;
+    ApplyAllowedLocked(registered_ && enabled_, lock);
+  }
+  void SetUserEnabled(const bool enabled) {
+    std::unique_lock<std::mutex> lock(mu_);
+    enabled_ = enabled;
+    ApplyAllowedLocked(registered_ && enabled_, lock);
   }
 
   /** Start discovery with `start` (run now when allowed, else held). Replaces an earlier request. */
@@ -83,6 +94,16 @@ public:
   }
 
 private:
+  void ApplyAllowedLocked(const bool allowed, std::unique_lock<std::mutex>& lock) {
+    allowed_ = allowed;
+    if (!allowed && started_) {
+      started_ = false;
+      stop_due_ = true; // the request stays: opening again starts it again
+      advertisement_due_ = advertisement_.has_value();
+    }
+    Run(lock);
+  }
+
   void CancelLocked() {
     if (started_) {
       stop_due_ = true; // after a start that is still running returns, if it is
@@ -135,6 +156,8 @@ private:
   Ops ops_;
   mutable std::mutex mu_;
   bool allowed_ = true;
+  bool registered_ = false; // SetAccountRegistered
+  bool enabled_ = false;    // SetUserEnabled
   bool started_ = false;
   bool running_ = false;
   bool stop_due_ = false;
