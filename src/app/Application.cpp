@@ -20,16 +20,16 @@
 #include "foundation/platform/PlatformAppBadge.h"
 #include "foundation/platform/PlatformUserHints.h"
 #include "core/types/Localized.h"
-#include "core/net/BriefGuestLlmClient.h"
+#include "core/net/BackendGuestLlmClient.h"
 #include "core/net/HttpClient.h"
-#include "core/net/BriefLlmKeyRenewal.h"
+#include "core/net/BackendLlmKeyRenewal.h"
 
 #include "foundation/data/ConfigSecretsStore.h"
 #include "gui/onboarding/OnboardingController.h"
 #include "gui/AccountGate.h"
 #include "gui/DefaultPinMarker.h"
 #include "gui/GuestKeyCarry.h"
-#include "core/net/BriefLlmKeyRenewal.h"
+#include "core/net/BackendLlmKeyRenewal.h"
 #include "foundation/platform/os/OsThreadStackDump.h"
 #include "foundation/platform/PlatformShare.h"
 #include "foundation/platform/PlatformShareImage.h"
@@ -188,7 +188,7 @@
 #include "TextLoupeRenderer.h"
 #include "FontEngineInterfaceHarfBuzz.h"
 
-#ifdef PPBROWSER_ENABLE_DEBUGGER
+#ifdef PP_ENABLE_DEBUGGER
 #include <ui/Debugger.h>
 #endif
 
@@ -202,8 +202,8 @@ namespace pbr {
 namespace {
 
 /** The Brief key store over the facade: every write is one modify under the identity store's lock. */
-BriefLlmKeyStore MakeBriefLlmKeyStore(ConversationsFacade& facade, BriefLlmTokenRenewal& token) {
-  return BriefLlmKeyStore{
+BackendLlmKeyStore MakeBriefLlmKeyStore(ConversationsFacade& facade, BriefLlmTokenRenewal& token) {
+  return BackendLlmKeyStore{
       .get = [&facade]() { return facade.GetIdentity(); },
       .modify = [&facade](const std::function<bool(LocalIdentity&)>& change) -> Roe<void> {
         if (auto changed = facade.ModifyLocalIdentity(change); !changed) {
@@ -211,13 +211,13 @@ BriefLlmKeyStore MakeBriefLlmKeyStore(ConversationsFacade& facade, BriefLlmToken
         }
         return {};
       },
-      .mint = [](const std::string& llm_base_url) { return MintBriefGuestLlmKey(llm_base_url); },
+      .mint = [](const std::string& llm_base_url) { return MintBackendGuestLlmKey(llm_base_url); },
       .renew_token = [&facade, &token]() -> Roe<std::string> {
         if (auto renewed = token.Renew(); !renewed) {
           return renewed.error();
         }
         const std::optional<LocalIdentity> identity = facade.GetIdentity();
-        return identity ? identity->brief_llm_api_key.Reveal() : std::string();
+        return identity ? identity->backend_llm_api_key.Reveal() : std::string();
       },
   };
 }
@@ -1026,7 +1026,7 @@ void Application::StartGraceTimer() {
 void Application::ApplyAccountNetworkGates(const bool registered) {
   if (product_) {
     // The user's "connect directly on the same Wi-Fi" switch is read here, where every path that makes messaging
-    // ready ends up (the PIN page, the silent start, a startup unlock by --pin / PP_BROWSER_PIN / the UI demo, a
+    // ready ends up (the PIN page, the silent start, a startup unlock by --pin / PP_PIN / the UI demo, a
     // reset). LAN discovery (the first multicast use raises iOS's local-network alert) opens only for a registered
     // account whose switch is on; both calls are idempotent.
     product_->SetLanDiscoveryEnabled(store_.IsInitialized() && store_.Snapshot().profile_prefs.lan_discovery_enabled);
@@ -1059,7 +1059,7 @@ void Application::StoreCarriedGuestKey() {
   if (!CarriedKeyFitsIdentity(identity)) {
     return;
   }
-  const BriefLlmKeyStore store{
+  const BackendLlmKeyStore store{
       .get = [&facade]() { return facade.GetIdentity(); },
       .modify = [&facade](const std::function<bool(LocalIdentity&)>& change) -> Roe<void> {
         if (auto changed = facade.ModifyLocalIdentity(change); !changed) {
@@ -1068,7 +1068,7 @@ void Application::StoreCarriedGuestKey() {
         return {};
       },
   };
-  if (auto stored = StoreBriefGuestKeyIfNone(store, key, identity->account_id); !stored) {
+  if (auto stored = StoreBackendGuestKeyIfNone(store, key, identity->account_id); !stored) {
     log().warning << "The AI key kept across the reset was not stored" << " (category " << stored.error().category
                   << ", code " << stored.error().code << ")";
   } else {
@@ -1182,7 +1182,7 @@ bool Application::InitializeUiHost(const char* window_title, int window_width, i
   RegisterScanPreviewElement();
   RegisterAvatarCropElement();
 
-#ifdef PPBROWSER_ENABLE_DEBUGGER
+#ifdef PP_ENABLE_DEBUGGER
   ui::Debugger::Initialise(ui::CreateContext("debugger", ui::Vector2i(0, 0)));
 #endif
 
@@ -2721,7 +2721,7 @@ void Application::WireAgentAndConfig() {
     // new key once no turn runs.
     ConversationsFacade& facade = *messaging_facade_;
     BriefLlmTokenRenewal& token = product_->BriefLlmToken();
-    const BriefLlmKeyStore key_store = MakeBriefLlmKeyStore(facade, token);
+    const BackendLlmKeyStore key_store = MakeBriefLlmKeyStore(facade, token);
     // The renewal shares the Brief key run with the unlock's guest-key mint (ChatController::BriefKeyRun): while that
     // mint is in flight the turn waits for its key (stored, then reused) rather than minting a second one.
     agent_sessions_->SetBriefKeyPorts(BriefKeyPorts{
@@ -2729,13 +2729,13 @@ void Application::WireAgentAndConfig() {
                      const std::string& rejected, const std::string& llm_base_url,
                      const std::atomic<bool>& cancelled) -> Roe<BriefKeyRenewal> {
           // A stopped turn (Stop, profile reset, quit: StopTurnsAndWait / ~AgentSessions cancel it) gives up waiting
-          // for another run's mint within a slice. A mint of its own (RenewBriefLlmKey) is not interrupted: it runs to
+          // for another run's mint within a slice. A mint of its own (RenewBackendLlmKey) is not interrupted: it runs to
           // its HTTP limit (30 s), as before the run was shared.
           const std::chrono::milliseconds wait =
               AppRuntime::CurrentlyOnUI() ? std::chrono::milliseconds(0) : kBriefKeyMintWait;
           auto waited = RunSharedBriefKeyRenewal(
               *run, wait, [&cancelled]() { return cancelled.load(); },
-              [&]() { return RenewBriefLlmKey(key_store, rejected, llm_base_url); },
+              [&]() { return RenewBackendLlmKey(key_store, rejected, llm_base_url); },
               [this]() { AppRuntime::PostUI([this] { chat_->RetryBriefKeyMint(); }); });
           if (!waited) {
             return Error("Brief key renewal stopped: the turn was cancelled");
@@ -2748,12 +2748,12 @@ void Application::WireAgentAndConfig() {
         },
         .commit =
             [this, key_store](const std::string& rejected) {
-              if (auto committed = CommitBriefLlmKey(key_store, rejected); !committed) {
+              if (auto committed = CommitBackendLlmKey(key_store, rejected); !committed) {
                 log().warning << "Brief LLM key: the refused key was not dropped: " << committed.error().message;
               }
               AppRuntime::PostUI([this] { chat_->ReloadAgentConfigWhenIdle(); });
             },
-        .stored_key = [key_store]() { return StoredBriefLlmKey(key_store); },
+        .stored_key = [key_store]() { return StoredBackendLlmKey(key_store); },
     });
     // The org's relay renewed the Brief LLM token (before it expired, or Me asked): the sessions take the new one.
     token.SetOnRenewed([this]() { AppRuntime::PostUI([this] { chat_->ReloadAgentConfigWhenIdle(); }); });
@@ -3301,7 +3301,7 @@ void Application::WireHubCallbacks() {
     }
   };
   messaging.SetOnMessagingReady(on_ready);
-  // A bootstrap unlock (--pin, PP_BROWSER_PIN, a compiled-in dev PIN, a restore) made messaging ready before this
+  // A bootstrap unlock (--pin, PP_PIN, a compiled-in dev PIN, a restore) made messaging ready before this
   // callback existed, and its gate never shows a page: the account state is decided here, once the pages exist.
   if (messaging.IsMessagingReady()) {
     AppRuntime::PostUI([this]() { RefreshAccountState(); });
@@ -3973,7 +3973,7 @@ void Application::Shutdown() {
     {
       StartupPhase phase("Shutdown::RmlUi");
       ui::RemoveContext("main");
-#ifdef PPBROWSER_ENABLE_DEBUGGER
+#ifdef PP_ENABLE_DEBUGGER
       ui::Debugger::Shutdown();
 #endif
       ui::Shutdown();

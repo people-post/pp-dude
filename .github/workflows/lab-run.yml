@@ -125,7 +125,7 @@ jobs:
       - name: Build the probe and pp-node
         run: |
           mkdir -p "$PP_LOCAL_BUILD_DIR" "$CCACHE_DIR"
-          # Debug: only a Debug desktop build reads PP_BROWSER_CA_BUNDLE, the lab CA its TLS relays need
+          # Debug: only a Debug desktop build reads PP_CA_BUNDLE, the lab CA its TLS relays need
           # (docs/ops/TEST_STRATEGY.md § Two relays); a Release probe fails every scenario on them. A build dir
           # left in another type is configured again.
           if ! grep -qx 'CMAKE_BUILD_TYPE:STRING=Debug' "$PP_LOCAL_BUILD_DIR/CMakeCache.txt" 2>/dev/null; then

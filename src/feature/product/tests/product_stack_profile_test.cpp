@@ -354,7 +354,7 @@ TEST_F(ProductStackProfileTest, LanDiscoveryIsClosedByDefaultAfterRegistration) 
 }
 
 // What the unlock paths do (Application::ApplyAccountNetworkGates): the stored switch first, then the account. Any
-// startup unlock (--pin, PP_BROWSER_PIN, the UI demo) ends there, so a stored "on" of a registered account opens it.
+// startup unlock (--pin, PP_PIN, the UI demo) ends there, so a stored "on" of a registered account opens it.
 TEST_F(ProductStackProfileTest, AStoredOnOpensLanDiscoveryOnceTheUnlockAppliesTheGates) {
   stack_->SetLanDiscoveryEnabled(true);
   stack_->ApplyAccountNetworkGates(true);

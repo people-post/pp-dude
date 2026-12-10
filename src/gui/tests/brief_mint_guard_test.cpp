@@ -13,8 +13,8 @@ LocalIdentity Identity(const bool registered, const std::string& registered_key,
   LocalIdentity identity;
   identity.registered = registered;
   identity.account_id = registered ? "account:test" : "account:fresh";
-  identity.brief_llm_api_key = SecretText(registered_key);
-  identity.brief_llm_guest_api_key = SecretText(guest_key);
+  identity.backend_llm_api_key = SecretText(registered_key);
+  identity.backend_llm_guest_api_key = SecretText(guest_key);
   return identity;
 }
 

@@ -132,8 +132,8 @@ class User:
             cmd = [self.lab.probe] + argv
         env = None
         if self.relays:
-            # The TLS relays' certificate is the lab CA's: the system's bundle plus that CA (PP_BROWSER_CA_BUNDLE).
-            env = dict(os.environ, PP_BROWSER_CA_BUNDLE=os.path.join(self.lab.tls_dir, "bundle.pem"))
+            # The TLS relays' certificate is the lab CA's: the system's bundle plus that CA (PP_CA_BUNDLE).
+            env = dict(os.environ, PP_CA_BUNDLE=os.path.join(self.lab.tls_dir, "bundle.pem"))
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.DEVNULL, text=True, bufsize=1, env=env)
         threading.Thread(target=self._read, daemon=True).start()

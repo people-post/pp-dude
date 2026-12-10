@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# The old environment names (cpp-source-layout CS011), read for one release.
-if [[ -z "${PP_VERSION:-}" && -n "${PP_BROWSER_VERSION:-}" ]]; then export PP_VERSION="${PP_BROWSER_VERSION}"; fi
-if [[ -z "${PP_RELEASE_VERSION:-}" && -n "${PP_BROWSER_RELEASE_VERSION:-}" ]]; then
-  export PP_RELEASE_VERSION="${PP_BROWSER_RELEASE_VERSION}"
-fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ANDROID_DIR="${ROOT}/android"

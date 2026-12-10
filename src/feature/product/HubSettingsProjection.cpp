@@ -25,7 +25,7 @@ HubSettings HubSettingsFrom(const AppConfig& config, const ProfilePreferences& p
   settings.registration = config.registration;
   const BackendTable table = ActiveBackendTable();
   // The other relays a new profile's list starts with are the backend's seeds (profile-model PM006, PM011): a custom
-  // backend's `relay.extra_base_urls`, none for a built-in one. Under PP_BROWSER_ORIGIN (a developer's own backend) the
+  // backend's `relay.extra_base_urls`, none for a built-in one. Under PP_ORIGIN (a developer's own backend) the
   // file's still seed it.
   settings.relay_extra_base_urls = table.seed_relays;
   if (settings.relay_extra_base_urls.empty() && OriginEnvOverrideActive()) {
@@ -41,13 +41,13 @@ HubSettings HubSettingsFrom(const AppConfig& config, const ProfilePreferences& p
   settings.system_device_name = StartupSystemDeviceName();
   settings.developer_relays = kDeveloperRelaysAllowed;
   // MR008 item 4: first use of the org's relay only in developer builds, or on the compiled backend of a build that
-  // ships no PeerId for it (dogfood); never a release build's custom backend or PP_BROWSER_ORIGIN.
+  // ships no PeerId for it (dogfood); never a release build's custom backend or PP_ORIGIN.
   settings.org_first_use = OrgRelayFirstUseAllowed(kDeveloperRelaysAllowed,
                                                    !OriginEnvOverrideActive() && ActiveBackend() != BackendEnv::Custom);
   // SIGNED_FORMATS § 3.5: the build's relay id for its backend (a placeholder fails closed) and its certificate, the
   // floor the pins start from — only for the relay the build names (not a custom backend's).
   settings.org_relay_pending = IsPendingRelayId(config.relay.relay_id);
-  if (const OrgRelayIdentity built = BriefOrgRelayIdentity();
+  if (const OrgRelayIdentity built = BackendOrgRelayIdentity();
       !built.relay_id.empty() && built.relay_id == config.relay.relay_id) {
     settings.org_relay_certificate_b64 = built.certificate_b64;
   }

@@ -16,16 +16,16 @@ namespace pbr {
  * carried copy is dropped.
  */
 inline std::optional<SecretText> GuestKeyToCarry(const std::optional<LocalIdentity>& identity) {
-  if (!identity || !identity->brief_llm_api_key.empty() || identity->brief_llm_guest_api_key.empty()) {
+  if (!identity || !identity->backend_llm_api_key.empty() || identity->backend_llm_guest_api_key.empty()) {
     return std::nullopt;
   }
-  return identity->brief_llm_guest_api_key;
+  return identity->backend_llm_guest_api_key;
 }
 
 /** True when `carried` goes into the (new) identity: it exists, is not registered, and holds no key of its own. */
 inline bool CarriedKeyFitsIdentity(const std::optional<LocalIdentity>& new_identity) {
-  return new_identity && !new_identity->registered && new_identity->brief_llm_api_key.empty() &&
-         new_identity->brief_llm_guest_api_key.empty();
+  return new_identity && !new_identity->registered && new_identity->backend_llm_api_key.empty() &&
+         new_identity->backend_llm_guest_api_key.empty();
 }
 
 } // namespace pbr

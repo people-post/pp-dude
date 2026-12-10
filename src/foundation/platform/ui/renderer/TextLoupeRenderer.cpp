@@ -4,7 +4,7 @@
 #include <ui/render/Renderer_GL3.h>
 
 #if defined(UI_GL_ES3)
-#define LOUPE_SHADER_HEADER PP_BROWSER_SHADER_HEADER_GLES
+#define LOUPE_SHADER_HEADER PP_UI_SHADER_HEADER_GLES
 #if defined(__APPLE__) && TARGET_OS_IPHONE
 #include <OpenGLES/ES3/gl.h>
 #else

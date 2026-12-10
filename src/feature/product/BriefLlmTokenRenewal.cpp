@@ -36,7 +36,7 @@ Roe<void> BriefLlmTokenRenewal::Renew() {
   if (!identity) {
     return identity.error();
   }
-  if (identity->brief_llm_api_key.empty()) {
+  if (identity->backend_llm_api_key.empty()) {
     return AppError::Auth(Err::Auth::NotRegistered, "No Brief LLM token yet")
         .WithUser(Localized("chat.hint.brief_register"));
   }
@@ -44,7 +44,7 @@ Roe<void> BriefLlmTokenRenewal::Renew() {
   if (!registry) {
     return AppError::Config(Err::Config::Invalid, "The org's relay is not one of ours: no Brief LLM token to renew");
   }
-  auto renewed = RenewBriefLlmTokenWithIdentity(*registry, *store);
+  auto renewed = RenewBackendLlmTokenWithIdentity(*registry, *store);
   if (!renewed) {
     return renewed.error();
   }
@@ -65,11 +65,11 @@ void BriefLlmTokenRenewal::SetOnRenewed(std::function<void()> callback) {
 }
 
 std::shared_ptr<IRegistrationClient> BriefLlmTokenRenewal::Registry() const {
-  if (std::shared_ptr<IRegistrationClient> preferred = relays_.Registration(); preferred->TakesBriefLlmKey()) {
+  if (std::shared_ptr<IRegistrationClient> preferred = relays_.Registration(); preferred->TakesBackendLlmKey()) {
     return preferred;
   }
   for (const BackendClientSet::OurRelay& relay : relays_.Clients().OurRelays()) {
-    if (relay.registration && relay.registration->TakesBriefLlmKey()) {
+    if (relay.registration && relay.registration->TakesBackendLlmKey()) {
       return relay.registration;
     }
   }
@@ -106,7 +106,7 @@ void BriefLlmTokenRenewal::RenewSoon() {
     return;
   }
   auto identity = store->Get();
-  if (!identity || !BriefLlmTokenRenewDue(*identity, now_ms)) {
+  if (!identity || !BackendLlmTokenRenewDue(*identity, now_ms)) {
     return;
   }
   if (renewing_.exchange(true)) {

@@ -524,7 +524,7 @@ jobs:
           key: ${{ steps.ccache-restore.outputs.cache-primary-key }}
 
   # Downloadable Linux build of every main push (no tests: the build job runs them). Packaged
-  # layout (bin/ + share/pp-browser/assets); no backend URL is compiled in, set PP_BROWSER_ORIGIN at run time.
+  # layout (bin/ + share/pp-browser/assets); no backend URL is compiled in, set PP_ORIGIN at run time.
   linux-package:
     if: github.event_name == 'push'
     timeout-minutes: 60

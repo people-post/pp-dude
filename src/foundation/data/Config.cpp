@@ -23,7 +23,7 @@ namespace pbr {
 
 namespace {
 
-// Prod / staging / dev (and PP_BROWSER_ORIGIN) replace the saved backend URLs with the active table's; the saved
+// Prod / staging / dev (and PP_ORIGIN) replace the saved backend URLs with the active table's; the saved
 // values are kept so a save does not overwrite the custom URLs. A custom LLM endpoint is left alone. The promoted MCP is
 // the user's: it is never replaced here (#744), the table only seeds it (LoadFromFile).
 void ApplyBackendOverride(AppConfig& config, const BackendTable& table) {

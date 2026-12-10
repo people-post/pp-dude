@@ -1,6 +1,7 @@
 #include "foundation/data/Config.h"
 #include "foundation/data/LlmPreset.h"
 #include "core/product/DeploymentProfile.h"
+#include "core/base/testing/ScopedEnv.h"
 
 #include <cstdlib>
 #include <iterator>
@@ -11,31 +12,14 @@
 
 namespace {
 
+/** PP_ORIGIN set to `value` (nullptr: unset) for the scope; its former name PP_BROWSER_ORIGIN, still read, unset. */
 class ScopedOrigin {
 public:
-  explicit ScopedOrigin(const char* value) {
-    if (const char* old = std::getenv("PP_BROWSER_ORIGIN")) {
-      had_ = true;
-      old_ = old;
-    }
-    set(value);
-  }
-  ~ScopedOrigin() { set(had_ ? old_.c_str() : nullptr); }
+  explicit ScopedOrigin(const char* value) : origin_("PP_ORIGIN", value) {}
 
 private:
-  static void set(const char* value) {
-#ifdef _WIN32
-    _putenv_s("PP_BROWSER_ORIGIN", value ? value : "");
-#else
-    if (value) {
-      setenv("PP_BROWSER_ORIGIN", value, 1);
-    } else {
-      unsetenv("PP_BROWSER_ORIGIN");
-    }
-#endif
-  }
-  bool had_ = false;
-  std::string old_;
+  pp::core::test::ScopedEnv old_origin_{"PP_BROWSER_ORIGIN", nullptr};
+  pp::core::test::ScopedEnv origin_;
 };
 
 std::string WriteConfig(const char* name, const std::string& body) {
@@ -79,7 +63,7 @@ TEST(ConfigOriginTest, SavedUrlsWinOverCompiledDefaultWhenEnvUnset) {
   auto loaded = pbr::Config::LoadFromFile(path);
   ASSERT_TRUE(static_cast<bool>(loaded));
   // The brief preset always derives its LLM URL from the origin; the other endpoints keep saved values.
-  EXPECT_EQ(loaded->llm.base_url, pp::core::BriefLlmBaseUrl());
+  EXPECT_EQ(loaded->llm.base_url, pp::core::BackendLlmBaseUrl());
   EXPECT_EQ(loaded->relay.base_url, "https://saved.example.test/api/relay");
   EXPECT_EQ(loaded->promoted_mcp.url, "https://saved.example.test/mcp");
   std::filesystem::remove(path);
@@ -139,8 +123,8 @@ TEST(ConfigBackendTest, ProdIgnoresSavedUrlsButKeepsThemForSave) {
   const std::string path = WriteConfig("pp_browser_config_backend_prod.json", kBackendProdConfig);
   auto loaded = pbr::Config::LoadFromFile(path);
   ASSERT_TRUE(static_cast<bool>(loaded));
-  EXPECT_EQ(loaded->relay.base_url, pp::core::BriefRelayBaseUrl());
-  EXPECT_EQ(loaded->registration.base_url, pp::core::BriefRelayBaseUrl());
+  EXPECT_EQ(loaded->relay.base_url, pp::core::BackendRelayBaseUrl());
+  EXPECT_EQ(loaded->registration.base_url, pp::core::BackendRelayBaseUrl());
   EXPECT_TRUE(loaded->backend.has_saved_urls);
   EXPECT_EQ(loaded->backend.saved_relay.base_url, "https://custom.example.test/api/relay");
 
@@ -272,7 +256,7 @@ TEST(ConfigBackendTest, ReloadAfterChoosingAnotherBackendKeepsTheLatchedOne) {
   EXPECT_EQ(pp::core::ActiveBackend(),
             pp::core::ResolveLatchedBackend(pbr::BackendEnv::Prod, pp::core::BuildCompiledOrigins()))
       << "this run keeps its backend";
-  EXPECT_EQ(loaded->relay.base_url, pp::core::BriefRelayBaseUrl());
+  EXPECT_EQ(loaded->relay.base_url, pp::core::BackendRelayBaseUrl());
   std::filesystem::remove(path);
   std::filesystem::remove(switched);
   pp::core::ResetActiveBackendForTest();

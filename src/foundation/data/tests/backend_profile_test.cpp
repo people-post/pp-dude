@@ -17,16 +17,22 @@ std::string UniquePath(const char* prefix) {
   return (std::filesystem::temp_directory_path() / (std::string(prefix) + std::to_string(now))).string();
 }
 
-void SetOriginEnv(const char* value) {
+void SetEnv(const char* name, const char* value) {
 #ifdef _WIN32
-  _putenv_s("PP_BROWSER_ORIGIN", value ? value : "");
+  _putenv_s(name, value ? value : "");
 #else
   if (value) {
-    setenv("PP_BROWSER_ORIGIN", value, 1);
+    setenv(name, value, 1);
   } else {
-    unsetenv("PP_BROWSER_ORIGIN");
+    unsetenv(name);
   }
 #endif
+}
+
+/** PP_ORIGIN set to `value` (nullptr: unset); its former name PP_BROWSER_ORIGIN, still read, always unset. */
+void SetOriginEnv(const char* value) {
+  SetEnv("PP_BROWSER_ORIGIN", nullptr);
+  SetEnv("PP_ORIGIN", value);
 }
 
 class BackendProfileTest : public ::testing::Test {

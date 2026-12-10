@@ -38,8 +38,8 @@ as release-compatibility [SIGNED_FORMATS § 3.3](../../projects/release-compatib
 amends it): the relay id that relay must prove with its certificate — its address carries it. `prod` / `staging` /
 `dev` take the build's (`PP_RELAY_ID_PROD` / `_STAGING` / `_DEV`, [BUILD](../ops/BUILD.md#backend-origin); `pending` while that
 environment's operator set is not made: the relay is not used) and ignore the saved ones; `custom` takes the config's,
-`PP_BROWSER_ORIGIN` takes `PP_BROWSER_RELAY_ID`. Me → Network's custom relay and registration fields show and take
-relay links (`<base_url>#relay:…`); a bare URL there names none. A custom relay (or `PP_BROWSER_ORIGIN`'s) none names
+`PP_ORIGIN` takes `PP_RELAY_ID`. Me → Network's custom relay and registration fields show and take
+relay links (`<base_url>#relay:…`); a bare URL there names none. A custom relay (or `PP_ORIGIN`'s) none names
 is not used in a release build — Me → Network says its link has no relay ID, and an ERROR names the missing setting —
 and pinned on its first valid certificate, warned, in a developer build ([§ Pins](#pins)). The directory is unsigned
 and needs none.
@@ -165,8 +165,8 @@ for an origin that certificate lists (`Audience`, `HeldAudience`).
   that lists it (logged as a warning), at Add or before its first signed call; so are the org's origins with none
   named. Outside developer builds only the compiled `prod` / `staging` / `dev` backend of a build that names an empty relay id (a
   dogfood build made by hand: release workflows refuse it) is pinned so, warned (`OrgRelayFirstUseAllowed`); a release
-  build's custom backend or `PP_BROWSER_ORIGIN` without `relay.relay_id` (or `registration.relay_id` /
-  `PP_BROWSER_RELAY_ID`) is not used (an ERROR names the setting; Me → Network says so). Any other origin no address
+  build's custom backend or `PP_ORIGIN` without `relay.relay_id` (or `registration.relay_id` /
+  `PP_RELAY_ID`) is not used (an ERROR names the setting; Me → Network says so). Any other origin no address
   names gets nothing signed (`relay_identity_unavailable`). A fetch that fails pins nothing; it is asked again after 1
   min, doubling to 2 min, and at once when the network comes back, the app comes to the front or the list changes.
 - Our card lists each relay of ours whose pin is in force; while a check pass runs, the card waits for its end and is
@@ -363,13 +363,13 @@ Brief LLM gateway and token service, the crash intake, plus the seeds a new prof
 node list, the extra relays). `prod` / `staging` / `dev` are tables the build compiles from `CompiledOrigins` — every
 service of one operator sits under its one origin (`/api/relay`, `/api/llm/v1`, `/mcp`); that is how a built-in table is
 filled in, not a rule any caller relies on. A **custom** table is the user's (`relay`, `registration`, `directory`,
-`backend.services`); `PP_BROWSER_ORIGIN` names a table with every service under that origin.
+`backend.services`); `PP_ORIGIN` names a table with every service under that origin.
 
 **An empty address is an absent service:** its client is not made (`BackendClientSet`: client compat, lockers; the LLM
 token renew sends nothing; no crash report is sent; the directory is not asked), the Brief LLM and the promoted MCP have
 no address, and the settings model lists the feature with a reason (shown on a page from profile-model P2b). No caller falls back to a built-in backend's address.
-Callers read the table: `ActiveBackendTable()` (the backend this run latched), `BriefLlmBaseUrl()`, `BriefMcpUrl()`,
-`BriefRelayBaseUrl()`, `BriefOrgRelayIdentity()`, `HubSettings` (`account_locker_url`, `client_compat_url`,
+Callers read the table: `ActiveBackendTable()` (the backend this run latched), `BackendLlmBaseUrl()`, `BackendMcpUrl()`,
+`BackendRelayBaseUrl()`, `BackendOrgRelayIdentity()`, `HubSettings` (`account_locker_url`, `client_compat_url`,
 `llm_token_url`).
 
 ### Service categories
@@ -415,7 +415,7 @@ user changes the list.
 | Profile photos and blobs ([HTTP relay blobs](#http-relay-blobs-profile-photos)), chat attachment files ([HTTP relay files](#http-relay-files-chat-attachments)) | The Brief LLM gateway (`/api/llm/v1`) and its key, the promoted MCP server (`/mcp`) |
 
 - **The Brief LLM token is the org's:** only a registration at the org's relay keeps the `llm_token` it answers with
-  (`HttpRegistrationClient::SetTakesBriefLlmKey`), and it is renewed at the table's token service (`HttpRegistrationClient::SetLlmTokenUrl`, `<llm_token>/token/renew`; none named: no renew is sent); when the org's relay is another of ours, its registration
+  (`HttpRegistrationClient::SetTakesBackendLlmKey`), and it is renewed at the table's token service (`HttpRegistrationClient::SetLlmTokenUrl`, `<llm_token>/token/renew`; none named: no renew is sent); when the org's relay is another of ours, its registration
   (`RelayRegistrationsWorkflow`) gives the identity the token, and that relay's registry renews it
   (`BriefLlmTokenRenewal::Registry`, the profile session's). Another relay's token is not kept.
 - **Not moved (yet):** account lockers stay at the org's registration URL ([HTTP account lockers](#http-account-lockers-multi-device-m023)),
@@ -862,7 +862,7 @@ Default assistant preset uses OpenAI-compatible completions at:
 | Auth | `Authorization: Bearer <token>`: the registered slot's token (`ppl1.<kid>.<payload>.<signature>`) **or** the guest slot's key (free tier). Registered or guest is the slot the Bearer came from (`brief_llm_api_key` / `brief_llm_guest_api_key`), never its text (`LlmConfig::brief_key_registered`, `MaxConcurrentTurnsFor`; [RC018](../../projects/release-compatibility/DECISIONS.md#rc018--the-release-1-answers-for-kenneths-and-leos-rows) item 2) |
 | Guest mint | `POST /api/llm/v1/guest/start` — no Bearer; returns `{ llm_api_key, expires_at, guest: true }` once |
 | Issue (registered) | `register/finish` answers `llm_token` and `llm_token_expires_at` (7 days) from the org's relay; the app keeps both in the registered slot |
-| Renew | `POST /api/llm/v1/token/renew` on the org's relay origin, signed (`pp-browser:relay-llm-token`, [§ The audience](#the-audience-every-signed-command-names-its-relay); body `{ account_id, sign_version, audience, timestamp, signature }`) → `{ llm_token, llm_token_expires_at }`. The app renews within 3 days of the expiry, at once when none is known (`BriefLlmTokenRenewDue`, checked every 10 min while messaging runs, after a failure not before 30 min), on Me's *Regenerate AI access credential*, and when the gateway refuses the registered token (below). It does not invalidate the token held. The legacy `POST /api/llm/v1/keys/rotate` (Bearer) is not called; relay 1.1 removes it |
+| Renew | `POST /api/llm/v1/token/renew` on the org's relay origin, signed (`pp-browser:relay-llm-token`, [§ The audience](#the-audience-every-signed-command-names-its-relay); body `{ account_id, sign_version, audience, timestamp, signature }`) → `{ llm_token, llm_token_expires_at }`. The app renews within 3 days of the expiry, at once when none is known (`BackendLlmTokenRenewDue`, checked every 10 min while messaging runs, after a failure not before 30 min), on Me's *Regenerate AI access credential*, and when the gateway refuses the registered token (below). It does not invalidate the token held. The legacy `POST /api/llm/v1/keys/rotate` (Bearer) is not called; relay 1.1 removes it |
 | Limits | Registered: 300/min in all, 30/min per account, one per 5 s on the free tier, 300/day by tier; guests: the upstream's 10/min and 50/day per key, the gateway's 30/min per address and 100/min in all. Mint 5/address/hour (pp-relay-apis SPECS § llm-gateway) |
 | Errors | `{ error, code? }`: `401` invalid credential (`code` `token_expired` / `legacy_key_retired`: Err::Auth::Expired), `403 not_registered`, `429` `global_rate_limit` / `user_rate_limit` / `user_daily_limit` / `guest_rate_limit` / `guest_global_rate_limit` / `guest_mint_rate_limit`, `400` if `stream: true`. The app picks its words from the `code` (`LlmClient::ClassifyLimitCode`: per minute, daily, else "busy"), never the `error` text; only a 429 with no `code` (an upstream verdict the gateway passes through as it came) is read by its text (`ClassifyLimit`) |
 
@@ -873,7 +873,7 @@ Upstream is AI harness `POST /v1/chat/completions` (stateless; www→harness use
 
 Overlay prefers registered over guest. Soft banner for free tier; register for higher limits.
 
-A streamed answer refused with `401` (the gateway does not know the Bearer) first renews a refused registered token (`token/renew`; one renewed meanwhile by another caller is reused), so the user stays registered; only when that fails does it mint a guest key at the session's own LLM base URL, stores it in `identity.enc` beside the registered key and asks the same question once more with it. Only when that retry is answered is a refused registered key dropped (one read-modify-write); a second `401` leaves the registered key as it was. At most one mint until a turn is answered again; meanwhile a `401` is asked again only when the stored key changed (another turn renewed it), else it is the turn's error, as is a failed mint (B183, `AgentSession`, `BriefLlmKeyRenewal`).
+A streamed answer refused with `401` (the gateway does not know the Bearer) first renews a refused registered token (`token/renew`; one renewed meanwhile by another caller is reused), so the user stays registered; only when that fails does it mint a guest key at the session's own LLM base URL, stores it in `identity.enc` beside the registered key and asks the same question once more with it. Only when that retry is answered is a refused registered key dropped (one read-modify-write); a second `401` leaves the registered key as it was. At most one mint until a turn is answered again; meanwhile a `401` is asked again only when the stored key changed (another turn renewed it), else it is the turn's error, as is a failed mint (B183, `AgentSession`, `BackendLlmKeyRenewal`).
 
 Wire format is OpenAI chat completions, including client tool loops (`assistant.tool_calls` + `role: tool`). www does not adapt messages; the harness maps them to the configured provider.
 
@@ -881,7 +881,7 @@ Lost registered token or expired registration: use **Renew registration** in Me 
 
 ### Streamed answers
 
-`POST https://backend.example.test/api/llm/v1/pp/chat/stream` — JSON request (`message`, optional `intent`, `context.history` / `summary`, `client.capabilities`; up to 6 MB), `text/event-stream` response (`data: {"type": meta|status|token|done|handoff|error}` … `data: [DONE]`, `: ping` heartbeat every 10 s of silence). Same Bearer, limits and error shapes as the completions endpoint; one streamed answer counts as one request. Stopping is closing the connection: www aborts its upstream request and brief_AI stops generating. The wire contract is owned by brief_AI (`docs/contracts/pp-client.md` in that repo, v0.3); www relays the body unchanged and adds no user id. `PP_BROWSER_BRIEF_STREAM_URL` (dev only) redirects the client to a local fake server; the Bearer goes to an override only over https or loopback.
+`POST https://backend.example.test/api/llm/v1/pp/chat/stream` — JSON request (`message`, optional `intent`, `context.history` / `summary`, `client.capabilities`; up to 6 MB), `text/event-stream` response (`data: {"type": meta|status|token|done|handoff|error}` … `data: [DONE]`, `: ping` heartbeat every 10 s of silence). Same Bearer, limits and error shapes as the completions endpoint; one streamed answer counts as one request. Stopping is closing the connection: www aborts its upstream request and brief_AI stops generating. The wire contract is owned by brief_AI (`docs/contracts/pp-client.md` in that repo, v0.3); www relays the body unchanged and adds no user id. `PP_BACKEND_LLM_STREAM_URL` (dev only) redirects the client to a local fake server; the Bearer goes to an override only over https or loopback.
 
 ## libp2p (deferred)
 

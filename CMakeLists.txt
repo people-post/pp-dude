@@ -147,20 +147,19 @@ endif()
 # sold in China, where App Store review rejects CallKit: those ring by the alert push (P012, P015).
 option(PP_BROWSER_IOS_CALLKIT "iOS: CallKit + PushKit for incoming calls" ON)
 
-# Runtime asset paths: read by foundation/platform/DesktopPathProvider.cpp and the app
-# target, so it must be declared before add_subdirectory(src).
+# Runtime asset paths: read by pp-cpp-core's DesktopPathProvider (its pp_core_platform) and the app target's
+# bundling, so it must be declared before add_subdirectory(src).
 option(PP_PACKAGED_BUILD "Build for installable/packaged release (runtime asset paths)" OFF)
 
 # Developer builds: shows Settings -> About -> Engine test (src/foundation/product/DevTools.h).
 # Never set for packaged / release-channel builds.
-option(PP_BROWSER_DEV_TOOLS "Developer-only pages (engine test); off for release builds" OFF)
-if(PP_BROWSER_DEV_TOOLS OR NOT "${PP_DEV_PIN}" STREQUAL "")
-  add_compile_definitions(PP_BROWSER_DEV_TOOLS=1)
+option(PP_DEV_TOOLS "Developer-only pages (engine test); off for release builds" OFF)
+if(PP_DEV_TOOLS OR NOT "${PP_DEV_PIN}" STREQUAL "")
+  add_compile_definitions(PP_DEV_TOOLS=1)
 endif()
 
-include(PpOldOptionNames) # the old PP_BROWSER_* names, read for one release (CS011)
 # Test builds only: the mascot's look taken from this date (YYYY-MM-DD), baked in, as config.json's dev_mascot_date
-# does (the key still wins); it enables that override by itself, for test installs without PP_BROWSER_DEV_TOOLS. Never
+# does (the key still wins); it enables that override by itself, for test installs without PP_DEV_TOOLS. Never
 # set for release, TestFlight or store builds. Only the app target sees it (src/app/CMakeLists.txt).
 set(PP_DEV_MASCOT_DATE "" CACHE STRING "Test builds only: the date (YYYY-MM-DD) the mascot's look is taken from")
 if(NOT "${PP_DEV_MASCOT_DATE}" STREQUAL "")
@@ -169,14 +168,13 @@ if(NOT "${PP_DEV_MASCOT_DATE}" STREQUAL "")
   endif()
   # Only a tester, developer or test build may bake the override in. (PP_TESTER_BUILD is passed with -D by the
   # tester-build scripts; no CMake file defines it, so it is a plain variable here.)
-  if(NOT (PP_TESTER_BUILD OR PP_BROWSER_DEV_TOOLS OR NOT "${PP_DEV_PIN}" STREQUAL ""
+  if(NOT (PP_TESTER_BUILD OR PP_DEV_TOOLS OR NOT "${PP_DEV_PIN}" STREQUAL ""
           OR PP_UI_DEMO OR PP_BUILD_TESTS))
     message(FATAL_ERROR "PP_DEV_MASCOT_DATE is for tester / developer / test builds only; set PP_TESTER_BUILD, "
-                        "PP_BROWSER_DEV_TOOLS, PP_DEV_PIN or PP_BUILD_TESTS, or leave it empty")
+                        "PP_DEV_TOOLS, PP_DEV_PIN or PP_BUILD_TESTS, or leave it empty")
   endif()
 endif()
 
-include(UiDemo) # after PP_BROWSER_DEV_TOOLS and the PP_API_URL_* settings it checks
+include(UiDemo) # after PP_DEV_TOOLS and the PP_API_URL_* settings it checks
 
-include(PpOldOptionNames) # again: UiDemo declared PP_UI_DEMO
 add_subdirectory(src)
