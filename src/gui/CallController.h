@@ -12,6 +12,7 @@
 #include "gui/UiLatencyProbe.h"
 #include "live/types/LiveHealth.h"
 #include "calls/audio/CallRingtone.h"
+#include "gui/CallEndTonePlayer.h"
 #include "lib/ui/CallConflictCopy.h"
 #include "lib/ui/ShellTypes.h"
 #include "common/Module.h"
@@ -409,6 +410,8 @@ private:
   // --- Devices.
   CallRingtone ringtone_;
   CallRingtone ringback_{CallRingtone::Tone::OutgoingRingback};
+  /** The short tone when a connected call ends (the presenter decides when; this plays it). */
+  CallEndTonePlayer end_tone_player_;
   static constexpr std::chrono::milliseconds kRingTimerInterval{300};
   /** The ring timer's coordinator id (0: not running). */
   uint64_t ring_timer_ = 0;

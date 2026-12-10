@@ -119,6 +119,7 @@ CallController::CallController()
   callbacks.on_ring_started = [this](const std::string& call_id, const bool video) {
     const int64_t now = util::MonotonicNowMs();
     EmitMetrics(metrics_.NoteRing(call_id, video, now, Vitals(now)));
+    end_tone_player_.Stop(); // a ring never waits for, or plays over, the last call's end tone
   };
   callbacks.on_outbound_started = [this](const std::string& call_id, const bool video) {
     const int64_t now = util::MonotonicNowMs();
@@ -148,6 +149,14 @@ CallController::CallController()
   callbacks.show_current_call = [this]() {
     if (chrome_mode_ == CallChromeMode::Minimized) {
       RestoreChromeFromMinimized();
+    }
+  };
+  callbacks.call_end_tone_allowed = []() { return CallEndTonePlayer::Available(); };
+  callbacks.play_call_end_tone = [this]() {
+    // A ring or ringback in progress (another call) is never talked over; the presenter already holds the tone back
+    // while another call is on screen, this is for the sounds themselves.
+    if (!ringtone_.IsPlaying() && !ringback_.IsPlaying()) {
+      end_tone_player_.Play();
     }
   };
   presenter_.BindCallbacks(std::move(callbacks));
@@ -928,6 +937,9 @@ void CallController::PrepareForShutdown() {
   if (!ringback_.StopAndJoin(CallRingtone::kDefaultShutdownJoinBudget)) {
     log().warning << "PrepareForShutdown: ringback join budget exceeded — detached";
   }
+  if (!end_tone_player_.StopAndJoin(std::chrono::milliseconds(300))) {
+    log().warning << "PrepareForShutdown: call end tone join budget exceeded — detached";
+  }
 }
 
 void CallController::ClearInCall() {
@@ -1162,6 +1174,7 @@ void CallController::SyncRingtone() {
   const bool should_ring = ring_.active && !system_call_screen_.SystemRings(presenter_.Screen().ring_call_id);
   if (should_ring && !ringtone_.IsPlaying()) {
     ringer_logged_.clear(); // each ring logs the phone's ringer once
+    end_tone_player_.Stop();
     ringtone_.Start();
   } else if (!should_ring && ringtone_.IsPlaying()) {
     ringtone_.Stop();
@@ -1173,6 +1186,7 @@ void CallController::SyncRingtone() {
   const bool should_ringback = !should_ring && backend && backend->Available() &&
                                backend->Phase() == CallPhase::OutboundCalling && !backend->Media().IsActive();
   if (should_ringback && !ringback_.IsPlaying()) {
+    end_tone_player_.Stop();
     ringback_.Start();
   } else if (!should_ringback && ringback_.IsPlaying()) {
     StopRingback(backend);

@@ -326,6 +326,25 @@ bool CallPresenter::TakeStackNotices(CallUiBackend& backend) {
   return false;
 }
 
+void CallPresenter::MaybePlayCallEndTone(const CallScreen& before, const CallEndCause cause,
+                                         const bool other_call_live) {
+  if (before.kind != CallScreen::Kind::InCall) {
+    return;
+  }
+  CallEndToneFacts facts;
+  facts.was_connected = before.was_connected;
+  facts.group = before.group;
+  facts.cause = cause;
+  facts.sounds_allowed = !callbacks_.call_end_tone_allowed || callbacks_.call_end_tone_allowed();
+  facts.other_call_live = other_call_live;
+  if (end_tone_once_.Take(before.call_id, facts)) {
+    log().info << "call ended: tone call_id=" << before.call_id << " cause=" << static_cast<int>(cause);
+    if (callbacks_.play_call_end_tone) {
+      callbacks_.play_call_end_tone();
+    }
+  }
+}
+
 void CallPresenter::Refresh() {
   if (!AppRuntime::CurrentlyOnUI()) {
     AppRuntime::PostUI([this]() { Refresh(); });
@@ -474,6 +493,12 @@ void CallPresenter::Refresh() {
     notice.kind = CallNotice::Kind::Error;
     notice.key = "call.status.ended_alone";
     Notify(notice);
+  }
+  if (EndsConnectedCall(screen_, next)) {
+    // The connected call's page is gone without the user's End (that clears the screen first, see Leave): the other
+    // side ended it, it dropped, or this device left by itself (the group's alone wait).
+    const CallEndCause cause = CallEndCauseOf(remote_ended, went_away && EndedAlone(screen_, next, now));
+    MaybePlayCallEndTone(screen_, cause, /*other_call_live=*/next.kind != CallScreen::Kind::None);
   }
   if (failed_page_ && next.kind != CallScreen::Kind::None &&
       !(next.kind == CallScreen::Kind::InCall && next.call_id == failed_page_->call_id)) {
@@ -1016,12 +1041,34 @@ void CallPresenter::LogMedia(const CallMediaFacts& facts, const CallMediaScreen&
 
 // --- buttons ------------------------------------------------------------------------------------
 
+namespace {
+
+/** Sets `flag` for its scope and puts it back as it was: an early return or a throw never leaves it set. */
+class FlagScope {
+public:
+  explicit FlagScope(bool& flag) : flag_(flag), before_(flag) { flag_ = true; }
+  ~FlagScope() { flag_ = before_; }
+  FlagScope(const FlagScope&) = delete;
+  FlagScope& operator=(const FlagScope&) = delete;
+
+private:
+  bool& flag_;
+  bool before_;
+};
+
+} // namespace
+
+void CallPresenter::LeaveForNewCall() {
+  const FlagScope no_tone(end_tone_suppressed_); // a new call follows at once: no tone over its ringback
+  (void)Leave();
+}
+
 bool CallPresenter::GuardNewCall(const std::string& thread_id, const std::function<void()>& place,
                                  const StartDone& done) {
   const NewCallVerdict verdict = DecideNewCall(screen_, thread_id);
   if (verdict == NewCallVerdict::Place) {
     if (CallScreenIsFailedPage(screen_)) {
-      (void)Leave(); // clear the failed page (shown or minimized) and its dead call before the new one
+      LeaveForNewCall(); // clear the failed page (shown or minimized) and its dead call before the new one
     }
     return false;
   }
@@ -1042,7 +1089,7 @@ bool CallPresenter::GuardNewCall(const std::string& thread_id, const std::functi
     }
     finish(CallStartResult::Kind::Cancelled);
   };
-  steps.leave_current = [this]() { (void)Leave(); };
+  steps.leave_current = [this]() { LeaveForNewCall(); };
   steps.place = place;
   steps.cancelled = [finish]() { finish(CallStartResult::Kind::Cancelled); };
   RunNewCall(verdict, steps);
@@ -1577,11 +1624,14 @@ std::string CallPresenter::Leave() {
   active_call_id_.clear();
   ringing_call_id_.clear();
   ring_shown_ = false;
+  const CallScreen left = std::move(screen_); // what the tone decides on, after the hang-up itself has gone out
   screen_ = {};
   Changed();
   if (!call_id.empty() && backend && backend->Available()) {
     backend->Apply(CallLifecycleEvent::LeaveClicked, call_id);
   }
+  // Hung up here: the page of a connected call goes with the tone (not when a new call replaces it).
+  MaybePlayCallEndTone(left, CallEndCause::LeftHere, /*other_call_live=*/end_tone_suppressed_);
   return call_id;
 }
 
@@ -1593,14 +1643,21 @@ void CallPresenter::HangUpEngineCall(const std::string& call_id) {
   }
   backend->StopCallMedia(call_id); // the engine's call by its id, whatever this screen holds
   StartLeaving(call_id);
+  std::optional<CallScreen> left; // this screen's connected call, for the tone once the leave has gone out
   if (active_call_id_.empty() || active_call_id_ == call_id) {
     active_call_id_.clear();
     ringing_call_id_.clear();
     ring_shown_ = false;
+    if (screen_.kind == CallScreen::Kind::InCall && screen_.call_id == call_id) {
+      left = screen_;
+    }
     screen_ = {};
     Changed();
   }
   backend->Apply(CallLifecycleEvent::LeaveClicked, call_id);
+  if (left) {
+    MaybePlayCallEndTone(*left, CallEndCause::LeftHere, /*other_call_live=*/false);
+  }
   if (!active_call_id_.empty()) {
     Refresh(); // this screen held another call: what it shows is decided again
   }
