@@ -296,6 +296,16 @@ public:
 
   ConversationsHub& Hub() { return product_->Hub(); }
   ProductStack& Product() { return *product_; }
+  /**
+   * The account's network as the app sets it (Application::RefreshAccountState / AfterRegistration, #990,
+   * DEV/DESIGN-register-later.md): the mesh and the relay inbox polls run only for a registered identity, and
+   * ProductStack holds both until told. After the boot (a restart of a registered profile, a restore) and after each
+   * command that registers one. Idempotent.
+   */
+  void ApplyAccountNetworkGates() {
+    const std::optional<LocalIdentity> identity = facade_->GetIdentity();
+    product_->ApplyAccountNetworkGates(identity && identity->registered);
+  }
   ProfileSecretsEngine& Secrets() { return secrets_; }
   SessionStore& Store() { return store_; }
 
@@ -730,7 +740,14 @@ public:
       const std::string nickname = request->getString("nickname").value_or("");
       AppRuntime::PostWorkerAndReplyOnUI<Roe<void>>(
           WorkerLane::Normal, [this, nickname]() { return facade_->RegisterIdentity(nickname); },
-          [id](Roe<void> done) { done ? Emit(Reply(id, true)) : ReplyError(id, done.error().message); });
+          [this, id](Roe<void> done) {
+            if (!done) {
+              ReplyError(id, done.error().message);
+              return;
+            }
+            ApplyAccountNetworkGates(); // the network starts for the account in this process, as the app's
+            Emit(Reply(id, true));
+          });
     } else if (cmd == "devices") {
       AppRuntime::PostWorkerAndReplyOnUI<Roe<OwnDeviceList>>(
           WorkerLane::Normal, [this]() { return facade_->OwnDevices(); },
@@ -931,7 +948,14 @@ public:
       const std::string pin = request->getString("pin").value_or("");
       AppRuntime::PostWorkerAndReplyOnUI<Roe<void>>(
           WorkerLane::Normal, [this, reply, pin]() { return facade_->ImportLinkDevice(reply, pin); },
-          [id](Roe<void> done) { done ? Emit(Reply(id, true)) : ReplyError(id, done.error().message); });
+          [this, id](Roe<void> done) {
+            if (!done) {
+              ReplyError(id, done.error().message);
+              return;
+            }
+            ApplyAccountNetworkGates(); // the account it joined is registered
+            Emit(Reply(id, true));
+          });
     } else if (cmd == "open_chat") {
       OpenChat(id, request->getString("account").value_or(""));
     } else if (cmd == "send") {
@@ -2198,6 +2222,7 @@ int main(int argc, char** argv) {
     return 1;
   }
   probe->Store().Initialize(std::move(*booted));
+  probe->ApplyAccountNetworkGates(); // a registered profile (a restart, a restore) joins the network at once
 
   std::atomic<bool> stdin_closed{false};
   std::thread reader([&probe, &stdin_closed]() {
