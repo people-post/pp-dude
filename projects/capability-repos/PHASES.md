@@ -366,7 +366,7 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         pp-dude's broadcast keeps two helpers for the same (`PortRoundTrip`, `PortRequestServer`); no wire change
   - [ ] A sweep, no behaviour change: "pp-browser" in mesh and Amp comments and docs (54 and 25 files), Amp tests'
         `pbr::test`; one release-PR habit (bump in the feature PR, or a separate one) across the libraries
-- [ ] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
+- [x] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
       once, bottom up.
   - Order agreed 2026-12-09 ([NETWORK_LAYERS § Decided at step 9](NETWORK_LAYERS.md#decided-at-step-9-the-majors-order-hongwei-2026-12-09)):
   - Hard cut (amended 2026-12-09, Hongwei): no additive releases between.
@@ -383,7 +383,7 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] 9.4 pp-cpp-comms on mesh v12 (the transports onto `MeshPort`) — people-post/pp-cpp-comms#10 v0.4.0
   - [x] 9.5 pp-node `lib-v2.0` on mesh v12 (`RelayEndpoint` on Amp's port from the mesh's guest view: it only
         answers, so no reach layer) — people-post/pp-node#52 lib-v2.0.0
-  - [ ] 9.6 pp-dude on all of them (broadcast onto `MeshPort`, the probe)
+  - [x] 9.6 pp-dude on all of them (broadcast onto comms' `PeerPort`, the probe) — #988
   - [x] Mesh v12: every `MeshPort` open answers with the link's kind (one answer type); chat, history, blob, relay
         watch and broadcast transports on `MeshPort` (no second way to open a protocol to a peer); `AmpPunch()` and
         `AttachAmpStack` decided (the latter to the testing header); a host method to turn link-state publishing on
