@@ -344,8 +344,9 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
 - [ ] **Cleanups found on the way** (listed 2026-12-09, Hongwei agreed):
   - [x] Every callback answers once: `MeshHost::ListDirectoryNodes` and `MeshConnectivity::LookUpPeer` answer a
         stopped or cancelled code instead of dropping a queued request; also the DHT's `FindPeer` and `LivePaths`
-        (mesh v11.4.1, people-post/pp-cpp-mesh#46). Left: `SignalingPunchBurstAsync`, `RegisterPeerListenMultiaddrs`'
-        `on_registered`, `TryEnsurePeerReachableAsync`
+        (mesh v11.4.1, people-post/pp-cpp-mesh#46); then `SignalingPunchBurstAsync`, `RegisterPeerListenMultiaddrs`'
+        `on_registered`, `TryEnsurePeerReachableAsync`, and `SignalingPunchExchange`'s bursts bound to its lifetime
+        (mesh v12.0.1, people-post/pp-cpp-mesh#49; pp-node `lib-v2.0.1`)
   - [x] Amp: link-state reads off the lane no longer wait for the turn (published views, a try-lock between turns,
         `CountLinks` lock-free); a link drop tells sessions bound before their OPEN (v7.7.1, people-post/pp-cpp-amp#90).
         A guest does not turn link-state publishing on: a host whose guests read off the lane does (Hongwei
