@@ -235,7 +235,7 @@ TEST(OnboardingControllerStartTest, NothingIsRecordedBeforeTheIdentityIsReadyOrO
     ports.load_identity = [ready]() {
       ProfileIdentityView view;
       view.ready = ready;
-      view.registered = ready ? "yes" : "no";
+      view.registered = "yes"; // registered both times: only "not ready" or "already done" holds the write back
       return view;
     };
     ports.is_completed = [ready]() { return ready; }; // ready: already done

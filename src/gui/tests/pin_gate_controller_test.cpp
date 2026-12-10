@@ -991,7 +991,10 @@ TEST_F(PinGateControllerTest, ThePhrasePathKeepsItsChooser) {
 // CompleteWithDefaultPin): a fresh install's fork, one tap on "New account", and the vault is open under the app's
 // default PIN with pin_is_default recorded — what "Just continue" did, with no PIN page in between.
 TEST_F(PinGateControllerTest, NewAccountThroughTheRealGateOpensTheVaultAndRecordsTheDefaultPin) {
-  const auto dir = std::filesystem::temp_directory_path() / "pp_new_account_default_pin";
+  // Its own directory each run: the suite is also run repeated beside a full ctest, in two processes at once.
+  const auto dir =
+      std::filesystem::temp_directory_path() /
+      ("pp_new_account_default_pin_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
   std::filesystem::remove_all(dir);
   std::filesystem::create_directories(dir);
   ProfileSecretsEngine engine;
