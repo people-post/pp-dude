@@ -5030,9 +5030,10 @@ select selectbox option {
   flex: none;
   display: flex;
   flex-direction: row;
+  position: relative;
   align-items: center;
   height: 52dp;
-  padding: 0 8dp; /* the close button off the edge (Kenneth 2026-11-09) */
+  padding: 10dp 8dp 0 8dp; /* the close button off the edge (Kenneth 2026-11-09) */
 }
 
 .ai-drawer-title {
@@ -19052,7 +19053,7 @@ textarea:composing ~ .prompt-composer-label,
 
 .recovery-cell {
   width: 33.3%;
-  padding: 0 6dp 12dp 6dp;
+  padding: 0 5dp 15dp 5dp;
   box-sizing: border-box;
 }
 
@@ -19060,16 +19061,19 @@ textarea:composing ~ .prompt-composer-label,
   display: flex;
   flex-direction: row;
   align-items: center;
-  height: 40dp;
+  height: 52dp;
   padding: 0 8dp;
   border-radius: 12dp;
   box-sizing: border-box;
 }
 
+/* The number sits small in the card's top-left corner, so the word has the card's whole width (the widest, 8 letters,
+   fits at 320dp too). */
 .recovery-num {
-  flex: 0 0 16dp;
+  position: absolute;
+  top: 5dp;
+  left: 8dp;
   width: 16dp;
-  margin-right: 4dp;
   font-size: 11dp;
   white-space: nowrap;
 }
@@ -19077,8 +19081,28 @@ textarea:composing ~ .prompt-composer-label,
 .recovery-word {
   flex: 1 1 0;
   min-width: 0;
-  font-size: 14dp;
+  font-size: 17dp;
   white-space: nowrap;
+}
+
+/* A narrow phone (320dp): three columns leave a word about 70dp, so the widest word (8 letters) takes a step smaller
+   type and tighter padding instead of clipping or wrapping. */
+@media (max-width: 359dp) {
+  .recovery-cell {
+    padding: 0 3dp 12dp 3dp;
+  }
+
+  .recovery-card {
+    padding: 10dp 5dp 0 5dp;
+  }
+
+  .recovery-num {
+    left: 5dp;
+  }
+
+  .recovery-word {
+    font-size: 15dp;
+  }
 }
 
 /* Phones: a page of its own over the Security section. The bar's title and the lead stay on top, the grid scrolls when the
@@ -19099,6 +19123,10 @@ textarea:composing ~ .prompt-composer-label,
   margin: 8dp 20dp 16dp 20dp;
   font-size: 15dp;
   line-height: 21dp;
+}
+
+.recovery-lead-line {
+  margin: 0 0 4dp 0;
 }
 
 .shell-layer-compact .recovery-scroll {
