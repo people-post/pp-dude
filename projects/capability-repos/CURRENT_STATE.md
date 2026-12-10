@@ -66,8 +66,10 @@ PHASES and in git.
    done:** pp-cpp-amp v7.6.0 (`AmpGuest`), pp-cpp-mesh v11.2.0 (`MeshHost::AmpGuest()`, serving node's opens 2048/s),
    pp-ledger `lib-v2.0.0` (on the guest, hosted or standalone). **Step 7
    done:** pp-node `lib-v1.6.0` (#48, #49). **Step 8
-   done** (2026-12-09): Amp v7.7, mesh v11.3–v11.5 (the live paths), comms v0.3.x, pp-dude #985 / #987. Left: the
-   cleanups list and step 9, the majors.
+   done** (2026-12-09): Amp v7.7, mesh v11.3–v11.5 (the live paths), comms v0.3.x, pp-dude #985 / #987. **Step 9**,
+   the hard cut (2026-12-10), tagged bottom up: Amp v8.0.0 and v8.0.1 (a runtime being destroyed drops what is
+   posted to it: pp-cpp-mesh#48's macOS crash), mesh-types v2.0.0, core v4.0.0, mesh v12.0.0, pp-ledger
+   `lib-v2.1.0`, comms v0.4.0, pp-node `lib-v2.0.0`; pp-dude 9.6 is the last. Left: the cleanups list.
 
 ## Defaults taken (owners may revisit)
 

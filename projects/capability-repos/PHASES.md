@@ -370,24 +370,28 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
       once, bottom up.
   - Order agreed 2026-12-09 ([NETWORK_LAYERS § Decided at step 9](NETWORK_LAYERS.md#decided-at-step-9-the-majors-order-hongwei-2026-12-09)):
   - Hard cut (amended 2026-12-09, Hongwei): no additive releases between.
-  - [ ] 9.1 pp-cpp-amp v8.0 (people-post/pp-cpp-amp#91 grows into it: the type moves, the removals, the pimpl,
-        `OpenChannel`'s link rule, budgets on by default)
-  - [ ] 9.1b pp-cpp-mesh-types v2.0 (`MeshLimits` in; `capacity.links` out) and pp-cpp-core v4.0 (`mesh.limits` in
-        config; the old key read with a warning)
-  - [ ] 9.2 pp-cpp-mesh v12.0 on Amp v8 (off the escapes, the v12 gaps and reach modes, the pointers and
-        `IChatPeerLinks` internal)
-  - [ ] 9.3 pp-ledger on Amp v8 (+ its `PortOpenErr` and standalone-budget cleanups)
-  - [ ] 9.4 pp-cpp-comms on mesh v12 (the transports onto `MeshPort`)
-  - [ ] 9.5 pp-node `lib-v2.0` on mesh v12 (`RelayEndpoint` on `MeshPort::Serve`)
+  - [x] 9.1 pp-cpp-amp v8.0 (people-post/pp-cpp-amp#91 grows into it: the type moves, the removals, the pimpl,
+        `OpenChannel`'s link rule, budgets on by default) — v8.0.0; v8.0.1 (people-post/pp-cpp-amp#92): a runtime
+        being destroyed drops what is posted to it (pp-cpp-mesh#48's macOS crash)
+  - [x] 9.1b pp-cpp-mesh-types v2.0 (`MeshLimits` in; `capacity.links` out) and pp-cpp-core v4.0 (`mesh.limits` in
+        config; the old key read with a warning) — people-post/pp-cpp-mesh-types#3 v2.0.0,
+        people-post/pp-cpp-core#41 v4.0.0
+  - [x] 9.2 pp-cpp-mesh v12.0 on Amp v8 (off the escapes, the v12 gaps and reach modes, the pointers and
+        `IChatPeerLinks` internal) — people-post/pp-cpp-mesh#48 v12.0.0
+  - [x] 9.3 pp-ledger on Amp v8 (+ its `PortOpenErr` and standalone-budget cleanups) — people-post/pp-ledger#200
+        lib-v2.1.0
+  - [x] 9.4 pp-cpp-comms on mesh v12 (the transports onto `MeshPort`) — people-post/pp-cpp-comms#10 v0.4.0
+  - [x] 9.5 pp-node `lib-v2.0` on mesh v12 (`RelayEndpoint` on Amp's port from the mesh's guest view: it only
+        answers, so no reach layer) — people-post/pp-node#52 lib-v2.0.0
   - [ ] 9.6 pp-dude on all of them (broadcast onto `MeshPort`, the probe)
-  - [ ] Mesh v12: every `MeshPort` open answers with the link's kind (one answer type); chat, history, blob, relay
+  - [x] Mesh v12: every `MeshPort` open answers with the link's kind (one answer type); chat, history, blob, relay
         watch and broadcast transports on `MeshPort` (no second way to open a protocol to a peer); `AmpPunch()` and
         `AttachAmpStack` decided (the latter to the testing header); a host method to turn link-state publishing on
         (pp-dude's `ProductMesh` still calls `Amp()->Runtime().PublishLinkState()`); the probe harness's
         `EnsureAssociation`, `AbortInflightDial`, `MarkHot` and its DHT lookup returning the record
-  - [ ] Mesh v12: a host method for a DHT lookup (pp-node's lab-only `PP_NODE_LAB_DHT_FIND` still reads `AmpDht()`
+  - [x] Mesh v12: a host method for a DHT lookup (pp-node's lab-only `PP_NODE_LAB_DHT_FIND` still reads `AmpDht()`
         for `FindPeer`), or that lab step drops it
-  - [ ] Amp v8: one rule for the link an open by key takes — `OpenChannel` takes the port's (a direct link over a
+  - [x] Amp v8: one rule for the link an open by key takes — `OpenChannel` takes the port's (a direct link over a
         relayed one, v7.5), not the key's own link first (#235)
         ([NETWORK_LAYERS § By key and by handle](NETWORK_LAYERS.md#by-key-and-by-handle-hongwei-2026-12-09))
 
