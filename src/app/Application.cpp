@@ -2732,7 +2732,7 @@ void Application::WireAgentAndConfig() {
     inbound.is_app_action_request = [this](const std::string& text) {
       return agent_sessions_ && agent_sessions_->IsAppActionRequest(text);
     };
-    messaging_facade_->BindAgentInbound(std::move(inbound));
+    product_->BindAgentInbound(std::move(inbound)); // kept by the stack: a profile reset binds it again
 
     // The planner matches names against the user's remark and the other side's nickname, on the device only.
     // Called on a worker (like the messaging tools): the contacts store and the thread store lock themselves.
@@ -2963,8 +2963,8 @@ bool Application::MountPresenters(ui::Context* context) {
     chat_->BindShellSetup({});
     chat_->BindConversationsFacade(nullptr);
     chat_->BindAgentPorts({});
-    if (messaging_facade_) {
-      messaging_facade_->BindAgentInbound({});
+    if (product_) {
+      product_->BindAgentInbound({});
     }
     chat_->BindContactsNotify({});
     people_picker_->BindContactsNotify({});
@@ -3744,8 +3744,8 @@ void Application::Shutdown() {
   chat_->BindShellSetup({});
   chat_->BindConversationsFacade(nullptr);
   chat_->BindAgentPorts({});
-  if (messaging_facade_) {
-    messaging_facade_->BindAgentInbound({});
+  if (product_) {
+    product_->BindAgentInbound({});
   }
   chat_->BindContactsNotify({});
   people_picker_->BindContactsNotify({});

@@ -306,6 +306,41 @@ TEST_F(ProductStackProfileTest, AResetClosesTheProfileAndOpensANewOneOnTheSameSt
   std::filesystem::remove_all(new_dir, ec);
 }
 
+// After an in-app reset the AI home must still reach the agent: the hub drops its agent ports at every Shutdown, and the
+// stack binds the app's again at each OpenProfile (the phone showed "Something went wrong" until a relaunch).
+TEST_F(ProductStackProfileTest, AResetKeepsTheAgentPortsSoASendIntoTheAiThreadStillReachesTheAgent) {
+  int submitted = 0;
+  AgentInboundPorts ports;
+  ports.submit_scoped_assist = [](const std::string&, const std::string&, std::optional<std::string>, AtAiMode) {};
+  ports.submit_to_thread = [&submitted](const std::string&, const std::string&, std::optional<std::string>) {
+    ++submitted;
+  };
+  stack_->BindAgentInbound(ports);
+  std::filesystem::create_directories(dir_);
+  ASSERT_TRUE(secrets_.Initialize(dir_.string()));
+  stack_->BindSecrets(secrets_);
+  ASSERT_TRUE(Open(dir_));
+  ASSERT_TRUE(secrets_.Unlock(SecretText("1234")));
+  stack_->CloseProfile(); // the reset, as the app does it: close, wipe, a new profile on the same stack
+  secrets_.Shutdown();
+  std::error_code ec;
+  std::filesystem::remove_all(dir_, ec);
+  const std::filesystem::path new_dir = dir_.string() + "-new";
+  std::filesystem::create_directories(new_dir);
+  ASSERT_TRUE(secrets_.Initialize(new_dir.string()));
+  ASSERT_TRUE(Open(new_dir));
+  ASSERT_TRUE(secrets_.Unlock(SecretText("1234")));
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady()); // the unlock's bring-up: the router is built here
+  auto thread = stack_->Hub().Inbox().CreateAiThread();
+  ASSERT_TRUE(thread) << thread.error().message;
+  ASSERT_TRUE(stack_->Hub().HasRouter());
+  auto routed = stack_->Hub().Router().Route(thread->id, "hello");
+  EXPECT_TRUE(routed) << (routed ? "" : routed.error().message);
+  EXPECT_EQ(submitted, 1);
+  stack_->CloseProfile();
+  std::filesystem::remove_all(new_dir, ec);
+}
+
 // 2a-2: the runtimes that run on each profile are the session's; the hub and calls borrow them.
 TEST_F(ProductStackProfileTest, TheSessionOwnsTheRuntimesTheHubAndTheCallsBorrowThem) {
   SessionRuntimes& runtimes = stack_->Runtimes();

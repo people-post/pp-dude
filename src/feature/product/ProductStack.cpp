@@ -103,7 +103,11 @@ Roe<void> ProductStack::OpenProfile(const HubSettings& settings, const std::stri
   profile_ = std::move(*opened);
   runtimes_.OpenProfile(*profile_);              // the key resolver and the directory nicknames, on the new profile
   session_mesh_.OnProfileOpening(settings.mesh); // the mesh config, who may learn our address (the hub's first step)
-  return hub_->Initialize(settings, *profile_);
+  auto initialized = hub_->Initialize(settings, *profile_);
+  if (initialized) {
+    hub_->BindAgentInbound(agent_inbound_); // the hub's Shutdown dropped the previous run's ports
+  }
+  return initialized;
 }
 
 void ProductStack::CloseProfile() {
@@ -283,6 +287,11 @@ void ProductStack::RepublishAddressDisclosure() {
 void ProductStack::BindFacade(ConversationsFacade& facade) {
   facade.SetLiveSessionQuery([this](const Thread& thread) { return calls_.ThreadInActiveCall(thread); });
   facade.SetAnySessionLiveQuery([this]() { return calls_.AnyCallLive(); });
+}
+
+void ProductStack::BindAgentInbound(AgentInboundPorts ports) {
+  agent_inbound_ = ports;
+  hub_->BindAgentInbound(std::move(ports));
 }
 
 MessagingPeoplePickerPorts ProductStack::PeoplePickerPorts() {

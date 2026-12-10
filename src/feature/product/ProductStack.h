@@ -147,6 +147,12 @@ public:
 
   /** Let the facade answer call questions about threads. */
   void BindFacade(ConversationsFacade& facade);
+  /**
+   * The agent's entry points for the message router. The hub drops them at every Shutdown (a profile or chat reset
+   * closes and opens the profile again), so the stack keeps them and binds them again after each OpenProfile: a send
+   * into the AI thread after a reset must not fail "Agent not bound". Empty ports unbind (and are kept empty).
+   */
+  void BindAgentInbound(AgentInboundPorts ports);
   /** The people picker's ports, call participants included. */
   MessagingPeoplePickerPorts PeoplePickerPorts();
 
@@ -201,6 +207,7 @@ private:
   mutable std::mutex participants_mu_;
   std::vector<SessionParticipant*> participants_;
   std::unique_ptr<ConversationsHub> hub_;
+  AgentInboundPorts agent_inbound_; // bound again after every OpenProfile
   /**
    * This device's live side (live-sessions S3, LS006: the media seat, the pair doorway, the mesh's relay view): one per
    * device, lent to the participants that run live sessions (calls; broadcast in S6). Before them: it outlives them.
