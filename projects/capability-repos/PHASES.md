@@ -365,6 +365,16 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         `pbr::test`; one release-PR habit (bump in the feature PR, or a separate one) across the libraries
 - [ ] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
       once, bottom up.
+  - Order agreed 2026-12-09 ([NETWORK_LAYERS § Decided at step 9](NETWORK_LAYERS.md#decided-at-step-9-the-majors-order-hongwei-2026-12-09)):
+  - [ ] 9.1 pp-cpp-amp v7.8 (additive: types out of internal headers, small reads, a test fault hook)
+  - [ ] 9.2 pp-cpp-mesh v11.6 (off Amp's escapes; the v12 gaps and three reach modes)
+  - [ ] 9.3 pp-ledger lib-v2.1
+  - [ ] 9.4 pp-cpp-comms v0.4 (transports onto `MeshPort`)
+  - [ ] 9.5 pp-node lib-v1.7
+  - [ ] 9.6 pp-dude (broadcast onto `MeshPort`, the probe)
+  - [ ] 9.7 pp-cpp-amp v8.0
+  - [ ] 9.8 pp-cpp-mesh v12.0
+  - [ ] 9.9 the consumers bump once
   - [ ] Mesh v12: every `MeshPort` open answers with the link's kind (one answer type); chat, history, blob, relay
         watch and broadcast transports on `MeshPort` (no second way to open a protocol to a peer); `AmpPunch()` and
         `AttachAmpStack` decided (the latter to the testing header); a host method to turn link-state publishing on

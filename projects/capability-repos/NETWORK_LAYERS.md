@@ -284,6 +284,40 @@ flows); comms (pins, its own mesh and Amp modules, a thin call layer on the live
 `ConversationsHub`, the status bar); pp-dude (pins, `hosting`, the role, `ProductMesh`, `SessionMesh`, the probe, the
 wiring tests, `NODE_METRICS.md`). The audio freeze is not a constraint here.
 
+## Decided at step 9: the majors' order (Hongwei, 2026-12-09)
+
+The survey (every repo's main after step 8): outside Amp every production use of an escape has a supported
+replacement; the work is Amp's own headers, the tests (the mesh's ~320 escape lines), and the transports on the
+mesh's `IChatPeerLinks` (~3,800 lines in comms, pp-dude, pp-node). The order, each set in between building:
+
+1. **Amp v7.8** (additive): the supported types still in internal headers move out (`MshIdentity`, `ByteVector`,
+   `MuxTuning` / `OpenBudget`, `ConnectionStats`, the handler types); supported signatures take `LinkErr` / `LinkCb`;
+   small reads (a snapshot by link handle, the keepalive tier, the local capability, `IsReachable` /
+   `PreferredMultiaddr` on the guest); a test-only fault hook.
+2. **Mesh v11.6** (additive; two PRs, one tag): off Amp's escapes (the circuit relay's fallback, forward
+   declarations, the harnesses, 25 test files, the old open and send forms); the v12 gaps (host methods for
+   `PublishLinkState` and a DHT lookup returning the record, probe verbs in a testing header, `MeshPort` answering
+   with the link's kind on every open, mesh-owned error and callback types for `IDialRegistry`, and three reach
+   modes the transports rely on — existing-link-only opens (the disclosure gate), dial-only (no punch or circuit),
+   open by a dial-key alias — as `PeerReachRequest` modes, so behaviour does not change).
+3. **pp-ledger lib-v2.1** (Amp v7.8; its `PortOpenErr` cleanup).
+4. **comms v0.4** (two PRs, delivery and messaging): the transports, `PeerAccess` and the hub onto `MeshPort`, the
+   guest and host methods; tests off Amp's escapes.
+5. **pp-node lib-v1.7**: `RelayEndpoint` on `MeshPort::Serve`; the lab's DHT lookup on the host method.
+6. **pp-dude**: broadcast's transports onto `MeshPort`; `ProductMesh` on the publish host method; the probe on
+   `AmpRuntime` and the testing header.
+7. **Amp v8.0**: the escapes and the `MeshRuntime` name go; the runtime, stack and driver behind a pimpl; internal
+   headers out of the install; `OpenChannel` takes the port's link rule; budgets on by default; and the old forms
+   `HOST_API` marks (`EnqueueOutbound` returning a bool, the `WhenChannelOpen` bool forms, the `const char*` closed
+   callback) go too — consumers break once.
+8. **Mesh v12.0**: its pointers private (a non-installed internal header for the mesh's own code); `IChatPeerLinks`
+   and `ChatDeps` internal, not deleted (the mesh's reach is built on them); `AttachAmpStack` to testing; the
+   leftovers go.
+9. **Consumers bump once**, bottom up: pp-ledger, comms, pp-node `lib-v2.0` (a library major: `RelayEndpoint` drops
+   its `MeshChatDeps` form), pp-dude.
+
+Amp's deferred lab scenarios (A1, A2, A4, A6, A7) slot beside step 1: they test, change no API.
+
 ## Open, decided at their steps
 
 - **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release
