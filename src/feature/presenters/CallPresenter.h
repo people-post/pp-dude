@@ -111,7 +111,8 @@ bool OffersRedial(const CallScreen& screen);
 
 /**
  * DEV/PLAN-call-failed-redial.md 6: a 1:1 "Couldn't reach them" page left on this device after its call ended — the
- * other side ended the call before it ever connected. Only this device's page: no call behind it (nothing open, no
+ * other side ended the call before it ever connected, or the call stack ended it here because its media failed for
+ * good (its end record: couldn't connect, or a dropped call's "Call dropped", which closes by itself). Only this device's page: no call behind it (nothing open, no
  * ring, no audio); it goes when the user taps, when another call or a ring takes the screen, on a lock or another
  * account. Kept in memory only.
  */
@@ -124,6 +125,8 @@ struct CallFailedPage {
   /** What this device found about why it failed (the page's hint line, as on the live failed page). */
   bool hint_missing_mic = false;
   bool hint_seed_unreachable = false;
+  /** It was connected, then lost its media for good: "Call dropped", no Call again; it closes by itself. */
+  bool dropped = false;
 
   bool operator==(const CallFailedPage&) const = default;
 };
@@ -332,8 +335,6 @@ public:
   void SetSteadyClockForTest(std::function<int64_t()> now_ms);
   /** Tests: the call screen as it is (what Leave and the new-call guard read), with no call stack behind it. */
   void SetScreenForTest(CallScreen screen) { screen_ = std::move(screen); }
-  /** A group's failed call: the call stack connects the same call again ("Try again"). */
-  void Retry();
   /**
    * "Call again" (OffersRedial, or the kept CallFailedPage): the failed call is ended (CallFromChat's Leave) and the
    * same person is called again, voice or video as before (voice when this device cannot send video). Anything else on
@@ -485,6 +486,8 @@ private:
   bool RingingFrom(const std::string& identity) const;
   /** The last 1:1 call shown that this device was in and that had not connected (KeepsFailedPage's kind). */
   std::string unconnected_call_id_;
+  /** The last call the stack ended on a media failure that this presenter has looked at (FailedCallId). */
+  std::string seen_failed_call_id_;
   /** The "call ended" tone, once per call; and off while a new call replaces the one just left (GuardNewCall). */
   CallEndToneOnce end_tone_once_;
   bool end_tone_suppressed_ = false;

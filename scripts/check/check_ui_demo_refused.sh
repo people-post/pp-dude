@@ -26,9 +26,9 @@ expect_refused() {
   fi
 }
 
-expect_refused no-dev-tools "needs -DPP_BROWSER_DEV_TOOLS=ON" -DPP_UI_DEMO=ON
-expect_refused backend-address "without PP_API_URL_PROD" -DPP_UI_DEMO=ON -DPP_BROWSER_DEV_TOOLS=ON \
+expect_refused no-dev-tools "needs -DPP_DEV_TOOLS=ON" -DPP_UI_DEMO=ON
+expect_refused backend-address "without PP_API_URL_PROD" -DPP_UI_DEMO=ON -DPP_DEV_TOOLS=ON \
   -DPP_API_URL_PROD=https://x.example.test
-expect_refused desktop "iOS simulator and Android only" -DPP_UI_DEMO=ON -DPP_BROWSER_DEV_TOOLS=ON
+expect_refused desktop "iOS simulator and Android only" -DPP_UI_DEMO=ON -DPP_DEV_TOOLS=ON
 
 exit "$FAIL"

@@ -29,7 +29,7 @@ constexpr LlmPresetSpec kLlmPresets[] = {
 
 std::string PresetBaseUrl(const LlmPresetSpec& spec) {
   if (std::strcmp(spec.id, "brief") == 0) {
-    return BriefLlmBaseUrl();
+    return BackendLlmBaseUrl();
   }
   return spec.base_url;
 }
@@ -122,7 +122,7 @@ void ResolveLlmAuthRequirements(AppConfig& config) {
 std::string BriefLlmServiceBaseUrl(const AppConfig& config) {
   std::string base_url = config.llm.base_url;
   if (ResolvePreset(config) != "brief" || base_url.empty()) {
-    base_url = BriefLlmBaseUrl();
+    base_url = BackendLlmBaseUrl();
   }
   while (!base_url.empty() && base_url.back() == '/') {
     base_url.pop_back();

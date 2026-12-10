@@ -36,12 +36,15 @@ void WriteText(const std::string& path, const std::string& text) {
   out << text;
 }
 
+/** No PP_ORIGIN, nor its former name PP_BROWSER_ORIGIN (still read). */
 void UnsetOriginEnv() {
+  for (const char* name : {"PP_ORIGIN", "PP_BROWSER_ORIGIN"}) {
 #ifdef _WIN32
-  _putenv_s("PP_BROWSER_ORIGIN", "");
+    _putenv_s(name, "");
 #else
-  unsetenv("PP_BROWSER_ORIGIN");
+    unsetenv(name);
 #endif
+  }
 }
 
 class SharedRootFilesTest : public ::testing::Test {

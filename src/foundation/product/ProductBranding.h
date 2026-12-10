@@ -8,8 +8,11 @@ namespace pbr {
 inline constexpr const char* kProductName = "PP";
 inline constexpr const char* kProductTagline = "The internet, rendered for you.";
 inline constexpr const char* kProductSlug = "pp-browser";
-/** Logcat / os_log tag and other dev-facing labels (not the marketing name). */
-inline constexpr const char* kProductLogTag = "pp-browser";
+/** Logcat / os_log tag and other dev-facing labels (not the marketing name); pp-cpp-core's log_tag too
+ * (AppProductIdentity.h). */
+inline constexpr const char* kProductLogTag = kProductSlug;
+/** Where the app offers an upgrade: the repository's releases page (the old pp-browser URL redirects there). */
+inline constexpr const char* kProductUpgradeUrl = "https://github.com/people-post/pp-dude/releases";
 /** macOS/iOS .app folder and bundle executable name (matches kProductName). */
 inline constexpr const char* kProductBundleName = "PP";
 /** Windows AppUserModelID (aligns with macOS bundle id). */

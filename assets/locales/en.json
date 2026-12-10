@@ -1869,8 +1869,6 @@
         "No call host available — join from a computer with Help host calls on, or start the group call from that computer, then retry.",
     "call.error.local_media_relay_unavailable":
         "This device can't host a group call. Use a computer with Help host calls on, or your organization's server.",
-    "call.error.media_key_timeout":
-        "Couldn't finish connecting — call key never arrived. Retry the call, or check that both devices are online.",
     "call.notice.removed": "You were removed from the call",
     "call.notice.lost_connection": "{name} lost connection",
     "call.error.away_too_long": "You were away too long, so you left the call",

@@ -299,8 +299,26 @@ bool CallPresenter::TakeStackNotices(CallUiBackend& backend) {
       Notify(notice);
     }
   }
-  // The peer ended a call we were in (also a failed one — failed is not closed): the panel is
-  // about to go, so say why instead of letting the call silently vanish.
+  // The call stack ended a 1:1 call this device showed because its media failed for good (it could not connect, or
+  // it dropped): its failed page stays, with the stack's end record (why it failed, what may help), until the user taps
+  // — a dropped call's closes by itself (CallController::EndDisconnectedCall).
+  if (const std::string failed = backend.FailedCallId(); !failed.empty() && failed != seen_failed_call_id_) {
+    seen_failed_call_id_ = failed;
+    if (screen_.kind == CallScreen::Kind::InCall && screen_.call_id == failed && !screen_.group &&
+        !screen_.peer_identity.empty() && !screen_.thread_id.empty()) {
+      const LiveCallFailure end = backend.FailedCall();
+      CallFailedPage page = FailedPageOf(screen_);
+      page.hint_missing_mic = end.missing_mic;
+      page.hint_seed_unreachable = end.seed_unreachable;
+      page.dropped = end.kind == CallMediaErrorKind::Dropped;
+      failed_page_ = page;
+      log().info << "the call stack ended a call whose media failed; its page stays call_id=" << failed
+                 << " dropped=" << (page.dropped ? 1 : 0);
+      return true;
+    }
+  }
+  // The peer ended a call we were in: the panel is about to go, so say why instead of letting the call silently
+  // vanish.
   if (auto ended = backend.TakeRemoteEnd(); ended) {
     if (KeepsFailedPage(screen_, ended->call_id, ended->declined)) {
       // A call that never connected, ended over there (their Try later, or the first step of their Call again): this
@@ -683,14 +701,9 @@ void CallPresenter::FillInCall(CallScreen& s, CallUiBackend& backend, const std:
   }
 
   InCallSignals signals;
-  signals.direct_connect_failed = backend.IsDirectConnectFailed();
-  signals.direct_missing_mic = backend.DirectConnectMissingMic();
-  signals.direct_seed_unreachable = backend.DirectConnectSeedUnreachable();
   // The hop path being recovered, also a guest's lost transport between reattach attempts (the
   // Reconnecting line stays up; the seat stays Live by design).
   signals.recovery = backend.Recovery();
-  signals.on_hop = backend.MediaPath() == CallMediaPath::Hop;
-  signals.group_context = group_call || joined > 2 || signals.recovery != CallRecovery::None || signals.on_hop;
   signals.media_chrome_live = backend.MediaChromeLive();
   signals.media_status = backend.MediaStatus();
   signals.media_active = backend.Media().IsActive();
@@ -704,12 +717,9 @@ void CallPresenter::FillInCall(CallScreen& s, CallUiBackend& backend, const std:
   s.status = decided.status;
   s.media_connected = decided.media_connected;
   s.was_connected = signals.was_connected;
-  s.show_retry = decided.show_retry;
   s.show_invite = decided.show_invite;
   s.show_make_group = OffersMakeGroup(group_call, static_cast<size_t>(joined));
   s.hint = decided.hint;
-  s.hint_missing_mic = signals.direct_missing_mic;
-  s.hint_seed_unreachable = signals.direct_seed_unreachable;
   if (decided.status == CallScreen::Status::Activity) {
     s.activity = signals.activity;
   }
@@ -900,7 +910,6 @@ CallMediaFacts CallPresenter::ReadMediaFacts(CallUiBackend& backend, const CallS
   f.ringing_out = backend.Phase() == CallPhase::OutboundCalling;
   f.media_chrome_live = backend.MediaChromeLive();
   f.media_status = backend.MediaStatus();
-  f.direct_connect_failed = backend.IsDirectConnectFailed();
   f.awaiting_sfu_recovery = backend.IsAwaitingSfuRecovery();
   f.on_hop = backend.MediaPath() == CallMediaPath::Hop;
   f.live_since_ms = backend.LiveSinceMs(s.call_id);
@@ -925,7 +934,6 @@ CallMediaFacts CallPresenter::ReadMediaFacts(CallUiBackend& backend, const CallS
   f.peer_frames_live = media.IsRemoteVideoLive(kPeerVideoLiveMs);
   f.ever_had_remote_video = media.EverHadRemoteVideo();
   f.local_on_hold = callbacks_.on_hold_here && callbacks_.on_hold_here();
-  f.mic_blocked = backend.DirectConnectMissingMic();
   f.engine = media.HealthSnapshot();
   f.hop = backend.HopHealth();
   f.reach_path_kind = backend.MediaPathKind();
@@ -943,9 +951,9 @@ void CallPresenter::TrackPlayoutStuck(CallMediaFacts& facts, const CallScreen& s
   CallPlayoutStuck::Sample sample;
   sample.counting = facts.media_chrome_live && facts.media_active && !facts.local_on_hold &&
                     !(facts.have_peer_row && facts.peer_on_hold) &&
-                    facts.media_status != CallMediaStatus::Reconnecting && !facts.direct_connect_failed &&
-                    !facts.awaiting_sfu_recovery && s.status != Status::Reconnecting &&
-                    s.status != Status::Disconnected && s.status != Status::CouldntConnect;
+                    facts.media_status != CallMediaStatus::Reconnecting && !facts.awaiting_sfu_recovery &&
+                    s.status != Status::Reconnecting && s.status != Status::Disconnected &&
+                    s.status != Status::CouldntConnect;
   sample.rx_frames = facts.engine.rx_audio_frames;
   sample.underruns = facts.engine.playout_underruns;
   sample.jitter_depth_ms = facts.engine.jitter_depth_ms;
@@ -974,9 +982,9 @@ void CallPresenter::TrackHoldStuck(CallMediaFacts& facts, const CallScreen& s) {
   CallHoldStuck::Sample sample;
   sample.held = facts.local_on_hold;
   sample.foreground = !callbacks_.app_foreground || callbacks_.app_foreground();
-  sample.reconnecting = facts.media_status == CallMediaStatus::Reconnecting || facts.direct_connect_failed ||
-                        facts.awaiting_sfu_recovery || s.status == Status::Reconnecting ||
-                        s.status == Status::Disconnected || s.status == Status::CouldntConnect;
+  sample.reconnecting = facts.media_status == CallMediaStatus::Reconnecting || facts.awaiting_sfu_recovery ||
+                        s.status == Status::Reconnecting || s.status == Status::Disconnected ||
+                        s.status == Status::CouldntConnect;
   sample.now_ms = facts.now_ms;
   const CallHoldStuck::Result result = hold_stuck_.Update(sample);
   facts.hold_stuck = result.stuck;
@@ -1661,20 +1669,6 @@ void CallPresenter::HangUpEngineCall(const std::string& call_id) {
   if (!active_call_id_.empty()) {
     Refresh(); // this screen held another call: what it shows is decided again
   }
-}
-
-void CallPresenter::Retry() {
-  BindToMessaging();
-  auto* backend = Backend();
-  if (!backend || !backend->Available()) {
-    return;
-  }
-  const std::string call_id = active_call_id_.empty() ? backend->ActiveCallId() : active_call_id_;
-  if (call_id.empty()) {
-    return;
-  }
-  backend->Apply(CallLifecycleEvent::RetryClicked, call_id);
-  Refresh(); // a refusal reads as the stack's last error, which Refresh reports
 }
 
 bool OffersRedial(const CallScreen& screen) {

@@ -125,7 +125,7 @@
 #include "core/people/PeerDisplayLabel.h"
 #include "core/people/PeopleLookupFailure.h"
 #include "core/people/ContactJson.h"
-#include "core/net/BriefLlmKeyRenewal.h"
+#include "core/net/BackendLlmKeyRenewal.h"
 #include "core/net/RegistrationClient.h"
 #include "messaging/AtAiParser.h"
 #include "delivery/ChatPayloadCodec.h"
@@ -155,7 +155,7 @@
 #include "foundation/data/LlmPreset.h"
 #include "foundation/data/SessionStore.h"
 #include "core/error/AppError.h"
-#include "core/net/BriefGuestLlmClient.h"
+#include "core/net/BackendGuestLlmClient.h"
 #include "core/product/DeploymentProfile.h"
 #include "lib/ui/ContextMenuHost.h"
 #include "gui/contacts/ContactsController.h"
@@ -892,10 +892,10 @@ void ChatController::MakeReadyTasks() {
       return false;
     }
     const std::optional<LocalIdentity> identity = facade_->GetIdentity();
-    return identity && identity->brief_llm_api_key.empty() && identity->brief_llm_guest_api_key.empty();
+    return identity && identity->backend_llm_api_key.empty() && identity->backend_llm_guest_api_key.empty();
   };
   ports.mint_brief_key_network = [](const std::string& llm_base_url) -> Roe<SecretText> {
-    auto minted = MintBriefGuestLlmKey(llm_base_url);
+    auto minted = MintBackendGuestLlmKey(llm_base_url);
     if (!minted) {
       return minted.error();
     }
@@ -912,7 +912,7 @@ void ChatController::MakeReadyTasks() {
     // One modify of the guest key field only, into the account it was minted for; a key that came meanwhile (a
     // renewal brought a registered one, a 401 renewal stored a guest one) is kept.
     ConversationsFacade& facade = *facade_;
-    const BriefLlmKeyStore store{
+    const BackendLlmKeyStore store{
         .get = [&facade]() { return facade.GetIdentity(); },
         .modify = [&facade](const std::function<bool(LocalIdentity&)>& change) -> Roe<void> {
           if (auto changed = facade.ModifyLocalIdentity(change); !changed) {
@@ -921,7 +921,7 @@ void ChatController::MakeReadyTasks() {
           return {};
         },
     };
-    if (auto stored = StoreBriefGuestKeyIfNone(store, key, account_id); !stored) {
+    if (auto stored = StoreBackendGuestKeyIfNone(store, key, account_id); !stored) {
       return stored.error();
     }
     return {};
@@ -7795,7 +7795,7 @@ bool ChatController::Setup(ui::Context* context) {
     WireMessagingBindings();
   }
 
-  // Must go through Apply so Brief injects identity.brief_llm_api_key.
+  // Must go through Apply so Brief injects identity.backend_llm_api_key.
   Apply(ProjectAgent(config));
   log().info << "Chat initialized (model: " << config.llm.model << ")";
 

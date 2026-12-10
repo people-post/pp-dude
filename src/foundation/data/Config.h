@@ -59,7 +59,7 @@ struct BackendConfig {
   std::string unavailable_env;
   /**
    * The relay / directory / registration URLs as saved in the file, kept when the loaded values were
-   * replaced by an origin (prod / staging / dev / PP_BROWSER_ORIGIN) so a save does not overwrite the custom URLs.
+   * replaced by an origin (prod / staging / dev / PP_ORIGIN) so a save does not overwrite the custom URLs.
    */
   bool has_saved_urls = false;
   ServiceEndpointConfig saved_relay;

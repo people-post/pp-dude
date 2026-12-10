@@ -59,7 +59,7 @@ public:
 
   /**
    * Renews the account's Brief LLM token at the org's relay (`token/renew`, RC018 item 2:
-   * RenewBriefLlmTokenWithIdentity) and tells SetOnRenewed. Blocks (HTTP).
+   * RenewBackendLlmTokenWithIdentity) and tells SetOnRenewed. Blocks (HTTP).
    */
   Roe<void> Renew();
   /** The registered Brief LLM token was renewed: the assistant takes the new one. Any thread; nullptr: none. */
@@ -78,7 +78,7 @@ private:
   bool Initialized() const { return ports_.initialized && ports_.initialized(); }
   bool MessagingReady() const { return ports_.messaging_ready && ports_.messaging_ready(); }
   IdentityStore* Identity() const { return ports_.identity ? ports_.identity() : nullptr; }
-  /** Renews the token off the caller's thread when it is due (BriefLlmTokenRenewDue); one at a time. */
+  /** Renews the token off the caller's thread when it is due (BackendLlmTokenRenewDue); one at a time. */
   void RenewSoon();
 
   RelayAccess& relays_;

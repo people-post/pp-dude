@@ -59,7 +59,7 @@
 #include "gui/UserFeedback.h"
 #include "foundation/data/LlmPreset.h"
 #include "core/error/AppError.h"
-#include "core/net/BriefGuestLlmClient.h"
+#include "core/net/BackendGuestLlmClient.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
 
@@ -328,11 +328,11 @@ bool AgentTurnController::AgentHasCredentials() const {
     std::string guest;
     if (host_.MessagingReady() && host_.Facade()) {
       if (auto identity = host_.Facade()->GetIdentity()) {
-        registered = identity->brief_llm_api_key.Reveal();
-        guest = identity->brief_llm_guest_api_key.Reveal();
+        registered = identity->backend_llm_api_key.Reveal();
+        guest = identity->backend_llm_guest_api_key.Reveal();
       }
     }
-    std::string brief_key = ResolveBriefLlmApiKey(registered, guest);
+    std::string brief_key = ResolveBackendLlmApiKey(registered, guest);
     if (brief_key.empty()) {
       AppConfig last_probe;
       last_probe.llm = last_agent_runtime_.llm;
@@ -1611,11 +1611,11 @@ void AgentTurnController::RefreshLlmSetupBanner() {
     std::string guest;
     if (host_.MessagingReady()) {
       if (auto identity = host_.Facade()->GetIdentity()) {
-        registered = identity->brief_llm_api_key.Reveal();
-        guest = identity->brief_llm_guest_api_key.Reveal();
+        registered = identity->backend_llm_api_key.Reveal();
+        guest = identity->backend_llm_guest_api_key.Reveal();
       }
     }
-    const std::string brief_key = ResolveBriefLlmApiKey(registered, guest);
+    const std::string brief_key = ResolveBackendLlmApiKey(registered, guest);
     if (brief_key.empty() && brief_key_run_->InFlight()) {
       return; // a key is on its way: keep the banner as it is until the mint ends (OnBriefKeyMintEnded)
     }
@@ -1648,7 +1648,7 @@ void AgentTurnController::EnsureBriefGuestLlmKey() {
   if (!identity) {
     return;
   }
-  if (!identity->brief_llm_api_key.empty() || !identity->brief_llm_guest_api_key.empty()) {
+  if (!identity->backend_llm_api_key.empty() || !identity->backend_llm_guest_api_key.empty()) {
     brief_guest_mint_user_hint_.clear();
     return;
   }
@@ -1658,7 +1658,7 @@ void AgentTurnController::EnsureBriefGuestLlmKey() {
 
   std::string base_url = host_.Store().Snapshot().config.llm.base_url;
   if (ResolvePreset(host_.Store().Snapshot().config) != "brief" || base_url.empty()) {
-    base_url = BriefLlmBaseUrl();
+    base_url = BackendLlmBaseUrl();
   }
   if (base_url.empty()) {
     return; // the backend names no LLM gateway: nothing to mint at, and never at another backend's (profile-model PM002)
@@ -1745,9 +1745,9 @@ void AgentTurnController::ApplyConfig(const AgentConfig& config) {
     bool registered_slot = false;
     if (host_.MessagingInitialized() && host_.MessagingReady()) {
       if (auto identity = host_.Facade()->GetIdentity()) {
-        brief_key =
-            ResolveBriefLlmApiKey(identity->brief_llm_api_key.Reveal(), identity->brief_llm_guest_api_key.Reveal());
-        registered_slot = !identity->brief_llm_api_key.empty(); // the slot it came from, not its text (RC018)
+        brief_key = ResolveBackendLlmApiKey(identity->backend_llm_api_key.Reveal(),
+                                            identity->backend_llm_guest_api_key.Reveal());
+        registered_slot = !identity->backend_llm_api_key.empty(); // the slot it came from, not its text (RC018)
       }
     }
     if (!brief_key.empty()) {

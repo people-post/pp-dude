@@ -945,9 +945,6 @@ std::optional<std::string> ProductStackHarness::MaybeAcceptPendingInvite(
   ui_->Apply(CallLifecycleEvent::InviteSeen, call_id);
   ui_->Apply(CallLifecycleEvent::AcceptClicked, call_id);
   std::cout << "ok  product-stack AcceptClicked call_id=" << call_id << "\n";
-  // Offerer arms wait-inbound only after CallAccept. If we Pump UI StartDuplex first, inbound
-  // hello lands on a pending bundle (offerer=0) and the PeerLink is torn down (HL004 race).
-  std::this_thread::sleep_for(std::chrono::milliseconds(150));
   return call_id;
 }
 
@@ -996,8 +993,8 @@ int ProductStackHarness::RunAnswererHold(int hold_seconds, int min_rx_frames) {
     if (min_rx_frames > 0 && static_cast<int>(RxAudioFrames()) >= min_rx_frames) {
       min_rx_met = true;
     }
-    if (ui_->Phase() == CallPhase::ConnectFailed) {
-      std::cerr << "error: product-stack answerer ConnectFailed err=" << ui_->LastError() << "\n";
+    if (!call_id.empty() && ui_->FailedCallId() == call_id) { // a call that could not connect has ended
+      std::cerr << "error: product-stack answerer could not connect err=" << ui_->LastError() << "\n";
       return 1;
     }
     if (!call_id.empty()) {
@@ -1072,17 +1069,17 @@ Roe<void> ProductStackHarness::RunOffererCall(const std::vector<std::string>& pe
   std::cout << "ok  product-stack StartCall call_id=" << call_id << " invitees=" << peer_accounts.size() << "\n";
 
   const bool reached = PumpUntil(
-      [this]() {
+      [this, &call_id]() {
         const auto phase = ui_->Phase();
-        return phase == CallPhase::InCall || phase == CallPhase::MediaConnecting || phase == CallPhase::ConnectFailed ||
+        return phase == CallPhase::InCall || phase == CallPhase::MediaConnecting || ui_->FailedCallId() == call_id ||
                ui_->MediaChromeLive();
       },
       timeout_ms);
   if (!reached) {
     return Error("product-stack timed out waiting for media phase");
   }
-  if (ui_->Phase() == CallPhase::ConnectFailed) {
-    return Error(std::string("product-stack ConnectFailed: ") + ui_->LastError());
+  if (ui_->FailedCallId() == call_id) { // a call that could not connect has ended
+    return Error(std::string("product-stack could not connect: ") + ui_->LastError());
   }
   std::cout << "ok  product-stack media phase=" << CallPhaseName(ui_->Phase()) << " rx=" << RxAudioFrames() << "\n";
 
@@ -1093,8 +1090,8 @@ Roe<void> ProductStackHarness::RunOffererCall(const std::vector<std::string>& pe
   bool invited_later = false;
   while (std::chrono::steady_clock::now() < hold_deadline) {
     Pump();
-    if (ui_->Phase() == CallPhase::ConnectFailed) {
-      return Error(std::string("product-stack ConnectFailed during hold: ") + ui_->LastError());
+    if (ui_->FailedCallId() == call_id) { // its media failed for good: the call ended
+      return Error(std::string("product-stack call failed during hold: ") + ui_->LastError());
     }
     if (auto stall = flow.Tick(RxAudioFrames(), TxAudioFrames())) {
       return Error(*stall);

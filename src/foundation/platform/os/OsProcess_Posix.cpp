@@ -19,9 +19,9 @@ namespace pbr::os {
 
 namespace {
 
-// Runs in the child between fork and exec (PB-036): it keeps only its three standard streams and loses our
-// PP_BROWSER_* variables (the PIN, the config path). Everything else in the environment stays, since an MCP
-// server may need it. `keep_fd` is the exec status pipe, which is CLOEXEC.
+// Runs in the child between fork and exec (PB-036): it keeps only its three standard streams and loses our PP_*
+// variables (the PIN, the config path, the backend origin; PP_BROWSER_* too, their former names). Everything else in
+// the environment stays, since an MCP server may need it. `keep_fd` is the exec status pipe, which is CLOEXEC.
 void IsolateChild(const int keep_fd) {
   const long open_max = sysconf(_SC_OPEN_MAX);
   const int max_fd = static_cast<int>(std::clamp<long>(open_max, 1024, 65536));
@@ -30,7 +30,7 @@ void IsolateChild(const int keep_fd) {
       close(fd);
     }
   }
-  constexpr const char* kPrefix = "PP_BROWSER_";
+  constexpr const char* kPrefix = "PP_";
   const size_t prefix_size = std::strlen(kPrefix);
   for (size_t i = 0; environ != nullptr && environ[i] != nullptr;) {
     const char* entry = environ[i];

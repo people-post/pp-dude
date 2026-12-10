@@ -158,6 +158,7 @@
 #include "core/crypto/LinkHandshake.h"
 #include "foundation/data/SessionStore.h"
 #include "core/diagnostics/LogFile.h"
+#include "foundation/product/AppProductIdentity.h"
 #include "core/product/Platform.h"
 #include "core/runtime/AppLifecycle.h"
 #include "core/runtime/BackgroundSyncScheduler.h"
@@ -2120,6 +2121,7 @@ private:
 } // namespace pbr
 
 int main(int argc, char** argv) {
+  pbr::InstallAppProductIdentity(); // the app's folder and log names, as the app (src/app/main.cpp)
   std::string pin;
   std::string log_file;
   std::string restore_phrase_file;

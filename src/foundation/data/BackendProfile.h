@@ -48,7 +48,7 @@ bool ProfileNetworkAllowed(std::string_view network, BuildKind kind);
 
 /**
  * The id of the backend this process runs against, the folder of its home profile's `backends/` (profile-model PM009):
- * BackendIdFor the running backend, or the PP_BROWSER_ORIGIN table's id when that is set.
+ * BackendIdFor the running backend, or the PP_ORIGIN table's id when that is set.
  */
 std::string BackendProfileKey(const AppConfig& config);
 

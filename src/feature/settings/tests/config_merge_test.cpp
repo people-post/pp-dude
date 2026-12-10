@@ -2,6 +2,7 @@
 #include "foundation/data/LlmPreset.h"
 #include "feature/settings/SettingsLogic.h"
 #include "feature/settings/SettingsUiState.h"
+#include "core/base/testing/ScopedEnv.h"
 
 #include <gtest/gtest.h>
 #include <filesystem>
@@ -11,31 +12,14 @@
 
 namespace {
 
+/** PP_ORIGIN set to `value` (nullptr: unset) for the scope; its former name PP_BROWSER_ORIGIN, still read, unset. */
 class ScopedOrigin {
 public:
-  explicit ScopedOrigin(const char* value) {
-    if (const char* old = std::getenv("PP_BROWSER_ORIGIN")) {
-      had_ = true;
-      old_ = old;
-    }
-    set(value);
-  }
-  ~ScopedOrigin() { set(had_ ? old_.c_str() : nullptr); }
+  explicit ScopedOrigin(const char* value) : origin_("PP_ORIGIN", value) {}
 
 private:
-  static void set(const char* value) {
-#ifdef _WIN32
-    _putenv_s("PP_BROWSER_ORIGIN", value ? value : "");
-#else
-    if (value) {
-      setenv("PP_BROWSER_ORIGIN", value, 1);
-    } else {
-      unsetenv("PP_BROWSER_ORIGIN");
-    }
-#endif
-  }
-  bool had_ = false;
-  std::string old_;
+  pp::core::test::ScopedEnv old_origin_{"PP_BROWSER_ORIGIN", nullptr};
+  pp::core::test::ScopedEnv origin_;
 };
 
 constexpr const char* kOrigin = "https://backend.example.test";

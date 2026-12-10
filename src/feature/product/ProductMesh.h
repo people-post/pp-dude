@@ -169,6 +169,8 @@ public:
 
   // --- The io lane ----------------------------------------------------------------------------------------------
   size_t LinkCount() const override { return link_count_->load(std::memory_order_relaxed); }
+  /** Amp's TransferBudget while the mesh runs (nothing paused otherwise); any thread, never the io lock. */
+  pp::amp::TrafficBudget TransferBudget(pp::amp::TrafficClass cls) const override;
   /**
    * Turns on the lane's link-state publishing (the UI's link reads) and follows the links for LinkCount: Amp's count
    * at each link event (the host's AddLinkEventListener).
@@ -317,6 +319,12 @@ private:
   /** The host's link-event listener that keeps LinkCount (0: none). */
   std::atomic<uint64_t> link_event_listener_{0};
   std::unique_ptr<mesh::MeshHost> mesh_;
+  /**
+   * The running mesh's Amp guest, for TransferBudget from any thread: set once the mesh started, cleared before it goes
+   * (under budget_mu_, so a read in progress finishes first).
+   */
+  mutable std::mutex budget_mu_;
+  std::optional<pp::amp::AmpGuest> budget_guest_; // budget_mu_
   /** The OS network monitor while the session watches. */
   std::unique_ptr<NetworkMonitor> network_monitor_;
   /** LAN discovery and announcement while the mesh services run. */
