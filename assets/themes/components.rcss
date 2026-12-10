@@ -19217,6 +19217,7 @@ textarea:composing ~ .prompt-composer-label,
 }
 
 .recovery-card {
+  position: relative; /* the number is absolutely placed in its own card, not in the grid's corner */
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -19303,6 +19304,49 @@ textarea:composing ~ .prompt-composer-label,
 
 .shell-layer-compact .recovery-scroll .recovery-grid {
   max-width: none;
+}
+
+/* The grid takes the room the page has: the eight rows share the height between the captions and the button (cards
+   between 40dp and 56dp, 12dp between the rows) and fill it exactly, so nothing scrolls on a phone of 390 x 844 or
+   more. A screen too short for 8 x (40 + 12) dp scrolls. The row lines stretch (align-content), the cell hands the
+   stretch to its card. */
+.shell-layer-compact .recovery-scroll {
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-layer-compact .recovery-scroll .recovery-wrap {
+  flex: 1 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-layer-compact .recovery-scroll .recovery-grid {
+  flex: 1 0 auto;
+  width: 100%;
+  align-content: stretch;
+  min-height: 416dp;
+  max-height: 544dp;
+}
+
+.shell-layer-compact .recovery-scroll .recovery-cell {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 12dp;
+}
+
+.shell-layer-compact .recovery-scroll .recovery-card {
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 40dp;
+  max-height: 56dp;
+  padding-top: 12dp; /* the word sits below the number even in the lowest card */
+}
+
+.shell-layer-compact .recovery-scroll .recovery-num {
+  top: 3dp;
 }
 
 .shell-layer-compact .recovery-bottom {

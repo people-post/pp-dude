@@ -24,9 +24,11 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <iostream>
 #include <fstream>
 #include <memory>
 #include <random>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -141,6 +143,9 @@ protected:
     ui::SetRenderInterface(&render);
     ASSERT_TRUE(ui::Initialise());
     ASSERT_TRUE(ui::LoadFontFace(std::string(PP_BROWSER_ASSETS_DIR) + "/fonts/Inter-Regular.ttf", true));
+    ASSERT_TRUE(ui::LoadFontFace(std::string(PP_BROWSER_ASSETS_DIR) + "/fonts/LatoLatin-Regular.ttf",
+                                 true)); // the app's own face
+    ASSERT_TRUE(ui::LoadFontFace(std::string(PP_BROWSER_ASSETS_DIR) + "/fonts/NotoSansSC-Medium.otf", true));
   }
   void TearDown() override {
     DataModelHost::Instance().Clear();
@@ -156,7 +161,8 @@ protected:
 
   /** The pushed pages' markup (settings_subpages.rml, one for both layouts) holding the recovery page, in a `width` x
    *  `height` compact layer (the phone: over the section) or, with `wide`, in the wide layout's right pane. */
-  void Open(const int width, const int height, const bool dark = false, const bool wide = false) {
+  void Open(const int width, const int height, const bool dark = false, const bool wide = false, const int safe_top = 0,
+            const int safe_bottom = 0) {
     context = ui::CreateContext(kContext, {width, height});
     ASSERT_NE(context, nullptr);
     ASSERT_TRUE(DataModelHost::Instance().Register(context, "settings", [this](ui::DataModelConstructor& ctor) {
@@ -178,8 +184,9 @@ protected:
     const std::string page = "<rml><head><style>" + ReadAll("themes/components.rcss") + ReadAll("themes/wide.rcss") +
                              ReadAll(dark ? "themes/colors-dark.rcss" : "themes/colors-light.rcss") +
                              "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-                             "<div style=\"position: absolute; top: 0; left: 0; width: " +
-                             std::to_string(width) + "dp; height: " + std::to_string(height) + "dp;\">" + frame +
+                             "<div style=\"position: absolute; top: " +
+                             std::to_string(safe_top) + "dp; left: 0; width: " + std::to_string(width) +
+                             "dp; height: " + std::to_string(height - safe_top - safe_bottom) + "dp;\">" + frame +
                              LocalizationService::Instance().LocalizeText(block) +
                              (wide ? "</div></div></div>" : "</div></div>") + "</div></body></rml>";
     document = context->LoadDocumentFromMemory(page);
@@ -413,7 +420,7 @@ INSTANTIATE_TEST_SUITE_P(Widths, RecoveryPhraseLayoutTest,
                                          std::make_pair(320, true), std::make_pair(375, true),
                                          std::make_pair(393, true)));
 
-// The owner's size rule (2026-12-10): cells 52dp tall, words in 17dp type (15dp under 360dp), every cell at least 44dp.
+// The owner's size rule (2026-12-10): cards 40 to 56dp tall (the page sizes them to its room), words in 17dp type (15dp under 360dp), every cell at least 44dp.
 // The widest list words (8 letters, wide letters) fit on one line in a cell at 320dp and at 390dp.
 TEST_P(RecoveryPhraseLayoutTest, EveryCellIsTallAndTheWidestWordsFitOnOneLine) {
   const auto [width, dark] = GetParam();
@@ -421,8 +428,8 @@ TEST_P(RecoveryPhraseLayoutTest, EveryCellIsTallAndTheWidestWordsFitOnOneLine) {
   ShowFromSettings();
   Tap(".recovery-reveal");
   for (ui::Element* card : All(".recovery-card")) {
-    EXPECT_GE(card->GetBox().GetSize(ui::BoxArea::Border).y, 44.f);
-    EXPECT_FLOAT_EQ(card->GetBox().GetSize(ui::BoxArea::Border).y, 52.f);
+    EXPECT_GE(card->GetBox().GetSize(ui::BoxArea::Border).y, 40.f);
+    EXPECT_LE(card->GetBox().GetSize(ui::BoxArea::Border).y, 56.f);
   }
   for (ui::Element* word : All(".recovery-word")) {
     if (word->IsVisible()) {
@@ -434,25 +441,79 @@ TEST_P(RecoveryPhraseLayoutTest, EveryCellIsTallAndTheWidestWordsFitOnOneLine) {
   }
 }
 
-// 390 x 844: the eight rows, the captions and the button are all on the page, nothing scrolls.
-TEST_F(RecoveryPhrasePageTest, OnA390x844PhoneTheGridAndTheButtonFitWithoutScrolling) {
-  Open(390, 844);
+// The phone's real window: the status bar's inset above the layer and the home indicator's below it, the real captions
+// (up to two lines each) in both languages. Everything is on the page with no scrolling: the grid's rows take the room
+// the captions and the button leave (cards 40..56dp), every number sits in its own cell.
+struct PhoneCase {
+  int width;
+  int height;
+  int safe_top;
+  int safe_bottom;
+  const char* language;
+};
+
+class RecoveryPhrasePhoneTest : public RecoveryPhrasePageTest, public testing::WithParamInterface<PhoneCase> {};
+
+TEST_P(RecoveryPhrasePhoneTest, TheCaptionsTheEightRowsAndTheButtonFitWithoutScrollingAndEveryNumberIsInItsCell) {
+  const PhoneCase phone = GetParam();
+  LocalizationService::Instance().SetPreferredLanguage(phone.language);
+  Open(phone.width, phone.height, false, false, phone.safe_top, phone.safe_bottom);
   ShowFromSettings();
   Tap(".recovery-reveal");
+  const float page_bottom = static_cast<float>(phone.height - phone.safe_bottom);
   const ui::ElementList cards = All(".recovery-card");
   ASSERT_EQ(cards.size(), 24u);
   ui::Element* last = cards.back();
-  EXPECT_LE(last->GetAbsoluteOffset(ui::BoxArea::Border).y + last->GetBox().GetSize(ui::BoxArea::Border).y, 844.f);
+  EXPECT_LE(last->GetAbsoluteOffset(ui::BoxArea::Border).y + last->GetBox().GetSize(ui::BoxArea::Border).y,
+            page_bottom);
   ui::ElementList done = All(".recovery-done");
   ASSERT_EQ(done.size(), 1u);
   EXPECT_LE(done[0]->GetAbsoluteOffset(ui::BoxArea::Border).y + done[0]->GetBox().GetSize(ui::BoxArea::Border).y,
-            844.f);
+            page_bottom);
+  ASSERT_EQ(Visible(".recovery-scroll"), 1u);
   for (ui::Element* scroll : All(".recovery-scroll")) {
     if (scroll->IsVisible()) {
-      EXPECT_LE(scroll->GetScrollHeight(), scroll->GetClientHeight() + 1.f) << "the grid does not scroll";
+      EXPECT_LE(scroll->GetScrollHeight(), scroll->GetClientHeight() + 0.5f) << "the page does not scroll";
+      const float card_h = cards[0]->GetBox().GetSize(ui::BoxArea::Border).y;
+      std::cout << "[measured] " << phone.width << "x" << phone.height << " " << phone.language
+                << " scroll client=" << scroll->GetClientHeight() << " scrollHeight=" << scroll->GetScrollHeight()
+                << " card=" << card_h << " cell=" << cards[0]->GetParentNode()->GetBox().GetSize(ui::BoxArea::Border).y
+                << "\n";
     }
   }
+  for (ui::Element* card : cards) {
+    const float h = card->GetBox().GetSize(ui::BoxArea::Border).y;
+    EXPECT_GE(h, 40.f);
+    EXPECT_LE(h, 56.f);
+  }
+  // Each number lies inside its own cell (not stacked in the first one), small, and clear of the word.
+  const ui::ElementList numbers = All(".recovery-num");
+  ASSERT_EQ(numbers.size(), 24u);
+  std::set<int> tops;
+  for (size_t i = 0; i < numbers.size(); ++i) {
+    ui::Element* cell = cards[i]->GetParentNode();
+    const ui::Vector2f cell_at = cell->GetAbsoluteOffset(ui::BoxArea::Border);
+    const ui::Vector2f cell_size = cell->GetBox().GetSize(ui::BoxArea::Border);
+    const ui::Vector2f at = numbers[i]->GetAbsoluteOffset(ui::BoxArea::Border);
+    const ui::Vector2f size = numbers[i]->GetBox().GetSize(ui::BoxArea::Border);
+    EXPECT_GE(at.x, cell_at.x) << "number " << i + 1;
+    EXPECT_GE(at.y, cell_at.y) << "number " << i + 1;
+    EXPECT_LE(at.x + size.x, cell_at.x + cell_size.x) << "number " << i + 1;
+    EXPECT_LE(at.y + size.y, cell_at.y + cell_size.y) << "number " << i + 1;
+    EXPECT_LT(at.x - cell_at.x, 20.f) << "number " << i + 1 << " sits in the cell's left part";
+    EXPECT_LT(at.y - cell_at.y, 12.f) << "number " << i + 1 << " sits in the cell's top part";
+    tops.insert(static_cast<int>(at.y));
+    ui::Element* word = numbers[i]->GetNextSibling();
+    ASSERT_NE(word, nullptr);
+    EXPECT_LE(at.y + size.y, word->GetAbsoluteOffset(ui::BoxArea::Border).y + 1.f + 0.f)
+        << "number " << i + 1 << " is above the word it numbers";
+  }
+  EXPECT_EQ(tops.size(), 8u) << "one top per row, not all at one point";
 }
+
+INSTANTIATE_TEST_SUITE_P(Phones, RecoveryPhrasePhoneTest,
+                         testing::Values(PhoneCase{390, 844, 47, 34, "en"}, PhoneCase{390, 844, 47, 34, "zh-Hans"},
+                                         PhoneCase{414, 896, 48, 34, "en"}, PhoneCase{414, 896, 48, 34, "zh-Hans"}));
 
 TEST(RecoveryPhraseMarkupTest, TheEntryAndBothLayoutsUseTheSharedGridAndTheDarkThemeStylesIt) {
   const std::string security = ReadAll("views/settings_section_security.rml");
