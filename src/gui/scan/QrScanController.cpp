@@ -87,6 +87,7 @@ bool QrScanController::RegisterModel(ui::Context* context) {
     ctor.Bind("failed", &failed_);
     ctor.Bind("can_show_my_qr", &can_show_my_qr_);
     ctor.Bind("late_hint", &late_hint_);
+    ctor.Bind("digits_line", &digits_line_);
     ctor.Bind("late_action", &late_action_);
     ctor.BindEventCallback("scan_late_action", [this](ui::DataModelHandle, ui::Event&, const ui::VariantList&) {
       if (on_late_action_) {
@@ -265,6 +266,13 @@ void QrScanController::ShowLateHint(const std::string& text, const std::string& 
   if (context_) {
     DataModelHost::Instance().Dirty("qr_scan", "late_hint");
     DataModelHost::Instance().Dirty("qr_scan", "late_action");
+  }
+}
+
+void QrScanController::SetDigitsLine(const std::string& text) {
+  digits_line_ = text.c_str();
+  if (context_) {
+    DataModelHost::Instance().Dirty("qr_scan", "digits_line");
   }
 }
 

@@ -474,8 +474,9 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPhoneScreensEachHaveOneSentenceAndTheRi
         }
         const bool code_shown = sc.screen == 1 && !sc.expired;
         EXPECT_EQ(Visible("shell-pin-gate-qr").size(), code_shown ? 1U : 0U) << where;
-        EXPECT_EQ(Visible("shell-pin-gate-code").size(), code_shown ? 1U : 0U)
-            << where << ": an expired code shows no digits";
+        EXPECT_EQ(Visible("shell-pin-gate-code").size(), sc.expired ? 0U : 1U)
+            << where
+            << ": the 4 digits stay on both screens (the main device asks for them); an expired code shows none";
         EXPECT_EQ(Visible("shell-pin-gate-valid").size(), code_shown ? 1U : 0U) << where;
         EXPECT_EQ(Visible("shell-pin-gate-expired").size(), sc.expired ? 1U : 0U) << where;
         EXPECT_EQ(Visible("shell-pin-gate-new").size(), sc.expired ? 1U : 0U) << where;
@@ -975,7 +976,7 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesReplyScreenOnAComputerPastesFirst) {
       Mount(Bind(ShellLayoutRml(state, false, "").PinGate(), vars), window.width, window.height);
       ASSERT_NE(document, nullptr) << where;
       EXPECT_TRUE(Visible("shell-pin-gate-qr").empty()) << where;
-      EXPECT_TRUE(Visible("shell-pin-gate-code").empty()) << where;
+      EXPECT_EQ(Visible("shell-pin-gate-code").size(), 1U) << where << ": the 4 digits stay on the reply screen";
       EXPECT_EQ(Visible("shell-pin-gate-computer-note").size(), 1U) << where;
       ui::Element* paste = One("shell-pin-gate-paste");
       ui::Element* scan = One("shell-pin-gate-scan");

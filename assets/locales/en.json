@@ -716,6 +716,7 @@
     "pin.link_make_new": "Make a new one",
     "pin.link_late_hint": "Don't see a code? Go back and let your main device scan yours first.",
     "pin.link_offer_code": "Check these 4 digits",
+    "pin.link_digits_line": "Check these 4 digits on your main device: {code}",
     "pin.link_copy_offer": "Copy as text",
     "pin.link_offer_copied": "Copied. Paste it on your main device.",
     "pin.link_scan_reply": "Scan",

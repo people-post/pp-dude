@@ -711,6 +711,7 @@
     "pin.link_make_new": "重新生成",
     "pin.link_late_hint": "还没看到码？先回上一步，让主设备扫你的码。",
     "pin.link_offer_code": "核对这 4 位数字",
+    "pin.link_digits_line": "在主设备上核对这 4 位数字：{code}",
     "pin.link_copy_offer": "复制为文字",
     "pin.link_offer_copied": "已复制，请在主设备上粘贴。",
     "pin.link_scan_reply": "扫描",

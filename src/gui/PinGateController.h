@@ -52,6 +52,8 @@ public:
    */
   static constexpr std::chrono::milliseconds kChoiceTapGuard{600};
   void SetClockForTest(std::function<std::chrono::steady_clock::time_point()> now) { now_ = std::move(now); }
+  /** The clock of the link code's 15 minutes: util::MonotonicNowMs, the core's own (it counts the device's sleep). */
+  void SetLinkClockForTest(std::function<int64_t()> now_ms) { link_now_ms_ = std::move(now_ms); }
 
   void BindGateComplete(UnlockGateCompletePorts ports);
   /** Shell PIN chrome. Clear via BindShellPinGate({}). */
@@ -184,6 +186,8 @@ private:
   /** The full-screen code is closed by the gate (expiry, leaving the page). */
   void CloseQrFull();
   void ExpireLinkOffer();
+  /** The offer's 4 digits go on / off the line under the camera's viewfinder. */
+  void SetScanDigits(bool on);
   bool OnPhrasePage() const { return pin_state_.active && pin_state_.link_paste_mode && phrase_flow_; }
   /** The cells' words and marks into the state, then the shell takes it; `scroll`: a cell to bring into view (-1 none). */
   void PushPhraseCells(int focus, int scroll = -1);
@@ -243,8 +247,10 @@ private:
   bool scanning_ = false;
   /** The full-screen code is up: the gate is out of the way (ApplyPinGate shows none). */
   bool qr_full_open_ = false;
-  /** When the offer on the page was made / when the camera opened (the 15 minutes, the 30 seconds). */
-  std::chrono::steady_clock::time_point offer_at_{};
+  /** When the offer on the page was made (LinkNowMs: the 15 minutes) / when the camera opened (the 30 seconds). */
+  int64_t offer_at_ms_ = 0;
+  std::function<int64_t()> link_now_ms_;
+  int64_t LinkNowMs() const;
   std::chrono::steady_clock::time_point scan_started_{};
   bool late_hint_shown_ = false;
   /** A reply was scanned or pasted and the link is being completed: the expiry does not interrupt it. */

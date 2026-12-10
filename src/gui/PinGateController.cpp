@@ -10,7 +10,9 @@
 #include "gui/UserFeedback.h"
 
 #include "common/Logger.h"
+#include "common/Utilities.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace pbr {
@@ -64,6 +66,10 @@ PinGateActionPorts MakePinGateActionPorts(PinGateController& controller) {
   ports.on_biometric = [gate]() { gate->OnBiometric(); };
   ports.on_use_pin = [gate]() { gate->OnUsePin(); };
   return ports;
+}
+
+int64_t PinGateController::LinkNowMs() const {
+  return link_now_ms_ ? link_now_ms_() : util::MonotonicNowMs();
 }
 
 void PinGateController::BindGateComplete(UnlockGateCompletePorts ports) {
@@ -297,6 +303,7 @@ void PinGateController::SetUnlockInProgressUi(const bool in_progress) {
 }
 
 void PinGateController::OnSubmitDeclined() {
+  link_completing_ = false; // a link the gate did not start is not under way: the code's expiry runs again
   // The gate did not start this PIN (another unlock ran): the pad takes keys again, its full entry cleared to be typed
   // anew. Settings' verify / change keep their own busy state.
   if (!pin_state_.active || !pin_state_.keypad_busy || pin_state_.verify_mode || pin_state_.change_mode ||
@@ -449,6 +456,9 @@ void PinGateController::Dismiss() {
   ForgetLinkOffer();
   CloseQrFull();
   link_completing_ = false;
+  if (scanning_) {
+    SetScanDigits(false);
+  }
   scanning_ = false;
   auto_completing_ = false;
   auto_complete_failed_ = false;
@@ -684,7 +694,7 @@ void PinGateController::ShowLinkOffer() {
   pin_state_.link_offer_qr = offer->qr_svg.c_str();
   pin_state_.link_offer_code = offer->code.c_str();
   pin_state_.link_offer_text = offer->text.c_str();
-  offer_at_ = Now();
+  offer_at_ms_ = LinkNowMs();
 }
 
 void PinGateController::ForgetLinkOffer() {
@@ -707,6 +717,7 @@ void PinGateController::OnScanReply() {
   scan_started_ = Now();
   late_hint_shown_ = false;
   pin_state_.error = "";
+  SetScanDigits(true);
   ApplyPinGate();
   Remount();
   gate_complete_.scan_link_reply(
@@ -715,6 +726,7 @@ void PinGateController::OnScanReply() {
           return; // the gate moved on meanwhile (dismissed, back to the start)
         }
         scanning_ = false;
+        SetScanDigits(false);
         // As a paste of it (kept out of the rendered fields, B166), then Continue.
         pin_state_.link_payload = "";
         pin_state_.link_payload_full = text.c_str();
@@ -731,9 +743,18 @@ void PinGateController::OnScanReply() {
           return;
         }
         scanning_ = false;
+        SetScanDigits(false);
         ApplyPinGate();
         Remount();
       });
+}
+
+void PinGateController::SetScanDigits(const bool on) {
+  if (!gate_complete_.set_scan_digits) {
+    return;
+  }
+  const std::string code = pin_state_.link_offer_code.c_str();
+  gate_complete_.set_scan_digits(on && !code.empty() ? Tr("pin.link_digits_line", {{"code", code}}) : std::string());
 }
 
 void PinGateController::CloseQrFull() {
@@ -750,7 +771,9 @@ bool PinGateController::ExpireIfDue() {
   if (!LinkPageActive() || pin_state_.link_expired || link_completing_ || pin_state_.link_offer_qr.empty()) {
     return false;
   }
-  if (Now() - offer_at_ < std::chrono::milliseconds(kLinkWindowMs)) {
+  // The core wipes the key when its window ends (its own clock, which counts the device's sleep): the page follows both.
+  const bool core_gone = gate_complete_.link_offer_alive && !gate_complete_.link_offer_alive();
+  if (!core_gone && LinkNowMs() - offer_at_ms_ < kLinkWindowMs) {
     return false;
   }
   ExpireLinkOffer();
@@ -761,6 +784,7 @@ void PinGateController::ExpireLinkOffer() {
   CloseQrFull(); // the full-screen code goes first, so its close is not a "Back" on the page
   if (scanning_) {
     scanning_ = false; // before the close: the camera page's own `closed` then does nothing
+    SetScanDigits(false);
     if (gate_complete_.close_link_scan) {
       gate_complete_.close_link_scan();
     }
@@ -800,6 +824,7 @@ void PinGateController::OnScanHintBack() {
     return;
   }
   scanning_ = false;
+  SetScanDigits(false);
   if (gate_complete_.close_link_scan) {
     gate_complete_.close_link_scan();
   }
@@ -849,17 +874,24 @@ void PinGateController::OnOpenQr() {
       pin_state_.link_offer_qr.empty() || !gate_complete_.open_qr_full) {
     return;
   }
+  // The layer first: it may not open (a layout it does not fit, a call on screen), and then the gate stays as it is. The
+  // callback is told when the layer goes by any way but our own CloseQrFull: a tap, Back, a swipe, a call, a turn.
   qr_full_open_ = true;
+  const bool opened =
+      gate_complete_.open_qr_full(pin_state_.link_offer_qr.c_str(), pin_state_.link_offer_code.c_str(), [this]() {
+        if (!qr_full_open_) {
+          return;
+        }
+        qr_full_open_ = false;
+        ApplyPinGate();
+        Remount();
+      });
+  if (!opened) {
+    qr_full_open_ = false;
+    return;
+  }
   ApplyPinGate(); // the gate steps aside for the layer
   Remount();
-  gate_complete_.open_qr_full(pin_state_.link_offer_qr.c_str(), pin_state_.link_offer_code.c_str(), [this]() {
-    if (!qr_full_open_) {
-      return;
-    }
-    qr_full_open_ = false;
-    ApplyPinGate();
-    Remount();
-  });
 }
 
 void PinGateController::ShowVerify(const PinVerifyPurpose purpose, PinGateCheck check, std::function<void()> on_ok) {

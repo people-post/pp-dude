@@ -53,11 +53,19 @@ struct UnlockGateCompletePorts {
   /**
    * The new device's code (or the main device's reply) shown as a white full-screen layer: the code as large as the
    * screen's short side, its 4 digits under it. `on_closed` runs when the person closes it (a tap, Back, an edge swipe),
-   * not after close_qr_full.
+   * not after close_qr_full. Returns whether the layer opened (not on a layout it does not fit, or with a call on screen).
    */
-  std::function<void(const std::string& qr_svg, const std::string& digits, std::function<void()> on_closed)>
+  std::function<bool(const std::string& qr_svg, const std::string& digits, std::function<void()> on_closed)>
       open_qr_full;
+  /** Closes the gate's own full-screen code (not a layer another opener has up). */
   std::function<void()> close_qr_full;
+  /**
+   * The line under the camera's viewfinder with the offer's 4 digits ("" clears it), so the person can compare them when
+   * the main device asks.
+   */
+  std::function<void(const std::string& line)> set_scan_digits;
+  /** The core still holds the offer (its own clock decides). Unset: not asked. Tick treats false as expired. */
+  std::function<bool()> link_offer_alive;
   /** A camera is listed, so "Scan" can work (nothing is opened to find out). Unset: assumed yes. */
   std::function<bool()> can_scan_link_reply;
   /**

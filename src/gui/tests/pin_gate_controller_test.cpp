@@ -84,9 +84,15 @@ protected:
     };
     complete.link_camera_first = [this]() { return camera_first_; };
     complete.open_qr_full = [this](const std::string& svg, const std::string& digits, std::function<void()> on_closed) {
+      ++qr_full_opens_;
+      if (!qr_full_can_open_) {
+        return false;
+      }
       qr_full_ = std::make_pair(svg, digits);
       qr_full_closed_ = std::move(on_closed);
+      return true;
     };
+    complete.set_scan_digits = [this](const std::string& line) { scan_digits_.push_back(line); };
     complete.close_qr_full = [this]() {
       ++qr_full_closes_;
       qr_full_.reset();
@@ -608,6 +614,10 @@ protected:
     PinGateControllerTest::SetUp();
     // A clock the test moves: nothing here waits for real time.
     controller_.SetClockForTest([this]() { return clock_; });
+    controller_.SetLinkClockForTest([this]() {
+      return static_cast<int64_t>(
+          std::chrono::duration_cast<std::chrono::milliseconds>(clock_.time_since_epoch()).count());
+    });
     controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
     clock_ += std::chrono::seconds(1);
     controller_.OnIdentityLink();
@@ -782,6 +792,101 @@ TEST_F(LinkPageTest, TheTextFormHidesBehindCantScanUseText) {
   EXPECT_TRUE(shown_.link_text_open);
   controller_.OnLinkToggleText();
   EXPECT_FALSE(shown_.link_text_open);
+}
+
+TEST_F(LinkPageTest, ADeclinedSubmitLetsTheCodeExpireAgain) {
+  controller_.OnLinkNext();
+  ASSERT_TRUE(scan_done_);
+  scan_done_("pp-browser-link-reply:AQ"); // scanned: the link is completing
+  ASSERT_TRUE(link_);
+  Wait(kWindow + std::chrono::minutes(1));
+  controller_.Tick();
+  ASSERT_FALSE(shown_.link_expired) << "a link being completed is not interrupted";
+  controller_.OnSubmitDeclined(); // the gate did not start it (another unlock was running)
+  controller_.Tick();
+  EXPECT_TRUE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, TheCoresOfferGoingAwayExpiresThePageBeforeItsOwnFifteenMinutes) {
+  bool alive = true;
+  UnlockGateCompletePorts complete;
+  complete.begin_link_offer = []() -> Roe<LinkOfferDisplay> {
+    return LinkOfferDisplay{.qr_svg = "<rect/>", .text = "t", .code = "0427"};
+  };
+  complete.link_offer_alive = [&alive]() { return alive; };
+  controller_.BindGateComplete(std::move(complete));
+  controller_.Dismiss(); // out and in again with the new ports
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  Wait(std::chrono::seconds(2));
+  controller_.OnIdentityLink();
+  ASSERT_TRUE(shown_.link_paste_mode);
+  Wait(std::chrono::minutes(1));
+  controller_.Tick();
+  EXPECT_FALSE(shown_.link_expired);
+  alive = false; // the core's own clock ran out (it counts the sleep this page's clock missed)
+  controller_.Tick();
+  EXPECT_TRUE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, ThePageCountsTheFifteenMinutesOnTheLinkClockNotTheSteadyOne) {
+  int64_t mono_ms = 1000;
+  controller_.SetLinkClockForTest([&mono_ms]() { return mono_ms; });
+  controller_.Dismiss();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  Wait(std::chrono::seconds(2));
+  controller_.OnIdentityLink();
+  ASSERT_TRUE(shown_.link_paste_mode);
+  Wait(kWindow * 2); // the steady clock runs on; the link clock (the core's) did not move
+  controller_.Tick();
+  EXPECT_FALSE(shown_.link_expired);
+  mono_ms += 15 * 60 * 1000;
+  controller_.Tick();
+  EXPECT_TRUE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, TheFourDigitsAreOnTheLineUnderTheViewfinderUntilTheCameraIsDone) {
+  controller_.OnLinkNext(); // the camera opens at once
+  ASSERT_TRUE(scan_done_);
+  ASSERT_FALSE(scan_digits_.empty());
+  EXPECT_EQ(scan_digits_.back(), "Check these 4 digits on your main device: 0427");
+  scan_done_("pp-browser-link-reply:AQ");
+  EXPECT_TRUE(scan_digits_.back().empty());
+  EXPECT_EQ(std::string(shown_.link_offer_code.c_str()), "0427") << "screen 2 keeps them while the link completes";
+  EXPECT_TRUE(shown_.link_screen2);
+}
+
+TEST_F(LinkPageTest, TheDigitsLineGoesWhenTheCameraIsClosedOrTheCodeExpires) {
+  controller_.OnLinkNext();
+  ASSERT_TRUE(scan_closed_);
+  scan_closed_(); // refused / cancelled
+  EXPECT_TRUE(scan_digits_.back().empty());
+  controller_.OnScanReply();
+  EXPECT_FALSE(scan_digits_.back().empty());
+  Wait(kWindow);
+  controller_.Tick();
+  EXPECT_TRUE(scan_digits_.back().empty());
+}
+
+TEST_F(LinkPageTest, AFullScreenCodeThatCouldNotOpenLeavesTheGateAsItWas) {
+  qr_full_can_open_ = false;
+  controller_.OnOpenQr();
+  EXPECT_EQ(qr_full_opens_, 1);
+  EXPECT_TRUE(shown_.active) << "no layer: the gate does not step aside";
+  qr_full_can_open_ = true;
+  controller_.OnOpenQr();
+  EXPECT_EQ(qr_full_opens_, 2) << "the flag was rolled back, so the next tap tries again";
+  EXPECT_TRUE(qr_full_);
+  EXPECT_FALSE(shown_.active);
+}
+
+TEST_F(LinkPageTest, AFullScreenCodeClosedBySomeoneElseBringsTheGateBack) {
+  controller_.OnOpenQr();
+  ASSERT_TRUE(qr_full_);
+  EXPECT_FALSE(shown_.active);
+  qr_full_closed_(); // a call came up, or the window turned: the layer tells its opener
+  EXPECT_TRUE(shown_.active);
+  controller_.OnOpenQr();
+  EXPECT_TRUE(qr_full_) << "and it can be opened again";
 }
 
 TEST_F(PinGateControllerTest, ThePhrasePageMakesNoOffer) {

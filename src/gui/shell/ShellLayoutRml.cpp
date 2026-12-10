@@ -738,6 +738,14 @@ std::string ShellLayoutRml::PinGate() const {
         << Tr("pin.link_copy_offer") << "</button>";
   }
   out << "</div>";
+  // The 4 digits stay on screen 2 too, up to the end (apart from the return block, which a pasted code hides): the main
+  // device asks for them there.
+  out << "<div class=\"shell-pin-gate-offer" << (two_columns ? " shell-pin-gate-digits" : "")
+      << "\" data-if=\"pin_gate_link_paste_mode && !pin_gate_phrase_flow && pin_gate_link_screen2 && "
+         "!pin_gate_link_expired && pin_gate_link_offer_code != ''\">";
+  out << "<p class=\"text muted shell-pin-gate-code-label\">" << Tr("pin.link_offer_code") << "</p>";
+  out << "<p class=\"shell-pin-gate-code\">{{pin_gate_link_offer_code}}</p>";
+  out << "</div>";
   out << "<div class=\"shell-pin-gate-return\" data-if=\"pin_gate_link_paste_mode && !pin_gate_phrase_flow && "
          "pin_gate_link_screen2 && !pin_gate_link_expired && !pin_gate_payload_hidden\">";
   out << "<p class=\"text shell-pin-gate-lead\">" << Tr("pin.link_scan_main") << "</p>";

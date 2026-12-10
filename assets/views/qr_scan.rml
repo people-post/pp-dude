@@ -22,6 +22,7 @@
     <div class="qr-scan-dim qr-scan-below">
       <div class="qr-scan-below-text">
         <p class="qr-scan-hint" data-if="!failed">{{i18n:scan.frame_hint}}</p>
+        <p class="qr-scan-hint" data-if="digits_line != ''">{{digits_line}}</p>
         <p class="qr-scan-hint" role="status" data-if="failed">{{status}}</p>
         <button class="qr-scan-retry" type="button" data-if="failed" data-event-click="retry_scan()">{{i18n:scan.retry}}</button>
         <p class="qr-scan-hint" data-if="late_hint != ''">{{late_hint}}</p>
@@ -42,6 +43,7 @@
        (ElementScanPreview), the back is at the top left and this bar is at the bottom with Cancel. -->
   <div class="qr-scan-computer-bar">
     <p class="qr-scan-computer-hint" data-if="!failed">{{i18n:scan.computer_hint}}</p>
+    <p class="qr-scan-computer-hint" data-if="digits_line != ''">{{digits_line}}</p>
     <p class="qr-scan-computer-hint" role="status" data-if="failed">{{status}}</p>
     <p class="qr-scan-computer-hint" data-if="late_hint != ''">{{late_hint}}</p>
     <button class="qr-scan-retry" type="button" data-if="late_hint != ''" data-event-click="scan_late_action()">{{late_action}}</button>

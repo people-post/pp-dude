@@ -267,7 +267,8 @@ void RecordDebugCallTap() {
 }
 
 void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, SettingsController& settings,
-                                 ContactsController& contacts, ChatController& chat, UiPerfTestController* ui_perf) {
+                                 ContactsController& contacts, ChatController& chat, UiPerfTestController* ui_perf,
+                                 QrFullController& qr_full) {
   shell.SetOnNavTabChanged([badges, &shell, &settings, &contacts, &chat](NavTab tab) {
     static NavTab previous = NavTab::Home;
     chat.CancelVoice(); // a recording is not carried to another tab, and a clip stops
@@ -314,9 +315,10 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     }
   });
 
-  shell.SetOnLayoutSynced([&settings, &chat]() {
+  shell.SetOnLayoutSynced([&settings, &chat, &qr_full]() {
     settings.OnShellLayoutSynced();
     chat.OnShellLayoutSynced();
+    qr_full.OnShellLayoutSynced(); // a code shown full screen does not stay when the window turns or goes wide
   });
 
   shell.SetOnViewportResized([&contacts, &chat]() {
@@ -535,6 +537,10 @@ Application::Application() {
   call_->BindCallUiShown([this]() {
     if (settings_) {
       settings_->OnCallUiShown();
+    }
+    // A link code shown full screen never covers a ring or a call (its hang-up and answer controls stay in view).
+    if (qr_full_) {
+      qr_full_->CloseAndNotify();
     }
   });
   if constexpr (kDevToolsBuild) {
@@ -1552,9 +1558,9 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   settings_commands.can_scan_link_offer = [this]() { return qr_scan_->CanScan(); };
   settings_commands.open_qr_full = [this](const std::string& svg, const std::string& digits,
                                           std::function<void()> on_closed) {
-    qr_full_->Open(svg, digits, std::move(on_closed));
+    qr_full_->Open(svg, digits, std::move(on_closed), QrFullController::Owner::Settings);
   };
-  settings_commands.close_qr_full = [this]() { qr_full_->Close(); };
+  settings_commands.close_qr_full = [this]() { qr_full_->Close(QrFullController::Owner::Settings); };
   // merged from kenneth/pin-grace-settings: Me → Security's "PIN again after" row (PIN grace window, at-rest A013).
   settings_commands.grace_supported = [this]() { return secrets_->GraceSupported(); };
   settings_commands.set_grace_minutes = [this](const int minutes) {
@@ -2268,6 +2274,8 @@ void Application::WireUnlockPinAndFlow() {
     };
     gate_complete.can_scan_link_reply = [this]() { return qr_scan_->CanScan(); };
     gate_complete.close_link_scan = [this]() { qr_scan_->Close(); };
+    // The offer's 4 digits stay under the viewfinder while the camera reads the reply.
+    gate_complete.set_scan_digits = [this](const std::string& line) { qr_scan_->SetDigitsLine(line); };
     gate_complete.show_scan_late_hint = [this](const std::string& text, const std::string& label,
                                                std::function<void()> on_action) {
       qr_scan_->ShowLateHint(text, label, std::move(on_action));
@@ -2276,9 +2284,9 @@ void Application::WireUnlockPinAndFlow() {
     gate_complete.link_camera_first = [this]() { return !shell_->State().desktop_computer; };
     gate_complete.open_qr_full = [this](const std::string& svg, const std::string& digits,
                                         std::function<void()> on_closed) {
-      qr_full_->Open(svg, digits, std::move(on_closed));
+      return qr_full_->Open(svg, digits, std::move(on_closed), QrFullController::Owner::Gate);
     };
-    gate_complete.close_qr_full = [this]() { qr_full_->Close(); };
+    gate_complete.close_qr_full = [this]() { qr_full_->Close(QrFullController::Owner::Gate); };
     gate_complete.complete_phrase_restore = [this](const SecretText& pin, const SecretText& phrase,
                                                    const bool set_default_pin,
                                                    const std::vector<std::string>& saved_copies) {
@@ -3399,7 +3407,7 @@ void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& 
   contacts_->BindChatPorts(chat_ports);
   people_picker_->BindChatPorts(std::move(chat_ports));
 
-  WireShellPresentationEvents(shell, badges_.get(), *settings_, *contacts_, *chat_, ui_perf_.get());
+  WireShellPresentationEvents(shell, badges_.get(), *settings_, *contacts_, *chat_, ui_perf_.get(), *qr_full_);
   shell_->SetOnBottomChromeDismissed([this]() {
     if (emoji_picker_) {
       emoji_picker_->Close();

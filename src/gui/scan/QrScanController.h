@@ -69,6 +69,11 @@ public:
    * when the page closes. Nothing happens when no scan page is open.
    */
   void ShowLateHint(const std::string& text, const std::string& action_label, std::function<void()> on_action);
+  /**
+   * A line under the viewfinder that the caller keeps (the link page's 4 digits to compare; "" clears it). It is not tied to
+   * the page being open: set before the camera's permission prompt, it shows when the page does.
+   */
+  void SetDigitsLine(const std::string& text);
   void Tick();
   /** After Context::Update: keep capture preview responsive during power-save. */
   void NotifyFrameEnd();
@@ -107,6 +112,7 @@ private:
   int layer_id_ = -1;
   ui::String status_;
   bool failed_ = false;
+  ui::String digits_line_;
   ui::String late_hint_;
   ui::String late_action_;
   std::function<void()> on_late_action_;
