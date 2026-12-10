@@ -235,6 +235,11 @@ protected:
 
   /** `caller` calls `callee`, which rings: the call id. */
   std::string Ring(Phone& caller, Phone& callee, const bool video) {
+    if (video) {
+      // A video call whatever the host's encoder (Linux's is VA-API: a CI runner has none, and the call would start
+      // as voice).
+      caller.presenter->SetVideoAvailableForTest([]() { return true; });
+    }
     EXPECT_TRUE(caller.presenter->CallFromChat(caller.thread_id, video));
     PumpUntil([&]() { return callee.Screen().kind == CallScreen::Kind::Ringing; });
     EXPECT_EQ(callee.Screen().kind, CallScreen::Kind::Ringing);
