@@ -20,6 +20,7 @@
 #include "mesh/live/LivePathPort.h"
 #include "mesh/live/LivePaths.h"
 #include "mesh/testing/host_testing.h"
+#include "calls/CallMediaFrameContext.h"
 #include "calls/CallTypes.h"
 #include "amp/link/PeerId.h"
 #include "crypto/PeerId.h"
@@ -1030,6 +1031,8 @@ int RunAnswerer(const std::string& listen_ma, const std::string& call_id, const 
   media->SetInboundHandler(pbr::AnswerInline([&](pbr::LivePairConnectParams& params, pbr::LivePairCallbacks& cbs) {
     params.media_key = media_key;
     params.session_id = call_id;
+    // The 1:1 pair's seal context, as the product's call and a released peer use it: without it no frame opens.
+    params.frame_context = pp::calls::CallMediaPairContext(call_id);
     params.media_epoch = 1;
     params.offerer = false;
     cbs.on_connected = [&] {
@@ -1193,6 +1196,8 @@ int RunOfferer(const std::string& peer_ma, const std::string& call_id, int cycle
     pbr::LivePairConnectParams params;
     params.peer_key = peer_key;
     params.session_id = call_id;
+    // The 1:1 pair's seal context, as the product's call and a released peer use it: without it no frame opens.
+    params.frame_context = pp::calls::CallMediaPairContext(call_id);
     params.media_key = media_key;
     params.media_epoch = 1;
     params.offerer = true;
