@@ -360,12 +360,20 @@ bool AskAiPanel::OpenAndAsk(const AskAiEntry entry, const std::string& question)
   return true;
 }
 
+namespace {
+/** PP Support needs an account: with none the card opens (nothing waits) and the caller stops. */
+bool SupportBlockedByNoAccount() {
+  AccountGate* gate = AccountGate::Installed();
+  return gate != nullptr && gate->OfferCardIfNoAccount();
+}
+} // namespace
+
 bool AskAiPanel::OpenSupport(const std::string& question) {
   if (!host_.AskAiCompact()) {
     return false;
   }
   // PP Support answers an account: with none the card opens and nothing is asked or made.
-  if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->OfferCardIfNoAccount()) {
+  if (SupportBlockedByNoAccount()) {
     return true;
   }
   if (!Show(AskAiEntry::SettingHelp, /*support=*/true)) {
@@ -574,7 +582,7 @@ void AskAiPanel::OpenInChat() {
   const std::string thread_id = view_.support                       ? support_.thread
                                 : shared_thread_.empty() && !fresh_ ? host_.AskAiSharedThread(/*create=*/true)
                                                                     : shared_thread_;
-  if (thread_id.empty()) {
+  if (thread_id.empty() || (view_.support && SupportBlockedByNoAccount())) {
     return;
   }
   if (IsOpen()) {
@@ -606,6 +614,9 @@ void AskAiPanel::OpenLink(const std::string& entry_id, const int link_index) {
 // --- PP 客服 (a settings "?") -------------------------------------------------------------------------------
 
 void AskAiPanel::StartSupport(const std::string& question) {
+  if (SupportBlockedByNoAccount()) {
+    return; // the sheet is already up (an account that went meanwhile): the card, nothing asked or queued
+  }
   support_.pending.reset();
   view_.support_note = "";
   if (!host_.AskAiMessagingReady()) {
@@ -634,6 +645,9 @@ void AskAiPanel::StartSupport(const std::string& question) {
 }
 
 void AskAiPanel::AskSupportQuestion(const std::string& text, const bool typed) {
+  if (SupportBlockedByNoAccount()) {
+    return; // the preset questions and typed ones alike: nothing is stored or queued
+  }
   const int64_t now = now_ms_(); // wall: against the stored messages' times
   if (!typed && !ShouldAutoSend(support_.messages, text, now)) {
     StartSupportWait(mono_ms_()); // asked moments ago: the line follows that question's reply

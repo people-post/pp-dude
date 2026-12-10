@@ -1599,7 +1599,8 @@ void SettingsController::OnSelectSection(const std::string& section_id) {
   // The own profile (its name, its photo, its QR code and ID) belongs to an account: with none the card opens instead,
   // and while the state is not known nothing opens. Every way in (the Me header, the list row, OpenSection, the wide
   // pane's selection) comes through here.
-  if (section_id == "profile") {
+  // The linked-devices page is the same: its whole subject is the account.
+  if (section_id == "profile" || section_id == "devices") {
     if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->State() != AccountState::Registered) {
       gate->OfferCardIfNoAccount();
       return;

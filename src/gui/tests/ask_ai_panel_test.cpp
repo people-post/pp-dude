@@ -601,6 +601,22 @@ TEST_F(AskAiPanelTest, WithNoAccountEveryWayToPPSupportOpensTheCardAndSendsNothi
   EXPECT_TRUE(panel_host_.support.empty());
   EXPECT_FALSE(gate.HasPendingAction()) << "nothing is replayed after a registration";
 
+  // A sheet already up when the account goes: its preset and typed questions and its full-thread button do nothing.
+  view.registered = "yes";
+  gate.Refresh();
+  gate.CloseCard();
+  ASSERT_TRUE(panel_.OpenSupport("how?"));
+  const size_t sent_before = panel_host_.support.size();
+  view.registered = "no";
+  gate.Refresh();
+  panel_.OpenInChat();
+  EXPECT_TRUE(card_up);
+  gate.CloseCard();
+  panel_.AskSupportOwnAi();
+  EXPECT_EQ(panel_host_.support.size(), sent_before) << "nothing more was sent";
+  gate.CloseCard();
+  panel_host_.AskAiCloseSheet(0);
+
   view.registered = "yes"; // registered: as before
   gate.Refresh();
   gate.CloseCard();

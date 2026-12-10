@@ -533,6 +533,7 @@ TEST(AccountEntryTest, EveryMeEntryThatNeedsTheAccountOpensTheCardAndNothingElse
         "<button id=\"pick_profile_icon\" data-event-click=\"pick_profile_icon()\">x</button>"
         "<button id=\"edit_nickname\" data-event-click=\"edit_profile_nickname()\">x</button>"
         "<button id=\"select_profile\" data-event-click=\"select_section('profile')\">x</button>"
+        "<button id=\"select_devices\" data-event-click=\"select_section('devices')\">x</button>"
         "<button id=\"select_appearance\" data-event-click=\"select_section('appearance')\">x</button>"
         "<p id=\"sel\">{{selected_id}}</p>"
         "</div></body></rml>");
@@ -576,6 +577,10 @@ TEST(AccountEntryTest, EveryMeEntryThatNeedsTheAccountOpensTheCardAndNothingElse
     EXPECT_FALSE(installed.gate.HasPendingAction());
     EXPECT_EQ(selected(), "") << "the profile section is not shown";
     installed.gate.CloseCard();
+    click("select_devices");
+    EXPECT_TRUE(installed.sheet_up) << "the linked-devices page is an account's too";
+    EXPECT_EQ(selected(), "");
+    installed.gate.CloseCard();
     settings.OpenSection("profile"); // from elsewhere in the app (the Me tab is not showing: it opens a turn later)
     AppRuntime::RunUITasks();
     EXPECT_TRUE(installed.sheet_up);
@@ -608,6 +613,8 @@ TEST(AccountEntryTest, EveryMeEntryThatNeedsTheAccountOpensTheCardAndNothingElse
     installed.gate.Refresh();
     EXPECT_EQ(cameras, 0) << "linking a device opened no camera";
     EXPECT_EQ(phrases, 0) << "no recovery phrase was read";
+    AppRuntime::
+        RunUITasks(); // the section pages' follow-up turns run now, not in a later test after `settings` is gone
     document->Close();
     settings.BindPinPrompt({});
     settings.BindCommands({});
