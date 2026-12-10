@@ -366,15 +366,15 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
 - [ ] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
       once, bottom up.
   - Order agreed 2026-12-09 ([NETWORK_LAYERS § Decided at step 9](NETWORK_LAYERS.md#decided-at-step-9-the-majors-order-hongwei-2026-12-09)):
-  - [ ] 9.1 pp-cpp-amp v7.8 (additive: types out of internal headers, small reads, a test fault hook)
-  - [ ] 9.2 pp-cpp-mesh v11.6 (off Amp's escapes; the v12 gaps and three reach modes)
-  - [ ] 9.3 pp-ledger lib-v2.1
-  - [ ] 9.4 pp-cpp-comms v0.4 (transports onto `MeshPort`)
-  - [ ] 9.5 pp-node lib-v1.7
-  - [ ] 9.6 pp-dude (broadcast onto `MeshPort`, the probe)
-  - [ ] 9.7 pp-cpp-amp v8.0
-  - [ ] 9.8 pp-cpp-mesh v12.0
-  - [ ] 9.9 the consumers bump once
+  - Hard cut (amended 2026-12-09, Hongwei): no additive releases between.
+  - [ ] 9.1 pp-cpp-amp v8.0 (people-post/pp-cpp-amp#91 grows into it: the type moves, the removals, the pimpl,
+        `OpenChannel`'s link rule, budgets on by default)
+  - [ ] 9.2 pp-cpp-mesh v12.0 on Amp v8 (off the escapes, the v12 gaps and reach modes, the pointers and
+        `IChatPeerLinks` internal)
+  - [ ] 9.3 pp-ledger on Amp v8 (+ its `PortOpenErr` and standalone-budget cleanups)
+  - [ ] 9.4 pp-cpp-comms on mesh v12 (the transports onto `MeshPort`)
+  - [ ] 9.5 pp-node `lib-v2.0` on mesh v12 (`RelayEndpoint` on `MeshPort::Serve`)
+  - [ ] 9.6 pp-dude on all of them (broadcast onto `MeshPort`, the probe)
   - [ ] Mesh v12: every `MeshPort` open answers with the link's kind (one answer type); chat, history, blob, relay
         watch and broadcast transports on `MeshPort` (no second way to open a protocol to a peer); `AmpPunch()` and
         `AttachAmpStack` decided (the latter to the testing header); a host method to turn link-state publishing on

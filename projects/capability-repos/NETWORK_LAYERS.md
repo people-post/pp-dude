@@ -318,6 +318,14 @@ mesh's `IChatPeerLinks` (~3,800 lines in comms, pp-dude, pp-node). The order, ea
 
 Amp's deferred lab scenarios (A1, A2, A4, A6, A7) slot beside step 1: they test, change no API.
 
+**Amended the same day (Hongwei): a hard cut.** Every consumer is ours and pins exact tags, and all move now, one
+after the other — so the additive releases (Amp v7.8, mesh v11.6, pp-ledger lib-v2.1, pp-node lib-v1.7) and their
+compatibility shims buy nothing. Instead: **Amp v8.0** (v7.8's moves plus the removals), **mesh v12.0** on it (off
+Amp's escapes, the v12 gaps, the removals), then each consumer once — pp-ledger, comms, pp-node `lib-v2.0`, pp-dude —
+its migration and its pin bump in one PR. The cost: a lock-step chain (the app takes no mesh change until the chain
+lands; kept short) and comms' transports moving in the same PR as its major bump (reviewable commits, the three reach
+modes keep behaviour, the app lab before merge).
+
 ## Open, decided at their steps
 
 - **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release
