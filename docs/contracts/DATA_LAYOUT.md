@@ -5,6 +5,8 @@
 
 pp-browser stores machine-wide connection settings separately from per-profile identity data. No first-run wizard is required: built-in platform defaults apply when no config file exists.
 
+**First run** (DEV/DESIGN-register-later.md): a profile with no `vault.bin` and none of the account files (`identity.enc`, `threads/`, `own_card.enc`, `secrets.enc`, `contacts.json`, `relay_inbox_cursor.json`, `grace.bin`, `biometric.bin`, `backends/*/registration.enc`, `initiation_billing.json`, `payment_promises.json`, `attachment_suppressions.json`, `services.json`, `cas/`, `blob_cipher/`) gets its vault (default PIN) and an unregistered identity with no page; what a fresh profile writes before its vault (`manifest.json`, `backends/{id}/` and its relay files, `preferences.json`, `our_relays.json`, `relay_pins.json`, `mesh_*.json`, `cache/`, `home_brief.json`) does not count. Account files without a vault (a reset killed half way) are offered the fork, and each choice resets the profile first. While the identity is not registered the app joins no mesh (no bootstrap dials, UDP listen, `GET /v1/mesh/nodes` directory fetch or DHT; the saved `mesh_directory_nodes.json` is only loaded) and polls no relay inbox ([AT_REST_ENCRYPTION § Unlock flow](AT_REST_ENCRYPTION.md#unlock-flow)).
+
 ## Terminology
 
 | Term | Meaning |
@@ -289,7 +291,7 @@ One Keychain generic-password item per profile: service `dev.pp-browser.secure-b
 | `biometric.bin` | DEK under the Face ID / Touch ID unlock key (with the Keychain item above; present while the switch is on) |
 | `identity.enc` | Identity JSON under DEK AEAD |
 | `own_card.enc` | Our account's newest card under DEK AEAD (beside the identity, outside the chat store) |
-| `preferences.json` → `pin_is_default` | Schema v4; set when the vault is sealed with the default PIN (a new account, or “Just continue” when linking / restoring); cleared on Change PIN |
+| `preferences.json` → `pin_is_default` | Schema v4; set when the vault is sealed with the default PIN (the silent first run of a profile with nothing of an account — DEV/DESIGN-register-later.md —, or “Just continue” when linking / restoring); cleared on Change PIN |
 | `preferences.json` → `pin_digits` | Optional (no schema bump); the PIN's kind, not a secret: absent = unknown, `0` = text PIN, `4`–`8` = digit PIN of that length (the phone gate's number pad). Written after each unlock with an own PIN and on Change PIN |
 | `preferences.json` → `composer_voice_mode_last` | Additive optional boolean (no schema bump); default false = keyboard, absent reads false, old readers ignore it. The phone chat composer's last input mode (true = voice). Device-local, not synced, phone only |
 | `preferences.json` → `account_sync_pending` | Additive optional boolean (no schema bump); absent reads false = not pending, old readers ignore it. Set when an account is brought over (linking code or recovery phrase) and cleared when the first account-locker sync succeeds; while set, the Contacts and Chats pages show "Syncing…" instead of the empty state. Device-local, not synced |
@@ -461,7 +463,7 @@ refused (`AccountKeyResolver`), so nothing relabels our record.
 | `call_diagnostics` | `preferences.json` | boolean, optional (added after schema v14, no version bump); default false. Call media diagnostics (V032), OR'd with `--debug` |
 | `group_invite_policy` | `preferences.json` | string `everyone` (default) \| `contacts_only` \| `nobody` (G007): who may invite this profile into a group; an unrecognised value is kept as written and acts as `contacts_only` |
 | `show_advanced_settings` | `preferences.json` | boolean, optional (added after schema v14, no version bump); default false. Me → Help: show the technical options (ids, endpoints, MCP, paths). The tester switch is the device's, in `machine.json` (profile-model PM006) |
-| `onboarding_completed` | `preferences.json` | boolean, optional (added after schema v14, no version bump); default false. The first-run wizard (the name page) was finished (or an account was brought over, or one that is already registered started the app: it is recorded at the first unlock) |
+| `onboarding_completed` | `preferences.json` | boolean, optional (added after schema v14, no version bump); default false. An account was set up here: the name page registered it (or an account was brought over, or one that is already registered started the app: it is recorded at the unlock). Its meaning is unchanged by DEV/DESIGN-register-later.md, but nothing decides "has an account" from it any more (that is the identity's `registered`): it only lets LAN discovery start, and before messaging-ready it is the first guess for holding the mesh (the identity decides at messaging-ready). The update card no longer depends on it; the recovery-phrase card depends on `registered` |
 | `home_animated_logo` | `preferences.json` | boolean, optional (added after schema v14, no version bump); default true. The AI Home's logo is the animated mascot (Settings → Appearance); off: the static icon |
 
 `tool_permissions` shape:
