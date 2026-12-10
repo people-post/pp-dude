@@ -73,11 +73,11 @@
           <div class="me-profile-actions me-profile-share-actions row">
             <button class="btn btn-secondary btn-icon" type="button" data-event-click="copy_profile_id()">
               <svg src="../icons/copy.svg" width="14" height="14" crop-to-content="true"></svg>
-              {{i18n:contacts.copy_id}}
+              <span class="btn-label">{{i18n:contacts.copy_id}}</span>
             </button>
             <button class="btn btn-secondary btn-icon" type="button" data-event-click="share_profile()">
               <svg src="../icons/share.svg" width="14" height="14" crop-to-content="true"></svg>
-              {{i18n:common.share}}
+              <span class="btn-label">{{i18n:common.share}}</span>
             </button>
           </div>
         </div>

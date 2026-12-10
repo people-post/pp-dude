@@ -13,7 +13,7 @@
         <button class="btn btn-ghost" type="button" data-event-click="onboarding_back()"
                 data-attrif-disabled="busy">{{i18n:common.back}}</button>
         <button class="btn btn-primary" type="button" data-event-click="onboarding_register()"
-                data-attrif-disabled="busy || name_blank">{{i18n:onboarding.register}}</button>
+                data-class-onboarding-off="busy || name_blank" data-attrif-disabled="busy || name_blank">{{i18n:onboarding.register}}</button>
       </div>
     </div>
   </div>

@@ -8559,6 +8559,13 @@ input.checkbox {
   transform: translate(-50%, 0);
 }
 
+/* "Set up account" while the name is blank (or the account is being made): in place, greyed. A bound class, not
+   :disabled: this engine's <button> never takes the :disabled pseudo-class from the attribute (see .prompt-entry-off).
+   The tap itself is ignored by OnboardingController::OnRegister. */
+.onboarding-off {
+  opacity: 0.4;
+}
+
 .shell-pin-gate-chooser {
   display: flex;
   flex-direction: column;
@@ -16124,6 +16131,26 @@ textarea:composing ~ .prompt-composer-label,
 .shell-layer-compact .settings-section--grouped .me-profile-actions {
   display: block;
   margin-top: 0;
+}
+
+/* The share block's two buttons (Copy ID, Share) under the QR code: icon and word each, a 44dp tap area, one under the
+   other, and 20dp of air under the block so the end of it never rests against the tab bar. */
+.shell-layer-compact .settings-section--grouped .me-profile-share .me-profile-share-actions .btn {
+  display: flex;
+  flex: none;
+  width: 100%;
+  height: 44dp;
+  min-height: 44dp;
+  margin: 8dp 0 0 0;
+  line-height: 44dp;
+}
+
+.shell-layer-compact .settings-section--grouped .me-profile-share {
+  margin-bottom: 20dp;
+}
+
+.btn-label {
+  white-space: nowrap;
 }
 
 .shell-layer-compact .settings-section--grouped .group-actions {

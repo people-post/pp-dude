@@ -43,4 +43,12 @@ TEST(OnboardingRulesTest, TheRegisterButtonIsOffWhileTheNameIsEmpty) {
   EXPECT_TRUE(OnboardingNameIsBlank("  \t\n"));
   EXPECT_FALSE(OnboardingNameIsBlank(" Ann "));
   EXPECT_NE(rml.str().find("data-attrif-disabled=\"busy || name_blank\""), std::string::npos);
+  // ...and it looks off too: the attribute alone draws nothing on this engine's buttons.
+  EXPECT_NE(rml.str().find("data-class-onboarding-off=\"busy || name_blank\""), std::string::npos);
+  std::ifstream css_in(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "themes/components.rcss");
+  std::stringstream css;
+  css << css_in.rdbuf();
+  const size_t rule = css.str().find("\n.onboarding-off {");
+  ASSERT_NE(rule, std::string::npos);
+  EXPECT_NE(css.str().substr(rule, 60).find("opacity: 0.4"), std::string::npos);
 }
