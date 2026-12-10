@@ -1,6 +1,7 @@
 #include "feature/broadcast/BroadcastHub.h"
 
 #include "feature/broadcast/AmpBroadcastRpcClient.h"
+#include "core/types/ProtocolIds.h"
 
 #include "mesh/reach/PeerReachCoordinator.h"
 #include "lib/broadcast/BroadcastMedia.h"
@@ -63,15 +64,17 @@ BroadcastHub::BroadcastHub(BroadcastViewerPorts viewer, MediaDeviceArbiter& devi
 }
 
 std::unique_ptr<BroadcastHub> BroadcastHub::ForMesh(BroadcastMeshDeps deps, MediaDeviceArbiter& devices) {
-  if (!deps.links || !deps.relay.relay || !deps.relay.dial) {
+  std::shared_ptr<BroadcastPort> port =
+      deps.port ? deps.port(kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()) : nullptr;
+  if (!port || !deps.relay.relay || !deps.relay.dial) {
     return nullptr;
   }
-  auto rpc = std::make_unique<AmpBroadcastRpcClient>(*deps.links, deps.io.io_pump, deps.io.post_io, deps.io.post_after);
+  auto rpc = std::make_unique<AmpBroadcastRpcClient>(std::move(port));
   auto reach = std::make_unique<mesh::PeerReachCoordinator>(
       mesh::PeerReachPorts{deps.relay.dial, deps.relay.service_reach, deps.lane});
 
   BroadcastViewerPorts ports;
-  ports.local_peer_id = [peer = deps.io.local_peer_id]() { return peer; };
+  ports.local_peer_id = [peer = deps.local_peer_id]() { return peer; };
   ports.publisher_key = std::move(deps.publisher_key);
   ports.reach_peer = [reach = reach.get()](const std::string& peer_id,
                                            std::function<void(mesh::PeerReachCoordinator::ReachRoe)> on_done) {

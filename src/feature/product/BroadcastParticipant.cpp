@@ -9,6 +9,8 @@
 #include "core/people/CardKeys.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "feature/broadcast/AmpBroadcastTransport.h"
+#include "feature/broadcast/BroadcastPortRpc.h"
+#include "mesh/connectivity/MeshConnectivity.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
 #include "common/runtime/AppRuntime.h"
@@ -72,13 +74,10 @@ static std::optional<std::vector<uint8_t>> PublisherKey(IdentityStore& identity,
 void BroadcastParticipant::OnMeshServicesStarted() {
   services_.reset();
   if (mesh::MeshHost* mesh = mesh_.Host(); mesh && mesh->IsRunning()) {
-    if (auto chat = mesh->ChatDeps()) {
+    if (mesh->AmpGuest()) { // Amp is up: the connectivity makes its ports
       BroadcastServicesDeps deps;
-      deps.links = &chat->links;
-      deps.io = chat->io;
-      if (!deps.io.post_worker) {
-        deps.io.post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); };
-      }
+      deps.port = Ports();
+      deps.post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); };
       // The profile's identity (the session's): open while the services are (they go when the mesh stops, before the
       // profile closes).
       IdentityStore& identity = *session_.Profile()->identity;
@@ -98,6 +97,20 @@ void BroadcastParticipant::OnMeshServicesStarted() {
       };
       services_ = std::make_unique<BroadcastServices>(std::move(deps));
     }
+  }
+  Rebuild();
+}
+
+BroadcastPortFn BroadcastParticipant::Ports() {
+  return [&connectivity = mesh_.Connectivity()](const std::string& protocol_id, const pp::amp::ChannelPolicy& policy) {
+    return MeshBroadcastPort(connectivity.Port(protocol_id, policy));
+  };
+}
+
+void BroadcastParticipant::OnMeshMediaRebound() {
+  // A rewire detached the ports the services served on: they move onto the new wiring's, keeping their feed.
+  if (services_) {
+    services_->Attach(Ports());
   }
   Rebuild();
 }
@@ -124,14 +137,10 @@ void BroadcastParticipant::Rebuild() {
   if (!mesh || !mesh->IsRunning() || !services) {
     return;
   }
-  auto chat = mesh->ChatDeps();
-  if (!chat) {
-    return;
-  }
   BroadcastMeshDeps deps;
   deps.mobile = Platform::IsMobile();
-  deps.links = &chat->links;
-  deps.io = chat->io;
+  deps.port = Ports();
+  deps.local_peer_id = mesh->LocalPeerId();
   deps.relay = mesh_.MediaRelay().RelayAttachPorts();
   deps.lane = mesh_.Connectivity().Lane();
   // The profile's identity (the session's): open while the broadcast hub is (it goes when the mesh stops or detaches).

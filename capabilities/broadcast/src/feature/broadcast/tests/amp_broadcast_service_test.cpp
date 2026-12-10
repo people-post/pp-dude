@@ -1,7 +1,9 @@
 #include "feature/broadcast/AmpBroadcastTransport.h"
 #include "feature/broadcast/AmpBroadcastRpcClient.h"
 
+#include "feature/broadcast/tests/broadcast_port_test_support.h"
 #include "lib/broadcast/BroadcastJoinTicket.h"
+#include "core/types/ProtocolIds.h"
 #include "mesh/testing/mesh_test_harness.h"
 
 #include "core/crypto/CryptoUtil.h"
@@ -33,9 +35,10 @@ protected:
     ASSERT_TRUE(static_cast<bool>(created));
     harness_ = std::move(*created);
 
-    ASSERT_TRUE(static_cast<bool>(harness_->chat_a().RegisterEndpoint("b", harness_->ma_b)));
-    ASSERT_TRUE(static_cast<bool>(harness_->chat_b().RegisterEndpoint("a", harness_->ma_a)));
-    harness_->ep_a->SetAcceptEnabled(true);
+    // Opens go by PeerId (the mesh's ports do): each side knows the other's address under it.
+    ASSERT_TRUE(static_cast<bool>(harness_->runtime_a->RegisterEndpoint(harness_->peer_id_b, harness_->ma_b)));
+    ASSERT_TRUE(static_cast<bool>(harness_->runtime_b->RegisterEndpoint(harness_->peer_id_a, harness_->ma_a)));
+    harness_->runtime_a->SetAcceptInbound(true);
 
     auto keys_a = MlDsa::GenerateKeyPair();
     auto keys_b = MlDsa::GenerateKeyPair();
@@ -45,16 +48,14 @@ protected:
     sk_a_ = keys_a->secret_key;
     pk_b_ = keys_b->public_key;
 
-    AmpBroadcastTransport::WorkerPost no_worker;
+    // No worker: requests are answered inline on the io lane.
     a_svc_ = std::make_unique<AmpBroadcastTransport>(
-        harness_->chat_a(), [this] { harness_->PumpBoth(); }, no_worker, harness_->MakePostIoA(),
-        harness_->MakePostAfterA());
+        AmpBroadcastPort(*harness_->runtime_a, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
     b_svc_ = std::make_unique<AmpBroadcastTransport>(
-        harness_->chat_b(), [this] { harness_->PumpBoth(); }, no_worker, harness_->MakePostIoB(),
-        harness_->MakePostAfterB());
+        AmpBroadcastPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
     // B asks (viewer / relay candidate); A serves (publisher / hop).
     b_client_ = std::make_unique<AmpBroadcastRpcClient>(
-        harness_->chat_b(), [this] { harness_->PumpBoth(); }, harness_->MakePostIoB(), harness_->MakePostAfterB());
+        AmpBroadcastPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()));
 
     auto resolve = [this](const std::string& peer_id) -> std::optional<ByteVector> {
       if (peer_id == "publisher-a") {
@@ -112,6 +113,23 @@ protected:
     harness_.reset();
   }
 
+  /** B's request to A, the harness driven until it is answered. */
+  Roe<BroadcastTicketResponse> RequestTicket(const BroadcastTicketRequest& req) {
+    return Answer<BroadcastTicketResponse>([&](auto done) { b_client_->RequestTicketAsync(A(), req, done); });
+  }
+  Roe<BroadcastViewerAttachResult> RequestViewerAttach(const BroadcastViewerAttachRequest& req) {
+    return Answer<BroadcastViewerAttachResult>([&](auto done) { b_client_->RequestViewerAttachAsync(A(), req, done); });
+  }
+  Roe<BroadcastRelaySlotWinResult> RequestRelaySlotWin(const BroadcastRelaySlotWinRequest& req) {
+    return Answer<BroadcastRelaySlotWinResult>([&](auto done) { b_client_->RequestRelaySlotWinAsync(A(), req, done); });
+  }
+  template <typename T>
+  Roe<T> Answer(const std::function<void(std::function<void(Roe<T>)>)>& start) {
+    auto answer = broadcast_test::DriveUntilAnswered<T>(*harness_, start);
+    return answer ? std::move(*answer) : Roe<T>(Error("no answer while the harness ran"));
+  }
+  const std::string& A() const { return harness_->peer_id_a; }
+
   std::unique_ptr<mesh::test::AmpMeshHarness> harness_;
   std::unique_ptr<AmpBroadcastTransport> a_svc_;
   std::unique_ptr<AmpBroadcastTransport> b_svc_;
@@ -127,7 +145,7 @@ TEST_F(AmpBroadcastTransportTest, RequestTicketRoundTripMintsSignedTicket) {
   req.join_handle = "live:show-1";
   req.viewer_peer_id = "viewer-1";
 
-  auto resp = b_client_->RequestTicket("a", req);
+  auto resp = RequestTicket(req);
   ASSERT_TRUE(resp) << resp.error().message;
   EXPECT_TRUE(resp->ok) << resp->error;
   ASSERT_TRUE(resp->ticket.has_value());
@@ -144,7 +162,7 @@ TEST_F(AmpBroadcastTransportTest, RequestViewerAttachAdmitsWithValidTicket) {
   treq.program_id = "show-1";
   treq.join_handle = "live:show-1";
   treq.viewer_peer_id = "viewer-1";
-  auto tresp = b_client_->RequestTicket("a", treq);
+  auto tresp = RequestTicket(treq);
   ASSERT_TRUE(tresp) << tresp.error().message;
   ASSERT_TRUE(tresp->ok) << tresp->error;
   ASSERT_TRUE(tresp->ticket.has_value());
@@ -157,7 +175,7 @@ TEST_F(AmpBroadcastTransportTest, RequestViewerAttachAdmitsWithValidTicket) {
   areq.join_handle = "live:show-1";
   areq.viewer_peer_id = "viewer-1";
   areq.ticket_json = *ticket_json;
-  auto aresp = b_client_->RequestViewerAttach("a", areq);
+  auto aresp = RequestViewerAttach(areq);
   ASSERT_TRUE(aresp) << aresp.error().message;
   EXPECT_EQ(aresp->action, BroadcastLadderViewerAction::Admit);
   EXPECT_EQ(aresp->admitted_hop_peer_id, "hop-a");
@@ -168,12 +186,39 @@ TEST_F(AmpBroadcastTransportTest, RequestRelaySlotWinDemotesViewerWhenFull) {
   req.program_id = "show-1";
   req.join_handle = "live:show-1";
   req.relay_peer_id = "relay-new";
-  auto resp = b_client_->RequestRelaySlotWin("a", req);
+  auto resp = RequestRelaySlotWin(req);
   ASSERT_TRUE(resp) << resp.error().message;
   EXPECT_EQ(resp->action, BroadcastLadderSlotWinAction::DemoteViewersAndAdmitRelay);
   ASSERT_FALSE(resp->demote_viewer_peer_ids.empty());
   EXPECT_EQ(resp->demote_viewer_peer_ids.front(), "viewer-piped");
   EXPECT_EQ(resp->demotion_redirect_target, "relay-new");
+}
+
+// The wire as released peers see it: `/pp/rpc/broadcast/1.0.0`, a request opened as control JSON read once, a served
+// request bound to stay open for its reply.
+TEST(AmpBroadcastWireTest, TheBroadcastRpcKeepsItsReleasedProtocolAndPolicies) {
+  EXPECT_STREQ(kRpcBroadcastProtocolId, "/pp/rpc/broadcast/1.0.0");
+  broadcast_test::ExpectReleasedRpcPolicy(AmpBroadcastRpcClient::OpenPolicy(), true, "the client's open");
+  broadcast_test::ExpectReleasedRpcPolicy(AmpBroadcastTransport::PortPolicy(), true, "the server's port");
+  broadcast_test::ExpectReleasedRpcPolicy(AmpBroadcastTransport::InboundPolicy(), false, "a served request");
+}
+
+TEST_F(AmpBroadcastTransportTest, ARequestOpensAsClassControlAndTheServerTakesIt) {
+  // A released peer opens class Control: the server's port takes it (a port refuses a class it has no policy for).
+  auto probe = AmpBroadcastPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy());
+  ASSERT_NE(probe, nullptr);
+  auto opened = broadcast_test::DriveUntilAnswered<pp::amp::PortChannel>(*harness_, [&](auto done) {
+    probe->Open(A(), std::chrono::milliseconds(4000), {}, [done](mesh::MeshPortOpenRoe r) {
+      if (r) {
+        done(std::move(r.value().channel));
+      } else {
+        done(Error(r.error().message));
+      }
+    });
+  });
+  ASSERT_TRUE(opened && *opened) << (opened ? opened->error().message : "no answer");
+  EXPECT_EQ((*opened)->cls, pp::amp::ChannelClass::Control) << "opened as class Control, as released peers do";
+  (*opened)->session->Close();
 }
 
 } // namespace

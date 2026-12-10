@@ -2,7 +2,7 @@
 
 #include "media/MediaEngine.h"
 #include "media/MediaDeviceArbiter.h"
-#include "mesh/host/MeshPorts.h"
+#include "feature/broadcast/BroadcastPortRpc.h"
 #include "lib/broadcast/PeerAnnounceTypes.h"
 #include "feature/broadcast/BroadcastViewerWorkflow.h"
 #include "feature/broadcast/BroadcasterWorkflow.h"
@@ -26,8 +26,10 @@ class AmpBroadcastRpcClient;
 
 /** Neutral mesh pieces the product hub is built from (app wiring hands them over). */
 struct BroadcastMeshDeps {
-  mesh::IChatPeerLinks* links = nullptr;
-  mesh::MeshIoContext io;
+  /** The broadcast RPC's port (tickets, admission): the mesh's (`MeshConnectivity::Port`). */
+  BroadcastPortFn port;
+  /** This node's PeerId. */
+  std::string local_peer_id;
   /** Lent by the product hub's MeshMediaRelay (built on MeshConnectivity); the hub must be destroyed before they are rewired (L015). */
   mesh::MediaRelayAttachPorts relay;
   /** Where reaching a publisher runs: the mesh's io lane (MeshConnectivity::Lane). */

@@ -4,6 +4,8 @@
 #include "lib/broadcast/PeerAnnounceKeyResolve.h"
 #include "lib/broadcast/PeerAnnouncePublisher.h"
 #include "core/people/PeerSigningKeyStore.h"
+#include "feature/broadcast/tests/broadcast_port_test_support.h"
+#include "core/types/ProtocolIds.h"
 #include "mesh/testing/mesh_test_harness.h"
 
 #include "core/crypto/CryptoUtil.h"
@@ -33,8 +35,9 @@ protected:
     ASSERT_TRUE(static_cast<bool>(created));
     harness_ = std::move(*created);
 
-    ASSERT_TRUE(static_cast<bool>(harness_->chat_a().RegisterEndpoint("b", harness_->ma_b)));
-    ASSERT_TRUE(static_cast<bool>(harness_->chat_b().RegisterEndpoint("a", harness_->ma_a)));
+    // Opens go by PeerId (the mesh's ports do): each side knows the other's address under it.
+    ASSERT_TRUE(static_cast<bool>(harness_->runtime_a->RegisterEndpoint(harness_->peer_id_b, harness_->ma_b)));
+    ASSERT_TRUE(static_cast<bool>(harness_->runtime_b->RegisterEndpoint(harness_->peer_id_a, harness_->ma_a)));
 
     auto keys_a = MlDsa::GenerateKeyPair();
     auto keys_b = MlDsa::GenerateKeyPair();
@@ -54,13 +57,13 @@ protected:
       return std::nullopt;
     };
 
-    AmpPeerAnnounceTransport::WorkerPost no_worker;
+    // No worker: pushes are ingested inline on the io lane.
     a_svc_ = std::make_unique<AmpPeerAnnounceTransport>(
-        harness_->chat_a(), feed_a_, [this] { harness_->PumpBoth(); }, no_worker, resolve, harness_->MakePostIoA(),
-        harness_->MakePostAfterA());
+        AmpBroadcastPort(*harness_->runtime_a, kRpcPeerAnnounceProtocolId, AmpPeerAnnounceTransport::PortPolicy()),
+        feed_a_, AmpPeerAnnounceTransport::WorkerPost{}, resolve);
     b_svc_ = std::make_unique<AmpPeerAnnounceTransport>(
-        harness_->chat_b(), feed_b_, [this] { harness_->PumpBoth(); }, no_worker, resolve, harness_->MakePostIoB(),
-        harness_->MakePostAfterB());
+        AmpBroadcastPort(*harness_->runtime_b, kRpcPeerAnnounceProtocolId, AmpPeerAnnounceTransport::PortPolicy()),
+        feed_b_, AmpPeerAnnounceTransport::WorkerPost{}, resolve);
     a_svc_->Start();
     b_svc_->Start();
   }
@@ -75,6 +78,13 @@ protected:
     a_svc_.reset();
     b_svc_.reset();
     harness_.reset();
+  }
+
+  /** A pushes `tip` to B, the harness driven until B's ack (or a failure) is in. */
+  Roe<PeerAnnounceTipAck> PushTipToB(const PeerAnnounceTip& tip) {
+    auto ack = broadcast_test::DriveUntilAnswered<PeerAnnounceTipAck>(
+        *harness_, [&](auto done) { a_svc_->PushTipAsync(harness_->peer_id_b, tip, done); });
+    return ack ? std::move(*ack) : Roe<PeerAnnounceTipAck>(Error("no ack while the harness ran"));
   }
 
   std::unique_ptr<mesh::test::AmpMeshHarness> harness_;
@@ -101,7 +111,7 @@ TEST_F(AmpPeerAnnounceTransportTest, PushTipRoundTripIngestsOnPeer) {
   auto tip = publisher.Publish(go_live, 1'000);
   ASSERT_TRUE(tip) << tip.error().message;
 
-  auto ack = a_svc_->PushTip("b", *tip);
+  auto ack = PushTipToB(*tip);
   ASSERT_TRUE(ack) << ack.error().message;
   EXPECT_TRUE(ack->ok) << ack->error;
   EXPECT_EQ(ack->seq, tip->seq);
@@ -126,7 +136,7 @@ TEST_F(AmpPeerAnnounceTransportTest, PushTipFailsAckWhenPublisherKeyUnknown) {
   auto tip = publisher.Publish(go_live, 1'000);
   ASSERT_TRUE(tip) << tip.error().message;
 
-  auto ack = a_svc_->PushTip("b", *tip);
+  auto ack = PushTipToB(*tip);
   ASSERT_TRUE(ack) << ack.error().message;
   EXPECT_FALSE(ack->ok);
   EXPECT_EQ(ack->error, "unknown publisher key");
@@ -172,13 +182,30 @@ TEST_F(AmpPeerAnnounceTransportTest, PushTipRoundTripWithStoreBackedResolver) {
   auto tip = publisher.Publish(go_live, 2'000);
   ASSERT_TRUE(tip) << tip.error().message;
 
-  auto ack = a_svc_->PushTip("b", *tip);
+  auto ack = PushTipToB(*tip);
   ASSERT_TRUE(ack) << ack.error().message;
   EXPECT_TRUE(ack->ok) << ack->error;
 
   auto latest = feed_b_.Latest(*peer_id, *topic, "show-2");
   ASSERT_TRUE(latest);
   EXPECT_EQ(latest->body, "store resolve");
+}
+
+// The wire as released peers see it: `/pp/rpc/peer-announce/1.0.0`, a push opened as control JSON read once, a served
+// push bound to stay open for its ack.
+TEST(AmpPeerAnnounceWireTest, ThePeerAnnounceRpcKeepsItsReleasedProtocolAndPolicies) {
+  EXPECT_STREQ(kRpcPeerAnnounceProtocolId, "/pp/rpc/peer-announce/1.0.0");
+  broadcast_test::ExpectReleasedRpcPolicy(AmpPeerAnnounceTransport::PortPolicy(), true, "a push's open");
+  broadcast_test::ExpectReleasedRpcPolicy(AmpPeerAnnounceTransport::InboundPolicy(), false, "a served push");
+}
+
+TEST_F(AmpPeerAnnounceTransportTest, APushToAPeerWithNoAddressFailsAtOnce) {
+  PeerAnnounceTip tip;
+  tip.peer_id = "publisher-a";
+  auto ack = broadcast_test::DriveUntilAnswered<PeerAnnounceTipAck>(
+      *harness_, [&](auto done) { a_svc_->PushTipAsync("an-unknown-peer", tip, done); }, 1);
+  ASSERT_TRUE(ack) << "answered before the mesh turned";
+  EXPECT_FALSE(*ack);
 }
 
 } // namespace

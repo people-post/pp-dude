@@ -68,13 +68,15 @@ public:
 
   void OnMeshMediaDetach() override { Reset(); }
   void OnMeshServicesStarted() override;
-  void OnMeshMediaRebound() override { Rebuild(); }
+  void OnMeshMediaRebound() override;
   void OnMeshStopping(const std::function<void()>&) override;
   void OnShutdown() override;
 
 private:
   void Reset();
   void Rebuild();
+  /** The broadcast protocols' ports: the mesh connectivity's (its current wiring's). */
+  BroadcastPortFn Ports();
 
   ProductMesh& mesh_;
   ProductStack& session_;
