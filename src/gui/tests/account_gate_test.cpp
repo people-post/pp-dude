@@ -447,9 +447,9 @@ TEST(AccountEntryTest, EveryMeEntryOpensTheCardAndNothingElseRuns) {
       button->DispatchEvent(ui::EventId::Click, {});
       context->Update();
     };
-    for (const char* id : {"copy_profile_id", "share_profile", "change_pin", "remove_pin", "toggle_biometric",
-                           "link_scan_offer", "link_paste_offer", "show_recovery_phrase", "save_account_copy",
-                           "start_new_device_list"}) {
+    for (const char* id :
+         {"copy_profile_id", "share_profile", "change_pin", "remove_pin", "toggle_biometric", "link_scan_offer",
+          "link_paste_offer", "show_recovery_phrase", "save_account_copy", "start_new_device_list"}) {
       click(id);
       EXPECT_TRUE(installed.TookCardAndReset()) << id;
     }

@@ -89,8 +89,7 @@ void AccountGate::Refresh() {
   const AccountState state = AccountStateOf(view);
   if (state != AccountState::Unknown) {
     storage_failed_ = false;
-  } else if (ports_.vault_open && ports_.vault_open() &&
-             !(ports_.unlock_in_progress && ports_.unlock_in_progress())) {
+  } else if (ports_.vault_open && ports_.vault_open() && !(ports_.unlock_in_progress && ports_.unlock_in_progress())) {
     // The vault is open and nothing is still starting, yet the identity cannot be read: not an endless spinner.
     storage_failed_ = true;
   }
