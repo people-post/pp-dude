@@ -431,22 +431,19 @@ void PinGateController::ShowChooser() {
   }
 }
 
-void PinGateController::ShowLinkChooser() {
+void PinGateController::ShowLinkPageWithDefaultPin() {
   if (!shell_pin_gate_.apply_pin_gate) {
     return;
   }
+  // No PIN question before the page: the same state "Just continue" (OnUseDefaultPin) used to reach — this device's vault
+  // gets the app's known PIN (PinDefaults.h), the PIN is set later in Me → Security.
   link_flow_ = true;
   ResetSettingsFlows();
   pin_state_ = {};
   pin_state_.active = true;
-  pin_state_.chooser_mode = true;
-  pin_state_.title = Tr("pin.link_chooser_title").c_str();
-  pin_state_.message = (phrase_flow_ ? Tr("pin.phrase_chooser_message") : Tr("pin.link_chooser_message")).c_str();
-  NoteChoiceShown();
-  ApplyPinGate();
-  if (shell_pin_gate_.remount_pin_gate) {
-    shell_pin_gate_.remount_pin_gate();
-  }
+  pending_link_pin_ = std::string(kDefaultProfilePin);
+  pending_link_default_pin_ = true;
+  ShowLinkPaste();
 }
 
 void PinGateController::ShowUnlock() {
@@ -726,11 +723,11 @@ void PinGateController::GoOnWithChoice(const ForkChoice choice) {
       return;
     case ForkChoice::Link:
       phrase_flow_ = false;
-      ShowLinkChooser();
+      ShowLinkPageWithDefaultPin();
       return;
     case ForkChoice::Phrase:
       phrase_flow_ = true;
-      ShowLinkChooser();
+      ShowLinkPageWithDefaultPin();
       return;
     case ForkChoice::None:
       return;

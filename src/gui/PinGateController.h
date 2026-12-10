@@ -140,7 +140,7 @@ public:
 
 private:
   void ShowCreate();
-  void ShowLinkChooser();
+  void ShowLinkPageWithDefaultPin();
   void ShowLinkPaste();
   /** The link page's offer (M027): a fresh one-time key's QR code, text and digits; an error line when none came. */
   void ShowLinkOffer();

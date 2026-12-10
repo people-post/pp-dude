@@ -185,11 +185,10 @@ TEST_F(PinGateControllerTest, WaitingNeedsTheUnlockScreen) {
   EXPECT_FALSE(shown_.waiting_device_unlock);
 }
 
-TEST_F(PinGateControllerTest, ThePhrasePathAsksForAPinThenTheWords) {
+TEST_F(PinGateControllerTest, ThePhrasePathGoesStraightToTheWordsWithTheDefaultPin) {
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityPhrase();
-  ASSERT_TRUE(shown_.chooser_mode) << "a PIN for this device first";
-  controller_.OnUseDefaultPin();
+  EXPECT_FALSE(shown_.chooser_mode) << "no PIN question: the PIN is set later in Me > Security";
   ASSERT_TRUE(shown_.link_paste_mode);
   EXPECT_TRUE(shown_.phrase_flow) << "the words box, not the transfer-code box";
 
@@ -207,7 +206,6 @@ TEST_F(PinGateControllerTest, ThePhrasePathAsksForAPinThenTheWords) {
 TEST_F(PinGateControllerTest, ASavedCopyPickedOnThePhrasePageRidesWithTheWords) {
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityPhrase();
-  controller_.OnUseDefaultPin();
   typed_payload_ = "legal winner thank year";
 
   pick_name_ = "pp-account-2026-10-30.json"; // unreadable (no text): said, nothing kept
@@ -232,7 +230,6 @@ TEST_F(PinGateControllerTest, TheLinkPathTakesTheMainDevicesReply) {
   controller_.OnCancel(); // no gate bound: stays; back to the fork the way the app does
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   ASSERT_TRUE(shown_.link_paste_mode);
   EXPECT_FALSE(shown_.phrase_flow) << "leaving the phrase path forgot it";
   typed_payload_ = "pp-browser-link-reply:AQ";
@@ -241,12 +238,54 @@ TEST_F(PinGateControllerTest, TheLinkPathTakesTheMainDevicesReply) {
   EXPECT_FALSE(phrase_restore_);
 }
 
+// Both restore entries, on both forks, skip the PIN question: straight to their page with the app's default PIN (what
+// "Just continue" used to give), recorded as the default; Back from the page asks the gate's Cancel (the fork again).
+TEST_F(PinGateControllerTest, BothRestoreEntriesSkipThePinQuestionAndCompleteWithTheDefaultPin) {
+  for (const IdentityForkMode mode : {IdentityForkMode::RestoreOnly, IdentityForkMode::Leftover}) {
+    for (const bool phrase : {true, false}) {
+      phrase_restore_.reset();
+      link_.reset();
+      controller_.ShowIdentityFork(mode);
+      if (phrase) {
+        controller_.OnIdentityPhrase();
+      } else {
+        controller_.OnIdentityLink();
+      }
+      if (mode == IdentityForkMode::Leftover) {
+        controller_.OnForkConfirm(); // old data is cleared first, then the page
+      }
+      EXPECT_FALSE(shown_.chooser_mode) << "phrase=" << phrase;
+      ASSERT_TRUE(shown_.link_paste_mode) << "phrase=" << phrase;
+      EXPECT_EQ(shown_.phrase_flow, phrase);
+      typed_payload_ = "legal winner thank year";
+      controller_.OnSubmit();
+      const auto& done = phrase ? phrase_restore_ : link_;
+      ASSERT_TRUE(done) << "phrase=" << phrase;
+      EXPECT_EQ(*done, std::make_tuple(std::string(kDefaultProfilePin), typed_payload_, true)) << "phrase=" << phrase;
+      EXPECT_EQ(phrase ? link_.has_value() : phrase_restore_.has_value(), false);
+    }
+  }
+}
+
+TEST_F(PinGateControllerTest, BackFromTheRestorePagesAsksTheGateToShowTheForkAgain) {
+  UnlockGateCompletePorts complete;
+  complete.cancel = [this]() { ++gate_cancels_; };
+  controller_.BindGateComplete(std::move(complete));
+  for (const bool phrase : {true, false}) {
+    controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    phrase ? controller_.OnIdentityPhrase() : controller_.OnIdentityLink();
+    ASSERT_TRUE(shown_.link_paste_mode);
+    const int before = gate_cancels_;
+    controller_.OnCancel();
+    EXPECT_EQ(gate_cancels_, before + 1) << "phrase=" << phrase;
+  }
+}
+
 // M027: the link page shows this device's one-time offer (QR code and digits); "Scan" steps the gate aside for the
 // camera and imports what it reads; nothing read brings the gate back; leaving the page wipes the key.
 TEST_F(PinGateControllerTest, TheLinkPageShowsTheOfferAndScansTheReply) {
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   ASSERT_TRUE(shown_.link_paste_mode);
   EXPECT_EQ(offers_, 1);
   EXPECT_EQ(std::string(shown_.link_offer_qr.c_str()), "<rect/>");
@@ -301,7 +340,6 @@ TEST_F(PinGateControllerTest, EveryShellActionIsWiredToTheController) {
   // And pressing it on the link page reaches the camera port.
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   ASSERT_TRUE(shown_.link_paste_mode);
   ports.on_scan_reply();
   EXPECT_TRUE(scan_closed_) << "Scan on the link page opened the scan";
@@ -319,7 +357,6 @@ TEST_F(PinGateControllerTest, ScanIsOfferedOnlyWithACamera) {
   controller_.BindGateComplete(std::move(complete));
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   ASSERT_TRUE(shown_.link_paste_mode);
   EXPECT_FALSE(shown_.link_can_scan) << "no camera listed";
   EXPECT_FALSE(std::string(shown_.link_valid.c_str()).empty());
@@ -327,14 +364,12 @@ TEST_F(PinGateControllerTest, ScanIsOfferedOnlyWithACamera) {
   camera = true;
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   EXPECT_TRUE(shown_.link_can_scan);
 }
 
 TEST_F(PinGateControllerTest, ThePhrasePageMakesNoOffer) {
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityPhrase();
-  controller_.OnUseDefaultPin();
   EXPECT_EQ(offers_, 0);
   EXPECT_TRUE(std::string(shown_.link_offer_qr.c_str()).empty());
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
@@ -346,7 +381,6 @@ TEST_F(PinGateControllerTest, AnOverLongTransferCodeSubmitsFromTheHiddenFullValu
   // must still send the real value, which lives in link_payload_full while payload_hidden.
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   ASSERT_TRUE(shown_.link_paste_mode);
   // The box renders nothing (the big code was hidden), but the full value is carried alongside.
   typed_payload_ = "";
@@ -917,17 +951,8 @@ TEST_F(PinGateControllerTest, AChoicePageIgnoresTheTapThatBroughtItUp) {
   EXPECT_EQ(default_pin_completes_, 0);
   clock_ += PinGateController::kChoiceTapGuard;
   controller_.OnIdentityLink();
-  ASSERT_TRUE(shown_.chooser_mode) << "a real tap goes on";
-  // The link path's chooser keeps its own guard: its double tap picks nothing right away.
-  clock_ += std::chrono::milliseconds(100);
-  controller_.OnSetPin();
-  controller_.OnUseDefaultPin();
-  EXPECT_TRUE(shown_.chooser_mode);
-  EXPECT_FALSE(shown_.create_mode);
-  EXPECT_EQ(completes_, 0);
-  clock_ += PinGateController::kChoiceTapGuard;
-  controller_.OnSetPin();
-  EXPECT_TRUE(shown_.create_mode);
+  EXPECT_FALSE(shown_.chooser_mode) << "no PIN question on the link path";
+  EXPECT_TRUE(shown_.link_paste_mode) << "a real tap goes straight to the link page";
 }
 
 // DEV/DESIGN-register-later.md § 1: the gate asks for the fork on a profile with nothing of an account (a fresh
@@ -951,7 +976,9 @@ TEST_F(PinGateControllerTest, ARestoreRequestShowsTheForkWithoutNewAccount) {
   EXPECT_EQ(default_pin_completes_, 0) << "no New account on this fork";
   EXPECT_TRUE(shown_.identity_fork_mode);
   controller_.OnIdentityPhrase();
-  EXPECT_TRUE(shown_.chooser_mode) << "the phrase path as before";
+  EXPECT_FALSE(shown_.chooser_mode);
+  EXPECT_TRUE(shown_.link_paste_mode) << "the phrase page, straight";
+  EXPECT_TRUE(shown_.phrase_flow);
 }
 
 // Back on the restore-only fork, and its Escape / system back: the restore request is dropped and the app opens with a
@@ -1018,14 +1045,18 @@ TEST_F(PinGateControllerTest, OldDataWithoutAVaultAsksThenResetsBeforeEachChoice
   controller_.OnIdentityPhrase();
   controller_.OnForkConfirm();
   EXPECT_EQ(resets, 2);
-  EXPECT_TRUE(shown_.chooser_mode) << "then the phrase path";
+  EXPECT_FALSE(shown_.chooser_mode);
+  EXPECT_TRUE(shown_.link_paste_mode) << "then the phrase page";
+  EXPECT_TRUE(shown_.phrase_flow);
   EXPECT_EQ(new_after_reset, 1);
 
   controller_.ShowIdentityFork(IdentityForkMode::Leftover);
   controller_.OnIdentityLink();
   controller_.OnForkConfirm();
   EXPECT_EQ(resets, 3);
-  EXPECT_TRUE(shown_.chooser_mode) << "then the link path";
+  EXPECT_FALSE(shown_.chooser_mode);
+  EXPECT_TRUE(shown_.link_paste_mode) << "then the link page";
+  EXPECT_FALSE(shown_.phrase_flow);
 }
 
 // The reset over old data failed: the fork stays with the reason, nothing goes on.
@@ -1196,8 +1227,9 @@ TEST_F(PinGateControllerTest, TheRestoreForkThroughTheRealGateGoesBackToTheApp) 
   gate.EnsureUnlocked(nullptr); // the reset's own request
   ASSERT_TRUE(shown_.fork_restore_only);
   controller_.OnIdentityPhrase();
-  ASSERT_TRUE(shown_.chooser_mode);
-  controller_.OnCancel(); // back from the phrase path: the gate's Cancel asks for the fork again
+  ASSERT_TRUE(shown_.link_paste_mode) << "the phrase page, with no PIN question before it";
+  EXPECT_FALSE(shown_.chooser_mode);
+  controller_.OnCancel(); // back from the phrase page: the gate's Cancel asks for the fork again
   EXPECT_TRUE(shown_.fork_restore_only) << "the request still stands";
   EXPECT_FALSE(engine.HasVault());
   controller_.OnIdentityBack();
