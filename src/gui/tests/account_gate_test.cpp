@@ -625,6 +625,9 @@ TEST(AccountEntryTest, EveryMeEntryThatNeedsTheAccountOpensTheCardAndNothingElse
   ui::SetSystemInterface(nullptr);
   ui::SetRenderInterface(nullptr);
   AppRuntime::Shutdown();
+  while (UiEditSession::Instance().RemountBlocking()) {
+    UiEditSession::Instance().EndRemount(); // the page's remounts are over with the page
+  }
 }
 
 // --- Registering: a retry after a lost answer ---------------------------------------------------------------------
