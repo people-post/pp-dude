@@ -26,9 +26,9 @@ int64_t NowMs() {
 
 namespace {
 
-std::shared_ptr<BroadcastPort> PortOf(const BroadcastPortFn& port, const std::string& protocol_id,
-                                      const pp::amp::ChannelPolicy& policy) {
-  return port ? port(protocol_id, policy) : nullptr;
+std::shared_ptr<pp::delivery::PeerPort> PortOf(pp::delivery::PeerPorts* ports, const std::string& protocol_id,
+                                               pp::amp::ChannelPolicy policy) {
+  return ports ? ports->Port(protocol_id, std::move(policy)) : nullptr;
 }
 
 } // namespace
@@ -41,14 +41,14 @@ BroadcastServices::BroadcastServices(BroadcastServicesDeps deps) {
     ServicesLog().warning << "peer-announce publisher skipped (device identity unavailable)";
   }
   announce_ = std::make_unique<AmpPeerAnnounceTransport>(
-      PortOf(deps.port, kRpcPeerAnnounceProtocolId, AmpPeerAnnounceTransport::PortPolicy()), feed_, worker,
+      PortOf(deps.ports, kRpcPeerAnnounceProtocolId, AmpPeerAnnounceTransport::PortPolicy()), feed_, worker,
       deps.publisher_key);
   announce_->SetOnTipIngested([this](const PeerAnnounceTip& tip) {
     notifications_.UpsertFromTip(tip, tip.created_at_ms > 0 ? tip.created_at_ms : 0);
   });
   announce_->Start();
   tickets_ = std::make_unique<AmpBroadcastTransport>(
-      PortOf(deps.port, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()), worker);
+      PortOf(deps.ports, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()), worker);
   tickets_->SetPublisherKeyResolver(deps.publisher_key);
   tickets_->SetPublisherSecretResolver(deps.device_secret);
   tickets_->Start();
@@ -60,9 +60,9 @@ BroadcastServices::~BroadcastServices() {
   announce_.reset();
 }
 
-void BroadcastServices::Attach(const BroadcastPortFn& port) {
-  announce_->Attach(PortOf(port, kRpcPeerAnnounceProtocolId, AmpPeerAnnounceTransport::PortPolicy()));
-  tickets_->Attach(PortOf(port, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
+void BroadcastServices::Attach(pp::delivery::PeerPorts& ports) {
+  announce_->Attach(PortOf(&ports, kRpcPeerAnnounceProtocolId, AmpPeerAnnounceTransport::PortPolicy()));
+  tickets_->Attach(PortOf(&ports, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
 }
 
 Roe<void> BroadcastServices::RequirePublisher() const {

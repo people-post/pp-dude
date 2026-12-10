@@ -6,7 +6,7 @@ pp_browser_add_feature_library(pp_feature_broadcast
     AmpBroadcastRpcClient.cpp
     AmpBroadcastTransport.cpp
     AmpPeerAnnounceTransport.cpp
-    BroadcastPortRpc.cpp
+    BroadcastRpc.cpp
     BroadcastServices.cpp
     BroadcastHub.cpp
     BroadcasterWorkflow.cpp

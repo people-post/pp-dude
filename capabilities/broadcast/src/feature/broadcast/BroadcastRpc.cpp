@@ -1,12 +1,11 @@
-#include "feature/broadcast/BroadcastPortRpc.h"
+#include "feature/broadcast/BroadcastRpc.h"
 
 #include "mesh/l4/shared/InboundReply.h"
 
 #include "amp/L3/ChannelSession.h"
 #include "amp/link/AmpGuest.h"
-#include "amp/link/AmpRuntime.h"
-#include "amp/link/Types.h"
 
+#include <atomic>
 #include <utility>
 
 #include "common/PbrCompat.h"
@@ -36,95 +35,14 @@ pp::amp::ChannelPolicy BroadcastRpcInboundPolicy() {
   return mesh::InboundReplyPolicy(pp::amp::ControlJsonChannelPolicy());
 }
 
-namespace {
-
-/** The mesh's port: an open reaches the peer (dial, punch, relay circuit), then opens by its PeerId. */
-class MeshPortAdapter final : public BroadcastPort {
-public:
-  explicit MeshPortAdapter(std::shared_ptr<mesh::MeshPort> port) : port_(std::move(port)) {}
-
-  bool Serve(pp::amp::ProtocolPort::Inbound on_inbound) override { return port_->Serve(std::move(on_inbound)); }
-  void StopServing() override { port_->StopServing(); }
-  void Open(const std::string& peer_id, const std::chrono::milliseconds within, pp::amp::PortHandlers handlers,
-            mesh::MeshPortOpenCb done) override {
-    port_->Open(peer_id, within, std::move(handlers), std::move(done));
-  }
-  bool CanReach(const std::string& peer_id) const override {
-    return !peer_id.empty() &&
-           (port_->IsReachable(peer_id) || port_->IsConnected(peer_id) || port_->HasEndpoint(peer_id));
-  }
-  std::optional<pp::amp::AmpGuest> Guest() const override { return port_->Guest(); }
-
-private:
-  std::shared_ptr<mesh::MeshPort> port_;
-};
-
-mesh::PeerLinkKind KindOf(const pp::amp::AmpRuntime& runtime, const pp::amp::LinkHandle link) {
-  const std::optional<pp::amp::LinkSnapshotEx> snapshot = runtime.SnapshotOf(link);
-  if (!snapshot) {
-    return mesh::PeerLinkKind::Unknown;
-  }
-  switch (snapshot->path_kind) {
-    case pp::amp::LinkPathKind::Direct:
-      return mesh::PeerLinkKind::Direct;
-    case pp::amp::LinkPathKind::Punched:
-      return mesh::PeerLinkKind::Punched;
-    case pp::amp::LinkPathKind::Carrier:
-      return mesh::PeerLinkKind::Relayed;
-  }
-  return mesh::PeerLinkKind::Unknown;
+bool PortCanReach(const std::shared_ptr<pp::delivery::PeerPort>& port, const std::string& peer_id) {
+  // Linked, or an address to dial: the PeerId comms' targets pick for a key that is itself, reached fully.
+  return port && !peer_id.empty() && !pp::delivery::PeerTargets{}.Pick(port->Guest(), peer_id).empty();
 }
 
-/** Amp's port, with no reach: the peer's Connected link, or a dial of its registered addresses. */
-class AmpPortAdapter final : public BroadcastPort {
-public:
-  AmpPortAdapter(pp::amp::AmpRuntime& runtime, std::shared_ptr<pp::amp::ProtocolPort> port)
-      : runtime_(runtime), port_(std::move(port)) {}
-
-  bool Serve(pp::amp::ProtocolPort::Inbound on_inbound) override { return port_->Serve(std::move(on_inbound)); }
-  void StopServing() override { port_->StopServing(); }
-  void Open(const std::string& peer_id, const std::chrono::milliseconds within, pp::amp::PortHandlers handlers,
-            mesh::MeshPortOpenCb done) override {
-    port_->Open(peer_id, within, std::move(handlers),
-                [runtime = &runtime_, done = std::move(done)](pp::amp::PortOpenRoe opened) {
-                  if (!done) {
-                    return;
-                  }
-                  if (!opened) {
-                    done(opened.error());
-                    return;
-                  }
-                  const mesh::PeerLinkKind kind = KindOf(*runtime, opened.value().link);
-                  done(mesh::MeshPortChannel{.channel = std::move(opened.value()), .kind = kind});
-                });
-  }
-  bool CanReach(const std::string& peer_id) const override {
-    const pp::amp::AmpGuest guest = runtime_.Guest();
-    return !peer_id.empty() &&
-           (guest.IsReachable(peer_id) || guest.IsConnected(peer_id) || guest.GetLinkSnapshot(peer_id).has_endpoint);
-  }
-  std::optional<pp::amp::AmpGuest> Guest() const override { return runtime_.Guest(); }
-
-private:
-  pp::amp::AmpRuntime& runtime_;
-  std::shared_ptr<pp::amp::ProtocolPort> port_;
-};
-
-} // namespace
-
-std::shared_ptr<BroadcastPort> MeshBroadcastPort(std::shared_ptr<mesh::MeshPort> port) {
-  return port ? std::make_shared<MeshPortAdapter>(std::move(port)) : nullptr;
-}
-
-std::shared_ptr<BroadcastPort> AmpBroadcastPort(pp::amp::AmpRuntime& runtime, const std::string& protocol_id,
-                                                const pp::amp::ChannelPolicy& policy) {
-  std::shared_ptr<pp::amp::ProtocolPort> port = runtime.Port(protocol_id, policy);
-  return port ? std::make_shared<AmpPortAdapter>(runtime, std::move(port)) : nullptr;
-}
-
-void PortRoundTrip(const std::shared_ptr<BroadcastPort>& port, const std::string& peer_id, std::vector<uint8_t> request,
-                   const std::chrono::milliseconds timeout, const PortRoundTripErrors& errors,
-                   std::function<void(Roe<std::vector<uint8_t>>)> done) {
+void PortRoundTrip(const std::shared_ptr<pp::delivery::PeerPort>& port, const std::string& peer_id,
+                   std::vector<uint8_t> request, const std::chrono::milliseconds timeout,
+                   const PortRoundTripErrors& errors, std::function<void(Roe<std::vector<uint8_t>>)> done) {
   auto settled = std::make_shared<std::atomic<bool>>(false);
   auto session_holder = std::make_shared<std::shared_ptr<pp::amp::ChannelSession>>();
   // Once, whichever comes first: the answer, a failure or the deadline. The session's handlers capture this: the
@@ -141,7 +59,7 @@ void PortRoundTrip(const std::shared_ptr<BroadcastPort>& port, const std::string
           done(std::move(value));
         }
       });
-  if (!port || !port->CanReach(peer_id)) {
+  if (!PortCanReach(port, peer_id)) {
     (*finish)(errors.not_reachable);
     return;
   }
@@ -158,7 +76,7 @@ void PortRoundTrip(const std::shared_ptr<BroadcastPort>& port, const std::string
   handlers.on_closed = [finish, no_reply = errors.no_reply](const pp::amp::ChannelEnd& end) {
     (*finish)(WithDetail(no_reply, end.text));
   };
-  port->Open(peer_id, timeout, std::move(handlers),
+  port->Open(peer_id, pp::delivery::PeerReach::Full, timeout, std::move(handlers),
              [port, request = std::move(request), finish, settled, session_holder, deadline,
               errors](mesh::MeshPortOpenRoe opened) mutable {
                if (!opened) {
@@ -246,8 +164,8 @@ PortRequestServer::~PortRequestServer() {
   Stop();
 }
 
-bool PortRequestServer::Attach(std::shared_ptr<BroadcastPort> port) {
-  std::shared_ptr<BroadcastPort> old;
+bool PortRequestServer::Attach(std::shared_ptr<pp::delivery::PeerPort> port) {
+  std::shared_ptr<pp::delivery::PeerPort> old;
   {
     std::lock_guard lock(mu_);
     old = std::exchange(port_, port);
@@ -261,7 +179,7 @@ bool PortRequestServer::Attach(std::shared_ptr<BroadcastPort> port) {
   }
   state_->stopped.store(false, std::memory_order_release);
   std::weak_ptr<State> weak = state_;
-  std::weak_ptr<BroadcastPort> weak_port = port;
+  std::weak_ptr<pp::delivery::PeerPort> weak_port = port;
   return port->Serve([weak, weak_port](pp::amp::PortChannel channel) {
     auto state = weak.lock();
     auto serving = weak_port.lock();
@@ -286,7 +204,7 @@ bool PortRequestServer::Attach(std::shared_ptr<BroadcastPort> port) {
 
 void PortRequestServer::Stop() {
   state_->stopped.store(true, std::memory_order_release);
-  std::shared_ptr<BroadcastPort> port;
+  std::shared_ptr<pp::delivery::PeerPort> port;
   {
     std::lock_guard lock(mu_);
     port = std::exchange(port_, nullptr);

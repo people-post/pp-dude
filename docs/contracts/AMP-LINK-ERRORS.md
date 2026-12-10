@@ -10,8 +10,8 @@ Stable **`LinkErr`** values (pp-cpp-amp `link/Types.h`; `PeerLinkManager::Err` u
 **Mesh:** the mesh's own `DialErr` (pp-cpp-mesh `mesh/host/MeshDialTypes.h`) has the same codes — same names, same
 numeric values, mapped by name (`ToMeshLinkErr`, `mesh/host/AmpLinkErr.h`), not by casting the number; pp-cpp-mesh
 asserts every value against Amp's and fails its build on an Amp code it does not map (since v10.1.0). Its chat port
-`IChatPeerLinks` is internal to the mesh since v12. Feature code opens a protocol through a port (`MeshPort`, comms'
-`PeerPort`, broadcast's `BroadcastPort`), whose open answers one `PortOpenErr` (pp-cpp-amp `link/ProtocolPort.h`:
+`IChatPeerLinks` is internal to the mesh since v12. Feature code opens a protocol through a port (`MeshPort`, or comms'
+`PeerPort` over it — messaging's and broadcast's), whose open answers one `PortOpenErr` (pp-cpp-amp `link/ProtocolPort.h`:
 the reach's failures sorted, the reach's name in the message); a dial's code is this table's.
 
 | Code | Name | Meaning |

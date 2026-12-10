@@ -25,17 +25,21 @@ protected:
     auto keys = MlDsa::GenerateKeyPair();
     ASSERT_TRUE(keys);
     keys_ = *keys;
+    ports_a_ = pp::delivery::AmpPeerPorts(*harness_->runtime_a);
+    ports_b_ = pp::delivery::AmpPeerPorts(*harness_->runtime_b);
   }
 
   void TearDown() override {
     a_.reset();
     b_.reset();
+    ports_a_.reset();
+    ports_b_.reset();
     harness_.reset();
   }
 
   std::unique_ptr<BroadcastServices> Make(bool a_side, bool can_publish) {
     BroadcastServicesDeps deps;
-    deps.port = broadcast_test::AmpPorts(a_side ? *harness_->runtime_a : *harness_->runtime_b);
+    deps.ports = a_side ? ports_a_.get() : ports_b_.get();
     deps.publisher_key = [this](const std::string& peer_id) -> std::optional<std::vector<uint8_t>> {
       return peer_id == "publisher-a" ? std::optional<std::vector<uint8_t>>(keys_.public_key) : std::nullopt;
     };
@@ -65,6 +69,9 @@ protected:
   }
 
   std::unique_ptr<mesh::test::AmpMeshHarness> harness_;
+  // Amp's ports on the harness's runtimes (comms' AmpPeerPorts): each side's node.
+  std::unique_ptr<pp::delivery::PeerPorts> ports_a_;
+  std::unique_ptr<pp::delivery::PeerPorts> ports_b_;
   MlDsaKeyPair keys_;
   std::unique_ptr<BroadcastServices> a_;
   std::unique_ptr<BroadcastServices> b_;
@@ -99,9 +106,9 @@ TEST_F(BroadcastServicesTest, WithoutADeviceIdentityItCannotPublish) {
 // The services' ports, as released peers see them: the peer-announce and broadcast RPC protocols, each made with the
 // released open policy (what a push or a ticket request opens with; a peer's channel is served on it).
 TEST_F(BroadcastServicesTest, TheServicesServeTheReleasedProtocolsWithTheReleasedPolicy) {
-  broadcast_test::RecordedPorts ports;
+  broadcast_test::RecordedPorts ports(ports_a_.get());
   BroadcastServicesDeps deps;
-  deps.port = ports.Recording(broadcast_test::AmpPorts(*harness_->runtime_a));
+  deps.ports = &ports;
   a_ = std::make_unique<BroadcastServices>(std::move(deps));
   ASSERT_EQ(ports.made.size(), 2u);
   EXPECT_EQ(ports.made[0].first, "/pp/rpc/peer-announce/1.0.0");
@@ -110,7 +117,7 @@ TEST_F(BroadcastServicesTest, TheServicesServeTheReleasedProtocolsWithTheRelease
   broadcast_test::ExpectReleasedRpcPolicy(ports.made[1].second, true, "broadcast");
 
   // A rewire's new ports: the same protocols and policies again.
-  a_->Attach(ports.Recording(broadcast_test::AmpPorts(*harness_->runtime_a)));
+  a_->Attach(ports);
   ASSERT_EQ(ports.made.size(), 4u);
   EXPECT_EQ(ports.made[2].first, "/pp/rpc/peer-announce/1.0.0");
   EXPECT_EQ(ports.made[3].first, "/pp/rpc/broadcast/1.0.0");
@@ -120,7 +127,8 @@ TEST_F(BroadcastServicesTest, AfterARewireThePushIsServedOnTheNewPorts) {
   a_ = Make(true, true);
   b_ = Make(false, false);
   // B's services move onto new ports (a rewire detaches a mesh's old ones): A's push still lands.
-  b_->Attach(broadcast_test::AmpPorts(*harness_->runtime_b));
+  auto rewired = pp::delivery::AmpPeerPorts(*harness_->runtime_b);
+  b_->Attach(*rewired);
   auto topic = MakePeerAnnounceTopicId("publisher-a", "live");
   ASSERT_TRUE(topic);
   auto ack = PublishAndPush(*a_, harness_->peer_id_b, GoLive(*topic));

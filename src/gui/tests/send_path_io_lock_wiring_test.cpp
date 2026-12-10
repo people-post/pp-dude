@@ -65,8 +65,8 @@ void ExpectOnlyGuestReads(const std::string& body, const std::string& reads, con
   }
 }
 
-const std::string kBroadcastPort =
-    std::string(PP_SOURCE_DIR) + "/capabilities/broadcast/src/feature/broadcast/BroadcastPortRpc.cpp";
+const std::string kBroadcastRpc =
+    std::string(PP_SOURCE_DIR) + "/capabilities/broadcast/src/feature/broadcast/BroadcastRpc.cpp";
 
 TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsTheGuest) {
   // The comms transports (pp-cpp-comms v0.4, on the node's ports): a key's PeerId picked from the guest's reads.
@@ -87,17 +87,18 @@ TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsTheGuest) {
                             "std::string PeerTargets::Pick("),
                        "guest->GetLinkSnapshot(", "PeerTargets::Pick");
 
-  // Broadcast's (this tree): each request checks its port's reach first, and a mesh port's reads are its guest's.
-  const std::string port = ReadFile(kBroadcastPort);
-  ExpectOnlyGuestReads(MemberBody(port, "bool CanReach(const std::string& peer_id) const override {\n    return"),
-                       "port_->IsReachable(", "MeshPortAdapter::CanReach");
-  const std::string trip = Body(port, "void PortRoundTrip(");
+  // Broadcast's (this tree, on the same ports): each request checks its port's reach first, a PeerId picked from the
+  // port's guest.
+  const std::string rpc = ReadFile(kBroadcastRpc);
+  ExpectOnlyGuestReads(Body(rpc, "bool PortCanReach("), "Pick(port->Guest()", "PortCanReach");
+  const std::string trip = Body(rpc, "void PortRoundTrip(");
   ASSERT_FALSE(trip.empty()) << "PortRoundTrip not found";
-  EXPECT_LT(trip.find("port->CanReach(peer_id)"), trip.find("port->Open(")) << "a peer it cannot reach is not opened";
+  EXPECT_LT(trip.find("PortCanReach(port, peer_id)"), trip.find("port->Open("))
+      << "a peer it cannot reach is not opened";
   ExpectOnlyGuestReads(Body(ReadFile(std::string(PP_SOURCE_DIR) +
                                      "/capabilities/broadcast/src/feature/broadcast/AmpPeerAnnounceTransport.cpp"),
                             "bool AmpPeerAnnounceTransport::IsPeerReachable("),
-                       "port->CanReach(", "AmpPeerAnnounceTransport::IsPeerReachable");
+                       "PortCanReach(", "AmpPeerAnnounceTransport::IsPeerReachable");
   const std::string mesh_port = ReadFile(std::string(PP_CPP_MESH_SOURCE_DIR) + "/src/connectivity/MeshPort.cpp");
   for (const char* read : {"bool MeshPort::IsConnected(", "bool MeshPort::IsReachable("}) {
     ExpectOnlyGuestReads(Body(mesh_port, read), "Guest()", read);

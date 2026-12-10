@@ -84,7 +84,7 @@ protected:
 
     // Publisher side: ticket server (l5 wires this from the live program; here by hand).
     server_ = std::make_unique<AmpBroadcastTransport>(
-        AmpBroadcastPort(*h_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
+        broadcast_test::AmpPort(*h_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
     server_->SetPublisherSecretResolver([this]() -> std::optional<ByteVector> { return publisher_keys_.secret_key; });
     AmpBroadcastTransport::LiveProgramKey live;
     live.publisher_peer_id = publisher_;
@@ -104,7 +104,7 @@ protected:
                                                                 PostAfter(*h_->runtime_a));
 
     rpc_ = std::make_unique<AmpBroadcastRpcClient>(
-        AmpBroadcastPort(*h_->runtime_a, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()));
+        broadcast_test::AmpPort(*h_->runtime_a, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()));
     engine_ = std::make_unique<MediaEngine>(devices_);
     engine_->SetVideoCodecFactoryForTest([]() { return MakeUnavailableVideoCodec("test"); });
     workflow_ = std::make_unique<BroadcastViewerWorkflow>(ViewerPorts());
@@ -274,7 +274,7 @@ TEST_F(BroadcastViewerComposeTest, ViewerListensToThePublisherThroughAPlainRelay
 // A hop that serves admission (a B1 ladder relay): the viewer is admitted, then attaches there.
 TEST_F(BroadcastViewerComposeTest, AdmittingHopAdmitsThenTheViewerListens) {
   hop_admission_ = std::make_unique<AmpBroadcastTransport>(
-      AmpBroadcastPort(*h_->runtime_r, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
+      broadcast_test::AmpPort(*h_->runtime_r, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
   hop_admission_->SetPublisherKeyResolver([this](const std::string& peer) -> std::optional<ByteVector> {
     return peer == publisher_ ? std::optional<ByteVector>(publisher_keys_.public_key) : std::nullopt;
   });

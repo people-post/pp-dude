@@ -64,8 +64,8 @@ BroadcastHub::BroadcastHub(BroadcastViewerPorts viewer, MediaDeviceArbiter& devi
 }
 
 std::unique_ptr<BroadcastHub> BroadcastHub::ForMesh(BroadcastMeshDeps deps, MediaDeviceArbiter& devices) {
-  std::shared_ptr<BroadcastPort> port =
-      deps.port ? deps.port(kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()) : nullptr;
+  std::shared_ptr<pp::delivery::PeerPort> port =
+      deps.ports ? deps.ports->Port(kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()) : nullptr;
   if (!port || !deps.relay.relay || !deps.relay.dial) {
     return nullptr;
   }

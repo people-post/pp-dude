@@ -50,12 +50,12 @@ protected:
 
     // No worker: requests are answered inline on the io lane.
     a_svc_ = std::make_unique<AmpBroadcastTransport>(
-        AmpBroadcastPort(*harness_->runtime_a, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
+        broadcast_test::AmpPort(*harness_->runtime_a, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
     b_svc_ = std::make_unique<AmpBroadcastTransport>(
-        AmpBroadcastPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
+        broadcast_test::AmpPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
     // B asks (viewer / relay candidate); A serves (publisher / hop).
     b_client_ = std::make_unique<AmpBroadcastRpcClient>(
-        AmpBroadcastPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()));
+        broadcast_test::AmpPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()));
 
     auto resolve = [this](const std::string& peer_id) -> std::optional<ByteVector> {
       if (peer_id == "publisher-a") {
@@ -205,16 +205,18 @@ TEST(AmpBroadcastWireTest, TheBroadcastRpcKeepsItsReleasedProtocolAndPolicies) {
 
 TEST_F(AmpBroadcastTransportTest, ARequestOpensAsClassControlAndTheServerTakesIt) {
   // A released peer opens class Control: the server's port takes it (a port refuses a class it has no policy for).
-  auto probe = AmpBroadcastPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy());
+  auto probe =
+      broadcast_test::AmpPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy());
   ASSERT_NE(probe, nullptr);
   auto opened = broadcast_test::DriveUntilAnswered<pp::amp::PortChannel>(*harness_, [&](auto done) {
-    probe->Open(A(), std::chrono::milliseconds(4000), {}, [done](mesh::MeshPortOpenRoe r) {
-      if (r) {
-        done(std::move(r.value().channel));
-      } else {
-        done(Error(r.error().message));
-      }
-    });
+    probe->Open(A(), pp::delivery::PeerReach::Full, std::chrono::milliseconds(4000), {},
+                [done](mesh::MeshPortOpenRoe r) {
+                  if (r) {
+                    done(std::move(r.value().channel));
+                  } else {
+                    done(Error(r.error().message));
+                  }
+                });
   });
   ASSERT_TRUE(opened && *opened) << (opened ? opened->error().message : "no answer");
   EXPECT_EQ((*opened)->cls, pp::amp::ChannelClass::Control) << "opened as class Control, as released peers do";

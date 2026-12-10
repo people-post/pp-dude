@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/broadcast/BroadcastPortRpc.h"
+#include "feature/broadcast/BroadcastRpc.h"
 #include "amp/L3/ChannelPolicy.h"
 #include "lib/broadcast/PeerAnnounceFeed.h"
 #include "lib/broadcast/PeerAnnounceRpcCodec.h"
@@ -20,7 +20,7 @@
 namespace pbr {
 
 /**
- * `/pp/rpc/peer-announce/1.0.0` tip push/ack on a mesh port (Spine B 1:1; `MeshConnectivity::Port`, CR031 step 9):
+ * `/pp/rpc/peer-announce/1.0.0` tip push/ack on a node's port (Spine B 1:1; pp-cpp-comms' `PeerPort`, CR031 step 9):
  * serves the pushes followers' publishers send, and pushes ours (the mesh's full reach). Domain codecs/feed stay
  * Amp-free.
  */
@@ -36,8 +36,8 @@ public:
    * On `port` (the peer-announce protocol's, made with `PortPolicy`; null: serves nothing and every push fails until
    * Attach). Pushes are ingested on `post_worker` (none: inline on the io lane).
    */
-  AmpPeerAnnounceTransport(std::shared_ptr<BroadcastPort> port, PeerAnnounceFeed& feed, WorkerPost post_worker = {},
-                           ResolvePublisherKey resolve_key = {});
+  AmpPeerAnnounceTransport(std::shared_ptr<pp::delivery::PeerPort> port, PeerAnnounceFeed& feed,
+                           WorkerPost post_worker = {}, ResolvePublisherKey resolve_key = {});
   ~AmpPeerAnnounceTransport();
 
   AmpPeerAnnounceTransport(const AmpPeerAnnounceTransport&) = delete;
@@ -46,7 +46,7 @@ public:
   void Start();
   void Stop();
   /** Serve and push on `port` from now on (a rewired mesh's: a rewire detaches the last one). */
-  void Attach(std::shared_ptr<BroadcastPort> port);
+  void Attach(std::shared_ptr<pp::delivery::PeerPort> port);
 
   /**
    * The wire (as released peers see it): the policy the port is made with (a push opens with it, class Control), and

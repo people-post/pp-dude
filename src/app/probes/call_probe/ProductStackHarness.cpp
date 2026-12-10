@@ -438,9 +438,8 @@ void ProductStackHarness::RefreshMeshMedia() {
   if (auto chat = AttachChat(); !chat) {
     std::cerr << "warning: product-stack chat not re-attached: " << chat.error().message << std::endl;
   }
-  if (broadcast_server_) {
-    broadcast_server_->Attach(
-        MeshBroadcastPort(mesh_connectivity_->Port(kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy())));
+  if (broadcast_server_ && peer_ports_) {
+    broadcast_server_->Attach(peer_ports_->Port(kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
   }
   stack_->RebindMeshMedia();
 }
@@ -1205,9 +1204,13 @@ Roe<void> ProductStackHarness::EnableBroadcast(
   if (!host_ || !host_->IsRunning() || !stack_) {
     return Error("broadcast needs the mesh host and call plane");
   }
-  // Same serving wiring as the app's broadcast services (BroadcastParticipant): the connectivity's port.
+  // Same serving wiring as the app's broadcast services (BroadcastParticipant): the connectivity's port (comms'
+  // MeshPeerPorts).
+  if (!peer_ports_) {
+    peer_ports_ = pp::delivery::MeshPeerPorts(*mesh_connectivity_);
+  }
   broadcast_server_ = std::make_unique<AmpBroadcastTransport>(
-      MeshBroadcastPort(mesh_connectivity_->Port(kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy())),
+      peer_ports_->Port(kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()),
       [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); });
   broadcast_server_->SetPublisherKeyResolver(publisher_key);
   broadcast_server_->SetPublisherSecretResolver([this]() -> std::optional<ByteVector> {
@@ -1217,10 +1220,7 @@ Roe<void> ProductStackHarness::EnableBroadcast(
   broadcast_server_->Start();
 
   BroadcastMeshDeps deps;
-  deps.port = [connectivity = mesh_connectivity_.get()](const std::string& protocol_id,
-                                                        const pp::amp::ChannelPolicy& policy) {
-    return MeshBroadcastPort(connectivity->Port(protocol_id, policy));
-  };
+  deps.ports = peer_ports_.get();
   deps.local_peer_id = local_peer_id_;
   deps.relay = mesh_media_relay_->RelayAttachPorts();
   deps.lane = mesh_connectivity_->Lane();

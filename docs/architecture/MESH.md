@@ -73,7 +73,7 @@ Feature code accesses mesh only through **`MeshHost`'s methods, its guest view a
 
 | Port | Accessor | Use |
 |------|----------|-----|
-| A protocol to a peer | `MeshConnectivity::Port(protocol, policy)` → `MeshPort` (pp-cpp-comms wraps it as `PeerPorts` for messaging; broadcast as `BroadcastPort`) | Serve a protocol; open it to a peer by PeerId with the mesh's full reach (dial, punch, relay circuit) or existing links only (the disclosure gate); warm a peer. A rewire detaches the ports of the last wiring: their owners take new ones (`ConversationsHub::AttachToMesh`, `BroadcastServices::Attach`) |
+| A protocol to a peer | `MeshConnectivity::Port(protocol, policy)` → `MeshPort` (pp-cpp-comms wraps it as `PeerPorts` — `MeshPeerPorts` — for messaging and for broadcast) | Serve a protocol; open it to a peer by PeerId with the mesh's full reach (dial, punch, relay circuit) or existing links only (the disclosure gate); warm a peer. A rewire detaches the ports of the last wiring: their owners take new ones (`ConversationsHub::AttachToMesh`, `BroadcastServices::Attach`) |
 | Link state | `MeshHost::AmpGuest()`, a port's reads (`IsReachable`, `IsConnected`, `LinkSnapshot` …) | Lane-published reads (the host publishes link state: `MeshHost::PublishLinkState`, which `ProductMesh` turns on) — never waiting for the io lane |
 | Host facts | `MeshHost` methods (`LocalPeerId`, `RegisterEndpoints`, `OperatorSnapshot`, `FindPeerRecord`, `Limits`, `Serving` …) | What the app reads and sets on its mesh |
 | Call-media transport | `LiveAmpTransport` via `CallStack` | `domain/transport` (a client of the mesh's io lane and L4 helpers); `CallDirectPath` in `feature/calls` |

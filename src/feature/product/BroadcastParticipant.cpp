@@ -9,7 +9,6 @@
 #include "core/people/CardKeys.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "feature/broadcast/AmpBroadcastTransport.h"
-#include "feature/broadcast/BroadcastPortRpc.h"
 #include "mesh/connectivity/MeshConnectivity.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
@@ -35,7 +34,8 @@ Roe<void> Unavailable() {
 
 } // namespace
 
-BroadcastParticipant::BroadcastParticipant(ProductMesh& mesh, ProductStack& session) : mesh_(mesh), session_(session) {}
+BroadcastParticipant::BroadcastParticipant(ProductMesh& mesh, ProductStack& session)
+    : mesh_(mesh), session_(session), ports_(pp::delivery::MeshPeerPorts(mesh.Connectivity())) {}
 
 BroadcastParticipant::~BroadcastParticipant() {
   Reset();
@@ -76,7 +76,7 @@ void BroadcastParticipant::OnMeshServicesStarted() {
   if (mesh::MeshHost* mesh = mesh_.Host(); mesh && mesh->IsRunning()) {
     if (mesh->AmpGuest()) { // Amp is up: the connectivity makes its ports
       BroadcastServicesDeps deps;
-      deps.port = Ports();
+      deps.ports = ports_.get();
       deps.post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); };
       // The profile's identity (the session's): open while the services are (they go when the mesh stops, before the
       // profile closes).
@@ -101,16 +101,10 @@ void BroadcastParticipant::OnMeshServicesStarted() {
   Rebuild();
 }
 
-BroadcastPortFn BroadcastParticipant::Ports() {
-  return [&connectivity = mesh_.Connectivity()](const std::string& protocol_id, const pp::amp::ChannelPolicy& policy) {
-    return MeshBroadcastPort(connectivity.Port(protocol_id, policy));
-  };
-}
-
 void BroadcastParticipant::OnMeshMediaRebound() {
   // A rewire detached the ports the services served on: they move onto the new wiring's, keeping their feed.
   if (services_) {
-    services_->Attach(Ports());
+    services_->Attach(*ports_);
   }
   Rebuild();
 }
@@ -139,7 +133,7 @@ void BroadcastParticipant::Rebuild() {
   }
   BroadcastMeshDeps deps;
   deps.mobile = Platform::IsMobile();
-  deps.port = Ports();
+  deps.ports = ports_.get();
   deps.local_peer_id = mesh->LocalPeerId();
   deps.relay = mesh_.MediaRelay().RelayAttachPorts();
   deps.lane = mesh_.Connectivity().Lane();

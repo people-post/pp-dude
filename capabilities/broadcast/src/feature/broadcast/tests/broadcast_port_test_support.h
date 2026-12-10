@@ -1,10 +1,11 @@
 #pragma once
 
 // The broadcast transports' tests on Amp's in-memory harnesses (mesh/testing): Amp's ports on the harness's runtimes
-// (AmpBroadcastPort: no mesh, no reach — a peer's registered address), driven by hand, and the wire the transports must
-// keep as released peers see it.
+// (pp-cpp-comms' AmpPeerPorts: no mesh, no reach — a peer's registered address), driven by hand, and the wire the
+// transports must keep as released peers see it.
 
-#include "feature/broadcast/BroadcastPortRpc.h"
+#include "delivery/PeerPort.h"
+#include "feature/broadcast/BroadcastRpc.h"
 
 #include "amp/L3/AmpChannelLimits.h"
 #include "amp/L3/ChannelPolicy.h"
@@ -25,24 +26,33 @@
 
 namespace pbr::broadcast_test {
 
-/** Amp's ports on `runtime` (which outlives every port made). */
-inline BroadcastPortFn AmpPorts(pp::amp::AmpRuntime& runtime) {
-  return [&runtime](const std::string& protocol_id, const pp::amp::ChannelPolicy& policy) {
-    return AmpBroadcastPort(runtime, protocol_id, policy);
-  };
+/** Amp's port of `protocol_id` on `runtime` (which outlives it), made with `policy`. */
+inline std::shared_ptr<pp::delivery::PeerPort> AmpPort(pp::amp::AmpRuntime& runtime, const std::string& protocol_id,
+                                                       pp::amp::ChannelPolicy policy) {
+  return pp::delivery::AmpPeerPorts(runtime)->Port(protocol_id, std::move(policy));
 }
 
 /** The ports a component asked for, in order: each protocol id and the policy its port is made with. */
-struct RecordedPorts {
+class RecordedPorts final : public pp::delivery::PeerPorts {
+public:
+  /** Records, and makes none (`inner` null) or `inner`'s (which outlives this). */
+  explicit RecordedPorts(pp::delivery::PeerPorts* inner = nullptr) : inner_(inner) {}
+
   std::vector<std::pair<std::string, pp::amp::ChannelPolicy>> made;
 
-  /** Records, and makes none (`inner` empty) or `inner`'s. */
-  BroadcastPortFn Recording(BroadcastPortFn inner = {}) {
-    return [this, inner = std::move(inner)](const std::string& protocol_id, const pp::amp::ChannelPolicy& policy) {
-      made.emplace_back(protocol_id, policy);
-      return inner ? inner(protocol_id, policy) : nullptr;
-    };
+  std::shared_ptr<pp::delivery::PeerPort> Port(const std::string& protocol_id, pp::amp::ChannelPolicy policy) override {
+    made.emplace_back(protocol_id, policy);
+    return inner_ ? inner_->Port(protocol_id, std::move(policy)) : nullptr;
   }
+  std::optional<pp::amp::AmpGuest> Guest() const override { return inner_ ? inner_->Guest() : std::nullopt; }
+  void Prefetch(const std::string& peer_id) override {
+    if (inner_) {
+      inner_->Prefetch(peer_id);
+    }
+  }
+
+private:
+  pp::delivery::PeerPorts* inner_;
 };
 
 /**

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "amp/L3/ChannelPolicy.h"
-#include "feature/broadcast/BroadcastPortRpc.h"
+#include "feature/broadcast/BroadcastRpc.h"
 #include "lib/broadcast/BroadcastJoinTicket.h"
 #include "lib/broadcast/BroadcastLadderLogic.h"
 #include "lib/broadcast/BroadcastRpcCodec.h"
@@ -24,7 +24,7 @@
 namespace pbr {
 
 /**
- * Serving side of `/pp/rpc/broadcast/1.0.0` on a mesh port (Spine F; `MeshConnectivity::Port`, CR031 step 9):
+ * Serving side of `/pp/rpc/broadcast/1.0.0` on a node's port (Spine F; pp-cpp-comms' `PeerPort`, CR031 step 9):
  * publisher ticket mint, hop ladder admit/redirect, relay slot-win. The asking side is
  * `feature/broadcast/AmpBroadcastRpcClient` (media-client-layers l4c). Domain codecs/ladder stay
  * Amp-free.
@@ -79,7 +79,7 @@ public:
    * On `port` (the broadcast RPC's, made with `PortPolicy`; null: serves nothing until Attach). Requests are answered
    * on `post_worker` (none: inline on the io lane).
    */
-  explicit AmpBroadcastTransport(std::shared_ptr<BroadcastPort> port, WorkerPost post_worker = {});
+  explicit AmpBroadcastTransport(std::shared_ptr<pp::delivery::PeerPort> port, WorkerPost post_worker = {});
   ~AmpBroadcastTransport();
 
   AmpBroadcastTransport(const AmpBroadcastTransport&) = delete;
@@ -88,7 +88,7 @@ public:
   void Start();
   void Stop();
   /** Serve on `port` from now on (a rewired mesh's: a rewire detaches the last one). */
-  void Attach(std::shared_ptr<BroadcastPort> port);
+  void Attach(std::shared_ptr<pp::delivery::PeerPort> port);
 
   /**
    * The wire (as released peers see it): the policy the port is made with (a peer's request opens with it, class
@@ -112,7 +112,7 @@ private:
   struct Impl;
   std::shared_ptr<Impl> impl_;
   std::unique_ptr<PortRequestServer> server_;
-  std::shared_ptr<BroadcastPort> port_;
+  std::shared_ptr<pp::delivery::PeerPort> port_;
   bool started_ = false;
 };
 

@@ -7,7 +7,7 @@
 #include "lib/broadcast/PeerAnnounceRpcCodec.h"
 #include "feature/broadcast/AmpBroadcastTransport.h"
 #include "feature/broadcast/AmpPeerAnnounceTransport.h"
-#include "feature/broadcast/BroadcastPortRpc.h"
+#include "feature/broadcast/BroadcastRpc.h"
 #include "common/Error.h"
 
 #include <cstdint>
@@ -23,8 +23,11 @@ namespace pbr {
 
 /** What the broadcast services take from the node: its ports, a worker, and its keys. */
 struct BroadcastServicesDeps {
-  /** The ports they serve and push on (the mesh's: `MeshConnectivity::Port`). */
-  BroadcastPortFn port;
+  /**
+   * The node's ports they serve and push on (the mesh's: pp-cpp-comms' `MeshPeerPorts`), lent for the constructor;
+   * none: they serve nothing and every push fails until Attach.
+   */
+  pp::delivery::PeerPorts* ports = nullptr;
   /** Where blocking work goes (the product: the worker pool; none: inline on the io lane). */
   std::function<void(std::function<void()>)> post_worker;
   /** A publisher's device ML-DSA-65 public key by peer id (tips and tickets are signed with it). */
@@ -47,8 +50,8 @@ public:
   BroadcastServices(const BroadcastServices&) = delete;
   BroadcastServices& operator=(const BroadcastServices&) = delete;
 
-  /** Serve and push on the ports `port` makes now (after a rewire: the last wiring's are detached). */
-  void Attach(const BroadcastPortFn& port);
+  /** Serve and push on the ports `ports` makes now (after a rewire: the last wiring's are detached). */
+  void Attach(pp::delivery::PeerPorts& ports);
 
   /** Sign and record a program tip in our feed (followers pull it, or get it pushed). */
   Roe<PeerAnnounceTip> PublishTip(const PeerAnnouncePublisher::Draft& draft);
