@@ -369,6 +369,8 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - Hard cut (amended 2026-12-09, Hongwei): no additive releases between.
   - [ ] 9.1 pp-cpp-amp v8.0 (people-post/pp-cpp-amp#91 grows into it: the type moves, the removals, the pimpl,
         `OpenChannel`'s link rule, budgets on by default)
+  - [ ] 9.1b pp-cpp-mesh-types v2.0 (`MeshLimits` in; `capacity.links` out) and pp-cpp-core v4.0 (`mesh.limits` in
+        config; the old key read with a warning)
   - [ ] 9.2 pp-cpp-mesh v12.0 on Amp v8 (off the escapes, the v12 gaps and reach modes, the pointers and
         `IChatPeerLinks` internal)
   - [ ] 9.3 pp-ledger on Amp v8 (+ its `PortOpenErr` and standalone-budget cleanups)

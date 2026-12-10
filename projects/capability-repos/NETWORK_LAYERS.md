@@ -335,6 +335,15 @@ passes its own). The empty `io_pump` legacy and `AmpParkUntil` go. The four `hos
 "pp-browser" becomes "pp-dude" in the libraries' comments. Later, not in this cut: deleting `IChatPeerLinks` (it stays
 internal to the mesh).
 
+**The wire stays** (Hongwei, 2026-12-09): the cut may break APIs, configs and behaviour, never the wire with the
+released pp-dude (`release/app-1.1`) and pp-node (`release/10.1`) — protocol ids, channel classes and policies,
+message formats, wire and handshake versions, the refusals a released peer reads. A mixed-version interop (the new
+builds against a released pp-node image and a peer built from `release/app-1.1`) runs before the chain lands.
+`MeshLimits` moves to pp-cpp-mesh-types v2.0 (`capacity.links` leaves it), so pp-cpp-core v4.0 carries `mesh.limits`
+in config; an old `mesh.capacity.links` (and pp-node's `PP_NODE_CAPACITY_LINKS`) is read with a deprecation warning,
+never written, so deployed nodes keep starting. The landing order: Amp v8, mesh-types v2, core v4, mesh v12,
+pp-ledger, comms, pp-node `lib-v2.0`, pp-dude.
+
 ## Open, decided at their steps
 
 - **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release
