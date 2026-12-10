@@ -326,6 +326,15 @@ its migration and its pin bump in one PR. The cost: a lock-step chain (the app t
 lands; kept short) and comms' transports moving in the same PR as its major bump (reviewable commits, the three reach
 modes keep behaviour, the app lab before merge).
 
+**Cleaner while it breaks anyway** (Hongwei, 2026-12-09): `MeshPort` keeps one extra reach mode, existing-link-only
+(the disclosure gate); chat and the relay transports take the mesh's full reach (a peer behind a NAT now reached by
+punch or circuit), and open by PeerId only (comms resolves account IDs first). The role is explicit: `host_*` no
+longer forces a serving node, and Start refuses a contradiction. One `MeshLimits` (the link table, Amp's budgets, the
+turn budget, the live paths' timers) is both preset and override. The live paths name no product protocol (comms
+passes its own). The empty `io_pump` legacy and `AmpParkUntil` go. The four `host_*` flags become one services set.
+"pp-browser" becomes "pp-dude" in the libraries' comments. Later, not in this cut: deleting `IChatPeerLinks` (it stays
+internal to the mesh).
+
 ## Open, decided at their steps
 
 - **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release
