@@ -28,6 +28,7 @@ const std::vector<std::string> kFreshProfile = {
     "mesh_last_good_relays.json",
     "home_brief.json",
     "cache",
+    "services.json", // SessionStore::Initialize writes it before any vault (a user-set promoted MCP in config.json)
 };
 
 TEST(ProfileAccountFilesTest, AFreshProfileHasNone) {
@@ -47,7 +48,6 @@ TEST(ProfileAccountFilesTest, EachAccountFileOnItsOwnCounts) {
                                  "initiation_billing.json",
                                  "payment_promises.json",
                                  "attachment_suppressions.json",
-                                 "services.json",
                                  "provider_receipts.json",
                                  "object_index.db",
                                  "our_node_relays.json",

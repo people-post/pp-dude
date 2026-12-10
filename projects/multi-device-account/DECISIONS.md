@@ -155,6 +155,7 @@ Ingest verifies ML-DSA against the Account ID’s published pubkey (directory/ca
 **Superseded:** the m4c part of §2 (contacts + thread index in the paste, M018) by [M023](#m023--account-state-a-recovery-phrase-is-the-root-an-encrypted-account-locker-any-provider-can-hold) — a linked device reads account state from the locker.  
 **Updated:** 2026-08-13 — first-run identity fork; Security is export-only.  
 **Updated:** 2026-08-13 — paste snapshot of contacts + public thread index (**M018**); unlink spec (**M019**).  
+**Updated:** 2026-12-10 — the profile reset before a restore now happens only after "I already have an account" (with a confirmation); a first-run device holds an unregistered local identity under the default PIN until an account is made or restored.  
 **Status:** **Accepted** (m4b paste path; QR later).  
 **Decision:**
 

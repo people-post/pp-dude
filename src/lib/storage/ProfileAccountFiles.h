@@ -13,13 +13,15 @@ namespace pbr {
  *
  * Account files (docs/contracts/DATA_LAYOUT.md): vault.bin, identity.enc, own_card.enc, secrets.enc, grace.bin,
  * biometric.bin, contacts.json, relay_inbox_cursor.json, initiation_billing.json, payment_promises.json,
- * attachment_suppressions.json, services.json, provider_receipts.json, object_index.db, our_node_relays.json, threads/ (the chat store: profile.db and each thread.db, the AI's
+ * attachment_suppressions.json, provider_receipts.json, object_index.db, our_node_relays.json, threads/ (the chat store: profile.db and each thread.db, the AI's
  * picture and voice drafts), cas/ (attachments), blob_cipher/ (attachments in flight), backends/{id}/registration.enc and
  * backends/{id}/account_locker.json.
  *
  * None of the names is written on a fresh install before its vault exists: the stores that write them need the DEK, a
  * registered account or a user action (checked against pp-cpp-core / pp-cpp-comms, 2026-12-10); object_index.db opens
- * on the first content (CAS) use. client_compat.json is written before the vault and is NOT listed.
+ * on the first content (CAS) use. client_compat.json is written before the vault and is NOT listed. services.json
+ * is NOT listed either: SessionStore::Initialize writes it before any vault when the machine-wide config.json holds a
+ * user-set promoted MCP; it counts only for ProfileHasUserSettingsFiles.
  *
  * `relative_paths`: the profile's top-level names and each backends/{id}/{name}, '/'-separated (ListProfileEntries).
  * Pure: names only, nothing is read.
