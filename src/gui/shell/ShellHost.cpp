@@ -28,6 +28,7 @@
 #include "gui/shell/DataModelHost.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/FlowCoordinatorPorts.h"
+#include "gui/PhraseCells.h"
 #include "gui/PinGateActionPorts.h"
 #include "gui/QrDisplay.h"
 #include "gui/shell/RmlMount.h"
@@ -442,7 +443,9 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.BindEventCallback("pin_gate_paste", DataEvent<>([this]() { PinGatePaste(); }));
     // The recovery-phrase cells. The change event carries the field's new text; the key event, which key. Each runs on
     // the next UI turn: the field's own data-value then writes what it holds into the model first, and the cells'
-    // rules (a lower-cased word, a moved focus) are applied over it, not under it.
+    // rules (a lower-cased word, a moved focus) are applied over it, not under it. Order matters: our key listener runs
+    // before the field's own (bubble phase listeners come before capture ones on the target), and the tasks run in the
+    // order they were queued, so a key's task sees the cells as they were before the key's effect reaches the field.
     ctor.BindEventCallback(
         "pin_gate_cell_input", [this](ui::DataModelHandle, ui::Event& ev, const ui::VariantList& args) {
           const std::optional<int> n = EventArgAsInt(args, 0);
@@ -456,25 +459,65 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
             }
           });
         });
-    ctor.BindEventCallback("pin_gate_cell_key",
-                           [this](ui::DataModelHandle, ui::Event& ev, const ui::VariantList& args) {
-                             const std::optional<int> n = EventArgAsInt(args, 0);
-                             if (!n || *n < 1) {
+    ctor.BindEventCallback(
+        "pin_gate_cell_key", [this](ui::DataModelHandle, ui::Event& ev, const ui::VariantList& args) {
+          const std::optional<int> n = EventArgAsInt(args, 0);
+          if (!n || *n < 1) {
+            return;
+          }
+          const int key = ev.GetParameter<int>("key_identifier", ui::Input::KI_UNKNOWN);
+          if (key == ui::Input::KI_V &&
+              (ev.GetParameter<int>("ctrl_key", 0) != 0 || ev.GetParameter<int>("meta_key", 0) != 0) &&
+              ev.GetParameter<int>("alt_key", 0) == 0) {
+            // Cmd/Ctrl+V: a whole phrase fills the cells from this one on. The field would cut it and
+            // drop its line breaks; one word is left to the field (it goes in at the caret).
+            ui::String clip;
+            if (ui::SystemInterface* system = ui::GetSystemInterface()) {
+              system->GetClipboardText(clip);
+            }
+            if (PhraseCells::HasSeveralWords(std::string_view(clip.c_str(), clip.size()))) {
+              ev.StopImmediatePropagation();
+              PostPhraseCellPaste(*n - 1, std::string(clip.c_str(), clip.size()));
+            }
+            return;
+          }
+          const bool enter = key == ui::Input::KI_RETURN || key == ui::Input::KI_NUMPADENTER;
+          if (key != ui::Input::KI_BACK && !enter) {
+            return;
+          }
+          AppRuntime::PostUI([this, index = *n - 1, enter]() {
+            if (enter && pin_gate_actions_.on_phrase_cell_enter) {
+              pin_gate_actions_.on_phrase_cell_enter(index);
+            } else if (!enter && pin_gate_actions_.on_phrase_cell_backspace) {
+              pin_gate_actions_.on_phrase_cell_backspace(index);
+            }
+          });
+        });
+    // Text handed to the field by the system (a long-press Paste, a dictation burst): the field deletes line breaks and
+    // tabs, which would run the words together. Such text fills the cells from this one on instead.
+    ctor.BindEventCallback(
+        "pin_gate_cell_text", [this](ui::DataModelHandle, ui::Event& ev, const ui::VariantList& args) {
+          const std::optional<int> n = EventArgAsInt(args, 0);
+          if (!n || *n < 1 || ev.GetParameter<int>("ctrl_key", 0) != 0 || ev.GetParameter<int>("meta_key", 0) != 0) {
+            return;
+          }
+          const ui::String text = ev.GetParameter<ui::String>("text", "");
+          const std::string_view view(text.c_str(), text.size());
+          if (view.find_first_of("\r\n\t") != std::string_view::npos && PhraseCells::HasSeveralWords(view)) {
+            ev.StopImmediatePropagation();
+            PostPhraseCellPaste(*n - 1, std::string(view));
+          }
+        });
+    ctor.BindEventCallback("pin_gate_cell_focus", DataEvent<int>([this](const int n) {
+                             if (n < 1) {
                                return;
                              }
-                             const int key = ev.GetParameter<int>("key_identifier", ui::Input::KI_UNKNOWN);
-                             const bool enter = key == ui::Input::KI_RETURN || key == ui::Input::KI_NUMPADENTER;
-                             if (key != ui::Input::KI_BACK && !enter) {
-                               return;
-                             }
-                             AppRuntime::PostUI([this, index = *n - 1, enter]() {
-                               if (enter && pin_gate_actions_.on_phrase_cell_enter) {
-                                 pin_gate_actions_.on_phrase_cell_enter(index);
-                               } else if (!enter && pin_gate_actions_.on_phrase_cell_backspace) {
-                                 pin_gate_actions_.on_phrase_cell_backspace(index);
+                             AppRuntime::PostUI([this, index = n - 1]() {
+                               if (pin_gate_actions_.on_phrase_cell_focus) {
+                                 pin_gate_actions_.on_phrase_cell_focus(index);
                                }
                              });
-                           });
+                           }));
     ctor.BindEventCallback("pin_gate_cell_blur", DataEvent<int>([this](const int n) {
                              if (n < 1) {
                                return;
@@ -4839,7 +4882,25 @@ void ShellHost::DialogToggleNote() {
   DirtyFeedback();
 }
 
+void ShellHost::PostPhraseCellPaste(const int index, std::string text) {
+  AppRuntime::PostUI([this, index, text = std::move(text)]() {
+    if (pin_gate_actions_.on_phrase_paste) {
+      pin_gate_actions_.on_phrase_paste(index, text);
+    }
+  });
+}
+
 void ShellHost::PinGateSubmit() {
+  if (state_.pin_gate.link_paste_mode && state_.pin_gate.phrase_flow) {
+    // Behind the cells' own tasks: a last keystroke and Continue in one frame must not run Continue on the cells as they
+    // were before the keystroke (the tasks run in the order queued).
+    AppRuntime::PostUI([this]() {
+      if (pin_gate_actions_.on_submit) {
+        pin_gate_actions_.on_submit();
+      }
+    });
+    return;
+  }
   if (pin_gate_actions_.on_submit) {
     pin_gate_actions_.on_submit();
   }
@@ -4855,9 +4916,10 @@ void ShellHost::PinGatePaste() {
   ui::String text;
   system->GetClipboardText(text);
   if (state_.pin_gate.link_paste_mode && state_.pin_gate.phrase_flow) {
-    // The recovery phrase's 24 cells fill from the first one; the words are not kept anywhere else.
-    if (pin_gate_actions_.on_phrase_paste && !text.empty()) {
-      pin_gate_actions_.on_phrase_paste(std::string(text.c_str(), text.size()));
+    // The recovery phrase's 24 cells fill from the cell used last (the first when none), queued behind the cells' own
+    // pending tasks (a blur from the tap on this button); the words are not kept anywhere else.
+    if (!text.empty()) {
+      PostPhraseCellPaste(-1, std::string(text.c_str(), text.size()));
     }
     return;
   }

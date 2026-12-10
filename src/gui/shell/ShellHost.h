@@ -439,6 +439,8 @@ private:
   void DialogToggleCheckbox();
   void DialogToggleNote();
   void PinGateSubmit();
+  /** A phrase paste for cell `index` (-1: the Paste button) queued behind the cells' pending tasks. */
+  void PostPhraseCellPaste(int index, std::string text);
   void PinGatePaste(); // read the clipboard into the transfer-code / phrase box (iOS has no paste menu there, B163)
   void PinGateClearPayload();
   /** The link page's "Copy as text": the offer to the clipboard (M027). */

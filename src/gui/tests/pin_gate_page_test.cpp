@@ -15,6 +15,7 @@
 #include "lib/ui/ViewCatalog.h"
 
 #include <ui/base/Input.h>
+#include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>
@@ -42,6 +43,15 @@ public:
   void SetScissorRegion(ui::Rectanglei) override {}
 };
 
+/** A system whose clipboard the test sets (what Cmd/Ctrl+V reads). */
+class ClipSystem : public ui::SystemInterface {
+public:
+  double GetElapsedTime() override { return 0.0; }
+  void GetClipboardText(ui::String& text) override { text = clipboard.c_str(); }
+  void SetClipboardText(const ui::String& text) override { clipboard = text.c_str(); }
+  std::string clipboard;
+};
+
 class AssetsLocator : public IAssetLocator {
 public:
   std::string Resolve(const std::string& relative) const override {
@@ -49,10 +59,17 @@ public:
   }
 };
 
+/** Words of the public list (checksum aside: the core's, not the page's, decides that). */
+constexpr const char* kWords[] = {"abandon", "ability",  "able",    "about",   "above",    "absent",
+                                  "absorb",  "abstract", "absurd",  "abuse",   "access",   "accident",
+                                  "account", "accuse",   "achieve", "acid",    "acoustic", "acquire",
+                                  "across",  "act",      "action",  "actress", "actual",   "adapt"};
+
 class PinGatePageTest : public testing::Test {
 protected:
   void SetUp() override {
     ui::SetRenderInterface(&renderer_);
+    ui::SetSystemInterface(&system_);
     initialized_ = ui::Initialise();
     ASSERT_TRUE(initialized_);
     ASSERT_TRUE(ui::LoadFontFace(Path("fonts/LatoLatin-Regular.ttf")));
@@ -105,6 +122,7 @@ protected:
     DataModelHost::Instance().Clear();
     ui::RemoveContext("pin-gate-page-test");
     ui::Shutdown();
+    ui::SetSystemInterface(nullptr);
     ui::SetRenderInterface(nullptr);
   }
 
@@ -144,6 +162,12 @@ protected:
     context_->ProcessKeyUp(key, 0);
     Settle();
   }
+  /** Cmd/Ctrl+V in the focused cell. */
+  void PasteKey() {
+    context_->ProcessKeyDown(ui::Input::KI_V, ui::Input::KM_CTRL);
+    context_->ProcessKeyUp(ui::Input::KI_V, ui::Input::KM_CTRL);
+    Settle();
+  }
   int FocusedCell() {
     const auto cells = All("phrase-input");
     for (size_t i = 0; i < cells.size(); ++i) {
@@ -159,6 +183,7 @@ protected:
   static bool Has(ui::Element* element, const char* cls) { return element->IsClassSet(cls); }
 
   NullRender renderer_;
+  ClipSystem system_;
   AssetsLocator locator_;
   bool initialized_ = false;
   ui::Context* context_ = nullptr;
@@ -237,6 +262,127 @@ TEST_F(PinGatePageTest, EnterEndsTheCellAndBackspaceInAnEmptyCellGoesBack) {
   Key(ui::Input::KI_BACK); // deletes a letter of cell 1; the cell was not empty, so the focus stays
   EXPECT_EQ(FocusedCell(), 0);
   EXPECT_EQ(Text(0), "abando");
+}
+
+TEST_F(PinGatePageTest, BackspaceThatEmptiesACellStaysInItAndTheNextOneGoesBackWithTheWordIntact) {
+  ShowPhrasePage();
+  Type(0, "abandon ");
+  Type(1, "ability ");
+  ASSERT_EQ(FocusedCell(), 2);
+  Type(2, "a"); // one letter in an empty cell past the first
+  EXPECT_EQ(Text(2), "a");
+  Key(ui::Input::KI_BACK); // the letter goes; the cell was not empty before, so the focus stays
+  EXPECT_EQ(FocusedCell(), 2);
+  EXPECT_EQ(Text(2), "");
+  EXPECT_EQ(std::string(Cell(2)->GetAttribute<ui::String>("value", "<none>").c_str()), "")
+      << "the field and the model agree: the letter does not come back";
+  Key(ui::Input::KI_BACK); // the cell was empty: the focus goes to the cell before it, its word untouched
+  EXPECT_EQ(FocusedCell(), 1);
+  EXPECT_EQ(Text(1), "ability");
+  EXPECT_EQ(Text(0), "abandon");
+}
+
+TEST_F(PinGatePageTest, CtrlVWithAWholePhraseFillsTheCellsFromTheFocusedOneOnWhateverSeparatesTheWords) {
+  ShowPhrasePage();
+  Type(0, "zoo ");
+  Cell(2)->Focus();
+  Settle();
+  // 24 words with line breaks and tabs: far past the field's old 64 bytes, and the field alone would run the words together.
+  std::string phrase;
+  for (int i = 0; i < 22; ++i) {
+    phrase += std::string(kWords[static_cast<size_t>(i)]) + (i % 3 == 0 ? "\r\n" : i % 3 == 1 ? "\t" : " ");
+  }
+  system_.clipboard = phrase;
+  PasteKey();
+  EXPECT_EQ(Text(0), "zoo") << "cells before the focused one are kept";
+  EXPECT_EQ(Text(1), "");
+  EXPECT_EQ(Text(2), kWords[0]);
+  EXPECT_EQ(Text(3), kWords[1]);
+  EXPECT_EQ(Text(23), kWords[21]) << "the 22 words fill cells 3..24";
+  EXPECT_EQ(std::string(Cell(23)->GetAttribute<ui::String>("value", "<none>").c_str()), kWords[21]);
+  EXPECT_EQ(std::string(Cell(2)->GetAttribute<ui::String>("value", "<none>").c_str()), kWords[0])
+      << "the field shows one word, not the whole clipboard";
+}
+
+TEST_F(PinGatePageTest, ThePasteButtonFillsFromTheFocusedCellAndLeavesTheOthersAlone) {
+  ShowPhrasePage();
+  Type(0, "zoo ");
+  Cell(4)->Focus();
+  Settle();
+  system_.clipboard = "able\nabout above";
+  std::vector<ui::Element*> buttons = All("shell-pin-gate-paste");
+  ASSERT_EQ(buttons.size(), 1u);
+  buttons.front()->Click();
+  Settle();
+  EXPECT_EQ(Text(0), "zoo");
+  EXPECT_EQ(Text(1), "");
+  EXPECT_EQ(Text(4), "able");
+  EXPECT_EQ(Text(5), "about");
+  EXPECT_EQ(Text(6), "above");
+}
+
+TEST_F(PinGatePageTest, TheClipboardIsClearedOnlyWhenItStillHoldsTheText) {
+  ShellPinGatePorts ports = MakeShellPinGatePorts(host_);
+  system_.clipboard = "some words";
+  ports.clear_clipboard_if_equals("other words");
+  EXPECT_EQ(system_.clipboard, "some words") << "the person copied something else meanwhile";
+  ports.clear_clipboard_if_equals("some words");
+  EXPECT_EQ(system_.clipboard, "");
+}
+
+TEST_F(PinGatePageTest, CtrlVWithOneWordIsLeftToTheField) {
+  ShowPhrasePage();
+  Cell(0)->Focus();
+  system_.clipboard = "zoo";
+  PasteKey();
+  EXPECT_EQ(Text(0), "zoo");
+  EXPECT_EQ(Text(1), "");
+}
+
+TEST_F(PinGatePageTest, ALongPressPasteOfLineSeparatedWordsFillsTheCellsAndASpaceSeparatedOneToo) {
+  ShowPhrasePage();
+  Cell(0)->Focus();
+  context_->ProcessTextInput("abandon\nability\nable");
+  Settle();
+  EXPECT_EQ(Text(0), "abandon");
+  EXPECT_EQ(Text(1), "ability");
+  EXPECT_EQ(Text(2), "able");
+  Cell(5)->Focus();
+  std::string spaced;
+  for (int i = 0; i < 18; ++i) {
+    spaced += std::string(kWords[static_cast<size_t>(i)]) + " ";
+  }
+  ASSERT_GT(spaced.size(), 64u) << "longer than the old maxlength";
+  context_->ProcessTextInput(spaced.c_str());
+  Settle();
+  EXPECT_EQ(Text(5), kWords[0]);
+  EXPECT_EQ(Text(22), kWords[17]) << "the field took it whole (it is no longer cut) and the cells split it";
+}
+
+TEST_F(PinGatePageTest, ALastKeystrokeAndContinueInOneFrameSubmitsWhatWasTyped) {
+  ShowPhrasePage();
+  std::string first23;
+  for (int i = 0; i < 23; ++i) {
+    first23 += std::string(kWords[static_cast<size_t>(i)]) + " ";
+  }
+  Cell(0)->Focus();
+  context_->ProcessTextInput(first23.c_str());
+  Settle();
+  ASSERT_EQ(Text(22), kWords[22 - 0]) << "23 words in";
+  Cell(23)->Focus();
+  Settle();
+  context_->ProcessTextInput(kWords[23]); // the last word, and Continue in the same frame (no Settle between)
+  ui::Element* submit = nullptr;
+  for (ui::Element* button : All("btn-primary")) {
+    if (button->GetInnerRML() == "Continue") {
+      submit = button;
+    }
+  }
+  ASSERT_NE(submit, nullptr);
+  submit->Click();
+  Settle();
+  EXPECT_EQ(submits_, 1);
+  EXPECT_NE(submitted_.find(kWords[23]), std::string::npos);
 }
 
 TEST_F(PinGatePageTest, SeveralWordsAtOnceFillTheCellsFromTheCurrentOne) {

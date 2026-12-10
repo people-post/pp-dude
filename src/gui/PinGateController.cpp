@@ -46,7 +46,10 @@ PinGateActionPorts MakePinGateActionPorts(PinGateController& controller) {
   ports.on_phrase_cell_enter = [gate](const int index) { gate->OnPhraseCellEnter(index); };
   ports.on_phrase_cell_backspace = [gate](const int index) { gate->OnPhraseCellBackspace(index); };
   ports.on_phrase_cell_blur = [gate](const int index) { gate->OnPhraseCellBlur(index); };
-  ports.on_phrase_paste = [gate](const std::string& clipboard) { gate->OnPhrasePaste(clipboard); };
+  ports.on_phrase_cell_focus = [gate](const int index) { gate->OnPhraseCellFocus(index); };
+  ports.on_phrase_paste = [gate](const int index, const std::string& clipboard) {
+    gate->OnPhrasePaste(clipboard, index);
+  };
   ports.on_link_next = [gate]() { gate->OnLinkNext(); };
   ports.on_link_toggle_text = [gate]() { gate->OnLinkToggleText(); };
   ports.on_link_make_new = [gate]() { gate->OnLinkMakeNew(); };
@@ -105,6 +108,10 @@ void PinGateController::PushPhraseCells(const int focus, const int scroll) {
 
 void PinGateController::LeavePhrasePage() {
   phrase_flow_ = false;
+  phrase_last_cell_ = 0;
+  phrase_restore_sent_ = false;
+  std::fill(pasted_text_.begin(), pasted_text_.end(), '\0'); // the words are secrets
+  pasted_text_.clear();
   phrase_cells_.Clear();
   pin_state_.phrase_cells.clear();
 }
@@ -113,6 +120,7 @@ void PinGateController::OnPhraseCellInput(const int index, const std::string& va
   if (!OnPhrasePage()) {
     return;
   }
+  phrase_last_cell_ = index;
   const bool had_bad = phrase_cells_.IsBad(index);
   const PhraseCells::Result result = phrase_cells_.OnInput(index, value);
   if (result.focus < 0 && phrase_cells_.Text(index) == value && phrase_cells_.IsBad(index) == had_bad) {
@@ -129,6 +137,7 @@ void PinGateController::OnPhraseCellEnter(const int index) {
   if (!OnPhrasePage()) {
     return;
   }
+  phrase_last_cell_ = index;
   const PhraseCells::Result result = phrase_cells_.OnEnter(index);
   if (result.focus >= 0) {
     PushPhraseCells(result.focus);
@@ -139,9 +148,16 @@ void PinGateController::OnPhraseCellBackspace(const int index) {
   if (!OnPhrasePage()) {
     return;
   }
+  phrase_last_cell_ = index;
   const PhraseCells::Result result = phrase_cells_.OnBackspaceKey(index);
   if (result.focus >= 0) {
     PushPhraseCells(result.focus);
+  }
+}
+
+void PinGateController::OnPhraseCellFocus(const int index) {
+  if (OnPhrasePage() && index >= 0 && index < kPhraseCellCount) {
+    phrase_last_cell_ = index;
   }
 }
 
@@ -156,11 +172,15 @@ void PinGateController::OnPhraseCellBlur(const int index) {
   }
 }
 
-void PinGateController::OnPhrasePaste(const std::string& clipboard) {
+void PinGateController::OnPhrasePaste(const std::string& clipboard, const int index) {
   if (!OnPhrasePage()) {
     return;
   }
-  const PhraseCells::Result result = phrase_cells_.Paste(clipboard);
+  const bool from_button = index < 0;
+  const PhraseCells::Result result = phrase_cells_.Paste(clipboard, from_button ? phrase_last_cell_ : index);
+  if (from_button && result.focus >= 0) {
+    pasted_text_ = clipboard; // so a restore that goes through can take it off the clipboard again
+  }
   PushPhraseCells(result.focus);
 }
 
@@ -314,6 +334,7 @@ void PinGateController::ShowError(const std::string& message) {
   }
   PullBoundPinFields();
   link_completing_ = false; // the link did not complete: the page is as it was (a code due is shown as expired next)
+  phrase_restore_sent_ = false;
   if (OnPhrasePage() && message.find(kCoreChecksumFailure) != std::string::npos) {
     // 24 list words that do not add up: the core cannot say which one is wrong, so no cell is marked. The cells keep
     // what was typed; the words go on the bottom pill.
@@ -435,6 +456,9 @@ void PinGateController::Dismiss() {
   ResetSettingsFlows();
   pin_state_ = {};
   link_flow_ = false;
+  if (phrase_restore_sent_ && !pasted_text_.empty() && shell_pin_gate_.clear_clipboard_if_equals) {
+    shell_pin_gate_.clear_clipboard_if_equals(pasted_text_); // the restore went through: the words leave the clipboard
+  }
   LeavePhrasePage();
   pending_link_default_pin_ = false;
   pending_link_pin_.clear();
@@ -617,6 +641,7 @@ void PinGateController::ShowLinkPaste() {
   pin_state_.saved_copy_name = "";
   saved_copy_.clear();
   phrase_cells_.Clear();
+  phrase_last_cell_ = 0;
   pin_state_.phrase_cells.clear();
   if (phrase_flow_) {
     pin_state_.phrase_cells.resize(kPhraseCellCount);
@@ -1099,6 +1124,7 @@ void PinGateController::OnSubmit() {
         saved_copies.push_back(saved_copy_);
       }
       // The same call as before: the words as one lower-case line, a single space between them.
+      phrase_restore_sent_ = true;
       gate_complete_.complete_phrase_restore(pending_link_pin_, phrase_cells_.Phrase(), pending_link_default_pin_,
                                              saved_copies);
     }

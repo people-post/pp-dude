@@ -43,17 +43,23 @@ public:
   Result OnEnter(int index);
 
   /**
-   * The Backspace key went down in cell `index`. The field has already deleted its character by the time the key event
-   * is seen (and told OnInput), so "the cell was empty" is what it was before that edit: only then the focus goes to
-   * the cell before it.
+   * The Backspace key went down in cell `index`. The key's listener runs before the field's own deletion and its task is
+   * queued before the field's change (FIFO), so this runs while the model still holds the cell as it was before the key:
+   * only when that was empty does the focus go to the cell before it.
    */
   Result OnBackspaceKey(int index);
 
   /** Focus left cell `index`: marks it red when it holds a word that is not on the list. */
   void OnBlur(int index);
 
-  /** The Paste button: the clipboard's words fill from the first cell. */
-  Result Paste(std::string_view clipboard);
+  /**
+   * A paste (the Paste button, Cmd/Ctrl+V, a long-press paste): the clipboard's words fill from cell `first` (0-based)
+   * onward, one word each, the rest dropped. Cells before `first` and after the last word written keep what they hold.
+   */
+  Result Paste(std::string_view clipboard, int first = 0);
+
+  /** `text` holds two or more words (what the field would take as a paste, not as one word typed). */
+  static bool HasSeveralWords(std::string_view text);
 
   /** Continue: marks every empty cell and every word not on the list red; true when all 24 are list words. */
   Check Validate();
@@ -76,9 +82,6 @@ private:
 
   std::array<std::string, kPhraseCellCount> text_{};
   std::array<bool, kPhraseCellCount> bad_{};
-  /** Per cell: the last edit left it so (OnInput), and whether the cell was empty before that edit. */
-  std::array<bool, kPhraseCellCount> edited_since_key_{};
-  std::array<bool, kPhraseCellCount> empty_before_edit_{};
 };
 
 } // namespace pbr

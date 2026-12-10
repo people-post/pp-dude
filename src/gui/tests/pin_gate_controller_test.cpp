@@ -50,6 +50,7 @@ protected:
     };
     shell.remount_pin_gate = [this]() { ++remounts_; };
     shell.show_toast = [this](const std::string& message) { toasts_.push_back(message); };
+    shell.clear_clipboard_if_equals = [this](const std::string& text) { cleared_clipboard_.push_back(text); };
     controller_.BindShellPinGate(std::move(shell));
     PinGateKeypadPorts keypad;
     keypad.keypad_available = [this]() { return keypad_available_; };
@@ -134,6 +135,10 @@ protected:
   std::optional<std::pair<std::string, std::string>> qr_full_;
   std::function<void()> qr_full_closed_;
   int qr_full_closes_ = 0;
+  int qr_full_opens_ = 0;
+  bool qr_full_can_open_ = true;
+  std::vector<std::string> scan_digits_;
+  std::vector<std::string> cleared_clipboard_;
   std::function<void(std::string)> scan_done_;
   std::function<void()> scan_closed_;
   std::vector<std::string> saved_copies_;
@@ -438,6 +443,69 @@ TEST_F(PinGateControllerTest, TypingWordsMovesTheFocusAndPastingFillsFromTheCurr
   EXPECT_TRUE(shown_.phrase_cells[7].bad);
   controller_.OnPhraseCellInput(7, "zoo");
   EXPECT_FALSE(shown_.phrase_cells[7].bad) << "fixed: the mark goes";
+}
+
+TEST_F(PinGateControllerTest, TheButtonsPasteFillsFromTheCellUsedLastAndClearsNoOtherCell) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhraseCellInput(0, "zoo ");
+  controller_.OnPhraseCellInput(1, "zone ");
+  controller_.OnPhraseCellInput(9, "ab");
+  controller_.OnPhraseCellFocus(4); // the cell focused last: the Paste button's tap then took the focus away
+  controller_.OnPhraseCellBlur(4);
+  controller_.OnPhrasePaste("able about above");
+  EXPECT_EQ(std::string(shown_.phrase_cells[4].text.c_str()), "able");
+  EXPECT_EQ(std::string(shown_.phrase_cells[5].text.c_str()), "about");
+  EXPECT_EQ(std::string(shown_.phrase_cells[6].text.c_str()), "above");
+  EXPECT_EQ(std::string(shown_.phrase_cells[0].text.c_str()), "zoo") << "cells before it are kept";
+  EXPECT_EQ(std::string(shown_.phrase_cells[1].text.c_str()), "zone");
+  EXPECT_EQ(std::string(shown_.phrase_cells[9].text.c_str()), "ab") << "and cells it does not write";
+}
+
+TEST_F(PinGateControllerTest, TheButtonsPasteWithNoCellUsedStartsAtTheFirst) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste("able about");
+  EXPECT_EQ(std::string(shown_.phrase_cells[0].text.c_str()), "able");
+  EXPECT_EQ(std::string(shown_.phrase_cells[1].text.c_str()), "about");
+}
+
+TEST_F(PinGateControllerTest, AKeyboardPasteFillsFromItsOwnCell) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhraseCellFocus(1);
+  controller_.OnPhrasePaste("able about", 6); // Cmd/Ctrl+V in cell 7
+  EXPECT_EQ(std::string(shown_.phrase_cells[6].text.c_str()), "able");
+  EXPECT_EQ(std::string(shown_.phrase_cells[7].text.c_str()), "about");
+  EXPECT_TRUE(std::string(shown_.phrase_cells[0].text.c_str()).empty());
+}
+
+TEST_F(PinGateControllerTest, ARestoreThatGoesThroughAfterTheButtonsPasteTakesTheTextOffTheClipboard) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste(TwentyFourWords());
+  controller_.OnSubmit();
+  ASSERT_TRUE(phrase_restore_);
+  EXPECT_TRUE(cleared_clipboard_.empty()) << "not before it went through";
+  controller_.Dismiss(); // the gate's success
+  ASSERT_EQ(cleared_clipboard_.size(), 1u);
+  EXPECT_EQ(cleared_clipboard_.front(), TwentyFourWords());
+}
+
+TEST_F(PinGateControllerTest, AFailedOrAbandonedRestoreOrAKeyboardPasteLeavesTheClipboardAlone) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste(TwentyFourWords());
+  controller_.OnSubmit();
+  controller_.ShowError("Storage is full"); // it did not go through
+  controller_.Dismiss();
+  EXPECT_TRUE(cleared_clipboard_.empty());
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste(TwentyFourWords(), 0); // Cmd/Ctrl+V: the person's own paste
+  controller_.OnSubmit();
+  controller_.Dismiss();
+  EXPECT_TRUE(cleared_clipboard_.empty());
 }
 
 TEST_F(PinGateControllerTest, ContinueWithGapsMarksAllShowsTheFirstOnThePillAndSendsNothing) {

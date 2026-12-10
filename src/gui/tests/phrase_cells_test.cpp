@@ -140,11 +140,11 @@ TEST(PhraseCellsTest, BackspaceInAnEmptyCellGoesToThePreviousOne) {
 }
 
 TEST(PhraseCellsTest, BackspaceThatEmptiesACellDoesNotAlsoLeaveIt) {
-  // The field deletes the last letter first (OnInput says so), then the key is seen: the cell was not empty before.
+  // The key task runs first (model: "a"), then the field's deletion reaches OnInput (model: "").
   PhraseCells cells;
   cells.OnInput(4, "a");
-  cells.OnInput(4, "");
   EXPECT_EQ(cells.OnBackspaceKey(4).focus, -1);
+  cells.OnInput(4, "");
   EXPECT_EQ(cells.OnBackspaceKey(4).focus, 3) << "the next Backspace, in the empty cell";
 }
 
@@ -156,6 +156,38 @@ TEST(PhraseCellsTest, PastingTwentyFourWordsFillsEveryCell) {
     EXPECT_FALSE(cells.IsBad(i));
   }
   EXPECT_EQ(cells.Phrase(), FirstWords(24));
+}
+
+TEST(PhraseCellsTest, APasteFromACellFillsFromThereAndKeepsEveryOtherCell) {
+  PhraseCells cells;
+  cells.OnInput(0, "zoo ");
+  cells.OnInput(9, "ab");
+  const auto result = cells.Paste("able\nabout\tabove", 4);
+  EXPECT_EQ(cells.Text(0), "zoo");
+  EXPECT_EQ(cells.Text(3), "");
+  EXPECT_EQ(cells.Text(4), "able");
+  EXPECT_EQ(cells.Text(5), "about");
+  EXPECT_EQ(cells.Text(6), "above");
+  EXPECT_EQ(cells.Text(9), "ab") << "a paste never clears a cell it does not write";
+  EXPECT_EQ(result.focus, 7);
+}
+
+TEST(PhraseCellsTest, APastePastTheLastCellDropsTheRestAndAnEmptyOneDoesNothing) {
+  PhraseCells cells;
+  cells.Paste("able about above", 22);
+  EXPECT_EQ(cells.Text(22), "able");
+  EXPECT_EQ(cells.Text(23), "about");
+  EXPECT_FALSE(cells.Paste(" \n ", 3).focus >= 0);
+  EXPECT_EQ(cells.Text(3), "");
+}
+
+TEST(PhraseCellsTest, SeveralWordsMeansTwoOrMoreWhateverSeparatesThem) {
+  EXPECT_TRUE(PhraseCells::HasSeveralWords("able\nabout"));
+  EXPECT_TRUE(PhraseCells::HasSeveralWords("able\tabout"));
+  EXPECT_TRUE(PhraseCells::HasSeveralWords("able,about"));
+  EXPECT_FALSE(PhraseCells::HasSeveralWords("able"));
+  EXPECT_FALSE(PhraseCells::HasSeveralWords("able\n"));
+  EXPECT_FALSE(PhraseCells::HasSeveralWords(""));
 }
 
 TEST(PhraseCellsTest, ThreeWordsArrivingAtCellFiveFillCellsFiveToSeven) {

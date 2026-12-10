@@ -142,7 +142,14 @@ public:
   void OnPhraseCellEnter(int index);
   void OnPhraseCellBackspace(int index);
   void OnPhraseCellBlur(int index);
-  void OnPhrasePaste(const std::string& clipboard);
+  /** Focus came to cell `index` (by a tap, a key or the page itself): where the Paste button's words start. */
+  void OnPhraseCellFocus(int index);
+  /**
+   * `index` >= 0: a paste (Cmd/Ctrl+V, the system's menu) into that cell, its words filling from there. -1: the Paste
+   * button, from the cell used last (the first when none); it also remembers the text, so that a restore that goes
+   * through takes it off the clipboard again.
+   */
+  void OnPhrasePaste(const std::string& clipboard, int index = -1);
   /** The link page's "Next": from the code to the reply screen (the camera opens at once where it is the first choice). */
   void OnLinkNext();
   void OnLinkToggleText();
@@ -245,6 +252,11 @@ private:
   /** Within the link flow: the paste page takes a recovery phrase (M023), not a transfer code. */
   bool phrase_flow_ = false;
   PhraseCells phrase_cells_;
+  /** The cell last focused or typed in: where the Paste button's words start. */
+  int phrase_last_cell_ = 0;
+  /** What the Paste button put in the cells (a secret: wiped on leaving), and whether Continue sent the phrase on. */
+  std::string pasted_text_;
+  bool phrase_restore_sent_ = false;
   /** The saved copy picked on the phrase page (exported locker file's text); empty: none. */
   std::string saved_copy_;
   bool pending_link_default_pin_ = false;

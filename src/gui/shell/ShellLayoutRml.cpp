@@ -604,9 +604,10 @@ std::string ShellLayoutRml::PhrasePage() const {
   out << "<div data-for=\"cell : pin_gate_phrase_cells\" class=\"recovery-cell\">";
   out << "<div class=\"recovery-card phrase-card\" data-class-phrase-bad=\"cell.bad\">";
   out << "<span class=\"recovery-num\">{{cell.n}}</span>";
-  out << "<input class=\"recovery-word phrase-input\" type=\"text\" data-value=\"cell.text\" maxlength=\"64\" "
+  out << "<input class=\"recovery-word phrase-input\" type=\"text\" data-value=\"cell.text\" maxlength=\"512\" "
          "data-event-change=\"pin_gate_cell_input(cell.n)\" data-event-keydown=\"pin_gate_cell_key(cell.n)\" "
-         "data-event-blur=\"pin_gate_cell_blur(cell.n)\"/>";
+         "data-event-textinput=\"pin_gate_cell_text(cell.n)\" "
+         "data-event-blur=\"pin_gate_cell_blur(cell.n)\" data-event-focus=\"pin_gate_cell_focus(cell.n)\"/>";
   out << "</div></div></div>";
   out << "<p class=\"text shell-pin-gate-error\">{{pin_gate_error}}</p>";
   out << "<button class=\"btn btn-secondary shell-pin-gate-paste\" data-event-click=\"pin_gate_paste()\">"

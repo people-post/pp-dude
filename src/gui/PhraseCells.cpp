@@ -85,8 +85,6 @@ PhraseCells::Result PhraseCells::OnInput(const int index, const std::string_view
   }
   auto [words, separator_after] = Split(raw);
   const size_t i = static_cast<size_t>(index);
-  empty_before_edit_[i] = text_[i].empty();
-  edited_since_key_[i] = true;
   if (words.empty()) {
     text_[i].clear();
     bad_[i] = false;
@@ -118,10 +116,9 @@ PhraseCells::Result PhraseCells::OnBackspaceKey(const int index) {
   if (!InRange(index)) {
     return {};
   }
-  const size_t i = static_cast<size_t>(index);
-  const bool was_empty = edited_since_key_[i] ? empty_before_edit_[i] : text_[i].empty();
-  edited_since_key_[i] = false;
-  if (!was_empty || index == 0) {
+  // The key task runs before the field's deletion reaches OnInput (the listener on the key runs first and its task is
+  // queued first), so the model still holds the text as it was before the key: empty means the key had nothing to delete.
+  if (!text_[static_cast<size_t>(index)].empty() || index == 0) {
     return {};
   }
   return Result{index - 1};
@@ -133,12 +130,16 @@ void PhraseCells::OnBlur(const int index) {
   }
 }
 
-PhraseCells::Result PhraseCells::Paste(const std::string_view clipboard) {
+PhraseCells::Result PhraseCells::Paste(const std::string_view clipboard, const int first) {
   const auto words = Split(clipboard).first;
-  if (words.empty()) {
+  if (words.empty() || !InRange(first)) {
     return {};
   }
-  return Fill(0, words);
+  return Fill(first, words);
+}
+
+bool PhraseCells::HasSeveralWords(const std::string_view text) {
+  return Split(text).first.size() > 1;
 }
 
 PhraseCells::Check PhraseCells::Validate() {
@@ -179,8 +180,6 @@ void PhraseCells::Clear() {
     word.clear();
   }
   bad_.fill(false);
-  edited_since_key_.fill(false);
-  empty_before_edit_.fill(false);
 }
 
 bool PhraseCells::AnyText() const {
