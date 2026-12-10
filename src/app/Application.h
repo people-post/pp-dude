@@ -150,6 +150,11 @@ private:
   void StopGraceTimer();
   /** The PIN switched between the app default and a custom one (settings change, first "Just continue"). */
   void OnPinModeChanged(bool is_default);
+  /**
+   * DEV/DESIGN-register-later.md: the mesh and the relay inbox polls run only for a registered identity (held while
+   * it is not; released when an account is made, restored or linked). Any thread.
+   */
+  void ApplyAccountNetworkGates(bool registered);
   /** Both pieces deleted, the timer stopped (the engine's ForgetGrace cannot stop the app's timer). */
   void ForgetGrace();
   /** Gives secrets_ its face / fingerprint unlock entry (at-rest A014), beside AttachGrace. */

@@ -686,6 +686,8 @@ Roe<void> Application::ResetActiveProfile() {
   AttachBiometric();
   secrets_->RegisterDekConsumer(config_secrets_.get()); // Shutdown above dropped every consumer
 
+  // The new profile has no registered identity: no mesh, no mesh directory, until an account is made or brought here.
+  product_->MeshPart().SetMeshAllowed(false);
   if (auto hub = product_->OpenProfile(HubSettingsFor(config, new_profile_dir), new_profile_dir); !hub) {
     return hub.error();
   }
@@ -989,6 +991,17 @@ void Application::StartGraceTimer() {
       }
     });
   });
+}
+
+void Application::ApplyAccountNetworkGates(const bool registered) {
+  if (product_) {
+    product_->MeshPart().SetMeshAllowed(registered);
+  }
+  if (messaging_ != nullptr) {
+    if (MeshDeliveryOrchestrator* delivery = messaging_->MeshMessagingOrNull()) {
+      delivery->HoldInboxSync(!registered);
+    }
+  }
 }
 
 void Application::OnPinModeChanged(const bool is_default) {
@@ -2049,7 +2062,7 @@ void Application::WireUnlockPinAndFlow() {
   ProfileUnlockPorts unlock_ports;
   unlock_ports.messaging_initialized = [&messaging]() { return messaging.IsInitialized(); };
   unlock_ports.messaging_ready = [&messaging]() { return messaging.IsMessagingReady(); };
-  unlock_ports.ensure_messaging_ready = [this, &messaging]() -> Roe<void> {
+  unlock_ports.ensure_messaging_ready = [this, &messaging, &facade]() -> Roe<void> {
     // LAN discovery (the first multicast use raises iOS's "local network" alert) waits until account setup is done, so
     // the alert does not cover the setup page; an account that finished setup starts it here as before. Only this
     // waits: the rest of the mesh comes up now. The setup wizard's end opens it (set_completed below).
@@ -2057,6 +2070,10 @@ void Application::WireUnlockPinAndFlow() {
       product_->Mesh().SetLanDiscoveryAllowed(store_.IsInitialized() &&
                                               store_.Snapshot().profile_prefs.onboarding_completed);
     }
+    // DEV/DESIGN-register-later.md: an identity that is not registered joins no mesh and asks the relays for no mail;
+    // decided here, before messaging comes up (which brings the mesh up and starts the inbox polls). The vault is open.
+    const std::optional<LocalIdentity> identity = facade.GetIdentity();
+    ApplyAccountNetworkGates(identity && identity->registered);
     auto ready = messaging.EnsureMessagingReady();
     if (ready) {
       return ready;

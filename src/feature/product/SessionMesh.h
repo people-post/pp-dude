@@ -5,6 +5,7 @@
 #include "common/Module.h"
 #include "core/types/NetworkChange.h"
 #include "feature/product/MeshConnectivityWiring.h"
+#include "feature/product/MeshStartGate.h"
 #include "feature/product/ProductMesh.h"
 #include "feature/product/SessionParticipant.h"
 #include "mesh/dht/DhtTypes.h"
@@ -76,8 +77,19 @@ public:
   void OnShutdown();
 
   // --- The mesh's life -----------------------------------------------------------------------------------------
-  /** Messaging is ready (its thread): the mesh comes up on a worker, unless a bring-up is under way or done. */
+  /**
+   * Messaging is ready (its thread): the mesh comes up on a worker, unless a bring-up is under way or done, or the mesh
+   * is held (SetMeshAllowed(false)): then it comes up when the gate opens.
+   */
   void ScheduleMeshBringUp();
+  /**
+   * The app's word on whether this profile may join the mesh at all (DEV/DESIGN-register-later.md): false while the
+   * identity is not registered — no bring-up, no directory fetch, no mesh tick. Opening it brings up a mesh that was
+   * held, once, in the same process. Open by default (as before). Set before the profile opens (its directory fetch
+   * follows it) and again at messaging-ready. Any thread.
+   */
+  void SetMeshAllowed(bool allowed);
+  bool MeshAllowed() const { return mesh_gate_.Allowed(); }
   /** Messaging attached its transports (UI): what rides the mesh points at them. */
   void OnMeshAttached();
   /**
@@ -145,6 +157,7 @@ private:
   Participants participants_;
   /** A bring-up is scheduled or done for this messaging stack (cleared when it goes). */
   std::atomic<bool> bringup_scheduled_{false};
+  MeshStartGate mesh_gate_;
   /**
    * The PeerIds of our contacts (and those mesh reach noted) whose LAN announcements we take: refilled with the
    * contacts' endpoints. UI thread (and the unlock's).

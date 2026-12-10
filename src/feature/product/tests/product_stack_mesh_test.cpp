@@ -300,5 +300,61 @@ TEST_F(ProductStackMeshTest, TheSessionBringsTheMeshUpAndStopsItInOrderAcrossARe
   }
 }
 
+// DEV/DESIGN-register-later.md: an identity that is not registered does not join the mesh (no host, no attach) while
+// messaging is ready; registering opens the gate and the held bring-up runs once, in the same process.
+TEST_F(ProductStackMeshTest, AnUnregisteredIdentityJoinsNoMeshUntilTheGateOpens) {
+  stack_->AddParticipant(first_);
+  stack_->MeshPart().SetMeshAllowed(false); // as the app sets it before the profile opens
+  OpenUnlocked();
+  auto ready = stack_->Hub().EnsureMessagingReady();
+  ASSERT_TRUE(ready) << ready.error().message;
+  // Give a bring-up every chance to run (workers and UI drained for a while): none comes.
+  const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
+  ASSERT_TRUE(RunUntil([&] { return std::chrono::steady_clock::now() >= until; }));
+  EXPECT_EQ(stack_->Mesh().Host(), nullptr) << "no mesh host while held";
+  EXPECT_FALSE(stack_->Hub().IsMeshReady());
+  EXPECT_TRUE(log_.Take().empty()) << "no mesh point ran";
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady()) << "asked again: still held";
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  EXPECT_EQ(stack_->Mesh().Host(), nullptr);
+
+  stack_->MeshPart().SetMeshAllowed(true); // the account registered
+  ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); })) << "the held bring-up runs";
+  EXPECT_NE(stack_->Mesh().Host(), nullptr);
+  const std::vector<std::string> points = log_.Take();
+  EXPECT_EQ(std::count(points.begin(), points.end(), "a:services"), 1) << "brought up once";
+  stack_->MeshPart().SetMeshAllowed(true); // again: nothing more
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  EXPECT_TRUE(log_.Take().empty());
+  stack_->CloseProfile();
+}
+
+// Open by default: an account that has one keeps today's bring-up at messaging-ready, gate or no gate.
+TEST_F(ProductStackMeshTest, AnOpenGateBringsTheMeshUpAtMessagingReadyAsBefore) {
+  stack_->MeshPart().SetMeshAllowed(true);
+  OpenUnlocked();
+  auto ready = stack_->Hub().EnsureMessagingReady();
+  ASSERT_TRUE(ready) << ready.error().message;
+  ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); }));
+  EXPECT_NE(stack_->Mesh().Host(), nullptr);
+  stack_->CloseProfile();
+}
+
+// A gate closed after messaging went (a reset to a new, unregistered profile) holds the next profile's bring-up; a
+// bring-up held for a profile that closed is not run for nothing when the gate opens later.
+TEST_F(ProductStackMeshTest, AHeldBringUpIsForgottenWithItsMessaging) {
+  stack_->MeshPart().SetMeshAllowed(false);
+  OpenUnlocked();
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  stack_->RequestShutdown();
+  ASSERT_TRUE(AppRuntime::QuiesceForTeardown(std::chrono::seconds(10)));
+  stack_->CloseProfile();
+  AppRuntime::ReopenAfterTeardown();
+  stack_->MeshPart().SetMeshAllowed(true);
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  EXPECT_EQ(stack_->Mesh().Host(), nullptr) << "no profile open: nothing to bring up";
+}
+
 } // namespace
 } // namespace pbr

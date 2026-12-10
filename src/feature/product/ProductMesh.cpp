@@ -569,7 +569,8 @@ std::shared_ptr<MeshNodeReputation> ProductMesh::NodeReputation() const {
 }
 
 void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const std::string& profile_data_dir,
-                                      const std::string& source, std::function<void()> on_updated) {
+                                      const std::string& source, std::function<void()> on_updated,
+                                      const bool refresh_now) {
   StopDirectoryCache();
   {
     auto reputation = std::make_shared<MeshNodeReputation>();
@@ -624,7 +625,9 @@ void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const s
         fetch_http();
       });
   directory_cache_->SetOnUpdated(std::move(on_updated));
-  directory_cache_->RequestRefresh();
+  if (refresh_now) {
+    directory_cache_->RequestRefresh();
+  }
 }
 
 std::vector<mesh::MeshDirectoryNode> ProductMesh::DirectoryNodesSnapshot() const {

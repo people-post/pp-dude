@@ -218,10 +218,11 @@ public:
    * another's): the mesh's directory twin first, then `directory`. `on_updated` runs on a worker after a refresh lands.
    * Once per profile; `directory` must outlive StopDirectoryCache. `source`: the directory's address the node list
    * comes from (its primary provider): the saved list is kept with it, and one saved from another source is not loaded
-   * (profile-model; pp-cpp-mesh 10.2.0).
+   * (profile-model; pp-cpp-mesh 10.2.0). `refresh_now` false: the saved list loads but nothing is fetched yet (the mesh
+   * is held, MeshStartGate; the mesh's start refreshes it).
    */
   void StartDirectoryCache(mesh::IDirectoryClient& directory, const std::string& profile_data_dir,
-                           const std::string& source, std::function<void()> on_updated);
+                           const std::string& source, std::function<void()> on_updated, bool refresh_now = true);
   /** Whether the directory cache runs. */
   bool HasDirectoryCache() const { return directory_cache_ != nullptr; }
   /** The cached nodes (every row; empty when not running). Any thread. */
