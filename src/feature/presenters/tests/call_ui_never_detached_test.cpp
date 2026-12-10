@@ -377,18 +377,21 @@ TEST_F(CallUiNeverDetachedTest, EndAndAcceptNeverTriggersTheGuard) {
   Frames(8);
 }
 
-TEST_F(CallUiNeverDetachedTest, CouldNotConnectNeverTriggersTheGuard) {
+// A call whose media failed for good has ended (the call stack ends it): nothing is open for the guard to hang up.
+TEST_F(CallUiNeverDetachedTest, AFailedCallNeverTriggersTheGuard) {
   ASSERT_NO_FATAL_FAILURE(InCall("call:failed"));
-  stack_->RunOnOwner([](CallDevice& calls) { calls.LiveCallsForTest().NoteMediaFailed("call:failed"); });
+  stack_->RunOnOwner([](CallDevice& calls) {
+    calls.LiveCallsForTest().NoteMediaFailure("call:failed", LiveCallFailure{});
+    (void)calls.LeaveCall("call:failed", LiveCallEndReason::MediaUnavailable);
+  });
   DrainUntil([&]() {
     presenter_->Tick();
-    return ui_->Phase() == CallPhase::ConnectFailed;
+    return ui_->Phase() == CallPhase::Idle;
   });
-  ASSERT_EQ(ui_->Phase(), CallPhase::ConnectFailed);
+  ASSERT_EQ(ui_->Phase(), CallPhase::Idle);
   EXPECT_FALSE(EngineOpen()) << "a failed call is not an open one";
   Frames(8);
-  EXPECT_EQ(presenter_->ActiveCallId(), "call:failed") << "the couldn't-connect screen as before";
-  EXPECT_EQ(presenter_->Screen().kind, CallScreen::Kind::InCall);
+  EXPECT_TRUE(presenter_->ActiveCallId().empty()) << "no call on screen: its failed page, if any, is a page";
 }
 
 // Review 1: End posts the stop and the leave to the calls owner; until it ran them the engine and the row still read

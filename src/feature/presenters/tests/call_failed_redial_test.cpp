@@ -241,23 +241,22 @@ protected:
     return callee.Screen().ring_call_id;
   }
 
-  /** A call from `caller` that `callee` answered and that could not connect on either phone: the call id. */
+  /**
+   * A call from `caller` that `callee` answered and that could not connect on either phone: the call stack ends it
+   * (one side's own failure, the other's that or the leave it hears), and each phone keeps its failed page. The id.
+   */
   std::string FailedCall(Phone& caller, Phone& callee, const bool video = false) {
     a_.side.transport->fail_connects = true;
     b_.side.transport->fail_connects = true;
     const std::string call_id = Ring(caller, callee, video);
     EXPECT_FALSE(call_id.empty());
     EXPECT_EQ(callee.presenter->Accept(/*voice_only=*/!video, call_id), call_id);
-    PumpUntil([&]() {
-      return caller.side.ui->Phase() != CallPhase::OutboundCalling && callee.side.ui->Phase() != CallPhase::Accepting;
-    });
-    for (Phone* phone : {&caller, &callee}) {
-      phone->side.stack->RunOnOwner(
-          [call_id](CallDevice& calls) { calls.LiveCallsForTest().NoteMediaFailed(call_id); });
-    }
-    PumpUntil([&]() { return OffersRedial(caller.Screen()) && OffersRedial(callee.Screen()); });
-    EXPECT_TRUE(OffersRedial(caller.Screen())) << CallScreenStatusName(caller.Screen().status);
-    EXPECT_TRUE(OffersRedial(callee.Screen())) << CallScreenStatusName(callee.Screen().status);
+    const auto kept = [&call_id](Phone& phone) {
+      return phone.presenter->FailedPage().has_value() && phone.presenter->FailedPage()->call_id == call_id;
+    };
+    PumpUntil([&]() { return kept(caller) && kept(callee); }, 30000);
+    EXPECT_TRUE(kept(caller)) << "the caller's failed page";
+    EXPECT_TRUE(kept(callee)) << "the callee's failed page";
     a_.side.transport->fail_connects = false;
     b_.side.transport->fail_connects = false;
     return call_id;
@@ -373,8 +372,10 @@ TEST(CallRedialRuleTest, AVideoCallAgainGoesVoiceWithoutAVideoEncoder) {
   EXPECT_TRUE(ChatCallAsksVideo(false, true, true));
 }
 
-TEST_F(CallFailedRedialTest, CallAgainOnAFailedVoiceCallEndsItThenCallsTheSamePersonByVoice) {
+TEST_F(CallFailedRedialTest, CallAgainOnAFailedVoiceCallCallsTheSamePersonByVoice) {
   const std::string failed = FailedCall(a_, b_);
+  ASSERT_NE(Live(a_, failed), nullptr);
+  EXPECT_EQ(Live(a_, failed)->State(), LiveCallState::Ended) << "the call stack ended it: nothing left to end";
   const size_t sent_before = sent_by_a_.size();
   a_.presenter->Redial();
   PumpUntil([&]() { return !a_.presenter->ActiveCallId().empty() && a_.presenter->ActiveCallId() != failed; });
@@ -382,22 +383,7 @@ TEST_F(CallFailedRedialTest, CallAgainOnAFailedVoiceCallEndsItThenCallsTheSamePe
   const std::string redialed = a_.presenter->ActiveCallId();
   ASSERT_FALSE(redialed.empty());
   EXPECT_NE(redialed, failed) << "a new call, not the failed one again";
-  ASSERT_NE(Live(a_, failed), nullptr);
-  EXPECT_EQ(Live(a_, failed)->State(), LiveCallState::Ended);
-  EXPECT_EQ(Live(a_, failed)->EndReason(), LiveCallEndReason::LocalLeave) << "the failed call was ended here";
-  // On the wire: the failed call's leave goes before the new invite.
-  size_t leave_at = sent_by_a_.size();
-  size_t invite_at = sent_by_a_.size();
-  for (size_t i = sent_before; i < sent_by_a_.size(); ++i) {
-    if (IsControl(sent_by_a_[i], "call_leave") && sent_by_a_[i].payload_json.find(failed) != std::string::npos &&
-        leave_at == sent_by_a_.size()) {
-      leave_at = i;
-    }
-    if (IsControl(sent_by_a_[i], "call_invite") && invite_at == sent_by_a_.size()) {
-      invite_at = i;
-    }
-  }
-  EXPECT_LT(leave_at, invite_at) << "leave, then call";
+  EXPECT_EQ(InvitesSent(sent_by_a_, sent_before).size(), 1u);
   EXPECT_EQ(a_.Screen().kind, CallScreen::Kind::InCall);
   EXPECT_EQ(a_.Screen().call_id, redialed);
   EXPECT_TRUE(a_.Screen().placed_here) << "the caller's calling page";
@@ -408,7 +394,7 @@ TEST_F(CallFailedRedialTest, CallAgainOnAFailedVoiceCallEndsItThenCallsTheSamePe
 TEST_F(CallFailedRedialTest, CallAgainOnAFailedVideoCallCallsByVideo) {
   a_.presenter->SetVideoAvailableForTest([]() { return true; });
   const std::string failed = FailedCall(a_, b_, /*video=*/true);
-  ASSERT_TRUE(a_.Screen().video);
+  ASSERT_TRUE(a_.presenter->FailedPage().has_value() && a_.presenter->FailedPage()->video);
   a_.presenter->Redial();
   PumpUntil([&]() { return b_.Screen().kind == CallScreen::Kind::Ringing; });
   ASSERT_NE(a_.presenter->ActiveCallId(), failed);
@@ -466,16 +452,6 @@ TEST_F(CallFailedRedialTest, CallAgainDoesNothingInACallThatConnected) {
   Pump();
   EXPECT_EQ(a_.presenter->ActiveCallId(), call_id);
   EXPECT_TRUE(InvitesSent(sent_by_a_, sent).empty());
-}
-
-TEST_F(CallFailedRedialTest, TryLaterEndsTheFailedCallAndClosesThePageAsCloseDid) {
-  const std::string failed = FailedCall(a_, b_);
-  EXPECT_EQ(a_.presenter->Leave(), failed); // "Try later" is the old Close's End
-  Pump();
-  EXPECT_EQ(a_.Screen().kind, CallScreen::Kind::None);
-  EXPECT_FALSE(a_.presenter->FailedPage().has_value());
-  EXPECT_EQ(Live(a_, failed)->State(), LiveCallState::Ended);
-  EXPECT_TRUE(InvitesSent(sent_by_a_, sent_by_a_.size()).empty());
 }
 
 // A call answered that then ended with no path (the line could not be found) is told in plain words, and as none of the
@@ -635,23 +611,28 @@ TEST_F(CallFailedRedialTest, ARingNotAnsweredThatTheCallerCancelsGoesAsBefore) {
   EXPECT_FALSE(b_.presenter->FailedPage().has_value());
 }
 
-TEST_F(CallFailedRedialTest, ThePeerEndingAFailedCallLeavesTheSamePageWithNoPill) {
-  const std::string call_id = FailedCall(a_, b_, /*video=*/true);
-  const CallScreen before = b_.Screen();
+// A call that could not connect has ended on both phones (the call stack ends it): each keeps the same failed page,
+// with no "ended by them" and no "couldn't connect" pill over it, until tapped.
+TEST_F(CallFailedRedialTest, AFailedCallKeepsItsPageOnBothPhonesWithNoPill) {
+  a_.notices.clear();
   b_.notices.clear();
-  (void)a_.presenter->Leave(); // their Try later
-  PumpUntil([&]() { return b_.side.ui->Phase() == CallPhase::Idle; });
-  EXPECT_EQ(b_.Screen().kind, CallScreen::Kind::None) << "no call on screen";
-  ASSERT_TRUE(b_.presenter->FailedPage().has_value());
-  const CallFailedPage& page = *b_.presenter->FailedPage();
-  EXPECT_EQ(page.call_id, call_id);
-  EXPECT_EQ(page.thread_id, before.thread_id);
-  EXPECT_EQ(page.peer_identity, before.peer_identity);
-  EXPECT_EQ(page.video, before.video);
-  EXPECT_EQ(page.hint_missing_mic, before.hint_missing_mic);
-  EXPECT_EQ(page.hint_seed_unreachable, before.hint_seed_unreachable);
-  EXPECT_TRUE(b_.notices.empty()) << "no ended-by-them pill, no couldn't-connect pill";
-  ExpectNoCallOpen(b_);
+  const std::string call_id = FailedCall(a_, b_, /*video=*/true);
+  for (Phone* phone : {&a_, &b_}) {
+    ASSERT_TRUE(phone->presenter->FailedPage().has_value());
+    const CallFailedPage& page = *phone->presenter->FailedPage();
+    EXPECT_EQ(page.call_id, call_id);
+    EXPECT_EQ(page.thread_id, phone->thread_id);
+    EXPECT_FALSE(page.dropped) << "it never connected";
+    EXPECT_EQ(phone->Screen().kind, CallScreen::Kind::None) << "no call on screen";
+    for (const CallNotice& notice : phone->notices) {
+      EXPECT_NE(notice.kind, CallNotice::Kind::PeerEnded);
+      EXPECT_NE(notice.key, "call.status.ended_couldnt_connect");
+    }
+    ExpectNoCallOpen(*phone);
+  }
+  EXPECT_EQ(a_.presenter->FailedPage()->peer_identity, b_.side.local_identity);
+  EXPECT_EQ(b_.presenter->FailedPage()->peer_identity, a_.side.local_identity);
+  EXPECT_TRUE(b_.presenter->FailedPage()->video);
   Pump();
   EXPECT_TRUE(b_.presenter->FailedPage().has_value()) << "it stays until tapped";
 }
@@ -762,6 +743,28 @@ TEST_F(CallFailedRedialTest, AnotherCallStackDropsTheKeptPage) {
   EXPECT_FALSE(a_.presenter->FailedPage().has_value()) << "not brought back";
 }
 
+// A connected call whose media is lost for good has ended (the call stack ends it, its end record a drop): the page
+// kept says "Call dropped" (no Call again; the controller closes it by itself), not "couldn't connect".
+TEST_F(CallFailedRedialTest, ADroppedCallKeepsACallDroppedPage) {
+  const std::string call_id = Ring(a_, b_, false);
+  ASSERT_EQ(b_.presenter->Accept(true, call_id), call_id);
+  PumpUntil([&]() { return a_.Screen().was_connected; });
+  ASSERT_TRUE(a_.Screen().was_connected);
+  a_.notices.clear();
+  a_.side.stack->RunOnOwner([call_id](CallDevice& calls) {
+    calls.LiveCallsForTest().NoteMediaFailure(call_id, LiveCallFailure{CallMediaErrorKind::Dropped});
+    (void)calls.LeaveCall(call_id, LiveCallEndReason::MediaUnavailable);
+  });
+  PumpUntil([&]() { return a_.presenter->FailedPage().has_value(); });
+  ASSERT_TRUE(a_.presenter->FailedPage().has_value());
+  EXPECT_EQ(a_.presenter->FailedPage()->call_id, call_id);
+  EXPECT_TRUE(a_.presenter->FailedPage()->dropped);
+  EXPECT_EQ(a_.Screen().kind, CallScreen::Kind::None);
+  for (const CallNotice& notice : a_.notices) {
+    EXPECT_NE(notice.key, "call.status.ended_couldnt_connect");
+  }
+}
+
 TEST_F(CallFailedRedialTest, ACallThatConnectedEndedByThePeerStillSaysSo) {
   const std::string call_id = Ring(a_, b_, false);
   ASSERT_EQ(b_.presenter->Accept(true, call_id), call_id);
@@ -856,25 +859,6 @@ TEST_F(CallFailedRedialTest, ADeclineStillSaysSo) {
 }
 
 // Their Call again: the new invite overtakes the failed call's leave.
-TEST_F(CallFailedRedialTest, TheFailedCallsPeerCallingAgainEndsItHereAndRingsWithNoConflict) {
-  const std::string failed = FailedCall(a_, b_);
-  b_.hold = IsCallEnd;
-  a_.presenter->Redial();
-  PumpUntil([&]() { return b_.Screen().kind == CallScreen::Kind::Ringing; });
-  ASSERT_EQ(b_.Screen().kind, CallScreen::Kind::Ringing);
-  EXPECT_NE(b_.Screen().ring_call_id, failed);
-  EXPECT_FALSE(b_.Screen().conflict) << "no \"answering ends your other call\"";
-  ASSERT_NE(Live(b_, failed), nullptr);
-  EXPECT_EQ(Live(b_, failed)->State(), LiveCallState::Ended) << "the failed call ended here";
-  ASSERT_FALSE(b_.held.empty()) << "the leave was held";
-  b_.notices.clear();
-  Release(b_);
-  Pump();
-  EXPECT_EQ(b_.Screen().kind, CallScreen::Kind::Ringing) << "the late leave changes nothing";
-  EXPECT_FALSE(b_.presenter->FailedPage().has_value()) << "and does not bring the failed page back";
-  EXPECT_FALSE(b_.Told(CallNotice::Kind::PeerEnded));
-}
-
 TEST_F(CallFailedRedialTest, TheFailedCallsOldInviteDeliveredAgainChangesNothing) {
   const std::string failed = FailedCall(a_, b_);
   for (const ThreadMessage& msg : sent_by_a_) {
@@ -883,11 +867,12 @@ TEST_F(CallFailedRedialTest, TheFailedCallsOldInviteDeliveredAgainChangesNothing
     }
   }
   Pump();
-  EXPECT_TRUE(OffersRedial(b_.Screen())) << "still the failed page";
-  EXPECT_EQ(Live(b_, failed)->State(), LiveCallState::Joined) << "not ended";
+  EXPECT_NE(b_.Screen().kind, CallScreen::Kind::Ringing) << "an ended call does not ring again";
+  EXPECT_TRUE(b_.presenter->FailedPage().has_value()) << "still the failed page";
+  EXPECT_EQ(Live(b_, failed)->State(), LiveCallState::Ended);
 }
 
-TEST_F(CallFailedRedialTest, TheSamePersonsGroupCallOverTheFailedCallRingsAsBefore) {
+TEST_F(CallFailedRedialTest, TheSamePersonsGroupCallOverTheKeptPageRingsWithNoConflict) {
   const std::string failed = FailedCall(a_, b_);
   Thread group;
   group.id = "thread-group-1";
@@ -899,17 +884,9 @@ TEST_F(CallFailedRedialTest, TheSamePersonsGroupCallOverTheFailedCallRingsAsBefo
   ASSERT_TRUE(InviteFrom(b_, a_.side.local_identity, "call:group-1", std::string("group-1")));
   PumpUntil([&]() { return b_.Screen().kind == CallScreen::Kind::Ringing; });
   ASSERT_EQ(b_.Screen().kind, CallScreen::Kind::Ringing);
-  EXPECT_TRUE(b_.Screen().conflict) << "answering ends the failed call: said, as before";
-  EXPECT_NE(Live(b_, failed)->State(), LiveCallState::Ended) << "not ended here";
-}
-
-TEST_F(CallFailedRedialTest, SomeoneElseCallingOverTheFailedCallRingsAsBefore) {
-  const std::string failed = FailedCall(a_, b_);
-  ASSERT_TRUE(InviteFrom(b_, "account:carol", "call:carol-2"));
-  PumpUntil([&]() { return b_.Screen().kind == CallScreen::Kind::Ringing; });
-  ASSERT_EQ(b_.Screen().kind, CallScreen::Kind::Ringing);
-  EXPECT_TRUE(b_.Screen().conflict);
-  EXPECT_NE(Live(b_, failed)->State(), LiveCallState::Ended);
+  EXPECT_FALSE(b_.Screen().conflict) << "the failed call has ended: no call here to end";
+  EXPECT_EQ(Live(b_, failed)->State(), LiveCallState::Ended);
+  EXPECT_FALSE(b_.presenter->FailedPage().has_value()) << "the ring takes the page's place";
 }
 
 TEST_F(CallFailedRedialTest, TheSamePersonCallingOverACallStillConnectingRingsAsBefore) {
@@ -1083,11 +1060,11 @@ TEST_F(CallFailedRedialTest, CallAgainTappedAsTheirCallAgainArrivesAnswersItWith
   const std::string failed = FailedCall(a_, b_);
   b_.presenter->Redial();
   for (int i = 0; i < 50 && b_.presenter->ActiveCallId().empty(); ++i) {
-    AppRuntime::RunUIAndOwnerTasks(); // B's leave and new invite go out, on their way to A
+    AppRuntime::RunUIAndOwnerTasks(); // B's new invite goes out, on its way to A
   }
   ShareKeys();
   ASSERT_FALSE(InvitesSent(sent_by_b_).empty());
-  ASSERT_TRUE(OffersRedial(a_.Screen())) << "A's page not redrawn yet";
+  ASSERT_TRUE(a_.presenter->FailedPage().has_value()) << "A's kept page, not redrawn yet";
   a_.notices.clear();
   DeliverUnseen(a_, b_.side.local_identity);
   a_.presenter->Redial();
@@ -1099,25 +1076,6 @@ TEST_F(CallFailedRedialTest, CallAgainTappedAsTheirCallAgainArrivesAnswersItWith
   EXPECT_NE(a_.side.ui->ActiveCallId(), failed);
   EXPECT_FALSE(a_.Told(CallNotice::Kind::PeerEnded));
   EXPECT_FALSE(a_.Told(CallNotice::Kind::Error));
-}
-
-// Their Try later reached this phone's stack; the page was not redrawn yet when Call again was tapped (its screen
-// already cleared for the new call): no "they ended the call" on the calling page.
-TEST_F(CallFailedRedialTest, CallAgainTappedAsTheirTryLaterArrivesSaysNothingOfTheEnd) {
-  const std::string failed = FailedCall(a_, b_);
-  (void)b_.presenter->Leave();
-  for (int i = 0; i < 50 && a_.inbox.empty(); ++i) {
-    AppRuntime::RunUIAndOwnerTasks(); // B's leave goes out, on its way to A
-  }
-  ASSERT_FALSE(a_.inbox.empty());
-  a_.notices.clear();
-  DeliverUnseen(a_, b_.side.local_identity); // A's stack takes it ahead of A's own leave; A's screen not refreshed
-  ASSERT_TRUE(OffersRedial(a_.Screen()));
-  a_.presenter->Redial();
-  PumpUntil([&]() { return !a_.presenter->ActiveCallId().empty() && a_.presenter->ActiveCallId() != failed; });
-  EXPECT_EQ(a_.Screen().kind, CallScreen::Kind::InCall);
-  EXPECT_FALSE(a_.Told(CallNotice::Kind::PeerEnded));
-  EXPECT_FALSE(a_.presenter->FailedPage().has_value());
 }
 
 // The same person's group call rings in the stack (not on screen yet) when Call again is tapped: the stack refuses the

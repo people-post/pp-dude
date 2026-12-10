@@ -369,7 +369,7 @@ private:
   CallScreen::Kind header_kind_ = CallScreen::Kind::None;
   std::string header_call_id_;
   int64_t last_pulse_toggle_ms_ = 0;
-  /** When the screen turned Disconnected (0: not); it closes after kDisconnectedCloseMs. */
+  /** When a dropped call's kept page appeared (0: none); it closes after kDisconnectedCloseMs. */
   int64_t disconnected_since_ms_ = 0;
   /** The diagnostics subtitle carries a millisecond age, new every frame; it is rebuilt at most once a
    *  second so it does not re-lay the call screen every frame (B146). */

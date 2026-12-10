@@ -166,26 +166,17 @@ TEST(CallMediaFrameTest, OnHoldThereTheLineNamesThemAndTheStageSaysNothingMore) 
   EXPECT_EQ(v.media.placeholder, CallStagePlaceholder::None) << "the pill and the line say it (#181)";
 }
 
-TEST(CallMediaFrameTest, APathThatCouldNotBeSetUpSaysCouldntConnectNotReconnecting) {
+// A call whose media failed for good has ended (the call stack ends it); the kept page reads "Call dropped" from the
+// screen's status.
+TEST(CallMediaFrameTest, ADroppedCallsPageSaysCallDropped) {
   CallMediaFrame frame;
   CallMediaFacts f = LiveFacts(160'000);
   f.media_chrome_live = false;
-  f.live_since_ms = 0;
-  f.direct_connect_failed = true;
-  CallScreen screen = InCallScreen(Status::Connecting);
-  screen.connected_at_ms = 0;
-  CallMediaScreen v = frame.Step(screen, f, Health());
-  EXPECT_TRUE(v.media.couldnt_connect);
-  EXPECT_FALSE(v.media.reconnect);
-  EXPECT_EQ(v.line.key, "call.status.couldnt_connect");
-
-  f.on_hop = true; // the group path carries it
-  EXPECT_FALSE(frame.Step(screen, f, Health()).media.couldnt_connect);
-  f.on_hop = false;
-  screen.status = Status::Disconnected; // was live: "disconnected", decided by the screen
-  v = frame.Step(screen, f, Health());
-  EXPECT_FALSE(v.media.couldnt_connect);
+  f.media_active = false;
+  CallScreen screen = InCallScreen(Status::Disconnected);
+  const CallMediaScreen& v = frame.Step(screen, f, Health());
   EXPECT_EQ(v.line.key, "call.status.disconnected");
+  EXPECT_FALSE(v.media.reconnect);
 }
 
 TEST(CallMediaFrameTest, CouldntConnectExplainsItselfFromTheScreensHint) {
@@ -655,18 +646,15 @@ LiveHealthView NotSending() {
   return Health("direct", LivePathQuality::Good, LiveAudioAsymmetry::ReceivingOnly);
 }
 
-TEST(CallHintPromptTest, NotSendingForFourSecondsSaysWhyWhenTheMicIsBlockedElseRestart) {
-  for (const bool blocked : {true, false}) {
-    CallMediaFrame frame;
-    CallMediaFacts facts = LiveFacts(0);
-    facts.mic_blocked = blocked;
-    const auto pills = PillsOver(frame, InCallScreen(), facts, 300'000, 335'000, [](int64_t) { return NotSending(); });
-    ASSERT_EQ(pills.size(), 2u) << "at four seconds, then again at 34";
-    EXPECT_EQ(pills[0].key, blocked ? "hints.mic_blocked" : "call.quality.hint.not_sending_restart");
-    EXPECT_TRUE(pills[0].alarm);
-    EXPECT_EQ(pills[0].at_ms, 304'000) << "after four seconds of it";
-    EXPECT_EQ(pills[1].at_ms, 334'000) << "still so 30 s later";
-  }
+TEST(CallHintPromptTest, NotSendingForFourSecondsSaysRestart) {
+  CallMediaFrame frame;
+  const CallMediaFacts facts = LiveFacts(0);
+  const auto pills = PillsOver(frame, InCallScreen(), facts, 300'000, 335'000, [](int64_t) { return NotSending(); });
+  ASSERT_EQ(pills.size(), 2u) << "at four seconds, then again at 34";
+  EXPECT_EQ(pills[0].key, "call.quality.hint.not_sending_restart");
+  EXPECT_TRUE(pills[0].alarm);
+  EXPECT_EQ(pills[0].at_ms, 304'000) << "after four seconds of it";
+  EXPECT_EQ(pills[1].at_ms, 334'000) << "still so 30 s later";
 }
 
 // A mic still opening right after connect, or a route change (Bluetooth): a short gap in sending is not said.
@@ -713,7 +701,6 @@ TEST(CallHintPromptTest, NoPillOnACallThatCouldNotConnectOrIsReconnecting) {
     failed.media_connected = false;
     CallMediaFacts f = lost;
     f.media_chrome_live = false;
-    f.direct_connect_failed = true;
     f.live_since_ms = 0;
     EXPECT_TRUE(PillsOver(frame, failed, f, 300'000, 340'000, [](int64_t) { return NotSending(); }).empty());
   }
