@@ -346,6 +346,11 @@ pp-ledger, comms, pp-node `lib-v2.0`, pp-dude.
 
 ## Open, decided at their steps
 
+- **A pp-node behind a NAT as a hop** (Hongwei considering, 2026-12-09): to be reachable and serve as a hop from
+  behind a home NAT (the Pi), a node would run the mesh's reach layer (`MeshConnectivity` with a hop policy: parking
+  on relays, reachability) — a feature of its own, the operator's choice. Today pp-node runs none: its relay endpoint
+  only answers, on Amp's port from the guest view; the DHT and directory publishing are `MeshHost`'s.
+
 - **Which old majors get maintenance branches**, and whether the attack budgets get an Amp v6.x for the release
   branches.
 - **Whether steps 3 and 4 also align each library's CI pins** to the apps' set (pp-cpp-common v1.7.1), or that waits
