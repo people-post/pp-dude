@@ -11,6 +11,7 @@
 #include "common/PbrCompat.h"
 #include "core/net/RegistrationClient.h"
 #include "gui/AccountInvite.h"
+#include "gui/AccountGate.h"
 #include "gui/BlobQuotaRecoveryFlow.h"
 #include "gui/UserFeedback.h"
 #include "gui/shell/DataModelHost.h"
@@ -73,7 +74,15 @@ void SettingsProfileActions::Bind(ui::DataModelConstructor& ctor) {
                              show_my_qr_();
                            }
                          }));
-  ctor.BindEventCallback("register_profile", DataEvent<>([this]() { Register(); }));
+  ctor.BindEventCallback("register_profile", DataEvent<>([this]() {
+                           // No account yet: "Set up account" is the account card (DEV/DESIGN-register-later.md § 2);
+                           // with one, it renews as before.
+                           if (AccountGate* gate = AccountGate::Installed();
+                               gate != nullptr && gate->OfferCardIfNoAccount()) {
+                             return;
+                           }
+                           Register();
+                         }));
   ctor.BindEventCallback("rotate_brief_llm_key", DataEvent<>([this]() { RotateBriefLlmKey(); }));
   ctor.BindEventCallback("copy_profile_id", DataEvent<>([this]() { CopyId(); }));
   ctor.BindEventCallback("tap_profile_avatar", DataEventAt([this](ui::Event& ev) { TapAvatar(ev); }));
@@ -298,6 +307,9 @@ void SettingsProfileActions::RotateBriefLlmKey() {
 }
 
 void SettingsProfileActions::CopyId() {
+  if (!AccountAllows([this]() { CopyId(); })) {
+    return; // DEV/DESIGN-register-later.md § 2: the account card
+  }
   host_.PullFromView();
   // The account ID: what the row shows, what Share sends and what a friend types into Add contact.
   const std::string& account_id = host_.UiState().profile_account_id;
@@ -326,6 +338,10 @@ void SettingsProfileActions::TapAvatar(ui::Event& ev) {
 }
 
 void SettingsProfileActions::PickIcon(ui::Event& ev) {
+  // The photo is uploaded to the account's relay: no account, the card (the tap's event is not kept to replay).
+  if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->OfferCardIfNoAccount()) {
+    return;
+  }
   if (host_.UiState().profile_icon_uploading) {
     return;
   }
@@ -514,6 +530,9 @@ void SettingsProfileActions::AfterIconChange(const Roe<void>& result, const std:
 }
 
 void SettingsProfileActions::Share(const ShareAnchor anchor) {
+  if (!AccountAllows([this, anchor]() { Share(anchor); })) {
+    return;
+  }
   // The account id is what friends type to find you; without one there is nothing to share yet.
   host_.PullFromView();
   const SettingsUiState& state = host_.UiState();

@@ -26,6 +26,7 @@
 
 #include "foundation/data/ConfigSecretsStore.h"
 #include "gui/onboarding/OnboardingController.h"
+#include "gui/AccountGate.h"
 #include "foundation/platform/os/OsThreadStackDump.h"
 #include "foundation/platform/PlatformShare.h"
 #include "foundation/platform/PlatformShareImage.h"
@@ -66,6 +67,7 @@
 #include "lib/storage/SqliteChatDbLadders.h"
 #include "lib/storage/SqliteChatStoreGate.h"
 #include "lib/storage/ProfileStorage.h"
+#include "lib/storage/ProfileAccountFiles.h"
 #include "lib/storage/SqliteThreadSchema.h"
 #include "delivery/types/MessagingLimits.h"
 #include "core/runtime/AppLifecycle.h"
@@ -569,6 +571,8 @@ Application::Application() {
   pin_gate_ = std::make_unique<PinGateController>();
   onboarding_ = std::make_unique<OnboardingController>();
   OnboardingController::InstallInstance(*onboarding_);
+  account_gate_ = std::make_unique<AccountGate>();
+  AccountGate::Install(account_gate_.get());
   g_input_coordinator = input_.get();
 }
 
@@ -576,6 +580,7 @@ Application::~Application() {
   pp::amp::IoLaneMutex::SetLockProbe(nullptr, nullptr);
   pp::amp::IoLaneMutex::SetOffLaneReporter(nullptr);
   PendingNotificationTap::Instance().SetRecordedHandler(nullptr);
+  AccountGate::Install(nullptr);
   EmojiPickerController::ClearInstance();
   PeoplePickerController::ClearInstance();
   ContactsController::ClearInstance();
@@ -718,6 +723,10 @@ Roe<void> Application::ResetActiveProfile() {
   shell_->ClearTabContext();
   shell_->CloseAllLayers();
   RefreshWindowTitle(); // no account any more: plain PP until the new one has a name
+  if (account_gate_) {
+    account_gate_->CloseCard();
+    account_gate_->Refresh(); // nothing decided until the new vault is open: the pages wait
+  }
   // No account any more: the "I'm new / I already have an account" page comes up now, over every screen the old account
   // left, as on a fresh install's first frame — not at the next relaunch or the next action that needs messaging (that
   // decision, BeginDeferredUnlockAfterFirstPresent, runs once per process).
@@ -995,12 +1004,7 @@ void Application::StartGraceTimer() {
 
 void Application::ApplyAccountNetworkGates(const bool registered) {
   if (product_) {
-    product_->MeshPart().SetMeshAllowed(registered);
-  }
-  if (messaging_ != nullptr) {
-    if (MeshDeliveryOrchestrator* delivery = messaging_->MeshMessagingOrNull()) {
-      delivery->HoldInboxSync(!registered);
-    }
+    product_->ApplyAccountNetworkGates(registered);
   }
 }
 
@@ -2001,6 +2005,64 @@ void Application::WireCalls() {
   }
 }
 
+void Application::WireAccountGate(ConversationsFacade& facade) {
+  AccountGatePorts ports;
+  ports.load_identity = [&facade]() { return facade.LoadProfileIdentityView(); };
+  ports.vault_open = [this]() { return secrets_ && secrets_->IsInitialized() && secrets_->IsUnlocked(); };
+  ports.unlock_in_progress = [this]() { return unlock_gate_ && unlock_gate_->IsUnlockInProgress(); };
+  ports.mount_sheet = [this](const std::string& body) {
+    if (shell_) {
+      shell_->MountOverlayBody("shell-account-mount", body);
+    }
+  };
+  ports.start_new_account = [this]() { onboarding_->Start(); };
+  // Nothing to lose: no thread (an empty one too), no contact, no unsent text or picture.
+  ports.profile_pristine = [this, &facade]() {
+    if (auto threads = facade.ListThreads(); !threads || !threads->empty()) {
+      return false;
+    }
+    if (ProfileData* profile = product_ ? product_->Profile() : nullptr; profile && profile->contacts) {
+      if (auto contacts = profile->contacts->List(); !contacts || !contacts->empty()) {
+        return false;
+      }
+    }
+    return !chat_ || !chat_->HasUnsentWork();
+  };
+  ports.confirm_wipe = [](std::function<void()> on_continue) {
+    UserFeedback::ConfirmDestructive(
+        Tr("account.restore_confirm_title"), Tr("account.restore_confirm_message"),
+        [on_continue = std::move(on_continue)](const bool confirmed) {
+          if (confirmed) {
+            on_continue();
+          }
+        },
+        Tr("common.continue"));
+  };
+  ports.reset_profile = [this]() { return ResetActiveProfile(); };
+  ports.reset_failed = [](const Error& error) { UserFeedback::Fail(UserFeedback::FailFrom(error)); };
+  ports.retry_storage = [this]() {
+    if (pin_gate_ && pin_gate_->RetryAutoComplete()) {
+      return; // the silent first-run completion again
+    }
+    unlock_gate_->EnsureUnlocked(nullptr); // the vault is there: messaging and the identity again
+  };
+  ports.after_registered = [this]() {
+    // The network starts for the new account in this process: the mesh, the inbox polls, the push devices.
+    ApplyAccountNetworkGates(true);
+    if (chat_) {
+      chat_->SyncPushDevices();
+    }
+  };
+  ports.open_profile = [this]() { settings_->OpenSection("profile"); };
+  ports.run_soon = [](std::function<void()> fn) { AppRuntime::PostUI(std::move(fn)); };
+  ports.on_state_changed = [this](const AccountState state) {
+    if (chat_) {
+      chat_->SetAccountRegistered(state == AccountState::Registered);
+    }
+  };
+  account_gate_->BindPorts(std::move(ports));
+}
+
 void Application::WireUnlockPinAndFlow() {
   ConversationsHub& messaging = Conversations();
   ConversationsFacade& facade = *messaging_facade_;
@@ -2055,6 +2117,19 @@ void Application::WireUnlockPinAndFlow() {
       });
     };
     gate_complete.cancel = [this]() { unlock_gate_->Cancel(); };
+    gate_complete.reset_leftover = [this]() { return ResetActiveProfile(); };
+    gate_complete.on_leftover_new_account = [this]() { open_name_page_after_unlock_ = true; };
+    gate_complete.cancel_restore = [this]() {
+      if (account_gate_) {
+        account_gate_->ClearRestoreRequest();
+      }
+    };
+    gate_complete.on_auto_complete_failed = [this](const std::string& message) {
+      log().warning << "The device's storage is not ready: " << message;
+      if (account_gate_) {
+        account_gate_->SetStorageFailed(true);
+      }
+    };
     gate_complete.use_device_pin_instead = [this]() { unlock_gate_->UseDevicePinInstead(); };
     gate_complete.try_biometric = [this]() { unlock_gate_->TryBiometric(); };
     pin_gate_->BindGateComplete(std::move(gate_complete));
@@ -2117,7 +2192,14 @@ void Application::WireUnlockPinAndFlow() {
       log().warning << "PIN kind not saved: " << saved.error().message;
     }
   };
-  unlock_ports.ui.show_identity_fork = [this]() { pin_gate_->ShowIdentityFork(); };
+  // No vault (DEV/DESIGN-register-later.md § 1): a profile with nothing of an account goes straight into the app with
+  // the default PIN (no page); old data that cannot be opened gets the fork with its note; "I already have an account"
+  // gets the restore-only fork. File names only are looked at.
+  unlock_ports.ui.show_identity_fork = [this]() {
+    const std::string dir = store_.IsInitialized() ? store_.Snapshot().profile_data_dir : std::string();
+    const bool has_account_files = !dir.empty() && ProfileHasAccountFiles(ListProfileEntries(dir));
+    pin_gate_->OnIdentityForkRequested(account_gate_ && account_gate_->RestoreRequested(), has_account_files);
+  };
   unlock_ports.ui.show_chooser = [this]() { pin_gate_->ShowChooser(); };
   unlock_ports.ui.show_unlock = [this]() { pin_gate_->ShowUnlock(); };
   unlock_ports.ui.dismiss = [this]() {
@@ -2139,9 +2221,17 @@ void Application::WireUnlockPinAndFlow() {
       }
       ApplyAccountSyncView();
     }
-    // The PIN gate is gone and the vault is open: a fresh account continues into the first-run wizard.
+    // The gate is gone: the account state is read again (DEV/DESIGN-register-later.md § 1). Nothing opens by itself;
+    // an account brought over (or one whose old wizard stopped half way) is recorded as set up.
     if (secrets_ && secrets_->IsUnlocked() && onboarding_) {
-      onboarding_->MaybeStart();
+      onboarding_->MarkDoneIfRegistered();
+    }
+    if (account_gate_) {
+      account_gate_->Refresh();
+      // "New account" on the fork over old data: its reset ran, the new vault is open, the name page comes now.
+      if (std::exchange(open_name_page_after_unlock_, false) && account_gate_->State() == AccountState::Unregistered) {
+        account_gate_->OnNewAccount();
+      }
     }
   };
   unlock_ports.ui.set_unlock_in_progress = [this](const bool in_progress) {
@@ -2180,6 +2270,9 @@ void Application::WireUnlockPinAndFlow() {
   unlock_ports.ui.on_link_imported = [this]() {
     if (onboarding_) {
       onboarding_->MarkCompleted(); // an account brought over needs no wizard
+    }
+    if (account_gate_) {
+      account_gate_->ClearRestoreRequest(); // restored or linked: the request is done
     }
     // Its contacts come over with the first account sync, a few seconds from now: the empty pages say so.
     if (account_sync_.OnImported()) {
@@ -2336,8 +2429,11 @@ void Application::WireUnlockPinAndFlow() {
         shell_->MountOverlayBody("shell-onboarding-mount", body);
       }
     };
+    onboarding_ports.on_registered = [this]() { account_gate_->OnRegistered(); };
+    onboarding_ports.on_back = [this]() { account_gate_->CloseCard(); };
     onboarding_->BindPorts(std::move(onboarding_ports));
   }
+  WireAccountGate(facade);
 
   {
     UnlockEnsurePorts unlock_ensure;
@@ -2361,13 +2457,17 @@ void Application::WireUnlockPinAndFlow() {
     people_picker_->BindUnlockEnsure(std::move(unlock_ensure));
   }
   // Invite links the OS opens the app with (QR codes, tapped links); those from a cold start waited.
+  // No account yet (DEV/DESIGN-register-later.md § 2): the account card first; the link waits and is offered once the
+  // new account is made (or once the state is known, at a cold start).
   IncomingLink::SetHandler([this](const std::string& link) {
-    if (chat_ && chat_->OfferGroupJoin(link)) {
-      return; // a group's invite link (G021, pp://join/…)
-    }
-    if (contacts_) {
-      contacts_->OfferInvite(link);
-    }
+    RequireAccount([this, link]() {
+      if (chat_ && chat_->OfferGroupJoin(link)) {
+        return; // a group's invite link (G021, pp://join/…)
+      }
+      if (contacts_) {
+        contacts_->OfferInvite(link);
+      }
+    });
   });
   contacts_->BindGroupJoinOffer([this](const std::string& text) { return chat_ && chat_->OfferGroupJoin(text); });
   {
@@ -2611,6 +2711,10 @@ bool Application::MountPresenters(ui::Context* context) {
     log().error << "OnboardingController RegisterModel failed";
     return false;
   }
+  if (!account_gate_->RegisterModel(context)) {
+    log().error << "AccountGate RegisterModel failed";
+    return false;
+  }
 
   if (!shell_->RegisterWindowModel(context)) {
     log().error << "ShellHost RegisterWindowModel failed";
@@ -2773,6 +2877,9 @@ bool Application::MountPresenters(ui::Context* context) {
       pin_gate_->BindKeypad({});
       if (onboarding_) {
         onboarding_->BindPorts({});
+      }
+      if (account_gate_) {
+        account_gate_->BindPorts({});
       }
     }
     if (call_) {

@@ -123,12 +123,13 @@ protected:
   std::vector<std::string> opened_;
 };
 
-TEST_F(UpdateCardControllerTest, ShowsOnlyWithAdviceAndOnlyAfterTheFirstRunSheets) {
+// DEV/DESIGN-register-later.md § 5: an install with no account (setup never finished) sees it too.
+TEST_F(UpdateCardControllerTest, ShowsWithAdviceWithAnAccountOrNot) {
   EXPECT_FALSE(chat_.UpdateCardShows());
   advice_ = UpdateAdvice{"1.2.0", "https://apps.apple.com/app/id1"};
   EXPECT_TRUE(chat_.UpdateCardShows());
   store_.Mutable().profile_prefs.onboarding_completed = false;
-  EXPECT_FALSE(chat_.UpdateCardShows());
+  EXPECT_TRUE(chat_.UpdateCardShows()) << "no account yet: the card still shows";
 }
 
 TEST_F(UpdateCardControllerTest, UpdateOpensTheLinkAndNothingWithoutOne) {
@@ -187,7 +188,7 @@ TEST_F(UpdateCardControllerTest, AHeldCardStaysUpAndHasNoLater) {
   advice_ = UpdateAdvice{.latest_version = "", .url = "", .held = true};
   EXPECT_TRUE(chat_.UpdateCardShows()) << "the relay's 426 needs no announced version";
   store_.Mutable().profile_prefs.onboarding_completed = false;
-  EXPECT_FALSE(chat_.UpdateCardShows()) << "never over the first-run sheets";
+  EXPECT_TRUE(chat_.UpdateCardShows()) << "a forced update reaches an install with no account too";
 }
 
 } // namespace

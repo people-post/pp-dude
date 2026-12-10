@@ -1254,7 +1254,8 @@ select selectbox option:hover {
   border-top-color: #0a84ff;
 }
 
-.recv-pill-spinner {
+.recv-pill-spinner,
+.account-choice-spinner {
   border-color: #7878805c;
   border-top-color: #0a84ff;
 }
@@ -1938,11 +1939,13 @@ input.checkbox:checked {
   background-color: #7878803d;
 }
 
-.sidebar-tip {
+.sidebar-tip,
+.account-choice-box {
   background-color: #2c2c2e;
 }
 
-.sidebar-tip-body {
+.sidebar-tip-body,
+.account-choice-text {
   color: #ffffff;
 }
 

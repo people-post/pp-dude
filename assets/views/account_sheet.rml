@@ -1,0 +1,13 @@
+<!-- The same choice as a sheet over any page (AccountGate::RequireAccount): what was tapped waits for the account. -->
+<div class="shell-layer shell-layer-dialog" data-model="account">
+  <div class="shell-scrim" data-event-click="account_close()"></div>
+  <div class="shell-dialog shell-pin-gate account-sheet">
+    <h2 class="heading-2 shell-dialog-title">{{i18n:account.choice.title}}</h2>
+    <p class="text shell-dialog-message">{{i18n:account.choice.message}}</p>
+    <div class="shell-pin-gate-chooser">
+      <button class="btn btn-primary" type="button" data-event-click="account_new()">{{i18n:account.choice.new}}</button>
+      <button class="btn btn-secondary" type="button" data-event-click="account_have()">{{i18n:account.choice.have}}</button>
+      <button class="btn btn-ghost" type="button" data-event-click="account_close()">{{i18n:common.cancel}}</button>
+    </div>
+  </div>
+</div>

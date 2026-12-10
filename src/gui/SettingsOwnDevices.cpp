@@ -1,4 +1,5 @@
 #include "gui/SettingsOwnDevices.h"
+#include "gui/AccountGate.h"
 
 #include "core/base/DeviceName.h"
 #include "foundation/i18n/LocalizationService.h"
@@ -89,6 +90,9 @@ void SettingsOwnDevices::Watch() {
 }
 
 void SettingsOwnDevices::StartNewList() {
+  if (!AccountAllows([this]() { StartNewList(); })) {
+    return; // linked devices are the account's (DEV/DESIGN-register-later.md § 2)
+  }
   if (!list_missing_ || !feedback_.show_confirm) {
     return;
   }
@@ -289,6 +293,9 @@ std::vector<ContextMenuAction> SettingsOwnDevices::DeviceActions(const int index
 }
 
 void SettingsOwnDevices::ShowDeviceActions(ui::Event& ev, const int index) {
+  if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->OfferCardIfNoAccount()) {
+    return;
+  }
   std::vector<ContextMenuAction> actions = DeviceActions(index);
   if (actions.empty()) {
     return;

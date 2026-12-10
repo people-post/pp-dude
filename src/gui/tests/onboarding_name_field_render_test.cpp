@@ -82,9 +82,11 @@ protected:
     ports.is_completed = []() { return false; };
     ports.set_completed = [this](bool completed) { completed_calls_.push_back(completed); };
     ports.mount = [this](const std::string& body) { mounts_.push_back(body); };
+    ports.on_registered = [this]() { ++registered_calls_; };
+    ports.on_back = [this]() { ++back_calls_; };
     controller_.BindPorts(ports);
     ASSERT_TRUE(controller_.RegisterModel(context_));
-    controller_.MaybeStart();
+    ASSERT_TRUE(controller_.Start());
     ASSERT_TRUE(controller_.IsActive());
     document_ = context_->LoadDocumentFromMemory("<rml><head></head><body>" + View("onboarding.rml") + "</body></rml>");
     ASSERT_NE(document_, nullptr);
@@ -130,6 +132,9 @@ protected:
   bool register_fails_ = false;
   std::vector<bool> completed_calls_;
   std::vector<std::string> mounts_;
+  int registered_calls_ = 0;
+  int back_calls_ = 0;
+  ui::Element* Back() { return document_->QuerySelector(".btn-ghost"); }
 };
 
 TEST_F(OnboardingNameFieldRenderTest, RegisterIsOffWhileTheFieldStartsEmpty) {
@@ -171,9 +176,27 @@ TEST_F(OnboardingNameFieldRenderTest, ARegisteredNameFinishesTheWizardAndOpensTh
   TapRegister();
   ASSERT_EQ(registered_.size(), 1u);
   EXPECT_EQ(completed_calls_, std::vector<bool>{true});
+  EXPECT_EQ(registered_calls_, 1) << "the app goes on (Me → Profile, or what waited for the account)";
   EXPECT_FALSE(controller_.IsActive());
   ASSERT_FALSE(mounts_.empty());
   EXPECT_TRUE(mounts_.back().empty()) << "the overlay is cleared, nothing replaces the name page";
+}
+
+// Back closes the page with no account: nothing registered, nothing marked done, the app told (the card's waiting
+// action goes). Not while a registration is under way.
+TEST_F(OnboardingNameFieldRenderTest, BackLeavesThePageWithNoAccount) {
+  TypeSoFar("Ann");
+  ASSERT_NE(Back(), nullptr);
+  Back()->DispatchEvent(ui::EventId::Click, {});
+  context_->Update();
+  EXPECT_FALSE(controller_.IsActive());
+  EXPECT_TRUE(registered_.empty());
+  EXPECT_TRUE(completed_calls_.empty());
+  EXPECT_EQ(back_calls_, 1);
+  EXPECT_EQ(registered_calls_, 0);
+  ASSERT_FALSE(mounts_.empty());
+  EXPECT_TRUE(mounts_.back().empty());
+  EXPECT_TRUE(controller_.Start()) << "New account again opens it again";
 }
 
 // No network: the page stays, says so in plain words, nothing is marked done, and the button can be tapped again.
@@ -189,10 +212,12 @@ TEST_F(OnboardingNameFieldRenderTest, AFailedRegistrationStaysOnTheNamePageWithI
   EXPECT_NE(std::string(error->GetInnerRML().c_str()).find("reach the server"), std::string::npos)
       << error->GetInnerRML().c_str();
   EXPECT_FALSE(RegisterOff()) << "tap again";
+  EXPECT_EQ(registered_calls_, 0);
   register_fails_ = false;
   TapRegister();
   EXPECT_EQ(registered_.size(), 2u);
   EXPECT_EQ(completed_calls_, std::vector<bool>{true});
+  EXPECT_EQ(registered_calls_, 1);
 }
 
 // The page has the name block only: no account or find-friends block is left to show.
@@ -204,7 +229,8 @@ TEST_F(OnboardingNameFieldRenderTest, TheViewIsTheNamePageOnly) {
 }
 
 // An account that is already registered (a recovery phrase or link brought it over, or an older wizard stopped half
-// way) shows no page: it is recorded as done at once, once, so what waits for it (reminder card, LAN discovery) runs.
+// way) shows no page: it is recorded as done at once, once, so what waits for it (LAN discovery) runs. "New account" is
+// refused for it.
 TEST(OnboardingControllerStartTest, ARegisteredAccountIsMarkedDoneWithoutAWizard) {
   OnboardingController controller;
   std::vector<bool> completed_calls;
@@ -221,10 +247,35 @@ TEST(OnboardingControllerStartTest, ARegisteredAccountIsMarkedDoneWithoutAWizard
   ports.set_completed = [&](bool completed) { completed_calls.push_back(completed); };
   ports.mount = [&](const std::string& body) { mounts.push_back(body); };
   controller.BindPorts(std::move(ports));
-  controller.MaybeStart();
+  controller.MarkDoneIfRegistered();
   EXPECT_FALSE(controller.IsActive());
   EXPECT_EQ(completed_calls, std::vector<bool>{true});
+  EXPECT_FALSE(controller.Start()) << "a registered identity never gets the new-account page";
+  EXPECT_FALSE(controller.IsActive());
   EXPECT_TRUE(mounts.empty()) << "no wizard is mounted";
+}
+
+// An identity that is not registered gets the page from "New account" even when an older build marked setup done
+// (its old wizard had a Skip): the flag does not decide.
+TEST(OnboardingControllerStartTest, AnUnregisteredIdentityGetsThePageWhateverTheFlagSays) {
+  OnboardingController controller;
+  int mounts = 0;
+  OnboardingPorts ports;
+  ports.load_identity = []() {
+    ProfileIdentityView view;
+    view.ready = true;
+    view.registered = "no";
+    return view;
+  };
+  ports.is_completed = []() { return true; };
+  ports.set_completed = [](bool) {};
+  ports.mount = [&](const std::string&) { ++mounts; };
+  controller.BindPorts(std::move(ports));
+  controller.MarkDoneIfRegistered();
+  EXPECT_FALSE(controller.IsActive()) << "nothing opens by itself";
+  EXPECT_EQ(mounts, 0);
+  EXPECT_TRUE(controller.Start());
+  EXPECT_TRUE(controller.IsActive());
 }
 
 TEST(OnboardingControllerStartTest, NothingIsRecordedBeforeTheIdentityIsReadyOrOnceDone) {
@@ -242,7 +293,7 @@ TEST(OnboardingControllerStartTest, NothingIsRecordedBeforeTheIdentityIsReadyOrO
     ports.set_completed = [&](bool) { ++completed_calls; };
     ports.mount = [](const std::string&) {};
     controller.BindPorts(std::move(ports));
-    controller.MaybeStart();
+    controller.MarkDoneIfRegistered();
     EXPECT_FALSE(controller.IsActive());
     EXPECT_EQ(completed_calls, 0) << "ready=" << ready;
   }

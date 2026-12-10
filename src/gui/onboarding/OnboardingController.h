@@ -12,8 +12,9 @@
 namespace pbr {
 
 /**
- * First-run wizard after the PIN gate: the name page; registering ends it and the app opens.
- * Presentation only; everything it does goes through OnboardingPorts.
+ * The new-account page (DEV/DESIGN-register-later.md § 3): the name, then the registration; "Back" leaves it with no
+ * account. Opened by the account card's "New account" (Start), never by itself. Presentation only; everything it does
+ * goes through OnboardingPorts.
  */
 class OnboardingController {
 public:
@@ -25,8 +26,20 @@ public:
   void BindPorts(OnboardingPorts ports);
   bool RegisterModel(ui::Context* context);
 
-  /** After unlock: show the wizard when the rules say so (see OnboardingStartStep). */
-  void MaybeStart();
+  /**
+   * "New account": the name page, for an identity that is ready and not registered (OnboardingStartStep); false
+   * (nothing shown) otherwise — a registered identity never gets it.
+   */
+  bool Start();
+  /**
+   * After an unlock: an account that is already registered (brought over, or one whose old wizard stopped half way)
+   * is recorded as set up, once, so what waits for that (LAN discovery) runs. Shows nothing.
+   */
+  void MarkDoneIfRegistered();
+  /** "Back" on the name page (not while registering). */
+  void OnBack();
+  /** "Set up account" on the name page: registers the typed name (one request at a time). */
+  void OnRegister();
   /** The wizard will not show again (finished, skipped, or an account was brought over). */
   void MarkCompleted();
   bool IsActive() const { return active_; }
@@ -34,8 +47,8 @@ public:
 private:
   static void NameChangedCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
   static void RegisterCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
+  static void BackCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
 
-  void OnRegister();
   void ShowStep(OnboardingStep step);
   void LoadIdentityFields();
   void Finish();

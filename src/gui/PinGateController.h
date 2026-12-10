@@ -14,6 +14,14 @@
 
 namespace pbr {
 
+/** Which fork the gate shows when it has no vault (DEV/DESIGN-register-later.md § 1, § 4). */
+enum class IdentityForkMode {
+  /** Account files left but no vault: all three choices, each after the old data is cleared. */
+  Leftover,
+  /** "I already have an account" asked for it: the recovery phrase, linking, Back. */
+  RestoreOnly,
+};
+
 /** What the gate needs to pick the number pad (DEV/PLAN-pin-gate-redesign.md B). Clear via BindKeypad({}). */
 struct PinGateKeypadPorts {
   /** Phones (iOS / Android): the app's number pad. Unset or false (desktop): always the field. */
@@ -49,8 +57,23 @@ public:
   void BindShellPinGate(ShellPinGatePorts ports);
   void BindKeypad(PinGateKeypadPorts ports);
 
+  /**
+   * The unlock gate asks for the fork (no vault; ProfileUnlockUiPorts::show_identity_fork). DEV/DESIGN-register-later.md:
+   * the user asked to restore → the restore-only fork; else a profile with no account files → no page, the gate is
+   * completed with the app's default PIN (AutoCompleteWithDefaultPin) and the app opens on the AI home; else (old data
+   * that cannot be opened) → the old-data fork.
+   */
+  void OnIdentityForkRequested(bool restore_requested, bool profile_has_account_files);
+  /**
+   * No page: the gate's own default-PIN completion (its `showing_` is released by its Finish). A failure shows no PIN
+   * page: on_auto_complete_failed, and RetryAutoComplete tries again.
+   */
+  void AutoCompleteWithDefaultPin();
+  /** The silent completion failed and is still waiting: try it again (the app's "Retry"). False: nothing to retry. */
+  bool RetryAutoComplete();
+  bool AutoCompleteFailed() const { return auto_complete_failed_; }
   /** Ports filled onto ProfileUnlockPorts::ui by Application. */
-  void ShowIdentityFork();
+  void ShowIdentityFork(IdentityForkMode mode = IdentityForkMode::Leftover);
   void ShowChooser();
   void ShowUnlock();
   void Dismiss();
@@ -99,6 +122,10 @@ public:
   void OnIdentityLink();
   /** "Restore with my recovery phrase": the link flow's PIN steps, then the phrase instead of a transfer code. */
   void OnIdentityPhrase();
+  /** Back on the restore-only fork (and its Escape / system back): the restore is dropped, the app opens. */
+  void OnIdentityBack();
+  /** Continue on the old-data fork's confirmation: the profile is reset, then the choice made goes on. */
+  void OnForkConfirm();
   /** The phrase page: pick a saved copy of the account (M023) to restore from too. */
   void OnUseSavedCopy();
   /**
@@ -158,6 +185,17 @@ private:
   bool ChoiceTooSoon() const;
   /** The app's default PIN seals the new vault (the same completion for "Just continue" and a new account). */
   void CompleteWithDefaultPin();
+  /** The old-data fork's choice waiting for its confirmation. */
+  enum class ForkChoice { None, New, Link, Phrase };
+  /** A choice on the fork: the old-data fork asks first (ForkChoice kept); the others go on at once. */
+  void ChooseOnFork(ForkChoice choice);
+  /** The choice, its old data cleared (or none to clear). */
+  void GoOnWithChoice(ForkChoice choice);
+  ForkChoice pending_fork_choice_ = ForkChoice::None;
+  IdentityForkMode fork_mode_ = IdentityForkMode::Leftover;
+  /** The silent first-run completion is under way (no page): an error is not shown on a PIN page. */
+  bool auto_completing_ = false;
+  bool auto_complete_failed_ = false;
   bool link_flow_ = false;
   /** The camera is reading the main device's reply: the gate is out of the way (ApplyPinGate shows none). */
   bool scanning_ = false;

@@ -55,26 +55,26 @@ bool OnboardingController::RegisterModel(ui::Context* context) {
     ctor.Bind("name_blank", &name_blank_);
     ctor.BindEventCallback("onboarding_name_changed", &OnboardingController::NameChangedCallback);
     ctor.BindEventCallback("onboarding_register", &OnboardingController::RegisterCallback);
+    ctor.BindEventCallback("onboarding_back", &OnboardingController::BackCallback);
   });
 }
 
-void OnboardingController::MaybeStart() {
-  if (active_ || !ports_.load_identity || !ports_.mount) {
-    return;
+bool OnboardingController::Start() {
+  if (active_) {
+    return true;
+  }
+  if (!ports_.load_identity || !ports_.mount) {
+    return false;
   }
   const ProfileIdentityView view = ports_.load_identity();
   OnboardingFacts facts;
   facts.identity_ready = view.ready;
   facts.registered = view.registered == "yes";
-  facts.completed = ports_.is_completed && ports_.is_completed();
   const OnboardingStep start = OnboardingStartStep(facts);
   if (start == OnboardingStep::None) {
-    // An account that already exists (brought over by a recovery phrase or a link, or one whose old wizard stopped
-    // half way) has no page to answer: it is simply done, so what waits for "setup finished" starts.
-    if (facts.identity_ready && facts.registered && !facts.completed && ports_.set_completed) {
-      ports_.set_completed(true);
-    }
-    return;
+    logging::getLogger("Onboarding").warning << "New account page refused (ready=" << facts.identity_ready
+                                             << " registered=" << facts.registered << ")";
+    return false;
   }
   LoadIdentityFields();
   if (start == OnboardingStep::Name) {
@@ -85,6 +85,31 @@ void OnboardingController::MaybeStart() {
   busy_ = false;
   active_ = true;
   ShowStep(start);
+  return true;
+}
+
+void OnboardingController::MarkDoneIfRegistered() {
+  if (!ports_.load_identity) {
+    return;
+  }
+  const ProfileIdentityView view = ports_.load_identity();
+  const bool completed = ports_.is_completed && ports_.is_completed();
+  if (view.ready && view.registered == "yes" && !completed && ports_.set_completed) {
+    ports_.set_completed(true);
+  }
+}
+
+void OnboardingController::OnBack() {
+  if (!active_ || busy_) {
+    return; // a registration under way finishes first
+  }
+  active_ = false;
+  step_ = OnboardingStep::None;
+  error_.clear();
+  Mount();
+  if (ports_.on_back) {
+    ports_.on_back();
+  }
 }
 
 void OnboardingController::MarkCompleted() {
@@ -136,6 +161,9 @@ void OnboardingController::Finish() {
     ports_.set_completed(true);
   }
   Mount();
+  if (ports_.on_registered) {
+    ports_.on_registered();
+  }
 }
 
 void OnboardingController::OnRegister() {
@@ -166,8 +194,7 @@ void OnboardingController::OnRegister() {
       DirtyAll();
       return;
     }
-    // Registered: straight into the app (the PIN was settled at the gate; the account page and the find-friends page
-    // are gone: Me and Contacts have those).
+    // Registered: the app goes on (Me → Profile with the QR code and Account ID, or what waited for the account).
     Finish();
   };
   if (ports_.run_heavy) {
@@ -189,6 +216,11 @@ void OnboardingController::NameChangedCallback(ui::DataModelHandle /*model*/, ui
 void OnboardingController::RegisterCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
                                             const ui::VariantList& /*args*/) {
   Instance().OnRegister();
+}
+
+void OnboardingController::BackCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
+                                        const ui::VariantList& /*args*/) {
+  Instance().OnBack();
 }
 
 } // namespace pbr

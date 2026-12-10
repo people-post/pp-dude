@@ -14,7 +14,7 @@ namespace {
 
 RecoveryReminderInput Ready() {
   RecoveryReminderInput in;
-  in.onboarding_completed = true;
+  in.registered = true;
   in.can_view_phrase = true;
   in.now_ms = 1000000000000;
   return in;
@@ -24,9 +24,10 @@ TEST(RecoveryReminderTest, ShowsForANewAccountThatNeverOpenedThePhrase) {
   EXPECT_TRUE(ShouldShowRecoveryReminder(Ready()));
 }
 
-TEST(RecoveryReminderTest, NeverOverFirstRunSheetsOrOnADeviceWithoutAPhrase) {
+// DEV/DESIGN-register-later.md § 5: no account (a new install that only uses the AI) has no phrase to save yet.
+TEST(RecoveryReminderTest, NeverWithoutAnAccountOrOnADeviceWithoutAPhrase) {
   RecoveryReminderInput in = Ready();
-  in.onboarding_completed = false;
+  in.registered = false;
   EXPECT_FALSE(ShouldShowRecoveryReminder(in));
   in = Ready();
   in.can_view_phrase = false;

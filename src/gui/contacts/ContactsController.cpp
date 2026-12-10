@@ -2,6 +2,8 @@
 #include <fstream>
 #include <stdexcept>
 #include "gui/contacts/ContactsController.h"
+
+#include "gui/AccountGate.h"
 #include "feature/presenters/ContactCardShare.h"
 #include "foundation/data/SessionStore.h"
 #include "core/product/DeploymentProfile.h"
@@ -1638,6 +1640,9 @@ void ContactsController::NewChatSearchCallback(ui::DataModelHandle /*model*/, ui
 }
 
 void ContactsController::OpenNewChatPage() {
+  if (!AccountAllows([this]() { OpenNewChatPage(); })) {
+    return; // DEV/DESIGN-register-later.md § 2: the account card
+  }
   after_pick_ = nullptr; // an ordinary New chat never sends anything after a pick
   if (new_chat_open_ || !shell_navigation_.push_transient) {
     return;
@@ -2054,6 +2059,9 @@ std::vector<ContextMenuAction> ContactsController::AddContactMenuActions() {
 }
 
 void ContactsController::OnAddContactMenu(ui::Event& ev) {
+  if (!AccountAllows([this]() { OnAddContact(); })) {
+    return; // the event is not kept: after a new account, Add contact itself
+  }
   if (compact_layout_) {
     OpenAddContactPage(); // the phone "+": a page sheet like New chat, not a menu
     return;
@@ -2062,12 +2070,19 @@ void ContactsController::OnAddContactMenu(ui::Event& ev) {
 }
 
 void ContactsController::OnNewGroup() {
+  if (!AccountAllows([this]() { OnNewGroup(); })) {
+    return;
+  }
   if (chat_ports_.open_new_group) {
     chat_ports_.open_new_group();
   }
 }
 
 void ContactsController::OnScanQr() {
+  // No account: the card, before the camera (and its permission prompt) opens (DEV/DESIGN-register-later.md § 2).
+  if (!AccountAllows([this]() { OnScanQr(); })) {
+    return;
+  }
   if (!scan_ports_.scan_qr) {
     return;
   }
@@ -2091,6 +2106,9 @@ void ContactsController::OnScanQr() {
 // "Add contact" asks the directory first: an account id or nickname is looked up and the person is
 // added from the hit; no empty contacts (Kenneth 2026-10-23, TODO #33).
 void ContactsController::OnAddContact() {
+  if (!AccountAllows([this]() { OnAddContact(); })) {
+    return;
+  }
   // Read the layout now: compact_layout_ only follows the Contacts tab, and New chat (on Chats) gets here without it.
   compact_layout_ = ChromeSnapshot().layout_mode == LayoutMode::Compact;
   if (AddContactUsesPage(compact_layout_)) {
@@ -2142,6 +2160,10 @@ void ContactsController::AddContactByQuery(const std::string& query) {
 }
 
 void ContactsController::OfferInvite(const std::string& link) {
+  // A friend's invite link with no account yet: the card; after a new account, this confirmation (§ 2).
+  if (!AccountAllows([this, link]() { OfferInvite(link); })) {
+    return;
+  }
   AskToAddInvite(link, /*show_contacts_tab=*/true);
 }
 
@@ -3089,6 +3111,9 @@ constexpr size_t kAddMaxHits = 10;
 } // namespace
 
 void ContactsController::OpenAddContactPage() {
+  if (!AccountAllows([this]() { OpenAddContactPage(); })) {
+    return;
+  }
   if (add_open_ || !shell_navigation_.push_layer) {
     return;
   }
@@ -3303,6 +3328,9 @@ void ContactsController::OnAddAction(const std::string& action) {
 }
 
 void ContactsController::OnAddCopyId() {
+  if (!AccountAllows([this]() { OnAddCopyId(); })) {
+    return;
+  }
   if (!my_has_account_) {
     return;
   }
@@ -3313,6 +3341,9 @@ void ContactsController::OnAddCopyId() {
 }
 
 void ContactsController::OnAddShare(const ShareAnchor anchor) {
+  if (!AccountAllows([this, anchor]() { OnAddShare(anchor); })) {
+    return;
+  }
   // Same invite as Me > Profile > Share: name, account id and the locator a friend pastes into Add contact.
   if (!my_has_account_) {
     ShowToast(Tr("settings.profile.no_peer_id"));
@@ -3330,6 +3361,9 @@ void ContactsController::OnAddShare(const ShareAnchor anchor) {
 }
 
 void ContactsController::OpenMyQr() {
+  if (!AccountAllows([this]() { OpenMyQr(); })) {
+    return;
+  }
   LoadMyAccount(); // the scanner may open from outside the Add contact sheet, which loads it otherwise
   if (!my_has_account_ || my_locator_.empty()) {
     ShowToast(Tr("settings.profile.no_peer_id"));

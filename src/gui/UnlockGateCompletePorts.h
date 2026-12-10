@@ -55,6 +55,17 @@ struct UnlockGateCompletePorts {
    */
   std::function<void(std::function<void(std::string name, std::optional<std::string> text)> picked)> pick_saved_copy;
   std::function<void()> cancel;
+  /**
+   * The old-data fork (DEV/DESIGN-register-later.md § 1): the profile is reset in the app (Application::ResetActiveProfile)
+   * before the choice goes on; an error leaves the fork up with it.
+   */
+  std::function<Roe<void>()> reset_leftover;
+  /** "New account" on the old-data fork, after its reset: the name page comes once the new vault is open. */
+  std::function<void()> on_leftover_new_account;
+  /** Back on the "I already have an account" fork: the request to restore is dropped (the app's flag). */
+  std::function<void()> cancel_restore;
+  /** The silent first-run completion failed (the vault could not be made or opened): `message` for the log. */
+  std::function<void(const std::string& message)> on_auto_complete_failed;
   /** ProfileUnlockGate::UseDevicePinInstead: stop waiting for the phone's unlock, type the PIN. */
   std::function<void()> use_device_pin_instead;
   /** ProfileUnlockGate::TryBiometric: the face / fingerprint prompt again (the door's key). */

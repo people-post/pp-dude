@@ -41,6 +41,7 @@ class Context;
 namespace pbr {
 
 class OnboardingController;
+class AccountGate;
 class ConfigSecretsStore;
 class BadgeAggregator;
 class CallController;
@@ -155,6 +156,8 @@ private:
    * it is not; released when an account is made, restored or linked). Any thread.
    */
   void ApplyAccountNetworkGates(bool registered);
+  /** The account card's ports (AccountGate, DEV/DESIGN-register-later.md § 2). */
+  void WireAccountGate(ConversationsFacade& facade);
   /** Both pieces deleted, the timer stopped (the engine's ForgetGrace cannot stop the app's timer). */
   void ForgetGrace();
   /** Gives secrets_ its face / fingerprint unlock entry (at-rest A014), beside AttachGrace. */
@@ -232,6 +235,10 @@ private:
   std::unique_ptr<ProfileUnlockGate> unlock_gate_;
   std::unique_ptr<PinGateController> pin_gate_;
   std::unique_ptr<OnboardingController> onboarding_;
+  /** Whether this profile has an account, and the "New account / I already have an account" card. */
+  std::unique_ptr<AccountGate> account_gate_;
+  /** "New account" on the fork over old data: the name page opens once the new vault is (gate's dismiss). */
+  bool open_name_page_after_unlock_ = false;
   std::optional<AgentSessions> agent_sessions_;
   std::unique_ptr<FontEngineInterfaceHarfBuzz> harfbuzz_font_engine_;
 };

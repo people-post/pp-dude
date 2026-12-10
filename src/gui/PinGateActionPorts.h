@@ -17,6 +17,10 @@ struct PinGateActionPorts {
   std::function<void()> on_identity_link;
   /** "Restore with my recovery phrase" (M023): a PIN for this device, then the 24 words. */
   std::function<void()> on_identity_phrase;
+  /** The "I already have an account" fork's Back: into the app as a new, unregistered profile. */
+  std::function<void()> on_identity_back;
+  /** The old-data fork's Continue: the old data is cleared, then the choice goes on. */
+  std::function<void()> on_fork_confirm;
   /** The phrase page's "Use a saved copy…". */
   std::function<void()> on_use_saved_copy;
   /** The link page's "Scan" (M027): the camera reads the main device's reply. */

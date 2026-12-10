@@ -153,15 +153,29 @@ TEST(SettingsTitlesTest, TheMeCardTextIsLabelledInBothLanguages) {
 TEST(SettingsTitlesTest, TheProfilePageFollowsTheMockupAndKeepsItsAccountGates) {
   const std::string rml = ReadAsset("views/settings_section_profile.rml");
   EXPECT_NE(rml.find("settings-section--grouped settings-mock stack"), std::string::npos);
-  // The phone's blocks have no Copy row any more (the Me card has Copy, Share and QR); the desktop's own button row
-  // keeps its Copy, Share and QR buttons.
+  // The phone's rows have no Copy row (the Me card has Copy, Share and QR); the one share block (DEV/DESIGN-register-
+  // later.md § 3: the page a new account lands on) holds the QR code, its line, Copy ID and Share, and only with an
+  // account. The desktop's own button row keeps its Copy, Share and QR buttons.
   const size_t desktop = rml.find("<div class=\"me-profile-actions row\">");
   ASSERT_NE(desktop, std::string::npos);
-  const std::string phone_part = rml.substr(0, desktop);
+  const size_t share_block = rml.find("me-profile-share\"");
+  ASSERT_NE(share_block, std::string::npos);
+  ASSERT_LT(share_block, desktop);
+  const size_t share_end = rml.find("settings.profile.card_group", share_block); // the next group's heading
+  ASSERT_NE(share_end, std::string::npos);
+  ASSERT_LT(share_end, desktop);
+  const std::string phone_part = rml.substr(0, share_block) + rml.substr(share_end, desktop - share_end);
   EXPECT_EQ(phone_part.find("copy_profile_id()"), std::string::npos);
   EXPECT_EQ(phone_part.find("share_profile()"), std::string::npos);
   EXPECT_EQ(phone_part.find("toggle_profile_qr()"), std::string::npos);
-  EXPECT_EQ(phone_part.find("profile_qr_svg_rml"), std::string::npos) << "no inline QR on the phone page";
+  EXPECT_EQ(phone_part.find("profile_qr_svg_rml"), std::string::npos) << "the QR code is in the share block only";
+  const std::string share = rml.substr(share_block, share_end - share_block);
+  EXPECT_NE(share.find("profile_account_id != ''"), std::string::npos) << "only with an account";
+  EXPECT_NE(share.find("profile_qr_svg_rml"), std::string::npos);
+  EXPECT_NE(share.find("settings.profile.share_hint"), std::string::npos);
+  EXPECT_NE(share.find("copy_profile_id()"), std::string::npos);
+  EXPECT_NE(share.find("share_profile()"), std::string::npos);
+  EXPECT_EQ(share.find("toggle_profile_qr()"), std::string::npos);
   const size_t d_copy = rml.find("copy_profile_id()", desktop);
   const size_t d_share = rml.find("share_profile()", d_copy);
   const size_t d_qr = rml.find("toggle_profile_qr()", d_share);

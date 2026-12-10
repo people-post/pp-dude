@@ -20,6 +20,13 @@
     <p class="chat-search-label" data-if="ai_sessions_query == ''">{{i18n:ai_drawer.search_placeholder}}</p>
   </div>
   <div class="sidebar-sessions ai-list-sessions root-scroll" id="ai-list-sessions" data-event-scroll="ai_sessions_scroll()">
+    <!-- The vault or the identity could not be opened (DEV/DESIGN-register-later.md § 1): the AI home's line, here too. -->
+    <div class="account-choice-box account-choice-failed" data-model="account" data-if="view == 'failed'">
+      <p class="account-choice-text">{{i18n:account.storage_not_ready}}</p>
+      <div class="sidebar-tip-actions row">
+        <button class="btn btn-secondary" type="button" data-event-click="account_retry()">{{i18n:account.retry}}</button>
+      </div>
+    </div>
     <!-- This device was taken off its account (DeviceRemovedNotice): the Chats list's card, here too, since the AI section
          is the desktop's Home; the same words and the same two buttons. -->
     <div class="sidebar-tip" data-if="device_removed_notice &amp;&amp; ai_sessions_query == '' &amp;&amp; !showing_archived_ai">

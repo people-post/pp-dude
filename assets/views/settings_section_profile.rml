@@ -61,6 +61,26 @@
             </span>
           </div>
         </div>
+        <!-- With an account (DEV/DESIGN-register-later.md § 3, the page a new account lands on): the QR code, one line on
+             what to do with it, Copy ID and Share. -->
+        <div class="group-card group-card--pad settings-phone-only me-profile-share"
+             data-if="profile_account_id != '' && profile_qr_svg_rml != ''">
+          <div class="me-invite-qr">
+            <svg class="me-invite-qr-code" viewBox="0 0 100 100" width="200" height="200"
+                 data-rml="profile_qr_svg_rml"></svg>
+          </div>
+          <p class="text muted settings-help group-foot">{{i18n:settings.profile.share_hint}}</p>
+          <div class="me-profile-actions me-profile-share-actions row">
+            <button class="btn btn-secondary btn-icon" type="button" data-event-click="copy_profile_id()">
+              <svg src="../icons/copy.svg" width="14" height="14" crop-to-content="true"></svg>
+              {{i18n:contacts.copy_id}}
+            </button>
+            <button class="btn btn-secondary btn-icon" type="button" data-event-click="share_profile()">
+              <svg src="../icons/share.svg" width="14" height="14" crop-to-content="true"></svg>
+              {{i18n:common.share}}
+            </button>
+          </div>
+        </div>
         <p class="text group-head settings-phone-only">{{i18n:settings.profile.card_group}}</p>
         <div class="group-card settings-phone-only">
           <!-- One read-only Status row: the status on one line and (with "Show advanced settings" on, as the Valid until row
@@ -126,6 +146,7 @@
             </span>
           </div>
         </div>
+        <p class="text muted settings-help group-foot settings-desktop-only" data-if="profile_account_id != ''">{{i18n:settings.profile.share_hint}}</p>
         <div class="me-profile-actions row">
           <button class="btn btn-secondary btn-icon settings-desktop-only" type="button" data-event-click="copy_profile_id()">
             <svg src="../icons/copy.svg" width="14" height="14" crop-to-content="true"></svg>

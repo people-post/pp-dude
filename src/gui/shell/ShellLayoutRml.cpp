@@ -640,13 +640,28 @@ std::string ShellLayoutRml::PinGate() const {
   out << "<p class=\"text shell-pin-gate-error\">{{pin_gate_error}}</p>";
   out << "<p class=\"text muted shell-pin-gate-note\" data-if=\"pin_gate_biometric_hint != ''\">"
          "{{pin_gate_biometric_hint}}</p>";
+  // The fork (DEV/DESIGN-register-later.md): over old data that cannot be opened, all three choices (each asks first,
+  // then clears it: Continue / Cancel); after "I already have an account", the phrase, linking and Back only.
   out << "<div class=\"shell-pin-gate-chooser\" data-if=\"pin_gate_identity_fork_mode\">";
-  out << "<button class=\"btn btn-primary\" data-event-click=\"pin_gate_identity_new()\">" << Tr("pin.identity_new")
-      << "</button>";
-  out << "<button class=\"btn btn-secondary\" data-event-click=\"pin_gate_identity_link()\">" << Tr("pin.identity_link")
-      << "</button>";
-  out << "<button class=\"btn btn-ghost\" data-event-click=\"pin_gate_identity_phrase()\">" << Tr("pin.identity_phrase")
-      << "</button>";
+  if (state_.pin_gate.fork_confirm) {
+    out << "<button class=\"btn btn-primary\" data-event-click=\"pin_gate_fork_confirm()\">" << Tr("common.continue")
+        << "</button>";
+    out << "<button class=\"btn btn-ghost\" data-event-click=\"pin_gate_cancel()\">" << Tr("common.cancel")
+        << "</button>";
+  } else {
+    if (!state_.pin_gate.fork_restore_only) {
+      out << "<button class=\"btn btn-primary\" data-event-click=\"pin_gate_identity_new()\">" << Tr("pin.identity_new")
+          << "</button>";
+    }
+    out << "<button class=\"btn " << (state_.pin_gate.fork_restore_only ? "btn-primary" : "btn-secondary")
+        << "\" data-event-click=\"pin_gate_identity_link()\">" << Tr("pin.identity_link") << "</button>";
+    out << "<button class=\"btn " << (state_.pin_gate.fork_restore_only ? "btn-secondary" : "btn-ghost")
+        << "\" data-event-click=\"pin_gate_identity_phrase()\">" << Tr("pin.identity_phrase") << "</button>";
+    if (state_.pin_gate.fork_restore_only) {
+      out << "<button class=\"btn btn-ghost\" data-event-click=\"pin_gate_identity_back()\">" << Tr("common.back")
+          << "</button>";
+    }
+  }
   out << "</div>";
   out << "<div class=\"shell-pin-gate-chooser\" data-if=\"pin_gate_chooser_mode\">";
   out << "<button class=\"btn btn-primary\" data-event-click=\"pin_gate_set_pin()\">" << Tr("pin.set_pin")
@@ -896,6 +911,9 @@ std::string ShellLayoutRml::ShellRoot() const {
          "shell-call-chrome-mount--bar\"></div>";
   out << "<div id=\"shell-call-ring-mount\" class=\"shell-call-chrome-mount shell-call-chrome-mount--ring\"></div>";
   out << "<div id=\"shell-pin-gate-mount\" class=\"shell-overlay-chrome-mount shell-overlay-chrome-mount--pin\"></div>";
+  // The "New account / I already have an account" sheet (AccountGate), under the name page it can lead to.
+  out << "<div id=\"shell-account-mount\" class=\"shell-overlay-chrome-mount "
+         "shell-overlay-chrome-mount--pin\"></div>";
   out << "<div id=\"shell-onboarding-mount\" class=\"shell-overlay-chrome-mount "
          "shell-overlay-chrome-mount--pin\"></div>";
   return out.str();

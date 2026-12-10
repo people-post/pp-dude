@@ -235,6 +235,15 @@ struct PinGateState {
   bool active = false;
   /** No vault yet: I'm new vs I already have an account. */
   bool identity_fork_mode = false;
+  /**
+   * The fork after "I already have an account" (DEV/DESIGN-register-later.md § 4): only the recovery phrase, linking
+   * and Back (no "New account").
+   */
+  bool fork_restore_only = false;
+  /** The fork over old data that cannot be opened (no vault, account files left): each choice resets first (§ 1). */
+  bool fork_leftover = false;
+  /** That fork's confirmation: the old data will be cleared — Continue / Cancel. */
+  bool fork_confirm = false;
   bool chooser_mode = false;
   bool create_mode = false;
   /**

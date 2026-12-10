@@ -8,7 +8,7 @@
 
 using namespace pbr;
 
-// The wizard is the name page only: it shows once, for an identity that is ready and not registered yet.
+// The new-account page is the name page only: for an identity that is ready and not registered yet.
 TEST(OnboardingRulesTest, StartsAtNameOnlyForAFreshUnregisteredIdentity) {
   EXPECT_EQ(OnboardingStartStep({.identity_ready = true}), OnboardingStep::Name);
 }
@@ -17,10 +17,9 @@ TEST(OnboardingRulesTest, ARegisteredAccountHasNoPageToAnswer) {
   EXPECT_EQ(OnboardingStartStep({.identity_ready = true, .registered = true}), OnboardingStep::None);
 }
 
-TEST(OnboardingRulesTest, NeverBeforeIdentityOrAfterCompletion) {
+TEST(OnboardingRulesTest, NeverBeforeTheIdentityIsReady) {
   EXPECT_EQ(OnboardingStartStep({.identity_ready = false}), OnboardingStep::None);
-  EXPECT_EQ(OnboardingStartStep({.identity_ready = true, .completed = true}), OnboardingStep::None);
-  EXPECT_EQ(OnboardingStartStep({.identity_ready = true, .registered = true, .completed = true}), OnboardingStep::None);
+  EXPECT_EQ(OnboardingStartStep({.identity_ready = false, .registered = true}), OnboardingStep::None);
 }
 
 TEST(OnboardingRulesTest, StepKeys) {

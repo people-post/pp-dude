@@ -366,6 +366,11 @@ settings_section_profile	{{profile_nickname}}
 settings_section_profile	{{i18n:settings.profile.id_row}}
 settings_section_profile	{{profile_account_id}}
 settings_section_profile	{{i18n:settings.profile.id_none}}
+settings_section_profile	{{i18n:settings.profile.share_hint}}
+settings_section_profile	data-event-click="copy_profile_id()"
+settings_section_profile	{{i18n:contacts.copy_id}}
+settings_section_profile	data-event-click="share_profile()"
+settings_section_profile	{{i18n:common.share}}
 settings_section_profile	{{i18n:settings.profile.registration_row}}
 settings_section_profile	{{profile_registration_status}}
 settings_section_profile	{{i18n:settings.profile.expires_row}}

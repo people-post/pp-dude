@@ -1,6 +1,8 @@
 #include <stdexcept>
 #include "gui/contacts/PeoplePickerController.h"
 
+#include "gui/AccountGate.h"
+
 #include "conversation/GroupPermissions.h"
 
 #include "conversation/types/ThreadRecordTypes.h"
@@ -258,6 +260,9 @@ bool PeoplePickerController::RegisterModel(ui::Context* context) {
 }
 
 void PeoplePickerController::OpenFree() {
+  if (!AccountAllows([this]() { OpenFree(); })) {
+    return; // a new group / message a contact needs an account (DEV/DESIGN-register-later.md § 2)
+  }
   Open(PeoplePickerMode::Free, {});
 }
 

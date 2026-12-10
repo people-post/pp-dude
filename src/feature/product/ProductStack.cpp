@@ -217,6 +217,14 @@ void ProductStack::OnShutdownRequested() {
 
 // --- The mesh's points: the session's mesh part --------------------------------------------------------------------
 
+void ProductStack::ApplyAccountNetworkGates(const bool registered) {
+  session_mesh_.SetMeshAllowed(registered);
+  inbox_held_for_account_.store(!registered);
+  if (MeshDeliveryOrchestrator* delivery = hub_ ? hub_->MeshMessagingOrNull() : nullptr) {
+    delivery->HoldInboxSync(!registered);
+  }
+}
+
 void ProductStack::BringUpMesh() {
   session_mesh_.ScheduleMeshBringUp();
 }

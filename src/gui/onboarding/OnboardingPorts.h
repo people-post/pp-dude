@@ -20,6 +20,10 @@ struct OnboardingPorts {
   std::function<void(bool completed)> set_completed;
   /** Mount the wizard markup into the shell overlay; an empty body clears it. */
   std::function<void(const std::string& body)> mount;
+  /** The account registered (after set_completed): the app goes on (AccountGate::OnRegistered). */
+  std::function<void()> on_registered;
+  /** "Back": the page closed with no account; the app stays as it was (AccountGate::CloseCard). */
+  std::function<void()> on_back;
 };
 
 } // namespace pbr

@@ -438,6 +438,16 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.BindEventCallback("pin_gate_identity_new", DataEvent<>([this]() { PinGateIdentityNew(); }));
     ctor.BindEventCallback("pin_gate_identity_link", DataEvent<>([this]() { PinGateIdentityLink(); }));
     ctor.BindEventCallback("pin_gate_identity_phrase", DataEvent<>([this]() { PinGateIdentityPhrase(); }));
+    ctor.BindEventCallback("pin_gate_identity_back", DataEvent<>([this]() {
+                             if (pin_gate_actions_.on_identity_back) {
+                               pin_gate_actions_.on_identity_back();
+                             }
+                           }));
+    ctor.BindEventCallback("pin_gate_fork_confirm", DataEvent<>([this]() {
+                             if (pin_gate_actions_.on_fork_confirm) {
+                               pin_gate_actions_.on_fork_confirm();
+                             }
+                           }));
     ctor.BindEventCallback("pin_gate_use_saved_copy", DataEvent<>([this]() { PinGateUseSavedCopy(); }));
     ctor.BindEventCallback("pin_gate_forgot_toggle", DataEvent<>([this]() { PinGateForgotToggle(); }));
     ctor.BindEventCallback("pin_gate_use_pin_instead", DataEvent<>([this]() { PinGateUsePinInstead(); }));

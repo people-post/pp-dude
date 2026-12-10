@@ -75,6 +75,8 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
       {"forward_progress", "views/forward_progress.rml"},
       {"forward_progress_wide", "views/forward_progress_wide.rml"},
       {"onboarding", "views/onboarding.rml"},
+      {"account_choice", "views/account_choice.rml"},
+      {"account_sheet", "views/account_sheet.rml"},
       {"emoji_picker", "views/emoji_picker.rml"},
       {"settings", "views/settings.rml"},
       {"settings_wide", "views/settings_wide.rml"},

@@ -1,4 +1,5 @@
 #include "gui/SettingsSecurityActions.h"
+#include "gui/AccountGate.h"
 
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/LinkHandshake.h"
@@ -129,6 +130,9 @@ void SettingsSecurityActions::CheckPin(const SecretText& pin, std::function<void
 }
 
 void SettingsSecurityActions::ChangePin() {
+  if (!AccountAllows([this]() { ChangePin(); })) {
+    return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
+  }
   EnsureUnlocked(Tr("settings.security.pin_setup_first"), [this]() {
     if (!commands_.change_pin || !commands_.verify_pin || !pin_prompt_.show_change) {
       host_.ReportFailure(AppError::Pin(Err::Pin::VaultUnavailable, "Vault unavailable"));
@@ -179,6 +183,9 @@ Roe<void> SettingsSecurityActions::RecordPinChanged(const SecretText& new_pin, c
 }
 
 void SettingsSecurityActions::RemovePin() {
+  if (!AccountAllows([this]() { RemovePin(); })) {
+    return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
+  }
   EnsureUnlocked(Tr("settings.security.pin_setup_first"), [this]() {
     if (host_.Store().Snapshot().profile_prefs.pin_is_default) {
       return;
@@ -214,6 +221,9 @@ void SettingsSecurityActions::RemovePin() {
 }
 
 void SettingsSecurityActions::ToggleBiometric() {
+  if (!AccountAllows([this]() { ToggleBiometric(); })) {
+    return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
+  }
   host_.PullFromView();
   SettingsUiState& state = host_.UiState();
   if (!state.security_biometric_shown) {
@@ -266,6 +276,9 @@ logging::Logger& LinkLog() {
 } // namespace
 
 void SettingsSecurityActions::LinkDevice(const bool scan) {
+  if (!AccountAllows([this, scan]() { LinkDevice(scan); })) {
+    return; // linking a device needs the account (and its card before the camera)
+  }
   LinkLog().info << "Link a new device pressed (" << (scan ? "scan" : "paste") << ")";
   EnsureUnlocked(Tr("settings.security.link_device.not_ready"), [this, scan]() {
     if (!commands_.link_offer_code || !commands_.seal_link_reply) {
@@ -437,6 +450,9 @@ void SettingsSecurityActions::ClearLinkReply() {
 }
 
 void SettingsSecurityActions::ShowRecoveryPhrase() {
+  if (!AccountAllows([this]() { ShowRecoveryPhrase(); })) {
+    return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
+  }
   if (!commands_.recovery_phrase) {
     host_.ReportFailure(Error("Messaging is not ready").WithUser(Tr("settings.security.recovery.not_ready")));
     return;
@@ -608,6 +624,9 @@ std::string AccountCopyFileName() {
 } // namespace
 
 void SettingsSecurityActions::SaveAccountCopy() {
+  if (!AccountAllows([this]() { SaveAccountCopy(); })) {
+    return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
+  }
   EnsureUnlocked(Tr("settings.security.copy.not_ready"), [this]() {
     AppRuntime::PostWorkerNormal([this]() {
       auto copy = commands_.export_account_copy ? commands_.export_account_copy()

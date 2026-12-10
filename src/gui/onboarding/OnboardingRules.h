@@ -4,7 +4,10 @@
 
 namespace pbr {
 
-/** First-run wizard after the PIN gate: the name page only. Pure rules (no RmlUi, no storage). */
+/**
+ * The new-account page: the name only (DEV/DESIGN-register-later.md § 3). It opens from the account card's "New
+ * account", never by itself after the unlock. Pure rules (no RmlUi, no storage).
+ */
 enum class OnboardingStep { None, Name };
 
 struct OnboardingFacts {
@@ -12,16 +15,15 @@ struct OnboardingFacts {
   bool identity_ready = false;
   /** Registered on the network (account set up). */
   bool registered = false;
-  /** The wizard was finished or skipped before. */
-  bool completed = false;
 };
 
 /**
- * Where the wizard starts, or None when it should not show: never before the identity is ready, never
- * again once finished or skipped; a registered account has nothing to ask (it goes straight into the app).
+ * Where the page starts, or None when it must not show: never before the identity is ready; a registered account has
+ * nothing to ask (and "New account" is refused for it). Whether setup was marked done before does not matter: an
+ * identity that is not registered may always make its account.
  */
 inline OnboardingStep OnboardingStartStep(const OnboardingFacts& facts) {
-  if (!facts.identity_ready || facts.completed || facts.registered) {
+  if (!facts.identity_ready || facts.registered) {
     return OnboardingStep::None;
   }
   return OnboardingStep::Name;

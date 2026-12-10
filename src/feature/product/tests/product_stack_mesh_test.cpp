@@ -9,6 +9,7 @@
 #include "core/runtime/AppLifecycle.h"
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "foundation/platform/PlatformOpenFile.h"
+#include "lib/storage/ProfileAccountFiles.h"
 #include "messaging/AttachmentPlatform.h"
 
 #include <algorithm>
@@ -354,6 +355,57 @@ TEST_F(ProductStackMeshTest, AHeldBringUpIsForgottenWithItsMessaging) {
   stack_->MeshPart().SetMeshAllowed(true);
   ASSERT_TRUE(RunUntil([] { return true; }));
   EXPECT_EQ(stack_->Mesh().Host(), nullptr) << "no profile open: nothing to bring up";
+}
+
+// DEV/DESIGN-register-later.md fact 2, on a real profile: what a fresh profile writes before its vault (the hub and the
+// session opened on it, not unlocked) is no account; once a vault is made and messaging ran, it is.
+TEST_F(ProductStackMeshTest, AFreshProfileOpenedBeforeItsVaultHoldsNoAccountFiles) {
+  stack_->MeshPart().SetMeshAllowed(false);
+  ASSERT_TRUE(secrets_.Initialize(dir_.string()));
+  stack_->BindSecrets(secrets_);
+  ASSERT_TRUE(stack_->OpenProfile(Settings(), dir_.string()));
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  EXPECT_FALSE(ProfileHasAccountFiles(ListProfileEntries(dir_.string()))) << "a fresh install goes straight in";
+
+  ASSERT_TRUE(secrets_.Unlock(SecretText("1234")));
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  EXPECT_TRUE(ProfileHasAccountFiles(ListProfileEntries(dir_.string())));
+  stack_->CloseProfile();
+}
+
+// The app's switch for an account's network (DEV/DESIGN-register-later.md, Kenneth 2026-12-10): an identity that is not
+// registered gets no mesh and its inbox polls held; registering (or a restore / link) releases both, the mesh once.
+TEST_F(ProductStackMeshTest, TheAccountNetworkGatesHoldTheMeshAndTheInboxUntilRegistered) {
+  stack_->AddParticipant(first_);
+  stack_->ApplyAccountNetworkGates(false); // before the profile opens, as Bootstrap / a reset does
+  OpenUnlocked();
+  stack_->ApplyAccountNetworkGates(false); // at messaging-ready: the identity is not registered
+  EXPECT_TRUE(stack_->InboxHeldForAccount());
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
+  const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
+  ASSERT_TRUE(RunUntil([&] { return std::chrono::steady_clock::now() >= until; }));
+  EXPECT_EQ(stack_->Mesh().Host(), nullptr);
+  EXPECT_FALSE(stack_->Hub().IsMeshReady());
+
+  stack_->ApplyAccountNetworkGates(true); // a new account registered
+  EXPECT_FALSE(stack_->InboxHeldForAccount());
+  ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); }));
+  const std::vector<std::string> points = log_.Take();
+  EXPECT_EQ(std::count(points.begin(), points.end(), "a:services"), 1);
+  stack_->CloseProfile();
+}
+
+// A registered account at start-up: the gates open before messaging-ready, the mesh comes up as before.
+TEST_F(ProductStackMeshTest, ARegisteredAccountAtStartUpBringsTheMeshUpAsBefore) {
+  stack_->ApplyAccountNetworkGates(true);
+  OpenUnlocked();
+  stack_->ApplyAccountNetworkGates(true);
+  EXPECT_FALSE(stack_->InboxHeldForAccount());
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
+  ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); }));
+  EXPECT_NE(stack_->Mesh().Host(), nullptr);
+  stack_->CloseProfile();
 }
 
 } // namespace

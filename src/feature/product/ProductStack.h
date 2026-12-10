@@ -14,6 +14,7 @@
 #include "feature/product/SessionParticipant.h"
 #include "live/hub/LiveDevice.h"
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -134,6 +135,14 @@ public:
    * borrow of it (what its reach reads, the prefetch, the ephemeral listen).
    */
   SessionMesh& MeshPart() { return session_mesh_; }
+  /**
+   * DEV/DESIGN-register-later.md: the network an account needs runs only for a registered identity — the mesh
+   * (SessionMesh::SetMeshAllowed) and the relay inbox polls (the orchestrator's HoldInboxSync). False holds both; true
+   * releases both (a held mesh comes up once). Before messaging-ready, and again when an account is made. Any thread.
+   */
+  void ApplyAccountNetworkGates(bool registered);
+  /** What ApplyAccountNetworkGates last told the inbox polls (true: held). */
+  bool InboxHeldForAccount() const { return inbox_held_for_account_.load(); }
   BroadcastParticipant& Broadcast() { return broadcast_; }
 
   /** Let the facade answer call questions about threads. */
@@ -185,6 +194,7 @@ private:
   BriefLlmTokenRenewal brief_llm_token_{runtimes_.relays};
   ProductMesh mesh_;
   SessionMesh session_mesh_;
+  std::atomic<bool> inbox_held_for_account_{false};
   /** The registered participants (non-owning), in registration order: calls, broadcast, then any added later. */
   mutable std::mutex participants_mu_;
   std::vector<SessionParticipant*> participants_;

@@ -9307,6 +9307,50 @@ input.checkbox {
   text-align: center;
 }
 
+/* No account yet (DEV/DESIGN-register-later.md § 2): the choice card in place of the Chats / Contacts list, and the
+   "storage not ready" line (also on the AI home). The tip's look (its own classes: the tips are counted apart); the
+   card's two buttons stack full width. */
+.account-choice-box {
+  margin: 4dp 16dp 8dp 16dp;
+  padding: 14dp 16dp 8dp 16dp;
+  border-radius: 14dp;
+  box-sizing: border-box;
+}
+
+.account-choice-text {
+  font-size: 15dp;
+  line-height: 21dp;
+  margin-bottom: 8dp;
+}
+
+.account-choice-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8dp;
+  padding-bottom: 8dp;
+}
+
+.account-choice-actions .btn {
+  width: 100%;
+}
+
+/* Nothing decided yet (the vault being opened): a spinner of its own class (the account-sync views count theirs). */
+.account-choice-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48dp 16dp;
+}
+
+.account-choice-spinner {
+  flex-shrink: 0;
+  width: 28dp;
+  height: 28dp;
+  border-width: 3dp;
+  border-radius: 17dp;
+  animation: 0.9s linear infinite sync-pending-spin;
+}
+
 /* An imported account's contacts have not come over yet (AccountSyncState): a spinner and one line, centred in the
    empty list. Shared by the Contacts page and the Chats list; the arc's colours are in the colour template. */
 @keyframes sync-pending-spin {

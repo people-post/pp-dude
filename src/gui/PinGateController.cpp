@@ -32,6 +32,8 @@ PinGateActionPorts MakePinGateActionPorts(PinGateController& controller) {
   ports.on_identity_new = [gate]() { gate->OnIdentityNew(); };
   ports.on_identity_link = [gate]() { gate->OnIdentityLink(); };
   ports.on_identity_phrase = [gate]() { gate->OnIdentityPhrase(); };
+  ports.on_identity_back = [gate]() { gate->OnIdentityBack(); };
+  ports.on_fork_confirm = [gate]() { gate->OnForkConfirm(); };
   ports.on_use_saved_copy = [gate]() { gate->OnUseSavedCopy(); };
   ports.on_scan_reply = [gate]() { gate->OnScanReply(); };
   ports.on_forgot_toggle = [gate]() { gate->OnForgotToggle(); };
@@ -201,6 +203,16 @@ void PinGateController::OnSubmitDeclined() {
 }
 
 void PinGateController::ShowError(const std::string& message) {
+  if (auto_completing_ && !pin_state_.active) {
+    // The silent first-run completion failed: no PIN page (there is no PIN to type). The app says its storage is not
+    // ready and offers Retry (RetryAutoComplete); the gate keeps waiting for it.
+    auto_complete_failed_ = true;
+    GateLog().warning << "First-run completion failed";
+    if (gate_complete_.on_auto_complete_failed) {
+      gate_complete_.on_auto_complete_failed(message);
+    }
+    return;
+  }
   if (!shell_pin_gate_.apply_pin_gate) {
     return;
   }
@@ -310,6 +322,9 @@ void PinGateController::OnUsePinInstead() {
 void PinGateController::Dismiss() {
   ForgetLinkOffer();
   scanning_ = false;
+  auto_completing_ = false;
+  auto_complete_failed_ = false;
+  pending_fork_choice_ = ForkChoice::None;
   ResetSettingsFlows();
   pin_state_ = {};
   link_flow_ = false;
@@ -322,7 +337,51 @@ void PinGateController::Dismiss() {
   }
 }
 
-void PinGateController::ShowIdentityFork() {
+void PinGateController::OnIdentityForkRequested(const bool restore_requested, const bool profile_has_account_files) {
+  if (restore_requested) {
+    GateLog().info << "Identity fork: restore only";
+    ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    return;
+  }
+  if (!profile_has_account_files) {
+    GateLog().info << "Identity fork: nothing here, the app opens with the default PIN";
+    AutoCompleteWithDefaultPin();
+    return;
+  }
+  GateLog().info << "Identity fork: old data without a vault";
+  ShowIdentityFork(IdentityForkMode::Leftover);
+}
+
+void PinGateController::AutoCompleteWithDefaultPin() {
+  ForgetLinkOffer();
+  scanning_ = false;
+  link_flow_ = false;
+  phrase_flow_ = false;
+  pending_link_default_pin_ = false;
+  pending_link_pin_.clear();
+  pending_fork_choice_ = ForkChoice::None;
+  ResetSettingsFlows();
+  const bool was_shown = pin_state_.active;
+  pin_state_ = {}; // no page: a fork that was up goes
+  auto_completing_ = true;
+  auto_complete_failed_ = false;
+  ApplyPinGate();
+  if (was_shown) {
+    Remount();
+  }
+  CompleteWithDefaultPin();
+}
+
+bool PinGateController::RetryAutoComplete() {
+  if (!auto_completing_ || !auto_complete_failed_) {
+    return false;
+  }
+  auto_complete_failed_ = false;
+  CompleteWithDefaultPin();
+  return true;
+}
+
+void PinGateController::ShowIdentityFork(const IdentityForkMode mode) {
   if (!shell_pin_gate_.apply_pin_gate) {
     return;
   }
@@ -332,12 +391,20 @@ void PinGateController::ShowIdentityFork() {
   phrase_flow_ = false;
   pending_link_default_pin_ = false;
   pending_link_pin_.clear();
+  pending_fork_choice_ = ForkChoice::None;
+  auto_completing_ = false;
+  auto_complete_failed_ = false;
+  fork_mode_ = mode;
   ResetSettingsFlows();
   pin_state_ = {};
   pin_state_.active = true;
   pin_state_.identity_fork_mode = true;
+  pin_state_.fork_restore_only = mode == IdentityForkMode::RestoreOnly;
+  pin_state_.fork_leftover = mode == IdentityForkMode::Leftover;
   pin_state_.title = Tr("pin.identity_fork_title").c_str();
-  pin_state_.message = Tr("pin.identity_fork_message").c_str();
+  pin_state_.message = (mode == IdentityForkMode::RestoreOnly ? Tr("pin.identity_fork_restore_message")
+                                                              : Tr("pin.identity_fork_leftover_message"))
+                           .c_str();
   NoteChoiceShown();
   ApplyPinGate();
   if (shell_pin_gate_.remount_pin_gate) {
@@ -591,29 +658,94 @@ void PinGateController::OnIdentityNew() {
   if (!shell_pin_gate_.apply_pin_gate) {
     return;
   }
-  if (!pin_state_.active || !pin_state_.identity_fork_mode || ChoiceTooSoon()) {
+  // The restore-only fork has no "New account" (DEV/DESIGN-register-later.md § 4).
+  if (!pin_state_.active || !pin_state_.identity_fork_mode || pin_state_.fork_confirm || pin_state_.fork_restore_only ||
+      ChoiceTooSoon()) {
     return;
   }
-  // A new account goes straight on with the app's default PIN, as "Just continue" did; the PIN can be set later in
-  // Me → Security. Nothing of an earlier link / phrase path may ride along.
-  link_flow_ = false;
-  phrase_flow_ = false;
-  CompleteWithDefaultPin();
+  ChooseOnFork(ForkChoice::New);
 }
 
 void PinGateController::OnIdentityLink() {
-  if (!pin_state_.active || !pin_state_.identity_fork_mode || ChoiceTooSoon()) {
+  if (!pin_state_.active || !pin_state_.identity_fork_mode || pin_state_.fork_confirm || ChoiceTooSoon()) {
     return;
   }
-  ShowLinkChooser();
+  ChooseOnFork(ForkChoice::Link);
 }
 
 void PinGateController::OnIdentityPhrase() {
-  if (!pin_state_.active || !pin_state_.identity_fork_mode || ChoiceTooSoon()) {
+  if (!pin_state_.active || !pin_state_.identity_fork_mode || pin_state_.fork_confirm || ChoiceTooSoon()) {
     return;
   }
-  phrase_flow_ = true;
-  ShowLinkChooser();
+  ChooseOnFork(ForkChoice::Phrase);
+}
+
+void PinGateController::ChooseOnFork(const ForkChoice choice) {
+  if (!pin_state_.fork_leftover) {
+    GoOnWithChoice(choice);
+    return;
+  }
+  // Old data that cannot be opened: it is cleared first, after a confirmation (a new identity never sits beside it).
+  pending_fork_choice_ = choice;
+  pin_state_.fork_confirm = true;
+  pin_state_.error = "";
+  pin_state_.message = Tr("pin.identity_fork_leftover_confirm").c_str();
+  NoteChoiceShown();
+  ApplyPinGate();
+  Remount();
+}
+
+void PinGateController::OnForkConfirm() {
+  if (!pin_state_.active || !pin_state_.identity_fork_mode || !pin_state_.fork_confirm ||
+      pending_fork_choice_ == ForkChoice::None || ChoiceTooSoon()) {
+    return;
+  }
+  const ForkChoice choice = std::exchange(pending_fork_choice_, ForkChoice::None);
+  if (gate_complete_.reset_leftover) {
+    if (auto reset = gate_complete_.reset_leftover(); !reset) {
+      GateLog().warning << "Clearing the old data failed: " << reset.error().message;
+      ShowIdentityFork(IdentityForkMode::Leftover);
+      pin_state_.error = UserFeedback::UserMessage(reset.error()).c_str();
+      ApplyPinGate();
+      DirtyPinFields();
+      return;
+    }
+  }
+  if (choice == ForkChoice::New && gate_complete_.on_leftover_new_account) {
+    gate_complete_.on_leftover_new_account();
+  }
+  GoOnWithChoice(choice);
+}
+
+void PinGateController::GoOnWithChoice(const ForkChoice choice) {
+  switch (choice) {
+    case ForkChoice::New:
+      // A new account goes on with the app's default PIN (the PIN can be set later in Me → Security); nothing of an
+      // earlier link / phrase path rides along.
+      AutoCompleteWithDefaultPin();
+      return;
+    case ForkChoice::Link:
+      phrase_flow_ = false;
+      ShowLinkChooser();
+      return;
+    case ForkChoice::Phrase:
+      phrase_flow_ = true;
+      ShowLinkChooser();
+      return;
+    case ForkChoice::None:
+      return;
+  }
+}
+
+void PinGateController::OnIdentityBack() {
+  if (!pin_state_.active || !pin_state_.identity_fork_mode || !pin_state_.fork_restore_only || ChoiceTooSoon()) {
+    return;
+  }
+  GateLog().info << "Restore fork: Back";
+  if (gate_complete_.cancel_restore) {
+    gate_complete_.cancel_restore();
+  }
+  AutoCompleteWithDefaultPin();
 }
 
 void PinGateController::OnUseSavedCopy() {
@@ -998,6 +1130,19 @@ void PinGateController::OnCancel() {
   }
   if (pin_state_.verify_mode || pin_state_.change_mode) {
     Dismiss(); // back to settings; a check still running is void
+    return;
+  }
+  if (pin_state_.identity_fork_mode && pin_state_.fork_confirm) {
+    ShowIdentityFork(fork_mode_); // the confirmation's Cancel: back to the fork, nothing cleared
+    return;
+  }
+  if (pin_state_.identity_fork_mode && pin_state_.fork_restore_only) {
+    // Escape / system back on the restore-only fork is its Back (the tap guard is not this key's).
+    GateLog().info << "Restore fork: Back (key)";
+    if (gate_complete_.cancel_restore) {
+      gate_complete_.cancel_restore();
+    }
+    AutoCompleteWithDefaultPin();
     return;
   }
   const bool cancellable =

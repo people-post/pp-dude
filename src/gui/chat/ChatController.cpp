@@ -12,6 +12,7 @@
 #include "feature/presenters/StrangerChat.h"
 #include "gui/chat/ChatController.h"
 #include "gui/RecoveryReminder.h"
+#include "gui/AccountGate.h"
 #include "gui/UpdateCard.h"
 #include "gui/chat/ApprovalCard.h"
 #include "gui/chat/AttachCardMenu.h"
@@ -2519,7 +2520,7 @@ bool ChatController::RecoveryReminderShows() {
   }
   const ProfilePreferences& prefs = Store().Snapshot().profile_prefs;
   RecoveryReminderInput in;
-  in.onboarding_completed = prefs.onboarding_completed;
+  in.registered = account_registered_;
   in.phrase_seen = prefs.recovery_phrase_seen;
   in.dismissals = prefs.recovery_reminder_dismissals;
   in.dismissed_ms = prefs.recovery_reminder_dismissed_ms;
@@ -2533,6 +2534,22 @@ bool ChatController::RecoveryReminderShows() {
     recovery_phrase_present_ = facade_->HasRecoveryPhrase(); // one vault read per session, yes or no
   }
   return recovery_phrase_present_.value_or(false);
+}
+
+void ChatController::SetAccountRegistered(const bool registered) {
+  if (account_registered_ == registered) {
+    return;
+  }
+  account_registered_ = registered;
+  const bool shows = RecoveryReminderShows();
+  if (shell_.recovery_reminder != shows) {
+    shell_.recovery_reminder = shows;
+    DataModelHost::Instance().Dirty("shell", "recovery_reminder");
+  }
+}
+
+bool ChatController::HasUnsentWork() const {
+  return !std::string(chat_.draft.c_str()).empty() || !drafts_.Empty() || agent_.HasPendingImage();
 }
 
 void ChatController::OnRecoveryReminderLater() {
@@ -2574,8 +2591,8 @@ bool ChatController::UpdateCardShows() {
     return false;
   }
   const std::optional<UpdateAdvice> advice = update_card_.advice();
-  // Never over the first-run sheets.
-  if (!advice || !Store().Snapshot().profile_prefs.onboarding_completed) {
+  // Everyone sees it, with an account or not (DEV/DESIGN-register-later.md § 5): an update must reach a new install.
+  if (!advice) {
     return false;
   }
   if (advice->held) {
@@ -7621,9 +7638,16 @@ void ChatController::WireMessagingBindings() {
   });
   const auto activate = [this](std::string thread_id) {
     DesktopWindowChrome::RaiseAndFocus();
-    if (!thread_id.empty()) {
-      OpenTappedThread(std::move(thread_id));
+    if (thread_id.empty()) {
+      return;
     }
+    // A chat's alert with no account here (DEV/DESIGN-register-later.md § 2: none should come): the account card, not
+    // a chat that cannot work. Only when known: a registered account's cold-start tap keeps its own timing.
+    if (AccountKnownMissing()) {
+      RequireAccount([this, thread_id]() { OpenTappedThread(thread_id); });
+      return;
+    }
+    OpenTappedThread(std::move(thread_id));
   };
   ILocalNotifier::Instance().SetActivationHandler(activate);
   // A message or call alert's tap waits for the message (or the missed call's summary) it announced to sync,
