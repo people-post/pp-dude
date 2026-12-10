@@ -214,6 +214,8 @@ struct DialogState {
   ui::String message;
   /** When non-empty, used as the primary button label instead of common.ok. */
   ui::String ok_label;
+  /** When non-empty, used as the cancel button label instead of common.cancel. */
+  ui::String cancel_label;
   bool show_cancel = false;
   /** The confirm button deletes / removes / resets something: shown in the danger colour on the phone. */
   bool destructive = false;

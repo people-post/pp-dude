@@ -46,6 +46,7 @@ class SettingsLanDiscoveryTest : public testing::Test {
 protected:
   void SetUp() override {
     ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+    LocalizationService::Instance().SetPreferredLanguage("en"); // another test may have left it in Chinese
     ui::SetRenderInterface(&render);
     ui::SetSystemInterface(&system);
     initialized = ui::Initialise();
@@ -57,6 +58,22 @@ protected:
       asked.push_back(enabled);
       return command_succeeds;
     };
+    commands.probe_local_network = [this](std::function<void(LocalNetworkAccess)> done) {
+      ++probes;
+      probe_done = std::move(done);
+    };
+    commands.open_app_settings = [this]() {
+      ++settings_opened;
+      return true;
+    };
+    ShellFeedbackPorts feedback;
+    feedback.show_confirm_labeled = [this](const std::string& title, const std::string& message,
+                                           std::function<void(bool)> on_result, const std::string& ok_label,
+                                           const std::string& cancel_label) {
+      dialogs.push_back({title, message, ok_label, cancel_label});
+      dialog_result = std::move(on_result);
+    };
+    settings.BindShellFeedback(feedback);
     settings.BindCommands(commands);
     ASSERT_TRUE(settings.RegisterModel(context));
     document = context->LoadDocumentFromMemory(
@@ -101,6 +118,23 @@ protected:
   bool initialized = false;
   bool command_succeeds = true;
   std::vector<bool> asked;
+  int probes = 0;
+  int settings_opened = 0;
+  std::function<void(LocalNetworkAccess)> probe_done;
+  struct Dialog {
+    std::string title, message, ok_label, cancel_label;
+  };
+  std::vector<Dialog> dialogs;
+  std::function<void(bool)> dialog_result;
+  /** The system's answer to the probe the last tap (or foreground) started. */
+  void Answer(const LocalNetworkAccess access) {
+    ASSERT_TRUE(probe_done);
+    auto done = std::move(probe_done);
+    probe_done = nullptr;
+    done(access);
+    context->Update();
+    host().PullFromView();
+  }
 };
 
 TEST_F(SettingsLanDiscoveryTest, WhileUnregisteredTheRowDoesNothingAndAsksNothing) {
@@ -121,6 +155,102 @@ TEST_F(SettingsLanDiscoveryTest, ASwitchThatCouldNotBeSavedStaysAsItWas) {
   command_succeeds = false;
   EXPECT_EQ(Tap(), "off");
   EXPECT_EQ(asked, (std::vector<bool>{true}));
+}
+
+TEST_F(SettingsLanDiscoveryTest, TurningItOnAsksTheSystemAndADeniedAnswerPutsItBackOffAndExplainsOnce) {
+  Page("yes", "off");
+  EXPECT_EQ(Tap(), "on");
+  EXPECT_EQ(probes, 1);
+  EXPECT_EQ(asked, (std::vector<bool>{true})) << "saved on and the gate opened as before";
+  Answer(LocalNetworkAccess::Denied);
+  EXPECT_EQ(host().UiState().lan_discovery, "off");
+  EXPECT_EQ(asked, (std::vector<bool>{true, false})) << "saved off, the gate closed";
+  ASSERT_EQ(dialogs.size(), 1u);
+  EXPECT_EQ(dialogs[0].title, "Local network access is off");
+  EXPECT_EQ(dialogs[0].message, "To connect directly on the same Wi-Fi, allow Local Network for PP in Settings.");
+  EXPECT_EQ(dialogs[0].ok_label, "Open Settings");
+  EXPECT_EQ(dialogs[0].cancel_label, "Not now");
+  EXPECT_EQ(settings_opened, 0);
+  dialog_result(true);
+  EXPECT_EQ(settings_opened, 1) << "Open Settings calls the platform once";
+}
+
+TEST_F(SettingsLanDiscoveryTest, NotNowOpensNothingAndTheNextAttemptExplainsAgain) {
+  Page("yes", "off");
+  Tap();
+  Answer(LocalNetworkAccess::Denied);
+  dialog_result(false);
+  EXPECT_EQ(settings_opened, 0);
+  EXPECT_EQ(Tap(), "on") << "the person tries again (iOS answers Denied at once, with no system alert)";
+  Answer(LocalNetworkAccess::Denied);
+  EXPECT_EQ(dialogs.size(), 2u);
+  EXPECT_EQ(host().UiState().lan_discovery, "off");
+}
+
+TEST_F(SettingsLanDiscoveryTest, AGrantedAnswerKeepsItOnWithNoDialog) {
+  Page("yes", "off");
+  Tap();
+  Answer(LocalNetworkAccess::Granted);
+  EXPECT_EQ(host().UiState().lan_discovery, "on");
+  EXPECT_TRUE(dialogs.empty());
+  EXPECT_EQ(asked, (std::vector<bool>{true}));
+}
+
+TEST_F(SettingsLanDiscoveryTest, AnUnknownAnswerKeepsItOnWithNoDialog) {
+  Page("yes", "off");
+  Tap();
+  Answer(LocalNetworkAccess::Unknown);
+  EXPECT_EQ(host().UiState().lan_discovery, "on");
+  EXPECT_TRUE(dialogs.empty());
+  EXPECT_EQ(asked, (std::vector<bool>{true}));
+}
+
+TEST_F(SettingsLanDiscoveryTest, ADeniedAnswerAfterTheSwitchWasTurnedOffMeanwhileDoesNothing) {
+  Page("yes", "off");
+  Tap(); // on, the probe is out
+  auto late = std::move(probe_done);
+  probe_done = nullptr;
+  Tap(); // off again before the system answered
+  late(LocalNetworkAccess::Denied);
+  EXPECT_TRUE(dialogs.empty());
+  EXPECT_EQ(asked, (std::vector<bool>{true, false}));
+}
+
+TEST_F(SettingsLanDiscoveryTest, BackInTheForegroundWithItOnADeniedAnswerTurnsItOffSilently) {
+  Page("yes", "on");
+  settings.OnForegrounded();
+  EXPECT_EQ(probes, 1);
+  Answer(LocalNetworkAccess::Denied);
+  EXPECT_EQ(host().UiState().lan_discovery, "off");
+  EXPECT_EQ(asked, (std::vector<bool>{false}));
+  EXPECT_TRUE(dialogs.empty()) << "silent: no dialog on a return to the app";
+}
+
+TEST_F(SettingsLanDiscoveryTest, BackInTheForegroundWithItOnAGrantedAnswerChangesNothingAndOffAsksNothing) {
+  Page("yes", "on");
+  settings.OnForegrounded();
+  Answer(LocalNetworkAccess::Granted);
+  EXPECT_EQ(host().UiState().lan_discovery, "on");
+  EXPECT_TRUE(asked.empty());
+  Page("yes", "off");
+  settings.OnForegrounded();
+  EXPECT_EQ(probes, 1) << "the switch is off: nothing is asked of the system (no alert out of nowhere)";
+}
+
+TEST_F(SettingsLanDiscoveryTest, WhileUnregisteredNoProbeRuns) {
+  Page("no", "off");
+  Tap();
+  EXPECT_EQ(probes, 0);
+}
+
+TEST(SettingsLanDiscoveryLocaleTest, TheDialogStringsAreInBothLanguages) {
+  ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+  LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
+  EXPECT_EQ(Tr("settings.network.lan_denied.title"), "本地网络权限没有打开");
+  EXPECT_EQ(Tr("settings.network.lan_denied.body"), "要在同一 Wi-Fi 下直接连接，请在系统设置里允许 PP 使用本地网络。");
+  EXPECT_EQ(Tr("settings.network.lan_denied.open"), "去设置");
+  EXPECT_EQ(Tr("settings.network.lan_denied.later"), "以后再说");
+  LocalizationService::Instance().SetPreferredLanguage("en");
 }
 
 TEST(SettingsLanDiscoveryViewTest, TheRowIsGreyedUntilThereIsAnAccount) {

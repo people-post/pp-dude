@@ -558,7 +558,8 @@ std::string ShellLayoutRml::Dialog() const {
   }
   const std::string ok_label =
       state_.dialog.ok_label.empty() ? Tr("common.ok") : std::string(state_.dialog.ok_label.c_str());
-  const std::string cancel_label = Tr("common.cancel");
+  const std::string cancel_label =
+      state_.dialog.cancel_label.empty() ? Tr("common.cancel") : std::string(state_.dialog.cancel_label.c_str());
   const bool stacked = state_.dialog.show_cancel && DialogButtonsStacked(cancel_label, ok_label);
   out << "<div class=\"shell-dialog shell-dialog--alert"
       << (state_.dialog.destructive ? " shell-dialog--destructive" : "") << "\">";

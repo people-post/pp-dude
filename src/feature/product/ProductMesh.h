@@ -218,6 +218,8 @@ public:
   bool LanDiscoveryAllowed() const { return lan_gate_.Allowed(); }
   /** Stops listening and announcing. Idempotent. */
   void StopLanDiscovery();
+  /** The gate's stop: the running discovery ends (logged once). */
+  void StopLanMdns();
 
   // --- The directory cache --------------------------------------------------------------------------------------
   /**
@@ -325,12 +327,7 @@ private:
                                   lan_mdns_->SetAdvertisement(peer_id, amp_udp_port, {});
                                 }
                               },
-                              [this]() {
-                                if (lan_mdns_) {
-                                  lan_mdns_->Stop();
-                                  lan_mdns_.reset();
-                                }
-                              }}};
+                              [this]() { StopLanMdns(); }}};
   /** The directory's mesh nodes, for the profile's lifetime (across mesh restarts). */
   std::unique_ptr<mesh::MeshDirectoryCache> directory_cache_;
   /** N032: this profile's verdicts on mesh nodes; replaced with the directory cache (a profile switch). */

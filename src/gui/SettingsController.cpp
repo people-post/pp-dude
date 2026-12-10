@@ -155,6 +155,7 @@ SettingsController::SettingsController() {
   foreground_listener_ = AppLifecycle::AddForegroundListener([this]() {
     RefreshBannerTip();
     RefreshNotificationTips();
+    OnForegrounded();
   });
   section_handlers_.push_back(std::make_unique<ProfileSettingsSection>());
   for (auto& section : CreateSettingsSections()) {
@@ -2606,6 +2607,55 @@ void SettingsController::ToggleLanDiscovery() {
   PullBindingsToUiState();
   MarkSectionDirty("profile", /*show_toast=*/false);
   DirtyAll();
+  if (enabled) {
+    CheckLocalNetworkAccess(/*explain=*/true); // the system's alert, the first time, comes from this check
+  } else {
+    ++lan_probe_generation_; // an answer still on its way is for a switch that is off now
+  }
+}
+
+void SettingsController::OnForegrounded() {
+  const bool stored_on =
+      commands_.session_store && Store().IsInitialized() && Store().Snapshot().profile_prefs.lan_discovery_enabled;
+  if (bindings_.lan_discovery == "on" || stored_on) {
+    CheckLocalNetworkAccess(/*explain=*/false);
+  }
+}
+
+void SettingsController::CheckLocalNetworkAccess(const bool explain) {
+  if (!commands_.probe_local_network) {
+    return;
+  }
+  const uint64_t generation = ++lan_probe_generation_;
+  commands_.probe_local_network([this, alive = alive_, generation, explain](const LocalNetworkAccess access) {
+    if (!*alive || generation != lan_probe_generation_ || access != LocalNetworkAccess::Denied) {
+      return; // Granted and Unknown leave the switch as it is
+    }
+    if (commands_.set_lan_discovery && !commands_.set_lan_discovery(false)) {
+      return; // not saved: the switch stays as it was (and says so honestly)
+    }
+    bindings_.lan_discovery = "off";
+    PullBindingsToUiState();
+    MarkSectionDirty("profile", /*show_toast=*/false);
+    DirtyAll();
+    if (explain) {
+      ExplainLocalNetworkOff();
+    }
+  });
+}
+
+void SettingsController::ExplainLocalNetworkOff() {
+  if (!shell_feedback_.show_confirm_labeled) {
+    return;
+  }
+  shell_feedback_.show_confirm_labeled(
+      Tr("settings.network.lan_denied.title"), Tr("settings.network.lan_denied.body"),
+      [this, alive = alive_](const bool open_settings) {
+        if (*alive && open_settings && commands_.open_app_settings) {
+          commands_.open_app_settings();
+        }
+      },
+      Tr("settings.network.lan_denied.open"), Tr("settings.network.lan_denied.later"));
 }
 
 void SettingsController::ToggleTransparency() {

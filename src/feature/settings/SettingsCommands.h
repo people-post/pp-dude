@@ -3,6 +3,7 @@
 #include "core/base/Secret.h"
 
 #include "foundation/i18n/LocalizationService.h"
+#include "foundation/platform/LocalNetworkAccess.h"
 #include "foundation/platform/PickedFileLease.h"
 #include "foundation/platform/ProfileIconImagePrep.h"
 #include "core/people/ProfileIdentityView.h"
@@ -72,6 +73,13 @@ struct SettingsCommands {
   /** The "connect directly on the same Wi-Fi" switch: saves the preference and opens or closes LAN discovery at once. */
   /** Saves the same-Wi-Fi switch and applies it; false when nothing was applied (the save failed, or turning it on without an account). */
   std::function<bool(bool enabled)> set_lan_discovery;
+  /**
+   * Asks the system whether PP may use the local network (iOS: its Local Network permission; the first ask raises the
+   * system alert); `done` once, on the UI thread. Unset: not asked. Elsewhere the answer is Granted.
+   */
+  std::function<void(std::function<void(LocalNetworkAccess)> done)> probe_local_network;
+  /** Opens PP's page in the system Settings; false when there is none. */
+  std::function<bool()> open_app_settings;
   std::function<void()> try_upnp_port_mapping;
   /** Wipe profile data and reinit hub/secrets — app owns that lifecycle. */
   std::function<Roe<void>()> reset_active_profile;

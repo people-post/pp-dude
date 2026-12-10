@@ -482,6 +482,9 @@ void ProductMesh::StartLanDiscovery(std::function<void(const mesh::LanMdnsDiscov
     lan_mdns_->SetOnDiscovered(std::move(on_peer));
     if (auto started = lan_mdns_->Start(); !started) {
       log().warning << "LAN mDNS discovery unavailable: " << started.error().message;
+      log().info << "LAN discovery failed to start";
+    } else {
+      log().info << "LAN discovery started";
     }
   });
 }
@@ -658,6 +661,14 @@ void ProductMesh::StopDirectoryCache() {
   directory_cache_.reset();
   std::lock_guard lock(reputation_mu_);
   node_reputation_ = std::make_shared<MeshNodeReputation>(); // the closed profile's stays on its disk
+}
+
+void ProductMesh::StopLanMdns() {
+  if (lan_mdns_) {
+    lan_mdns_->Stop();
+    lan_mdns_.reset();
+    log().info << "LAN discovery stopped";
+  }
 }
 
 void ProductMesh::StopLanDiscovery() {

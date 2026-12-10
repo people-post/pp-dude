@@ -1445,11 +1445,18 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
         return false;
       }
     }
+    log().info << "The same-Wi-Fi switch turned " << (enabled ? "on" : "off");
     if (product_) {
       product_->SetLanDiscoveryEnabled(enabled);
     }
     return true;
   };
+  // iOS asks the system for its Local Network permission (the switch falls back to off when it is refused); elsewhere
+  // the answer is always "granted".
+  settings_commands.probe_local_network = [](std::function<void(LocalNetworkAccess)> done) {
+    ProbeLocalNetworkAccess(std::move(done));
+  };
+  settings_commands.open_app_settings = []() { return OpenAppSettingsPage(); };
   settings_commands.set_backend_switch_pending = [&facade](const bool pending) {
     facade.SetBackendSwitchPending(pending);
   };
