@@ -55,7 +55,7 @@ Callbacks and listeners are **non-owning** (`weak_ptr`, raw under a documented p
 | App composition | `Application` / Hub | services, presenters ([RUNTIME_COMPOSITION](RUNTIME_COMPOSITION.md)) |
 | Profile session | `ProductStack` | the profile, the runtimes, the mesh, the hub, the participants (the hub's one listener is the session: a non-owning pointer it clears, with its participants' list, before they go) |
 | Calls | `CallStack` / UI path | SDL / SFU / ringtone |
-| Mesh | `PeerLinkManager` → link/mux → L4 slot | `ChannelSession` (A027) |
+| Mesh | `AmpRuntime` (its link table) → link/mux → L4 slot | `ChannelSession` (A027) |
 | Tests | gtest fixture | stores, then `remove_all` ([TEST_STRATEGY](../ops/TEST_STRATEGY.md#unit-test-conventions)) |
 
 ## Review checklist
@@ -99,7 +99,7 @@ When a parent must post work that captures raw `this` / `Impl*` onto IO (or anot
 |-------|--------|
 | Amp L4 coordinators (`CircuitRelayServer` / `CircuitClientCoordinator`, `MediaRelayServer` / `MediaRelayClientCoordinator`, `LiveLinkCoordinator`) | `PostIo` → `deferred`; circuit/media-relay also `lifetime` for ticks/handlers; call-media uses `weak_ptr` for ticks |
 | Amp protocols (`AmpPunchCoordinator`, `DialBackServer`, `AmpDhtProtocol`, `AmpDirectoryProtocol`) | Protocol-handler `Bind`; Invalidate on Stop |
-| Amp transports — conversations (`AmpDirectChatTransport`, `AmpChatHistoryTransport`, `AmpChatBlobTransport`) and broadcast (`AmpBroadcastTransport`, `AmpPeerAnnounceTransport`, in `BroadcastServices`) | Protocol-handler `Bind`; Invalidate on Stop |
+| Amp transports — conversations (`AmpDirectChatTransport`, `AmpChatHistoryTransport`, `AmpChatBlobTransport`) and broadcast (`AmpBroadcastTransport`, `AmpPeerAnnounceTransport`, in `BroadcastServices`) | Serve on a port (`MeshPort`; comms' `PeerPort`, broadcast's `BroadcastPort`); the inbound handler holds the transport weakly; Stop stops serving, and a rewire's detach does it too (the owner attaches the new wiring's port) |
 | `MeshConnectivity` / `CircuitRendezvousCoordinator` | OnRelayChosen (connectivity); reserve / park / repark cbs (rendezvous); `InvalidateAsyncOps` → `Invalidate` at mesh stop and Clear (a pending park answers `false` at once: its deadline was a timer on the stopping runtime) |
 | `AmpCircuitHopReach` | AbortPending Invalidates; EnsureViaCircuit / punch cbs check Alive |
 | `CallSessionManager` intents | `intents_self_` (dtor Invalidates): the posted answerer-kick retry and media restarts check Alive |
