@@ -111,7 +111,7 @@ public:
 private:
   struct Impl;
   std::shared_ptr<Impl> impl_;
-  std::unique_ptr<PortRequestServer> server_;
+  std::unique_ptr<pp::delivery::PeerRpcServer> server_;
   std::shared_ptr<pp::delivery::PeerPort> port_;
   bool started_ = false;
 };
