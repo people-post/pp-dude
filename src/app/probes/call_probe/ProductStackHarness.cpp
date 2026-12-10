@@ -39,6 +39,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <sstream>
 #include <thread>
@@ -468,15 +469,16 @@ Roe<void> ProductStackHarness::EnsurePeerCircuitPath(const std::string& peer_id)
   if (!stack_ || peer_id.empty()) {
     return Error("circuit path: missing stack/peer");
   }
-  // Async + PumpUntil: the completion lands on the UI mailbox.
-  std::optional<mesh::CircuitReachRoe> result;
-  mesh_connectivity_->TryEnsurePeerReachableAsync(peer_id,
-                                                  [&](mesh::CircuitReachRoe value) { result = std::move(value); });
-  if (!PumpUntil([&] { return result.has_value(); }, 30000)) {
+  // Async + PumpUntil: the completion lands on the UI mailbox. The mesh answers once, also after a timeout here (at its
+  // stop): the answer goes to shared state, never to this frame.
+  auto result = std::make_shared<std::optional<mesh::CircuitReachRoe>>();
+  mesh_connectivity_->TryEnsurePeerReachableAsync(
+      peer_id, [result](mesh::CircuitReachRoe value) { *result = std::move(value); });
+  if (!PumpUntil([&] { return result->has_value(); }, 30000)) {
     return Error("call-media circuit reach timed out");
   }
-  if (!*result) {
-    return Error(result->error().message);
+  if (!**result) {
+    return Error((*result)->error().message);
   }
   if (const auto guest = host_ ? host_->AmpGuest() : std::nullopt; guest && !guest->IsConnected(peer_id)) {
     return Error("circuit path: peer not connected after Ensure");
