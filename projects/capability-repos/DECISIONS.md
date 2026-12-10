@@ -973,3 +973,40 @@ app starts (CR005), then move the records plane, and realtime last.
 **Consequences:** Steps 1–3 improve pp-dude whether or not the repo is made (CS006 is accepted). Step 4 is where the
 second app's needs are decided; it can start before the cut. pp-dude's `broadcast` then builds on the new repo's
 live, media and delivery.
+
+## CR031 — The network layers: each repo gives the one above a small surface it owns
+
+**Date:** 2026-12-08  
+**Status:** accepted (Hongwei, 2026-12-08: "agreed, let's start first step of work"; the records repo's name,
+`pp-cpp-mesh-types`, agreed the same day). The shape, the five decisions, the rules, the pins and the work order:
+[NETWORK_LAYERS.md](NETWORK_LAYERS.md); the steps: [PHASES § P6](PHASES.md#p6--the-network-layers-cr031). Step 1 done
+(pp-cpp-common v1.8.0). Amended the same day (Hongwei): all of `mesh/types` moves to `pp-cpp-mesh-types`, not only the
+shared records, because core uses the mesh's configuration, multiaddr, load and executor types too. Amended 2026-12-09 (Hongwei):
+after step 4, core and pp-ledger go before pp-node, which moves its pins once (no copy step: pp-node takes the node
+services when it moves to core v3) — [NETWORK_LAYERS § Work order](NETWORK_LAYERS.md#work-order-bottom-up).
+
+**Context:** Three proposals — pp-cpp-amp #63 (what Amp gives a host), pp-cpp-mesh #30 (what the mesh gives a host),
+pp-cpp-core #39 (core without the mesh host or Amp) — agreed on narrowing each library's surface, and are not merged.
+Their review found what they missed: pp-ledger, pp-cpp-comms and more of pp-node use the escapes and pointers to be
+removed; pp-ledger runs on the node's Amp runtime through `MeshHost::Amp()`; core and mesh disagreed on the methods
+core needs; and the majors had no order across a graph where every layer pins Amp itself.
+
+**Decision:**
+- **Each repo gives the one above it a small surface it owns, and never passes on another repo's internals.**
+  pp-cpp-amp: a private conversation with one peer. pp-cpp-mesh: finding and reaching peers, node services, and one
+  **protocol port** comms and pp-ledger both use. A new **`pp-cpp-mesh-types`** holds all of `mesh/types` (no sockets).
+  pp-cpp-core: the person's world with no mesh and no Amp. Node services move into pp-node's library.
+- **Rules:** the app owns the version set (CR012) and each library's CI builds against the apps' tested set; a public
+  header shows its own surface plus the promised surface of the layer directly below; majors land bottom up as a
+  release train; a library keeps a maintenance branch for any major a supported app release still pins.
+- **The work goes bottom up, one repo finished before the next** (nine steps), source-compatible until the two majors
+  at the end; every set in between builds (since 2026-12-09 core and pp-ledger go before pp-node, see above).
+
+**Rationale:** Fewer pins moving at once: a phone-book change moves only the repos that talk about peers; an Amp
+major forces a mesh major only when Amp's promised surface changes; core drops two pins. Finishing one repo at a time
+keeps each version set buildable and each app's bumps to one per pin.
+
+**Alternatives rejected:** Merge the three proposals as they were (they missed pp-ledger, comms and the order of the
+majors); records as a second target in pp-cpp-common (no new pin, but it moves the most widely shared pin for every
+phone-book change); keep node services in core behind a special `PpCoreNode` build (pp-dude already pins pp-node's
+library).

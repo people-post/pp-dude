@@ -231,3 +231,169 @@ The two-axis model ([CR029](DECISIONS.md#cr029--two-axes-audience-layers-and-pla
       posts and broadcast on it. When posts need announcements.
 
 Calls can leave once moves 2–5 are done.
+
+## P6 — The network layers (CR031)
+
+The shape, rules and pins: [NETWORK_LAYERS.md](NETWORK_LAYERS.md). Bottom up, one repo finished (a tag) before the
+next; steps 1–8 are source-compatible, step 9 is the two majors.
+
+- [x] **Step 1, pp-cpp-common:** `PublicAddress` (`common/net/PublicAddress.h`, `pp::common::net`), moved from
+      pp-cpp-mesh with the same rules; every range tested at its edges — people-post/pp-cpp-common#39 and #40;
+      **v1.8.0** (2026-12-08). Nothing above bumps for it until steps 4 and 6.
+- [x] **Step 2, pp-cpp-mesh-types:** the repo ([created](https://github.com/people-post/pp-cpp-mesh-types) 2026-12-08,
+      public) with all of `pp_mesh_types` from pp-cpp-mesh v11.0.0, unchanged (headers `mesh/types/…`, names
+      `pp::mesh::`; `PublicAddress.h` forwards to common v1.8.0) — people-post/pp-cpp-mesh-types#1; **v1.0.0**
+      (2026-12-08); its repo files (agent guide, CODEOWNERS, release notes) in #2; protected and set up as its siblings.
+- [x] **Step 3, pp-cpp-amp:** pp-cpp-amp #63 steps 1–4 (the surface marked; `RemoteIdentity`, `BindChannel` on a
+      handle, `ChannelState`, admission, counts, disclosure; one coded result; the budgets); v7.x. Four PRs, one tag
+      (v7.1.0):
+  - [x] 3a, the surface marked: `docs/HOST_API.md` (23 supported headers, 2 testing, 27 internal) —
+        people-post/pp-cpp-amp#64
+  - [x] 3b, the replacements on `MeshRuntime` (`BindChannel` / `GetChannelState` / `RemoteIdentity` by link handle;
+        admission, counts, disclosure; `SetAcceptInbound`, `DatagramStats`) — people-post/pp-cpp-amp#65
+  - [x] 3c, one coded result for open (`AwaitChannelOpen`), send (`ChannelSession::Send`) and end (`ChannelEnd`), a
+        burst dial's code, and one `CodedFailure` (pp-cpp-common's; Amp's common pin v1.2.1 → v1.8.0) —
+        people-post/pp-cpp-amp#66
+  - [x] 3d, the budgets (A-ADV-01/05/07) in `PeerLinkConfig::budgets`, built but off by default until the mesh's
+        role presets (step 4): strangers per source and per association before a handshake, a peer's opens, a
+        peer's rekeys (held, not refused); `MeshRuntime::BudgetStats` — people-post/pp-cpp-amp#67
+  - [x] v7.1.0: the version bump (people-post/pp-cpp-amp#68) and the tag, on its merge `1e0754e` (2026-12-09)
+- [x] **Step 3e, pp-cpp-amp v7.2.0** (found at step 4, [NETWORK_LAYERS § Decided at step 4](NETWORK_LAYERS.md#decided-at-step-4-what-amp-opens-and-where-the-gaps-are-fixed)):
+      Amp's port (a protocol on a link), the driver (the mesh's pump thread moves down), and the missing verbs the
+      mesh's relays and host reach past the surface for; `HOST_API.md` first.
+  - [x] The plan in `HOST_API.md` — people-post/pp-cpp-amp#69
+  - [x] The verbs (open on a link, `SetPolicy`, `RefusedNoHandler`, reset on timeout, `LinksOfPeer`, `VerifyLink`,
+        `NowMs`, the RTT observer, the accept cap, `LinkErr`) — people-post/pp-cpp-amp#70
+  - [x] The driver (`AmpDriver`; the mesh's pump thread moves down) — people-post/pp-cpp-amp#71
+  - [x] Amp's port (`ProtocolPort`: a protocol on a link; `PortOpenErr` sorts the dial's reasons into what a caller
+        does; `CountOpenChannelsByProtocol`) — people-post/pp-cpp-amp#72
+  - [x] v7.2.0: the bump (people-post/pp-cpp-amp#73) and the tag on its merge `a330f84` (2026-12-09; a timing test
+        flaked on the shared Mac runner and passed on rerun; made robust in #74)
+  - [x] v7.3.0 (found at step 4): the peer-connected listener (#75), NAT primers (#76), `MeshRuntime` → `AmpRuntime`
+        (#77: the class keeps the old name until v8 so forward declarations build; `AmpRuntime` aliases it), burst
+        options (#78); the bump #79, the tag on `7672ba5` (2026-12-09)
+  - [x] v7.4.0 (found at step 4): `CheckSocket`, the UDP socket's health in Amp (#80); Amp's own lab — the shared
+        machinery (namespaces, NATs, the runner, the nightly issues), A3 primers, A5 socket check (#81); the bump #82,
+        the tag on `48903aa`. A1, A2, A4, A6, A7 after mesh v11.1.0
+  - [x] v7.5.0 (found at 4c-4's lab, L4): Amp's port opens on a direct link over a relayed one under the key
+        (people-post/pp-cpp-amp#83); the bump #85, the tag on `27405c8` (2026-12-09). Its TUNING note on a
+        handshake's plain datagrams corrected in #84
+- [x] **Step 4, pp-cpp-mesh:** links mesh-types and common's `PublicAddress`; the protocol port; the host methods
+      (pp-cpp-mesh #30's, plus `RegisterEndpoint`, the wire version and what pp-node reads); role presets; off Amp's
+      escapes itself; v11.x.
+  - [x] 4a, the vocabulary from pp-cpp-mesh-types v1.0.0; pins pp-cpp-common v1.8.0, pp-cpp-amp v7.1.0 —
+        people-post/pp-cpp-mesh#31
+  - [x] 4b, the host methods (additive; no Amp change) — people-post/pp-cpp-mesh#32
+  - [x] 4c, the mesh's port (reach, then Amp's) and the mesh off Amp's escapes (needs 3e): 4c-1 the pin (Amp v7.2.0)
+        and the mechanical moves (people-post/pp-cpp-mesh#34); the punch fix and Amp v7.3.0 (#35); 4c-2 `AmpDriver`,
+        the host and reachability on the runtime (#37); 4c-3 the relays and the DHT client on the new verbs (#38); the
+        socket's health on Amp's `CheckSocket`, the lab on Amp's machinery (#39) — all merged. 4c-4 the mesh's port
+        (`MeshPort`) and the `AmpRuntime` name (people-post/pp-cpp-mesh#40, on Amp v7.5.0) — merged. Left on
+        Amp's internals after them: one circuit-relay fallback (`WithLiveLink` when the identity has no peer id) and the
+        forward declarations of `MeshRuntime` — both go at v8/v12.
+  - [ ] The mesh's lab ([NETWORK_LAYERS § The mesh's own lab](NETWORK_LAYERS.md#the-meshs-own-lab-decided-at-step-4-hongwei-2026-12-09)):
+        the lab node (people-post/pp-cpp-mesh#33), the container, L1–L3 and a nightly run (#36), the machinery moved to
+        Amp's lab (#39), L4 (the port: relayed, then direct; #40), then L5–L6; green to tag (soft, nightly). Its first find, the punch's NAT port race, fixed: pp-cpp-amp v7.3.0 + pp-cpp-mesh#35
+  - [x] 4d, the role presets (phone, desktop, serving node): the link table and the budgets
+        ([NETWORK_LAYERS § The role presets](NETWORK_LAYERS.md#the-role-presets-decided-at-step-4d-hongwei-2026-12-09);
+        people-post/pp-cpp-mesh#41)
+  - [x] v11.1.0: the bump (people-post/pp-cpp-mesh#42) and the tag on its merge `ef818be` (2026-12-09); lab L1–L4
+        green on its tree
+- [x] **Step 5, pp-cpp-core:** people-post/pp-cpp-core#40, tagged v3.0.0 on `460df41` (2026-12-09); node services removed (pp-node takes them at step 7), `people_peers` on mesh-types,
+      `PublicAddress` from common, the Amp and mesh pins dropped; v3.0.0. (Reordered 2026-12-09, Hongwei: lower layers
+      first, pp-node once — [NETWORK_LAYERS § Work order](NETWORK_LAYERS.md#work-order-bottom-up).)
+- [x] **Step 6, pp-ledger:** `AmpHost` becomes the port (hosted, or its own Amp node); what a hosted ledger is handed
+      (a port, the lane, dial registration, a count); how its RPC uses channels; pins Amp v7.5; off Amp's escapes; a
+      library major. Designed and agreed 2026-12-09 ([NETWORK_LAYERS § Decided at step 6](NETWORK_LAYERS.md#decided-at-step-6-what-a-hosted-ledger-is-handed-hongwei-2026-12-09)):
+  - [x] pp-cpp-amp v7.6: `AmpGuest`, `AmpRuntime::Guest()` (people-post/pp-cpp-amp#86; the bump #87, tag on `f5321f2`)
+  - [x] pp-cpp-mesh v11.2: `MeshHost::AmpGuest()`; the serving node's open budget 2048 per peer a second
+        (people-post/pp-cpp-mesh#43, tag on `58aa10a`; lab L1–L4 green)
+  - [x] pp-ledger's library v2.0.0 on a guest (hosted and standalone); ports for serve and open; pins Amp v7.6 and
+        common v1.8.0 (people-post/pp-ledger#199, `lib-v2.0.0` on `2fe9660`)
+- [x] **Step 7, pp-node, once:** 7a the pin move (core v3, mesh v11.2, Amp v7.6, pp-ledger lib-v2), the node services
+      in `pp_node_hosting`, `LedgerRole` on the guest (people-post/pp-node#48); 7b `NodeMetrics` on the snapshot (new
+      `pp_node_role`, `pp_amp_budget_refusals_total`) and 7c `main`, `RelayService`, `NodeMeshPublish`, the probe
+      and load tools off the pointers and escapes (#49); `lib-v1.6.0` on `378d701` (2026-12-09)
+- [x] **Step 8, pp-cpp-comms, then pp-dude:** onto the port and the host methods; each bumps its pins once. Direction
+      agreed 2026-12-09 (Hongwei): what the survey found missing is logic sitting too high, not verbs — path
+      mechanics (choosing, holding, upgrading, migrating a call's links; opens on a link; standby) move down into
+      the mesh as a live-path service (comms keeps path policy and the call); Amp applies a per-class policy on a
+      served port (control and media on one protocol id, no wire change); the lane's turn budget follows the role,
+      with a slow-turn observer; peer lookup through reach; directory listing a host method. The audio freeze is not
+      a constraint here. Designed and agreed 2026-12-09 ([NETWORK_LAYERS § Decided at step 8](NETWORK_LAYERS.md#decided-at-step-8-a-calls-paths-belong-to-the-mesh-hongwei-2026-12-09)):
+  - [x] pp-cpp-amp v7.7: a class's policy on a port (`Port(id, policies by class)`, `PortChannel::cls`, `Open` with
+        a class) — people-post/pp-cpp-amp#88, the bump #89, tag on `c32849f`
+  - [x] pp-cpp-mesh v11.3: the host methods (`DhtNodes`, `ListDirectoryNodes`, `SetDirectoryNodesProvider`,
+        `AddSlowTurnObserver`; DHT lookup in reach and `Warm`), `MeshPort` by link and class, the turn budget by role,
+        `MeshTuning` over the presets — people-post/pp-cpp-mesh#44, tag on `5a25c69`
+  - [x] pp-cpp-mesh v11.4: the live paths (from comms' `LiveLinkCoordinator`, with its mechanics tests), lab L5 —
+        people-post/pp-cpp-mesh#45, tag on `6c95430` (wire pinned byte for byte, relay-only fixed, L5 max media gap
+        21 ms)
+  - [x] pp-cpp-comms v0.3.0: pins, its own mesh and Amp modules (copies of pp-node's, checked), the call on the live
+        paths (`LivePairLegs` on `LivePathSet`; `LiveLinkCoordinator` deleted, ~2900 lines), off the pointers but the
+        status bar's three reads (after Amp v7.7.1 makes `CountLinks` lock-free, `OperatorSnapshot` serves them) —
+        people-post/pp-cpp-comms#5, tag `v0.3.0` on `81afb44` (the relay-only answerer gap closed)
+  - [x] pp-dude: the pin move with `hosting`, the probe on `LivePairLegs`, the wiring tests and `NODE_METRICS.md` —
+        people-post/pp-dude#985 (merged); the role, the turn budget by preset, `ProductMesh` / `SessionMesh` on the
+        host's methods — people-post/pp-dude#987 (merged);
+        from comms v0.3.0: the call probe on `LivePairLegs`, `send_path_io_lock_wiring_test` on `LivePairLegs.cpp`,
+        its own `PpCppAmp` / `PpCppMesh`, the inbound `peer_key` now the authenticated PeerId pp-dude's
+      pin move also: its loop over pp-node's library folders gains `hosting`; `docs/contracts/NODE_METRICS.md` gains
+      `pp_node_role` and `pp_amp_budget_refusals_total` (pp-node 7b) and its "Code:" line names pp-node's
+      `src/app/NodeMetrics.*`.
+- [ ] **Cleanups found on the way** (listed 2026-12-09, Hongwei agreed):
+  - [x] Every callback answers once: `MeshHost::ListDirectoryNodes` and `MeshConnectivity::LookUpPeer` answer a
+        stopped or cancelled code instead of dropping a queued request; also the DHT's `FindPeer` and `LivePaths`
+        (mesh v11.4.1, people-post/pp-cpp-mesh#46). Left: `SignalingPunchBurstAsync`, `RegisterPeerListenMultiaddrs`'
+        `on_registered`, `TryEnsurePeerReachableAsync`
+  - [x] Amp: link-state reads off the lane no longer wait for the turn (published views, a try-lock between turns,
+        `CountLinks` lock-free); a link drop tells sessions bound before their OPEN (v7.7.1, people-post/pp-cpp-amp#90).
+        A guest does not turn link-state publishing on: a host whose guests read off the lane does (Hongwei
+        2026-12-09)
+  - [x] The role said, not inferred: pp-node sets `ServingNode` (people-post/pp-node#50); the mesh logs when serving
+        overrides a role asked for — a warning for a phone, info for a desktop (v11.4.1)
+  - [x] Mesh leftovers marked for v12: `AcceptedConnectionsFor` (no caller since Amp derives the accept cap),
+        `MakeProductAmpLinkConfig` / `AmpLinkTable` (mesh patch, comments only)
+  - [ ] pp-ledger: the client keeps "not sent" by the `PortOpenErr` code, not the message text; the standalone node
+        runs the same budgets as a hosted one (its next release)
+  - [ ] One `MeshLimits` (table, budgets, turn budget, the live paths' timers) as preset and override, before pp-node
+        exposes its config keys
+  - [x] The live paths carry the product's protocol (seam 1): `LivePaths::Options::protocol` (`LivePathProtocol`: id
+        and policies by class), the call's by default — mesh v11.5.0, people-post/pp-cpp-mesh#47, tag on `f8cb3a5`;
+        comms passes its own at its next pin move
+  - [x] One request/reply and serve helper on comms' `PeerPort` (after the cut lands): comms' chat, account card,
+        history and blob transports each write their own round trip and serve-with-inbound-policy code, and
+        pp-dude's broadcast keeps two helpers for the same (`PortRoundTrip`, `PortRequestServer`); no wire change —
+        comms `PeerRpc` (`AskPeer`, `AskPeerAndWait`, `PeerRpcServer`), people-post/pp-cpp-comms#11 v0.5.0 (the
+        relay calls too); broadcast on it, #989 (`PortRequestServer` gone, `PortRoundTrip` maps its texts)
+  - [ ] A sweep, no behaviour change: "pp-browser" in mesh and Amp comments and docs (54 and 25 files), Amp tests'
+        `pbr::test`; one release-PR habit (bump in the feature PR, or a separate one) across the libraries
+- [x] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
+      once, bottom up.
+  - Order agreed 2026-12-09 ([NETWORK_LAYERS § Decided at step 9](NETWORK_LAYERS.md#decided-at-step-9-the-majors-order-hongwei-2026-12-09)):
+  - Hard cut (amended 2026-12-09, Hongwei): no additive releases between.
+  - [x] 9.1 pp-cpp-amp v8.0 (people-post/pp-cpp-amp#91 grows into it: the type moves, the removals, the pimpl,
+        `OpenChannel`'s link rule, budgets on by default) — v8.0.0; v8.0.1 (people-post/pp-cpp-amp#92): a runtime
+        being destroyed drops what is posted to it (pp-cpp-mesh#48's macOS crash)
+  - [x] 9.1b pp-cpp-mesh-types v2.0 (`MeshLimits` in; `capacity.links` out) and pp-cpp-core v4.0 (`mesh.limits` in
+        config; the old key read with a warning) — people-post/pp-cpp-mesh-types#3 v2.0.0,
+        people-post/pp-cpp-core#41 v4.0.0
+  - [x] 9.2 pp-cpp-mesh v12.0 on Amp v8 (off the escapes, the v12 gaps and reach modes, the pointers and
+        `IChatPeerLinks` internal) — people-post/pp-cpp-mesh#48 v12.0.0
+  - [x] 9.3 pp-ledger on Amp v8 (+ its `PortOpenErr` and standalone-budget cleanups) — people-post/pp-ledger#200
+        lib-v2.1.0
+  - [x] 9.4 pp-cpp-comms on mesh v12 (the transports onto `MeshPort`) — people-post/pp-cpp-comms#10 v0.4.0
+  - [x] 9.5 pp-node `lib-v2.0` on mesh v12 (`RelayEndpoint` on Amp's port from the mesh's guest view: it only
+        answers, so no reach layer) — people-post/pp-node#52 lib-v2.0.0
+  - [x] 9.6 pp-dude on all of them (broadcast onto comms' `PeerPort`, the probe) — #988
+  - [x] Mesh v12: every `MeshPort` open answers with the link's kind (one answer type); chat, history, blob, relay
+        watch and broadcast transports on `MeshPort` (no second way to open a protocol to a peer); `AmpPunch()` and
+        `AttachAmpStack` decided (the latter to the testing header); a host method to turn link-state publishing on
+        (pp-dude's `ProductMesh` still calls `Amp()->Runtime().PublishLinkState()`); the probe harness's
+        `EnsureAssociation`, `AbortInflightDial`, `MarkHot` and its DHT lookup returning the record
+  - [x] Mesh v12: a host method for a DHT lookup (pp-node's lab-only `PP_NODE_LAB_DHT_FIND` still reads `AmpDht()`
+        for `FindPeer`), or that lab step drops it
+  - [x] Amp v8: one rule for the link an open by key takes — `OpenChannel` takes the port's (a direct link over a
+        relayed one, v7.5), not the key's own link first (#235)
+        ([NETWORK_LAYERS § By key and by handle](NETWORK_LAYERS.md#by-key-and-by-handle-hongwei-2026-12-09))
+
