@@ -1,6 +1,7 @@
 #pragma once
 
 #include "delivery/PeerPort.h"
+#include "delivery/PeerRpc.h"
 
 #include "amp/L3/ChannelPolicy.h"
 #include "amp/link/ProtocolPort.h"
@@ -11,7 +12,6 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -51,42 +51,25 @@ struct PortRoundTripErrors {
 };
 
 /**
- * Open `port` to `peer_id` (full reach, once `PortCanReach`), send `request`, and hand back the first frame the peer
- * answers with; `done` once, within `timeout`: on the io lane (or at once on the caller for a request that never left:
- * no port, a peer the port cannot reach). The channel closes with the answer.
+ * Ask `peer_id` on `port` (comms' AskPeer, full reach, once `PortCanReach`) with `request`, and hand back the first frame
+ * the peer answers with, or `errors`' text for why there is none; `done` once, within `timeout`: on the io lane (or at
+ * once on the caller for a request that never left: no port, a peer the port cannot reach).
  */
 void PortRoundTrip(const std::shared_ptr<pp::delivery::PeerPort>& port, const std::string& peer_id,
                    std::vector<uint8_t> request, std::chrono::milliseconds timeout, const PortRoundTripErrors& errors,
                    std::function<void(Roe<std::vector<uint8_t>>)> done);
 
+/** The reply to `request` from `remote_peer_id` (the link's authenticated PeerId); none: the channel just closes. */
+using BroadcastRpcAnswer =
+    std::function<std::optional<std::vector<uint8_t>>(std::vector<uint8_t> request, const std::string& remote_peer_id)>;
+
 /**
- * Serves one protocol on a port: each peer's request channel is bound with `BroadcastRpcInboundPolicy`, its one
- * request frame handed to `answer` on the worker (none: inline on the io lane), and what `answer` returns sent back
- * on the lane; the channel closes after the reply (or with none). Serving stops at Stop, at Attach of another port,
- * and with the port's wiring (a rewire detaches a mesh port: Attach the new wiring's).
+ * A server of one broadcast protocol (comms' PeerRpcServer): each peer's request channel is bound with
+ * `BroadcastRpcInboundPolicy`, its one request frame handed to `answer` on the worker (none: inline on the io lane), and
+ * what `answer` returns sent back; the channel closes after the reply (or with none). Attach a port to serve it; a
+ * rewire detaches a mesh port: Attach the new wiring's.
  */
-class PortRequestServer {
-public:
-  using WorkerPost = std::function<void(std::function<void()>)>;
-  /** The reply to `request` from `remote_peer_id` (the link's authenticated PeerId); none: the channel just closes. */
-  using Answer = std::function<std::optional<std::vector<uint8_t>>(std::vector<uint8_t> request,
-                                                                   const std::string& remote_peer_id)>;
-
-  PortRequestServer(Answer answer, WorkerPost post_worker);
-  ~PortRequestServer();
-  PortRequestServer(const PortRequestServer&) = delete;
-  PortRequestServer& operator=(const PortRequestServer&) = delete;
-
-  /** Serve on `port` from now on (the previous one stops serving). False when it does not serve (null, detached). */
-  bool Attach(std::shared_ptr<pp::delivery::PeerPort> port);
-  /** Stop serving; requests already handed to the worker are answered no more. Idempotent. */
-  void Stop();
-
-private:
-  struct State;
-  std::shared_ptr<State> state_;
-  mutable std::mutex mu_;
-  std::shared_ptr<pp::delivery::PeerPort> port_; // mu_
-};
+std::unique_ptr<pp::delivery::PeerRpcServer> BroadcastRpcServer(BroadcastRpcAnswer answer,
+                                                                pp::delivery::PeerRpcServer::WorkerPost post_worker);
 
 } // namespace pbr

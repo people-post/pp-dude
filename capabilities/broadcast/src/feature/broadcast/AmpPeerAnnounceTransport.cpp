@@ -131,7 +131,7 @@ AmpPeerAnnounceTransport::AmpPeerAnnounceTransport(std::shared_ptr<pp::delivery:
   impl_->resolve_key = std::move(resolve_key);
   impl_->port = std::move(port);
   std::weak_ptr<Impl> weak = impl_;
-  server_ = std::make_unique<PortRequestServer>(
+  server_ = BroadcastRpcServer(
       [weak](std::vector<uint8_t> body, const std::string& /*remote_peer_id*/) -> std::optional<std::vector<uint8_t>> {
         auto impl = weak.lock();
         if (!impl || !impl->feed) {

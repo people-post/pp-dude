@@ -261,7 +261,7 @@ struct AmpBroadcastTransport::Impl {
 AmpBroadcastTransport::AmpBroadcastTransport(std::shared_ptr<pp::delivery::PeerPort> port, WorkerPost post_worker)
     : impl_(std::make_shared<Impl>()), port_(std::move(port)) {
   std::weak_ptr<Impl> weak = impl_;
-  server_ = std::make_unique<PortRequestServer>(
+  server_ = BroadcastRpcServer(
       [weak](std::vector<uint8_t> body, const std::string& /*remote_peer_id*/) -> std::optional<std::vector<uint8_t>> {
         auto impl = weak.lock();
         return impl ? impl->Answer(body) : std::nullopt;

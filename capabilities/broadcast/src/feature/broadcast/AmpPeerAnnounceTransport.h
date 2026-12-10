@@ -70,7 +70,7 @@ private:
   struct Impl;
   std::shared_ptr<Impl> impl_;
   PeerAnnounceFeed& feed_;
-  std::unique_ptr<PortRequestServer> server_;
+  std::unique_ptr<pp::delivery::PeerRpcServer> server_;
   bool started_ = false;
 };
 

@@ -93,8 +93,7 @@ TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsTheGuest) {
   ExpectOnlyGuestReads(Body(rpc, "bool PortCanReach("), "Pick(port->Guest()", "PortCanReach");
   const std::string trip = Body(rpc, "void PortRoundTrip(");
   ASSERT_FALSE(trip.empty()) << "PortRoundTrip not found";
-  EXPECT_LT(trip.find("PortCanReach(port, peer_id)"), trip.find("port->Open("))
-      << "a peer it cannot reach is not opened";
+  EXPECT_LT(trip.find("PortCanReach(port, peer_id)"), trip.find("AskPeer(")) << "a peer it cannot reach is not opened";
   ExpectOnlyGuestReads(Body(ReadFile(std::string(PP_SOURCE_DIR) +
                                      "/capabilities/broadcast/src/feature/broadcast/AmpPeerAnnounceTransport.cpp"),
                             "bool AmpPeerAnnounceTransport::IsPeerReachable("),
