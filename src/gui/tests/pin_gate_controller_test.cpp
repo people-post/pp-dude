@@ -79,6 +79,7 @@ protected:
       typed_create_ = create_mode;
       ++completes_;
     };
+    complete.complete_with_default_pin = [this]() { ++default_pin_completes_; };
     complete.use_device_pin_instead = [this]() { ++use_pin_instead_; };
     complete.try_biometric = [this]() { ++biometric_tries_; };
     controller_.BindGateComplete(std::move(complete));
@@ -105,6 +106,7 @@ protected:
   std::optional<std::string> typed_pin_;
   bool typed_create_ = false;
   int completes_ = 0;
+  int default_pin_completes_ = 0;
   int use_pin_instead_ = 0;
   int remounts_ = 0;
   bool keypad_available_ = true; // a phone
@@ -905,15 +907,20 @@ TEST_F(PinGateControllerTest, AChoicePageIgnoresTheTapThatBroughtItUp) {
   controller_.ShowIdentityFork();
   clock_ += std::chrono::milliseconds(200);
   controller_.OnIdentityNew();
-  EXPECT_TRUE(shown_.identity_fork_mode) << "still the fork: not taken to \"Set a PIN?\"";
-  EXPECT_FALSE(shown_.chooser_mode);
+  EXPECT_TRUE(shown_.identity_fork_mode) << "still the fork: the account is not made by the tap that brought the page";
+  EXPECT_EQ(default_pin_completes_, 0);
   controller_.OnIdentityLink();
   controller_.OnIdentityPhrase();
   EXPECT_TRUE(shown_.identity_fork_mode);
   clock_ += PinGateController::kChoiceTapGuard;
   controller_.OnIdentityNew();
-  EXPECT_TRUE(shown_.chooser_mode) << "a real tap goes on to \"Set a PIN?\"";
-  // Its own double tap does not pick "Set a PIN" or "Just continue" right away either.
+  EXPECT_EQ(default_pin_completes_, 1) << "a real tap goes straight on";
+  EXPECT_FALSE(shown_.chooser_mode) << "no \"Set a PIN?\" page";
+  // The link path's chooser keeps its own guard: its double tap picks nothing right away.
+  controller_.ShowIdentityFork();
+  clock_ += PinGateController::kChoiceTapGuard;
+  controller_.OnIdentityLink();
+  ASSERT_TRUE(shown_.chooser_mode);
   clock_ += std::chrono::milliseconds(100);
   controller_.OnSetPin();
   controller_.OnUseDefaultPin();
@@ -923,6 +930,107 @@ TEST_F(PinGateControllerTest, AChoicePageIgnoresTheTapThatBroughtItUp) {
   clock_ += PinGateController::kChoiceTapGuard;
   controller_.OnSetPin();
   EXPECT_TRUE(shown_.create_mode);
+}
+
+// "New account" on the start page is the old "Just continue": the app's default PIN completes the gate once, with no
+// "Set a PIN?" page and no PIN typed.
+TEST_F(PinGateControllerTest, NewAccountCompletesWithTheDefaultPinWithoutAChooser) {
+  controller_.ShowIdentityFork();
+  controller_.OnIdentityNew();
+  EXPECT_EQ(default_pin_completes_, 1);
+  EXPECT_FALSE(shown_.chooser_mode);
+  EXPECT_FALSE(shown_.create_mode);
+  EXPECT_EQ(completes_, 0) << "no typed PIN";
+  EXPECT_FALSE(link_.has_value());
+  EXPECT_FALSE(phrase_restore_.has_value());
+}
+
+TEST_F(PinGateControllerTest, NewAccountDoesNothingOffTheStartPage) {
+  controller_.OnIdentityNew(); // no gate showing
+  EXPECT_EQ(default_pin_completes_, 0);
+  controller_.ShowUnlock();
+  controller_.OnIdentityNew();
+  EXPECT_EQ(default_pin_completes_, 0);
+  controller_.ShowChooser();
+  controller_.OnIdentityNew();
+  EXPECT_EQ(default_pin_completes_, 0);
+  EXPECT_TRUE(shown_.chooser_mode);
+}
+
+// Link, then back to the start page, then "New account": it completes the new-account way (the default PIN, no link
+// step) and nothing of the link path rides along.
+TEST_F(PinGateControllerTest, LinkThenBackThenNewAccountCarriesNothingOfTheLinkPath) {
+  controller_.ShowIdentityFork();
+  controller_.OnIdentityLink();
+  ASSERT_TRUE(shown_.chooser_mode);
+  controller_.OnUseDefaultPin(); // the link path's chooser: on to the paste page, not a completion
+  ASSERT_TRUE(shown_.link_paste_mode);
+  EXPECT_EQ(default_pin_completes_, 0);
+  controller_.ShowIdentityFork(); // "back", as the unlock gate's Cancel shows it
+  controller_.OnIdentityNew();
+  EXPECT_EQ(default_pin_completes_, 1);
+  EXPECT_FALSE(link_.has_value());
+  EXPECT_FALSE(shown_.link_paste_mode);
+  // A later "Just continue" on a new chooser is still the plain completion, not the link path's.
+  controller_.ShowChooser();
+  controller_.OnUseDefaultPin();
+  EXPECT_EQ(default_pin_completes_, 2);
+}
+
+// The recovery-phrase path keeps its own chooser: its "Just continue" still goes on to the phrase page.
+TEST_F(PinGateControllerTest, ThePhrasePathKeepsItsChooser) {
+  controller_.ShowIdentityFork();
+  controller_.OnIdentityPhrase();
+  ASSERT_TRUE(shown_.chooser_mode);
+  controller_.OnUseDefaultPin();
+  EXPECT_TRUE(shown_.link_paste_mode);
+  EXPECT_EQ(default_pin_completes_, 0);
+}
+
+// The real unlock gate behind the same wiring Application makes (complete_with_default_pin = the gate's
+// CompleteWithDefaultPin): a fresh install's fork, one tap on "New account", and the vault is open under the app's
+// default PIN with pin_is_default recorded — what "Just continue" did, with no PIN page in between.
+TEST_F(PinGateControllerTest, NewAccountThroughTheRealGateOpensTheVaultAndRecordsTheDefaultPin) {
+  const auto dir = std::filesystem::temp_directory_path() / "pp_new_account_default_pin";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  ProfileSecretsEngine engine;
+  ASSERT_TRUE(engine.Initialize(dir.string()));
+  ProfileUnlockGate gate;
+  gate.BindSecrets(engine);
+  std::optional<bool> pin_is_default;
+  ProfileUnlockPorts ports;
+  ports.messaging_initialized = []() { return true; };
+  ports.messaging_ready = []() { return false; };
+  ports.set_pin_is_default = [&](const bool is_default) { pin_is_default = is_default; };
+  ports.ui.show_identity_fork = [this]() { controller_.ShowIdentityFork(); };
+  ports.ui.dismiss = [this]() { controller_.Dismiss(); };
+  gate.BindPorts(std::move(ports));
+  UnlockGateCompletePorts complete;
+  complete.complete_with_default_pin = [&gate]() { gate.CompleteWithDefaultPin(); };
+  complete.cancel = [&gate]() { gate.Cancel(); };
+  controller_.BindGateComplete(std::move(complete));
+
+  ASSERT_FALSE(engine.HasVault());
+  gate.BeginDeferredUnlockAfterFirstPresent();
+  ASSERT_TRUE(shown_.identity_fork_mode);
+  EXPECT_FALSE(pin_is_default.has_value());
+
+  controller_.OnIdentityNew();
+
+  EXPECT_TRUE(engine.HasVault());
+  EXPECT_TRUE(engine.IsUnlocked());
+  ASSERT_TRUE(pin_is_default.has_value());
+  EXPECT_TRUE(*pin_is_default) << "the same record as \"Just continue\"";
+  EXPECT_FALSE(shown_.active) << "the gate is gone: the name page comes next";
+  // The vault really is sealed with the app's known PIN.
+  engine.Vault()->Lock();
+  EXPECT_TRUE(static_cast<bool>(engine.Vault()->Unlock(std::string(kDefaultProfilePin))));
+
+  gate.BindPorts({});
+  controller_.BindGateComplete({});
+  engine.Shutdown();
+  std::filesystem::remove_all(dir);
 }
 
 // Reset my profile in the running app, through the real unlock gate and this controller: the page shown is the fresh

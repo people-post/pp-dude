@@ -12,7 +12,7 @@
 namespace pbr {
 
 /**
- * First-run wizard after the PIN gate: name + set up account → your account id → find friends.
+ * First-run wizard after the PIN gate: the name page; registering ends it and the app opens.
  * Presentation only; everything it does goes through OnboardingPorts.
  */
 class OnboardingController {
@@ -29,18 +29,11 @@ public:
   void MaybeStart();
   /** The wizard will not show again (finished, skipped, or an account was brought over). */
   void MarkCompleted();
-  /** "Share my account": system sheet, or clipboard + toast where there is none. */
-  void OnShare(ShareAnchor anchor = {});
   bool IsActive() const { return active_; }
 
 private:
   static void NameChangedCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
   static void RegisterCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void CopyIdCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void ShareCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void NextCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void FindFriendsCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void FinishCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
 
   void OnRegister();
   void ShowStep(OnboardingStep step);
@@ -54,8 +47,6 @@ private:
   OnboardingStep step_ = OnboardingStep::None;
   ui::String step_key_;
   ui::String nickname_;
-  ui::String account_id_;
-  std::string contact_locator_;
   ui::String error_;
   bool busy_ = false;
   bool name_blank_ = true; // the Register button is off while the typed name is blank

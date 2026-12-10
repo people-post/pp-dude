@@ -4,8 +4,8 @@
 
 namespace pbr {
 
-/** First-run wizard steps after the PIN gate. Pure rules (no RmlUi, no storage). */
-enum class OnboardingStep { None, Name, Account, Friends };
+/** First-run wizard after the PIN gate: the name page only. Pure rules (no RmlUi, no storage). */
+enum class OnboardingStep { None, Name };
 
 struct OnboardingFacts {
   /** Vault unlocked and the identity loaded. */
@@ -18,23 +18,19 @@ struct OnboardingFacts {
 
 /**
  * Where the wizard starts, or None when it should not show: never before the identity is ready, never
- * again once finished or skipped; a registered account jumps past the name step.
+ * again once finished or skipped; a registered account has nothing to ask (it goes straight into the app).
  */
 inline OnboardingStep OnboardingStartStep(const OnboardingFacts& facts) {
-  if (!facts.identity_ready || facts.completed) {
+  if (!facts.identity_ready || facts.completed || facts.registered) {
     return OnboardingStep::None;
   }
-  return facts.registered ? OnboardingStep::Account : OnboardingStep::Name;
+  return OnboardingStep::Name;
 }
 
 inline const char* OnboardingStepKey(const OnboardingStep step) {
   switch (step) {
     case OnboardingStep::Name:
       return "name";
-    case OnboardingStep::Account:
-      return "account";
-    case OnboardingStep::Friends:
-      return "friends";
     case OnboardingStep::None:
       break;
   }
@@ -52,20 +48,6 @@ inline std::string OnboardingNameFieldStart(const std::string& stored_nickname) 
 /** Nothing but whitespace (or nothing) typed: the Register button stays off. */
 inline bool OnboardingNameIsBlank(const std::string& typed) {
   return typed.find_first_not_of(" \t\r\n") == std::string::npos;
-}
-
-/** The next step after `step`; Friends is the last one. */
-inline OnboardingStep OnboardingNextStep(const OnboardingStep step) {
-  switch (step) {
-    case OnboardingStep::Name:
-      return OnboardingStep::Account;
-    case OnboardingStep::Account:
-      return OnboardingStep::Friends;
-    case OnboardingStep::Friends:
-    case OnboardingStep::None:
-      break;
-  }
-  return OnboardingStep::None;
 }
 
 } // namespace pbr

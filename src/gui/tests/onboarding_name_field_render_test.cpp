@@ -1,6 +1,8 @@
-// The account-setup Name step over the real onboarding.rml and the controller's real data model: typing in the name
-// field, with no Enter, turns the Register button on after the first character, and tapping it registers the typed name.
+// The account-setup Name page over the real onboarding.rml and the controller's real data model: typing in the name
+// field, with no Enter, turns the Register button on after the first character, and tapping it registers the typed name;
+// a registered name ends the wizard (the app opens), a failed one stays on the page with its message.
 #include "common/runtime/AppRuntime.h"
+#include "core/error/AppError.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/onboarding/OnboardingController.h"
 #include "gui/shell/DataModelHost.h"
@@ -72,11 +74,14 @@ protected:
     };
     ports.register_identity = [this](const std::string& nickname) -> Roe<void> {
       registered_.push_back(nickname);
+      if (register_fails_) {
+        return AppError::Network(Err::Network::Unreachable, "no network");
+      }
       return {};
     };
     ports.is_completed = []() { return false; };
-    ports.set_completed = [](bool) {};
-    ports.mount = [](const std::string&) {};
+    ports.set_completed = [this](bool completed) { completed_calls_.push_back(completed); };
+    ports.mount = [this](const std::string& body) { mounts_.push_back(body); };
     controller_.BindPorts(ports);
     ASSERT_TRUE(controller_.RegisterModel(context_));
     controller_.MaybeStart();
@@ -122,6 +127,9 @@ protected:
   ui::ElementDocument* document_ = nullptr;
   OnboardingController controller_;
   std::vector<std::string> registered_;
+  bool register_fails_ = false;
+  std::vector<bool> completed_calls_;
+  std::vector<std::string> mounts_;
 };
 
 TEST_F(OnboardingNameFieldRenderTest, RegisterIsOffWhileTheFieldStartsEmpty) {
@@ -155,6 +163,89 @@ TEST_F(OnboardingNameFieldRenderTest, ATapNeverClearsTheField) {
   ASSERT_EQ(registered_.size(), 1u);
   EXPECT_EQ(registered_[0], "Bo");
   EXPECT_FALSE(RegisterOff()) << "the tap left the typed name in place";
+}
+
+// Registering works: the wizard is done at once (no account page, no find-friends page) and its overlay is cleared.
+TEST_F(OnboardingNameFieldRenderTest, ARegisteredNameFinishesTheWizardAndOpensTheApp) {
+  TypeSoFar("Ann");
+  TapRegister();
+  ASSERT_EQ(registered_.size(), 1u);
+  EXPECT_EQ(completed_calls_, std::vector<bool>{true});
+  EXPECT_FALSE(controller_.IsActive());
+  ASSERT_FALSE(mounts_.empty());
+  EXPECT_TRUE(mounts_.back().empty()) << "the overlay is cleared, nothing replaces the name page";
+}
+
+// No network: the page stays, says so in plain words, nothing is marked done, and the button can be tapped again.
+TEST_F(OnboardingNameFieldRenderTest, AFailedRegistrationStaysOnTheNamePageWithItsMessage) {
+  register_fails_ = true;
+  TypeSoFar("Ann");
+  TapRegister();
+  ASSERT_EQ(registered_.size(), 1u);
+  EXPECT_TRUE(completed_calls_.empty());
+  EXPECT_TRUE(controller_.IsActive());
+  ui::Element* error = document_->QuerySelector(".shell-pin-gate-error");
+  ASSERT_NE(error, nullptr);
+  EXPECT_NE(std::string(error->GetInnerRML().c_str()).find("reach the server"), std::string::npos)
+      << error->GetInnerRML().c_str();
+  EXPECT_FALSE(RegisterOff()) << "tap again";
+  register_fails_ = false;
+  TapRegister();
+  EXPECT_EQ(registered_.size(), 2u);
+  EXPECT_EQ(completed_calls_, std::vector<bool>{true});
+}
+
+// The page has the name block only: no account or find-friends block is left to show.
+TEST_F(OnboardingNameFieldRenderTest, TheViewIsTheNamePageOnly) {
+  const std::string rml = View("onboarding.rml");
+  EXPECT_EQ(rml.find("step == 'account'"), std::string::npos);
+  EXPECT_EQ(rml.find("step == 'friends'"), std::string::npos);
+  EXPECT_EQ(rml.find("onboarding_next"), std::string::npos);
+}
+
+// An account that is already registered (a recovery phrase or link brought it over, or an older wizard stopped half
+// way) shows no page: it is recorded as done at once, once, so what waits for it (reminder card, LAN discovery) runs.
+TEST(OnboardingControllerStartTest, ARegisteredAccountIsMarkedDoneWithoutAWizard) {
+  OnboardingController controller;
+  std::vector<bool> completed_calls;
+  std::vector<std::string> mounts;
+  OnboardingPorts ports;
+  ports.load_identity = []() {
+    ProfileIdentityView view;
+    view.ready = true;
+    view.registered = "yes";
+    view.nickname = "alice";
+    return view;
+  };
+  ports.is_completed = []() { return false; };
+  ports.set_completed = [&](bool completed) { completed_calls.push_back(completed); };
+  ports.mount = [&](const std::string& body) { mounts.push_back(body); };
+  controller.BindPorts(std::move(ports));
+  controller.MaybeStart();
+  EXPECT_FALSE(controller.IsActive());
+  EXPECT_EQ(completed_calls, std::vector<bool>{true});
+  EXPECT_TRUE(mounts.empty()) << "no wizard is mounted";
+}
+
+TEST(OnboardingControllerStartTest, NothingIsRecordedBeforeTheIdentityIsReadyOrOnceDone) {
+  for (const bool ready : {false, true}) {
+    OnboardingController controller;
+    int completed_calls = 0;
+    OnboardingPorts ports;
+    ports.load_identity = [ready]() {
+      ProfileIdentityView view;
+      view.ready = ready;
+      view.registered = ready ? "yes" : "no";
+      return view;
+    };
+    ports.is_completed = [ready]() { return ready; }; // ready: already done
+    ports.set_completed = [&](bool) { ++completed_calls; };
+    ports.mount = [](const std::string&) {};
+    controller.BindPorts(std::move(ports));
+    controller.MaybeStart();
+    EXPECT_FALSE(controller.IsActive());
+    EXPECT_EQ(completed_calls, 0) << "ready=" << ready;
+  }
 }
 
 } // namespace

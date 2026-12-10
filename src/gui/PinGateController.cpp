@@ -588,10 +588,17 @@ bool PinGateController::ChoiceTooSoon() const {
 }
 
 void PinGateController::OnIdentityNew() {
+  if (!shell_pin_gate_.apply_pin_gate) {
+    return;
+  }
   if (!pin_state_.active || !pin_state_.identity_fork_mode || ChoiceTooSoon()) {
     return;
   }
-  ShowChooser();
+  // A new account goes straight on with the app's default PIN, as "Just continue" did; the PIN can be set later in
+  // Me → Security. Nothing of an earlier link / phrase path may ride along.
+  link_flow_ = false;
+  phrase_flow_ = false;
+  CompleteWithDefaultPin();
 }
 
 void PinGateController::OnIdentityLink() {
@@ -665,6 +672,10 @@ void PinGateController::OnUseDefaultPin() {
     ShowLinkPaste();
     return;
   }
+  CompleteWithDefaultPin();
+}
+
+void PinGateController::CompleteWithDefaultPin() {
   if (!gate_complete_.complete_with_default_pin) {
     return;
   }

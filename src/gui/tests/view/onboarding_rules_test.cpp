@@ -8,10 +8,13 @@
 
 using namespace pbr;
 
-// The wizard shows once, after the identity is ready, and starts where the account stands.
-TEST(OnboardingRulesTest, StartsAtNameForAFreshAccountAndAtAccountWhenRegistered) {
+// The wizard is the name page only: it shows once, for an identity that is ready and not registered yet.
+TEST(OnboardingRulesTest, StartsAtNameOnlyForAFreshUnregisteredIdentity) {
   EXPECT_EQ(OnboardingStartStep({.identity_ready = true}), OnboardingStep::Name);
-  EXPECT_EQ(OnboardingStartStep({.identity_ready = true, .registered = true}), OnboardingStep::Account);
+}
+
+TEST(OnboardingRulesTest, ARegisteredAccountHasNoPageToAnswer) {
+  EXPECT_EQ(OnboardingStartStep({.identity_ready = true, .registered = true}), OnboardingStep::None);
 }
 
 TEST(OnboardingRulesTest, NeverBeforeIdentityOrAfterCompletion) {
@@ -20,10 +23,7 @@ TEST(OnboardingRulesTest, NeverBeforeIdentityOrAfterCompletion) {
   EXPECT_EQ(OnboardingStartStep({.identity_ready = true, .registered = true, .completed = true}), OnboardingStep::None);
 }
 
-TEST(OnboardingRulesTest, StepsRunNameAccountFriendsThenEnd) {
-  EXPECT_EQ(OnboardingNextStep(OnboardingStep::Name), OnboardingStep::Account);
-  EXPECT_EQ(OnboardingNextStep(OnboardingStep::Account), OnboardingStep::Friends);
-  EXPECT_EQ(OnboardingNextStep(OnboardingStep::Friends), OnboardingStep::None);
+TEST(OnboardingRulesTest, StepKeys) {
   EXPECT_STREQ(OnboardingStepKey(OnboardingStep::Name), "name");
   EXPECT_STREQ(OnboardingStepKey(OnboardingStep::None), "");
 }

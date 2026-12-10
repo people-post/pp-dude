@@ -2296,20 +2296,6 @@ void Application::WireUnlockPinAndFlow() {
     onboarding_ports.run_heavy = [](std::function<Roe<void>()> work, std::function<void(Roe<void>)> on_done) {
       AppRuntime::PostWorkerAndReplyOnUI<Roe<void>>(WorkerLane::Normal, std::move(work), std::move(on_done));
     };
-    onboarding_ports.share_text = [](const std::string& text, const ShareAnchor anchor) {
-      return PlatformShareText(Backend::GetWindow(), text, anchor);
-    };
-    onboarding_ports.copy_text = [](const std::string& text) {
-      if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-        system->SetClipboardText(text.c_str());
-      }
-    };
-    // The Add contact page (ID / QR) while name search is off (people-post/pp-relay-apis#42); was OnFindSomeone().
-    onboarding_ports.find_friends = [this]() {
-      if (contacts_) {
-        contacts_->OnAddContact();
-      }
-    };
     onboarding_ports.is_completed = [this]() {
       return store_.IsInitialized() && store_.Snapshot().profile_prefs.onboarding_completed;
     };

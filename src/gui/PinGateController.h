@@ -156,6 +156,8 @@ private:
   void NoteChoiceShown() { choice_shown_at_ = Now(); }
   /** The choice came within kChoiceTapGuard of its page appearing: the tap that brought the page, again. */
   bool ChoiceTooSoon() const;
+  /** The app's default PIN seals the new vault (the same completion for "Just continue" and a new account). */
+  void CompleteWithDefaultPin();
   bool link_flow_ = false;
   /** The camera is reading the main device's reply: the gate is out of the way (ApplyPinGate shows none). */
   bool scanning_ = false;

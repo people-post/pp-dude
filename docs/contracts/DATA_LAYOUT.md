@@ -289,7 +289,7 @@ One Keychain generic-password item per profile: service `dev.pp-browser.secure-b
 | `biometric.bin` | DEK under the Face ID / Touch ID unlock key (with the Keychain item above; present while the switch is on) |
 | `identity.enc` | Identity JSON under DEK AEAD |
 | `own_card.enc` | Our account's newest card under DEK AEAD (beside the identity, outside the chat store) |
-| `preferences.json` → `pin_is_default` | Schema v4; set when user chooses default PIN (“Just continue”); cleared on Change PIN |
+| `preferences.json` → `pin_is_default` | Schema v4; set when the vault is sealed with the default PIN (a new account, or “Just continue” when linking / restoring); cleared on Change PIN |
 | `preferences.json` → `pin_digits` | Optional (no schema bump); the PIN's kind, not a secret: absent = unknown, `0` = text PIN, `4`–`8` = digit PIN of that length (the phone gate's number pad). Written after each unlock with an own PIN and on Change PIN |
 | `preferences.json` → `composer_voice_mode_last` | Additive optional boolean (no schema bump); default false = keyboard, absent reads false, old readers ignore it. The phone chat composer's last input mode (true = voice). Device-local, not synced, phone only |
 | `preferences.json` → `account_sync_pending` | Additive optional boolean (no schema bump); absent reads false = not pending, old readers ignore it. Set when an account is brought over (linking code or recovery phrase) and cleared when the first account-locker sync succeeds; while set, the Contacts and Chats pages show "Syncing…" instead of the empty state. Device-local, not synced |
@@ -461,7 +461,7 @@ refused (`AccountKeyResolver`), so nothing relabels our record.
 | `call_diagnostics` | `preferences.json` | boolean, optional (added after schema v14, no version bump); default false. Call media diagnostics (V032), OR'd with `--debug` |
 | `group_invite_policy` | `preferences.json` | string `everyone` (default) \| `contacts_only` \| `nobody` (G007): who may invite this profile into a group; an unrecognised value is kept as written and acts as `contacts_only` |
 | `show_advanced_settings` | `preferences.json` | boolean, optional (added after schema v14, no version bump); default false. Me → Help: show the technical options (ids, endpoints, MCP, paths). The tester switch is the device's, in `machine.json` (profile-model PM006) |
-| `onboarding_completed` | `preferences.json` | boolean, optional (added after schema v14, no version bump); default false. The first-run wizard was finished or skipped (or an account was brought over) |
+| `onboarding_completed` | `preferences.json` | boolean, optional (added after schema v14, no version bump); default false. The first-run wizard (the name page) was finished (or an account was brought over, or one that is already registered started the app: it is recorded at the first unlock) |
 | `home_animated_logo` | `preferences.json` | boolean, optional (added after schema v14, no version bump); default true. The AI Home's logo is the animated mascot (Settings → Appearance); off: the static icon |
 
 `tool_permissions` shape:
