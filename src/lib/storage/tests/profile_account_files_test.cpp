@@ -28,12 +28,20 @@ const std::vector<std::string> kFreshProfile = {
     "mesh_last_good_relays.json",
     "home_brief.json",
     "cache",
-    "services.json", // SessionStore::Initialize writes it before any vault (a user-set promoted MCP in config.json)
 };
 
 TEST(ProfileAccountFilesTest, AFreshProfileHasNone) {
   EXPECT_FALSE(ProfileHasAccountFiles({}));
   EXPECT_FALSE(ProfileHasAccountFiles(kFreshProfile));
+}
+
+// SessionStore::Initialize writes services.json before any vault exists (a user-set promoted MCP in config.json): a
+// fresh install with it is not "old data" (it counts only as a user setting, below).
+TEST(ProfileAccountFilesTest, ServicesJsonAloneIsNotAnAccount) {
+  EXPECT_FALSE(ProfileHasAccountFiles({"services.json"}));
+  std::vector<std::string> paths = kFreshProfile;
+  paths.push_back("services.json");
+  EXPECT_FALSE(ProfileHasAccountFiles(paths));
 }
 
 TEST(ProfileAccountFilesTest, EachAccountFileOnItsOwnCounts) {
