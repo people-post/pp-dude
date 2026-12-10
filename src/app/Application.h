@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/base/Secret.h"
+
 #include "feature/ai/AgentSessions.h"
 #include "feature/presenters/AccountSyncState.h"
 #include "feature/presenters/ChatsReceivingWatch.h"
@@ -167,6 +169,8 @@ private:
    * marked done, the mesh and the inbox start, the push devices bind, the account state is read. UI thread.
    */
   void AfterRegistration();
+  /** After an in-app profile reset: the carried anonymous AI key goes into the new unregistered identity, or is dropped. */
+  void StoreCarriedGuestKey();
   /** The account card's ports (AccountGate, DEV/DESIGN-register-later.md § 2). */
   void WireAccountGate(ConversationsFacade& facade);
   /** Both pieces deleted, the timer stopped (the engine's ForgetGrace cannot stop the app's timer). */
@@ -250,6 +254,8 @@ private:
   std::unique_ptr<AccountGate> account_gate_;
   /** `pin_is_default` written before a default-PIN vault is made, undone if none was made (item of register-later). */
   std::unique_ptr<DefaultPinMarker> default_pin_marker_;
+  /** The anonymous AI guest key read before a profile reset; memory only, never logged (gui/GuestKeyCarry.h). */
+  std::optional<SecretText> carried_guest_key_;
   /** "New account" on the fork over old data: the name page opens once the new vault is (gate's dismiss). */
   bool open_name_page_after_unlock_ = false;
   std::optional<AgentSessions> agent_sessions_;

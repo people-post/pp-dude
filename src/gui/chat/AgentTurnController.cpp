@@ -1652,10 +1652,9 @@ void AgentTurnController::EnsureBriefGuestLlmKey() {
     brief_guest_mint_user_hint_.clear();
     return;
   }
-  if (brief_guest_mint_attempted_) {
-    return;
+  if (!brief_mint_guard_.Begin()) {
+    return; // one attempt per user action: a send tap, an unlock or a reload may open it again
   }
-  brief_guest_mint_attempted_ = true;
 
   std::string base_url = host_.Store().Snapshot().config.llm.base_url;
   if (ResolvePreset(host_.Store().Snapshot().config) != "brief" || base_url.empty()) {
@@ -1666,6 +1665,13 @@ void AgentTurnController::EnsureBriefGuestLlmKey() {
   }
   // The HTTP goes off the UI thread; the key is stored back on it, and OnBriefKeyMintEnded says how it went.
   host_.MintBriefGuestKey(base_url);
+}
+
+void AgentTurnController::ForgetBriefMintState() {
+  brief_mint_guard_.Forget();
+  brief_guest_mint_user_hint_.clear();
+  quiet_mint_retry_used_ = false;
+  quiet_mint_retry_pending_ = false;
 }
 
 void AgentTurnController::OnBriefKeyMintEnded(const BriefKeyMintEnd& end) {
@@ -1684,7 +1690,7 @@ void AgentTurnController::OnBriefKeyMintEnded(const BriefKeyMintEnd& end) {
           // Not shown: the network is not usable yet. The mint runs again at the next RefreshLlmSetupBanner /
           // ReloadAgentConfig (a send tap, an identity change, unlock), which is the retry that exists.
           log().info << "Brief guest key mint failed, network not usable yet; no banner: " << AppError::Log(*end.error);
-          brief_guest_mint_attempted_ = false;
+          brief_mint_guard_.Reopen();
           brief_guest_mint_user_hint_.clear(); // an earlier failure's wording must not outlive this one
           if (!quiet_mint_retry_used_) {
             quiet_mint_retry_used_ = true;
@@ -1705,10 +1711,13 @@ void AgentTurnController::OnBriefKeyMintEnded(const BriefKeyMintEnd& end) {
       break;
     case BriefKeyMintOutcome::Discarded:
       log().info << "Brief guest key mint: discarded";
-      brief_guest_mint_attempted_ = false; // nothing was written: the next session mints again
+      brief_mint_guard_.Reopen(); // nothing was written: the next session mints again
       return;
   }
   RefreshLlmSetupBanner(); // it kept the banner while the mint was in flight
+  // A failure the banner told the user about (a 429, a 5xx) is not final: the next send tap, unlock or reload tries
+  // once more. After the refresh above, so this one does not start it at once.
+  brief_mint_guard_.ReopenAfterShownFailure();
 }
 
 AgentTurnController::AgentConfig AgentTurnController::ProjectAgent(const AppConfig& config) {

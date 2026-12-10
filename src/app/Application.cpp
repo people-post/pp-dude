@@ -28,6 +28,8 @@
 #include "gui/onboarding/OnboardingController.h"
 #include "gui/AccountGate.h"
 #include "gui/DefaultPinMarker.h"
+#include "gui/GuestKeyCarry.h"
+#include "core/net/BriefLlmKeyRenewal.h"
 #include "foundation/platform/os/OsThreadStackDump.h"
 #include "foundation/platform/PlatformShare.h"
 #include "foundation/platform/PlatformShareImage.h"
@@ -654,6 +656,13 @@ Roe<void> Application::ResetActiveProfile() {
     }
   }
 
+  // The anonymous AI key is a quota token (5 mints an hour per address): read it before the wipe, keep it in memory, and
+  // put it into the new profile's identity if that stays an unregistered one (StoreCarriedGuestKey).
+  carried_guest_key_.reset();
+  if (messaging_facade_ && messaging_facade_->IsInitialized() && messaging_facade_->IsMessagingReady()) {
+    carried_guest_key_ = GuestKeyToCarry(messaging_facade_->GetIdentity());
+  }
+
   if (auto stopped = StopMessagingForReset(/*with_secrets=*/true); !stopped) {
     return stopped.error();
   }
@@ -1018,6 +1027,36 @@ void Application::OnPinModeChanged(const bool is_default) {
   const std::optional<LocalIdentity> identity = messaging_facade_ ? messaging_facade_->GetIdentity() : std::nullopt;
   if (chat_ && identity && identity->registered) {
     chat_->SyncPushDevices();
+  }
+}
+
+void Application::StoreCarriedGuestKey() {
+  if (!carried_guest_key_) {
+    return;
+  }
+  const SecretText key = std::move(*carried_guest_key_);
+  carried_guest_key_.reset(); // once: a restore or link (a registered identity) just drops it
+  if (!messaging_facade_) {
+    return;
+  }
+  ConversationsFacade& facade = *messaging_facade_;
+  const std::optional<LocalIdentity> identity = facade.GetIdentity();
+  if (!CarriedKeyFitsIdentity(identity)) {
+    return;
+  }
+  const BriefLlmKeyStore store{
+      .get = [&facade]() { return facade.GetIdentity(); },
+      .modify = [&facade](const std::function<bool(LocalIdentity&)>& change) -> Roe<void> {
+        if (auto changed = facade.ModifyLocalIdentity(change); !changed) {
+          return changed.error();
+        }
+        return {};
+      },
+  };
+  if (auto stored = StoreBriefGuestKeyIfNone(store, key, identity->account_id); !stored) {
+    log().warning << "The AI key kept across the reset was not stored: " << stored.error().message;
+  } else {
+    log().info << "The AI key was kept across the reset";
   }
 }
 
@@ -3161,6 +3200,7 @@ void Application::WireHubCallbacks() {
         log().warning << "Retired Keychain backup not removed: " << removed.error().message;
       }
     });
+    StoreCarriedGuestKey(); // before the chat page asks for a key: a reset keeps the one it had
     InboxArrivals::Instance().SetMessagingReady(true); // the background refresh asks (BackgroundRefreshRun)
     // The app's first one in the foreground starts the line; one in the background leaves it for the first return.
     chats_receiving_.MessagingReady(ChatsReceivingWatch::Clock::now(), os::AppShownNow());

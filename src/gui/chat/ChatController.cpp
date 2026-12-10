@@ -2066,6 +2066,7 @@ void ChatController::OnProfileDataReset() {
   widgets_.ClearAll();
   pending_reply_.reset();
   chrome_.ResetPanelState();
+  agent_.ForgetBriefMintState(); // the new profile mints its own guest key (or gets the carried one)
   if (MessagingInitialized()) {
     WireMessagingBindings();
   } else {
