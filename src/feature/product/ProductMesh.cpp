@@ -214,6 +214,10 @@ Roe<mesh::MeshHost*> ProductMesh::Start(StartRequest request) {
     last_error_ = reason;
     return Error(reason);
   }
+  {
+    std::lock_guard lock(budget_mu_);
+    budget_guest_ = mesh_->AmpGuest();
+  }
   return mesh_.get();
 }
 
@@ -457,7 +461,16 @@ void ProductMesh::Stop() {
 }
 
 void ProductMesh::Release() {
+  {
+    std::lock_guard lock(budget_mu_); // a budget read in progress finishes before the mesh goes
+    budget_guest_.reset();
+  }
   mesh_.reset();
+}
+
+pp::amp::TrafficBudget ProductMesh::TransferBudget(const pp::amp::TrafficClass cls) const {
+  std::lock_guard lock(budget_mu_);
+  return budget_guest_ ? budget_guest_->TransferBudget(cls) : pp::amp::TrafficBudget{};
 }
 
 void ProductMesh::WatchNetwork(std::function<void(const NetworkChange&)> on_change) {
