@@ -60,6 +60,7 @@ pp_browser_add_feature_library(pp_gui
     UiPerfTestController.cpp
     UserFeedback.cpp
     AccountGate.cpp
+    DefaultPinMarker.cpp
     PinGateController.cpp
     EmojiPickerController.cpp
     LinkDeviceText.cpp

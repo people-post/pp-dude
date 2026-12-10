@@ -362,7 +362,7 @@
     "settings.security.remove_pin": "取消 PIN 码",
     "settings.security.pin_removed": "已取消 PIN 码。拿到这台设备的人都能打开 PP。",
     "settings.security.biometric.needs_own_pin": "先设一个 PIN 码",
-    "settings.security.not_setup_hint": "开通账号时会设置 PIN 码。",
+    "settings.security.not_setup_hint": "设备的存储准备好后，就可以设置 PIN 码。",
     "settings.security.group_invites": "谁可以拉我进群",
     "settings.security.group_invites.everyone": "所有人",
     "settings.security.group_invites.contacts_only": "仅联系人",

@@ -130,9 +130,7 @@ void SettingsSecurityActions::CheckPin(const SecretText& pin, std::function<void
 }
 
 void SettingsSecurityActions::ChangePin() {
-  if (!AccountAllows([this]() { ChangePin(); })) {
-    return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
-  }
+  // Only this device's own lock: it works with no account too (DEV/DESIGN-register-later.md, § after the build).
   EnsureUnlocked(Tr("settings.security.pin_setup_first"), [this]() {
     if (!commands_.change_pin || !commands_.verify_pin || !pin_prompt_.show_change) {
       host_.ReportFailure(AppError::Pin(Err::Pin::VaultUnavailable, "Vault unavailable"));
@@ -183,9 +181,7 @@ Roe<void> SettingsSecurityActions::RecordPinChanged(const SecretText& new_pin, c
 }
 
 void SettingsSecurityActions::RemovePin() {
-  if (!AccountAllows([this]() { RemovePin(); })) {
-    return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
-  }
+  // Only this device's own lock: it works with no account too (DEV/DESIGN-register-later.md, § after the build).
   EnsureUnlocked(Tr("settings.security.pin_setup_first"), [this]() {
     if (host_.Store().Snapshot().profile_prefs.pin_is_default) {
       return;
@@ -221,9 +217,7 @@ void SettingsSecurityActions::RemovePin() {
 }
 
 void SettingsSecurityActions::ToggleBiometric() {
-  if (!AccountAllows([this]() { ToggleBiometric(); })) {
-    return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
-  }
+  // Only this device's own lock: it works with no account too (DEV/DESIGN-register-later.md, § after the build).
   host_.PullFromView();
   SettingsUiState& state = host_.UiState();
   if (!state.security_biometric_shown) {

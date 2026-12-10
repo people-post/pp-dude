@@ -129,6 +129,10 @@ void ShellHost::BindFlowCoordinator(FlowCoordinatorPorts ports) {
   flow_coordinator_ = std::move(ports);
 }
 
+void ShellHost::BindAccountSheetBack(std::function<bool()> back) {
+  account_sheet_back_ = std::move(back);
+}
+
 void ShellHost::BindCallActions(CallActionsPorts ports) {
   call_actions_ = std::move(ports);
 }
@@ -1667,6 +1671,9 @@ bool ShellHost::HandleDismiss() {
     }
     // Unlock: consume Escape without dismissing or quitting.
     return true;
+  }
+  if (account_sheet_back_ && account_sheet_back_()) {
+    return true; // the account card is over the app: Back / Escape closes it first
   }
   if (state_.call_in_progress.active && state_.call_in_progress.failed_kept) {
     // DEV/PLAN-call-failed-redial.md 6: the failure page kept with no call behind it — back / Escape is its Try later.

@@ -27,6 +27,7 @@
 #include "foundation/data/ConfigSecretsStore.h"
 #include "gui/onboarding/OnboardingController.h"
 #include "gui/AccountGate.h"
+#include "gui/DefaultPinMarker.h"
 #include "foundation/platform/os/OsThreadStackDump.h"
 #include "foundation/platform/PlatformShare.h"
 #include "foundation/platform/PlatformShareImage.h"
@@ -573,6 +574,7 @@ Application::Application() {
   OnboardingController::InstallInstance(*onboarding_);
   account_gate_ = std::make_unique<AccountGate>();
   AccountGate::Install(account_gate_.get());
+  default_pin_marker_ = std::make_unique<DefaultPinMarker>();
   g_input_coordinator = input_.get();
 }
 
@@ -1011,8 +1013,44 @@ void Application::ApplyAccountNetworkGates(const bool registered) {
 void Application::OnPinModeChanged(const bool is_default) {
   // The default PIN gets VoIP/CallKit calls, a custom one alerts (P020): bind the matching push devices.
   (void)is_default; // read back from the saved preference by SyncPushDevices
+  // An identity that is not registered has no push devices to bind (and no relay to bind them at): registering does it
+  // (AfterRegistration).
+  const std::optional<LocalIdentity> identity = messaging_facade_ ? messaging_facade_->GetIdentity() : std::nullopt;
+  if (chat_ && identity && identity->registered) {
+    chat_->SyncPushDevices();
+  }
+}
+
+void Application::RefreshAccountState() {
+  if (!messaging_facade_ || !messaging_ || !messaging_->IsMessagingReady()) {
+    return;
+  }
+  // The one place the account's state follows messaging: every path that makes messaging ready (the PIN page, the
+  // silent first start, a dev / bootstrap unlock, a reset, "reset chats") comes through here. All idempotent.
+  if (const std::optional<LocalIdentity> identity = messaging_facade_->GetIdentity()) {
+    ApplyAccountNetworkGates(identity->registered);
+    if (identity->registered && onboarding_) {
+      onboarding_->MarkDoneIfRegistered(); // an account that exists needs no wizard
+    }
+  }
+  if (account_gate_) {
+    account_gate_->Refresh();
+  }
+}
+
+void Application::AfterRegistration() {
+  // The one step every successful registration runs, whichever path made it (the name page, Me → Profile, the AI's
+  // register_user): setup is done, the network starts for the account in this process (the mesh, the inbox polls), the
+  // push devices bind, the pages read the new state.
+  if (onboarding_) {
+    onboarding_->MarkDoneIfRegistered();
+  }
+  ApplyAccountNetworkGates(true);
   if (chat_) {
     chat_->SyncPushDevices();
+  }
+  if (account_gate_) {
+    account_gate_->Refresh();
   }
 }
 
@@ -1305,6 +1343,9 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
       Roe<void> finished = result ? facade.FinishRegistration(*result, account_id) : Roe<void>(result.error());
       if (finished && chat_) {
         chat_->ReloadAgentConfig();
+      }
+      if (finished) {
+        AfterRegistration(); // Me → Profile's "register" / renew: the same step as the name page
       }
       done(std::move(finished));
     };
@@ -1759,7 +1800,9 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   shell.BindDropHintWake([]() { return SdlAppEvents::MsUntilDropHintHide(); });
   chat_->BindConversationsFacade(messaging_facade_.get());
   chat_->BindRegisterMessagingTools([this, settings_tool_ports](ToolRegistry& tools) {
-    RegisterMessagingTools(tools, *messaging_facade_);
+    // The tool runs on a worker: the post-registration step is UI-thread work.
+    RegisterMessagingTools(tools, *messaging_facade_,
+                           [this]() { AppRuntime::PostUI([this]() { AfterRegistration(); }); });
     RegisterSettingsTools(tools, settings_tool_ports);
   });
   MessagingUiPorts messaging_ui;
@@ -2015,7 +2058,7 @@ void Application::WireAccountGate(ConversationsFacade& facade) {
       shell_->MountOverlayBody("shell-account-mount", body);
     }
   };
-  ports.start_new_account = [this]() { onboarding_->Start(); };
+  ports.start_new_account = [this]() { return onboarding_->Start(); };
   // Nothing to lose: no thread (an empty one too), no contact, no unsent text or picture.
   ports.profile_pristine = [this, &facade]() {
     if (auto threads = facade.ListThreads(); !threads || !threads->empty()) {
@@ -2023,6 +2066,13 @@ void Application::WireAccountGate(ConversationsFacade& facade) {
     }
     if (ProfileData* profile = product_ ? product_->Profile() : nullptr; profile && profile->contacts) {
       if (auto contacts = profile->contacts->List(); !contacts || !contacts->empty()) {
+        return false;
+      }
+    }
+    // A typed model API key (secrets.enc) or chosen services (services.json) are the person's own: also content.
+    if (store_.IsInitialized()) {
+      if (const std::string& dir = store_.Snapshot().profile_data_dir;
+          !dir.empty() && ProfileHasUserSettingsFiles(ListProfileEntries(dir))) {
         return false;
       }
     }
@@ -2046,13 +2096,7 @@ void Application::WireAccountGate(ConversationsFacade& facade) {
     }
     unlock_gate_->EnsureUnlocked(nullptr); // the vault is there: messaging and the identity again
   };
-  ports.after_registered = [this]() {
-    // The network starts for the new account in this process: the mesh, the inbox polls, the push devices.
-    ApplyAccountNetworkGates(true);
-    if (chat_) {
-      chat_->SyncPushDevices();
-    }
-  };
+  ports.after_registered = [this]() { AfterRegistration(); };
   ports.open_profile = [this]() { settings_->OpenSection("profile"); };
   ports.run_soon = [](std::function<void()> fn) { AppRuntime::PostUI(std::move(fn)); };
   ports.on_state_changed = [this](const AccountState state) {
@@ -2072,7 +2116,28 @@ void Application::WireUnlockPinAndFlow() {
     gate_complete.complete_with_pin = [this](const SecretText& pin, const bool create_mode) {
       unlock_gate_->CompleteWithPin(pin, create_mode);
     };
-    gate_complete.complete_with_default_pin = [this]() { unlock_gate_->CompleteWithDefaultPin(); };
+    {
+      DefaultPinMarker::Ports marker;
+      marker.has_vault = [this]() { return secrets_ && secrets_->HasVault(); };
+      marker.read_flag = [this]() { return store_.IsInitialized() && store_.Snapshot().profile_prefs.pin_is_default; };
+      marker.write_flag = [this](const bool is_default) {
+        if (!store_.IsInitialized()) {
+          return false;
+        }
+        ProfilePreferences prefs = store_.Snapshot().profile_prefs;
+        prefs.pin_is_default = is_default;
+        if (auto saved = store_.SaveProfilePrefs(prefs); !saved) {
+          log().warning << "The default-PIN flag was not saved: " << saved.error().message;
+          return false;
+        }
+        return true;
+      };
+      default_pin_marker_->BindPorts(std::move(marker));
+    }
+    gate_complete.complete_with_default_pin = [this]() {
+      default_pin_marker_->BeforeCreate(); // the flag is true before the vault is made, not only after it all worked
+      unlock_gate_->CompleteWithDefaultPin();
+    };
     gate_complete.complete_link_device = [this](const SecretText& pin, const std::string& reply,
                                                 const bool set_default_pin) {
       unlock_gate_->CompleteLinkDevice(pin, reply, set_default_pin);
@@ -2170,7 +2235,9 @@ void Application::WireUnlockPinAndFlow() {
       return;
     }
     ProfilePreferences prefs = store_.Snapshot().profile_prefs;
-    const bool changed = prefs.pin_is_default != is_default;
+    // The flag may have been written before the vault was made (DefaultPinMarker): the mode change still counts.
+    const bool written_early = is_default && default_pin_marker_->TakeEarlyWrite();
+    const bool changed = prefs.pin_is_default != is_default || written_early;
     prefs.pin_is_default = is_default;
     if (store_.SaveProfilePrefs(prefs) && changed) {
       OnPinModeChanged(is_default);
@@ -2197,7 +2264,8 @@ void Application::WireUnlockPinAndFlow() {
   // gets the restore-only fork. File names only are looked at.
   unlock_ports.ui.show_identity_fork = [this]() {
     const std::string dir = store_.IsInitialized() ? store_.Snapshot().profile_data_dir : std::string();
-    const bool has_account_files = !dir.empty() && ProfileHasAccountFiles(ListProfileEntries(dir));
+    const bool has_account_files =
+        ProfileDirHasAccountFiles(dir); // an unreadable one counts: the fork, not a silent start
     pin_gate_->OnIdentityForkRequested(account_gate_ && account_gate_->RestoreRequested(), has_account_files);
   };
   unlock_ports.ui.show_chooser = [this]() { pin_gate_->ShowChooser(); };
@@ -2237,7 +2305,10 @@ void Application::WireUnlockPinAndFlow() {
   unlock_ports.ui.set_unlock_in_progress = [this](const bool in_progress) {
     pin_gate_->SetUnlockInProgressUi(in_progress);
   };
-  unlock_ports.ui.show_error = [this](const std::string& message) { pin_gate_->ShowError(message); };
+  unlock_ports.ui.show_error = [this](const std::string& message) {
+    pin_gate_->ShowError(message);
+    default_pin_marker_->OnFailed(); // no vault was made: the flag written ahead of it goes back
+  };
   unlock_ports.ui.show_waiting_device_unlock = [this](const bool waiting) {
     pin_gate_->SetWaitingDeviceUnlock(waiting);
   };
@@ -2493,6 +2564,8 @@ void Application::WireUnlockPinAndFlow() {
     flow_ports.is_modal_active = [this]() { return flow_->IsActive(); };
     flow_ports.notify_layer_closing = [this](int layer_id) { flow_->NotifyLayerClosing(layer_id); };
     shell_->BindFlowCoordinator(flow_ports);
+    // The account card is a mounted sheet, not a layer: Back / Escape close it (and drop what waited for the account).
+    shell_->BindAccountSheetBack([this]() { return account_gate_ && account_gate_->DismissCardIfShown(); });
     people_picker_->BindFlowCoordinator(flow_ports);
     contacts_->BindFlowCoordinator(flow_ports);
     chat_->BindFlowCoordinator(flow_ports);
@@ -2902,6 +2975,7 @@ bool Application::MountPresenters(ui::Context* context) {
       shell_->BindCallActions({});
       shell_->BindPinGateActions({});
       shell_->BindFlowCoordinator({});
+      shell_->BindAccountSheetBack({});
     }
     if (people_picker_) {
       people_picker_->BindCallActions({});
@@ -3076,6 +3150,7 @@ void Application::WireHubCallbacks() {
       StartupPhase phase("CallController::OnMessagingReady");
       call_->OnMessagingReady();
     }
+    RefreshAccountState(); // the account state and the network gates, for every path that made messaging ready
     contacts_->Refresh();
     RefreshWindowTitle(); // an account was opened (start, new account, link, restore): its name is in the title strip
     // A chat database too old to upgrade was reset when it opened (D105): say so once.
@@ -3091,6 +3166,11 @@ void Application::WireHubCallbacks() {
     }
   };
   messaging.SetOnMessagingReady(on_ready);
+  // A bootstrap unlock (--pin, PP_BROWSER_PIN, a compiled-in dev PIN, a restore) made messaging ready before this
+  // callback existed, and its gate never shows a page: the account state is decided here, once the pages exist.
+  if (messaging.IsMessagingReady()) {
+    AppRuntime::PostUI([this]() { RefreshAccountState(); });
+  }
   // The demo app unlocks at bootstrap, before this callback exists, so its ready event was already missed. The
   // controllers are not mounted yet and read the stores when they are: seeding now is early enough.
   if constexpr (kUiDemoBuild) {
@@ -3659,6 +3739,7 @@ void Application::Shutdown() {
     shell_->BindCallActions({});
     shell_->BindPinGateActions({});
     shell_->BindFlowCoordinator({});
+    shell_->BindAccountSheetBack({});
   }
   if (people_picker_) {
     people_picker_->BindCallActions({});

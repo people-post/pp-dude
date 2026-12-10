@@ -365,7 +365,7 @@
     "settings.security.remove_pin": "Remove PIN",
     "settings.security.pin_removed": "PIN removed. Anyone who has this device can open PP.",
     "settings.security.biometric.needs_own_pin": "Set a PIN first",
-    "settings.security.not_setup_hint": "You'll set a PIN when you create your account.",
+    "settings.security.not_setup_hint": "A PIN can be set once this device's storage is ready.",
     "settings.security.group_invites": "Who can add me to groups",
     "settings.security.group_invites.everyone": "Everyone",
     "settings.security.group_invites.contacts_only": "Contacts only",

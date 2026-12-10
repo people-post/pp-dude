@@ -42,6 +42,7 @@ namespace pbr {
 
 class OnboardingController;
 class AccountGate;
+class DefaultPinMarker;
 class ConfigSecretsStore;
 class BadgeAggregator;
 class CallController;
@@ -156,6 +157,16 @@ private:
    * it is not; released when an account is made, restored or linked). Any thread.
    */
   void ApplyAccountNetworkGates(bool registered);
+  /**
+   * Messaging is ready (whichever path made it so): the identity is read, the network gates follow it and the pages'
+   * account state is decided. Idempotent; UI thread.
+   */
+  void RefreshAccountState();
+  /**
+   * The one step after any successful registration (the name page, Me → Profile, the AI's register_user): setup is
+   * marked done, the mesh and the inbox start, the push devices bind, the account state is read. UI thread.
+   */
+  void AfterRegistration();
   /** The account card's ports (AccountGate, DEV/DESIGN-register-later.md § 2). */
   void WireAccountGate(ConversationsFacade& facade);
   /** Both pieces deleted, the timer stopped (the engine's ForgetGrace cannot stop the app's timer). */
@@ -237,6 +248,8 @@ private:
   std::unique_ptr<OnboardingController> onboarding_;
   /** Whether this profile has an account, and the "New account / I already have an account" card. */
   std::unique_ptr<AccountGate> account_gate_;
+  /** `pin_is_default` written before a default-PIN vault is made, undone if none was made (item of register-later). */
+  std::unique_ptr<DefaultPinMarker> default_pin_marker_;
   /** "New account" on the fork over old data: the name page opens once the new vault is (gate's dismiss). */
   bool open_name_page_after_unlock_ = false;
   std::optional<AgentSessions> agent_sessions_;

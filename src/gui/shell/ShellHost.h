@@ -115,6 +115,11 @@ public:
   void SetShowAdvancedSettings(bool shown);
   void BindPinGateActions(PinGateActionPorts ports);
   void BindFlowCoordinator(FlowCoordinatorPorts ports);
+  /**
+   * The account card (a sheet mounted over the app, not a layer): the system Back and Escape close it before anything
+   * under it. `back` returns true when it closed the card. Clear with {}.
+   */
+  void BindAccountSheetBack(std::function<bool()> back);
   void BindCallActions(CallActionsPorts ports);
   void BindScanAction(std::function<void()> action);
 
@@ -813,6 +818,7 @@ private:
   ShellStatusbar statusbar_{state_, context_, shell_messaging_ports_, [this]() { ApplySafeAreaLayout(); }};
   PinGateActionPorts pin_gate_actions_;
   FlowCoordinatorPorts flow_coordinator_;
+  std::function<bool()> account_sheet_back_;
   CallActionsPorts call_actions_;
   std::function<void()> scan_action_;
   std::function<std::optional<int64_t>()> drop_hint_wake_;

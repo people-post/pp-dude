@@ -48,8 +48,8 @@ struct AccountGatePorts {
   std::function<bool()> unlock_in_progress;
   /** Mount the choice card as a sheet over the app; an empty body clears it. */
   std::function<void(const std::string& body)> mount_sheet;
-  /** "New account": the name page. */
-  std::function<void()> start_new_account;
+  /** "New account": the name page; false when it refused to open (nothing shows, the card must not stay waiting). */
+  std::function<bool()> start_new_account;
   /** Nothing here to lose: no thread (an empty one counts), no draft, no picture waiting, no contact. */
   std::function<bool()> profile_pristine;
   /** "Everything here will be cleared" — `on_continue` only when the person says Continue. */
@@ -116,8 +116,14 @@ public:
   bool HasPendingAction() const { return static_cast<bool>(pending_); }
   /** The card closed (its close button, the scrim, the name page's Back): the waiting action goes. */
   void CloseCard();
+  /** The system Back / Escape: closes the card when it is up (true), else nothing (false). */
+  bool DismissCardIfShown();
 
-  /** "New account": false (refused) unless not registered. The waiting action stays for after the registration. */
+  /**
+   * "New account": false (refused) unless not registered, or when the name page would not open (then the card closes
+   * and the waiting action goes: nothing stale fires at a later registration). The waiting action otherwise stays for
+   * after the registration.
+   */
   bool OnNewAccount();
   /** "I already have an account": false (refused) unless not registered. */
   bool OnHaveAccount();
@@ -136,6 +142,8 @@ private:
   static void CloseCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
 
   void ShowSheet(bool shown);
+  /** Keeps `action` as the one waiting; the one it replaces is destroyed here, after the state is consistent. */
+  void SetPending(std::function<void()> action);
   void ApplyView();
   /** "I already have an account" confirmed (or nothing to confirm): the flag, then the reset. */
   void StartRestore();

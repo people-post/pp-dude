@@ -4,6 +4,7 @@
 // Me → Profile and then what waited; "I already have an account" confirms, sets the in-memory request and resets.
 #include "gui/AccountGate.h"
 
+#include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/error/AppError.h"
 #include "feature/settings/SettingsCommands.h"
@@ -11,6 +12,7 @@
 #include "foundation/data/SessionStore.h"
 #include "foundation/data/UserPreferences.h"
 #include "foundation/i18n/LocalizationService.h"
+#include "gui/PinPromptPorts.h"
 #include "gui/SettingsController.h"
 #include "gui/UserFeedback.h"
 #include "gui/contacts/ContactsController.h"
@@ -30,6 +32,7 @@
 
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -53,7 +56,10 @@ protected:
     ports.vault_open = [this]() { return vault_open_; };
     ports.unlock_in_progress = [this]() { return unlock_in_progress_; };
     ports.mount_sheet = [this](const std::string& body) { sheets_.push_back(body); };
-    ports.start_new_account = [this]() { ++name_pages_; };
+    ports.start_new_account = [this]() {
+      ++name_pages_;
+      return name_page_opens_;
+    };
     ports.profile_pristine = [this]() { return pristine_; };
     ports.confirm_wipe = [this](std::function<void()> on_continue) {
       ++confirms_;
@@ -86,6 +92,7 @@ protected:
   bool restore_requested_during_reset_ = false;
   std::vector<std::string> sheets_;
   int name_pages_ = 0;
+  bool name_page_opens_ = true;
   int confirms_ = 0;
   std::function<void()> confirm_continue_;
   int resets_ = 0;
@@ -282,6 +289,58 @@ TEST_F(AccountGateTest, AFailedResetClearsTheRequest) {
   EXPECT_FALSE(gate_.RestoreRequested());
 }
 
+// The name page refusing to open must not leave the card closed with the action still waiting: it would fire at a
+// later, unrelated registration.
+TEST_F(AccountGateTest, ANamePageThatDoesNotOpenDropsTheWaitingAction) {
+  identity_ = View(true, false);
+  gate_.Refresh();
+  std::vector<std::string> ran;
+  gate_.RequireAccount([&] { ran.push_back("stale"); });
+  name_page_opens_ = false;
+  EXPECT_FALSE(gate_.OnNewAccount());
+  EXPECT_EQ(name_pages_, 1);
+  EXPECT_FALSE(SheetUp());
+  EXPECT_FALSE(gate_.HasPendingAction());
+
+  // A registration made some other way afterwards (Me → Profile): the old action does not come back.
+  identity_ = View(true, true);
+  gate_.OnRegistered();
+  EXPECT_TRUE(ran.empty());
+  EXPECT_EQ(order_, (std::vector<std::string>{"network", "profile"}));
+}
+
+// A newer waiting action replaces the old one, and the old one is destroyed with what it holds, not kept alive.
+TEST_F(AccountGateTest, AReplacedWaitingActionIsDestroyed) {
+  identity_ = View(true, false);
+  gate_.Refresh();
+  const auto first = std::make_shared<int>(1);
+  const auto second = std::make_shared<int>(2);
+  gate_.RequireAccount([first] { (void)first; });
+  EXPECT_EQ(first.use_count(), 2);
+  gate_.RequireAccount([second] { (void)second; });
+  EXPECT_EQ(first.use_count(), 1) << "the replaced action was destroyed";
+  EXPECT_EQ(second.use_count(), 2);
+  gate_.CloseCard();
+  EXPECT_EQ(second.use_count(), 1) << "closing the card destroys the one that waited";
+}
+
+// The system Back / Escape closes the card like its own close button, and drops what waited.
+TEST_F(AccountGateTest, BackAndEscapeCloseTheCardAndDropTheWaitingAction) {
+  identity_ = View(true, false);
+  gate_.Refresh();
+  EXPECT_FALSE(gate_.DismissCardIfShown()) << "no card: Back is not ours";
+  std::vector<std::string> ran;
+  gate_.RequireAccount([&] { ran.push_back("waiting"); });
+  ASSERT_TRUE(SheetUp());
+  EXPECT_TRUE(gate_.DismissCardIfShown());
+  EXPECT_FALSE(SheetUp());
+  EXPECT_FALSE(gate_.HasPendingAction());
+  EXPECT_FALSE(gate_.DismissCardIfShown()) << "a second Back goes on to the page under it";
+  identity_ = View(true, true);
+  gate_.OnRegistered();
+  EXPECT_TRUE(ran.empty());
+}
+
 // Me → Profile's "Set up account" with no account: the card, nothing waiting (registering is not replayed).
 TEST_F(AccountGateTest, SetUpAccountOpensTheCardWithNothingWaiting) {
   identity_ = View(true, false);
@@ -383,7 +442,7 @@ public:
 
 constexpr const char* kSettingsContext = "account-entries-settings-test";
 
-TEST(AccountEntryTest, EveryMeEntryOpensTheCardAndNothingElseRuns) {
+TEST(AccountEntryTest, EveryMeEntryThatNeedsTheAccountOpensTheCardAndNothingElseRuns) {
   AppRuntime::Initialize();
   while (UiEditSession::Instance().RemountBlocking()) {
     UiEditSession::Instance().EndRemount();
@@ -397,9 +456,16 @@ TEST(AccountEntryTest, EveryMeEntryOpensTheCardAndNothingElseRuns) {
   ASSERT_TRUE(ui::Initialise());
   ui::Context* context = ui::CreateContext(kSettingsContext, {400, 800});
   ASSERT_NE(context, nullptr);
-  const auto root = std::filesystem::temp_directory_path() /
-                    ("pp_account_entries_" + std::to_string(reinterpret_cast<uintptr_t>(context)));
+  const auto root = std::filesystem::temp_directory_path() / ("pp_account_entries_" + util::GenerateUuid());
   std::filesystem::create_directories(root / "profile");
+  // Removed on every way out of the test, a failed ASSERT included.
+  struct RemoveRoot {
+    std::filesystem::path path;
+    ~RemoveRoot() {
+      std::error_code remove_ec;
+      std::filesystem::remove_all(path, remove_ec);
+    }
+  } remove_root{root};
   {
     SessionStore store;
     BootstrapResult bootstrap{};
@@ -420,6 +486,34 @@ TEST(AccountEntryTest, EveryMeEntryOpensTheCardAndNothingElseRuns) {
       ++phrases;
       return std::optional<SecretText>();
     };
+    // The vault is open on the app's default PIN, and the identity is not registered.
+    commands.load_pin_protection = []() {
+      PinProtectionView view;
+      view.ready = true;
+      view.unlocked = true;
+      return view;
+    };
+    commands.verify_pin = [](const SecretText&) -> Roe<void> { return {}; };
+    commands.change_pin = [](const SecretText&, const SecretText&) -> Roe<void> { return {}; };
+    commands.biometric_kind = []() { return std::string(); };
+    int pin_changes_offered = 0;
+    int pin_removals_offered = 0;
+    PinPromptPorts prompts;
+    prompts.show_change = [&](PinGateCheck, PinGateChange, std::optional<SecretText> current_pin) {
+      ++pin_changes_offered;
+      EXPECT_TRUE(current_pin.has_value()) << "on No PIN the current one is the app's, no step asks for it";
+    };
+    prompts.show_verify = [&](PinVerifyPurpose purpose, PinGateCheck, std::function<void()>) {
+      if (purpose == PinVerifyPurpose::RemovePin) {
+        ++pin_removals_offered;
+      }
+    };
+    settings.BindPinPrompt(prompts);
+    {
+      ProfilePreferences prefs = store.Snapshot().profile_prefs;
+      prefs.pin_is_default = true;
+      ASSERT_TRUE(store.SaveProfilePrefs(prefs));
+    }
     settings.BindCommands(commands);
     ASSERT_TRUE(settings.RegisterModel(context));
     InstalledGate installed;
@@ -447,12 +541,21 @@ TEST(AccountEntryTest, EveryMeEntryOpensTheCardAndNothingElseRuns) {
       button->DispatchEvent(ui::EventId::Click, {});
       context->Update();
     };
-    for (const char* id :
-         {"copy_profile_id", "share_profile", "change_pin", "remove_pin", "toggle_biometric", "link_scan_offer",
-          "link_paste_offer", "show_recovery_phrase", "save_account_copy", "start_new_device_list"}) {
+    for (const char* id : {"copy_profile_id", "share_profile", "link_scan_offer", "link_paste_offer",
+                           "show_recovery_phrase", "save_account_copy", "start_new_device_list"}) {
       click(id);
       EXPECT_TRUE(installed.TookCardAndReset()) << id;
     }
+    // Me → Security's own-lock rows belong to this device, not to an account: no card, they work as they do.
+    click("change_pin");
+    EXPECT_FALSE(installed.sheet_up) << "change PIN";
+    EXPECT_EQ(pin_changes_offered, 1) << "the change-PIN pages opened";
+    click("remove_pin");
+    EXPECT_FALSE(installed.sheet_up) << "remove PIN";
+    EXPECT_EQ(pin_removals_offered, 0) << "already No PIN: nothing to remove";
+    click("toggle_biometric");
+    EXPECT_FALSE(installed.sheet_up) << "face / fingerprint";
+    EXPECT_FALSE(installed.gate.HasPendingAction());
     // "Set up account" and the photo: the card, nothing waiting (neither is replayed after a new account).
     for (const char* id : {"register_profile", "pick_profile_icon"}) {
       click(id);
@@ -463,6 +566,7 @@ TEST(AccountEntryTest, EveryMeEntryOpensTheCardAndNothingElseRuns) {
     EXPECT_EQ(cameras, 0) << "linking a device opened no camera";
     EXPECT_EQ(phrases, 0) << "no recovery phrase was read";
     document->Close();
+    settings.BindPinPrompt({});
     settings.BindCommands({});
   }
   DataModelHost::Instance().Clear();
@@ -471,8 +575,6 @@ TEST(AccountEntryTest, EveryMeEntryOpensTheCardAndNothingElseRuns) {
   ui::SetSystemInterface(nullptr);
   ui::SetRenderInterface(nullptr);
   AppRuntime::Shutdown();
-  std::error_code ec;
-  std::filesystem::remove_all(root, ec);
 }
 
 // --- Registering: a retry after a lost answer ---------------------------------------------------------------------

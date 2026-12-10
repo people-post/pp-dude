@@ -130,10 +130,10 @@ void AccountGate::RequireAccount(std::function<void()> action) {
       }
       return;
     case AccountState::Unknown:
-      pending_ = std::move(action); // decided once the identity is read
+      SetPending(std::move(action)); // decided once the identity is read
       return;
     case AccountState::Unregistered:
-      pending_ = std::move(action);
+      SetPending(std::move(action));
       ShowSheet(true);
       return;
   }
@@ -146,7 +146,7 @@ bool AccountGate::OfferCardIfNoAccount() {
     case AccountState::Unknown:
       return true;
     case AccountState::Unregistered:
-      pending_ = nullptr;
+      SetPending(nullptr);
       ShowSheet(true);
       return true;
   }
@@ -154,8 +154,20 @@ bool AccountGate::OfferCardIfNoAccount() {
 }
 
 void AccountGate::CloseCard() {
-  pending_ = nullptr;
+  const std::function<void()> dropped = std::exchange(pending_, nullptr); // destroyed at the end of this call
   ShowSheet(false);
+}
+
+bool AccountGate::DismissCardIfShown() {
+  if (!sheet_shown_) {
+    return false;
+  }
+  CloseCard();
+  return true;
+}
+
+void AccountGate::SetPending(std::function<void()> action) {
+  const std::function<void()> replaced = std::exchange(pending_, std::move(action)); // the old one ends here
 }
 
 void AccountGate::ShowSheet(const bool shown) {
@@ -174,8 +186,11 @@ bool AccountGate::OnNewAccount() {
     return false;
   }
   ShowSheet(false); // the waiting action stays: it runs after the registration
-  if (ports_.start_new_account) {
-    ports_.start_new_account();
+  if (ports_.start_new_account && !ports_.start_new_account()) {
+    GateLog().warning << "The name page did not open: the waiting action is dropped";
+    CloseCard();
+    Refresh(); // the state may have moved meanwhile (registered, locked): the pages follow
+    return false;
   }
   return true;
 }
@@ -185,8 +200,7 @@ bool AccountGate::OnHaveAccount() {
     GateLog().warning << "Restore refused: " << StateName(state_);
     return false;
   }
-  pending_ = nullptr; // this device is reset: nothing of it waits
-  ShowSheet(false);
+  CloseCard(); // this device is reset: nothing of it waits
   const bool pristine = ports_.profile_pristine && ports_.profile_pristine();
   if (pristine || !ports_.confirm_wipe) {
     StartRestore();
