@@ -10,12 +10,11 @@ using namespace pbr;
 namespace {
 
 constexpr CallPhase kAllPhases[] = {
-    CallPhase::Idle,         CallPhase::Ringing,      CallPhase::Accepting,       CallPhase::OutboundCalling,
-    CallPhase::JoinedLocal,  CallPhase::MediaPending, CallPhase::MediaConnecting, CallPhase::InCall,
-    CallPhase::ConnectFailed};
+    CallPhase::Idle,        CallPhase::Ringing,         CallPhase::Accepting, CallPhase::OutboundCalling,
+    CallPhase::JoinedLocal, CallPhase::MediaConnecting, CallPhase::InCall};
 
 bool OpenPhase(const CallPhase phase) {
-  return phase == CallPhase::OutboundCalling || phase == CallPhase::JoinedLocal || phase == CallPhase::MediaPending ||
+  return phase == CallPhase::OutboundCalling || phase == CallPhase::JoinedLocal ||
          phase == CallPhase::MediaConnecting || phase == CallPhase::InCall;
 }
 
@@ -50,8 +49,8 @@ TEST(EngineHasOpenCallTest, EveryPhaseAvailableOrNotWithOrWithoutAnId) {
   }
 }
 
-TEST(EngineHasOpenCallTest, RingingAcceptingIdleConnectFailedAndUnavailableAreNever) {
-  for (const CallPhase phase : {CallPhase::Ringing, CallPhase::Accepting, CallPhase::Idle, CallPhase::ConnectFailed}) {
+TEST(EngineHasOpenCallTest, RingingAcceptingIdleAndUnavailableAreNever) {
+  for (const CallPhase phase : {CallPhase::Ringing, CallPhase::Accepting, CallPhase::Idle}) {
     EXPECT_FALSE(EngineHasOpenCall(true, "call:a", phase)) << CallPhaseName(phase);
   }
   EXPECT_FALSE(EngineHasOpenCall(false, "call:a", CallPhase::InCall));

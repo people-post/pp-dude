@@ -1819,7 +1819,6 @@
     "call.error.no_media_relay_hop":
         "没有可用的通话协助 — 请让已启用“帮他人通话”的电脑加入，或从该电脑发起群组通话后重试。",
     "call.error.local_media_relay_unavailable": "此设备无法承载群组媒体。请使用已启用“帮他人通话”的电脑或组织节点。",
-    "call.error.media_key_timeout": "无法完成连接 — 通话密钥未到达。请重试，或确认双方设备在线。",
     "call.notice.removed": "你已被移出通话",
     "call.notice.lost_connection": "{name} 已断开连接",
     "call.error.away_too_long": "你离开太久，已退出通话",
