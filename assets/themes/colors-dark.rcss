@@ -4637,6 +4637,11 @@ input.checkbox:checked {
   color: #ffffff;
 }
 
+/* The recovery-phrase entry: a cell whose word is not on the list. */
+.phrase-card.phrase-bad {
+  border-color: #ff453a;
+}
+
 .recovery-reveal-pill {
   background-color: #0a84ff2e;
 }

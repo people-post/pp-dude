@@ -16,6 +16,8 @@
 namespace pbr {
 
 namespace {
+/** Part of the core's text when 24 recovery words fail their checksum (RecoveryPhrase.cpp). */
+constexpr const char* kCoreChecksumFailure = "does not check out";
 logging::Logger& GateLog() {
   static logging::Logger log = logging::getLogger("Gui.PinGate");
   return log;
@@ -36,6 +38,13 @@ PinGateActionPorts MakePinGateActionPorts(PinGateController& controller) {
   ports.on_fork_confirm = [gate]() { gate->OnForkConfirm(); };
   ports.on_use_saved_copy = [gate]() { gate->OnUseSavedCopy(); };
   ports.on_scan_reply = [gate]() { gate->OnScanReply(); };
+  ports.on_phrase_cell_input = [gate](const int index, const std::string& value) {
+    gate->OnPhraseCellInput(index, value);
+  };
+  ports.on_phrase_cell_enter = [gate](const int index) { gate->OnPhraseCellEnter(index); };
+  ports.on_phrase_cell_backspace = [gate](const int index) { gate->OnPhraseCellBackspace(index); };
+  ports.on_phrase_cell_blur = [gate](const int index) { gate->OnPhraseCellBlur(index); };
+  ports.on_phrase_paste = [gate](const std::string& clipboard) { gate->OnPhrasePaste(clipboard); };
   ports.on_forgot_toggle = [gate]() { gate->OnForgotToggle(); };
   ports.on_use_pin_instead = [gate]() { gate->OnUsePinInstead(); };
   ports.on_key = [gate](const int digit) { gate->OnKey(digit); };
@@ -70,6 +79,83 @@ void PinGateController::PullBoundPinFields() {
   pin_state_.link_payload = snap.link_payload;
   pin_state_.link_payload_full = snap.link_payload_full;
   pin_state_.payload_hidden = snap.payload_hidden;
+}
+
+void PinGateController::PushPhraseCells(const int focus, const int scroll) {
+  pin_state_.phrase_cells.resize(kPhraseCellCount);
+  for (int i = 0; i < kPhraseCellCount; ++i) {
+    PhraseCellView& view = pin_state_.phrase_cells[static_cast<size_t>(i)];
+    view.n = i + 1;
+    view.text = phrase_cells_.Text(i).c_str();
+    view.bad = phrase_cells_.IsBad(i);
+  }
+  pin_state_.phrase_focus = focus;
+  pin_state_.phrase_scroll = scroll;
+  ApplyPinGate();
+  DirtyPinFields();
+  pin_state_.phrase_focus = -1; // one-shot: the shell has taken it
+  pin_state_.phrase_scroll = -1;
+}
+
+void PinGateController::LeavePhrasePage() {
+  phrase_flow_ = false;
+  phrase_cells_.Clear();
+  pin_state_.phrase_cells.clear();
+}
+
+void PinGateController::OnPhraseCellInput(const int index, const std::string& value) {
+  if (!OnPhrasePage()) {
+    return;
+  }
+  const bool had_bad = phrase_cells_.IsBad(index);
+  const PhraseCells::Result result = phrase_cells_.OnInput(index, value);
+  if (result.focus < 0 && phrase_cells_.Text(index) == value && phrase_cells_.IsBad(index) == had_bad) {
+    // An ordinary keystroke: the field already says what the model says. Nothing is pushed back into it (that would
+    // disturb the caret and an input method's composition).
+    PhraseCellView& view = pin_state_.phrase_cells[static_cast<size_t>(index)];
+    view.text = phrase_cells_.Text(index).c_str();
+    return;
+  }
+  PushPhraseCells(result.focus);
+}
+
+void PinGateController::OnPhraseCellEnter(const int index) {
+  if (!OnPhrasePage()) {
+    return;
+  }
+  const PhraseCells::Result result = phrase_cells_.OnEnter(index);
+  if (result.focus >= 0) {
+    PushPhraseCells(result.focus);
+  }
+}
+
+void PinGateController::OnPhraseCellBackspace(const int index) {
+  if (!OnPhrasePage()) {
+    return;
+  }
+  const PhraseCells::Result result = phrase_cells_.OnBackspaceKey(index);
+  if (result.focus >= 0) {
+    PushPhraseCells(result.focus);
+  }
+}
+
+void PinGateController::OnPhraseCellBlur(const int index) {
+  if (!OnPhrasePage()) {
+    return;
+  }
+  const bool had_bad = phrase_cells_.IsBad(index);
+  phrase_cells_.OnBlur(index);
+  if (phrase_cells_.IsBad(index) != had_bad) {
+    PushPhraseCells(-1);
+  }
+}
+
+void PinGateController::OnPhrasePaste(const std::string& clipboard) {
+  if (!OnPhrasePage()) {
+    return;
+  }
+  const PhraseCells::Result result = phrase_cells_.Paste(clipboard);
+  PushPhraseCells(result.focus);
 }
 
 void PinGateController::ApplyPinGate() {
@@ -220,6 +306,17 @@ void PinGateController::ShowError(const std::string& message) {
     ShowUnlock();
   }
   PullBoundPinFields();
+  if (OnPhrasePage() && message.find(kCoreChecksumFailure) != std::string::npos) {
+    // 24 list words that do not add up: the core cannot say which one is wrong, so no cell is marked. The cells keep
+    // what was typed; the words go on the bottom pill.
+    pin_state_.error = "";
+    if (shell_pin_gate_.show_toast) {
+      shell_pin_gate_.show_toast(Tr("pin.phrase_checksum"));
+    }
+    ApplyPinGate();
+    DirtyPinFields();
+    return;
+  }
   pin_state_.error = message.c_str();
   if (pin_state_.keypad) {
     // The pad starts over: a wrong PIN clears its dots; a new PIN that could not be set is asked for again.
@@ -328,7 +425,7 @@ void PinGateController::Dismiss() {
   ResetSettingsFlows();
   pin_state_ = {};
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   pending_link_default_pin_ = false;
   pending_link_pin_.clear();
   ApplyPinGate();
@@ -356,7 +453,7 @@ void PinGateController::AutoCompleteWithDefaultPin() {
   ForgetLinkOffer();
   scanning_ = false;
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   pending_link_default_pin_ = false;
   pending_link_pin_.clear();
   pending_fork_choice_ = ForkChoice::None;
@@ -388,7 +485,7 @@ void PinGateController::ShowIdentityFork(const IdentityForkMode mode) {
   ForgetLinkOffer();
   scanning_ = false;
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   pending_link_default_pin_ = false;
   pending_link_pin_.clear();
   pending_fork_choice_ = ForkChoice::None;
@@ -417,7 +514,7 @@ void PinGateController::ShowChooser() {
     return;
   }
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   ResetSettingsFlows();
   pin_state_ = {};
   pin_state_.active = true;
@@ -451,7 +548,7 @@ void PinGateController::ShowUnlock() {
     return;
   }
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   ResetSettingsFlows();
   pin_state_ = {};
   pin_state_.active = true;
@@ -507,8 +604,17 @@ void PinGateController::ShowLinkPaste() {
   pin_state_.link_payload = "";
   pin_state_.saved_copy_name = "";
   saved_copy_.clear();
+  phrase_cells_.Clear();
+  pin_state_.phrase_cells.clear();
+  if (phrase_flow_) {
+    pin_state_.phrase_cells.resize(kPhraseCellCount);
+    for (int i = 0; i < kPhraseCellCount; ++i) {
+      pin_state_.phrase_cells[static_cast<size_t>(i)].n = i + 1;
+    }
+  }
   pin_state_.title = (phrase_flow_ ? Tr("pin.phrase_paste_title") : Tr("pin.link_paste_title")).c_str();
-  pin_state_.message = (phrase_flow_ ? Tr("pin.phrase_paste_message") : Tr("pin.link_paste_message")).c_str();
+  // The phrase page has a title and no caption: the 24 cells say what to do.
+  pin_state_.message = (phrase_flow_ ? std::string() : Tr("pin.link_paste_message")).c_str();
   if (!phrase_flow_) {
     ShowLinkOffer();
   }
@@ -590,7 +696,7 @@ void PinGateController::ShowVerify(const PinVerifyPurpose purpose, PinGateCheck 
     return;
   }
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   ResetSettingsFlows();
   verify_purpose_ = purpose;
   verify_check_ = std::move(check);
@@ -624,7 +730,7 @@ void PinGateController::ShowChange(PinGateCheck check_old, PinGateChange change,
     return;
   }
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   ResetSettingsFlows();
   change_check_old_ = std::move(check_old);
   change_submit_ = std::move(change);
@@ -723,7 +829,7 @@ void PinGateController::GoOnWithChoice(const ForkChoice choice) {
       AutoCompleteWithDefaultPin();
       return;
     case ForkChoice::Link:
-      phrase_flow_ = false;
+      LeavePhrasePage();
       ShowLinkPageWithDefaultPin();
       return;
     case ForkChoice::Phrase:
@@ -827,13 +933,38 @@ void PinGateController::OnSubmit() {
     return; // the pad has no Continue: a full PIN submits itself
   }
 
+  if (pin_state_.link_paste_mode && phrase_flow_) {
+    // The 24 cells: every empty one and every word not on the list is marked, the first is shown, nothing is sent.
+    const PhraseCells::Check check = phrase_cells_.Validate();
+    if (!check.ok) {
+      PushPhraseCells(-1, check.first_problem);
+      if (shell_pin_gate_.show_toast) {
+        shell_pin_gate_.show_toast(Tr(check.first_is_empty ? "pin.phrase_cell_missing" : "pin.phrase_cell_wrong",
+                                      {{"n", std::to_string(check.first_problem + 1)}}));
+      }
+      return;
+    }
+    pin_state_.error = "";
+    ApplyPinGate();
+    DirtyPinFields();
+    if (gate_complete_.complete_phrase_restore) {
+      std::vector<std::string> saved_copies;
+      if (!saved_copy_.empty()) {
+        saved_copies.push_back(saved_copy_);
+      }
+      // The same call as before: the words as one lower-case line, a single space between them.
+      gate_complete_.complete_phrase_restore(pending_link_pin_, phrase_cells_.Phrase(), pending_link_default_pin_,
+                                             saved_copies);
+    }
+    return;
+  }
   if (pin_state_.link_paste_mode) {
     // B166/B167: an over-long paste is kept out of the rendered link_payload (see ShellHost::PinGatePaste); read the
     // full value from link_payload_full when it was hidden.
     const std::string payload =
         pin_state_.payload_hidden ? pin_state_.link_payload_full.c_str() : pin_state_.link_payload.c_str();
     if (payload.empty()) {
-      pin_state_.error = (phrase_flow_ ? Tr("pin.phrase_paste_empty") : Tr("pin.link_paste_empty")).c_str();
+      pin_state_.error = Tr("pin.link_paste_empty").c_str();
       ApplyPinGate();
       DirtyPinFields();
       return;
@@ -841,16 +972,6 @@ void PinGateController::OnSubmit() {
     pin_state_.error = "";
     ApplyPinGate();
     DirtyPinFields();
-    if (phrase_flow_) {
-      if (gate_complete_.complete_phrase_restore) {
-        std::vector<std::string> saved_copies;
-        if (!saved_copy_.empty()) {
-          saved_copies.push_back(saved_copy_);
-        }
-        gate_complete_.complete_phrase_restore(pending_link_pin_, payload, pending_link_default_pin_, saved_copies);
-      }
-      return;
-    }
     if (gate_complete_.complete_link_device) {
       gate_complete_.complete_link_device(pending_link_pin_, payload, pending_link_default_pin_);
     }
@@ -1142,6 +1263,10 @@ void PinGateController::OnCancel() {
     }
     AutoCompleteWithDefaultPin();
     return;
+  }
+  if (pin_state_.link_paste_mode && phrase_flow_) {
+    phrase_cells_.Clear(); // Back: the words typed so far go
+    pin_state_.phrase_cells.clear();
   }
   const bool cancellable =
       pin_state_.create_mode || pin_state_.chooser_mode || pin_state_.identity_fork_mode || pin_state_.link_paste_mode;

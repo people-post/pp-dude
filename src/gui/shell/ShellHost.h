@@ -298,6 +298,10 @@ public:
   void SetCallPicture(CallPicture picture);
   /** Copy presenter PIN gate snapshot into State (binding target). */
   void ApplyPinGateState(const PinGateState& state);
+  /** A message on the bottom white pill, from the PIN gate (the phrase page's "Word 5 is missing"). */
+  void ShowPinGateToast(const std::string& message);
+  /** Focus a phrase cell and / or bring one into view (0-based; -1 none): the PIN gate's one-shot requests. */
+  void ApplyPhraseCellRequests(int focus, int scroll);
   /**
    * Recompute startup_cover_visible from armed + unlock_in_progress + pin gate.
    * PIN input always wins (cover hides).

@@ -47,6 +47,7 @@
 #include "foundation/platform/ui/RmlUi_Backend.h"
 #include "ElementCallVideoTile.h"
 
+#include <ui/base/Input.h>
 #include <ui/dom/Context.h>
 #include <ui/Core.h>
 #include <ui/data/DataModelHandle.h>
@@ -184,6 +185,13 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("dialog_note_line", &host.state_.dialog.note_line);
     ctor.Bind("dialog_note_text", &host.state_.dialog.note_text);
     ctor.Bind("dialog_note_open", &host.state_.dialog.note_open);
+    if (auto cell = ctor.RegisterStruct<PhraseCellView>()) {
+      cell.RegisterMember("n", &PhraseCellView::n);
+      cell.RegisterMember("text", &PhraseCellView::text);
+      cell.RegisterMember("bad", &PhraseCellView::bad);
+    }
+    ctor.RegisterArray<std::vector<PhraseCellView>>();
+    ctor.Bind("pin_gate_phrase_cells", &host.state_.pin_gate.phrase_cells);
     ctor.Bind("pin_gate_active", &host.state_.pin_gate.active);
     ctor.Bind("pin_gate_identity_fork_mode", &host.state_.pin_gate.identity_fork_mode);
     ctor.Bind("pin_gate_chooser_mode", &host.state_.pin_gate.chooser_mode);
@@ -429,6 +437,51 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.BindEventCallback("dialog_toggle_note", DataEvent<>([this]() { DialogToggleNote(); }));
     ctor.BindEventCallback("pin_gate_submit", DataEvent<>([this]() { PinGateSubmit(); }));
     ctor.BindEventCallback("pin_gate_paste", DataEvent<>([this]() { PinGatePaste(); }));
+    // The recovery-phrase cells. The change event carries the field's new text; the key event, which key. Each runs on
+    // the next UI turn: the field's own data-value then writes what it holds into the model first, and the cells'
+    // rules (a lower-cased word, a moved focus) are applied over it, not under it.
+    ctor.BindEventCallback(
+        "pin_gate_cell_input", [this](ui::DataModelHandle, ui::Event& ev, const ui::VariantList& args) {
+          const std::optional<int> n = EventArgAsInt(args, 0);
+          if (!n || *n < 1) {
+            return;
+          }
+          const ui::String value = ev.GetParameter<ui::String>("value", "");
+          AppRuntime::PostUI([this, index = *n - 1, text = std::string(value.c_str(), value.size())]() {
+            if (pin_gate_actions_.on_phrase_cell_input) {
+              pin_gate_actions_.on_phrase_cell_input(index, text);
+            }
+          });
+        });
+    ctor.BindEventCallback("pin_gate_cell_key",
+                           [this](ui::DataModelHandle, ui::Event& ev, const ui::VariantList& args) {
+                             const std::optional<int> n = EventArgAsInt(args, 0);
+                             if (!n || *n < 1) {
+                               return;
+                             }
+                             const int key = ev.GetParameter<int>("key_identifier", ui::Input::KI_UNKNOWN);
+                             const bool enter = key == ui::Input::KI_RETURN || key == ui::Input::KI_NUMPADENTER;
+                             if (key != ui::Input::KI_BACK && !enter) {
+                               return;
+                             }
+                             AppRuntime::PostUI([this, index = *n - 1, enter]() {
+                               if (enter && pin_gate_actions_.on_phrase_cell_enter) {
+                                 pin_gate_actions_.on_phrase_cell_enter(index);
+                               } else if (!enter && pin_gate_actions_.on_phrase_cell_backspace) {
+                                 pin_gate_actions_.on_phrase_cell_backspace(index);
+                               }
+                             });
+                           });
+    ctor.BindEventCallback("pin_gate_cell_blur", DataEvent<int>([this](const int n) {
+                             if (n < 1) {
+                               return;
+                             }
+                             AppRuntime::PostUI([this, index = n - 1]() {
+                               if (pin_gate_actions_.on_phrase_cell_blur) {
+                                 pin_gate_actions_.on_phrase_cell_blur(index);
+                               }
+                             });
+                           }));
     ctor.BindEventCallback("pin_gate_clear_payload", DataEvent<>([this]() { PinGateClearPayload(); }));
     ctor.BindEventCallback("pin_gate_copy_offer", DataEvent<>([this]() { PinGateCopyOffer(); }));
     ctor.BindEventCallback("pin_gate_scan_reply", DataEvent<>([this]() {
@@ -1837,6 +1890,7 @@ void ShellHost::DirtyPinGate() {
   DataModelHost::Instance().Dirty("window", "pin_gate_pin");
   DataModelHost::Instance().Dirty("window", "pin_gate_pin_confirm");
   DataModelHost::Instance().Dirty("window", "pin_gate_link_payload");
+  DataModelHost::Instance().Dirty("window", "pin_gate_phrase_cells");
   DataModelHost::Instance().Dirty("window", "unlock_in_progress");
   DataModelHost::Instance().Dirty("window", "startup_cover_visible");
 }
@@ -2199,6 +2253,35 @@ void ShellHost::ApplyPinGateState(const PinGateState& state) {
     state_.pin_gate.link_qr_side = LinkQrDisplayFor(state_.layout_mode == LayoutMode::Compact, context_).css.c_str();
   }
   ReconcileStartupCover();
+  if (state.phrase_focus >= 0 || state.phrase_scroll >= 0) {
+    ApplyPhraseCellRequests(state.phrase_focus, state.phrase_scroll);
+  }
+}
+
+void ShellHost::ApplyPhraseCellRequests(const int focus, const int scroll) {
+  if (!context_ || context_->GetNumDocuments() == 0) {
+    return;
+  }
+  ui::ElementDocument* doc = context_->GetDocument(0);
+  ui::ElementList cells;
+  if (doc) {
+    doc->GetElementsByClassName(cells, "phrase-input");
+  }
+  const auto cell_at = [&cells](const int index) -> ui::Element* {
+    return index >= 0 && index < static_cast<int>(cells.size()) ? cells[static_cast<size_t>(index)] : nullptr;
+  };
+  if (ui::Element* element = cell_at(scroll)) {
+    element->ScrollIntoView(false);
+  }
+  if (ui::Element* element = cell_at(focus)) {
+    element->Focus(); // the shell's keyboard lift then keeps it above the keyboard (RefreshSafeAreaInsets)
+    element->ScrollIntoView(false);
+  }
+}
+
+void ShellHost::ShowPinGateToast(const std::string& message) {
+  ShellFeedback::ShowToast(state_, message);
+  DirtyFeedback();
 }
 
 // A window resized under the link page: the code's side follows the new height and width, and a window that crossed
@@ -4744,6 +4827,13 @@ void ShellHost::PinGatePaste() {
   }
   ui::String text;
   system->GetClipboardText(text);
+  if (state_.pin_gate.link_paste_mode && state_.pin_gate.phrase_flow) {
+    // The recovery phrase's 24 cells fill from the first one; the words are not kept anywhere else.
+    if (pin_gate_actions_.on_phrase_paste && !text.empty()) {
+      pin_gate_actions_.on_phrase_paste(std::string(text.c_str(), text.size()));
+    }
+    return;
+  }
   // The link page's reply: an empty clipboard, or text holding no reply code, is said so on the page (an error line)
   // instead of nothing happening; the paste is not kept.
   if (state_.pin_gate.link_paste_mode && !state_.pin_gate.phrase_flow) {

@@ -15,6 +15,7 @@
 
 #include <filesystem>
 
+#include <cctype>
 #include <chrono>
 #include <cstdint>
 
@@ -48,6 +49,7 @@ protected:
       return typed;
     };
     shell.remount_pin_gate = [this]() { ++remounts_; };
+    shell.show_toast = [this](const std::string& message) { toasts_.push_back(message); };
     controller_.BindShellPinGate(std::move(shell));
     PinGateKeypadPorts keypad;
     keypad.keypad_available = [this]() { return keypad_available_; };
@@ -93,6 +95,13 @@ protected:
   PinGateController controller_;
   PinGateState shown_;
   std::string typed_payload_;
+  std::vector<std::string> toasts_;
+  /** The first 24 words of the list, as one phrase (cells 1..24 in order). */
+  static std::string TwentyFourWords() {
+    return "abandon ability able about above absent absorb abstract absurd abuse access accident account accuse "
+           "achieve "
+           "acid acoustic acquire across act action actress actual adapt";
+  }
   bool payload_hidden_ = false;
   std::string hidden_full_;
   std::optional<std::tuple<std::string, std::string, bool>> phrase_restore_;
@@ -194,19 +203,20 @@ TEST_F(PinGateControllerTest, ThePhrasePathGoesStraightToTheWordsWithTheDefaultP
 
   controller_.OnSubmit();
   EXPECT_FALSE(phrase_restore_) << "nothing typed yet";
-  EXPECT_FALSE(std::string(shown_.error.c_str()).empty());
+  ASSERT_EQ(toasts_.size(), 1u);
+  EXPECT_EQ(toasts_.front(), "Word 1 is missing");
 
-  typed_payload_ = "legal winner thank year";
+  controller_.OnPhrasePaste(TwentyFourWords());
   controller_.OnSubmit();
   ASSERT_TRUE(phrase_restore_);
-  EXPECT_EQ(*phrase_restore_, std::make_tuple(std::string(kDefaultProfilePin), typed_payload_, true));
+  EXPECT_EQ(*phrase_restore_, std::make_tuple(std::string(kDefaultProfilePin), TwentyFourWords(), true));
   EXPECT_FALSE(link_);
 }
 
 TEST_F(PinGateControllerTest, ASavedCopyPickedOnThePhrasePageRidesWithTheWords) {
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityPhrase();
-  typed_payload_ = "legal winner thank year";
+  controller_.OnPhrasePaste(TwentyFourWords());
 
   pick_name_ = "pp-account-2026-10-30.json"; // unreadable (no text): said, nothing kept
   controller_.OnUseSavedCopy();
@@ -217,7 +227,7 @@ TEST_F(PinGateControllerTest, ASavedCopyPickedOnThePhrasePageRidesWithTheWords) 
   controller_.OnUseSavedCopy();
   EXPECT_EQ(std::string(shown_.saved_copy_name.c_str()), pick_name_);
   EXPECT_TRUE(std::string(shown_.error.c_str()).empty());
-  EXPECT_EQ(std::string(shown_.link_payload.c_str()), typed_payload_) << "the words typed so far stay";
+  EXPECT_EQ(std::string(shown_.phrase_cells.at(0).text.c_str()), "abandon") << "the words typed so far stay";
 
   controller_.OnSubmit();
   ASSERT_TRUE(phrase_restore_);
@@ -257,7 +267,10 @@ TEST_F(PinGateControllerTest, BothRestoreEntriesSkipThePinQuestionAndCompleteWit
       EXPECT_FALSE(shown_.chooser_mode) << "phrase=" << phrase;
       ASSERT_TRUE(shown_.link_paste_mode) << "phrase=" << phrase;
       EXPECT_EQ(shown_.phrase_flow, phrase);
-      typed_payload_ = "legal winner thank year";
+      typed_payload_ = phrase ? TwentyFourWords() : "pp-browser-link-reply:AQ";
+      if (phrase) {
+        controller_.OnPhrasePaste(typed_payload_);
+      }
       controller_.OnSubmit();
       const auto& done = phrase ? phrase_restore_ : link_;
       ASSERT_TRUE(done) << "phrase=" << phrase;
@@ -365,6 +378,132 @@ TEST_F(PinGateControllerTest, ScanIsOfferedOnlyWithACamera) {
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
   EXPECT_TRUE(shown_.link_can_scan);
+}
+
+// --- The recovery-phrase page's 24 cells ---
+
+TEST_F(PinGateControllerTest, ThePhrasePageHasTwentyFourEmptyNumberedCellsAndNoCaption) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  ASSERT_EQ(shown_.phrase_cells.size(), 24u);
+  for (int i = 0; i < 24; ++i) {
+    EXPECT_EQ(shown_.phrase_cells[static_cast<size_t>(i)].n, i + 1);
+    EXPECT_TRUE(std::string(shown_.phrase_cells[static_cast<size_t>(i)].text.c_str()).empty());
+    EXPECT_FALSE(shown_.phrase_cells[static_cast<size_t>(i)].bad);
+  }
+  EXPECT_TRUE(Message().empty()) << "a title only";
+  EXPECT_EQ(std::string(shown_.title.c_str()), "Your recovery phrase");
+}
+
+TEST_F(PinGateControllerTest, TypingWordsMovesTheFocusAndPastingFillsFromTheCurrentCell) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhraseCellInput(0, "Abandon ");
+  EXPECT_EQ(std::string(shown_.phrase_cells[0].text.c_str()), "abandon");
+  EXPECT_EQ(shown_.phrase_focus, 1) << "one-shot: the shell is asked to focus cell 2";
+  controller_.OnPhraseCellInput(1, "ability");
+  EXPECT_EQ(shown_.phrase_focus, 1) << "an ordinary keystroke asks for nothing: what the shell last took stays";
+  controller_.OnPhraseCellInput(4, "able about above");
+  EXPECT_EQ(std::string(shown_.phrase_cells[4].text.c_str()), "able");
+  EXPECT_EQ(std::string(shown_.phrase_cells[6].text.c_str()), "above");
+  EXPECT_EQ(shown_.phrase_focus, 7);
+  controller_.OnPhraseCellInput(7, "zzz");
+  controller_.OnPhraseCellBlur(7);
+  EXPECT_TRUE(shown_.phrase_cells[7].bad);
+  controller_.OnPhraseCellInput(7, "zoo");
+  EXPECT_FALSE(shown_.phrase_cells[7].bad) << "fixed: the mark goes";
+}
+
+TEST_F(PinGateControllerTest, ContinueWithGapsMarksAllShowsTheFirstOnThePillAndSendsNothing) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste("abandon zzz able");
+  controller_.OnSubmit();
+  EXPECT_FALSE(phrase_restore_);
+  ASSERT_EQ(toasts_.size(), 1u);
+  EXPECT_EQ(toasts_.back(), "Word 2 is not a recovery word");
+  EXPECT_EQ(shown_.phrase_scroll, 1) << "the shell is asked to bring the first problem into view";
+  EXPECT_TRUE(shown_.phrase_cells[1].bad);
+  EXPECT_TRUE(shown_.phrase_cells[3].bad) << "empty cells are marked too";
+  EXPECT_TRUE(shown_.phrase_cells[23].bad);
+  EXPECT_FALSE(shown_.phrase_cells[0].bad);
+
+  controller_.OnPhrasePaste(TwentyFourWords().substr(0, TwentyFourWords().rfind(' ')));
+  controller_.OnSubmit();
+  EXPECT_EQ(toasts_.back(), "Word 24 is missing");
+}
+
+TEST_F(PinGateControllerTest, TheSubmittedPhraseIsTwentyFourLowerCaseWordsOneSpaceApart) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  std::string shouted = TwentyFourWords();
+  for (char& c : shouted) {
+    c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  }
+  controller_.OnPhrasePaste(shouted);
+  controller_.OnSubmit();
+  ASSERT_TRUE(phrase_restore_);
+  EXPECT_EQ(std::get<1>(*phrase_restore_), TwentyFourWords());
+}
+
+TEST_F(PinGateControllerTest, AChecksumFailureSaysSoOnThePillKeepsTheCellsAndMarksNone) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste(TwentyFourWords());
+  controller_.OnSubmit();
+  ASSERT_TRUE(phrase_restore_);
+  controller_.ShowError("the recovery phrase does not check out (a word is mistyped or out of order)");
+  ASSERT_FALSE(toasts_.empty());
+  EXPECT_EQ(toasts_.back(), "These 24 words don't match. Check them one by one against what you wrote down.");
+  EXPECT_TRUE(std::string(shown_.error.c_str()).empty());
+  for (int i = 0; i < 24; ++i) {
+    EXPECT_FALSE(shown_.phrase_cells[static_cast<size_t>(i)].bad) << i;
+    EXPECT_FALSE(std::string(shown_.phrase_cells[static_cast<size_t>(i)].text.c_str()).empty()) << i;
+  }
+  // Another failure keeps the cells too, and shows its own words.
+  controller_.ShowError("Storage is full");
+  EXPECT_EQ(std::string(shown_.error.c_str()), "Storage is full");
+  EXPECT_EQ(std::string(shown_.phrase_cells[0].text.c_str()), "abandon");
+}
+
+TEST_F(PinGateControllerTest, TheCellsAreEmptiedOnBackOnSuccessAndOnLock) {
+  const auto filled_again = [this]() {
+    controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    controller_.OnIdentityPhrase();
+    controller_.OnPhrasePaste(TwentyFourWords());
+    return std::string(shown_.phrase_cells[0].text.c_str()) == "abandon";
+  };
+  const auto empty = [this]() {
+    controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    controller_.OnIdentityPhrase();
+    return std::string(shown_.phrase_cells.at(0).text.c_str()).empty() &&
+           std::string(shown_.phrase_cells.at(23).text.c_str()).empty();
+  };
+  // Back: the cells go at once (the gate's own Cancel then shows the fork).
+  ASSERT_TRUE(filled_again());
+  controller_.OnCancel();
+  controller_.OnSubmit();
+  EXPECT_FALSE(phrase_restore_) << "nothing is left to send after Back";
+  EXPECT_TRUE(empty());
+  // Success: the gate is dismissed.
+  ASSERT_TRUE(filled_again());
+  controller_.Dismiss();
+  EXPECT_TRUE(empty());
+  // Lock (the unlock door replaces the page), sign-out / reset (the fork or the chooser replaces it).
+  ASSERT_TRUE(filled_again());
+  controller_.ShowUnlock();
+  EXPECT_TRUE(empty());
+  ASSERT_TRUE(filled_again());
+  controller_.ShowChooser();
+  EXPECT_TRUE(empty());
+  ASSERT_TRUE(filled_again());
+  controller_.ShowIdentityFork(IdentityForkMode::Leftover);
+  EXPECT_TRUE(empty());
+  // A failed submit keeps them (see AChecksumFailure...): a plain error does not empty them either.
+  ASSERT_TRUE(filled_again());
+  controller_.OnSubmit();
+  controller_.ShowError("Storage is full");
+  EXPECT_EQ(std::string(shown_.phrase_cells[5].text.c_str()), "absent");
 }
 
 TEST_F(PinGateControllerTest, ThePhrasePageMakesNoOffer) {

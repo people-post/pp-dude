@@ -16,6 +16,7 @@ ShellPinGatePorts MakeShellPinGatePorts(ShellHost& shell) {
   ports.dirty_pin_gate = [&shell]() { shell.DirtyPinGate(); };
   ports.remount_pin_gate = [&shell]() { shell.RemountPinGateChrome(); };
   ports.settle_startup_cover = [&shell]() { shell.SettleStartupCoverArm(); };
+  ports.show_toast = [&shell](const std::string& message) { shell.ShowPinGateToast(message); };
   return ports;
 }
 

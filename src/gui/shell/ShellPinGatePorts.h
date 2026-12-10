@@ -3,6 +3,7 @@
 #include "lib/ui/ShellTypes.h"
 
 #include <functional>
+#include <string>
 
 namespace pbr {
 
@@ -24,6 +25,8 @@ struct ShellPinGatePorts {
   std::function<void()> remount_pin_gate;
   /** After deferred unlock decides: drop first-paint arm on the brand cover. */
   std::function<void()> settle_startup_cover;
+  /** A message on the bottom white pill (the shell's toast). */
+  std::function<void(const std::string& message)> show_toast;
 };
 
 class ShellHost;

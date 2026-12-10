@@ -724,10 +724,9 @@
     "pin.link_imported": "Linked to this device",
     "pin.identity_phrase": "Restore with my recovery phrase",
     "pin.phrase_paste_title": "Your recovery phrase",
-    "pin.phrase_paste_message":
-        "Type your 24 words in order. Your account, contacts and groups come back; chats start empty.",
-    "pin.phrase_paste_placeholder": "24 words separated by spaces",
-    "pin.phrase_paste_empty": "Type your recovery phrase first.",
+    "pin.phrase_cell_missing": "Word {n} is missing",
+    "pin.phrase_cell_wrong": "Word {n} is not a recovery word",
+    "pin.phrase_checksum": "These 24 words don't match. Check them one by one against what you wrote down.",
     "pin.phrase_use_saved_copy": "Use a saved copy…",
     "pin.phrase_saved_copy": "Saved copy:",
     "pin.phrase_saved_copy_unreadable": "That file could not be read. Pick the saved copy of your account again.",

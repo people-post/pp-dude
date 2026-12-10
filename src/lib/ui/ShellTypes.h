@@ -231,6 +231,13 @@ struct DialogState {
 };
 
 /** PIN unlock / create / chooser overlay. Unlock is mandatory; create and chooser may cancel. */
+/** One cell of the recovery-phrase entry page: its number (1..24), its text and whether it is marked red. */
+struct PhraseCellView {
+  int n = 0;
+  ui::String text;
+  bool bad = false;
+};
+
 struct PinGateState {
   bool active = false;
   /** No vault yet: I'm new vs I already have an account. */
@@ -264,6 +271,11 @@ struct PinGateState {
   bool link_can_scan = false;
   /** The paste page asks for a recovery phrase (multi-device M023) instead of a transfer code. */
   bool phrase_flow = false;
+  /** The phrase page's 24 cells (empty on every other page). Bound to the cells' inputs. */
+  std::vector<PhraseCellView> phrase_cells;
+  /** One-shot requests the shell carries out when it takes this state (0-based cell; -1 none): focus it / scroll it into view. */
+  int phrase_focus = -1;
+  int phrase_scroll = -1;
   /** On the phrase page: the saved copy picked to restore from as well (its file name; empty: none). */
   ui::String saved_copy_name;
   /** Plain unlock (vault exists): shows the "Forgot PIN?" link; `forgot_open` expands its explanation. */

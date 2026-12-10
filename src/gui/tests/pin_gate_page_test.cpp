@@ -1,0 +1,314 @@
+// The PIN gate's restore and link pages through the real ShellHost on the real window document and stylesheets (a
+// 390 x 844 phone): the recovery-phrase entry page (a full page, 24 cells in three columns, typing through the real text
+// fields and key events into the real PinGateController) and the new device's link page. The words are test data from the
+// public list, never an account's.
+#include "common/runtime/AppRuntime.h"
+#include "foundation/i18n/LocalizationService.h"
+#include "foundation/platform/IAssetLocator.h"
+#include "gui/PinGateController.h"
+#include "gui/chat/ChatDataModel.h"
+#include "gui/chat/ChatScreenState.h"
+#include "gui/shell/DataModelHost.h"
+#include "gui/shell/DocumentLoader.h"
+#include "gui/shell/ShellHost.h"
+#include "lib/ui/ShellLayout.h"
+#include "lib/ui/ViewCatalog.h"
+
+#include <ui/base/Input.h>
+#include <ui/core/Core.h>
+#include <ui/dom/Context.h>
+#include <ui/dom/Element.h>
+#include <ui/dom/ElementDocument.h>
+#include <ui/paint/RenderInterface.h>
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace pbr {
+namespace {
+
+class NullRender : public ui::RenderInterface {
+public:
+  ui::CompiledGeometryHandle CompileGeometry(ui::Span<const ui::Vertex>, ui::Span<const int>) override { return 1; }
+  void RenderGeometry(ui::CompiledGeometryHandle, ui::Vector2f, ui::TextureHandle) override {}
+  void ReleaseGeometry(ui::CompiledGeometryHandle) override {}
+  ui::TextureHandle LoadTexture(ui::Vector2i&, const ui::String&) override { return 0; }
+  ui::TextureHandle GenerateTexture(ui::Span<const ui::byte>, ui::Vector2i) override { return 1; }
+  void ReleaseTexture(ui::TextureHandle) override {}
+  void EnableScissorRegion(bool) override {}
+  void SetScissorRegion(ui::Rectanglei) override {}
+};
+
+class AssetsLocator : public IAssetLocator {
+public:
+  std::string Resolve(const std::string& relative) const override {
+    return (std::filesystem::path(PP_BROWSER_ASSETS_DIR) / relative).string();
+  }
+};
+
+class PinGatePageTest : public testing::Test {
+protected:
+  void SetUp() override {
+    ui::SetRenderInterface(&renderer_);
+    initialized_ = ui::Initialise();
+    ASSERT_TRUE(initialized_);
+    ASSERT_TRUE(ui::LoadFontFace(Path("fonts/LatoLatin-Regular.ttf")));
+    ASSERT_TRUE(ui::LoadFontFace(Path("fonts/Inter-Regular.ttf"), /*fallback_face=*/true));
+    ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+    LocalizationService::Instance().SetPreferredLanguage("en");
+    context_ = ui::CreateContext("pin-gate-page-test", {Width(), Height()});
+    ASSERT_NE(context_, nullptr);
+    AppRuntime::ShutdownUI();
+    AppRuntime::InitializeUI();
+    IAssetLocator::SetInstance(&locator_);
+    ViewCatalog::ClearCache();
+    host_.Initialize(context_);
+    ASSERT_TRUE(host_.RegisterWindowModel(context_));
+    ASSERT_TRUE(DataModelHost::Instance().Register(
+        context_, "chat", [this](ui::DataModelConstructor& ctor) { BindChatScreenState(ctor, chat_); }));
+    ASSERT_TRUE(DataModelHost::Instance().Register(
+        context_, "shell", [this](ui::DataModelConstructor& ctor) { BindChatShellState(ctor, shell_); }));
+    document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
+    ASSERT_NE(document_, nullptr);
+    host_.State().layout_mode = LayoutMode::Compact;
+    ShellLayout::SyncLayoutModeString(host_.State());
+    host_.State().titlebar_visible = false;
+    // Each reading of the clock a second later: a choice is never "the same tap again".
+    controller_.SetClockForTest([this]() { return clock_ += std::chrono::seconds(1); });
+    host_.BindPinGateActions(MakePinGateActionPorts(controller_));
+    controller_.BindShellPinGate(MakeShellPinGatePorts(host_));
+    UnlockGateCompletePorts complete;
+    complete.complete_phrase_restore = [this](const SecretText&, const SecretText& phrase, bool,
+                                              const std::vector<std::string>&) {
+      submitted_ = phrase.Reveal();
+      ++submits_;
+    };
+    complete.cancel = [this]() { ++cancels_; };
+    controller_.BindGateComplete(std::move(complete));
+    host_.SyncLayout();
+    Settle();
+  }
+
+  void TearDown() override {
+    controller_.BindShellPinGate({});
+    controller_.BindGateComplete({});
+    host_.BindPinGateActions({});
+    Settle();
+    AppRuntime::ShutdownUI();
+    AppRuntime::InitializeUI();
+    IAssetLocator::SetInstance(nullptr);
+    ViewCatalog::ClearCache();
+    DocumentLoader::CloseActive(context_);
+    DataModelHost::Instance().Clear();
+    ui::RemoveContext("pin-gate-page-test");
+    ui::Shutdown();
+    ui::SetRenderInterface(nullptr);
+  }
+
+  virtual int Width() const { return 390; }
+  virtual int Height() const { return 844; }
+
+  static std::string Path(const char* relative) { return std::string(PP_BROWSER_ASSETS_DIR) + "/" + relative; }
+
+  void Settle() {
+    for (int i = 0; i < 4; ++i) {
+      AppRuntime::RunUITasks();
+      context_->Update();
+    }
+  }
+
+  void ShowPhrasePage() {
+    controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    controller_.OnIdentityPhrase();
+    Settle();
+  }
+
+  std::vector<ui::Element*> All(const char* cls) {
+    ui::ElementList found;
+    document_->GetElementsByClassName(found, cls);
+    return std::vector<ui::Element*>(found.begin(), found.end());
+  }
+  ui::Element* Cell(const int index) { return All("phrase-input").at(static_cast<size_t>(index)); }
+  ui::Element* Card(const int index) { return All("phrase-card").at(static_cast<size_t>(index)); }
+  /** Types `text` into cell `index` the way the keyboard does: focus, then the text-input event. */
+  void Type(const int index, const std::string& text) {
+    Cell(index)->Focus();
+    context_->ProcessTextInput(text.c_str());
+    Settle();
+  }
+  void Key(const ui::Input::KeyIdentifier key) {
+    context_->ProcessKeyDown(key, 0);
+    context_->ProcessKeyUp(key, 0);
+    Settle();
+  }
+  int FocusedCell() {
+    const auto cells = All("phrase-input");
+    for (size_t i = 0; i < cells.size(); ++i) {
+      if (cells[i] == context_->GetFocusElement()) {
+        return static_cast<int>(i);
+      }
+    }
+    return -1;
+  }
+  std::string Text(const int index) {
+    return host_.State().pin_gate.phrase_cells.at(static_cast<size_t>(index)).text.c_str();
+  }
+  static bool Has(ui::Element* element, const char* cls) { return element->IsClassSet(cls); }
+
+  NullRender renderer_;
+  AssetsLocator locator_;
+  bool initialized_ = false;
+  ui::Context* context_ = nullptr;
+  ui::ElementDocument* document_ = nullptr;
+  ShellHost host_;
+  ChatScreenState chat_;
+  ChatShellState shell_;
+  std::chrono::steady_clock::time_point clock_{};
+  PinGateController controller_;
+  std::string submitted_;
+  int submits_ = 0;
+  int cancels_ = 0;
+};
+
+TEST_F(PinGatePageTest, ThePhraseEntryIsAFullPageOfTwentyFourCellsInThreeColumnsWithATitleOnly) {
+  ShowPhrasePage();
+  ASSERT_EQ(All("phrase-input").size(), 24u);
+  ASSERT_EQ(All("shell-pin-gate--page").size(), 1u);
+  EXPECT_TRUE(All("shell-dialog-message").empty()) << "no caption";
+  EXPECT_TRUE(All("shell-scrim").empty()) << "not a card over the dimmed start page";
+  const ui::Vector2f at = All("shell-pin-gate--page").front()->GetAbsoluteOffset(ui::BoxArea::Border);
+  const ui::Vector2f size = All("shell-pin-gate--page").front()->GetBox().GetSize(ui::BoxArea::Border);
+  EXPECT_FLOAT_EQ(at.x, 0.f);
+  EXPECT_FLOAT_EQ(at.y, 0.f);
+  ui::Element* mount = document_->GetElementById("shell-pin-gate-mount");
+  ASSERT_NE(mount, nullptr);
+  EXPECT_FLOAT_EQ(size.x, mount->GetBox().GetSize(ui::BoxArea::Border).x);
+  EXPECT_FLOAT_EQ(size.y, mount->GetBox().GetSize(ui::BoxArea::Border).y) << "the whole window";
+  EXPECT_FLOAT_EQ(size.x, 390.f);
+  // Three to a row, read left to right then down: cells 1..3 share a top, cell 4 starts the next row below cell 1.
+  const auto top = [this](const int i) { return Card(i)->GetAbsoluteOffset(ui::BoxArea::Border).y; };
+  const auto left = [this](const int i) { return Card(i)->GetAbsoluteOffset(ui::BoxArea::Border).x; };
+  EXPECT_FLOAT_EQ(top(0), top(1));
+  EXPECT_FLOAT_EQ(top(1), top(2));
+  EXPECT_GT(top(3), top(0));
+  EXPECT_FLOAT_EQ(left(0), left(3));
+  EXPECT_LT(left(0), left(1));
+  EXPECT_LT(left(1), left(2));
+  EXPECT_EQ(All("recovery-num").at(0)->GetInnerRML(), "1");
+  EXPECT_EQ(All("recovery-num").at(23)->GetInnerRML(), "24");
+}
+
+TEST_F(PinGatePageTest, AllTwentyFourCellsAreOnScreenWithTheFooterOnAPhone) {
+  ShowPhrasePage();
+  const float bottom =
+      Cell(23)->GetAbsoluteOffset(ui::BoxArea::Border).y + Cell(23)->GetBox().GetSize(ui::BoxArea::Border).y;
+  EXPECT_LE(bottom, 844.f);
+}
+
+TEST_F(PinGatePageTest, ATypedWordWithASpaceFillsTheCellAndMovesOn) {
+  ShowPhrasePage();
+  Type(0, "Abandon ");
+  EXPECT_EQ(Text(0), "abandon");
+  EXPECT_EQ(std::string(Cell(0)->GetAttribute<ui::String>("value", "<none>").c_str()), "abandon")
+      << "the field itself shows the lower-cased word, not what was typed";
+  EXPECT_EQ(FocusedCell(), 1);
+  Type(1, "ability,");
+  EXPECT_EQ(Text(1), "ability");
+  EXPECT_EQ(FocusedCell(), 2);
+  Type(2, "able\xE3\x80\x80"); // a full-width space
+  EXPECT_EQ(Text(2), "able");
+  EXPECT_EQ(FocusedCell(), 3);
+  Type(3, "about\xEF\xBC\x8C"); // a full-width comma
+  EXPECT_EQ(FocusedCell(), 4);
+}
+
+TEST_F(PinGatePageTest, EnterEndsTheCellAndBackspaceInAnEmptyCellGoesBack) {
+  ShowPhrasePage();
+  Type(0, "abandon");
+  EXPECT_EQ(FocusedCell(), 0);
+  Key(ui::Input::KI_RETURN);
+  EXPECT_EQ(FocusedCell(), 1);
+  Key(ui::Input::KI_BACK);
+  EXPECT_EQ(FocusedCell(), 0) << "cell 2 was empty";
+  EXPECT_EQ(Text(0), "abandon");
+  Key(ui::Input::KI_BACK); // deletes a letter of cell 1; the cell was not empty, so the focus stays
+  EXPECT_EQ(FocusedCell(), 0);
+  EXPECT_EQ(Text(0), "abando");
+}
+
+TEST_F(PinGatePageTest, SeveralWordsAtOnceFillTheCellsFromTheCurrentOne) {
+  ShowPhrasePage();
+  Type(4, "able about above");
+  EXPECT_EQ(Text(3), "");
+  EXPECT_EQ(Text(4), "able");
+  EXPECT_EQ(Text(5), "about");
+  EXPECT_EQ(Text(6), "above");
+  EXPECT_EQ(FocusedCell(), 7);
+}
+
+TEST_F(PinGatePageTest, AWordNotOnTheListTurnsRedWhenFocusLeavesAndNotBefore) {
+  ShowPhrasePage();
+  Type(0, "abandonn");
+  EXPECT_FALSE(Has(Card(0), "phrase-bad"));
+  Cell(1)->Focus();
+  Settle();
+  EXPECT_TRUE(Has(Card(0), "phrase-bad"));
+}
+
+TEST_F(PinGatePageTest, ContinueWithGapsMarksEveryOneShowsTheFirstAndSubmitsNothing) {
+  ShowPhrasePage();
+  Type(0, "abandon ");
+  controller_.OnSubmit();
+  Settle();
+  EXPECT_EQ(submits_, 0);
+  EXPECT_FALSE(Has(Card(0), "phrase-bad"));
+  for (int i = 1; i < 24; ++i) {
+    EXPECT_TRUE(Has(Card(i), "phrase-bad")) << i;
+  }
+}
+
+class PinGatePageNarrowTest : public PinGatePageTest {
+protected:
+  int Width() const override { return 320; }
+  int Height() const override { return 568; }
+};
+
+// The cells share the display page's metrics (52dp tall, 17dp words, 15dp under 360dp): the widest list words on one
+// line, no clipping, at 390dp and at 320dp.
+void ExpectWidestWordsFit(const std::vector<ui::Element*>& cells, const std::vector<ui::Element*>& cards,
+                          const float width) {
+  ASSERT_EQ(cells.size(), 24u);
+  for (size_t i = 0; i < cells.size(); ++i) {
+    EXPECT_GE(cards[i]->GetBox().GetSize(ui::BoxArea::Border).y, 44.f);
+    EXPECT_FLOAT_EQ(cards[i]->GetBox().GetSize(ui::BoxArea::Border).y, 52.f);
+    EXPECT_LE(cells[i]->GetScrollWidth(), cells[i]->GetClientWidth() + 0.5f) << "cell " << i + 1 << " clipped";
+    EXPECT_FLOAT_EQ(cells[i]->GetProperty<float>("font-size"), width < 360.f ? 15.f : 17.f);
+    const float right =
+        cards[i]->GetAbsoluteOffset(ui::BoxArea::Border).x + cards[i]->GetBox().GetSize(ui::BoxArea::Border).x;
+    EXPECT_LE(right, width) << "cell " << i + 1 << " inside the page";
+  }
+}
+
+const char* const kWidestWords =
+    "mushroom marriage midnight swimming tomorrow wrestle mixture maximum mushroom marriage midnight swimming "
+    "tomorrow wrestle mixture maximum mushroom marriage midnight swimming tomorrow wrestle mixture maximum";
+
+TEST_F(PinGatePageTest, TheWidestWordsFitTheirCellsAt390) {
+  ShowPhrasePage();
+  controller_.OnPhrasePaste(kWidestWords);
+  Settle();
+  ExpectWidestWordsFit(All("phrase-input"), All("phrase-card"), 390.f);
+}
+
+TEST_F(PinGatePageNarrowTest, TheWidestWordsFitTheirCellsAt320) {
+  ShowPhrasePage();
+  controller_.OnPhrasePaste(kWidestWords);
+  Settle();
+  ExpectWidestWordsFit(All("phrase-input"), All("phrase-card"), 320.f);
+}
+
+} // namespace
+} // namespace pbr

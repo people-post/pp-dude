@@ -8605,6 +8605,75 @@ input.checkbox {
   padding: 44dp 20dp 16dp 20dp;
 }
 
+/* The recovery-phrase entry page (ShellLayoutRml::PhrasePage): a page of its own, edge to edge on every layout (a
+   window wider than the grid keeps the column 520dp wide in the middle). The title and the footer keep their height; the
+   cells, Paste and the saved-copy link scroll between them. The cells are the recovery grid's (the page that shows
+   the phrase); a cell whose word is not on the list gets a red outline. */
+.shell-dialog.shell-pin-gate--page {
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  transform: none;
+  border-radius: 0;
+  padding: 44dp 14dp 16dp 14dp;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-pin-gate--page .shell-dialog-title {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 520dp;
+  margin: 0 auto 8dp auto;
+  text-align: center;
+}
+
+.shell-pin-gate-page-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 520dp;
+  margin: 0 auto;
+  overflow-y: auto;
+}
+
+.shell-pin-gate--page .shell-pin-gate-error {
+  min-height: 0;
+  margin-bottom: 0;
+  text-align: center;
+}
+
+.shell-pin-gate--page .shell-pin-gate-paste,
+.shell-pin-gate--page .shell-pin-gate-copy {
+  display: block;
+  width: 100%;
+  min-height: 44dp;
+  margin-top: 8dp;
+  text-align: center;
+}
+
+.shell-pin-gate--page .shell-dialog-actions {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 520dp;
+  margin: 8dp auto 0 auto;
+}
+
+.phrase-card {
+  border-width: 1dp;
+  border-color: transparent;
+}
+
+.phrase-input {
+  height: 100%;
+  padding: 0;
+  border-width: 0;
+  background-color: transparent;
+}
+
 .shell-pin-gate--link .shell-dialog-title,
 .shell-pin-gate--link .shell-dialog-message {
   text-align: center;

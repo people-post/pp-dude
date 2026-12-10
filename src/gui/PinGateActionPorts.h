@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <string>
 
 namespace pbr {
 
@@ -25,6 +26,15 @@ struct PinGateActionPorts {
   std::function<void()> on_use_saved_copy;
   /** The link page's "Scan" (M027): the camera reads the main device's reply. */
   std::function<void()> on_scan_reply;
+  /**
+   * The recovery-phrase page's cells (0-based): a cell's text changed (`value` is what its field says), Enter or Backspace
+   * went down in it, focus left it, and the Paste button's clipboard text.
+   */
+  std::function<void(int index, const std::string& value)> on_phrase_cell_input;
+  std::function<void(int index)> on_phrase_cell_enter;
+  std::function<void(int index)> on_phrase_cell_backspace;
+  std::function<void(int index)> on_phrase_cell_blur;
+  std::function<void(const std::string& clipboard)> on_phrase_paste;
   std::function<void()> on_forgot_toggle;
   /** "Enter PIN instead" while the unlock screen waits for the phone's unlock (PIN grace window). */
   std::function<void()> on_use_pin_instead;

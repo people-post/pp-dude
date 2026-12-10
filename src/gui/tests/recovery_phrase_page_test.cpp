@@ -408,8 +408,51 @@ TEST_P(RecoveryPhraseLayoutTest, ThreeCardsToARowReadingOrderNothingOverflowsAnd
 }
 
 INSTANTIATE_TEST_SUITE_P(Widths, RecoveryPhraseLayoutTest,
-                         testing::Values(std::make_pair(375, false), std::make_pair(393, false),
-                                         std::make_pair(375, true), std::make_pair(393, true)));
+                         testing::Values(std::make_pair(320, false), std::make_pair(375, false),
+                                         std::make_pair(390, false), std::make_pair(393, false),
+                                         std::make_pair(320, true), std::make_pair(375, true),
+                                         std::make_pair(393, true)));
+
+// The owner's size rule (2026-12-10): cells 52dp tall, words in 17dp type (15dp under 360dp), every cell at least 44dp.
+// The widest list words (8 letters, wide letters) fit on one line in a cell at 320dp and at 390dp.
+TEST_P(RecoveryPhraseLayoutTest, EveryCellIsTallAndTheWidestWordsFitOnOneLine) {
+  const auto [width, dark] = GetParam();
+  Open(width, 844, dark);
+  ShowFromSettings();
+  Tap(".recovery-reveal");
+  for (ui::Element* card : All(".recovery-card")) {
+    EXPECT_GE(card->GetBox().GetSize(ui::BoxArea::Border).y, 44.f);
+    EXPECT_FLOAT_EQ(card->GetBox().GetSize(ui::BoxArea::Border).y, 52.f);
+  }
+  for (ui::Element* word : All(".recovery-word")) {
+    if (word->IsVisible()) {
+      EXPECT_LE(word->GetScrollWidth(), word->GetClientWidth() + 0.5f) << word->GetInnerRML().c_str() << " clipped";
+      EXPECT_LT(word->GetClientHeight(), 24.f) << word->GetInnerRML().c_str() << " wrapped";
+      const float size = word->GetProperty<float>("font-size");
+      EXPECT_FLOAT_EQ(size, width < 360 ? 15.f : 17.f);
+    }
+  }
+}
+
+// 390 x 844: the eight rows, the captions and the button are all on the page, nothing scrolls.
+TEST_F(RecoveryPhrasePageTest, OnA390x844PhoneTheGridAndTheButtonFitWithoutScrolling) {
+  Open(390, 844);
+  ShowFromSettings();
+  Tap(".recovery-reveal");
+  const ui::ElementList cards = All(".recovery-card");
+  ASSERT_EQ(cards.size(), 24u);
+  ui::Element* last = cards.back();
+  EXPECT_LE(last->GetAbsoluteOffset(ui::BoxArea::Border).y + last->GetBox().GetSize(ui::BoxArea::Border).y, 844.f);
+  ui::ElementList done = All(".recovery-done");
+  ASSERT_EQ(done.size(), 1u);
+  EXPECT_LE(done[0]->GetAbsoluteOffset(ui::BoxArea::Border).y + done[0]->GetBox().GetSize(ui::BoxArea::Border).y,
+            844.f);
+  for (ui::Element* scroll : All(".recovery-scroll")) {
+    if (scroll->IsVisible()) {
+      EXPECT_LE(scroll->GetScrollHeight(), scroll->GetClientHeight() + 1.f) << "the grid does not scroll";
+    }
+  }
+}
 
 TEST(RecoveryPhraseMarkupTest, TheEntryAndBothLayoutsUseTheSharedGridAndTheDarkThemeStylesIt) {
   const std::string security = ReadAll("views/settings_section_security.rml");

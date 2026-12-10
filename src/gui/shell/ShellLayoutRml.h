@@ -22,6 +22,7 @@ public:
   std::string BottomChrome() const;
   std::string Dialog() const;
   std::string PinGate() const;
+  std::string PhrasePage() const;
   /**
    * Phone AI conversation list (DEV/PLAN-minimal-nav.md C): the drawer layer while `ai_drawer_open`, else empty. It
    * goes into #shell-ai-drawer-host (ShellRoot), above the tab bar, which stays under its scrim; ShellHost mounts the

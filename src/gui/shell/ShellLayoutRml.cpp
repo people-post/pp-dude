@@ -591,9 +591,46 @@ std::string ShellLayoutRml::Dialog() const {
   return out.str();
 }
 
+// The recovery-phrase entry page (restore with the 24 words): a page of its own, not a card over the dimmed start page.
+// A title, the 24 numbered cells (three to a row, as on the page that shows the phrase), Paste, the saved-copy link and
+// the footer. No caption: the cells say what to do. The cells' own rules are PhraseCells (src/gui/PhraseCells.h).
+std::string ShellLayoutRml::PhrasePage() const {
+  std::ostringstream out;
+  out << "<div class=\"shell-layer shell-layer-dialog shell-pin-gate-layer--page\" data-model=\"window\">";
+  out << "<div class=\"shell-dialog shell-pin-gate shell-pin-gate--page\">";
+  out << "<h2 class=\"heading-2 shell-dialog-title\">{{pin_gate_title}}</h2>";
+  out << "<div class=\"shell-pin-gate-page-scroll\">";
+  out << "<div class=\"recovery-grid phrase-grid\">";
+  out << "<div data-for=\"cell : pin_gate_phrase_cells\" class=\"recovery-cell\">";
+  out << "<div class=\"recovery-card phrase-card\" data-class-phrase-bad=\"cell.bad\">";
+  out << "<span class=\"recovery-num\">{{cell.n}}</span>";
+  out << "<input class=\"recovery-word phrase-input\" type=\"text\" data-value=\"cell.text\" maxlength=\"64\" "
+         "data-event-change=\"pin_gate_cell_input(cell.n)\" data-event-keydown=\"pin_gate_cell_key(cell.n)\" "
+         "data-event-blur=\"pin_gate_cell_blur(cell.n)\"/>";
+  out << "</div></div></div>";
+  out << "<p class=\"text shell-pin-gate-error\">{{pin_gate_error}}</p>";
+  out << "<button class=\"btn btn-secondary shell-pin-gate-paste\" data-event-click=\"pin_gate_paste()\">"
+      << Tr("pin.paste_button") << "</button>";
+  out << "<p class=\"text muted shell-pin-gate-note\" data-if=\"pin_gate_saved_copy_name != ''\">"
+      << Tr("pin.phrase_saved_copy") << " {{pin_gate_saved_copy_name}}</p>";
+  out << "<button class=\"btn btn-ghost shell-pin-gate-copy\" data-event-click=\"pin_gate_use_saved_copy()\">"
+      << Tr("pin.phrase_use_saved_copy") << "</button>";
+  out << "</div>";
+  out << "<div class=\"shell-dialog-actions row\">";
+  out << "<button class=\"btn btn-secondary\" data-event-click=\"pin_gate_cancel()\">" << Tr("common.back")
+      << "</button>";
+  out << "<button class=\"btn btn-primary\" data-event-click=\"pin_gate_submit()\">" << Tr("common.continue")
+      << "</button>";
+  out << "</div></div></div>";
+  return out.str();
+}
+
 std::string ShellLayoutRml::PinGate() const {
   if (!state_.pin_gate.active) {
     return {};
+  }
+  if (state_.pin_gate.link_paste_mode && state_.pin_gate.phrase_flow) {
+    return PhrasePage();
   }
   std::ostringstream out;
   // Over the "Incoming call, connecting…" page: the scrim goes clear and the card steps below its title (rcss).
@@ -714,14 +751,6 @@ std::string ShellLayoutRml::PinGate() const {
     out << "<p class=\"text muted shell-pin-gate-computer-note\">" << Tr("pin.link_computer_note") << "</p>";
   }
   out << "</div>";
-  out << "<textarea class=\"field shell-pin-gate-input\" data-if=\"pin_gate_link_paste_mode && pin_gate_phrase_flow && "
-         "!pin_gate_payload_hidden\" "
-         "data-value=\"pin_gate_link_payload\" maxlength=\"65536\" placeholder=\""
-      << Tr("pin.phrase_paste_placeholder") << "\"></textarea>";
-  out << "<button class=\"btn btn-secondary shell-pin-gate-paste\" data-if=\"pin_gate_link_paste_mode && "
-         "pin_gate_phrase_flow && !pin_gate_payload_hidden\" "
-         "data-event-click=\"pin_gate_paste()\">"
-      << Tr("pin.paste_button") << "</button>";
   // B166/B167: a transfer code is a multi-KB blob; rendering it in the textarea froze the app. Once a paste is too big
   // to render we keep it in the model (submit uses it) but do NOT show it -- a short confirmation + Clear instead.
   out << "<p class=\"text shell-pin-gate-note\" "
@@ -731,14 +760,6 @@ std::string ShellLayoutRml::PinGate() const {
          "data-if=\"pin_gate_link_paste_mode && pin_gate_payload_hidden\" "
          "data-event-click=\"pin_gate_clear_payload()\">"
       << Tr("pin.clear_pasted") << "</button>";
-  out << "<p class=\"text muted shell-pin-gate-note\" "
-         "data-if=\"pin_gate_link_paste_mode && pin_gate_phrase_flow && !pin_gate_payload_hidden && "
-         "pin_gate_saved_copy_name != ''\">"
-      << Tr("pin.phrase_saved_copy") << " {{pin_gate_saved_copy_name}}</p>";
-  out << "<button class=\"btn btn-ghost\" data-if=\"pin_gate_link_paste_mode && pin_gate_phrase_flow && "
-         "!pin_gate_payload_hidden\" "
-         "data-event-click=\"pin_gate_use_saved_copy()\">"
-      << Tr("pin.phrase_use_saved_copy") << "</button>";
   if (computer_link) {
     out << (two_columns ? "</div></div></div>" : "</div>"); // the right column, the columns, the body
   }

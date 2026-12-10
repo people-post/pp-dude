@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lib/ui/ShellTypes.h"
+#include "gui/PhraseCells.h"
 #include "gui/PinGateActionPorts.h"
 #include "gui/shell/ShellPinGatePorts.h"
 #include "gui/PinPromptPorts.h"
@@ -133,6 +134,15 @@ public:
    * imported at once (as a paste and Continue). Nothing read: the gate comes back as it was.
    */
   void OnScanReply();
+  /**
+   * The recovery-phrase page's 24 cells (0-based `index`): `value` is what cell `index` says now; Enter and Backspace went
+   * down in it; focus left it; the Paste button brought `clipboard`. A word is never logged.
+   */
+  void OnPhraseCellInput(int index, const std::string& value);
+  void OnPhraseCellEnter(int index);
+  void OnPhraseCellBackspace(int index);
+  void OnPhraseCellBlur(int index);
+  void OnPhrasePaste(const std::string& clipboard);
   void OnForgotToggle();
   /** "Enter PIN instead" on the waiting screen. */
   void OnUsePinInstead();
@@ -147,6 +157,11 @@ private:
   /** Leaving the link page: its one-time key goes (the hub wipes it). */
   void ForgetLinkOffer();
   void PullBoundPinFields();
+  bool OnPhrasePage() const { return pin_state_.active && pin_state_.link_paste_mode && phrase_flow_; }
+  /** The cells' words and marks into the state, then the shell takes it; `scroll`: a cell to bring into view (-1 none). */
+  void PushPhraseCells(int focus, int scroll = -1);
+  /** The phrase page is left (or a fresh one comes up): every cell is emptied. */
+  void LeavePhrasePage();
   void ApplyPinGate();
   void Remount();
   std::string UnlockMessage() const;
@@ -201,6 +216,7 @@ private:
   bool scanning_ = false;
   /** Within the link flow: the paste page takes a recovery phrase (M023), not a transfer code. */
   bool phrase_flow_ = false;
+  PhraseCells phrase_cells_;
   /** The saved copy picked on the phrase page (exported locker file's text); empty: none. */
   std::string saved_copy_;
   bool pending_link_default_pin_ = false;
