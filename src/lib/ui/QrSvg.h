@@ -48,7 +48,7 @@ int QrPhoneDisplayDp(float page_width_dp, float page_height_dp);
 Roe<std::string> QrSvgContent(const std::string& text, QrShape* shape = nullptr);
 
 /**
- * A QR code of binary `bytes` (byte mode, error correction M, with its quiet zone) as the same SVG content: the link
+ * A QR code of binary `bytes` (byte mode, error correction L, with its quiet zone) as the same SVG content: the link
  * handshake's offer and reply (foundation/crypto/LinkHandshake.h), which no text form would fit as well.
  */
 Roe<std::string> QrSvgContentBinary(std::span<const uint8_t> bytes, QrShape* shape = nullptr);
