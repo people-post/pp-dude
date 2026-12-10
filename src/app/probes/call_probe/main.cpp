@@ -469,8 +469,12 @@ pbr::Roe<void> WarmHopAssociation(AmpPeer& peer, const std::string& hop_key, con
 }
 
 pbr::Roe<void> WarmHopAssociationViaHost(pbr::call_probe::ProductStackHarness& harness, const std::string& hop_ma) {
-  auto* amp = harness.Host().Amp();
-  if (!amp) {
+  pp::mesh::MeshHost& host = harness.Host();
+  // The association by hand and its keepalive tier (EnsureAssociation, MarkHot): no host method or guest verb for
+  // either, so the probe keeps Amp's link plane for them; the rest is the host's.
+  auto* amp = host.Amp();
+  const std::optional<pp::amp::AmpGuest> guest = host.AmpGuest();
+  if (!amp || !guest) {
     return pbr::Error("mesh amp down");
   }
   auto hop_id = PeerIdFromMultiaddr(hop_ma);
@@ -478,17 +482,17 @@ pbr::Roe<void> WarmHopAssociationViaHost(pbr::call_probe::ProductStackHarness& h
     return pbr::Error("cannot parse hop peer id");
   }
   const std::string hop_rewritten = RewriteWildcardListenHost(hop_ma);
-  if (auto reg = amp->Links().RegisterEndpoint(*hop_id, hop_rewritten); !reg) {
+  if (auto reg = host.RegisterEndpoint(*hop_id, hop_rewritten); !reg) {
     return pbr::Error(reg.error().message);
   }
-  (void)amp->Links().RegisterEndpoint("hop", hop_rewritten);
+  (void)host.RegisterEndpoint("hop", hop_rewritten);
   AsyncWait<void> warm_wait;
   amp->Links().EnsureAssociation(*hop_id, warm_wait.LinkFn());
   const bool done = harness.PumpUntil([&] { return warm_wait.done.load(std::memory_order_acquire); }, 15000);
   if (!done || !warm_wait.result) {
     return warm_wait.result ? pbr::Error("warm-hop associate failed") : warm_wait.result.error();
   }
-  if (!amp->Links().IsConnected(*hop_id)) {
+  if (!guest->IsConnected(*hop_id)) {
     return pbr::Error("hop not connected after EnsureAssociation");
   }
   amp->Links().MarkHot(*hop_id);
