@@ -65,8 +65,9 @@ PHASES and in git.
    done:** pp-cpp-core v3.0.0 (people-post/pp-cpp-core#40: node services out, no Amp or mesh pin). **Step 6
    done:** pp-cpp-amp v7.6.0 (`AmpGuest`), pp-cpp-mesh v11.2.0 (`MeshHost::AmpGuest()`, serving node's opens 2048/s),
    pp-ledger `lib-v2.0.0` (on the guest, hosted or standalone). **Step 7
-   done:** pp-node `lib-v1.6.0` (#48, #49). **Step 8:** direction agreed (path mechanics into the mesh); its design
-   next.
+   done:** pp-node `lib-v1.6.0` (#48, #49). **Step 8
+   done** (2026-12-09): Amp v7.7, mesh v11.3–v11.5 (the live paths), comms v0.3.x, pp-dude #985 / #987. Left: the
+   cleanups list and step 9, the majors.
 
 ## Defaults taken (owners may revisit)
 

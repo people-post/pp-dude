@@ -314,7 +314,7 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
       in `pp_node_hosting`, `LedgerRole` on the guest (people-post/pp-node#48); 7b `NodeMetrics` on the snapshot (new
       `pp_node_role`, `pp_amp_budget_refusals_total`) and 7c `main`, `RelayService`, `NodeMeshPublish`, the probe
       and load tools off the pointers and escapes (#49); `lib-v1.6.0` on `378d701` (2026-12-09)
-- [ ] **Step 8, pp-cpp-comms, then pp-dude:** onto the port and the host methods; each bumps its pins once. Direction
+- [x] **Step 8, pp-cpp-comms, then pp-dude:** onto the port and the host methods; each bumps its pins once. Direction
       agreed 2026-12-09 (Hongwei): what the survey found missing is logic sitting too high, not verbs — path
       mechanics (choosing, holding, upgrading, migrating a call's links; opens on a link; standby) move down into
       the mesh as a live-path service (comms keeps path policy and the call); Amp applies a per-class policy on a
@@ -333,9 +333,9 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
         paths (`LivePairLegs` on `LivePathSet`; `LiveLinkCoordinator` deleted, ~2900 lines), off the pointers but the
         status bar's three reads (after Amp v7.7.1 makes `CountLinks` lock-free, `OperatorSnapshot` serves them) —
         people-post/pp-cpp-comms#5, tag `v0.3.0` on `81afb44` (the relay-only answerer gap closed)
-  - [ ] pp-dude: the pin move with `hosting`, the probe on `LivePairLegs`, the wiring tests and `NODE_METRICS.md` —
+  - [x] pp-dude: the pin move with `hosting`, the probe on `LivePairLegs`, the wiring tests and `NODE_METRICS.md` —
         people-post/pp-dude#985 (merged); the role, the turn budget by preset, `ProductMesh` / `SessionMesh` on the
-        host's methods — the feature PR (in review);
+        host's methods — people-post/pp-dude#987 (merged);
         from comms v0.3.0: the call probe on `LivePairLegs`, `send_path_io_lock_wiring_test` on `LivePairLegs.cpp`,
         its own `PpCppAmp` / `PpCppMesh`, the inbound `peer_key` now the authenticated PeerId pp-dude's
       pin move also: its loop over pp-node's library folders gains `hosting`; `docs/contracts/NODE_METRICS.md` gains
