@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "common/Lifetime.h"
 #include "common/Module.h"
 #include "messaging/hub/MessagingContactsPorts.h"
@@ -60,7 +62,7 @@ private:
 class ContactsController : public Module {
 public:
   ContactsController();
-  ~ContactsController() override = default;
+  ~ContactsController() override { *alive_ = false; }
 
   /** App-owned instance; set via InstallInstance from Application. Static callbacks use Instance(). */
   static void InstallInstance(ContactsController& controller);
@@ -68,6 +70,8 @@ public:
   static ContactsController& Instance();
 
   void BindContactsPorts(MessagingContactsPorts ports);
+  /** "Add contact" by Account ID, nickname or pasted invite (the prompt's answer; public for the tests). */
+  void AddContactByQuery(const std::string& query);
   void BindUnlockEnsure(UnlockEnsurePorts ports);
   void BindChatPorts(ChatSessionPorts ports);
   void BindShellNavigation(ShellNavigationPorts ports);
@@ -450,6 +454,8 @@ public:
                                 const std::vector<NewChatSectionRow>& sections, char letter);
 
 private:
+  /** False once this controller is gone: a reply that comes back from a worker after that is dropped. */
+  std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
   void OnNewGroup();
   // The phone Add contact sheet.
   static void AddSearchChangedCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
@@ -527,7 +533,6 @@ private:
   void OnContactsIndexAt(ui::Event& ev, const std::string& target);
   /** The finger left the index strip: hide the bubble. */
   void OnContactsIndexEnd();
-  void AddContactByQuery(const std::string& query);
   void OnPeopleSearched(const std::string& query, Roe<std::vector<mesh::DirectoryHit>> hits);
   std::optional<Contact> FindContactByAccount(const std::string& account_id) const;
   void ShowAlreadyContact(const Contact& contact);

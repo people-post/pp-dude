@@ -2154,8 +2154,11 @@ void ContactsController::AddContactByQuery(const std::string& query) {
   // The directory is an HTTP call: off the UI thread, the outcome comes back here.
   AppRuntime::PostWorkerAndReplyOnUI<Roe<std::vector<mesh::DirectoryHit>>>(
       WorkerLane::Normal, [search = contacts_ports_.search_people, query]() { return search(query); },
-      [query](Roe<std::vector<mesh::DirectoryHit>> hits) {
-        ContactsController::Instance().OnPeopleSearched(query, std::move(hits));
+      [this, alive = alive_, query](Roe<std::vector<mesh::DirectoryHit>> hits) {
+        if (!*alive) {
+          return; // the controller was destroyed while the directory answered
+        }
+        OnPeopleSearched(query, std::move(hits));
       });
 }
 
