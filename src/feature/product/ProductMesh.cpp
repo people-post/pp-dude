@@ -25,6 +25,11 @@
 namespace pbr {
 namespace {
 
+/** The host serves others any of its services (the mesh's ServingNode role). */
+bool ServesOthers(const mesh::MeshServing& services) {
+  return services.circuit_relay || services.media_relay || services.dht || services.directory;
+}
+
 /** A directory provider's Amp key: its PeerId, from a multiaddr or as given. */
 std::string AmpDirectoryPeerKeyFromBaseUrl(const std::string& base_url) {
   if (base_url.empty()) {
@@ -177,10 +182,14 @@ Roe<mesh::MeshHost*> ProductMesh::Start(StartRequest request) {
   if (auto pub = request.identity->GetDeviceMlDsaPublicKey()) {
     mesh_cfg.host.device_ml_dsa_public_key = *pub;
   }
+  // What the node role serves (`services`) and the operator's limits (`mesh.limits`, the overrides of the role's preset):
+  // the limits on every role's path, the services only on a node's.
   ::pp::node::ApplyNodeHosting(mesh_cfg, request.mesh, node);
-  // The role sets the link table and Amp's budgets (pp-cpp-mesh's presets). A node role serves others: the mesh runs it
-  // as a ServingNode and says so (info) — the desktop's own role stays the one asked for.
-  mesh_cfg.role = request.mobile ? mesh::MeshRole::Phone : mesh::MeshRole::Desktop;
+  // The role sets the link table and Amp's budgets (pp-cpp-mesh's presets), said, never inferred (mesh v12): a host that
+  // serves others is a ServingNode — the mesh's Start refuses a Phone or Desktop that serves — and a device the one it is.
+  mesh_cfg.role = ServesOthers(mesh_cfg.services) ? mesh::MeshRole::ServingNode
+                  : request.mobile                ? mesh::MeshRole::Phone
+                                                  : mesh::MeshRole::Desktop;
   // Skip the blocking UPnP / seed probe when the app is already quitting.
   mesh_cfg.start_reachability_probe = node && !request.stopping;
   if (node) {
@@ -332,11 +341,9 @@ void ProductMesh::StartLinkState() {
   link_event_listener_.store(id, std::memory_order_release);
   link_count_->store(guest->CountLinks(), std::memory_order_relaxed);
   // The lane publishes link state at its walks; the UI reads that (the chat header, the status bar, the transports'
-  // reachability), never the links under the io lock (#816). Turning it on is the node's host's, and the mesh has no
-  // method for it yet: Amp's runtime, the one read left here through the mesh's Amp() (it leaves at mesh v12).
-  if (pp::amp::AmpStack* amp = mesh_->Amp()) {
-    amp->Runtime().PublishLinkState();
-  }
+  // reachability), never the links under the io lock (#816). Turning it on is the node's host's: the host method (mesh v12), kept
+  // across the mesh's Stop and Start.
+  mesh_->PublishLinkState();
 }
 
 void ProductMesh::StopLinkState() {

@@ -17,6 +17,8 @@ What pp-node serves at `GET /metrics` on its status HTTP server (`--status-addr`
 | `pp_build_info` | gauge | `version`, `commit`, `tag` | Always 1. `commit` / `tag`: the build's ([BUILD.md § Build identity](../ops/BUILD.md#build-identity-commit-and-tag)); `tag` empty when it has none |
 | `pp_node_capability` | gauge | `service` = `circuit_relay` \| `media_relay` \| `dht` | 1 while serving |
 | `pp_node_role` | gauge | `role` = `desktop` \| `phone` \| `serving_node` | 1 for the role the mesh runs as — its link table and Amp's budgets (the mesh's role presets, pp-cpp-mesh ≥ v11.1); pp-node runs as `serving_node`. Present while Amp runs |
+| `pp_node_limit` | gauge | `limit` = `max_links` \| `max_pending_inbound` \| `per_source` \| `max_sources` \| `per_association` \| `opens` | The limits the mesh runs with: its role's preset with the operator's `mesh.limits` applied, every field set (pp-cpp-mesh ≥ v12; [CONFIGURATION § Mesh limits](../ops/CONFIGURATION.md#mesh-limits-meshlimits)) — the link table and its pending handshakes, and Amp's budgets (datagrams naming no association per source a second, sources counted a window, plain datagrams per association before keys, channel opens per peer a second). 0 = that budget off. Present while Amp runs |
+| `pp_node_limit_seconds` | gauge | `limit` = `min_rekey_interval` \| `turn_budget` | The mesh's time limits, in seconds: a peer's rekeys answered at most this often, and how long one turn of the io lane runs its posted work before it yields (0 = no budget). Present while Amp runs |
 | `pp_process_start_time_seconds` | gauge | | Unix seconds |
 | `pp_process_uptime_seconds` | gauge | | |
 | `pp_process_cpu_seconds` | gauge | | User + system CPU, monotonic (use `rate()`); Linux |

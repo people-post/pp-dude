@@ -1,68 +1,58 @@
 #include "feature/broadcast/AmpPeerAnnounceTransport.h"
 #include "core/types/Localized.h"
 
-#include "mesh/l4/shared/InboundReply.h"
-
-#include "amp/link/LinkIdentity.h"
-
 #include "lib/broadcast/PeerAnnounceCodec.h"
 #include "lib/broadcast/PeerAnnounceRpcCodec.h"
 
-#include "delivery/types/IDirectMessageClient.h"
-#include "amp/L3/ChannelPolicy.h"
-#include "amp/L3/ChannelSession.h"
-#include "amp/L3/Types.h"
-
 #include <atomic>
 #include <chrono>
-#include <future>
 #include <mutex>
 #include <string>
 #include <variant>
 #include <vector>
 
 #include "common/PbrCompat.h"
-#include "mesh/shared/AmpParkUntil.h"
-#include "common/Lifetime.h"
 #include "common/MeshAlias.h"
 
 namespace pbr {
 namespace {
 
-using Clock = std::chrono::steady_clock;
-
-int64_t SteadyDeadlineMs(const Clock::time_point deadline) {
-  return std::chrono::duration_cast<std::chrono::milliseconds>(deadline.time_since_epoch()).count();
-}
+constexpr auto kSendTimeout = std::chrono::milliseconds(4000);
 
 std::vector<uint8_t> JsonToBody(const std::string& json_utf8) {
   return std::vector<uint8_t>(json_utf8.begin(), json_utf8.end());
 }
 
-void RunWorker(const AmpPeerAnnounceTransport::WorkerPost& post_worker, std::function<void()> task) {
-  if (post_worker) {
-    post_worker(std::move(task));
-  } else {
-    task();
-  }
+PortRoundTripErrors PushErrors() {
+  PortRoundTripErrors errors;
+  errors.not_reachable =
+      Error("Peer-direct endpoint not registered").WithUser(Localized("broadcast.err.no_peer_address"));
+  errors.open_failed =
+      Error("amp peer-announce: channel open failed").WithUser(Localized("broadcast.err.tip_unconfirmed"));
+  errors.send_failed =
+      Error("Failed to send peer-announce tip_push").WithUser(Localized("broadcast.err.tip_unconfirmed"));
+  errors.no_reply = Error("Failed to read peer-announce tip_ack").WithUser(Localized("broadcast.err.tip_unconfirmed"));
+  errors.timed_out = Error("amp peer-announce send timed out").WithUser(Localized("broadcast.err.tip_timeout"));
+  return errors;
 }
 
 } // namespace
 
 struct AmpPeerAnnounceTransport::Impl {
-  mesh::IChatPeerLinks* links = nullptr;
   PeerAnnounceFeed* feed = nullptr;
-  IoPump io_pump;
-  WorkerPost post_worker;
-  IoPost post_io;
   std::mutex feed_mutex;
   std::mutex resolver_mutex;
   ResolvePublisherKey resolve_key;
   OnTipIngested on_tip_ingested;
-  std::atomic<bool> stopped{false};
+  std::atomic<bool> stopped{true};
+  /** The port pushes open on (Attach replaces it from the app's thread; pushes read it from any). */
+  mutable std::mutex port_mutex;
+  std::shared_ptr<pp::delivery::PeerPort> port;
 
-  /** Guards protocol-handler raw Impl* past Stop — OWNERSHIP.md § Lifetime. */
-  pp::Lifetime deferred;
+  std::shared_ptr<pp::delivery::PeerPort> Port() const {
+    std::lock_guard lock(port_mutex);
+    return port;
+  }
 
   std::optional<std::vector<uint8_t>> ResolveKey(const std::string& peer_id) {
     ResolvePublisherKey resolver;
@@ -112,68 +102,56 @@ struct AmpPeerAnnounceTransport::Impl {
     return ack;
   }
 
-  void HandleInboundChannel(pp::amp::LinkHandle link, const std::string& remote_peer_id, const uint32_t channel_id) {
-    if (stopped.load(std::memory_order_acquire) || !links || !feed || remote_peer_id.empty()) {
-      return;
+  /** A peer's tip_push (a worker thread): the tip_ack, or none for one that cannot be encoded. */
+  std::optional<std::vector<uint8_t>> Answer(const std::vector<uint8_t>& body) {
+    const std::string json_utf8(body.begin(), body.end());
+    auto decoded = DecodePeerAnnounceRpcJson(json_utf8);
+    PeerAnnounceTipAck ack;
+    if (!decoded) {
+      ack.ok = false;
+      ack.error = decoded.error().message;
+    } else if (!std::holds_alternative<PeerAnnounceTipPush>(*decoded)) {
+      ack.ok = false;
+      ack.error = "expected tip_push";
+    } else {
+      ack = IngestTip(std::get<PeerAnnounceTipPush>(*decoded).tip);
     }
-    auto session_holder = std::make_shared<std::shared_ptr<pp::amp::ChannelSession>>();
-    auto policy = mesh::InboundReplyPolicy(pp::amp::ControlJsonChannelPolicy());
-    *session_holder =
-        links->BindChannelOnLink(link, channel_id, policy, [this, session_holder](Roe<std::vector<uint8_t>> frame) {
-          auto session = *session_holder;
-          if (!session || !frame || stopped.load(std::memory_order_acquire)) {
-            return false;
-          }
-          auto body = std::move(*frame);
-          // Keep the channel open for the worker's reply (InboundReply.h); `reply` closes it.
-          auto reply = mesh::MakeInboundReply(session, post_io);
-          RunWorker(post_worker, [this, reply, body = std::move(body)]() mutable {
-            if (stopped.load(std::memory_order_acquire)) {
-              return;
-            }
-            const std::string json_utf8(body.begin(), body.end());
-            auto decoded = DecodePeerAnnounceRpcJson(json_utf8);
-            PeerAnnounceTipAck ack;
-            if (!decoded) {
-              ack.ok = false;
-              ack.error = decoded.error().message;
-            } else if (!std::holds_alternative<PeerAnnounceTipPush>(*decoded)) {
-              ack.ok = false;
-              ack.error = "expected tip_push";
-            } else {
-              ack = IngestTip(std::get<PeerAnnounceTipPush>(*decoded).tip);
-            }
-            auto ack_json = EncodePeerAnnounceTipAck(ack);
-            if (!ack_json) {
-              return;
-            }
-            reply->Send(JsonToBody(*ack_json));
-          });
-          return true;
-        });
+    auto ack_json = EncodePeerAnnounceTipAck(ack);
+    if (!ack_json) {
+      return std::nullopt;
+    }
+    return JsonToBody(*ack_json);
   }
 };
 
-AmpPeerAnnounceTransport::AmpPeerAnnounceTransport(mesh::IChatPeerLinks& links, PeerAnnounceFeed& feed, IoPump io_pump,
-                                                   WorkerPost post_worker, ResolvePublisherKey resolve_key,
-                                                   IoPost post_io, IoAfter post_after)
-    : impl_(std::make_unique<Impl>()),
-      links_(links),
-      feed_(feed),
-      io_pump_(std::move(io_pump)),
-      post_worker_(std::move(post_worker)),
-      post_io_(std::move(post_io)),
-      post_after_(std::move(post_after)) {
-  impl_->links = &links_;
+AmpPeerAnnounceTransport::AmpPeerAnnounceTransport(std::shared_ptr<pp::delivery::PeerPort> port, PeerAnnounceFeed& feed,
+                                                   WorkerPost post_worker, ResolvePublisherKey resolve_key)
+    : impl_(std::make_shared<Impl>()), feed_(feed) {
   impl_->feed = &feed_;
-  impl_->io_pump = io_pump_;
-  impl_->post_worker = post_worker_;
-  impl_->post_io = post_io_;
   impl_->resolve_key = std::move(resolve_key);
+  impl_->port = std::move(port);
+  std::weak_ptr<Impl> weak = impl_;
+  server_ = std::make_unique<PortRequestServer>(
+      [weak](std::vector<uint8_t> body, const std::string& /*remote_peer_id*/) -> std::optional<std::vector<uint8_t>> {
+        auto impl = weak.lock();
+        if (!impl || !impl->feed) {
+          return std::nullopt;
+        }
+        return impl->Answer(body);
+      },
+      std::move(post_worker));
 }
 
 AmpPeerAnnounceTransport::~AmpPeerAnnounceTransport() {
   Stop();
+}
+
+pp::amp::ChannelPolicy AmpPeerAnnounceTransport::PortPolicy() {
+  return BroadcastRpcOpenPolicy();
+}
+
+pp::amp::ChannelPolicy AmpPeerAnnounceTransport::InboundPolicy() {
+  return BroadcastRpcInboundPolicy();
 }
 
 void AmpPeerAnnounceTransport::Start() {
@@ -182,23 +160,27 @@ void AmpPeerAnnounceTransport::Start() {
   }
   started_ = true;
   impl_->stopped.store(false, std::memory_order_release);
-  links_.SetProtocolHandler(
-      kRpcPeerAnnounceProtocolId,
-      impl_->deferred.Bind([impl = impl_.get()](pp::amp::LinkHandle handle, const std::string& remote_peer_id,
-                                                const uint32_t channel_id) {
-        impl->HandleInboundChannel(handle, remote_peer_id, channel_id);
-      }));
+  (void)server_->Attach(impl_->Port());
 }
 
 void AmpPeerAnnounceTransport::Stop() {
-  // Idempotent: the destructor Stops again, possibly after MeshHost::Stop freed the runtime.
+  // Idempotent: the destructor Stops again.
   if (!started_) {
     return;
   }
   started_ = false;
   impl_->stopped.store(true, std::memory_order_release);
-  links_.RemoveProtocolHandler(kRpcPeerAnnounceProtocolId);
-  impl_->deferred.Invalidate();
+  server_->Stop();
+}
+
+void AmpPeerAnnounceTransport::Attach(std::shared_ptr<pp::delivery::PeerPort> port) {
+  {
+    std::lock_guard lock(impl_->port_mutex);
+    impl_->port = port;
+  }
+  if (started_) {
+    (void)server_->Attach(std::move(port));
+  }
 }
 
 void AmpPeerAnnounceTransport::SetPublisherKeyResolver(ResolvePublisherKey resolve_key) {
@@ -212,133 +194,48 @@ void AmpPeerAnnounceTransport::SetOnTipIngested(OnTipIngested cb) {
 }
 
 bool AmpPeerAnnounceTransport::IsPeerReachable(const std::string& peer_identity_value) const {
-  // What the io lane published (the live state on the lane): the send path never waits for its turn (#816).
-  return links_.PublishedIsReachable(peer_identity_value) ||
-         links_.PublishedLinkSnapshot(peer_identity_value).has_endpoint ||
-         links_.PublishedIsConnected(peer_identity_value);
+  // The port's link-state reads: what the io lane published, never waiting for its turn (#816).
+  const std::shared_ptr<pp::delivery::PeerPort> port = impl_->Port();
+  return PortCanReach(port, peer_identity_value);
 }
 
 void AmpPeerAnnounceTransport::PushTipAsync(const std::string& peer_key, const PeerAnnounceTip& tip,
                                             std::function<void(Roe<PeerAnnounceTipAck>)> on_done) {
-  auto settled = std::make_shared<std::atomic<bool>>(false);
-  auto finish_once = std::make_shared<std::function<void(Roe<PeerAnnounceTipAck>)>>();
-  *finish_once = [on_done = std::move(on_done), settled](Roe<PeerAnnounceTipAck> value) {
-    if (settled->exchange(true, std::memory_order_acq_rel)) {
-      return;
-    }
-    if (on_done) {
-      on_done(std::move(value));
-    }
-  };
-
+  if (!on_done) {
+    on_done = [](Roe<PeerAnnounceTipAck>) {};
+  }
   if (!started_) {
-    (*finish_once)(Error("amp peer-announce service not started"));
+    on_done(Error("amp peer-announce service not started"));
     return;
   }
-  if (!IsPeerReachable(peer_key)) {
-    (*finish_once)(Error("Peer-direct endpoint not registered").WithUser(Localized("broadcast.err.no_peer_address")));
-    return;
-  }
-
   auto push_json = EncodePeerAnnounceTipPush(tip);
   if (!push_json) {
-    (*finish_once)(push_json.error());
+    on_done(push_json.error());
     return;
   }
-
-  constexpr auto kSendTimeout = std::chrono::milliseconds(4000);
-  const auto deadline = Clock::now() + kSendTimeout;
-  auto session_holder = std::make_shared<std::shared_ptr<pp::amp::ChannelSession>>();
-  auto finish = [finish_once, session_holder](Roe<PeerAnnounceTipAck> value) {
-    if (*session_holder) {
-      (*session_holder)->Close();
-    }
-    (*finish_once)(std::move(value));
-  };
-
-  links_.OpenChannel(
-      peer_key, kRpcPeerAnnounceProtocolId, pp::amp::ControlJsonChannelPolicy(),
-      [this, peer_key, push_json = *push_json, finish, settled, session_holder,
-       deadline](mesh::IChatPeerLinks::ChannelRoe channel) mutable {
-        if (!channel) {
-          finish(Error(channel.error().message));
-          return;
-        }
-        if (impl_->stopped.load(std::memory_order_acquire)) {
-          finish(Error("amp peer-announce service stopped"));
-          return;
-        }
-        const uint32_t channel_id = *channel;
-        links_.WhenChannelOpen(
-            peer_key, channel_id, SteadyDeadlineMs(deadline),
-            [this, peer_key, channel_id, push_json, finish, settled, session_holder, deadline](bool open) mutable {
-              if (impl_->stopped.load(std::memory_order_acquire)) {
-                finish(Error("amp peer-announce service stopped"));
-                return;
-              }
-              if (!open) {
-                finish(Error("amp peer-announce: channel open failed")
-                           .WithUser(Localized("broadcast.err.tip_unconfirmed")));
-                return;
-              }
-
-              *session_holder =
-                  links_.BindChannel(peer_key, channel_id, pp::amp::ControlJsonChannelPolicy(),
-                                     [finish](Roe<std::vector<uint8_t>> ack_frame) {
-                                       if (!ack_frame) {
-                                         finish(Error("Failed to read peer-announce tip_ack")
-                                                    .WithUser(Localized("broadcast.err.tip_unconfirmed")));
-                                         return false;
-                                       }
-                                       const std::string json(ack_frame->begin(), ack_frame->end());
-                                       auto decoded = DecodePeerAnnounceRpcJson(json);
-                                       if (!decoded) {
-                                         finish(decoded.error());
-                                         return false;
-                                       }
-                                       if (!std::holds_alternative<PeerAnnounceTipAck>(*decoded)) {
-                                         finish(Error("peer-announce response was not tip_ack"));
-                                         return false;
-                                       }
-                                       finish(std::get<PeerAnnounceTipAck>(*decoded));
-                                       return false;
-                                     });
-
-              if (!(*session_holder)->EnqueueOutbound(JsonToBody(push_json))) {
-                finish(Error("Failed to send peer-announce tip_push")
-                           .WithUser(Localized("broadcast.err.tip_unconfirmed")));
-                return;
-              }
-
-              mesh::AmpScheduleUntilSettled(
-                  post_io_, io_pump_, settled, deadline,
-                  [finish]() {
-                    finish(Error("amp peer-announce send timed out").WithUser(Localized("broadcast.err.tip_timeout")));
-                  },
-                  post_after_);
-            });
-      });
-}
-
-Roe<PeerAnnounceTipAck> AmpPeerAnnounceTransport::PushTip(const std::string& peer_key, const PeerAnnounceTip& tip) {
-  auto result_promise = std::make_shared<std::promise<Roe<PeerAnnounceTipAck>>>();
-  auto result_future = result_promise->get_future();
-  constexpr auto kSendTimeout = std::chrono::milliseconds(4000);
-  const auto deadline = Clock::now() + kSendTimeout;
-
-  PushTipAsync(peer_key, tip, [result_promise](Roe<PeerAnnounceTipAck> value) {
-    try {
-      result_promise->set_value(std::move(value));
-    } catch (const std::future_error&) {
-    }
-  });
-
-  mesh::AmpParkUntil([&] { return result_future.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready; },
-                     deadline, io_pump_);
-  if (result_future.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) {
-    return Error("amp peer-announce send timed out").WithUser(Localized("broadcast.err.tip_timeout"));
-  }
-  return result_future.get();
+  std::weak_ptr<Impl> weak = impl_;
+  PortRoundTrip(impl_->Port(), peer_key, JsonToBody(*push_json), kSendTimeout, PushErrors(),
+                [weak, on_done = std::move(on_done)](Roe<std::vector<uint8_t>> frame) {
+                  auto impl = weak.lock();
+                  if (!impl || impl->stopped.load(std::memory_order_acquire)) {
+                    on_done(Error("amp peer-announce service stopped"));
+                    return;
+                  }
+                  if (!frame) {
+                    on_done(frame.error());
+                    return;
+                  }
+                  auto decoded = DecodePeerAnnounceRpcJson(std::string(frame->begin(), frame->end()));
+                  if (!decoded) {
+                    on_done(decoded.error());
+                    return;
+                  }
+                  if (!std::holds_alternative<PeerAnnounceTipAck>(*decoded)) {
+                    on_done(Error("peer-announce response was not tip_ack"));
+                    return;
+                  }
+                  on_done(std::get<PeerAnnounceTipAck>(*decoded));
+                });
 }
 
 } // namespace pbr

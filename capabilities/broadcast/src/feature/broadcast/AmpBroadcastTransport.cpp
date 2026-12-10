@@ -1,14 +1,5 @@
 #include "feature/broadcast/AmpBroadcastTransport.h"
 
-#include "mesh/l4/shared/InboundReply.h"
-
-#include "amp/link/LinkIdentity.h"
-
-#include "delivery/types/IDirectMessageClient.h"
-#include "amp/L3/ChannelPolicy.h"
-#include "amp/L3/ChannelSession.h"
-#include "amp/L3/Types.h"
-
 #include <atomic>
 #include <chrono>
 #include <mutex>
@@ -19,7 +10,6 @@
 #include <vector>
 
 #include "common/PbrCompat.h"
-#include "common/Lifetime.h"
 #include "common/MeshAlias.h"
 
 namespace pbr {
@@ -27,14 +17,6 @@ namespace {
 
 std::vector<uint8_t> JsonToBody(const std::string& json_utf8) {
   return std::vector<uint8_t>(json_utf8.begin(), json_utf8.end());
-}
-
-void RunWorker(const AmpBroadcastTransport::WorkerPost& post_worker, std::function<void()> task) {
-  if (post_worker) {
-    post_worker(std::move(task));
-  } else {
-    task();
-  }
 }
 
 std::string MakeProgramKey(const std::string& program_id, const std::string& join_handle) {
@@ -49,10 +31,6 @@ int64_t DefaultNowMs() {
 } // namespace
 
 struct AmpBroadcastTransport::Impl {
-  mesh::IChatPeerLinks* links = nullptr;
-  IoPump io_pump;
-  WorkerPost post_worker;
-  IoPost post_io;
   std::mutex mutex;
   ResolvePublisherKey resolve_key;
   ResolvePublisherSecret resolve_secret;
@@ -61,10 +39,6 @@ struct AmpBroadcastTransport::Impl {
   ResolveHopAttachContext resolve_attach;
   ResolveHopSlotWinContext resolve_slot_win;
   std::unordered_map<std::string, LiveProgramKey> live_keys;
-  std::atomic<bool> stopped{false};
-
-  /** Guards protocol-handler raw Impl* past Stop — OWNERSHIP.md § Lifetime. */
-  pp::Lifetime deferred;
 
   int64_t NowMs() {
     ResolveNowMs resolver;
@@ -264,67 +238,47 @@ struct AmpBroadcastTransport::Impl {
     return Error("expected broadcast request op");
   }
 
-  void HandleInboundChannel(pp::amp::LinkHandle link, const std::string& remote_peer_id, const uint32_t channel_id) {
-    if (stopped.load(std::memory_order_acquire) || !links || remote_peer_id.empty()) {
-      return;
+  /** A peer's request (a worker thread): the reply, or none for a reply that cannot be encoded. */
+  std::optional<std::vector<uint8_t>> Answer(const std::vector<uint8_t>& body) {
+    const std::string json_utf8(body.begin(), body.end());
+    auto decoded = DecodeBroadcastRpcJson(json_utf8);
+    Roe<std::string> response_json = [&]() -> Roe<std::string> {
+      if (!decoded) {
+        BroadcastTicketResponse err;
+        err.ok = false;
+        err.error = decoded.error().message;
+        return EncodeBroadcastTicketResponse(err);
+      }
+      return EncodeResponseForRequest(*decoded);
+    }();
+    if (!response_json) {
+      return std::nullopt;
     }
-    // The frame handler lives in the session and captures this holder: the holder must drop its
-    // reference once used (first frame → `reply` owns the session) or when the channel closes, or
-    // session → handler → holder → session leaks every served request (LeakSanitizer).
-    auto session_holder = std::make_shared<std::shared_ptr<pp::amp::ChannelSession>>();
-    auto policy = mesh::InboundReplyPolicy(pp::amp::ControlJsonChannelPolicy());
-    *session_holder = links->BindChannelOnLink(
-        link, channel_id, policy,
-        [this, session_holder](Roe<std::vector<uint8_t>> frame) {
-          auto session = std::exchange(*session_holder, nullptr);
-          if (!session || !frame || stopped.load(std::memory_order_acquire)) {
-            return false;
-          }
-          auto body = std::move(*frame);
-          // Keep the channel open for the worker's reply (InboundReply.h); `reply` closes it.
-          auto reply = mesh::MakeInboundReply(session, post_io);
-          RunWorker(post_worker, [this, reply, body = std::move(body)]() mutable {
-            if (stopped.load(std::memory_order_acquire)) {
-              return;
-            }
-            const std::string json_utf8(body.begin(), body.end());
-            auto decoded = DecodeBroadcastRpcJson(json_utf8);
-            Roe<std::string> response_json = [&]() -> Roe<std::string> {
-              if (!decoded) {
-                BroadcastTicketResponse err;
-                err.ok = false;
-                err.error = decoded.error().message;
-                return EncodeBroadcastTicketResponse(err);
-              }
-              return EncodeResponseForRequest(*decoded);
-            }();
-            if (!response_json) {
-              return;
-            }
-            reply->Send(JsonToBody(*response_json));
-          });
-          return true;
-        },
-        [session_holder](const char* /*reason*/) { session_holder->reset(); });
+    return JsonToBody(*response_json);
   }
 };
 
-AmpBroadcastTransport::AmpBroadcastTransport(mesh::IChatPeerLinks& links, IoPump io_pump, WorkerPost post_worker,
-                                             IoPost post_io, IoAfter post_after)
-    : impl_(std::make_unique<Impl>()),
-      links_(links),
-      io_pump_(std::move(io_pump)),
-      post_worker_(std::move(post_worker)),
-      post_io_(std::move(post_io)),
-      post_after_(std::move(post_after)) {
-  impl_->links = &links_;
-  impl_->io_pump = io_pump_;
-  impl_->post_worker = post_worker_;
-  impl_->post_io = post_io_;
+AmpBroadcastTransport::AmpBroadcastTransport(std::shared_ptr<pp::delivery::PeerPort> port, WorkerPost post_worker)
+    : impl_(std::make_shared<Impl>()), port_(std::move(port)) {
+  std::weak_ptr<Impl> weak = impl_;
+  server_ = std::make_unique<PortRequestServer>(
+      [weak](std::vector<uint8_t> body, const std::string& /*remote_peer_id*/) -> std::optional<std::vector<uint8_t>> {
+        auto impl = weak.lock();
+        return impl ? impl->Answer(body) : std::nullopt;
+      },
+      std::move(post_worker));
 }
 
 AmpBroadcastTransport::~AmpBroadcastTransport() {
   Stop();
+}
+
+pp::amp::ChannelPolicy AmpBroadcastTransport::PortPolicy() {
+  return BroadcastRpcOpenPolicy();
+}
+
+pp::amp::ChannelPolicy AmpBroadcastTransport::InboundPolicy() {
+  return BroadcastRpcInboundPolicy();
 }
 
 void AmpBroadcastTransport::Start() {
@@ -332,24 +286,23 @@ void AmpBroadcastTransport::Start() {
     return;
   }
   started_ = true;
-  impl_->stopped.store(false, std::memory_order_release);
-  links_.SetProtocolHandler(
-      kRpcBroadcastProtocolId,
-      impl_->deferred.Bind([impl = impl_.get()](pp::amp::LinkHandle handle, const std::string& remote_peer_id,
-                                                const uint32_t channel_id) {
-        impl->HandleInboundChannel(handle, remote_peer_id, channel_id);
-      }));
+  (void)server_->Attach(port_);
 }
 
 void AmpBroadcastTransport::Stop() {
-  // Idempotent: the destructor Stops again, possibly after MeshHost::Stop freed the runtime.
+  // Idempotent: the destructor Stops again.
   if (!started_) {
     return;
   }
   started_ = false;
-  impl_->stopped.store(true, std::memory_order_release);
-  links_.RemoveProtocolHandler(kRpcBroadcastProtocolId);
-  impl_->deferred.Invalidate();
+  server_->Stop();
+}
+
+void AmpBroadcastTransport::Attach(std::shared_ptr<pp::delivery::PeerPort> port) {
+  port_ = std::move(port);
+  if (started_) {
+    (void)server_->Attach(port_);
+  }
 }
 
 void AmpBroadcastTransport::SetPublisherKeyResolver(ResolvePublisherKey resolve_key) {
@@ -391,12 +344,6 @@ void AmpBroadcastTransport::PutLiveProgramKey(const std::string& program_id, con
 void AmpBroadcastTransport::ClearLiveProgramKey(const std::string& program_id, const std::string& join_handle) {
   std::lock_guard lock(impl_->mutex);
   impl_->live_keys.erase(MakeProgramKey(program_id, join_handle));
-}
-
-bool AmpBroadcastTransport::IsPeerReachable(const std::string& peer_identity_value) const {
-  // What the io lane published (the live state on the lane): the send path never waits for its turn (#816).
-  return links_.PublishedLinkSnapshot(peer_identity_value).has_endpoint ||
-         links_.PublishedIsConnected(peer_identity_value);
 }
 
 } // namespace pbr

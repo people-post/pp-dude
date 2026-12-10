@@ -30,7 +30,7 @@ One call attempt = **`call_id`-keyed control + media channel pair** on an existi
 
 **Glare (dual offerer dial):** when both peers negotiate the same `call_id`, the **glare winner** keeps outbound control — the offerer beats the answerer; equal roles fall back to the **higher base58 PeerId** (`LocalWinsPairGlareForRoles`). The loser abandons outbound (`CloseQuiet`) and adopts inbound. Rejected inbound receives `hello_ack` with `"error":"glare"`. Close of a non-winning inbound during `OutboundHello` must not tear down the winning outbound — see [A021](../../projects/adp/DECISIONS.md#a021--call-media--channel-bundle-on-meshruntime).
 
-Admit rules are pure (`LiveBundleLogic`); L4 runs on **`MeshRuntime`** io thread.
+Admit rules are pure (`LiveBundleLogic`); L4 runs on **`AmpRuntime`** io thread.
 
 A second `hello` for a call that is already live is refused (`hello_ack` `"error":"busy"`) on its **own** channel; the live bundle's channels are never touched.
 
@@ -108,7 +108,7 @@ or `{ "v": 1, "ok": false, "error": "..." }`. On success, further DATA bodies ar
 
 Channel policy: `CircuitTunnelChannelPolicy` (Reliable Control, not `read_once`). Admission uses the same contact/scope rules as libp2p circuit ([RELAY_SCOPE](../../projects/p2p-mesh/RELAY_SCOPE.md)).
 
-Runtime: **`CircuitClientCoordinator`** (dialer / answerer: `StartBridge`, `StartReserve`) and **`CircuitRelayServer`** (relay: `bridge` / `reserve` answers) on `MeshRuntime` — non-blocking `StartBridge` + completion callback ([A022](../../projects/adp/DECISIONS.md#a022--circuit-tunnel--non-blocking-coordinator-on-meshruntime)). L4 must not nest `Pump` / `IoPumpUntil`.
+Runtime: **`CircuitClientCoordinator`** (dialer / answerer: `StartBridge`, `StartReserve`) and **`CircuitRelayServer`** (relay: `bridge` / `reserve` answers) on `AmpRuntime` — non-blocking `StartBridge` + completion callback ([A022](../../projects/adp/DECISIONS.md#a022--circuit-tunnel--non-blocking-coordinator-on-meshruntime)). L4 must not nest `Pump` / `IoPumpUntil`.
 
 ## Moved to pp-cpp-amp
 

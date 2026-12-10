@@ -64,7 +64,9 @@ TEST(StatusbarIoLockWiringTest, TheLinkCountIsPublishedFromTheLane) {
   // Counted on the lane at each link event (the host's listener), from Amp's count that takes no io lock (v7.7.1).
   EXPECT_NE(body.find("mesh_->AddLinkEventListener("), std::string::npos) << "counted on the lane, at each change";
   EXPECT_NE(body.find("guest.CountLinks()"), std::string::npos) << "Amp's lock-free count";
-  EXPECT_NE(body.find("PublishLinkState()"), std::string::npos) << "the mesh's owner turns publishing on";
+  EXPECT_NE(body.find("mesh_->PublishLinkState();"), std::string::npos)
+      << "the mesh's owner turns publishing on, through the host's method (mesh v12)";
+  EXPECT_EQ(body.find("->Amp()"), std::string::npos) << "not through Amp's runtime";
   EXPECT_EQ(body.find("WithIoLock"), std::string::npos);
   EXPECT_EQ(body.find("RunOnLane"), std::string::npos);
   EXPECT_EQ(body.find("OperatorSnapshot()"), std::string::npos) << "not from the lane's own callbacks";

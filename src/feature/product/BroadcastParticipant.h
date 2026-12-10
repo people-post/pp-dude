@@ -6,6 +6,7 @@
 #include "feature/product/ProductMesh.h"
 #include "lib/broadcast/PeerAnnounceTypes.h"
 #include "common/Lifetime.h"
+#include "delivery/PeerPort.h"
 
 #include <functional>
 #include <memory>
@@ -68,16 +69,17 @@ public:
 
   void OnMeshMediaDetach() override { Reset(); }
   void OnMeshServicesStarted() override;
-  void OnMeshMediaRebound() override { Rebuild(); }
+  void OnMeshMediaRebound() override;
   void OnMeshStopping(const std::function<void()>&) override;
   void OnShutdown() override;
 
 private:
   void Reset();
   void Rebuild();
-
   ProductMesh& mesh_;
   ProductStack& session_;
+  /** The broadcast protocols' ports: the mesh connectivity's (pp-cpp-comms' MeshPeerPorts; its current wiring's). */
+  std::unique_ptr<pp::delivery::PeerPorts> ports_;
   std::unique_ptr<BroadcastServices> services_;
   // Borrows the services: declared after them, goes first.
   std::unique_ptr<BroadcastHub> broadcast_;

@@ -1,6 +1,7 @@
 #pragma once
 
-#include "mesh/host/MeshPorts.h"
+#include "feature/broadcast/BroadcastRpc.h"
+#include "amp/L3/ChannelPolicy.h"
 #include "lib/broadcast/PeerAnnounceFeed.h"
 #include "lib/broadcast/PeerAnnounceRpcCodec.h"
 
@@ -19,23 +20,24 @@
 namespace pbr {
 
 /**
- * `/pp/rpc/peer-announce/1.0.0` tip push/ack over AMP ChannelSession (Spine B 1:1).
- * Domain codecs/feed stay Amp-free; this feature service owns OpenChannel fan-out only.
+ * `/pp/rpc/peer-announce/1.0.0` tip push/ack on a node's port (Spine B 1:1; pp-cpp-comms' `PeerPort`, CR031 step 9):
+ * serves the pushes followers' publishers send, and pushes ours (the mesh's full reach). Domain codecs/feed stay
+ * Amp-free.
  */
 class AmpPeerAnnounceTransport {
 public:
-  using IoPump = std::function<void()>;
   using WorkerPost = std::function<void(std::function<void()>)>;
-  using IoPost = std::function<void(std::function<void()>)>;
-  using IoAfter = std::function<void(std::chrono::milliseconds, std::function<void()>)>;
   /** Resolve publisher ML-DSA-65 public key for tip.peer_id (device key). */
   using ResolvePublisherKey = std::function<std::optional<std::vector<uint8_t>>(const std::string& peer_id)>;
   /** Fired after a tip is verified and ingested into the local feed (any thread). */
   using OnTipIngested = std::function<void(const PeerAnnounceTip& tip)>;
 
-  AmpPeerAnnounceTransport(mesh::IChatPeerLinks& links, PeerAnnounceFeed& feed, IoPump io_pump,
-                           WorkerPost post_worker = {}, ResolvePublisherKey resolve_key = {}, IoPost post_io = {},
-                           IoAfter post_after = {});
+  /**
+   * On `port` (the peer-announce protocol's, made with `PortPolicy`; null: serves nothing and every push fails until
+   * Attach). Pushes are ingested on `post_worker` (none: inline on the io lane).
+   */
+  AmpPeerAnnounceTransport(std::shared_ptr<pp::delivery::PeerPort> port, PeerAnnounceFeed& feed,
+                           WorkerPost post_worker = {}, ResolvePublisherKey resolve_key = {});
   ~AmpPeerAnnounceTransport();
 
   AmpPeerAnnounceTransport(const AmpPeerAnnounceTransport&) = delete;
@@ -43,30 +45,32 @@ public:
 
   void Start();
   void Stop();
+  /** Serve and push on `port` from now on (a rewired mesh's: a rewire detaches the last one). */
+  void Attach(std::shared_ptr<pp::delivery::PeerPort> port);
+
+  /**
+   * The wire (as released peers see it): the policy the port is made with (a push opens with it, class Control), and
+   * the one a peer's push channel is bound with (kept open for the ack).
+   */
+  static pp::amp::ChannelPolicy PortPolicy();
+  static pp::amp::ChannelPolicy InboundPolicy();
 
   void SetPublisherKeyResolver(ResolvePublisherKey resolve_key);
   void SetOnTipIngested(OnTipIngested cb);
 
   bool IsPeerReachable(const std::string& peer_identity_value) const;
 
-  /** Prefer PushTipAsync when MeshPump + PostToIo are available; sync PushTip parks. */
+  /** `on_done` once: on the io lane (or at once on the caller for a push that never left). */
   void PushTipAsync(const std::string& peer_key, const PeerAnnounceTip& tip,
                     std::function<void(Roe<PeerAnnounceTipAck>)> on_done);
-  /** Push an already-signed tip; waits for tip_ack. */
-  Roe<PeerAnnounceTipAck> PushTip(const std::string& peer_key, const PeerAnnounceTip& tip);
-
   PeerAnnounceFeed& Feed() { return feed_; }
   const PeerAnnounceFeed& Feed() const { return feed_; }
 
 private:
   struct Impl;
-  std::unique_ptr<Impl> impl_;
-  mesh::IChatPeerLinks& links_;
+  std::shared_ptr<Impl> impl_;
   PeerAnnounceFeed& feed_;
-  IoPump io_pump_;
-  WorkerPost post_worker_;
-  IoPost post_io_;
-  IoAfter post_after_;
+  std::unique_ptr<PortRequestServer> server_;
   bool started_ = false;
 };
 

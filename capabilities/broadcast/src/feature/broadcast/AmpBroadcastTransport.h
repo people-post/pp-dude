@@ -1,6 +1,7 @@
 #pragma once
 
-#include "mesh/host/MeshPorts.h"
+#include "amp/L3/ChannelPolicy.h"
+#include "feature/broadcast/BroadcastRpc.h"
 #include "lib/broadcast/BroadcastJoinTicket.h"
 #include "lib/broadcast/BroadcastLadderLogic.h"
 #include "lib/broadcast/BroadcastRpcCodec.h"
@@ -23,17 +24,14 @@
 namespace pbr {
 
 /**
- * Serving side of `/pp/rpc/broadcast/1.0.0` over AMP ChannelSession (Spine F): publisher
- * ticket mint, hop ladder admit/redirect, relay slot-win. The asking side is
+ * Serving side of `/pp/rpc/broadcast/1.0.0` on a node's port (Spine F; pp-cpp-comms' `PeerPort`, CR031 step 9):
+ * publisher ticket mint, hop ladder admit/redirect, relay slot-win. The asking side is
  * `feature/broadcast/AmpBroadcastRpcClient` (media-client-layers l4c). Domain codecs/ladder stay
  * Amp-free.
  */
 class AmpBroadcastTransport {
 public:
-  using IoPump = std::function<void()>;
   using WorkerPost = std::function<void(std::function<void()>)>;
-  using IoPost = std::function<void(std::function<void()>)>;
-  using IoAfter = std::function<void(std::chrono::milliseconds, std::function<void()>)>;
   /** Resolve publisher ML-DSA-65 public key (device key) for ticket verify. */
   using ResolvePublisherKey = std::function<std::optional<ByteVector>(const std::string& peer_id)>;
   /** Local publisher secret for minting tickets (device ML-DSA). */
@@ -77,8 +75,11 @@ public:
   using ResolveHopSlotWinContext = std::function<HopSlotWinContext(
       const std::string& program_id, const std::string& join_handle, const std::string& relay_peer_id)>;
 
-  AmpBroadcastTransport(mesh::IChatPeerLinks& links, IoPump io_pump, WorkerPost post_worker = {}, IoPost post_io = {},
-                        IoAfter post_after = {});
+  /**
+   * On `port` (the broadcast RPC's, made with `PortPolicy`; null: serves nothing until Attach). Requests are answered
+   * on `post_worker` (none: inline on the io lane).
+   */
+  explicit AmpBroadcastTransport(std::shared_ptr<pp::delivery::PeerPort> port, WorkerPost post_worker = {});
   ~AmpBroadcastTransport();
 
   AmpBroadcastTransport(const AmpBroadcastTransport&) = delete;
@@ -86,6 +87,15 @@ public:
 
   void Start();
   void Stop();
+  /** Serve on `port` from now on (a rewired mesh's: a rewire detaches the last one). */
+  void Attach(std::shared_ptr<pp::delivery::PeerPort> port);
+
+  /**
+   * The wire (as released peers see it): the policy the port is made with (a peer's request opens with it, class
+   * Control), and the one a peer's request channel is bound with (kept open for the reply).
+   */
+  static pp::amp::ChannelPolicy PortPolicy();
+  static pp::amp::ChannelPolicy InboundPolicy();
 
   void SetPublisherKeyResolver(ResolvePublisherKey resolve_key);
   void SetPublisherSecretResolver(ResolvePublisherSecret resolve_secret);
@@ -98,16 +108,11 @@ public:
   void PutLiveProgramKey(const std::string& program_id, const std::string& join_handle, LiveProgramKey key);
   void ClearLiveProgramKey(const std::string& program_id, const std::string& join_handle);
 
-  bool IsPeerReachable(const std::string& peer_identity_value) const;
-
 private:
   struct Impl;
-  std::unique_ptr<Impl> impl_;
-  mesh::IChatPeerLinks& links_;
-  IoPump io_pump_;
-  WorkerPost post_worker_;
-  IoPost post_io_;
-  IoAfter post_after_;
+  std::shared_ptr<Impl> impl_;
+  std::unique_ptr<PortRequestServer> server_;
+  std::shared_ptr<pp::delivery::PeerPort> port_;
   bool started_ = false;
 };
 

@@ -285,6 +285,9 @@ void SessionMesh::RefreshMeshCapabilities() {
   ConfigureMeshQueries();
   ApplyMeshAdmissionPolicies();
   mesh_.WireMeshObjects(); // the hop policy pushes now: the role may have changed what is a candidate
+  // The rewire detached every port of the last wiring (MeshConnectivity::Port, mesh v12): messaging's transports move
+  // onto the new wiring's (pp-cpp-comms makes them new at each attach), as the features do in OnMeshMediaRebound.
+  (void)Hub().AttachToMesh();
   for (SessionParticipant* participant : Up()) {
     participant->OnMeshMediaRebound();
   }

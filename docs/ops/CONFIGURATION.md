@@ -158,16 +158,38 @@ On tab entry, [`SettingsController`](../../src/gui/SettingsController.cpp) reloa
 
 ### Node capacity (`mesh.capacity`)
 
-How much a node serving others takes on. Each is a hard limit and the 1.0 of its pressure behind the service levels ([N033](../../projects/p2p-mesh/DECISIONS.md#n033--nodes-say-how-busy-they-are-per-service-clients-act-on-the-level)): busy from 70 %, full from 95 %. Unset or `null` keeps the default; a device ignores it. Read at mesh start.
+How much a node serving others takes on in its services. Each is a hard limit and the 1.0 of its pressure behind the service levels ([N033](../../projects/p2p-mesh/DECISIONS.md#n033--nodes-say-how-busy-they-are-per-service-clients-act-on-the-level)): busy from 70 %, full from 95 %. Unset or `null` keeps the default; a device ignores it. Read at mesh start. The link table is a limit now (`mesh.limits.max_links`, below): an old **`mesh.capacity.links`** is still read into it, with a warning naming the new key, when `max_links` is not set, and never written back (pp-cpp-core v4).
 
 | Key | Default | What it counts |
 |-----|---------|----------------|
-| `links` | `16384` | Amp links — one per client, whatever it uses |
 | `reservations` | `8192` | Parked answerers (phones that stay reachable through this node) |
 | `bridges` | `4096` | Live 1:1 relayed calls and other circuits |
 | `group_calls` | `512` | Group calls hosted (`media_relay` sessions) |
 
-The link default is measured ([STRESS_LAB.md](STRESS_LAB.md)): on two cores a parked client renewing every 10 s costs ~20 KB of memory, 12k links take 17 % of a core and 20k 46 %, and the node's one pump thread saturates past ~23k links, so 16384 keeps an idle table near a third of a core. `reservations` (8192) caps the parked phones below that. Size it to the machine: a smaller node lower, a bigger one only once the stress lab says its pump keeps up.
+`reservations` (8192) caps the parked phones below the link table (`max_links`, 16384 on a serving node).
+
+### Mesh limits (`mesh.limits`)
+
+The mesh's limits (pp-cpp-mesh-types `MeshLimits`, pp-cpp-core v4, pp-cpp-mesh v12): its link table, Amp's per-peer budgets, the io lane's turn budget and a call's live-path timers. The mesh's role sets each (its preset: a phone, a desktop, or a node serving others — the app's node role); a key set here replaces the preset's value on every role, a device's too. An absent or `null` key keeps the preset; one out of range is ignored (the preset stays). Read at mesh start; written back only when set. pp-node also takes the link table and the budgets from its environment, over the file: `PP_NODE_LIMITS_MAX_LINKS`, `_MAX_PENDING_INBOUND`, `_PER_SOURCE`, `_MAX_SOURCES`, `_PER_ASSOCIATION`, `_OPENS`, `_MIN_REKEY_INTERVAL_MS`, `_TURN_BUDGET_US` (the deprecated `PP_NODE_CAPACITY_LINKS` is read into `max_links` with a warning when `PP_NODE_LIMITS_MAX_LINKS` is not set), and exports what it runs with as `pp_node_limit` / `pp_node_limit_seconds` ([NODE_METRICS](../contracts/NODE_METRICS.md)).
+
+| Key | Unit | May be 0 | Phone / desktop / serving node | What it limits |
+|-----|------|----------|-------------------------------|----------------|
+| `max_links` | links | no | `48` / `48` / `16384` | Amp links in the table: one per peer, a serving node's one per client |
+| `max_pending_inbound` | handshakes | no | `16` / `16` / `128` | Inbound handshakes pending at once (under half the table, so a flood cannot fill it) |
+| `per_source` | datagrams a second | yes (off) | `32` / `64` / `256` | Datagrams naming no association from one source (an IPv4 address, an IPv6 /64) |
+| `max_sources` | sources | yes (off) | `4096` / `4096` / `16384` | Sources counted in one window |
+| `per_association` | datagrams | yes (off) | `256` | Plain datagrams one association takes before it has keys (grows with the RTT: an honest handshake needs ~128 at 2 s) |
+| `opens` | channel opens a second | yes (off) | `32` / `64` / `2048` | Channel opens one peer may send (a relay in front of many clients opens one each) |
+| `min_rekey_interval_ms` | ms | yes (off) | `10000` | A peer's rekey requests answered at most this often |
+| `turn_budget_us` | µs | yes (no budget) | `10000` | How long one turn of the io lane runs its posted work before it yields to the socket and keepalives |
+| `active_heartbeat_ms` | ms | no | `500` | A call's active path: heartbeat interval |
+| `standby_heartbeat_ms` | ms | no | `10000` | A call's standby path: heartbeat interval |
+| `active_silence_failover_ms` | ms | no | `1500` | Silence on the active path before the call fails over to the standby |
+| `active_silence_lost_ms` | ms | no | `3000` | Silence before the active path is lost |
+| `reconnect_window_ms` | ms | no | `30000` | How long a call tries to reconnect a lost path |
+| `migrate_timeout_ms` | ms | no | `5000` | How long a path migration may take |
+
+The serving node's link table is measured ([STRESS_LAB.md](STRESS_LAB.md)): on two cores a parked client renewing every 10 s costs ~20 KB of memory, 12k links take 17 % of a core and 20k 46 %, and the node's one pump thread saturates past ~23k links, so 16384 keeps an idle table near a third of a core. Size `max_links` to the machine: a smaller node lower, a bigger one only once the stress lab says its pump keeps up. The budgets are Amp's attack budgets ([TUNING](https://github.com/people-post/pp-cpp-amp/blob/main/docs/TUNING.md#budgets-peerlinkconfigbudgets)); 0 turns one off, which only a lab should do.
 
 ### Mesh DHT (n2)
 

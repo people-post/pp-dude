@@ -87,7 +87,7 @@ public:
     bool stopping = false;
     /**
      * The device is a phone: the mesh runs as `MeshRole::Phone` (its link table and Amp's budgets), else as `Desktop`.
-     * A node role stays Desktop: the mesh runs a host that serves others as a ServingNode whatever it is told.
+     * A node role serves others, and says so: `MeshRole::ServingNode` (mesh v12 refuses a Phone or Desktop that serves).
      */
     bool mobile = false;
     /** The reachability probe finished — on the mesh's io lane. */

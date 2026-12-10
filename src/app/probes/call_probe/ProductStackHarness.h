@@ -18,6 +18,7 @@
 #include "feature/broadcast/BroadcastHub.h"
 #include "feature/broadcast/AmpBroadcastTransport.h"
 #include "delivery/AmpDirectChatTransport.h"
+#include "delivery/PeerPort.h"
 #include "feature/product/MeshConnectivityWiring.h"
 #include "foundation/data/Config.h"
 #include "common/MeshAlias.h"
@@ -37,7 +38,8 @@ namespace pbr {
 namespace call_probe {
 
 /**
- * Hard-lab HL004 product-stack: real CallStack + CallUiBackend over MeshHost(AttachAmpStack).
+ * Hard-lab HL004 product-stack: real CallStack + CallUiBackend over a MeshHost on a stack the probe built
+ * (mesh::test::AttachAmpStack).
  * GUI-click surface = StartCall / AcceptClicked / LeaveClicked; call-control rides Amp chat.
  */
 class ProductStackHarness {
@@ -154,6 +156,8 @@ private:
   ProductStackHarness() = default;
   Roe<void> InitStoresAndStack(const std::string& hop_ma, const std::vector<std::string>& extra_hops);
   Roe<void> SendCallControl(const std::string& peer_account, const ThreadMessage& msg);
+  /** Call control's chat transport on the connectivity's port: at the start and after every rewire (a new port). */
+  Roe<void> AttachChat();
   Roe<void> WriteSignal(const std::string& peer_account, const RelayEnvelope& env);
   /** UI pump: hand files in our signal inbox to OnChatInbound on a worker (like relay IO). */
   void PollSignalInbox();
@@ -189,6 +193,8 @@ private:
   /** k5: the container's network changes reach the mesh and calls as in the product hub. */
   std::unique_ptr<NetworkMonitor> network_monitor_;
   std::unique_ptr<CallUiBackend> ui_;
+  /** The node's ports on the connectivity (made new at each wiring); chat_ holds the one it opens on. */
+  std::unique_ptr<pp::delivery::PeerPorts> peer_ports_;
   std::unique_ptr<AmpDirectChatTransport> chat_;
   std::unique_ptr<MediaDeviceArbiter> broadcast_devices_;
   std::unique_ptr<AmpBroadcastTransport> broadcast_server_;

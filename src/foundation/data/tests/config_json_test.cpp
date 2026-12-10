@@ -85,7 +85,7 @@ TEST(ConfigJsonTest, RoundTripsMeshRoleFields) {
   config.mesh.media_relay_video.serve_levels = {2};
   config.mesh.media_relay_video.carry_levels = 1;
   config.mesh.media_relay_video.strict = true;
-  config.mesh.capacity.links = 20000;
+  config.mesh.limits.max_links = 20000;
   config.mesh.capacity.group_calls = 64;
 
   const pbr::Object out = pbr::AppConfigToObject(config);
@@ -111,6 +111,13 @@ TEST(ConfigJsonTest, RoundTripsMeshRoleFields) {
   const pbr::Object* dht = mesh->getObject("dht");
   ASSERT_NE(dht, nullptr);
   EXPECT_EQ(dht->getNonNegInt("record_ttl_seconds"), 7200);
+  // The link table is a limit (pp-cpp-core v4, mesh.limits); the old mesh.capacity.links is never written.
+  const pbr::Object* limits = mesh->getObject("limits");
+  ASSERT_NE(limits, nullptr);
+  EXPECT_EQ(limits->getNonNegInt("max_links"), 20000);
+  const pbr::Object* capacity = mesh->getObject("capacity");
+  ASSERT_NE(capacity, nullptr);
+  EXPECT_FALSE(capacity->contains("links"));
 
   pbr::AppConfig parsed;
   pbr::AppConfigFromObject(out, parsed);
@@ -133,7 +140,7 @@ TEST(ConfigJsonTest, RoundTripsMeshRoleFields) {
   EXPECT_EQ(parsed.mesh.media_relay_video.serve_levels, std::vector<int>{2});
   EXPECT_EQ(parsed.mesh.media_relay_video.carry_levels, 1);
   EXPECT_TRUE(parsed.mesh.media_relay_video.strict);
-  EXPECT_EQ(parsed.mesh.capacity.links, 20000u);
+  EXPECT_EQ(parsed.mesh.limits.max_links, std::optional<size_t>(20000u));
   EXPECT_EQ(parsed.mesh.capacity.group_calls, 64u);
   EXPECT_EQ(parsed.mesh.capacity.reservations, 0u) << "unset keeps the default";
 }
