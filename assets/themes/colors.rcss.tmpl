@@ -71,7 +71,7 @@ selection {
 .shell-body--wide .sidebar-sessions scrollbarvertical sliderbar,
 .shell-body--wide .settings-wide-scroll scrollbarvertical sliderbar,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderbar,
-.shell-body--wide .contact-detail-panel scrollbarvertical sliderbar,
+.shell-body--wide .contact-detail-scroll scrollbarvertical sliderbar,
 .shell-body--wide .blocked-page scrollbarvertical sliderbar,
 .shell-body--wide .news-reader-scroll--wide scrollbarvertical sliderbar,
 .shell-body--wide .people-picker-wide-list scrollbarvertical sliderbar,
@@ -87,8 +87,8 @@ selection {
 .shell-body--wide .settings-wide-scroll scrollbarvertical sliderbar:active,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderbar:hover,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderbar:active,
-.shell-body--wide .contact-detail-panel scrollbarvertical sliderbar:hover,
-.shell-body--wide .contact-detail-panel scrollbarvertical sliderbar:active,
+.shell-body--wide .contact-detail-scroll scrollbarvertical sliderbar:hover,
+.shell-body--wide .contact-detail-scroll scrollbarvertical sliderbar:active,
 .shell-body--wide .blocked-page scrollbarvertical sliderbar:hover,
 .shell-body--wide .blocked-page scrollbarvertical sliderbar:active,
 .shell-body--wide .news-reader-scroll--wide scrollbarvertical sliderbar:hover,
@@ -1261,6 +1261,11 @@ select selectbox option:hover {
 }
 
 .sync-pending-spinner {
+  border-color: {{fill}};
+  border-top-color: {{accent}};
+}
+
+.recv-pill-spinner {
   border-color: {{fill}};
   border-top-color: {{accent}};
 }
@@ -4214,6 +4219,22 @@ input.checkbox:checked {
 .link-status-text {
   color: {{label-2}};
 }
+
+/* The "Receiving messages…" pill over the chat list: the result pill's look (card colour, hairline, no shadow). */
+.recv-pill {
+  background-color: {{bg-card}};
+  border-color: {{separator}};
+}
+
+.recv-pill-text {
+  color: {{label}};
+}
+
+/* @only dark */
+.recv-pill {
+  background-color: {{bg-card-2}};
+}
+/* @end */
 
 /* The ask-AI panel's input bar is clear (TODO #202): a floating pill and two round buttons over the bubbles. */
 .ask-ai-composer {
