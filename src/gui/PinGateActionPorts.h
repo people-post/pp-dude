@@ -35,6 +35,11 @@ struct PinGateActionPorts {
   std::function<void(int index)> on_phrase_cell_backspace;
   std::function<void(int index)> on_phrase_cell_blur;
   std::function<void(const std::string& clipboard)> on_phrase_paste;
+  /** The link page: "Next" (to the reply screen), "Can't scan? Use text", "Make a new one", a tap on the code (full screen). */
+  std::function<void()> on_link_next;
+  std::function<void()> on_link_toggle_text;
+  std::function<void()> on_link_make_new;
+  std::function<void()> on_open_qr;
   std::function<void()> on_forgot_toggle;
   /** "Enter PIN instead" while the unlock screen waits for the phone's unlock (PIN grace window). */
   std::function<void()> on_use_pin_instead;

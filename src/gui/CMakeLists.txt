@@ -12,6 +12,7 @@ set(PP_GUI_VIEW_SOURCES
     FlowCoordinator.cpp
     QrBrightness.cpp
     QrDisplay.cpp
+    QrFullController.cpp
     avatar/AvatarViewController.cpp
     chat/ChatActionLabel.cpp
     chat/ComposerReturnKey.cpp

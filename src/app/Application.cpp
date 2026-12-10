@@ -119,6 +119,7 @@
 #include "gui/contacts/ContactsController.h"
 #include "gui/avatar/AvatarCropController.h"
 #include "gui/avatar/AvatarViewController.h"
+#include "gui/QrFullController.h"
 #include "gui/avatar/ElementAvatarCrop.h"
 #include "gui/scan/QrScanController.h"
 #include "gui/scan/ElementScanPreview.h"
@@ -558,6 +559,7 @@ Application::Application() {
   qr_scan_ = std::make_unique<QrScanController>(MediaDeviceArbiter::Default());
   avatar_crop_ = std::make_unique<AvatarCropController>();
   avatar_view_ = std::make_unique<AvatarViewController>();
+  qr_full_ = std::make_unique<QrFullController>();
   ContactsController::InstallInstance(*contacts_);
   contacts_shell_bridge_ = std::make_unique<ContactsShellBridge>();
   chat_shell_bridge_ = std::make_unique<ChatShellBridge>();
@@ -907,6 +909,7 @@ Roe<void> Application::StopMessagingForReset(const bool with_secrets) {
   qr_scan_->Close();
   avatar_crop_->Close();
   avatar_view_->Close();
+  qr_full_->Close(); // a link code on screen is not kept across a profile reset or a sign-out
   if (product_) {
     product_->RequestShutdown(); // the session: messaging's flag, its participants unblocked, the mesh stopping
   }
@@ -1547,6 +1550,11 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     qr_scan_->Open(std::move(done)); // the in-app scan (SCANNING.md): binary, as the code shows it
   };
   settings_commands.can_scan_link_offer = [this]() { return qr_scan_->CanScan(); };
+  settings_commands.open_qr_full = [this](const std::string& svg, const std::string& digits,
+                                          std::function<void()> on_closed) {
+    qr_full_->Open(svg, digits, std::move(on_closed));
+  };
+  settings_commands.close_qr_full = [this]() { qr_full_->Close(); };
   // merged from kenneth/pin-grace-settings: Me → Security's "PIN again after" row (PIN grace window, at-rest A013).
   settings_commands.grace_supported = [this]() { return secrets_->GraceSupported(); };
   settings_commands.set_grace_minutes = [this](const int minutes) {
@@ -1852,6 +1860,7 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   qr_scan_->BindShellNavigation(shell_navigation);
   avatar_crop_->BindShellNavigation(shell_navigation);
   avatar_view_->BindShellNavigation(shell_navigation);
+  qr_full_->BindShellNavigation(shell_navigation);
   qr_scan_->BindShowMyQr([this]() { contacts_->OpenMyQr(); });
   contacts_->BindScanPorts(ScanPorts{
       .scan_qr = [this](QrScanResultCallback done) { qr_scan_->Open(std::move(done)); },
@@ -2258,6 +2267,18 @@ void Application::WireUnlockPinAndFlow() {
       qr_scan_->Open(std::move(done), std::move(closed));
     };
     gate_complete.can_scan_link_reply = [this]() { return qr_scan_->CanScan(); };
+    gate_complete.close_link_scan = [this]() { qr_scan_->Close(); };
+    gate_complete.show_scan_late_hint = [this](const std::string& text, const std::string& label,
+                                               std::function<void()> on_action) {
+      qr_scan_->ShowLateHint(text, label, std::move(on_action));
+    };
+    // A phone or a tablet opens the camera by itself on the reply screen; a desktop computer's camera cannot read a phone.
+    gate_complete.link_camera_first = [this]() { return !shell_->State().desktop_computer; };
+    gate_complete.open_qr_full = [this](const std::string& svg, const std::string& digits,
+                                        std::function<void()> on_closed) {
+      qr_full_->Open(svg, digits, std::move(on_closed));
+    };
+    gate_complete.close_qr_full = [this]() { qr_full_->Close(); };
     gate_complete.complete_phrase_restore = [this](const SecretText& pin, const SecretText& phrase,
                                                    const bool set_default_pin,
                                                    const std::vector<std::string>& saved_copies) {
@@ -2661,6 +2682,7 @@ void Application::WireUnlockPinAndFlow() {
     qr_scan_->BindFlowCoordinator(flow_ports);
     avatar_crop_->BindFlowCoordinator(flow_ports);
     avatar_view_->BindFlowCoordinator(flow_ports);
+    qr_full_->BindFlowCoordinator(flow_ports);
     emoji_picker_->BindFlowCoordinator(std::move(flow_ports));
   }
 }
@@ -2851,6 +2873,9 @@ bool Application::MountPresenters(ui::Context* context) {
     return false;
   }
 
+  if (!qr_full_->RegisterModel(context)) {
+    log().error << "QrFullController RegisterModel failed";
+  }
   if (!avatar_view_->RegisterModel(context)) {
     log().error << "AvatarViewController RegisterModel failed";
     return false;
@@ -3587,6 +3612,7 @@ void Application::Run() {
       SyncChatsReceiving();
     }
     qr_scan_->Tick();
+    pin_gate_->Tick(); // the link code's 15 minutes, the camera's 30 seconds
     avatar_crop_->Tick();
     SdlAppEvents::TickDrop(); // the drop hint's one second
     {
@@ -3720,6 +3746,11 @@ void Application::Shutdown() {
   Backend::HideWindow();
   StartupMark("shutdown_window_hidden");
   // Arm the product's exit deadline before joining an OS camera open (which may be in a driver).
+  if (qr_full_) {
+    qr_full_->Shutdown();
+    qr_full_->BindShellNavigation({});
+    qr_full_->BindFlowCoordinator({});
+  }
   if (avatar_view_) {
     avatar_view_->Shutdown();
     avatar_view_->BindShellNavigation({});

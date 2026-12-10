@@ -42,6 +42,12 @@ int QrPhoneDisplayDp(const float page_width_dp, const float page_height_dp) {
   return std::min(by_width, by_height);
 }
 
+int QrPhoneLinkDisplayDp(const float page_width_dp, const float page_height_dp) {
+  const int by_width = std::max(1, static_cast<int>(page_width_dp) - kQrLinkPhoneMarginsDp);
+  const int by_height = std::max(kQrPhoneMinDp, static_cast<int>(page_height_dp) - kQrPhoneReservedHeightDp);
+  return std::min(by_width, by_height);
+}
+
 namespace {
 
 /** The code's dark modules in the view box, a white square behind them. */

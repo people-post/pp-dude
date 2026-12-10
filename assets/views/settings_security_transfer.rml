@@ -33,24 +33,26 @@
   <!-- The reply: dark on white whatever the theme (lib/ui/QrSvg). Only the new device's one-time key opens it, so the
        text may go anywhere. -->
   <div class="settings-copied-box settings-link-reply" data-if="link_reply_shown">
-    <div class="link-step link-step--title">
-      <div class="settings-step-num">3</div>
-      <p class="settings-copied-title settings-step-text">{{i18n:settings.security.link_device.step_3}}</p>
-    </div>
+    <p class="settings-copied-title settings-link-lead">{{i18n:settings.security.link_device.step_3}}</p>
     <svg class="settings-link-qr" viewBox="0 0 100 100" data-style-width="link_qr_side" data-style-height="link_qr_side"
-         data-rml="link_reply_qr_rml"></svg>
-    <p class="settings-copied-sub">{{move_valid_label}}</p>
-    <p class="text muted settings-link-note">{{i18n:settings.security.link_device.reply_note}}</p>
-    <div class="link-btn-row link-btn-row--reply">
-      <button class="btn btn-ghost settings-link-btn" type="button"
-              data-event-click="copy_link_reply()">{{i18n:settings.security.link_device.copy_reply}}</button>
-      <button class="btn btn-ghost settings-link-btn" type="button" data-if="link_can_share"
-              data-event-click="send_link_reply()">{{i18n:settings.security.link_device.send_reply}}</button>
-    </div>
+         data-rml="link_reply_qr_rml" data-event-click="open_link_reply_qr()"></svg>
+    <p class="settings-link-digits">{{link_reply_code}}</p>
     <button class="btn btn-primary settings-link-btn" type="button"
             data-event-click="clear_link_reply()">{{i18n:settings.security.link_device.done}}</button>
+    <button class="btn btn-ghost settings-link-btn settings-link-more" type="button"
+            data-event-click="toggle_link_reply_more()">{{i18n:settings.security.link_device.cant_scan}}</button>
+    <div class="settings-link-more-box" data-if="link_reply_more">
+      <div class="link-btn-row link-btn-row--reply">
+        <button class="btn btn-ghost settings-link-btn" type="button"
+                data-event-click="copy_link_reply()">{{i18n:settings.security.link_device.copy_reply}}</button>
+        <button class="btn btn-ghost settings-link-btn" type="button" data-if="link_can_share"
+                data-event-click="send_link_reply()">{{i18n:settings.security.link_device.send_reply}}</button>
+      </div>
+      <p class="settings-copied-sub">{{move_valid_label}}</p>
+      <p class="text muted settings-link-note">{{i18n:settings.security.link_device.reply_note}}</p>
+      <p class="text muted settings-link-note">{{i18n:settings.security.link_device.handover_after}}</p>
+    </div>
   </div>
-  <p class="text muted group-foot" data-if="link_reply_shown">{{i18n:settings.security.link_device.handover_after}}</p>
   <div class="settings-note-row settings-transfer-note" data-if="!link_reply_shown">
     <p class="text muted group-foot">{{i18n:settings.security.link_device.phone_note}}</p>
     <button class="settings-q-btn" type="button" data-event-click="ask_setting_help('settings.security.transfer_row')"><svg class="settings-q-icon" src="../icons/v2/help-circle.svg" width="20" height="20"></svg></button>

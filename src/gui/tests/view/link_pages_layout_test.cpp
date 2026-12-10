@@ -43,6 +43,12 @@ public:
 // back in dp. 1 for the older checks.
 float g_scale = 1.f;
 
+// Which screen of the new device's page the vars describe (1: the code, 2: the reply), whether its code ran out, and
+// whether "Can't scan? Use text" was opened.
+int g_gate_screen = 1;
+bool g_gate_expired = false;
+bool g_gate_text_open = false;
+
 std::string ReadAll(const std::string& path) {
   std::ifstream in(path, std::ios::binary);
   std::ostringstream out;
@@ -200,7 +206,10 @@ std::string Bind(std::string rml, const Vars& vars) {
 // and the error line (empty: none).
 Vars GateVars(const std::string& side, const bool can_scan, const bool reply_pasted, const std::string& error) {
   return {{"pin_gate_title", Tr("pin.link_paste_title")},
-          {"pin_gate_message", Tr("pin.link_paste_message")},
+          {"pin_gate_message", ""},
+          {"pin_gate_link_screen2", g_gate_screen == 2 ? "1" : "0"},
+          {"pin_gate_link_expired", g_gate_expired ? "1" : "0"},
+          {"pin_gate_link_text_open", g_gate_text_open ? "1" : "0"},
           {"pin_gate_error", error},
           {"pin_gate_biometric_hint", ""},
           {"pin_gate_identity_fork_mode", "0"},
@@ -408,120 +417,95 @@ constexpr WindowSize kWindowSizes[] = {{true, 390, 844, false}, {true, 430, 932,
 
 // --- the new device's page ----------------------------------------------------------------------------------------
 
-struct GateCase {
-  const char* name;
-  bool can_scan;
-  bool reply_pasted;
-};
-
-constexpr GateCase kGateCases[] = {
-    {"no camera", false, false},
-    {"camera", true, false},
-    {"reply pasted", true, true},
-};
-
-TEST_F(LinkPagesLayoutTest, TheNewDevicesPageHasOnePrimaryButtonAndACentredCodeInEveryState) {
+// A phone's and a tablet's link page, in both languages: screen 1 is the code (one sentence, one small line, the code as
+// large as the page allows, the 4 digits, Next as the one main button, no Scan and no Paste); screen 2 is the reply (one
+// sentence, Scan or the paste link); an expired code shows neither the code nor its digits, only "Make a new one".
+TEST_F(LinkPagesLayoutTest, TheNewDevicesPhoneScreensEachHaveOneSentenceAndTheRightButtons) {
+  struct Screen {
+    const char* name;
+    int screen;
+    bool expired;
+    bool text_open;
+    bool can_scan;
+    bool reply_pasted;
+  };
+  const Screen screens[] = {
+      {"code", 1, false, false, true, false},          {"code, text open", 1, false, true, true, false},
+      {"reply, camera", 2, false, false, true, false}, {"reply, no camera", 2, false, false, false, false},
+      {"reply, pasted", 2, false, false, true, true},  {"expired on 1", 1, true, false, true, false},
+      {"expired on 2", 2, true, false, true, false}};
   for (const char* lang : {"en", "zh-Hans"}) {
     LocalizationService::Instance().SetPreferredLanguage(lang);
     for (const WindowSize& size : kWindowSizes) {
-      const bool compact = size.compact;
-      const bool computer = size.computer;
-      if (computer) {
+      if (size.computer) {
         continue; // a computer's page is its own layout: TheNewDevicesPageOnAComputerFitsTheWindowInEveryState
       }
+      const bool compact = size.compact;
       const int width = size.width;
       const int height = size.height;
-      for (const GateCase& state_case : kGateCases) {
-        const std::string where = std::string(lang) +
-                                  (computer  ? " computer "
-                                   : compact ? " phone "
-                                             : " tablet ") +
-                                  std::to_string(width) + "x" + std::to_string(height) + " " + state_case.name;
+      for (const Screen& sc : screens) {
+        const std::string where = std::string(lang) + (compact ? " phone " : " tablet ") + std::to_string(width) + "x" +
+                                  std::to_string(height) + " " + sc.name;
+        g_gate_screen = sc.screen;
+        g_gate_expired = sc.expired;
+        g_gate_text_open = sc.text_open;
         ShellState state;
-        state.desktop_computer = computer;
         state.layout_mode = compact ? LayoutMode::Compact : LayoutMode::Expanded;
         state.pin_gate.active = true;
         state.pin_gate.link_paste_mode = true;
         const QrDisplay display = LinkQrDisplayFor(compact, static_cast<float>(width), static_cast<float>(height), 1.f);
         const std::string rml = ShellLayoutRml(state, false, "").PinGate();
-        const Vars vars = GateVars(display.css, state_case.can_scan, state_case.reply_pasted, "");
-        // The card is laid out as the shell lays a dialog: a layer over the whole window.
+        const Vars vars = GateVars(display.css, sc.can_scan, sc.reply_pasted, "");
         Mount("<div class=\"shell-layer shell-layer-dialog\" style=\"position: absolute; top: 0; left: 0; width: " +
                   std::to_string(width) + "dp; height: " + std::to_string(height) + "dp;\">" +
-                  Bind(rml.substr(rml.find("<div class=\"shell-scrim\">")), vars).substr(0),
+                  Bind(rml.substr(rml.find("<div class=\"shell-scrim\">")), vars),
               width, height);
+        g_gate_screen = 1;
+        g_gate_expired = false;
+        g_gate_text_open = false;
         ASSERT_NE(document, nullptr) << where;
         ui::Element* card = One("shell-pin-gate");
         ASSERT_NE(card, nullptr) << where;
-        EXPECT_EQ(PrimaryCount(), 1) << where << ": one primary button";
-        // A phone's card is the whole screen; a desktop's is a card in the middle (its translate(-50%) is a transform,
-        // which the offsets measured here leave out).
+        EXPECT_TRUE(Visible("settings-step-num").empty()) << where << ": no numbered steps";
+        EXPECT_TRUE(Visible("shell-dialog-message").empty()) << where;
+        EXPECT_LE(PrimaryCount(), 1) << where << ": at most one primary button";
         if (compact) {
           EXPECT_NEAR(Box(card).MidX(), width / 2.f, 1.f) << where;
         }
-        // A short desktop window (640dp) keeps the code's 280dp minimum and scrolls the card; its scrollbar takes 8dp.
-        const bool scrolls = (!compact && height < 700) || (compact && computer);
-        const float centre = ContentMidX(card);
-        const float centre_slack = scrolls ? 9.f : 1.f;
-        EXPECT_LE(Box(card).right - Box(card).left, compact ? width + 0.5f : 560.5f) << where;
-        // Step markers: step 1 above the code always, step 2 over the buttons until a reply was pasted.
-        EXPECT_EQ(Visible("settings-step-num").size(), state_case.reply_pasted ? 1U : 2U) << where << ": step markers";
-        if (state_case.reply_pasted) {
-          EXPECT_TRUE(Visible("shell-pin-gate-scan").empty()) << where;
-          EXPECT_TRUE(Visible("shell-pin-gate-computer-note").empty()) << where;
-        } else {
-          EXPECT_EQ(Visible("shell-pin-gate-scan").size(), state_case.can_scan ? 1U : 0U) << where;
-          EXPECT_EQ(Visible("shell-pin-gate-paste").size(), 1U) << where;
-          // A computer's return leg: Paste first and the main one, Scan second, one caption; a phone or a tablet: Scan
-          // first and no caption.
-          EXPECT_EQ(Visible("shell-pin-gate-computer-note").size(), computer ? 1U : 0U) << where;
-          if (state_case.can_scan) {
-            ui::Element* scan = One("shell-pin-gate-scan");
-            ui::Element* paste = One("shell-pin-gate-paste");
-            ExpectOneRow(computer ? paste : scan, computer ? scan : paste, where);
-            EXPECT_TRUE((computer ? paste : scan)->IsClassSet("btn-primary")) << where << ": the first button is main";
-            EXPECT_FALSE((computer ? scan : paste)->IsClassSet("btn-primary")) << where;
-          }
+        const bool code_shown = sc.screen == 1 && !sc.expired;
+        EXPECT_EQ(Visible("shell-pin-gate-qr").size(), code_shown ? 1U : 0U) << where;
+        EXPECT_EQ(Visible("shell-pin-gate-code").size(), code_shown ? 1U : 0U)
+            << where << ": an expired code shows no digits";
+        EXPECT_EQ(Visible("shell-pin-gate-valid").size(), code_shown ? 1U : 0U) << where;
+        EXPECT_EQ(Visible("shell-pin-gate-expired").size(), sc.expired ? 1U : 0U) << where;
+        EXPECT_EQ(Visible("shell-pin-gate-new").size(), sc.expired ? 1U : 0U) << where;
+        EXPECT_EQ(Visible("shell-pin-gate-next").size(), code_shown ? 1U : 0U) << where;
+        // Screen 1 has no Scan and no Paste; screen 2 has them.
+        const bool reply_shown = sc.screen == 2 && !sc.expired && !sc.reply_pasted;
+        EXPECT_EQ(Visible("shell-pin-gate-scan").size(), reply_shown && sc.can_scan ? 1U : 0U) << where;
+        EXPECT_EQ(Visible("shell-pin-gate-paste").size(), reply_shown ? 1U : 0U) << where;
+        // One sentence on every screen.
+        EXPECT_EQ(Visible("shell-pin-gate-lead").size(), sc.reply_pasted ? 0U : 1U) << where;
+        EXPECT_EQ(Visible("shell-pin-gate-sub").size(), code_shown ? 1U : 0U)
+            << where << ": the small line, screen 1 only";
+        EXPECT_EQ(Visible("shell-pin-gate-copy").size(), code_shown && sc.text_open ? 1U : 0U) << where;
+        if (code_shown) {
+          ui::Element* qr = One("shell-pin-gate-qr");
+          ASSERT_NE(qr, nullptr) << where;
+          EXPECT_FLOAT_EQ(Box(qr).right - Box(qr).left, static_cast<float>(display.side_dp)) << where;
+          EXPECT_FLOAT_EQ(Box(qr).bottom - Box(qr).top, static_cast<float>(display.side_dp)) << where;
+          EXPECT_NEAR(Box(qr).MidX(), ContentMidX(card), 9.f) << where << ": the code is centred";
+          EXPECT_TRUE(One("shell-pin-gate-next")->IsClassSet("btn-primary")) << where;
+          EXPECT_LT(Box(One("shell-pin-gate-code")).top - Box(qr).bottom, 60.f)
+              << where << ": digits right under the code";
+          ExpectInside(card, {qr, One("shell-pin-gate-code")}, where);
         }
-        ui::Element* qr = One("shell-pin-gate-qr");
-        ASSERT_NE(qr, nullptr) << where;
-        EXPECT_FLOAT_EQ(Box(qr).right - Box(qr).left, static_cast<float>(display.side_dp)) << where;
-        EXPECT_FLOAT_EQ(Box(qr).bottom - Box(qr).top, static_cast<float>(display.side_dp)) << where;
-        EXPECT_NEAR(Box(qr).MidX(), centre, centre_slack) << where << ": the code is centred";
-        EXPECT_LE(Box(qr).right - Box(qr).left, Box(card).right - Box(card).left) << where;
-        // The 4 digits sit directly under the code, labelled, centred.
-        ui::Element* digits = One("shell-pin-gate-code");
-        ASSERT_NE(digits, nullptr) << where;
-        EXPECT_NEAR(Box(digits).MidX(), centre, centre_slack) << where;
-        if (!scrolls) {
-          EXPECT_LE(card->GetScrollHeight(), card->GetClientHeight() + 1.f) << where << ": nothing needs scrolling";
+        if (sc.expired) {
+          EXPECT_TRUE(One("shell-pin-gate-new")->IsClassSet("btn-primary")) << where;
         }
-        EXPECT_LT(Box(digits).top - Box(qr).bottom, 60.f) << where << ": the digits are right under the code";
-        EXPECT_TRUE(Visible("shell-dialog-message").empty()) << where << ": the message is step 1 on this page";
-        ui::Element* step_one = Visible("link-step").front();
-        std::vector<ui::Element*> stack{One("shell-dialog-title"),        step_one, qr,
-                                        One("shell-pin-gate-code-label"), digits,   One("shell-pin-gate-valid"),
-                                        One("shell-pin-gate-copy")};
-        std::vector<ui::Element*> inside{qr, digits, step_one};
-        if (!state_case.reply_pasted) {
-          stack.push_back(One("shell-pin-gate-step"));
-          inside.push_back(One("shell-pin-gate-step"));
-          if (computer) {
-            ui::Element* note = One("shell-pin-gate-computer-note");
-            inside.push_back(note);
-            // Not clipped: the whole caption is inside the card (a card that scrolls shows the rest on scrolling).
-            EXPECT_GE(Box(note).bottom - Box(note).top, 18.f) << where << ": the caption has height";
-            if (!scrolls) {
-              EXPECT_LE(Box(note).bottom, ContentBox(card).bottom + 0.5f) << where << ": the caption is not clipped";
-            }
-          }
-        }
-        ExpectTargetsAndNoOverlap(stack, where);
-        ExpectInside(card, inside, where);
-        if (!state_case.reply_pasted) {
-          for (ui::Element* button : Buttons()) {
-            EXPECT_EQ(button->GetInnerRML().find('\n'), std::string::npos) << where;
-          }
+        for (ui::Element* button : Buttons()) {
+          EXPECT_GE(Box(button).bottom - Box(button).top, 43.9f) << where << " target too small";
+          EXPECT_EQ(button->GetInnerRML().find('\n'), std::string::npos) << where;
         }
       }
     }
@@ -545,11 +529,15 @@ TEST(LinkPagesDisplayTest, TheCodeIsDrawnAsLargeAsThePageAllows) {
             kLinkQrDesktopMaxDp);
   EXPECT_EQ(LinkQrDisplayFor(false, 900.f, 900.f, 1.f, kLinkQrDesktopSettingsReservedWidthDp).side_dp, 400);
   // Phones: the page's width less 20dp a side, at most 340dp (2.4 dp per module, about 7 physical pixels at 3x).
-  EXPECT_EQ(LinkQrDisplayFor(true, 390.f, 844.f, 1.f).side_dp, 340);
-  EXPECT_EQ(LinkQrDisplayFor(true, 360.f, 640.f, 1.f).side_dp, 320);
-  EXPECT_EQ(LinkQrDisplayFor(true, 320.f, 568.f, 1.f).side_dp, 280);
-  EXPECT_EQ(LinkQrDisplayFor(true, 390.f, 844.f, 3.f).side_px, 340 * 3);
-  EXPECT_GT(LinkQrDisplayFor(true, 390.f, 844.f, 1.f).side_dp, 280) << "bigger than either old size";
+  // A phone: the whole picture (quiet zone included) is the page's width less 24dp, no 340dp cap; a short page takes the
+  // smaller of that and the height rule (page height - 400dp, never under 200dp).
+  EXPECT_EQ(LinkQrDisplayFor(true, 390.f, 844.f, 1.f).side_dp, 366);
+  EXPECT_EQ(LinkQrDisplayFor(true, 430.f, 932.f, 1.f).side_dp, 406) << "no 340dp cap";
+  EXPECT_EQ(LinkQrDisplayFor(true, 360.f, 640.f, 1.f).side_dp, 240) << "height rule: 640 - 400";
+  EXPECT_EQ(LinkQrDisplayFor(true, 320.f, 568.f, 1.f).side_dp, 200) << "height rule: 568 - 400 = 168, never under 200";
+  EXPECT_EQ(QrPhoneLinkDisplayDp(320.f, 568.f), 200);
+  EXPECT_EQ(LinkQrDisplayFor(true, 390.f, 844.f, 3.f).side_px, 366 * 3);
+  EXPECT_GT(LinkQrDisplayFor(true, 390.f, 844.f, 1.f).side_dp, 340) << "bigger than the old cap";
 }
 
 // --- the new device's page on a desktop computer ------------------------------------------------------------------------
@@ -600,6 +588,9 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPageOnAComputerFitsTheWindowInEveryStat
       const LinkComputerLayout layout =
           LinkComputerLayoutFor(static_cast<float>(window.width), static_cast<float>(window.height));
       for (const Case& state_case : cases) {
+        if (state_case.reply_pasted) {
+          continue; // the reply screen has no code: TheNewDevicesReplyScreenOnAComputerPastesFirst
+        }
         const std::string where = std::string(lang) + " computer " + std::to_string(window.width) + "x" +
                                   std::to_string(window.height) + " " + state_case.name +
                                   (layout.two_columns ? " (two columns)" : " (one column)");
@@ -663,7 +654,7 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPageOnAComputerFitsTheWindowInEveryStat
         EXPECT_LE(layout.side_dp, kLinkComputerQrMaxDp) << where << ": never larger than the computer page's cap";
         ui::Element* digits = One("shell-pin-gate-code");
         ASSERT_NE(digits, nullptr) << where;
-        EXPECT_EQ(Visible("shell-pin-gate-computer-note").size(), state_case.reply_pasted ? 0U : 1U) << where;
+        EXPECT_EQ(Visible("shell-pin-gate-computer-note").size(), 0U) << where << ": the note is on the reply screen";
         if (layout.two_columns) {
           // Code on the left, everything of the steps on the right of it, the footer under both.
           EXPECT_EQ(Visible("shell-pin-gate-cols").size(), 1U) << where;
@@ -854,13 +845,15 @@ struct MainCase {
   bool can_scan;
   bool reply_shown;
   bool can_share;
+  bool more; // "Can't scan?" opened under the reply code
 };
 
 constexpr MainCase kMainCases[] = {
-    {"no camera", false, false, false},
-    {"camera", true, false, false},
-    {"reply shown, no share sheet", true, true, false},
-    {"reply shown, share sheet", true, true, true},
+    {"no camera", false, false, false, false},
+    {"camera", true, false, false, false},
+    {"reply shown", true, true, false, false},
+    {"reply shown, more, no share sheet", true, true, false, true},
+    {"reply shown, more, share sheet", true, true, true, true},
 };
 
 TEST_F(LinkPagesLayoutTest, TheMainDevicesPageHasOnePrimaryButtonAndACentredReplyCodeInEveryState) {
@@ -883,6 +876,8 @@ TEST_F(LinkPagesLayoutTest, TheMainDevicesPageHasOnePrimaryButtonAndACentredRepl
                   {"link_reply_shown", state_case.reply_shown ? "1" : "0"},
                   {"link_can_scan", state_case.can_scan ? "1" : "0"},
                   {"link_can_share", state_case.can_share ? "1" : "0"},
+                  {"link_reply_more", state_case.more ? "1" : "0"},
+                  {"link_reply_code", "0427"},
                   {"move_valid_label", Tr("settings.security.link_device.copied_valid", {{"minutes", minutes}})},
                   {"link_qr_side", display.css},
                   {"link_reply_qr_rml", "x"}};
@@ -905,33 +900,35 @@ TEST_F(LinkPagesLayoutTest, TheMainDevicesPageHasOnePrimaryButtonAndACentredRepl
           ui::Element* box = One("settings-link-reply");
           ASSERT_NE(box, nullptr) << where;
           EXPECT_NEAR(Box(qr).MidX(), Box(box).MidX(), 1.f) << where << ": the code is centred";
-          // Done is the one main button; Copy (and Send) are the quiet ones, in a row above it, left to right.
-          std::vector<ui::Element*> quiet;
+          // One sentence, the code, its 4 digits, Done as the one main button, "Can't scan?" quiet under it; Copy (and
+          // Send) and the notes only after it was opened.
           ui::Element* done = nullptr;
+          std::vector<ui::Element*> quiet;
           for (ui::Element* button : Visible("settings-link-btn")) {
             if (button->IsClassSet("btn-primary")) {
               done = button;
-            } else {
+            } else if (!button->IsClassSet("settings-link-more")) {
               quiet.push_back(button);
             }
           }
           std::sort(quiet.begin(), quiet.end(),
                     [](ui::Element* a, ui::Element* b) { return Box(a).left < Box(b).left; });
           ASSERT_NE(done, nullptr) << where;
-          ASSERT_EQ(quiet.size(), state_case.can_share ? 2U : 1U) << where << ": copy and send (if any), then done";
+          EXPECT_EQ(Visible("settings-link-more").size(), 1U) << where;
+          EXPECT_EQ(quiet.size(), state_case.more ? (state_case.can_share ? 2U : 1U) : 0U) << where;
+          EXPECT_EQ(Visible("settings-link-note").size(), state_case.more ? 2U : 0U) << where;
           EXPECT_TRUE(Visible("settings-transfer-btn").empty()) << where;
           EXPECT_TRUE(Visible("settings-transfer-steps").empty()) << where << ": no step list over the reply";
-          EXPECT_EQ(Visible("settings-step-num").size(), 1U) << where << ": step 3 is the box's title";
-          ui::Element* note = One("settings-link-note");
-          ASSERT_NE(note, nullptr) << where;
-          ExpectTargetsAndNoOverlap({One("settings-copied-title"), qr, One("settings-copied-sub"), note}, where);
-          ExpectInside(box, {qr, note, One("link-step")}, where);
-          EXPECT_GE(Box(done).top, Box(quiet.front()).bottom) << where << ": done below";
-          if (state_case.can_share) {
+          EXPECT_TRUE(Visible("settings-step-num").empty()) << where << ": one sentence, no numbered step";
+          ui::Element* digits = One("settings-link-digits");
+          ASSERT_NE(digits, nullptr) << where;
+          EXPECT_NEAR(Box(digits).MidX(), Box(box).MidX(), 1.f) << where;
+          EXPECT_GE(Box(digits).top, Box(qr).bottom) << where << ": the digits are under the code";
+          ExpectTargetsAndNoOverlap({One("settings-copied-title"), qr, digits}, where);
+          ExpectInside(box, {qr, digits, One("settings-copied-title")}, where);
+          EXPECT_GE(Box(One("settings-link-more")).top, Box(done).bottom) << where << ": the link is under Done";
+          if (state_case.more && state_case.can_share) {
             ExpectOneRow(quiet[0], quiet[1], where);
-            EXPECT_NEAR((Box(quiet[0]).left + Box(quiet[1]).right) / 2.f, Box(box).MidX(), 1.f) << where;
-          } else {
-            EXPECT_NEAR(Box(quiet[0]).MidX(), Box(box).MidX(), 1.f) << where << ": copy is centred";
           }
         } else {
           const auto buttons = Visible("settings-transfer-btn");
@@ -952,6 +949,41 @@ TEST_F(LinkPagesLayoutTest, TheMainDevicesPageHasOnePrimaryButtonAndACentredRepl
           EXPECT_TRUE(buttons[0]->IsClassSet("btn-primary")) << where << ": the first button is the main one";
         }
       }
+    }
+  }
+}
+
+// A desktop computer's reply screen keeps today's order: Paste first and the main button, Scan second, one caption; the
+// code and its digits are not on it.
+TEST_F(LinkPagesLayoutTest, TheNewDevicesReplyScreenOnAComputerPastesFirst) {
+  for (const char* lang : {"en", "zh-Hans"}) {
+    LocalizationService::Instance().SetPreferredLanguage(lang);
+    for (const DesktopWindow& window : kDesktopWindows) {
+      const LinkComputerLayout layout =
+          LinkComputerLayoutFor(static_cast<float>(window.width), static_cast<float>(window.height));
+      const std::string where = std::string(lang) + " computer " + std::to_string(window.width) + "x" +
+                                std::to_string(window.height) + " reply screen";
+      ShellState state;
+      state.desktop_computer = true;
+      state.link_two_columns = layout.two_columns;
+      state.layout_mode = window.width < 600 ? LayoutMode::Compact : LayoutMode::Expanded;
+      state.pin_gate.active = true;
+      state.pin_gate.link_paste_mode = true;
+      g_gate_screen = 2;
+      const Vars vars = GateVars(std::to_string(layout.side_dp) + "dp", true, false, "");
+      g_gate_screen = 1;
+      Mount(Bind(ShellLayoutRml(state, false, "").PinGate(), vars), window.width, window.height);
+      ASSERT_NE(document, nullptr) << where;
+      EXPECT_TRUE(Visible("shell-pin-gate-qr").empty()) << where;
+      EXPECT_TRUE(Visible("shell-pin-gate-code").empty()) << where;
+      EXPECT_EQ(Visible("shell-pin-gate-computer-note").size(), 1U) << where;
+      ui::Element* paste = One("shell-pin-gate-paste");
+      ui::Element* scan = One("shell-pin-gate-scan");
+      ASSERT_NE(paste, nullptr) << where;
+      ASSERT_NE(scan, nullptr) << where;
+      ExpectOneRow(paste, scan, where);
+      EXPECT_TRUE(paste->IsClassSet("btn-primary")) << where;
+      EXPECT_FALSE(scan->IsClassSet("btn-primary")) << where;
     }
   }
 }
@@ -979,6 +1011,8 @@ TEST_F(LinkPagesLayoutTest, TheMainDevicesPageOnAComputerFitsTheSettingsPane) {
                   {"link_reply_shown", state_case.reply_shown ? "1" : "0"},
                   {"link_can_scan", state_case.can_scan ? "1" : "0"},
                   {"link_can_share", state_case.can_share ? "1" : "0"},
+                  {"link_reply_more", state_case.more ? "1" : "0"},
+                  {"link_reply_code", "0427"},
                   {"move_valid_label", Tr("settings.security.link_device.copied_valid", {{"minutes", "15"}})},
                   {"link_qr_side", display.css},
                   {"link_reply_qr_rml", "x"}};
@@ -990,7 +1024,7 @@ TEST_F(LinkPagesLayoutTest, TheMainDevicesPageOnAComputerFitsTheSettingsPane) {
         ASSERT_NE(document, nullptr) << where;
         ui::Element* pane = One("settings-detail-view");
         ASSERT_NE(pane, nullptr) << where;
-        const bool fits = !state_case.reply_shown || window.height >= 700;
+        const bool fits = !state_case.reply_shown || (window.height >= 700 && !state_case.more); // "more" may scroll
         std::vector<ui::Element*> shown;
         CollectShown(pane, shown);
         for (ui::Element* e : shown) {

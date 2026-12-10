@@ -534,7 +534,7 @@ TEST(SettingsSensitiveActionsTest, TheTransferBlockOnItsOwnPageReadsTheNewDevice
       EXPECT_TRUE(o.gates == gate + ";;link_can_scan" || o.gates == gate + ";;!link_can_scan") << o.gates;
       ++paste;
     } else if (o.token == "data-event-click=\"copy_link_reply()\"") {
-      EXPECT_EQ(o.gates, "link_reply_shown");
+      EXPECT_EQ(o.gates, "link_reply_shown;;link_reply_more") << "behind the reply's \"Can't scan?\"";
       ++copy;
     }
   }

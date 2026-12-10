@@ -661,7 +661,8 @@ std::string ShellLayoutRml::PinGate() const {
     out << "<div class=\"shell-pin-gate-cols\">";
     // The column is as wide as the code (a column left to size itself took the whole row).
     out << "<div class=\"shell-pin-gate-offer shell-pin-gate-col-code\" data-style-width=\"pin_gate_link_qr_side\" "
-           "data-if=\"pin_gate_link_paste_mode && !pin_gate_phrase_flow && pin_gate_link_offer_qr_rml != ''\">";
+           "data-if=\"pin_gate_link_paste_mode && !pin_gate_phrase_flow && pin_gate_link_offer_qr_rml != '' && "
+           "!pin_gate_link_screen2 && !pin_gate_link_expired\">";
     out << "<svg class=\"shell-pin-gate-qr\" viewBox=\"0 0 100 100\" data-style-width=\"pin_gate_link_qr_side\" "
            "data-style-height=\"pin_gate_link_qr_side\" data-rml=\"pin_gate_link_offer_qr_rml\"></svg>";
     out << "<button class=\"btn btn-ghost shell-pin-gate-copy\" data-event-click=\"pin_gate_copy_offer()\">"
@@ -672,8 +673,6 @@ std::string ShellLayoutRml::PinGate() const {
   // The link page's message is its step 1 (a numbered line); every other page keeps the plain message.
   out << "<p class=\"text shell-dialog-message\" data-if=\"!pin_gate_link_paste_mode || pin_gate_phrase_flow\">"
          "{{pin_gate_message}}</p>";
-  out << "<div class=\"link-step\" data-if=\"pin_gate_link_paste_mode && !pin_gate_phrase_flow\">"
-         "<div class=\"settings-step-num\">1</div><p class=\"text settings-step-text\">{{pin_gate_message}}</p></div>";
   out << "<p class=\"text shell-pin-gate-error\">{{pin_gate_error}}</p>";
   out << "<p class=\"text muted shell-pin-gate-note\" data-if=\"pin_gate_biometric_hint != ''\">"
          "{{pin_gate_biometric_hint}}</p>";
@@ -707,49 +706,65 @@ std::string ShellLayoutRml::PinGate() const {
       << "</button>";
   out << "<button class=\"btn btn-ghost\" data-event-click=\"pin_gate_cancel()\">" << Tr("common.back") << "</button>";
   out << "</div>";
-  // The link page (M027): this device's one-time offer as a QR code for the main device to scan, the 4 digits to
-  // compare under it, and the same offer as text; then, as a second step, the main device's reply, scanned or pasted
-  // (no field: it is over a kilobyte, B166/B167, and nobody types it). Exactly one primary button at a time: Scan
-  // when a camera is listed, else Paste, and Continue once a reply was pasted.
-  out << "<div class=\"shell-pin-gate-offer" << (two_columns ? " shell-pin-gate-digits" : "")
-      << "\" data-if=\"pin_gate_link_paste_mode && !pin_gate_phrase_flow && pin_gate_link_offer_qr_rml != ''\">";
+  // The link page (M027), two screens. Screen 1: the new device's one-time offer as a QR code for the main device to scan,
+  // the 4 digits to compare under it, Next; the text form hides behind "Can't scan? Use text" (a computer shows it).
+  // Screen 2: the main device's reply, scanned (a phone opens the camera at once) or pasted, no field: it is over a
+  // kilobyte, B166/B167. An expired code shows nothing of itself on either screen, only "Make a new one".
+  const bool computer = state_.desktop_computer;
+  out << "<div class=\"shell-pin-gate-screen\" data-if=\"pin_gate_link_paste_mode && !pin_gate_phrase_flow && "
+         "!pin_gate_link_screen2 && !pin_gate_link_expired && pin_gate_link_offer_qr_rml != ''\">";
+  out << "<p class=\"text shell-pin-gate-lead\">" << Tr("pin.link_scan_this") << "</p>";
+  out << "<p class=\"text muted shell-pin-gate-sub\">" << Tr("pin.link_main_path") << "</p>";
+  out << "<div class=\"shell-pin-gate-offer" << (two_columns ? " shell-pin-gate-digits" : "") << "\">";
   if (!two_columns) {
     out << "<svg class=\"shell-pin-gate-qr\" viewBox=\"0 0 100 100\" data-style-width=\"pin_gate_link_qr_side\" "
-           "data-style-height=\"pin_gate_link_qr_side\" data-rml=\"pin_gate_link_offer_qr_rml\"></svg>";
+           "data-style-height=\"pin_gate_link_qr_side\" data-rml=\"pin_gate_link_offer_qr_rml\""
+        << (computer ? "" : " data-event-click=\"pin_gate_open_qr()\"") << "></svg>";
   }
   out << "<p class=\"text muted shell-pin-gate-code-label\">" << Tr("pin.link_offer_code") << "</p>";
   out << "<p class=\"shell-pin-gate-code\">{{pin_gate_link_offer_code}}</p>";
   out << "<p class=\"text muted shell-pin-gate-valid\">{{pin_gate_link_valid}}</p>";
+  out << "</div>";
+  out << "<button class=\"btn btn-primary shell-pin-gate-next\" data-event-click=\"pin_gate_link_next()\">"
+      << Tr("pin.link_next") << "</button>";
+  if (!computer) {
+    out << "<button class=\"btn btn-ghost shell-pin-gate-link\" data-event-click=\"pin_gate_link_toggle_text()\">"
+        << Tr("pin.link_use_text") << "</button>";
+  }
   if (!two_columns) {
-    out << "<button class=\"btn btn-ghost shell-pin-gate-copy\" data-event-click=\"pin_gate_copy_offer()\">"
+    out << "<button class=\"btn btn-ghost shell-pin-gate-copy\" "
+        << (computer ? "" : "data-if=\"pin_gate_link_text_open\" ") << "data-event-click=\"pin_gate_copy_offer()\">"
         << Tr("pin.link_copy_offer") << "</button>";
   }
   out << "</div>";
   out << "<div class=\"shell-pin-gate-return\" data-if=\"pin_gate_link_paste_mode && !pin_gate_phrase_flow && "
-         "!pin_gate_payload_hidden\">";
-  out << "<div class=\"link-step shell-pin-gate-step\"><div class=\"settings-step-num\">2</div>"
-         "<p class=\"text settings-step-text\">"
-      << Tr("pin.link_return_step") << "</p></div>";
-  // A desktop computer (not an iPad, and a narrow window still is one): its camera cannot read a phone screen, so Paste leads and Scan is the second
-  // choice, with the way to carry the text over in one caption. A phone keeps Scan first.
-  const bool computer = state_.desktop_computer;
+         "pin_gate_link_screen2 && !pin_gate_link_expired && !pin_gate_payload_hidden\">";
+  out << "<p class=\"text shell-pin-gate-lead\">" << Tr("pin.link_scan_main") << "</p>";
+  // A desktop computer (not an iPad, and a narrow window still is one): its camera cannot read a phone screen, so Paste
+  // leads and Scan is the second choice, with the way to carry the text over in one caption. A phone keeps Scan first and
+  // Paste as a quiet link.
   const std::string scan_button =
       std::string("<button class=\"btn ") + (computer ? "btn-secondary" : "btn-primary") +
       " shell-pin-gate-scan\" data-if=\"pin_gate_link_can_scan\" data-event-click=\"pin_gate_scan_reply()\">" +
       Tr("pin.link_scan_reply") + "</button>";
-  const std::string paste_with_scan =
-      std::string("<button class=\"btn ") + (computer ? "btn-primary" : "btn-secondary") +
-      " shell-pin-gate-paste\" data-if=\"pin_gate_link_can_scan\" data-event-click=\"pin_gate_paste()\">" +
-      Tr("pin.paste_button") + "</button>";
-  out << "<div class=\"link-btn-row\">";
-  out << (computer ? paste_with_scan + scan_button : scan_button + paste_with_scan);
-  out << "<button class=\"btn btn-primary shell-pin-gate-paste\" data-if=\"!pin_gate_link_can_scan\" "
-         "data-event-click=\"pin_gate_paste()\">"
-      << Tr("pin.paste_button") << "</button>";
-  out << "</div>";
   if (computer) {
+    out << "<div class=\"link-btn-row\">";
+    out << "<button class=\"btn btn-primary shell-pin-gate-paste\" data-event-click=\"pin_gate_paste()\">"
+        << Tr("pin.paste_button") << "</button>" << scan_button;
+    out << "</div>";
     out << "<p class=\"text muted shell-pin-gate-computer-note\">" << Tr("pin.link_computer_note") << "</p>";
+  } else {
+    out << scan_button;
+    out << "<button class=\"btn btn-ghost shell-pin-gate-link shell-pin-gate-paste\" "
+           "data-event-click=\"pin_gate_paste()\">"
+        << Tr("pin.link_paste_instead") << "</button>";
   }
+  out << "</div>";
+  out << "<div class=\"shell-pin-gate-expired\" data-if=\"pin_gate_link_paste_mode && !pin_gate_phrase_flow && "
+         "pin_gate_link_expired\">";
+  out << "<p class=\"text shell-pin-gate-lead\">" << Tr("pin.link_expired") << "</p>";
+  out << "<button class=\"btn btn-primary shell-pin-gate-new\" data-event-click=\"pin_gate_link_new()\">"
+      << Tr("pin.link_make_new") << "</button>";
   out << "</div>";
   // B166/B167: a transfer code is a multi-KB blob; rendering it in the textarea froze the app. Once a paste is too big
   // to render we keep it in the model (submit uses it) but do NOT show it -- a short confirmation + Clear instead.

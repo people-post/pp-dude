@@ -8602,7 +8602,8 @@ input.checkbox {
   max-height: 100%;
   transform: none;
   border-radius: 0;
-  padding: 44dp 20dp 16dp 20dp;
+  /* 12dp each side: the link code is the page's width less 24dp (QrPhoneLinkDisplayDp). */
+  padding: 44dp 12dp 16dp 12dp;
 }
 
 /* The recovery-phrase entry page (ShellLayoutRml::PhrasePage): a page of its own, edge to edge on every layout (a
@@ -8731,6 +8732,41 @@ input.checkbox {
   width: 100%;
   min-height: 44dp;
   text-align: center;
+}
+
+/* The link page's two screens: one sentence on top, one small line under it, the code, the main action full width. */
+.shell-pin-gate-screen {
+  display: block;
+}
+
+.shell-pin-gate-lead {
+  margin: 4dp 0 2dp 0;
+  font-size: 19dp;
+  line-height: 26dp;
+  font-weight: bold;
+  text-align: center;
+}
+
+.shell-pin-gate-sub {
+  margin: 0 0 4dp 0;
+  font-size: 13dp;
+  line-height: 18dp;
+  text-align: center;
+}
+
+.shell-pin-gate-next,
+.shell-pin-gate-new {
+  display: block;
+  width: 100%;
+  min-height: 50dp;
+  margin-top: 8dp;
+  line-height: 50dp;
+  text-align: center;
+}
+
+.shell-pin-gate-expired {
+  display: block;
+  margin: 24dp 0 8dp 0;
 }
 
 /* The second step, the main device's reply: its own block under the first, the main action full width. */
@@ -15652,15 +15688,34 @@ textarea:composing ~ .prompt-composer-label,
 
 /* On a phone the box leaves the code (up to the page's width less 40dp) its full width: slim margin and padding. */
 .shell-layer-compact .settings-link-reply {
-  margin: 16dp 10dp 0 10dp;
-  padding: 16dp 6dp 8dp 6dp;
+  margin: 16dp 0 0 0;
+  padding: 16dp 0 8dp 0;
+}
+
+.settings-link-lead {
+  text-align: center;
+}
+
+/* The 4 digits under the reply code, as under the new device's code. */
+.settings-link-digits {
+  margin: 0;
+  font-size: 30dp;
+  line-height: 38dp;
+  font-weight: bold;
+  letter-spacing: 6dp;
+  text-align: center;
+}
+
+.settings-link-more-box {
+  display: block;
+  width: 100%;
 }
 
 /* The code's side is bound (link_qr_side: the page's width on a phone, up to 423dp on a desktop window). */
 .settings-link-qr {
   width: 280dp;
   height: 280dp;
-  margin: 8dp 0;
+  margin: 4dp 0;
   /* The theme tints ordinary svg icons; preserve the QR's white quiet zone. */
   image-color: #ffffff;
 }
@@ -19106,6 +19161,41 @@ textarea:composing ~ .prompt-composer-label,
   max-width: 512dp;
   height: 100vw;
   max-height: 512dp;
+}
+
+/* A link code full screen (QrFullController): the code as wide as the screen's short side, its 4 digits under it, all
+   centred; a tap closes it. Colours: colors.rcss.tmpl. */
+.qr-full {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  cursor: pointer;
+}
+
+.qr-full-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-full-code {
+  display: block;
+  margin: 0 auto;
+  image-color: #ffffff;
+}
+
+.qr-full-digits {
+  margin: 12dp 0 0 0;
+  font-size: 40dp;
+  line-height: 48dp;
+  font-weight: bold;
+  letter-spacing: 8dp;
+  text-align: center;
 }
 
 /* Recovery phrase (Kenneth 2026-11-19): the 24 words as numbered cards, three to a row, read left to right then down.

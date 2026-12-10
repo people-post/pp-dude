@@ -73,6 +73,23 @@ protected:
       return LinkOfferDisplay{.qr_svg = "<rect/>", .text = "pp-browser-link-offer:AQ", .code = "0427"};
     };
     complete.forget_link_offer = [this]() { ++forgotten_; };
+    complete.close_link_scan = [this]() { ++scan_closes_; };
+    complete.show_scan_late_hint = [this](const std::string& text, const std::string& label,
+                                          std::function<void()> on_action) {
+      late_hint_ = text;
+      late_hint_label_ = label;
+      late_hint_action_ = std::move(on_action);
+      ++late_hints_;
+    };
+    complete.link_camera_first = [this]() { return camera_first_; };
+    complete.open_qr_full = [this](const std::string& svg, const std::string& digits, std::function<void()> on_closed) {
+      qr_full_ = std::make_pair(svg, digits);
+      qr_full_closed_ = std::move(on_closed);
+    };
+    complete.close_qr_full = [this]() {
+      ++qr_full_closes_;
+      qr_full_.reset();
+    };
     complete.scan_link_reply = [this](std::function<void(std::string)> done, std::function<void()> closed) {
       scan_done_ = std::move(done);
       scan_closed_ = std::move(closed);
@@ -108,6 +125,15 @@ protected:
   std::optional<std::tuple<std::string, std::string, bool>> link_;
   int offers_ = 0;
   int forgotten_ = 0;
+  int scan_closes_ = 0;
+  int late_hints_ = 0;
+  std::string late_hint_;
+  std::string late_hint_label_;
+  std::function<void()> late_hint_action_;
+  bool camera_first_ = true;
+  std::optional<std::pair<std::string, std::string>> qr_full_;
+  std::function<void()> qr_full_closed_;
+  int qr_full_closes_ = 0;
   std::function<void(std::string)> scan_done_;
   std::function<void()> scan_closed_;
   std::vector<std::string> saved_copies_;
@@ -504,6 +530,190 @@ TEST_F(PinGateControllerTest, TheCellsAreEmptiedOnBackOnSuccessAndOnLock) {
   controller_.OnSubmit();
   controller_.ShowError("Storage is full");
   EXPECT_EQ(std::string(shown_.phrase_cells[5].text.c_str()), "absent");
+}
+
+// --- The new device's link page: two screens, the 15 minutes, the full-screen code, the camera's 30 seconds ---
+
+class LinkPageTest : public PinGateControllerTest {
+protected:
+  void SetUp() override {
+    PinGateControllerTest::SetUp();
+    // A clock the test moves: nothing here waits for real time.
+    controller_.SetClockForTest([this]() { return clock_; });
+    controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    clock_ += std::chrono::seconds(1);
+    controller_.OnIdentityLink();
+    ASSERT_TRUE(shown_.link_paste_mode);
+  }
+  void Wait(const std::chrono::seconds s) { clock_ += s; }
+  static constexpr std::chrono::minutes kWindow{15};
+};
+
+TEST_F(LinkPageTest, TheFirstScreenHasTheCodeAndDigitsAndNoReplyState) {
+  EXPECT_FALSE(shown_.link_screen2);
+  EXPECT_FALSE(shown_.link_expired);
+  EXPECT_FALSE(std::string(shown_.link_offer_qr.c_str()).empty());
+  EXPECT_EQ(std::string(shown_.link_offer_code.c_str()), "0427");
+  EXPECT_TRUE(Message().empty()) << "the page's own lines say what to do";
+}
+
+TEST_F(LinkPageTest, NextShowsTheReplyScreenAndOpensTheCameraWhereItComesFirst) {
+  controller_.OnLinkNext();
+  EXPECT_TRUE(shown_.link_screen2 || !shown_.active) << "the reply screen (the gate steps aside for the camera)";
+  ASSERT_TRUE(scan_done_) << "the camera opened at once";
+}
+
+TEST_F(LinkPageTest, NextWithoutACameraFirstWaitsForTheScanButton) {
+  camera_first_ = false;
+  controller_.OnLinkNext();
+  EXPECT_TRUE(shown_.link_screen2);
+  EXPECT_FALSE(scan_done_) << "a desktop computer keeps its Scan button";
+  controller_.OnScanReply();
+  EXPECT_TRUE(scan_done_);
+}
+
+TEST_F(LinkPageTest, BackFromTheReplyScreenKeepsTheCodeAndTheDigitsWhenItIsStillValid) {
+  camera_first_ = false;
+  const std::string qr = shown_.link_offer_qr.c_str();
+  const int offers = offers_;
+  controller_.OnLinkNext();
+  Wait(std::chrono::minutes(14));
+  controller_.OnCancel();
+  EXPECT_FALSE(shown_.link_screen2);
+  EXPECT_FALSE(shown_.link_expired);
+  EXPECT_EQ(std::string(shown_.link_offer_qr.c_str()), qr);
+  EXPECT_EQ(std::string(shown_.link_offer_code.c_str()), "0427");
+  EXPECT_EQ(offers_, offers) << "no new offer";
+  EXPECT_EQ(gate_cancels_, 0) << "Back from screen 2 is a step back, not leaving the page";
+}
+
+TEST_F(LinkPageTest, ACodePastItsFifteenMinutesExpiresOnTheFirstScreenAndShowsNothingOfItself) {
+  Wait(kWindow - std::chrono::seconds(1));
+  controller_.Tick();
+  EXPECT_FALSE(shown_.link_expired);
+  Wait(std::chrono::seconds(1));
+  controller_.Tick();
+  EXPECT_TRUE(shown_.link_expired);
+  EXPECT_TRUE(std::string(shown_.link_offer_qr.c_str()).empty());
+  EXPECT_TRUE(std::string(shown_.link_offer_code.c_str()).empty());
+  EXPECT_TRUE(std::string(shown_.link_offer_text.c_str()).empty());
+  EXPECT_GE(forgotten_, 1) << "the one-time key is wiped";
+}
+
+TEST_F(LinkPageTest, MakeANewOneGivesAFreshCodeAndDigitsOnTheFirstScreen) {
+  camera_first_ = false;
+  controller_.OnLinkNext();
+  Wait(kWindow);
+  controller_.Tick();
+  ASSERT_TRUE(shown_.link_expired);
+  const int offers = offers_;
+  controller_.OnLinkMakeNew();
+  EXPECT_EQ(offers_, offers + 1);
+  EXPECT_FALSE(shown_.link_expired);
+  EXPECT_FALSE(shown_.link_screen2);
+  EXPECT_FALSE(std::string(shown_.link_offer_qr.c_str()).empty());
+  EXPECT_EQ(std::string(shown_.link_offer_code.c_str()), "0427");
+  Wait(std::chrono::minutes(14));
+  controller_.Tick();
+  EXPECT_FALSE(shown_.link_expired) << "the new code has its own 15 minutes";
+}
+
+TEST_F(LinkPageTest, ACodeThatRanOutOnTheReplyScreenShowsTheExpiryAndClosesTheCamera) {
+  controller_.OnLinkNext(); // the camera is open
+  ASSERT_TRUE(scan_done_);
+  Wait(kWindow);
+  controller_.Tick();
+  EXPECT_TRUE(shown_.active);
+  EXPECT_TRUE(shown_.link_expired);
+  EXPECT_EQ(scan_closes_, 1);
+}
+
+TEST_F(LinkPageTest, BackFromTheReplyScreenChecksTheExpiryFirst) {
+  camera_first_ = false;
+  controller_.OnLinkNext();
+  Wait(kWindow + std::chrono::seconds(5)); // no Tick has run
+  controller_.OnCancel();
+  EXPECT_TRUE(shown_.link_expired);
+  EXPECT_TRUE(std::string(shown_.link_offer_code.c_str()).empty());
+}
+
+TEST_F(LinkPageTest, TheFullScreenCodeOpensAndTheGateStepsAside) {
+  controller_.OnOpenQr();
+  ASSERT_TRUE(qr_full_);
+  EXPECT_EQ(qr_full_->second, "0427");
+  EXPECT_FALSE(shown_.active) << "the gate is out of the way of the layer";
+  qr_full_closed_(); // the person closed it
+  EXPECT_TRUE(shown_.active);
+  EXPECT_FALSE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, AnExpiryWithTheFullScreenCodeOpenClosesTheLayerFirst) {
+  controller_.OnOpenQr();
+  ASSERT_TRUE(qr_full_);
+  Wait(kWindow);
+  controller_.Tick();
+  EXPECT_FALSE(qr_full_) << "closed by the page";
+  EXPECT_GE(qr_full_closes_, 1);
+  EXPECT_TRUE(shown_.active);
+  EXPECT_TRUE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, TheFullScreenCodeIsClosedWhenTheLinkPageGoesAway) {
+  controller_.OnOpenQr();
+  ASSERT_TRUE(qr_full_);
+  controller_.Dismiss(); // sign-out, a reset, the link done
+  EXPECT_FALSE(qr_full_);
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  Wait(std::chrono::seconds(2)); // past the tap guard
+  controller_.OnIdentityLink();
+  ASSERT_TRUE(shown_.link_paste_mode);
+  controller_.OnOpenQr();
+  ASSERT_TRUE(qr_full_);
+  controller_.ShowUnlock(); // a lock
+  EXPECT_FALSE(qr_full_);
+}
+
+TEST_F(LinkPageTest, AReplyBeingLinkedIsNotInterruptedByTheExpiry) {
+  controller_.OnLinkNext();
+  ASSERT_TRUE(scan_done_);
+  scan_done_("pp-browser-link-reply:AQ"); // scanned: the link is completing
+  ASSERT_TRUE(link_);
+  Wait(kWindow + std::chrono::minutes(1));
+  controller_.Tick();
+  EXPECT_FALSE(shown_.link_expired);
+  EXPECT_EQ(scan_closes_, 0);
+  // The link fails: the page is as before and a code that is due is shown as expired.
+  controller_.ShowError("That is not a code from your main device.");
+  controller_.Tick();
+  EXPECT_TRUE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, AThirtySecondCameraWithoutACodeOffersTheWayBackOnce) {
+  controller_.OnLinkNext();
+  ASSERT_TRUE(scan_done_);
+  Wait(std::chrono::seconds(29));
+  controller_.Tick();
+  EXPECT_EQ(late_hints_, 0);
+  Wait(std::chrono::seconds(1));
+  controller_.Tick();
+  EXPECT_EQ(late_hints_, 1);
+  EXPECT_EQ(late_hint_, "Don't see a code? Go back and let your main device scan yours first.");
+  EXPECT_EQ(late_hint_label_, "Back");
+  controller_.Tick();
+  EXPECT_EQ(late_hints_, 1) << "once";
+  late_hint_action_(); // "Back"
+  EXPECT_EQ(scan_closes_, 1);
+  EXPECT_TRUE(shown_.active);
+  EXPECT_FALSE(shown_.link_screen2) << "the first screen again, the code unchanged";
+  EXPECT_FALSE(std::string(shown_.link_offer_qr.c_str()).empty());
+}
+
+TEST_F(LinkPageTest, TheTextFormHidesBehindCantScanUseText) {
+  EXPECT_FALSE(shown_.link_text_open);
+  controller_.OnLinkToggleText();
+  EXPECT_TRUE(shown_.link_text_open);
+  controller_.OnLinkToggleText();
+  EXPECT_FALSE(shown_.link_text_open);
 }
 
 TEST_F(PinGateControllerTest, ThePhrasePageMakesNoOffer) {

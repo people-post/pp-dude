@@ -267,6 +267,12 @@ struct PinGateState {
   ui::String link_qr_side;
   /** The same offer as text, for "Copy as text" only: never bound to an element (it is over a kilobyte, B166). */
   ui::String link_offer_text;
+  /** The link page's second screen (the main device's reply); false: the first (this device's code). */
+  bool link_screen2 = false;
+  /** The code ran out of time: neither it nor its digits are shown, only "Make a new one". */
+  bool link_expired = false;
+  /** The first screen's "Can't scan? Use text" was opened: "Copy as text" shows. */
+  bool link_text_open = false;
   /** The link page can read the main device's reply with the camera. */
   bool link_can_scan = false;
   /** The paste page asks for a recovery phrase (multi-device M023) instead of a transfer code. */

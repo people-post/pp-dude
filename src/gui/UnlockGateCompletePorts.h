@@ -40,6 +40,24 @@ struct UnlockGateCompletePorts {
    * (cancelled, refused); either once, on the UI thread. Unset: no camera on this page.
    */
   std::function<void(std::function<void(std::string text)> done, std::function<void()> closed)> scan_link_reply;
+  /** Closes the camera page opened by scan_link_reply (its `closed` is then not called). */
+  std::function<void()> close_link_scan;
+  /**
+   * The scan page shows one more line under the viewfinder with an action ("Don't see a code? Go back and let your main
+   * device scan yours first." / "Back"); `on_action` runs when the person taps it.
+   */
+  std::function<void(const std::string& text, const std::string& action_label, std::function<void()> on_action)>
+      show_scan_late_hint;
+  /** True where the camera opens by itself on the reply screen (phones, tablets); a desktop computer keeps its Scan button. */
+  std::function<bool()> link_camera_first;
+  /**
+   * The new device's code (or the main device's reply) shown as a white full-screen layer: the code as large as the
+   * screen's short side, its 4 digits under it. `on_closed` runs when the person closes it (a tap, Back, an edge swipe),
+   * not after close_qr_full.
+   */
+  std::function<void(const std::string& qr_svg, const std::string& digits, std::function<void()> on_closed)>
+      open_qr_full;
+  std::function<void()> close_qr_full;
   /** A camera is listed, so "Scan" can work (nothing is opened to find out). Unset: assumed yes. */
   std::function<bool()> can_scan_link_reply;
   /**

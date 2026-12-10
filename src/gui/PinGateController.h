@@ -143,6 +143,20 @@ public:
   void OnPhraseCellBackspace(int index);
   void OnPhraseCellBlur(int index);
   void OnPhrasePaste(const std::string& clipboard);
+  /** The link page's "Next": from the code to the reply screen (the camera opens at once where it is the first choice). */
+  void OnLinkNext();
+  void OnLinkToggleText();
+  /** "Make a new one" after the code ran out: a fresh offer, the first screen. */
+  void OnLinkMakeNew();
+  /** A tap on the code: the full-screen code. */
+  void OnOpenQr();
+  /** The scan page's late hint "Back": the camera closes, the first screen shows (or the expiry, when it is due). */
+  void OnScanHintBack();
+  /**
+   * Once per frame: the code's 15 minutes (an expiry shows on either screen, closes the full-screen code and the camera;
+   * a reply already scanned and being linked is not interrupted) and the camera's 30 seconds without a code.
+   */
+  void Tick();
   void OnForgotToggle();
   /** "Enter PIN instead" on the waiting screen. */
   void OnUsePinInstead();
@@ -157,6 +171,12 @@ private:
   /** Leaving the link page: its one-time key goes (the hub wipes it). */
   void ForgetLinkOffer();
   void PullBoundPinFields();
+  bool LinkPageActive() const { return pin_state_.active && pin_state_.link_paste_mode && !phrase_flow_; }
+  /** The offer is older than its window and no link is being completed: shows the expiry; true when it did. */
+  bool ExpireIfDue();
+  /** The full-screen code is closed by the gate (expiry, leaving the page). */
+  void CloseQrFull();
+  void ExpireLinkOffer();
   bool OnPhrasePage() const { return pin_state_.active && pin_state_.link_paste_mode && phrase_flow_; }
   /** The cells' words and marks into the state, then the shell takes it; `scroll`: a cell to bring into view (-1 none). */
   void PushPhraseCells(int focus, int scroll = -1);
@@ -214,6 +234,14 @@ private:
   bool link_flow_ = false;
   /** The camera is reading the main device's reply: the gate is out of the way (ApplyPinGate shows none). */
   bool scanning_ = false;
+  /** The full-screen code is up: the gate is out of the way (ApplyPinGate shows none). */
+  bool qr_full_open_ = false;
+  /** When the offer on the page was made / when the camera opened (the 15 minutes, the 30 seconds). */
+  std::chrono::steady_clock::time_point offer_at_{};
+  std::chrono::steady_clock::time_point scan_started_{};
+  bool late_hint_shown_ = false;
+  /** A reply was scanned or pasted and the link is being completed: the expiry does not interrupt it. */
+  bool link_completing_ = false;
   /** Within the link flow: the paste page takes a recovery phrase (M023), not a transfer code. */
   bool phrase_flow_ = false;
   PhraseCells phrase_cells_;

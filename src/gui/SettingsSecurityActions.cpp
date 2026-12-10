@@ -64,6 +64,10 @@ void SettingsSecurityActions::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("send_link_reply",
                          DataEventAt([this](ui::Event& ev) { SendLinkReply(ShareAnchorFromEvent(ev)); }));
   ctor.BindEventCallback("clear_link_reply", DataEvent<>([this]() { ClearLinkReply(); }));
+  ctor.BindEventCallback("toggle_link_reply_more", DataEvent<>([this]() { ToggleLinkReplyMore(); }));
+  ctor.BindEventCallback("open_link_reply_qr", DataEvent<>([this]() { OpenLinkReplyQr(); }));
+  ctor.Bind("link_reply_code", &link_reply_code_);
+  ctor.Bind("link_reply_more", &link_reply_more_);
   SetTransferLabels();
   ctor.Bind("link_reply_shown", &link_reply_shown_);
   ctor.Bind("link_reply_qr_rml", &link_reply_qr_rml_);
@@ -336,9 +340,9 @@ void SettingsSecurityActions::CheckLinkCode(std::string offer) {
         }
         // The seed goes out only once the person saw these digits on the new device too: a code swapped in (pasted
         // from a chat, a QR code on another screen) shows other digits (M027).
-        const auto on_result = [this, request, offer = std::move(offer)](const bool same) mutable {
+        const auto on_result = [this, request, offer = std::move(offer), digits = *code](const bool same) mutable {
           if (same && request == link_request_) {
-            SealLinkReply(std::move(offer));
+            SealLinkReply(std::move(offer), std::move(digits));
           }
         };
         const std::string title = Tr("settings.security.link_device.check_title");
@@ -348,11 +352,11 @@ void SettingsSecurityActions::CheckLinkCode(std::string offer) {
       });
 }
 
-void SettingsSecurityActions::SealLinkReply(std::string offer) {
+void SettingsSecurityActions::SealLinkReply(std::string offer, std::string digits) {
   const uint64_t request = link_request_;
   AppRuntime::PostWorkerAndReplyOnUI<Roe<std::vector<uint8_t>>>(
       WorkerLane::Normal, [this, offer = std::move(offer)]() { return commands_.seal_link_reply(offer); },
-      [this, request](Roe<std::vector<uint8_t>> reply) {
+      [this, request, digits = std::move(digits)](Roe<std::vector<uint8_t>> reply) {
         if (request != link_request_) {
           return;
         }
@@ -369,7 +373,11 @@ void SettingsSecurityActions::SealLinkReply(std::string offer) {
         link_qr_side_ = host_.LinkQrSide().c_str();
         link_reply_text_ = LinkPayloadText(kLinkReplyTextPrefix, *reply);
         link_reply_shown_ = true;
+        link_reply_code_ = digits.c_str();
+        link_reply_more_ = false;
         DataModelHost& model = DataModelHost::Instance();
+        model.Dirty("settings", "link_reply_code");
+        model.Dirty("settings", "link_reply_more");
         model.Dirty("settings", "link_reply_qr_rml");
         model.Dirty("settings", "link_qr_side");
         model.Dirty("settings", "link_reply_shown");
@@ -428,8 +436,28 @@ void SettingsSecurityActions::RefreshLinkCanScan() {
   DataModelHost::Instance().Dirty("settings", "link_can_scan");
 }
 
+void SettingsSecurityActions::ToggleLinkReplyMore() {
+  link_reply_more_ = !link_reply_more_;
+  DataModelHost::Instance().Dirty("settings", "link_reply_more");
+}
+
+void SettingsSecurityActions::OpenLinkReplyQr() {
+  if (!link_reply_shown_ || link_reply_qr_rml_.empty() || !commands_.open_qr_full) {
+    return;
+  }
+  commands_.open_qr_full(link_reply_qr_rml_.c_str(), link_reply_code_.c_str(), {});
+}
+
 void SettingsSecurityActions::ClearLinkReply() {
-  ++link_request_; // a check or seal still running belongs to the visit before
+  if (commands_.close_qr_full) {
+    commands_.close_qr_full(); // the full-screen code goes with its page (a lock, a sign-out, leaving, Done)
+  }
+  ++link_request_;
+  link_reply_code_ = "";
+  link_reply_more_ = false;
+  DataModelHost::Instance().Dirty("settings", "link_reply_code");
+  DataModelHost::Instance().Dirty("settings",
+                                  "link_reply_more"); // a check or seal still running belongs to the visit before
   link_reply_shown_ = false;
   link_reply_qr_rml_ = "";
   std::fill(link_reply_text_.begin(), link_reply_text_.end(), '\0');

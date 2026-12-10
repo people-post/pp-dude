@@ -202,6 +202,9 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("pin_gate_link_offer_qr_rml", &host.state_.pin_gate.link_offer_qr);
     ctor.Bind("pin_gate_link_offer_code", &host.state_.pin_gate.link_offer_code);
     ctor.Bind("pin_gate_link_can_scan", &host.state_.pin_gate.link_can_scan);
+    ctor.Bind("pin_gate_link_screen2", &host.state_.pin_gate.link_screen2);
+    ctor.Bind("pin_gate_link_expired", &host.state_.pin_gate.link_expired);
+    ctor.Bind("pin_gate_link_text_open", &host.state_.pin_gate.link_text_open);
     ctor.Bind("pin_gate_link_valid", &host.state_.pin_gate.link_valid);
     ctor.Bind("pin_gate_link_qr_side", &host.state_.pin_gate.link_qr_side);
     ctor.Bind("pin_gate_saved_copy_name", &host.state_.pin_gate.saved_copy_name);
@@ -484,6 +487,26 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
                            }));
     ctor.BindEventCallback("pin_gate_clear_payload", DataEvent<>([this]() { PinGateClearPayload(); }));
     ctor.BindEventCallback("pin_gate_copy_offer", DataEvent<>([this]() { PinGateCopyOffer(); }));
+    ctor.BindEventCallback("pin_gate_link_next", DataEvent<>([this]() {
+                             if (pin_gate_actions_.on_link_next) {
+                               pin_gate_actions_.on_link_next();
+                             }
+                           }));
+    ctor.BindEventCallback("pin_gate_link_toggle_text", DataEvent<>([this]() {
+                             if (pin_gate_actions_.on_link_toggle_text) {
+                               pin_gate_actions_.on_link_toggle_text();
+                             }
+                           }));
+    ctor.BindEventCallback("pin_gate_link_new", DataEvent<>([this]() {
+                             if (pin_gate_actions_.on_link_make_new) {
+                               pin_gate_actions_.on_link_make_new();
+                             }
+                           }));
+    ctor.BindEventCallback("pin_gate_open_qr", DataEvent<>([this]() {
+                             if (pin_gate_actions_.on_open_qr) {
+                               pin_gate_actions_.on_open_qr();
+                             }
+                           }));
     ctor.BindEventCallback("pin_gate_scan_reply", DataEvent<>([this]() {
                              if (pin_gate_actions_.on_scan_reply) {
                                pin_gate_actions_.on_scan_reply();
@@ -1864,6 +1887,9 @@ void ShellHost::DirtyPinGate() {
   DataModelHost::Instance().Dirty("window", "pin_gate_link_offer_qr_rml");
   DataModelHost::Instance().Dirty("window", "pin_gate_link_offer_code");
   DataModelHost::Instance().Dirty("window", "pin_gate_link_can_scan");
+  DataModelHost::Instance().Dirty("window", "pin_gate_link_screen2");
+  DataModelHost::Instance().Dirty("window", "pin_gate_link_expired");
+  DataModelHost::Instance().Dirty("window", "pin_gate_link_text_open");
   DataModelHost::Instance().Dirty("window", "pin_gate_link_valid");
   DataModelHost::Instance().Dirty("window", "pin_gate_link_qr_side");
   DataModelHost::Instance().Dirty("window", "pin_gate_saved_copy_name");
@@ -3509,9 +3535,10 @@ void ShellHost::AttachSwipeBackGesture() {
 
   if (state_.layout_mode == LayoutMode::Compact && !state_.overlay_stack.empty() &&
       state_.overlay_stack.back().full_screen &&
-      (state_.overlay_stack.back().key == "avatar_view" || state_.overlay_stack.back().key == "picture_send")) {
-    // The photo viewer (a picture opened large from a profile or a contact page) and the picture preview page (pictures
-    // picked to send): an edge swipe closes it (the preview page's close is its Back).
+      (state_.overlay_stack.back().key == "avatar_view" || state_.overlay_stack.back().key == "picture_send" ||
+       state_.overlay_stack.back().key == "qr_full")) {
+    // The photo viewer (a picture opened large from a profile or a contact page), the picture preview page (pictures
+    // picked to send) and a link code full screen: an edge swipe closes it (the preview page's close is its Back).
     const std::string viewer_id = "shell-full-screen-" + std::to_string(state_.overlay_stack.back().id);
     if (ui::Element* viewer = doc->GetElementById(viewer_id.c_str())) {
       swipe_back_gesture_.Attach(viewer, context_, std::move(options),

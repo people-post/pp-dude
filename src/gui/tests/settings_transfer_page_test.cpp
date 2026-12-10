@@ -67,11 +67,12 @@ TEST(TransferPageMarkupTest, TheNewStringsExistInBothLanguagesAndQuoteTheRealOne
   EXPECT_NE(en.find("\"nav.me\": \"Settings\""), std::string::npos);
   EXPECT_NE(en.find("\"settings.devices.title\": \"Linked devices\""), std::string::npos);
   EXPECT_NE(en.find("\"settings.security.transfer_row\": \"Link a new device\""), std::string::npos);
-  EXPECT_NE(en.find("open Settings → Linked devices → Link a new device, and scan this code"), std::string::npos);
+  EXPECT_NE(en.find("\"pin.link_main_path\": \"Main device: Settings → Linked devices → Link a new device\""),
+            std::string::npos);
   EXPECT_NE(zh.find("\"nav.me\": \"设置\""), std::string::npos);
   EXPECT_NE(zh.find("\"settings.devices.title\": \"关联的设备\""), std::string::npos);
   EXPECT_NE(zh.find("\"settings.security.transfer_row\": \"关联新设备\""), std::string::npos);
-  EXPECT_NE(zh.find("打开 设置 → 关联的设备 → 关联新设备，扫描这个码"), std::string::npos);
+  EXPECT_NE(zh.find("\"pin.link_main_path\": \"主设备：设置 → 关联的设备 → 关联新设备\""), std::string::npos);
   EXPECT_NE(zh.find("\"settings.security.link_device.reset_hint\": \"新设备上已有别的账号？先在“存储”里重置。\""),
             std::string::npos);
   // Three one-line steps (numbered by the page), one short help line (desktop) and one grey note; the old lead, the
