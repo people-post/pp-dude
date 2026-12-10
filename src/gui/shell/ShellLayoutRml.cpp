@@ -702,7 +702,7 @@ std::string ShellLayoutRml::PinGate() const {
     out << "<button class=\"btn " << (state_.pin_gate.fork_restore_only ? "btn-secondary" : "btn-ghost")
         << "\" data-event-click=\"pin_gate_identity_phrase()\">" << Tr("pin.identity_phrase") << "</button>";
     if (state_.pin_gate.fork_restore_only) {
-      out << "<button class=\"btn btn-ghost\" data-event-click=\"pin_gate_identity_back()\">" << Tr("common.back")
+      out << "<button class=\"btn btn-neutral\" data-event-click=\"pin_gate_identity_back()\">" << Tr("common.back")
           << "</button>";
     }
   }
@@ -712,7 +712,8 @@ std::string ShellLayoutRml::PinGate() const {
       << "</button>";
   out << "<button class=\"btn btn-secondary\" data-event-click=\"pin_gate_use_default()\">" << Tr("pin.just_continue")
       << "</button>";
-  out << "<button class=\"btn btn-ghost\" data-event-click=\"pin_gate_cancel()\">" << Tr("common.back") << "</button>";
+  out << "<button class=\"btn btn-neutral\" data-event-click=\"pin_gate_cancel()\">" << Tr("common.back")
+      << "</button>";
   out << "</div>";
   // The link page (M027), two screens. Screen 1: the new device's one-time offer as a QR code for the main device to scan,
   // the 4 digits to compare under it, Next; the text form hides behind "Can't scan? Use text" (a computer shows it).
@@ -740,9 +741,11 @@ std::string ShellLayoutRml::PinGate() const {
         << Tr("pin.link_use_text") << "</button>";
   }
   if (!two_columns) {
-    out << "<button class=\"btn btn-secondary shell-pin-gate-copy\" "
-        << (computer ? "" : "data-if=\"pin_gate_link_text_open\" ") << "data-event-click=\"pin_gate_copy_offer()\">"
-        << Tr("pin.link_copy_offer") << "</button>";
+    // A phone has no copy button: "Can't scan? Use text" above copies at once and opens the helper line.
+    if (computer) {
+      out << "<button class=\"btn btn-secondary shell-pin-gate-copy\" data-event-click=\"pin_gate_copy_offer()\">"
+          << Tr("pin.link_copy_offer") << "</button>";
+    }
     out << "<p class=\"text muted shell-pin-gate-hint\" " << (computer ? "" : "data-if=\"pin_gate_link_text_open\"")
         << ">" << Tr("pin.link_send_text_hint") << "</p>";
   }
@@ -839,7 +842,7 @@ void ShellLayoutRml::PinGateFields(std::ostringstream& out) const {
          "data-event-click=\"pin_gate_cancel()\">"
       << Tr("common.cancel") << "</button>";
   // On the link page Back is a full-width quiet button in the buttons' column (a computer keeps its footer pair).
-  out << "<button class=\"btn " << (state_.desktop_computer ? "btn-secondary" : "btn-ghost shell-pin-gate-back-wide")
+  out << "<button class=\"btn " << (state_.desktop_computer ? "btn-neutral" : "btn-neutral shell-pin-gate-back-wide")
       << "\" data-if=\"pin_gate_link_paste_mode\" data-event-click=\"pin_gate_cancel()\">" << Tr("common.back")
       << "</button>";
   // On the link page Continue exists only once a reply was pasted: before that it was a dead end.

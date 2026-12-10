@@ -8569,7 +8569,7 @@ input.checkbox {
 .shell-pin-gate-chooser {
   display: flex;
   flex-direction: column;
-  gap: 8dp;
+  gap: 12dp;
   margin-top: 16dp;
 }
 
@@ -8691,7 +8691,7 @@ input.checkbox {
   display: block;
   width: 100%;
   min-height: 44dp;
-  margin-top: 8dp;
+  margin-top: 12dp;
   text-align: center;
 }
 
@@ -8758,7 +8758,7 @@ input.checkbox {
 }
 
 .shell-pin-gate--link .shell-dialog-actions {
-  margin-top: 4dp;
+  margin-top: 12dp;
 }
 
 .shell-pin-gate-offer {
@@ -8829,7 +8829,7 @@ input.checkbox {
   display: block;
   width: 100%;
   min-height: 50dp;
-  margin-top: 8dp;
+  margin-top: 12dp;
   line-height: 50dp;
   text-align: center;
 }
@@ -8842,7 +8842,7 @@ input.checkbox {
 /* The second step, the main device's reply: its own block under the first, the main action full width. */
 .shell-pin-gate-return {
   display: block;
-  margin: 8dp 0 4dp 0;
+  margin: 8dp 0 0 0;
 }
 
 .shell-pin-gate-step {
@@ -9123,13 +9123,13 @@ input.checkbox {
   margin-top: 22dp;
 }
 
-/* Back on the phone's link pages: a full-width quiet button under the others, in their column. */
+/* Back on the phone's link pages: a full-width neutral button under the others, in their column. */
 .shell-pin-gate-back-wide {
   flex: 1 1 0;
   display: block;
   width: 100%;
   min-height: 44dp;
-  margin-top: 4dp;
+  margin-top: 0;
   text-align: center;
 }
 
@@ -9512,7 +9512,7 @@ input.checkbox {
 .account-choice-actions {
   display: flex;
   flex-direction: column;
-  gap: 8dp;
+  gap: 12dp;
   padding-bottom: 8dp;
 }
 
@@ -9528,7 +9528,7 @@ input.checkbox {
   padding: 48dp 16dp;
 }
 
-/* "One moment…" while the reset for a restore runs (AccountGate::Busy): the spinner and a line, centred. */
+/* "Getting ready…" while the reset for a restore runs (AccountGate::Busy): the spinner and a line, centred. */
 .account-choice-busy {
   display: flex;
   flex-direction: column;

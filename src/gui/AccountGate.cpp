@@ -69,6 +69,7 @@ bool AccountGate::RegisterModel(ui::Context* context) {
   return DataModelHost::Instance().Register(context, "account", [this](ui::DataModelConstructor& ctor) {
     ctor.Bind("view", &page_view_);
     ctor.Bind("busy", &busy_);
+    ctor.Bind("sheet_open", &sheet_shown_); // the in-page card shows "Getting ready…" only when no sheet is up
     ctor.BindEventCallback("account_new", &AccountGate::NewCallback);
     ctor.BindEventCallback("account_have", &AccountGate::HaveCallback);
     ctor.BindEventCallback("account_retry", &AccountGate::RetryCallback);
@@ -179,6 +180,7 @@ void AccountGate::ShowSheet(const bool shown) {
     return;
   }
   sheet_shown_ = shown;
+  DataModelHost::Instance().Dirty("account", "sheet_open");
   if (ports_.mount_sheet) {
     ports_.mount_sheet(shown ? ViewCatalog::LoadBody("account_sheet") : std::string());
   }
@@ -226,7 +228,7 @@ void AccountGate::BeginRestore() {
   }
   busy_ = true;
   DataModelHost::Instance().Dirty("account", "busy");
-  ShowSheet(true); // "One moment…" at once, over whatever page the card came from
+  ShowSheet(true); // "Getting ready…" at once, over whatever page the card came from
   auto reset = [this]() {
     StartRestore();
     busy_ = false;

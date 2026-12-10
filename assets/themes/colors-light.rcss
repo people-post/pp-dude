@@ -360,6 +360,18 @@ selection {
   color: #000000;
 }
 
+/* Back on the gate pages: a neutral grey fill (a little darker than the page in light, lighter in dark), the normal
+   text colour, so it reads as the lesser action beside the accent-tinted secondaries. */
+.btn-neutral {
+  background-color: #7878801f;
+  color: #000000;
+}
+
+.btn-neutral:hover, .btn-neutral:focus {
+  background-color: #78788033;
+  color: #000000;
+}
+
 .field {
   background-color: #f2f2f7;
   color: #000000;

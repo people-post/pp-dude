@@ -854,7 +854,7 @@ void PinGateController::OnLinkToggleText() {
   if (!LinkPageActive() || pin_state_.link_screen2 || pin_state_.link_expired) {
     return;
   }
-  pin_state_.link_text_open = !pin_state_.link_text_open;
+  pin_state_.link_text_open = true; // the tap also copies the text (ShellHost); the helper line stays up
   ApplyPinGate();
   DirtyPinFields();
 }

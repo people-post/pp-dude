@@ -557,5 +557,43 @@ TEST_F(PinGatePageTest, TheEntryPageBackIsTheSameCancelAndTheFooterHoldsOnlyCont
   EXPECT_EQ(cancels_, 1) << "the top-left Back is the old Back action";
 }
 
+TEST_F(PinGatePageTest, CantScanUseTextCopiesAtOnceWithOnePillAndHasNoCopyButton) {
+  PinGateState& gate = host_.State().pin_gate;
+  gate.active = true;
+  gate.link_paste_mode = true;
+  gate.link_offer_text = "pp-offer-text";
+  gate.link_offer_qr = "<rect/>";
+  gate.link_offer_code = "0427";
+  host_.SyncLayout();
+  Settle();
+  EXPECT_TRUE(All("shell-pin-gate-copy").empty()) << "no separate Copy as text button";
+  ui::Element* use_text = nullptr;
+  for (ui::Element* e : All("shell-pin-gate-link")) {
+    if (std::string(e->GetInnerRML().c_str()) == Tr("pin.link_use_text")) {
+      use_text = e;
+    }
+  }
+  ASSERT_NE(use_text, nullptr);
+  EXPECT_TRUE(host_.State().toasts.empty());
+  use_text->Click();
+  Settle();
+  EXPECT_EQ(system_.clipboard, "pp-offer-text") << "the copy port ran";
+  ASSERT_EQ(host_.State().toasts.size(), 1u) << "one pill";
+  EXPECT_EQ(std::string(host_.State().toasts.front().message.c_str()), Tr("pin.link_offer_copied"));
+  system_.clipboard.clear();
+  use_text->Click();
+  Settle();
+  EXPECT_EQ(system_.clipboard, "pp-offer-text") << "a second tap copies again";
+}
+
+TEST_F(PinGatePageTest, ThePhrasePageButtonsAreTwelveApart) {
+  ShowPhrasePage();
+  const auto paste = All("shell-pin-gate-paste");
+  const auto copy = All("shell-pin-gate-copy");
+  ASSERT_EQ(paste.size(), 1u);
+  ASSERT_EQ(copy.size(), 1u);
+  EXPECT_NEAR(BoxOf(copy.front()).top - BoxOf(paste.front()).bottom, 12.f, 1.f);
+}
+
 } // namespace
 } // namespace pbr

@@ -60,7 +60,6 @@ void SettingsSecurityActions::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("remove_pin", DataEvent<>([this]() { RemovePin(); }));
   ctor.BindEventCallback("link_scan_offer", DataEvent<>([this]() { LinkDevice(/*scan=*/true); }));
   ctor.BindEventCallback("link_paste_offer", DataEvent<>([this]() { LinkDevice(/*scan=*/false); }));
-  ctor.BindEventCallback("copy_link_reply", DataEvent<>([this]() { CopyLinkReply(); }));
   ctor.BindEventCallback("send_link_reply",
                          DataEventAt([this](ui::Event& ev) { SendLinkReply(ShareAnchorFromEvent(ev)); }));
   ctor.BindEventCallback("clear_link_reply", DataEvent<>([this]() { ClearLinkReply(); }));
@@ -437,8 +436,10 @@ void SettingsSecurityActions::RefreshLinkCanScan() {
 }
 
 void SettingsSecurityActions::ToggleLinkReplyMore() {
-  link_reply_more_ = !link_reply_more_;
+  // "Can't scan?": one tap copies the text (and says so on the pill) and keeps the helper lines and Send open.
+  link_reply_more_ = true;
   DataModelHost::Instance().Dirty("settings", "link_reply_more");
+  CopyLinkReply();
 }
 
 void SettingsSecurityActions::OpenLinkReplyQr() {

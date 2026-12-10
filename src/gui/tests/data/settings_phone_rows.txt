@@ -572,8 +572,6 @@ settings_security_transfer	data-event-click="clear_link_reply()"
 settings_security_transfer	{{i18n:settings.security.link_device.done}}
 settings_security_transfer	data-event-click="toggle_link_reply_more()"
 settings_security_transfer	{{i18n:settings.security.link_device.cant_scan}}
-settings_security_transfer	data-event-click="copy_link_reply()"
-settings_security_transfer	{{i18n:settings.security.link_device.copy_reply}}
 settings_security_transfer	data-event-click="send_link_reply()"
 settings_security_transfer	{{i18n:settings.security.link_device.send_reply}}
 settings_security_transfer	{{i18n:pin.link_send_text_hint}}

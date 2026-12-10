@@ -299,7 +299,6 @@ TEST(SettingsLayoutParityTest, HighRiskHandlersAreBoundOnBothLayouts) {
       {"open_security_page('integrations')", {1, 1}},
       {"link_scan_offer()", {1, 1}},
       {"link_paste_offer()", {2, 2}},
-      {"copy_link_reply()", {1, 1}},
       {"send_link_reply()", {1, 1}},
       {"clear_link_reply()", {1, 1}},
       {"rename_own_device(device_index)", {2, 2}},

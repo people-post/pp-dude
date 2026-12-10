@@ -279,7 +279,6 @@ data-event-click="open_own_device_actions(device_index)"	1	-	devices	own_devices
 data-event-click="link_scan_offer()"	1	-	devices	security_can_export_link && !own_devices_not_main && !link_reply_shown;;link_can_scan	devices	
 data-event-click="link_paste_offer()"	1	-	devices	security_can_export_link && !own_devices_not_main && !link_reply_shown;;link_can_scan	devices	
 data-event-click="link_paste_offer()"	1	-	devices	security_can_export_link && !own_devices_not_main && !link_reply_shown;;!link_can_scan	devices	
-data-event-click="copy_link_reply()"	1	-	devices	link_reply_shown;;link_reply_more	devices	
 data-event-click="clear_link_reply()"	1	-	devices	link_reply_shown	devices	
 data-event-click="open_link_reply_qr()"	1	-	devices	link_reply_shown	devices	
 data-event-click="toggle_link_reply_more()"	1	-	devices	link_reply_shown	devices	
@@ -292,7 +291,6 @@ data-event-click="toggle_link_reply_more()"	1	-	devices	link_reply_shown	devices
 {{i18n:settings.security.link_device.reply_note}}	1	-	devices	link_reply_shown;;link_reply_more	devices	
 data-event-click="send_link_reply()"	1	-	devices	link_reply_shown;;link_reply_more;;link_can_share	devices	
 {{i18n:settings.security.link_device.send_reply}}	1	-	devices	link_reply_shown;;link_reply_more;;link_can_share	devices	
-{{i18n:settings.security.link_device.copy_reply}}	1	-	devices	link_reply_shown;;link_reply_more	devices	
 {{i18n:settings.security.link_device.done}}	1	-	devices	link_reply_shown	devices	
 {{i18n:settings.security.link_device.handover_after}}	1	-	devices	link_reply_shown;;link_reply_more	devices	
 {{i18n:settings.security.link_device.new_device_hint}}	1	-	devices	security_can_export_link && !own_devices_not_main && !link_reply_shown	devices	

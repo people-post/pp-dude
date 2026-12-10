@@ -37,7 +37,7 @@ struct PinGateActionPorts {
   std::function<void(int index)> on_phrase_cell_focus;
   /** `index` >= 0: a paste into that cell (Cmd/Ctrl+V, the OS's menu); -1: the Paste button (from the cell last used). */
   std::function<void(int index, const std::string& clipboard)> on_phrase_paste;
-  /** The link page: "Next" (to the reply screen), "Can't scan? Use text", "Make a new one", a tap on the code (full screen). */
+  /** The link page: "Next" (to the reply screen), "Can't scan? Use text" (opens the helper line; the shell also copies the text), "Make a new one", a tap on the code (full screen). */
   std::function<void()> on_link_next;
   std::function<void()> on_link_toggle_text;
   std::function<void()> on_link_make_new;

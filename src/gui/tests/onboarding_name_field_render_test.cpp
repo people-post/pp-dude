@@ -134,7 +134,7 @@ protected:
   std::vector<std::string> mounts_;
   int registered_calls_ = 0;
   int back_calls_ = 0;
-  ui::Element* Back() { return document_->QuerySelector(".btn-ghost"); }
+  ui::Element* Back() { return document_->QuerySelector(".btn-neutral"); }
 };
 
 TEST_F(OnboardingNameFieldRenderTest, RegisterIsOffWhileTheFieldStartsEmpty) {

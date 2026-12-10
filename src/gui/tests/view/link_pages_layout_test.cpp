@@ -491,7 +491,9 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPhoneScreensEachHaveOneSentenceAndTheRi
         EXPECT_EQ(Visible("shell-pin-gate-lead").size(), sc.reply_pasted ? 0U : 1U) << where;
         EXPECT_EQ(Visible("shell-pin-gate-sub").size(), code_shown ? 1U : 0U)
             << where << ": the small line, screen 1 only";
-        EXPECT_EQ(Visible("shell-pin-gate-copy").size(), code_shown && sc.text_open ? 1U : 0U) << where;
+        EXPECT_TRUE(Visible("shell-pin-gate-copy").empty()) << where << ": no \"Copy as text\" button: the link copies";
+        EXPECT_EQ(Visible("shell-pin-gate-hint").size(), code_shown && sc.text_open ? 1U : 0U)
+            << where << ": the helper line shows once the text option was used";
         if (code_shown) {
           ui::Element* qr = One("shell-pin-gate-qr");
           ASSERT_NE(qr, nullptr) << where;
@@ -592,6 +594,137 @@ TEST_F(LinkPagesLayoutTest, ThePhoneScreensHaveOneColumnOfFullWidthButtonsWithFi
         }
       }
     }
+  }
+}
+
+// Stacked full-width buttons on the gate pages are 12dp apart, and every Back on them is one neutral filled button.
+TEST_F(LinkPagesLayoutTest, GateButtonColumnsAreTwelveApartAndEveryBackIsTheNeutralFill) {
+  const auto expect_gaps = [](const std::vector<ui::Element*>& column, const std::string& where) {
+    for (size_t i = 0; i < column.size(); ++i) {
+      ASSERT_NE(column[i], nullptr) << where << " #" << i;
+    }
+    for (size_t i = 1; i < column.size(); ++i) {
+      EXPECT_NEAR(Box(column[i]).top - Box(column[i - 1]).bottom, 12.f, 1.f) << where << ": gap " << i;
+    }
+  };
+  const auto expect_neutral_back = [](ui::Element* back, ui::Element* card, const std::string& where) {
+    ASSERT_NE(back, nullptr) << where;
+    ASSERT_NE(card, nullptr) << where;
+    EXPECT_TRUE(back->IsClassSet("btn-neutral")) << where;
+    EXPECT_FALSE(back->IsClassSet("btn-ghost")) << where;
+    EXPECT_GE(Box(back).bottom - Box(back).top, 43.9f) << where;
+    const ui::Colourb surface = card->GetComputedValues().background_color();
+    const ui::Colourb fill = back->GetComputedValues().background_color();
+    EXPECT_GT(fill.alpha, 0) << where << ": Back has a fill";
+    EXPECT_FALSE(fill.red == surface.red && fill.green == surface.green && fill.blue == surface.blue &&
+                 fill.alpha == surface.alpha)
+        << where << ": its fill differs from the page surface";
+  };
+  for (const bool dark : {false, true}) {
+    const std::string theme = dark ? " dark " : " light ";
+    const int width = 390;
+    const int height = 844;
+    const std::string layer =
+        "<div class=\"shell-layer shell-layer-dialog\" style=\"position: absolute; top: 0; left: 0; "
+        "width: 390dp; height: 844dp;\">";
+    const QrDisplay display = LinkQrDisplayFor(true, 390.f, 844.f, 1.f);
+    // The new device's two link screens (Back below the column).
+    for (const int screen : {1, 2}) {
+      const std::string where = "link screen " + std::to_string(screen) + theme;
+      g_gate_screen = screen;
+      ShellState state;
+      state.layout_mode = LayoutMode::Compact;
+      state.pin_gate.active = true;
+      state.pin_gate.link_paste_mode = true;
+      const std::string rml = ShellLayoutRml(state, false, "").PinGate();
+      Mount(layer + Bind(rml.substr(rml.find("<div class=\"shell-scrim\">")), GateVars(display.css, true, false, "")),
+            width, height, dark, /*app_type=*/true);
+      g_gate_screen = 1;
+      ASSERT_NE(document, nullptr) << where;
+      if (screen == 1) {
+        expect_gaps({One("shell-pin-gate-next"), One("shell-pin-gate-link"), One("shell-pin-gate-back-wide")}, where);
+      } else {
+        expect_gaps({One("shell-pin-gate-scan"), One("shell-pin-gate-paste"), One("shell-pin-gate-back-wide")}, where);
+      }
+      expect_neutral_back(One("shell-pin-gate-back-wide"), One("shell-pin-gate"), where);
+    }
+    // The start pages: the restore-only fork (Back last) and the PIN chooser (Back last).
+    for (const char* page : {"fork", "chooser"}) {
+      const std::string where = std::string(page) + theme;
+      ShellState state;
+      state.layout_mode = LayoutMode::Compact;
+      state.pin_gate.active = true;
+      Vars vars = GateVars(display.css, true, false, "");
+      vars["pin_gate_link_paste_mode"] = "0";
+      if (std::string(page) == "fork") {
+        state.pin_gate.identity_fork_mode = true;
+        state.pin_gate.fork_restore_only = true;
+        vars["pin_gate_identity_fork_mode"] = "1";
+      } else {
+        state.pin_gate.chooser_mode = true;
+        vars["pin_gate_chooser_mode"] = "1";
+      }
+      const std::string rml = ShellLayoutRml(state, false, "").PinGate();
+      Mount(layer + Bind(rml.substr(rml.find("<div class=\"shell-scrim\">")), vars), width, height, dark, true);
+      ASSERT_NE(document, nullptr) << where;
+      std::vector<ui::Element*> column;
+      for (ui::Element* button : Visible("btn")) {
+        if (button->GetParentNode() && button->GetParentNode()->IsClassSet("shell-pin-gate-chooser")) {
+          column.push_back(button);
+        }
+      }
+      ASSERT_GE(column.size(), 2U) << where;
+      expect_gaps(column, where);
+      expect_neutral_back(column.back(), One("shell-pin-gate"), where);
+    }
+    // The name page: Back beside "Set up account".
+    {
+      const std::string where = std::string("name page") + theme;
+      const Vars vars{{"step", "s:name"}, {"nickname", ""}, {"busy", "0"}, {"name_blank", "0"}, {"error", ""}};
+      Mount(layer + Bind(ReadAll(AssetPath("views/onboarding.rml")), vars), width, height, dark, true);
+      ASSERT_NE(document, nullptr) << where;
+      ui::Element* back = nullptr;
+      for (ui::Element* button : Buttons()) {
+        if (button->GetInnerRML() == Tr("common.back").c_str()) {
+          back = button;
+        }
+      }
+      expect_neutral_back(back, One("shell-pin-gate"), where);
+    }
+    // The account sheet: three stacked buttons (Cancel last).
+    {
+      const std::string where = std::string("account sheet") + theme;
+      const Vars vars{{"busy", "0"}};
+      Mount(layer + Bind(ReadAll(AssetPath("views/account_sheet.rml")), vars), width, height, dark, true);
+      ASSERT_NE(document, nullptr) << where;
+      std::vector<ui::Element*> column;
+      for (ui::Element* button : Buttons()) {
+        column.push_back(button);
+      }
+      ASSERT_EQ(column.size(), 3U) << where;
+      expect_gaps(column, where);
+    }
+  }
+}
+
+// One busy flag, one busy card: with the sheet up the sheet says "Getting ready…" and the card behind stays as it was; with
+// no sheet the card says it.
+TEST_F(LinkPagesLayoutTest, OnlyTheSurfaceTheUserActedOnShowsTheBusyCard) {
+  struct Case {
+    const char* name;
+    bool busy;
+    bool sheet_open;
+    size_t card_busy;
+    size_t card_idle;
+  };
+  for (const Case& c :
+       {Case{"idle", false, false, 0, 1}, Case{"sheet busy", true, true, 0, 1}, Case{"card busy", true, false, 1, 0}}) {
+    const Vars vars{{"view", "s:card"}, {"busy", c.busy ? "1" : "0"}, {"sheet_open", c.sheet_open ? "1" : "0"}};
+    Mount("<div style=\"width: 390dp;\">" + Bind(ReadAll(AssetPath("views/account_choice.rml")), vars) + "</div>", 390,
+          844);
+    ASSERT_NE(document, nullptr) << c.name;
+    EXPECT_EQ(Visible("account-choice-busy").size(), c.card_busy) << c.name << ": the card's busy state";
+    EXPECT_EQ(Visible("account-choice-card").size(), c.card_idle) << c.name << ": the card's own buttons";
   }
 }
 
@@ -721,7 +854,7 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPageOnAComputerFitsTheWindowInEveryStat
         EXPECT_GE(Box(actions).top + 0.5f, Box(body).bottom) << where << ": the footer is under the body";
         int back = 0;
         for (ui::Element* button : Buttons()) {
-          if (button->IsClassSet("btn-secondary") && Box(button).top >= Box(actions).top - 0.5f) {
+          if (button->IsClassSet("btn-neutral") && Box(button).top >= Box(actions).top - 0.5f) {
             ++back;
           }
         }
@@ -983,8 +1116,8 @@ TEST_F(LinkPagesLayoutTest, TheMainDevicesPageHasOnePrimaryButtonAndACentredRepl
           ui::Element* box = One("settings-link-reply");
           ASSERT_NE(box, nullptr) << where;
           EXPECT_NEAR(Box(qr).MidX(), Box(box).MidX(), 1.f) << where << ": the code is centred";
-          // One sentence, the code, its 4 digits, Done as the one main button, "Can't scan?" quiet under it; Copy (and
-          // Send) and the notes only after it was opened.
+          // One sentence, the code, its 4 digits, Done as the one main button, "Can't scan?" quiet under it (one tap copies); Send
+          // and the notes only after it was opened.
           ui::Element* done = nullptr;
           std::vector<ui::Element*> quiet;
           for (ui::Element* button : Visible("settings-link-btn")) {
@@ -998,7 +1131,8 @@ TEST_F(LinkPagesLayoutTest, TheMainDevicesPageHasOnePrimaryButtonAndACentredRepl
                     [](ui::Element* a, ui::Element* b) { return Box(a).left < Box(b).left; });
           ASSERT_NE(done, nullptr) << where;
           EXPECT_EQ(Visible("settings-link-more").size(), 1U) << where;
-          EXPECT_EQ(quiet.size(), state_case.more ? (state_case.can_share ? 2U : 1U) : 0U) << where;
+          EXPECT_EQ(quiet.size(), state_case.more && state_case.can_share ? 1U : 0U)
+              << where << ": Send only, no Copy button";
           EXPECT_EQ(Visible("settings-link-note").size(), state_case.more ? 3U : 0U)
               << where << ": the helper line, the reply note and the handover line";
           EXPECT_TRUE(Visible("settings-transfer-btn").empty()) << where;
@@ -1011,9 +1145,6 @@ TEST_F(LinkPagesLayoutTest, TheMainDevicesPageHasOnePrimaryButtonAndACentredRepl
           ExpectTargetsAndNoOverlap({One("settings-copied-title"), qr, digits}, where);
           ExpectInside(box, {qr, digits, One("settings-copied-title")}, where);
           EXPECT_GE(Box(One("settings-link-more")).top, Box(done).bottom) << where << ": the link is under Done";
-          if (state_case.more && state_case.can_share) {
-            ExpectOneRow(quiet[0], quiet[1], where);
-          }
         } else {
           const auto buttons = Visible("settings-transfer-btn");
           ASSERT_EQ(buttons.size(), state_case.can_scan ? 2U : 1U) << where << ": scan and paste, or paste alone";

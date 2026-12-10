@@ -789,12 +789,12 @@ TEST_F(LinkPageTest, AThirtySecondCameraWithoutACodeOffersTheWayBackOnce) {
   EXPECT_FALSE(std::string(shown_.link_offer_qr.c_str()).empty());
 }
 
-TEST_F(LinkPageTest, TheTextFormHidesBehindCantScanUseText) {
+TEST_F(LinkPageTest, TheHelperLineOpensWithCantScanUseText) {
   EXPECT_FALSE(shown_.link_text_open);
   controller_.OnLinkToggleText();
   EXPECT_TRUE(shown_.link_text_open);
   controller_.OnLinkToggleText();
-  EXPECT_FALSE(shown_.link_text_open);
+  EXPECT_TRUE(shown_.link_text_open) << "a second tap keeps the helper line up";
 }
 
 TEST_F(LinkPageTest, ADeclinedSubmitLetsTheCodeExpireAgain) {

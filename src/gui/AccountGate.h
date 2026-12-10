@@ -141,7 +141,7 @@ public:
 
   bool RestoreRequested() const { return restore_requested_; }
   void ClearRestoreRequest() { restore_requested_ = false; }
-  /** The reset for a restore is about to run (or running): the card shows "One moment…" and ignores taps. */
+  /** The reset for a restore is about to run (or running): the card shows "Getting ready…" and ignores taps. */
   bool Busy() const { return busy_; }
 
 private:

@@ -2,11 +2,11 @@
      one line and "New account" / "I already have an account"; a spinner while nothing is decided yet; "the device's
      storage is not ready" with Retry when the vault or the identity could not be opened. Model: AccountGate. -->
 <div class="account-choice" data-model="account">
-  <div class="account-choice-box account-choice-busy" data-if="view == 'card' && busy">
+  <div class="account-choice-box account-choice-busy" data-if="view == 'card' && busy && !sheet_open">
     <div class="account-choice-spinner"></div>
     <p class="text account-choice-busy-text">{{i18n:account.busy}}</p>
   </div>
-  <div class="account-choice-box account-choice-card" data-if="view == 'card' && !busy">
+  <div class="account-choice-box account-choice-card" data-if="view == 'card' && (!busy || sheet_open)">
     <p class="account-choice-text">{{i18n:account.choice.message}}</p>
     <div class="account-choice-actions">
       <button class="btn btn-primary" type="button" data-event-click="account_new()">{{i18n:account.choice.new}}</button>

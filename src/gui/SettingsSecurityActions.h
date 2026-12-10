@@ -109,7 +109,7 @@ private:
   void CheckLinkCode(std::string offer);
   /** The digits matched: the reply sealed (a worker) and shown. */
   void SealLinkReply(std::string offer, std::string digits);
-  /** The reply's "Copy as text": the reply to the clipboard (safe: only the new device opens it). */
+  /** The reply's "Can't scan?" (and Send where no share sheet): the reply to the clipboard (safe: only the new device opens it). */
   void CopyLinkReply();
   void SendLinkReply(ShareAnchor anchor);
   /** The page's lead and validity lines, with the link's window in minutes (kLinkWindowMs). */

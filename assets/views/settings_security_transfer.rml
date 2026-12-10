@@ -43,8 +43,6 @@
             data-event-click="toggle_link_reply_more()">{{i18n:settings.security.link_device.cant_scan}}</button>
     <div class="settings-link-more-box" data-if="link_reply_more">
       <div class="link-btn-row link-btn-row--reply">
-        <button class="btn btn-ghost settings-link-btn" type="button"
-                data-event-click="copy_link_reply()">{{i18n:settings.security.link_device.copy_reply}}</button>
         <button class="btn btn-ghost settings-link-btn" type="button" data-if="link_can_share"
                 data-event-click="send_link_reply()">{{i18n:settings.security.link_device.send_reply}}</button>
       </div>

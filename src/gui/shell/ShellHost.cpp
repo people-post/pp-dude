@@ -539,6 +539,7 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
                              if (pin_gate_actions_.on_link_toggle_text) {
                                pin_gate_actions_.on_link_toggle_text();
                              }
+                             PinGateCopyOffer(); // "Can't scan? Use text": copies at once, every tap
                            }));
     ctor.BindEventCallback("pin_gate_link_new", DataEvent<>([this]() {
                              if (pin_gate_actions_.on_link_make_new) {
