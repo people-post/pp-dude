@@ -593,16 +593,13 @@ std::string ShellLayoutRml::Dialog() const {
 }
 
 // The recovery-phrase entry page (restore with the 24 words): a page of its own, not a card over the dimmed start page.
-// A title, the 24 numbered cells (three to a row, as on the page that shows the phrase), Paste, the saved-copy link and
-// the footer. No caption: the cells say what to do. The cells' own rules are PhraseCells (src/gui/PhraseCells.h).
+// A title, the 24 numbered cells (three to a row, as on the page that shows the phrase), then Continue, the saved copy and Back. No caption: the cells say what to do. The cells' own rules are PhraseCells (src/gui/PhraseCells.h).
 std::string ShellLayoutRml::PhrasePage() const {
   std::ostringstream out;
   out << "<div class=\"shell-layer shell-layer-dialog shell-pin-gate-layer--page\" data-model=\"window\">";
   out << "<div class=\"shell-dialog shell-pin-gate shell-pin-gate--page\">";
-  // The page's head, like the app's other full pages: Back at the top left, the title centred beside it.
+  // The page's head: the title, centred. Back is the neutral button at the foot of the column, like the other gate pages.
   out << "<div class=\"shell-pin-gate-page-head\">";
-  out << "<button class=\"btn btn-ghost shell-pin-gate-page-back\" data-event-click=\"pin_gate_cancel()\">"
-      << Tr("common.back") << "</button>";
   out << "<h2 class=\"heading-2 shell-dialog-title\">{{pin_gate_title}}</h2>";
   out << "</div>";
   out << "<div class=\"shell-pin-gate-page-scroll\">";
@@ -616,18 +613,19 @@ std::string ShellLayoutRml::PhrasePage() const {
          "data-event-blur=\"pin_gate_cell_blur(cell.n)\" data-event-focus=\"pin_gate_cell_focus(cell.n)\"/>";
   out << "</div></div></div>";
   out << "<p class=\"text shell-pin-gate-error\">{{pin_gate_error}}</p>";
-  out << "<button class=\"btn btn-secondary shell-pin-gate-paste\" data-event-click=\"pin_gate_paste()\">"
-      << Tr("pin.paste_button") << "</button>";
-  // The picked file is said once on the pill; the button itself then carries its name, so the page still shows that a
+  // The button column sits right under the grid (the page scrolls when it does not fit): Continue, the saved copy, Back.
+  // The picked file is said once on the pill; the copy button then carries its name, so the page still shows that a
   // saved copy is attached.
+  out << "<div class=\"shell-dialog-actions row\">";
+  out << "<button class=\"btn btn-primary\" data-event-click=\"pin_gate_submit()\">" << Tr("common.continue")
+      << "</button>";
   out << "<button class=\"btn btn-secondary shell-pin-gate-copy\" data-event-click=\"pin_gate_use_saved_copy()\">"
       << "<span data-if=\"pin_gate_saved_copy_name == ''\">" << Tr("pin.phrase_use_saved_copy") << "</span>"
       << "<span data-if=\"pin_gate_saved_copy_name != ''\">" << Tr("pin.phrase_saved_copy")
       << " {{pin_gate_saved_copy_name}}</span></button>";
-  out << "</div>";
-  out << "<div class=\"shell-dialog-actions row\">";
-  out << "<button class=\"btn btn-primary\" data-event-click=\"pin_gate_submit()\">" << Tr("common.continue")
+  out << "<button class=\"btn btn-neutral\" data-event-click=\"pin_gate_cancel()\">" << Tr("common.back")
       << "</button>";
+  out << "</div>";
   out << "</div></div></div>";
   return out.str();
 }
@@ -690,7 +688,7 @@ std::string ShellLayoutRml::PinGate() const {
   if (state_.pin_gate.fork_confirm) {
     out << "<button class=\"btn btn-primary\" data-event-click=\"pin_gate_fork_confirm()\">" << Tr("common.continue")
         << "</button>";
-    out << "<button class=\"btn btn-ghost\" data-event-click=\"pin_gate_cancel()\">" << Tr("common.cancel")
+    out << "<button class=\"btn btn-neutral\" data-event-click=\"pin_gate_cancel()\">" << Tr("common.cancel")
         << "</button>";
   } else {
     if (!state_.pin_gate.fork_restore_only) {

@@ -703,6 +703,7 @@ TEST_F(LinkPagesLayoutTest, GateButtonColumnsAreTwelveApartAndEveryBackIsTheNeut
       }
       ASSERT_EQ(column.size(), 3U) << where;
       expect_gaps(column, where);
+      expect_neutral_back(column.back(), One("shell-pin-gate"), where + " Cancel");
     }
   }
 }
@@ -725,7 +726,21 @@ TEST_F(LinkPagesLayoutTest, OnlyTheSurfaceTheUserActedOnShowsTheBusyCard) {
     ASSERT_NE(document, nullptr) << c.name;
     EXPECT_EQ(Visible("account-choice-busy").size(), c.card_busy) << c.name << ": the card's busy state";
     EXPECT_EQ(Visible("account-choice-card").size(), c.card_idle) << c.name << ": the card's own buttons";
+    EXPECT_TRUE(Visible("account-choice-spinner").empty()) << c.name << ": a frozen spinner looks broken";
+    if (c.card_busy > 0) {
+      EXPECT_EQ(Visible("account-choice-busy-text").size(), 1U) << c.name << ": the one line";
+    }
   }
+  // The sheet's busy state: the line only, no spinner, no buttons.
+  const std::string layer =
+      "<div class=\"shell-layer shell-layer-dialog\" style=\"position: absolute; top: 0; left: 0; "
+      "width: 390dp; height: 844dp;\">";
+  Mount(layer + Bind(ReadAll(AssetPath("views/account_sheet.rml")), Vars{{"busy", "1"}}) + "</div>", 390, 844, false,
+        true);
+  ASSERT_NE(document, nullptr);
+  EXPECT_TRUE(Visible("account-choice-spinner").empty()) << "sheet busy: no spinner";
+  EXPECT_EQ(Visible("account-choice-busy-text").size(), 1U) << "sheet busy: the line";
+  EXPECT_TRUE(Buttons().empty()) << "sheet busy: no buttons";
 }
 
 TEST(LinkPagesDisplayTest, TheCodeIsDrawnAsLargeAsThePageAllows) {

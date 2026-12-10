@@ -5,13 +5,12 @@
     <h2 class="heading-2 shell-dialog-title">{{i18n:account.choice.title}}</h2>
     <p class="text shell-dialog-message" data-if="!busy">{{i18n:account.choice.message}}</p>
     <div class="account-choice-busy" data-if="busy">
-      <div class="account-choice-spinner"></div>
       <p class="text account-choice-busy-text">{{i18n:account.busy}}</p>
     </div>
     <div class="shell-pin-gate-chooser" data-if="!busy">
       <button class="btn btn-primary" type="button" data-event-click="account_new()">{{i18n:account.choice.new}}</button>
       <button class="btn btn-secondary" type="button" data-event-click="account_have()">{{i18n:account.choice.have}}</button>
-      <button class="btn btn-ghost" type="button" data-event-click="account_close()">{{i18n:common.cancel}}</button>
+      <button class="btn btn-neutral" type="button" data-event-click="account_close()">{{i18n:common.cancel}}</button>
     </div>
   </div>
 </div>

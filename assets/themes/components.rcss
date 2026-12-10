@@ -8635,13 +8635,13 @@ input.checkbox {
   transform: none;
   border-radius: 0;
   /* The shell's own top inset (the status bar / notch) already sits above this page: no second band of its own. */
-  padding: 8dp 14dp 16dp 14dp;
+  /* No bottom padding: the button column carries its own 24dp, inside the scroller. */
+  padding: 8dp 14dp 0 14dp;
   display: flex;
   flex-direction: column;
 }
 
-/* The head: Back at the top left (as on the app's other full pages), the title centred in the same 44dp row, 12dp above
-   the cells. */
+/* The head: the title centred in a 44dp row, 12dp above the cells (Back is in the button column). */
 .shell-pin-gate-page-head {
   position: relative;
   flex-shrink: 0;
@@ -8649,17 +8649,6 @@ input.checkbox {
   max-width: 520dp;
   height: 44dp;
   margin: 0 auto 12dp auto;
-}
-
-.shell-pin-gate-page-back {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: auto;
-  min-width: 44dp;
-  height: 44dp;
-  padding: 0 10dp;
-  margin: 0;
 }
 
 .shell-pin-gate--page .shell-dialog-title {
@@ -8686,28 +8675,25 @@ input.checkbox {
   text-align: center;
 }
 
-.shell-pin-gate--page .shell-pin-gate-paste,
-.shell-pin-gate--page .shell-pin-gate-copy {
-  display: block;
-  width: 100%;
-  min-height: 44dp;
-  margin-top: 12dp;
-  text-align: center;
-}
-
+/* The button column (Continue, saved copy, Back) sits right under the cells, inside the scroller, 12dp apart, with
+   24dp under the last button. */
 .shell-pin-gate--page .shell-dialog-actions {
-  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12dp;
   width: 100%;
-  max-width: 520dp;
-  margin: 8dp auto 0 auto;
+  margin: 12dp 0 0 0;
+  padding-bottom: 24dp;
 }
 
-/* Continue alone: the full-width primary button. */
 .shell-pin-gate--page .shell-dialog-actions .btn {
-  flex: 1 1 0;
+  flex: none;
+  display: block;
   width: 100%;
   min-height: 50dp;
   line-height: 50dp;
+  margin: 0;
+  text-align: center;
 }
 
 .phrase-card {
@@ -9528,13 +9514,13 @@ input.checkbox {
   padding: 48dp 16dp;
 }
 
-/* "Getting ready…" while the reset for a restore runs (AccountGate::Busy): the spinner and a line, centred. */
+/* "Getting ready…" while the reset for a restore runs (AccountGate::Busy): one line, centred. No spinner: the reset
+   blocks the UI thread, so it would be drawn frozen. */
 .account-choice-busy {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 24dp 16dp;
-  gap: 12dp;
+  padding: 32dp 16dp;
 }
 
 .account-choice-busy-text {

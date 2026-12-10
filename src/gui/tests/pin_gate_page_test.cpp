@@ -24,6 +24,7 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <iostream>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -307,21 +308,17 @@ TEST_F(PinGatePageTest, CtrlVWithAWholePhraseFillsTheCellsFromTheFocusedOneOnWha
       << "the field shows one word, not the whole clipboard";
 }
 
-TEST_F(PinGatePageTest, ThePasteButtonFillsFromTheFocusedCellAndLeavesTheOthersAlone) {
+TEST_F(PinGatePageTest, ThePhrasePageHasNoPasteButtonAndASystemPasteStillFillsFromTheCell) {
   ShowPhrasePage();
-  Type(0, "zoo ");
-  Cell(4)->Focus();
-  Settle();
-  system_.clipboard = "able\nabout above";
-  std::vector<ui::Element*> buttons = All("shell-pin-gate-paste");
-  ASSERT_EQ(buttons.size(), 1u);
-  buttons.front()->Click();
-  Settle();
-  EXPECT_EQ(Text(0), "zoo");
-  EXPECT_EQ(Text(1), "");
-  EXPECT_EQ(Text(4), "able");
-  EXPECT_EQ(Text(5), "about");
-  EXPECT_EQ(Text(6), "above");
+  EXPECT_TRUE(All("shell-pin-gate-paste").empty()) << "the keyboard covers it: no Paste button on this page";
+  std::string words;
+  for (int i = 0; i < 24; ++i) {
+    words += (i ? " " : "") + std::string(i % 2 ? "able" : "about");
+  }
+  Type(0, words);
+  for (int i = 0; i < 24; ++i) {
+    EXPECT_EQ(Text(i), i % 2 ? "able" : "about") << "cell " << i + 1;
+  }
 }
 
 TEST_F(PinGatePageTest, TheClipboardIsClearedOnlyWhenItStillHoldsTheText) {
@@ -481,45 +478,53 @@ protected:
   int Height() const override { return 896; }
 };
 
-#define PP_EXPECT_ENTRY_GEOMETRY(width)                                                                             \
-  do {                                                                                                              \
-    ShowPhrasePage();                                                                                               \
-    controller_.OnPhrasePaste(kWidestWords);                                                                        \
-    Settle();                                                                                                       \
-    const auto inputs = All("phrase-input");                                                                        \
-    const auto cards = All("phrase-card");                                                                          \
-    const auto numbers = All("recovery-num");                                                                       \
-    ASSERT_EQ(inputs.size(), 24u);                                                                                  \
-    for (size_t i = 0; i < inputs.size(); ++i) {                                                                    \
-      const Rect card = BoxOf(cards[i]);                                                                            \
-      const Rect box = BoxOf(inputs[i]);                                                                            \
-      const Rect text = BoxOf(inputs[i], ui::BoxArea::Content);                                                     \
-      EXPECT_NEAR(box.MidY(), card.MidY(), 2.f)                                                                     \
-          << "cell " << i + 1 << ": the input is centred in its cell (card " << card.top << ".." << card.bottom     \
-          << ", input " << box.top << ".." << box.bottom << ", number " << BoxOf(numbers[i]).top << ".."            \
-          << BoxOf(numbers[i]).bottom << ")";                                                                       \
-      EXPECT_FALSE(Intersects(text, BoxOf(numbers[i]))) << "cell " << i + 1 << ": the text area clears the number"; \
-      EXPECT_NEAR(box.left - card.left, 8.f, 1.5f) << "cell " << i + 1 << ": the word starts at the card padding";  \
-      EXPECT_LE(inputs[i]->GetScrollWidth(), inputs[i]->GetClientWidth() + 0.5f) << "cell " << i + 1;               \
-      EXPECT_LE(BoxOf(numbers[i]).bottom - card.top, 20.f) << "the number stays small in the corner";               \
-    }                                                                                                               \
-    const auto titles = All("shell-dialog-title");                                                                  \
-    ASSERT_EQ(titles.size(), 1u);                                                                                   \
-    EXPECT_GE(BoxOf(cards[0]).top - BoxOf(titles[0]).bottom, 12.f) << "the title is clear of the first row";        \
-    EXPECT_LE(BoxOf(titles[0]).top, 20.f) << "no blank band above the title";                                       \
-    const auto backs = All("shell-pin-gate-page-back");                                                             \
-    ASSERT_EQ(backs.size(), 1u);                                                                                    \
-    EXPECT_LE(BoxOf(backs[0]).left, 24.f) << "Back at the top left";                                                \
-    EXPECT_LE(BoxOf(backs[0]).top, 20.f);                                                                           \
-    EXPECT_GE(BoxOf(backs[0]).bottom - BoxOf(backs[0]).top, 43.9f);                                                 \
-    EXPECT_LT(BoxOf(backs[0]).right, BoxOf(titles[0]).left + 90.f);                                                 \
+#define PP_EXPECT_ENTRY_GEOMETRY(width)                                                                               \
+  do {                                                                                                                \
+    ShowPhrasePage();                                                                                                 \
+    controller_.OnPhrasePaste(kWidestWords);                                                                          \
+    Settle();                                                                                                         \
+    const auto inputs = All("phrase-input");                                                                          \
+    const auto cards = All("phrase-card");                                                                            \
+    const auto numbers = All("recovery-num");                                                                         \
+    ASSERT_EQ(inputs.size(), 24u);                                                                                    \
+    for (size_t i = 0; i < inputs.size(); ++i) {                                                                      \
+      const Rect card = BoxOf(cards[i]);                                                                              \
+      const Rect box = BoxOf(inputs[i]);                                                                              \
+      const Rect text = BoxOf(inputs[i], ui::BoxArea::Content);                                                       \
+      EXPECT_NEAR(box.MidY(), card.MidY(), 2.f)                                                                       \
+          << "cell " << i + 1 << ": the input is centred in its cell (card " << card.top << ".." << card.bottom       \
+          << ", input " << box.top << ".." << box.bottom << ", number " << BoxOf(numbers[i]).top << ".."              \
+          << BoxOf(numbers[i]).bottom << ")";                                                                         \
+      EXPECT_FALSE(Intersects(text, BoxOf(numbers[i]))) << "cell " << i + 1 << ": the text area clears the number";   \
+      EXPECT_NEAR(box.left - card.left, 8.f, 1.5f) << "cell " << i + 1 << ": the word starts at the card padding";    \
+      EXPECT_LE(inputs[i]->GetScrollWidth(), inputs[i]->GetClientWidth() + 0.5f) << "cell " << i + 1;                 \
+      EXPECT_LE(BoxOf(numbers[i]).bottom - card.top, 20.f) << "the number stays small in the corner";                 \
+    }                                                                                                                 \
+    const auto titles = All("shell-dialog-title");                                                                    \
+    ASSERT_EQ(titles.size(), 1u);                                                                                     \
+    EXPECT_GE(BoxOf(cards[0]).top - BoxOf(titles[0]).bottom, 12.f) << "the title is clear of the first row";          \
+    EXPECT_LE(BoxOf(titles[0]).top, 20.f) << "no blank band above the title";                                         \
+    EXPECT_TRUE(All("shell-pin-gate-page-back").empty()) << "no Back in the header";                                  \
+    const auto actions = All("shell-dialog-actions");                                                                 \
+    ASSERT_EQ(actions.size(), 1u);                                                                                    \
+    ASSERT_EQ(actions[0]->GetNumChildren(), 3);                                                                       \
+    const Rect last = BoxOf(actions[0]->GetChild(2));                                                                 \
+    const Rect pg = BoxOf(All("shell-pin-gate--page").front());                                                       \
+    EXPECT_GE(pg.bottom - last.bottom, 24.f) << "24dp under the last button";                                         \
+    EXPECT_LE(BoxOf(actions[0]->GetChild(0)).top - BoxOf(cards[23]).bottom, 40.f) << "the column is under the grid";  \
+    RecordProperty("page" #width "_last_bottom_to_page_bottom", std::to_string(pg.bottom - last.bottom));             \
+    RecordProperty("page" #width "_column_height", std::to_string(last.bottom - BoxOf(actions[0]->GetChild(0)).top)); \
+    RecordProperty("page" #width "_last_bottom", std::to_string(last.bottom));                                        \
+    std::cout << "[geometry " #width "] last bottom " << last.bottom << " page bottom " << pg.bottom << " column "    \
+              << BoxOf(actions[0]->GetChild(0)).top << ".." << last.bottom << " grid bottom "                         \
+              << BoxOf(cards[23]).bottom << std::endl;                                                                \
   } while (false)
 
-TEST_F(PinGatePageTest, TheEntryCellsCentreTheirInputClearOfTheNumberAndTheHeadHasBackAt390) {
+TEST_F(PinGatePageTest, TheEntryCellsCentreTheirInputClearOfTheNumberAndTheHeadHasOnlyTheTitleAt390) {
   PP_EXPECT_ENTRY_GEOMETRY(390);
 }
 
-TEST_F(PinGatePage414Test, TheEntryCellsCentreTheirInputClearOfTheNumberAndTheHeadHasBackAt414) {
+TEST_F(PinGatePage414Test, TheEntryCellsCentreTheirInputClearOfTheNumberAndTheHeadHasOnlyTheTitleAt414) {
   PP_EXPECT_ENTRY_GEOMETRY(414);
 }
 
@@ -537,24 +542,48 @@ TEST_F(PinGatePageTest, APickedSavedCopyIsOnThePillOnceAndTheButtonKeepsItsNameN
   EXPECT_TRUE(All("shell-pin-gate-note").empty()) << "no status line under the button";
 }
 
-TEST_F(PinGatePageTest, TheEntryPageBackIsTheSameCancelAndTheFooterHoldsOnlyContinueAndTheButtonsAreFilled) {
+TEST_F(PinGatePageTest, TheEntryPageColumnIsContinueSavedCopyAndTheNeutralBackAllFullWidthTwelveApart) {
   ShowPhrasePage();
-  ASSERT_EQ(All("shell-pin-gate-page-back").size(), 1u);
-  EXPECT_EQ(All("shell-dialog-actions").size(), 1u);
-  EXPECT_EQ(All("shell-dialog-actions").front()->GetNumChildren(), 1) << "Continue alone";
+  EXPECT_TRUE(All("shell-pin-gate-page-back").empty());
+  ASSERT_EQ(All("shell-dialog-actions").size(), 1u);
+  ui::Element* column = All("shell-dialog-actions").front();
+  ASSERT_EQ(column->GetNumChildren(), 3);
   const Rect page = BoxOf(All("shell-pin-gate-page-scroll").front());
-  const Rect cont = BoxOf(All("shell-dialog-actions").front()->GetChild(0));
-  EXPECT_NEAR(cont.right - cont.left, page.right - page.left, 1.f) << "Continue is full width";
-  for (const char* cls : {"shell-pin-gate-paste", "shell-pin-gate-copy"}) {
-    ASSERT_EQ(All(cls).size(), 1u) << cls;
-    EXPECT_TRUE(Has(All(cls).front(), "btn-secondary")) << cls << " carries the filled secondary look";
-    const Rect r = BoxOf(All(cls).front());
-    EXPECT_NEAR(r.right - r.left, page.right - page.left, 1.f) << cls << " is as wide as the cells";
-    EXPECT_GE(r.bottom - r.top, 43.9f) << cls;
+  ui::Element* cont = column->GetChild(0);
+  ui::Element* copy = column->GetChild(1);
+  ui::Element* back = column->GetChild(2);
+  EXPECT_TRUE(Has(cont, "btn-primary"));
+  EXPECT_TRUE(Has(copy, "btn-secondary"));
+  EXPECT_TRUE(Has(copy, "shell-pin-gate-copy"));
+  EXPECT_TRUE(Has(back, "btn-neutral"));
+  EXPECT_FALSE(Has(back, "btn-ghost"));
+  for (ui::Element* b : {cont, copy, back}) {
+    const Rect r = BoxOf(b);
+    EXPECT_NEAR(r.right - r.left, page.right - page.left, 1.f) << "full width";
+    EXPECT_GE(r.bottom - r.top, 43.9f);
   }
-  All("shell-pin-gate-page-back").front()->Click();
+  EXPECT_NEAR(BoxOf(copy).top - BoxOf(cont).bottom, 12.f, 1.f);
+  EXPECT_NEAR(BoxOf(back).top - BoxOf(copy).bottom, 12.f, 1.f);
+  back->Click();
   Settle();
-  EXPECT_EQ(cancels_, 1) << "the top-left Back is the old Back action";
+  EXPECT_EQ(cancels_, 1) << "Back is the old Back action";
+}
+
+TEST_F(PinGatePageTest, TheForkConfirmCancelIsTheNeutralFill) {
+  controller_.ShowIdentityFork(IdentityForkMode::Leftover);
+  Settle();
+  controller_.OnIdentityNew();
+  Settle();
+  ASSERT_TRUE(host_.State().pin_gate.fork_confirm);
+  bool found = false;
+  for (ui::Element* b : All("btn")) {
+    if (std::string(b->GetInnerRML().c_str()) == Tr("common.cancel") && b->GetParentNode() &&
+        Has(b->GetParentNode(), "shell-pin-gate-chooser") && Has(b, "btn-neutral")) {
+      found = true;
+      EXPECT_FALSE(Has(b, "btn-ghost"));
+    }
+  }
+  EXPECT_TRUE(found);
 }
 
 TEST_F(PinGatePageTest, CantScanUseTextCopiesAtOnceWithOnePillAndHasNoCopyButton) {
@@ -584,15 +613,6 @@ TEST_F(PinGatePageTest, CantScanUseTextCopiesAtOnceWithOnePillAndHasNoCopyButton
   use_text->Click();
   Settle();
   EXPECT_EQ(system_.clipboard, "pp-offer-text") << "a second tap copies again";
-}
-
-TEST_F(PinGatePageTest, ThePhrasePageButtonsAreTwelveApart) {
-  ShowPhrasePage();
-  const auto paste = All("shell-pin-gate-paste");
-  const auto copy = All("shell-pin-gate-copy");
-  ASSERT_EQ(paste.size(), 1u);
-  ASSERT_EQ(copy.size(), 1u);
-  EXPECT_NEAR(BoxOf(copy.front()).top - BoxOf(paste.front()).bottom, 12.f, 1.f);
 }
 
 } // namespace
