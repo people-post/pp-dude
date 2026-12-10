@@ -58,6 +58,20 @@ TEST(LanDiscoveryGateTest, AnAccountAlreadySetUpStartsAtOnceAsBefore) {
   EXPECT_EQ(r.log.size(), 2u);
 }
 
+TEST(LanDiscoveryGateTest, ClosingARunningOneStopsItAndOpeningAgainStartsItAgain) {
+  Recorder r;
+  r.gate.SetAllowed(true);
+  r.Request();
+  r.gate.Advertise("peer", 4000);
+  r.gate.SetAllowed(false); // the user's switch goes off
+  EXPECT_EQ(r.log, (std::vector<std::string>{"start", "advertise peer:4000", "stop"}));
+  EXPECT_FALSE(r.gate.Started());
+  r.gate.SetAllowed(false);
+  EXPECT_EQ(r.log.size(), 3u) << "no second stop";
+  r.gate.SetAllowed(true); // and on again: the kept request and advertisement run
+  EXPECT_EQ(r.log, (std::vector<std::string>{"start", "advertise peer:4000", "stop", "start", "advertise peer:4000"}));
+}
+
 TEST(LanDiscoveryGateTest, AnOpenGateFromTheStartNeedsNoWord) {
   Recorder r; // default: open (a node, a probe, the tests)
   r.Request();

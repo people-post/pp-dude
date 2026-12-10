@@ -341,6 +341,33 @@ TEST_F(ProductStackProfileTest, AResetKeepsTheAgentPortsSoASendIntoTheAiThreadSt
   std::filesystem::remove_all(new_dir, ec);
 }
 
+// LAN (mDNS) discovery raises the OS local-network prompt on its first multicast use: it never starts on its own. The
+// gate is open only for a registered account whose user turned "connect directly on the same Wi-Fi" on.
+TEST_F(ProductStackProfileTest, LanDiscoveryIsClosedByDefaultAfterRegistration) {
+  EXPECT_FALSE(stack_->Mesh().LanDiscoveryAllowed()) << "closed from the start";
+  stack_->ApplyAccountNetworkGates(/*registered=*/true);
+  EXPECT_FALSE(stack_->Mesh().LanDiscoveryAllowed()) << "registering does not start it";
+}
+
+TEST_F(ProductStackProfileTest, TheSwitchOpensAndClosesLanDiscoveryForARegisteredAccount) {
+  stack_->ApplyAccountNetworkGates(true);
+  stack_->SetLanDiscoveryEnabled(true);
+  EXPECT_TRUE(stack_->Mesh().LanDiscoveryAllowed());
+  stack_->SetLanDiscoveryEnabled(false);
+  EXPECT_FALSE(stack_->Mesh().LanDiscoveryAllowed());
+}
+
+TEST_F(ProductStackProfileTest, AnUnregisteredAccountNeverStartsLanDiscoveryWhateverTheSwitchSays) {
+  stack_->SetLanDiscoveryEnabled(true);
+  EXPECT_FALSE(stack_->Mesh().LanDiscoveryAllowed());
+  stack_->ApplyAccountNetworkGates(false);
+  EXPECT_FALSE(stack_->Mesh().LanDiscoveryAllowed());
+  stack_->ApplyAccountNetworkGates(true); // registering with the switch already on (a stored "on") opens it
+  EXPECT_TRUE(stack_->Mesh().LanDiscoveryAllowed());
+  stack_->ApplyAccountNetworkGates(false); // and a reset to an unregistered identity closes it again
+  EXPECT_FALSE(stack_->Mesh().LanDiscoveryAllowed());
+}
+
 // 2a-2: the runtimes that run on each profile are the session's; the hub and calls borrow them.
 TEST_F(ProductStackProfileTest, TheSessionOwnsTheRuntimesTheHubAndTheCallsBorrowThem) {
   SessionRuntimes& runtimes = stack_->Runtimes();

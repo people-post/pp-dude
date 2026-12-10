@@ -23,6 +23,10 @@ settings_section_advanced	{{i18n:settings.run_logs.send}}
 settings_section_advanced	{{i18n:settings.run_logs.nothing_yet}}
 settings_section_advanced	data-event-click="send_run_logs()"
 settings_section_advanced	{{i18n:settings.run_logs.send_short}}
+settings_section_advanced	{{i18n:settings.network.lan_discovery}}
+settings_section_advanced	{{i18n:settings.network.lan_discovery.help}}
+settings_section_advanced	data-class-settings-switch--on="lan_discovery == 'on'"
+settings_section_advanced	data-event-click="toggle_lan_discovery()"
 settings_section_advanced	{{i18n:settings.network.help_network}}
 settings_section_advanced	data-event-click="ask_setting_help('settings.network.help_network')"
 settings_section_advanced	data-class-settings-switch--on="node_enabled == 'on'"

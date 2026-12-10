@@ -143,6 +143,12 @@ public:
   void ApplyAccountNetworkGates(bool registered);
   /** What ApplyAccountNetworkGates last told the inbox polls (true: held). */
   bool InboxHeldForAccount() const { return inbox_held_for_account_.load(); }
+  /**
+   * The user's "connect directly on the same Wi-Fi" switch (a profile preference, off unless the user turned it on).
+   * LAN (mDNS) discovery runs only while it is on AND the account is registered (ApplyAccountNetworkGates): its first
+   * multicast use raises the system's local-network alert, so nothing starts it on its own. Any thread.
+   */
+  void SetLanDiscoveryEnabled(bool enabled);
   BroadcastParticipant& Broadcast() { return broadcast_; }
 
   /** Let the facade answer call questions about threads. */
@@ -201,6 +207,10 @@ private:
   ProductMesh mesh_;
   SessionMesh session_mesh_;
   std::atomic<bool> inbox_held_for_account_{false};
+  std::atomic<bool> account_registered_{false};
+  std::atomic<bool> lan_discovery_enabled_{false};
+  /** Opens the LAN discovery gate only when both the account and the user's switch say so. */
+  void ApplyLanDiscoveryGate();
   /** Puts `inbox_held_for_account_` on the live delivery host, if there is one. */
   void ApplyInboxHold();
   /** The registered participants (non-owning), in registration order: calls, broadcast, then any added later. */

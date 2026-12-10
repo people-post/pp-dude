@@ -205,10 +205,13 @@ public:
    */
   void SyncLanAdvertisement(const std::function<bool()>& announce);
   /**
-   * Account setup is finished (true) or not (false). LAN discovery waits for true (default true: a node, a probe and
-   * the tests start it at once); a request made meanwhile runs when it comes. The app sets it per profile.
+   * LAN discovery may run (true) or not (false): a request made while closed runs when it opens; closing a running
+   * one stops it. The gate itself is open until told (a probe, a bare ProductMesh); ProductStack closes it at once and
+   * opens it only for a registered account whose user turned the switch on (SetLanDiscoveryEnabled).
    */
   void SetLanDiscoveryAllowed(bool allowed);
+  /** The LAN discovery gate is open (what SetLanDiscoveryAllowed last said). */
+  bool LanDiscoveryAllowed() const { return lan_gate_.Allowed(); }
   /** Stops listening and announcing. Idempotent. */
   void StopLanDiscovery();
 

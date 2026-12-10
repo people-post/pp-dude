@@ -191,6 +191,28 @@ TEST(ConfigJsonTest, ProfilePrefsSidebarFieldsDefaultWhenAbsentAndRoundTrip) {
   EXPECT_TRUE(parsed.show_advanced_settings);
 }
 
+TEST(ConfigJsonTest, ProfilePrefsLanDiscoveryIsOffWhenAbsentAndAStoredOnStaysOn) {
+  // Preferences from before the switch existed read "off": an upgrade never turns the OS local-network prompt on.
+  auto legacy = pbr::TryParseObject(R"({ "schema_version": 16, "appearance": "dark" })");
+  ASSERT_TRUE(legacy.has_value());
+  pbr::ProfilePreferences loaded;
+  loaded.lan_discovery_enabled = true; // whatever was in memory is replaced by what the file says
+  pbr::ProfilePrefsFromObject(*legacy, loaded);
+  EXPECT_FALSE(loaded.lan_discovery_enabled);
+
+  auto stored_on = pbr::TryParseObject(R"({ "schema_version": 16, "lan_discovery_enabled": true })");
+  ASSERT_TRUE(stored_on.has_value());
+  pbr::ProfilePreferences on;
+  pbr::ProfilePrefsFromObject(*stored_on, on);
+  EXPECT_TRUE(on.lan_discovery_enabled) << "an explicit stored on is left alone";
+
+  pbr::ProfilePreferences edited;
+  edited.lan_discovery_enabled = true;
+  pbr::ProfilePreferences parsed;
+  pbr::ProfilePrefsFromObject(pbr::ProfilePrefsToObject(edited), parsed);
+  EXPECT_TRUE(parsed.lan_discovery_enabled);
+}
+
 TEST(ConfigJsonTest, ProfilePrefsInvitePoliciesDefaultToEveryone) {
   pbr::ProfilePreferences fresh;
   EXPECT_EQ(fresh.call_invite_policy, "everyone");

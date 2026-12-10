@@ -109,6 +109,10 @@ data-value="llm_preset"	1	llm	advanced	advanced;;advanced	llm
 {{reachability_summary}}	1	-	advanced	advanced;;show_connection_card	network	
 {{search_provider}}	1	-	advanced	advanced;;advanced;;search_provider != ''		
 {{tool_permissions_summary}}	1	-	advanced	advanced;;advanced	security	
+data-class-settings-switch--on="lan_discovery == 'on'"	1	-	advanced	advanced	advanced	
+data-event-click="toggle_lan_discovery()"	1	-	advanced	advanced	advanced	
+{{i18n:settings.network.lan_discovery}}	1	-	advanced	advanced	advanced	
+{{i18n:settings.network.lan_discovery.help}}	1	-	advanced	advanced	advanced	
 data-class-settings-switch--on="run_logs_collect"	1	-	advanced	advanced;;show_run_logs	advanced	
 data-class-settings-switch--on="run_logs_collect_crash"	1	-	advanced	advanced;;show_run_logs	advanced	
 data-event-click="toggle_collect_run_logs()"	1	-	advanced	advanced;;show_run_logs	advanced	

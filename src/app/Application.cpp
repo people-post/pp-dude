@@ -704,6 +704,7 @@ Roe<void> Application::ResetActiveProfile() {
 
   // The new profile has no registered identity: no mesh, no mesh directory, until an account is made or brought here.
   product_->MeshPart().SetMeshAllowed(false);
+  product_->SetLanDiscoveryEnabled(false); // the old profile's switch goes with it; the next unlock reads the new one
   if (auto hub = product_->OpenProfile(HubSettingsFor(config, new_profile_dir), new_profile_dir); !hub) {
     return hub.error();
   }
@@ -1405,6 +1406,21 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   settings_commands.run_reachability_probe = [&facade](bool try_upnp) { facade.RunReachabilityProbe(try_upnp); };
   settings_commands.try_upnp_port_mapping = [&facade]() { facade.TryUpnpPortMapping(); };
   settings_commands.reset_active_profile = [this]() { return ResetActiveProfile(); };
+  // Me -> Advanced -> "Connect directly on the same Wi-Fi": saved now, and LAN discovery opens or closes at once (the
+  // system's local-network prompt appears because the user asked for it). Unregistered accounts start nothing either way.
+  settings_commands.set_lan_discovery = [this](const bool enabled) {
+    if (store_.IsInitialized()) {
+      ProfilePreferences prefs = store_.Snapshot().profile_prefs;
+      if (prefs.lan_discovery_enabled != enabled) {
+        prefs.lan_discovery_enabled = enabled;
+        prefs.schema_version = ProfilePreferences::kSchemaVersion;
+        (void)store_.SaveProfilePrefs(prefs);
+      }
+    }
+    if (product_) {
+      product_->SetLanDiscoveryEnabled(enabled);
+    }
+  };
   settings_commands.set_backend_switch_pending = [&facade](const bool pending) {
     facade.SetBackendSwitchPending(pending);
   };
@@ -2265,12 +2281,11 @@ void Application::WireUnlockPinAndFlow() {
   unlock_ports.messaging_initialized = [&messaging]() { return messaging.IsInitialized(); };
   unlock_ports.messaging_ready = [&messaging]() { return messaging.IsMessagingReady(); };
   unlock_ports.ensure_messaging_ready = [this, &messaging, &facade]() -> Roe<void> {
-    // LAN discovery (the first multicast use raises iOS's "local network" alert) waits until account setup is done, so
-    // the alert does not cover the setup page; an account that finished setup starts it here as before. Only this
-    // waits: the rest of the mesh comes up now. The setup wizard's end opens it (set_completed below).
+    // LAN discovery (the first multicast use raises the system's "local network" alert) runs only when the user turned
+    // "Connect directly on the same Wi-Fi" on (off by default, also after registering) and the account is registered
+    // (ApplyAccountNetworkGates below). Only this waits: the rest of the mesh comes up now.
     if (product_) {
-      product_->Mesh().SetLanDiscoveryAllowed(store_.IsInitialized() &&
-                                              store_.Snapshot().profile_prefs.onboarding_completed);
+      product_->SetLanDiscoveryEnabled(store_.IsInitialized() && store_.Snapshot().profile_prefs.lan_discovery_enabled);
     }
     // DEV/DESIGN-register-later.md: an identity that is not registered joins no mesh and asks the relays for no mail;
     // decided here, before messaging comes up (which brings the mesh up and starts the inbox polls). The vault is open.
@@ -2545,9 +2560,6 @@ void Application::WireUnlockPinAndFlow() {
     onboarding_ports.set_completed = [this](const bool completed) {
       if (!store_.IsInitialized()) {
         return;
-      }
-      if (product_) {
-        product_->Mesh().SetLanDiscoveryAllowed(completed); // setup finished: a held LAN discovery starts now
       }
       ProfilePreferences prefs = store_.Snapshot().profile_prefs;
       if (prefs.onboarding_completed == completed) {

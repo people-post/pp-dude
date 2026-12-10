@@ -54,6 +54,7 @@ ProductStack::ProductStack()
   AddParticipant(calls_);
   AddParticipant(broadcast_);
   hub_->SetLifecycleListener(this);
+  mesh_.SetLanDiscoveryAllowed(false); // closed until the user's switch is on for a registered account
 }
 
 ProductStack::~ProductStack() {
@@ -228,6 +229,17 @@ void ProductStack::ApplyAccountNetworkGates(const bool registered) {
   session_mesh_.SetMeshAllowed(registered);
   inbox_held_for_account_.store(!registered);
   ApplyInboxHold();
+  account_registered_.store(registered);
+  ApplyLanDiscoveryGate();
+}
+
+void ProductStack::SetLanDiscoveryEnabled(const bool enabled) {
+  lan_discovery_enabled_.store(enabled);
+  ApplyLanDiscoveryGate();
+}
+
+void ProductStack::ApplyLanDiscoveryGate() {
+  mesh_.SetLanDiscoveryAllowed(account_registered_.load() && lan_discovery_enabled_.load());
 }
 
 void ProductStack::ApplyInboxHold() {

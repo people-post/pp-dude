@@ -421,6 +421,7 @@ void SettingsController::PullBindingsToUiState() {
   ui_state_.show_notifications = bindings_.show_notifications.c_str();
   ui_state_.show_notification_preview = bindings_.show_notification_preview.c_str();
   ui_state_.stay_connected = bindings_.stay_connected.c_str();
+  ui_state_.lan_discovery = bindings_.lan_discovery.c_str();
   ui_state_.brief_llm_key_masked = bindings_.brief_llm_key_masked.c_str();
   ui_state_.appearance = bindings_.appearance.c_str();
   ui_state_.appearance_label = bindings_.appearance_label.c_str();
@@ -536,6 +537,7 @@ void SettingsController::PushUiStateToBindings() {
   bindings_.show_notifications = ui_state_.show_notifications.c_str();
   bindings_.show_notification_preview = ui_state_.show_notification_preview.c_str();
   bindings_.stay_connected = ui_state_.stay_connected.c_str();
+  bindings_.lan_discovery = ui_state_.lan_discovery.c_str();
   bindings_.brief_llm_key_masked = ui_state_.brief_llm_key_masked.c_str();
   bindings_.appearance = ui_state_.appearance.c_str();
   bindings_.appearance_label = ui_state_.appearance_label.c_str();
@@ -773,6 +775,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.Bind("show_notifications", &controller.bindings_.show_notifications);
     ctor.Bind("show_notification_preview", &controller.bindings_.show_notification_preview);
     ctor.Bind("stay_connected", &controller.bindings_.stay_connected);
+    ctor.Bind("lan_discovery", &controller.bindings_.lan_discovery);
     controller.bindings_.stay_connected_available = Platform::Detect() == PlatformKind::Android;
     ctor.Bind("stay_connected_available", &controller.bindings_.stay_connected_available);
     ctor.Bind("call_banner_tip_available", &controller.bindings_.call_banner_tip_available);
@@ -896,6 +899,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.BindEventCallback("toggle_show_notification_preview",
                            DataEvent<>([this]() { ToggleShowNotificationPreview(); }));
     ctor.BindEventCallback("toggle_stay_connected", DataEvent<>([this]() { ToggleStayConnected(); }));
+    ctor.BindEventCallback("toggle_lan_discovery", DataEvent<>([this]() { ToggleLanDiscovery(); }));
     ctor.BindEventCallback("open_notification_settings", DataEvent<>([]() { OpenNotificationSettings(); }));
     ctor.BindEventCallback("open_notification_fix", DataEvent<std::string>([](const std::string& fix) {
                              if (fix == "notifications") {
@@ -1049,6 +1053,7 @@ void SettingsController::DirtyAll(bool include_profile_nickname) {
   host.Dirty("settings", "show_notifications");
   host.Dirty("settings", "show_notification_preview");
   host.Dirty("settings", "stay_connected");
+  host.Dirty("settings", "lan_discovery");
   host.Dirty("settings", "call_banner_tip_available");
   host.Dirty("settings", "tip_notifications_blocked");
   host.Dirty("settings", "tip_silenced");
@@ -2584,6 +2589,16 @@ void SettingsController::ToggleShowNotificationPreview() {
 void SettingsController::ToggleStayConnected() {
   bindings_.stay_connected = bindings_.stay_connected == "on" ? "off" : "on";
   ApplyNotificationTips(); // the auto-start and battery rows follow this switch
+  PullBindingsToUiState();
+  MarkSectionDirty("profile", /*show_toast=*/false);
+  DirtyAll();
+}
+
+void SettingsController::ToggleLanDiscovery() {
+  bindings_.lan_discovery = bindings_.lan_discovery == "on" ? "off" : "on";
+  if (commands_.set_lan_discovery) {
+    commands_.set_lan_discovery(bindings_.lan_discovery == "on"); // the system's local-network prompt follows this tap
+  }
   PullBindingsToUiState();
   MarkSectionDirty("profile", /*show_toast=*/false);
   DirtyAll();

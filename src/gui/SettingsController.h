@@ -281,6 +281,7 @@ private:
     ui::String show_notifications = "on";
     ui::String show_notification_preview = "on";
     ui::String stay_connected = "off";
+    ui::String lan_discovery = "off";
     /** The "Stay connected" row shows (Android: phones without a push service). */
     bool stay_connected_available = false;
     /** The "banner style" tip row shows (iOS: PP's banner style is "Temporary", which cuts a call ringtone short). */
@@ -376,6 +377,7 @@ private:
   void ToggleShowNotifications();
   void ToggleShowNotificationPreview();
   void ToggleStayConnected();
+  void ToggleLanDiscovery();
   /** Reads PP's notification banner style again (Me → Notifications entered, app back in the foreground). */
   void RefreshBannerTip();
   /** Reads the phone's notification settings again (Android); the page opened, the app back in the foreground. */

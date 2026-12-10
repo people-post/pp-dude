@@ -33,7 +33,7 @@ public:
   bool Start();
   /**
    * After an unlock: an account that is already registered (brought over, or one whose old wizard stopped half way)
-   * is recorded as set up, once, so what waits for that (LAN discovery) runs. Shows nothing.
+   * is recorded as set up, once. Shows nothing.
    */
   void MarkDoneIfRegistered();
   /** "Back" on the name page (not while registering). */
