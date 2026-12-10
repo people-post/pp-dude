@@ -706,6 +706,7 @@ void CallPresenter::FillInCall(CallScreen& s, CallUiBackend& backend, const std:
   signals.recovery = backend.Recovery();
   signals.media_chrome_live = backend.MediaChromeLive();
   signals.media_status = backend.MediaStatus();
+  signals.take = backend.MediaTake(); // what a connecting call does on the relay's side: the line's words
   signals.media_active = backend.Media().IsActive();
   signals.activity = backend.PeekMediaActivity();
   const int64_t live_since_ms = backend.LiveSinceMs(call_id);

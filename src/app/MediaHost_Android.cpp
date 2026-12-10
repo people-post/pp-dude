@@ -1,7 +1,9 @@
 #include "app/MediaHost.h"
 
+#include "common/Logger.h"
 #include "media/AudioSession.h"
 #include "media/MediaHost.h"
+#include "messaging/voice/AudioFilePlayer_Android.h"
 
 #include <optional>
 #include <utility>
@@ -134,6 +136,51 @@ private:
 
 } // namespace
 
+namespace {
+
+/**
+ * The voice-message player's two native callbacks (progress, end) bound to PpAudioFilePlayer: the messaging library
+ * names no app's class, so the app binds its own, once, before a voice message plays. The class comes from the
+ * activity's class loader: FindClass on SDL's native thread sees only the system's classes.
+ */
+void BindAudioFilePlayerNatives() {
+  auto log = logging::getLogger("MediaHost");
+  auto* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+  auto* activity = static_cast<jobject>(SDL_GetAndroidActivity());
+  if (env == nullptr || activity == nullptr) {
+    log.warning << "voice player natives not bound: no activity";
+    return;
+  }
+  jclass activity_class = env->GetObjectClass(activity);
+  jmethodID get_loader = env->GetMethodID(activity_class, "getClassLoader", "()Ljava/lang/ClassLoader;");
+  jobject loader = get_loader != nullptr ? env->CallObjectMethod(activity, get_loader) : nullptr;
+  jclass loader_class = env->FindClass("java/lang/ClassLoader");
+  jmethodID load_class = loader_class != nullptr
+                             ? env->GetMethodID(loader_class, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;")
+                             : nullptr;
+  jstring name = env->NewStringUTF("dev.pp_browser.app.PpAudioFilePlayer");
+  auto* player_class = loader != nullptr && load_class != nullptr
+                           ? static_cast<jclass>(env->CallObjectMethod(loader, load_class, name))
+                           : nullptr;
+  if (env->ExceptionCheck()) {
+    env->ExceptionClear();
+    player_class = nullptr;
+  }
+  if (player_class == nullptr) {
+    log.warning << "voice player natives not bound: PpAudioFilePlayer not found";
+  } else if (!pp::messaging::RegisterAudioFilePlayerNatives(env, player_class)) {
+    log.warning << "voice player natives not bound: PpAudioFilePlayer lacks its native methods";
+  }
+  for (jobject ref : {static_cast<jobject>(player_class), static_cast<jobject>(name),
+                      static_cast<jobject>(loader_class), loader, static_cast<jobject>(activity_class), activity}) {
+    if (ref != nullptr) {
+      env->DeleteLocalRef(ref);
+    }
+  }
+}
+
+} // namespace
+
 void InstallMediaHost() {
   MediaHost host;
   host.set_call_audio_mode = [](bool active) { return ActivityCall().Void("setAudioSessionActive", active); };
@@ -142,6 +189,7 @@ void InstallMediaHost() {
   host.retake_call_audio_focus = []() { return ActivityCall().Bool("retakeCallAudioFocus"); };
   host.read_device_vitals = []() { return ActivityCall().Vitals(); };
   SetMediaHost(std::move(host));
+  BindAudioFilePlayerNatives();
 }
 
 } // namespace pbr

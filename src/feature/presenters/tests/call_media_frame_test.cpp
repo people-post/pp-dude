@@ -39,7 +39,7 @@ CallMediaFacts LiveFacts(const int64_t now_ms) {
   f.now_ms = now_ms;
   f.video_allowed = false;
   f.media_chrome_live = true;
-  f.media_status = CallMediaStatus::DirectLive;
+  f.media_status = CallMediaStatus::Live;
   f.live_since_ms = kLiveSince;
   f.media_active = true;
   f.have_peer_row = true;
@@ -113,7 +113,7 @@ TEST(CallMediaFrameTest, ALostPathReconnectsWithTheTimerRunningThenRestores) {
   EXPECT_EQ(v.reconnect.kind, CallReconnectKind::Offline);
 
   f.now_ms += 1'000;
-  f.media_status = CallMediaStatus::DirectLive;
+  f.media_status = CallMediaStatus::Live;
   f.media_chrome_live = true;
   v = frame.Step(InCallScreen(), f, Health());
   EXPECT_FALSE(v.media.reconnect);
@@ -522,7 +522,7 @@ CallScreen ConnectingScreen() {
 CallMediaFacts ConnectingFacts(const int64_t now_ms) {
   CallMediaFacts f = LiveFacts(now_ms);
   f.media_chrome_live = false;
-  f.media_status = CallMediaStatus::DirectConnecting;
+  f.media_status = CallMediaStatus::Connecting;
   f.live_since_ms = 0;
   return f;
 }
