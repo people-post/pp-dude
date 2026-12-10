@@ -4,6 +4,11 @@
 #include "foundation/platform/PendingNotificationTap.h"
 #include "common/ValueJson.h"
 #include <map>
+#include "app/BackgroundRefreshRun.h"
+#include "core/runtime/BackgroundSyncScheduler.h"
+#include "foundation/platform/BackgroundRefresh.h"
+#include "foundation/platform/InboxArrivals.h"
+#include "foundation/platform/PlatformLifecycleEvents.h"
 #include "foundation/platform/IncomingLink.h"
 #include "core/product/os/OsThreadName.h"
 #include "app/ConfigApplyBridge.h"
@@ -596,6 +601,9 @@ void Application::ShutdownMessaging() {
     }
     return;
   }
+  InboxArrivals::Instance().SetMessagingReady(false);
+  chats_receiving_.MessagingStopped();
+  SyncChatsReceiving();
   {
     StartupPhase phase("Shutdown::ConversationsHub");
     if (!product_) {
@@ -715,6 +723,64 @@ Roe<void> Application::ResetActiveProfile() {
   return {};
 }
 
+void Application::WireBackgroundRefresh() {
+  if (!BackgroundRefresh::Available()) {
+    return; // not iOS, or the system refused the task handler at launch (the platform logged it)
+  }
+  BackgroundRefreshPorts ports;
+  ports.now = []() { return BackgroundRefreshPorts::Clock::now(); };
+  ports.messaging_ready = []() { return InboxArrivals::Instance().MessagingReady(); };
+  ports.request_wake_sync = []() { BackgroundSyncScheduler::Instance().RequestWakeSync(); };
+  ports.keep_awake = [](const std::chrono::milliseconds window) { AppLifecycle::OpenWakeWindow(window); };
+  ports.run_on_ui_after = [](const std::chrono::milliseconds delay, std::function<void()> fn) {
+    AppRuntime::ScheduleCoordinatorOneShot(delay,
+                                           [fn = std::move(fn)]() mutable { AppRuntime::PostUI(std::move(fn)); });
+  };
+  ports.run_on_ui = [](std::function<void()> fn) { AppRuntime::PostUI(std::move(fn)); };
+  ports.add_arrival_listener = [](std::function<void()> fn) {
+    return InboxArrivals::Instance().AddListener(std::move(fn));
+  };
+  ports.remove_arrival_listener = [](const uint64_t id) { InboxArrivals::Instance().RemoveListener(id); };
+  ports.finish = [](const uint64_t task, const bool success) { BackgroundRefresh::Finish(task, success); };
+  // An account here: its vault exists (made at the account's first unlock, gone with a reset).
+  ports.has_account = [this]() { return secrets_ && secrets_->IsInitialized() && secrets_->HasVault(); };
+  ports.submit = [](const std::chrono::seconds earliest) { return BackgroundRefresh::Submit(earliest); };
+  ports.log_line = [](const std::string& line) {
+    static logging::Logger refresh_log = logging::getLogger("BackgroundRefresh");
+    refresh_log.info << line;
+  };
+  bg_refresh_ = std::make_shared<BackgroundRefreshTasks>(std::move(ports));
+  const std::weak_ptr<BackgroundRefreshTasks> weak = bg_refresh_;
+  // The system's threads; a task begun before this (a launch into the background) is handed over now.
+  BackgroundRefresh::SetHandlers(
+      [weak](const uint64_t task) {
+        if (auto tasks = weak.lock()) {
+          tasks->OnBegin(task);
+        } else {
+          BackgroundRefresh::Finish(task, false);
+        }
+      },
+      [weak](const uint64_t task) {
+        if (auto tasks = weak.lock()) {
+          tasks->OnExpired(task);
+        } else {
+          BackgroundRefresh::Finish(task, false);
+        }
+      });
+  // The next one is asked for on a real entry into the background when none of ours is waiting (and after each run).
+  bg_refresh_background_listener_ = PlatformLifecycleEvents::AddEnteredBackgroundListener([this]() {
+    if (bg_refresh_) {
+      bg_refresh_->OnEnteredBackground();
+    }
+  });
+}
+
+void Application::SyncChatsReceiving() {
+  if (shell_) {
+    shell_->SetChatsReceiving(chats_receiving_.Receiving()); // shown only on the online line (ShellHost)
+  }
+}
+
 void Application::RefreshWindowTitle() {
   if (!shell_) {
     return;
@@ -829,6 +895,9 @@ Roe<void> Application::StopMessagingForReset(const bool with_secrets) {
     }
     return AppError::Storage(Err::Storage::Unavailable, "Background work is still running — try again");
   }
+  InboxArrivals::Instance().SetMessagingReady(false); // set again at the next messaging-ready
+  chats_receiving_.MessagingStopped();
+  SyncChatsReceiving();
   if (with_secrets) {
     ShutdownMessaging();
   } else if (messaging_ && messaging_->IsInitialized()) {
@@ -2193,6 +2262,23 @@ void Application::WireUnlockPinAndFlow() {
       badges_->Refresh();
     }
   });
+  // The Chats list's "Receiving messages…" (ChatsReceivingWatch): the phone's real background edges (on the UI thread)
+  // and every stored message. Removed in Shutdown.
+  // The time away is read on a clock that counts the device's sleep (util::MonotonicNowMs); Apple's steady clock does
+  // not. Will-enter and did-enter both report the foreground (a process launched in the background may show only one).
+  receiving_background_listener_ = PlatformLifecycleEvents::AddEnteredBackgroundListener(
+      [this]() { chats_receiving_.EnteredBackground(util::MonotonicNowMs()); });
+  const auto receiving_foreground = [this]() {
+    chats_receiving_.Foreground(ChatsReceivingWatch::Clock::now(), util::MonotonicNowMs());
+    SyncChatsReceiving();
+  };
+  receiving_foreground_listener_ = PlatformLifecycleEvents::AddWillEnterForegroundListener(receiving_foreground);
+  receiving_active_listener_ = PlatformLifecycleEvents::AddDidEnterForegroundListener(receiving_foreground);
+  receiving_arrivals_listener_ = InboxArrivals::Instance().AddListener([this]() {
+    chats_receiving_.Arrival(ChatsReceivingWatch::Clock::now());
+    SyncChatsReceiving();
+  });
+  WireBackgroundRefresh();
 
   {
     OnboardingPorts onboarding_ports;
@@ -2868,6 +2954,10 @@ void Application::WireHubCallbacks() {
         log().warning << "Retired Keychain backup not removed: " << removed.error().message;
       }
     });
+    InboxArrivals::Instance().SetMessagingReady(true); // the background refresh asks (BackgroundRefreshRun)
+    // The app's first one in the foreground starts the line; one in the background leaves it for the first return.
+    chats_receiving_.MessagingReady(ChatsReceivingWatch::Clock::now(), os::AppShownNow());
+    SyncChatsReceiving();
     {
       StartupPhase phase("ChatController::OnMessagingReady");
       chat_->OnMessagingReady();
@@ -2948,6 +3038,9 @@ void Application::WireHubCallbacks() {
           shell_->SetChatsLink(ChatsLink::Unknown);
           break;
       }
+      // "Receiving messages…" counts its time only while online; a reconnect never starts it.
+      chats_receiving_.LinkOnline(ChatsReceivingWatch::Clock::now(), state == ConversationsHub::LinkState::Online);
+      SyncChatsReceiving();
     });
   });
   messaging.SetOnPeerIconsChanged([this]() {
@@ -3209,6 +3302,10 @@ void Application::Run() {
       UiCostTimer timer(&UiCostCounters::AddCallTickUs);
       call_->Tick();
     }
+    if (chats_receiving_.Receiving()) {
+      chats_receiving_.Tick(ChatsReceivingWatch::Clock::now()); // its end: within an idle frame's wait (≤ 2 s)
+      SyncChatsReceiving();
+    }
     qr_scan_->Tick();
     avatar_crop_->Tick();
     SdlAppEvents::TickDrop(); // the drop hint's one second
@@ -3322,6 +3419,18 @@ void Application::Shutdown() {
   AppLifecycle::RemoveListener(attentive_listener_);
   AppLifecycle::RemoveListener(remote_notification_listener_);
   remote_notification_listener_ = 0;
+  BackgroundRefresh::SetHandlers({}, {}); // a task still on ends as failed at its expiry
+  PlatformLifecycleEvents::RemoveListener(bg_refresh_background_listener_);
+  bg_refresh_background_listener_ = 0;
+  bg_refresh_.reset();
+  PlatformLifecycleEvents::RemoveListener(receiving_background_listener_);
+  PlatformLifecycleEvents::RemoveListener(receiving_foreground_listener_);
+  PlatformLifecycleEvents::RemoveListener(receiving_active_listener_);
+  InboxArrivals::Instance().RemoveListener(receiving_arrivals_listener_);
+  receiving_background_listener_ = 0;
+  receiving_foreground_listener_ = 0;
+  receiving_active_listener_ = 0;
+  receiving_arrivals_listener_ = 0;
   grace_foreground_listener_ = 0;
   grace_background_listener_ = 0;
   attentive_listener_ = 0;

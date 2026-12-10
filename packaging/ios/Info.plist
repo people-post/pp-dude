@@ -116,6 +116,12 @@
   <string>Used to connect directly with friends on the same Wi-Fi. PP never gets your location.</string>
   <key>NSFaceIDUsageDescription</key>
   <string>PP uses Face ID to unlock your account.</string>
+  <!-- The system's background refresh (BGAppRefreshTask): the same string as BackgroundRefresh::kTaskIdentifier
+       (src/foundation/platform/BackgroundRefresh.h). -->
+  <key>BGTaskSchedulerPermittedIdentifiers</key>
+  <array>
+    <string>pp.inbox.refresh</string>
+  </array>
   <key>UIBackgroundModes</key>
   <array>
     <string>fetch</string>
