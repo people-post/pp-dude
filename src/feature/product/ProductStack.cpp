@@ -164,6 +164,9 @@ void ProductStack::UnregisterDekConsumers(ProfileSecretsEngine& secrets) {
 
 void ProductStack::OnMessagingBuilt() {
   session_mesh_.WireMeshConnectivity(); // the mesh objects read the new orchestrator before the participants build
+  // Every orchestrator is a new delivery host with the poll hold off: the account's hold is put on it again here, not
+  // only when ApplyAccountNetworkGates ran (which may have come before the host existed).
+  ApplyInboxHold();
   for (SessionParticipant* participant : Participants()) {
     participant->OnMessagingBuilt();
   }
@@ -220,8 +223,12 @@ void ProductStack::OnShutdownRequested() {
 void ProductStack::ApplyAccountNetworkGates(const bool registered) {
   session_mesh_.SetMeshAllowed(registered);
   inbox_held_for_account_.store(!registered);
+  ApplyInboxHold();
+}
+
+void ProductStack::ApplyInboxHold() {
   if (MeshDeliveryOrchestrator* delivery = hub_ ? hub_->MeshMessagingOrNull() : nullptr) {
-    delivery->HoldInboxSync(!registered);
+    delivery->HoldInboxSync(inbox_held_for_account_.load());
   }
 }
 

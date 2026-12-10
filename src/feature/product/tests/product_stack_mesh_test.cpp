@@ -10,6 +10,9 @@
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "foundation/platform/PlatformOpenFile.h"
 #include "lib/storage/ProfileAccountFiles.h"
+#include "delivery/RelayClients.h"
+#include "delivery/hub/DeliveryHost.h"
+#include "messaging/hub/MeshDeliveryOrchestrator.h"
 #include "messaging/AttachmentPlatform.h"
 
 #include <algorithm>
@@ -91,6 +94,23 @@ struct DiagLines : logging::Handler {
   }
   std::mutex mu;
   std::vector<std::string> lines;
+};
+
+/** A relay that only counts the polls it gets. */
+class PollCountingRelay final : public IRelayClient {
+public:
+  Roe<void> Send(const RelayEnvelope&) override { return {}; }
+  Roe<RelayPollResult> PollInbox(const std::string&, const std::string&) override {
+    polls_.fetch_add(1);
+    return RelayPollResult{};
+  }
+  Roe<RelayDeleteResult> AckInbox(const std::string&, const std::string&) override { return RelayDeleteResult{}; }
+  Roe<RelayDeleteResult> ClearInbox(const std::string&, const std::string&) override { return RelayDeleteResult{}; }
+  Roe<ChatHistoryResponse> FetchChatHistory(const ChatHistoryRequest&) override { return Error("unused"); }
+  int Polls() const { return polls_.load(); }
+
+private:
+  std::atomic<int> polls_{0};
 };
 
 Contact ContactWithDevice(const std::string& peer_id) {
@@ -378,9 +398,10 @@ TEST_F(ProductStackMeshTest, AFreshProfileOpenedBeforeItsVaultHoldsNoAccountFile
 // registered gets no mesh and its inbox polls held; registering (or a restore / link) releases both, the mesh once.
 TEST_F(ProductStackMeshTest, TheAccountNetworkGatesHoldTheMeshAndTheInboxUntilRegistered) {
   stack_->AddParticipant(first_);
-  stack_->ApplyAccountNetworkGates(false); // before the profile opens, as Bootstrap / a reset does
+  // Before the profile opens, as Bootstrap / a reset does: there is no delivery host yet, and none of the later calls
+  // says it again — the host built by the open must be put under the hold by the stack itself.
+  stack_->ApplyAccountNetworkGates(false);
   OpenUnlocked();
-  stack_->ApplyAccountNetworkGates(false); // at messaging-ready: the identity is not registered
   EXPECT_TRUE(stack_->InboxHeldForAccount());
   ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
   const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
@@ -388,8 +409,20 @@ TEST_F(ProductStackMeshTest, TheAccountNetworkGatesHoldTheMeshAndTheInboxUntilRe
   EXPECT_EQ(stack_->Mesh().Host(), nullptr);
   EXPECT_FALSE(stack_->Hub().IsMeshReady());
 
+  // The hold is on the delivery host built after the gate was applied: a sync polls no relay.
+  MeshDeliveryOrchestrator* messaging = stack_->Hub().MeshMessagingOrNull();
+  ASSERT_NE(messaging, nullptr);
+  auto relay = std::make_shared<PollCountingRelay>();
+  messaging->Delivery().SetRelays(DeliveryHost::Relays{.preferred = relay, .inboxes = {{"test-origin", relay}}});
+  messaging->Delivery().SyncInbox(true);
+  const auto quiet_until = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
+  ASSERT_TRUE(RunUntil([&] { return std::chrono::steady_clock::now() >= quiet_until; }));
+  EXPECT_EQ(relay->Polls(), 0) << "an unregistered identity asks no relay for mail";
+
   stack_->ApplyAccountNetworkGates(true); // a new account registered
   EXPECT_FALSE(stack_->InboxHeldForAccount());
+  messaging->Delivery().SyncInbox(true);
+  ASSERT_TRUE(RunUntil([&] { return relay->Polls() >= 1; })) << "the hold is released on the host itself";
   ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); }));
   const std::vector<std::string> points = log_.Take();
   EXPECT_EQ(std::count(points.begin(), points.end(), "a:services"), 1);

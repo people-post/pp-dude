@@ -195,6 +195,8 @@ private:
   ProductMesh mesh_;
   SessionMesh session_mesh_;
   std::atomic<bool> inbox_held_for_account_{false};
+  /** Puts `inbox_held_for_account_` on the live delivery host, if there is one. */
+  void ApplyInboxHold();
   /** The registered participants (non-owning), in registration order: calls, broadcast, then any added later. */
   mutable std::mutex participants_mu_;
   std::vector<SessionParticipant*> participants_;
