@@ -68,13 +68,16 @@ public:
     nw_browser_set_state_changed_handler(browser_, ^(nw_browser_state_t state, nw_error_t error) {
       self->OnState(state, error);
     });
-    nw_browser_set_browse_results_changed_handler(
-        browser_, ^(nw_browse_result_t, nw_browse_result_t, bool) { self->Finish(LocalNetworkAccess::Granted); });
+    nw_browser_set_browse_results_changed_handler(browser_, ^(nw_browse_result_t, nw_browse_result_t, bool) {
+      self->Finish(LocalNetworkAccess::Granted);
+    });
     nw_browser_start(browser_);
 #if !__has_feature(objc_arc)
     nw_release(descriptor);
 #endif
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, kTickMs * NSEC_PER_MSEC), queue_, ^{ self->Tick(); });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, kTickMs * NSEC_PER_MSEC), queue_, ^{
+      self->Tick();
+    });
   }
 
 private:
@@ -125,7 +128,9 @@ private:
     auto self = shared_from_this();
     dispatch_async(dispatch_get_main_queue(), ^{
       const bool active = [UIApplication sharedApplication].applicationState == UIApplicationStateActive;
-      dispatch_async(self->queue_, ^{ self->OnTick(active); });
+      dispatch_async(self->queue_, ^{
+        self->OnTick(active);
+      });
     });
   }
 
@@ -146,7 +151,9 @@ private:
       return;
     }
     auto self = shared_from_this();
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, kTickMs * NSEC_PER_MSEC), queue_, ^{ self->Tick(); });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, kTickMs * NSEC_PER_MSEC), queue_, ^{
+      self->Tick();
+    });
   }
 
   void Finish(const LocalNetworkAccess result) {
@@ -162,9 +169,10 @@ private:
   }
 
   void Report(const LocalNetworkAccess result) {
-    ProbeLog().info << "Local network access: " << (result == LocalNetworkAccess::Granted  ? "granted"
-                                                    : result == LocalNetworkAccess::Denied ? "denied"
-                                                                                           : "unknown");
+    ProbeLog().info << "Local network access: "
+                    << (result == LocalNetworkAccess::Granted  ? "granted"
+                        : result == LocalNetworkAccess::Denied ? "denied"
+                                                               : "unknown");
     AppRuntime::PostUI([done = std::move(done_), result]() {
       if (done) {
         done(result);

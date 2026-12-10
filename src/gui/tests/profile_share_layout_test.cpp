@@ -75,7 +75,9 @@ protected:
         "<rml><head><style>" + ReadAsset("themes/components.rcss") + ReadAsset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: LatoLatin; font-size: 15dp;\">"
         "<div class=\"shell-layer shell-layer-base shell-layer-compact\" style=\"position: absolute; top: 0; left: 0; "
-        "width: " + std::to_string(width) + "dp; height: " + std::to_string(height) + "dp;\">"
+        "width: " +
+        std::to_string(width) + "dp; height: " + std::to_string(height) +
+        "dp;\">"
         "<div class=\"settings-section settings-section--grouped settings-mock stack\">" +
         LocalizationService::Instance().LocalizeText(block) + "</div></div></body></rml>";
     document = context->LoadDocumentFromMemory(page);
