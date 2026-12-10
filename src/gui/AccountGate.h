@@ -170,6 +170,9 @@ void RequireAccount(std::function<void()> action);
  */
 bool AccountAllows(std::function<void()> again);
 
+/** True when there is no gate installed, or the identity is known to be registered (what an own-profile edit needs). */
+bool AccountRegistered();
+
 /** True only when the identity is known to be not registered (an entry that must not wait while nothing is known). */
 bool AccountKnownMissing();
 

@@ -496,6 +496,9 @@ void SettingsProfileActions::UploadIcon(std::shared_ptr<PickedFileLease> file, s
 }
 
 void SettingsProfileActions::ClearIcon() {
+  if (!AccountRegistered()) {
+    return;
+  }
   if (host_.UiState().profile_icon_uploading) {
     return;
   }

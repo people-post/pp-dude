@@ -531,6 +531,10 @@ TEST(AccountEntryTest, EveryMeEntryThatNeedsTheAccountOpensTheCardAndNothingElse
         "<button id=\"start_new_device_list\" data-event-click=\"start_new_device_list()\">x</button>"
         "<button id=\"register_profile\" data-event-click=\"register_profile()\">x</button>"
         "<button id=\"pick_profile_icon\" data-event-click=\"pick_profile_icon()\">x</button>"
+        "<button id=\"edit_nickname\" data-event-click=\"edit_profile_nickname()\">x</button>"
+        "<button id=\"select_profile\" data-event-click=\"select_section('profile')\">x</button>"
+        "<button id=\"select_appearance\" data-event-click=\"select_section('appearance')\">x</button>"
+        "<p id=\"sel\">{{selected_id}}</p>"
         "</div></body></rml>");
     ASSERT_NE(document, nullptr);
     document->Show();
@@ -563,6 +567,45 @@ TEST(AccountEntryTest, EveryMeEntryThatNeedsTheAccountOpensTheCardAndNothingElse
       EXPECT_FALSE(installed.gate.HasPendingAction()) << id;
       installed.gate.CloseCard();
     }
+    const auto selected = [&]() { return std::string(document->GetElementById("sel")->GetInnerRML().c_str()); };
+    // The own profile page (its name, photo, QR and ID) is an account's: the card, and the page is not shown.
+    settings.RefreshLocalizedChrome(); // builds the section list
+    settings.OnNavTabActivated();
+    click("select_profile");
+    EXPECT_TRUE(installed.sheet_up) << "the profile row opens the card";
+    EXPECT_FALSE(installed.gate.HasPendingAction());
+    EXPECT_EQ(selected(), "") << "the profile section is not shown";
+    installed.gate.CloseCard();
+    settings.OpenSection("profile"); // from elsewhere in the app (the Me tab is not showing: it opens a turn later)
+    AppRuntime::RunUITasks();
+    EXPECT_TRUE(installed.sheet_up);
+    EXPECT_EQ(selected(), "");
+    installed.gate.CloseCard();
+    // A name or photo edit refuses in code, page or no page.
+    bool nickname_saved = false;
+    commands.save_profile_nickname = [&](const std::string&) -> Roe<void> {
+      nickname_saved = true;
+      return {};
+    };
+    settings.BindCommands(commands);
+    click("edit_nickname");
+    EXPECT_TRUE(installed.sheet_up) << "editing the name asks for the account first";
+    installed.gate.CloseCard();
+    settings.OnMeSurfaceClosed();
+    EXPECT_FALSE(nickname_saved);
+    // A purely local section stays reachable without an account.
+    click("select_appearance");
+    EXPECT_FALSE(installed.sheet_up);
+    EXPECT_EQ(selected(), "appearance");
+    // Registered (the flow that lands a new user on Me -> Profile): the page opens as before.
+    installed.registered = true;
+    installed.gate.Refresh();
+    settings.OnNavTabActivated();
+    click("select_profile");
+    EXPECT_FALSE(installed.sheet_up);
+    EXPECT_EQ(selected(), "profile");
+    installed.registered = false;
+    installed.gate.Refresh();
     EXPECT_EQ(cameras, 0) << "linking a device opened no camera";
     EXPECT_EQ(phrases, 0) << "no recovery phrase was read";
     document->Close();

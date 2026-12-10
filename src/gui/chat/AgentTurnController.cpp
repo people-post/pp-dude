@@ -1671,6 +1671,7 @@ void AgentTurnController::EnsureBriefGuestLlmKey() {
 void AgentTurnController::OnBriefKeyMintEnded(const BriefKeyMintEnd& end) {
   switch (end.outcome) {
     case BriefKeyMintOutcome::Stored:
+      log().info << "Brief guest key mint: stored"; // the guest-key state in the log; no key, no id
       had_backend_success_ = true;
       brief_guest_mint_user_hint_.clear();
       return; // after_identity_changed reloads the agent and refreshes the banner
@@ -1692,15 +1693,18 @@ void AgentTurnController::OnBriefKeyMintEnded(const BriefKeyMintEnd& end) {
           return;
         }
       }
+      log().info << "Brief guest key mint: failed, the banner says so";
       brief_guest_mint_user_hint_ = end.error ? AppError::Display(*end.error) : std::string();
       if (brief_guest_mint_user_hint_.empty()) {
         brief_guest_mint_user_hint_ = Tr("chat.hint.brief_unavailable_temp");
       }
       break;
     case BriefKeyMintOutcome::SaveFailed:
+      log().info << "Brief guest key mint: minted, not stored";
       brief_guest_mint_user_hint_ = Tr("chat.hint.brief_key_save_failed");
       break;
     case BriefKeyMintOutcome::Discarded:
+      log().info << "Brief guest key mint: discarded";
       brief_guest_mint_attempted_ = false; // nothing was written: the next session mints again
       return;
   }

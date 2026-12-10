@@ -5,6 +5,7 @@
 // Support", which (like the privacy card's "?") reopens the sheet on the PP 客服 chat (the settings "?"'s mode, tested
 // on the real page in ask_ai_support_render_test.cpp); the privacy card shows once. An answer with no chat to go in is
 // never stored in the open chat.
+#include "gui/AccountGate.h"
 #include "gui/chat/AskAiPanel.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/SettingsController.h"
@@ -573,6 +574,41 @@ TEST_F(AskAiPanelTest, TheQuestionMarkClosesTheSheetAndAsksSupportOnceWithoutMar
   panel_host_.AskAiCloseSheet(0);
   ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
   EXPECT_TRUE(panel_.View().show_intro) << "only \"Got it\" marks it seen";
+}
+
+// PP Support is a person at the relay (401 sender_key_required for a sender it does not know): with no account every
+// way in opens the card, and nothing is asked, stored or sent.
+TEST_F(AskAiPanelTest, WithNoAccountEveryWayToPPSupportOpensTheCardAndSendsNothing) {
+  ProfileIdentityView view;
+  view.ready = true;
+  view.registered = "no";
+  bool card_up = false;
+  AccountGate gate;
+  AccountGatePorts ports;
+  ports.load_identity = [&view]() { return view; };
+  ports.mount_sheet = [&card_up](const std::string& body) { card_up = !body.empty(); };
+  gate.BindPorts(std::move(ports));
+  gate.Refresh();
+  AccountGate::Install(&gate);
+
+  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  panel_.AskSupportOwnAi(); // the intro card's "?"
+  EXPECT_TRUE(card_up);
+  EXPECT_TRUE(panel_host_.support.empty()) << "nothing sent to PP Support";
+  gate.CloseCard();
+  EXPECT_TRUE(panel_.OpenSupport("how?")) << "a setting's \"?\": handled by the card";
+  EXPECT_TRUE(card_up);
+  EXPECT_TRUE(panel_host_.support.empty());
+  EXPECT_FALSE(gate.HasPendingAction()) << "nothing is replayed after a registration";
+
+  view.registered = "yes"; // registered: as before
+  gate.Refresh();
+  gate.CloseCard();
+  panel_host_.closes = 0;
+  ASSERT_TRUE(panel_.OpenSupport("how?"));
+  EXPECT_FALSE(card_up);
+  EXPECT_TRUE(panel_.View().support);
+  AccountGate::Install(nullptr);
 }
 
 std::string ReadSource(const std::string& relative); // below

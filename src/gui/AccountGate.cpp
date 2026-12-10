@@ -294,6 +294,11 @@ bool AccountAllows(std::function<void()> again) {
   return false;
 }
 
+bool AccountRegistered() {
+  const AccountGate* gate = AccountGate::Installed();
+  return gate == nullptr || gate->State() == AccountState::Registered;
+}
+
 bool AccountKnownMissing() {
   const AccountGate* gate = AccountGate::Installed();
   return gate != nullptr && gate->State() == AccountState::Unregistered;

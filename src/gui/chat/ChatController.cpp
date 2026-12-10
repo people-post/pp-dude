@@ -9584,6 +9584,10 @@ Roe<std::string> ChatController::AskAiEnsureSupport() {
 }
 
 Roe<void> ChatController::AskAiSendToSupport(const std::string& thread_id, const std::string& text) {
+  if (!AccountRegistered()) {
+    // The relay refuses a sender it does not know (401 sender_key_required): say so here, before anything is stored.
+    return Error("An account is needed to reach PP Support").WithUser(Tr("account.choice.message"));
+  }
   if (!messaging_ready_ || !facade_ || thread_id.empty()) {
     return Error("Messaging is not ready").WithUser(Tr("ask_ai.support.try_later"));
   }

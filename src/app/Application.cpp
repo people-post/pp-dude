@@ -1556,7 +1556,16 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
   };
   // The PP 客服 chat, found or made, not opened: the page under it stays (the settings "?" panel shows it there).
+  // PP Support is a person at the relay: nothing is sent, no support thread is made, without an account. The card opens
+  // (nothing waits); unknown state waits, as everywhere.
+  const auto needs_account = []() {
+    AccountGate* gate = AccountGate::Installed();
+    return gate != nullptr && gate->OfferCardIfNoAccount();
+  };
   const auto ensure_support_thread = [this, &facade]() -> Roe<std::string> {
+    if (!AccountRegistered()) {
+      return Error("An account is needed to reach PP Support"); // every entry asks for the card first
+    }
     if (auto configured = CheckSupportConfigured(support_discovery_); !configured) {
       return configured.error();
     }
@@ -1618,8 +1627,11 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
     return thread->id;
   };
-  settings_commands.open_support_chat = [this, &facade,
-                                         ensure_support_thread](const std::string& prefilled_text) -> Roe<void> {
+  settings_commands.open_support_chat = [this, &facade, ensure_support_thread,
+                                         needs_account](const std::string& prefilled_text) -> Roe<void> {
+    if (needs_account()) {
+      return {};
+    }
     auto thread_id = ensure_support_thread();
     if (!thread_id) {
       return thread_id.error();
@@ -1641,8 +1653,11 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
     return {};
   };
-  settings_commands.ask_support =
-      [this, open = settings_commands.open_support_chat](const std::string& question) -> Roe<void> {
+  settings_commands.ask_support = [this, open = settings_commands.open_support_chat,
+                                   needs_account](const std::string& question) -> Roe<void> {
+    if (needs_account()) {
+      return {}; // the card is up; nothing is typed into whatever chat is open
+    }
     if (auto opened = open({}); !opened) {
       return opened;
     }
@@ -1651,7 +1666,10 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
     return {};
   };
-  settings_commands.ask_support_panel = [this](const std::string& question) {
+  settings_commands.ask_support_panel = [this, needs_account](const std::string& question) {
+    if (needs_account()) {
+      return true; // handled: the card
+    }
     return chat_ && chat_->AskSupportPanel(question);
   };
   if (chat_) {
@@ -1689,8 +1707,13 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   settings_commands.storage = MakeStorageManagerPorts(facade, [this]() { return store_.Snapshot().profile_data_dir; });
   // Copy ports before BindCommands moves the command bag.
   SettingsToolPorts settings_tool_ports = SettingsToolPortsFromCommands(settings_commands);
-  settings_tool_ports.open_support_chat = [open = settings_commands.open_support_chat]() {
-    return RunOnUiAndWait([open]() { return open({}); });
+  settings_tool_ports.open_support_chat = [open = settings_commands.open_support_chat, needs_account]() {
+    return RunOnUiAndWait([open, needs_account]() -> Roe<void> {
+      if (needs_account()) {
+        return Error("An account is needed to reach PP Support"); // the card is up for the person
+      }
+      return open({});
+    });
   };
   settings_->BindCommands(std::move(settings_commands));
   // SettingsController is constructed before locale catalogs load; rebuild Tr()-backed

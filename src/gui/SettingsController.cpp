@@ -1,4 +1,5 @@
 #include <stdexcept>
+#include "gui/AccountGate.h"
 #include "gui/SettingsController.h"
 #include "gui/QrDisplay.h"
 
@@ -1425,6 +1426,10 @@ bool SettingsController::FlushSection(const std::string& section_id, bool show_t
     return true;
   }
 
+  if (section_id == "profile" && !AccountRegistered()) {
+    dirty_sections_.erase(section_id);
+    return false; // no account: the name is not edited (the page is not reachable either)
+  }
   log().info << "FlushSection(" << section_id << ")";
 
   PullBindingsToUiState();
@@ -1485,6 +1490,9 @@ void SettingsController::CommitProfileNickname(bool show_toast) {
 }
 
 void SettingsController::EditProfileNickname() {
+  if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->OfferCardIfNoAccount()) {
+    return; // no account: the card (nothing waits)
+  }
   if (!shell_feedback_.show_prompt) {
     return;
   }
@@ -1588,6 +1596,15 @@ void SettingsController::PerformResetSection(const std::string& section_id) {
 
 void SettingsController::OnSelectSection(const std::string& section_id) {
   log().info << "OnSelectSection(" << section_id << ")";
+  // The own profile (its name, its photo, its QR code and ID) belongs to an account: with none the card opens instead,
+  // and while the state is not known nothing opens. Every way in (the Me header, the list row, OpenSection, the wide
+  // pane's selection) comes through here.
+  if (section_id == "profile") {
+    if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->State() != AccountState::Registered) {
+      gate->OfferCardIfNoAccount();
+      return;
+    }
+  }
   if (section_id == "devices") {
     security_actions_.RefreshLinkCanScan(); // the first camera enumeration: only where the link page can show
   }

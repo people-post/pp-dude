@@ -1,3 +1,4 @@
+#include "gui/AccountGate.h"
 #include "gui/chat/AskAiPanel.h"
 
 #include "foundation/i18n/LocalizationService.h"
@@ -362,6 +363,10 @@ bool AskAiPanel::OpenAndAsk(const AskAiEntry entry, const std::string& question)
 bool AskAiPanel::OpenSupport(const std::string& question) {
   if (!host_.AskAiCompact()) {
     return false;
+  }
+  // PP Support answers an account: with none the card opens and nothing is asked or made.
+  if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->OfferCardIfNoAccount()) {
+    return true;
   }
   if (!Show(AskAiEntry::SettingHelp, /*support=*/true)) {
     return false;
