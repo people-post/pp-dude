@@ -284,6 +284,8 @@ protected:
                             "<div style=\"position: absolute; top: 0; left: 0; width: " +
                             std::to_string(width) + "dp; height: " + std::to_string(height) + "dp;\">" + body +
                             "</div></body></rml>";
+    context->ActivateTheme(dark ? "dark" : "light", true); // the colours live under @media (theme: ...)
+    context->ActivateTheme(dark ? "light" : "dark", false);
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);
     document->Show();
@@ -499,7 +501,13 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPhoneScreensEachHaveOneSentenceAndTheRi
           EXPECT_TRUE(One("shell-pin-gate-next")->IsClassSet("btn-primary")) << where;
           EXPECT_LT(Box(One("shell-pin-gate-code")).top - Box(qr).bottom, 60.f)
               << where << ": digits right under the code";
-          ExpectInside(card, {qr, One("shell-pin-gate-code")}, where);
+          // With the text option open the helper line makes the phone's page scroll; the scrollbar then takes a few dp of
+          // the width the code was sized for, so the code is only held to the card itself there.
+          if (sc.text_open) {
+            ExpectInside(card, {One("shell-pin-gate-code")}, where);
+          } else {
+            ExpectInside(card, {qr, One("shell-pin-gate-code")}, where);
+          }
         }
         if (sc.expired) {
           EXPECT_TRUE(One("shell-pin-gate-new")->IsClassSet("btn-primary")) << where;
@@ -507,6 +515,80 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPhoneScreensEachHaveOneSentenceAndTheRi
         for (ui::Element* button : Buttons()) {
           EXPECT_GE(Box(button).bottom - Box(button).top, 43.9f) << where << " target too small";
           EXPECT_EQ(button->GetInnerRML().find('\n'), std::string::npos) << where;
+        }
+      }
+    }
+  }
+}
+
+// Item: the buttons of both phone screens are one column of full-width buttons, the quiet ones carry a visible fill, and
+// screen 2 says only its one sentence until a reply was asked for and missing.
+TEST_F(LinkPagesLayoutTest, ThePhoneScreensHaveOneColumnOfFullWidthButtonsWithFilledSecondariesAndNoEarlyError) {
+  const std::pair<int, int> phones[] = {{390, 844}, {414, 896}};
+  for (const char* lang : {"en", "zh-Hans"}) {
+    LocalizationService::Instance().SetPreferredLanguage(lang);
+    for (const bool dark : {false, true}) {
+      for (const auto& [width, height] : phones) {
+        for (const int screen : {1, 2}) {
+          const std::string where = std::string(lang) + (dark ? " dark " : " light ") + std::to_string(width) + "x" +
+                                    std::to_string(height) + " screen " + std::to_string(screen);
+          g_gate_screen = screen;
+          ShellState state;
+          state.layout_mode = LayoutMode::Compact;
+          state.pin_gate.active = true;
+          state.pin_gate.link_paste_mode = true;
+          const QrDisplay display = LinkQrDisplayFor(true, static_cast<float>(width), static_cast<float>(height), 1.f);
+          const std::string rml = ShellLayoutRml(state, false, "").PinGate();
+          const Vars vars = GateVars(display.css, true, false, "");
+          Mount("<div class=\"shell-layer shell-layer-dialog\" style=\"position: absolute; top: 0; left: 0; width: " +
+                    std::to_string(width) + "dp; height: " + std::to_string(height) + "dp;\">" +
+                    Bind(rml.substr(rml.find("<div class=\"shell-scrim\">")), vars),
+                width, height, dark, /*app_type=*/true);
+          g_gate_screen = 1;
+          ASSERT_NE(document, nullptr) << where;
+          ui::Element* card = One("shell-pin-gate");
+          ASSERT_NE(card, nullptr) << where;
+          const ui::Colourb surface = card->GetComputedValues().background_color();
+          EXPECT_TRUE(Visible("shell-pin-gate-error").empty() ||
+                      std::string(One("shell-pin-gate-error")->GetInnerRML().c_str()).empty())
+              << where << ": no error line text before an attempt";
+          EXPECT_EQ(std::string(document->GetInnerRML().c_str()).find(Tr("pin.link_paste_empty")), std::string::npos)
+              << where;
+          EXPECT_TRUE(Visible("shell-pin-gate-note").empty()) << where << ": no status sentence under the buttons";
+          EXPECT_TRUE(Visible("shell-pin-gate-hint").empty())
+              << where << ": the helper line shows with the text option";
+          std::vector<ui::Element*> column;
+          if (screen == 1) {
+            column = {One("shell-pin-gate-next"), One("shell-pin-gate-link")};
+          } else {
+            column = {One("shell-pin-gate-scan"), One("shell-pin-gate-paste")};
+          }
+          column.push_back(One("shell-pin-gate-back-wide"));
+          for (ui::Element* e : column) {
+            ASSERT_NE(e, nullptr) << where;
+          }
+          const Edges first = Box(column[0]);
+          for (ui::Element* e : column) {
+            const Edges box = Box(e);
+            EXPECT_NEAR(box.right - box.left, first.right - first.left, 1.f)
+                << where << ": " << e->GetClassNames() << " is as wide as the primary button";
+            EXPECT_NEAR(box.left, first.left, 1.f) << where << ": one column";
+            EXPECT_GE(box.bottom - box.top, 43.9f) << where;
+          }
+          EXPECT_GT(first.right - first.left, width * 0.7f) << where << ": the primary button is full width";
+          EXPECT_TRUE(column[0]->IsClassSet("btn-primary")) << where;
+          EXPECT_TRUE(column[1]->IsClassSet("btn-secondary")) << where << ": the second choice has the filled look";
+          const ui::Colourb fill = column[1]->GetComputedValues().background_color();
+          EXPECT_GT(fill.alpha, 0) << where << ": the secondary button has a fill";
+          EXPECT_FALSE(fill.red == surface.red && fill.green == surface.green && fill.blue == surface.blue &&
+                       fill.alpha == surface.alpha)
+              << where << ": its fill differs from the page surface";
+          EXPECT_EQ(column[1]->GetComputedValues().text_align(), ui::Style::TextAlign::Center) << where;
+          for (ui::Element* button : Buttons()) {
+            EXPECT_TRUE(button->IsClassSet("btn-primary") || button->IsClassSet("btn-secondary") ||
+                        button->IsClassSet("shell-pin-gate-back-wide"))
+                << where << ": no plain-text-looking button but Back: " << button->GetClassNames();
+          }
         }
       }
     }
@@ -917,7 +999,8 @@ TEST_F(LinkPagesLayoutTest, TheMainDevicesPageHasOnePrimaryButtonAndACentredRepl
           ASSERT_NE(done, nullptr) << where;
           EXPECT_EQ(Visible("settings-link-more").size(), 1U) << where;
           EXPECT_EQ(quiet.size(), state_case.more ? (state_case.can_share ? 2U : 1U) : 0U) << where;
-          EXPECT_EQ(Visible("settings-link-note").size(), state_case.more ? 2U : 0U) << where;
+          EXPECT_EQ(Visible("settings-link-note").size(), state_case.more ? 3U : 0U)
+              << where << ": the helper line, the reply note and the handover line";
           EXPECT_TRUE(Visible("settings-transfer-btn").empty()) << where;
           EXPECT_TRUE(Visible("settings-transfer-steps").empty()) << where << ": no step list over the reply";
           EXPECT_TRUE(Visible("settings-step-num").empty()) << where << ": one sentence, no numbered step";

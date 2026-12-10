@@ -48,6 +48,7 @@
         <button class="btn btn-ghost settings-link-btn" type="button" data-if="link_can_share"
                 data-event-click="send_link_reply()">{{i18n:settings.security.link_device.send_reply}}</button>
       </div>
+      <p class="text muted settings-link-note">{{i18n:pin.link_send_text_hint}}</p>
       <p class="settings-copied-sub">{{move_valid_label}}</p>
       <p class="text muted settings-link-note">{{i18n:settings.security.link_device.reply_note}}</p>
       <p class="text muted settings-link-note">{{i18n:settings.security.link_device.handover_after}}</p>

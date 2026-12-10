@@ -66,7 +66,7 @@ inline constexpr int kLinkComputerQrMaxDp = 320;
 /** The right column's least width (the steps and the Paste / Scan row). */
 inline constexpr int kLinkComputerRightMinDp = 340;
 /** Height, in dp, kept for everything but the code: two columns (title, Copy, footer, padding), one column (all that). */
-inline constexpr int kLinkComputerReservedTwoColumnsHeightDp = 190;
+inline constexpr int kLinkComputerReservedTwoColumnsHeightDp = 236;
 inline constexpr int kLinkComputerReservedOneColumnHeightDp = 490;
 /** Two columns need at least this much window height (the right column's own height, measured by the layout test). */
 inline constexpr int kLinkComputerTwoColumnsMinHeightDp = 470;

@@ -1071,6 +1071,9 @@ void PinGateController::OnUseSavedCopy() {
       pin_state_.error = "";
       saved_copy_ = std::move(*text);
       pin_state_.saved_copy_name = name.c_str();
+      if (shell_pin_gate_.show_toast) {
+        shell_pin_gate_.show_toast(Tr("pin.phrase_saved_copy_selected", {{"name", name}}));
+      }
     }
     ApplyPinGate();
     DirtyPinFields();

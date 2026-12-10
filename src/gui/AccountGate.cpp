@@ -68,6 +68,7 @@ bool AccountGate::RegisterModel(ui::Context* context) {
   }
   return DataModelHost::Instance().Register(context, "account", [this](ui::DataModelConstructor& ctor) {
     ctor.Bind("view", &page_view_);
+    ctor.Bind("busy", &busy_);
     ctor.BindEventCallback("account_new", &AccountGate::NewCallback);
     ctor.BindEventCallback("account_have", &AccountGate::HaveCallback);
     ctor.BindEventCallback("account_retry", &AccountGate::RetryCallback);
@@ -154,6 +155,9 @@ bool AccountGate::OfferCardIfNoAccount() {
 }
 
 void AccountGate::CloseCard() {
+  if (busy_) {
+    return; // the reset is under way: the card stays until it is done
+  }
   const std::function<void()> dropped = std::exchange(pending_, nullptr); // destroyed at the end of this call
   ShowSheet(false);
 }
@@ -181,6 +185,9 @@ void AccountGate::ShowSheet(const bool shown) {
 }
 
 bool AccountGate::OnNewAccount() {
+  if (busy_) {
+    return false;
+  }
   if (state_ != AccountState::Unregistered) {
     GateLog().warning << "New account refused: " << StateName(state_);
     return false;
@@ -196,6 +203,9 @@ bool AccountGate::OnNewAccount() {
 }
 
 bool AccountGate::OnHaveAccount() {
+  if (busy_) {
+    return false; // a second tap while the first one's reset is under way
+  }
   if (state_ != AccountState::Unregistered) {
     GateLog().warning << "Restore refused: " << StateName(state_);
     return false;
@@ -203,11 +213,31 @@ bool AccountGate::OnHaveAccount() {
   CloseCard(); // this device is reset: nothing of it waits
   const bool pristine = ports_.profile_pristine && ports_.profile_pristine();
   if (pristine || !ports_.confirm_wipe) {
-    StartRestore();
+    BeginRestore();
     return true;
   }
-  ports_.confirm_wipe([this]() { StartRestore(); });
+  ports_.confirm_wipe([this]() { BeginRestore(); });
   return true;
+}
+
+void AccountGate::BeginRestore() {
+  if (state_ != AccountState::Unregistered || busy_) {
+    return; // registered meanwhile (another path): nothing is wiped
+  }
+  busy_ = true;
+  DataModelHost::Instance().Dirty("account", "busy");
+  ShowSheet(true); // "One moment…" at once, over whatever page the card came from
+  auto reset = [this]() {
+    StartRestore();
+    busy_ = false;
+    DataModelHost::Instance().Dirty("account", "busy");
+    ShowSheet(false);
+  };
+  if (ports_.run_after_frame) {
+    ports_.run_after_frame(std::move(reset)); // the busy state is drawn before the reset blocks
+  } else {
+    reset();
+  }
 }
 
 void AccountGate::StartRestore() {

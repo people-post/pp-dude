@@ -260,9 +260,12 @@ TEST_F(PinGateControllerTest, ASavedCopyPickedOnThePhrasePageRidesWithTheWords) 
   EXPECT_FALSE(std::string(shown_.error.c_str()).empty());
   EXPECT_TRUE(std::string(shown_.saved_copy_name.c_str()).empty());
 
+  EXPECT_TRUE(toasts_.empty()) << "an unreadable file is an error on the page, not a pill";
   pick_text_ = "{\"format\":\"pp-browser-account-locker-file-v1\"}";
   controller_.OnUseSavedCopy();
   EXPECT_EQ(std::string(shown_.saved_copy_name.c_str()), pick_name_);
+  ASSERT_EQ(toasts_.size(), 1u) << "the pick is said once, on the pill";
+  EXPECT_EQ(toasts_.front(), Tr("pin.phrase_saved_copy_selected", {{"name", pick_name_}}));
   EXPECT_TRUE(std::string(shown_.error.c_str()).empty());
   EXPECT_EQ(std::string(shown_.phrase_cells.at(0).text.c_str()), "abandon") << "the words typed so far stay";
 

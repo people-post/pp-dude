@@ -2219,6 +2219,11 @@ void Application::WireAccountGate(ConversationsFacade& facade) {
   ports.after_registered = [this]() { AfterRegistration(); };
   ports.open_profile = [this]() { settings_->OpenSection("profile"); };
   ports.run_soon = [](std::function<void()> fn) { AppRuntime::PostUI(std::move(fn)); };
+  // The UI tasks of a turn all run before its frame: a short timer hop lets the busy state be drawn first.
+  ports.run_after_frame = [](std::function<void()> fn) {
+    AppRuntime::ScheduleCoordinatorOneShot(std::chrono::milliseconds(60),
+                                           [fn = std::move(fn)]() mutable { AppRuntime::PostUI(std::move(fn)); });
+  };
   ports.on_state_changed = [this](const AccountState state) {
     if (chat_) {
       chat_->SetAccountRegistered(state == AccountState::Registered);

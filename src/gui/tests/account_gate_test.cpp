@@ -75,6 +75,13 @@ protected:
     };
     ports.reset_failed = [this](const Error&) { ++reset_failures_; };
     ports.retry_storage = [this]() { ++retries_; };
+    ports.run_after_frame = [this](std::function<void()> fn) {
+      if (defer_) {
+        deferred_ = std::move(fn);
+      } else {
+        fn();
+      }
+    };
     ports.after_registered = [this]() { order_.push_back("network"); };
     ports.open_profile = [this]() { order_.push_back("profile"); };
     ports.on_state_changed = [this](const AccountState state) { states_.push_back(state); };
@@ -89,6 +96,8 @@ protected:
   bool unlock_in_progress_ = false;
   bool pristine_ = false;
   bool reset_fails_ = false;
+  bool defer_ = false;
+  std::function<void()> deferred_;
   bool restore_requested_during_reset_ = false;
   std::vector<std::string> sheets_;
   int name_pages_ = 0;
@@ -274,6 +283,60 @@ TEST_F(AccountGateTest, HaveAccountOnAPristineProfileGoesStraightOn) {
   ASSERT_TRUE(gate_.OnHaveAccount());
   EXPECT_EQ(confirms_, 0);
   EXPECT_EQ(resets_, 1);
+}
+
+// The reset blocks for a few seconds: the busy state is set (and the sheet up) at once, the reset has not run yet, a
+// second tap is ignored; once the deferred task ran, the reset ran exactly once and the busy state is gone.
+TEST_F(AccountGateTest, HaveAccountShowsBusyAtOnceAndRunsTheResetAfterTheFrame) {
+  pristine_ = true;
+  defer_ = true;
+  identity_ = View(true, false);
+  gate_.Refresh();
+  ASSERT_TRUE(gate_.OnHaveAccount());
+  EXPECT_TRUE(gate_.Busy());
+  EXPECT_EQ(resets_, 0) << "the reset waits for the next frame";
+  EXPECT_TRUE(SheetUp()) << "the busy card is on screen";
+  EXPECT_FALSE(gate_.OnHaveAccount()) << "a second tap while busy does nothing";
+  EXPECT_FALSE(gate_.OnNewAccount());
+  gate_.CloseCard();
+  EXPECT_TRUE(SheetUp()) << "the card cannot be closed under the reset";
+  ASSERT_TRUE(deferred_);
+  deferred_();
+  EXPECT_EQ(resets_, 1);
+  EXPECT_FALSE(gate_.Busy());
+  EXPECT_FALSE(SheetUp());
+  EXPECT_TRUE(gate_.RestoreRequested());
+}
+
+// With something to lose: the busy state starts at Continue, not at the first tap (the question comes first).
+TEST_F(AccountGateTest, HaveAccountWithDataShowsBusyAtContinue) {
+  defer_ = true;
+  identity_ = View(true, false);
+  gate_.Refresh();
+  ASSERT_TRUE(gate_.OnHaveAccount());
+  EXPECT_FALSE(gate_.Busy());
+  ASSERT_TRUE(confirm_continue_);
+  confirm_continue_();
+  EXPECT_TRUE(gate_.Busy());
+  EXPECT_EQ(resets_, 0);
+  deferred_();
+  EXPECT_EQ(resets_, 1);
+  EXPECT_FALSE(gate_.Busy());
+}
+
+// The reset failed: the busy state ends with it, the failure is said, the card can be used again.
+TEST_F(AccountGateTest, AFailedResetEndsTheBusyState) {
+  pristine_ = true;
+  defer_ = true;
+  reset_fails_ = true;
+  identity_ = View(true, false);
+  gate_.Refresh();
+  ASSERT_TRUE(gate_.OnHaveAccount());
+  deferred_();
+  EXPECT_FALSE(gate_.Busy());
+  EXPECT_EQ(reset_failures_, 1);
+  defer_ = false;
+  EXPECT_TRUE(gate_.OnHaveAccount()) << "tapping again works";
 }
 
 // The reset failed: the flag goes with it, the failure is said, the app stays; a later reset (Settings) by a registered

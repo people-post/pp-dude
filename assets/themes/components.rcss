@@ -8588,6 +8588,14 @@ input.checkbox {
   margin-top: 12dp;
 }
 
+/* One short line of guidance under "Copy as text" (not a result: results are the pill). */
+.shell-pin-gate-hint {
+  margin: 8dp 0 0 0;
+  font-size: 13dp;
+  line-height: 18dp;
+  text-align: center;
+}
+
 /* The link page (M027): the new device's offer, a dense QR code (version 29) the main device's camera reads from this
    screen, so as large as the page allows (the shell binds its side, QrDisplay.h LinkQrDisplayFor); dark on white
    whatever the theme. The card widens for it: on a desktop to 560dp, on a phone to the whole screen, and scrolls when
@@ -8626,17 +8634,41 @@ input.checkbox {
   max-height: 100%;
   transform: none;
   border-radius: 0;
-  padding: 44dp 14dp 16dp 14dp;
+  /* The shell's own top inset (the status bar / notch) already sits above this page: no second band of its own. */
+  padding: 8dp 14dp 16dp 14dp;
   display: flex;
   flex-direction: column;
 }
 
-.shell-pin-gate--page .shell-dialog-title {
+/* The head: Back at the top left (as on the app's other full pages), the title centred in the same 44dp row, 12dp above
+   the cells. */
+.shell-pin-gate-page-head {
+  position: relative;
   flex-shrink: 0;
   width: 100%;
   max-width: 520dp;
-  margin: 0 auto 8dp auto;
+  height: 44dp;
+  margin: 0 auto 12dp auto;
+}
+
+.shell-pin-gate-page-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: auto;
+  min-width: 44dp;
+  height: 44dp;
+  padding: 0 10dp;
+  margin: 0;
+}
+
+.shell-pin-gate--page .shell-dialog-title {
+  width: 100%;
+  margin: 0;
+  padding: 0 80dp;
+  line-height: 44dp;
   text-align: center;
+  box-sizing: border-box;
 }
 
 .shell-pin-gate-page-scroll {
@@ -8670,16 +8702,47 @@ input.checkbox {
   margin: 8dp auto 0 auto;
 }
 
+/* Continue alone: the full-width primary button. */
+.shell-pin-gate--page .shell-dialog-actions .btn {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 50dp;
+  line-height: 50dp;
+}
+
 .phrase-card {
   border-width: 1dp;
   border-color: transparent;
 }
 
+/* The input fills the card (its box is centred in it); the text starts at the card's own left padding, like the word on
+   the page that shows the phrase, and below the small number in the corner (16dp of top room), so the cursor and the
+   typed word never sit on the number. */
 .phrase-input {
   height: 100%;
-  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  padding: 16dp 0 3dp 0;
   border-width: 0;
   background-color: transparent;
+}
+
+/* The number's own box is just its 11dp line, so the input's text area starts right under it. */
+.phrase-card .recovery-num {
+  top: 4dp;
+  height: 12dp;
+  line-height: 12dp;
+}
+
+/* The narrow-phone card padding (10dp on top) is for the display page's centred word; the input has its own room. */
+.recovery-grid .phrase-card {
+  padding: 0 8dp;
+}
+
+@media (max-width: 359dp) {
+  .recovery-grid .phrase-card {
+    padding: 0 5dp;
+  }
 }
 
 .shell-pin-gate--link .shell-dialog-title,
@@ -9058,6 +9121,16 @@ input.checkbox {
 
 .shell-pin-key-icon {
   margin-top: 22dp;
+}
+
+/* Back on the phone's link pages: a full-width quiet button under the others, in their column. */
+.shell-pin-gate-back-wide {
+  flex: 1 1 0;
+  display: block;
+  width: 100%;
+  min-height: 44dp;
+  margin-top: 4dp;
+  text-align: center;
 }
 
 .shell-pin-gate-link {
@@ -9453,6 +9526,19 @@ input.checkbox {
   flex-direction: column;
   align-items: center;
   padding: 48dp 16dp;
+}
+
+/* "One moment…" while the reset for a restore runs (AccountGate::Busy): the spinner and a line, centred. */
+.account-choice-busy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24dp 16dp;
+  gap: 12dp;
+}
+
+.account-choice-busy-text {
+  text-align: center;
 }
 
 .account-choice-spinner {

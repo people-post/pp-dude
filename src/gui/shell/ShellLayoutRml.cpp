@@ -599,7 +599,12 @@ std::string ShellLayoutRml::PhrasePage() const {
   std::ostringstream out;
   out << "<div class=\"shell-layer shell-layer-dialog shell-pin-gate-layer--page\" data-model=\"window\">";
   out << "<div class=\"shell-dialog shell-pin-gate shell-pin-gate--page\">";
+  // The page's head, like the app's other full pages: Back at the top left, the title centred beside it.
+  out << "<div class=\"shell-pin-gate-page-head\">";
+  out << "<button class=\"btn btn-ghost shell-pin-gate-page-back\" data-event-click=\"pin_gate_cancel()\">"
+      << Tr("common.back") << "</button>";
   out << "<h2 class=\"heading-2 shell-dialog-title\">{{pin_gate_title}}</h2>";
+  out << "</div>";
   out << "<div class=\"shell-pin-gate-page-scroll\">";
   out << "<div class=\"recovery-grid phrase-grid\">";
   out << "<div data-for=\"cell : pin_gate_phrase_cells\" class=\"recovery-cell\">";
@@ -613,14 +618,14 @@ std::string ShellLayoutRml::PhrasePage() const {
   out << "<p class=\"text shell-pin-gate-error\">{{pin_gate_error}}</p>";
   out << "<button class=\"btn btn-secondary shell-pin-gate-paste\" data-event-click=\"pin_gate_paste()\">"
       << Tr("pin.paste_button") << "</button>";
-  out << "<p class=\"text muted shell-pin-gate-note\" data-if=\"pin_gate_saved_copy_name != ''\">"
-      << Tr("pin.phrase_saved_copy") << " {{pin_gate_saved_copy_name}}</p>";
-  out << "<button class=\"btn btn-ghost shell-pin-gate-copy\" data-event-click=\"pin_gate_use_saved_copy()\">"
-      << Tr("pin.phrase_use_saved_copy") << "</button>";
+  // The picked file is said once on the pill; the button itself then carries its name, so the page still shows that a
+  // saved copy is attached.
+  out << "<button class=\"btn btn-secondary shell-pin-gate-copy\" data-event-click=\"pin_gate_use_saved_copy()\">"
+      << "<span data-if=\"pin_gate_saved_copy_name == ''\">" << Tr("pin.phrase_use_saved_copy") << "</span>"
+      << "<span data-if=\"pin_gate_saved_copy_name != ''\">" << Tr("pin.phrase_saved_copy")
+      << " {{pin_gate_saved_copy_name}}</span></button>";
   out << "</div>";
   out << "<div class=\"shell-dialog-actions row\">";
-  out << "<button class=\"btn btn-secondary\" data-event-click=\"pin_gate_cancel()\">" << Tr("common.back")
-      << "</button>";
   out << "<button class=\"btn btn-primary\" data-event-click=\"pin_gate_submit()\">" << Tr("common.continue")
       << "</button>";
   out << "</div></div></div>";
@@ -667,8 +672,9 @@ std::string ShellLayoutRml::PinGate() const {
            "!pin_gate_link_screen2 && !pin_gate_link_expired\">";
     out << "<svg class=\"shell-pin-gate-qr\" viewBox=\"0 0 100 100\" data-style-width=\"pin_gate_link_qr_side\" "
            "data-style-height=\"pin_gate_link_qr_side\" data-rml=\"pin_gate_link_offer_qr_rml\"></svg>";
-    out << "<button class=\"btn btn-ghost shell-pin-gate-copy\" data-event-click=\"pin_gate_copy_offer()\">"
+    out << "<button class=\"btn btn-secondary shell-pin-gate-copy\" data-event-click=\"pin_gate_copy_offer()\">"
         << Tr("pin.link_copy_offer") << "</button>";
+    out << "<p class=\"text muted shell-pin-gate-hint\">" << Tr("pin.link_send_text_hint") << "</p>";
     out << "</div>";
     out << "<div class=\"shell-pin-gate-col-steps\">";
   }
@@ -730,13 +736,15 @@ std::string ShellLayoutRml::PinGate() const {
   out << "<button class=\"btn btn-primary shell-pin-gate-next\" data-event-click=\"pin_gate_link_next()\">"
       << Tr("pin.link_next") << "</button>";
   if (!computer) {
-    out << "<button class=\"btn btn-ghost shell-pin-gate-link\" data-event-click=\"pin_gate_link_toggle_text()\">"
+    out << "<button class=\"btn btn-secondary shell-pin-gate-link\" data-event-click=\"pin_gate_link_toggle_text()\">"
         << Tr("pin.link_use_text") << "</button>";
   }
   if (!two_columns) {
-    out << "<button class=\"btn btn-ghost shell-pin-gate-copy\" "
+    out << "<button class=\"btn btn-secondary shell-pin-gate-copy\" "
         << (computer ? "" : "data-if=\"pin_gate_link_text_open\" ") << "data-event-click=\"pin_gate_copy_offer()\">"
         << Tr("pin.link_copy_offer") << "</button>";
+    out << "<p class=\"text muted shell-pin-gate-hint\" " << (computer ? "" : "data-if=\"pin_gate_link_text_open\"")
+        << ">" << Tr("pin.link_send_text_hint") << "</p>";
   }
   out << "</div>";
   // The 4 digits stay on screen 2 too, up to the end (apart from the return block, which a pasted code hides): the main
@@ -753,10 +761,10 @@ std::string ShellLayoutRml::PinGate() const {
   // A desktop computer (not an iPad, and a narrow window still is one): its camera cannot read a phone screen, so Paste
   // leads and Scan is the second choice, with the way to carry the text over in one caption. A phone keeps Scan first and
   // Paste as a quiet link.
-  const std::string scan_button =
-      std::string("<button class=\"btn ") + (computer ? "btn-secondary" : "btn-primary") +
-      " shell-pin-gate-scan\" data-if=\"pin_gate_link_can_scan\" data-event-click=\"pin_gate_scan_reply()\">" +
-      Tr("pin.link_scan_reply") + "</button>";
+  const std::string scan_button = std::string("<button class=\"btn ") + (computer ? "btn-secondary" : "btn-primary") +
+                                  (computer ? " shell-pin-gate-scan" : " shell-pin-gate-scan shell-pin-gate-link") +
+                                  "\" data-if=\"pin_gate_link_can_scan\" data-event-click=\"pin_gate_scan_reply()\">" +
+                                  Tr("pin.link_scan_reply") + "</button>";
   if (computer) {
     out << "<div class=\"link-btn-row\">";
     out << "<button class=\"btn btn-primary shell-pin-gate-paste\" data-event-click=\"pin_gate_paste()\">"
@@ -765,7 +773,7 @@ std::string ShellLayoutRml::PinGate() const {
     out << "<p class=\"text muted shell-pin-gate-computer-note\">" << Tr("pin.link_computer_note") << "</p>";
   } else {
     out << scan_button;
-    out << "<button class=\"btn btn-ghost shell-pin-gate-link shell-pin-gate-paste\" "
+    out << "<button class=\"btn btn-secondary shell-pin-gate-link shell-pin-gate-paste\" "
            "data-event-click=\"pin_gate_paste()\">"
         << Tr("pin.link_paste_instead") << "</button>";
   }
@@ -778,10 +786,7 @@ std::string ShellLayoutRml::PinGate() const {
   out << "</div>";
   // B166/B167: a transfer code is a multi-KB blob; rendering it in the textarea froze the app. Once a paste is too big
   // to render we keep it in the model (submit uses it) but do NOT show it -- a short confirmation + Clear instead.
-  out << "<p class=\"text shell-pin-gate-note\" "
-         "data-if=\"pin_gate_link_paste_mode && pin_gate_payload_hidden\">"
-      << Tr("pin.link_pasted") << "</p>";
-  out << "<button class=\"btn btn-ghost\" "
+  out << "<button class=\"btn btn-secondary\" "
          "data-if=\"pin_gate_link_paste_mode && pin_gate_payload_hidden\" "
          "data-event-click=\"pin_gate_clear_payload()\">"
       << Tr("pin.clear_pasted") << "</button>";
@@ -833,9 +838,10 @@ void ShellLayoutRml::PinGateFields(std::ostringstream& out) const {
   out << "<button class=\"btn btn-secondary\" data-if=\"pin_gate_verify_mode || pin_gate_change_mode\" "
          "data-event-click=\"pin_gate_cancel()\">"
       << Tr("common.cancel") << "</button>";
-  out << "<button class=\"btn btn-secondary\" data-if=\"pin_gate_link_paste_mode\" "
-         "data-event-click=\"pin_gate_cancel()\">"
-      << Tr("common.back") << "</button>";
+  // On the link page Back is a full-width quiet button in the buttons' column (a computer keeps its footer pair).
+  out << "<button class=\"btn " << (state_.desktop_computer ? "btn-secondary" : "btn-ghost shell-pin-gate-back-wide")
+      << "\" data-if=\"pin_gate_link_paste_mode\" data-event-click=\"pin_gate_cancel()\">" << Tr("common.back")
+      << "</button>";
   // On the link page Continue exists only once a reply was pasted: before that it was a dead end.
   out << "<button class=\"btn btn-primary\" data-if=\"!pin_gate_link_paste_mode || pin_gate_phrase_flow || "
          "pin_gate_payload_hidden\" data-event-click=\"pin_gate_submit()\">"

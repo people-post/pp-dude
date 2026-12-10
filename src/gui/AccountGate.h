@@ -66,6 +66,11 @@ struct AccountGatePorts {
   std::function<void()> open_profile;
   /** Run on a later UI turn (after Me → Profile has opened); unset: at once. */
   std::function<void(std::function<void()>)> run_soon;
+  /**
+   * Run on the UI thread once the next frame has been drawn (the posted UI tasks all run before a frame, so a plain
+   * post would not let a state just set show first). Unset: at once.
+   */
+  std::function<void(std::function<void()>)> run_after_frame;
   /** The state changed (the Chats page's "save your recovery phrase" card follows "registered"). */
   std::function<void(AccountState state)> on_state_changed;
 };
@@ -82,7 +87,9 @@ struct AccountGatePorts {
  *   waiting action runs over it.
  * - "I already have an account": confirmed unless nothing is here to lose, then the in-memory "restore asked" flag and
  *   the app's reset; the unlock gate then shows the restore-only fork (RestoreRequested). The flag is cleared when the
- *   reset fails, when the restore or link succeeds, and when the person goes Back.
+ *   reset fails, when the restore or link succeeds, and when the person goes Back. The reset blocks for a few seconds, so
+ *   the card / sheet shows a busy state first (Busy) and the reset runs after that frame is drawn; while busy, the
+ *   buttons do nothing.
  */
 class AccountGate {
 public:
@@ -134,6 +141,8 @@ public:
 
   bool RestoreRequested() const { return restore_requested_; }
   void ClearRestoreRequest() { restore_requested_ = false; }
+  /** The reset for a restore is about to run (or running): the card shows "One moment…" and ignores taps. */
+  bool Busy() const { return busy_; }
 
 private:
   static void NewCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
@@ -147,12 +156,15 @@ private:
   void ApplyView();
   /** "I already have an account" confirmed (or nothing to confirm): the flag, then the reset. */
   void StartRestore();
+  /** Shows the busy state, then runs StartRestore after the next frame; the busy state ends with it. */
+  void BeginRestore();
 
   AccountGatePorts ports_;
   AccountState state_ = AccountState::Unknown;
   bool storage_failed_ = false;
   bool sheet_shown_ = false;
   bool restore_requested_ = false;
+  bool busy_ = false;
   std::function<void()> pending_;
   ui::String page_view_ = "loading";
 };

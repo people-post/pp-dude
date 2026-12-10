@@ -4948,6 +4948,10 @@ void ShellHost::PinGatePaste() {
   state_.pin_gate.link_payload = too_big ? ui::String() : text;
   DataModelHost::Instance().Dirty("window", "pin_gate_link_payload");
   DataModelHost::Instance().Dirty("window", "pin_gate_payload_hidden");
+  if (state_.pin_gate.link_paste_mode && !state_.pin_gate.phrase_flow) {
+    ShellFeedback::ShowToast(state_, Tr("pin.link_pasted")); // the result is the pill, not a line under the button
+    DirtyFeedback();
+  }
 }
 
 void ShellHost::PinGateCopyOffer() {
