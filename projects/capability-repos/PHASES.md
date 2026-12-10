@@ -361,9 +361,11 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
   - [x] The live paths carry the product's protocol (seam 1): `LivePaths::Options::protocol` (`LivePathProtocol`: id
         and policies by class), the call's by default — mesh v11.5.0, people-post/pp-cpp-mesh#47, tag on `f8cb3a5`;
         comms passes its own at its next pin move
-  - [ ] One request/reply and serve helper on comms' `PeerPort` (after the cut lands): comms' chat, account card,
+  - [x] One request/reply and serve helper on comms' `PeerPort` (after the cut lands): comms' chat, account card,
         history and blob transports each write their own round trip and serve-with-inbound-policy code, and
-        pp-dude's broadcast keeps two helpers for the same (`PortRoundTrip`, `PortRequestServer`); no wire change
+        pp-dude's broadcast keeps two helpers for the same (`PortRoundTrip`, `PortRequestServer`); no wire change —
+        comms `PeerRpc` (`AskPeer`, `AskPeerAndWait`, `PeerRpcServer`), people-post/pp-cpp-comms#11 v0.5.0 (the
+        relay calls too); broadcast on it, #989 (`PortRequestServer` gone, `PortRoundTrip` maps its texts)
   - [ ] A sweep, no behaviour change: "pp-browser" in mesh and Amp comments and docs (54 and 25 files), Amp tests'
         `pbr::test`; one release-PR habit (bump in the feature PR, or a separate one) across the libraries
 - [x] **Step 9, the majors:** Amp v8 (its escapes removed), then mesh v12 (its pointers removed); each consumer bumps
