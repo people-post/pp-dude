@@ -244,7 +244,7 @@ CallMediaFacts DemoCallMediaFacts(const DemoCallFrame& frame, const int64_t now_
   if (s.status == Status::Reconnecting) {
     facts.media_status = CallMediaStatus::Reconnecting;
   } else if (s.media_connected) {
-    facts.media_status = s.group ? CallMediaStatus::HopLive : CallMediaStatus::DirectLive;
+    facts.media_status = CallMediaStatus::Live;
   }
   facts.on_hop = s.group;
   facts.live_since_ms = s.connected_at_ms;

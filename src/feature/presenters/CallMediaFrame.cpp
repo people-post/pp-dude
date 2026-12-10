@@ -48,8 +48,6 @@ CallStatusLine ScreenStatusLine(const CallScreen& screen) {
     }
     case Status::Disconnected:
       return Words("call.status.disconnected");
-    case Status::SendingOnly:
-      // The quality hint line says "Connecting voice…" / "Your mic isn't sending"; the status line keeps the timer.
     case Status::Connected:
       return Timer(screen.connected_at_ms, "call.status.connected");
     case Status::Calling:
@@ -65,9 +63,9 @@ CallStatusLine ScreenStatusLine(const CallScreen& screen) {
 }
 
 /** The media is broken in a way the line says (TX-only, one-way audio, no audio) — the quality hint aside. */
-bool MediaBroken(const CallMediaFacts& facts, const LiveHealthView& health) {
+bool MediaBroken(const LiveHealthView& health) {
   return health.quality == LivePathQuality::NoAudio || health.asymmetry == LiveAudioAsymmetry::SendingOnly ||
-         health.asymmetry == LiveAudioAsymmetry::ReceivingOnly || facts.media_status == CallMediaStatus::DegradedTxOnly;
+         health.asymmetry == LiveAudioAsymmetry::ReceivingOnly;
 }
 
 /**
@@ -103,13 +101,12 @@ CallStatusLine DecideStatusLine(const CallScreen& screen, const CallMediaFacts& 
   }
   // Seat Live / Status Live can still be TX-only (NAT one-way): no Connected claim. Reconnecting says it all. The
   // quality hint line carries the sentence when there is one (#181, not the same text twice); else the label.
-  if (MediaBroken(facts, health) && facts.media_status != CallMediaStatus::Reconnecting && hint_key.empty()) {
+  if (MediaBroken(health) && facts.media_status != CallMediaStatus::Reconnecting && hint_key.empty()) {
     if (const char* label = CallPathQualityLabelKey(health.quality); label && label[0]) {
       line = Words(label);
     }
   }
-  if (facts.media_status != CallMediaStatus::Reconnecting &&
-      (facts.media_chrome_live || facts.media_status == CallMediaStatus::DegradedTxOnly)) {
+  if (facts.media_status != CallMediaStatus::Reconnecting && facts.media_chrome_live) {
     line.path_key = CallPathWordKey(health.path_kind);
   }
   if (d.on_hold && !d.path_lost) {
@@ -137,7 +134,7 @@ CallStatusLine DecideStatusLine(const CallScreen& screen, const CallMediaFacts& 
   // timer is back the moment it opens. Same exceptions as above, and an audio-fault line (no audio, one-way audio)
   // wins: the pill still says the microphone is not open.
   if (health.mic_not_open && (line.kind == LineKind::Timer || line.kind == LineKind::Participants) && !d.on_hold &&
-      !d.path_lost && !d.reconnect && !facts.playout_stuck && !MediaBroken(facts, health)) {
+      !d.path_lost && !d.reconnect && !facts.playout_stuck && !MediaBroken(health)) {
     line = Words("call.quality.no_mic"); // short; the full sentence is the pill's
     line.warning = true;
   }
