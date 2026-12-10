@@ -330,6 +330,7 @@ TEST_F(ProductStackProfileTest, AResetKeepsTheAgentPortsSoASendIntoTheAiThreadSt
   ASSERT_TRUE(secrets_.Initialize(new_dir.string()));
   ASSERT_TRUE(Open(new_dir));
   ASSERT_TRUE(secrets_.Unlock(SecretText("1234")));
+  stack_->MeshPart().SetMeshAllowed(false); // a new profile is unregistered: no mesh (the app's reset says so too)
   ASSERT_TRUE(stack_->Hub().EnsureMessagingReady()); // the unlock's bring-up: the router is built here
   auto thread = stack_->Hub().Inbox().CreateAiThread();
   ASSERT_TRUE(thread) << thread.error().message;
