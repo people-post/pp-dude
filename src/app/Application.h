@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/base/Secret.h"
+
 #include "feature/ai/AgentSessions.h"
 #include "feature/presenters/AccountSyncState.h"
 #include "feature/presenters/ChatsReceivingWatch.h"
@@ -41,6 +43,8 @@ class Context;
 namespace pbr {
 
 class OnboardingController;
+class AccountGate;
+class DefaultPinMarker;
 class ConfigSecretsStore;
 class BadgeAggregator;
 class CallController;
@@ -53,6 +57,7 @@ class ContactsController;
 class QrScanController;
 class AvatarCropController;
 class AvatarViewController;
+class QrFullController;
 class ShellHost;
 struct SettingsToolPorts;
 class PeoplePickerController;
@@ -150,6 +155,25 @@ private:
   void StopGraceTimer();
   /** The PIN switched between the app default and a custom one (settings change, first "Just continue"). */
   void OnPinModeChanged(bool is_default);
+  /**
+   * DEV/DESIGN-register-later.md: the mesh and the relay inbox polls run only for a registered identity (held while
+   * it is not; released when an account is made, restored or linked). Any thread.
+   */
+  void ApplyAccountNetworkGates(bool registered);
+  /**
+   * Messaging is ready (whichever path made it so): the identity is read, the network gates follow it and the pages'
+   * account state is decided. Idempotent; UI thread.
+   */
+  void RefreshAccountState();
+  /**
+   * The one step after any successful registration (the name page, Me → Profile, the AI's register_user): setup is
+   * marked done, the mesh and the inbox start, the push devices bind, the account state is read. UI thread.
+   */
+  void AfterRegistration();
+  /** After an in-app profile reset: the carried anonymous AI key goes into the new unregistered identity, or is dropped. */
+  void StoreCarriedGuestKey();
+  /** The account card's ports (AccountGate, DEV/DESIGN-register-later.md § 2). */
+  void WireAccountGate(ConversationsFacade& facade);
   /** Both pieces deleted, the timer stopped (the engine's ForgetGrace cannot stop the app's timer). */
   void ForgetGrace();
   /** Gives secrets_ its face / fingerprint unlock entry (at-rest A014), beside AttachGrace. */
@@ -217,6 +241,8 @@ private:
   std::unique_ptr<QrScanController> qr_scan_;
   std::unique_ptr<AvatarCropController> avatar_crop_;
   std::unique_ptr<AvatarViewController> avatar_view_;
+  /** A link code full screen (the new device's offer, the main device's reply). */
+  std::unique_ptr<QrFullController> qr_full_;
   std::unique_ptr<ContactsShellBridge> contacts_shell_bridge_;
   std::unique_ptr<ChatShellBridge> chat_shell_bridge_;
   std::unique_ptr<PeoplePickerShellBridge> people_picker_shell_bridge_;
@@ -227,6 +253,14 @@ private:
   std::unique_ptr<ProfileUnlockGate> unlock_gate_;
   std::unique_ptr<PinGateController> pin_gate_;
   std::unique_ptr<OnboardingController> onboarding_;
+  /** Whether this profile has an account, and the "New account / I already have an account" card. */
+  std::unique_ptr<AccountGate> account_gate_;
+  /** `pin_is_default` written before a default-PIN vault is made, undone if none was made (item of register-later). */
+  std::unique_ptr<DefaultPinMarker> default_pin_marker_;
+  /** The anonymous AI guest key read before a profile reset; memory only, never logged (gui/GuestKeyCarry.h). */
+  std::optional<SecretText> carried_guest_key_;
+  /** "New account" on the fork over old data: the name page opens once the new vault is (gate's dismiss). */
+  bool open_name_page_after_unlock_ = false;
   std::optional<AgentSessions> agent_sessions_;
   std::unique_ptr<FontEngineInterfaceHarfBuzz> harfbuzz_font_engine_;
 };

@@ -1,0 +1,24 @@
+<!-- The account card a page shows in place of its list while there is no account (DEV/DESIGN-register-later.md § 2):
+     one line and "New account" / "I already have an account"; a spinner while nothing is decided yet; "the device's
+     storage is not ready" with Retry when the vault or the identity could not be opened. Model: AccountGate. -->
+<div class="account-choice" data-model="account">
+  <div class="account-choice-box account-choice-busy" data-if="view == 'card' && busy && !sheet_open">
+    <p class="text account-choice-busy-text">{{i18n:account.busy}}</p>
+  </div>
+  <div class="account-choice-box account-choice-card" data-if="view == 'card' && (!busy || sheet_open)">
+    <p class="account-choice-text">{{i18n:account.choice.message}}</p>
+    <div class="account-choice-actions">
+      <button class="btn btn-primary" type="button" data-event-click="account_new()">{{i18n:account.choice.new}}</button>
+      <button class="btn btn-secondary" type="button" data-event-click="account_have()">{{i18n:account.choice.have}}</button>
+    </div>
+  </div>
+  <div class="account-choice-loading" data-if="view == 'loading'">
+    <div class="account-choice-spinner"></div>
+  </div>
+  <div class="account-choice-box account-choice-failed" data-if="view == 'failed'">
+    <p class="account-choice-text">{{i18n:account.storage_not_ready}}</p>
+    <div class="sidebar-tip-actions row">
+      <button class="btn btn-secondary" type="button" data-event-click="account_retry()">{{i18n:account.retry}}</button>
+    </div>
+  </div>
+</div>

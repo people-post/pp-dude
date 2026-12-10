@@ -29,15 +29,23 @@ constexpr qrcodegen::QrCode::Ecc kScreenEcc = qrcodegen::QrCode::Ecc::LOW;
 constexpr qrcodegen::QrCode::Ecc kImageEcc = qrcodegen::QrCode::Ecc::MEDIUM;
 
 /**
- * A binary payload (the link handshake's offer and reply, over a kilobyte each): MEDIUM too. The code is dense
- * (versions 28 to 30), and a phone reading another phone's screen meets glare and moiré that cost modules.
+ * A binary payload (the link handshake's offer and reply, over a kilobyte each): LOW, like every code on a screen, for the
+ * biggest modules the size allows (the offer 1202 bytes: version 25, 117 modules; the longest reply 1365 bytes: version
+ * 26, 121 modules; at MEDIUM they were 29 and 30). Every scanner reads any level and the bytes are the same, so it is not
+ * a format anyone must agree on (docs/contracts/LINK_DEVICE.md: a presentation parameter).
  */
-constexpr qrcodegen::QrCode::Ecc kBinaryEcc = qrcodegen::QrCode::Ecc::MEDIUM;
+constexpr qrcodegen::QrCode::Ecc kBinaryEcc = qrcodegen::QrCode::Ecc::LOW;
 
 } // namespace
 
 int QrPhoneDisplayDp(const float page_width_dp, const float page_height_dp) {
   const int by_width = std::clamp(static_cast<int>(page_width_dp) - 2 * kQrPhoneSideMarginDp, 1, kQrPhoneMaxDp);
+  const int by_height = std::max(kQrPhoneMinDp, static_cast<int>(page_height_dp) - kQrPhoneReservedHeightDp);
+  return std::min(by_width, by_height);
+}
+
+int QrPhoneLinkDisplayDp(const float page_width_dp, const float page_height_dp) {
+  const int by_width = std::max(1, static_cast<int>(page_width_dp) - kQrLinkPhoneMarginsDp);
   const int by_height = std::max(kQrPhoneMinDp, static_cast<int>(page_height_dp) - kQrPhoneReservedHeightDp);
   return std::min(by_width, by_height);
 }

@@ -205,12 +205,21 @@ public:
    */
   void SyncLanAdvertisement(const std::function<bool()>& announce);
   /**
-   * Account setup is finished (true) or not (false). LAN discovery waits for true (default true: a node, a probe and
-   * the tests start it at once); a request made meanwhile runs when it comes. The app sets it per profile.
+   * LAN discovery may run (true) or not (false): a request made while closed runs when it opens; closing a running
+   * one stops it. The gate itself is open until told (a bare ProductMesh); ProductStack decides its start state (the
+   * app's closed, a probe's open) and then opens it only for a registered account whose user turned the switch on
+   * (SetLanAccountRegistered, SetLanUserEnabled: both are combined under the gate's one mutex).
    */
   void SetLanDiscoveryAllowed(bool allowed);
+  /** The account is registered / the user's switch is on: the gate is open only while both are true. Any thread. */
+  void SetLanAccountRegistered(bool registered);
+  void SetLanUserEnabled(bool enabled);
+  /** The LAN discovery gate is open (what SetLanDiscoveryAllowed last said). */
+  bool LanDiscoveryAllowed() const { return lan_gate_.Allowed(); }
   /** Stops listening and announcing. Idempotent. */
   void StopLanDiscovery();
+  /** The gate's stop: the running discovery ends (logged once). */
+  void StopLanMdns();
 
   // --- The directory cache --------------------------------------------------------------------------------------
   /**
@@ -218,10 +227,11 @@ public:
    * another's): the mesh's directory twin first, then `directory`. `on_updated` runs on a worker after a refresh lands.
    * Once per profile; `directory` must outlive StopDirectoryCache. `source`: the directory's address the node list
    * comes from (its primary provider): the saved list is kept with it, and one saved from another source is not loaded
-   * (profile-model; pp-cpp-mesh 10.2.0).
+   * (profile-model; pp-cpp-mesh 10.2.0). `refresh_now` false: the saved list loads but nothing is fetched yet (the mesh
+   * is held, MeshStartGate; the mesh's start refreshes it).
    */
   void StartDirectoryCache(mesh::IDirectoryClient& directory, const std::string& profile_data_dir,
-                           const std::string& source, std::function<void()> on_updated);
+                           const std::string& source, std::function<void()> on_updated, bool refresh_now = true);
   /** Whether the directory cache runs. */
   bool HasDirectoryCache() const { return directory_cache_ != nullptr; }
   /** The cached nodes (every row; empty when not running). Any thread. */
@@ -317,12 +327,7 @@ private:
                                   lan_mdns_->SetAdvertisement(peer_id, amp_udp_port, {});
                                 }
                               },
-                              [this]() {
-                                if (lan_mdns_) {
-                                  lan_mdns_->Stop();
-                                  lan_mdns_.reset();
-                                }
-                              }}};
+                              [this]() { StopLanMdns(); }}};
   /** The directory's mesh nodes, for the profile's lifetime (across mesh restarts). */
   std::unique_ptr<mesh::MeshDirectoryCache> directory_cache_;
   /** N032: this profile's verdicts on mesh nodes; replaced with the directory cache (a profile switch). */

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lib/ui/ShellTypes.h"
+#include "gui/PhraseCells.h"
 #include "gui/PinGateActionPorts.h"
 #include "gui/shell/ShellPinGatePorts.h"
 #include "gui/PinPromptPorts.h"
@@ -13,6 +14,14 @@
 #include <string>
 
 namespace pbr {
+
+/** Which fork the gate shows when it has no vault (DEV/DESIGN-register-later.md § 1, § 4). */
+enum class IdentityForkMode {
+  /** Account files left but no vault: all three choices, each after the old data is cleared. */
+  Leftover,
+  /** "I already have an account" asked for it: the recovery phrase, linking, Back. */
+  RestoreOnly,
+};
 
 /** What the gate needs to pick the number pad (DEV/PLAN-pin-gate-redesign.md B). Clear via BindKeypad({}). */
 struct PinGateKeypadPorts {
@@ -43,14 +52,31 @@ public:
    */
   static constexpr std::chrono::milliseconds kChoiceTapGuard{600};
   void SetClockForTest(std::function<std::chrono::steady_clock::time_point()> now) { now_ = std::move(now); }
+  /** The clock of the link code's 15 minutes: util::MonotonicNowMs, the core's own (it counts the device's sleep). */
+  void SetLinkClockForTest(std::function<int64_t()> now_ms) { link_now_ms_ = std::move(now_ms); }
 
   void BindGateComplete(UnlockGateCompletePorts ports);
   /** Shell PIN chrome. Clear via BindShellPinGate({}). */
   void BindShellPinGate(ShellPinGatePorts ports);
   void BindKeypad(PinGateKeypadPorts ports);
 
+  /**
+   * The unlock gate asks for the fork (no vault; ProfileUnlockUiPorts::show_identity_fork). DEV/DESIGN-register-later.md:
+   * the user asked to restore → the restore-only fork; else a profile with no account files → no page, the gate is
+   * completed with the app's default PIN (AutoCompleteWithDefaultPin) and the app opens on the AI home; else (old data
+   * that cannot be opened) → the old-data fork.
+   */
+  void OnIdentityForkRequested(bool restore_requested, bool profile_has_account_files);
+  /**
+   * No page: the gate's own default-PIN completion (its `showing_` is released by its Finish). A failure shows no PIN
+   * page: on_auto_complete_failed, and RetryAutoComplete tries again.
+   */
+  void AutoCompleteWithDefaultPin();
+  /** The silent completion failed and is still waiting: try it again (the app's "Retry"). False: nothing to retry. */
+  bool RetryAutoComplete();
+  bool AutoCompleteFailed() const { return auto_complete_failed_; }
   /** Ports filled onto ProfileUnlockPorts::ui by Application. */
-  void ShowIdentityFork();
+  void ShowIdentityFork(IdentityForkMode mode = IdentityForkMode::Leftover);
   void ShowChooser();
   void ShowUnlock();
   void Dismiss();
@@ -99,6 +125,10 @@ public:
   void OnIdentityLink();
   /** "Restore with my recovery phrase": the link flow's PIN steps, then the phrase instead of a transfer code. */
   void OnIdentityPhrase();
+  /** Back on the restore-only fork (and its Escape / system back): the restore is dropped, the app opens. */
+  void OnIdentityBack();
+  /** Continue on the old-data fork's confirmation: the profile is reset, then the choice made goes on. */
+  void OnForkConfirm();
   /** The phrase page: pick a saved copy of the account (M023) to restore from too. */
   void OnUseSavedCopy();
   /**
@@ -106,6 +136,36 @@ public:
    * imported at once (as a paste and Continue). Nothing read: the gate comes back as it was.
    */
   void OnScanReply();
+  /**
+   * The recovery-phrase page's 24 cells (0-based `index`): `value` is what cell `index` says now; Enter and Backspace went
+   * down in it; focus left it; the Paste button brought `clipboard`. A word is never logged.
+   */
+  void OnPhraseCellInput(int index, const std::string& value);
+  void OnPhraseCellEnter(int index);
+  void OnPhraseCellBackspace(int index);
+  void OnPhraseCellBlur(int index);
+  /** Focus came to cell `index` (by a tap, a key or the page itself): where the Paste button's words start. */
+  void OnPhraseCellFocus(int index);
+  /**
+   * `index` >= 0: a paste (Cmd/Ctrl+V, the system's menu) into that cell, its words filling from there. -1: the Paste
+   * button, from the cell used last (the first when none); it also remembers the text, so that a restore that goes
+   * through takes it off the clipboard again.
+   */
+  void OnPhrasePaste(const std::string& clipboard, int index = -1);
+  /** The link page's "Next": from the code to the reply screen (the camera opens at once where it is the first choice). */
+  void OnLinkNext();
+  void OnLinkToggleText();
+  /** "Make a new one" after the code ran out: a fresh offer, the first screen. */
+  void OnLinkMakeNew();
+  /** A tap on the code: the full-screen code. */
+  void OnOpenQr();
+  /** The scan page's late hint "Back": the camera closes, the first screen shows (or the expiry, when it is due). */
+  void OnScanHintBack();
+  /**
+   * Once per frame: the code's 15 minutes (an expiry shows on either screen, closes the full-screen code and the camera;
+   * a reply already scanned and being linked is not interrupted) and the camera's 30 seconds without a code.
+   */
+  void Tick();
   void OnForgotToggle();
   /** "Enter PIN instead" on the waiting screen. */
   void OnUsePinInstead();
@@ -113,13 +173,26 @@ public:
 
 private:
   void ShowCreate();
-  void ShowLinkChooser();
+  void ShowLinkPageWithDefaultPin();
   void ShowLinkPaste();
   /** The link page's offer (M027): a fresh one-time key's QR code, text and digits; an error line when none came. */
   void ShowLinkOffer();
   /** Leaving the link page: its one-time key goes (the hub wipes it). */
   void ForgetLinkOffer();
   void PullBoundPinFields();
+  bool LinkPageActive() const { return pin_state_.active && pin_state_.link_paste_mode && !phrase_flow_; }
+  /** The offer is older than its window and no link is being completed: shows the expiry; true when it did. */
+  bool ExpireIfDue();
+  /** The full-screen code is closed by the gate (expiry, leaving the page). */
+  void CloseQrFull();
+  void ExpireLinkOffer();
+  /** The offer's 4 digits go on / off the line under the camera's viewfinder. */
+  void SetScanDigits(bool on);
+  bool OnPhrasePage() const { return pin_state_.active && pin_state_.link_paste_mode && phrase_flow_; }
+  /** The cells' words and marks into the state, then the shell takes it; `scroll`: a cell to bring into view (-1 none). */
+  void PushPhraseCells(int focus, int scroll = -1);
+  /** The phrase page is left (or a fresh one comes up): every cell is emptied. */
+  void LeavePhrasePage();
   void ApplyPinGate();
   void Remount();
   std::string UnlockMessage() const;
@@ -156,11 +229,40 @@ private:
   void NoteChoiceShown() { choice_shown_at_ = Now(); }
   /** The choice came within kChoiceTapGuard of its page appearing: the tap that brought the page, again. */
   bool ChoiceTooSoon() const;
+  /** The app's default PIN seals the new vault (the same completion for "Just continue" and a new account). */
+  void CompleteWithDefaultPin();
+  /** The old-data fork's choice waiting for its confirmation. */
+  enum class ForkChoice { None, New, Link, Phrase };
+  /** A choice on the fork: the old-data fork asks first (ForkChoice kept); the others go on at once. */
+  void ChooseOnFork(ForkChoice choice);
+  /** The choice, its old data cleared (or none to clear). */
+  void GoOnWithChoice(ForkChoice choice);
+  ForkChoice pending_fork_choice_ = ForkChoice::None;
+  IdentityForkMode fork_mode_ = IdentityForkMode::Leftover;
+  /** The silent first-run completion is under way (no page): an error is not shown on a PIN page. */
+  bool auto_completing_ = false;
+  bool auto_complete_failed_ = false;
   bool link_flow_ = false;
   /** The camera is reading the main device's reply: the gate is out of the way (ApplyPinGate shows none). */
   bool scanning_ = false;
+  /** The full-screen code is up: the gate is out of the way (ApplyPinGate shows none). */
+  bool qr_full_open_ = false;
+  /** When the offer on the page was made (LinkNowMs: the 15 minutes) / when the camera opened (the 30 seconds). */
+  int64_t offer_at_ms_ = 0;
+  std::function<int64_t()> link_now_ms_;
+  int64_t LinkNowMs() const;
+  std::chrono::steady_clock::time_point scan_started_{};
+  bool late_hint_shown_ = false;
+  /** A reply was scanned or pasted and the link is being completed: the expiry does not interrupt it. */
+  bool link_completing_ = false;
   /** Within the link flow: the paste page takes a recovery phrase (M023), not a transfer code. */
   bool phrase_flow_ = false;
+  PhraseCells phrase_cells_;
+  /** The cell last focused or typed in: where the Paste button's words start. */
+  int phrase_last_cell_ = 0;
+  /** What the Paste button put in the cells (a secret: wiped on leaving), and whether Continue sent the phrase on. */
+  std::string pasted_text_;
+  bool phrase_restore_sent_ = false;
   /** The saved copy picked on the phrase page (exported locker file's text); empty: none. */
   std::string saved_copy_;
   bool pending_link_default_pin_ = false;

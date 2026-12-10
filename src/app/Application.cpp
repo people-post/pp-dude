@@ -26,6 +26,10 @@
 
 #include "foundation/data/ConfigSecretsStore.h"
 #include "gui/onboarding/OnboardingController.h"
+#include "gui/AccountGate.h"
+#include "gui/DefaultPinMarker.h"
+#include "gui/GuestKeyCarry.h"
+#include "core/net/BriefLlmKeyRenewal.h"
 #include "foundation/platform/os/OsThreadStackDump.h"
 #include "foundation/platform/PlatformShare.h"
 #include "foundation/platform/PlatformShareImage.h"
@@ -66,6 +70,7 @@
 #include "lib/storage/SqliteChatDbLadders.h"
 #include "lib/storage/SqliteChatStoreGate.h"
 #include "lib/storage/ProfileStorage.h"
+#include "lib/storage/ProfileAccountFiles.h"
 #include "lib/storage/SqliteThreadSchema.h"
 #include "delivery/types/MessagingLimits.h"
 #include "core/runtime/AppLifecycle.h"
@@ -114,6 +119,7 @@
 #include "gui/contacts/ContactsController.h"
 #include "gui/avatar/AvatarCropController.h"
 #include "gui/avatar/AvatarViewController.h"
+#include "gui/QrFullController.h"
 #include "gui/avatar/ElementAvatarCrop.h"
 #include "gui/scan/QrScanController.h"
 #include "gui/scan/ElementScanPreview.h"
@@ -261,7 +267,8 @@ void RecordDebugCallTap() {
 }
 
 void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, SettingsController& settings,
-                                 ContactsController& contacts, ChatController& chat, UiPerfTestController* ui_perf) {
+                                 ContactsController& contacts, ChatController& chat, UiPerfTestController* ui_perf,
+                                 QrFullController& qr_full) {
   shell.SetOnNavTabChanged([badges, &shell, &settings, &contacts, &chat](NavTab tab) {
     static NavTab previous = NavTab::Home;
     chat.CancelVoice(); // a recording is not carried to another tab, and a clip stops
@@ -308,9 +315,10 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     }
   });
 
-  shell.SetOnLayoutSynced([&settings, &chat]() {
+  shell.SetOnLayoutSynced([&settings, &chat, &qr_full]() {
     settings.OnShellLayoutSynced();
     chat.OnShellLayoutSynced();
+    qr_full.OnShellLayoutSynced(); // a code shown full screen does not stay when the window turns or goes wide
   });
 
   shell.SetOnViewportResized([&contacts, &chat]() {
@@ -510,7 +518,7 @@ Application::Application() {
       log().warning << "config secrets not applied: " << applied.error().message;
     }
   });
-  product_ = std::make_unique<ProductStack>();
+  product_ = std::make_unique<ProductStack>(ProductStack::LanDiscoveryStart::Closed);
   messaging_ = &product_->Hub();
   product_->BindSecrets(*secrets_);
   messaging_facade_ = std::make_unique<ConversationsFacade>(*messaging_);
@@ -529,6 +537,10 @@ Application::Application() {
   call_->BindCallUiShown([this]() {
     if (settings_) {
       settings_->OnCallUiShown();
+    }
+    // A link code shown full screen never covers a ring or a call (its hang-up and answer controls stay in view).
+    if (qr_full_) {
+      qr_full_->CloseAndNotify();
     }
   });
   if constexpr (kDevToolsBuild) {
@@ -553,6 +565,7 @@ Application::Application() {
   qr_scan_ = std::make_unique<QrScanController>(MediaDeviceArbiter::Default());
   avatar_crop_ = std::make_unique<AvatarCropController>();
   avatar_view_ = std::make_unique<AvatarViewController>();
+  qr_full_ = std::make_unique<QrFullController>();
   ContactsController::InstallInstance(*contacts_);
   contacts_shell_bridge_ = std::make_unique<ContactsShellBridge>();
   chat_shell_bridge_ = std::make_unique<ChatShellBridge>();
@@ -569,6 +582,9 @@ Application::Application() {
   pin_gate_ = std::make_unique<PinGateController>();
   onboarding_ = std::make_unique<OnboardingController>();
   OnboardingController::InstallInstance(*onboarding_);
+  account_gate_ = std::make_unique<AccountGate>();
+  AccountGate::Install(account_gate_.get());
+  default_pin_marker_ = std::make_unique<DefaultPinMarker>();
   g_input_coordinator = input_.get();
 }
 
@@ -576,6 +592,7 @@ Application::~Application() {
   pp::amp::IoLaneMutex::SetLockProbe(nullptr, nullptr);
   pp::amp::IoLaneMutex::SetOffLaneReporter(nullptr);
   PendingNotificationTap::Instance().SetRecordedHandler(nullptr);
+  AccountGate::Install(nullptr);
   EmojiPickerController::ClearInstance();
   PeoplePickerController::ClearInstance();
   ContactsController::ClearInstance();
@@ -647,6 +664,13 @@ Roe<void> Application::ResetActiveProfile() {
     }
   }
 
+  // The anonymous AI key is a quota token (5 mints an hour per address): read it before the wipe, keep it in memory, and
+  // put it into the new profile's identity if that stays an unregistered one (StoreCarriedGuestKey).
+  carried_guest_key_.reset();
+  if (messaging_facade_ && messaging_facade_->IsInitialized() && messaging_facade_->IsMessagingReady()) {
+    carried_guest_key_ = GuestKeyToCarry(messaging_facade_->GetIdentity());
+  }
+
   if (auto stopped = StopMessagingForReset(/*with_secrets=*/true); !stopped) {
     return stopped.error();
   }
@@ -686,6 +710,9 @@ Roe<void> Application::ResetActiveProfile() {
   AttachBiometric();
   secrets_->RegisterDekConsumer(config_secrets_.get()); // Shutdown above dropped every consumer
 
+  // The new profile has no registered identity: no mesh, no mesh directory, until an account is made or brought here.
+  product_->MeshPart().SetMeshAllowed(false);
+  product_->SetLanDiscoveryEnabled(false); // the old profile's switch goes with it; the next unlock reads the new one
   if (auto hub = product_->OpenProfile(HubSettingsFor(config, new_profile_dir), new_profile_dir); !hub) {
     return hub.error();
   }
@@ -716,6 +743,10 @@ Roe<void> Application::ResetActiveProfile() {
   shell_->ClearTabContext();
   shell_->CloseAllLayers();
   RefreshWindowTitle(); // no account any more: plain PP until the new one has a name
+  if (account_gate_) {
+    account_gate_->CloseCard();
+    account_gate_->Refresh(); // nothing decided until the new vault is open: the pages wait
+  }
   // No account any more: the "I'm new / I already have an account" page comes up now, over every screen the old account
   // left, as on a fresh install's first frame — not at the next relaunch or the next action that needs messaging (that
   // decision, BeginDeferredUnlockAfterFirstPresent, runs once per process).
@@ -884,6 +915,7 @@ Roe<void> Application::StopMessagingForReset(const bool with_secrets) {
   qr_scan_->Close();
   avatar_crop_->Close();
   avatar_view_->Close();
+  qr_full_->Close(); // a link code on screen is not kept across a profile reset or a sign-out
   if (product_) {
     product_->RequestShutdown(); // the session: messaging's flag, its participants unblocked, the mesh stopping
   }
@@ -991,11 +1023,89 @@ void Application::StartGraceTimer() {
   });
 }
 
+void Application::ApplyAccountNetworkGates(const bool registered) {
+  if (product_) {
+    // The user's "connect directly on the same Wi-Fi" switch is read here, where every path that makes messaging
+    // ready ends up (the PIN page, the silent start, a startup unlock by --pin / PP_BROWSER_PIN / the UI demo, a
+    // reset). LAN discovery (the first multicast use raises iOS's local-network alert) opens only for a registered
+    // account whose switch is on; both calls are idempotent.
+    product_->SetLanDiscoveryEnabled(store_.IsInitialized() && store_.Snapshot().profile_prefs.lan_discovery_enabled);
+    product_->ApplyAccountNetworkGates(registered);
+  }
+}
+
 void Application::OnPinModeChanged(const bool is_default) {
   // The default PIN gets VoIP/CallKit calls, a custom one alerts (P020): bind the matching push devices.
   (void)is_default; // read back from the saved preference by SyncPushDevices
+  // An identity that is not registered has no push devices to bind (and no relay to bind them at): registering does it
+  // (AfterRegistration).
+  const std::optional<LocalIdentity> identity = messaging_facade_ ? messaging_facade_->GetIdentity() : std::nullopt;
+  if (chat_ && identity && identity->registered) {
+    chat_->SyncPushDevices();
+  }
+}
+
+void Application::StoreCarriedGuestKey() {
+  if (!carried_guest_key_) {
+    return;
+  }
+  const SecretText key = std::move(*carried_guest_key_);
+  carried_guest_key_.reset(); // once: a restore or link (a registered identity) just drops it
+  if (!messaging_facade_) {
+    return;
+  }
+  ConversationsFacade& facade = *messaging_facade_;
+  const std::optional<LocalIdentity> identity = facade.GetIdentity();
+  if (!CarriedKeyFitsIdentity(identity)) {
+    return;
+  }
+  const BriefLlmKeyStore store{
+      .get = [&facade]() { return facade.GetIdentity(); },
+      .modify = [&facade](const std::function<bool(LocalIdentity&)>& change) -> Roe<void> {
+        if (auto changed = facade.ModifyLocalIdentity(change); !changed) {
+          return changed.error();
+        }
+        return {};
+      },
+  };
+  if (auto stored = StoreBriefGuestKeyIfNone(store, key, identity->account_id); !stored) {
+    log().warning << "The AI key kept across the reset was not stored" << " (category " << stored.error().category
+                  << ", code " << stored.error().code << ")";
+  } else {
+    log().info << "The AI key was kept across the reset";
+  }
+}
+
+void Application::RefreshAccountState() {
+  if (!messaging_facade_ || !messaging_ || !messaging_->IsMessagingReady()) {
+    return;
+  }
+  // The one place the account's state follows messaging: every path that makes messaging ready (the PIN page, the
+  // silent first start, a dev / bootstrap unlock, a reset, "reset chats") comes through here. All idempotent.
+  if (const std::optional<LocalIdentity> identity = messaging_facade_->GetIdentity()) {
+    ApplyAccountNetworkGates(identity->registered);
+    if (identity->registered && onboarding_) {
+      onboarding_->MarkDoneIfRegistered(); // an account that exists needs no wizard
+    }
+  }
+  if (account_gate_) {
+    account_gate_->Refresh();
+  }
+}
+
+void Application::AfterRegistration() {
+  // The one step every successful registration runs, whichever path made it (the name page, Me → Profile, the AI's
+  // register_user): setup is done, the network starts for the account in this process (the mesh, the inbox polls), the
+  // push devices bind, the pages read the new state.
+  if (onboarding_) {
+    onboarding_->MarkDoneIfRegistered();
+  }
+  ApplyAccountNetworkGates(true);
   if (chat_) {
     chat_->SyncPushDevices();
+  }
+  if (account_gate_) {
+    account_gate_->Refresh();
   }
 }
 
@@ -1289,6 +1399,9 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
       if (finished && chat_) {
         chat_->ReloadAgentConfig();
       }
+      if (finished) {
+        AfterRegistration(); // Me → Profile's "register" / renew: the same step as the name page
+      }
       done(std::move(finished));
     };
     AppRuntime::PostWorkerAndReplyOnUI<Roe<RegistrationResult>>(WorkerLane::Normal, std::move(work), std::move(reply));
@@ -1308,6 +1421,42 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   settings_commands.run_reachability_probe = [&facade](bool try_upnp) { facade.RunReachabilityProbe(try_upnp); };
   settings_commands.try_upnp_port_mapping = [&facade]() { facade.TryUpnpPortMapping(); };
   settings_commands.reset_active_profile = [this]() { return ResetActiveProfile(); };
+  // Me -> Advanced -> "Connect directly on the same Wi-Fi": saved now, and LAN discovery opens or closes at once (the
+  // system's local-network prompt appears because the user asked for it). Only a registered account can turn it on
+  // (the row is greyed otherwise), so a stored "on" always comes from a registered user. False: nothing was applied
+  // (not saved, or not registered) and the switch stays as it was.
+  settings_commands.set_lan_discovery = [this](const bool enabled) -> bool {
+    if (!store_.IsInitialized()) {
+      return false;
+    }
+    if (enabled) {
+      const std::optional<LocalIdentity> identity = messaging_facade_ ? messaging_facade_->GetIdentity() : std::nullopt;
+      if (!identity || !identity->registered) {
+        return false;
+      }
+    }
+    ProfilePreferences prefs = store_.Snapshot().profile_prefs;
+    if (prefs.lan_discovery_enabled != enabled) {
+      prefs.lan_discovery_enabled = enabled;
+      prefs.schema_version = ProfilePreferences::kSchemaVersion;
+      if (auto saved = store_.SaveProfilePrefs(prefs); !saved) {
+        log().warning << "The same-Wi-Fi switch was not saved (category " << saved.error().category << ", code "
+                      << saved.error().code << ")";
+        return false;
+      }
+    }
+    log().info << "The same-Wi-Fi switch turned " << (enabled ? "on" : "off");
+    if (product_) {
+      product_->SetLanDiscoveryEnabled(enabled);
+    }
+    return true;
+  };
+  // iOS asks the system for its Local Network permission (the switch falls back to off when it is refused); elsewhere
+  // the answer is always "granted".
+  settings_commands.probe_local_network = [](std::function<void(LocalNetworkAccess)> done) {
+    ProbeLocalNetworkAccess(std::move(done));
+  };
+  settings_commands.open_app_settings = []() { return OpenAppSettingsPage(); };
   settings_commands.set_backend_switch_pending = [&facade](const bool pending) {
     facade.SetBackendSwitchPending(pending);
   };
@@ -1414,6 +1563,11 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     qr_scan_->Open(std::move(done)); // the in-app scan (SCANNING.md): binary, as the code shows it
   };
   settings_commands.can_scan_link_offer = [this]() { return qr_scan_->CanScan(); };
+  settings_commands.open_qr_full = [this](const std::string& svg, const std::string& digits,
+                                          std::function<void()> on_closed) {
+    qr_full_->Open(svg, digits, std::move(on_closed), QrFullController::Owner::Settings);
+  };
+  settings_commands.close_qr_full = [this]() { qr_full_->Close(QrFullController::Owner::Settings); };
   // merged from kenneth/pin-grace-settings: Me → Security's "PIN again after" row (PIN grace window, at-rest A013).
   settings_commands.grace_supported = [this]() { return secrets_->GraceSupported(); };
   settings_commands.set_grace_minutes = [this](const int minutes) {
@@ -1498,7 +1652,16 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
   };
   // The PP 客服 chat, found or made, not opened: the page under it stays (the settings "?" panel shows it there).
+  // PP Support is a person at the relay: nothing is sent, no support thread is made, without an account. The card opens
+  // (nothing waits); unknown state waits, as everywhere.
+  const auto needs_account = []() {
+    AccountGate* gate = AccountGate::Installed();
+    return gate != nullptr && gate->OfferCardIfNoAccount();
+  };
   const auto ensure_support_thread = [this, &facade]() -> Roe<std::string> {
+    if (!AccountRegistered()) {
+      return Error("An account is needed to reach PP Support"); // every entry asks for the card first
+    }
     if (auto configured = CheckSupportConfigured(support_discovery_); !configured) {
       return configured.error();
     }
@@ -1560,8 +1723,11 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
     return thread->id;
   };
-  settings_commands.open_support_chat = [this, &facade,
-                                         ensure_support_thread](const std::string& prefilled_text) -> Roe<void> {
+  settings_commands.open_support_chat = [this, &facade, ensure_support_thread,
+                                         needs_account](const std::string& prefilled_text) -> Roe<void> {
+    if (needs_account()) {
+      return {};
+    }
     auto thread_id = ensure_support_thread();
     if (!thread_id) {
       return thread_id.error();
@@ -1583,8 +1749,11 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
     return {};
   };
-  settings_commands.ask_support =
-      [this, open = settings_commands.open_support_chat](const std::string& question) -> Roe<void> {
+  settings_commands.ask_support = [this, open = settings_commands.open_support_chat,
+                                   needs_account](const std::string& question) -> Roe<void> {
+    if (needs_account()) {
+      return {}; // the card is up; nothing is typed into whatever chat is open
+    }
     if (auto opened = open({}); !opened) {
       return opened;
     }
@@ -1593,7 +1762,10 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
     return {};
   };
-  settings_commands.ask_support_panel = [this](const std::string& question) {
+  settings_commands.ask_support_panel = [this, needs_account](const std::string& question) {
+    if (needs_account()) {
+      return true; // handled: the card
+    }
     return chat_ && chat_->AskSupportPanel(question);
   };
   if (chat_) {
@@ -1631,8 +1803,13 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   settings_commands.storage = MakeStorageManagerPorts(facade, [this]() { return store_.Snapshot().profile_data_dir; });
   // Copy ports before BindCommands moves the command bag.
   SettingsToolPorts settings_tool_ports = SettingsToolPortsFromCommands(settings_commands);
-  settings_tool_ports.open_support_chat = [open = settings_commands.open_support_chat]() {
-    return RunOnUiAndWait([open]() { return open({}); });
+  settings_tool_ports.open_support_chat = [open = settings_commands.open_support_chat, needs_account]() {
+    return RunOnUiAndWait([open, needs_account]() -> Roe<void> {
+      if (needs_account()) {
+        return Error("An account is needed to reach PP Support"); // the card is up for the person
+      }
+      return open({});
+    });
   };
   settings_->BindCommands(std::move(settings_commands));
   // SettingsController is constructed before locale catalogs load; rebuild Tr()-backed
@@ -1696,6 +1873,7 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   qr_scan_->BindShellNavigation(shell_navigation);
   avatar_crop_->BindShellNavigation(shell_navigation);
   avatar_view_->BindShellNavigation(shell_navigation);
+  qr_full_->BindShellNavigation(shell_navigation);
   qr_scan_->BindShowMyQr([this]() { contacts_->OpenMyQr(); });
   contacts_->BindScanPorts(ScanPorts{
       .scan_qr = [this](QrScanResultCallback done) { qr_scan_->Open(std::move(done)); },
@@ -1742,7 +1920,9 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   shell.BindDropHintWake([]() { return SdlAppEvents::MsUntilDropHintHide(); });
   chat_->BindConversationsFacade(messaging_facade_.get());
   chat_->BindRegisterMessagingTools([this, settings_tool_ports](ToolRegistry& tools) {
-    RegisterMessagingTools(tools, *messaging_facade_);
+    // The tool runs on a worker: the post-registration step is UI-thread work.
+    RegisterMessagingTools(tools, *messaging_facade_,
+                           [this]() { AppRuntime::PostUI([this]() { AfterRegistration(); }); });
     RegisterSettingsTools(tools, settings_tool_ports);
   });
   MessagingUiPorts messaging_ui;
@@ -1988,6 +2168,70 @@ void Application::WireCalls() {
   }
 }
 
+void Application::WireAccountGate(ConversationsFacade& facade) {
+  AccountGatePorts ports;
+  ports.load_identity = [&facade]() { return facade.LoadProfileIdentityView(); };
+  ports.vault_open = [this]() { return secrets_ && secrets_->IsInitialized() && secrets_->IsUnlocked(); };
+  ports.unlock_in_progress = [this]() { return unlock_gate_ && unlock_gate_->IsUnlockInProgress(); };
+  ports.mount_sheet = [this](const std::string& body) {
+    if (shell_) {
+      shell_->MountOverlayBody("shell-account-mount", body);
+    }
+  };
+  ports.start_new_account = [this]() { return onboarding_->Start(); };
+  // Nothing to lose: no thread (an empty one too), no contact, no unsent text or picture.
+  ports.profile_pristine = [this, &facade]() {
+    if (auto threads = facade.ListThreads(); !threads || !threads->empty()) {
+      return false;
+    }
+    if (ProfileData* profile = product_ ? product_->Profile() : nullptr; profile && profile->contacts) {
+      if (auto contacts = profile->contacts->List(); !contacts || !contacts->empty()) {
+        return false;
+      }
+    }
+    // A typed model API key (secrets.enc) or chosen services (services.json) are the person's own: also content.
+    if (store_.IsInitialized()) {
+      if (const std::string& dir = store_.Snapshot().profile_data_dir;
+          !dir.empty() && ProfileHasUserSettingsFiles(ListProfileEntries(dir))) {
+        return false;
+      }
+    }
+    return !chat_ || !chat_->HasUnsentWork();
+  };
+  ports.confirm_wipe = [](std::function<void()> on_continue) {
+    UserFeedback::ConfirmDestructive(
+        Tr("account.restore_confirm_title"), Tr("account.restore_confirm_message"),
+        [on_continue = std::move(on_continue)](const bool confirmed) {
+          if (confirmed) {
+            on_continue();
+          }
+        },
+        Tr("common.continue"));
+  };
+  ports.reset_profile = [this]() { return ResetActiveProfile(); };
+  ports.reset_failed = [](const Error& error) { UserFeedback::Fail(UserFeedback::FailFrom(error)); };
+  ports.retry_storage = [this]() {
+    if (pin_gate_ && pin_gate_->RetryAutoComplete()) {
+      return; // the silent first-run completion again
+    }
+    unlock_gate_->EnsureUnlocked(nullptr); // the vault is there: messaging and the identity again
+  };
+  ports.after_registered = [this]() { AfterRegistration(); };
+  ports.open_profile = [this]() { settings_->OpenSection("profile"); };
+  ports.run_soon = [](std::function<void()> fn) { AppRuntime::PostUI(std::move(fn)); };
+  // The UI tasks of a turn all run before its frame: a short timer hop lets the busy state be drawn first.
+  ports.run_after_frame = [](std::function<void()> fn) {
+    AppRuntime::ScheduleCoordinatorOneShot(std::chrono::milliseconds(60),
+                                           [fn = std::move(fn)]() mutable { AppRuntime::PostUI(std::move(fn)); });
+  };
+  ports.on_state_changed = [this](const AccountState state) {
+    if (chat_) {
+      chat_->SetAccountRegistered(state == AccountState::Registered);
+    }
+  };
+  account_gate_->BindPorts(std::move(ports));
+}
+
 void Application::WireUnlockPinAndFlow() {
   ConversationsHub& messaging = Conversations();
   ConversationsFacade& facade = *messaging_facade_;
@@ -1997,7 +2241,29 @@ void Application::WireUnlockPinAndFlow() {
     gate_complete.complete_with_pin = [this](const SecretText& pin, const bool create_mode) {
       unlock_gate_->CompleteWithPin(pin, create_mode);
     };
-    gate_complete.complete_with_default_pin = [this]() { unlock_gate_->CompleteWithDefaultPin(); };
+    {
+      DefaultPinMarker::Ports marker;
+      marker.has_vault = [this]() { return secrets_ && secrets_->HasVault(); };
+      marker.read_flag = [this]() { return store_.IsInitialized() && store_.Snapshot().profile_prefs.pin_is_default; };
+      marker.write_flag = [this](const bool is_default) {
+        if (!store_.IsInitialized()) {
+          return false;
+        }
+        ProfilePreferences prefs = store_.Snapshot().profile_prefs;
+        prefs.pin_is_default = is_default;
+        if (auto saved = store_.SaveProfilePrefs(prefs); !saved) {
+          log().warning << "The default-PIN flag was not saved" << " (category " << saved.error().category << ", code "
+                        << saved.error().code << ")";
+          return false;
+        }
+        return true;
+      };
+      default_pin_marker_->BindPorts(std::move(marker));
+    }
+    gate_complete.complete_with_default_pin = [this]() {
+      default_pin_marker_->BeforeCreate(); // the flag is true before the vault is made, not only after it all worked
+      unlock_gate_->CompleteWithDefaultPin();
+    };
     gate_complete.complete_link_device = [this](const SecretText& pin, const std::string& reply,
                                                 const bool set_default_pin) {
       unlock_gate_->CompleteLinkDevice(pin, reply, set_default_pin);
@@ -2019,6 +2285,20 @@ void Application::WireUnlockPinAndFlow() {
       qr_scan_->Open(std::move(done), std::move(closed));
     };
     gate_complete.can_scan_link_reply = [this]() { return qr_scan_->CanScan(); };
+    gate_complete.close_link_scan = [this]() { qr_scan_->Close(); };
+    // The offer's 4 digits stay under the viewfinder while the camera reads the reply.
+    gate_complete.set_scan_digits = [this](const std::string& line) { qr_scan_->SetDigitsLine(line); };
+    gate_complete.show_scan_late_hint = [this](const std::string& text, const std::string& label,
+                                               std::function<void()> on_action) {
+      qr_scan_->ShowLateHint(text, label, std::move(on_action));
+    };
+    // A phone or a tablet opens the camera by itself on the reply screen; a desktop computer's camera cannot read a phone.
+    gate_complete.link_camera_first = [this]() { return !shell_->State().desktop_computer; };
+    gate_complete.open_qr_full = [this](const std::string& svg, const std::string& digits,
+                                        std::function<void()> on_closed) {
+      return qr_full_->Open(svg, digits, std::move(on_closed), QrFullController::Owner::Gate);
+    };
+    gate_complete.close_qr_full = [this]() { qr_full_->Close(QrFullController::Owner::Gate); };
     gate_complete.complete_phrase_restore = [this](const SecretText& pin, const SecretText& phrase,
                                                    const bool set_default_pin,
                                                    const std::vector<std::string>& saved_copies) {
@@ -2042,6 +2322,19 @@ void Application::WireUnlockPinAndFlow() {
       });
     };
     gate_complete.cancel = [this]() { unlock_gate_->Cancel(); };
+    gate_complete.reset_leftover = [this]() { return ResetActiveProfile(); };
+    gate_complete.on_leftover_new_account = [this]() { open_name_page_after_unlock_ = true; };
+    gate_complete.cancel_restore = [this]() {
+      if (account_gate_) {
+        account_gate_->ClearRestoreRequest();
+      }
+    };
+    gate_complete.on_auto_complete_failed = [this](const std::string&) { // the text can name a path: not logged
+      log().warning << "The device's storage is not ready";
+      if (account_gate_) {
+        account_gate_->SetStorageFailed(true);
+      }
+    };
     gate_complete.use_device_pin_instead = [this]() { unlock_gate_->UseDevicePinInstead(); };
     gate_complete.try_biometric = [this]() { unlock_gate_->TryBiometric(); };
     pin_gate_->BindGateComplete(std::move(gate_complete));
@@ -2049,14 +2342,11 @@ void Application::WireUnlockPinAndFlow() {
   ProfileUnlockPorts unlock_ports;
   unlock_ports.messaging_initialized = [&messaging]() { return messaging.IsInitialized(); };
   unlock_ports.messaging_ready = [&messaging]() { return messaging.IsMessagingReady(); };
-  unlock_ports.ensure_messaging_ready = [this, &messaging]() -> Roe<void> {
-    // LAN discovery (the first multicast use raises iOS's "local network" alert) waits until account setup is done, so
-    // the alert does not cover the setup page; an account that finished setup starts it here as before. Only this
-    // waits: the rest of the mesh comes up now. The setup wizard's end opens it (set_completed below).
-    if (product_) {
-      product_->Mesh().SetLanDiscoveryAllowed(store_.IsInitialized() &&
-                                              store_.Snapshot().profile_prefs.onboarding_completed);
-    }
+  unlock_ports.ensure_messaging_ready = [this, &messaging, &facade]() -> Roe<void> {
+    // DEV/DESIGN-register-later.md: an identity that is not registered joins no mesh and asks the relays for no mail;
+    // decided here, before messaging comes up (which brings the mesh up and starts the inbox polls). The vault is open.
+    const std::optional<LocalIdentity> identity = facade.GetIdentity();
+    ApplyAccountNetworkGates(identity && identity->registered);
     auto ready = messaging.EnsureMessagingReady();
     if (ready) {
       return ready;
@@ -2078,7 +2368,9 @@ void Application::WireUnlockPinAndFlow() {
       return;
     }
     ProfilePreferences prefs = store_.Snapshot().profile_prefs;
-    const bool changed = prefs.pin_is_default != is_default;
+    // The flag may have been written before the vault was made (DefaultPinMarker): the mode change still counts.
+    const bool written_early = is_default && default_pin_marker_->TakeEarlyWrite();
+    const bool changed = prefs.pin_is_default != is_default || written_early;
     prefs.pin_is_default = is_default;
     if (store_.SaveProfilePrefs(prefs) && changed) {
       OnPinModeChanged(is_default);
@@ -2100,7 +2392,15 @@ void Application::WireUnlockPinAndFlow() {
       log().warning << "PIN kind not saved: " << saved.error().message;
     }
   };
-  unlock_ports.ui.show_identity_fork = [this]() { pin_gate_->ShowIdentityFork(); };
+  // No vault (DEV/DESIGN-register-later.md § 1): a profile with nothing of an account goes straight into the app with
+  // the default PIN (no page); old data that cannot be opened gets the fork with its note; "I already have an account"
+  // gets the restore-only fork. File names only are looked at.
+  unlock_ports.ui.show_identity_fork = [this]() {
+    const std::string dir = store_.IsInitialized() ? store_.Snapshot().profile_data_dir : std::string();
+    const bool has_account_files =
+        ProfileDirHasAccountFiles(dir); // an unreadable one counts: the fork, not a silent start
+    pin_gate_->OnIdentityForkRequested(account_gate_ && account_gate_->RestoreRequested(), has_account_files);
+  };
   unlock_ports.ui.show_chooser = [this]() { pin_gate_->ShowChooser(); };
   unlock_ports.ui.show_unlock = [this]() { pin_gate_->ShowUnlock(); };
   unlock_ports.ui.dismiss = [this]() {
@@ -2122,15 +2422,26 @@ void Application::WireUnlockPinAndFlow() {
       }
       ApplyAccountSyncView();
     }
-    // The PIN gate is gone and the vault is open: a fresh account continues into the first-run wizard.
+    // The gate is gone: the account state is read again (DEV/DESIGN-register-later.md § 1). Nothing opens by itself;
+    // an account brought over (or one whose old wizard stopped half way) is recorded as set up.
     if (secrets_ && secrets_->IsUnlocked() && onboarding_) {
-      onboarding_->MaybeStart();
+      onboarding_->MarkDoneIfRegistered();
+    }
+    if (account_gate_) {
+      account_gate_->Refresh();
+      // "New account" on the fork over old data: its reset ran, the new vault is open, the name page comes now.
+      if (std::exchange(open_name_page_after_unlock_, false) && account_gate_->State() == AccountState::Unregistered) {
+        account_gate_->OnNewAccount();
+      }
     }
   };
   unlock_ports.ui.set_unlock_in_progress = [this](const bool in_progress) {
     pin_gate_->SetUnlockInProgressUi(in_progress);
   };
-  unlock_ports.ui.show_error = [this](const std::string& message) { pin_gate_->ShowError(message); };
+  unlock_ports.ui.show_error = [this](const std::string& message) {
+    pin_gate_->ShowError(message);
+    default_pin_marker_->OnFailed(); // no vault was made: the flag written ahead of it goes back
+  };
   unlock_ports.ui.show_waiting_device_unlock = [this](const bool waiting) {
     pin_gate_->SetWaitingDeviceUnlock(waiting);
   };
@@ -2163,6 +2474,9 @@ void Application::WireUnlockPinAndFlow() {
   unlock_ports.ui.on_link_imported = [this]() {
     if (onboarding_) {
       onboarding_->MarkCompleted(); // an account brought over needs no wizard
+    }
+    if (account_gate_) {
+      account_gate_->ClearRestoreRequest(); // restored or linked: the request is done
     }
     // Its contacts come over with the first account sync, a few seconds from now: the empty pages say so.
     if (account_sync_.OnImported()) {
@@ -2296,29 +2610,12 @@ void Application::WireUnlockPinAndFlow() {
     onboarding_ports.run_heavy = [](std::function<Roe<void>()> work, std::function<void(Roe<void>)> on_done) {
       AppRuntime::PostWorkerAndReplyOnUI<Roe<void>>(WorkerLane::Normal, std::move(work), std::move(on_done));
     };
-    onboarding_ports.share_text = [](const std::string& text, const ShareAnchor anchor) {
-      return PlatformShareText(Backend::GetWindow(), text, anchor);
-    };
-    onboarding_ports.copy_text = [](const std::string& text) {
-      if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-        system->SetClipboardText(text.c_str());
-      }
-    };
-    // The Add contact page (ID / QR) while name search is off (people-post/pp-relay-apis#42); was OnFindSomeone().
-    onboarding_ports.find_friends = [this]() {
-      if (contacts_) {
-        contacts_->OnAddContact();
-      }
-    };
     onboarding_ports.is_completed = [this]() {
       return store_.IsInitialized() && store_.Snapshot().profile_prefs.onboarding_completed;
     };
     onboarding_ports.set_completed = [this](const bool completed) {
       if (!store_.IsInitialized()) {
         return;
-      }
-      if (product_) {
-        product_->Mesh().SetLanDiscoveryAllowed(completed); // setup finished: a held LAN discovery starts now
       }
       ProfilePreferences prefs = store_.Snapshot().profile_prefs;
       if (prefs.onboarding_completed == completed) {
@@ -2333,8 +2630,11 @@ void Application::WireUnlockPinAndFlow() {
         shell_->MountOverlayBody("shell-onboarding-mount", body);
       }
     };
+    onboarding_ports.on_registered = [this]() { account_gate_->OnRegistered(); };
+    onboarding_ports.on_back = [this]() { account_gate_->CloseCard(); };
     onboarding_->BindPorts(std::move(onboarding_ports));
   }
+  WireAccountGate(facade);
 
   {
     UnlockEnsurePorts unlock_ensure;
@@ -2358,13 +2658,17 @@ void Application::WireUnlockPinAndFlow() {
     people_picker_->BindUnlockEnsure(std::move(unlock_ensure));
   }
   // Invite links the OS opens the app with (QR codes, tapped links); those from a cold start waited.
+  // No account yet (DEV/DESIGN-register-later.md § 2): the account card first; the link waits and is offered once the
+  // new account is made (or once the state is known, at a cold start).
   IncomingLink::SetHandler([this](const std::string& link) {
-    if (chat_ && chat_->OfferGroupJoin(link)) {
-      return; // a group's invite link (G021, pp://join/…)
-    }
-    if (contacts_) {
-      contacts_->OfferInvite(link);
-    }
+    RequireAccount([this, link]() {
+      if (chat_ && chat_->OfferGroupJoin(link)) {
+        return; // a group's invite link (G021, pp://join/…)
+      }
+      if (contacts_) {
+        contacts_->OfferInvite(link);
+      }
+    });
   });
   contacts_->BindGroupJoinOffer([this](const std::string& text) { return chat_ && chat_->OfferGroupJoin(text); });
   {
@@ -2390,12 +2694,15 @@ void Application::WireUnlockPinAndFlow() {
     flow_ports.is_modal_active = [this]() { return flow_->IsActive(); };
     flow_ports.notify_layer_closing = [this](int layer_id) { flow_->NotifyLayerClosing(layer_id); };
     shell_->BindFlowCoordinator(flow_ports);
+    // The account card is a mounted sheet, not a layer: Back / Escape close it (and drop what waited for the account).
+    shell_->BindAccountSheetBack([this]() { return account_gate_ && account_gate_->DismissCardIfShown(); });
     people_picker_->BindFlowCoordinator(flow_ports);
     contacts_->BindFlowCoordinator(flow_ports);
     chat_->BindFlowCoordinator(flow_ports);
     qr_scan_->BindFlowCoordinator(flow_ports);
     avatar_crop_->BindFlowCoordinator(flow_ports);
     avatar_view_->BindFlowCoordinator(flow_ports);
+    qr_full_->BindFlowCoordinator(flow_ports);
     emoji_picker_->BindFlowCoordinator(std::move(flow_ports));
   }
 }
@@ -2494,7 +2801,7 @@ void Application::WireAgentAndConfig() {
     inbound.is_app_action_request = [this](const std::string& text) {
       return agent_sessions_ && agent_sessions_->IsAppActionRequest(text);
     };
-    messaging_facade_->BindAgentInbound(std::move(inbound));
+    product_->BindAgentInbound(std::move(inbound)); // kept by the stack: a profile reset binds it again
 
     // The planner matches names against the user's remark and the other side's nickname, on the device only.
     // Called on a worker (like the messaging tools): the contacts store and the thread store lock themselves.
@@ -2586,6 +2893,9 @@ bool Application::MountPresenters(ui::Context* context) {
     return false;
   }
 
+  if (!qr_full_->RegisterModel(context)) {
+    log().error << "QrFullController RegisterModel failed";
+  }
   if (!avatar_view_->RegisterModel(context)) {
     log().error << "AvatarViewController RegisterModel failed";
     return false;
@@ -2606,6 +2916,10 @@ bool Application::MountPresenters(ui::Context* context) {
   }
   if (!onboarding_->RegisterModel(context)) {
     log().error << "OnboardingController RegisterModel failed";
+    return false;
+  }
+  if (!account_gate_->RegisterModel(context)) {
+    log().error << "AccountGate RegisterModel failed";
     return false;
   }
 
@@ -2721,8 +3035,8 @@ bool Application::MountPresenters(ui::Context* context) {
     chat_->BindShellSetup({});
     chat_->BindConversationsFacade(nullptr);
     chat_->BindAgentPorts({});
-    if (messaging_facade_) {
-      messaging_facade_->BindAgentInbound({});
+    if (product_) {
+      product_->BindAgentInbound({});
     }
     chat_->BindContactsNotify({});
     people_picker_->BindContactsNotify({});
@@ -2771,6 +3085,9 @@ bool Application::MountPresenters(ui::Context* context) {
       if (onboarding_) {
         onboarding_->BindPorts({});
       }
+      if (account_gate_) {
+        account_gate_->BindPorts({});
+      }
     }
     if (call_) {
       call_->BindCallPorts({});
@@ -2792,6 +3109,7 @@ bool Application::MountPresenters(ui::Context* context) {
       shell_->BindCallActions({});
       shell_->BindPinGateActions({});
       shell_->BindFlowCoordinator({});
+      shell_->BindAccountSheetBack({});
     }
     if (people_picker_) {
       people_picker_->BindCallActions({});
@@ -2954,6 +3272,7 @@ void Application::WireHubCallbacks() {
         log().warning << "Retired Keychain backup not removed: " << removed.error().message;
       }
     });
+    StoreCarriedGuestKey(); // before the chat page asks for a key: a reset keeps the one it had
     InboxArrivals::Instance().SetMessagingReady(true); // the background refresh asks (BackgroundRefreshRun)
     // The app's first one in the foreground starts the line; one in the background leaves it for the first return.
     chats_receiving_.MessagingReady(ChatsReceivingWatch::Clock::now(), os::AppShownNow());
@@ -2966,6 +3285,7 @@ void Application::WireHubCallbacks() {
       StartupPhase phase("CallController::OnMessagingReady");
       call_->OnMessagingReady();
     }
+    RefreshAccountState(); // the account state and the network gates, for every path that made messaging ready
     contacts_->Refresh();
     RefreshWindowTitle(); // an account was opened (start, new account, link, restore): its name is in the title strip
     // A chat database too old to upgrade was reset when it opened (D105): say so once.
@@ -2981,6 +3301,11 @@ void Application::WireHubCallbacks() {
     }
   };
   messaging.SetOnMessagingReady(on_ready);
+  // A bootstrap unlock (--pin, PP_BROWSER_PIN, a compiled-in dev PIN, a restore) made messaging ready before this
+  // callback existed, and its gate never shows a page: the account state is decided here, once the pages exist.
+  if (messaging.IsMessagingReady()) {
+    AppRuntime::PostUI([this]() { RefreshAccountState(); });
+  }
   // The demo app unlocks at bootstrap, before this callback exists, so its ready event was already missed. The
   // controllers are not mounted yet and read the stores when they are: seeding now is early enough.
   if constexpr (kUiDemoBuild) {
@@ -3094,7 +3419,7 @@ void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& 
   contacts_->BindChatPorts(chat_ports);
   people_picker_->BindChatPorts(std::move(chat_ports));
 
-  WireShellPresentationEvents(shell, badges_.get(), *settings_, *contacts_, *chat_, ui_perf_.get());
+  WireShellPresentationEvents(shell, badges_.get(), *settings_, *contacts_, *chat_, ui_perf_.get(), *qr_full_);
   shell_->SetOnBottomChromeDismissed([this]() {
     if (emoji_picker_) {
       emoji_picker_->Close();
@@ -3307,6 +3632,7 @@ void Application::Run() {
       SyncChatsReceiving();
     }
     qr_scan_->Tick();
+    pin_gate_->Tick(); // the link code's 15 minutes, the camera's 30 seconds
     avatar_crop_->Tick();
     SdlAppEvents::TickDrop(); // the drop hint's one second
     {
@@ -3440,6 +3766,11 @@ void Application::Shutdown() {
   Backend::HideWindow();
   StartupMark("shutdown_window_hidden");
   // Arm the product's exit deadline before joining an OS camera open (which may be in a driver).
+  if (qr_full_) {
+    qr_full_->Shutdown();
+    qr_full_->BindShellNavigation({});
+    qr_full_->BindFlowCoordinator({});
+  }
   if (avatar_view_) {
     avatar_view_->Shutdown();
     avatar_view_->BindShellNavigation({});
@@ -3491,8 +3822,8 @@ void Application::Shutdown() {
   chat_->BindShellSetup({});
   chat_->BindConversationsFacade(nullptr);
   chat_->BindAgentPorts({});
-  if (messaging_facade_) {
-    messaging_facade_->BindAgentInbound({});
+  if (product_) {
+    product_->BindAgentInbound({});
   }
   chat_->BindContactsNotify({});
   people_picker_->BindContactsNotify({});
@@ -3549,6 +3880,7 @@ void Application::Shutdown() {
     shell_->BindCallActions({});
     shell_->BindPinGateActions({});
     shell_->BindFlowCoordinator({});
+    shell_->BindAccountSheetBack({});
   }
   if (people_picker_) {
     people_picker_->BindCallActions({});

@@ -1,12 +1,10 @@
 #include "gui/onboarding/OnboardingController.h"
 
-#include "gui/AccountInvite.h"
 #include "gui/onboarding/RegistrationFailureText.h"
 #include "common/Logger.h"
 
 #include "lib/ui/ViewCatalog.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "gui/UserFeedback.h"
 #include "gui/shell/DataModelHost.h"
 #include "common/PbrCompat.h"
 
@@ -52,32 +50,31 @@ bool OnboardingController::RegisterModel(ui::Context* context) {
   return DataModelHost::Instance().Register(context, "onboarding", [this](ui::DataModelConstructor& ctor) {
     ctor.Bind("step", &step_key_);
     ctor.Bind("nickname", &nickname_);
-    ctor.Bind("account_id", &account_id_);
     ctor.Bind("error", &error_);
     ctor.Bind("busy", &busy_);
     ctor.Bind("name_blank", &name_blank_);
     ctor.BindEventCallback("onboarding_name_changed", &OnboardingController::NameChangedCallback);
     ctor.BindEventCallback("onboarding_register", &OnboardingController::RegisterCallback);
-    ctor.BindEventCallback("onboarding_copy_id", &OnboardingController::CopyIdCallback);
-    ctor.BindEventCallback("onboarding_share", &OnboardingController::ShareCallback);
-    ctor.BindEventCallback("onboarding_next", &OnboardingController::NextCallback);
-    ctor.BindEventCallback("onboarding_find_friends", &OnboardingController::FindFriendsCallback);
-    ctor.BindEventCallback("onboarding_finish", &OnboardingController::FinishCallback);
+    ctor.BindEventCallback("onboarding_back", &OnboardingController::BackCallback);
   });
 }
 
-void OnboardingController::MaybeStart() {
-  if (active_ || !ports_.load_identity || !ports_.mount) {
-    return;
+bool OnboardingController::Start() {
+  if (active_) {
+    return true;
+  }
+  if (!ports_.load_identity || !ports_.mount) {
+    return false;
   }
   const ProfileIdentityView view = ports_.load_identity();
   OnboardingFacts facts;
   facts.identity_ready = view.ready;
   facts.registered = view.registered == "yes";
-  facts.completed = ports_.is_completed && ports_.is_completed();
   const OnboardingStep start = OnboardingStartStep(facts);
   if (start == OnboardingStep::None) {
-    return;
+    logging::getLogger("Onboarding").warning << "New account page refused (ready=" << facts.identity_ready
+                                             << " registered=" << facts.registered << ")";
+    return false;
   }
   LoadIdentityFields();
   if (start == OnboardingStep::Name) {
@@ -88,6 +85,31 @@ void OnboardingController::MaybeStart() {
   busy_ = false;
   active_ = true;
   ShowStep(start);
+  return true;
+}
+
+void OnboardingController::MarkDoneIfRegistered() {
+  if (!ports_.load_identity) {
+    return;
+  }
+  const ProfileIdentityView view = ports_.load_identity();
+  const bool completed = ports_.is_completed && ports_.is_completed();
+  if (view.ready && view.registered == "yes" && !completed && ports_.set_completed) {
+    ports_.set_completed(true);
+  }
+}
+
+void OnboardingController::OnBack() {
+  if (!active_ || busy_) {
+    return; // a registration under way finishes first
+  }
+  active_ = false;
+  step_ = OnboardingStep::None;
+  error_.clear();
+  Mount();
+  if (ports_.on_back) {
+    ports_.on_back();
+  }
 }
 
 void OnboardingController::MarkCompleted() {
@@ -109,9 +131,6 @@ void OnboardingController::LoadIdentityFields() {
     nickname_ = view.nickname.c_str();
   }
   name_blank_ = OnboardingNameIsBlank(nickname_.c_str());
-  // The id friends type: the same Account ID Me → Profile shows and shares (M002; the relay's inbox too, MR001).
-  account_id_ = view.account_id.c_str();
-  contact_locator_ = view.contact_locator;
 }
 
 void OnboardingController::ShowStep(const OnboardingStep step) {
@@ -130,7 +149,7 @@ void OnboardingController::Mount() {
 
 void OnboardingController::DirtyAll() {
   auto& host = DataModelHost::Instance();
-  for (const char* key : {"step", "nickname", "account_id", "error", "busy", "name_blank"}) {
+  for (const char* key : {"step", "nickname", "error", "busy", "name_blank"}) {
     host.Dirty("onboarding", key);
   }
 }
@@ -142,6 +161,9 @@ void OnboardingController::Finish() {
     ports_.set_completed(true);
   }
   Mount();
+  if (ports_.on_registered) {
+    ports_.on_registered();
+  }
 }
 
 void OnboardingController::OnRegister() {
@@ -172,8 +194,8 @@ void OnboardingController::OnRegister() {
       DirtyAll();
       return;
     }
-    LoadIdentityFields();
-    ShowStep(OnboardingStep::Account);
+    // Registered: the app goes on (Me → Profile with the QR code and Account ID, or what waited for the account).
+    Finish();
   };
   if (ports_.run_heavy) {
     ports_.run_heavy(std::move(work), std::move(done));
@@ -196,52 +218,9 @@ void OnboardingController::RegisterCallback(ui::DataModelHandle /*model*/, ui::E
   Instance().OnRegister();
 }
 
-void OnboardingController::CopyIdCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                          const ui::VariantList& /*args*/) {
-  auto& self = Instance();
-  if (self.account_id_.empty() || !self.ports_.copy_text) {
-    return;
-  }
-  self.ports_.copy_text(self.account_id_.c_str());
-  UserFeedback::Ok(Tr("onboarding.id_copied"));
-}
-
-void OnboardingController::ShareCallback(ui::DataModelHandle /*model*/, ui::Event& ev,
-                                         const ui::VariantList& /*args*/) {
-  Instance().OnShare(ShareAnchorFromEvent(ev));
-}
-
-void OnboardingController::OnShare(const ShareAnchor anchor) {
-  if (account_id_.empty()) {
-    return;
-  }
-  ShareInviteOrCopy(AccountInviteText(nickname_.c_str(), account_id_.c_str(), contact_locator_), ports_.share_text,
-                    anchor, ports_.copy_text);
-}
-
-void OnboardingController::NextCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
+void OnboardingController::BackCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
                                         const ui::VariantList& /*args*/) {
-  auto& self = Instance();
-  const OnboardingStep next = OnboardingNextStep(self.step_);
-  if (next == OnboardingStep::None) {
-    self.Finish();
-    return;
-  }
-  self.ShowStep(next);
-}
-
-void OnboardingController::FindFriendsCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                               const ui::VariantList& /*args*/) {
-  auto& self = Instance();
-  self.Finish();
-  if (self.ports_.find_friends) {
-    self.ports_.find_friends();
-  }
-}
-
-void OnboardingController::FinishCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                          const ui::VariantList& /*args*/) {
-  Instance().Finish();
+  Instance().OnBack();
 }
 
 } // namespace pbr

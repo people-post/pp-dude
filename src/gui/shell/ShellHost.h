@@ -115,6 +115,11 @@ public:
   void SetShowAdvancedSettings(bool shown);
   void BindPinGateActions(PinGateActionPorts ports);
   void BindFlowCoordinator(FlowCoordinatorPorts ports);
+  /**
+   * The account card (a sheet mounted over the app, not a layer): the system Back and Escape close it before anything
+   * under it. `back` returns true when it closed the card. Clear with {}.
+   */
+  void BindAccountSheetBack(std::function<bool()> back);
   void BindCallActions(CallActionsPorts ports);
   void BindScanAction(std::function<void()> action);
 
@@ -293,6 +298,10 @@ public:
   void SetCallPicture(CallPicture picture);
   /** Copy presenter PIN gate snapshot into State (binding target). */
   void ApplyPinGateState(const PinGateState& state);
+  /** A message on the bottom white pill, from the PIN gate (the phrase page's "Word 5 is missing"). */
+  void ShowPinGateToast(const std::string& message);
+  /** Focus a phrase cell and / or bring one into view (0-based; -1 none): the PIN gate's one-shot requests. */
+  void ApplyPhraseCellRequests(int focus, int scroll);
   /**
    * Recompute startup_cover_visible from armed + unlock_in_progress + pin gate.
    * PIN input always wins (cover hides).
@@ -430,6 +439,8 @@ private:
   void DialogToggleCheckbox();
   void DialogToggleNote();
   void PinGateSubmit();
+  /** A phrase paste for cell `index` (-1: the Paste button) queued behind the cells' pending tasks. */
+  void PostPhraseCellPaste(int index, std::string text);
   void PinGatePaste(); // read the clipboard into the transfer-code / phrase box (iOS has no paste menu there, B163)
   void PinGateClearPayload();
   /** The link page's "Copy as text": the offer to the clipboard (M027). */
@@ -813,6 +824,7 @@ private:
   ShellStatusbar statusbar_{state_, context_, shell_messaging_ports_, [this]() { ApplySafeAreaLayout(); }};
   PinGateActionPorts pin_gate_actions_;
   FlowCoordinatorPorts flow_coordinator_;
+  std::function<bool()> account_sheet_back_;
   CallActionsPorts call_actions_;
   std::function<void()> scan_action_;
   std::function<std::optional<int64_t>()> drop_hint_wake_;

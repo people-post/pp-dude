@@ -12,8 +12,9 @@
 namespace pbr {
 
 /**
- * First-run wizard after the PIN gate: name + set up account → your account id → find friends.
- * Presentation only; everything it does goes through OnboardingPorts.
+ * The new-account page (DEV/DESIGN-register-later.md § 3): the name, then the registration; "Back" leaves it with no
+ * account. Opened by the account card's "New account" (Start), never by itself. Presentation only; everything it does
+ * goes through OnboardingPorts.
  */
 class OnboardingController {
 public:
@@ -25,24 +26,29 @@ public:
   void BindPorts(OnboardingPorts ports);
   bool RegisterModel(ui::Context* context);
 
-  /** After unlock: show the wizard when the rules say so (see OnboardingStartStep). */
-  void MaybeStart();
+  /**
+   * "New account": the name page, for an identity that is ready and not registered (OnboardingStartStep); false
+   * (nothing shown) otherwise — a registered identity never gets it.
+   */
+  bool Start();
+  /**
+   * After an unlock: an account that is already registered (brought over, or one whose old wizard stopped half way)
+   * is recorded as set up, once. Shows nothing.
+   */
+  void MarkDoneIfRegistered();
+  /** "Back" on the name page (not while registering). */
+  void OnBack();
+  /** "Set up account" on the name page: registers the typed name (one request at a time). */
+  void OnRegister();
   /** The wizard will not show again (finished, skipped, or an account was brought over). */
   void MarkCompleted();
-  /** "Share my account": system sheet, or clipboard + toast where there is none. */
-  void OnShare(ShareAnchor anchor = {});
   bool IsActive() const { return active_; }
 
 private:
   static void NameChangedCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
   static void RegisterCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void CopyIdCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void ShareCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void NextCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void FindFriendsCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void FinishCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
+  static void BackCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
 
-  void OnRegister();
   void ShowStep(OnboardingStep step);
   void LoadIdentityFields();
   void Finish();
@@ -54,8 +60,6 @@ private:
   OnboardingStep step_ = OnboardingStep::None;
   ui::String step_key_;
   ui::String nickname_;
-  ui::String account_id_;
-  std::string contact_locator_;
   ui::String error_;
   bool busy_ = false;
   bool name_blank_ = true; // the Register button is off while the typed name is blank

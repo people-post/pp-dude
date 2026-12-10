@@ -520,7 +520,7 @@ TEST(SettingsSensitiveActionsTest, EachEventSitsOnOneElementPerLayoutUnderItsOld
 
 TEST(SettingsSensitiveActionsTest, TheTransferBlockOnItsOwnPageReadsTheNewDevicesCodeUnderTheOldGate) {
   // settings.rml includes the same file for the phone's own transfer page (M027): scan (when the camera is there) and
-  // paste, each once, under the old gate and only while no reply is shown; the reply's copy only with the reply.
+  // paste, each once, under the old gate and only while no reply is shown; the reply's "Can't scan?" copies at once (no Copy button).
   const std::string rml = ReadAsset("views/settings_security_transfer.rml");
   const std::string gate = "security_can_export_link && !own_devices_not_main && !link_reply_shown";
   int scan = 0;
@@ -534,13 +534,12 @@ TEST(SettingsSensitiveActionsTest, TheTransferBlockOnItsOwnPageReadsTheNewDevice
       EXPECT_TRUE(o.gates == gate + ";;link_can_scan" || o.gates == gate + ";;!link_can_scan") << o.gates;
       ++paste;
     } else if (o.token == "data-event-click=\"copy_link_reply()\"") {
-      EXPECT_EQ(o.gates, "link_reply_shown");
-      ++copy;
+      ++copy; // gone: the reply's "Can't scan?" copies at once
     }
   }
   EXPECT_EQ(scan, 1);
   EXPECT_EQ(paste, 2) << "second choice beside Scan, or the only choice without a camera";
-  EXPECT_EQ(copy, 1);
+  EXPECT_EQ(copy, 0);
 }
 
 TEST(SettingsSensitiveActionsTest, NoHelpButtonSitsInsideAnotherButton) {

@@ -86,6 +86,15 @@ bool QrScanController::RegisterModel(ui::Context* context) {
     ctor.Bind("status", &status_);
     ctor.Bind("failed", &failed_);
     ctor.Bind("can_show_my_qr", &can_show_my_qr_);
+    ctor.Bind("late_hint", &late_hint_);
+    ctor.Bind("digits_line", &digits_line_);
+    ctor.Bind("late_action", &late_action_);
+    ctor.BindEventCallback("scan_late_action", [this](ui::DataModelHandle, ui::Event&, const ui::VariantList&) {
+      if (on_late_action_) {
+        auto action = on_late_action_; // it closes this page, which drops the member
+        action();
+      }
+    });
     ctor.BindEventCallback("cancel_scan", [this](ui::DataModelHandle, ui::Event&, const ui::VariantList&) { Close(); });
     ctor.BindEventCallback("retry_scan", [this](ui::DataModelHandle, ui::Event&, const ui::VariantList&) {
       if (IsOpen()) {
@@ -246,6 +255,27 @@ void QrScanController::Close() {
   }
 }
 
+void QrScanController::ShowLateHint(const std::string& text, const std::string& action_label,
+                                    std::function<void()> on_action) {
+  if (!IsOpen()) {
+    return;
+  }
+  late_hint_ = text.c_str();
+  late_action_ = action_label.c_str();
+  on_late_action_ = std::move(on_action);
+  if (context_) {
+    DataModelHost::Instance().Dirty("qr_scan", "late_hint");
+    DataModelHost::Instance().Dirty("qr_scan", "late_action");
+  }
+}
+
+void QrScanController::SetDigitsLine(const std::string& text) {
+  digits_line_ = text.c_str();
+  if (context_) {
+    DataModelHost::Instance().Dirty("qr_scan", "digits_line");
+  }
+}
+
 void QrScanController::EndWithoutResult() {
   if (auto closed = std::exchange(on_closed_, nullptr)) {
     closed();
@@ -254,6 +284,15 @@ void QrScanController::EndWithoutResult() {
 
 void QrScanController::CloseSurface() {
   preview_ = nullptr;
+  if (!late_hint_.empty() || on_late_action_) {
+    late_hint_ = "";
+    late_action_ = "";
+    on_late_action_ = nullptr;
+    if (context_) {
+      DataModelHost::Instance().Dirty("qr_scan", "late_hint");
+      DataModelHost::Instance().Dirty("qr_scan", "late_action");
+    }
+  }
   scanner_.Stop();
   on_result_ = nullptr;
   const int layer = layer_id_;

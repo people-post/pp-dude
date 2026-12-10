@@ -15,7 +15,9 @@
 
 #include <filesystem>
 
+#include <cctype>
 #include <chrono>
+#include <cstdint>
 
 #include <optional>
 #include <string>
@@ -47,6 +49,8 @@ protected:
       return typed;
     };
     shell.remount_pin_gate = [this]() { ++remounts_; };
+    shell.show_toast = [this](const std::string& message) { toasts_.push_back(message); };
+    shell.clear_clipboard_if_equals = [this](const std::string& text) { cleared_clipboard_.push_back(text); };
     controller_.BindShellPinGate(std::move(shell));
     PinGateKeypadPorts keypad;
     keypad.keypad_available = [this]() { return keypad_available_; };
@@ -70,6 +74,29 @@ protected:
       return LinkOfferDisplay{.qr_svg = "<rect/>", .text = "pp-browser-link-offer:AQ", .code = "0427"};
     };
     complete.forget_link_offer = [this]() { ++forgotten_; };
+    complete.close_link_scan = [this]() { ++scan_closes_; };
+    complete.show_scan_late_hint = [this](const std::string& text, const std::string& label,
+                                          std::function<void()> on_action) {
+      late_hint_ = text;
+      late_hint_label_ = label;
+      late_hint_action_ = std::move(on_action);
+      ++late_hints_;
+    };
+    complete.link_camera_first = [this]() { return camera_first_; };
+    complete.open_qr_full = [this](const std::string& svg, const std::string& digits, std::function<void()> on_closed) {
+      ++qr_full_opens_;
+      if (!qr_full_can_open_) {
+        return false;
+      }
+      qr_full_ = std::make_pair(svg, digits);
+      qr_full_closed_ = std::move(on_closed);
+      return true;
+    };
+    complete.set_scan_digits = [this](const std::string& line) { scan_digits_.push_back(line); };
+    complete.close_qr_full = [this]() {
+      ++qr_full_closes_;
+      qr_full_.reset();
+    };
     complete.scan_link_reply = [this](std::function<void(std::string)> done, std::function<void()> closed) {
       scan_done_ = std::move(done);
       scan_closed_ = std::move(closed);
@@ -79,6 +106,7 @@ protected:
       typed_create_ = create_mode;
       ++completes_;
     };
+    complete.complete_with_default_pin = [this]() { ++default_pin_completes_; };
     complete.use_device_pin_instead = [this]() { ++use_pin_instead_; };
     complete.try_biometric = [this]() { ++biometric_tries_; };
     controller_.BindGateComplete(std::move(complete));
@@ -91,12 +119,32 @@ protected:
   PinGateController controller_;
   PinGateState shown_;
   std::string typed_payload_;
+  std::vector<std::string> toasts_;
+  /** The first 24 words of the list, as one phrase (cells 1..24 in order). */
+  static std::string TwentyFourWords() {
+    return "abandon ability able about above absent absorb abstract absurd abuse access accident account accuse "
+           "achieve "
+           "acid acoustic acquire across act action actress actual adapt";
+  }
   bool payload_hidden_ = false;
   std::string hidden_full_;
   std::optional<std::tuple<std::string, std::string, bool>> phrase_restore_;
   std::optional<std::tuple<std::string, std::string, bool>> link_;
   int offers_ = 0;
   int forgotten_ = 0;
+  int scan_closes_ = 0;
+  int late_hints_ = 0;
+  std::string late_hint_;
+  std::string late_hint_label_;
+  std::function<void()> late_hint_action_;
+  bool camera_first_ = true;
+  std::optional<std::pair<std::string, std::string>> qr_full_;
+  std::function<void()> qr_full_closed_;
+  int qr_full_closes_ = 0;
+  int qr_full_opens_ = 0;
+  bool qr_full_can_open_ = true;
+  std::vector<std::string> scan_digits_;
+  std::vector<std::string> cleared_clipboard_;
   std::function<void(std::string)> scan_done_;
   std::function<void()> scan_closed_;
   std::vector<std::string> saved_copies_;
@@ -105,7 +153,9 @@ protected:
   std::optional<std::string> typed_pin_;
   bool typed_create_ = false;
   int completes_ = 0;
+  int default_pin_completes_ = 0;
   int use_pin_instead_ = 0;
+  int gate_cancels_ = 0;
   int remounts_ = 0;
   bool keypad_available_ = true; // a phone
   std::optional<int> pin_digits_;
@@ -176,46 +226,48 @@ TEST_F(PinGateControllerTest, TheWaitingScreenOffersThePinInstead) {
 }
 
 TEST_F(PinGateControllerTest, WaitingNeedsTheUnlockScreen) {
-  controller_.ShowIdentityFork();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.SetWaitingDeviceUnlock(true);
   EXPECT_FALSE(shown_.waiting_device_unlock);
 }
 
-TEST_F(PinGateControllerTest, ThePhrasePathAsksForAPinThenTheWords) {
-  controller_.ShowIdentityFork();
+TEST_F(PinGateControllerTest, ThePhrasePathGoesStraightToTheWordsWithTheDefaultPin) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityPhrase();
-  ASSERT_TRUE(shown_.chooser_mode) << "a PIN for this device first";
-  controller_.OnUseDefaultPin();
+  EXPECT_FALSE(shown_.chooser_mode) << "no PIN question: the PIN is set later in Me > Security";
   ASSERT_TRUE(shown_.link_paste_mode);
   EXPECT_TRUE(shown_.phrase_flow) << "the words box, not the transfer-code box";
 
   controller_.OnSubmit();
   EXPECT_FALSE(phrase_restore_) << "nothing typed yet";
-  EXPECT_FALSE(std::string(shown_.error.c_str()).empty());
+  ASSERT_EQ(toasts_.size(), 1u);
+  EXPECT_EQ(toasts_.front(), "Word 1 is missing");
 
-  typed_payload_ = "legal winner thank year";
+  controller_.OnPhrasePaste(TwentyFourWords());
   controller_.OnSubmit();
   ASSERT_TRUE(phrase_restore_);
-  EXPECT_EQ(*phrase_restore_, std::make_tuple(std::string(kDefaultProfilePin), typed_payload_, true));
+  EXPECT_EQ(*phrase_restore_, std::make_tuple(std::string(kDefaultProfilePin), TwentyFourWords(), true));
   EXPECT_FALSE(link_);
 }
 
 TEST_F(PinGateControllerTest, ASavedCopyPickedOnThePhrasePageRidesWithTheWords) {
-  controller_.ShowIdentityFork();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityPhrase();
-  controller_.OnUseDefaultPin();
-  typed_payload_ = "legal winner thank year";
+  controller_.OnPhrasePaste(TwentyFourWords());
 
   pick_name_ = "pp-account-2026-10-30.json"; // unreadable (no text): said, nothing kept
   controller_.OnUseSavedCopy();
   EXPECT_FALSE(std::string(shown_.error.c_str()).empty());
   EXPECT_TRUE(std::string(shown_.saved_copy_name.c_str()).empty());
 
+  EXPECT_TRUE(toasts_.empty()) << "an unreadable file is an error on the page, not a pill";
   pick_text_ = "{\"format\":\"pp-browser-account-locker-file-v1\"}";
   controller_.OnUseSavedCopy();
   EXPECT_EQ(std::string(shown_.saved_copy_name.c_str()), pick_name_);
+  ASSERT_EQ(toasts_.size(), 1u) << "the pick is said once, on the pill";
+  EXPECT_EQ(toasts_.front(), Tr("pin.phrase_saved_copy_selected", {{"name", pick_name_}}));
   EXPECT_TRUE(std::string(shown_.error.c_str()).empty());
-  EXPECT_EQ(std::string(shown_.link_payload.c_str()), typed_payload_) << "the words typed so far stay";
+  EXPECT_EQ(std::string(shown_.phrase_cells.at(0).text.c_str()), "abandon") << "the words typed so far stay";
 
   controller_.OnSubmit();
   ASSERT_TRUE(phrase_restore_);
@@ -223,12 +275,11 @@ TEST_F(PinGateControllerTest, ASavedCopyPickedOnThePhrasePageRidesWithTheWords) 
 }
 
 TEST_F(PinGateControllerTest, TheLinkPathTakesTheMainDevicesReply) {
-  controller_.ShowIdentityFork();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityPhrase();
   controller_.OnCancel(); // no gate bound: stays; back to the fork the way the app does
-  controller_.ShowIdentityFork();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   ASSERT_TRUE(shown_.link_paste_mode);
   EXPECT_FALSE(shown_.phrase_flow) << "leaving the phrase path forgot it";
   typed_payload_ = "pp-browser-link-reply:AQ";
@@ -237,12 +288,57 @@ TEST_F(PinGateControllerTest, TheLinkPathTakesTheMainDevicesReply) {
   EXPECT_FALSE(phrase_restore_);
 }
 
+// Both restore entries, on both forks, skip the PIN question: straight to their page with the app's default PIN (what
+// "Just continue" used to give), recorded as the default; Back from the page asks the gate's Cancel (the fork again).
+TEST_F(PinGateControllerTest, BothRestoreEntriesSkipThePinQuestionAndCompleteWithTheDefaultPin) {
+  for (const IdentityForkMode mode : {IdentityForkMode::RestoreOnly, IdentityForkMode::Leftover}) {
+    for (const bool phrase : {true, false}) {
+      phrase_restore_.reset();
+      link_.reset();
+      controller_.ShowIdentityFork(mode);
+      if (phrase) {
+        controller_.OnIdentityPhrase();
+      } else {
+        controller_.OnIdentityLink();
+      }
+      if (mode == IdentityForkMode::Leftover) {
+        controller_.OnForkConfirm(); // old data is cleared first, then the page
+      }
+      EXPECT_FALSE(shown_.chooser_mode) << "phrase=" << phrase;
+      ASSERT_TRUE(shown_.link_paste_mode) << "phrase=" << phrase;
+      EXPECT_EQ(shown_.phrase_flow, phrase);
+      typed_payload_ = phrase ? TwentyFourWords() : "pp-browser-link-reply:AQ";
+      if (phrase) {
+        controller_.OnPhrasePaste(typed_payload_);
+      }
+      controller_.OnSubmit();
+      const auto& done = phrase ? phrase_restore_ : link_;
+      ASSERT_TRUE(done) << "phrase=" << phrase;
+      EXPECT_EQ(*done, std::make_tuple(std::string(kDefaultProfilePin), typed_payload_, true)) << "phrase=" << phrase;
+      EXPECT_EQ(phrase ? link_.has_value() : phrase_restore_.has_value(), false);
+    }
+  }
+}
+
+TEST_F(PinGateControllerTest, BackFromTheRestorePagesAsksTheGateToShowTheForkAgain) {
+  UnlockGateCompletePorts complete;
+  complete.cancel = [this]() { ++gate_cancels_; };
+  controller_.BindGateComplete(std::move(complete));
+  for (const bool phrase : {true, false}) {
+    controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    phrase ? controller_.OnIdentityPhrase() : controller_.OnIdentityLink();
+    ASSERT_TRUE(shown_.link_paste_mode);
+    const int before = gate_cancels_;
+    controller_.OnCancel();
+    EXPECT_EQ(gate_cancels_, before + 1) << "phrase=" << phrase;
+  }
+}
+
 // M027: the link page shows this device's one-time offer (QR code and digits); "Scan" steps the gate aside for the
 // camera and imports what it reads; nothing read brings the gate back; leaving the page wipes the key.
 TEST_F(PinGateControllerTest, TheLinkPageShowsTheOfferAndScansTheReply) {
-  controller_.ShowIdentityFork();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   ASSERT_TRUE(shown_.link_paste_mode);
   EXPECT_EQ(offers_, 1);
   EXPECT_EQ(std::string(shown_.link_offer_qr.c_str()), "<rect/>");
@@ -265,7 +361,7 @@ TEST_F(PinGateControllerTest, TheLinkPageShowsTheOfferAndScansTheReply) {
   EXPECT_TRUE(shown_.active);
 
   EXPECT_EQ(forgotten_, 0);
-  controller_.ShowIdentityFork(); // back to the start
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly); // back to the start
   EXPECT_EQ(forgotten_, 1) << "the one-time key goes with the page";
 }
 
@@ -280,6 +376,8 @@ TEST_F(PinGateControllerTest, EveryShellActionIsWiredToTheController) {
   EXPECT_TRUE(ports.on_identity_new);
   EXPECT_TRUE(ports.on_identity_link);
   EXPECT_TRUE(ports.on_identity_phrase);
+  EXPECT_TRUE(ports.on_identity_back);
+  EXPECT_TRUE(ports.on_fork_confirm);
   EXPECT_TRUE(ports.on_use_saved_copy);
   EXPECT_TRUE(ports.on_scan_reply) << "the link page's Scan";
   EXPECT_TRUE(ports.on_forgot_toggle);
@@ -293,9 +391,8 @@ TEST_F(PinGateControllerTest, EveryShellActionIsWiredToTheController) {
   EXPECT_TRUE(ports.on_use_pin);
 
   // And pressing it on the link page reaches the camera port.
-  controller_.ShowIdentityFork();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   ASSERT_TRUE(shown_.link_paste_mode);
   ports.on_scan_reply();
   EXPECT_TRUE(scan_closed_) << "Scan on the link page opened the scan";
@@ -311,36 +408,504 @@ TEST_F(PinGateControllerTest, ScanIsOfferedOnlyWithACamera) {
   complete.scan_link_reply = [](std::function<void(std::string)>, std::function<void()>) {};
   complete.can_scan_link_reply = [&camera]() { return camera; };
   controller_.BindGateComplete(std::move(complete));
-  controller_.ShowIdentityFork();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   ASSERT_TRUE(shown_.link_paste_mode);
   EXPECT_FALSE(shown_.link_can_scan) << "no camera listed";
   EXPECT_FALSE(std::string(shown_.link_valid.c_str()).empty());
 
   camera = true;
-  controller_.ShowIdentityFork();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   EXPECT_TRUE(shown_.link_can_scan);
 }
 
-TEST_F(PinGateControllerTest, ThePhrasePageMakesNoOffer) {
-  controller_.ShowIdentityFork();
+// --- The recovery-phrase page's 24 cells ---
+
+TEST_F(PinGateControllerTest, ThePhrasePageHasTwentyFourEmptyNumberedCellsAndNoCaption) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityPhrase();
-  controller_.OnUseDefaultPin();
+  ASSERT_EQ(shown_.phrase_cells.size(), 24u);
+  for (int i = 0; i < 24; ++i) {
+    EXPECT_EQ(shown_.phrase_cells[static_cast<size_t>(i)].n, i + 1);
+    EXPECT_TRUE(std::string(shown_.phrase_cells[static_cast<size_t>(i)].text.c_str()).empty());
+    EXPECT_FALSE(shown_.phrase_cells[static_cast<size_t>(i)].bad);
+  }
+  EXPECT_TRUE(Message().empty()) << "a title only";
+  EXPECT_EQ(std::string(shown_.title.c_str()), "Your recovery phrase");
+}
+
+TEST_F(PinGateControllerTest, TypingWordsMovesTheFocusAndPastingFillsFromTheCurrentCell) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhraseCellInput(0, "Abandon ");
+  EXPECT_EQ(std::string(shown_.phrase_cells[0].text.c_str()), "abandon");
+  EXPECT_EQ(shown_.phrase_focus, 1) << "one-shot: the shell is asked to focus cell 2";
+  controller_.OnPhraseCellInput(1, "ability");
+  EXPECT_EQ(shown_.phrase_focus, 1) << "an ordinary keystroke asks for nothing: what the shell last took stays";
+  controller_.OnPhraseCellInput(4, "able about above");
+  EXPECT_EQ(std::string(shown_.phrase_cells[4].text.c_str()), "able");
+  EXPECT_EQ(std::string(shown_.phrase_cells[6].text.c_str()), "above");
+  EXPECT_EQ(shown_.phrase_focus, 7);
+  controller_.OnPhraseCellInput(7, "zzz");
+  controller_.OnPhraseCellBlur(7);
+  EXPECT_TRUE(shown_.phrase_cells[7].bad);
+  controller_.OnPhraseCellInput(7, "zoo");
+  EXPECT_FALSE(shown_.phrase_cells[7].bad) << "fixed: the mark goes";
+}
+
+TEST_F(PinGateControllerTest, TheButtonsPasteFillsFromTheCellUsedLastAndClearsNoOtherCell) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhraseCellInput(0, "zoo ");
+  controller_.OnPhraseCellInput(1, "zone ");
+  controller_.OnPhraseCellInput(9, "ab");
+  controller_.OnPhraseCellFocus(4); // the cell focused last: the Paste button's tap then took the focus away
+  controller_.OnPhraseCellBlur(4);
+  controller_.OnPhrasePaste("able about above");
+  EXPECT_EQ(std::string(shown_.phrase_cells[4].text.c_str()), "able");
+  EXPECT_EQ(std::string(shown_.phrase_cells[5].text.c_str()), "about");
+  EXPECT_EQ(std::string(shown_.phrase_cells[6].text.c_str()), "above");
+  EXPECT_EQ(std::string(shown_.phrase_cells[0].text.c_str()), "zoo") << "cells before it are kept";
+  EXPECT_EQ(std::string(shown_.phrase_cells[1].text.c_str()), "zone");
+  EXPECT_EQ(std::string(shown_.phrase_cells[9].text.c_str()), "ab") << "and cells it does not write";
+}
+
+TEST_F(PinGateControllerTest, TheButtonsPasteWithNoCellUsedStartsAtTheFirst) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste("able about");
+  EXPECT_EQ(std::string(shown_.phrase_cells[0].text.c_str()), "able");
+  EXPECT_EQ(std::string(shown_.phrase_cells[1].text.c_str()), "about");
+}
+
+TEST_F(PinGateControllerTest, AKeyboardPasteFillsFromItsOwnCell) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhraseCellFocus(1);
+  controller_.OnPhrasePaste("able about", 6); // Cmd/Ctrl+V in cell 7
+  EXPECT_EQ(std::string(shown_.phrase_cells[6].text.c_str()), "able");
+  EXPECT_EQ(std::string(shown_.phrase_cells[7].text.c_str()), "about");
+  EXPECT_TRUE(std::string(shown_.phrase_cells[0].text.c_str()).empty());
+}
+
+TEST_F(PinGateControllerTest, ARestoreThatGoesThroughAfterTheButtonsPasteTakesTheTextOffTheClipboard) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste(TwentyFourWords());
+  controller_.OnSubmit();
+  ASSERT_TRUE(phrase_restore_);
+  EXPECT_TRUE(cleared_clipboard_.empty()) << "not before it went through";
+  controller_.Dismiss(); // the gate's success
+  ASSERT_EQ(cleared_clipboard_.size(), 1u);
+  EXPECT_EQ(cleared_clipboard_.front(), TwentyFourWords());
+}
+
+TEST_F(PinGateControllerTest, AFailedOrAbandonedRestoreOrAKeyboardPasteLeavesTheClipboardAlone) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste(TwentyFourWords());
+  controller_.OnSubmit();
+  controller_.ShowError("Storage is full"); // it did not go through
+  controller_.Dismiss();
+  EXPECT_TRUE(cleared_clipboard_.empty());
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste(TwentyFourWords(), 0); // Cmd/Ctrl+V: the person's own paste
+  controller_.OnSubmit();
+  controller_.Dismiss();
+  EXPECT_TRUE(cleared_clipboard_.empty());
+}
+
+TEST_F(PinGateControllerTest, ContinueWithGapsMarksAllShowsTheFirstOnThePillAndSendsNothing) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste("abandon zzz able");
+  controller_.OnSubmit();
+  EXPECT_FALSE(phrase_restore_);
+  ASSERT_EQ(toasts_.size(), 1u);
+  EXPECT_EQ(toasts_.back(), "Word 2 is not a recovery word");
+  EXPECT_EQ(shown_.phrase_scroll, 1) << "the shell is asked to bring the first problem into view";
+  EXPECT_TRUE(shown_.phrase_cells[1].bad);
+  EXPECT_TRUE(shown_.phrase_cells[3].bad) << "empty cells are marked too";
+  EXPECT_TRUE(shown_.phrase_cells[23].bad);
+  EXPECT_FALSE(shown_.phrase_cells[0].bad);
+
+  controller_.OnPhrasePaste(TwentyFourWords().substr(0, TwentyFourWords().rfind(' ')));
+  controller_.OnSubmit();
+  EXPECT_EQ(toasts_.back(), "Word 24 is missing");
+}
+
+TEST_F(PinGateControllerTest, TheSubmittedPhraseIsTwentyFourLowerCaseWordsOneSpaceApart) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  std::string shouted = TwentyFourWords();
+  for (char& c : shouted) {
+    c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  }
+  controller_.OnPhrasePaste(shouted);
+  controller_.OnSubmit();
+  ASSERT_TRUE(phrase_restore_);
+  EXPECT_EQ(std::get<1>(*phrase_restore_), TwentyFourWords());
+}
+
+TEST_F(PinGateControllerTest, AChecksumFailureSaysSoOnThePillKeepsTheCellsAndMarksNone) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste(TwentyFourWords());
+  controller_.OnSubmit();
+  ASSERT_TRUE(phrase_restore_);
+  controller_.ShowError("the recovery phrase does not check out (a word is mistyped or out of order)");
+  ASSERT_FALSE(toasts_.empty());
+  EXPECT_EQ(toasts_.back(), "These 24 words don't match. Check them one by one against what you wrote down.");
+  EXPECT_TRUE(std::string(shown_.error.c_str()).empty());
+  for (int i = 0; i < 24; ++i) {
+    EXPECT_FALSE(shown_.phrase_cells[static_cast<size_t>(i)].bad) << i;
+    EXPECT_FALSE(std::string(shown_.phrase_cells[static_cast<size_t>(i)].text.c_str()).empty()) << i;
+  }
+  // Another failure keeps the cells too, and shows its own words.
+  controller_.ShowError("Storage is full");
+  EXPECT_EQ(std::string(shown_.error.c_str()), "Storage is full");
+  EXPECT_EQ(std::string(shown_.phrase_cells[0].text.c_str()), "abandon");
+}
+
+TEST_F(PinGateControllerTest, TheCellsAreEmptiedOnBackOnSuccessAndOnLock) {
+  const auto filled_again = [this]() {
+    controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    controller_.OnIdentityPhrase();
+    controller_.OnPhrasePaste(TwentyFourWords());
+    return std::string(shown_.phrase_cells[0].text.c_str()) == "abandon";
+  };
+  const auto empty = [this]() {
+    controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    controller_.OnIdentityPhrase();
+    return std::string(shown_.phrase_cells.at(0).text.c_str()).empty() &&
+           std::string(shown_.phrase_cells.at(23).text.c_str()).empty();
+  };
+  // Back: the cells go at once (the gate's own Cancel then shows the fork).
+  ASSERT_TRUE(filled_again());
+  controller_.OnCancel();
+  controller_.OnSubmit();
+  EXPECT_FALSE(phrase_restore_) << "nothing is left to send after Back";
+  EXPECT_TRUE(empty());
+  // Success: the gate is dismissed.
+  ASSERT_TRUE(filled_again());
+  controller_.Dismiss();
+  EXPECT_TRUE(empty());
+  // Lock (the unlock door replaces the page), sign-out / reset (the fork or the chooser replaces it).
+  ASSERT_TRUE(filled_again());
+  controller_.ShowUnlock();
+  EXPECT_TRUE(empty());
+  ASSERT_TRUE(filled_again());
+  controller_.ShowChooser();
+  EXPECT_TRUE(empty());
+  ASSERT_TRUE(filled_again());
+  controller_.ShowIdentityFork(IdentityForkMode::Leftover);
+  EXPECT_TRUE(empty());
+  // A failed submit keeps them (see AChecksumFailure...): a plain error does not empty them either.
+  ASSERT_TRUE(filled_again());
+  controller_.OnSubmit();
+  controller_.ShowError("Storage is full");
+  EXPECT_EQ(std::string(shown_.phrase_cells[5].text.c_str()), "absent");
+}
+
+// --- The new device's link page: two screens, the 15 minutes, the full-screen code, the camera's 30 seconds ---
+
+class LinkPageTest : public PinGateControllerTest {
+protected:
+  void SetUp() override {
+    PinGateControllerTest::SetUp();
+    // A clock the test moves: nothing here waits for real time.
+    controller_.SetClockForTest([this]() { return clock_; });
+    controller_.SetLinkClockForTest([this]() {
+      return static_cast<int64_t>(
+          std::chrono::duration_cast<std::chrono::milliseconds>(clock_.time_since_epoch()).count());
+    });
+    controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    clock_ += std::chrono::seconds(1);
+    controller_.OnIdentityLink();
+    ASSERT_TRUE(shown_.link_paste_mode);
+  }
+  void Wait(const std::chrono::seconds s) { clock_ += s; }
+  static constexpr std::chrono::minutes kWindow{15};
+};
+
+TEST_F(LinkPageTest, TheFirstScreenHasTheCodeAndDigitsAndNoReplyState) {
+  EXPECT_FALSE(shown_.link_screen2);
+  EXPECT_FALSE(shown_.link_expired);
+  EXPECT_FALSE(std::string(shown_.link_offer_qr.c_str()).empty());
+  EXPECT_EQ(std::string(shown_.link_offer_code.c_str()), "0427");
+  EXPECT_TRUE(Message().empty()) << "the page's own lines say what to do";
+}
+
+TEST_F(LinkPageTest, NextShowsTheReplyScreenAndOpensTheCameraWhereItComesFirst) {
+  controller_.OnLinkNext();
+  EXPECT_TRUE(shown_.link_screen2 || !shown_.active) << "the reply screen (the gate steps aside for the camera)";
+  ASSERT_TRUE(scan_done_) << "the camera opened at once";
+}
+
+TEST_F(LinkPageTest, NextWithoutACameraFirstWaitsForTheScanButton) {
+  camera_first_ = false;
+  controller_.OnLinkNext();
+  EXPECT_TRUE(shown_.link_screen2);
+  EXPECT_FALSE(scan_done_) << "a desktop computer keeps its Scan button";
+  controller_.OnScanReply();
+  EXPECT_TRUE(scan_done_);
+}
+
+TEST_F(LinkPageTest, BackFromTheReplyScreenKeepsTheCodeAndTheDigitsWhenItIsStillValid) {
+  camera_first_ = false;
+  const std::string qr = shown_.link_offer_qr.c_str();
+  const int offers = offers_;
+  controller_.OnLinkNext();
+  Wait(std::chrono::minutes(14));
+  controller_.OnCancel();
+  EXPECT_FALSE(shown_.link_screen2);
+  EXPECT_FALSE(shown_.link_expired);
+  EXPECT_EQ(std::string(shown_.link_offer_qr.c_str()), qr);
+  EXPECT_EQ(std::string(shown_.link_offer_code.c_str()), "0427");
+  EXPECT_EQ(offers_, offers) << "no new offer";
+  EXPECT_EQ(gate_cancels_, 0) << "Back from screen 2 is a step back, not leaving the page";
+}
+
+TEST_F(LinkPageTest, ACodePastItsFifteenMinutesExpiresOnTheFirstScreenAndShowsNothingOfItself) {
+  Wait(kWindow - std::chrono::seconds(1));
+  controller_.Tick();
+  EXPECT_FALSE(shown_.link_expired);
+  Wait(std::chrono::seconds(1));
+  controller_.Tick();
+  EXPECT_TRUE(shown_.link_expired);
+  EXPECT_TRUE(std::string(shown_.link_offer_qr.c_str()).empty());
+  EXPECT_TRUE(std::string(shown_.link_offer_code.c_str()).empty());
+  EXPECT_TRUE(std::string(shown_.link_offer_text.c_str()).empty());
+  EXPECT_GE(forgotten_, 1) << "the one-time key is wiped";
+}
+
+TEST_F(LinkPageTest, MakeANewOneGivesAFreshCodeAndDigitsOnTheFirstScreen) {
+  camera_first_ = false;
+  controller_.OnLinkNext();
+  Wait(kWindow);
+  controller_.Tick();
+  ASSERT_TRUE(shown_.link_expired);
+  const int offers = offers_;
+  controller_.OnLinkMakeNew();
+  EXPECT_EQ(offers_, offers + 1);
+  EXPECT_FALSE(shown_.link_expired);
+  EXPECT_FALSE(shown_.link_screen2);
+  EXPECT_FALSE(std::string(shown_.link_offer_qr.c_str()).empty());
+  EXPECT_EQ(std::string(shown_.link_offer_code.c_str()), "0427");
+  Wait(std::chrono::minutes(14));
+  controller_.Tick();
+  EXPECT_FALSE(shown_.link_expired) << "the new code has its own 15 minutes";
+}
+
+TEST_F(LinkPageTest, ACodeThatRanOutOnTheReplyScreenShowsTheExpiryAndClosesTheCamera) {
+  controller_.OnLinkNext(); // the camera is open
+  ASSERT_TRUE(scan_done_);
+  Wait(kWindow);
+  controller_.Tick();
+  EXPECT_TRUE(shown_.active);
+  EXPECT_TRUE(shown_.link_expired);
+  EXPECT_EQ(scan_closes_, 1);
+}
+
+TEST_F(LinkPageTest, BackFromTheReplyScreenChecksTheExpiryFirst) {
+  camera_first_ = false;
+  controller_.OnLinkNext();
+  Wait(kWindow + std::chrono::seconds(5)); // no Tick has run
+  controller_.OnCancel();
+  EXPECT_TRUE(shown_.link_expired);
+  EXPECT_TRUE(std::string(shown_.link_offer_code.c_str()).empty());
+}
+
+TEST_F(LinkPageTest, TheFullScreenCodeOpensAndTheGateStepsAside) {
+  controller_.OnOpenQr();
+  ASSERT_TRUE(qr_full_);
+  EXPECT_EQ(qr_full_->second, "0427");
+  EXPECT_FALSE(shown_.active) << "the gate is out of the way of the layer";
+  qr_full_closed_(); // the person closed it
+  EXPECT_TRUE(shown_.active);
+  EXPECT_FALSE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, AnExpiryWithTheFullScreenCodeOpenClosesTheLayerFirst) {
+  controller_.OnOpenQr();
+  ASSERT_TRUE(qr_full_);
+  Wait(kWindow);
+  controller_.Tick();
+  EXPECT_FALSE(qr_full_) << "closed by the page";
+  EXPECT_GE(qr_full_closes_, 1);
+  EXPECT_TRUE(shown_.active);
+  EXPECT_TRUE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, TheFullScreenCodeIsClosedWhenTheLinkPageGoesAway) {
+  controller_.OnOpenQr();
+  ASSERT_TRUE(qr_full_);
+  controller_.Dismiss(); // sign-out, a reset, the link done
+  EXPECT_FALSE(qr_full_);
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  Wait(std::chrono::seconds(2)); // past the tap guard
+  controller_.OnIdentityLink();
+  ASSERT_TRUE(shown_.link_paste_mode);
+  controller_.OnOpenQr();
+  ASSERT_TRUE(qr_full_);
+  controller_.ShowUnlock(); // a lock
+  EXPECT_FALSE(qr_full_);
+}
+
+TEST_F(LinkPageTest, AReplyBeingLinkedIsNotInterruptedByTheExpiry) {
+  controller_.OnLinkNext();
+  ASSERT_TRUE(scan_done_);
+  scan_done_("pp-browser-link-reply:AQ"); // scanned: the link is completing
+  ASSERT_TRUE(link_);
+  Wait(kWindow + std::chrono::minutes(1));
+  controller_.Tick();
+  EXPECT_FALSE(shown_.link_expired);
+  EXPECT_EQ(scan_closes_, 0);
+  // The link fails: the page is as before and a code that is due is shown as expired.
+  controller_.ShowError("That is not a code from your main device.");
+  controller_.Tick();
+  EXPECT_TRUE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, AThirtySecondCameraWithoutACodeOffersTheWayBackOnce) {
+  controller_.OnLinkNext();
+  ASSERT_TRUE(scan_done_);
+  Wait(std::chrono::seconds(29));
+  controller_.Tick();
+  EXPECT_EQ(late_hints_, 0);
+  Wait(std::chrono::seconds(1));
+  controller_.Tick();
+  EXPECT_EQ(late_hints_, 1);
+  EXPECT_EQ(late_hint_, "Don't see a code? Go back and let your main device scan yours first.");
+  EXPECT_EQ(late_hint_label_, "Back");
+  controller_.Tick();
+  EXPECT_EQ(late_hints_, 1) << "once";
+  late_hint_action_(); // "Back"
+  EXPECT_EQ(scan_closes_, 1);
+  EXPECT_TRUE(shown_.active);
+  EXPECT_FALSE(shown_.link_screen2) << "the first screen again, the code unchanged";
+  EXPECT_FALSE(std::string(shown_.link_offer_qr.c_str()).empty());
+}
+
+TEST_F(LinkPageTest, TheHelperLineOpensWithCantScanUseText) {
+  EXPECT_FALSE(shown_.link_text_open);
+  controller_.OnLinkToggleText();
+  EXPECT_TRUE(shown_.link_text_open);
+  controller_.OnLinkToggleText();
+  EXPECT_TRUE(shown_.link_text_open) << "a second tap keeps the helper line up";
+}
+
+TEST_F(LinkPageTest, ADeclinedSubmitLetsTheCodeExpireAgain) {
+  controller_.OnLinkNext();
+  ASSERT_TRUE(scan_done_);
+  scan_done_("pp-browser-link-reply:AQ"); // scanned: the link is completing
+  ASSERT_TRUE(link_);
+  Wait(kWindow + std::chrono::minutes(1));
+  controller_.Tick();
+  ASSERT_FALSE(shown_.link_expired) << "a link being completed is not interrupted";
+  controller_.OnSubmitDeclined(); // the gate did not start it (another unlock was running)
+  controller_.Tick();
+  EXPECT_TRUE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, TheCoresOfferGoingAwayExpiresThePageBeforeItsOwnFifteenMinutes) {
+  bool alive = true;
+  UnlockGateCompletePorts complete;
+  complete.begin_link_offer = []() -> Roe<LinkOfferDisplay> {
+    return LinkOfferDisplay{.qr_svg = "<rect/>", .text = "t", .code = "0427"};
+  };
+  complete.link_offer_alive = [&alive]() { return alive; };
+  controller_.BindGateComplete(std::move(complete));
+  controller_.Dismiss(); // out and in again with the new ports
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  Wait(std::chrono::seconds(2));
+  controller_.OnIdentityLink();
+  ASSERT_TRUE(shown_.link_paste_mode);
+  Wait(std::chrono::minutes(1));
+  controller_.Tick();
+  EXPECT_FALSE(shown_.link_expired);
+  alive = false; // the core's own clock ran out (it counts the sleep this page's clock missed)
+  controller_.Tick();
+  EXPECT_TRUE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, ThePageCountsTheFifteenMinutesOnTheLinkClockNotTheSteadyOne) {
+  int64_t mono_ms = 1000;
+  controller_.SetLinkClockForTest([&mono_ms]() { return mono_ms; });
+  controller_.Dismiss();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  Wait(std::chrono::seconds(2));
+  controller_.OnIdentityLink();
+  ASSERT_TRUE(shown_.link_paste_mode);
+  Wait(kWindow * 2); // the steady clock runs on; the link clock (the core's) did not move
+  controller_.Tick();
+  EXPECT_FALSE(shown_.link_expired);
+  mono_ms += 15 * 60 * 1000;
+  controller_.Tick();
+  EXPECT_TRUE(shown_.link_expired);
+}
+
+TEST_F(LinkPageTest, TheFourDigitsAreOnTheLineUnderTheViewfinderUntilTheCameraIsDone) {
+  controller_.OnLinkNext(); // the camera opens at once
+  ASSERT_TRUE(scan_done_);
+  ASSERT_FALSE(scan_digits_.empty());
+  EXPECT_EQ(scan_digits_.back(), "Check these 4 digits on your main device: 0427");
+  scan_done_("pp-browser-link-reply:AQ");
+  EXPECT_TRUE(scan_digits_.back().empty());
+  EXPECT_EQ(std::string(shown_.link_offer_code.c_str()), "0427") << "screen 2 keeps them while the link completes";
+  EXPECT_TRUE(shown_.link_screen2);
+}
+
+TEST_F(LinkPageTest, TheDigitsLineGoesWhenTheCameraIsClosedOrTheCodeExpires) {
+  controller_.OnLinkNext();
+  ASSERT_TRUE(scan_closed_);
+  scan_closed_(); // refused / cancelled
+  EXPECT_TRUE(scan_digits_.back().empty());
+  controller_.OnScanReply();
+  EXPECT_FALSE(scan_digits_.back().empty());
+  Wait(kWindow);
+  controller_.Tick();
+  EXPECT_TRUE(scan_digits_.back().empty());
+}
+
+TEST_F(LinkPageTest, AFullScreenCodeThatCouldNotOpenLeavesTheGateAsItWas) {
+  qr_full_can_open_ = false;
+  controller_.OnOpenQr();
+  EXPECT_EQ(qr_full_opens_, 1);
+  EXPECT_TRUE(shown_.active) << "no layer: the gate does not step aside";
+  qr_full_can_open_ = true;
+  controller_.OnOpenQr();
+  EXPECT_EQ(qr_full_opens_, 2) << "the flag was rolled back, so the next tap tries again";
+  EXPECT_TRUE(qr_full_);
+  EXPECT_FALSE(shown_.active);
+}
+
+TEST_F(LinkPageTest, AFullScreenCodeClosedBySomeoneElseBringsTheGateBack) {
+  controller_.OnOpenQr();
+  ASSERT_TRUE(qr_full_);
+  EXPECT_FALSE(shown_.active);
+  qr_full_closed_(); // a call came up, or the window turned: the layer tells its opener
+  EXPECT_TRUE(shown_.active);
+  controller_.OnOpenQr();
+  EXPECT_TRUE(qr_full_) << "and it can be opened again";
+}
+
+TEST_F(PinGateControllerTest, ThePhrasePageMakesNoOffer) {
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
   EXPECT_EQ(offers_, 0);
   EXPECT_TRUE(std::string(shown_.link_offer_qr.c_str()).empty());
-  controller_.ShowIdentityFork();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   EXPECT_EQ(forgotten_, 0);
 }
 
 TEST_F(PinGateControllerTest, AnOverLongTransferCodeSubmitsFromTheHiddenFullValue) {
   // B166/B167: the reply is a 1.6 KB blob kept out of the rendered link_payload (it froze the app). Submit
   // must still send the real value, which lives in link_payload_full while payload_hidden.
-  controller_.ShowIdentityFork();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityLink();
-  controller_.OnUseDefaultPin();
   ASSERT_TRUE(shown_.link_paste_mode);
   // The box renders nothing (the big code was hidden), but the full value is carried alongside.
   typed_payload_ = "";
@@ -902,88 +1467,357 @@ TEST_F(PinGateControllerTest, ALostBiometricUnlockOpensThePadOnAKeyOnlyDoor) {
 // it): the second copy, landing on the page that just appeared, picks nothing there; a real tap after the guard does.
 TEST_F(PinGateControllerTest, AChoicePageIgnoresTheTapThatBroughtItUp) {
   controller_.SetClockForTest([this]() { return clock_; });
-  controller_.ShowIdentityFork();
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   clock_ += std::chrono::milliseconds(200);
-  controller_.OnIdentityNew();
-  EXPECT_TRUE(shown_.identity_fork_mode) << "still the fork: not taken to \"Set a PIN?\"";
-  EXPECT_FALSE(shown_.chooser_mode);
   controller_.OnIdentityLink();
   controller_.OnIdentityPhrase();
-  EXPECT_TRUE(shown_.identity_fork_mode);
+  controller_.OnIdentityBack();
+  EXPECT_TRUE(shown_.identity_fork_mode) << "still the fork: nothing is picked by the tap that brought the page";
+  EXPECT_EQ(default_pin_completes_, 0);
   clock_ += PinGateController::kChoiceTapGuard;
-  controller_.OnIdentityNew();
-  EXPECT_TRUE(shown_.chooser_mode) << "a real tap goes on to \"Set a PIN?\"";
-  // Its own double tap does not pick "Set a PIN" or "Just continue" right away either.
-  clock_ += std::chrono::milliseconds(100);
-  controller_.OnSetPin();
-  controller_.OnUseDefaultPin();
-  EXPECT_TRUE(shown_.chooser_mode);
-  EXPECT_FALSE(shown_.create_mode);
-  EXPECT_EQ(completes_, 0);
-  clock_ += PinGateController::kChoiceTapGuard;
-  controller_.OnSetPin();
-  EXPECT_TRUE(shown_.create_mode);
+  controller_.OnIdentityLink();
+  EXPECT_FALSE(shown_.chooser_mode) << "no PIN question on the link path";
+  EXPECT_TRUE(shown_.link_paste_mode) << "a real tap goes straight to the link page";
 }
 
-// Reset my profile in the running app, through the real unlock gate and this controller: the page shown is the fresh
-// install's first page (the fork: new account / I already have an account / recovery phrase), not "Set a PIN?" —
-// with the keypad (a phone) and without (a desktop window).
-TEST_F(PinGateControllerTest, AfterAResetInTheRunningAppTheFreshInstallsFirstPageShows) {
-  for (const bool keypad : {true, false}) {
-    keypad_available_ = keypad;
+// DEV/DESIGN-register-later.md § 1: the gate asks for the fork on a profile with nothing of an account (a fresh
+// install, a reset): no page, the gate's own default-PIN completion once.
+TEST_F(PinGateControllerTest, AnEmptyProfileGetsNoForkAndCompletesWithTheDefaultPin) {
+  controller_.OnIdentityForkRequested(/*restore_requested=*/false, /*profile_has_account_files=*/false);
+  EXPECT_EQ(default_pin_completes_, 1);
+  EXPECT_FALSE(shown_.active) << "no page at all";
+  EXPECT_FALSE(shown_.identity_fork_mode);
+  EXPECT_EQ(completes_, 0) << "no typed PIN";
+}
+
+// "I already have an account" asked for it: the recovery phrase, linking and Back; no "New account".
+TEST_F(PinGateControllerTest, ARestoreRequestShowsTheForkWithoutNewAccount) {
+  controller_.OnIdentityForkRequested(/*restore_requested=*/true, /*profile_has_account_files=*/false);
+  ASSERT_TRUE(shown_.active);
+  EXPECT_TRUE(shown_.identity_fork_mode);
+  EXPECT_TRUE(shown_.fork_restore_only);
+  EXPECT_FALSE(shown_.fork_leftover);
+  controller_.OnIdentityNew();
+  EXPECT_EQ(default_pin_completes_, 0) << "no New account on this fork";
+  EXPECT_TRUE(shown_.identity_fork_mode);
+  controller_.OnIdentityPhrase();
+  EXPECT_FALSE(shown_.chooser_mode);
+  EXPECT_TRUE(shown_.link_paste_mode) << "the phrase page, straight";
+  EXPECT_TRUE(shown_.phrase_flow);
+}
+
+// Back on the restore-only fork, and its Escape / system back: the restore request is dropped and the app opens with a
+// new, empty profile (the same silent completion).
+TEST_F(PinGateControllerTest, BackOnTheRestoreForkDropsTheRequestAndOpensTheApp) {
+  int cancelled = 0;
+  UnlockGateCompletePorts complete;
+  complete.complete_with_default_pin = [this]() { ++default_pin_completes_; };
+  complete.cancel_restore = [&]() { ++cancelled; };
+  complete.cancel = [this]() { ++gate_cancels_; };
+  controller_.BindGateComplete(std::move(complete));
+  for (const bool key : {false, true}) {
+    controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    if (key) {
+      controller_.OnCancel();
+    } else {
+      controller_.OnIdentityBack();
+    }
+    EXPECT_FALSE(shown_.active) << "key=" << key;
+  }
+  EXPECT_EQ(cancelled, 2);
+  EXPECT_EQ(default_pin_completes_, 2);
+  EXPECT_EQ(gate_cancels_, 0) << "not the gate's Cancel: that would bring the fork back";
+}
+
+// Old data that cannot be opened (account files, no vault): the fork with its note; each choice asks first, then the
+// profile is reset in the app, then the choice goes on. Cancel on the question clears nothing.
+TEST_F(PinGateControllerTest, OldDataWithoutAVaultAsksThenResetsBeforeEachChoice) {
+  int resets = 0;
+  int new_after_reset = 0;
+  UnlockGateCompletePorts complete;
+  complete.complete_with_default_pin = [this]() { ++default_pin_completes_; };
+  complete.reset_leftover = [&]() -> Roe<void> {
+    ++resets;
+    return {};
+  };
+  complete.on_leftover_new_account = [&]() { ++new_after_reset; };
+  complete.cancel = [this]() { ++gate_cancels_; };
+  controller_.BindGateComplete(std::move(complete));
+
+  controller_.OnIdentityForkRequested(/*restore_requested=*/false, /*profile_has_account_files=*/true);
+  ASSERT_TRUE(shown_.identity_fork_mode);
+  EXPECT_TRUE(shown_.fork_leftover);
+  EXPECT_FALSE(shown_.fork_restore_only);
+  EXPECT_EQ(Message(), Tr("pin.identity_fork_leftover_message"));
+
+  controller_.OnIdentityNew();
+  EXPECT_TRUE(shown_.fork_confirm) << "asked first";
+  EXPECT_EQ(resets, 0);
+  controller_.OnCancel();
+  EXPECT_FALSE(shown_.fork_confirm) << "Cancel: back to the fork";
+  EXPECT_TRUE(shown_.fork_leftover);
+  EXPECT_EQ(resets, 0) << "nothing cleared";
+  EXPECT_EQ(gate_cancels_, 0);
+
+  controller_.OnIdentityNew();
+  controller_.OnForkConfirm();
+  EXPECT_EQ(resets, 1);
+  EXPECT_EQ(new_after_reset, 1) << "the name page follows the new vault";
+  EXPECT_EQ(default_pin_completes_, 1);
+  EXPECT_FALSE(shown_.active);
+
+  controller_.ShowIdentityFork(IdentityForkMode::Leftover);
+  controller_.OnIdentityPhrase();
+  controller_.OnForkConfirm();
+  EXPECT_EQ(resets, 2);
+  EXPECT_FALSE(shown_.chooser_mode);
+  EXPECT_TRUE(shown_.link_paste_mode) << "then the phrase page";
+  EXPECT_TRUE(shown_.phrase_flow);
+  EXPECT_EQ(new_after_reset, 1);
+
+  controller_.ShowIdentityFork(IdentityForkMode::Leftover);
+  controller_.OnIdentityLink();
+  controller_.OnForkConfirm();
+  EXPECT_EQ(resets, 3);
+  EXPECT_FALSE(shown_.chooser_mode);
+  EXPECT_TRUE(shown_.link_paste_mode) << "then the link page";
+  EXPECT_FALSE(shown_.phrase_flow);
+}
+
+// The reset over old data failed: the fork stays with the reason, nothing goes on.
+TEST_F(PinGateControllerTest, AFailedResetOfOldDataKeepsTheForkWithItsReason) {
+  UnlockGateCompletePorts complete;
+  complete.complete_with_default_pin = [this]() { ++default_pin_completes_; };
+  complete.reset_leftover = []() -> Roe<void> {
+    return AppError::Storage(Err::Storage::Failed, "Failed to delete profile data: busy");
+  };
+  controller_.BindGateComplete(std::move(complete));
+  controller_.ShowIdentityFork(IdentityForkMode::Leftover);
+  controller_.OnIdentityNew();
+  controller_.OnForkConfirm();
+  EXPECT_TRUE(shown_.identity_fork_mode);
+  EXPECT_TRUE(shown_.fork_leftover);
+  EXPECT_FALSE(shown_.fork_confirm);
+  EXPECT_FALSE(ErrorText().empty());
+  EXPECT_EQ(default_pin_completes_, 0);
+}
+
+// The silent completion failed: no PIN page (there is no PIN to type), the app is told; Retry completes again; another
+// error path (an unlock door's) still shows on its page.
+TEST_F(PinGateControllerTest, AFailedSilentCompletionShowsNoPinPageAndRetries) {
+  std::vector<std::string> failures;
+  UnlockGateCompletePorts complete;
+  complete.complete_with_default_pin = [this]() { ++default_pin_completes_; };
+  complete.on_auto_complete_failed = [&](const std::string& message) { failures.push_back(message); };
+  controller_.BindGateComplete(std::move(complete));
+  EXPECT_FALSE(controller_.RetryAutoComplete()) << "nothing to retry";
+  controller_.AutoCompleteWithDefaultPin();
+  ASSERT_EQ(default_pin_completes_, 1);
+  controller_.ShowError("disk full");
+  EXPECT_FALSE(shown_.active) << "no unlock page";
+  EXPECT_EQ(failures, std::vector<std::string>{"disk full"});
+  EXPECT_TRUE(controller_.AutoCompleteFailed());
+  EXPECT_TRUE(controller_.RetryAutoComplete());
+  EXPECT_EQ(default_pin_completes_, 2);
+  EXPECT_FALSE(controller_.RetryAutoComplete()) << "once per failure";
+  controller_.Dismiss(); // it worked
+  EXPECT_FALSE(controller_.AutoCompleteFailed());
+  controller_.ShowError("Incorrect PIN");
+  EXPECT_TRUE(shown_.active) << "an ordinary error opens the unlock door as before";
+  EXPECT_EQ(failures.size(), 1u);
+}
+
+namespace {
+std::filesystem::path UniqueDir(const std::string& stem) {
+  return std::filesystem::temp_directory_path() /
+         (stem + "_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_" +
+          std::to_string(reinterpret_cast<std::uintptr_t>(&stem)));
+}
+} // namespace
+
+// The real unlock gate behind the wiring Application makes (show_identity_fork → OnIdentityForkRequested, the
+// completion = the gate's CompleteWithDefaultPin): a fresh install's first frame opens the vault under the app's
+// default PIN with pin_is_default recorded and no page; the gate is free afterwards (its `showing_` released by its own
+// Finish): a later EnsureUnlocked still answers, and a later request for the fork is asked again.
+TEST_F(PinGateControllerTest, AFreshInstallThroughTheRealGateOpensWithTheDefaultPinAndLeavesTheGateFree) {
+  const auto dir = UniqueDir("pp_auto_default_pin");
+  std::filesystem::create_directories(dir);
+  ProfileSecretsEngine engine;
+  ASSERT_TRUE(engine.Initialize(dir.string()));
+  ProfileUnlockGate gate;
+  gate.BindSecrets(engine);
+  std::optional<bool> pin_is_default;
+  bool ready = false;
+  int forks = 0;
+  int dismissed = 0;
+  ProfileUnlockPorts ports;
+  ports.messaging_initialized = []() { return true; };
+  ports.messaging_ready = [&ready]() { return ready; };
+  ports.ensure_messaging_ready = [&ready]() -> Roe<void> {
+    ready = true;
+    return {};
+  };
+  ports.pin_is_default = [&]() { return pin_is_default.value_or(false); };
+  ports.set_pin_is_default = [&](const bool is_default) { pin_is_default = is_default; };
+  ports.ui.show_identity_fork = [&]() {
+    ++forks;
+    controller_.OnIdentityForkRequested(/*restore_requested=*/false, /*profile_has_account_files=*/false);
+  };
+  ports.ui.show_unlock = [this]() { controller_.ShowUnlock(); };
+  ports.ui.show_error = [this](const std::string& message) { controller_.ShowError(message); };
+  ports.ui.dismiss = [&]() {
+    ++dismissed;
+    controller_.Dismiss();
+  };
+  gate.BindPorts(std::move(ports));
+  UnlockGateCompletePorts complete;
+  complete.complete_with_default_pin = [&gate]() { gate.CompleteWithDefaultPin(); };
+  complete.cancel = [&gate]() { gate.Cancel(); };
+  controller_.BindGateComplete(std::move(complete));
+
+  ASSERT_FALSE(engine.HasVault());
+  gate.BeginDeferredUnlockAfterFirstPresent();
+
+  EXPECT_EQ(forks, 1);
+  EXPECT_TRUE(engine.HasVault());
+  EXPECT_TRUE(engine.IsUnlocked());
+  ASSERT_TRUE(pin_is_default.has_value());
+  EXPECT_TRUE(*pin_is_default) << "the same record as \"Just continue\"";
+  EXPECT_FALSE(shown_.active) << "no page was ever shown";
+  EXPECT_EQ(dismissed, 1);
+  EXPECT_FALSE(gate.IsUnlockInProgress());
+
+  std::optional<bool> later;
+  gate.EnsureUnlocked([&later](const bool unlocked) { later = unlocked; });
+  ASSERT_TRUE(later.has_value()) << "the gate answers: nothing is stuck behind a fork that never showed";
+  EXPECT_TRUE(*later);
+
+  // The vault really is sealed with the app's known PIN.
+  engine.Vault()->Lock();
+  EXPECT_TRUE(static_cast<bool>(engine.Vault()->Unlock(std::string(kDefaultProfilePin))));
+
+  // The app's reset (the directory wiped and made again, messaging not ready): the gate asks for the fork again and it
+  // completes again the same way (a registered user's reset in Settings lands on the AI home).
+  engine.Shutdown();
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  ASSERT_TRUE(engine.Initialize(dir.string()));
+  ready = false;
+  pin_is_default.reset();
+  std::optional<bool> after_reset;
+  gate.EnsureUnlocked([&after_reset](const bool unlocked) { after_reset = unlocked; });
+  EXPECT_EQ(forks, 2);
+  ASSERT_TRUE(after_reset.has_value());
+  EXPECT_TRUE(*after_reset);
+  EXPECT_TRUE(engine.HasVault());
+  EXPECT_TRUE(pin_is_default.value_or(false));
+
+  gate.BindPorts({});
+  controller_.BindGateComplete({});
+  engine.Shutdown();
+  std::filesystem::remove_all(dir);
+}
+
+// The real gate, "I already have an account": with the request set, the reset's fork is the restore-only one; its Back
+// drops the request and completes silently; the gate stays usable.
+TEST_F(PinGateControllerTest, TheRestoreForkThroughTheRealGateGoesBackToTheApp) {
+  const auto dir = UniqueDir("pp_restore_fork");
+  std::filesystem::create_directories(dir);
+  ProfileSecretsEngine engine;
+  ASSERT_TRUE(engine.Initialize(dir.string()));
+  ProfileUnlockGate gate;
+  gate.BindSecrets(engine);
+  bool restore_requested = true;
+  bool ready = false;
+  ProfileUnlockPorts ports;
+  ports.messaging_initialized = []() { return true; };
+  ports.messaging_ready = [&ready]() { return ready; };
+  ports.ensure_messaging_ready = [&ready]() -> Roe<void> {
+    ready = true;
+    return {};
+  };
+  ports.set_pin_is_default = [](bool) {};
+  ports.ui.show_identity_fork = [&]() {
+    controller_.OnIdentityForkRequested(restore_requested, /*profile_has_account_files=*/false);
+  };
+  ports.ui.show_chooser = [this]() { controller_.ShowChooser(); };
+  ports.ui.dismiss = [this]() { controller_.Dismiss(); };
+  gate.BindPorts(std::move(ports));
+  UnlockGateCompletePorts complete;
+  complete.complete_with_default_pin = [&gate]() { gate.CompleteWithDefaultPin(); };
+  complete.cancel = [&gate]() { gate.Cancel(); };
+  complete.cancel_restore = [&]() { restore_requested = false; };
+  controller_.BindGateComplete(std::move(complete));
+
+  gate.EnsureUnlocked(nullptr); // the reset's own request
+  ASSERT_TRUE(shown_.fork_restore_only);
+  controller_.OnIdentityPhrase();
+  ASSERT_TRUE(shown_.link_paste_mode) << "the phrase page, with no PIN question before it";
+  EXPECT_FALSE(shown_.chooser_mode);
+  controller_.OnCancel(); // back from the phrase page: the gate's Cancel asks for the fork again
+  EXPECT_TRUE(shown_.fork_restore_only) << "the request still stands";
+  EXPECT_FALSE(engine.HasVault());
+  controller_.OnIdentityBack();
+  EXPECT_FALSE(restore_requested);
+  EXPECT_TRUE(engine.HasVault()) << "a new, empty vault";
+  EXPECT_FALSE(shown_.active);
+  std::optional<bool> later;
+  gate.EnsureUnlocked([&later](const bool unlocked) { later = unlocked; });
+  ASSERT_TRUE(later.has_value());
+  EXPECT_TRUE(*later);
+
+  gate.BindPorts({});
+  controller_.BindGateComplete({});
+  engine.Shutdown();
+  std::filesystem::remove_all(dir);
+}
+
+// DEV/DESIGN-register-later.md § 8, after an upgrade: a profile that already has a vault never reaches the fork (and so
+// never the silent completion): a custom PIN still gets its unlock door, the default PIN still opens silently with the
+// same PIN — nothing is made again. (Registered or not decides only the account card, later: AccountGate.)
+TEST_F(PinGateControllerTest, AnExistingVaultAfterAnUpgradeNeverReachesTheFork) {
+  for (const bool default_pin : {false, true}) {
+    SCOPED_TRACE(default_pin ? "default PIN" : "own PIN");
     shown_ = {};
-    const auto dir = std::filesystem::temp_directory_path() / ("pp_reset_fork_" + std::to_string(keypad));
-    std::filesystem::remove_all(dir);
+    default_pin_completes_ = 0;
+    const auto dir = UniqueDir(default_pin ? "pp_upgrade_default" : "pp_upgrade_own");
     std::filesystem::create_directories(dir);
     ProfileSecretsEngine engine;
     ASSERT_TRUE(engine.Initialize(dir.string()));
+    const std::string pin = default_pin ? std::string(kDefaultProfilePin) : std::string("4321");
+    ASSERT_TRUE(engine.Vault()->CreateWithDek(pin, ByteVector(kDataEncryptionKeySize, 0x52)));
+    engine.Vault()->Lock();
     ProfileUnlockGate gate;
     gate.BindSecrets(engine);
+    int forks = 0;
     bool ready = false;
     ProfileUnlockPorts ports;
     ports.messaging_initialized = []() { return true; };
     ports.messaging_ready = [&ready]() { return ready; };
-    ports.ui.show_identity_fork = [this]() { controller_.ShowIdentityFork(); };
-    ports.ui.show_chooser = [this]() { controller_.ShowChooser(); };
+    ports.ensure_messaging_ready = [&ready]() -> Roe<void> {
+      ready = true;
+      return {};
+    };
+    ports.pin_is_default = [default_pin]() { return default_pin; };
+    ports.ui.show_identity_fork = [&]() {
+      ++forks;
+      controller_.OnIdentityForkRequested(false, false);
+    };
     ports.ui.show_unlock = [this]() { controller_.ShowUnlock(); };
     ports.ui.dismiss = [this]() { controller_.Dismiss(); };
     gate.BindPorts(std::move(ports));
-
-    // A fresh install's first frame, for comparison (its own gate: one decision per process).
-    {
-      ProfileUnlockGate fresh_gate;
-      fresh_gate.BindSecrets(engine);
-      ProfileUnlockPorts fresh;
-      fresh.messaging_initialized = []() { return true; };
-      fresh.messaging_ready = []() { return false; };
-      fresh.ui.show_identity_fork = [this]() { controller_.ShowIdentityFork(); };
-      fresh.ui.show_chooser = [this]() { controller_.ShowChooser(); };
-      fresh_gate.BindPorts(std::move(fresh));
-      fresh_gate.BeginDeferredUnlockAfterFirstPresent();
-      fresh_gate.BindPorts({});
-    }
-    EXPECT_TRUE(shown_.identity_fork_mode) << "fresh install, keypad=" << keypad;
-    const std::string fresh_title = shown_.title.c_str();
-    controller_.Dismiss();
-
-    // An account in use (the first-frame decision found it ready), then the reset as Application does it (secrets
-    // shut down, the directory wiped and made again, secrets back, messaging initialized but not ready), then its
-    // EnsureUnlocked.
-    ASSERT_TRUE(engine.Vault()->CreateWithDek("4321", ByteVector(kDataEncryptionKeySize, 0x52)));
-    ready = true;
     gate.BeginDeferredUnlockAfterFirstPresent();
-    shown_ = {};
-    engine.Shutdown();
-    std::filesystem::remove_all(dir);
-    std::filesystem::create_directories(dir);
-    ASSERT_TRUE(engine.Initialize(dir.string()));
-    ready = false;
-    gate.EnsureUnlocked(nullptr);
-    EXPECT_TRUE(shown_.active) << "keypad=" << keypad;
-    EXPECT_TRUE(shown_.identity_fork_mode) << "the fork, keypad=" << keypad;
-    EXPECT_FALSE(shown_.chooser_mode) << "not \"Set a PIN?\", keypad=" << keypad;
-    EXPECT_FALSE(shown_.create_mode);
-    EXPECT_EQ(std::string(shown_.title.c_str()), fresh_title) << "the same page as a fresh install's";
+    EXPECT_EQ(forks, 0);
+    EXPECT_EQ(default_pin_completes_, 0);
+    if (default_pin) {
+      EXPECT_TRUE(engine.IsUnlocked()) << "silently, with the same PIN as before";
+      EXPECT_FALSE(shown_.active);
+    } else {
+      EXPECT_TRUE(shown_.unlock_mode) << "the unlock door, as before";
+      EXPECT_FALSE(engine.IsUnlocked());
+    }
+    engine.Vault()->Lock();
+    EXPECT_TRUE(static_cast<bool>(engine.Vault()->Unlock(pin))) << "the PIN is unchanged";
     gate.BindPorts({});
     engine.Shutdown();
     std::filesystem::remove_all(dir);

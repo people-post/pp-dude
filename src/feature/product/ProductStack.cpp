@@ -17,7 +17,7 @@
 
 namespace pbr {
 
-ProductStack::ProductStack()
+ProductStack::ProductStack(const LanDiscoveryStart lan_discovery)
     : session_mesh_(mesh_, *this, [this]() { return Participants(); }),
       hub_(std::make_unique<ConversationsHub>(runtimes_)),
       calls_(mesh_, *this),
@@ -54,6 +54,9 @@ ProductStack::ProductStack()
   AddParticipant(calls_);
   AddParticipant(broadcast_);
   hub_->SetLifecycleListener(this);
+  if (lan_discovery == LanDiscoveryStart::Closed) {
+    mesh_.SetLanDiscoveryAllowed(false); // closed until the user's switch is on for a registered account
+  }
 }
 
 ProductStack::~ProductStack() {
@@ -103,7 +106,11 @@ Roe<void> ProductStack::OpenProfile(const HubSettings& settings, const std::stri
   profile_ = std::move(*opened);
   runtimes_.OpenProfile(*profile_);              // the key resolver and the directory nicknames, on the new profile
   session_mesh_.OnProfileOpening(settings.mesh); // the mesh config, who may learn our address (the hub's first step)
-  return hub_->Initialize(settings, *profile_);
+  auto initialized = hub_->Initialize(settings, *profile_);
+  if (initialized) {
+    hub_->BindAgentInbound(agent_inbound_); // the hub's Shutdown dropped the previous run's ports
+  }
+  return initialized;
 }
 
 void ProductStack::CloseProfile() {
@@ -164,6 +171,9 @@ void ProductStack::UnregisterDekConsumers(ProfileSecretsEngine& secrets) {
 
 void ProductStack::OnMessagingBuilt() {
   session_mesh_.WireMeshConnectivity(); // the mesh objects read the new orchestrator before the participants build
+  // Every orchestrator is a new delivery host with the poll hold off: the account's hold is put on it again here, not
+  // only when ApplyAccountNetworkGates ran (which may have come before the host existed).
+  ApplyInboxHold();
   for (SessionParticipant* participant : Participants()) {
     participant->OnMessagingBuilt();
   }
@@ -217,6 +227,23 @@ void ProductStack::OnShutdownRequested() {
 
 // --- The mesh's points: the session's mesh part --------------------------------------------------------------------
 
+void ProductStack::ApplyAccountNetworkGates(const bool registered) {
+  session_mesh_.SetMeshAllowed(registered);
+  inbox_held_for_account_.store(!registered);
+  ApplyInboxHold();
+  mesh_.SetLanAccountRegistered(registered);
+}
+
+void ProductStack::SetLanDiscoveryEnabled(const bool enabled) {
+  mesh_.SetLanUserEnabled(enabled);
+}
+
+void ProductStack::ApplyInboxHold() {
+  if (MeshDeliveryOrchestrator* delivery = hub_ ? hub_->MeshMessagingOrNull() : nullptr) {
+    delivery->HoldInboxSync(inbox_held_for_account_.load());
+  }
+}
+
 void ProductStack::BringUpMesh() {
   session_mesh_.ScheduleMeshBringUp();
 }
@@ -268,6 +295,11 @@ void ProductStack::RepublishAddressDisclosure() {
 void ProductStack::BindFacade(ConversationsFacade& facade) {
   facade.SetLiveSessionQuery([this](const Thread& thread) { return calls_.ThreadInActiveCall(thread); });
   facade.SetAnySessionLiveQuery([this]() { return calls_.AnyCallLive(); });
+}
+
+void ProductStack::BindAgentInbound(AgentInboundPorts ports) {
+  agent_inbound_ = ports;
+  hub_->BindAgentInbound(std::move(ports));
 }
 
 MessagingPeoplePickerPorts ProductStack::PeoplePickerPorts() {

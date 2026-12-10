@@ -297,6 +297,7 @@
 }
 
 .shell-body--wide .sidebar-tip,
+.shell-body--wide .account-choice-box,
 .shell-body--wide .sidebar-reconnect-entry,
 .shell-body--wide .sidebar-archived-entry {
   margin-left: 8dp;

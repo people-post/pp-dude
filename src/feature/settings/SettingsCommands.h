@@ -3,6 +3,7 @@
 #include "core/base/Secret.h"
 
 #include "foundation/i18n/LocalizationService.h"
+#include "foundation/platform/LocalNetworkAccess.h"
 #include "foundation/platform/PickedFileLease.h"
 #include "foundation/platform/ProfileIconImagePrep.h"
 #include "core/people/ProfileIdentityView.h"
@@ -69,6 +70,16 @@ struct SettingsCommands {
   std::function<Roe<void>()> rotate_brief_llm_key;
   std::function<Roe<void>(int older_than_days)> clear_undelivered_older_than;
   std::function<void(bool try_upnp)> run_reachability_probe;
+  /** The "connect directly on the same Wi-Fi" switch: saves the preference and opens or closes LAN discovery at once. */
+  /** Saves the same-Wi-Fi switch and applies it; false when nothing was applied (the save failed, or turning it on without an account). */
+  std::function<bool(bool enabled)> set_lan_discovery;
+  /**
+   * Asks the system whether PP may use the local network (iOS: its Local Network permission; the first ask raises the
+   * system alert); `done` once, on the UI thread. Unset: not asked. Elsewhere the answer is Granted.
+   */
+  std::function<void(std::function<void(LocalNetworkAccess)> done)> probe_local_network;
+  /** Opens PP's page in the system Settings; false when there is none. */
+  std::function<bool()> open_app_settings;
   std::function<void()> try_upnp_port_mapping;
   /** Wipe profile data and reinit hub/secrets — app owns that lifecycle. */
   std::function<Roe<void>()> reset_active_profile;
@@ -130,6 +141,10 @@ struct SettingsCommands {
   std::function<void(std::function<void(std::string text)> done)> scan_link_offer;
   /** A camera is listed, so "Scan" can work (nothing is opened to find out). Unset: assumed yes. */
   std::function<bool()> can_scan_link_offer;
+  /** The reply code full screen (`on_closed`: the person closed it, not close_qr_full). */
+  std::function<void(const std::string& qr_svg, const std::string& digits, std::function<void()> on_closed)>
+      open_qr_full;
+  std::function<void()> close_qr_full;
   /** The recovery phrase once `pin` opens the vault (M023); nullopt for an account without one. */
   std::function<Roe<std::optional<SecretText>>(const SecretText& pin)> recovery_phrase;
   /** Whether `pin` opens the vault again (linking a device asks it first); works on accounts without a phrase. */

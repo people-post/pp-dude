@@ -23,8 +23,8 @@ unsupported-contact notice.
 The camera fills the preview, with a centered square guide, a darkened surrounding area,
 corner marks and an animated scan line. This guide is local UI; recognition sees the captured
 frame. Scanning requests a 1920×1080 capture independently of call video settings (a camera
-without it delivers the closest size it has): the link handshake's codes are QR version 29
-(141 modules with the quiet zone), which need about 3 pixels per module. Recognition keeps
+without it delivers the closest size it has): the link handshake's codes are QR versions 25/26
+at error-correction level L (117/121 modules, plus the quiet zone), which need about 3 pixels per module. Recognition keeps
 frames up to 1920 on their long edge whole, and quirc is built with 16-bit region numbers
 (`third_party/quirc/CMakeLists.txt`): at its default of 254 blobs it never saw the finder
 pattern at the bottom of a dense code. A decode takes about 11 ms at 1080p on a Mac and runs on

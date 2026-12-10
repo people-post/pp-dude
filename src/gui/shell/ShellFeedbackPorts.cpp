@@ -49,6 +49,12 @@ ShellFeedbackPorts BindSharedShellFeedback(ShellHost& shell) {
                                    std::function<void(bool)> on_result, const std::string& ok_label) {
     ShellFeedback::ShowConfirm(shell.State(), title, message, std::move(on_result), ok_label);
   };
+  feedback.show_confirm_labeled = [&shell](const std::string& title, const std::string& message,
+                                           std::function<void(bool)> on_result, const std::string& ok_label,
+                                           const std::string& cancel_label) {
+    ShellFeedback::ShowConfirm(shell.State(), title, message, std::move(on_result), ok_label, false, {}, {},
+                               cancel_label);
+  };
   feedback.show_confirm_with_note = [&shell](const std::string& title, const std::string& message,
                                              const std::string& note_line, const std::string& note_text,
                                              std::function<void(bool)> on_result, const std::string& ok_label) {

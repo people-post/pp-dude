@@ -109,8 +109,13 @@ TEST_F(SettingsProfilePhoneTest, ThePhoneHasNoInputAndNoCopyRowAndTheDesktopKeep
   EXPECT_EQ(Count(rml, "<input"), 1u);
   const size_t actions = rml.find("<div class=\"me-profile-actions row\">");
   ASSERT_NE(actions, std::string::npos);
-  EXPECT_EQ(rml.substr(0, actions).find("copy_profile_id()"), std::string::npos);
-  EXPECT_EQ(Count(rml, "copy_profile_id()"), 1u);
+  // Before the desktop's row, Copy is only in the share block a new account lands on (DEV/DESIGN-register-later.md § 3),
+  // never as a row of its own.
+  const size_t share = rml.find("me-profile-share\"");
+  ASSERT_NE(share, std::string::npos);
+  EXPECT_EQ(rml.substr(0, share).find("copy_profile_id()"), std::string::npos);
+  EXPECT_EQ(Count(rml.substr(0, actions), "copy_profile_id()"), 1u) << "the share block's";
+  EXPECT_EQ(Count(rml, "copy_profile_id()"), 2u);
   EXPECT_NE(rml.find("copy_profile_id()", actions), std::string::npos);
   EXPECT_NE(rml.find("settings-desktop-only", actions), std::string::npos);
 }

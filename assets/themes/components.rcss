@@ -5030,9 +5030,10 @@ select selectbox option {
   flex: none;
   display: flex;
   flex-direction: row;
+  position: relative;
   align-items: center;
   height: 52dp;
-  padding: 0 8dp; /* the close button off the edge (Kenneth 2026-11-09) */
+  padding: 10dp 8dp 0 8dp; /* the close button off the edge (Kenneth 2026-11-09) */
 }
 
 .ai-drawer-title {
@@ -8549,7 +8550,7 @@ input.checkbox {
   transform: translate(-50%, 0);
 }
 
-/* Account setup (name, account, friends) sits near the top instead of the middle: the name step has a text field, and
+/* Account setup (the name page) sits near the top instead of the middle: the name step has a text field, and
    with the keyboard up (a third to half of a phone's height) a centred card lost the lower half of its button. The
    shell lifts a page only for a covered text field or the chat bar, and this card is not that, so it stays clear of
    the keyboard on its own. */
@@ -8558,10 +8559,17 @@ input.checkbox {
   transform: translate(-50%, 0);
 }
 
+/* "Set up account" while the name is blank (or the account is being made): in place, greyed. A bound class, not
+   :disabled: this engine's <button> never takes the :disabled pseudo-class from the attribute (see .prompt-entry-off).
+   The tap itself is ignored by OnboardingController::OnRegister. */
+.onboarding-off {
+  opacity: 0.4;
+}
+
 .shell-pin-gate-chooser {
   display: flex;
   flex-direction: column;
-  gap: 8dp;
+  gap: 12dp;
   margin-top: 16dp;
 }
 
@@ -8571,11 +8579,6 @@ input.checkbox {
   text-align: center;
 }
 
-/* Account setup's button stacks (account, friends): a label stays on one line, whatever the language. */
-.shell-onboarding-actions .btn {
-  white-space: nowrap;
-}
-
 .shell-pin-gate-input {
   width: 100%;
   margin-bottom: 10dp;
@@ -8583,6 +8586,14 @@ input.checkbox {
 
 .shell-pin-gate-note {
   margin-top: 12dp;
+}
+
+/* One short line of guidance under "Copy as text" (not a result: results are the pill). */
+.shell-pin-gate-hint {
+  margin: 8dp 0 0 0;
+  font-size: 13dp;
+  line-height: 18dp;
+  text-align: center;
 }
 
 /* The link page (M027): the new device's offer, a dense QR code (version 29) the main device's camera reads from this
@@ -8606,7 +8617,118 @@ input.checkbox {
   max-height: 100%;
   transform: none;
   border-radius: 0;
-  padding: 44dp 20dp 16dp 20dp;
+  /* 12dp each side: the link code is the page's width less 24dp (QrPhoneLinkDisplayDp). */
+  padding: 44dp 12dp 16dp 12dp;
+}
+
+/* The recovery-phrase entry page (ShellLayoutRml::PhrasePage): a page of its own, edge to edge on every layout (a
+   window wider than the grid keeps the column 520dp wide in the middle). The title and the footer keep their height; the
+   cells, Paste and the saved-copy link scroll between them. The cells are the recovery grid's (the page that shows
+   the phrase); a cell whose word is not on the list gets a red outline. */
+.shell-dialog.shell-pin-gate--page {
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  transform: none;
+  border-radius: 0;
+  /* The shell's own top inset (the status bar / notch) already sits above this page: no second band of its own. */
+  /* No bottom padding: the button column carries its own 24dp, inside the scroller. */
+  padding: 8dp 14dp 0 14dp;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The head: the title centred in a 44dp row, 12dp above the cells (Back is in the button column). */
+.shell-pin-gate-page-head {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 520dp;
+  height: 44dp;
+  margin: 0 auto 12dp auto;
+}
+
+.shell-pin-gate--page .shell-dialog-title {
+  width: 100%;
+  margin: 0;
+  padding: 0 80dp;
+  line-height: 44dp;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.shell-pin-gate-page-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 520dp;
+  margin: 0 auto;
+  overflow-y: auto;
+}
+
+.shell-pin-gate--page .shell-pin-gate-error {
+  min-height: 0;
+  margin-bottom: 0;
+  text-align: center;
+}
+
+/* The button column (Continue, saved copy, Back) sits right under the cells, inside the scroller, 12dp apart, with
+   24dp under the last button. */
+.shell-pin-gate--page .shell-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12dp;
+  width: 100%;
+  margin: 12dp 0 0 0;
+  padding-bottom: 24dp;
+}
+
+.shell-pin-gate--page .shell-dialog-actions .btn {
+  flex: none;
+  display: block;
+  width: 100%;
+  min-height: 50dp;
+  line-height: 50dp;
+  margin: 0;
+  text-align: center;
+}
+
+.phrase-card {
+  border-width: 1dp;
+  border-color: transparent;
+}
+
+/* The input fills the card (its box is centred in it); the text starts at the card's own left padding, like the word on
+   the page that shows the phrase, and below the small number in the corner (16dp of top room), so the cursor and the
+   typed word never sit on the number. */
+.phrase-input {
+  height: 100%;
+  margin: 0;
+  box-sizing: border-box;
+  padding: 16dp 0 3dp 0;
+  border-width: 0;
+  background-color: transparent;
+}
+
+/* The number's own box is just its 11dp line, so the input's text area starts right under it. */
+.phrase-card .recovery-num {
+  top: 4dp;
+  height: 12dp;
+  line-height: 12dp;
+}
+
+/* The narrow-phone card padding (10dp on top) is for the display page's centred word; the input has its own room. */
+.recovery-grid .phrase-card {
+  padding: 0 8dp;
+}
+
+@media (max-width: 359dp) {
+  .recovery-grid .phrase-card {
+    padding: 0 5dp;
+  }
 }
 
 .shell-pin-gate--link .shell-dialog-title,
@@ -8622,7 +8744,7 @@ input.checkbox {
 }
 
 .shell-pin-gate--link .shell-dialog-actions {
-  margin-top: 4dp;
+  margin-top: 12dp;
 }
 
 .shell-pin-gate-offer {
@@ -8668,10 +8790,45 @@ input.checkbox {
   text-align: center;
 }
 
+/* The link page's two screens: one sentence on top, one small line under it, the code, the main action full width. */
+.shell-pin-gate-screen {
+  display: block;
+}
+
+.shell-pin-gate-lead {
+  margin: 4dp 0 2dp 0;
+  font-size: 19dp;
+  line-height: 26dp;
+  font-weight: bold;
+  text-align: center;
+}
+
+.shell-pin-gate-sub {
+  margin: 0 0 4dp 0;
+  font-size: 13dp;
+  line-height: 18dp;
+  text-align: center;
+}
+
+.shell-pin-gate-next,
+.shell-pin-gate-new {
+  display: block;
+  width: 100%;
+  min-height: 50dp;
+  margin-top: 12dp;
+  line-height: 50dp;
+  text-align: center;
+}
+
+.shell-pin-gate-expired {
+  display: block;
+  margin: 24dp 0 8dp 0;
+}
+
 /* The second step, the main device's reply: its own block under the first, the main action full width. */
 .shell-pin-gate-return {
   display: block;
-  margin: 8dp 0 4dp 0;
+  margin: 8dp 0 0 0;
 }
 
 .shell-pin-gate-step {
@@ -8950,6 +9107,16 @@ input.checkbox {
 
 .shell-pin-key-icon {
   margin-top: 22dp;
+}
+
+/* Back on the phone's link pages: a full-width neutral button under the others, in their column. */
+.shell-pin-gate-back-wide {
+  flex: 1 1 0;
+  display: block;
+  width: 100%;
+  min-height: 44dp;
+  margin-top: 0;
+  text-align: center;
 }
 
 .shell-pin-gate-link {
@@ -9310,6 +9477,63 @@ input.checkbox {
 .sidebar-empty {
   padding: 24dp 16dp;
   text-align: center;
+}
+
+/* No account yet (DEV/DESIGN-register-later.md § 2): the choice card in place of the Chats / Contacts list, and the
+   "storage not ready" line (also on the AI home). The tip's look (its own classes: the tips are counted apart); the
+   card's two buttons stack full width. */
+.account-choice-box {
+  margin: 4dp 16dp 8dp 16dp;
+  padding: 14dp 16dp 8dp 16dp;
+  border-radius: 14dp;
+  box-sizing: border-box;
+}
+
+.account-choice-text {
+  font-size: 15dp;
+  line-height: 21dp;
+  margin-bottom: 8dp;
+}
+
+.account-choice-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12dp;
+  padding-bottom: 8dp;
+}
+
+.account-choice-actions .btn {
+  width: 100%;
+}
+
+/* Nothing decided yet (the vault being opened): a spinner of its own class (the account-sync views count theirs). */
+.account-choice-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48dp 16dp;
+}
+
+/* "Getting ready…" while the reset for a restore runs (AccountGate::Busy): one line, centred. No spinner: the reset
+   blocks the UI thread, so it would be drawn frozen. */
+.account-choice-busy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32dp 16dp;
+}
+
+.account-choice-busy-text {
+  text-align: center;
+}
+
+.account-choice-spinner {
+  flex-shrink: 0;
+  width: 28dp;
+  height: 28dp;
+  border-width: 3dp;
+  border-radius: 17dp;
+  animation: 0.9s linear infinite sync-pending-spin;
 }
 
 /* An imported account's contacts have not come over yet (AccountSyncState): a spinner and one line, centred in the
@@ -15543,15 +15767,34 @@ textarea:composing ~ .prompt-composer-label,
 
 /* On a phone the box leaves the code (up to the page's width less 40dp) its full width: slim margin and padding. */
 .shell-layer-compact .settings-link-reply {
-  margin: 16dp 10dp 0 10dp;
-  padding: 16dp 6dp 8dp 6dp;
+  margin: 16dp 0 0 0;
+  padding: 16dp 0 8dp 0;
+}
+
+.settings-link-lead {
+  text-align: center;
+}
+
+/* The 4 digits under the reply code, as under the new device's code. */
+.settings-link-digits {
+  margin: 0;
+  font-size: 30dp;
+  line-height: 38dp;
+  font-weight: bold;
+  letter-spacing: 6dp;
+  text-align: center;
+}
+
+.settings-link-more-box {
+  display: block;
+  width: 100%;
 }
 
 /* The code's side is bound (link_qr_side: the page's width on a phone, up to 423dp on a desktop window). */
 .settings-link-qr {
   width: 280dp;
   height: 280dp;
-  margin: 8dp 0;
+  margin: 4dp 0;
   /* The theme tints ordinary svg icons; preserve the QR's white quiet zone. */
   image-color: #ffffff;
 }
@@ -15960,6 +16203,26 @@ textarea:composing ~ .prompt-composer-label,
 .shell-layer-compact .settings-section--grouped .me-profile-actions {
   display: block;
   margin-top: 0;
+}
+
+/* The share block's two buttons (Copy ID, Share) under the QR code: icon and word each, a 44dp tap area, one under the
+   other, and 20dp of air under the block so the end of it never rests against the tab bar. */
+.shell-layer-compact .settings-section--grouped .me-profile-share .me-profile-share-actions .btn {
+  display: flex;
+  flex: none;
+  width: 100%;
+  height: 44dp;
+  min-height: 44dp;
+  margin: 8dp 0 0 0;
+  line-height: 44dp;
+}
+
+.shell-layer-compact .settings-section--grouped .me-profile-share {
+  margin-bottom: 20dp;
+}
+
+.btn-label {
+  white-space: nowrap;
 }
 
 .shell-layer-compact .settings-section--grouped .group-actions {
@@ -18999,6 +19262,41 @@ textarea:composing ~ .prompt-composer-label,
   max-height: 512dp;
 }
 
+/* A link code full screen (QrFullController): the code as wide as the screen's short side, its 4 digits under it, all
+   centred; a tap closes it. Colours: colors.rcss.tmpl. */
+.qr-full {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  cursor: pointer;
+}
+
+.qr-full-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-full-code {
+  display: block;
+  margin: 0 auto;
+  image-color: #ffffff;
+}
+
+.qr-full-digits {
+  margin: 12dp 0 0 0;
+  font-size: 40dp;
+  line-height: 48dp;
+  font-weight: bold;
+  letter-spacing: 8dp;
+  text-align: center;
+}
+
 /* Recovery phrase (Kenneth 2026-11-19): the 24 words as numbered cards, three to a row, read left to right then down.
    One grid for the phone's page and the desktop's inline block. A cell is a third of the row with the gap as its own
    padding, so three always fit; the number has a fixed slot so the words line up in a column. */
@@ -19013,24 +19311,28 @@ textarea:composing ~ .prompt-composer-label,
 
 .recovery-cell {
   width: 33.3%;
-  padding: 0 6dp 12dp 6dp;
+  padding: 0 5dp 15dp 5dp;
   box-sizing: border-box;
 }
 
 .recovery-card {
+  position: relative; /* the number is absolutely placed in its own card, not in the grid's corner */
   display: flex;
   flex-direction: row;
   align-items: center;
-  height: 40dp;
+  height: 52dp;
   padding: 0 8dp;
   border-radius: 12dp;
   box-sizing: border-box;
 }
 
+/* The number sits small in the card's top-left corner, so the word has the card's whole width (the widest, 8 letters,
+   fits at 320dp too). */
 .recovery-num {
-  flex: 0 0 16dp;
+  position: absolute;
+  top: 5dp;
+  left: 8dp;
   width: 16dp;
-  margin-right: 4dp;
   font-size: 11dp;
   white-space: nowrap;
 }
@@ -19038,8 +19340,28 @@ textarea:composing ~ .prompt-composer-label,
 .recovery-word {
   flex: 1 1 0;
   min-width: 0;
-  font-size: 14dp;
+  font-size: 17dp;
   white-space: nowrap;
+}
+
+/* A narrow phone (320dp): three columns leave a word about 70dp, so the widest word (8 letters) takes a step smaller
+   type and tighter padding instead of clipping or wrapping. */
+@media (max-width: 359dp) {
+  .recovery-cell {
+    padding: 0 3dp 12dp 3dp;
+  }
+
+  .recovery-card {
+    padding: 10dp 5dp 0 5dp;
+  }
+
+  .recovery-num {
+    left: 5dp;
+  }
+
+  .recovery-word {
+    font-size: 15dp;
+  }
 }
 
 /* Phones: a page of its own over the Security section. The bar's title and the lead stay on top, the grid scrolls when the
@@ -19062,6 +19384,10 @@ textarea:composing ~ .prompt-composer-label,
   line-height: 21dp;
 }
 
+.recovery-lead-line {
+  margin: 0 0 4dp 0;
+}
+
 .shell-layer-compact .recovery-scroll {
   flex: 1 1 0;
   min-height: 0;
@@ -19077,6 +19403,49 @@ textarea:composing ~ .prompt-composer-label,
 
 .shell-layer-compact .recovery-scroll .recovery-grid {
   max-width: none;
+}
+
+/* The grid takes the room the page has: the eight rows share the height between the captions and the button (cards
+   between 40dp and 56dp, 12dp between the rows) and fill it exactly, so nothing scrolls on a phone of 390 x 844 or
+   more. A screen too short for 8 x (40 + 12) dp scrolls. The row lines stretch (align-content), the cell hands the
+   stretch to its card. */
+.shell-layer-compact .recovery-scroll {
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-layer-compact .recovery-scroll .recovery-wrap {
+  flex: 1 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-layer-compact .recovery-scroll .recovery-grid {
+  flex: 1 0 auto;
+  width: 100%;
+  align-content: stretch;
+  min-height: 416dp;
+  max-height: 544dp;
+}
+
+.shell-layer-compact .recovery-scroll .recovery-cell {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 12dp;
+}
+
+.shell-layer-compact .recovery-scroll .recovery-card {
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 40dp;
+  max-height: 56dp;
+  padding-top: 12dp; /* the word sits below the number even in the lowest card */
+}
+
+.shell-layer-compact .recovery-scroll .recovery-num {
+  top: 3dp;
 }
 
 .shell-layer-compact .recovery-bottom {

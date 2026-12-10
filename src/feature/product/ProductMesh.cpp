@@ -489,12 +489,23 @@ void ProductMesh::StartLanDiscovery(std::function<void(const mesh::LanMdnsDiscov
     lan_mdns_->SetOnDiscovered(std::move(on_peer));
     if (auto started = lan_mdns_->Start(); !started) {
       log().warning << "LAN mDNS discovery unavailable: " << started.error().message;
+      log().info << "LAN discovery failed to start";
+    } else {
+      log().info << "LAN discovery started";
     }
   });
 }
 
 void ProductMesh::SetLanDiscoveryAllowed(const bool allowed) {
   lan_gate_.SetAllowed(allowed);
+}
+
+void ProductMesh::SetLanAccountRegistered(const bool registered) {
+  lan_gate_.SetAccountRegistered(registered);
+}
+
+void ProductMesh::SetLanUserEnabled(const bool enabled) {
+  lan_gate_.SetUserEnabled(enabled);
 }
 
 void ProductMesh::AdvertiseOnLan(const std::string& peer_id, const int amp_udp_port) {
@@ -576,7 +587,8 @@ std::shared_ptr<MeshNodeReputation> ProductMesh::NodeReputation() const {
 }
 
 void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const std::string& profile_data_dir,
-                                      const std::string& source, std::function<void()> on_updated) {
+                                      const std::string& source, std::function<void()> on_updated,
+                                      const bool refresh_now) {
   StopDirectoryCache();
   {
     auto reputation = std::make_shared<MeshNodeReputation>();
@@ -631,7 +643,9 @@ void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const s
         fetch_http();
       });
   directory_cache_->SetOnUpdated(std::move(on_updated));
-  directory_cache_->RequestRefresh();
+  if (refresh_now) {
+    directory_cache_->RequestRefresh();
+  }
 }
 
 std::vector<mesh::MeshDirectoryNode> ProductMesh::DirectoryNodesSnapshot() const {
@@ -654,6 +668,14 @@ void ProductMesh::StopDirectoryCache() {
   directory_cache_.reset();
   std::lock_guard lock(reputation_mu_);
   node_reputation_ = std::make_shared<MeshNodeReputation>(); // the closed profile's stays on its disk
+}
+
+void ProductMesh::StopLanMdns() {
+  if (lan_mdns_) {
+    lan_mdns_->Stop();
+    lan_mdns_.reset();
+    log().info << "LAN discovery stopped";
+  }
 }
 
 void ProductMesh::StopLanDiscovery() {

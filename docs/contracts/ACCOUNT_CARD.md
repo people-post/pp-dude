@@ -279,7 +279,7 @@ relay directory, and accepts it only for that `account_id`. Listed devices are h
   neither kept nor asked for the card (developer builds take it, for the lab). The person is still added. The relay id
   is only the inviter's word, as a card's is: it names whom the first send is for, never a pin of ours.
 
-- **Sharing:** the invite text (*Me → Profile → Invite*, and the share at the end of onboarding) ends
+- **Sharing:** the invite text (*Me → Profile → Invite*) ends
   with the card's text form, so pasting the whole message works. The QR page can also share the `.ppcard` file, which
   carries this account's card.
 - **A card** (`pp-card-v1:` and `.ppcard`, pp-specs [CARD.md](https://github.com/people-post/pp-specs/blob/main/contracts/sharing/CARD.md),
@@ -318,7 +318,7 @@ relay directory, and accepts it only for that `account_id`. Listed devices are h
 | Our relays' directories | our own account card, by Account ID | linking a device: the new one fetches the list it signs itself into (M027; the link itself carries no card) |
 | Sibling notice | the account card, on the control lane to our own mailbox (M022) | when a device's list changes (it linked in, a sibling's newer list, the name), and once a start while it has siblings: they take it |
 | Contact card message | someone's account card (or key card, when that is all the sharer has), plus the sharer's name for them | "Share" on a contact; *Add to contacts* on the card |
-| Locator | account id, nickname, devices, the preferred relay's address `{origin, relay_id}` (no card) | QR code, invite link, onboarding share |
+| Locator | account id, nickname, devices, the preferred relay's address `{origin, relay_id}` (no card) | QR code, invite link |
 | Card exchange over Amp | an account card or key card | on request, device to device |
 | Roster add (`member_joined`) | members' cards | from the group owner, so members key pairwise ([Groups](#groups)) |
 

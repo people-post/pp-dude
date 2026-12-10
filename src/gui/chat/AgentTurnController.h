@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui/chat/BriefMintGuard.h"
 #include "feature/ai/AgentSession.h"
 #include "feature/ai/AgentUiPorts.h"
 #include "messaging/hub/ConversationsFacade.h"
@@ -174,6 +175,8 @@ public:
   bool AgentHasCredentials() const;
   /** Mint/cache free-tier Brief guest Bearer when registered key is missing. */
   void EnsureBriefGuestLlmKey();
+  /** The profile's data was reset: the new profile mints its own guest key (the old attempt says nothing about it). */
+  void ForgetBriefMintState();
   /** Show/clear LLM setup banners once identity is readable (after unlock). */
   void RefreshLlmSetupBanner();
 
@@ -361,7 +364,7 @@ private:
   AgentUiPorts agent_ports_;
   AgentConfig last_agent_runtime_;
   bool use_llm_ = false;
-  bool brief_guest_mint_attempted_ = false;
+  BriefMintGuard brief_mint_guard_;
   /** For StartupNoticePolicy: a fresh install's first seconds are quiet about an unreachable network. */
   std::chrono::steady_clock::time_point launched_at_ = std::chrono::steady_clock::now();
   bool had_backend_success_ = false;

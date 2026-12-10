@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <string>
 
 namespace pbr {
 
@@ -17,10 +18,30 @@ struct PinGateActionPorts {
   std::function<void()> on_identity_link;
   /** "Restore with my recovery phrase" (M023): a PIN for this device, then the 24 words. */
   std::function<void()> on_identity_phrase;
+  /** The "I already have an account" fork's Back: into the app as a new, unregistered profile. */
+  std::function<void()> on_identity_back;
+  /** The old-data fork's Continue: the old data is cleared, then the choice goes on. */
+  std::function<void()> on_fork_confirm;
   /** The phrase page's "Use a saved copy…". */
   std::function<void()> on_use_saved_copy;
   /** The link page's "Scan" (M027): the camera reads the main device's reply. */
   std::function<void()> on_scan_reply;
+  /**
+   * The recovery-phrase page's cells (0-based): a cell's text changed (`value` is what its field says), Enter or Backspace
+   * went down in it, focus left it, and a paste's clipboard text.
+   */
+  std::function<void(int index, const std::string& value)> on_phrase_cell_input;
+  std::function<void(int index)> on_phrase_cell_enter;
+  std::function<void(int index)> on_phrase_cell_backspace;
+  std::function<void(int index)> on_phrase_cell_blur;
+  std::function<void(int index)> on_phrase_cell_focus;
+  /** `index` >= 0: a paste into that cell (Cmd/Ctrl+V, the OS's menu); -1: the Paste button (from the cell last used). */
+  std::function<void(int index, const std::string& clipboard)> on_phrase_paste;
+  /** The link page: "Next" (to the reply screen), "Can't scan? Use text" (opens the helper line; the shell also copies the text), "Make a new one", a tap on the code (full screen). */
+  std::function<void()> on_link_next;
+  std::function<void()> on_link_toggle_text;
+  std::function<void()> on_link_make_new;
+  std::function<void()> on_open_qr;
   std::function<void()> on_forgot_toggle;
   /** "Enter PIN instead" while the unlock screen waits for the phone's unlock (PIN grace window). */
   std::function<void()> on_use_pin_instead;

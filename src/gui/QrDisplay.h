@@ -23,7 +23,7 @@ struct QrDisplay {
 inline constexpr int kQrDesktopDp = 200;
 
 /**
- * The link handshake's codes (version 29: 133 modules, 141 with the quiet zone) are read by a phone from another
+ * The link handshake's codes (version 25 or 26: 117 or 121 modules, 125 or 129 with the quiet zone) are read by a phone from another
  * screen, so they are drawn as large as the page allows. A desktop gives each module at least 3dp (423dp) when the
  * window has the height for it, and never less than the 280dp the pages always had.
  */
@@ -66,7 +66,7 @@ inline constexpr int kLinkComputerQrMaxDp = 320;
 /** The right column's least width (the steps and the Paste / Scan row). */
 inline constexpr int kLinkComputerRightMinDp = 340;
 /** Height, in dp, kept for everything but the code: two columns (title, Copy, footer, padding), one column (all that). */
-inline constexpr int kLinkComputerReservedTwoColumnsHeightDp = 190;
+inline constexpr int kLinkComputerReservedTwoColumnsHeightDp = 236;
 inline constexpr int kLinkComputerReservedOneColumnHeightDp = 490;
 /** Two columns need at least this much window height (the right column's own height, measured by the layout test). */
 inline constexpr int kLinkComputerTwoColumnsMinHeightDp = 470;

@@ -172,3 +172,5 @@ x-audio-fill	#0a84ff	#0a84ff	extra: Me -> Storage manager, the audio tile's fill
 x-menu-detail	#6b7280	#6b7280	extra: the second line of a context menu row
 x-pending-clip	#c7c7cc	#c7c7cc	extra: the sent picture's placeholder until its thumbnail is there (opaque: a translucent grey reads as blue on our own bubble)
 x-file-tile	#80808038	#80808038	extra: the file tile in a file bubble (grey 22%)
+x-qr-paper	#ffffff	#ffffff	extra: the full-screen link code: white paper in both themes
+x-qr-ink	#000000	#000000	extra: the full-screen link code: the 4 digits, black in both themes

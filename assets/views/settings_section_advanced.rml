@@ -91,6 +91,19 @@
         </div>
         <p class="text group-head">{{i18n:settings.advanced.group.connection}}</p>
         <div class="group-card">
+          <div class="settings-toggle-row row group-row" data-class-settings-registering="profile_registered != 'yes'">
+            <span class="group-row-body">
+              <span class="group-row-label">
+                <span class="group-row-text">{{i18n:settings.network.lan_discovery}}</span>
+                <span class="group-row-sub">{{i18n:settings.network.lan_discovery.help}}</span>
+              </span>
+              <button class="settings-switch" type="button"
+                      data-class-settings-switch--on="lan_discovery == 'on'"
+                      data-event-click="toggle_lan_discovery()">
+                <div class="settings-switch-knob"></div>
+              </button>
+            </span>
+          </div>
           <div class="settings-toggle-row row group-row" data-if="advanced && show_node_toggle">
             <span class="group-row-body">
               <span class="settings-q-label"><span class="settings-label settings-toggle-label group-row-text">{{i18n:settings.network.help_network}}</span><button class="settings-q-btn" type="button" data-event-click="ask_setting_help('settings.network.help_network')"><svg class="settings-q-icon" src="../icons/v2/help-circle.svg" width="20" height="20"></svg></button></span>

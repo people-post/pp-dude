@@ -363,6 +363,18 @@ selection {
   color: {{label}};
 }
 
+/* Back on the gate pages: a neutral grey fill (a little darker than the page in light, lighter in dark), the normal
+   text colour, so it reads as the lesser action beside the accent-tinted secondaries. */
+.btn-neutral {
+  background-color: {{fill-2}};
+  color: {{label}};
+}
+
+.btn-neutral:hover, .btn-neutral:focus {
+  background-color: {{fill}};
+  color: {{label}};
+}
+
 .field {
   background-color: {{bg-card-2}};
   color: {{label}};
@@ -1265,7 +1277,8 @@ select selectbox option:hover {
   border-top-color: {{accent}};
 }
 
-.recv-pill-spinner {
+.recv-pill-spinner,
+.account-choice-spinner {
   border-color: {{fill}};
   border-top-color: {{accent}};
 }
@@ -1949,11 +1962,13 @@ input.checkbox:checked {
   background-color: {{fill-2}};
 }
 
-.sidebar-tip {
+.sidebar-tip,
+.account-choice-box {
   background-color: {{bg-card-2}};
 }
 
-.sidebar-tip-body {
+.sidebar-tip-body,
+.account-choice-text {
   color: {{label}};
 }
 
@@ -4660,6 +4675,11 @@ input.checkbox:checked {
   color: {{label}};
 }
 
+/* The recovery-phrase entry: a cell whose word is not on the list. */
+.phrase-card.phrase-bad {
+  border-color: {{danger}};
+}
+
 .recovery-reveal-pill {
   background-color: {{accent-tint}};
 }
@@ -5701,6 +5721,15 @@ input.checkbox:checked {
 
 .storage-audio-fill {
   background-color: {{x-audio-fill}};
+}
+
+/* The full-screen link code: white paper and black digits whatever the theme. */
+.qr-full {
+  background-color: {{x-qr-paper}};
+}
+
+.qr-full-digits {
+  color: {{x-qr-ink}};
 }
 
 }

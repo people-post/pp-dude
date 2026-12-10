@@ -57,16 +57,20 @@ void SessionMesh::OnStoresOpened() {
   const std::vector<ServiceEndpointConfig> providers = EffectiveDirectoryProviders(Hub().DirectorySettings());
   const std::string source =
       providers.empty() ? std::string() : NormalizeRegistrationBackend(providers.front().base_url);
-  mesh_.StartDirectoryCache(runtimes.relays.Directory(), profile->data_dir, source, [this]() {
-    AppRuntime::PostUI([this]() {
-      if (Hub().ShutdownRequested()) {
-        return;
-      }
-      RegisterMeshDirectoryEndpoints();
-      ConfigureMeshQueries();
-      mesh_.PushHopPolicySoon(); // directory nodes are rendezvous / seed candidates
-    });
-  });
+  // A held mesh (an identity not registered) fetches nothing: the saved list loads, the mesh's start refreshes it.
+  mesh_.StartDirectoryCache(
+      runtimes.relays.Directory(), profile->data_dir, source,
+      [this]() {
+        AppRuntime::PostUI([this]() {
+          if (Hub().ShutdownRequested()) {
+            return;
+          }
+          RegisterMeshDirectoryEndpoints();
+          ConfigureMeshQueries();
+          mesh_.PushHopPolicySoon(); // directory nodes are rendezvous / seed candidates
+        });
+      },
+      /*refresh_now=*/mesh_gate_.Allowed());
 }
 
 void SessionMesh::WireMeshConnectivity() {
@@ -95,6 +99,7 @@ void SessionMesh::RegisterContactEndpoints() {
 
 void SessionMesh::OnMessagingDropped() {
   bringup_scheduled_.store(false, std::memory_order_release);
+  mesh_gate_.Forget();
 }
 
 void SessionMesh::OnShutdown() {
@@ -104,7 +109,18 @@ void SessionMesh::OnShutdown() {
 
 // --- The mesh's life ----------------------------------------------------------------------------------------------
 
+void SessionMesh::SetMeshAllowed(const bool allowed) {
+  if (mesh_gate_.SetAllowed(allowed)) {
+    log().info << "mesh allowed: the held bring-up starts";
+    ScheduleMeshBringUp();
+  }
+}
+
 void SessionMesh::ScheduleMeshBringUp() {
+  if (!mesh_gate_.RequestBringUp()) {
+    log().info << "mesh held: not joined until the account is registered";
+    return;
+  }
   if (bringup_scheduled_.exchange(true, std::memory_order_acq_rel)) {
     return;
   }
@@ -261,6 +277,9 @@ void SessionMesh::StopMesh() {
 }
 
 void SessionMesh::OnMeshTick() {
+  if (!mesh_gate_.Allowed()) {
+    return; // held (no account yet): no directory refresh, no listen, no announcement
+  }
   // Mesh UDP drain is MeshHost's MeshPumpThread; the DHT ticks on the io lane (MeshHost's io tick), never from here.
   mesh_.MaybeRefreshDirectory();
   SyncMobileEphemeralListen();
@@ -276,6 +295,9 @@ void SessionMesh::OnMeshSettingsChanged() {
 void SessionMesh::RefreshMeshCapabilities() {
   // The hub took the new slice (it holds the settings); the mesh runs and messaging is ready.
   PublishMeshConfig();
+  if (!mesh_gate_.Allowed()) {
+    return; // held: nothing runs to rewire (the slice above is what its start reads)
+  }
   // Rewire sequence (L015): dependents let go of the mesh objects → reset → rewire → rebind.
   for (SessionParticipant* participant : Down()) {
     participant->OnMeshMediaDetach();

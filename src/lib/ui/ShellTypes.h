@@ -214,6 +214,8 @@ struct DialogState {
   ui::String message;
   /** When non-empty, used as the primary button label instead of common.ok. */
   ui::String ok_label;
+  /** When non-empty, used as the cancel button label instead of common.cancel. */
+  ui::String cancel_label;
   bool show_cancel = false;
   /** The confirm button deletes / removes / resets something: shown in the danger colour on the phone. */
   bool destructive = false;
@@ -231,10 +233,26 @@ struct DialogState {
 };
 
 /** PIN unlock / create / chooser overlay. Unlock is mandatory; create and chooser may cancel. */
+/** One cell of the recovery-phrase entry page: its number (1..24), its text and whether it is marked red. */
+struct PhraseCellView {
+  int n = 0;
+  ui::String text;
+  bool bad = false;
+};
+
 struct PinGateState {
   bool active = false;
   /** No vault yet: I'm new vs I already have an account. */
   bool identity_fork_mode = false;
+  /**
+   * The fork after "I already have an account" (DEV/DESIGN-register-later.md § 4): only the recovery phrase, linking
+   * and Back (no "New account").
+   */
+  bool fork_restore_only = false;
+  /** The fork over old data that cannot be opened (no vault, account files left): each choice resets first (§ 1). */
+  bool fork_leftover = false;
+  /** That fork's confirmation: the old data will be cleared — Continue / Cancel. */
+  bool fork_confirm = false;
   bool chooser_mode = false;
   bool create_mode = false;
   /**
@@ -251,10 +269,21 @@ struct PinGateState {
   ui::String link_qr_side;
   /** The same offer as text, for "Copy as text" only: never bound to an element (it is over a kilobyte, B166). */
   ui::String link_offer_text;
+  /** The link page's second screen (the main device's reply); false: the first (this device's code). */
+  bool link_screen2 = false;
+  /** The code ran out of time: neither it nor its digits are shown, only "Make a new one". */
+  bool link_expired = false;
+  /** The first screen's "Can't scan? Use text" was opened: "Copy as text" shows. */
+  bool link_text_open = false;
   /** The link page can read the main device's reply with the camera. */
   bool link_can_scan = false;
   /** The paste page asks for a recovery phrase (multi-device M023) instead of a transfer code. */
   bool phrase_flow = false;
+  /** The phrase page's 24 cells (empty on every other page). Bound to the cells' inputs. */
+  std::vector<PhraseCellView> phrase_cells;
+  /** One-shot requests the shell carries out when it takes this state (0-based cell; -1 none): focus it / scroll it into view. */
+  int phrase_focus = -1;
+  int phrase_scroll = -1;
   /** On the phrase page: the saved copy picked to restore from as well (its file name; empty: none). */
   ui::String saved_copy_name;
   /** Plain unlock (vault exists): shows the "Forgot PIN?" link; `forgot_open` expands its explanation. */
