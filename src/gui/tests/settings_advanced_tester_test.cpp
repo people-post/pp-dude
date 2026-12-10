@@ -211,6 +211,34 @@ TEST_F(SettingsAdvancedTesterTest, TheHelpSwitchShowsAdvancedAndLeavesTheTesterO
   EXPECT_FALSE(store.Snapshot().profile_prefs.show_advanced_settings);
 }
 
+// Reset my profile: the profile's preferences go back to their defaults, so the Help switch is off again and the section
+// list no longer has the Advanced row (it kept it, opening an empty page, until the app was relaunched).
+TEST_F(SettingsAdvancedTesterTest, AProfileResetTakesTheAdvancedEntryBackOutOfTheSectionList) {
+  ui::ElementDocument* list = context->LoadDocumentFromMemory(
+      "<rml><body><div data-model=\"settings\"><p id=\"secs\"><span data-for=\"s : sections\">{{s.id}};</span></p>"
+      "</div></body></rml>");
+  ASSERT_NE(list, nullptr);
+  list->Show();
+  context->Update();
+  auto listed = [&]() {
+    return std::string(list->GetElementById("secs")->GetInnerRML().c_str()).find("advanced;") != std::string::npos;
+  };
+  EXPECT_FALSE(listed());
+  Click("toggle_adv");
+  EXPECT_TRUE(listed());
+  EXPECT_EQ(Text("adv"), "1");
+
+  // What the app's reset does: the profile's preferences are read again (defaults), then the controller is told.
+  ASSERT_TRUE(static_cast<bool>(store.SaveProfilePrefs(UserPreferences::DefaultProfile())));
+  settings.OnProfileReset();
+  host().Resync(true);
+  context->Update();
+  EXPECT_FALSE(listed());
+  EXPECT_EQ(Text("adv"), "0");
+  EXPECT_EQ(host().UiState().show_advanced_settings, "off");
+  list->Close();
+}
+
 TEST_F(SettingsAdvancedTesterTest, FiveTapsOnTheVersionSwitchOnlyTheTesterOptions) {
   Click("toggle_adv");
   for (int i = 0; i < 5; ++i) {

@@ -22,6 +22,7 @@
 #include "gui/CallVideoFrameWake.h"
 #include "gui/CallRosterCache.h"
 #include "gui/CallVideoTiles.h"
+#include "foundation/platform/ui/DesktopWindowChrome.h"
 #include "foundation/platform/ui/RmlUi_Backend.h"
 #include "common/runtime/AppRuntime.h"
 #include "foundation/platform/CallSystemUi.h"
@@ -1331,6 +1332,8 @@ void CallController::ShowNotice(const CallNotice& notice) {
       UserFeedback::Note(Tr("call.notice.lost_connection", {{"name", CallerNameFor(notice.identity).label}}));
       return;
     case CallNotice::Kind::IncomingCall: {
+      // A window the close button hid (macOS) comes back: an incoming ring is always visible and answerable.
+      AppRuntime::PostUI([]() { DesktopWindowChrome::ShowIfHidden(); });
       if (system_call_screen_.TakesRing(AppLifecycle::IsVisible(), notice.conflict)) {
         return; // the phone's own call screen rings it (Android's call notification)
       }
