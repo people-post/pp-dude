@@ -4,6 +4,11 @@
 #include "foundation/platform/PendingNotificationTap.h"
 #include "common/ValueJson.h"
 #include <map>
+#include "app/BackgroundRefreshRun.h"
+#include "core/runtime/BackgroundSyncScheduler.h"
+#include "foundation/platform/BackgroundRefresh.h"
+#include "foundation/platform/InboxArrivals.h"
+#include "foundation/platform/PlatformLifecycleEvents.h"
 #include "foundation/platform/IncomingLink.h"
 #include "core/product/os/OsThreadName.h"
 #include "app/ConfigApplyBridge.h"
@@ -171,6 +176,7 @@
 #include <ui/base/Input.h>
 #include <ui/base/TextLoupe.h>
 
+#include "foundation/platform/ui/DesktopWindowChrome.h"
 #include "foundation/platform/ui/RmlUi_Backend.h"
 #include <ui/render/Renderer_GL3.h>
 #include "TextLoupeRenderer.h"
@@ -286,6 +292,10 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
   });
 
   shell.SetOnCompactChatShownAgain([&chat]() { chat.OnCompactChatShownAgain(); });
+
+  // The Chats list marks the rows of the chats a ring / a call belongs to (the wide layout).
+  shell.SetOnCallRowsChanged([&chat]() { chat.OnCallRowsChanged(); });
+  shell.SetOnCallClockChanged([&chat]() { chat.OnCallClockChanged(); });
 
   shell.SetOnLayoutModeChanged([&shell, &settings, &contacts, &chat](LayoutMode mode) {
     const ShellChromeSnapshot chrome = ProjectShellChromeSnapshot(shell.State());
@@ -591,6 +601,9 @@ void Application::ShutdownMessaging() {
     }
     return;
   }
+  InboxArrivals::Instance().SetMessagingReady(false);
+  chats_receiving_.MessagingStopped();
+  SyncChatsReceiving();
   {
     StartupPhase phase("Shutdown::ConversationsHub");
     if (!product_) {
@@ -710,6 +723,64 @@ Roe<void> Application::ResetActiveProfile() {
   return {};
 }
 
+void Application::WireBackgroundRefresh() {
+  if (!BackgroundRefresh::Available()) {
+    return; // not iOS, or the system refused the task handler at launch (the platform logged it)
+  }
+  BackgroundRefreshPorts ports;
+  ports.now = []() { return BackgroundRefreshPorts::Clock::now(); };
+  ports.messaging_ready = []() { return InboxArrivals::Instance().MessagingReady(); };
+  ports.request_wake_sync = []() { BackgroundSyncScheduler::Instance().RequestWakeSync(); };
+  ports.keep_awake = [](const std::chrono::milliseconds window) { AppLifecycle::OpenWakeWindow(window); };
+  ports.run_on_ui_after = [](const std::chrono::milliseconds delay, std::function<void()> fn) {
+    AppRuntime::ScheduleCoordinatorOneShot(delay,
+                                           [fn = std::move(fn)]() mutable { AppRuntime::PostUI(std::move(fn)); });
+  };
+  ports.run_on_ui = [](std::function<void()> fn) { AppRuntime::PostUI(std::move(fn)); };
+  ports.add_arrival_listener = [](std::function<void()> fn) {
+    return InboxArrivals::Instance().AddListener(std::move(fn));
+  };
+  ports.remove_arrival_listener = [](const uint64_t id) { InboxArrivals::Instance().RemoveListener(id); };
+  ports.finish = [](const uint64_t task, const bool success) { BackgroundRefresh::Finish(task, success); };
+  // An account here: its vault exists (made at the account's first unlock, gone with a reset).
+  ports.has_account = [this]() { return secrets_ && secrets_->IsInitialized() && secrets_->HasVault(); };
+  ports.submit = [](const std::chrono::seconds earliest) { return BackgroundRefresh::Submit(earliest); };
+  ports.log_line = [](const std::string& line) {
+    static logging::Logger refresh_log = logging::getLogger("BackgroundRefresh");
+    refresh_log.info << line;
+  };
+  bg_refresh_ = std::make_shared<BackgroundRefreshTasks>(std::move(ports));
+  const std::weak_ptr<BackgroundRefreshTasks> weak = bg_refresh_;
+  // The system's threads; a task begun before this (a launch into the background) is handed over now.
+  BackgroundRefresh::SetHandlers(
+      [weak](const uint64_t task) {
+        if (auto tasks = weak.lock()) {
+          tasks->OnBegin(task);
+        } else {
+          BackgroundRefresh::Finish(task, false);
+        }
+      },
+      [weak](const uint64_t task) {
+        if (auto tasks = weak.lock()) {
+          tasks->OnExpired(task);
+        } else {
+          BackgroundRefresh::Finish(task, false);
+        }
+      });
+  // The next one is asked for on a real entry into the background when none of ours is waiting (and after each run).
+  bg_refresh_background_listener_ = PlatformLifecycleEvents::AddEnteredBackgroundListener([this]() {
+    if (bg_refresh_) {
+      bg_refresh_->OnEnteredBackground();
+    }
+  });
+}
+
+void Application::SyncChatsReceiving() {
+  if (shell_) {
+    shell_->SetChatsReceiving(chats_receiving_.Receiving()); // shown only on the online line (ShellHost)
+  }
+}
+
 void Application::RefreshWindowTitle() {
   if (!shell_) {
     return;
@@ -824,6 +895,9 @@ Roe<void> Application::StopMessagingForReset(const bool with_secrets) {
     }
     return AppError::Storage(Err::Storage::Unavailable, "Background work is still running — try again");
   }
+  InboxArrivals::Instance().SetMessagingReady(false); // set again at the next messaging-ready
+  chats_receiving_.MessagingStopped();
+  SyncChatsReceiving();
   if (with_secrets) {
     ShutdownMessaging();
   } else if (messaging_ && messaging_->IsInitialized()) {
@@ -1715,6 +1789,13 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
       chat_->OnSelectThread(thread_id);
     }
   });
+  call_->BindThreadExists([this](const std::string& thread_id) {
+    if (!messaging_facade_) {
+      return false;
+    }
+    auto thread = messaging_facade_->GetThread(thread_id);
+    return thread && *thread;
+  });
   pin_gate_->BindShellPinGate(MakeShellPinGatePorts(shell));
   {
     // DEV/PLAN-pin-gate-redesign.md B: the number pad on phones only; desktops keep the field and the keyboard.
@@ -1913,13 +1994,13 @@ void Application::WireCalls() {
     call_actions.add_call_guest_to_group = [this](const std::string& identity) { call_->AddGuestToGroup(identity); };
     call_actions.may_add_to_call = [this](const std::string& identity) { return call_->MayAddToCall(identity); };
     call_actions.minimize_chrome = [this]() { call_->MinimizeChrome(); };
-    call_actions.expand_chrome = [this]() { call_->ExpandChrome(); };
-    call_actions.immersive_chrome = [this]() { call_->ImmersiveChrome(); };
+    call_actions.open_call_chat = [this]() { call_->OpenCallChat(); };
     call_actions.spotlight_participant = [this](const std::string& stream_id) {
       call_->SpotlightParticipant(stream_id);
     };
     call_actions.spotlight_grid = [this]() { call_->SpotlightGrid(); };
     call_actions.spotlight_toggle_fill = [this]() { call_->ToggleSpotlightFill(); };
+    call_actions.spotlight_choose_fill = [this](const bool fill) { call_->ChooseSpotlightFill(fill); };
     call_actions.restore_chrome_from_minimized = [this]() { call_->RestoreChromeFromMinimized(); };
     call_actions.set_minimized_place = [this](int side, int y_permille, bool tucked) {
       call_->SetMinimizedPlace(side, y_permille, tucked);
@@ -2206,6 +2287,23 @@ void Application::WireUnlockPinAndFlow() {
       badges_->Refresh();
     }
   });
+  // The Chats list's "Receiving messages…" (ChatsReceivingWatch): the phone's real background edges (on the UI thread)
+  // and every stored message. Removed in Shutdown.
+  // The time away is read on a clock that counts the device's sleep (util::MonotonicNowMs); Apple's steady clock does
+  // not. Will-enter and did-enter both report the foreground (a process launched in the background may show only one).
+  receiving_background_listener_ = PlatformLifecycleEvents::AddEnteredBackgroundListener(
+      [this]() { chats_receiving_.EnteredBackground(util::MonotonicNowMs()); });
+  const auto receiving_foreground = [this]() {
+    chats_receiving_.Foreground(ChatsReceivingWatch::Clock::now(), util::MonotonicNowMs());
+    SyncChatsReceiving();
+  };
+  receiving_foreground_listener_ = PlatformLifecycleEvents::AddWillEnterForegroundListener(receiving_foreground);
+  receiving_active_listener_ = PlatformLifecycleEvents::AddDidEnterForegroundListener(receiving_foreground);
+  receiving_arrivals_listener_ = InboxArrivals::Instance().AddListener([this]() {
+    chats_receiving_.Arrival(ChatsReceivingWatch::Clock::now());
+    SyncChatsReceiving();
+  });
+  WireBackgroundRefresh();
 
   {
     OnboardingPorts onboarding_ports;
@@ -2881,6 +2979,10 @@ void Application::WireHubCallbacks() {
         log().warning << "Retired Keychain backup not removed: " << removed.error().message;
       }
     });
+    InboxArrivals::Instance().SetMessagingReady(true); // the background refresh asks (BackgroundRefreshRun)
+    // The app's first one in the foreground starts the line; one in the background leaves it for the first return.
+    chats_receiving_.MessagingReady(ChatsReceivingWatch::Clock::now(), os::AppShownNow());
+    SyncChatsReceiving();
     {
       StartupPhase phase("ChatController::OnMessagingReady");
       chat_->OnMessagingReady();
@@ -2961,6 +3063,9 @@ void Application::WireHubCallbacks() {
           shell_->SetChatsLink(ChatsLink::Unknown);
           break;
       }
+      // "Receiving messages…" counts its time only while online; a reconnect never starts it.
+      chats_receiving_.LinkOnline(ChatsReceivingWatch::Clock::now(), state == ConversationsHub::LinkState::Online);
+      SyncChatsReceiving();
     });
   });
   messaging.SetOnPeerIconsChanged([this]() {
@@ -3087,6 +3192,9 @@ void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& 
   });
   shell_->SetSecretPage(
       [this]() { return shell_->State().nav_tab == NavTab::Me && settings_->ShowsSecuritySection(); });
+  // The chat open in the wide layout's main pane: the call's picture shows only in the call's own chat.
+  shell_->SetOpenChatThread(
+      [this]() { return messaging_facade_ ? messaging_facade_->ActiveThreadId() : std::string(); });
   shell_->SetSecretLegible(
       [this]() { return shell_->State().nav_tab == NavTab::Me && settings_->ShowsRecoveryPhrase(); });
   shell_->SetAuxiliaryWidthPref(bootstrap.profile_prefs.auxiliary_width_dp);
@@ -3219,6 +3327,10 @@ void Application::Run() {
       UiCostTimer timer(&UiCostCounters::AddCallTickUs);
       call_->Tick();
     }
+    if (chats_receiving_.Receiving()) {
+      chats_receiving_.Tick(ChatsReceivingWatch::Clock::now()); // its end: within an idle frame's wait (≤ 2 s)
+      SyncChatsReceiving();
+    }
     qr_scan_->Tick();
     avatar_crop_->Tick();
     SdlAppEvents::TickDrop(); // the drop hint's one second
@@ -3242,7 +3354,9 @@ void Application::Run() {
     qr_scan_->NotifyFrameEnd();
     avatar_crop_->NotifyFrameEnd();
     // A phone in the background: events and posted tasks run above, nothing draws (B127).
-    const bool draw_frame = ShouldDrawFrame(Platform::IsMobile(), AppLifecycle::IsForeground());
+    // A desktop window the close button hid (macOS) draws nothing either, and draws again on the first frame after it is shown.
+    const bool draw_frame =
+        ShouldDrawFrame(Platform::IsMobile(), AppLifecycle::IsForeground(), DesktopWindowChrome::IsHidden());
     // Skip Clear/Present when the Android EGL surface is gone or size is not ready yet.
     if (draw_frame && Backend::CanRender()) {
       const auto draw_started = std::chrono::steady_clock::now(); // after AfterLayout / NotifyFrameEnd
@@ -3330,6 +3444,18 @@ void Application::Shutdown() {
   AppLifecycle::RemoveListener(attentive_listener_);
   AppLifecycle::RemoveListener(remote_notification_listener_);
   remote_notification_listener_ = 0;
+  BackgroundRefresh::SetHandlers({}, {}); // a task still on ends as failed at its expiry
+  PlatformLifecycleEvents::RemoveListener(bg_refresh_background_listener_);
+  bg_refresh_background_listener_ = 0;
+  bg_refresh_.reset();
+  PlatformLifecycleEvents::RemoveListener(receiving_background_listener_);
+  PlatformLifecycleEvents::RemoveListener(receiving_foreground_listener_);
+  PlatformLifecycleEvents::RemoveListener(receiving_active_listener_);
+  InboxArrivals::Instance().RemoveListener(receiving_arrivals_listener_);
+  receiving_background_listener_ = 0;
+  receiving_foreground_listener_ = 0;
+  receiving_active_listener_ = 0;
+  receiving_arrivals_listener_ = 0;
   grace_foreground_listener_ = 0;
   grace_background_listener_ = 0;
   attentive_listener_ = 0;

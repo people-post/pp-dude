@@ -31,6 +31,16 @@ struct ShellChromeSnapshot {
   bool call_shown = false;
   /** A call is on (answered or placed): its screen or bar sits in the call chrome, below the full-screen layers. */
   bool call_in_progress = false;
+  /** The chats an incoming call rings for / a call in progress belongs to ("" none), and the call's running time as the
+   *  in-call card shows it: the Chats list marks those rows (SessionCallRows.h). Read-only, never logged. */
+  std::string call_ring_thread;
+  bool call_ring_video = false;
+  std::string call_thread;
+  std::string call_elapsed;
+  /** Wide layout: the call's picture fills the window over everything, so the open chat is not on screen. */
+  bool call_picture_covers_chat = false;
+  /** The call still rings the other side ("Calling…"). */
+  bool call_calling = false;
   /**
    * Something is over the chat (or, in a narrow window, the chat waits under a tab's page): a dialog, a pushed page,
    * a sheet, the PIN gate, a ring, a call's page. Read-only; the chat's own page and a minimised call chip are not it.
@@ -74,6 +84,18 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   snap.compact_chat_open = state.compact_chat_open && !ShellLayout::HiddenTabShown(state);
   snap.call_shown = state.call_ring.active || state.call_in_progress.active;
   snap.call_in_progress = state.call_in_progress.active;
+  snap.call_picture_covers_chat = state.layout_mode != LayoutMode::Compact && state.call_in_progress.active &&
+                                  !state.call_in_progress.failed_kept && state.call_picture == CallPicture::FillWindow;
+  if (state.call_ring.active) {
+    snap.call_ring_thread = state.call_ring.thread_id.c_str();
+    snap.call_ring_video = state.call_ring.video_allowed;
+  }
+  // The "Couldn't connect" page kept with no call behind it marks no chat (review item 5).
+  if (state.call_in_progress.active && !state.call_in_progress.failed_kept) {
+    snap.call_thread = state.call_in_progress.thread_id.c_str();
+    snap.call_elapsed = state.call_in_progress.elapsed.c_str();
+    snap.call_calling = state.call_in_progress.calling;
+  }
   InterruptionKind top = ShellInterruption::Top(state);
   if (top == InterruptionKind::LiveSessionOn && state.call_in_progress.mode == CallChromeMode::Minimized) {
     // Only the chip: what is over the chat is whatever the call was hiding in the order of layers.

@@ -9,7 +9,13 @@
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
 
+#include "common/Logger.h"
+
 #include <SDL3/SDL.h>
+
+#include <string>
+
+#import <objc/runtime.h>
 
 namespace pbr {
 namespace desktop {
@@ -88,6 +94,83 @@ void ApplyMacWindowRoundedCorners(SDL_Window* window, bool square_corners, bool 
                                          alpha:(dark ? kOutlineDarkAlpha : kOutlineLightAlpha)];
   layer.borderColor = outline.CGColor;
   [nswindow invalidateShadow];
+}
+
+namespace {
+
+// The window by id, not by pointer: SDL answers null once the window is destroyed, so a late activation never touches
+// a dead window.
+SDL_WindowID g_reopen_window_id = 0;
+bool g_reopen_installed = false;
+IMP g_original_reopen = nullptr; // the delegate's own handler when it has one: it runs first
+id g_activation_observer = nil;  // retained (this file is not ARC)
+
+void ShowWindowIfHidden() {
+  SDL_Window* window = g_reopen_window_id != 0 ? SDL_GetWindowFromID(g_reopen_window_id) : nullptr;
+  if (window && (SDL_GetWindowFlags(window) & SDL_WINDOW_HIDDEN) != 0) {
+    SDL_ShowWindow(window);
+  }
+}
+
+// The Dock icon clicked while the app has no visible window (the app stays active when the close button hides the
+// window, so no activation notification comes then: this request is the one that does).
+BOOL ApplicationShouldHandleReopen(id self, SEL cmd, NSApplication* app, BOOL has_visible_windows) {
+  BOOL result = YES;
+  if (g_original_reopen) {
+    result = reinterpret_cast<BOOL (*)(id, SEL, NSApplication*, BOOL)>(g_original_reopen)(self, cmd, app,
+                                                                                          has_visible_windows);
+  }
+  ShowWindowIfHidden();
+  return result;
+}
+
+} // namespace
+
+void InstallShowHiddenWindowOnReopen(SDL_Window* window) {
+  if (!window) {
+    return;
+  }
+  g_reopen_window_id = SDL_GetWindowID(window);
+  if (g_reopen_installed) {
+    return;
+  }
+  g_reopen_installed = true;
+  id delegate = NSApp.delegate;
+  const SEL selector = @selector(applicationShouldHandleReopen:hasVisibleWindows:);
+  bool hooked = false;
+  if (delegate) {
+    Class delegate_class = [delegate class];
+    // BOOL is a char on Intel and a bool on Apple silicon: the encoding comes from the compiler.
+    const std::string types = std::string(@encode(BOOL)) + "@:@" + @encode(BOOL);
+    if (class_addMethod(delegate_class, selector, reinterpret_cast<IMP>(ApplicationShouldHandleReopen),
+                        types.c_str())) {
+      hooked = true;
+    } else if (Method existing = class_getInstanceMethod(delegate_class, selector)) {
+      // The delegate already answers it (class_addMethod does not replace): ours goes in, the old one runs first.
+      g_original_reopen = method_setImplementation(existing, reinterpret_cast<IMP>(ApplicationShouldHandleReopen));
+      hooked = true;
+    }
+  }
+  if (!hooked) {
+    ::pp::logging::getLogger("Window").error << "Dock reopen hook not installed: no app delegate or no method to hook";
+  }
+  // Cmd+Tab (or any other activation) brings a hidden window back too.
+  g_activation_observer =
+      [[[NSNotificationCenter defaultCenter] addObserverForName:NSApplicationDidBecomeActiveNotification
+                                                         object:nil
+                                                          queue:nil
+                                                     usingBlock:^(NSNotification* /*note*/) {
+                                                       ShowWindowIfHidden();
+                                                     }] retain];
+}
+
+void RemoveShowHiddenWindowOnReopen() {
+  g_reopen_window_id = 0;
+  if (g_activation_observer) {
+    [[NSNotificationCenter defaultCenter] removeObserver:g_activation_observer];
+    [g_activation_observer release];
+    g_activation_observer = nil;
+  }
 }
 
 } // namespace desktop

@@ -18,11 +18,14 @@ set(PP_GUI_VIEW_SOURCES
     chat/DropPane.cpp
     chat/MessageTimeLabel.cpp
     chat/PasteTrigger.cpp
+    chat/SessionCallRows.cpp
     chat/RegistrationRecovery.cpp
     chat/WorkingSetController.cpp
     contacts/ContactsChromeSync.cpp
     contacts/PeoplePickerChromeSync.cpp
     scan/ElementScanPreview.cpp
+    shell/CallKeyPress.cpp
+    shell/CallPictureKeys.cpp
     shell/DataModelHost.cpp
     shell/MascotFigure.cpp
     shell/SessionSwipeGesture.cpp
@@ -64,6 +67,7 @@ pp_browser_add_feature_library(pp_gui
     avatar/AvatarCropTouch.cpp
     avatar/ElementAvatarCrop.cpp
     CallController.cpp
+    CallEndTonePlayer.cpp
     CallDemoScenes.cpp
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp

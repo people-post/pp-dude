@@ -34,6 +34,7 @@
         <span class="link-dot link-dot--ok" data-if="chats_link_state == 'ok'"></span>
         <span class="link-dot link-dot--connecting" data-if="chats_link_state == 'connecting'"></span>
         <span class="link-dot link-dot--offline" data-if="chats_link_state == 'offline'"></span>
+        <span class="link-dot link-dot--ok" data-if="chats_link_state == 'receiving'"></span>
         <span class="link-status-text">{{chats_link_text}}</span>
       </p>
     </div>
@@ -42,6 +43,16 @@
       <input class="chat-search-input" type="text" data-value="sessions_query"
              data-event-change="sessions_search_changed()"/>
       <p class="chat-search-label" data-if="sessions_query == ''">{{i18n:sidebar.search_placeholder}}</p>
+    </div>
+    <!-- "Receiving messages…": a small pill floating over the top of the list (zero-height slot, so nothing moves;
+         it takes no touches, a tap goes to the row under it). Shown only while chats_link_state is 'receiving'. -->
+    <div class="recv-pill-slot" data-model="window" data-if="chats_link_state == 'receiving'">
+      <div class="recv-pill-wrap">
+        <div class="recv-pill">
+          <span class="recv-pill-spinner"></span>
+          <span class="recv-pill-text">{{i18n:shell.chats.link_receiving}}</span>
+        </div>
+      </div>
     </div>
     <div class="sidebar-reconnect-entry row" data-if="show_reconnect_banner" data-event-click="reconnect_account()">
       <svg src="../icons/v2/cloud-off.svg" width="16" height="16"></svg>
@@ -85,6 +96,8 @@
          data-class-sidebar-session--private="session.kind == 'private'"
          data-class-sidebar-session--public="session.kind == 'public'"
          data-class-sidebar-session--group="session.kind == 'group'"
+         data-class-sidebar-session--ringing="session.call_state == 1"
+         data-class-sidebar-session--in-call="session.call_state == 2"
          data-event-click="select_thread(session.id)">
       <div class="chat-row-avatar"
            data-class-chat-row-avatar--ai="session.kind == 'ai'"
@@ -102,6 +115,9 @@
         <svg class="chat-row-avatar-icon" src="../icons/v2/sparkle-fill.svg" width="28" height="28" data-if="session.kind == 'ai'"></svg>
         <svg class="chat-row-avatar-icon" src="../icons/v2/group.svg" width="28" height="28" data-if="session.kind == 'group'"></svg>
       </div>
+      <!-- The wide layout's ring / call mark (SessionCallRows.h): a green dot on the avatar's corner; the row's preview
+           line gives way to the words below. The phone's rows never carry a call_state. -->
+      <span class="chat-row-livedot" data-if="session.call_state != 0"></span>
       <div class="sidebar-session-icon" data-if="session.kind == 'ai'">
         <svg src="../icons/sparkle.svg" width="16" height="16" crop-to-content="true"></svg>
       </div>
@@ -135,6 +151,8 @@
           <svg class="chat-row-preview-icon" src="../icons/v2/video-incoming.svg" width="14" height="14" data-if="session.preview_icon == 'video-incoming'"></svg>
           <svg class="chat-row-preview-icon" src="../icons/v2/video-x.svg" width="14" height="14" data-if="session.preview_icon == 'video-x'"></svg>
           <p class="sidebar-session-preview">{{session.preview}}</p>
+          <p class="sidebar-session-call" data-if="session.call_state == 1">{{session.call_text}}</p>
+          <p class="sidebar-session-call" data-if="session.call_state == 2">{{call_row_text}}</p>
           <span class="badge-count sidebar-unread" data-if="session.unread_count > 0">{{session.unread_display}}</span>
           <span class="sidebar-unread-dot" data-if="session.unread_dot"></span>
           <svg class="chat-row-mute" src="../icons/v2/bell-off.svg" width="16" height="16" data-if="session.muted && session.unread_count == 0 && !session.unread_dot"></svg>

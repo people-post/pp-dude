@@ -17,6 +17,9 @@
 #include "EventLoopWake.h"
 #include <ui/render/GlBackend.h>
 #include "MobileGlLifecycle.h"
+#include "core/product/Platform.h"
+#include "foundation/platform/ui/MinWindowSize.h"
+
 #include <ui/dom/Context.h>
 #include <ui/Core.h>
 #include <ui/base/FileInterface.h>
@@ -259,6 +262,21 @@ static bool SDLCALL LiveResizeEventWatch(void* /*userdata*/, SDL_Event* event) {
 #endif
 // The wake flag, its SDL user event and the idle wait live in EventLoopWake (testable without a window).
 
+#if SDL_MAJOR_VERSION >= 3
+// The minimum follows the window's display scale and the usable area of the display it is on (SDL3 sizes are pixels on
+// Windows); called after creation and again when the scale or the display changes.
+static void ApplyMinimumWindowSize(SDL_Window* window) {
+  SDL_Rect usable{0, 0, 0, 0};
+  if (const SDL_DisplayID display = SDL_GetDisplayForWindow(window); display != 0) {
+    (void)SDL_GetDisplayUsableBounds(display, &usable);
+  }
+  // SDL_SetWindowMinimumSize takes WINDOW coordinates: pixels on Windows, points on macOS (pbr::WindowCoordsPerDp).
+  const float per_dp = pbr::WindowCoordsPerDp(SDL_GetWindowDisplayScale(window), SDL_GetWindowPixelDensity(window));
+  const pbr::WindowSizePx min_size = pbr::MinWindowSizePx(per_dp, usable.w, usable.h);
+  SDL_SetWindowMinimumSize(window, min_size.width, min_size.height);
+}
+#endif
+
 bool Backend::Initialize(const char* window_name, int width, int height, bool allow_resize, bool borderless) {
   UI_ASSERT(!data);
 
@@ -291,6 +309,10 @@ bool Backend::Initialize(const char* window_name, int width, int height, bool al
   pbr::ScreenAwake::SetKeepScreenOn(false, "startup");
 
   EventLoopWake::Start();
+
+  // The last window's close request must not turn into SDL_EVENT_QUIT: SdlAppEvents decides what a close does
+  // (CloseRequestPolicy.h; on the desktop it may only hide or minimize). Cmd+Q / the app menu's Quit still send QUIT.
+  SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
 
   // Submit click events when focusing the window.
   SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
@@ -327,6 +349,10 @@ bool Backend::Initialize(const char* window_name, int width, int height, bool al
   MobileGlLifecycle::SetMobileWindowCreateProperties(props);
   SDL_Window* window = SDL_CreateWindowWithProperties(props);
   SDL_DestroyProperties(props);
+  // Desktop only (`allow_resize` is true on phones too): the window stops at about one small phone.
+  if (window && allow_resize && pp::core::Platform::IsDesktop()) {
+    ApplyMinimumWindowSize(window);
+  }
 #else
   Uint32 window_flags = (SDL_WINDOW_OPENGL | (allow_resize ? SDL_WINDOW_RESIZABLE : 0));
   if (borderless) {
@@ -629,6 +655,11 @@ bool Backend::ProcessEvents(ui::Context* context, KeyDownCallback key_down_callb
     }
 #endif
     switch (ev.type) {
+#if SDL_MAJOR_VERSION >= 3
+      case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+        // Normally taken by SdlAppEvents first; without it (probes, tests) a close request ends the loop as it did
+        // when SDL turned it into a quit itself.
+#endif
       case event_quit: {
         propagate_event = false;
         result = false;
@@ -660,7 +691,12 @@ bool Backend::ProcessEvents(ui::Context* context, KeyDownCallback key_down_callb
 
 #if SDL_MAJOR_VERSION >= 3
       case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+      case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
+        if (data->window && pp::core::Platform::IsDesktop() &&
+            (ev.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED || ev.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)) {
+          ApplyMinimumWindowSize(data->window); // another display or scale: the minimum follows
+        }
         // iOS: a view SDL resized away from its window (keyboard show / hide) is put back before its size is read.
         pbr::SyncUikitWindowGeometry(data->window);
         SyncContext(context);

@@ -11,8 +11,9 @@ target_link_libraries) is a link from that folder's capability to the target's, 
 the allowlist names those as "link from -> to count".
 
 The standalone build's table for this tree's capability folders (cmake/PpBrowserCapabilities.cmake, CR023 step 4: what
-each builds on) must match the order here. pp-cpp-core's five (base, product, people, net, node; CR027) are not in this
-tree: its own gate holds them, and includes of their paths from here are classified by GROUPS as before.
+each builds on) must match the order here. pp-cpp-core's capabilities (base, product, people, payment, net; CR027) and
+pp-node's (node, its folder hosting since pp-cpp-core v3.0.0, CR031; relay, mailbox, ledger) are not in this tree: their
+own gates hold them, and includes of their paths from here are classified by GROUPS as before.
 
 Usage: scripts/check/check_capability_edges.py [--list | --lib-edges]
   --list       prints every cross-capability edge (includes, then links)
@@ -99,7 +100,8 @@ GROUPS: dict[str, list[str]] = {
     "messaging": ["messaging"],
     "calls": ["calls"],
     "broadcast": ["lib/broadcast", "feature/broadcast"],
-    "node": ["domain/node", "core/node"],
+    # What a node hosts for the mesh: pp-node's (node/hosting, pp_node_hosting) since pp-cpp-core v3.0.0 (CR031).
+    "node": ["domain/node", "node/hosting"],
     # The message relay, an add-on only pp-node-plus links (node-relay NR001).
     "relay": ["domain/relay", "node/relay"],
     # The mailbox, a service the relay role serves (pp-node node-services SV007).

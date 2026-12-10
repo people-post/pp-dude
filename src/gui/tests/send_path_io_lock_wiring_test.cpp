@@ -1,7 +1,8 @@
 // The send path never waits for the io lane's turn (#816, step 4): each transport's reachability check reads what the
 // lane published (pp-cpp-mesh's Published* reads), a call's media frames are posted to the lane (LaneFramePoster), and
 // the hub's warm-mark clear is posted. Read from source, as the other wiring tests do: a direct read under the io lock
-// brought back into these paths fails here.
+// brought back into these paths fails here. A call's legs are pp-cpp-comms' LivePairLegs on pp-cpp-mesh's live paths
+// (LivePaths, CR031 step 8): what the call did on Amp's links itself, the paths do now, so both are read.
 #include <gtest/gtest.h>
 
 #include <fstream>
@@ -31,6 +32,24 @@ std::string Body(const std::string& source, const std::string& signature) {
   const size_t end = source.find("\n}\n", start);
   return source.substr(start, end == std::string::npos ? std::string::npos : end - start);
 }
+
+/**
+ * The body of the member function whose definition starts with `signature` inside a class (up to the closing brace at
+ * the signature line's own indent).
+ */
+std::string MemberBody(const std::string& source, const std::string& signature) {
+  const size_t start = source.find(signature);
+  if (start == std::string::npos) {
+    return {};
+  }
+  const size_t line = source.rfind('\n', start);
+  const std::string indent = source.substr(line + 1, start - line - 1);
+  const size_t end = source.find("\n" + indent + "}\n", start);
+  return source.substr(start, end == std::string::npos ? std::string::npos : end - start);
+}
+
+const std::string kCallLegs = std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/live/transport/LivePairLegs.cpp";
+const std::string kLivePaths = std::string(PP_CPP_MESH_SOURCE_DIR) + "/src/live/LivePaths.cpp";
 
 /** No read of the links that takes the io lock: only the published ones. */
 void ExpectOnlyPublishedReads(const std::string& body, const std::string& where) {
@@ -63,12 +82,17 @@ TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsWhatTheLanePublis
 }
 
 TEST(SendPathIoLockWiringTest, ACallsMediaFramesArePostedToTheLane) {
-  const std::string body =
-      Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/live/transport/LiveLinkCoordinator.cpp"),
-           "Roe<void> LiveLinkCoordinator::SendMedia(");
-  ASSERT_FALSE(body.empty()) << "SendMedia not found";
-  EXPECT_NE(body.find("frame_poster.Post(runtime_,"), std::string::npos) << "posted, at most so many waiting";
-  EXPECT_EQ(body.find("WithIoLock"), std::string::npos) << "a frame never waits for the lane's turn";
+  // The call seals the frame and hands it to its path set from the sender's thread ...
+  const std::string legs = Body(ReadFile(kCallLegs), "Roe<void> LivePairLegs::SendMedia(");
+  ASSERT_FALSE(legs.empty()) << "LivePairLegs::SendMedia not found";
+  EXPECT_NE(legs.find("set->Send("), std::string::npos) << "onto the active path";
+  EXPECT_EQ(legs.find("WithIoLock"), std::string::npos) << "a frame never waits for the lane's turn";
+  EXPECT_EQ(legs.find("RunOnLane"), std::string::npos) << "nor runs on the lane and waits";
+  // ... and the paths post its write to the lane, at most so many waiting.
+  const std::string paths = MemberBody(ReadFile(kLivePaths), "LivePathRoe Send(const uint64_t id,");
+  ASSERT_FALSE(paths.empty()) << "LivePaths' Send not found";
+  EXPECT_NE(paths.find("frame_poster.Post(runtime,"), std::string::npos) << "posted, at most so many waiting";
+  EXPECT_EQ(paths.find("WithIoLock"), std::string::npos) << "a frame never waits for the lane's turn";
 }
 
 TEST(SendPathIoLockWiringTest, TheHubTakesNoIoLock) {
@@ -80,23 +104,28 @@ TEST(SendPathIoLockWiringTest, TheHubTakesNoIoLock) {
 
 TEST(SendPathIoLockWiringTest, NobodyDrivesTheLaneByHand) {
   // Pump() from a thread that is not the lane's driver takes the io lock, waits for the turn, then is refused.
-  const std::string calls =
-      ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/live/transport/LiveLinkCoordinator.cpp");
-  ASSERT_FALSE(calls.empty());
-  EXPECT_EQ(calls.find("runtime_.Pump()"), std::string::npos) << "a post wakes the pump";
+  for (const std::string& file : {kCallLegs, kLivePaths}) {
+    const std::string calls = ReadFile(file);
+    ASSERT_FALSE(calls.empty()) << file;
+    EXPECT_EQ(calls.find(".Pump()"), std::string::npos) << file << ": a post wakes the pump";
+  }
   const std::string hub =
       ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/messaging/hub/ConversationsHub.cpp");
   EXPECT_EQ(hub.find("AmpDht()->Tick()"), std::string::npos) << "the DHT ticks on the lane (MeshHost's io tick)";
 }
 
 TEST(SendPathIoLockWiringTest, ACallsCountersReadThePublishedStats) {
-  // Read after every task of the calls owner (CallStack's after-task hook): never under the io lock.
-  const std::string body =
-      Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/live/transport/LiveLinkCoordinator.cpp"),
-           "LiveLinkCounters LiveLinkCoordinator::ActiveLinkCounters() const {");
-  ASSERT_FALSE(body.empty()) << "ActiveLinkCounters not found";
-  EXPECT_NE(body.find("runtime_.PublishedConnectionStats("), std::string::npos);
-  EXPECT_EQ(body.find("Links().LinkConnectionStats("), std::string::npos) << "the live call takes the io lock";
+  // Read after every task of the calls owner (CallStack's after-task hook): never under the io lock. The call asks its
+  // path set, which reads the stats the lane published for the active path's link.
+  const std::string legs = Body(ReadFile(kCallLegs), "LiveLinkCounters LivePairLegs::ActiveLinkCounters() const {");
+  ASSERT_FALSE(legs.empty()) << "LivePairLegs::ActiveLinkCounters not found";
+  EXPECT_NE(legs.find("set->Counters()"), std::string::npos);
+  EXPECT_EQ(legs.find("WithIoLock"), std::string::npos);
+  const std::string paths = MemberBody(ReadFile(kLivePaths), "LivePathCounters Counters(const uint64_t id) const {");
+  ASSERT_FALSE(paths.empty()) << "LivePaths' Counters not found";
+  EXPECT_NE(paths.find("runtime.PublishedConnectionStats("), std::string::npos);
+  EXPECT_EQ(paths.find("LinkConnectionStats("), std::string::npos) << "the live read takes the io lock";
+  EXPECT_EQ(paths.find("WithIoLock"), std::string::npos);
 }
 
 TEST(SendPathIoLockWiringTest, AContactsRegistrationReadsThePublishedAddress) {
@@ -116,10 +145,13 @@ TEST(SendPathIoLockWiringTest, DebugBuildsLogWhatStillWaitsForTheLane) {
   ASSERT_NE(installed, std::string::npos);
   EXPECT_LT(app.rfind("#if !defined(NDEBUG)", installed), installed) << "Debug builds only";
   EXPECT_NE(app.find("IoLaneMutex::SetOffLaneReporter(nullptr)"), std::string::npos) << "cleared at teardown";
-  const std::string leg =
-      Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/live/transport/LiveLinkCoordinator.cpp"),
-           "LiveLinkId LiveLinkCoordinator::StartLink(");
-  EXPECT_NE(leg.find("IoLaneMutex::SetupScope leg_start;"), std::string::npos);
+  // A call's leg used to start under the io lock in a setup scope; on the live paths it takes no lock at all: the
+  // start is posted to the lane, so nothing is left for the report to name.
+  const std::string leg = Body(ReadFile(kCallLegs), "LiveLinkId LivePairLegs::StartLink(");
+  ASSERT_FALSE(leg.empty()) << "LivePairLegs::StartLink not found";
+  EXPECT_NE(leg.find("lane.PostToIo("), std::string::npos) << "the leg starts on the lane";
+  EXPECT_EQ(leg.find("WithIoLock"), std::string::npos) << "and never waits for its turn";
+  EXPECT_EQ(ReadFile(kCallLegs).find("WithIoLock"), std::string::npos) << "nothing of the call's legs does";
 }
 
 } // namespace

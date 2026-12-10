@@ -114,6 +114,9 @@ endif()
 include(PpBrowserHelpers)
 include(PpCppCommon)
 include(PpCppCrypto)
+# The mesh's vocabulary (pp-cpp-core's module), then Amp and the mesh on it: pp-cpp-core added those two until its
+# v3.0.0; their modules are pp-node's and pp-cpp-comms' now, the same file in both (CR031 step 8).
+include(PpCppMeshTypes)
 include(PpCppAmp)
 include(PpCppMesh)
 include(PpLedger)

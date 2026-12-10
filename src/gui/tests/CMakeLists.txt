@@ -1,3 +1,4 @@
+pp_pin_source_dir(pp-cpp-mesh _pp_mesh_dir) # the live paths a call's legs run on (send_path_io_lock_wiring_test)
 pp_browser_add_feature_folder_tests(
   pp_gui
   pp_browser_gui_test
@@ -6,7 +7,8 @@ pp_browser_add_feature_folder_tests(
     PP_BROWSER_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets"
     PP_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
     PP_CPP_CORE_SOURCE_DIR="${PP_CPP_CORE_DIR}" # source pins of core's files (cmake/PpCore.cmake)
-    PP_CPP_COMMS_SOURCE_DIR="${PP_CPP_COMMS_DIR}") # and of the comms modules' (cmake/PpCppComms.cmake)
+    PP_CPP_COMMS_SOURCE_DIR="${PP_CPP_COMMS_DIR}" # and of the comms modules' (cmake/PpCppComms.cmake)
+    PP_CPP_MESH_SOURCE_DIR="${_pp_mesh_dir}") # and of the mesh's (its pin, cmake/PpPins.cmake)
 
 include(pp_lib_rmlui)
 pp_browser_link_rmlui_core(pp_browser_gui_test)

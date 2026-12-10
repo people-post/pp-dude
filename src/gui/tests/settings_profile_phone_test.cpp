@@ -115,7 +115,7 @@ TEST_F(SettingsProfilePhoneTest, ThePhoneHasNoInputAndNoCopyRowAndTheDesktopKeep
   EXPECT_NE(rml.find("settings-desktop-only", actions), std::string::npos);
 }
 
-// The phone's identity rows in three groups (DEV/ui-mockups/44, "建议 2"): the Account ID alone, "My card" (Status with
+// The phone's identity rows in three groups (the chosen mockup): the Account ID alone, "My card" (Status with
 // "Update now" at its right end, and the auto-update switch with its "?"), and the Node ID under "This device".
 TEST_F(SettingsProfilePhoneTest, TheAccountGroupsHoldTheRowsInOrderWithTodaysGates) {
   const std::string rml = ReadAsset("views/settings_section_profile.rml");

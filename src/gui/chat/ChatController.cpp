@@ -36,6 +36,8 @@
 #include "foundation/platform/PickedFileName.h"
 #include "gui/chat/AttachmentBackfillPolicy.h"
 #include "gui/chat/ChatOpenMetrics.h"
+#include "gui/chat/InboundMessageRoute.h"
+#include "gui/chat/PushRegisterLogText.h"
 #include "gui/chat/ChatPictureTextures.h"
 #include "gui/ScreenAwakeHolds.h"
 #include "foundation/platform/ImageThumbnail.h"
@@ -53,6 +55,7 @@
 #include "lib/ui/ShellLayout.h"
 #include "lib/ui/EmojiCatalog.h"
 #include "gui/chat/ChatDataModel.h"
+#include "gui/chat/SessionCallRows.h"
 #include "gui/chat/AiImageAttach.h"
 #include "gui/chat/ChatAnswer.h"
 #include "gui/chat/NotificationBody.h"
@@ -830,7 +833,17 @@ void ChatController::MakeReadyTasks() {
   };
   ports.session = [this]() { return messaging_session_; };
   ports.still_ready = [this](const uint64_t started) { return started == messaging_session_ && MessagingReady(); };
-  ports.register_push = [facade]() { (void)facade->SyncPushDevices(); };
+  // Its result in the log (the controller's channel; this runs on a worker, so not through `this`): never the error's
+  // text, which may carry an address or a token (PushRegisterLogText).
+  ports.register_push = [facade]() {
+    static logging::Logger push_log = logging::getLogger("ChatController");
+    const Roe<void> result = facade->SyncPushDevices();
+    if (result) {
+      push_log.info << PushRegisterLogText(result);
+    } else {
+      push_log.warning << PushRegisterLogText(result);
+    }
+  };
   ports.auto_renew = [this]() { return Store().Snapshot().profile_prefs.auto_renew_registration; };
   ports.renew_network = [facade](const bool auto_renew) {
     RenewResult out;
@@ -1652,7 +1665,8 @@ void ChatController::OnSelectThread(std::string thread_id) { // by value: ShellS
     ShellSetPrimaryPane("chat");
     FinalizeThreadDisplay();
     forward_flow_->OnChatEntered(); // a forward that stopped part-way says so, once
-    mentions_.SyncThread();         // a group chat: its @ lines are read now, before anyone types `@`
+    mentions_.OnChatOpened();
+    mentions_.SyncThread(); // a group chat: its @ lines are read now, before anyone types `@`
     // Opened at its oldest unread mention (G015), read before the open dropped the marker.
     if (const std::optional<std::string>& mention = presenter_.OpenedAtMention()) {
       (void)scroller_.JumpToMessage(*mention);
@@ -2108,6 +2122,27 @@ SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from) {
   return row;
 }
 
+namespace {
+SessionCallInputs CallRowInputs(const ShellChromeSnapshot& chrome) {
+  return {.wide = chrome.layout_mode != LayoutMode::Compact,
+          .ring_thread = chrome.call_ring_thread,
+          .ring_video = chrome.call_ring_video,
+          .call_thread = chrome.call_thread,
+          .call_elapsed = chrome.call_elapsed,
+          .call_calling = chrome.call_calling};
+}
+} // namespace
+
+void ChatController::OnCallRowsChanged() {
+  // A ring or call coming or going dirties the list (same size: its rows stay), and writes the call row's text.
+  ApplySessionCalls(shell_.sessions, shell_.call_row_text, CallRowInputs(ChromeSnapshot()), /*dirty_list=*/true);
+}
+
+void ChatController::OnCallClockChanged() {
+  // The clock: one text, no walk of the rows.
+  (void)ApplySessionCallClock(shell_.call_row_text, CallRowInputs(ChromeSnapshot()));
+}
+
 void ChatController::ApplySessionList() {
   const ChatListScreen& list = presenter_.List();
   shell_.sessions.clear();
@@ -2143,6 +2178,8 @@ void ChatController::ApplySessionList() {
     }
     shell_.sessions.push_back(std::move(row));
   }
+  // A ring or a call in progress marks its chat's row (wide layout; the phone's rows stay as they are).
+  ApplySessionCalls(shell_.sessions, shell_.call_row_text, CallRowInputs(ChromeSnapshot()), /*dirty_list=*/false);
   // AI conversations for the AI drawer, newest/pinned first: the chats list's window (20 rows, 20 more near the end;
   // Kenneth 2026-11-07), the open one always drawn; its search box filters every conversation.
   for (size_t i = 0; i < list.ai_rows.size(); ++i) {
@@ -7590,11 +7627,12 @@ void ChatController::WireMessagingBindings() {
   };
   ILocalNotifier::Instance().SetActivationHandler(activate);
   // A message or call alert's tap waits for the message (or the missed call's summary) it announced to sync,
-  // then opens its chat.
+  // then opens its chat; every stored message is then an arrival for the inbox watchers (the slot is single: the
+  // background refresh and the "Receiving messages…" line listen at InboxArrivals, not here).
   facade_->SetOnInboundMessage([this](std::string id, std::string thread_id) {
-    if (PendingNotificationTap::Instance().TakeHintedRoute(id, PendingNotificationTap::Clock::now())) {
-      OpenTappedThread(std::move(thread_id));
-    }
+    RouteInboundMessage(id, std::move(thread_id), PendingNotificationTap::Instance(),
+                        PendingNotificationTap::Clock::now(), InboxArrivals::Instance(),
+                        [this](std::string tapped) { OpenTappedThread(std::move(tapped)); });
   });
   // A tap that arrived before unlock found no handler; it is still waiting.
   if (auto pending = PendingNotificationTap::Instance().TakeThread(PendingNotificationTap::Clock::now())) {

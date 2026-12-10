@@ -127,6 +127,7 @@ void NetworkSettingsSection::ResetToDefaults(SettingsUiState& state, const Sessi
   state.service_crash_intake.clear();
   state.service_mesh_nodes.clear();
   state.service_promoted_mcp.clear();
+  state.service_prefill = {};
   state.node_enabled = defaults.mesh.node_enabled ? "on" : "off";
   state.circuit_relay_enabled = defaults.mesh.capabilities.circuit_relay ? "on" : "off";
   state.media_relay_enabled = defaults.mesh.capabilities.media_relay ? "on" : "off";

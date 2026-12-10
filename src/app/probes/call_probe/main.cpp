@@ -11,11 +11,13 @@
 #include "delivery/types/RelayEnvelope.h"
 #include "mesh/l4/circuit/CircuitRelayTypes.h"
 #include "mesh/l4/circuit/client/AmpCircuitHopRegistry.h"
-#include "live/transport/LiveLinkCoordinator.h"
+#include "live/transport/LivePairLegs.h"
 #include "live/transport/MonotonicClock.h"
 #include "mesh/l4/circuit/client/CircuitClientCoordinator.h"
 #include "live/types/ILiveTransport.h"
 #include "mesh/host/MeshPorts.h"
+#include "mesh/live/LivePathPort.h"
+#include "mesh/live/LivePaths.h"
 #include "mesh/shared/AmpParkUntil.h"
 #include "calls/CallTypes.h"
 #include "amp/link/PeerId.h"
@@ -46,6 +48,18 @@
 #include <vector>
 
 namespace {
+
+/**
+ * A call's legs on `runtime` without a mesh: the mesh's live paths through Amp's port (comms' LivePairLegs, CR031 step
+ * 8), timed on the process's monotonic clock as the product's are.
+ */
+std::unique_ptr<pbr::LivePairLegs> MakeCallLegs(pp::amp::AmpRuntime& runtime) {
+  const pp::adp::Clock& clock = pbr::MonotonicClock::Process();
+  pp::mesh::LivePaths::Options options;
+  options.timer_clock = &clock;
+  return std::make_unique<pbr::LivePairLegs>(
+      pp::mesh::LivePaths::Create(runtime, pp::mesh::AmpLivePathPort(runtime), options), runtime.Guest(), clock);
+}
 
 /** --rx-stall-ms (product-stack): fail a hold when rx frames go flat. */
 int g_rx_stall_ms = 0;
@@ -455,8 +469,12 @@ pbr::Roe<void> WarmHopAssociation(AmpPeer& peer, const std::string& hop_key, con
 }
 
 pbr::Roe<void> WarmHopAssociationViaHost(pbr::call_probe::ProductStackHarness& harness, const std::string& hop_ma) {
-  auto* amp = harness.Host().Amp();
-  if (!amp) {
+  pp::mesh::MeshHost& host = harness.Host();
+  // The association by hand and its keepalive tier (EnsureAssociation, MarkHot): no host method or guest verb for
+  // either, so the probe keeps Amp's link plane for them; the rest is the host's.
+  auto* amp = host.Amp();
+  const std::optional<pp::amp::AmpGuest> guest = host.AmpGuest();
+  if (!amp || !guest) {
     return pbr::Error("mesh amp down");
   }
   auto hop_id = PeerIdFromMultiaddr(hop_ma);
@@ -464,17 +482,17 @@ pbr::Roe<void> WarmHopAssociationViaHost(pbr::call_probe::ProductStackHarness& h
     return pbr::Error("cannot parse hop peer id");
   }
   const std::string hop_rewritten = RewriteWildcardListenHost(hop_ma);
-  if (auto reg = amp->Links().RegisterEndpoint(*hop_id, hop_rewritten); !reg) {
+  if (auto reg = host.RegisterEndpoint(*hop_id, hop_rewritten); !reg) {
     return pbr::Error(reg.error().message);
   }
-  (void)amp->Links().RegisterEndpoint("hop", hop_rewritten);
+  (void)host.RegisterEndpoint("hop", hop_rewritten);
   AsyncWait<void> warm_wait;
   amp->Links().EnsureAssociation(*hop_id, warm_wait.LinkFn());
   const bool done = harness.PumpUntil([&] { return warm_wait.done.load(std::memory_order_acquire); }, 15000);
   if (!done || !warm_wait.result) {
     return warm_wait.result ? pbr::Error("warm-hop associate failed") : warm_wait.result.error();
   }
-  if (!amp->Links().IsConnected(*hop_id)) {
+  if (!guest->IsConnected(*hop_id)) {
     return pbr::Error("hop not connected after EnsureAssociation");
   }
   amp->Links().MarkHot(*hop_id);
@@ -970,7 +988,7 @@ int RunAnswerer(const std::string& listen_ma, const std::string& call_id, const 
     std::cout << "ok  warm-hop associated hop=" << warm_hop_ma << "\n";
   }
 
-  auto media = std::make_unique<pbr::LiveLinkCoordinator>((*peer)->Runtime(), pbr::MonotonicClock::Process());
+  auto media = MakeCallLegs((*peer)->Runtime());
   media->Start();
 
   auto circuit = std::make_unique<pp::mesh::CircuitClientCoordinator>((*peer)->Runtime());
@@ -1103,7 +1121,7 @@ int RunOfferer(const std::string& peer_ma, const std::string& call_id, int cycle
   auto circuit = std::make_unique<pp::mesh::CircuitClientCoordinator>((*offerer)->Runtime());
   circuit->Start();
 
-  auto media = std::make_unique<pbr::LiveLinkCoordinator>((*offerer)->Runtime(), pbr::MonotonicClock::Process());
+  auto media = MakeCallLegs((*offerer)->Runtime());
   media->Start();
 
   auto pump = [p = offerer->get()]() { p->Pump(); };

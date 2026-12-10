@@ -49,8 +49,9 @@ mesh::MeshConnectivityDeps MakeMeshConnectivityDeps(const MeshConnectivityWiring
  * The candidate policy as of now: rendezvous surface = contacts ∪ directory ∪ DHT ∪ effective seeds;
  * bootstrap seeds = configured ∪ directory; punch introducers = contacts, then configured seeds;
  * trusted relays only narrows all three (privacy T4). The last good relays (K015) only reorder the
- * park: those still a park target and not demoted (N032). Reads the contacts store, so never on the
- * mesh's threads.
+ * park: those still a park target and not demoted (N032). DHT lookups of a peer with no known address
+ * (`dht_peer_lookup`) only on the node role with the DHT capability. Reads the contacts store, so never
+ * on the mesh's threads.
  */
 mesh::MeshHopPolicy ComputeMeshHopPolicy(const MeshConnectivityWiringInputs& in);
 

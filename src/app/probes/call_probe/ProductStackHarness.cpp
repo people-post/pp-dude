@@ -214,7 +214,7 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
   deps.delivery.sync_inbox_from_wake = [](bool) {};
   // Reach registers a peer's dialable listen address on the harness's Amp links.
   auto register_direct_endpoint = [this](const std::string& identity, const std::string& multiaddr) {
-    if (!host_ || !host_->Amp()) {
+    if (!host_ || !host_->IsRunning()) {
       return;
     }
     // Dual-SNAT: private listen MAs are not dialable across peers — registering them makes
@@ -223,9 +223,9 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
     if (mesh::IsPrivateIpv4(ip) || mesh::IsLikelyUndialableLanIpv4(ip)) {
       return;
     }
-    (void)host_->Amp()->Links().RegisterEndpoint(identity, multiaddr);
+    (void)host_->RegisterEndpoint(identity, multiaddr);
     if (auto pid = PeerIdFromMa(multiaddr); pid && *pid != identity) {
-      (void)host_->Amp()->Links().RegisterEndpoint(*pid, multiaddr);
+      (void)host_->RegisterEndpoint(*pid, multiaddr);
     }
   };
   deps.delivery.send_control = [this](const std::string& peer_account, const ThreadMessage& control,
@@ -329,12 +329,11 @@ void ProductStackHarness::PublishAddressDisclosure() {
 
 Roe<void> ProductStackHarness::EnableDht(const std::string& bootstrap_ma, ByteVector signing_secret,
                                          ByteVector signing_public, const int k, const int timeout_ms) {
-  mesh::AmpDhtProtocol* dht = host_ ? host_->AmpDht() : nullptr;
   const std::string bootstrap_id = PeerIdFromMultiaddr(bootstrap_ma);
-  if (!dht || !host_->Amp() || bootstrap_id.empty()) {
+  if (!host_ || !host_->IsRunning() || bootstrap_id.empty()) {
     return Error("dht: no Amp DHT, or the bootstrap has no PeerId");
   }
-  if (auto reg = host_->Amp()->Links().RegisterEndpoint(bootstrap_id, bootstrap_ma); !reg) {
+  if (auto reg = host_->RegisterEndpoint(bootstrap_id, bootstrap_ma); !reg) {
     return reg.error();
   }
   mesh::AmpDhtProtocolConfig cfg;
@@ -350,9 +349,9 @@ Roe<void> ProductStackHarness::EnableDht(const std::string& bootstrap_ma, ByteVe
   host_->ConfigureAmpDht(std::move(cfg));
   host_->RefreshAmpDhtHosting(true);
   const bool published = PumpUntil(
-      [dht]() {
-        const mesh::DhtOpsStats stats = dht->Stats();
-        return stats.self_publishes > 0 && stats.last_publish_targets > 0;
+      [host = host_.get()]() {
+        const std::optional<mesh::DhtOpsStats> stats = host->OperatorSnapshot().dht;
+        return stats && stats->self_publishes > 0 && stats->last_publish_targets > 0;
       },
       timeout_ms);
   if (!published) {
@@ -362,8 +361,10 @@ Roe<void> ProductStackHarness::EnableDht(const std::string& bootstrap_ma, ByteVe
 }
 
 Roe<std::string> ProductStackHarness::FindPeerViaDht(const std::string& peer_id, const int timeout_ms) {
+  // The lookup's record itself (the address it found), which the mesh's LookUpPeer registers but does not hand back:
+  // the DHT's own FindPeer, the harness's read (pp-cpp-mesh v12 decides a host method for it).
   mesh::AmpDhtProtocol* dht = host_ ? host_->AmpDht() : nullptr;
-  if (!dht || !host_->Amp()) {
+  if (!dht || !host_->IsRunning()) {
     return Error("dht: not enabled");
   }
   auto found = std::make_shared<std::optional<mesh::AmpDhtProtocol::FindPeerRoe>>();
@@ -390,7 +391,7 @@ Roe<std::string> ProductStackHarness::FindPeerViaDht(const std::string& peer_id,
   if (ranked.empty()) {
     return Error("dht: the record has no dialable address");
   }
-  if (auto reg = host_->Amp()->Links().RegisterEndpoints(peer_id, ranked); !reg) {
+  if (auto reg = host_->AmpGuest()->RegisterEndpoints(peer_id, ranked); !reg) {
     return reg.error();
   }
   return ranked.front();
@@ -423,11 +424,11 @@ Roe<void> ProductStackHarness::UpsertPeerContact(const std::string& account_id, 
   LearnAccountPeerId(account_id, peer_id);
   // Dual-SNAT: do not RegisterEndpoint private advertise MAs — that poisons dial book and
   // makes Amp chat try undialable LAN before circuit (dogfood / hard-w5).
-  if (host_ && host_->Amp() && !multiaddr.empty()) {
+  if (host_ && host_->IsRunning() && !multiaddr.empty()) {
     const std::string ip = mesh::IpHostFromMultiaddrPrefix(multiaddr);
     if (!mesh::IsPrivateIpv4(ip) && !mesh::IsLikelyUndialableLanIpv4(ip)) {
-      (void)host_->Amp()->Links().RegisterEndpoint(account_id, multiaddr);
-      (void)host_->Amp()->Links().RegisterEndpoint(peer_id, multiaddr);
+      (void)host_->RegisterEndpoint(account_id, multiaddr);
+      (void)host_->RegisterEndpoint(peer_id, multiaddr);
     }
   }
   return {};
@@ -458,7 +459,7 @@ Roe<void> ProductStackHarness::EnsurePeerCircuitPath(const std::string& peer_id)
   if (!*result) {
     return Error(result->error().message);
   }
-  if (host_ && host_->Amp() && !host_->Amp()->Links().IsConnected(peer_id)) {
+  if (const auto guest = host_ ? host_->AmpGuest() : std::nullopt; guest && !guest->IsConnected(peer_id)) {
     return Error("circuit path: peer not connected after Ensure");
   }
   std::cout << "ok  product-stack circuit path Connected peer=" << peer_id << "\n";
@@ -666,6 +667,8 @@ void ProductStackHarness::PollSignalInbox() {
 }
 
 void ProductStackHarness::ForceDialMiss(const std::string& peer_id) {
+  // A dial by hand and its abort: no host method or guest verb for either (a port opens or warms, and does not say a
+  // dial missed), so the harness keeps Amp's link plane here.
   if (!host_ || !host_->Amp()) {
     return;
   }
@@ -687,10 +690,10 @@ void ProductStackHarness::ForceDialMiss(const std::string& peer_id) {
 }
 
 Roe<void> ProductStackHarness::RegisterPeerPrivateEndpoint(const std::string& peer_id, const std::string& multiaddr) {
-  if (!host_ || !host_->Amp()) {
+  if (!host_ || !host_->IsRunning()) {
     return Error("mesh amp down");
   }
-  if (auto reg = host_->Amp()->Links().RegisterEndpoint(peer_id, multiaddr); !reg) {
+  if (auto reg = host_->RegisterEndpoint(peer_id, multiaddr); !reg) {
     return reg.error();
   }
   std::cout << "ok  product-stack dirty-book registered peer=" << peer_id << " ma=" << multiaddr << "\n";
@@ -911,7 +914,8 @@ std::optional<std::string> ProductStackHarness::MaybeAcceptPendingInvite(
   const std::string inviter_peer = AmpDialKeyForAccount(inviter);
   // Signal-dir: Accept goes back through the inbox — media must reach the peer from cold.
   if (!UsesSignalDir() && !inviter_peer.empty() && inviter_peer != inviter) {
-    if (!(host_ && host_->Amp() && host_->Amp()->Links().IsConnected(inviter_peer))) {
+    const auto guest = host_ ? host_->AmpGuest() : std::nullopt;
+    if (!(guest && guest->IsConnected(inviter_peer))) {
       if (auto path = EnsurePeerCircuitPath(inviter_peer); !path) {
         std::cerr << "warning: product-stack answerer circuit path: " << path.error().message << "\n";
       }

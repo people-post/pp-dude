@@ -22,6 +22,19 @@ struct CallControllerTestAccess {
     c.in_call_.active = true;
     c.SyncShellState();
   }
+  static CallInProgressState& InCall(CallController& c) { return c.in_call_; }
+  static void ApplySpotlight(CallController& c) { c.ApplySpotlightToState(c.in_call_); }
+  static void NoteActiveSpeaker(CallController& c, const MediaEngineHealth& engine, const float self_level,
+                                const int64_t now_ms) {
+    c.NoteActiveSpeaker(engine, self_level, now_ms);
+  }
+  static CallRingState& Ring(CallController& c) { return c.ring_; }
+  static CallMetricsTracker& Metrics(CallController& c) { return c.metrics_; }
+  /** One frame of the desktop's call with its picture off screen (SubmitVideoTiles' branch). */
+  static void TilesOffScreen(CallController& c, const int64_t now_ms) { c.NoteTilesOffScreen(now_ms); }
+  static void OpenChatOfAnswered(CallController& c, const std::string& answered, const std::string& thread_id) {
+    c.OpenChatOfAnswered(answered, thread_id);
+  }
   static void EndCall(CallController& c) {
     c.in_call_ = {};
     c.ring_ = {};

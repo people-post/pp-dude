@@ -34,6 +34,8 @@ struct Phone {
   std::vector<CallNotice> notices;
   /** How often the screen said it changed (CallController draws again on each). */
   int changed = 0;
+  /** How often the presenter asked for the "call ended" tone. */
+  int end_tones = 0;
   /** Call control on its way to this phone. */
   std::deque<ThreadMessage> inbox;
   /** Messages to this phone the "relay" keeps back while this returns true. */
@@ -160,6 +162,7 @@ protected:
     CallPresenter::Callbacks callbacks;
     callbacks.notify = [&phone](const CallNotice& notice) { phone.notices.push_back(notice); };
     callbacks.on_changed = [&phone]() { ++phone.changed; };
+    callbacks.play_call_end_tone = [&phone]() { ++phone.end_tones; };
     phone.presenter->BindCallbacks(std::move(callbacks));
     phone.presenter->BindPorts(std::move(ports));
     phone.presenter->SetSteadyClockForTest([&phone]() { return phone.steady_ms; });
@@ -769,6 +772,79 @@ TEST_F(CallFailedRedialTest, ACallThatConnectedEndedByThePeerStillSaysSo) {
   PumpUntil([&]() { return b_.Screen().kind == CallScreen::Kind::None; });
   EXPECT_TRUE(b_.Told(CallNotice::Kind::PeerEnded));
   EXPECT_FALSE(b_.presenter->FailedPage().has_value());
+}
+
+// The "call ended" tone (CallEndToneRule): once, for a call that was connected, on either side's end.
+TEST_F(CallFailedRedialTest, HangingUpAConnectedCallPlaysTheEndToneOnce) {
+  const std::string call_id = Ring(a_, b_, false);
+  ASSERT_EQ(b_.presenter->Accept(true, call_id), call_id);
+  PumpUntil([&]() { return a_.side.ui->Phase() == CallPhase::InCall && b_.side.ui->Phase() == CallPhase::InCall; });
+  PumpUntil([&]() { return b_.Screen().was_connected; });
+  ASSERT_TRUE(b_.Screen().was_connected);
+  (void)b_.presenter->Leave();
+  PumpUntil([&]() { return b_.side.ui->Phase() == CallPhase::Idle; });
+  Pump();
+  Pump();
+  EXPECT_EQ(b_.end_tones, 1) << "Leave, then the engine reaching Idle: one tone";
+}
+
+TEST_F(CallFailedRedialTest, TheOtherSideEndingAConnectedCallPlaysTheEndToneOnce) {
+  const std::string call_id = Ring(a_, b_, false);
+  ASSERT_EQ(b_.presenter->Accept(true, call_id), call_id);
+  PumpUntil([&]() { return a_.side.ui->Phase() == CallPhase::InCall && b_.side.ui->Phase() == CallPhase::InCall; });
+  PumpUntil([&]() { return b_.Screen().was_connected; });
+  ASSERT_TRUE(b_.Screen().was_connected);
+  (void)a_.presenter->Leave();
+  PumpUntil([&]() { return b_.Screen().kind == CallScreen::Kind::None; });
+  Pump();
+  Pump();
+  EXPECT_EQ(b_.end_tones, 1) << "their hang-up, then the screen and the engine settling: one tone";
+}
+
+TEST_F(CallFailedRedialTest, HangUpEngineCallOnAConnectedCallPlaysTheEndTone) {
+  const std::string call_id = Ring(a_, b_, false);
+  ASSERT_EQ(b_.presenter->Accept(true, call_id), call_id);
+  PumpUntil([&]() { return a_.side.ui->Phase() == CallPhase::InCall && b_.side.ui->Phase() == CallPhase::InCall; });
+  PumpUntil([&]() { return b_.Screen().was_connected; });
+  ASSERT_TRUE(b_.Screen().was_connected);
+  b_.presenter->HangUpEngineCall(call_id);
+  Pump();
+  EXPECT_EQ(b_.end_tones, 1);
+}
+
+TEST_F(CallFailedRedialTest, HangingUpACallThatNeverConnectedPlaysNoEndTone) {
+  const std::string call_id = AnsweredNotConnected(a_, b_);
+  ASSERT_FALSE(call_id.empty());
+  (void)b_.presenter->Leave();
+  PumpUntil([&]() { return a_.Screen().kind == CallScreen::Kind::None || a_.presenter->FailedPage().has_value(); });
+  Pump();
+  EXPECT_EQ(b_.end_tones, 0);
+  EXPECT_EQ(a_.end_tones, 0);
+}
+
+TEST_F(CallFailedRedialTest, ADeclinedCallPlaysNoEndTone) {
+  (void)Ring(a_, b_, false);
+  (void)b_.presenter->Decline();
+  PumpUntil([&]() { return a_.Screen().kind == CallScreen::Kind::None; });
+  Pump();
+  EXPECT_EQ(a_.end_tones, 0);
+  EXPECT_EQ(b_.end_tones, 0);
+}
+
+// Someone else's ring is on screen when the connected call ends: the ring is left undisturbed.
+TEST_F(CallFailedRedialTest, ARingOverAConnectedCallWhenItEndsPlaysNoEndTone) {
+  const std::string call_id = Ring(a_, b_, false);
+  ASSERT_EQ(b_.presenter->Accept(true, call_id), call_id);
+  PumpUntil([&]() { return a_.side.ui->Phase() == CallPhase::InCall && b_.side.ui->Phase() == CallPhase::InCall; });
+  PumpUntil([&]() { return b_.Screen().was_connected; });
+  ASSERT_TRUE(b_.Screen().was_connected);
+  ASSERT_TRUE(InviteFrom(b_, "account:carol", "call:carol-tone"));
+  PumpUntil([&]() { return b_.Screen().kind == CallScreen::Kind::Ringing; });
+  ASSERT_EQ(b_.Screen().kind, CallScreen::Kind::Ringing);
+  (void)a_.presenter->Leave();
+  Pump();
+  Pump();
+  EXPECT_EQ(b_.end_tones, 0);
 }
 
 TEST_F(CallFailedRedialTest, ADeclineStillSaysSo) {

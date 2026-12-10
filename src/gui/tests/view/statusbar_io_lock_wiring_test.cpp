@@ -1,7 +1,8 @@
 // The status bar is drawn inside SDL's event watch during a live window resize (BrowserHost's LiveResizeEventWatch). What
 // it reads must never wait for the mesh's io lock: the pump holds that lock for a whole turn and may post to the UI from
 // it, which needs SDL's watch lock — a deadlock (#816). Its ports are read from their source, as the other wiring tests
-// do: a WithIoLock (or a link-table read, which needs the lock) brought back into them fails here.
+// do: a WithIoLock (or a link-table read, which needs the lock) brought back into them fails here. Since pp-cpp-comms
+// v0.3.1 they read pp-cpp-mesh's operator snapshot, which is read here too.
 #include <gtest/gtest.h>
 
 #include <fstream>
@@ -30,6 +31,27 @@ TEST(StatusbarIoLockWiringTest, TheStatusbarPortsTakeNoIoLock) {
   EXPECT_EQ(source.find("RunAndWait"), std::string::npos) << "nor run a task on the lane and wait for it";
   EXPECT_EQ(source.find(".Links()"), std::string::npos) << "the link table is read under the io lock";
   EXPECT_NE(source.find("hub.MeshLinkCount()"), std::string::npos) << "the link count is the one the lane published";
+  // pp-cpp-comms v0.3.1 reads the mesh through its host methods (CR031 step 8): the operator snapshot, not the
+  // services' pointers.
+  EXPECT_NE(source.find("->OperatorSnapshot()"), std::string::npos) << "the relays, parked relays and reachability";
+  for (const char* pointer : {"->Reachability()", "->Amp()", "->AmpCircuitServer()", "->AmpMediaRelayServer()",
+                              "->AmpCircuitClient()", "->AmpDht()"}) {
+    EXPECT_EQ(source.find(pointer), std::string::npos) << "read through the snapshot, not " << pointer;
+  }
+}
+
+TEST(StatusbarIoLockWiringTest, TheOperatorSnapshotTakesNoIoLock) {
+  // What the status bar now reads (MeshHost::OperatorSnapshot) must not wait for the lane either: the link count is
+  // Amp's lock-free CountLinks (pp-cpp-amp v7.7.1), the lane's own counts are posted for next time, not waited for.
+  const std::string source = ReadFile(std::string(PP_CPP_MESH_SOURCE_DIR) + "/src/host/MeshHost.cpp");
+  const size_t start = source.find("MeshOperatorSnapshot MeshHost::OperatorSnapshot() {");
+  ASSERT_NE(start, std::string::npos) << "MeshHost::OperatorSnapshot not found";
+  const std::string body = source.substr(start, source.find("\n}\n", start) - start);
+  EXPECT_NE(body.find("runtime.CountLinks()"), std::string::npos) << "the count Amp keeps without the lock";
+  EXPECT_NE(body.find("runtime.PostToIo("), std::string::npos) << "the lane's counts are asked for, not waited for";
+  for (const char* waits : {"WithIoLock", "RunOnLane", "RunAndWait", ".Links()", "GetLinkSnapshot("}) {
+    EXPECT_EQ(body.find(waits), std::string::npos) << "the snapshot waits for the lane: " << waits;
+  }
 }
 
 TEST(StatusbarIoLockWiringTest, TheLinkCountIsPublishedFromTheLane) {
@@ -39,10 +61,13 @@ TEST(StatusbarIoLockWiringTest, TheLinkCountIsPublishedFromTheLane) {
   const size_t start = source.find("void ProductMesh::StartLinkState()");
   ASSERT_NE(start, std::string::npos);
   const std::string body = source.substr(start, source.find("\n}\n", start) - start);
-  EXPECT_NE(body.find("AddLinkStateListener"), std::string::npos) << "counted from what the lane published";
-  EXPECT_NE(body.find("view->link_count"), std::string::npos);
+  // Counted on the lane at each link event (the host's listener), from Amp's count that takes no io lock (v7.7.1).
+  EXPECT_NE(body.find("mesh_->AddLinkEventListener("), std::string::npos) << "counted on the lane, at each change";
+  EXPECT_NE(body.find("guest.CountLinks()"), std::string::npos) << "Amp's lock-free count";
   EXPECT_NE(body.find("PublishLinkState()"), std::string::npos) << "the mesh's owner turns publishing on";
   EXPECT_EQ(body.find("WithIoLock"), std::string::npos);
+  EXPECT_EQ(body.find("RunOnLane"), std::string::npos);
+  EXPECT_EQ(body.find("OperatorSnapshot()"), std::string::npos) << "not from the lane's own callbacks";
   // The session stops the mesh (SessionMesh, step 2a-4): the listener goes first.
   const std::string session = ReadFile(std::string(PP_SOURCE_DIR) + "/src/feature/product/SessionMesh.cpp");
   const size_t stop = session.find("void SessionMesh::StopMesh()");

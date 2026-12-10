@@ -15,6 +15,25 @@ struct McpServerUiState {
   bool enabled = true;
 };
 
+/**
+ * What the custom-addresses page remembers while it is open so a new custom backend's service fields can follow its
+ * relay / registration URLs (#769; ApplyServicePrefill in SettingsLogic.h). Not persisted; only the page's session.
+ */
+struct ServicePrefillMemory {
+  /** One service field the page may fill: the value it last put there and whether the person has taken it over. */
+  struct Slot {
+    std::string followed;
+    bool touched = false;
+  };
+  bool active = false;
+  /** The relay / registration addresses (no relay id) as of the last check; a fill happens only when one differs. */
+  std::string seen_relay;
+  std::string seen_registration;
+  Slot account_locker;
+  Slot client_compat;
+  Slot crash_intake;
+};
+
 struct SettingsUiState {
   /** UI switch value: "on" or "off" (Me → About). Hides ids, endpoints, MCP and paths when off. */
   std::string show_advanced_settings = "off";
@@ -53,6 +72,7 @@ struct SettingsUiState {
   std::string service_crash_intake;
   std::string service_mesh_nodes;
   std::string service_promoted_mcp;
+  ServicePrefillMemory service_prefill;
   /** The features the active table leaves off, with why, one sentence each (BackendServiceEntries); "" none. */
   std::string backend_services_missing;
   /** The backend's relay names no relay ID, so a release build does not use it (MissingRelayIdSetting; MR008). */

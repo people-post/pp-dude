@@ -2,6 +2,7 @@
 
 #include "common/Logger.h"
 #include "foundation/platform/AppEventHooks.h"
+#include "foundation/platform/ui/DesktopWindowChrome.h"
 #include "foundation/platform/ui/DropCollector.h"
 #include "foundation/platform/IncomingLink.h"
 #include "core/runtime/AppLifecycle.h"
@@ -150,6 +151,26 @@ bool SdlAppEvents::PreProcess(ui::Context* context, SDL_Event& event, bool& prop
         // Not background: a minimized messenger still rings and receives (it pausing all work held
         // every incoming call until the window came back).
         AppLifecycle::OnDesktopMinimized();
+      }
+      break;
+    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+      if (Platform::IsDesktop()) {
+        // Alt+F4, the taskbar's "Close window", Cmd+W. BrowserHost turns SDL's own quit-on-last-window off so this is
+        // the one place that decides (CloseRequestPolicy.h); SDL_EVENT_QUIT (Cmd+Q, app menu) still ends the loop.
+        DesktopWindowChrome::HandleCloseRequest(CloseSource::SystemCloseRequest);
+        return true;
+      }
+      break;
+    case SDL_EVENT_WINDOW_HIDDEN:
+      if (Platform::IsDesktop()) {
+        // A window the close button hid (macOS) is like a minimized one: not attentive, still ringing and receiving.
+        AppLifecycle::OnDesktopMinimized();
+      }
+      break;
+    case SDL_EVENT_WINDOW_SHOWN:
+      if (Platform::IsDesktop()) {
+        AppLifecycle::OnDesktopRestored();
+        Backend::RequestForceFrame(); // a hidden window drew nothing: the first frame after it is shown draws at once
       }
       break;
     case SDL_EVENT_WINDOW_RESTORED:

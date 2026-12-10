@@ -1,5 +1,6 @@
 #include "messaging/GroupMentions.h"
 
+#include "feature/presenters/AtAiPickerRows.h"
 #include "feature/presenters/ChatPresenter.h"
 #include "messaging/AtAiParser.h"
 #include "messaging/QuoteReply.h"
@@ -668,6 +669,132 @@ TEST(GroupMentionsTest, RunsComeInTextOrderUnknownKindsAreNotHighlighted) {
   ASSERT_EQ(runs.size(), 2u);
   EXPECT_EQ(runs[0].account_id, kBob);
   EXPECT_EQ(runs[1].account_id, kAlice);
+}
+
+// The picker's fixed `@ai` / `@ai+` / `@ai++` rows (offered where typing them by hand works).
+
+std::vector<std::string> AiTokens(AtAiPickerChat chat, const std::string& text, size_t at, size_t caret) {
+  std::vector<std::string> tokens;
+  for (const AtAiRow& row : AtAiPickerRows(chat, text, at, caret)) {
+    tokens.push_back(row.token);
+  }
+  return tokens;
+}
+
+using Tokens = std::vector<std::string>;
+
+TEST(AtAiPickerRowsTest, AnAtThatOpensTheMessageOffersAllThreeInAGroupAndInADirectChat) {
+  const Tokens all{"@ai", "@ai+", "@ai++"};
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@", 0, 1), all);
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Direct, "@", 0, 1), all);
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Direct, "  @", 2, 3), all); // leading whitespace is trimmed by the parser too
+}
+
+TEST(AtAiPickerRowsTest, NotOfferedWhenTheAtIsNotTheStartOfTheMessage) {
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::Group, "hello @", 6, 7).empty());
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::Direct, "hi\n@", 3, 4).empty());
+}
+
+TEST(AtAiPickerRowsTest, NotOfferedInAnAiThreadOrWithoutAChat) {
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::None, "@", 0, 1).empty());
+  EXPECT_EQ(AtAiPickerChatOf(/*is_ai_thread=*/true, /*is_group=*/false, /*is_direct=*/false), AtAiPickerChat::None);
+  EXPECT_EQ(AtAiPickerChatOf(true, true, true), AtAiPickerChat::None);
+  EXPECT_EQ(AtAiPickerChatOf(false, true, false), AtAiPickerChat::Group);
+  EXPECT_EQ(AtAiPickerChatOf(false, false, true), AtAiPickerChat::Direct);
+  EXPECT_EQ(AtAiPickerChatOf(false, false, false), AtAiPickerChat::None);
+}
+
+TEST(AtAiPickerRowsTest, WhatIsTypedAfterTheAtFiltersByPrefix) {
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@a", 0, 2), (Tokens{"@ai", "@ai+", "@ai++"}));
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@ai", 0, 3), (Tokens{"@ai", "@ai+", "@ai++"}));
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@AI+", 0, 4), (Tokens{"@ai+", "@ai++"}));
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Direct, "@ai++", 0, 5), (Tokens{"@ai++"}));
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::Direct, "@ai+++", 0, 6).empty());
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::Direct, "@bo", 0, 3).empty());
+  EXPECT_TRUE(AiTokens(AtAiPickerChat::Direct, "@ai hi", 0, 6).empty()); // whitespace after the `@`: typed on
+}
+
+TEST(AtAiPickerRowsTest, ChoosingWritesTheLiteralAndASpaceWithTheCaretAfterItAndNoMention) {
+  for (const AtAiRow& row : AtAiPickerRows(AtAiPickerChat::Group, "@a", 0, 2)) {
+    const MentionInsert inserted = InsertMention("@a", 0, 2, row.token);
+    EXPECT_EQ(inserted.text, row.token + " ");
+    EXPECT_EQ(inserted.caret, inserted.text.size());
+    // Nothing is recorded for it, so no mention span is sent; the parser reads the literal itself.
+    EXPECT_TRUE(MentionSpansForDraft(inserted.text + "who won?", {}).empty());
+    const auto parsed = pp::messaging::ParseAtAiPrefix(inserted.text + "who won?");
+    EXPECT_TRUE(parsed.is_ai_invoke);
+    EXPECT_EQ(parsed.prompt, "who won?");
+  }
+  EXPECT_EQ(InsertMention("@ai+ later", 0, 4, "@ai++").text, "@ai++ later");
+}
+
+TEST(AtAiPickerRowsTest, EveryRowHasAHintKey) {
+  for (const AtAiRow& row : AtAiPickerRows(AtAiPickerChat::Direct, "@", 0, 1)) {
+    EXPECT_FALSE(row.hint_key.empty());
+  }
+}
+
+// The first `@` typed after a chat is opened must open the picker (it used to need a second one).
+
+TEST(AtAiPickerRowsTest, TheFirstAtTypedInANewlyOpenedChatOffersTheRowsInADirectChatAndAGroup) {
+  for (const AtAiPickerChat chat : {AtAiPickerChat::Direct, AtAiPickerChat::Group}) {
+    // The picker has seen no draft of "chat-1" (last thread is another chat or none): the first change is "@".
+    for (const char* last_thread : {"", "chat-0"}) {
+      const std::string before = MentionTextBefore("chat-1", last_thread, "stale text", "@");
+      const auto trigger = TypedMentionTrigger(before, "@");
+      ASSERT_TRUE(trigger.has_value());
+      EXPECT_EQ(*trigger, 0u);
+      EXPECT_EQ(AiTokens(chat, "@", *trigger, 1), (Tokens{"@ai", "@ai+", "@ai++"}));
+    }
+  }
+}
+
+TEST(AtAiPickerRowsTest, WithTheOpenedChatsDraftAsBaselineTheFirstAtTriggersAndAnIncomingDraftDoesNot) {
+  // SyncThread took the baseline "" for the opened chat: typing "@" is one inserted character.
+  EXPECT_EQ(TypedMentionTrigger(MentionTextBefore("chat-1", "chat-1", "", "@"), "@"), std::optional<size_t>(0));
+  // A baseline with a draft: "@" typed at its end triggers there.
+  EXPECT_EQ(TypedMentionTrigger(MentionTextBefore("chat-1", "chat-1", "hi ", "hi @"), "hi @"),
+            std::optional<size_t>(3));
+  // Another chat's longer draft coming in (no baseline) is not typing.
+  EXPECT_FALSE(TypedMentionTrigger(MentionTextBefore("chat-2", "chat-1", "", "hello @"), "hello @").has_value());
+}
+
+// The order of the lines: the `@ai` rows first on a bare "@", members first once one matches what is typed.
+
+TEST(AtAiPickerRowsTest, ABareAtListsTheAiRowsBeforeTheMembers) {
+  EXPECT_TRUE(AtAiRowsFirst("", /*matching_members=*/3));
+  EXPECT_TRUE(AtAiRowsFirst("", 0));
+}
+
+TEST(AtAiPickerRowsTest, ATypedCharacterThatMatchesAMemberPutsTheMembersFirst) {
+  const std::vector<MentionCandidate> members{{TextSpanKind::Mention, kAlice, "Alice", ""}};
+  const auto filtered = FilterMentionCandidates(members, "a");
+  EXPECT_FALSE(AtAiRowsFirst("a", filtered.size())); // "@a" then Enter picks Alice, then the `@ai` rows follow
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@a", 0, 2), (Tokens{"@ai", "@ai+", "@ai++"})); // still listed after
+  const std::vector<MentionCandidate> aiden{{TextSpanKind::Mention, kBob, "Aiden", ""}};
+  EXPECT_FALSE(AtAiRowsFirst("ai", FilterMentionCandidates(aiden, "ai").size()));
+}
+
+TEST(AtAiPickerRowsTest, WithNoMatchingMemberTheAiRowsAreTheList) {
+  const std::vector<MentionCandidate> members{{TextSpanKind::Mention, kAlice, "Alice", ""}};
+  const auto filtered = FilterMentionCandidates(members, "ai+");
+  EXPECT_TRUE(filtered.empty());
+  EXPECT_TRUE(AtAiRowsFirst("ai+", filtered.size()));
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Group, "@ai+", 0, 4), (Tokens{"@ai+", "@ai++"}));
+}
+
+TEST(AtAiPickerRowsTest, ADirectChatHasNoMembersSoTheAiRowsAreTheList) {
+  EXPECT_TRUE(AtAiRowsFirst("a", /*matching_members=*/0));
+  EXPECT_EQ(AiTokens(AtAiPickerChat::Direct, "@a", 0, 2), (Tokens{"@ai", "@ai+", "@ai++"}));
+}
+
+// A menu the user dismissed stays dismissed until a new `@` (the members arriving or a key must not reopen it).
+
+TEST(AtAiPickerRowsTest, ADismissedMenuIsNoticedWhateverElseIsWaiting) {
+  EXPECT_TRUE(MentionDismissedFromOutside(/*at_set=*/true, /*menu_was_shown=*/true, /*menu_open=*/false));
+  EXPECT_FALSE(MentionDismissedFromOutside(true, true, true));   // still open
+  EXPECT_FALSE(MentionDismissedFromOutside(true, false, false)); // never shown yet (members loading, nothing to show)
+  EXPECT_FALSE(MentionDismissedFromOutside(false, true, false)); // no `@` open
 }
 
 } // namespace

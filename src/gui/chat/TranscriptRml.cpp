@@ -227,7 +227,7 @@ std::string StoredSystemText(const ThreadMessage& message) {
   return StoredSystemLineText(message.text).value_or(message.text);
 }
 
-/** The route icon (two dots joined by a line; the line broken by a padlock through a server), "" for Local. */
+/** The route icon (two dots joined by a line; the line going through a cloud when relayed), "" for Local. */
 std::string RouteSvgRml(const MessageTransport transport) {
   switch (transport) {
     case MessageTransport::Direct:
