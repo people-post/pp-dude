@@ -45,6 +45,8 @@ struct CallMediaFacts {
   bool peer_camera_on = false;
   bool peer_on_hold = false;
   bool peer_video_paused = false;
+  /** V067: their media stopped while the link stays up (their session row's LiveParticipantView::quiet). */
+  bool peer_quiet = false;
 
   // --- The engine (IMediaView).
   bool media_active = false;
@@ -104,6 +106,11 @@ struct CallMediaDecision {
   /** V060: on hold here (the OS has the audio), or here or there. Silence by design, not a broken line. */
   bool local_hold = false;
   bool on_hold = false;
+  /**
+   * V067, a 1:1 call: the call is live and nothing comes from the peer while the link stays up (facts.peer_quiet), not
+   * on hold. The page marks them "Reconnecting…" as a group's tile does; a lost link is the call's own Reconnecting.
+   */
+  bool peer_reconnecting = false;
   /** A video call waits for the peer's first frame: the stage shows "Starting video…" (at most kVideoStartMs). */
   bool starting_video = false;
   /** The video stage shows (the GUI adds its local preview to it). */

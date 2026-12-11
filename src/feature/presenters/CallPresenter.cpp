@@ -919,6 +919,7 @@ CallMediaFacts CallPresenter::ReadMediaFacts(CallUiBackend& backend, const CallS
     f.peer_camera_on = remote->video_enabled;
     f.peer_on_hold = remote->on_hold;
     f.peer_video_paused = remote->video_paused;
+    f.peer_quiet = remote->reconnecting;
   } else if (auto peer = backend.PeerMediaForCall(s.call_id); peer && peer->has_value()) {
     f.have_peer_row = true;
     f.peer_camera_on = (*peer)->video_enabled;

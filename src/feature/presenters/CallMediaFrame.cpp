@@ -153,6 +153,9 @@ CallStagePlaceholder DecidePlaceholder(const CallMediaFacts& facts, const CallMe
     // The "stepped away" pill and the status line say it; a third copy in the stage centre is dropped (#181).
     return CallStagePlaceholder::None;
   }
+  if (d.peer_reconnecting) {
+    return CallStagePlaceholder::None; // the "Reconnecting…" pill says it, as a group's tile drops its note (V067)
+  }
   if (facts.have_peer_row && !d.peer_camera_on) {
     return facts.peer_video_paused ? CallStagePlaceholder::CameraPaused : CallStagePlaceholder::CameraOff;
   }
@@ -302,6 +305,8 @@ CallMediaDecision CallMediaFrame::Decide(const CallScreen& screen, const CallMed
   d.on_hold = facts.local_on_hold || (facts.have_peer_row && facts.peer_on_hold);
   // On hold (here or there) the audio is silence by design: only a lost path is a reconnect.
   d.reconnect = d.path_lost || (!d.on_hold && (d.remote_stalling || d.video_missing || d.media_dropped));
+  d.peer_reconnecting = !screen.group && screen.status == Status::Connected && !d.path_lost && !d.on_hold &&
+                        facts.have_peer_row && facts.peer_quiet;
 
   // A reconnect keeps the stage only when video was part of the call; a voice call's reconnect must not open an empty
   // "camera off" stage (Kenneth 2026-10-23).

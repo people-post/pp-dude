@@ -2052,6 +2052,7 @@ void CallController::ApplyLocalMedia(IMediaView& media, const CallMediaScreen& f
   in_call.show_camera = frame.media.show_camera;
   in_call.show_flip = ShowsCameraFlip(Platform::IsMobile(), in_call.show_camera, camera_engine_on_);
   in_call.on_hold = frame.media.on_hold;
+  in_call.peer_reconnecting = frame.media.peer_reconnecting;
   in_call.video_paused = frame.media.video_send_paused;
 }
 
@@ -2446,6 +2447,7 @@ void CallController::RenderDemoInCall(const DemoCallFrame& f, const int64_t now_
   in_call_.show_flip = f.video_stage;
   in_call_.remote_placeholder = "";
   in_call_.on_hold = frame.media.on_hold;
+  in_call_.peer_reconnecting = frame.media.peer_reconnecting;
   ApplyStatusLine(f.screen, frame, now_ms);
   ApplyConnectStory(frame);
   ApplyCardLine(frame);

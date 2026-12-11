@@ -513,6 +513,9 @@ struct CallInProgressState {
   int card_step_current = 0;
   /** V060: this call is on hold, here or on the other side (the 1:1 page shows an "On hold" pill; the line says whose). */
   bool on_hold = false;
+  /** V067, 1:1: the peer went quiet while the link is up (CallMediaDecision::peer_reconnecting): the page shows the
+   *  group tile's "Reconnecting…" pill under their name. Bound. */
+  bool peer_reconnecting = false;
   bool muted = false;
   bool camera_on = false;
   /** 1:1: the camera is wanted but not on yet (waiting its turn / resting after the background): the pip says so. */

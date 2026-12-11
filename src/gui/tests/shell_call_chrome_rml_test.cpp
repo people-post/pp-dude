@@ -203,7 +203,8 @@ TEST(ShellCallChromeRmlTest, ThePhoneRingPageMarkupIsUnchangedByteForByte) {
 // which was also compared with today's over 1728 phone states). Changed on purpose once since: the voice and the 1:1
 // video pages put the connection pill on the timer's row (device screenshot 2026-12-02); the group page and the chip
 // kept theirs. And once more: the three pages' hint lines say when the network holds our video back (review item 7,
-// one more hint line, 212 bytes); the chip is unchanged.
+// one more hint line, 212 bytes); the chip is unchanged. And again: the voice and the 1:1 video pages mark a quiet peer
+// with the group tile's "Reconnecting…" pill (V067, bound); the group page and the chip are unchanged.
 TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByte) {
   ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
   LocalizationService::Instance().SetPreferredLanguage("en");
@@ -221,12 +222,12 @@ TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByt
   chip.call_in_progress.mode = CallChromeMode::Minimized;
   const std::string markups[] = {CallInProgressRml(voice), CallInProgressRml(group), CallInProgressRml(video),
                                  CallInProgressRml(chip)};
-  EXPECT_EQ(markups[0].size(), 5986u);
-  EXPECT_EQ(Fnv(markups[0]), 11701760211633920321ull);
+  EXPECT_EQ(markups[0].size(), 6243u);
+  EXPECT_EQ(Fnv(markups[0]), 14004017412219166827ull);
   EXPECT_EQ(markups[1].size(), 8246u);
   EXPECT_EQ(Fnv(markups[1]), 13335682170366888509ull);
-  EXPECT_EQ(markups[2].size(), 6526u);
-  EXPECT_EQ(Fnv(markups[2]), 14009243674076384715ull);
+  EXPECT_EQ(markups[2].size(), 6782u);
+  EXPECT_EQ(Fnv(markups[2]), 668076158945952963ull);
   EXPECT_EQ(markups[3].size(), 2059u);
   EXPECT_EQ(Fnv(markups[3]), 17107853565059271447ull);
 }
@@ -1204,6 +1205,25 @@ TEST(ShellCallChromeRmlTest, TilesAndCardsShowWhoIsReconnecting) {
   EXPECT_TRUE(Has(cards, "data-class-shell-call-peer-card--reconnecting=\"p.reconnecting\""));
   EXPECT_TRUE(
       Has(cards, "<div class=\"call-hold-pill call-reconnect-pill\" data-if=\"p.reconnecting && !p.on_hold\">"));
+}
+
+// V067, 1:1: a quiet peer has the tile's "Reconnecting…" pill where the 1:1 page has its "On hold" (bound, so no
+// remount); a group's page keeps its per-tile pills only (CallAvatarLayoutTest shows the pills on the stylesheet).
+TEST(ShellCallChromeRmlTest, AOneToOnePageShowsAQuietPeerReconnectingWhereItShowsOnHold) {
+  ShellState voice = PhoneGroupCall();
+  voice.call_in_progress.show_roster = false;
+  EXPECT_TRUE(Has(CallInProgressRml(voice),
+                  "<div class=\"call-hold-pill call-reconnect-pill call-hold-pill--hero\" "
+                  "data-if=\"call_in_progress_peer_reconnecting\">"));
+  ShellState video = voice;
+  video.call_in_progress.stage_visible = true;
+  EXPECT_TRUE(Has(CallInProgressRml(video),
+                  "<div class=\"call-hold-pill call-reconnect-pill call-hold-pill--who\" "
+                  "data-if=\"call_in_progress_peer_reconnecting\">"));
+  EXPECT_TRUE(Has(CallLiveSlotRml(WideCall(true), true),
+                  "<div class=\"call-hold-pill call-reconnect-pill\" data-if=\"call_in_progress_peer_reconnecting\">"));
+  EXPECT_FALSE(Has(CallInProgressRml(PhoneGroupCall()), "call_in_progress_peer_reconnecting"));
+  EXPECT_FALSE(Has(CallLiveSlotRml(DesktopGroupCall(), true), "call_in_progress_peer_reconnecting"));
 }
 
 // 1:1 video: their camera big, ours small; a tap on the small one swaps them (spotlights the one it shows).

@@ -166,6 +166,55 @@ TEST(CallMediaFrameTest, OnHoldThereTheLineNamesThemAndTheStageSaysNothingMore) 
   EXPECT_EQ(v.media.placeholder, CallStagePlaceholder::None) << "the pill and the line say it (#181)";
 }
 
+// V067 (pp-cpp-comms v0.11.0): a 1:1 peer whose media stopped while the link stays up reads "Reconnecting…" on the
+// page, as a group's tile does; the call's own status and line stay as they are, and it goes once they are heard again.
+TEST(CallMediaFrameTest, AQuietOneToOnePeerReadsReconnectingUntilHeardAgain) {
+  CallMediaFrame frame;
+  CallMediaFacts f = LiveFacts(160'000);
+  EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).media.peer_reconnecting) << "heard: no marker";
+
+  f.peer_quiet = true;
+  f.peer_camera_on = false;
+  CallMediaScreen v = frame.Step(InCallScreen(Status::Connected, true), f, Health());
+  EXPECT_TRUE(v.media.peer_reconnecting);
+  EXPECT_FALSE(v.media.on_hold);
+  EXPECT_EQ(v.line.kind, LineKind::Timer) << "the status line is the call's, unchanged";
+  EXPECT_EQ(v.media.placeholder, CallStagePlaceholder::None) << "no \"camera off\" under the pill, as on a tile";
+
+  f.peer_quiet = false;
+  v = frame.Step(InCallScreen(Status::Connected, true), f, Health());
+  EXPECT_FALSE(v.media.peer_reconnecting) << "heard again";
+  EXPECT_EQ(v.media.placeholder, CallStagePlaceholder::CameraOff);
+}
+
+TEST(CallMediaFrameTest, OnlyALiveOneToOneCallMarksItsQuietPeer) {
+  CallMediaFacts f = LiveFacts(160'000);
+  f.peer_quiet = true;
+
+  CallMediaFrame lost;
+  f.media_status = CallMediaStatus::Reconnecting;
+  EXPECT_FALSE(lost.Step(InCallScreen(Status::Reconnecting), f, Health()).media.peer_reconnecting)
+      << "a lost link is the call's own Reconnecting";
+  f.media_status = CallMediaStatus::Live;
+
+  CallMediaFrame held;
+  f.peer_on_hold = true;
+  EXPECT_FALSE(held.Step(InCallScreen(), f, Health()).media.peer_reconnecting) << "on hold: the hold says it";
+  f.peer_on_hold = false;
+
+  CallMediaFrame group;
+  CallScreen screen = InCallScreen();
+  screen.group = true;
+  EXPECT_FALSE(group.Step(screen, f, Health()).media.peer_reconnecting) << "a group's tiles mark each person";
+
+  CallMediaFrame connecting;
+  EXPECT_FALSE(connecting.Step(InCallScreen(Status::Connecting), f, Health()).media.peer_reconnecting);
+
+  CallMediaFrame unknown;
+  f.have_peer_row = false;
+  EXPECT_FALSE(unknown.Step(InCallScreen(), f, Health()).media.peer_reconnecting) << "no peer row yet";
+}
+
 // A call whose media failed for good has ended (the call stack ends it); the kept page reads "Call dropped" from the
 // screen's status.
 TEST(CallMediaFrameTest, ADroppedCallsPageSaysCallDropped) {
