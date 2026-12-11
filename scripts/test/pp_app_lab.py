@@ -17,6 +17,18 @@ uses); `smoke` is the lab-smoke set. --only, --tags and --changed add up; a run 
 
 (`pp_local_test.sh run --suite app` brings the lab up and runs this.)
 
+Mixed versions (wire compatibility with a released app): --old-probe names a second pp-app-probe, built from an older
+tree (e.g. release/app-1.1), and --old-users the scenario's users that run it — by the name the scenario gives them
+(alice, bob, carol, dave, erin; a linked device by its own name); everyone else runs --probe. The lab, its relays and
+seeds stay this tree's; both probes take the same commands and config (the old one must too). A run prints which users
+ran old in each scenario, and says when a scenario has none of them (it was not a mixed run).
+
+  scripts/test/pp_app_lab.py --probe build/src/app/node/pp-app-probe \
+      --old-probe /tmp/app-1.1/src/app/node/pp-app-probe --old-users bob --only group_call_three
+
+With --nat the old probe must sit in --probe's directory (the containers mount that one as /probes), under another
+name: copy it there (e.g. pp-app-probe-1.1).
+
 With --nat each user runs in its own container behind its own NAT gateway
 (packaging/app-lab/docker-compose.app-lab-nat.yml): no two users share a network, so everything
 between them goes through the hop. `pp_local_test.sh run --suite app-nat` brings that up and runs it.
@@ -100,6 +112,7 @@ class User:
             lab.on_tls_relays(config, self.relays, directories or self.relays)
         with open(self.config, "w") as f:
             json.dump(config, f, indent=2)
+        self.probe = lab.probe_for(name)  # --old-users run --old-probe
         self.proc = None
         self.next_id = 1
         self.replies = {}
@@ -125,11 +138,11 @@ class User:
             argv += ["--synthetic-video"]
         if self.container:
             # The probe's pid is kept so a crash kills it, not only the `docker exec` beside it.
-            script = 'echo $$ > "$0"; exec /probes/%s "$@"' % os.path.basename(self.lab.probe)
+            script = 'echo $$ > "$0"; exec /probes/%s "$@"' % os.path.basename(self.probe)
             cmd = ["docker", "exec", "-i", "--user", "%d:%d" % (os.getuid(), os.getgid()), "-e", "HOME=/tmp",
                    self.container, "sh", "-c", script, self.pidfile()] + argv
         else:
-            cmd = [self.lab.probe] + argv
+            cmd = [self.probe] + argv
         env = None
         if self.relays:
             # The TLS relays' certificate is the lab CA's: the system's bundle plus that CA (PP_CA_BUNDLE).
@@ -385,6 +398,10 @@ class User:
 class Lab:
     def __init__(self, args):
         self.probe = os.path.abspath(args.probe)
+        # Mixed versions: these users (by the scenario's name for them) run the old probe; old_started: those that did.
+        self.old_probe = os.path.abspath(args.old_probe) if args.old_probe else None
+        self.old_users = set(old_user_names(args))
+        self.old_started = []
         self.relay = args.relay.rstrip("/")
         self.hop = args.hop
         self.hop2 = args.hop2  # the second seed (call_path_*_two_hops)
@@ -423,6 +440,15 @@ class Lab:
         self.synthetic_video = False
         self.stopped_relays = set()
         self.users = []
+
+    def probe_for(self, name):
+        """The probe user `name` (`alice-1a2b3c`) runs: --old-probe for an --old-users name, else --probe."""
+        base = name.rsplit("-", 1)[0]
+        if self.old_probe and base in self.old_users:
+            if base not in self.old_started:
+                self.old_started.append(base)
+            return self.old_probe
+        return self.probe
 
     def relay_id(self, relay):
         """The relay id relay stack `relay` ("a" / "b") proves (`relay:…`, the hash of its 1-of-1 operator set): its
@@ -4933,6 +4959,11 @@ def selection(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--probe", help="pp-app-probe (required unless --list)")
+    ap.add_argument("--old-probe", help="mixed versions: an older pp-app-probe (e.g. release/app-1.1's) that the "
+                    "--old-users run; with --nat it must sit in --probe's directory (mounted as /probes)")
+    ap.add_argument("--old-users", action="append", default=[],
+                    help="mixed versions: the users that run --old-probe, by the scenario's name for them "
+                         "(alice,bob,carol,dave,erin; repeat, or a,b)")
     ap.add_argument("--relay", default="http://127.0.0.1:18719/api/relay", help="lab relay base url")
     ap.add_argument("--hop", help="mesh seed multiaddr (default: the lab hop, from its /status)")
     ap.add_argument("--hop-status", default="http://127.0.0.1:18718")
@@ -4998,6 +5029,16 @@ def main():
         sys.exit(0)
     if not args.probe:
         ap.error("--probe is required (unless --list)")
+    if bool(args.old_probe) != bool(old_user_names(args)):
+        ap.error("--old-probe and --old-users go together")
+    if args.old_probe:
+        if not os.access(args.old_probe, os.X_OK):
+            ap.error("--old-probe %s: not an executable" % args.old_probe)
+        old_dir, new_dir = (os.path.dirname(os.path.abspath(p)) for p in (args.old_probe, args.probe))
+        if args.nat and old_dir != new_dir:
+            ap.error("--nat: --old-probe must sit in --probe's directory (the containers mount that one as /probes)")
+        print("mixed versions: %s on the old probe %s" % (",".join(old_user_names(args)),
+                                                          os.path.abspath(args.old_probe)))
     sys.stdout.flush()
     if not args.hop:
         args.hop = seed_multiaddr(args.hop_status, args.hop_ip)
@@ -5028,6 +5069,11 @@ def main():
     sys.exit(1 if any(r["result"] == "fail" for r in results) else 0)
 
 
+def old_user_names(args):
+    """--old-users as a list of names."""
+    return [n for v in args.old_users for n in v.split(",") if n]
+
+
 def seed_multiaddr(status_url, ip):
     import urllib.request
     with urllib.request.urlopen(status_url + "/status", timeout=5) as r:
@@ -5053,7 +5099,7 @@ def run_scenario(args, name, fn):
             traceback.print_exc()
         for u in lab.users:
             tail = [m for _, m in u.history[-12:]]
-            print("  %s surface=%s" % (u.name, u.surface))
+            print("  %s%s surface=%s" % (u.name, " (old probe)" if u.probe != lab.probe else "", u.surface))
             for m in tail:
                 print("    %s" % json.dumps(m))
         print("  profiles and logs kept in %s" % lab.root)
@@ -5061,6 +5107,10 @@ def run_scenario(args, name, fn):
     finally:
         lab.close(ok)
         outcome["seconds"] = round(time.time() - started, 1)
+        if lab.old_probe:
+            outcome["old_users"] = lab.old_started
+            print("  mixed versions: %s" % ("%s ran the old probe" % ",".join(lab.old_started) if lab.old_started else
+                                            "no --old-users in this scenario (not a mixed run)"))
     sys.stdout.flush()
     return outcome
 
