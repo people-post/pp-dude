@@ -116,7 +116,7 @@ include(PpBrowserHelpers)
 include(PpCppCommon)
 include(PpCppCrypto)
 # The mesh's vocabulary (pp-cpp-core's module), then Amp and the mesh on it: pp-cpp-core added those two until its
-# v3.0.0; their modules are pp-node's and pp-cpp-comms' now, the same file in both (CR031 step 8).
+# v3.0.0; their modules are this tree's own now (cmake/), which pp-cpp-comms' and pp-node's includes load too.
 include(PpCppMeshTypes)
 include(PpCppAmp)
 include(PpCppMesh)
