@@ -30,6 +30,7 @@ set(_pp_platform_gui_sources
   MobileWindowSizing.cpp
   NetworkConnectivity.cpp
   NetworkMonitor.cpp
+  PowerMonitor.cpp
   PlatformEarlyInit.cpp
   PlatformLifecycleEvents.cpp
   ScreenAwake.cpp
@@ -117,6 +118,7 @@ if(PP_DESKTOP_OS STREQUAL "WIN32")
     desktop/LocalNotifier_Win32.cpp
     desktop/WindowCorners_Win32.cpp
     NetworkMonitor_Win32.cpp
+    PowerMonitor_Default.cpp
     VideoPosterExtractor_Win32.cpp
     ImageThumbnail_Default.cpp
     PlatformShare_Default.cpp
@@ -151,6 +153,7 @@ elseif(PP_DESKTOP_OS STREQUAL "DARWIN")
     desktop/WindowChrome_Darwin.mm
     desktop/WindowCorners_Default.cpp
     NetworkMonitor_Darwin.mm
+    PowerMonitor_Darwin.mm
     ImageThumbnail_Darwin.mm
   )
   if(NOT PP_IS_IOS)
@@ -190,7 +193,7 @@ else()
     list(APPEND _pp_platform_core_sources os/OsLocale_Posix.cpp os/OsDeviceName_Posix.cpp)
   endif()
   if(NOT PP_IS_ANDROID)
-    list(APPEND _pp_platform_gui_sources NetworkMonitor_Linux.cpp ClipboardFiles_Default.cpp CameraCapture_Default.cpp PlatformOpenFile.cpp
+    list(APPEND _pp_platform_gui_sources NetworkMonitor_Linux.cpp PowerMonitor_Default.cpp ClipboardFiles_Default.cpp CameraCapture_Default.cpp PlatformOpenFile.cpp
          PlatformShareFile_Default.cpp
          PlatformNotificationSettings_Default.cpp LocalNetworkAccess_Default.cpp PlatformAppBadge_Default.cpp
          DeviceScreenState_Default.cpp DeviceRinger_Default.cpp OneShotSound_Default.cpp)
@@ -318,6 +321,7 @@ endif()
 # Android: ApplyPlatformCurlSsl sets CURLOPT_CAPATH via curl.
 if(PP_IS_ANDROID)
   target_sources(pp_foundation_platform PRIVATE NetworkConnectivity_Android.cpp NetworkMonitor_Android.cpp
+                 PowerMonitor_Android.cpp
                  StayConnectedService_Android.cpp
                  AndroidCallSystemUi.cpp SecureScreen_Android.cpp
                  OngoingCallService_Android.cpp)
