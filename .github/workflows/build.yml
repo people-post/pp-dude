@@ -524,7 +524,7 @@ jobs:
           key: ${{ steps.ccache-restore.outputs.cache-primary-key }}
 
   # Downloadable Linux build of every main push (no tests: the build job runs them). Packaged
-  # layout (bin/ + share/pp-browser/assets); no backend URL is compiled in, set PP_ORIGIN at run time.
+  # layout (bin/ + share/pp-dude/assets); no backend URL is compiled in, set PP_ORIGIN at run time.
   linux-package:
     if: github.event_name == 'push'
     timeout-minutes: 60
@@ -577,8 +577,8 @@ jobs:
           # `cmake --install` also runs the dependencies' install rules, whose libraries this job does not build.
           dest=stage/pp-dude-linux-x86_64
           install -D -s build/src/app/pp-dude "$dest/bin/pp-dude"
-          mkdir -p "$dest/share/pp-browser"
-          cp -r assets "$dest/share/pp-browser/assets"
+          mkdir -p "$dest/share/pp-dude"
+          cp -r assets "$dest/share/pp-dude/assets"
           tar -C stage -czf "pp-dude-linux-x86_64-${GITHUB_SHA::8}.tar.gz" pp-dude-linux-x86_64
 
       # An artifact name takes no '/': release/app-1.1 → release-app-1.1.

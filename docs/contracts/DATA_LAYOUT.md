@@ -19,8 +19,10 @@ pp-browser stores machine-wide connection settings separately from per-profile i
 
 | Scope | Linux | macOS | Windows |
 |-------|-------|-------|---------|
-| Config | `$XDG_CONFIG_HOME/pp-browser/config.json` or `~/.config/pp-browser/` | `~/Library/Application Support/pp-browser/` | `%APPDATA%/pp-browser/` |
-| Data | `$XDG_DATA_HOME/pp-browser/` or `~/.local/share/pp-browser/` | `~/Library/Application Support/pp-browser/data/` | `%LOCALAPPDATA%/pp-browser/` |
+| Config | `$XDG_CONFIG_HOME/pp-dude/config.json` or `~/.config/pp-dude/` | `~/Library/Application Support/pp-browser/` | `%APPDATA%/pp-browser/` |
+| Data | `$XDG_DATA_HOME/pp-dude/` or `~/.local/share/pp-dude/` | `~/Library/Application Support/pp-browser/data/` | `%LOCALAPPDATA%/pp-browser/` |
+
+The folder name is the CMake option `PP_APP_DIR_NAME`: the distribution name on Linux, `pp-browser` elsewhere. A build with another name (e.g. `pp-dude-dev`) keeps its own config and data beside the default one.
 
 iOS keeps both under the app container's `Library/Application Support/pp-browser/` (SDL pref path); that directory is marked excluded from iCloud / iTunes backup at first use, so message history and keys never leave the device in a backup (PB-040). Android turns app backup off (`allowBackup="false"`) and excludes everything from cloud backup and device-to-device transfer (`res/xml/data_extraction_rules.xml`).
 

@@ -9,12 +9,12 @@ namespace pbr {
 
 /**
  * The names pp-cpp-core writes under this app's name (its per-user folder, log file, platform log tag, crash-dump title
- * and upgrade link). They are the ones the app shipped with, from ProductBranding.h: a change would move users' data
- * and logs.
+ * and upgrade link). From ProductBranding.h: a change to a released platform's names would
+ * move users' data and logs.
  */
 inline pp::core::ProductIdentity AppProductIdentity() {
   return {
-      .dir_name = kProductSlug,
+      .dir_name = kProductDirName,
       .log_file_name = std::string(kProductSlug) + ".log",
       .log_tag = kProductLogTag,
       .crash_dump_title = std::string(kProductSlug) + " crash dump",
