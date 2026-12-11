@@ -10,7 +10,9 @@
 #include "common/Module.h"
 #include "core/types/NetworkChange.h"
 #include "core/types/ServiceEndpoints.h"
+#include "feature/product/DeviceConditionsReporter.h"
 #include "foundation/platform/NetworkMonitor.h"
+#include "foundation/platform/PowerMonitor.h"
 #include "mesh/discovery/MeshDirectoryCache.h"
 #include "mesh/host/LocalNetworkChange.h"
 #include "mesh/l4/circuit/CircuitRelayTypes.h"
@@ -327,6 +329,18 @@ private:
   std::optional<pp::amp::AmpGuest> budget_guest_; // budget_mu_
   /** The OS network monitor while the session watches. */
   std::unique_ptr<NetworkMonitor> network_monitor_;
+  /**
+   * The device's conditions for its traffic policy (TC013) while the session watches: the network's cost, the OS's
+   * low-power mode, the app's lifecycle → MeshHost::SetDeviceConditions (the mesh the guard names, under
+   * conditions_mu_, so a report in progress finishes before the mesh goes).
+   */
+  std::unique_ptr<DeviceConditionsReporter> device_conditions_;
+  std::unique_ptr<PowerMonitor> power_monitor_;
+  std::vector<uint64_t> lifecycle_listeners_;
+  std::mutex conditions_mu_;
+  mesh::MeshHost* conditions_mesh_ = nullptr; // conditions_mu_
+  void StartDeviceConditions();
+  void StopDeviceConditions();
   /** LAN discovery and announcement while the mesh services run. */
   std::unique_ptr<mesh::LanMdnsDiscovery> lan_mdns_;
   LanDiscoveryGate lan_gate_{{[this](const std::string& peer_id, const int amp_udp_port) {

@@ -1,5 +1,7 @@
 #include "feature/product/ProductMesh.h"
 
+#include "core/runtime/AppLifecycle.h"
+
 #include "core/product/AppVersion.h"
 
 #include "node/hosting/NodeMeshServices.h"
@@ -477,10 +479,53 @@ void ProductMesh::WatchNetwork(std::function<void(const NetworkChange&)> on_chan
   if (network_monitor_) {
     return;
   }
+  StartDeviceConditions(); // before the monitor: its first state is the baseline the conditions start from
   network_monitor_ = std::make_unique<NetworkMonitor>();
   if (!network_monitor_->Start(std::move(on_change))) {
     log().info << "network monitor unavailable on this platform";
   }
+}
+
+void ProductMesh::StartDeviceConditions() {
+  {
+    std::lock_guard lock(conditions_mu_);
+    conditions_mesh_ = mesh_.get();
+  }
+  device_conditions_ = std::make_unique<DeviceConditionsReporter>([this](const mesh::MeshDeviceConditions& c) {
+    std::lock_guard lock(conditions_mu_);
+    if (conditions_mesh_) {
+      conditions_mesh_->SetDeviceConditions(c);
+    }
+  });
+  DeviceConditionsReporter* reporter = device_conditions_.get();
+  reporter->OnLifecycle(!AppLifecycle::IsForeground(), AppLifecycle::StaysConnected());
+  // The background listener runs inside the platform's callback: quick, and it takes no mesh lock (the mesh only posts).
+  lifecycle_listeners_.push_back(AppLifecycle::AddBackgroundListener(
+      [reporter]() { reporter->OnLifecycle(true, AppLifecycle::StaysConnected()); }));
+  lifecycle_listeners_.push_back(AppLifecycle::AddForegroundListener(
+      [reporter]() { reporter->OnLifecycle(false, AppLifecycle::StaysConnected()); }));
+  lifecycle_listeners_.push_back(AppLifecycle::AddStayConnectedListener(
+      [reporter](const bool on) { reporter->OnLifecycle(!AppLifecycle::IsForeground(), on); }));
+  power_monitor_ = std::make_unique<PowerMonitor>();
+  if (!power_monitor_->Start([reporter](const bool low_power) { reporter->OnLowPower(low_power); })) {
+    log().info << "no low-power mode on this platform";
+  }
+}
+
+void ProductMesh::StopDeviceConditions() {
+  for (const uint64_t id : lifecycle_listeners_) {
+    AppLifecycle::RemoveListener(id);
+  }
+  lifecycle_listeners_.clear();
+  if (power_monitor_) {
+    power_monitor_->Stop();
+    power_monitor_.reset();
+  }
+  {
+    std::lock_guard lock(conditions_mu_); // a report in progress finishes first
+    conditions_mesh_ = nullptr;
+  }
+  device_conditions_.reset();
 }
 
 void ProductMesh::StopWatchingNetwork() {
@@ -488,9 +533,13 @@ void ProductMesh::StopWatchingNetwork() {
     network_monitor_->Stop();
     network_monitor_.reset();
   }
+  StopDeviceConditions();
 }
 
 std::optional<mesh::LocalNetworkChange> ProductMesh::OnNetworkChanged(const NetworkChange& change) {
+  if (device_conditions_) {
+    device_conditions_->OnMetered(change.current.expensive); // metered, or the system's low-data mode
+  }
   return ReactMeshToNetworkChange(change, mesh_.get());
 }
 
