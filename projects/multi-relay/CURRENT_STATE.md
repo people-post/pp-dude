@@ -18,8 +18,7 @@ or that nothing could be reached or found. Contract text: [ACCOUNT_CARD § Card 
 
 R3 extends the Refresh with the contact's relays and ours (below).
 
-**R1 (relays) merged and deployed:** nfsc-brief-reader/app-static-api#252 and nfsc-brief-web3/app-messenger#28 (to
-`develop`).
+**R1 (relays) merged and deployed:** in the relay's backend (private).
 
 **R2 step 1 (app) merged** (#609; on main, pp-node 8.0.0): one relay as before, addressed by Account ID
 everywhere (no `relay:` ids, relay API sign version 2); grants (MR005) issued, delivered over the control lane,
@@ -28,7 +27,7 @@ renewed and attached; the relay's new errors handled; calls grant their people. 
 [DATA_LAYOUT](../../docs/contracts/DATA_LAYOUT.md), [COMPATIBILITY](../../docs/contracts/COMPATIBILITY.md#clean-cutovers-pre-release).
 Needs pp-cpp-mesh v9.0.0 (directory rows by Account ID).
 
-**R2 step 2 (#612, relay nfsc-brief-reader/app-static-api#254), merged, the relay deployed:** account card version 3
+**R2 step 2 (#612; its relay side in the relay's backend, private), merged, the relay deployed:** account card version 3
 signs `relays` (preferred first) and `initiation_floor`, with MR004's bounds refused whole on both sides; one golden
 vector for the sign bytes in both repos; version 2 refused everywhere. Our card lists the relay we register on (the
 registration base URL; an `http://` lab relay is left off, so the lab's cards say the mesh only) and our floor; the
@@ -142,8 +141,8 @@ Deploy: the relays (R1 and step 2) and the pp-node fleet on 8.0.0 (the relay's i
 R3 and R4 need no relay change; they ship with the app. R5/R6 before the prod window: the repository variables
 `PP_RELAY_PEER_ID_PROD` and `PP_RELAY_PEER_ID_QA` (each environment's relay PeerId, from infra's record of its key) for
 `release.yml`, `ios-testflight.yml` and `release-pp-node.yml`; QA pp-nodes need `PP_NODE_REGISTRATION_PEER_ID` set to
-the QA relay's PeerId (the relay's infrastructure, Leo); prod nodes take the compiled one. A user-run node (the g-ipfs
-Pi) built without `PP_API_URL_PROD` / `PP_RELAY_PEER_ID_PROD` needs `PP_NODE_REGISTRATION_PEER_ID` in its env before it
-runs an R6 build, or it stops registering.
+the QA relay's PeerId (the relay's infrastructure, Leo); prod nodes take the compiled one. A user-run node built
+without `PP_API_URL_PROD` / `PP_RELAY_PEER_ID_PROD` needs `PP_NODE_REGISTRATION_PEER_ID` in its env before it runs an
+R6 build, or it stops registering.
 
 Next: the items above, as they matter; the multi-relay phases are otherwise done.
