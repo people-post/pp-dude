@@ -15,8 +15,8 @@ include(PpFetchPin)
 pp_pin(pp-cpp-common      TAG v1.8.0)          # both: the runtime, JSON, logging, public addresses
 pp_pin(pp-cpp-crypto      TAG v2.0.0)          # both: sodium, ML-KEM / ML-DSA, BoringSSL (namespace pp::crypto)
 pp_pin(pp-cpp-mesh-types  TAG v2.1.0)          # both: the mesh's vocabulary (pp-cpp-core's cmake/PpCppMeshTypes.cmake)
-pp_pin(pp-cpp-amp         TAG v9.3.0)          # both: the Amp links (cmake/PpCppAmp.cmake, pp-node's and pp-cpp-comms')
-pp_pin(pp-cpp-mesh        TAG v13.3.0)         # both: the mesh host, its services and a call's live paths
+pp_pin(pp-cpp-amp         TAG v9.3.0)          # both: the Amp links (cmake/PpCppAmp.cmake)
+pp_pin(pp-cpp-mesh        TAG v13.3.0)         # both: the mesh host, its services, a call's live paths (PpCppMesh)
 pp_pin(pp-cpp-core        TAG v5.0.0)          # both: base, product, people, payment, net (cmake/PpCore.cmake)
 pp_pin(pp-cpp-comms       TAG v0.13.1)         # pp-browser: the comms modules, messaging to calls (cmake/PpCppComms.cmake)
 pp_pin(pp-node            TAG lib-v2.5.0)      # pp-node's library (include/node/, pp::node), pp-node RELEASE.md § Library tags
