@@ -10,12 +10,12 @@ User-visible product identity for the AI-centric browsing shell.
 | Layer | Name | Examples |
 |-------|------|----------|
 | **User-visible** | **PP** | Window title, locales `app.name`, User-Agent, `CFBundleDisplayName` / `CFBundleName`, **`PP.app`** folder, DMG volume name, NSIS display/shortcuts labeled PP, Android launcher label |
-| **Distribution** | **pp-dude** | Repo, CMake target and project, executable (`pp-dude` / `pp-dude.exe`), CPack package and file names (`pp-dude-<ver>-…`), CI artifact and release names |
-| **Internal** | **pp-browser** | Config/data dirs, log files and tags, wire/protocol/crypto domains, reverse-DNS IDs, signing App IDs, entitlements file names, AUMID — stable identifiers, kept across the repo rename |
+| **Distribution** | **pp-dude** | Repo, CMake target and project, executable (`pp-dude` / `pp-dude.exe`), CPack package and file names (`pp-dude-<ver>-…`), CI artifact and release names, Linux config/data folder |
+| **Internal** | **pp-browser** | Config/data dirs (except Linux), log files and tags, wire/protocol/crypto domains, reverse-DNS IDs, signing App IDs, entitlements file names, AUMID — stable identifiers, kept across the repo rename |
 
 **`PP.app` vs identifiers:** the on-disk / Finder bundle folder is **`PP.app`**. Only `CFBundleIdentifier` and related signing IDs use the `pp-browser` scheme.
 
-`PP_BROWSER_DIST_NAME` (`pp-dude`) names the executable and packages; `PP_BROWSER_PRODUCT_SLUG` / `kProductSlug` (`pp-browser`) stays the runtime identity. The two are independent.
+`PP_BROWSER_DIST_NAME` (`pp-dude`) names the executable and packages; `PP_BROWSER_PRODUCT_SLUG` / `kProductSlug` (`pp-browser`) stays the runtime identity. `PP_APP_DIR_NAME` / `kProductDirName` names the per-user folder: the distribution name on Linux, the slug elsewhere.
 
 **Search tip:** `PP` is too short to grep reliably. Use `kProductName` / `PP_BROWSER_PRODUCT_NAME` for the marketing name; use `kProductSlug` / `pp-browser` for internal identity and `pp-dude` for the repo and executable.
 
@@ -36,7 +36,8 @@ C++ — [`src/foundation/product/ProductBranding.h`](../../src/foundation/produc
 ```cpp
 kProductName       = "PP"           // user-visible (marketing)
 kProductBundleName = "PP"           // macOS/iOS .app folder + bundle executable
-kProductSlug       = "pp-browser"   // runtime identity slug (paths, logs, protocols)
+kProductSlug       = "pp-browser"   // runtime identity slug (logs, protocols)
+kProductDirName    = PP_APP_DIR_NAME // per-user folder; set by CMake
 kProductLogTag     = "pp-browser"   // logcat / os_log / stderr dev prefix
 kProductTagline    = "The internet, rendered for you."
 kProductAumid      = "dev.pp-browser.app"
@@ -47,6 +48,7 @@ CMake — [`cmake/ProductBranding.cmake`](../../cmake/ProductBranding.cmake) (ke
 
 - `PP_BROWSER_PRODUCT_NAME` → `kProductName`
 - `PP_BROWSER_PRODUCT_SLUG` → `kProductSlug`
+- `PP_APP_DIR_NAME` → `kProductDirName` (passed as a compile definition)
 - `PP_BROWSER_DIST_NAME` → executable, CPack and artifact names only (no C++ counterpart)
 
 Plists under `packaging/*/Info.plist` hardcode **PP** for bundle display strings; update when `kProductName` changes.
@@ -91,7 +93,7 @@ Exploratory alternates live under [`design/branding/icon-candidates/`](../../des
 |---------|---------|
 | Firewall help | “Allow PP (pp-browser) in your OS firewall…” |
 | Wire / paste formats | `pp-browser-psk-bundle-v1`, `pp-browser-link-offer:` / `pp-browser-link-reply:` (LINK_DEVICE.md) |
-| Config paths | `~/.config/pp-browser`, … |
+| Config paths | `~/.config/pp-dude` (Linux), `Application Support/pp-browser` (macOS), … |
 
 ---
 
@@ -99,6 +101,6 @@ Exploratory alternates live under [`design/branding/icon-candidates/`](../../des
 
 | Area | Notes |
 |------|--------|
-| Config/data dirs | See [DATA_LAYOUT.md](../contracts/DATA_LAYOUT.md) |
+| Config/data dirs | See [DATA_LAYOUT.md](../contracts/DATA_LAYOUT.md); Linux uses the distribution name |
 | Crypto / signing domains | On-disk / clipboard / API |
 | Entitlements files | `packaging/*/pp-browser.entitlements` |

@@ -106,6 +106,7 @@ include(PpCore)
 include(PpCppComms)
 include(PpNode)
 include(ProductBranding)
+add_compile_definitions(PP_APP_DIR_NAME="${PP_APP_DIR_NAME}")
 include(Platform)
 # Platform.cmake names the desktop target after the repo; the distribution name replaces it (Android stays `main`).
 if(NOT PP_IS_ANDROID)

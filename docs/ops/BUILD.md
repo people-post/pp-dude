@@ -236,7 +236,7 @@ Open **Me → Assistant**, choose **Cloud (OpenAI-compatible)**, enter your API 
 
 For other providers, set `base_url`, `model`, and API key in Me → Assistant or config JSON.
 
-Config and data paths: [DATA_LAYOUT.md](../contracts/DATA_LAYOUT.md). During development, delete `~/.local/share/pp-browser` if the on-disk layout changes (no legacy migration).
+Config and data paths: [DATA_LAYOUT.md](../contracts/DATA_LAYOUT.md). During development, delete `~/.local/share/pp-dude` if the on-disk layout changes (no legacy migration).
 
 **If no window appears** (or exit code 1), reconfigure from a clean build directory:
 

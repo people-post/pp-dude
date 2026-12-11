@@ -54,11 +54,11 @@ Special IDs: `local:self`, `ai:assistant`.
 
 Profile-scoped layout: [DATA_LAYOUT.md](../contracts/DATA_LAYOUT.md) — `identity.enc`, `contacts.json`, `profile.db` (`threads` + `outbox` + `chat_targets`) and a `thread.db` per chat ([chat-storage-and-memory DESIGN.md](../../projects/chat-storage-and-memory/DESIGN.md)).
 
-Configure endpoints via user config (`~/.config/pp-browser/config.json` on Linux) or in-app **Me → Network**:
+Configure endpoints via user config (`~/.config/pp-dude/config.json` on Linux) or in-app **Me → Network**:
 
 ```json
 {
-  "data_dir": "~/.local/share/pp-browser",
+  "data_dir": "~/.local/share/pp-dude",
   "relay": { "base_url": "https://backend.example.test/api/relay" },
   "directory": { "base_url": "https://backend.example.test/api/relay" },
   "registration": { "base_url": "https://backend.example.test/api/relay" },

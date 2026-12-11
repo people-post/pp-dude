@@ -124,7 +124,7 @@ if(NOT PP_IS_MOBILE)
             PATTERN "demo" EXCLUDE)
   else()
     install(TARGETS ${PP_APP_TARGET} RUNTIME DESTINATION bin)
-    install(DIRECTORY ${CMAKE_SOURCE_DIR}/assets/ DESTINATION share/pp-browser/assets
+    install(DIRECTORY ${CMAKE_SOURCE_DIR}/assets/ DESTINATION share/${PP_APP_DIR_NAME}/assets
             PATTERN "demo" EXCLUDE)
   endif()
 
