@@ -7187,6 +7187,18 @@ call-video-tile {
   display: none;
 }
 
+/* V067: a 1:1 peer gone quiet. The status line does not say it, so their "Reconnecting…" pill keeps its words as on
+   a group's tile. */
+.call-hold-pill--hero.call-reconnect-pill,
+.call-hold-pill--who.call-reconnect-pill {
+  padding: 4dp 12dp;
+}
+
+.call-hold-pill--hero.call-reconnect-pill .call-hold-pill-text,
+.call-hold-pill--who.call-reconnect-pill .call-hold-pill-text {
+  display: block;
+}
+
 /* V067: "Reconnecting…" (nothing has come from them for a few seconds) uses the hold pill's shape, in a neutral
    tint; the person dims the same way. */
 .call-phone-tile--on-hold .call-phone-avatar,

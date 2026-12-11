@@ -256,6 +256,7 @@ CallMediaFacts DemoCallMediaFacts(const DemoCallFrame& frame, const int64_t now_
       facts.peer_camera_on = member.video_enabled;
       facts.peer_on_hold = member.on_hold;
       facts.peer_video_paused = member.video_paused;
+      facts.peer_quiet = member.reconnecting; // V067
     }
   }
   return facts;
