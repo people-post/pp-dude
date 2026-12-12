@@ -31,8 +31,11 @@ std::string ReadAll(SdlAssetFileInterface& files, const std::string& path) {
 TEST(SdlAssetFileInterfaceTest, AnAbsolutePathWithItsSlashStrippedStillOpens) {
   const auto path = WriteTempFile();
   SdlAssetFileInterface files;
-  EXPECT_EQ(ReadAll(files, path.string()), "picture");
-  EXPECT_EQ(ReadAll(files, path.string().substr(1)), "picture");
+  const std::string absolute = path.string();
+  EXPECT_EQ(ReadAll(files, absolute), "picture");
+  if (absolute.front() == '/') { // a drive path ("C:\\...") is never stripped
+    EXPECT_EQ(ReadAll(files, absolute.substr(1)), "picture");
+  }
   std::filesystem::remove(path);
 }
 
