@@ -293,12 +293,13 @@ if(ANDROID)
 endif()
 
 # iOS: curl uses BoringSSL (the SecTrust verify callback is foundation/tls's now, B8); the platform libs keep
-# the same links for their own Keychain / curl users.
+# the same links for their own Keychain / curl users. BoringSSL by pp-cpp-crypto's own targets (ssl, crypto): a
+# build-specific library claims no standard OpenSSL:: name (pp-specs cpp-source-layout CS015).
 if(PP_IS_IOS)
   target_link_libraries(pp_foundation_platform_core PUBLIC
     CURL::libcurl
-    OpenSSL::SSL
-    OpenSSL::Crypto
+    ssl
+    crypto
     "-framework Security"
     "-framework CoreFoundation"
     "-framework Foundation"
@@ -306,8 +307,8 @@ if(PP_IS_IOS)
     "-framework LocalAuthentication")
   target_link_libraries(pp_foundation_platform PUBLIC
     CURL::libcurl
-    OpenSSL::SSL
-    OpenSSL::Crypto
+    ssl
+    crypto
     "-framework Security"
     "-framework CoreFoundation")
 endif()

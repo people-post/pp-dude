@@ -9,3 +9,14 @@ include(PpPins)
 pp_pin_make_available(pp-node FILES_ONLY)
 pp_pin_source_dir(pp-node PP_NODE_DIR)
 list(APPEND CMAKE_MODULE_PATH "${PP_NODE_DIR}/cmake")
+
+# pp-node's own folder (CR028): pp-node, pp-node-plus, their tools and tests, for the labs and the app's probes (pp-node
+# ships on its own train, not in the app's packages). pp-node builds them on Linux and macOS only: on Windows it builds
+# its capabilities alone (PP_NODE_BUILD_APPS=OFF in its own CI), as an app does there, so this tree skips the folder on
+# Windows too. Nothing of the app links it.
+function(pp_add_node_app)
+  if(WIN32)
+    return()
+  endif()
+  add_subdirectory("${PP_NODE_DIR}/src/app" "${CMAKE_BINARY_DIR}/src/app/node")
+endfunction()

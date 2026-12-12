@@ -3,6 +3,8 @@
 <!-- What changed and why, user-visible behaviour first. Link the issue, the decision (projects/*/DECISIONS.md) or the doc. -->
 <!-- A release branch (release/app-X.Y, release/node-X.Y) takes fixes only, and only once they are on main: merge the fix here, then label this PR `backport release/app-X.Y` (one label per branch). A fix only a release branch needs: PR it to the branch with the label `release-branch-only` and a line "Why not on main: …" (docs/ops/RELEASE.md § Release branches and backports). -->
 
+<!-- A change that concerns one platform gets its label: `platform:linux`, `platform:macos`, `platform:windows`, `platform:ios` or `platform:android`; none when it applies to all (AGENTS.md § Conventions). -->
+
 ## Contracts and docs
 
 <!-- Wire / disk / HTTP format changed? Additive or breaking (docs/contracts/COMPATIBILITY.md). Until release 1 ships, a breaking change names its item in projects/release-compatibility/INVENTORY.md § 4 (the freeze). The docs/ files updated in this PR, and decisions whose Status line changed. "None" when nothing. -->

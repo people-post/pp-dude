@@ -3,7 +3,7 @@
 # (PP_CPP_UI_SOURCE_DIR) or a sibling (PP_SIBLINGS_DIR) — to integrate unreleased main before cutting a pp-cpp-ui
 # release. A ../pp-cpp-ui beside the repo is no longer picked up by itself (CR012: one switch for every library).
 #
-# Include after cmake/dependencies.cmake so FreeType can reuse libp2p zlib;
+# Include after cmake/dependencies.cmake so FreeType reuses the build's zlib (pp-cpp-third-party's);
 # this file exports PP_BROWSER_SDL3_* for platform/media/render.
 # Targets: pp_ui / pp_ui_core / pp_ui_backend / ui::core (paths PP_LIB_UI_*).
 
@@ -42,19 +42,6 @@ endif()
 set(PP_BROWSER_SDL3_TARGET "${PP_UI_SDL3_TARGET}" CACHE STRING "SDL3 link target" FORCE)
 set(PP_BROWSER_SDL3_IMAGE_TARGET "${PP_UI_SDL3_IMAGE_TARGET}" CACHE STRING "SDL3_image link target" FORCE)
 
-if(NOT TARGET SDL::SDL)
-  add_library(SDL_alias INTERFACE)
-  add_library(SDL::SDL ALIAS SDL_alias)
-  target_link_libraries(SDL_alias INTERFACE ${PP_BROWSER_SDL3_TARGET})
-  target_compile_definitions(SDL_alias INTERFACE UI_SDL_VERSION_MAJOR=3)
-endif()
-
-if(NOT TARGET SDL_image::SDL_image)
-  add_library(SDL_image_alias INTERFACE)
-  add_library(SDL_image::SDL_image ALIAS SDL_image_alias)
-  target_link_libraries(SDL_image_alias INTERFACE ${PP_BROWSER_SDL3_IMAGE_TARGET})
-endif()
-
 # Keep helper names used by existing CMakeLists.
 function(pp_browser_link_rmlui_core target)
   target_link_libraries(${target} PRIVATE ui::core)
@@ -73,12 +60,13 @@ function(pp_browser_link_rmlui_svg_deps target)
   endif()
 endfunction()
 
-# Android: SDL's Java glue (android/app/src/main/java/org/libsdl/app/, a copy of SDL's
-# android-project sources with pp-browser's few edits) must be the native SDL's version. SDL
+# Android: SDL's Java glue (android/app/src/main/java/org/libsdl/app/, a copy of pp-cpp-sdl's
+# sdl3/android-project sources with pp-browser's few edits) must be the native SDL's version. SDL
 # registers its JNI methods when the library loads, before its own runtime version check, so a
 # mismatch aborts every launch (SDL 3.4's nativeSetupJNI()V against 3.2's ()I) — fail here instead.
 if(ANDROID)
-  set(_pp_sdl_version_h "${PP_LIB_UI_ROOT}/third_party/sdl3/include/SDL3/SDL_version.h")
+  pp_pin_source_dir(pp-cpp-sdl _pp_sdl_dir) # SDL is pp-cpp-sdl's (pp-specs cpp-source-layout CS022)
+  set(_pp_sdl_version_h "${_pp_sdl_dir}/sdl3/include/SDL3/SDL_version.h")
   set(_pp_sdl_activity "${PP_BROWSER_ROOT}/android/app/src/main/java/org/libsdl/app/SDLActivity.java")
   if(NOT EXISTS "${_pp_sdl_version_h}" OR NOT EXISTS "${_pp_sdl_activity}")
     message(FATAL_ERROR "pp-browser: cannot compare SDL's Java glue with the native SDL "
@@ -92,12 +80,13 @@ if(ANDROID)
          "\\1.\\2.\\3" _pp_sdl_java "${_pp_sdl_java}")
   if(NOT _pp_sdl_java STREQUAL _pp_sdl_native)
     message(FATAL_ERROR
-      "pp-browser: SDL's Java glue is ${_pp_sdl_java} but pp-cpp-ui's SDL is ${_pp_sdl_native}: the app "
-      "would abort at launch. Copy pp-cpp-ui's third_party/sdl3/android-project/app/src/main/java/"
+      "pp-browser: SDL's Java glue is ${_pp_sdl_java} but pp-cpp-sdl's SDL is ${_pp_sdl_native}: the app "
+      "would abort at launch. Copy pp-cpp-sdl's sdl3/android-project/app/src/main/java/"
       "org/libsdl/app/ into android/app/src/main/java/org/libsdl/app/ and re-apply the edits marked "
       "\"pp-browser:\" (SDLSurface: the keyboard in the safe-area insets).")
   endif()
   message(STATUS "pp-browser: SDL Java glue matches the native SDL (${_pp_sdl_native})")
+  unset(_pp_sdl_dir)
   unset(_pp_sdl_version_h)
   unset(_pp_sdl_activity)
   unset(_pp_sdl_native)
