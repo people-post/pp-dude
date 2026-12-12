@@ -1,12 +1,4 @@
 {
-  "sqlite": {
-    "path": "third_party/sqlite",
-    "version": "3.53.3",
-    "license": "Public domain",
-    "source": "https://www.sqlite.org/2026/sqlite-amalgamation-3530300.zip",
-    "amalgamation_version": "3530300",
-    "import": "scripts/vendor/vendor_import.sh"
-  },
   "qrcodegen": {
     "path": "third_party/qrcodegen",
     "version": "1.8.0",
