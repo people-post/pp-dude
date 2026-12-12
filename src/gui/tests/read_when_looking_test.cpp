@@ -50,6 +50,14 @@ TEST(ChatTranscriptOnScreenTest, DesktopWithAnotherPaneDoesNotShow) {
   EXPECT_FALSE(ChatTranscriptOnScreen(Desktop(NavTab::Home, "home"), "t1", "t1"));
 }
 
+TEST(ChatTranscriptOnScreenTest, DesktopWithTheCallsPictureFillingTheWindowDoesNotShow) {
+  ShellChromeSnapshot chrome = Desktop(NavTab::Sessions, "chat");
+  chrome.call_picture_covers_chat = true;
+  EXPECT_FALSE(ChatTranscriptOnScreen(chrome, "t1", "t1")) << "the picture covers the chat: nothing is read";
+  chrome.call_picture_covers_chat = false;
+  EXPECT_TRUE(ChatTranscriptOnScreen(chrome, "t1", "t1")) << "restored: it shows again";
+}
+
 TEST(ChatTranscriptOnScreenTest, DesktopOtherThreadOrNoThreadDoesNotShow) {
   EXPECT_FALSE(ChatTranscriptOnScreen(Desktop(NavTab::Sessions, "chat"), "t1", "t2"));
   EXPECT_FALSE(ChatTranscriptOnScreen(Desktop(NavTab::Sessions, "chat"), "", ""));

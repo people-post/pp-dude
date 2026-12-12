@@ -17,6 +17,8 @@
 #include "mesh/l4/media_relay/serve/MediaRelayServer.h"
 #include "mesh/l4/shared/MediaFrame.h"
 #include "mesh/testing/mesh_triple_harness.h"
+#include "feature/broadcast/tests/broadcast_port_test_support.h"
+#include "core/types/ProtocolIds.h"
 #include "lib/broadcast/BroadcastMedia.h"
 #include "core/crypto/MlDsa.h"
 #include "common/runtime/OwnerOutbox.h"
@@ -70,16 +72,10 @@ protected:
     publisher_ = h_->peer_id_b;
     hop_ = h_->peer_id_r;
     viewer_ = h_->peer_id_a;
-    ASSERT_TRUE(h_->mgr_b().RegisterEndpoint(hop_, h_->ma_r));
-    ASSERT_TRUE(h_->mgr_a().RegisterEndpoint(hop_, h_->ma_r));
-    ASSERT_TRUE(h_->mgr_a().RegisterEndpoint(publisher_, h_->ma_b));
-
-    links_a_ = mesh::NewAmpChatPeerLinks(*h_->runtime_a);
-    links_b_ = mesh::NewAmpChatPeerLinks(*h_->runtime_b);
-    // RPC channels go through the chat-link adapter's own endpoint book.
-    ASSERT_TRUE(links_a_->RegisterEndpoint(publisher_, h_->ma_b));
-    ASSERT_TRUE(links_a_->RegisterEndpoint(hop_, h_->ma_r));
-    auto pump = [this]() { h_->PumpAll(); };
+    // The RPC's opens go by PeerId on the runtimes' own dial books (Amp's ports, no mesh).
+    ASSERT_TRUE(h_->runtime_b->RegisterEndpoint(hop_, h_->ma_r));
+    ASSERT_TRUE(h_->runtime_a->RegisterEndpoint(hop_, h_->ma_r));
+    ASSERT_TRUE(h_->runtime_a->RegisterEndpoint(publisher_, h_->ma_b));
 
     auto keys = MlDsa::GenerateKeyPair();
     ASSERT_TRUE(keys);
@@ -87,8 +83,8 @@ protected:
     media_key_.assign(32, 0x33);
 
     // Publisher side: ticket server (l5 wires this from the live program; here by hand).
-    server_ = std::make_unique<AmpBroadcastTransport>(*links_b_, pump, AmpBroadcastTransport::WorkerPost{},
-                                                      PostIo(*h_->runtime_b), PostAfter(*h_->runtime_b));
+    server_ = std::make_unique<AmpBroadcastTransport>(
+        broadcast_test::AmpPort(*h_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
     server_->SetPublisherSecretResolver([this]() -> std::optional<ByteVector> { return publisher_keys_.secret_key; });
     AmpBroadcastTransport::LiveProgramKey live;
     live.publisher_peer_id = publisher_;
@@ -104,10 +100,11 @@ protected:
     hop_relay_->Start();
     publisher_relay_->Start();
     viewer_relay_coord_->Start();
-    viewer_relay_ = std::make_unique<mesh::AmpMediaRelayClient>(*viewer_relay_coord_, pump, viewer_,
-                                                                PostIo(*h_->runtime_a), PostAfter(*h_->runtime_a));
+    viewer_relay_ = std::make_unique<mesh::AmpMediaRelayClient>(*viewer_relay_coord_, viewer_, PostIo(*h_->runtime_a),
+                                                                PostAfter(*h_->runtime_a));
 
-    rpc_ = std::make_unique<AmpBroadcastRpcClient>(*links_a_, pump, PostIo(*h_->runtime_a), PostAfter(*h_->runtime_a));
+    rpc_ = std::make_unique<AmpBroadcastRpcClient>(
+        broadcast_test::AmpPort(*h_->runtime_a, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()));
     engine_ = std::make_unique<MediaEngine>(devices_);
     engine_->SetVideoCodecFactoryForTest([]() { return MakeUnavailableVideoCodec("test"); });
     workflow_ = std::make_unique<BroadcastViewerWorkflow>(ViewerPorts());
@@ -139,16 +136,13 @@ protected:
     }
     server_.reset();
     hop_admission_.reset();
-    hop_links_.reset();
-    links_a_.reset();
-    links_b_.reset();
     h_.reset();
   }
 
-  static std::function<void(std::function<void()>)> PostIo(pp::amp::MeshRuntime& rt) {
+  static std::function<void(std::function<void()>)> PostIo(pp::amp::AmpRuntime& rt) {
     return [&rt](std::function<void()> task) { rt.PostToIo(std::move(task)); };
   }
-  static std::function<void(std::chrono::milliseconds, std::function<void()>)> PostAfter(pp::amp::MeshRuntime& rt) {
+  static std::function<void(std::chrono::milliseconds, std::function<void()>)> PostAfter(pp::amp::AmpRuntime& rt) {
     return [&rt](std::chrono::milliseconds delay, std::function<void()> task) { rt.PostAfter(delay, std::move(task)); };
   }
 
@@ -227,13 +221,10 @@ protected:
 
   std::unique_ptr<mesh::test::AmpMeshTripleHarness> h_;
   std::string publisher_, hop_, viewer_;
-  std::unique_ptr<mesh::IChatPeerLinks> links_a_;
-  std::unique_ptr<mesh::IChatPeerLinks> links_b_;
   MlDsaKeyPair publisher_keys_;
   ByteVector media_key_;
   const std::vector<uint8_t> opus_ = OpusFrame();
   std::unique_ptr<AmpBroadcastTransport> server_;
-  std::unique_ptr<mesh::IChatPeerLinks> hop_links_;
   std::unique_ptr<AmpBroadcastTransport> hop_admission_;
   std::unique_ptr<mesh::MediaRelayServer> hop_relay_;
   std::unique_ptr<mesh::MediaRelayClientCoordinator> publisher_relay_;
@@ -282,10 +273,8 @@ TEST_F(BroadcastViewerComposeTest, ViewerListensToThePublisherThroughAPlainRelay
 // at the ticket step, before any relay work.
 // A hop that serves admission (a B1 ladder relay): the viewer is admitted, then attaches there.
 TEST_F(BroadcastViewerComposeTest, AdmittingHopAdmitsThenTheViewerListens) {
-  hop_links_ = mesh::NewAmpChatPeerLinks(*h_->runtime_r);
   hop_admission_ = std::make_unique<AmpBroadcastTransport>(
-      *hop_links_, [this]() { h_->PumpAll(); }, AmpBroadcastTransport::WorkerPost{}, PostIo(*h_->runtime_r),
-      PostAfter(*h_->runtime_r));
+      broadcast_test::AmpPort(*h_->runtime_r, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
   hop_admission_->SetPublisherKeyResolver([this](const std::string& peer) -> std::optional<ByteVector> {
     return peer == publisher_ ? std::optional<ByteVector>(publisher_keys_.public_key) : std::nullopt;
   });
@@ -310,7 +299,7 @@ TEST_F(BroadcastViewerComposeTest, AdmittingHopAdmitsThenTheViewerListens) {
 TEST_F(BroadcastViewerComposeTest, BroadcasterToRelayToViewerEndToEnd) {
   std::vector<BroadcastTipDraft> tips;
   auto publisher_client = std::make_unique<mesh::AmpMediaRelayClient>(
-      *publisher_relay_, [this]() { h_->PumpAll(); }, publisher_, PostIo(*h_->runtime_b), PostAfter(*h_->runtime_b));
+      *publisher_relay_, publisher_, PostIo(*h_->runtime_b), PostAfter(*h_->runtime_b));
   MediaEngine capture(devices_);
   capture.SetVideoCodecFactoryForTest([]() { return MakeUnavailableVideoCodec("test"); });
   BroadcasterPorts bp;

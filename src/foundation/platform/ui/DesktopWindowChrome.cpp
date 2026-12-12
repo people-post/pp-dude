@@ -1,6 +1,7 @@
 #include "foundation/platform/ui/DesktopWindowChrome.h"
 
 #include "core/product/Platform.h"
+#include "core/runtime/AppLifecycle.h"
 #include "foundation/platform/SdlEventWatchScope.h"
 #include "foundation/platform/desktop/LocalNotifierImpl.h"
 #include "foundation/platform/desktop/WindowCorners.h"
@@ -233,7 +234,8 @@ void DesktopWindowChrome::Install() {
   }
   RefreshAppearance();
 #if defined(__APPLE__) && !TARGET_OS_IPHONE
-  ScheduleFrameSettle(); // once more after the first frame has been presented
+  desktop::InstallShowHiddenWindowOnReopen(window); // the Dock icon brings back a window the close button hid
+  ScheduleFrameSettle();                            // once more after the first frame has been presented
 #endif
 #endif
 }
@@ -285,6 +287,7 @@ void DesktopWindowChrome::Uninstall() {
     SDL_RemoveTimer(g_frame_settle_timer);
     g_frame_settle_timer = 0;
   }
+  desktop::RemoveShowHiddenWindowOnReopen();
 #endif
   SDL_Window* window = Backend::GetWindow();
   if (window) {
@@ -352,10 +355,56 @@ void DesktopWindowChrome::ToggleMaximize() {
 }
 
 void DesktopWindowChrome::Close() {
+  HandleCloseRequest(CloseSource::TitlebarButton);
+}
+
+void DesktopWindowChrome::HandleCloseRequest(CloseSource source) {
+  const bool is_macos = std::strcmp(Platform::OsName(), "macos") == 0;
+  // A live call (ringing, connecting, in call) keeps the window on screen or in the Dock: nothing else can hang up.
+  switch (DecideCloseAction(Enabled(), is_macos, source, AppLifecycle::LiveSessionOn())) {
+    case CloseAction::Quit:
+      if (Enabled()) {
+        Backend::RequestExit();
+      }
+      return;
+    case CloseAction::Hide:
+#if UI_SDL_VERSION_MAJOR >= 3
+      // Not a lifecycle change: SdlAppEvents marks it like a minimize (SDL_EVENT_WINDOW_HIDDEN), still working.
+      if (SDL_Window* window = Backend::GetWindow()) {
+        SDL_HideWindow(window);
+      }
+#endif
+      return;
+    case CloseAction::Minimize:
+      Minimize();
+      return;
+  }
+}
+
+void DesktopWindowChrome::ShowIfHidden() {
+#if UI_SDL_VERSION_MAJOR >= 3
   if (!Enabled()) {
     return;
   }
-  Backend::RequestExit();
+  SDL_Window* window = Backend::GetWindow();
+  if (window && (SDL_GetWindowFlags(window) & SDL_WINDOW_HIDDEN) != 0) {
+    // Shown only: raising would take the keyboard from the app the user is typing in (the ring's notification is
+    // what brings the app forward).
+    SDL_ShowWindow(window);
+  }
+#endif
+}
+
+bool DesktopWindowChrome::IsHidden() {
+#if UI_SDL_VERSION_MAJOR >= 3
+  if (!Enabled()) {
+    return false;
+  }
+  SDL_Window* window = Backend::GetWindow();
+  return window && (SDL_GetWindowFlags(window) & SDL_WINDOW_HIDDEN) != 0;
+#else
+  return false;
+#endif
 }
 
 bool DesktopWindowChrome::IsMaximized() {

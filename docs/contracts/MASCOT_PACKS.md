@@ -46,7 +46,7 @@ points 3 and 6). The files are **software data**, signed by the software's publi
   separately, so they may come from different sources.
 - **Today there is one source**, `home-http`: the home provider's HTTP address, a mirror. It is built in the app layer
   (`MascotPackHttpSource`) from the selected backend table's client-compat address (`BackendTable::client_compat_url`;
-  for `prod`, `staging`, `dev` and `PP_BROWSER_ORIGIN` that is `https://<origin>/api/relay`, the org relay's base; a
+  for `prod`, `staging`, `dev` and `PP_ORIGIN` that is `https://<origin>/api/relay`, the org relay's base; a
   custom backend names its own): `GET <base>/v1/mascot/keys` and `GET <base>/v1/mascot/packs`. A backend without that
   address gives no source, so no packs. The UI demo has no backend and never fetches.
 - Sources to add later without changing the controller, the cache or this format: a relay's file service, content by

@@ -131,6 +131,8 @@ void BindChatScreenState(ui::DataModelConstructor& ctor, ChatScreenState& state)
   ctor.Bind("show_sync_with_peer", &state.show_sync_with_peer);
   ctor.Bind("show_thread_menu", &state.show_thread_menu);
   ctor.Bind("show_search", &state.show_search);
+  ctor.Bind("show_ask_ai_side", &state.show_ask_ai_side);
+  ctor.Bind("ask_ai_side_open", &state.ask_ai_side_open);
   ctor.Bind("forward_selecting", &state.forward_selecting);
   ctor.Bind("forward_count_label", &state.forward_count_label);
   ctor.Bind("forward_can_next", &state.forward_can_next);
@@ -185,6 +187,8 @@ void BindChatShellState(ui::DataModelConstructor& ctor, ChatShellState& state) {
     session_handle.RegisterMember("avatar_tone", &SessionDisplayRow::avatar_tone);
     session_handle.RegisterMember("has_icon", &SessionDisplayRow::has_icon);
     session_handle.RegisterMember("icon_src", &SessionDisplayRow::icon_src);
+    session_handle.RegisterMember("call_state", &SessionDisplayRow::call_state);
+    session_handle.RegisterMember("call_text", &SessionDisplayRow::call_text);
   }
   ctor.RegisterArray<std::vector<SessionDisplayRow>>();
   if (auto brief_handle = ctor.RegisterStruct<HomeBriefRow>()) {
@@ -247,6 +251,7 @@ void BindChatShellState(ui::DataModelConstructor& ctor, ChatShellState& state) {
   ctor.Bind("archived_entry_label", &state.archived_entry_label);
   ctor.Bind("show_reconnect_banner", &state.show_reconnect_banner);
   ctor.Bind("sessions_more", &state.sessions_more);
+  ctor.Bind("call_row_text", &state.call_row_text);
   ctor.Bind("account_sync_syncing", &state.account_sync_syncing);
   ctor.Bind("account_sync_delayed", &state.account_sync_delayed);
   ctor.Bind("sessions_query", &state.sessions_query);
@@ -355,6 +360,8 @@ void DirtyChatHeader() {
   DataModelHost::Instance().Dirty("chat", "show_sync_with_peer");
   DataModelHost::Instance().Dirty("chat", "show_thread_menu");
   DataModelHost::Instance().Dirty("chat", "show_search");
+  DataModelHost::Instance().Dirty("chat", "show_ask_ai_side");
+  DataModelHost::Instance().Dirty("chat", "ask_ai_side_open");
   DataModelHost::Instance().Dirty("chat", "show_gap_banner");
   DataModelHost::Instance().Dirty("chat", "show_compromised_banner");
   DataModelHost::Instance().Dirty("chat", "show_locked_out_banner");

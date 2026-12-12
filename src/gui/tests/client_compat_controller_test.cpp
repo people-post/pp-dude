@@ -11,6 +11,8 @@
 #include "gui/UpdateLink.h"
 #include "core/net/ClientCompat.h"
 #include "core/net/RemoteSwitches.h"
+#include "core/base/ProductIdentity.h"
+#include "foundation/product/AppProductIdentity.h"
 
 #include <gtest/gtest.h>
 
@@ -47,6 +49,7 @@ struct Alert {
 class ClientCompatControllerTest : public ::testing::Test {
 protected:
   void SetUp() override {
+    pp::core::SetProductIdentity(pbr::AppProductIdentity()); // the app's releases page is the default link
     AppRuntime::Initialize(AppRuntimeConfig{});
     ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
     LocalizationService::Instance().SetPreferredLanguage("en");
@@ -65,6 +68,7 @@ protected:
     controller_.BindCompatPorts({});
     AppRuntime::Shutdown();
     std::filesystem::remove_all(dir_);
+    pp::core::ResetProductIdentityForTest();
   }
 
   /** Messaging ready, the org relay's client and the profile's cache; `upgrade_required` receives the hub's hook. */
@@ -225,7 +229,7 @@ TEST_F(ClientCompatControllerTest, WithoutAFetchTheCardIsStillHeldWithTheDefault
   EXPECT_TRUE(alerts_.empty());
   ASSERT_TRUE(controller_.SoftUpdate().has_value());
   EXPECT_TRUE(controller_.SoftUpdate()->held);
-  EXPECT_EQ(controller_.UpgradeUrl(), kDefaultUpgradeUrl);
+  EXPECT_EQ(controller_.UpgradeUrl(), pp::core::CurrentProductIdentity().upgrade_url);
   EXPECT_EQ(controller_.LastAction(), CompatUiAction::UpdateNeeded);
 }
 
@@ -291,7 +295,8 @@ TEST_F(ClientCompatControllerTest, ANewerVersionRaisesTheCardWithoutAnAlertAndTh
   ASSERT_TRUE(controller_.SoftUpdate().has_value()) << "the card shows whatever the link";
   EXPECT_EQ(controller_.SoftUpdate()->latest_version, "999.0.0");
   EXPECT_TRUE(controller_.SoftUpdate()->message.empty());
-  const std::string placeholder_link = UsableUpdateLink(relay_->doc, Platform::OsName(), kDefaultUpgradeUrl);
+  const std::string placeholder_link =
+      UsableUpdateLink(relay_->doc, Platform::OsName(), pp::core::CurrentProductIdentity().upgrade_url);
   EXPECT_EQ(controller_.SoftUpdate()->url, placeholder_link);
   const std::string os = Platform::OsName();
   EXPECT_EQ(placeholder_link.empty(), !(os == "macos" || os == "windows")) << "the releases page on the desktop only";

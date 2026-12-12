@@ -1,4 +1,4 @@
-// The link handshake's two QR codes (docs/contracts/LINK_DEVICE.md): binary mode, error correction M, and a version a
+// The link handshake's two QR codes (docs/contracts/LINK_DEVICE.md): binary mode, error correction L, and a version a
 // phone scans from another phone's screen. The test prints each code's version (the PR and the contract quote them).
 
 #include "core/crypto/LinkHandshake.h"
@@ -23,7 +23,7 @@ QrShape ShapeOf(const ByteVector& payload) {
   return shape;
 }
 
-TEST(LinkQrTest, EachPayloadIsOneBinaryCodeAtErrorCorrectionMThatPhonesScan) {
+TEST(LinkQrTest, EachPayloadIsOneBinaryCodeAtErrorCorrectionLThatPhonesScan) {
   auto keys = LinkOfferKeys::Generate();
   ASSERT_TRUE(keys);
   const ByteVector offer = LinkOfferBytes(keys->public_key()).value();
@@ -31,7 +31,7 @@ TEST(LinkQrTest, EachPayloadIsOneBinaryCodeAtErrorCorrectionMThatPhonesScan) {
   bundle.seed = ByteVector(32, 0x11);
   bundle.expires_at_ms = 1'700'000'000'000;
   const ByteVector reply = SealLinkReply(offer, bundle).value();
-  bundle.relay = RelayAddress{.origin = "https://" + std::string(100, 'r') + ".example/api/relay", // near the bound
+  bundle.relay = RelayAddress{.origin = "https://" + std::string(102, 'r') + ".example/api/relay", // near the bound
                               .relay_id = *RelayId::FromRaw(ByteVector(kRelayIdBytes, 0x22))};
   const ByteVector relayed = SealLinkReply(offer, bundle).value();
 
@@ -46,15 +46,20 @@ TEST(LinkQrTest, EachPayloadIsOneBinaryCodeAtErrorCorrectionMThatPhonesScan) {
             << relayed_shape.version << " (" << relayed_shape.modules << " modules)\n";
   EXPECT_EQ(offer.size(), 1202u);
   EXPECT_EQ(reply.size(), 1u + 8u + 1089u + 8u + 1u + 24u + 50u + 16u) << "the bundle without a relay is 50 bytes";
+  EXPECT_EQ(relayed.size(), 1365u) << "the longest reply";
+  EXPECT_EQ(offer_shape.version, 25) << "1202 bytes at L (version 29 at M)";
+  EXPECT_EQ(offer_shape.modules, 117);
+  EXPECT_EQ(reply_shape.version, 25);
+  EXPECT_EQ(relayed_shape.version, 26) << "1365 bytes at L (version 30 at M)";
+  EXPECT_EQ(relayed_shape.modules, 121);
   for (const QrShape* shape : {&offer_shape, &reply_shape, &relayed_shape}) {
     EXPECT_GT(shape->version, 0);
     EXPECT_LE(shape->version, kMaxLinkQrVersion);
   }
-  // Binary mode at M: the version qrcodegen picks for those bytes at M (it may only raise the level, never lower it).
-  const auto medium =
-      qrcodegen::QrCode::encodeBinary(std::vector<uint8_t>(offer.begin(), offer.end()), qrcodegen::QrCode::Ecc::MEDIUM);
-  EXPECT_EQ(offer_shape.version, medium.getVersion());
-  EXPECT_GE(static_cast<int>(medium.getErrorCorrectionLevel()), static_cast<int>(qrcodegen::QrCode::Ecc::MEDIUM));
+  // Binary mode at L: the version qrcodegen picks for those bytes at L (it may boost the level inside the version, never raise the version).
+  const auto low =
+      qrcodegen::QrCode::encodeBinary(std::vector<uint8_t>(offer.begin(), offer.end()), qrcodegen::QrCode::Ecc::LOW);
+  EXPECT_EQ(offer_shape.version, low.getVersion());
 }
 
 TEST(LinkQrTest, ABinaryCodeKeepsEveryByteAZeroToo) {

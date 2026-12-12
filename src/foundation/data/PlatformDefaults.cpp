@@ -54,7 +54,7 @@ AppConfig PlatformDefaults::For(PlatformKind /*kind*/) {
 
 AppConfig PlatformDefaults::For(PlatformKind /*kind*/, const std::string& origin) {
   // The build's relay id for the backend whose origin this is (MR008); another origin (a test's) names none.
-  const std::string relay_id = origin == BriefOrigin() ? BriefOrgRelayIdentity().relay_id : std::string();
+  const std::string relay_id = origin == BackendOrigin() ? BackendOrgRelayIdentity().relay_id : std::string();
   return BriefDefaults(OriginBackendTable(origin, relay_id, ThisBuildKind()));
 }
 

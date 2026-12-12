@@ -23,6 +23,7 @@
 #include "core/product/AppVersion.h"
 #include "core/product/BuildInfo.h"
 #include "core/product/DevTools.h"
+#include "foundation/product/AppProductIdentity.h"
 #include "foundation/product/ProductBranding.h"
 
 #include <SDL3/SDL_main.h>
@@ -59,6 +60,8 @@ const char* LevelName(pbr::logging::Level level) {
 } // namespace
 
 int main(int argc, char** argv) {
+  // Before anything below resolves a path, opens the log or installs the crash handler: they use the app's names.
+  pbr::InstallAppProductIdentity();
   bool debug_mode = false;
   bool startup_timing = EnvTruthy("PP_BROWSER_STARTUP_TIMING");
   std::string profile_override;

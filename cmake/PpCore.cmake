@@ -1,4 +1,4 @@
-# pp-cpp-core (projects/capability-repos CR027): base, product, people, net and node, with the cmake helpers they
+# pp-cpp-core (projects/capability-repos CR027): base, product, people, payment and net, with the cmake helpers they
 # build with (Platform, the capability and test helpers, the library pins' Pp<Lib>.cmake) and their vendored curl,
 # zlib and googletest. Fetched at its pin (cmake/PpPins.cmake) like any library, or from a checkout
 # (-DPP_CPP_CORE_SOURCE_DIR=…, -DPP_SIBLINGS_DIR=..), and never added as a project: the app adds its five folders

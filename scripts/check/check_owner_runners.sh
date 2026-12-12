@@ -37,12 +37,9 @@ FORBIDDEN = re.compile(
 )
 UI_POST = re.compile(r"\bAppRuntime::PostUI\b")
 
-# path (relative to src/) -> (count, why)
-MESH_IO = "mesh-io transport: runs on the mesh's lanes, its protocol handlers guarded by its own Lifetime"
-EXCEPTIONS = {
-    "feature/broadcast/AmpBroadcastTransport.cpp": (2, MESH_IO),
-    "feature/broadcast/AmpPeerAnnounceTransport.cpp": (2, MESH_IO),
-}
+# path (relative to src/) -> (count, why). None: broadcast's mesh transports serve on the mesh's ports and hold their
+# state weakly from the port's handlers (CR031 step 9), with no Lifetime of their own.
+EXCEPTIONS: dict[str, tuple[int, str]] = {}
 
 fail = 0
 counts = {}

@@ -26,6 +26,7 @@
 #include "foundation/platform/os/OsThreadStackDump.h"
 #include "core/people/MeshHopPolicy.h"
 #include "mesh/dht/AmpDhtProtocol.h"
+#include "mesh/testing/host_testing.h"
 #include "mesh/reachability/Reachability.h"
 #include "conversation/types/ThreadRecordTypes.h"
 
@@ -38,6 +39,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <sstream>
 #include <thread>
@@ -103,14 +105,12 @@ Roe<std::unique_ptr<ProductStackHarness>> ProductStackHarness::Create(std::uniqu
   harness->host_->SetAddressDisclosure(&harness->address_disclosure_);
   // Own MeshPump like the product: with the main thread as sole Amp driver, any main-thread wait
   // on work that needs mesh progress (capture send, parked worker) deadlocked (hard-w5 hang).
-  if (auto attached = harness->host_->AttachAmpStack(std::move(stack), harness->advertise_ma_,
-                                                     mesh::MeshHost::AttachDrive::MeshPump);
+  if (auto attached = mesh::test::AttachAmpStack(*harness->host_, std::move(stack), harness->advertise_ma_,
+                                                 mesh::test::AttachDrive::MeshPump);
       !attached) {
     return attached.error();
   }
-  if (auto* punch = harness->host_->AmpPunch()) {
-    punch->SetLocalCandidateAddrs({harness->advertise_ma_});
-  }
+  (void)mesh::test::SetPunchLocalCandidateAddrs(*harness->host_, {harness->advertise_ma_});
 
   if (auto init = harness->InitStoresAndStack(hop_ma, extra_hops); !init) {
     harness->Shutdown();
@@ -214,7 +214,7 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
   deps.delivery.sync_inbox_from_wake = [](bool) {};
   // Reach registers a peer's dialable listen address on the harness's Amp links.
   auto register_direct_endpoint = [this](const std::string& identity, const std::string& multiaddr) {
-    if (!host_ || !host_->Amp()) {
+    if (!host_ || !host_->IsRunning()) {
       return;
     }
     // Dual-SNAT: private listen MAs are not dialable across peers — registering them makes
@@ -223,9 +223,9 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
     if (mesh::IsPrivateIpv4(ip) || mesh::IsLikelyUndialableLanIpv4(ip)) {
       return;
     }
-    (void)host_->Amp()->Links().RegisterEndpoint(identity, multiaddr);
+    (void)host_->RegisterEndpoint(identity, multiaddr);
     if (auto pid = PeerIdFromMa(multiaddr); pid && *pid != identity) {
-      (void)host_->Amp()->Links().RegisterEndpoint(*pid, multiaddr);
+      (void)host_->RegisterEndpoint(*pid, multiaddr);
     }
   };
   deps.delivery.send_control = [this](const std::string& peer_account, const ThreadMessage& control,
@@ -293,15 +293,9 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
     std::cerr << "warning: product-stack network monitor unavailable" << std::endl;
   }
 
-  auto chat_deps = host_->ChatDeps();
-  if (!chat_deps) {
-    return Error("MeshHost chat deps unavailable");
+  if (auto chat = AttachChat(); !chat) {
+    return chat.error();
   }
-  // Same wiring as MeshDeliveryOrchestrator (empty io_pump under MeshPump).
-  chat_ = std::make_unique<AmpDirectChatTransport>(chat_deps->links, chat_deps->io.io_pump, chat_deps->io.post_worker,
-                                                   chat_deps->io.post_io, chat_deps->io.post_after);
-  chat_->Start();
-  chat_->SetInboundHandler([this](RelayEnvelope env, std::string /*from_peer_id*/) { OnChatInbound(std::move(env)); });
 
   std::cout << "ok  product-stack CallStack+CallUiBackend wired account=" << local_account_
             << " peer_id=" << local_peer_id_ << "\n";
@@ -329,12 +323,11 @@ void ProductStackHarness::PublishAddressDisclosure() {
 
 Roe<void> ProductStackHarness::EnableDht(const std::string& bootstrap_ma, ByteVector signing_secret,
                                          ByteVector signing_public, const int k, const int timeout_ms) {
-  mesh::AmpDhtProtocol* dht = host_ ? host_->AmpDht() : nullptr;
   const std::string bootstrap_id = PeerIdFromMultiaddr(bootstrap_ma);
-  if (!dht || !host_->Amp() || bootstrap_id.empty()) {
+  if (!host_ || !host_->IsRunning() || bootstrap_id.empty()) {
     return Error("dht: no Amp DHT, or the bootstrap has no PeerId");
   }
-  if (auto reg = host_->Amp()->Links().RegisterEndpoint(bootstrap_id, bootstrap_ma); !reg) {
+  if (auto reg = host_->RegisterEndpoint(bootstrap_id, bootstrap_ma); !reg) {
     return reg.error();
   }
   mesh::AmpDhtProtocolConfig cfg;
@@ -350,9 +343,9 @@ Roe<void> ProductStackHarness::EnableDht(const std::string& bootstrap_ma, ByteVe
   host_->ConfigureAmpDht(std::move(cfg));
   host_->RefreshAmpDhtHosting(true);
   const bool published = PumpUntil(
-      [dht]() {
-        const mesh::DhtOpsStats stats = dht->Stats();
-        return stats.self_publishes > 0 && stats.last_publish_targets > 0;
+      [host = host_.get()]() {
+        const std::optional<mesh::DhtOpsStats> stats = host->OperatorSnapshot().dht;
+        return stats && stats->self_publishes > 0 && stats->last_publish_targets > 0;
       },
       timeout_ms);
   if (!published) {
@@ -362,13 +355,14 @@ Roe<void> ProductStackHarness::EnableDht(const std::string& bootstrap_ma, ByteVe
 }
 
 Roe<std::string> ProductStackHarness::FindPeerViaDht(const std::string& peer_id, const int timeout_ms) {
-  mesh::AmpDhtProtocol* dht = host_ ? host_->AmpDht() : nullptr;
-  if (!dht || !host_->Amp()) {
+  // The lookup's record itself (the address it found), which the mesh's LookUpPeer registers but does not hand back:
+  // the host's DHT lookup (pp-cpp-mesh v12's FindPeerRecord).
+  if (!host_ || !host_->IsRunning()) {
     return Error("dht: not enabled");
   }
-  auto found = std::make_shared<std::optional<mesh::AmpDhtProtocol::FindPeerRoe>>();
+  auto found = std::make_shared<std::optional<mesh::MeshHost::PeerRecordRoe>>();
   auto mu = std::make_shared<std::mutex>();
-  dht->FindPeer(peer_id, [found, mu](mesh::AmpDhtProtocol::FindPeerRoe result) {
+  host_->FindPeerRecord(peer_id, [found, mu](mesh::MeshHost::PeerRecordRoe result) {
     std::lock_guard lock(*mu);
     *found = std::move(result);
   });
@@ -390,7 +384,7 @@ Roe<std::string> ProductStackHarness::FindPeerViaDht(const std::string& peer_id,
   if (ranked.empty()) {
     return Error("dht: the record has no dialable address");
   }
-  if (auto reg = host_->Amp()->Links().RegisterEndpoints(peer_id, ranked); !reg) {
+  if (auto reg = host_->RegisterEndpoints(peer_id, ranked); !reg) {
     return reg.error();
   }
   return ranked.front();
@@ -423,11 +417,11 @@ Roe<void> ProductStackHarness::UpsertPeerContact(const std::string& account_id, 
   LearnAccountPeerId(account_id, peer_id);
   // Dual-SNAT: do not RegisterEndpoint private advertise MAs — that poisons dial book and
   // makes Amp chat try undialable LAN before circuit (dogfood / hard-w5).
-  if (host_ && host_->Amp() && !multiaddr.empty()) {
+  if (host_ && host_->IsRunning() && !multiaddr.empty()) {
     const std::string ip = mesh::IpHostFromMultiaddrPrefix(multiaddr);
     if (!mesh::IsPrivateIpv4(ip) && !mesh::IsLikelyUndialableLanIpv4(ip)) {
-      (void)host_->Amp()->Links().RegisterEndpoint(account_id, multiaddr);
-      (void)host_->Amp()->Links().RegisterEndpoint(peer_id, multiaddr);
+      (void)host_->RegisterEndpoint(account_id, multiaddr);
+      (void)host_->RegisterEndpoint(peer_id, multiaddr);
     }
   }
   return {};
@@ -441,24 +435,52 @@ void ProductStackHarness::RefreshMeshMedia() {
   hop_policy_feed_->Start();
   mesh_connectivity_->Wire();
   mesh_media_relay_->Wire();
+  // The rewire detached the last wiring's ports (mesh v12): chat and the ticket server move onto the new ones.
+  if (auto chat = AttachChat(); !chat) {
+    std::cerr << "warning: product-stack chat not re-attached: " << chat.error().message << std::endl;
+  }
+  if (broadcast_server_ && peer_ports_) {
+    broadcast_server_->Attach(peer_ports_->Port(kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
+  }
   stack_->RebindMeshMedia();
+}
+
+Roe<void> ProductStackHarness::AttachChat() {
+  // As the app's messaging does (pp-cpp-comms' hub): the chat transport on the connectivity's port, new at each wiring.
+  if (chat_) {
+    chat_->Stop();
+    chat_.reset();
+  }
+  peer_ports_ = pp::delivery::MeshPeerPorts(*mesh_connectivity_);
+  std::shared_ptr<pp::delivery::PeerPort> port =
+      peer_ports_->Port(kRpcChatProtocolId, AmpDirectChatTransport::OpenPolicy());
+  if (!port) {
+    return Error("chat port unavailable (the mesh is not wired)");
+  }
+  // Sends name the peer's PeerId (AmpDialKeyForAccount): the transport opens by PeerId only.
+  chat_ = std::make_unique<AmpDirectChatTransport>(
+      std::move(port), [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); });
+  chat_->SetInboundHandler([this](RelayEnvelope env, std::string /*from_peer_id*/) { OnChatInbound(std::move(env)); });
+  chat_->Start();
+  return {};
 }
 
 Roe<void> ProductStackHarness::EnsurePeerCircuitPath(const std::string& peer_id) {
   if (!stack_ || peer_id.empty()) {
     return Error("circuit path: missing stack/peer");
   }
-  // Async + PumpUntil: the completion lands on the UI mailbox.
-  std::optional<mesh::CircuitReachRoe> result;
-  mesh_connectivity_->TryEnsurePeerReachableAsync(peer_id,
-                                                  [&](mesh::CircuitReachRoe value) { result = std::move(value); });
-  if (!PumpUntil([&] { return result.has_value(); }, 30000)) {
+  // Async + PumpUntil: the completion lands on the UI mailbox. The mesh answers once, also after a timeout here (at its
+  // stop): the answer goes to shared state, never to this frame.
+  auto result = std::make_shared<std::optional<mesh::CircuitReachRoe>>();
+  mesh_connectivity_->TryEnsurePeerReachableAsync(
+      peer_id, [result](mesh::CircuitReachRoe value) { *result = std::move(value); });
+  if (!PumpUntil([&] { return result->has_value(); }, 30000)) {
     return Error("call-media circuit reach timed out");
   }
-  if (!*result) {
-    return Error(result->error().message);
+  if (!**result) {
+    return Error((*result)->error().message);
   }
-  if (host_ && host_->Amp() && !host_->Amp()->Links().IsConnected(peer_id)) {
+  if (const auto guest = host_ ? host_->AmpGuest() : std::nullopt; guest && !guest->IsConnected(peer_id)) {
     return Error("circuit path: peer not connected after Ensure");
   }
   std::cout << "ok  product-stack circuit path Connected peer=" << peer_id << "\n";
@@ -666,19 +688,21 @@ void ProductStackHarness::PollSignalInbox() {
 }
 
 void ProductStackHarness::ForceDialMiss(const std::string& peer_id) {
-  if (!host_ || !host_->Amp()) {
+  // A dial by hand and its abort: what no product does (a port opens or warms, and does not say a dial missed), so the
+  // mesh's testing verbs (mesh/testing/host_testing.h).
+  if (!host_ || !host_->IsRunning()) {
     return;
   }
   auto done = std::make_shared<std::atomic<bool>>(false);
   auto ok = std::make_shared<std::atomic<bool>>(false);
-  host_->Amp()->Links().EnsureAssociation(peer_id, [done, ok](pp::amp::PeerLinkManager::LinkRoe r) {
+  mesh::test::EnsureAssociation(*host_, peer_id, [done, ok](pp::amp::LinkRoe r) {
     ok->store(static_cast<bool>(r), std::memory_order_release);
     done->store(true, std::memory_order_release);
   });
   // Short: a long private dial under dual-SNAT can outlive the hop mapping (~5 s LooksAlive).
   const bool finished = PumpUntil([&] { return done->load(std::memory_order_acquire); }, 3500);
   if (!finished) {
-    host_->Amp()->Links().AbortInflightDial(peer_id);
+    mesh::test::AbortInflightDial(*host_, peer_id);
   }
   std::cout << "ok  product-stack force-dial-fail peer=" << peer_id
             << (finished ? (ok->load() ? " (unexpectedly ok)" : " (miss; backoff left armed)")
@@ -687,10 +711,10 @@ void ProductStackHarness::ForceDialMiss(const std::string& peer_id) {
 }
 
 Roe<void> ProductStackHarness::RegisterPeerPrivateEndpoint(const std::string& peer_id, const std::string& multiaddr) {
-  if (!host_ || !host_->Amp()) {
+  if (!host_ || !host_->IsRunning()) {
     return Error("mesh amp down");
   }
-  if (auto reg = host_->Amp()->Links().RegisterEndpoint(peer_id, multiaddr); !reg) {
+  if (auto reg = host_->RegisterEndpoint(peer_id, multiaddr); !reg) {
     return reg.error();
   }
   std::cout << "ok  product-stack dirty-book registered peer=" << peer_id << " ma=" << multiaddr << "\n";
@@ -911,7 +935,8 @@ std::optional<std::string> ProductStackHarness::MaybeAcceptPendingInvite(
   const std::string inviter_peer = AmpDialKeyForAccount(inviter);
   // Signal-dir: Accept goes back through the inbox — media must reach the peer from cold.
   if (!UsesSignalDir() && !inviter_peer.empty() && inviter_peer != inviter) {
-    if (!(host_ && host_->Amp() && host_->Amp()->Links().IsConnected(inviter_peer))) {
+    const auto guest = host_ ? host_->AmpGuest() : std::nullopt;
+    if (!(guest && guest->IsConnected(inviter_peer))) {
       if (auto path = EnsurePeerCircuitPath(inviter_peer); !path) {
         std::cerr << "warning: product-stack answerer circuit path: " << path.error().message << "\n";
       }
@@ -920,9 +945,6 @@ std::optional<std::string> ProductStackHarness::MaybeAcceptPendingInvite(
   ui_->Apply(CallLifecycleEvent::InviteSeen, call_id);
   ui_->Apply(CallLifecycleEvent::AcceptClicked, call_id);
   std::cout << "ok  product-stack AcceptClicked call_id=" << call_id << "\n";
-  // Offerer arms wait-inbound only after CallAccept. If we Pump UI StartDuplex first, inbound
-  // hello lands on a pending bundle (offerer=0) and the PeerLink is torn down (HL004 race).
-  std::this_thread::sleep_for(std::chrono::milliseconds(150));
   return call_id;
 }
 
@@ -971,8 +993,8 @@ int ProductStackHarness::RunAnswererHold(int hold_seconds, int min_rx_frames) {
     if (min_rx_frames > 0 && static_cast<int>(RxAudioFrames()) >= min_rx_frames) {
       min_rx_met = true;
     }
-    if (ui_->Phase() == CallPhase::ConnectFailed) {
-      std::cerr << "error: product-stack answerer ConnectFailed err=" << ui_->LastError() << "\n";
+    if (!call_id.empty() && ui_->FailedCallId() == call_id) { // a call that could not connect has ended
+      std::cerr << "error: product-stack answerer could not connect err=" << ui_->LastError() << "\n";
       return 1;
     }
     if (!call_id.empty()) {
@@ -1047,17 +1069,17 @@ Roe<void> ProductStackHarness::RunOffererCall(const std::vector<std::string>& pe
   std::cout << "ok  product-stack StartCall call_id=" << call_id << " invitees=" << peer_accounts.size() << "\n";
 
   const bool reached = PumpUntil(
-      [this]() {
+      [this, &call_id]() {
         const auto phase = ui_->Phase();
-        return phase == CallPhase::InCall || phase == CallPhase::MediaConnecting || phase == CallPhase::ConnectFailed ||
+        return phase == CallPhase::InCall || phase == CallPhase::MediaConnecting || ui_->FailedCallId() == call_id ||
                ui_->MediaChromeLive();
       },
       timeout_ms);
   if (!reached) {
     return Error("product-stack timed out waiting for media phase");
   }
-  if (ui_->Phase() == CallPhase::ConnectFailed) {
-    return Error(std::string("product-stack ConnectFailed: ") + ui_->LastError());
+  if (ui_->FailedCallId() == call_id) { // a call that could not connect has ended
+    return Error(std::string("product-stack could not connect: ") + ui_->LastError());
   }
   std::cout << "ok  product-stack media phase=" << CallPhaseName(ui_->Phase()) << " rx=" << RxAudioFrames() << "\n";
 
@@ -1068,8 +1090,8 @@ Roe<void> ProductStackHarness::RunOffererCall(const std::vector<std::string>& pe
   bool invited_later = false;
   while (std::chrono::steady_clock::now() < hold_deadline) {
     Pump();
-    if (ui_->Phase() == CallPhase::ConnectFailed) {
-      return Error(std::string("product-stack ConnectFailed during hold: ") + ui_->LastError());
+    if (ui_->FailedCallId() == call_id) { // its media failed for good: the call ended
+      return Error(std::string("product-stack call failed during hold: ") + ui_->LastError());
     }
     if (auto stall = flow.Tick(RxAudioFrames(), TxAudioFrames())) {
       return Error(*stall);
@@ -1178,13 +1200,17 @@ Roe<ByteVector> ProductStackHarness::DevicePublicKey() const {
 
 Roe<void> ProductStackHarness::EnableBroadcast(
     std::function<std::optional<ByteVector>(const std::string& peer_id)> publisher_key) {
-  auto chat = host_ ? host_->ChatDeps() : std::nullopt;
-  if (!chat || !stack_) {
+  if (!host_ || !host_->IsRunning() || !stack_) {
     return Error("broadcast needs the mesh host and call plane");
   }
-  // Same serving wiring as MeshDeliveryOrchestrator::AttachAmpTransports.
-  broadcast_server_ = std::make_unique<AmpBroadcastTransport>(chat->links, chat->io.io_pump, chat->io.post_worker,
-                                                              chat->io.post_io, chat->io.post_after);
+  // Same serving wiring as the app's broadcast services (BroadcastParticipant): the connectivity's port (comms'
+  // MeshPeerPorts).
+  if (!peer_ports_) {
+    peer_ports_ = pp::delivery::MeshPeerPorts(*mesh_connectivity_);
+  }
+  broadcast_server_ = std::make_unique<AmpBroadcastTransport>(
+      peer_ports_->Port(kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()),
+      [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); });
   broadcast_server_->SetPublisherKeyResolver(publisher_key);
   broadcast_server_->SetPublisherSecretResolver([this]() -> std::optional<ByteVector> {
     auto sk = identity_->GetDeviceMlDsaPrivateKey();
@@ -1193,8 +1219,8 @@ Roe<void> ProductStackHarness::EnableBroadcast(
   broadcast_server_->Start();
 
   BroadcastMeshDeps deps;
-  deps.links = &chat->links;
-  deps.io = chat->io;
+  deps.ports = peer_ports_.get();
+  deps.local_peer_id = local_peer_id_;
   deps.relay = mesh_media_relay_->RelayAttachPorts();
   deps.lane = mesh_connectivity_->Lane();
   deps.publisher_key = std::move(publisher_key);

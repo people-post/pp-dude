@@ -32,7 +32,7 @@ struct ShellFeedback {
   static void ShowConfirm(ShellState& state, const std::string& title, const std::string& message,
                           std::function<void(bool)> on_result, const std::string& ok_label = {},
                           bool destructive = false, const std::string& note_line = {},
-                          const std::string& note_text = {});
+                          const std::string& note_text = {}, const std::string& cancel_label = {});
   /** A confirm with one short line and a "?" under the message; the "?" opens `note_text` inside the dialog. */
   static void ShowConfirmWithNote(ShellState& state, const std::string& title, const std::string& message,
                                   const std::string& note_line, const std::string& note_text,

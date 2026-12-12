@@ -33,14 +33,13 @@ endif()
 set(PP_APP_ROOT "${_pp_root}") # the assets, relay certificates and commit the product capability reads
 set(PP_CAPABILITIES_DEFAULT "broadcast;social")
 include(PpPins)
-include(PpCore) # pp-cpp-core: base, product, people, net, node and cmake/PpCapabilitiesRoot.cmake
+include(PpCore) # pp-cpp-core: base, product, people, payment, net and cmake/PpCapabilitiesRoot.cmake
 include(PpCppComms) # pp-cpp-comms: the comms modules (pp_comms_add_modules)
 include(PpBrowserCapabilities)
 include(PpCapabilitiesRoot)
 # The namespace pbr bridge (compat/common/PbrCompat.h), as src/CMakeLists.txt gives it to the full build.
 target_include_directories(pp_core_base PUBLIC "${PP_APP_ROOT}/compat")
 include(PpBrowserHelpers)
-include(PpOldOptionNames) # the old PP_BROWSER_* names, read for one release (CS011)
 foreach(_pp_cap IN LISTS PP_CAPABILITY_ORDER_EXTRA)
   if(_pp_cap IN_LIST PP_CAPABILITIES_BUILT)
     if(_pp_cap IN_LIST PP_COMMS_MODULES) # pp-cpp-comms' (CR030)

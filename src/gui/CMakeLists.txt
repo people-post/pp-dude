@@ -12,17 +12,21 @@ set(PP_GUI_VIEW_SOURCES
     FlowCoordinator.cpp
     QrBrightness.cpp
     QrDisplay.cpp
+    QrFullController.cpp
     avatar/AvatarViewController.cpp
     chat/ChatActionLabel.cpp
     chat/ComposerReturnKey.cpp
     chat/DropPane.cpp
     chat/MessageTimeLabel.cpp
     chat/PasteTrigger.cpp
+    chat/SessionCallRows.cpp
     chat/RegistrationRecovery.cpp
     chat/WorkingSetController.cpp
     contacts/ContactsChromeSync.cpp
     contacts/PeoplePickerChromeSync.cpp
     scan/ElementScanPreview.cpp
+    shell/CallKeyPress.cpp
+    shell/CallPictureKeys.cpp
     shell/DataModelHost.cpp
     shell/MascotFigure.cpp
     shell/MascotPack.cpp
@@ -57,7 +61,10 @@ pp_browser_add_feature_library(pp_gui
     shell/DocumentLoader.cpp
     UiPerfTestController.cpp
     UserFeedback.cpp
+    AccountGate.cpp
+    DefaultPinMarker.cpp
     PinGateController.cpp
+    PhraseCells.cpp
     EmojiPickerController.cpp
     LinkDeviceText.cpp
     avatar/AvatarCropController.cpp
@@ -65,6 +72,7 @@ pp_browser_add_feature_library(pp_gui
     avatar/AvatarCropTouch.cpp
     avatar/ElementAvatarCrop.cpp
     CallController.cpp
+    CallEndTonePlayer.cpp
     CallDemoScenes.cpp
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp

@@ -10,7 +10,9 @@
 #include "common/Module.h"
 #include "core/types/NetworkChange.h"
 #include "core/types/ServiceEndpoints.h"
+#include "feature/product/DeviceConditionsReporter.h"
 #include "foundation/platform/NetworkMonitor.h"
+#include "foundation/platform/PowerMonitor.h"
 #include "mesh/discovery/MeshDirectoryCache.h"
 #include "mesh/host/LocalNetworkChange.h"
 #include "mesh/l4/circuit/CircuitRelayTypes.h"
@@ -62,7 +64,8 @@ mesh::DirectAudience EffectiveDirectAudience(const MeshConfig& mesh, bool mobile
 /**
  * The app's mesh: one `MeshHost`, built for the profile's role, and its mechanics (capability-repos CR018). The node
  * role's services — what it hosts and serves, the DHT and directory it runs, its own directory row — come from
- * domain/node, the same ones pp-node runs; messaging never names them.
+ * pp-node's hosting library (`pp::node`), the same ones pp-node runs; messaging never names them. It reaches the mesh
+ * through the host's methods (CR031 step 8), not the services' pointers the mesh drops at v12.
  *
  * The profile session's mesh part (`SessionMesh`, CR029 move 2a step 2a-4) runs it: it starts and stops the host and
  * says what to apply — the admission, who may learn our address, the published config, the LAN announcement, the
@@ -84,6 +87,11 @@ public:
     std::string profile_data_dir;
     /** Shutdown was requested: start stopping, skip the blocking probe. */
     bool stopping = false;
+    /**
+     * The device is a phone: the mesh runs as `MeshRole::Phone` (its link table and Amp's budgets), else as `Desktop`.
+     * A node role serves others, and says so: `MeshRole::ServingNode` (mesh v12 refuses a Phone or Desktop that serves).
+     */
+    bool mobile = false;
     /** The reachability probe finished — on the mesh's io lane. */
     std::function<void()> on_reachability_updated;
   };
@@ -163,13 +171,19 @@ public:
 
   // --- The io lane ----------------------------------------------------------------------------------------------
   size_t LinkCount() const override { return link_count_->load(std::memory_order_relaxed); }
-  /** Turns on the lane's link-state publishing (the UI's link reads) and follows it for LinkCount. */
+  /** Amp's TransferBudget while the mesh runs (nothing paused otherwise); any thread, never the io lock. */
+  pp::amp::TrafficBudget TransferBudget(pp::amp::TrafficClass cls) const override;
+  /**
+   * Turns on the lane's link-state publishing (the UI's link reads) and follows the links for LinkCount: Amp's count
+   * at each link event (the host's AddLinkEventListener).
+   */
   void StartLinkState();
   /** Before the runtime goes with the mesh. */
   void StopLinkState();
   /**
-   * The mesh lane's guards (#816): a turn past 50 ms is logged, at most once per 10 s, and each turn's posted tasks
-   * and timers stop at 10 ms (the rest run in the next turn).
+   * The mesh lane's guard (#816): a turn past 50 ms is logged, at most once per 10 s (the host's slow-turn observer).
+   * Each turn's posted tasks and timers stop at 10 ms, the rest running in the next turn: the role's preset (pp-cpp-mesh
+   * v11.3), no longer set here.
    */
   void WatchLaneTurns();
 
@@ -195,12 +209,21 @@ public:
    */
   void SyncLanAdvertisement(const std::function<bool()>& announce);
   /**
-   * Account setup is finished (true) or not (false). LAN discovery waits for true (default true: a node, a probe and
-   * the tests start it at once); a request made meanwhile runs when it comes. The app sets it per profile.
+   * LAN discovery may run (true) or not (false): a request made while closed runs when it opens; closing a running
+   * one stops it. The gate itself is open until told (a bare ProductMesh); ProductStack decides its start state (the
+   * app's closed, a probe's open) and then opens it only for a registered account whose user turned the switch on
+   * (SetLanAccountRegistered, SetLanUserEnabled: both are combined under the gate's one mutex).
    */
   void SetLanDiscoveryAllowed(bool allowed);
+  /** The account is registered / the user's switch is on: the gate is open only while both are true. Any thread. */
+  void SetLanAccountRegistered(bool registered);
+  void SetLanUserEnabled(bool enabled);
+  /** The LAN discovery gate is open (what SetLanDiscoveryAllowed last said). */
+  bool LanDiscoveryAllowed() const { return lan_gate_.Allowed(); }
   /** Stops listening and announcing. Idempotent. */
   void StopLanDiscovery();
+  /** The gate's stop: the running discovery ends (logged once). */
+  void StopLanMdns();
 
   // --- The directory cache --------------------------------------------------------------------------------------
   /**
@@ -208,10 +231,11 @@ public:
    * another's): the mesh's directory twin first, then `directory`. `on_updated` runs on a worker after a refresh lands.
    * Once per profile; `directory` must outlive StopDirectoryCache. `source`: the directory's address the node list
    * comes from (its primary provider): the saved list is kept with it, and one saved from another source is not loaded
-   * (profile-model; pp-cpp-mesh 10.2.0).
+   * (profile-model; pp-cpp-mesh 10.2.0). `refresh_now` false: the saved list loads but nothing is fetched yet (the mesh
+   * is held, MeshStartGate; the mesh's start refreshes it).
    */
   void StartDirectoryCache(mesh::IDirectoryClient& directory, const std::string& profile_data_dir,
-                           const std::string& source, std::function<void()> on_updated);
+                           const std::string& source, std::function<void()> on_updated, bool refresh_now = true);
   /** Whether the directory cache runs. */
   bool HasDirectoryCache() const { return directory_cache_ != nullptr; }
   /** The cached nodes (every row; empty when not running). Any thread. */
@@ -292,13 +316,31 @@ private:
   std::unique_ptr<MeshHopPolicyFeed> hop_feed_;
   /** The seed reservation's renewal (coordinator timer); 0 = none. */
   uint64_t stay_reachable_timer_ = 0;
-  /** LinkCount(): written on the lane at each link-state change (StartLinkState), read from any thread. */
+  /** LinkCount(): written on the lane at each link event (StartLinkState), read from any thread. */
   std::shared_ptr<std::atomic<size_t>> link_count_ = std::make_shared<std::atomic<size_t>>(0);
-  /** The lane's link-state listener (0: none). */
-  std::atomic<uint64_t> link_state_listener_{0};
+  /** The host's link-event listener that keeps LinkCount (0: none). */
+  std::atomic<uint64_t> link_event_listener_{0};
   std::unique_ptr<mesh::MeshHost> mesh_;
+  /**
+   * The running mesh's Amp guest, for TransferBudget from any thread: set once the mesh started, cleared before it goes
+   * (under budget_mu_, so a read in progress finishes first).
+   */
+  mutable std::mutex budget_mu_;
+  std::optional<pp::amp::AmpGuest> budget_guest_; // budget_mu_
   /** The OS network monitor while the session watches. */
   std::unique_ptr<NetworkMonitor> network_monitor_;
+  /**
+   * The device's conditions for its traffic policy (TC013) while the session watches: the network's cost, the OS's
+   * low-power mode, the app's lifecycle → MeshHost::SetDeviceConditions (the mesh the guard names, under
+   * conditions_mu_, so a report in progress finishes before the mesh goes).
+   */
+  std::unique_ptr<DeviceConditionsReporter> device_conditions_;
+  std::unique_ptr<PowerMonitor> power_monitor_;
+  std::vector<uint64_t> lifecycle_listeners_;
+  std::mutex conditions_mu_;
+  mesh::MeshHost* conditions_mesh_ = nullptr; // conditions_mu_
+  void StartDeviceConditions();
+  void StopDeviceConditions();
   /** LAN discovery and announcement while the mesh services run. */
   std::unique_ptr<mesh::LanMdnsDiscovery> lan_mdns_;
   LanDiscoveryGate lan_gate_{{[this](const std::string& peer_id, const int amp_udp_port) {
@@ -307,12 +349,7 @@ private:
                                   lan_mdns_->SetAdvertisement(peer_id, amp_udp_port, {});
                                 }
                               },
-                              [this]() {
-                                if (lan_mdns_) {
-                                  lan_mdns_->Stop();
-                                  lan_mdns_.reset();
-                                }
-                              }}};
+                              [this]() { StopLanMdns(); }}};
   /** The directory's mesh nodes, for the profile's lifetime (across mesh restarts). */
   std::unique_ptr<mesh::MeshDirectoryCache> directory_cache_;
   /** N032: this profile's verdicts on mesh nodes; replaced with the directory cache (a profile switch). */

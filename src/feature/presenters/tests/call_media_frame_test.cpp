@@ -39,7 +39,7 @@ CallMediaFacts LiveFacts(const int64_t now_ms) {
   f.now_ms = now_ms;
   f.video_allowed = false;
   f.media_chrome_live = true;
-  f.media_status = CallMediaStatus::DirectLive;
+  f.media_status = CallMediaStatus::Live;
   f.live_since_ms = kLiveSince;
   f.media_active = true;
   f.have_peer_row = true;
@@ -113,7 +113,7 @@ TEST(CallMediaFrameTest, ALostPathReconnectsWithTheTimerRunningThenRestores) {
   EXPECT_EQ(v.reconnect.kind, CallReconnectKind::Offline);
 
   f.now_ms += 1'000;
-  f.media_status = CallMediaStatus::DirectLive;
+  f.media_status = CallMediaStatus::Live;
   f.media_chrome_live = true;
   v = frame.Step(InCallScreen(), f, Health());
   EXPECT_FALSE(v.media.reconnect);
@@ -166,26 +166,66 @@ TEST(CallMediaFrameTest, OnHoldThereTheLineNamesThemAndTheStageSaysNothingMore) 
   EXPECT_EQ(v.media.placeholder, CallStagePlaceholder::None) << "the pill and the line say it (#181)";
 }
 
-TEST(CallMediaFrameTest, APathThatCouldNotBeSetUpSaysCouldntConnectNotReconnecting) {
+// V067 (pp-cpp-comms v0.11.0): a 1:1 peer whose media stopped while the link stays up reads "Reconnecting…" on the
+// page, as a group's tile does; the call's own status and line stay as they are, and it goes once they are heard again.
+TEST(CallMediaFrameTest, AQuietOneToOnePeerReadsReconnectingUntilHeardAgain) {
+  CallMediaFrame frame;
+  CallMediaFacts f = LiveFacts(160'000);
+  EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).media.peer_reconnecting) << "heard: no marker";
+
+  f.peer_quiet = true;
+  f.peer_camera_on = false;
+  CallMediaScreen v = frame.Step(InCallScreen(Status::Connected, true), f, Health());
+  EXPECT_TRUE(v.media.peer_reconnecting);
+  EXPECT_FALSE(v.media.on_hold);
+  EXPECT_EQ(v.line.kind, LineKind::Timer) << "the status line is the call's, unchanged";
+  EXPECT_EQ(v.media.placeholder, CallStagePlaceholder::None) << "no \"camera off\" under the pill, as on a tile";
+
+  f.peer_quiet = false;
+  v = frame.Step(InCallScreen(Status::Connected, true), f, Health());
+  EXPECT_FALSE(v.media.peer_reconnecting) << "heard again";
+  EXPECT_EQ(v.media.placeholder, CallStagePlaceholder::CameraOff);
+}
+
+TEST(CallMediaFrameTest, OnlyALiveOneToOneCallMarksItsQuietPeer) {
+  CallMediaFacts f = LiveFacts(160'000);
+  f.peer_quiet = true;
+
+  CallMediaFrame lost;
+  f.media_status = CallMediaStatus::Reconnecting;
+  EXPECT_FALSE(lost.Step(InCallScreen(Status::Reconnecting), f, Health()).media.peer_reconnecting)
+      << "a lost link is the call's own Reconnecting";
+  f.media_status = CallMediaStatus::Live;
+
+  CallMediaFrame held;
+  f.peer_on_hold = true;
+  EXPECT_FALSE(held.Step(InCallScreen(), f, Health()).media.peer_reconnecting) << "on hold: the hold says it";
+  f.peer_on_hold = false;
+
+  CallMediaFrame group;
+  CallScreen screen = InCallScreen();
+  screen.group = true;
+  EXPECT_FALSE(group.Step(screen, f, Health()).media.peer_reconnecting) << "a group's tiles mark each person";
+
+  CallMediaFrame connecting;
+  EXPECT_FALSE(connecting.Step(InCallScreen(Status::Connecting), f, Health()).media.peer_reconnecting);
+
+  CallMediaFrame unknown;
+  f.have_peer_row = false;
+  EXPECT_FALSE(unknown.Step(InCallScreen(), f, Health()).media.peer_reconnecting) << "no peer row yet";
+}
+
+// A call whose media failed for good has ended (the call stack ends it); the kept page reads "Call dropped" from the
+// screen's status.
+TEST(CallMediaFrameTest, ADroppedCallsPageSaysCallDropped) {
   CallMediaFrame frame;
   CallMediaFacts f = LiveFacts(160'000);
   f.media_chrome_live = false;
-  f.live_since_ms = 0;
-  f.direct_connect_failed = true;
-  CallScreen screen = InCallScreen(Status::Connecting);
-  screen.connected_at_ms = 0;
-  CallMediaScreen v = frame.Step(screen, f, Health());
-  EXPECT_TRUE(v.media.couldnt_connect);
-  EXPECT_FALSE(v.media.reconnect);
-  EXPECT_EQ(v.line.key, "call.status.couldnt_connect");
-
-  f.on_hop = true; // the group path carries it
-  EXPECT_FALSE(frame.Step(screen, f, Health()).media.couldnt_connect);
-  f.on_hop = false;
-  screen.status = Status::Disconnected; // was live: "disconnected", decided by the screen
-  v = frame.Step(screen, f, Health());
-  EXPECT_FALSE(v.media.couldnt_connect);
+  f.media_active = false;
+  CallScreen screen = InCallScreen(Status::Disconnected);
+  const CallMediaScreen& v = frame.Step(screen, f, Health());
   EXPECT_EQ(v.line.key, "call.status.disconnected");
+  EXPECT_FALSE(v.media.reconnect);
 }
 
 TEST(CallMediaFrameTest, CouldntConnectExplainsItselfFromTheScreensHint) {
@@ -371,6 +411,72 @@ TEST(CallMediaFrameTest, ACallNarrowedToVoiceTurnsTheCameraOffOnce) {
   EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).media.show_camera) << "no video allowed, camera off: no button";
 }
 
+// Mac, 2026-12-02, a 4-person video call: the path's pressure jumped between 1 and 0.06 from one read to the next.
+// With the camera on, the key stayed (B130); once the user turned it off, the key came and went with every read, the
+// desktop rebuilt the call's keys each time (about 14 times a second) and no click landed. Once offered in a call, the
+// key stays for that call; the network still decides whether video goes out (CallMediaAdaptation, untouched).
+TEST(CallMediaFrameTest, OnceOfferedTheCameraKeyStaysWhileThePathFlaps) {
+  CallMediaFrame frame;
+  CallMediaFacts f = LiveFacts(160'000);
+  f.video_allowed = true;
+  f.camera_on = true;
+  for (int tick = 0; tick < 6; ++tick) {
+    f.now_ms += 66;
+    f.path_allows_video = tick % 2 == 0;
+    EXPECT_TRUE(frame.Step(InCallScreen(), f, Health()).media.show_camera) << "camera on, tick " << tick;
+  }
+  f.camera_on = false; // the user's click
+  for (int tick = 0; tick < 40; ++tick) {
+    f.now_ms += 66;
+    f.path_allows_video = tick % 3 == 0;
+    EXPECT_TRUE(frame.Step(InCallScreen(), f, Health()).media.show_camera) << "camera off, tick " << tick;
+  }
+  f.video_allowed = false;
+  EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).media.show_camera) << "a call narrowed to voice: no key";
+}
+
+// The rule for a call that never offered the key is as before: a camera that is off is not offered on a path that
+// cannot carry video; a new call starts again.
+TEST(CallMediaFrameTest, ACallWhosePathNeverAllowedVideoOffersNoCameraKeyAndANewCallStartsAgain) {
+  CallMediaFrame frame;
+  CallMediaFacts f = LiveFacts(160'000);
+  f.video_allowed = true;
+  f.path_allows_video = true;
+  EXPECT_TRUE(frame.Step(InCallScreen(), f, Health()).media.show_camera);
+  f.call_id = "call-2";
+  f.path_allows_video = false;
+  CallScreen next = InCallScreen();
+  next.call_id = "call-2";
+  EXPECT_FALSE(frame.Step(next, f, Health()).media.show_camera) << "the key offered in the last call does not carry";
+}
+
+// The same call: the network paused our outgoing video (the engine holds the camera's frames back) while the camera
+// stays on. The page says so instead of looking like the camera went off; it goes once frames flow again.
+TEST(CallMediaFrameTest, OurVideoHeldBackByTheNetworkIsSaidUntilItFlowsAgain) {
+  CallMediaFrame frame;
+  CallMediaFacts f = LiveFacts(160'000);
+  f.video_allowed = true;
+  f.camera_on = true;
+  f.engine.tx_video_held = 10;
+  EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).media.video_send_paused) << "the count alone says nothing";
+  for (int tick = 0; tick < 5; ++tick) {
+    f.now_ms += 66;
+    f.engine.tx_video_held += 1;
+    EXPECT_TRUE(frame.Step(InCallScreen(), f, Health()).media.video_send_paused) << tick;
+  }
+  f.now_ms += 1'000; // no frame held for a second: still within the window (adaptation keeps it off a while)
+  EXPECT_TRUE(frame.Step(InCallScreen(), f, Health()).media.video_send_paused);
+  f.now_ms += CallMediaFrame::kVideoHeldWindowMs;
+  EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).media.video_send_paused) << "frames flow again";
+
+  f.engine.tx_video_held += 3;
+  f.now_ms += 66;
+  EXPECT_TRUE(frame.Step(InCallScreen(), f, Health()).media.video_send_paused);
+  f.camera_on = false;
+  f.now_ms += 66;
+  EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).media.video_send_paused) << "the camera is off: nothing paused";
+}
+
 TEST(CallMediaFrameTest, AnsweringStepsOnlyTheStoryFromYouAnswered) {
   CallMediaFrame frame;
   CallScreen ring;
@@ -465,7 +571,7 @@ CallScreen ConnectingScreen() {
 CallMediaFacts ConnectingFacts(const int64_t now_ms) {
   CallMediaFacts f = LiveFacts(now_ms);
   f.media_chrome_live = false;
-  f.media_status = CallMediaStatus::DirectConnecting;
+  f.media_status = CallMediaStatus::Connecting;
   f.live_since_ms = 0;
   return f;
 }
@@ -589,18 +695,15 @@ LiveHealthView NotSending() {
   return Health("direct", LivePathQuality::Good, LiveAudioAsymmetry::ReceivingOnly);
 }
 
-TEST(CallHintPromptTest, NotSendingForFourSecondsSaysWhyWhenTheMicIsBlockedElseRestart) {
-  for (const bool blocked : {true, false}) {
-    CallMediaFrame frame;
-    CallMediaFacts facts = LiveFacts(0);
-    facts.mic_blocked = blocked;
-    const auto pills = PillsOver(frame, InCallScreen(), facts, 300'000, 335'000, [](int64_t) { return NotSending(); });
-    ASSERT_EQ(pills.size(), 2u) << "at four seconds, then again at 34";
-    EXPECT_EQ(pills[0].key, blocked ? "hints.mic_blocked" : "call.quality.hint.not_sending_restart");
-    EXPECT_TRUE(pills[0].alarm);
-    EXPECT_EQ(pills[0].at_ms, 304'000) << "after four seconds of it";
-    EXPECT_EQ(pills[1].at_ms, 334'000) << "still so 30 s later";
-  }
+TEST(CallHintPromptTest, NotSendingForFourSecondsSaysRestart) {
+  CallMediaFrame frame;
+  const CallMediaFacts facts = LiveFacts(0);
+  const auto pills = PillsOver(frame, InCallScreen(), facts, 300'000, 335'000, [](int64_t) { return NotSending(); });
+  ASSERT_EQ(pills.size(), 2u) << "at four seconds, then again at 34";
+  EXPECT_EQ(pills[0].key, "call.quality.hint.not_sending_restart");
+  EXPECT_TRUE(pills[0].alarm);
+  EXPECT_EQ(pills[0].at_ms, 304'000) << "after four seconds of it";
+  EXPECT_EQ(pills[1].at_ms, 334'000) << "still so 30 s later";
 }
 
 // A mic still opening right after connect, or a route change (Bluetooth): a short gap in sending is not said.
@@ -647,7 +750,6 @@ TEST(CallHintPromptTest, NoPillOnACallThatCouldNotConnectOrIsReconnecting) {
     failed.media_connected = false;
     CallMediaFacts f = lost;
     f.media_chrome_live = false;
-    f.direct_connect_failed = true;
     f.live_since_ms = 0;
     EXPECT_TRUE(PillsOver(frame, failed, f, 300'000, 340'000, [](int64_t) { return NotSending(); }).empty());
   }

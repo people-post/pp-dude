@@ -59,7 +59,7 @@
 #include "gui/UserFeedback.h"
 #include "foundation/data/LlmPreset.h"
 #include "core/error/AppError.h"
-#include "core/net/BriefGuestLlmClient.h"
+#include "core/net/BackendGuestLlmClient.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
 
@@ -328,11 +328,11 @@ bool AgentTurnController::AgentHasCredentials() const {
     std::string guest;
     if (host_.MessagingReady() && host_.Facade()) {
       if (auto identity = host_.Facade()->GetIdentity()) {
-        registered = identity->brief_llm_api_key.Reveal();
-        guest = identity->brief_llm_guest_api_key.Reveal();
+        registered = identity->backend_llm_api_key.Reveal();
+        guest = identity->backend_llm_guest_api_key.Reveal();
       }
     }
-    std::string brief_key = ResolveBriefLlmApiKey(registered, guest);
+    std::string brief_key = ResolveBackendLlmApiKey(registered, guest);
     if (brief_key.empty()) {
       AppConfig last_probe;
       last_probe.llm = last_agent_runtime_.llm;
@@ -1611,11 +1611,11 @@ void AgentTurnController::RefreshLlmSetupBanner() {
     std::string guest;
     if (host_.MessagingReady()) {
       if (auto identity = host_.Facade()->GetIdentity()) {
-        registered = identity->brief_llm_api_key.Reveal();
-        guest = identity->brief_llm_guest_api_key.Reveal();
+        registered = identity->backend_llm_api_key.Reveal();
+        guest = identity->backend_llm_guest_api_key.Reveal();
       }
     }
-    const std::string brief_key = ResolveBriefLlmApiKey(registered, guest);
+    const std::string brief_key = ResolveBackendLlmApiKey(registered, guest);
     if (brief_key.empty() && brief_key_run_->InFlight()) {
       return; // a key is on its way: keep the banner as it is until the mint ends (OnBriefKeyMintEnded)
     }
@@ -1648,18 +1648,17 @@ void AgentTurnController::EnsureBriefGuestLlmKey() {
   if (!identity) {
     return;
   }
-  if (!identity->brief_llm_api_key.empty() || !identity->brief_llm_guest_api_key.empty()) {
+  if (!identity->backend_llm_api_key.empty() || !identity->backend_llm_guest_api_key.empty()) {
     brief_guest_mint_user_hint_.clear();
     return;
   }
-  if (brief_guest_mint_attempted_) {
-    return;
+  if (!brief_mint_guard_.Begin()) {
+    return; // one attempt per user action: a send tap, an unlock or a reload may open it again
   }
-  brief_guest_mint_attempted_ = true;
 
   std::string base_url = host_.Store().Snapshot().config.llm.base_url;
   if (ResolvePreset(host_.Store().Snapshot().config) != "brief" || base_url.empty()) {
-    base_url = BriefLlmBaseUrl();
+    base_url = BackendLlmBaseUrl();
   }
   if (base_url.empty()) {
     return; // the backend names no LLM gateway: nothing to mint at, and never at another backend's (profile-model PM002)
@@ -1668,9 +1667,17 @@ void AgentTurnController::EnsureBriefGuestLlmKey() {
   host_.MintBriefGuestKey(base_url);
 }
 
+void AgentTurnController::ForgetBriefMintState() {
+  brief_mint_guard_.Forget();
+  brief_guest_mint_user_hint_.clear();
+  quiet_mint_retry_used_ = false;
+  quiet_mint_retry_pending_ = false;
+}
+
 void AgentTurnController::OnBriefKeyMintEnded(const BriefKeyMintEnd& end) {
   switch (end.outcome) {
     case BriefKeyMintOutcome::Stored:
+      log().info << "Brief guest key mint: stored"; // the guest-key state in the log; no key, no id
       had_backend_success_ = true;
       brief_guest_mint_user_hint_.clear();
       return; // after_identity_changed reloads the agent and refreshes the banner
@@ -1683,7 +1690,7 @@ void AgentTurnController::OnBriefKeyMintEnded(const BriefKeyMintEnd& end) {
           // Not shown: the network is not usable yet. The mint runs again at the next RefreshLlmSetupBanner /
           // ReloadAgentConfig (a send tap, an identity change, unlock), which is the retry that exists.
           log().info << "Brief guest key mint failed, network not usable yet; no banner: " << AppError::Log(*end.error);
-          brief_guest_mint_attempted_ = false;
+          brief_mint_guard_.Reopen();
           brief_guest_mint_user_hint_.clear(); // an earlier failure's wording must not outlive this one
           if (!quiet_mint_retry_used_) {
             quiet_mint_retry_used_ = true;
@@ -1692,19 +1699,25 @@ void AgentTurnController::OnBriefKeyMintEnded(const BriefKeyMintEnd& end) {
           return;
         }
       }
+      log().info << "Brief guest key mint: failed, the banner says so";
       brief_guest_mint_user_hint_ = end.error ? AppError::Display(*end.error) : std::string();
       if (brief_guest_mint_user_hint_.empty()) {
         brief_guest_mint_user_hint_ = Tr("chat.hint.brief_unavailable_temp");
       }
       break;
     case BriefKeyMintOutcome::SaveFailed:
+      log().info << "Brief guest key mint: minted, not stored";
       brief_guest_mint_user_hint_ = Tr("chat.hint.brief_key_save_failed");
       break;
     case BriefKeyMintOutcome::Discarded:
-      brief_guest_mint_attempted_ = false; // nothing was written: the next session mints again
+      log().info << "Brief guest key mint: discarded";
+      brief_mint_guard_.Reopen(); // nothing was written: the next session mints again
       return;
   }
   RefreshLlmSetupBanner(); // it kept the banner while the mint was in flight
+  // A failure the banner told the user about (a 429, a 5xx) is not final: the next send tap, unlock or reload tries
+  // once more. After the refresh above, so this one does not start it at once.
+  brief_mint_guard_.ReopenAfterShownFailure();
 }
 
 AgentTurnController::AgentConfig AgentTurnController::ProjectAgent(const AppConfig& config) {
@@ -1732,9 +1745,9 @@ void AgentTurnController::ApplyConfig(const AgentConfig& config) {
     bool registered_slot = false;
     if (host_.MessagingInitialized() && host_.MessagingReady()) {
       if (auto identity = host_.Facade()->GetIdentity()) {
-        brief_key =
-            ResolveBriefLlmApiKey(identity->brief_llm_api_key.Reveal(), identity->brief_llm_guest_api_key.Reveal());
-        registered_slot = !identity->brief_llm_api_key.empty(); // the slot it came from, not its text (RC018)
+        brief_key = ResolveBackendLlmApiKey(identity->backend_llm_api_key.Reveal(),
+                                            identity->backend_llm_guest_api_key.Reveal());
+        registered_slot = !identity->backend_llm_api_key.empty(); // the slot it came from, not its text (RC018)
       }
     }
     if (!brief_key.empty()) {

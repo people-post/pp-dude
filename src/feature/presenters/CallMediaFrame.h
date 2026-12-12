@@ -34,8 +34,7 @@ struct CallMediaFacts {
   bool ringing_out = false;
   bool media_chrome_live = false;
   CallMediaStatus media_status = CallMediaStatus::None;
-  /** The 1:1 mesh path could not be set up; a hop recovery in flight; the call on the group (hop) path. */
-  bool direct_connect_failed = false;
+  /** A hop recovery in flight; the call on the group (hop) path. */
   bool awaiting_sfu_recovery = false;
   bool on_hop = false;
   /** When the call first went live (0: never): the call timer's start (now_ms's clock). */
@@ -46,6 +45,8 @@ struct CallMediaFacts {
   bool peer_camera_on = false;
   bool peer_on_hold = false;
   bool peer_video_paused = false;
+  /** V067: their media stopped while the link stays up (their session row's LiveParticipantView::quiet). */
+  bool peer_quiet = false;
 
   // --- The engine (IMediaView).
   bool media_active = false;
@@ -61,8 +62,6 @@ struct CallMediaFacts {
 
   /** V060: the OS has this device's call audio (CallLocalHold). */
   bool local_on_hold = false;
-  /** The microphone looks blocked (the failed page's hints.mic_blocked: CallUiBackend::DirectConnectMissingMic). */
-  bool mic_blocked = false;
   /** Their audio arrives but nothing plays (CallPlayoutStuck, fed by CallPresenter; #605). */
   bool playout_stuck = false;
   /** This device's hold has lasted too long to be a normal one (CallHoldStuck, fed by CallPresenter; B217). */
@@ -98,8 +97,6 @@ struct CallMediaDecision {
   bool remote_stalling = false;
   /** Remote video came and is missing now while it is expected (a hard stall). */
   bool video_missing = false;
-  /** The 1:1 path could not be set up: "couldn't connect" (a call that was live reads "disconnected" instead). */
-  bool couldnt_connect = false;
   /** The call's path is gone (CallMediaStatus::Reconnecting). */
   bool path_lost = false;
   /** The call's media was live and is not now while the call runs (it reconnects or moves path). */
@@ -109,6 +106,11 @@ struct CallMediaDecision {
   /** V060: on hold here (the OS has the audio), or here or there. Silence by design, not a broken line. */
   bool local_hold = false;
   bool on_hold = false;
+  /**
+   * V067, a 1:1 call: the call is live and nothing comes from the peer while the link stays up (facts.peer_quiet), not
+   * on hold. The page marks them "Reconnecting…" as a group's tile does; a lost link is the call's own Reconnecting.
+   */
+  bool peer_reconnecting = false;
   /** A video call waits for the peer's first frame: the stage shows "Starting video…" (at most kVideoStartMs). */
   bool starting_video = false;
   /** The video stage shows (the GUI adds its local preview to it). */
@@ -118,6 +120,11 @@ struct CallMediaDecision {
   bool show_camera = false;
   /** V035: the call was narrowed to voice while the camera is on: turn it off (once per narrowing). */
   bool narrow_camera = false;
+  /**
+   * The camera is on but the network holds our video back (the engine's tx_video_held grew within kVideoHeldWindowMs):
+   * the others do not see us. The page says so; the camera key still shows the camera on.
+   */
+  bool video_send_paused = false;
 
   bool operator==(const CallMediaDecision&) const = default;
 };
@@ -176,9 +183,8 @@ struct CallHintPromptInput {
   int64_t one_way_ms = 0;
   /** The same for hearing them while sending nothing (a mic still opening, a route change: said after 4 s). */
   int64_t not_sending_ms = 0;
-  /** The call could not connect, or reconnects: its page says so itself, no pill over it. */
+  /** The call reconnects: its page says so itself, no pill over it. */
   bool quiet = false;
-  bool mic_blocked = false;
   /** Their audio arrives but nothing plays for about 6 s (CallPlayoutStuck): hang up and call again. */
   bool playout_stuck = false;
   /** On hold here or there: the silence is by design. */
@@ -253,6 +259,8 @@ public:
   static constexpr int64_t kVideoStartMs = 10'000;
   /** The link is sampled this often (its resend share is a delta between two samples). */
   static constexpr int64_t kLinkSampleMs = 2'000;
+  /** Our video counts as held back by the network this long after the engine last held a frame back. */
+  static constexpr int64_t kVideoHeldWindowMs = 1'500;
 
   /** An in-call tick: the facts' health (the link sampled) and the decisions. */
   const CallMediaScreen& Step(const CallScreen& screen, const CallMediaFacts& facts);
@@ -281,6 +289,12 @@ private:
   int64_t video_start_since_ms_ = 0;
   /** V035: the camera was turned off for this narrowing (again only once video is allowed again). */
   bool camera_narrowed_ = false;
+  /** The camera key was offered in this call: a path that stops allowing video no longer takes it away (it flapped
+   * with the path's every read, and each flap rebuilt the desktop's keys under the pointer, 2026-12-02). */
+  bool camera_key_offered_ = false;
+  /** The engine's held-back video frames last seen, and when that count last grew (0: not this call). */
+  uint64_t video_held_seen_ = 0;
+  int64_t video_held_grew_ms_ = 0;
   LiveLinkCounters link_counters_;
   LiveLinkHealth link_health_;
   int64_t link_sampled_ms_ = 0;

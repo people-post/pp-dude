@@ -107,6 +107,15 @@ TEST(QrSvgTest, AShortPageShrinksTheCodeToLeaveRoomForTheNameAndButtonsButNeverB
   EXPECT_EQ(QrPhoneDisplayDp(160.f, 393.f), 120); // a page narrower than the floor keeps its margins
 }
 
+TEST(QrSvgTest, ALinkCodeOnAPhoneIsThePagesWidthLess24dpWithNoCapAndTheHeightRuleOnAShortPage) {
+  EXPECT_EQ(QrPhoneLinkDisplayDp(390.f, 844.f), 366) << "the whole picture, quiet zone included";
+  EXPECT_EQ(QrPhoneLinkDisplayDp(430.f, 932.f), 406) << "no 340dp cap";
+  EXPECT_EQ(QrPhoneLinkDisplayDp(360.f, 640.f), 240) << "the height rule leaves 640 - 400";
+  EXPECT_EQ(QrPhoneLinkDisplayDp(320.f, 568.f), 200) << "568 - 400 = 168 is under the 200dp floor; the width gives 296";
+  EXPECT_EQ(QrPhoneLinkDisplayDp(320.f, 2000.f), 296);
+  EXPECT_EQ(QrPhoneLinkDisplayDp(10.f, 2000.f), 1);
+}
+
 TEST(QrSvgTest, TheQuietZoneStaysFourModulesAndTheCodeIsBlackOnWhiteWhateverTheTheme) {
   auto svg = QrSvgContent("hello");
   ASSERT_TRUE(svg);

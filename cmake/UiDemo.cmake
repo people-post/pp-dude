@@ -4,8 +4,8 @@
 option(PP_UI_DEMO "Separate UI demo app with fixed fake data and no backend (iOS simulator / Android only)" OFF)
 
 if(PP_UI_DEMO)
-  if(NOT PP_BROWSER_DEV_TOOLS)
-    message(FATAL_ERROR "PP_UI_DEMO needs -DPP_BROWSER_DEV_TOOLS=ON (developer builds only)")
+  if(NOT PP_DEV_TOOLS)
+    message(FATAL_ERROR "PP_UI_DEMO needs -DPP_DEV_TOOLS=ON (developer builds only)")
   endif()
   if(NOT "${PP_API_URL_PROD}" STREQUAL "" OR NOT "${PP_API_URL_STAGING}" STREQUAL ""
      OR NOT "${PP_API_URL_DEV}" STREQUAL "")
@@ -19,6 +19,6 @@ if(PP_UI_DEMO)
   elseif(NOT PP_IS_ANDROID)
     message(FATAL_ERROR "PP_UI_DEMO is for the iOS simulator and Android only: a desktop demo build would share the data directory and config.json with the real desktop app")
   endif()
-  add_compile_definitions(PP_BROWSER_UI_DEMO=1)
+  add_compile_definitions(PP_UI_DEMO=1)
   message(STATUS "pp-browser: PP_UI_DEMO=ON (separate demo app, no backend)")
 endif()

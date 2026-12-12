@@ -4,6 +4,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "core/crypto/CryptoConstants.h"
 #include "feature/product/ProductOwners.h"
+#include "mesh/host/AmpLinkConfig.h"
 #include "mesh/l4/circuit/serve/CircuitRelayServer.h"
 #include "mesh/l4/media_relay/serve/MediaRelayServer.h"
 #include "core/people/MeshHopPolicy.h"
@@ -15,6 +16,7 @@
 #include <gtest/gtest.h>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <unordered_set>
@@ -53,9 +55,14 @@ protected:
     std::filesystem::remove_all(dir_, ec);
   }
 
-  /** Starts the mesh on an ephemeral UDP port with no seeds: `node` with a circuit relay, no media relay. */
-  mesh::MeshHost* Start(bool node) {
+  /**
+   * Starts the mesh on an ephemeral UDP port with no seeds: `node` with a circuit relay, no media relay; `limits`, the
+   * config's mesh.limits.
+   */
+  mesh::MeshHost* Start(bool node, bool mobile = false, mesh::MeshLimits limits = {}) {
     ProductMesh::StartRequest request;
+    request.mobile = mobile;
+    request.mesh.limits = limits;
     request.mesh.mesh_enabled = true;
     request.mesh.amp_udp_port = 0;
     request.mesh.node_enabled = node;
@@ -75,32 +82,68 @@ protected:
 TEST_F(ProductMeshTest, AClientServesNothingInbound) {
   mesh::MeshHost* mesh = Start(false);
   ASSERT_NE(mesh, nullptr);
-  ASSERT_NE(mesh->Amp(), nullptr);
-  if (auto* circuit = mesh->AmpCircuitServer()) {
-    EXPECT_FALSE(circuit->ServeInbound());
-  }
+  ASSERT_TRUE(mesh->IsRunning());
+  EXPECT_FALSE(mesh->Serving().circuit_relay);
   MeshConfig config;
   config.node_enabled = false;
   config.capabilities.circuit_relay = true;
   mesh_.ApplyServing(config);
-  if (auto* circuit = mesh->AmpCircuitServer()) {
-    EXPECT_FALSE(circuit->ServeInbound()) << "a client serves nothing, whatever its capabilities say";
-  }
+  EXPECT_FALSE(mesh->Serving().circuit_relay) << "a client serves nothing, whatever its capabilities say";
+  EXPECT_FALSE(mesh->Serving().media_relay);
 }
 
 TEST_F(ProductMeshTest, ANodeServesWhatItsCapabilitiesSay) {
   mesh::MeshHost* mesh = Start(true);
   ASSERT_NE(mesh, nullptr);
-  ASSERT_NE(mesh->AmpCircuitServer(), nullptr) << "a node with a circuit relay hosts it";
+  EXPECT_TRUE(mesh->Serving().circuit_relay) << "a node with a circuit relay hosts it";
   MeshConfig config;
   config.node_enabled = true;
   config.capabilities.circuit_relay = true;
   mesh_.ApplyServing(config);
-  EXPECT_TRUE(mesh->AmpCircuitServer()->ServeInbound());
+  EXPECT_TRUE(mesh->Serving().circuit_relay);
 
   config.capabilities.circuit_relay = false;
   mesh_.ApplyServing(config);
-  EXPECT_FALSE(mesh->AmpCircuitServer()->ServeInbound()) << "the capability turned off: no new circuits";
+  EXPECT_FALSE(mesh->Serving().circuit_relay) << "the capability turned off: no new circuits";
+}
+
+// The mesh's role (CR031 step 8) sets its link table and Amp's budgets: a phone's on a phone, a desktop's otherwise;
+// a node serves others, and says so (mesh v12's Start refuses a Phone or Desktop that serves).
+TEST_F(ProductMeshTest, TheMeshRunsAsThePhoneOrTheDesktopItIsOn) {
+  mesh::MeshHost* desktop = Start(false);
+  ASSERT_NE(desktop, nullptr);
+  EXPECT_EQ(desktop->OperatorSnapshot().role, mesh::MeshRole::Desktop);
+  mesh_.Stop();
+  mesh_.Release();
+
+  mesh::MeshHost* phone = Start(false, /*mobile=*/true);
+  ASSERT_NE(phone, nullptr);
+  EXPECT_EQ(phone->OperatorSnapshot().role, mesh::MeshRole::Phone);
+}
+
+TEST_F(ProductMeshTest, ANodeRunsAsAServingNode) {
+  mesh::MeshHost* node = Start(true);
+  ASSERT_NE(node, nullptr);
+  EXPECT_EQ(node->OperatorSnapshot().role, mesh::MeshRole::ServingNode);
+}
+
+// The config's mesh.limits override the role's preset on every role's path: a device's as a node's (CR031 step 9).
+TEST_F(ProductMeshTest, TheConfigsLimitsOverrideTheRolesPreset) {
+  mesh::MeshLimits limits;
+  limits.max_links = 40;
+  limits.opens = 0; // a budget off
+  mesh::MeshHost* desktop = Start(false, false, limits);
+  ASSERT_NE(desktop, nullptr);
+  EXPECT_EQ(desktop->Limits().max_links, std::optional<size_t>(40));
+  EXPECT_EQ(desktop->Limits().opens, std::optional<uint32_t>(0));
+  EXPECT_EQ(desktop->Limits().per_source, mesh::PresetFor(mesh::MeshRole::Desktop).per_source) << "the rest: preset";
+  mesh_.Stop();
+  mesh_.Release();
+
+  mesh::MeshHost* node = Start(true, false, limits);
+  ASSERT_NE(node, nullptr);
+  EXPECT_EQ(node->Limits().max_links, std::optional<size_t>(40));
+  EXPECT_EQ(node->Limits().per_source, mesh::PresetFor(mesh::MeshRole::ServingNode).per_source);
 }
 
 // K015 (#577): the relays the last run's circuits used are read at the mesh's start, from the profile, and the hop

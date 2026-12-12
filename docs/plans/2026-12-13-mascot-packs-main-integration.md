@@ -1,0 +1,9 @@
+# Mascot packs: prepare PR #931 for main
+
+Integrate origin/main `74dcdb1df` into `kenneth/mascot-look-packs` at `c3bb2de6d`. Preserve the untracked `build2/` directory. Prepare a validated merge update for the original PR; merge into main only after its refreshed CI is green and repository review requirements hold.
+
+1. Resolve CMake, component styles and BUILD/CONFIGURATION documentation conflicts. Keep main’s `PP_DEV_TOOLS` naming and its newer unrelated changes; retain `PP_DEV_MASCOT_PACK` preview option and pack clipping. Status: implemented.
+2. Check PR-specific old option names against current CMake/header names. Preserve the empty root-key slots, existing signature rules and inactive network downloads. Status: implemented; option-name and pack-specific reference checks passed.
+3. Run option-name, module-interface, locale and RML static checks; inspect conflict markers and the integration diff. Status: static checks passed (option names, module interface, locale keys and RML bindings); conflict-specific whitespace checks passed. The full staged whitespace check reports pre-existing main documentation/table whitespace; unrelated files were left untouched. Native Release app, GUI/data/view test targets and pack-check tool built successfully. GUI 245, view 102 and data 101 cases passed (3 expected build-specific skips); 23 critical signature/rules/no-root/golden cases passed 50 shuffled repetitions. Full-suite and device execution were not rerun.
+
+Acceptance: no unmerged paths or conflict markers; new preview option obeys the current developer/test gate; public roots remain empty; the merge is reviewable and ready to update the existing PR. The independent auditor found no confirmed integration issues; root slots and signature/download logic remain unchanged. Existing historical full-suite results are not claimed as current integration validation.

@@ -8,7 +8,9 @@
   <p class="sheet-title" data-if="selected.member_preview && !selected.member_from_dm">{{i18n:contacts.member_info}}</p>
   <p class="sheet-title" data-if="!selected.member_preview || selected.member_from_dm">{{i18n:contacts.info}}</p>
 </div>
-<div class="contact-detail-panel nav-bar-scroll stack" data-model="contacts">
+<!-- The full-width scroller (so the scrollbar is at the pane's edge); the 640dp column is the panel inside it. -->
+<div class="contact-detail-scroll nav-bar-scroll">
+<div class="contact-detail-panel stack" data-model="contacts">
   <div class="contacts-detail-header stack">
     <div class="contact-detail-avatar-row row">
       <div class="contact-detail-avatar-frame" data-event-click="tap_contact_avatar()"
@@ -249,4 +251,5 @@
     </div>
 
   </div>
+</div>
 </div>

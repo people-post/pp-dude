@@ -1,5 +1,6 @@
 #pragma once
 
+#include "feature/presenters/AtAiPickerRows.h"
 #include "feature/presenters/ChatPresenter.h"
 #include "messaging/GroupMentions.h"
 #include "gui/chat/ChatMenus.h"
@@ -26,6 +27,9 @@ namespace pbr {
  * at send, SpansFor() finds the recorded tokens in the final text. Recorded mentions are kept per chat, like
  * its draft. The lists and the span rules are GroupMentions' (feature layer).
  *
+ * An `@` that opens the message, in a 1:1 chat or a group, also offers the fixed rows `@ai`, `@ai+` and `@ai++`
+ * (AtAiPickerRows.h) before the members. Choosing one writes the literal and a space and records no mention.
+ *
  * UI thread.
  */
 class ChatMentionPicker {
@@ -37,6 +41,8 @@ public:
    * ready — read once on a worker when a group chat opens, again when the group changes, dropped on another chat.
    */
   void SyncThread();
+  /** A chat was just opened (even one opened before): the next SyncThread takes its draft as the baseline. */
+  void OnChatOpened() { last_thread_.clear(); }
   /** The composer's text changed (typing, or the app setting it): opens, filters or closes the picker. */
   void OnDraftChanged();
   bool IsOpen() const;
@@ -57,8 +63,15 @@ private:
   size_t CaretByte(const std::string& text) const;
   /** Query and show the lines for the draft as it is now (the picker is open on `at_`). */
   void RefreshLines();
-  void Show(const std::vector<MentionCandidate>& lines);
+  void Show(const std::vector<AtAiRow>& ai_rows, const std::vector<MentionCandidate>& lines, bool ai_first);
+  /** Forget the open picker (no menu call): the `@`, its lines, the waiting for members, whether it was shown. */
+  void ForgetOpen();
   void Choose(const MentionCandidate& line);
+  /** A fixed `@ai` row: its literal replaces the typed `@…`; nothing is recorded for it. */
+  void ChooseAtAi(const AtAiRow& row);
+  /** Put `inserted` into the draft and the input, the caret after it (a choice made; the change is ours). */
+  void ApplyInserted(const std::string& thread_id, const MentionInsert& inserted);
+  AtAiPickerChat PickerChat() const;
 
   ChatMenusHost& host_;
   ChatPresenter& presenter_;
@@ -71,6 +84,11 @@ private:
   std::optional<size_t> at_;
   size_t caret_ = 0;
   std::vector<MentionCandidate> lines_;
+  /** The fixed `@ai` rows shown above the members. */
+  std::vector<AtAiRow> ai_rows_;
+  /** Which kind is the first line shown (AtAiRowsFirst), and whether the menu has been shown for this `@`. */
+  bool ai_first_ = true;
+  bool shown_ = false;
   /** All the open group's lines, read ahead on a worker; the picker filters them. */
   MentionCandidatePreload preload_;
   /** `@` typed before the lines were there: the picker opens when they arrive. */

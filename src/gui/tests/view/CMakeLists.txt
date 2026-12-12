@@ -11,11 +11,13 @@ target_link_libraries(pp_browser_gui_view_test PRIVATE
   GTest::gtest_main
   pp_gui_view
   pp_core_base)
+pp_pin_source_dir(pp-cpp-mesh _pp_mesh_dir) # the host's operator snapshot (statusbar_io_lock_wiring_test)
 target_compile_definitions(pp_browser_gui_view_test PRIVATE
   PP_BROWSER_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets"
   PP_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
   PP_CPP_CORE_SOURCE_DIR="${PP_CPP_CORE_DIR}" # source pins of core's files (cmake/PpCore.cmake)
-  PP_CPP_COMMS_SOURCE_DIR="${PP_CPP_COMMS_DIR}") # and of the comms modules' (cmake/PpCppComms.cmake)
+  PP_CPP_COMMS_SOURCE_DIR="${PP_CPP_COMMS_DIR}" # and of the comms modules' (cmake/PpCppComms.cmake)
+  PP_CPP_MESH_SOURCE_DIR="${_pp_mesh_dir}") # and of the mesh's (its pin, cmake/PpPins.cmake)
 
 include(pp_lib_rmlui)
 pp_browser_link_rmlui_core(pp_browser_gui_view_test)

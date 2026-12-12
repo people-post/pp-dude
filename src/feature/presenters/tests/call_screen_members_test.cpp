@@ -351,6 +351,20 @@ TEST_F(CallScreenMembersTest, SomeoneQuietReadsReconnectingAndThisDeviceNever) {
       << "heard again";
 }
 
+// V067 since pp-cpp-comms v0.11.0: a 1:1 call's peer can go quiet too (their media stopped, the link up). The screen
+// says so on their row as on a group's, and the media frame marks them for the 1:1 page (CallMediaFrame).
+TEST_F(CallScreenMembersTest, AQuietOneToOnePeerReadsReconnectingUntilHeardAgain) {
+  ASSERT_NO_FATAL_FAILURE(InCall("call:members-pair-quiet"));
+  ASSERT_NO_FATAL_FAILURE(PlayQuiet({"account:peer"}));
+  EXPECT_EQ(Members(), ByIdentity(std::vector<Shown>{{.identity = "account:peer", .reconnecting = true}, Local()}));
+  ASSERT_EQ(presenter_->Screen().status, CallScreen::Status::Connected) << "the kit's peer is connected";
+  EXPECT_TRUE(presenter_->MediaScreen().media.peer_reconnecting) << "the 1:1 page marks them";
+
+  ASSERT_NO_FATAL_FAILURE(PlayQuiet({}));
+  EXPECT_EQ(Members(), ByIdentity(std::vector<Shown>{{.identity = "account:peer"}, Local()})) << "heard again";
+  EXPECT_FALSE(presenter_->MediaScreen().media.peer_reconnecting);
+}
+
 // Someone the rows list and the call's session does not hold yet reads as their row says, on the stream their id gives
 // (ShownOf checks it): what the screen showed before it read the session.
 TEST_F(CallScreenMembersTest, SomeoneTheSessionWasNotToldOfReadsAsTheirRowSays) {

@@ -7,6 +7,8 @@ set(_pp_node_tools_out "${CMAKE_BINARY_DIR}/src/app/node")
 
 set(_pp_probe_libs
   pp_mesh
+  # The probes work a host's links by hand (mesh/testing/host_testing.h: tests and probes only).
+  pp_mesh_testing
   pp_amp_link
   pp_core_crypto
   pp_amp_l1
@@ -41,7 +43,8 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
     target_link_libraries(pp-call-probe PRIVATE pp_messaging_hub pp_feature_product)
   else()
     target_sources(pp-call-probe PRIVATE
-      ${PP_CPP_COMMS_DIR}/modules/delivery/AmpDirectChatTransport.cpp)
+      ${PP_CPP_COMMS_DIR}/modules/delivery/AmpDirectChatTransport.cpp
+      ${PP_CPP_COMMS_DIR}/modules/delivery/PeerPort.cpp)
     target_link_libraries(pp-call-probe PRIVATE pp_messaging pp_calls pp_lib_broadcast pp_pricing)
   endif()
   pp_browser_apply_warnings(pp-call-probe)

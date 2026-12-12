@@ -54,7 +54,7 @@ Contain unbounded item fan-out with **internal queues** on the shared pool (e.g.
 | # | Role | Owner | Blocking? | Responsibility |
 |---|------|-------|-----------|----------------|
 | **1** | **UI thread** | `Application` main loop | No | SDL events, RmlUi, controllers; drain UI mailbox via `RunUITasks()` |
-| **2** | **Amp MeshPump** | `MeshHost` (`MeshPumpThread`) | No — short `Drive` | `MeshRuntime::Drive()` as datagrams arrive, when the runtime's next deadline comes (each drive says it: timers, resends, the link walk's keepalives and timeouts, io ticks; at most 1 s idle), or when another thread's change on the lane is due sooner (a post, a sooner timer, a reliable send, anything while it waits longer than the 50 ms housekeeping interval: `MeshRuntime::SetWakeHandler`); a full drain drives again at once. Before, an idle pump woke every 5 ms — 200 wakeups a second on an idle phone (#596). A wait that keeps ending for nothing (a socket "ready" with nothing to read) is never a spin: the pump waits plainly for a while, and a socket the poll sees hung up or closed is reported (a receive error checks and reopens it), the runtime's only driver (`ClaimDriver`: a drive from another thread is refused); the mesh's io lane — L4 engines and mesh control; Amp has no async reactor / no libp2p `io_context` |
+| **2** | **Amp MeshPump** | `MeshHost` (`MeshPumpThread`) | No — short `Drive` | `AmpRuntime::Drive()` as datagrams arrive, when the runtime's next deadline comes (each drive says it: timers, resends, the link walk's keepalives and timeouts, io ticks; at most 1 s idle), or when another thread's change on the lane is due sooner (a post, a sooner timer, a reliable send, anything while it waits longer than the 50 ms housekeeping interval: `AmpRuntime::SetWakeHandler`); a full drain drives again at once. Before, an idle pump woke every 5 ms — 200 wakeups a second on an idle phone (#596). A wait that keeps ending for nothing (a socket "ready" with nothing to read) is never a spin: the pump waits plainly for a while, and a socket the poll sees hung up or closed is reported (a receive error checks and reopens it), the runtime's only driver (`ClaimDriver`: a drive from another thread is refused); the mesh's io lane — L4 engines and mesh control; Amp has no async reactor / no libp2p `io_context` |
 | **3** | **Coordinator** | `CoordinatorThread` | No — dispatcher only | Priority mailbox; timer wheel; relay poll + hub policy (~1s); posts blocking work to pool |
 | **4** | **Worker pool** | `WorkerPool` (2–4 threads) | Yes — only here for product HTTP/LLM/disk | libcurl HTTP, UPnP, Argon2, SQLite writes, LLM HTTP, attachment drain, L4 inbound handlers (chat / history / blob / announce / broadcast / DHT / directory) under MeshPump |
 | **5** | **Platform I/O** | `ILocalNotifier` impls | Platform-specific | Linux: D-Bus watch thread. Android: JNI → coordinator wake |
@@ -91,7 +91,7 @@ Composition root: `AppRuntime::Initialize()` / `Shutdown()` (from `Application` 
 | `AppRuntime::PauseBackgroundWork` / `ResumeBackgroundWork` | Coordinator + **general** pool only (not MeshPump / owners / media) |
 | `MeshHost::MakeL4WorkerPost(executor)` | L4 work off the IO strand: the mesh's `work` / `blocking` executor (`MeshExecutors`, given per `MeshHost`; pp-browser: `AppRuntimeMeshExecutors` → pool Normal / Background) under MeshPump, inline on the driver for manual-drive harnesses |
 | `AppRuntime::PostTo(OwnerThreadId, …)` / `ScheduleOn` | Owner thread (Media sessions); `CurrentlyOn` / `PP_ASSERT_ON_OWNER` for affinity |
-| `MeshHost::IoLane()` (`MeshRuntime::IoExecutor`) | The mesh's io lane, a `pp::SerialExecutor`: mesh control posts, waits (lifecycle edges) and Amp-clock timers |
+| `MeshHost::IoLane()` (`AmpRuntime::IoExecutor`) | The mesh's io lane, a `pp::SerialExecutor`: mesh control posts, waits (lifecycle edges) and Amp-clock timers |
 | `AppRuntime::MakeLaneForTesting()` | Tests with fake dial registries: a lane standing in for the mesh's, drained with Manual owners |
 
 ### Worker pool priorities
@@ -122,7 +122,7 @@ Push wake (`PushWakeJni` → `RequestWakeSync`) posts an immediate **Critical** 
 - **Worker pool** runs sync libcurl (30s timeout), LLM/tools, relay orchestration.
 - **Coordinator** runs fast policy only; must not block — enqueue to pool.
 - **Amp MeshPump** runs short `Drive` only; must not run curl / Argon2 / long DB.
-- **No mesh waits on threads:** a dial / association / probe / key arrival is a completion (callback, `PostAfter` deadline). `AmpParkUntil` survives only in manual-drive test harnesses, where the waiter is the sole Amp driver.
+- **No mesh waits on threads:** a dial / association / probe / key arrival is a completion (callback, `PostAfter` deadline). The parks (`AmpParkUntil`) and their io pump are gone (pp-cpp-mesh v12): a manual-drive test harness drives its runtimes until the completion it waits for.
 - **Pause/resume:** `AppLifecycle` uses `AppRuntime::PauseBackgroundWork` / `ResumeBackgroundWork` on background/foreground. In the background the work keeps running while something holds it — stay connected (P011), a call (`SetLiveSessionOn`, from `CallStack`; 5 s grace after it ends), a push's wake window (`OpenWakeWindow`) — and pauses when the last one lets go (one locked reconcile; pause/resume only set flags, so any thread may call). The mesh pump follows mesh lifetime (stop with `MeshHost::Stop`), same idea as media.
 
 ### UI delivery pipeline
@@ -151,9 +151,9 @@ Do **not** couple relay poll cadence back to `ChatController::Update` for livene
 |-----------|--------|
 | RmlUi / shell / input | UI |
 | Amp `Drive` / L3 mux affinity | **Sole Amp driver** — MeshPump, or the test harness Tick loop acting as Amp |
-| Amp `PeerLinkManager` / `IChatPeerLinks` **mutations** | Amp IO strand (`MeshRuntime::PostToIo`) |
-| Amp teardown (Abort / Close / DropLink / L4 `on_done`) | `MeshRuntime::PostDeferred` |
-| Amp deadlines / sync windows | `MeshRuntime::PostAfter` (Amp clock) |
+| Amp link **mutations** (dials, opens, binds; a port's open) | Amp IO strand (`AmpRuntime::PostToIo`) |
+| Amp teardown (Abort / Close / DropLink / L4 `on_done`) | `AmpRuntime::PostDeferred` |
+| Amp deadlines / sync windows | `AmpRuntime::PostAfter` (Amp clock) |
 | Call-media leg deadlines / path timers | The runtime's io tick, on the timer clock the coordinator is given — monotonic in the product (`MonotonicClock`; amp's `WallClock` is system_clock, and a wall-clock step must not move a reconnect window), the harness's `VirtualClock` in tests; a deadline handed to amp is converted to its clock (`LiveLinkCoordinator`; constants in `LiveBundleLogic.h`) |
 | Periodic sync / hub policy | Coordinator timers |
 | libcurl, UPnP, Argon2, long DB | Worker pool |
@@ -161,19 +161,19 @@ Do **not** couple relay poll cadence back to `ChatController::Update` for livene
 | Mic/camera encode | Call media threads |
 | Linux D-Bus | Notifier watch thread → UI activation handler |
 
-**Hard rule:** only worker-pool threads may block on network or disk for longer than a few milliseconds, and never on the mesh. Amp data-plane progress is **exclusive** `MeshRuntime::Drive` on MeshPump (or the harness). Nested `Pump`/`Tick`/`Drive` is refused.
+**Hard rule:** only worker-pool threads may block on network or disk for longer than a few milliseconds, and never on the mesh. Amp data-plane progress is **exclusive** `AmpRuntime::Drive` on MeshPump (or the harness). Nested `Pump`/`Tick`/`Drive` is refused.
 
-**Exclusive Amp Drive (hard):** Exactly one driver calls `Drive`/`Tick`/`Pump` per `MeshRuntime`. Product: `MeshPumpThread`. Tests: harness loop (`AttachAmpStack` default `AttachDrive::Manual`, VirtualClock); wall-clock harnesses such as pp-call-probe pass `AttachDrive::MeshPump` and run the product threading — a main-thread driver deadlocked whenever main waited on work that needed mesh progress. L4 services (punch, hop, broadcast, messaging, dial-back, DHT) are state machines on that thread via `PostToIo` / `PostDeferred` / `PostAfter` — they never call Tick to “unstick” a wait. Product `MakeL4IoPump()` is empty (MeshPump owns Drive). AttachAmpStack harnesses may use `MakeL4IoPump`→`Tick` only from sync `AmpParkUntil` on the harness thread (sole driver) — never from mux/`PostToIo`. Frame handlers may only parse + Post; Abort/Close/complete go on `PostDeferred` after mux stack unwinds. **Lock order: Amp strand → L4 owner mutex.** IO callbacks already hold the strand when they take an L4 coordinator's `mu`; an off-IO entry point that mutates under `mu` and calls back into Amp (`Links()`, session close) must enter via `MeshRuntime::WithIoLock` first (the circuit / media_relay servers and client coordinators `AbortInflight`, `LiveLinkCoordinator::Stop`) — `mu` → strand deadlocked against MeshPump (quit / Leave hang, 2026-09-25). Read-only accessors may take `mu` alone (leaf). **Inbound request answered from a worker:** bind with `InboundReplyPolicy(policy)` (no `read_once`), return `true`, and reply through `InboundReply` ([pp-cpp-mesh `l4/shared/InboundReply.h`](https://github.com/people-post/pp-cpp-mesh/blob/main/include/mesh/l4/shared/InboundReply.h)) — `ChannelSession` is IO-affine, and returning `false` / `read_once` closes the channel before the worker replies (every Amp direct-chat ack was lost under MeshPump until 2026-09-25; sends fell back to the relay after 4 s). See [ADR_LINK_PLANE](https://github.com/people-post/pp-cpp-amp/blob/main/docs/ADR_LINK_PLANE.md).
+**Exclusive Amp Drive (hard):** Exactly one driver calls `Drive`/`Tick`/`Pump` per `AmpRuntime`. Product: `MeshPumpThread`. Tests: harness loop (`mesh::test::AttachAmpStack` default `AttachDrive::Manual`, VirtualClock; `mesh/testing/host_testing.h`); wall-clock harnesses such as pp-call-probe pass `AttachDrive::MeshPump` and run the product threading — a main-thread driver deadlocked whenever main waited on work that needed mesh progress. L4 services (punch, hop, broadcast, messaging, dial-back, DHT) are state machines on that thread via `PostToIo` / `PostDeferred` / `PostAfter` — they never call Tick to “unstick” a wait. Product `MakeL4IoPump()` is empty (MeshPump owns Drive). AttachAmpStack harnesses may use `MakeL4IoPump`→`Tick` only from sync `AmpParkUntil` on the harness thread (sole driver) — never from mux/`PostToIo`. Frame handlers may only parse + Post; Abort/Close/complete go on `PostDeferred` after mux stack unwinds. **Lock order: Amp strand → L4 owner mutex.** IO callbacks already hold the strand when they take an L4 coordinator's `mu`; an off-IO entry point that mutates under `mu` and calls back into Amp (`Links()`, session close) must enter via `AmpRuntime::WithIoLock` first (the circuit / media_relay servers and client coordinators `AbortInflight`, `LiveLinkCoordinator::Stop`) — `mu` → strand deadlocked against MeshPump (quit / Leave hang, 2026-09-25). Read-only accessors may take `mu` alone (leaf). **Inbound request answered from a worker:** bind with `InboundReplyPolicy(policy)` (no `read_once`), return `true`, and reply through `InboundReply` ([pp-cpp-mesh `l4/shared/InboundReply.h`](https://github.com/people-post/pp-cpp-mesh/blob/main/include/mesh/l4/shared/InboundReply.h)) — `ChannelSession` is IO-affine, and returning `false` / `read_once` closes the channel before the worker replies (every Amp direct-chat ack was lost under MeshPump until 2026-09-25; sends fell back to the relay after 4 s). See [ADR_LINK_PLANE](https://github.com/people-post/pp-cpp-amp/blob/main/docs/ADR_LINK_PLANE.md).
 
-**Amp PeerLink strand:** `MeshRuntime` is the product entry (`WhenChannelOpen` / `BindChannel` / `SnapshotByPeerId` / `IsReachable`). Never stash `PeerLink*`. Prefer `IsReachable(PeerId)` over exact-key `IsConnected`.
+**Amp link strand:** `AmpRuntime` is the product entry (`AwaitChannelOpen` / `BindChannel` / `SnapshotByPeerId` / `IsReachable`; a consumer opens through a port and reads through the guest, `AmpGuest`). Amp v8 hands out no `PeerLink*`. Prefer `IsReachable(PeerId)` over exact-key `IsConnected`.
 
-**Punch / ACP:** Mux frame handlers only `PostToIo`. Sync-window burst via `MeshRuntime::BurstDial` (Amp-clock `PostAfter`, poll on `PostToIo`, Abort/`on_done` on `PostDeferred`). Sync `TryColdPunch` may `AmpParkUntil` only when the waiter **is** the sole Amp driver (test harness PumpAll); punch SM never invokes `IoPump`.
+**Punch / ACP:** Mux frame handlers only `PostToIo`. Sync-window burst via `AmpRuntime::BurstDial` (Amp-clock `PostAfter`, poll on `PostToIo`, Abort/`on_done` on `PostDeferred`). The punch state machine never drives Amp itself.
 
-**Dial-back:** Constructed on `MeshRuntime&`; probe deadlines via `PostAfter`. The seed's side walks the requested targets as IO-strand completions (association or `PostAfter` deadline per target). Sync client `Probe` (`AmpParkUntil`) is for manual-drive harnesses.
+**Dial-back:** Constructed on `AmpRuntime&`; probe deadlines via `PostAfter`. The seed's side walks the requested targets as IO-strand completions (association or `PostAfter` deadline per target). 
 
-**DHT / directory:** Constructed on `MeshRuntime&`. DHT has no IoPump (async-only). Directory sync `ListMeshNodes` uses `AmpParkUntil`. Chat/media settle timers prefer `MeshRuntime::PostAfter` via `AmpScheduleUntilSettled` (+ `MeshIoContext.post_after`).
+**DHT / directory:** Constructed on `AmpRuntime&`. Both are async only (`MeshHost::FindPeerRecord`, `ListDirectoryNodes`: a completion). Chat/media settle timers use the lane's `PostAfter` (a port's guest) via `AmpScheduleUntilSettled`.
 
-**Windows SEH (punch):** Nested `Drive`/`Pump` under mux or `DrainPostedIo` (legacy sync `BurstDialCandidates` + `IoPump`) caused `0xc0000005` on MSVC. Product path uses `MeshRuntime::BurstDial` (Amp-clock `PostAfter`, Abort/`on_done` on `PostDeferred`); mux handlers only `PostToIo`. `AmpScheduleUntilSettled` must not `AmpParkUntil`+`IoPump` from channel callbacks.
+**Windows SEH (punch):** Nested `Drive`/`Pump` under mux or `DrainPostedIo` (legacy sync `BurstDialCandidates` + `IoPump`) caused `0xc0000005` on MSVC. Product path uses `AmpRuntime::BurstDial` (Amp-clock `PostAfter`, Abort/`on_done` on `PostDeferred`); mux handlers only `PostToIo`. `AmpScheduleUntilSettled` never parks (it runs from channel callbacks).
 
 **Peer honesty (Amp / peer streams):** do not park the **general** `WorkerPool` on peer-facing waits. Prefer async IO + local deadline + hard cancel. Call-media hello/ack is async+deadline; an inbound hello waiting for its media key is parked on the media sessions' owner (the device's doorway, `LiveDoorway`, answered when the key lands / the deadline passes / shutdown — `LiveInboundHandler`), not a blocked thread. Details: [SESSION_MACHINES.md — Peer honesty rule](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/SESSION_MACHINES.md#peer-honesty-rule-stream-waits).
 
@@ -181,10 +181,10 @@ Do **not** couple relay poll cadence back to `ChatController::Update` for livene
 
 | Class | Dispatch | Examples |
 |-------|----------|----------|
-| **Pump (sole driver)** | `MeshPumpThread` | `MeshRuntime::Drive` |
-| **IO work lane** | `MeshRuntime::PostToIo` | PeerLink mutations, SM steps, dial start |
-| **Deferred teardown** | `MeshRuntime::PostDeferred` | Abort, Close, DropLink, L4 `on_done` |
-| **Timers** | `MeshRuntime::PostAfter` | punch window, channel-open deadlines |
+| **Pump (sole driver)** | `MeshPumpThread` | `AmpRuntime::Drive` |
+| **IO work lane** | `AmpRuntime::PostToIo` | PeerLink mutations, SM steps, dial start |
+| **Deferred teardown** | `AmpRuntime::PostDeferred` | Abort, Close, DropLink, L4 `on_done` |
+| **Timers** | `AmpRuntime::PostAfter` | punch window, channel-open deadlines |
 | **Off the IO strand** | The mesh's `work` / `blocking` executors (`MeshExecutors`; the app's `WorkerPool` lanes) | L4 inbound handlers, relay quote / attach, directory refresh, UPnP |
 | **Compute / HTTP** | App `WorkerPool` | Brief HTTP, LLM, Argon2, SQLite |
 

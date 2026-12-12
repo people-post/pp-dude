@@ -1,0 +1,10 @@
+<!-- A link code (the new device's offer, the main device's reply) full screen: white, the whole picture (its quiet zone
+     included) as wide as the screen's short side, only the 4 digits under it. A tap anywhere closes it; so do the back key
+     and the edge swipe. The screen's brightness is not touched. -->
+<div class="qr-full" data-model="qr_full" data-event-click="qr_full_close()">
+  <div class="qr-full-stage">
+    <svg class="qr-full-code" viewBox="0 0 100 100" data-style-width="qr_full_side" data-style-height="qr_full_side"
+         data-rml="qr_full_svg_rml"></svg>
+    <p class="qr-full-digits">{{qr_full_code}}</p>
+  </div>
+</div>

@@ -90,6 +90,9 @@ public:
     return it == drafts_.end() ? std::string() : it->second;
   }
 
+  /** No conversation keeps unsent text (the one in the composer is not counted here). */
+  bool Empty() const { return drafts_.empty(); }
+
   /** The conversation was closed or cleared: its unsent text goes with it. */
   void Forget(const std::string& key) { drafts_.erase(key); }
 

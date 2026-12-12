@@ -121,12 +121,12 @@ struct StatusbarPopoverSnapshot {
 };
 
 /** The words and slots the status bar shows for what was read. */
-StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, BriefRelayHealth brief_health,
+StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, RelayPollHealth relay_poll_health,
                                                        bool host_running, bool has_mesh_error,
                                                        mesh::ReachabilityStatus reachability, bool help_network_enabled,
                                                        const mesh::RelayRuntimeStats& load = {});
 
-StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(bool messaging_ready, BriefRelayHealth brief_health,
+StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(bool messaging_ready, RelayPollHealth relay_poll_health,
                                                        bool host_running, const std::string& last_error,
                                                        mesh::ReachabilityStatus reachability, bool has_global_ipv6,
                                                        bool dial_back_ok, bool upnp_mapped, bool help_network_enabled,

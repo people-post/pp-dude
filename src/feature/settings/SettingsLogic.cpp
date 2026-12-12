@@ -11,6 +11,8 @@
 #include "common/PbrCompat.h"
 #include "common/MeshAlias.h"
 
+#include <utility>
+
 namespace pbr {
 
 AppConfig ApplyLlmSettingsDraft(const AppConfig& base, const SettingsDraft& draft) {
@@ -94,6 +96,65 @@ std::string MissingRelayIdSetting(const AppConfig& config, const bool developer_
     return "registration.relay_id";
   }
   return {};
+}
+
+namespace {
+
+std::string TrimBlanks(const std::string& text) {
+  const size_t begin = text.find_first_not_of(" \t");
+  const size_t end = text.find_last_not_of(" \t");
+  return begin == std::string::npos ? std::string() : text.substr(begin, end - begin + 1);
+}
+
+// The field's address without its relay id (`#relay:…`).
+std::string AddressOnly(const std::string& link_text) {
+  return TrimBlanks(link_text.substr(0, link_text.find('#')));
+}
+
+} // namespace
+
+void BeginServicePrefill(SettingsUiState& state) {
+  ServicePrefillMemory memory;
+  memory.active = state.backend_env == "custom" && state.service_account_locker.empty() &&
+                  state.service_client_compat.empty() && state.service_llm_gateway.empty() &&
+                  state.service_llm_token.empty() && state.service_crash_intake.empty() &&
+                  state.service_mesh_nodes.empty() && state.service_promoted_mcp.empty();
+  memory.seen_relay = AddressOnly(state.relay_base_url);
+  memory.seen_registration = AddressOnly(state.registration_base_url);
+  state.service_prefill = std::move(memory);
+}
+
+bool ApplyServicePrefill(SettingsUiState& state) {
+  ServicePrefillMemory& memory = state.service_prefill;
+  if (!memory.active) {
+    return false;
+  }
+  struct Field {
+    ServicePrefillMemory::Slot& slot;
+    std::string& value;
+    const std::string target;
+  };
+  const std::string relay = AddressOnly(state.relay_base_url);
+  const std::string registration = AddressOnly(state.registration_base_url);
+  Field fields[] = {{memory.account_locker, state.service_account_locker, registration},
+                    {memory.client_compat, state.service_client_compat, relay},
+                    {memory.crash_intake, state.service_crash_intake, relay}};
+  const bool address_changed = relay != memory.seen_relay || registration != memory.seen_registration;
+  bool changed = false;
+  for (Field& field : fields) {
+    if (field.value != field.slot.followed) {
+      field.slot.touched = true; // typed over or cleared: theirs from now on
+    }
+    if (field.slot.touched || !address_changed || field.value == field.target) {
+      continue;
+    }
+    field.value = field.target;
+    field.slot.followed = field.target;
+    changed = true;
+  }
+  memory.seen_relay = relay;
+  memory.seen_registration = registration;
+  return changed;
 }
 
 AppConfig ApplyNetworkSettingsDraft(const AppConfig& base, const SettingsUiState& state) {

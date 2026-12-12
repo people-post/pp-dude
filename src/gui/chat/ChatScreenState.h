@@ -151,6 +151,10 @@ struct ChatScreenState {
   bool show_thread_menu = false;
   /** The "⋯" menu offers "Search" (a chat is open and messaging is ready). */
   bool show_search = false;
+  /** Wide layout only (chat_wide.rml): the top bar's "Ask AI" button shows (a chat with people, messaging ready), and
+   *  the side panel it toggles is open. */
+  bool show_ask_ai_side = false;
+  bool ask_ai_side_open = false;
   /** Search inside the open chat: the search box replaces the header, the step bar replaces the composer. */
   /** Choosing messages to forward (phones): the title bar says how many, the composer gives way to the Forward button. */
   bool forward_selecting = false;
@@ -255,6 +259,9 @@ struct ChatShellState {
   bool show_reconnect_banner = false;
   /** Rows remain beyond the window the sidebar draws (the "Loading…" line). */
   bool sessions_more = false;
+  /** The in-call row's words ("In call 02:14", SessionCallRows.h) as a scalar of its own: the clock ticks this alone,
+   *  so a second passing never dirties the list. */
+  ui::String call_row_text;
   /** An imported account's contacts have not come over yet (spinner line) / the first sync is late (plain line). */
   bool account_sync_syncing = false;
   bool account_sync_delayed = false;

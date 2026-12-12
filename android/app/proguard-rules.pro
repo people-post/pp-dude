@@ -12,6 +12,8 @@
     public boolean isActiveNetworkWifi();
     public void startNetworkMonitor();
     public void stopNetworkMonitor();
+    public void startPowerMonitor();
+    public void stopPowerMonitor();
     public static void startCameraCapture(int, int, long);
     public static java.lang.String captureScratchDir();
     public static java.lang.String secureBlobWrite(byte[], byte[], boolean);
@@ -32,4 +34,9 @@
 # Native NetworkMonitor calls back through this JNI entry point.
 -keepclassmembers class dev.pp_browser.app.PpNetworkMonitor {
     static native void nativeOnNetworkState(boolean, int, boolean, java.lang.String);
+}
+
+# Native PowerMonitor calls back through this JNI entry point.
+-keepclassmembers class dev.pp_browser.app.PpPowerMonitor {
+    static native void nativeOnLowPower(boolean);
 }

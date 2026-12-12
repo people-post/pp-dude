@@ -244,7 +244,7 @@ CallMediaFacts DemoCallMediaFacts(const DemoCallFrame& frame, const int64_t now_
   if (s.status == Status::Reconnecting) {
     facts.media_status = CallMediaStatus::Reconnecting;
   } else if (s.media_connected) {
-    facts.media_status = s.group ? CallMediaStatus::HopLive : CallMediaStatus::DirectLive;
+    facts.media_status = CallMediaStatus::Live;
   }
   facts.on_hop = s.group;
   facts.live_since_ms = s.connected_at_ms;
@@ -256,6 +256,7 @@ CallMediaFacts DemoCallMediaFacts(const DemoCallFrame& frame, const int64_t now_
       facts.peer_camera_on = member.video_enabled;
       facts.peer_on_hold = member.on_hold;
       facts.peer_video_paused = member.video_paused;
+      facts.peer_quiet = member.reconnecting; // V067
     }
   }
   return facts;

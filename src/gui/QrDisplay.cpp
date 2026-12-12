@@ -33,8 +33,8 @@ QrDisplay LinkQrDisplayFor(const bool compact, const float width_dp, const float
                            const int reserved_width_dp) {
   QrDisplay display;
   if (compact) {
-    // The page scrolls, so only its width limits the code: the margins and cap QrPhoneDisplayDp keeps.
-    display.side_dp = QrPhoneDisplayDp(width_dp, 100000.f);
+    // The page's width less 24dp, no cap; a short page takes the height rule's smaller value (QrPhoneLinkDisplayDp).
+    display.side_dp = QrPhoneLinkDisplayDp(width_dp, height_dp);
   } else {
     const int by_height = static_cast<int>(height_dp) - kLinkQrDesktopReservedHeightDp;
     const int by_width = static_cast<int>(width_dp) - reserved_width_dp;

@@ -8,8 +8,8 @@ namespace pbr {
 constexpr int64_t kRecoveryReminderRepeatMs = 7LL * 24 * 60 * 60 * 1000;
 
 struct RecoveryReminderInput {
-  /** The first-run sheets are done (never over them). */
-  bool onboarding_completed = false;
+  /** This profile's identity is registered (DEV/DESIGN-register-later.md § 5): no account, no phrase to save yet. */
+  bool registered = false;
   /** This device can show the phrase (a linked, non-admin device has none). */
   bool can_view_phrase = false;
   /** The phrase has been opened once (recovery_phrase_seen). */
@@ -22,7 +22,7 @@ struct RecoveryReminderInput {
 
 /** Shown until the phrase is opened; "Later" hides it, it returns once after 7 days, then never. */
 inline bool ShouldShowRecoveryReminder(const RecoveryReminderInput& in) {
-  if (!in.onboarding_completed || !in.can_view_phrase || in.phrase_seen) {
+  if (!in.registered || !in.can_view_phrase || in.phrase_seen) {
     return false;
   }
   if (in.dismissals <= 0) {

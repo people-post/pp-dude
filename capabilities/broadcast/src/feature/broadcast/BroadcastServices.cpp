@@ -1,6 +1,7 @@
 #include "feature/broadcast/BroadcastServices.h"
 
 #include "common/Logger.h"
+#include "core/types/ProtocolIds.h"
 
 #include <chrono>
 #include <utility>
@@ -23,30 +24,45 @@ int64_t NowMs() {
 
 } // namespace
 
+namespace {
+
+std::shared_ptr<pp::delivery::PeerPort> PortOf(pp::delivery::PeerPorts* ports, const std::string& protocol_id,
+                                               pp::amp::ChannelPolicy policy) {
+  return ports ? ports->Port(protocol_id, std::move(policy)) : nullptr;
+}
+
+} // namespace
+
 BroadcastServices::BroadcastServices(BroadcastServicesDeps deps) {
-  const auto& worker = deps.io.post_worker;
+  const auto& worker = deps.post_worker;
   if (auto secret = deps.device_secret ? deps.device_secret() : std::nullopt; secret && !deps.local_peer_id.empty()) {
     publisher_ = std::make_unique<PeerAnnouncePublisher>(deps.local_peer_id, *secret, &feed_);
   } else {
     ServicesLog().warning << "peer-announce publisher skipped (device identity unavailable)";
   }
-  announce_ = std::make_unique<AmpPeerAnnounceTransport>(*deps.links, feed_, deps.io.io_pump, worker,
-                                                         deps.publisher_key, deps.io.post_io, deps.io.post_after);
+  announce_ = std::make_unique<AmpPeerAnnounceTransport>(
+      PortOf(deps.ports, kRpcPeerAnnounceProtocolId, AmpPeerAnnounceTransport::PortPolicy()), feed_, worker,
+      deps.publisher_key);
   announce_->SetOnTipIngested([this](const PeerAnnounceTip& tip) {
     notifications_.UpsertFromTip(tip, tip.created_at_ms > 0 ? tip.created_at_ms : 0);
   });
   announce_->Start();
-  tickets_ = std::make_unique<AmpBroadcastTransport>(*deps.links, deps.io.io_pump, worker, deps.io.post_io,
-                                                     deps.io.post_after);
+  tickets_ = std::make_unique<AmpBroadcastTransport>(
+      PortOf(deps.ports, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()), worker);
   tickets_->SetPublisherKeyResolver(deps.publisher_key);
   tickets_->SetPublisherSecretResolver(deps.device_secret);
   tickets_->Start();
 }
 
 BroadcastServices::~BroadcastServices() {
-  // Remove the protocol handlers while the links are still up.
+  // Stop serving while the mesh is still up.
   tickets_.reset();
   announce_.reset();
+}
+
+void BroadcastServices::Attach(pp::delivery::PeerPorts& ports) {
+  announce_->Attach(PortOf(&ports, kRpcPeerAnnounceProtocolId, AmpPeerAnnounceTransport::PortPolicy()));
+  tickets_->Attach(PortOf(&ports, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
 }
 
 Roe<void> BroadcastServices::RequirePublisher() const {
@@ -81,19 +97,6 @@ void BroadcastServices::PublishAndPushAsync(const std::string& peer_key, const P
   announce_->PushTipAsync(peer_key, *tip, std::move(on_done));
 }
 
-Roe<PeerAnnounceTipAck> BroadcastServices::PublishAndPush(const std::string& peer_key,
-                                                          const PeerAnnouncePublisher::Draft& draft,
-                                                          const int64_t now_ms) {
-  if (auto ok = RequirePublisher(); !ok) {
-    return ok.error();
-  }
-  auto tip = publisher_->Publish(draft, now_ms);
-  if (!tip) {
-    return tip.error();
-  }
-  return announce_->PushTip(peer_key, *tip);
-}
-
 void BroadcastServices::PublishLiveChatFromOverlayAsync(const std::string& peer_key, const std::string& topic_id,
                                                         const std::string& program_id, const std::string& join_handle,
                                                         const std::string& viewer_peer_id,
@@ -108,17 +111,6 @@ void BroadcastServices::PublishLiveChatFromOverlayAsync(const std::string& peer_
     return;
   }
   PublishAndPushAsync(peer_key, *draft, now_ms, std::move(on_done));
-}
-
-Roe<PeerAnnounceTipAck> BroadcastServices::PublishLiveChatFromOverlay(
-    const std::string& peer_key, const std::string& topic_id, const std::string& program_id,
-    const std::string& join_handle, const std::string& viewer_peer_id, const AnnounceOverlayReplyBody& body,
-    const int64_t now_ms) {
-  auto draft = MakeLiveChatAnnounceDraft(topic_id, program_id, join_handle, viewer_peer_id, body);
-  if (!draft) {
-    return draft.error();
-  }
-  return PublishAndPush(peer_key, *draft, now_ms);
 }
 
 std::optional<PeerAnnounceTip> BroadcastServices::LatestTip(const std::string& peer_id, const std::string& topic_id,

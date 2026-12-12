@@ -90,7 +90,7 @@ Specs and designs are public. Plans and infrastructure details are private, as [
 | [architecture/MESH.md](architecture/MESH.md) | Mesh layer organization (Amp + PeerId) |
 | [architecture/MESH_IDENTITY.md](architecture/MESH_IDENTITY.md) | Mesh identity binding |
 | [architecture/LIBP2P_STREAMS.md](architecture/LIBP2P_STREAMS.md) | Stream framing, exchanges, size/hang handling |
-| [architecture/CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) | A/V call **code** map; product work in `projects/p2p-av-calls/` |
+| [architecture/CALLS.md](architecture/CALLS.md) | Calls in the app: the ring on screen, the call screen, the phone's call screens; decisions in [projects/call-screen](../projects/call-screen/). The call itself: pp-cpp-comms' [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) (code map) and [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/) |
 | [architecture/RMLUI_UPSTREAM.md](architecture/RMLUI_UPSTREAM.md) | In-tree RmlUi fork deltas |
 | [architecture/LIBP2P_UPSTREAM.md](architecture/LIBP2P_UPSTREAM.md) | In-tree libp2p fork deltas |
 
@@ -120,7 +120,7 @@ Shapes that peers, relay, older clients, or last year’s disk must understand. 
 | [contracts/AMP-CHANNEL.md](contracts/AMP-CHANNEL.md) | The protocols on channels: `protocol_id` map, call-media bundle (path migration, failover, `bye`), circuit tunnel requests | `protocol_id`, message `v` |
 | [contracts/L4_PROTOCOL_KINDS.md](contracts/L4_PROTOCOL_KINDS.md) | L4 conversation kinds + gate for new `protocol_id`s ([A028](../projects/adp/DECISIONS.md#a028--l4-protocol-kinds--seven-conversation-shapes) / [N030](../projects/p2p-mesh/DECISIONS.md#n030--adopt-l4-protocol-kinds-gate)) | kind taxonomy (wire ids versioned separately) |
 | [contracts/CODED_FAILURE.md](contracts/CODED_FAILURE.md) | Per-module `CodedFailure` escalation; adapter vs wrap; rollout | in-process `Err` ints (not wire) |
-| [contracts/AMP-LINK-ERRORS.md](contracts/AMP-LINK-ERRORS.md) | Stable `PeerLinkManager` / `IChatPeerLinks` link `Err` table | link/port codes only |
+| [contracts/AMP-LINK-ERRORS.md](contracts/AMP-LINK-ERRORS.md) | Stable Amp `LinkErr` / mesh `DialErr` link code table | link/port codes only |
 | [contracts/MEDIA_CHANNELS.md](contracts/MEDIA_CHANNELS.md) | Media frame `channel_id`: track kind + video level; relay QoS type; level negotiation | layout (one byte: kind / level) |
 | [contracts/DIAGNOSTICS.md](contracts/DIAGNOSTICS.md) | What may leave the device: shareable lines (`Diag`, `Metrics`), the crash record, Send run logs (test phase: the archive, the pre-filter) | `schema_version` 1; event names / keys |
 | [contracts/NODE_METRICS.md](contracts/NODE_METRICS.md) | pp-node `/metrics` (Prometheus text): series names, types, labels | series names (stable) |

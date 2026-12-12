@@ -1,4 +1,4 @@
-# This tree's capabilities above pp-cpp-core's five (base, product, people, net, node; projects/capability-repos
+# This tree's capabilities above pp-cpp-core's five (base, product, people, payment, net; projects/capability-repos
 # CR027) and pp-cpp-comms' nine modules (cmake/PpCppComms.cmake, CR030), for a build of capabilities without the app
 # (capabilities/CMakeLists.txt): what each builds on (DESIGN § Target; check_capability_edges.py holds this table to its
 # own), their order, and what such a build adds for them. The modules' table is pp-cpp-comms' own (its PpComms.cmake).

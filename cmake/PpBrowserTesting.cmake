@@ -2,22 +2,18 @@ include(GoogleTest)
 include(PpBrowserCapability) # PP_CORE_ROOT
 include(PpCoreTesting) # pp_capability_add_test
 
+# googletest is pp-cpp-third-party's (pp-specs cpp-source-layout CS020), at its pin: that library's module alone, with
+# gmock, against the shared CRT on Windows. Skipped when the build has one already (CS015).
 function(pp_browser_enable_googletest)
   if(TARGET GTest::gtest)
     return()
   endif()
-
-  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-  set(gmock_force_shared_crt ON CACHE BOOL "" FORCE)
-  set(BUILD_GMOCK ON CACHE BOOL "" FORCE)
-  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
-  set(gtest_build_tests OFF CACHE BOOL "" FORCE)
-  set(gtest_build_samples OFF CACHE BOOL "" FORCE)
-
-  add_subdirectory(
-    "${PP_CORE_ROOT}/third_party/googletest"
-    "${CMAKE_BINARY_DIR}/third_party/googletest"
-    EXCLUDE_FROM_ALL)
+  pp_pin_make_available(pp-cpp-third-party FILES_ONLY)
+  pp_pin_source_dir(pp-cpp-third-party _pp_third_party)
+  include("${_pp_third_party}/cmake/PpThirdPartyGoogletest.cmake")
+  if(NOT TARGET GTest::gtest)
+    message(FATAL_ERROR "pp-browser: no googletest (GTest::gtest) after adding pp-cpp-third-party")
+  endif()
 endfunction()
 
 function(pp_browser_register_tests)

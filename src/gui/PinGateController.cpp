@@ -10,12 +10,18 @@
 #include "gui/UserFeedback.h"
 
 #include "common/Logger.h"
+#include "common/Utilities.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace pbr {
 
 namespace {
+/** The camera has been open this long without a code: the page offers the way back. */
+constexpr std::chrono::seconds kScanLateHint{30};
+/** Part of the core's text when 24 recovery words fail their checksum (RecoveryPhrase.cpp). */
+constexpr const char* kCoreChecksumFailure = "does not check out";
 logging::Logger& GateLog() {
   static logging::Logger log = logging::getLogger("Gui.PinGate");
   return log;
@@ -32,8 +38,24 @@ PinGateActionPorts MakePinGateActionPorts(PinGateController& controller) {
   ports.on_identity_new = [gate]() { gate->OnIdentityNew(); };
   ports.on_identity_link = [gate]() { gate->OnIdentityLink(); };
   ports.on_identity_phrase = [gate]() { gate->OnIdentityPhrase(); };
+  ports.on_identity_back = [gate]() { gate->OnIdentityBack(); };
+  ports.on_fork_confirm = [gate]() { gate->OnForkConfirm(); };
   ports.on_use_saved_copy = [gate]() { gate->OnUseSavedCopy(); };
   ports.on_scan_reply = [gate]() { gate->OnScanReply(); };
+  ports.on_phrase_cell_input = [gate](const int index, const std::string& value) {
+    gate->OnPhraseCellInput(index, value);
+  };
+  ports.on_phrase_cell_enter = [gate](const int index) { gate->OnPhraseCellEnter(index); };
+  ports.on_phrase_cell_backspace = [gate](const int index) { gate->OnPhraseCellBackspace(index); };
+  ports.on_phrase_cell_blur = [gate](const int index) { gate->OnPhraseCellBlur(index); };
+  ports.on_phrase_cell_focus = [gate](const int index) { gate->OnPhraseCellFocus(index); };
+  ports.on_phrase_paste = [gate](const int index, const std::string& clipboard) {
+    gate->OnPhrasePaste(clipboard, index);
+  };
+  ports.on_link_next = [gate]() { gate->OnLinkNext(); };
+  ports.on_link_toggle_text = [gate]() { gate->OnLinkToggleText(); };
+  ports.on_link_make_new = [gate]() { gate->OnLinkMakeNew(); };
+  ports.on_open_qr = [gate]() { gate->OnOpenQr(); };
   ports.on_forgot_toggle = [gate]() { gate->OnForgotToggle(); };
   ports.on_use_pin_instead = [gate]() { gate->OnUsePinInstead(); };
   ports.on_key = [gate](const int digit) { gate->OnKey(digit); };
@@ -44,6 +66,10 @@ PinGateActionPorts MakePinGateActionPorts(PinGateController& controller) {
   ports.on_biometric = [gate]() { gate->OnBiometric(); };
   ports.on_use_pin = [gate]() { gate->OnUsePin(); };
   return ports;
+}
+
+int64_t PinGateController::LinkNowMs() const {
+  return link_now_ms_ ? link_now_ms_() : util::MonotonicNowMs();
 }
 
 void PinGateController::BindGateComplete(UnlockGateCompletePorts ports) {
@@ -70,10 +96,104 @@ void PinGateController::PullBoundPinFields() {
   pin_state_.payload_hidden = snap.payload_hidden;
 }
 
+void PinGateController::PushPhraseCells(const int focus, const int scroll) {
+  pin_state_.phrase_cells.resize(kPhraseCellCount);
+  for (int i = 0; i < kPhraseCellCount; ++i) {
+    PhraseCellView& view = pin_state_.phrase_cells[static_cast<size_t>(i)];
+    view.n = i + 1;
+    view.text = phrase_cells_.Text(i).c_str();
+    view.bad = phrase_cells_.IsBad(i);
+  }
+  pin_state_.phrase_focus = focus;
+  pin_state_.phrase_scroll = scroll;
+  ApplyPinGate();
+  DirtyPinFields();
+  pin_state_.phrase_focus = -1; // one-shot: the shell has taken it
+  pin_state_.phrase_scroll = -1;
+}
+
+void PinGateController::LeavePhrasePage() {
+  phrase_flow_ = false;
+  phrase_last_cell_ = 0;
+  phrase_restore_sent_ = false;
+  std::fill(pasted_text_.begin(), pasted_text_.end(), '\0'); // the words are secrets
+  pasted_text_.clear();
+  phrase_cells_.Clear();
+  pin_state_.phrase_cells.clear();
+}
+
+void PinGateController::OnPhraseCellInput(const int index, const std::string& value) {
+  if (!OnPhrasePage()) {
+    return;
+  }
+  phrase_last_cell_ = index;
+  const bool had_bad = phrase_cells_.IsBad(index);
+  const PhraseCells::Result result = phrase_cells_.OnInput(index, value);
+  if (result.focus < 0 && phrase_cells_.Text(index) == value && phrase_cells_.IsBad(index) == had_bad) {
+    // An ordinary keystroke: the field already says what the model says. Nothing is pushed back into it (that would
+    // disturb the caret and an input method's composition).
+    PhraseCellView& view = pin_state_.phrase_cells[static_cast<size_t>(index)];
+    view.text = phrase_cells_.Text(index).c_str();
+    return;
+  }
+  PushPhraseCells(result.focus);
+}
+
+void PinGateController::OnPhraseCellEnter(const int index) {
+  if (!OnPhrasePage()) {
+    return;
+  }
+  phrase_last_cell_ = index;
+  const PhraseCells::Result result = phrase_cells_.OnEnter(index);
+  if (result.focus >= 0) {
+    PushPhraseCells(result.focus);
+  }
+}
+
+void PinGateController::OnPhraseCellBackspace(const int index) {
+  if (!OnPhrasePage()) {
+    return;
+  }
+  phrase_last_cell_ = index;
+  const PhraseCells::Result result = phrase_cells_.OnBackspaceKey(index);
+  if (result.focus >= 0) {
+    PushPhraseCells(result.focus);
+  }
+}
+
+void PinGateController::OnPhraseCellFocus(const int index) {
+  if (OnPhrasePage() && index >= 0 && index < kPhraseCellCount) {
+    phrase_last_cell_ = index;
+  }
+}
+
+void PinGateController::OnPhraseCellBlur(const int index) {
+  if (!OnPhrasePage()) {
+    return;
+  }
+  const bool had_bad = phrase_cells_.IsBad(index);
+  phrase_cells_.OnBlur(index);
+  if (phrase_cells_.IsBad(index) != had_bad) {
+    PushPhraseCells(-1);
+  }
+}
+
+void PinGateController::OnPhrasePaste(const std::string& clipboard, const int index) {
+  if (!OnPhrasePage()) {
+    return;
+  }
+  const bool from_button = index < 0;
+  const PhraseCells::Result result = phrase_cells_.Paste(clipboard, from_button ? phrase_last_cell_ : index);
+  if (from_button && result.focus >= 0) {
+    pasted_text_ = clipboard; // so a restore that goes through can take it off the clipboard again
+  }
+  PushPhraseCells(result.focus);
+}
+
 void PinGateController::ApplyPinGate() {
   if (shell_pin_gate_.apply_pin_gate) {
     // While the camera reads the reply, the shell has no gate: the scan page (and back / Escape) are the camera's.
-    shell_pin_gate_.apply_pin_gate(scanning_ ? PinGateState{} : pin_state_);
+    shell_pin_gate_.apply_pin_gate(scanning_ || qr_full_open_ ? PinGateState{} : pin_state_);
   }
 }
 
@@ -152,6 +272,7 @@ void PinGateController::RefreshKeypad() {
 
 void PinGateController::ResetSettingsFlows() {
   ++request_;
+  CloseQrFull(); // a lock, a reset or another page: the full-screen code does not stay up
   verify_check_ = {};
   verify_on_ok_ = {};
   change_check_old_ = {};
@@ -182,6 +303,7 @@ void PinGateController::SetUnlockInProgressUi(const bool in_progress) {
 }
 
 void PinGateController::OnSubmitDeclined() {
+  link_completing_ = false; // a link the gate did not start is not under way: the code's expiry runs again
   // The gate did not start this PIN (another unlock ran): the pad takes keys again, its full entry cleared to be typed
   // anew. Settings' verify / change keep their own busy state.
   if (!pin_state_.active || !pin_state_.keypad_busy || pin_state_.verify_mode || pin_state_.change_mode ||
@@ -201,6 +323,16 @@ void PinGateController::OnSubmitDeclined() {
 }
 
 void PinGateController::ShowError(const std::string& message) {
+  if (auto_completing_ && !pin_state_.active) {
+    // The silent first-run completion failed: no PIN page (there is no PIN to type). The app says its storage is not
+    // ready and offers Retry (RetryAutoComplete); the gate keeps waiting for it.
+    auto_complete_failed_ = true;
+    GateLog().warning << "First-run completion failed";
+    if (gate_complete_.on_auto_complete_failed) {
+      gate_complete_.on_auto_complete_failed(message);
+    }
+    return;
+  }
   if (!shell_pin_gate_.apply_pin_gate) {
     return;
   }
@@ -208,6 +340,19 @@ void PinGateController::ShowError(const std::string& message) {
     ShowUnlock();
   }
   PullBoundPinFields();
+  link_completing_ = false; // the link did not complete: the page is as it was (a code due is shown as expired next)
+  phrase_restore_sent_ = false;
+  if (OnPhrasePage() && message.find(kCoreChecksumFailure) != std::string::npos) {
+    // 24 list words that do not add up: the core cannot say which one is wrong, so no cell is marked. The cells keep
+    // what was typed; the words go on the bottom pill.
+    pin_state_.error = "";
+    if (shell_pin_gate_.show_toast) {
+      shell_pin_gate_.show_toast(Tr("pin.phrase_checksum"));
+    }
+    ApplyPinGate();
+    DirtyPinFields();
+    return;
+  }
   pin_state_.error = message.c_str();
   if (pin_state_.keypad) {
     // The pad starts over: a wrong PIN clears its dots; a new PIN that could not be set is asked for again.
@@ -309,11 +454,22 @@ void PinGateController::OnUsePinInstead() {
 
 void PinGateController::Dismiss() {
   ForgetLinkOffer();
+  CloseQrFull();
+  link_completing_ = false;
+  if (scanning_) {
+    SetScanDigits(false);
+  }
   scanning_ = false;
+  auto_completing_ = false;
+  auto_complete_failed_ = false;
+  pending_fork_choice_ = ForkChoice::None;
   ResetSettingsFlows();
   pin_state_ = {};
   link_flow_ = false;
-  phrase_flow_ = false;
+  if (phrase_restore_sent_ && !pasted_text_.empty() && shell_pin_gate_.clear_clipboard_if_equals) {
+    shell_pin_gate_.clear_clipboard_if_equals(pasted_text_); // the restore went through: the words leave the clipboard
+  }
+  LeavePhrasePage();
   pending_link_default_pin_ = false;
   pending_link_pin_.clear();
   ApplyPinGate();
@@ -322,22 +478,76 @@ void PinGateController::Dismiss() {
   }
 }
 
-void PinGateController::ShowIdentityFork() {
+void PinGateController::OnIdentityForkRequested(const bool restore_requested, const bool profile_has_account_files) {
+  if (restore_requested) {
+    GateLog().info << "Identity fork: restore only";
+    ShowIdentityFork(IdentityForkMode::RestoreOnly);
+    return;
+  }
+  if (!profile_has_account_files) {
+    GateLog().info << "Identity fork: nothing here, the app opens with the default PIN";
+    AutoCompleteWithDefaultPin();
+    return;
+  }
+  GateLog().info << "Identity fork: old data without a vault";
+  ShowIdentityFork(IdentityForkMode::Leftover);
+}
+
+void PinGateController::AutoCompleteWithDefaultPin() {
+  ForgetLinkOffer();
+  CloseQrFull();
+  scanning_ = false;
+  link_flow_ = false;
+  LeavePhrasePage();
+  pending_link_default_pin_ = false;
+  pending_link_pin_.clear();
+  pending_fork_choice_ = ForkChoice::None;
+  ResetSettingsFlows();
+  const bool was_shown = pin_state_.active;
+  pin_state_ = {}; // no page: a fork that was up goes
+  auto_completing_ = true;
+  auto_complete_failed_ = false;
+  ApplyPinGate();
+  if (was_shown) {
+    Remount();
+  }
+  CompleteWithDefaultPin();
+}
+
+bool PinGateController::RetryAutoComplete() {
+  if (!auto_completing_ || !auto_complete_failed_) {
+    return false;
+  }
+  auto_complete_failed_ = false;
+  CompleteWithDefaultPin();
+  return true;
+}
+
+void PinGateController::ShowIdentityFork(const IdentityForkMode mode) {
   if (!shell_pin_gate_.apply_pin_gate) {
     return;
   }
   ForgetLinkOffer();
+  CloseQrFull();
   scanning_ = false;
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   pending_link_default_pin_ = false;
   pending_link_pin_.clear();
+  pending_fork_choice_ = ForkChoice::None;
+  auto_completing_ = false;
+  auto_complete_failed_ = false;
+  fork_mode_ = mode;
   ResetSettingsFlows();
   pin_state_ = {};
   pin_state_.active = true;
   pin_state_.identity_fork_mode = true;
+  pin_state_.fork_restore_only = mode == IdentityForkMode::RestoreOnly;
+  pin_state_.fork_leftover = mode == IdentityForkMode::Leftover;
   pin_state_.title = Tr("pin.identity_fork_title").c_str();
-  pin_state_.message = Tr("pin.identity_fork_message").c_str();
+  pin_state_.message = (mode == IdentityForkMode::RestoreOnly ? Tr("pin.identity_fork_restore_message")
+                                                              : Tr("pin.identity_fork_leftover_message"))
+                           .c_str();
   NoteChoiceShown();
   ApplyPinGate();
   if (shell_pin_gate_.remount_pin_gate) {
@@ -350,7 +560,7 @@ void PinGateController::ShowChooser() {
     return;
   }
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   ResetSettingsFlows();
   pin_state_ = {};
   pin_state_.active = true;
@@ -364,22 +574,19 @@ void PinGateController::ShowChooser() {
   }
 }
 
-void PinGateController::ShowLinkChooser() {
+void PinGateController::ShowLinkPageWithDefaultPin() {
   if (!shell_pin_gate_.apply_pin_gate) {
     return;
   }
+  // No PIN question before the page: the same state "Just continue" (OnUseDefaultPin) used to reach — this device's vault
+  // gets the app's known PIN (PinDefaults.h), the PIN is set later in Me → Security.
   link_flow_ = true;
   ResetSettingsFlows();
   pin_state_ = {};
   pin_state_.active = true;
-  pin_state_.chooser_mode = true;
-  pin_state_.title = Tr("pin.link_chooser_title").c_str();
-  pin_state_.message = (phrase_flow_ ? Tr("pin.phrase_chooser_message") : Tr("pin.link_chooser_message")).c_str();
-  NoteChoiceShown();
-  ApplyPinGate();
-  if (shell_pin_gate_.remount_pin_gate) {
-    shell_pin_gate_.remount_pin_gate();
-  }
+  pending_link_pin_ = std::string(kDefaultProfilePin);
+  pending_link_default_pin_ = true;
+  ShowLinkPaste();
 }
 
 void PinGateController::ShowUnlock() {
@@ -387,7 +594,7 @@ void PinGateController::ShowUnlock() {
     return;
   }
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   ResetSettingsFlows();
   pin_state_ = {};
   pin_state_.active = true;
@@ -443,8 +650,18 @@ void PinGateController::ShowLinkPaste() {
   pin_state_.link_payload = "";
   pin_state_.saved_copy_name = "";
   saved_copy_.clear();
+  phrase_cells_.Clear();
+  phrase_last_cell_ = 0;
+  pin_state_.phrase_cells.clear();
+  if (phrase_flow_) {
+    pin_state_.phrase_cells.resize(kPhraseCellCount);
+    for (int i = 0; i < kPhraseCellCount; ++i) {
+      pin_state_.phrase_cells[static_cast<size_t>(i)].n = i + 1;
+    }
+  }
   pin_state_.title = (phrase_flow_ ? Tr("pin.phrase_paste_title") : Tr("pin.link_paste_title")).c_str();
-  pin_state_.message = (phrase_flow_ ? Tr("pin.phrase_paste_message") : Tr("pin.link_paste_message")).c_str();
+  // Neither page has a caption: the phrase page's cells, the link page's own lines say what to do.
+  pin_state_.message = "";
   if (!phrase_flow_) {
     ShowLinkOffer();
   }
@@ -455,6 +672,10 @@ void PinGateController::ShowLinkPaste() {
 }
 
 void PinGateController::ShowLinkOffer() {
+  pin_state_.link_screen2 = false;
+  pin_state_.link_expired = false;
+  pin_state_.link_text_open = false;
+  link_completing_ = false;
   pin_state_.link_offer_qr = "";
   pin_state_.link_offer_code = "";
   pin_state_.link_offer_text = "";
@@ -473,6 +694,7 @@ void PinGateController::ShowLinkOffer() {
   pin_state_.link_offer_qr = offer->qr_svg.c_str();
   pin_state_.link_offer_code = offer->code.c_str();
   pin_state_.link_offer_text = offer->text.c_str();
+  offer_at_ms_ = LinkNowMs();
 }
 
 void PinGateController::ForgetLinkOffer() {
@@ -492,7 +714,10 @@ void PinGateController::OnScanReply() {
   }
   PullBoundPinFields();
   scanning_ = true;
+  scan_started_ = Now();
+  late_hint_shown_ = false;
   pin_state_.error = "";
+  SetScanDigits(true);
   ApplyPinGate();
   Remount();
   gate_complete_.scan_link_reply(
@@ -501,6 +726,7 @@ void PinGateController::OnScanReply() {
           return; // the gate moved on meanwhile (dismissed, back to the start)
         }
         scanning_ = false;
+        SetScanDigits(false);
         // As a paste of it (kept out of the rendered fields, B166), then Continue.
         pin_state_.link_payload = "";
         pin_state_.link_payload_full = text.c_str();
@@ -508,6 +734,7 @@ void PinGateController::OnScanReply() {
         ApplyPinGate();
         Remount();
         if (gate_complete_.complete_link_device) {
+          link_completing_ = true;
           gate_complete_.complete_link_device(pending_link_pin_, text, pending_link_default_pin_);
         }
       },
@@ -516,9 +743,155 @@ void PinGateController::OnScanReply() {
           return;
         }
         scanning_ = false;
+        SetScanDigits(false);
         ApplyPinGate();
         Remount();
       });
+}
+
+void PinGateController::SetScanDigits(const bool on) {
+  if (!gate_complete_.set_scan_digits) {
+    return;
+  }
+  const std::string code = pin_state_.link_offer_code.c_str();
+  gate_complete_.set_scan_digits(on && !code.empty() ? Tr("pin.link_digits_line", {{"code", code}}) : std::string());
+}
+
+void PinGateController::CloseQrFull() {
+  if (!qr_full_open_) {
+    return;
+  }
+  qr_full_open_ = false;
+  if (gate_complete_.close_qr_full) {
+    gate_complete_.close_qr_full();
+  }
+}
+
+bool PinGateController::ExpireIfDue() {
+  if (!LinkPageActive() || pin_state_.link_expired || link_completing_ || pin_state_.link_offer_qr.empty()) {
+    return false;
+  }
+  // The core wipes the key when its window ends (its own clock, which counts the device's sleep): the page follows both.
+  const bool core_gone = gate_complete_.link_offer_alive && !gate_complete_.link_offer_alive();
+  if (!core_gone && LinkNowMs() - offer_at_ms_ < kLinkWindowMs) {
+    return false;
+  }
+  ExpireLinkOffer();
+  return true;
+}
+
+void PinGateController::ExpireLinkOffer() {
+  CloseQrFull(); // the full-screen code goes first, so its close is not a "Back" on the page
+  if (scanning_) {
+    scanning_ = false; // before the close: the camera page's own `closed` then does nothing
+    SetScanDigits(false);
+    if (gate_complete_.close_link_scan) {
+      gate_complete_.close_link_scan();
+    }
+  }
+  ForgetLinkOffer(); // the one-time key is wiped; "Make a new one" asks for another
+  pin_state_.link_offer_qr = "";
+  pin_state_.link_offer_code = "";
+  pin_state_.link_offer_text = "";
+  pin_state_.link_payload = "";
+  pin_state_.link_payload_full = "";
+  pin_state_.payload_hidden = false;
+  pin_state_.link_screen2 = false;
+  pin_state_.link_text_open = false;
+  pin_state_.link_expired = true;
+  pin_state_.error = "";
+  ApplyPinGate();
+  Remount();
+}
+
+void PinGateController::Tick() {
+  if (!LinkPageActive() || pin_state_.link_expired) {
+    return;
+  }
+  if (ExpireIfDue()) {
+    return;
+  }
+  if (scanning_ && !late_hint_shown_ && Now() - scan_started_ >= kScanLateHint) {
+    late_hint_shown_ = true;
+    if (gate_complete_.show_scan_late_hint) {
+      gate_complete_.show_scan_late_hint(Tr("pin.link_late_hint"), Tr("common.back"), [this]() { OnScanHintBack(); });
+    }
+  }
+}
+
+void PinGateController::OnScanHintBack() {
+  if (!LinkPageActive() || !scanning_) {
+    return;
+  }
+  scanning_ = false;
+  SetScanDigits(false);
+  if (gate_complete_.close_link_scan) {
+    gate_complete_.close_link_scan();
+  }
+  if (!ExpireIfDue()) {
+    pin_state_.link_screen2 = false;
+    ApplyPinGate();
+    Remount();
+  }
+}
+
+void PinGateController::OnLinkNext() {
+  if (!LinkPageActive() || pin_state_.link_expired || pin_state_.link_screen2 || scanning_ || ExpireIfDue()) {
+    return;
+  }
+  PullBoundPinFields();
+  pin_state_.link_screen2 = true;
+  pin_state_.link_text_open = false;
+  pin_state_.error = "";
+  ApplyPinGate();
+  Remount();
+  if (pin_state_.link_can_scan && gate_complete_.link_camera_first && gate_complete_.link_camera_first()) {
+    OnScanReply(); // the camera opens at once; the paste link waits behind it
+  }
+}
+
+void PinGateController::OnLinkToggleText() {
+  if (!LinkPageActive() || pin_state_.link_screen2 || pin_state_.link_expired) {
+    return;
+  }
+  pin_state_.link_text_open = true; // the tap also copies the text (ShellHost); the helper line stays up
+  ApplyPinGate();
+  DirtyPinFields();
+}
+
+void PinGateController::OnLinkMakeNew() {
+  if (!LinkPageActive() || !pin_state_.link_expired) {
+    return;
+  }
+  pin_state_.error = "";
+  ShowLinkOffer(); // a fresh key, fresh digits, the first screen
+  ApplyPinGate();
+  Remount();
+}
+
+void PinGateController::OnOpenQr() {
+  if (!LinkPageActive() || pin_state_.link_screen2 || pin_state_.link_expired || scanning_ || qr_full_open_ ||
+      pin_state_.link_offer_qr.empty() || !gate_complete_.open_qr_full) {
+    return;
+  }
+  // The layer first: it may not open (a layout it does not fit, a call on screen), and then the gate stays as it is. The
+  // callback is told when the layer goes by any way but our own CloseQrFull: a tap, Back, a swipe, a call, a turn.
+  qr_full_open_ = true;
+  const bool opened =
+      gate_complete_.open_qr_full(pin_state_.link_offer_qr.c_str(), pin_state_.link_offer_code.c_str(), [this]() {
+        if (!qr_full_open_) {
+          return;
+        }
+        qr_full_open_ = false;
+        ApplyPinGate();
+        Remount();
+      });
+  if (!opened) {
+    qr_full_open_ = false;
+    return;
+  }
+  ApplyPinGate(); // the gate steps aside for the layer
+  Remount();
 }
 
 void PinGateController::ShowVerify(const PinVerifyPurpose purpose, PinGateCheck check, std::function<void()> on_ok) {
@@ -526,7 +899,7 @@ void PinGateController::ShowVerify(const PinVerifyPurpose purpose, PinGateCheck 
     return;
   }
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   ResetSettingsFlows();
   verify_purpose_ = purpose;
   verify_check_ = std::move(check);
@@ -560,7 +933,7 @@ void PinGateController::ShowChange(PinGateCheck check_old, PinGateChange change,
     return;
   }
   link_flow_ = false;
-  phrase_flow_ = false;
+  LeavePhrasePage();
   ResetSettingsFlows();
   change_check_old_ = std::move(check_old);
   change_submit_ = std::move(change);
@@ -588,25 +961,98 @@ bool PinGateController::ChoiceTooSoon() const {
 }
 
 void PinGateController::OnIdentityNew() {
-  if (!pin_state_.active || !pin_state_.identity_fork_mode || ChoiceTooSoon()) {
+  if (!shell_pin_gate_.apply_pin_gate) {
     return;
   }
-  ShowChooser();
+  // The restore-only fork has no "New account" (DEV/DESIGN-register-later.md § 4).
+  if (!pin_state_.active || !pin_state_.identity_fork_mode || pin_state_.fork_confirm || pin_state_.fork_restore_only ||
+      ChoiceTooSoon()) {
+    return;
+  }
+  ChooseOnFork(ForkChoice::New);
 }
 
 void PinGateController::OnIdentityLink() {
-  if (!pin_state_.active || !pin_state_.identity_fork_mode || ChoiceTooSoon()) {
+  if (!pin_state_.active || !pin_state_.identity_fork_mode || pin_state_.fork_confirm || ChoiceTooSoon()) {
     return;
   }
-  ShowLinkChooser();
+  ChooseOnFork(ForkChoice::Link);
 }
 
 void PinGateController::OnIdentityPhrase() {
-  if (!pin_state_.active || !pin_state_.identity_fork_mode || ChoiceTooSoon()) {
+  if (!pin_state_.active || !pin_state_.identity_fork_mode || pin_state_.fork_confirm || ChoiceTooSoon()) {
     return;
   }
-  phrase_flow_ = true;
-  ShowLinkChooser();
+  ChooseOnFork(ForkChoice::Phrase);
+}
+
+void PinGateController::ChooseOnFork(const ForkChoice choice) {
+  if (!pin_state_.fork_leftover) {
+    GoOnWithChoice(choice);
+    return;
+  }
+  // Old data that cannot be opened: it is cleared first, after a confirmation (a new identity never sits beside it).
+  pending_fork_choice_ = choice;
+  pin_state_.fork_confirm = true;
+  pin_state_.error = "";
+  pin_state_.message = Tr("pin.identity_fork_leftover_confirm").c_str();
+  NoteChoiceShown();
+  ApplyPinGate();
+  Remount();
+}
+
+void PinGateController::OnForkConfirm() {
+  if (!pin_state_.active || !pin_state_.identity_fork_mode || !pin_state_.fork_confirm ||
+      pending_fork_choice_ == ForkChoice::None || ChoiceTooSoon()) {
+    return;
+  }
+  const ForkChoice choice = std::exchange(pending_fork_choice_, ForkChoice::None);
+  if (gate_complete_.reset_leftover) {
+    if (auto reset = gate_complete_.reset_leftover(); !reset) {
+      GateLog().warning << "Clearing the old data failed" << " (category " << reset.error().category << ", code "
+                        << reset.error().code << ")";
+      ShowIdentityFork(IdentityForkMode::Leftover);
+      pin_state_.error = UserFeedback::UserMessage(reset.error()).c_str();
+      ApplyPinGate();
+      DirtyPinFields();
+      return;
+    }
+  }
+  if (choice == ForkChoice::New && gate_complete_.on_leftover_new_account) {
+    gate_complete_.on_leftover_new_account();
+  }
+  GoOnWithChoice(choice);
+}
+
+void PinGateController::GoOnWithChoice(const ForkChoice choice) {
+  switch (choice) {
+    case ForkChoice::New:
+      // A new account goes on with the app's default PIN (the PIN can be set later in Me → Security); nothing of an
+      // earlier link / phrase path rides along.
+      AutoCompleteWithDefaultPin();
+      return;
+    case ForkChoice::Link:
+      LeavePhrasePage();
+      ShowLinkPageWithDefaultPin();
+      return;
+    case ForkChoice::Phrase:
+      phrase_flow_ = true;
+      ShowLinkPageWithDefaultPin();
+      return;
+    case ForkChoice::None:
+      return;
+  }
+}
+
+void PinGateController::OnIdentityBack() {
+  if (!pin_state_.active || !pin_state_.identity_fork_mode || !pin_state_.fork_restore_only || ChoiceTooSoon()) {
+    return;
+  }
+  GateLog().info << "Restore fork: Back";
+  if (gate_complete_.cancel_restore) {
+    gate_complete_.cancel_restore();
+  }
+  AutoCompleteWithDefaultPin();
 }
 
 void PinGateController::OnUseSavedCopy() {
@@ -625,6 +1071,9 @@ void PinGateController::OnUseSavedCopy() {
       pin_state_.error = "";
       saved_copy_ = std::move(*text);
       pin_state_.saved_copy_name = name.c_str();
+      if (shell_pin_gate_.show_toast) {
+        shell_pin_gate_.show_toast(Tr("pin.phrase_saved_copy_selected", {{"name", name}}));
+      }
     }
     ApplyPinGate();
     DirtyPinFields();
@@ -665,6 +1114,10 @@ void PinGateController::OnUseDefaultPin() {
     ShowLinkPaste();
     return;
   }
+  CompleteWithDefaultPin();
+}
+
+void PinGateController::CompleteWithDefaultPin() {
   if (!gate_complete_.complete_with_default_pin) {
     return;
   }
@@ -686,13 +1139,39 @@ void PinGateController::OnSubmit() {
     return; // the pad has no Continue: a full PIN submits itself
   }
 
+  if (pin_state_.link_paste_mode && phrase_flow_) {
+    // The 24 cells: every empty one and every word not on the list is marked, the first is shown, nothing is sent.
+    const PhraseCells::Check check = phrase_cells_.Validate();
+    if (!check.ok) {
+      PushPhraseCells(-1, check.first_problem);
+      if (shell_pin_gate_.show_toast) {
+        shell_pin_gate_.show_toast(Tr(check.first_is_empty ? "pin.phrase_cell_missing" : "pin.phrase_cell_wrong",
+                                      {{"n", std::to_string(check.first_problem + 1)}}));
+      }
+      return;
+    }
+    pin_state_.error = "";
+    ApplyPinGate();
+    DirtyPinFields();
+    if (gate_complete_.complete_phrase_restore) {
+      std::vector<std::string> saved_copies;
+      if (!saved_copy_.empty()) {
+        saved_copies.push_back(saved_copy_);
+      }
+      // The same call as before: the words as one lower-case line, a single space between them.
+      phrase_restore_sent_ = true;
+      gate_complete_.complete_phrase_restore(pending_link_pin_, phrase_cells_.Phrase(), pending_link_default_pin_,
+                                             saved_copies);
+    }
+    return;
+  }
   if (pin_state_.link_paste_mode) {
     // B166/B167: an over-long paste is kept out of the rendered link_payload (see ShellHost::PinGatePaste); read the
     // full value from link_payload_full when it was hidden.
     const std::string payload =
         pin_state_.payload_hidden ? pin_state_.link_payload_full.c_str() : pin_state_.link_payload.c_str();
     if (payload.empty()) {
-      pin_state_.error = (phrase_flow_ ? Tr("pin.phrase_paste_empty") : Tr("pin.link_paste_empty")).c_str();
+      pin_state_.error = Tr("pin.link_paste_empty").c_str();
       ApplyPinGate();
       DirtyPinFields();
       return;
@@ -700,17 +1179,8 @@ void PinGateController::OnSubmit() {
     pin_state_.error = "";
     ApplyPinGate();
     DirtyPinFields();
-    if (phrase_flow_) {
-      if (gate_complete_.complete_phrase_restore) {
-        std::vector<std::string> saved_copies;
-        if (!saved_copy_.empty()) {
-          saved_copies.push_back(saved_copy_);
-        }
-        gate_complete_.complete_phrase_restore(pending_link_pin_, payload, pending_link_default_pin_, saved_copies);
-      }
-      return;
-    }
     if (gate_complete_.complete_link_device) {
+      link_completing_ = true;
       gate_complete_.complete_link_device(pending_link_pin_, payload, pending_link_default_pin_);
     }
     return;
@@ -988,6 +1458,33 @@ void PinGateController::OnCancel() {
   if (pin_state_.verify_mode || pin_state_.change_mode) {
     Dismiss(); // back to settings; a check still running is void
     return;
+  }
+  if (pin_state_.identity_fork_mode && pin_state_.fork_confirm) {
+    ShowIdentityFork(fork_mode_); // the confirmation's Cancel: back to the fork, nothing cleared
+    return;
+  }
+  if (pin_state_.identity_fork_mode && pin_state_.fork_restore_only) {
+    // Escape / system back on the restore-only fork is its Back (the tap guard is not this key's).
+    GateLog().info << "Restore fork: Back (key)";
+    if (gate_complete_.cancel_restore) {
+      gate_complete_.cancel_restore();
+    }
+    AutoCompleteWithDefaultPin();
+    return;
+  }
+  if (LinkPageActive() && pin_state_.link_screen2 && !pin_state_.link_expired) {
+    // Back from the reply screen: the code again, unchanged, unless it ran out meanwhile.
+    if (!ExpireIfDue()) {
+      pin_state_.link_screen2 = false;
+      pin_state_.error = "";
+      ApplyPinGate();
+      Remount();
+    }
+    return;
+  }
+  if (pin_state_.link_paste_mode && phrase_flow_) {
+    phrase_cells_.Clear(); // Back: the words typed so far go
+    pin_state_.phrase_cells.clear();
   }
   const bool cancellable =
       pin_state_.create_mode || pin_state_.chooser_mode || pin_state_.identity_fork_mode || pin_state_.link_paste_mode;

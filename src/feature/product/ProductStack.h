@@ -14,6 +14,7 @@
 #include "feature/product/SessionParticipant.h"
 #include "live/hub/LiveDevice.h"
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -50,7 +51,14 @@ namespace pbr {
  */
 class ProductStack : private HubLifecycleListener {
 public:
-  ProductStack();
+  /**
+   * The state LAN (mDNS) discovery's gate starts in. The app starts it Closed (its first multicast use raises the iOS
+   * local-network alert: it opens only for a registered account whose user turned the switch on). A tool that does not
+   * run the app's account flow (the transport lab's probe, a test of discovery itself) starts it Open: a discovery
+   * request runs at once, as it always did. Said by every caller, so none inherits one by accident.
+   */
+  enum class LanDiscoveryStart { Closed, Open };
+  explicit ProductStack(LanDiscoveryStart lan_discovery);
   /**
    * Closes the profile (messaging shut down while the participants are still alive), then messaging forgets the
    * session (its listener cleared) and the session its participants, before any of them goes.
@@ -134,10 +142,31 @@ public:
    * borrow of it (what its reach reads, the prefetch, the ephemeral listen).
    */
   SessionMesh& MeshPart() { return session_mesh_; }
+  /**
+   * DEV/DESIGN-register-later.md: the network an account needs runs only for a registered identity — the mesh
+   * (SessionMesh::SetMeshAllowed) and the relay inbox polls (the orchestrator's HoldInboxSync). False holds both; true
+   * releases both (a held mesh comes up once). Before messaging-ready, and again when an account is made. Any thread.
+   */
+  void ApplyAccountNetworkGates(bool registered);
+  /** What ApplyAccountNetworkGates last told the inbox polls (true: held). */
+  bool InboxHeldForAccount() const { return inbox_held_for_account_.load(); }
+  /**
+   * The user's "connect directly on the same Wi-Fi" switch (a profile preference, off unless the user turned it on).
+   * LAN (mDNS) discovery runs only while it is on AND the account is registered (ApplyAccountNetworkGates): its first
+   * multicast use raises the system's local-network alert, so nothing starts it on its own. Both are combined by the
+   * mesh's gate under one mutex (any thread, any order). Any thread.
+   */
+  void SetLanDiscoveryEnabled(bool enabled);
   BroadcastParticipant& Broadcast() { return broadcast_; }
 
   /** Let the facade answer call questions about threads. */
   void BindFacade(ConversationsFacade& facade);
+  /**
+   * The agent's entry points for the message router. The hub drops them at every Shutdown (a profile or chat reset
+   * closes and opens the profile again), so the stack keeps them and binds them again after each OpenProfile: a send
+   * into the AI thread after a reset must not fail "Agent not bound". Empty ports unbind (and are kept empty).
+   */
+  void BindAgentInbound(AgentInboundPorts ports);
   /** The people picker's ports, call participants included. */
   MessagingPeoplePickerPorts PeoplePickerPorts();
 
@@ -185,10 +214,14 @@ private:
   BriefLlmTokenRenewal brief_llm_token_{runtimes_.relays};
   ProductMesh mesh_;
   SessionMesh session_mesh_;
+  std::atomic<bool> inbox_held_for_account_{false};
+  /** Puts `inbox_held_for_account_` on the live delivery host, if there is one. */
+  void ApplyInboxHold();
   /** The registered participants (non-owning), in registration order: calls, broadcast, then any added later. */
   mutable std::mutex participants_mu_;
   std::vector<SessionParticipant*> participants_;
   std::unique_ptr<ConversationsHub> hub_;
+  AgentInboundPorts agent_inbound_; // bound again after every OpenProfile
   /**
    * This device's live side (live-sessions S3, LS006: the media seat, the pair doorway, the mesh's relay view): one per
    * device, lent to the participants that run live sessions (calls; broadcast in S6). Before them: it outlives them.

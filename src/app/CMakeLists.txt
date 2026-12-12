@@ -1,8 +1,8 @@
 if(PP_HEADLESS)
   pp_configure_status("Headless configure complete (pp-node only)")
   if(NOT PP_IS_MOBILE)
-    # pp-node's own folder (CR028), built where it always was (build/src/app/node).
-    add_subdirectory(${PP_NODE_DIR}/src/app ${CMAKE_BINARY_DIR}/src/app/node)
+    # pp-node's own folder (CR028), built where it always was (build/src/app/node; cmake/PpNode.cmake).
+    pp_add_node_app()
   endif()
   return()
 endif()
@@ -10,6 +10,7 @@ endif()
 set(PP_BROWSER_APP_SOURCES
   main.cpp
   Application.cpp
+  BackgroundRefreshRun.cpp
   Bootstrap.cpp
   CrashReportUpload.cpp
   ConfigApplyBridge.cpp
@@ -35,12 +36,9 @@ else()
 endif()
 pp_browser_apply_warnings(${PP_APP_TARGET})
 
+# The packaged / source-tree asset paths are pp-cpp-core's (pp_core_platform's PP_PACKAGED_BUILD / PP_ASSETS_DIR): the
+# app's own sources read neither.
 set(_pp_browser_compile_defs UI_STATIC_LIB)
-if(PP_PACKAGED_BUILD OR PP_IS_MOBILE)
-  list(APPEND _pp_browser_compile_defs PP_BROWSER_PACKAGED_BUILD=1)
-elseif(NOT PP_IS_MOBILE)
-  list(APPEND _pp_browser_compile_defs PP_BROWSER_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")
-endif()
 
 if(NOT "${PP_DEV_MASCOT_DATE}" STREQUAL "")
   list(APPEND _pp_browser_compile_defs PP_DEV_MASCOT_DATE="${PP_DEV_MASCOT_DATE}") # test builds only (CMakeLists.txt)
@@ -106,14 +104,14 @@ target_link_libraries(${PP_APP_TARGET} PRIVATE
   Threads::Threads
 )
 
-option(PPBROWSER_ENABLE_DEBUGGER "Link RmlUi debugger" ${PPBROWSER_ENABLE_DEBUGGER_DEFAULT})
+option(PP_ENABLE_DEBUGGER "Link RmlUi debugger" ${PP_ENABLE_DEBUGGER_DEFAULT})
 option(PPBROWSER_LOCAL_LLM "Enable local LLM backend (not implemented)" OFF)
 if(PPBROWSER_LOCAL_LLM)
   message(STATUS "PPBROWSER_LOCAL_LLM requested; implementation deferred")
 endif()
-if(PPBROWSER_ENABLE_DEBUGGER)
+if(PP_ENABLE_DEBUGGER)
   target_link_libraries(${PP_APP_TARGET} PRIVATE ui::debugger)
-  target_compile_definitions(${PP_APP_TARGET} PRIVATE PPBROWSER_ENABLE_DEBUGGER=1)
+  target_compile_definitions(${PP_APP_TARGET} PRIVATE PP_ENABLE_DEBUGGER=1)
 endif()
 
 if(NOT PP_IS_MOBILE)
@@ -129,7 +127,7 @@ if(NOT PP_IS_MOBILE)
             PATTERN "demo" EXCLUDE)
   else()
     install(TARGETS ${PP_APP_TARGET} RUNTIME DESTINATION bin)
-    install(DIRECTORY ${CMAKE_SOURCE_DIR}/assets/ DESTINATION share/pp-browser/assets
+    install(DIRECTORY ${CMAKE_SOURCE_DIR}/assets/ DESTINATION share/${PP_APP_DIR_NAME}/assets
             PATTERN "demo" EXCLUDE)
   endif()
 
@@ -147,8 +145,12 @@ if(ANDROID AND NOT TARGET ${PP_BROWSER_DIST_NAME})
   add_library(${PP_BROWSER_DIST_NAME} ALIAS main)
 endif()
 
+# The app layer's portable logic (BackgroundRefreshRun) on the Mac and in CI.
+pp_add_test_subdirectory(tests)
+
 if(NOT PP_IS_MOBILE)
-  # pp-node's own folder (CR028), built where it always was (build/src/app/node); the app's probes beside it.
-  add_subdirectory(${PP_NODE_DIR}/src/app ${CMAKE_BINARY_DIR}/src/app/node)
+  # pp-node's own folder (CR028), built where it always was (build/src/app/node; cmake/PpNode.cmake); the app's
+  # probes beside it.
+  pp_add_node_app()
   add_subdirectory(probes)
 endif()

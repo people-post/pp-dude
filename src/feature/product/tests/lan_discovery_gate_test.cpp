@@ -58,6 +58,20 @@ TEST(LanDiscoveryGateTest, AnAccountAlreadySetUpStartsAtOnceAsBefore) {
   EXPECT_EQ(r.log.size(), 2u);
 }
 
+TEST(LanDiscoveryGateTest, ClosingARunningOneStopsItAndOpeningAgainStartsItAgain) {
+  Recorder r;
+  r.gate.SetAllowed(true);
+  r.Request();
+  r.gate.Advertise("peer", 4000);
+  r.gate.SetAllowed(false); // the user's switch goes off
+  EXPECT_EQ(r.log, (std::vector<std::string>{"start", "advertise peer:4000", "stop"}));
+  EXPECT_FALSE(r.gate.Started());
+  r.gate.SetAllowed(false);
+  EXPECT_EQ(r.log.size(), 3u) << "no second stop";
+  r.gate.SetAllowed(true); // and on again: the kept request and advertisement run
+  EXPECT_EQ(r.log, (std::vector<std::string>{"start", "advertise peer:4000", "stop", "start", "advertise peer:4000"}));
+}
+
 TEST(LanDiscoveryGateTest, AnOpenGateFromTheStartNeedsNoWord) {
   Recorder r; // default: open (a node, a probe, the tests)
   r.Request();
@@ -152,6 +166,52 @@ TEST(LanDiscoveryGateTest, AnotherThreadIsNotBlockedWhileTheStartWaitsOnTheAlert
   starter.join();
   EXPECT_EQ(stopped.load(), 1);
   EXPECT_EQ(advertised.load(), 0) << "cancelled: the advertisement is dropped";
+}
+
+// The app's two inputs (account registered, user's switch) combine under the gate's one mutex.
+TEST(LanDiscoveryGateTest, TheTwoInputsOpenItOnlyTogether) {
+  Recorder r;
+  r.gate.SetAllowed(false);
+  r.Request();
+  r.gate.SetUserEnabled(true);
+  EXPECT_FALSE(r.gate.Allowed()) << "switch on, no account";
+  EXPECT_TRUE(r.log.empty());
+  r.gate.SetAccountRegistered(true);
+  EXPECT_TRUE(r.gate.Allowed());
+  EXPECT_EQ(r.log, (std::vector<std::string>{"start"}));
+  r.gate.SetUserEnabled(false);
+  EXPECT_FALSE(r.gate.Allowed());
+  EXPECT_EQ(r.log.back(), "stop");
+  r.gate.SetUserEnabled(true);
+  r.gate.SetAccountRegistered(false);
+  EXPECT_FALSE(r.gate.Allowed());
+}
+
+TEST(LanDiscoveryGateTest, TwoThreadsNeverLeaveItDisagreeingWithTheLastValues) {
+  for (int round = 0; round < 200; ++round) {
+    LanDiscoveryGate gate{{}};
+    std::atomic<bool> go{false};
+    std::thread account([&]() {
+      while (!go.load()) {
+      }
+      for (int i = 0; i < 50; ++i) {
+        gate.SetAccountRegistered(i % 2 == 0);
+      }
+      gate.SetAccountRegistered(true); // its last word
+    });
+    std::thread user([&]() {
+      while (!go.load()) {
+      }
+      for (int i = 0; i < 50; ++i) {
+        gate.SetUserEnabled(i % 2 == 1);
+      }
+      gate.SetUserEnabled(round % 2 == 0); // its last word
+    });
+    go.store(true);
+    account.join();
+    user.join();
+    EXPECT_EQ(gate.Allowed(), round % 2 == 0) << "registered && switch";
+  }
 }
 
 } // namespace pbr

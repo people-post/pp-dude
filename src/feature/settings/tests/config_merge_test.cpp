@@ -2,6 +2,7 @@
 #include "foundation/data/LlmPreset.h"
 #include "feature/settings/SettingsLogic.h"
 #include "feature/settings/SettingsUiState.h"
+#include "core/base/testing/ScopedEnv.h"
 
 #include <gtest/gtest.h>
 #include <filesystem>
@@ -11,31 +12,14 @@
 
 namespace {
 
+/** PP_ORIGIN set to `value` (nullptr: unset) for the scope; its former name PP_BROWSER_ORIGIN, still read, unset. */
 class ScopedOrigin {
 public:
-  explicit ScopedOrigin(const char* value) {
-    if (const char* old = std::getenv("PP_BROWSER_ORIGIN")) {
-      had_ = true;
-      old_ = old;
-    }
-    set(value);
-  }
-  ~ScopedOrigin() { set(had_ ? old_.c_str() : nullptr); }
+  explicit ScopedOrigin(const char* value) : origin_("PP_ORIGIN", value) {}
 
 private:
-  static void set(const char* value) {
-#ifdef _WIN32
-    _putenv_s("PP_BROWSER_ORIGIN", value ? value : "");
-#else
-    if (value) {
-      setenv("PP_BROWSER_ORIGIN", value, 1);
-    } else {
-      unsetenv("PP_BROWSER_ORIGIN");
-    }
-#endif
-  }
-  bool had_ = false;
-  std::string old_;
+  pp::core::test::ScopedEnv old_origin_{"PP_BROWSER_ORIGIN", nullptr};
+  pp::core::test::ScopedEnv origin_;
 };
 
 constexpr const char* kOrigin = "https://backend.example.test";
@@ -281,4 +265,117 @@ TEST(ConfigMergeTest, TheCustomPageWritesTheWholeTableEmptyIsAbsent) {
   base.backend.env = "prod";
   EXPECT_TRUE(pbr::ApplyNetworkSettingsDraft(base, prod).backend.services.account_locker_url.empty())
       << "a built-in backend's page leaves the custom table alone";
+}
+
+// #769: a new custom backend's service fields follow its own addresses, as scripts/test/pp_app_lab.py
+// lab_relay_services places them (MR006): the account locker at the registration URL, client compat and crash intake at
+// the relay URL; the LLM gateway and token are never filled.
+namespace {
+pbr::SettingsUiState NewCustomPage() {
+  pbr::SettingsUiState state;
+  state.backend_env = "custom";
+  pbr::BeginServicePrefill(state);
+  return state;
+}
+} // namespace
+
+TEST(ServicePrefillTest, BothAddressesFillTheThreeFieldsAndNeverTheLlmOnes) {
+  pbr::SettingsUiState state = NewCustomPage();
+  state.relay_base_url = "https://relay.example.test/api/relay#relay:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
+  state.registration_base_url = "https://accounts.example.test/api/relay";
+  EXPECT_TRUE(pbr::ApplyServicePrefill(state));
+  EXPECT_EQ(state.service_account_locker, "https://accounts.example.test/api/relay");
+  EXPECT_EQ(state.service_client_compat, "https://relay.example.test/api/relay") << "no relay id";
+  EXPECT_EQ(state.service_crash_intake, "https://relay.example.test/api/relay");
+  EXPECT_TRUE(state.service_llm_gateway.empty());
+  EXPECT_TRUE(state.service_llm_token.empty());
+  EXPECT_TRUE(state.service_mesh_nodes.empty());
+  EXPECT_TRUE(state.service_promoted_mcp.empty());
+  const pbr::AppConfig saved = pbr::ApplyNetworkSettingsDraft(pbr::Config::DefaultAppConfig(), state);
+  EXPECT_EQ(saved.backend.services.account_locker_url, "https://accounts.example.test/api/relay");
+  EXPECT_EQ(saved.backend.services.client_compat_url, "https://relay.example.test/api/relay");
+  EXPECT_TRUE(saved.backend.services.llm_gateway_url.empty());
+  EXPECT_TRUE(saved.backend.services.llm_token_url.empty());
+}
+
+TEST(ServicePrefillTest, OnlyTheRegistrationAddressFillsOnlyTheLocker) {
+  pbr::SettingsUiState state = NewCustomPage();
+  state.registration_base_url = " https://accounts.example.test/api/relay ";
+  EXPECT_TRUE(pbr::ApplyServicePrefill(state));
+  EXPECT_EQ(state.service_account_locker, "https://accounts.example.test/api/relay") << "trimmed";
+  EXPECT_TRUE(state.service_client_compat.empty());
+  EXPECT_TRUE(state.service_crash_intake.empty());
+}
+
+TEST(ServicePrefillTest, AClearedFieldStaysClearedWhateverIsEditedAfter) {
+  pbr::SettingsUiState state = NewCustomPage();
+  state.relay_base_url = "https://relay.example.test/api/relay";
+  state.registration_base_url = "https://relay.example.test/api/relay";
+  pbr::ApplyServicePrefill(state);
+  state.service_crash_intake.clear(); // the person cleared it
+  EXPECT_FALSE(pbr::ApplyServicePrefill(state));
+  EXPECT_TRUE(state.service_crash_intake.empty());
+  state.relay_base_url = "https://other.example.test/api/relay";
+  pbr::ApplyServicePrefill(state);
+  EXPECT_TRUE(state.service_crash_intake.empty()) << "still theirs after the relay address changed";
+  EXPECT_EQ(state.service_client_compat, "https://other.example.test/api/relay") << "the untouched one follows";
+}
+
+TEST(ServicePrefillTest, AnEditedFieldStaysAndTheOthersFollowAChangedRelayAddress) {
+  pbr::SettingsUiState state = NewCustomPage();
+  state.relay_base_url = "https://relay.example.test/api/relay";
+  state.registration_base_url = "https://accounts.example.test/api/relay";
+  pbr::ApplyServicePrefill(state);
+  state.service_client_compat = "https://compat.example.test/v1"; // typed over
+  state.relay_base_url = "https://relay2.example.test/api/relay";
+  EXPECT_TRUE(pbr::ApplyServicePrefill(state));
+  EXPECT_EQ(state.service_client_compat, "https://compat.example.test/v1");
+  EXPECT_EQ(state.service_crash_intake, "https://relay2.example.test/api/relay");
+  EXPECT_EQ(state.service_account_locker, "https://accounts.example.test/api/relay") << "its address did not change";
+}
+
+TEST(ServicePrefillTest, AFieldTypedBeforeAnyAddressIsTheirsToo) {
+  pbr::SettingsUiState state = NewCustomPage();
+  state.service_account_locker = "https://locker.example.test/api/relay";
+  state.registration_base_url = "https://accounts.example.test/api/relay";
+  pbr::ApplyServicePrefill(state);
+  EXPECT_EQ(state.service_account_locker, "https://locker.example.test/api/relay");
+}
+
+TEST(ServicePrefillTest, AnExistingBackendOpenedAndSavedWithoutEditsKeepsItsTableByteForByte) {
+  // A saved custom backend, with a table or without: opening the page and an unrelated field change fill nothing.
+  for (const bool with_table : {true, false}) {
+    pbr::AppConfig base = pbr::Config::DefaultAppConfig();
+    base.backend.env = "custom";
+    base.relay.base_url = "https://relay.example.test/api/relay";
+    base.registration.base_url = "https://accounts.example.test/api/relay";
+    if (with_table) {
+      base.backend.services.account_locker_url = "https://locker.example.test/api/relay";
+      base.backend.services.llm_gateway_url = "https://llm.example.test/api/llm/v1";
+    }
+    pbr::SettingsUiState state;
+    state.backend_env = "custom";
+    state.relay_base_url = pbr::EndpointLinkText(base.relay);
+    state.directory_base_url = base.directory.base_url;
+    state.registration_base_url = pbr::EndpointLinkText(base.registration);
+    state.service_account_locker = base.backend.services.account_locker_url;
+    state.service_llm_gateway = base.backend.services.llm_gateway_url;
+    pbr::BeginServicePrefill(state);
+    EXPECT_EQ(state.service_prefill.active, !with_table) << "a table that names anything is never filled over";
+    EXPECT_FALSE(pbr::ApplyServicePrefill(state)) << "no address changed";
+    const pbr::AppConfig out = pbr::ApplyNetworkSettingsDraft(base, state);
+    EXPECT_EQ(out.backend.services.account_locker_url, base.backend.services.account_locker_url);
+    EXPECT_EQ(out.backend.services.client_compat_url, base.backend.services.client_compat_url);
+    EXPECT_EQ(out.backend.services.crash_intake_url, base.backend.services.crash_intake_url);
+    EXPECT_EQ(out.backend.services.llm_gateway_url, base.backend.services.llm_gateway_url);
+  }
+}
+
+TEST(ServicePrefillTest, ABuiltInBackendPageIsNeverFilled) {
+  pbr::SettingsUiState state;
+  state.backend_env = "prod";
+  pbr::BeginServicePrefill(state);
+  state.relay_base_url = "https://relay.example.test/api/relay";
+  EXPECT_FALSE(pbr::ApplyServicePrefill(state));
+  EXPECT_TRUE(state.service_client_compat.empty());
 }

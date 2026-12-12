@@ -9,6 +9,7 @@
 #include <condition_variable>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 namespace pbr {
 namespace {
@@ -28,6 +29,48 @@ VideoFrameRgba QrFrame(const char* text) {
   }
   return frame;
 }
+// The link codes at error correction L: the offer's 1202 bytes (version 25) and the longest reply's 1365 (version 26) are
+// read back, byte for byte, by the scanner's decoder (quirc reads any level).
+VideoFrameRgba BinaryQrFrame(const std::vector<uint8_t>& bytes, int* version) {
+  const auto qr = qrcodegen::QrCode::encodeBinary(bytes, qrcodegen::QrCode::Ecc::LOW);
+  *version = qr.getVersion();
+  const int scale = 4;
+  VideoFrameRgba frame;
+  frame.width = frame.height = (qr.getSize() + 8) * scale;
+  frame.rgba.assign(static_cast<size_t>(frame.width * frame.height * 4), 255);
+  for (int y = 0; y < frame.height; ++y) {
+    for (int x = 0; x < frame.width; ++x) {
+      if (qr.getModule(x / scale - 4, y / scale - 4)) {
+        const size_t i = static_cast<size_t>((y * frame.width + x) * 4);
+        frame.rgba[i] = frame.rgba[i + 1] = frame.rgba[i + 2] = 0;
+      }
+    }
+  }
+  return frame;
+}
+
+TEST(LinkQrAtLowTest, TheOfferAndTheLongestReplyDecodeBackToTheSameBytes) {
+  struct Case {
+    size_t size;
+    int version;
+  };
+  for (const Case c : {Case{1202, 25}, Case{1197, 25}, Case{1365, 26}}) {
+    std::vector<uint8_t> bytes(c.size);
+    uint32_t state = 12345u; // a fixed sequence: every byte value, a zero among them
+    for (uint8_t& b : bytes) {
+      state = state * 1664525u + 1013904223u;
+      b = static_cast<uint8_t>(state >> 24);
+    }
+    bytes.front() = 0x01;
+    int version = 0;
+    const VideoFrameRgba frame = BinaryQrFrame(bytes, &version);
+    EXPECT_EQ(version, c.version) << c.size << " bytes";
+    const auto decoded = DecodeQr(frame, 4096);
+    ASSERT_TRUE(decoded.has_value()) << c.size << " bytes";
+    EXPECT_EQ(*decoded, std::string(bytes.begin(), bytes.end())) << c.size << " bytes";
+  }
+}
+
 struct FakeState {
   bool has_camera = true; // what the fake OS lists
   std::mutex mutex;

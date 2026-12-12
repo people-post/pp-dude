@@ -141,6 +141,14 @@ public:
    * transcript's sender avatars, the chat header, the chats list, Home's widgets and an open group info sheet.
    */
   void OnPeerIconsChanged();
+  /**
+   * The call chrome changed which chat a ring or a call belongs to, or ticked its clock, or the layout changed (wired
+   * from ShellHost::SetOnCallRowsChanged): the Chats list rows of those chats are marked again, the others untouched.
+   * The clock rewrites one text and dirties only it.
+   */
+  void OnCallRowsChanged();
+  /** The call's clock ticked (ShellHost::SetOnCallClockChanged): the call row's one text, no walk of the rows. */
+  void OnCallClockChanged();
   /** An imported account's first sync is running / late (AccountSyncState): the empty Chats list shows it. */
   void SetAccountSync(bool syncing, bool delayed);
 
@@ -233,6 +241,10 @@ public:
   /** The Chats page card "save your recovery phrase" (RecoveryReminder.h); "Later" counts toward its one repeat. */
   bool RecoveryReminderShows();
   void OnRecoveryReminderLater();
+  /** The account state (AccountGate): the recovery-phrase card shows only for a registered identity. */
+  void SetAccountRegistered(bool registered);
+  /** Unsent work only this session holds (the composer's text, another chat's draft, a picture waiting). */
+  bool HasUnsentWork() const;
   /**
    * The Chats page card "a new version is available" (UpdateCard.h), under the recovery card: Update opens the link
    * (when there is a usable one), "Later" hides it on the recovery card's rhythm. RefreshUpdateCard draws it anew
@@ -915,6 +927,7 @@ private:
   bool AskAiPanelShows(const std::string& thread_id) const override { return ask_ai_.Shows(thread_id); }
   // The ask-AI panel's side of the screen (AskAiPanelHost).
   bool AskAiCompact() const override;
+  bool AskAiSideAvailable() const override;
   void AskAiOpenEmoji(std::function<void(const std::string& emoji)> insert) override;
   std::string AskAiSharedThread(bool create) override;
   std::string AskAiNewThread() override;
@@ -1189,6 +1202,16 @@ private:
   std::unique_ptr<ForwardPreviewFiles> forward_preview_files_;
   /** The ask-AI half sheet over any page (DEV/PLAN-ui-batch5-ask-ai.md 5a). */
   AskAiPanel ask_ai_{*this, agent_};
+  /** The wide layout's side panel (AskAiEntry::Side) stands in for a layer id: >= 0 while it is open. */
+  static constexpr int kAskSideLayerId = 1 << 30;
+  int ask_side_layer_ = -1;
+  /** The close in progress is the user's (the top bar button), not a layout switch, a chat move or "Open in AI chat". */
+  bool ask_side_user_close_ = false;
+  std::function<void()> ask_side_on_closed_;
+  void ToggleAskAiSide();
+  /** The top bar's "Ask AI" button (wide layout) and closing the panel when the chat becomes an AI chat. */
+  void SyncAskAiSide();
+  void OnAskSideChanged(bool open);
   std::function<Roe<std::string>()> ensure_support_;
   std::function<void(const std::string& section_id)> open_settings_section_;
   std::function<void(const std::string& text, const std::optional<NameWords>& words)> set_drop_hint_;
@@ -1281,6 +1304,7 @@ private:
   SessionListWindow session_window_;             // how many rows of the chats list the sidebar draws
   SessionListWindow ai_session_window_;       // how many AI conversations the drawer (or the desktop's AI list) draws
   ThreadDrafts drafts_;                       // unsent text per conversation; the composer widget is shared
+  bool account_registered_ = false;           // AccountGate's state (SetAccountRegistered)
   std::map<std::string, std::string> quotes_; // a quote being replied to, per conversation, while another is shown
   void StashComposerExtras(const std::string& key);
   void RestoreComposerExtras(const std::string& key);

@@ -160,6 +160,9 @@ Roe<BootstrapResult> Bootstrap::Run(const BootstrapOptions& options, ProductStac
     return initialized.error();
   }
 
+  // DEV/DESIGN-register-later.md: a profile whose setup never finished has no registered identity, so it joins no mesh
+  // and fetches no mesh directory until it registers (messaging-ready decides again from the identity itself).
+  product.MeshPart().SetMeshAllowed(profile_prefs->onboarding_completed);
   if (auto hub = [&]() -> Roe<void> {
         StartupPhase phase("Bootstrap::ConversationsHub::Initialize");
         HubSettings settings = HubSettingsFrom(*config, *profile_prefs);

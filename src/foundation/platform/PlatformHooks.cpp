@@ -25,9 +25,7 @@ namespace pbr {
 
 namespace {
 
-#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
 SdlAssetFileInterface* g_packaged_file_interface = nullptr;
-#endif
 
 // Construct Module-backed notifiers lazily inside Register(). A namespace-scope
 // global runs during dynamic init and can call logging::getLogger before the
@@ -88,16 +86,14 @@ void PlatformHooks::Register() {
     LinkIosApnsAppDelegate();
 #endif
   } else {
+    static SdlAssetFileInterface file_interface;
+    g_packaged_file_interface = &file_interface;
     ILocalNotifier::SetInstance(&DesktopNotifier());
   }
 }
 
 ui::FileInterface* PlatformHooks::PackagedFileInterface() {
-#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
   return g_packaged_file_interface;
-#else
-  return nullptr;
-#endif
 }
 
 } // namespace pbr

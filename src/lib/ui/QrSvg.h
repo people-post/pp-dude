@@ -20,6 +20,14 @@ inline constexpr int kQrPhoneMinDp = 200;
 /** Height, in dp, the sheet keeps for everything but the code (header, name, hint, two buttons, paddings, safe area). */
 inline constexpr int kQrPhoneReservedHeightDp = 400;
 
+/**
+ * The link codes (the new device's offer, the main device's reply) on a phone: the whole picture, quiet zone included, is
+ * the page's width less 12dp each side; no 340dp cap. Tall enough pages show it at that width; a short one takes the smaller
+ * of that and what QrPhoneDisplayDp's height rule leaves (never under 200dp).
+ */
+inline constexpr int kQrLinkPhoneMarginsDp = 24;
+int QrPhoneLinkDisplayDp(float page_width_dp, float page_height_dp);
+
 /** How the code for a text is built: its version (1..40), modules per side (without the quiet zone) and text bytes. */
 struct QrShape {
   int version = 0;
@@ -40,7 +48,7 @@ int QrPhoneDisplayDp(float page_width_dp, float page_height_dp);
 Roe<std::string> QrSvgContent(const std::string& text, QrShape* shape = nullptr);
 
 /**
- * A QR code of binary `bytes` (byte mode, error correction M, with its quiet zone) as the same SVG content: the link
+ * A QR code of binary `bytes` (byte mode, error correction L, with its quiet zone) as the same SVG content: the link
  * handshake's offer and reply (foundation/crypto/LinkHandshake.h), which no text form would fit as well.
  */
 Roe<std::string> QrSvgContentBinary(std::span<const uint8_t> bytes, QrShape* shape = nullptr);

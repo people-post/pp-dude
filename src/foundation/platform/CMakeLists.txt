@@ -23,12 +23,14 @@ set(_pp_platform_gui_sources
   DesktopLocalNotifier.cpp
   desktop/LocalNotifierActivation.cpp
   ILocalNotifier.cpp
+  InboxArrivals.cpp
   IncomingLink.cpp
   IosAssetLocator.cpp
   IosPathProvider.cpp
   MobileWindowSizing.cpp
   NetworkConnectivity.cpp
   NetworkMonitor.cpp
+  PowerMonitor.cpp
   PlatformEarlyInit.cpp
   PlatformLifecycleEvents.cpp
   ScreenAwake.cpp
@@ -116,6 +118,7 @@ if(PP_DESKTOP_OS STREQUAL "WIN32")
     desktop/LocalNotifier_Win32.cpp
     desktop/WindowCorners_Win32.cpp
     NetworkMonitor_Win32.cpp
+    PowerMonitor_Default.cpp
     VideoPosterExtractor_Win32.cpp
     ImageThumbnail_Default.cpp
     PlatformShare_Default.cpp
@@ -126,9 +129,11 @@ if(PP_DESKTOP_OS STREQUAL "WIN32")
     CameraCapture_Default.cpp
     PlatformOpenFile.cpp
     PlatformNotificationSettings_Default.cpp
+    LocalNetworkAccess_Default.cpp
     PlatformAppBadge_Default.cpp
     DeviceScreenState_Default.cpp
     DeviceRinger_Default.cpp
+    OneShotSound_Default.cpp
     ProximityScreenOff_Default.cpp
     PlatformScreenBrightness_Default.cpp
   )
@@ -148,20 +153,21 @@ elseif(PP_DESKTOP_OS STREQUAL "DARWIN")
     desktop/WindowChrome_Darwin.mm
     desktop/WindowCorners_Default.cpp
     NetworkMonitor_Darwin.mm
+    PowerMonitor_Darwin.mm
     ImageThumbnail_Darwin.mm
   )
   if(NOT PP_IS_IOS)
     list(APPEND _pp_platform_gui_sources VideoPosterExtractor_Darwin.mm PlatformShare_Darwin.mm
          PlatformShareImage_Darwin.mm PlatformShareFile_Default.cpp
          NativeFileDialog_Default.cpp ClipboardFiles_Darwin.mm CameraCapture_Default.cpp PlatformOpenFile.cpp
-         PlatformNotificationSettings_Default.cpp PlatformAppBadge_Darwin.mm DeviceScreenState_Default.cpp
-         DeviceRinger_Default.cpp ProximityScreenOff_Default.cpp PlatformScreenBrightness_Default.cpp)
+         PlatformNotificationSettings_Default.cpp LocalNetworkAccess_Default.cpp PlatformAppBadge_Darwin.mm DeviceScreenState_Default.cpp
+         DeviceRinger_Default.cpp OneShotSound_Default.cpp ProximityScreenOff_Default.cpp PlatformScreenBrightness_Default.cpp)
   else()
     # SDL3 has no iOS file dialog (its dummy backend answers "nothing picked" at once).
     list(APPEND _pp_platform_gui_sources VideoPosterExtractor_Default.cpp PlatformShare_Ios.mm
          PlatformShareImage_Ios.mm PlatformShareFile_Ios.mm
-         NativeFileDialog_Ios.mm ClipboardFiles_Ios.cpp CameraCapture_Ios.mm PlatformOpenFile_Ios.mm PlatformNotificationSettings_Ios.mm
-         PlatformAppBadge_Ios.mm DeviceScreenState_Default.cpp DeviceRinger_Default.cpp
+         NativeFileDialog_Ios.mm ClipboardFiles_Ios.cpp CameraCapture_Ios.mm PlatformOpenFile_Ios.mm PlatformNotificationSettings_Ios.mm LocalNetworkAccess_Ios.mm
+         PlatformAppBadge_Ios.mm DeviceScreenState_Default.cpp DeviceRinger_Default.cpp OneShotSound_Ios.mm
          ProximityScreenOff_Ios.mm PlatformScreenBrightness_Ios.mm)
   endif()
 else()
@@ -187,15 +193,15 @@ else()
     list(APPEND _pp_platform_core_sources os/OsLocale_Posix.cpp os/OsDeviceName_Posix.cpp)
   endif()
   if(NOT PP_IS_ANDROID)
-    list(APPEND _pp_platform_gui_sources NetworkMonitor_Linux.cpp ClipboardFiles_Default.cpp CameraCapture_Default.cpp PlatformOpenFile.cpp
+    list(APPEND _pp_platform_gui_sources NetworkMonitor_Linux.cpp PowerMonitor_Default.cpp ClipboardFiles_Default.cpp CameraCapture_Default.cpp PlatformOpenFile.cpp
          PlatformShareFile_Default.cpp
-         PlatformNotificationSettings_Default.cpp PlatformAppBadge_Default.cpp DeviceScreenState_Default.cpp
-         DeviceRinger_Default.cpp)
+         PlatformNotificationSettings_Default.cpp LocalNetworkAccess_Default.cpp PlatformAppBadge_Default.cpp
+         DeviceScreenState_Default.cpp DeviceRinger_Default.cpp OneShotSound_Default.cpp)
   else()
     # A file:// address is refused by Android 7+ (FileUriExposedException): a FileProvider address instead.
     list(APPEND _pp_platform_gui_sources ClipboardFiles_Android.cpp CameraCapture_Android.cpp PlatformOpenFile_Android.cpp PlatformShareFile_Android.cpp
-         PlatformNotificationSettings_Android.cpp PlatformAppBadge_Android.cpp DeviceScreenState_Android.cpp
-         DeviceRinger_Android.cpp)
+         PlatformNotificationSettings_Android.cpp LocalNetworkAccess_Default.cpp PlatformAppBadge_Android.cpp DeviceScreenState_Android.cpp
+         DeviceRinger_Android.cpp OneShotSound_Android.cpp)
   endif()
 endif()
 
@@ -287,12 +293,13 @@ if(ANDROID)
 endif()
 
 # iOS: curl uses BoringSSL (the SecTrust verify callback is foundation/tls's now, B8); the platform libs keep
-# the same links for their own Keychain / curl users.
+# the same links for their own Keychain / curl users. BoringSSL by pp-cpp-crypto's own targets (ssl, crypto): a
+# build-specific library claims no standard OpenSSL:: name (pp-specs cpp-source-layout CS015).
 if(PP_IS_IOS)
   target_link_libraries(pp_foundation_platform_core PUBLIC
     CURL::libcurl
-    OpenSSL::SSL
-    OpenSSL::Crypto
+    ssl
+    crypto
     "-framework Security"
     "-framework CoreFoundation"
     "-framework Foundation"
@@ -300,8 +307,8 @@ if(PP_IS_IOS)
     "-framework LocalAuthentication")
   target_link_libraries(pp_foundation_platform PUBLIC
     CURL::libcurl
-    OpenSSL::SSL
-    OpenSSL::Crypto
+    ssl
+    crypto
     "-framework Security"
     "-framework CoreFoundation")
 endif()
@@ -315,6 +322,7 @@ endif()
 # Android: ApplyPlatformCurlSsl sets CURLOPT_CAPATH via curl.
 if(PP_IS_ANDROID)
   target_sources(pp_foundation_platform PRIVATE NetworkConnectivity_Android.cpp NetworkMonitor_Android.cpp
+                 PowerMonitor_Android.cpp
                  StayConnectedService_Android.cpp
                  AndroidCallSystemUi.cpp SecureScreen_Android.cpp
                  OngoingCallService_Android.cpp)
@@ -348,11 +356,21 @@ if(PP_IS_IOS)
   target_link_libraries(pp_foundation_platform PUBLIC
     "-framework UserNotifications"
     "-framework UIKit"
+    "-framework AudioToolbox"
     "-framework AVFoundation"
     "-framework PhotosUI"
     "-framework Photos"
     "-framework QuickLook"
     "-framework UniformTypeIdentifiers")
+endif()
+
+# The system's background refresh (BGTaskScheduler's app refresh task; DEV/PLAN-ios-background-fetch-and-receiving.md
+# A): iOS only; elsewhere nothing is available.
+if(PP_IS_IOS)
+  target_sources(pp_foundation_platform PRIVATE BackgroundRefresh_Ios.mm)
+  target_link_libraries(pp_foundation_platform PUBLIC "-framework BackgroundTasks")
+else()
+  target_sources(pp_foundation_platform PRIVATE BackgroundRefresh_Default.cpp)
 endif()
 
 # Orientations the window may take (SDL_HINT_ORIENTATIONS): iOS asks the device idiom (iPad rotates, iPhone portrait).

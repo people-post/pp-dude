@@ -12,6 +12,7 @@
 #include "feature/presenters/StrangerChat.h"
 #include "gui/chat/ChatController.h"
 #include "gui/RecoveryReminder.h"
+#include "gui/AccountGate.h"
 #include "gui/UpdateCard.h"
 #include "gui/chat/ApprovalCard.h"
 #include "gui/chat/AttachCardMenu.h"
@@ -36,6 +37,8 @@
 #include "foundation/platform/PickedFileName.h"
 #include "gui/chat/AttachmentBackfillPolicy.h"
 #include "gui/chat/ChatOpenMetrics.h"
+#include "gui/chat/InboundMessageRoute.h"
+#include "gui/chat/PushRegisterLogText.h"
 #include "gui/chat/ChatPictureTextures.h"
 #include "gui/ScreenAwakeHolds.h"
 #include "foundation/platform/ImageThumbnail.h"
@@ -53,6 +56,7 @@
 #include "lib/ui/ShellLayout.h"
 #include "lib/ui/EmojiCatalog.h"
 #include "gui/chat/ChatDataModel.h"
+#include "gui/chat/SessionCallRows.h"
 #include "gui/chat/AiImageAttach.h"
 #include "gui/chat/ChatAnswer.h"
 #include "gui/chat/NotificationBody.h"
@@ -121,7 +125,7 @@
 #include "core/people/PeerDisplayLabel.h"
 #include "core/people/PeopleLookupFailure.h"
 #include "core/people/ContactJson.h"
-#include "core/net/BriefLlmKeyRenewal.h"
+#include "core/net/BackendLlmKeyRenewal.h"
 #include "core/net/RegistrationClient.h"
 #include "messaging/AtAiParser.h"
 #include "delivery/ChatPayloadCodec.h"
@@ -151,7 +155,7 @@
 #include "foundation/data/LlmPreset.h"
 #include "foundation/data/SessionStore.h"
 #include "core/error/AppError.h"
-#include "core/net/BriefGuestLlmClient.h"
+#include "core/net/BackendGuestLlmClient.h"
 #include "core/product/DeploymentProfile.h"
 #include "lib/ui/ContextMenuHost.h"
 #include "gui/contacts/ContactsController.h"
@@ -830,7 +834,17 @@ void ChatController::MakeReadyTasks() {
   };
   ports.session = [this]() { return messaging_session_; };
   ports.still_ready = [this](const uint64_t started) { return started == messaging_session_ && MessagingReady(); };
-  ports.register_push = [facade]() { (void)facade->SyncPushDevices(); };
+  // Its result in the log (the controller's channel; this runs on a worker, so not through `this`): never the error's
+  // text, which may carry an address or a token (PushRegisterLogText).
+  ports.register_push = [facade]() {
+    static logging::Logger push_log = logging::getLogger("ChatController");
+    const Roe<void> result = facade->SyncPushDevices();
+    if (result) {
+      push_log.info << PushRegisterLogText(result);
+    } else {
+      push_log.warning << PushRegisterLogText(result);
+    }
+  };
   ports.auto_renew = [this]() { return Store().Snapshot().profile_prefs.auto_renew_registration; };
   ports.renew_network = [facade](const bool auto_renew) {
     RenewResult out;
@@ -878,10 +892,10 @@ void ChatController::MakeReadyTasks() {
       return false;
     }
     const std::optional<LocalIdentity> identity = facade_->GetIdentity();
-    return identity && identity->brief_llm_api_key.empty() && identity->brief_llm_guest_api_key.empty();
+    return identity && identity->backend_llm_api_key.empty() && identity->backend_llm_guest_api_key.empty();
   };
   ports.mint_brief_key_network = [](const std::string& llm_base_url) -> Roe<SecretText> {
-    auto minted = MintBriefGuestLlmKey(llm_base_url);
+    auto minted = MintBackendGuestLlmKey(llm_base_url);
     if (!minted) {
       return minted.error();
     }
@@ -898,7 +912,7 @@ void ChatController::MakeReadyTasks() {
     // One modify of the guest key field only, into the account it was minted for; a key that came meanwhile (a
     // renewal brought a registered one, a 401 renewal stored a guest one) is kept.
     ConversationsFacade& facade = *facade_;
-    const BriefLlmKeyStore store{
+    const BackendLlmKeyStore store{
         .get = [&facade]() { return facade.GetIdentity(); },
         .modify = [&facade](const std::function<bool(LocalIdentity&)>& change) -> Roe<void> {
           if (auto changed = facade.ModifyLocalIdentity(change); !changed) {
@@ -907,7 +921,7 @@ void ChatController::MakeReadyTasks() {
           return {};
         },
     };
-    if (auto stored = StoreBriefGuestKeyIfNone(store, key, account_id); !stored) {
+    if (auto stored = StoreBackendGuestKeyIfNone(store, key, account_id); !stored) {
       return stored.error();
     }
     return {};
@@ -1257,6 +1271,9 @@ void ChatController::BindUnlockEnsure(UnlockEnsurePorts ports) {
 
 void ChatController::BindShellNavigation(ShellNavigationPorts ports) {
   shell_navigation_ = std::move(ports);
+  if (shell_navigation_.set_on_ask_side_changed) {
+    shell_navigation_.set_on_ask_side_changed([this](const bool open) { OnAskSideChanged(open); });
+  }
   chrome_.BindShellNavigation(shell_navigation_);
   working_set_.BindShellNavigation(shell_navigation_);
   picture_send_.BindShellNavigation(shell_navigation_);
@@ -1649,7 +1666,8 @@ void ChatController::OnSelectThread(std::string thread_id) { // by value: ShellS
     ShellSetPrimaryPane("chat");
     FinalizeThreadDisplay();
     forward_flow_->OnChatEntered(); // a forward that stopped part-way says so, once
-    mentions_.SyncThread();         // a group chat: its @ lines are read now, before anyone types `@`
+    mentions_.OnChatOpened();
+    mentions_.SyncThread(); // a group chat: its @ lines are read now, before anyone types `@`
     // Opened at its oldest unread mention (G015), read before the open dropped the marker.
     if (const std::optional<std::string>& mention = presenter_.OpenedAtMention()) {
       (void)scroller_.JumpToMessage(*mention);
@@ -2048,6 +2066,7 @@ void ChatController::OnProfileDataReset() {
   widgets_.ClearAll();
   pending_reply_.reset();
   chrome_.ResetPanelState();
+  agent_.ForgetBriefMintState(); // the new profile mints its own guest key (or gets the carried one)
   if (MessagingInitialized()) {
     WireMessagingBindings();
   } else {
@@ -2105,6 +2124,27 @@ SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from) {
   return row;
 }
 
+namespace {
+SessionCallInputs CallRowInputs(const ShellChromeSnapshot& chrome) {
+  return {.wide = chrome.layout_mode != LayoutMode::Compact,
+          .ring_thread = chrome.call_ring_thread,
+          .ring_video = chrome.call_ring_video,
+          .call_thread = chrome.call_thread,
+          .call_elapsed = chrome.call_elapsed,
+          .call_calling = chrome.call_calling};
+}
+} // namespace
+
+void ChatController::OnCallRowsChanged() {
+  // A ring or call coming or going dirties the list (same size: its rows stay), and writes the call row's text.
+  ApplySessionCalls(shell_.sessions, shell_.call_row_text, CallRowInputs(ChromeSnapshot()), /*dirty_list=*/true);
+}
+
+void ChatController::OnCallClockChanged() {
+  // The clock: one text, no walk of the rows.
+  (void)ApplySessionCallClock(shell_.call_row_text, CallRowInputs(ChromeSnapshot()));
+}
+
 void ChatController::ApplySessionList() {
   const ChatListScreen& list = presenter_.List();
   shell_.sessions.clear();
@@ -2140,6 +2180,8 @@ void ChatController::ApplySessionList() {
     }
     shell_.sessions.push_back(std::move(row));
   }
+  // A ring or a call in progress marks its chat's row (wide layout; the phone's rows stay as they are).
+  ApplySessionCalls(shell_.sessions, shell_.call_row_text, CallRowInputs(ChromeSnapshot()), /*dirty_list=*/false);
   // AI conversations for the AI drawer, newest/pinned first: the chats list's window (20 rows, 20 more near the end;
   // Kenneth 2026-11-07), the open one always drawn; its search box filters every conversation.
   for (size_t i = 0; i < list.ai_rows.size(); ++i) {
@@ -2479,7 +2521,7 @@ bool ChatController::RecoveryReminderShows() {
   }
   const ProfilePreferences& prefs = Store().Snapshot().profile_prefs;
   RecoveryReminderInput in;
-  in.onboarding_completed = prefs.onboarding_completed;
+  in.registered = account_registered_;
   in.phrase_seen = prefs.recovery_phrase_seen;
   in.dismissals = prefs.recovery_reminder_dismissals;
   in.dismissed_ms = prefs.recovery_reminder_dismissed_ms;
@@ -2493,6 +2535,22 @@ bool ChatController::RecoveryReminderShows() {
     recovery_phrase_present_ = facade_->HasRecoveryPhrase(); // one vault read per session, yes or no
   }
   return recovery_phrase_present_.value_or(false);
+}
+
+void ChatController::SetAccountRegistered(const bool registered) {
+  if (account_registered_ == registered) {
+    return;
+  }
+  account_registered_ = registered;
+  const bool shows = RecoveryReminderShows();
+  if (shell_.recovery_reminder != shows) {
+    shell_.recovery_reminder = shows;
+    DataModelHost::Instance().Dirty("shell", "recovery_reminder");
+  }
+}
+
+bool ChatController::HasUnsentWork() const {
+  return !std::string(chat_.draft.c_str()).empty() || !drafts_.Empty() || agent_.HasPendingImage();
 }
 
 void ChatController::OnRecoveryReminderLater() {
@@ -2534,8 +2592,8 @@ bool ChatController::UpdateCardShows() {
     return false;
   }
   const std::optional<UpdateAdvice> advice = update_card_.advice();
-  // Never over the first-run sheets.
-  if (!advice || !Store().Snapshot().profile_prefs.onboarding_completed) {
+  // Everyone sees it, with an account or not (DEV/DESIGN-register-later.md § 5): an update must reach a new install.
+  if (!advice) {
     return false;
   }
   if (advice->held) {
@@ -2965,6 +3023,7 @@ void ChatController::OnLockPublicToThisDevice() {
 
 void ChatController::UpdateThreadChrome() {
   chrome_.Update();
+  SyncAskAiSide();
   RefreshBarEmojis();
   RefreshPendingAttachmentChip(/*force=*/false);
   if (const std::string thread_id = ActiveThreadId(); thread_id != voice_thread_) {
@@ -6949,6 +7008,7 @@ void ChatController::OnShellLayoutSynced() {
   // SyncLayout remounts the shell DOM and resets scroll offsets — re-arm follow-tail.
   scroller_.OnShellRemounted();
   SyncHomeFavoriteSize(); // a turn or a resize changes the width the row divides
+  SyncAskAiSide();        // the layout changed: the top bar's Ask AI button is there on the wide layout only
   if (!focus_draft_after_sync_) {
     return;
   }
@@ -7174,6 +7234,8 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
           if (routed.error().message == kAgentBusyError) {
             QueueAgentSend(target_thread, trimmed, std::nullopt, false, /*already_confirmed=*/true);
           } else {
+            log().warning << "Send failed at the message router (RouteConfirmedSharedAi)" << " (category "
+                          << routed.error().category << ", code " << routed.error().code << ")";
             UserFeedback::Fail(PaymentErrorUserMessage(routed.error()));
           }
           return;
@@ -7193,6 +7255,8 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
         QueueAgentSend(target_thread, trimmed, std::move(payload_copy), home_thread_was_empty);
         return;
       }
+      log().warning << "Send failed at the message router (MessageRouter::Route)" << " (category "
+                    << routed.error().category << ", code " << routed.error().code << ")";
       UserFeedback::Fail(PaymentErrorUserMessage(routed.error()));
       DirtyChatChrome();
       SyncDisplayFromThread();
@@ -7579,17 +7643,25 @@ void ChatController::WireMessagingBindings() {
   });
   const auto activate = [this](std::string thread_id) {
     DesktopWindowChrome::RaiseAndFocus();
-    if (!thread_id.empty()) {
-      OpenTappedThread(std::move(thread_id));
+    if (thread_id.empty()) {
+      return;
     }
+    // A chat's alert with no account here (DEV/DESIGN-register-later.md § 2: none should come): the account card, not
+    // a chat that cannot work. Only when known: a registered account's cold-start tap keeps its own timing.
+    if (AccountKnownMissing()) {
+      RequireAccount([this, thread_id]() { OpenTappedThread(thread_id); });
+      return;
+    }
+    OpenTappedThread(std::move(thread_id));
   };
   ILocalNotifier::Instance().SetActivationHandler(activate);
   // A message or call alert's tap waits for the message (or the missed call's summary) it announced to sync,
-  // then opens its chat.
+  // then opens its chat; every stored message is then an arrival for the inbox watchers (the slot is single: the
+  // background refresh and the "Receiving messages…" line listen at InboxArrivals, not here).
   facade_->SetOnInboundMessage([this](std::string id, std::string thread_id) {
-    if (PendingNotificationTap::Instance().TakeHintedRoute(id, PendingNotificationTap::Clock::now())) {
-      OpenTappedThread(std::move(thread_id));
-    }
+    RouteInboundMessage(id, std::move(thread_id), PendingNotificationTap::Instance(),
+                        PendingNotificationTap::Clock::now(), InboxArrivals::Instance(),
+                        [this](std::string tapped) { OpenTappedThread(std::move(tapped)); });
   });
   // A tap that arrived before unlock found no handler; it is still waiting.
   if (auto pending = PendingNotificationTap::Instance().TakeThread(PendingNotificationTap::Clock::now())) {
@@ -7723,7 +7795,7 @@ bool ChatController::Setup(ui::Context* context) {
     WireMessagingBindings();
   }
 
-  // Must go through Apply so Brief injects identity.brief_llm_api_key.
+  // Must go through Apply so Brief injects identity.backend_llm_api_key.
   Apply(ProjectAgent(config));
   log().info << "Chat initialized (model: " << config.llm.model << ")";
 
@@ -8014,6 +8086,7 @@ bool ChatController::Setup(ui::Context* context) {
         ctor.BindEventCallback("clear_history", DataEvent([this] { OnClearHistory(); }));
         ctor.BindEventCallback("forget_memory", DataEvent([this] { OnForgetMemory(); }));
         ctor.BindEventCallback("open_search", DataEvent([this] { OnOpenSearch(); }));
+        ctor.BindEventCallback("toggle_ask_ai_side", DataEvent([this] { ToggleAskAiSide(); }));
         ctor.BindEventCallback("close_search", DataEvent([this] { CloseSearch(/*refocus_composer=*/true); }));
         ctor.BindEventCallback("forward_tap", DataEvent<std::string>([this](const std::string& message_id) {
                                  if (!IsPendingUploadRowId(message_id)) {
@@ -9184,7 +9257,46 @@ std::string ChatController::AskAiStoreQuestion(const std::string& thread_id, con
   return stored->id.empty() ? message.id : stored->id;
 }
 
+bool ChatController::AskAiSideAvailable() const {
+  return ChromeSnapshot().layout_mode == LayoutMode::Expanded && shell_navigation_.open_ask_side != nullptr;
+}
+
+void ChatController::ToggleAskAiSide() {
+  if (ask_ai_.IsOpen()) {
+    ask_side_user_close_ = true; // the top bar's button: the composer takes the focus back
+    ask_ai_.Close();
+    ask_side_user_close_ = false;
+  } else {
+    (void)ask_ai_.Open(AskAiEntry::Side);
+  }
+}
+
+void ChatController::SyncAskAiSide() {
+  // The top bar's button: a chat with people on the wide layout (an AI chat is the AI already).
+  const bool show =
+      TopBarOffersAskAi(AskAiSideAvailable(), messaging_ready_, !ActiveThreadId().empty(), chat_.thread_is_ai);
+  if (show != chat_.show_ask_ai_side) {
+    chat_.show_ask_ai_side = show;
+    DataModelHost::Instance().Dirty("chat", "show_ask_ai_side");
+  }
+  // The panel stays open while the user moves between chats, but not into an AI chat.
+  if (chat_.thread_is_ai && ask_side_layer_ >= 0) {
+    ask_ai_.Close();
+  }
+}
+
 int ChatController::AskAiPushSheet(const PaneSpec& spec, std::function<void()> on_closed) {
+  if (spec.key == "ask_ai_side") {
+    // The wide layout's side slot (one view, the same panel): not a layer. `ask_side_layer_` stands for it.
+    if (!shell_navigation_.open_ask_side || !shell_navigation_.open_ask_side()) {
+      return -1;
+    }
+    ask_side_on_closed_ = std::move(on_closed);
+    ask_side_layer_ = kAskSideLayerId;
+    chat_.ask_ai_side_open = true;
+    DataModelHost::Instance().Dirty("chat", "ask_ai_side_open");
+    return ask_side_layer_;
+  }
   if (!shell_navigation_.push_layer) {
     return -1;
   }
@@ -9195,7 +9307,25 @@ int ChatController::AskAiPushSheet(const PaneSpec& spec, std::function<void()> o
   return layer_id;
 }
 
+void ChatController::OnAskSideChanged(const bool open) {
+  chat_.ask_ai_side_open = open;
+  DataModelHost::Instance().Dirty("chat", "ask_ai_side_open");
+  if (!open && ask_side_layer_ >= 0) {
+    ask_side_layer_ = -1;
+    if (auto closed = std::move(ask_side_on_closed_)) {
+      ask_side_on_closed_ = nullptr;
+      closed(); // the panel hears it closed, whoever closed it (its X, Escape, the top bar's button, a layout change)
+    }
+  }
+}
+
 void ChatController::AskAiCloseSheet(const int layer_id) {
+  if (layer_id >= 0 && layer_id == ask_side_layer_) {
+    if (shell_navigation_.close_ask_side) {
+      shell_navigation_.close_ask_side(ask_side_user_close_); // OnAskSideChanged(false) tells the panel
+    }
+    return;
+  }
   if (layer_id >= 0 && shell_navigation_.close_layer) {
     shell_navigation_.close_layer(layer_id); // the coordinator hears it closing and tells the panel
   }
@@ -9459,6 +9589,10 @@ Roe<std::string> ChatController::AskAiEnsureSupport() {
 }
 
 Roe<void> ChatController::AskAiSendToSupport(const std::string& thread_id, const std::string& text) {
+  if (!AccountRegistered()) {
+    // The relay refuses a sender it does not know (401 sender_key_required): say so here, before anything is stored.
+    return Error("An account is needed to reach PP Support").WithUser(Tr("account.choice.message"));
+  }
   if (!messaging_ready_ || !facade_ || thread_id.empty()) {
     return Error("Messaging is not ready").WithUser(Tr("ask_ai.support.try_later"));
   }

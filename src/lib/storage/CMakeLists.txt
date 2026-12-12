@@ -4,6 +4,7 @@
 pp_browser_add_lib_library(pp_lib_storage
   SOURCES
     ConversationSummaryCodec.cpp
+    ProfileAccountFiles.cpp
     ProfileStorage.cpp
     SqliteCallMediaKeyStore.cpp
     SqliteCallSessionStore.cpp

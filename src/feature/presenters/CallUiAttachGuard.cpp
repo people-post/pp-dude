@@ -11,14 +11,12 @@ bool EngineHasOpenCall(const bool available, const std::string& active_call_id, 
   switch (phase) {
     case CallPhase::OutboundCalling:
     case CallPhase::JoinedLocal:
-    case CallPhase::MediaPending:
     case CallPhase::MediaConnecting:
     case CallPhase::InCall:
       return true;
     case CallPhase::Idle:
     case CallPhase::Ringing:
     case CallPhase::Accepting:
-    case CallPhase::ConnectFailed:
       return false;
   }
   return false;

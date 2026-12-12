@@ -1,7 +1,7 @@
 # Icon set v2 (for the UI restyle, unused so far)
 
 White single-colour sources on a 24x24 canvas; the engine tints them with RCSS `image-color`. Stroke icons use stroke-width 1.75 with round caps/joins (DESIGN-pp-ui.md 11.4); filled variants carry the suffix `-fill`.
-All shapes were drawn for the mockups in DEV/ui-mockups (not copied from Lucide or SF Symbols), so no third-party licence applies. Nothing in the app references these files yet; the old icons in `assets/icons/` stay in use until each screen is restyled.
+All shapes were drawn for our own mockups (not copied from Lucide or SF Symbols), so no third-party licence applies. Nothing in the app references these files yet; the old icons in `assets/icons/` stay in use until each screen is restyled.
 
 Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause (pause, stop), send, settings, share, sync, trash, video-off, keyboard, archive, chevron-up, chevrons-left/right, sessions, status-*, window-*. Keep using the old ones there.
 

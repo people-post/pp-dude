@@ -76,6 +76,10 @@ public:
   std::string LinkReplyQrForTest() const { return link_reply_qr_rml_.c_str(); }
   /** Drops the reply and re-reads the page's lines (on opening and on leaving the page, and its "Done"). */
   void ClearLinkReply();
+  /** "Can't scan?" under the reply code: the text forms and notes show / hide. */
+  void ToggleLinkReplyMore();
+  /** A tap on the reply code: full screen. */
+  void OpenLinkReplyQr();
   /**
    * Me → Security → Change PIN: the PIN gate's three steps (current, new, again), then the engine's change. On the app
    * default PIN the current-PIN step is skipped (that PIN is public): new, again.
@@ -104,8 +108,8 @@ private:
   /** The digits of `offer` (a worker), then the person's check against the new device's. */
   void CheckLinkCode(std::string offer);
   /** The digits matched: the reply sealed (a worker) and shown. */
-  void SealLinkReply(std::string offer);
-  /** The reply's "Copy as text": the reply to the clipboard (safe: only the new device opens it). */
+  void SealLinkReply(std::string offer, std::string digits);
+  /** The reply's "Can't scan?" (and Send where no share sheet): the reply to the clipboard (safe: only the new device opens it). */
   void CopyLinkReply();
   void SendLinkReply(ShareAnchor anchor);
   /** The page's lead and validity lines, with the link's window in minutes (kLinkWindowMs). */
@@ -180,6 +184,9 @@ private:
   /** The reply code's side as CSS ("340dp"), taken from the page when the reply is made. */
   ui::String link_qr_side_;
   std::string link_reply_text_;
+  /** The 4 digits the person checked against the new device's (shown under the reply code). */
+  ui::String link_reply_code_;
+  bool link_reply_more_ = false;
   /** Bumped by ClearLinkReply: a check or seal still running for an older visit shows nothing. */
   uint64_t link_request_ = 0;
   ui::String move_valid_label_;

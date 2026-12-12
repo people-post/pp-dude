@@ -11,7 +11,7 @@ namespace pbr {
  * The open chat's transcript is on screen. Phone layout: the chat page is open over the list (ChatPageShows).
  * Desktop layout: the primary pane is the chat, whichever tab it was opened from (a click on a desktop
  * notification or on a row of Home's "New messages" keeps the Home tab and shows the chat pane there; ChatPageShows
- * says no for Home, which is right for its other users).
+ * says no for Home, which is right for its other users). Not while the call's picture fills the window over it.
  */
 inline bool ChatTranscriptOnScreen(const ShellChromeSnapshot& chrome, const std::string& active_thread,
                                    const std::string& thread_id) {
@@ -21,7 +21,8 @@ inline bool ChatTranscriptOnScreen(const ShellChromeSnapshot& chrome, const std:
   if (chrome.layout_mode == LayoutMode::Compact) {
     return ChatPageShows(chrome, active_thread, thread_id);
   }
-  return chrome.primary_pane_key == "chat";
+  // The call's picture filling the window covers the chat: a message that comes in then is not read until it is back.
+  return chrome.primary_pane_key == "chat" && !chrome.call_picture_covers_chat;
 }
 
 /**

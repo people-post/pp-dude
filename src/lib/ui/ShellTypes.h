@@ -214,6 +214,8 @@ struct DialogState {
   ui::String message;
   /** When non-empty, used as the primary button label instead of common.ok. */
   ui::String ok_label;
+  /** When non-empty, used as the cancel button label instead of common.cancel. */
+  ui::String cancel_label;
   bool show_cancel = false;
   /** The confirm button deletes / removes / resets something: shown in the danger colour on the phone. */
   bool destructive = false;
@@ -231,10 +233,26 @@ struct DialogState {
 };
 
 /** PIN unlock / create / chooser overlay. Unlock is mandatory; create and chooser may cancel. */
+/** One cell of the recovery-phrase entry page: its number (1..24), its text and whether it is marked red. */
+struct PhraseCellView {
+  int n = 0;
+  ui::String text;
+  bool bad = false;
+};
+
 struct PinGateState {
   bool active = false;
   /** No vault yet: I'm new vs I already have an account. */
   bool identity_fork_mode = false;
+  /**
+   * The fork after "I already have an account" (DEV/DESIGN-register-later.md § 4): only the recovery phrase, linking
+   * and Back (no "New account").
+   */
+  bool fork_restore_only = false;
+  /** The fork over old data that cannot be opened (no vault, account files left): each choice resets first (§ 1). */
+  bool fork_leftover = false;
+  /** That fork's confirmation: the old data will be cleared — Continue / Cancel. */
+  bool fork_confirm = false;
   bool chooser_mode = false;
   bool create_mode = false;
   /**
@@ -251,10 +269,21 @@ struct PinGateState {
   ui::String link_qr_side;
   /** The same offer as text, for "Copy as text" only: never bound to an element (it is over a kilobyte, B166). */
   ui::String link_offer_text;
+  /** The link page's second screen (the main device's reply); false: the first (this device's code). */
+  bool link_screen2 = false;
+  /** The code ran out of time: neither it nor its digits are shown, only "Make a new one". */
+  bool link_expired = false;
+  /** The first screen's "Can't scan? Use text" was opened: "Copy as text" shows. */
+  bool link_text_open = false;
   /** The link page can read the main device's reply with the camera. */
   bool link_can_scan = false;
   /** The paste page asks for a recovery phrase (multi-device M023) instead of a transfer code. */
   bool phrase_flow = false;
+  /** The phrase page's 24 cells (empty on every other page). Bound to the cells' inputs. */
+  std::vector<PhraseCellView> phrase_cells;
+  /** One-shot requests the shell carries out when it takes this state (0-based cell; -1 none): focus it / scroll it into view. */
+  int phrase_focus = -1;
+  int phrase_scroll = -1;
   /** On the phrase page: the saved copy picked to restore from as well (its file name; empty: none). */
   ui::String saved_copy_name;
   /** Plain unlock (vault exists): shows the "Forgot PIN?" link; `forgot_open` expands its explanation. */
@@ -328,6 +357,9 @@ struct CallRingState {
   /** Take-all enabled only when settlement rails exist. */
   bool accept_charge_enabled = false;
   ui::String call_id;
+  /** The chat this ring belongs to (the caller's 1:1 chat, the group's chat); empty: the device has none (a guest in a
+   *  group it has no chat for). Answering opens it; never bound. */
+  ui::String thread_id;
   ui::String caller_label;
   ui::String media_label;
   /** True when initiator allowed video for this session (V035). */
@@ -450,15 +482,47 @@ inline const char* CallChromeModeName(CallChromeMode mode) {
   }
 }
 
+/**
+ * Wide layout: how big the call's picture is. It lives in the call's own chat, two
+ * thirds of the chat column by default; collapsed to the in-call card alone; filling the chat column (the transcript and
+ * the composer go); or filling the window. Kept by ShellHost, back to TwoThirds with each new call.
+ */
+enum class CallPicture {
+  TwoThirds = 0,
+  Collapsed = 1,
+  FillColumn = 2,
+  FillWindow = 3,
+};
+
 /** Active in-call chrome. */
 struct CallInProgressState {
   bool active = false;
+  /** The chat this call belongs to (the 1:1 chat, the group's chat); empty: the device has none (a guest in a group it
+   *  has no chat for). Wide layout: the call's picture lives in that chat and a click on the card opens it. Never bound. */
+  ui::String thread_id;
+  /** Wide layout's in-call card: its one status line, the plain sentence under it and
+   *  whether its avatar is dimmed (the call waits: on hold, reconnecting). Decided by CallCardLine; bound. */
+  ui::String card_status;
+  ui::String card_note;
+  bool card_dim = false;
+  /** The taller card before connect (mockup call-desktop-2026-12-02, "接通中"): its three rows of the connection story
+   *  and which of them is current (0..2; 3 once all three are done). Decided by CallCardSteps; bound. */
+  ui::String card_step1;
+  ui::String card_step2;
+  ui::String card_step3;
+  int card_step_current = 0;
   /** V060: this call is on hold, here or on the other side (the 1:1 page shows an "On hold" pill; the line says whose). */
   bool on_hold = false;
+  /** V067, 1:1: the peer went quiet while the link is up (CallMediaDecision::peer_reconnecting): the page shows the
+   *  group tile's "Reconnecting…" pill under their name. Bound. */
+  bool peer_reconnecting = false;
   bool muted = false;
   bool camera_on = false;
   /** 1:1: the camera is wanted but not on yet (waiting its turn / resting after the background): the pip says so. */
   bool camera_resuming = false;
+  /** The camera is on but the network holds our video back (CallMediaDecision::video_send_paused): the desktop picture
+   * says the others can't see us for now. */
+  bool video_paused = false;
   /** The camera on is the front one: the flip button is lit (#83). */
   bool camera_front = false;
   /** Speakerphone on (true) vs earpiece (false). UI: same icon, contrast encodes status. */
@@ -498,11 +562,22 @@ struct CallInProgressState {
   /** #189: the minimised chip is the small handle hanging on its side's edge (kSide* 1/2 only), not the full bar. */
   bool minimized_tucked = false;
   int participant_count = 0;
+  /** Either side's camera is on or coming (CallHasVideo), set by ShellHost on each apply and bound (the wide card's
+   *  Show video key and status icon): a camera coming on needs no remount. */
+  bool has_video = false;
+  /**
+   * The wide layout's group tiles, set by ShellHost from the roster: the columns, and how
+   * many rows share the area's height (more rows scroll). Bound; see CallGridShapeFor.
+   */
+  int grid_cols = 2;
+  int grid_rows_fit = 2;
   std::vector<CallRosterParticipantState> roster;
   /** Immersive's spotlit roster row (its stream_id; empty: the grid) — V059, CallSpotlight.h. */
   ui::String spotlight_stream;
   /** The spotlit tile covers the area, cropped (else the whole frame, letterboxed). Double-tap toggles. */
   bool spotlight_fill = true;
+  /** The desktop's peer tiles: the user has not chosen fill / fit, so each frame's shape decides (fit="auto"). */
+  bool spotlight_fit_auto = true;
   /** With a spotlight: its row, and everyone else's for the strip (copies of roster rows). */
   std::vector<CallRosterParticipantState> spotlight_rows;
   std::vector<CallRosterParticipantState> strip_rows;
@@ -620,6 +695,9 @@ struct NavBadgeState {
   int contacts_unread = 0;
   ui::String sessions_unread_display;
   ui::String contacts_unread_display;
+  /** Wide layout: a ring or a call is up and another tab than Chats shows, so the
+   *  Chats icon wears a green dot. Set by ShellHost alone (RefreshCallIndicators); BadgeAggregator's copies leave it. */
+  bool sessions_call = false;
 };
 
 struct ShellState {
@@ -648,6 +726,13 @@ struct ShellState {
   bool ai_drawer_open = false;
   bool auxiliary_open = false;
   bool auxiliary_available = false;
+  /**
+   * Expanded layout, the open chat: the ask-AI side panel (the wide presentation of the phone's ask-AI sheet,
+   * DEV/DESIGN-desktop-ui.md step 3) is shown; `ask_side_drawer` says it overlays the conversation instead of sitting
+   * beside it (ShellLayout::AskSideMode). Not bound to the window model: the shell sets classes on its slot directly.
+   */
+  bool ask_side_open = false;
+  bool ask_side_drawer = false;
   bool transient_active = false;
 
   /** Expanded layout only: secondary pane width (dp, clamped by ShellLayout) and user collapse. */
@@ -655,10 +740,13 @@ struct ShellState {
   bool sidebar_collapsed = false;
   /** Phone layout: the active root page (Chats / Contacts / Me) has scrolled its 52dp large title away. */
   bool large_title_collapsed = false;
-  /** Phone Chats header status line (this device's link to our service): "ok", "connecting", "offline", or empty = unknown, nothing shown.
+  /** Phone Chats header status line (this device's link to our service): "ok", "receiving", "connecting", "offline", or empty = unknown, nothing shown.
    * Set by event only (ShellHost::SetChatsLink); chats_link_text is the translated label. */
   ui::String chats_link_state;
   ui::String chats_link_text;
+  /** The chat list shows its "Receiving messages…" pill (ShellHost::SetChatsReceiving): asked for and the link is "ok";
+   * a connecting / offline line wins (the ask is kept and shows again once online). chats_link_state is "receiving" meanwhile. */
+  bool chats_receiving = false;
   /** Expanded layout only: auxiliary pane width (dp, clamped by ShellLayout). */
   int auxiliary_width_dp = 320;
 
@@ -683,6 +771,14 @@ struct ShellState {
   PinGateState pin_gate;
   CallRingState call_ring;
   CallInProgressState call_in_progress;
+  /** Wide layout: the call picture's size (CallPicture); ShellHost sets it back to TwoThirds for each new call. */
+  CallPicture call_picture = CallPicture::TwoThirds;
+  /** Wide layout: the incoming-call card's answer and decline keys are dimmed and dead for a moment after the card
+   *  first shows (ShellHost's ring tap guard), so a click aimed at the page under it cannot answer. Bound. */
+  bool call_ring_locked = false;
+  /** Wide layout: the call's End / Cancel / Leave are dimmed and dead for a moment after the in-call card replaced an
+   *  answered ring's card in its place (End where Answer was), so a double-click on Answer cannot hang up. Bound. */
+  bool call_end_locked = false;
 
   bool activity_visible = false;
 

@@ -112,8 +112,10 @@ public:
                    std::function<void()> on_dismissed = {}, std::string title = {});
   /// ShowActions for a list that belongs above `position` (a picker over the composer): a float menu ends there
   /// when it fits above, so it does not cover what is being typed. Compact layout: the small sheet as usual.
+  /// `min_width_dp` > 0: the float card is at least that wide (rows with a detail line need room to wrap in two lines)
+  /// and its rows cut a too long label with an ellipsis inside the card (`context-menu-panel--rows`).
   void ShowActionsAbove(ui::Vector2i position, std::vector<ContextMenuAction> actions,
-                        std::function<void()> on_dismissed = {}, std::string title = {});
+                        std::function<void()> on_dismissed = {}, std::string title = {}, int min_width_dp = 0);
   /// ShowActions as a pull-down from a header button: a float menu under `anchor`, its right edge on the button's
   /// right edge. Compact layout too (no action sheet); there the panel gets the phone pull-down look.
   void ShowActionsPopover(ui::Element* anchor, std::vector<ContextMenuAction> actions,
@@ -229,6 +231,7 @@ private:
     bool above = false;
     bool popover = false;
     bool left = false;
+    int min_width_dp = 0;
     std::function<void()> on_dismissed;
     std::string title;
   };
@@ -243,6 +246,9 @@ private:
   /// The open pull-down is the left-aligned card (ShowActionsPopoverLeftAligned).
   bool float_left_ = false;
   bool next_show_left_ = false;
+  /// The open / next float card's minimum width in dp (ShowActionsAbove); 0 = the stylesheet's.
+  int float_min_width_dp_ = 0;
+  int next_min_width_dp_ = 0;
   std::optional<PendingShow> pending_show_;
   bool restore_focus_on_dismiss_ = false;
   bool compact_layout_ = false;

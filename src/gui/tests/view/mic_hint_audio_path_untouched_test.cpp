@@ -19,9 +19,9 @@ namespace {
 // B233 step 1 says so when the microphone is not open and records what happened; it must not change how audio devices
 // or the audio session are opened, closed or configured (the owner decided that repair waits for real device logs).
 // These functions are pinned by a hash of their code: comments and all whitespace are ignored (so formatting cannot
-// trip it) and so is every log statement (`SDL_Log(...)` / `EngineLog()...;`, however many lines), so a log line can
-// still be added, moved or sent to the file log. If you changed one of them on purpose, update the expected value in
-// the table below, in the same commit.
+// trip it) and so is every log statement (`SDL_Log(...)` / `PlatformLog(...)` / `EngineLog()...;`, however many lines),
+// so a log line can still be added, moved or sent to the file log. If you changed one of them on purpose, update the
+// expected value in the table below, in the same commit.
 
 constexpr uint64_t kFnvOffset = 0xcbf29ce484222325ULL;
 constexpr uint64_t kFnvPrime = 0x100000001b3ULL;
@@ -86,7 +86,8 @@ size_t EndOfStatement(const std::string& text, size_t i) {
 std::string StripLogStatements(const std::string& text) {
   std::string out;
   for (size_t i = 0; i < text.size();) {
-    if (text.compare(i, 8, "SDL_Log(") == 0 || text.compare(i, 12, "EngineLog().") == 0) {
+    if (text.compare(i, 8, "SDL_Log(") == 0 || text.compare(i, 12, "PlatformLog(") == 0 ||
+        text.compare(i, 12, "EngineLog().") == 0) {
       i = EndOfStatement(text, i);
     } else if (StartsLiteral(text, i)) {
       const size_t end = std::min(SkipLiteral(text, i), text.size());

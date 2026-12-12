@@ -1,3 +1,4 @@
+#include "gui/AccountGate.h"
 #include "gui/chat/AskAiPanel.h"
 
 #include "foundation/i18n/LocalizationService.h"
@@ -302,7 +303,9 @@ std::string AskAiPanel::ThreadToSend() {
 }
 
 bool AskAiPanel::Show(const AskAiEntry entry, const bool support) {
-  if (!host_.AskAiCompact()) {
+  // The sheet is the phone's; the wide layout opens the same view in its side slot, for the Side entry only.
+  const bool side = entry == AskAiEntry::Side;
+  if (side ? (support || !host_.AskAiSideAvailable()) : !host_.AskAiCompact()) {
     return false;
   }
   if (IsOpen() && view_.support != support) {
@@ -311,8 +314,10 @@ bool AskAiPanel::Show(const AskAiEntry entry, const bool support) {
   SwitchMode(support);
   SyncModeWords();
   if (!support) {
-    if (entry == AskAiEntry::Dot) {
-      // Opened again while open keeps its new chat; a closed panel starts empty.
+    if (entry == AskAiEntry::Dot || entry == AskAiEntry::Side || entry == AskAiEntry::ChatMenu) {
+      // Every entry that calls the panel up from somewhere else (the floating dot, the desktop side panel, a chat's
+      // More menu) starts a new conversation: opened again while open keeps its new chat; a closed panel starts empty
+      // (the chat is made by the first question). Only the Home chip, inside the AI's own page, continues the shared one.
       if (!IsOpen()) {
         fresh_ = true;
         shared_thread_.clear();
@@ -327,7 +332,7 @@ bool AskAiPanel::Show(const AskAiEntry entry, const bool support) {
   view_.show_intro = !support && !host_.AskAiIntroSeen();
   if (!IsOpen()) {
     PaneSpec spec;
-    spec.key = "ask_ai";
+    spec.key = side ? "ask_ai_side" : "ask_ai";
     // Opens at the height every sheet opens at (Kenneth 2026-11-04).
     spec.page_sheet = true;
     layer_id_ = host_.AskAiPushSheet(spec, [this]() {
@@ -355,9 +360,21 @@ bool AskAiPanel::OpenAndAsk(const AskAiEntry entry, const std::string& question)
   return true;
 }
 
+namespace {
+/** PP Support needs an account: with none the card opens (nothing waits) and the caller stops. */
+bool SupportBlockedByNoAccount() {
+  AccountGate* gate = AccountGate::Installed();
+  return gate != nullptr && gate->OfferCardIfNoAccount();
+}
+} // namespace
+
 bool AskAiPanel::OpenSupport(const std::string& question) {
   if (!host_.AskAiCompact()) {
     return false;
+  }
+  // PP Support answers an account: with none the card opens and nothing is asked or made.
+  if (SupportBlockedByNoAccount()) {
+    return true;
   }
   if (!Show(AskAiEntry::SettingHelp, /*support=*/true)) {
     return false;
@@ -565,7 +582,7 @@ void AskAiPanel::OpenInChat() {
   const std::string thread_id = view_.support                       ? support_.thread
                                 : shared_thread_.empty() && !fresh_ ? host_.AskAiSharedThread(/*create=*/true)
                                                                     : shared_thread_;
-  if (thread_id.empty()) {
+  if (thread_id.empty() || (view_.support && SupportBlockedByNoAccount())) {
     return;
   }
   if (IsOpen()) {
@@ -597,6 +614,9 @@ void AskAiPanel::OpenLink(const std::string& entry_id, const int link_index) {
 // --- PP 客服 (a settings "?") -------------------------------------------------------------------------------
 
 void AskAiPanel::StartSupport(const std::string& question) {
+  if (SupportBlockedByNoAccount()) {
+    return; // the sheet is already up (an account that went meanwhile): the card, nothing asked or queued
+  }
   support_.pending.reset();
   view_.support_note = "";
   if (!host_.AskAiMessagingReady()) {
@@ -625,6 +645,9 @@ void AskAiPanel::StartSupport(const std::string& question) {
 }
 
 void AskAiPanel::AskSupportQuestion(const std::string& text, const bool typed) {
+  if (SupportBlockedByNoAccount()) {
+    return; // the preset questions and typed ones alike: nothing is stored or queued
+  }
   const int64_t now = now_ms_(); // wall: against the stored messages' times
   if (!typed && !ShouldAutoSend(support_.messages, text, now)) {
     StartSupportWait(mono_ms_()); // asked moments ago: the line follows that question's reply
