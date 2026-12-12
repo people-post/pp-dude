@@ -6,19 +6,19 @@ one entry per dependency with its `path`, `version`, `license`, upstream (`repos
 `source`) and how it is imported. A capability folder holds no vendored code; one that needs a library links its
 target from here or from a pinned people-post library (below); Opus, media's, is pp-cpp-comms'.
 
-Built via `add_subdirectory` from [`cmake/dependencies.cmake`](../cmake/dependencies.cmake). curl, zlib and
-googletest are [pp-cpp-core](https://github.com/people-post/pp-cpp-core)'s (CR027): vendored there, beside the
-capabilities that use them, and built from its pin (`cmake/PpCore.cmake`, its `cmake/PpCoreDependencies.cmake`).
+Built via `add_subdirectory` from [`cmake/dependencies.cmake`](../cmake/dependencies.cmake). SQLite, zlib and
+googletest are [pp-cpp-third-party](https://github.com/people-post/pp-cpp-third-party)'s (pp-specs cpp-source-layout
+CS020), built from its pin; curl is [pp-cpp-core](https://github.com/people-post/pp-cpp-core)'s; SDL3 and SDL3_image
+are [pp-cpp-sdl](https://github.com/people-post/pp-cpp-sdl)'s (CS022).
 
 ## Here
 
 | Directory | Upstream | Version | License | Used by |
 |-----------|----------|---------|---------|---------|
-| `sqlite/` | [SQLite amalgamation](https://www.sqlite.org/download.html) `3530300` | 3.53.3 | Public domain | The app's storage (`src/lib/storage`) |
 | `qrcodegen/` | [nayuki/QR-Code-generator](https://github.com/nayuki/QR-Code-generator) `v1.8.0` (C++ only) | 1.8.0 | MIT | Invite QR codes |
 | `quirc/` | [dlbeer/quirc](https://github.com/dlbeer/quirc) `v1.2` (`lib/` only) | 1.2 | ISC | QR scanning (`src/lib/scan`) |
 
-Imported by [`scripts/vendor/vendor_import.sh`](../scripts/vendor/vendor_import.sh) (SQLite, qrcodegen) and
+Imported by [`scripts/vendor/vendor_import.sh`](../scripts/vendor/vendor_import.sh) (qrcodegen) and
 [`quirc_import.sh`](../scripts/vendor/quirc_import.sh). The scripts refresh an
 entry's upstream fields in the manifest and keep the rest; bump its `version` with the tag.
 
@@ -26,7 +26,7 @@ entry's upstream fields in the manifest and keep the rest; bump its `version` wi
 
 | Path | What | Why it is not here |
 |------|------|--------------------|
-| `android/app/src/main/java/org/libsdl/app/` | SDL 3.4.16's Java glue (Zlib), with the lines marked `pp-browser:` edited | Gradle compiles it as the app's own source; it must be the native SDL's version, which [`cmake/PpCppUi.cmake`](../cmake/PpCppUi.cmake) checks on Android. In the manifest as `sdl-android-java`. |
+| `android/app/src/main/java/org/libsdl/app/` | SDL 3.4.16's Java glue (Zlib), from pp-cpp-sdl's `sdl3/android-project`, with the lines marked `pp-browser:` edited | Gradle compiles it as the app's own source; it must be the native SDL's version, which [`cmake/PpCppUi.cmake`](../cmake/PpCppUi.cmake) checks on Android. In the manifest as `sdl-android-java`. |
 | `assets/fonts/` | Inter, Lato, Noto Sans CJK / SC, Noto (Color) Emoji, each beside its `*-LICENSE.txt` | Runtime assets the packages ship, not code ([BUILD.md § Dependencies](../docs/ops/BUILD.md#dependencies); `scripts/vendor/fonts_import_noto.sh`) |
 | `android/gradlew`, `android/gradle/wrapper/` | The Gradle wrapper | Build tooling Gradle expects in place |
 

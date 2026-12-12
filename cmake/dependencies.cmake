@@ -1,4 +1,5 @@
-# This tree's own vendored code (third_party/), after pp-cpp-core's (curl and zlib, cmake/PpCoreDependencies.cmake).
+# This tree's own vendored code (third_party/) and pp-cpp-third-party's SQLite, after pp-cpp-core's curl and zlib
+# (cmake/PpCoreDependencies.cmake).
 include_guard(GLOBAL)
 include(Progress)
 include(PpCore) # PP_BROWSER_ROOT
@@ -19,21 +20,25 @@ endfunction()
 # libsodium + ML-KEM/ML-DSA + BoringSSL come from FetchContent pp-cpp-crypto (pinned tag).
 
 # GUI / AI / messaging / A-V — not needed for headless pp-node.
-# FreeType / HarfBuzz / LunaSVG / SDL3 / SDL3_image come from pp-cpp-ui.
-pp_require_vendored(sqlite) # headless too: pp-node-plus's relay store (projects/node-relay)
-
+# FreeType / HarfBuzz / LunaSVG come from pp-cpp-ui, SDL3 / SDL3_image from pp-cpp-sdl.
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
-# SQLite amalgamation: the app's chat storage (lib/storage) and, headless too, the relay's store (capabilities/relay).
-# EXCLUDE_FROM_ALL: built only for what links it, so the default pp-node never does.
-# One sqlite3 target where pp-node's capabilities are built too (it vendors its own: the first added serves both).
-if(NOT TARGET sqlite3)
-  add_subdirectory("${PP_THIRD_PARTY_DIR}/sqlite"
-                   "${CMAKE_BINARY_DIR}/third_party/sqlite" EXCLUDE_FROM_ALL)
+# SQLite: the app's chat storage (lib/storage) and, headless too, the relay's store (capabilities/relay). It is
+# pp-cpp-third-party's (pp-specs cpp-source-layout CS020), at its pin: only that library's module, so its options are
+# the ones the format of databases on users' devices was made with. Skipped when the build has one already (CS015):
+# pp-node's capabilities add the same module.
+if(NOT TARGET SQLite::SQLite3 AND NOT TARGET sqlite3)
+  pp_pin_make_available(pp-cpp-third-party FILES_ONLY)
+  pp_pin_source_dir(pp-cpp-third-party _pp_third_party)
+  include("${_pp_third_party}/cmake/PpThirdPartySqlite.cmake")
+  unset(_pp_third_party)
+endif()
+if(NOT TARGET SQLite::SQLite3)
+  message(FATAL_ERROR "pp-browser: no SQLite (SQLite::SQLite3) after adding pp-cpp-third-party")
 endif()
 
 if(PP_HEADLESS)
-  pp_configure_status("Headless deps ready (pp-cpp-core's curl and zlib, sqlite); skipping GUI third_party")
+  pp_configure_status("Headless deps ready (pp-cpp-core's curl, pp-cpp-third-party's zlib and SQLite); skipping GUI third_party")
   return()
 endif()
 
@@ -41,19 +46,24 @@ endif()
 
 # FreeType / HarfBuzz / LunaSVG (+ zlib/libpng for CBDT) come from pp-cpp-ui.
 
-# QR Code generator (invite QR codes)
-add_subdirectory("${PP_THIRD_PARTY_DIR}/qrcodegen"
-                 "${CMAKE_BINARY_DIR}/third_party/qrcodegen" EXCLUDE_FROM_ALL)
+# QR Code generator (invite QR codes). Neither it nor quirc has a standard CMake name, so each is guarded on its plain
+# target (CS015): a build that has one already keeps it.
+if(NOT TARGET qrcodegen)
+  add_subdirectory("${PP_THIRD_PARTY_DIR}/qrcodegen"
+                   "${CMAKE_BINARY_DIR}/third_party/qrcodegen" EXCLUDE_FROM_ALL)
+endif()
 
 # QR camera decoder (ISC; pinned vendored C sources).
-pp_require_vendored(quirc)
-add_subdirectory("${PP_THIRD_PARTY_DIR}/quirc"
-                 "${CMAKE_BINARY_DIR}/third_party/quirc" EXCLUDE_FROM_ALL)
+if(NOT TARGET quirc)
+  pp_require_vendored(quirc)
+  add_subdirectory("${PP_THIRD_PARTY_DIR}/quirc"
+                   "${CMAKE_BINARY_DIR}/third_party/quirc" EXCLUDE_FROM_ALL)
+endif()
 
 # Opus is pp-cpp-comms' (media), added with the comms modules (cmake/PpCppComms.cmake).
 
-# SDL3 + SDL3_image come from pp-cpp-ui (included after this file for non-headless).
-# PP_BROWSER_SDL3_* aliases are set in cmake/PpCppUi.cmake.
+# SDL3 + SDL3_image are pp-cpp-sdl's (CS022), added through pp-cpp-ui (included after this file for non-headless);
+# cmake/PpCppUi.cmake sets PP_BROWSER_SDL3_*.
 
 if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
   find_package(PkgConfig QUIET)
@@ -74,7 +84,7 @@ if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
       "Linux A/V calls need PulseAudio + ALSA development packages for real mic/speaker.\n"
       "  Without them SDL falls back to dummy audio (no capture/playback).\n"
       "  Debian/Ubuntu: sudo apt install libpulse-dev libasound2-dev\n"
-      "  Then reconfigure; if drivers stay dummy: rm -rf build/_deps/pp_cpp_ui-build/third_party/sdl3 && cmake -B build -S .")
+      "  Then reconfigure; if drivers stay dummy: rm -rf build/_deps/pp_cpp_sdl-build/sdl3 && cmake -B build -S .")
   else()
     message(STATUS "pp-browser: SDL audio backends — PulseAudio + ALSA (dev packages found)")
   endif()

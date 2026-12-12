@@ -1,69 +1,24 @@
 #!/usr/bin/env bash
-# Populate third_party/ from upstream git tags: this tree's own vendored code (curl, zlib and googletest are
-# pp-cpp-core's, with its own import scripts). Safe to re-run when bumping versions.
+# Populate third_party/ from upstream git tags: this tree's own vendored code (SQLite, zlib and googletest are
+# pp-cpp-third-party's, curl is pp-cpp-core's). Safe to re-run when bumping versions.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-# FreeType / HarfBuzz / LunaSVG / SDL3 / SDL3_image live in people-post/pp-cpp-ui.
+# FreeType / HarfBuzz / LunaSVG live in people-post/pp-cpp-ui; SDL3 / SDL3_image in people-post/pp-cpp-sdl.
 THIRD_PARTY="${ROOT}/third_party"
 TMP="${ROOT}/.vendor_import_tmp"
 
-# SQLite amalgamation (not a git repo).
-SQLITE_AMALGAMATION_VERSION="3530300"
-SQLITE_AMALGAMATION_YEAR="2026"
-
 declare -A REPOS=()
 
-DEFAULT_ORDER=(sqlite qrcodegen)
+DEFAULT_ORDER=(qrcodegen)
 
 # QR Code generator (C++ only: two files and the license, from the tag's tree).
 QRCODEGEN_REPO="https://github.com/nayuki/QR-Code-generator.git"
 QRCODEGEN_TAG="v1.8.0"
 
 # PQ natives (libsodium / mlkem / mldsa) live in people-post/pp-cpp-crypto.
-# SDL3 / SDL3_image live in people-post/pp-cpp-ui.
+# SDL3 / SDL3_image live in people-post/pp-cpp-sdl.
 
-
-import_sqlite_amalgamation() {
-  local dest="${THIRD_PARTY}/sqlite"
-  local url="https://www.sqlite.org/${SQLITE_AMALGAMATION_YEAR}/sqlite-amalgamation-${SQLITE_AMALGAMATION_VERSION}.zip"
-  local archive="${TMP}/sqlite-amalgamation.zip"
-  local extract="${TMP}/sqlite-extract"
-
-  echo "==> sqlite amalgamation ${SQLITE_AMALGAMATION_VERSION}"
-  mkdir -p "${dest}"
-  if [[ -f "${dest}/CMakeLists.txt" ]]; then
-    cp "${dest}/CMakeLists.txt" "${TMP}/sqlite_CMakeLists.txt"
-  fi
-
-  rm -rf "${extract}" "${archive}"
-  curl -fsSL "${url}" -o "${archive}"
-  unzip -q "${archive}" -d "${extract}"
-  local inner="${extract}/sqlite-amalgamation-${SQLITE_AMALGAMATION_VERSION}"
-  if [[ ! -d "${inner}" ]]; then
-    echo "error: unexpected sqlite amalgamation layout" >&2
-    exit 1
-  fi
-
-  rm -f "${dest}/sqlite3.c" "${dest}/sqlite3.h" "${dest}/sqlite3ext.h" "${dest}/shell.c"
-  cp "${inner}/sqlite3.c" "${inner}/sqlite3.h" "${inner}/sqlite3ext.h" "${dest}/"
-
-  if [[ -f "${TMP}/sqlite_CMakeLists.txt" ]]; then
-    cp "${TMP}/sqlite_CMakeLists.txt" "${dest}/CMakeLists.txt"
-  fi
-
-  python3 - "${PATCH_JSON}" <<PY
-import json, sys
-from pathlib import Path
-path = Path(sys.argv[1])
-data = json.loads(path.read_text())
-data["sqlite"] = {
-    "source": "${url}",
-    "amalgamation_version": "${SQLITE_AMALGAMATION_VERSION}",
-}
-path.write_text(json.dumps(data))
-PY
-}
 
 import_qrcodegen() {
   local dest="${THIRD_PARTY}/qrcodegen"
@@ -123,10 +78,6 @@ else
 fi
 
 for name in "${ORDER[@]}"; do
-  if [[ "${name}" == "sqlite" ]]; then
-    import_sqlite_amalgamation
-    continue
-  fi
   if [[ "${name}" == "qrcodegen" ]]; then
     import_qrcodegen
     continue
