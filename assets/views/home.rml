@@ -29,6 +29,13 @@
       <p class="text-xs muted home-brand-tagline" data-model="window" data-if="!fonts_ready">…</p>
     </div>
   </div>
+  <!-- The vault or the identity could not be opened (DEV/DESIGN-register-later.md § 1): a line that stays, with Retry. -->
+  <div class="account-choice-box account-choice-failed" data-model="account" data-if="view == 'failed'">
+    <p class="account-choice-text">{{i18n:account.storage_not_ready}}</p>
+    <div class="sidebar-tip-actions row">
+      <button class="btn btn-secondary" type="button" data-event-click="account_retry()">{{i18n:account.retry}}</button>
+    </div>
+  </div>
   <!-- Phone only (hidden on the desktop): date line, large title and the widgets (DESIGN-pp-ui 8.16, mockup
        10-home-widgets), iPhone-widget style: a wide card takes a row, two small ones sit side by side, in the order
        the user set in Edit Home. A widget with nothing to show is not drawn (Favorites always is). -->

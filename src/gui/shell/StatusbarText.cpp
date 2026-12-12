@@ -10,13 +10,13 @@
 namespace pbr {
 namespace {
 
-std::string BriefLabel(BriefRelayHealth health) {
+std::string BriefLabel(RelayPollHealth health) {
   switch (health) {
-    case BriefRelayHealth::Ok:
+    case RelayPollHealth::Ok:
       return Tr("shell.statusbar.brief_ok");
-    case BriefRelayHealth::Failed:
+    case RelayPollHealth::Failed:
       return Tr("shell.statusbar.brief_offline");
-    case BriefRelayHealth::Unknown:
+    case RelayPollHealth::Unknown:
     default:
       return Tr("shell.statusbar.brief_unknown");
   }
@@ -203,7 +203,7 @@ void FillSlotTitles(StatusbarClusterSnapshot& snap) {
 
 } // namespace
 
-StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, BriefRelayHealth brief_health,
+StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, RelayPollHealth relay_poll_health,
                                                        bool host_running, bool has_mesh_error,
                                                        mesh::ReachabilityStatus reachability, bool help_network_enabled,
                                                        const mesh::RelayRuntimeStats& load) {
@@ -214,16 +214,16 @@ StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, Bri
 
   snap.help_visible = help_network_enabled;
 
-  switch (brief_health) {
-    case BriefRelayHealth::Ok:
+  switch (relay_poll_health) {
+    case RelayPollHealth::Ok:
       snap.brief = StatusbarClusterSnapshot::BriefState::Ok;
       break;
-    case BriefRelayHealth::Failed:
+    case RelayPollHealth::Failed:
       snap.brief = StatusbarClusterSnapshot::BriefState::Failed;
       snap.label = Tr("shell.statusbar.brief_offline");
       snap.label_tone = StatusbarClusterSnapshot::LabelTone::Error;
       break;
-    case BriefRelayHealth::Unknown:
+    case RelayPollHealth::Unknown:
     default:
       snap.brief = StatusbarClusterSnapshot::BriefState::Unknown;
       break;
@@ -287,7 +287,7 @@ StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, Bri
   return snap;
 }
 
-StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(bool messaging_ready, BriefRelayHealth brief_health,
+StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(bool messaging_ready, RelayPollHealth relay_poll_health,
                                                        bool host_running, const std::string& last_error,
                                                        mesh::ReachabilityStatus reachability, bool has_global_ipv6,
                                                        bool dial_back_ok, bool upnp_mapped, bool help_network_enabled,
@@ -299,14 +299,14 @@ StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(bool messaging_ready, Bri
     return snap;
   }
 
-  snap.brief_label = BriefLabel(brief_health);
+  snap.brief_label = BriefLabel(relay_poll_health);
   snap.help_visible = help_network_enabled;
   if (help_network_enabled) {
     snap.help_label = Tr("settings.network.help_network");
   }
 
   const StatusbarClusterSnapshot cluster = BuildStatusbarClusterSnapshot(
-      messaging_ready, brief_health, host_running, !last_error.empty(), reachability, help_network_enabled, load);
+      messaging_ready, relay_poll_health, host_running, !last_error.empty(), reachability, help_network_enabled, load);
   snap.direct_label = DirectLabel(cluster.direct);
 
   if (host_running) {
@@ -332,15 +332,15 @@ StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(bool messaging_ready, Bri
 }
 
 StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(const StatusbarFacts& facts) {
-  return BuildStatusbarClusterSnapshot(facts.messaging_ready, facts.brief_health, facts.host_running,
+  return BuildStatusbarClusterSnapshot(facts.messaging_ready, facts.relay_poll_health, facts.host_running,
                                        !facts.last_error.empty(), facts.reachability, facts.help_network_enabled,
                                        facts.load);
 }
 
 StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(const StatusbarFacts& facts) {
-  return BuildStatusbarPopoverSnapshot(facts.messaging_ready, facts.brief_health, facts.host_running, facts.last_error,
-                                       facts.reachability, facts.has_global_ipv6, facts.dial_back_ok, facts.upnp_mapped,
-                                       facts.help_network_enabled, facts.load, facts.traffic);
+  return BuildStatusbarPopoverSnapshot(facts.messaging_ready, facts.relay_poll_health, facts.host_running,
+                                       facts.last_error, facts.reachability, facts.has_global_ipv6, facts.dial_back_ok,
+                                       facts.upnp_mapped, facts.help_network_enabled, facts.load, facts.traffic);
 }
 
 } // namespace pbr

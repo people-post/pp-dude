@@ -63,7 +63,7 @@ assets/themes/components.rcss	#1f2937	1
 # #ff3b30: the red cancel disc of an upload (white glyph on it). #ffffff x24: white ink on coloured / dark fixed surfaces
 # (avatar letters, QR tint, cancel / remove glyphs, play icon, picking box text, spinner on the red disc), tinted by image-color or color.
 assets/themes/components.rcss	#ff3b30	1
-assets/themes/components.rcss	#ffffff	24
+assets/themes/components.rcss	#ffffff	25
 # rgba(0,0,0,N) scrims over a photo / video / HUD (avatar uploading 140, video play disc 140, percent pill 115, picking box 170).
 assets/themes/components.rcss	rgba(0,0,0,115)	1
 assets/themes/components.rcss	rgba(0,0,0,140)	2

@@ -1565,6 +1565,8 @@ TEST(LinkPagePasteTest, AnEmptyOrCodelessPasteShowsTheMessageAndAReplyIsKept) {
   ShellHostTestAccess::PinGatePaste(host);
   EXPECT_TRUE(host.State().pin_gate.error.empty());
   EXPECT_TRUE(host.State().pin_gate.payload_hidden) << "kept for Continue";
+  ASSERT_EQ(host.State().toasts.size(), 1u) << "a pasted reply is said on the pill, once";
+  EXPECT_EQ(std::string(host.State().toasts.front().message.c_str()), Tr("pin.link_pasted"));
   ShellHostTestAccess::PinGateClearPayload(host);
   ui::SetSystemInterface(nullptr);
 }

@@ -136,6 +136,8 @@ public:
    * it again takes the PIN. A reveal still being checked is void.
    */
   void OnCallUiShown();
+  /** The app came back to the foreground: with the same-Wi-Fi switch on, the system's permission is checked once (silently). */
+  void OnForegrounded();
   void SyncLayoutMode();
   /** Clear detail UI without touching the shell local-back stack (used by sheet dismiss). */
   void ApplyBackToListUi();
@@ -281,6 +283,7 @@ private:
     ui::String show_notifications = "on";
     ui::String show_notification_preview = "on";
     ui::String stay_connected = "off";
+    ui::String lan_discovery = "off";
     /** The "Stay connected" row shows (Android: phones without a push service). */
     bool stay_connected_available = false;
     /** The "banner style" tip row shows (iOS: PP's banner style is "Temporary", which cuts a call ringtone short). */
@@ -376,6 +379,13 @@ private:
   void ToggleShowNotifications();
   void ToggleShowNotificationPreview();
   void ToggleStayConnected();
+  void ToggleLanDiscovery();
+  /**
+   * Asks the system whether the same-Wi-Fi switch can work (Local Network permission). Denied: the switch goes back to
+   * off, saved, and `explain` shows the dialog that leads to the system Settings. Unknown and Granted change nothing.
+   */
+  void CheckLocalNetworkAccess(bool explain);
+  void ExplainLocalNetworkOff();
   /** Reads PP's notification banner style again (Me → Notifications entered, app back in the foreground). */
   void RefreshBannerTip();
   /** Reads the phone's notification settings again (Android); the page opened, the app back in the foreground. */
@@ -535,6 +545,8 @@ private:
   /** Dirty sections whose next flush must not toast (switch toggles). */
   std::unordered_set<std::string> quiet_sections_;
   uint64_t debounce_deadline_ms_ = 0;
+  /** Bumped by every probe and by turning the switch off: a late answer of an older one does nothing. */
+  uint64_t lan_probe_generation_ = 0;
   /** The app-foreground listener (AppLifecycle) that re-reads the banner style. */
   uint64_t foreground_listener_ = 0;
   NotificationHealth last_health_;

@@ -1,4 +1,5 @@
 #include <stdexcept>
+#include "gui/AccountGate.h"
 #include "gui/SettingsController.h"
 #include "gui/QrDisplay.h"
 
@@ -154,6 +155,7 @@ SettingsController::SettingsController() {
   foreground_listener_ = AppLifecycle::AddForegroundListener([this]() {
     RefreshBannerTip();
     RefreshNotificationTips();
+    OnForegrounded();
   });
   section_handlers_.push_back(std::make_unique<ProfileSettingsSection>());
   for (auto& section : CreateSettingsSections()) {
@@ -420,6 +422,7 @@ void SettingsController::PullBindingsToUiState() {
   ui_state_.show_notifications = bindings_.show_notifications.c_str();
   ui_state_.show_notification_preview = bindings_.show_notification_preview.c_str();
   ui_state_.stay_connected = bindings_.stay_connected.c_str();
+  ui_state_.lan_discovery = bindings_.lan_discovery.c_str();
   ui_state_.brief_llm_key_masked = bindings_.brief_llm_key_masked.c_str();
   ui_state_.appearance = bindings_.appearance.c_str();
   ui_state_.appearance_label = bindings_.appearance_label.c_str();
@@ -535,6 +538,7 @@ void SettingsController::PushUiStateToBindings() {
   bindings_.show_notifications = ui_state_.show_notifications.c_str();
   bindings_.show_notification_preview = ui_state_.show_notification_preview.c_str();
   bindings_.stay_connected = ui_state_.stay_connected.c_str();
+  bindings_.lan_discovery = ui_state_.lan_discovery.c_str();
   bindings_.brief_llm_key_masked = ui_state_.brief_llm_key_masked.c_str();
   bindings_.appearance = ui_state_.appearance.c_str();
   bindings_.appearance_label = ui_state_.appearance_label.c_str();
@@ -772,6 +776,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.Bind("show_notifications", &controller.bindings_.show_notifications);
     ctor.Bind("show_notification_preview", &controller.bindings_.show_notification_preview);
     ctor.Bind("stay_connected", &controller.bindings_.stay_connected);
+    ctor.Bind("lan_discovery", &controller.bindings_.lan_discovery);
     controller.bindings_.stay_connected_available = Platform::Detect() == PlatformKind::Android;
     ctor.Bind("stay_connected_available", &controller.bindings_.stay_connected_available);
     ctor.Bind("call_banner_tip_available", &controller.bindings_.call_banner_tip_available);
@@ -895,6 +900,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.BindEventCallback("toggle_show_notification_preview",
                            DataEvent<>([this]() { ToggleShowNotificationPreview(); }));
     ctor.BindEventCallback("toggle_stay_connected", DataEvent<>([this]() { ToggleStayConnected(); }));
+    ctor.BindEventCallback("toggle_lan_discovery", DataEvent<>([this]() { ToggleLanDiscovery(); }));
     ctor.BindEventCallback("open_notification_settings", DataEvent<>([]() { OpenNotificationSettings(); }));
     ctor.BindEventCallback("open_notification_fix", DataEvent<std::string>([](const std::string& fix) {
                              if (fix == "notifications") {
@@ -1048,6 +1054,7 @@ void SettingsController::DirtyAll(bool include_profile_nickname) {
   host.Dirty("settings", "show_notifications");
   host.Dirty("settings", "show_notification_preview");
   host.Dirty("settings", "stay_connected");
+  host.Dirty("settings", "lan_discovery");
   host.Dirty("settings", "call_banner_tip_available");
   host.Dirty("settings", "tip_notifications_blocked");
   host.Dirty("settings", "tip_silenced");
@@ -1425,6 +1432,10 @@ bool SettingsController::FlushSection(const std::string& section_id, bool show_t
     return true;
   }
 
+  if (section_id == "profile" && !AccountRegistered()) {
+    dirty_sections_.erase(section_id);
+    return false; // no account: the name is not edited (the page is not reachable either)
+  }
   log().info << "FlushSection(" << section_id << ")";
 
   PullBindingsToUiState();
@@ -1485,6 +1496,9 @@ void SettingsController::CommitProfileNickname(bool show_toast) {
 }
 
 void SettingsController::EditProfileNickname() {
+  if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->OfferCardIfNoAccount()) {
+    return; // no account: the card (nothing waits)
+  }
   if (!shell_feedback_.show_prompt) {
     return;
   }
@@ -1588,6 +1602,16 @@ void SettingsController::PerformResetSection(const std::string& section_id) {
 
 void SettingsController::OnSelectSection(const std::string& section_id) {
   log().info << "OnSelectSection(" << section_id << ")";
+  // The own profile (its name, its photo, its QR code and ID) belongs to an account: with none the card opens instead,
+  // and while the state is not known nothing opens. Every way in (the Me header, the list row, OpenSection, the wide
+  // pane's selection) comes through here.
+  // The linked-devices page is the same: its whole subject is the account.
+  if (section_id == "profile" || section_id == "devices") {
+    if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->State() != AccountState::Registered) {
+      gate->OfferCardIfNoAccount();
+      return;
+    }
+  }
   if (section_id == "devices") {
     security_actions_.RefreshLinkCanScan(); // the first camera enumeration: only where the link page can show
   }
@@ -2569,6 +2593,69 @@ void SettingsController::ToggleStayConnected() {
   PullBindingsToUiState();
   MarkSectionDirty("profile", /*show_toast=*/false);
   DirtyAll();
+}
+
+void SettingsController::ToggleLanDiscovery() {
+  if (bindings_.profile_registered != "yes") {
+    return; // the row is greyed until there is an account: its prompt must not come up during account setup
+  }
+  const bool enabled = bindings_.lan_discovery != "on";
+  if (commands_.set_lan_discovery && !commands_.set_lan_discovery(enabled)) { // the system's prompt follows this tap
+    return;                                                                   // not saved: the switch stays as it was
+  }
+  bindings_.lan_discovery = enabled ? "on" : "off";
+  PullBindingsToUiState();
+  MarkSectionDirty("profile", /*show_toast=*/false);
+  DirtyAll();
+  if (enabled) {
+    CheckLocalNetworkAccess(/*explain=*/true); // the system's alert, the first time, comes from this check
+  } else {
+    ++lan_probe_generation_; // an answer still on its way is for a switch that is off now
+  }
+}
+
+void SettingsController::OnForegrounded() {
+  const bool stored_on =
+      commands_.session_store && Store().IsInitialized() && Store().Snapshot().profile_prefs.lan_discovery_enabled;
+  if (bindings_.lan_discovery == "on" || stored_on) {
+    CheckLocalNetworkAccess(/*explain=*/false);
+  }
+}
+
+void SettingsController::CheckLocalNetworkAccess(const bool explain) {
+  if (!commands_.probe_local_network) {
+    return;
+  }
+  const uint64_t generation = ++lan_probe_generation_;
+  commands_.probe_local_network([this, alive = alive_, generation, explain](const LocalNetworkAccess access) {
+    if (!*alive || generation != lan_probe_generation_ || access != LocalNetworkAccess::Denied) {
+      return; // Granted and Unknown leave the switch as it is
+    }
+    if (commands_.set_lan_discovery && !commands_.set_lan_discovery(false)) {
+      return; // not saved: the switch stays as it was (and says so honestly)
+    }
+    bindings_.lan_discovery = "off";
+    PullBindingsToUiState();
+    MarkSectionDirty("profile", /*show_toast=*/false);
+    DirtyAll();
+    if (explain) {
+      ExplainLocalNetworkOff();
+    }
+  });
+}
+
+void SettingsController::ExplainLocalNetworkOff() {
+  if (!shell_feedback_.show_confirm_labeled) {
+    return;
+  }
+  shell_feedback_.show_confirm_labeled(
+      Tr("settings.network.lan_denied.title"), Tr("settings.network.lan_denied.body"),
+      [this, alive = alive_](const bool open_settings) {
+        if (*alive && open_settings && commands_.open_app_settings) {
+          commands_.open_app_settings();
+        }
+      },
+      Tr("settings.network.lan_denied.open"), Tr("settings.network.lan_denied.later"));
 }
 
 void SettingsController::ToggleTransparency() {

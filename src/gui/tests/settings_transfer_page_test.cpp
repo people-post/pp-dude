@@ -50,9 +50,8 @@ TEST(TransferPageMarkupTest, TheNewStringsExistInBothLanguagesAndQuoteTheRealOne
                             "settings.security.link_device.step_2", "settings.security.link_device.step_3",
                             "settings.security.link_device.send_reply", "settings.security.link_device.reply_note",
                             "settings.security.link_device.new_device_hint", "settings.security.link_device.reset_hint",
-                            "settings.security.link_device.copy_reply", "settings.security.link_device.reply_copied",
-                            "settings.security.link_device.copied_valid", "settings.security.link_device.done",
-                            "settings.security.link_device.phone_note"}) {
+                            "settings.security.link_device.reply_copied", "settings.security.link_device.copied_valid",
+                            "settings.security.link_device.done", "settings.security.link_device.phone_note"}) {
       EXPECT_NE(text.find(std::string("\"") + key + "\""), std::string::npos) << locale << " " << key;
     }
   }
@@ -67,11 +66,12 @@ TEST(TransferPageMarkupTest, TheNewStringsExistInBothLanguagesAndQuoteTheRealOne
   EXPECT_NE(en.find("\"nav.me\": \"Settings\""), std::string::npos);
   EXPECT_NE(en.find("\"settings.devices.title\": \"Linked devices\""), std::string::npos);
   EXPECT_NE(en.find("\"settings.security.transfer_row\": \"Link a new device\""), std::string::npos);
-  EXPECT_NE(en.find("open Settings → Linked devices → Link a new device, and scan this code"), std::string::npos);
+  EXPECT_NE(en.find("\"pin.link_main_path\": \"Main device: Settings → Linked devices → Link a new device\""),
+            std::string::npos);
   EXPECT_NE(zh.find("\"nav.me\": \"设置\""), std::string::npos);
   EXPECT_NE(zh.find("\"settings.devices.title\": \"关联的设备\""), std::string::npos);
   EXPECT_NE(zh.find("\"settings.security.transfer_row\": \"关联新设备\""), std::string::npos);
-  EXPECT_NE(zh.find("打开 设置 → 关联的设备 → 关联新设备，扫描这个码"), std::string::npos);
+  EXPECT_NE(zh.find("\"pin.link_main_path\": \"主设备：设置 → 关联的设备 → 关联新设备\""), std::string::npos);
   EXPECT_NE(zh.find("\"settings.security.link_device.reset_hint\": \"新设备上已有别的账号？先在“存储”里重置。\""),
             std::string::npos);
   // Three one-line steps (numbered by the page), one short help line (desktop) and one grey note; the old lead, the
@@ -98,7 +98,7 @@ TEST(TransferPageMarkupTest, TheScanAndPasteButtonsAndTheReplyBoxAreOnThePage) {
   EXPECT_NE(rml.find("data-event-click=\"link_paste_offer()\""), std::string::npos);
   EXPECT_NE(rml.find("data-if=\"link_reply_shown\""), std::string::npos);
   EXPECT_NE(rml.find("data-rml=\"link_reply_qr_rml\""), std::string::npos) << "the reply as a QR code";
-  EXPECT_NE(rml.find("data-event-click=\"copy_link_reply()\""), std::string::npos) << "and as text to copy";
+  EXPECT_EQ(rml.find("copy_link_reply"), std::string::npos) << "\"Can't scan?\" copies at once; no Copy button";
   EXPECT_EQ(rml.find("{{link_reply_text"), std::string::npos) << "the text is never bound (B166)";
   // The page is the phone's on both layouts: no help line or reset hint of the desktop's own (the grey note has the
   // "?"); nothing displays the code.

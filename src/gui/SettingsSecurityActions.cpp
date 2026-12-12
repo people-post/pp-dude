@@ -1,4 +1,5 @@
 #include "gui/SettingsSecurityActions.h"
+#include "gui/AccountGate.h"
 
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/LinkHandshake.h"
@@ -59,10 +60,13 @@ void SettingsSecurityActions::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("remove_pin", DataEvent<>([this]() { RemovePin(); }));
   ctor.BindEventCallback("link_scan_offer", DataEvent<>([this]() { LinkDevice(/*scan=*/true); }));
   ctor.BindEventCallback("link_paste_offer", DataEvent<>([this]() { LinkDevice(/*scan=*/false); }));
-  ctor.BindEventCallback("copy_link_reply", DataEvent<>([this]() { CopyLinkReply(); }));
   ctor.BindEventCallback("send_link_reply",
                          DataEventAt([this](ui::Event& ev) { SendLinkReply(ShareAnchorFromEvent(ev)); }));
   ctor.BindEventCallback("clear_link_reply", DataEvent<>([this]() { ClearLinkReply(); }));
+  ctor.BindEventCallback("toggle_link_reply_more", DataEvent<>([this]() { ToggleLinkReplyMore(); }));
+  ctor.BindEventCallback("open_link_reply_qr", DataEvent<>([this]() { OpenLinkReplyQr(); }));
+  ctor.Bind("link_reply_code", &link_reply_code_);
+  ctor.Bind("link_reply_more", &link_reply_more_);
   SetTransferLabels();
   ctor.Bind("link_reply_shown", &link_reply_shown_);
   ctor.Bind("link_reply_qr_rml", &link_reply_qr_rml_);
@@ -129,6 +133,7 @@ void SettingsSecurityActions::CheckPin(const SecretText& pin, std::function<void
 }
 
 void SettingsSecurityActions::ChangePin() {
+  // Only this device's own lock: it works with no account too (DEV/DESIGN-register-later.md, § after the build).
   EnsureUnlocked(Tr("settings.security.pin_setup_first"), [this]() {
     if (!commands_.change_pin || !commands_.verify_pin || !pin_prompt_.show_change) {
       host_.ReportFailure(AppError::Pin(Err::Pin::VaultUnavailable, "Vault unavailable"));
@@ -179,6 +184,7 @@ Roe<void> SettingsSecurityActions::RecordPinChanged(const SecretText& new_pin, c
 }
 
 void SettingsSecurityActions::RemovePin() {
+  // Only this device's own lock: it works with no account too (DEV/DESIGN-register-later.md, § after the build).
   EnsureUnlocked(Tr("settings.security.pin_setup_first"), [this]() {
     if (host_.Store().Snapshot().profile_prefs.pin_is_default) {
       return;
@@ -214,6 +220,7 @@ void SettingsSecurityActions::RemovePin() {
 }
 
 void SettingsSecurityActions::ToggleBiometric() {
+  // Only this device's own lock: it works with no account too (DEV/DESIGN-register-later.md, § after the build).
   host_.PullFromView();
   SettingsUiState& state = host_.UiState();
   if (!state.security_biometric_shown) {
@@ -266,6 +273,9 @@ logging::Logger& LinkLog() {
 } // namespace
 
 void SettingsSecurityActions::LinkDevice(const bool scan) {
+  if (!AccountAllows([this, scan]() { LinkDevice(scan); })) {
+    return; // linking a device needs the account (and its card before the camera)
+  }
   LinkLog().info << "Link a new device pressed (" << (scan ? "scan" : "paste") << ")";
   EnsureUnlocked(Tr("settings.security.link_device.not_ready"), [this, scan]() {
     if (!commands_.link_offer_code || !commands_.seal_link_reply) {
@@ -329,9 +339,9 @@ void SettingsSecurityActions::CheckLinkCode(std::string offer) {
         }
         // The seed goes out only once the person saw these digits on the new device too: a code swapped in (pasted
         // from a chat, a QR code on another screen) shows other digits (M027).
-        const auto on_result = [this, request, offer = std::move(offer)](const bool same) mutable {
+        const auto on_result = [this, request, offer = std::move(offer), digits = *code](const bool same) mutable {
           if (same && request == link_request_) {
-            SealLinkReply(std::move(offer));
+            SealLinkReply(std::move(offer), std::move(digits));
           }
         };
         const std::string title = Tr("settings.security.link_device.check_title");
@@ -341,11 +351,11 @@ void SettingsSecurityActions::CheckLinkCode(std::string offer) {
       });
 }
 
-void SettingsSecurityActions::SealLinkReply(std::string offer) {
+void SettingsSecurityActions::SealLinkReply(std::string offer, std::string digits) {
   const uint64_t request = link_request_;
   AppRuntime::PostWorkerAndReplyOnUI<Roe<std::vector<uint8_t>>>(
       WorkerLane::Normal, [this, offer = std::move(offer)]() { return commands_.seal_link_reply(offer); },
-      [this, request](Roe<std::vector<uint8_t>> reply) {
+      [this, request, digits = std::move(digits)](Roe<std::vector<uint8_t>> reply) {
         if (request != link_request_) {
           return;
         }
@@ -362,7 +372,11 @@ void SettingsSecurityActions::SealLinkReply(std::string offer) {
         link_qr_side_ = host_.LinkQrSide().c_str();
         link_reply_text_ = LinkPayloadText(kLinkReplyTextPrefix, *reply);
         link_reply_shown_ = true;
+        link_reply_code_ = digits.c_str();
+        link_reply_more_ = false;
         DataModelHost& model = DataModelHost::Instance();
+        model.Dirty("settings", "link_reply_code");
+        model.Dirty("settings", "link_reply_more");
         model.Dirty("settings", "link_reply_qr_rml");
         model.Dirty("settings", "link_qr_side");
         model.Dirty("settings", "link_reply_shown");
@@ -421,8 +435,30 @@ void SettingsSecurityActions::RefreshLinkCanScan() {
   DataModelHost::Instance().Dirty("settings", "link_can_scan");
 }
 
+void SettingsSecurityActions::ToggleLinkReplyMore() {
+  // "Can't scan?": one tap copies the text (and says so on the pill) and keeps the helper lines and Send open.
+  link_reply_more_ = true;
+  DataModelHost::Instance().Dirty("settings", "link_reply_more");
+  CopyLinkReply();
+}
+
+void SettingsSecurityActions::OpenLinkReplyQr() {
+  if (!link_reply_shown_ || link_reply_qr_rml_.empty() || !commands_.open_qr_full) {
+    return;
+  }
+  commands_.open_qr_full(link_reply_qr_rml_.c_str(), link_reply_code_.c_str(), {});
+}
+
 void SettingsSecurityActions::ClearLinkReply() {
-  ++link_request_; // a check or seal still running belongs to the visit before
+  if (commands_.close_qr_full) {
+    commands_.close_qr_full(); // the full-screen code goes with its page (a lock, a sign-out, leaving, Done)
+  }
+  ++link_request_;
+  link_reply_code_ = "";
+  link_reply_more_ = false;
+  DataModelHost::Instance().Dirty("settings", "link_reply_code");
+  DataModelHost::Instance().Dirty("settings",
+                                  "link_reply_more"); // a check or seal still running belongs to the visit before
   link_reply_shown_ = false;
   link_reply_qr_rml_ = "";
   std::fill(link_reply_text_.begin(), link_reply_text_.end(), '\0');
@@ -437,6 +473,9 @@ void SettingsSecurityActions::ClearLinkReply() {
 }
 
 void SettingsSecurityActions::ShowRecoveryPhrase() {
+  if (!AccountAllows([this]() { ShowRecoveryPhrase(); })) {
+    return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
+  }
   if (!commands_.recovery_phrase) {
     host_.ReportFailure(Error("Messaging is not ready").WithUser(Tr("settings.security.recovery.not_ready")));
     return;
@@ -608,6 +647,9 @@ std::string AccountCopyFileName() {
 } // namespace
 
 void SettingsSecurityActions::SaveAccountCopy() {
+  if (!AccountAllows([this]() { SaveAccountCopy(); })) {
+    return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
+  }
   EnsureUnlocked(Tr("settings.security.copy.not_ready"), [this]() {
     AppRuntime::PostWorkerNormal([this]() {
       auto copy = commands_.export_account_copy ? commands_.export_account_copy()

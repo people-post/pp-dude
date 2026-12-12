@@ -50,60 +50,66 @@
         <p class="nc-action-count text muted">{{group_list_count}}</p>
       </div>
     </div>
-    <div class="contacts-list">
-      <div data-for="section : contact_sections" class="contacts-section">
-        <p class="nc-section-header contacts-section-header">{{section.letter}}</p>
-        <div data-for="contact : section.rows"
-             class="contacts-row"
-             data-attr-contact-id="contact.id"
-             data-class-contacts-row--active="contact.id == selected.id && selected.id != ''"
-             data-event-click="select_contact(contact.id)">
-          <div class="contacts-row-avatar-frame"
-               data-class-avatar-tone-0="!contact.has_icon && contact.avatar_tone == 0"
-               data-class-avatar-tone-1="!contact.has_icon && contact.avatar_tone == 1"
-               data-class-avatar-tone-2="!contact.has_icon && contact.avatar_tone == 2"
-               data-class-avatar-tone-3="!contact.has_icon && contact.avatar_tone == 3"
-               data-class-avatar-tone-4="!contact.has_icon && contact.avatar_tone == 4"
-               data-class-avatar-tone-5="!contact.has_icon && contact.avatar_tone == 5"
-               data-class-avatar-tone-6="!contact.has_icon && contact.avatar_tone == 6"
-               data-class-avatar-tone-7="!contact.has_icon && contact.avatar_tone == 7">
-            <img class="contacts-row-avatar-image" data-if="contact.has_icon" data-attr-src="contact.icon_src"/>
-            <p class="avatar-letter" data-if="!contact.has_icon">{{contact.avatar_letter}}</p>
-          </div>
-          <div class="contacts-row-body">
-            <div class="contacts-row-title-line row">
-              <p class="contacts-row-title" data-class-contacts-row-title--starred="contact.starred">{{contact.title}}</p>
-              <svg class="contacts-row-star" src="../icons/v2/star-fill.svg" width="14" height="14"
-                   data-if="contact.starred"></svg>
+    <!-- No account yet (DEV/DESIGN-register-later.md § 2): the choice card in place of the list (AccountGate). -->
+    {{include:account_choice}}
+    <div data-model="account" data-if="view == ''">
+    <div data-model="contacts">
+      <div class="contacts-list">
+        <div data-for="section : contact_sections" class="contacts-section">
+          <p class="nc-section-header contacts-section-header">{{section.letter}}</p>
+          <div data-for="contact : section.rows"
+               class="contacts-row"
+               data-attr-contact-id="contact.id"
+               data-class-contacts-row--active="contact.id == selected.id && selected.id != ''"
+               data-event-click="select_contact(contact.id)">
+            <div class="contacts-row-avatar-frame"
+                 data-class-avatar-tone-0="!contact.has_icon && contact.avatar_tone == 0"
+                 data-class-avatar-tone-1="!contact.has_icon && contact.avatar_tone == 1"
+                 data-class-avatar-tone-2="!contact.has_icon && contact.avatar_tone == 2"
+                 data-class-avatar-tone-3="!contact.has_icon && contact.avatar_tone == 3"
+                 data-class-avatar-tone-4="!contact.has_icon && contact.avatar_tone == 4"
+                 data-class-avatar-tone-5="!contact.has_icon && contact.avatar_tone == 5"
+                 data-class-avatar-tone-6="!contact.has_icon && contact.avatar_tone == 6"
+                 data-class-avatar-tone-7="!contact.has_icon && contact.avatar_tone == 7">
+              <img class="contacts-row-avatar-image" data-if="contact.has_icon" data-attr-src="contact.icon_src"/>
+              <p class="avatar-letter" data-if="!contact.has_icon">{{contact.avatar_letter}}</p>
+            </div>
+            <div class="contacts-row-body">
+              <div class="contacts-row-title-line row">
+                <p class="contacts-row-title" data-class-contacts-row-title--starred="contact.starred">{{contact.title}}</p>
+                <svg class="contacts-row-star" src="../icons/v2/star-fill.svg" width="14" height="14"
+                     data-if="contact.starred"></svg>
+              </div>
+            </div>
+            <div class="contacts-row-actions">
+              <button class="contacts-row-action" type="button" data-event-click="contact_row_action('voice', contact.id)">
+                <svg src="../icons/v2/phone.svg" width="20" height="20"></svg>
+              </button>
+              <button class="contacts-row-action" type="button" data-event-click="contact_row_action('video', contact.id)">
+                <svg src="../icons/v2/video.svg" width="20" height="20"></svg>
+              </button>
+              <button class="contacts-row-action" type="button" data-event-click="contact_row_action('more', contact.id)">
+                <svg src="../icons/v2/more.svg" width="20" height="20"></svg>
+              </button>
             </div>
           </div>
-          <div class="contacts-row-actions">
-            <button class="contacts-row-action" type="button" data-event-click="contact_row_action('voice', contact.id)">
-              <svg src="../icons/v2/phone.svg" width="20" height="20"></svg>
-            </button>
-            <button class="contacts-row-action" type="button" data-event-click="contact_row_action('video', contact.id)">
-              <svg src="../icons/v2/video.svg" width="20" height="20"></svg>
-            </button>
-            <button class="contacts-row-action" type="button" data-event-click="contact_row_action('more', contact.id)">
-              <svg src="../icons/v2/more.svg" width="20" height="20"></svg>
-            </button>
-          </div>
         </div>
-      </div>
 
-      <div class="sync-pending" data-if="contacts.size == 0 && search_query == '' && (account_sync_syncing || account_sync_delayed)">
-        <div class="sync-pending-spinner" data-if="account_sync_syncing"></div>
-        <p class="text muted" data-if="account_sync_syncing">{{i18n:account_sync.pending}}</p>
-        <p class="text muted" data-if="!account_sync_syncing && account_sync_delayed">{{i18n:account_sync.delayed}}</p>
+        <div class="sync-pending" data-if="contacts.size == 0 && search_query == '' && (account_sync_syncing || account_sync_delayed)">
+          <div class="sync-pending-spinner" data-if="account_sync_syncing"></div>
+          <p class="text muted" data-if="account_sync_syncing">{{i18n:account_sync.pending}}</p>
+          <p class="text muted" data-if="!account_sync_syncing && account_sync_delayed">{{i18n:account_sync.delayed}}</p>
+        </div>
+        <div class="contacts-empty stack" data-if="contacts.size == 0 && search_query == '' && !account_sync_syncing && !account_sync_delayed">
+          <p class="text muted">{{i18n:contacts.empty_hint}}</p>
+          <button class="chat-suggestion btn-icon" type="button" data-event-click="find_someone()">
+            <svg src="../icons/sparkle.svg" width="14" height="14" crop-to-content="true"></svg>
+            {{i18n:contacts.find_someone}}
+          </button>
+        </div>
+        <p class="text muted" data-if="contacts.size == 0 && search_query != ''">{{i18n:people_picker.no_matches}}</p>
       </div>
-      <div class="contacts-empty stack" data-if="contacts.size == 0 && search_query == '' && !account_sync_syncing && !account_sync_delayed">
-        <p class="text muted">{{i18n:contacts.empty_hint}}</p>
-        <button class="chat-suggestion btn-icon" type="button" data-event-click="find_someone()">
-          <svg src="../icons/sparkle.svg" width="14" height="14" crop-to-content="true"></svg>
-          {{i18n:contacts.find_someone}}
-        </button>
-      </div>
-      <p class="text muted" data-if="contacts.size == 0 && search_query != ''">{{i18n:people_picker.no_matches}}</p>
+    </div>
     </div>
   </div>
   <div class="contacts-index" data-if="contacts.size > 0 && search_query == ''"

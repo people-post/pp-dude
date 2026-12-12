@@ -9,7 +9,7 @@
 # Examples:
 #   ./scripts/dev/pp_dogfood.sh
 #   ./scripts/dev/pp_dogfood.sh --build-dir build-ui-dev -- --debug
-#   ./scripts/dev/pp_dogfood.sh --symbolize ~/.local/share/pp-browser/diagnostics/crash_pending.txt
+#   ./scripts/dev/pp_dogfood.sh --symbolize ~/.local/share/pp-dude/diagnostics/crash_pending.txt
 #
 set -uo pipefail
 
@@ -39,10 +39,9 @@ EOF
 }
 
 detect_data_dir() {
-  local product="pp-browser"
   case "$(uname -s)" in
-    Darwin) echo "${HOME}/Library/Application Support/${product}/data" ;;
-    *) echo "${XDG_DATA_HOME:-${HOME}/.local/share}/${product}" ;;
+    Darwin) echo "${HOME}/Library/Application Support/pp-browser/data" ;;
+    *) echo "${XDG_DATA_HOME:-${HOME}/.local/share}/pp-dude" ;;
   esac
 }
 

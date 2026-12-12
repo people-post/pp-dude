@@ -95,10 +95,11 @@ it joins whichever account's reply it is shown (the person holds both devices).
 
 | Payload | Text | QR code |
 |---------|------|---------|
-| Offer | `pp-browser-link-offer:` ‖ base64url-unpadded(offer), 1625 characters | binary mode, error correction M: **version 29** (133 modules) |
-| Reply | `pp-browser-link-reply:` ‖ base64url-unpadded(reply), about 1620 characters | binary mode, error correction M: **version 29**, **30** with a relay of the longest origin |
+| Offer | `pp-browser-link-offer:` ‖ base64url-unpadded(offer), 1625 characters | binary mode, error correction L: **version 25** (117 modules) |
+| Reply | `pp-browser-link-reply:` ‖ base64url-unpadded(reply), about 1620 characters | binary mode, error correction L: **version 25**, **26** with a relay of the longest origin (121 modules) |
 
-The QR code holds the bytes themselves (byte mode, `lib/ui/QrSvg` `QrSvgContentBinary`); the in-app scanner returns them as
+The error correction level is a presentation parameter, not part of the format: every reader takes any level (L is used so
+the modules are as large as the screen allows). The QR code holds the bytes themselves (byte mode, `lib/ui/QrSvg` `QrSvgContentBinary`); the in-app scanner returns them as
 read (`lib/scan` / quirc). A reader takes the text form anywhere in what was pasted (after its prefix, up to the first
 character that is not base64url), or a scanned payload as it is when its first byte is below `0x20` (so a QR code of
 text is never read as a payload). The text is never rendered into a field (B166/B167: over a kilobyte): the pages copy

@@ -78,7 +78,7 @@ void ProfileSettingsSection::ApplyIdentityView(const ProfileIdentityView& view, 
   state.profile_show_register = view.show_register;
   state.profile_register_primary = ProfileRegisterIsPrimary(view.show_register, view.registration_status);
   state.profile_show_rotate = view.show_rotate;
-  state.brief_llm_key_masked = view.brief_llm_key_masked;
+  state.brief_llm_key_masked = view.backend_llm_key_masked;
   state.profile_icon_src = view.profile_icon_path;
   state.profile_has_icon = view.profile_has_icon;
   state.profile_show_clear_icon = view.profile_has_icon && view.registered == "yes";
@@ -102,6 +102,7 @@ void ProfileSettingsSection::SyncFromSession(const BootstrapResult& bootstrap, S
   state.show_notifications = bootstrap.profile_prefs.show_notifications ? "on" : "off";
   state.show_notification_preview = bootstrap.profile_prefs.show_notification_preview ? "on" : "off";
   state.stay_connected = bootstrap.profile_prefs.stay_connected ? "on" : "off";
+  state.lan_discovery = bootstrap.profile_prefs.lan_discovery_enabled ? "on" : "off";
   if (!commands_ || !commands_->load_profile_identity) {
     return;
   }
@@ -121,6 +122,9 @@ bool ProfileSettingsSection::IsPersisted(const SettingsUiState& state, const Boo
     return false;
   }
   if ((state.stay_connected == "on") != bootstrap.profile_prefs.stay_connected) {
+    return false;
+  }
+  if ((state.lan_discovery == "on") != bootstrap.profile_prefs.lan_discovery_enabled) {
     return false;
   }
   if (!commands_ || !commands_->load_profile_identity) {
@@ -153,6 +157,10 @@ Roe<void> ProfileSettingsSection::Flush(SettingsUiState& state, SessionStore& st
   }
   if (const bool stay_connected = state.stay_connected == "on"; stay_connected != prefs.stay_connected) {
     prefs.stay_connected = stay_connected;
+    prefs_dirty = true;
+  }
+  if (const bool lan = state.lan_discovery == "on"; lan != prefs.lan_discovery_enabled) {
+    prefs.lan_discovery_enabled = lan;
     prefs_dirty = true;
   }
   if (prefs_dirty) {

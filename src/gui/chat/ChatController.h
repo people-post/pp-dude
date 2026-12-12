@@ -241,6 +241,10 @@ public:
   /** The Chats page card "save your recovery phrase" (RecoveryReminder.h); "Later" counts toward its one repeat. */
   bool RecoveryReminderShows();
   void OnRecoveryReminderLater();
+  /** The account state (AccountGate): the recovery-phrase card shows only for a registered identity. */
+  void SetAccountRegistered(bool registered);
+  /** Unsent work only this session holds (the composer's text, another chat's draft, a picture waiting). */
+  bool HasUnsentWork() const;
   /**
    * The Chats page card "a new version is available" (UpdateCard.h), under the recovery card: Update opens the link
    * (when there is a usable one), "Later" hides it on the recovery card's rhythm. RefreshUpdateCard draws it anew
@@ -1300,6 +1304,7 @@ private:
   SessionListWindow session_window_;             // how many rows of the chats list the sidebar draws
   SessionListWindow ai_session_window_;       // how many AI conversations the drawer (or the desktop's AI list) draws
   ThreadDrafts drafts_;                       // unsent text per conversation; the composer widget is shared
+  bool account_registered_ = false;           // AccountGate's state (SetAccountRegistered)
   std::map<std::string, std::string> quotes_; // a quote being replied to, per conversation, while another is shown
   void StashComposerExtras(const std::string& key);
   void RestoreComposerExtras(const std::string& key);

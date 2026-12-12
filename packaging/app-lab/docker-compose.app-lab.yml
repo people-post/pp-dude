@@ -17,7 +17,7 @@
 # relay also has TLS in front (tls-a on 127.0.0.1:${PP_APP_LAB_TLS_A_PORT:-18743}, tls-b on
 # 127.0.0.1:${PP_APP_LAB_TLS_B_PORT:-18744}): account cards list https:// relays only (MR004). Its certificate is
 # signed by a lab CA that pp_local_test.sh makes in PP_APP_LAB_TLS_DIR; the probes trust it through
-# PP_BROWSER_CA_BUNDLE. The fronts also serve each relay's icon CDN (https://198.51.100.21/_local/cdn, …22).
+# PP_CA_BUNDLE. The fronts also serve each relay's icon CDN (https://198.51.100.21/_local/cdn, …22).
 #
 # The lab's own mesh seed (pp-node, image pp-node:local as staged by pp_local_test.sh) sits on a
 # TEST-NET-2 network: the product dials seeds only on public addresses, and 198.51.100.0/24 reads
@@ -32,7 +32,7 @@ services:
       dockerfile: Dockerfile
     image: pp-node:local
     environment:
-      PP_BROWSER_PIN: local-test-pin
+      PP_PIN: local-test-pin
       # A fixed identity, as org seeds have (PP_NODE_IDENTITY_SEED): the seed has no volume, and a new identity on
       # every recreate left the old one in the lab directory at the same address — clients dialed it and failed
       # ("authenticated peer id does not match"), and calls through the seed with them.
@@ -73,7 +73,7 @@ services:
   hop2:
     image: pp-node:local
     environment:
-      PP_BROWSER_PIN: local-test-pin
+      PP_PIN: local-test-pin
       PP_NODE_IDENTITY_SEED: "a1ab5eed00000000000000000000000000000000000000000000000000000002"
       PP_NODE_AMP_UDP_PORT: 18517
       PP_NODE_DATA_DIR: /var/lib/pp-node

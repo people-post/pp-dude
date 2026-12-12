@@ -27,6 +27,10 @@ struct ShellFeedbackPorts {
   std::function<void(const std::string& title, const std::string& message, std::function<void(bool)> on_result,
                      const std::string& ok_label)>
       show_confirm;
+  /** show_confirm with its own label on the cancel button too (`cancel_label` empty: the shell's Cancel). */
+  std::function<void(const std::string& title, const std::string& message, std::function<void(bool)> on_result,
+                     const std::string& ok_label, const std::string& cancel_label)>
+      show_confirm_labeled;
   /** show_confirm plus one short line and a "?" under the message; the "?" opens `note_text` in the dialog. */
   std::function<void(const std::string& title, const std::string& message, const std::string& note_line,
                      const std::string& note_text, std::function<void(bool)> on_result, const std::string& ok_label)>

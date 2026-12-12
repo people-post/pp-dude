@@ -1,5 +1,6 @@
 #include "gui/shell/ShellFeedback.h"
 #include "gui/shell/ShellFeedbackPorts.h"
+#include "gui/shell/ShellLayoutRml.h"
 #include "gui/PinGateController.h"
 #include "gui/shell/ShellPinGatePorts.h"
 
@@ -67,4 +68,25 @@ TEST(DialogChromeRemountTest, OnlyAConfirmAskedAsDestructiveIsMarkedDestructive)
   EXPECT_TRUE(state.dialog.destructive);
   pbr::ShellFeedback::DialogOk(state);
   EXPECT_FALSE(state.dialog.destructive);
+}
+
+TEST(DialogChromeRemountTest, AConfirmCanNameItsCancelButtonAndTheNextDialogGoesBackToCancel) {
+  pbr::ShellState state;
+  pbr::ShellFeedbackChromePorts ports;
+  ports.shell_state = [&state]() -> pbr::ShellState& { return state; };
+  ports.remount_dialog = []() {};
+  ports.dirty_feedback = []() {};
+  pbr::ShellFeedback::BindChromePorts(std::move(ports));
+
+  pbr::ShellFeedback::ShowConfirm(state, "Title", "Message", [](bool) {}, "Open Settings", false, {}, {}, "Not now");
+  const std::string named = pbr::ShellLayoutRml(state, false, "").Dialog();
+  EXPECT_NE(named.find(">Not now</button>"), std::string::npos);
+  EXPECT_NE(named.find(">Open Settings</button>"), std::string::npos);
+  pbr::ShellFeedback::DialogCancel(state);
+
+  pbr::ShellFeedback::ShowConfirm(state, "Title", "Message", [](bool) {});
+  EXPECT_EQ(pbr::ShellLayoutRml(state, false, "").Dialog().find("Not now"), std::string::npos)
+      << "the label belongs to its dialog only";
+  pbr::ShellFeedback::DialogCancel(state);
+  pbr::ShellFeedback::BindChromePorts({});
 }

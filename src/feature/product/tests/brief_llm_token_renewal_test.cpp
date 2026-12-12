@@ -45,7 +45,7 @@ protected:
     auto identity = identity_->Get();
     ASSERT_TRUE(static_cast<bool>(identity));
     identity->registered = true;
-    identity->brief_llm_api_key = token;
+    identity->backend_llm_api_key = token;
     ASSERT_TRUE(static_cast<bool>(identity_->Update(*identity)));
   }
 
@@ -85,7 +85,7 @@ TEST_F(SessionBriefLlmTokenTest, ItRefusesInTheHubsOrderWithItsTexts) {
   ASSERT_FALSE(refused);
   EXPECT_EQ(refused.error().message, "The org's relay is not one of ours: no Brief LLM token to renew");
   EXPECT_EQ(renewed_.load(), 0) << "nothing was renewed: no one is told";
-  EXPECT_EQ(identity_->Get().value().brief_llm_api_key, "ppl1.k.old.s");
+  EXPECT_EQ(identity_->Get().value().backend_llm_api_key, "ppl1.k.old.s");
 }
 
 TEST_F(SessionBriefLlmTokenTest, TheRegistryIsARelayOfOursThatTakesTheToken) {

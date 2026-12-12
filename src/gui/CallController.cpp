@@ -1479,12 +1479,12 @@ void CallController::RenderFailedPage(const CallFailedPage& page, const int64_t 
   // The live failed page's words and buttons, drawn from the kept page: a page, not a call (no media, no meters).
   CallScreen shown;
   shown.kind = CallScreen::Kind::InCall;
-  shown.status = CallScreen::Status::CouldntConnect;
+  shown.status = page.dropped ? CallScreen::Status::Disconnected : CallScreen::Status::CouldntConnect;
   shown.call_id = page.call_id;
   shown.peer_identity = page.peer_identity;
   shown.thread_id = page.thread_id;
   shown.video = page.video;
-  shown.hint = CallScreen::Hint::DirectConnect;
+  shown.hint = page.dropped ? CallScreen::Hint::None : CallScreen::Hint::DirectConnect;
   shown.hint_missing_mic = page.hint_missing_mic;
   shown.hint_seed_unreachable = page.hint_seed_unreachable;
   auto& in_call = in_call_;
@@ -1493,11 +1493,11 @@ void CallController::RenderFailedPage(const CallFailedPage& page, const int64_t 
   in_call.call_id = "";
   in_call.title = page.video ? Tr("call.title.video").c_str() : Tr("call.title.voice").c_str();
   in_call.peer_label = CallerNameFor(page.peer_identity).label.c_str();
-  in_call.subtitle = Tr("call.status.couldnt_connect").c_str();
+  in_call.subtitle = Tr(page.dropped ? "call.status.disconnected" : "call.status.couldnt_connect").c_str();
   in_call.subtitle_warning = false;
   in_call.status_hint = StatusHintText(shown.hint, shown).c_str();
   in_call.quality_hint = "";
-  in_call.show_retry = true; // the desktop bar's icon: Call again
+  in_call.show_retry = !page.dropped; // the desktop bar's icon: Call again (a dropped call's page closes by itself)
   in_call.show_invite = false;
   in_call.show_speaker = false;
   in_call.show_camera = false;
@@ -1905,11 +1905,11 @@ void CallController::DeclineIncoming() {
   (void)presenter_.Decline();
 }
 
-// A call that was connected and then lost its path for good says "disconnected" for a moment
-// and closes by itself; one that never connected stays open so the user can retry (B89).
+// A call that was connected and then lost its media for good has ended (the call stack ends it): its "Call dropped"
+// page is kept for a moment and closes by itself; a call that never connected keeps its page until the user taps (B89).
 void CallController::EndDisconnectedCall(const int64_t now_ms) {
-  const CallScreen& screen = presenter_.Screen();
-  if (screen.kind != CallScreen::Kind::InCall || screen.status != CallScreen::Status::Disconnected) {
+  const std::optional<CallFailedPage>& page = presenter_.FailedPage();
+  if (!page || !page->dropped || presenter_.Screen().kind != CallScreen::Kind::None) {
     disconnected_since_ms_ = 0;
     return;
   }
@@ -1918,7 +1918,7 @@ void CallController::EndDisconnectedCall(const int64_t now_ms) {
     return;
   }
   if (now_ms - disconnected_since_ms_ >= kDisconnectedCloseMs) {
-    log().info << "call closed by itself after a failed reconnect call_id=" << screen.call_id;
+    log().info << "a dropped call's page closed by itself call_id=" << page->call_id;
     disconnected_since_ms_ = 0;
     LeaveActive();
   }
@@ -1931,7 +1931,9 @@ void CallController::LeaveActive() {
 }
 
 void CallController::RetryConnect() {
-  presenter_.Retry();
+  // A call whose media failed for good has ended (a group's failed leg waits for its relay): the only retry is a new
+  // call, as "Call again".
+  RedialCall();
 }
 
 void CallController::RedialCall() {
@@ -2054,6 +2056,7 @@ void CallController::ApplyLocalMedia(IMediaView& media, const CallMediaScreen& f
   in_call.show_camera = frame.media.show_camera;
   in_call.show_flip = ShowsCameraFlip(Platform::IsMobile(), in_call.show_camera, camera_engine_on_);
   in_call.on_hold = frame.media.on_hold;
+  in_call.peer_reconnecting = frame.media.peer_reconnecting;
   in_call.video_paused = frame.media.video_send_paused;
 }
 
@@ -2448,6 +2451,7 @@ void CallController::RenderDemoInCall(const DemoCallFrame& f, const int64_t now_
   in_call_.show_flip = f.video_stage;
   in_call_.remote_placeholder = "";
   in_call_.on_hold = frame.media.on_hold;
+  in_call_.peer_reconnecting = frame.media.peer_reconnecting;
   ApplyStatusLine(f.screen, frame, now_ms);
   ApplyConnectStory(frame);
   ApplyCardLine(frame);

@@ -94,7 +94,7 @@ protected:
     ports.brief_key_persist = [this](const SecretText& key, const std::string& account) -> Roe<void> {
       EXPECT_FALSE(in_worker_);
       if (account != stored_account_) {
-        return Error("another account"); // what StoreBriefGuestKeyIfNone does (brief_llm_key_renewal_test)
+        return Error("another account"); // what StoreBackendGuestKeyIfNone does (brief_llm_key_renewal_test)
       }
       persisted_.push_back("brief:" + key.Reveal());
       stored_key_ = key.Reveal();
@@ -349,7 +349,7 @@ TEST_F(MessagingReadyTasksTest, The401RenewalWaitsForTheMintInFlightAndMintsNoth
   auto renewal = std::async(std::launch::async, [&]() {
     renewal_started = true;
     return RunSharedBriefKeyRenewal(*brief_run_, 10s, {}, [&]() -> std::string {
-      // RenewBriefLlmKey: the stored key changed (the mint's) -> reused; else it would mint.
+      // RenewBackendLlmKey: the stored key changed (the mint's) -> reused; else it would mint.
       if (!stored_key_.empty()) {
         return "reused:" + stored_key_;
       }

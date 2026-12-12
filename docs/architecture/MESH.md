@@ -16,7 +16,7 @@ the app composes and uses it. The library's own layout, rules and threading cont
 ```mermaid
 flowchart TB
   subgraph amp [pp-cpp-amp]
-    Stack[AmpStack / PeerLinkManager / MeshRuntime]
+    Stack[AmpStack / AmpRuntime / AmpDriver]
   end
 
   subgraph mesh [pp-cpp-mesh]
@@ -69,29 +69,28 @@ PeerIds come from pp-cpp-crypto ([MESH_IDENTITY.md](MESH_IDENTITY.md)).
 
 ## Feature boundary
 
-Feature code accesses mesh only through **`MeshHost` narrow ports**:
+Feature code accesses mesh only through **`MeshHost`'s methods, its guest view and `MeshConnectivity`'s ports** (pp-cpp-mesh v12, [CR031](../../projects/capability-repos/DECISIONS.md) step 9: the host's pointers — `Amp()`, `ChatDeps()`, `Reachability()`, the services — are the mesh's own):
 
 | Port | Accessor | Use |
 |------|----------|-----|
-| Chat / dial | `MeshHost::ChatDeps()` → `IChatPeerLinks&` | Amp chat, history, blob, warm/dial |
-| Circuit | `MeshHost::CircuitDeps()` | Circuit bridge, hop reach |
+| A protocol to a peer | `MeshConnectivity::Port(protocol, policy)` → `MeshPort` (pp-cpp-comms wraps it as `PeerPorts` — `MeshPeerPorts` — for messaging and for broadcast) | Serve a protocol; open it to a peer by PeerId with the mesh's full reach (dial, punch, relay circuit) or existing links only (the disclosure gate); warm a peer. A rewire detaches the ports of the last wiring: their owners take new ones (`ConversationsHub::AttachToMesh`, `BroadcastServices::Attach`) |
+| Link state | `MeshHost::AmpGuest()`, a port's reads (`IsReachable`, `IsConnected`, `LinkSnapshot` …) | Lane-published reads (the host publishes link state: `MeshHost::PublishLinkState`, which `ProductMesh` turns on) — never waiting for the io lane |
+| Host facts | `MeshHost` methods (`LocalPeerId`, `RegisterEndpoints`, `OperatorSnapshot`, `FindPeerRecord`, `Limits`, `Serving` …) | What the app reads and sets on its mesh |
 | Call-media transport | `LiveAmpTransport` via `CallStack` | `domain/transport` (a client of the mesh's io lane and L4 helpers); `CallDirectPath` in `feature/calls` |
 | App protocols | `MeshHost::SetAppProtocols` | Advertise the protocols the app serves on the mesh's links (chat, history, blobs, announce, broadcast, call media, account cards: `ProductMeshProtocols`, `common/ProtocolIds.h`) beside the mesh's own |
 | Dial / reach / parking | `MeshConnectivity` (owned by `ProductMesh`, which keeps its relay-chosen slot and the last good relays — [NETWORKING § Last good relays](NETWORKING.md#address-disclosure-privacy)) | Borrowed by `CallStack` (`CallStackDeps::connectivity`; the chosen relay through `set_on_relay_chosen`); hop candidates injected by `MakeMeshConnectivityDeps` and pushed by `MeshHopPolicyFeed` ([L015](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/media-client-layers/DECISIONS.md#l015--a-neutral-meshmediaplane-in-domainmesh-owned-by-the-product-hub-lent-to-calls-and-broadcast)) |
 | Media relay | `MeshMediaRelay` (owned by `ProductMesh` with `MeshConnectivity` and the hop policy feed; the hub says where the mesh is in its life — `HubMeshOwner`, CR018) | Borrowed by `CallStack` (`CallStackDeps::media_relay`) and broadcast (`RelayAttachPorts`) |
 
-Feature must **not** `#include "amp/link/*"` in headers. Implementation `.cpp` files may include `amp/link/PeerLink.h` only where channel session binding requires it; new code should prefer `IChatPeerLinks`.
+Feature code uses Amp's supported headers only (pp-cpp-amp v8: `ChannelSession`, `ChannelPolicy`, `ProtocolPort`, `AmpGuest`, `link/Types.h` …; the internal ones are not on a consumer's include path). A port's open answers one `PortOpenErr` ([AMP-LINK-ERRORS.md](../contracts/AMP-LINK-ERRORS.md)); a dial's `LinkErr` codes are Amp's. Inspect the code for retry/backoff logic; use `message` for logs only. L4 coordinators must **wrap** link failures (not identity-map) per [CODED_FAILURE.md](../contracts/CODED_FAILURE.md).
 
-`IChatPeerLinks::LinkRoe` / `ChannelRoe` are `CodedRoe` aliases — stable `Err` codes match `PeerLinkManager` ([AMP-LINK-ERRORS.md](../contracts/AMP-LINK-ERRORS.md)). Inspect `Failure::GetCode()` for retry/backoff logic; use `message` for logs only. L4 coordinators must **wrap** link failures (not identity-map) per [CODED_FAILURE.md](../contracts/CODED_FAILURE.md).
-
-`MeshHost::Amp()` remains for mesh tests and `AttachAmpStack` harnesses only.
+A stack built by hand under a host, and a link worked by hand (`AttachAmpStack`, `EnsureAssociation`, `MarkHot`, `AbortInflightDial`, the punch's candidates), are `mesh::test::` functions (`mesh/testing/host_testing.h`, `pp_mesh_testing`): tests and the app's probes only.
 
 ## Link events and hygiene
 
 Amp owns link liveness; the mesh layer only observes it ([ADR_LINK_PLANE §9–11](https://github.com/people-post/pp-cpp-amp/blob/main/docs/ADR_LINK_PLANE.md), keepalive v2 in [KEEPALIVE.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/KEEPALIVE.md)).
 
-- **Events:** `MeshRuntime::AddLinkEventListener` posts `Connected` / `Dropped` (+ `LinkDropReason`) / `PathChanged` off the strand. `host/MeshLinkEventLog` logs them under `MeshLink` with `path=direct|punched|carrier`, the remote endpoint and RX age — INFO for connects and path changes, WARNING for the drop of a connected link, DEBUG for failed attempts.
-- **Per-link, not per-peer:** a direct (ADP) link and a nested relay-carrier link to one PeerId coexist ([A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session)); drops, waits and lookups key on `LinkHandle`, and `PeerLinkManager::FindConnectedLinkByPeerId(peer, TransportClass)` picks exactly one class. Call media binds a path to one handle and never follows an alias to "whatever now carries the peer" ([AMP-CHANNEL.md § Call-media bundle](../contracts/AMP-CHANNEL.md#call-media-bundle)).
+- **Events:** `MeshHost::AddLinkEventListener` (Amp's `AmpRuntime::AddLinkEventListener`) posts `Connected` / `Dropped` (+ `LinkDropReason`) / `PathChanged` off the strand. `host/MeshLinkEventLog` logs them under `MeshLink` with `path=direct|punched|carrier`, the remote endpoint and RX age — INFO for connects and path changes, WARNING for the drop of a connected link, DEBUG for failed attempts.
+- **Per-link, not per-peer:** a direct (ADP) link and a nested relay-carrier link to one PeerId coexist ([A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session)); drops, waits and lookups key on `LinkHandle`, and `AmpRuntime::SnapshotByPeerId(peer, TransportClass)` picks exactly one class. Call media binds a path to one handle and never follows an alias to "whatever now carries the peer" ([AMP-CHANNEL.md § Call-media bundle](../contracts/AMP-CHANNEL.md#call-media-bundle)).
 - **Dual dial:** two associations to one PeerId of the same class (a simultaneous punch, a crossed dial) are elected down to one after both were Connected (`dual-dial-lost`). Consumers bound to the loser see an ordinary drop; call media rebinds quietly ([K011](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/call-path-resilience/DECISIONS.md)).
 - **Hygiene** (pp-cpp-amp v2.4.0): carrier-closed and failed-inbound links are dropped; only fresh authenticated packets move the path or prove liveness; OS-unreachable sends drop the link at once. Keepalive tiers: product **hot 10 s** (relay reservations, standby paths, a call's paths while its control channel is open), **warm 25 s** (peers called or chatted with in the last 10 min — [P2P_MESSAGING.md § Warm peers](P2P_MESSAGING.md)), cold otherwise: 5 s of silence ends the link (`AmpLinkConfig.h`). A nested (carrier-backed) link sends no keepalives; since pp-cpp-amp v5.5.0 the link carrying it keeps its tier, so a relay link under a warm peer's or a call's carrier stays up (amp `docs/KEEPALIVE.md`, #577).
 

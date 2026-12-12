@@ -1,5 +1,7 @@
 #include "feature/product/ProductMesh.h"
 
+#include "core/runtime/AppLifecycle.h"
+
 #include "core/product/AppVersion.h"
 
 #include "node/hosting/NodeMeshServices.h"
@@ -24,6 +26,11 @@
 
 namespace pbr {
 namespace {
+
+/** The host serves others any of its services (the mesh's ServingNode role). */
+bool ServesOthers(const mesh::MeshServing& services) {
+  return services.circuit_relay || services.media_relay || services.dht || services.directory;
+}
 
 /** A directory provider's Amp key: its PeerId, from a multiaddr or as given. */
 std::string AmpDirectoryPeerKeyFromBaseUrl(const std::string& base_url) {
@@ -177,10 +184,14 @@ Roe<mesh::MeshHost*> ProductMesh::Start(StartRequest request) {
   if (auto pub = request.identity->GetDeviceMlDsaPublicKey()) {
     mesh_cfg.host.device_ml_dsa_public_key = *pub;
   }
+  // What the node role serves (`services`) and the operator's limits (`mesh.limits`, the overrides of the role's preset):
+  // the limits on every role's path, the services only on a node's.
   ::pp::node::ApplyNodeHosting(mesh_cfg, request.mesh, node);
-  // The role sets the link table and Amp's budgets (pp-cpp-mesh's presets). A node role serves others: the mesh runs it
-  // as a ServingNode and says so (info) — the desktop's own role stays the one asked for.
-  mesh_cfg.role = request.mobile ? mesh::MeshRole::Phone : mesh::MeshRole::Desktop;
+  // The role sets the link table and Amp's budgets (pp-cpp-mesh's presets), said, never inferred (mesh v12): a host that
+  // serves others is a ServingNode — the mesh's Start refuses a Phone or Desktop that serves — and a device the one it is.
+  mesh_cfg.role = ServesOthers(mesh_cfg.services) ? mesh::MeshRole::ServingNode
+                  : request.mobile                ? mesh::MeshRole::Phone
+                                                  : mesh::MeshRole::Desktop;
   // Skip the blocking UPnP / seed probe when the app is already quitting.
   mesh_cfg.start_reachability_probe = node && !request.stopping;
   if (node) {
@@ -204,6 +215,10 @@ Roe<mesh::MeshHost*> ProductMesh::Start(StartRequest request) {
     mesh_.reset();
     last_error_ = reason;
     return Error(reason);
+  }
+  {
+    std::lock_guard lock(budget_mu_);
+    budget_guest_ = mesh_->AmpGuest();
   }
   return mesh_.get();
 }
@@ -332,11 +347,9 @@ void ProductMesh::StartLinkState() {
   link_event_listener_.store(id, std::memory_order_release);
   link_count_->store(guest->CountLinks(), std::memory_order_relaxed);
   // The lane publishes link state at its walks; the UI reads that (the chat header, the status bar, the transports'
-  // reachability), never the links under the io lock (#816). Turning it on is the node's host's, and the mesh has no
-  // method for it yet: Amp's runtime, the one read left here through the mesh's Amp() (it leaves at mesh v12).
-  if (pp::amp::AmpStack* amp = mesh_->Amp()) {
-    amp->Runtime().PublishLinkState();
-  }
+  // reachability), never the links under the io lock (#816). Turning it on is the node's host's: the host method (mesh v12), kept
+  // across the mesh's Stop and Start.
+  mesh_->PublishLinkState();
 }
 
 void ProductMesh::StopLinkState() {
@@ -450,17 +463,69 @@ void ProductMesh::Stop() {
 }
 
 void ProductMesh::Release() {
+  {
+    std::lock_guard lock(budget_mu_); // a budget read in progress finishes before the mesh goes
+    budget_guest_.reset();
+  }
   mesh_.reset();
+}
+
+pp::amp::TrafficBudget ProductMesh::TransferBudget(const pp::amp::TrafficClass cls) const {
+  std::lock_guard lock(budget_mu_);
+  return budget_guest_ ? budget_guest_->TransferBudget(cls) : pp::amp::TrafficBudget{};
 }
 
 void ProductMesh::WatchNetwork(std::function<void(const NetworkChange&)> on_change) {
   if (network_monitor_) {
     return;
   }
+  StartDeviceConditions(); // before the monitor: its first state is the baseline the conditions start from
   network_monitor_ = std::make_unique<NetworkMonitor>();
   if (!network_monitor_->Start(std::move(on_change))) {
     log().info << "network monitor unavailable on this platform";
   }
+}
+
+void ProductMesh::StartDeviceConditions() {
+  {
+    std::lock_guard lock(conditions_mu_);
+    conditions_mesh_ = mesh_.get();
+  }
+  device_conditions_ = std::make_unique<DeviceConditionsReporter>([this](const mesh::MeshDeviceConditions& c) {
+    std::lock_guard lock(conditions_mu_);
+    if (conditions_mesh_) {
+      conditions_mesh_->SetDeviceConditions(c);
+    }
+  });
+  DeviceConditionsReporter* reporter = device_conditions_.get();
+  reporter->OnLifecycle(!AppLifecycle::IsForeground(), AppLifecycle::StaysConnected());
+  // The background listener runs inside the platform's callback: quick, and it takes no mesh lock (the mesh only posts).
+  lifecycle_listeners_.push_back(AppLifecycle::AddBackgroundListener(
+      [reporter]() { reporter->OnLifecycle(true, AppLifecycle::StaysConnected()); }));
+  lifecycle_listeners_.push_back(AppLifecycle::AddForegroundListener(
+      [reporter]() { reporter->OnLifecycle(false, AppLifecycle::StaysConnected()); }));
+  lifecycle_listeners_.push_back(AppLifecycle::AddStayConnectedListener(
+      [reporter](const bool on) { reporter->OnLifecycle(!AppLifecycle::IsForeground(), on); }));
+  power_monitor_ = std::make_unique<PowerMonitor>();
+  if (!power_monitor_->Start([reporter](const bool low_power) { reporter->OnLowPower(low_power); })) {
+    log().info << "no low-power mode on this platform";
+  }
+}
+
+void ProductMesh::StopDeviceConditions() {
+  for (const uint64_t id : lifecycle_listeners_) {
+    AppLifecycle::RemoveListener(id);
+  }
+  lifecycle_listeners_.clear();
+  if (power_monitor_) {
+    power_monitor_->Stop();
+    power_monitor_.reset();
+  }
+  {
+    std::lock_guard lock(conditions_mu_); // a report in progress finishes first
+    conditions_mesh_ = nullptr;
+  }
+  device_conditions_.reset();
 }
 
 void ProductMesh::StopWatchingNetwork() {
@@ -468,9 +533,13 @@ void ProductMesh::StopWatchingNetwork() {
     network_monitor_->Stop();
     network_monitor_.reset();
   }
+  StopDeviceConditions();
 }
 
 std::optional<mesh::LocalNetworkChange> ProductMesh::OnNetworkChanged(const NetworkChange& change) {
+  if (device_conditions_) {
+    device_conditions_->OnMetered(change.current.expensive); // metered, or the system's low-data mode
+  }
   return ReactMeshToNetworkChange(change, mesh_.get());
 }
 
@@ -482,12 +551,23 @@ void ProductMesh::StartLanDiscovery(std::function<void(const mesh::LanMdnsDiscov
     lan_mdns_->SetOnDiscovered(std::move(on_peer));
     if (auto started = lan_mdns_->Start(); !started) {
       log().warning << "LAN mDNS discovery unavailable: " << started.error().message;
+      log().info << "LAN discovery failed to start";
+    } else {
+      log().info << "LAN discovery started";
     }
   });
 }
 
 void ProductMesh::SetLanDiscoveryAllowed(const bool allowed) {
   lan_gate_.SetAllowed(allowed);
+}
+
+void ProductMesh::SetLanAccountRegistered(const bool registered) {
+  lan_gate_.SetAccountRegistered(registered);
+}
+
+void ProductMesh::SetLanUserEnabled(const bool enabled) {
+  lan_gate_.SetUserEnabled(enabled);
 }
 
 void ProductMesh::AdvertiseOnLan(const std::string& peer_id, const int amp_udp_port) {
@@ -569,7 +649,8 @@ std::shared_ptr<MeshNodeReputation> ProductMesh::NodeReputation() const {
 }
 
 void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const std::string& profile_data_dir,
-                                      const std::string& source, std::function<void()> on_updated) {
+                                      const std::string& source, std::function<void()> on_updated,
+                                      const bool refresh_now) {
   StopDirectoryCache();
   {
     auto reputation = std::make_shared<MeshNodeReputation>();
@@ -624,7 +705,9 @@ void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const s
         fetch_http();
       });
   directory_cache_->SetOnUpdated(std::move(on_updated));
-  directory_cache_->RequestRefresh();
+  if (refresh_now) {
+    directory_cache_->RequestRefresh();
+  }
 }
 
 std::vector<mesh::MeshDirectoryNode> ProductMesh::DirectoryNodesSnapshot() const {
@@ -647,6 +730,14 @@ void ProductMesh::StopDirectoryCache() {
   directory_cache_.reset();
   std::lock_guard lock(reputation_mu_);
   node_reputation_ = std::make_shared<MeshNodeReputation>(); // the closed profile's stays on its disk
+}
+
+void ProductMesh::StopLanMdns() {
+  if (lan_mdns_) {
+    lan_mdns_->Stop();
+    lan_mdns_.reset();
+    log().info << "LAN discovery stopped";
+  }
 }
 
 void ProductMesh::StopLanDiscovery() {

@@ -404,6 +404,56 @@ TEST_F(CallAvatarLayoutTest, ADimmedFrameDimsThePhotoInsideIt) {
   EXPECT_FLOAT_EQ(photo_opacity("call-phone-tile call-phone-tile--reconnecting", tile), 0.45f);
 }
 
+// V067 since pp-cpp-comms v0.11.0, a 1:1 call: a peer gone quiet (the link up) has a group tile's "Reconnecting…"
+// pill, words and all, under their name on the phone's voice and video pages and under their avatar on the desktop's
+// picture; none while they are heard. (The 1:1 "On hold" pill in that place stays its icon alone: the line says it.)
+TEST_F(CallAvatarLayoutTest, AQuietOneToOnePeerHasTheGroupTilesReconnectingPill) {
+  const std::string group_marker = "call-hold-pill call-reconnect-pill call-hold-pill--tile\"";
+  const std::string group_pill = Frame(CallInProgressRml(PhonePage(true)), group_marker);
+  ASSERT_FALSE(group_pill.empty());
+  Show(group_pill);
+  ui::ElementList group_words;
+  document->GetElementsByClassName(group_words, "call-hold-pill-text");
+  ASSERT_EQ(group_words.size(), 1u);
+  const std::string words = group_words[0]->GetInnerRML().c_str();
+  ASSERT_FALSE(words.empty());
+
+  ShellState video = PhonePage(false);
+  video.call_in_progress.stage_visible = true;
+  const struct {
+    std::string rml;
+    std::string modifier;
+    const char* where;
+  } places[] = {{CallInProgressRml(PhonePage(false)), " call-hold-pill--hero", "phone voice page"},
+                {CallInProgressRml(video), " call-hold-pill--who", "phone video page"},
+                {DesktopPicture(false), "", "desktop picture"}};
+  for (const auto& place : places) {
+    const std::string marker = "call-hold-pill call-reconnect-pill" + place.modifier + "\"";
+    const std::string when = Condition(place.rml, marker);
+    ASSERT_FALSE(when.empty()) << place.where;
+    EXPECT_TRUE(Cond(when, {{"call_in_progress_peer_reconnecting", true}}).Value()) << place.where << ": quiet";
+    EXPECT_FALSE(Cond(when, {{"call_in_progress_peer_reconnecting", false}}).Value()) << place.where << ": heard";
+
+    Show(Frame(place.rml, marker));
+    ui::ElementList pills;
+    document->GetElementsByClassName(pills, "call-reconnect-pill");
+    ASSERT_EQ(pills.size(), 1u) << place.where;
+    EXPECT_TRUE(pills[0]->IsClassSet("call-hold-pill")) << place.where << ": the hold pill's shape, as on a tile";
+    ui::ElementList pill_words;
+    pills[0]->GetElementsByClassName(pill_words, "call-hold-pill-text");
+    ASSERT_EQ(pill_words.size(), 1u) << place.where;
+    EXPECT_EQ(std::string(pill_words[0]->GetInnerRML().c_str()), words) << place.where << ": the tile's words";
+    EXPECT_NE(pill_words[0]->GetComputedValues().display(), ui::Style::Display::None) << place.where << ": shown";
+  }
+
+  // The 1:1 "On hold" pill in the same place keeps its icon alone.
+  Show(Frame(CallInProgressRml(PhonePage(false)), "call-hold-pill call-hold-pill--hero\""));
+  ui::ElementList hold_words;
+  document->GetElementsByClassName(hold_words, "call-hold-pill-text");
+  ASSERT_EQ(hold_words.size(), 1u);
+  EXPECT_EQ(hold_words[0]->GetComputedValues().display(), ui::Style::Display::None);
+}
+
 // ---- The hang-up glyph is centred in its round key (device screenshot 2026-12-03: it sat low and to the right). ----
 
 /** Every `<button ...>...</button>` of `rml` whose opening tag has `marker`. */

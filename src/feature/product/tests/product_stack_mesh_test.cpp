@@ -9,6 +9,8 @@
 #include "core/runtime/AppLifecycle.h"
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "foundation/platform/PlatformOpenFile.h"
+#include "lib/storage/ProfileAccountFiles.h"
+#include "delivery/RelayClients.h"
 #include "messaging/AttachmentPlatform.h"
 
 #include <algorithm>
@@ -92,6 +94,23 @@ struct DiagLines : logging::Handler {
   std::vector<std::string> lines;
 };
 
+/** A relay that only counts the polls it gets. */
+class PollCountingRelay final : public IRelayClient {
+public:
+  Roe<void> Send(const RelayEnvelope&) override { return {}; }
+  Roe<RelayPollResult> PollInbox(const std::string&, const std::string&) override {
+    polls_.fetch_add(1);
+    return RelayPollResult{};
+  }
+  Roe<RelayDeleteResult> AckInbox(const std::string&, const std::string&) override { return RelayDeleteResult{}; }
+  Roe<RelayDeleteResult> ClearInbox(const std::string&, const std::string&) override { return RelayDeleteResult{}; }
+  Roe<ChatHistoryResponse> FetchChatHistory(const ChatHistoryRequest&) override { return Error("unused"); }
+  int Polls() const { return polls_.load(); }
+
+private:
+  std::atomic<int> polls_{0};
+};
+
 Contact ContactWithDevice(const std::string& peer_id) {
   Contact contact;
   contact.local.display_name = "a contact";
@@ -108,7 +127,7 @@ protected:
     AppRuntime::Initialize(ProductRuntimeConfig());
     dir_ = std::filesystem::temp_directory_path() / ("pp_browser_product_stack_mesh_" + util::GenerateUuid());
     std::filesystem::create_directories(dir_);
-    stack_ = std::make_unique<ProductStack>();
+    stack_ = std::make_unique<ProductStack>(ProductStack::LanDiscoveryStart::Closed);
     stack_->Mesh().SetLanDiscoveryAllowed(false); // no multicast in a test: the LAN's start is held
   }
   void TearDown() override {
@@ -298,6 +317,126 @@ TEST_F(ProductStackMeshTest, TheSessionBringsTheMeshUpAndStopsItInOrderAcrossARe
     EXPECT_FALSE(stack_->Hub().IsMeshReady());
     AppRuntime::ReopenAfterTeardown();
   }
+}
+
+// DEV/DESIGN-register-later.md: an identity that is not registered does not join the mesh (no host, no attach) while
+// messaging is ready; registering opens the gate and the held bring-up runs once, in the same process.
+TEST_F(ProductStackMeshTest, AnUnregisteredIdentityJoinsNoMeshUntilTheGateOpens) {
+  stack_->AddParticipant(first_);
+  stack_->MeshPart().SetMeshAllowed(false); // as the app sets it before the profile opens
+  OpenUnlocked();
+  auto ready = stack_->Hub().EnsureMessagingReady();
+  ASSERT_TRUE(ready) << ready.error().message;
+  // Give a bring-up every chance to run (workers and UI drained for a while): none comes.
+  const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
+  ASSERT_TRUE(RunUntil([&] { return std::chrono::steady_clock::now() >= until; }));
+  EXPECT_EQ(stack_->Mesh().Host(), nullptr) << "no mesh host while held";
+  EXPECT_FALSE(stack_->Hub().IsMeshReady());
+  EXPECT_TRUE(log_.Take().empty()) << "no mesh point ran";
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady()) << "asked again: still held";
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  EXPECT_EQ(stack_->Mesh().Host(), nullptr);
+
+  stack_->MeshPart().SetMeshAllowed(true); // the account registered
+  ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); })) << "the held bring-up runs";
+  EXPECT_NE(stack_->Mesh().Host(), nullptr);
+  const std::vector<std::string> points = log_.Take();
+  EXPECT_EQ(std::count(points.begin(), points.end(), "a:services"), 1) << "brought up once";
+  stack_->MeshPart().SetMeshAllowed(true); // again: nothing more
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  EXPECT_TRUE(log_.Take().empty());
+  stack_->CloseProfile();
+}
+
+// Open by default: an account that has one keeps today's bring-up at messaging-ready, gate or no gate.
+TEST_F(ProductStackMeshTest, AnOpenGateBringsTheMeshUpAtMessagingReadyAsBefore) {
+  stack_->MeshPart().SetMeshAllowed(true);
+  OpenUnlocked();
+  auto ready = stack_->Hub().EnsureMessagingReady();
+  ASSERT_TRUE(ready) << ready.error().message;
+  ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); }));
+  EXPECT_NE(stack_->Mesh().Host(), nullptr);
+  stack_->CloseProfile();
+}
+
+// A gate closed after messaging went (a reset to a new, unregistered profile) holds the next profile's bring-up; a
+// bring-up held for a profile that closed is not run for nothing when the gate opens later.
+TEST_F(ProductStackMeshTest, AHeldBringUpIsForgottenWithItsMessaging) {
+  stack_->MeshPart().SetMeshAllowed(false);
+  OpenUnlocked();
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  stack_->RequestShutdown();
+  ASSERT_TRUE(AppRuntime::QuiesceForTeardown(std::chrono::seconds(10)));
+  stack_->CloseProfile();
+  AppRuntime::ReopenAfterTeardown();
+  stack_->MeshPart().SetMeshAllowed(true);
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  EXPECT_EQ(stack_->Mesh().Host(), nullptr) << "no profile open: nothing to bring up";
+}
+
+// DEV/DESIGN-register-later.md fact 2, on a real profile: what a fresh profile writes before its vault (the hub and the
+// session opened on it, not unlocked) is no account; once a vault is made and messaging ran, it is.
+TEST_F(ProductStackMeshTest, AFreshProfileOpenedBeforeItsVaultHoldsNoAccountFiles) {
+  stack_->MeshPart().SetMeshAllowed(false);
+  ASSERT_TRUE(secrets_.Initialize(dir_.string()));
+  stack_->BindSecrets(secrets_);
+  ASSERT_TRUE(stack_->OpenProfile(Settings(), dir_.string()));
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  EXPECT_FALSE(ProfileHasAccountFiles(ListProfileEntries(dir_.string()))) << "a fresh install goes straight in";
+
+  ASSERT_TRUE(secrets_.Unlock(SecretText("1234")));
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
+  ASSERT_TRUE(RunUntil([] { return true; }));
+  EXPECT_TRUE(ProfileHasAccountFiles(ListProfileEntries(dir_.string())));
+  stack_->CloseProfile();
+}
+
+// The app's switch for an account's network (DEV/DESIGN-register-later.md, Kenneth 2026-12-10): an identity that is not
+// registered gets no mesh and its inbox polls held; registering (or a restore / link) releases both, the mesh once.
+TEST_F(ProductStackMeshTest, TheAccountNetworkGatesHoldTheMeshAndTheInboxUntilRegistered) {
+  stack_->AddParticipant(first_);
+  // Before the profile opens, as Bootstrap / a reset does: there is no delivery host yet, and none of the later calls
+  // says it again — the host built by the open must be put under the hold by the stack itself.
+  stack_->ApplyAccountNetworkGates(false);
+  OpenUnlocked();
+  EXPECT_TRUE(stack_->InboxHeldForAccount());
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
+  const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
+  ASSERT_TRUE(RunUntil([&] { return std::chrono::steady_clock::now() >= until; }));
+  EXPECT_EQ(stack_->Mesh().Host(), nullptr);
+  EXPECT_FALSE(stack_->Hub().IsMeshReady());
+
+  // The hold is on the delivery host built after the gate was applied: a sync polls no relay.
+  MeshDeliveryOrchestrator* messaging = stack_->Hub().MeshMessagingOrNull();
+  ASSERT_NE(messaging, nullptr);
+  auto relay = std::make_shared<PollCountingRelay>();
+  messaging->Delivery().SetRelays(DeliveryHost::Relays{.preferred = relay, .inboxes = {{"test-origin", relay}}});
+  messaging->Delivery().SyncInbox(true);
+  const auto quiet_until = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
+  ASSERT_TRUE(RunUntil([&] { return std::chrono::steady_clock::now() >= quiet_until; }));
+  EXPECT_EQ(relay->Polls(), 0) << "an unregistered identity asks no relay for mail";
+
+  stack_->ApplyAccountNetworkGates(true); // a new account registered
+  EXPECT_FALSE(stack_->InboxHeldForAccount());
+  messaging->Delivery().SyncInbox(true);
+  ASSERT_TRUE(RunUntil([&] { return relay->Polls() >= 1; })) << "the hold is released on the host itself";
+  ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); }));
+  const std::vector<std::string> points = log_.Take();
+  EXPECT_EQ(std::count(points.begin(), points.end(), "a:services"), 1);
+  stack_->CloseProfile();
+}
+
+// A registered account at start-up: the gates open before messaging-ready, the mesh comes up as before.
+TEST_F(ProductStackMeshTest, ARegisteredAccountAtStartUpBringsTheMeshUpAsBefore) {
+  stack_->ApplyAccountNetworkGates(true);
+  OpenUnlocked();
+  stack_->ApplyAccountNetworkGates(true);
+  EXPECT_FALSE(stack_->InboxHeldForAccount());
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
+  ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); }));
+  EXPECT_NE(stack_->Mesh().Host(), nullptr);
+  stack_->CloseProfile();
 }
 
 } // namespace

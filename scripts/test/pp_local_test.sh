@@ -377,7 +377,7 @@ app_lab_compose() {
 }
 
 # The lab relays' TLS (tls-a / tls-b): a lab CA, a certificate it signs for both relays' addresses, and the bundle
-# the probes trust (the system's plus that CA, PP_BROWSER_CA_BUNDLE). Made once and kept for 20 days.
+# the probes trust (the system's plus that CA, PP_CA_BUNDLE). Made once and kept for 20 days.
 APP_LAB_TLS_DIR="${PP_APP_LAB_TLS_DIR:-/tmp/pp-app-lab-tls}"
 # Where the TLS fronts record request bodies while a scenario asks them to (lab-only, MR007's replay scenario).
 APP_LAB_TLS_RECORD_DIR="${PP_APP_LAB_TLS_RECORD_DIR:-/tmp/pp-app-lab-tls-record}"

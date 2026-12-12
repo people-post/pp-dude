@@ -1,6 +1,7 @@
 #include "gui/ClientCompatController.h"
 
 #include "foundation/i18n/LocalizationService.h"
+#include "core/base/ProductIdentity.h"
 #include "core/net/ClientCompat.h"
 #include "core/net/RemoteSwitches.h"
 #include "core/product/AppVersion.h"
@@ -181,7 +182,7 @@ void ClientCompatController::PublishSupport(const ClientCompatDocument& doc) {
 }
 
 void ClientCompatController::PresentAction(CompatUiAction action, const ClientCompatDocument& doc) {
-  upgrade_url_ = ResolvedUpgradeUrl(doc, kDefaultUpgradeUrl, Platform::OsName());
+  upgrade_url_ = ResolvedUpgradeUrl(doc, pp::core::CurrentProductIdentity().upgrade_url, Platform::OsName());
   if (action == CompatUiAction::UpdateRequired) {
     last_action_ = action;
     SetSoftUpdate(std::nullopt); // the dialog says it
@@ -191,10 +192,11 @@ void ClientCompatController::PresentAction(CompatUiAction action, const ClientCo
   if (action == CompatUiAction::UpdateNeeded || action == CompatUiAction::SoftUpdateAvailable) {
     // The org's relay refusing this app: the same card, held up (T14); no alert, so a refusal at every poll raises
     // nothing new. Its line stays the card's own words, the relay's note under it (RC018 part 2, U12).
-    SetSoftUpdate(UpdateAdvice{.latest_version = doc.latest_client_version,
-                               .url = UsableUpdateLink(doc, Platform::OsName(), kDefaultUpgradeUrl),
-                               .message = doc.message,
-                               .held = action == CompatUiAction::UpdateNeeded});
+    SetSoftUpdate(
+        UpdateAdvice{.latest_version = doc.latest_client_version,
+                     .url = UsableUpdateLink(doc, Platform::OsName(), pp::core::CurrentProductIdentity().upgrade_url),
+                     .message = doc.message,
+                     .held = action == CompatUiAction::UpdateNeeded});
     return;
   }
   SetSoftUpdate(std::nullopt); // up to date, or the update screen says it

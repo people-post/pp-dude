@@ -2872,7 +2872,7 @@ protected:
     facts_.now_ms = 200'000;
     facts_.video_allowed = true;
     facts_.media_chrome_live = true;
-    facts_.media_status = CallMediaStatus::HopLive;
+    facts_.media_status = CallMediaStatus::Live;
     facts_.live_since_ms = 100'000;
     facts_.media_active = true;
     facts_.have_peer_row = true;

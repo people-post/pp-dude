@@ -11,6 +11,7 @@ pp_browser_add_feature_library(pp_feature_product
     MakeCallFunctionalPorts.cpp
     MeshConnectivityWiring.cpp
     MeshNetworkReaction.cpp
+    DeviceConditionsReporter.cpp
     MessagingPeoplePickerPorts.cpp
     MessagingTools.cpp
     HubSettingsProjection.cpp

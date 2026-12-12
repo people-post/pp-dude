@@ -134,6 +134,8 @@ struct SettingsUiState {
   std::string show_notification_preview = "on";
   /** P011 — stay connected in the background: "on" / "off" (Android only). */
   std::string stay_connected = "off";
+  /** "on" while the user allows LAN discovery (profile preference `lan_discovery_enabled`). */
+  std::string lan_discovery = "off";
   std::string brief_llm_key_masked;
   std::string appearance = "system";
   /** Display label for the theme row / picker value. */

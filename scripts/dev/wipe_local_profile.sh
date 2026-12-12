@@ -5,7 +5,7 @@
 # Android / iOS: clear app storage by hand (Settings or adb pm clear).
 #
 # Default data roots (see docs/contracts/DATA_LAYOUT.md):
-#   Linux:  $XDG_DATA_HOME/pp-browser or ~/.local/share/pp-browser
+#   Linux:  $XDG_DATA_HOME/pp-dude or ~/.local/share/pp-dude
 #   macOS:  ~/Library/Application Support/pp-browser/data
 #
 # Examples:
@@ -46,9 +46,9 @@ detect_data_dir() {
       ;;
     Linux|*)
       if [[ -n "${XDG_DATA_HOME:-}" ]]; then
-        echo "${XDG_DATA_HOME}/pp-browser"
+        echo "${XDG_DATA_HOME}/pp-dude"
       else
-        echo "${HOME}/.local/share/pp-browser"
+        echo "${HOME}/.local/share/pp-dude"
       fi
       ;;
   esac

@@ -4,7 +4,7 @@
 
 ## Direction
 
-Forced-hop / discovery / impairment lab. **Wave 1–3 (partial) scaffold complete**. Wave 5 CGNAT + HL004 dirty-book / product-stack control plane landed. **Success-first** routing mode map in [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md#routing-mode-coverage-success-oracles).
+Forced-hop / discovery / impairment lab. **Wave 1–3 (partial) scaffold complete**. Wave 5 CGNAT + HL004 dirty-book / product-stack control plane landed. **Success-first** routing mode map: now pp-node's [node-lab DESIGN § Where each path is checked](https://github.com/people-post/pp-node/blob/main/projects/node-lab/DESIGN.md#where-each-path-is-checked).
 
 ## Landed
 

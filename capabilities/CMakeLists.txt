@@ -40,7 +40,6 @@ include(PpCapabilitiesRoot)
 # The namespace pbr bridge (compat/common/PbrCompat.h), as src/CMakeLists.txt gives it to the full build.
 target_include_directories(pp_core_base PUBLIC "${PP_APP_ROOT}/compat")
 include(PpBrowserHelpers)
-include(PpOldOptionNames) # the old PP_BROWSER_* names, read for one release (CS011)
 foreach(_pp_cap IN LISTS PP_CAPABILITY_ORDER_EXTRA)
   if(_pp_cap IN_LIST PP_CAPABILITIES_BUILT)
     if(_pp_cap IN_LIST PP_COMMS_MODULES) # pp-cpp-comms' (CR030)

@@ -1304,6 +1304,7 @@ public class MainActivity extends SDLActivity {
     }
 
     private PpNetworkMonitor mNetworkMonitor;
+    private PpPowerMonitor mPowerMonitor;
 
     /** Called from native NetworkMonitor (call-path-resilience k5). */
     public void startNetworkMonitor() {
@@ -1320,6 +1321,25 @@ public class MainActivity extends SDLActivity {
         synchronized (this) {
             if (mNetworkMonitor != null) {
                 mNetworkMonitor.stop();
+            }
+        }
+    }
+
+    /** Called from native PowerMonitor (traffic-classes TC013): Battery Saver and its changes. */
+    public void startPowerMonitor() {
+        synchronized (this) {
+            if (mPowerMonitor == null) {
+                mPowerMonitor = new PpPowerMonitor(this);
+            }
+            mPowerMonitor.start();
+        }
+    }
+
+    /** Called from native PowerMonitor. */
+    public void stopPowerMonitor() {
+        synchronized (this) {
+            if (mPowerMonitor != null) {
+                mPowerMonitor.stop();
             }
         }
     }

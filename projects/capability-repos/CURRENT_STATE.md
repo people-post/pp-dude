@@ -1,6 +1,6 @@
 # Capability repos — current state
 
-**Updated:** 2026-12-01  
+**Updated:** 2026-12-08  
 **Phase:** P0–P3 done; P4 (layered repos, CR027): pp-cpp-core and the pp-node repo created 2026-11-28; P5 (layers,
 CR029): moves 1 to 5 done (3e on `refactor/conversation-sessions`; move 4, 4a to 4d, on `refactor/live-sessions`);
 move 6 waits until posts need announcements
@@ -50,6 +50,26 @@ PHASES and in git.
    variables and secrets, its access to the `pp-node` image package). `release/node-10.0` stays here for a 10.0.x fix.
 7. **pp-specs** (CR025 step 2, started 2026-11-27): the vectors are there, tagged, and read at a pin. Left: the shared
    contracts and the cross-repo programs (this project included) move there.
+8. **The network layers, CR031** (accepted 2026-12-08; [NETWORK_LAYERS.md](NETWORK_LAYERS.md), [PHASES §
+   P6](PHASES.md#p6--the-network-layers-cr031)): bottom up, one repo finished before the next. **Step 1 done:**
+   pp-cpp-common v1.8.0 has `PublicAddress` (people-post/pp-cpp-common#39, #40). **Step 2 done:**
+   [`pp-cpp-mesh-types`](https://github.com/people-post/pp-cpp-mesh-types) v1.0.0, all of `mesh/types` from
+   pp-cpp-mesh v11.0.0 (people-post/pp-cpp-mesh-types#1; repo files in #2). **Step 3 done:** pp-cpp-amp v7.1.0, its host surface —
+   3a–3d (people-post/pp-cpp-amp#64–#67; the budgets off by default), the release in #68. **Step 4 done:** pp-cpp-mesh 4a (people-post/pp-cpp-mesh#31) merged;
+   the design of the port and of what Amp opens agreed (NETWORK_LAYERS § Decided at step 4), which added step 3e
+   (pp-cpp-amp v7.2.0–v7.4.0: the port, the driver, the missing verbs, NAT primers, `AmpRuntime`, the socket's
+   health, Amp's own lab). 4b and 4c-1 to 4c-3 merged (people-post/pp-cpp-mesh#32–#39); 4c-4, the mesh's port, is
+   people-post/pp-cpp-mesh#40, on pp-cpp-amp v7.5.0 (#83, #85: the port prefers a direct link). 4d, the role
+   presets (values agreed 2026-12-09), people-post/pp-cpp-mesh#41 — both merged. Released as v11.1.0 (#42, tagged
+   2026-12-09): **step 4 done.** Reordered 2026-12-09 (lower layers first, pp-node once). **Step 5
+   done:** pp-cpp-core v3.0.0 (people-post/pp-cpp-core#40: node services out, no Amp or mesh pin). **Step 6
+   done:** pp-cpp-amp v7.6.0 (`AmpGuest`), pp-cpp-mesh v11.2.0 (`MeshHost::AmpGuest()`, serving node's opens 2048/s),
+   pp-ledger `lib-v2.0.0` (on the guest, hosted or standalone). **Step 7
+   done:** pp-node `lib-v1.6.0` (#48, #49). **Step 8
+   done** (2026-12-09): Amp v7.7, mesh v11.3–v11.5 (the live paths), comms v0.3.x, pp-dude #985 / #987. **Step 9**,
+   the hard cut (2026-12-10), tagged bottom up: Amp v8.0.0 and v8.0.1 (a runtime being destroyed drops what is
+   posted to it: pp-cpp-mesh#48's macOS crash), mesh-types v2.0.0, core v4.0.0, mesh v12.0.0, pp-ledger
+   `lib-v2.1.0`, comms v0.4.0, pp-node `lib-v2.0.0`, then pp-dude #988: **step 9 done.** Left: the cleanups list.
 
 ## Defaults taken (owners may revisit)
 

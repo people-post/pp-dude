@@ -143,8 +143,10 @@ const pbr::SignedRelayCommand kSigned{.audience = "QmRelay", .timestamp = 1, .si
 // Each service in turn removed from a custom table: what needs it sends nothing, and every other request is to the
 // custom backend's own host.
 TEST(BackendReachTest, ACustomBackendReachesOnlyItsOwnUrlsWhateverServiceIsMissing) {
-  const ScopedUnset no_origin("PP_BROWSER_ORIGIN");
-  const ScopedUnset no_relay_id("PP_BROWSER_RELAY_ID");
+  const ScopedUnset no_origin("PP_ORIGIN");
+  const ScopedUnset no_old_origin("PP_BROWSER_ORIGIN");
+  const ScopedUnset no_relay_id("PP_RELAY_ID");
+  const ScopedUnset no_old_relay_id("PP_BROWSER_RELAY_ID");
   const char* const removals[] = {
       "", "llm_gateway", "llm_token", "directory", "promoted_mcp", "crash_intake", "account_locker", "client_compat"};
   for (const char* removed : removals) {
@@ -210,7 +212,7 @@ TEST(BackendReachTest, ACustomBackendReachesOnlyItsOwnUrlsWhateverServiceIsMissi
     }
 
     // The LLM, the promoted MCP and the crash intake are not HTTP clients of this set: their addresses are the table's.
-    EXPECT_EQ(pp::core::BriefLlmBaseUrl().empty(), gone == "llm_gateway");
+    EXPECT_EQ(pp::core::BackendLlmBaseUrl().empty(), gone == "llm_gateway");
     EXPECT_EQ(pbr::BriefLlmServiceBaseUrl(*loaded),
               gone == "llm_gateway" ? "" : "https://custom.example.test/api/llm/v1");
     EXPECT_EQ(pbr::ResolvePromotedMcp(*loaded, pbr::Config::DefaultAppConfig(false)).url.empty(),
@@ -239,7 +241,8 @@ TEST(BackendReachTest, ATokenRenewWithoutATokenServiceSendsNothing) {
 
 // A built-in backend renews where it always did: under the origin's LLM prefix.
 TEST(BackendReachTest, ABuiltInBackendsTokenRenewIsUnderItsOriginsLlmPrefix) {
-  const ScopedUnset no_origin("PP_BROWSER_ORIGIN");
+  const ScopedUnset no_origin("PP_ORIGIN");
+  const ScopedUnset no_old_origin("PP_BROWSER_ORIGIN");
   const pbr::ScopedCompiledOriginsForTest compiled(kCompiled);
   const std::string path = (std::filesystem::temp_directory_path() / "pp_backend_reach_prod.json").string();
   {
@@ -262,8 +265,10 @@ TEST(BackendReachTest, ABuiltInBackendsTokenRenewIsUnderItsOriginsLlmPrefix) {
 // A custom backend that names no relay, registration or directory at all: the hub's defaults (taken after the latch)
 // hold nothing, so no client is made and nothing is sent anywhere — not to the build's prod, which is compiled here.
 TEST(BackendReachTest, ACustomBackendWithNoRelayRegistrationOrDirectoryFallsBackToNothing) {
-  const ScopedUnset no_origin("PP_BROWSER_ORIGIN");
-  const ScopedUnset no_relay_id("PP_BROWSER_RELAY_ID");
+  const ScopedUnset no_origin("PP_ORIGIN");
+  const ScopedUnset no_old_origin("PP_BROWSER_ORIGIN");
+  const ScopedUnset no_relay_id("PP_RELAY_ID");
+  const ScopedUnset no_old_relay_id("PP_BROWSER_RELAY_ID");
   const pbr::ScopedCompiledOriginsForTest compiled(kCompiled);
   const std::string path = (std::filesystem::temp_directory_path() / "pp_backend_reach_bare.json").string();
   {
@@ -299,7 +304,8 @@ TEST(BackendReachTest, ACustomBackendWithNoRelayRegistrationOrDirectoryFallsBack
 // A tester build with no prod origin compiled reads a file a store prod build saved (its promoted_mcp is the old write-back,
 // unmarked): the feed fetch goes to the tester's own seed and nothing is sent to the file's address.
 TEST(BackendReachTest, ATesterBuildReadingAStoreProdFileNeverCallsTheFileMcpAddress) {
-  const ScopedUnset no_origin("PP_BROWSER_ORIGIN");
+  const ScopedUnset no_origin("PP_ORIGIN");
+  const ScopedUnset no_old_origin("PP_BROWSER_ORIGIN");
   const pbr::ScopedCompiledOriginsForTest compiled(pbr::CompiledOrigins{
       .staging = "https://staging.example.test", .staging_relay_id = "relay:staging", .kind = pbr::BuildKind::Tester});
   const std::string path = (std::filesystem::temp_directory_path() / "pp_backend_reach_tester_mcp.json").string();
@@ -323,7 +329,8 @@ TEST(BackendReachTest, ATesterBuildReadingAStoreProdFileNeverCallsTheFileMcpAddr
 // profile-model PM006: the other relays a new profile's list starts with are the backend's seeds — a custom backend's
 // `relay.extra_base_urls`; a built-in backend's own (none), never a value the file kept for another backend.
 TEST(BackendReachTest, ANewProfilesSeedRelaysAreTheBackendsOwn) {
-  const ScopedUnset no_origin("PP_BROWSER_ORIGIN");
+  const ScopedUnset no_origin("PP_ORIGIN");
+  const ScopedUnset no_old_origin("PP_BROWSER_ORIGIN");
   const auto settings_of = [](const std::string& text) {
     const pbr::ScopedCompiledOriginsForTest compiled(kCompiled);
     const std::string path = (std::filesystem::temp_directory_path() / "pp_backend_reach_seeds.json").string();

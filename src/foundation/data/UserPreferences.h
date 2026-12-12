@@ -107,6 +107,12 @@ struct ProfilePreferences {
    */
   bool stay_connected = false;
   /**
+   * "Connect directly on the same Wi-Fi": LAN (mDNS) discovery for a registered account. Off unless the user turned it
+   * on (the first multicast use raises the system's local-network alert, so nothing starts it on its own). Optional on
+   * disk (absent = false; no schema bump); device-only, never synced.
+   */
+  bool lan_discovery_enabled = false;
+  /**
    * V032 — show call media diagnostics (debug subtitle + rich Call details).
    * OR'd with CLI `--debug` via LiveDiagnosticsEnabled().
    */

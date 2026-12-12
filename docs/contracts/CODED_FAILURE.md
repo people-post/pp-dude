@@ -56,8 +56,8 @@ Errors follow the same tree as object ownership ([A027](https://github.com/peopl
 ```text
 ADP Connection
   └─ PeerLink
-       └─ PeerLinkManager
-            └─ IChatPeerLinks (adapter port — same codes as manager)
+       └─ AmpRuntime's link table (LinkErr)
+            └─ the mesh's dial types (DialErr — same codes; IChatPeerLinks, mesh-internal since v12) / a port's PortOpenErr
                  └─ L4 coordinators (circuit, DHT, call-media, media-relay, dial-back)
                       └─ feature Amp services (chat, history, blob)
                            └─ AppError / UI copy
@@ -96,11 +96,11 @@ Grandchild detail is carried in the **message chain**, not in composed integer c
 
 | Boundary kind | Example | Wrap behaviour |
 |---------------|---------|----------------|
-| **Adapter port** (same semantics, feature isolation) | `AmpChatPeerLinks` : `PeerLinkManager` → `IChatPeerLinks` | **Identity map** — same `Err` values and `message`; no extra `AppendFrom`. |
+| **Adapter port** (same semantics, feature isolation) | pp-cpp-mesh's `ToMeshLinkErr`: Amp's `LinkErr` → the mesh's `DialErr` | **Identity map** — same `Err` values and `message`; no extra `AppendFrom`. |
 | **Owning layer** (new module owns the operation) | `CircuitClientCoordinator` after `OpenChannel` fails | **`WrapLinkFailure`** — map to coordinator `Err` + `AppendFrom`. |
 
-Feature code must not `#include "amp/link/*"` for errors; use `IChatPeerLinks::Failure` or
-higher.
+Feature code reads Amp's supported codes (`LinkErr`, `PortOpenErr`, `ChannelSendErr`, `link/Types.h` and
+`link/ProtocolPort.h`) or higher; Amp's internal headers are not on its include path (pp-cpp-amp v8).
 
 ---
 
@@ -109,13 +109,13 @@ higher.
 | Child | Parent | Function |
 |-------|--------|----------|
 | `adp::Connection` | `PeerLink` | `PeerLink::WrapConnectionFailure` |
-| `PeerLink` | `PeerLinkManager` | `PeerLinkManager::WrapPeerLinkFailure` |
+| `PeerLink` | the link table (`LinkFailure`) | `WrapPeerLinkFailure` (internal to Amp) |
 
-pp-browser implements the **adapter** row:
+pp-cpp-mesh implements the **adapter** row:
 
 | Child | Port | Function |
 |-------|------|----------|
-| `PeerLinkManager::Failure` | `IChatPeerLinks::Failure` | `ToLinkRoe` / `ToChannelRoe` in `MeshPorts.cpp` |
+| `LinkFailure` | `DialFailure` | `ToMeshLinkErr` (`mesh/host/AmpLinkErr.h`) |
 
 ---
 
@@ -123,14 +123,13 @@ pp-browser implements the **adapter** row:
 
 | Layer | Module | `Err` |
 |-------|--------|-------|
-| Mesh port | `IChatPeerLinks::LinkRoe` / `ChannelRoe` (identity map from `PeerLinkManager`, code + message kept; `IsAssociationNotReady`, `IsDialInBackoff`, `IsEndpointNotRegistered`) | the link's |
+| Mesh port | `MeshPort`'s open (`MeshPortOpenRoe`): one `PortOpenErr`, the reach's failure sorted (`PortOpenErrOf`) and named in the message; the mesh's dials (`DialRoe`, identity map from Amp's `LinkErr`) | `PortOpenErr`; the link's |
 | L4 (pp-cpp-mesh) | dial-back, DHT (`FindPeerRoe`), circuit tunnel, circuit reach, punch walk, peer reach, media relay | each module's own (`CircuitTunnelErr`, `CircuitReachErr`, `PunchIntroducerWalk::Err`, `PeerReachCoordinator::Err`, `MediaRelayErr`, …); a remote refusal is a wire `code` (pp-cpp-mesh `docs/ERRORS.md`) |
 | Call media | `LiveLinkCoordinator`, `ILiveTransport::on_failed`, `LivePairPath` (`WrapReachFailure`, `LiveTransportRoe`) | `LiveTransportErr` (`StaleLink`, `StreamClosed`, …) |
 | Chat send | `IDirectMessageClient` (`AmpDirectChatTransport::WrapLinkFailure`), `HttpRelayClient::Send` | `DirectSendErr`; relay `AppError` codes → `lib/delivery/DeliveryNotice` (`SendFailureFromDirect` / `SendFailureFromRelay`) |
 
-Dial-back / DHT own `PeerLinkManager&` (mesh-internal), so they wrap `PeerLinkManager::Failure`;
-feature-facing L4 that goes through `IChatPeerLinks` wraps that port's `Failure` — the same numeric
-child table.
+Dial-back / DHT run on Amp's runtime (mesh-internal), so they wrap Amp's `LinkFailure`; a feature transport opens
+through a port and wraps its `PortOpenErr` — one table for the whole open.
 
 **Decisions read codes, never message text:** retry / backoff, "dial a fresh link next time"
 (`LiveTransportErr::StaleLink`), a clean stream close (`LiveTransportErr::StreamClosed`), a connected call that
@@ -152,7 +151,7 @@ back to the relay / CDN). Code one when a caller or the UI needs to tell its fai
 
 1. Add `enum class Err` + `using Failure = CodedFailure<Err>` (header or colocated `*Errors.h`).
 2. Implement `WrapLinkFailure` (name may vary) with a `switch` on the **immediate child's `Err`
-   only** (`PeerLinkManager::Err` or `IChatPeerLinks::Err` — never ADP / PeerLink).
+   only** (Amp's `LinkErr`, the mesh's `DialErr`, or a port's `PortOpenErr` — never ADP / PeerLink).
 3. Wrap at every failure exit that came from association / channel open / a nested carrier; never
    `Error(child.message)`.
 4. Export `Is*` helpers only where several call sites branch the same way.
@@ -165,7 +164,7 @@ back to the relay / CDN). Code one when a caller or the UI needs to tell its fai
 
 - Forwarding **`child.error()`** into a **different** `CodedRoe` type without wrap (leaks foreign `Err`).
 - **`Error(result.error().message)`** when the caller could use **`GetCode()`** on the same layer.
-- Dual-maintaining **`IChatPeerLinks::Err`** and **`PeerLinkManager::Err`** tables with divergent values.
+- Dual-maintaining the mesh's **`DialErr`** and Amp's **`LinkErr`** tables with divergent values.
 - Replacing **`AppError`** with per-module `CodedFailure` for PIN/auth/network UI strings.
 
 ---

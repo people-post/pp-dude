@@ -12,17 +12,21 @@
 #include "mesh/l4/circuit/CircuitRelayTypes.h"
 #include "mesh/l4/circuit/client/AmpCircuitHopRegistry.h"
 #include "live/transport/LivePairLegs.h"
+#include "live/transport/LivePathsTransport.h"
 #include "live/transport/MonotonicClock.h"
 #include "mesh/l4/circuit/client/CircuitClientCoordinator.h"
 #include "live/types/ILiveTransport.h"
 #include "mesh/host/MeshPorts.h"
 #include "mesh/live/LivePathPort.h"
 #include "mesh/live/LivePaths.h"
-#include "mesh/shared/AmpParkUntil.h"
+#include "mesh/testing/host_testing.h"
+#include "calls/CallMediaFrameContext.h"
 #include "calls/CallTypes.h"
 #include "amp/link/PeerId.h"
 #include "crypto/PeerId.h"
 #include "delivery/AmpDirectChatTransport.h"
+#include "delivery/PeerPort.h"
+#include "core/types/ProtocolIds.h"
 #include "delivery/types/IDirectMessageClient.h"
 #include "common/Utilities.h"
 
@@ -50,15 +54,18 @@
 namespace {
 
 /**
- * A call's legs on `runtime` without a mesh: the mesh's live paths through Amp's port (comms' LivePairLegs, CR031 step
- * 8), timed on the process's monotonic clock as the product's are.
+ * A call's legs on `runtime` without a mesh: the mesh's live paths through Amp's port of the call's protocol (comms'
+ * LivePairLegs and its protocol, CR031 steps 8 and 9: the paths name no product protocol), timed on the process's
+ * monotonic clock as the product's are.
  */
 std::unique_ptr<pbr::LivePairLegs> MakeCallLegs(pp::amp::AmpRuntime& runtime) {
   const pp::adp::Clock& clock = pbr::MonotonicClock::Process();
   pp::mesh::LivePaths::Options options;
   options.timer_clock = &clock;
   return std::make_unique<pbr::LivePairLegs>(
-      pp::mesh::LivePaths::Create(runtime, pp::mesh::AmpLivePathPort(runtime), options), runtime.Guest(), clock);
+      pp::mesh::LivePaths::Create(runtime, pp::mesh::AmpLivePathPort(runtime, pbr::LivePathsTransport::Protocol()),
+                                  options),
+      runtime.Guest(), clock);
 }
 
 /** --rx-stall-ms (product-stack): fail a hold when rx frames go flat. */
@@ -250,6 +257,9 @@ std::optional<pp::adp::IpEndpoint> ParseListenEndpoint(const std::string& ma) {
 }
 
 pp::amp::PeerLinkConfig MakeProbeLinkConfig() {
+  // Amp's budgets stay at their defaults (on since Amp v8: a desktop's — pre-session datagrams 64/s a source, channel
+  // opens 64/s a peer): a thin peer talks to one hop and one peer, far below them, as the product's devices do; the
+  // hop is a pp-node, which runs its serving node's own.
   pp::amp::PeerLinkConfig config;
   // Hop (pp-node) cold-evicts at LooksAlive (~5s). Probe dials can block longer than that;
   // keep NAT/mapping fresh so circuit StartBridge still finds the answerer on the hop.
@@ -275,8 +285,8 @@ struct AmpPeer {
     }
   }
 
-  pp::amp::MeshRuntime& Runtime() { return stack->Runtime(); }
-  pp::amp::PeerLinkManager& Links() { return stack->Links(); }
+  /** Amp's supported surface (v8): the runtime's verbs, no link manager. */
+  pp::amp::AmpRuntime& Runtime() { return stack->Runtime(); }
 };
 
 template <typename Pred>
@@ -329,15 +339,15 @@ pbr::Roe<std::unique_ptr<AmpPeer>> MakeAmpPeer(const pp::adp::IpEndpoint& bind_e
   }
   peer->stack = std::move(*stack);
   peer->stack->Start();
-  peer->stack->GetEndpoint().SetAcceptEnabled(accept_inbound);
+  peer->Runtime().SetAcceptInbound(accept_inbound);
 
   auto listen = pp::amp::FormatAdpMultiaddr(peer->stack->LocalEndpoint(), peer->peer_id);
   if (!listen) {
     return listen.error();
   }
   peer->listen_ma = *listen;
-  peer->Links().SetLocalListenMultiaddrs({peer->listen_ma});
-  peer->Links().EnableNestedCarrierAccept(true);
+  peer->Runtime().SetLocalListenMultiaddrs({peer->listen_ma});
+  peer->Runtime().EnableNestedCarrierAccept(true);
   return peer;
 }
 
@@ -360,8 +370,8 @@ struct AsyncWait {
     };
   }
 
-  pp::amp::PeerLinkManager::LinkCb LinkFn() {
-    return [this](pp::amp::PeerLinkManager::LinkRoe r) {
+  pp::amp::LinkCb LinkFn() {
+    return [this](pp::amp::LinkRoe r) {
       if (r) {
         result = RoeT();
       } else {
@@ -400,7 +410,12 @@ bool SendProbeChat(pbr::AmpDirectChatTransport& chat, const std::string& peer_ke
   chat.SendEnvelopeAsync(peer_key, MakeProbeChatEnvelope(cycle),
                          [done](pbr::DirectSendRoe value) { done->set_value(std::move(value)); });
   const auto ready = [&outcome] { return outcome.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready; };
-  pp::mesh::AmpParkUntil(ready, std::chrono::steady_clock::now() + std::chrono::seconds(5), pump);
+  // The probe's thin peer is driven by hand: drive it until the answer (the mesh's park went at v12).
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  while (!ready() && std::chrono::steady_clock::now() < deadline) {
+    pump();
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
   if (!ready()) {
     std::cerr << "error: chat send: no answer in time\n";
     return false;
@@ -435,11 +450,11 @@ pbr::Roe<void> EstablishNestedViaHop(AmpPeer& peer, pp::mesh::CircuitClientCoord
   }
 
   AsyncWait<void> nested_wait;
-  peer.Links().EstablishNestedOverCarrier(peer_id, bridge_wait.result->session, true, nested_wait.LinkFn());
+  peer.Runtime().EstablishNestedOverCarrier(peer_id, bridge_wait.result->session, true, nested_wait.LinkFn());
   if (!nested_wait.PumpUntilDone(peer, 12000) || !nested_wait.result) {
     return nested_wait.result ? pbr::Error("nested failed") : nested_wait.result.error();
   }
-  if (!peer.Links().IsConnected(peer_id)) {
+  if (!peer.Runtime().IsConnected(peer_id)) {
     return pbr::Error("nested link not connected");
   }
   (void)hops.Install(peer_id, hop_key, pp::amp::kAmpCircuitCarrierProtocolId, bridge_wait.result->session, tunnel_id);
@@ -447,20 +462,20 @@ pbr::Roe<void> EstablishNestedViaHop(AmpPeer& peer, pp::mesh::CircuitClientCoord
 }
 
 pbr::Roe<void> WarmHopAssociation(AmpPeer& peer, const std::string& hop_key, const std::string& hop_ma) {
-  if (auto reg = peer.Links().RegisterEndpoint(hop_key, RewriteWildcardListenHost(hop_ma)); !reg) {
+  if (auto reg = peer.Runtime().RegisterEndpoint(hop_key, RewriteWildcardListenHost(hop_ma)); !reg) {
     return pbr::Error(reg.error().message);
   }
   AsyncWait<void> warm_wait;
-  peer.Links().EnsureAssociation(hop_key, warm_wait.LinkFn());
+  peer.Runtime().EnsureAssociation(hop_key, warm_wait.LinkFn());
   if (!warm_wait.PumpUntilDone(peer, 15000) || !warm_wait.result) {
     return warm_wait.result ? pbr::Error("warm-hop associate failed") : warm_wait.result.error();
   }
-  if (!peer.Links().IsConnected(hop_key)) {
+  if (!peer.Runtime().IsConnected(hop_key)) {
     return pbr::Error("hop not connected after EnsureAssociation");
   }
   // Keepalive tier so LooksAlive (~5s) does not silent-evict hop during long dial/backoff waits.
   // Hot (20s) also refreshes the far-side mapping so pp-node does not cold-evict us mid-wait.
-  peer.Links().MarkHot(hop_key);
+  peer.Runtime().MarkHot(hop_key);
   for (int i = 0; i < 50; ++i) {
     peer.Pump();
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
@@ -470,11 +485,10 @@ pbr::Roe<void> WarmHopAssociation(AmpPeer& peer, const std::string& hop_key, con
 
 pbr::Roe<void> WarmHopAssociationViaHost(pbr::call_probe::ProductStackHarness& harness, const std::string& hop_ma) {
   pp::mesh::MeshHost& host = harness.Host();
-  // The association by hand and its keepalive tier (EnsureAssociation, MarkHot): no host method or guest verb for
-  // either, so the probe keeps Amp's link plane for them; the rest is the host's.
-  auto* amp = host.Amp();
+  // The association by hand and its keepalive tier (EnsureAssociation, MarkHot): what no product does, so the mesh's
+  // testing verbs (mesh/testing/host_testing.h); the rest is the host's.
   const std::optional<pp::amp::AmpGuest> guest = host.AmpGuest();
-  if (!amp || !guest) {
+  if (!guest) {
     return pbr::Error("mesh amp down");
   }
   auto hop_id = PeerIdFromMultiaddr(hop_ma);
@@ -487,7 +501,7 @@ pbr::Roe<void> WarmHopAssociationViaHost(pbr::call_probe::ProductStackHarness& h
   }
   (void)host.RegisterEndpoint("hop", hop_rewritten);
   AsyncWait<void> warm_wait;
-  amp->Links().EnsureAssociation(*hop_id, warm_wait.LinkFn());
+  pp::mesh::test::EnsureAssociation(host, *hop_id, warm_wait.LinkFn());
   const bool done = harness.PumpUntil([&] { return warm_wait.done.load(std::memory_order_acquire); }, 15000);
   if (!done || !warm_wait.result) {
     return warm_wait.result ? pbr::Error("warm-hop associate failed") : warm_wait.result.error();
@@ -495,8 +509,8 @@ pbr::Roe<void> WarmHopAssociationViaHost(pbr::call_probe::ProductStackHarness& h
   if (!guest->IsConnected(*hop_id)) {
     return pbr::Error("hop not connected after EnsureAssociation");
   }
-  amp->Links().MarkHot(*hop_id);
-  amp->Links().MarkHot("hop");
+  pp::mesh::test::MarkHot(host, *hop_id);
+  pp::mesh::test::MarkHot(host, "hop");
   for (int i = 0; i < 50; ++i) {
     harness.Pump();
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
@@ -527,7 +541,7 @@ int RunProductStackAnswerer(const std::string& listen_ma, const std::string& rea
   } else {
     advertise = RewriteWildcardListenHost(std::move(advertise));
   }
-  (*peer)->Links().SetLocalListenMultiaddrs({advertise});
+  (*peer)->Runtime().SetLocalListenMultiaddrs({advertise});
 
   auto clock = (*peer)->clock;
   auto stack = std::move((*peer)->stack);
@@ -597,7 +611,7 @@ pbr::Roe<std::unique_ptr<pbr::call_probe::ProductStackHarness>> MakeBroadcastHar
   std::string advertise = (*peer)->listen_ma;
   advertise = advertise_host.empty() ? RewriteWildcardListenHost(std::move(advertise))
                                      : RewriteListenHost(std::move(advertise), advertise_host);
-  (*peer)->Links().SetLocalListenMultiaddrs({advertise});
+  (*peer)->Runtime().SetLocalListenMultiaddrs({advertise});
   auto clock = (*peer)->clock;
   auto harness =
       pbr::call_probe::ProductStackHarness::Create(std::move((*peer)->stack), std::move(clock), advertise, warm_hop_ma);
@@ -825,7 +839,7 @@ int RunProductStackOfferer(const std::string& peer_ma_list, const std::string& p
     return 1;
   }
   std::string advertise = RewriteWildcardListenHost((*offerer)->listen_ma);
-  (*offerer)->Links().SetLocalListenMultiaddrs({advertise});
+  (*offerer)->Runtime().SetLocalListenMultiaddrs({advertise});
 
   auto clock = (*offerer)->clock;
   auto stack = std::move((*offerer)->stack);
@@ -955,30 +969,30 @@ int RunAnswerer(const std::string& listen_ma, const std::string& call_id, const 
     advertise = RewriteWildcardListenHost(std::move(advertise));
   }
   // Publish advertise MA on ch0 so a warm hop can learn PeerId→addr (even if RFC1918).
-  (*peer)->Links().SetLocalListenMultiaddrs({advertise});
+  (*peer)->Runtime().SetLocalListenMultiaddrs({advertise});
 
   if (!warm_hop_ma.empty()) {
     if (!HasP2pSuffix(warm_hop_ma) || warm_hop_ma.find("/adp/") == std::string::npos) {
       std::cerr << "error: --warm-hop must be Amp ADP multiaddr with /p2p/<PeerId>\n";
       return 2;
     }
-    if (auto reg = (*peer)->Links().RegisterEndpoint("hop", RewriteWildcardListenHost(warm_hop_ma)); !reg) {
+    if (auto reg = (*peer)->Runtime().RegisterEndpoint("hop", RewriteWildcardListenHost(warm_hop_ma)); !reg) {
       std::cerr << "error: register warm-hop: " << reg.error().message << "\n";
       return 1;
     }
     if (auto hop_pid = PeerIdFromMultiaddr(warm_hop_ma)) {
-      (void)(*peer)->Links().RegisterEndpoint(*hop_pid, RewriteWildcardListenHost(warm_hop_ma));
+      (void)(*peer)->Runtime().RegisterEndpoint(*hop_pid, RewriteWildcardListenHost(warm_hop_ma));
     }
     AsyncWait<void> warm_wait;
-    (*peer)->Links().EnsureAssociation("hop", warm_wait.LinkFn());
+    (*peer)->Runtime().EnsureAssociation("hop", warm_wait.LinkFn());
     if (!warm_wait.PumpUntilDone(**peer, 15000) || !warm_wait.result) {
       std::cerr << "error: warm-hop associate: " << (warm_wait.result ? "failed" : warm_wait.result.error().message)
                 << "\n";
       return 1;
     }
-    (*peer)->Links().MarkHot("hop");
+    (*peer)->Runtime().MarkHot("hop");
     if (auto hop_pid = PeerIdFromMultiaddr(warm_hop_ma)) {
-      (*peer)->Links().MarkHot(*hop_pid);
+      (*peer)->Runtime().MarkHot(*hop_pid);
     }
     // Allow hop peer-book ingest after association.
     for (int i = 0; i < 50; ++i) {
@@ -994,13 +1008,14 @@ int RunAnswerer(const std::string& listen_ma, const std::string& call_id, const 
   auto circuit = std::make_unique<pp::mesh::CircuitClientCoordinator>((*peer)->Runtime());
   circuit->Start();
 
-  std::unique_ptr<pp::mesh::IChatPeerLinks> chat_links;
+  std::unique_ptr<pp::delivery::PeerPorts> chat_ports;
   std::unique_ptr<pbr::AmpDirectChatTransport> chat;
   std::atomic<int> chat_received{0};
   if (with_chat) {
-    auto pump = [p = peer->get()]() { p->Pump(); };
-    chat_links = pp::mesh::NewAmpChatPeerLinks((*peer)->Runtime());
-    chat = std::make_unique<pbr::AmpDirectChatTransport>(*chat_links, pbr::AmpDirectChatTransport::IoPump{pump});
+    // No mesh here: Amp's port of the chat protocol (comms' AmpPeerPorts), driven by this thread's pumps.
+    chat_ports = pp::delivery::AmpPeerPorts((*peer)->Runtime());
+    chat = std::make_unique<pbr::AmpDirectChatTransport>(
+        chat_ports->Port(pbr::kRpcChatProtocolId, pbr::AmpDirectChatTransport::OpenPolicy()));
     chat->Start();
     chat->SetInboundHandler([&](pbr::RelayEnvelope /*env*/, std::string /*from_peer_id*/) {
       chat_received.fetch_add(1, std::memory_order_acq_rel);
@@ -1016,6 +1031,8 @@ int RunAnswerer(const std::string& listen_ma, const std::string& call_id, const 
   media->SetInboundHandler(pbr::AnswerInline([&](pbr::LivePairConnectParams& params, pbr::LivePairCallbacks& cbs) {
     params.media_key = media_key;
     params.session_id = call_id;
+    // The 1:1 pair's seal context, as the product's call and a released peer use it: without it no frame opens.
+    params.frame_context = pp::calls::CallMediaPairContext(call_id);
     params.media_epoch = 1;
     params.offerer = false;
     cbs.on_connected = [&] {
@@ -1125,11 +1142,13 @@ int RunOfferer(const std::string& peer_ma, const std::string& call_id, int cycle
   media->Start();
 
   auto pump = [p = offerer->get()]() { p->Pump(); };
-  std::unique_ptr<pp::mesh::IChatPeerLinks> chat_links;
+  std::unique_ptr<pp::delivery::PeerPorts> chat_ports;
   std::unique_ptr<pbr::AmpDirectChatTransport> chat;
   if (with_chat) {
-    chat_links = pp::mesh::NewAmpChatPeerLinks((*offerer)->Runtime());
-    chat = std::make_unique<pbr::AmpDirectChatTransport>(*chat_links, pbr::AmpDirectChatTransport::IoPump{pump});
+    // No mesh here: Amp's port of the chat protocol (comms' AmpPeerPorts), driven by this thread's pumps.
+    chat_ports = pp::delivery::AmpPeerPorts((*offerer)->Runtime());
+    chat = std::make_unique<pbr::AmpDirectChatTransport>(
+        chat_ports->Port(pbr::kRpcChatProtocolId, pbr::AmpDirectChatTransport::OpenPolicy()));
     chat->Start();
   }
 
@@ -1152,12 +1171,12 @@ int RunOfferer(const std::string& peer_ma, const std::string& call_id, int cycle
     // Also alias the PeerId so circuit / StartBridge share one association.
     const std::string alias_key = hop_peer_id;
     if (alias_key != warm_key) {
-      (void)(*offerer)->Links().RegisterEndpoint(alias_key, RewriteWildcardListenHost(hop_ma));
+      (void)(*offerer)->Runtime().RegisterEndpoint(alias_key, RewriteWildcardListenHost(hop_ma));
     }
     std::cout << "ok  offerer warm-hop associated key=" << warm_key << " hop=" << hop_ma << "\n";
     std::cout << "pp-call-probe offerer via-hop=" << hop_ma << " peer=" << peer_ma
               << " peer-id-only=" << (peer_id_only ? 1 : 0) << "\n";
-  } else if (auto reg = (*offerer)->Links().RegisterEndpoint(peer_key, dial_peer_ma); !reg) {
+  } else if (auto reg = (*offerer)->Runtime().RegisterEndpoint(peer_key, dial_peer_ma); !reg) {
     std::cerr << "error: register peer: " << reg.error().message << "\n";
     return 1;
   }
@@ -1177,6 +1196,8 @@ int RunOfferer(const std::string& peer_ma, const std::string& call_id, int cycle
     pbr::LivePairConnectParams params;
     params.peer_key = peer_key;
     params.session_id = call_id;
+    // The 1:1 pair's seal context, as the product's call and a released peer use it: without it no frame opens.
+    params.frame_context = pp::calls::CallMediaPairContext(call_id);
     params.media_key = media_key;
     params.media_epoch = 1;
     params.offerer = true;

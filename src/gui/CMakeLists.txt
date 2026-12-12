@@ -12,6 +12,7 @@ set(PP_GUI_VIEW_SOURCES
     FlowCoordinator.cpp
     QrBrightness.cpp
     QrDisplay.cpp
+    QrFullController.cpp
     avatar/AvatarViewController.cpp
     chat/ChatActionLabel.cpp
     chat/ComposerReturnKey.cpp
@@ -59,7 +60,10 @@ pp_browser_add_feature_library(pp_gui
     shell/DocumentLoader.cpp
     UiPerfTestController.cpp
     UserFeedback.cpp
+    AccountGate.cpp
+    DefaultPinMarker.cpp
     PinGateController.cpp
+    PhraseCells.cpp
     EmojiPickerController.cpp
     LinkDeviceText.cpp
     avatar/AvatarCropController.cpp

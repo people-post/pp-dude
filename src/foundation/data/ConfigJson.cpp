@@ -516,6 +516,7 @@ Object ProfilePrefsToObject(const ProfilePreferences& prefs) {
   object.set("show_notifications", prefs.show_notifications);
   object.set("show_notification_preview", prefs.show_notification_preview);
   object.set("stay_connected", prefs.stay_connected);
+  object.set("lan_discovery_enabled", prefs.lan_discovery_enabled);
   object.set("call_diagnostics", prefs.call_diagnostics);
   object.set("crash_reports_enabled", prefs.crash_reports_enabled);
   object.set("group_invite_policy", prefs.group_invite_policy);
@@ -601,6 +602,7 @@ void ProfilePrefsFromObject(const Object& object, ProfilePreferences& prefs) {
     prefs.auto_renew_registration = true;
   }
   prefs.stay_connected = object.getIf<bool>("stay_connected").value_or(false);
+  prefs.lan_discovery_enabled = object.getIf<bool>("lan_discovery_enabled").value_or(false);
   if (auto show_notifications = object.getIf<bool>("show_notifications")) {
     prefs.show_notifications = *show_notifications;
   } else {

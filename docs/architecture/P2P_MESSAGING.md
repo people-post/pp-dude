@@ -54,11 +54,11 @@ Special IDs: `local:self`, `ai:assistant`.
 
 Profile-scoped layout: [DATA_LAYOUT.md](../contracts/DATA_LAYOUT.md) — `identity.enc`, `contacts.json`, `profile.db` (`threads` + `outbox` + `chat_targets`) and a `thread.db` per chat ([chat-storage-and-memory DESIGN.md](../../projects/chat-storage-and-memory/DESIGN.md)).
 
-Configure endpoints via user config (`~/.config/pp-browser/config.json` on Linux) or in-app **Me → Network**:
+Configure endpoints via user config (`~/.config/pp-dude/config.json` on Linux) or in-app **Me → Network**:
 
 ```json
 {
-  "data_dir": "~/.local/share/pp-browser",
+  "data_dir": "~/.local/share/pp-dude",
   "relay": { "base_url": "https://backend.example.test/api/relay" },
   "directory": { "base_url": "https://backend.example.test/api/relay" },
   "registration": { "base_url": "https://backend.example.test/api/relay" },
@@ -131,7 +131,7 @@ Local store is written **before** send. Server rejections do not delete history.
 
 Outbound `SendUserMessage` tries libp2p direct first when the peer has a registered dialable multiaddr (`Contact.multiaddrs` / `RegisterPeerDirectEndpoint`); on failure falls back to `IRelayClient::Send`. Inbound direct envelopes use the same `RelayEnvelope` shape and `RelayReceivePipeline` with `MessageTransport::Direct`.
 
-**Session policy** (Amp `PeerLinkManager`, through delivery's `PeerAccess`): on-demand dial, reuse existing links, global link caps. No separate app connection pool.
+**Session policy** (Amp's link table, through delivery's `PeerAccess` and the node's ports): on-demand dial, reuse existing links, global link caps. No separate app connection pool.
 
 **Warm peers** (delivery's `PeerWarmMarks` in `PeerAccess`, timing in `lib/delivery/RecentPeerWarmth.h`): a call (invite / accept prefetch), opening a chat, the app coming to the foreground on an open chat, or a retried dial marks the peer's link **warm** (Amp `MarkWarm`: a 25 s keepalive); a direct message to or from a warm peer keeps it warm. After `kRecentPeerWarmMs` (10 min) with neither, the hub's 1 s tick takes the mark off (Amp `ClearWarm`) and the link is cold again (5 s of silence ends it). Through a relay the mark keeps the relay link under the carrier up too (Amp's carried tier, [MESH.md](MESH.md)), so a call minutes after the last one reuses the carrier; held forever it would cost every peer ever called a keepalive and a relay splice (#577). A message alone never warms a cold peer.
 

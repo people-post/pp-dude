@@ -39,7 +39,7 @@ std::optional<MascotDate> ParseMascotDate(std::string_view iso);
 
 /**
  * The config file's `dev_mascot_date` ("pretend today is this day" for the mascot's look, to see a holiday look before
- * its day): honoured only in a developer build (`dev_build`: kDevToolsBuild, i.e. PP_BROWSER_DEV_TOOLS or a baked-in
+ * its day): honoured only in a developer build (`dev_build`: kDevToolsBuild, i.e. PP_DEV_TOOLS or a baked-in
  * PIN) or a test build with `build_default` (CMake PP_DEV_MASCOT_DATE, baked in; never set for release, TestFlight or
  * store builds). The config key wins; else the baked-in date. Pure.
  */

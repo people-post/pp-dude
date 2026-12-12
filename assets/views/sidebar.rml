@@ -81,123 +81,130 @@
         <button class="btn btn-ghost sidebar-tip-later" type="button" data-if="!update_card_held" data-event-click="update_card_later()">{{i18n:compat.update_card.later}}</button>
       </div>
     </div>
-    <div class="sidebar-archived-entry row" data-if="archived_count > 0" data-event-click="toggle_archived()">
-      <svg src="../icons/back.svg" width="14" height="14" crop-to-content="true" data-if="showing_archived"></svg>
-      <svg src="../icons/archive.svg" width="14" height="14" crop-to-content="true" data-if="!showing_archived"></svg>
-      <p class="sidebar-archived-label">{{archived_entry_label}}</p>
+    <!-- No account yet (DEV/DESIGN-register-later.md § 2): the choice card in place of the list (the tips above stay:
+         an update must reach everyone). The list is drawn only with an account: model "account" (AccountGate). -->
+    {{include:account_choice}}
+    <div data-model="account" data-if="view == ''">
+    <div data-model="shell">
+      <div class="sidebar-archived-entry row" data-if="archived_count > 0" data-event-click="toggle_archived()">
+        <svg src="../icons/back.svg" width="14" height="14" crop-to-content="true" data-if="showing_archived"></svg>
+        <svg src="../icons/archive.svg" width="14" height="14" crop-to-content="true" data-if="!showing_archived"></svg>
+        <p class="sidebar-archived-label">{{archived_entry_label}}</p>
+      </div>
+      <div data-for="session : sessions" class="sidebar-session"
+           data-attr-session-id="session.id"
+           data-class-sidebar-session-active="session.active"
+           data-class-sidebar-session--unread="session.unread_count > 0 || session.unread_dot"
+           data-class-sidebar-session--pinned="session.pinned"
+           data-class-sidebar-session--empty="session.preview_empty"
+           data-class-sidebar-session--ai="session.kind == 'ai'"
+           data-class-sidebar-session--private="session.kind == 'private'"
+           data-class-sidebar-session--public="session.kind == 'public'"
+           data-class-sidebar-session--group="session.kind == 'group'"
+           data-class-sidebar-session--ringing="session.call_state == 1"
+           data-class-sidebar-session--in-call="session.call_state == 2"
+           data-event-click="select_thread(session.id)">
+        <div class="chat-row-avatar"
+             data-class-chat-row-avatar--ai="session.kind == 'ai'"
+             data-class-chat-row-avatar--group="session.kind == 'group'"
+             data-class-avatar-tone-0="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 0"
+             data-class-avatar-tone-1="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 1"
+             data-class-avatar-tone-2="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 2"
+             data-class-avatar-tone-3="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 3"
+             data-class-avatar-tone-4="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 4"
+             data-class-avatar-tone-5="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 5"
+             data-class-avatar-tone-6="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 6"
+             data-class-avatar-tone-7="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 7">
+          <img class="avatar-photo" data-if="session.kind != 'ai' && session.kind != 'group' && session.has_icon" data-attr-src="session.icon_src"/>
+          <p class="chat-row-avatar-letter" data-if="session.kind != 'ai' && session.kind != 'group' && !session.has_icon">{{session.avatar_letter}}</p>
+          <svg class="chat-row-avatar-icon" src="../icons/v2/sparkle-fill.svg" width="28" height="28" data-if="session.kind == 'ai'"></svg>
+          <svg class="chat-row-avatar-icon" src="../icons/v2/group.svg" width="28" height="28" data-if="session.kind == 'group'"></svg>
+        </div>
+        <!-- The wide layout's ring / call mark (SessionCallRows.h): a green dot on the avatar's corner; the row's preview
+             line gives way to the words below. The phone's rows never carry a call_state. -->
+        <span class="chat-row-livedot" data-if="session.call_state != 0"></span>
+        <div class="sidebar-session-icon" data-if="session.kind == 'ai'">
+          <svg src="../icons/sparkle.svg" width="16" height="16" crop-to-content="true"></svg>
+        </div>
+        <div class="sidebar-session-icon" data-if="session.kind == 'private'">
+          <svg src="../icons/lock.svg" width="16" height="16" crop-to-content="true"></svg>
+        </div>
+        <div class="sidebar-session-icon" data-if="session.kind == 'public'">
+          <svg src="../icons/message.svg" width="16" height="16" crop-to-content="true"></svg>
+        </div>
+        <div class="sidebar-session-icon" data-if="session.kind == 'group'">
+          <svg src="../icons/group.svg" width="16" height="16" crop-to-content="true"></svg>
+        </div>
+        <div class="sidebar-session-body">
+          <div class="sidebar-session-line">
+            <svg class="chat-row-type chat-row-type--ai" src="../icons/v2/sparkle-fill.svg" width="14" height="14" data-if="session.kind == 'ai'"></svg>
+            <svg class="chat-row-type chat-row-type--private" src="../icons/v2/lock.svg" width="14" height="14" data-if="session.kind == 'private'"></svg>
+            <svg class="chat-row-type chat-row-type--public" src="../icons/message.svg" width="14" height="14" data-if="session.kind == 'public'"></svg>
+            <svg class="chat-row-type chat-row-type--group" src="../icons/v2/group.svg" width="14" height="14" data-if="session.kind == 'group'"></svg>
+            <p class="sidebar-session-title">{{session.title}}</p>
+            <svg class="sidebar-session-flag sidebar-session-flag--pin" src="../icons/pin.svg" width="12" height="12" crop-to-content="true" data-if="session.pinned"></svg>
+            <svg class="sidebar-session-flag sidebar-session-flag--muted" src="../icons/bell-off.svg" width="12" height="12" crop-to-content="true" data-if="session.muted"></svg>
+            <span class="sidebar-session-date" data-if="session.date_label != ''">{{session.date_label}}</span>
+          </div>
+          <div class="sidebar-session-line">
+            <span class="sidebar-session-mention" data-if="session.mentioned">{{i18n:sidebar.mentioned}}</span>
+            <svg class="chat-row-blocked" src="../icons/v2/block.svg" width="14" height="14" data-if="session.blocked"></svg>
+            <svg class="chat-row-preview-icon" src="../icons/v2/phone-outgoing.svg" width="14" height="14" data-if="session.preview_icon == 'phone-outgoing'"></svg>
+            <svg class="chat-row-preview-icon" src="../icons/v2/phone-incoming.svg" width="14" height="14" data-if="session.preview_icon == 'phone-incoming'"></svg>
+            <svg class="chat-row-preview-icon" src="../icons/v2/phone-x.svg" width="14" height="14" data-if="session.preview_icon == 'phone-x'"></svg>
+            <svg class="chat-row-preview-icon" src="../icons/v2/video-outgoing.svg" width="14" height="14" data-if="session.preview_icon == 'video-outgoing'"></svg>
+            <svg class="chat-row-preview-icon" src="../icons/v2/video-incoming.svg" width="14" height="14" data-if="session.preview_icon == 'video-incoming'"></svg>
+            <svg class="chat-row-preview-icon" src="../icons/v2/video-x.svg" width="14" height="14" data-if="session.preview_icon == 'video-x'"></svg>
+            <p class="sidebar-session-preview">{{session.preview}}</p>
+            <p class="sidebar-session-call" data-if="session.call_state == 1">{{session.call_text}}</p>
+            <p class="sidebar-session-call" data-if="session.call_state == 2">{{call_row_text}}</p>
+            <span class="badge-count sidebar-unread" data-if="session.unread_count > 0">{{session.unread_display}}</span>
+            <span class="sidebar-unread-dot" data-if="session.unread_dot"></span>
+            <svg class="chat-row-mute" src="../icons/v2/bell-off.svg" width="16" height="16" data-if="session.muted && session.unread_count == 0 && !session.unread_dot"></svg>
+          </div>
+        </div>
+        <div class="session-swipe session-swipe--end">
+          <div class="session-swipe-btn session-swipe-btn--more" swipe-action="more">
+            <svg src="../icons/v2/more.svg" width="24" height="24"></svg>
+            <p class="session-swipe-label">{{i18n:sidebar.swipe.more}}</p>
+          </div>
+          <div class="session-swipe-btn session-swipe-btn--archive" swipe-action="archive">
+            <svg src="../icons/v2/archive.svg" width="24" height="24"></svg>
+            <p class="session-swipe-label" data-if="!showing_archived">{{i18n:sidebar.swipe.archive}}</p>
+            <p class="session-swipe-label" data-if="showing_archived">{{i18n:sidebar.swipe.unarchive}}</p>
+          </div>
+          <div class="session-swipe-btn session-swipe-btn--delete" swipe-action="delete">
+            <svg src="../icons/v2/trash.svg" width="24" height="24"></svg>
+            <p class="session-swipe-label">{{i18n:sidebar.swipe.delete}}</p>
+          </div>
+        </div>
+        <div class="session-swipe session-swipe--start">
+          <div class="session-swipe-btn session-swipe-btn--pin" swipe-action="pin">
+            <svg src="../icons/v2/pin.svg" width="24" height="24"></svg>
+            <p class="session-swipe-label" data-if="!session.pinned">{{i18n:sidebar.swipe.pin}}</p>
+            <p class="session-swipe-label" data-if="session.pinned">{{i18n:sidebar.swipe.unpin}}</p>
+          </div>
+          <div class="session-swipe-btn session-swipe-btn--read" swipe-action="read">
+            <svg src="../icons/v2/check-circle.svg" width="24" height="24" data-if="session.unread_count > 0 || session.unread_dot"></svg>
+            <svg src="../icons/v2/circle-dot.svg" width="24" height="24" data-if="session.unread_count == 0 && !session.unread_dot"></svg>
+            <p class="session-swipe-label" data-if="session.unread_count > 0 || session.unread_dot">{{i18n:sidebar.swipe.read}}</p>
+            <p class="session-swipe-label" data-if="session.unread_count == 0 && !session.unread_dot">{{i18n:sidebar.swipe.unread}}</p>
+          </div>
+        </div>
+      </div>
+      <div class="sync-pending" data-if="sessions.size == 0 && sessions_query == '' && !showing_archived && (account_sync_syncing || account_sync_delayed)">
+        <div class="sync-pending-spinner" data-if="account_sync_syncing"></div>
+        <p class="text muted" data-if="account_sync_syncing">{{i18n:account_sync.pending}}</p>
+        <p class="text muted" data-if="!account_sync_syncing && account_sync_delayed">{{i18n:account_sync.delayed}}</p>
+      </div>
+      <div class="sidebar-empty" data-if="sessions.size == 0 && sessions_query == '' && !showing_archived && !account_sync_syncing && !account_sync_delayed">
+        <p class="text muted">{{i18n:sidebar.empty_start}}</p>
+        <button class="btn btn-primary" type="button" data-event-click="empty_add_contact()">{{i18n:contacts.add}}</button>
+      </div>
+      <p class="text muted" data-if="sessions.size == 0 && (sessions_query != '' || showing_archived)">{{i18n:sidebar.empty}}</p>
+      <p class="text muted sidebar-sessions-more" data-if="sessions_more" data-event-click="sessions_load_more()">{{i18n:sidebar.loading_more}}</p>
     </div>
-    <div data-for="session : sessions" class="sidebar-session"
-         data-attr-session-id="session.id"
-         data-class-sidebar-session-active="session.active"
-         data-class-sidebar-session--unread="session.unread_count > 0 || session.unread_dot"
-         data-class-sidebar-session--pinned="session.pinned"
-         data-class-sidebar-session--empty="session.preview_empty"
-         data-class-sidebar-session--ai="session.kind == 'ai'"
-         data-class-sidebar-session--private="session.kind == 'private'"
-         data-class-sidebar-session--public="session.kind == 'public'"
-         data-class-sidebar-session--group="session.kind == 'group'"
-         data-class-sidebar-session--ringing="session.call_state == 1"
-         data-class-sidebar-session--in-call="session.call_state == 2"
-         data-event-click="select_thread(session.id)">
-      <div class="chat-row-avatar"
-           data-class-chat-row-avatar--ai="session.kind == 'ai'"
-           data-class-chat-row-avatar--group="session.kind == 'group'"
-           data-class-avatar-tone-0="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 0"
-           data-class-avatar-tone-1="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 1"
-           data-class-avatar-tone-2="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 2"
-           data-class-avatar-tone-3="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 3"
-           data-class-avatar-tone-4="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 4"
-           data-class-avatar-tone-5="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 5"
-           data-class-avatar-tone-6="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 6"
-           data-class-avatar-tone-7="session.kind != 'ai' && session.kind != 'group' && session.avatar_tone == 7">
-        <img class="avatar-photo" data-if="session.kind != 'ai' && session.kind != 'group' && session.has_icon" data-attr-src="session.icon_src"/>
-        <p class="chat-row-avatar-letter" data-if="session.kind != 'ai' && session.kind != 'group' && !session.has_icon">{{session.avatar_letter}}</p>
-        <svg class="chat-row-avatar-icon" src="../icons/v2/sparkle-fill.svg" width="28" height="28" data-if="session.kind == 'ai'"></svg>
-        <svg class="chat-row-avatar-icon" src="../icons/v2/group.svg" width="28" height="28" data-if="session.kind == 'group'"></svg>
-      </div>
-      <!-- The wide layout's ring / call mark (SessionCallRows.h): a green dot on the avatar's corner; the row's preview
-           line gives way to the words below. The phone's rows never carry a call_state. -->
-      <span class="chat-row-livedot" data-if="session.call_state != 0"></span>
-      <div class="sidebar-session-icon" data-if="session.kind == 'ai'">
-        <svg src="../icons/sparkle.svg" width="16" height="16" crop-to-content="true"></svg>
-      </div>
-      <div class="sidebar-session-icon" data-if="session.kind == 'private'">
-        <svg src="../icons/lock.svg" width="16" height="16" crop-to-content="true"></svg>
-      </div>
-      <div class="sidebar-session-icon" data-if="session.kind == 'public'">
-        <svg src="../icons/message.svg" width="16" height="16" crop-to-content="true"></svg>
-      </div>
-      <div class="sidebar-session-icon" data-if="session.kind == 'group'">
-        <svg src="../icons/group.svg" width="16" height="16" crop-to-content="true"></svg>
-      </div>
-      <div class="sidebar-session-body">
-        <div class="sidebar-session-line">
-          <svg class="chat-row-type chat-row-type--ai" src="../icons/v2/sparkle-fill.svg" width="14" height="14" data-if="session.kind == 'ai'"></svg>
-          <svg class="chat-row-type chat-row-type--private" src="../icons/v2/lock.svg" width="14" height="14" data-if="session.kind == 'private'"></svg>
-          <svg class="chat-row-type chat-row-type--public" src="../icons/message.svg" width="14" height="14" data-if="session.kind == 'public'"></svg>
-          <svg class="chat-row-type chat-row-type--group" src="../icons/v2/group.svg" width="14" height="14" data-if="session.kind == 'group'"></svg>
-          <p class="sidebar-session-title">{{session.title}}</p>
-          <svg class="sidebar-session-flag sidebar-session-flag--pin" src="../icons/pin.svg" width="12" height="12" crop-to-content="true" data-if="session.pinned"></svg>
-          <svg class="sidebar-session-flag sidebar-session-flag--muted" src="../icons/bell-off.svg" width="12" height="12" crop-to-content="true" data-if="session.muted"></svg>
-          <span class="sidebar-session-date" data-if="session.date_label != ''">{{session.date_label}}</span>
-        </div>
-        <div class="sidebar-session-line">
-          <span class="sidebar-session-mention" data-if="session.mentioned">{{i18n:sidebar.mentioned}}</span>
-          <svg class="chat-row-blocked" src="../icons/v2/block.svg" width="14" height="14" data-if="session.blocked"></svg>
-          <svg class="chat-row-preview-icon" src="../icons/v2/phone-outgoing.svg" width="14" height="14" data-if="session.preview_icon == 'phone-outgoing'"></svg>
-          <svg class="chat-row-preview-icon" src="../icons/v2/phone-incoming.svg" width="14" height="14" data-if="session.preview_icon == 'phone-incoming'"></svg>
-          <svg class="chat-row-preview-icon" src="../icons/v2/phone-x.svg" width="14" height="14" data-if="session.preview_icon == 'phone-x'"></svg>
-          <svg class="chat-row-preview-icon" src="../icons/v2/video-outgoing.svg" width="14" height="14" data-if="session.preview_icon == 'video-outgoing'"></svg>
-          <svg class="chat-row-preview-icon" src="../icons/v2/video-incoming.svg" width="14" height="14" data-if="session.preview_icon == 'video-incoming'"></svg>
-          <svg class="chat-row-preview-icon" src="../icons/v2/video-x.svg" width="14" height="14" data-if="session.preview_icon == 'video-x'"></svg>
-          <p class="sidebar-session-preview">{{session.preview}}</p>
-          <p class="sidebar-session-call" data-if="session.call_state == 1">{{session.call_text}}</p>
-          <p class="sidebar-session-call" data-if="session.call_state == 2">{{call_row_text}}</p>
-          <span class="badge-count sidebar-unread" data-if="session.unread_count > 0">{{session.unread_display}}</span>
-          <span class="sidebar-unread-dot" data-if="session.unread_dot"></span>
-          <svg class="chat-row-mute" src="../icons/v2/bell-off.svg" width="16" height="16" data-if="session.muted && session.unread_count == 0 && !session.unread_dot"></svg>
-        </div>
-      </div>
-      <div class="session-swipe session-swipe--end">
-        <div class="session-swipe-btn session-swipe-btn--more" swipe-action="more">
-          <svg src="../icons/v2/more.svg" width="24" height="24"></svg>
-          <p class="session-swipe-label">{{i18n:sidebar.swipe.more}}</p>
-        </div>
-        <div class="session-swipe-btn session-swipe-btn--archive" swipe-action="archive">
-          <svg src="../icons/v2/archive.svg" width="24" height="24"></svg>
-          <p class="session-swipe-label" data-if="!showing_archived">{{i18n:sidebar.swipe.archive}}</p>
-          <p class="session-swipe-label" data-if="showing_archived">{{i18n:sidebar.swipe.unarchive}}</p>
-        </div>
-        <div class="session-swipe-btn session-swipe-btn--delete" swipe-action="delete">
-          <svg src="../icons/v2/trash.svg" width="24" height="24"></svg>
-          <p class="session-swipe-label">{{i18n:sidebar.swipe.delete}}</p>
-        </div>
-      </div>
-      <div class="session-swipe session-swipe--start">
-        <div class="session-swipe-btn session-swipe-btn--pin" swipe-action="pin">
-          <svg src="../icons/v2/pin.svg" width="24" height="24"></svg>
-          <p class="session-swipe-label" data-if="!session.pinned">{{i18n:sidebar.swipe.pin}}</p>
-          <p class="session-swipe-label" data-if="session.pinned">{{i18n:sidebar.swipe.unpin}}</p>
-        </div>
-        <div class="session-swipe-btn session-swipe-btn--read" swipe-action="read">
-          <svg src="../icons/v2/check-circle.svg" width="24" height="24" data-if="session.unread_count > 0 || session.unread_dot"></svg>
-          <svg src="../icons/v2/circle-dot.svg" width="24" height="24" data-if="session.unread_count == 0 && !session.unread_dot"></svg>
-          <p class="session-swipe-label" data-if="session.unread_count > 0 || session.unread_dot">{{i18n:sidebar.swipe.read}}</p>
-          <p class="session-swipe-label" data-if="session.unread_count == 0 && !session.unread_dot">{{i18n:sidebar.swipe.unread}}</p>
-        </div>
-      </div>
     </div>
-    <div class="sync-pending" data-if="sessions.size == 0 && sessions_query == '' && !showing_archived && (account_sync_syncing || account_sync_delayed)">
-      <div class="sync-pending-spinner" data-if="account_sync_syncing"></div>
-      <p class="text muted" data-if="account_sync_syncing">{{i18n:account_sync.pending}}</p>
-      <p class="text muted" data-if="!account_sync_syncing && account_sync_delayed">{{i18n:account_sync.delayed}}</p>
-    </div>
-    <div class="sidebar-empty" data-if="sessions.size == 0 && sessions_query == '' && !showing_archived && !account_sync_syncing && !account_sync_delayed">
-      <p class="text muted">{{i18n:sidebar.empty_start}}</p>
-      <button class="btn btn-primary" type="button" data-event-click="empty_add_contact()">{{i18n:contacts.add}}</button>
-    </div>
-    <p class="text muted" data-if="sessions.size == 0 && (sessions_query != '' || showing_archived)">{{i18n:sidebar.empty}}</p>
-    <p class="text muted sidebar-sessions-more" data-if="sessions_more" data-event-click="sessions_load_more()">{{i18n:sidebar.loading_more}}</p>
     <div class="tab-bar-clear"></div>
   </div>
 </div>

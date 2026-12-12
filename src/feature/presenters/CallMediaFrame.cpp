@@ -48,8 +48,6 @@ CallStatusLine ScreenStatusLine(const CallScreen& screen) {
     }
     case Status::Disconnected:
       return Words("call.status.disconnected");
-    case Status::SendingOnly:
-      // The quality hint line says "Connecting voice…" / "Your mic isn't sending"; the status line keeps the timer.
     case Status::Connected:
       return Timer(screen.connected_at_ms, "call.status.connected");
     case Status::Calling:
@@ -65,9 +63,9 @@ CallStatusLine ScreenStatusLine(const CallScreen& screen) {
 }
 
 /** The media is broken in a way the line says (TX-only, one-way audio, no audio) — the quality hint aside. */
-bool MediaBroken(const CallMediaFacts& facts, const LiveHealthView& health) {
+bool MediaBroken(const LiveHealthView& health) {
   return health.quality == LivePathQuality::NoAudio || health.asymmetry == LiveAudioAsymmetry::SendingOnly ||
-         health.asymmetry == LiveAudioAsymmetry::ReceivingOnly || facts.media_status == CallMediaStatus::DegradedTxOnly;
+         health.asymmetry == LiveAudioAsymmetry::ReceivingOnly;
 }
 
 /**
@@ -79,17 +77,14 @@ CallStatusLine DecideStatusLine(const CallScreen& screen, const CallMediaFacts& 
                                 const LiveHealthView& health, const std::string& hint_key, int64_t& timer_since_ms) {
   CallStatusLine line = ScreenStatusLine(screen);
   timer_since_ms = screen.connected_at_ms;
-  if (screen.status == Status::WaitingForOthers && !d.couldnt_connect) {
+  if (screen.status == Status::WaitingForOthers) {
     // Everyone else left: the countdown to leaving by itself is the line, over the live timer, the head count and the
-    // path word (the media is still up while the call waits). Only a failed connect says more.
+    // path word (the media is still up while the call waits).
     return line;
   }
   // The call timer counts the call (first live), not the current path: it runs on through a reconnect.
   bool media_line = false;
-  if (d.couldnt_connect) {
-    line = Words("call.status.couldnt_connect");
-    media_line = true;
-  } else if (d.path_lost || (d.reconnect && d.media_dropped) || d.remote_stalling) {
+  if (d.path_lost || (d.reconnect && d.media_dropped) || d.remote_stalling) {
     // The path is gone, the media stopped while the call runs, or the remote video stalled: the timer, greyed.
     timer_since_ms = facts.live_since_ms;
     line = Timer(timer_since_ms, "");
@@ -106,16 +101,15 @@ CallStatusLine DecideStatusLine(const CallScreen& screen, const CallMediaFacts& 
   }
   // Seat Live / Status Live can still be TX-only (NAT one-way): no Connected claim. Reconnecting says it all. The
   // quality hint line carries the sentence when there is one (#181, not the same text twice); else the label.
-  if (MediaBroken(facts, health) && facts.media_status != CallMediaStatus::Reconnecting && hint_key.empty()) {
+  if (MediaBroken(health) && facts.media_status != CallMediaStatus::Reconnecting && hint_key.empty()) {
     if (const char* label = CallPathQualityLabelKey(health.quality); label && label[0]) {
       line = Words(label);
     }
   }
-  if (facts.media_status != CallMediaStatus::Reconnecting &&
-      (facts.media_chrome_live || facts.media_status == CallMediaStatus::DegradedTxOnly)) {
+  if (facts.media_status != CallMediaStatus::Reconnecting && facts.media_chrome_live) {
     line.path_key = CallPathWordKey(health.path_kind);
   }
-  if (d.on_hold && !d.couldnt_connect && !d.path_lost) {
+  if (d.on_hold && !d.path_lost) {
     // Silence by design, not a broken path: the line says why (V060).
     if (d.local_hold) {
       // A hold that does not end: the one sentence says what helps (CallHoldStuck decides it, once).
@@ -132,7 +126,7 @@ CallStatusLine DecideStatusLine(const CallScreen& screen, const CallMediaFacts& 
   // Their audio arrives but nothing plays: the line says so in place of the timer, for as long as it lasts (a voice call
   // at the ear has the screen black, the pill is gone by then). Holds and failures keep their own line.
   if (facts.playout_stuck && (line.kind == LineKind::Timer || line.kind == LineKind::Participants) && !d.on_hold &&
-      !d.couldnt_connect && !d.path_lost && !d.reconnect) {
+      !d.path_lost && !d.reconnect) {
     line = Words(screen.group ? "call.status.cant_hear_group" : "call.status.cant_hear_peer");
     line.warning = true;
   }
@@ -140,7 +134,7 @@ CallStatusLine DecideStatusLine(const CallScreen& screen, const CallMediaFacts& 
   // timer is back the moment it opens. Same exceptions as above, and an audio-fault line (no audio, one-way audio)
   // wins: the pill still says the microphone is not open.
   if (health.mic_not_open && (line.kind == LineKind::Timer || line.kind == LineKind::Participants) && !d.on_hold &&
-      !d.couldnt_connect && !d.path_lost && !d.reconnect && !facts.playout_stuck && !MediaBroken(facts, health)) {
+      !d.path_lost && !d.reconnect && !facts.playout_stuck && !MediaBroken(health)) {
     line = Words("call.quality.no_mic"); // short; the full sentence is the pill's
     line.warning = true;
   }
@@ -158,6 +152,9 @@ CallStagePlaceholder DecidePlaceholder(const CallMediaFacts& facts, const CallMe
   if (facts.have_peer_row && facts.peer_on_hold) {
     // The "stepped away" pill and the status line say it; a third copy in the stage centre is dropped (#181).
     return CallStagePlaceholder::None;
+  }
+  if (d.peer_reconnecting) {
+    return CallStagePlaceholder::None; // the "Reconnecting…" pill says it, as a group's tile drops its note (V067)
   }
   if (facts.have_peer_row && !d.peer_camera_on) {
     return facts.peer_video_paused ? CallStagePlaceholder::CameraPaused : CallStagePlaceholder::CameraOff;
@@ -212,8 +209,7 @@ CallHintPrompt DecideCallHintPrompt(const CallHintPromptInput& in, const std::ma
     key = "call.quality.hint.cant_hear_peer"; // their packets arrive, nothing plays: only a new call helps (#605)
     alarm = true;
   } else if (in.asymmetry == LiveAudioAsymmetry::ReceivingOnly && in.not_sending_ms >= kOneWayPillAfterMs) {
-    // Why this device sends nothing, when it is known; else the same advice as a lost mic.
-    key = in.mic_blocked ? "hints.mic_blocked" : "call.quality.hint.not_sending_restart";
+    key = "call.quality.hint.not_sending_restart"; // the same advice as a lost mic
     alarm = true;
   } else if (in.asymmetry == LiveAudioAsymmetry::SendingOnly && in.one_way_ms >= kOneWayPillAfterMs) {
     const bool retrying = in.one_way_ms > CallMediaHintClock::kRetryAfterMs;
@@ -303,17 +299,14 @@ CallMediaDecision CallMediaFrame::Decide(const CallScreen& screen, const CallMed
   d.remote_video = has_remote && expect_remote;
   d.starting_video = StartingVideo(facts);
 
-  // A call that was live and then failed reads "disconnected" (CallScreen decides); "couldn't connect" is for calls
-  // that never connected.
-  d.couldnt_connect = facts.direct_connect_failed && !facts.awaiting_sfu_recovery && !facts.on_hop &&
-                      screen.status != Status::Disconnected;
   d.path_lost = facts.media_status == CallMediaStatus::Reconnecting;
   d.media_dropped = facts.media_active && !facts.media_chrome_live && facts.live_since_ms > 0;
   d.local_hold = facts.local_on_hold;
   d.on_hold = facts.local_on_hold || (facts.have_peer_row && facts.peer_on_hold);
   // On hold (here or there) the audio is silence by design: only a lost path is a reconnect.
-  d.reconnect =
-      !d.couldnt_connect && (d.path_lost || (!d.on_hold && (d.remote_stalling || d.video_missing || d.media_dropped)));
+  d.reconnect = d.path_lost || (!d.on_hold && (d.remote_stalling || d.video_missing || d.media_dropped));
+  d.peer_reconnecting = !screen.group && screen.status == Status::Connected && !d.path_lost && !d.on_hold &&
+                        facts.have_peer_row && facts.peer_quiet;
 
   // A reconnect keeps the stage only when video was part of the call; a voice call's reconnect must not open an empty
   // "camera off" stage (Kenneth 2026-10-23).
@@ -346,7 +339,7 @@ const CallMediaScreen& CallMediaFrame::Step(const CallScreen& screen, const Call
   in.reach_path_kind = facts.reach_path_kind;
   in.now_ms = facts.now_ms;
   in.grade_mic_not_open = facts.mic_not_open_hint;
-  in.reconnecting = d.reconnect || d.couldnt_connect;
+  in.reconnecting = d.reconnect;
   in.link = SampleLink(facts);
   in.engine_pressure_for_quality =
       pressure_gate_.Step(facts.engine.path_pressure, facts.now_ms, facts.audio_route_changed_ms);
@@ -374,7 +367,7 @@ const CallMediaScreen& CallMediaFrame::Finish(const CallScreen& screen, const Ca
   view_.hint_key = facts.engine.capture_lost ? "call.quality.hint.mic_lost" : (hint_key ? hint_key : "");
   view_.line = DecideStatusLine(screen, facts, d, health, view_.hint_key, view_.timer_since_ms);
   // On hold the silence is by design: no "no audio" hint (unless the path is lost).
-  const bool held = d.on_hold && !d.couldnt_connect && !d.path_lost;
+  const bool held = d.on_hold && !d.path_lost;
   view_.hint_shown = !view_.hint_key.empty() && !held;
 
   CallStoryInput story;
@@ -421,9 +414,8 @@ const CallMediaScreen& CallMediaFrame::Finish(const CallScreen& screen, const Ca
   hint.capture_lost = facts.engine.capture_lost;
   hint.one_way_ms = sending_only && !steps ? now - std::max(one_way_since_ms_, steps_gone_ms_) : 0;
   hint.not_sending_ms = not_sending && !steps ? now - std::max(not_sending_since_ms_, steps_gone_ms_) : 0;
-  hint.quiet = d.couldnt_connect || d.reconnect || screen.status == Status::CouldntConnect ||
-               screen.status == Status::Disconnected || screen.status == Status::Reconnecting;
-  hint.mic_blocked = facts.mic_blocked;
+  hint.quiet = d.reconnect || screen.status == Status::CouldntConnect || screen.status == Status::Disconnected ||
+               screen.status == Status::Reconnecting;
   hint.playout_stuck = facts.playout_stuck;
   hint.on_hold = held;
   hint.mic_not_open = health.mic_not_open;

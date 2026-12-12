@@ -114,6 +114,12 @@
   <string>Save your QR code to Photos.</string>
   <key>NSLocalNetworkUsageDescription</key>
   <string>Used to connect directly with friends on the same Wi-Fi. PP never gets your location.</string>
+  <!-- The Bonjour type of PP's LAN discovery (the same as packaging/macos/Info.plist): the local-network permission check
+       (src/foundation/platform/LocalNetworkAccess_Ios.mm) browses it, and iOS refuses a browse of a type not listed here. -->
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_pp-mesh._udp</string>
+  </array>
   <key>NSFaceIDUsageDescription</key>
   <string>PP uses Face ID to unlock your account.</string>
   <!-- The system's background refresh (BGAppRefreshTask): the same string as BackgroundRefresh::kTaskIdentifier

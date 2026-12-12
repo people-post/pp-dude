@@ -42,6 +42,12 @@ void AppendReconnectingPill(std::ostringstream& out, const char* when, const cha
 }
 
 /**
+ * V067, a 1:1 call: the peer went quiet (CallMediaDecision::peer_reconnecting; never on hold, so never with the "On
+ * hold" pill). Their name or avatar has the group tile's "Reconnecting…" pill, where the 1:1 page has its "On hold".
+ */
+constexpr const char* kPeerReconnecting = "call_in_progress_peer_reconnecting";
+
+/**
  * A group call's spotlit tile / card has one small round corner button: fill (cropped) <-> fit (the whole frame). It
  * is a SIBLING of the tile, never inside it: the tile's own click returns to the grid, and a click on a child would
  * bubble up to it. The icon shows what the next tap does. (A 1:1 call keeps its double tap instead: V070.)
@@ -765,6 +771,7 @@ std::string CallPhoneRml(const ShellState& state) {
     out << "<div class=\"call-phone-video-body\"><div class=\"call-phone-who\">";
     out << "<p class=\"call-phone-who-name\">{{call_in_progress_phone_title}}</p>";
     AppendHoldPill(out, "call_in_progress_on_hold", " call-hold-pill--who");
+    AppendReconnectingPill(out, kPeerReconnecting, " call-hold-pill--who");
     // The connection pill on the timer's row, right after it (as on the group page).
     out << "<div class=\"call-phone-sub-row\">";
     AppendStatusLine(out, "call-status-row--sub", "call-phone-who-status",
@@ -800,6 +807,7 @@ std::string CallPhoneRml(const ShellState& state) {
                  call.peer_avatar_letter.c_str(), call.peer_avatar_tone, call.peer_unknown);
     out << "<p class=\"call-phone-name\">{{call_in_progress_phone_title}}</p>";
     AppendHoldPill(out, "call_in_progress_on_hold", " call-hold-pill--hero");
+    AppendReconnectingPill(out, kPeerReconnecting, " call-hold-pill--hero");
     out << "<div class=\"call-phone-sub-row call-phone-sub-row--hero\">";
     AppendStatusLine(out, "call-status-row--hero", "call-phone-status",
                      "data-class-call-phone-timer--dim=\"call_in_progress_reconnect_dim\"");
@@ -1281,6 +1289,7 @@ void AppendPeerPictureArea(std::ostringstream& out, const CallInProgressState& c
          "data-if=\"call_in_progress_remote_video\"></call-video-tile>";
   out << "<div class=\"call-picture-away\" data-if=\"!call_in_progress_remote_video\">";
   AppendLiveAvatar(out, call, "call-live-avatar--big");
+  AppendReconnectingPill(out, kPeerReconnecting, ""); // as on a group's card
   out << "<p class=\"call-picture-away-text\" data-if=\"call_in_progress_remote_placeholder != ''\">"
          "{{call_in_progress_remote_placeholder}}</p></div>";
 }

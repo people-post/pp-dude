@@ -131,6 +131,7 @@ void ShellFeedback::ShowAlert(ShellState& state, const std::string& title, const
   state.dialog.title = ui::String(title.c_str());
   state.dialog.message = ui::String(message.c_str());
   state.dialog.ok_label = ui::String(ok_label.c_str());
+  state.dialog.cancel_label = {};
   state.dialog.show_cancel = false;
   state.dialog.show_checkbox = false;
   state.dialog.note_line = {};
@@ -149,13 +150,15 @@ void ShellFeedback::ShowAlert(ShellState& state, const std::string& title, const
 
 void ShellFeedback::ShowConfirm(ShellState& state, const std::string& title, const std::string& message,
                                 std::function<void(bool)> on_result, const std::string& ok_label,
-                                const bool destructive, const std::string& note_line, const std::string& note_text) {
+                                const bool destructive, const std::string& note_line, const std::string& note_text,
+                                const std::string& cancel_label) {
   state.dialog.active = true;
   state.dialog.kind = OverlayKind::Confirm;
   state.dialog.destructive = destructive;
   state.dialog.title = ui::String(title.c_str());
   state.dialog.message = ui::String(message.c_str());
   state.dialog.ok_label = ui::String(ok_label.c_str());
+  state.dialog.cancel_label = ui::String(cancel_label.c_str());
   state.dialog.show_cancel = true;
   state.dialog.show_checkbox = false;
   state.dialog.note_line = ui::String(note_line.c_str());
@@ -193,6 +196,7 @@ void ShellFeedback::ShowConfirmWithCheckbox(ShellState& state, const std::string
   state.dialog.title = ui::String(title.c_str());
   state.dialog.message = ui::String(message.c_str());
   state.dialog.ok_label = ui::String(ok_label.c_str());
+  state.dialog.cancel_label = {};
   state.dialog.show_cancel = true;
   state.dialog.show_checkbox = true;
   state.dialog.note_line = {};
@@ -213,6 +217,7 @@ void ShellFeedback::ShowPrompt(ShellState& state, const std::string& title, cons
   state.dialog.title = ui::String(title.c_str());
   state.dialog.message = ui::String(message.c_str());
   state.dialog.ok_label = {};
+  state.dialog.cancel_label = {};
   state.dialog.show_cancel = true;
   state.dialog.show_checkbox = false;
   state.dialog.note_line = {};

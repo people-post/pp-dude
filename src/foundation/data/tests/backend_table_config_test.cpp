@@ -59,7 +59,7 @@ private:
   std::string old_;
 };
 
-/** A run of the config pipeline against `kCompiled`: no PP_BROWSER_ORIGIN, a fresh latch. */
+/** A run of the config pipeline against `kCompiled`: no PP_ORIGIN (nor its former name), a fresh latch. */
 class BackendTableConfigTest : public testing::Test {
 protected:
   std::string Write(const std::string& name, const std::string& body) const {
@@ -81,8 +81,10 @@ protected:
     }
   }
 
-  ScopedEnv origin_{"PP_BROWSER_ORIGIN", nullptr};
-  ScopedEnv relay_id_{"PP_BROWSER_RELAY_ID", nullptr};
+  ScopedEnv origin_{"PP_ORIGIN", nullptr};
+  ScopedEnv old_origin_{"PP_BROWSER_ORIGIN", nullptr};
+  ScopedEnv relay_id_{"PP_RELAY_ID", nullptr};
+  ScopedEnv old_relay_id_{"PP_BROWSER_RELAY_ID", nullptr};
   pbr::ScopedCompiledOriginsForTest compiled_{kCompiled};
   mutable std::vector<std::string> written_;
 };
@@ -167,7 +169,7 @@ TEST_F(BackendTableConfigTest, BuiltInBackendsKeepTodaysResolvedUrls) {
     EXPECT_EQ(table.account_locker_url, origin + "/api/relay");
     EXPECT_EQ(table.client_compat_url, origin + "/api/relay");
     EXPECT_EQ(table.crash_intake_url, origin + "/api/relay");
-    EXPECT_EQ(pp::core::BriefOrgRelayIdentity().relay_id, row.relay_id);
+    EXPECT_EQ(pp::core::BackendOrgRelayIdentity().relay_id, row.relay_id);
   }
 }
 
@@ -194,10 +196,10 @@ TEST_F(BackendTableConfigTest, ARemovedServiceIsAbsentAndNothingFallsBackToAnoth
     EXPECT_EQ(table.client_compat_url.empty(), gone == "client_compat");
     // What every caller reads (AppConfig and the accessors) says the same.
     EXPECT_EQ(config.llm.base_url.empty(), gone == "llm_gateway");
-    EXPECT_EQ(pp::core::BriefLlmBaseUrl().empty(), gone == "llm_gateway");
+    EXPECT_EQ(pp::core::BackendLlmBaseUrl().empty(), gone == "llm_gateway");
     EXPECT_EQ(config.directory.base_url.empty(), gone == "directory");
     EXPECT_EQ(config.promoted_mcp.url.empty(), gone == "promoted_mcp");
-    EXPECT_EQ(pp::core::BriefMcpUrl().empty(), gone == "promoted_mcp");
+    EXPECT_EQ(pp::core::BackendMcpUrl().empty(), gone == "promoted_mcp");
     for (const std::string& address : AddressesOf(config)) {
       EXPECT_FALSE(NamesAnotherBackend(address)) << address;
     }
@@ -215,8 +217,8 @@ TEST_F(BackendTableConfigTest, ACustomRelayOrRegistrationWithoutARelayIdNamesNon
            "directory": { "base_url": "https://custom.example.test/api/relay" } })");
   EXPECT_TRUE(config.relay.relay_id.empty());
   EXPECT_TRUE(config.registration.relay_id.empty());
-  EXPECT_TRUE(pp::core::BriefRelayId().empty());
-  EXPECT_TRUE(pp::core::BriefOrgRelayIdentity().certificate_b64.empty());
+  EXPECT_TRUE(pp::core::BackendRelayId().empty());
+  EXPECT_TRUE(pp::core::BackendOrgRelayIdentity().certificate_b64.empty());
   EXPECT_EQ(config.relay.base_url, "https://custom.example.test/api/relay");
   // Named, it is kept.
   pp::core::ResetActiveBackendForTest();
@@ -400,7 +402,7 @@ TEST_F(BackendTableConfigTest, AStoreCustomFileHoldingProdsMcpSeedCallsNoMcpAtAl
       "promoted_mcp": { "url": "https://prod.example.test/mcp" } })");
   EXPECT_FALSE(config.promoted_mcp.IsConfigured());
   EXPECT_FALSE(pbr::ResolvePromotedMcp(config, pbr::Config::DefaultAppConfig(false)).IsConfigured());
-  EXPECT_TRUE(pp::core::BriefMcpUrl().empty());
+  EXPECT_TRUE(pp::core::BackendMcpUrl().empty());
   EXPECT_EQ(pbr::ConfigToObject(config, 1).getObject("promoted_mcp"), nullptr) << "and nothing is written back";
   // The same file, the custom table naming its own feed: that one.
   pp::core::ResetActiveBackendForTest();
@@ -413,7 +415,8 @@ TEST_F(BackendTableConfigTest, AStoreCustomFileHoldingProdsMcpSeedCallsNoMcpAtAl
 // A file saved by a store prod build, read by a tester build that has NO prod origin compiled (CMake refuses one): the
 // leftover is recognised by having no marker, not by comparing with compiled origins, so the tester uses its own seed.
 TEST(BackendTableMcpSeedTest, ATesterBuildWithNoProdOriginReadingAStoreProdFileGetsItsOwnEnvironmentsSeed) {
-  const ScopedEnv no_origin("PP_BROWSER_ORIGIN", nullptr);
+  const ScopedEnv no_origin("PP_ORIGIN", nullptr);
+  const ScopedEnv no_old_origin("PP_BROWSER_ORIGIN", nullptr);
   constexpr pbr::CompiledOrigins tester{.staging = "https://staging.example.test",
                                         .dev = "https://dev.example.test",
                                         .staging_relay_id = "relay:staging",
@@ -537,7 +540,8 @@ TEST_F(BackendTableConfigTest, ACustomInstallWithNoRegistrationUrlIsNamedByWhatI
 }
 
 TEST(BackendProfileKeyTest, ATesterBuildsCustomInstallWithNoRegistrationUrlIsATesterCustomBackend) {
-  const ScopedEnv no_origin("PP_BROWSER_ORIGIN", nullptr);
+  const ScopedEnv no_origin("PP_ORIGIN", nullptr);
+  const ScopedEnv no_old_origin("PP_BROWSER_ORIGIN", nullptr);
   constexpr pbr::CompiledOrigins tester{
       .staging = "https://staging.example.test", .staging_relay_id = "relay:staging", .kind = pbr::BuildKind::Tester};
   const pbr::ScopedCompiledOriginsForTest compiled(tester);

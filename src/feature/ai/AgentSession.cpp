@@ -1946,7 +1946,7 @@ void AgentSession::StreamBriefTurn(const std::shared_ptr<Impl>& state, std::vect
     // that fails, ends in the turn's error and never loops. The mint goes where this session's gateway is.
     std::string base_url = state->config.llm.base_url;
     if (ResolvePreset(state->config) != "brief" || base_url.empty()) {
-      base_url = BriefLlmBaseUrl();
+      base_url = BackendLlmBaseUrl();
     }
     stream = [inner = std::move(stream), state, keys = state->brief_key, base_url = std::move(base_url),
               rejected = state->config.llm.api_key.Reveal()](
@@ -1998,7 +1998,7 @@ void AgentSession::StreamBriefTurn(const std::shared_ptr<Impl>& state, std::vect
         LlmConfig renewed_llm = state->config.llm;
         renewed_llm.require_api_key = true;
         renewed_llm.api_key = key;
-        const auto client = std::make_shared<BriefAiClient>(renewed_llm, BriefStreamUrlOverride());
+        const auto client = std::make_shared<BriefAiClient>(renewed_llm, BackendLlmStreamUrlOverride());
         retry = [client](const BriefAiRequest& request, const std::function<void(const BriefAiEvent&)>& events,
                          const std::atomic<bool>& cancel) { return client->Stream(request, events, cancel); };
       }
@@ -2397,9 +2397,9 @@ void AgentSession::ConfigureOnIO(const std::shared_ptr<Impl>& state) {
     }
     state->llm = std::make_unique<LlmClient>(llm_config);
     // Streamed answers go through the gateway's /pp/chat/stream (live since app-static-api #169);
-    // PP_BROWSER_BRIEF_STREAM_URL only redirects them to a local fake server for development.
+    // PP_BACKEND_LLM_STREAM_URL only redirects them to a local fake server for development.
     {
-      const auto brief_client = std::make_shared<BriefAiClient>(llm_config, BriefStreamUrlOverride());
+      const auto brief_client = std::make_shared<BriefAiClient>(llm_config, BackendLlmStreamUrlOverride());
       state->brief_stream =
           [brief_client](const BriefAiRequest& request, const std::function<void(const BriefAiEvent&)>& on_event,
                          const std::atomic<bool>& cancel) { return brief_client->Stream(request, on_event, cancel); };

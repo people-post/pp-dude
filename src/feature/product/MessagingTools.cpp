@@ -78,7 +78,8 @@ ToolMeta OnUi(ToolMeta meta) {
 
 } // namespace
 
-MessagingToolProvider::MessagingToolProvider(ConversationsFacade& messaging) : messaging_(messaging) {}
+MessagingToolProvider::MessagingToolProvider(ConversationsFacade& messaging, std::function<void()> on_registered)
+    : messaging_(messaging), on_registered_(std::move(on_registered)) {}
 
 std::string MessagingToolProvider::Id() const {
   return "messaging";
@@ -88,6 +89,7 @@ std::vector<ToolDescriptor> MessagingToolProvider::ListTools() {
   // Capture the long-lived facade, not `this` — providers are often stack-temporaries
   // during RegisterProvider.
   ConversationsFacade& messaging = messaging_;
+  const std::function<void()> on_registered = on_registered_; // a copy: the provider may be a temporary
   std::vector<ToolDescriptor> tools;
 
   {
@@ -180,7 +182,7 @@ std::vector<ToolDescriptor> MessagingToolProvider::ListTools() {
     tools.push_back(MakeTool(ToolDefinition{"register_user", "Register this device on the network with its identity.",
                                             ObjectSchema(std::move(properties))},
                              Meta("identity", "write", true),
-                             [&messaging](const Object& arguments) -> Roe<std::string> {
+                             [&messaging, on_registered](const Object& arguments) -> Roe<std::string> {
                                auto identity = messaging.GetLocalIdentity();
                                if (!identity) {
                                  return identity.error();
@@ -195,6 +197,9 @@ std::vector<ToolDescriptor> MessagingToolProvider::ListTools() {
                                auto result = messaging.FinishAndPersistRegistration(identity->nickname);
                                if (!result) {
                                  return result.error();
+                               }
+                               if (result->registered && on_registered) {
+                                 on_registered(); // the app's one post-registration step (mesh, inbox, push, state)
                                }
                                Object out;
                                out.set("success", result->registered);
@@ -236,8 +241,9 @@ std::vector<ToolDescriptor> MessagingToolProvider::ListTools() {
   return tools;
 }
 
-void RegisterMessagingTools(ToolRegistry& registry, ConversationsFacade& messaging) {
-  MessagingToolProvider provider(messaging);
+void RegisterMessagingTools(ToolRegistry& registry, ConversationsFacade& messaging,
+                            std::function<void()> on_registered) {
+  MessagingToolProvider provider(messaging, std::move(on_registered));
   registry.RegisterProvider(provider);
 }
 
