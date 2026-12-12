@@ -214,6 +214,12 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # rewritten in place per call (its time never moves back); detail {count, setting ("contacts_only"|"nobody"),
                             # call_ids (last 20 counted)}; text = the words at write time, a preview stand-in (the transcript words the payload);
                             # generation "local_action" (never model context); no unread (DEV/PLAN-call-stranger-declined.md).
+                            # `call_missed`: a stranger's 1:1 call declined here or whose local participant is Missed;
+                            # one row per call, id "call-missed:<call_id>", detail {call_id, video (0|1), declined (0|1)}.
+                            # Written once; lists the DM and updates its preview, but adds no unread or notification.
+                            # Local delivery, relay_visible=false, generation "local_action" (never sent or model context).
+                            # The transcript hides it when the caller's CallSummary for the same call is present.
+                            # A cancelled ring or one answered elsewhere creates no local row and does not list the DM.
 ```
 
 ### Content CAS

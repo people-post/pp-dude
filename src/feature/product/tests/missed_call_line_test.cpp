@@ -1,5 +1,12 @@
 // A stranger's ring: the callee's chat gets one display-only local "missed call" line (written once per call).
 #include "feature/product/MakeCallFunctionalPorts.h"
+#include "feature/product/ProductStack.h"
+#include "feature/product/ProductOwners.h"
+#include "common/runtime/AppRuntime.h"
+#include "core/base/testing/TeardownLikeTheApp.h"
+#include "core/crypto/ProfileSecretsEngine.h"
+#include "foundation/platform/PlatformOpenFile.h"
+#include "messaging/AttachmentPlatform.h"
 
 #include "calls/testing/InMemoryCallStores.h"
 #include "conversation/testing/InMemoryConversationStore.h"
@@ -7,12 +14,6 @@
 #include "foundation/i18n/LocalizationService.h"
 #include "common/ValueJson.h"
 #include "common/Utilities.h"
-#include "core/net/testing/MockOrgBackendClients.h"
-#include "core/people/ContactsStore.h"
-#include "core/people/DirectoryShadowCache.h"
-#include "messaging/PeerDisplayResolver.h"
-#include "messaging/hub/InboxController.h"
-#include "messaging/hub/PeerDisplaySources.h"
 
 #include <gtest/gtest.h>
 
@@ -147,38 +148,44 @@ protected:
   void SetUp() override {
     ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
     LocalizationService::Instance().SetPreferredLanguage("en");
+    AppRuntime::Initialize(ProductRuntimeConfig());
     data_dir_ = std::filesystem::temp_directory_path() / ("pp_stranger_chat_" + util::GenerateUuid());
     std::filesystem::create_directories(data_dir_);
-    contacts_ = std::make_unique<ContactsStore>(data_dir_.string());
-    shadows_ = std::make_unique<DirectoryShadowCache>(directory_);
-    labels_ = std::make_unique<PeerDisplayResolver>(*contacts_, PeerDisplaySourcesFrom(*shadows_));
-    inbox_ = std::make_unique<InboxController>(store_, *contacts_, *labels_, shadows_.get());
+    stack_ = std::make_unique<ProductStack>(ProductStack::LanDiscoveryStart::Closed);
+    stack_->ApplyAccountNetworkGates(false); // isolated profile: no mesh or relay inbox polling
+    ASSERT_TRUE(secrets_.Initialize(data_dir_.string()));
+    stack_->BindSecrets(secrets_);
+    ASSERT_TRUE(stack_->OpenProfile(HubSettings{}, data_dir_.string()));
+    ASSERT_TRUE(secrets_.Unlock(SecretText("1234")));
   }
   void TearDown() override {
-    inbox_.reset();
-    labels_.reset();
-    shadows_.reset();
-    contacts_.reset();
+    test::FreeLikeTheApp(stack_);
+    secrets_.Shutdown();
+    SetAttachmentPlatform({});
+    SetPlatformOpenFileSoundHooks({}, {});
+    AppRuntime::Shutdown();
     std::filesystem::remove_all(data_dir_);
   }
 
-  size_t ThreadCount() { return store_.ListThreads().value().size(); }
+  IThreadStore& Store() { return stack_->Hub().Store(); }
+  size_t ThreadCount() {
+    const auto threads = Store().ListThreads();
+    EXPECT_TRUE(threads) << (threads ? "" : threads.error().message);
+    return threads ? threads->size() : 0;
+  }
   size_t ListedCount() {
-    const auto listed = inbox_->ListThreads();
+    const auto listed = stack_->Hub().Inbox().ListThreads();
     return listed ? listed->size() : 0;
   }
   std::optional<Thread> TheThread() {
-    const auto all = store_.ListThreads().value();
-    return all.size() == 1 ? std::optional<Thread>(all[0]) : std::nullopt;
+    const auto all = Store().ListThreads();
+    EXPECT_TRUE(all) << (all ? "" : all.error().message);
+    return all && all->size() == 1 ? std::optional<Thread>((*all)[0]) : std::nullopt;
   }
 
-  InMemoryConversationStore store_;
-  MockDirectoryClient directory_;
   std::filesystem::path data_dir_;
-  std::unique_ptr<ContactsStore> contacts_;
-  std::unique_ptr<DirectoryShadowCache> shadows_;
-  std::unique_ptr<PeerDisplayResolver> labels_;
-  std::unique_ptr<InboxController> inbox_;
+  ProfileSecretsEngine secrets_;
+  std::unique_ptr<ProductStack> stack_;
 };
 
 TEST_F(StrangerCallChatTest, ARingThatNeverWritesALineMakesNoChatAndListsNothing) {
@@ -188,32 +195,32 @@ TEST_F(StrangerCallChatTest, ARingThatNeverWritesALineMakesNoChatAndListsNothing
 }
 
 TEST_F(StrangerCallChatTest, ADeclinedOrRanOutCallMakesTheChatListsItAndHasTheOneLine) {
-  RecordMissedStrangerCall(store_, *contacts_, *inbox_, kCaller, Missed("call:1", false, /*declined=*/true));
+  RecordMissedStrangerCall(stack_->Hub(), kCaller, Missed("call:1", false, /*declined=*/true));
   const auto thread = TheThread();
   ASSERT_TRUE(thread.has_value()) << "made when the line is written";
   EXPECT_TRUE(thread->listed);
   EXPECT_EQ(ListedCount(), 1u);
-  const auto rows = store_.GetMessages(thread->id).value();
+  const auto rows = Store().GetMessages(thread->id).value();
   ASSERT_EQ(rows.size(), 1u);
   EXPECT_EQ(rows[0].id, MissedCallLineId("call:1"));
   EXPECT_EQ(thread->unread_count, 0);
 }
 
 TEST_F(StrangerCallChatTest, TheSameCallToldTwiceKeepsOneLine) {
-  RecordMissedStrangerCall(store_, *contacts_, *inbox_, kCaller, Missed("call:1"));
-  RecordMissedStrangerCall(store_, *contacts_, *inbox_, kCaller, Missed("call:1"));
+  RecordMissedStrangerCall(stack_->Hub(), kCaller, Missed("call:1"));
+  RecordMissedStrangerCall(stack_->Hub(), kCaller, Missed("call:1"));
   const auto thread = TheThread();
   ASSERT_TRUE(thread.has_value());
-  EXPECT_EQ(store_.GetMessages(thread->id).value().size(), 1u);
+  EXPECT_EQ(Store().GetMessages(thread->id).value().size(), 1u);
 }
 
 // Add / Block live in the chat's bar and in the contact card, not on the ring: neither needs a chat before the person
 // acts. Opening the chat is the person's own action and lists it (InboxController::OpenThread).
 TEST_F(StrangerCallChatTest, OpeningAChatListsItWithoutAnyLine) {
-  auto thread = ResolveDirectThreadForPeer(store_, kCaller, "", "");
+  auto thread = ResolveDirectThreadForPeer(Store(), kCaller, "", "");
   ASSERT_TRUE(thread);
   EXPECT_EQ(ListedCount(), 0u) << "made unlisted";
-  ASSERT_TRUE(inbox_->OpenThread(*thread));
+  ASSERT_TRUE(stack_->Hub().Inbox().OpenThread(*thread));
   EXPECT_EQ(ListedCount(), 1u);
 }
 
