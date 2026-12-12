@@ -65,6 +65,8 @@ public:
   CallController& operator=(const CallController&) = delete;
 
   void BindCallPorts(CallFunctionalPorts ports);
+  /** A stranger's call gives its callee a chat (CallPresenter::BindStrangerCallPorts). */
+  void BindStrangerCallPorts(StrangerCallPorts ports);
   /** Open people-picker flows without PeoplePickerController::Instance(). Clear via BindPeoplePickerNotify({}). */
   void BindPeoplePickerNotify(PeoplePickerNotifyPorts ports);
   /** Call ring / in-call chrome. Clear via BindShellCallChrome({}). */
