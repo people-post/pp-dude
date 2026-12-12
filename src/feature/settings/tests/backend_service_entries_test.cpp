@@ -39,7 +39,6 @@ pbr::CustomServices FullCustom() {
   services.llm_gateway_url = "https://custom.example.test/api/llm/v1";
   services.llm_token_url = "https://custom.example.test/api/llm/v1";
   services.promoted_mcp_url = "https://custom.example.test/mcp";
-  services.crash_intake_url = "https://custom.example.test/api/relay";
   return services;
 }
 
@@ -53,7 +52,6 @@ const Case kCases[] = {
     {"ai_key", [](pbr::CustomServices& s) { s.llm_token_url.clear(); }},
     {"people", [](pbr::CustomServices& s) { s.directory_providers.clear(); }},
     {"feeds", [](pbr::CustomServices& s) { s.promoted_mcp_url.clear(); }},
-    {"crash_reports", [](pbr::CustomServices& s) { s.crash_intake_url.clear(); }},
     {"account_backup", [](pbr::CustomServices& s) { s.account_locker_url.clear(); }},
     {"support_info", [](pbr::CustomServices& s) { s.client_compat_url.clear(); }},
 };
@@ -75,7 +73,7 @@ TEST(BackendServiceEntriesTest, ARemovedServiceKeepsItsEntryWithAReason) {
     test.remove(services);
     const auto entries =
         pbr::BackendServiceEntries(pp::core::CustomBackendTable(services, pbr::BuildKind::Store), false);
-    ASSERT_EQ(entries.size(), 7U) << "no entry disappears";
+    ASSERT_EQ(entries.size(), 6U) << "no entry disappears";
     for (const pbr::BackendServiceEntry& entry : entries) {
       EXPECT_FALSE(entry.title.empty());
       if (entry.id == test.entry) {
@@ -129,18 +127,16 @@ TEST(BackendServiceEntriesTest, TheSettingsSectionsListThemFromTheActiveTable) {
       pbr::CompiledOrigins{.prod = "https://prod.example.test", .prod_relay_id = "relay:prod"});
   pbr::CustomServices services = FullCustom();
   services.llm_gateway_url.clear();
-  services.crash_intake_url.clear();
   pp::core::LatchActiveBackend(pbr::BackendEnv::Custom, services);
   pbr::BootstrapResult bootstrap;
   bootstrap.config = pbr::Config::DefaultAppConfig(false);
   bootstrap.config.backend.env = "custom";
   pbr::SettingsUiState state;
   pbr::NetworkSettingsSection{}.SyncFromSession(bootstrap, state);
-  ASSERT_EQ(state.backend_services.size(), 7U);
+  ASSERT_EQ(state.backend_services.size(), 6U);
   EXPECT_FALSE(Find(state.backend_services, "ai")->available);
-  EXPECT_FALSE(Find(state.backend_services, "crash_reports")->available);
   EXPECT_TRUE(Find(state.backend_services, "people")->available);
-  for (const char* id : {"ai", "crash_reports"}) {
+  for (const char* id : {"ai"}) {
     EXPECT_FALSE(Find(state.backend_services, id)->reason.empty());
   }
   // The same list on the pages that hold the AI and feed entries.
@@ -149,7 +145,7 @@ TEST(BackendServiceEntriesTest, TheSettingsSectionsListThemFromTheActiveTable) {
   EXPECT_FALSE(Find(llm_state.backend_services, "ai")->available);
   pbr::SettingsUiState integrations_state;
   pbr::IntegrationsSettingsSection{}.SyncFromSession(bootstrap, integrations_state);
-  ASSERT_EQ(integrations_state.backend_services.size(), 7U);
+  ASSERT_EQ(integrations_state.backend_services.size(), 6U);
   EXPECT_TRUE(Find(integrations_state.backend_services, "feeds")->available);
 }
 

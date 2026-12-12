@@ -432,7 +432,6 @@ void SettingsController::PullBindingsToUiState() {
   ui_state_.call_diagnostics = bindings_.call_diagnostics.c_str();
   ui_state_.home_show_dynamic = bindings_.home_show_dynamic.c_str();
   ui_state_.home_animated_logo = bindings_.home_animated_logo.c_str();
-  ui_state_.crash_reports_enabled = bindings_.crash_reports_enabled.c_str();
   ui_state_.show_advanced_settings = bindings_.show_advanced_settings.c_str();
   ui_state_.show_tester_options = bindings_.show_tester_options.c_str();
   ui_state_.pin_protection_status = bindings_.pin_protection_status.c_str();
@@ -548,7 +547,6 @@ void SettingsController::PushUiStateToBindings() {
   bindings_.call_diagnostics = ui_state_.call_diagnostics.c_str();
   bindings_.home_show_dynamic = ui_state_.home_show_dynamic.c_str();
   bindings_.home_animated_logo = ui_state_.home_animated_logo.c_str();
-  bindings_.crash_reports_enabled = ui_state_.crash_reports_enabled.c_str();
   bindings_.show_advanced_settings = ui_state_.show_advanced_settings.c_str();
   bindings_.show_tester_options = ui_state_.show_tester_options.c_str();
   bindings_.advanced = ui_state_.show_advanced_settings == "on";
@@ -798,7 +796,6 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.Bind("call_diagnostics", &controller.bindings_.call_diagnostics);
     ctor.Bind("home_show_dynamic", &controller.bindings_.home_show_dynamic);
     ctor.Bind("home_animated_logo", &controller.bindings_.home_animated_logo);
-    ctor.Bind("crash_reports_enabled", &controller.bindings_.crash_reports_enabled);
     ctor.Bind("show_advanced_settings", &controller.bindings_.show_advanced_settings);
     ctor.Bind("advanced", &controller.bindings_.advanced);
     ctor.Bind("show_tester_options", &controller.bindings_.show_tester_options);
@@ -837,7 +834,6 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.Bind("support_display_name", &controller.bindings_.support_display_name);
     ctor.Bind("support_subtitle", &controller.bindings_.support_subtitle);
     security_actions_.Bind(ctor);
-    run_logs_actions_.Bind(ctor);
     own_devices_.Bind(ctor);
     my_relays_.Bind(ctor);
     storage_manager_.Bind(ctor);
@@ -948,7 +944,6 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.BindEventCallback("toggle_ai_dot", DataEvent<>([this]() { ToggleAiDot(); }));
     ctor.BindEventCallback("set_ai_dot_look",
                            DataEvent<std::string>([this](const std::string& look) { SetAiDotLook(look); }));
-    ctor.BindEventCallback("toggle_crash_reports", DataEvent<>([this]() { ToggleCrashReports(); }));
     ctor.BindEventCallback("toggle_auto_renew_registration", DataEvent<>([this]() { ToggleAutoRenewRegistration(); }));
     ctor.BindEventCallback("on_integrations_field_changed",
                            DataEvent<>([this]() { MarkSectionDirty("integrations"); }));
@@ -1072,7 +1067,6 @@ void SettingsController::DirtyAll(bool include_profile_nickname) {
   host.Dirty("settings", "call_diagnostics");
   host.Dirty("settings", "home_show_dynamic");
   host.Dirty("settings", "home_animated_logo");
-  host.Dirty("settings", "crash_reports_enabled");
   host.Dirty("settings", "show_advanced_settings");
   host.Dirty("settings", "ai_dot_shown");
   host.Dirty("settings", "ai_dot_look");
@@ -1633,10 +1627,6 @@ void SettingsController::OnSelectSection(const std::string& section_id) {
 
   status_ = "";
   const SettingsPage* opened = FindSettingsPage(section_id);
-  // Collect / Send run logs are on the Advanced page: the switch and the row read again.
-  if (opened && SettingsPageHas(*opened, SettingsPageAction::RefreshRunLogs)) {
-    run_logs_actions_.Refresh();
-  }
   if (opened && SettingsPageHas(*opened, SettingsPageAction::RefreshBlockedCount)) {
     RefreshBlockedCount();
   }
@@ -2792,13 +2782,6 @@ void SettingsController::ToggleShowTesterOptions() {
   MarkSectionDirty("about", /*show_toast=*/false);
   InitSections(); // the Test options page appears or goes
   PushUiStateToBindings();
-  DirtyAll();
-}
-
-void SettingsController::ToggleCrashReports() {
-  bindings_.crash_reports_enabled = bindings_.crash_reports_enabled == "on" ? "off" : "on";
-  PullBindingsToUiState();
-  MarkSectionDirty("security", /*show_toast=*/false);
   DirtyAll();
 }
 

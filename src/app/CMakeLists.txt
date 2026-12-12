@@ -12,7 +12,7 @@ set(PP_BROWSER_APP_SOURCES
   Application.cpp
   BackgroundRefreshRun.cpp
   Bootstrap.cpp
-  CrashReportUpload.cpp
+  DebugLogHistory.cpp
   ConfigApplyBridge.cpp
   ContactsShellBridge.cpp
   ChatShellBridge.cpp

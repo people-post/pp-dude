@@ -92,7 +92,6 @@ void SecuritySettingsSection::SyncFromSession(const BootstrapResult& bootstrap, 
   state.group_invite_policy_label = GroupInvitePolicyDisplayLabel(state.group_invite_policy);
   state.call_invite_policy = bootstrap.profile_prefs.call_invite_policy;
   state.call_invite_policy_label = CallInvitePolicyDisplayLabel(state.call_invite_policy);
-  state.crash_reports_enabled = bootstrap.profile_prefs.crash_reports_enabled ? "on" : "off";
   state.tool_permissions_summary = ToolPermissionsSummaryLabel(bootstrap.profile_prefs.tool_permissions);
   state.tool_permissions_has_saved = RememberedToolPermissionCount(bootstrap.profile_prefs.tool_permissions) > 0;
   state.unlock_grace_minutes = bootstrap.profile_prefs.unlock_grace_minutes;
@@ -145,21 +144,18 @@ void SecuritySettingsSection::SyncFromSession(const BootstrapResult& bootstrap, 
 bool SecuritySettingsSection::IsPersisted(const SettingsUiState& state, const BootstrapResult& bootstrap) const {
   const bool invites_match = state.group_invite_policy == bootstrap.profile_prefs.group_invite_policy &&
                              state.call_invite_policy == bootstrap.profile_prefs.call_invite_policy;
-  const bool crash_match = (state.crash_reports_enabled == "on") == bootstrap.profile_prefs.crash_reports_enabled;
   const bool tools_match =
       state.tool_permissions_summary == ToolPermissionsSummaryLabel(bootstrap.profile_prefs.tool_permissions);
   const bool grace_match = state.unlock_grace_minutes == bootstrap.profile_prefs.unlock_grace_minutes;
-  return invites_match && crash_match && tools_match && grace_match;
+  return invites_match && tools_match && grace_match;
 }
 
 Roe<void> SecuritySettingsSection::Flush(SettingsUiState& state, SessionStore& store) {
   ProfilePreferences prefs = store.Snapshot().profile_prefs;
-  const bool crash_enabled = state.crash_reports_enabled == "on";
   const bool invites_changed = state.group_invite_policy != prefs.group_invite_policy;
   const bool calls_changed = state.call_invite_policy != prefs.call_invite_policy;
-  const bool crash_changed = crash_enabled != prefs.crash_reports_enabled;
   const bool grace_changed = state.unlock_grace_minutes != prefs.unlock_grace_minutes;
-  if (!invites_changed && !calls_changed && !crash_changed && !grace_changed) {
+  if (!invites_changed && !calls_changed && !grace_changed) {
     return {};
   }
   if (invites_changed) {
@@ -167,9 +163,6 @@ Roe<void> SecuritySettingsSection::Flush(SettingsUiState& state, SessionStore& s
   }
   if (calls_changed) {
     prefs.call_invite_policy = state.call_invite_policy;
-  }
-  if (crash_changed) {
-    prefs.crash_reports_enabled = crash_enabled;
   }
   if (grace_changed) {
     prefs.unlock_grace_minutes = state.unlock_grace_minutes;

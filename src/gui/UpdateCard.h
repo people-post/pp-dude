@@ -73,7 +73,7 @@ inline std::string UpdateServerNote(const std::string& message) {
 struct UpdateCardPorts {
   /** The current advice (ClientCompatController::SoftUpdate). */
   std::function<std::optional<UpdateAdvice>()> advice;
-  /** The directory of machine.json (RunLogPrefs::MachineDir). */
+  /** The device-wide directory of machine.json. */
   std::function<std::string()> machine_dir;
   /** Unix ms; unset: the real clock. */
   std::function<int64_t()> now_ms;
