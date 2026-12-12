@@ -9,3 +9,21 @@ include(PpPins)
 pp_pin_make_available(pp-node FILES_ONLY)
 pp_pin_source_dir(pp-node PP_NODE_DIR)
 list(APPEND CMAKE_MODULE_PATH "${PP_NODE_DIR}/cmake")
+
+# pp-node's own folder (CR028): pp-node, pp-node-plus and their tests, for the labs and the app's probes (pp-node ships
+# on its own train, not in the app's packages). On MSVC it builds for Windows 10 rather than the app's Windows 7
+# (_WIN32_WINNT in CMakeLists.txt): pp-cpp-core's HTTP server (cpp-httplib, which pp-node's server links) refuses
+# anything older, and pp-node's own builds use the SDK default (Windows 10). The app's targets keep Windows 7.
+function(pp_add_node_app)
+  set(_binary_dir "${CMAKE_BINARY_DIR}/src/app/node")
+  if(NOT MSVC)
+    add_subdirectory("${PP_NODE_DIR}/src/app" "${_binary_dir}")
+    return()
+  endif()
+  get_directory_property(_app_definitions COMPILE_DEFINITIONS)
+  set(_node_definitions ${_app_definitions})
+  list(TRANSFORM _node_definitions REPLACE "^_WIN32_WINNT=.*$" "_WIN32_WINNT=0x0A00")
+  set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "${_node_definitions}") # what the new folder inherits
+  add_subdirectory("${PP_NODE_DIR}/src/app" "${_binary_dir}")
+  set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "${_app_definitions}")
+endfunction()
