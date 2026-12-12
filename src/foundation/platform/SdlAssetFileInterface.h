@@ -2,13 +2,7 @@
 
 #include <ui/base/FileInterface.h>
 
-#if defined(__APPLE__)
-#include <TargetConditionals.h>
-#endif
-
 namespace pbr {
-
-#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
 
 class SdlAssetFileInterface : public ui::FileInterface {
 public:
@@ -18,7 +12,5 @@ public:
   bool Seek(ui::FileHandle file, long offset, int origin) override;
   size_t Tell(ui::FileHandle file) override;
 };
-
-#endif
 
 } // namespace pbr
