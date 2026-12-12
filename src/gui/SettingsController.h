@@ -12,7 +12,6 @@
 #include "gui/SettingsProfileActions.h"
 #include "gui/SettingsMyRelays.h"
 #include "gui/SettingsOwnDevices.h"
-#include "gui/SettingsRunLogsActions.h"
 #include "gui/SettingsSecurityActions.h"
 #include "gui/StorageManagerController.h"
 #include "gui/shell/ShellFeedbackPorts.h"
@@ -308,7 +307,6 @@ private:
     ui::String call_diagnostics = "off";
     ui::String home_show_dynamic = "off";
     ui::String home_animated_logo = "on";
-    ui::String crash_reports_enabled = "off";
     ui::String show_advanced_settings = "off";
     /** show_advanced_settings == "on"; templates gate technical rows on it. */
     bool advanced = false;
@@ -407,7 +405,6 @@ private:
   /** "Assistant size": the pushed choice page (phones) with small / medium / large. */
   void OnChooseAiDotSize(ui::Event& ev);
   void SaveAiDot(bool shown, const std::string& look, const std::string& size);
-  void ToggleCrashReports();
   void ToggleAutoRenewRegistration();
 
   void InitSections();
@@ -576,7 +573,6 @@ private:
   SettingsCasLibrary cas_library_{commands_, shell_feedback_, unlock_ensure_,
                                   [this](const Error& err) { ReportFailure(err); }};
   SettingsSecurityActions security_actions_{*this, commands_, shell_feedback_, unlock_ensure_, pin_prompt_};
-  SettingsRunLogsActions run_logs_actions_{*this, commands_, shell_feedback_};
   SettingsOwnDevices own_devices_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
   SettingsMyRelays my_relays_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
   SettingsProfileActions profile_actions_{*this, commands_, unlock_ensure_};

@@ -111,6 +111,7 @@ Paths and stable docs only. For in-flight feature status, open the project’s *
 
 ## Conventions
 
+- **Startup / registration has two entry points:** when changing bootstrap, registration, restore, device linking, or account network gates, check both `src/app/Application.cpp` and `src/app/probes/app_probe/main.cpp`. The lab probe drives `ProductStack` without `Application`; lifecycle updates wired only through the app do not reach it. Verify the affected probe paths and run the relevant app-lab smoke scenarios before reporting validation complete; record any unrun checks explicitly. See [2026-12-12 lesson](DEV/2026-12-12.md).
 - Prefer extending existing patterns (`ChatController`, `DataModelHost`, `SettingsCommands` ports) over new frameworks.
 - Do **not** add new `::Instance()` coupling between UI controllers or functional → `ShellHost::State()` writes — see [UI_FUNCTIONAL_BOUNDARY.md](docs/architecture/UI_FUNCTIONAL_BOUNDARY.md).
 - Avoid unsupported RCSS (see RCSS profile); RmlUi will log parse errors at runtime.

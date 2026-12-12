@@ -150,7 +150,6 @@ struct SettingsUiState {
   std::string home_show_dynamic = "off";
   std::string home_animated_logo = "on";
   /** UI select value: `on` or `off` — opt-in crash dump upload. */
-  std::string crash_reports_enabled = "off";
   /** Display label for the language row / picker value. */
   std::string language_label = "System";
   std::string profile_label;

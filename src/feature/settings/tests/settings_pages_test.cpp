@@ -45,8 +45,7 @@ TEST(SettingsPagesTest, OpeningAPageDoesWhatTheOldSectionDid) {
       {"notifications", static_cast<unsigned>(SettingsPageAction::RefreshBannerTip)},
       {"appearance", 0},
       {"storage", static_cast<unsigned>(SettingsPageAction::EnterStorage)},
-      {"advanced", static_cast<unsigned>(SettingsPageAction::RefreshRunLogs) |
-                       static_cast<unsigned>(SettingsPageAction::RefreshRelays)},
+      {"advanced", static_cast<unsigned>(SettingsPageAction::RefreshRelays)},
       {"help", 0},
       {"tester", static_cast<unsigned>(SettingsPageAction::RefreshCasLibrary)},
   };

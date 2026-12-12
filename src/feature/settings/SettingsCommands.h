@@ -7,7 +7,6 @@
 #include "foundation/platform/PickedFileLease.h"
 #include "foundation/platform/ProfileIconImagePrep.h"
 #include "core/people/ProfileIdentityView.h"
-#include "messaging/types/OutgoingAttachment.h"
 #include "foundation/data/SessionStore.h"
 #include "core/net/BlobQuota.h"
 #include "core/net/ClientCompat.h"
@@ -206,11 +205,6 @@ struct SettingsCommands {
   std::function<int()> blocked_count;
   /** Phones: the list of blocked people, pushed over Settings (each with Unblock). */
   std::function<void()> open_blocked_people;
-  /**
-   * Advanced → Send run logs, after the confirm (DEV/PLAN-send-run-logs.md): the New chat page opens to pick one
-   * contact, and the archive goes to that chat as an ordinary file message. Nothing is sent when no one is picked.
-   */
-  std::function<void(OutgoingAttachment archive)> send_run_logs;
   /** Me → Storage → Manage storage. */
   StorageManagerPorts storage;
 };
