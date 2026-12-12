@@ -34,11 +34,8 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
 {config_dir}/config.json
 {data_dir}/profiles.json              # schema_version 2: profiles [{id, label}], active {backend id → profile id} (§ Per-backend profiles)
 {data_dir}/pp-node.lock               # pp-node only: held (flock / LockFileEx) while a node runs on this data root, so a second process exits; its pid inside is informational; the OS drops the lock when the process ends
-{data_dir}/machine.json               # device-wide: show_tester_options (optional bool, absent = off: Me → Help's five taps; the device's, not a profile's — profile-model PM006), window, safe area, display; collect_run_logs, collect_crash_logs (optional bools, absent = off: "Collect run logs", "Collect crash logs"); update_card_version, update_card_dismissals, update_card_dismissed_ms (optional string / integer / integer, absent = never tapped: "Later" on the Chats page's new-version card, for that latest_client_version; no schema bump; an older build does not understand them and drops them the next time it saves the file, which is harmless: the card simply shows again)
-{data_dir}/logs/pp-browser.log         # current launch log (0600; .1 … .N = previous launches: 7 days / 50 MB with collect_run_logs on, else only .1; .1 is always kept) — ops/CONFIGURATION.md § Log file; leaves the device only by Send run logs (test phase, contracts/DIAGNOSTICS.md)
-{data_dir}/logs/metrics.log            # Metrics channel: shareable lines (rotated like the log) — contracts/DIAGNOSTICS.md
-{data_dir}/logs/diag.log               # Diag channel: shareable lines (rotated like the log) — contracts/DIAGNOSTICS.md
-{data_dir}/diagnostics/crash_pending.txt   # last fatal-signal dump (image_base=, raw frames, breadcrumbs); uploaded + cleared next launch
+{data_dir}/machine.json               # device-wide: show_tester_options (optional bool, absent = off: Me → Help's five taps; the device's, not a profile's — profile-model PM006), window, safe area, display; update_card_version, update_card_dismissals, update_card_dismissed_ms (optional string / integer / integer, absent = never tapped: "Later" on the Chats page's new-version card, for that latest_client_version; no schema bump; an older build does not understand them and drops them the next time it saves the file, which is harmless: the card simply shows again)
+{data_dir}/logs/pp-browser.log         # local developer log (0600); current launch plus pp-browser.1.log … pp-browser.5.log previous launches — ops/CONFIGURATION.md § Log file
 {data_dir}/profiles/{id}/                # {id}: opaque (16 hex), fixed for the profile's life — every sealed file's AAD and the keychain items name it
   manifest.json             # schema_version 2; network = main | staging | dev | test-custom | node — written first, never changed (see Per-backend profiles)
   backends/{backend id}/    # the backend this is the home profile of (exactly one): what this device keeps of that backend (profile-model PM004)
@@ -424,6 +421,8 @@ refused (`AccountKeyResolver`), so nothing relabels our record.
 
 ## Preferences on disk
 
+Retired logging preferences are ignored: `collect_run_logs` and `collect_crash_logs` in `machine.json`, and `crash_reports_enabled` in `preferences.json`. They disappear on the next normal save of the corresponding file, with no schema bump. The app no longer writes Metrics/Diag files or crash dumps; existing files are left alone. Developer-log rotation removes only its history beyond the five previous launches ([DIAGNOSTICS.md](DIAGNOSTICS.md)).
+
 | Key | File | Notes |
 |-----|------|--------|
 | `appearance` | `preferences.json` | `system`, `light`, or `dark` |
@@ -443,7 +442,6 @@ refused (`AccountKeyResolver`), so nothing relabels our record.
 | `attachment_download_policy` | `preferences.json` | string `smart` (default) \| `always_auto` \| `on_demand`; `always_auto` with both network booleans false reads back as `smart` |
 | `attachment_auto_on_wifi` | `preferences.json` | boolean, optional; default true. With `always_auto`: download everything on Wi-Fi |
 | `attachment_auto_on_cellular` | `preferences.json` | boolean, optional; default false. With `always_auto`: download everything on the mobile network (phones only) |
-| `crash_reports_enabled` | `preferences.json` | boolean, schema v14 — opt-in upload of compact crash envelopes to `{relay}/v1/crash-reports` |
 | `call_invite_policy` | `preferences.json` | string, `contacts_only` \| `everyone` \| `nobody`; default `everyone` (Kenneth, 2026-11-11). Who may call this profile |
 | `ai_dot_shown` | `preferences.json` | boolean, optional (added after schema v14, no version bump); default true. Me → AI assistant → Show AI dot (phones) |
 | `ai_dot_look` | `preferences.json` | string `auto` (default: a different look each weekday, `gui/shell/MascotLook.h`) \| `a` (one eye) \| `b` (two eyes) \| `c` (cool) \| `d` (plain) \| `e` (Friday) \| `f` (Saturday) \| `g` (Sunday); anything else reads back as `auto`. Also the AI Home's mascot |

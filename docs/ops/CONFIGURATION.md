@@ -260,7 +260,7 @@ Shared abstractions under `src/foundation/platform/` — see [PLATFORMS.md](../a
 
 ## Log file
 
-Desktop and mobile builds write the root log (same lines and level as the console) to `{data_dir}/logs/pp-browser.log`, flushed per line so the tail survives a crash. Each launch rotates the previous files to `pp-browser.1.log` (newest), `pp-browser.2.log`, …; how many are kept follows Settings → Advanced → **Collect run logs** (`collect_run_logs` in `{data_dir}/machine.json`, one for the device; off by default; the neighbouring **Collect crash logs**, `collect_crash_logs`, also off by default, decides whether Send logs carries the crash records): on keeps rotated files for 7 days and at most 50 MB per file family (the log, `metrics`, `diag`), oldest deleted first (age = file modification time); off keeps only the previous launch. The newest rotated file (the previous launch) is always kept, whatever its age or size. Installing only rotates; the old files are deleted once the switch was read at start (an unreadable `machine.json` deletes nothing that launch) and at once when it is turned off. Files are owner-only (`0600`) and never leave the device by themselves — crash reports do not read them; in the test phase the user can send them to a contact from Settings → Advanced → Send run logs, filtered and only after a confirm ([DIAGNOSTICS.md](../contracts/DIAGNOSTICS.md#send-run-logs-test-phase)). Code: `foundation/diagnostics/LogFile.*`, `feature/settings/RunLogPrefs.*`.
+Desktop and mobile builds write the root log (same lines and level as the console) to `{data_dir}/logs/pp-browser.log`, flushed per line so the tail survives a crash. Each launch rotates the previous files to `pp-browser.1.log` (newest), through `pp-browser.5.log`; the current launch and five previous launches are kept. Older developer-log history is deleted at startup. Files are owner-only (`0600`) and stay local; the app has no log export or crash-report upload. Code: `core/diagnostics/LogFile.*`, `app/DebugLogHistory.*`.
 
 | Flag | Effect |
 |------|--------|
@@ -270,16 +270,11 @@ Desktop and mobile builds write the root log (same lines and level as the consol
 | `--ui-perf-test` | Developer builds only (`-DPP_DEV_TOOLS=ON` or a baked-in `PP_DEV_PIN`): open the engine test page at startup (frame-time stats; log lines `ui.perftest …`). On phones: Settings → About → Engine test |
 | `--mobility=auto\|stationary\|mobile` | Pin the call-path mobility class (wins over config `mesh.mobility`; also on `pp-call-probe`) |
 
-Two channels write shareable lines (`common/ShareableLine.h`: `event=… k=v`, no free text or raw ids) to files of their own next to it, rotated the same way and written at any log level (with `--debug` they also appear in the main log):
+The app does not install Metrics or Diag file sinks or a crash-dump handler. Existing `metrics.log`, `diag.log` and crash files are left alone. The retired log-collection and crash-report preferences no longer affect logging ([DIAGNOSTICS.md](../contracts/DIAGNOSTICS.md)).
 
-- `{data_dir}/logs/metrics.log` — operational metrics (`common/Metrics.h`): timings, rates and device load.
-- `{data_dir}/logs/diag.log` — troubleshooting events (`common/Diag.h`).
+The log opens before config is read, so it lives under the **default** data root, not a config `data_dir` override. Two instances sharing one data root rotate each other's logs — isolate them with `XDG_DATA_HOME`.
 
-What they may hold: [DIAGNOSTICS.md](../contracts/DIAGNOSTICS.md). Send logs packs them with the main log.
-
-The log opens before config is read, so it lives under the **default** data root (like `diagnostics/crash_pending.txt`), not a config `data_dir` override. Two instances sharing one data root rotate each other's logs — isolate them with `XDG_DATA_HOME`.
-
-Dogfood launcher: `./scripts/dev/pp_dogfood.sh [-- app args]` enables core dumps, tees non-logger console output to `logs/console.log`, and on a crash keeps `diagnostics/crash-<stamp>.{txt,log}` plus a symbolized backtrace (`crash-<stamp>-symbolized.txt`, using the dump's `image_base=`).
+Dogfood launcher: `./scripts/dev/pp_dogfood.sh [-- app args]` enables core dumps and tees non-logger console output to `logs/console.log`. Its `--symbolize FILE` mode can symbolize an existing crash dump against a matching binary; the app no longer produces `diagnostics/crash_pending.txt`.
 
 ## Environment variables
 

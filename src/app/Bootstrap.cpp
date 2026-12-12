@@ -101,7 +101,7 @@ Roe<BootstrapResult> Bootstrap::Run(const BootstrapOptions& options, ProductStac
   // Every relay call names this build (O1; SERVICE_ENDPOINTS § Version header): product, version, OS.
   SetRelayClientHeader(RelayClientHeaderValue("pp-app", AppVersionString(), Platform::OsName()));
   // B233: the audio-session timing lines are written wherever the staging origin is compiled in (today every iOS build);
-  // timestamps and flags of our own call provider only, sent only through the user's own "send logs"; see
+  // timestamps and flags of our own call provider only, kept in local developer diagnostics; see
   // CallKitDiagnostics.h.
   AudioSession::SetDiagnosticsEnabled(CallKitDiagnosticsEnabled());
   AppPaths::DataDir(config->data_dir);

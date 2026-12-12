@@ -21,8 +21,6 @@ std::vector<BackendServiceEntry> BackendServiceEntries(const BackendTable& table
             Tr("settings.service.people.missing")),
       entry("feeds", Tr("settings.service.feeds.title"), !table.promoted_mcp_url.empty() || own_feed_set,
             Tr("settings.service.feeds.missing")),
-      entry("crash_reports", Tr("settings.service.crash_reports.title"), !table.crash_intake_url.empty(),
-            Tr("settings.service.crash_reports.missing")),
       entry("account_backup", Tr("settings.service.account_backup.title"), !table.account_locker_url.empty(),
             Tr("settings.service.account_backup.missing")),
       entry("support_info", Tr("settings.service.support_info.title"), !table.client_compat_url.empty(),

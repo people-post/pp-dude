@@ -636,13 +636,14 @@ TEST(ConfigJsonTest, ProfilePrefsRecoveryReminderRoundTripsAndClamps) {
 
 TEST(ConfigJsonTest, MachinePrefsUpdateCardFieldsAreOptionalAndRoundTrip) {
   pbr::MachinePreferences fresh;
-  auto absent = pbr::TryParseObject(R"({ "schema_version": 1, "active_profile_id": "qa", "collect_run_logs": true })");
+  auto absent =
+      pbr::TryParseObject(R"({ "schema_version": 1, "active_profile_id": "qa", "show_tester_options": true })");
   ASSERT_TRUE(absent.has_value());
   pbr::MachinePrefsFromObject(*absent, fresh);
   EXPECT_EQ(fresh.update_card_version, "");
   EXPECT_EQ(fresh.update_card_dismissals, 0);
   EXPECT_EQ(fresh.update_card_dismissed_ms, 0);
-  EXPECT_TRUE(fresh.collect_run_logs);
+  EXPECT_TRUE(fresh.show_tester_options);
 
   pbr::MachinePreferences edited;
   edited.update_card_version = "1.2.0";

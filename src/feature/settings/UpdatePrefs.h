@@ -17,7 +17,7 @@ struct UpdateCardState {
 };
 
 /**
- * Reads and writes that memory in `{data_dir}/machine.json` (RunLogPrefs::MachineDir picks the directory). A file
+ * Reads and writes that memory in `{data_dir}/machine.json` (the app supplies its device-wide data directory). A file
  * that cannot be read counts as "never tapped"; a save is refused, nothing written, when the file cannot be read (its
  * other settings would be lost).
  */

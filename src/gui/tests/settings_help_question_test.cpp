@@ -34,10 +34,9 @@ protected:
 
 TEST_F(SettingsHelpQuestionTest, TheQuestionNamesTheSettingInTheUiLanguage) {
   LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
-  EXPECT_EQ(SettingHelpQuestion("settings.security.crash_reports.label"), "「闪退时自动发送报告」是什么意思？");
+  EXPECT_EQ(SettingHelpQuestion("settings.security.recovery"), "「恢复短语」是什么意思？");
   LocalizationService::Instance().SetPreferredLanguage("en");
-  EXPECT_EQ(SettingHelpQuestion("settings.security.crash_reports.label"),
-            "What does “Send a report if PP crashes” do?");
+  EXPECT_EQ(SettingHelpQuestion("settings.security.recovery"), "What does “Recovery phrase” do?");
 }
 
 TEST_F(SettingsHelpQuestionTest, OnlySettingsLabelsAsk) {
@@ -78,7 +77,7 @@ TEST_F(SettingsHelpQuestionTest, TheHardSettingsHaveOneBesideThem) {
     EXPECT_NE(rml.find(click), std::string::npos) << item.view << " " << item.key;
     EXPECT_FALSE(SettingHelpQuestion(item.key).empty()) << item.key;
   }
-  // "Send diagnostics" and its own "?" are gone (run logs are sent from Advanced, DEV/PLAN-send-run-logs.md).
+  // "Send diagnostics" and its own "?" are gone.
   EXPECT_EQ(ReadAsset("views/settings_section_help.rml").find("open_diagnostics_help()"), std::string::npos);
 }
 
@@ -148,9 +147,9 @@ TEST_F(SettingsHelpQuestionTest, OnAPhoneTheSheetAsksPPSupportOverThePage) {
   };
   SettingsController settings;
   settings.BindCommands(commands);
-  settings.OnAskSettingHelp("settings.security.crash_reports.label");
+  settings.OnAskSettingHelp("settings.security.recovery");
   ASSERT_EQ(to_panel.size(), 1u);
-  EXPECT_EQ(to_panel[0], "「闪退时自动发送报告」是什么意思？");
+  EXPECT_EQ(to_panel[0], "「恢复短语」是什么意思？");
   EXPECT_TRUE(to_support.empty());
 }
 
@@ -165,13 +164,12 @@ TEST_F(SettingsHelpQuestionTest, WithoutThePanelSupportIsAsked) {
   };
   SettingsController settings;
   settings.BindCommands(commands);
-  settings.OnAskSettingHelp("settings.security.crash_reports.label");
+  settings.OnAskSettingHelp("settings.security.recovery");
   ASSERT_EQ(to_support.size(), 1u);
-  EXPECT_EQ(to_support[0], "What does “Send a report if PP crashes” do?");
+  EXPECT_EQ(to_support[0], "What does “Recovery phrase” do?");
 }
 
-// "Send diagnostics" is retired from the Help page, on phones and the desktop (DEV/PLAN-send-run-logs.md: run logs
-// are sent from Advanced). The small "Send" pill it used is now the run logs row's.
+// "Send diagnostics" is retired from the Help page, on phones and the desktop.
 TEST_F(SettingsHelpQuestionTest, TheHelpPageNoLongerSendsDiagnostics) {
   const std::string rml = ReadAsset("views/settings_section_help.rml");
   for (const char* gone :

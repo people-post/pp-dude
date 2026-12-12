@@ -446,8 +446,6 @@ Object MachinePrefsToObject(const MachinePreferences& prefs) {
   object.set("window", WindowPrefsToObject(prefs.window));
   object.set("safe_area", SafeAreaToObject(prefs.safe_area));
   object.set("display", DisplayPrefsToObject(prefs.display));
-  object.set("collect_run_logs", prefs.collect_run_logs);
-  object.set("collect_crash_logs", prefs.collect_crash_logs);
   if (prefs.show_tester_options) {
     object.set("show_tester_options", true);
   }
@@ -473,12 +471,6 @@ void MachinePrefsFromObject(const Object& object, MachinePreferences& prefs) {
     DisplayPrefsFromObject(*display, prefs.display);
   }
   prefs.show_tester_options = object.getIf<bool>("show_tester_options").value_or(false);
-  if (auto collect = object.getIf<bool>("collect_run_logs")) {
-    prefs.collect_run_logs = *collect;
-  }
-  if (auto collect = object.getIf<bool>("collect_crash_logs")) {
-    prefs.collect_crash_logs = *collect;
-  }
   if (auto version = object.getString("update_card_version")) {
     prefs.update_card_version = *version;
   }
@@ -518,7 +510,6 @@ Object ProfilePrefsToObject(const ProfilePreferences& prefs) {
   object.set("stay_connected", prefs.stay_connected);
   object.set("lan_discovery_enabled", prefs.lan_discovery_enabled);
   object.set("call_diagnostics", prefs.call_diagnostics);
-  object.set("crash_reports_enabled", prefs.crash_reports_enabled);
   object.set("group_invite_policy", prefs.group_invite_policy);
   object.set("call_invite_policy", prefs.call_invite_policy);
   object.set("attachment_download_policy", prefs.attachment_download_policy);
@@ -613,11 +604,6 @@ void ProfilePrefsFromObject(const Object& object, ProfilePreferences& prefs) {
     prefs.call_diagnostics = *call_diagnostics;
   } else {
     prefs.call_diagnostics = false;
-  }
-  if (auto crash_reports_enabled = object.getIf<bool>("crash_reports_enabled")) {
-    prefs.crash_reports_enabled = *crash_reports_enabled;
-  } else {
-    prefs.crash_reports_enabled = false;
   }
   // Product decision (Kenneth, 2026-11-11): both policies default to everyone.
   prefs.group_invite_policy = object.getString("group_invite_policy").value_or("everyone");
