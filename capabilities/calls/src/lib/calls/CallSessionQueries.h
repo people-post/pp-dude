@@ -137,13 +137,26 @@ std::vector<RecentCall> RecentCalls(const ICallSessionReader& sessions, const st
 
 } // namespace call_queries
 
+/** What ApplyCallRosterToStore left alone that the roster said: the rows it would have taken out. */
+struct CallRosterApplied {
+  std::vector<std::string> demotions_refused;
+};
+
 /**
  * A peer's CallRoster applied to the stored participants. The sender's view of us is stale and only we
  * know our own media: of our own entry only the join stamp is taken (V050 stamps joins on the inviter's
  * clock). A stale fan-out does not resurrect a peer who left, declined or missed, nor demote a joined
  * one to ringing or invited (its media still updates). The media epoch follows the roster.
+ *
+ * MC003: a Left is taken only as the person's own word (the sender's own entry) or as the key's coordinator's
+ * roster — its sender is the coordinator of the Joined it lists (the lowest identity) and its `media_epoch` is not
+ * older than ours — whatever row this device holds of them; and a Left that names an older join than ours never ends
+ * a newer one. Declined and Missed (the ring's outcomes, which is how the others learn an invitee's answer) are taken
+ * from any roster about a row that is not Joined, and about a Joined one only as its own word. Anything else is
+ * refused (returned, for the caller's log).
  */
-Roe<void> ApplyCallRosterToStore(const ICallSessionStore& sessions, const CallRosterDetail& roster,
-                                 const std::string& local_identity);
+Roe<CallRosterApplied> ApplyCallRosterToStore(const ICallSessionStore& sessions, const CallRosterDetail& roster,
+                                              const std::string& local_identity,
+                                              const std::string& sender_identity = {});
 
 } // namespace pbr
