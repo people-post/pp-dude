@@ -24,12 +24,14 @@ namespace {
 /** Search results / fetched pages are untrusted and unbounded in principle; cap the read. */
 constexpr size_t kMaxWebSearchResponseBytes = 8u * 1024u * 1024u;
 
-size_t WriteCallback(void* contents, size_t size, size_t nmemb, std::string* out) {
+size_t WriteCallback(char* contents, size_t size, size_t nmemb, void* userdata) {
+  // curl calls it as curl_write_callback: the exact type, or the call is UB (-fsanitize=function).
+  auto* out = static_cast<std::string*>(userdata);
   const size_t total = size * nmemb;
   if (total > kMaxWebSearchResponseBytes || out->size() > kMaxWebSearchResponseBytes - total) {
     return 0; // Aborts the transfer; curl_easy_perform returns CURLE_WRITE_ERROR.
   }
-  out->append(static_cast<char*>(contents), total);
+  out->append(contents, total);
   return total;
 }
 
