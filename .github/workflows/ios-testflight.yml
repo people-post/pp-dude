@@ -61,11 +61,9 @@ jobs:
       commit: ${{ steps.ver.outputs.commit }}
       tag: ${{ steps.ver.outputs.tag }}
     env:
-      CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_NOHASHDIR: true
       CCACHE_SLOPPINESS: include_file_mtime,include_file_ctime,time_macros,pch_defines
-      CCACHE_MAXSIZE: 2G
       CCACHE_COMPRESSLEVEL: 5
       IOS_EXPORT_METHOD: app-store
       # A by-hand run has no channel input: it is always the dev app.
@@ -178,7 +176,21 @@ jobs:
               brew install "$tool"
             fi
           done
-          mkdir -p "$CCACHE_DIR"
+
+      # As build.yml's iOS job: the self-hosted Mac keeps one ccache folder for all its runners (it survives between
+      # runs, so nothing goes to the Actions cache); a hosted runner restores and saves its own.
+      - name: ccache directory
+        shell: bash
+        run: |
+          if [ "${{ runner.environment }}" = self-hosted ]; then
+            dir="$HOME/.cache/pp-ci-ccache"
+            echo "CCACHE_MAXSIZE=8G" >> "$GITHUB_ENV"
+          else
+            dir="${{ github.workspace }}/.cache/ccache"
+            echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+          fi
+          mkdir -p "$dir"
+          echo "CCACHE_DIR=$dir" >> "$GITHUB_ENV"
 
       - name: Runner image (ccache key)
         shell: bash
@@ -187,9 +199,10 @@ jobs:
         run: echo "PP_RUNNER_IMAGE=${ImageOS:-self-hosted}-${ImageVersion:-none}" >> "$GITHUB_ENV"
 
       - name: Restore ccache
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v6
         with:
-          path: .cache/ccache
+          path: ${{ env.CCACHE_DIR }}
           key: ${{ runner.os }}-ios-testflight-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake', '.github/workflows/ios-testflight.yml') }}
           restore-keys: |
             ${{ runner.os }}-ios-testflight-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-
