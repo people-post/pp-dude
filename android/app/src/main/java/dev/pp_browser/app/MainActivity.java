@@ -1553,8 +1553,16 @@ public class MainActivity extends SDLActivity {
     }
 
     private void startOngoingCallServiceIfAllowed() {
-        if (!sOngoingCall || !sInFront
-                || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (!sOngoingCall) {
+            return;
+        }
+        final boolean micAllowed =
+                checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        if (!sInFront || !micAllowed) {
+            if (!PpCallService.isForeground()) {
+                PpCallService.report(false, !sInFront ? "the app is not in front: it starts at the next resume"
+                                                      : "no microphone permission");
+            }
             return;
         }
         // A running one takes the new title (and a refused update leaves it running: still owed a stop).
