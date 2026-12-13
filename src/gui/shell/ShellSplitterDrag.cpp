@@ -32,13 +32,13 @@ void ShellSplitterDrag::Attach(ui::Element* handle, ui::Element* pane, ui::Conte
   min_dp_ = min_dp;
   max_dp_ = max_dp;
   on_commit_ = std::move(on_commit);
-  handle_->AddEventListener(ui::EventId::Mousedown, this);
+  listeners_.Add(handle_, ui::EventId::Mousedown);
 }
 
 void ShellSplitterDrag::Detach() {
   EndDrag(false);
   if (handle_) {
-    handle_->RemoveEventListener(ui::EventId::Mousedown, this);
+    listeners_.Remove(handle_, ui::EventId::Mousedown);
   }
   handle_ = nullptr;
   pane_ = nullptr;
@@ -52,11 +52,11 @@ void ShellSplitterDrag::SetDocumentCapture(bool enabled) {
     return;
   }
   if (enabled) {
-    document_->AddEventListener(ui::EventId::Mousemove, this, true);
-    document_->AddEventListener(ui::EventId::Mouseup, this, true);
+    listeners_.Add(document_, ui::EventId::Mousemove, true);
+    listeners_.Add(document_, ui::EventId::Mouseup, true);
   } else {
-    document_->RemoveEventListener(ui::EventId::Mousemove, this, true);
-    document_->RemoveEventListener(ui::EventId::Mouseup, this, true);
+    listeners_.Remove(document_, ui::EventId::Mousemove, true);
+    listeners_.Remove(document_, ui::EventId::Mouseup, true);
   }
   document_capture_ = enabled;
 }

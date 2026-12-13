@@ -26,6 +26,12 @@ public:
 
   using Changed = std::function<void(bool collapsed)>;
 
+  ShellLargeTitleScroll() = default;
+  /** Takes its listener off the page if it is still there (it holds it by ObserverPtr). */
+  ~ShellLargeTitleScroll() override { Detach(); }
+  ShellLargeTitleScroll(const ShellLargeTitleScroll&) = delete;
+  ShellLargeTitleScroll& operator=(const ShellLargeTitleScroll&) = delete;
+
   void Attach(ui::Element* page, Changed on_change);
   void Detach();
   /** Reads the current scroller (after a remount restored its position) and reports if the state differs. */

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lib/ui/ListenerRegistrations.h"
 #include "lib/ui/ShellGestureAxis.h"
 
 #include <ui/dom/Element.h>
@@ -98,6 +99,9 @@ private:
   int drag_start_y_px_ = 0;
   int drag_last_x_px_ = 0;
   int drag_last_y_px_ = 0;
+
+  /** Last member: goes first, while the rest is whole. Takes off the listeners whose element is still there. */
+  ListenerRegistrations listeners_{*this};
 };
 
 } // namespace pbr

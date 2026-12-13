@@ -38,6 +38,10 @@ public:
 
   /** Seeds the dot's random idle actions. */
   explicit ShellAiDot(ShellState& state);
+  /** Takes its listeners off the dot and the document that are still there: the host may go before the window. */
+  ~ShellAiDot() override { Detach(); }
+  ShellAiDot(const ShellAiDot&) = delete;
+  ShellAiDot& operator=(const ShellAiDot&) = delete;
 
   void SetCallbacks(Callbacks callbacks) { callbacks_ = std::move(callbacks); }
 
@@ -47,7 +51,7 @@ public:
   std::optional<int64_t> MsUntilNext() const;
 
   void ProcessEvent(ui::Event& event) override;
-  /** The dot or the document went away (the window document was unloaded). */
+  /** The dot or the document went away: forget that one only (a document still there keeps listeners to take off). */
   void OnDetach(ui::Element* element) override;
 
 private:
