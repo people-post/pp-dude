@@ -8,13 +8,15 @@
 
 Multi-party E2E group chat with owner-signed membership, invite/block controls, and fork-with-members — built on pairwise sender-keys (N ciphertexts per message) and relaxed ingest (D046).
 
+This folder is the user-facing part; the engine is in pp-cpp-comms [docs/projects/group-chat](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/group-chat).
+
 ## Documents
 
 | File | Purpose |
 |------|---------|
-| [DESIGN.md](DESIGN.md) | Membership protocol, roles, invite policy, fork semantics, wire schema |
-| [DECISIONS.md](DECISIONS.md) | ADRs (G001+) |
-| [PHASES.md](PHASES.md) | Ordering and checkboxes |
+| [DESIGN.md](DESIGN.md) | Storage, UI surfaces, the invite card; pointers to the engine's design |
+| [DECISIONS.md](DECISIONS.md) | ADRs (G001+): what the user sees; the engine's under the same ids in pp-cpp-comms |
+| [PHASES.md](PHASES.md) | Ordering and checkboxes: the screens and the lab cases |
 | [CURRENT_STATE.md](CURRENT_STATE.md) | What landed, what is next |
 
 ## Dependencies
@@ -23,7 +25,7 @@ Multi-party E2E group chat with owner-signed membership, invite/block controls, 
 |--------------|--------|
 | Private direct E2E (waves 1–7) | Done |
 | `e2e_public` auto-key (E013/E024) | Required for pairwise key bootstrap |
-| Group wire + N ciphertexts (D095) | This project |
+| Group wire + N ciphertexts (D095) | In pp-cpp-comms (the engine) |
 
 ## Phases
 

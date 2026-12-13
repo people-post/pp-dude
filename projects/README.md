@@ -70,7 +70,7 @@ One-line intent only. **Phase detail → each folder’s CURRENT_STATE.md.**
 | [multi-device-account](multi-device-account/) | Account ID, shared DEK, link-device |
 | [adp](adp/) | The app's move onto the Amp stack (mesh underlay); the stack's own docs are in [pp-cpp-amp](https://github.com/people-post/pp-cpp-amp/blob/main/README.md#docs) |
 | [feature-layer-reorg](feature-layer-reorg/) | `app → feature → domain → …` cleanup |
-| [group-chat](group-chat/) | Group threads: signed roster, member check, mentions (G015) |
+| [group-chat](group-chat/) | Group threads: signed roster, member check, mentions (G015) (engine: [pp-cpp-comms docs/projects/group-chat](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/group-chat)) |
 | [content-cas](content-cas/) | Private/public CAS realms; library / pin / Node-gated catalog use cases (C013) |
 | [support-chat](support-chat/) | Support channel notes |
 | [privacy](privacy/) | What peers, relays, servers and logs learn about a user, and the controls that bound it (first: who gets our IP) |
