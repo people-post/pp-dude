@@ -20,7 +20,7 @@ pp_pin(pp-cpp-mesh        TAG v13.12.1)        # both: the mesh host, its servic
 pp_pin(pp-cpp-core        TAG v6.6.1)          # both: base, product, people, payment, net (cmake/PpCore.cmake)
 pp_pin(pp-cpp-comms       TAG v0.25.1)         # pp-browser: the comms modules, messaging to calls (cmake/PpCppComms.cmake)
 pp_pin(pp-node            TAG lib-v2.10.1)     # pp-node's library (include/node/, pp::node), pp-node RELEASE.md § Library tags
-pp_pin(pp-cpp-ui          TAG v0.9.1)          # pp-browser (GUI configures): the UI engine
+pp_pin(pp-cpp-ui          TAG v0.9.3)          # pp-browser (GUI configures): the UI engine
 pp_pin(pp-cpp-sdl         TAG v1.1.0)          # pp-browser (GUI configures): SDL3, SDL3_image (CS022)
 pp_pin(pp-cpp-third-party TAG v1.1.0)          # both: SQLite, zlib, googletest (CS020)
 pp_pin(pp-specs           TAG v1.3.0)          # tests (both): the shared contracts' frozen vectors (cmake/PpSpecs.cmake)
