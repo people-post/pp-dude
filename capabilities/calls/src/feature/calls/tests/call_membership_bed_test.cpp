@@ -35,7 +35,6 @@ struct KnownRed {
 
 const std::vector<KnownRed> kKnownReds = {
     {"AStaleCopyDropsAMemberOnThoseDevices", "MC002 5: labelled, never dropped"},
-    {"ADeclineAboutAJoinedMemberFromAnotherDevice", "MC003: a decline only from its own account"},
     {"ARosterFromAnotherDeviceDemotesAJoinedMember", "MC003: rosters cannot demote"},
     {"ADemotionBeforeHerFirstFrameKeepsHerAudio", "MC003, and MC005: audio follows the Joined set"},
     {"SeededControlDrops", "MC003 5: her own frames are her join", true},
@@ -223,9 +222,8 @@ TEST_F(CallMembershipBedTest, AStaleCopyDropsAMemberOnThoseDevices) {
   ExpectHolds("AStaleCopyDropsAMemberOnThoseDevices", bed.Check(call_id), "(2) device 1 has Joined {0,1,2,3,4,6}");
 }
 
-// F8: a decline that names a joined member, sent by someone else, demotes her row on the receiver. Once the receiver
-// has heard her, her stream goes with the row here (the field's build kept it: F9), so she is out of that device's call
-// for both tile and audio while the others keep her.
+// F8: a decline that names a joined member, sent by someone else, demoted her row on the receiver (and with it her
+// stream there). MC003: a decline is its own account's word.
 TEST_F(CallMembershipBedTest, ADeclineAboutAJoinedMemberFromAnotherDevice) {
   GroupCallBed& bed = Make(4);
   const std::string call_id = CallEveryone(bed);
@@ -236,7 +234,21 @@ TEST_F(CallMembershipBedTest, ADeclineAboutAJoinedMemberFromAnotherDevice) {
   auto detail = CallControlCodec::EncodeDecline(decline);
   ASSERT_TRUE(detail);
   bed.Inject(1, 0, CallControlType::CallDecline, *detail);
-  ExpectHolds("ADeclineAboutAJoinedMemberFromAnotherDevice", bed.Check(call_id), "(2) device 0 has Joined {0,1,2}");
+  ExpectHolds("ADeclineAboutAJoinedMemberFromAnotherDevice", bed.Check(call_id));
+}
+
+// MC003: a joined account's own decline (another of its devices declining its ring) never takes it out of the call.
+TEST_F(CallMembershipBedTest, AJoinedMembersOwnDeclineKeepsHerIn) {
+  GroupCallBed& bed = Make(4);
+  const std::string call_id = CallEveryone(bed);
+  ASSERT_FALSE(call_id.empty());
+  CallDeclineDetail decline;
+  decline.call_id = call_id;
+  decline.identity = bed.Id(3);
+  auto detail = CallControlCodec::EncodeDecline(decline);
+  ASSERT_TRUE(detail);
+  bed.Inject(3, 0, CallControlType::CallDecline, *detail);
+  ExpectHolds("AJoinedMembersOwnDeclineKeepsHerIn", bed.Check(call_id));
 }
 
 // F7: a roster from another device (never the key's coordinator, whose Left is taken by design) that lists a joined
@@ -249,8 +261,8 @@ TEST_F(CallMembershipBedTest, ARosterFromAnotherDeviceDemotesAJoinedMember) {
   ExpectHolds("ARosterFromAnotherDeviceDemotesAJoinedMember", bed.Check(call_id), "(2) device 0 has Joined {0,1,2}");
 }
 
-// F9, symptom 3 as the field saw it: the demotion lands before the receiver's liveness has heard her, so live drops
-// her row without a departure and her stream stays: her tile goes, her audio plays on.
+// F9, symptom 3 as the field saw it: a stranger's roster moves her row off Joined before the receiver's liveness has
+// heard her, so the watch drops her row without a departure and her stream stays: her tile goes, her audio plays on.
 TEST_F(CallMembershipBedTest, ADemotionBeforeHerFirstFrameKeepsHerAudio) {
   GroupCallBed& bed = Make(4);
   const std::string call_id = bed.StartGroupCall(0, {1, 2, 3});
@@ -262,12 +274,8 @@ TEST_F(CallMembershipBedTest, ADemotionBeforeHerFirstFrameKeepsHerAudio) {
   bed.RunUntil([&]() { return bed.Side(2).ui->Phase() == CallPhase::InCall; }, 20000);
   bed.RunFor(1500);
   ASSERT_TRUE(bed.Accept(3, call_id));
-  CallDeclineDetail decline;
-  decline.call_id = call_id;
-  decline.identity = bed.Id(3);
-  auto detail = CallControlCodec::EncodeDecline(decline);
-  ASSERT_TRUE(detail);
-  bed.Inject(1, 0, CallControlType::CallDecline, *detail); // at once: device 0 has not heard her yet
+  InjectRosterWithLeft(bed, call_id, /*from=*/AStranger(bed, 0, 3), /*to=*/0,
+                       /*left=*/3); // at once: device 0 has not heard her yet
   bed.RunUntil([&]() { return bed.Side(3).ui->Phase() == CallPhase::InCall; }, 20000);
   bed.RunFor(2000);
   ExpectHolds("ADemotionBeforeHerFirstFrameKeepsHerAudio", bed.Check(call_id), "(4) device 0 plays {1,2,3}");
