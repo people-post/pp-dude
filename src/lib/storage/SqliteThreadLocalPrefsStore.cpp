@@ -50,6 +50,7 @@ Roe<sqlite3*> SqliteThreadLocalPrefsStore::OpenDb() const {
   }
   sqlite3* db = nullptr;
   if (sqlite3_open(profile_db_path_.c_str(), &db) != SQLITE_OK) {
+    sqlite3_close(db); // a failed open still hands back a handle
     return Error("Failed to open profile.db for thread prefs");
   }
   // Shares the file with SqliteThreadStore's long-lived handle — wait out SQLITE_BUSY.

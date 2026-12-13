@@ -261,6 +261,7 @@ Roe<sqlite3*> SqliteCallSessionStore::OpenDb() const {
   }
   sqlite3* db = nullptr;
   if (sqlite3_open(profile_db_path_.c_str(), &db) != SQLITE_OK) {
+    sqlite3_close(db); // a failed open still hands back a handle
     return Error("Failed to open profile.db for call sessions");
   }
   // Concurrent AcceptInvite / inbound invite / media-key writers share this file with
