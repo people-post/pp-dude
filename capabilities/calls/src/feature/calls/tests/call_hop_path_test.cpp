@@ -509,6 +509,8 @@ protected:
       topo_->Handle(event);
     }
   }};
+  /** MC003 5: who the path told the workflow it heard with no join of theirs here (hop_report::PublisherHeard). */
+  std::vector<std::string> publishers_heard_;
   /** The hop path's reports, taken as the session manager takes them. */
   CallsLoopbackOutbox<HopReport> topo_reports_{[this](HopReport& report) {
     std::visit(
@@ -528,6 +530,8 @@ protected:
             ++host_->inbox_sync_requests;
           } else if constexpr (std::is_same_v<R, hop_report::LeaveWanted>) {
             host_->leave_calls.push_back(r.call_id);
+          } else if constexpr (std::is_same_v<R, hop_report::PublisherHeard>) {
+            publishers_heard_.push_back(r.identity);
           }
         },
         report);
@@ -1881,6 +1885,72 @@ TEST_F(CallHopPathTest, SomeoneOutOfTheRosterLosesTheirStreamAtTheNextStep) {
   ASSERT_TRUE(sessions_->UpsertParticipant(left));
   park([&] { return !holds_c(); }, std::chrono::milliseconds(3 * kParticipantLivenessStepMs));
   EXPECT_FALSE(holds_c()) << "C's stream outlived C in the call";
+}
+
+// MC003 5: a stream heard (its frames open under the call's key) whose participant this device does not have joined is
+// their join: they hold the key, so they accepted. The watch tells it once, at its next step.
+TEST_F(CallHopPathTest, AHeardStreamOfSomeoneNotJoinedHereIsTheirJoin) {
+  AppRuntime::Initialize(MediaSessionsManualRuntimeConfig()); // the watch's timer runs on the owner's queue
+  AppRuntime::InitializeUI();
+  const std::string call_id = "call:heard-joiner";
+  SeedJoinedCall(call_id, {"account:A", "account:B", "account:C"}, 1000);
+  host_->local_identity = "account:B";
+  relay_->started = true;
+  CallHopPath::MediaRelayDeps deps;
+  deps.relay = relay_.get();
+  deps.dial = dial_.get();
+  deps.prefer_local_as_hop = true;
+  deps.local_advertise_multiaddrs = {"/ip4/10.0.0.1/tcp/1/p2p/" + relay_->local_peer_id};
+  SetRelayDeps(std::move(deps));
+  // C's accept (and every roster naming C joined) never reached this device: C still rings here. C's stream is
+  // announced all the same (its seat notice).
+  CallParticipant ringing;
+  ringing.call_id = call_id;
+  ringing.identity = "account:C";
+  ringing.state = CallParticipantState::Ringing;
+  ASSERT_TRUE(sessions_->UpsertParticipant(ringing));
+  CallSfuAttachDetail self;
+  self.call_id = call_id;
+  self.hop_peer_id = relay_->local_peer_id;
+  self.hop_multiaddr = "/ip4/10.0.0.1/tcp/1/p2p/" + relay_->local_peer_id;
+  self.publisher_stream_id = PublisherStreamIdForIdentity("account:B");
+  ASSERT_TRUE(AttachToHop(call_id, self));
+  const uint32_t c = PublisherStreamIdForIdentity("account:C");
+  CallSfuAttachDetail announce = self;
+  announce.publisher_stream_id = c;
+  ASSERT_TRUE(topo_->OnInboundSfuAttach(call_id, announce));
+  const auto park = [](const std::function<bool()>& done, const std::chrono::milliseconds budget) {
+    std::function<void()> pump;
+    if (AppRuntime::CurrentlyOnUI()) {
+      pump = []() {
+        AppRuntime::RunUIAndOwnerTasks();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      };
+    }
+    mesh::AmpParkUntil(done, std::chrono::steady_clock::now() + budget, pump);
+  };
+  park([] { return false; }, std::chrono::milliseconds(kParticipantLivenessStepMs + 300));
+  EXPECT_TRUE(publishers_heard_.empty()) << "announced, but nothing heard yet";
+
+  auto key = keys_->LoadEpochKey(call_id, 1);
+  ASSERT_TRUE(key && key->has_value());
+  uint32_t seq = 0;
+  const auto frame_from_c = [&] {
+    mesh::MediaDataFrame frame;
+    frame.stream_id = c;
+    frame.channel_id = mesh::kMediaChannelAudio;
+    frame.seq = ++seq;
+    frame.instance = 0x77;
+    frame.capture_ts = seq * 40;
+    EXPECT_TRUE(mesh::SealMediaFrame(**key, CallMediaSfuContext(call_id), 1, frame, std::vector<uint8_t>{0xF8}));
+    relay_->frames_to_us(frame);
+  };
+  frame_from_c();
+  park([&] { return !publishers_heard_.empty(); }, std::chrono::milliseconds(3 * kParticipantLivenessStepMs));
+  EXPECT_EQ(publishers_heard_, std::vector<std::string>{"account:C"}) << "their frames are their join";
+  frame_from_c();
+  park([] { return false; }, std::chrono::milliseconds(kParticipantLivenessStepMs + 300));
+  EXPECT_EQ(publishers_heard_.size(), 1u) << "told once while it stays so";
 }
 
 } // namespace
