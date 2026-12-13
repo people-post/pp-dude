@@ -153,6 +153,8 @@ bool SqliteGroupRosterStore::OpenDb(sqlite3** db) const {
     return false; // the chat store opens after unlock
   }
   if (sqlite3_open(profile_db_path_.c_str(), db) != SQLITE_OK) {
+    sqlite3_close(*db); // a failed open still hands back a handle
+    *db = nullptr;
     return false;
   }
   sqlite3_busy_timeout(*db, 5000);

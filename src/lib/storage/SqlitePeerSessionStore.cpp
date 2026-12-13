@@ -479,14 +479,19 @@ Roe<sqlite3*> SqlitePeerSessionStore::OpenDb() const {
   if (auto gate = chat_store_gate::RequireOpen(profile_db_path_); !gate) {
     return gate.error();
   }
-  if (sqlite3_open(profile_db_path_.c_str(), &db_) != SQLITE_OK) {
+  // Kept only once it is open with its schema: a handle kept after a failure would be handed out by the next call.
+  sqlite3* db = nullptr;
+  if (sqlite3_open(profile_db_path_.c_str(), &db) != SQLITE_OK) {
+    sqlite3_close(db); // a failed open still hands back a handle
     return Error("Failed to open profile.db for PSK store");
   }
   // profile.db has other writers (group rosters, call sessions): wait for them, as they wait for us.
-  sqlite3_busy_timeout(db_, 5000);
-  if (auto schema = EnsureSchema(db_); !schema) {
+  sqlite3_busy_timeout(db, 5000);
+  if (auto schema = EnsureSchema(db); !schema) {
+    sqlite3_close(db);
     return schema.error();
   }
+  db_ = db;
   return db_;
 }
 
