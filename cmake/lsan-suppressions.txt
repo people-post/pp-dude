@@ -1,0 +1,8 @@
+# Leaks LeakSanitizer does not report (LSAN_OPTIONS=suppressions=…; docs/ops/BUILD.md § Sanitizer builds). As
+# sanitizer-ignorelist.txt: code outside this repo, each entry with its owner, its reason and the pin that drops it.
+
+# libasound (the system's ALSA library) keeps its global configuration cache for the life of the process. Seen only
+# where a real ALSA or PipeWire device opens, not on a CI runner without sound. Not ours to fix, so this one stays.
+# Until pp-dude pins pp-cpp-sdl v1.1.2 it also covers SDL's ALSA_OpenDevice keeping a successful open's channel-map
+# queries (the leak goes through libasound's allocations).
+leak:libasound
