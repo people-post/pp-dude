@@ -1990,6 +1990,7 @@
     "call.placeholder.camera_resuming": "Restoring video…",
     "call.placeholder.on_hold": "Stepped away",
     "call.placeholder.reconnecting": "Reconnecting…",
+    "call.placeholder.cant_hear": "Can't hear",
     "call.label.you": "You",
     "call.label.them": "Them",
     "call.label.stranger": "Stranger",

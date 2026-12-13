@@ -414,8 +414,8 @@ std::string RosterKey(const std::vector<CallRosterParticipantState>& roster) {
   for (const CallRosterParticipantState& p : roster) {
     key += std::string(p.name.c_str()) + "|" + p.stream_id.c_str() + "|" + (p.audio_muted ? "m" : "-") +
            (p.video_enabled ? "v" : "-") + (p.has_remote_video ? "r" : "-") + (p.on_hold ? "h" : "-") +
-           (p.video_paused ? "p" : "-") + (p.reconnecting ? "c" : "-") + (p.camera_resuming ? "w" : "-") +
-           p.membership_label.c_str() + "|" + (p.avatar_unknown ? "u" : "-") +
+           (p.video_paused ? "p" : "-") + (p.reconnecting ? "c" : "-") + (p.cant_hear ? "x" : "-") +
+           (p.camera_resuming ? "w" : "-") + p.membership_label.c_str() + "|" + (p.avatar_unknown ? "u" : "-") +
            AvatarKey(false, p.has_avatar, p.avatar_src, p.avatar_letter, p.avatar_tone) + ";";
   }
   return key;

@@ -61,6 +61,7 @@ struct Shown {
   bool on_hold = false;
   bool video_paused = false;
   bool reconnecting = false;
+  LiveHearing hearing = LiveHearing::Heard;
   CallMembership membership = CallMembership::Member;
   std::string brought_by;
   bool can_remove = false;
@@ -73,6 +74,7 @@ void PrintTo(const Shown& s, std::ostream* os) {
   *os << "{" << s.identity << (s.is_local ? " local" : "") << (s.audio_muted ? " muted" : "")
       << (s.video_enabled ? " camera" : "") << (s.on_hold ? " hold" : "") << (s.video_paused ? " paused" : "")
       << (s.reconnecting ? " reconnecting" : "")
+      << (s.hearing != LiveHearing::Heard ? std::string(" ") + LiveHearingName(s.hearing) : "")
       << (s.membership == CallMembership::Guest ? " guest of " + s.brought_by : "")
       << (s.membership == CallMembership::Unverified ? " unverified" : "") << (s.can_remove ? " can-remove" : "")
       << (s.can_add_to_group ? " can-add" : "") << "}";
@@ -91,7 +93,7 @@ std::vector<Shown> ShownOf(const CallScreen& screen) {
     // live session's, never hashed by the screen).
     EXPECT_EQ(m.stream_id, PublisherStreamIdForIdentity(m.identity)) << m.identity;
     out.push_back({m.identity, m.is_local, m.audio_muted, m.video_enabled, m.on_hold, m.video_paused, m.reconnecting,
-                   m.membership, m.brought_by, m.can_remove, m.can_add_to_group});
+                   m.hearing, m.membership, m.brought_by, m.can_remove, m.can_add_to_group});
   }
   EXPECT_EQ(out, ByIdentity(out)) << "the rows' order";
   return out;
@@ -209,15 +211,17 @@ protected:
   }
 
   /**
-   * The snapshot says `quiet` read "Reconnecting…" (V067), as the group path's liveness step leaves the call's session;
-   * this device among them changes nothing (the session never holds it).
+   * The snapshot says `quiet` are not heard (V067, MC004 4: `how`, Reconnecting or CantHear), as the group path's liveness
+   * step leaves the call's session; this device among them changes nothing (the session never holds it).
    */
-  void PlayQuiet(std::vector<std::string> quiet) {
+  void PlayQuiet(std::vector<std::string> quiet, const LiveHearing how = LiveHearing::Reconnecting) {
     std::optional<bool> set;
-    ASSERT_TRUE(AppRuntime::PostTo(kMediaSessionsOwner, [this, &set, quiet = std::move(quiet)]() {
-      stack_->SetUiStateTapForTest([quiet](CallUiState& state) {
+    ASSERT_TRUE(AppRuntime::PostTo(kMediaSessionsOwner, [this, &set, quiet = std::move(quiet), how]() {
+      stack_->SetUiStateTapForTest([quiet, how](CallUiState& state) {
         for (LiveParticipantView& person : state.session.participants) {
-          person.quiet = std::find(quiet.begin(), quiet.end(), person.id) != quiet.end();
+          const bool not_heard = std::find(quiet.begin(), quiet.end(), person.id) != quiet.end();
+          person.hearing = not_heard ? how : LiveHearing::Heard;
+          person.quiet = not_heard;
         }
       });
       stack_->PublishUiState();
@@ -384,10 +388,12 @@ TEST_F(CallScreenMembersTest, SomeoneQuietReadsReconnectingAndThisDeviceNever) {
   ASSERT_NO_FATAL_FAILURE(Roster("call:members-quiet", {Entry("account:peer"), Entry(local_identity_), bob}));
 
   ASSERT_NO_FATAL_FAILURE(PlayQuiet({"account:bob", local_identity_}));
-  EXPECT_EQ(Members(),
-            ByIdentity(std::vector<Shown>{{.identity = "account:peer"},
-                                          Local(),
-                                          {.identity = "account:bob", .audio_muted = true, .reconnecting = true}}))
+  EXPECT_EQ(Members(), ByIdentity(std::vector<Shown>{{.identity = "account:peer"},
+                                                     Local(),
+                                                     {.identity = "account:bob",
+                                                      .audio_muted = true,
+                                                      .reconnecting = true,
+                                                      .hearing = LiveHearing::Reconnecting}}))
       << "this device is never shown reconnecting to itself";
 
   ASSERT_NO_FATAL_FAILURE(PlayQuiet({}));
@@ -396,12 +402,38 @@ TEST_F(CallScreenMembersTest, SomeoneQuietReadsReconnectingAndThisDeviceNever) {
       << "heard again";
 }
 
+// MC004 4 since pp-cpp-comms v0.31.0: in a group call this device may stop hearing someone for the gone window while
+// the key's coordinator keeps them in the call. Their row stays, reads "can't hear" (dimmed as reconnecting), and goes
+// back to heard when their frames come again.
+TEST_F(CallScreenMembersTest, SomeoneThisDeviceCantHearStaysInTheCallUntilHeardAgain) {
+  standings_["account:peer"] = {.member = true};
+  standings_["account:bob"] = {.member = true};
+  standings_[local_identity_] = {.member = true};
+  ASSERT_NO_FATAL_FAILURE(InCall("call:members-cant-hear", std::string(kGroup)));
+  ASSERT_NO_FATAL_FAILURE(
+      Roster("call:members-cant-hear", {Entry("account:peer"), Entry(local_identity_), Entry("account:bob")}));
+
+  ASSERT_NO_FATAL_FAILURE(PlayQuiet({"account:bob"}, LiveHearing::CantHear));
+  EXPECT_EQ(Members(), ByIdentity(std::vector<Shown>{
+                           {.identity = "account:peer"},
+                           Local(),
+                           {.identity = "account:bob", .reconnecting = true, .hearing = LiveHearing::CantHear}}))
+      << "still in the call: can't hear them";
+
+  ASSERT_NO_FATAL_FAILURE(PlayQuiet({}));
+  EXPECT_EQ(Members(),
+            ByIdentity(std::vector<Shown>{{.identity = "account:peer"}, Local(), {.identity = "account:bob"}}))
+      << "heard again";
+}
+
 // V067 since pp-cpp-comms v0.11.0: a 1:1 call's peer can go quiet too (their media stopped, the link up). The screen
 // says so on their row as on a group's, and the media frame marks them for the 1:1 page (CallMediaFrame).
 TEST_F(CallScreenMembersTest, AQuietOneToOnePeerReadsReconnectingUntilHeardAgain) {
   ASSERT_NO_FATAL_FAILURE(InCall("call:members-pair-quiet"));
   ASSERT_NO_FATAL_FAILURE(PlayQuiet({"account:peer"}));
-  EXPECT_EQ(Members(), ByIdentity(std::vector<Shown>{{.identity = "account:peer", .reconnecting = true}, Local()}));
+  EXPECT_EQ(Members(),
+            ByIdentity(std::vector<Shown>{
+                {.identity = "account:peer", .reconnecting = true, .hearing = LiveHearing::Reconnecting}, Local()}));
   ASSERT_EQ(presenter_->Screen().status, CallScreen::Status::Connected) << "the kit's peer is connected";
   EXPECT_TRUE(presenter_->MediaScreen().media.peer_reconnecting) << "the 1:1 page marks them";
 

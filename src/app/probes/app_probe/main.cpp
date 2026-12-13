@@ -435,7 +435,8 @@ public:
       row.set("brought_by", member.brought_by);
       row.set("can_remove", member.can_remove);
       row.set("can_add_to_group", member.can_add_to_group);
-      row.set("reconnecting", member.reconnecting); // V067: nothing came from them for a few seconds
+      row.set("reconnecting", member.reconnecting);        // V067: nothing came from them for a few seconds
+      row.set("hearing", LiveHearingName(member.hearing)); // MC004 4: heard, reconnecting, cant_hear
       members.push_back(ObjectValue(std::move(row)));
     }
     return members;

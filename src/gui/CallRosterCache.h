@@ -119,6 +119,7 @@ inline void FillCallRoster(std::vector<CallRosterParticipantState>& roster,
     entry.on_hold = member.on_hold;
     entry.video_paused = member.video_paused;
     entry.reconnecting = member.reconnecting;
+    entry.cant_hear = member.hearing == LiveHearing::CantHear;
     // MC002 7: a guest reads who brought them; one this device's copy of the group's list lacks, "Unverified".
     if (member.membership == CallMembership::Guest) {
       entry.membership_label =

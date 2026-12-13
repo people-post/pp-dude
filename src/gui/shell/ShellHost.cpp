@@ -370,6 +370,7 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
       roster_handle.RegisterMember("on_hold", &CallRosterParticipantState::on_hold);
       roster_handle.RegisterMember("video_paused", &CallRosterParticipantState::video_paused);
       roster_handle.RegisterMember("reconnecting", &CallRosterParticipantState::reconnecting);
+      roster_handle.RegisterMember("cant_hear", &CallRosterParticipantState::cant_hear);
       roster_handle.RegisterMember("camera_resuming", &CallRosterParticipantState::camera_resuming);
       roster_handle.RegisterMember("membership_label", &CallRosterParticipantState::membership_label);
     }
