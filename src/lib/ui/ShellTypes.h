@@ -441,6 +441,11 @@ struct CallRosterParticipantState {
   bool video_paused = false;
   /** V067: nothing has come from them for a few seconds: the tile reads "Reconnecting…", dimmed, no live picture. */
   bool reconnecting = false;
+  /**
+   * MC004 4: still in the call, but nothing has come from them for the gone window (this device's path lost them; the
+   * call keeps them): the tile reads "Can't hear" in place of "Reconnecting…", dimmed as reconnecting.
+   */
+  bool cant_hear = false;
   /** Only this device's own row: the camera is wanted but not on yet (waiting its turn, or resting in the background):
    * the tile reads "Restoring video…" (B225). */
   bool camera_resuming = false;

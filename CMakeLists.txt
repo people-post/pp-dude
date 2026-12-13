@@ -128,12 +128,12 @@ else()
   set(PP_BUILD_TESTS_DEFAULT ON)
 endif()
 option(PP_BUILD_TESTS "Build host unit and integration tests" ${PP_BUILD_TESTS_DEFAULT})
-# The dependencies whose tests this tree runs: pp-cpp-core's capabilities and pp-node's hosting library, both built
-# here.
-# Each library's tests default to its own top-level build only (pp-specs cpp-source-layout CS014), so turn them on
-# with this tree's. pp-cpp-comms' own tests stay in its CI; its testing/ kits come with PP_BUILD_TESTS.
-set(PP_CORE_BUILD_TESTS ${PP_BUILD_TESTS})
-set(PP_NODE_BUILD_TESTS ${PP_BUILD_TESTS})
+# Each repository runs its own tests: pp-cpp-core's, pp-node's and pp-cpp-comms' run in their own CI, not here. This
+# tree's tests use pp-cpp-core's testing setup (googletest, the pp-specs vectors, its testing/ kits), PP_CORE_TESTING;
+# pp-cpp-comms' testing/ kits come with PP_BUILD_TESTS.
+set(PP_CORE_TESTING ${PP_BUILD_TESTS})
+set(PP_CORE_BUILD_TESTS OFF)
+set(PP_NODE_BUILD_TESTS OFF)
 
 include(dependencies)
 # pp-cpp-ui after libp2p third_party so FreeType reuses parent zlib; provides SDL3.

@@ -10,6 +10,7 @@
 #include "calls/hub/LocalNetworkReaction.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
+#include "common/runtime/AppRuntime.h"
 
 #include <memory>
 #include <utility>
@@ -85,9 +86,20 @@ CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, Pr
     // The conversation a call belongs to (CR029 move 5): the thread an invite lands in, a group's members and
     // standing. The roster store, not Groups(): the membership workflow goes with the messaging session; the calls may
     // outlive it. Read where it is now: none once the profile closed.
-    deps.conversation = std::make_shared<LiveSessionConversation>(*profile.threads, *profile.contacts, [&session]() {
-      return session.Profile() ? session.Profile()->rosters.get() : nullptr;
-    });
+    // MC002 3: a group call's invite whose copy of the group differs from ours asks its caller for a catch-up, the
+    // group's own (the membership workflow's StartCatchUp, at most once per group per gap). It holds the roster lock
+    // and sends: off the calls' owner, and only while the groups are open (WithGroups: a sign-out waits for it).
+    deps.conversation = std::make_shared<LiveSessionConversation>(
+        *profile.threads, *profile.contacts,
+        [&session]() { return session.Profile() ? session.Profile()->rosters.get() : nullptr; },
+        [&hub](const std::string& group_id, const std::string& peer) {
+          AppRuntime::PostWorkerNormal([&hub, group_id, peer]() {
+            if (AppRuntime::IsShuttingDown()) {
+              return;
+            }
+            (void)hub.WithGroups([&](auto& groups) { (void)groups.StartCatchUp(group_id, peer); });
+          });
+        });
     deps.delivery.grant_call_peers = [&hub](std::vector<std::string> accounts) {
       if (auto* messaging = hub.MeshMessagingOrNull()) {
         messaging->GrantSessionPeers(std::move(accounts));
@@ -247,11 +259,43 @@ void CallsParticipant::OnObservedAddressChanged() {
   stack_.OnObservedAddressChanged();
 }
 
+void CallsParticipant::SetOnGroupRosterChanged(std::function<void(const std::string& group_id)> callback) {
+  on_roster_changed_ = std::move(callback);
+}
+
 void CallsParticipant::OnGroupRosterChanged(const GroupRosterChange& change) {
   if (change.ended) {
     stack_.OnGroupMembersGone(change.group_id, std::nullopt);
   } else if (!change.member_gone.empty()) {
     stack_.OnGroupMembersGone(change.group_id, change.member_gone);
+  }
+  // The writer's thread, maybe under the roster lock: the call screen hears it on UI, one task for a burst.
+  if (change.group_id.empty()) {
+    return;
+  }
+  bool post = false;
+  {
+    std::lock_guard lock(roster_changed_mutex_);
+    post = roster_changed_.empty();
+    roster_changed_.insert(change.group_id);
+  }
+  if (post && !AppRuntime::PostUI(lifetime_.Bind([this]() { TellRosterChanged(); }))) {
+    std::lock_guard lock(roster_changed_mutex_);
+    roster_changed_.clear(); // no UI to tell (shutting down): the next change posts again
+  }
+}
+
+void CallsParticipant::TellRosterChanged() {
+  std::set<std::string> groups;
+  {
+    std::lock_guard lock(roster_changed_mutex_);
+    groups.swap(roster_changed_);
+  }
+  if (!on_roster_changed_) {
+    return;
+  }
+  for (const std::string& group_id : groups) {
+    on_roster_changed_(group_id);
   }
 }
 

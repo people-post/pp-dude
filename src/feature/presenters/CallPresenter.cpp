@@ -447,6 +447,12 @@ void CallPresenter::MaybePlayCallEndTone(const CallScreen& before, const CallEnd
   }
 }
 
+void CallPresenter::OnGroupRosterChanged(const std::string& group_id) {
+  if (!group_id.empty() && group_id == active_group_id_) {
+    Refresh();
+  }
+}
+
 void CallPresenter::Refresh() {
   if (!AppRuntime::CurrentlyOnUI()) {
     AppRuntime::PostUI([this]() { Refresh(); });
@@ -771,7 +777,8 @@ void CallPresenter::FillInCall(CallScreen& s, CallUiBackend& backend, const std:
         member.video_enabled = person->sender.camera;
         member.on_hold = person->sender.on_hold;
         member.video_paused = person->sender.camera_paused;
-        member.reconnecting = person->quiet;
+        member.hearing = person->hearing; // MC004 4: heard, reconnecting, or can't hear (still in the call)
+        member.reconnecting = person->hearing != LiveHearing::Heard;
       } else {
         // This device (its own row: what it fans out), or someone the call's media has not been told of yet: the row's
         // state, and the stream live's rule gives their id (the screen's stream as it always was).

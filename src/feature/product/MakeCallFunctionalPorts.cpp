@@ -208,10 +208,13 @@ CallFunctionalPorts MakeCallFunctionalPorts(CallUiBackend& backend, Conversation
     AppRuntime::PostWorkerAndReplyOnUI<Roe<void>>(
         WorkerLane::Normal,
         [&hub, group_id, identity, call_id]() -> Roe<void> {
-          if (AppRuntime::IsShuttingDown() || !hub.IsInitialized()) {
-            return Error("Messaging not ready");
+          Roe<void> invited = Error("Messaging not ready");
+          if (AppRuntime::IsShuttingDown()) {
+            return invited;
           }
-          return hub.Groups().InviteFromSession(group_id, identity, call_id);
+          // Only while the groups are open: a sign-out waits for the invite under way (WithGroups).
+          (void)hub.WithGroups([&](auto& groups) { invited = groups.InviteFromSession(group_id, identity, call_id); });
+          return invited;
         },
         [done = std::move(done)](Roe<void> invited) {
           if (done) {

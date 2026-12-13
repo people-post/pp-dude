@@ -225,8 +225,8 @@ TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByt
                                  CallInProgressRml(chip)};
   EXPECT_EQ(markups[0].size(), 6243u);
   EXPECT_EQ(Fnv(markups[0]), 14004017412219166827ull);
-  EXPECT_EQ(markups[1].size(), 8280u);
-  EXPECT_EQ(Fnv(markups[1]), 10287618759954660055ull);
+  EXPECT_EQ(markups[1].size(), 8539u); // MC004 4: the tile's "Can't hear" pill
+  EXPECT_EQ(Fnv(markups[1]), 12000532137414442227ull);
   EXPECT_EQ(markups[2].size(), 6782u);
   EXPECT_EQ(Fnv(markups[2]), 668076158945952963ull);
   EXPECT_EQ(markups[3].size(), 2059u);
@@ -1197,15 +1197,21 @@ TEST(ShellCallChromeRmlTest, TilesAndCardsShowWhoIsReconnecting) {
   const std::string tiles = CallInProgressRml(state);
   EXPECT_TRUE(Has(tiles,
                   "<div class=\"call-hold-pill call-reconnect-pill call-hold-pill--tile\" "
-                  "data-if=\"p.reconnecting && !p.on_hold\">"));
+                  "data-if=\"p.reconnecting && !p.cant_hear && !p.on_hold\">"));
+  EXPECT_TRUE(Has(tiles,
+                  "<div class=\"call-hold-pill call-reconnect-pill call-hold-pill--tile\" "
+                  "data-if=\"p.cant_hear && !p.on_hold\">"))
+      << "MC004 4: one still in the call this device can't hear reads so in place of reconnecting";
   EXPECT_TRUE(Has(tiles, "data-class-call-phone-tile--reconnecting=\"p.reconnecting\""));
   EXPECT_TRUE(Has(tiles, "data-if=\"!p.is_local && p.video_enabled && !p.has_remote_video && !p.reconnecting\""));
   state.layout_mode = LayoutMode::Expanded;
   state.call_in_progress.stage_visible = true;
   const std::string cards = CallLiveSlotRml(state, true);
   EXPECT_TRUE(Has(cards, "data-class-shell-call-peer-card--reconnecting=\"p.reconnecting\""));
-  EXPECT_TRUE(
-      Has(cards, "<div class=\"call-hold-pill call-reconnect-pill\" data-if=\"p.reconnecting && !p.on_hold\">"));
+  EXPECT_TRUE(Has(
+      cards,
+      "<div class=\"call-hold-pill call-reconnect-pill\" data-if=\"p.reconnecting && !p.cant_hear && !p.on_hold\">"));
+  EXPECT_TRUE(Has(cards, "<div class=\"call-hold-pill call-reconnect-pill\" data-if=\"p.cant_hear && !p.on_hold\">"));
 }
 
 // MC002 7: a tile and a card read the row's membership label ("Guest of Bob", "Unverified"); a member's, being empty,

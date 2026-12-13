@@ -289,6 +289,9 @@ public:
     // G022: "Make a group…" opens the picker in the app; here the command that pressed it takes the call.
     callbacks.open_make_group = [this](const std::string& call_id) { make_group_call_id_ = call_id; };
     presenter_.BindCallbacks(std::move(callbacks));
+    // MC002 3: as the app's, the call on screen relabels its people when its group's roster changed.
+    product_->Calls().SetOnGroupRosterChanged(
+        [this](const std::string& group_id) { presenter_.OnGroupRosterChanged(group_id); });
     // The preview line reads an AI reply as prose, as the app's does.
     chats_.BindCallbacks({.prose = [](const std::string& text) { return StructuredTextParser::PlainText(text); }});
     chats_.BindFacade(facade_.get());
@@ -432,7 +435,8 @@ public:
       row.set("brought_by", member.brought_by);
       row.set("can_remove", member.can_remove);
       row.set("can_add_to_group", member.can_add_to_group);
-      row.set("reconnecting", member.reconnecting); // V067: nothing came from them for a few seconds
+      row.set("reconnecting", member.reconnecting);        // V067: nothing came from them for a few seconds
+      row.set("hearing", LiveHearingName(member.hearing)); // MC004 4: heard, reconnecting, cant_hear
       members.push_back(ObjectValue(std::move(row)));
     }
     return members;
@@ -1741,7 +1745,12 @@ private:
       contact_ids.push_back((*contact)->id);
     }
     AppRuntime::PostWorkerAndReplyOnUI<Roe<Thread>>(
-        WorkerLane::Normal, [this, title, contact_ids]() { return Hub().Groups().CreateGroup(title, contact_ids); },
+        WorkerLane::Normal,
+        [this, title, contact_ids]() {
+          Roe<Thread> made = Error("Messaging not ready");
+          (void)Hub().WithGroups([&](auto& groups) { made = groups.CreateGroup(title, contact_ids); });
+          return made;
+        },
         [id](Roe<Thread> thread) {
           if (!thread) {
             ReplyError(id, thread.error().message);
@@ -2010,7 +2019,11 @@ private:
     }
     AppRuntime::PostWorkerAndReplyOnUI<Roe<Thread>>(
         WorkerLane::Normal,
-        [this, title, call_id, picked]() { return Hub().Groups().CreateGroupFromSession(title, call_id, picked); },
+        [this, title, call_id, picked]() {
+          Roe<Thread> made = Error("Messaging not ready");
+          (void)Hub().WithGroups([&](auto& groups) { made = groups.CreateGroupFromSession(title, call_id, picked); });
+          return made;
+        },
         [id, title, picked](Roe<Thread> thread) {
           if (!thread) {
             ReplyError(id, thread.error().message);
