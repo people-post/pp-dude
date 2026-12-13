@@ -439,6 +439,7 @@ void CallHopPath::StopLivenessWatch() {
   outbox_.Cancel(liveness_timer_);
   liveness_timer_ = 0;
   liveness_.Reset();
+  heard_unclaimed_.clear();
 }
 
 void CallHopPath::ScheduleLivenessTick() {
@@ -472,6 +473,7 @@ void CallHopPath::OnLivenessTick() {
   for (const std::string& identity : step.left) {
     OnParticipantGone(call_id_, identity); // out of the call some other way (a roster, a removal): their stream goes
   }
+  ReportUnclaimedStreamsHeard();
   if (step.away_too_long) {
     // Asleep (or frozen) longer than the others wait: they took us as gone and moved the key on without us.
     log().warning << "this device sent nothing for " << kParticipantGoneMs / 1000
@@ -495,6 +497,48 @@ void CallHopPath::OnLivenessTick() {
     log().warning << "nothing from " << identity << " for " << kParticipantGoneMs / 1000
                   << " s: taking them as gone call_id=" << call_id_;
     reports_.Emit(hop_report::ParticipantLost{call_id_, identity});
+  }
+}
+
+void CallHopPath::ReportUnclaimedStreamsHeard() {
+  auto local = host_.local_account_identity();
+  auto rows = sessions_.ListParticipants(call_id_);
+  if (!local || !rows) {
+    return; // heard again at the next step
+  }
+  const std::vector<uint32_t> announced = channel_->RemoteStreams();
+  const auto unclaimed = [&](const uint32_t stream) {
+    return std::none_of(rows->begin(), rows->end(), [&](const CallParticipant& row) {
+      return row.state == CallParticipantState::Joined && row.identity != *local &&
+             PublisherStreamIdForIdentity(row.identity) == stream;
+    });
+  };
+  std::erase_if(heard_unclaimed_, [&](const uint32_t stream) {
+    return !unclaimed(stream) || std::find(announced.begin(), announced.end(), stream) == announced.end();
+  });
+  for (const uint32_t stream : announced) {
+    if (unclaimed(stream) && channel_->LastFreshFrameMs(stream) > 0 && heard_unclaimed_.insert(stream).second) {
+      log().info << "heard a stream no joined participant publishes on stream=" << stream << " call_id=" << call_id_;
+      OnUnclaimedStreamHeard(stream, *rows, *local);
+    }
+  }
+}
+
+void CallHopPath::OnUnclaimedStreamHeard(const uint32_t stream_id, const std::vector<CallParticipant>& rows,
+                                         const std::string& local_identity) {
+  for (const CallParticipant& row : rows) {
+    if (row.identity == local_identity || row.state == CallParticipantState::Joined ||
+        PublisherStreamIdForIdentity(row.identity) != stream_id) {
+      continue;
+    }
+    if (row.state == CallParticipantState::Left) {
+      // MC005: a Left stands, so what is heard follows what is shown: their stream goes.
+      log().info << "stream of a participant who left dropped who=" << row.identity << " call_id=" << call_id_;
+      OnParticipantGone(call_id_, row.identity);
+    } else {
+      reports_.Emit(hop_report::PublisherHeard{call_id_, row.identity}); // MC003 5: their frames are their join
+    }
+    return;
   }
 }
 

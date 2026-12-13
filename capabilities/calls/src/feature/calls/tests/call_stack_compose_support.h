@@ -215,6 +215,8 @@ struct StackSideOptions {
   mesh::IMediaRelayClient* relay = nullptr;
   /** The hub's group roster as the calls see it (who is in a group now); unset = not checked. */
   std::function<std::optional<std::set<std::string>>(const std::string& group_id)> group_members;
+  /** V062: where an account stands in a group, as the calls read it (who checks guests); unset = not checked. */
+  CallGroupStandingFn group_standing;
 };
 
 /** Build `side` (tag = profile id, dirs under temp). Set `side.mesh_config` / `on_send` before. */
@@ -252,6 +254,7 @@ inline void BuildStackSide(StackSide& side, const std::string& tag, uint8_t dek_
   };
   deps.delivery.send_control_to_many = ControlSendsOneByOne(deps.delivery.send_control);
   deps.delivery.group_members = options.group_members;
+  deps.delivery.group_standing = options.group_standing;
   deps.delivery.send_to_thread = [&side](const std::string& thread_id, const std::string& text,
                                          const SendRelayOptions& send_options) -> Roe<ThreadMessage> {
     ThreadMessage msg;

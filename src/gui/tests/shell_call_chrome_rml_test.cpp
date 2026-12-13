@@ -704,6 +704,23 @@ TEST(ShellCallChromeRmlTest, TilesCardsAndChipsShowWhoIsReconnecting) {
   EXPECT_TRUE(Has(CallInProgressRml(state), "data-if=\"p.reconnecting && !p.on_hold\" src=\"../icons/sync.svg\""));
 }
 
+// MC002 7: a tile, card and roster chip read the row's membership label ("Guest of Bob", "Unverified"); a member's,
+// being empty, shows nothing — per row, bound.
+TEST(ShellCallChromeRmlTest, TilesCardsAndChipsShowTheMembershipLabel) {
+  ShellState state = PhoneGroupCall();
+  EXPECT_TRUE(
+      Has(CallInProgressRml(state),
+          "<span class=\"call-phone-tile-name\" data-if=\"p.membership_label != ''\">· {{p.membership_label}}"));
+  state.layout_mode = LayoutMode::Expanded;
+  EXPECT_TRUE(
+      Has(CallInProgressRml(state),
+          "<p class=\"text-xs shell-call-peer-stall\" data-if=\"p.membership_label != ''\">{{p.membership_label}}"));
+  state.call_in_progress.mode = CallChromeMode::Expanded;
+  EXPECT_TRUE(Has(CallInProgressRml(state),
+                  "<span class=\"text-xs shell-call-roster-name\" data-if=\"p.membership_label != ''\">· "
+                  "{{p.membership_label}}"));
+}
+
 // 1:1 video: their camera big, ours small; a tap on the small one swaps them (spotlights the one it shows).
 TEST(ShellCallChromeRmlTest, PhoneVideoCallSwapsOnATapOnTheSmallPicture) {
   ShellState state = PhoneGroupCall();

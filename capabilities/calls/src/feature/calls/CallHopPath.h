@@ -35,6 +35,7 @@
 #include <optional>
 #include <string>
 #include <map>
+#include <set>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -500,6 +501,19 @@ private:
   bool StepCutOffReports(const ParticipantLivenessStep& step, bool our_media_live);
   /** Our side, and when each joined participant's stream last brought a fresh frame. */
   ParticipantLivenessSample LivenessSample() const;
+  /**
+   * MC003 5: the announced streams heard (a frame opened under the call's key) with no joined participant on them,
+   * each told once while it stays so: whose stream it is among the call's rows not joined is taken as joined.
+   */
+  void ReportUnclaimedStreamsHeard();
+  /**
+   * An announced stream heard with no joined participant on it, by whose row it is: one not joined nor left is taken as
+   * joined (MC003 5); a Left stands and its stream goes (MC005).
+   */
+  void OnUnclaimedStreamHeard(uint32_t stream_id, const std::vector<CallParticipant>& rows,
+                              const std::string& local_identity);
+  /** Announced streams heard with no joined participant on them, told once while they stay so. */
+  std::set<uint32_t> heard_unclaimed_;
   ParticipantLivenessWatch liveness_;
   bool liveness_watching_ = false;
   /** Bumped at each stop: a tick armed before it is stale. */

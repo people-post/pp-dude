@@ -413,6 +413,9 @@ public:
       Object row;
       row.set("identity", member.identity);
       row.set("guest", member.guest);
+      row.set("membership", member.membership == CallMembership::Guest        ? "guest"
+                            : member.membership == CallMembership::Unverified ? "unverified"
+                                                                              : "member");
       row.set("brought_by", member.brought_by);
       row.set("can_remove", member.can_remove);
       row.set("can_add_to_group", member.can_add_to_group);
