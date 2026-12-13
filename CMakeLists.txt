@@ -120,7 +120,6 @@ include(PpCppCrypto)
 include(PpCppMeshTypes)
 include(PpCppAmp)
 include(PpCppMesh)
-include(PpLedger)
 
 if(PP_IS_MOBILE)
   set(PP_BUILD_TESTS_DEFAULT OFF)
@@ -128,7 +127,8 @@ else()
   set(PP_BUILD_TESTS_DEFAULT ON)
 endif()
 option(PP_BUILD_TESTS "Build host unit and integration tests" ${PP_BUILD_TESTS_DEFAULT})
-# The dependencies whose tests this tree runs: pp-cpp-core's capabilities and pp-node's app folder, both built here.
+# The dependencies whose tests this tree runs: pp-cpp-core's capabilities and pp-node's hosting library, both built
+# here.
 # Each library's tests default to its own top-level build only (pp-specs cpp-source-layout CS014), so turn them on
 # with this tree's. pp-cpp-comms' own tests stay in its CI; its testing/ kits come with PP_BUILD_TESTS.
 set(PP_CORE_BUILD_TESTS ${PP_BUILD_TESTS})

@@ -70,7 +70,7 @@ Commands:
   clear     down -v relay-smoke + dogfood pp-node-local + hard-lab; remove ready-file
             --images also removes image pp-node:local / pp-hard-peer:local
   status    compose ps + /healthz + /status (relay-smoke; hard if up)
-  build     cmake --build probes (pp-node-probe, pp-call-probe)
+  build     cmake --build probes (pp-call-probe; pp-node-standalone: pp-node, pp-node-probe, …)
   list      the app lab's scenarios, their tags and what --only / --tags / --changed pick
             (--suite app-nat: what the NAT run takes); needs no lab
 
@@ -202,8 +202,8 @@ cmake_build_probes() {
   if [[ ! -f "${BUILD_DIR}/CMakeCache.txt" ]]; then
     die "no CMake cache at ${BUILD_DIR}; configure a desktop tree first (docs/ops/BUILD.md)"
   fi
-  echo "building probes + pp-node in ${BUILD_DIR}"
-  cmake --build "${BUILD_DIR}" --target pp-node-probe pp-call-probe pp-node -j
+  echo "building probes + pp-node (from its own root at the pin) in ${BUILD_DIR}"
+  cmake --build "${BUILD_DIR}" --target pp-call-probe pp-node-standalone -j
 }
 
 # Keep staged hop binary + packaging files in sync with the desktop build / Amp
@@ -492,7 +492,7 @@ run_app() {
   lab_relay_id       # and its relay's id, while that relay is not recreated
   local seeds_relay_id="${PP_APP_LAB_RELAY_ID:-}"
   stage_hop_binary_if_newer
-  cmake --build "${BUILD_DIR}" --target pp-app-probe pp-node-load -j  # pp-node-load: the full-seed scenarios
+  cmake --build "${BUILD_DIR}" --target pp-app-probe pp-node-standalone -j  # its pp-node-load: the full-seed scenarios
   local args=(up -d)
   if [[ "${COMPOSE_BUILD}" -eq 1 || "${HOP_NEEDS_REBUILD}" -eq 1 ]]; then
     args+=(--build)
@@ -532,7 +532,7 @@ run_app() {
 
 run_ledger() {
   need_cmd cmake
-  cmake --build "${BUILD_DIR}" --target pp-node -j
+  cmake --build "${BUILD_DIR}" --target pp-node-standalone -j
   echo "=== suite ledger (N-LEDGER: pp-node as pp-ledger relay, then miner; local processes) ==="
   PP_LOCAL_BUILD_DIR="${BUILD_DIR}" bash "${NODE_ROOT}/scripts/test/pp_node_ledger_smoke.sh" all
 }

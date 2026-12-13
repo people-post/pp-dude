@@ -7,7 +7,7 @@ How much one node serves, and what clients do when it is full. Levels and their 
 ## Running it
 
 ```bash
-cmake -B build-pp-node -S . -DCMAKE_BUILD_TYPE=Release && ninja -C build-pp-node pp-node pp-node-load
+cmake -B build-pp-node -S . -DCMAKE_BUILD_TYPE=Release && ninja -C build-pp-node pp-node-standalone
 scripts/test/pp_node_stress.py park --build build-pp-node --clients 8000 --ramp 150 --duration 120 --procs 8 --renew 10
 scripts/test/pp_node_stress.py calls --build build-pp-node --calls 50 --members 4 --duration 45 --procs 8
 scripts/test/pp_node_stress.py bridges --build build-pp-node --pairs 100 --duration 45 --procs 4

@@ -1,8 +1,8 @@
 if(PP_HEADLESS)
   pp_configure_status("Headless configure complete (pp-node only)")
   if(NOT PP_IS_MOBILE)
-    # pp-node's own folder (CR028), built where it always was (build/src/app/node; cmake/PpNode.cmake).
-    pp_add_node_app()
+    # pp-node from its own root at the pin, for the labs (MB008; cmake/PpNode.cmake).
+    pp_add_node_standalone()
   endif()
   return()
 endif()
@@ -146,8 +146,7 @@ endif()
 pp_add_test_subdirectory(tests)
 
 if(NOT PP_IS_MOBILE)
-  # pp-node's own folder (CR028), built where it always was (build/src/app/node; cmake/PpNode.cmake); the app's
-  # probes beside it.
-  pp_add_node_app()
+  # pp-node from its own root at the pin (MB008; cmake/PpNode.cmake), and the app's probes, both in build/src/app/node.
+  pp_add_node_standalone()
   add_subdirectory(probes)
 endif()

@@ -131,7 +131,7 @@ jobs:
           if ! grep -qx 'CMAKE_BUILD_TYPE:STRING=Debug' "$PP_LOCAL_BUILD_DIR/CMakeCache.txt" 2>/dev/null; then
             cmake -S . -B "$PP_LOCAL_BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPP_COMPILER_CACHE=ON
           fi
-          cmake --build "$PP_LOCAL_BUILD_DIR" --target pp-app-probe pp-node pp-node-load -j "$(nproc)"
+          cmake --build "$PP_LOCAL_BUILD_DIR" --target pp-app-probe pp-node-standalone -j "$(nproc)"
 
       # The CodeBuild host filters bridged traffic through iptables (br_netfilter): Docker's rules for internal
       # networks then drop the NAT lab's user packets before they reach their gateway container.
