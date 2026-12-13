@@ -16,6 +16,8 @@ namespace pbr {
 class ShellLayoutRml {
 public:
   ShellLayoutRml(const ShellState& state, bool bottom_chrome_open, std::string bottom_chrome_key);
+  /** It keeps a reference to the state: a temporary would be gone before the markup is made. */
+  ShellLayoutRml(ShellState&&, bool, std::string) = delete;
 
   /** The whole shell: base layout, transient layer, overlays, dialog. */
   std::string ShellRoot() const;
