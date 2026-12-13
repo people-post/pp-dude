@@ -430,7 +430,10 @@ private:
   void WatchForNoMedia(CallUiBackend& backend, const CallScreen& s, int64_t now);
   /** G022: the group banner of the call on `s` (the waiting invites read at most once a second). */
   void FillGroupInvite(CallScreen& s, int64_t now);
-  /** V062: who is a guest in the group's call on `s`, what this device may do about them, and Add people. */
+  /**
+   * V062, MC002 7: each member's membership in the group's call on `s` (Member, Guest, Unverified), what this device may
+   * do about a non-member, and Add people.
+   */
   void FillGuests(CallScreen& s, CallUiBackend& backend, const std::string& group_id, const std::string& local);
   /** V062 5: the ring on `s` brings this device in as a guest: how many it shows them to. */
   void FillGuestRing(CallScreen& s, CallUiBackend& backend, const PendingCallInvite& invite, const std::string& local);

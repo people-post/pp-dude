@@ -444,17 +444,20 @@ struct CallRosterParticipantState {
   /** Only this device's own row: the camera is wanted but not on yet (waiting its turn, or resting in the background):
    * the tile reads "Restoring video…" (B225). */
   bool camera_resuming = false;
-  /** V062: a guest in the group's call: the tile reads "Guest". */
-  bool guest = false;
+  /**
+   * MC002 7: the tile's membership label — "Guest of Bob" ("Your guest"), or "Unverified" for one this device's copy of
+   * the group's list does not have yet. Empty for a member.
+   */
+  ui::String membership_label;
 };
 
 /**
  * V062: a guest of the group's call this device may do something about, as the call chrome lists them (written into
- * the markup: a change remounts). `identity` is an account id (markup-safe).
+ * the markup: a change remounts); MC002 7: an Unverified one too. `identity` is an account id (markup-safe).
  */
 struct CallGuestActionState {
   ui::String identity;
-  /** "Erin · Bob's guest". */
+  /** "Erin · Bob's guest", "Erin · Unverified". */
   ui::String line;
   /** "Add Erin to the group" (empty: not offered). */
   ui::String add_to_group_label;

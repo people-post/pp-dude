@@ -1416,13 +1416,16 @@ void CallPresenter::FillGuests(CallScreen& s, CallUiBackend& backend, const std:
   for (CallScreen::Member& member : s.members) {
     const std::string& brought_by = brought_by_of[member.identity];
     const std::optional<CallGroupStanding> standing = backend.GroupStanding(group_id, member.identity);
-    member.guest = ShowsAsGuest(true, brought_by, standing);
-    if (!member.guest) {
+    // MC002 7: a label, never a drop. Guest and Unverified both offer "Remove from call…" to whoever may remove one
+    // not in the group's list; "Add to the group" stays a guest's.
+    member.membership = CallMembershipOf(true, brought_by, standing);
+    if (member.membership == CallMembership::Member) {
       continue;
     }
     member.brought_by = brought_by;
     member.can_remove = !member.is_local && MayRemoveFromCall(true, self, standing);
-    member.can_add_to_group = !member.is_local && OffersGroupInvite(true, self, standing);
+    member.can_add_to_group =
+        member.membership == CallMembership::Guest && !member.is_local && OffersGroupInvite(true, self, standing);
   }
 }
 
@@ -1453,7 +1456,8 @@ void CallPresenter::AnnounceGuests(const CallScreen& s) {
     announced_guests_.clear();
   }
   for (const CallScreen::Member& member : s.members) {
-    if (!member.guest || member.is_local || !announced_guests_.insert(member.identity).second) {
+    if (member.membership != CallMembership::Guest || member.is_local ||
+        !announced_guests_.insert(member.identity).second) {
       continue;
     }
     CallNotice notice;
