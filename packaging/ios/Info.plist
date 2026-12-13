@@ -154,6 +154,9 @@
       </array>
     </dict>
   </array>
+  <!-- Card files are read as imports; the app does not edit the provider's original document. -->
+  <key>LSSupportsOpeningDocumentsInPlace</key>
+  <false/>
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>
