@@ -14,7 +14,6 @@ namespace pbr {
 namespace {
 
 AppearanceMode g_active_preference = AppearanceMode::System;
-ui::Context* g_context = nullptr;
 
 bool SystemPrefersDark() {
   switch (SDL_GetSystemTheme()) {
@@ -83,7 +82,6 @@ bool Theme::ResolveDark(AppearanceMode preference) {
 
 void Theme::ApplyAppearance(ui::Context* context, AppearanceMode preference) {
   g_active_preference = preference;
-  g_context = context;
   ActivateResolvedTheme(context, ResolveDark(preference));
   AndroidSystemChrome::SetAppearance(ToAppearanceString(preference));
 }

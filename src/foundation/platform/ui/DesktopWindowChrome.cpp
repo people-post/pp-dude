@@ -46,8 +46,6 @@ HitTestLayout g_layout{};
 bool g_event_watch_installed = false;
 /** The system rounds the window's corners (Windows 11, RequestSystemRoundedCorners): our outline follows them. */
 bool g_system_rounds_corners = false;
-/** Whether the dark theme is active: picks the colour of the macOS window's outline (see SetFrameDark). */
-bool g_frame_dark = false;
 
 float DpToWindow(SDL_Window* window, float dp) {
   if (!window || dp <= 0.f) {
@@ -79,6 +77,8 @@ bool PointInTitlebarDrag(SDL_Window* window, int x, int y) {
 }
 
 #if defined(__APPLE__) && !TARGET_OS_IPHONE
+/** Whether the dark theme is active: picks the colour of the macOS window's outline (see SetFrameDark). */
+bool g_frame_dark = false;
 /** Quiet time after the last resize / scale / expose event before the macOS frame is settled (shadow, outline width). */
 constexpr Uint32 kFrameSettleDelayMs = 200;
 SDL_TimerID g_frame_settle_timer = 0;
@@ -241,15 +241,13 @@ void DesktopWindowChrome::Install() {
 }
 
 void DesktopWindowChrome::SetFrameDark(bool dark) {
-#if UI_SDL_VERSION_MAJOR >= 3
-  g_frame_dark = dark;
-#if defined(__APPLE__) && !TARGET_OS_IPHONE
+#if UI_SDL_VERSION_MAJOR >= 3 && defined(__APPLE__) && !TARGET_OS_IPHONE
+  g_frame_dark = dark; // only the macOS outline reads it
   if (Enabled()) {
     if (SDL_Window* window = Backend::GetWindow()) {
       ApplyMacFrame(window);
     }
   }
-#endif
 #else
   (void)dark;
 #endif
