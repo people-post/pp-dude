@@ -259,11 +259,43 @@ void CallsParticipant::OnObservedAddressChanged() {
   stack_.OnObservedAddressChanged();
 }
 
+void CallsParticipant::SetOnGroupRosterChanged(std::function<void(const std::string& group_id)> callback) {
+  on_roster_changed_ = std::move(callback);
+}
+
 void CallsParticipant::OnGroupRosterChanged(const GroupRosterChange& change) {
   if (change.ended) {
     stack_.OnGroupMembersGone(change.group_id, std::nullopt);
   } else if (!change.member_gone.empty()) {
     stack_.OnGroupMembersGone(change.group_id, change.member_gone);
+  }
+  // The writer's thread, maybe under the roster lock: the call screen hears it on UI, one task for a burst.
+  if (change.group_id.empty()) {
+    return;
+  }
+  bool post = false;
+  {
+    std::lock_guard lock(roster_changed_mutex_);
+    post = roster_changed_.empty();
+    roster_changed_.insert(change.group_id);
+  }
+  if (post && !AppRuntime::PostUI(lifetime_.Bind([this]() { TellRosterChanged(); }))) {
+    std::lock_guard lock(roster_changed_mutex_);
+    roster_changed_.clear(); // no UI to tell (shutting down): the next change posts again
+  }
+}
+
+void CallsParticipant::TellRosterChanged() {
+  std::set<std::string> groups;
+  {
+    std::lock_guard lock(roster_changed_mutex_);
+    groups.swap(roster_changed_);
+  }
+  if (!on_roster_changed_) {
+    return;
+  }
+  for (const std::string& group_id : groups) {
+    on_roster_changed_(group_id);
   }
 }
 

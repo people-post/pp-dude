@@ -216,6 +216,12 @@ public:
   void Tick();
   /** Decide the screen from the call stack now (after inbox sync, a ring change, an action). */
   void Refresh();
+  /**
+   * MC002 3: `group_id`'s roster changed (a catch-up landed): the call on screen, when it is that group's, reads its
+   * people again, so an Unverified one reads as a Member or a Guest once this device's copy lists them (calls'
+   * CallMembershipOf reads the copy live; nothing is kept here). Another group's change: nothing. UI thread.
+   */
+  void OnGroupRosterChanged(const std::string& group_id);
   /** The app was woken for a call: look for its ring now. */
   void OnCallWake();
   /**

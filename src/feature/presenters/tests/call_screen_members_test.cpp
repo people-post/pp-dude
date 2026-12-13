@@ -347,6 +347,33 @@ TEST_F(CallScreenMembersTest, OneTheListHereLacksReadsUnverifiedWithRemoveOnly) 
                 {.identity = "account:frank", .membership = CallMembership::Unverified, .can_remove = true}}));
 }
 
+// MC002 3: the copy here catches up (the caller's invite asked for it) and lists them now. The group's roster-changed
+// event makes the screen read its people again, unasked: the Unverified one reads as a Member. Another group's change
+// leaves the screen as it was.
+TEST_F(CallScreenMembersTest, AnUnverifiedOneReadsAsAMemberOnceTheGroupsRosterChanged) {
+  standings_["account:peer"] = {.member = true};
+  standings_[local_identity_] = {.member = true, .may_remove_guest = true, .may_invite_to_group = true};
+  ASSERT_NO_FATAL_FAILURE(InCall("call:members-caught-up", std::string(kGroup)));
+  ASSERT_NO_FATAL_FAILURE(
+      Roster("call:members-caught-up", {Entry("account:peer"), Entry(local_identity_), Entry("account:frank")}));
+  const std::vector<Shown> unverified = ByIdentity(
+      std::vector<Shown>{{.identity = "account:peer"},
+                         Local(),
+                         {.identity = "account:frank", .membership = CallMembership::Unverified, .can_remove = true}});
+  ASSERT_EQ(Members(), unverified);
+
+  standings_["account:frank"] = {.member = true}; // the catch-up landed: this device's copy lists them
+  presenter_->OnGroupRosterChanged("group:another");
+  AppRuntime::RunUIAndOwnerTasks();
+  EXPECT_EQ(ShownOf(presenter_->Screen()), unverified) << "another group's change: the screen is not read again";
+
+  presenter_->OnGroupRosterChanged(kGroup);
+  AppRuntime::RunUIAndOwnerTasks();
+  EXPECT_EQ(ShownOf(presenter_->Screen()),
+            ByIdentity(std::vector<Shown>{{.identity = "account:peer"}, Local(), {.identity = "account:frank"}}))
+      << "this group's change: they read as a Member, with nothing to remove or add";
+}
+
 TEST_F(CallScreenMembersTest, SomeoneQuietReadsReconnectingAndThisDeviceNever) {
   standings_["account:peer"] = {.member = true};
   standings_["account:bob"] = {.member = true};

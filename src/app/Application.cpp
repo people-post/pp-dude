@@ -569,6 +569,12 @@ Application::Application() {
     call_->SetDevDetachUi([]() { return os::DebugFlagSet("debug.pp.detach_call_ui"); });
   }
   call_ui_ = std::make_unique<CallUiBackend>(product_->Calls().Stack());
+  // MC002 3: a group's roster changed (a catch-up landed): its call on screen relabels its people.
+  product_->Calls().SetOnGroupRosterChanged([this](const std::string& group_id) {
+    if (call_) {
+      call_->OnGroupRosterChanged(group_id);
+    }
+  });
   settings_ = std::make_unique<SettingsController>();
   contacts_ = std::make_unique<ContactsController>();
   qr_scan_ = std::make_unique<QrScanController>(MediaDeviceArbiter::Default());

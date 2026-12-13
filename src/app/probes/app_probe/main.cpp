@@ -289,6 +289,9 @@ public:
     // G022: "Make a group…" opens the picker in the app; here the command that pressed it takes the call.
     callbacks.open_make_group = [this](const std::string& call_id) { make_group_call_id_ = call_id; };
     presenter_.BindCallbacks(std::move(callbacks));
+    // MC002 3: as the app's, the call on screen relabels its people when its group's roster changed.
+    product_->Calls().SetOnGroupRosterChanged(
+        [this](const std::string& group_id) { presenter_.OnGroupRosterChanged(group_id); });
     // The preview line reads an AI reply as prose, as the app's does.
     chats_.BindCallbacks({.prose = [](const std::string& text) { return StructuredTextParser::PlainText(text); }});
     chats_.BindFacade(facade_.get());

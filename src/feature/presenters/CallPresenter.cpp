@@ -447,6 +447,12 @@ void CallPresenter::MaybePlayCallEndTone(const CallScreen& before, const CallEnd
   }
 }
 
+void CallPresenter::OnGroupRosterChanged(const std::string& group_id) {
+  if (!group_id.empty() && group_id == active_group_id_) {
+    Refresh();
+  }
+}
+
 void CallPresenter::Refresh() {
   if (!AppRuntime::CurrentlyOnUI()) {
     AppRuntime::PostUI([this]() { Refresh(); });

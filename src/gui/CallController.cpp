@@ -1294,6 +1294,10 @@ void CallController::RefreshPendingRing() {
   presenter_.Refresh();
 }
 
+void CallController::OnGroupRosterChanged(const std::string& group_id) {
+  presenter_.OnGroupRosterChanged(group_id);
+}
+
 // A notice's words for the user: its locale key when the feature gave one, else transport text
 // ("call-media: peer not reached [...]") mapped to a plain sentence and logged raw (B89); payment
 // errors keep their own mapping. A dropped call never gets here: its call screen says it (K014).
