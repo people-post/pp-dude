@@ -13,7 +13,7 @@ namespace pbr {
  * Nothing is hidden and nothing falls back to another backend's address.
  */
 struct BackendServiceEntry {
-  /** `ai`, `ai_key`, `people`, `feeds`, `crash_reports`, `account_backup`, `support_info`. */
+  /** `ai`, `ai_key`, `people`, `feeds`, `account_backup`, `support_info`. */
   std::string id;
   std::string title;
   bool available = true;

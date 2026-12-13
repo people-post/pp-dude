@@ -147,16 +147,21 @@ private:
   void OnLanMdnsPeerDiscovered(const mesh::LanMdnsDiscoveredPeer& peer);
   void NoteLanMdnsPeerId(const std::string& peer_id);
   void ConfigureMeshQueries();
+  /** A worker: start the mesh with the settings as they are, then attach messaging on the UI thread. */
+  void BringUpMesh();
+  /** UI: stop the mesh now and start it again on a worker (a change of the mesh's role, MB006). */
+  void RestartMesh();
   /** The directory cache's nodes with only the addresses worth dialling (DirectoryNodesForDial). */
   std::vector<mesh::MeshDirectoryNode> DirectoryNodes() const;
   void RegisterMeshDirectoryEndpoints();
-  void RegisterDhtBootstrapEndpoints();
 
   ProductMesh& mesh_;
   ProductStack& session_;
   Participants participants_;
   /** A bring-up is scheduled or done for this messaging stack (cleared when it goes). */
   std::atomic<bool> bringup_scheduled_{false};
+  /** A restart (RestartMesh) is queued and has not started the mesh yet. */
+  std::atomic<bool> restart_scheduled_{false};
   MeshStartGate mesh_gate_;
   /**
    * The PeerIds of our contacts (and those mesh reach noted) whose LAN announcements we take: refilled with the

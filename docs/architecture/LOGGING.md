@@ -105,9 +105,9 @@ Do **not** thread `Logger&` through every private leaf helper of a single Module
 
 ## Developer log vs shareable lines
 
-The developer log (`log()`, `getLogger`) is free text for whoever debugs this device: it may name ids, addresses and errors, and it **never leaves the device by itself**. In the test phase a user can send it to a contact (Settings → Advanced → Send run logs, after a confirm, through a pre-filter — [DIAGNOSTICS.md § Send run logs](../contracts/DIAGNOSTICS.md#send-run-logs-test-phase)), so it never holds a person's words: no message text, name, title, search, question, file name or pasted text — log its length (`query_len=`) instead. The sentinel tests (`RunLogSentinel*`) check the input paths.
+The developer log (`log()`, `getLogger`) is free text for whoever debugs this device: it may name ids, addresses and errors, and stays local. The app keeps the current launch and five previous launches, with no log-sharing controls, diagnostics export, crash-report upload or installed crash-dump handler ([CONFIGURATION.md § Log file](../ops/CONFIGURATION.md#log-file)). Never log a person's words: no message text, name, title, search, question, file name or pasted text — log its length (`query_len=`) instead. The sentinel tests (`RunLogSentinel*`) check the input paths.
 
-Anything that may leave it goes through a **shareable line** (`common/ShareableLine.h`), which cannot take free text — only literals, numbers, a fixed-list `Pick`, keyed-hash `Ref`s, call ids and error codes. Two channels write them, each to its own file at any root level ([CONFIGURATION.md § Log file](../ops/CONFIGURATION.md#log-file)):
+The shared **shareable line** primitive (`common/ShareableLine.h`) cannot take free text — only literals, numbers, a fixed-list `Pick`, keyed-hash `Ref`s, call ids and error codes. Its channels remain available to other consumers; the app does not install their file sinks:
 
 | Channel | Builder | For |
 |---------|---------|-----|

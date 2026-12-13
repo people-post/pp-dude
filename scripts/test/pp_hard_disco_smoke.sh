@@ -34,7 +34,7 @@ done
 [[ -n "${PROFILE}" ]] || pp_hard_die "missing --profile stale-addr|seed-only"
 
 if [[ ! -x "${PP_HARD_PROBE_DIR}/${PROBE_BIN_NAME}" ]]; then
-  pp_hard_die "probe missing (${PP_HARD_PROBE_DIR}/${PROBE_BIN_NAME}); cmake --build build --target pp-node-probe"
+  pp_hard_die "probe missing (${PP_HARD_PROBE_DIR}/${PROBE_BIN_NAME}); cmake --build build --target pp-node-standalone"
 fi
 
 pp_hard_ensure_up "${SKIP_UP}"

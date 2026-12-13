@@ -185,34 +185,40 @@ TEST_F(ProductMeshTest, AFailedStartIsKeptAsTheLastErrorAndTheNextStartClearsIt)
   EXPECT_EQ(mesh_.LastError(), "");
 }
 
-// nf / N014: what the relays admit, from the role, the reachability and our contacts.
+// nf / N014, MB005: what the relays admit, from the role and our contacts; the mesh applies the strangers rule against
+// its own reachability.
 TEST(ProductMeshAdmissionTest, AClientServesItsScopeOnlyAndAPhoneInACallRelaysForItsContactsOnTheLink) {
   const std::unordered_set<std::string> contacts{"QmFriend"};
-  const MeshAdmission client = ComputeMeshAdmission(mesh::ReachabilityStatus::Reachable, false, true, false, contacts);
+  const MeshAdmission client = ComputeMeshAdmission(false, true, false, contacts);
   EXPECT_EQ(client.circuit.serve_scope_mask, ProviderServeScopeMask(mesh::MeshReachabilityClass::Reachable, false));
-  EXPECT_FALSE(client.media_relay.prefer_contacts_only);
+  EXPECT_EQ(client.circuit.strangers, mesh::RelayStrangers::Never) << "a client's relays do not run";
   EXPECT_EQ(client.media_relay.contact_peer_ids, contacts);
 
-  const MeshAdmission phone = ComputeMeshAdmission(mesh::ReachabilityStatus::Unknown, false, true, true, contacts);
-  EXPECT_TRUE(phone.media_relay.prefer_contacts_only) << "a call on a phone: its contacts only";
+  const MeshAdmission phone = ComputeMeshAdmission(false, true, true, contacts);
+  EXPECT_EQ(phone.media_relay.strangers, mesh::RelayStrangers::Never) << "a call on a phone: its contacts only";
   EXPECT_EQ(phone.media_relay.serve_scope_mask, mesh::kRelayScopeLinkSiteSocial);
   EXPECT_EQ(phone.circuit.contact_peer_ids, contacts);
+
+  const MeshAdmission lonely_phone = ComputeMeshAdmission(false, true, true, {});
+  EXPECT_EQ(lonely_phone.media_relay.strangers, mesh::RelayStrangers::Never)
+      << "no contacts is no longer everyone: only the call's joiners (the mesh admits them)";
 }
 
-TEST(ProductMeshAdmissionTest, ANodeServesThePublicUnlessItPrefersItsContactsOrCannotBeReached) {
+TEST(ProductMeshAdmissionTest, ANodeServesStrangersUnlessUnreachableAndNeverWhenItPrefersItsContacts) {
+  const MeshAdmission open = ComputeMeshAdmission(true, true, false, {});
+  EXPECT_EQ(open.circuit.strangers, mesh::RelayStrangers::UnlessUnreachable) << "no contacts to prefer";
+  EXPECT_EQ(open.media_relay.strangers, mesh::RelayStrangers::UnlessUnreachable);
+  EXPECT_EQ(open.circuit.serve_scope_mask, ProviderServeScopeMask(mesh::MeshReachabilityClass::Reachable, true));
+
+  const MeshAdmission prefers = ComputeMeshAdmission(true, true, false, {"QmFriend"});
+  EXPECT_EQ(prefers.circuit.strangers, mesh::RelayStrangers::Never);
+  EXPECT_EQ(prefers.media_relay.strangers, mesh::RelayStrangers::Never);
+
+  const MeshAdmission shares = ComputeMeshAdmission(true, false, false, {"QmFriend"});
+  EXPECT_EQ(shares.circuit.strangers, mesh::RelayStrangers::UnlessUnreachable) << "contacts, not preferred";
+
   const auto public_bit = static_cast<mesh::RelayScopeMask>(mesh::RelayScope::Public);
-  const MeshAdmission open = ComputeMeshAdmission(mesh::ReachabilityStatus::Reachable, true, true, false, {});
-  EXPECT_NE(open.circuit.serve_scope_mask & public_bit, 0u) << "no contacts to prefer: strangers too";
-  EXPECT_FALSE(open.media_relay.prefer_contacts_only);
-
-  const MeshAdmission prefers =
-      ComputeMeshAdmission(mesh::ReachabilityStatus::Reachable, true, true, false, {"QmFriend"});
-  EXPECT_EQ(prefers.circuit.serve_scope_mask & public_bit, 0u);
-  EXPECT_TRUE(prefers.media_relay.prefer_contacts_only);
-
-  const MeshAdmission outbound = ComputeMeshAdmission(mesh::ReachabilityStatus::OutboundOnly, true, false, false, {});
-  EXPECT_EQ(outbound.circuit.serve_scope_mask & public_bit, 0u) << "an outbound-only Node limits strangers";
-  EXPECT_TRUE(outbound.media_relay.prefer_contacts_only);
+  EXPECT_EQ(open.circuit.serve_scope_mask & public_bit, 0u) << "the rule replaces the Public bit";
 }
 
 TEST(ProductMeshAdmissionTest, ANodeIsReachableByEveryoneAndAPhoneNeverIsANode) {

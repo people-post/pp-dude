@@ -43,7 +43,7 @@ const std::vector<SettingsPage>& SettingsPages() {
        "settings.advanced.title",
        3,
        {"network", "llm", "integrations", "security", "profile", nullptr},
-       Bit(SettingsPageAction::RefreshRunLogs) | Bit(SettingsPageAction::RefreshRelays),
+       Bit(SettingsPageAction::RefreshRelays),
        SettingsPageGate::Advanced},
       {"help", "settings_section_help", "settings.help.title", 3, {"about", "security", nullptr}, 0},
       {"tester",

@@ -40,6 +40,20 @@ public final class PpCallService extends Service {
     static native void nativeOnHangUp();
 
     /**
+     * Whether the service runs in the foreground, for the app's log (logcat is not in a shared log): the microphone
+     * works in the background only while it does (A9). `why`: what stopped or refused it; empty when it runs.
+     */
+    static native void nativeOnServiceState(boolean foreground, String why);
+
+    static void report(boolean foreground, String why) {
+        try {
+            nativeOnServiceState(foreground, why);
+        } catch (UnsatisfiedLinkError ignored) {
+            // The app's native side is gone: so is its call.
+        }
+    }
+
+    /**
      * Starts the service, or updates its notification (`title`: who with). False: the start was refused; true: asked
      * for — whether it runs in the foreground shows later (isForeground).
      */
@@ -51,6 +65,7 @@ public final class PpCallService extends Service {
         } catch (RuntimeException e) {
             // Android 12+: not while the app is in the background (a call that connected after the user left it).
             Log.w(TAG, "start refused: " + e);
+            report(false, "start refused: " + e.getClass().getSimpleName());
             return false;
         }
     }
@@ -80,11 +95,15 @@ public final class PpCallService extends Service {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(title),
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                             ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0);
+            if (!sForeground) {
+                report(true, "");
+            }
             sForeground = true;
         } catch (RuntimeException e) {
             // No microphone permission, or not allowed now: the call goes on as before (foreground only), and the
             // next resume tries again.
             Log.w(TAG, "foreground refused: " + e);
+            report(false, "foreground refused: " + e.getClass().getSimpleName());
             sForeground = false;
             stopSelf();
         }
@@ -94,6 +113,9 @@ public final class PpCallService extends Service {
 
     @Override
     public void onDestroy() {
+        if (sForeground) {
+            report(false, "stopped");
+        }
         sForeground = false;
         super.onDestroy();
     }

@@ -164,6 +164,19 @@ CallStagePlaceholder DecidePlaceholder(const CallMediaFacts& facts, const CallMe
 
 } // namespace
 
+std::string CallAudioUnmendedKey(const std::string& device) {
+  if (device.empty()) {
+    return {};
+  }
+  if (device == "focus") {
+    return "call.quality.hint.audio_focus_taken"; // another app kept the sound
+  }
+  if (device == "route") {
+    return "call.quality.hint.audio_route_wrong"; // not on the speaker chosen
+  }
+  return "call.quality.hint.audio_session_lost"; // the phone's call mode (or a word added later)
+}
+
 CallHintPrompt DecideCallHintPrompt(const CallHintPromptInput& in, const std::map<std::string, int64_t>& last_pill_ms) {
   CallHintPrompt prompt;
   if (in.group) {
@@ -172,6 +185,13 @@ CallHintPrompt DecideCallHintPrompt(const CallHintPromptInput& in, const std::ma
     // reconnect), the same at most once in 30 s.
     if (in.mic_not_open && !in.capture_lost && !in.steps_shown && !in.on_hold && !in.quiet) {
       const std::string key = kCallMicNotOpenKey; // B233: they hear nothing from here
+      if (const auto last = last_pill_ms.find(key);
+          last == last_pill_ms.end() || in.now_ms - last->second >= kHintPillEveryMs) {
+        prompt.pill_key = key;
+        prompt.pill_alarm = true;
+      }
+    } else if (!in.audio_unmended.empty() && !in.steps_shown && !in.on_hold && !in.quiet) {
+      const std::string key = CallAudioUnmendedKey(in.audio_unmended); // this phone's audio, not the path's
       if (const auto last = last_pill_ms.find(key);
           last == last_pill_ms.end() || in.now_ms - last->second >= kHintPillEveryMs) {
         prompt.pill_key = key;
@@ -204,6 +224,9 @@ CallHintPrompt DecideCallHintPrompt(const CallHintPromptInput& in, const std::ma
     alarm = true;
   } else if (in.mic_not_open) {
     key = kCallMicNotOpenKey; // B233: no capture device is open, so they hear silence: only a restart helps
+    alarm = true;
+  } else if (!in.audio_unmended.empty()) {
+    key = CallAudioUnmendedKey(in.audio_unmended); // the engine could not set this phone's audio for the call
     alarm = true;
   } else if (in.playout_stuck) {
     key = "call.quality.hint.cant_hear_peer"; // their packets arrive, nothing plays: only a new call helps (#605)
@@ -419,6 +442,7 @@ const CallMediaScreen& CallMediaFrame::Finish(const CallScreen& screen, const Ca
   hint.playout_stuck = facts.playout_stuck;
   hint.on_hold = held;
   hint.mic_not_open = health.mic_not_open;
+  hint.audio_unmended = facts.engine.reconcile_device;
   hint.now_ms = now;
   hint.ring_unanswered_long = view_.story.ring_unanswered_long;
   const CallHintPrompt prompt = DecideCallHintPrompt(hint, last_pill_ms_);

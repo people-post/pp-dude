@@ -955,12 +955,12 @@ TEST_F(SettingsRealViewTest, TheMyRelaysRowIsUnderServiceItsHelpMarkOnlyAsksAndI
   const std::string advanced = ExpandedView("settings_section_advanced");
   const size_t service = advanced.find("on_choose_backend()");
   const size_t relays_row = advanced.find("open_security_page('relays')");
-  const size_t run_logs = advanced.find("toggle_collect_run_logs()");
+  const size_t lan_discovery = advanced.find("toggle_lan_discovery()");
   ASSERT_NE(service, std::string::npos);
   ASSERT_NE(relays_row, std::string::npos);
-  ASSERT_NE(run_logs, std::string::npos);
+  ASSERT_NE(lan_discovery, std::string::npos);
   EXPECT_LT(service, relays_row) << "My relays comes after the Service row";
-  EXPECT_LT(relays_row, run_logs) << "and before the rows further down";
+  EXPECT_LT(relays_row, lan_discovery) << "and before the connection rows further down";
 
   AppRuntime::Initialize(); // the relay list is read on a worker
   std::atomic<int> reads{0};

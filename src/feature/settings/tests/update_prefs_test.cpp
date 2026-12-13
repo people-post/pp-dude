@@ -39,7 +39,7 @@ TEST_F(UpdatePrefsTest, AFreshDeviceHasNeverTappedLater) {
 TEST_F(UpdatePrefsTest, RoundTripsAndKeepsTheOtherSettings) {
   auto machine = UserPreferences::LoadMachine(dir_.string());
   ASSERT_TRUE(machine);
-  machine->collect_run_logs = true;
+  machine->show_tester_options = true;
   ASSERT_TRUE(UserPreferences::SaveMachine(dir_.string(), *machine));
   ASSERT_TRUE(UpdatePrefs::Write(dir_.string(), UpdateCardState{"1.2.0", 1, 1700000000000}));
   const UpdateCardState state = UpdatePrefs::Read(dir_.string());
@@ -48,15 +48,15 @@ TEST_F(UpdatePrefsTest, RoundTripsAndKeepsTheOtherSettings) {
   EXPECT_EQ(state.dismissed_ms, 1700000000000);
   auto back = UserPreferences::LoadMachine(dir_.string());
   ASSERT_TRUE(back);
-  EXPECT_TRUE(back->collect_run_logs);
+  EXPECT_TRUE(back->show_tester_options);
   EXPECT_EQ(back->schema_version, MachinePreferences::kSchemaVersion) << "no schema bump";
 }
 
 TEST_F(UpdatePrefsTest, AnOldFileWithoutTheKeysReadsAsBefore) {
   MachinePreferences prefs;
   MachinePrefsFromObject(
-      *TryParseObject(R"({"schema_version":1,"active_profile_id":"default","collect_run_logs":true})"), prefs);
-  EXPECT_TRUE(prefs.collect_run_logs);
+      *TryParseObject(R"({"schema_version":1,"active_profile_id":"default","show_tester_options":true})"), prefs);
+  EXPECT_TRUE(prefs.show_tester_options);
   EXPECT_EQ(prefs.update_card_version, "");
   EXPECT_EQ(prefs.update_card_dismissals, 0);
   EXPECT_EQ(prefs.update_card_dismissed_ms, 0);
@@ -73,10 +73,10 @@ TEST_F(UpdatePrefsTest, AFileWithTheKeysAndAnUnknownKeyStillReadsEveryOtherField
   // Runs the current reader over a file that also carries a key nobody knows: the other fields come out as written.
   // (A real older build is not run here; it reads known keys only and so drops these three at its next save.)
   MachinePreferences prefs;
-  MachinePrefsFromObject(*TryParseObject(R"({"schema_version":1,"active_profile_id":"qa","collect_crash_logs":true,
+  MachinePrefsFromObject(*TryParseObject(R"({"schema_version":1,"active_profile_id":"qa","show_tester_options":true,
       "update_card_version":"1.2.0","update_card_dismissals":1,"update_card_dismissed_ms":5,"a_future_key":{"x":1}})"),
                          prefs);
-  EXPECT_TRUE(prefs.collect_crash_logs);
+  EXPECT_TRUE(prefs.show_tester_options);
   EXPECT_EQ(prefs.schema_version, 1);
   EXPECT_EQ(prefs.update_card_dismissals, 1);
 }

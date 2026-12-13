@@ -282,7 +282,7 @@ The order: Amp v7.7; mesh v11.3 (the host methods, `MeshPort` by link and class,
 live paths, with `LiveLinkCoordinator`'s mechanics tests, ~40, and lab L5: a relayed call upgrading while media
 flows); comms (pins, its own mesh and Amp modules, a thin call layer on the live paths, `CallMediaPlane`,
 `ConversationsHub`, the status bar); pp-dude (pins, `hosting`, the role, `ProductMesh`, `SessionMesh`, the probe, the
-wiring tests, `NODE_METRICS.md`). The audio freeze is not a constraint here.
+wiring tests, `NODE_METRICS.md`). The audio freeze was not a constraint here (lifted 2026-12-12).
 
 ## Decided at step 9: the majors' order (Hongwei, 2026-12-09)
 

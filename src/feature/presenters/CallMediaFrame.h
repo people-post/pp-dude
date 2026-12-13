@@ -191,6 +191,11 @@ struct CallHintPromptInput {
   bool on_hold = false;
   /** B233: a wanted microphone has had no open device for a while (LivePathQuality::NoMic): hang up, restart PP. */
   bool mic_not_open = false;
+  /**
+   * This phone's audio the engine could not mend (MediaEngineHealth::reconcile_device, AR006): "session", "focus" or
+   * "route"; empty when none.
+   */
+  std::string audio_unmended;
   int64_t now_ms = 0;
   /** An outgoing 1:1 call has rung 30 s with no answer (CallStoryView::ring_unanswered_long). */
   bool ring_unanswered_long = false;
@@ -206,6 +211,11 @@ struct CallHintPrompt {
 
 /** B233: the pill's sentence for a wanted microphone that is not open (the status line says the short call.quality.no_mic). */
 inline constexpr const char* kCallMicNotOpenKey = "call.quality.hint.mic_not_open";
+/**
+ * The pill for a device the call's reconciliation could not mend (MediaEngineHealth::reconcile_device): what to do about
+ * this phone's audio. Empty for none.
+ */
+std::string CallAudioUnmendedKey(const std::string& device);
 
 /**
  * One-way audio (either way) this long after the steps went is said: the first packets of a call often take a moment,

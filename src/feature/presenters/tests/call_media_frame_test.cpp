@@ -1205,5 +1205,37 @@ TEST(CallMediaFrameTest, WhereTheHintDoesNotApplyTheMissingMicrophoneChangesNoth
   }
 }
 
+// AR006: a device the engine could not mend says what to do about this phone's audio, by its word; never on hold (the
+// OS has the audio by design), behind a lost or unopened mic (they say more), in a group call too.
+TEST(CallHintPromptTest, AnUnmendedDeviceRaisesItsPillByItsWord) {
+  EXPECT_EQ(CallAudioUnmendedKey(""), "");
+  EXPECT_EQ(CallAudioUnmendedKey("session"), "call.quality.hint.audio_session_lost");
+  EXPECT_EQ(CallAudioUnmendedKey("focus"), "call.quality.hint.audio_focus_taken");
+  EXPECT_EQ(CallAudioUnmendedKey("route"), "call.quality.hint.audio_route_wrong");
+  EXPECT_EQ(CallAudioUnmendedKey("a word added later"), "call.quality.hint.audio_session_lost");
+
+  for (const bool group : {false, true}) {
+    CallHintPromptInput in;
+    in.group = group;
+    in.now_ms = 500'000;
+    in.audio_unmended = "focus";
+    CallHintPrompt prompt = DecideCallHintPrompt(in, {});
+    EXPECT_EQ(prompt.pill_key, "call.quality.hint.audio_focus_taken") << "group=" << group;
+    EXPECT_TRUE(prompt.pill_alarm);
+    EXPECT_TRUE(DecideCallHintPrompt(in, {{prompt.pill_key, 490'000}}).pill_key.empty()) << "once in 30 s";
+
+    in.playout_stuck = true; // the phone's own audio is the likelier cause: it is said first
+    EXPECT_EQ(DecideCallHintPrompt(in, {}).pill_key, "call.quality.hint.audio_focus_taken");
+    in.mic_not_open = true;
+    EXPECT_EQ(DecideCallHintPrompt(in, {}).pill_key, kCallMicNotOpenKey) << "the mic says more";
+    in.mic_not_open = false;
+    in.on_hold = true;
+    EXPECT_TRUE(DecideCallHintPrompt(in, {}).pill_key.empty()) << "on hold the silence is by design";
+    in.on_hold = false;
+    in.quiet = true;
+    EXPECT_TRUE(DecideCallHintPrompt(in, {}).pill_key.empty()) << "a reconnecting page speaks for itself";
+  }
+}
+
 } // namespace
 } // namespace pbr
