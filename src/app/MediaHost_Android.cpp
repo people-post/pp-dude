@@ -281,16 +281,7 @@ void InstallMediaHost() {
   host.has_earpiece_route = []() { return ActivityCall().Bool("hasEarpieceRoute"); };
   host.retake_call_audio_focus = []() { return ActivityCall().Bool("retakeCallAudioFocus"); };
   host.read_device_vitals = []() { return ActivityCall().Vitals(); };
-  host.read_audio_state = []() -> std::optional<::pp::media::HostAudioState> {
-    ActivityCall call;
-    // Temporary, until comms' reconciliation wants MODE_NORMAL on a device without an earpiece (the call's mode there,
-    // setAudioSessionActive): read back, it would be mended and reported as lost all call long. Such a device answers
-    // "cannot tell" and mends on the OS's notices, as before.
-    if (call.Bool("hasEarpieceRoute") != std::optional<bool>(true)) {
-      return std::nullopt;
-    }
-    return call.AudioState();
-  };
+  host.read_audio_state = []() { return ActivityCall().AudioState(); };
   SetMediaHost(std::move(host));
   BindAudioFilePlayerNatives();
 }
