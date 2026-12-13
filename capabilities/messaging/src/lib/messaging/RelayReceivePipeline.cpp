@@ -14,6 +14,7 @@
 
 #include <cstdlib>
 #include <sstream>
+#include <string_view>
 
 #include "lib/delivery/ChatPayloadCodec.h"
 #include "lib/delivery/ReactionTypes.h"
@@ -337,7 +338,8 @@ Roe<void> RelayReceivePipeline::ApplyGroupChange(ThreadMessage& message, const s
     return member.error();
   }
   if (local_account.empty() || !*member) {
-    return {}; // not our group (any more)
+    LogRefused("group change", "not our group any more", change->group_id, actor_identity);
+    return {};
   }
   // From the signer's device, or a member handing it on: the change speaks for its signer only (checked below).
   if (actor_identity != change->signer) {
@@ -345,6 +347,8 @@ Roe<void> RelayReceivePipeline::ApplyGroupChange(ThreadMessage& message, const s
       return Error("group_change: handed on by someone outside the group");
     }
   }
+  // MC001 2: signed over a newer statement than ours, it shows this device is behind (whether or not it counts here).
+  NoteChangeBase(*change, actor_identity, outcome);
   const int64_t now_ms = util::NowUnixMs();
   auto received = group_roster_sync::ReceiveChange(group_roster_, *change, account_cards_, now_ms);
   if (!received) {
@@ -464,13 +468,34 @@ void RelayReceivePipeline::KeepBundleCards(ThreadMessage& message,
 }
 
 void RelayReceivePipeline::NoteCopyState(const std::string& group_id, const GroupCopyState& theirs,
-                                         const std::string& sender, RelayReceiveOutcome& outcome) {
+                                         const std::string& sender, RelayReceiveOutcome& outcome) const {
   const GroupCopyState ours = group_roster_sync::CopyState(group_roster_, group_id);
-  if (!group_roster_sync::NeedsCatchUp(ours, theirs) || !catch_up_limiter_.Allow(group_id, util::NowUnixMs())) {
+  if (group_roster_sync::NeedsCatchUp(ours, theirs)) {
+    CatchUpFrom(group_id, sender, "group copy", theirs.statement_epoch, ours.statement_epoch, outcome);
+  }
+}
+
+void RelayReceivePipeline::LogRefused(const char* what, const char* why, const std::string& group_id,
+                                      const std::string& from) const {
+  log().info << what << " refused (" << why << ") group_id=" << group_id << " from=" << from;
+}
+
+void RelayReceivePipeline::NoteChangeBase(const GroupChange& change, const std::string& sender,
+                                          RelayReceiveOutcome* outcome) const {
+  const GroupCopyState ours = group_roster_sync::CopyState(group_roster_, change.group_id);
+  if (outcome && change.base_epoch > ours.statement_epoch) {
+    CatchUpFrom(change.group_id, sender, "group change", change.base_epoch, ours.statement_epoch, *outcome);
+  }
+}
+
+void RelayReceivePipeline::CatchUpFrom(const std::string& group_id, const std::string& sender, const char* what,
+                                       const uint64_t their_epoch, const uint64_t our_epoch,
+                                       RelayReceiveOutcome& outcome) const {
+  if (!catch_up_limiter_.Allow(group_id, util::NowUnixMs())) {
     return;
   }
-  log().info << "group copy from " << sender << " holds a newer roster (statement " << theirs.statement_epoch
-             << ", ours " << ours.statement_epoch << ") group_id=" << group_id;
+  log().info << what << " from " << sender << " holds a newer roster (statement " << their_epoch << ", ours "
+             << our_epoch << ") group_id=" << group_id;
   outcome.catch_up_group_id = group_id;
   outcome.catch_up_ask = sender;
 }
@@ -516,7 +541,8 @@ Roe<void> RelayReceivePipeline::ApplyGroupSettingChanged(const ThreadMessage& me
   }
   auto member = group_roster_.IsMember(group_id, local_account);
   if (!member || !*member) {
-    return {}; // not our group (any more)
+    LogRefused("group setting", "not our group any more", group_id, actor_identity);
+    return {};
   }
   auto detail = group_roster_sync_codec::DetailOf(message);
   auto statement = detail ? group_roster_sync_codec::StatementIn(*detail) : std::nullopt;
@@ -532,7 +558,8 @@ Roe<void> RelayReceivePipeline::ApplyGroupSettingChanged(const ThreadMessage& me
     return kept.error();
   }
   if (!*kept) {
-    return {}; // an older roster than ours: nothing changes, no line
+    LogRefused("group setting", "an older roster than ours", group_id, actor_identity); // nothing changes, no chat line
+    return {};
   }
   FinishView(group_id, applied, local_account, nullptr);
   auto thread = store_.FindGroupThread(group_id);
@@ -560,15 +587,22 @@ Roe<void> RelayReceivePipeline::ApplyRosterStatement(const ThreadMessage& messag
     return statement.error();
   }
   auto member = group_roster_.IsMember(statement->group_id, local_account);
-  if (!member || !*member || statement->owner_identity != actor_identity) {
-    return {}; // not our group, or not sent by the owner it names
+  if (!member || !*member) {
+    LogRefused("roster statement", "not our group", statement->group_id, actor_identity);
+    return {};
+  }
+  if (statement->owner_identity != actor_identity) {
+    LogRefused("roster statement", "not sent by the owner it names", statement->group_id, actor_identity);
+    return {};
   }
   group_roster_sync::GroupViewApplied applied;
-  if (auto kept =
-          group_roster_sync::KeepAndCatchUp(group_roster_, *statement, account_cards_, util::NowUnixMs(), &applied);
-      !kept) {
+  auto kept = group_roster_sync::KeepAndCatchUp(group_roster_, *statement, account_cards_, util::NowUnixMs(), &applied);
+  if (!kept) {
     log().warning << "Roster statement not kept group_id=" << statement->group_id << ": " << kept.error().message;
     return {};
+  }
+  if (!*kept) {
+    LogRefused("roster statement", "an older roster than ours", statement->group_id, actor_identity);
   }
   FinishView(statement->group_id, applied, local_account, outcome);
   return {};
@@ -770,13 +804,16 @@ Roe<void> RelayReceivePipeline::ApplyInboundMembershipMessage(ThreadMessage& mes
     }
   } bump_on_exit{kind.has_value()};
 
-  auto ignore_if_not_member = [this, &local_account](const std::string& group_id) -> Roe<bool> {
+  auto ignore_if_not_member = [this, &local_account, &kind, &actor_identity](const std::string& group_id) -> Roe<bool> {
     if (local_account.empty() || group_id.empty()) {
       return false;
     }
     auto is_member = group_roster_.IsMember(group_id, local_account);
     if (!is_member) {
       return is_member.error();
+    }
+    if (!*is_member) {
+      LogRefused(GroupMembershipControlTypeToWire(*kind).c_str(), "not our group any more", group_id, actor_identity);
     }
     return !*is_member; // true => ignore
   };
@@ -2397,20 +2434,26 @@ RelayReceiveOutcome RelayReceivePipeline::ProcessGroupEnvelope(const RelayEnvelo
     return outcome;
   }
   // The same envelope bounds as the direct path: known version, bounded size.
+  // MC001 6: each refusal below says why (those with a receive failure are logged where it is surfaced).
+  const auto refuse = [&](const std::string_view why) {
+    log().info << "group copy refused (" << why << ") from=" << envelope.sender_contact_id
+               << " message_id=" << envelope.message_id;
+    outcome.decision = IngestDecision::HardReject;
+  };
   if (envelope.envelope_version != kRelayEnvelopeVersion ||
       DumpJson(RelayEnvelopeToJson(envelope)).size() > kMaxRelayEnvelopeBytes) {
-    outcome.decision = IngestDecision::HardReject;
+    refuse("unknown envelope version, or too large");
     return outcome;
   }
   // The copy names its group only inside its ciphertext (G018 item 7). Unread, it is refused from a blocked
   // sender, or one in no group with us; once read, the group it names must be one of those (below).
   if (SenderBlocked(envelope.sender_contact_id)) {
-    outcome.decision = IngestDecision::HardReject;
+    refuse("sender blocked");
     return outcome;
   }
   const std::vector<std::string> shared = GroupsSharedWith(envelope.sender_contact_id, local_account_id);
   if (shared.empty()) {
-    outcome.decision = IngestDecision::HardReject;
+    refuse("sender in no group with us");
     return outcome;
   }
   // Another device's copy in the shared mailbox (M013); our own account's siblings do not write yet (M021 d3).
@@ -2474,7 +2517,7 @@ RelayReceiveOutcome RelayReceivePipeline::ProcessGroupEnvelope(const RelayEnvelo
   // Right after reading it: both ends must be on this device's roster for the group it names — us (after leave /
   // dismiss / removal peers may still fan out), and the sender (a member, not blocked: checked above).
   if (std::find(shared.begin(), shared.end(), group_id) == shared.end()) {
-    outcome.decision = IngestDecision::HardReject;
+    refuse("the group it names is not one we share, group_id=" + group_id);
     return outcome;
   }
   ThreadMessage message;
@@ -2514,7 +2557,7 @@ RelayReceiveOutcome RelayReceivePipeline::ProcessGroupEnvelope(const RelayEnvelo
   }
   if (!*thread) {
     // Expected: dismissed/deleted locally while older group envelopes remain on relay/peers.
-    outcome.decision = IngestDecision::HardReject;
+    refuse("no chat for its group here (dismissed or deleted), group_id=" + group_id);
     return outcome;
   }
   const std::string resolved_thread_id = (**thread).id;

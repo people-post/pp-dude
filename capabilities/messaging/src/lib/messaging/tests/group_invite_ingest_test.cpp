@@ -18,6 +18,7 @@
 #include "lib/messaging/GroupLinkJoin.h"
 #include "lib/messaging/RelayReceivePipeline.h"
 #include "lib/messaging/tests/GroupChangeTestKit.h"
+#include "lib/messaging/tests/LogLines.h"
 #include "lib/messaging/tests/TestAccount.h"
 #include "lib/messaging/tests/TestRosterSigner.h"
 #include "lib/messaging/GroupRosterSync.h"
@@ -1715,6 +1716,44 @@ TEST_F(GroupChangeIngestTest, OnlyTheGroupsMembersHandChangesOn) {
       bob.Id());
   EXPECT_TRUE(outcome.receive_failure) << "Mallory is not in the group";
   EXPECT_TRUE(outsider.roster.IsMember(test::kGroupId, dave.Id()).value());
+}
+
+// MC001 6: a membership event for a group we are no longer in is ignored, and its line says why.
+TEST_F(GroupChangeIngestTest, AnEventForAGroupWeLeftIsIgnoredWithItsReason) {
+  ASSERT_TRUE(bob_.roster.RemoveMember(test::kGroupId, bob.Id()));
+  test::LogLines& lines = test::LogLines::Start();
+  EXPECT_FALSE(Receive(Carded(carol.Rename("Hike", 1), carol)).receive_failure);
+  EXPECT_TRUE(lines.Has("group change refused (not our group any more) group_id=" + std::string(test::kGroupId)));
+
+  const auto renamed = GroupMembershipCodec::EncodeGroupRenamed(test::kGroupId, "Hike", 5, 1);
+  ASSERT_TRUE(renamed);
+  const RelayReceiveOutcome outcome = bob_.pipeline.ProcessEnvelope(
+      bob_.MakeSystemEnvelope("group_renamed", *renamed, "Group renamed", ++seq_), bob_.local_account);
+  EXPECT_FALSE(outcome.receive_failure);
+  EXPECT_TRUE(lines.Has("group_renamed refused (not our group any more) group_id=" + std::string(test::kGroupId)));
+  EXPECT_TRUE(Lines(GroupMembershipControlType::GroupRenamed).empty());
+  EXPECT_EQ(group_thread_.title, bob_.store.GetThread(group_thread_.id).value().value().title) << "not renamed";
+}
+
+// MC001 2: a change signed over a newer statement than the one held shows this device is behind: it asks the DM's
+// sender for a catch-up, as a newer copy state does (same request, same limiter). One over the statement held asks
+// nothing.
+TEST_F(GroupChangeIngestTest, AChangeOverANewerStatementAsksForACatchUp) {
+  const RelayReceiveOutcome current = Receive(Carded(carol.Rename("Hike", 1), carol)); // over epoch 5, the one held
+  EXPECT_FALSE(current.receive_failure);
+  EXPECT_FALSE(current.catch_up_group_id);
+
+  GroupChange ahead = carol.Draft(GroupChangeKind::Rename);
+  ahead.base_epoch = 6;
+  ahead.title = "Hike";
+  ahead.title_version = 2;
+  const RelayReceiveOutcome newer = Receive(Carded(carol.Signed(ahead), carol));
+  EXPECT_FALSE(newer.receive_failure);
+  EXPECT_EQ(newer.catch_up_group_id, std::optional<std::string>(test::kGroupId));
+  EXPECT_EQ(newer.catch_up_ask, alice.Id()) << "the device that handed it on holds the newer statement";
+
+  ahead.title_version = 3;
+  EXPECT_FALSE(Receive(Carded(carol.Signed(ahead), carol)).catch_up_group_id) << "a burst asks once";
 }
 
 // The owner's device folds what arrives (debounced by the app): the outcome asks for it.
