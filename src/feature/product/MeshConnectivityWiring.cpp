@@ -4,6 +4,7 @@
 
 #include "core/people/MeshHopPolicy.h"
 #include "core/types/MeshConfig.h"
+#include "mesh/host/MeshBootstrap.h"
 #include "common/runtime/AppRuntime.h"
 
 #include <algorithm>
@@ -88,6 +89,24 @@ std::vector<std::string> ParkableLastGoodRelays(const MeshConnectivityWiringInpu
   return last_good;
 }
 
+/**
+ * The seeds' addresses by the mesh's rule (pp-specs mesh-node-boundary MB001, EffectiveMeshSeeds): the directory's
+ * nodes, then the configured seeds, one per PeerId; with `trusted_only`, only those a host that relays through trusted
+ * relays alone may use (the configured ones). From the inputs, not the running host: the policy follows the settings
+ * and the directory as they are now.
+ */
+std::vector<std::string> SeedAddresses(const MeshConfig& mesh_cfg,
+                                       const std::vector<mesh::MeshDirectoryNode>& directory_nodes,
+                                       const bool trusted_only) {
+  std::vector<std::string> out;
+  for (const mesh::MeshSeed& seed : mesh::EffectiveMeshSeeds(mesh_cfg.bootstrap_peers, directory_nodes)) {
+    if (!seed.multiaddr.empty() && (!trusted_only || seed.trusted_relay)) {
+      out.push_back(seed.multiaddr);
+    }
+  }
+  return out;
+}
+
 } // namespace
 
 mesh::MeshConnectivityDeps MakeMeshConnectivityDeps(const MeshConnectivityWiringInputs& in) {
@@ -125,14 +144,14 @@ mesh::MeshHopPolicy ComputeMeshHopPolicy(const MeshConnectivityWiringInputs& in)
     }
   };
 
-  std::vector<mesh::MeshHopCandidate> rendezvous =
-      BuildCircuitHopList(contacts, directory_nodes, dht_nodes, EffectiveBootstrapPeers(mesh_cfg, directory_nodes),
-                          mesh_cfg.prefer_contacts_for_routing, include_seeds);
+  std::vector<mesh::MeshHopCandidate> rendezvous = BuildCircuitHopList(
+      contacts, directory_nodes, dht_nodes, SeedAddresses(mesh_cfg, directory_nodes, /*trusted_only=*/false),
+      mesh_cfg.prefer_contacts_for_routing, include_seeds);
   rendezvous = KeepCircuitRelays(std::move(rendezvous), directory_nodes, dht_nodes, mesh_cfg.bootstrap_peers);
   // Trusted relays only: the configured org seeds, not the directory's volunteers merged into them.
   // Seeds known unreachable are no park target either: Accept would wait out the park for nothing.
-  std::vector<mesh::MeshHopCandidate> seeds = CollectSeedHopCandidates(
-      mesh_cfg.trusted_relays_only ? mesh_cfg.bootstrap_peers : EffectiveBootstrapPeers(mesh_cfg, directory_nodes));
+  std::vector<mesh::MeshHopCandidate> seeds =
+      CollectSeedHopCandidates(SeedAddresses(mesh_cfg, directory_nodes, /*trusted_only=*/mesh_cfg.trusted_relays_only));
   if (!include_seeds) {
     const std::vector<std::string> org = PeerIds(CollectSeedHopCandidates(mesh_cfg.bootstrap_peers));
     std::erase_if(seeds, [&org](const mesh::MeshHopCandidate& hop) {

@@ -43,8 +43,18 @@ std::string AmpDirectoryPeerKeyFromBaseUrl(const std::string& base_url) {
   return base_url;
 }
 
-/** The directory's query peers: the Amp providers the config names, then the seeds; deduped. */
-std::vector<std::string> DirectoryQueryKeys(const DirectoryConfig& directory, const MeshConfig& mesh_cfg) {
+/**
+ * The role a host serving `services` starts with (mesh v12: said, never inferred): a host that serves others is a
+ * ServingNode — the mesh's Start refuses a Phone or Desktop that serves — and a device the one it is.
+ */
+mesh::MeshRole MeshRoleServing(const mesh::MeshServing& services, const bool mobile) {
+  return ServesOthers(services) ? mesh::MeshRole::ServingNode
+         : mobile               ? mesh::MeshRole::Phone
+                                : mesh::MeshRole::Desktop;
+}
+
+/** The config's Amp directory providers' PeerIds (an HTTP one is not asked over the mesh); each once. */
+std::vector<std::string> AmpDirectoryProviderKeys(const DirectoryConfig& directory) {
   std::vector<std::string> keys;
   std::unordered_set<std::string> seen;
   DirectoryConfig dir_cfg = directory;
@@ -59,79 +69,33 @@ std::vector<std::string> DirectoryQueryKeys(const DirectoryConfig& directory, co
       keys.push_back(key);
     }
   }
-  for (const std::string& key : ::pp::node::CollectNodeQueryPeerKeys(mesh_cfg.bootstrap_peers, {})) {
-    if (!key.empty() && seen.insert(key).second) {
-      keys.push_back(key);
-    }
-  }
   return keys;
-}
-
-/** A directory row as the twin lists it (a node it knows of). */
-mesh::MeshNodeHit NodeHitFromDirectoryRow(const mesh::MeshDirectoryNode& row) {
-  mesh::MeshNodeHit hit;
-  hit.account_id = row.account_id;
-  if (!row.nickname.empty()) {
-    hit.nickname = row.nickname;
-  }
-  hit.entity_kind = row.entity_kind.empty() ? "mesh_node" : row.entity_kind;
-  hit.seq = row.seq;
-  hit.expires_at = row.expires_at;
-  hit.capabilities.circuit_relay = row.circuit_relay;
-  hit.capabilities.media_relay = row.media_relay;
-  hit.capabilities.dht = row.dht;
-  hit.capabilities.ledger_gateway = row.ledger_gateway;
-  hit.amp_wire = row.amp_wire;
-  hit.node_version = row.node_version;
-  hit.features = row.features;
-  mesh::DirectoryEndpoint ep;
-  ep.peer_id = row.peer_id;
-  ep.multiaddrs = row.multiaddrs;
-  hit.endpoints.push_back(std::move(ep));
-  return hit;
 }
 
 } // namespace
 
-MeshAdmission ComputeMeshAdmission(const mesh::ReachabilityStatus reachability, const bool node,
-                                   const bool prefer_contacts, const bool mobile_ephemeral,
+MeshAdmission ComputeMeshAdmission(const bool node, const bool prefer_contacts, const bool mobile_ephemeral,
                                    const std::unordered_set<std::string>& contact_peer_ids) {
-  mesh::MeshReachabilityClass reach_class = mesh::MeshReachabilityClass::Unknown;
-  switch (reachability) {
-    case mesh::ReachabilityStatus::Reachable:
-      reach_class = mesh::MeshReachabilityClass::Reachable;
-      break;
-    case mesh::ReachabilityStatus::OutboundOnly:
-      reach_class = mesh::MeshReachabilityClass::OutboundOnly;
-      break;
-    case mesh::ReachabilityStatus::Blocked:
-      reach_class = mesh::MeshReachabilityClass::Blocked;
-      break;
-    case mesh::ReachabilityStatus::Unknown:
-    case mesh::ReachabilityStatus::Checking:
-    default:
-      reach_class = mesh::MeshReachabilityClass::Unknown;
-      break;
-  }
-
-  mesh::RelayScopeMask serve_mask = ProviderServeScopeMask(reach_class, node);
-  const bool force_limit_strangers = node && (reach_class == mesh::MeshReachabilityClass::OutboundOnly ||
-                                              reach_class == mesh::MeshReachabilityClass::Blocked);
-  const bool limit_strangers = (prefer_contacts && node && !contact_peer_ids.empty()) || force_limit_strangers;
-  if (!limit_strangers && node) {
-    serve_mask |= static_cast<mesh::RelayScopeMask>(mesh::RelayScope::Public);
-  }
+  // Whom the relays serve beyond our contacts, as a rule the mesh evaluates against its own reachability at each
+  // admission (pp-specs mesh-node-boundary MB005): a Node serves strangers unless it is unreachable from outside, or
+  // never when it prefers its contacts and has some. A client's relays do not run.
+  const mesh::RelayStrangers strangers = !node || (prefer_contacts && !contact_peer_ids.empty())
+                                             ? mesh::RelayStrangers::Never
+                                             : mesh::RelayStrangers::UnlessUnreachable;
+  // The scope a provider serves does not depend on its reachability (only the strangers rule does).
+  const mesh::RelayScopeMask serve_mask = ProviderServeScopeMask(mesh::MeshReachabilityClass::Unknown, node);
 
   MeshAdmission admission;
   admission.circuit.serve_scope_mask = serve_mask;
   admission.circuit.contact_peer_ids = contact_peer_ids;
-  // A017: Amp listen is always on; treat mobile in-call as link-scope hosting.
+  admission.circuit.strangers = strangers;
+  // A017: Amp listen is always on; a phone in a call relays media for its contacts (and its call's joiners) on the link.
   if (mobile_ephemeral) {
-    admission.media_relay.prefer_contacts_only = true;
     admission.media_relay.serve_scope_mask = mesh::kRelayScopeLinkSiteSocial;
+    admission.media_relay.strangers = mesh::RelayStrangers::Never;
   } else {
-    admission.media_relay.prefer_contacts_only = limit_strangers;
     admission.media_relay.serve_scope_mask = serve_mask;
+    admission.media_relay.strangers = strangers;
   }
   admission.media_relay.contact_peer_ids = contact_peer_ids;
   return admission;
@@ -187,11 +151,8 @@ Roe<mesh::MeshHost*> ProductMesh::Start(StartRequest request) {
   // What the node role serves (`services`) and the operator's limits (`mesh.limits`, the overrides of the role's preset):
   // the limits on every role's path, the services only on a node's.
   ::pp::node::ApplyNodeHosting(mesh_cfg, request.mesh, node);
-  // The role sets the link table and Amp's budgets (pp-cpp-mesh's presets), said, never inferred (mesh v12): a host that
-  // serves others is a ServingNode — the mesh's Start refuses a Phone or Desktop that serves — and a device the one it is.
-  mesh_cfg.role = ServesOthers(mesh_cfg.services) ? mesh::MeshRole::ServingNode
-                  : request.mobile                ? mesh::MeshRole::Phone
-                                                  : mesh::MeshRole::Desktop;
+  // The role sets the link table and Amp's budgets (pp-cpp-mesh's presets) and which servers the mesh builds.
+  mesh_cfg.role = MeshRoleServing(mesh_cfg.services, request.mobile);
   // Skip the blocking UPnP / seed probe when the app is already quitting.
   mesh_cfg.start_reachability_probe = node && !request.stopping;
   if (node) {
@@ -206,12 +167,13 @@ Roe<mesh::MeshHost*> ProductMesh::Start(StartRequest request) {
 
   mesh_ = std::make_unique<mesh::MeshHost>(AppRuntimeMeshExecutors(), MetricsRegistry::Global());
   mesh_->SetStopping(request.stopping);
-  mesh_->SetAppProtocols(ProductMeshProtocols()); // advertised from the first advertisement on
+  app_protocols_ = mesh_->AdvertiseProtocols(ProductMeshProtocols()); // advertised from the first advertisement on
   mesh_->SetAddressDisclosure(&address_disclosure_);
   // A report line (the mesh's io lane): what the mesh found of its UDP socket.
   mesh_->SetOnUdpSocketCheck([this](const mesh::UdpSocketCheck& check) { ReportUdpSocketCheck(log(), check); });
   if (auto started = mesh_->Start(mesh_cfg); !started) {
     const std::string reason = mesh_->LastError().empty() ? started.error().message : mesh_->LastError();
+    app_protocols_.Release();
     mesh_.reset();
     last_error_ = reason;
     return Error(reason);
@@ -220,6 +182,7 @@ Roe<mesh::MeshHost*> ProductMesh::Start(StartRequest request) {
     std::lock_guard lock(budget_mu_);
     budget_guest_ = mesh_->AmpGuest();
   }
+  running_role_.store(static_cast<int>(mesh_cfg.role), std::memory_order_release);
   return mesh_.get();
 }
 
@@ -252,8 +215,7 @@ void ProductMesh::PublishAddressDisclosure(mesh::AddressDisclosurePolicy policy)
 
 void ProductMesh::ApplyAdmission(const std::unordered_set<std::string>& contact_peer_ids, const bool prefer_contacts,
                                  const bool node, const bool mobile_ephemeral) {
-  MeshAdmission admission =
-      ComputeMeshAdmission(Reachability().status, node, prefer_contacts, mobile_ephemeral, contact_peer_ids);
+  MeshAdmission admission = ComputeMeshAdmission(node, prefer_contacts, mobile_ephemeral, contact_peer_ids);
   if (mesh_) {
     // Each answers false while its relay does not run (a client): nothing to admit to.
     (void)mesh_->SetCircuitRelayAdmission(std::move(admission.circuit));
@@ -400,50 +362,34 @@ void ProductMesh::ConfigureQueries(const QueryInputs& inputs) {
     return;
   }
   const bool node = ResolveMeshRole(inputs.mesh) == MeshRole::Node;
+  // The mesh registers the directory's nodes, puts them first among its seeds and query peers, and a node serves them
+  // after its own row (pp-specs mesh-node-boundary MB001, MB002). The config's Amp providers are asked before them.
+  mesh_->SetDirectoryRows(inputs.directory_nodes ? inputs.directory_nodes() : std::vector<mesh::MeshDirectoryNode>{});
+  directory_providers_ =
+      mesh_->AddQueryPeers(AmpDirectoryProviderKeys(inputs.directory), mesh::MeshQueryPeerRank::BeforeDerived);
   ConfigureDht(inputs, node);
   ConfigureDirectory(inputs, node);
 }
 
 void ProductMesh::ConfigureDht(const QueryInputs& inputs, const bool node_role) {
-  MeshConfig mesh_cfg = inputs.mesh;
-  NormalizeMeshConfig(mesh_cfg);
-  const std::vector<mesh::MeshDirectoryNode> directory_nodes =
-      inputs.directory_nodes ? inputs.directory_nodes() : std::vector<mesh::MeshDirectoryNode>{};
-  // The DHT's liveness is the reach record's (pp-cpp-mesh docs/DHT.md D5).
-  ::pp::node::ConfigureNodeAmpDht(*mesh_, *inputs.identity, inputs.mesh, node_role,
-                                  ::pp::node::CollectNodeQueryPeerKeys(mesh_cfg.bootstrap_peers, directory_nodes),
-                                  inputs.reach_held_down);
+  // The DHT's liveness is the reach record's (pp-cpp-mesh docs/DHT.md D5); its query peers are the mesh's.
+  ::pp::node::ConfigureNodeAmpDht(*mesh_, *inputs.identity, inputs.mesh, node_role, {}, inputs.reach_held_down);
 }
 
 void ProductMesh::ConfigureDirectory(const QueryInputs& inputs, const bool node_role) {
-  MeshConfig mesh_cfg = inputs.mesh;
-  NormalizeMeshConfig(mesh_cfg);
   // A refresh asks a couple of providers that are up or answered lately — not every one, and not
   // one the mesh found gone (pp-cpp-mesh docs/PEER_REACH.md, § 5).
-  ::pp::node::ConfigureNodeAmpDirectory(*mesh_, node_role, DirectoryQueryKeys(inputs.directory, mesh_cfg),
-                                        inputs.choose_directory_peers);
+  ::pp::node::ConfigureNodeAmpDirectory(*mesh_, node_role, {}, inputs.choose_directory_peers);
   if (!node_role) {
     return;
   }
+  MeshConfig mesh_cfg = inputs.mesh;
+  NormalizeMeshConfig(mesh_cfg);
   // A node tells its peers what it runs (N032); a client keeps its version to itself.
   mesh_->SetAdvertisedNodeInfo(AppVersionString(), {});
-  // The twin lists this node, then the nodes the directory knows.
-  const bool provided = mesh_->SetDirectoryNodesProvider(
-      [mesh = mesh_.get(), identity = inputs.identity, directory_nodes = inputs.directory_nodes, mesh_cfg]() {
-        std::vector<mesh::MeshNodeHit> nodes;
-        nodes.push_back(::pp::node::BuildLocalMeshNodeHit(*identity, *mesh, mesh_cfg, AppVersionString()));
-        if (directory_nodes) {
-          for (const mesh::MeshDirectoryNode& row : directory_nodes()) {
-            if (!row.peer_id.empty()) {
-              nodes.push_back(NodeHitFromDirectoryRow(row));
-            }
-          }
-        }
-        return nodes;
-      });
-  if (!provided) {
-    log().warning << "the directory twin is not running: this node lists no nodes";
-  }
+  // The twin lists this node (its addresses current at each request), then the nodes the directory knows.
+  mesh_->SetOwnDirectoryRow(::pp::node::LocalMeshOwnRow(*inputs.identity, mesh_cfg, AppVersionString()),
+                            /*serve_known_rows=*/true);
 }
 
 void ProductMesh::ApplyServing(const MeshConfig& config) {
@@ -467,7 +413,23 @@ void ProductMesh::Release() {
     std::lock_guard lock(budget_mu_); // a budget read in progress finishes before the mesh goes
     budget_guest_.reset();
   }
+  app_protocols_.Release();
+  directory_providers_.Release();
+  running_role_.store(-1, std::memory_order_release);
   mesh_.reset();
+}
+
+mesh::MeshRole ProductMesh::StartRole(const MeshConfig& mesh, const bool mobile) {
+  MeshConfig normalized = mesh;
+  NormalizeMeshConfig(normalized);
+  mesh::MeshHostConfig host_cfg;
+  ::pp::node::ApplyNodeHosting(host_cfg, mesh, ResolveMeshRole(normalized) == MeshRole::Node); // as Start does
+  return MeshRoleServing(host_cfg.services, mobile);
+}
+
+std::optional<mesh::MeshRole> ProductMesh::RunningRole() const {
+  const int role = running_role_.load(std::memory_order_acquire);
+  return role < 0 ? std::nullopt : std::optional<mesh::MeshRole>(static_cast<mesh::MeshRole>(role));
 }
 
 pp::amp::TrafficBudget ProductMesh::TransferBudget(const pp::amp::TrafficClass cls) const {

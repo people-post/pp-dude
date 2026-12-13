@@ -177,6 +177,8 @@ private:
   /** Who may learn this probe's address, as in the product hub (projects/privacy T1); outlives host_. */
   mesh::AddressDisclosureGate address_disclosure_;
   std::unique_ptr<mesh::MeshHost> host_;
+  /** The app's protocols, advertised while the host runs (MeshHost::AdvertiseProtocols, MB003). */
+  mesh::MeshRegistration app_protocols_;
   std::filesystem::path data_dir_;
   std::unique_ptr<SqliteThreadStore> store_;
   std::unique_ptr<ContactsStore> contacts_;
