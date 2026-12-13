@@ -523,6 +523,99 @@ jobs:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.ccache-restore.outputs.cache-primary-key }}
 
+  # The whole test suite under ASan + UBSan (Linux, Clang, -DPP_SANITIZE): memory and undefined-behaviour bugs a
+  # Release build hides until a platform's allocator trips on them (2026-12-13: a Windows-only TearDown crash was shell
+  # listeners outliving their owner, #1023; the same run found pp-cpp-ui's scrollbar teardown use-after-free, v0.9.3).
+  # Its own ccache (sanitized objects differ from Release ones).
+  sanitizers:
+    needs: changes
+    if: >-
+      !cancelled() && needs.changes.result == 'success' &&
+      (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CCACHE_COMPRESSLEVEL: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ccache clang libx11-dev libxext-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev libxfixes-dev libxrender-dev libxss-dev libgl-dev libdbus-1-dev libssl-dev libpulse-dev libasound2-dev
+
+      - name: ccache directory and key
+        run: |
+          mkdir -p .cache/ccache
+          echo "CCACHE_DIR=${{ github.workspace }}/.cache/ccache" >> "$GITHUB_ENV"
+          echo "PP_RUNNER_IMAGE=${ImageOS:-self-hosted}-${ImageVersion:-none}" >> "$GITHUB_ENV"
+
+      - name: Restore ccache
+        id: ccache-restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: Linux-sanitizers-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake', '.github/workflows/build.yml') }}-${{ github.sha }}
+          restore-keys: |
+            Linux-sanitizers-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake', '.github/workflows/build.yml') }}-
+            Linux-sanitizers-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-
+
+      - name: ccache stats (pre-build)
+        run: |
+          ccache --zero-stats || true
+          echo "PP_CCACHE_SINCE=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: |
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DPP_SANITIZE=address,undefined -DPP_COMPILER_CACHE=ON
+
+      - name: Build
+        run: cmake --build build -j "$(cmake -P cmake/HostCores.cmake)"
+
+      - name: Test
+        env:
+          # Leaks too (LeakSanitizer, on by default on Linux); what is not reported is listed in the file.
+          ASAN_OPTIONS: detect_leaks=1
+          LSAN_OPTIONS: suppressions=${{ github.workspace }}/cmake/lsan-suppressions.txt
+          UBSAN_OPTIONS: print_stacktrace=1
+          # As the build job: a PR to main skips the tests of the capability folders it does not touch (CR022).
+          PP_IS_PR: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+          PP_CHANGED_FILTERS: ${{ needs.changes.outputs.changes }}
+        run: |
+          skip=()
+          if [ "$PP_IS_PR" = true ]; then
+            for capability in base product people net content social delivery pricing conversation account media live messaging calls broadcast node relay ledger; do
+              case "$PP_CHANGED_FILTERS" in
+                *"\"$capability\""*) ;;
+                *) skip+=("$capability") ;;
+              esac
+            done
+          fi
+          if [ ${#skip[@]} -gt 0 ]; then
+            echo "Unchanged capabilities, tests skipped: ${skip[*]}"
+            ctest --test-dir build -j --output-on-failure -LE "^capability:($(IFS='|'; echo "${skip[*]}"))\$"
+          else
+            ctest --test-dir build -j --output-on-failure
+          fi
+
+      - name: ccache stats (post-build)
+        if: always()
+        run: ccache --show-stats || true
+
+      # As the build job: only main saves, trimmed to what this build used.
+      - name: Trim ccache to this build
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_CCACHE_SINCE != '' }}
+        run: ccache --evict-older-than "$(( $(date +%s) - PP_CCACHE_SINCE + 60 ))s" || true
+
+      - name: Save ccache
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.ccache-restore.outputs.cache-primary-key }}
+
   # Downloadable Linux build of every main push (no tests: the build job runs them). Packaged
   # layout (bin/ + share/pp-dude/assets); no backend URL is compiled in, set PP_ORIGIN at run time.
   linux-package:
@@ -940,7 +1033,7 @@ jobs:
   # skipped (a docs-only PR, a platform the PR does not touch), and fails on any failure or cancellation. A skipped
   # matrix job reports under its bare name, so the matrix checks themselves cannot be the required ones.
   required:
-    needs: [changes, lint, build, ios, android, capabilities, configure-modes]
+    needs: [changes, lint, build, sanitizers, ios, android, capabilities, configure-modes]
     if: always()
     runs-on: ubuntu-24.04
     steps:
