@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/media/MediaRelayStream.h"
+#include "foundation/i18n/LocalizationService.h"
 #include "lib/calls/CallScreen.h"
 #include "lib/people/AvatarGlyph.h"
 #include "lib/ui/CallConflictCopy.h"
@@ -92,6 +93,12 @@ inline void FillCallRoster(std::vector<CallRosterParticipantState>& roster,
                            CallRosterCache& cache, const int64_t now_ms, const CallRosterCache::Lookups& lookups) {
   roster.clear();
   roster.reserve(members.size());
+  std::string local_identity;
+  for (const CallScreen::Member& member : members) {
+    if (member.is_local) {
+      local_identity = member.identity;
+    }
+  }
   for (const CallScreen::Member& member : members) {
     CallRosterParticipantState entry;
     entry.is_local = member.is_local;
@@ -113,7 +120,16 @@ inline void FillCallRoster(std::vector<CallRosterParticipantState>& roster,
     entry.on_hold = member.on_hold;
     entry.video_paused = member.video_paused;
     entry.reconnecting = member.reconnecting;
-    entry.guest = member.guest;
+    // MC002 7: a guest reads who brought them; one this device's copy of the group's list lacks, "Unverified".
+    if (member.membership == CallMembership::Guest) {
+      entry.membership_label =
+          !local_identity.empty() && member.brought_by == local_identity
+              ? Tr("call.membership.your_guest").c_str()
+              : Tr("call.membership.guest_of", {{"bringer", cache.Name(member.brought_by, now_ms, lookups).label}})
+                    .c_str();
+    } else if (member.membership == CallMembership::Unverified) {
+      entry.membership_label = Tr("call.membership.unverified").c_str();
+    }
     roster.push_back(std::move(entry));
   }
 }

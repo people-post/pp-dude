@@ -69,7 +69,7 @@ void AppendRosterCards(std::ostringstream& out, const char* rows, const char* ca
          "((p.is_local && !call_in_progress_local_preview) || (!p.is_local && !p.has_remote_video))\" "
          "data-attr-src=\"p.avatar_src\"/>";
   out << "<p class=\"text-sm shell-call-peer-name\">{{p.name}}</p>";
-  out << "<p class=\"text-xs shell-call-peer-stall\" data-if=\"p.guest\">" << Tr("call.guest.label") << "</p>";
+  out << "<p class=\"text-xs shell-call-peer-stall\" data-if=\"p.membership_label != ''\">{{p.membership_label}}</p>";
   out << "<p class=\"text-xs shell-call-peer-stall\" "
          "data-if=\"!p.is_local && p.video_enabled && !p.has_remote_video && !p.reconnecting\" "
          ">{{call_in_progress_remote_placeholder}}</p>";
@@ -129,7 +129,8 @@ void AppendGroupOffer(std::ostringstream& out, const CallInProgressState& call, 
 
 /**
  * V062: the guests this device may do something about — "Erin · Bob's guest" with "Add Erin to the group" and
- * "Remove from call…" (it asks first). `phone`: the phone call page's look. Text is written into the markup.
+ * "Remove from call…" (it asks first); MC002 7: an Unverified one too ("Erin · Unverified", Remove only). `phone`: the
+ * phone call page's look. Text is written into the markup.
  */
 void AppendGuestActions(std::ostringstream& out, const CallInProgressState& call, const bool phone) {
   for (const CallGuestActionState& guest : call.guest_actions) {
@@ -471,7 +472,8 @@ void AppendPhoneTiles(std::ostringstream& out, const char* rows, const char* ext
       << Tr("call.placeholder.camera_resuming") << "</p>";
   out << "<div class=\"call-phone-tile-label\"><svg data-if=\"p.audio_muted\" src=\"../icons/v2/mic-off.svg\" "
          "width=\"14\" height=\"14\"></svg><span class=\"call-phone-tile-name\">{{p.name}}</span>"
-      << "<span class=\"call-phone-tile-name\" data-if=\"p.guest\">· " << Tr("call.guest.label") << "</span></div>";
+      << "<span class=\"call-phone-tile-name\" data-if=\"p.membership_label != ''\">· "
+         "{{p.membership_label}}</span></div>";
   out << "</div>";
 }
 
@@ -1103,7 +1105,8 @@ std::string CallInProgressRml(const ShellState& state) {
   out << "<div class=\"shell-call-roster row\" data-if=\"call_in_progress_show_roster\">";
   out << "<div data-for=\"p : call_in_progress_roster\" class=\"shell-call-roster-chip row\">";
   out << "<span class=\"text-xs shell-call-roster-name\">{{p.name}}</span>";
-  out << "<span class=\"text-xs shell-call-roster-name\" data-if=\"p.guest\">· " << Tr("call.guest.label") << "</span>";
+  out << "<span class=\"text-xs shell-call-roster-name\" data-if=\"p.membership_label != ''\">· "
+         "{{p.membership_label}}</span>";
   out << "<svg data-if=\"p.audio_muted\" src=\"../icons/mic-off.svg\" width=\"12\" height=\"12\" "
          "crop-to-content=\"true\"></svg>";
   out << "<svg data-if=\"p.on_hold\" src=\"../icons/pause.svg\" width=\"12\" height=\"12\" "

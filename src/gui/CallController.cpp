@@ -403,7 +403,7 @@ std::string RosterKey(const std::vector<CallRosterParticipantState>& roster) {
     key += std::string(p.name.c_str()) + "|" + p.stream_id.c_str() + "|" + (p.audio_muted ? "m" : "-") +
            (p.video_enabled ? "v" : "-") + (p.has_remote_video ? "r" : "-") + (p.on_hold ? "h" : "-") +
            (p.video_paused ? "p" : "-") + (p.reconnecting ? "c" : "-") + (p.camera_resuming ? "w" : "-") +
-           (p.guest ? "g" : "-") + (p.avatar_unknown ? "u" : "-") +
+           p.membership_label.c_str() + "|" + (p.avatar_unknown ? "u" : "-") +
            AvatarKey(false, p.has_avatar, p.avatar_src, p.avatar_letter, p.avatar_tone) + ";";
   }
   return key;
@@ -1758,13 +1758,15 @@ void CallController::FillGuestActions(CallInProgressState& in_call, const CallSc
   in_call.guest_actions.clear();
   const std::string local = call_ports_.local_account_identity ? call_ports_.local_account_identity().value_or("") : "";
   for (const CallScreen::Member& member : screen.members) {
-    if (!member.guest || (!member.can_remove && !member.can_add_to_group)) {
+    if (member.membership == CallMembership::Member || (!member.can_remove && !member.can_add_to_group)) {
       continue;
     }
     const std::string name = CallerNameFor(member.identity).label;
     CallGuestActionState row;
     row.identity = member.identity.c_str();
-    if (!local.empty() && member.brought_by == local) {
+    if (member.membership == CallMembership::Unverified) {
+      row.line = Tr("call.membership.unverified_line", {{"name", name}}).c_str();
+    } else if (!local.empty() && member.brought_by == local) {
       row.line = Tr("call.guest.line_yours", {{"name", name}}).c_str();
     } else {
       row.line = Tr("call.guest.line", {{"name", name}, {"bringer", CallerNameFor(member.brought_by).label}}).c_str();

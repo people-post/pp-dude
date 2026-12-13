@@ -34,13 +34,15 @@ TEST(CallGuestActionsTest, WithNoCallOnScreenTheGuestButtonsDoNothing) {
   EXPECT_TRUE(presenter.MayAddToActiveCall("account:erin")) << "no group call: the picker is unchanged";
 }
 
-// V062: the guest words in English and Chinese; "Remove from call…" asks first, so it ends with "…".
+// V062, MC002 7: the guest and membership words in English and Chinese; "Remove from call…" asks first, so it ends
+// with "…".
 TEST(CallGuestActionsTest, TheWordsExistInEnglishAndChinese) {
   ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
   for (const char* key :
-       {"call.guest.label", "call.guest.joined", "call.guest.joined_yours", "call.guest.line", "call.guest.line_yours",
-        "call.guest.add_to_group", "call.guest.remove", "call.guest.remove_title", "call.guest.remove_message",
-        "call.guest.remove_ok", "call.guest.invited_to_group", "call.ring.guest_notice"}) {
+       {"call.membership.guest_of", "call.membership.your_guest", "call.membership.unverified",
+        "call.membership.unverified_line", "call.guest.joined", "call.guest.joined_yours", "call.guest.line",
+        "call.guest.line_yours", "call.guest.add_to_group", "call.guest.remove", "call.guest.remove_title",
+        "call.guest.remove_message", "call.guest.remove_ok", "call.guest.invited_to_group", "call.ring.guest_notice"}) {
     LocalizationService::Instance().SetPreferredLanguage("en");
     const std::string en = Tr(key);
     LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
@@ -53,6 +55,7 @@ TEST(CallGuestActionsTest, TheWordsExistInEnglishAndChinese) {
   const std::string remove = Tr("call.guest.remove");
   EXPECT_EQ(remove.substr(remove.size() - std::string("…").size()), "…");
   EXPECT_EQ(Tr("call.guest.joined", {{"name", "Erin"}, {"bringer", "Bob"}}), "Erin joined as Bob's guest");
+  EXPECT_EQ(Tr("call.membership.guest_of", {{"bringer", "Bob"}}), "Guest of Bob");
   EXPECT_EQ(Tr("call.ring.guest_notice", {{"count", "3"}}), "Joining shows you to the 3 people in this call.");
   EXPECT_EQ(Tr("call.guest.add_to_group", {{"name", "Erin"}}), "Add Erin to the group");
 }
