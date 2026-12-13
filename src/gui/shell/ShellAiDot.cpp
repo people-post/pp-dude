@@ -40,11 +40,16 @@ ShellAiDot::ShellAiDot(ShellState& state) : state_(state) {
 }
 
 void ShellAiDot::OnDetach(ui::Element* element) {
-  if (!removing_ && element != nullptr && (element == dot_ || element == document_)) {
-    // Elements are being destroyed: forget them without touching them.
-    dot_ = nullptr;
+  if (removing_ || element == nullptr) {
+    return;
+  }
+  // An element is being destroyed: forget it without touching it.
+  if (element == document_) {
     document_ = nullptr;
     document_capture_ = false;
+  }
+  if (element == dot_) {
+    dot_ = nullptr;
     pressed_ = false;
     placed_.reset();
     model_.Hide();

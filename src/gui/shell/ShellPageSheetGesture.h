@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lib/ui/ListenerRegistrations.h"
 #include "gui/shell/PageSheetModel.h"
 
 #include <ui/dom/EventListener.h>
@@ -68,6 +69,9 @@ private:
   int start_x_px_ = 0;
   int start_y_px_ = 0;
   int last_y_px_ = 0;
+
+  /** Last member: goes first, while the rest is whole. Takes off the listeners whose element is still there. */
+  ListenerRegistrations listeners_{*this};
 };
 
 } // namespace pbr

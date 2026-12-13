@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lib/ui/ListenerRegistrations.h"
 #include "lib/ui/CallChipDock.h"
 #include "lib/ui/ShellTypes.h"
 #include "lib/ui/ShellGestureAxis.h"
@@ -141,6 +142,9 @@ private:
   /** The layer height Reflow measured last frame: a docked chip moves only for a height seen twice in a row. */
   float reflow_area_height_dp_ = 0.f;
   std::optional<CallChipLayout> layout_;
+
+  /** Last member: goes first, while the rest is whole. Takes off the listeners whose element is still there. */
+  ListenerRegistrations listeners_{*this};
 };
 
 /**

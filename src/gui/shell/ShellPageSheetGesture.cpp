@@ -35,8 +35,8 @@ void ShellPageSheetGesture::Attach(ui::Element* sheet, ui::Context* context, std
   context_ = context;
   on_dismiss_ = std::move(on_dismiss);
   options_ = std::move(options);
-  sheet_->AddEventListener(ui::EventId::Mousedown, this);
-  sheet_->AddEventListener(ui::EventId::Click, this, true);
+  listeners_.Add(sheet_, ui::EventId::Mousedown);
+  listeners_.Add(sheet_, ui::EventId::Click, true);
 }
 
 void ShellPageSheetGesture::Detach() {
@@ -45,8 +45,8 @@ void ShellPageSheetGesture::Detach() {
     context_->SetScrollOverscrollEdges(true, true, true, true);
   }
   if (sheet_) {
-    sheet_->RemoveEventListener(ui::EventId::Mousedown, this);
-    sheet_->RemoveEventListener(ui::EventId::Click, this, true);
+    listeners_.Remove(sheet_, ui::EventId::Mousedown);
+    listeners_.Remove(sheet_, ui::EventId::Click, true);
   }
   sheet_ = nullptr;
   press_target_ = nullptr;
@@ -124,11 +124,11 @@ void ShellPageSheetGesture::SetDocumentCapture(const bool enabled) {
     return;
   }
   if (enabled) {
-    document_->AddEventListener(ui::EventId::Mousemove, this, true);
-    document_->AddEventListener(ui::EventId::Mouseup, this, true);
+    listeners_.Add(document_, ui::EventId::Mousemove, true);
+    listeners_.Add(document_, ui::EventId::Mouseup, true);
   } else {
-    document_->RemoveEventListener(ui::EventId::Mousemove, this, true);
-    document_->RemoveEventListener(ui::EventId::Mouseup, this, true);
+    listeners_.Remove(document_, ui::EventId::Mousemove, true);
+    listeners_.Remove(document_, ui::EventId::Mouseup, true);
   }
   document_capture_ = enabled;
 }
