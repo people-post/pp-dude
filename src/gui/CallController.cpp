@@ -1171,8 +1171,13 @@ void CallController::SyncRingtone() {
   }
   // CallRingtone::Stop is async (never joins on Accept/UI) so mobile is safe — see
   // CallRingtone.cpp Samsung Accept hang notes. Do not skip playback here.
-  // The phone's own call screen rings it: the app's stays quiet.
-  const bool should_ring = ring_.active && !system_call_screen_.SystemRings(presenter_.Screen().ring_call_id);
+  // The phone's own call screen rings it: the app's stays quiet. So does a ring that comes during a live call: its card
+  // shows, but the ringtone would open a second audio output beside the call's, and on iOS that rewrites the shared
+  // audio session under it (comms ar3). The live call's audio goes first.
+  auto* backend = Backend();
+  const bool live_call = backend && backend->Available() && backend->Media().IsActive();
+  const bool should_ring =
+      ring_.active && !live_call && !system_call_screen_.SystemRings(presenter_.Screen().ring_call_id);
   if (should_ring && !ringtone_.IsPlaying()) {
     ringer_logged_.clear(); // each ring logs the phone's ringer once
     end_tone_player_.Stop();
@@ -1183,7 +1188,6 @@ void CallController::SyncRingtone() {
 
   // Caller-side ringback: only while the callee has not answered (OutboundCalling) and
   // no incoming ring is showing and media has not started yet.
-  auto* backend = Backend();
   const bool should_ringback = !should_ring && backend && backend->Available() &&
                                backend->Phase() == CallPhase::OutboundCalling && !backend->Media().IsActive();
   if (should_ringback && !ringback_.IsPlaying()) {

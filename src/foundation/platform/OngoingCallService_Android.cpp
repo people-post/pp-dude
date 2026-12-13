@@ -1,5 +1,6 @@
 #include "foundation/platform/OngoingCallService.h"
 
+#include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
 
 #include <SDL3/SDL_system.h>
@@ -46,6 +47,29 @@ void SetHangUpHandler(std::function<void()> fn) {
 }
 
 } // namespace pbr::OngoingCallService
+
+/**
+ * PpCallService runs in the foreground or not (the main thread), for the app's log: in a call, the microphone works in
+ * the background only while it does (A9).
+ */
+extern "C" JNIEXPORT void JNICALL Java_dev_pp_1browser_app_PpCallService_nativeOnServiceState(JNIEnv* env, jclass,
+                                                                                              jboolean foreground,
+                                                                                              jstring why) {
+  std::string reason;
+  if (why != nullptr) {
+    if (const char* chars = env->GetStringUTFChars(why, nullptr); chars != nullptr) {
+      reason = chars;
+      env->ReleaseStringUTFChars(why, chars);
+    }
+  }
+  auto log = pbr::logging::getLogger("OngoingCall");
+  if (foreground == JNI_TRUE) {
+    log.info << "call service in the foreground: the microphone keeps working in the background";
+  } else {
+    log.warning << "call service not in the foreground (" << reason
+                << "): in the background the microphone gives silence";
+  }
+}
 
 /** Hang up on the ongoing-call notification (PpCallActionReceiver, the main thread). */
 extern "C" JNIEXPORT void JNICALL Java_dev_pp_1browser_app_PpCallService_nativeOnHangUp(JNIEnv*, jclass) {
