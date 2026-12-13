@@ -126,28 +126,45 @@ void SessionMesh::ScheduleMeshBringUp() {
   }
   AppRuntime::PostWorkerNormal([this]() {
     StartupPhase phase("ConversationsHub::MeshBringUpAsync"); // the startup mark keeps its name
+    BringUpMesh();
+  });
+}
+
+void SessionMesh::BringUpMesh() {
+  if (Hub().ShutdownRequested()) {
+    return;
+  }
+  if (auto mesh_start = StartMesh(); !mesh_start) {
     if (Hub().ShutdownRequested()) {
       return;
     }
-    if (auto mesh_start = StartMesh(); !mesh_start) {
-      if (Hub().ShutdownRequested()) {
-        return;
-      }
-      log().warning << "async mesh host start failed: " << mesh_start.error().message
-                    << " (direct P2P unavailable; relay messaging may still work)";
-    }
-    mesh_.StartLinkState();
-    mesh_.WatchLaneTurns();
-    if (Hub().ShutdownRequested()) {
+    log().warning << "async mesh host start failed: " << mesh_start.error().message
+                  << " (direct P2P unavailable; relay messaging may still work)";
+  }
+  mesh_.StartLinkState();
+  mesh_.WatchLaneTurns();
+  if (Hub().ShutdownRequested()) {
+    return;
+  }
+  // Messaging attaches and says mesh ready on the UI thread (the orchestrator is UI-touched).
+  AppRuntime::PostUI([this]() {
+    if (!Hub().AttachToMesh()) {
       return;
     }
-    // Messaging attaches and says mesh ready on the UI thread (the orchestrator is UI-touched).
-    AppRuntime::PostUI([this]() {
-      if (!Hub().AttachToMesh()) {
-        return;
-      }
-      SyncStayReachable();
-    });
+    SyncStayReachable();
+  });
+}
+
+void SessionMesh::RestartMesh() {
+  // UI: the mesh stops here, as at shutdown (messaging's transports detach, calls let go of the mesh objects); it starts
+  // again on a worker (the reachability probe may block), with the settings as they are then.
+  if (restart_scheduled_.exchange(true, std::memory_order_acq_rel)) {
+    return; // the start already queued reads the latest settings
+  }
+  StopMesh();
+  AppRuntime::PostWorkerNormal([this]() {
+    restart_scheduled_.store(false, std::memory_order_release);
+    BringUpMesh();
   });
 }
 
@@ -224,7 +241,8 @@ void SessionMesh::OnReachabilityUpdated() {
   if (Hub().ShutdownRequested()) {
     return;
   }
-  ApplyMeshAdmissionPolicies();
+  // The relays' strangers rule follows the reachability inside the mesh (MB005); the admission is pushed for the
+  // contacts and the role only.
   RegisterContactEndpoints();
   mesh_.RefreshMeshView(); // the local view follows the probe; seed reachability gates the hop policy
   if (mesh_.NoteObservedAddress()) {
@@ -297,6 +315,14 @@ void SessionMesh::RefreshMeshCapabilities() {
   PublishMeshConfig();
   if (!mesh_gate_.Allowed()) {
     return; // held: nothing runs to rewire (the slice above is what its start reads)
+  }
+  // The role is said at the mesh's start and fixes its limits and servers (pp-specs mesh-node-boundary MB006): "help
+  // the network" on or off, or the node's last service on or off, restarts the mesh; its links drop and dial again.
+  if (const std::optional<mesh::MeshRole> running = mesh_.RunningRole();
+      running && *running != ProductMesh::StartRole(Hub().MeshSettings(), Hub().HostKind().mobile)) {
+    log().info << "the mesh's role changes: restarting the mesh";
+    RestartMesh();
+    return;
   }
   // Rewire sequence (L015): dependents let go of the mesh objects → reset → rewire → rebind.
   for (SessionParticipant* participant : Down()) {
@@ -481,23 +507,15 @@ void SessionMesh::RegisterMeshDirectoryEndpoints() {
   messaging->Peers().RegisterNodeEndpoints(DirectoryNodes());
 }
 
-void SessionMesh::RegisterDhtBootstrapEndpoints() {
-  MeshDeliveryOrchestrator* messaging = Hub().MeshMessagingOrNull();
-  if (messaging == nullptr) {
-    return;
-  }
-  // Which seeds (the directory's nodes, then the config's: EffectiveBootstrapPeers) is ours; delivery books them.
-  messaging->Peers().RegisterBootstrapPeers(EffectiveBootstrapPeers(Hub().MeshSettings(), DirectoryNodes()));
-  RegisterMeshDirectoryEndpoints();
-}
-
 void SessionMesh::ConfigureMeshQueries() {
   mesh::MeshHost* host = mesh_.Host();
   ProfileData* profile = session_.Profile();
   if (host == nullptr || !host->IsRunning() || profile == nullptr || !profile->identity) {
     return;
   }
-  RegisterDhtBootstrapEndpoints();
+  // The seeds' endpoints are the mesh's (MB001: it registered them at its start); the directory's nodes, ranked for
+  // this device, are delivery's.
+  RegisterMeshDirectoryEndpoints();
   ProductMesh::QueryInputs inputs;
   inputs.mesh = Hub().MeshSettings();
   inputs.directory = Hub().DirectorySettings();

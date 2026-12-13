@@ -1495,12 +1495,11 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     if (!facade.IsInitialized()) {
       return {};
     }
+    // What the mesh advertises (pp-specs mesh-node-boundary MB002): the configured addresses, then the usable observed
+    // ones, dial-worthy; never a wildcard bind, so nothing while there is nothing to dial.
     if (const mesh::MeshHost* mesh = facade.Hub().Mesh()) {
-      const auto advertised = mesh->AdvertisedListenMultiaddrs();
-      if (!advertised.empty()) {
-        return advertised.front();
-      }
-      return mesh->AmpListenMultiaddr();
+      const std::vector<std::string> advertised = mesh->AdvertisedAddresses();
+      return advertised.empty() ? std::string() : advertised.front();
     }
     return {};
   };
