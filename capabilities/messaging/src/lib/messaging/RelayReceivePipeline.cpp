@@ -345,6 +345,8 @@ Roe<void> RelayReceivePipeline::ApplyGroupChange(ThreadMessage& message, const s
       return Error("group_change: handed on by someone outside the group");
     }
   }
+  // MC001 2: signed over a newer statement than ours, it shows this device is behind (whether or not it counts here).
+  NoteChangeBase(*change, actor_identity, outcome);
   const int64_t now_ms = util::NowUnixMs();
   auto received = group_roster_sync::ReceiveChange(group_roster_, *change, account_cards_, now_ms);
   if (!received) {
@@ -464,13 +466,29 @@ void RelayReceivePipeline::KeepBundleCards(ThreadMessage& message,
 }
 
 void RelayReceivePipeline::NoteCopyState(const std::string& group_id, const GroupCopyState& theirs,
-                                         const std::string& sender, RelayReceiveOutcome& outcome) {
+                                         const std::string& sender, RelayReceiveOutcome& outcome) const {
   const GroupCopyState ours = group_roster_sync::CopyState(group_roster_, group_id);
-  if (!group_roster_sync::NeedsCatchUp(ours, theirs) || !catch_up_limiter_.Allow(group_id, util::NowUnixMs())) {
+  if (group_roster_sync::NeedsCatchUp(ours, theirs)) {
+    CatchUpFrom(group_id, sender, "group copy", theirs.statement_epoch, ours.statement_epoch, outcome);
+  }
+}
+
+void RelayReceivePipeline::NoteChangeBase(const GroupChange& change, const std::string& sender,
+                                          RelayReceiveOutcome* outcome) const {
+  const GroupCopyState ours = group_roster_sync::CopyState(group_roster_, change.group_id);
+  if (outcome && change.base_epoch > ours.statement_epoch) {
+    CatchUpFrom(change.group_id, sender, "group change", change.base_epoch, ours.statement_epoch, *outcome);
+  }
+}
+
+void RelayReceivePipeline::CatchUpFrom(const std::string& group_id, const std::string& sender, const char* what,
+                                       const uint64_t their_epoch, const uint64_t our_epoch,
+                                       RelayReceiveOutcome& outcome) const {
+  if (!catch_up_limiter_.Allow(group_id, util::NowUnixMs())) {
     return;
   }
-  log().info << "group copy from " << sender << " holds a newer roster (statement " << theirs.statement_epoch
-             << ", ours " << ours.statement_epoch << ") group_id=" << group_id;
+  log().info << what << " from " << sender << " holds a newer roster (statement " << their_epoch << ", ours "
+             << our_epoch << ") group_id=" << group_id;
   outcome.catch_up_group_id = group_id;
   outcome.catch_up_ask = sender;
 }

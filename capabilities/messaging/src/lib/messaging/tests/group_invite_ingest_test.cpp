@@ -1717,6 +1717,27 @@ TEST_F(GroupChangeIngestTest, OnlyTheGroupsMembersHandChangesOn) {
   EXPECT_TRUE(outsider.roster.IsMember(test::kGroupId, dave.Id()).value());
 }
 
+// MC001 2: a change signed over a newer statement than the one held shows this device is behind: it asks the DM's
+// sender for a catch-up, as a newer copy state does (same request, same limiter). One over the statement held asks
+// nothing.
+TEST_F(GroupChangeIngestTest, AChangeOverANewerStatementAsksForACatchUp) {
+  const RelayReceiveOutcome current = Receive(Carded(carol.Rename("Hike", 1), carol)); // over epoch 5, the one held
+  EXPECT_FALSE(current.receive_failure);
+  EXPECT_FALSE(current.catch_up_group_id);
+
+  GroupChange ahead = carol.Draft(GroupChangeKind::Rename);
+  ahead.base_epoch = 6;
+  ahead.title = "Hike";
+  ahead.title_version = 2;
+  const RelayReceiveOutcome newer = Receive(Carded(carol.Signed(ahead), carol));
+  EXPECT_FALSE(newer.receive_failure);
+  EXPECT_EQ(newer.catch_up_group_id, std::optional<std::string>(test::kGroupId));
+  EXPECT_EQ(newer.catch_up_ask, alice.Id()) << "the device that handed it on holds the newer statement";
+
+  ahead.title_version = 3;
+  EXPECT_FALSE(Receive(Carded(carol.Signed(ahead), carol)).catch_up_group_id) << "a burst asks once";
+}
+
 // The owner's device folds what arrives (debounced by the app): the outcome asks for it.
 TEST(GroupChangeOwnerIngestTest, TheOwnerIsAskedToFoldWhatArrives) {
   test::Person& alice = test::Named("alice");

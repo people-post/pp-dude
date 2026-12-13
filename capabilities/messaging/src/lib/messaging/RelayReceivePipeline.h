@@ -499,7 +499,15 @@ private:
                                 RelayReceiveOutcome* outcome) const;
   /** G018 item 5: a copy whose sender holds a newer roster than ours asks for a catch-up (rate-limited). */
   void NoteCopyState(const std::string& group_id, const GroupCopyState& theirs, const std::string& sender,
-                     RelayReceiveOutcome& outcome);
+                     RelayReceiveOutcome& outcome) const;
+  /**
+   * MC001 2: a change signed over a newer statement than the one held (`base_epoch`) asks its sender for a catch-up,
+   * as a newer copy state does (same request, same limiter).
+   */
+  void NoteChangeBase(const GroupChange& change, const std::string& sender, RelayReceiveOutcome* outcome) const;
+  /** Ask `sender` for what this device lacks of `group_id`, at most once per CatchUpLimiter::kCatchUpGapMs. */
+  void CatchUpFrom(const std::string& group_id, const std::string& sender, const char* what, uint64_t their_epoch,
+                   uint64_t our_epoch, RelayReceiveOutcome& outcome) const;
   /**
    * G017: the owner made a member admin (or member again), or set the preset. The owner-signed roster it carries is
    * what applies (KeepAndCatchUp); the event, refused unless it agrees with that roster, is the group chat's line.
@@ -538,7 +546,8 @@ private:
   IContactTrustAccess* contact_trust_ = nullptr;
   bool SenderBlocked(const std::string& sender) const;
   PublicPskLockCoordinator public_lock_;
-  group_roster_sync::CatchUpLimiter catch_up_limiter_;
+  /** Locked inside: a const ingest step may ask (MC001 2). */
+  mutable group_roster_sync::CatchUpLimiter catch_up_limiter_;
   std::unordered_map<ReplayKey, ReplayWindow, ReplayKeyHash> replay_windows_;
   /** Lane messages waiting for their sender's card; ingest runs on more than one thread (relay poll, links). */
   mutable std::mutex control_hold_mutex_;
