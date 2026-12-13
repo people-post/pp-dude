@@ -59,7 +59,9 @@ jobs:
               done
 
   # Only main saves ccache, one entry per commit: keep the newest two per branch and kind (the next main run may still
-  # be reading the second). Stage one: only a manual run with dry_run=false deletes; the others print the list.
+  # be reading the second). It deletes after each main build and on the weekly run; a manual run prints the list unless
+  # dry_run=false. (Stage one, from 2026-11-27, printed only; its lists held main's superseded entries alone, so 2026-12-13
+  # turned deleting on: the older Android/iOS/Windows entries had filled the 10 GB quota.)
   prune-superseded:
     if: github.event_name != 'pull_request_target'
     concurrency:
@@ -69,7 +71,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      DELETE: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false }}
+      DELETE: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run == false }}
     steps:
       - name: Delete ccache entries beyond the newest two per branch and kind
         run: |
@@ -89,5 +91,5 @@ jobs:
               gh cache delete "$id" || true
             done
           else
-            echo "Not deleting (stage one: only a manual run with dry_run=false deletes)."
+            echo "Not deleting (a manual run deletes with dry_run=false)."
           fi

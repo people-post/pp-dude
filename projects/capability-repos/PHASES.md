@@ -319,8 +319,8 @@ next; steps 1–8 are source-compatible, step 9 is the two majors.
       mechanics (choosing, holding, upgrading, migrating a call's links; opens on a link; standby) move down into
       the mesh as a live-path service (comms keeps path policy and the call); Amp applies a per-class policy on a
       served port (control and media on one protocol id, no wire change); the lane's turn budget follows the role,
-      with a slow-turn observer; peer lookup through reach; directory listing a host method. The audio freeze is not
-      a constraint here. Designed and agreed 2026-12-09 ([NETWORK_LAYERS § Decided at step 8](NETWORK_LAYERS.md#decided-at-step-8-a-calls-paths-belong-to-the-mesh-hongwei-2026-12-09)):
+      with a slow-turn observer; peer lookup through reach; directory listing a host method. The audio freeze was
+      not a constraint here (lifted 2026-12-12). Designed and agreed 2026-12-09 ([NETWORK_LAYERS § Decided at step 8](NETWORK_LAYERS.md#decided-at-step-8-a-calls-paths-belong-to-the-mesh-hongwei-2026-12-09)):
   - [x] pp-cpp-amp v7.7: a class's policy on a port (`Port(id, policies by class)`, `PortChannel::cls`, `Open` with
         a class) — people-post/pp-cpp-amp#88, the bump #89, tag on `c32849f`
   - [x] pp-cpp-mesh v11.3: the host methods (`DhtNodes`, `ListDirectoryNodes`, `SetDirectoryNodesProvider`,

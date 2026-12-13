@@ -135,12 +135,31 @@ public class MainActivity extends SDLActivity {
      * the focus is back (native AudioSession, AudioFocusInterruption: its peer is told it is on hold, and its route
      * and devices come back at the end). Native decides what each change means; it is told outside the lock.
      */
+    /**
+     * What the call-audio methods native calls (setAudioSessionActive, setVoipSpeakerphoneOn) did, read back. Native
+     * (MediaHost_Android.cpp) maps them to media's "done" and writes the rest to the app's log; keep the two in step.
+     */
+    static final int AUDIO_OUTCOME_DONE = 0;
+    static final int AUDIO_OUTCOME_NO_AUDIO_MANAGER = 1;
+    /** The call's mode did not hold when read back. */
+    static final int AUDIO_OUTCOME_MODE_NOT_SET = 2;
+    /** The call's audio focus was refused. */
+    static final int AUDIO_OUTCOME_FOCUS_REFUSED = 3;
+    /** The mode is set; the focus comes later (a phone call has it): the listener hears the gain. */
+    static final int AUDIO_OUTCOME_FOCUS_DELAYED = 4;
+    /** API 31+: no communication device of the kind asked for. */
+    static final int AUDIO_OUTCOME_NO_DEVICE = 5;
+    /** The route did not take when read back (setCommunicationDevice refused, or the speakerphone differs). */
+    static final int AUDIO_OUTCOME_ROUTE_NOT_SET = 6;
+    /** The earpiece was asked for on a device without one: it stays on the loudspeaker. */
+    static final int AUDIO_OUTCOME_NO_EARPIECE = 7;
+
     private final AudioManager.OnAudioFocusChangeListener mCallAudioFocusListener = MainActivity::onCallAudioFocus;
 
     /**
      * `focusChange`: AudioManager's AUDIOFOCUS_* value. This and the methods native calls for media's audio session
-     * (setAudioSessionActive, setVoipSpeakerphoneOn, hasEarpieceRoute, retakeCallAudioFocus, getDeviceVitals) are the
-     * app's side of media's host ports: src/app/MediaHost_Android.cpp (capability-repos CR023 step 5).
+     * (setAudioSessionActive, setVoipSpeakerphoneOn, hasEarpieceRoute, retakeCallAudioFocus, getDeviceVitals,
+     * getAudioState) are the app's side of media's host ports: src/app/MediaHost_Android.cpp (capability-repos CR023 step 5).
      */
     private static native void nativeOnCallAudioFocus(int focusChange);
 
@@ -1054,33 +1073,43 @@ public class MainActivity extends SDLActivity {
      * Speaker-only tablets (no earpiece): stay in {@link AudioManager#MODE_NORMAL} so
      * SDL AAudio MEDIA streams are not ducked (API &lt; 28 cannot set
      * {@code AAUDIO_USAGE_VOICE_COMMUNICATION} — SM-T380 whisper-quiet dogfood).
+     *
+     * @return what happened, read back (AUDIO_OUTCOME_*): native writes anything but done to the app's log
      */
-    public void setAudioSessionActive(boolean active) {
+    public int setAudioSessionActive(boolean active) {
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
         if (am == null) {
-            return;
+            return AUDIO_OUTCOME_NO_AUDIO_MANAGER;
         }
         if (active) {
             final boolean speakerOnly = !hasEarpieceRoute();
+            final int wantMode = speakerOnly ? AudioManager.MODE_NORMAL : AudioManager.MODE_IN_COMMUNICATION;
+            final int focus;
+            am.setMode(wantMode);
             if (speakerOnly) {
-                am.setMode(AudioManager.MODE_NORMAL);
                 am.setSpeakerphoneOn(true);
-                requestCallAudioFocus(am, true);
+                focus = requestCallAudioFocus(am, true);
                 ensureStreamVolumeFloor(am, AudioManager.STREAM_MUSIC);
                 Log.i(TAG, "Speaker-only call audio: MODE_NORMAL + STREAM_MUSIC floor");
             } else {
-                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                requestCallAudioFocus(am, false);
+                focus = requestCallAudioFocus(am, false);
                 ensureStreamVolumeFloor(am, AudioManager.STREAM_VOICE_CALL);
             }
-        } else {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                am.clearCommunicationDevice();
+            if (am.getMode() != wantMode) {
+                return AUDIO_OUTCOME_MODE_NOT_SET;
             }
-            am.setSpeakerphoneOn(false);
-            am.setMode(AudioManager.MODE_NORMAL);
-            abandonCallAudioFocus(am);
+            if (focus == AudioManager.AUDIOFOCUS_REQUEST_FAILED) {
+                return AUDIO_OUTCOME_FOCUS_REFUSED;
+            }
+            return focus == AudioManager.AUDIOFOCUS_REQUEST_DELAYED ? AUDIO_OUTCOME_FOCUS_DELAYED : AUDIO_OUTCOME_DONE;
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            am.clearCommunicationDevice();
+        }
+        am.setSpeakerphoneOn(false);
+        am.setMode(AudioManager.MODE_NORMAL);
+        abandonCallAudioFocus(am);
+        return am.getMode() == AudioManager.MODE_NORMAL ? AUDIO_OUTCOME_DONE : AUDIO_OUTCOME_MODE_NOT_SET;
     }
 
     /**
@@ -1107,17 +1136,19 @@ public class MainActivity extends SDLActivity {
     /**
      * Called from native {@code AudioSession} for in-call speaker / earpiece.
      * Synchronous: ToggleSpeaker reopens SDL capture immediately after this returns.
+     *
+     * @return what happened, read back (AUDIO_OUTCOME_*): done only when the phone is on the asked route
      */
-    public void setVoipSpeakerphoneOn(boolean on) {
+    public int setVoipSpeakerphoneOn(boolean on) {
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
         if (am == null) {
-            return;
+            return AUDIO_OUTCOME_NO_AUDIO_MANAGER;
         }
         // Speaker-only tablets: no earpiece route; keep MODE_NORMAL (see setAudioSessionActive).
         if (!hasEarpieceRoute()) {
             am.setSpeakerphoneOn(true);
             ensureStreamVolumeFloor(am, AudioManager.STREAM_MUSIC);
-            return;
+            return on ? AUDIO_OUTCOME_DONE : AUDIO_OUTCOME_NO_EARPIECE;
         }
         // Speakerphone routing only works in communication mode; toggling without it
         // can leave AudioRecord/SDL capture on a silent path (PreferLocal dogfood).
@@ -1128,11 +1159,11 @@ public class MainActivity extends SDLActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // One communication device. setSpeakerphoneOn is mapped onto it there, so calling it after
             // setCommunicationDevice would undo a headset choice.
-            setCommunicationRoute(am, on);
+            final int routed = setCommunicationRoute(am, on);
             if (on) {
                 ensureStreamVolumeFloor(am, AudioManager.STREAM_VOICE_CALL);
             }
-            return;
+            return routed;
         }
         // No-op when already on the requested route in communication mode. Re-applying
         // setSpeakerphoneOn(true) during SoftMigrate/reopen retriggers OEM device changes
@@ -1141,31 +1172,33 @@ public class MainActivity extends SDLActivity {
             if (on) {
                 ensureStreamVolumeFloor(am, AudioManager.STREAM_VOICE_CALL);
             }
-            return;
+            return AUDIO_OUTCOME_DONE;
         }
         am.setSpeakerphoneOn(on);
         if (on) {
             ensureStreamVolumeFloor(am, AudioManager.STREAM_VOICE_CALL);
         }
+        return am.isSpeakerphoneOn() == on ? AUDIO_OUTCOME_DONE : AUDIO_OUTCOME_ROUTE_NOT_SET;
     }
 
-    private void requestCallAudioFocus(AudioManager am, boolean mediaPath) {
+    /** AudioManager's AUDIOFOCUS_REQUEST_* answer; granted when the call already holds its request. */
+    private int requestCallAudioFocus(AudioManager am, boolean mediaPath) {
         synchronized (mCallAudioFocusLock) {
-            requestCallAudioFocusLocked(am, mediaPath);
+            return requestCallAudioFocusLocked(am, mediaPath);
         }
     }
 
-    private void requestCallAudioFocusLocked(AudioManager am, boolean mediaPath) {
+    private int requestCallAudioFocusLocked(AudioManager am, boolean mediaPath) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             final int stream = mediaPath ? AudioManager.STREAM_MUSIC : AudioManager.STREAM_VOICE_CALL;
             @SuppressWarnings("deprecation")
-            int ignored = am.requestAudioFocus(mCallAudioFocusListener, stream,
+            int result = am.requestAudioFocus(mCallAudioFocusListener, stream,
                     AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
             mLegacyCallAudioFocusStream = stream;
-            return;
+            return result;
         }
         if (mCallAudioFocusRequest != null) {
-            return;
+            return AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         }
         final int usage = mediaPath
                 ? AudioAttributes.USAGE_MEDIA
@@ -1182,7 +1215,7 @@ public class MainActivity extends SDLActivity {
                 .setAcceptsDelayedFocusGain(true)
                 .setOnAudioFocusChangeListener(mCallAudioFocusListener)
                 .build();
-        am.requestAudioFocus(mCallAudioFocusRequest);
+        return am.requestAudioFocus(mCallAudioFocusRequest);
     }
 
     private void abandonCallAudioFocus(AudioManager am) {
@@ -1236,7 +1269,7 @@ public class MainActivity extends SDLActivity {
      * setVoipSpeakerphoneOn).
      */
     @TargetApi(Build.VERSION_CODES.S)
-    private void setCommunicationRoute(AudioManager am, boolean speakerOn) {
+    private int setCommunicationRoute(AudioManager am, boolean speakerOn) {
         // When several headsets are connected, the first type here wins.
         final int[] headsetTypes = {
             AudioDeviceInfo.TYPE_HEARING_AID,
@@ -1263,16 +1296,90 @@ public class MainActivity extends SDLActivity {
         }
         if (want == null) {
             Log.w(TAG, "No communication device speaker=" + speakerOn);
-            return;
+            return AUDIO_OUTCOME_NO_DEVICE;
         }
         final AudioDeviceInfo current = am.getCommunicationDevice();
         if (current != null && current.getId() == want.getId()) {
-            return;
+            return AUDIO_OUTCOME_DONE;
         }
         if (am.setCommunicationDevice(want)) {
             Log.i(TAG, "Call audio route type=" + want.getType());
-        } else {
-            Log.w(TAG, "setCommunicationDevice failed type=" + want.getType());
+            return AUDIO_OUTCOME_DONE;
+        }
+        Log.w(TAG, "setCommunicationDevice failed type=" + want.getType());
+        return AUDIO_OUTCOME_ROUTE_NOT_SET;
+    }
+
+    /**
+     * Called from native (media's capture thread, once a second in a call; MediaHost::read_audio_state): the phone's
+     * audio as AudioManager has it now, never what was asked for. {mode, other audio playing (1/0), output}, in the
+     * order of HostAudioState's enums: mode 0 normal, 1 ringtone, 2 in call, 3 in communication, 4 other; output
+     * 0 unknown, 1 earpiece, 2 speaker, 3 wired, 4 Bluetooth, 5 other. Null without an AudioManager.
+     *
+     * Other audio is isMusicActive: a playback's owner is the system's to know, so a sound of this app on the media
+     * stream counts too (a call's own audio is voice communication on a phone, not media).
+     */
+    public int[] getAudioState() {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am == null) {
+            return null;
+        }
+        final int mode;
+        switch (am.getMode()) {
+            case AudioManager.MODE_NORMAL: mode = 0; break;
+            case AudioManager.MODE_RINGTONE: mode = 1; break;
+            case AudioManager.MODE_IN_CALL: mode = 2; break;
+            case AudioManager.MODE_IN_COMMUNICATION: mode = 3; break;
+            default: mode = 4; break;
+        }
+        return new int[] {mode, am.isMusicActive() ? 1 : 0, readCallOutput(am)};
+    }
+
+    /**
+     * Where a call is heard now (getAudioState's output). API 31+: the communication device. Before: inferred, in this
+     * order — speakerphone on, Bluetooth SCO on, a wired or USB headset among the outputs, communication mode with a
+     * built-in earpiece — else unknown.
+     */
+    private int readCallOutput(AudioManager am) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            final AudioDeviceInfo device = am.getCommunicationDevice();
+            return device == null ? 0 : outputOfType(device.getType());
+        }
+        if (am.isSpeakerphoneOn()) {
+            return 2;
+        }
+        if (am.isBluetoothScoOn()) {
+            return 4;
+        }
+        boolean earpiece = false;
+        for (AudioDeviceInfo device : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            final int output = outputOfType(device.getType());
+            if (output == 3) {
+                return 3;
+            }
+            earpiece |= output == 1;
+        }
+        return earpiece && am.getMode() == AudioManager.MODE_IN_COMMUNICATION ? 1 : 0;
+    }
+
+    /** An output device's type as getAudioState's output. */
+    private static int outputOfType(int type) {
+        switch (type) {
+            case AudioDeviceInfo.TYPE_BUILTIN_EARPIECE:
+                return 1;
+            case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER:
+            case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE:
+                return 2;
+            case AudioDeviceInfo.TYPE_WIRED_HEADSET:
+            case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
+            case AudioDeviceInfo.TYPE_USB_HEADSET:
+                return 3;
+            case AudioDeviceInfo.TYPE_BLUETOOTH_SCO:
+            case AudioDeviceInfo.TYPE_BLE_HEADSET:
+            case AudioDeviceInfo.TYPE_BLE_SPEAKER:
+                return 4;
+            default:
+                return 5;
         }
     }
 
@@ -1446,8 +1553,16 @@ public class MainActivity extends SDLActivity {
     }
 
     private void startOngoingCallServiceIfAllowed() {
-        if (!sOngoingCall || !sInFront
-                || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (!sOngoingCall) {
+            return;
+        }
+        final boolean micAllowed =
+                checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        if (!sInFront || !micAllowed) {
+            if (!PpCallService.isForeground()) {
+                PpCallService.report(false, !sInFront ? "the app is not in front: it starts at the next resume"
+                                                      : "no microphone permission");
+            }
             return;
         }
         // A running one takes the new title (and a refused update leaves it running: still owed a stop).

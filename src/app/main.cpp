@@ -1,6 +1,6 @@
 #include "app/Application.h"
 #include "app/Bootstrap.h"
-#include "app/CrashReportUpload.h"
+#include "app/DebugLogHistory.h"
 #include "app/MediaHost.h"
 #include "common/Logger.h"
 #include "core/base/StartupTiming.h"
@@ -8,17 +8,13 @@
 #include "live/types/LiveHealth.h"
 #include "live/LiveMobility.h"
 #include "core/product/AppPaths.h"
-#include "feature/settings/RunLogPrefs.h"
 #include "foundation/platform/IncomingLink.h"
 #include "gui/UiPerfTestController.h"
-#include "core/diagnostics/CrashDump.h"
 #include "core/diagnostics/LogFile.h"
 #include "core/product/Platform.h"
 #include "core/product/PlatformLogDefaults.h"
 #include "foundation/platform/PlatformLogSink.h"
 #include "foundation/platform/PlatformStartupHints.h"
-#include "core/product/BackendTable.h"
-#include "core/product/DeploymentProfile.h"
 #include "foundation/platform/PlatformHooks.h"
 #include "core/product/AppVersion.h"
 #include "core/product/BuildInfo.h"
@@ -126,15 +122,11 @@ int main(int argc, char** argv) {
 
   // Path providers before anything resolves AppPaths::DataDir(): without this the
   // desktop default answers, which on Android is a relative path in a read-only cwd,
-  // so the crash dump and the log file below were silently disabled there (B94).
+  // so the log file below was silently disabled there (B94).
   // Bootstrap::Run registers again; that is idempotent.
   pbr::PlatformHooks::Register();
   // Media's host ports (CR023 step 5), before anything starts a call's audio.
   pbr::InstallMediaHost();
-
-  // Capture fatal signals / terminate into data_dir/diagnostics/crash_pending.txt.
-  pbr::CrashDump::Install(pbr::AppPaths::DataDir(), {pbr::kProductSlug, pp::core::AppVersionString(),
-                                                     pp::core::BuildCommit(), pp::core::BuildTag()});
 
   if (log_file_enabled) {
     const std::string log_path = pbr::LogFile::Install(
@@ -143,17 +135,7 @@ int main(int argc, char** argv) {
       // WARNING so the header survives the desktop default level (every log starts with it).
       root.warning << "Log file " << log_path << " version=" << pp::core::AppVersionString()
                    << " level=" << LevelName(root.getLevel());
-      pbr::LogFile::InstallMetrics(log_path);
-      pbr::LogFile::InstallDiag(log_path);
-      // Installing only rotated: the old files go now, by the device's "Collect run logs" switch (7 days, or only
-      // this launch and the one before). Unreadable switch: nothing is deleted this launch (DEV/PLAN-send-run-logs.md).
-      // The switch lives in the default data root, where the log is: Settings reads the same one, not the session's
-      // data_dir (a config override only takes effect later, in Bootstrap).
-      pbr::RunLogPrefs::SetMachineDir(pbr::AppPaths::DataDir());
-      if (!pbr::RunLogPrefs::PruneAtStartup(pbr::RunLogPrefs::MachineDir(""), log_path,
-                                            pp::core::RunLogsAllowed(pp::core::kUiDemoBuild))) {
-        root.warning << "Old log files kept: the collect-run-logs setting could not be read";
-      }
+      pbr::PruneDebugLogHistory(log_path);
     }
   }
 
@@ -198,18 +180,6 @@ int main(int argc, char** argv) {
       }()) {
     root.error << pbr::kProductName << ": failed to initialize." << pbr::InitFailureHint();
     return 1;
-  }
-  // The upload is a blocking HTTP POST (up to 30 s): off the main thread, so a bad network after a crash
-  // cannot hold the window back. The pending dump is cleared only after the worker's upload succeeds.
-  {
-    const auto& snapshot = app.Store().Snapshot();
-    pp::core::RunIfUploadAllowed(pp::core::kUiDemoBuild, [&snapshot] {
-      pbr::AppRuntime::PostWorkerBackground([data_dir = snapshot.data_dir, backend_data_dir = snapshot.backend_data_dir,
-                                             enabled = snapshot.profile_prefs.crash_reports_enabled,
-                                             base_url = pp::core::ActiveBackendTable().crash_intake_url]() {
-        pbr::MaybeUploadPendingCrashReport(data_dir, backend_data_dir, enabled, base_url);
-      });
-    });
   }
   pp::core::StartupMark("enter_Application::Run");
   app.Run();

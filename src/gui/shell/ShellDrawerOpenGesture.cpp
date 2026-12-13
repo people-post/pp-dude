@@ -34,15 +34,15 @@ void ShellDrawerOpenGesture::Attach(ui::Element* surface, ui::Context* context, 
   options_ = std::move(options);
   can_open_ = std::move(can_open);
   on_open_ = std::move(on_open);
-  surface_->AddEventListener(ui::EventId::Mousedown, this);
-  surface_->AddEventListener(ui::EventId::Click, this, true);
+  listeners_.Add(surface_, ui::EventId::Mousedown);
+  listeners_.Add(surface_, ui::EventId::Click, true);
 }
 
 void ShellDrawerOpenGesture::Detach() {
   Stop();
   if (surface_) {
-    surface_->RemoveEventListener(ui::EventId::Mousedown, this);
-    surface_->RemoveEventListener(ui::EventId::Click, this, true);
+    listeners_.Remove(surface_, ui::EventId::Mousedown);
+    listeners_.Remove(surface_, ui::EventId::Click, true);
   }
   surface_ = nullptr;
   document_ = nullptr;
@@ -63,11 +63,11 @@ void ShellDrawerOpenGesture::SetDocumentCapture(const bool enabled) {
     return;
   }
   if (enabled) {
-    document_->AddEventListener(ui::EventId::Mousemove, this, true);
-    document_->AddEventListener(ui::EventId::Mouseup, this, true);
+    listeners_.Add(document_, ui::EventId::Mousemove, true);
+    listeners_.Add(document_, ui::EventId::Mouseup, true);
   } else {
-    document_->RemoveEventListener(ui::EventId::Mousemove, this, true);
-    document_->RemoveEventListener(ui::EventId::Mouseup, this, true);
+    listeners_.Remove(document_, ui::EventId::Mousemove, true);
+    listeners_.Remove(document_, ui::EventId::Mouseup, true);
   }
   capture_ = enabled;
 }

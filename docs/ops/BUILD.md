@@ -88,11 +88,12 @@ The lint job's interface and text-key gates read the modules at the pin; `PP_CPP
 a checkout.
 
 **pp-node** ([people-post/pp-node](https://github.com/people-post/pp-node), CR027, CR028) is pinned the same way
-(`cmake/PpNode.cmake`): its `apps/node`, `capabilities/relay` and `capabilities/ledger` are added here from the pin,
-with its cmake helpers (`PpNodeServices`, `PpLedger`, the UI-free and link checks), so `pp-node`, `pp-node-plus` and
-the node's tools still build in this tree, under `build/src/app/node`, for the labs and the app's probes. A change to
-pp-node is made there and pinned here; `-DPP_NODE_SOURCE_DIR=<checkout>` builds a local one with this tree. Its
-packaging, release and node labs are moving there too; until then the labs here use this tree's `packaging/pp-node`.
+(`cmake/PpNode.cmake`). The app links one library of it, `pp_node_hosting`, added here from the pin with pp-node's
+cmake helpers. pp-node itself builds from its own root at the pin (pp-specs mesh-node-boundary MB008): the target
+`pp-node-standalone` (not in the default build) configures it as its own project in `build/pp-node`, at its own pins,
+tests off, and copies `pp-node`, `pp-node-plus`, `pp-node-probe` and `pp-node-load` into `build/src/app/node`, beside
+the app's probes, for the labs. A change to pp-node is made there and pinned here; `-DPP_NODE_SOURCE_DIR=<checkout>`
+builds a local one with this tree.
 
 **pp-specs** is pinned the same way but only fetched when tests are built, and nothing in it is compiled: it holds the
 shared contracts' frozen vectors, which the tests read from `PP_SPECS_VECTORS_DIR` (`cmake/PpSpecs.cmake`;
@@ -192,8 +193,9 @@ From the repository root (assets path is compile-time `PP_BROWSER_ASSETS_DIR`):
 
 pp-node is its own repository, [pp-node](https://github.com/people-post/pp-node) (capability-repos CR027, CR028):
 how it builds, its two editions, its services and packaging are its [BUILD.md](https://github.com/people-post/pp-node/blob/main/docs/BUILD.md). This repo pins it
-(`cmake/PpPins.cmake`) and its desktop configure builds `pp-node` from the pin, under `build/src/app/node/`, for the app
-lab (`scripts/test/pp_local_test.sh`; `-DPP_NODE_SOURCE_DIR=<checkout>` or `PP_NODE_ROOT` for a local one).
+(`cmake/PpPins.cmake`); `cmake --build build --target pp-node-standalone` builds it from its own root at the pin into
+`build/src/app/node/`, for the app lab (`scripts/test/pp_local_test.sh`; `-DPP_NODE_SOURCE_DIR=<checkout>` or
+`PP_NODE_ROOT` for a local one).
 
 ### Simulated touch (optional dev)
 
@@ -361,3 +363,5 @@ A separate app with fixed fake data (12 contacts, 10 direct chats, 2 groups, 1 A
 ### Holiday mascot date (test builds only)
 
 `-DPP_DEV_MASCOT_DATE=YYYY-MM-DD` bakes in the date the assistant mascot takes its look from, the same as `config.json`'s `dev_mascot_date` ([CONFIGURATION.md](CONFIGURATION.md); the config key still wins when set). It switches that override on by itself, so a test install without `PP_DEV_TOOLS` (the iPhone dev install) can show a holiday look before its day, e.g. `2026-12-21` for Christmas. **Test builds only, never in release builds** (TestFlight, store, packaged release). CMake refuses a value that is not a valid `YYYY-MM-DD`, and configure fails when it is set for a release build (none of `PP_TESTER_BUILD`, `PP_DEV_TOOLS`, `PP_DEV_PIN`, `PP_UI_DEMO`, `PP_BUILD_TESTS`); only the app target is rebuilt when it changes.
+
+`-DPP_DEV_MASCOT_PACK=<path>` bakes in a local mascot look pack to preview, the same as `config.json`'s `dev_mascot_pack` (the key still wins; [contracts/MASCOT_PACKS.md § Preview](../contracts/MASCOT_PACKS.md#preview-test-builds-only), steps in [MASCOT_PACKS_PUBLISHING.md](MASCOT_PACKS_PUBLISHING.md)). The same builds only as `PP_DEV_MASCOT_DATE`; configure fails when it is set for a release build. `pp_mascot_pack_check` (desktop builds with tests) is the app's pack checks as a command, used by `scripts/mascot/pack_mascot.py`.

@@ -380,7 +380,7 @@ A PR that adds a connection adds its row here.
 
 | Category | Who can provide it | Account | Connections today |
 |---|---|---|---|
-| **Home provider** — only the home provider can: its authority at run time, its money, a legal duty, or work on its side | The home provider's own services that are not relays | Some (the LLM) | Client compatibility and with it Support ([below](#client-compatibility-discovery)), crash reports ([below](#http-crash-reports-opt-in)), the Brief LLM gateway and its token ([below](#brief-llm-gateway)), the promoted MCP server, quotes and billing ([NETWORKING](../architecture/NETWORKING.md)) |
+| **Home provider** — only the home provider can: its authority at run time, its money, a legal duty, or work on its side | The home provider's own services that are not relays | Some (the LLM) | Client compatibility and with it Support ([below](#client-compatibility-discovery)), crash reports ([below](#http-crash-reports-opt-in)), the Brief LLM gateway and its token ([below](#brief-llm-gateway)), the promoted MCP server, quotes and billing ([NETWORKING](../architecture/NETWORKING.md)); as a mirror only, the mascot look packs ([signed content below](#signed-content-and-its-sources)) |
 | **Relay** — any provider's relay on the user's list, or a lookup any provider answers | Providers of the user's choosing ([My relays](#my-relays)) | Registration per provider | The inbox, push binding ([below](#http-device-push-opaque-wake)), cards, account lockers ([below](#http-account-lockers-multi-device-m023); the home provider's relay for release 1), profile photos and blobs, chat attachment files, stream history; the directory (no registration, [below](#the-directory-on-each)) |
 | **Node** — a capability any mesh node advertises | Any node ([MESH_DHT](MESH_DHT.md), [L4_PROTOCOL_KINDS](L4_PROTOCOL_KINDS.md)) | None | Circuit relay, media relay (hop), DHT, discovery; the seeds a backend lists |
 | **Peer** — this account's devices and its contacts, directly | Them | None (identity) | Messages and control over the mesh, calls (signalling and media), device-to-device sync |
@@ -400,6 +400,12 @@ A PR that adds a connection adds its row here.
   only downloaded from us.
 - **Every category but Peer is optional:** an empty address is an absent service ([Backend tables](#backend-tables-profile-model-p2)).
 - **Each home-provider call** is also listed in [privacy](../../projects/privacy/DESIGN.md) T2 (what the org's servers see).
+
+#### Signed content and its sources
+
+| Content | Authority (who signs) | Sources today, in order | Cache key |
+|---|---|---|---|
+| Mascot look packs ([MASCOT_PACKS](MASCOT_PACKS.md)): a key list and a pack | Software data: the publisher's roots compiled into the build (`kMascotRootKeysB64`, MR009 6), which sign a key list that signs packs | One: the home provider's HTTP address, a mirror (`<client compat>/v1/mascot/keys`, `/v1/mascot/packs`; built-in backends: under the org relay's `/api/relay`). Relay files and content by id from nodes can be added as further sources (not built) | `{data_dir}/mascot/<authority>/`, a hash of the root set ([DATA_LAYOUT](DATA_LAYOUT.md)) |
 
 ### Relay services and org services
 

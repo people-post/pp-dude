@@ -390,7 +390,7 @@ parked on. Between calls nothing keeps a device parked, so:
 
 Members encrypt to and verify each other pairwise, and two members may never have met. The owner — who
 has every member's card from their invite chats — gives them out with the roster (`member_joined`,
-[group chat DESIGN](../../projects/group-chat/DESIGN.md#membership-event-wire-schema)): the existing
+[group chat DESIGN](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md#membership-event-wire-schema)): the existing
 members get the newcomer's card, the newcomer everyone's (the newest account card the owner keeps, else
 the key card; about 128 KB of cards at most, the rest keyed as before). The relay reaches each member by
 its Account ID, so no route rides along. A receiver keeps a card only for the roster row it came in, once it proves itself, and

@@ -120,7 +120,6 @@ include(PpCppCrypto)
 include(PpCppMeshTypes)
 include(PpCppAmp)
 include(PpCppMesh)
-include(PpLedger)
 
 if(PP_IS_MOBILE)
   set(PP_BUILD_TESTS_DEFAULT OFF)
@@ -128,7 +127,8 @@ else()
   set(PP_BUILD_TESTS_DEFAULT ON)
 endif()
 option(PP_BUILD_TESTS "Build host unit and integration tests" ${PP_BUILD_TESTS_DEFAULT})
-# The dependencies whose tests this tree runs: pp-cpp-core's capabilities and pp-node's app folder, both built here.
+# The dependencies whose tests this tree runs: pp-cpp-core's capabilities and pp-node's hosting library, both built
+# here.
 # Each library's tests default to its own top-level build only (pp-specs cpp-source-layout CS014), so turn them on
 # with this tree's. pp-cpp-comms' own tests stay in its CI; its testing/ kits come with PP_BUILD_TESTS.
 set(PP_CORE_BUILD_TESTS ${PP_BUILD_TESTS})
@@ -177,6 +177,17 @@ if(NOT "${PP_DEV_MASCOT_DATE}" STREQUAL "")
   if(NOT (PP_TESTER_BUILD OR PP_DEV_TOOLS OR NOT "${PP_DEV_PIN}" STREQUAL ""
           OR PP_UI_DEMO OR PP_BUILD_TESTS))
     message(FATAL_ERROR "PP_DEV_MASCOT_DATE is for tester / developer / test builds only; set PP_TESTER_BUILD, "
+                        "PP_DEV_TOOLS, PP_DEV_PIN or PP_BUILD_TESTS, or leave it empty")
+  endif()
+endif()
+
+# Test builds only: a local mascot look pack previewed instead of the downloaded ones (docs/contracts/MASCOT_PACKS.md §
+# Preview), baked in as config.json's dev_mascot_pack does (the key still wins). The same builds as PP_DEV_MASCOT_DATE.
+set(PP_DEV_MASCOT_PACK "" CACHE STRING "Test builds only: a local mascot look pack file to preview")
+if(NOT "${PP_DEV_MASCOT_PACK}" STREQUAL "")
+  if(NOT (PP_TESTER_BUILD OR PP_DEV_TOOLS OR NOT "${PP_DEV_PIN}" STREQUAL ""
+          OR PP_UI_DEMO OR PP_BUILD_TESTS))
+    message(FATAL_ERROR "PP_DEV_MASCOT_PACK is for tester / developer / test builds only; set PP_TESTER_BUILD, "
                         "PP_DEV_TOOLS, PP_DEV_PIN or PP_BUILD_TESTS, or leave it empty")
   endif()
 endif()

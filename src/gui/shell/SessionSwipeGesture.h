@@ -54,6 +54,10 @@ public:
   using NamedActionCallback = std::function<void(const std::string& row_id, const std::string& action)>;
 
   explicit SessionSwipeGesture(SessionSwipeGestureConfig config = {});
+  /** Takes its listeners off the page and the document that are still there (it holds them by ObserverPtr). */
+  ~SessionSwipeGesture() override { Detach(); }
+  SessionSwipeGesture(const SessionSwipeGesture&) = delete;
+  SessionSwipeGesture& operator=(const SessionSwipeGesture&) = delete;
 
   void Attach(ui::Element* page, ui::Context* context, ActionCallback on_action);
   /** Attach for a list whose buttons are not the Chats ones: their `swipe-action` names go back as they are. */

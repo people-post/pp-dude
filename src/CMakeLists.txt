@@ -16,15 +16,11 @@ add_subdirectory(foundation)
 pp_comms_add_modules(${PP_COMMS_MODULES})
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/social ${CMAKE_BINARY_DIR}/capabilities/social)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/broadcast ${CMAKE_BINARY_DIR}/capabilities/broadcast)
-# pp-node's libraries (include/node/<folder>/, src/<folder>/), for the node built here and the app: hosting (what a
-# node hosts for the mesh, capability node; pp_node_hosting) and its services.
+# pp-node's hosting library (include/node/hosting/, src/hosting/; pp_node_hosting): what a node hosts for the mesh, the
+# one pp-node library the app links (pp-specs mesh-node-boundary MB008). pp-node itself builds from its own root
+# (cmake/PpNode.cmake).
 include(PpNodeLibrary)
-foreach(_pp_service hosting relay mailbox ledger)
-  if(_pp_service STREQUAL "ledger" AND NOT PP_WITH_LEDGER)
-    continue()
-  endif()
-  add_subdirectory(${PP_NODE_DIR}/src/${_pp_service} ${CMAKE_BINARY_DIR}/node/${_pp_service})
-endforeach()
+add_subdirectory(${PP_NODE_DIR}/src/hosting ${CMAKE_BINARY_DIR}/node/hosting)
 add_subdirectory(lib)
 
 # Convenience INTERFACE: all foundation modules, the base's and the product's (not Amp — Amp is FetchContent lib).

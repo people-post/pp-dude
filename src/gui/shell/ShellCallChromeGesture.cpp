@@ -73,8 +73,8 @@ void ShellCallChromeGesture::Attach(ui::Element* root, ui::Context* context, Cal
   mode_ = mode;
   callbacks_ = std::move(callbacks);
   axis_lock_ = axis_lock;
-  root_->AddEventListener(ui::EventId::Mousedown, this);
-  root_->AddEventListener(ui::EventId::Animationend, this);
+  listeners_.Add(root_, ui::EventId::Mousedown);
+  listeners_.Add(root_, ui::EventId::Animationend);
   attached_ = true;
   if (mode_ == CallChromeMode::Minimized) {
     SetChipOffset(0.f, 0.f, false);
@@ -93,8 +93,8 @@ void ShellCallChromeGesture::Detach() {
   SetClickSuppress(false);
   SetDismissOwnsTopOverscroll(false);
   if (attached_ && root_) {
-    root_->RemoveEventListener(ui::EventId::Mousedown, this);
-    root_->RemoveEventListener(ui::EventId::Animationend, this);
+    listeners_.Remove(root_, ui::EventId::Mousedown);
+    listeners_.Remove(root_, ui::EventId::Animationend);
   }
   root_ = nullptr;
   document_ = nullptr;
@@ -124,11 +124,11 @@ void ShellCallChromeGesture::SetDocumentDragCapture(bool enabled) {
     return;
   }
   if (enabled) {
-    document_->AddEventListener(ui::EventId::Mousemove, this, true);
-    document_->AddEventListener(ui::EventId::Mouseup, this, true);
+    listeners_.Add(document_, ui::EventId::Mousemove, true);
+    listeners_.Add(document_, ui::EventId::Mouseup, true);
   } else {
-    document_->RemoveEventListener(ui::EventId::Mousemove, this, true);
-    document_->RemoveEventListener(ui::EventId::Mouseup, this, true);
+    listeners_.Remove(document_, ui::EventId::Mousemove, true);
+    listeners_.Remove(document_, ui::EventId::Mouseup, true);
   }
   document_drag_capture_ = enabled;
 }
@@ -142,9 +142,9 @@ void ShellCallChromeGesture::UpdateDocumentClickCapture() {
     return;
   }
   if (enabled) {
-    document_->AddEventListener(ui::EventId::Click, this, true);
+    listeners_.Add(document_, ui::EventId::Click, true);
   } else {
-    document_->RemoveEventListener(ui::EventId::Click, this, true);
+    listeners_.Remove(document_, ui::EventId::Click, true);
   }
   document_click_capture_ = enabled;
 }

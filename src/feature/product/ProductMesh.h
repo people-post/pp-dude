@@ -15,6 +15,7 @@
 #include "foundation/platform/PowerMonitor.h"
 #include "mesh/discovery/MeshDirectoryCache.h"
 #include "mesh/host/LocalNetworkChange.h"
+#include "mesh/host/MeshRegistration.h"
 #include "mesh/l4/circuit/CircuitRelayTypes.h"
 #include "mesh/l4/media_relay/MediaRelayTypes.h"
 #include "mesh/media_plane/MeshMediaRelay.h"
@@ -51,12 +52,15 @@ struct MeshAdmission {
 };
 
 /**
- * The admission the relays apply (nf / N014): a Node serves its reachability's scope, and the public too unless it
- * prefers its contacts (and has some) or cannot be reached from outside; a phone in a call (`mobile_ephemeral`) relays
- * media for its contacts on the link only. `contact_peer_ids`: our contacts' PeerIds.
+ * The admission the relays apply (nf / N014; pp-specs mesh-node-boundary MB005). Contacts are always served. Strangers,
+ * by a rule the mesh evaluates at each admission against its own reachability: a Node serves them unless it is
+ * unreachable from outside (UnlessUnreachable), or never when it prefers its contacts and has some; a client's relays
+ * do not run (Never). A phone in a call (`mobile_ephemeral`) relays media on the link for its contacts and its call's
+ * joiners only. `contact_peer_ids`: our contacts' PeerIds. Nothing here depends on the reachability: no re-push when it
+ * changes.
  */
-MeshAdmission ComputeMeshAdmission(mesh::ReachabilityStatus reachability, bool node, bool prefer_contacts,
-                                   bool mobile_ephemeral, const std::unordered_set<std::string>& contact_peer_ids);
+MeshAdmission ComputeMeshAdmission(bool node, bool prefer_contacts, bool mobile_ephemeral,
+                                   const std::unordered_set<std::string>& contact_peer_ids);
 
 /** Who may learn our address as the setting says, on this device (P004: a Node is reachable by role, everyone). */
 mesh::DirectAudience EffectiveDirectAudience(const MeshConfig& mesh, bool mobile);
@@ -121,7 +125,20 @@ public:
    * (LastError; a start clears it).
    */
   Roe<mesh::MeshHost*> Start(StartRequest request);
-  /** The DHT and directory for the role, against these peers: after Start, and when nodes or the role change. */
+  /**
+   * The role a mesh started now with `mesh` would run as on this device (`mobile`): ServingNode when the node role
+   * serves anything, else Phone or Desktop. The role is said at the start and fixes the link table, Amp's budgets and
+   * which servers the mesh builds (dial-back only at a ServingNode's start; pp-specs mesh-node-boundary MB006), so a
+   * change of role takes a restart.
+   */
+  static mesh::MeshRole StartRole(const MeshConfig& mesh, bool mobile);
+  /** The role the running mesh started with; none while no mesh runs. Any thread. */
+  std::optional<mesh::MeshRole> RunningRole() const;
+  /**
+   * The DHT and directory for the role: after Start, and when the directory's nodes or the role change. The mesh derives
+   * their query peers (the directory's nodes, then the seeds) after the config's Amp directory providers, and serves a
+   * node's own row with the nodes it knows (MB001, MB002).
+   */
   void ConfigureQueries(const QueryInputs& inputs);
   /** The role's inbound serving (circuit, media relay) after a capability change. */
   void ApplyServing(const MeshConfig& config);
@@ -146,7 +163,7 @@ public:
   /** Who may learn our address: read by the mesh, delivery and calls on any thread (outlives them all). */
   const mesh::AddressDisclosureGate& AddressDisclosure() const override { return address_disclosure_; }
   void PublishAddressDisclosure(mesh::AddressDisclosurePolicy policy);
-  /** The relays' admission (ComputeMeshAdmission, against the reachability as measured now). */
+  /** The relays' admission (ComputeMeshAdmission): when the contacts, the role or the setting change. */
   void ApplyAdmission(const std::unordered_set<std::string>& contact_peer_ids, bool prefer_contacts, bool node,
                       bool mobile_ephemeral);
 
@@ -321,6 +338,13 @@ private:
   /** The host's link-event listener that keeps LinkCount (0: none). */
   std::atomic<uint64_t> link_event_listener_{0};
   std::unique_ptr<mesh::MeshHost> mesh_;
+  /** The role mesh_ started with (StartRole's), -1 while none runs: set by Start, cleared by Release; read on any thread. */
+  std::atomic<int> running_role_{-1};
+  // What the app registers with the running mesh (declared after it: released first; harmless either way).
+  /** The protocols the app's services serve on the mesh's links (pp-specs mesh-node-boundary MB003). */
+  mesh::MeshRegistration app_protocols_;
+  /** The config's Amp directory providers, asked before the mesh's own query peers (MB001). */
+  mesh::MeshRegistration directory_providers_;
   /**
    * The running mesh's Amp guest, for TransferBudget from any thread: set once the mesh started, cleared before it goes
    * (under budget_mu_, so a read in progress finishes first).

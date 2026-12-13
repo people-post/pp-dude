@@ -488,11 +488,18 @@ TEST(ConfigJsonTest, ProfilePrefsAiDotDefaultsRoundTripAndUnknownLook) {
   pbr::ProfilePrefsFromObject(pbr::ProfilePrefsToObject(automatic), automatic_parsed);
   EXPECT_EQ(automatic_parsed.ai_dot_look, "auto") << "auto survives a round trip";
 
-  auto odd = pbr::TryParseObject(R"({ "ai_dot_look": "z", "ai_dot_size": "xl", "ai_dot_y_permille": 5000 })");
+  auto odd = pbr::TryParseObject(R"({ "ai_dot_look": "Z!", "ai_dot_size": "xl", "ai_dot_y_permille": 5000 })");
   ASSERT_TRUE(odd.has_value());
   pbr::ProfilePreferences clamped;
   pbr::ProfilePrefsFromObject(*odd, clamped);
-  EXPECT_EQ(clamped.ai_dot_look, "auto");
+  EXPECT_EQ(clamped.ai_dot_look, "auto") << "not a look id";
+
+  // A downloaded look's id (contracts/MASCOT_PACKS.md § The look pref) is kept, known or not.
+  auto pack_look = pbr::TryParseObject(R"({ "ai_dot_look": "xmas-2026" })");
+  ASSERT_TRUE(pack_look.has_value());
+  pbr::ProfilePreferences kept;
+  pbr::ProfilePrefsFromObject(*pack_look, kept);
+  EXPECT_EQ(kept.ai_dot_look, "xmas-2026");
   EXPECT_EQ(clamped.ai_dot_size, "m");
   EXPECT_EQ(clamped.ai_dot_y_permille, 1000);
 }
@@ -636,13 +643,14 @@ TEST(ConfigJsonTest, ProfilePrefsRecoveryReminderRoundTripsAndClamps) {
 
 TEST(ConfigJsonTest, MachinePrefsUpdateCardFieldsAreOptionalAndRoundTrip) {
   pbr::MachinePreferences fresh;
-  auto absent = pbr::TryParseObject(R"({ "schema_version": 1, "active_profile_id": "qa", "collect_run_logs": true })");
+  auto absent =
+      pbr::TryParseObject(R"({ "schema_version": 1, "active_profile_id": "qa", "show_tester_options": true })");
   ASSERT_TRUE(absent.has_value());
   pbr::MachinePrefsFromObject(*absent, fresh);
   EXPECT_EQ(fresh.update_card_version, "");
   EXPECT_EQ(fresh.update_card_dismissals, 0);
   EXPECT_EQ(fresh.update_card_dismissed_ms, 0);
-  EXPECT_TRUE(fresh.collect_run_logs);
+  EXPECT_TRUE(fresh.show_tester_options);
 
   pbr::MachinePreferences edited;
   edited.update_card_version = "1.2.0";

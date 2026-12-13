@@ -36,6 +36,22 @@ One setting, **Direct connections**: `everyone` | `contacts` (default) | `friend
 - **pp-node is exempt** ([P004](DECISIONS.md#p004--nodes-are-public-by-role)): a Node's job is to be reachable.
 - **What T1 cannot hide**: our IP from relay operators (T4) and the org server (T2), and from anyone who already has it.
 
+## T2 — what the home provider's servers see
+
+One row per call to the home provider's own services or addresses (MR009 5; the categories are in
+[SERVICE_ENDPOINTS § Service categories](../../docs/contracts/SERVICE_ENDPOINTS.md#service-categories)).
+
+| Call | What it carries | What the server can learn |
+|---|---|---|
+| Mascot look packs, `GET <client compat>/v1/mascot/keys` and `/v1/mascot/packs` ([MASCOT_PACKS](../../docs/contracts/MASCOT_PACKS.md); the home provider's HTTP address as a mirror of signed files any source may carry) | `Accept: application/json` only: no account, device id, token, cookie, `X-PP-Client` or User-Agent; at most once a day per device, at a random time (24 h plus 0–3 h, then 30 s plus up to 2 min after a start); never while the build has no root key | The IP address a request comes from and when, and that it is an app install (the paths are the app's). Every device gets the same files, so nothing per user is asked for. Whether access logs are kept, and for how long, is still to be confirmed by the API owner |
+
+Proposed privacy-policy sentence for the mascot packs (not yet in any legal document; to be added once the headers and
+logs are confirmed):
+
+> The app downloads public decorative content from our servers (such as holiday looks for the assistant). These
+> requests contain no account information; our servers can see the IP address a request comes from, and we do not
+> use it to identify you.
+
 ## Not in scope
 
 Anonymity against a global observer (onion routing, cover traffic). Content crypto (done elsewhere).

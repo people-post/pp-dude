@@ -12,7 +12,6 @@ pp_browser_add_feature_library(pp_feature_settings
     NodeRelays.cpp
     OwnDevices.cpp
     ReachabilityNudge.cpp
-    RunLogPrefs.cpp
     UpdatePrefs.cpp
     SettingsLogic.cpp
     SettingsPages.cpp

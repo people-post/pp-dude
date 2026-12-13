@@ -40,8 +40,8 @@ void ShellSwipeBackGesture::Attach(ui::Element* listen_surface, ui::Context* con
   context_ = context;
   options_ = std::move(options);
   on_dismiss_ = std::move(on_dismiss);
-  surface_->AddEventListener(ui::EventId::Mousedown, this);
-  surface_->AddEventListener(ui::EventId::Click, this, true);
+  listeners_.Add(surface_, ui::EventId::Mousedown);
+  listeners_.Add(surface_, ui::EventId::Click, true);
   attached_ = true;
   SetSurfaceOffset(0.f, false);
 }
@@ -49,8 +49,8 @@ void ShellSwipeBackGesture::Attach(ui::Element* listen_surface, ui::Context* con
 void ShellSwipeBackGesture::Detach() {
   Abort();
   if (attached_ && surface_) {
-    surface_->RemoveEventListener(ui::EventId::Mousedown, this);
-    surface_->RemoveEventListener(ui::EventId::Click, this, true);
+    listeners_.Remove(surface_, ui::EventId::Mousedown);
+    listeners_.Remove(surface_, ui::EventId::Click, true);
   }
   swallow_click_ = false;
   surface_ = nullptr;
@@ -110,11 +110,11 @@ void ShellSwipeBackGesture::SetDocumentDragCapture(bool enabled) {
     return;
   }
   if (enabled) {
-    document_->AddEventListener(ui::EventId::Mousemove, this, true);
-    document_->AddEventListener(ui::EventId::Mouseup, this, true);
+    listeners_.Add(document_, ui::EventId::Mousemove, true);
+    listeners_.Add(document_, ui::EventId::Mouseup, true);
   } else {
-    document_->RemoveEventListener(ui::EventId::Mousemove, this, true);
-    document_->RemoveEventListener(ui::EventId::Mouseup, this, true);
+    listeners_.Remove(document_, ui::EventId::Mousemove, true);
+    listeners_.Remove(document_, ui::EventId::Mouseup, true);
   }
   document_drag_capture_ = enabled;
 }

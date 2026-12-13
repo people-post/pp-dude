@@ -81,7 +81,6 @@
 #include "gui/chat/ChatController.h"
 #include "feature/product/MessagingTools.h"
 #include "feature/settings/SettingsTools.h"
-#include "feature/settings/RunLogPrefs.h"
 #include "foundation/platform/PlatformOpenUrl.h"
 #include "feature/settings/SupportThread.h"
 #include "common/runtime/AppRuntime.h"
@@ -133,6 +132,9 @@
 #include "gui/CallController.h"
 #include "gui/BadgeAggregator.h"
 #include "gui/ClientCompatController.h"
+#include "gui/MascotPackController.h"
+#include "gui/MascotPackHttpSource.h"
+#include "core/product/BackendTable.h"
 #include "gui/SupportDiscoveryPorts.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/shell/DeferredStartup.h"
@@ -247,6 +249,12 @@ int64_t MsSinceStartup() {
 constexpr const char* kDevMascotDate = PP_DEV_MASCOT_DATE;
 #else
 constexpr const char* kDevMascotDate = "";
+#endif
+/** CMake PP_DEV_MASCOT_PACK (test builds only): a local mascot look pack to preview, or empty. */
+#ifdef PP_DEV_MASCOT_PACK
+constexpr const char* kDevMascotPack = PP_DEV_MASCOT_PACK;
+#else
+constexpr const char* kDevMascotPack = "";
 #endif
 
 /** PP_DEBUG_CALL_TAP / PP_DEBUG_MASCOT_ACT (development aids, see CONFIGURATION.md): the delay in ms, or -1 when unset /
@@ -525,6 +533,7 @@ Application::Application() {
   product_->BindFacade(*messaging_facade_);
   config_apply_ = std::make_unique<ConfigApplyBridge>();
   client_compat_ = std::make_unique<ClientCompatController>();
+  mascot_packs_ = std::make_unique<MascotPackController>();
   badges_ = std::make_unique<BadgeAggregator>();
   input_ = std::make_unique<InputCoordinator>();
   flow_ = std::make_unique<FlowCoordinator>();
@@ -1496,12 +1505,11 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     if (!facade.IsInitialized()) {
       return {};
     }
+    // What the mesh advertises (pp-specs mesh-node-boundary MB002): the configured addresses, then the usable observed
+    // ones, dial-worthy; never a wildcard bind, so nothing while there is nothing to dial.
     if (const mesh::MeshHost* mesh = facade.Hub().Mesh()) {
-      const auto advertised = mesh->AdvertisedListenMultiaddrs();
-      if (!advertised.empty()) {
-        return advertised.front();
-      }
-      return mesh->AmpListenMultiaddr();
+      const std::vector<std::string> advertised = mesh->AdvertisedAddresses();
+      return advertised.empty() ? std::string() : advertised.front();
     }
     return {};
   };
@@ -1771,35 +1779,6 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   if (chat_) {
     chat_->BindEnsureSupport(ensure_support_thread); // the sheet's PP 客服 mode (a settings "?")
   }
-  // Settings → Send run logs (DEV/PLAN-send-run-logs.md): the user picks one contact on the New chat page, the chat
-  // opens, and the archive goes there as an ordinary file message. No pick, nothing sent.
-  settings_commands.send_run_logs = [this, &facade](OutgoingAttachment archive) {
-    auto held = std::make_shared<OutgoingAttachment>(std::move(archive));
-    const bool opened =
-        contacts_ && contacts_->OpenNewChatPageToPick([this, &facade, held](const std::string& contact_id) {
-          auto thread = facade.FindOrCreateDirectThread(contact_id, ThreadChannel::E2ePublic);
-          if (!thread) {
-            UserFeedback::FailFrom(thread.error());
-            return;
-          }
-          const std::string thread_id = thread->id;
-          facade.SendAttachmentAsync(thread_id, std::move(*held), [this, thread_id](Roe<ThreadMessage> sent) {
-            AppRuntime::PostUI([this, thread_id, sent = std::move(sent)]() {
-              if (chat_) {
-                chat_->RefreshAfterOutsideSend(thread_id);
-              }
-              if (sent) {
-                UserFeedback::Ok(Tr("settings.run_logs.sent"));
-              } else {
-                UserFeedback::FailFrom(sent.error());
-              }
-            });
-          });
-        });
-    if (!opened) {
-      UserFeedback::Fail(Tr("settings.run_logs.unavailable"));
-    }
-  };
   settings_commands.storage = MakeStorageManagerPorts(facade, [this]() { return store_.Snapshot().profile_data_dir; });
   // Copy ports before BindCommands moves the command bag.
   SettingsToolPorts settings_tool_ports = SettingsToolPortsFromCommands(settings_commands);
@@ -2057,10 +2036,7 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   // The Chats page's "new version" card: client-compat says what exists, the chat list draws it.
   chat_->BindUpdateCard(UpdateCardPorts{
       .advice = [this]() { return client_compat_->SoftUpdate(); },
-      .machine_dir =
-          [this]() {
-            return RunLogPrefs::MachineDir(store_.IsInitialized() ? store_.Snapshot().data_dir : std::string());
-          },
+      .machine_dir = []() { return AppPaths::DataDir(); },
       .open_url = [](const std::string& url) { PlatformOpenUrl(url); },
   });
   client_compat_->BindSoftUpdateChanged([this]() { chat_->RefreshUpdateCard(); });
@@ -2573,8 +2549,14 @@ void Application::WireUnlockPinAndFlow() {
     if (client_compat_) {
       client_compat_->OnForeground(); // a forced client-compat check, at most once per 15 minutes
     }
+    if (mascot_packs_) {
+      mascot_packs_->OnForeground(); // a pack fetch once a day; a pack stored meanwhile is applied
+    }
   });
   grace_background_listener_ = AppLifecycle::AddBackgroundListener([this]() {
+    if (mascot_packs_) {
+      mascot_packs_->OnBackground(); // a clean move away: the look pack's crash guard is cleared
+    }
     TouchGrace(); // best effort: a phone already locked keeps the entry unreadable and the touch is skipped
     StopGraceTimer();
     if (badges_) {
@@ -3494,6 +3476,42 @@ void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& 
   // look seen before its day); the others ignore it. A test build may bake a date in (CMake PP_DEV_MASCOT_DATE, never
   // set for release builds); the config key still wins.
   SetMascotDateOverride(MascotDateOverride(bootstrap.config.dev_mascot_date, kDevToolsBuild, kDevMascotDate));
+  // Downloaded looks (MascotPackController): the cached pack before the first frame; the fetch a while after it, from
+  // its sources in order. Today one: the home provider's HTTP address (MascotPackHttpSource; under the selected backend
+  // table's client-compat address), a mirror whose files are verified like any source's. The cache belongs to the
+  // build's root keys, not to the backend. Only `Accept` is sent, over public HTTPS (HttpClient sets no User-Agent);
+  // never in the UI demo (no backend) and never while the build has no root key (nothing fetched could be taken).
+  {
+    MascotPackController::Ports ports;
+    ports.data_dir = bootstrap.data_dir;
+    if constexpr (!kUiDemoBuild) {
+      MascotPackHttpGet get = [](const MascotPackHttpRequest& request) {
+        MascotPackHttpResponse got;
+        auto response = HttpClient::Get(request.url, request.headers, request.max_bytes,
+                                        HttpTimeout{.total_s = request.timeout_s}, /*restrict_to_public_https=*/true);
+        if (!response) {
+          got.error = response.error().message;
+          return got;
+        }
+        got.status = response->status_code;
+        got.body = std::move(response->body);
+        return got;
+      };
+      if (auto home = MascotPackHttpSource(pp::core::ActiveBackendTable().client_compat_url, std::move(get))) {
+        ports.sources.push_back(std::move(*home));
+      }
+    }
+    ports.act_playing = [this]() { return shell_ && shell_->MascotActPlaying(); };
+    shell_->SetOnMascotPackRefused([this]() { mascot_packs_->OnEngineRefused(); });
+    // Test builds only: a local pack previewed instead (config.json `dev_mascot_pack`, CMake PP_DEV_MASCOT_PACK).
+    if (const std::string preview =
+            MascotPackPreviewPath(bootstrap.config.dev_mascot_pack, kDevToolsBuild, kDevMascotDate, kDevMascotPack);
+        !preview.empty()) {
+      (void)mascot_packs_->StartPreview(std::move(ports), preview);
+    } else {
+      mascot_packs_->Start(std::move(ports));
+    }
+  }
   // Phone AI dot (DESIGN-pp-ui §8.14): on / look / size follow Me → AI assistant through ConfigApplyBridge; where it rests
   // is written here after a drag. A tap opens the ask-AI panel; it keeps off Me → Account & security.
   shell_->SetAiDot(bootstrap.profile_prefs.ai_dot_shown, bootstrap.profile_prefs.ai_dot_look,
@@ -3688,6 +3706,9 @@ void Application::Run() {
       // Our own work ends here. Present can block on vsync or an occluded window, which is not jank.
       const auto draw_done = std::chrono::steady_clock::now();
       Backend::PresentFrame();
+      if (mascot_packs_) {
+        mascot_packs_->OnFramePresented(); // the downloaded looks drawn got through a frame: the crash guard clears
+      }
       if (ui_perf_ && ui_perf_->IsOpen()) {
         ui_perf_->OnFrame(std::chrono::steady_clock::now()); // engine test page: frame-to-frame timing
       }
@@ -3712,6 +3733,9 @@ void Application::Run() {
         }
         AppRuntime::PostUI([this]() {
           OnFirstPresentDeferredStartup(*client_compat_, *unlock_gate_, MakeShellNavigationPorts(*shell_));
+          if (mascot_packs_) {
+            mascot_packs_->OnFirstPresent();
+          }
         });
       }
       skip_log_countdown = 0;
@@ -3759,6 +3783,9 @@ void Application::Shutdown() {
     return; // main's call, then the destructor's: once (a leaked stack stays untouched, shutdown_run_)
   }
   shutdown_run_ = true;
+  if (mascot_packs_) {
+    mascot_packs_->OnBackground(); // a normal quit: the look pack's crash guard is cleared
+  }
   StartupMark("shutdown_begin");
   StartupPhase shutdown_total("Application::Shutdown");
   StopGraceTimer();

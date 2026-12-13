@@ -34,22 +34,11 @@ struct MachinePreferences {
   SafeAreaInsets safe_area;
   DisplayPrefs display;
   /**
-   * Settings → Advanced → "Collect run logs" (DEV/PLAN-send-run-logs.md): on keeps 7 days / 50 MB of logs, off only
-   * this launch's and the one before. Device-wide like the log directory (every profile and backend shares it),
-   * hence here and not in a profile's preferences. Optional on disk (absent = off); the schema version stays.
-   */
-  bool collect_run_logs = false;
-  /**
    * Me → Help, five taps on the version: the internal test options (and the Staging / Dev services in the service
    * list). Off by default. The device's, not a profile's (profile-model PM006): it decides which backends are offered
    * before a profile is open. Optional key; an older build ignores it.
    */
   bool show_tester_options = false;
-  /**
-   * Settings → Advanced → "Collect crash logs": when on, Send run logs also carries the crash records. Device-wide,
-   * optional on disk (absent = off). Not the old per-profile `crash_reports_enabled` (its upload stays dormant).
-   */
-  bool collect_crash_logs = false;
   /**
    * The Chats page's "new version" card (DEV/PLAN-release1-update-and-support.md A1): which latest_client_version the
    * count belongs to, how often "Later" was tapped on it, and when last. Device-wide (an update has nothing to do
@@ -117,8 +106,6 @@ struct ProfilePreferences {
    * OR'd with CLI `--debug` via LiveDiagnosticsEnabled().
    */
   bool call_diagnostics = false;
-  /** When true, allow uploading local crash dumps on next launch (opt-in). */
-  bool crash_reports_enabled = false;
   /** G007 — inbound group invite policy: everyone | contacts_only | nobody */
   std::string group_invite_policy = "everyone";
   /** projects/privacy T3 — who may call this profile: everyone | contacts_only | nobody. */
@@ -137,8 +124,9 @@ struct ProfilePreferences {
   /** Phone AI dot (DESIGN-pp-ui §8.14): Me → AI assistant → Show AI dot. */
   bool ai_dot_shown = true;
   /**
-   * Its look, also the AI Home's mascot's: `auto` (default; a different look each weekday, gui/shell/MascotLook.h), or
-   * a fixed one: `a` one eye, `b` two eyes, `c` cool, `d` plain, `e` Friday, `f` Saturday, `g` Sunday.
+   * Its look, also the AI Home's mascot's: `auto` (default; a different look each weekday, gui/shell/MascotPack.h), or
+   * a fixed one: `a` one eye, `b` two eyes, `c` cool, `d` plain, `e` Friday, `f` Saturday, `g` Sunday, or a downloaded
+   * look's id (`[a-z0-9-]{1,32}`, kept even while no pack in use names it: auto's look is drawn then).
    */
   std::string ai_dot_look = "auto";
   /** Its size: `s` 52dp, `m` 64dp (default), `l` 76dp (Me → AI assistant → Assistant size). */

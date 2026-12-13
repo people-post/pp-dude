@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lib/ui/ListenerRegistrations.h"
 #include "lib/ui/ShellGestureAxis.h"
 
 #include <ui/dom/EventListener.h>
@@ -72,6 +73,9 @@ private:
   std::chrono::steady_clock::time_point swallow_click_release_{};
   int start_x_px_ = 0;
   int start_y_px_ = 0;
+
+  /** Last member: goes first, while the rest is whole. Takes off the listeners whose element is still there. */
+  ListenerRegistrations listeners_{*this};
 };
 
 } // namespace pbr
