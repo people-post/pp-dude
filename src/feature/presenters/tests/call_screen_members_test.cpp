@@ -61,7 +61,7 @@ struct Shown {
   bool on_hold = false;
   bool video_paused = false;
   bool reconnecting = false;
-  bool guest = false;
+  CallMembership membership = CallMembership::Member;
   std::string brought_by;
   bool can_remove = false;
   bool can_add_to_group = false;
@@ -72,8 +72,10 @@ struct Shown {
 void PrintTo(const Shown& s, std::ostream* os) {
   *os << "{" << s.identity << (s.is_local ? " local" : "") << (s.audio_muted ? " muted" : "")
       << (s.video_enabled ? " camera" : "") << (s.on_hold ? " hold" : "") << (s.video_paused ? " paused" : "")
-      << (s.reconnecting ? " reconnecting" : "") << (s.guest ? " guest of " + s.brought_by : "")
-      << (s.can_remove ? " can-remove" : "") << (s.can_add_to_group ? " can-add" : "") << "}";
+      << (s.reconnecting ? " reconnecting" : "")
+      << (s.membership == CallMembership::Guest ? " guest of " + s.brought_by : "")
+      << (s.membership == CallMembership::Unverified ? " unverified" : "") << (s.can_remove ? " can-remove" : "")
+      << (s.can_add_to_group ? " can-add" : "") << "}";
 }
 
 /** By identity: the screen lists people in the rows' order (by identity), and this device's account is drawn anew. */
@@ -89,7 +91,7 @@ std::vector<Shown> ShownOf(const CallScreen& screen) {
     // live session's, never hashed by the screen).
     EXPECT_EQ(m.stream_id, PublisherStreamIdForIdentity(m.identity)) << m.identity;
     out.push_back({m.identity, m.is_local, m.audio_muted, m.video_enabled, m.on_hold, m.video_paused, m.reconnecting,
-                   m.guest, m.brought_by, m.can_remove, m.can_add_to_group});
+                   m.membership, m.brought_by, m.can_remove, m.can_add_to_group});
   }
   EXPECT_EQ(out, ByIdentity(out)) << "the rows' order";
   return out;
@@ -323,10 +325,26 @@ TEST_F(CallScreenMembersTest, AGuestReadsAsTheGuestOfWhoBroughtThem) {
                                                      {.identity = "account:bob"},
                                                      {.identity = "account:erin",
                                                       .video_paused = true,
-                                                      .guest = true,
+                                                      .membership = CallMembership::Guest,
                                                       .brought_by = "account:bob",
                                                       .can_remove = true,
                                                       .can_add_to_group = true}}));
+}
+
+// MC002 7: one this device's copy of the group's list lacks, and nobody brought, stays in the call and reads
+// "Unverified": Remove for whoever may remove one not in the list, never "Add to the group".
+TEST_F(CallScreenMembersTest, OneTheListHereLacksReadsUnverifiedWithRemoveOnly) {
+  standings_["account:peer"] = {.member = true};
+  standings_[local_identity_] = {.member = true, .may_remove_guest = true, .may_invite_to_group = true};
+  ASSERT_NO_FATAL_FAILURE(InCall("call:members-unverified", std::string(kGroup)));
+
+  ASSERT_NO_FATAL_FAILURE(
+      Roster("call:members-unverified", {Entry("account:peer"), Entry(local_identity_), Entry("account:frank")}));
+  EXPECT_EQ(Members(),
+            ByIdentity(std::vector<Shown>{
+                {.identity = "account:peer"},
+                Local(),
+                {.identity = "account:frank", .membership = CallMembership::Unverified, .can_remove = true}}));
 }
 
 TEST_F(CallScreenMembersTest, SomeoneQuietReadsReconnectingAndThisDeviceNever) {

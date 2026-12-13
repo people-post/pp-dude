@@ -1,22 +1,6 @@
 # What -DPP_SANITIZE does not check (Clang only; cmake/Sanitizers.cmake). Code outside this repo, each entry with its
 # owner, its reason and the pin that drops it. pp-dude's own code has no entry: a report in it is fixed, not listed.
 
-# pp-cpp-core's curl callbacks take their user-data pointer typed, where curl calls them with void*: UB that
-# -fsanitize=function reports at curl's call sites. Fixed in pp-cpp-core v7.0.1; goes when pp-dude pins it.
-[function]
-src:*/third_party/curl/lib/*
-
-# SDL_image's vendored tiny_jpeg (signed left shifts) and miniz (a zero offset on a null pointer), in pp-cpp-sdl.
-# Fixed in pp-cpp-sdl v1.1.2; goes when pp-dude pins it.
-[shift-base]
-src:*/sdl3_image/src/*
-[pointer-overflow]
-src:*/sdl3_image/src/*
-
-# SDL's ALSA channel-map over-read, fixed in pp-cpp-sdl v1.1.1. Goes when pp-dude pins it.
-[address]
-src:*/sdl3/src/audio/alsa/*
-
 # quirc_resize copies 0 bytes from its still-null image on the first resize: memcpy(dst, NULL, 0), harmless and defined
 # from C2y. quirc is vendored as-is (third_party/README.md, re-imported by script), so this one stays.
 [nonnull-attribute]

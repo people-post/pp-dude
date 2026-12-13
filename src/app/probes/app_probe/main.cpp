@@ -424,7 +424,11 @@ public:
     for (const CallScreen::Member& member : screen.members) {
       Object row;
       row.set("identity", member.identity);
-      row.set("guest", member.guest);
+      row.set("guest", member.membership == CallMembership::Guest);
+      // MC002 7: the label the tile reads (Member, Guest, Unverified).
+      row.set("membership", member.membership == CallMembership::Guest        ? "guest"
+                            : member.membership == CallMembership::Unverified ? "unverified"
+                                                                              : "member");
       row.set("brought_by", member.brought_by);
       row.set("can_remove", member.can_remove);
       row.set("can_add_to_group", member.can_add_to_group);
