@@ -1,6 +1,7 @@
 #pragma once
 
 #include "calls/hub/CallFunctionalPorts.h"
+#include "calls/ICallSessionStore.h"
 #include "messaging/hub/ConversationsHub.h"
 
 namespace pp::calls {
@@ -28,5 +29,39 @@ inline constexpr size_t kBlockedCallIdsKept = 20;
  */
 Roe<std::optional<std::string>> RecordBlockedCallLine(IThreadStore& store, const std::string& thread_id,
                                                       const BlockedCallInvite& blocked, int64_t now_ms);
+
+/** A stranger's ring that ended without us answering (the caller's own summary of the call may or may not arrive). */
+struct MissedCall {
+  std::string call_id;
+  bool video = false;
+  /** We pressed Decline (the line says "Declined"); else missed. */
+  bool declined = false;
+};
+/** The stable id of a call's one local line, so it is written at most once. */
+std::string MissedCallLineId(const std::string& call_id);
+/**
+ * Write the one local line for `missed` in `thread_id`: a local system row (control_type `call_missed`, its detail has
+ * the call id so the transcript can leave it out when the caller's own call summary for that call is there), never
+ * sent, no unread (as call_blocked), never model history (kLocalActionGeneration). Returns the preview words when it
+ * was written; none when the line was there already (nothing changes).
+ */
+Roe<std::optional<std::string>> RecordMissedCallLine(IThreadStore& store, const std::string& thread_id,
+                                                     const MissedCall& missed, int64_t now_ms);
+/**
+ * Whether the incoming ring `call_id` ran out here: the call store's row for `local_identity` says Missed (the invite's
+ * time ran out, or the call was left over from before a restart). The one sign of an unanswered ring the app can read:
+ * a caller who hung up first, or another device of ours taking the call, leave our row as it was (invited / ringing),
+ * and the library's end reason is not exposed. Nothing found or unreadable: false.
+ */
+bool RingRanOutHere(const pp::calls::ICallSessionStore& sessions, const std::string& call_id,
+                    const std::string& local_identity);
+/**
+ * The ring ended unanswered (declined here or ran out here): the caller's direct chat is made if there is none, the
+ * local line is written, and the chat is listed with the line as its preview. Nothing is made or listed before this
+ * (a ring that was cancelled or answered elsewhere writes no line, so it leaves no chat). Written once per call.
+ */
+void RecordMissedStrangerCall(IThreadStore& store, ContactsStore& contacts, InboxController& inbox,
+                              const std::string& caller, const MissedCall& missed);
+void RecordMissedStrangerCall(ConversationsHub& hub, const std::string& caller, const MissedCall& missed);
 
 } // namespace pbr

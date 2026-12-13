@@ -2,6 +2,7 @@
 #include "calls/CallControlCodec.h"
 #include "calls/CallControlFamily.h"
 #include "calls/CallTypes.h"
+#include "common/ValueJson.h"
 #include "lib/storage/SqliteThreadStore.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
@@ -318,6 +319,86 @@ TEST(CallRecordMenuTest, TheMessageMenuIsEmptyForACallRecordBeforeAnythingIsOffe
   const size_t is_record = controller.find("bool ChatController::IsCallRecord(");
   ASSERT_NE(is_record, std::string::npos);
   EXPECT_NE(controller.find("CallSummaryRowOf(", is_record), std::string::npos);
+}
+
+// A stranger's call that rang and was not answered here leaves a local line; the caller's own summary of the same call
+// (which may arrive later) says it too, so only one of the two is drawn.
+namespace {
+
+ThreadMessage MissedLine(const std::string& call_id, const bool video, const bool declined) {
+  Object detail;
+  detail.set("call_id", call_id);
+  detail.set("video", static_cast<int64_t>(video ? 1 : 0));
+  detail.set("declined", static_cast<int64_t>(declined ? 1 : 0));
+  Object payload;
+  payload.set("control_type", "call_missed");
+  payload.set("detail", DumpJson(detail));
+  ThreadMessage line;
+  line.id = "call-missed:" + call_id;
+  line.sender_contact_id = kLocalSelfContactId;
+  line.content_type = ChatContentType::System;
+  line.payload_json = DumpJson(payload);
+  line.timestamp = 1'000;
+  return line;
+}
+
+TranscriptRow SummaryRow(const std::string& call_id) {
+  CallSummaryDetail detail;
+  detail.call_id = call_id;
+  detail.media_mode = CallMediaMode::Voice;
+  detail.outcome = CallOutcome::Missed;
+  auto encoded = CallControlCodec::EncodeSummary(detail);
+  EXPECT_TRUE(encoded);
+  auto built = CallControlCodec::BuildSystemMessage("thread-calls", CallControlType::CallSummary, "call",
+                                                    encoded ? *encoded : std::string("{}"), "account:peer");
+  EXPECT_TRUE(built);
+  TranscriptRow row;
+  row.message = built ? *built : ThreadMessage{};
+  row.message.id = "summary-" + call_id;
+  row.message.timestamp = 2'000;
+  row.control = true;
+  return row;
+}
+
+std::string AllRml(const std::vector<MessageDisplayRow>& rows) {
+  std::string all;
+  for (const MessageDisplayRow& row : rows) {
+    all += row.content_rml.c_str();
+  }
+  return all;
+}
+
+} // namespace
+
+TEST(TranscriptMissedCallLineTest, TheLocalLineIsWordedFromItsPayload) {
+  ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+  LocalizationService::Instance().SetPreferredLanguage("en");
+  TranscriptRow missed;
+  missed.message = MissedLine("call:1", /*video=*/true, /*declined=*/false);
+  const std::string rml = AllRml(RenderTranscript({missed}, TranscriptFacts{}));
+  EXPECT_NE(rml.find("Missed video call"), std::string::npos) << rml;
+  TranscriptRow declined;
+  declined.message = MissedLine("call:2", false, /*declined=*/true);
+  EXPECT_NE(AllRml(RenderTranscript({declined}, TranscriptFacts{})).find("Declined voice call"), std::string::npos);
+  LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
+  EXPECT_NE(AllRml(RenderTranscript({missed}, TranscriptFacts{})).find("未接视频通话"), std::string::npos);
+  LocalizationService::Instance().SetPreferredLanguage("en");
+}
+
+TEST(TranscriptMissedCallLineTest, TheCallersSummaryOfTheSameCallLeavesOneRow) {
+  ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+  LocalizationService::Instance().SetPreferredLanguage("en");
+  TranscriptRow missed;
+  missed.message = MissedLine("call:1", false, false);
+  const auto both = RenderTranscript({missed, SummaryRow("call:1")}, TranscriptFacts{});
+  ASSERT_EQ(both.size(), 1u) << AllRml(both);
+  EXPECT_NE(std::string(both[0].content_rml.c_str()).find("chat-call-row"), std::string::npos) << "the summary's row";
+  // Either order in the list.
+  EXPECT_EQ(RenderTranscript({SummaryRow("call:1"), missed}, TranscriptFacts{}).size(), 1u);
+  // Another call's summary does not hide it.
+  EXPECT_EQ(RenderTranscript({missed, SummaryRow("call:other")}, TranscriptFacts{}).size(), 2u);
+  // Alone, it is drawn.
+  EXPECT_EQ(RenderTranscript({missed}, TranscriptFacts{}).size(), 1u);
 }
 
 } // namespace

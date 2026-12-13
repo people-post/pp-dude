@@ -131,6 +131,8 @@ protected:
     stack_->Mesh().SetLanDiscoveryAllowed(false); // no multicast in a test: the LAN's start is held
   }
   void TearDown() override {
+    // Stop producers, then quiesce before the destructor closes the profile and frees messaging.
+    stack_->RequestShutdown();
     test::FreeLikeTheApp(stack_);
     SetAttachmentPlatform({});
     SetPlatformOpenFileSoundHooks({}, {});
@@ -216,7 +218,6 @@ TEST_F(ProductStackMeshTest, WhoMayLearnOurAddressFollowsTheContactsAndTheRole) 
   node.direct_connections = mesh::DirectAudience::Nobody;
   stack_->Hub().Apply(node);
   EXPECT_FALSE(Allows("QmFriend")) << "the setting narrowed it";
-  stack_->CloseProfile();
 }
 
 TEST_F(ProductStackMeshTest, APhoneIsNeverReachableByRole) {
@@ -226,7 +227,6 @@ TEST_F(ProductStackMeshTest, APhoneIsNeverReachableByRole) {
   OpenUnlocked(settings);
   EXPECT_FALSE(Allows("QmStranger"));
   EXPECT_FALSE(stack_->Mesh().MeshConfigSnapshot()->node_enabled) << "published as it applies on the device";
-  stack_->CloseProfile();
 }
 
 // The phone's link-scope listen (and its media relay for contacts) is a participant's want: a call.
@@ -261,7 +261,6 @@ TEST_F(ProductStackMeshTest, ANetworkChangeReachesTheParticipantsWithTheMeshsVie
   stack_->Hub().OnLocalNetworkChanged(same);
   EXPECT_EQ(first_.TakeNetwork(), (std::vector<std::string>{"baseline", "moved", "same"}));
   EXPECT_EQ(stack_->Hub().NetworkOnline(), 1) << "messaging's part (the status line) follows";
-  stack_->CloseProfile();
 }
 
 // The session brings the mesh up once messaging is ready and stops it where messaging goes, in the order the hub ran
@@ -345,7 +344,6 @@ TEST_F(ProductStackMeshTest, AnUnregisteredIdentityJoinsNoMeshUntilTheGateOpens)
   stack_->MeshPart().SetMeshAllowed(true); // again: nothing more
   ASSERT_TRUE(RunUntil([] { return true; }));
   EXPECT_TRUE(log_.Take().empty());
-  stack_->CloseProfile();
 }
 
 // Open by default: an account that has one keeps today's bring-up at messaging-ready, gate or no gate.
@@ -356,7 +354,6 @@ TEST_F(ProductStackMeshTest, AnOpenGateBringsTheMeshUpAtMessagingReadyAsBefore) 
   ASSERT_TRUE(ready) << ready.error().message;
   ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); }));
   EXPECT_NE(stack_->Mesh().Host(), nullptr);
-  stack_->CloseProfile();
 }
 
 // A gate closed after messaging went (a reset to a new, unregistered profile) holds the next profile's bring-up; a
@@ -389,7 +386,6 @@ TEST_F(ProductStackMeshTest, AFreshProfileOpenedBeforeItsVaultHoldsNoAccountFile
   ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
   ASSERT_TRUE(RunUntil([] { return true; }));
   EXPECT_TRUE(ProfileHasAccountFiles(ListProfileEntries(dir_.string())));
-  stack_->CloseProfile();
 }
 
 // The app's switch for an account's network (DEV/DESIGN-register-later.md, Kenneth 2026-12-10): an identity that is not
@@ -424,7 +420,6 @@ TEST_F(ProductStackMeshTest, TheAccountNetworkGatesHoldTheMeshAndTheInboxUntilRe
   ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); }));
   const std::vector<std::string> points = log_.Take();
   EXPECT_EQ(std::count(points.begin(), points.end(), "a:services"), 1);
-  stack_->CloseProfile();
 }
 
 // A registered account at start-up: the gates open before messaging-ready, the mesh comes up as before.
@@ -436,7 +431,6 @@ TEST_F(ProductStackMeshTest, ARegisteredAccountAtStartUpBringsTheMeshUpAsBefore)
   ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
   ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); }));
   EXPECT_NE(stack_->Mesh().Host(), nullptr);
-  stack_->CloseProfile();
 }
 
 } // namespace
