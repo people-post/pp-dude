@@ -88,16 +88,16 @@ CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, Pr
     // outlive it. Read where it is now: none once the profile closed.
     // MC002 3: a group call's invite whose copy of the group differs from ours asks its caller for a catch-up, the
     // group's own (the membership workflow's StartCatchUp, at most once per group per gap). It holds the roster lock
-    // and sends: off the calls' owner, and only while messaging is up (Groups() goes with it).
+    // and sends: off the calls' owner, and only while the groups are open (WithGroups: a sign-out waits for it).
     deps.conversation = std::make_shared<LiveSessionConversation>(
         *profile.threads, *profile.contacts,
         [&session]() { return session.Profile() ? session.Profile()->rosters.get() : nullptr; },
         [&hub](const std::string& group_id, const std::string& peer) {
           AppRuntime::PostWorkerNormal([&hub, group_id, peer]() {
-            if (AppRuntime::IsShuttingDown() || !hub.IsInitialized() || !hub.MeshMessagingOrNull()) {
+            if (AppRuntime::IsShuttingDown()) {
               return;
             }
-            (void)hub.Groups().StartCatchUp(group_id, peer);
+            (void)hub.WithGroups([&](auto& groups) { (void)groups.StartCatchUp(group_id, peer); });
           });
         });
     deps.delivery.grant_call_peers = [&hub](std::vector<std::string> accounts) {

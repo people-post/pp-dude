@@ -1744,7 +1744,12 @@ private:
       contact_ids.push_back((*contact)->id);
     }
     AppRuntime::PostWorkerAndReplyOnUI<Roe<Thread>>(
-        WorkerLane::Normal, [this, title, contact_ids]() { return Hub().Groups().CreateGroup(title, contact_ids); },
+        WorkerLane::Normal,
+        [this, title, contact_ids]() {
+          Roe<Thread> made = Error("Messaging not ready");
+          (void)Hub().WithGroups([&](auto& groups) { made = groups.CreateGroup(title, contact_ids); });
+          return made;
+        },
         [id](Roe<Thread> thread) {
           if (!thread) {
             ReplyError(id, thread.error().message);
@@ -2013,7 +2018,11 @@ private:
     }
     AppRuntime::PostWorkerAndReplyOnUI<Roe<Thread>>(
         WorkerLane::Normal,
-        [this, title, call_id, picked]() { return Hub().Groups().CreateGroupFromSession(title, call_id, picked); },
+        [this, title, call_id, picked]() {
+          Roe<Thread> made = Error("Messaging not ready");
+          (void)Hub().WithGroups([&](auto& groups) { made = groups.CreateGroupFromSession(title, call_id, picked); });
+          return made;
+        },
         [id, title, picked](Roe<Thread> thread) {
           if (!thread) {
             ReplyError(id, thread.error().message);
