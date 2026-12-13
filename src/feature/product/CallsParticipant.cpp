@@ -10,6 +10,7 @@
 #include "calls/hub/LocalNetworkReaction.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
+#include "common/runtime/AppRuntime.h"
 
 #include <memory>
 #include <utility>
@@ -85,9 +86,20 @@ CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, Pr
     // The conversation a call belongs to (CR029 move 5): the thread an invite lands in, a group's members and
     // standing. The roster store, not Groups(): the membership workflow goes with the messaging session; the calls may
     // outlive it. Read where it is now: none once the profile closed.
-    deps.conversation = std::make_shared<LiveSessionConversation>(*profile.threads, *profile.contacts, [&session]() {
-      return session.Profile() ? session.Profile()->rosters.get() : nullptr;
-    });
+    // MC002 3: a group call's invite whose copy of the group differs from ours asks its caller for a catch-up, the
+    // group's own (the membership workflow's StartCatchUp, at most once per group per gap). It holds the roster lock
+    // and sends: off the calls' owner, and only while messaging is up (Groups() goes with it).
+    deps.conversation = std::make_shared<LiveSessionConversation>(
+        *profile.threads, *profile.contacts,
+        [&session]() { return session.Profile() ? session.Profile()->rosters.get() : nullptr; },
+        [&hub](const std::string& group_id, const std::string& peer) {
+          AppRuntime::PostWorkerNormal([&hub, group_id, peer]() {
+            if (AppRuntime::IsShuttingDown() || !hub.IsInitialized() || !hub.MeshMessagingOrNull()) {
+              return;
+            }
+            (void)hub.Groups().StartCatchUp(group_id, peer);
+          });
+        });
     deps.delivery.grant_call_peers = [&hub](std::vector<std::string> accounts) {
       if (auto* messaging = hub.MeshMessagingOrNull()) {
         messaging->GrantSessionPeers(std::move(accounts));
