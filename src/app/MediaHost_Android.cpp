@@ -15,6 +15,8 @@ namespace pbr {
 
 namespace {
 
+using HostAudioState = ::pp::media::HostAudioState;
+
 /**
  * The JNIEnv of the activity's native callback running on this thread (its main thread), if any: the ports media calls
  * from inside one use it, as the callback's own; every other thread takes SDL's.
@@ -59,14 +61,17 @@ public:
   ActivityCall(const ActivityCall&) = delete;
   ActivityCall& operator=(const ActivityCall&) = delete;
 
-  /** False when Java could not be asked (no activity yet, no such method) or it threw. */
-  bool Void(const char* method, const bool arg) {
-    jmethodID mid = Method(method, "(Z)V");
+  /** Nothing: Java could not be asked (no activity yet, no such method, it threw). */
+  std::optional<int> Int(const char* method, const bool arg) {
+    jmethodID mid = Method(method, "(Z)I");
     if (mid == nullptr) {
-      return false;
+      return std::nullopt;
     }
-    env_->CallVoidMethod(activity_, mid, arg ? JNI_TRUE : JNI_FALSE);
-    return !ClearedException();
+    const jint out = env_->CallIntMethod(activity_, mid, arg ? JNI_TRUE : JNI_FALSE);
+    if (ClearedException()) {
+      return std::nullopt;
+    }
+    return static_cast<int>(out);
   }
 
   /** Nothing: Java could not be asked (no activity yet, no such method, it threw). */
@@ -109,6 +114,36 @@ public:
     return out;
   }
 
+  /**
+   * MainActivity.getAudioState(): {mode, other audio playing, output}, in HostAudioState's enum order. Nothing: Java
+   * could not be asked, gave fewer than three, or a value out of range.
+   */
+  std::optional<HostAudioState> AudioState() {
+    jmethodID mid = Method("getAudioState", "()[I");
+    if (mid == nullptr) {
+      return std::nullopt;
+    }
+    auto values = static_cast<jintArray>(env_->CallObjectMethod(activity_, mid));
+    ClearedException();
+    std::optional<HostAudioState> out;
+    if (values != nullptr && env_->GetArrayLength(values) >= 3) {
+      jint read[3] = {0, 0, 0};
+      env_->GetIntArrayRegion(values, 0, 3, read);
+      constexpr jint kModes = static_cast<jint>(HostAudioState::Mode::Other) + 1;
+      constexpr jint kOutputs = static_cast<jint>(HostAudioState::Output::Other) + 1;
+      if (read[0] >= 0 && read[0] < kModes && read[2] >= 0 && read[2] < kOutputs) {
+        out.emplace();
+        out->mode = static_cast<HostAudioState::Mode>(read[0]);
+        out->other_audio_playing = read[1] != 0;
+        out->output = static_cast<HostAudioState::Output>(read[2]);
+      }
+    }
+    if (values != nullptr) {
+      env_->DeleteLocalRef(values);
+    }
+    return out;
+  }
+
 private:
   jmethodID Method(const char* name, const char* signature) {
     if (cls_ == nullptr) {
@@ -133,6 +168,58 @@ private:
   jobject activity_ = nullptr;
   jclass cls_ = nullptr;
 };
+
+/** MainActivity's AUDIO_OUTCOME_* (keep in step): what a call-audio method did, read back. */
+enum class AudioOutcome : int {
+  Done = 0,
+  NoAudioManager = 1,
+  ModeNotSet = 2,
+  FocusRefused = 3,
+  FocusDelayed = 4,
+  NoDevice = 5,
+  RouteNotSet = 6,
+  NoEarpiece = 7,
+};
+
+const char* AudioOutcomeWord(const int outcome) {
+  switch (static_cast<AudioOutcome>(outcome)) {
+    case AudioOutcome::Done:
+      return "done";
+    case AudioOutcome::NoAudioManager:
+      return "no audio manager";
+    case AudioOutcome::ModeNotSet:
+      return "the mode did not hold";
+    case AudioOutcome::FocusRefused:
+      return "audio focus refused";
+    case AudioOutcome::FocusDelayed:
+      return "audio focus delayed (a phone call has it)";
+    case AudioOutcome::NoDevice:
+      return "no communication device";
+    case AudioOutcome::RouteNotSet:
+      return "the route did not take";
+    case AudioOutcome::NoEarpiece:
+      return "no earpiece: stays on the loudspeaker";
+  }
+  return "unknown outcome";
+}
+
+/**
+ * One call-audio method's answer as media's "done" (MediaHost: false = not done), written to the app's log when it is
+ * anything but done: logcat alone is not in a shared log. A delayed focus is done — the mode is set and the focus
+ * listener hears the gain.
+ */
+bool CallAudioDone(const char* what, const std::optional<int> outcome) {
+  if (!outcome) {
+    logging::getLogger("MediaHost").warning << what << ": the activity could not be asked";
+    return false;
+  }
+  if (*outcome == static_cast<int>(AudioOutcome::Done)) {
+    return true;
+  }
+  const bool done = *outcome == static_cast<int>(AudioOutcome::FocusDelayed);
+  logging::getLogger("MediaHost").warning << what << ": " << AudioOutcomeWord(*outcome);
+  return done;
+}
 
 } // namespace
 
@@ -183,11 +270,27 @@ void BindAudioFilePlayerNatives() {
 
 void InstallMediaHost() {
   MediaHost host;
-  host.set_call_audio_mode = [](bool active) { return ActivityCall().Void("setAudioSessionActive", active); };
-  host.set_speakerphone = [](bool on) { return ActivityCall().Void("setVoipSpeakerphoneOn", on); };
+  host.set_call_audio_mode = [](bool active) {
+    return CallAudioDone(active ? "call audio mode on" : "call audio mode off",
+                         ActivityCall().Int("setAudioSessionActive", active));
+  };
+  host.set_speakerphone = [](bool on) {
+    return CallAudioDone(on ? "call route speaker" : "call route earpiece",
+                         ActivityCall().Int("setVoipSpeakerphoneOn", on));
+  };
   host.has_earpiece_route = []() { return ActivityCall().Bool("hasEarpieceRoute"); };
   host.retake_call_audio_focus = []() { return ActivityCall().Bool("retakeCallAudioFocus"); };
   host.read_device_vitals = []() { return ActivityCall().Vitals(); };
+  host.read_audio_state = []() -> std::optional<::pp::media::HostAudioState> {
+    ActivityCall call;
+    // Temporary, until comms' reconciliation wants MODE_NORMAL on a device without an earpiece (the call's mode there,
+    // setAudioSessionActive): read back, it would be mended and reported as lost all call long. Such a device answers
+    // "cannot tell" and mends on the OS's notices, as before.
+    if (call.Bool("hasEarpieceRoute") != std::optional<bool>(true)) {
+      return std::nullopt;
+    }
+    return call.AudioState();
+  };
   SetMediaHost(std::move(host));
   BindAudioFilePlayerNatives();
 }
