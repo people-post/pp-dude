@@ -388,12 +388,21 @@ jobs:
             brew install ccache
           fi
 
-      - name: Ensure ccache directory exists
+      # A self-hosted runner (our Mac) keeps its cache on its own disk between runs, shared by the repos it builds as
+      # pp-node does, and never uploads it: the Mac's caches were 4 GB of the repo's 10 GB Actions cache. A fork PR's
+      # macOS build runs on a hosted runner and uses the Actions cache as before.
+      - name: ccache directory
         if: env.PP_RUN_PLATFORM == 'true'
         shell: bash
         run: |
-          mkdir -p .cache/ccache
-          echo "CCACHE_DIR=${{ github.workspace }}/.cache/ccache" >> "$GITHUB_ENV"
+          if [ "${{ runner.environment }}" = self-hosted ]; then
+            dir="$HOME/.cache/pp-ci-ccache"
+            echo "CCACHE_MAXSIZE=8G" >> "$GITHUB_ENV"
+          else
+            dir="${{ github.workspace }}/.cache/ccache"
+          fi
+          mkdir -p "$dir"
+          echo "CCACHE_DIR=$dir" >> "$GITHUB_ENV"
 
       - name: Runner image (ccache key)
         if: env.PP_RUN_PLATFORM == 'true'
@@ -417,7 +426,7 @@ jobs:
 
       - name: Restore ccache
         id: ccache-restore
-        if: env.PP_RUN_PLATFORM == 'true'
+        if: env.PP_RUN_PLATFORM == 'true' && runner.environment == 'github-hosted'
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
@@ -510,14 +519,14 @@ jobs:
       # build drops the objects of code main no longer has. Without it each save carried every earlier one forward
       # (Windows 0.5 GB → 1.1 GB in a day) and the repository went over GitHub's 10 GB cache limit.
       - name: Trim ccache to this build
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_RUN_PLATFORM == 'true' && env.PP_CCACHE_SINCE != '' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_RUN_PLATFORM == 'true' && env.PP_CCACHE_SINCE != '' && runner.environment == 'github-hosted' }}
         shell: bash
         run: |
           ccache --evict-older-than "$(( $(date +%s) - PP_CCACHE_SINCE + 60 ))s" || true
           ccache --show-stats || true
 
       - name: Save ccache
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_RUN_PLATFORM == 'true' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && env.PP_RUN_PLATFORM == 'true' && runner.environment == 'github-hosted' }}
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
@@ -618,11 +627,9 @@ jobs:
     runs-on: ${{ fromJSON(vars.CI_MAC_BUILD_LABELS || '"macos-15"') }}
     timeout-minutes: 90
     env:
-      CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_NOHASHDIR: true
       CCACHE_SLOPPINESS: include_file_mtime,include_file_ctime,time_macros,pch_defines
-      CCACHE_MAXSIZE: 2G
       CCACHE_COMPRESSLEVEL: 5
 
     steps:
@@ -635,7 +642,21 @@ jobs:
               brew install "$tool"
             fi
           done
-          mkdir -p "$CCACHE_DIR"
+
+      # As the build job: our Mac keeps its cache on its own disk (shared, never uploaded); a hosted runner uses the
+      # Actions cache.
+      - name: ccache directory
+        shell: bash
+        run: |
+          if [ "${{ runner.environment }}" = self-hosted ]; then
+            dir="$HOME/.cache/pp-ci-ccache"
+            echo "CCACHE_MAXSIZE=8G" >> "$GITHUB_ENV"
+          else
+            dir="${{ github.workspace }}/.cache/ccache"
+            echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+          fi
+          mkdir -p "$dir"
+          echo "CCACHE_DIR=$dir" >> "$GITHUB_ENV"
 
       - name: Runner image (ccache key)
         shell: bash
@@ -645,9 +666,10 @@ jobs:
 
       - name: Restore ccache
         id: ccache-restore
+        if: runner.environment == 'github-hosted'
         uses: actions/cache/restore@v6
         with:
-          path: .cache/ccache
+          path: ${{ env.CCACHE_DIR }}
           key: ${{ runner.os }}-ios-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake', '.github/workflows/build.yml') }}-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-ios-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake', '.github/workflows/build.yml') }}-
@@ -682,10 +704,10 @@ jobs:
       # Only main saves (its pushes and the nightly, scheduled or dispatched with `nightly`), one cache per commit;
       # PRs and other branches read main's latest.
       - name: Save ccache
-        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.nightly) && github.ref == 'refs/heads/main' && steps.ccache-restore.outcome == 'success' && runner.environment == 'github-hosted' }}
         uses: actions/cache/save@v6
         with:
-          path: .cache/ccache
+          path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.ccache-restore.outputs.cache-primary-key }}
 
   android:
