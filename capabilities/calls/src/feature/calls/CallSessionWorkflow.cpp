@@ -2084,6 +2084,15 @@ Roe<void> CallSessionWorkflow::HandleInboundRoster(const std::string& detail_jso
     log().info << "CallRoster: not taken out of the call on the sender's word call_id=" << roster->call_id
                << " from=" << sender_identity << " who=" << who;
   }
+  // MC005: what is heard follows who is in. The liveness step reports only those it has watched, so one taken out
+  // before it did would be heard on: their stream goes here, as a leave's does.
+  for (const std::string& who : applied->taken_out) {
+    if (CallMedia* call = call_media_.Find(roster->call_id)) {
+      log().info << "CallRoster: taken out of the call, their stream goes call_id=" << roster->call_id
+                 << " who=" << who;
+      call->OnParticipantGone(who);
+    }
+  }
   if (local) {
     AnswerARosterThatLacksSomeone(*roster, sender_identity, *local);
   }

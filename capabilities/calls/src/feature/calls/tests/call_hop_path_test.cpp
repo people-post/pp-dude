@@ -1953,5 +1953,79 @@ TEST_F(CallHopPathTest, AHeardStreamOfSomeoneNotJoinedHereIsTheirJoin) {
   EXPECT_EQ(publishers_heard_.size(), 1u) << "told once while it stays so";
 }
 
+// MC005: someone taken out of the call before the participant watch ever saw them joined has no leave for it to report;
+// their stream, heard with nobody joined on it and their row Left (a Left stands), goes all the same, so what is heard
+// follows what is shown.
+TEST_F(CallHopPathTest, AHeardStreamOfSomeoneWhoLeftGoes) {
+  AppRuntime::Initialize(MediaSessionsManualRuntimeConfig()); // the watch's timer runs on the owner's queue
+  AppRuntime::InitializeUI();
+  const std::string call_id = "call:heard-left";
+  SeedJoinedCall(call_id, {"account:A", "account:B", "account:C"}, 1000);
+  host_->local_identity = "account:B";
+  relay_->started = true;
+  CallHopPath::MediaRelayDeps deps;
+  deps.relay = relay_.get();
+  deps.dial = dial_.get();
+  deps.prefer_local_as_hop = true;
+  deps.local_advertise_multiaddrs = {"/ip4/10.0.0.1/tcp/1/p2p/" + relay_->local_peer_id};
+  SetRelayDeps(std::move(deps));
+  CallSfuAttachDetail self;
+  self.call_id = call_id;
+  self.hop_peer_id = relay_->local_peer_id;
+  self.hop_multiaddr = "/ip4/10.0.0.1/tcp/1/p2p/" + relay_->local_peer_id;
+  self.publisher_stream_id = PublisherStreamIdForIdentity("account:B");
+  ASSERT_TRUE(AttachToHop(call_id, self));
+  const uint32_t c = PublisherStreamIdForIdentity("account:C");
+  CallSfuAttachDetail announce = self;
+  announce.publisher_stream_id = c;
+  ASSERT_TRUE(topo_->OnInboundSfuAttach(call_id, announce));
+  auto key = keys_->LoadEpochKey(call_id, 1);
+  ASSERT_TRUE(key && key->has_value());
+  uint32_t seq = 0;
+  const auto frame_from_c = [&] {
+    mesh::MediaDataFrame frame;
+    frame.stream_id = c;
+    frame.channel_id = mesh::kMediaChannelAudio;
+    frame.seq = ++seq;
+    frame.instance = 0x77;
+    frame.capture_ts = seq * 40;
+    EXPECT_TRUE(mesh::SealMediaFrame(**key, CallMediaSfuContext(call_id), 1, frame, std::vector<uint8_t>{0xF8}));
+    relay_->frames_to_us(frame);
+  };
+  const auto holds_c = [&] {
+    for (const MediaStreamHealth& stream : media_->HealthSnapshot().streams) {
+      if (stream.stream_id == c) {
+        return true;
+      }
+    }
+    return false;
+  };
+  frame_from_c();
+  ASSERT_TRUE(holds_c());
+  // Before the watch's first step: C is Left here and was never watched.
+  CallParticipant left;
+  left.call_id = call_id;
+  left.identity = "account:C";
+  left.state = CallParticipantState::Left;
+  left.joined_at = 1000;
+  left.left_at = 2000;
+  ASSERT_TRUE(sessions_->UpsertParticipant(left));
+  const auto park = [](const std::function<bool()>& done, const std::chrono::milliseconds budget) {
+    std::function<void()> pump;
+    if (AppRuntime::CurrentlyOnUI()) {
+      pump = []() {
+        AppRuntime::RunUIAndOwnerTasks();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      };
+    }
+    mesh::AmpParkUntil(done, std::chrono::steady_clock::now() + budget, pump);
+  };
+  park([&] { return !holds_c(); }, std::chrono::milliseconds(3 * kParticipantLivenessStepMs));
+  EXPECT_FALSE(holds_c()) << "C left: their stream goes";
+  EXPECT_TRUE(publishers_heard_.empty()) << "a Left stands: not taken as a join";
+  frame_from_c();
+  EXPECT_FALSE(holds_c()) << "and nothing of it comes back";
+}
+
 } // namespace
 } // namespace pbr

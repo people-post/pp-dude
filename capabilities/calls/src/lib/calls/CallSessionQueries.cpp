@@ -443,6 +443,9 @@ Roe<CallRosterApplied> ApplyCallRosterToStore(const ICallSessionStore& sessions,
         applied.demotions_refused.push_back(entry.identity);
         continue;
       }
+      if (joined_here) {
+        applied.taken_out.push_back(entry.identity);
+      }
     }
     CallParticipant participant;
     participant.call_id = roster.call_id;

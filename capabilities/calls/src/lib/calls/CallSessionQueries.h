@@ -137,9 +137,12 @@ std::vector<RecentCall> RecentCalls(const ICallSessionReader& sessions, const st
 
 } // namespace call_queries
 
-/** What ApplyCallRosterToStore left alone that the roster said: the rows it would have taken out. */
+/** What ApplyCallRosterToStore did with the rows the roster takes out of the call. */
 struct CallRosterApplied {
+  /** Left alone: the rows it would have taken out. */
   std::vector<std::string> demotions_refused;
+  /** Joined here and taken out (a Left, or their own decline): their stream goes (MC005). */
+  std::vector<std::string> taken_out;
 };
 
 /**

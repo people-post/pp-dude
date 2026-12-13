@@ -506,7 +506,10 @@ private:
    * each told once while it stays so: whose stream it is among the call's rows not joined is taken as joined.
    */
   void ReportUnclaimedStreamsHeard();
-  /** An announced stream heard with no joined participant on it, by whose row it is. */
+  /**
+   * An announced stream heard with no joined participant on it, by whose row it is: one not joined nor left is taken as
+   * joined (MC003 5); a Left stands and its stream goes (MC005).
+   */
   void OnUnclaimedStreamHeard(uint32_t stream_id, const std::vector<CallParticipant>& rows,
                               const std::string& local_identity);
   /** Announced streams heard with no joined participant on them, told once while they stay so. */

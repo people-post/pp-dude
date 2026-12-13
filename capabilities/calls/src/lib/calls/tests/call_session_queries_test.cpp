@@ -180,6 +180,7 @@ TEST_F(CallSessionQueriesTest, ARosterTakesAJoinedRowOutOnlyOnItsOwnWordOrTheCoo
   EXPECT_EQ(StateOf("account:bob"), CallParticipantState::Joined) << "a stranger's word about a joined row";
   EXPECT_EQ(applied->demotions_refused, (std::vector<std::string>{"account:bob"}));
   EXPECT_EQ(StateOf("account:dan"), CallParticipantState::Declined) << "an answer of someone not joined travels";
+  EXPECT_TRUE(applied->taken_out.empty()) << "Dan was not joined: no stream of his to drop";
 
   // A stranger's Left about someone still ringing here: refused too (taken, it would refuse their accept that follows).
   Participant("account:erin", CallParticipantState::Ringing);
@@ -190,10 +191,12 @@ TEST_F(CallSessionQueriesTest, ARosterTakesAJoinedRowOutOnlyOnItsOwnWordOrTheCoo
   EXPECT_EQ(StateOf("account:erin"), CallParticipantState::Ringing) << "a Left is its own word or the coordinator's";
   EXPECT_EQ(applied->demotions_refused, (std::vector<std::string>{"account:erin"}));
 
-  // Bob's own word.
+  // Bob's own word: taken out of the call, so his stream goes (MC005).
   roster.participants = {entry("account:bob", CallParticipantState::Left, 20)};
-  ASSERT_TRUE(ApplyCallRosterToStore(*calls_, roster, "account:me", "account:bob"));
+  applied = ApplyCallRosterToStore(*calls_, roster, "account:me", "account:bob");
+  ASSERT_TRUE(applied);
   EXPECT_EQ(StateOf("account:bob"), CallParticipantState::Left) << "his own leave";
+  EXPECT_EQ(applied->taken_out, (std::vector<std::string>{"account:bob"}));
 
   // The coordinator (the lowest identity of the Joined it lists) takes Carol out; a Left of an older join does not.
   Participant("account:carol", CallParticipantState::Joined, 30);
