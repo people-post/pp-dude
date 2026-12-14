@@ -65,6 +65,8 @@ public:
   CallController& operator=(const CallController&) = delete;
 
   void BindCallPorts(CallFunctionalPorts ports);
+  /** A stranger's call gives its callee a chat (CallPresenter::BindStrangerCallPorts). */
+  void BindStrangerCallPorts(StrangerCallPorts ports);
   /** Open people-picker flows without PeoplePickerController::Instance(). Clear via BindPeoplePickerNotify({}). */
   void BindPeoplePickerNotify(PeoplePickerNotifyPorts ports);
   /** Call ring / in-call chrome. Clear via BindShellCallChrome({}). */
@@ -90,6 +92,8 @@ public:
   void Tick();
   /** After inbox sync / call_wake — fetch pending invites and show ring if needed. */
   void RefreshPendingRing();
+  /** A group's roster changed: the call on screen reads its people again when it is that group's (CallPresenter). */
+  void OnGroupRosterChanged(const std::string& group_id);
   void OnCallWake();
   /** Messaging is up (vault unlocked): a call answered on the phone's call screen meanwhile now finds its ring. */
   void OnMessagingReady();

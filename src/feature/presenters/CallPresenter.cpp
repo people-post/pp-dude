@@ -53,6 +53,10 @@ void CallPresenter::BindPorts(CallFunctionalPorts ports) {
   BindToMessaging();
 }
 
+void CallPresenter::BindStrangerCallPorts(StrangerCallPorts ports) {
+  stranger_ports_ = std::move(ports);
+}
+
 void CallPresenter::BindCallbacks(Callbacks callbacks) {
   callbacks_ = std::move(callbacks);
 }
@@ -161,6 +165,86 @@ CallPresenter::WakeStep CallPresenter::StepWakePlaceholder(const bool phone_layo
     wake_ring_shown_ = false;
   }
   return step;
+}
+
+bool CallPresenter::HasNoContact(const std::string& caller) const {
+  // Someone with no contact record: a failed lookup or a known person (blocked included) is not a stranger.
+  if (!ports_.find_contact_by_identity) {
+    return false;
+  }
+  const auto contact = ports_.find_contact_by_identity(caller, mesh::ContactIdKind::Account);
+  return contact && !*contact;
+}
+
+bool CallPresenter::CallerIsStranger(const std::string& call_id) {
+  StrangerRing* ring = stranger_ring_.Find(call_id);
+  if (!ring) {
+    return false;
+  }
+  if (!ring->stranger) {
+    ring->stranger = HasNoContact(ring->caller); // once per ring
+  }
+  return *ring->stranger;
+}
+
+void CallPresenter::OnRingShown(const PendingCallInvite& invite) {
+  if (invite.origin_group_id.has_value() ||
+      !stranger_ring_.Follow(invite.call_id, invite.inviter_identity, invite.video_allowed)) {
+    return;
+  }
+  // Not in the ring's frame: the contact read comes after it. Nothing is made or listed for the chat here: it is made
+  // only when a line is written for the ring (FinishEndedRing), so a caller who hangs up leaves no chat.
+  AppRuntime::PostUI(WhileAlive([this, call_id = invite.call_id]() {
+    if (CallerIsStranger(call_id)) {
+      log().info << "ring from a stranger call_id=" << call_id;
+    }
+  }));
+}
+
+void CallPresenter::ObserveStrangerRing(const std::string& ringing_id, const std::string& live_id,
+                                        const std::string& answered_id, const std::string& declined_id) {
+  for (StrangerRing& ended : stranger_ring_.Observe(ringing_id, live_id, answered_id, declined_id)) {
+    log().info << "followed ring left call_id=" << ended.call_id << " declined=" << ended.declined;
+    if (ended.stranger.has_value() && !*ended.stranger) {
+      continue; // a contact's ring: nothing, and no store read
+    }
+    // Not in this frame (a new ring may be showing in it): the rest is posted.
+    AppRuntime::PostUI(WhileAlive([this, ended]() { FinishEndedRing(ended); }));
+  }
+}
+
+void CallPresenter::FinishEndedRing(StrangerRing ring) {
+  if (!ring.stranger.has_value()) {
+    ring.stranger = HasNoContact(ring.caller); // the ring ended before its listing looked
+  }
+  if (!*ring.stranger || !stranger_ports_.record_missed_call || missed_line_asked_.contains(ring.call_id)) {
+    return;
+  }
+  // Evidence only: we declined it, or its invite ran out here. Anything else (answered on another device, a frame
+  // with no ring, another invite taking the screen) says nothing about whether it was missed.
+  const auto write = [this](const StrangerRing& done) {
+    if (active_call_id_ == done.call_id || answered_call_id_ == done.call_id ||
+        !missed_line_asked_.insert(done.call_id).second) {
+      return; // taken after all, or told already
+    }
+    stranger_ports_.record_missed_call(done);
+  };
+  if (ring.declined) {
+    write(ring);
+    return;
+  }
+  std::function<bool()> ran_out =
+      stranger_ports_.ring_timed_out ? stranger_ports_.ring_timed_out(ring.call_id) : std::function<bool()>();
+  if (!ran_out) {
+    return;
+  }
+  AppRuntime::PostWorkerAndReplyOnUI<bool>(
+      WorkerLane::Background, [ran_out = std::move(ran_out)]() { return ran_out(); },
+      WhileAlive([write, ring = std::move(ring)](const bool timed_out) {
+        if (timed_out) {
+          write(ring);
+        }
+      }));
 }
 
 void CallPresenter::PruneBlocked(const int64_t now_ms) {
@@ -363,6 +447,12 @@ void CallPresenter::MaybePlayCallEndTone(const CallScreen& before, const CallEnd
   }
 }
 
+void CallPresenter::OnGroupRosterChanged(const std::string& group_id) {
+  if (!group_id.empty() && group_id == active_group_id_) {
+    Refresh();
+  }
+}
+
 void CallPresenter::Refresh() {
   if (!AppRuntime::CurrentlyOnUI()) {
     AppRuntime::PostUI([this]() { Refresh(); });
@@ -406,6 +496,12 @@ void CallPresenter::Refresh() {
   CallScreen next;
   // A click the stack has not taken yet: its ring stays answered / declined meanwhile.
   const std::string ringing_id = surface.kind == SurfaceKind::Ringing ? surface.invite->call_id : std::string();
+  // Before the clicks below are forgotten: did a followed stranger's ring just end without us answering?
+  ObserveStrangerRing(ringing_id,
+                      surface.kind == SurfaceKind::Answering ? surface.invite->call_id
+                      : surface.kind == SurfaceKind::InCall  ? surface.active->call_id
+                                                             : std::string(),
+                      answered_call_id_, declined_call_id_);
   if (answered_call_id_ != ringing_id) {
     answered_call_id_.clear();
   }
@@ -470,6 +566,7 @@ void CallPresenter::Refresh() {
       notice.ending = next.ending;
       Notify(notice);
     }
+    OnRingShown(top); // by call id, after the ring was shown and announced: another ring taking the screen is followed
   } else if (surface.kind == SurfaceKind::InCall) {
     active_call_id_ = surface.active->call_id;
     ringing_call_id_.clear();
@@ -680,7 +777,8 @@ void CallPresenter::FillInCall(CallScreen& s, CallUiBackend& backend, const std:
         member.video_enabled = person->sender.camera;
         member.on_hold = person->sender.on_hold;
         member.video_paused = person->sender.camera_paused;
-        member.reconnecting = person->quiet;
+        member.hearing = person->hearing; // MC004 4: heard, reconnecting, or can't hear (still in the call)
+        member.reconnecting = person->hearing != LiveHearing::Heard;
       } else {
         // This device (its own row: what it fans out), or someone the call's media has not been told of yet: the row's
         // state, and the stream live's rule gives their id (the screen's stream as it always was).
@@ -1325,13 +1423,16 @@ void CallPresenter::FillGuests(CallScreen& s, CallUiBackend& backend, const std:
   for (CallScreen::Member& member : s.members) {
     const std::string& brought_by = brought_by_of[member.identity];
     const std::optional<CallGroupStanding> standing = backend.GroupStanding(group_id, member.identity);
-    member.guest = ShowsAsGuest(true, brought_by, standing);
-    if (!member.guest) {
+    // MC002 7: a label, never a drop. Guest and Unverified both offer "Remove from call…" to whoever may remove one
+    // not in the group's list; "Add to the group" stays a guest's.
+    member.membership = CallMembershipOf(true, brought_by, standing);
+    if (member.membership == CallMembership::Member) {
       continue;
     }
     member.brought_by = brought_by;
     member.can_remove = !member.is_local && MayRemoveFromCall(true, self, standing);
-    member.can_add_to_group = !member.is_local && OffersGroupInvite(true, self, standing);
+    member.can_add_to_group =
+        member.membership == CallMembership::Guest && !member.is_local && OffersGroupInvite(true, self, standing);
   }
 }
 
@@ -1362,7 +1463,8 @@ void CallPresenter::AnnounceGuests(const CallScreen& s) {
     announced_guests_.clear();
   }
   for (const CallScreen::Member& member : s.members) {
-    if (!member.guest || member.is_local || !announced_guests_.insert(member.identity).second) {
+    if (member.membership != CallMembership::Guest || member.is_local ||
+        !announced_guests_.insert(member.identity).second) {
       continue;
     }
     CallNotice notice;

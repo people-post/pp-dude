@@ -38,7 +38,9 @@ struct StreamState {
   bool limit_exceeded = false;
 };
 
-size_t WriteCallback(char* contents, size_t size, size_t nmemb, StreamState* state) {
+size_t WriteCallback(char* contents, size_t size, size_t nmemb, void* userdata) {
+  // curl calls it as curl_write_callback: the exact type, or the call is UB (-fsanitize=function).
+  auto* state = static_cast<StreamState*>(userdata);
   if (state->cancel->load()) {
     state->cancelled = true;
     return 0;
@@ -92,7 +94,8 @@ size_t WriteCallback(char* contents, size_t size, size_t nmemb, StreamState* sta
   return total;
 }
 
-size_t HeaderCallback(char*, size_t size, size_t nitems, StreamState* state) {
+size_t HeaderCallback(char*, size_t size, size_t nitems, void* userdata) {
+  auto* state = static_cast<StreamState*>(userdata); // curl_write_callback's exact type, as WriteCallback
   state->last_activity = std::chrono::steady_clock::now();
   return size * nitems;
 }

@@ -91,12 +91,13 @@ protected:
     ui::SetRenderInterface(nullptr);
   }
 
+  /** Focuses the text area; null when the field is another kind (the cast checks). */
   ui::ElementFormControlTextArea* Focus(const char* id) {
     ui::Element* element = document_->GetElementById(id);
     EXPECT_NE(element, nullptr) << id;
     element->Focus();
     EXPECT_EQ(context_->GetFocusElement(), element) << id;
-    return static_cast<ui::ElementFormControlTextArea*>(element);
+    return dynamic_cast<ui::ElementFormControlTextArea*>(element);
   }
 
   /**
@@ -209,7 +210,9 @@ TEST_F(ComposerReturnKeyTest, AnImeConfirmingEnterNeitherSendsNorAddsALine) {
 TEST_F(ComposerReturnKeyTest, OtherFieldsKeepTheirOwnEnter) {
   for (const char* id : {"ask-ai-input", "search-input"}) {
     SCOPED_TRACE(id);
-    Focus(id);
+    ui::Element* field = document_->GetElementById(id); // a text area or an input: only focus matters here
+    ASSERT_NE(field, nullptr);
+    field->Focus();
     EXPECT_TRUE(input_.ProcessKeyDown(context_, ui::Input::KI_RETURN, 0, true)); // not taken
     EXPECT_TRUE(sent_.empty());
   }

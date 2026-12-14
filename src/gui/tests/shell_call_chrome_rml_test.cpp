@@ -204,7 +204,8 @@ TEST(ShellCallChromeRmlTest, ThePhoneRingPageMarkupIsUnchangedByteForByte) {
 // video pages put the connection pill on the timer's row (device screenshot 2026-12-02); the group page and the chip
 // kept theirs. And once more: the three pages' hint lines say when the network holds our video back (review item 7,
 // one more hint line, 212 bytes); the chip is unchanged. And again: the voice and the 1:1 video pages mark a quiet peer
-// with the group tile's "Reconnecting…" pill (V067, bound); the group page and the chip are unchanged.
+// with the group tile's "Reconnecting…" pill (V067, bound); the group page and the chip are unchanged. And again: the
+// group page's tiles read their membership label, bound ("Guest of Bob", "Unverified"; MC002 7, 34 bytes).
 TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByte) {
   ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
   LocalizationService::Instance().SetPreferredLanguage("en");
@@ -224,8 +225,8 @@ TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByt
                                  CallInProgressRml(chip)};
   EXPECT_EQ(markups[0].size(), 6243u);
   EXPECT_EQ(Fnv(markups[0]), 14004017412219166827ull);
-  EXPECT_EQ(markups[1].size(), 8246u);
-  EXPECT_EQ(Fnv(markups[1]), 13335682170366888509ull);
+  EXPECT_EQ(markups[1].size(), 8539u); // MC004 4: the tile's "Can't hear" pill
+  EXPECT_EQ(Fnv(markups[1]), 12000532137414442227ull);
   EXPECT_EQ(markups[2].size(), 6782u);
   EXPECT_EQ(Fnv(markups[2]), 668076158945952963ull);
   EXPECT_EQ(markups[3].size(), 2059u);
@@ -1196,15 +1197,49 @@ TEST(ShellCallChromeRmlTest, TilesAndCardsShowWhoIsReconnecting) {
   const std::string tiles = CallInProgressRml(state);
   EXPECT_TRUE(Has(tiles,
                   "<div class=\"call-hold-pill call-reconnect-pill call-hold-pill--tile\" "
-                  "data-if=\"p.reconnecting && !p.on_hold\">"));
+                  "data-if=\"p.reconnecting && !p.cant_hear && !p.on_hold\">"));
+  EXPECT_TRUE(Has(tiles,
+                  "<div class=\"call-hold-pill call-reconnect-pill call-hold-pill--tile\" "
+                  "data-if=\"p.cant_hear && !p.on_hold\">"))
+      << "MC004 4: one still in the call this device can't hear reads so in place of reconnecting";
   EXPECT_TRUE(Has(tiles, "data-class-call-phone-tile--reconnecting=\"p.reconnecting\""));
   EXPECT_TRUE(Has(tiles, "data-if=\"!p.is_local && p.video_enabled && !p.has_remote_video && !p.reconnecting\""));
   state.layout_mode = LayoutMode::Expanded;
   state.call_in_progress.stage_visible = true;
   const std::string cards = CallLiveSlotRml(state, true);
   EXPECT_TRUE(Has(cards, "data-class-shell-call-peer-card--reconnecting=\"p.reconnecting\""));
+  EXPECT_TRUE(Has(
+      cards,
+      "<div class=\"call-hold-pill call-reconnect-pill\" data-if=\"p.reconnecting && !p.cant_hear && !p.on_hold\">"));
+  EXPECT_TRUE(Has(cards, "<div class=\"call-hold-pill call-reconnect-pill\" data-if=\"p.cant_hear && !p.on_hold\">"));
+}
+
+// MC002 7: a tile and a card read the row's membership label ("Guest of Bob", "Unverified"); a member's, being empty,
+// shows nothing — per row, bound.
+TEST(ShellCallChromeRmlTest, TilesAndCardsShowTheMembershipLabel) {
+  ShellState state = PhoneGroupCall();
   EXPECT_TRUE(
-      Has(cards, "<div class=\"call-hold-pill call-reconnect-pill\" data-if=\"p.reconnecting && !p.on_hold\">"));
+      Has(CallInProgressRml(state),
+          "<span class=\"call-phone-tile-name\" data-if=\"p.membership_label != ''\">· {{p.membership_label}}"));
+  state.layout_mode = LayoutMode::Expanded;
+  state.call_in_progress.stage_visible = true;
+  EXPECT_TRUE(
+      Has(CallLiveSlotRml(state, true),
+          "<p class=\"text-xs shell-call-peer-stall\" data-if=\"p.membership_label != ''\">{{p.membership_label}}"));
+}
+
+// MC002 7: an Unverified one's row offers Remove only: no "Add to the group" button without its label.
+TEST(ShellCallChromeRmlTest, AnUnverifiedRowOffersRemoveOnly) {
+  ShellState state = PhoneGroupCall();
+  CallGuestActionState row;
+  row.identity = "account:frank";
+  row.line = "Frank · Unverified";
+  row.can_remove = true;
+  state.call_in_progress.guest_actions.push_back(row);
+  const std::string rml = CallInProgressRml(state);
+  EXPECT_TRUE(Has(rml, "Frank · Unverified"));
+  EXPECT_TRUE(Has(rml, "call_guest_remove('account:frank')"));
+  EXPECT_FALSE(Has(rml, "call_guest_add_to_group('account:frank')"));
 }
 
 // V067, 1:1: a quiet peer has the tile's "Reconnecting…" pill where the 1:1 page has its "On hold" (bound, so no

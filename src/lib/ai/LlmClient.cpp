@@ -43,7 +43,9 @@ struct ResponseBuffer {
   bool limit_exceeded = false;
 };
 
-size_t WriteCallback(void* contents, size_t size, size_t nmemb, ResponseBuffer* out) {
+size_t WriteCallback(char* contents, size_t size, size_t nmemb, void* userdata) {
+  // curl calls it as curl_write_callback: the exact type, or the call is UB (-fsanitize=function).
+  auto* out = static_cast<ResponseBuffer*>(userdata);
   if (size != 0 && nmemb > std::numeric_limits<size_t>::max() / size) {
     out->limit_exceeded = true;
     return 0;
@@ -53,7 +55,7 @@ size_t WriteCallback(void* contents, size_t size, size_t nmemb, ResponseBuffer* 
     out->limit_exceeded = true;
     return 0;
   }
-  out->body.append(static_cast<const char*>(contents), total);
+  out->body.append(contents, total);
   return total;
 }
 

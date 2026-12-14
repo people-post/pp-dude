@@ -1,0 +1,7 @@
+# What -DPP_SANITIZE does not check (Clang only; cmake/Sanitizers.cmake). Code outside this repo, each entry with its
+# owner, its reason and the pin that drops it. pp-dude's own code has no entry: a report in it is fixed, not listed.
+
+# quirc_resize copies 0 bytes from its still-null image on the first resize: memcpy(dst, NULL, 0), harmless and defined
+# from C2y. quirc is vendored as-is (third_party/README.md, re-imported by script), so this one stays.
+[nonnull-attribute]
+src:*/third_party/quirc/lib/quirc.c

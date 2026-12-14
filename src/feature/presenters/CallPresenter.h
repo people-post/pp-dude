@@ -13,6 +13,7 @@
 #include "feature/presenters/CallPlayoutStuck.h"
 #include "feature/presenters/CallGroupLook.h"
 #include "feature/presenters/CallSpeakerButton.h"
+#include "feature/presenters/CallStrangerRing.h"
 #include "feature/presenters/CallUiAttachGuard.h"
 #include "feature/presenters/CallWakePlaceholder.h"
 #include "foundation/platform/PendingNotificationTap.h"
@@ -205,6 +206,8 @@ public:
   CallPresenter();
 
   void BindPorts(CallFunctionalPorts ports);
+  /** Unset: a stranger's call gives the callee no chat (what the app lab runs). */
+  void BindStrangerCallPorts(StrangerCallPorts ports);
   void BindCallbacks(Callbacks callbacks);
 
   /** (Re)bind ring callbacks when the session manager changes (it is rebuilt across unlock). */
@@ -213,6 +216,12 @@ public:
   void Tick();
   /** Decide the screen from the call stack now (after inbox sync, a ring change, an action). */
   void Refresh();
+  /**
+   * MC002 3: `group_id`'s roster changed (a catch-up landed): the call on screen, when it is that group's, reads its
+   * people again, so an Unverified one reads as a Member or a Guest once this device's copy lists them (calls'
+   * CallMembershipOf reads the copy live; nothing is kept here). Another group's change: nothing. UI thread.
+   */
+  void OnGroupRosterChanged(const std::string& group_id);
   /** The app was woken for a call: look for its ring now. */
   void OnCallWake();
   /**
@@ -247,6 +256,22 @@ public:
    */
   void OnInviteBlocked(const BlockedCallInvite& blocked,
                        PendingNotificationTap::Clock::time_point now = PendingNotificationTap::Clock::now());
+  /**
+   * A 1:1 ring is on screen: followed by its call id, so a ring that takes
+   * the screen from another is followed too. Only the ledger's note is made here; who the caller is (a store read) is
+   * posted to the UI queue, after the ring was shown and announced, never in the ring's frame. The caller's chat is not
+   * made or listed by a ring: only the missed / declined line does that.
+   * A group's ring: nothing.
+   */
+  void OnRingShown(const PendingCallInvite& invite);
+  /**
+   * One look at the call surface (the arguments are StrangerRingLedger::Observe's). A followed stranger's ring that
+   * left without us answering is told to the ports' record_missed_call, once, only on evidence: our own Decline for it,
+   * or the ports' ring_timed_out. A ring that just disappeared (answered on another device, one empty frame) is not
+   * evidence.
+   */
+  void ObserveStrangerRing(const std::string& ringing_id, const std::string& live_id, const std::string& answered_id,
+                           const std::string& declined_id);
   /** One pill per caller in this long, except the one that explains a closed (or never shown) connecting page. */
   static constexpr int64_t kBlockedPillPerCallerMs = 60'000;
 
@@ -411,7 +436,10 @@ private:
   void WatchForNoMedia(CallUiBackend& backend, const CallScreen& s, int64_t now);
   /** G022: the group banner of the call on `s` (the waiting invites read at most once a second). */
   void FillGroupInvite(CallScreen& s, int64_t now);
-  /** V062: who is a guest in the group's call on `s`, what this device may do about them, and Add people. */
+  /**
+   * V062, MC002 7: each member's membership in the group's call on `s` (Member, Guest, Unverified), what this device may
+   * do about a non-member, and Add people.
+   */
   void FillGuests(CallScreen& s, CallUiBackend& backend, const std::string& group_id, const std::string& local);
   /** V062 5: the ring on `s` brings this device in as a guest: how many it shows them to. */
   void FillGuestRing(CallScreen& s, CallUiBackend& backend, const PendingCallInvite& invite, const std::string& local);
@@ -439,6 +467,15 @@ private:
   bool MessagingInitialized() const;
 
   CallFunctionalPorts ports_;
+  StrangerCallPorts stranger_ports_;
+  StrangerRingLedger stranger_ring_;
+  /** Whether `call_id`'s caller is a stranger (the contact read happens once per ring). */
+  bool CallerIsStranger(const std::string& call_id);
+  bool HasNoContact(const std::string& caller) const;
+  /** A followed ring that left, off the frame (posted): who the caller is, the evidence, then the line. */
+  void FinishEndedRing(StrangerRing ring);
+  /** The calls whose line was asked for already (a ring is told once). */
+  std::set<std::string> missed_line_asked_;
   /** The last speaker tap handed to the media engine as a route change (CallSpeakerButtonOn). */
   std::optional<CallSpeakerTap> speaker_tap_;
   /** When the speaker was last toggled (util::MonotonicNowMs; 0: never): the call's quality reads it (B231). */

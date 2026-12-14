@@ -37,9 +37,22 @@ if(CMAKE_HOST_APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT CMAKE_SYSTE
   endif()
 endif()
 
+if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
+  # Desktop macOS needs OBJCXX for .mm sources (e.g. LocalNotifier_Darwin.mm).
+  # enable_language(OBJCXX) from a subdirectory leaves CMAKE_OBJCXX_COMPILE_OBJECT
+  # unset at generate time under CMake 4.x.
+  # APPLE is pre-set from the host before project(), so an Android cross build
+  # on a Mac host must be excluded explicitly (the NDK clang has no OBJCXX).
+  project(pp-dude VERSION ${PP_VERSION} LANGUAGES CXX C OBJCXX)
+else()
+  project(pp-dude VERSION ${PP_VERSION} LANGUAGES CXX C)
+endif()
+
+# After project(): WIN32 is the target's here (before it, the host's), so a cross build from Linux with a Windows
+# toolchain file gets these too.
 if(WIN32)
   # libp2p deps (Boost MASM, BoringSSL NASM) require these for Ninja + MSVC.
-  # Generic ASM must also be declared here: vendored libpng does
+  # Generic ASM must also be enabled here, in the top directory: vendored libpng does
   # project(... LANGUAGES C ASM) from a subdirectory, which leaves
   # CMAKE_ASM_COMPILE_OBJECT unset at generate time (same class of bug as OBJCXX).
   #
@@ -49,7 +62,7 @@ if(WIN32)
   # fails with LNK1181 (missing *.asm.obj). libpng only needs `.S` on ARM.
   set(CMAKE_ASM_SOURCE_FILE_EXTENSIONS "s;S")
   # ASM_NASM last so `.asm` maps to NASM until Boost re-enables ASM_MASM.
-  project(pp-dude VERSION ${PP_VERSION} LANGUAGES CXX C ASM_MASM ASM ASM_NASM)
+  enable_language(ASM_MASM ASM ASM_NASM)
   if(NOT CMAKE_ASM_COMPILE_OBJECT)
     # There is no Compiler/MSVC-ASM.cmake; install a cl-compatible stub.
     # libpng's amd64 path uses C SSE2 intrinsics only (no .S sources).
@@ -64,15 +77,6 @@ if(WIN32)
     set(CMAKE_ASM_COMPILE_OPTIONS_MSVC_RUNTIME_LIBRARY_${_rt} "")
   endforeach()
   unset(_rt)
-elseif(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
-  # Desktop macOS needs OBJCXX for .mm sources (e.g. LocalNotifier_Darwin.mm).
-  # enable_language(OBJCXX) from a subdirectory leaves CMAKE_OBJCXX_COMPILE_OBJECT
-  # unset at generate time under CMake 4.x.
-  # APPLE is pre-set from the host before project(), so an Android cross build
-  # on a Mac host must be excluded explicitly (the NDK clang has no OBJCXX).
-  project(pp-dude VERSION ${PP_VERSION} LANGUAGES CXX C OBJCXX)
-else()
-  project(pp-dude VERSION ${PP_VERSION} LANGUAGES CXX C)
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -94,6 +98,7 @@ if(MSVC)
 endif()
 
 pp_finalize_compiler_cache()
+include(Sanitizers) # -DPP_SANITIZE=…: before the pins, so the libraries are instrumented too
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
@@ -127,12 +132,12 @@ else()
   set(PP_BUILD_TESTS_DEFAULT ON)
 endif()
 option(PP_BUILD_TESTS "Build host unit and integration tests" ${PP_BUILD_TESTS_DEFAULT})
-# The dependencies whose tests this tree runs: pp-cpp-core's capabilities and pp-node's hosting library, both built
-# here.
-# Each library's tests default to its own top-level build only (pp-specs cpp-source-layout CS014), so turn them on
-# with this tree's. pp-cpp-comms' own tests stay in its CI; its testing/ kits come with PP_BUILD_TESTS.
-set(PP_CORE_BUILD_TESTS ${PP_BUILD_TESTS})
-set(PP_NODE_BUILD_TESTS ${PP_BUILD_TESTS})
+# Each repository runs its own tests: pp-cpp-core's, pp-node's and pp-cpp-comms' run in their own CI, not here. This
+# tree's tests use pp-cpp-core's testing setup (googletest, the pp-specs vectors, its testing/ kits), PP_CORE_TESTING;
+# pp-cpp-comms' testing/ kits come with PP_BUILD_TESTS.
+set(PP_CORE_TESTING ${PP_BUILD_TESTS})
+set(PP_CORE_BUILD_TESTS OFF)
+set(PP_NODE_BUILD_TESTS OFF)
 
 include(dependencies)
 # pp-cpp-ui after libp2p third_party so FreeType reuses parent zlib; provides SDL3.

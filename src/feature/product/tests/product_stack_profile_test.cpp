@@ -440,5 +440,25 @@ TEST_F(ProductStackProfileTest, AResetOpensTheSameRuntimesOnTheNewProfile) {
   std::filesystem::remove_all(new_dir, ec);
 }
 
+// MC002 3: a group's roster change (written on any thread, maybe under the roster lock) reaches the call screen's hook
+// on UI, once per group however many rows a catch-up wrote.
+TEST_F(ProductStackProfileTest, ARosterChangeReachesTheCallScreenOnUiOncePerGroup) {
+  AppRuntime::InitializeUI();
+  std::vector<std::string> told;
+  stack_->Calls().SetOnGroupRosterChanged([&told](const std::string& group_id) { told.push_back(group_id); });
+  SessionParticipant& calls = stack_->Calls();
+  calls.OnGroupRosterChanged({.group_id = "group:a"});
+  calls.OnGroupRosterChanged({.group_id = "group:b"});
+  calls.OnGroupRosterChanged({.group_id = "group:a"});
+  EXPECT_TRUE(told.empty()) << "only on UI";
+  AppRuntime::RunUITasks();
+  EXPECT_EQ(told, (std::vector<std::string>{"group:a", "group:b"}));
+
+  calls.OnGroupRosterChanged({.group_id = "group:a"});
+  AppRuntime::RunUITasks();
+  EXPECT_EQ(told, (std::vector<std::string>{"group:a", "group:b", "group:a"})) << "a later change is told again";
+  AppRuntime::ShutdownUI();
+}
+
 } // namespace
 } // namespace pbr

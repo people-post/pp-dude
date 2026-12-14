@@ -61,7 +61,8 @@ struct Shown {
   bool on_hold = false;
   bool video_paused = false;
   bool reconnecting = false;
-  bool guest = false;
+  LiveHearing hearing = LiveHearing::Heard;
+  CallMembership membership = CallMembership::Member;
   std::string brought_by;
   bool can_remove = false;
   bool can_add_to_group = false;
@@ -72,8 +73,11 @@ struct Shown {
 void PrintTo(const Shown& s, std::ostream* os) {
   *os << "{" << s.identity << (s.is_local ? " local" : "") << (s.audio_muted ? " muted" : "")
       << (s.video_enabled ? " camera" : "") << (s.on_hold ? " hold" : "") << (s.video_paused ? " paused" : "")
-      << (s.reconnecting ? " reconnecting" : "") << (s.guest ? " guest of " + s.brought_by : "")
-      << (s.can_remove ? " can-remove" : "") << (s.can_add_to_group ? " can-add" : "") << "}";
+      << (s.reconnecting ? " reconnecting" : "")
+      << (s.hearing != LiveHearing::Heard ? std::string(" ") + LiveHearingName(s.hearing) : "")
+      << (s.membership == CallMembership::Guest ? " guest of " + s.brought_by : "")
+      << (s.membership == CallMembership::Unverified ? " unverified" : "") << (s.can_remove ? " can-remove" : "")
+      << (s.can_add_to_group ? " can-add" : "") << "}";
 }
 
 /** By identity: the screen lists people in the rows' order (by identity), and this device's account is drawn anew. */
@@ -89,7 +93,7 @@ std::vector<Shown> ShownOf(const CallScreen& screen) {
     // live session's, never hashed by the screen).
     EXPECT_EQ(m.stream_id, PublisherStreamIdForIdentity(m.identity)) << m.identity;
     out.push_back({m.identity, m.is_local, m.audio_muted, m.video_enabled, m.on_hold, m.video_paused, m.reconnecting,
-                   m.guest, m.brought_by, m.can_remove, m.can_add_to_group});
+                   m.hearing, m.membership, m.brought_by, m.can_remove, m.can_add_to_group});
   }
   EXPECT_EQ(out, ByIdentity(out)) << "the rows' order";
   return out;
@@ -207,15 +211,17 @@ protected:
   }
 
   /**
-   * The snapshot says `quiet` read "Reconnecting…" (V067), as the group path's liveness step leaves the call's session;
-   * this device among them changes nothing (the session never holds it).
+   * The snapshot says `quiet` are not heard (V067, MC004 4: `how`, Reconnecting or CantHear), as the group path's liveness
+   * step leaves the call's session; this device among them changes nothing (the session never holds it).
    */
-  void PlayQuiet(std::vector<std::string> quiet) {
+  void PlayQuiet(std::vector<std::string> quiet, const LiveHearing how = LiveHearing::Reconnecting) {
     std::optional<bool> set;
-    ASSERT_TRUE(AppRuntime::PostTo(kMediaSessionsOwner, [this, &set, quiet = std::move(quiet)]() {
-      stack_->SetUiStateTapForTest([quiet](CallUiState& state) {
+    ASSERT_TRUE(AppRuntime::PostTo(kMediaSessionsOwner, [this, &set, quiet = std::move(quiet), how]() {
+      stack_->SetUiStateTapForTest([quiet, how](CallUiState& state) {
         for (LiveParticipantView& person : state.session.participants) {
-          person.quiet = std::find(quiet.begin(), quiet.end(), person.id) != quiet.end();
+          const bool not_heard = std::find(quiet.begin(), quiet.end(), person.id) != quiet.end();
+          person.hearing = not_heard ? how : LiveHearing::Heard;
+          person.quiet = not_heard;
         }
       });
       stack_->PublishUiState();
@@ -323,10 +329,53 @@ TEST_F(CallScreenMembersTest, AGuestReadsAsTheGuestOfWhoBroughtThem) {
                                                      {.identity = "account:bob"},
                                                      {.identity = "account:erin",
                                                       .video_paused = true,
-                                                      .guest = true,
+                                                      .membership = CallMembership::Guest,
                                                       .brought_by = "account:bob",
                                                       .can_remove = true,
                                                       .can_add_to_group = true}}));
+}
+
+// MC002 7: one this device's copy of the group's list lacks, and nobody brought, stays in the call and reads
+// "Unverified": Remove for whoever may remove one not in the list, never "Add to the group".
+TEST_F(CallScreenMembersTest, OneTheListHereLacksReadsUnverifiedWithRemoveOnly) {
+  standings_["account:peer"] = {.member = true};
+  standings_[local_identity_] = {.member = true, .may_remove_guest = true, .may_invite_to_group = true};
+  ASSERT_NO_FATAL_FAILURE(InCall("call:members-unverified", std::string(kGroup)));
+
+  ASSERT_NO_FATAL_FAILURE(
+      Roster("call:members-unverified", {Entry("account:peer"), Entry(local_identity_), Entry("account:frank")}));
+  EXPECT_EQ(Members(),
+            ByIdentity(std::vector<Shown>{
+                {.identity = "account:peer"},
+                Local(),
+                {.identity = "account:frank", .membership = CallMembership::Unverified, .can_remove = true}}));
+}
+
+// MC002 3: the copy here catches up (the caller's invite asked for it) and lists them now. The group's roster-changed
+// event makes the screen read its people again, unasked: the Unverified one reads as a Member. Another group's change
+// leaves the screen as it was.
+TEST_F(CallScreenMembersTest, AnUnverifiedOneReadsAsAMemberOnceTheGroupsRosterChanged) {
+  standings_["account:peer"] = {.member = true};
+  standings_[local_identity_] = {.member = true, .may_remove_guest = true, .may_invite_to_group = true};
+  ASSERT_NO_FATAL_FAILURE(InCall("call:members-caught-up", std::string(kGroup)));
+  ASSERT_NO_FATAL_FAILURE(
+      Roster("call:members-caught-up", {Entry("account:peer"), Entry(local_identity_), Entry("account:frank")}));
+  const std::vector<Shown> unverified = ByIdentity(
+      std::vector<Shown>{{.identity = "account:peer"},
+                         Local(),
+                         {.identity = "account:frank", .membership = CallMembership::Unverified, .can_remove = true}});
+  ASSERT_EQ(Members(), unverified);
+
+  standings_["account:frank"] = {.member = true}; // the catch-up landed: this device's copy lists them
+  presenter_->OnGroupRosterChanged("group:another");
+  AppRuntime::RunUIAndOwnerTasks();
+  EXPECT_EQ(ShownOf(presenter_->Screen()), unverified) << "another group's change: the screen is not read again";
+
+  presenter_->OnGroupRosterChanged(kGroup);
+  AppRuntime::RunUIAndOwnerTasks();
+  EXPECT_EQ(ShownOf(presenter_->Screen()),
+            ByIdentity(std::vector<Shown>{{.identity = "account:peer"}, Local(), {.identity = "account:frank"}}))
+      << "this group's change: they read as a Member, with nothing to remove or add";
 }
 
 TEST_F(CallScreenMembersTest, SomeoneQuietReadsReconnectingAndThisDeviceNever) {
@@ -339,10 +388,12 @@ TEST_F(CallScreenMembersTest, SomeoneQuietReadsReconnectingAndThisDeviceNever) {
   ASSERT_NO_FATAL_FAILURE(Roster("call:members-quiet", {Entry("account:peer"), Entry(local_identity_), bob}));
 
   ASSERT_NO_FATAL_FAILURE(PlayQuiet({"account:bob", local_identity_}));
-  EXPECT_EQ(Members(),
-            ByIdentity(std::vector<Shown>{{.identity = "account:peer"},
-                                          Local(),
-                                          {.identity = "account:bob", .audio_muted = true, .reconnecting = true}}))
+  EXPECT_EQ(Members(), ByIdentity(std::vector<Shown>{{.identity = "account:peer"},
+                                                     Local(),
+                                                     {.identity = "account:bob",
+                                                      .audio_muted = true,
+                                                      .reconnecting = true,
+                                                      .hearing = LiveHearing::Reconnecting}}))
       << "this device is never shown reconnecting to itself";
 
   ASSERT_NO_FATAL_FAILURE(PlayQuiet({}));
@@ -351,12 +402,38 @@ TEST_F(CallScreenMembersTest, SomeoneQuietReadsReconnectingAndThisDeviceNever) {
       << "heard again";
 }
 
+// MC004 4 since pp-cpp-comms v0.31.0: in a group call this device may stop hearing someone for the gone window while
+// the key's coordinator keeps them in the call. Their row stays, reads "can't hear" (dimmed as reconnecting), and goes
+// back to heard when their frames come again.
+TEST_F(CallScreenMembersTest, SomeoneThisDeviceCantHearStaysInTheCallUntilHeardAgain) {
+  standings_["account:peer"] = {.member = true};
+  standings_["account:bob"] = {.member = true};
+  standings_[local_identity_] = {.member = true};
+  ASSERT_NO_FATAL_FAILURE(InCall("call:members-cant-hear", std::string(kGroup)));
+  ASSERT_NO_FATAL_FAILURE(
+      Roster("call:members-cant-hear", {Entry("account:peer"), Entry(local_identity_), Entry("account:bob")}));
+
+  ASSERT_NO_FATAL_FAILURE(PlayQuiet({"account:bob"}, LiveHearing::CantHear));
+  EXPECT_EQ(Members(), ByIdentity(std::vector<Shown>{
+                           {.identity = "account:peer"},
+                           Local(),
+                           {.identity = "account:bob", .reconnecting = true, .hearing = LiveHearing::CantHear}}))
+      << "still in the call: can't hear them";
+
+  ASSERT_NO_FATAL_FAILURE(PlayQuiet({}));
+  EXPECT_EQ(Members(),
+            ByIdentity(std::vector<Shown>{{.identity = "account:peer"}, Local(), {.identity = "account:bob"}}))
+      << "heard again";
+}
+
 // V067 since pp-cpp-comms v0.11.0: a 1:1 call's peer can go quiet too (their media stopped, the link up). The screen
 // says so on their row as on a group's, and the media frame marks them for the 1:1 page (CallMediaFrame).
 TEST_F(CallScreenMembersTest, AQuietOneToOnePeerReadsReconnectingUntilHeardAgain) {
   ASSERT_NO_FATAL_FAILURE(InCall("call:members-pair-quiet"));
   ASSERT_NO_FATAL_FAILURE(PlayQuiet({"account:peer"}));
-  EXPECT_EQ(Members(), ByIdentity(std::vector<Shown>{{.identity = "account:peer", .reconnecting = true}, Local()}));
+  EXPECT_EQ(Members(),
+            ByIdentity(std::vector<Shown>{
+                {.identity = "account:peer", .reconnecting = true, .hearing = LiveHearing::Reconnecting}, Local()}));
   ASSERT_EQ(presenter_->Screen().status, CallScreen::Status::Connected) << "the kit's peer is connected";
   EXPECT_TRUE(presenter_->MediaScreen().media.peer_reconnecting) << "the 1:1 page marks them";
 

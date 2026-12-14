@@ -41,6 +41,13 @@ void AppendReconnectingPill(std::ostringstream& out, const char* when, const cha
       << "<span class=\"call-hold-pill-text\">" << Tr("call.placeholder.reconnecting") << "</span></div>";
 }
 
+/** MC004 4: "Can't hear" on a person still in the call whom this device has not heard for the gone window. */
+void AppendCantHearPill(std::ostringstream& out, const char* when, const char* extra_class) {
+  out << "<div class=\"call-hold-pill call-reconnect-pill" << extra_class << "\" data-if=\"" << when << "\">"
+      << "<svg src=\"../icons/sync.svg\" width=\"14\" height=\"14\" crop-to-content=\"true\"></svg>"
+      << "<span class=\"call-hold-pill-text\">" << Tr("call.placeholder.cant_hear") << "</span></div>";
+}
+
 /**
  * V067, a 1:1 call: the peer went quiet (CallMediaDecision::peer_reconnecting; never on hold, so never with the "On
  * hold" pill). Their name or avatar has the group tile's "Reconnecting…" pill, where the 1:1 page has its "On hold".
@@ -105,12 +112,13 @@ void AppendRosterCards(std::ostringstream& out, const char* rows, const char* ca
          "((p.is_local && !call_in_progress_local_preview) || (!p.is_local && !p.has_remote_video))\">"
          "<img class=\"shell-call-peer-avatar-image\" data-attr-src=\"p.avatar_src\"/></div>";
   out << "<p class=\"text-sm shell-call-peer-name\">{{p.name}}</p>";
-  out << "<p class=\"text-xs shell-call-peer-stall\" data-if=\"p.guest\">" << Tr("call.guest.label") << "</p>";
+  out << "<p class=\"text-xs shell-call-peer-stall\" data-if=\"p.membership_label != ''\">{{p.membership_label}}</p>";
   out << "<p class=\"text-xs shell-call-peer-stall\" "
          "data-if=\"!p.is_local && p.video_enabled && !p.has_remote_video && !p.reconnecting\" "
          ">{{call_in_progress_remote_placeholder}}</p>";
   AppendHoldPill(out, "p.on_hold", "");
-  AppendReconnectingPill(out, "p.reconnecting && !p.on_hold", "");
+  AppendReconnectingPill(out, "p.reconnecting && !p.cant_hear && !p.on_hold", "");
+  AppendCantHearPill(out, "p.cant_hear && !p.on_hold", "");
   out << "<p class=\"text-xs shell-call-peer-stall\" data-if=\"p.video_paused && !p.is_local && !p.on_hold\">"
       << Tr("call.placeholder.camera_paused") << "</p>";
   out << "<p class=\"text-xs shell-call-peer-stall\" data-if=\"p.is_local && p.camera_resuming\">"
@@ -168,7 +176,8 @@ void AppendGroupOffer(std::ostringstream& out, const CallInProgressState& call, 
 
 /**
  * V062: the guests this device may do something about — "Erin · Bob's guest" with "Add Erin to the group" and
- * "Remove from call…" (it asks first). `phone`: the phone call page's look. Text is written into the markup.
+ * "Remove from call…" (it asks first); MC002 7: an Unverified one too ("Erin · Unverified", Remove only). `phone`: the
+ * phone call page's look. Text is written into the markup.
  */
 void AppendGuestActions(std::ostringstream& out, const CallInProgressState& call, const bool phone) {
   for (const CallGuestActionState& guest : call.guest_actions) {
@@ -509,14 +518,16 @@ void AppendPhoneTiles(std::ostringstream& out, const char* rows, const char* ext
          "data-if=\"!p.is_local && p.video_enabled && !p.has_remote_video && !p.reconnecting\">"
          "{{call_in_progress_remote_placeholder}}</p>";
   AppendHoldPill(out, "p.on_hold", " call-hold-pill--tile");
-  AppendReconnectingPill(out, "p.reconnecting && !p.on_hold", " call-hold-pill--tile");
+  AppendReconnectingPill(out, "p.reconnecting && !p.cant_hear && !p.on_hold", " call-hold-pill--tile");
+  AppendCantHearPill(out, "p.cant_hear && !p.on_hold", " call-hold-pill--tile");
   out << "<p class=\"call-phone-tile-note\" data-if=\"p.video_paused && !p.is_local && !p.on_hold\">"
       << Tr("call.placeholder.camera_paused") << "</p>";
   out << "<p class=\"call-phone-tile-note\" data-if=\"p.is_local && p.camera_resuming\">"
       << Tr("call.placeholder.camera_resuming") << "</p>";
   out << "<div class=\"call-phone-tile-label\"><svg data-if=\"p.audio_muted\" src=\"../icons/v2/mic-off.svg\" "
          "width=\"14\" height=\"14\"></svg><span class=\"call-phone-tile-name\">{{p.name}}</span>"
-      << "<span class=\"call-phone-tile-name\" data-if=\"p.guest\">· " << Tr("call.guest.label") << "</span></div>";
+      << "<span class=\"call-phone-tile-name\" data-if=\"p.membership_label != ''\">· "
+         "{{p.membership_label}}</span></div>";
   out << "</div>";
 }
 

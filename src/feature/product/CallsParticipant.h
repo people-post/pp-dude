@@ -5,8 +5,12 @@
 #include "feature/product/SessionParticipant.h"
 #include "conversation/types/ThreadTypes.h"
 
+#include <functional>
+#include <mutex>
+#include <set>
 #include <string>
 #include <vector>
+#include "common/Lifetime.h"
 #include "common/PbrCompat.h"
 
 namespace pbr {
@@ -36,6 +40,12 @@ public:
   Roe<std::vector<CallParticipant>> JoinedParticipants(const std::string& call_id);
   /** G022: this device is in the live call `call_id` right now, with `identity` in it too. Any thread. */
   bool InLiveCallWith(const std::string& call_id, const std::string& identity);
+  /**
+   * The call screen's (MC002 3): `group_id`'s roster changed (a catch-up landed, someone joined or went), so a call in
+   * that group may read its people differently (calls' CallMembershipOf reads the group's copy live). On UI, once per
+   * group for a burst (a catch-up writes a row per member). Set it on UI before a profile opens.
+   */
+  void SetOnGroupRosterChanged(std::function<void(const std::string& group_id)> callback);
 
   Roe<void> OnStoresOpened(ProfileData& profile) override;
   std::vector<IDekConsumer*> DekConsumers() override;
@@ -56,9 +66,18 @@ public:
   bool WantsEphemeralListen() const override;
 
 private:
+  /** The groups whose roster changed since the last OnGroupRosterChanged callback, on UI. */
+  void TellRosterChanged();
+
   ProductMesh& mesh_;
   ProductStack& session_;
   CallStack stack_;
+  std::function<void(const std::string& group_id)> on_roster_changed_;
+  std::mutex roster_changed_mutex_;
+  /** Groups whose change is queued on UI (TellRosterChanged takes them); non-empty: a task is queued. */
+  std::set<std::string> roster_changed_;
+  /** Last: what was posted to UI goes before the rest. */
+  pp::Lifetime lifetime_;
 };
 
 } // namespace pbr

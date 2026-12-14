@@ -54,7 +54,8 @@ TEST(ShellLayoutRmlTest, NoAttentionDotOnSettingsRowsOrTheMeTab) {
 }
 
 TEST(ShellLayoutRmlTest, AnExpandedWindowHasTheRailTheListAndThePrimaryPane) {
-  const std::string rml = ShellLayoutRml(WithChatPane(LayoutMode::Expanded), false, "").ShellRoot();
+  const ShellState state = WithChatPane(LayoutMode::Expanded);
+  const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(rml, "shell-nav-rail-mount"));
   EXPECT_TRUE(Has(rml, "shell-nav-content-mount")) << "Sessions has a list beside the chat";
   EXPECT_TRUE(Has(rml, "id=\"pane-chat\""));
@@ -719,7 +720,8 @@ TEST(ShellLayoutRmlTest, ThePinPadKeysAreAtLeast64dp) {
 }
 
 TEST(ShellLayoutRmlTest, NoDialogNoPinGateNoMarkup) {
-  const ShellLayoutRml rml(ShellState{}, false, "");
+  const ShellState state{};
+  const ShellLayoutRml rml(state, false, "");
   EXPECT_TRUE(rml.Dialog().empty());
   EXPECT_TRUE(rml.PinGate().empty());
   EXPECT_TRUE(rml.BottomChrome().empty());

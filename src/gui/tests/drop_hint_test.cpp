@@ -72,7 +72,8 @@ TEST(DropHintMarkupTest, TheWideChatPaneAndTheNarrowChatPageEachCarryTheHint) {
   ASSERT_TRUE(Has(hint, "data-if=\"drop_hint_visible\""));
   ASSERT_TRUE(Has(hint, "{{drop_hint_text}}"));
 
-  const std::string wide = ShellLayoutRml(DesktopChat(LayoutMode::Expanded), false, "").ShellRoot();
+  const ShellState wide_state = DesktopChat(LayoutMode::Expanded);
+  const std::string wide = ShellLayoutRml(wide_state, false, "").ShellRoot();
   const size_t pane = wide.find("id=\"pane-chat\"");
   const size_t at = wide.find(hint);
   ASSERT_NE(pane, std::string::npos);
@@ -81,7 +82,8 @@ TEST(DropHintMarkupTest, TheWideChatPaneAndTheNarrowChatPageEachCarryTheHint) {
   EXPECT_LT(at, wide.find("id=\"pane-composer-chat\"")) << "inside the pane, before its composer strip";
   EXPECT_EQ(wide.find(hint, at + 1), std::string::npos) << "one";
 
-  const std::string narrow = ShellLayoutRml(DesktopChat(LayoutMode::Compact), false, "").ShellRoot();
+  const ShellState narrow_state = DesktopChat(LayoutMode::Compact);
+  const std::string narrow = ShellLayoutRml(narrow_state, false, "").ShellRoot();
   const size_t overlay = narrow.find("id=\"shell-chat-overlay\"");
   ASSERT_NE(overlay, std::string::npos);
   ASSERT_NE(narrow.find(hint), std::string::npos) << "the narrow chat page has the hint";
@@ -200,7 +202,8 @@ protected:
 
     // The real layout markup with only the window model's `drop_hint_visible` left bound: everything else in it is
     // another model's and is not under test here.
-    std::string root = ShellLayoutRml(DesktopChat(GetParam()), false, "").ShellRoot();
+    const ShellState state = DesktopChat(GetParam());
+    std::string root = ShellLayoutRml(state, false, "").ShellRoot();
     root = std::regex_replace(
         root, std::regex("\\s+data-(?!model=\"window\"|[a-z-]+=\"[^\"]*drop_hint)[a-z-]+=\"[^\"]*\""), "");
     root = std::regex_replace(root, std::regex("\\{\\{(?!drop_hint_)[^}]*\\}\\}"), ""); // other models' words

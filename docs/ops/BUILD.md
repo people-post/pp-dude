@@ -292,6 +292,21 @@ To run a subset of pp-browser GoogleTest suites by name:
 ctest --test-dir build -R "TurnPlanTest|ConfigJsonTest|SchemaVersionTest" --output-on-failure
 ```
 
+### Sanitizer builds
+
+A green Release build does not show that memory is used correctly: a use-after-free can pass on one platform and crash on another (2026-12-13: a Windows-only TearDown crash came from shell listeners outliving their owner). CI's `sanitizers` job runs the whole test suite under ASan + UBSan on Linux with Clang, on every PR that changes code and on every push to main. To run it locally, in its own build folder (sanitized objects differ from Release ones):
+
+```bash
+cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DPP_SANITIZE=address,undefined
+cmake --build build-asan
+LSAN_OPTIONS=suppressions=$PWD/cmake/lsan-suppressions.txt ctest --test-dir build-asan --output-on-failure
+```
+
+`PP_SANITIZE` takes any `-fsanitize=` list (GCC or Clang, not MSVC). It is set before the pins, so the libraries are instrumented too: a report may point into pp-cpp-* or third-party code, and then it goes to that library's owner. What is not checked until a library's fix is pinned is listed, with owner and pin, in [`cmake/sanitizer-ignorelist.txt`](../../cmake/sanitizer-ignorelist.txt) (Clang) and, for leaks, [`cmake/lsan-suppressions.txt`](../../cmake/lsan-suppressions.txt); pp-dude's own code gets no entry. UB stops the test that hit it. `thread` (TSan) cannot be combined with `address` and is not in CI. In its own build folder it is the check for a change to threads or shared state; say in the PR what it covered.
+
+To repeat one flaky suite until it fails: `./build-asan/src/gui/tests/pp_browser_gui_test --gtest_filter='AskSideLayoutTest.*' --gtest_repeat=40`.
+
 ## Android (local)
 
 Build a debug APK with the Gradle project under [`android/`](../android/). The native library is built from the repo root [`CMakeLists.txt`](../CMakeLists.txt) via NDK and produces `libmain.so` (SDL convention).

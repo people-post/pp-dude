@@ -1,6 +1,7 @@
 #include "feature/broadcast/BroadcastRpc.h"
 
 #include "amp/link/AmpGuest.h"
+#include "amp/link/InboundReply.h"
 
 #include <utility>
 
@@ -26,7 +27,7 @@ pp::amp::ChannelPolicy BroadcastRpcOpenPolicy() {
 }
 
 pp::amp::ChannelPolicy BroadcastRpcInboundPolicy() {
-  return mesh::InboundReplyPolicy(pp::amp::ControlJsonChannelPolicy());
+  return pp::amp::InboundReplyPolicy(pp::amp::ControlJsonChannelPolicy());
 }
 
 bool PortCanReach(const std::shared_ptr<pp::delivery::PeerPort>& port, const std::string& peer_id) {

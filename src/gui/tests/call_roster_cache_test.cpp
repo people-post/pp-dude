@@ -3,6 +3,7 @@
 // the call and read again every 5 s; the call state fields are the screen's, every frame.
 #include "gui/CallRosterCache.h"
 
+#include "foundation/i18n/LocalizationService.h"
 #include "live/types/MediaRelayStream.h"
 
 #include <gtest/gtest.h>
@@ -162,7 +163,8 @@ TEST(CallRosterCacheTest, TheCallStateFieldsAreTheScreensEveryFrame) {
   members[1].on_hold = true;
   members[1].video_paused = true;
   members[1].reconnecting = true;
-  members[1].guest = true;
+  members[1].hearing = LiveHearing::CantHear;
+  members[1].membership = CallMembership::Unverified;
   members[0].audio_muted = true;
   f.Fill(members, kT0 + 16);
   EXPECT_TRUE(f.roster[1].audio_muted);
@@ -170,7 +172,8 @@ TEST(CallRosterCacheTest, TheCallStateFieldsAreTheScreensEveryFrame) {
   EXPECT_TRUE(f.roster[1].on_hold);
   EXPECT_TRUE(f.roster[1].video_paused);
   EXPECT_TRUE(f.roster[1].reconnecting);
-  EXPECT_TRUE(f.roster[1].guest);
+  EXPECT_TRUE(f.roster[1].cant_hear);
+  EXPECT_FALSE(f.roster[1].membership_label.empty());
   EXPECT_TRUE(f.roster[0].audio_muted);
   EXPECT_TRUE(f.roster[0].is_local);
   EXPECT_FALSE(f.roster[1].is_local);
@@ -182,6 +185,26 @@ TEST(CallRosterCacheTest, TheCallStateFieldsAreTheScreensEveryFrame) {
   const AvatarGlyph glyph = MakeAvatarGlyph("Alice", "alice");
   EXPECT_EQ(f.roster[1].avatar_letter, glyph.letter);
   EXPECT_EQ(f.roster[1].avatar_tone, glyph.tone);
+}
+
+// MC002 7: a guest's tile reads who brought them ("Your guest" when we did), one this device's copy of the group's list
+// lacks reads "Unverified", and a member's reads nothing new.
+TEST(CallRosterCacheTest, ATileReadsItsMembership) {
+  ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+  LocalizationService::Instance().SetPreferredLanguage("en");
+  Fixture f;
+  std::vector<CallScreen::Member> members = {Member("me", true), Member("alice"), Member("bob"), Member("carol"),
+                                             Member("dave")};
+  members[2].membership = CallMembership::Guest;
+  members[2].brought_by = "alice";
+  members[3].membership = CallMembership::Guest;
+  members[3].brought_by = "me";
+  members[4].membership = CallMembership::Unverified;
+  f.Fill(members, kT0);
+  EXPECT_EQ(std::string(f.roster[1].membership_label.c_str()), "");
+  EXPECT_EQ(std::string(f.roster[2].membership_label.c_str()), "Guest of Alice");
+  EXPECT_EQ(std::string(f.roster[3].membership_label.c_str()), "Your guest");
+  EXPECT_EQ(std::string(f.roster[4].membership_label.c_str()), "Unverified");
 }
 
 TEST(CallRosterCacheTest, TheCacheIsEmptiedWhenTheCallEndsOrAnotherBegins) {
