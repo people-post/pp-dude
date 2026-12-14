@@ -178,11 +178,12 @@ protected:
   int releases = 0;
 };
 
-TEST_F(SettingsProfileCopyTest, CopiesTheDisplayedAccountIdAndNotTheNodeId) {
-  host.state.profile_account_id = "account:AccountId123";
+TEST_F(SettingsProfileCopyTest, CopiesTheFullAccountIdAndNotTheNodeId) {
+  const std::string account_id = "account:ABCDEFGHIJKLmiddle-part0123456789";
+  host.state.profile_account_id = account_id;
   host.state.profile_peer_id = "QmNodeIdNotTheAccount";
   document->GetElementById("copy")->DispatchEvent(ui::EventId::Click, {});
-  EXPECT_EQ(system.clipboard, "account:AccountId123");
+  EXPECT_EQ(system.clipboard, account_id);
   ASSERT_EQ(toasts.size(), 1u);
   EXPECT_EQ(toasts[0], "账号 ID 已复制");
 }

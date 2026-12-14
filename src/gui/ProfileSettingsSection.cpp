@@ -22,6 +22,15 @@ std::string ProfileExpiryToShow(const std::string& status_label, const std::stri
   return status_label == "not registered" ? std::string() : expires;
 }
 
+std::string ProfileAccountIdToShow(const std::string& account_id) {
+  constexpr size_t prefix = 14;
+  constexpr size_t suffix = 6;
+  if (account_id.size() <= prefix + suffix) {
+    return account_id;
+  }
+  return account_id.substr(0, prefix) + "…" + account_id.substr(account_id.size() - suffix);
+}
+
 void ProfileSettingsSection::BindPorts(SettingsCommands* commands) {
   commands_ = commands;
 }

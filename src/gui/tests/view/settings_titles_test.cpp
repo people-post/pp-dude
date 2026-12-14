@@ -56,16 +56,6 @@ TEST(SettingsTitlesTest, PhoneBarTitlesAreBoldInAFamilyThatHasABoldFace) {
   EXPECT_NE(body.find("font-weight: bold;"), std::string::npos);
 }
 
-TEST(SettingsTitlesTest, PhoneProfileQrIsCentredWithSpaceBelow) {
-  const std::string css = ReadAsset("themes/components.rcss");
-  const size_t rule = css.find(".shell-layer-compact .me-invite-qr {");
-  ASSERT_NE(rule, std::string::npos);
-  const std::string body = css.substr(rule, css.find('}', rule) - rule);
-  EXPECT_NE(body.find("display: flex;"), std::string::npos) << "align-items only works on a flex box";
-  EXPECT_NE(body.find("align-items: center;"), std::string::npos);
-  EXPECT_NE(body.find("margin: 20dp 16dp 20dp 16dp;"), std::string::npos);
-}
-
 TEST(SettingsTitlesTest, TheTesterPagesStorageLibraryIsNotInsideTheGroupedSection) {
   // The grouped section strips its side padding and restyles every .btn inside it; the library list was written for a
   // plain .settings-section (16dp sides, ordinary buttons), so it must sit in its own one.
@@ -153,29 +143,15 @@ TEST(SettingsTitlesTest, TheMeCardTextIsLabelledInBothLanguages) {
 TEST(SettingsTitlesTest, TheProfilePageFollowsTheMockupAndKeepsItsAccountGates) {
   const std::string rml = ReadAsset("views/settings_section_profile.rml");
   EXPECT_NE(rml.find("settings-section--grouped settings-mock stack"), std::string::npos);
-  // The phone's rows have no Copy row (the Me card has Copy, Share and QR); the one share block (DEV/DESIGN-register-
-  // later.md § 3: the page a new account lands on) holds the QR code, its line, Copy ID and Share, and only with an
-  // account. The desktop's own button row keeps its Copy, Share and QR buttons.
+  // The approved phone profile contains no inline sharing block. My card on Settings home owns those actions.
   const size_t desktop = rml.find("<div class=\"me-profile-actions row\">");
   ASSERT_NE(desktop, std::string::npos);
-  const size_t share_block = rml.find("me-profile-share\"");
-  ASSERT_NE(share_block, std::string::npos);
-  ASSERT_LT(share_block, desktop);
-  const size_t share_end = rml.find("settings.profile.card_group", share_block); // the next group's heading
-  ASSERT_NE(share_end, std::string::npos);
-  ASSERT_LT(share_end, desktop);
-  const std::string phone_part = rml.substr(0, share_block) + rml.substr(share_end, desktop - share_end);
+  const std::string phone_part = rml.substr(0, desktop);
   EXPECT_EQ(phone_part.find("copy_profile_id()"), std::string::npos);
   EXPECT_EQ(phone_part.find("share_profile()"), std::string::npos);
   EXPECT_EQ(phone_part.find("toggle_profile_qr()"), std::string::npos);
-  EXPECT_EQ(phone_part.find("profile_qr_svg_rml"), std::string::npos) << "the QR code is in the share block only";
-  const std::string share = rml.substr(share_block, share_end - share_block);
-  EXPECT_NE(share.find("profile_account_id != ''"), std::string::npos) << "only with an account";
-  EXPECT_NE(share.find("profile_qr_svg_rml"), std::string::npos);
-  EXPECT_NE(share.find("settings.profile.share_hint"), std::string::npos);
-  EXPECT_NE(share.find("copy_profile_id()"), std::string::npos);
-  EXPECT_NE(share.find("share_profile()"), std::string::npos);
-  EXPECT_EQ(share.find("toggle_profile_qr()"), std::string::npos);
+  EXPECT_EQ(phone_part.find("profile_qr_svg_rml"), std::string::npos);
+  EXPECT_EQ(rml.find("me-profile-share"), std::string::npos);
   const size_t d_copy = rml.find("copy_profile_id()", desktop);
   const size_t d_share = rml.find("share_profile()", d_copy);
   const size_t d_qr = rml.find("toggle_profile_qr()", d_share);

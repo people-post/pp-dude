@@ -106,6 +106,7 @@ protected:
     ASSERT_TRUE(settings.RegisterModel(context));
     document = context->LoadDocumentFromMemory(
         "<rml><body><div data-model=\"settings\"><p id=\"nick\">{{profile_nickname}}</p>"
+        "<p id=\"account\">{{profile_account_id_display}}</p>"
         "<button id=\"edit\" data-event-click=\"edit_profile_nickname()\">x</button></div></body></rml>");
     ASSERT_NE(document, nullptr);
     document->Show();
@@ -157,6 +158,20 @@ protected:
   int prompts = 0;
   std::function<void(bool, std::string)> answer;
 };
+
+TEST_F(SettingsProfileNicknameTest, AccountIdDisplayKeepsBothEndsAndLeavesTheFullIdentityIntact) {
+  const std::string account_id = "account:ABCDEFGHIJKLmiddle-part0123456789";
+  host().UiState().profile_account_id = account_id;
+  host().PushToView(true);
+  context->Update();
+  EXPECT_EQ(document->GetElementById("account")->GetInnerRML(), "account:ABCDEF…456789");
+  EXPECT_EQ(host().UiState().profile_account_id, account_id);
+
+  host().UiState().profile_account_id = "account:short";
+  host().PushToView(true);
+  context->Update();
+  EXPECT_EQ(document->GetElementById("account")->GetInnerRML(), "account:short");
+}
 
 TEST_F(SettingsProfileNicknameTest, TheDialogStartsFromTheSavedName) {
   document->GetElementById("edit")->DispatchEvent(ui::EventId::Click, {});
