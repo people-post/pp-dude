@@ -19,6 +19,14 @@ Source of truth for pp-browser theming, spacing, and component styling. AI-gener
 
 Productivity-oriented (Notion/Slack): neutral surfaces, one primary blue accent, restrained saturation, clear pane separation.
 
+## My profile and My card
+
+On phones, My profile shows the photo and camera badge, nickname, account ID and status; advanced settings expose
+registration expiry, auto-update and node ID. Keep the QR code and Copy/Share actions on the separate My card entry
+in Settings home on both layouts. Do not insert an inline sharing card into the phone profile.
+The Account ID value keeps its first 14 and last 6 characters with a middle ellipsis; short IDs stay whole.
+Keep the full ID for Copy, Share and QR, and allow narrow rows to wrap without hiding the retained suffix.
+
 ## Surface inventory
 
 | Surface | RML / module | Themed elements |

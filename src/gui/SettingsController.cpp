@@ -518,6 +518,7 @@ void SettingsController::PushUiStateToBindings() {
   bindings_.profile_nickname = ui_state_.profile_nickname.c_str();
   bindings_.profile_peer_id = ui_state_.profile_peer_id.c_str();
   bindings_.profile_account_id = ui_state_.profile_account_id.c_str();
+  bindings_.profile_account_id_display = ProfileAccountIdToShow(ui_state_.profile_account_id).c_str();
   bindings_.profile_registered = ui_state_.profile_registered.c_str();
   bindings_.profile_registration_status = ui_state_.profile_registration_status.c_str();
   bindings_.profile_registration_expires = ui_state_.profile_registration_expires.c_str();
@@ -765,6 +766,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.Bind("profile_nickname", &controller.bindings_.profile_nickname);
     ctor.Bind("profile_peer_id", &controller.bindings_.profile_peer_id);
     ctor.Bind("profile_account_id", &controller.bindings_.profile_account_id);
+    ctor.Bind("profile_account_id_display", &controller.bindings_.profile_account_id_display);
     ctor.Bind("profile_registered", &controller.bindings_.profile_registered);
     ctor.Bind("profile_registration_status", &controller.bindings_.profile_registration_status);
     ctor.Bind("profile_registration_expires", &controller.bindings_.profile_registration_expires);
@@ -1042,6 +1044,7 @@ void SettingsController::DirtyAll(bool include_profile_nickname) {
   }
   host.Dirty("settings", "profile_peer_id");
   host.Dirty("settings", "profile_account_id");
+  host.Dirty("settings", "profile_account_id_display");
   host.Dirty("settings", "profile_registered");
   host.Dirty("settings", "profile_registration_status");
   host.Dirty("settings", "profile_registration_expires");

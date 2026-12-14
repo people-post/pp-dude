@@ -1,6 +1,5 @@
-// The phone "My profile" page, plan A (DEV/PLAN-my-profile-page-a.md): a big centred photo with "Change photo" under
-// it, the large name and one grey line, the nickname as a row, one "Account" group, no Copy row. The desktop keeps
-// its input and its Copy / Share / QR buttons; the registration, renewal and PIN entries keep their gates.
+// The approved phone My profile layout: photo/camera badge, nickname and identity/status rows.
+// Copy, Share and QR stay on the separate My card entry; desktop profile actions retain their gates.
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/ProfileSettingsSection.h"
 #include "core/people/RegistrationStatus.h"
@@ -41,6 +40,18 @@ protected:
   static void SetUpTestSuite() { ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR)); }
   void TearDown() override { LocalizationService::Instance().SetPreferredLanguage("en"); }
 };
+
+TEST(ProfileAccountIdDisplayTest, LongIdsKeepFourteenLeadingAndSixTrailingCharacters) {
+  EXPECT_EQ(ProfileAccountIdToShow("account:ABCDEFGHIJKLmiddle-part0123456789"), "account:ABCDEF…456789");
+}
+
+TEST(ProfileAccountIdDisplayTest, EmptyAndShortIdsStayWhole) {
+  EXPECT_EQ(ProfileAccountIdToShow(""), "");
+  EXPECT_EQ(ProfileAccountIdToShow("account:short"), "account:short");
+  const std::string boundary(20, 'a');
+  EXPECT_EQ(ProfileAccountIdToShow(boundary), boundary);
+  EXPECT_EQ(ProfileAccountIdToShow(boundary + "b"), std::string(14, 'a') + "…" + std::string(5, 'a') + "b");
+}
 
 SettingsUiState Synced(const ProfileIdentityView& view); // below
 
@@ -109,13 +120,11 @@ TEST_F(SettingsProfilePhoneTest, ThePhoneHasNoInputAndNoCopyRowAndTheDesktopKeep
   EXPECT_EQ(Count(rml, "<input"), 1u);
   const size_t actions = rml.find("<div class=\"me-profile-actions row\">");
   ASSERT_NE(actions, std::string::npos);
-  // Before the desktop's row, Copy is only in the share block a new account lands on (DEV/DESIGN-register-later.md § 3),
-  // never as a row of its own.
-  const size_t share = rml.find("me-profile-share\"");
-  ASSERT_NE(share, std::string::npos);
-  EXPECT_EQ(rml.substr(0, share).find("copy_profile_id()"), std::string::npos);
-  EXPECT_EQ(Count(rml.substr(0, actions), "copy_profile_id()"), 1u) << "the share block's";
-  EXPECT_EQ(Count(rml, "copy_profile_id()"), 2u);
+  // The approved phone page has identity/status rows only; sharing remains on the separate My card entry.
+  EXPECT_EQ(rml.substr(0, actions).find("copy_profile_id()"), std::string::npos);
+  EXPECT_EQ(rml.substr(0, actions).find("share_profile()"), std::string::npos);
+  EXPECT_EQ(rml.find("me-profile-share"), std::string::npos);
+  EXPECT_EQ(Count(rml, "copy_profile_id()"), 1u);
   EXPECT_NE(rml.find("copy_profile_id()", actions), std::string::npos);
   EXPECT_NE(rml.find("settings-desktop-only", actions), std::string::npos);
 }

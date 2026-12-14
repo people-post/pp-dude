@@ -10400,19 +10400,6 @@ input.checkbox {
   margin-top: 12dp;
 }
 
-/* Phone: the code sits in the middle of the page with the cards' 16dp sides and 20dp spacing, and keeps 20dp of blank
-   below it so the end of the page is not tucked under the tab bar. */
-.shell-layer-compact .me-invite-qr {
-  display: flex;
-  align-items: center;
-  margin: 20dp 16dp 20dp 16dp;
-}
-
-.shell-layer-compact .me-invite-qr .group-foot {
-  margin: 0;
-  text-align: center;
-}
-
 .me-invite-qr-code {
   width: 200dp;
   height: 200dp;
@@ -15342,6 +15329,11 @@ input.checkbox {
   text-align: right;
 }
 
+/* Keep the abbreviated Account ID's suffix visible even on a narrow phone. */
+.shell-layer-compact .profile-account-id {
+  word-break: break-all;
+}
+
 /* The expiry line under the Status: smaller than the status (15dp, primary colour) and in the muted row-value colour. */
 .shell-layer-compact .group-row-value--wrap .group-row-sub {
   display: block;
@@ -15662,11 +15654,6 @@ textarea:composing ~ .prompt-composer-label,
 
 .shell-layer-compact .settings-mock .group-row--indent {
   padding-left: 36dp;
-}
-
-/* .settings-phone-only sets its own display; the QR box must stay a centred column on the profile page. */
-.shell-layer-compact .settings-mock .me-invite-qr.settings-phone-only {
-  display: flex;
 }
 
 .shell-layer-compact .settings-mock .me-profile-head {
@@ -16221,22 +16208,6 @@ textarea:composing ~ .prompt-composer-label,
 .shell-layer-compact .settings-section--grouped .me-profile-actions {
   display: block;
   margin-top: 0;
-}
-
-/* The share block's two buttons (Copy ID, Share) under the QR code: icon and word each, a 44dp tap area, one under the
-   other, and 20dp of air under the block so the end of it never rests against the tab bar. */
-.shell-layer-compact .settings-section--grouped .me-profile-share .me-profile-share-actions .btn {
-  display: flex;
-  flex: none;
-  width: 100%;
-  height: 44dp;
-  min-height: 44dp;
-  margin: 8dp 0 0 0;
-  line-height: 44dp;
-}
-
-.shell-layer-compact .settings-section--grouped .me-profile-share {
-  margin-bottom: 20dp;
 }
 
 .btn-label {

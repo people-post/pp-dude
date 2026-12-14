@@ -139,6 +139,7 @@ protected:
     for (int i = 0; i < 4; ++i) {
       AppRuntime::RunUITasks();
       context_->Update();
+      host_.NotifyFrameEnd(context_);
     }
   }
 
@@ -235,6 +236,67 @@ TEST_F(PinGatePageTest, AllTwentyFourCellsAreOnScreenWithTheFooterOnAPhone) {
   const float bottom =
       Cell(23)->GetAbsoluteOffset(ui::BoxArea::Border).y + Cell(23)->GetBox().GetSize(ui::BoxArea::Border).y;
   EXPECT_LE(bottom, 844.f);
+}
+
+// The bare Home has a cached dock layout that deliberately stays under the keyboard. The PIN gate over it must
+// instead shrink to the keyboard top, and a cell focused before the keyboard arrived must be revealed after layout.
+TEST_F(PinGatePageTest, RecoveryOverTheCachedHomeRevealsTheFocusedLastRowWhenTheKeyboardArrives) {
+  host_.SelectNavTab(NavTab::Home);
+  Settle();
+  ASSERT_NE(document_->GetElementById("home-landing"), nullptr);
+  host_.SetSafeAreaInsetsFromPrefs(47, 34);
+  Settle();
+  ui::Element* root = document_->GetElementById("shell-root");
+  ASSERT_NE(root, nullptr);
+  const float resting_bottom = root->GetProperty<float>("bottom");
+  host_.SetSafeAreaInsetsFromPrefs(47, 400);
+  Settle();
+  ASSERT_FLOAT_EQ(root->GetProperty<float>("bottom"), resting_bottom) << "the Home dock cache is active";
+  host_.SetSafeAreaInsetsFromPrefs(47, 34);
+  host_.RefreshSafeAreaInsets(context_);
+  Settle();
+
+  ShowPhrasePage();
+  Cell(23)->Focus();
+  Settle();
+  host_.SetSafeAreaInsetsFromPrefs(47, 400);
+  Settle();
+
+  constexpr float keyboard_top = 844.f - 400.f;
+  ui::Element* scroll = All("shell-pin-gate-page-scroll").front();
+  const float scroll_top = scroll->GetAbsoluteOffset(ui::BoxArea::Border).y;
+  EXPECT_LE(scroll_top + scroll->GetClientHeight(), keyboard_top + 1.f);
+  EXPECT_GT(scroll->GetScrollTop(), 0.f);
+  const float field_top = Cell(23)->GetAbsoluteOffset(ui::BoxArea::Border).y;
+  EXPECT_GE(field_top, scroll_top);
+  EXPECT_LE(field_top + Cell(23)->GetBox().GetSize(ui::BoxArea::Border).y, keyboard_top + 1.f);
+  Type(23, "adapt");
+  EXPECT_EQ(Text(23), "adapt");
+  EXPECT_EQ(FocusedCell(), 23);
+  EXPECT_EQ(submits_, 0);
+}
+
+TEST_F(PinGatePageTest, TheFinalTwoRowsStayEditableAsTypingAdvancesAboveTheKeyboard) {
+  ShowPhrasePage();
+  host_.SetSafeAreaInsetsFromPrefs(47, 400);
+  Settle();
+  host_.ApplyPhraseCellRequests(18, -1);
+  Settle();
+  ui::Element* scroll = All("shell-pin-gate-page-scroll").front();
+  constexpr float keyboard_top = 844.f - 400.f;
+  for (int i = 18; i < 24; ++i) {
+    ASSERT_EQ(FocusedCell(), i);
+    const float top = Cell(i)->GetAbsoluteOffset(ui::BoxArea::Border).y;
+    EXPECT_GE(top, scroll->GetAbsoluteOffset(ui::BoxArea::Border).y);
+    EXPECT_LE(top + Cell(i)->GetBox().GetSize(ui::BoxArea::Border).y, keyboard_top + 1.f);
+    context_->ProcessTextInput(kWords[i]);
+    Settle();
+    EXPECT_EQ(Text(i), kWords[i]);
+    if (i < 23) {
+      Key(ui::Input::KI_RETURN);
+    }
+  }
+  EXPECT_EQ(submits_, 0);
 }
 
 TEST_F(PinGatePageTest, ATypedWordWithASpaceFillsTheCellAndMovesOn) {

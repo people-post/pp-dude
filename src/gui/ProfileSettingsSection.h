@@ -24,6 +24,9 @@ bool ProfileRegisterIsPrimary(bool show_register, const std::string& status_labe
  */
 std::string ProfileExpiryToShow(const std::string& status_label, const std::string& expires);
 
+/** Display only: retain the first 14 and last 6 ASCII Account ID characters; short IDs stay whole. */
+std::string ProfileAccountIdToShow(const std::string& account_id);
+
 /** Me → Profile section. Identity I/O via SettingsCommands ports — no ConversationsHub. */
 class ProfileSettingsSection : public SettingsSectionHandler {
 public:

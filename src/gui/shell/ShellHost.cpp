@@ -3045,6 +3045,9 @@ void ShellHost::ApplySafeAreaLayout() {
     ShellLayout::ExtendExpandedToWindowBottom(layout, layout_bottom);
   }
   ui::ElementDocument* doc = context_->GetDocument(0);
+  // Focus may precede the keyboard notification. Reveal it again after the smaller viewport has been laid out.
+  phrase_reveal_after_layout_ =
+      state_.pin_gate.active && state_.pin_gate.link_paste_mode && state_.pin_gate.phrase_flow;
   // The layers under a full-screen phone call page: from the call page now, every time the shell is synced or the call
   // remounted (never toggled on events).
   ShellBaseHide::Apply(context_, doc, ShellBaseHide::ShouldHide(state_));
@@ -3284,8 +3287,8 @@ void ShellHost::ApplySafeAreaLayout() {
 // True when the keyboard / emoji sheet is up over the AI Home page and the unlifted Home layout was measured for this
 // window height (SyncHomeDock, while nothing was up). Without a measurement the page is lifted as before.
 namespace {
-constexpr ShareWord kDockWhy[] = {"ok",        "no_latch", "not_home", "chat_open",     "drawer",
-                                  "transient", "overlay",  "no_cache", "window_changed"};
+constexpr ShareWord kDockWhy[] = {"ok",        "no_latch", "not_home", "chat_open", "drawer",
+                                  "transient", "overlay",  "pin_gate", "no_cache",  "window_changed"};
 constexpr ShareWord kDockWhat[] = {"cache", "skip"};
 constexpr ShareWord kDockSkipWhy[] = {"ok",        "covered", "not_home",    "chat_open",        "drawer",
                                       "transient", "overlay", "not_minimal", "landing_height_0", "no_card"};
@@ -3310,6 +3313,9 @@ const char* ShellHost::HomeDockWhy() const {
   }
   if (!state_.overlay_stack.empty()) {
     return "overlay";
+  }
+  if (state_.pin_gate.active) {
+    return "pin_gate";
   }
   if (home_cache_landing_h_dp_ <= 0.f) {
     return "no_cache";
@@ -4826,6 +4832,14 @@ void ShellHost::NotifyFrameEnd(ui::Context* context) {
     return;
   }
   ++layout_passes_; // after Context::Update: the bar measured from here on is this pass's (SettleBarLift)
+
+  if (phrase_reveal_after_layout_) {
+    phrase_reveal_after_layout_ = false;
+    if (ui::Element* focus = context->GetFocusElement(); focus && focus->IsClassSet("phrase-input")) {
+      focus->ScrollIntoView(false);
+      context->RequestNextUpdate(0.0);
+    }
+  }
 
   // The ask-AI side panel: beside or drawer from the row as laid out; a change is laid out on the next frame.
   if (state_.ask_side_open && context->GetNumDocuments() > 0 && ApplyAskSideFit(context->GetDocument(0), false)) {
