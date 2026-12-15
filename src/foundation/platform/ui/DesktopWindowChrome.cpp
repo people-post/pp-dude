@@ -9,6 +9,7 @@
 #include "common/PbrCompat.h"
 
 #include "foundation/platform/ui/RmlUi_Backend.h"
+#include "foundation/platform/ui/TitlebarDoubleClickPolicy.h"
 
 #include <algorithm>
 #include <cmath>
@@ -44,6 +45,7 @@ struct HitTestLayout {
 
 HitTestLayout g_layout{};
 bool g_event_watch_installed = false;
+DragPressTracker g_drag_press_tracker;
 /** The system rounds the window's corners (Windows 11, RequestSystemRoundedCorners): our outline follows them. */
 bool g_system_rounds_corners = false;
 
@@ -114,6 +116,8 @@ void ScheduleFrameSettle() {
 }
 #endif
 
+SDL_HitTestResult SDLCALL HitTestCallback(SDL_Window* window, const SDL_Point* area, void* data);
+
 bool SDLCALL TitlebarEventWatch(void* /*userdata*/, SDL_Event* event) {
   const SdlEventWatchScope in_watch; // no io-lane lock from here (#816)
 #if defined(__APPLE__) && !TARGET_OS_IPHONE
@@ -133,17 +137,36 @@ bool SDLCALL TitlebarEventWatch(void* /*userdata*/, SDL_Event* event) {
     }
   }
 #endif
-  if (!event || event->type != SDL_EVENT_MOUSE_BUTTON_DOWN) {
+  if (event && event->type == SDL_EVENT_WINDOW_HIT_TEST) {
+    // X11 starts the window move itself on a press in a draggable region and never delivers that press as a mouse
+    // button event, so the double press is counted here (one HIT_TEST event per consumed left press). Windows posts
+    // it on every hit test and handles a caption double-click natively; Wayland posts nothing.
+    SDL_Window* window = Backend::GetWindow();
+    if (window && event->window.windowID == SDL_GetWindowID(window) &&
+        SDL_strcmp(SDL_GetCurrentVideoDriver(), "x11") == 0) {
+      float x = 0.f;
+      float y = 0.f;
+      SDL_GetMouseState(&x, &y);
+      const SDL_Point point{static_cast<int>(x), static_cast<int>(y)};
+      const bool on_drag_area = HitTestCallback(window, &point, nullptr) == SDL_HITTEST_DRAGGABLE;
+      const bool is_double = g_drag_press_tracker.Press(static_cast<uint32_t>(SDL_GetTicks()), x, y);
+      if (DecideTitlebarDoubleClick(true, true, on_drag_area, is_double) == TitlebarAction::ToggleMaximize) {
+        DesktopWindowChrome::ToggleMaximize();
+      }
+    }
     return true;
   }
-  if (event->button.button != SDL_BUTTON_LEFT || event->button.clicks != 2) {
+  if (!event || event->type != SDL_EVENT_MOUSE_BUTTON_DOWN) {
     return true;
   }
   SDL_Window* window = Backend::GetWindow();
   if (!window || event->button.windowID != SDL_GetWindowID(window)) {
     return true;
   }
-  if (PointInTitlebarDrag(window, static_cast<int>(event->button.x), static_cast<int>(event->button.y))) {
+  const bool on_drag_area =
+      PointInTitlebarDrag(window, static_cast<int>(event->button.x), static_cast<int>(event->button.y));
+  if (DecideTitlebarDoubleClick(true, event->button.button == SDL_BUTTON_LEFT, on_drag_area,
+                                event->button.clicks == 2) == TitlebarAction::ToggleMaximize) {
     DesktopWindowChrome::ToggleMaximize();
   }
   return true;

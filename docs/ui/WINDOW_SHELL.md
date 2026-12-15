@@ -302,6 +302,8 @@ On macOS only, `DesktopWindowChrome::RefreshAppearance()` shapes the borderless 
 
 Zoom / maximize both call `DesktopWindowChrome::ToggleMaximize()`. RML binds `titlebar_traffic_lights` (true on macOS desktop) to choose the cluster.
 
+A double press on the draggable title-bar area also calls it (`DecideTitlebarDoubleClick`, `TitlebarDoubleClickPolicy.h`). The drag area is an SDL hit-test region, so the window system takes the press: Windows handles a caption double-click natively; X11 never delivers the press, so `DesktopWindowChrome` counts the consumed presses from `SDL_EVENT_WINDOW_HIT_TEST` (`DragPressTracker`); macOS keeps the existing mouse-button path (`clicks == 2`). Wayland posts neither, so a double-click there is not detected.
+
 `content_top_dp` includes `titlebar_height_dp` (36dp) on desktop so `#shell-root` and banners sit below the bar. The title bar is a **platform** feature (still present when the desktop window is resized under 768dp), not expanded-layout-only.
 
 ## Desktop expanded status bar
