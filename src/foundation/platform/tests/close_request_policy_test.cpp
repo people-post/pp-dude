@@ -48,25 +48,73 @@ TEST(CloseRequestPolicyTest, PhonesAlwaysQuit) {
   }
 }
 
-TEST(CloseRequestPolicyTest, NoticeShownOnlyWhereTheTitlebarButtonMinimizesAndNotYetDismissed) {
-  constexpr bool kShow = false;
-  constexpr bool kDismissed = true;
-  for (const bool call : {kNoCall, kCall}) {
-    EXPECT_TRUE(ShouldShowCloseNotice(kDesktop, kNotMac, CloseSource::TitlebarButton, call, kShow));
-    EXPECT_FALSE(ShouldShowCloseNotice(kDesktop, kNotMac, CloseSource::TitlebarButton, call, kDismissed));
-    // Alt+F4 and a quit command quit: nothing is running on afterwards to explain.
-    EXPECT_FALSE(ShouldShowCloseNotice(kDesktop, kNotMac, CloseSource::SystemCloseRequest, call, kShow));
-    EXPECT_FALSE(ShouldShowCloseNotice(kDesktop, kNotMac, CloseSource::QuitCommand, call, kShow));
-    // macOS: hides to the Dock (or minimizes during a call), as before; no notice.
-    EXPECT_FALSE(ShouldShowCloseNotice(kDesktop, kMac, CloseSource::TitlebarButton, call, kShow));
-    EXPECT_FALSE(ShouldShowCloseNotice(kMobile, kNotMac, CloseSource::TitlebarButton, call, kShow));
+constexpr bool kTray = true;
+constexpr bool kNoTray = false;
+
+TEST(CloseRequestPolicyTest, WindowsAndLinuxBackgroundHidesIntoTheTrayOrMinimizesWithoutOne) {
+  for (const CloseChoice choice : {CloseChoice::Ask, CloseChoice::Background}) {
+    EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::TitlebarButton, kNoCall, kTray, choice),
+              CloseAction::Hide);
+    EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::TitlebarButton, kNoCall, kNoTray, choice),
+              CloseAction::Minimize);
+    // A call keeps the window in the taskbar, as on macOS: nothing else on screen can hang up.
+    EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::TitlebarButton, kCall, kTray, choice),
+              CloseAction::Minimize);
   }
 }
 
-TEST(CloseRequestPolicyTest, NoticeSettingAppliesToWindowsAndLinuxDesktopOnly) {
-  EXPECT_TRUE(CloseNoticeApplies(kDesktop, kNotMac));
-  EXPECT_FALSE(CloseNoticeApplies(kDesktop, kMac));
-  EXPECT_FALSE(CloseNoticeApplies(kMobile, kNotMac));
+TEST(CloseRequestPolicyTest, WindowsAndLinuxQuitChoiceQuitsWithOrWithoutATrayOrACall) {
+  for (const bool tray : {kTray, kNoTray}) {
+    for (const bool call : {kNoCall, kCall}) {
+      EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::TitlebarButton, call, tray, CloseChoice::Quit),
+                CloseAction::Quit);
+    }
+  }
+}
+
+TEST(CloseRequestPolicyTest, WindowsAndLinuxAltF4AndQuitCommandQuitWhateverWasChosen) {
+  for (const CloseChoice choice : {CloseChoice::Ask, CloseChoice::Background, CloseChoice::Quit}) {
+    for (const bool tray : {kTray, kNoTray}) {
+      EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::SystemCloseRequest, kNoCall, tray, choice),
+                CloseAction::Quit);
+      EXPECT_EQ(DecideCloseAction(kDesktop, kNotMac, CloseSource::QuitCommand, kNoCall, tray, choice),
+                CloseAction::Quit);
+    }
+  }
+}
+
+TEST(CloseRequestPolicyTest, MacAndPhonesIgnoreTheStoredChoiceAndTheTray) {
+  for (const CloseChoice choice : {CloseChoice::Ask, CloseChoice::Background, CloseChoice::Quit}) {
+    EXPECT_EQ(DecideCloseAction(kDesktop, kMac, CloseSource::TitlebarButton, kNoCall, kTray, choice),
+              CloseAction::Hide);
+    EXPECT_EQ(DecideCloseAction(kMobile, kNotMac, CloseSource::TitlebarButton, kNoCall, kTray, choice),
+              CloseAction::Quit);
+  }
+}
+
+TEST(CloseRequestPolicyTest, AskedOnlyForTheTitlebarButtonWhereTheChoiceAppliesAndNotYetRemembered) {
+  EXPECT_TRUE(ShouldAskCloseChoice(kDesktop, kNotMac, CloseSource::TitlebarButton, CloseChoice::Ask));
+  EXPECT_FALSE(ShouldAskCloseChoice(kDesktop, kNotMac, CloseSource::TitlebarButton, CloseChoice::Background));
+  EXPECT_FALSE(ShouldAskCloseChoice(kDesktop, kNotMac, CloseSource::TitlebarButton, CloseChoice::Quit));
+  // Alt+F4 and a quit command quit: nothing is running on afterwards to ask about.
+  EXPECT_FALSE(ShouldAskCloseChoice(kDesktop, kNotMac, CloseSource::SystemCloseRequest, CloseChoice::Ask));
+  EXPECT_FALSE(ShouldAskCloseChoice(kDesktop, kNotMac, CloseSource::QuitCommand, CloseChoice::Ask));
+  EXPECT_FALSE(ShouldAskCloseChoice(kDesktop, kMac, CloseSource::TitlebarButton, CloseChoice::Ask));
+  EXPECT_FALSE(ShouldAskCloseChoice(kMobile, kNotMac, CloseSource::TitlebarButton, CloseChoice::Ask));
+}
+
+TEST(CloseRequestPolicyTest, ChoiceAppliesToWindowsAndLinuxDesktopOnly) {
+  EXPECT_TRUE(CloseChoiceApplies(kDesktop, kNotMac));
+  EXPECT_FALSE(CloseChoiceApplies(kDesktop, kMac));
+  EXPECT_FALSE(CloseChoiceApplies(kMobile, kNotMac));
+}
+
+TEST(CloseRequestPolicyTest, StoredIdsRoundTripAndUnknownMeansAsk) {
+  for (const CloseChoice choice : {CloseChoice::Ask, CloseChoice::Background, CloseChoice::Quit}) {
+    EXPECT_EQ(CloseChoiceFromId(CloseChoiceId(choice)), choice);
+  }
+  EXPECT_EQ(CloseChoiceFromId(""), CloseChoice::Ask);
+  EXPECT_EQ(CloseChoiceFromId("minimize"), CloseChoice::Ask);
 }
 
 } // namespace

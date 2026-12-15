@@ -133,6 +133,8 @@ void ShellFeedback::ShowAlert(ShellState& state, const std::string& title, const
   state.dialog.ok_label = ui::String(ok_label.c_str());
   state.dialog.cancel_label = {};
   state.dialog.show_cancel = false;
+  state.dialog.alt_label = {};
+  state.dialog.on_alt = {};
   state.dialog.show_checkbox = false;
   state.dialog.note_line = {};
   state.dialog.note_open = false;
@@ -160,6 +162,8 @@ void ShellFeedback::ShowConfirm(ShellState& state, const std::string& title, con
   state.dialog.ok_label = ui::String(ok_label.c_str());
   state.dialog.cancel_label = ui::String(cancel_label.c_str());
   state.dialog.show_cancel = true;
+  state.dialog.alt_label = {};
+  state.dialog.on_alt = {};
   state.dialog.show_checkbox = false;
   state.dialog.note_line = ui::String(note_line.c_str());
   state.dialog.note_text = ui::String(note_text.c_str());
@@ -190,7 +194,8 @@ void ShellFeedback::ToggleDialogNote(ShellState& state) {
 
 void ShellFeedback::ShowConfirmWithCheckbox(ShellState& state, const std::string& title, const std::string& message,
                                             const std::string& checkbox_label, const bool checkbox_default,
-                                            std::function<void(bool, bool)> on_result, const std::string& ok_label) {
+                                            std::function<void(bool, bool)> on_result, const std::string& ok_label,
+                                            const std::string& alt_label, std::function<void(bool)> on_alt) {
   state.dialog.active = true;
   state.dialog.kind = OverlayKind::Confirm;
   state.dialog.title = ui::String(title.c_str());
@@ -198,6 +203,8 @@ void ShellFeedback::ShowConfirmWithCheckbox(ShellState& state, const std::string
   state.dialog.ok_label = ui::String(ok_label.c_str());
   state.dialog.cancel_label = {};
   state.dialog.show_cancel = true;
+  state.dialog.alt_label = ui::String(alt_label.c_str());
+  state.dialog.on_alt = std::move(on_alt);
   state.dialog.show_checkbox = true;
   state.dialog.note_line = {};
   state.dialog.note_open = false;
@@ -219,6 +226,8 @@ void ShellFeedback::ShowPrompt(ShellState& state, const std::string& title, cons
   state.dialog.ok_label = {};
   state.dialog.cancel_label = {};
   state.dialog.show_cancel = true;
+  state.dialog.alt_label = {};
+  state.dialog.on_alt = {};
   state.dialog.show_checkbox = false;
   state.dialog.note_line = {};
   state.dialog.note_open = false;
@@ -247,6 +256,20 @@ void ShellFeedback::DialogOk(ShellState& state) {
     }
   } else if (callback) {
     callback(true, checkbox_checked);
+  }
+  SyncDialogChrome("dialog_close");
+}
+
+void ShellFeedback::DialogAlt(ShellState& state) {
+  if (!state.dialog.active || state.dialog.alt_label.empty()) {
+    return;
+  }
+  const bool checkbox_checked = state.dialog.checkbox_checked;
+  auto callback = std::move(state.dialog.on_alt);
+  state.dialog = {};
+  state.transient_active = !state.transient_stack.empty();
+  if (callback) {
+    callback(checkbox_checked);
   }
   SyncDialogChrome("dialog_close");
 }

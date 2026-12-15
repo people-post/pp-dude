@@ -338,6 +338,46 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   EXPECT_FLOAT_EQ(titlebar_and_safe.shell_bottom_dp, 34.f);
 }
 
+// The close-button dialog: three choices; Cancel is "not confirmed" and runs neither the confirm nor the middle one.
+TEST(ShellHostTest, ThreeButtonDialogRoutesEachChoiceAndCancelDoesNothing) {
+  pbr::ShellState state{};
+  int confirmed = 0;
+  int alt = 0;
+  bool alt_remember = false;
+  const auto show = [&]() {
+    pbr::ShellFeedback::ShowConfirmWithCheckbox(
+        state, "Title", "Message", "Remember", false, [&confirmed](bool ok, bool) { confirmed += ok ? 1 : 0; }, "Keep",
+        "Quit", [&](bool remember) {
+          ++alt;
+          alt_remember = remember;
+        });
+  };
+  show();
+  EXPECT_EQ(std::string(state.dialog.alt_label.c_str()), "Quit");
+  pbr::ShellFeedback::DialogCancel(state);
+  EXPECT_FALSE(state.dialog.active);
+  EXPECT_EQ(confirmed + alt, 0);
+
+  show();
+  state.dialog.checkbox_checked = true;
+  pbr::ShellFeedback::DialogAlt(state);
+  EXPECT_EQ(alt, 1);
+  EXPECT_TRUE(alt_remember);
+  EXPECT_EQ(confirmed, 0);
+  EXPECT_FALSE(state.dialog.active);
+
+  show();
+  pbr::ShellFeedback::DialogOk(state);
+  EXPECT_EQ(confirmed, 1);
+  EXPECT_EQ(alt, 1);
+
+  // A later dialog without a middle button carries none over.
+  pbr::ShellFeedback::ShowConfirm(state, "Title", "Message", [](bool) {});
+  EXPECT_TRUE(state.dialog.alt_label.empty());
+  pbr::ShellFeedback::DialogAlt(state);
+  EXPECT_TRUE(state.dialog.active) << "no middle button, nothing to press";
+}
+
 // iPad window / full screen: a bottom safe-area inset must not leave a black band under the wide layout.
 TEST(ShellHostTest, ExpandedLayoutRunsToTheWindowBottom) {
   const pbr::ShellConfig config{};

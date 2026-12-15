@@ -560,7 +560,9 @@ std::string ShellLayoutRml::Dialog() const {
       state_.dialog.ok_label.empty() ? Tr("common.ok") : std::string(state_.dialog.ok_label.c_str());
   const std::string cancel_label =
       state_.dialog.cancel_label.empty() ? Tr("common.cancel") : std::string(state_.dialog.cancel_label.c_str());
-  const bool stacked = state_.dialog.show_cancel && DialogButtonsStacked(cancel_label, ok_label);
+  const bool has_alt = !state_.dialog.alt_label.empty();
+  // Three buttons never share one row on the phone's 270dp card.
+  const bool stacked = state_.dialog.show_cancel && (has_alt || DialogButtonsStacked(cancel_label, ok_label));
   out << "<div class=\"shell-dialog shell-dialog--alert"
       << (state_.dialog.destructive ? " shell-dialog--destructive" : "") << "\">";
   out << "<div class=\"shell-dialog-body\">";
@@ -585,6 +587,11 @@ std::string ShellLayoutRml::Dialog() const {
   out << "<button class=\"btn btn-secondary shell-dialog-cancel\" data-if=\"dialog_show_cancel\" "
          "data-event-click=\"dialog_cancel()\">"
       << cancel_label << "</button>";
+  if (has_alt) {
+    out << "<button class=\"btn btn-secondary shell-dialog-cancel shell-dialog-alt\" "
+           "data-event-click=\"dialog_alt()\">"
+        << state_.dialog.alt_label.c_str() << "</button>";
+  }
   out << "<button class=\"btn btn-primary shell-dialog-ok"
       << (state_.dialog.show_cancel ? " shell-dialog-ok--split" : "") << "\" data-event-click=\"dialog_ok()\">"
       << ok_label << "</button>";

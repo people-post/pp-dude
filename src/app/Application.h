@@ -18,6 +18,7 @@
 #include "messaging/hub/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
 #include "core/runtime/AppLifecycle.h"
+#include "foundation/platform/ui/TrayIcon.h"
 
 #include <atomic>
 #include <cstdint>
@@ -131,6 +132,8 @@ private:
   void WireAgentAndConfig();
   bool MountPresenters(ui::Context* context);
   void WireHubLifecycle(ui::Context* context, const BootstrapResult& bootstrap);
+  /** The title-bar close choice (stored in machine.json) and, on Windows / Linux, the tray icon. */
+  void WireCloseChoice();
   /** The hub's event callbacks; its Shutdown clears them, so a reset sets them again. */
   void WireHubCallbacks();
   /** UI demo app: write the fixed sample data once, then refresh lists and badges. */
@@ -258,6 +261,7 @@ private:
   std::unique_ptr<OnboardingController> onboarding_;
   /** Whether this profile has an account, and the "New account / I already have an account" card. */
   std::unique_ptr<AccountGate> account_gate_;
+  std::unique_ptr<TrayIcon> tray_;
   /** `pin_is_default` written before a default-PIN vault is made, undone if none was made (item of register-later). */
   std::unique_ptr<DefaultPinMarker> default_pin_marker_;
   /** The anonymous AI guest key read before a profile reset; memory only, never logged (gui/GuestKeyCarry.h). */

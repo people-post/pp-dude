@@ -128,22 +128,27 @@ TEST(SettingsSectionsTest, TesterSwitchIsItsOwnPreferenceAndOffByDefault) {
   EXPECT_EQ(other.show_advanced_settings, "off");
 }
 
-// The close notice is a device pref: shown by default; "Don't show this again" turns it off, a reset brings it back.
-TEST(SettingsSectionsTest, CloseNoticeSwitchFollowsTheDevicesDismissedFlag) {
+// The close choice is a device pref: asked each time by default; "background" and "quit" are remembered choices, a
+// reset brings the question back.
+TEST(SettingsSectionsTest, CloseActionFollowsTheDevicesStoredChoice) {
   pbr::BootstrapResult bootstrap;
   pbr::SettingsUiState state;
   pbr::AboutSettingsSection about;
   about.SyncFromSession(bootstrap, state);
-  EXPECT_EQ(state.close_notice, "on");
+  EXPECT_EQ(state.close_action, "ask");
+  EXPECT_EQ(state.close_action_label, pbr::CloseActionDisplayLabel("ask"));
   EXPECT_TRUE(about.IsPersisted(state, bootstrap));
-  bootstrap.machine_prefs.close_notice_dismissed = true;
-  EXPECT_FALSE(about.IsPersisted(state, bootstrap));
-  about.SyncFromSession(bootstrap, state);
-  EXPECT_EQ(state.close_notice, "off");
-  EXPECT_TRUE(about.IsPersisted(state, bootstrap));
+  for (const char* choice : {"background", "quit"}) {
+    bootstrap.machine_prefs.close_action = choice;
+    EXPECT_FALSE(about.IsPersisted(state, bootstrap));
+    about.SyncFromSession(bootstrap, state);
+    EXPECT_EQ(state.close_action, choice);
+    EXPECT_NE(state.close_action_label, pbr::CloseActionDisplayLabel("ask"));
+    EXPECT_TRUE(about.IsPersisted(state, bootstrap));
+  }
   pbr::SessionStore store;
   about.ResetToDefaults(state, store);
-  EXPECT_EQ(state.close_notice, "on");
+  EXPECT_EQ(state.close_action, "ask");
 }
 
 // Me → Storage → Auto-download: three choices; "everything" has a Wi-Fi and a mobile-network tick on phones only,

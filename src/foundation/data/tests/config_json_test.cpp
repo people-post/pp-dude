@@ -663,19 +663,29 @@ TEST(ConfigJsonTest, MachinePrefsUpdateCardFieldsAreOptionalAndRoundTrip) {
   EXPECT_EQ(parsed.update_card_dismissed_ms, 1700000000000);
 }
 
-TEST(ConfigJsonTest, MachinePrefsCloseNoticeDismissedIsOptionalAndRoundTrips) {
+TEST(ConfigJsonTest, MachinePrefsCloseActionIsOptionalAndRoundTrips) {
   pbr::MachinePreferences fresh;
   auto absent = pbr::TryParseObject(R"({ "schema_version": 1 })");
   ASSERT_TRUE(absent.has_value());
   pbr::MachinePrefsFromObject(*absent, fresh);
-  EXPECT_FALSE(fresh.close_notice_dismissed);
-  EXPECT_FALSE(pbr::MachinePrefsToObject(fresh).contains("close_notice_dismissed")) << "the default is not written";
+  EXPECT_EQ(fresh.close_action, "ask");
+  EXPECT_FALSE(pbr::MachinePrefsToObject(fresh).contains("close_action")) << "the default is not written";
 
-  pbr::MachinePreferences edited;
-  edited.close_notice_dismissed = true;
+  for (const char* choice : {"background", "quit"}) {
+    pbr::MachinePreferences edited;
+    edited.close_action = choice;
+    pbr::MachinePreferences parsed;
+    pbr::MachinePrefsFromObject(pbr::MachinePrefsToObject(edited), parsed);
+    EXPECT_EQ(parsed.close_action, choice);
+  }
+}
+
+TEST(ConfigJsonTest, MachinePrefsUnknownCloseActionFallsBackToAsk) {
+  auto object = pbr::TryParseObject(R"({ "schema_version": 1, "close_action": "minimize" })");
+  ASSERT_TRUE(object.has_value());
   pbr::MachinePreferences parsed;
-  pbr::MachinePrefsFromObject(pbr::MachinePrefsToObject(edited), parsed);
-  EXPECT_TRUE(parsed.close_notice_dismissed);
+  pbr::MachinePrefsFromObject(*object, parsed);
+  EXPECT_EQ(parsed.close_action, "ask");
 }
 
 // projects/node-relay NR001: `node.<service>` is kept as the file has it — a build reads the services it has, and a

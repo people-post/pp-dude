@@ -2,6 +2,8 @@
 
 #include "foundation/platform/ui/CloseRequestPolicy.h"
 
+#include <functional>
+
 namespace pbr {
 
 /**
@@ -49,12 +51,19 @@ public:
   /** The title bar's close button: HandleCloseRequest(CloseSource::TitlebarButton). */
   static void Close();
   /**
-   * Carry out what DecideCloseAction says for this request: quit, hide the window (macOS) or minimize it (Windows,
-   * Linux). Hiding and minimizing keep the app running, ringing and receiving. UI thread.
+   * Carry out what DecideCloseAction says for this request: quit, hide the window (macOS, or into the tray) or
+   * minimize it. Hiding and minimizing keep the app running, ringing and receiving. The one-argument form applies the
+   * stored choice (SetCloseChoiceProvider). UI thread.
    */
   static void HandleCloseRequest(CloseSource source);
-  /** True when the title bar's close button would only minimize and the notice is not dismissed. UI thread. */
-  static bool CloseNoticeDue(bool notice_dismissed);
+  static void HandleCloseRequest(CloseSource source, CloseChoice choice);
+  /** Where the stored close choice comes from (read at each request; unset = Ask). */
+  static void SetCloseChoiceProvider(std::function<CloseChoice()> provider);
+  /** The tray icon exists: a hidden window can come back from it, so "background" hides instead of minimizing. */
+  static void SetTrayAvailable(bool available);
+  static bool TrayAvailable();
+  /** True when the title bar's close button should first ask what to do (stored choice is Ask). UI thread. */
+  static bool CloseChoiceDue();
   /** Ends the app through the normal shutdown path (HandleCloseRequest(CloseSource::QuitCommand)). UI thread. */
   static void Quit();
   /**

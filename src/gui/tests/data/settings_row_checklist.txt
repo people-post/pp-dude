@@ -473,11 +473,10 @@ data-event-click="toggle_advanced_settings()"	1	about	help	-	-
 {{i18n:settings.about.build}}	1	-	help	-	about	
 {{i18n:settings.about.tester_build}}	1	-	help	tester_build_number != ''	about	
 {{i18n:settings.about.version}}	1	-	help	-	about	
-data-class-settings-switch--on="close_notice == 'on'"	1	-	help	close_notice_available	-	
-data-event-click="toggle_close_notice()"	1	-	help	close_notice_available	-	
+data-event-click="on_choose_close_action()"	1	-	help	close_action_available	-	
 data-event-click="quit_app()"	1	-	help	can_quit	-	
-{{i18n:settings.help.close_notice}}	1	-	help	close_notice_available	-	
-{{i18n:settings.help.close_notice.hint}}	1	-	help	close_notice_available	-	
+{{close_action_label}}	1	-	help	close_action_available	-	
+{{i18n:settings.help.close_action}}	1	-	help	close_action_available	-	
 {{i18n:settings.help.quit}}	1	-	help	can_quit	-	
 {{i18n:settings.help.privacy_policy}}	1	-	help	-	-	
 {{i18n:settings.help.show_advanced.hint}}	1	-	help	-	-	

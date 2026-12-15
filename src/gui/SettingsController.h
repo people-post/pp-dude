@@ -329,9 +329,10 @@ private:
     /** show_advanced_settings == "on"; templates gate technical rows on it. */
     bool advanced = false;
     ui::String show_tester_options = "off";
-    /** close_notice == "on": the close button explains that it only minimizes (Windows / Linux). */
-    ui::String close_notice = "on";
-    bool close_notice_available = false;
+    /** What the title-bar close button does (Windows / Linux): "ask", "background" or "quit". */
+    ui::String close_action = "ask";
+    ui::String close_action_label;
+    bool close_action_available = false;
     bool can_quit = false;
     /** show_tester_options == "on"; the Test options page gates on it. */
     bool tester = false;
@@ -418,7 +419,8 @@ private:
   void ToggleHomeShowDynamic();
   void ToggleShowAdvancedSettings();
   void ToggleShowTesterOptions();
-  void ToggleCloseNotice();
+  void OnChooseCloseAction(ui::Event& ev);
+  void ApplyCloseActionChoice(const std::string& action);
   void OnTapVersion();
   /** Me → AI assistant: the AI dot's switch, look (`a`–`d`) and size (`s` / `m` / `l`), saved to the profile prefs at once. */
   void ToggleHomeAnimatedLogo();

@@ -40,10 +40,10 @@ struct MachinePreferences {
    */
   bool show_tester_options = false;
   /**
-   * Windows / Linux: the notice that the title-bar close button only minimizes was shown once and "Don't show this
-   * again" ticked (Settings → Help brings it back). Optional on disk (absent = false); the schema version stays.
+   * Windows / Linux: what the title-bar close button does: "ask" (each time), "background" (tray, or taskbar without
+   * one) or "quit". Optional on disk (absent or unknown = "ask"); the schema version stays.
    */
-  bool close_notice_dismissed = false;
+  std::string close_action = "ask";
   /**
    * The Chats page's "new version" card (DEV/PLAN-release1-update-and-support.md A1): which latest_client_version the
    * count belongs to, how often "Later" was tapped on it, and when last. Device-wide (an update has nothing to do

@@ -14,7 +14,9 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <string>
+#include <utility>
 
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
@@ -33,6 +35,9 @@
 
 namespace pbr {
 namespace {
+
+std::function<CloseChoice()> g_close_choice_provider;
+bool g_tray_available = false;
 
 #if UI_SDL_VERSION_MAJOR >= 3
 struct HitTestLayout {
@@ -357,9 +362,13 @@ void DesktopWindowChrome::Close() {
 }
 
 void DesktopWindowChrome::HandleCloseRequest(CloseSource source) {
+  HandleCloseRequest(source, g_close_choice_provider ? g_close_choice_provider() : CloseChoice::Ask);
+}
+
+void DesktopWindowChrome::HandleCloseRequest(CloseSource source, CloseChoice choice) {
   const bool is_macos = std::strcmp(Platform::OsName(), "macos") == 0;
   // A live call (ringing, connecting, in call) keeps the window on screen or in the Dock: nothing else can hang up.
-  switch (DecideCloseAction(Enabled(), is_macos, source, AppLifecycle::LiveSessionOn())) {
+  switch (DecideCloseAction(Enabled(), is_macos, source, AppLifecycle::LiveSessionOn(), g_tray_available, choice)) {
     case CloseAction::Quit:
       if (Enabled()) {
         Backend::RequestExit();
@@ -379,10 +388,22 @@ void DesktopWindowChrome::HandleCloseRequest(CloseSource source) {
   }
 }
 
-bool DesktopWindowChrome::CloseNoticeDue(bool notice_dismissed) {
+void DesktopWindowChrome::SetCloseChoiceProvider(std::function<CloseChoice()> provider) {
+  g_close_choice_provider = std::move(provider);
+}
+
+void DesktopWindowChrome::SetTrayAvailable(bool available) {
+  g_tray_available = available;
+}
+
+bool DesktopWindowChrome::TrayAvailable() {
+  return g_tray_available;
+}
+
+bool DesktopWindowChrome::CloseChoiceDue() {
   const bool is_macos = std::strcmp(Platform::OsName(), "macos") == 0;
-  return ShouldShowCloseNotice(Enabled(), is_macos, CloseSource::TitlebarButton, AppLifecycle::LiveSessionOn(),
-                               notice_dismissed);
+  return ShouldAskCloseChoice(Enabled(), is_macos, CloseSource::TitlebarButton,
+                              g_close_choice_provider ? g_close_choice_provider() : CloseChoice::Ask);
 }
 
 void DesktopWindowChrome::Quit() {

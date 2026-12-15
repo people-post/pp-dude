@@ -228,6 +228,9 @@ struct DialogState {
   ui::String note_line;
   ui::String note_text;
   bool note_open = false;
+  /** A third, middle button (between cancel and the confirm button); empty: none. Cancel does not call `on_alt`. */
+  ui::String alt_label;
+  std::function<void(bool checkbox_checked)> on_alt;
   std::function<void(bool confirmed, bool checkbox_checked)> on_result;
   std::function<void(bool confirmed, std::string prompt_value)> on_prompt_result;
 };

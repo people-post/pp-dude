@@ -41,6 +41,7 @@
 #include "core/runtime/AppLifecycle.h"
 #include "foundation/platform/ui/CloseRequestPolicy.h"
 #include "foundation/platform/ui/RmlUi_Backend.h"
+#include "feature/settings/AboutSettingsSection.h"
 #include "gui/AccountInvite.h"
 
 #include <ui/dom/Context.h>
@@ -296,7 +297,8 @@ void SettingsController::OnProfileReset() {
     const BootstrapResult& bootstrap = Store().Snapshot();
     ui_state_.show_advanced_settings = bootstrap.profile_prefs.show_advanced_settings ? "on" : "off";
     ui_state_.show_tester_options = bootstrap.machine_prefs.show_tester_options ? "on" : "off";
-    ui_state_.close_notice = bootstrap.machine_prefs.close_notice_dismissed ? "off" : "on";
+    ui_state_.close_action = bootstrap.machine_prefs.close_action;
+    ui_state_.close_action_label = CloseActionDisplayLabel(ui_state_.close_action);
   }
   InitSections();
   PushUiStateToBindings();
@@ -441,7 +443,8 @@ void SettingsController::PullBindingsToUiState() {
   ui_state_.home_animated_logo = bindings_.home_animated_logo.c_str();
   ui_state_.show_advanced_settings = bindings_.show_advanced_settings.c_str();
   ui_state_.show_tester_options = bindings_.show_tester_options.c_str();
-  ui_state_.close_notice = bindings_.close_notice.c_str();
+  ui_state_.close_action = bindings_.close_action.c_str();
+  ui_state_.close_action_label = bindings_.close_action_label.c_str();
   ui_state_.pin_protection_status = bindings_.pin_protection_status.c_str();
   ui_state_.pin_protection_is_default = bindings_.pin_protection_is_default;
   ui_state_.pin_protection_not_setup = bindings_.pin_protection_not_setup;
@@ -560,8 +563,9 @@ void SettingsController::PushUiStateToBindings() {
   bindings_.show_tester_options = ui_state_.show_tester_options.c_str();
   bindings_.advanced = ui_state_.show_advanced_settings == "on";
   bindings_.tester = ui_state_.show_tester_options == "on";
-  bindings_.close_notice = ui_state_.close_notice.c_str();
-  bindings_.close_notice_available = CloseNoticeApplies(Platform::IsDesktop(), IsMacOs());
+  bindings_.close_action = ui_state_.close_action.c_str();
+  bindings_.close_action_label = ui_state_.close_action_label.c_str();
+  bindings_.close_action_available = CloseChoiceApplies(Platform::IsDesktop(), IsMacOs());
   bindings_.can_quit = CanQuit();
   bindings_.profile_label = ui_state_.profile_label.c_str();
   bindings_.config_dir = ui_state_.config_dir.c_str();
@@ -822,8 +826,8 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.Bind("advanced", &controller.bindings_.advanced);
     ctor.Bind("show_tester_options", &controller.bindings_.show_tester_options);
     ctor.Bind("tester", &controller.bindings_.tester);
-    ctor.Bind("close_notice", &controller.bindings_.close_notice);
-    ctor.Bind("close_notice_available", &controller.bindings_.close_notice_available);
+    ctor.Bind("close_action_label", &controller.bindings_.close_action_label);
+    ctor.Bind("close_action_available", &controller.bindings_.close_action_available);
     ctor.Bind("can_quit", &controller.bindings_.can_quit);
     ctor.Bind("profile_label", &controller.bindings_.profile_label);
     ctor.Bind("config_dir", &controller.bindings_.config_dir);
@@ -964,7 +968,8 @@ bool SettingsController::RegisterModel(ui::Context* context) {
                            }));
     ctor.BindEventCallback("tap_version", DataEvent<>([this]() { OnTapVersion(); }));
     ctor.BindEventCallback("toggle_advanced_settings", DataEvent<>([this]() { ToggleShowAdvancedSettings(); }));
-    ctor.BindEventCallback("toggle_close_notice", DataEvent<>([this]() { ToggleCloseNotice(); }));
+    ctor.BindEventCallback("on_choose_close_action",
+                           DataEventAt([this](ui::Event& ev) { OnChooseCloseAction(ev); }));
     ctor.BindEventCallback("quit_app", DataEvent<>([this]() {
                              if (CanQuit()) {
                                QuitApp();
@@ -1108,8 +1113,8 @@ void SettingsController::DirtyAll(bool include_profile_nickname) {
   host.Dirty("settings", "advanced");
   host.Dirty("settings", "show_tester_options");
   host.Dirty("settings", "tester");
-  host.Dirty("settings", "close_notice");
-  host.Dirty("settings", "close_notice_available");
+  host.Dirty("settings", "close_action_label");
+  host.Dirty("settings", "close_action_available");
   host.Dirty("settings", "can_quit");
   host.Dirty("settings", "profile_label");
   host.Dirty("settings", "config_dir");
@@ -2861,10 +2866,25 @@ void SettingsController::ToggleShowTesterOptions() {
   DirtyAll();
 }
 
-void SettingsController::ToggleCloseNotice() {
-  bindings_.close_notice = bindings_.close_notice == "on" ? "off" : "on";
+void SettingsController::OnChooseCloseAction(ui::Event& ev) {
+  const std::string current = bindings_.close_action.empty() ? "ask" : std::string(bindings_.close_action.c_str());
+  std::vector<SettingsChoicePage::Option> options;
+  for (const char* id : {"ask", "background", "quit"}) {
+    options.push_back({id, CloseActionDisplayLabel(id).c_str(), current == id});
+  }
+  ShowChoice(ev, "close_action", Tr("settings.help.close_action"), {}, {}, std::move(options),
+             [this](const std::string& id) { ApplyCloseActionChoice(id); });
+}
+
+void SettingsController::ApplyCloseActionChoice(const std::string& action) {
+  if (suppress_auto_save_) {
+    return;
+  }
+  bindings_.close_action = action.c_str();
+  bindings_.close_action_label = CloseActionDisplayLabel(action).c_str();
   PullBindingsToUiState();
   MarkSectionDirty("about", /*show_toast=*/false);
+  FlushPending(); // the shell reads the stored choice at the next press of the close button
   DirtyAll();
 }
 
