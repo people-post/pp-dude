@@ -38,14 +38,20 @@ struct ShellFeedback {
                                   const std::string& note_line, const std::string& note_text,
                                   std::function<void(bool)> on_result, const std::string& ok_label = {});
   static void ToggleDialogNote(ShellState& state);
+  /**
+   * With a non-empty `alt_label` a middle button joins the two: it calls `on_alt(checked)`, and Cancel (also the scrim
+   * tap) still calls `on_result(false, false)`.
+   */
   static void ShowConfirmWithCheckbox(ShellState& state, const std::string& title, const std::string& message,
                                       const std::string& checkbox_label, bool checkbox_default,
                                       std::function<void(bool confirmed, bool checkbox_checked)> on_result,
-                                      const std::string& ok_label = {});
+                                      const std::string& ok_label = {}, const std::string& alt_label = {},
+                                      std::function<void(bool checkbox_checked)> on_alt = {});
   static void ShowPrompt(ShellState& state, const std::string& title, const std::string& message,
                          const std::string& default_value,
                          std::function<void(bool confirmed, std::string value)> on_result);
   static void DialogOk(ShellState& state);
+  static void DialogAlt(ShellState& state);
   static void DialogCancel(ShellState& state);
 
 private:

@@ -5,6 +5,7 @@
 #include "feature/settings/NetworkSettingsSection.h"
 #include "feature/settings/StorageSettingsSection.h"
 
+#include "foundation/data/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 
@@ -125,6 +126,29 @@ TEST(SettingsSectionsTest, TesterSwitchIsItsOwnPreferenceAndOffByDefault) {
   about.SyncFromSession(bootstrap, other);
   EXPECT_EQ(other.show_tester_options, "on");
   EXPECT_EQ(other.show_advanced_settings, "off");
+}
+
+// The close choice is a device pref: asked each time by default; "background" and "quit" are remembered choices, a
+// reset brings the question back.
+TEST(SettingsSectionsTest, CloseActionFollowsTheDevicesStoredChoice) {
+  pbr::BootstrapResult bootstrap;
+  pbr::SettingsUiState state;
+  pbr::AboutSettingsSection about;
+  about.SyncFromSession(bootstrap, state);
+  EXPECT_EQ(state.close_action, "ask");
+  EXPECT_EQ(state.close_action_label, pbr::CloseActionDisplayLabel("ask"));
+  EXPECT_TRUE(about.IsPersisted(state, bootstrap));
+  for (const char* choice : {"background", "quit"}) {
+    bootstrap.machine_prefs.close_action = choice;
+    EXPECT_FALSE(about.IsPersisted(state, bootstrap));
+    about.SyncFromSession(bootstrap, state);
+    EXPECT_EQ(state.close_action, choice);
+    EXPECT_NE(state.close_action_label, pbr::CloseActionDisplayLabel("ask"));
+    EXPECT_TRUE(about.IsPersisted(state, bootstrap));
+  }
+  pbr::SessionStore store;
+  about.ResetToDefaults(state, store);
+  EXPECT_EQ(state.close_action, "ask");
 }
 
 // Me → Storage → Auto-download: three choices; "everything" has a Wi-Fi and a mobile-network tick on phones only,

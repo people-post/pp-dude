@@ -239,6 +239,7 @@ set(_pp_platform_ui_sources
   ui/DropCollector.cpp
   ui/PlatformNavigation.cpp
   ui/SdlAppEvents.cpp
+  ui/TrayIcon.cpp
   ui/gl/MobileGlLifecycle.cpp
   ui/renderer/TextLoupeRenderer.cpp
   ui/renderer/CallVideoTileRenderer.cpp

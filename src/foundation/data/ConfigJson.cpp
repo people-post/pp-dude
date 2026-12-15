@@ -455,6 +455,9 @@ Object MachinePrefsToObject(const MachinePreferences& prefs) {
   if (prefs.show_tester_options) {
     object.set("show_tester_options", true);
   }
+  if (prefs.close_action == "background" || prefs.close_action == "quit") {
+    object.set("close_action", prefs.close_action);
+  }
   if (prefs.update_card_dismissals > 0 && !prefs.update_card_version.empty()) {
     object.set("update_card_version", prefs.update_card_version);
     object.set("update_card_dismissals", static_cast<int64_t>(prefs.update_card_dismissals));
@@ -477,6 +480,10 @@ void MachinePrefsFromObject(const Object& object, MachinePreferences& prefs) {
     DisplayPrefsFromObject(*display, prefs.display);
   }
   prefs.show_tester_options = object.getIf<bool>("show_tester_options").value_or(false);
+  prefs.close_action = object.getString("close_action").value_or("ask");
+  if (prefs.close_action != "background" && prefs.close_action != "quit") {
+    prefs.close_action = "ask";
+  }
   if (auto version = object.getString("update_card_version")) {
     prefs.update_card_version = *version;
   }

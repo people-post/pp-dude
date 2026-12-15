@@ -36,6 +36,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <chrono>
+#include <cstring>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -80,6 +81,7 @@
 #include "lib/ui/ViewCatalog.h"
 #include "gui/chat/ChatController.h"
 #include "feature/product/MessagingTools.h"
+#include "feature/settings/AboutSettingsSection.h"
 #include "feature/settings/SettingsTools.h"
 #include "foundation/platform/PlatformOpenUrl.h"
 #include "feature/settings/SupportThread.h"
@@ -186,6 +188,7 @@
 
 #include "foundation/platform/ui/DesktopWindowChrome.h"
 #include "foundation/platform/ui/RmlUi_Backend.h"
+#include "foundation/platform/ui/TrayIcon.h"
 #include <ui/render/Renderer_GL3.h>
 #include "TextLoupeRenderer.h"
 #include "FontEngineInterfaceHarfBuzz.h"
@@ -238,6 +241,24 @@ constexpr std::chrono::milliseconds kQuitMediaDevicesBudget{1000};
 constexpr std::chrono::milliseconds kProfileResetQuiesceBudget{10000};
 
 InputCoordinator* g_input_coordinator = nullptr;
+
+/** Ctrl+Q quits on Windows and Linux (macOS has Cmd+Q from the app menu). */
+void RegisterQuitShortcut(InputCoordinator& input) {
+  if (!CloseChoiceApplies(Platform::IsDesktop(), std::strcmp(Platform::OsName(), "macos") == 0)) {
+    return;
+  }
+  KeyBinding binding;
+  binding.key = ui::Input::KI_Q;
+  binding.required_modifiers = ui::Input::KM_CTRL;
+  binding.forbidden_modifiers = ui::Input::KM_SHIFT | ui::Input::KM_ALT | ui::Input::KM_META;
+  binding.action = []() {
+    DesktopWindowChrome::Quit();
+    return false; // taken: the key does not go on
+  };
+  binding.priority = 90;
+  binding.skip_repeat = true;
+  input.Register(std::move(binding));
+}
 
 int64_t MsSinceStartup() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - StartupEpoch())
@@ -600,6 +621,7 @@ Application::Application() {
   account_gate_ = std::make_unique<AccountGate>();
   AccountGate::Install(account_gate_.get());
   default_pin_marker_ = std::make_unique<DefaultPinMarker>();
+  RegisterQuitShortcut(*input_);
   g_input_coordinator = input_.get();
 }
 
@@ -3419,6 +3441,28 @@ void Application::WireHubCallbacks() {
   });
 }
 
+void Application::WireCloseChoice() {
+  DesktopWindowChrome::SetCloseChoiceProvider(
+      [this]() { return CloseChoiceFromId(store_.Snapshot().machine_prefs.close_action); });
+  shell_->BindCloseChoice([this](CloseChoice choice) {
+    if (auto saved = SaveCloseAction(store_, CloseChoiceId(choice)); !saved) {
+      log().warning << "close choice not saved: " << saved.error().message;
+    }
+  });
+  if (tray_ || !CloseChoiceApplies(Platform::IsDesktop(), std::strcmp(Platform::OsName(), "macos") == 0)) {
+    return;
+  }
+  // No tray (no GTK / AppIndicator libraries, no tray host) is normal: the close button then minimizes as before.
+  tray_ = std::make_unique<TrayIcon>(MakeSdlTrayBackend(kAppIconAsset));
+  TrayMenuSpec spec;
+  spec.tooltip = kProductName;
+  spec.show_label = Tr("tray.show");
+  spec.quit_label = Tr("tray.quit");
+  spec.on_show = []() { DesktopWindowChrome::RaiseAndFocus(); };
+  spec.on_quit = []() { DesktopWindowChrome::Quit(); };
+  DesktopWindowChrome::SetTrayAvailable(tray_->Start(spec));
+}
+
 void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& bootstrap) {
   ShellHost& shell = *shell_;
   ChatSessionPorts chat_ports;
@@ -3462,6 +3506,7 @@ void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& 
     }
   });
 
+  WireCloseChoice();
   shell_->SetSafeAreaInsetsFromPrefs(bootstrap.machine_prefs.safe_area.top, bootstrap.machine_prefs.safe_area.bottom);
   shell_->RefreshSafeAreaInsets(context);
   RefreshWindowTitle(); // plain PP until an account with a name is open
@@ -3816,6 +3861,8 @@ void Application::Shutdown() {
   grace_background_listener_ = 0;
   attentive_listener_ = 0;
   AppRuntime::BeginShutdown();
+  DesktopWindowChrome::SetTrayAvailable(false);
+  tray_.reset();
   // Idempotent with Backend::RequestExit — ensures window is gone before joins even if
   // Shutdown is invoked without going through RequestExit (failed Initialize, tests).
   Backend::HideWindow();

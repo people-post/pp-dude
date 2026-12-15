@@ -144,6 +144,19 @@ protected:
     return out;
   }
 
+  /** The About card's row labels: the Help page's own setting rows (class settings-label) are not part of it. */
+  std::vector<std::string> AboutLabels() {
+    ui::ElementList found;
+    document->QuerySelectorAll(found, ".group-row-body > .group-row-text");
+    std::vector<std::string> out;
+    for (ui::Element* element : found) {
+      if (element->IsVisible(true) && !element->IsClassSet("settings-label")) {
+        out.emplace_back(element->GetInnerRML().c_str());
+      }
+    }
+    return out;
+  }
+
   NullRender render;
   QuietSystem system;
   SessionStore store;
@@ -157,7 +170,7 @@ protected:
 
 TEST_F(SettingsAboutBuildRenderTest, PhoneRowShowsBuildUnderTheVersion) {
   ShowHelpPage("a1b2c3d4");
-  const std::vector<std::string> labels = Texts(".group-row-body > .group-row-text");
+  const std::vector<std::string> labels = AboutLabels();
   ASSERT_GE(labels.size(), 2u);
   EXPECT_EQ(labels[0], "Version");
   EXPECT_EQ(labels[1], "Build");
@@ -180,7 +193,7 @@ TEST_F(SettingsAboutBuildRenderTest, TheBuildRowCarriesTheFormattedLabelAndNoDes
 // and on the desktop (the same card); a store build (an empty number) shows no such line.
 TEST_F(SettingsAboutBuildRenderTest, ATesterBuildNamesItselfWithItsBuildNumber) {
   ShowHelpPage(FormatBuildLabel("a1b2c3d4", "internal/141"), TesterBuildNumber(true, "internal/141", "1.0.0"));
-  const std::vector<std::string> labels = Texts(".group-row-body > .group-row-text");
+  const std::vector<std::string> labels = AboutLabels();
   const std::vector<std::string> values = Texts(".group-row-value");
   ASSERT_GE(labels.size(), 3u);
   ASSERT_GE(values.size(), 3u);
@@ -190,20 +203,20 @@ TEST_F(SettingsAboutBuildRenderTest, ATesterBuildNamesItselfWithItsBuildNumber) 
 
 TEST_F(SettingsAboutBuildRenderTest, AStoreBuildShowsNoTesterLine) {
   ShowHelpPage("v1.0.0-rc.3 \xC2\xB7 a1b2c3d4", TesterBuildNumber(false, "v1.0.0-rc.3", "1.0.0"));
-  EXPECT_EQ(Texts(".group-row-body > .group-row-text").size(), 2u) << "Version and Build only";
+  EXPECT_EQ(AboutLabels().size(), 2u) << "Version and Build only";
 }
 
 // This build's About, as the section fills it: the line exactly in a tester build.
 TEST_F(SettingsAboutBuildRenderTest, ThisBuildShowsTheTesterLineExactlyWhenItIsOne) {
   ShowHelpPage(BuildLabel(), TesterBuildNumber(IsTesterBuild(), BuildTag(), "1.0.0"));
-  const std::vector<std::string> labels = Texts(".group-row-body > .group-row-text");
+  const std::vector<std::string> labels = AboutLabels();
   EXPECT_EQ(std::find(labels.begin(), labels.end(), "Tester build") != labels.end(), IsTesterBuild());
 }
 
 TEST_F(SettingsAboutBuildRenderTest, ChineseNamesTheRowBuild) {
   LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
   ShowHelpPage("a1b2c3d4");
-  const std::vector<std::string> labels = Texts(".group-row-body > .group-row-text");
+  const std::vector<std::string> labels = AboutLabels();
   ASSERT_GE(labels.size(), 2u);
   EXPECT_EQ(labels[1], "\xE6\x9E\x84\xE5\xBB\xBA"); // 构建
   EXPECT_EQ(Texts(".group-row-value")[1], "a1b2c3d4");

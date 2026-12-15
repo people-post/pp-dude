@@ -439,6 +439,7 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.BindEventCallback("dismiss_banner", DataEvent<>([this]() { DismissBanner(); }));
     ctor.BindEventCallback("dialog_ok", DataEvent<>([this]() { DialogOk(); }));
     ctor.BindEventCallback("dialog_cancel", DataEvent<>([this]() { DialogCancel(); }));
+    ctor.BindEventCallback("dialog_alt", DataEvent<>([this]() { DialogAlt(); }));
     ctor.BindEventCallback("dialog_toggle_checkbox", DataEvent<>([this]() { DialogToggleCheckbox(); }));
     ctor.BindEventCallback("dialog_toggle_note", DataEvent<>([this]() { DialogToggleNote(); }));
     ctor.BindEventCallback("pin_gate_submit", DataEvent<>([this]() { PinGateSubmit(); }));
@@ -4973,6 +4974,10 @@ void ShellHost::DialogCancel() {
   ShellFeedback::DialogCancel(state_);
 }
 
+void ShellHost::DialogAlt() {
+  ShellFeedback::DialogAlt(state_);
+}
+
 void ShellHost::DialogToggleCheckbox() {
   state_.dialog.checkbox_checked = !state_.dialog.checkbox_checked;
   DirtyFeedback();
@@ -5360,8 +5365,37 @@ void ShellHost::TitlebarToggleMaximize() {
   statusbar_.Dirty();
 }
 
+void ShellHost::BindCloseChoice(std::function<void(CloseChoice)> remember) {
+  remember_close_choice_ = std::move(remember);
+}
+
 void ShellHost::TitlebarClose() {
-  DesktopWindowChrome::Close();
+  if (state_.dialog.active || !DesktopWindowChrome::CloseChoiceDue()) { // never over another dialog
+    DesktopWindowChrome::Close();
+    return;
+  }
+  const auto choose = [this](const CloseChoice choice, const bool remember) {
+    if (remember && remember_close_choice_) {
+      remember_close_choice_(choice);
+    }
+    if (choice == CloseChoice::Quit) {
+      DesktopWindowChrome::Quit();
+    } else {
+      DesktopWindowChrome::HandleCloseRequest(CloseSource::TitlebarButton, choice); // tray, or the taskbar without one
+    }
+  };
+  const char* message_key =
+      DesktopWindowChrome::TrayAvailable() ? "window.close_choice.message_tray" : "window.close_choice.message_taskbar";
+  // Cancel (scrim tap, Esc) reports "not confirmed" and does nothing.
+  ShellFeedback::ShowConfirmWithCheckbox(
+      state_, Tr("window.close_choice.title"), Tr(message_key), Tr("window.close_choice.remember"), false,
+      [choose](const bool confirmed, const bool remember) {
+        if (confirmed) {
+          choose(CloseChoice::Background, remember);
+        }
+      },
+      Tr("window.close_choice.background"), Tr("window.close_choice.quit"),
+      [choose](const bool remember) { choose(CloseChoice::Quit, remember); });
 }
 
 } // namespace pbr

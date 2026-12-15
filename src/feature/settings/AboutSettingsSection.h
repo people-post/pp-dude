@@ -3,7 +3,16 @@
 #include "feature/settings/SettingsSectionHandler.h"
 #include "common/PbrCompat.h"
 
+#include <string>
+
 namespace pbr {
+
+class SessionStore;
+
+/** Writes the close choice ("ask" / "background" / "quit") to machine.json (other settings kept) and the snapshot. */
+Roe<void> SaveCloseAction(SessionStore& store, const std::string& action);
+
+std::string CloseActionDisplayLabel(const std::string& action);
 
 class AboutSettingsSection final : public SettingsSectionHandler {
 public:

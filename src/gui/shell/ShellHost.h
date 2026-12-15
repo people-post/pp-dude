@@ -1,6 +1,7 @@
 #pragma once
 
 #include "foundation/platform/ScreenKeyboardGeometry.h"
+#include "foundation/platform/ui/CloseRequestPolicy.h"
 #include "lib/ui/ContextMenuHost.h"
 #include "lib/ui/NameWords.h"
 #include "lib/ui/ShellTypes.h"
@@ -360,6 +361,9 @@ public:
    */
   void SetOnCallClockChanged(std::function<void()> callback);
 
+  /** Runs when the user ticked "Remember my choice" in the title-bar close dialog (Windows / Linux): persist it. */
+  void BindCloseChoice(std::function<void(CloseChoice)> remember);
+
   /** Secondary-pane prefs from disk (width is clamped). Remounts when they differ from the current state. */
   void SetSidebarPrefs(int width_dp, bool collapsed);
   /** Fired after the user resizes or collapses/expands the secondary pane (persist here). */
@@ -446,6 +450,7 @@ private:
   void DismissBanner();
   void DialogOk();
   void DialogCancel();
+  void DialogAlt();
   void DialogToggleCheckbox();
   void DialogToggleNote();
   void PinGateSubmit();
@@ -824,6 +829,7 @@ private:
   /** The open chat as the frame loop last saw it during a wide call. */
   std::string call_open_chat_seen_;
   std::function<void(int, bool)> on_sidebar_changed_;
+  std::function<void(CloseChoice)> remember_close_choice_;
   std::function<void(int)> on_auxiliary_width_changed_;
   std::function<void()> on_layout_synced_;
   std::multimap<int, std::function<void()>> layer_closed_watchers_;

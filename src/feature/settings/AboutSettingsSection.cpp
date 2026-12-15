@@ -11,6 +11,28 @@
 
 namespace pbr {
 
+std::string CloseActionDisplayLabel(const std::string& action) {
+  if (action == "background") {
+    return Tr("settings.help.close_action.background");
+  }
+  return Tr(action == "quit" ? "settings.help.close_action.quit" : "settings.help.close_action.ask");
+}
+
+Roe<void> SaveCloseAction(SessionStore& store, const std::string& action) {
+  const std::string data_dir = store.Snapshot().data_dir;
+  if (!data_dir.empty()) {
+    // Read again from the file, as the other writers of machine.json do, so their settings are kept.
+    auto machine = UserPreferences::LoadMachine(data_dir);
+    MachinePreferences prefs = machine ? *machine : store.Snapshot().machine_prefs;
+    prefs.close_action = action;
+    if (auto saved = UserPreferences::SaveMachine(data_dir, prefs); !saved) {
+      return saved.error();
+    }
+  }
+  store.Mutable().machine_prefs.close_action = action;
+  return {};
+}
+
 const char* AboutSettingsSection::Id() const {
   return "about";
 }
@@ -34,11 +56,14 @@ void AboutSettingsSection::SyncFromSession(const BootstrapResult& bootstrap, Set
   state.tester_build_number = TesterBuildNumber(IsTesterBuild(), BuildTag(), AppVersionString());
   state.show_advanced_settings = bootstrap.profile_prefs.show_advanced_settings ? "on" : "off";
   state.show_tester_options = bootstrap.machine_prefs.show_tester_options ? "on" : "off";
+  state.close_action = bootstrap.machine_prefs.close_action;
+  state.close_action_label = CloseActionDisplayLabel(state.close_action);
 }
 
 bool AboutSettingsSection::IsPersisted(const SettingsUiState& state, const BootstrapResult& bootstrap) const {
   return (state.show_advanced_settings == "on") == bootstrap.profile_prefs.show_advanced_settings &&
-         (state.show_tester_options == "on") == bootstrap.machine_prefs.show_tester_options;
+         (state.show_tester_options == "on") == bootstrap.machine_prefs.show_tester_options &&
+         state.close_action == bootstrap.machine_prefs.close_action;
 }
 
 Roe<void> AboutSettingsSection::Flush(SettingsUiState& state, SessionStore& store) {
@@ -63,6 +88,11 @@ Roe<void> AboutSettingsSection::Flush(SettingsUiState& state, SessionStore& stor
     }
     store.Mutable().machine_prefs.show_tester_options = tester;
   }
+  if (state.close_action != store.Snapshot().machine_prefs.close_action) {
+    if (auto saved = SaveCloseAction(store, state.close_action); !saved) {
+      return saved.error();
+    }
+  }
   SyncFromSession(store.Snapshot(), state);
   return {};
 }
@@ -70,6 +100,8 @@ Roe<void> AboutSettingsSection::Flush(SettingsUiState& state, SessionStore& stor
 void AboutSettingsSection::ResetToDefaults(SettingsUiState& state, const SessionStore& store) {
   state.show_advanced_settings = store.DefaultProfilePrefs().show_advanced_settings ? "on" : "off";
   state.show_tester_options = MachinePreferences{}.show_tester_options ? "on" : "off";
+  state.close_action = MachinePreferences{}.close_action;
+  state.close_action_label = CloseActionDisplayLabel(state.close_action);
 }
 
 } // namespace pbr

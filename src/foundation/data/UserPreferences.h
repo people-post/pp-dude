@@ -40,6 +40,11 @@ struct MachinePreferences {
    */
   bool show_tester_options = false;
   /**
+   * Windows / Linux: what the title-bar close button does: "ask" (each time), "background" (tray, or taskbar without
+   * one) or "quit". Optional on disk (absent or unknown = "ask"); the schema version stays.
+   */
+  std::string close_action = "ask";
+  /**
    * The Chats page's "new version" card (DEV/PLAN-release1-update-and-support.md A1): which latest_client_version the
    * count belongs to, how often "Later" was tapped on it, and when last. Device-wide (an update has nothing to do
    * with the account), optional on disk (absent = never tapped); the schema version stays, an older build ignores them.

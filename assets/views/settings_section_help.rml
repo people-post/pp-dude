@@ -25,6 +25,25 @@
             </span>
           </div>
         </div>
+        <div class="group-card" data-if="close_action_available">
+          <button class="settings-toggle-row settings-choice-row row group-row" type="button"
+                  data-event-click="on_choose_close_action()">
+            <span class="group-row-body">
+              <span class="settings-label settings-toggle-label group-row-text">{{i18n:settings.help.close_action}}</span>
+              <span class="settings-choice-value row">
+                <span class="settings-choice-value-text">{{close_action_label}}</span>
+                <svg class="settings-row-chevron" src="../icons/chevron-right.svg" width="12" height="12"></svg>
+              </span>
+            </span>
+          </button>
+        </div>
+        <div class="group-card" data-if="can_quit">
+          <button class="group-row" type="button" data-event-click="quit_app()">
+            <span class="group-row-body">
+              <span class="group-row-label"><span class="group-row-text">{{i18n:settings.help.quit}}</span></span>
+            </span>
+          </button>
+        </div>
         <div class="group-card">
           <button class="group-row" type="button" data-event-click="open_terms()">
             <span class="group-row-body">
