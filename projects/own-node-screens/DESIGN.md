@@ -1,0 +1,99 @@
+# Own node screens — design
+
+**Status:** Proposed (2026-12-15). Decisions: [DECISIONS.md](DECISIONS.md). Built: [CURRENT_STATE.md](CURRENT_STATE.md).
+
+## 1. What a person can do
+
+Two people, neither an expert. The owner has a node that is running; its link is text (`pp-relay-v1:…`) and a QR code
+([pp-specs LINK.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/LINK.md)).
+
+1. **The owner adds their node.** They paste its link or scan its QR code. The app checks the node and registers with
+   it; the node shows in their list with its state.
+2. **The owner invites a friend.** From the node's row they pick a contact. The friend gets the invite.
+3. **The friend joins.** They see the invite and accept it; the node shows in their list as the owner's.
+4. **They talk.** A message or a call between them that went through the node says so, plainly.
+
+This is the plain version (ON002): every feature reachable and labelled, nothing polished. The layouts are arranged
+later; the behaviour sits under them and does not move.
+
+## 2. Where it lives
+
+All on **Me → My relays** (ON001), the page that already lists the https relays
+([UI_DESIGN_SYSTEM § My relays](../../docs/ui/UI_DESIGN_SYSTEM.md#my-relays)). A node is a relay to the person; one
+page answers "where does my mail go".
+
+| Part | What it shows | Under it |
+|------|---------------|----------|
+| **Add relay…** (existing) | The same field and **Scan QR code**. A node's link is accepted beside an https relay's link | The link's kind picks the call (ON003): `pp-relay-v1:` → `AddNodeRelay`, else the https add |
+| **Your nodes** (new section, after the https relays) | One card per node: whose (yours / "<name>'s node"), registration (`Registered until <date>` / `Registering…` / why not, in words), reach (`Reachable` / `Couldn't reach it`), and on yours the people invited (each with its end date, "waiting" until they keep it, **Revoke**). **Invite…** on yours, **Remove…** on each, the delivery choice (**First relay that answers** / **All relays**) | #957's `NodeRelaysViewFor` and `NodeRelaysView` / `NodeRelayRowView`, unchanged |
+| **Invite…** (new picker page) | The contacts who can be invited, one row each; picking one sends the invite (`Invite sent`) | `InviteToMyRelay`; the list from a new query (§ 3) |
+| **Invites to nodes** (new section) | Each invite waiting: "<name> invited you to their node", until <date>, **Join** / **Decline** | #957's `PendingRelayInvitesViewFor`; `AcceptRelayInvite` / `DeclineRelayInvite` |
+| **My relays row on Me** | A count of the invites waiting | The pending list's size |
+| **The sign** | A message: "Via your node" (or "Via <name>'s node") in its status line. A call: "Through your node" in the call's status line | A per-message and per-call record (§ 3) |
+
+A scan from the **Scan** action beside Me that reads a node's link opens My relays' add with the link filled in
+(ON003), so the person does not need to know where nodes go.
+
+## 3. Under the screen
+
+What exists (pp-cpp-comms v0.31.0 and pp-dude main) and what each part still needs.
+
+### Add by link
+
+- **Exists:** `ConversationsFacade::AddNodeRelay(text)` finds the link anywhere in the text, checks the node over Amp
+  and registers (the owner without an invite, anyone else with the owner's invite). It blocks: the app runs it on a
+  worker and re-reads the list on `SetOnOurRelaysChanged`. Its refusals are already worded (`MyRelaysFailureText`:
+  unreadable link, unreachable, needs a newer app, not ours and no invite, list full, already listed, not the main
+  device). The scanner (`QrScanController`) returns raw text on phones and on a computer with a camera.
+  `IsNodeRelayLinkText` exists.
+- **Missing (pp-dude):** the settings commands for node relays (list, add, remove, delivery, invite, invitees, revoke,
+  pending, join, decline); the mapping of the facade's lists into #957's facts; the routing by link kind in the add
+  field and in the Me scan (today a scanned node link goes to the https add and fails there, and the Me scan calls it
+  unsupported).
+
+### Invite and join
+
+- **Exists:** `InviteToMyRelay(account, relay)`, `RelayInvitesIssued(relay)`, `RevokeRelayInvites`; on the friend's
+  side `PendingRelayInvites()`, `AcceptRelayInvite`, `DeclineRelayInvite`. Invites are sent only when asked; a sweep
+  renews, re-sends and revokes. The invitee must be a contact whose relay grant we hold and who is not blocked.
+- **Missing (pp-cpp-comms):** a query of the contacts who can be invited to a relay (the hub's check is internal; the
+  picker must not offer people the engine would refuse). A hook when an invite arrives, so the count and a notice can
+  show without polling (today only the general our-relays change fires).
+
+### The sign
+
+- **Messages, missing (pp-cpp-comms):** which relay carried a message. A message records only `Relayed` and its
+  transport (`Relay` / `Direct`), never which relay. Sending copies to a node goes on a background task that never
+  fails the send; receiving marks `Relay` whichever inbox was polled. Needed: the relay key that accepted an outgoing
+  copy and the inbox an incoming one came from, kept with the message, and readable by the view model (ON004).
+- **Calls, missing (below pp-dude):** a call through the node needs the node to carry the call. A pp-node can host the
+  mesh's media relay, but nothing makes a call between the owner and the friend choose the owner's node as its hop,
+  and the call's state names the path's kind (direct / punched / circuit), never which relay. Needed: the hop's relay
+  identity in the call's state (pp-cpp-comms), matched against the node's peer id the app already holds; and the
+  choice of the shared node as the hop when both have it (pp-cpp-comms / pp-cpp-mesh). Until then the call's sign
+  cannot be true, and the plain version shows the message sign only.
+
+### The card check
+
+pp-node's question: does an account card that lists an own node, and no https origin, pass a relay's card check? **It
+passes.** The check (`CheckSemantics` → `VerifyCardRelays`) validates only the card's https `relays` list. A node goes
+in the card's extension area as `amp_relays` and `owned_relays`, both non-critical (a reader that does not know them
+keeps them), and the check refuses only unknown critical entries. The app never puts a node's key into `relays`
+(`OwnCards::SetRelays` drops anything that is not https). A malformed `owned_relays` value fails only the owner's
+receipt authority, not a registration. Nothing to change.
+
+## 4. What the layout may move and what must stay
+
+For the arrangement after the plain version:
+
+- **Free:** where each part sits, on this page or another; grouping, order of sections, wording, a guided path over
+  the same calls; whether the sign is a word, an icon or a detail.
+- **Stays:** the calls and their order where the engine needs it. Add checks then registers (one action). A friend's
+  node can be added only after its invite is joined. Only the main device changes the list. Invite needs a picked
+  contact from the eligible list. Remove of a node of ours revokes its invites.
+
+## 5. Not here
+
+- The node's own start, its QR code and its status page (pp-node, fl2); reachability at home (fl3).
+- Payment (fl4): the app's "what to pay" text and QR come in a later project.
+- Files, push, the directory and the assistant stay on the https relay (the node is never preferred, NR4).
