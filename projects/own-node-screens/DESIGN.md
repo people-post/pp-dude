@@ -11,14 +11,14 @@ Two people, neither an expert. The owner has a node that is running; its link is
    it; the node shows in their list with its state.
 2. **The owner invites a friend.** From the node's row they pick a contact. The friend gets the invite.
 3. **The friend joins.** They see the invite and accept it; the node shows in their list as the owner's.
-4. **They talk.** A message or a call between them that went through the node says so, plainly.
+4. **They talk.** A message between them that went through the node says so, plainly.
 
 This is the plain version (ON002): every feature reachable and labelled, nothing polished. The layouts are arranged
 later; the behaviour sits under them and does not move.
 
 **Built first: steps 1 and 4 for messages** (ON005). Where the invite and the join happen (2 and 3) is a flow choice
-for the app's design, asked in § 6 before it is built. A call through the node (4 for
-calls) waits for the first loop's scope (§ 3).
+for the app's design, asked in § 6 before it is built. Calls are not in this project: the first loop means messages
+through the node, and calls work as today (ON006).
 
 ## 2. Where it lives
 
@@ -31,15 +31,17 @@ page answers "where does my mail go".
 | **Add relay…** (existing) | The same field and **Scan QR code**. A node's link is accepted beside an https relay's link | The link's kind picks the call (ON003): `pp-relay-v1:` → `AddNodeRelay`, else the https add |
 | **Your nodes** (new section, after the https relays) | One card per node: whose (yours / "<name>'s node"), registration (`Registered until <date>` / `Registering…` / why not, in words), reach (`Reachable` / `Couldn't reach it`), and on yours the people invited (each with its end date, "waiting" until they keep it, **Revoke**). **Remove…** on each, the delivery choice (**First relay that answers** / **All relays**) | #957's `NodeRelaysViewFor` and `NodeRelaysView` / `NodeRelayRowView`, unchanged |
 | **Invite…**, **Invites to nodes**, a count on Me | Waits for the invite flow (ON005, § 6); if it is settings, a picker page and a section with **Join** / **Decline** | `InviteToMyRelay`; #957's `PendingRelayInvitesViewFor`; `AcceptRelayInvite` / `DeclineRelayInvite` |
-| **The sign** | A message: "Via your node" (or "Via <name>'s node") in its status line. A call: "Through your node" in the call's status line | A per-message and per-call record (§ 3) |
+| **The sign** | A message: "Via your node" (or "Via <name>'s node") in its status line | A per-message record (§ 3) |
 
 A scan from the **Scan** action beside Me that reads a node's link opens My relays' add with the link filled in
 (ON003), so the person does not need to know where nodes go.
 
-**The owner's add may become a claim.** pp-node's proposed first run (pp-node #83, HN005) shows a claim code: the link
-and a one-time secret. The owner's app would make an operator key, sign the node's certificate naming its account and
-send a `claim`. If that is accepted, the owner's add is that claim, under a pp-specs contract; the add field takes it by
-its kind as it takes a link (ON003). Nothing of the claim is built before the contract.
+**The owner's add becomes a claim** (ON007). pp-node's first run (pp-node HN005, accepted) shows a claim code: the
+link and a one-time secret. The owner's app scans or pastes it, makes and keeps an operator key, signs the node's
+certificate naming its account and sends `claim`. The add field takes a claim code by its kind, as it takes a link
+(ON003). It is built after its contract is in pp-specs; until then the add field takes a plain node link, as an
+operator-certified node gives today. The link itself will also carry the names of relays a home node is reached
+through (mesh #71, accepted); the app reads that once its contract changes.
 
 ## 3. Under the screen
 
@@ -73,12 +75,9 @@ What exists (pp-cpp-comms v0.31.0 and pp-dude main) and what each part still nee
   transport (`Relay` / `Direct`), never which relay. Sending copies to a node goes on a background task that never
   fails the send; receiving marks `Relay` whichever inbox was polled. Needed: the relay key that accepted an outgoing
   copy and the inbox an incoming one came from, kept with the message, and readable by the view model (ON004).
-- **Calls, missing (below pp-dude):** a call through the node needs the node to carry the call. A pp-node can host the
-  mesh's media relay, but nothing makes a call between the owner and the friend choose the owner's node as its hop,
-  and the call's state names the path's kind (direct / punched / circuit), never which relay. Needed: the hop's relay
-  identity in the call's state (pp-cpp-comms), matched against the node's peer id the app already holds; and the
-  choice of the shared node as the hop when both have it (pp-cpp-comms / pp-cpp-mesh). Whether the first loop
-  includes calls through the node is open; until it does, calls work as today and only messages carry the sign.
+- **Calls: not in this project** (ON006). For a later change of its own, what was found: nothing makes a call between
+  two people who share a node choose that node as its hop (a pp-node can host the mesh's media relay, but the hop is
+  not picked by it), and the call's state names the path's kind (direct / punched / circuit), never which relay.
 
 ### The card check
 

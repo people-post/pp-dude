@@ -9,8 +9,6 @@ Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md).
 - [ ] **on3 The message sign (pp-dude).** Pin on2; "Via your node" in a message's status.
 - [ ] **on4 The invite and the join.** After the flow is chosen ([design § 6](DESIGN.md#6-open-the-invite-flow)): in settings, the
   picker and the pending section; in the chat, an invite line and its engine notice (pp-cpp-comms) first.
-- [ ] **on5 The owner's claim.** If pp-node's claim is accepted and its contract exists: the add field takes a claim
-  code.
-- [ ] **on6 The call sign.** If the first loop includes calls through the node: the hop through the shared node and
-  its identity in the call's state (pp-cpp-comms, pp-cpp-mesh), then "Through your node".
-- [ ] **on7 The arrangement.** The layouts arranged over the same calls (design § 4).
+- [ ] **on5 The owner's claim.** After its pp-specs contract: the add field takes a claim code; the app makes and keeps
+  the operator key, signs the certificate, sends `claim` (ON007).
+- [ ] **on6 The arrangement.** The layouts arranged over the same calls (design § 4).

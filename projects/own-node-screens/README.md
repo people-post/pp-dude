@@ -1,7 +1,7 @@
 # own-node-screens
 
 The screens that let a person use their own node: add it by its link, invite a friend to it and join a friend's, and
-see that a message or a call went through it. This is pp-dude's part of the first loop's first phase
+see that a message went through it. This is pp-dude's part of the first loop's first phase
 (pp-specs [programs/first-loop](https://github.com/people-post/pp-specs/blob/main/programs/first-loop/README.md) § 4,
 phase fl1).
 
