@@ -17,28 +17,28 @@ RetryNote DecideRetryNote(const RetryFacts& facts) {
 
 const char* RetryNoteKey(const RetryNote note) {
   switch (note) {
-  case RetryNote::NoNetwork:
-    return "chat.attachment.retry_no_network";
-  case RetryNote::SenderDirectOnly:
-    return "chat.attachment.retry_sender_direct";
-  case RetryNote::Failed:
-    return "chat.attachment.retry_failed";
-  case RetryNote::None:
-    break;
+    case RetryNote::NoNetwork:
+      return "chat.attachment.retry_no_network";
+    case RetryNote::SenderDirectOnly:
+      return "chat.attachment.retry_sender_direct";
+    case RetryNote::Failed:
+      return "chat.attachment.retry_failed";
+    case RetryNote::None:
+      break;
   }
   return nullptr;
 }
 
 const char* RetryNoteWord(const RetryNote note) {
   switch (note) {
-  case RetryNote::NoNetwork:
-    return "no-network";
-  case RetryNote::SenderDirectOnly:
-    return "sender-direct-only";
-  case RetryNote::Failed:
-    return "failed";
-  case RetryNote::None:
-    break;
+    case RetryNote::NoNetwork:
+      return "no-network";
+    case RetryNote::SenderDirectOnly:
+      return "sender-direct-only";
+    case RetryNote::Failed:
+      return "failed";
+    case RetryNote::None:
+      break;
   }
   return "none";
 }

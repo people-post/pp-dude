@@ -465,8 +465,9 @@ TEST_F(DownloadRingDomTest, ARetryThatEndsFailedShowsItsReasonInPlaceOfTheGeneri
     rings.FullSyncDone();
     ASSERT_TRUE(rings.RedrawDue()) << sync;
     rings.RedrawCards(document, [&](const std::string&) { return noted(); });
+    cards[0]->GetInnerRML(inner);
+    EXPECT_TRUE(Has(inner, Tr("chat.attachment.retry_sender_direct"))) << sync;
   }
-  EXPECT_EQ(rings.ShowTapped(document, "m1", noted), 0) << "already showing it";
 }
 
 TEST_F(DownloadRingDomTest, EveryCardOfTheSameFileChangesAndOtherFilesDoNot) {
