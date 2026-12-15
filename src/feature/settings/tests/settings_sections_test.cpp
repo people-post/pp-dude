@@ -5,6 +5,7 @@
 #include "feature/settings/NetworkSettingsSection.h"
 #include "feature/settings/StorageSettingsSection.h"
 
+#include "foundation/data/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 
@@ -125,6 +126,24 @@ TEST(SettingsSectionsTest, TesterSwitchIsItsOwnPreferenceAndOffByDefault) {
   about.SyncFromSession(bootstrap, other);
   EXPECT_EQ(other.show_tester_options, "on");
   EXPECT_EQ(other.show_advanced_settings, "off");
+}
+
+// The close notice is a device pref: shown by default; "Don't show this again" turns it off, a reset brings it back.
+TEST(SettingsSectionsTest, CloseNoticeSwitchFollowsTheDevicesDismissedFlag) {
+  pbr::BootstrapResult bootstrap;
+  pbr::SettingsUiState state;
+  pbr::AboutSettingsSection about;
+  about.SyncFromSession(bootstrap, state);
+  EXPECT_EQ(state.close_notice, "on");
+  EXPECT_TRUE(about.IsPersisted(state, bootstrap));
+  bootstrap.machine_prefs.close_notice_dismissed = true;
+  EXPECT_FALSE(about.IsPersisted(state, bootstrap));
+  about.SyncFromSession(bootstrap, state);
+  EXPECT_EQ(state.close_notice, "off");
+  EXPECT_TRUE(about.IsPersisted(state, bootstrap));
+  pbr::SessionStore store;
+  about.ResetToDefaults(state, store);
+  EXPECT_EQ(state.close_notice, "on");
 }
 
 // Me → Storage → Auto-download: three choices; "everything" has a Wi-Fi and a mobile-network tick on phones only,

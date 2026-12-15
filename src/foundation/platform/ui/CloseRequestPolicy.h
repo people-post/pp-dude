@@ -23,7 +23,8 @@ enum class CloseAction {
  *   connecting, in call) the window is minimized instead: macOS has no system call UI, so a hidden window would leave
  *   nothing on screen that can answer or hang up; a minimized one is in the Dock and one click restores it.
  * - Windows / Linux: there is no tray icon, so a hidden window could not come back. The title-bar button minimizes to
- *   the taskbar. Alt+F4 and the taskbar's "Close window" are deliberate and quit, as does a quit command.
+ *   the taskbar (the shell explains this once, ShouldShowCloseNotice). Alt+F4 and the taskbar's "Close window" are
+ *   deliberate and quit, as does a quit command (Ctrl+Q, Settings → Help → Quit).
  */
 inline CloseAction DecideCloseAction(bool is_desktop, bool is_macos, CloseSource source, bool call_active) {
   if (!is_desktop || source == CloseSource::QuitCommand) {
@@ -33,6 +34,18 @@ inline CloseAction DecideCloseAction(bool is_desktop, bool is_macos, CloseSource
     return call_active ? CloseAction::Minimize : CloseAction::Hide;
   }
   return source == CloseSource::TitlebarButton ? CloseAction::Minimize : CloseAction::Quit;
+}
+
+/** The close notice exists where the title-bar button minimizes instead of quitting: desktop Windows and Linux. */
+inline bool CloseNoticeApplies(bool is_desktop, bool is_macos) {
+  return is_desktop && !is_macos;
+}
+
+/** True when this close request should first explain that the app keeps running (once, until dismissed). */
+inline bool ShouldShowCloseNotice(bool is_desktop, bool is_macos, CloseSource source, bool call_active,
+                                  bool notice_dismissed) {
+  return !notice_dismissed && CloseNoticeApplies(is_desktop, is_macos) &&
+         DecideCloseAction(is_desktop, is_macos, source, call_active) == CloseAction::Minimize;
 }
 
 } // namespace pbr

@@ -284,6 +284,12 @@ settings_section_help	{{i18n:settings.help.show_advanced}}
 settings_section_help	{{i18n:settings.help.show_advanced.hint}}
 settings_section_help	data-class-settings-switch--on="show_advanced_settings == 'on'"
 settings_section_help	data-event-click="toggle_advanced_settings()"
+settings_section_help	{{i18n:settings.help.close_notice}}
+settings_section_help	{{i18n:settings.help.close_notice.hint}}
+settings_section_help	data-class-settings-switch--on="close_notice == 'on'"
+settings_section_help	data-event-click="toggle_close_notice()"
+settings_section_help	data-event-click="quit_app()"
+settings_section_help	{{i18n:settings.help.quit}}
 settings_section_help	data-event-click="open_terms()"
 settings_section_help	{{i18n:settings.help.terms}}
 settings_section_help	data-event-click="open_privacy_policy()"

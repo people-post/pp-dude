@@ -5,6 +5,11 @@
 
 namespace pbr {
 
+class SessionStore;
+
+/** Writes the close-notice choice to machine.json (its other settings are kept) and to the session's snapshot. */
+Roe<void> SaveCloseNoticeDismissed(SessionStore& store, bool dismissed);
+
 class AboutSettingsSection final : public SettingsSectionHandler {
 public:
   const char* Id() const override;

@@ -379,6 +379,16 @@ void DesktopWindowChrome::HandleCloseRequest(CloseSource source) {
   }
 }
 
+bool DesktopWindowChrome::CloseNoticeDue(bool notice_dismissed) {
+  const bool is_macos = std::strcmp(Platform::OsName(), "macos") == 0;
+  return ShouldShowCloseNotice(Enabled(), is_macos, CloseSource::TitlebarButton, AppLifecycle::LiveSessionOn(),
+                               notice_dismissed);
+}
+
+void DesktopWindowChrome::Quit() {
+  HandleCloseRequest(CloseSource::QuitCommand);
+}
+
 void DesktopWindowChrome::ShowIfHidden() {
 #if UI_SDL_VERSION_MAJOR >= 3
   if (!Enabled()) {

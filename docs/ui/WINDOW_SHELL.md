@@ -229,7 +229,7 @@ Root document: `assets/samples/window_shell.rml` with `data-model="window"`.
 | `close_layer(id)` | Close overlay layer |
 | `dismiss_banner()` | Hide banner |
 | `dialog_ok()` / `dialog_cancel()` | Dialog buttons |
-| `titlebar_minimize()` / `titlebar_toggle_maximize()` / `titlebar_close()` | Desktop custom title bar window controls (macOS traffic lights or Win/Linux icon strip) |
+| `titlebar_minimize()` / `titlebar_toggle_maximize()` / `titlebar_close()` | Desktop custom title bar window controls (macOS traffic lights or Win/Linux icon strip). On Windows / Linux the close button first shows a notice that PP keeps running in the background (`ShellHost::TitlebarClose`; "Don't show this again" is `MachinePreferences::close_notice_dismissed`, reset in Settings → Help); Ctrl+Q and Settings → Help → Quit PP quit through `DesktopWindowChrome::Quit` |
 
 Desktop expanded status bar binds `statusbar_visible`, cluster fields (`statusbar_brief_*`, `statusbar_direct_*`, `statusbar_help_visible`, `statusbar_inbound_*`, `statusbar_label*`), and `statusbar_activity` (no click callbacks — display-only). Product work: [network-status-chrome](../../projects/network-status-chrome/).
 

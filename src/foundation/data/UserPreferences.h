@@ -40,6 +40,11 @@ struct MachinePreferences {
    */
   bool show_tester_options = false;
   /**
+   * Windows / Linux: the notice that the title-bar close button only minimizes was shown once and "Don't show this
+   * again" ticked (Settings → Help brings it back). Optional on disk (absent = false); the schema version stays.
+   */
+  bool close_notice_dismissed = false;
+  /**
    * The Chats page's "new version" card (DEV/PLAN-release1-update-and-support.md A1): which latest_client_version the
    * count belongs to, how often "Later" was tapped on it, and when last. Device-wide (an update has nothing to do
    * with the account), optional on disk (absent = never tapped); the schema version stays, an older build ignores them.

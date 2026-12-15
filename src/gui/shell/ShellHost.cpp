@@ -5360,8 +5360,31 @@ void ShellHost::TitlebarToggleMaximize() {
   statusbar_.Dirty();
 }
 
+void ShellHost::BindCloseNotice(std::function<bool()> dismissed, std::function<void()> dismiss) {
+  close_notice_dismissed_ = std::move(dismissed);
+  dismiss_close_notice_ = std::move(dismiss);
+}
+
 void ShellHost::TitlebarClose() {
-  DesktopWindowChrome::Close();
+  const bool dismissed = close_notice_dismissed_ && close_notice_dismissed_();
+  if (state_.dialog.active || !DesktopWindowChrome::CloseNoticeDue(dismissed)) { // never over another dialog
+    DesktopWindowChrome::Close();
+    return;
+  }
+  // A cancelled dialog reports the box unticked, so only "Minimize" with the box ticked stops the notice.
+  ShellFeedback::ShowConfirmWithCheckbox(
+      state_, Tr("window.close_notice.title"), Tr("window.close_notice.message"), Tr("window.close_notice.dont_show"),
+      false,
+      [this](const bool confirmed, const bool dont_show_again) {
+        if (!confirmed) {
+          return;
+        }
+        if (dont_show_again && dismiss_close_notice_) {
+          dismiss_close_notice_();
+        }
+        DesktopWindowChrome::Close();
+      },
+      Tr("window.close_notice.minimize"));
 }
 
 } // namespace pbr

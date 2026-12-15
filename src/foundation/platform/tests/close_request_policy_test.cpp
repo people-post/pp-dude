@@ -48,5 +48,26 @@ TEST(CloseRequestPolicyTest, PhonesAlwaysQuit) {
   }
 }
 
+TEST(CloseRequestPolicyTest, NoticeShownOnlyWhereTheTitlebarButtonMinimizesAndNotYetDismissed) {
+  constexpr bool kShow = false;
+  constexpr bool kDismissed = true;
+  for (const bool call : {kNoCall, kCall}) {
+    EXPECT_TRUE(ShouldShowCloseNotice(kDesktop, kNotMac, CloseSource::TitlebarButton, call, kShow));
+    EXPECT_FALSE(ShouldShowCloseNotice(kDesktop, kNotMac, CloseSource::TitlebarButton, call, kDismissed));
+    // Alt+F4 and a quit command quit: nothing is running on afterwards to explain.
+    EXPECT_FALSE(ShouldShowCloseNotice(kDesktop, kNotMac, CloseSource::SystemCloseRequest, call, kShow));
+    EXPECT_FALSE(ShouldShowCloseNotice(kDesktop, kNotMac, CloseSource::QuitCommand, call, kShow));
+    // macOS: hides to the Dock (or minimizes during a call), as before; no notice.
+    EXPECT_FALSE(ShouldShowCloseNotice(kDesktop, kMac, CloseSource::TitlebarButton, call, kShow));
+    EXPECT_FALSE(ShouldShowCloseNotice(kMobile, kNotMac, CloseSource::TitlebarButton, call, kShow));
+  }
+}
+
+TEST(CloseRequestPolicyTest, NoticeSettingAppliesToWindowsAndLinuxDesktopOnly) {
+  EXPECT_TRUE(CloseNoticeApplies(kDesktop, kNotMac));
+  EXPECT_FALSE(CloseNoticeApplies(kDesktop, kMac));
+  EXPECT_FALSE(CloseNoticeApplies(kMobile, kNotMac));
+}
+
 } // namespace
 } // namespace pbr

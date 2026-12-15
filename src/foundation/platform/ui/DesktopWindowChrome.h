@@ -53,6 +53,10 @@ public:
    * Linux). Hiding and minimizing keep the app running, ringing and receiving. UI thread.
    */
   static void HandleCloseRequest(CloseSource source);
+  /** True when the title bar's close button would only minimize and the notice is not dismissed. UI thread. */
+  static bool CloseNoticeDue(bool notice_dismissed);
+  /** Ends the app through the normal shutdown path (HandleCloseRequest(CloseSource::QuitCommand)). UI thread. */
+  static void Quit();
   /**
    * Show the window if it was hidden by a close request (macOS); a no-op otherwise. A ring calls it. It shows without
    * raising or activating the app: the keyboard stays where the user is typing. UI thread.

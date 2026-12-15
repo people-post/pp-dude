@@ -36,6 +36,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <chrono>
+#include <cstring>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -80,6 +81,7 @@
 #include "lib/ui/ViewCatalog.h"
 #include "gui/chat/ChatController.h"
 #include "feature/product/MessagingTools.h"
+#include "feature/settings/AboutSettingsSection.h"
 #include "feature/settings/SettingsTools.h"
 #include "foundation/platform/PlatformOpenUrl.h"
 #include "feature/settings/SupportThread.h"
@@ -238,6 +240,24 @@ constexpr std::chrono::milliseconds kQuitMediaDevicesBudget{1000};
 constexpr std::chrono::milliseconds kProfileResetQuiesceBudget{10000};
 
 InputCoordinator* g_input_coordinator = nullptr;
+
+/** Ctrl+Q quits on Windows and Linux (macOS has Cmd+Q from the app menu). */
+void RegisterQuitShortcut(InputCoordinator& input) {
+  if (!CloseNoticeApplies(Platform::IsDesktop(), std::strcmp(Platform::OsName(), "macos") == 0)) {
+    return;
+  }
+  KeyBinding binding;
+  binding.key = ui::Input::KI_Q;
+  binding.required_modifiers = ui::Input::KM_CTRL;
+  binding.forbidden_modifiers = ui::Input::KM_SHIFT | ui::Input::KM_ALT | ui::Input::KM_META;
+  binding.action = []() {
+    DesktopWindowChrome::Quit();
+    return false; // taken: the key does not go on
+  };
+  binding.priority = 90;
+  binding.skip_repeat = true;
+  input.Register(std::move(binding));
+}
 
 int64_t MsSinceStartup() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - StartupEpoch())
@@ -600,6 +620,7 @@ Application::Application() {
   account_gate_ = std::make_unique<AccountGate>();
   AccountGate::Install(account_gate_.get());
   default_pin_marker_ = std::make_unique<DefaultPinMarker>();
+  RegisterQuitShortcut(*input_);
   g_input_coordinator = input_.get();
 }
 
@@ -3462,6 +3483,12 @@ void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& 
     }
   });
 
+  shell_->BindCloseNotice([this]() { return store_.Snapshot().machine_prefs.close_notice_dismissed; },
+                          [this]() {
+                            if (auto saved = SaveCloseNoticeDismissed(store_, true); !saved) {
+                              log().warning << "close notice choice not saved: " << saved.error().message;
+                            }
+                          });
   shell_->SetSafeAreaInsetsFromPrefs(bootstrap.machine_prefs.safe_area.top, bootstrap.machine_prefs.safe_area.bottom);
   shell_->RefreshSafeAreaInsets(context);
   RefreshWindowTitle(); // plain PP until an account with a name is open

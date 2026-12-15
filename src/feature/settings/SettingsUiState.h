@@ -39,6 +39,8 @@ struct SettingsUiState {
   std::string show_advanced_settings = "off";
   /** UI switch value: "on" or "off" (Me → Help, five taps on the version). Shows the Test options page and the Staging / Dev services. */
   std::string show_tester_options = "off";
+  /** UI switch value: "on" = the close button explains that it only minimizes (Windows / Linux; Me → Help). */
+  std::string close_notice = "on";
   std::string llm_preset = "brief";
   std::string llm_base_url;
   std::string llm_model;

@@ -25,6 +25,28 @@
             </span>
           </div>
         </div>
+        <div class="group-card" data-if="close_notice_available">
+          <div class="settings-toggle-row row group-row">
+            <span class="group-row-body">
+              <span class="group-row-label">
+                <span class="group-row-text">{{i18n:settings.help.close_notice}}</span>
+                <span class="group-row-sub">{{i18n:settings.help.close_notice.hint}}</span>
+              </span>
+              <button class="settings-switch" type="button"
+                      data-class-settings-switch--on="close_notice == 'on'"
+                      data-event-click="toggle_close_notice()">
+                <div class="settings-switch-knob"></div>
+              </button>
+            </span>
+          </div>
+        </div>
+        <div class="group-card" data-if="can_quit">
+          <button class="group-row" type="button" data-event-click="quit_app()">
+            <span class="group-row-body">
+              <span class="group-row-label"><span class="group-row-text">{{i18n:settings.help.quit}}</span></span>
+            </span>
+          </button>
+        </div>
         <div class="group-card">
           <button class="group-row" type="button" data-event-click="open_terms()">
             <span class="group-row-body">
