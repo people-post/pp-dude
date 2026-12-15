@@ -59,9 +59,7 @@ void SDLCALL RunCallback(void* userdata, SDL_TrayEntry* /*entry*/) {
 class SdlTrayBackend final : public ITrayBackend {
 public:
   explicit SdlTrayBackend(std::string icon_asset) : icon_asset_(std::move(icon_asset)) {}
-  ~SdlTrayBackend() override {
-    Destroy();
-  }
+  ~SdlTrayBackend() override { Destroy(); }
 
   bool Create(const TrayMenuSpec& spec) override {
     Destroy();

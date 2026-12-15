@@ -38,9 +38,7 @@ public:
   /** Creates the tray; true when it exists afterwards. A second call with a tray in place does nothing. */
   bool Start(const TrayMenuSpec& spec);
   void Stop();
-  bool Available() const {
-    return available_;
-  }
+  bool Available() const { return available_; }
 
 private:
   std::unique_ptr<ITrayBackend> backend_;

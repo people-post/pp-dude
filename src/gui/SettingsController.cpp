@@ -968,8 +968,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
                            }));
     ctor.BindEventCallback("tap_version", DataEvent<>([this]() { OnTapVersion(); }));
     ctor.BindEventCallback("toggle_advanced_settings", DataEvent<>([this]() { ToggleShowAdvancedSettings(); }));
-    ctor.BindEventCallback("on_choose_close_action",
-                           DataEventAt([this](ui::Event& ev) { OnChooseCloseAction(ev); }));
+    ctor.BindEventCallback("on_choose_close_action", DataEventAt([this](ui::Event& ev) { OnChooseCloseAction(ev); }));
     ctor.BindEventCallback("quit_app", DataEvent<>([this]() {
                              if (CanQuit()) {
                                QuitApp();

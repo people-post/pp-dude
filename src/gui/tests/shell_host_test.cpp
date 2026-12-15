@@ -347,7 +347,8 @@ TEST(ShellHostTest, ThreeButtonDialogRoutesEachChoiceAndCancelDoesNothing) {
   const auto show = [&]() {
     pbr::ShellFeedback::ShowConfirmWithCheckbox(
         state, "Title", "Message", "Remember", false, [&confirmed](bool ok, bool) { confirmed += ok ? 1 : 0; }, "Keep",
-        "Quit", [&](bool remember) {
+        "Quit",
+        [&](bool remember) {
           ++alt;
           alt_remember = remember;
         });
