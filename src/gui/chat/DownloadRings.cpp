@@ -62,7 +62,7 @@ int DrawCards(ui::Element* root, const std::string& key, const DownloadRings::Ca
   for (ui::Element* card : cards) {
     const std::string message_id = card->GetAttribute<ui::String>("dl-msg", "");
     const bool in_disc = card->GetAttribute<ui::String>("dl-disc", "0") == "1";
-    const std::string rml = DownloadStateInnerRml(message_id, face.state, key, face.percent, in_disc);
+    const std::string rml = DownloadStateInnerRml(message_id, face.state, key, face.percent, in_disc, face.note_key);
     std::string now;
     card->GetInnerRML(now);
     if (now != rml) {
@@ -128,6 +128,9 @@ void DownloadRings::RedrawCards(ui::Element* root,
   for (const auto& [key, message_id] : cards) {
     if (const auto face = state_of(message_id); face && ShownByANotReadyCard(face->state) && !UnquotableKey(key)) {
       (void)DrawCards(root, key, *face);
+      if (!face->note_key.empty()) {
+        touched_cards_[key] = message_id; // a full sync rebuilds the row with the generic line: drawn again each time
+      }
     }
   }
 }

@@ -832,7 +832,8 @@ std::string DownloadRingRml(const std::string& message_id, const std::string& ke
 } // namespace
 
 std::string DownloadStateInnerRml(const std::string& message_id, const AttachmentDownloadState state,
-                                  const std::string& key, const int percent, const bool percent_in_disc) {
+                                  const std::string& key, const int percent, const bool percent_in_disc,
+                                  const std::string& failed_note_key) {
   if (state == AttachmentDownloadState::Downloading) {
     return DownloadRingRml(message_id, key, percent, percent_in_disc);
   }
@@ -840,7 +841,8 @@ std::string DownloadStateInnerRml(const std::string& message_id, const Attachmen
     return "<button class=\"chat-suggestion\" type=\"button\" data-event-click=\"download_attachment('" +
            JsArgInAttribute(message_id) + "')\">" + Tr("chat.attachment.download") + "</button>";
   }
-  return "<p class=\"text muted\">" + Tr("chat.attachment.download_failed") +
+  return "<p class=\"text muted\">" +
+         Tr(failed_note_key.empty() ? "chat.attachment.download_failed" : failed_note_key) +
          "</p><button class=\"chat-suggestion\" type=\"button\" data-event-click=\"retry_attachment('" +
          JsArgInAttribute(message_id) + "')\">" + Tr("chat.attachment.retry") + "</button>";
 }

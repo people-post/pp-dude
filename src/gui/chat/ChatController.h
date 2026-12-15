@@ -1164,6 +1164,8 @@ private:
   PreviewRedrawBatcher preview_batcher_;
   /** The download rings of the open chat: progress redraws them in place; after a full sync the drawn ones are redrawn. */
   DownloadRings download_rings_;
+  /** Messages whose Retry was tapped in this run and that are not ready yet: their failed card says why. */
+  std::unordered_set<std::string> retried_downloads_;
   std::unordered_set<std::string> previews_failed_;
   void OnChatPreviewDone(const std::string& thread_id, const std::vector<uint8_t>& content_hash, bool made);
   void RedrawPreviews();
