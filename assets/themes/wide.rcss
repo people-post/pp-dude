@@ -704,6 +704,12 @@
   padding: 16dp 24dp 12dp 24dp;
 }
 
+/* The wrap is its own stacking context, so the message bar (6) and reaction pills stay under the header (3), the call
+   slot, call bar and banners (1) and the composer strip (2). */
+.shell-body--wide .chat-messages-wrap {
+  z-index: 0;
+}
+
 /* The transcript runs up under the 64dp header strip (its top padding keeps the first bubble clear at rest) and down
    under the composer strip: the end spacer (.composer-clear) follows the strip's height (ChatController::
    KeepClearOfComposer), since the engine leaves a scroller's own bottom padding out of its scroll height. */
