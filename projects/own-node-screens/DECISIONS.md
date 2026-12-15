@@ -42,3 +42,15 @@ reachable is not enough.
 
 **Why:** the loop's point is that the talk goes through the node; a sign that only says the node is up would claim
 what it cannot know (with delivery to the first relay, a message can go through the https relay alone).
+
+## ON005 — Add, list and the message sign first; the invite flow is asked first
+
+**Status:** Proposed (2026-12-15)
+
+The first build is adding a node (by link or scan), the node list with its state, and "Via your node" on messages. The
+invite and the join are not built on My relays yet: whether the owner invites from settings or from the friend's chat,
+and where the friend sees the invite, is a flow choice for the app's design ([design § 6](DESIGN.md#6-open-the-invite-flow)). It is
+answered before either is built. Calls through the node wait for the first loop's scope.
+
+**Why:** building the invite in settings and then moving it into the chat would build it twice. Adding a node and its
+list belong on My relays whatever the invite does.
