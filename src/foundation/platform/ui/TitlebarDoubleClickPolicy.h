@@ -33,7 +33,8 @@ public:
   bool Press(uint32_t now_ms, float x, float y) {
     const float dx = x - last_x_;
     const float dy = y - last_y_;
-    const bool is_double = has_last_ && (now_ms - last_ms_) <= kIntervalMs && dx * dx + dy * dy <= kRadiusPx * kRadiusPx;
+    const bool is_double =
+        has_last_ && (now_ms - last_ms_) <= kIntervalMs && dx * dx + dy * dy <= kRadiusPx * kRadiusPx;
     has_last_ = !is_double;
     last_ms_ = now_ms;
     last_x_ = x;
