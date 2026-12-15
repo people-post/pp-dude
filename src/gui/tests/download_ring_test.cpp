@@ -445,6 +445,31 @@ TEST_F(DownloadRingDomTest, AFailedCardShowsRetryAndATapOnRetryShowsTheRing) {
   EXPECT_TRUE(retry.empty());
 }
 
+TEST_F(DownloadRingDomTest, ARetryThatEndsFailedShowsItsReasonInPlaceOfTheGenericLineAndKeepsShowingItAfterASync) {
+  Show({Render(Att("m1", "photo.jpg", "image/jpeg", 50000), State::Failed, -1, "t|aa")}, false);
+  DownloadRings rings;
+  const auto noted = []() -> std::optional<Face> {
+    return Face{State::Failed, -1, "chat.attachment.retry_sender_direct"};
+  };
+  EXPECT_EQ(rings.ShowTapped(document, "m1", noted), 1) << "the Failed card changes though its state does not";
+  std::string inner;
+  ui::ElementList cards;
+  document->QuerySelectorAll(cards, "[dl-card=\"t|aa\"]");
+  ASSERT_EQ(cards.size(), 1u);
+  cards[0]->GetInnerRML(inner);
+  EXPECT_TRUE(Has(inner, Tr("chat.attachment.retry_sender_direct")));
+  EXPECT_FALSE(Has(inner, Tr("chat.attachment.download_failed")));
+  EXPECT_TRUE(Has(inner, "retry_attachment('m1')")) << "Retry stays";
+  // A full sync rebuilds the generic line: the note is drawn again, and again after the next sync.
+  for (int sync = 0; sync < 2; ++sync) {
+    rings.FullSyncDone();
+    ASSERT_TRUE(rings.RedrawDue()) << sync;
+    rings.RedrawCards(document, [&](const std::string&) { return noted(); });
+    cards[0]->GetInnerRML(inner);
+    EXPECT_TRUE(Has(inner, Tr("chat.attachment.retry_sender_direct"))) << sync;
+  }
+}
+
 TEST_F(DownloadRingDomTest, EveryCardOfTheSameFileChangesAndOtherFilesDoNot) {
   Show({Card("m1", "t|aa", 10), Card("m2", "t|bb", 20), Card("m3", "t|aa", 10)}, false);
   DownloadRings rings;

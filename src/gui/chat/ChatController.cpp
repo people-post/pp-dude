@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include "feature/presenters/AiPictureSend.h"
+#include "feature/presenters/AttachmentRetryNote.h"
 #include "feature/presenters/QuickReactions.h"
 #include "feature/presenters/StrangerChat.h"
 #include "gui/chat/ChatController.h"
@@ -5670,6 +5671,8 @@ void ChatController::RetryAttachmentDownload(const std::string& message_id) {
   if (!messaging_ready_ || !facade_ || message_id.empty()) {
     return;
   }
+  retried_downloads_.insert(message_id);
+  log().info << "attachment retry: tapped";
   facade_->RetryAttachmentDownload(ActiveThreadId(), message_id);
   ShowDownloadCard(message_id);
 }
@@ -5700,7 +5703,24 @@ std::optional<DownloadRings::CardState> ChatController::DownloadCardState(const 
     return std::nullopt;
   }
   const TranscriptAttachmentView view = facts.attachment(**message);
-  return DownloadRings::CardState{view.state, view.download_percent};
+  DownloadRings::CardState card{view.state, view.download_percent};
+  if (view.state == AttachmentDownloadState::Ready) {
+    retried_downloads_.erase(message_id);
+  } else if (retried_downloads_.count(message_id) != 0) {
+    // After a Retry a failed card says why, so it never looks as it did before the tap.
+    RetryFacts retry;
+    retry.retried = true;
+    retry.failed = view.state == AttachmentDownloadState::Failed;
+    retry.device_offline = facade_->DeviceOffline();
+    const auto fields = ChatPayloadCodec::DecodeAttachmentJson((*message)->payload_json);
+    retry.has_server_copy = !fields || !fields->url.empty(); // undecodable: no claim about the sender
+    const RetryNote note = DecideRetryNote(retry);
+    if (const char* key = RetryNoteKey(note)) {
+      card.note_key = key;
+      log().info << "attachment retry: not downloaded, reason=" << RetryNoteWord(note);
+    }
+  }
+  return card;
 }
 
 void ChatController::ShowDownloadCard(const std::string& message_id) {

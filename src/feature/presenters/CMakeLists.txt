@@ -8,6 +8,7 @@ pp_browser_add_feature_library(pp_feature_presenters
     AttachIntake.cpp
     AttachmentExit.cpp
     AttachmentPicks.cpp
+    AttachmentRetryNote.cpp
     AvatarCropFrame.cpp
     CallBackOffer.cpp
     CallCardLine.cpp

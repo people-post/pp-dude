@@ -71,7 +71,7 @@ std::string PictureBubbleClipRml(const std::string& message_id, const std::strin
 std::string DownloadStateRml(const std::string& message_id, AttachmentDownloadState state, const std::string& key,
                              int percent, bool percent_in_disc);
 std::string DownloadStateInnerRml(const std::string& message_id, AttachmentDownloadState state, const std::string& key,
-                                  int percent, bool percent_in_disc);
+                                  int percent, bool percent_in_disc, const std::string& failed_note_key = {});
 /** Puts `clip_rml` in place of the picture clip of `message_id` in a row's RML; false when the row has none. */
 bool ReplacePictureClip(std::string& rml, const std::string& message_id, const std::string& clip_rml);
 /** The row shows the placeholder of the picture with these bytes (hex). */
