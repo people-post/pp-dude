@@ -22,7 +22,7 @@
 #include "messaging/hub/ConversationsFacade.h"
 #include "view/shell/ShellSetupPorts.h"
 #include "view/chat/ChatDataModel.h"
-#include "gui/chat/AiImageAttach.h"
+#include "present/chat/AiImageAttach.h"
 #include "present/chat/ApprovalCard.h"
 #include "present/chat/ChatAnswer.h"
 #include "present/SessionListText.h"

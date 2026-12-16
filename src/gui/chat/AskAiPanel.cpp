@@ -4,7 +4,7 @@
 
 #include "i18n/ScriptLanguageDetector.h"
 #include "gui/chat/AgentTurnController.h"
-#include "gui/chat/AiImageAttach.h"
+#include "present/chat/AiImageAttach.h"
 #include "present/chat/ChatAnswer.h"
 #include "view/shell/DataModelHost.h"
 #include "view/ChatFormHelper.h"

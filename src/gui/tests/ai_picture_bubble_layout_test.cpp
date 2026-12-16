@@ -4,7 +4,7 @@
 // the same event a chat picture uses, a right click does not.
 #include "config/SessionStore.h"
 #include "gui/chat/AgentTurnController.h"
-#include "gui/chat/AiImageAttach.h"
+#include "present/chat/AiImageAttach.h"
 #include "view/shell/DataModelHost.h"
 
 #include <ui/core/Core.h>

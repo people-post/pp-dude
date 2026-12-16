@@ -2,7 +2,7 @@
 #include "present/ChatPresenter.h"
 #include "view/ViewSystem.h"
 
-#include "gui/chat/AiImageAttach.h"
+#include "present/chat/AiImageAttach.h"
 #include "view/chat/ChatDataModel.h"
 #include "present/chat/PeerLinkText.h"
 #include "core/crypto/CryptoTypes.h"
