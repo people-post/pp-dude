@@ -113,8 +113,11 @@ So each node gets its own operator key:
   label without a PeerId, never used by a released app, is retired.
 - The PeerId is the one the node had when it was claimed, kept with the relay (a later certificate may certify another
   transport key for the same relay id). The app offers no such change, so today it is the link's `peer_id`.
-- A restore needs only the phrase and the node's link, which the account card's relay entries, the restored data and
-  the node's status page all carry. The derived key checks itself: its operator set's hash must be the relay id.
+- A restore needs the phrase and the node's PeerId. The node relays themselves are not restored: they live in the
+  profile's `our_node_relays.json`, and the account locker keeps only the https relays (pp-cpp-comms
+  `RelayAccess::LockerRelays` / `Restore`). The PeerId comes from the account card's `amp_relays` entry when it has
+  hints (each ends in `/p2p/<peer_id>`), else from the link the node's status page shows, added again. The derived key
+  checks itself: its operator set's hash must be a relay id in the card's `owned_relays`.
 - No counter: an index would have to be remembered or guessed, and a reused one would found a relay id that friends'
   apps already hold with another certificate.
 - An account without a seed keeps a random key per node, sealed as ON008 says, with no backup.
