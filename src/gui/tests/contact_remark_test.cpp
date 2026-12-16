@@ -1,7 +1,7 @@
 // The contact detail's remark field: wording, saving into the local annotation and its mirror, and the cap.
 #include "core/types/ContactLimits.h"
 #include "i18n/LocalizationService.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 #include "core/people/ContactTypes.h"
 
 #include <gtest/gtest.h>

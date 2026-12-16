@@ -15,7 +15,7 @@
 #include "present/PinPromptPorts.h"
 #include "present/settings/SettingsController.h"
 #include "view/UserFeedback.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 #include "present/contacts/PeoplePickerController.h"
 #include "present/onboarding/OnboardingController.h"
 #include "view/shell/DataModelHost.h"

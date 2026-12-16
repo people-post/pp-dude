@@ -4,7 +4,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
 #include "view/chat/AttachCardMenu.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 #include "view/PeoplePickerLogic.h"
 
 #include <gtest/gtest.h>

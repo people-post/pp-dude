@@ -2,7 +2,7 @@
 // back (the page closes, a tab or notification clears it, the app leaves the foreground).
 #include "present/QrBrightness.h"
 #include "view/QrDisplay.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 
 #include "i18n/LocalizationService.h"
 

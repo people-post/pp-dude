@@ -161,7 +161,7 @@
 #include "core/net/BackendGuestLlmClient.h"
 #include "core/product/DeploymentProfile.h"
 #include "view/ContextMenuHost.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
 
 #include <ui/base/SystemInterface.h>

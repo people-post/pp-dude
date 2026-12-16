@@ -123,7 +123,7 @@
 #include "app/ChatShellBridge.h"
 #include "app/ContactsShellBridge.h"
 #include "app/PeoplePickerShellBridge.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 #include "present/avatar/AvatarCropController.h"
 #include "view/avatar/AvatarViewController.h"
 #include "view/QrFullController.h"

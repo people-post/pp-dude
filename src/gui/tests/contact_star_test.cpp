@@ -1,6 +1,6 @@
 // The contact star ("常用联系人", Kenneth 2026-11-04): the contact page's star button stars and unstars the person; the
 // choice is kept in this profile's preferences.json only and puts them first among the frequent contacts.
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 
 #include "config/Config.h"
 #include "config/SessionStore.h"

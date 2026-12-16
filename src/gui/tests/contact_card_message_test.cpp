@@ -2,7 +2,7 @@
 // pages under it (Add contact, New chat) go, or the chat opens underneath and the button looks dead.
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 
 #include <gtest/gtest.h>
 

@@ -30,7 +30,6 @@ pp_browser_add_feature_library(pp_gui
     chat/VoicePlayback.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp
-    contacts/ContactsController.cpp
     shell/DeferredStartup.cpp
     shell/MascotPackCache.cpp
     shell/MascotPackFile.cpp

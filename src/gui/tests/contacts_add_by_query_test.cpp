@@ -3,7 +3,7 @@
 // Instance() to a controller that no longer existed.
 #include "common/runtime/AppRuntime.h"
 #include "view/UserFeedback.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 #include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>

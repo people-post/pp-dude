@@ -1,7 +1,7 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 #include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 
@@ -69,10 +69,9 @@
 #include <utility>
 #include <cctype>
 #include <sstream>
-#include "common/PbrCompat.h"
-#include "common/MeshAlias.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -3051,4 +3050,4 @@ void ContactsController::OnMyQrDismissed() {
   QrBrightness().Want(QrBrightnessHold::kMyQr, false);
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

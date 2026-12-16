@@ -29,7 +29,7 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 namespace pp::dude::config {
 class SessionStore;
@@ -39,7 +39,7 @@ namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The pill after the remark auto-saved (Kenneth 2026-11-04: "保存成功……保存不成功，都给他个提示"): once per edit, not
@@ -542,4 +542,4 @@ std::vector<Contact> BlockedContactsByName(const std::vector<Contact>& contacts)
 /** The Groups page's rows from the store's entries: by name as the Contacts list sorts, "N members" under each. */
 std::vector<ContactsController::GroupListRow> GroupListRowsByName(std::vector<GroupListEntry> entries);
 
-} // namespace pbr
+} // namespace pp::dude::present
