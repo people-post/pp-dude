@@ -56,6 +56,12 @@ changes version in the same pull request as its section and its entry in
 [`third_party/UPSTREAM.json`](../../third_party/UPSTREAM.json); the shared check (pp-cpp-common's
 `check_third_party_notices.py`) keeps the two in step.
 
+The configure joins this file and every pin's (pp-specs is left out: only tests use it) into
+`<build>/generated-assets/licenses/THIRD_PARTY_NOTICES.md` ([`cmake/ThirdPartyNotices.cmake`](../../cmake/ThirdPartyNotices.cmake)),
+each part headed by its repository and tag. Every package carries it under `assets/licenses/`, and Help → Open-source
+licences shows it. A pin without the file fails the configure; until every pin has one, configure with
+`-DPP_THIRD_PARTY_NOTICES_REQUIRED=OFF` to get a warning and a note in the file instead (the option goes away then).
+
 If base `third_party/` trees are missing, run `./scripts/vendor/vendor_import.sh` from the repo root.
 
 Chat/CJK fonts (**Noto Sans CJK Regular OTC** `NotoSansCJK-Regular.ttc` — shared JP/KR/SC/TC/HK faces — + **Noto Color Emoji** CBDT, with monochrome Noto Emoji as secondary fallback) ship under `assets/fonts/`. The OTC is loaded once into memory and registered with per-region `face_index` values. FreeType is built with libpng so CBDT color bitmaps load. Simplified Chinese is one fallback family in three weights on every platform — the OTC's SC face (400) plus `NotoSansSC-Medium.otf` (500) and `NotoSansSC-Bold.otf` (700) — so Chinese in medium / bold text gets a heavier face (the engine picks the fallback face nearest to the text's weight). **Inter** (`Inter-{Regular,Medium,SemiBold,Bold}.ttf`, rsms/inter v4.1) is registered as family `Inter`; the default family is still `LatoLatin`. To refresh fonts:
