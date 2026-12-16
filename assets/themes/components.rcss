@@ -4375,10 +4375,22 @@ select selectbox option {
 .shell-layer-compact .sidebar-sessions,
 .shell-layer-compact .contacts-list-view,
 .shell-layer-compact .settings-list-view {
-  overflow-y: auto;
   padding-top: 44dp;
   padding-bottom: 0;
   box-sizing: border-box;
+}
+
+/* A root page (Home, Chats, Contacts, Me: the `root-scroll` scroller) follows a vertical drag and springs back even
+   when everything fits. `scroll` keeps the engine's touch scrolling and rubber band on with nothing to scroll; `contain`
+   lets a touch on a page that fits pick it as its scroller. A wheel or a mouse cannot move a page that fits. The
+   scrollbar is never drawn (the page scrolls by touch), so it takes no width either. */
+.shell-layer-compact .root-scroll {
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+}
+
+.shell-layer-compact .root-scroll scrollbarvertical {
+  width: 0dp;
 }
 
 .tab-bar-clear {
@@ -16139,12 +16151,6 @@ textarea:composing ~ .prompt-composer-label,
   min-height: 52dp;
 }
 
-/* The engine keeps 16dp for an (undrawn) scrollbar once the page overflows; Me scrolls by touch, so the cards keep
-   their 16dp margins on both sides. */
-.shell-layer-compact .settings-list-view scrollbarvertical {
-  width: 0dp;
-}
-
 /* The profile card and the version line of the home. */
 .shell-layer-compact .me-home .me-card-row {
   min-height: 88dp;
@@ -16334,7 +16340,6 @@ textarea:composing ~ .prompt-composer-label,
   display: block;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   padding: 44dp 0 16dp 0;
   box-sizing: border-box;
 }
@@ -16348,12 +16353,6 @@ textarea:composing ~ .prompt-composer-label,
 
 .shell-layer-compact .home-scroll .large-title {
   padding: 0 16dp;
-}
-
-/* The engine keeps 16dp for an (undrawn) scrollbar once the widgets overflow; Home scrolls by touch, so the cards
-   keep their 16dp margins on both sides. */
-.shell-layer-compact .home-scroll scrollbarvertical {
-  width: 0dp;
 }
 
 /* The widgets, iPhone style (mockup 10-home-widgets): 20dp corners, 12dp apart; a wide card takes a row, two small

@@ -543,8 +543,9 @@ TEST_F(ScrollbarWideTest, PhoneChatListScrollbarTakesNoPointerInput) {
   ExpectInertStrip(First("sidebar-sessions"));
 }
 
+// A phone root page (Me here) zeroes its scrollbar through `root-scroll`, the class its view carries.
 TEST_F(ScrollbarWideTest, PhoneZeroedPageScrollbarTakesNoPointerInput) {
-  LoadCompactList("settings-list-view", 360, 40);
+  LoadCompactList("settings-list-view root-scroll", 360, 40);
   ExpectInertStrip(First("settings-list-view"));
 }
 
