@@ -46,6 +46,7 @@ One-line intent only. **Phase detail → each folder’s CURRENT_STATE.md.**
 | Project | Intent |
 |---------|--------|
 | [ai-centric-interface](ai-centric-interface/) | Intent taxonomy, agency, planner/tools |
+| [own-node-screens](own-node-screens/) | A person's own node: add it by link or QR, invite a friend and join, "via your node" on messages (first loop fl1) |
 | [qr-scanning](qr-scanning/) | In-app friend QR scanning and reusable scan entry |
 | [chat-storage-and-memory](chat-storage-and-memory/) | SQLite threads, relay/history, memory/compaction |
 | [multi-relay](multi-relay/) | Users on several relays: inboxes by Account ID, the relay list in the account card, cross-relay delivery |
