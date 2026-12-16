@@ -707,6 +707,8 @@ jobs:
           install -D -s build/src/app/pp-dude "$dest/bin/pp-dude"
           mkdir -p "$dest/share/pp-dude"
           cp -r assets "$dest/share/pp-dude/assets"
+          # The licences file the configure joined (cmake/ThirdPartyNotices.cmake), as the install rules place it.
+          cp -r build/generated-assets/. "$dest/share/pp-dude/assets/"
           tar -C stage -czf "pp-dude-linux-x86_64-${GITHUB_SHA::8}.tar.gz" pp-dude-linux-x86_64
 
       # An artifact name takes no '/': release/app-1.1 → release-app-1.1.
