@@ -164,8 +164,7 @@ TEST(NewsReaderWiringTest, TryAgainReadsTheSameItemThroughTheTapDecision) {
   EXPECT_NE(apply.find("news_failed_since_ = std::chrono::steady_clock::now();"), std::string::npos);
   EXPECT_NE(apply.find("\"news_reader_can_retry\""), std::string::npos);
   const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/" + kController);
-  EXPECT_NE(source.find("BindEventCallback(\"news_reader_retry\", DataEvent([this] { RetryNewsItem(); }))"),
-            std::string::npos);
+  EXPECT_NE(source.find("a.news_reader_retry = [this] { RetryNewsItem(); };"), std::string::npos);
 }
 
 TEST(NewsReaderWiringTest, TheDigestHasNothingToTap) {

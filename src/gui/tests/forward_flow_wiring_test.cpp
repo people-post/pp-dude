@@ -108,8 +108,8 @@ TEST(ForwardFlowWiringTest, TheRowsGetTheirFlagsFromThePresenterAndTheEventsGoTo
   EXPECT_NE(decorate.find("row.forward_ok = choosing && !IsPendingUploadRowId(id) && row.forwardable"),
             std::string::npos);
   EXPECT_NE(decorate.find("row.forward_ticked = choosing && forward_flow_->Ticked(id)"), std::string::npos);
-  for (const char* event : {"\"forward_tap\"", "\"forward_cancel\"", "\"forward_next\""}) {
-    EXPECT_NE(Controller().find(std::string("ctor.BindEventCallback(") + event), std::string::npos) << event;
+  for (const char* event : {"forward_tap", "forward_cancel", "forward_next"}) {
+    EXPECT_NE(Controller().find(std::string("a.") + event + " = "), std::string::npos) << event;
   }
   EXPECT_NE(Controller().find("forward_flow_->Tap(message_id)"), std::string::npos);
   EXPECT_NE(Controller().find("forward_flow_->Cancel()"), std::string::npos);

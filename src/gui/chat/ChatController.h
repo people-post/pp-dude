@@ -43,7 +43,9 @@
 #include "present/chat/ForwardFlow.h"
 #include "view/chat/ForwardProgressController.h"
 #include "present/chat/ChatPeerSheet.h"
+#include "view/chat/ChatActions.h"
 #include "view/chat/ChatScreenState.h"
+#include "view/chat/HomeEditDrag.h"
 #include "present/chat/ChatThreadChrome.h"
 #include "present/chat/GroupInfoSheet.h"
 #include "present/chat/GroupJoinPrompt.h"
@@ -370,7 +372,10 @@ private:
   };
 
   /** Events both data models ("chat" and "shell") bind: the agent's widgets, chat actions, "new message". */
-  void BindSharedEvents(ui::DataModelConstructor& ctor);
+  /** What the chat page, the shell's chat parts and the AI answers' blocks let the user do (view/chat/ChatActions.h). */
+  ChatAnswerActions MakeChatAnswerActions();
+  ChatActions MakeChatActions();
+  ChatShellActions MakeChatShellActions();
   /** Send / Enter in the composer: sends the draft (SendDraft), and the hand feels it once the draft has gone. */
   void OnSendMessage();
   void SendDraft();
@@ -429,7 +434,9 @@ private:
    * of the row nearest the finger (the list redraws in that order); let go, the order is saved.
    */
   void OnHomeEditDragStart(const std::string& id);
-  void OnHomeEditDrag(ui::Event& event);
+  /** The held widget's slot on Edit Home (none: no drag), and its move to `slot`. */
+  std::optional<size_t> HomeEditHeldSlot() const;
+  void OnHomeEditMove(size_t slot);
   void OnHomeEditDragEnd();
   /** Edit Home's rows from `layout` (the drag's working order while a handle is held). */
   void ApplyHomeEditRows(const HomeWidgetLayout& layout);
@@ -437,7 +444,7 @@ private:
   void OnToggleArchivedAi();
   void OnSessionsSearchChanged();
   /** The AI drawer's search: typing filters live; Return or the magnifier also puts the keyboard away. */
-  void OnAiSessionsSearch(ui::Event& ev, bool submit);
+  void OnAiSessionsSearch();
   void OnForgetMemory() override;
   void OnSyncWithPeer() override;
   void OnRetryGapSync();
@@ -457,9 +464,9 @@ private:
   void ToggleReaction(const std::string& message_id, const std::string& emoji) override;
   std::vector<std::string> RecentEmojis() const override;
   void RememberEmoji(const std::string& emoji) override;
-  void OnAttachFile(ui::Event* ev = nullptr);
+  void OnAttachFile(const MenuButton* button = nullptr);
   /** The camera icon: iOS opens the system camera at once; Android first asks "Take a photo / Record a video". */
-  void OnAttachCapture(ui::Event* ev = nullptr);
+  void OnAttachCapture(const MenuButton* button = nullptr);
   void OpenCameraCapture(CameraCaptureKind kind);
   /** `pick_serial`: the camera's pick (a video sent from it carries it on until its bubble). */
   CaptureFlowPorts MakeCaptureFlowPorts(uint64_t pick_serial, const std::string& thread_id);
@@ -965,7 +972,7 @@ private:
   /** Opens the thread in the full chat page (Sessions tab, chat pane, the phone's chat page). */
   void ShowThreadInChat(const std::string& thread_id);
   /** The chat title: the group info sheet (a group chat on a phone), else the small peer menu. */
-  void OpenPeerSheet(ui::Event& ev);
+  void OpenPeerSheet(ui::Vector2i at);
   // The group info sheet's side of the screen (GroupInfoSheetHost).
   bool GroupInfoCompact() const override { return AskAiCompact(); }
   GroupInfoScreen GroupInfoRead(const std::string& thread_id) override;
@@ -1275,11 +1282,8 @@ private:
   /** The order being dragged in Edit Home (saved when the handle is let go); none while no handle is held. */
   std::optional<HomeWidgetLayout> home_edit_drag_;
   std::string home_edit_drag_id_;
-  /** The card the held row is in (for the settle on release), and where on the row the finger took it (px from its
-   *  centre; set on the first move, home_edit_grabbed_). */
-  ui::ObserverPtr<ui::Element> home_edit_card_;
-  float home_edit_grab_px_ = 0.f;
-  bool home_edit_grabbed_ = false;
+  /** The held row on the page: it follows the finger, the rows it passes slide, it settles on release. */
+  ::pp::dude::view::HomeEditDrag home_edit_;
   HomeBriefCache home_brief_;
   std::string home_brief_dir_; // the profile directory the cache was read from
   bool home_brief_fetching_ = false;

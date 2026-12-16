@@ -198,7 +198,7 @@ TEST(AttachmentUploadExit, PictureQueueOneBusyCheckHoldsTheSlotForTheQueue) {
       {"void ChatController::OnAttachCapture(", "chat_.composer_input_disabled || AttachmentBusy() ||"},
       {"void ChatController::RefreshPendingAttachmentChip(", "!messaging_ready_ || AttachmentBusy()) {"},
       {"void ChatController::OnRetryAttachmentSend(", "if (AttachmentBusy() || chat_.voice_recording) {"},
-      {"\"home_attach_menu\"", "AttachmentBusy() || !chat_.show_attach_button"},
+      {"a.home_attach_menu = ", "AttachmentBusy() ||\n        !chat_.show_attach_button"},
   };
   for (const Site& site : sites) {
     SCOPED_TRACE(site.where);

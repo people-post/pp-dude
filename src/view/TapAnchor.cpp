@@ -25,6 +25,14 @@ MenuAnchor MenuAnchorBelow(ui::Event& ev, const float gap_px) {
   return {at.x, at.y};
 }
 
+MenuButton MenuButtonOf(ui::Event& ev, const float gap_px) {
+  return {.above = MenuPositionAboveEvent(ev, gap_px), .element = ev.GetCurrentElement()};
+}
+
+void ShowCardOn(const MenuButton& button, std::vector<ContextMenuAction> actions, const bool above) {
+  ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(button.element, std::move(actions), {}, above);
+}
+
 void ShowMenuAt(const MenuAnchor& at, std::vector<ContextMenuAction> actions, std::string title) {
   ContextMenuHost::Instance().ShowActions(ui::Vector2i(at.x, at.y), std::move(actions), {}, std::move(title));
 }

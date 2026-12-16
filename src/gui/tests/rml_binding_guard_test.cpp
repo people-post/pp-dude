@@ -112,7 +112,7 @@ TEST(RmlBindingGuardTest, TheAiDrawerListEndsWithASpacerAndGrowsOnScroll) {
   const std::string host = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/view/shell/ShellHost.cpp");
   EXPECT_NE(host.find("GetElementById(\"ai-drawer-list-end\"), \"height\""), std::string::npos);
   const std::string controller = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/chat/ChatController.cpp");
-  EXPECT_NE(controller.find("BindEventCallback(\"ai_sessions_scroll\""), std::string::npos);
+  EXPECT_NE(controller.find("a.ai_sessions_scroll = "), std::string::npos);
 }
 
 // Kenneth 2026-11-07: an AI conversation's header showed a fixed star; it shows its list row's letter and colour.

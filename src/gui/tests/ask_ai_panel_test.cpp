@@ -750,9 +750,9 @@ TEST(AskAiPanelSourceTest, OnlyGetStartedAndCapabilitiesChipsOpenThePanel) {
   EXPECT_NE(home.find("send_suggestion('{{i18n:home.suggestion.get_started_prompt}}')"), std::string::npos);
   EXPECT_NE(home.find("send_suggestion('{{i18n:home.suggestion.capabilities_prompt}}')"), std::string::npos);
   const std::string source = ReadSource("src/gui/chat/ChatController.cpp");
-  const size_t at = source.find("BindEventCallback(\"send_suggestion_in_chat\"");
+  const size_t at = source.find("a.send_suggestion_in_chat = ");
   ASSERT_NE(at, std::string::npos);
-  const std::string handler = source.substr(at, source.find("}));", at) - at);
+  const std::string handler = source.substr(at, source.find("};", at) - at);
   EXPECT_NE(handler.find("SendUserText(text, std::nullopt, /*from_home_chip=*/true)"), std::string::npos);
   EXPECT_EQ(handler.find("ask_ai_"), std::string::npos) << "no panel on this path";
 }

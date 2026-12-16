@@ -136,9 +136,9 @@ std::string ControllerSlice(const std::string& from, const std::string& to) {
 // file goes to the save flow, never to PlatformOpenFile; everything else (every phone tap) is today's OpenAttachment.
 TEST(ChatPictureWiringTest, AnAttachmentTapIsDecidedThenSavedOrOpenedAsBefore) {
   const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/" + kController);
-  const size_t event = source.find("ctor.BindEventCallback(\"open_attachment\"");
+  const size_t event = source.find("a.open_attachment = ");
   ASSERT_NE(event, std::string::npos);
-  const std::string handler = source.substr(event, source.find("}));", event) - event);
+  const std::string handler = source.substr(event, source.find("};", event) - event);
   EXPECT_NE(handler.find("TapAttachment(message_id)"), std::string::npos);
   EXPECT_EQ(handler.find("OpenAttachment("), std::string::npos) << "the tap is decided first";
 
@@ -155,9 +155,9 @@ TEST(ChatPictureWiringTest, AnAttachmentTapIsDecidedThenSavedOrOpenedAsBefore) {
   EXPECT_LT(tap.find("OpenAttachment(message_id)", open), save) << "Open is today's path, unchanged";
 
   // A picture's tap never waits for a save (a dialog that never answers must not make pictures dead).
-  const size_t picture = source.find("ctor.BindEventCallback(\"open_picture\"");
+  const size_t picture = source.find("a.open_picture = ");
   ASSERT_NE(picture, std::string::npos);
-  const std::string picture_handler = source.substr(picture, source.find("}));", picture) - picture);
+  const std::string picture_handler = source.substr(picture, source.find("};", picture) - picture);
   EXPECT_EQ(picture_handler.find("save_flow_"), std::string::npos);
   EXPECT_NE(picture_handler.find("OpenPicture(message_id)"), std::string::npos);
 }

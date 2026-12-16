@@ -57,7 +57,7 @@ TEST(HomeEditMarkupTest, TheHeldRowLiftsAndRowsSlideOnTransform) {
   for (const char* theme : {"themes/colors-light.rcss", "themes/colors-dark.rcss"}) {
     EXPECT_TRUE(Has(ReadAsset(theme), "box-shadow: 0 6dp 18dp")) << theme;
   }
-  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/chat/ChatController.cpp");
+  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/view/chat/HomeEditDrag.cpp");
   std::stringstream buffer;
   buffer << in.rdbuf();
   const std::string source = buffer.str();

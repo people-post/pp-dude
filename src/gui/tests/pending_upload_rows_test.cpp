@@ -593,8 +593,8 @@ TEST(PendingPictureSourcePinTest, ChipEventsHaveNoIdAndBubbleEventsCarryOne) {
     EXPECT_EQ(body.find("pending_uploads_.Upload()"), std::string::npos) << "never the current item by default";
   }
   for (const char* event : {"retry_attachment_send", "discard_attachment_send", "cancel_attachment_send"}) {
-    EXPECT_NE(source.find(std::string("ctor.BindEventCallback(\"") + event +
-                          "\",\n                               with_item_id("),
+    EXPECT_NE(ReadAll(std::string(PP_SOURCE_DIR) + "/src/view/chat/ChatScreenModels.cpp")
+                  .find(std::string("BindItemId(ctor, \"") + event + "\", a." + event + ");"),
               std::string::npos)
         << event << " reads its optional id";
   }
@@ -738,14 +738,12 @@ TEST(AttachIntakeSourcePinTest, OnAComputerPlusOpensTheFileAndCardMenuAndNeverBu
   const std::string attach = Body(Controller(), "void ChatController::OnAttachFile(");
   ASSERT_FALSE(attach.empty());
   const size_t computer = attach.find(
-      "if (!ViewOnMobile()) {\n    if (!ev) {\n      pick_file()();\n      return;\n    }\n"
-      "    ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(\n"
-      "        ev->GetCurrentElement(), ComputerAttachActions(pick_file(), open_card), {}, /*above=*/true);");
+      "if (!ViewOnMobile()) {\n    if (!button) {\n      pick_file()();\n      return;\n    }\n"
+      "    ShowCardOn(*button, ComputerAttachActions(pick_file(), open_card), /*above=*/true);");
   ASSERT_NE(computer, std::string::npos) << "a computer gets the File / Contact card menu, its File being pick_file";
   // Everything that builds a menu comes after that early return, so a computer never reaches it.
-  for (const char* menu :
-       {"wide_actions", "std::vector<ContextMenuAction> actions;", "ShowActionsAbove(",
-        "ShowActionsPopoverLeftAligned(ev->GetCurrentElement(), std::move(wide_actions)", "AttachCancelAction()"}) {
+  for (const char* menu : {"wide_actions", "std::vector<ContextMenuAction> actions;", "ShowActionsAbove(",
+                           "ShowCardOn(*button, std::move(wide_actions)", "AttachCancelAction()"}) {
     const size_t at = attach.find(menu);
     ASSERT_NE(at, std::string::npos) << menu;
     EXPECT_GT(at, computer) << menu;
@@ -913,10 +911,10 @@ TEST(PendingPictureSourcePinTest, EveryRowEventIgnoresThePictureBeingSent) {
                             "jump_to_quote", "open_message_link", "open_mention", "open_sender", "open_attachment",
                             "open_picture", "download_attachment", "retry_attachment"}) {
     SCOPED_TRACE(event);
-    const size_t at = source.find("\"" + std::string(event) + "\"");
+    const size_t at = source.find("a." + std::string(event) + " = ");
     ASSERT_NE(at, std::string::npos);
     const size_t guard = source.find("IsPendingUploadRowId(", at);
-    const size_t next = source.find("ctor.BindEventCallback(", at + 1);
+    const size_t next = source.find("\n  a.", at + 1);
     ASSERT_NE(guard, std::string::npos);
     EXPECT_LT(guard, next) << "the guard is in this event's handler";
   }

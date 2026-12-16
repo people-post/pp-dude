@@ -10,6 +10,8 @@
 #include "present/AiPictureSend.h"
 #include "view/chat/PendingUploadDom.h"
 #include "view/chat/ChatMenuTarget.h"
+#include "view/chat/ChatScreenModels.h"
+#include "view/TapAnchor.h"
 #include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 #include "present/AttachmentRetryNote.h"
@@ -345,13 +347,6 @@ std::string MockAssistantRespond(const std::string& query) {
       { "type": "paragraph", "text": "Try help, list, code, button, form, calendar, card, or poll." }
     ]
   })JSON";
-}
-
-/** A message hover bar's button click (the wide layout) runs that item of the message's menu. */
-void RunMessageBar(ChatMenus& menus, ui::Event& ev, const MessageBarAction action) {
-  if (const std::optional<ContextMenuRequest> request = MessageBarRequest(ev)) {
-    menus.RunMessageBarAction(*request, action);
-  }
 }
 
 } // namespace
@@ -1889,23 +1884,9 @@ void ChatController::OnSessionsSearchChanged() {
   DataModelHost::Instance().Dirty("shell", "sessions_more");
 }
 
-void ChatController::OnAiSessionsSearch(ui::Event& ev, const bool submit) {
-  // A change event runs before data-value copies the field into the model: take the new text from the event.
-  if (!submit) {
-    shell_.ai_sessions_query = ev.GetParameter<ui::String>("value", shell_.ai_sessions_query);
-  }
+void ChatController::OnAiSessionsSearch() {
   ApplySessionList();
   DataModelHost::Instance().Dirty("shell", "ai_sessions");
-  if (submit || ev.GetParameter<bool>("linebreak", false)) {
-    if (ui::Context* context = ev.GetTargetElement() ? ev.GetTargetElement()->GetContext() : nullptr) {
-      if (ui::Element* focused = context->GetFocusElement()) {
-        focused->Blur();
-      }
-    }
-    if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-      system->DeactivateKeyboard();
-    }
-  }
 }
 
 bool ChatController::SessionRowMatches(const std::string& title, const std::string& preview,
@@ -2391,41 +2372,6 @@ void ChatController::ApplyHomeEditRows(const HomeWidgetLayout& layout) {
   shell_.home_edit_dragging = home_edit_drag_ ? home_edit_drag_id_.c_str() : "";
 }
 
-namespace {
-
-// Edit Home's drag, like iOS (Kenneth 2026-11-04): the held row is lifted (a little larger, above the others, with a
-// shadow) and follows the finger; a row it passes slides into its new slot; on release it settles into its own.
-// Everything moves on `transform` (layout and the slot maths stay put) and only while a row is held or settling.
-constexpr float kHomeEditLift = 1.03f;
-constexpr float kHomeEditSlideSeconds = 0.2f;
-constexpr float kHomeEditFollowSeconds = 0.05f;
-
-ui::Property HomeEditRowTransform(const float dy_px, const float scale) {
-  return ui::Transform::MakeProperty({ui::Transforms::TranslateY(dy_px, ui::Unit::PX), ui::Transforms::Scale2D(scale)});
-}
-
-const ui::Tween kHomeEditEase(ui::Tween::Cubic, ui::Tween::Out);
-
-/** A row's slot centre on the page, px (transforms do not move the layout box). */
-float HomeEditSlotCentre(ui::Element* row) {
-  return row->GetAbsoluteOffset(ui::BoxArea::Border).y + row->GetBox().GetSize(ui::BoxArea::Border).y * 0.5f;
-}
-
-/** The rows on Home in `card`, in order: the list's hidden template row (data-for) is left out. */
-ui::ElementList HomeEditRows(ui::Element* card) {
-  ui::ElementList all;
-  card->QuerySelectorAll(all, ".home-edit-row");
-  ui::ElementList rows;
-  for (ui::Element* row : all) {
-    if (row->IsVisible()) {
-      rows.push_back(row);
-    }
-  }
-  return rows;
-}
-
-} // namespace
-
 void ChatController::OnHomeEditDragStart(const std::string& id) {
   const HomeWidgetLayout layout = HomeLayout();
   if (!layout.Kept(id)) {
@@ -2433,71 +2379,29 @@ void ChatController::OnHomeEditDragStart(const std::string& id) {
   }
   home_edit_drag_ = layout;
   home_edit_drag_id_ = id;
-  home_edit_grabbed_ = false;
   ApplyHomeEditRows(*home_edit_drag_);
   DirtyShell();
 }
 
-void ChatController::OnHomeEditDrag(ui::Event& event) {
+std::optional<size_t> ChatController::HomeEditHeldSlot() const {
+  if (!home_edit_drag_) {
+    return std::nullopt;
+  }
+  const std::vector<std::string> on_home = home_edit_drag_->OnHome();
+  const auto at = std::find(on_home.begin(), on_home.end(), home_edit_drag_id_);
+  if (at == on_home.end()) {
+    return std::nullopt;
+  }
+  return static_cast<size_t>(at - on_home.begin());
+}
+
+void ChatController::OnHomeEditMove(const size_t slot) {
   if (!home_edit_drag_) {
     return;
   }
-  // The row whose centre is nearest the finger (the list of rows on Home, in the card the handle is in).
-  ui::Element* card = event.GetCurrentElement();
-  while (card && !card->IsClassSet("home-edit-card")) {
-    card = card->GetParentNode();
-  }
-  if (!card) {
-    return;
-  }
-  home_edit_card_ = card->GetObserverPtr();
-  const float y = static_cast<float>(event.GetParameter<int>("mouse_y", 0));
-  const ui::ElementList rows = HomeEditRows(card);
-  const std::vector<std::string> on_home = home_edit_drag_->OnHome();
-  const auto at = std::find(on_home.begin(), on_home.end(), home_edit_drag_id_);
-  if (rows.empty() || at == on_home.end() || static_cast<size_t>(at - on_home.begin()) >= rows.size()) {
-    return;
-  }
-  size_t current = static_cast<size_t>(at - on_home.begin());
-  if (!home_edit_grabbed_) {
-    // Where on the row the finger is (a handle is on the row, so at most half its height from the centre).
-    const float half = rows[current]->GetBox().GetSize(ui::BoxArea::Border).y * 0.5f;
-    home_edit_grab_px_ = std::clamp(y - HomeEditSlotCentre(rows[current]), -half, half);
-    home_edit_grabbed_ = true;
-  }
-  // The row's centre where the finger holds it, kept between the first and last slots.
-  const float first = HomeEditSlotCentre(rows.front());
-  const float last = HomeEditSlotCentre(rows.back());
-  const float held = std::clamp(y - home_edit_grab_px_, first, last);
-  size_t nearest = current;
-  float nearest_distance = std::abs(HomeEditSlotCentre(rows[current]) - held);
-  for (size_t i = 0; i < rows.size(); ++i) {
-    const float distance = std::abs(HomeEditSlotCentre(rows[i]) - held);
-    if (distance < nearest_distance) {
-      nearest = i;
-      nearest_distance = distance;
-    }
-  }
-  if (nearest != current) {
-    home_edit_drag_ = MoveHomeWidget(*home_edit_drag_, home_edit_drag_id_, nearest);
-    ApplyHomeEditRows(*home_edit_drag_);
-    DirtyShell();
-    // The list keeps its elements by position: each row between the old and new slot now shows the widget that was
-    // one slot over, so it starts where that widget was drawn and slides home.
-    const bool down = nearest > current;
-    const size_t lo = down ? current : nearest + 1;
-    const size_t hi = down ? nearest : current + 1;
-    for (size_t i = lo; i < hi; ++i) {
-      const size_t was = down ? i + 1 : i - 1;
-      const ui::Property from = HomeEditRowTransform(HomeEditSlotCentre(rows[was]) - HomeEditSlotCentre(rows[i]), 1.f);
-      rows[i]->Animate("transform", HomeEditRowTransform(0.f, 1.f), kHomeEditSlideSeconds, kHomeEditEase, 1, false, 0.f,
-                       &from);
-    }
-    current = nearest;
-  }
-  // The held row follows the finger (a short ease smooths the touch samples).
-  rows[current]->Animate("transform", HomeEditRowTransform(held - HomeEditSlotCentre(rows[current]), kHomeEditLift),
-                         kHomeEditFollowSeconds, kHomeEditEase);
+  home_edit_drag_ = MoveHomeWidget(*home_edit_drag_, home_edit_drag_id_, slot);
+  ApplyHomeEditRows(*home_edit_drag_);
+  DirtyShell();
 }
 
 void ChatController::OnHomeEditDragEnd() {
@@ -2505,18 +2409,6 @@ void ChatController::OnHomeEditDragEnd() {
     return;
   }
   const HomeWidgetLayout dragged = *home_edit_drag_;
-  // The held row settles into its slot and comes back to its size.
-  if (ui::Element* card = home_edit_card_.get(); card && home_edit_grabbed_) {
-    const ui::ElementList rows = HomeEditRows(card);
-    const std::vector<std::string> on_home = dragged.OnHome();
-    const auto at = std::find(on_home.begin(), on_home.end(), home_edit_drag_id_);
-    if (at != on_home.end() && static_cast<size_t>(at - on_home.begin()) < rows.size()) {
-      rows[static_cast<size_t>(at - on_home.begin())]->Animate("transform", HomeEditRowTransform(0.f, 1.f),
-                                                               kHomeEditSlideSeconds, kHomeEditEase);
-    }
-  }
-  home_edit_card_ = nullptr;
-  home_edit_grabbed_ = false;
   home_edit_drag_.reset();
   home_edit_drag_id_.clear();
   SaveHomeLayout(dragged);
@@ -3327,7 +3219,7 @@ void ChatController::OnCancelPicking() {
   SyncComposerInputState();
 }
 
-void ChatController::OnAttachFile(ui::Event* ev) {
+void ChatController::OnAttachFile(const MenuButton* button) {
   if (!messaging_ready_ || !facade_) {
     return;
   }
@@ -3337,16 +3229,14 @@ void ChatController::OnAttachFile(ui::Event* ev) {
     return;
   }
   // B90: the menu opens at the attach button, not at a fixed corner (which was behind the keyboard on a phone).
-  if (ev) {
-    const ui::Vector2i anchor = MenuPositionAboveEvent(*ev);
-    attach_menu_x_ = anchor.x;
-    attach_menu_y_ = anchor.y;
+  if (button) {
+    attach_menu_x_ = button->above.x;
+    attach_menu_y_ = button->above.y;
   }
   if (InAiComposerContext()) {
     // A phone's AI conversation (Kenneth 2026-11-07): the bold plus opens the Home composer's floating card above it.
-    if (ev && ViewOnMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-      ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(ev->GetCurrentElement(), agent_.HomeAttachMenu(), {},
-                                                                /*above=*/true);
+    if (button && ViewOnMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
+      ShowCardOn(*button, agent_.HomeAttachMenu(), /*above=*/true);
       return;
     }
     agent_.OnAttachAiImage();
@@ -3482,41 +3372,38 @@ void ChatController::OnAttachFile(ui::Event* ev) {
 
   // A phone's chat (Kenneth 2026-11-07): the bold plus opens the Home composer's floating card over it, Camera / Photos /
   // File, each the chat's own path (the camera capture, the library with the send-smaller choice, the file picker).
-  if (ev && ViewOnMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-    std::vector<ContextMenuAction> phone_actions = AgentTurnController::HomeAttachActions(
-        [this]() { OnAttachCapture(nullptr); }, pick_photo_or_video(), pick_file());
+  if (button && ViewOnMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
+    std::vector<ContextMenuAction> phone_actions =
+        AgentTurnController::HomeAttachActions([this]() { OnAttachCapture(); }, pick_photo_or_video(), pick_file());
     phone_actions.push_back(ContactCardAttachAction(open_card));
-    ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(ev->GetCurrentElement(), std::move(phone_actions), {},
-                                                              /*above=*/true);
+    ShowCardOn(*button, std::move(phone_actions), /*above=*/true);
     return;
   }
   // A computer (Kenneth 2026-11-27 / 2026-11-29): the system dialog already picks pictures and files together, so
   // "File" opens it: several files, up to nine, into the send-preview page. No menu asking "picture or file"; "+" is
   // a small menu of File and Contact card.
   if (!ViewOnMobile()) {
-    if (!ev) {
+    if (!button) {
       pick_file()();
       return;
     }
-    ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(
-        ev->GetCurrentElement(), ComputerAttachActions(pick_file(), open_card), {}, /*above=*/true);
+    ShowCardOn(*button, ComputerAttachActions(pick_file(), open_card), /*above=*/true);
     return;
   }
   // The wide layout (an iPad window): the same "+" and the same choices as the phone's card, those that apply
   // here: the camera only where the composer offers one (ShowCaptureEntry), Photos and videos, File.
-  if (ev && ChromeSnapshot().layout_mode == LayoutMode::Expanded) {
+  if (button && ChromeSnapshot().layout_mode == LayoutMode::Expanded) {
     std::vector<ContextMenuAction> wide_actions;
     if (chat_.show_capture) {
       wide_actions.push_back({"home_attach_camera", ViewText("home.attach.camera"), nullptr,
-                              [this]() { OnAttachCapture(nullptr); }, "../icons/v2/camera.svg"});
+                              [this]() { OnAttachCapture(); }, "../icons/v2/camera.svg"});
     }
     wide_actions.push_back(
         {"home_attach_photo", ViewText("home.attach.photo"), nullptr, pick_photo_or_video(), "../icons/v2/photo.svg"});
     wide_actions.push_back(
         {"home_attach_file", ViewText("chat.attach.file"), nullptr, pick_file(), "../icons/v2/file.svg"});
     wide_actions.push_back(ContactCardAttachAction(open_card));
-    ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(ev->GetCurrentElement(), std::move(wide_actions), {},
-                                                              /*above=*/true);
+    ShowCardOn(*button, std::move(wide_actions), /*above=*/true);
     return;
   }
   std::vector<ContextMenuAction> actions;
@@ -3553,7 +3440,7 @@ void ChatController::ShowPictureSendChoice(std::string path, const std::string& 
       [release, picture = std::move(path)]() { release(picture); }, ViewText("chat.attach.send_photo_title"));
 }
 
-void ChatController::OnAttachCapture(ui::Event* ev) {
+void ChatController::OnAttachCapture(const MenuButton* button) {
   if (!messaging_ready_ || !facade_ || !chat_.show_capture || chat_.composer_input_disabled || AttachmentBusy() ||
       InAiComposerContext() || ActiveThreadId().empty() || chat_.editing_message) {
     return;
@@ -3561,10 +3448,9 @@ void ChatController::OnAttachCapture(ui::Event* ev) {
   if (RefuseSendWhileHeld(ActiveThreadId())) {
     return; // B236: a held chat opens no camera; the pill says why
   }
-  if (ev) {
-    const ui::Vector2i anchor = MenuPositionAboveEvent(*ev);
-    attach_menu_x_ = anchor.x;
-    attach_menu_y_ = anchor.y;
+  if (button) {
+    attach_menu_x_ = button->above.x;
+    attach_menu_y_ = button->above.y;
   }
   if (CurrentViewPlatform() != ViewPlatform::Android) {
     OpenCameraCapture(CameraCaptureKind::PhotoOrVideo); // the iPhone camera switches photo / video itself
@@ -7811,32 +7697,326 @@ void ChatController::WireMessagingBindings() {
   }
 }
 
-void ChatController::BindSharedEvents(ui::DataModelConstructor& ctor) {
-  ctor.BindEventCallback("new_message", DataEvent([this] { OnNewMessage(); }));
-  ctor.BindEventCallback("send_chat_action",
-                         DataEvent<std::string, int>([this](const std::string& entry_id, int index) {
-                           if (index >= 0) {
-                             agent_.SendChatAction(entry_id, index);
-                           }
-                         }));
-  ctor.BindEventCallback("submit_form", DataEvent<std::string, std::string>(
-                                            [this](const std::string& form_id, const std::string& values_json) {
-                                              agent_.SubmitForm(form_id, values_json);
-                                            }));
-  ctor.BindEventCallback(
-      "calendar_prev", DataEvent<std::string>([this](const std::string& entry_id) { agent_.CalendarPrev(entry_id); }));
-  ctor.BindEventCallback(
-      "calendar_next", DataEvent<std::string>([this](const std::string& entry_id) { agent_.CalendarNext(entry_id); }));
-  ctor.BindEventCallback("select_calendar_day", DataEvent<std::string, std::string>(
-                                                    [this](const std::string& entry_id, const std::string& day) {
-                                                      agent_.SelectCalendarDay(entry_id, day);
-                                                    }));
-  ctor.BindEventCallback("open_working_set",
-                         DataEvent<std::string, int>([this](const std::string& entry_id, int block) {
-                           if (block >= 0) {
-                             working_set_.Open(entry_id, block);
-                           }
-                         }));
+ChatAnswerActions ChatController::MakeChatAnswerActions() {
+  ChatAnswerActions a;
+  a.new_message = [this] { OnNewMessage(); };
+  a.send_chat_action = [this](const std::string& entry_id, int index) {
+    if (index >= 0) {
+      agent_.SendChatAction(entry_id, index);
+    }
+  };
+  a.submit_form = [this](const std::string& form_id, const std::string& values_json) {
+    agent_.SubmitForm(form_id, values_json);
+  };
+  a.calendar_prev = [this](const std::string& entry_id) { agent_.CalendarPrev(entry_id); };
+  a.calendar_next = [this](const std::string& entry_id) { agent_.CalendarNext(entry_id); };
+  a.select_calendar_day = [this](const std::string& entry_id, const std::string& day) {
+    agent_.SelectCalendarDay(entry_id, day);
+  };
+  a.open_working_set = [this](const std::string& entry_id, int block) {
+    if (block >= 0) {
+      working_set_.Open(entry_id, block);
+    }
+  };
+  return a;
+}
+
+ChatActions ChatController::MakeChatActions() {
+  ChatActions a;
+  a.send_message = [this] { OnSendMessage(); };
+  a.send_suggestion = [this](const std::string& text) {
+    // Phones: Get started / What can you do raise the ask-AI panel over Home and ask there (PLAN-ui-batch5-ask-ai).
+    if (ChromeSnapshot().nav_tab == NavTab::Home && ask_ai_.OpenAndAsk(AskAiEntry::HomeChip, text)) {
+      return;
+    }
+    // A Home chip continues its own thread instead of opening a new one on every tap.
+    SendUserText(text, std::nullopt, /*from_home_chip=*/true);
+  };
+  a.send_suggestion_in_chat = [this](const std::string& text) {
+    SendUserText(text, std::nullopt, /*from_home_chip=*/true);
+  };
+  a.send_example = [this](const std::string& text) {
+    // Inside an open thread: send there, never re-target to a chip's own thread.
+    SendUserText(text, std::nullopt, /*from_home_chip=*/false);
+  };
+  a.send_suggestion_action = [this](const std::string& id) { SendSuggestionAction(id); };
+  a.open_chat_link = [this](const std::string& entry_id, int link) { OpenChatLink(entry_id, link); };
+  a.stop_turn = [this] { agent_.OnStopTurn(); };
+  a.news_reader_prev = [this] { StepNewsReader(-1); };
+  a.news_reader_next = [this] { StepNewsReader(1); };
+  a.news_reader_open_original = [this] { OpenNewsOriginal(); };
+  a.news_reader_retry = [this] { RetryNewsItem(); };
+  a.cancel_queued = [this] { CancelQueuedHere(); };
+  a.toggle_reaction = [this](const std::string& message_id, const std::string& emoji) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    ToggleReaction(message_id, emoji);
+  };
+  a.msg_bar_emoji = [this](const std::string& message_id, const std::string& emoji) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    ToggleReaction(message_id, emoji);
+    RememberEmoji(emoji);
+  };
+  a.msg_bar_edit = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    if (!CanEditMessage(message_id)) {
+      ShowToast(ViewText("chat.edit.too_late")); // the window closed while the bar was up
+      return;
+    }
+    StartEditMessage(message_id); // the menu's Edit
+  };
+  a.open_reactors = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    OpenReactors(message_id);
+  };
+  a.reactor_remove = [this](const std::string& emoji) {
+    const std::string message_id = reactors_message_id_;
+    if (presenter_.MyReactionOn(message_id, emoji)) {
+      ToggleReaction(message_id, emoji);
+    }
+    if (reactors_layer_ >= 0 && shell_navigation_.close_layer) {
+      shell_navigation_.close_layer(reactors_layer_); // the coordinator clears the rows
+    }
+  };
+  a.open_emoji_insert = [this](const ui::Vector2i at) { menus_.OpenEmojiInsert(at); };
+  a.attach_file = [this](const MenuButton& button) { OnAttachFile(&button); };
+  a.home_attach_menu = [this]() -> std::vector<ContextMenuAction> {
+    if (!messaging_ready_ || !facade_ || chat_.composer_input_disabled || AttachmentBusy() ||
+        !chat_.show_attach_button) {
+      return {};
+    }
+    if (!agent_.AgentCloudReady()) {
+      // the key stays put; the AI is just not connected yet
+      UserFeedback::Note(ViewText("ai.image.not_ready"));
+      return {};
+    }
+    return agent_.HomeAttachMenu();
+  };
+  a.attach_capture = [this](const MenuButton& button) { OnAttachCapture(&button); };
+  a.voice_mode_toggle = [this] { ToggleVoiceMode(); };
+  // B236: in a held chat nothing is recorded at all; the pill says why on each press.
+  a.voice_may_record = [this]() { return !RefuseSendWhileHeld(ActiveThreadId()); };
+  a.voice_press = [this](const float x_px, const float y_px) { voice_->OnPress(x_px, y_px); };
+  a.voice_click = [this](const float x_px, const float y_px) { voice_->OnClick(x_px, y_px); };
+  a.voice_toggle = [this] {
+    if (voice_->Active() || !RefuseSendWhileHeld(ActiveThreadId())) {
+      voice_->OnToggleButton();
+    }
+  };
+  a.voice_send = [this] { voice_->OnSendButton(); };
+  a.voice_cancel = [this] { voice_->OnCancelButton(); };
+  a.play_voice = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    voice_playback_->Toggle(message_id);
+  };
+  a.play_audio_file = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    voice_playback_->ToggleFile(message_id);
+  };
+  a.audio_seek_target = [this]() { return voice_playback_->SeekTarget(); };
+  a.audio_seek_started = [this](const std::string& message_id, const double fraction) {
+    voice_playback_->SeekStarted(message_id, fraction);
+  };
+  a.show_send_failure = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    OnSendMarkTapped(message_id);
+  };
+  a.cancel_picking = [this] { OnCancelPicking(); };
+  a.retry_attachment_send = [this](const std::string& id) { OnRetryAttachmentSend(id); };
+  a.discard_attachment_send = [this](const std::string& id) { OnDiscardAttachmentSend(id); };
+  a.cancel_attachment_send = [this](const std::string& id) { OnCancelAttachmentSend(id); };
+  a.remove_image = [this] { agent_.DiscardPendingAiImage(); };
+  a.cancel_quote_reply = [this] {
+    if (chat_.editing_message) {
+      CancelEditMessage(); // the same bar says "Edit message" then
+    } else {
+      CancelQuoteReply();
+    }
+  };
+  a.jump_to_quote = [this](const std::string& reply_id) {
+    if (IsPendingUploadRowId(reply_id)) {
+      return;
+    }
+    JumpToQuotedMessage(reply_id);
+  };
+  a.open_message_link = [this](const std::string& message_id, int link) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    OpenMessageLink(message_id, link);
+  };
+  a.draft_changed = [this] { mentions_.OnDraftChanged(); };
+  a.open_mention = [this](const std::string& message_id, int run) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    // A highlighted mention: the member's contact page; nothing for someone who is not a contact.
+    const auto contact = run < 0 ? std::nullopt : presenter_.MentionedContact(message_id, static_cast<size_t>(run));
+    if (contact && contacts_notify_.select_contact) {
+      contacts_notify_.select_contact(*contact);
+    }
+  };
+  a.open_sender = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    OpenGroupSender(message_id);
+  };
+  a.open_contact_card = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    OpenContactCard(message_id);
+  };
+  a.open_attachment = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    TapAttachment(message_id);
+  };
+  a.open_picture = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    OpenPicture(message_id);
+  };
+  a.download_attachment = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    DownloadAttachment(message_id);
+  };
+  a.cancel_attachment_download = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    CancelAttachmentDownload(message_id);
+  };
+  a.retry_attachment = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    RetryAttachmentDownload(message_id);
+  };
+  a.clear_history = [this] { OnClearHistory(); };
+  a.forget_memory = [this] { OnForgetMemory(); };
+  a.open_search = [this] { OnOpenSearch(); };
+  a.toggle_ask_ai_side = [this] { ToggleAskAiSide(); };
+  a.close_search = [this] { CloseSearch(/*refocus_composer=*/true); };
+  a.forward_tap = [this](const std::string& message_id) {
+    if (!IsPendingUploadRowId(message_id)) {
+      forward_flow_->Tap(message_id);
+    }
+  };
+  a.forward_cancel = [this] { forward_flow_->Cancel(); };
+  a.forward_next = [this] { forward_flow_->Next(); };
+  a.search_query_changed = [this] { OnSearchQueryChanged(); };
+  a.search_older = [this] { OnSearchOlder(); };
+  a.search_newer = [this] { OnSearchNewer(); };
+  a.open_thread_actions_menu = [this](const ui::Vector2i at) { menus_.OpenThreadActions(at); };
+  a.start_call = [this](const ui::Vector2i at) { menus_.StartCall(at); };
+  a.msg_bar_reply = [this](const ContextMenuRequest& message) {
+    menus_.RunMessageBarAction(message, MessageBarAction::Reply);
+  };
+  a.msg_bar_forward = [this](const ContextMenuRequest& message) {
+    menus_.RunMessageBarAction(message, MessageBarAction::Forward);
+  };
+  a.msg_bar_react = [this](const ContextMenuRequest& message) {
+    menus_.RunMessageBarAction(message, MessageBarAction::React);
+  };
+  a.msg_bar_more = [this](const ContextMenuRequest& message) {
+    menus_.RunMessageBarAction(message, MessageBarAction::More);
+  };
+  a.call_back = [this](const std::string& video) { menus_.CallBack(video); };
+  a.join_group_call = [this] { OnJoinGroupCall(); };
+  a.stranger_add = [this] { peer_sheet_.AddOpenStranger(); };
+  a.stranger_block = [this] { peer_sheet_.BlockOpenStranger(); };
+  a.open_group_members = [this] { peer_sheet_.OpenGroupMembers(); };
+  a.open_peer_sheet = [this](const ui::Vector2i at) { OpenPeerSheet(at); };
+  a.sync_with_peer = [this] { OnSyncWithPeer(); };
+  a.retry_gap_sync = [this] { OnRetryGapSync(); };
+  a.start_new_secure_chat = [this] { OnStartNewSecureChat(); };
+  a.pause_integrity_only = [this] { OnPauseIntegrityOnly(); };
+  a.copy_psk_key = [this] { OnCopyPskKey(); };
+  a.toggle_psk_import = [this] { OnTogglePskImport(); };
+  a.import_psk = [this] { OnImportPsk(); };
+  a.verify_psk = [this] { OnVerifyPsk(); };
+  a.rotate_psk_export = [this] { OnRotatePskExport(); };
+  a.load_older_history = [this] { OnLoadOlderHistory(); };
+  a.retry_peer_dial = [this] { OnRetryPeerDial(); };
+  a.messages_scroll = [this] { OnMessagesScroll(); };
+  a.jump_to_latest = [this] { OnJumpToLatest(); };
+  return a;
+}
+
+ChatShellActions ChatController::MakeChatShellActions() {
+  ChatShellActions a;
+  a.sessions_search_changed = [this] { OnSessionsSearchChanged(); };
+  a.ai_sessions_search = [this]() { OnAiSessionsSearch(); };
+  a.toggle_archived = [this] { OnToggleArchived(); };
+  a.reconnect_account = [this] { OnReconnectTapped(); };
+  a.toggle_archived_ai = [this] { OnToggleArchivedAi(); };
+  a.sessions_scroll = [this] { OnSessionsScroll(); };
+  a.ai_sessions_scroll = [this] { OnAiSessionsScroll(); };
+  a.sessions_load_more = [this] { OnSessionsLoadMore(); };
+  a.new_chat = [this] { OnNewChat(); };
+  a.empty_add_contact = [this] {
+    if (contacts_notify_.open_add_contact) {
+      contacts_notify_.open_add_contact();
+    }
+  };
+  a.open_new_session_menu = [this](const ui::Vector2i at) {
+    // The phone goes straight to a full-screen page; the desktop keeps its small menu.
+    if (ChromeSnapshot().layout_mode == LayoutMode::Compact && contacts_notify_.open_new_chat) {
+      contacts_notify_.open_new_chat();
+      return;
+    }
+    menus_.OpenNewSession(at);
+  };
+  a.select_thread = [this](const std::string& thread_id) { OnSelectThread(thread_id); };
+  a.home_open_brief = [this](const int index) { OpenHomeBrief(index); };
+  a.home_brief_all = [this] { SendSuggestionAction("articles"); };
+  a.home_open_new_people = [this] { OpenHomeNewPeople(); };
+  a.home_open_security = [this] {
+    if (open_settings_section_) {
+      open_settings_section_("security");
+    }
+  };
+  a.recovery_reminder_open = [this] {
+    if (open_settings_section_) {
+      open_settings_section_("security");
+    }
+  };
+  a.recovery_reminder_later = [this] { OnRecoveryReminderLater(); };
+  a.device_removed_relink = [this] { device_removed_.Relink(); };
+  a.device_removed_ok = [this] { device_removed_.Ok(); };
+  a.update_card_open = [this] { OnUpdateCardOpen(); };
+  a.update_card_later = [this] { OnUpdateCardLater(); };
+  a.home_open_favorite = [this](const int index) { OpenHomeFavorite(index); };
+  a.home_open_calls = [this] { OpenHomeCalls(); };
+  a.home_open_chats = [this] { ShellSelectNavTab(NavTab::Sessions); };
+  a.home_open_mentions = [this] { OpenHomeMentions(); };
+  a.home_edit_open = [this] { OpenHomeEdit(); };
+  a.home_widget_remove = [this](const std::string& id) { SaveHomeLayout(RemoveHomeWidget(HomeLayout(), id)); };
+  a.home_widget_add = [this](const std::string& id) { SaveHomeLayout(AddHomeWidget(HomeLayout(), id)); };
+  a.home_edit_drag_start = [this](const std::string& id) { OnHomeEditDragStart(id); };
+  a.home_edit_held_slot = [this]() { return HomeEditHeldSlot(); };
+  a.home_edit_move = [this](const size_t slot) { OnHomeEditMove(slot); };
+  a.home_edit_drag_end = [this] { OnHomeEditDragEnd(); };
+  return a;
 }
 
 bool ChatController::Setup(ui::Context* context) {
@@ -7946,292 +8126,8 @@ bool ChatController::Setup(ui::Context* context) {
     });
   }
 
-  if (!DataModelHost::Instance().Register(context, "chat", [this](ui::DataModelConstructor& ctor) {
-        BindChatScreenState(ctor, chat_);
-        ctor.BindEventCallback("send_message", DataEvent([this] { OnSendMessage(); }));
-        ctor.BindEventCallback(
-            "send_suggestion", DataEvent<std::string>([this](const std::string& text) {
-              // Phones: Get started / What can you do raise the ask-AI panel over Home and ask there (PLAN-ui-batch5-ask-ai).
-              if (ChromeSnapshot().nav_tab == NavTab::Home && ask_ai_.OpenAndAsk(AskAiEntry::HomeChip, text)) {
-                return;
-              }
-              // A Home chip continues its own thread instead of opening a new one on every tap.
-              SendUserText(text, std::nullopt, /*from_home_chip=*/true);
-            }));
-        // Today's headlines go to the AI chat page as before, phones too (Kenneth 2026-11-04: users follow up on the
-        // news there).
-        ctor.BindEventCallback("send_suggestion_in_chat", DataEvent<std::string>([this](const std::string& text) {
-                                 SendUserText(text, std::nullopt, /*from_home_chip=*/true);
-                               }));
-        ctor.BindEventCallback("send_example", DataEvent<std::string>([this](const std::string& text) {
-                                 // Inside an open thread: send there, never re-target to a chip's own thread.
-                                 SendUserText(text, std::nullopt, /*from_home_chip=*/false);
-                               }));
-        ctor.BindEventCallback("send_suggestion_action",
-                               DataEvent<std::string>([this](const std::string& id) { SendSuggestionAction(id); }));
-        ctor.BindEventCallback("open_chat_link",
-                               DataEvent<std::string, int>(
-                                   [this](const std::string& entry_id, int link) { OpenChatLink(entry_id, link); }));
-        ctor.BindEventCallback("stop_turn", DataEvent([this] { agent_.OnStopTurn(); }));
-        ctor.BindEventCallback("news_reader_prev", DataEvent([this] { StepNewsReader(-1); }));
-        ctor.BindEventCallback("news_reader_next", DataEvent([this] { StepNewsReader(1); }));
-        ctor.BindEventCallback("news_reader_open_original", DataEvent([this] { OpenNewsOriginal(); }));
-        ctor.BindEventCallback("news_reader_retry", DataEvent([this] { RetryNewsItem(); }));
-        ctor.BindEventCallback("cancel_queued", DataEvent([this] { CancelQueuedHere(); }));
-        // The row of a picture being sent (pending-upload-…) is no message: none of the row events below acts on it.
-        ctor.BindEventCallback("toggle_reaction", DataEvent<std::string, std::string>(
-                                                      [this](const std::string& message_id, const std::string& emoji) {
-                                                        if (IsPendingUploadRowId(message_id)) {
-                                                          return;
-                                                        }
-                                                        ToggleReaction(message_id, emoji);
-                                                      }));
-        ctor.BindEventCallback("msg_bar_emoji", DataEvent<std::string, std::string>(
-                                                    [this](const std::string& message_id, const std::string& emoji) {
-                                                      if (IsPendingUploadRowId(message_id)) {
-                                                        return;
-                                                      }
-                                                      ToggleReaction(message_id, emoji);
-                                                      RememberEmoji(emoji);
-                                                    }));
-        ctor.BindEventCallback("msg_bar_edit", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 if (!CanEditMessage(message_id)) {
-                                   ShowToast(ViewText("chat.edit.too_late")); // the window closed while the bar was up
-                                   return;
-                                 }
-                                 StartEditMessage(message_id); // the menu's Edit
-                               }));
-        ctor.BindEventCallback("open_reactors", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 OpenReactors(message_id);
-                               }));
-        ctor.BindEventCallback("reactor_remove", DataEvent<std::string>([this](const std::string& emoji) {
-                                 const std::string message_id = reactors_message_id_;
-                                 if (presenter_.MyReactionOn(message_id, emoji)) {
-                                   ToggleReaction(message_id, emoji);
-                                 }
-                                 if (reactors_layer_ >= 0 && shell_navigation_.close_layer) {
-                                   shell_navigation_.close_layer(reactors_layer_); // the coordinator clears the rows
-                                 }
-                               }));
-        ctor.BindEventCallback("open_emoji_insert", DataEventAt([this](ui::Event& ev) {
-                                 menus_.OpenEmojiInsert(MenuPositionBelowEvent(ev));
-                               }));
-        ctor.BindEventCallback("attach_file", DataEventAt([this](ui::Event& ev) { OnAttachFile(&ev); }));
-        ctor.BindEventCallback("home_attach_menu", DataEventAt([this](ui::Event& ev) {
-                                 if (!messaging_ready_ || !facade_ || chat_.composer_input_disabled ||
-                                     AttachmentBusy() || !chat_.show_attach_button) {
-                                   return;
-                                 }
-                                 if (!agent_.AgentCloudReady()) {
-                                   // the key stays put; the AI is just not connected yet
-                                   UserFeedback::Note(ViewText("ai.image.not_ready"));
-                                   return;
-                                 }
-                                 ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(ev.GetCurrentElement(),
-                                                                                           agent_.HomeAttachMenu());
-                               }));
-        ctor.BindEventCallback("attach_capture", DataEventAt([this](ui::Event& ev) { OnAttachCapture(&ev); }));
-        ctor.BindEventCallback("voice_mode_toggle", DataEvent([this] { ToggleVoiceMode(); }));
-        // B236: in a held chat nothing is recorded at all; the pill says why on each press.
-        ctor.BindEventCallback("voice_press", DataEventAt([this](ui::Event& ev) {
-                                 if (!RefuseSendWhileHeld(ActiveThreadId())) {
-                                   voice_follow_->Arm(ev);
-                                   const ::pp::dude::view::PointerPx at = ::pp::dude::view::PointerOf(ev);
-                                   voice_->OnPress(at.x, at.y);
-                                 }
-                               }));
-        ctor.BindEventCallback("voice_click", DataEventAt([this](ui::Event& ev) {
-                                 if (!RefuseSendWhileHeld(ActiveThreadId())) {
-                                   const ::pp::dude::view::PointerPx at = ::pp::dude::view::PointerOf(ev);
-                                   voice_->OnClick(at.x, at.y);
-                                 }
-                               }));
-        // The wide layout's microphone. B236: a held chat starts no recording; the second click (stop and send) always
-        // reaches the recording already running.
-        ctor.BindEventCallback("voice_toggle", DataEvent([this] {
-                                 if (voice_->Active() || !RefuseSendWhileHeld(ActiveThreadId())) {
-                                   voice_->OnToggleButton();
-                                 }
-                               }));
-        ctor.BindEventCallback("voice_send", DataEvent([this] { voice_->OnSendButton(); }));
-        ctor.BindEventCallback("voice_cancel", DataEvent([this] { voice_->OnCancelButton(); }));
-        ctor.BindEventCallback("play_voice", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 voice_playback_->Toggle(message_id);
-                               }));
-        ctor.BindEventCallback("play_audio_file", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 voice_playback_->ToggleFile(message_id);
-                               }));
-        ctor.BindEventCallback("audio_seek_press", DataEventAt([this](ui::Event& ev) {
-                                 const std::string message_id = voice_playback_->SeekTarget();
-                                 if (message_id.empty()) {
-                                   return;
-                                 }
-                                 if (const auto fraction = voice_seek_drag_->Begin(ev, VoiceElementKey(message_id))) {
-                                   voice_playback_->SeekStarted(message_id, *fraction);
-                                 }
-                               }));
-        ctor.BindEventCallback("show_send_failure", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 OnSendMarkTapped(message_id);
-                               }));
-        // A bubble's events carry its item id; the chip above the composer sends none (an empty id).
-        const auto with_item_id = [](auto handler) {
-          return [handler](ui::DataModelHandle, ui::Event&, const ui::VariantList& args) {
-            handler(EventArgAsString(args, 0).value_or(std::string()));
-          };
-        };
-        ctor.BindEventCallback("cancel_picking", DataEvent([this] { OnCancelPicking(); }));
-        ctor.BindEventCallback("retry_attachment_send",
-                               with_item_id([this](const std::string& id) { OnRetryAttachmentSend(id); }));
-        ctor.BindEventCallback("discard_attachment_send",
-                               with_item_id([this](const std::string& id) { OnDiscardAttachmentSend(id); }));
-        ctor.BindEventCallback("cancel_attachment_send",
-                               with_item_id([this](const std::string& id) { OnCancelAttachmentSend(id); }));
-        ctor.BindEventCallback("remove_image", DataEvent([this] { agent_.DiscardPendingAiImage(); }));
-        ctor.BindEventCallback("cancel_quote_reply", DataEvent([this] {
-                                 if (chat_.editing_message) {
-                                   CancelEditMessage(); // the same bar says "Edit message" then
-                                 } else {
-                                   CancelQuoteReply();
-                                 }
-                               }));
-        ctor.BindEventCallback("jump_to_quote", DataEvent<std::string>([this](const std::string& reply_id) {
-                                 if (IsPendingUploadRowId(reply_id)) {
-                                   return;
-                                 }
-                                 JumpToQuotedMessage(reply_id);
-                               }));
-        ctor.BindEventCallback("open_message_link",
-                               DataEvent<std::string, int>([this](const std::string& message_id, int link) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 OpenMessageLink(message_id, link);
-                               }));
-        ctor.BindEventCallback("draft_changed", DataEvent([this] { mentions_.OnDraftChanged(); }));
-        ctor.BindEventCallback(
-            "open_mention", DataEvent<std::string, int>([this](const std::string& message_id, int run) {
-              if (IsPendingUploadRowId(message_id)) {
-                return;
-              }
-              // A highlighted mention: the member's contact page; nothing for someone who is not a contact.
-              const auto contact =
-                  run < 0 ? std::nullopt : presenter_.MentionedContact(message_id, static_cast<size_t>(run));
-              if (contact && contacts_notify_.select_contact) {
-                contacts_notify_.select_contact(*contact);
-              }
-            }));
-        ctor.BindEventCallback("open_sender", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 OpenGroupSender(message_id);
-                               }));
-        ctor.BindEventCallback("open_contact_card", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 OpenContactCard(message_id);
-                               }));
-        ctor.BindEventCallback("open_attachment", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 TapAttachment(message_id);
-                               }));
-        ctor.BindEventCallback("open_picture", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 OpenPicture(message_id);
-                               }));
-        ctor.BindEventCallback("download_attachment", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 DownloadAttachment(message_id);
-                               }));
-        ctor.BindEventCallback("cancel_attachment_download",
-                               DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 CancelAttachmentDownload(message_id);
-                               }));
-        ctor.BindEventCallback("retry_attachment", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (IsPendingUploadRowId(message_id)) {
-                                   return;
-                                 }
-                                 RetryAttachmentDownload(message_id);
-                               }));
-        ctor.BindEventCallback("clear_history", DataEvent([this] { OnClearHistory(); }));
-        ctor.BindEventCallback("forget_memory", DataEvent([this] { OnForgetMemory(); }));
-        ctor.BindEventCallback("open_search", DataEvent([this] { OnOpenSearch(); }));
-        ctor.BindEventCallback("toggle_ask_ai_side", DataEvent([this] { ToggleAskAiSide(); }));
-        ctor.BindEventCallback("close_search", DataEvent([this] { CloseSearch(/*refocus_composer=*/true); }));
-        ctor.BindEventCallback("forward_tap", DataEvent<std::string>([this](const std::string& message_id) {
-                                 if (!IsPendingUploadRowId(message_id)) {
-                                   forward_flow_->Tap(message_id);
-                                 }
-                               }));
-        ctor.BindEventCallback("forward_cancel", DataEvent([this] { forward_flow_->Cancel(); }));
-        ctor.BindEventCallback("forward_next", DataEvent([this] { forward_flow_->Next(); }));
-        ctor.BindEventCallback("search_query_changed", DataEvent([this] { OnSearchQueryChanged(); }));
-        ctor.BindEventCallback("search_older", DataEvent([this] { OnSearchOlder(); }));
-        ctor.BindEventCallback("search_newer", DataEvent([this] { OnSearchNewer(); }));
-        ctor.BindEventCallback("open_thread_actions_menu", DataEventAt([this](ui::Event& ev) {
-                                 menus_.OpenThreadActions(MenuPositionBelowRightAlignedEvent(ev));
-                               }));
-        ctor.BindEventCallback("start_call", DataEventAt([this](ui::Event& ev) {
-                                 menus_.StartCall(MenuPositionBelowRightAlignedEvent(ev));
-                               }));
-        ctor.BindEventCallback("msg_bar_reply", DataEventAt([this](ui::Event& ev) {
-                                 RunMessageBar(menus_, ev, MessageBarAction::Reply);
-                               }));
-        ctor.BindEventCallback("msg_bar_forward", DataEventAt([this](ui::Event& ev) {
-                                 RunMessageBar(menus_, ev, MessageBarAction::Forward);
-                               }));
-        ctor.BindEventCallback("msg_bar_react", DataEventAt([this](ui::Event& ev) {
-                                 RunMessageBar(menus_, ev, MessageBarAction::React);
-                               }));
-        ctor.BindEventCallback(
-            "msg_bar_more", DataEventAt([this](ui::Event& ev) { RunMessageBar(menus_, ev, MessageBarAction::More); }));
-        ctor.BindEventCallback("call_back",
-                               DataEvent<std::string>([this](const std::string& video) { menus_.CallBack(video); }));
-        ctor.BindEventCallback("join_group_call", DataEvent([this] { OnJoinGroupCall(); }));
-        ctor.BindEventCallback("stranger_add", DataEvent([this] { peer_sheet_.AddOpenStranger(); }));
-        ctor.BindEventCallback("stranger_block", DataEvent([this] { peer_sheet_.BlockOpenStranger(); }));
-        ctor.BindEventCallback("open_group_members", DataEvent([this] { peer_sheet_.OpenGroupMembers(); }));
-        ctor.BindEventCallback("open_peer_sheet", DataEventAt([this](ui::Event& ev) { OpenPeerSheet(ev); }));
-        ctor.BindEventCallback("sync_with_peer", DataEvent([this] { OnSyncWithPeer(); }));
-        ctor.BindEventCallback("retry_gap_sync", DataEvent([this] { OnRetryGapSync(); }));
-        ctor.BindEventCallback("start_new_secure_chat", DataEvent([this] { OnStartNewSecureChat(); }));
-        ctor.BindEventCallback("pause_integrity_only", DataEvent([this] { OnPauseIntegrityOnly(); }));
-        ctor.BindEventCallback("copy_psk_key", DataEvent([this] { OnCopyPskKey(); }));
-        ctor.BindEventCallback("toggle_psk_import", DataEvent([this] { OnTogglePskImport(); }));
-        ctor.BindEventCallback("import_psk", DataEvent([this] { OnImportPsk(); }));
-        ctor.BindEventCallback("verify_psk", DataEvent([this] { OnVerifyPsk(); }));
-        ctor.BindEventCallback("rotate_psk_export", DataEvent([this] { OnRotatePskExport(); }));
-        ctor.BindEventCallback("load_older_history", DataEvent([this] { OnLoadOlderHistory(); }));
-        ctor.BindEventCallback("retry_peer_dial", DataEvent([this] { OnRetryPeerDial(); }));
-        ctor.BindEventCallback("messages_scroll", DataEvent([this] { OnMessagesScroll(); }));
-        ctor.BindEventCallback("jump_to_latest", DataEvent([this] { OnJumpToLatest(); }));
-        BindSharedEvents(ctor);
-      })) {
+  if (!RegisterChatModel(context, chat_, MakeChatActions(), MakeChatAnswerActions(), *voice_follow_,
+                         *voice_seek_drag_)) {
     return false;
   }
   if (!ask_ai_.Register(context)) {
@@ -8257,73 +8153,7 @@ bool ChatController::Setup(ui::Context* context) {
     ask_ai_.SetFakeAnswers(DemoAskAiAnswer); // the demo app has no AI backend
   }
 
-  if (!DataModelHost::Instance().Register(context, "shell", [this](ui::DataModelConstructor& ctor) {
-        BindChatShellState(ctor, shell_);
-        ctor.BindEventCallback("sessions_search_changed", DataEvent([this] { OnSessionsSearchChanged(); }));
-        ctor.BindEventCallback("ai_sessions_search_changed",
-                               DataEventAt([this](ui::Event& ev) { OnAiSessionsSearch(ev, /*submit=*/false); }));
-        ctor.BindEventCallback("ai_sessions_search",
-                               DataEventAt([this](ui::Event& ev) { OnAiSessionsSearch(ev, /*submit=*/true); }));
-        ctor.BindEventCallback("toggle_archived", DataEvent([this] { OnToggleArchived(); }));
-        ctor.BindEventCallback("reconnect_account", DataEvent([this] { OnReconnectTapped(); }));
-        ctor.BindEventCallback("toggle_archived_ai", DataEvent([this] { OnToggleArchivedAi(); }));
-        ctor.BindEventCallback("sessions_scroll", DataEvent([this] { OnSessionsScroll(); }));
-        ctor.BindEventCallback("ai_sessions_scroll", DataEvent([this] { OnAiSessionsScroll(); }));
-        ctor.BindEventCallback("sessions_load_more", DataEvent([this] { OnSessionsLoadMore(); }));
-        ctor.BindEventCallback("new_chat", DataEvent([this] { OnNewChat(); }));
-        ctor.BindEventCallback("empty_add_contact", DataEvent([this] {
-                                 if (contacts_notify_.open_add_contact) {
-                                   contacts_notify_.open_add_contact();
-                                 }
-                               }));
-        ctor.BindEventCallback(
-            "open_new_session_menu", DataEventAt([this](ui::Event& ev) {
-              // The phone goes straight to a full-screen page; the desktop keeps its small menu.
-              if (ChromeSnapshot().layout_mode == LayoutMode::Compact && contacts_notify_.open_new_chat) {
-                contacts_notify_.open_new_chat();
-                return;
-              }
-              menus_.OpenNewSession(MenuPositionBelowEvent(ev));
-            }));
-        ctor.BindEventCallback("select_thread", DataEvent<std::string>([this](const std::string& thread_id) {
-                                 OnSelectThread(thread_id);
-                               }));
-        ctor.BindEventCallback("home_open_brief", DataEvent<int>([this](const int index) { OpenHomeBrief(index); }));
-        ctor.BindEventCallback("home_brief_all", DataEvent([this] { SendSuggestionAction("articles"); }));
-        ctor.BindEventCallback("home_open_new_people", DataEvent([this] { OpenHomeNewPeople(); }));
-        ctor.BindEventCallback("home_open_security", DataEvent([this] {
-                                 if (open_settings_section_) {
-                                   open_settings_section_("security");
-                                 }
-                               }));
-        ctor.BindEventCallback("recovery_reminder_open", DataEvent([this] {
-                                 if (open_settings_section_) {
-                                   open_settings_section_("security");
-                                 }
-                               }));
-        ctor.BindEventCallback("recovery_reminder_later", DataEvent([this] { OnRecoveryReminderLater(); }));
-        ctor.BindEventCallback("device_removed_relink", DataEvent([this] { device_removed_.Relink(); }));
-        ctor.BindEventCallback("device_removed_ok", DataEvent([this] { device_removed_.Ok(); }));
-        ctor.BindEventCallback("update_card_open", DataEvent([this] { OnUpdateCardOpen(); }));
-        ctor.BindEventCallback("update_card_later", DataEvent([this] { OnUpdateCardLater(); }));
-        ctor.BindEventCallback("home_open_favorite",
-                               DataEvent<int>([this](const int index) { OpenHomeFavorite(index); }));
-        ctor.BindEventCallback("home_open_calls", DataEvent([this] { OpenHomeCalls(); }));
-        ctor.BindEventCallback("home_open_chats", DataEvent([this] { ShellSelectNavTab(NavTab::Sessions); }));
-        ctor.BindEventCallback("home_open_mentions", DataEvent([this] { OpenHomeMentions(); }));
-        ctor.BindEventCallback("home_edit_open", DataEvent([this] { OpenHomeEdit(); }));
-        ctor.BindEventCallback("home_widget_remove", DataEvent<std::string>([this](const std::string& id) {
-                                 SaveHomeLayout(RemoveHomeWidget(HomeLayout(), id));
-                               }));
-        ctor.BindEventCallback("home_widget_add", DataEvent<std::string>([this](const std::string& id) {
-                                 SaveHomeLayout(AddHomeWidget(HomeLayout(), id));
-                               }));
-        ctor.BindEventCallback("home_edit_drag_start",
-                               DataEvent<std::string>([this](const std::string& id) { OnHomeEditDragStart(id); }));
-        ctor.BindEventCallback("home_edit_drag", DataEventAt([this](ui::Event& ev) { OnHomeEditDrag(ev); }));
-        ctor.BindEventCallback("home_edit_drag_end", DataEvent([this] { OnHomeEditDragEnd(); }));
-        BindSharedEvents(ctor);
-      })) {
+  if (!RegisterChatShellModel(context, shell_, MakeChatShellActions(), MakeChatAnswerActions(), home_edit_)) {
     return false;
   }
 
@@ -9430,7 +9260,7 @@ void ChatController::AskAiCloseSheet(const int layer_id) {
 
 // --- the group info sheet (DEV/PLAN-ui-batch8-group-pages.md 1) -------------------------------------------------
 
-void ChatController::OpenPeerSheet(ui::Event& ev) {
+void ChatController::OpenPeerSheet(const ui::Vector2i at) {
   if (messaging_ready_ && facade_ && chat_.show_peer_sheet) {
     auto thread = facade_->GetActiveThread();
     const bool group = thread && thread->kind == ThreadKind::Group && thread->group_id;
@@ -9443,7 +9273,7 @@ void ChatController::OpenPeerSheet(ui::Event& ev) {
   if (peer_sheet_.OpenPeerPage(AskAiCompact())) {
     return;
   }
-  peer_sheet_.Open(MenuPositionBelowEvent(ev));
+  peer_sheet_.Open(at);
 }
 
 GroupInfoScreen ChatController::GroupInfoRead(const std::string& thread_id) {

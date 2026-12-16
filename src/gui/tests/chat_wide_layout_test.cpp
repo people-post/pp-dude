@@ -666,7 +666,7 @@ TEST_F(ChatWideLayoutTest, TheRightClickMenuOffersForward) {
   EXPECT_NE(choosing, std::string::npos) << "no menu while choosing";
   EXPECT_LT(choosing, forward);
   const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
-  EXPECT_NE(controller.find("BindEventCallback(\"msg_bar_forward\""), std::string::npos);
+  EXPECT_NE(controller.find("a.msg_bar_forward = "), std::string::npos);
   EXPECT_NE(controller.find("MessageBarAction::Forward"), std::string::npos);
   EXPECT_STREQ(MessageBarActionId(MessageBarAction::Forward), "forward_message");
 }
