@@ -43,6 +43,74 @@
           <p class="text muted settings-help group-foot">{{i18n:settings.relays.help}}</p>
           <p class="text muted settings-help group-foot" data-if="!my_relays_editable">{{i18n:settings.relays.not_main}}</p>
         </div>
+        <!-- Your nodes (own-node-screens on1): one card per node relay, after the https relays; the delivery choice. -->
+        <div class="stack settings-actions" data-if="my_relays_shown && node_relays_shown">
+          <p class="text group-head">{{i18n:settings.node_relays.title}}</p>
+          <p class="text muted settings-help group-foot">{{i18n:settings.node_relays.intro}}</p>
+          <div data-for="node, node_index : node_relay_rows" class="settings-device-row stack group-card">
+            <div>
+              <div class="group-row group-row--static">
+                <span class="group-row-body">
+                  <span class="group-row-label">
+                    <span class="group-row-text">{{node.label}}</span>
+                    <span class="group-row-sub" data-if="node.state_kind != 'error'">{{node.state}}</span>
+                    <span class="group-row-sub text error" data-if="node.state_kind == 'error'">{{node.state}}</span>
+                    <span class="group-row-sub" data-if="node.reach != '' && !node.reach_failed">{{node.reach}}</span>
+                    <span class="group-row-sub text error" data-if="node.reach_failed">{{node.reach}}</span>
+                  </span>
+                </span>
+              </div>
+              <div data-for="invitee, invitee_index : node.invitees">
+                <div class="group-row group-row--static">
+                  <span class="group-row-body">
+                    <span class="group-row-label">
+                      <span class="group-row-sub" data-if="invitee_index == 0">{{i18n:settings.node_relays.invitees}}</span>
+                      <span class="group-row-text">{{invitee.text}}</span>
+                    </span>
+                  </span>
+                </div>
+                <button class="group-row" type="button" data-if="invitee.can_revoke && !node_relays_busy"
+                        data-event-click="revoke_node_relay_invite(node_index, invitee_index)">
+                  <span class="group-row-body">
+                    <span class="group-row-label"><span class="group-row-text">{{i18n:settings.node_relays.revoke}}</span></span>
+                  </span>
+                </button>
+              </div>
+              <button class="group-row group-row--danger" type="button" data-if="node.can_remove && !node_relays_busy"
+                      data-event-click="remove_node_relay(node_index)">
+                <span class="group-row-body">
+                  <span class="group-row-label"><span class="group-row-text">{{i18n:settings.relays.remove}}</span></span>
+                </span>
+              </button>
+            </div>
+          </div>
+          <p class="text group-head">{{i18n:settings.node_relays.delivery.title}}</p>
+          <!-- The main device chooses; elsewhere the choice only shows (no row that looks tappable). -->
+          <div class="group-card" data-if="node_relays_can_change_delivery">
+            <button class="group-row" type="button" data-event-click="set_relay_delivery('first')">
+              <span class="group-row-body">
+                <span class="group-row-text">{{i18n:settings.node_relays.delivery.first}}</span>
+                <svg class="settings-choice-check" data-if="node_relays_delivery == 'first'" src="../icons/v2/check.svg" width="20" height="20"></svg>
+              </span>
+            </button>
+            <button class="group-row" type="button" data-event-click="set_relay_delivery('all')">
+              <span class="group-row-body">
+                <span class="group-row-text">{{i18n:settings.node_relays.delivery.all}}</span>
+                <svg class="settings-choice-check" data-if="node_relays_delivery == 'all'" src="../icons/v2/check.svg" width="20" height="20"></svg>
+              </span>
+            </button>
+          </div>
+          <div class="group-card" data-if="!node_relays_can_change_delivery">
+            <div class="group-row group-row--static">
+              <span class="group-row-body">
+                <span class="group-row-text" data-if="node_relays_delivery == 'first'">{{i18n:settings.node_relays.delivery.first}}</span>
+                <span class="group-row-text" data-if="node_relays_delivery == 'all'">{{i18n:settings.node_relays.delivery.all}}</span>
+              </span>
+            </div>
+          </div>
+          <p class="text muted settings-help group-foot" data-if="node_relays_delivery == 'first'">{{i18n:settings.node_relays.delivery.first.hint}}</p>
+          <p class="text muted settings-help group-foot" data-if="node_relays_delivery == 'all'">{{i18n:settings.node_relays.delivery.all.hint}}</p>
+        </div>
         <div class="stack settings-actions" data-if="my_relays_shown && my_relays_can_add">
           <div class="group-card" data-if="!my_relay_adding">
             <button class="group-row" type="button" data-event-click="start_add_my_relay()">
@@ -62,6 +130,7 @@
               </label>
             </div>
             <p class="text muted group-foot" data-if="my_relay_add_error == '' && !my_relays_busy">{{i18n:settings.relays.add.hint}}</p>
+            <p class="text muted group-foot" data-if="my_relay_add_error == '' && !my_relays_busy">{{i18n:settings.node_relays.add.hint}}</p>
             <p class="text error group-foot" data-if="my_relay_add_error != ''">{{my_relay_add_error}}</p>
             <p class="text muted group-foot" data-if="my_relays_busy">{{i18n:settings.relays.add.checking}}</p>
             <div class="settings-actions row">

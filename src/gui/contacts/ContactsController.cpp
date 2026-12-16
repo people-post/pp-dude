@@ -2067,6 +2067,10 @@ void ContactsController::OnScanQr() {
       CloseNewChatPage(); // the group's chat opens where it can be seen, not under New chat
       return;             // an invite link to a group (G021): the join prompt asks its maker
     }
+    if (offer_relay_link_ && offer_relay_link_(text)) {
+      CloseNewChatPage(); // a relay's link: added on Me, where it can be seen
+      return;
+    }
     const bool valid = static_cast<bool>(FindContactLocator(text));
     MetricsLine("scan.contact").Add("valid_locator", valid).Emit();
     if (!valid) {

@@ -2,6 +2,7 @@
 
 #include "feature/settings/SettingsCommands.h"
 #include "feature/settings/SettingsPortsViews.h"
+#include "gui/SettingsNodeRelays.h"
 #include "gui/shell/ShellFeedbackPorts.h"
 #include "common/Error.h"
 
@@ -24,9 +25,10 @@ namespace pbr {
  * Me → My relays (multi-relay R3, MR006, MR008): the relays of ours, preferred first, each with its registration and
  * reachability, or that it is not used (it does not match its link; MyRelaysViewFor decides; this renders), and Copy
  * link (its relay link, on every device). On the main device: Add relay… (a relay link field, its problem shown under
- * it), Make preferred, Remove… (asks first); the org's origin's mismatch on any device. Its rows are fields of the
- * settings model; the ports are the controller's, read when used. UI thread (the list is read and changed on a
- * worker).
+ * it), Make preferred, Remove… (asks first); the org's origin's mismatch on any device. After them Your nodes
+ * (SettingsNodeRelays, own-node-screens on1); the one Add field takes a node's link too and the link's kind picks the
+ * add (ON003). Its rows are fields of the settings model; the ports are the controller's, read when used. UI thread (the
+ * list is read and changed on a worker).
  */
 class SettingsMyRelays {
 public:
@@ -52,9 +54,14 @@ public:
   void Bind(ui::DataModelConstructor& ctor);
   /** Reads the list again and shows it (and follows its changes from now on). */
   void Refresh();
+  /**
+   * Opens Add relay… with `text` in its field, not yet added (a node's link scanned elsewhere: ON003). The person adds
+   * it; on a device that cannot add, the field stays closed.
+   */
+  void StartAddWith(const std::string& text);
 
 private:
-  void Show(Roe<MyRelaysView> listed);
+  void Show(Roe<MyRelaysView> listed, Roe<NodeRelaysView> nodes);
   void Watch();
   void StartAdd();
   void CancelAdd();
@@ -76,16 +83,21 @@ private:
   const SettingsCommands& commands_;
   const ShellFeedbackPorts& feedback_;
   std::function<void(const Error&)> report_failure_;
+  /** Your nodes, after the https relays (read with them; one watch covers both). */
+  SettingsNodeRelays nodes_{commands_, feedback_, report_failure_, [this]() { Refresh(); }};
 
   MyRelaysView view_;
   std::vector<Row> rows_;
   bool shown_ = false;
   bool editable_ = false;
+  /** Room for another relay of either kind (the https list's or the node list's). */
   bool can_add_ = false;
   /** The org's origin's line when its identity answer does not match (MR008); empty otherwise. */
   ui::String org_identity_mismatch_;
   /** The origin field is open. */
   bool adding_ = false;
+  /** StartAddWith's text: the field opens with it once the lists are read (when either has room). */
+  std::string pending_draft_;
   /** Add relay… can scan a relay link (a camera scan is bound). */
   bool can_scan_ = false;
   /** A change is under way (the buttons wait). */

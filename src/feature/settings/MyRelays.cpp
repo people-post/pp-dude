@@ -135,6 +135,7 @@ std::string MyRelaysFailureText(const Error& error) {
       {"relay_list_full", "settings.relays.error.full"},
       {"relay_preferred_not_removable", "settings.relays.error.preferred"},
       {"relay_list_last", "settings.relays.error.last"},
+      {"relay_not_listed", "settings.relays.error.not_listed"},
       {"relay_list_not_main_device", "settings.relays.not_main"},
       {"relay_list_not_applied", "settings.relays.error.not_applied"},
       {"relay_identity_unavailable", "settings.relays.error.identity_unavailable"},

@@ -146,6 +146,7 @@ protected:
     controller_.BindShellNavigation({});
     controller_.BindShellFeedback({});
     controller_.BindScanPorts({});
+    controller_.BindRelayLinkOffer({});
     DataModelHost::Instance().Clear();
     ui::RemoveContext(kContext);
     ui::Shutdown();
@@ -262,6 +263,28 @@ TEST_F(ContactAddListRenderTest, AScannedPersonIsInTheNewChatListWithThePillBefo
   pages_.pop_back(); // back from their page
   EXPECT_EQ(pages_, std::vector<std::string>{"new_chat"});
   EXPECT_TRUE(NewChatShows("Bea"));
+}
+
+// The Scan beside Me (own-node-screens ON003): a relay's link goes to where relays are added, with nothing said here;
+// a person's code still asks whether to add them.
+TEST_F(ContactAddListRenderTest, AScannedRelayLinkGoesToMyRelaysAndAPersonsCodeStaysHere) {
+  std::vector<std::string> offered;
+  controller_.BindRelayLinkOffer([&offered](const std::string& text) {
+    offered.push_back(text);
+    return text.rfind("pp-relay-v1:", 0) == 0;
+  });
+  controller_.OnScanQr();
+  ASSERT_TRUE(decoded_);
+  decoded_("pp-relay-v1:eyJwIjoiUW1Ob2RlIn0");
+  EXPECT_EQ(offered, std::vector<std::string>{"pp-relay-v1:eyJwIjoiUW1Ob2RlIn0"});
+  EXPECT_TRUE(toasts_.empty()) << "not called a bad contact code";
+  EXPECT_FALSE(confirm_) << "no add-contact question";
+
+  controller_.OnScanQr();
+  const std::string person = EncodeContactLocator({.account_id = "account:c-bea", .nickname = "Bea"});
+  decoded_(person);
+  EXPECT_EQ(offered.size(), 2u);
+  EXPECT_TRUE(confirm_) << "a person's code: the app asks whether to add them";
 }
 
 TEST_F(ContactAddListRenderTest, APersonFoundByIdIsInTheNewChatListWithThePill) {

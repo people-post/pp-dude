@@ -38,12 +38,12 @@ page answers "where does my mail go".
 A scan from the **Scan** action beside Me that reads a node's link opens My relays' add with the link filled in
 (ON003), so the person does not need to know where nodes go.
 
-**The owner's add becomes a claim** (HN005). pp-node's first run shows a claim code: the
-link and a one-time secret. The owner's app scans or pastes it, makes and keeps an operator key, signs the node's
-certificate naming its account and sends `claim`. The add field takes a claim code by its kind, as it takes a link
-(ON003). It is built after its contract is in pp-specs; until then the add field takes a plain node link, as an
-operator-certified node gives today. The link itself will also carry the names of relays a home node is reached
-through (mesh #71, accepted); the app reads that once its contract changes.
+**The owner's add becomes a claim** (HN005), as [pp-specs CLAIM.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/CLAIM.md)
+defines it: the add field takes a claim code by its kind, as it takes a link (ON003), and the app keeps the link the
+`claim` reply carries. It is built with pp-cpp-core's claim codec and client (on5); until then the add field takes a
+plain node link, as an operator-certified node gives today. The link's optional `relays`
+([LINK.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/LINK.md)) is read once that core release
+is pinned.
 
 ## 3. Under the screen
 

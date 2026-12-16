@@ -3,6 +3,7 @@
 // (DEV/PLAN-advanced-switch-and-tester-mode.md). Driven through the real model: events dispatched on a small document
 // bound to the settings model, the session store on a temporary profile.
 #include "common/runtime/AppRuntime.h"
+#include "feature/settings/NodeRelays.h"
 #include "feature/settings/SettingsCommands.h"
 #include "foundation/data/Config.h"
 #include "foundation/data/SessionStore.h"
@@ -1002,6 +1003,118 @@ TEST_F(SettingsRealViewTest, TheMyRelaysRowIsUnderServiceItsHelpMarkOnlyAsksAndI
   EXPECT_EQ(Text("sp"), "");
   EXPECT_EQ(back_stack.size(), stack_before) << "back returns to Advanced, not out of Settings";
   EXPECT_EQ(back_stack.back().first, "settings_detail");
+  AppRuntime::Shutdown();
+}
+
+// My relays' real markup (own-node-screens on1): Your nodes after the https relays, a card per node with its state and
+// who is invited; Add relay… while the node list has room though the https list is full; Revoke (inside the invitee
+// list, naming both indices) and Remove reach their handlers, which ask first.
+TEST_F(SettingsRealViewTest, MyRelaysShowsYourNodesAndTheirActionsReachTheirHandlers) {
+  AppRuntime::Initialize(); // the lists are read on a worker
+  MyRelaysView https;
+  https.editable = true;
+  https.relays = {MyRelayRowView{
+      .origin = "https://a.example.org", .label = "a.example.org", .state = "Registered", .state_kind = "ok"}};
+  NodeRelaysView nodes;
+  nodes.editable = true;
+  nodes.can_add = true;
+  nodes.can_change_delivery = true;
+  nodes.relays = {NodeRelayRowView{.relay_id = "relay:ours",
+                                   .label = "Your node (abcdefgh)",
+                                   .state = "Registering…",
+                                   .state_kind = "pending",
+                                   .reach = "Reachable",
+                                   .ours = true,
+                                   .can_remove = true,
+                                   .can_invite = true,
+                                   .invitees = {{.account_id = "bobaccountid",
+                                                 .revoke_question = "Bob can no longer get mail through your relays.",
+                                                 .text = "Bob · invited until 2027-03-01",
+                                                 .can_revoke = true}}}};
+  commands.my_relays = [https]() -> Roe<MyRelaysView> { return https; };
+  commands.node_relays = [nodes]() -> Roe<NodeRelaysView> { return nodes; };
+  std::vector<std::string> asked;
+  ports.show_confirm = [&asked](const std::string&, const std::string& message, std::function<void(bool)>,
+                                const std::string&) { asked.push_back(message); };
+  ports.show_confirm_with_checkbox = [&asked](const std::string&, const std::string& message, const std::string&, bool,
+                                              std::function<void(bool, bool)>,
+                                              const std::string&) { asked.push_back(message); };
+  settings.BindShellFeedback(ports);
+  settings.BindCommands(commands);
+  RealClick(ClickTarget("", "open_security_page('relays')"));
+  ASSERT_EQ(Text("sp"), "relays");
+  ASSERT_TRUE(RunUntil([this]() { return ClickTarget("#settings-subpage-view", "remove_node_relay(") != nullptr; }));
+  ui::Element* page = real->GetElementById("settings-subpage-view");
+  ASSERT_NE(page, nullptr);
+  const std::string shown = page->GetInnerRML().c_str();
+  for (const char* text : {"Your node (abcdefgh)", "Registering…", "Reachable", "Bob · invited until 2027-03-01",
+                           "To the first relay that takes it", "To every relay"}) {
+    EXPECT_NE(shown.find(text), std::string::npos) << text;
+  }
+  EXPECT_LT(shown.find("a.example.org"), shown.find("Your node (abcdefgh)")) << "the https relays first";
+  EXPECT_NE(ClickTarget("#settings-subpage-view", "start_add_my_relay()"), nullptr) << "the node list has room";
+
+  RealClick(ClickTarget("#settings-subpage-view", "revoke_node_relay_invite("));
+  RealClick(ClickTarget("#settings-subpage-view", "remove_node_relay("));
+  ASSERT_EQ(asked.size(), 2u);
+  EXPECT_EQ(asked[0], "Bob can no longer get mail through your relays.");
+  EXPECT_EQ(asked[1], "Mail will no longer reach you through Your node (abcdefgh). Your contacts learn your new list.");
+  AppRuntime::Shutdown();
+}
+
+// On a linked device (not the main one) My relays' Your nodes only shows: the delivery choice is a plain line with the
+// chosen option, not rows to tap; no Remove… or Revoke…; "Only your main device…" stays. The main device gets the rows.
+TEST_F(SettingsRealViewTest, OnALinkedDeviceYourNodesOnlyShowsAndNothingLooksTappable) {
+  AppRuntime::Initialize(); // the lists are read on a worker
+  const auto relays = [](const bool main) {
+    MyRelaysView https;
+    https.editable = main;
+    https.relays = {MyRelayRowView{
+        .origin = "https://a.example.org", .label = "a.example.org", .state = "Registered", .state_kind = "ok"}};
+    return https;
+  };
+  const auto nodes = [](const bool main) {
+    NodeRelayFacts ours{.relay_id = RelayId::FromRaw(std::vector<uint8_t>(pp::core::kRelayIdBytes, 0x21)).value(),
+                        .ours = true,
+                        .invitees = {{.account_id = "bobaccountid", .name = "Bob"}}};
+    return NodeRelaysViewFor({ours}, true, main);
+  };
+  const auto visible = [this](const std::string& event) {
+    ui::ElementList found;
+    real->QuerySelectorAll(found, "#settings-subpage-view [data-event-click^=\"" + event + "\"]");
+    int shown = 0;
+    for (ui::Element* element : found) {
+      shown += element->IsVisible(/*include_ancestors=*/true) ? 1 : 0;
+    }
+    return shown;
+  };
+  const auto text_shown = [this](const std::string& text, const std::string& selector = ".group-row-text") {
+    ui::ElementList found;
+    real->QuerySelectorAll(found, "#settings-subpage-view " + selector);
+    for (ui::Element* element : found) {
+      if (element->IsVisible(true) && std::string(element->GetInnerRML().c_str()) == text) {
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const bool main : {true, false}) {
+    SCOPED_TRACE(main ? "the main device" : "a linked device");
+    commands.my_relays = [relays, main]() -> Roe<MyRelaysView> { return relays(main); };
+    commands.node_relays = [nodes, main]() -> Roe<NodeRelaysView> { return nodes(main); };
+    settings.BindCommands(commands);
+    RealClick(ClickTarget("", "open_security_page('relays')"));
+    ASSERT_EQ(Text("sp"), "relays");
+    ASSERT_TRUE(RunUntil([&]() { return text_shown("To every relay"); }));
+    EXPECT_EQ(visible("set_relay_delivery("), main ? 2 : 0);
+    EXPECT_EQ(visible("remove_node_relay("), main ? 1 : 0);
+    EXPECT_EQ(visible("revoke_node_relay_invite("), main ? 1 : 0);
+    EXPECT_EQ(text_shown("To the first relay that takes it"), main) << "elsewhere only the chosen option shows";
+    EXPECT_EQ(text_shown("Only your main device can change your relays.", "p"), !main);
+    Click("close_sub");
+    AppRuntime::RunUITasks();
+    context->Update();
+  }
   AppRuntime::Shutdown();
 }
 

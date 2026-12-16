@@ -118,6 +118,7 @@ pp_browser_add_feature_library(pp_gui
     SecuritySettingsSection.cpp
     SettingsCasLibrary.cpp
     SettingsMyRelays.cpp
+    SettingsNodeRelays.cpp
     SettingsOwnDevices.cpp
     SettingsController.cpp
     SettingsProfileActions.cpp

@@ -21,6 +21,7 @@
 #include "lib/ui/ViewCatalog.h"
 #include "feature/settings/AppearanceSettingsSection.h"
 #include "feature/settings/BackendChoices.h"
+#include "feature/settings/NodeRelays.h"
 #include "feature/settings/ReachabilityNudge.h"
 #include "feature/settings/StorageSettingsSection.h"
 #include "feature/settings/SettingsLogic.h"
@@ -52,6 +53,7 @@
 #include <ui/dom/Event.h>
 #include <ui/base/SystemInterface.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <thread>
@@ -2462,6 +2464,32 @@ void SettingsController::OpenSection(const std::string& section_id) {
     return;
   }
   OnSelectSection(section_id);
+}
+
+bool SettingsController::OfferNodeRelayLink(const std::string& text) {
+  if (!IsNodeRelayLinkText(text)) {
+    return false;
+  }
+  const bool listed = std::any_of(sections_.begin(), sections_.end(),
+                                  [](const SectionListRow& section) { return section.id == "advanced"; });
+  if (!listed) {
+    UserFeedback::Note(Tr("settings.node_relays.scan.advanced_off")); // My relays is a page of Advanced
+    return true;
+  }
+  const auto open = [this, text]() {
+    OnSelectSection("advanced");
+    OpenSecurityPage("relays");
+    my_relays_.StartAddWith(text);
+  };
+  if (ChromeSnapshot().nav_tab != NavTab::Me) {
+    if (shell_navigation_.select_nav_tab) {
+      shell_navigation_.select_nav_tab(NavTab::Me);
+    }
+    AppRuntime::PostUI(open); // OnNavTabActivated clears the selection: open on the next UI turn (as OpenSection)
+    return true;
+  }
+  open();
+  return true;
 }
 
 void SettingsController::ApplyReachability() {

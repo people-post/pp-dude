@@ -2,8 +2,10 @@
 
 #include "feature/settings/SettingsPortsViews.h"
 #include "core/net/OurRelaysStore.h"
+#include "messaging/hub/ConversationsFacade.h" // NodeRelayStatus, IssuedInvite: what the facade lists
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 #include "common/PbrCompat.h"
@@ -53,6 +55,21 @@ std::vector<PendingRelayInviteView> PendingRelayInvitesViewFor(const std::vector
 
 /** The text pasted is a node relay's link (`pp-relay-v1:`, pp-specs LINK.md): Add sends it to AddNodeRelay. */
 bool IsNodeRelayLinkText(const std::string& text);
+
+/**
+ * One node relay as the messaging facade lists it (NodeRelays(); RelayInvitesIssued() for ours) as the page's facts:
+ * its reach from its last poll (none yet: unknown), whose it is and who is invited, by the name this device shows
+ * (`name_of`: empty when it has none; then an Account ID shows short).
+ */
+NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vector<IssuedInvite>& issued,
+                                 const std::function<std::string(const std::string& account_id)>& name_of);
+
+/**
+ * What a refused node relay change says (add, remove, delivery, revoke): MyRelaysFailureText's words for the codes, the
+ * engine's few plain messages in words too, and anything else (a node that did not answer a revoke, a file not
+ * written) as one general line: never a raw code or an engine's message.
+ */
+std::string NodeRelayFailureText(const Error& error);
 
 /** "2027-03-01" of a Unix ms time (UTC: the day an invite or registration ends). */
 std::string NodeRelayDay(int64_t unix_ms);

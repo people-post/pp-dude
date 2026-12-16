@@ -188,6 +188,22 @@ struct SettingsCommands {
    * from a QR code (MR008) as it takes a pasted one. Null: no camera scan in this build.
    */
   std::function<void(std::function<void(std::string text)> done)> scan_relay_link;
+  /**
+   * My relays' Your nodes (own-node-screens on1, node-relay NR4): our node relays, each with its state and, on ours, who
+   * is invited; the delivery choice. Changes to them are our-relays changes too (watch_my_relays). Blocks: a worker.
+   */
+  std::function<Roe<NodeRelaysView>()> node_relays;
+  /**
+   * Adds the node relay a `pp-relay-v1:` link in `text` names: checked over Amp, then registered with (ours, or one we
+   * hold its owner's invite to). Blocks: a worker. An error says why (MyRelaysFailureText).
+   */
+  std::function<Roe<void>(const std::string& text)> add_node_relay;
+  /** Removes a node relay of ours (`relay:…`); one we own revokes its invites. A worker. */
+  std::function<Roe<void>(const std::string& relay_id)> remove_node_relay;
+  /** How contacts deliver to us: to every relay (`all`), else to the first that takes it. A worker. */
+  std::function<Roe<void>(bool all)> set_relay_delivery_all;
+  /** Ends every invite of ours to `account_id` (`delete_mail`: their mail waiting there goes too). A worker. */
+  std::function<Roe<void>(const std::string& account_id, bool delete_mail)> revoke_relay_invites;
 
   /** Current app Support discovery (enabled + account_id); nullopt when off/unavailable. */
   std::function<std::optional<ClientCompatSupport>()> load_support_discovery;
