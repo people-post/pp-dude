@@ -1,6 +1,6 @@
 #include "gui/shell/ShellCallChromeRml.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "present/CallStepScroll.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/CallChipDock.h"
@@ -31,21 +31,21 @@ void AppendStatusLine(std::ostringstream& out, const char* row_class, const char
 void AppendHoldPill(std::ostringstream& out, const char* when, const char* extra_class) {
   out << "<div class=\"call-hold-pill" << extra_class << "\" data-if=\"" << when << "\">"
       << "<svg src=\"../icons/pause.svg\" width=\"14\" height=\"14\" crop-to-content=\"true\"></svg>"
-      << "<span class=\"call-hold-pill-text\">" << Tr("call.placeholder.on_hold") << "</span></div>";
+      << "<span class=\"call-hold-pill-text\">" << ViewText("call.placeholder.on_hold") << "</span></div>";
 }
 
 /** V067: "Reconnecting…" on a person nothing has come from for a few seconds, while `when` holds. */
 void AppendReconnectingPill(std::ostringstream& out, const char* when, const char* extra_class) {
   out << "<div class=\"call-hold-pill call-reconnect-pill" << extra_class << "\" data-if=\"" << when << "\">"
       << "<svg src=\"../icons/sync.svg\" width=\"14\" height=\"14\" crop-to-content=\"true\"></svg>"
-      << "<span class=\"call-hold-pill-text\">" << Tr("call.placeholder.reconnecting") << "</span></div>";
+      << "<span class=\"call-hold-pill-text\">" << ViewText("call.placeholder.reconnecting") << "</span></div>";
 }
 
 /** MC004 4: "Can't hear" on a person still in the call whom this device has not heard for the gone window. */
 void AppendCantHearPill(std::ostringstream& out, const char* when, const char* extra_class) {
   out << "<div class=\"call-hold-pill call-reconnect-pill" << extra_class << "\" data-if=\"" << when << "\">"
       << "<svg src=\"../icons/sync.svg\" width=\"14\" height=\"14\" crop-to-content=\"true\"></svg>"
-      << "<span class=\"call-hold-pill-text\">" << Tr("call.placeholder.cant_hear") << "</span></div>";
+      << "<span class=\"call-hold-pill-text\">" << ViewText("call.placeholder.cant_hear") << "</span></div>";
 }
 
 /**
@@ -120,9 +120,9 @@ void AppendRosterCards(std::ostringstream& out, const char* rows, const char* ca
   AppendReconnectingPill(out, "p.reconnecting && !p.cant_hear && !p.on_hold", "");
   AppendCantHearPill(out, "p.cant_hear && !p.on_hold", "");
   out << "<p class=\"text-xs shell-call-peer-stall\" data-if=\"p.video_paused && !p.is_local && !p.on_hold\">"
-      << Tr("call.placeholder.camera_paused") << "</p>";
+      << ViewText("call.placeholder.camera_paused") << "</p>";
   out << "<p class=\"text-xs shell-call-peer-stall\" data-if=\"p.is_local && p.camera_resuming\">"
-      << Tr("call.placeholder.camera_resuming") << "</p>";
+      << ViewText("call.placeholder.camera_resuming") << "</p>";
   out << "<div class=\"shell-call-peer-badges row\">";
   out << "<svg data-if=\"p.audio_muted\" src=\"../icons/mic-off.svg\" width=\"14\" height=\"14\" "
          "crop-to-content=\"true\"></svg>";
@@ -157,10 +157,10 @@ void AppendGroupOffer(std::ostringstream& out, const CallInProgressState& call, 
     out << "<p class=\"call-group-offer-text\">" << Plain(call.group_invite_text.c_str()) << "</p>";
     out << "<div class=\"call-group-offer-actions\">";
     out << "<button class=\"call-group-offer-btn\" type=\"button\" data-event-click=\"call_group_not_now()\">"
-        << Tr("call.group_invite.not_now") << "</button>";
+        << ViewText("call.group_invite.not_now") << "</button>";
     out << "<button class=\"call-group-offer-btn call-group-offer-btn--primary\" type=\"button\" "
            "data-event-click=\"call_group_join()\">"
-        << Tr("call.group_invite.join") << "</button>";
+        << ViewText("call.group_invite.join") << "</button>";
     out << "</div></div>";
     return;
   }
@@ -170,7 +170,7 @@ void AppendGroupOffer(std::ostringstream& out, const CallInProgressState& call, 
         << "\" type=\"button\" "
            "data-event-click=\"call_make_group()\">"
         << "<svg src=\"../icons/group.svg\" width=\"16\" height=\"16\" crop-to-content=\"true\"></svg>"
-        << "<span class=\"call-make-group-label\">" << Tr("call.make_group") << "</span></button></div>";
+        << "<span class=\"call-make-group-label\">" << ViewText("call.make_group") << "</span></button></div>";
   }
 }
 
@@ -192,7 +192,7 @@ void AppendGuestActions(std::ostringstream& out, const CallInProgressState& call
     }
     if (guest.can_remove) {
       out << "<button class=\"call-group-offer-btn\" type=\"button\" data-event-click=\"call_guest_remove('" << identity
-          << "')\">" << Tr("call.guest.remove") << "</button>";
+          << "')\">" << ViewText("call.guest.remove") << "</button>";
     }
     out << "</div></div>";
   }
@@ -266,7 +266,7 @@ void AppendHints(std::ostringstream& out) {
   // The camera is on but the network holds our video back: the others see none of it (as the desktop's card says).
   out << "<p class=\"call-phone-hint\" data-if=\"call_in_progress_video_paused && call_in_progress_status_hint == '' "
          "&& call_in_progress_quality_hint == ''\">"
-      << Tr("call.card.video_paused") << "</p>";
+      << ViewText("call.card.video_paused") << "</p>";
   out << "<p class=\"call-phone-debug\" data-if=\"call_in_progress_show_debug_subtitle\">"
          "{{call_in_progress_debug_subtitle}}</p>";
 }
@@ -292,7 +292,7 @@ void AppendPairPath(std::ostringstream& out, const bool inbound) {
 
 /** Under the pair: "You" small, the other party (`them`: text or a data expression) bigger and bold. */
 void AppendPairNames(std::ostringstream& out, const char* them) {
-  out << "<div class=\"call-phone-pair-names\"><p class=\"call-phone-pair-name\">" << Tr("call.label.you")
+  out << "<div class=\"call-phone-pair-names\"><p class=\"call-phone-pair-name\">" << ViewText("call.label.you")
       << "</p><p class=\"call-phone-pair-name call-phone-pair-name--peer\">" << them << "</p></div>";
 }
 
@@ -395,13 +395,13 @@ void AppendControls(std::ostringstream& out, const CallInProgressState& call, co
     if (call.show_flip) {
       // Lit while the front camera is in use, plain on the rear one (#83).
       AppendControl(out, "call_flip_camera()", "call_in_progress_camera_front", "src=\"../icons/v2/camera-flip.svg\"",
-                    Tr("call.control.flip"));
+                    ViewText("call.control.flip"));
     }
   };
   const auto mute = [&]() {
     AppendControl(out, "call_mute()", "call_in_progress_muted",
                   "data-attr-src=\"call_in_progress_muted ? '../icons/v2/mic-off.svg' : '../icons/v2/mic.svg'\"",
-                  Tr("call.control.mute"));
+                  ViewText("call.control.mute"));
   };
   const auto speaker = [&]() {
     if (call.show_speaker) {
@@ -418,8 +418,8 @@ void AppendControls(std::ostringstream& out, const CallInProgressState& call, co
       AppendControl(out, "call_camera()", "call_in_progress_camera_on",
                     "data-attr-src=\"call_in_progress_camera_on ? '../icons/v2/video.svg' : "
                     "'../icons/v2/video-off.svg'\"",
-                    "<span data-if=\"!call_in_progress_camera_on\">" + Tr("call.control.camera_on") +
-                        "</span><span data-if=\"call_in_progress_camera_on\">" + Tr("call.control.camera_off") +
+                    "<span data-if=\"!call_in_progress_camera_on\">" + ViewText("call.control.camera_on") +
+                        "</span><span data-if=\"call_in_progress_camera_on\">" + ViewText("call.control.camera_off") +
                         "</span>");
     }
   };
@@ -427,9 +427,9 @@ void AppendControls(std::ostringstream& out, const CallInProgressState& call, co
   // a 1:1 call calls again (DEV/PLAN-call-failed-redial.md 4).
   if (call.show_retry) {
     if (call.offer_redial) {
-      AppendControl(out, "call_redial()", nullptr, "src=\"../icons/sync.svg\"", Tr("call.failed.redial"));
+      AppendControl(out, "call_redial()", nullptr, "src=\"../icons/sync.svg\"", ViewText("call.failed.redial"));
     } else {
-      AppendControl(out, "call_retry()", nullptr, "src=\"../icons/sync.svg\"", Tr("call.failed.retry"));
+      AppendControl(out, "call_retry()", nullptr, "src=\"../icons/sync.svg\"", ViewText("call.failed.retry"));
     }
   }
   if (video_layout) {
@@ -447,9 +447,9 @@ void AppendControls(std::ostringstream& out, const CallInProgressState& call, co
   }
   // Still ringing the others: the red button cancels (Kenneth 2026-11-04: a group call he started rang everyone and
   // he saw no way to cancel it); in a group it leaves, else it ends.
-  const std::string end_label = call.calling       ? Tr("call.cancel_calling")
-                                : call.show_roster ? Tr("call.control.leave")
-                                                   : Tr("call.control.end");
+  const std::string end_label = call.calling       ? ViewText("call.cancel_calling")
+                                : call.show_roster ? ViewText("call.control.leave")
+                                                   : ViewText("call.control.end");
   AppendControl(out, "call_leave()", nullptr, "src=\"../icons/v2/phone-hangup-fill.svg\"", end_label,
                 "call-phone-control--end");
   out << "</div>";
@@ -465,9 +465,9 @@ void AppendStorySheet(std::ostringstream& out, const CallInProgressState& call) 
   out << "<button class=\"shell-close-btn shell-page-sheet-close\" type=\"button\" data-event-click=\"call_details()\">"
          "<span class=\"sheet-icon-disc\"><svg src=\"../icons/v2/close.svg\" width=\"12\" height=\"12\"></svg>"
          "</span></button>";
-  out << "<div class=\"sheet-header\"><p class=\"sheet-title\">" << Tr("call.story.sheet.title") << "</p></div>";
+  out << "<div class=\"sheet-header\"><p class=\"sheet-title\">" << ViewText("call.story.sheet.title") << "</p></div>";
   out << "<div class=\"call-phone-sheet-body\">";
-  out << "<p class=\"call-phone-sheet-lead\">" << Tr("call.story.sheet.lead") << "</p>";
+  out << "<p class=\"call-phone-sheet-lead\">" << ViewText("call.story.sheet.lead") << "</p>";
   out << "<div class=\"call-phone-timeline\">";
   for (const CallStoryLine& line : call.story_lines) {
     out << "<div class=\"call-phone-event" << (line.secure ? " call-phone-event--secure" : "") << "\">"
@@ -477,14 +477,14 @@ void AppendStorySheet(std::ostringstream& out, const CallInProgressState& call) 
   }
   out << "</div>";
   out << "<div class=\"call-phone-sheet-group\">";
-  out << "<div class=\"call-phone-kv\"><p class=\"call-phone-kv-key\">" << Tr("call.story.sheet.now") << "</p>";
+  out << "<div class=\"call-phone-kv\"><p class=\"call-phone-kv-key\">" << ViewText("call.story.sheet.now") << "</p>";
   AppendSignal(out, "call-phone-signal--sheet", false);
   out << "</div>";
-  out << "<div class=\"call-phone-kv\"><p class=\"call-phone-kv-key\">" << Tr("call.story.sheet.how")
+  out << "<div class=\"call-phone-kv\"><p class=\"call-phone-kv-key\">" << ViewText("call.story.sheet.how")
       << "</p><p class=\"call-phone-kv-value\">" << Plain(call.story_how.c_str()) << "</p></div>";
   out << "<div class=\"call-phone-kv call-phone-kv--last\"><p class=\"call-phone-kv-key\">"
-      << Tr("call.story.sheet.encryption") << "</p><p class=\"call-phone-kv-value\">" << Tr("call.story.sheet.e2e")
-      << "</p></div>";
+      << ViewText("call.story.sheet.encryption") << "</p><p class=\"call-phone-kv-value\">"
+      << ViewText("call.story.sheet.e2e") << "</p></div>";
   out << "</div></div></div></div>";
 }
 
@@ -526,9 +526,9 @@ void AppendPhoneTiles(std::ostringstream& out, const char* rows, const char* ext
   AppendReconnectingPill(out, "p.reconnecting && !p.cant_hear && !p.on_hold", " call-hold-pill--tile");
   AppendCantHearPill(out, "p.cant_hear && !p.on_hold", " call-hold-pill--tile");
   out << "<p class=\"call-phone-tile-note\" data-if=\"p.video_paused && !p.is_local && !p.on_hold\">"
-      << Tr("call.placeholder.camera_paused") << "</p>";
+      << ViewText("call.placeholder.camera_paused") << "</p>";
   out << "<p class=\"call-phone-tile-note\" data-if=\"p.is_local && p.camera_resuming\">"
-      << Tr("call.placeholder.camera_resuming") << "</p>";
+      << ViewText("call.placeholder.camera_resuming") << "</p>";
   out << "<div class=\"call-phone-tile-label\"><svg data-if=\"p.audio_muted\" src=\"../icons/v2/mic-off.svg\" "
          "width=\"14\" height=\"14\"></svg><span class=\"call-phone-tile-name\">{{p.name}}</span>"
       << "<span class=\"call-phone-tile-name\" data-if=\"p.membership_label != ''\">· "
@@ -685,7 +685,7 @@ std::string CallPhoneRml(const ShellState& state) {
   out << (wide_sides ? "</div>" : "");
   out << "<div class=\"call-phone-sealed\"><svg src=\"../icons/v2/lock.svg\" width=\"12\" height=\"12\"></svg>"
          "<span class=\"call-phone-sealed-text\">"
-      << Tr("call.top.e2e") << "</span></div>";
+      << ViewText("call.top.e2e") << "</span></div>";
   // With a spotlight, the grid button sits before add-people; the chevron's side widens to match, keeping the
   // middle centred.
   if (wide_sides) {
@@ -725,17 +725,17 @@ std::string CallPhoneRml(const ShellState& state) {
       // A 1:1 call: call them again, or end it for now (DEV/PLAN-call-failed-redial.md 1); "Try later" is Close's End.
       out << "<button class=\"call-phone-pill-btn call-phone-pill-btn--primary\" type=\"button\" "
              "data-event-click=\"call_redial()\">"
-          << Tr("call.failed.redial") << "</button>";
+          << ViewText("call.failed.redial") << "</button>";
       out << "<button class=\"call-phone-pill-btn\" type=\"button\" data-event-click=\"call_leave()\">"
-          << Tr("call.failed.later") << "</button>";
+          << ViewText("call.failed.later") << "</button>";
     } else {
       if (call.show_retry) {
         out << "<button class=\"call-phone-pill-btn call-phone-pill-btn--primary\" type=\"button\" "
                "data-event-click=\"call_retry()\">"
-            << Tr("call.failed.retry") << "</button>";
+            << ViewText("call.failed.retry") << "</button>";
       }
       out << "<button class=\"call-phone-pill-btn\" type=\"button\" data-event-click=\"call_leave()\">"
-          << Tr("call.failed.close") << "</button>";
+          << ViewText("call.failed.close") << "</button>";
     }
     out << "</div></div></div>";
     return out.str();
@@ -808,7 +808,7 @@ std::string CallPhoneRml(const ShellState& state) {
     out << "<div class=\"call-phone-pip call-phone-pip--resuming\" "
            "data-if=\"!call_in_progress_local_preview && call_in_progress_camera_resuming\">"
            "<p class=\"call-phone-tile-note\">"
-        << Tr("call.placeholder.camera_resuming") << "</p></div></div>";
+        << ViewText("call.placeholder.camera_resuming") << "</p></div></div>";
   } else if (call.story_active) {
     out << "<div class=\"call-phone-story" << (video_layout ? " call-phone-story--card" : "") << "\">";
     out << (video_layout ? "<div class=\"call-phone-card\">" : "");
@@ -928,7 +928,7 @@ void AppendRingCardKeys(std::ostringstream& out) {
   out << "<div class=\"call-card-key\"><button id=\"call-ring-decline\" class=\"call-card-btn call-card-btn--decline\" "
          "type=\"button\" data-event-click=\"call_decline()\"><svg src=\"../icons/v2/phone-hangup-fill.svg\" "
          "width=\"28\" height=\"28\"></svg></button><p class=\"call-card-key-label\">"
-      << Tr("call.ring.short.decline") << "</p></div>";
+      << ViewText("call.ring.short.decline") << "</p></div>";
   out << "<div class=\"call-card-answers\">";
   out << "<div class=\"call-card-key\" data-if=\"call_ring_video_allowed\"><button id=\"call-ring-voice\" "
          "class=\"call-card-btn call-card-btn--voice\" type=\"button\" data-event-click=\"call_accept_voice()\"><svg "
@@ -939,7 +939,7 @@ void AppendRingCardKeys(std::ostringstream& out) {
          "data-attr-src=\"call_ring_video_allowed ? '../icons/v2/video.svg' : "
          "'../icons/v2/phone.svg'\"></svg></button><p class=\"call-card-key-label call-card-key-label--accept\">"
          "<span data-if=\"call_ring_group && !call_ring_conflict\">"
-      << Tr("call.join")
+      << ViewText("call.join")
       << "</span><span data-if=\"!call_ring_group || call_ring_conflict\">{{call_ring_accept_short}}</span></p></div>";
   out << "</div></div></div>";
 }
@@ -1089,12 +1089,12 @@ void AppendLiveKeys(std::ostringstream& out, const CallInProgressState& call, co
   if (show_video_key) {
     // The opposite of the picture's Hide video (chevron-up), never the camera key's glyph next to it.
     AppendLiveKey(out, prefix + "show-video", "call_picture_show()", nullptr, "src=\"../icons/chevron-down.svg\"",
-                  Tr("call.card.show_video"), "", false, kFoldKey, "data-if=\"call_in_progress_has_video\"");
+                  ViewText("call.card.show_video"), "", false, kFoldKey, "data-if=\"call_in_progress_has_video\"");
   }
   if (!call.failed_kept) {
     AppendLiveKey(out, prefix + "mute", "call_mute()", "call_in_progress_muted",
                   "data-attr-src=\"call_in_progress_muted ? '../icons/v2/mic-off.svg' : '../icons/v2/mic.svg'\"",
-                  Tr("call.control.mute"), "", false);
+                  ViewText("call.control.mute"), "", false);
     if (call.show_speaker) {
       AppendLiveKey(out, prefix + "speaker", "call_speaker()", "call_in_progress_speaker_on",
                     "data-attr-src=\"call_in_progress_speaker_on ? '../icons/v2/speaker.svg' : "
@@ -1105,36 +1105,37 @@ void AppendLiveKeys(std::ostringstream& out, const CallInProgressState& call, co
       AppendLiveKey(out, prefix + "camera", "call_camera()", "call_in_progress_camera_on",
                     "data-attr-src=\"call_in_progress_camera_on ? '../icons/v2/video.svg' : "
                     "'../icons/v2/video-off.svg'\"",
-                    "<span data-if=\"!call_in_progress_camera_on\">" + Tr("call.control.camera_on") +
-                        "</span><span data-if=\"call_in_progress_camera_on\">" + Tr("call.control.camera_off") +
+                    "<span data-if=\"!call_in_progress_camera_on\">" + ViewText("call.control.camera_on") +
+                        "</span><span data-if=\"call_in_progress_camera_on\">" + ViewText("call.control.camera_off") +
                         "</span>",
                     "", false, kFoldKey);
     }
     if (call.show_invite) {
       // The phone's add-people icon (a square drawing: its own box, not cropped).
       AppendLiveKey(out, prefix + "invite", "call_invite()", nullptr, "src=\"../icons/v2/user-plus.svg\"",
-                    Tr("call.card.add_people"), "", false, kFoldKey);
+                    ViewText("call.card.add_people"), "", false, kFoldKey);
     }
     if (CallHasMore(call)) {
       // Three dots: cropped to their content they are stretched into three tall bars, so keep the square box.
-      AppendLiveKey(out, prefix + "more", "call_more()", nullptr, "src=\"../icons/more.svg\"", Tr("call.card.more"), "",
-                    false, kFoldKey);
+      AppendLiveKey(out, prefix + "more", "call_more()", nullptr, "src=\"../icons/more.svg\"",
+                    ViewText("call.card.more"), "", false, kFoldKey);
     }
   }
   if (HasFoldingKeys(call, show_video_key)) {
     // Shown only while the keys above are folded (RCSS .call-fit--folded): More with what folded into it
     // (ShellHost::CallMore reads the fit).
-    AppendLiveKey(out, prefix + "overflow", "call_more()", nullptr, "src=\"../icons/more.svg\"", Tr("call.card.more"),
-                  "", false, "call-live-key--overflow");
+    AppendLiveKey(out, prefix + "overflow", "call_more()", nullptr, "src=\"../icons/more.svg\"",
+                  ViewText("call.card.more"), "", false, "call-live-key--overflow");
   }
   if (call.show_retry) {
     AppendLiveKey(out, prefix + "retry", call.offer_redial ? "call_redial()" : "call_retry()", nullptr,
-                  "src=\"../icons/sync.svg\"", Tr(call.offer_redial ? "call.failed.redial" : "call.failed.retry"));
+                  "src=\"../icons/sync.svg\"",
+                  ViewText(call.offer_redial ? "call.failed.redial" : "call.failed.retry"));
   }
-  const std::string end_label = call.failed_kept   ? Tr("call.failed.close")
-                                : call.calling     ? Tr("call.cancel_calling")
-                                : call.show_roster ? Tr("call.control.leave")
-                                                   : Tr("call.control.end");
+  const std::string end_label = call.failed_kept   ? ViewText("call.failed.close")
+                                : call.calling     ? ViewText("call.cancel_calling")
+                                : call.show_roster ? ViewText("call.control.leave")
+                                                   : ViewText("call.control.end");
   // Dimmed and dead for a moment after this card replaced an answered ring's card (End where Answer was; review item 1).
   AppendLiveKey(out, prefix + "end", "call_leave()", nullptr, "src=\"../icons/v2/phone-hangup-fill.svg\"", end_label,
                 "call-live-btn--end", false, "", "data-class-call-live-key--locked=\"call_end_locked\"");
@@ -1267,7 +1268,7 @@ void AppendPicturePip(std::ostringstream& out, const bool window) {
   out << "<div class=\"call-picture-pip call-picture-pip--resuming\" "
          "data-if=\"!call_in_progress_local_preview && call_in_progress_camera_resuming\"><p "
          "class=\"call-picture-pip-note\">"
-      << Tr("call.placeholder.camera_resuming") << "</p></div>";
+      << ViewText("call.placeholder.camera_resuming") << "</p></div>";
 }
 
 /** A group's picture: the equal tiles, or the spotlit person with the others in a strip. */
@@ -1322,7 +1323,7 @@ void AppendPictureChip(std::ostringstream& out, const bool window) {
   // The network holds our video back while the camera is on: said in plain words (CallMediaFrame decides).
   out << "<p id=\"" << (window ? "call-window-paused" : "call-picture-paused")
       << "\" class=\"call-picture-chip-note\" data-if=\"call_in_progress_video_paused\">"
-      << Tr("call.card.video_paused") << "</p></div>";
+      << ViewText("call.card.video_paused") << "</p></div>";
 }
 
 /** The toggles top right: back to the grid, and the picture's sizes (the full window's: Restore alone, no chat). */
@@ -1331,22 +1332,23 @@ void AppendPictureToggles(std::ostringstream& out, const ShellState& state, cons
   out << "<div class=\"call-picture-toggles\">";
   if (call.show_roster && !call.spotlight_stream.empty()) {
     AppendPictureToggle(out, window ? "call-window-grid" : "call-picture-grid", "call_spotlight_grid()", "grid.svg",
-                        Tr("call.picture.grid"));
+                        ViewText("call.picture.grid"));
   }
   if (window) {
     AppendPictureToggle(out, "call-window-restore", "call_picture_restore()", "collapse.svg",
-                        Tr("call.picture.restore"));
+                        ViewText("call.picture.restore"));
   } else {
-    AppendPictureToggle(out, "call-picture-hide", "call_picture_hide()", "chevron-up.svg", Tr("call.picture.hide"));
+    AppendPictureToggle(out, "call-picture-hide", "call_picture_hide()", "chevron-up.svg",
+                        ViewText("call.picture.hide"));
     if (fill_column) {
       AppendPictureToggle(out, "call-picture-column", "call_picture_restore()", "window-minimize.svg",
-                          Tr("call.picture.restore"));
+                          ViewText("call.picture.restore"));
     } else {
       AppendPictureToggle(out, "call-picture-column", "call_picture_fill_column()", "window-maximize.svg",
-                          Tr("call.picture.fill_column"));
+                          ViewText("call.picture.fill_column"));
     }
     AppendPictureToggle(out, "call-picture-window", "call_picture_fill_window()", "expand.svg",
-                        Tr("call.picture.fill_window"));
+                        ViewText("call.picture.fill_window"));
   }
   out << "</div>";
 }

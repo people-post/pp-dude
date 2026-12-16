@@ -5,7 +5,6 @@
 #include "common/Error.h"
 #include "gui/UserFeedback.h"
 
-#include "i18n/LocalizationService.h"
 #include "messaging/AttachmentCache.h"
 
 #include <functional>
@@ -13,6 +12,7 @@
 #include <utility>
 #include <vector>
 #include "common/PbrCompat.h"
+#include "view/ViewSystem.h"
 
 namespace pbr {
 
@@ -67,12 +67,12 @@ private:
         }
 
         UserFeedback::Confirm(
-            Tr("blob.quota.title"), BuildQuotaConfirmMessage(*plan),
+            ViewText("blob.quota.title"), BuildQuotaConfirmMessage(*plan),
             // The files named in the dialog are the ones deleted, not whatever is oldest by then.
             [upload = std::move(upload), on_complete = std::move(on_complete), free_slot = std::move(free_slot),
              blob_ids = IdsToDelete(*plan)](const bool confirmed) mutable {
               if (!confirmed) {
-                FinishUpload(on_complete, Roe<T>{Error(Tr("blob.quota.cancelled"))});
+                FinishUpload(on_complete, Roe<T>{Error(ViewText("blob.quota.cancelled"))});
                 return;
               }
               AppRuntime::PostWorkerNormal([upload = std::move(upload), on_complete = std::move(on_complete),
@@ -88,7 +88,7 @@ private:
                 });
               });
             },
-            Tr("blob.quota.confirm"));
+            ViewText("blob.quota.confirm"));
       });
     }
 
@@ -131,12 +131,12 @@ private:
         }
 
         UserFeedback::Confirm(
-            Tr("blob.quota.title"), BuildQuotaConfirmMessage(*plan),
+            ViewText("blob.quota.title"), BuildQuotaConfirmMessage(*plan),
             // The files named in the dialog are the ones deleted, not whatever is oldest by then.
             [upload = std::move(upload), on_complete = std::move(on_complete), free_slot = std::move(free_slot),
              blob_ids = IdsToDelete(*plan)](const bool confirmed) mutable {
               if (!confirmed) {
-                FinishUpload(on_complete, Roe<T>{Error(Tr("blob.quota.cancelled"))});
+                FinishUpload(on_complete, Roe<T>{Error(ViewText("blob.quota.cancelled"))});
                 return;
               }
               AppRuntime::PostWorkerNormal([upload = std::move(upload), on_complete = std::move(on_complete),
@@ -150,7 +150,7 @@ private:
                 FinishUpload(on_complete, upload());
               });
             },
-            Tr("blob.quota.confirm"));
+            ViewText("blob.quota.confirm"));
       });
     }
 

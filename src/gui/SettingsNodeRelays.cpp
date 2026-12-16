@@ -1,7 +1,7 @@
 #include "gui/SettingsNodeRelays.h"
+#include "view/ViewSystem.h"
 
 #include "present/settings/NodeRelays.h"
-#include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "gui/UserFeedback.h"
@@ -101,8 +101,8 @@ void SettingsNodeRelays::Remove(const int index) {
   const auto& show_confirm =
       feedback_.show_confirm_destructive ? feedback_.show_confirm_destructive : feedback_.show_confirm;
   show_confirm(
-      Tr("settings.relays.remove_confirm_title"),
-      Tr("settings.node_relays.remove_confirm_message", {{"relay", row->label}}),
+      ViewText("settings.relays.remove_confirm_title"),
+      ViewText("settings.node_relays.remove_confirm_message", {{"relay", row->label}}),
       // The relay id, not the row: the list may be read again (and reordered) while the dialog is open.
       [this, relay_id = row->relay_id](const bool ok) {
         if (!ok) {
@@ -111,9 +111,9 @@ void SettingsNodeRelays::Remove(const int index) {
         auto remove = commands_.remove_node_relay;
         Change(remove ? std::function<Roe<void>()>([remove, relay_id]() { return remove(relay_id); })
                       : std::function<Roe<void>()>(),
-               Tr("settings.node_relays.removed"));
+               ViewText("settings.node_relays.removed"));
       },
-      Tr("settings.relays.remove_confirm_ok"));
+      ViewText("settings.relays.remove_confirm_ok"));
 }
 
 void SettingsNodeRelays::SetDelivery(const std::string& mode) {
@@ -126,7 +126,7 @@ void SettingsNodeRelays::SetDelivery(const std::string& mode) {
   }
   auto set = commands_.set_relay_delivery_all;
   Change(set ? std::function<Roe<void>()>([set, all]() { return set(all); }) : std::function<Roe<void>()>(),
-         Tr("settings.node_relays.delivery.changed"));
+         ViewText("settings.node_relays.delivery.changed"));
 }
 
 void SettingsNodeRelays::Revoke(const int relay_index, const int invitee_index) {
@@ -140,8 +140,8 @@ void SettingsNodeRelays::Revoke(const int relay_index, const int invitee_index) 
     return;
   }
   feedback_.show_confirm_with_checkbox(
-      Tr("settings.node_relays.revoke_confirm_title"), invitee.revoke_question,
-      Tr("settings.node_relays.revoke_delete_mail"), false,
+      ViewText("settings.node_relays.revoke_confirm_title"), invitee.revoke_question,
+      ViewText("settings.node_relays.revoke_delete_mail"), false,
       // The account, not the row: the list may be read again while the dialog is open.
       [this, account_id = invitee.account_id](const bool ok, const bool delete_mail) {
         if (!ok) {
@@ -151,9 +151,9 @@ void SettingsNodeRelays::Revoke(const int relay_index, const int invitee_index) 
         Change(revoke ? std::function<Roe<void>()>(
                             [revoke, account_id, delete_mail]() { return revoke(account_id, delete_mail); })
                       : std::function<Roe<void>()>(),
-               Tr("settings.node_relays.revoked"));
+               ViewText("settings.node_relays.revoked"));
       },
-      Tr("settings.node_relays.revoke_confirm_ok"));
+      ViewText("settings.node_relays.revoke_confirm_ok"));
 }
 
 void SettingsNodeRelays::Change(std::function<Roe<void>()> change, const std::string& done) {

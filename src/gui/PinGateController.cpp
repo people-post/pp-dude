@@ -1,10 +1,10 @@
 #include "gui/PinGateController.h"
+#include "view/ViewSystem.h"
 
 #include "core/crypto/LinkHandshake.h"
 #include "core/crypto/PinDefaults.h"
 #include "core/crypto/PinRules.h"
 #include "core/crypto/ProfileUnlockGate.h"
-#include "i18n/LocalizationService.h"
 #include "platform/CallSystemUi.h"
 #include "platform/PendingNotificationTap.h"
 #include "gui/UserFeedback.h"
@@ -222,7 +222,7 @@ void PinGateController::SetupKnownPinEntry() {
   pin_state_.keypad_offered = digit_pin;
   pin_state_.keypad_busy = false;
   pin_state_.keypad_slots = digit_pin ? *digits : 0;
-  pin_state_.keypad_text_label = Tr("pin.keypad_use_text").c_str();
+  pin_state_.keypad_text_label = ViewText("pin.keypad_use_text").c_str();
   pin_state_.ask_confirm = false;
   pin_state_.pin = "";
   pin_state_.pin_confirm = "";
@@ -234,7 +234,7 @@ void PinGateController::SetupNewPinEntry() {
   pin_state_.keypad = KeypadAvailable();
   pin_state_.keypad_offered = pin_state_.keypad;
   pin_state_.keypad_busy = false;
-  pin_state_.keypad_text_label = Tr("pin.create_use_text").c_str();
+  pin_state_.keypad_text_label = ViewText("pin.create_use_text").c_str();
   pin_state_.ask_confirm = !pin_state_.keypad;
   pin_state_.pin = "";
   pin_state_.pin_confirm = "";
@@ -244,12 +244,12 @@ void PinGateController::SetupNewPinEntry() {
 
 std::string PinGateController::NewPinMessage() const {
   if (pin_state_.keypad) {
-    return new_pin_step_ == 0 ? Tr("pin.create_digits_message") : Tr("pin.create_repeat_message");
+    return new_pin_step_ == 0 ? ViewText("pin.create_digits_message") : ViewText("pin.create_repeat_message");
   }
   if (pin_state_.change_mode) {
-    return Tr("pin.change_new_message");
+    return ViewText("pin.change_new_message");
   }
-  return link_flow_ ? Tr("pin.link_create_message") : Tr("pin.create_message");
+  return link_flow_ ? ViewText("pin.link_create_message") : ViewText("pin.create_message");
 }
 
 void PinGateController::RefreshKeypad() {
@@ -294,7 +294,7 @@ void PinGateController::SetUnlockInProgressUi(const bool in_progress) {
   }
   if (in_progress) {
     if (shell_pin_gate_.set_activity) {
-      shell_pin_gate_.set_activity(true, Tr("startup.preparing").c_str());
+      shell_pin_gate_.set_activity(true, ViewText("startup.preparing").c_str());
     }
   } else if (shell_pin_gate_.set_activity) {
     shell_pin_gate_.set_activity(false, {});
@@ -347,7 +347,7 @@ void PinGateController::ShowError(const std::string& message) {
     // what was typed; the words go on the bottom pill.
     pin_state_.error = "";
     if (shell_pin_gate_.show_toast) {
-      shell_pin_gate_.show_toast(Tr("pin.phrase_checksum"));
+      shell_pin_gate_.show_toast(ViewText("pin.phrase_checksum"));
     }
     ApplyPinGate();
     DirtyPinFields();
@@ -373,12 +373,12 @@ std::string PinGateController::UnlockMessage() const {
   const bool call_waiting = ICallSystemUi::Instance().HasPendingPushCall() ||
                             PendingNotificationTap::Instance().PeekCallRoute(PendingNotificationTap::Clock::now());
   if (call_waiting) {
-    return Tr("pin.unlock_call_message");
+    return ViewText("pin.unlock_call_message");
   }
   if (pin_state_.biometric_first) {
-    return Tr(std::string("pin.biometric_first.") + pin_state_.biometric_kind.c_str());
+    return ViewText(std::string("pin.biometric_first.") + pin_state_.biometric_kind.c_str());
   }
-  return Tr("pin.unlock_message");
+  return ViewText("pin.unlock_message");
 }
 
 void PinGateController::RefreshCallHint() {
@@ -401,7 +401,7 @@ void PinGateController::SetWaitingDeviceUnlock(const bool waiting) {
   pin_state_.waiting_device_unlock = waiting;
   pin_state_.forgot_open = false;
   pin_state_.error = "";
-  pin_state_.message = (waiting ? Tr("pin.unlock_phone_call_message") : UnlockMessage()).c_str();
+  pin_state_.message = (waiting ? ViewText("pin.unlock_phone_call_message") : UnlockMessage()).c_str();
   ApplyPinGate();
   DirtyPinFields();
 }
@@ -544,9 +544,9 @@ void PinGateController::ShowIdentityFork(const IdentityForkMode mode) {
   pin_state_.identity_fork_mode = true;
   pin_state_.fork_restore_only = mode == IdentityForkMode::RestoreOnly;
   pin_state_.fork_leftover = mode == IdentityForkMode::Leftover;
-  pin_state_.title = Tr("pin.identity_fork_title").c_str();
-  pin_state_.message = (mode == IdentityForkMode::RestoreOnly ? Tr("pin.identity_fork_restore_message")
-                                                              : Tr("pin.identity_fork_leftover_message"))
+  pin_state_.title = ViewText("pin.identity_fork_title").c_str();
+  pin_state_.message = (mode == IdentityForkMode::RestoreOnly ? ViewText("pin.identity_fork_restore_message")
+                                                              : ViewText("pin.identity_fork_leftover_message"))
                            .c_str();
   NoteChoiceShown();
   ApplyPinGate();
@@ -565,8 +565,8 @@ void PinGateController::ShowChooser() {
   pin_state_ = {};
   pin_state_.active = true;
   pin_state_.chooser_mode = true;
-  pin_state_.title = Tr("pin.chooser_title").c_str();
-  pin_state_.message = Tr("pin.chooser_message").c_str();
+  pin_state_.title = ViewText("pin.chooser_title").c_str();
+  pin_state_.message = ViewText("pin.chooser_message").c_str();
   NoteChoiceShown();
   ApplyPinGate();
   if (shell_pin_gate_.remount_pin_gate) {
@@ -600,7 +600,7 @@ void PinGateController::ShowUnlock() {
   pin_state_.active = true;
   pin_state_.create_mode = false;
   pin_state_.unlock_mode = true;
-  pin_state_.title = Tr("pin.unlock_title").c_str();
+  pin_state_.title = ViewText("pin.unlock_title").c_str();
   SetupKnownPinEntry();
   // Face / fingerprint unlock on (at-rest A014): the door opens with the sensor's key and "Enter PIN" only; after
   // that button the pad's bottom-left key / the field's link prompt again.
@@ -624,7 +624,7 @@ void PinGateController::ShowCreate() {
   pin_state_.chooser_mode = false;
   pin_state_.create_mode = true;
   pin_state_.error = "";
-  pin_state_.title = Tr("pin.create_title").c_str();
+  pin_state_.title = ViewText("pin.create_title").c_str();
   SetupNewPinEntry();
   pin_state_.message = NewPinMessage().c_str();
   ApplyPinGate();
@@ -659,7 +659,7 @@ void PinGateController::ShowLinkPaste() {
       pin_state_.phrase_cells[static_cast<size_t>(i)].n = i + 1;
     }
   }
-  pin_state_.title = (phrase_flow_ ? Tr("pin.phrase_paste_title") : Tr("pin.link_paste_title")).c_str();
+  pin_state_.title = (phrase_flow_ ? ViewText("pin.phrase_paste_title") : ViewText("pin.link_paste_title")).c_str();
   // Neither page has a caption: the phrase page's cells, the link page's own lines say what to do.
   pin_state_.message = "";
   if (!phrase_flow_) {
@@ -680,7 +680,8 @@ void PinGateController::ShowLinkOffer() {
   pin_state_.link_offer_code = "";
   pin_state_.link_offer_text = "";
   pin_state_.link_valid =
-      Tr("settings.security.link_device.copied_valid", {{"minutes", std::to_string(kLinkWindowMs / 60000)}}).c_str();
+      ViewText("settings.security.link_device.copied_valid", {{"minutes", std::to_string(kLinkWindowMs / 60000)}})
+          .c_str();
   pin_state_.link_can_scan = static_cast<bool>(gate_complete_.scan_link_reply) &&
                              (!gate_complete_.can_scan_link_reply || gate_complete_.can_scan_link_reply());
   if (!gate_complete_.begin_link_offer) {
@@ -688,7 +689,7 @@ void PinGateController::ShowLinkOffer() {
   }
   auto offer = gate_complete_.begin_link_offer();
   if (!offer) {
-    pin_state_.error = Tr("pin.link_offer_failed").c_str();
+    pin_state_.error = ViewText("pin.link_offer_failed").c_str();
     return;
   }
   pin_state_.link_offer_qr = offer->qr_svg.c_str();
@@ -754,7 +755,8 @@ void PinGateController::SetScanDigits(const bool on) {
     return;
   }
   const std::string code = pin_state_.link_offer_code.c_str();
-  gate_complete_.set_scan_digits(on && !code.empty() ? Tr("pin.link_digits_line", {{"code", code}}) : std::string());
+  gate_complete_.set_scan_digits(on && !code.empty() ? ViewText("pin.link_digits_line", {{"code", code}})
+                                                     : std::string());
 }
 
 void PinGateController::CloseQrFull() {
@@ -814,7 +816,8 @@ void PinGateController::Tick() {
   if (scanning_ && !late_hint_shown_ && Now() - scan_started_ >= kScanLateHint) {
     late_hint_shown_ = true;
     if (gate_complete_.show_scan_late_hint) {
-      gate_complete_.show_scan_late_hint(Tr("pin.link_late_hint"), Tr("common.back"), [this]() { OnScanHintBack(); });
+      gate_complete_.show_scan_late_hint(ViewText("pin.link_late_hint"), ViewText("common.back"),
+                                         [this]() { OnScanHintBack(); });
     }
   }
 }
@@ -907,19 +910,19 @@ void PinGateController::ShowVerify(const PinVerifyPurpose purpose, PinGateCheck 
   pin_state_ = {};
   pin_state_.active = true;
   pin_state_.verify_mode = true;
-  pin_state_.title = Tr("pin.verify_title").c_str();
+  pin_state_.title = ViewText("pin.verify_title").c_str();
   switch (purpose) {
     case PinVerifyPurpose::LinkDevice:
-      pin_state_.message = Tr("pin.verify_export_message").c_str();
+      pin_state_.message = ViewText("pin.verify_export_message").c_str();
       break;
     case PinVerifyPurpose::ShowRecoveryPhrase:
-      pin_state_.message = Tr("pin.verify_recovery_message").c_str();
+      pin_state_.message = ViewText("pin.verify_recovery_message").c_str();
       break;
     case PinVerifyPurpose::EnableBiometric:
-      pin_state_.message = Tr("pin.verify_biometric_message").c_str();
+      pin_state_.message = ViewText("pin.verify_biometric_message").c_str();
       break;
     case PinVerifyPurpose::RemovePin:
-      pin_state_.message = Tr("pin.verify_remove_message").c_str();
+      pin_state_.message = ViewText("pin.verify_remove_message").c_str();
       break;
   }
   SetupKnownPinEntry();
@@ -941,7 +944,7 @@ void PinGateController::ShowChange(PinGateCheck check_old, PinGateChange change,
   pin_state_ = {};
   pin_state_.active = true;
   pin_state_.change_mode = true;
-  pin_state_.title = Tr("settings.security.change_pin").c_str();
+  pin_state_.title = ViewText("settings.security.change_pin").c_str();
   if (current_pin) {
     // No PIN yet: straight to the new PIN. No field asks for the current one.
     change_old_pin_ = std::move(*current_pin);
@@ -949,7 +952,7 @@ void PinGateController::ShowChange(PinGateCheck check_old, PinGateChange change,
     SetupNewPinEntry();
     pin_state_.message = NewPinMessage().c_str();
   } else {
-    pin_state_.message = Tr("pin.change_old_message").c_str();
+    pin_state_.message = ViewText("pin.change_old_message").c_str();
     SetupKnownPinEntry();
   }
   ApplyPinGate();
@@ -995,7 +998,7 @@ void PinGateController::ChooseOnFork(const ForkChoice choice) {
   pending_fork_choice_ = choice;
   pin_state_.fork_confirm = true;
   pin_state_.error = "";
-  pin_state_.message = Tr("pin.identity_fork_leftover_confirm").c_str();
+  pin_state_.message = ViewText("pin.identity_fork_leftover_confirm").c_str();
   NoteChoiceShown();
   ApplyPinGate();
   Remount();
@@ -1066,13 +1069,13 @@ void PinGateController::OnUseSavedCopy() {
     }
     PullBoundPinFields();
     if (!text) {
-      pin_state_.error = Tr("pin.phrase_saved_copy_unreadable").c_str();
+      pin_state_.error = ViewText("pin.phrase_saved_copy_unreadable").c_str();
     } else {
       pin_state_.error = "";
       saved_copy_ = std::move(*text);
       pin_state_.saved_copy_name = name.c_str();
       if (shell_pin_gate_.show_toast) {
-        shell_pin_gate_.show_toast(Tr("pin.phrase_saved_copy_selected", {{"name", name}}));
+        shell_pin_gate_.show_toast(ViewText("pin.phrase_saved_copy_selected", {{"name", name}}));
       }
     }
     ApplyPinGate();
@@ -1145,8 +1148,8 @@ void PinGateController::OnSubmit() {
     if (!check.ok) {
       PushPhraseCells(-1, check.first_problem);
       if (shell_pin_gate_.show_toast) {
-        shell_pin_gate_.show_toast(Tr(check.first_is_empty ? "pin.phrase_cell_missing" : "pin.phrase_cell_wrong",
-                                      {{"n", std::to_string(check.first_problem + 1)}}));
+        shell_pin_gate_.show_toast(ViewText(check.first_is_empty ? "pin.phrase_cell_missing" : "pin.phrase_cell_wrong",
+                                            {{"n", std::to_string(check.first_problem + 1)}}));
       }
       return;
     }
@@ -1171,7 +1174,7 @@ void PinGateController::OnSubmit() {
     const std::string payload =
         pin_state_.payload_hidden ? pin_state_.link_payload_full.c_str() : pin_state_.link_payload.c_str();
     if (payload.empty()) {
-      pin_state_.error = Tr("pin.link_paste_empty").c_str();
+      pin_state_.error = ViewText("pin.link_paste_empty").c_str();
       ApplyPinGate();
       DirtyPinFields();
       return;
@@ -1188,7 +1191,7 @@ void PinGateController::OnSubmit() {
 
   const std::string pin = pin_state_.pin.c_str();
   if (pin.empty()) {
-    pin_state_.error = Tr("pin.error.required").c_str();
+    pin_state_.error = ViewText("pin.error.required").c_str();
     ApplyPinGate();
     DirtyPinFields();
     return;
@@ -1258,7 +1261,7 @@ void PinGateController::SubmitKnownPin(const std::string& pin) {
 
 void PinGateController::SubmitNewPin(const std::string& pin, const std::string& confirm) {
   if (pin != confirm) {
-    pin_state_.error = Tr("pin.error.mismatch").c_str();
+    pin_state_.error = ViewText("pin.error.mismatch").c_str();
     if (pin_state_.keypad) {
       // Only the content can differ (the repeat has the first entry's length): both entries again.
       pin_state_.pin = "";
@@ -1272,7 +1275,7 @@ void PinGateController::SubmitNewPin(const std::string& pin, const std::string& 
     return;
   }
   if (!PinDigitsOf(pin)) {
-    pin_state_.error = Tr("errors.pin.too_short").c_str();
+    pin_state_.error = ViewText("errors.pin.too_short").c_str();
     ApplyPinGate();
     DirtyPinFields();
     return;
@@ -1314,7 +1317,7 @@ void PinGateController::OnCheckDone(const uint64_t request, Roe<void> result, st
   PullBoundPinFields();
   pin_state_.keypad_busy = false;
   if (!result) {
-    pin_state_.error = (ProfileUnlockGate::IsWrongPinError(result.error()) ? Tr("pin.error.wrong")
+    pin_state_.error = (ProfileUnlockGate::IsWrongPinError(result.error()) ? ViewText("pin.error.wrong")
                                                                            : UserFeedback::UserMessage(result.error()))
                            .c_str();
     pin_state_.pin = "";

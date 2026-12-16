@@ -1,10 +1,10 @@
 #include "gui/SecuritySettingsSection.h"
+#include "view/ViewSystem.h"
 
 #include "core/crypto/CryptoConstants.h"
 
 #include "config/SessionStore.h"
 #include "config/ToolPermissions.h"
-#include "i18n/LocalizationService.h"
 #include "common/PbrCompat.h"
 
 namespace pbr {
@@ -14,47 +14,47 @@ namespace {
 std::string ToolPermissionsSummaryLabel(const ToolPermissionsPrefs& perms) {
   const size_t count = RememberedToolPermissionCount(perms);
   if (count == 0) {
-    return Tr("settings.security.tool_permissions.none");
+    return ViewText("settings.security.tool_permissions.none");
   }
-  return Tr("settings.security.tool_permissions.count") + " (" + std::to_string(count) + ")";
+  return ViewText("settings.security.tool_permissions.count") + " (" + std::to_string(count) + ")";
 }
 
 } // namespace
 
 std::string GroupInvitePolicyDisplayLabel(const std::string& policy) {
   if (policy == "everyone") {
-    return Tr("settings.security.group_invites.everyone");
+    return ViewText("settings.security.group_invites.everyone");
   }
   if (policy == "nobody") {
-    return Tr("settings.security.group_invites.nobody");
+    return ViewText("settings.security.group_invites.nobody");
   }
-  return Tr("settings.security.group_invites.contacts_only");
+  return ViewText("settings.security.group_invites.contacts_only");
 }
 
 std::string CallInvitePolicyDisplayLabel(const std::string& policy) {
   if (policy == "contacts_only") {
-    return Tr("settings.security.calls.contacts_only");
+    return ViewText("settings.security.calls.contacts_only");
   }
   if (policy == "nobody") {
-    return Tr("settings.security.calls.nobody");
+    return ViewText("settings.security.calls.nobody");
   }
-  return Tr("settings.security.calls.everyone");
+  return ViewText("settings.security.calls.everyone");
 }
 
 std::string UnlockGraceDisplayLabel(const int minutes) {
   if (minutes == 0) {
-    return Tr("settings.security.grace.now");
+    return ViewText("settings.security.grace.now");
   }
   if (minutes == 5) {
-    return Tr("settings.security.grace.5");
+    return ViewText("settings.security.grace.5");
   }
   if (minutes == 60) {
-    return Tr("settings.security.grace.60");
+    return ViewText("settings.security.grace.60");
   }
   if (GraceIsAlways(minutes)) {
-    return Tr("settings.security.grace.always");
+    return ViewText("settings.security.grace.always");
   }
-  return Tr("settings.security.grace.15");
+  return ViewText("settings.security.grace.15");
 }
 
 std::vector<int> OfferedUnlockGraceMinutes() {
@@ -63,12 +63,12 @@ std::vector<int> OfferedUnlockGraceMinutes() {
 
 std::string BiometricSwitchLabel(const std::string& kind) {
   if (kind == "touch") {
-    return Tr("settings.security.biometric.touch");
+    return ViewText("settings.security.biometric.touch");
   }
   if (kind == "fingerprint") {
-    return Tr("settings.security.biometric.fingerprint");
+    return ViewText("settings.security.biometric.fingerprint");
   }
-  return Tr("settings.security.biometric.face");
+  return ViewText("settings.security.biometric.face");
 }
 
 void SecuritySettingsSection::BindPorts(SettingsCommands* commands) {
@@ -80,7 +80,7 @@ const char* SecuritySettingsSection::Id() const {
 }
 
 SettingsSectionListItem SecuritySettingsSection::ListItem() const {
-  return {.id = Id(), .title = Tr("settings.security.title"), .subtitle = Tr("settings.security.subtitle")};
+  return {.id = Id(), .title = ViewText("settings.security.title"), .subtitle = ViewText("settings.security.subtitle")};
 }
 
 SettingsFlushMode SecuritySettingsSection::FlushMode() const {
@@ -102,7 +102,7 @@ void SecuritySettingsSection::SyncFromSession(const BootstrapResult& bootstrap, 
     pin = commands_->load_pin_protection();
   }
   if (!pin.ready) {
-    state.pin_protection_status = Tr("settings.security.pin_status.not_setup");
+    state.pin_protection_status = ViewText("settings.security.pin_status.not_setup");
     state.pin_protection_is_default = false;
     state.pin_protection_not_setup = true;
     state.security_can_change_pin = false;
@@ -114,9 +114,9 @@ void SecuritySettingsSection::SyncFromSession(const BootstrapResult& bootstrap, 
     return;
   }
   if (bootstrap.profile_prefs.pin_is_default) {
-    state.pin_protection_status = Tr("settings.security.pin_status.app_default");
+    state.pin_protection_status = ViewText("settings.security.pin_status.app_default");
   } else {
-    state.pin_protection_status = Tr("settings.security.pin_status.custom");
+    state.pin_protection_status = ViewText("settings.security.pin_status.custom");
   }
   // On the app's known PIN the person sees "No PIN" (the translation layer, PinDefaults.h).
   state.pin_protection_is_default = bootstrap.profile_prefs.pin_is_default;

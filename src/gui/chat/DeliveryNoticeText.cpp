@@ -1,7 +1,7 @@
 #include "gui/chat/DeliveryNoticeText.h"
+#include "view/ViewSystem.h"
 
 #include "core/people/types/ShortPersonId.h"
-#include "i18n/LocalizationService.h"
 
 namespace pbr {
 namespace {
@@ -63,23 +63,23 @@ const char* SendKey(const SendFailure failure, const SendAdvice advice) {
 
 std::string ReceiveFailureText(const ReceiveFailure reason, const std::string& peer, const std::string& family) {
   if (reason == ReceiveFailure::GroupInviteNeedsContact) {
-    return Tr("chat.receive_failure.group_invite_needs_contact",
-              {{"peer", peer.empty() ? Tr("chat.notice.receive.a_peer") : ShortPersonId(peer)}});
+    return ViewText("chat.receive_failure.group_invite_needs_contact",
+                    {{"peer", peer.empty() ? ViewText("chat.notice.receive.a_peer") : ShortPersonId(peer)}});
   }
   if (reason == ReceiveFailure::NeedsUpdate) {
     // Who must update: this app (the sender's is newer). No peer: another device of ours.
-    return peer.empty() ? Tr("chat.notice.receive.needs_update_device")
-                        : Tr("chat.notice.receive.needs_update", {{"peer", ShortPersonId(peer)}});
+    return peer.empty() ? ViewText("chat.notice.receive.needs_update_device")
+                        : ViewText("chat.notice.receive.needs_update", {{"peer", ShortPersonId(peer)}});
   }
-  const std::string who = peer.empty() ? Tr("chat.notice.receive.a_peer") : ShortPersonId(peer);
+  const std::string who = peer.empty() ? ViewText("chat.notice.receive.a_peer") : ShortPersonId(peer);
   const std::string why = reason == ReceiveFailure::ApplyFailed && !family.empty()
-                              ? Tr("chat.receive_failure.apply_failed_family", {{"family", family}})
-                              : Tr(std::string("chat.receive_failure.") + ReceiveFailureWire(reason));
-  return Tr("chat.notice.receive_failed", {{"peer", who}, {"reason", why}});
+                              ? ViewText("chat.receive_failure.apply_failed_family", {{"family", family}})
+                              : ViewText(std::string("chat.receive_failure.") + ReceiveFailureWire(reason));
+  return ViewText("chat.notice.receive_failed", {{"peer", who}, {"reason", why}});
 }
 
 std::string SendFailureText(const SendFailure failure, const SendAdvice advice) {
-  return Tr(SendKey(failure, advice));
+  return ViewText(SendKey(failure, advice));
 }
 
 std::string SendFailureReasonText(const std::optional<SendFailure>& reason, const SendMarkTap::Refusal refusal,
@@ -88,15 +88,15 @@ std::string SendFailureReasonText(const std::optional<SendFailure>& reason, cons
     case SendMarkTap::Refusal::None:
       break;
     case SendMarkTap::Refusal::ThisKind:
-      return reason ? Tr("chat.send.reason_then",
-                         {{"reason", SendFailureText(*reason, advice)}, {"then", Tr("chat.send.not_resendable")}})
-                    : Tr("chat.send.not_resendable");
+      return reason ? ViewText("chat.send.reason_then", {{"reason", SendFailureText(*reason, advice)},
+                                                         {"then", ViewText("chat.send.not_resendable")}})
+                    : ViewText("chat.send.not_resendable");
   }
-  return reason ? SendFailureText(*reason, advice) : Tr("chat.send.not_sent");
+  return reason ? SendFailureText(*reason, advice) : ViewText("chat.send.not_sent");
 }
 
 std::string GroupMembersMissedText() {
-  return Tr("chat.notice.group_members_missed");
+  return ViewText("chat.notice.group_members_missed");
 }
 
 std::string DeliveryNoticeText(const DeliveryNotice& notice) {

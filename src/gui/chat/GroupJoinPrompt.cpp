@@ -1,7 +1,7 @@
 #include "gui/chat/GroupJoinPrompt.h"
+#include "view/ViewSystem.h"
 
 #include "present/GroupLinkText.h"
-#include "i18n/LocalizationService.h"
 #include "conversation/types/GroupInviteLink.h"
 
 namespace pbr {
@@ -23,7 +23,7 @@ bool GroupJoinPrompt::Offer(const std::string& text) {
   }
   const std::string maker = link->maker;
   if (ports_.toast) {
-    ports_.toast(Tr("group_join.asking", {{"name", ports_.name_of ? ports_.name_of(maker) : maker}}));
+    ports_.toast(ViewText("group_join.asking", {{"name", ports_.name_of ? ports_.name_of(maker) : maker}}));
   }
   request_id_.clear();
   ports_.ask(text, [this, maker](Roe<std::string> request_id) { Asked(maker, std::move(request_id)); });
@@ -66,7 +66,7 @@ void GroupJoinPrompt::Tick(const std::chrono::steady_clock::time_point now) {
   if (!ports_.show_confirm) {
     return;
   }
-  ports_.show_confirm(step.title, step.text, Tr("group_join.join"), [this, request_id](const bool join) {
+  ports_.show_confirm(step.title, step.text, ViewText("group_join.join"), [this, request_id](const bool join) {
     if (!join) {
       if (ports_.cancel) {
         ports_.cancel(request_id);
@@ -79,7 +79,7 @@ void GroupJoinPrompt::Tick(const std::chrono::steady_clock::time_point now) {
     ports_.confirm(request_id, [this](Roe<Thread> thread) {
       if (!thread) {
         if (ports_.toast) {
-          ports_.toast(Tr("group_join.err.not_joined"));
+          ports_.toast(ViewText("group_join.err.not_joined"));
         }
         return;
       }

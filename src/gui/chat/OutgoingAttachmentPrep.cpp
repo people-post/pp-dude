@@ -1,6 +1,6 @@
 #include "gui/chat/OutgoingAttachmentPrep.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "platform/AiImagePrep.h"
 #include "platform/ImageThumbnail.h"
 #include "platform/VideoPosterExtractor.h"
@@ -29,12 +29,12 @@ Error PrepError(const OutgoingAttachmentError kind, const std::string& detail, s
 
 Error TooLarge(const uint64_t max_bytes) {
   return PrepError(OutgoingAttachmentError::TooLarge, "Attachment over the size limit",
-                   Tr("chat.attachment.too_large", {{"limit", FormatAttachmentLimit(max_bytes)}}));
+                   ViewText("chat.attachment.too_large", {{"limit", FormatAttachmentLimit(max_bytes)}}));
 }
 
 Error Unprocessable() {
   return PrepError(OutgoingAttachmentError::ImageUnprocessable, "Picture could not be read or cleaned",
-                   Tr("chat.attachment.image_unprocessable"));
+                   ViewText("chat.attachment.image_unprocessable"));
 }
 
 std::string StemOf(const std::string& filename) {
@@ -51,7 +51,7 @@ Roe<std::vector<uint8_t>> ReadAll(const std::string& path, const uint64_t max_by
   std::ifstream input(PathFromUtf8(path), std::ios::binary);
   if (!input) {
     return PrepError(OutgoingAttachmentError::Unreadable, "Could not read attachment file",
-                     Tr("chat.attachment.read_failed"));
+                     ViewText("chat.attachment.read_failed"));
   }
   // One allocation of the file's size (an iterator copy doubles the vector while it grows).
   std::vector<uint8_t> bytes(ec ? 0 : static_cast<size_t>(size));
@@ -62,7 +62,8 @@ Roe<std::vector<uint8_t>> ReadAll(const std::string& path, const uint64_t max_by
     bytes.assign(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
   }
   if (bytes.empty()) {
-    return PrepError(OutgoingAttachmentError::Empty, "Attachment file is empty", Tr("chat.attachment.read_failed"));
+    return PrepError(OutgoingAttachmentError::Empty, "Attachment file is empty",
+                     ViewText("chat.attachment.read_failed"));
   }
   if (bytes.size() > max_bytes) {
     return TooLarge(max_bytes);
@@ -118,7 +119,7 @@ Roe<OutgoingAttachment> PrepareFromLocalFile(const std::string& path, const std:
     }
     const AiImagePrepError why = AiImagePrepErrorOf(shrunk.error());
     if (why == AiImagePrepError::TooLarge) {
-      return PrepError(OutgoingAttachmentError::ImageFailed, shrunk.error().message, Tr("chat.image.too_large"));
+      return PrepError(OutgoingAttachmentError::ImageFailed, shrunk.error().message, ViewText("chat.image.too_large"));
     }
     if (source == OutgoingPickSource::Photo) {
       return Unprocessable(); // it would have gone out with its metadata: not as a picture
@@ -167,7 +168,7 @@ Roe<OutgoingAttachment> PrepareOutgoingAttachment(const std::string& path, const
   auto picked = ImportPickedFile(path, scratch_dir);
   if (!picked) {
     return PrepError(OutgoingAttachmentError::Unreadable, "Could not read the picked file",
-                     Tr("chat.attachment.read_failed"));
+                     ViewText("chat.attachment.read_failed"));
   }
   auto result = PrepareFromLocalFile(picked->path, picked->name, limits, source);
   RemoveImportedPick(*picked); // the private copy of a content:// pick

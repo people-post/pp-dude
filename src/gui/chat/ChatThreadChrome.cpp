@@ -1,10 +1,10 @@
 #include "gui/chat/ChatThreadChrome.h"
+#include "view/ViewSystem.h"
 
 #include "gui/chat/AiImageAttach.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/PeerLinkText.h"
 #include "core/crypto/CryptoTypes.h"
-#include "i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
 #include "common/Logger.h"
@@ -133,7 +133,7 @@ void ChatThreadChrome::ResetPanelState() {
   view_.turns.clear();
   view_.has_turns = false;
   view_.use_messages_layout = true;
-  view_.draft_placeholder = Tr("chat.ai_thread.placeholder").c_str();
+  view_.draft_placeholder = ViewText("chat.ai_thread.placeholder").c_str();
   if (on_scroller_reset_) {
     on_scroller_reset_();
   }
@@ -168,7 +168,7 @@ void ChatThreadChrome::UpdatePeerLink() {
       return;
     }
     view_.show_peer_link = true;
-    view_.peer_link_status = Tr("call.chat.in_call").c_str();
+    view_.peer_link_status = ViewText("call.chat.in_call").c_str();
     view_.peer_link_ready = true;
     return;
   }
@@ -178,15 +178,15 @@ void ChatThreadChrome::UpdatePeerLink() {
   view_.show_peer_link = link_text.status_key != nullptr || in_call;
   if (in_call) {
     // Prefer call presence over mesh path label while the call is live.
-    view_.peer_link_status = Tr("call.chat.in_call").c_str();
+    view_.peer_link_status = ViewText("call.chat.in_call").c_str();
     view_.peer_link_ready = true;
     view_.show_peer_link_banner = false;
     view_.show_retry_peer_dial = false;
     return;
   }
-  view_.peer_link_status = link_text.status_key ? Tr(link_text.status_key).c_str() : "";
+  view_.peer_link_status = link_text.status_key ? ViewText(link_text.status_key).c_str() : "";
   view_.show_peer_link_banner = link_text.banner_key != nullptr;
-  view_.peer_link_banner = link_text.banner_key ? Tr(link_text.banner_key).c_str() : "";
+  view_.peer_link_banner = link_text.banner_key ? ViewText(link_text.banner_key).c_str() : "";
   view_.show_retry_peer_dial = link_text.show_retry;
   switch (link_text.display_kind) {
     case ThreadPeerPathKind::Direct:
@@ -230,7 +230,7 @@ void ChatThreadChrome::Update() {
     view_.stranger_bar_text = stranger ? StrangerBarText(label).c_str() : "";
     // The stored default AI title is English; show it in the UI language.
     if (thread->kind == ThreadKind::Ai && label.title == "New chat") {
-      view_.thread_title = Tr("chat.new_chat").c_str();
+      view_.thread_title = ViewText("chat.new_chat").c_str();
     }
     // Same glyph as the chat list row (ChatPresenter): the same title (the stored one, as the row takes it) and the
     // same id, so an AI conversation shows its row's letter and colour too (Kenneth 2026-11-07).
@@ -350,67 +350,70 @@ void ChatThreadChrome::Update() {
       if (view_.status.empty()) {
         // The receiver's price (P001 / MR005): no payment can be made yet, so the alternative is to be added.
         const int64_t floor = facade_->InitiationFloorOf(thread->peer_identity_value);
-        view_.status = floor > 0 ? Tr("chat.payment_required.status", {{"price", std::to_string(floor)}}).c_str()
-                                 : Tr("call.error.payment_unavailable").c_str();
+        view_.status = floor > 0 ? ViewText("chat.payment_required.status", {{"price", std::to_string(floor)}}).c_str()
+                                 : ViewText("call.error.payment_unavailable").c_str();
       }
     }
     // The phone header shows no second line, except a group's member count; the full subtitle stays for the desktop.
     view_.thread_phone_subtitle = "";
     if (thread->kind == ThreadKind::Ai) {
-      view_.thread_subtitle = Tr("chat.ai_thread.subtitle").c_str();
-      view_.draft_placeholder = Tr("chat.ai_thread.placeholder").c_str();
+      view_.thread_subtitle = ViewText("chat.ai_thread.subtitle").c_str();
+      view_.draft_placeholder = ViewText("chat.ai_thread.placeholder").c_str();
     } else if (thread->kind == ThreadKind::Direct) {
       if (thread->channel == ThreadChannel::E2ePublic) {
-        view_.thread_subtitle = Tr("chat.device_lock.subtitle_all").c_str();
+        view_.thread_subtitle = ViewText("chat.device_lock.subtitle_all").c_str();
         if (facade_) {
           if (auto scope = facade_->GetPublicKeyScope(thread->id)) {
             if (*scope == PublicKeyScope::DeviceSelf || *scope == PublicKeyScope::DevicePair) {
-              view_.thread_subtitle = Tr("chat.device_lock.subtitle_this").c_str();
+              view_.thread_subtitle = ViewText("chat.device_lock.subtitle_this").c_str();
             } else if (*scope == PublicKeyScope::LockedOut) {
-              view_.thread_subtitle = Tr("chat.device_lock.subtitle_locked_out").c_str();
+              view_.thread_subtitle = ViewText("chat.device_lock.subtitle_locked_out").c_str();
             }
           }
         }
-        view_.draft_placeholder = Tr("chat.direct.placeholder").c_str();
+        view_.draft_placeholder = ViewText("chat.direct.placeholder").c_str();
       } else if (thread->channel == ThreadChannel::E2e) {
-        view_.thread_subtitle = Tr("chat.subtitle.verified_private").c_str();
-        view_.draft_placeholder = Tr("chat.direct.placeholder_secure").c_str();
+        view_.thread_subtitle = ViewText("chat.subtitle.verified_private").c_str();
+        view_.draft_placeholder = ViewText("chat.direct.placeholder_secure").c_str();
       } else {
-        view_.thread_subtitle = Tr("chat.subtitle.direct").c_str();
-        view_.draft_placeholder = Tr("chat.direct.placeholder").c_str();
+        view_.thread_subtitle = ViewText("chat.subtitle.direct").c_str();
+        view_.draft_placeholder = ViewText("chat.direct.placeholder").c_str();
       }
       if (label.trust == PeerLabelTrust::DirectoryUnverified) {
-        view_.thread_subtitle = std::string(view_.thread_subtitle.c_str()) + " · " + Tr("chat.subtitle.unverified");
+        view_.thread_subtitle =
+            std::string(view_.thread_subtitle.c_str()) + " · " + ViewText("chat.subtitle.unverified");
       }
       // Something this peer sent needs a newer app here (U1, U2): said in the header, on the phone too.
       if (facade_ && facade_->PeerNeedsNewerApp(thread->peer_identity_value)) {
-        view_.thread_subtitle = std::string(view_.thread_subtitle.c_str()) + " · " + Tr("chat.subtitle.peer_newer_app");
-        view_.thread_phone_subtitle = Tr("chat.subtitle.peer_newer_app").c_str();
+        view_.thread_subtitle =
+            std::string(view_.thread_subtitle.c_str()) + " · " + ViewText("chat.subtitle.peer_newer_app");
+        view_.thread_phone_subtitle = ViewText("chat.subtitle.peer_newer_app").c_str();
       }
     } else {
-      std::string roster_label = thread->encrypted ? Tr("chat.subtitle.group_e2e") : Tr("chat.subtitle.group");
+      std::string roster_label =
+          thread->encrypted ? ViewText("chat.subtitle.group_e2e") : ViewText("chat.subtitle.group");
       if (group_dissolved) {
-        roster_label += " · " + Tr("chat.subtitle.dissolved");
+        roster_label += " · " + ViewText("chat.subtitle.dissolved");
       } else if (PortsMessagingReady(facade_) && thread->group_id) {
         if (facade_) {
           if (auto roster = facade_->ListGroupRoster(*thread->group_id)) {
-            roster_label += " · " + Tr("chat.subtitle.members", {{"count", std::to_string(roster->size())}});
-            view_.thread_phone_subtitle = (roster->size() == 1 ? Tr("chat.subtitle.members_short_one")
-                                                               : Tr("chat.subtitle.members_short_many",
-                                                                    {{"count", std::to_string(roster->size())}}))
+            roster_label += " · " + ViewText("chat.subtitle.members", {{"count", std::to_string(roster->size())}});
+            view_.thread_phone_subtitle = (roster->size() == 1 ? ViewText("chat.subtitle.members_short_one")
+                                                               : ViewText("chat.subtitle.members_short_many",
+                                                                          {{"count", std::to_string(roster->size())}}))
                                               .c_str();
           }
         }
         if (facade_ && facade_->IsOwnerUnreachable(*thread->group_id)) {
-          roster_label += " · " + Tr("chat.subtitle.owner_unreachable");
+          roster_label += " · " + ViewText("chat.subtitle.owner_unreachable");
         }
       }
       if (label.shared_title) {
-        roster_label = Tr("chat.subtitle.shared", {{"title", *label.shared_title}}) + " · " + roster_label;
+        roster_label = ViewText("chat.subtitle.shared", {{"title", *label.shared_title}}) + " · " + roster_label;
       }
       view_.thread_subtitle = roster_label.c_str();
       view_.draft_placeholder =
-          Tr(group_dissolved ? "chat.group.dissolved_composer" : "chat.group.placeholder").c_str();
+          ViewText(group_dissolved ? "chat.group.dissolved_composer" : "chat.group.placeholder").c_str();
     }
     // Search inside the chat: every open chat (direct, group, AI) once messaging is ready.
     view_.show_search = messaging_ready_;
@@ -466,7 +469,7 @@ void ChatThreadChrome::Update() {
     view_.psk_verified = false;
     view_.psk_fingerprint = "";
     view_.psk_export_b64 = "";
-    view_.draft_placeholder = Tr("chat.ai_thread.placeholder").c_str();
+    view_.draft_placeholder = ViewText("chat.ai_thread.placeholder").c_str();
   }
 }
 
@@ -534,7 +537,7 @@ void ChatThreadChrome::OnLoadOlderHistory() {
   }
 
   view_.sync_in_progress = true;
-  view_.status = Tr("chat.sync.loading_older").c_str();
+  view_.status = ViewText("chat.sync.loading_older").c_str();
   DirtyChatChrome();
 
   facade_->ScrollBackfill(thread_id, [this, thread_id](Roe<ChatSyncResult> result) {
@@ -573,13 +576,13 @@ void ChatThreadChrome::OnSyncWithPeer() {
   }
 
   view_.sync_in_progress = true;
-  view_.status = Tr("chat.sync.syncing_from_peer").c_str();
+  view_.status = ViewText("chat.sync.syncing_from_peer").c_str();
   DirtyChatChrome();
 
   facade_->SyncWithPeer(thread_id, [this](Roe<ChatSyncResult> result) {
     view_.sync_in_progress = false;
     if (result) {
-      view_.status = Tr(result->ingested > 0 ? "chat.sync.complete" : "chat.sync.up_to_date").c_str();
+      view_.status = ViewText(result->ingested > 0 ? "chat.sync.complete" : "chat.sync.up_to_date").c_str();
     } else {
       view_.status = result.error().message.c_str();
     }
@@ -604,16 +607,16 @@ void ChatThreadChrome::OnRetryGapSync() {
   }
 
   view_.sync_in_progress = true;
-  view_.status = Tr("chat.sync.retrying_gap").c_str();
+  view_.status = ViewText("chat.sync.retrying_gap").c_str();
   DirtyChatChrome();
 
   facade_->RetryGapSync(thread_id, [this](Roe<ChatSyncResult> result) {
     view_.sync_in_progress = false;
     if (result) {
       if (result->ingested > 0 || result->empty_gap_closed) {
-        view_.status = Tr("chat.sync.gap_complete").c_str();
+        view_.status = ViewText("chat.sync.gap_complete").c_str();
       } else {
-        view_.status = Tr("chat.sync.gap_none").c_str();
+        view_.status = ViewText("chat.sync.gap_none").c_str();
       }
     } else {
       view_.status = result.error().message.c_str();
@@ -636,7 +639,7 @@ void ChatThreadChrome::OnStartNewSecureChat() {
       return;
     }
 
-    ShowConfirm(shell_feedback_, Tr("chat.psk.new_secure_title"), Tr("chat.psk.new_secure_body"),
+    ShowConfirm(shell_feedback_, ViewText("chat.psk.new_secure_title"), ViewText("chat.psk.new_secure_body"),
                 [this, thread_id](bool ok) {
                   if (!ok) {
                     return;
@@ -648,7 +651,7 @@ void ChatThreadChrome::OnStartNewSecureChat() {
                   if (!result) {
                     view_.status = result.error().message.c_str();
                   } else {
-                    view_.status = Tr("chat.psk.new_secure_done").c_str();
+                    view_.status = ViewText("chat.psk.new_secure_done").c_str();
                   }
                   if (refresh_) {
                     refresh_();
@@ -674,7 +677,7 @@ void ChatThreadChrome::OnPauseIntegrityOnly() {
   if (!facade_->PauseIntegrityOnly(thread_id)) {
     return;
   }
-  view_.status = Tr("chat.psk.paused").c_str();
+  view_.status = ViewText("chat.psk.paused").c_str();
   if (refresh_) {
     refresh_();
   }
@@ -705,7 +708,7 @@ void ChatThreadChrome::OnCopyPskKey() {
     if (ui::SystemInterface* system = ui::GetSystemInterface()) {
       system->SetClipboardText(view_.psk_export_b64);
     }
-    view_.status = Tr("chat.psk.key_copied").c_str();
+    view_.status = ViewText("chat.psk.key_copied").c_str();
     DirtyChatHeader();
     NotifySurfaceChanged(notify_surface_changed_);
   });
@@ -733,7 +736,7 @@ void ChatThreadChrome::OnImportPsk() {
   }
   const std::string pasted = view_.psk_import_text.c_str();
   if (pasted.empty()) {
-    view_.status = Tr("chat.psk.paste_first").c_str();
+    view_.status = ViewText("chat.psk.paste_first").c_str();
     DirtyChatChrome();
     return;
   }
@@ -745,7 +748,7 @@ void ChatThreadChrome::OnImportPsk() {
       } else {
         view_.psk_import_text = "";
         view_.show_psk_import = false;
-        view_.status = Tr("chat.psk.key_installed").c_str();
+        view_.status = ViewText("chat.psk.key_installed").c_str();
       }
     }
   } else if (facade_) {
@@ -754,7 +757,7 @@ void ChatThreadChrome::OnImportPsk() {
     } else {
       view_.psk_import_text = "";
       view_.show_psk_import = false;
-      view_.status = Tr("chat.psk.key_installed").c_str();
+      view_.status = ViewText("chat.psk.key_installed").c_str();
     }
   }
   if (refresh_) {
@@ -779,8 +782,8 @@ void ChatThreadChrome::OnVerifyPsk() {
     return;
   }
 
-  ShowConfirmWithCheckbox(shell_feedback_, Tr("chat.psk.verify_title"), Tr("chat.psk.verify_body"),
-                          Tr("chat.psk.verify_checkbox"), false,
+  ShowConfirmWithCheckbox(shell_feedback_, ViewText("chat.psk.verify_title"), ViewText("chat.psk.verify_body"),
+                          ViewText("chat.psk.verify_checkbox"), false,
                           [this, thread_id](const bool confirmed, const bool checked) {
                             if (!confirmed || !checked) {
                               return;
@@ -792,7 +795,7 @@ void ChatThreadChrome::OnVerifyPsk() {
                             if (!result) {
                               view_.status = result.error().message.c_str();
                             } else {
-                              view_.status = Tr("chat.psk.verified").c_str();
+                              view_.status = ViewText("chat.psk.verified").c_str();
                             }
                             if (refresh_) {
                               refresh_();
@@ -817,7 +820,7 @@ void ChatThreadChrome::OnRotatePskExport() {
     return;
   }
 
-  ShowConfirm(shell_feedback_, Tr("chat.psk.rotate_title"), Tr("chat.psk.rotate_body"),
+  ShowConfirm(shell_feedback_, ViewText("chat.psk.rotate_title"), ViewText("chat.psk.rotate_body"),
               [this, thread_id](const bool ok) {
                 if (!ok) {
                   return;
@@ -836,10 +839,10 @@ void ChatThreadChrome::OnRotatePskExport() {
                   system->SetClipboardText(*bundle);
                 }
                 if (shell_feedback_.show_toast) {
-                  shell_feedback_.show_toast(Tr("chat.psk.rotated_title"),
+                  shell_feedback_.show_toast(ViewText("chat.psk.rotated_title"),
                                              ToastDuration::Short); // the line below says what to do next
                 }
-                view_.status = Tr("chat.psk.rotated").c_str();
+                view_.status = ViewText("chat.psk.rotated").c_str();
                 if (refresh_) {
                   refresh_();
                 }

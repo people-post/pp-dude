@@ -1,6 +1,6 @@
 #include "gui/shell/DocumentLoader.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "platform/AssetIO.h"
 #include "gui/shell/RmlMount.h"
 
@@ -21,7 +21,7 @@ ui::ElementDocument* DocumentLoader::LoadFile(ui::Context* context, const std::s
   if (!AssetIO::ReadText(path, raw) || raw.empty()) {
     return nullptr;
   }
-  const std::string localized = LocalizationService::Instance().LocalizeText(raw);
+  const std::string localized = ViewDocumentText(raw);
   // Preserve path as source_url so relative RCSS/asset hrefs resolve like LoadDocument(path).
   return LoadFromMemory(context, localized, path);
 }

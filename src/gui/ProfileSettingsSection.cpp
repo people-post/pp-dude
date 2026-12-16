@@ -1,7 +1,7 @@
 #include "gui/ProfileSettingsSection.h"
+#include "view/ViewSystem.h"
 
 #include "config/SessionStore.h"
-#include "i18n/LocalizationService.h"
 #include "core/people/AvatarGlyph.h"
 #include "common/PbrCompat.h"
 
@@ -41,29 +41,29 @@ namespace {
 // to localized text for display. Unknown values pass through unchanged.
 std::string LocalizedRegistrationStatus(const std::string& label) {
   if (label == "not registered") {
-    return Tr("settings.registration.not_registered");
+    return ViewText("settings.registration.not_registered");
   }
   if (label == "active") {
-    return Tr("settings.registration.active");
+    return ViewText("settings.registration.active");
   }
   if (label == "expiring soon") {
-    return Tr("settings.registration.expiring_soon");
+    return ViewText("settings.registration.expiring_soon");
   }
   if (label == "expired") {
-    return Tr("settings.registration.expired");
+    return ViewText("settings.registration.expired");
   }
   if (label == "needs renewal") {
-    return Tr("settings.registration.needs_renewal");
+    return ViewText("settings.registration.needs_renewal");
   }
   return label;
 }
 
 std::string LocalizedRegisterLabel(const std::string& label) {
   if (label == "Register on network") {
-    return Tr("settings.register_network");
+    return ViewText("settings.register_network");
   }
   if (label == "Renew registration") {
-    return Tr("settings.registration.renew");
+    return ViewText("settings.registration.renew");
   }
   return label;
 }
@@ -99,7 +99,7 @@ const char* ProfileSettingsSection::Id() const {
 }
 
 SettingsSectionListItem ProfileSettingsSection::ListItem() const {
-  return {.id = Id(), .title = Tr("settings.profile.title"), .subtitle = Tr("settings.profile.subtitle")};
+  return {.id = Id(), .title = ViewText("settings.profile.title"), .subtitle = ViewText("settings.profile.subtitle")};
 }
 
 SettingsFlushMode ProfileSettingsSection::FlushMode() const {

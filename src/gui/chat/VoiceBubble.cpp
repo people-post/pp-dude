@@ -1,6 +1,6 @@
 #include "gui/chat/VoiceBubble.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "ai/StructuredTextParser.h"
 
 #include <algorithm>
@@ -93,7 +93,7 @@ std::string VoiceBubbleRml(const std::string& message_id, const std::string& cli
       "width=\"10\" height=\"10\"></svg></div>";
   html += "<button type=\"button\" id=\"vp-" + key + "\" class=\"chat-voice-play" +
           std::string(running ? " chat-voice-play--playing" : "") + "\" title=\"" +
-          StructuredTextParser::EscapeText(Tr(running ? "chat.voice.pause" : "chat.voice.play")) +
+          StructuredTextParser::EscapeText(ViewText(running ? "chat.voice.pause" : "chat.voice.play")) +
           "\" data-event-click=\"play_voice('" + click_arg + "')\">";
   html +=
       "<svg class=\"chat-voice-icon-play\" src=\"../icons/play.svg\" width=\"22\" height=\"22\" "
@@ -142,7 +142,7 @@ std::string AudioFileBubbleRml(const std::string& message_id, const std::string&
   html += "<div class=\"chat-audio-controls\">";
   html += "<button type=\"button\" id=\"vp-" + key + "\" class=\"chat-voice-play" +
           std::string(running ? " chat-voice-play--playing" : "") + "\" title=\"" +
-          StructuredTextParser::EscapeText(Tr(running ? "chat.voice.pause" : "chat.voice.play")) +
+          StructuredTextParser::EscapeText(ViewText(running ? "chat.voice.pause" : "chat.voice.play")) +
           "\" data-event-click=\"play_audio_file('" + click_arg + "')\">";
   html +=
       "<svg class=\"chat-voice-icon-play\" src=\"../icons/play.svg\" width=\"16\" height=\"16\" "

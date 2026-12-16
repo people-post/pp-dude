@@ -1,6 +1,6 @@
 #include "gui/ClientCompatController.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "core/base/ProductIdentity.h"
 #include "core/net/ClientCompat.h"
 #include "core/net/RemoteSwitches.h"
@@ -221,15 +221,16 @@ void ClientCompatController::ShowUpdateRequired(const ClientCompatDocument& doc)
     return;
   }
   force_dialog_shown_ = true;
-  const std::string title = Tr("compat.update_required.title");
+  const std::string title = ViewText("compat.update_required.title");
   // The app's own words always; the relay's message, when it sent one, is a second paragraph (plain text, capped).
-  std::string message = Tr("compat.update_required.message");
+  std::string message = ViewText("compat.update_required.message");
   if (const std::string note = UpdateServerNote(doc.message); !note.empty()) {
     message += "\n\n" + note;
   }
   const std::string url = upgrade_url_;
   if (shell_feedback_.show_alert) {
-    shell_feedback_.show_alert(title, message, [url]() { PlatformOpenUrl(url); }, Tr("compat.update_required.action"));
+    shell_feedback_.show_alert(
+        title, message, [url]() { PlatformOpenUrl(url); }, ViewText("compat.update_required.action"));
   }
 }
 

@@ -1,4 +1,5 @@
 #include "gui/SettingsSecurityActions.h"
+#include "view/ViewSystem.h"
 #include "gui/AccountGate.h"
 
 #include "core/crypto/CryptoConstants.h"
@@ -9,7 +10,6 @@
 #include "gui/AccountInvite.h"
 #include "gui/LinkDeviceText.h"
 #include "view/shell/DataModelHost.h"
-#include "i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 #include "platform/NativeFileDialog.h"
 #include "platform/PlatformShare.h"
@@ -134,7 +134,7 @@ void SettingsSecurityActions::CheckPin(const SecretText& pin, std::function<void
 
 void SettingsSecurityActions::ChangePin() {
   // Only this device's own lock: it works with no account too (DEV/DESIGN-register-later.md, § after the build).
-  EnsureUnlocked(Tr("settings.security.pin_setup_first"), [this]() {
+  EnsureUnlocked(ViewText("settings.security.pin_setup_first"), [this]() {
     if (!commands_.change_pin || !commands_.verify_pin || !pin_prompt_.show_change) {
       host_.ReportFailure(AppError::Pin(Err::Pin::VaultUnavailable, "Vault unavailable"));
       return;
@@ -161,7 +161,7 @@ void SettingsSecurityActions::ChangePin() {
           }
           host_.Resync(true);
           host_.ShowStatus(""); // the white pill below is the result; no line left on the page
-          UserFeedback::Ok(Tr("settings.security.pin_updated"));
+          UserFeedback::Ok(ViewText("settings.security.pin_updated"));
         },
         std::move(current_pin));
   });
@@ -185,7 +185,7 @@ Roe<void> SettingsSecurityActions::RecordPinChanged(const SecretText& new_pin, c
 
 void SettingsSecurityActions::RemovePin() {
   // Only this device's own lock: it works with no account too (DEV/DESIGN-register-later.md, § after the build).
-  EnsureUnlocked(Tr("settings.security.pin_setup_first"), [this]() {
+  EnsureUnlocked(ViewText("settings.security.pin_setup_first"), [this]() {
     if (host_.Store().Snapshot().profile_prefs.pin_is_default) {
       return;
     }
@@ -214,7 +214,7 @@ void SettingsSecurityActions::RemovePin() {
           }
           host_.Resync(true);
           host_.ShowStatus("");
-          UserFeedback::Ok(Tr("settings.security.pin_removed"));
+          UserFeedback::Ok(ViewText("settings.security.pin_removed"));
         });
   });
 }
@@ -235,7 +235,7 @@ void SettingsSecurityActions::ToggleBiometric() {
     return;
   }
   if (host_.Store().Snapshot().profile_prefs.pin_is_default) {
-    UserFeedback::Note(Tr("settings.security.biometric.needs_own_pin"));
+    UserFeedback::Note(ViewText("settings.security.biometric.needs_own_pin"));
     return;
   }
   if (!commands_.enable_biometric || !pin_prompt_.show_verify) {
@@ -260,7 +260,7 @@ void SettingsSecurityActions::ToggleBiometric() {
         host_.UiState().security_biometric_on = on;
         host_.PushToView(false);
         if (on) {
-          UserFeedback::Ok(Tr("settings.security.biometric.enabled"));
+          UserFeedback::Ok(ViewText("settings.security.biometric.enabled"));
         }
       });
 }
@@ -277,9 +277,10 @@ void SettingsSecurityActions::LinkDevice(const bool scan) {
     return; // linking a device needs the account (and its card before the camera)
   }
   LinkLog().info << "Link a new device pressed (" << (scan ? "scan" : "paste") << ")";
-  EnsureUnlocked(Tr("settings.security.link_device.not_ready"), [this, scan]() {
+  EnsureUnlocked(ViewText("settings.security.link_device.not_ready"), [this, scan]() {
     if (!commands_.link_offer_code || !commands_.seal_link_reply) {
-      host_.ReportFailure(Error("Messaging is not ready").WithUser(Tr("settings.security.link_device.not_ready")));
+      host_.ReportFailure(
+          Error("Messaging is not ready").WithUser(ViewText("settings.security.link_device.not_ready")));
       return;
     }
     // The app's default PIN is public, so asking for it proves nothing: those profiles go on (the code check's dialog
@@ -290,7 +291,8 @@ void SettingsSecurityActions::LinkDevice(const bool scan) {
     }
     // An own PIN (plan #21 ⑧): holding the unlocked phone is not enough to carry the account away.
     if (!commands_.verify_pin || !pin_prompt_.show_verify) {
-      host_.ReportFailure(Error("Messaging is not ready").WithUser(Tr("settings.security.link_device.not_ready")));
+      host_.ReportFailure(
+          Error("Messaging is not ready").WithUser(ViewText("settings.security.link_device.not_ready")));
       return;
     }
     pin_prompt_.show_verify(
@@ -319,7 +321,7 @@ void SettingsSecurityActions::ReadLinkOffer(const bool scan) {
     system->GetClipboardText(text);
   }
   if (text.empty()) {
-    UserFeedback::Fail(Tr("settings.security.link_device.paste_empty"));
+    UserFeedback::Fail(ViewText("settings.security.link_device.paste_empty"));
     return;
   }
   CheckLinkCode(text.c_str());
@@ -344,9 +346,9 @@ void SettingsSecurityActions::CheckLinkCode(std::string offer) {
             SealLinkReply(std::move(offer), std::move(digits));
           }
         };
-        const std::string title = Tr("settings.security.link_device.check_title");
-        const std::string message = Tr("settings.security.link_device.check_message", {{"code", *code}});
-        const std::string ok = Tr("settings.security.link_device.check_ok");
+        const std::string title = ViewText("settings.security.link_device.check_title");
+        const std::string message = ViewText("settings.security.link_device.check_message", {{"code", *code}});
+        const std::string ok = ViewText("settings.security.link_device.check_ok");
         feedback_.show_confirm(title, message, std::move(on_result), ok);
       });
 }
@@ -391,7 +393,7 @@ void SettingsSecurityActions::CopyLinkReply() {
   if (ui::SystemInterface* system = ui::GetSystemInterface()) {
     system->SetClipboardText(link_reply_text_.c_str());
   }
-  UserFeedback::Ok(Tr("settings.security.link_device.reply_copied"));
+  UserFeedback::Ok(ViewText("settings.security.link_device.reply_copied"));
 }
 
 void SettingsSecurityActions::SendLinkReply(const ShareAnchor anchor) {
@@ -417,7 +419,7 @@ void SettingsSecurityActions::ReportLinkFailure(const Error& error) {
 
 void SettingsSecurityActions::SetTransferLabels() {
   const std::string minutes = std::to_string(kLinkWindowMs / 60000);
-  move_valid_label_ = Tr("settings.security.link_device.copied_valid", {{"minutes", minutes}}).c_str();
+  move_valid_label_ = ViewText("settings.security.link_device.copied_valid", {{"minutes", minutes}}).c_str();
   link_can_scan_ = static_cast<bool>(commands_.scan_link_offer); // the cameras are asked when the page opens
 }
 
@@ -477,18 +479,18 @@ void SettingsSecurityActions::ShowRecoveryPhrase() {
     return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
   }
   if (!commands_.recovery_phrase) {
-    host_.ReportFailure(Error("Messaging is not ready").WithUser(Tr("settings.security.recovery.not_ready")));
+    host_.ReportFailure(Error("Messaging is not ready").WithUser(ViewText("settings.security.recovery.not_ready")));
     return;
   }
   // The app's default PIN is public, so it never reveals the phrase: the user sets their own PIN first.
   const bool default_pin = host_.Store().Snapshot().profile_prefs.pin_is_default;
   if (default_pin) {
-    UserFeedback::Ok(Tr("settings.security.recovery.set_pin_first"));
+    UserFeedback::Ok(ViewText("settings.security.recovery.set_pin_first"));
     host_.OpenChangePin();
     return;
   }
   if (!pin_prompt_.show_verify) {
-    host_.ReportFailure(Error("Messaging is not ready").WithUser(Tr("settings.security.recovery.not_ready")));
+    host_.ReportFailure(Error("Messaging is not ready").WithUser(ViewText("settings.security.recovery.not_ready")));
     return;
   }
   // The background, leaving the page or a hide while the PIN is being checked voids this reveal (the count moves on).
@@ -516,7 +518,7 @@ void SettingsSecurityActions::ShowRecoveryPhrase() {
           return;
         }
         if (!*revealed) {
-          host_.ReportFailure(Error("No recovery phrase").WithUser(Tr("settings.security.recovery.none")));
+          host_.ReportFailure(Error("No recovery phrase").WithUser(ViewText("settings.security.recovery.none")));
           return;
         }
         // Shown to its owner, on their screen: numbered words for the grid. Split straight from the revealed secret
@@ -650,7 +652,7 @@ void SettingsSecurityActions::SaveAccountCopy() {
   if (!AccountAllows([this]() { SaveAccountCopy(); })) {
     return; // Me → Security with no account: the account card (DEV/DESIGN-register-later.md § 2)
   }
-  EnsureUnlocked(Tr("settings.security.copy.not_ready"), [this]() {
+  EnsureUnlocked(ViewText("settings.security.copy.not_ready"), [this]() {
     AppRuntime::PostWorkerNormal([this]() {
       auto copy = commands_.export_account_copy ? commands_.export_account_copy()
                                                 : Roe<std::string>(Error("Messaging is not ready"));
@@ -662,7 +664,7 @@ void SettingsSecurityActions::SaveAccountCopy() {
         SaveFileAs(Backend::GetWindow(), AccountCopyFileName(), std::move(*copy), [](const bool saved) {
           AppRuntime::PostUI([saved]() {
             if (saved) {
-              UserFeedback::Ok(Tr("settings.security.copy.saved"));
+              UserFeedback::Ok(ViewText("settings.security.copy.saved"));
             }
           });
         });
@@ -673,14 +675,15 @@ void SettingsSecurityActions::SaveAccountCopy() {
 
 void SettingsSecurityActions::ClearUndeliveredOlderThan() {
   if (!commands_.clear_undelivered_older_than) {
-    host_.ReportFailure(Error("Messaging is not ready").WithUser(Tr("settings.security.clear_undelivered.not_ready")));
+    host_.ReportFailure(
+        Error("Messaging is not ready").WithUser(ViewText("settings.security.clear_undelivered.not_ready")));
     return;
   }
   if (!feedback_.show_confirm_destructive) {
     return;
   }
-  feedback_.show_confirm_destructive(Tr("settings.security.clear_undelivered_confirm_title"),
-                                     Tr("settings.security.clear_undelivered_confirm_message"),
+  feedback_.show_confirm_destructive(ViewText("settings.security.clear_undelivered_confirm_title"),
+                                     ViewText("settings.security.clear_undelivered_confirm_message"),
                                      [this](const bool ok) {
                                        if (!ok) {
                                          return;
@@ -694,7 +697,7 @@ void SettingsSecurityActions::ClearUndeliveredOlderThan() {
                                              host_.ReportFailure(result.error());
                                              return;
                                            }
-                                           UserFeedback::Ok(Tr("settings.security.clear_undelivered_done"));
+                                           UserFeedback::Ok(ViewText("settings.security.clear_undelivered_done"));
                                            host_.ShowStatus("");
                                          });
                                        });
@@ -706,8 +709,8 @@ void SettingsSecurityActions::ResetToolPermissions() {
   if (!feedback_.show_confirm_destructive) {
     return;
   }
-  feedback_.show_confirm_destructive(Tr("settings.security.tool_permissions.reset_title"),
-                                     Tr("settings.security.tool_permissions.reset_message"),
+  feedback_.show_confirm_destructive(ViewText("settings.security.tool_permissions.reset_title"),
+                                     ViewText("settings.security.tool_permissions.reset_message"),
                                      [this](const bool ok) {
                                        if (!ok) {
                                          return;
@@ -740,18 +743,18 @@ void SettingsSecurityActions::ResetProfile() {
   if (!feedback_.show_confirm_with_checkbox) {
     return;
   }
-  std::string message = Tr("settings.storage.reset_confirm_message");
+  std::string message = ViewText("settings.storage.reset_confirm_message");
   if (ThisDeviceIsLinkedNotMain()) {
-    message += "\n\n" + Tr("settings.storage.reset_confirm_linked_note");
+    message += "\n\n" + ViewText("settings.storage.reset_confirm_linked_note");
   }
-  feedback_.show_confirm_with_checkbox(Tr("settings.storage.reset_confirm_title"), message,
-                                       Tr("settings.storage.reset_confirm_check"), false,
+  feedback_.show_confirm_with_checkbox(ViewText("settings.storage.reset_confirm_title"), message,
+                                       ViewText("settings.storage.reset_confirm_check"), false,
                                        [this](const bool confirmed, const bool checked) {
                                          if (!confirmed) {
                                            return;
                                          }
                                          if (!checked) {
-                                           UserFeedback::Fail(Tr("settings.storage.reset_confirm_check"));
+                                           UserFeedback::Fail(ViewText("settings.storage.reset_confirm_check"));
                                            return;
                                          }
                                          PerformResetProfile();
@@ -771,7 +774,7 @@ void SettingsSecurityActions::PerformResetProfile() {
   HideRecoveryPhrase();
   host_.ShowStatus("");
   host_.Resync(true);
-  UserFeedback::Ok(Tr("settings.storage.profile_reset"));
+  UserFeedback::Ok(ViewText("settings.storage.profile_reset"));
   host_.RequestSyncLayout("settings_profile_reset");
 }
 
@@ -780,13 +783,13 @@ void SettingsSecurityActions::ResetChats() {
     return;
   }
   feedback_.show_confirm_destructive(
-      Tr("settings.storage.reset_chats_confirm_title"), Tr("settings.storage.reset_chats_confirm_message"),
+      ViewText("settings.storage.reset_chats_confirm_title"), ViewText("settings.storage.reset_chats_confirm_message"),
       [this](const bool ok) {
         if (ok) {
           PerformResetChats();
         }
       },
-      Tr("settings.storage.reset_chats_confirm_ok"));
+      ViewText("settings.storage.reset_chats_confirm_ok"));
 }
 
 void SettingsSecurityActions::PerformResetChats() {
@@ -799,7 +802,7 @@ void SettingsSecurityActions::PerformResetChats() {
     return;
   }
   host_.Resync(true);
-  UserFeedback::Ok(Tr("settings.storage.chats_reset"));
+  UserFeedback::Ok(ViewText("settings.storage.chats_reset"));
   host_.RequestSyncLayout("settings_chats_reset");
 }
 

@@ -1,7 +1,5 @@
 #include "gui/CallDemoScenes.h"
 
-#include "i18n/LocalizationService.h"
-
 #include <cstdlib>
 
 namespace pbr {

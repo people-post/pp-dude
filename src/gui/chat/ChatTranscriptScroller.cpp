@@ -3,7 +3,6 @@
 #include "gui/chat/PendingUploadRows.h"
 #include "gui/chat/ChatSearchRows.h"
 
-#include "i18n/LocalizationService.h"
 #include "delivery/types/MessagingLimits.h"
 #include "view/shell/DataModelHost.h"
 #include "gui/UiFrameStats.h"

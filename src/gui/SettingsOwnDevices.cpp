@@ -1,8 +1,8 @@
 #include "gui/SettingsOwnDevices.h"
+#include "view/ViewSystem.h"
 #include "gui/AccountGate.h"
 
 #include "core/base/DeviceName.h"
-#include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "gui/UserFeedback.h"
@@ -103,7 +103,8 @@ void SettingsOwnDevices::StartNewList() {
   const auto& show_confirm =
       feedback_.show_confirm_destructive ? feedback_.show_confirm_destructive : feedback_.show_confirm;
   show_confirm(
-      Tr("settings.security.devices.new_list_confirm_title"), Tr("settings.security.devices.new_list_confirm_message"),
+      ViewText("settings.security.devices.new_list_confirm_title"),
+      ViewText("settings.security.devices.new_list_confirm_message"),
       [this, start = commands_.start_new_device_list](const bool ok) {
         if (!ok) {
           return;
@@ -120,11 +121,11 @@ void SettingsOwnDevices::StartNewList() {
               report_failure_(started.error());
               return;
             }
-            UserFeedback::Ok(Tr("settings.security.devices.new_list_started"));
+            UserFeedback::Ok(ViewText("settings.security.devices.new_list_started"));
           });
         });
       },
-      Tr("settings.security.devices.new_list_confirm_ok"));
+      ViewText("settings.security.devices.new_list_confirm_ok"));
 }
 
 void SettingsOwnDevices::Show(Roe<OwnDevicesView> listed) {
@@ -152,7 +153,7 @@ void SettingsOwnDevices::Show(Roe<OwnDevicesView> listed) {
   if (not_main_) {
     for (const OwnDeviceView& device : view_.devices) {
       if (device.is_main && !device.is_this_device && device.named) {
-        main_note_ = Tr("settings.security.devices.main_is", {{"name", device.name}}).c_str();
+        main_note_ = ViewText("settings.security.devices.main_is", {{"name", device.name}}).c_str();
       }
     }
   }
@@ -214,54 +215,55 @@ void SettingsOwnDevices::Rename(const int index) {
 void SettingsOwnDevices::RenameById(const std::string& peer_id) {
   const OwnDeviceView* device = RenameableById(peer_id);
   if (!device) {
-    UserFeedback::Note(Tr("settings.security.devices.list_changed"));
+    UserFeedback::Note(ViewText("settings.security.devices.list_changed"));
     return;
   }
   if (!feedback_.show_prompt) {
     return;
   }
-  feedback_.show_prompt(Tr("settings.security.devices.rename_title"), Tr("settings.security.devices.rename_prompt"),
-                        device->named ? device->name : std::string(),
-                        [this, peer_id](const bool ok, const std::string& value) {
-                          // Nothing left of the input after cleaning (empty, blanks): a cancel — nothing written, nothing said.
-                          const std::string name = NormalizeDeviceName(value);
-                          if (!ok || name.empty()) {
-                            return;
-                          }
-                          // The list may have changed while the dialog was open: look the device up again.
-                          if (!RenameableById(peer_id)) {
-                            UserFeedback::Note(Tr("settings.security.devices.list_changed"));
-                            return;
-                          }
-                          if (!commands_.rename_device) {
-                            report_failure_(Error("Messaging is not ready"));
-                            return;
-                          }
-                          AppRuntime::PostWorkerNormal([this, peer_id, name, rename = commands_.rename_device]() {
-                            Roe<void> renamed = rename(peer_id, name);
-                            AppRuntime::PostUI([this, renamed = std::move(renamed)]() {
-                              Refresh();
-                              if (!renamed) {
-                                report_failure_(renamed.error());
-                                return;
-                              }
-                              UserFeedback::Ok(Tr("settings.security.devices.renamed"));
-                            });
-                          });
-                        });
+  feedback_.show_prompt(
+      ViewText("settings.security.devices.rename_title"), ViewText("settings.security.devices.rename_prompt"),
+      device->named ? device->name : std::string(), [this, peer_id](const bool ok, const std::string& value) {
+        // Nothing left of the input after cleaning (empty, blanks): a cancel — nothing written, nothing said.
+        const std::string name = NormalizeDeviceName(value);
+        if (!ok || name.empty()) {
+          return;
+        }
+        // The list may have changed while the dialog was open: look the device up again.
+        if (!RenameableById(peer_id)) {
+          UserFeedback::Note(ViewText("settings.security.devices.list_changed"));
+          return;
+        }
+        if (!commands_.rename_device) {
+          report_failure_(Error("Messaging is not ready"));
+          return;
+        }
+        AppRuntime::PostWorkerNormal([this, peer_id, name, rename = commands_.rename_device]() {
+          Roe<void> renamed = rename(peer_id, name);
+          AppRuntime::PostUI([this, renamed = std::move(renamed)]() {
+            Refresh();
+            if (!renamed) {
+              report_failure_(renamed.error());
+              return;
+            }
+            UserFeedback::Ok(ViewText("settings.security.devices.renamed"));
+          });
+        });
+      });
 }
 
 void SettingsOwnDevices::RemoveById(const std::string& peer_id) {
-  ConfirmChange(peer_id, Tr("settings.security.devices.remove_confirm_title"),
-                "settings.security.devices.remove_confirm_message", Tr("settings.security.devices.remove_confirm_ok"),
-                commands_.remove_own_device, Tr("settings.security.devices.removed"), true);
+  ConfirmChange(peer_id, ViewText("settings.security.devices.remove_confirm_title"),
+                "settings.security.devices.remove_confirm_message",
+                ViewText("settings.security.devices.remove_confirm_ok"), commands_.remove_own_device,
+                ViewText("settings.security.devices.removed"), true);
 }
 
 void SettingsOwnDevices::MakeMainById(const std::string& peer_id) {
-  ConfirmChange(peer_id, Tr("settings.security.devices.make_main_confirm_title"),
+  ConfirmChange(peer_id, ViewText("settings.security.devices.make_main_confirm_title"),
                 "settings.security.devices.make_main_confirm_message",
-                Tr("settings.security.devices.make_main_confirm_ok"), commands_.make_main_device,
-                Tr("settings.security.devices.made_main"));
+                ViewText("settings.security.devices.make_main_confirm_ok"), commands_.make_main_device,
+                ViewText("settings.security.devices.made_main"));
 }
 
 std::vector<ContextMenuAction> SettingsOwnDevices::DeviceActions(const int index) {
@@ -273,20 +275,20 @@ std::vector<ContextMenuAction> SettingsOwnDevices::DeviceActions(const int index
   // The sheet acts on the device it was opened for, not on a list position the list may have left by then.
   const std::string peer_id = device->peer_id;
   actions.push_back({.id = "own_device_rename",
-                     .label = Tr("settings.security.devices.rename"),
+                     .label = ViewText("settings.security.devices.rename"),
                      .enabled = {},
                      .run = [this, peer_id]() { RenameById(peer_id); }});
   actions.push_back({.id = "own_device_make_main",
-                     .label = Tr("settings.security.devices.make_main"),
+                     .label = ViewText("settings.security.devices.make_main"),
                      .enabled = {},
                      .run = [this, peer_id]() { MakeMainById(peer_id); }});
   ContextMenuAction remove{.id = "own_device_remove",
-                           .label = Tr("settings.security.devices.remove"),
+                           .label = ViewText("settings.security.devices.remove"),
                            .enabled = {},
                            .run = [this, peer_id]() { RemoveById(peer_id); }};
   remove.danger = true;
   actions.push_back(std::move(remove));
-  ContextMenuAction cancel{"own_device_cancel", Tr("common.cancel"), nullptr, []() {}};
+  ContextMenuAction cancel{"own_device_cancel", ViewText("common.cancel"), nullptr, []() {}};
   cancel.cancel = true;
   actions.push_back(std::move(cancel));
   return actions;
@@ -310,7 +312,7 @@ void SettingsOwnDevices::ConfirmChange(const std::string& peer_id, const std::st
                                        const std::string& done, const bool destructive) {
   const OwnDeviceView* device = ManageableById(peer_id);
   if (!device) {
-    UserFeedback::Note(Tr("settings.security.devices.list_changed"));
+    UserFeedback::Note(ViewText("settings.security.devices.list_changed"));
     return;
   }
   if (!feedback_.show_confirm) {
@@ -320,7 +322,7 @@ void SettingsOwnDevices::ConfirmChange(const std::string& peer_id, const std::st
     report_failure_(Error("Messaging is not ready"));
     return;
   }
-  const std::string message = Tr(message_key, {{"device", device->name}});
+  const std::string message = ViewText(message_key, {{"device", device->name}});
   const auto& show_confirm =
       destructive && feedback_.show_confirm_destructive ? feedback_.show_confirm_destructive : feedback_.show_confirm;
   show_confirm(
@@ -331,7 +333,7 @@ void SettingsOwnDevices::ConfirmChange(const std::string& peer_id, const std::st
         }
         // The list may have changed while the dialog was open: look the device up again.
         if (!ManageableById(peer_id)) {
-          UserFeedback::Note(Tr("settings.security.devices.list_changed"));
+          UserFeedback::Note(ViewText("settings.security.devices.list_changed"));
           return;
         }
         AppRuntime::PostWorkerNormal([this, peer_id, change, done]() {

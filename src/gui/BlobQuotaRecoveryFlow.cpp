@@ -1,4 +1,5 @@
 #include "gui/BlobQuotaRecoveryFlow.h"
+#include "view/ViewSystem.h"
 #include "common/PbrCompat.h"
 
 namespace pbr {
@@ -6,26 +7,26 @@ namespace pbr {
 namespace {
 
 std::string BlobPurposeLabel(const BlobPurpose purpose) {
-  return purpose == BlobPurpose::Icon ? Tr("blob.quota.purpose_icon") : Tr("blob.quota.purpose_file");
+  return purpose == BlobPurpose::Icon ? ViewText("blob.quota.purpose_icon") : ViewText("blob.quota.purpose_file");
 }
 
 } // namespace
 
 std::string BlobQuotaRecoveryFlow::Detail::BuildQuotaConfirmMessage(const BlobQuotaRecoveryPlan& plan) {
   const RelayBlobRecord& blob = plan.blob_to_delete;
-  const std::string detail =
-      Tr("blob.quota.detail", {{"purpose", BlobPurposeLabel(blob.purpose)},
-                               {"size", FormatAttachmentByteSize(blob.byte_length)},
-                               {"date", blob.created_at.empty() ? Tr("blob.quota.date_unknown") : blob.created_at}});
-  return Tr("blob.quota.message", {{"usage", UsageLine(plan)}, {"detail", detail}});
+  const std::string detail = ViewText(
+      "blob.quota.detail", {{"purpose", BlobPurposeLabel(blob.purpose)},
+                            {"size", FormatAttachmentByteSize(blob.byte_length)},
+                            {"date", blob.created_at.empty() ? ViewText("blob.quota.date_unknown") : blob.created_at}});
+  return ViewText("blob.quota.message", {{"usage", UsageLine(plan)}, {"detail", detail}});
 }
 
 std::string BlobQuotaRecoveryFlow::Detail::UsageLine(const BlobQuotaRecoveryPlan& plan) {
   // Used / total of the files relay, in bytes ("?" for a total it did not say).
-  return Tr("blob.quota.usage_bytes",
-            {{"used", FormatAttachmentByteSize(plan.file_usage.bytes_used)},
-             {"total", plan.file_usage.quota_bytes > 0 ? FormatAttachmentByteSize(plan.file_usage.quota_bytes)
-                                                       : std::string("?")}});
+  return ViewText("blob.quota.usage_bytes",
+                  {{"used", FormatAttachmentByteSize(plan.file_usage.bytes_used)},
+                   {"total", plan.file_usage.quota_bytes > 0 ? FormatAttachmentByteSize(plan.file_usage.quota_bytes)
+                                                             : std::string("?")}});
 }
 
 std::vector<std::string> BlobQuotaRecoveryFlow::Detail::IdsToDelete(const BlobQuotaRecoveryPlan& plan) {

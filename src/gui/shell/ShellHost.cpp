@@ -2,6 +2,7 @@
 #include <stdexcept>
 #include <utility>
 #include "gui/shell/ShellHost.h"
+#include "view/ViewSystem.h"
 #include "gui/chat/PhotoPreview.h"
 
 #include "view/DataEvent.h"
@@ -10,7 +11,6 @@
 
 #include "core/base/Diag.h"
 #include "core/base/Metrics.h"
-#include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "platform/ui/DesktopWindowChrome.h"
@@ -695,7 +695,7 @@ void ShellHost::Initialize(ui::Context* context) {
   state_ = {};
   state_.layout_mode = LayoutMode::Expanded;
   state_.titlebar_visible = DesktopWindowChrome::Enabled();
-  state_.window_title = Tr("app.name").c_str();
+  state_.window_title = ViewText("app.name").c_str();
   state_.titlebar_traffic_lights = DesktopWindowChrome::ControlsLeading();
   state_.window_maximized = DesktopWindowChrome::IsMaximized();
   ShellLayout::SyncLayoutModeString(state_);
@@ -1088,7 +1088,7 @@ void ShellHost::ClearPrimaryPane() {
 
 void ShellHost::SelectNavTab(NavTab tab) {
   if (state_.unlock_in_progress && tab != NavTab::Home) {
-    ShellFeedback::ShowToast(state_, Tr("startup.still_preparing"));
+    ShellFeedback::ShowToast(state_, ViewText("startup.still_preparing"));
     DirtyFeedback();
     return;
   }
@@ -1345,7 +1345,7 @@ void ShellHost::ApplyChatsLinkLine() {
     // online word (the pill carries the message; saying it twice would be noise).
     state = "receiving";
   }
-  const ui::String text = text_key ? ui::String(Tr(text_key).c_str()) : ui::String();
+  const ui::String text = text_key ? ui::String(ViewText(text_key).c_str()) : ui::String();
   if (state_.chats_link_state == state && state_.chats_link_text == text && state_.chats_receiving == receiving) {
     return;
   }
@@ -5040,7 +5040,7 @@ void ShellHost::PinGatePaste() {
                           : FindLinkPayload(kLinkReplyTextPrefix, std::string(text.c_str(), text.size()))
                               ? nullptr
                               : "pin.link_err_unreadable";
-    state_.pin_gate.error = refused != nullptr ? Tr(refused).c_str() : "";
+    state_.pin_gate.error = refused != nullptr ? ViewText(refused).c_str() : "";
     DataModelHost::Instance().Dirty("window", "pin_gate_error");
     if (refused != nullptr) {
       return;
@@ -5059,7 +5059,8 @@ void ShellHost::PinGatePaste() {
   DataModelHost::Instance().Dirty("window", "pin_gate_link_payload");
   DataModelHost::Instance().Dirty("window", "pin_gate_payload_hidden");
   if (state_.pin_gate.link_paste_mode && !state_.pin_gate.phrase_flow) {
-    ShellFeedback::ShowToast(state_, Tr("pin.link_pasted")); // the result is the pill, not a line under the button
+    ShellFeedback::ShowToast(state_,
+                             ViewText("pin.link_pasted")); // the result is the pill, not a line under the button
     DirtyFeedback();
   }
 }
@@ -5071,7 +5072,7 @@ void ShellHost::PinGateCopyOffer() {
     return;
   }
   system->SetClipboardText(state_.pin_gate.link_offer_text);
-  ShellFeedback::ShowToast(state_, Tr("pin.link_offer_copied"));
+  ShellFeedback::ShowToast(state_, ViewText("pin.link_offer_copied"));
   DirtyFeedback();
 }
 
@@ -5319,31 +5320,33 @@ std::vector<ContextMenuAction> ShellHost::CallMoreActions(const ui::Element* key
     // A pane too narrow for them folded the secondary keys into More: they are its first items, in the
     // keys' order. (The overflow key that opens this shows only while folded in the slot.)
     if (CallSlotContentNow() == CallSlotContent::Card && CallShowsVideoKey(state_, InCallChat())) {
-      actions.push_back({"call_more_show_video", Tr("call.card.show_video"), nullptr, [this]() {
+      actions.push_back({"call_more_show_video", ViewText("call.card.show_video"), nullptr, [this]() {
                            SetCallPicture(InCallChat() ? CallPicture::TwoThirds : CallPicture::FillWindow);
                          }});
     }
     if (!call.failed_kept && call.show_speaker) {
-      const std::string label = call.speaker_label.empty() ? Tr("call.control.speaker") : call.speaker_label.c_str();
+      const std::string label =
+          call.speaker_label.empty() ? ViewText("call.control.speaker") : call.speaker_label.c_str();
       actions.push_back({"call_more_speaker", label, nullptr, [this]() { CallSpeaker(); }});
     }
     if (!call.failed_kept && call.show_camera) {
-      actions.push_back({"call_more_camera", Tr(call.camera_on ? "call.control.camera_off" : "call.control.camera_on"),
-                         nullptr, [this]() { CallCamera(); }});
+      actions.push_back({"call_more_camera",
+                         ViewText(call.camera_on ? "call.control.camera_off" : "call.control.camera_on"), nullptr,
+                         [this]() { CallCamera(); }});
     }
     if (!call.failed_kept && call.show_invite) {
-      actions.push_back({"call_more_invite", Tr("call.card.add_people"), nullptr, [this]() { CallInvite(); }});
+      actions.push_back({"call_more_invite", ViewText("call.card.add_people"), nullptr, [this]() { CallInvite(); }});
     }
   }
   if (call.show_make_group) {
-    actions.push_back({"call_more_make_group", Tr("call.make_group"), nullptr, [this]() {
+    actions.push_back({"call_more_make_group", ViewText("call.make_group"), nullptr, [this]() {
                          if (call_actions_.make_group_from_call) {
                            call_actions_.make_group_from_call();
                          }
                        }});
   }
   if (call.show_flip) {
-    actions.push_back({"call_more_flip", Tr("call.control.flip"), nullptr, [this]() { CallFlipCamera(); }});
+    actions.push_back({"call_more_flip", ViewText("call.control.flip"), nullptr, [this]() { CallFlipCamera(); }});
   }
   return actions;
 }
@@ -5393,13 +5396,14 @@ void ShellHost::TitlebarClose() {
       DesktopWindowChrome::TrayAvailable() ? "window.close_choice.message_tray" : "window.close_choice.message_taskbar";
   // Cancel (scrim tap, Esc) reports "not confirmed" and does nothing.
   ShellFeedback::ShowConfirmWithCheckbox(
-      state_, Tr("window.close_choice.title"), Tr(message_key), Tr("window.close_choice.remember"), false,
+      state_, ViewText("window.close_choice.title"), ViewText(message_key), ViewText("window.close_choice.remember"),
+      false,
       [choose](const bool confirmed, const bool remember) {
         if (confirmed) {
           choose(CloseChoice::Background, remember);
         }
       },
-      Tr("window.close_choice.background"), Tr("window.close_choice.quit"),
+      ViewText("window.close_choice.background"), ViewText("window.close_choice.quit"),
       [choose](const bool remember) { choose(CloseChoice::Quit, remember); });
 }
 

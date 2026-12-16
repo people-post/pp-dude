@@ -85,7 +85,7 @@ TEST(AttachmentUploadExit, PictureQueueEveryExitFiresTheWrapper) {
   const std::string body = Upload();
   ASSERT_FALSE(body.empty());
   // 1-2: refused (a recording kept for Retry; anything else released unless the queue's).
-  ExpectReportedBeforeReturn(body, "UserFeedback::Fail(Tr(\"chat.attach.previous_still_sending\"));", "finished.Fire(");
+  ExpectReportedBeforeReturn(body, "UserFeedback::Fail(ViewText(\"chat.attach.previous_still_sending\"));", "finished.Fire(");
   // 3: let go by the overlay's Cancel before the upload.
   ExpectReportedBeforeReturn(body, "// Let go by the overlay's Cancel (another send may run now)",
                              "finished.Fire(ClassifyUploadOutcome(/*sent=*/false, /*cancelled=*/true");
@@ -197,7 +197,7 @@ TEST(AttachmentUploadExit, PictureQueueOneBusyCheckHoldsTheSlotForTheQueue) {
       {"void ChatController::OnAttachCapture(", "chat_.composer_input_disabled || AttachmentBusy() ||"},
       {"void ChatController::RefreshPendingAttachmentChip(", "!messaging_ready_ || AttachmentBusy()) {"},
       {"void ChatController::OnRetryAttachmentSend(", "if (AttachmentBusy() || chat_.voice_recording) {"},
-      {"\"home_attach_menu\"", "chat_.composer_input_disabled || AttachmentBusy() ||"},
+      {"\"home_attach_menu\"", "AttachmentBusy() || !chat_.show_attach_button"},
   };
   for (const Site& site : sites) {
     SCOPED_TRACE(site.where);
@@ -230,7 +230,7 @@ TEST(AttachmentUploadExit, PictureQueueASingleSendWithoutAQueueIsUnchanged) {
   EXPECT_NE(Body(source, "PictureSendPorts ChatController::MakePictureSendPorts(").find("/*from_picture_queue=*/true"),
             std::string::npos);
   // Busy: without a queue AttachmentBusy() is uploading || preparing (above); the refusal still says why.
-  EXPECT_NE(body.find("UserFeedback::Fail(Tr(\"chat.attach.previous_still_sending\"));"), std::string::npos);
+  EXPECT_NE(body.find("UserFeedback::Fail(ViewText(\"chat.attach.previous_still_sending\"));"), std::string::npos);
   // The picked file is released as before when it is not a queue's (both places).
   EXPECT_EQ(Count(body, "if (!from_picture_queue) {\n"), 2u);
   // The failed bubble keeps its own staged copy and gives way to the next send (the loop's skip is the queue's only).

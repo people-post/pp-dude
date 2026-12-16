@@ -1,7 +1,7 @@
 #include "gui/SettingsCasLibrary.h"
+#include "view/ViewSystem.h"
 
 #include "core/error/AppError.h"
-#include "i18n/LocalizationService.h"
 #include "gui/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "content/CasLibrary.h"
@@ -49,7 +49,7 @@ void SettingsCasLibrary::Refresh() {
 
 void SettingsCasLibrary::List() {
   items_.clear();
-  empty_label_ = Tr("settings.storage.library.empty").c_str();
+  empty_label_ = ViewText("settings.storage.library.empty").c_str();
   if (!commands_.list_cas_library) {
     return;
   }
@@ -95,8 +95,8 @@ void SettingsCasLibrary::ShareCasPublicly(const int index) {
   if (!item || !feedback_.show_confirm) {
     return;
   }
-  feedback_.show_confirm(Tr("settings.storage.library.share_confirm_title"),
-                         Tr("settings.storage.library.share_confirm_message"),
+  feedback_.show_confirm(ViewText("settings.storage.library.share_confirm_title"),
+                         ViewText("settings.storage.library.share_confirm_message"),
                          [this, content_id_hex = item->content_id_hex](const bool ok) {
                            if (!ok) {
                              return;
@@ -119,8 +119,8 @@ void SettingsCasLibrary::Unpublish(const int index) {
   if (!item || !feedback_.show_confirm_destructive) {
     return;
   }
-  feedback_.show_confirm_destructive(Tr("settings.storage.library.unpublish_confirm_title"),
-                                     Tr("settings.storage.library.unpublish_confirm_message"),
+  feedback_.show_confirm_destructive(ViewText("settings.storage.library.unpublish_confirm_title"),
+                                     ViewText("settings.storage.library.unpublish_confirm_message"),
                                      [this, content_id_hex = item->content_id_hex](const bool ok) {
                                        if (ok) {
                                          PerformUnpublish(content_id_hex);
@@ -139,7 +139,7 @@ void SettingsCasLibrary::PerformShare(const std::string& content_id_hex) {
     return;
   }
   Refresh();
-  UserFeedback::Ok(Tr("settings.storage.library.share_done"));
+  UserFeedback::Ok(ViewText("settings.storage.library.share_done"));
 }
 
 void SettingsCasLibrary::PerformUnpublish(const std::string& content_id_hex) {
@@ -152,7 +152,7 @@ void SettingsCasLibrary::PerformUnpublish(const std::string& content_id_hex) {
     return;
   }
   Refresh();
-  UserFeedback::Ok(Tr("settings.storage.library.unpublish_done"));
+  UserFeedback::Ok(ViewText("settings.storage.library.unpublish_done"));
 }
 
 void SettingsCasLibrary::CopyTip(const int index) {
@@ -164,22 +164,22 @@ void SettingsCasLibrary::CopyTip(const int index) {
   if (ui::SystemInterface* system = ui::GetSystemInterface()) {
     system->SetClipboardText(tip.c_str());
   }
-  UserFeedback::Ok(Tr("settings.storage.library.copy_tip_done"));
+  UserFeedback::Ok(ViewText("settings.storage.library.copy_tip_done"));
 }
 
 void SettingsCasLibrary::FetchTip() {
   if (!feedback_.show_prompt) {
     return;
   }
-  feedback_.show_prompt(Tr("settings.storage.library.fetch_tip_title"),
-                        Tr("settings.storage.library.fetch_tip_message"), "",
+  feedback_.show_prompt(ViewText("settings.storage.library.fetch_tip_title"),
+                        ViewText("settings.storage.library.fetch_tip_message"), "",
                         [this](const bool confirmed, const std::string& entered_tip) {
                           const std::string tip = util::Trim(entered_tip);
                           if (!confirmed || tip.empty()) {
                             return;
                           }
-                          feedback_.show_prompt(Tr("settings.storage.library.fetch_tip_peer_title"),
-                                                Tr("settings.storage.library.fetch_tip_peer_message"), "",
+                          feedback_.show_prompt(ViewText("settings.storage.library.fetch_tip_peer_title"),
+                                                ViewText("settings.storage.library.fetch_tip_peer_message"), "",
                                                 [this, tip](const bool peer_ok, const std::string& entered_peer) {
                                                   const std::string peer = util::Trim(entered_peer);
                                                   if (peer_ok && !peer.empty()) {
@@ -201,7 +201,7 @@ void SettingsCasLibrary::PerformFetchTip(const std::string& tip, const std::stri
       return;
     }
     Refresh();
-    UserFeedback::Ok(Tr("settings.storage.library.fetch_tip_done"));
+    UserFeedback::Ok(ViewText("settings.storage.library.fetch_tip_done"));
   });
 }
 

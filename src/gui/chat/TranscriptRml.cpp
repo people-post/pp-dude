@@ -1,4 +1,5 @@
 #include "gui/chat/TranscriptRml.h"
+#include "view/ViewSystem.h"
 #include "view/chat/EmojiOnlyScale.h"
 
 #include "gui/chat/ChatActionLabel.h"
@@ -27,7 +28,6 @@
 #include "view/ChatFormHelper.h"
 #include "delivery/types/MessagingJson.h"
 #include "ai/WorkingSetCodec.h"
-#include "i18n/LocalizationService.h"
 
 #include <algorithm>
 #include <cctype>
@@ -115,7 +115,7 @@ std::string SharedBadgeRml(const ThreadMessage& message) {
       (message.ai_invoke_mode != "shared_reply" && message.ai_invoke_mode != "shared_full")) {
     return "";
   }
-  return "<span class=\"chat-shared-badge muted\">" + Tr("chat.shared_badge") + "</span>";
+  return "<span class=\"chat-shared-badge muted\">" + ViewText("chat.shared_badge") + "</span>";
 }
 
 /** A local "couldn't read a message" line: worded from its payload (rows stored before had words). */
@@ -150,7 +150,8 @@ std::optional<std::string> CallBlockedLine(const ThreadMessage& message) {
   }
   auto detail = TryParseObject(payload->getString("detail").value_or(""));
   const uint64_t count = detail ? detail->getNonNegInt("count").value_or(1) : 1;
-  return count <= 1 ? Tr("call.blocked.row.one") : Tr("call.blocked.row.many", {{"n", std::to_string(count)}});
+  return count <= 1 ? ViewText("call.blocked.row.one")
+                    : ViewText("call.blocked.row.many", {{"n", std::to_string(count)}});
 }
 
 /** A local missed / declined call line (a stranger's ring nobody answered here): its payload's call id and words. */
@@ -176,7 +177,7 @@ std::optional<MissedCallLine> MissedCallLineOf(const ThreadMessage& message) {
   const bool declined = detail->getNonNegInt("declined").value_or(0) != 0;
   const std::string key =
       std::string(declined ? "call.summary.declined" : "call.summary.missed") + (video ? "_video" : "_voice");
-  return MissedCallLine{.call_id = detail->getString("call_id").value_or(""), .text = Tr(key)};
+  return MissedCallLine{.call_id = detail->getString("call_id").value_or(""), .text = ViewText(key)};
 }
 
 /** The calls the caller's own call summaries in `entries` record (a local missed line for one of them is a duplicate). */
@@ -291,30 +292,31 @@ std::string SystemRml(const TranscriptRow& entry, const TranscriptFacts& facts,
       // width after Accept / Decline), in the user's language; the stored text is the workflow's English.
       const std::string group = invite ? invite->group_title : std::string();
       if (!group.empty() && *resolution == InviteStatus::Accepted) {
-        return SystemLineRml(Tr("chat.group_invite.joined", {{"group", group}}));
+        return SystemLineRml(ViewText("chat.group_invite.joined", {{"group", group}}));
       }
       if (!group.empty() && *resolution == InviteStatus::Declined) {
-        return SystemLineRml(Tr("chat.group_invite.declined", {{"group", group}}));
+        return SystemLineRml(ViewText("chat.group_invite.declined", {{"group", group}}));
       }
       return SystemLineRml(StoredSystemText(message));
     }
-    const std::string title = invite && !invite->group_title.empty()
-                                  ? invite->group_title
-                                  : (invite || message.text.empty() ? Tr("chat.group_invite.title") : message.text);
+    const std::string title =
+        invite && !invite->group_title.empty()
+            ? invite->group_title
+            : (invite || message.text.empty() ? ViewText("chat.group_invite.title") : message.text);
     std::string html = "<div class=\"chat-card chat-group-invite\"><h3 class=\"heading-3\">" +
                        StructuredTextParser::EscapeText(title) + "</h3>";
     // The stored text is English ("Group invitation: <title>") and the title is already the heading.
     // G022: a group made during a call says so (the people in it may not know the maker otherwise).
     const std::string body = !invite                       ? message.text
-                             : invite->MadeInLiveSession() ? Tr("chat.group_invite.body_call")
-                                                           : Tr("chat.group_invite.body");
+                             : invite->MadeInLiveSession() ? ViewText("chat.group_invite.body_call")
+                                                           : ViewText("chat.group_invite.body");
     html += "<p class=\"text muted\">" + StructuredTextParser::EscapeText(body) + "</p>";
     if (invite && invite->member_count > 0) {
       // G019 3 / 4: how many are in it (never who), and what joining shares.
       const std::string count = std::to_string(invite->member_count);
       html += "<p class=\"text muted\">" +
-              StructuredTextParser::EscapeText(Tr("chat.group_invite.member_count", {{"count", count}}) + " " +
-                                               Tr("chat.group_invite.shares_profile", {{"count", count}})) +
+              StructuredTextParser::EscapeText(ViewText("chat.group_invite.member_count", {{"count", count}}) + " " +
+                                               ViewText("chat.group_invite.shares_profile", {{"count", count}})) +
               "</p>";
     }
     html += HydrateChatActions("", message.chat_actions);
@@ -328,9 +330,9 @@ std::string SystemRml(const TranscriptRow& entry, const TranscriptFacts& facts,
     if (GroupMembershipCodec::IsOwnerUnreachableResolved(message)) {
       return SystemLineRml(StoredSystemText(message));
     }
-    const std::string body = Tr("chat.group_owner_unreachable.body");
+    const std::string body = ViewText("chat.group_owner_unreachable.body");
     std::string html = "<div class=\"chat-card chat-group-invite\"><h3 class=\"heading-3\">" +
-                       StructuredTextParser::EscapeText(Tr("chat.group_owner_unreachable.title")) + "</h3>";
+                       StructuredTextParser::EscapeText(ViewText("chat.group_owner_unreachable.title")) + "</h3>";
     html += "<p class=\"text muted\">" + StructuredTextParser::EscapeText(body) + "</p>";
     html += HydrateChatActions("", message.chat_actions);
     html += "</div>";
@@ -342,11 +344,11 @@ std::string SystemRml(const TranscriptRow& entry, const TranscriptFacts& facts,
   if (control_type && *control_type == GroupMembershipControlType::GroupDissolved) {
     // G016: "{owner} dissolved this group" (the owner is the sender), "You dissolved…" on the owner's own device.
     if (message.sender_contact_id == kLocalSelfContactId) {
-      return SystemLineRml(Tr("chat.group.dissolved_by_you"));
+      return SystemLineRml(ViewText("chat.group.dissolved_by_you"));
     }
     std::string name = facts.sender_label ? facts.sender_label(message.sender_contact_id) : std::string();
-    return SystemLineRml(name.empty() ? Tr("chat.group.dissolved_line_unnamed")
-                                      : Tr("chat.group.dissolved_line", {{"name", name}}));
+    return SystemLineRml(name.empty() ? ViewText("chat.group.dissolved_line_unnamed")
+                                      : ViewText("chat.group.dissolved_line", {{"name", name}}));
   }
   if (control_type) {
     if (auto event = GroupEventText(message, facts.member_name, facts.local_account)) {
@@ -363,20 +365,20 @@ std::string SystemRml(const TranscriptRow& entry, const TranscriptFacts& facts,
     return SystemLineRml(missed->text);
   }
   if (PskRotateCodec::IsPskRotateMessage(message) && message.sender_contact_id != kLocalSelfContactId) {
-    return SystemLineRml(Tr("chat.psk_rotate_notice"));
+    return SystemLineRml(ViewText("chat.psk_rotate_notice"));
   }
   if (auto failure = SendFailureLine(message, facts)) {
     return SystemLineRml(*failure);
   }
   if (StrangerHeldRowProbe(message)) {
-    return SystemLineRml(Tr("chat.send.held_line")); // B236: shown only while it holds the chat (InboxController)
+    return SystemLineRml(ViewText("chat.send.held_line")); // B236: shown only while it holds the chat (InboxController)
   }
   return SystemLineRml(StoredSystemText(message));
 }
 
 std::string CryptoTxRml(const ThreadMessage& message) {
   auto fields = ChatPayloadCodec::DecodeCryptoTxJson(message.payload_json);
-  const std::string summary = message.text.empty() ? Tr("chat.card.transaction_fallback") : message.text;
+  const std::string summary = message.text.empty() ? ViewText("chat.card.transaction_fallback") : message.text;
   std::string html = "<div class=\"chat-card chat-tx-card\"><h3 class=\"heading-3\">" +
                      StructuredTextParser::EscapeText(summary) + "</h3>";
   if (fields) {
@@ -385,7 +387,7 @@ std::string CryptoTxRml(const ThreadMessage& message) {
             StructuredTextParser::EscapeText(fields->direction) + "</p>";
     if (!fields->status.empty()) {
       html += "<p class=\"text muted\">" +
-              StructuredTextParser::EscapeText(Tr("chat.card.transaction_status", {{"status", fields->status}})) +
+              StructuredTextParser::EscapeText(ViewText("chat.card.transaction_status", {{"status", fields->status}})) +
               "</p>";
     }
   }
@@ -435,7 +437,7 @@ std::string EditedTimeLabel(const ThreadMessage& message, const std::string& tim
   if (message.content_type != ChatContentType::Text || !EditMarkOf(message)) {
     return time_label;
   }
-  const std::string edited = Tr("chat.message.edited");
+  const std::string edited = ViewText("chat.message.edited");
   return time_label.empty() ? edited : edited + " " + time_label;
 }
 
@@ -646,7 +648,7 @@ std::string VideoBodyRml(const bool poster_frame, const std::string& poster_path
   } else {
     html += "<div class=\"chat-attachment-video-frame chat-attachment-video-frame--bare\"" + frame_attrs + ">";
     html += "<div class=\"chat-attachment-video-badge\">" +
-            StructuredTextParser::EscapeText(Tr("chat.card.video_badge")) + "</div>";
+            StructuredTextParser::EscapeText(ViewText("chat.card.video_badge")) + "</div>";
     html += "<p class=\"text chat-attachment-video-name\">" + StructuredTextParser::EscapeText(label) + "</p>";
     html += inner;
     html += "</div>";
@@ -686,10 +688,10 @@ std::string PendingDiscRml(const PendingUpload& upload, const std::string& core)
   if (cancelling) {
     disc += " chat-pending-disc--busy\" type=\"button\">";
   } else if (failed) {
-    disc += "\" type=\"button\" title=\"" + StructuredTextParser::EscapeText(Tr("chat.attachment.retry")) +
+    disc += "\" type=\"button\" title=\"" + StructuredTextParser::EscapeText(ViewText("chat.attachment.retry")) +
             "\" data-event-click=\"retry_attachment_send('" + JsArgInAttribute(upload.row_id) + "')\">";
   } else {
-    disc += "\" type=\"button\" title=\"" + StructuredTextParser::EscapeText(Tr("chat.attachment.cancel_send")) +
+    disc += "\" type=\"button\" title=\"" + StructuredTextParser::EscapeText(ViewText("chat.attachment.cancel_send")) +
             "\" data-event-click=\"cancel_attachment_send('" + JsArgInAttribute(upload.row_id) + "')\">";
   }
   if (!failed) {
@@ -706,8 +708,8 @@ std::string PendingDiscRml(const PendingUpload& upload, const std::string& core)
 /** The corner ✕ that gives a failed item up (a 44dp target). */
 std::string PendingDiscardRml(const PendingUpload& upload, const char* extra_class) {
   return std::string("<button class=\"chat-pending-discard") + extra_class + "\" type=\"button\" title=\"" +
-         StructuredTextParser::EscapeText(Tr("common.cancel")) + "\" data-event-click=\"discard_attachment_send('" +
-         JsArgInAttribute(upload.row_id) +
+         StructuredTextParser::EscapeText(ViewText("common.cancel")) +
+         "\" data-event-click=\"discard_attachment_send('" + JsArgInAttribute(upload.row_id) +
          "')\"><div class=\"chat-pending-discard-disc\">"
          "<svg class=\"chat-pending-icon\" src=\"../icons/v2/close.svg\" width=\"20\" height=\"20\"></svg>"
          "</div></button>";
@@ -773,7 +775,7 @@ std::string FileCardClockRml(const ThreadMessage& message, const TimeMarks& mark
 std::string ContactCardRml(const ThreadMessage& message, const TranscriptFacts& facts, const TimeMarks& marks) {
   auto fields = ChatPayloadCodec::DecodeContactCardJson(message.payload_json);
   std::string name =
-      fields ? fields->display_name : (message.text.empty() ? Tr("chat.card.contact_fallback") : message.text);
+      fields ? fields->display_name : (message.text.empty() ? ViewText("chat.card.contact_fallback") : message.text);
   // The account of a card that passes the same check a tap makes (facts.card_account, once per message): only the photo
   // and the colour are looked up by it. A card that is unreadable, unchecked or fails has none: no photo, the default
   // colour, so a forged card never borrows a real person's face.
@@ -787,7 +789,7 @@ std::string ContactCardRml(const ThreadMessage& message, const TranscriptFacts& 
     }
   }
   if (name.empty()) {
-    name = Tr("chat.card.contact_fallback");
+    name = ViewText("chat.card.contact_fallback");
   }
   // The same seed as the contact list and the chat list (the person's account id), so one person keeps one colour.
   const AvatarGlyph glyph = MakeAvatarGlyph(
@@ -808,7 +810,7 @@ std::string ContactCardRml(const ThreadMessage& message, const TranscriptFacts& 
          "chat-contact-row\"" +
          tap + ">" + avatar + "<div class=\"chat-file-text\"><p class=\"chat-file-name chat-contact-name\">" +
          StructuredTextParser::EscapeText(name) + "</p><p class=\"chat-file-size\">" +
-         StructuredTextParser::EscapeText(Tr("chat.card.contact_card")) + "</p></div></div>" +
+         StructuredTextParser::EscapeText(ViewText("chat.card.contact_card")) + "</p></div></div>" +
          FileCardClockRml(message, marks) + "</div>";
 }
 
@@ -830,7 +832,7 @@ std::string DownloadRingRml(const std::string& message_id, const std::string& ke
   std::string html =
       "<div class=\"chat-download-ring\" dl-key=\"" + StructuredTextParser::EscapeText(key) +
       "\"><button class=\"chat-pending-disc\" type=\"button\" title=\"" +
-      StructuredTextParser::EscapeText(Tr("chat.attachment.cancel_download")) +
+      StructuredTextParser::EscapeText(ViewText("chat.attachment.cancel_download")) +
       "\" data-event-click=\"cancel_attachment_download('" + JsArgInAttribute(message_id) + "')\"><div id=\"" + id +
       "-dl-ring\" class=\"chat-pending-ring\" style=\"decorator: " + PendingRingDecorator(std::max(percent, 0)) +
       "\"></div><div class=\"chat-pending-core\">" + core + "</div></button>";
@@ -850,12 +852,12 @@ std::string DownloadStateInnerRml(const std::string& message_id, const Attachmen
   }
   if (state == AttachmentDownloadState::Pending) {
     return "<button class=\"chat-suggestion\" type=\"button\" data-event-click=\"download_attachment('" +
-           JsArgInAttribute(message_id) + "')\">" + Tr("chat.attachment.download") + "</button>";
+           JsArgInAttribute(message_id) + "')\">" + ViewText("chat.attachment.download") + "</button>";
   }
   return "<p class=\"text muted\">" +
-         Tr(failed_note_key.empty() ? "chat.attachment.download_failed" : failed_note_key) +
+         ViewText(failed_note_key.empty() ? "chat.attachment.download_failed" : failed_note_key) +
          "</p><button class=\"chat-suggestion\" type=\"button\" data-event-click=\"retry_attachment('" +
-         JsArgInAttribute(message_id) + "')\">" + Tr("chat.attachment.retry") + "</button>";
+         JsArgInAttribute(message_id) + "')\">" + ViewText("chat.attachment.retry") + "</button>";
 }
 
 std::string DownloadStateRml(const std::string& message_id, const AttachmentDownloadState state, const std::string& key,
@@ -871,7 +873,7 @@ std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& f
   auto fields = ChatPayloadCodec::DecodeAttachmentJson(message.payload_json);
   const std::string label = fields && !fields->filename.empty()
                                 ? fields->filename
-                                : (message.text.empty() ? Tr("chat.card.attachment_fallback") : message.text);
+                                : (message.text.empty() ? ViewText("chat.card.attachment_fallback") : message.text);
 
   const TranscriptAttachmentView view =
       fields && facts.attachment ? facts.attachment(message) : TranscriptAttachmentView{};
@@ -952,7 +954,7 @@ std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& f
               StructuredTextParser::EscapeText(FormatAttachmentByteSize(fields->byte_length)) + "</p>";
     }
     if (state == AttachmentDownloadState::TooLarge) {
-      html += "<p class=\"text muted\">" + Tr("chat.attachment.too_large_receive") + "</p>";
+      html += "<p class=\"text muted\">" + ViewText("chat.attachment.too_large_receive") + "</p>";
     } else {
       // The ring, the Download button or the failed line with Retry: one element a tap redraws on its own.
       html +=
@@ -967,7 +969,7 @@ std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& f
 
 std::string UnsupportedRml() {
   return "<div class=\"chat-card chat-unsupported-card\"><p class=\"text muted\">" +
-         StructuredTextParser::EscapeText(Tr("chat.card.unsupported")) + "</p></div>";
+         StructuredTextParser::EscapeText(ViewText("chat.card.unsupported")) + "</p></div>";
 }
 
 /** One tappable or highlighted piece of a message's text: a link, or a mention the roster allows. */
@@ -1077,7 +1079,7 @@ std::string MessageRml(const TranscriptRow& entry, const TranscriptFacts& facts,
     // On the sender's side, small and grey, so it is clear whose message it was.
     const std::string side = message.sender_contact_id == kLocalSelfContactId ? "bubble-user" : "bubble-assistant";
     return "<div class=\"bubble " + side + " bubble-deleted\"><p class=\"bubble-deleted-text\">" +
-           StructuredTextParser::EscapeText(Tr("chat.message.deleted")) + "</p></div>";
+           StructuredTextParser::EscapeText(ViewText("chat.message.deleted")) + "</p></div>";
   }
   if (message.content_type == ChatContentType::ContactCard) {
     return ContactCardRml(message, facts, marks);
@@ -1198,7 +1200,7 @@ MessageDisplayRow OrphanAnnotationRow(const TranscriptRow& entry, const Transcri
   const std::string text = annotation.text.empty() ? "?" : annotation.text;
   row.content_rml = ("<div class=\"chat-orphan-annotation muted\"><span class=\"chat-annotation-badge\">" +
                      StructuredTextParser::EscapeText(text) + "</span> <span class=\"text-xs\">" +
-                     StructuredTextParser::EscapeText(Tr("chat.annotation.unlinked")) + "</span></div>")
+                     StructuredTextParser::EscapeText(ViewText("chat.annotation.unlinked")) + "</span></div>")
                         .c_str();
   row.row_class = "message-row-annotation-orphan";
   row.has_content = true;
@@ -1240,12 +1242,12 @@ void AddSendMark(std::string& content, const SendMark mark, const std::string& m
   std::string rml;
   if (mark == SendMark::Queued) {
     rml = "<div class=\"send-mark send-mark--queued\" title=\"" +
-          StructuredTextParser::EscapeText(Tr("chat.send.mark.queued")) +
+          StructuredTextParser::EscapeText(ViewText("chat.send.mark.queued")) +
           "\"><svg class=\"send-mark-icon\" src=\"../icons/v2/clock.svg\" width=\"16\" height=\"16\"></svg></div>";
   } else {
     rml = "<button class=\"send-mark send-mark--failed\" type=\"button\" title=\"" +
-          StructuredTextParser::EscapeText(Tr("chat.send.mark.failed")) + "\" data-event-click=\"show_send_failure('" +
-          JsArgInAttribute(message_id) +
+          StructuredTextParser::EscapeText(ViewText("chat.send.mark.failed")) +
+          "\" data-event-click=\"show_send_failure('" + JsArgInAttribute(message_id) +
           "')\"><svg class=\"send-mark-icon\" src=\"../icons/v2/alert-circle.svg\" width=\"20\" "
           "height=\"20\"></svg></button>";
   }

@@ -1,6 +1,6 @@
 #include "gui/StorageManagerController.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "platform/PlatformOpenFile.h"
 #include "gui/AttachmentTypeLabel.h"
 #include "gui/UserFeedback.h"
@@ -59,11 +59,11 @@ std::string HashKey(const std::vector<uint8_t>& hash) {
 /** Tr with a `_one` variant for a count of 1 (English "1 item" / "3 items"). */
 std::string TrCount(const std::string& key, const size_t count, std::map<std::string, std::string> args = {}) {
   args["count"] = std::to_string(count);
-  return Tr(count == 1 ? key + "_one" : key, args);
+  return ViewText(count == 1 ? key + "_one" : key, args);
 }
 
 std::string KindLabel(const std::string& kind) {
-  return Tr("settings.storage.manage.kind." + kind);
+  return ViewText("settings.storage.manage.kind." + kind);
 }
 
 std::vector<StorageManagerController::Segment> SegmentRows(const std::vector<StorageBarSegment>& segments) {
@@ -88,7 +88,7 @@ std::string CountsLine(const StorageKindTotals& totals) {
     if (!line.empty()) {
       line += " · ";
     }
-    line += Tr(key, {{"count", std::to_string(count)}});
+    line += ViewText(key, {{"count", std::to_string(count)}});
   };
   add("settings.storage.manage.count_picture", totals.pictures);
   add("settings.storage.manage.count_video", totals.videos);
@@ -339,7 +339,7 @@ void StorageManagerController::OpenLarge() {
   }
   items_large_ = true;
   items_thread_.clear();
-  items_title_ = Tr("settings.storage.manage.large").c_str();
+  items_title_ = ViewText("settings.storage.manage.large").c_str();
   EnterItems();
 }
 
@@ -423,9 +423,9 @@ void StorageManagerController::BuildPageItems() {
     }
   }
   const StorageKindTotals totals = StorageTotalsOf(page_all_);
-  tab_all_label_ =
-      (Tr("settings.storage.manage.kind.all") + " " + std::to_string(totals.pictures + totals.videos + totals.files))
-          .c_str();
+  tab_all_label_ = (ViewText("settings.storage.manage.kind.all") + " " +
+                    std::to_string(totals.pictures + totals.videos + totals.files))
+                       .c_str();
   tab_picture_label_ = (KindLabel("picture") + " " + std::to_string(totals.pictures)).c_str();
   tab_video_label_ = (KindLabel("video") + " " + std::to_string(totals.videos)).c_str();
   tab_file_label_ = (KindLabel("file") + " " + std::to_string(totals.files)).c_str();
@@ -465,7 +465,8 @@ void StorageManagerController::BuildCells() {
     const bool picked = selected_.count(key) != 0;
     const StoredKind kind = StoredKindOfMime(item.mime);
     if (kind == StoredKind::File) {
-      const std::string file_name = item.filename.empty() ? Tr("settings.storage.manage.unnamed_file") : item.filename;
+      const std::string file_name =
+          item.filename.empty() ? ViewText("settings.storage.manage.unnamed_file") : item.filename;
       const bool audio = IsAudioFileAttachment(item.mime, item.filename);
       // A sound file's cover is the chat card's (made from its tags at the poster path): shown when it is there.
       const std::string cover = audio && commands_.storage.thumbnail_path
@@ -710,7 +711,7 @@ void StorageManagerController::ToggleAudio(const StoredAttachmentItem& item) {
     opening_.erase(key);
     if (path.empty()) {
       StorageLog().warning << "sound file: no file to play (the stored copy could not be opened)";
-      UserFeedback::Fail(Tr("chat.attachment.not_ready"));
+      UserFeedback::Fail(ViewText("chat.attachment.not_ready"));
       return;
     }
     StopAudio();
@@ -779,7 +780,7 @@ void StorageManagerController::OnAudioEnded(const uint64_t serial, const VoicePl
     }
   }
   if (end == VoicePlayEnd::Unplayable) {
-    UserFeedback::Fail(Tr("chat.attachment.audio_cannot_play"));
+    UserFeedback::Fail(ViewText("chat.attachment.audio_cannot_play"));
   }
   ApplyAudioToRows();
   DataModelHost::Instance().Dirty(kModel, "storage_files");
@@ -820,22 +821,23 @@ void StorageManagerController::OpenItem(const StoredAttachmentItem& item) {
     return; // a second tap while the first is still making the file
   }
   if (item.bytes > kSlowOpenBytes) {
-    UserFeedback::Ok(Tr("chat.attachment.opening"));
+    UserFeedback::Ok(ViewText("chat.attachment.opening"));
   }
   const bool is_video = StoredKindOfMime(item.mime) == StoredKind::Video;
   commands_.storage.open_item(item, lifetime_.Bind([this, key, is_video](std::string path, const bool needs_confirm) {
     opening_.erase(key);
     if (path.empty()) {
-      UserFeedback::Fail(Tr("chat.attachment.not_ready"));
+      UserFeedback::Fail(ViewText("chat.attachment.not_ready"));
       return;
     }
     const auto open_file = [path, is_video]() {
       if (!PlatformOpenFile(path)) {
-        UserFeedback::Fail(Tr(is_video ? "chat.attachment.video_unplayable" : "chat.attachment.open_failed"));
+        UserFeedback::Fail(ViewText(is_video ? "chat.attachment.video_unplayable" : "chat.attachment.open_failed"));
       }
     };
     if (needs_confirm && feedback_.show_confirm) {
-      feedback_.show_confirm(Tr("chat.attachment.open_confirm_title"), Tr("chat.attachment.open_confirm_body"),
+      feedback_.show_confirm(ViewText("chat.attachment.open_confirm_title"),
+                             ViewText("chat.attachment.open_confirm_body"),
                              [open_file](const bool ok) {
                                if (ok) {
                                  open_file();
@@ -862,19 +864,21 @@ void StorageManagerController::DeleteSelected() {
     }
     const std::string title =
         TrCount("settings.storage.manage.delete_title", facts.count, {{"size", FormatByteSize(releasable)}});
-    std::string message = Tr("settings.storage.manage.delete_body");
+    std::string message = ViewText("settings.storage.manage.delete_body");
     if (facts.only_here > 0) {
-      message += " " + Tr("settings.storage.manage.delete_only_here", {{"count", std::to_string(facts.only_here)}});
+      message +=
+          " " + ViewText("settings.storage.manage.delete_only_here", {{"count", std::to_string(facts.only_here)}});
     }
     if (releasable < selected_bytes && facts.shared_elsewhere > 0) {
-      message += " " + Tr("settings.storage.manage.delete_shared", {{"count", std::to_string(facts.shared_elsewhere)}});
+      message +=
+          " " + ViewText("settings.storage.manage.delete_shared", {{"count", std::to_string(facts.shared_elsewhere)}});
     }
     feedback_.show_confirm(title, message, lifetime_.Bind([this, refs](const bool ok) {
       if (ok) {
         PerformDelete(refs);
       }
     }),
-                           Tr("settings.storage.manage.delete"));
+                           ViewText("settings.storage.manage.delete"));
   };
   if (!commands_.storage.releasable_bytes) {
     ask(selected_bytes);
@@ -1029,7 +1033,7 @@ void StorageManagerController::BuildOverviewRows() {
     std::string name = found != by_id.end() ? found->second->name : std::string();
     const std::string seed = found != by_id.end() ? found->second->avatar_seed : chat.thread_id;
     if (name.empty()) {
-      name = Tr("people_picker.unnamed");
+      name = ViewText("people_picker.unnamed");
     }
     const AvatarGlyph glyph = MakeAvatarGlyph(name, seed);
     chats_.push_back({.name = name.c_str(),

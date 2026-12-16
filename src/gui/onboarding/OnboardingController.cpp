@@ -1,10 +1,10 @@
 #include "gui/onboarding/OnboardingController.h"
+#include "view/ViewSystem.h"
 
 #include "gui/onboarding/RegistrationFailureText.h"
 #include "common/Logger.h"
 
 #include "view/ViewCatalog.h"
-#include "i18n/LocalizationService.h"
 #include "view/shell/DataModelHost.h"
 #include "common/PbrCompat.h"
 
@@ -172,12 +172,12 @@ void OnboardingController::OnRegister() {
   }
   const std::string nickname = Trimmed(nickname_.c_str());
   if (nickname.empty()) {
-    error_ = Tr("onboarding.name_required").c_str();
+    error_ = ViewText("onboarding.name_required").c_str();
     DirtyAll();
     return;
   }
   if (!ports_.register_identity) {
-    error_ = Tr("onboarding.register_unavailable").c_str();
+    error_ = ViewText("onboarding.register_unavailable").c_str();
     DirtyAll();
     return;
   }
@@ -190,7 +190,7 @@ void OnboardingController::OnRegister() {
     if (!result) {
       // The raw detail (English, technical) goes to the log; the page says what happened in plain words.
       logging::getLogger("Onboarding").warning << "Account setup failed: " << AppError::Log(result.error());
-      error_ = Tr(RegistrationFailureKey(result.error())).c_str();
+      error_ = ViewText(RegistrationFailureKey(result.error())).c_str();
       DirtyAll();
       return;
     }

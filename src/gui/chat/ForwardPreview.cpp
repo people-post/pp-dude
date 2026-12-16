@@ -1,6 +1,6 @@
 #include "gui/chat/ForwardPreview.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "gui/chat/ChatPictureTextures.h"
 #include "messaging/AttachmentCache.h"
 #include "messaging/voice/VoiceFile.h"
@@ -169,7 +169,7 @@ ForwardPreviewContent BuildForwardPreview(const ForwardCheck& check, const std::
       tile.label = item.filename + (item.byte_length > 0 ? " · " + FormatAttachmentByteSize(item.byte_length) : "");
     } else if (item.kind == ForwardItemKind::Voice) {
       if (const auto ms = ParseVoiceFileName(item.filename)) {
-        tile.label = Tr("chat.forward.preview_voice", {{"t", FormatVoiceDuration(*ms)}});
+        tile.label = ViewText("chat.forward.preview_voice", {{"t", FormatVoiceDuration(*ms)}});
       }
     }
     if (!tile.grey) {
@@ -192,7 +192,7 @@ ForwardPreviewContent BuildForwardPreview(const ForwardCheck& check, const std::
     content.items.push_back(std::move(tile));
   }
   if (check.without_local_bytes > 0) {
-    content.note = Tr("chat.forward.note_without_bytes", {{"n", std::to_string(check.without_local_bytes)}});
+    content.note = ViewText("chat.forward.note_without_bytes", {{"n", std::to_string(check.without_local_bytes)}});
   }
   return content;
 }
@@ -202,15 +202,15 @@ std::string ForwardRefusalText(const ForwardCheck& check) {
     case ForwardRefusal::None:
       return {};
     case ForwardRefusal::AttachmentBusy:
-      return Tr("chat.forward.busy");
+      return ViewText("chat.forward.busy");
     case ForwardRefusal::CallActive:
-      return Tr("chat.forward.call_active");
+      return ViewText("chat.forward.call_active");
     case ForwardRefusal::TooManyUploads:
-      return Tr("chat.forward.limit_uploads", {{"n", std::to_string(check.uploads)}});
+      return ViewText("chat.forward.limit_uploads", {{"n", std::to_string(check.uploads)}});
     case ForwardRefusal::TooLarge:
-      return Tr("chat.forward.limit_size", {{"n", MegabytesText(check.upload_bytes)}});
+      return ViewText("chat.forward.limit_size", {{"n", MegabytesText(check.upload_bytes)}});
     case ForwardRefusal::SingleTooLarge:
-      return Tr("chat.forward.too_big_single", {{"n", MegabytesText(check.largest_bytes)}});
+      return ViewText("chat.forward.too_big_single", {{"n", MegabytesText(check.largest_bytes)}});
   }
   return {};
 }

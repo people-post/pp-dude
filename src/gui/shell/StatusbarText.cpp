@@ -1,6 +1,5 @@
 #include "gui/shell/StatusbarText.h"
-
-#include "i18n/LocalizationService.h"
+#include "view/ViewSystem.h"
 
 #include <cstdio>
 
@@ -13,25 +12,25 @@ namespace {
 std::string BriefLabel(RelayPollHealth health) {
   switch (health) {
     case RelayPollHealth::Ok:
-      return Tr("shell.statusbar.brief_ok");
+      return ViewText("shell.statusbar.brief_ok");
     case RelayPollHealth::Failed:
-      return Tr("shell.statusbar.brief_offline");
+      return ViewText("shell.statusbar.brief_offline");
     case RelayPollHealth::Unknown:
     default:
-      return Tr("shell.statusbar.brief_unknown");
+      return ViewText("shell.statusbar.brief_unknown");
   }
 }
 
 std::string DirectLabel(StatusbarClusterSnapshot::DirectState direct) {
   switch (direct) {
     case StatusbarClusterSnapshot::DirectState::On:
-      return Tr("shell.statusbar.direct_on");
+      return ViewText("shell.statusbar.direct_on");
     case StatusbarClusterSnapshot::DirectState::Off:
-      return Tr("shell.statusbar.direct_off");
+      return ViewText("shell.statusbar.direct_off");
     case StatusbarClusterSnapshot::DirectState::Checking:
-      return Tr("shell.statusbar.direct_checking");
+      return ViewText("shell.statusbar.direct_checking");
     case StatusbarClusterSnapshot::DirectState::Error:
-      return Tr("shell.statusbar.direct_error");
+      return ViewText("shell.statusbar.direct_error");
     case StatusbarClusterSnapshot::DirectState::Hidden:
     default:
       return {};
@@ -41,16 +40,16 @@ std::string DirectLabel(StatusbarClusterSnapshot::DirectState direct) {
 std::string ReachabilityStatusLabel(mesh::ReachabilityStatus status) {
   switch (status) {
     case mesh::ReachabilityStatus::Checking:
-      return Tr("settings.network.reachability.checking");
+      return ViewText("settings.network.reachability.checking");
     case mesh::ReachabilityStatus::Reachable:
-      return Tr("settings.network.reachability.reachable");
+      return ViewText("settings.network.reachability.reachable");
     case mesh::ReachabilityStatus::OutboundOnly:
-      return Tr("settings.network.reachability.outbound_only");
+      return ViewText("settings.network.reachability.outbound_only");
     case mesh::ReachabilityStatus::Blocked:
-      return Tr("settings.network.reachability.blocked");
+      return ViewText("settings.network.reachability.blocked");
     case mesh::ReachabilityStatus::Unknown:
     default:
-      return Tr("settings.network.reachability.unknown");
+      return ViewText("settings.network.reachability.unknown");
   }
 }
 
@@ -58,22 +57,22 @@ std::string ReachabilitySummary(mesh::ReachabilityStatus status, bool has_global
                                 bool upnp_mapped) {
   switch (status) {
     case mesh::ReachabilityStatus::Checking:
-      return Tr("settings.network.reachability.summary_checking");
+      return ViewText("settings.network.reachability.summary_checking");
     case mesh::ReachabilityStatus::Reachable:
       if (has_global_ipv6 && dial_back_ok) {
-        return Tr("settings.network.reachability.summary_reachable_ipv6");
+        return ViewText("settings.network.reachability.summary_reachable_ipv6");
       }
       if (upnp_mapped) {
-        return Tr("settings.network.reachability.summary_reachable_upnp");
+        return ViewText("settings.network.reachability.summary_reachable_upnp");
       }
-      return Tr("settings.network.reachability.summary_reachable");
+      return ViewText("settings.network.reachability.summary_reachable");
     case mesh::ReachabilityStatus::OutboundOnly:
-      return Tr("settings.network.reachability.summary_outbound_only");
+      return ViewText("settings.network.reachability.summary_outbound_only");
     case mesh::ReachabilityStatus::Blocked:
-      return Tr("settings.network.reachability.summary_blocked");
+      return ViewText("settings.network.reachability.summary_blocked");
     case mesh::ReachabilityStatus::Unknown:
     default:
-      return Tr("settings.network.reachability.summary_unknown");
+      return ViewText("settings.network.reachability.summary_unknown");
   }
 }
 
@@ -89,13 +88,13 @@ void FillLoadSlots(StatusbarClusterSnapshot& snap, bool help_network_enabled, co
   const size_t media_n = load.media_serving ? load.media.active_sessions : 0;
   if (circuit_n > 0) {
     snap.load_circuit_visible = true;
-    snap.load_circuit_label = Tr("shell.statusbar.load.circuit", {{"count", CountArg(circuit_n)}});
-    snap.load_circuit_title = Tr("shell.statusbar.a11y.load_circuit", {{"count", CountArg(circuit_n)}});
+    snap.load_circuit_label = ViewText("shell.statusbar.load.circuit", {{"count", CountArg(circuit_n)}});
+    snap.load_circuit_title = ViewText("shell.statusbar.a11y.load_circuit", {{"count", CountArg(circuit_n)}});
   }
   if (media_n > 0) {
     snap.load_media_visible = true;
-    snap.load_media_label = Tr("shell.statusbar.load.media", {{"count", CountArg(media_n)}});
-    snap.load_media_title = Tr("shell.statusbar.a11y.load_media", {{"count", CountArg(media_n)}});
+    snap.load_media_label = ViewText("shell.statusbar.load.media", {{"count", CountArg(media_n)}});
+    snap.load_media_title = ViewText("shell.statusbar.a11y.load_media", {{"count", CountArg(media_n)}});
   }
 }
 
@@ -118,29 +117,30 @@ void FillPopoverNetwork(StatusbarPopoverSnapshot& snap, bool host_running, mesh:
     return;
   }
   snap.show_network = true;
-  snap.network_links_label = Tr("shell.statusbar.popover.links", {{"count", CountArg(traffic.links)}});
+  snap.network_links_label = ViewText("shell.statusbar.popover.links", {{"count", CountArg(traffic.links)}});
   if (traffic.parked_relays > 0) {
-    snap.network_parked_label = Tr("shell.statusbar.popover.parked", {{"count", CountArg(traffic.parked_relays)}});
+    snap.network_parked_label =
+        ViewText("shell.statusbar.popover.parked", {{"count", CountArg(traffic.parked_relays)}});
   } else if (reachability == mesh::ReachabilityStatus::OutboundOnly ||
              reachability == mesh::ReachabilityStatus::Blocked) {
-    snap.network_parked_label = Tr("shell.statusbar.popover.not_parked"); // dialers have no way in
+    snap.network_parked_label = ViewText("shell.statusbar.popover.not_parked"); // dialers have no way in
   }
   const MeshTrafficRates& rates = traffic.rates;
   if (!rates.valid) {
     return; // the first sample: rates come with the next refresh
   }
-  snap.network_rate_label = Tr("shell.statusbar.popover.traffic",
-                               {{"up", FormatBytes(rates.sent_bps)}, {"down", FormatBytes(rates.received_bps)}});
+  snap.network_rate_label = ViewText("shell.statusbar.popover.traffic",
+                                     {{"up", FormatBytes(rates.sent_bps)}, {"down", FormatBytes(rates.received_bps)}});
   if (rates.rtt_ms >= 0) {
-    snap.network_rtt_label = Tr("shell.statusbar.popover.rtt", {{"ms", std::to_string(rates.rtt_ms)}});
+    snap.network_rtt_label = ViewText("shell.statusbar.popover.rtt", {{"ms", std::to_string(rates.rtt_ms)}});
   }
   if (rates.resend_pct >= 0.0) {
     char pct[16];
     std::snprintf(pct, sizeof(pct), "%.1f", rates.resend_pct);
-    snap.network_resend_label = Tr("shell.statusbar.popover.resend", {{"pct", pct}});
+    snap.network_resend_label = ViewText("shell.statusbar.popover.resend", {{"pct", pct}});
   }
   if (help_network_enabled && rates.relayed_bps > 0.0) {
-    snap.relay_rate_label = Tr("shell.statusbar.popover.relaying", {{"rate", FormatBytes(rates.relayed_bps)}});
+    snap.relay_rate_label = ViewText("shell.statusbar.popover.relaying", {{"rate", FormatBytes(rates.relayed_bps)}});
   }
 }
 
@@ -158,46 +158,47 @@ void FillPopoverLoad(StatusbarPopoverSnapshot& snap, bool help_network_enabled, 
   snap.circuit_bridges = bridges;
   snap.media_sessions = sessions;
   snap.media_participants = participants;
-  snap.circuit_load_label = Tr("shell.statusbar.popover.circuit_load", {{"count", CountArg(bridges)}});
-  snap.media_sessions_label = Tr("shell.statusbar.popover.media_sessions", {{"count", CountArg(sessions)}});
-  snap.media_participants_label = Tr("shell.statusbar.popover.media_participants", {{"count", CountArg(participants)}});
+  snap.circuit_load_label = ViewText("shell.statusbar.popover.circuit_load", {{"count", CountArg(bridges)}});
+  snap.media_sessions_label = ViewText("shell.statusbar.popover.media_sessions", {{"count", CountArg(sessions)}});
+  snap.media_participants_label =
+      ViewText("shell.statusbar.popover.media_participants", {{"count", CountArg(participants)}});
 }
 
 void FillSlotTitles(StatusbarClusterSnapshot& snap) {
   if (snap.brief != StatusbarClusterSnapshot::BriefState::Hidden) {
     if (snap.brief == StatusbarClusterSnapshot::BriefState::Ok) {
-      snap.brief_title = Tr("shell.statusbar.a11y.brief_ok");
+      snap.brief_title = ViewText("shell.statusbar.a11y.brief_ok");
     } else if (snap.brief == StatusbarClusterSnapshot::BriefState::Failed) {
-      snap.brief_title = Tr("shell.statusbar.a11y.brief_failed");
+      snap.brief_title = ViewText("shell.statusbar.a11y.brief_failed");
     } else {
-      snap.brief_title = Tr("shell.statusbar.a11y.brief_unknown");
+      snap.brief_title = ViewText("shell.statusbar.a11y.brief_unknown");
     }
   }
   if (snap.direct != StatusbarClusterSnapshot::DirectState::Hidden) {
     switch (snap.direct) {
       case StatusbarClusterSnapshot::DirectState::On:
-        snap.direct_title = Tr("shell.statusbar.a11y.direct_on");
+        snap.direct_title = ViewText("shell.statusbar.a11y.direct_on");
         break;
       case StatusbarClusterSnapshot::DirectState::Off:
-        snap.direct_title = Tr("shell.statusbar.a11y.direct_off");
+        snap.direct_title = ViewText("shell.statusbar.a11y.direct_off");
         break;
       case StatusbarClusterSnapshot::DirectState::Checking:
-        snap.direct_title = Tr("shell.statusbar.a11y.direct_checking");
+        snap.direct_title = ViewText("shell.statusbar.a11y.direct_checking");
         break;
       case StatusbarClusterSnapshot::DirectState::Error:
-        snap.direct_title = Tr("shell.statusbar.a11y.direct_error");
+        snap.direct_title = ViewText("shell.statusbar.a11y.direct_error");
         break;
       default:
         break;
     }
   }
   if (snap.help_visible) {
-    snap.help_title = Tr("shell.statusbar.a11y.help_on");
+    snap.help_title = ViewText("shell.statusbar.a11y.help_on");
   }
   if (snap.inbound == StatusbarClusterSnapshot::InboundState::On) {
-    snap.inbound_title = Tr("shell.statusbar.a11y.inbound_on");
+    snap.inbound_title = ViewText("shell.statusbar.a11y.inbound_on");
   } else if (snap.inbound == StatusbarClusterSnapshot::InboundState::Off) {
-    snap.inbound_title = Tr("shell.statusbar.a11y.inbound_off");
+    snap.inbound_title = ViewText("shell.statusbar.a11y.inbound_off");
   }
 }
 
@@ -220,7 +221,7 @@ StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, Rel
       break;
     case RelayPollHealth::Failed:
       snap.brief = StatusbarClusterSnapshot::BriefState::Failed;
-      snap.label = Tr("shell.statusbar.brief_offline");
+      snap.label = ViewText("shell.statusbar.brief_offline");
       snap.label_tone = StatusbarClusterSnapshot::LabelTone::Error;
       break;
     case RelayPollHealth::Unknown:
@@ -238,7 +239,7 @@ StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, Rel
     } else {
       snap.direct = StatusbarClusterSnapshot::DirectState::Off;
       if (snap.label.empty()) {
-        snap.label = Tr("shell.statusbar.direct_off");
+        snap.label = ViewText("shell.statusbar.direct_off");
         snap.label_tone = StatusbarClusterSnapshot::LabelTone::Warn;
       }
     }
@@ -262,7 +263,7 @@ StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, Rel
       if (help_network_enabled) {
         snap.inbound = StatusbarClusterSnapshot::InboundState::Off;
         if (snap.label.empty()) {
-          snap.label = Tr("settings.network.reachability.outbound_only");
+          snap.label = ViewText("settings.network.reachability.outbound_only");
           snap.label_tone = StatusbarClusterSnapshot::LabelTone::Warn;
         }
       }
@@ -273,7 +274,7 @@ StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, Rel
         snap.inbound = StatusbarClusterSnapshot::InboundState::Off;
       }
       if (snap.label.empty()) {
-        snap.label = Tr("settings.network.reachability.blocked");
+        snap.label = ViewText("settings.network.reachability.blocked");
         snap.label_tone = StatusbarClusterSnapshot::LabelTone::Error;
       }
       break;
@@ -302,7 +303,7 @@ StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(bool messaging_ready, Rel
   snap.brief_label = BriefLabel(relay_poll_health);
   snap.help_visible = help_network_enabled;
   if (help_network_enabled) {
-    snap.help_label = Tr("settings.network.help_network");
+    snap.help_label = ViewText("settings.network.help_network");
   }
 
   const StatusbarClusterSnapshot cluster = BuildStatusbarClusterSnapshot(
@@ -315,11 +316,12 @@ StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(bool messaging_ready, Rel
     snap.show_upnp = help_network_enabled;
     snap.upnp_mapped = upnp_mapped;
     if (snap.show_upnp) {
-      snap.upnp_label = upnp_mapped ? Tr("shell.statusbar.upnp_mapped") : Tr("shell.statusbar.upnp_not_mapped");
+      snap.upnp_label =
+          upnp_mapped ? ViewText("shell.statusbar.upnp_mapped") : ViewText("shell.statusbar.upnp_not_mapped");
     }
   } else {
-    snap.reachability_status_label = Tr("settings.network.reachability.unknown");
-    snap.reachability_summary = Tr("settings.network.reachability.summary_unknown");
+    snap.reachability_status_label = ViewText("settings.network.reachability.unknown");
+    snap.reachability_summary = ViewText("settings.network.reachability.summary_unknown");
   }
 
   snap.last_error = last_error;

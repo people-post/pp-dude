@@ -1,6 +1,6 @@
 #include "gui/chat/VoiceComposer.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "platform/Haptics.h"
 #include "core/product/Platform.h"
 #include "common/runtime/AppRuntime.h"
@@ -116,9 +116,9 @@ void VoiceComposer::Refresh() {
   queue_full_ = show && !call && ports_.queue_full && ports_.thread_id && ports_.queue_full(ports_.thread_id());
   const bool blocked = call || queue_full_;
   const bool click_mode = !Platform::IsMobile();
-  const std::string title = Tr(call          ? "chat.voice.title_call"
-                               : queue_full_ ? "chat.voice.queue_full"
-                                             : "chat.voice.title");
+  const std::string title = ViewText(call          ? "chat.voice.title_call"
+                                     : queue_full_ ? "chat.voice.queue_full"
+                                                   : "chat.voice.title");
   // No microphone here (another chat, a call setup, a send in progress): back to the text input.
   const bool leave_voice_mode = !show && state_.voice_mode;
   if (state_.show_voice == show && state_.voice_blocked == blocked && state_.voice_click_mode == click_mode &&
@@ -167,7 +167,7 @@ void VoiceComposer::BeginAt(const float x_px, const float y_px, ui::ElementDocum
     return;
   }
   if (state_.voice_blocked) {
-    Say(Tr(queue_full_ ? "chat.voice.queue_full" : "chat.voice.busy_call"));
+    Say(ViewText(queue_full_ ? "chat.voice.queue_full" : "chat.voice.busy_call"));
     return;
   }
   if (ports_.mic_state() != MicPermission::Granted) {
@@ -178,8 +178,8 @@ void VoiceComposer::BeginAt(const float x_px, const float y_px, ui::ElementDocum
         if (!alive->load()) {
           return;
         }
-        Say(Tr(granted ? (hold ? "chat.voice.try_again_hold" : "chat.voice.try_again_click")
-                       : "chat.voice.permission_denied"));
+        Say(ViewText(granted ? (hold ? "chat.voice.try_again_hold" : "chat.voice.try_again_click")
+                             : "chat.voice.permission_denied"));
       });
     });
     return;
@@ -187,7 +187,7 @@ void VoiceComposer::BeginAt(const float x_px, const float y_px, ui::ElementDocum
   // The chat is read once, here: the message goes to the chat the person pressed in, whatever is open later.
   const std::string thread_id = ports_.thread_id ? ports_.thread_id() : std::string();
   if (thread_id.empty() || !ports_.out_dir || ports_.out_dir().empty()) {
-    Say(Tr("chat.voice.failed"));
+    Say(ViewText("chat.voice.failed"));
     return;
   }
   // The pointer comes in pixels of the window; every distance below is in dp.
@@ -294,7 +294,7 @@ void VoiceComposer::EndWithoutRecorder() {
   ShowFinishing(false);
   ShowRecording(false);
   if (!user_cancelled_) {
-    Say(Tr("chat.voice.too_short"));
+    Say(ViewText("chat.voice.too_short"));
   }
   Refresh();
 }
@@ -383,7 +383,7 @@ void VoiceComposer::DiscardForCall() {
   DropHeldRecording();
   ShowRecording(false);
   ShowFinishing(false);
-  Say(Tr("chat.voice.interrupted_by_call"));
+  Say(ViewText("chat.voice.interrupted_by_call"));
 }
 
 void VoiceComposer::HoldAtLimit(VoiceRecording recording) {
@@ -474,7 +474,7 @@ void VoiceComposer::OnRelease(const std::chrono::steady_clock::time_point now) {
   if (action == VoiceGesture::Action::Send && hold_mode_ && now - press_time_ < kTapMax) {
     // A tap on the bar, not a message: nothing is sent and no file is left; it says how to use the bar.
     Apply(VoiceGesture::Action::Cancel);
-    Say(Tr("chat.voice.tap_hint"));
+    Say(ViewText("chat.voice.tap_hint"));
     return;
   }
   Apply(action);
@@ -579,11 +579,11 @@ void VoiceComposer::SetHint() {
   if (state_.voice_recording) {
     const int64_t left_ms = static_cast<int64_t>(max_seconds_) * 1000 - elapsed_ms_;
     const std::string countdown =
-        Tr("chat.voice.countdown", {{"seconds", std::to_string(std::max<int64_t>(1, (left_ms + 999) / 1000))}});
+        ViewText("chat.voice.countdown", {{"seconds", std::to_string(std::max<int64_t>(1, (left_ms + 999) / 1000))}});
     if (state_.voice_limit) {
-      hint = Tr("chat.voice.limit_reached", {{"minutes", std::to_string(std::max(1, max_seconds_ / 60))}});
+      hint = ViewText("chat.voice.limit_reached", {{"minutes", std::to_string(std::max(1, max_seconds_ / 60))}});
     } else if (!hold_mode_) {
-      hint = left_ms <= kCountdownMs ? countdown : Tr("chat.voice.hint_click"); // desktop: the bar's own hint
+      hint = left_ms <= kCountdownMs ? countdown : ViewText("chat.voice.hint_click"); // desktop: the bar's own hint
     } else if (left_ms <= kCountdownMs && !state_.voice_cancel_zone) {
       hint = countdown; // phones: the bubble's first line
     }
@@ -663,7 +663,7 @@ void VoiceComposer::OnFinished(const int generation, VoiceRecording recording) {
     return;
   }
   if (user_ended_ && (end == VoiceEnd::Busy || end == VoiceEnd::NoDevice || end == VoiceEnd::Failed)) {
-    Say(Tr("chat.voice.too_short"));
+    Say(ViewText("chat.voice.too_short"));
     Refresh();
     return;
   }
@@ -681,19 +681,19 @@ void VoiceComposer::OnFinished(const int generation, VoiceRecording recording) {
       }
       break;
     case VoiceEnd::TooShort:
-      Say(Tr("chat.voice.too_short"));
+      Say(ViewText("chat.voice.too_short"));
       break;
     case VoiceEnd::Cancelled:
       RemoveQuietly(recording.path);
       break;
     case VoiceEnd::Busy:
-      Say(Tr("chat.voice.busy_call"));
+      Say(ViewText("chat.voice.busy_call"));
       break;
     case VoiceEnd::NoDevice:
-      Say(Tr(ports_.mic_state() == MicPermission::Denied ? "chat.voice.permission_denied" : "chat.voice.no_mic"));
+      Say(ViewText(ports_.mic_state() == MicPermission::Denied ? "chat.voice.permission_denied" : "chat.voice.no_mic"));
       break;
     case VoiceEnd::Failed:
-      Say(Tr("chat.voice.failed"));
+      Say(ViewText("chat.voice.failed"));
       break;
   }
   Refresh();

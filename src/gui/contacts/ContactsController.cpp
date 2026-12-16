@@ -2,6 +2,7 @@
 #include <fstream>
 #include <stdexcept>
 #include "gui/contacts/ContactsController.h"
+#include "view/ViewSystem.h"
 
 #include "gui/AccountGate.h"
 #include "present/ContactCardShare.h"
@@ -16,7 +17,6 @@
 #include "core/crypto/CryptoUtil.h"
 #include "delivery/PskFingerprint.h"
 #include "core/net/certificate/RelayOrigins.h"
-#include "i18n/LocalizationService.h"
 #include "delivery/DirectChatTargetFromContact.h"
 #include "delivery/types/MessagingJson.h"
 #include "core/people/types/DirectoryJson.h"
@@ -101,9 +101,9 @@ std::string MultiaddrsSummary(const std::vector<std::string>& multiaddrs) {
     return {};
   }
   if (multiaddrs.size() == 1) {
-    return Tr("contacts.addresses_one");
+    return ViewText("contacts.addresses_one");
   }
-  return Tr("contacts.addresses_many", {{"count", std::to_string(multiaddrs.size())}});
+  return ViewText("contacts.addresses_many", {{"count", std::to_string(multiaddrs.size())}});
 }
 
 bool IsContactDetailTransientActive(const ShellChromeSnapshot& chrome) {
@@ -113,27 +113,27 @@ bool IsContactDetailTransientActive(const ShellChromeSnapshot& chrome) {
 std::string IdentityKindLabel(const mesh::ContactIdKind kind) {
   switch (kind) {
     case mesh::ContactIdKind::Account:
-      return Tr("contacts.id_kind.account");
+      return ViewText("contacts.id_kind.account");
     case mesh::ContactIdKind::PeerId:
-      return Tr("contacts.id_kind.peer");
+      return ViewText("contacts.id_kind.peer");
     case mesh::ContactIdKind::Blockchain:
-      return Tr("contacts.id_kind.blockchain");
+      return ViewText("contacts.id_kind.blockchain");
     case mesh::ContactIdKind::Custom:
-      return Tr("contacts.id_kind.custom");
+      return ViewText("contacts.id_kind.custom");
   }
-  return Tr("contacts.id_kind.generic");
+  return ViewText("contacts.id_kind.generic");
 }
 
 std::string TrustDisplayLabel(const TrustLevel level) {
   switch (level) {
     case TrustLevel::Friendly:
-      return Tr("contacts.trust.friendly");
+      return ViewText("contacts.trust.friendly");
     case TrustLevel::Blocked:
-      return Tr("contacts.trust.blocked");
+      return ViewText("contacts.trust.blocked");
     case TrustLevel::Unknown:
-      return Tr("contacts.trust.unknown");
+      return ViewText("contacts.trust.unknown");
   }
-  return Tr("contacts.trust.unknown");
+  return ViewText("contacts.trust.unknown");
 }
 
 std::string PrimaryIdentityValue(const Contact& contact) {
@@ -163,13 +163,13 @@ std::string LastSixChars(const std::string& id) {
 std::string ChannelLabel(const ThreadChannel channel) {
   switch (channel) {
     case ThreadChannel::E2e:
-      return Tr("contacts.channel.secure");
+      return ViewText("contacts.channel.secure");
     case ThreadChannel::E2ePublic:
-      return Tr("contacts.channel.public");
+      return ViewText("contacts.channel.public");
     case ThreadChannel::None:
-      return Tr("contacts.channel.chat");
+      return ViewText("contacts.channel.chat");
   }
-  return Tr("contacts.channel.chat");
+  return ViewText("contacts.channel.chat");
 }
 
 std::string ThreadKindClass(const ThreadChannel channel) {
@@ -188,7 +188,7 @@ ContactsController::ContactListRow ToContactListRow(const Contact& contact, cons
   ContactsController::ContactListRow row;
   row.id = contact.id.c_str();
   const std::string title = ContactEffectiveTitle(contact);
-  row.title = title.empty() ? Tr("people_picker.unnamed").c_str() : title.c_str();
+  row.title = title.empty() ? ViewText("people_picker.unnamed").c_str() : title.c_str();
   row.subtitle = PrimaryIdentityValue(contact).c_str();
   if (row.subtitle.empty() && !contact.server_nickname.empty() && contact.server_nickname != contact.display_name) {
     row.subtitle = contact.server_nickname.c_str();
@@ -208,7 +208,7 @@ ContactsController::ContactListRow ToContactListRow(const Contact& contact, cons
   {
     // Colour seeded with the person's id, as on every other screen: one person, one colour everywhere.
     const AvatarGlyph glyph =
-        MakeAvatarGlyph(title.empty() ? Tr("people_picker.unnamed") : title, ContactAvatarStableId(contact));
+        MakeAvatarGlyph(title.empty() ? ViewText("people_picker.unnamed") : title, ContactAvatarStableId(contact));
     row.avatar_letter = glyph.letter.c_str();
     row.avatar_tone = glyph.tone;
   }
@@ -252,12 +252,12 @@ ContactsController::ContactDetail ToContactDetail(const Contact& contact, const 
   ContactsController::ContactDetail detail;
   detail.id = contact.id.c_str();
   const std::string title = ContactEffectiveTitle(contact);
-  detail.title = title.empty() ? Tr("people_picker.unnamed").c_str() : title.c_str();
+  detail.title = title.empty() ? ViewText("people_picker.unnamed").c_str() : title.c_str();
   detail.display_name = contact.local.display_name.c_str();
   detail.nickname = contact.remote.nickname.c_str();
-  detail.name_placeholder = Tr("contacts.remark.placeholder").c_str();
+  detail.name_placeholder = ViewText("contacts.remark.placeholder").c_str();
   if (!contact.remote.nickname.empty()) {
-    detail.their_nickname = Tr("contacts.remark.their_nickname", {{"nickname", contact.remote.nickname}}).c_str();
+    detail.their_nickname = ViewText("contacts.remark.their_nickname", {{"nickname", contact.remote.nickname}}).c_str();
   }
   detail.account_id = PrimaryIdOfKind(contact, mesh::ContactIdKind::Account).c_str();
   detail.peer_id = PrimaryIdOfKind(contact, mesh::ContactIdKind::PeerId).c_str();
@@ -290,7 +290,7 @@ ContactsController::ContactDetail ToContactDetail(const Contact& contact, const 
   {
     // Colour seeded with the person's id, as on every other screen: one person, one colour everywhere.
     const AvatarGlyph glyph =
-        MakeAvatarGlyph(title.empty() ? Tr("people_picker.unnamed") : title, ContactAvatarStableId(contact));
+        MakeAvatarGlyph(title.empty() ? ViewText("people_picker.unnamed") : title, ContactAvatarStableId(contact));
     detail.avatar_letter = glyph.letter.c_str();
     detail.avatar_tone = glyph.tone;
   }
@@ -303,9 +303,9 @@ ContactsController::ContactDetail ToContactDetail(const Contact& contact, const 
     detail.relay_reach = relay.reach.c_str();
   }
   if (contact.remote.fetched_at > 0) {
-    detail.remote_updated = Tr("contacts.from_directory").c_str();
+    detail.remote_updated = ViewText("contacts.from_directory").c_str();
   } else {
-    detail.remote_updated = Tr("contacts.not_synced").c_str();
+    detail.remote_updated = ViewText("contacts.not_synced").c_str();
   }
 
   detail.identities.reserve(contact.ids.size());
@@ -369,7 +369,7 @@ void ApplyMessagingEligibility(ContactsController::ContactDetail& detail, const 
   const DirectChatTarget target = DirectChatTargetFromContact(contact, ThreadChannel::E2ePublic);
   if (target.peer_identity_value.empty()) {
     detail.can_message = false;
-    detail.message_hint = Tr("contacts.hint.add_id").c_str();
+    detail.message_hint = ViewText("contacts.hint.add_id").c_str();
     return;
   }
   if (ports.snapshot && ports.snapshot().messaging_ready && ports.is_contact_reachable) {
@@ -377,12 +377,12 @@ void ApplyMessagingEligibility(ContactsController::ContactDetail& detail, const 
     if (!detail.can_message) {
       // The offline demo app reaches nobody by design; the hint would sit on every contact.
       if (PeerLinkStatusVisible(kUiDemoBuild)) {
-        detail.message_hint = Tr("contacts.hint.not_dialable").c_str();
+        detail.message_hint = ViewText("contacts.hint.not_dialable").c_str();
       }
       return;
     }
     if (contact.multiaddrs.empty()) {
-      detail.message_hint = Tr("contacts.hint.relay_pinned").c_str();
+      detail.message_hint = ViewText("contacts.hint.relay_pinned").c_str();
     } else {
       detail.message_hint = "";
     }
@@ -390,12 +390,12 @@ void ApplyMessagingEligibility(ContactsController::ContactDetail& detail, const 
   }
   if (target.peer_identity_kind == ContactIdKindToString(mesh::ContactIdKind::PeerId) && contact.multiaddrs.empty()) {
     detail.can_message = false;
-    detail.message_hint = Tr("contacts.hint.direct_no_relay").c_str();
+    detail.message_hint = ViewText("contacts.hint.direct_no_relay").c_str();
     return;
   }
   detail.can_message = true;
   if (contact.multiaddrs.empty()) {
-    detail.message_hint = Tr("contacts.hint.relay_direct").c_str();
+    detail.message_hint = ViewText("contacts.hint.relay_direct").c_str();
   } else {
     detail.message_hint = "";
   }
@@ -406,7 +406,7 @@ void ApplyMessagingEligibility(ContactsController::ContactDetail& detail, const 
 ContactsController::ContactDetail MemberPreviewDetail(const std::string& account_id, const std::string& name,
                                                       const std::string& icon_src, const bool from_dm) {
   ContactsController::ContactDetail detail;
-  const std::string title = name.empty() ? Tr("people_picker.unnamed") : name;
+  const std::string title = name.empty() ? ViewText("people_picker.unnamed") : name;
   detail.title = title.c_str();
   detail.short_id = LastSixChars(account_id).c_str();
   detail.has_icon = !icon_src.empty();
@@ -827,11 +827,11 @@ std::vector<ContextMenuAction> ContactsController::ContactRowMenuActions(const s
     return {};
   }
   std::vector<ContextMenuAction> actions = {
-      {"contact_info", Tr("new_chat.swipe.info"), nullptr,
+      {"contact_info", ViewText("new_chat.swipe.info"), nullptr,
        [this, contact_id]() { OnNewChatSwipeAction(contact_id, "info"); }, "../icons/v2/info.svg"},
-      {"contact_voice", Tr("call.start.voice"), nullptr,
+      {"contact_voice", ViewText("call.start.voice"), nullptr,
        [this, contact_id]() { OnNewChatSwipeAction(contact_id, "voice"); }, "../icons/v2/phone.svg"},
-      {"contact_video", Tr("call.start.video"), nullptr,
+      {"contact_video", ViewText("call.start.video"), nullptr,
        [this, contact_id]() { OnNewChatSwipeAction(contact_id, "video"); }, "../icons/v2/video.svg"},
   };
   for (ContextMenuAction& more : NewChatMoreActions(contact_id)) {
@@ -1180,9 +1180,10 @@ void ContactsController::BlockContactCallback(ui::DataModelHandle /*model*/, ui:
 }
 
 void ContactsController::OnBlockSelected() {
-  const std::string name = selected_.title.empty() ? Tr("contacts.this_contact") : std::string(selected_.title.c_str());
+  const std::string name =
+      selected_.title.empty() ? ViewText("contacts.this_contact") : std::string(selected_.title.c_str());
   ShowConfirm(
-      Tr("contacts.block_confirm_title"), Tr("contacts.block_confirm_body", {{"name", name}}),
+      ViewText("contacts.block_confirm_title"), ViewText("contacts.block_confirm_body", {{"name", name}}),
       [](const bool ok) {
         if (ok) {
           Instance().OnSetTrust("blocked");
@@ -1368,7 +1369,7 @@ void ContactsController::OnShowCardSheet(const std::string& account_id, const Ch
   selected_.member_card_json = card.card_json;
   selected_.member_card_name = card.display_name;
   selected_.member_same_name =
-      same_name_contact.empty() ? "" : Tr("contacts.member.same_name", {{"name", same_name_contact}}).c_str();
+      same_name_contact.empty() ? "" : ViewText("contacts.member.same_name", {{"name", same_name_contact}}).c_str();
   DirtyAll();
 }
 
@@ -1436,13 +1437,13 @@ std::vector<ContextMenuAction> ContactsController::GroupAdminActions() {
   };
   if (admin_can_set_admin_) {
     add(
-        "admin_set_admin", Tr(admin_is_admin_ ? "people_picker.remove_admin" : "people_picker.make_admin"),
+        "admin_set_admin", ViewText(admin_is_admin_ ? "people_picker.remove_admin" : "people_picker.make_admin"),
         [this]() { OnGroupAdminSetAdmin(); }, "../icons/v2/shield.svg", false);
   }
   if (admin_can_reinvite_) {
     add(
-        "admin_reinvite", Tr("people_picker.reinvite"), [this]() { OnGroupAdminReinvite(); }, "../icons/v2/send.svg",
-        false);
+        "admin_reinvite", ViewText("people_picker.reinvite"), [this]() { OnGroupAdminReinvite(); },
+        "../icons/v2/send.svg", false);
   }
   if (admin_can_reinvite_removed_ && group_admin_.reinvite_removed) {
     add(
@@ -1456,7 +1457,7 @@ std::vector<ContextMenuAction> ContactsController::GroupAdminActions() {
   }
   if (admin_can_remove_) {
     add(
-        "admin_remove", Tr("people_picker.remove_from_group"), [this]() { OnGroupAdminRemove(); },
+        "admin_remove", ViewText("people_picker.remove_from_group"), [this]() { OnGroupAdminRemove(); },
         "../icons/v2/user-minus.svg", true);
   }
   return actions;
@@ -1807,14 +1808,14 @@ void ContactsController::WithContactSelected(const std::string& contact_id, cons
 }
 
 void ContactsController::OnBlockContactById(const std::string& contact_id) {
-  std::string name = Tr("contacts.this_contact");
+  std::string name = ViewText("contacts.this_contact");
   WithContactSelected(contact_id, [this, &name]() {
     if (!selected_.title.empty()) {
       name = selected_.title.c_str();
     }
   });
   ShowConfirm(
-      Tr("contacts.block_confirm_title"), Tr("contacts.block_confirm_body", {{"name", name}}),
+      ViewText("contacts.block_confirm_title"), ViewText("contacts.block_confirm_body", {{"name", name}}),
       [this, contact_id](const bool ok) {
         if (ok) {
           WithContactSelected(contact_id, [this]() { OnSetTrust("blocked"); });
@@ -1840,14 +1841,15 @@ std::vector<ContextMenuAction> ContactsController::NewChatMoreActions(const std:
   // Each item works on this contact and puts back whatever page was showing (the existing flows read the selected one).
   std::vector<ContextMenuAction> actions;
   if (blocked) {
-    actions.push_back({"unblock", Tr("contacts.unblock"), nullptr,
+    actions.push_back({"unblock", ViewText("contacts.unblock"), nullptr,
                        [this, contact_id]() { WithContactSelected(contact_id, [this]() { OnSetTrust("unknown"); }); },
                        "../icons/v2/block.svg"});
   } else {
-    actions.push_back({"block", Tr("contacts.block"), nullptr, [this, contact_id]() { OnBlockContactById(contact_id); },
-                       "../icons/v2/block.svg", /*danger=*/true});
+    actions.push_back({"block", ViewText("contacts.block"), nullptr,
+                       [this, contact_id]() { OnBlockContactById(contact_id); }, "../icons/v2/block.svg",
+                       /*danger=*/true});
   }
-  actions.push_back({"remove", Tr("contacts.remove"), nullptr,
+  actions.push_back({"remove", ViewText("contacts.remove"), nullptr,
                      [this, contact_id]() { WithContactSelected(contact_id, [this]() { OnRemoveContact(); }); },
                      "../icons/trash.svg", /*danger=*/true});
   return actions;
@@ -1933,7 +1935,7 @@ void ContactsController::WakeForRemarkNotice() {
 void ContactsController::AnnounceRemarkSaved() {
   remark_notice_deadline_ms_ = 0;
   if (const std::string notice = remark_notice_.Take(); !notice.empty()) {
-    ShowToast(Tr(notice));
+    ShowToast(ViewText(notice));
   }
 }
 
@@ -1970,7 +1972,7 @@ bool ContactsController::FlushSelectedContact() {
   const bool remark_changed = updated.local.display_name != (*existing)->local.display_name;
   if (!contacts_ports_.upsert_contact(updated)) {
     remark_notice_.OnSaved(remark_changed, false);
-    UserFeedback::Fail(Tr(remark_changed ? "contacts.remark.save_failed" : "contacts.err.save"));
+    UserFeedback::Fail(ViewText(remark_changed ? "contacts.remark.save_failed" : "contacts.err.save"));
     return false;
   }
   remark_notice_.OnSaved(remark_changed, true);
@@ -2012,7 +2014,7 @@ void ContactsController::ShowAlreadyContact(const Contact& contact) {
   SyncFromStore();
   OnSelectContact(contact.id);
   const std::string name = !contact.display_name.empty() ? contact.display_name : contact.server_nickname;
-  ShowToast(Tr("contacts.already_contact", {{"name", name}}));
+  ShowToast(ViewText("contacts.already_contact", {{"name", name}}));
   NotifySurfaceChanged();
 }
 
@@ -2020,14 +2022,14 @@ std::vector<ContextMenuAction> ContactsController::AddContactMenuActions() {
   return {
       {
           "add_contact",
-          Tr("contacts.add"),
+          ViewText("contacts.add"),
           nullptr,
           []() { ContactsController::Instance().OnAddContact(); },
           "../icons/v2/user-plus.svg",
       },
       {
           "find_someone",
-          Tr("contacts.find_someone"),
+          ViewText("contacts.find_someone"),
           nullptr,
           []() { ContactsController::Instance().OnFindSomeone(); },
           "../icons/v2/search.svg",
@@ -2075,7 +2077,7 @@ void ContactsController::OnScanQr() {
     const bool valid = static_cast<bool>(FindContactLocator(text));
     MetricsLine("scan.contact").Add("valid_locator", valid).Emit();
     if (!valid) {
-      ShowToast(Tr("scan.not_contact"), ToastDuration::Long);
+      ShowToast(ViewText("scan.not_contact"), ToastDuration::Long);
       return;
     }
     // A phone's scan (from Add contact, over New chat) stays there: the hidden Contacts tab would take the New chat
@@ -2100,7 +2102,7 @@ void ContactsController::OnAddContact() {
       !contacts_ports_.add_contact_from_directory_hit || !shell_feedback_.show_prompt) {
     return;
   }
-  shell_feedback_.show_prompt(Tr("contacts.add_by_id_title"), Tr("contacts.add_by_id_message"), "",
+  shell_feedback_.show_prompt(ViewText("contacts.add_by_id_title"), ViewText("contacts.add_by_id_message"), "",
                               [](const bool confirmed, std::string value) {
                                 if (confirmed) {
                                   ContactsController::Instance().AddContactByQuery(util::Trim(value));
@@ -2164,12 +2166,12 @@ void ContactsController::AskToAddInvite(const std::string& link, const bool show
     return;
   }
   const std::string name = locator->nickname.empty() ? locator->account_id : locator->nickname;
-  std::string body = Tr("contacts.invite.open_body", {{"name", name}, {"account", locator->account_id}});
+  std::string body = ViewText("contacts.invite.open_body", {{"name", name}, {"account", locator->account_id}});
   if (auto fingerprint = AccountIdFingerprint(locator->account_id)) {
-    body += "\n" + Tr("contacts.invite.fingerprint", {{"fingerprint", *fingerprint}});
+    body += "\n" + ViewText("contacts.invite.fingerprint", {{"fingerprint", *fingerprint}});
   }
   auto ask = [this, link, body, show_contacts_tab]() {
-    ShowConfirm(Tr("contacts.invite.open_title"), body, [this, link, show_contacts_tab](const bool ok) {
+    ShowConfirm(ViewText("contacts.invite.open_title"), body, [this, link, show_contacts_tab](const bool ok) {
       if (!ok) {
         return;
       }
@@ -2192,14 +2194,14 @@ void ContactsController::AskToAddInvite(const std::string& link, const bool show
 
 void ContactsController::OnAddedFromInvite(const Roe<std::string>& added) {
   if (!added) {
-    UserFeedback::Fail(added.error().message.empty() ? Tr("contacts.err.add") : added.error().message);
+    UserFeedback::Fail(added.error().message.empty() ? ViewText("contacts.err.add") : added.error().message);
     return;
   }
   SyncLists();
   OnSelectContact(added.value());
   // The same pill as an add from search. Whether they can be messaged yet is the page's to say (its card may not have
   // come yet; OnInviteCardAsked updates the page when it does).
-  ShowToast(Tr("contacts.added", {{"name", std::string(selected_.title.c_str())}}));
+  ShowToast(ViewText("contacts.added", {{"name", std::string(selected_.title.c_str())}}));
   NotifySurfaceChanged();
 }
 
@@ -2235,15 +2237,15 @@ void ContactsController::OnPeopleSearched(const std::string& query, Roe<std::vec
   if (!hits) {
     // Not-found never arrives as an error: SearchDirectoryPeople turns it into an empty hit list.
     if (ClassifyPeopleLookupError(hits.error()) == PeopleLookupFailure::DirectoryUnreachable) {
-      UserFeedback::Fail(Tr("contacts.err.directory_unreachable"));
+      UserFeedback::Fail(ViewText("contacts.err.directory_unreachable"));
     } else {
       log().warning << "People lookup failed: " << LookupFailureForLog(hits.error());
-      UserFeedback::Fail(Tr("contacts.err.add"));
+      UserFeedback::Fail(ViewText("contacts.err.add"));
     }
     return;
   }
   if (hits->empty()) {
-    UserFeedback::Fail(Tr("contacts.err.user_not_found"));
+    UserFeedback::Fail(ViewText("contacts.err.user_not_found"));
     return;
   }
   if (hits->size() == 1) {
@@ -2258,7 +2260,7 @@ void ContactsController::OnPeopleSearched(const std::string& query, Roe<std::vec
     const mesh::DirectoryHit& hit = (*hits)[i];
     const std::string name = !hit.display_name.empty()
                                  ? hit.display_name
-                                 : (!hit.nickname.empty() ? hit.nickname : Tr("people.result.unknown_person"));
+                                 : (!hit.nickname.empty() ? hit.nickname : ViewText("people.result.unknown_person"));
     const std::string id = PrimaryAccountIdFromHit(hit).value_or("");
     const std::string label = id.empty() ? name : name + " · " + ShortPersonId(id);
     actions.push_back({"add_hit_" + hit.hit_id, label, nullptr,
@@ -2274,9 +2276,9 @@ void ContactsController::OnPeopleSearched(const std::string& query, Roe<std::vec
                        },
                        "../icons/contacts.svg"});
   }
-  actions.push_back({"add_cancel", Tr("common.cancel"), nullptr, []() {}, "../icons/v2/close.svg"});
+  actions.push_back({"add_cancel", ViewText("common.cancel"), nullptr, []() {}, "../icons/v2/close.svg"});
   actions.back().cancel = true; // the phone sheet's close disc stands for it
-  ContextMenuHost::Instance().ShowActions(ui::Vector2i(160, 120), std::move(actions), {}, Tr("contacts.add"));
+  ContextMenuHost::Instance().ShowActions(ui::Vector2i(160, 120), std::move(actions), {}, ViewText("contacts.add"));
 }
 
 void ContactsController::OfferHit(const mesh::DirectoryHit& hit, const std::string& query) {
@@ -2290,8 +2292,8 @@ void ContactsController::OfferHit(const mesh::DirectoryHit& hit, const std::stri
       return;
     case AddFromSearchDecision::ConfirmByName: {
       const std::string name = !hit.display_name.empty() ? hit.display_name : hit.nickname;
-      ShowConfirm(Tr("contacts.confirm_add_title"),
-                  Tr("contacts.confirm_add_body", {{"name", name}, {"account", ShortPersonId(shown_id)}}),
+      ShowConfirm(ViewText("contacts.confirm_add_title"),
+                  ViewText("contacts.confirm_add_body", {{"name", name}, {"account", ShortPersonId(shown_id)}}),
                   [hit](const bool ok) {
                     if (ok) {
                       ContactsController::Instance().AddContactFromHit(hit);
@@ -2315,7 +2317,7 @@ void ContactsController::AddContactFromHit(const mesh::DirectoryHit& hit) {
   }
   auto created = contacts_ports_.add_contact_from_directory_hit(hit);
   if (!created) {
-    UserFeedback::Fail(created.error().message.empty() ? Tr("contacts.err.add") : created.error().message);
+    UserFeedback::Fail(created.error().message.empty() ? ViewText("contacts.err.add") : created.error().message);
     return;
   }
   if (contacts_ports_.register_contact_direct_endpoints) {
@@ -2329,7 +2331,7 @@ void ContactsController::AddContactFromHit(const mesh::DirectoryHit& hit) {
   DirtyAll();
   NotifySurfaceChanged();
   const std::string name = !created->display_name.empty() ? created->display_name : hit.nickname;
-  ShowToast(Tr("contacts.added", {{"name", name}}).c_str());
+  ShowToast(ViewText("contacts.added", {{"name", name}}).c_str());
 }
 
 void ContactsController::OnStartChat() {
@@ -2368,19 +2370,19 @@ void ContactsController::OnCallContact(const std::string& contact_id, const bool
     return;
   }
   if ((*contact)->local.trust == TrustLevel::Blocked) {
-    ShowToast(Tr("contacts.call_blocked"));
+    ShowToast(ViewText("contacts.call_blocked"));
     return;
   }
   // The same "can this person be reached" read the page's Message button goes by.
   ContactDetail eligibility;
   ApplyMessagingEligibility(eligibility, **contact, contacts_ports_);
   if (!eligibility.can_message) {
-    ShowToast(eligibility.message_hint.empty() ? Tr("contacts.cant_message_yet")
+    ShowToast(eligibility.message_hint.empty() ? ViewText("contacts.cant_message_yet")
                                                : std::string(eligibility.message_hint.c_str()));
     return;
   }
   if (call_actions_.peer_calls_ready && !call_actions_.peer_calls_ready()) {
-    ShowToast(Tr("contacts.call_not_ready"));
+    ShowToast(ViewText("contacts.call_not_ready"));
     return;
   }
   FlushPending();
@@ -2413,7 +2415,7 @@ void ContactsController::OnAddMemberFromChat() {
   }
   auto added = add_stranger_(selected_.member_account.c_str());
   if (!added) {
-    UserFeedback::Fail(Tr(added.error().message));
+    UserFeedback::Fail(ViewText(added.error().message));
     return;
   }
   ShowPersonPage(*added); // they are a contact now: the page turns into their own
@@ -2431,7 +2433,7 @@ void ContactsController::OnAddMemberFromCard() {
     log().info << "add from a contact card failed: " << created.error().message;
     // A card that does not check out is refused outright: nothing is added by another way on its word.
     if (!contacts_ports_.check_contact_card || !contacts_ports_.check_contact_card(card)) {
-      ShowToast(Tr("chat.card.invalid"));
+      ShowToast(ViewText("chat.card.invalid"));
       return;
     }
     // It checks out, so the store refused it for another reason (this device already knows a newer card of theirs, or
@@ -2446,7 +2448,7 @@ void ContactsController::OnAddMemberFromCard() {
   ShowPersonPage(created->id); // they are a contact now: the page turns into their own
   NotifySurfaceChanged();
   const std::string name = created->display_name.empty() ? card.display_name : created->display_name;
-  ShowToast(Tr("contacts.added", {{"name", name}}).c_str());
+  ShowToast(ViewText("contacts.added", {{"name", name}}).c_str());
 }
 
 void ContactsController::OnBlockMember() {
@@ -2455,9 +2457,10 @@ void ContactsController::OnBlockMember() {
     return;
   }
   const std::string account = selected_.member_account.c_str();
-  const std::string name = selected_.title.empty() ? Tr("contacts.this_contact") : std::string(selected_.title.c_str());
+  const std::string name =
+      selected_.title.empty() ? ViewText("contacts.this_contact") : std::string(selected_.title.c_str());
   ShowConfirm(
-      Tr("contacts.block_confirm_title"), Tr("contacts.block_confirm_body", {{"name", name}}),
+      ViewText("contacts.block_confirm_title"), ViewText("contacts.block_confirm_body", {{"name", name}}),
       [this, account, name](const bool ok) {
         if (!ok || !selected_.member_preview || selected_.member_account != account.c_str()) {
           return;
@@ -2466,12 +2469,12 @@ void ContactsController::OnBlockMember() {
         // contact; no other chat is made or opened.
         auto blocked = block_stranger_(account);
         if (!blocked) {
-          UserFeedback::Fail(Tr(blocked.error().message));
+          UserFeedback::Fail(ViewText(blocked.error().message));
           return;
         }
         // They are a (blocked) contact now: the page turns into their own.
         ShowPersonPage(*blocked);
-        ShowToast(Tr("contacts.toast.blocked", {{"name", name}}));
+        ShowToast(ViewText("contacts.toast.blocked", {{"name", name}}));
         if (contacts_ports_.notify_thread_changed) {
           contacts_ports_.notify_thread_changed();
         }
@@ -2496,7 +2499,7 @@ void ContactsController::OnSecureMessage() {
   }
   unlock_ensure_.ensure_unlocked([this](const bool unlocked) {
     if (!unlocked) {
-      ShowToast(Tr("people_picker.pin_required"));
+      ShowToast(ViewText("people_picker.pin_required"));
       return;
     }
     const std::string contact_id = selected_.id.c_str();
@@ -2525,26 +2528,26 @@ void ContactsController::OnFindSomeone() {
 
 void ContactsController::OnCopyId() {
   std::string value = selected_.account_id.c_str();
-  std::string label = Tr("contacts.id_kind.account");
+  std::string label = ViewText("contacts.id_kind.account");
   if (selected_.member_preview) {
     value = selected_.member_account.c_str(); // a person who is not a contact: the account id the page looks up
   }
   if (value.empty()) {
     value = selected_.peer_id.c_str();
-    label = Tr("contacts.id_kind.peer");
+    label = ViewText("contacts.id_kind.peer");
   }
   if (value.empty() && !selected_.identities.empty()) {
     value = selected_.identities.front().value.c_str();
-    label = Tr("contacts.id_kind.generic");
+    label = ViewText("contacts.id_kind.generic");
   }
   if (value.empty()) {
-    ShowToast(Tr("contacts.toast.no_id"));
+    ShowToast(ViewText("contacts.toast.no_id"));
     return;
   }
   if (ui::SystemInterface* system = ui::GetSystemInterface()) {
     system->SetClipboardText(value.c_str());
   }
-  ShowToast(Tr("contacts.toast.id_copied", {{"label", label}}));
+  ShowToast(ViewText("contacts.toast.id_copied", {{"label", label}}));
 }
 
 // Share: the contact's card into one of your chats (ACCOUNT_CARD.md) — the person can add them with no
@@ -2571,7 +2574,7 @@ void ContactsController::OnShareContact(const ui::Vector2i position) {
     targets.resize(kMaxShareTargets);
   }
   if (targets.empty()) {
-    ShowToast(Tr("contacts.share.no_chats"));
+    ShowToast(ViewText("contacts.share.no_chats"));
     return;
   }
   std::vector<ContextMenuAction> actions;
@@ -2581,7 +2584,7 @@ void ContactsController::OnShareContact(const ui::Vector2i position) {
                          ContactsController::Instance().ShareContactTo(thread_id, contact_id, name);
                        }});
   }
-  ContextMenuHost::Instance().ShowActions(position, std::move(actions), {}, Tr("common.share"));
+  ContextMenuHost::Instance().ShowActions(position, std::move(actions), {}, ViewText("common.share"));
 }
 
 // The card a share sends is the contact's signed keys; a contact added while its devices were out of reach (and
@@ -2592,7 +2595,7 @@ void ContactsController::ShareContactTo(const std::string& thread_id, const std:
     return;
   }
   if (contacts_ports_.send_held && contacts_ports_.send_held(thread_id)) {
-    ShowToast(Tr("chat.send.held")); // B236: that chat sends nothing until they add us
+    ShowToast(ViewText("chat.send.held")); // B236: that chat sends nothing until they add us
     return;
   }
   const auto share = [share = contacts_ports_.share_contact, thread_id, contact_id]() -> ContactShareResult {
@@ -2619,10 +2622,10 @@ void ContactsController::ShareContactTo(const std::string& thread_id, const std:
       [](std::function<void()> task) { AppRuntime::PostUI(std::move(task)); },
       [name](const bool shared) {
         if (shared) {
-          ContactsController::Instance().ShowToast(Tr("contacts.share.sent", {{"name", name}}));
+          ContactsController::Instance().ShowToast(ViewText("contacts.share.sent", {{"name", name}}));
           return;
         }
-        UserFeedback::Fail(Tr("contacts.share.not_yet"));
+        UserFeedback::Fail(ViewText("contacts.share.not_yet"));
       });
 }
 
@@ -2639,7 +2642,7 @@ bool ContactsController::SetContactTrust(const std::string& contact_id, const st
   updated.local.trust = TrustLevelFromString(trust);
   SyncContactMirrors(updated);
   if (!contacts_ports_.upsert_contact(updated)) {
-    UserFeedback::Fail(Tr("contacts.err.trust"));
+    UserFeedback::Fail(ViewText("contacts.err.trust"));
     return false;
   }
   return true;
@@ -2674,7 +2677,8 @@ void ContactsController::OnToggleStar() {
 
 void ContactsController::OnSetTrust(const std::string& trust) {
   const bool was_blocked = selected_.trust_key == "blocked";
-  const std::string name = selected_.title.empty() ? Tr("contacts.this_contact") : std::string(selected_.title.c_str());
+  const std::string name =
+      selected_.title.empty() ? ViewText("contacts.this_contact") : std::string(selected_.title.c_str());
   if (!SetContactTrust(selected_.id.c_str(), trust)) {
     return;
   }
@@ -2682,11 +2686,11 @@ void ContactsController::OnSetTrust(const std::string& trust) {
   SyncLists(); // New chat's list marks (or unmarks) the person at once; an unblocked one is gone from the blocked list
   DirtyAll();
   if (trust == "blocked") {
-    ShowToast(Tr("contacts.toast.blocked", {{"name", name}}));
+    ShowToast(ViewText("contacts.toast.blocked", {{"name", name}}));
   } else if (was_blocked) {
-    ShowToast(Tr("contacts.toast.unblocked", {{"name", name}}));
+    ShowToast(ViewText("contacts.toast.unblocked", {{"name", name}}));
   } else {
-    ShowToast(Tr("contacts.toast.trust_updated"));
+    ShowToast(ViewText("contacts.toast.trust_updated"));
   }
   if (contacts_ports_.notify_thread_changed) {
     contacts_ports_.notify_thread_changed(); // the Chats list marks (or unmarks) the person's chat
@@ -2702,20 +2706,20 @@ using RelayAsk = ContactRefreshResult::RelayAsk;
 std::string RefreshedParts(const ContactRefreshResult& result) {
   std::vector<std::string> parts;
   if (result.name_changed) {
-    parts.push_back(Tr("contacts.refresh.part.name"));
+    parts.push_back(ViewText("contacts.refresh.part.name"));
   }
   if (result.photo_changed) {
-    parts.push_back(Tr("contacts.refresh.part.photo"));
+    parts.push_back(ViewText("contacts.refresh.part.photo"));
   }
   if (result.keys_changed) {
-    parts.push_back(Tr("contacts.refresh.part.keys"));
+    parts.push_back(ViewText("contacts.refresh.part.keys"));
   }
   if (result.devices_changed) {
-    parts.push_back(Tr("contacts.refresh.part.devices"));
+    parts.push_back(ViewText("contacts.refresh.part.devices"));
   }
   std::string joined;
   for (const std::string& part : parts) {
-    joined += (joined.empty() ? "" : Tr("contacts.refresh.part_separator")) + part;
+    joined += (joined.empty() ? "" : ViewText("contacts.refresh.part_separator")) + part;
   }
   return joined;
 }
@@ -2726,13 +2730,13 @@ std::string RefreshUnreachableText(const ContactRefreshResult& result) {
     return ask.outcome == RelayAsk::Outcome::Unreachable;
   });
   if (relay_unreachable) {
-    return Tr("contacts.refresh.unreachable");
+    return ViewText("contacts.refresh.unreachable");
   }
   const bool devices_offline = result.devices == ContactRefreshResult::Devices::NotReached;
   if (!result.relays.empty()) { // every relay asked answered without the account
-    return Tr(devices_offline ? "contacts.refresh.offline_not_found" : "contacts.refresh.not_found");
+    return ViewText(devices_offline ? "contacts.refresh.offline_not_found" : "contacts.refresh.not_found");
   }
-  return Tr(devices_offline ? "contacts.refresh.devices_offline" : "contacts.refresh.nothing_to_ask");
+  return ViewText(devices_offline ? "contacts.refresh.devices_offline" : "contacts.refresh.nothing_to_ask");
 }
 
 } // namespace
@@ -2740,7 +2744,8 @@ std::string RefreshUnreachableText(const ContactRefreshResult& result) {
 ContactRefreshNotice DescribeContactRefresh(const ContactRefreshResult& result) {
   if (result.relay_keys_rejected) {
     return {.ok = false,
-            .text = Tr(result.Changed() ? "contacts.refresh.keys_rejected_updated" : "contacts.refresh.keys_rejected")};
+            .text = ViewText(result.Changed() ? "contacts.refresh.keys_rejected_updated"
+                                              : "contacts.refresh.keys_rejected")};
   }
   if (result.NothingAnswered()) {
     return {.ok = false, .text = RefreshUnreachableText(result)};
@@ -2748,18 +2753,18 @@ ContactRefreshNotice DescribeContactRefresh(const ContactRefreshResult& result) 
   if (result.Changed()) {
     const std::string parts = RefreshedParts(result);
     return {.ok = true,
-            .text = parts.empty() ? Tr("contacts.refresh.updated_plain")
-                                  : Tr("contacts.refresh.updated", {{"what", parts}})};
+            .text = parts.empty() ? ViewText("contacts.refresh.updated_plain")
+                                  : ViewText("contacts.refresh.updated", {{"what", parts}})};
   }
-  return {.ok = true, .text = Tr("contacts.refresh.up_to_date")};
+  return {.ok = true, .text = ViewText("contacts.refresh.up_to_date")};
 }
 
 ContactRelayLine DescribeContactRelay(const ContactRelayView& view) {
   switch (view.list) {
     case ContactRelayView::List::NotKnown:
-      return {.relay = Tr("contacts.relay.not_known")};
+      return {.relay = ViewText("contacts.relay.not_known")};
     case ContactRelayView::List::NoneListed:
-      return {.relay = Tr("contacts.relay.none_listed")};
+      return {.relay = ViewText("contacts.relay.none_listed")};
     case ContactRelayView::List::Listed:
       break;
   }
@@ -2770,19 +2775,19 @@ ContactRelayLine DescribeContactRelay(const ContactRelayView& view) {
   }
   switch (view.reach) {
     case ContactRelayView::Reach::NotKnown:
-      line.reach = Tr("contacts.relay.reach.not_known");
+      line.reach = ViewText("contacts.relay.reach.not_known");
       break;
     case ContactRelayView::Reach::Reachable:
-      line.reach = Tr("contacts.relay.reach.reachable");
+      line.reach = ViewText("contacts.relay.reach.reachable");
       break;
     case ContactRelayView::Reach::NotRegistered:
-      line.reach = Tr("contacts.relay.reach.not_registered");
+      line.reach = ViewText("contacts.relay.reach.not_registered");
       break;
     case ContactRelayView::Reach::Unreachable:
-      line.reach = Tr("contacts.relay.reach.unreachable");
+      line.reach = ViewText("contacts.relay.reach.unreachable");
       break;
     case ContactRelayView::Reach::IdentityMismatch:
-      line.reach = Tr("contacts.relay.reach.identity_mismatch");
+      line.reach = ViewText("contacts.relay.reach.identity_mismatch");
       break;
   }
   return line;
@@ -2854,7 +2859,7 @@ std::vector<ContactsController::GroupListRow> GroupListRowsByName(std::vector<Gr
     ContactsController::GroupListRow row;
     row.thread_id = entry.thread_id.c_str();
     row.title = entry.title.c_str();
-    row.members = Tr("group_info.members", {{"count", std::to_string(entry.member_count)}}).c_str();
+    row.members = ViewText("group_info.members", {{"count", std::to_string(entry.member_count)}}).c_str();
     const AvatarGlyph glyph = MakeAvatarGlyph(entry.title, entry.stable_id);
     row.avatar_letter = glyph.letter;
     row.avatar_tone = glyph.tone;
@@ -2949,7 +2954,7 @@ void ContactsController::OnUnblockListed(const std::string& contact_id) {
   // The row goes in place and the bottom pill says who was unblocked.
   SyncBlocked();
   DirtyBlocked();
-  ShowToast(Tr("contacts.blocked.unblocked", {{"name", name}}));
+  ShowToast(ViewText("contacts.blocked.unblocked", {{"name", name}}));
   SyncLists();
   DirtyAll();
   if (contacts_ports_.notify_thread_changed) {
@@ -3025,22 +3030,22 @@ void ContactsController::OnRemoveContact() {
 
   const std::string contact_id = selected_.id.c_str();
   const std::string display_name =
-      selected_.display_name.empty() ? Tr("contacts.this_contact") : selected_.display_name.c_str();
-  const std::string message = Tr("contacts.remove_confirm_body", {{"name", display_name}});
+      selected_.display_name.empty() ? ViewText("contacts.this_contact") : selected_.display_name.c_str();
+  const std::string message = ViewText("contacts.remove_confirm_body", {{"name", display_name}});
 
   ShowConfirm(
-      Tr("contacts.remove"), message,
+      ViewText("contacts.remove"), message,
       [this, contact_id](const bool ok) {
         if (!ok) {
           return;
         }
         auto removed = contacts_ports_.remove_contact(contact_id);
         if (!removed) {
-          UserFeedback::Fail(Tr("contacts.err.remove"));
+          UserFeedback::Fail(ViewText("contacts.err.remove"));
           return;
         }
         if (!*removed) {
-          ShowToast(Tr("contacts.err.not_found"));
+          ShowToast(ViewText("contacts.err.not_found"));
           return;
         }
         // Another contact's page that is showing (a swiped row was removed) stays; the removed one's page goes.
@@ -3051,7 +3056,7 @@ void ContactsController::OnRemoveContact() {
         }
         SyncLists(); // the person is gone from New chat's list at once
         DirtyAll();
-        ShowToast(Tr("contacts.toast.removed"));
+        ShowToast(ViewText("contacts.toast.removed"));
         if (contacts_ports_.notify_thread_changed) {
           contacts_ports_.notify_thread_changed();
         }
@@ -3175,7 +3180,7 @@ void ContactsController::LoadMyAccount() {
   my_has_account_ = view.ready && !view.account_id.empty();
   my_nickname_ = view.nickname;
   my_locator_ = view.contact_locator;
-  const std::string name = view.nickname.empty() ? Tr("people_picker.unnamed") : view.nickname;
+  const std::string name = view.nickname.empty() ? ViewText("people_picker.unnamed") : view.nickname;
   my_name_ = name.c_str();
   my_account_id_ = view.account_id.c_str();
   // Shown without the internal "account:" kind prefix; copy and share keep the full id.
@@ -3246,10 +3251,10 @@ void ContactsController::OnAddSearched(const std::string& /*query*/, const uint6
   add_searching_ = false;
   if (!hits) {
     if (ClassifyPeopleLookupError(hits.error()) == PeopleLookupFailure::DirectoryUnreachable) {
-      UserFeedback::Fail(Tr("contacts.err.directory_unreachable"));
+      UserFeedback::Fail(ViewText("contacts.err.directory_unreachable"));
     } else {
       log().warning << "People lookup failed: " << LookupFailureForLog(hits.error());
-      UserFeedback::Fail(Tr("contacts.err.add"));
+      UserFeedback::Fail(ViewText("contacts.err.add"));
     }
     DirtyAddContact();
     return;
@@ -3259,7 +3264,7 @@ void ContactsController::OnAddSearched(const std::string& /*query*/, const uint6
     const mesh::DirectoryHit& hit = (*hits)[i];
     const std::string name = !hit.display_name.empty()
                                  ? hit.display_name
-                                 : (!hit.nickname.empty() ? hit.nickname : Tr("people.result.unknown_person"));
+                                 : (!hit.nickname.empty() ? hit.nickname : ViewText("people.result.unknown_person"));
     const std::string id = PrimaryAccountIdFromHit(hit).value_or("");
     AddHitRow row;
     row.index = std::to_string(add_hits_.size()).c_str();
@@ -3297,7 +3302,7 @@ void ContactsController::OnAddAction(const std::string& action) {
     OnScanQr();
   } else if (action == "qr") {
     if (!my_has_account_ || my_locator_.empty()) {
-      ShowToast(Tr("settings.profile.no_peer_id"));
+      ShowToast(ViewText("settings.profile.no_peer_id"));
       return;
     }
     CloseAddContactPage();
@@ -3321,7 +3326,7 @@ void ContactsController::OnAddCopyId() {
   if (ui::SystemInterface* system = ui::GetSystemInterface()) {
     system->SetClipboardText(my_account_id_.c_str());
   }
-  ShowToast(Tr("contacts.add_sheet.id_copied"));
+  ShowToast(ViewText("contacts.add_sheet.id_copied"));
 }
 
 void ContactsController::OnAddShare(const ShareAnchor anchor) {
@@ -3330,7 +3335,7 @@ void ContactsController::OnAddShare(const ShareAnchor anchor) {
   }
   // Same invite as Me > Profile > Share: name, account id and the locator a friend pastes into Add contact.
   if (!my_has_account_) {
-    ShowToast(Tr("settings.profile.no_peer_id"));
+    ShowToast(ViewText("settings.profile.no_peer_id"));
     return;
   }
   ShareInviteOrCopy(
@@ -3350,7 +3355,7 @@ void ContactsController::OpenMyQr() {
   }
   LoadMyAccount(); // the scanner may open from outside the Add contact sheet, which loads it otherwise
   if (!my_has_account_ || my_locator_.empty()) {
-    ShowToast(Tr("settings.profile.no_peer_id"));
+    ShowToast(ViewText("settings.profile.no_peer_id"));
     return;
   }
   OpenMyQrPage();
@@ -3358,7 +3363,7 @@ void ContactsController::OpenMyQr() {
 
 // My QR code: the invite locator as a QR in its own sheet.
 void ContactsController::OpenMyQrPage() {
-  OpenQrPage(QrOwner::Mine, my_name_.c_str(), my_locator_, Tr("contacts.my_qr_hint"));
+  OpenQrPage(QrOwner::Mine, my_name_.c_str(), my_locator_, ViewText("contacts.my_qr_hint"));
 }
 
 void ContactsController::OpenQrPage(const QrOwner owner, const std::string& name, const std::string& locator,
@@ -3378,8 +3383,8 @@ void ContactsController::OpenQrPage(const QrOwner owner, const std::string& name
   qr_can_share_ = static_cast<bool>(account_ports_.share_image);
   qr_can_share_file_ = PlatformCanShareFile() && !locator.empty();
   const ImageSaveKind kind = account_ports_.save_image ? account_ports_.save_image_kind : ImageSaveKind::None;
-  qr_save_label_ = kind == ImageSaveKind::Photos ? Tr("contacts.qr.save_photos").c_str()
-                   : kind == ImageSaveKind::File ? Tr("contacts.qr.save_file").c_str()
+  qr_save_label_ = kind == ImageSaveKind::Photos ? ViewText("contacts.qr.save_photos").c_str()
+                   : kind == ImageSaveKind::File ? ViewText("contacts.qr.save_file").c_str()
                                                  : "";
   auto& host = DataModelHost::Instance();
   for (const char* var :
@@ -3427,11 +3432,11 @@ void ContactsController::OnShareQrImage(const ShareAnchor anchor) {
   auto png = QrPngBytes(qr_locator_);
   if (!png) {
     log().warning << "share QR image: " << png.error().message;
-    ShowToast(Tr("contacts.qr.share_failed"));
+    ShowToast(ViewText("contacts.qr.share_failed"));
     return;
   }
   if (!account_ports_.share_image(*png, anchor)) {
-    ShowToast(Tr("contacts.qr.share_failed"));
+    ShowToast(ViewText("contacts.qr.share_failed"));
   }
 }
 
@@ -3446,7 +3451,7 @@ void ContactsController::OnShareCardFile(const ShareAnchor anchor) {
     auto locator = FindContactLocator(qr_locator_);
     auto made = locator ? ContactCardFile(*locator) : Roe<std::string>(locator.error());
     if (!made) {
-      ShowToast(Tr("contacts.qr.share_failed"));
+      ShowToast(ViewText("contacts.qr.share_failed"));
       return;
     }
     file = *made;
@@ -3463,11 +3468,11 @@ void ContactsController::OnShareCardFile(const ShareAnchor anchor) {
   const std::string file_name = CardFileNameFor(qr_name_.c_str());
   const std::filesystem::path path = dir / std::filesystem::path(std::u8string(file_name.begin(), file_name.end()));
   if (fs_error || !(std::ofstream(path, std::ios::binary) << file)) {
-    ShowToast(Tr("contacts.qr.share_failed"));
+    ShowToast(ViewText("contacts.qr.share_failed"));
     return;
   }
   if (!PlatformShareFile(Backend::GetWindow(), path.string(), "application/json", anchor)) {
-    ShowToast(Tr("contacts.qr.share_failed"));
+    ShowToast(ViewText("contacts.qr.share_failed"));
   }
 }
 
@@ -3478,7 +3483,7 @@ void ContactsController::OnSaveQrImage() {
   auto png = QrPngBytes(qr_locator_);
   if (!png) {
     log().warning << "save QR image: " << png.error().message;
-    ShowToast(Tr("contacts.qr.save_failed"));
+    ShowToast(ViewText("contacts.qr.save_failed"));
     return;
   }
   // The answer may come on any thread; the pill belongs on the UI thread.
@@ -3490,14 +3495,14 @@ void ContactsController::OnSaveQrImage() {
 void ContactsController::OnQrImageSaved(const ImageSaveResult result) {
   switch (result) {
     case ImageSaveResult::Saved:
-      ShowToast(Tr(account_ports_.save_image_kind == ImageSaveKind::Photos ? "contacts.qr.saved_photos"
-                                                                           : "contacts.qr.saved_file"));
+      ShowToast(ViewText(account_ports_.save_image_kind == ImageSaveKind::Photos ? "contacts.qr.saved_photos"
+                                                                                 : "contacts.qr.saved_file"));
       break;
     case ImageSaveResult::Denied:
-      ShowToast(Tr("contacts.qr.save_denied"), ToastDuration::Long);
+      ShowToast(ViewText("contacts.qr.save_denied"), ToastDuration::Long);
       break;
     case ImageSaveResult::Failed:
-      ShowToast(Tr("contacts.qr.save_failed"));
+      ShowToast(ViewText("contacts.qr.save_failed"));
       break;
     case ImageSaveResult::Cancelled:
       break;
@@ -3507,12 +3512,12 @@ void ContactsController::OnQrImageSaved(const ImageSaveResult result) {
 // A friend's QR code in the same sheet: his Account ID and his own nickname (never the remark), so a scan adds him.
 void ContactsController::OpenSelectedFriendQr() {
   if (selected_.id.empty() || !selected_.can_share_qr) {
-    ShowToast(Tr("contacts.share.no_account"));
+    ShowToast(ViewText("contacts.share.no_account"));
     return;
   }
   const std::string name =
       selected_.nickname.empty() ? std::string(selected_.short_id.c_str()) : std::string(selected_.nickname.c_str());
-  OpenQrPage(QrOwner::Friend, name, selected_.share_locator, Tr("contacts.friend_qr_hint"));
+  OpenQrPage(QrOwner::Friend, name, selected_.share_locator, ViewText("contacts.friend_qr_hint"));
 }
 
 std::string ContactsController::FriendShareText() const {
@@ -3521,7 +3526,7 @@ std::string ContactsController::FriendShareText() const {
 
 void ContactsController::OnShareFriendAccount() {
   if (!selected_.can_share_account) {
-    ShowToast(Tr("contacts.share.no_account"));
+    ShowToast(ViewText("contacts.share.no_account"));
     return;
   }
   ShareInviteOrCopy(
@@ -3542,19 +3547,19 @@ std::vector<ContextMenuAction> ContactsController::ShareFriendActions(const ui::
   }
   if (selected_.can_share_account) {
     actions.push_back({.id = "share_friend_account",
-                       .label = Tr("contacts.share_others.account"),
+                       .label = ViewText("contacts.share_others.account"),
                        .run = []() { ContactsController::Instance().OnShareFriendAccount(); },
-                       .detail = Tr("contacts.share_others.account_detail")});
+                       .detail = ViewText("contacts.share_others.account_detail")});
   }
   actions.push_back({.id = "share_friend_card",
-                     .label = Tr("contacts.share_others.card"),
+                     .label = ViewText("contacts.share_others.card"),
                      .run = [position]() { ContactsController::Instance().OnShareContact(position); },
-                     .detail = Tr("contacts.share_others.card_detail")});
+                     .detail = ViewText("contacts.share_others.card_detail")});
   if (selected_.can_share_qr) {
     actions.push_back({.id = "share_friend_qr",
-                       .label = Tr("contacts.share_others.qr"),
+                       .label = ViewText("contacts.share_others.qr"),
                        .run = []() { ContactsController::Instance().OpenSelectedFriendQr(); },
-                       .detail = Tr("contacts.share_others.qr_detail")});
+                       .detail = ViewText("contacts.share_others.qr_detail")});
   }
   return actions;
 }
@@ -3564,7 +3569,7 @@ void ContactsController::OnShareFriend(const ui::Vector2i position) {
   if (actions.empty()) {
     return;
   }
-  ContextMenuHost::Instance().ShowActions(position, std::move(actions), {}, Tr("contacts.share_others.title"));
+  ContextMenuHost::Instance().ShowActions(position, std::move(actions), {}, ViewText("contacts.share_others.title"));
 }
 
 void ContactsController::OnMyQrDismissed() {

@@ -1,7 +1,7 @@
 #include "gui/UserFeedback.h"
+#include "view/ViewSystem.h"
 
 #include "core/error/AppError.h"
-#include "i18n/LocalizationService.h"
 #include "view/shell/ShellFeedback.h"
 #include "common/PbrCompat.h"
 
@@ -23,7 +23,7 @@ std::string UserFeedback::UserMessage(const Error& err, const bool device_offlin
       err.code != static_cast<int32_t>(Err::Network::HttpRejected) &&
       err.code != static_cast<int32_t>(Err::Network::RecipientNotRegistered) &&
       err.code != static_cast<int32_t>(Err::Network::PaymentRequired)) {
-    return Tr("errors.network.offline");
+    return ViewText("errors.network.offline");
   }
   return UserMessage(err);
 }
@@ -31,7 +31,7 @@ std::string UserFeedback::UserMessage(const Error& err, const bool device_offlin
 std::string UserFeedback::AttachmentFailureMessage(const Error& err, const bool device_offline,
                                                    const bool offline_stop) {
   if (offline_stop) {
-    return Tr("errors.network.offline");
+    return ViewText("errors.network.offline");
   }
   return UserMessage(err, device_offline);
 }

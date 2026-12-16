@@ -1,8 +1,8 @@
 #include "delivery/types/MessagingLimits.h"
+#include "view/ViewSystem.h"
 #include "gui/UiPerfTestController.h"
 
 #include "common/PbrCompat.h"
-#include "i18n/LocalizationService.h"
 #include "platform/AssetIO.h"
 #include "platform/IAssetLocator.h"
 #include "platform/MobileWindowSizing.h"
@@ -104,7 +104,7 @@ void UiPerfTestController::Open() {
   const auto now = std::chrono::steady_clock::now();
   window_start_ = now;
   last_overlay_ = now;
-  stats_live_ = Tr("dev.perf.waiting").c_str();
+  stats_live_ = ViewText("dev.perf.waiting").c_str();
   stats_last_ = "";
   open_ = true;
   DataModelHost::Instance().DirtyAll("ui_perf");

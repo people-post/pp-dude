@@ -1,6 +1,6 @@
 #include "gui/ChatStoreRecovery.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "gui/UserFeedback.h"
 
 #include <utility>
@@ -25,7 +25,7 @@ std::optional<ChatStoreRecoveryPrompt> ChatStoreRecoveryFor(const std::optional<
 void ShowChatStoreRecovery(const ChatStoreRecoveryPrompt& prompt, std::function<void()> reset_chats,
                            std::function<void()> on_declined) {
   UserFeedback::Confirm(
-      Tr(prompt.title_key), Tr(prompt.message_key),
+      ViewText(prompt.title_key), ViewText(prompt.message_key),
       [reset_chats = std::move(reset_chats), on_declined = std::move(on_declined)](const bool reset) mutable {
         if (!reset) {
           if (on_declined) {
@@ -34,7 +34,8 @@ void ShowChatStoreRecovery(const ChatStoreRecoveryPrompt& prompt, std::function<
           return;
         }
         UserFeedback::ConfirmDestructive(
-            Tr("settings.storage.reset_chats_confirm_title"), Tr("settings.storage.reset_chats_confirm_message"),
+            ViewText("settings.storage.reset_chats_confirm_title"),
+            ViewText("settings.storage.reset_chats_confirm_message"),
             [reset_chats = std::move(reset_chats), on_declined = std::move(on_declined)](const bool confirmed) {
               if (confirmed) {
                 if (reset_chats) {
@@ -44,9 +45,9 @@ void ShowChatStoreRecovery(const ChatStoreRecoveryPrompt& prompt, std::function<
                 on_declined();
               }
             },
-            Tr("settings.storage.reset_chats_confirm_ok"));
+            ViewText("settings.storage.reset_chats_confirm_ok"));
       },
-      Tr(prompt.action_key));
+      ViewText(prompt.action_key));
 }
 
 } // namespace pbr

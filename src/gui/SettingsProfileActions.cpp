@@ -1,7 +1,7 @@
 #include "gui/SettingsProfileActions.h"
+#include "view/ViewSystem.h"
 
 #include "core/error/AppError.h"
-#include "i18n/LocalizationService.h"
 #include "platform/CameraCapture.h"
 #include "platform/NativeFileDialog.h"
 #include "core/product/Platform.h"
@@ -137,7 +137,7 @@ Error ReconnectFailure(Error error) {
     return error; // the PIN and the rest keep their own words
   }
   const bool refused = IsRegistrationRefused(error);
-  return std::move(error).WithUser(refused ? Tr("chat.reconnect.refused") : Tr("chat.reconnect.offline"));
+  return std::move(error).WithUser(refused ? ViewText("chat.reconnect.refused") : ViewText("chat.reconnect.offline"));
 }
 
 } // namespace
@@ -186,7 +186,7 @@ void SettingsProfileActions::Register(const bool quiet_success, std::function<vo
   if (quiet_success) {
     // The chats list has no "updating" line of its own: this short note is all it shows (the page's button, when the
     // page is open, shows "Updating…").
-    UserFeedback::Note(Tr("chat.reconnect.please_wait"));
+    UserFeedback::Note(ViewText("chat.reconnect.please_wait"));
   }
   Unlocked(
       "PIN required to register",
@@ -264,7 +264,8 @@ void SettingsProfileActions::OnRegistered(const Roe<void>& registered, const boo
   }
   host_.Resync();
   if (!quiet_success) {
-    const std::string message = renewing ? Tr("settings.registration.renewed") : Tr("settings.registration.done");
+    const std::string message =
+        renewing ? ViewText("settings.registration.renewed") : ViewText("settings.registration.done");
     host_.ShowStatus(""); // the white pill below is the result; no line left on the page
     UserFeedback::Ok(message);
   } // quiet: "Reconnected" is said when a poll gets through (ChatController)
@@ -302,7 +303,7 @@ void SettingsProfileActions::RotateBriefLlmKey() {
     }
     host_.Resync();
     host_.ShowStatus(""); // the white pill below is the result; no line left on the page
-    UserFeedback::Ok(Tr("settings.llm.brief_key_rotated"));
+    UserFeedback::Ok(ViewText("settings.llm.brief_key_rotated"));
   });
 }
 
@@ -314,13 +315,13 @@ void SettingsProfileActions::CopyId() {
   // The account ID: what the row shows, what Share sends and what a friend types into Add contact.
   const std::string& account_id = host_.UiState().profile_account_id;
   if (account_id.empty()) {
-    UserFeedback::Fail(Tr("settings.profile.no_peer_id"));
+    UserFeedback::Fail(ViewText("settings.profile.no_peer_id"));
     return;
   }
   if (ui::SystemInterface* system = ui::GetSystemInterface()) {
     system->SetClipboardText(account_id.c_str());
   }
-  UserFeedback::Ok(Tr("settings.profile.peer_id_copied"));
+  UserFeedback::Ok(ViewText("settings.profile.peer_id_copied"));
 }
 
 void SettingsProfileActions::TapAvatar(ui::Event& ev) {
@@ -362,24 +363,24 @@ void SettingsProfileActions::PickIcon(ui::Event& ev) {
     switch (action) {
       case ProfileIconSourceAction::Camera:
         item.id = "profile_photo_camera";
-        item.label = Tr("chat.attach.capture_photo");
+        item.label = ViewText("chat.attach.capture_photo");
         item.icon = "../icons/v2/camera.svg";
         break;
       case ProfileIconSourceAction::Library:
         item.id = "profile_photo_library";
-        item.label = Tr("settings.profile.photo_from_library");
+        item.label = ViewText("settings.profile.photo_from_library");
         item.icon = "../icons/v2/photo.svg";
         break;
       case ProfileIconSourceAction::Remove:
         item.id = "profile_photo_remove";
-        item.label = Tr("settings.profile.remove_photo");
+        item.label = ViewText("settings.profile.remove_photo");
         item.icon = "../icons/v2/trash.svg";
         item.danger = true;
         break;
     }
     actions.push_back(std::move(item));
   }
-  ContextMenuAction cancel{"profile_photo_cancel", Tr("common.cancel"), nullptr, []() {}};
+  ContextMenuAction cancel{"profile_photo_cancel", ViewText("common.cancel"), nullptr, []() {}};
   cancel.cancel = true;
   actions.push_back(std::move(cancel));
   ContextMenuHost::Instance().ShowActions(MenuPositionBelowEvent(ev), std::move(actions));
@@ -395,7 +396,7 @@ void SettingsProfileActions::RunIconSource(const ProfileIconSourceAction action)
                               IconChosen(std::move(paths.front()));
                             } else if (outcome == CameraCaptureOutcome::Unavailable ||
                                        outcome == CameraCaptureOutcome::Unprocessable) {
-                              UserFeedback::Fail(Tr("chat.attach.camera_unavailable"));
+                              UserFeedback::Fail(ViewText("chat.attach.camera_unavailable"));
                             }
                           });
                         });
@@ -407,7 +408,7 @@ void SettingsProfileActions::RunIconSource(const ProfileIconSourceAction action)
         AppRuntime::PostUI([this, paths = std::move(paths)]() {
           if (paths.empty()) {
             if (const char* err = SDL_GetError(); err != nullptr && err[0] != '\0') {
-              host_.ReportFailure(Error(err).WithUser(Tr("settings.profile.picker_failed")));
+              host_.ReportFailure(Error(err).WithUser(ViewText("settings.profile.picker_failed")));
               SDL_ClearError();
             }
             return;
@@ -419,13 +420,13 @@ void SettingsProfileActions::RunIconSource(const ProfileIconSourceAction action)
     case ProfileIconSourceAction::Remove:
       // Next to the change-photo rows a tap lands here too easily, so ask once.
       UserFeedback::ConfirmDestructive(
-          Tr("settings.profile.photo_remove_confirm"), "",
+          ViewText("settings.profile.photo_remove_confirm"), "",
           [this](const bool confirmed) {
             if (confirmed && !host_.UiState().profile_icon_uploading) {
               ClearIcon();
             }
           },
-          Tr("common.remove"));
+          ViewText("common.remove"));
       break;
   }
 }
@@ -489,7 +490,7 @@ void SettingsProfileActions::UploadIcon(std::shared_ptr<PickedFileLease> file, s
         } else {
           file->Release();
         }
-        AfterIconChange(result, Tr("settings.profile.photo_updated"));
+        AfterIconChange(result, ViewText("settings.profile.photo_updated"));
       },
       [this](const Error& quota_error) { return commands_.plan_relay_quota_recovery(quota_error); },
       [this](const std::string& blob_id) { return commands_.delete_relay_file(blob_id); });
@@ -514,8 +515,9 @@ void SettingsProfileActions::ClearIcon() {
     host_.PushToView(/*include_profile_nickname=*/false);
     AppRuntime::PostWorkerNormal([this]() {
       Roe<void> result = commands_.clear_profile_icon();
-      AppRuntime::PostUI(
-          [this, result = std::move(result)]() { AfterIconChange(result, Tr("settings.profile.photo_removed")); });
+      AppRuntime::PostUI([this, result = std::move(result)]() {
+        AfterIconChange(result, ViewText("settings.profile.photo_removed"));
+      });
     });
   });
 }
@@ -540,7 +542,7 @@ void SettingsProfileActions::Share(const ShareAnchor anchor) {
   host_.PullFromView();
   const SettingsUiState& state = host_.UiState();
   if (state.profile_account_id.empty()) {
-    UserFeedback::Fail(Tr("settings.profile.no_peer_id"));
+    UserFeedback::Fail(ViewText("settings.profile.no_peer_id"));
     return;
   }
   ShareInviteOrCopy(

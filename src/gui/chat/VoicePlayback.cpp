@@ -1,6 +1,6 @@
 #include "gui/chat/VoicePlayback.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
 #include "gui/chat/VoiceBubble.h"
@@ -131,7 +131,7 @@ void VoicePlayback::ToggleImpl(const std::string& message_id, const bool file) {
     if (file) {
       Log().info << "sound attachment tap: route=in-app player, not played: a call is live";
     }
-    Say(Tr("chat.voice.play_in_call")); // not during a call
+    Say(ViewText("chat.voice.play_in_call")); // not during a call
     return;
   }
   if (!ports_.resolve) {
@@ -157,7 +157,7 @@ void VoicePlayback::ToggleImpl(const std::string& message_id, const bool file) {
       if (file) {
         Log().warning << "sound attachment: no file to play (the stored copy could not be opened)";
       }
-      Say(Tr(file ? "chat.attachment.audio_cannot_play" : "chat.voice.cannot_play"));
+      Say(ViewText(file ? "chat.attachment.audio_cannot_play" : "chat.voice.cannot_play"));
       return;
     }
     Start(message_id, *path, file);
@@ -291,13 +291,13 @@ void VoicePlayback::OnEnded(const std::string& message_id, const uint64_t serial
   if (!by_user) {
     switch (end) {
       case VoicePlayEnd::Unplayable:
-        Say(Tr(was_file ? "chat.attachment.audio_cannot_play" : "chat.voice.cannot_play"));
+        Say(ViewText(was_file ? "chat.attachment.audio_cannot_play" : "chat.voice.cannot_play"));
         break;
       case VoicePlayEnd::Busy:
-        Say(Tr("chat.voice.play_in_call"));
+        Say(ViewText("chat.voice.play_in_call"));
         break;
       case VoicePlayEnd::NoDevice:
-        Say(Tr("chat.voice.no_speaker"));
+        Say(ViewText("chat.voice.no_speaker"));
         break;
       case VoicePlayEnd::Finished:
       case VoicePlayEnd::Stopped:

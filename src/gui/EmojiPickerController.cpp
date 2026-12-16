@@ -1,6 +1,6 @@
 #include "gui/EmojiPickerController.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "present/RecentEmojis.h"
@@ -112,7 +112,7 @@ void EmojiPickerController::OpenInsert(std::function<void(std::string emoji, boo
   react_message_id_.clear();
   on_insert_pick_ = std::move(on_pick);
   on_react_pick_ = nullptr;
-  title_ = Tr("chat.emoji_sheet").c_str();
+  title_ = ViewText("chat.emoji_sheet").c_str();
   active_category_.clear();
   RebuildModel();
   DirtyAll();
@@ -138,7 +138,7 @@ void EmojiPickerController::OpenReact(std::string message_id, std::function<void
   react_message_id_ = std::move(message_id);
   on_react_pick_ = std::move(on_pick);
   on_insert_pick_ = nullptr;
-  title_ = Tr("chat.react").c_str();
+  title_ = ViewText("chat.react").c_str();
   active_category_.clear();
   RebuildModel();
   DirtyAll();
@@ -327,7 +327,7 @@ void EmojiPickerController::RebuildModel() {
     Section section;
     section.id = cat.id.c_str();
     section.element_id = ("emoji-section-" + cat.id).c_str();
-    section.label = Tr("emoji.category." + cat.id).c_str();
+    section.label = ViewText("emoji.category." + cat.id).c_str();
     sections_.push_back(std::move(section));
   }
 

@@ -1,6 +1,5 @@
 #include "gui/chat/SendFailureFix.h"
-
-#include "i18n/LocalizationService.h"
+#include "view/ViewSystem.h"
 
 #include <algorithm>
 
@@ -28,12 +27,13 @@ RefreshOutcome ClassifyRefresh(const ContactRefreshResult& result) {
 }
 
 SendFixDialog UpdateTheirCardDialog(const bool resendable) {
-  return {Tr("chat.send.fix.title"), Tr("chat.send.fix.body"),
-          Tr(resendable ? "chat.send.fix.update_and_resend" : "chat.send.fix.update_their_card")};
+  return {ViewText("chat.send.fix.title"), ViewText("chat.send.fix.body"),
+          ViewText(resendable ? "chat.send.fix.update_and_resend" : "chat.send.fix.update_their_card")};
 }
 
 SendFixDialog UpdateMyCardDialog() {
-  return {Tr("chat.reconnect.alert_title"), Tr("chat.reconnect.alert_body"), Tr("chat.reconnect.alert_ok")};
+  return {ViewText("chat.reconnect.alert_title"), ViewText("chat.reconnect.alert_body"),
+          ViewText("chat.reconnect.alert_ok")};
 }
 
 void SendFailureFix::UpdateTheirCard(const std::string& thread_id, const std::string& message_id,
@@ -42,7 +42,7 @@ void SendFailureFix::UpdateTheirCard(const std::string& thread_id, const std::st
     return;
   }
   if (ports_.progress) {
-    ports_.progress(Tr("chat.send.fix.updating"));
+    ports_.progress(ViewText("chat.send.fix.updating"));
   }
   const uint64_t session = session_;
   const bool started = ports_.refresh_contact(
@@ -59,19 +59,19 @@ void SendFailureFix::UpdateTheirCard(const std::string& thread_id, const std::st
               }
               return;
             }
-            text = Tr("chat.send.fix.updated_send_again");
+            text = ViewText("chat.send.fix.updated_send_again");
             break;
           case RefreshOutcome::NotFound:
-            text = Tr("chat.send.fix.not_found");
+            text = ViewText("chat.send.fix.not_found");
             break;
           case RefreshOutcome::Unreachable:
-            text = Tr("contacts.refresh.unreachable");
+            text = ViewText("contacts.refresh.unreachable");
             break;
           case RefreshOutcome::NothingToAsk:
-            text = Tr("contacts.refresh.nothing_to_ask");
+            text = ViewText("contacts.refresh.nothing_to_ask");
             break;
           case RefreshOutcome::KeysRejected:
-            text = Tr("contacts.refresh.keys_rejected");
+            text = ViewText("contacts.refresh.keys_rejected");
             break;
         }
         if (ports_.say) {
@@ -80,7 +80,7 @@ void SendFailureFix::UpdateTheirCard(const std::string& thread_id, const std::st
       });
   if (!started && ports_.say) {
     // One refresh of this contact already runs (or the hub is not running): nothing is pending, a later tap starts anew.
-    ports_.say(Tr("chat.send.fix.refresh_busy"));
+    ports_.say(ViewText("chat.send.fix.refresh_busy"));
   }
 }
 
@@ -144,7 +144,7 @@ void SendFailureFix::Release() {
     }
   }
   if (say_again && ports_.say) {
-    ports_.say(Tr("chat.send.fix.updated_send_again"));
+    ports_.say(ViewText("chat.send.fix.updated_send_again"));
   }
 }
 
@@ -162,7 +162,7 @@ bool SendFailureFix::ExpireIfLate() {
   const bool say_again = registered_;
   DropPending();
   if (say_again && ports_.say) {
-    ports_.say(Tr("chat.send.fix.updated_send_again"));
+    ports_.say(ViewText("chat.send.fix.updated_send_again"));
   }
   return true;
 }

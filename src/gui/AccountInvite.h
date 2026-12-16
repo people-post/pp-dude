@@ -1,8 +1,8 @@
 #pragma once
 
-#include "i18n/LocalizationService.h"
 #include "platform/PlatformShare.h"
 #include "gui/UserFeedback.h"
+#include "view/ViewSystem.h"
 
 #include <ui/dom/Element.h>
 #include <ui/dom/Event.h>
@@ -18,10 +18,10 @@ namespace pbr {
  */
 inline std::string AccountInviteText(const std::string& nickname, const std::string& account_id,
                                      const std::string& locator) {
-  std::string text =
-      Tr("settings.profile.invite_text", {{"name", nickname.empty() ? account_id : nickname}, {"id", account_id}});
+  std::string text = ViewText("settings.profile.invite_text",
+                              {{"name", nickname.empty() ? account_id : nickname}, {"id", account_id}});
   if (!locator.empty()) {
-    text += "\n" + Tr("settings.profile.invite_locator", {{"locator", locator}});
+    text += "\n" + ViewText("settings.profile.invite_locator", {{"locator", locator}});
   }
   return text;
 }
@@ -32,10 +32,10 @@ inline std::string AccountInviteText(const std::string& nickname, const std::str
  */
 inline std::string FriendInviteText(const std::string& nickname, const std::string& account_id,
                                     const std::string& locator) {
-  std::string text =
-      Tr("contacts.share.friend_invite_text", {{"name", nickname.empty() ? account_id : nickname}, {"id", account_id}});
+  std::string text = ViewText("contacts.share.friend_invite_text",
+                              {{"name", nickname.empty() ? account_id : nickname}, {"id", account_id}});
   if (!locator.empty()) {
-    text += "\n" + Tr("settings.profile.invite_locator", {{"locator", locator}});
+    text += "\n" + ViewText("settings.profile.invite_locator", {{"locator", locator}});
   }
   return text;
 }
@@ -65,7 +65,7 @@ inline void ShareInviteOrCopy(const std::string& invite,
     return;
   }
   copy(invite);
-  UserFeedback::Ok(Tr("settings.profile.invite_copied"));
+  UserFeedback::Ok(ViewText("settings.profile.invite_copied"));
 }
 
 } // namespace pbr

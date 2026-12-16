@@ -637,7 +637,7 @@ TEST(PendingPictureSourcePinTest, PickResultsCarryTheirSerialAndEveryEndClosesTh
   EXPECT_NE(Body(source, "void ChatController::ShowPictureSendChoice(").find("picks_.EndCurrent();"),
             std::string::npos);
   const std::string start = Body(source, "void ChatController::StartAttachmentUpload(");
-  EXPECT_NE(start.find("UserFeedback::Fail(Tr(\"chat.attach.previous_still_sending\"))"), std::string::npos);
+  EXPECT_NE(start.find("UserFeedback::Fail(ViewText(\"chat.attach.previous_still_sending\"))"), std::string::npos);
   EXPECT_NE(Body(source, "void ChatController::Update(").find("AbandonPick(); // locked"), std::string::npos);
 }
 
@@ -653,7 +653,7 @@ TEST(PendingPictureSourcePinTest, ACameraPictureGoesStraightOnWithoutTheSendChoi
   const std::string ask = ports.substr(at, ports.find("ports.send_video", at) - at);
   EXPECT_EQ(ask.find("ShowPictureSendChoice"), std::string::npos) << "no second prompt after the camera";
   EXPECT_NE(ask.find("thread_id != ActiveThreadId()"), std::string::npos) << "the chat changed meanwhile: not sent";
-  EXPECT_NE(ask.find("Tr(\"chat.attach.not_sent_left_chat\")"), std::string::npos);
+  EXPECT_NE(ask.find("ViewText(\"chat.attach.not_sent_left_chat\")"), std::string::npos);
   std::string squeezed;
   for (const char c : ask) {
     if (c != ' ' && c != '\n') {
@@ -761,12 +761,12 @@ TEST(AttachIntakeSourcePinTest, OnAComputerPlusOpensTheFileAndCardMenuAndNeverBu
   EXPECT_EQ(attach.find("pick_computer_photos"), std::string::npos);
   // Phones and tablets are untouched: the compact card, the wide (iPad) menu and the small menu still have Photos + File.
   const std::string mobile = attach.substr(computer);
-  EXPECT_NE(mobile.find("{\"home_attach_photo\", Tr(\"home.attach.photo\"), nullptr, pick_photo_or_video(),"),
+  EXPECT_NE(mobile.find("{\"home_attach_photo\", ViewText(\"home.attach.photo\"), nullptr, pick_photo_or_video(),"),
             std::string::npos);
-  EXPECT_NE(mobile.find("{\"home_attach_file\", Tr(\"chat.attach.file\"), nullptr, pick_file(),"), std::string::npos);
-  EXPECT_NE(mobile.find("{\"attach_photo\", Tr(\"chat.attach.photo\"), nullptr, pick_photo_or_video(),"),
+  EXPECT_NE(mobile.find("{\"home_attach_file\", ViewText(\"chat.attach.file\"), nullptr, pick_file(),"), std::string::npos);
+  EXPECT_NE(mobile.find("{\"attach_photo\", ViewText(\"chat.attach.photo\"), nullptr, pick_photo_or_video(),"),
             std::string::npos);
-  EXPECT_NE(mobile.find("{\"attach_file\", Tr(\"chat.attach.file\"), nullptr, pick_file(),"), std::string::npos);
+  EXPECT_NE(mobile.find("{\"attach_file\", ViewText(\"chat.attach.file\"), nullptr, pick_file(),"), std::string::npos);
   EXPECT_NE(attach.find("AgentTurnController::HomeAttachActions("), std::string::npos) << "the compact phone card";
   EXPECT_LT(attach.find("AgentTurnController::HomeAttachActions("), computer) << "kept before the computer branch";
   // Android is the one place left that asks "send smaller / original / cancel".
@@ -898,9 +898,9 @@ TEST(PendingPictureSourcePinTest, OfflineRetriesStayFailedFailFastAndSayNoConnec
   EXPECT_NE(start.find("offline_stop->load()"), std::string::npos);
   // Re-review item 4: a result dropped because its chat was left says so.
   EXPECT_NE(Body(source, "std::optional<std::string> ChatController::TakePickResult(")
-                .find("Tr(\"chat.attach.not_sent_left_chat\")"),
+                .find("ViewText(\"chat.attach.not_sent_left_chat\")"),
             std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::ShowPictureSendChoice(").find("Tr(\"chat.attach.not_sent_left_chat\")"),
+  EXPECT_NE(Body(source, "void ChatController::ShowPictureSendChoice(").find("ViewText(\"chat.attach.not_sent_left_chat\")"),
             std::string::npos);
 }
 

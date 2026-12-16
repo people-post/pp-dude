@@ -1,5 +1,6 @@
 #include <stdexcept>
 #include "gui/AccountGate.h"
+#include "view/ViewSystem.h"
 #include "gui/SettingsController.h"
 #include "gui/QrDisplay.h"
 
@@ -82,55 +83,55 @@ ui::String EventValue(ui::Event& ev) {
 std::string ReachabilityStatusLabel(SettingsReachabilityView::Status status) {
   switch (status) {
     case SettingsReachabilityView::Status::Checking:
-      return Tr("settings.network.reachability.checking");
+      return ViewText("settings.network.reachability.checking");
     case SettingsReachabilityView::Status::Reachable:
-      return Tr("settings.network.reachability.reachable");
+      return ViewText("settings.network.reachability.reachable");
     case SettingsReachabilityView::Status::OutboundOnly:
-      return Tr("settings.network.reachability.outbound_only");
+      return ViewText("settings.network.reachability.outbound_only");
     case SettingsReachabilityView::Status::Blocked:
-      return Tr("settings.network.reachability.blocked");
+      return ViewText("settings.network.reachability.blocked");
     case SettingsReachabilityView::Status::Unknown:
     default:
-      return Tr("settings.network.reachability.unknown");
+      return ViewText("settings.network.reachability.unknown");
   }
 }
 
 std::string ReachabilitySummary(const SettingsReachabilityView& view) {
   switch (view.status) {
     case SettingsReachabilityView::Status::Checking:
-      return Tr("settings.network.reachability.summary_checking");
+      return ViewText("settings.network.reachability.summary_checking");
     case SettingsReachabilityView::Status::Reachable:
       if (view.has_global_ipv6 && view.dial_back_ok) {
-        return Tr("settings.network.reachability.summary_reachable_ipv6");
+        return ViewText("settings.network.reachability.summary_reachable_ipv6");
       }
       if (view.upnp_mapped) {
-        return Tr("settings.network.reachability.summary_reachable_upnp");
+        return ViewText("settings.network.reachability.summary_reachable_upnp");
       }
-      return Tr("settings.network.reachability.summary_reachable");
+      return ViewText("settings.network.reachability.summary_reachable");
     case SettingsReachabilityView::Status::OutboundOnly:
-      return Tr("settings.network.reachability.summary_outbound_only");
+      return ViewText("settings.network.reachability.summary_outbound_only");
     case SettingsReachabilityView::Status::Blocked:
-      return Tr("settings.network.reachability.summary_blocked");
+      return ViewText("settings.network.reachability.summary_blocked");
     case SettingsReachabilityView::Status::Unknown:
     default:
-      return Tr("settings.network.reachability.summary_unknown");
+      return ViewText("settings.network.reachability.summary_unknown");
   }
 }
 
 std::string BackendDisplayLabel(const std::string& env) {
-  return Tr("settings.network.backend." + std::string(BackendEnvName(ParseBackendEnv(env))));
+  return ViewText("settings.network.backend." + std::string(BackendEnvName(ParseBackendEnv(env))));
 }
 
 constexpr const char* kLlmPresetIds[] = {"brief", "cloud", "ollama", "custom"};
 
 std::string LlmPresetDisplayLabel(const std::string& preset) {
-  return Tr("settings.llm.preset_" + preset);
+  return ViewText("settings.llm.preset_" + preset);
 }
 
 std::string DirectConnectionsDisplayLabel(const std::string& audience) {
   const auto parsed = mesh::DirectAudienceFromName(audience);
-  return Tr(std::string("settings.network.direct_connections.") +
-            mesh::DirectAudienceName(parsed.value_or(mesh::DirectAudience::Contacts)));
+  return ViewText(std::string("settings.network.direct_connections.") +
+                  mesh::DirectAudienceName(parsed.value_or(mesh::DirectAudience::Contacts)));
 }
 
 /** Anchor ShowActions float menus under the right side of a settings choice row. */
@@ -174,7 +175,7 @@ SettingsController::SettingsController() {
   for (const std::unique_ptr<SettingsSectionHandler>& handler : section_handlers_) {
     section_handlers_by_id_[handler->Id()] = handler.get();
   }
-  // Section titles use Tr(); catalogs load later in Application::Initialize.
+  // Section titles use ViewText(); catalogs load later in Application::Initialize.
   // Application calls RefreshLocalizedChrome() after LoadFromAssets + BindCommands.
 }
 
@@ -370,7 +371,7 @@ void SettingsController::InitSections() {
   for (const SettingsPage* page :
        ListedSettingsPages(ui_state_.show_advanced_settings == "on", ui_state_.show_tester_options == "on")) {
     sections_.push_back(
-        {.id = page->id, .title = Tr(page->title_key).c_str(), .subtitle = "", .group = page->home_group});
+        {.id = page->id, .title = ViewText(page->title_key).c_str(), .subtitle = "", .group = page->home_group});
   }
 }
 
@@ -640,7 +641,7 @@ void SettingsController::SyncBindingsFromSession() {
   ai_look_generation_ = ActiveMascotPackGeneration();
   ai_dot_look_ = AiLookShown(ai_dot_look_pref_, ai_look_options_).c_str();
   ai_dot_size_ = bootstrap.profile_prefs.ai_dot_size.c_str();
-  ai_dot_size_label_ = Tr("settings.ai_dot.size_" + bootstrap.profile_prefs.ai_dot_size).c_str();
+  ai_dot_size_label_ = ViewText("settings.ai_dot.size_" + bootstrap.profile_prefs.ai_dot_size).c_str();
   if (commands_.last_mesh_error) {
     ui_state_.mesh_status_message = commands_.last_mesh_error();
   } else {
@@ -978,9 +979,10 @@ bool SettingsController::RegisterModel(ui::Context* context) {
                                QuitApp();
                              }
                            }));
-    ctor.BindEventCallback("open_terms", DataEvent<>([]() { UserFeedback::Ok(Tr("settings.help.coming_soon")); }));
+    ctor.BindEventCallback("open_terms",
+                           DataEvent<>([]() { UserFeedback::Ok(ViewText("settings.help.coming_soon")); }));
     ctor.BindEventCallback("open_privacy_policy",
-                           DataEvent<>([]() { UserFeedback::Ok(Tr("settings.help.coming_soon")); }));
+                           DataEvent<>([]() { UserFeedback::Ok(ViewText("settings.help.coming_soon")); }));
     ctor.BindEventCallback("toggle_ai_dot", DataEvent<>([this]() { ToggleAiDot(); }));
     ctor.BindEventCallback("set_ai_dot_look",
                            DataEvent<std::string>([this](const std::string& look) { SetAiDotLook(look); }));
@@ -1559,7 +1561,7 @@ void SettingsController::EditProfileNickname() {
   // unsaved typing, which the phone page does not have).
   const std::string* baseline = UiEditSession::Instance().Baseline(kUiFieldProfileNickname);
   const std::string current = baseline ? *baseline : std::string(bindings_.profile_nickname.c_str());
-  shell_feedback_.show_prompt(Tr("settings.nickname"), Tr("settings.profile.nickname_prompt"), current,
+  shell_feedback_.show_prompt(ViewText("settings.nickname"), ViewText("settings.profile.nickname_prompt"), current,
                               [this](const bool ok, const std::string& value) {
                                 if (ok) {
                                   ApplyProfileNicknameFromDialog(value);
@@ -1574,13 +1576,13 @@ void SettingsController::ApplyProfileNicknameFromDialog(const std::string& value
     return;
   }
   if (profile_actions_.RegistrationStarted()) {
-    UserFeedback::Fail(Tr("chat.reconnect.please_wait")); // not saved: the update in flight sends the saved name
+    UserFeedback::Fail(ViewText("chat.reconnect.please_wait")); // not saved: the update in flight sends the saved name
     return;
   }
   // The same guards CommitProfileNickname has: it returns without a word, so ask first. Nothing is written to the
   // binding when the save cannot run, and the page keeps showing the saved name.
   if (!baseline || suppress_auto_save_ || edits.RemountBlocking()) {
-    UserFeedback::Fail(Tr("settings.profile.nickname_not_saved"));
+    UserFeedback::Fail(ViewText("settings.profile.nickname_not_saved"));
     return;
   }
   const std::string saved_name = *baseline;
@@ -1594,7 +1596,7 @@ void SettingsController::ApplyProfileNicknameFromDialog(const std::string& value
     ui_state_.profile_nickname = saved_name;
     DirtyAll();
     if (flushed) {
-      UserFeedback::Fail(Tr("settings.profile.nickname_not_saved"));
+      UserFeedback::Fail(ViewText("settings.profile.nickname_not_saved"));
     }
   }
 }
@@ -1606,7 +1608,7 @@ void SettingsController::MaybeShowSaveToast(const std::string& section_id) {
   }
   last_toast_section_ = section_id;
   last_toast_at_ms_ = now;
-  UserFeedback::Ok(Tr("settings.saved"));
+  UserFeedback::Ok(ViewText("settings.saved"));
 }
 
 void SettingsController::ReportFailure(const Error& err) {
@@ -1629,9 +1631,9 @@ void SettingsController::OnResetSection(const std::string& section_id) {
     return;
   }
   shell_feedback_.show_confirm_destructive(
-      Tr("settings.reset_defaults_confirm_title"),
-      Tr(section_id == "network" ? "settings.reset_defaults_confirm_message.network"
-                                 : "settings.reset_defaults_confirm_message"),
+      ViewText("settings.reset_defaults_confirm_title"),
+      ViewText(section_id == "network" ? "settings.reset_defaults_confirm_message.network"
+                                       : "settings.reset_defaults_confirm_message"),
       [this, section_id](const bool ok) {
         if (!ok) {
           return;
@@ -1845,28 +1847,28 @@ void SettingsController::OpenSecurityPage(const std::string& page) {
   bool secret = false; // the transfer code is on it: no tab bar under it
   if (selected_id_ == "security" && section_open && page == "pin") {
     // The PIN page: the rows that start the PIN gate's steps (B2: the gate keeps the fields, not this page).
-    security_page_title_ = Tr("settings.security.pin_row").c_str();
+    security_page_title_ = ViewText("settings.security.pin_row").c_str();
   } else if (on_devices && page == "transfer") {
-    security_page_title_ = Tr("settings.security.transfer_row").c_str();
+    security_page_title_ = ViewText("settings.security.transfer_row").c_str();
     secret = true;
   } else if (selected_id_ == "security" && section_open && page == "recovery") {
     // The recovery phrase's own page, titled in the bar like every settings page. The words are on it: no tab bar
     // under it, like the transfer code's page.
-    security_page_title_ = Tr("settings.security.recovery").c_str();
+    security_page_title_ = ViewText("settings.security.recovery").c_str();
     secret = true;
   } else if (on_advanced && page == "ai_endpoint") {
-    security_page_title_ = Tr("settings.llm.endpoint.title").c_str();
+    security_page_title_ = ViewText("settings.llm.endpoint.title").c_str();
   } else if (on_advanced && page == "integrations") {
-    security_page_title_ = Tr("settings.integrations.page.title").c_str();
+    security_page_title_ = ViewText("settings.integrations.page.title").c_str();
   } else if (on_advanced && page == "backend_custom" && bindings_.backend_is_custom) {
-    security_page_title_ = Tr("settings.network.backend.custom_addresses").c_str();
+    security_page_title_ = ViewText("settings.network.backend.custom_addresses").c_str();
     PullBindingsToUiState();
     BeginServicePrefill(ui_state_); // a new backend's service fields will follow its addresses (#769)
   } else if (on_advanced && page == "relays") {
-    security_page_title_ = Tr("settings.relays.title").c_str();
+    security_page_title_ = ViewText("settings.relays.title").c_str();
     my_relays_.Refresh();
   } else if (selected_id_ == "help" && section_open && page == "licences") {
-    security_page_title_ = Tr("settings.licences.title").c_str();
+    security_page_title_ = ViewText("settings.licences.title").c_str();
     licences_.Load();
   } else {
     return;
@@ -1913,7 +1915,7 @@ void SettingsController::CloseLicence() {
   }
   licences_.Close();
   if (security_page_ == "licences") {
-    security_page_title_ = Tr("settings.licences.title").c_str();
+    security_page_title_ = ViewText("settings.licences.title").c_str();
   }
   AppRuntime::PostUI([this]() {
     DirtyAll();
@@ -2016,8 +2018,8 @@ void SettingsController::OnChooseLlmPreset(ui::Event& ev) {
   for (const char* id : kLlmPresetIds) {
     options.push_back({id, LlmPresetDisplayLabel(id).c_str(), current == id});
   }
-  ShowChoice(ev, "llm_preset", Tr("settings.llm.preset"), Tr("settings.llm.preset_help"), {}, std::move(options),
-             [this](const std::string& id) { ApplyLlmPresetChoice(id); });
+  ShowChoice(ev, "llm_preset", ViewText("settings.llm.preset"), ViewText("settings.llm.preset_help"), {},
+             std::move(options), [this](const std::string& id) { ApplyLlmPresetChoice(id); });
 }
 
 void SettingsController::ApplyLlmPresetChoice(const std::string& preset) {
@@ -2136,7 +2138,7 @@ void SettingsController::OnChooseTheme(ui::Event& ev) {
   for (const char* id : {"system", "light", "dark"}) {
     options.push_back({id, ThemeDisplayLabel(id).c_str(), current == id});
   }
-  ShowChoice(ev, "theme", Tr("settings.theme.label"), Tr("settings.theme.help"), {}, std::move(options),
+  ShowChoice(ev, "theme", ViewText("settings.theme.label"), ViewText("settings.theme.help"), {}, std::move(options),
              [this](const std::string& id) { ApplyThemeChoice(id); });
 }
 
@@ -2168,8 +2170,8 @@ void SettingsController::OnChooseLanguage(ui::Event& ev) {
   for (const LocaleInfo& info : commands_.available_locales()) {
     options.push_back({info.tag.c_str(), commands_.language_display_label(info.tag).c_str(), current == info.tag});
   }
-  ShowChoice(ev, "language", Tr("settings.language.label"), Tr("settings.language.help"), {}, std::move(options),
-             [this](const std::string& id) { ApplyLanguageChoice(id); });
+  ShowChoice(ev, "language", ViewText("settings.language.label"), ViewText("settings.language.help"), {},
+             std::move(options), [this](const std::string& id) { ApplyLanguageChoice(id); });
 }
 
 void SettingsController::ApplyLanguageChoice(const std::string& language_pref) {
@@ -2199,7 +2201,7 @@ std::vector<SettingsChoicePage::Option> SettingsController::BackendChoiceOptions
 }
 
 void SettingsController::OnChooseBackend(ui::Event& ev) {
-  ShowChoice(ev, "backend", Tr("settings.network.backend"), Tr("settings.network.backend.help"), {},
+  ShowChoice(ev, "backend", ViewText("settings.network.backend"), ViewText("settings.network.backend.help"), {},
              BackendChoiceOptions(), [this](const std::string& id) { ApplyBackendChoice(id); });
 }
 
@@ -2232,7 +2234,7 @@ void SettingsController::SaveBackendChoice(const std::string& env) {
 
 void SettingsController::ShowRestartBanner(const bool pending) {
   if (pending && !restart_banner_shown_ && shell_feedback_.show_banner) {
-    shell_feedback_.show_banner(Tr("settings.network.backend.restart_banner"), true);
+    shell_feedback_.show_banner(ViewText("settings.network.backend.restart_banner"), true);
     restart_banner_shown_ = true;
   } else if (!pending && restart_banner_shown_ && shell_feedback_.dismiss_banner) {
     shell_feedback_.dismiss_banner();
@@ -2257,8 +2259,8 @@ void SettingsController::ApplyBackendChoice(const std::string& env) {
   const std::string orig_label = BackendDisplayLabel(original);
   const std::string dest_label = BackendDisplayLabel(env);
   shell_feedback_.show_confirm(
-      Tr("settings.network.backend.switch_title"),
-      Tr("settings.network.backend.switch_confirm", {{"origEnv", orig_label}, {"destEnv", dest_label}}),
+      ViewText("settings.network.backend.switch_title"),
+      ViewText("settings.network.backend.switch_confirm", {{"origEnv", orig_label}, {"destEnv", dest_label}}),
       [this, env, dest_label](const bool ok) {
         if (!ok) {
           return;
@@ -2272,12 +2274,12 @@ void SettingsController::ApplyBackendChoice(const std::string& env) {
         } else if (BackendSwitchPending(Store().Snapshot().config, Store().Snapshot().backend_key) &&
                    shell_feedback_.show_alert) {
           // Only a switch away from the running service needs a reopen; back to it, the banner is gone and that is all.
-          shell_feedback_.show_alert(Tr("settings.network.backend.switch_title"),
-                                     Tr("settings.network.backend.switched_reopen", {{"destEnv", dest_label}}), {},
-                                     Tr("common.ok"));
+          shell_feedback_.show_alert(ViewText("settings.network.backend.switch_title"),
+                                     ViewText("settings.network.backend.switched_reopen", {{"destEnv", dest_label}}),
+                                     {}, ViewText("common.ok"));
         }
       },
-      Tr("common.yes"));
+      ViewText("common.yes"));
 }
 
 void SettingsController::OnChooseDirectConnections(ui::Event& ev) {
@@ -2289,9 +2291,9 @@ void SettingsController::OnChooseDirectConnections(ui::Event& ev) {
     const std::string id = mesh::DirectAudienceName(audience);
     options.push_back({id.c_str(), DirectConnectionsDisplayLabel(id).c_str(), current == id});
   }
-  ShowChoice(ev, "direct_connections", Tr("settings.network.direct_connections"),
-             Tr("settings.network.direct_connections.help"), "settings.network.direct_connections", std::move(options),
-             [this](const std::string& id) { ApplyDirectConnectionsChoice(id); });
+  ShowChoice(ev, "direct_connections", ViewText("settings.network.direct_connections"),
+             ViewText("settings.network.direct_connections.help"), "settings.network.direct_connections",
+             std::move(options), [this](const std::string& id) { ApplyDirectConnectionsChoice(id); });
 }
 
 void SettingsController::ApplyDirectConnectionsChoice(const std::string& audience) {
@@ -2313,8 +2315,8 @@ void SettingsController::OnChooseCallInvitePolicy(ui::Event& ev) {
   for (const char* id : {"everyone", "contacts_only", "nobody"}) {
     options.push_back({id, CallInvitePolicyDisplayLabel(id).c_str(), current == id});
   }
-  ShowChoice(ev, "call_invite_policy", Tr("settings.security.calls"), Tr("settings.security.calls.help"), {},
-             std::move(options), [this](const std::string& id) { ApplyCallInvitePolicyChoice(id); });
+  ShowChoice(ev, "call_invite_policy", ViewText("settings.security.calls"), ViewText("settings.security.calls.help"),
+             {}, std::move(options), [this](const std::string& id) { ApplyCallInvitePolicyChoice(id); });
 }
 
 void SettingsController::ApplyCallInvitePolicyChoice(const std::string& policy) {
@@ -2335,8 +2337,8 @@ void SettingsController::OnChooseUnlockGrace(ui::Event& ev) {
   for (const int minutes : OfferedUnlockGraceMinutes()) {
     options.push_back({std::to_string(minutes).c_str(), UnlockGraceDisplayLabel(minutes).c_str(), current == minutes});
   }
-  ShowChoice(ev, "unlock_grace", Tr("settings.security.grace.title"), Tr("settings.security.grace.help"), {},
-             std::move(options), [this](const std::string& id) { ApplyUnlockGraceChoice(id); });
+  ShowChoice(ev, "unlock_grace", ViewText("settings.security.grace.title"), ViewText("settings.security.grace.help"),
+             {}, std::move(options), [this](const std::string& id) { ApplyUnlockGraceChoice(id); });
 }
 
 void SettingsController::ApplyUnlockGraceChoice(const std::string& minutes_id) {
@@ -2363,8 +2365,8 @@ void SettingsController::OnChooseGroupInvitePolicy(ui::Event& ev) {
   for (const char* id : {"everyone", "contacts_only", "nobody"}) {
     options.push_back({id, GroupInvitePolicyDisplayLabel(id).c_str(), current == id});
   }
-  ShowChoice(ev, "group_invite_policy", Tr("settings.security.group_invites"),
-             Tr("settings.security.group_invites.help"), {}, std::move(options),
+  ShowChoice(ev, "group_invite_policy", ViewText("settings.security.group_invites"),
+             ViewText("settings.security.group_invites.help"), {}, std::move(options),
              [this](const std::string& id) { ApplyGroupInvitePolicyChoice(id); });
 }
 
@@ -2410,7 +2412,7 @@ void SettingsController::RefreshLocalizedChrome() {
   ApplySupportDiscovery();
   if (!selected_id_.empty()) {
     if (const SettingsPage* page = FindSettingsPage(selected_id_.c_str())) {
-      selected_title_ = Tr(page->title_key).c_str();
+      selected_title_ = ViewText(page->title_key).c_str();
     }
   }
   DirtyAll();
@@ -2426,7 +2428,7 @@ void SettingsController::SyncSupportDiscovery() {
 void SettingsController::ApplySupportDiscovery() {
   bindings_.support_visible = false;
   bindings_.support_display_name.clear();
-  bindings_.support_subtitle = Tr("support.entry.subtitle").c_str();
+  bindings_.support_subtitle = ViewText("support.entry.subtitle").c_str();
   if (!commands_.load_support_discovery) {
     return;
   }
@@ -2436,13 +2438,13 @@ void SettingsController::ApplySupportDiscovery() {
   }
   bindings_.support_visible = true;
   // Localised title first ("PP 客服" / "PP Support"); the server's display name only when the locale has none.
-  const std::string title = Tr("support.entry.title");
+  const std::string title = ViewText("support.entry.title");
   bindings_.support_display_name = title.empty() ? discovery->display_name.c_str() : title.c_str();
 }
 
 void SettingsController::OnOpenSupportChat() {
   if (!commands_.open_support_chat) {
-    ReportFailure(Error("Support is not available").WithUser(Tr("settings.support.unavailable")));
+    ReportFailure(Error("Support is not available").WithUser(ViewText("settings.support.unavailable")));
     return;
   }
   if (auto opened = commands_.open_support_chat({}); !opened) {
@@ -2454,11 +2456,11 @@ std::string SettingHelpQuestion(const std::string& label_key) {
   if (label_key.rfind("settings.", 0) != 0) {
     return {};
   }
-  const std::string title = Tr(label_key);
+  const std::string title = ViewText(label_key);
   if (title.empty() || title == label_key) {
     return {};
   }
-  return Tr("settings.help.question", {{"title", title}});
+  return ViewText("settings.help.question", {{"title", title}});
 }
 
 void SettingsController::OnAskSettingHelp(const std::string& label_key) {
@@ -2472,7 +2474,7 @@ void SettingsController::OnAskSettingHelp(const std::string& label_key) {
     return;
   }
   if (!commands_.ask_support) {
-    ReportFailure(Error("Support is not available").WithUser(Tr("settings.support.unavailable")));
+    ReportFailure(Error("Support is not available").WithUser(ViewText("settings.support.unavailable")));
     return;
   }
   // The desktop (no panel yet): the question goes straight to PP 客服 and the user watches the answer come.
@@ -2487,7 +2489,7 @@ void SettingsController::OnShowSettingNote(const std::string& title_key, const s
     if (key.rfind("settings.", 0) != 0) {
       return std::string();
     }
-    const std::string text = Tr(key);
+    const std::string text = ViewText(key);
     return text == key ? std::string() : text;
   };
   const std::string title = text_of(title_key);
@@ -2496,7 +2498,7 @@ void SettingsController::OnShowSettingNote(const std::string& title_key, const s
     return;
   }
   // The shell's alert: a titled card with the sentence and one OK. No network, no AI.
-  shell_feedback_.show_alert(title, text, {}, Tr("common.ok"));
+  shell_feedback_.show_alert(title, text, {}, ViewText("common.ok"));
 }
 
 void SettingsController::OpenNetworkSettings() {
@@ -2525,8 +2527,8 @@ bool SettingsController::OfferNodeRelayLink(const std::string& text) {
                                   [](const SectionListRow& section) { return section.id == "advanced"; });
   if (!listed) {
     // My relays is a page of Advanced.
-    UserFeedback::Note(Tr(kind == RelayAddKind::kNodeClaim ? "settings.node_relays.scan.advanced_off.claim"
-                                                           : "settings.node_relays.scan.advanced_off"));
+    UserFeedback::Note(ViewText(kind == RelayAddKind::kNodeClaim ? "settings.node_relays.scan.advanced_off.claim"
+                                                                 : "settings.node_relays.scan.advanced_off"));
     return true;
   }
   const auto open = [this, text]() {
@@ -2775,13 +2777,13 @@ void SettingsController::ExplainLocalNetworkOff() {
     return;
   }
   shell_feedback_.show_confirm_labeled(
-      Tr("settings.network.lan_denied.title"), Tr("settings.network.lan_denied.body"),
+      ViewText("settings.network.lan_denied.title"), ViewText("settings.network.lan_denied.body"),
       [this, alive = alive_](const bool open_settings) {
         if (*alive && open_settings && commands_.open_app_settings) {
           commands_.open_app_settings();
         }
       },
-      Tr("settings.network.lan_denied.open"), Tr("settings.network.lan_denied.later"));
+      ViewText("settings.network.lan_denied.open"), ViewText("settings.network.lan_denied.later"));
 }
 
 void SettingsController::ToggleTransparency() {
@@ -2814,7 +2816,7 @@ void SettingsController::ShowAskAiIntroAgain() {
     ReportFailure(saved.error());
     return;
   }
-  UserFeedback::Ok(Tr("settings.tester.show_ask_ai_intro.done"));
+  UserFeedback::Ok(ViewText("settings.tester.show_ask_ai_intro.done"));
 }
 
 void SettingsController::ToggleHomeAnimatedLogo() {
@@ -2858,7 +2860,7 @@ std::vector<SettingsController::AiLookOption> SettingsController::AiLookOptions(
     if (IsPickable(look)) {
       // A downloaded look without a picture of its own shows the default look's.
       const std::string icon = look.icon.empty() ? LookFileSrc(fallback, fallback.icon) : LookFileSrc(look, look.icon);
-      const std::string name = look.name_key.empty() ? LookName(look, language) : Tr(look.name_key);
+      const std::string name = look.name_key.empty() ? LookName(look, language) : ViewText(look.name_key);
       options.push_back({look.id.c_str(), icon.c_str(), name.c_str()});
     }
   }
@@ -2885,9 +2887,9 @@ void SettingsController::OnChooseAiDotSize(ui::Event& ev) {
   const std::string current = ai_dot_size_.c_str();
   std::vector<SettingsChoicePage::Option> options;
   for (const char* id : {"s", "m", "l"}) {
-    options.push_back({id, Tr(std::string("settings.ai_dot.size_") + id).c_str(), current == id});
+    options.push_back({id, ViewText(std::string("settings.ai_dot.size_") + id).c_str(), current == id});
   }
-  ShowChoice(ev, "ai_dot_size", Tr("settings.ai_dot.size"), {}, {}, std::move(options),
+  ShowChoice(ev, "ai_dot_size", ViewText("settings.ai_dot.size"), {}, {}, std::move(options),
              [this](const std::string& id) { SaveAiDot(ai_dot_shown_, ai_dot_look_pref_, id); });
 }
 
@@ -2910,7 +2912,7 @@ void SettingsController::SaveAiDot(const bool shown, const std::string& look, co
   ai_dot_look_pref_ = look;
   ai_dot_look_ = AiLookShown(look, ai_look_options_).c_str();
   ai_dot_size_ = size.c_str();
-  ai_dot_size_label_ = Tr("settings.ai_dot.size_" + size).c_str();
+  ai_dot_size_label_ = ViewText("settings.ai_dot.size_" + size).c_str();
   DataModelHost::Instance().Dirty("settings", "ai_dot_shown");
   DataModelHost::Instance().Dirty("settings", "ai_dot_look");
   DataModelHost::Instance().Dirty("settings", "ai_dot_size_label");
@@ -2921,10 +2923,10 @@ void SettingsController::OnTapVersion() {
   const VersionTapCounter::Result tap = version_taps_.Tap(SDL_GetTicks());
   if (tap.action == VersionTapCounter::Action::Toggle) {
     ToggleShowTesterOptions();
-    UserFeedback::Ok(Tr(was_on ? "settings.help.tester_off" : "settings.help.tester_on"));
+    UserFeedback::Ok(ViewText(was_on ? "settings.help.tester_off" : "settings.help.tester_on"));
   } else if (tap.action == VersionTapCounter::Action::Hint) {
-    UserFeedback::Ok(
-        Tr(was_on ? "settings.help.tap_close" : "settings.help.tap_open", {{"n", std::to_string(tap.taps_left)}}));
+    UserFeedback::Ok(ViewText(was_on ? "settings.help.tap_close" : "settings.help.tap_open",
+                              {{"n", std::to_string(tap.taps_left)}}));
   }
 }
 
@@ -2952,7 +2954,7 @@ void SettingsController::OnChooseCloseAction(ui::Event& ev) {
   for (const char* id : {"ask", "background", "quit"}) {
     options.push_back({id, CloseActionDisplayLabel(id).c_str(), current == id});
   }
-  ShowChoice(ev, "close_action", Tr("settings.help.close_action"), {}, {}, std::move(options),
+  ShowChoice(ev, "close_action", ViewText("settings.help.close_action"), {}, {}, std::move(options),
              [this](const std::string& id) { ApplyCloseActionChoice(id); });
 }
 

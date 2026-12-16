@@ -1,6 +1,6 @@
 #include "gui/chat/ContactCardFlow.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "view/NameIndex.h"
 
 #include <algorithm>
@@ -28,17 +28,17 @@ void ContactCardFlow::OpenPicker(const std::string& thread_id) {
     return;
   }
   if (presenter_.ContactCardSendHeld(thread_id)) {
-    Pill(Tr("chat.send.held")); // B236: the chat sends nothing until they add us
+    Pill(ViewText("chat.send.held")); // B236: the chat sends nothing until they add us
     return;
   }
   if (presenter_.ContactCardCandidates(thread_id).empty()) {
-    Pill(Tr("chat.attach.contact_card.none")); // no empty picker
+    Pill(ViewText("chat.attach.contact_card.none")); // no empty picker
     return;
   }
   PeoplePickerChooseOptions options;
-  options.title = Tr("chat.attach.contact_card.title", {{"name", ports_.chat_title ? ports_.chat_title() : ""}});
-  options.send_label = Tr("chat.attach.contact_card.send");
-  options.limit_message = Tr("chat.attach.contact_card.limit");
+  options.title = ViewText("chat.attach.contact_card.title", {{"name", ports_.chat_title ? ports_.chat_title() : ""}});
+  options.send_label = ViewText("chat.attach.contact_card.send");
+  options.limit_message = ViewText("chat.attach.contact_card.limit");
   options.max_targets = kMaxContactCardsAtOnce;
   options.list = [this, thread_id]() {
     // The contacts page's own order (Latin names A-Z, Chinese names by pinyin, the rest last).
@@ -69,14 +69,15 @@ void ContactCardFlow::OpenPicker(const std::string& thread_id) {
         // `this` is only touched while the flow (a member of the controller, like the presenter) is alive.
         presenter_.SendContactCards(thread_id, std::move(ids), [this, only_name](const ContactCardSendResult& result) {
           if (result.held) {
-            Pill(Tr("chat.send.held"));
+            Pill(ViewText("chat.send.held"));
           } else if (result.failed == 0) {
-            Pill(only_name.empty() ? Tr("chat.attach.contact_card.sent_n", {{"count", std::to_string(result.sent)}})
-                                   : Tr("chat.attach.contact_card.sent_one", {{"name", only_name}}));
+            Pill(only_name.empty()
+                     ? ViewText("chat.attach.contact_card.sent_n", {{"count", std::to_string(result.sent)}})
+                     : ViewText("chat.attach.contact_card.sent_one", {{"name", only_name}}));
           } else if (result.failed == 1) {
-            Problem(Tr("chat.attach.contact_card.failed_one"));
+            Problem(ViewText("chat.attach.contact_card.failed_one"));
           } else {
-            Problem(Tr("chat.attach.contact_card.failed_n", {{"count", std::to_string(result.failed)}}));
+            Problem(ViewText("chat.attach.contact_card.failed_n", {{"count", std::to_string(result.failed)}}));
           }
         });
       },
@@ -90,10 +91,10 @@ void ContactCardFlow::OpenCard(const std::string& message_id) {
   const ContactCardOpen card = presenter_.OpenContactCard(message_id);
   switch (card.kind) {
     case ContactCardOpen::Kind::Invalid:
-      Pill(Tr("chat.card.invalid"));
+      Pill(ViewText("chat.card.invalid"));
       break;
     case ContactCardOpen::Kind::Mine:
-      Pill(Tr("chat.card.is_me"));
+      Pill(ViewText("chat.card.is_me"));
       break;
     case ContactCardOpen::Kind::Contact:
       // Saved (blocked or not): their own page, over the chat on a phone (as a tap on a group member).

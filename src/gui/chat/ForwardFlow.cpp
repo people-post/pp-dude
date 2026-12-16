@@ -1,6 +1,5 @@
 #include "gui/chat/ForwardFlow.h"
-
-#include "i18n/LocalizationService.h"
+#include "view/ViewSystem.h"
 
 #include <algorithm>
 #include <map>
@@ -33,20 +32,20 @@ std::string AfterDoneWord(const std::string& text, const std::string& done, std:
 ForwardProgressView MakeForwardProgressView(const ForwardProgress& progress, const int64_t now_ms) {
   ForwardProgressView view;
   const size_t shown = progress.finishing ? progress.done : std::min(progress.done + 1, progress.total);
-  view.title =
-      Tr("chat.forward.progress_title", {{"done", std::to_string(shown)}, {"total", std::to_string(progress.total)}});
+  view.title = ViewText("chat.forward.progress_title",
+                        {{"done", std::to_string(shown)}, {"total", std::to_string(progress.total)}});
   view.finishing = progress.finishing;
   view.can_close = progress.finishing && progress.can_close;
   if (progress.finishing) {
-    view.line = Tr("chat.forward.progress_finishing");
+    view.line = ViewText("chat.forward.progress_finishing");
   } else if (progress.waiting_for_pace) {
-    view.line = Tr("chat.forward.progress_wait");
+    view.line = ViewText("chat.forward.progress_wait");
   } else if (progress.uploading && progress.bytes_total > 0 && progress.bytes_done > 0) {
     view.percent = static_cast<int>(std::min<uint64_t>(100, progress.bytes_done * 100 / progress.bytes_total));
     // The amount is in the ring on the page: no second "N%" under it.
   } else if (progress.uploading) {
     const int64_t seconds = std::max<int64_t>(0, (now_ms - progress.uploading_since_ms) / 1000);
-    view.line = Tr("chat.forward.progress_sending", {{"s", std::to_string(seconds)}});
+    view.line = ViewText("chat.forward.progress_sending", {{"s", std::to_string(seconds)}});
   }
   return view;
 }
@@ -55,14 +54,14 @@ namespace {
 
 std::string NoticeText(const ChatPresenter::ForwardNotice& notice) {
   if (notice.total == 0) {
-    return Tr("chat.forward.interrupted");
+    return ViewText("chat.forward.interrupted");
   }
   if (notice.done >= notice.total) {
-    return Tr("chat.forward.done"); // the item that was under way landed and it was the last: all of it went
+    return ViewText("chat.forward.done"); // the item that was under way landed and it was the last: all of it went
   }
   const std::map<std::string, std::string> counts = {{"done", std::to_string(notice.done)},
                                                      {"total", std::to_string(notice.total)}};
-  return Tr(notice.kind == ForwardStop::Tapped ? "chat.forward.stopped" : "chat.forward.partial", counts);
+  return ViewText(notice.kind == ForwardStop::Tapped ? "chat.forward.stopped" : "chat.forward.partial", counts);
 }
 
 } // namespace
@@ -85,23 +84,23 @@ std::string ForwardResultText(const ForwardResult& result) {
     }
   }
   if (result.nothing_sent) {
-    return Tr("chat.forward.failed");
+    return ViewText("chat.forward.failed");
   }
   const size_t left_out_messages = result.skipped_messages + result.send_errors;
   const std::string messages =
-      left_out_messages > 0 ? Tr("chat.forward.done_skipped_messages", {{"n", std::to_string(left_out_messages)}})
+      left_out_messages > 0 ? ViewText("chat.forward.done_skipped_messages", {{"n", std::to_string(left_out_messages)}})
                             : std::string();
-  const std::string chats = result.skipped_targets > 0 ? Tr("chat.forward.done_skipped_targets",
-                                                            {{"n", std::to_string(result.skipped_targets)}})
+  const std::string chats = result.skipped_targets > 0 ? ViewText("chat.forward.done_skipped_targets",
+                                                                  {{"n", std::to_string(result.skipped_targets)}})
                                                        : std::string();
   if (messages.empty() && chats.empty()) {
-    return Tr("chat.forward.done");
+    return ViewText("chat.forward.done");
   }
   if (messages.empty() || chats.empty()) {
     return messages.empty() ? chats : messages;
   }
   std::string joiner;
-  const std::string tail = AfterDoneWord(chats, Tr("chat.forward.done"), joiner);
+  const std::string tail = AfterDoneWord(chats, ViewText("chat.forward.done"), joiner);
   return messages + joiner + tail;
 }
 
@@ -122,7 +121,7 @@ bool ForwardFlow::Ticked(const std::string& message_id) const {
 }
 
 std::string ForwardFlow::CountLabel() const {
-  return Tr("chat.forward.selected_count", {{"n", std::to_string(presenter_.ForwardSelectedIds().size())}});
+  return ViewText("chat.forward.selected_count", {{"n", std::to_string(presenter_.ForwardSelectedIds().size())}});
 }
 
 bool ForwardFlow::CanNext() const {
@@ -143,11 +142,11 @@ void ForwardFlow::Changed() {
 
 bool ForwardFlow::Start(const std::string& message_id) {
   if (presenter_.Forwarding()) {
-    Show(Tr("chat.send.still_trying")); // the earlier forward is still being queued: the reason, not "cannot"
+    Show(ViewText("chat.send.still_trying")); // the earlier forward is still being queued: the reason, not "cannot"
     return false;
   }
   if (!presenter_.BeginForwardSelection(message_id)) {
-    Show(Tr("chat.forward.cannot"));
+    Show(ViewText("chat.forward.cannot"));
     return false;
   }
   source_thread_ = presenter_.ForwardSourceThread();
@@ -180,10 +179,10 @@ void ForwardFlow::Tap(const std::string& message_id) {
       Changed();
       return;
     case ChatPresenter::ForwardTick::NotForwardable:
-      Show(Tr("chat.forward.cannot"));
+      Show(ViewText("chat.forward.cannot"));
       return;
     case ChatPresenter::ForwardTick::LimitReached:
-      Show(Tr("chat.forward.limit_messages"));
+      Show(ViewText("chat.forward.limit_messages"));
       return;
     case ChatPresenter::ForwardTick::NotChoosing:
       return;
@@ -214,10 +213,10 @@ void ForwardFlow::OpenPicker() {
     return;
   }
   PeoplePickerChooseOptions options;
-  options.title = Tr("chat.forward.pick_title");
-  options.send_label = Tr("picture_send.send_one"); // the app's plain "Send"
+  options.title = ViewText("chat.forward.pick_title");
+  options.send_label = ViewText("picture_send.send_one"); // the app's plain "Send"
   const auto count_text = [](const size_t count) {
-    return Tr("chat.forward.preview_count", {{"n", std::to_string(count)}});
+    return ViewText("chat.forward.preview_count", {{"n", std::to_string(count)}});
   };
   // What is chosen, before any chat is: the tiles and the note (attachments), the words (text and cards).
   // The picker opens at once: a picture that is not on the page shows its icon until its thumbnail is made off this thread.
@@ -233,7 +232,7 @@ void ForwardFlow::OpenPicker() {
   options.preview_note = std::move(content.note);
   // The limits do not depend on the chats ticked (only the cap of chats does): Send is off with the reason showing.
   options.refusal = [this](const size_t) { return ForwardRefusalText(presenter_.CheckForward()); };
-  options.limit_message = Tr("chat.forward.limit_targets");
+  options.limit_message = ViewText("chat.forward.limit_targets");
   options.max_targets = kMaxForwardTargets;
   options.list = [this]() { return presenter_.ForwardTargets(); };
   picker_open_ = true;
@@ -408,7 +407,7 @@ void ForwardFlow::TryNotice() {
   if (presenter_.ForwardNoticePending()) {
     if (!still_sending_said_) {
       still_sending_said_ = true;
-      Show(Tr("chat.forward.still_sending")); // the item under way has not answered: the notice waits for it
+      Show(ViewText("chat.forward.still_sending")); // the item under way has not answered: the notice waits for it
     }
     return;
   }

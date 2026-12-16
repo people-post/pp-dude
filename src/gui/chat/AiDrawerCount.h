@@ -1,6 +1,5 @@
 #pragma once
-
-#include "i18n/LocalizationService.h"
+#include "view/ViewSystem.h"
 
 #include <string>
 
@@ -18,7 +17,7 @@ inline std::string AiDrawerCountLabel(const size_t all_conversations, const bool
   // The archived list says so ("23 archived conversations"): it is not the whole history.
   const char* key = archived ? (all_conversations == 1 ? "ai_drawer.archived_count_one" : "ai_drawer.archived_count")
                              : (all_conversations == 1 ? "ai_drawer.count_one" : "ai_drawer.count");
-  return Tr(key, {{"count", std::to_string(all_conversations)}});
+  return ViewText(key, {{"count", std::to_string(all_conversations)}});
 }
 
 } // namespace pbr

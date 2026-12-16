@@ -1,6 +1,6 @@
 #include "gui/chat/GroupInfoSheet.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "view/shell/DataModelHost.h"
 #include "core/people/AvatarGlyph.h"
 #include "view/DataEvent.h"
@@ -155,7 +155,7 @@ void GroupInfoSheet::Apply(const GroupInfoScreen& screen) {
   const std::string count = std::to_string(screen.member_count);
   view_.title = screen.title.c_str();
   view_.dissolved = screen.dissolved;
-  view_.count_label = screen.dissolved ? "" : Tr("group_info.people", {{"count", count}}).c_str();
+  view_.count_label = screen.dissolved ? "" : ViewText("group_info.people", {{"count", count}}).c_str();
   view_.muted = screen.muted;
   view_.show_members = screen.show_members;
   view_.show_calls = screen.show_calls;
@@ -167,9 +167,9 @@ void GroupInfoSheet::Apply(const GroupInfoScreen& screen) {
   view_.show_preset = screen.show_preset;
   view_.preset_editable = screen.preset_editable;
   view_.preset_label =
-      Tr(screen.preset == GroupPreset::Managed ? "group_info.preset_managed" : "group_info.preset_open").c_str();
-  view_.members_label = Tr("group_info.members", {{"count", count}}).c_str();
-  view_.view_all_label = Tr("group_info.view_all", {{"count", count}}).c_str();
+      ViewText(screen.preset == GroupPreset::Managed ? "group_info.preset_managed" : "group_info.preset_open").c_str();
+  view_.members_label = ViewText("group_info.members", {{"count", count}}).c_str();
+  view_.view_all_label = ViewText("group_info.view_all", {{"count", count}}).c_str();
   view_.members.clear();
   for (const GroupMemberRow& member : screen.preview) {
     GroupInfoMemberRow row;

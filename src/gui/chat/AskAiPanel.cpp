@@ -1,7 +1,7 @@
 #include "gui/AccountGate.h"
+#include "view/ViewSystem.h"
 #include "gui/chat/AskAiPanel.h"
 
-#include "i18n/LocalizationService.h"
 #include "i18n/ScriptLanguageDetector.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/chat/AiImageAttach.h"
@@ -46,7 +46,7 @@ constexpr int64_t kSupportFetchEveryMs = 15'000;
 
 /** The user's words of `error`, or the "PP 客服 cannot be reached" sentence when it has none. */
 std::string SupportWords(const Error& error) {
-  return error.user.empty() ? Tr("settings.support.unavailable") : error.user;
+  return error.user.empty() ? ViewText("settings.support.unavailable") : error.user;
 }
 
 std::string AssistantBubble(const std::string& body, const std::string& text_for_lang) {
@@ -191,7 +191,7 @@ std::optional<std::vector<ContextMenuAction>> AskAiPanel::TextMenuFor(const Cont
     text = PlainTextOf(row);
   }
   std::vector<ContextMenuAction> actions;
-  actions.push_back({"copy", Tr("common.copy"), [text]() { return !text.empty(); },
+  actions.push_back({"copy", ViewText("common.copy"), [text]() { return !text.empty(); },
                      [text]() {
                        if (ui::SystemInterface* system = ui::GetSystemInterface()) {
                          system->SetClipboardText(text);
@@ -287,9 +287,9 @@ void AskAiPanel::SwitchMode(const bool support) {
 
 void AskAiPanel::SyncModeWords() {
   const bool support = view_.support;
-  view_.open_chat_title = Tr(support ? "ask_ai.support.open_in_chat" : "ask_ai.open_in_chat").c_str();
-  view_.privacy_text = Tr(support ? "ask_ai.support.privacy" : "ask_ai.privacy").c_str();
-  view_.placeholder_text = Tr(support ? "chat.composer.placeholder" : "chat.ai_thread.placeholder").c_str();
+  view_.open_chat_title = ViewText(support ? "ask_ai.support.open_in_chat" : "ask_ai.open_in_chat").c_str();
+  view_.privacy_text = ViewText(support ? "ask_ai.support.privacy" : "ask_ai.privacy").c_str();
+  view_.placeholder_text = ViewText(support ? "chat.composer.placeholder" : "chat.ai_thread.placeholder").c_str();
 }
 
 std::string AskAiPanel::ThreadToSend() {
@@ -500,7 +500,7 @@ void AskAiPanel::PreparePicture(std::string path) {
       picture_ = std::move(*result);
     } else {
       // The cause decides the wording: not an image, too large (the 1.5 MB cap), unreadable.
-      host_.AskAiToast(Tr(AiImagePrepErrorKey(AiImagePrepErrorOf(result.error()))));
+      host_.AskAiToast(ViewText(AiImagePrepErrorKey(AiImagePrepErrorOf(result.error()))));
     }
     SyncPictureView();
   });
@@ -510,7 +510,7 @@ void AskAiPanel::SendPicture(const std::string& text) {
   if (!picture_) {
     return; // still being prepared
   }
-  const std::string question = text.empty() ? Tr("chat.image.default_question") : text;
+  const std::string question = text.empty() ? ViewText("chat.image.default_question") : text;
   const std::string thread_id = ThreadToSend();
   if (thread_id.empty()) {
     FailShared(question);
@@ -545,10 +545,10 @@ void AskAiPanel::SendPicture(const std::string& text) {
       picture_.reset(); // the thread's own copy takes over; the controller removes the preview file
       break;
     case AgentTurnController::ImageSend::Full:
-      host_.AskAiToast(Tr("chat.ai_queue.image_busy"));
+      host_.AskAiToast(ViewText("chat.ai_queue.image_busy"));
       break;
     case AgentTurnController::ImageSend::BusyHere:
-      host_.AskAiToast(Tr("chat.ai_queue.image_busy_here"));
+      host_.AskAiToast(ViewText("chat.ai_queue.image_busy_here"));
       break;
     case AgentTurnController::ImageSend::Unavailable:
       FailShared(question);
@@ -575,7 +575,7 @@ void AskAiPanel::AskSupport() {
 }
 
 void AskAiPanel::AskSupportOwnAi() {
-  host_.AskAiLater([this] { (void)OpenSupport(Tr("ask_ai.intro.support_question")); });
+  host_.AskAiLater([this] { (void)OpenSupport(ViewText("ask_ai.intro.support_question")); });
 }
 
 void AskAiPanel::OpenInChat() {
@@ -623,7 +623,7 @@ void AskAiPanel::StartSupport(const std::string& question) {
     // Just unlocked: nothing is found, sent or queued now; asked once messaging is up (TickSupport), seconds at most.
     support_.pending = question;
     support_.ready_by_ms = mono_ms_() + kSupportReadyWaitMs;
-    view_.support_note = Tr("ask_ai.support.preparing").c_str();
+    view_.support_note = ViewText("ask_ai.support.preparing").c_str();
     Refresh();
     return;
   }
@@ -704,7 +704,7 @@ void AskAiPanel::TickSupport() {
       StartSupport(question); // the one retry
     } else if (now >= support_.ready_by_ms) {
       support_.pending.reset();
-      view_.support_note = Tr("ask_ai.support.try_later").c_str();
+      view_.support_note = ViewText("ask_ai.support.try_later").c_str();
       Dirty("support_note");
     }
     return;
@@ -787,7 +787,7 @@ void AskAiPanel::SendShared(const std::string& text) {
     if (agent_.AgentReady() && !agent_.AgentConfigured() && agent_.AgentHasCredentials()) {
       // Still connecting (just launched or unlocked): it goes out once the assistant is ready.
       if (!agent_.QueueSend(std::move(item))) {
-        host_.AskAiToast(Tr("chat.ai_queue.already"));
+        host_.AskAiToast(ViewText("chat.ai_queue.already"));
       }
     } else {
       FailShared(text);
@@ -819,7 +819,7 @@ void AskAiPanel::SendShared(const std::string& text) {
       // Another question already waits here: this one stays in the input.
       view_.draft = text.c_str();
       Dirty("draft");
-      host_.AskAiToast(Tr("chat.ai_queue.already"));
+      host_.AskAiToast(ViewText("chat.ai_queue.already"));
       break;
   }
   Refresh();

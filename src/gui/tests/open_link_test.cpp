@@ -82,10 +82,10 @@ TEST(OpenLinkSourceTest, TrustedPathStillOpensHttpsOnly) {
 TEST(OpenLinkSourceTest, ConfirmShowsTheHostNotTheAddress) {
   const auto body = FunctionBody(ControllerSource(), "void ChatController::ConfirmAndOpenUrl(");
   ASSERT_TRUE(body.has_value());
-  EXPECT_NE(body->find("Tr(\"chat.open_link_from\", {{\"host\", UrlHost(url)}})"), std::string::npos);
+  EXPECT_NE(body->find("ViewText(\"chat.open_link_from\", {{\"host\", UrlHost(url)}})"), std::string::npos);
   EXPECT_EQ(body->find("{\"url\", url}"), std::string::npos) << "the dialog must not carry the full URL";
-  EXPECT_NE(body->find("Tr(\"chat.open_link_skip\")"), std::string::npos) << "the checkbox stays";
-  EXPECT_NE(body->find("Tr(\"chat.open_link_open\")"), std::string::npos) << "the button says Open";
+  EXPECT_NE(body->find("ViewText(\"chat.open_link_skip\")"), std::string::npos) << "the checkbox stays";
+  EXPECT_NE(body->find("ViewText(\"chat.open_link_open\")"), std::string::npos) << "the button says Open";
 }
 
 class OpenLinkLocaleTest : public ::testing::TestWithParam<const char*> {

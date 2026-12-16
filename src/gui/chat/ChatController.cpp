@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include "present/AiPictureSend.h"
+#include "view/ViewSystem.h"
 #include "present/AttachmentRetryNote.h"
 #include "present/QuickReactions.h"
 #include "present/RecentEmojis.h"
@@ -198,7 +199,7 @@ namespace {
 
 /** The desktop menu's Cancel row; the phone sheet leaves it out (its close disc, the scrim or a drag down cancel). */
 ContextMenuAction AttachCancelAction() {
-  ContextMenuAction cancel{"attach_cancel", Tr("common.cancel"), nullptr, []() {}};
+  ContextMenuAction cancel{"attach_cancel", ViewText("common.cancel"), nullptr, []() {}};
   cancel.cancel = true;
   return cancel;
 }
@@ -215,18 +216,18 @@ int64_t SteadyNowMs() {
 /** What the user sees when a row action (add / message) fails: the directory's state, never raw HTTP text. */
 std::string LocalActionFailureText(const Error& error) {
   if (error.message == kGroupInviteExpiredError) {
-    return Tr(kGroupInviteExpiredError);
+    return ViewText(kGroupInviteExpiredError);
   }
   switch (ClassifyPeopleLookupError(error)) {
     case PeopleLookupFailure::NotFound:
-      return Tr("contacts.err.user_not_found");
+      return ViewText("contacts.err.user_not_found");
     case PeopleLookupFailure::DirectoryUnreachable:
-      return Tr("contacts.err.directory_unreachable");
+      return ViewText("contacts.err.directory_unreachable");
     case PeopleLookupFailure::Other:
       break;
   }
   // Transport / HTTP detail goes to the log at the call sites, never to the user.
-  return Tr("contacts.err.add");
+  return ViewText("contacts.err.add");
 }
 
 std::string MockAssistantRespond(const std::string& query) {
@@ -774,7 +775,7 @@ ChatController::ChatController()
 
   presenter_.BindCallbacks({
       .on_changed = [this]() { ApplySessionList(); },
-      .prefs_failed = []() { UserFeedback::Fail(Tr("sidebar.error.prefs_failed")); },
+      .prefs_failed = []() { UserFeedback::Fail(ViewText("sidebar.error.prefs_failed")); },
       .prose = [](const std::string& text) { return StructuredTextParser::PlainText(text); },
   });
   // Measurement (chat.window): a page of older rows loaded; read the memory a second later, once they are drawn.
@@ -886,7 +887,7 @@ void ChatController::MakeReadyTasks() {
       // The reconnect row says it already when the relay does not know the account (B216).
       if (identity && ShouldRenewRegistration(*identity, 0, facade_->RegistrationBackendUrl()) && !auto_renew &&
           !recovery_.BannerVisible()) {
-        UserFeedback::NeedsSetup(Tr("chat.hint.registration_expires"));
+        UserFeedback::NeedsSetup(ViewText("chat.hint.registration_expires"));
       }
     }
   };
@@ -948,7 +949,7 @@ void ChatController::RunWhenRegistrationIdle(std::function<void(std::function<vo
   }
   if (ready_tasks_->RenewInFlight()) {
     log().info << "registration waits for the automatic renewal in flight";
-    UserFeedback::Note(Tr("chat.reconnect.please_wait"));
+    UserFeedback::Note(ViewText("chat.reconnect.please_wait"));
   }
   ready_tasks_->HoldRenewal(std::move(run));
 }
@@ -1058,15 +1059,15 @@ RecoveryHooks ChatController::MakeRecoveryHooks() {
   hooks.run_renewal = [this]() { ready_tasks_->RenewRegistration(); };
   hooks.show_alert = [this]() {
     UserFeedback::Confirm(
-        Tr("chat.reconnect.alert_title"), Tr("chat.reconnect.alert_body"),
+        ViewText("chat.reconnect.alert_title"), ViewText("chat.reconnect.alert_body"),
         [this](const bool ok) {
           if (ok) {
             OnReconnectTapped();
           }
         },
-        Tr("chat.reconnect.alert_ok"));
+        ViewText("chat.reconnect.alert_ok"));
   };
-  hooks.toast_reconnected = [this]() { ShowToast(Tr("chat.reconnect.done")); };
+  hooks.toast_reconnected = [this]() { ShowToast(ViewText("chat.reconnect.done")); };
   return hooks;
 }
 
@@ -1141,7 +1142,7 @@ void ChatController::BindConversationsFacade(ConversationsFacade* facade) {
   if (facade_) {
     // The server space is filling up: a plain line, said once per level (the hub counts).
     facade_->SetOnBlobSpaceWarning([this](const int percent) {
-      ShowToast(Tr("chat.attachment.space_warning", {{"percent", std::to_string(percent)}}));
+      ShowToast(ViewText("chat.attachment.space_warning", {{"percent", std::to_string(percent)}}));
     });
     // The relay does not know this account (B216): register again, or ask (RegistrationRecovery).
     facade_->SetOnRelayRegistrationSignal(
@@ -1470,7 +1471,7 @@ void ChatController::SendSuggestionAction(const std::string& id) {
     return;
   }
   // The bubble shows the localized sentence; the payload makes the app run the function itself.
-  SendUserText(Tr("home.suggestion." + id + "_prompt"), std::move(payload), /*from_home_chip=*/true);
+  SendUserText(ViewText("home.suggestion." + id + "_prompt"), std::move(payload), /*from_home_chip=*/true);
 }
 
 void ChatController::RefreshAfterOutsideSend(const std::string& thread_id) {
@@ -1684,7 +1685,7 @@ void ChatController::CloseChatWith(const std::string& thread_id, const std::func
   // may not be the open chat, and only the open chat has a draft, a reply in flight or widgets to drop.
   const bool was_open = thread_id == ActiveThreadId();
   if (auto done = action(); !done) {
-    UserFeedback::Fail(show_error_text ? done.error().message : Tr("chat.error.delete_failed"));
+    UserFeedback::Fail(show_error_text ? done.error().message : ViewText("chat.error.delete_failed"));
     NotifySurfaceChanged();
     return;
   }
@@ -1732,7 +1733,7 @@ void ChatController::OnCloseThread(const std::string& thread_id) {
   const std::string group_id = plan.group_id;
   auto confirm_then = [this](const std::string& title_key, const std::string& body_key, std::function<void()> run) {
     ShowConfirm(
-        Tr(title_key), Tr(body_key),
+        ViewText(title_key), ViewText(body_key),
         [run = std::move(run)](const bool ok) {
           if (ok) {
             run();
@@ -1798,7 +1799,7 @@ void ChatController::OnCloseThread(const std::string& thread_id) {
                        }
                        actions.push_back({
                            "transfer_" + successor,
-                           Tr("chat.group.transfer_to", {{"name", label}}),
+                           ViewText("chat.group.transfer_to", {{"name", label}}),
                            nullptr,
                            [this, thread_id, group_id, successor]() {
                              CloseChatWith(
@@ -1813,7 +1814,7 @@ void ChatController::OnCloseThread(const std::string& thread_id) {
                      }
                      actions.push_back({
                          "dissolve",
-                         Tr("chat.group.dissolve"),
+                         ViewText("chat.group.dissolve"),
                          nullptr,
                          [this, group_id]() { DissolveGroupAfterConfirm(group_id); },
                          "../icons/trash.svg",
@@ -1828,7 +1829,7 @@ void ChatController::OnCloseThread(const std::string& thread_id) {
 
 void ChatController::DissolveGroupAfterConfirm(const std::string& group_id) {
   ShowConfirm(
-      Tr("chat.group.dissolve_title"), Tr("chat.group.dissolve_confirm"),
+      ViewText("chat.group.dissolve_title"), ViewText("chat.group.dissolve_confirm"),
       [this, group_id](const bool ok) {
         if (!ok) {
           return;
@@ -1909,13 +1910,13 @@ void ChatController::ClearHistoryOf(const std::string& thread_id) {
   // Clearing is local only, like deleting. An AI thread has no other side: clearing it also forgets what
   // the assistant learned in it, so nothing of the cleared chat lingers (Kenneth 2026-10-06: no checkbox).
   const bool is_ai = thread && thread->kind == ThreadKind::Ai;
-  std::string message = Tr(is_ai ? "chat.clear_history.body_ai" : "chat.clear_history.body");
+  std::string message = ViewText(is_ai ? "chat.clear_history.body_ai" : "chat.clear_history.body");
   if (thread && thread->kind == ThreadKind::Direct && thread->encrypted) {
-    message += " " + Tr("chat.clear_history.body_secure");
+    message += " " + ViewText("chat.clear_history.body_secure");
   }
 
   ShowConfirm(
-      Tr("chat.clear_history"), message,
+      ViewText("chat.clear_history"), message,
       [this, thread_id, is_ai](bool ok) {
         if (!ok) {
           return;
@@ -1956,7 +1957,7 @@ void ChatController::OnForgetMemory() {
   }
 
   ShowConfirm(
-      Tr("chat.forget_memory.title"), Tr("chat.forget_memory.body"),
+      ViewText("chat.forget_memory.title"), ViewText("chat.forget_memory.body"),
       [this, thread_id](bool ok) {
         if (!ok) {
           return;
@@ -2102,7 +2103,7 @@ std::string LowerAscii(std::string s) {
 SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from) {
   SessionDisplayRow row;
   row.id = from.id.c_str();
-  row.title = from.title_is_default_ai ? Tr("chat.new_chat").c_str() : from.title.c_str();
+  row.title = from.title_is_default_ai ? ViewText("chat.new_chat").c_str() : from.title.c_str();
   row.preview = from.preview.c_str();
   row.preview_icon = from.preview_icon.c_str();
   row.preview_empty = from.preview_empty;
@@ -2121,7 +2122,7 @@ SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from) {
   row.mentioned = from.mentioned;
   row.blocked = from.blocked;
   if (from.blocked) {
-    row.preview = Tr("sidebar.blocked_preview").c_str();
+    row.preview = ViewText("sidebar.blocked_preview").c_str();
     row.preview_icon = "";
   }
   return row;
@@ -2154,14 +2155,15 @@ void ChatController::ApplySessionList() {
   shell_.archived_count = list.archived_count;
   shell_.showing_archived = list.showing_archived;
   shell_.archived_entry_label =
-      list.showing_archived ? Tr("sidebar.archived.back").c_str()
-                            : Tr("sidebar.archived.entry", {{"count", std::to_string(list.archived_count)}}).c_str();
+      list.showing_archived
+          ? ViewText("sidebar.archived.back").c_str()
+          : ViewText("sidebar.archived.entry", {{"count", std::to_string(list.archived_count)}}).c_str();
   shell_.archived_count_ai = list.archived_count_ai;
   shell_.showing_archived_ai = list.showing_archived_ai;
   shell_.archived_entry_label_ai =
       list.showing_archived_ai
-          ? Tr("sidebar.archived.back_ai").c_str()
-          : Tr("sidebar.archived.entry", {{"count", std::to_string(list.archived_count_ai)}}).c_str();
+          ? ViewText("sidebar.archived.back_ai").c_str()
+          : ViewText("sidebar.archived.entry", {{"count", std::to_string(list.archived_count_ai)}}).c_str();
   // The open chat is always drawn, wherever it sorts (opened from Contacts, or pushed down by newer ones).
   for (size_t i = 0; i < list.rows.size(); ++i) {
     if (list.rows[i].active) {
@@ -2265,7 +2267,7 @@ void ChatController::ApplyHomeFavorites(const std::vector<ChatSessionRow>& rows)
       }
       std::string title = ContactEffectiveTitle(**contact);
       if (title.empty()) {
-        title = Tr("people_picker.unnamed");
+        title = ViewText("people_picker.unnamed");
       }
       const AvatarGlyph glyph = MakeAvatarGlyph(title, ContactAvatarStableId(**contact));
       without_chat.push_back({.contact_id = id,
@@ -2329,12 +2331,12 @@ void ChatController::ApplyHomeWidgets() {
         break;
       }
     }
-    std::string line = Tr(calls.latest->video ? "home.calls.video" : "home.calls.voice");
+    std::string line = ViewText(calls.latest->video ? "home.calls.video" : "home.calls.voice");
     if (!name.empty()) {
       line = name + " · " + line;
     }
     line += " · " + SessionDateLabel(calls.latest->at_ms, now_ms);
-    shell_.home_calls_latest = Tr("home.calls.latest", {{"call", line}}).c_str();
+    shell_.home_calls_latest = ViewText("home.calls.latest", {{"call", line}}).c_str();
   }
   shell_.home_widgets.clear();
   for (const std::string& id : ShownHomeWidgets(layout, HomeWidgetDataOf(home_summary_, calls, top.size()))) {
@@ -2348,8 +2350,8 @@ void ChatController::ApplyHomeEditRows(const HomeWidgetLayout& layout) {
   shell_.home_edit_off.clear();
   for (const std::string& id : layout.order) {
     HomeEditRow row{.id = id.c_str(),
-                    .name = Tr("home.widget." + id).c_str(),
-                    .size = Tr(HomeWidgetWide(id) ? "home_edit.wide" : "home_edit.small").c_str()};
+                    .name = ViewText("home.widget." + id).c_str(),
+                    .size = ViewText(HomeWidgetWide(id) ? "home_edit.wide" : "home_edit.small").c_str()};
     (layout.Kept(id) ? shell_.home_edit_on : shell_.home_edit_off).push_back(std::move(row));
   }
   shell_.home_edit_dragging = home_edit_drag_ ? home_edit_drag_id_.c_str() : "";
@@ -3010,18 +3012,19 @@ void ChatController::OnLockPublicToThisDevice() {
   if (thread_id.empty()) {
     return;
   }
-  ShowConfirm(Tr("chat.device_lock.confirm_title"), Tr("chat.device_lock.confirm_body"), [this, thread_id](bool ok) {
-    if (!ok) {
-      return;
-    }
-    WithSecrets([this, thread_id]() {
-      auto locked = facade_->LockPublicThreadToThisDevice(thread_id);
-      if (!locked) {
-        ShowToast(locked.error().message);
-      }
-      RefreshFromMessaging();
-    });
-  });
+  ShowConfirm(ViewText("chat.device_lock.confirm_title"), ViewText("chat.device_lock.confirm_body"),
+              [this, thread_id](bool ok) {
+                if (!ok) {
+                  return;
+                }
+                WithSecrets([this, thread_id]() {
+                  auto locked = facade_->LockPublicThreadToThisDevice(thread_id);
+                  if (!locked) {
+                    ShowToast(locked.error().message);
+                  }
+                  RefreshFromMessaging();
+                });
+              });
 }
 
 void ChatController::UpdateThreadChrome() {
@@ -3110,7 +3113,7 @@ void ChatController::SyncAttachmentPreparing() {
     attachment_thread_ = ActiveThreadId();
     chat_.attachment_failed = false;
     chat_.attachment_draft_name = "";
-    chat_.attachment_status = Tr("chat.attachment.sending").c_str();
+    chat_.attachment_status = ViewText("chat.attachment.sending").c_str();
   } else {
     chat_.attachment_status = "";
   }
@@ -3240,7 +3243,7 @@ std::optional<std::string> ChatController::TakePickResult(const uint64_t serial,
       std::any_of(files.begin(), files.end(), [](const std::string& f) { return !f.empty(); })) {
     // Never dropped without a word. A camera shot is only our temp copy (iOS tmp/pp-picks, Android cache/capture):
     // it was deleted with the rest, so no plaintext stays behind.
-    UserFeedback::Fail(Tr("chat.attach.not_sent_left_chat"));
+    UserFeedback::Fail(ViewText("chat.attach.not_sent_left_chat"));
   }
   if (!thread && picks_.State().serial == 0) {
     EndAttachmentPreparing(); // no pick is waiting any more: the entries come back
@@ -3469,24 +3472,26 @@ void ChatController::OnAttachFile(ui::Event* ev) {
   if (ev && ChromeSnapshot().layout_mode == LayoutMode::Expanded) {
     std::vector<ContextMenuAction> wide_actions;
     if (chat_.show_capture) {
-      wide_actions.push_back({"home_attach_camera", Tr("home.attach.camera"), nullptr,
+      wide_actions.push_back({"home_attach_camera", ViewText("home.attach.camera"), nullptr,
                               [this]() { OnAttachCapture(nullptr); }, "../icons/v2/camera.svg"});
     }
     wide_actions.push_back(
-        {"home_attach_photo", Tr("home.attach.photo"), nullptr, pick_photo_or_video(), "../icons/v2/photo.svg"});
-    wide_actions.push_back({"home_attach_file", Tr("chat.attach.file"), nullptr, pick_file(), "../icons/v2/file.svg"});
+        {"home_attach_photo", ViewText("home.attach.photo"), nullptr, pick_photo_or_video(), "../icons/v2/photo.svg"});
+    wide_actions.push_back(
+        {"home_attach_file", ViewText("chat.attach.file"), nullptr, pick_file(), "../icons/v2/file.svg"});
     wide_actions.push_back(ContactCardAttachAction(open_card));
     ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(ev->GetCurrentElement(), std::move(wide_actions), {},
                                                               /*above=*/true);
     return;
   }
   std::vector<ContextMenuAction> actions;
-  actions.push_back({"attach_photo", Tr("chat.attach.photo"), nullptr, pick_photo_or_video(), "../icons/v2/photo.svg"});
-  actions.push_back({"attach_file", Tr("chat.attach.file"), nullptr, pick_file(), "../icons/v2/file.svg"});
+  actions.push_back(
+      {"attach_photo", ViewText("chat.attach.photo"), nullptr, pick_photo_or_video(), "../icons/v2/photo.svg"});
+  actions.push_back({"attach_file", ViewText("chat.attach.file"), nullptr, pick_file(), "../icons/v2/file.svg"});
   actions.push_back(ContactCardAttachAction(open_card));
   actions.push_back(AttachCancelAction());
   ContextMenuHost::Instance().ShowActionsAbove(ui::Vector2i(attach_menu_x_, attach_menu_y_), std::move(actions), {},
-                                               Tr("chat.attach.title"));
+                                               ViewText("chat.attach.title"));
 }
 
 void ChatController::ShowPictureSendChoice(std::string path, const std::string& thread_id) {
@@ -3500,16 +3505,17 @@ void ChatController::ShowPictureSendChoice(std::string path, const std::string& 
       [this, thread_id](const std::string& picture, const bool original) {
         if (thread_id.empty() || thread_id != ActiveThreadId()) {
           release_pick_(picture); // its chat is no longer the open one: nothing is sent
-          UserFeedback::Fail(Tr("chat.attach.not_sent_left_chat"));
+          UserFeedback::Fail(ViewText("chat.attach.not_sent_left_chat"));
           return;
         }
         StartAttachmentUpload(picture, original ? OutgoingPickSource::Original : OutgoingPickSource::Photo,
                               /*voice_file=*/false, thread_id, PendingUploadKind::Picture);
       },
-      release, Tr("chat.attach.send_compressed"), Tr("chat.attach.send_original"), Tr("common.cancel"));
+      release, ViewText("chat.attach.send_compressed"), ViewText("chat.attach.send_original"),
+      ViewText("common.cancel"));
   ContextMenuHost::Instance().ShowActionsAbove(
       ui::Vector2i(attach_menu_x_, attach_menu_y_), std::move(actions),
-      [release, picture = std::move(path)]() { release(picture); }, Tr("chat.attach.send_photo_title"));
+      [release, picture = std::move(path)]() { release(picture); }, ViewText("chat.attach.send_photo_title"));
 }
 
 void ChatController::OnAttachCapture(ui::Event* ev) {
@@ -3531,13 +3537,13 @@ void ChatController::OnAttachCapture(ui::Event* ev) {
   }
   // Android has one system camera intent per kind: ask which.
   std::vector<ContextMenuAction> actions;
-  actions.push_back({"capture_photo", Tr("chat.attach.capture_photo"), nullptr,
+  actions.push_back({"capture_photo", ViewText("chat.attach.capture_photo"), nullptr,
                      [this]() { OpenCameraCapture(CameraCaptureKind::Photo); }, "../icons/v2/camera.svg"});
-  actions.push_back({"capture_video", Tr("chat.attach.capture_video"), nullptr,
+  actions.push_back({"capture_video", ViewText("chat.attach.capture_video"), nullptr,
                      [this]() { OpenCameraCapture(CameraCaptureKind::Video); }, "../icons/v2/video.svg"});
   actions.push_back(AttachCancelAction());
   ContextMenuHost::Instance().ShowActionsAbove(ui::Vector2i(attach_menu_x_, attach_menu_y_), std::move(actions), {},
-                                               Tr("chat.attach.capture"));
+                                               ViewText("chat.attach.capture"));
 }
 
 void ChatController::OpenCameraCapture(const CameraCaptureKind kind) {
@@ -3579,7 +3585,7 @@ CaptureFlowPorts ChatController::MakeCaptureFlowPorts(const uint64_t pick_serial
   ports.ask_picture = [this, pick_serial, thread_id](std::string path) {
     if (thread_id.empty() || thread_id != ActiveThreadId()) {
       release_pick_(path); // its chat is no longer the open one: nothing is sent
-      UserFeedback::Fail(Tr("chat.attach.not_sent_left_chat"));
+      UserFeedback::Fail(ViewText("chat.attach.not_sent_left_chat"));
       return;
     }
     StartAttachmentUpload(path, OutgoingPickSource::Photo, /*voice_file=*/false, thread_id, PendingUploadKind::Picture,
@@ -3592,14 +3598,15 @@ CaptureFlowPorts ChatController::MakeCaptureFlowPorts(const uint64_t pick_serial
   ports.say = [this](const CaptureNotice notice) {
     switch (notice) {
       case CaptureNotice::CameraUnavailable:
-        UserFeedback::Fail(Tr("chat.attach.camera_unavailable"));
+        UserFeedback::Fail(ViewText("chat.attach.camera_unavailable"));
         break;
       case CaptureNotice::VideoUnprocessable:
-        UserFeedback::Fail(Tr("chat.attach.video_unprocessable"));
+        UserFeedback::Fail(ViewText("chat.attach.video_unprocessable"));
         break;
       case CaptureNotice::VideoTooLarge:
-        UserFeedback::Fail(Tr("chat.attachment.video_too_large",
-                              {{"limit", FormatAttachmentLimit(facade_->CurrentAttachmentLimits().max_video_bytes)}}));
+        UserFeedback::Fail(
+            ViewText("chat.attachment.video_too_large",
+                     {{"limit", FormatAttachmentLimit(facade_->CurrentAttachmentLimits().max_video_bytes)}}));
         break;
     }
   };
@@ -3651,8 +3658,8 @@ std::function<bool(uint64_t done, uint64_t total)> ChatController::MakeSendProgr
       if (!chat_.attachment_uploading) {
         return;
       }
-      chat_.attachment_status = Tr(large ? "chat.attachment.uploading_stay" : "chat.attachment.uploading_percent",
-                                   {{"percent", std::to_string(percent)}})
+      chat_.attachment_status = ViewText(large ? "chat.attachment.uploading_stay" : "chat.attachment.uploading_percent",
+                                         {{"percent", std::to_string(percent)}})
                                     .c_str();
       chat_.attachment_progress_width = (std::to_string(percent) + "%").c_str();
       chat_.attachment_ring_decor = PendingRingDecorator(percent).c_str();
@@ -3676,7 +3683,7 @@ void ChatController::ShowFailedAttachment(const std::string& record_id, const st
   chat_.attachment_uploading = false;
   attachment_thread_ = ActiveThreadId(); // every caller shows the open chat's pending file
   chat_.attachment_draft_name = name.c_str();
-  chat_.attachment_status = Tr("chat.attachment.send_failed").c_str();
+  chat_.attachment_status = ViewText("chat.attachment.send_failed").c_str();
   SyncComposerInputState();
   DirtyChatChrome();
   DirtyChatHeader();
@@ -3914,7 +3921,7 @@ void ChatController::OnCancelAttachmentSend(const std::string& item_id) {
       DirtyChatTurns();
     }
   }
-  chat_.attachment_status = Tr("chat.attachment.cancelling").c_str();
+  chat_.attachment_status = ViewText("chat.attachment.cancelling").c_str();
   chat_.attachment_cancelling = true;
   DataModelHost::Instance().Dirty("chat", "attachment_status");
   DataModelHost::Instance().Dirty("chat", "attachment_cancelling");
@@ -3964,7 +3971,7 @@ void ChatController::OnRetryAttachmentSend(const std::string& item_id) {
     return;
   }
   if (AttachmentBusy() || chat_.voice_recording) {
-    UserFeedback::Fail(Tr("chat.attach.previous_still_sending")); // a recording or another send first
+    UserFeedback::Fail(ViewText("chat.attach.previous_still_sending")); // a recording or another send first
     return;
   }
   const std::string thread_id = ActiveThreadId();
@@ -3982,7 +3989,7 @@ void ChatController::StartAttachmentRetry(const std::string& item_id, const std:
   send_cancel_ = std::make_shared<std::atomic<bool>>(false);
   const auto cancel = send_cancel_;
   ResetUploadCard(chat_.attachment_draft_name.c_str());
-  chat_.attachment_status = Tr("chat.attachment.uploading").c_str();
+  chat_.attachment_status = ViewText("chat.attachment.uploading").c_str();
   // A failed picture's bubble uploads again from 0% (the staged ciphertext is what goes; the thumbnail stays).
   const bool picture = !item_id.empty();
   if (picture) {
@@ -4039,7 +4046,7 @@ void ChatController::StartAttachmentRetry(const std::string& item_id, const std:
           UserFeedback::Fail(UserFeedback::AttachmentFailureMessage(sent.error(), facade_ && facade_->DeviceOffline(),
                                                                     offline_stop->load()));
         } else if (sent && cancel->load()) {
-          UserFeedback::Fail(Tr("chat.attachment.already_sent")); // the cancel came after it reached the contact
+          UserFeedback::Fail(ViewText("chat.attachment.already_sent")); // the cancel came after it reached the contact
         }
         RefreshPendingAttachmentChip(/*force=*/true); // still staged: Retry again; gone or sent: nothing shown
         if (sent) {
@@ -4142,7 +4149,7 @@ bool ChatController::OpenAiPicturePreview(std::string path) {
 
 void ChatController::OpenPictureFile(const std::string& path) {
   if (!PlatformOpenFile(path)) {
-    UserFeedback::Fail(Tr("chat.attachment.open_failed"));
+    UserFeedback::Fail(ViewText("chat.attachment.open_failed"));
   }
 }
 
@@ -4193,7 +4200,7 @@ PictureSendPorts ChatController::MakePictureSendPorts(const uint64_t serial) {
       return false;
     }
     if (auto valid = ChatPresenter::ValidateDraft(text); !valid) {
-      ShowToast(Tr(valid.error().message));
+      ShowToast(ViewText(valid.error().message));
       return false;
     }
     // A plain message in the chat the pictures went to (never the one open now), as if typed there.
@@ -4294,20 +4301,20 @@ PictureSendHost ChatController::MakePictureSendHost() {
   host.is_desktop = []() { return !Platform::IsMobile(); };
   host.recipient = [this]() {
     // The queue's own chat, not whichever chat is open now (the title there can have changed or the chat can be another).
-    return Tr("picture_send.recipient",
-              {{"name", ThreadTitleFor(picture_queue_ ? picture_queue_->ThreadId() : std::string())}});
+    return ViewText("picture_send.recipient",
+                    {{"name", ThreadTitleFor(picture_queue_ ? picture_queue_->ThreadId() : std::string())}});
   };
   host.recipient_words = [this]() {
     const std::string name = ThreadTitleFor(picture_queue_ ? picture_queue_->ThreadId() : std::string());
-    return SplitAtNameMarker(Tr("picture_send.recipient", {{"name", std::string(1, kNameMarker)}}), name);
+    return SplitAtNameMarker(ViewText("picture_send.recipient", {{"name", std::string(1, kNameMarker)}}), name);
   };
   host.items_title = [](const size_t items) {
-    return Tr(PictureSendItemsTitleKey(items), {{"n", std::to_string(items)}});
+    return ViewText(PictureSendItemsTitleKey(items), {{"n", std::to_string(items)}});
   };
   host.play_video = [](const std::string& path) {
     // The system player a chat video opens in (OpenAttachment): QuickLook on the iPhone, over the page.
     if (!PlatformOpenFile(path)) {
-      UserFeedback::Fail(Tr("chat.attachment.video_unplayable"));
+      UserFeedback::Fail(ViewText("chat.attachment.video_unplayable"));
       return false;
     }
     return true;
@@ -4334,10 +4341,11 @@ PictureSendHost ChatController::MakePictureSendHost() {
   };
   host.allow_original = [this]() { return !(picture_queue_ && IsAiThread(picture_queue_->ThreadId())); };
   host.send_label = [](const size_t sendable) {
-    return sendable <= 1 ? Tr("picture_send.send_one") : Tr("picture_send.send_n", {{"n", std::to_string(sendable)}});
+    return sendable <= 1 ? ViewText("picture_send.send_one")
+                         : ViewText("picture_send.send_n", {{"n", std::to_string(sendable)}});
   };
   host.size_label = [](const uint64_t bytes) {
-    return Tr("picture_send.size_total", {{"size", FormatPickedSize(bytes)}});
+    return ViewText("picture_send.size_total", {{"size", FormatPickedSize(bytes)}});
   };
   return host;
 }
@@ -4380,7 +4388,7 @@ void ChatController::OnPhotoBatchItem(const uint64_t pick_serial, const size_t /
   if (!started && batch.thread_id != ActiveThreadId()) {
     drop(path); // its chat is no longer the open one: nothing is sent, and the rest of the pick is let go
     AbandonPick();
-    UserFeedback::Fail(Tr("chat.attach.not_sent_left_chat"));
+    UserFeedback::Fail(ViewText("chat.attach.not_sent_left_chat"));
     return;
   }
   if (!queue) {
@@ -4388,7 +4396,7 @@ void ChatController::OnPhotoBatchItem(const uint64_t pick_serial, const size_t /
     if (!queue) {
       drop(path);
       AbandonPick();
-      UserFeedback::Fail(Tr("chat.attach.previous_still_sending"));
+      UserFeedback::Fail(ViewText("chat.attach.previous_still_sending"));
       return;
     }
     batch.queue_serial = picture_queue_serial_;
@@ -4452,7 +4460,7 @@ AttachIntakePorts ChatController::MakeAttachIntakePorts() {
   ports.session = [this]() { return messaging_session_; };
   ports.post_worker = [](std::function<void()> work) { AppRuntime::PostWorkerNormal(std::move(work)); };
   ports.post_ui = [](std::function<void()> work) { AppRuntime::PostUI(std::move(work)); };
-  ports.say = [this](const char* key, const int n) { ShowToast(Tr(key, {{"n", std::to_string(n)}})); };
+  ports.say = [this](const char* key, const int n) { ShowToast(ViewText(key, {{"n", std::to_string(n)}})); };
   // A pasted picture is the one file we write for an attachment: it is deleted when it is not used.
   ports.release_owned = [dir = PastedDir()](const std::string& path) { ReleasePastedFile(path, dir); };
   ports.open_page = [this](const std::string& thread_id, std::vector<AttachPlannedItem> items) {
@@ -4484,11 +4492,11 @@ void ChatController::OnDropHover(const std::optional<DropUiPoint> point) {
     return;
   }
   const std::string name(chat_.thread_title.c_str());
-  const std::string text = Tr(key, {{"name", name}});
+  const std::string text = ViewText(key, {{"name", name}});
   // Dropping would send: the same sentence cut at the name, so the hint sets the name in bold wherever it falls.
   std::optional<NameWords> words;
   if (RefusalFor(attach) == AttachRefusal::None) {
-    words = SplitAtNameMarker(Tr(key, {{"name", std::string(1, kNameMarker)}}), name);
+    words = SplitAtNameMarker(ViewText(key, {{"name", std::string(1, kNameMarker)}}), name);
   }
   drop_hint_shown_ = !text.empty();
   drop_hint_preview_open_ = attach.preview_open;
@@ -4507,10 +4515,10 @@ void ChatController::OnFilesDropped(std::vector<std::string> paths, const std::o
   const bool inside = position && ChatPaneContains(*position);
   switch (DecideDrop(position.has_value(), inside, refusal)) {
     case DropVerdict::NoPosition:
-      ShowToast(Tr("chat.drop.no_position"));
+      ShowToast(ViewText("chat.drop.no_position"));
       return;
     case DropVerdict::Outside:
-      ShowToast(Tr("chat.drop.outside"));
+      ShowToast(ViewText("chat.drop.outside"));
       return;
     case DropVerdict::Take:
     case DropVerdict::Refuse: // OpenAttachPreview refuses with the same pill the hint showed
@@ -4571,7 +4579,7 @@ bool ChatController::TryPasteAttachment() {
     ports.write = [dir = PastedDir()](const std::string& bytes, const std::string& extension) {
       return WritePastedFile(dir, bytes, extension);
     };
-    ports.say = [this](const char* key, const int n) { ShowToast(Tr(key, {{"n", std::to_string(n)}})); };
+    ports.say = [this](const char* key, const int n) { ShowToast(ViewText(key, {{"n", std::to_string(n)}})); };
     ports.release_owned = [dir = PastedDir()](const std::string& path) { ReleasePastedFile(path, dir); };
     ports.open_preview = [this](std::vector<AttachCandidate> candidates) {
       OpenAttachPreview(std::move(candidates), AttachSource::Paste);
@@ -4598,14 +4606,14 @@ void ChatController::InstallPasteTriggers() {
 
 std::string ChatController::ThreadTitleFor(const std::string& thread_id) {
   if (thread_id == ThreadDrafts::kHome) {
-    return Tr("chat.new_chat"); // the AI home: the conversation this picture starts
+    return ViewText("chat.new_chat"); // the AI home: the conversation this picture starts
   }
   if (facade_ && !thread_id.empty()) {
     const auto thread = facade_->GetThread(thread_id);
     if (thread && *thread) {
       const PeerDisplayLabel label = facade_->ResolveThreadLabel(**thread);
       if ((*thread)->kind == ThreadKind::Ai && label.title == "New chat") {
-        return Tr("chat.new_chat"); // the stored default AI title is English (as the header shows it)
+        return ViewText("chat.new_chat"); // the stored default AI title is English (as the header shows it)
       }
       return IsStrangerDirectChat((*thread)->kind, label) ? StrangerChatTitle(label) : label.title;
     }
@@ -4625,7 +4633,7 @@ bool ChatController::OpenAttachItems(const std::string& thread_id, std::vector<A
   };
   PictureSendQueue* queue = BeginPictureQueue(thread_id);
   if (!queue) {
-    ShowToast(Tr("chat.attach.previous_still_sending"));
+    ShowToast(ViewText("chat.attach.previous_still_sending"));
     release_from(0);
     return false;
   }
@@ -4691,10 +4699,9 @@ void ChatController::ShowPictureProgress() {
   if (progress.of <= 1 && !progress.paced) {
     return; // one picture: its own bubble shows the sending
   }
-  const std::string text =
-      progress.paced
-          ? Tr("picture_send.paced")
-          : Tr("picture_send.progress", {{"i", std::to_string(progress.number)}, {"n", std::to_string(progress.of)}});
+  const std::string text = progress.paced ? ViewText("picture_send.paced")
+                                          : ViewText("picture_send.progress", {{"i", std::to_string(progress.number)},
+                                                                               {"n", std::to_string(progress.of)}});
   if (text != picture_progress_text_) {
     picture_progress_text_ = text;
     UserFeedback::Note(text);
@@ -4722,9 +4729,9 @@ void ChatController::OnPictureQueueDone(const PictureSendReport& report) {
   const bool pill_shown = !picture_progress_text_.empty();
   picture_progress_text_.clear();
   if (report.exit == PictureSendExit::Offline) {
-    UserFeedback::Fail(Tr("picture_send.offline_stop"));
+    UserFeedback::Fail(ViewText("picture_send.offline_stop"));
   } else if (went && report.NotSent() > 0) {
-    UserFeedback::Fail(Tr("picture_send.not_sent", {{"n", std::to_string(report.NotSent())}}));
+    UserFeedback::Fail(ViewText("picture_send.not_sent", {{"n", std::to_string(report.NotSent())}}));
   } else if (pill_shown) {
     UserFeedback::DismissToast(); // the progress words end with the sending
   }
@@ -4773,7 +4780,7 @@ void ChatController::StartAttachmentUpload(const std::string& path, const Outgoi
       // A finished recording is never thrown away: it waits behind Retry (the queue's job: its own bubble's), and the
       // pill says why.
       FailVoiceKeepingRecording(reuse_row, path, thread_id);
-      UserFeedback::Fail(Tr("chat.attach.previous_still_sending"));
+      UserFeedback::Fail(ViewText("chat.attach.previous_still_sending"));
       finished.Fire(ClassifyUploadOutcome(/*sent=*/false, /*cancelled=*/false, /*staged=*/false, false));
       return;
     }
@@ -4782,7 +4789,7 @@ void ChatController::StartAttachmentUpload(const std::string& path, const Outgoi
     }
     if (busy) {
       // The entries are greyed meanwhile, so this is the safety net: never drop a pick without a word.
-      UserFeedback::Fail(Tr("chat.attach.previous_still_sending"));
+      UserFeedback::Fail(ViewText("chat.attach.previous_still_sending"));
     }
     RefreshPickOverlay();
     finished.Fire(ClassifyUploadOutcome(/*sent=*/false, /*cancelled=*/false, /*staged=*/false, false));
@@ -4830,8 +4837,8 @@ void ChatController::StartAttachmentUpload(const std::string& path, const Outgoi
   const std::string shown_name = DisplayNameFromPickedPath(path); // a content:// URI is not a name
   chat_.attachment_draft_name = (shown_name.empty() ? PathToUtf8(PathFromUtf8(path).filename()) : shown_name).c_str();
   ResetUploadCard(chat_.attachment_draft_name.c_str());
-  chat_.status = Tr("chat.attachment.uploading").c_str();
-  chat_.attachment_status = Tr("chat.attachment.uploading").c_str();
+  chat_.status = ViewText("chat.attachment.uploading").c_str();
+  chat_.attachment_status = ViewText("chat.attachment.uploading").c_str();
   // This send's own bubble (its id: every later event of this send goes to it, never to "the first row"); a video's is
   // made when its poster is in.
   const auto bubble_row = std::make_shared<std::string>();
@@ -5050,7 +5057,7 @@ void ChatController::StartAttachmentUpload(const std::string& path, const Outgoi
               }
             }
             if (own.empty()) {
-              done(Error("The attachment is no longer staged").WithUser(Tr("chat.attachment.pick_again")));
+              done(Error("The attachment is no longer staged").WithUser(ViewText("chat.attachment.pick_again")));
               return;
             }
             facade_->ResumeAttachmentAsync(thread_id, own, std::move(done), MakeSendProgress(offline_stop), cancel);
@@ -5137,7 +5144,8 @@ void ChatController::StartAttachmentUpload(const std::string& path, const Outgoi
               return;
             }
             if (cancel->load()) {
-              UserFeedback::Fail(Tr("chat.attachment.already_sent")); // the cancel came after it reached the contact
+              UserFeedback::Fail(
+                  ViewText("chat.attachment.already_sent")); // the cancel came after it reached the contact
             }
             SyncDisplayFromThread();
             if (with_bubble) {
@@ -5167,11 +5175,12 @@ bool ChatController::InAiComposerContext() const {
 void ChatController::ShowAttachChoice(std::function<void()> photo, std::function<void()> file) {
   // A phone keeps photos and files apart: ask which (the desktop dialog shows both at once).
   std::vector<ContextMenuAction> actions;
-  actions.push_back({"attach_photo", Tr("chat.attach.photo"), nullptr, std::move(photo), "../icons/v2/photo.svg"});
-  actions.push_back({"attach_file", Tr("chat.attach.file"), nullptr, std::move(file), "../icons/v2/file.svg"});
+  actions.push_back(
+      {"attach_photo", ViewText("chat.attach.photo"), nullptr, std::move(photo), "../icons/v2/photo.svg"});
+  actions.push_back({"attach_file", ViewText("chat.attach.file"), nullptr, std::move(file), "../icons/v2/file.svg"});
   actions.push_back(AttachCancelAction());
   ContextMenuHost::Instance().ShowActionsAbove(ui::Vector2i(attach_menu_x_, attach_menu_y_), std::move(actions), {},
-                                               Tr("chat.attach.title"));
+                                               ViewText("chat.attach.title"));
 }
 
 std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::string& thread_id,
@@ -5359,7 +5368,7 @@ void ChatController::ApplySendMarkTap(const std::string& thread_id, const std::s
       return;
     }
     case SendMarkTap::Kind::StillTrying:
-      ShowToast(Tr("chat.send.still_trying"));
+      ShowToast(ViewText("chat.send.still_trying"));
       return;
     case SendMarkTap::Kind::ReasonOnly:
       ShowToast(SendFailureReasonText(presenter_.SendFailureReasonOf(thread_id, message_id), tap.refusal));
@@ -5387,7 +5396,7 @@ bool ChatController::RefuseSendWhileHeld(const std::string& thread_id) {
   if (!messaging_ready_ || !presenter_.SendHeld(thread_id)) {
     return false;
   }
-  ShowToast(Tr("chat.send.held"));
+  ShowToast(ViewText("chat.send.held"));
   return true;
 }
 
@@ -5406,9 +5415,9 @@ void ChatController::ResendSameMessage(const std::string& thread_id, const std::
           if (!answer) {
             UserFeedback::Fail(PaymentErrorUserMessage(answer.error())); // as the composer says it; the row stays red
           } else if (*answer == StoredResendAnswer::StillTrying) {
-            ShowToast(Tr("chat.send.still_trying"));
+            ShowToast(ViewText("chat.send.still_trying"));
           } else if (*answer == StoredResendAnswer::AttachmentGone) {
-            ShowToast(Tr("chat.send.file_gone"));
+            ShowToast(ViewText("chat.send.file_gone"));
           } else {
             presenter_.NoteResent(thread_id, message_id); // told once if it turns red again
           }
@@ -5550,7 +5559,7 @@ void ChatController::TapAttachment(const std::string& message_id) {
       SaveAttachmentAs(message_id);
       return;
     case AttachmentTap::NotReady:
-      UserFeedback::Fail(Tr("chat.attachment.not_ready"));
+      UserFeedback::Fail(ViewText("chat.attachment.not_ready"));
       return;
     case AttachmentTap::Ignore:
       return;
@@ -5606,7 +5615,7 @@ void ChatController::OpenAttachment(const std::string& message_id) {
     if (info && OpenShowsOpeningToast(/*picture_preview=*/false, info->byte_length)) {
       AppRuntime::PostUI([this, message_id]() {
         if (opening_message_ids_.count(message_id) != 0 && !photo_preview_.Up()) {
-          UserFeedback::Ok(Tr("chat.attachment.opening")); // decrypting a large file takes a moment
+          UserFeedback::Ok(ViewText("chat.attachment.opening")); // decrypting a large file takes a moment
         }
       });
     }
@@ -5628,7 +5637,7 @@ void ChatController::OpenAttachment(const std::string& message_id) {
       };
       if (!path) {
         dismiss_preview();
-        UserFeedback::Fail(Tr("chat.attachment.not_ready"));
+        UserFeedback::Fail(ViewText("chat.attachment.not_ready"));
         return;
       }
       if (made_view) {
@@ -5642,7 +5651,7 @@ void ChatController::OpenAttachment(const std::string& message_id) {
         if (!opened) {
           // A video this device has no player for (an iPhone's HEVC .mov on an Android phone or a Windows PC,
           // a codec the system lacks): say so plainly instead of a generic failure.
-          UserFeedback::Fail(Tr(is_video ? "chat.attachment.video_unplayable" : "chat.attachment.open_failed"));
+          UserFeedback::Fail(ViewText(is_video ? "chat.attachment.video_unplayable" : "chat.attachment.open_failed"));
         }
       };
       log().info
@@ -5657,7 +5666,7 @@ void ChatController::OpenAttachment(const std::string& message_id) {
       }
       if (needs_confirm) {
         dismiss_preview();
-        ShowConfirm(Tr("chat.attachment.open_confirm_title"), Tr("chat.attachment.open_confirm_body"),
+        ShowConfirm(ViewText("chat.attachment.open_confirm_title"), ViewText("chat.attachment.open_confirm_body"),
                     [open_file](const bool ok) {
                       if (ok) {
                         open_file();
@@ -5974,7 +5983,7 @@ void ChatController::ShowNewsItem(const size_t index, const bool retry) {
                            reading == news_reading_url_.end() ? std::string() : reading->second,
                            agent_.NewsReadMustWait(thread_id))) {
     case NewsTap::Wait:
-      ShowToast(Tr("chat.news.wait")); // nothing is asked; an open sheet stays on the item it shows
+      ShowToast(ViewText("chat.news.wait")); // nothing is asked; an open sheet stays on the item it shows
       if (news_reader_layer_ < 0) {
         news_reader_.reset(); // never opened
       }
@@ -5983,7 +5992,7 @@ void ChatController::ShowNewsItem(const size_t index, const bool retry) {
       if (agent_.StartNewsRead(thread_id,
                                NewsReadRequestText(item.url, LocalizationService::Instance().ResolvedLanguage()),
                                item.title, retry) != SubmitOutcome::Started) {
-        ShowToast(Tr("chat.news.wait"));
+        ShowToast(ViewText("chat.news.wait"));
         if (news_reader_layer_ < 0) {
           news_reader_.reset(); // never opened
         }
@@ -6210,7 +6219,8 @@ void ChatController::ConfirmAndOpenUrl(const std::string& url) {
   // One fixed question and the host only, never the whole address (Kenneth 2026-11-04). The opt-out lives in
   // memory only: the next launch asks again.
   ShowConfirmWithCheckbox(
-      Tr("chat.open_link_title"), Tr("chat.open_link_from", {{"host", UrlHost(url)}}), Tr("chat.open_link_skip"), false,
+      ViewText("chat.open_link_title"), ViewText("chat.open_link_from", {{"host", UrlHost(url)}}),
+      ViewText("chat.open_link_skip"), false,
       [this, url](const bool ok, const bool skip) {
         if (!ok) {
           return;
@@ -6218,7 +6228,7 @@ void ChatController::ConfirmAndOpenUrl(const std::string& url) {
         skip_link_confirm_this_run_ = skip;
         (void)PlatformOpenUrl(url);
       },
-      Tr("chat.open_link_open"));
+      ViewText("chat.open_link_open"));
 }
 
 void ChatController::RestoreWorkingSetsFromActiveThread() {
@@ -6254,7 +6264,7 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
       const std::string approval_id = action_json->getString("approval_id").value_or("");
       const std::string decision = action_json->getString("decision").value_or("");
       if (!agent_.Ports().resume_tool_permission) {
-        ShowToast(Tr("chat.permission.not_ready"));
+        ShowToast(ViewText("chat.permission.not_ready"));
         return;
       }
       auto resumed = agent_.Ports().resume_tool_permission(approval_id, decision, message);
@@ -6263,10 +6273,10 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
           case ApprovalTapReaction::Silent:
             break;
           case ApprovalTapReaction::BusyElsewhere:
-            ShowToast(Tr("chat.permission.busy_elsewhere"));
+            ShowToast(ViewText("chat.permission.busy_elsewhere"));
             break;
           case ApprovalTapReaction::StaleRewrite:
-            ShowToast(Tr("chat.permission.stale"));
+            ShowToast(ViewText("chat.permission.stale"));
             agent_.CloseApprovalCard(thread_id, entry_id, ApprovalOutcome::Stale); // the card's chat, not the open one
             break;
         }
@@ -6309,34 +6319,35 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
     }
     if (action_type && *action_type == "fork_group") {
       const std::string confirmed_payload = *payload;
-      ShowConfirm(Tr("chat.fork_group.title"), Tr("chat.fork_group.body"), [this, message, confirmed_payload](bool ok) {
-        if (!ok) {
-          return;
-        }
-        auto result = facade_->DispatchAction(confirmed_payload);
-        if (!result) {
-          log().warning << "Local action failed: " << result.error().message;
-          ShowToast(LocalActionFailureText(result.error()));
-          NotifySurfaceChanged();
-          return;
-        }
-        if (*result) {
-          SendUserText(message, *result);
-          return;
-        }
-        RefreshFromMessaging();
-        if (contacts_notify_.refresh) {
-          contacts_notify_.refresh();
-        }
-        if (!ActiveThreadId().empty()) {
-          ShellSelectNavTab(NavTab::Sessions);
-          ShellSetPrimaryPane("chat");
-          if (ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-            ShellOpenCompactChat();
-          }
-        }
-        NotifySurfaceChanged();
-      });
+      ShowConfirm(ViewText("chat.fork_group.title"), ViewText("chat.fork_group.body"),
+                  [this, message, confirmed_payload](bool ok) {
+                    if (!ok) {
+                      return;
+                    }
+                    auto result = facade_->DispatchAction(confirmed_payload);
+                    if (!result) {
+                      log().warning << "Local action failed: " << result.error().message;
+                      ShowToast(LocalActionFailureText(result.error()));
+                      NotifySurfaceChanged();
+                      return;
+                    }
+                    if (*result) {
+                      SendUserText(message, *result);
+                      return;
+                    }
+                    RefreshFromMessaging();
+                    if (contacts_notify_.refresh) {
+                      contacts_notify_.refresh();
+                    }
+                    if (!ActiveThreadId().empty()) {
+                      ShellSelectNavTab(NavTab::Sessions);
+                      ShellSetPrimaryPane("chat");
+                      if (ChromeSnapshot().layout_mode == LayoutMode::Compact) {
+                        ShellOpenCompactChat();
+                      }
+                    }
+                    NotifySurfaceChanged();
+                  });
       return;
     }
     // Add / Message on a directory row look the person up first (HTTP, on a worker): the result may come later.
@@ -6416,7 +6427,7 @@ void ChatController::SendDraft() {
   // takes the focus and closes it (pp-cpp-ui moves the focus off the field on release).
   if (!text.empty()) {
     if (auto valid = ChatPresenter::ValidateDraft(text); !valid) {
-      ShowToast(Tr(valid.error().message));
+      ShowToast(ViewText(valid.error().message));
       return;
     }
   }
@@ -6549,7 +6560,7 @@ bool ChatController::ComposerSendAllowed(const std::string& text) {
       log().info << "Send kept in the composer: a reply is still loading in this thread";
       return false;
     case SendDecision::AlreadyQueued:
-      ShowToast(Tr("chat.ai_queue.already"));
+      ShowToast(ViewText("chat.ai_queue.already"));
       return false;
     case SendDecision::Send:
     case SendDecision::Queue:
@@ -6794,7 +6805,7 @@ void ChatController::StartEditMessage(const std::string& message_id) {
   }
   const auto text = presenter_.BeginEdit(thread_id, message_id, chat_.draft.c_str());
   if (!text) {
-    ShowToast(Tr("chat.edit.too_late"));
+    ShowToast(ViewText("chat.edit.too_late"));
     return;
   }
   CancelQuoteReply(); // editing and replying do not mix
@@ -6836,7 +6847,7 @@ void ChatController::SendEditedMessage() {
     return; // an empty edit is not sent (deleting is how a message goes away)
   }
   if (auto valid = ChatPresenter::ValidateDraft(typed); !valid) {
-    ShowToast(Tr(valid.error().message));
+    ShowToast(ViewText(valid.error().message));
     return;
   }
   // The edit's send time is now, the tap (DEV/PLAN-message-edit.md): its receivers judge the 15 minutes by it.
@@ -6846,16 +6857,16 @@ void ChatController::SendEditedMessage() {
     case Kind::None:
       return;
     case Kind::TooLate:
-      ShowToast(Tr("chat.edit.too_late")); // still editing: the words stay in the input
+      ShowToast(ViewText("chat.edit.too_late")); // still editing: the words stay in the input
       return;
     case Kind::TooLong:
-      ShowToast(Tr("chat.error.message_too_long")); // as a message too long to send; still editing, words kept
+      ShowToast(ViewText("chat.error.message_too_long")); // as a message too long to send; still editing, words kept
       return;
     case Kind::Failed:
       UserFeedback::Fail(PaymentErrorUserMessage(result.error.value_or(Error("Send failed"))));
       return;
     case Kind::TargetGone:
-      ShowToast(Tr("chat.edit.target_deleted"));
+      ShowToast(ViewText("chat.edit.target_deleted"));
       break;
     case Kind::Unchanged:
     case Kind::Sent:
@@ -6873,7 +6884,7 @@ void ChatController::EndEditIfTargetGone() {
   const std::string thread_id = CurrentDraftKey();
   if (!thread_id.empty() && presenter_.EditingIn(thread_id)) {
     if (const auto composer = presenter_.EndEditIfTargetGone(thread_id, chat_.draft.c_str())) {
-      ShowToast(Tr("chat.edit.target_deleted"));
+      ShowToast(ViewText("chat.edit.target_deleted"));
       chat_.draft = composer->c_str();
       DataModelHost::Instance().Dirty("chat", "draft");
     }
@@ -6891,7 +6902,7 @@ void ChatController::SyncEditingState() {
     DataModelHost::Instance().Dirty("chat", "editing_message");
     // The reply bar's line says "Edit message" meanwhile (a reply and an edit never show together).
     if (editing || !chat_.quote_reply) {
-      chat_.quote_reply_text = editing ? StructuredTextParser::EscapeText(Tr("chat.edit.bar")).c_str() : "";
+      chat_.quote_reply_text = editing ? StructuredTextParser::EscapeText(ViewText("chat.edit.bar")).c_str() : "";
       DataModelHost::Instance().Dirty("chat", "quote_reply_text");
     }
   }
@@ -6940,7 +6951,7 @@ void ChatController::JumpToQuotedMessage(const std::string& reply_message_id) {
   // outside the rows on screen, keeps it in view while images above it settle, and tints it for a moment; a
   // DOM-only lookup said "not found" for an original outside the rows on screen.
   if (target_id.empty() || scroller_.JumpToMessage(target_id) != ChatTranscriptScroller::JumpResult::Jumped) {
-    ShowToast(Tr("chat.quote.not_found"));
+    ShowToast(ViewText("chat.quote.not_found"));
   }
 }
 
@@ -7003,7 +7014,7 @@ void ChatController::OnJoinGroupCall() {
       chat_.call_joinable = false;
       DataModelHost::Instance().Dirty("chat", "call_joinable");
     }
-    ShowToast(Tr("chat.call_bar.ended"));
+    ShowToast(ViewText("chat.call_bar.ended"));
     return;
   }
   (void)call_actions_.start_call(thread_id, false); // joins it; any other failure is the call's own error notice
@@ -7163,7 +7174,7 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
       log().info << "Send ignored: a reply is still loading in this thread";
       return;
     case SendDecision::AlreadyQueued:
-      ShowToast(Tr("chat.ai_queue.already"));
+      ShowToast(ViewText("chat.ai_queue.already"));
       return;
     case SendDecision::Queue:
       QueueAgentSend(target_thread, trimmed, std::move(user_payload), home_thread_was_empty);
@@ -7180,7 +7191,7 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
                        .payload = std::move(user_payload),
                        .from_home_chip = from_home_chip,
                        .thread_id = ActiveThreadId()});
-      UserFeedback::NeedsSetup(Tr("chat.status.connecting"), /*sticky=*/true);
+      UserFeedback::NeedsSetup(ViewText("chat.status.connecting"), /*sticky=*/true);
       return;
     }
     log().info << "Send ignored: the assistant is not set up";
@@ -7325,7 +7336,7 @@ void ChatController::QueueAgentSend(const std::string& thread_id, const std::str
                        .shared_confirmed = already_confirmed,
                        .thread_created_for_this = thread_created_for_this};
   if (!agent_.QueueSend(std::move(item))) {
-    ShowToast(Tr("chat.ai_queue.already"));
+    ShowToast(ViewText("chat.ai_queue.already"));
     RestoreDraftIfEmpty(thread_id, text);
     return;
   }
@@ -7341,16 +7352,17 @@ void ChatController::ConfirmShareWithAi(const std::string& thread_id, const std:
 
 void ChatController::ShowShareWithAiDialog(const std::string& thread_id, const AtAiMode mode,
                                            std::function<void(bool ok, bool dont_ask)> done) {
-  ShowConfirmWithCheckbox(Tr("chat.share_ai.title"),
-                          Tr(mode == AtAiMode::SharedFull ? "chat.share_ai.body_full" : "chat.share_ai.body_reply"),
-                          Tr("chat.share_ai.dont_ask"), false,
-                          [this, thread_id, done = std::move(done)](const bool ok, const bool dont_ask) {
-                            if (ok && dont_ask && facade_) {
-                              facade_->MarkSharedAiConfirmed(thread_id);
-                              presenter_.ForgetCachedPrefs();
-                            }
-                            done(ok, dont_ask);
-                          });
+  ShowConfirmWithCheckbox(
+      ViewText("chat.share_ai.title"),
+      ViewText(mode == AtAiMode::SharedFull ? "chat.share_ai.body_full" : "chat.share_ai.body_reply"),
+      ViewText("chat.share_ai.dont_ask"), false,
+      [this, thread_id, done = std::move(done)](const bool ok, const bool dont_ask) {
+        if (ok && dont_ask && facade_) {
+          facade_->MarkSharedAiConfirmed(thread_id);
+          presenter_.ForgetCachedPrefs();
+        }
+        done(ok, dont_ask);
+      });
 }
 
 void ChatController::StashComposerExtras(const std::string& key) {
@@ -7547,13 +7559,13 @@ void ChatController::WithSecrets(std::function<void()> action) {
     return;
   }
   if (unlock_ensure_.is_unlock_in_progress && unlock_ensure_.is_unlock_in_progress()) {
-    ShowToast(Tr("startup.still_preparing"));
+    ShowToast(ViewText("startup.still_preparing"));
     NotifySurfaceChanged();
   }
   unlock_ensure_.ensure_unlocked([this, action = std::move(action)](const bool unlocked) {
     if (!unlocked) {
       if (!unlock_ensure_.is_unlock_in_progress || !unlock_ensure_.is_unlock_in_progress()) {
-        ShowToast(Tr("chat.toast.pin_required"));
+        ShowToast(ViewText("chat.toast.pin_required"));
         NotifySurfaceChanged();
       }
       return;
@@ -7630,8 +7642,8 @@ void ChatController::WireMessagingBindings() {
     if (!profile_prefs.show_notifications) {
       return;
     }
-    body =
-        NotificationBodyFor(profile_prefs.show_notification_preview, std::move(body), Tr("notification.hidden_body"));
+    body = NotificationBodyFor(profile_prefs.show_notification_preview, std::move(body),
+                               ViewText("notification.hidden_body"));
     // A muted thread still counts as unread in the list; it just does not notify — unless the message
     // mentions us (G015), and then once a minute per group at most.
     const std::optional<ThreadLocalPrefs> prefs = presenter_.PrefsOf(thread_id);
@@ -7818,7 +7830,7 @@ bool ChatController::Setup(ui::Context* context) {
   chat_ = {};
   shell_ = {};
   presenter_.ResetForNewProfile();
-  shell_.sessions = {{ui::String("Chat"), ui::String(Tr("chat.ai_thread.placeholder").c_str())}};
+  shell_.sessions = {{ui::String("Chat"), ui::String(ViewText("chat.ai_thread.placeholder").c_str())}};
   pending_reply_.reset();
   agent_.SetUseLlm(!config.llm.base_url.empty());
   StartupMark("chat_after_agent_ports");
@@ -7948,7 +7960,7 @@ bool ChatController::Setup(ui::Context* context) {
                                    return;
                                  }
                                  if (!CanEditMessage(message_id)) {
-                                   ShowToast(Tr("chat.edit.too_late")); // the window closed while the bar was up
+                                   ShowToast(ViewText("chat.edit.too_late")); // the window closed while the bar was up
                                    return;
                                  }
                                  StartEditMessage(message_id); // the menu's Edit
@@ -7971,18 +7983,18 @@ bool ChatController::Setup(ui::Context* context) {
         ctor.BindEventCallback("open_emoji_insert",
                                DataEventAt([this](ui::Event& ev) { menus_.OpenEmojiInsert(&ev); }));
         ctor.BindEventCallback("attach_file", DataEventAt([this](ui::Event& ev) { OnAttachFile(&ev); }));
-        ctor.BindEventCallback(
-            "home_attach_menu", DataEventAt([this](ui::Event& ev) {
-              if (!messaging_ready_ || !facade_ || chat_.composer_input_disabled || AttachmentBusy() ||
-                  !chat_.show_attach_button) {
-                return;
-              }
-              if (!agent_.AgentCloudReady()) {
-                UserFeedback::Note(Tr("ai.image.not_ready")); // the key stays put; the AI is just not connected yet
-                return;
-              }
-              agent_.ShowHomeAttachMenu(ev.GetCurrentElement());
-            }));
+        ctor.BindEventCallback("home_attach_menu", DataEventAt([this](ui::Event& ev) {
+                                 if (!messaging_ready_ || !facade_ || chat_.composer_input_disabled ||
+                                     AttachmentBusy() || !chat_.show_attach_button) {
+                                   return;
+                                 }
+                                 if (!agent_.AgentCloudReady()) {
+                                   // the key stays put; the AI is just not connected yet
+                                   UserFeedback::Note(ViewText("ai.image.not_ready"));
+                                   return;
+                                 }
+                                 agent_.ShowHomeAttachMenu(ev.GetCurrentElement());
+                               }));
         ctor.BindEventCallback("attach_capture", DataEventAt([this](ui::Event& ev) { OnAttachCapture(&ev); }));
         ctor.BindEventCallback("voice_mode_toggle", DataEvent([this] { ToggleVoiceMode(); }));
         // B236: in a held chat nothing is recorded at all; the pill says why on each press.
@@ -8299,7 +8311,7 @@ bool ChatController::Setup(ui::Context* context) {
   shell_setup_.register_pane({.key = "preview",
                               .rml_path = "views/preview.rml",
                               .role = PaneRole::Auxiliary,
-                              .toolbar_label = Tr("shell.pane.preview").c_str()});
+                              .toolbar_label = ViewText("shell.pane.preview").c_str()});
 
   if (DocumentLoader::LoadFile(context, IAssetLocator::Instance().Resolve("samples/window_shell.rml")) == nullptr) {
     return false;
@@ -9043,11 +9055,11 @@ void ChatController::ApplySearchView() {
   std::string label;
   if (view.open) {
     if (view.indexing) {
-      label = Tr("chat.search.indexing");
+      label = ViewText("chat.search.indexing");
     } else if (!FoldForSearch(view.query).empty()) {
-      label = view.hit_count == 0 ? Tr("chat.search.none")
-                                  : Tr("chat.search.count", {{"index", std::to_string(view.current + 1)},
-                                                             {"count", std::to_string(view.hit_count)}});
+      label = view.hit_count == 0 ? ViewText("chat.search.none")
+                                  : ViewText("chat.search.count", {{"index", std::to_string(view.current + 1)},
+                                                                   {"count", std::to_string(view.hit_count)}});
     }
   }
   chat_.search_count_label = label.c_str();
@@ -9452,9 +9464,9 @@ void ChatController::ChooseGroupPreset(const std::string& group_id, const GroupP
   for (const GroupPreset preset : {GroupPreset::Open, GroupPreset::Managed}) {
     ContextMenuAction action;
     action.id = preset == GroupPreset::Managed ? "group_preset_managed" : "group_preset_open";
-    action.label = Tr(preset == GroupPreset::Managed ? "group_info.preset_managed" : "group_info.preset_open");
+    action.label = ViewText(preset == GroupPreset::Managed ? "group_info.preset_managed" : "group_info.preset_open");
     action.detail =
-        Tr(preset == GroupPreset::Managed ? "group_info.preset_managed_detail" : "group_info.preset_open_detail");
+        ViewText(preset == GroupPreset::Managed ? "group_info.preset_managed_detail" : "group_info.preset_open_detail");
     action.run = [choose, preset]() { choose(preset); };
     action.selected = preset == current;
     actions.push_back(std::move(action));
@@ -9487,7 +9499,7 @@ void ChatController::GroupInfoRevokeLink(const std::string& group_id, const std:
 void ChatController::RevokeLinkAfterConfirm(const std::string& group_id, const std::string& link_id,
                                             std::function<void(bool)> done) {
   ShowConfirm(
-      Tr("group_link.revoke_title"), Tr("group_link.revoke_body"),
+      ViewText("group_link.revoke_title"), ViewText("group_link.revoke_body"),
       [this, group_id, link_id, done = std::move(done)](const bool ok) {
         if (!ok) {
           done(false);
@@ -9525,7 +9537,7 @@ GroupLinkSheetPorts ChatController::MakeGroupLinkPorts() {
     if (ui::SystemInterface* system = ui::GetSystemInterface()) {
       system->SetClipboardText(text);
     }
-    ShowToast(Tr("group_link.copied"));
+    ShowToast(ViewText("group_link.copied"));
   };
   ports.changed = [this]() { group_info_.Refresh(); };
   ports.compact = [this]() { return ChromeSnapshot().layout_mode == LayoutMode::Compact; };
@@ -9580,7 +9592,7 @@ bool ChatController::OfferGroupJoin(const std::string& text) {
 }
 
 void ChatController::GroupLeaveConfirm(const std::string& message, std::function<void(bool ok)> done) {
-  ShowConfirm(Tr("chat.group.leave_title"), message, std::move(done), /*destructive=*/true);
+  ShowConfirm(ViewText("chat.group.leave_title"), message, std::move(done), /*destructive=*/true);
 }
 
 void ChatController::GroupLeaveHandOver(const std::string& thread_id, const std::string& group_id,
@@ -9615,7 +9627,7 @@ void ChatController::AskAiOpenInChat(const std::string& thread_id) {
 
 Roe<std::string> ChatController::AskAiEnsureSupport() {
   if (!ensure_support_) {
-    return Error("Support is not available").WithUser(Tr("settings.support.unavailable"));
+    return Error("Support is not available").WithUser(ViewText("settings.support.unavailable"));
   }
   return ensure_support_();
 }
@@ -9623,10 +9635,10 @@ Roe<std::string> ChatController::AskAiEnsureSupport() {
 Roe<void> ChatController::AskAiSendToSupport(const std::string& thread_id, const std::string& text) {
   if (!AccountRegistered()) {
     // The relay refuses a sender it does not know (401 sender_key_required): say so here, before anything is stored.
-    return Error("An account is needed to reach PP Support").WithUser(Tr("account.choice.message"));
+    return Error("An account is needed to reach PP Support").WithUser(ViewText("account.choice.message"));
   }
   if (!messaging_ready_ || !facade_ || thread_id.empty()) {
-    return Error("Messaging is not ready").WithUser(Tr("ask_ai.support.try_later"));
+    return Error("Messaging is not ready").WithUser(ViewText("ask_ai.support.try_later"));
   }
   // A plain message, as typed in that chat (stored and sent now, or queued with its clock when offline).
   if (auto routed = facade_->RouteMessage(thread_id, text, std::nullopt); !routed) {

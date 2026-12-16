@@ -2,9 +2,9 @@
 
 #include "calls/CallScreen.h"
 #include "core/people/AvatarGlyph.h"
-#include "i18n/LocalizationService.h"
 #include "view/CallConflictCopy.h"
 #include "view/ShellTypes.h"
+#include "view/ViewSystem.h"
 
 #include <cstdint>
 #include <functional>
@@ -122,13 +122,13 @@ inline void FillCallRoster(std::vector<CallRosterParticipantState>& roster,
     entry.cant_hear = member.hearing == LiveHearing::CantHear;
     // MC002 7: a guest reads who brought them; one this device's copy of the group's list lacks, "Unverified".
     if (member.membership == CallMembership::Guest) {
-      entry.membership_label =
-          !local_identity.empty() && member.brought_by == local_identity
-              ? Tr("call.membership.your_guest").c_str()
-              : Tr("call.membership.guest_of", {{"bringer", cache.Name(member.brought_by, now_ms, lookups).label}})
-                    .c_str();
+      entry.membership_label = !local_identity.empty() && member.brought_by == local_identity
+                                   ? ViewText("call.membership.your_guest").c_str()
+                                   : ViewText("call.membership.guest_of",
+                                              {{"bringer", cache.Name(member.brought_by, now_ms, lookups).label}})
+                                         .c_str();
     } else if (member.membership == CallMembership::Unverified) {
-      entry.membership_label = Tr("call.membership.unverified").c_str();
+      entry.membership_label = ViewText("call.membership.unverified").c_str();
     }
     roster.push_back(std::move(entry));
   }

@@ -1,11 +1,11 @@
 #include "gui/scan/QrScanController.h"
+#include "view/ViewSystem.h"
 
 #include "core/product/Platform.h"
 
 #include "view/scan/ElementScanPreview.h"
 #include "gui/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
-#include "i18n/LocalizationService.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "media/CameraCaptureOrientation.h"
 
@@ -143,7 +143,7 @@ void QrScanController::Open(QrScanResultCallback on_result, std::function<void()
       Present(std::move(on_result));
       return;
     case CameraPermission::Denied:
-      UserFeedback::Fail(Tr("scan.camera_denied"));
+      UserFeedback::Fail(ViewText("scan.camera_denied"));
       EndWithoutResult();
       return;
     case CameraPermission::NotDetermined:
@@ -176,7 +176,7 @@ void QrScanController::OnCameraAnswer(const bool granted) {
     next = [this, on_result = std::move(on_result)]() mutable { Present(std::move(on_result)); };
   } else {
     next = [this]() {
-      UserFeedback::Fail(Tr("scan.camera_denied"));
+      UserFeedback::Fail(ViewText("scan.camera_denied"));
       EndWithoutResult();
     };
   }
@@ -214,7 +214,7 @@ void QrScanController::Present(QrScanResultCallback on_result) {
 }
 
 void QrScanController::BeginCapture() {
-  status_ = Tr("scan.opening");
+  status_ = ViewText("scan.opening");
   failed_ = false;
   // iOS preview is portrait-locked; scanning need not start the call's gravity sensor.
   const int rotation = context_ && !CameraRotationFollowsDevice() ? CameraDisplayRotationDegrees() : 0;
@@ -321,7 +321,7 @@ void QrScanController::Tick() {
   auto update = scanner_.Poll();
   if (!update.error.empty()) {
     // Hint from the diagnosed cause, never a blanket "check permissions".
-    status_ = Tr(ScanErrorTextKey(update.error_kind));
+    status_ = ViewText(ScanErrorTextKey(update.error_kind));
     failed_ = true;
     Dirty();
   }
@@ -336,7 +336,7 @@ void QrScanController::Tick() {
     return;
   }
   if (update.preview && context_) {
-    status_ = Tr("scan.hint");
+    status_ = ViewText("scan.hint");
     if (!preview_) {
       FindPreview();
     }

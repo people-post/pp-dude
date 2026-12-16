@@ -1,9 +1,9 @@
 #include "gui/SettingsMyRelays.h"
+#include "view/ViewSystem.h"
 
 #include "present/settings/MyRelays.h"
 #include "present/settings/NodeClaim.h"
 #include "present/settings/NodeRelays.h"
-#include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "gui/UserFeedback.h"
@@ -122,7 +122,8 @@ void SettingsMyRelays::Show(Roe<MyRelaysView> listed, Roe<NodeRelaysView> nodes)
   org_identity_mismatch_ =
       view_.org_identity_mismatch.empty()
           ? ""
-          : Tr("settings.relays.org_identity_mismatch", {{"host", MyRelayLabel(view_.org_identity_mismatch)}}).c_str();
+          : ViewText("settings.relays.org_identity_mismatch", {{"host", MyRelayLabel(view_.org_identity_mismatch)}})
+                .c_str();
   shown_ = !rows_.empty();
   editable_ = view_.editable;
   // One field takes both kinds of link (ON003): it shows while either list has room.
@@ -224,9 +225,9 @@ void SettingsMyRelays::AddNow(const std::string& typed) {
       add_error_ = "";
       draft_ = "";
       Refresh();
-      UserFeedback::Ok(Tr(kind == RelayAddKind::kNodeClaim  ? "settings.node_relays.claimed"
-                          : kind == RelayAddKind::kNodeLink ? "settings.node_relays.added"
-                                                            : "settings.relays.added"));
+      UserFeedback::Ok(ViewText(kind == RelayAddKind::kNodeClaim  ? "settings.node_relays.claimed"
+                                : kind == RelayAddKind::kNodeLink ? "settings.node_relays.added"
+                                                                  : "settings.relays.added"));
     });
   });
 }
@@ -243,7 +244,7 @@ void SettingsMyRelays::MakePreferred(const int index) {
   if (!row || !row->can_make_preferred) {
     return;
   }
-  Change(row->origin, commands_.make_relay_preferred, Tr("settings.relays.made_preferred"));
+  Change(row->origin, commands_.make_relay_preferred, ViewText("settings.relays.made_preferred"));
 }
 
 void SettingsMyRelays::Remove(const int index) {
@@ -254,14 +255,15 @@ void SettingsMyRelays::Remove(const int index) {
   const auto& show_confirm =
       feedback_.show_confirm_destructive ? feedback_.show_confirm_destructive : feedback_.show_confirm;
   show_confirm(
-      Tr("settings.relays.remove_confirm_title"), Tr("settings.relays.remove_confirm_message", {{"relay", row->label}}),
+      ViewText("settings.relays.remove_confirm_title"),
+      ViewText("settings.relays.remove_confirm_message", {{"relay", row->label}}),
       // The origin, not the row: the list may be read again (and reordered) while the dialog is open.
       [this, origin = row->origin](const bool ok) {
         if (ok) {
-          Change(origin, commands_.remove_my_relay, Tr("settings.relays.removed"));
+          Change(origin, commands_.remove_my_relay, ViewText("settings.relays.removed"));
         }
       },
-      Tr("settings.relays.remove_confirm_ok"));
+      ViewText("settings.relays.remove_confirm_ok"));
 }
 
 void SettingsMyRelays::CopyLink(const int index) {
@@ -272,7 +274,7 @@ void SettingsMyRelays::CopyLink(const int index) {
   // What another person (or another app of ours) adds this relay by: its address with its ID (MR008).
   if (ui::SystemInterface* system = ui::GetSystemInterface()) {
     system->SetClipboardText(row->link.c_str());
-    UserFeedback::Ok(Tr("settings.relays.link_copied"));
+    UserFeedback::Ok(ViewText("settings.relays.link_copied"));
   }
 }
 

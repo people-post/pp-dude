@@ -1,9 +1,9 @@
 #include <stdexcept>
 #include "gui/CallController.h"
+#include "view/ViewSystem.h"
 
 #include <chrono>
 
-#include "i18n/LocalizationService.h"
 #include "media/AudioSession.h"
 #include "live/LiveAdaptation.h"
 #include "media/types/IMediaView.h"
@@ -132,8 +132,8 @@ CallController::CallController()
   callbacks.on_decline = [this](const std::string& call_id) { metrics_.NoteDecline(call_id); };
   callbacks.confirm_end_current_call = [](std::function<void(bool)> answer) {
     // "End and call" in the danger colour: it ends the live call (Kenneth 2026-11-09).
-    UserFeedback::ConfirmDestructive(Tr("call.replace.title"), Tr("call.replace.body"), std::move(answer),
-                                     Tr("call.replace.action"));
+    UserFeedback::ConfirmDestructive(ViewText("call.replace.title"), ViewText("call.replace.body"), std::move(answer),
+                                     ViewText("call.replace.action"));
   };
   callbacks.on_hold_here = [this]() { return local_hold_.OnHold(); };
   callbacks.app_foreground = []() { return AppLifecycle::IsForeground(); };
@@ -323,7 +323,7 @@ CallLocalHold::Ports CallController::LocalHoldPorts() {
   };
   // The backend's reason is English technical text (the hold logged it): the user sees a plain sentence.
   ports.camera_open_failed = [this]() { presenter_.ReportCameraToggleFailed(); };
-  ports.note = [](const std::string& key) { UserFeedback::Note(Tr(key)); };
+  ports.note = [](const std::string& key) { UserFeedback::Note(ViewText(key)); };
   return ports;
 }
 
@@ -590,15 +590,15 @@ int QuantizeAudioLevel(float level) {
 
 std::string LevelHint(int level, bool remote, bool muted) {
   if (muted && !remote) {
-    return Tr("call.level.muted");
+    return ViewText("call.level.muted");
   }
   if (level <= 0) {
-    return remote ? Tr("call.level.quiet") : Tr("call.level.silent");
+    return remote ? ViewText("call.level.quiet") : ViewText("call.level.silent");
   }
   if (level <= 2) {
-    return Tr("call.level.speaking");
+    return ViewText("call.level.speaking");
   }
-  return Tr("call.level.loud");
+  return ViewText("call.level.loud");
 }
 
 /** UI demo only: a stand-in camera picture (the simulator has none), a top-to-bottom blend of two colours. */
@@ -623,7 +623,7 @@ CallVideoTileRenderer::Frame DemoCameraFrame(const uint64_t seq, const uint8_t t
 std::string ComposeP2pStatusHint(bool missing_mic, bool seed_unreachable) {
   std::string hint;
   for (const char* key : P2pStatusHintKeys(missing_mic, seed_unreachable)) {
-    const std::string line = Tr(key);
+    const std::string line = ViewText(key);
     if (line.empty()) {
       continue;
     }
@@ -636,7 +636,7 @@ std::string ComposeP2pStatusHint(bool missing_mic, bool seed_unreachable) {
 }
 
 std::string ComposeGroupCallStatusHint() {
-  return Tr("call.hint.group_media");
+  return ViewText("call.hint.group_media");
 }
 
 /** The remote stage's words where there is no picture ("": none). */
@@ -904,7 +904,7 @@ void CallController::RenderAwaitingRing() {
   ring_.accept_label = copy.accept_label;
   ring_.decline_label = copy.decline_label;
   FillRingAnswerLabels(no_call);
-  ring_.phone_title = Tr("call.ring.awaiting.name").c_str();
+  ring_.phone_title = ViewText("call.ring.awaiting.name").c_str();
   ring_.avatar_letter = ""; // the blank default avatar, no "?"
   FillRingSteps(true, "", CallRingMedia::Unknown);
   FillRingSelfAvatar();
@@ -1304,14 +1304,14 @@ void CallController::OnGroupRosterChanged(const std::string& group_id) {
 // errors keep their own mapping. A dropped call never gets here: its call screen says it (K014).
 std::string CallController::NoticeUserText(const CallNotice& notice) const {
   if (!notice.key.empty()) {
-    return Tr(notice.key);
+    return ViewText(notice.key);
   }
   if (!notice.user.empty()) {
     return notice.user; // calls worded it (a group path's sentence, a refusing owner's)
   }
   if (const char* key = CallMediaErrorUserKey(notice.text)) {
     log().info << "call media error shown as " << key << " raw=" << notice.text;
-    return Tr(key);
+    return ViewText(key);
   }
   return PaymentErrorUserMessage(notice.text);
 }
@@ -1327,7 +1327,7 @@ void CallController::ShowNotice(const CallNotice& notice) {
       const std::string name = PeerLabelFor(notice.identity);
       const char* named = declined ? "call.status.declined_by_peer" : "call.status.ended_by_peer";
       const char* unknown = declined ? "call.status.declined_by_peer_unknown" : "call.status.ended_by_peer_unknown";
-      UserFeedback::Ok(name.empty() ? Tr(unknown) : Tr(named, {{"name", name}}));
+      UserFeedback::Ok(name.empty() ? ViewText(unknown) : ViewText(named, {{"name", name}}));
       return;
     }
     case CallNotice::Kind::GuestJoined: {
@@ -1335,14 +1335,15 @@ void CallController::ShowNotice(const CallNotice& notice) {
       const std::string local =
           call_ports_.local_account_identity ? call_ports_.local_account_identity().value_or("") : "";
       if (!local.empty() && notice.brought_by == local) {
-        UserFeedback::Ok(Tr("call.guest.joined_yours", {{"name", name}}));
+        UserFeedback::Ok(ViewText("call.guest.joined_yours", {{"name", name}}));
         return;
       }
-      UserFeedback::Ok(Tr("call.guest.joined", {{"name", name}, {"bringer", CallerNameFor(notice.brought_by).label}}));
+      UserFeedback::Ok(
+          ViewText("call.guest.joined", {{"name", name}, {"bringer", CallerNameFor(notice.brought_by).label}}));
       return;
     }
     case CallNotice::Kind::ParticipantLost:
-      UserFeedback::Note(Tr("call.notice.lost_connection", {{"name", CallerNameFor(notice.identity).label}}));
+      UserFeedback::Note(ViewText("call.notice.lost_connection", {{"name", CallerNameFor(notice.identity).label}}));
       return;
     case CallNotice::Kind::IncomingCall: {
       // A window the close button hid (macOS) comes back: an incoming ring is always visible and answerable.
@@ -1359,27 +1360,28 @@ void CallController::ShowNotice(const CallNotice& notice) {
         return;
       }
       // No contact name: "Stranger is calling you"; no identity at all: "Someone is calling you".
-      const std::string body = !caller.empty()            ? Tr("call.notify.body_named", {{"name", caller}})
-                               : !notice.identity.empty() ? Tr("call.notify.body_stranger")
-                                                          : Tr("call.notify.body_unknown");
-      ILocalNotifier::Instance().NotifyIncoming(Tr("call.notify.title"), body, "");
+      const std::string body = !caller.empty()            ? ViewText("call.notify.body_named", {{"name", caller}})
+                               : !notice.identity.empty() ? ViewText("call.notify.body_stranger")
+                                                          : ViewText("call.notify.body_unknown");
+      ILocalNotifier::Instance().NotifyIncoming(ViewText("call.notify.title"), body, "");
       return;
     }
     case CallNotice::Kind::CallBack:
       OfferCallBack(notice.ending);
       return;
     case CallNotice::Kind::CallBlocked:
-      UserFeedback::Note(Tr(notice.key));
+      UserFeedback::Note(ViewText(notice.key));
       return;
     case CallNotice::Kind::Hint:
       if (notice.alarm) {
-        UserFeedback::Fail(Tr(notice.key));
+        UserFeedback::Fail(ViewText(notice.key));
       } else {
-        UserFeedback::Note(Tr(notice.key));
+        UserFeedback::Note(ViewText(notice.key));
       }
       return;
     case CallNotice::Kind::HintWithdrawn:
-      UserFeedback::DismissToastWithMessage(Tr(notice.key)); // only our own sentence; a pill that replaced it stays
+      // only our own sentence; a pill that replaced it stays
+      UserFeedback::DismissToastWithMessage(ViewText(notice.key));
       return;
   }
 }
@@ -1387,18 +1389,18 @@ void CallController::ShowNotice(const CallNotice& notice) {
 void CallController::OfferCallBack(const CallScreen::EndingCall& ended) {
   std::string name = PeerLabelFor(ended.peer_identity);
   if (name.empty()) {
-    name = Tr("call.label.them");
+    name = ViewText("call.label.them");
   }
   const std::string thread_id = ended.thread_id;
   const bool video = ended.video;
   UserFeedback::Confirm(
-      Tr("call.call_back.title", {{"name", name}}), Tr("call.call_back.body", {{"name", name}}),
+      ViewText("call.call_back.title", {{"name", name}}), ViewText("call.call_back.body", {{"name", name}}),
       [this, thread_id, video](const bool call) {
         if (call) {
           (void)presenter_.CallFromChat(thread_id, video); // as the chat's call button: joins, or voice without video
         }
       },
-      Tr("call.call_back.action"));
+      ViewText("call.call_back.action"));
 }
 
 void CallController::Render() {
@@ -1500,9 +1502,9 @@ void CallController::RenderFailedPage(const CallFailedPage& page, const int64_t 
   in_call.active = true;
   in_call.failed_kept = true;
   in_call.call_id = "";
-  in_call.title = page.video ? Tr("call.title.video").c_str() : Tr("call.title.voice").c_str();
+  in_call.title = page.video ? ViewText("call.title.video").c_str() : ViewText("call.title.voice").c_str();
   in_call.peer_label = CallerNameFor(page.peer_identity).label.c_str();
-  in_call.subtitle = Tr(page.dropped ? "call.status.disconnected" : "call.status.couldnt_connect").c_str();
+  in_call.subtitle = ViewText(page.dropped ? "call.status.disconnected" : "call.status.couldnt_connect").c_str();
   in_call.subtitle_warning = false;
   in_call.status_hint = StatusHintText(shown.hint, shown).c_str();
   in_call.quality_hint = "";
@@ -1526,14 +1528,14 @@ void CallController::RenderAnswering(const CallScreen& screen, const CallMediaSc
   ClearRing();
   in_call_.active = true;
   in_call_.call_id = screen.ring_call_id;
-  in_call_.subtitle = Tr("call.status.connecting").c_str();
+  in_call_.subtitle = ViewText("call.status.connecting").c_str();
   in_call_.subtitle_warning = false;
-  in_call_.title = screen.ring_video ? Tr("call.title.video").c_str() : Tr("call.title.voice").c_str();
+  in_call_.title = screen.ring_video ? ViewText("call.title.video").c_str() : ViewText("call.title.voice").c_str();
   in_call_.peer_label = CallerNameFor(screen.caller_identity).label.c_str();
   // Answered with video: switch to the video stage right away (see CallMediaFrame::kVideoStartMs).
   in_call_.stage_visible = screen.answered_video;
   in_call_.remote_video = false;
-  in_call_.remote_placeholder = screen.answered_video ? Tr("call.placeholder.starting_video").c_str() : "";
+  in_call_.remote_placeholder = screen.answered_video ? ViewText("call.placeholder.starting_video").c_str() : "";
   in_call_.show_speaker = screen.show_speaker;
   ApplySpeakerView(presenter_.SpeakerView()); // the choice may be made before media opens
   in_call_.thread_id = screen.thread_id.c_str();
@@ -1542,7 +1544,8 @@ void CallController::RenderAnswering(const CallScreen& screen, const CallMediaSc
   // (its line is the current step) both tell it.
   in_call_.show_roster = screen.ring_group;
   if (screen.ring_group) {
-    in_call_.title = screen.ring_video ? Tr("call.title.group_video").c_str() : Tr("call.title.group_voice").c_str();
+    in_call_.title =
+        screen.ring_video ? ViewText("call.title.group_video").c_str() : ViewText("call.title.group_voice").c_str();
   }
   ResetChromeForCall(screen.ring_call_id, screen.ring_group || phone_layout_);
   ApplyChromeModeToState(in_call_);
@@ -1574,13 +1577,14 @@ void CallController::RenderRing(const CallScreen& screen, const int64_t now_ms) 
     ring_.media_label = copy.title;
   } else {
     ring_.media_label =
-        screen.ring_video ? Tr("call.ring.incoming_video").c_str() : Tr("call.ring.incoming_voice").c_str();
+        screen.ring_video ? ViewText("call.ring.incoming_video").c_str() : ViewText("call.ring.incoming_voice").c_str();
   }
   ring_.eyebrow = copy.eyebrow;
   ring_.conflict_hint = copy.hint;
   // V062 5: brought in as a guest — joining shows them to everyone in the call.
-  ring_.guest_hint =
-      screen.ring_guest ? Tr("call.ring.guest_notice", {{"count", std::to_string(screen.ring_people)}}).c_str() : "";
+  ring_.guest_hint = screen.ring_guest
+                         ? ViewText("call.ring.guest_notice", {{"count", std::to_string(screen.ring_people)}}).c_str()
+                         : "";
   ring_.accept_label = copy.accept_label;
   ring_.decline_label = copy.decline_label;
   FillRingAnswerLabels(screen);
@@ -1606,31 +1610,31 @@ void CallController::FillRingAnswerLabels(const CallScreen& screen) {
   // V035: video ring offers a voice-answer alternative; the primary button reads
   // "Video answer" so it's clear Accept keeps the camera option (conflict wording unchanged).
   if (ring_.video_allowed && !screen.conflict) {
-    ring_.accept_label = Tr("call.ring.accept_video").c_str();
+    ring_.accept_label = ViewText("call.ring.accept_video").c_str();
   }
   FillRingPricing(screen);
   // I2/M3: voice-answer button label — conflict wording wins over pricing when both apply.
   if (screen.conflict) {
-    ring_.voice_answer_label = Tr("call.ring.end_and_accept_voice").c_str();
+    ring_.voice_answer_label = ViewText("call.ring.end_and_accept_voice").c_str();
   } else if (ring_.show_pricing) {
-    ring_.voice_answer_label = Tr("call.ring.voice_answer_free").c_str();
+    ring_.voice_answer_label = ViewText("call.ring.voice_answer_free").c_str();
   } else {
-    ring_.voice_answer_label = Tr("call.ring.accept_voice").c_str();
+    ring_.voice_answer_label = ViewText("call.ring.accept_voice").c_str();
   }
   // Short labels for the round icon buttons (WeChat-style ring redesign) — same
   // conflict-wins-over-pricing precedence as the long labels above.
   if (screen.conflict) {
-    ring_.accept_short = Tr("call.ring.short.end_and_accept").c_str();
-    ring_.voice_short = Tr("call.ring.short.end_and_accept_voice").c_str();
+    ring_.accept_short = ViewText("call.ring.short.end_and_accept").c_str();
+    ring_.voice_short = ViewText("call.ring.short.end_and_accept_voice").c_str();
   } else if (ring_.show_pricing) {
-    ring_.accept_short = Tr("call.ring.short.accept_free").c_str();
-    ring_.voice_short = Tr("call.ring.short.voice_answer_free").c_str();
+    ring_.accept_short = ViewText("call.ring.short.accept_free").c_str();
+    ring_.voice_short = ViewText("call.ring.short.voice_answer_free").c_str();
   } else if (ring_.video_allowed) {
-    ring_.accept_short = Tr("call.ring.short.video").c_str();
-    ring_.voice_short = Tr("call.ring.short.voice").c_str();
+    ring_.accept_short = ViewText("call.ring.short.video").c_str();
+    ring_.voice_short = ViewText("call.ring.short.voice").c_str();
   } else {
-    ring_.accept_short = Tr("call.ring.short.accept").c_str();
-    ring_.voice_short = Tr("call.ring.short.voice").c_str();
+    ring_.accept_short = ViewText("call.ring.short.accept").c_str();
+    ring_.voice_short = ViewText("call.ring.short.voice").c_str();
   }
 }
 
@@ -1646,12 +1650,12 @@ void CallController::FillRingPricing(const CallScreen& screen) {
   }
   const std::string amount = std::to_string(screen.offer_minor);
   ring_.pricing_label =
-      Tr("call.pricing.offer", {{"amount", amount}, {"currency", kPricingCurrencyDisplayName}}).c_str();
+      ViewText("call.pricing.offer", {{"amount", amount}, {"currency", kPricingCurrencyDisplayName}}).c_str();
   ring_.accept_charge_label =
-      Tr("call.ring.accept_charge", {{"amount", amount}, {"currency", kPricingCurrencyDisplayName}}).c_str();
-  ring_.accept_charge_hint = Tr("call.ring.accept_charge_disabled_hint").c_str();
+      ViewText("call.ring.accept_charge", {{"amount", amount}, {"currency", kPricingCurrencyDisplayName}}).c_str();
+  ring_.accept_charge_hint = ViewText("call.ring.accept_charge_disabled_hint").c_str();
   ring_.accept_label =
-      screen.conflict ? Tr("call.ring.end_and_accept_free").c_str() : Tr("call.ring.accept_free").c_str();
+      screen.conflict ? ViewText("call.ring.end_and_accept_free").c_str() : ViewText("call.ring.accept_free").c_str();
 }
 
 void CallController::RenderInCall(const CallScreen& screen, const CallMediaScreen& frame, CallUiBackend& backend,
@@ -1694,15 +1698,15 @@ void CallController::FillInCallFromScreen(const CallScreen& screen, const int64_
   in_call.show_speaker = screen.show_speaker;
   in_call.speaker_on = screen.speaker_on;
   in_call.speaker_pending = false;
-  in_call.speaker_label = Tr("call.control.speaker").c_str();
+  in_call.speaker_label = ViewText("call.control.speaker").c_str();
   in_call.participant_count = static_cast<int>(screen.members.size());
   in_call.show_roster = screen.group;
   in_call.show_invite = screen.show_invite;
   in_call.show_make_group = screen.show_make_group;
   in_call.group_invite_text =
       screen.group_invite
-          ? Tr("call.group_invite.banner", {{"name", CallerNameFor(screen.group_invite->maker_identity).label},
-                                            {"group", screen.group_invite->group_title}})
+          ? ViewText("call.group_invite.banner", {{"name", CallerNameFor(screen.group_invite->maker_identity).label},
+                                                  {"group", screen.group_invite->group_title}})
                 .c_str()
           : "";
   FillGuestActions(in_call, screen);
@@ -1712,14 +1716,15 @@ void CallController::FillInCallFromScreen(const CallScreen& screen, const int64_
   ApplySpotlightToState(in_call);
 
   if (in_call.show_roster) {
-    in_call.title = screen.video ? Tr("call.title.group_video").c_str() : Tr("call.title.group_voice").c_str();
+    in_call.title =
+        screen.video ? ViewText("call.title.group_video").c_str() : ViewText("call.title.group_voice").c_str();
   } else {
-    in_call.title = screen.video ? Tr("call.title.video").c_str() : Tr("call.title.voice").c_str();
+    in_call.title = screen.video ? ViewText("call.title.video").c_str() : ViewText("call.title.voice").c_str();
   }
   const std::string peer_label = screen.peer_identity.empty()
-                                     ? Tr("call.label.them")
+                                     ? ViewText("call.label.them")
                                      : roster_cache_.Name(screen.peer_identity, now_ms, RosterLookups()).label;
-  in_call.peer_label = in_call.show_roster ? Tr("call.label.others").c_str() : peer_label.c_str();
+  in_call.peer_label = in_call.show_roster ? ViewText("call.label.others").c_str() : peer_label.c_str();
   in_call.show_retry = screen.show_retry;
   in_call.calling = ShowsCancelCall(screen);
   FillPhoneCallFields(screen, now_ms);
@@ -1729,7 +1734,7 @@ void CallController::FillRoster(CallInProgressState& in_call, const CallScreen& 
   UiCostTimer cost_timer(&UiCostCounters::AddRosterUs);
   UiCostCounters::Instance().AddRosterBuild();
   roster_cache_.ForCall(screen.call_id);
-  FillCallRoster(in_call.roster, screen.members, Tr("call.label.you"), roster_cache_, now_ms, RosterLookups());
+  FillCallRoster(in_call.roster, screen.members, ViewText("call.label.you"), roster_cache_, now_ms, RosterLookups());
 }
 
 CallRosterCache::Lookups CallController::RosterLookups() const {
@@ -1778,9 +1783,9 @@ std::string CallController::CallJoinBarText(const std::string& thread_id) {
   if (!bar.shown) {
     return {};
   }
-  std::string text = Tr(bar.text_key);
+  std::string text = ViewText(bar.text_key);
   if (bar.joined > 0) {
-    text += " · " + Tr("chat.call_bar.people", {{"count", std::to_string(bar.joined)}});
+    text += " · " + ViewText("chat.call_bar.people", {{"count", std::to_string(bar.joined)}});
   }
   return text;
 }
@@ -1818,14 +1823,15 @@ void CallController::FillGuestActions(CallInProgressState& in_call, const CallSc
     CallGuestActionState row;
     row.identity = member.identity.c_str();
     if (member.membership == CallMembership::Unverified) {
-      row.line = Tr("call.membership.unverified_line", {{"name", name}}).c_str();
+      row.line = ViewText("call.membership.unverified_line", {{"name", name}}).c_str();
     } else if (!local.empty() && member.brought_by == local) {
-      row.line = Tr("call.guest.line_yours", {{"name", name}}).c_str();
+      row.line = ViewText("call.guest.line_yours", {{"name", name}}).c_str();
     } else {
-      row.line = Tr("call.guest.line", {{"name", name}, {"bringer", CallerNameFor(member.brought_by).label}}).c_str();
+      row.line =
+          ViewText("call.guest.line", {{"name", name}, {"bringer", CallerNameFor(member.brought_by).label}}).c_str();
     }
     if (member.can_add_to_group) {
-      row.add_to_group_label = Tr("call.guest.add_to_group", {{"name", name}}).c_str();
+      row.add_to_group_label = ViewText("call.guest.add_to_group", {{"name", name}}).c_str();
     }
     row.can_remove = member.can_remove;
     in_call.guest_actions.push_back(std::move(row));
@@ -1835,20 +1841,20 @@ void CallController::FillGuestActions(CallInProgressState& in_call, const CallSc
 void CallController::RemoveGuestFromCall(const std::string& identity) {
   const std::string name = CallerNameFor(identity).label;
   UserFeedback::Confirm(
-      Tr("call.guest.remove_title", {{"name", name}}), Tr("call.guest.remove_message"),
+      ViewText("call.guest.remove_title", {{"name", name}}), ViewText("call.guest.remove_message"),
       [this, identity](const bool ok) {
         if (ok) {
           presenter_.RemoveFromCall(identity);
         }
       },
-      Tr("call.guest.remove_ok"));
+      ViewText("call.guest.remove_ok"));
 }
 
 void CallController::AddGuestToGroup(const std::string& identity) {
   const std::string name = CallerNameFor(identity).label;
   presenter_.AddGuestToGroup(identity, [name](Roe<void> invited) {
     if (invited) {
-      UserFeedback::Ok(Tr("call.guest.invited_to_group", {{"name", name}}));
+      UserFeedback::Ok(ViewText("call.guest.invited_to_group", {{"name", name}}));
     }
   });
 }
@@ -2030,7 +2036,7 @@ void CallController::GuardCallUiAttach() {
                   << " call_id=" << step.call_id;
       // The engine's call by its id (the screen may hold another): StopCallMedia first (no store), then LeaveClicked.
       presenter_.HangUpEngineCall(step.call_id);
-      UserFeedback::Note(Tr("call.ended_safety"));
+      UserFeedback::Note(ViewText("call.ended_safety"));
     } else {
       log().error << "call screen could not take the call back (log only, not hung up) phase=" << phase
                   << " call_id=" << step.call_id;
@@ -2076,7 +2082,7 @@ void CallController::ApplyLocalMedia(IMediaView& media, const CallMediaScreen& f
 void CallController::ApplySpeakerView(const CallSpeakerView& view) {
   in_call_.speaker_on = view.on;
   in_call_.speaker_pending = view.pending;
-  in_call_.speaker_label = Tr(view.label_key).c_str();
+  in_call_.speaker_label = ViewText(view.label_key).c_str();
 }
 
 void CallController::SyncCameraRotation(IMediaView& media, const bool camera_open) {
@@ -2109,7 +2115,7 @@ void CallController::ApplyVideo(IMediaView& media, CallUiBackend& backend, const
   RequestVideoRefreshes(media, backend, frame.media, now_ms);
   in_call.stage_visible = frame.media.stage_visible || in_call.local_preview;
   const char* placeholder = PlaceholderKey(frame.media.placeholder);
-  in_call.remote_placeholder = placeholder[0] ? Tr(placeholder).c_str() : "";
+  in_call.remote_placeholder = placeholder[0] ? ViewText(placeholder).c_str() : "";
 }
 
 bool CallController::PictureOnScreen() const {
@@ -2185,7 +2191,7 @@ void CallController::ApplyLevels(IMediaView& media) {
   in_call.mic_level = muted ? 0 : QuantizeAudioLevel(media.LocalInputLevel());
   in_call.peer_level = QuantizeAudioLevel(media.RemoteOutputLevel());
   if (!media.HasLocalCapture() && !muted) {
-    in_call.mic_hint = Tr("call.level.silent").c_str();
+    in_call.mic_hint = ViewText("call.level.silent").c_str();
   } else {
     in_call.mic_hint = LevelHint(in_call.mic_level, false, muted).c_str();
   }
@@ -2199,7 +2205,7 @@ void CallController::ApplyStatusLine(const CallScreen& screen, const CallMediaSc
   in_call.subtitle_warning = frame.line.warning;
   in_call.status_hint = StatusHintText(frame.line.hint, screen).c_str();
   // The middle line as the presenter decided (a 1:1 call: never; the pills say it — DEV/PLAN-call-failed-redial.md 9).
-  in_call.quality_hint = frame.center_hint_key.empty() ? "" : Tr(frame.center_hint_key).c_str();
+  in_call.quality_hint = frame.center_hint_key.empty() ? "" : ViewText(frame.center_hint_key).c_str();
 }
 
 std::string CallController::StatusLineText(const CallStatusLine& line, const CallScreen& screen,
@@ -2208,26 +2214,27 @@ std::string CallController::StatusLineText(const CallStatusLine& line, const Cal
   std::string text;
   switch (line.kind) {
     case Kind::Words:
-      text = Tr(line.key);
+      text = ViewText(line.key);
       break;
     case Kind::Timer:
       text = FormatTimer(line.since_ms, now_ms);
       if (text.empty() && !line.key.empty()) {
-        text = Tr(line.key);
+        text = ViewText(line.key);
       }
       break;
     case Kind::Activity:
       text = screen.activity;
       break;
     case Kind::Countdown:
-      text = Tr(line.key, {{"time", FormatMinSec((line.until_ms - now_ms + 999) / 1000)}});
+      text = ViewText(line.key, {{"time", FormatMinSec((line.until_ms - now_ms + 999) / 1000)}});
       break;
     case Kind::Participants:
-      text = Tr(line.key, {{"count", std::to_string(line.count)}, {"elapsed", FormatTimer(line.since_ms, now_ms)}});
+      text =
+          ViewText(line.key, {{"count", std::to_string(line.count)}, {"elapsed", FormatTimer(line.since_ms, now_ms)}});
       break;
     case Kind::PeerOnHold: {
       const std::string name = PeerLabelFor(screen.peer_identity);
-      text = name.empty() ? Tr(line.fallback_key) : Tr(line.key, {{"name", name}});
+      text = name.empty() ? ViewText(line.fallback_key) : ViewText(line.key, {{"name", name}});
       break;
     }
   }
@@ -2260,7 +2267,7 @@ void CallController::ApplyMediaHealth(IMediaView& media, CallUiBackend& backend,
   in_call.quality_error = network == LivePathQuality::Poor || network == LivePathQuality::NoAudio ||
                           network == LivePathQuality::Reconnecting;
   const char* label_key = CallPathQualityLabelKey(view.quality);
-  in_call.quality_label = label_key && label_key[0] ? Tr(label_key).c_str() : "";
+  in_call.quality_label = label_key && label_key[0] ? ViewText(label_key).c_str() : "";
   ApplyDebugSubtitle(media, view, now_ms);
   if (now_ms - last_media_health_log_ms_ >= 2000) {
     last_media_health_log_ms_ = now_ms;
@@ -2296,10 +2303,10 @@ void CallController::ApplyMediaHealth(IMediaView& media, CallUiBackend& backend,
       // centered line; don't say it twice. The gate stays consumed.
       if (!frame.hint_pilled &&
           CallAudioFaultToastGate::ShouldToastHint(frame.hint_shown, in_call.status_hint.empty())) {
-        UserFeedback::Fail(Tr(frame.hint_key));
+        UserFeedback::Fail(ViewText(frame.hint_key));
       }
     } else if (label_key && label_key[0]) {
-      UserFeedback::Fail(Tr(label_key));
+      UserFeedback::Fail(ViewText(label_key));
     }
   }
 }
@@ -2354,17 +2361,17 @@ void CallController::ShowCallDetails() {
   const bool diagnostics = call_ports_.call_diagnostics_enabled && call_ports_.call_diagnostics_enabled();
   const std::string body = FormatLiveDetailsText(frame.health, util::MonotonicNowMs(), diagnostics, DetailsCopy(frame));
   UserFeedback::Confirm(
-      Tr("call.details.title"), body,
+      ViewText("call.details.title"), body,
       [body](const bool ok) {
         if (!ok) {
           return;
         }
         if (ui::SystemInterface* system = ui::GetSystemInterface()) {
           system->SetClipboardText(body.c_str());
-          UserFeedback::Ok(Tr("call.details.copied"));
+          UserFeedback::Ok(ViewText("call.details.copied"));
         }
       },
-      Tr("call.details.copy"));
+      ViewText("call.details.copy"));
 }
 
 LiveDetailsCopy CallController::DetailsCopy(const CallMediaScreen& frame) const {
@@ -2373,30 +2380,30 @@ LiveDetailsCopy CallController::DetailsCopy(const CallMediaScreen& frame) const 
   LiveDetailsCopy copy;
   copy.elapsed = in_call.elapsed.empty() ? std::string(in_call.subtitle.c_str()) : std::string(in_call.elapsed.c_str());
   const char* path_key = CallPathWordKey(view.path_kind);
-  copy.path_label = Tr(path_key[0] ? path_key : "call.details.path.direct");
-  copy.quality_label = Tr(CallPathQualityDetailsLabelKey(view.quality));
+  copy.path_label = ViewText(path_key[0] ? path_key : "call.details.path.direct");
+  copy.quality_label = ViewText(CallPathQualityDetailsLabelKey(view.quality));
   copy.mic_label = LevelHint(in_call.mic_level, false, in_call.muted);
   copy.incoming_label = LevelHint(in_call.peer_level, true, false);
   if (!frame.hint_key.empty()) {
-    copy.asymmetry_hint = Tr(frame.hint_key);
+    copy.asymmetry_hint = ViewText(frame.hint_key);
   }
   if (view.link.available && view.link.rtt_ms >= 0) {
-    copy.network_label = Tr("call.details.network.rtt", {{"ms", std::to_string(view.link.rtt_ms)}});
+    copy.network_label = ViewText("call.details.network.rtt", {{"ms", std::to_string(view.link.rtt_ms)}});
     if (view.link.resend_pct >= 0.0) {
       char pct[16];
       std::snprintf(pct, sizeof(pct), "%.1f", view.link.resend_pct);
-      copy.network_label += " · " + Tr("call.details.network.resend", {{"pct", pct}});
+      copy.network_label += " · " + ViewText("call.details.network.resend", {{"pct", pct}});
     }
   }
   copy.session_id = presenter_.ActiveCallId();
-  copy.duration_heading = Tr("call.details.duration");
-  copy.path_heading = Tr("call.details.path");
-  copy.quality_heading = Tr("call.details.quality");
-  copy.mic_heading = Tr("call.details.mic");
-  copy.incoming_heading = Tr("call.details.incoming");
-  copy.note_heading = Tr("call.details.note");
-  copy.network_heading = Tr("call.details.network");
-  copy.diagnostics_heading = Tr("call.details.diagnostics");
+  copy.duration_heading = ViewText("call.details.duration");
+  copy.path_heading = ViewText("call.details.path");
+  copy.quality_heading = ViewText("call.details.quality");
+  copy.mic_heading = ViewText("call.details.mic");
+  copy.incoming_heading = ViewText("call.details.incoming");
+  copy.note_heading = ViewText("call.details.note");
+  copy.network_heading = ViewText("call.details.network");
+  copy.diagnostics_heading = ViewText("call.details.diagnostics");
   copy.session_heading = "call_id"; // the diagnostics' own label, as it always read
   return copy;
 }
@@ -2559,9 +2566,9 @@ void CallController::FillRingPhoneFields(const CallScreen& screen, const std::st
   if (screen.ring_group) {
     std::string title = GroupTitle(screen.thread_id, now_ms);
     ring_.phone_title = (title.empty() ? caller_label : title).c_str();
-    ring_.phone_subtitle =
-        Tr(screen.ring_video ? "call.ring.phone.group_video" : "call.ring.phone.group_voice", {{"name", caller_label}})
-            .c_str();
+    ring_.phone_subtitle = ViewText(screen.ring_video ? "call.ring.phone.group_video" : "call.ring.phone.group_voice",
+                                    {{"name", caller_label}})
+                               .c_str();
     ring_.has_avatar = false;
     ring_.avatar_src = "";
     ring_.avatar_letter = "";
@@ -2572,7 +2579,7 @@ void CallController::FillRingPhoneFields(const CallScreen& screen, const std::st
     return;
   }
   ring_.phone_title = caller_label.c_str();
-  ring_.phone_subtitle = Tr(screen.ring_video ? "call.ring.phone.video" : "call.ring.phone.voice").c_str();
+  ring_.phone_subtitle = ViewText(screen.ring_video ? "call.ring.phone.video" : "call.ring.phone.voice").c_str();
   const AvatarGlyph glyph = MakeAvatarGlyph(caller_label, screen.caller_identity);
   ring_.avatar_letter = glyph.letter.c_str();
   ring_.avatar_tone = glyph.tone;
@@ -2596,7 +2603,7 @@ void SetSelfAvatar(State& state, const AvatarGlyph& glyph, const std::string& ph
 }
 
 std::string RingStepText(const CallRingStep& step) {
-  return step.key.empty() ? step.text : Tr(step.key);
+  return step.key.empty() ? step.text : ViewText(step.key);
 }
 
 } // namespace
@@ -2619,7 +2626,7 @@ void CallController::FillRingSelfAvatar() {
   // No local identity before the unlock: the letter of "You" and tone 0, replaced in place once it is readable.
   const std::string self = LocalIdentity();
   ring_self_watch_.Remember(self);
-  SetSelfAvatar(ring_, MakeAvatarGlyph(Tr("call.label.you"), self), IconPath(self));
+  SetSelfAvatar(ring_, MakeAvatarGlyph(ViewText("call.label.you"), self), IconPath(self));
 }
 
 void CallController::FillPhoneCallFields(const CallScreen& screen, const int64_t now_ms) {
@@ -2639,7 +2646,7 @@ void CallController::FillPhoneCallFields(const CallScreen& screen, const int64_t
     in_call.phone_title = title.empty() ? in_call.title : title.c_str();
   } else {
     in_call.phone_title =
-        name.empty() ? Tr("call.label.them").c_str() : name.c_str(); // a peer unknown by name reads "Stranger"
+        name.empty() ? ViewText("call.label.them").c_str() : name.c_str(); // a peer unknown by name reads "Stranger"
   }
   const AvatarGlyph peer_glyph = MakeAvatarGlyph(name, peer);
   in_call.peer_avatar_letter = peer_glyph.letter.c_str();
@@ -2656,11 +2663,11 @@ void CallController::FillPhoneCallFields(const CallScreen& screen, const int64_t
       !answering && (screen.status == Status::CouldntConnect || screen.status == Status::Disconnected);
   in_call.offer_redial = !answering && OffersRedial(screen);
   if (screen.status == Status::Disconnected) {
-    in_call.failed_text = Tr("call.status.disconnected").c_str();
+    in_call.failed_text = ViewText("call.status.disconnected").c_str();
   } else if (group || screen.hint_missing_mic) {
-    in_call.failed_text = Tr("call.status.couldnt_connect").c_str();
+    in_call.failed_text = ViewText("call.status.couldnt_connect").c_str();
   } else {
-    in_call.failed_text = Tr("call.error.peer_unreachable").c_str();
+    in_call.failed_text = ViewText("call.error.peer_unreachable").c_str();
   }
   in_call.story_sheet_open = story_sheet_open_ && !in_call.phone_failed;
 }
@@ -2675,7 +2682,7 @@ void CallController::FillSelfAvatar(const CallScreen& screen, const int64_t now_
   if (self.empty() && call_ports_.local_account_identity) {
     self = call_ports_.local_account_identity().value_or(std::string{});
   }
-  SetSelfAvatar(in_call_, MakeAvatarGlyph(Tr("call.label.you"), self),
+  SetSelfAvatar(in_call_, MakeAvatarGlyph(ViewText("call.label.you"), self),
                 roster_cache_.Icon(self, now_ms, RosterLookups()));
 }
 
@@ -2722,37 +2729,38 @@ void CallController::RenderStorySteps(const CallStoryView& v) {
   ui::String* const shown[] = {&in_call.story_step1, &in_call.story_step2, &in_call.story_step3, &in_call.story_step4,
                                &in_call.story_step5};
   for (size_t i = 0; i < std::size(shown); ++i) {
-    *shown[i] = i < steps.keys.size() ? Tr(steps.keys[i], {{"name", name}}).c_str() : "";
+    *shown[i] = i < steps.keys.size() ? ViewText(steps.keys[i], {{"name", name}}).c_str() : "";
   }
 }
 
 void CallController::RenderStorySignal(const CallStoryView& v) {
   auto& in_call = in_call_;
-  in_call.result_text = v.result_shown ? Tr("call.story.result", {{"how", Tr(CallRouteResultKey(v.result_route))},
-                                                                  {"seconds", FormatTenths(v.connect_tenths)}})
-                                             .c_str()
-                                       : "";
+  in_call.result_text = v.result_shown
+                            ? ViewText("call.story.result", {{"how", ViewText(CallRouteResultKey(v.result_route))},
+                                                             {"seconds", FormatTenths(v.connect_tenths)}})
+                                  .c_str()
+                            : "";
   in_call.result_fading = v.result_shown && v.result_fading;
   in_call.signal_shown = v.signal_shown && !in_call.phone_failed;
   in_call.signal_bars = v.signal_bars;
   in_call.signal_tone = v.signal_tone == CallSignalTone::Good ? 0 : (v.signal_tone == CallSignalTone::Fair ? 1 : 2);
   const char* word = CallSignalWordKey(v.signal_quality);
-  in_call.signal_word = word[0] ? Tr(word).c_str() : "";
+  in_call.signal_word = word[0] ? ViewText(word).c_str() : "";
   // "The line got slower" goes to the standard bottom pill, once each time the story raises it (the throttle in
   // CallConnectStory keeps raises >= 30 s apart, so the None gap between two raises is always seen); other notices
   // stay in the top strip.
   if (v.notice == CallStoryNotice::Slow && last_story_notice_ != CallStoryNotice::Slow) {
-    UserFeedback::Note(Tr(CallStoryNoticeKey(CallStoryNotice::Slow)));
+    UserFeedback::Note(ViewText(CallStoryNoticeKey(CallStoryNotice::Slow)));
   }
   last_story_notice_ = v.notice;
   const char* notice = v.notice == CallStoryNotice::Slow ? "" : CallStoryNoticeKey(v.notice);
-  in_call.notice_text = notice[0] ? Tr(notice).c_str() : "";
+  in_call.notice_text = notice[0] ? ViewText(notice).c_str() : "";
   in_call.notice_fading = v.notice_fading;
 }
 
 void CallController::RenderReconnectCapsule(const CallReconnectView& rc) {
   const char* key = CallReconnectKey(rc.kind);
-  in_call_.reconnect_text = key[0] ? Tr(key).c_str() : "";
+  in_call_.reconnect_text = key[0] ? ViewText(key).c_str() : "";
   in_call_.reconnect_ok = rc.kind == CallReconnectKind::Restored;
   in_call_.reconnect_fading = rc.fading;
   in_call_.reconnect_dim = rc.timer_dim;
@@ -2806,11 +2814,11 @@ void CallController::ApplyCardLine(const CallMediaScreen& frame) {
     }
     case CallCardLineKind::Live:
       in_call.card_status = line.status_key[0] && !in_call.elapsed.empty()
-                                ? Tr(line.status_key, {{"elapsed", in_call.elapsed.c_str()}}).c_str()
+                                ? ViewText(line.status_key, {{"elapsed", in_call.elapsed.c_str()}}).c_str()
                                 : in_call.subtitle;
       if (line.attention_key[0]) {
         in_call.card_status = (std::string(in_call.card_status.c_str()) + " \xC2\xB7 " +
-                               Tr(line.attention_key, {{"count", std::to_string(line.attention_count)}}))
+                               ViewText(line.attention_key, {{"count", std::to_string(line.attention_count)}}))
                                   .c_str();
       }
       break;
@@ -2821,7 +2829,7 @@ void CallController::ApplyCardLine(const CallMediaScreen& frame) {
   if (line.note_is_hint) {
     in_call.card_note = !in_call.status_hint.empty() ? in_call.status_hint : in_call.quality_hint;
   } else {
-    in_call.card_note = line.note_key[0] ? Tr(line.note_key).c_str() : "";
+    in_call.card_note = line.note_key[0] ? ViewText(line.note_key).c_str() : "";
   }
   in_call.card_dim = line.dim;
 }
@@ -2840,35 +2848,35 @@ void CallController::FillStoryLines(const CallStoryView& v) {
     } else if (event.call_ms >= 0) {
       line.time = FormatMinSec(event.call_ms / 1000); // after connect: on the call's clock
     } else {
-      line.time = Tr("call.story.seconds", {{"seconds", FormatTenths((event.at_ms + 50) / 100)}});
+      line.time = ViewText("call.story.seconds", {{"seconds", FormatTenths((event.at_ms + 50) / 100)}});
     }
     using Kind = CallStoryEvent::Kind;
     switch (event.kind) {
       case Kind::Placed:
-        line.text = Tr("call.story.event.placed", {{"name", name}});
+        line.text = ViewText("call.story.event.placed", {{"name", name}});
         break;
       case Kind::Answered:
-        line.text = Tr(group ? "call.story.event.joined" : "call.story.event.answered");
+        line.text = ViewText(group ? "call.story.event.joined" : "call.story.event.answered");
         break;
       case Kind::PeerAnswered:
-        line.text = Tr("call.story.event.peer_answered", {{"name", name}});
+        line.text = ViewText("call.story.event.peer_answered", {{"name", name}});
         break;
       case Kind::Connected:
-        line.text = Tr(group ? "call.story.event.group_connected" : CallRouteEventKey(event.route));
+        line.text = ViewText(group ? "call.story.event.group_connected" : CallRouteEventKey(event.route));
         line.secure = true;
         break;
       case Kind::Encrypted:
-        line.text = Tr(group ? "call.story.event.group_encrypted" : "call.story.event.encrypted");
+        line.text = ViewText(group ? "call.story.event.group_encrypted" : "call.story.event.encrypted");
         line.secure = true;
         break;
       case Kind::Closer:
-        line.text = Tr("call.story.event.closer", {{"name", name}});
+        line.text = ViewText("call.story.event.closer", {{"name", name}});
         line.secure = true;
         break;
     }
     in_call.story_lines.push_back(std::move(line));
   }
-  in_call.story_how = Tr(CallRouteHowKey(v.route)).c_str();
+  in_call.story_how = ViewText(CallRouteHowKey(v.route)).c_str();
 }
 
 } // namespace pbr

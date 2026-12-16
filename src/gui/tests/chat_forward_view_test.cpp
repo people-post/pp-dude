@@ -498,8 +498,8 @@ TEST(ChatForwardMenuTest, TheMessageMenuOffersForwardThenSelectAfterReply) {
   EXPECT_LT(reply, forward) << "after Reply";
   EXPECT_LT(forward, select) << "Select right after Forward";
   EXPECT_LT(select, copy) << "before Copy";
-  EXPECT_NE(source.find("Tr(\"chat.menu.forward\")", for_request), std::string::npos);
-  EXPECT_NE(source.find("Tr(\"chat.menu.select\")", for_request), std::string::npos);
+  EXPECT_NE(source.find("ViewText(\"chat.menu.forward\")", for_request), std::string::npos);
+  EXPECT_NE(source.find("ViewText(\"chat.menu.select\")", for_request), std::string::npos);
   EXPECT_NE(source.find("host_.BeginForward(message_id)", for_request), std::string::npos);
   EXPECT_NE(source.find("host_.BeginSelect(message_id)", for_request), std::string::npos);
 }

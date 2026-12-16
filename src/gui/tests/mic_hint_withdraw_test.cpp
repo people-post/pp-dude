@@ -58,7 +58,7 @@ TEST(MicHintWithdrawTest, TheWithdrawNoticeOnlyTakesDownItsOwnPill) {
   const size_t at = text.find("case CallNotice::Kind::HintWithdrawn:");
   ASSERT_NE(at, std::string::npos);
   const std::string tail = text.substr(at, 220);
-  EXPECT_NE(tail.find("UserFeedback::DismissToastWithMessage(Tr(notice.key))"), std::string::npos) << tail;
+  EXPECT_NE(tail.find("UserFeedback::DismissToastWithMessage(ViewText(notice.key))"), std::string::npos) << tail;
   EXPECT_EQ(tail.find("DismissToast()"), std::string::npos) << "a blind dismiss would take down another pill";
 }
 

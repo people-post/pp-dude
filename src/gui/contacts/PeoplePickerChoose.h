@@ -1,6 +1,7 @@
 #pragma once
 
 #include "present/MessageForward.h"
+#include "view/ViewSystem.h"
 
 #include <cstddef>
 #include <functional>
@@ -12,7 +13,7 @@ namespace pbr {
 /**
  * The people picker's "choose and return" mode (DEV/PLAN-message-forward-text.md): it lists chats and people from
  * `list`, lets up to `max_targets` be ticked, and hands the ticked ones back. It invites, calls and creates nothing.
- * The words are the caller's (the picker reads no Tr() for this mode).
+ * The words are the caller's (the picker reads no ViewText() for this mode).
  */
 /** One thing the strip above the buttons shows: a picture's thumbnail, a video's poster, or a type icon (dimmed when grey). */
 struct ChoosePreviewItem {

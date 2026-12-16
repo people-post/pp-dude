@@ -1,6 +1,6 @@
 #include "gui/shell/ShellStatusbar.h"
+#include "view/ViewSystem.h"
 
-#include "i18n/LocalizationService.h"
 #include "core/product/Platform.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "view/shell/DataModelHost.h"
@@ -210,7 +210,7 @@ bool ShellStatusbar::ApplyCluster(const StatusbarClusterSnapshot& snap) {
   const ui::String direct_title = snap.direct_title.c_str();
   const ui::String help_title = snap.help_title.c_str();
   const ui::String inbound_title = snap.inbound_title.c_str();
-  const ui::String cluster_title = Tr("shell.statusbar.a11y.cluster").c_str();
+  const ui::String cluster_title = ViewText("shell.statusbar.a11y.cluster").c_str();
   const ui::String load_circuit = snap.load_circuit_label.c_str();
   const ui::String load_media = snap.load_media_label.c_str();
   const ui::String load_circuit_title = snap.load_circuit_title.c_str();
