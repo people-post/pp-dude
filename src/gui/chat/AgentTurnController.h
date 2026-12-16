@@ -11,7 +11,7 @@
 #include "gui/chat/ChatWidgetHost.h"
 #include "view/chat/HeldAgentSend.h"
 #include "present/chat/MessagingReadyTasks.h"
-#include "gui/chat/WorkingSetController.h"
+#include "present/chat/WorkingSetController.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "view/shell/ShellNavigationPorts.h"
 #include "ai/BriefAiClient.h"

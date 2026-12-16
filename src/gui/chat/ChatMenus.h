@@ -6,7 +6,7 @@
 #include "present/CallActionsPorts.h"
 #include "present/EmojiPickerNotifyPorts.h"
 #include "gui/chat/ChatScreenState.h"
-#include "gui/chat/WorkingSetController.h"
+#include "present/chat/WorkingSetController.h"
 #include "present/contacts/ContactsNotifyPorts.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
 #include "view/shell/SessionSwipeModel.h"

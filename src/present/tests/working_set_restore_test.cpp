@@ -1,8 +1,8 @@
-#include "gui/chat/WorkingSetController.h"
+#include "present/chat/WorkingSetController.h"
 
 #include <gtest/gtest.h>
 
-using namespace pbr;
+using namespace pp::dude::present;
 
 namespace {
 

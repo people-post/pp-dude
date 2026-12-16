@@ -12,8 +12,9 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Auxiliary working-set panel sticky rules and open/clear lifecycle. */
 class WorkingSetController {
@@ -82,4 +83,4 @@ private:
   std::string active_entry_id_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

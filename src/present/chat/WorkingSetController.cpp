@@ -1,12 +1,12 @@
-#include "gui/chat/WorkingSetController.h"
+#include "present/chat/WorkingSetController.h"
 #include "view/ViewSystem.h"
 
 #include "view/ChatFormHelper.h"
 
 #include "common/ValueJson.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 WorkingSetController::WorkingSetController(ShellView shell) : shell_(shell) {}
 
@@ -224,4 +224,4 @@ bool WorkingSetController::ShouldCloseForAction(const std::optional<std::string>
   return type == "start_conversation" || type == "add_contact";
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

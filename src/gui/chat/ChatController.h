@@ -54,7 +54,7 @@
 #include "present/chat/MessagingReadyTasks.h"
 #include "view/chat/SessionListWindow.h"
 #include "present/chat/ThreadDrafts.h"
-#include "gui/chat/WorkingSetController.h"
+#include "present/chat/WorkingSetController.h"
 #include "messaging/hub/MessagingUiPorts.h"
 #include "present/BadgeNotifyPorts.h"
 #include "view/FlowCoordinatorPorts.h"

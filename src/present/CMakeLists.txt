@@ -49,6 +49,7 @@ pp_browser_add_feature_library(pp_dude_present
     chat/MessagingReadyTasks.cpp
     chat/SendFailureFix.cpp
     chat/VoiceBubble.cpp
+    chat/WorkingSetController.cpp
     ChatPresenter.cpp
     ChatsReceivingWatch.cpp
     ChatStoreRecovery.cpp
