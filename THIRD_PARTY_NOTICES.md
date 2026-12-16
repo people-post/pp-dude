@@ -12,26 +12,23 @@ other than `call_ring.wav` (`call.caf` and `msg.caf` are made by `scripts/ui/gen
 
 **Open questions for the owner.** Nothing here is settled by this file.
 
-1. **Feather icons.** `assets/icons/phone.svg`, `phone-hangup.svg` and `settings.svg` match Feather's path data, but
-   where they were taken from, and at which version, is not recorded. Confirm the source (or redraw them) and whether
-   any other icon in `assets/icons/` (including `v2/`) was drawn from a third-party set.
-2. **`assets/sounds/call_ring.wav`.** Added on 2026-07-28 with no source recorded. Is it pp's own recording or
+1. **`assets/sounds/call_ring.wav`.** Added on 2026-07-28 with no source recorded. Is it pp's own recording or
    synthesis, or a third-party sound (and under which licence)? It ships in every package.
-3. **`src/lib/ui/PinyinInitials.inc`.** A table of first letters made from ICU's Han-Latin transform. Whether such a
+2. **`src/lib/ui/PinyinInitials.inc`.** A table of first letters made from ICU's Han-Latin transform. Whether such a
    table carries Unicode's copyright at all is unclear; it is credited below to be safe. The ICU version used is not
    recorded, so the licence text's year range is that of the current Unicode-3.0 text.
-4. **Android libraries' full list.** Only the three direct AndroidX dependencies are named. The transitive set (other
+3. **Android libraries' full list.** Only the three direct AndroidX dependencies are named. The transitive set (other
    AndroidX libraries, the Kotlin standard library, Guava's ListenableFuture, and any `NOTICE` files among them)
    should be listed from the resolved graph, e.g. a CI step running `./gradlew :app:dependencies` or Google's OSS
    licences plugin.
-5. **Firebase Cloud Messaging.** A build with `android/app/google-services.json` adds `firebase-messaging`
+4. **Firebase Cloud Messaging.** A build with `android/app/google-services.json` adds `firebase-messaging`
    (Firebase BoM 33.7.0, Apache-2.0) and the Google Play services libraries it needs, which come under Google's own
    terms with their own notices. They are not listed: decide how those builds credit them.
-6. **Noto Sans CJK's exact commit.** `scripts/vendor/fonts_import_noto.sh` fetches the OTC from noto-cjk's `main`;
+5. **Noto Sans CJK's exact commit.** `scripts/vendor/fonts_import_noto.sh` fetches the OTC from noto-cjk's `main`;
    the commit is not recorded (the font says 2.004).
-7. **Lato's copyright line.** The font's name table says "Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic …";
+6. **Lato's copyright line.** The font's name table says "Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic …";
    Lato 2.0's OFL.txt, carried here, says "Copyright (c) 2010-2015, Łukasz Dziedzic". Both are kept as they are.
-8. **The reindeer outline.** CC0 as freesvg.org lists it; the OpenClipart original's dedication was not checked.
+7. **The reindeer outline.** CC0 as freesvg.org lists it; the OpenClipart original's dedication was not checked.
 
 ## Shipped
 
@@ -788,19 +785,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ### Feather icons
 
-- **Version:** unconfirmed (see the open questions: where these were taken from is not recorded)
-- **Source:** Cole Bemis, https://github.com/feathericons/feather; the path data matches Feather's `phone` and
-  `settings`
+- **Version:** 4.29.2 (tag `v4.29.2`, commit `1b002399e8758fb2bccea4d07312dc9e0f43dcb8`): `icons/phone.svg` and
+  `icons/settings.svg`
+- **Source:** Cole Bemis, https://github.com/feathericons/feather
 - **Licence:** `MIT`
 - **In this repository:** `assets/icons/phone.svg`, `assets/icons/phone-hangup.svg`, `assets/icons/settings.svg`
-- **Changed by pp:** yes: white strokes; `phone-hangup.svg` is the phone turned and scaled; `settings.svg` draws the
-  centre circle as a path
+- **Changed by pp:** yes. `phone.svg` and `settings.svg` are Feather's files with the stroke `#FFFFFF` instead of
+  `currentColor` (the app tints white icons). `phone-hangup.svg` is Feather's `phone.svg` with the same white stroke,
+  the stroke width 2.5 instead of 2, and the handset turned 135 degrees and scaled to 0.72 about the centre. Each file
+  says so in a comment.
 
 #### `assets/icons/Feather-LICENSE.txt`
 ```text
 The MIT License (MIT)
 
-Copyright (c) 2013-2017 Cole Bemis
+Copyright (c) 2013-2023 Cole Bemis
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
