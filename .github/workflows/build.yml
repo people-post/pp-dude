@@ -15,8 +15,12 @@ on:
       - '.cursor/**'
       - '.vscode/**'
       - 'LICENSE'
+      - '.github/CODEOWNERS'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/dependabot.yml'
   # Every PR runs this workflow, so the one required check (`required`, at the end) always reports; a docs-only PR
-  # skips the jobs below it through the `code` filter instead of a paths-ignore.
+  # skips the jobs below it through the `code` filter instead of a paths-ignore, and a PR of docs and the lint job's
+  # own scripts runs the lint job alone (the `build` filter).
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     # Not PRs into the cutover integration branch: its work items run the full suite locally and are merged in
@@ -90,6 +94,9 @@ jobs:
       build_os: ${{ steps.plan.outputs.build_os }}
       # Anything but docs changed (the push trigger's paths-ignore list); false skips every job on a docs-only PR.
       code: ${{ steps.code.outputs.code }}
+      # Anything but docs and what the lint job alone runs (scripts/check, scripts/test): false skips every job but lint
+      # on a PR.
+      build: ${{ steps.code.outputs.build }}
       src: ${{ steps.filter.outputs.src }}
       apple: ${{ steps.filter.outputs.apple }}
       android: ${{ steps.filter.outputs.android }}
@@ -122,7 +129,7 @@ jobs:
           # A file counts as code when it matches every pattern, i.e. none of the docs paths.
           predicate-quantifier: every
           filters: |
-            code:
+            code: &docs
               - '!**/*.md'
               - '!docs/**'
               - '!projects/**'
@@ -131,6 +138,15 @@ jobs:
               - '!.cursor/**'
               - '!.vscode/**'
               - '!LICENSE'
+              - '!.github/CODEOWNERS'
+              - '!.github/ISSUE_TEMPLATE/**'
+              - '!.github/dependabot.yml'
+            # The lint job runs every script in scripts/check (gui_view_includes too, which ctest also runs) and the
+            # unit tests in scripts/test; no build reads either (the lab workflows run scripts/test on their own paths).
+            build:
+              - *docs
+              - '!scripts/check/**'
+              - '!scripts/test/**'
       - uses: dorny/paths-filter@v4
         id: filter
         if: github.event_name != 'schedule'
@@ -268,6 +284,8 @@ jobs:
         run: ./scripts/check/check_platform_ifdefs.sh
       - name: RML text bindings
         run: ./scripts/check/check_rml_bindings.sh
+      - name: The view library's includes (also a ctest test; here so a change to the script needs no build)
+        run: python3 scripts/check/check_gui_view_includes.py
       - name: The comms modules' interface (what the app may include of pp-cpp-comms' modules, CR030)
         run: python3 scripts/check/check_module_interface.py
       - name: Capabilities' text keys (each declares the catalog keys it names, CR015 / CR030)
@@ -300,7 +318,7 @@ jobs:
     needs: changes
     if: >-
       !cancelled() && needs.changes.result == 'success' &&
-      (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
+      (github.event_name != 'pull_request' || needs.changes.outputs.build == 'true')
     timeout-minutes: 150
     strategy:
       fail-fast: false
@@ -540,7 +558,7 @@ jobs:
     needs: changes
     if: >-
       !cancelled() && needs.changes.result == 'success' &&
-      (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
+      (github.event_name != 'pull_request' || needs.changes.outputs.build == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -716,7 +734,7 @@ jobs:
     # Fork PRs never reach the self-hosted Mac: their code would run on it.
     if: >-
       !cancelled() && needs.changes.result == 'success' &&
-      (needs.changes.outputs.platforms == 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.base_ref != 'main' || needs.changes.outputs.apple == 'true') && github.event.pull_request.head.repo.full_name == github.repository)))
+      (needs.changes.outputs.platforms == 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.build == 'true' && (github.base_ref != 'main' || needs.changes.outputs.apple == 'true') && github.event.pull_request.head.repo.full_name == github.repository)))
     runs-on: ${{ fromJSON(vars.CI_MAC_BUILD_LABELS || '"macos-15"') }}
     timeout-minutes: 90
     env:
@@ -807,7 +825,7 @@ jobs:
     needs: changes
     if: >-
       !cancelled() && needs.changes.result == 'success' &&
-      (needs.changes.outputs.platforms == 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.base_ref != 'main' || needs.changes.outputs.android == 'true'))))
+      (needs.changes.outputs.platforms == 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.build == 'true' && (github.base_ref != 'main' || needs.changes.outputs.android == 'true'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -958,7 +976,7 @@ jobs:
     needs: changes
     if: >-
       !cancelled() && needs.changes.result == 'success' &&
-      (needs.changes.outputs.platforms == 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.base_ref != 'main' || needs.changes.outputs.capabilities_standalone == 'true'))))
+      (needs.changes.outputs.platforms == 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.build == 'true' && (github.base_ref != 'main' || needs.changes.outputs.capabilities_standalone == 'true'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -1014,7 +1032,7 @@ jobs:
     needs: changes
     if: >-
       !cancelled() && needs.changes.result == 'success' &&
-      (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
+      (github.event_name != 'pull_request' || needs.changes.outputs.build == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -1063,14 +1081,15 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           CHANGES: ${{ needs.changes.result }}
-          CODE: ${{ needs.changes.outputs.code }}
+          BUILDS: ${{ needs.changes.outputs.build }}
           BUILD: ${{ needs.build.result }}
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success" or .value.result == "skipped")' >/dev/null
-          # Code changed, yet nothing built: a skip passed down where none was meant (2026-11-28: a skipped nightly gate
-          # skipped every build of every PR and main push while this job stayed green). The nightly (code empty) builds too.
-          if [ "$CHANGES" = success ] && [ "$CODE" != false ] && [ "$BUILD" = skipped ]; then
+          # Code that builds changed, yet nothing built: a skip passed down where none was meant (2026-11-28: a skipped
+          # nightly gate skipped every build of every PR and main push while this job stayed green). The nightly (build
+          # empty) builds too.
+          if [ "$CHANGES" = success ] && [ "$BUILDS" != false ] && [ "$BUILD" = skipped ]; then
             echo "::error::code changed but the build job was skipped"
             exit 1
           fi
