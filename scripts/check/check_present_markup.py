@@ -2,9 +2,7 @@
 """present builds no markup (docs/architecture/SRC_LAYOUT.md, "What `present` does").
 
 The look is the view's: present fills row view models and the view turns them into markup. A file under src/present/
-(its tests aside) that writes markup — a string literal opening an element, `"<div …`, `"<span …` — fails, unless it
-is one of the builders still in present, named in STILL_IN_PRESENT. That list only shrinks: a file on it that no longer
-writes markup fails too, until its line is removed.
+(its tests aside) that writes markup — a string literal opening an element, `"<div …`, `"<span …` — fails.
 
 Usage: python3 scripts/check/check_present_markup.py [repo_root]
 """
@@ -17,12 +15,6 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parents[2]
 PRESENT = ROOT / "src" / "present"
-
-# Markup builders still in present (relative to src/present/), each moving to view with its rows. Only shrinks.
-STILL_IN_PRESENT = {
-    "chat/ChatWidgetHost.cpp",
-    "chat/WorkingSetController.cpp",
-}
 
 # Inside a string literal: an element opening, `<div class=…`, `<span>`, `<br/>`.
 ELEMENT = re.compile(r"<[a-z][a-z0-9-]*[\s/>]")
@@ -70,22 +62,19 @@ def writes_markup(path: Path) -> bool:
 
 def main() -> int:
     failures: list[str] = []
-    found: set[str] = set()
+    checked = 0
     for path in sorted(PRESENT.rglob("*")):
         if path.suffix not in (".h", ".cpp") or "tests" in path.relative_to(PRESENT).parts:
             continue
-        rel = path.relative_to(PRESENT).as_posix()
+        checked += 1
         if writes_markup(path):
-            found.add(rel)
-            if rel not in STILL_IN_PRESENT:
-                failures.append(f"src/present/{rel}: writes markup; the view turns rows into markup")
-    for rel in sorted(STILL_IN_PRESENT - found):
-        failures.append(f"src/present/{rel}: writes no markup any more; take it off STILL_IN_PRESENT")
+            rel = path.relative_to(PRESENT).as_posix()
+            failures.append(f"src/present/{rel}: writes markup; the view turns rows into markup")
     for line in failures:
         print(line)
     if failures:
         return 1
-    print(f"present_markup: ok ({len(found)} builders still in present)")
+    print(f"present_markup: ok ({checked} files)")
     return 0
 
 

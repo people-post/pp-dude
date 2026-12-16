@@ -49,4 +49,13 @@ std::string ChatActionLabel(const TranscriptChatAction& action) {
   return action.label;
 }
 
+std::vector<std::string> ChatActionLabels(const std::vector<TranscriptChatAction>& actions) {
+  std::vector<std::string> labels;
+  labels.reserve(actions.size());
+  for (const TranscriptChatAction& action : actions) {
+    labels.push_back(ChatActionLabel(action));
+  }
+  return labels;
+}
+
 } // namespace pp::dude::present

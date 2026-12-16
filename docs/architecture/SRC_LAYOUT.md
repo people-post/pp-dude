@@ -131,10 +131,8 @@ models and their event listeners.
 - It turns the view's actions into the product's commands.
 - It owns no product state; a decision about the product belongs to `product` or a library.
 - It builds no markup. The look is the view's: `present` fills row view models (plain structs) and the view turns them
-  into markup. `scripts/check/check_present_markup.py` (a lint step) fails on markup in `src/present/`, apart from the
-  builders still there, which it names in a list that only shrinks. Each moves to the view nearly as it is, taking a
-  row where it takes a message today, with the same output for the same row; `present` keeps the mapping from message
-  to row.
+  into markup (the transcript: `present/chat/TranscriptRml` maps each message to a row, `view/chat/TranscriptMarkup`
+  draws it). `scripts/check/check_present_markup.py` (a lint step) fails on markup in `src/present/`.
 - Presenters that need no RmlUi (`ChatPresenter`, `CallPresenter`, the settings commands) stay testable without the
   view.
 

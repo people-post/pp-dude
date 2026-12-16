@@ -61,6 +61,29 @@ std::string SystemLineRml(const std::string& text) {
   return "<div class=\"chat-system-line muted\"><p>" + EscapeRml(text) + "</p></div>";
 }
 
+std::string ChatActionButtonsRml(const std::vector<std::string>& labels) {
+  std::ostringstream out;
+  for (size_t i = 0; i < labels.size(); ++i) {
+    out << "<button class=\"chat-suggestion\" data-event-click=\"send_chat_action('__ENTRY__', " << i << ")\">"
+        << EscapeRml(labels[i]) << "</button>";
+  }
+  return out.str();
+}
+
+std::string AddChatActionButtons(const std::string& assistant_rml, const std::vector<std::string>& labels) {
+  if (labels.empty() || assistant_rml.find("chat-suggestion") != std::string::npos ||
+      assistant_rml.find("chat-working-set-chip") != std::string::npos) {
+    return assistant_rml;
+  }
+  const std::string buttons = ChatActionButtonsRml(labels);
+  constexpr const char* stack_close = "</div>";
+  if (assistant_rml.size() > 6 && assistant_rml.find("<div class=\"stack\">") == 0 &&
+      assistant_rml.compare(assistant_rml.size() - 6, 6, stack_close) == 0) {
+    return assistant_rml.substr(0, assistant_rml.size() - 6) + buttons + stack_close;
+  }
+  return assistant_rml + buttons;
+}
+
 namespace {
 
 std::string RouteSvgRml(const TranscriptRoute route) {
@@ -75,21 +98,12 @@ std::string RouteSvgRml(const TranscriptRoute route) {
   return {};
 }
 
-std::string InlineChatActionButtonsRml(const std::vector<std::string>& labels) {
-  std::ostringstream out;
-  for (size_t i = 0; i < labels.size(); ++i) {
-    out << "<button class=\"chat-suggestion\" data-event-click=\"send_chat_action('__ENTRY__', " << i << ")\">"
-        << EscapeRml(labels[i]) << "</button>";
-  }
-  return out.str();
-}
-
 std::string HydrateChatActions(const std::string& body_rml, const std::vector<std::string>& labels) {
   if (labels.empty() || body_rml.find("chat-suggestion") != std::string::npos ||
       body_rml.find("chat-working-set-chip") != std::string::npos) {
     return body_rml;
   }
-  return body_rml + InlineChatActionButtonsRml(labels);
+  return body_rml + ChatActionButtonsRml(labels);
 }
 
 /**

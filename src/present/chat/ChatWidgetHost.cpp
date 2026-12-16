@@ -1,43 +1,17 @@
 #include "present/chat/ChatWidgetHost.h"
 
 #include "present/chat/ChatActionLabel.h"
-#include "ai/StructuredTextParser.h"
 #include "view/ChatFormHelper.h"
+#include "view/chat/TranscriptMarkup.h"
 #include "view/CalendarHelper.h"
 #include "present/chat/ChatWidgetStateBuilder.h"
 
-#include <sstream>
 #include "present/types/Names.h"
 
 namespace pp::dude::present {
-namespace {
-
-std::string InlineChatActionButtonsRml(const std::vector<TranscriptChatAction>& chat_actions) {
-  std::ostringstream out;
-  for (size_t i = 0; i < chat_actions.size(); ++i) {
-    out << "<button class=\"chat-suggestion\" data-event-click=\"send_chat_action('__ENTRY__', " << i << ")\">"
-        << StructuredTextParser::EscapeText(ChatActionLabel(chat_actions[i])) << "</button>";
-  }
-  return out.str();
-}
-
-} // namespace
-
 std::string HydrateChatActionButtons(const std::string& assistant_rml,
                                      const std::vector<TranscriptChatAction>& chat_actions) {
-  if (chat_actions.empty() || assistant_rml.find("chat-suggestion") != std::string::npos ||
-      assistant_rml.find("chat-working-set-chip") != std::string::npos) {
-    // Working-set replies keep Message/Add in the panel only — never dump into the bubble.
-    return assistant_rml;
-  }
-
-  const std::string buttons = InlineChatActionButtonsRml(chat_actions);
-  constexpr const char* stack_close = "</div>";
-  if (assistant_rml.size() > 6 && assistant_rml.find("<div class=\"stack\">") == 0 &&
-      assistant_rml.compare(assistant_rml.size() - 6, 6, stack_close) == 0) {
-    return assistant_rml.substr(0, assistant_rml.size() - 6) + buttons + stack_close;
-  }
-  return assistant_rml + buttons;
+  return AddChatActionButtons(assistant_rml, ChatActionLabels(chat_actions));
 }
 
 void ChatWidgetHost::ClearForms() {

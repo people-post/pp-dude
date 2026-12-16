@@ -41,15 +41,6 @@
 namespace pp::dude::present {
 namespace {
 
-std::vector<std::string> ActionLabels(const std::vector<TranscriptChatAction>& chat_actions) {
-  std::vector<std::string> labels;
-  labels.reserve(chat_actions.size());
-  for (const TranscriptChatAction& action : chat_actions) {
-    labels.push_back(ChatActionLabel(action));
-  }
-  return labels;
-}
-
 std::string RowClass(const std::string& sender_contact_id) {
   if (sender_contact_id == kLocalSelfContactId) {
     return "message-row-user";
@@ -265,7 +256,7 @@ TranscriptBody SystemBody(const TranscriptRow& entry, const TranscriptFacts& fac
       card.count_line = ViewText("chat.group_invite.member_count", {{"count", count}}) + " " +
                         ViewText("chat.group_invite.shares_profile", {{"count", count}});
     }
-    card.action_labels = ActionLabels(message.chat_actions);
+    card.action_labels = ChatActionLabels(message.chat_actions);
     return card;
   }
   if (control_type && *control_type == GroupMembershipControlType::GroupOwnerUnreachable) {
@@ -276,7 +267,7 @@ TranscriptBody SystemBody(const TranscriptRow& entry, const TranscriptFacts& fac
     card.message_id = message.id;
     card.title = ViewText("chat.group_owner_unreachable.title");
     card.body = ViewText("chat.group_owner_unreachable.body");
-    card.action_labels = ActionLabels(message.chat_actions);
+    card.action_labels = ChatActionLabels(message.chat_actions);
     return card;
   }
   if (control_type && *control_type == GroupMembershipControlType::GroupDissolved) {
@@ -550,7 +541,7 @@ TranscriptTextBubble TextBubbleOf(const ThreadMessage& message, const std::optio
   // An edited message says so before its time (DEV/PLAN-message-edit.md).
   bubble.clock = EditedTimeLabel(message, MessageClockLabel(message.timestamp));
   bubble.time = TimeOf(message, marks);
-  bubble.action_labels = ActionLabels(message.chat_actions);
+  bubble.action_labels = ChatActionLabels(message.chat_actions);
   return bubble;
 }
 

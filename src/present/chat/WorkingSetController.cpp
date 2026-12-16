@@ -2,6 +2,7 @@
 #include "view/ViewSystem.h"
 
 #include "view/ChatFormHelper.h"
+#include "view/chat/WorkingSetPanelRml.h"
 
 #include "common/ValueJson.h"
 #include "present/types/Names.h"
@@ -69,8 +70,7 @@ void WorkingSetController::ShowUnavailable(const std::string& entry_id) {
   shell_.working_set_active = true;
   shell_.working_set_title = ViewText("working_set.unavailable_title").c_str();
   shell_.working_set_subtitle = "";
-  shell_.working_set_rml =
-      ui::String(("<p class=\"muted\">" + ViewText("working_set.unavailable_body") + "</p>").c_str());
+  shell_.working_set_rml = ui::String(WorkingSetUnavailableRml().c_str());
   active_affinity_ = WorkingSetAffinity::None;
   active_entry_id_ = entry_id;
   shell_.working_set = {};

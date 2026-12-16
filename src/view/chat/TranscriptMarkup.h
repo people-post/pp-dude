@@ -56,6 +56,14 @@ std::string RouteRml(const TranscriptTime& time);
  */
 std::string AttachmentClockRml(const TranscriptTime& time, const char* css_class);
 
+/** An answer's chat actions as inline suggestion buttons (send_chat_action('__ENTRY__', N), N its index). */
+std::string ChatActionButtonsRml(const std::vector<std::string>& labels);
+/**
+ * An assistant's markup with its chat actions' buttons added (inside its closing stack, when it is one), unless it has
+ * buttons of its own or a working-set chip (the panel owns those rows' actions: never dumped into the bubble).
+ */
+std::string AddChatActionButtons(const std::string& assistant_rml, const std::vector<std::string>& labels);
+
 // ---- Pictures.
 
 /** The size a picture shows at in its chat bubble, in dp. */
