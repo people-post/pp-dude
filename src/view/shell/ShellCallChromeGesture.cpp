@@ -1,6 +1,6 @@
-#include "gui/shell/ShellCallChromeGesture.h"
+#include "view/shell/ShellCallChromeGesture.h"
 
-#include "core/base/Diag.h"
+#include "common/Diag.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/base/Tween.h>
@@ -13,8 +13,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 namespace {
 
@@ -78,7 +79,10 @@ void ShellCallChromeGesture::Attach(ui::Element* root, ui::Context* context, Cal
   attached_ = true;
   if (mode_ == CallChromeMode::Minimized) {
     SetChipOffset(0.f, 0.f, false);
-    DiagLine("call.chip").Add("what", "attach").Add("root_chip", root_->GetId() == "shell-call-minimized-chip").Emit();
+    logging::DiagLine("call.chip")
+        .Add("what", "attach")
+        .Add("root_chip", root_->GetId() == "shell-call-minimized-chip")
+        .Emit();
   } else {
     SetRootOffsetY(0.f, false);
   }
@@ -336,7 +340,7 @@ void ShellCallChromeGesture::DropChip() {
     place.tucked = tuck;
     const float top = tuck ? CallChipDock::Place(place, area, shown.width_dp, h).top_dp
                            : std::max(CallChipDock::MinTop(), chip.top_dp);
-    DiagLine switched("call.chip");
+    logging::DiagLine switched("call.chip");
     switched.Add("what", "switch");
     if (tuck) {
       switched.Add("form", "handle");
@@ -364,7 +368,7 @@ void ShellCallChromeGesture::DropChip() {
     const float ratio = context_ ? context_->GetDensityIndependentPixelRatio() : 1.f;
     const float viewport_h = context_ && ratio > 0.f ? static_cast<float>(context_->GetDimensions().y) / ratio : 0.f;
     ui::Element* rebuilt = document_ ? document_->GetElementById("shell-call-minimized-chip") : nullptr;
-    DiagLine drop("call.chip");
+    logging::DiagLine drop("call.chip");
     if (handle) {
       drop.Add("form", "handle");
     } else {
@@ -424,7 +428,12 @@ void ShellCallChromeGesture::TapHandle() {
   }
   CallChipPlace place = CallChipDock::Release(chip, area);
   place.tucked = false;
-  DiagLine("call.chip").Add("what", "switch").Add("form", "bar").Add("side", place.side).Add("tap", true).Emit();
+  logging::DiagLine("call.chip")
+      .Add("what", "switch")
+      .Add("form", "bar")
+      .Add("side", place.side)
+      .Add("tap", true)
+      .Emit();
   SwitchForm(place, std::max(CallChipDock::MinTop(), chip.top_dp), 0.f, area);
 }
 
@@ -435,7 +444,7 @@ void ShellCallChromeGesture::FreezeChip() {
   if (!root_ || !MeasureChip(&chip, &area)) {
     return;
   }
-  DiagLine("call.chip").Add("what", "freeze").Add("left", Dp(chip.left_dp)).Add("top", Dp(chip.top_dp)).Emit();
+  logging::DiagLine("call.chip").Add("what", "freeze").Add("left", Dp(chip.left_dp)).Add("top", Dp(chip.top_dp)).Emit();
   // The slide's left / top as last laid out: a new "slide" from there to there replaces it (an element keeps one
   // animation per property), so the old one moves it no more; the drag's translate follows the finger from here.
   const ui::Tween tween(ui::Tween::Cubic, ui::Tween::Out);
@@ -453,7 +462,7 @@ void ShellCallChromeGesture::FinishSlide() {
   if (!root_ || !target_) {
     return;
   }
-  DiagLine("call.chip").Add("what", "settle").Emit();
+  logging::DiagLine("call.chip").Add("what", "settle").Emit();
   // ⑤ There: anchored on its own side, so a chip that grows later grows away from the edge, never past it.
   DockChip(*target_);
   NotifyChipReleased();
@@ -487,7 +496,7 @@ void ShellCallChromeGesture::DockChip(const CallChipPlace& place) {
   root_->SetProperty("bottom", "auto");
   docked_ = true;
   layout_ = CallChipLayout{place, at.top_dp, area.height_dp, chip.height_dp};
-  DiagLine line("call.chip");
+  logging::DiagLine line("call.chip");
   line.Add("what", "dock").Add("top", Dp(at.top_dp)).Add("laid_top", Dp(chip.top_dp));
   if (place.side == CallChipDock::kSideLeft) {
     line.Add("anchor", "left");
@@ -571,7 +580,7 @@ void ShellCallChromeGesture::Reflow(const CallInProgressState& call) {
   reflowed_place_ = place;
   const float top = CallChipDock::Place(place, area, chip.width_dp, chip.height_dp).top_dp;
   if (!docked_ || std::fabs(top - chip.top_dp) >= 0.5f) {
-    DiagLine("call.chip")
+    logging::DiagLine("call.chip")
         .Add("what", "reflow")
         .Add("top_before", Dp(chip.top_dp))
         .Add("top_after", Dp(top))
@@ -596,7 +605,7 @@ void ShellCallChromeGesture::BeginArm(int x_px, int y_px, ui::Element* target) {
     CallChipRect chip;
     CallChipArea area;
     const bool laid_out = MeasureChip(&chip, &area);
-    DiagLine("call.chip")
+    logging::DiagLine("call.chip")
         .Add("what", "press")
         .Add("settling", settling_)
         .Add("docked", docked_)
@@ -826,4 +835,4 @@ void ShellCallChromeGesture::ProcessEvent(ui::Event& event) {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

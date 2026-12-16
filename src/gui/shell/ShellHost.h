@@ -21,7 +21,7 @@
 #include "present/PinGateActionPorts.h"
 #include "view/shell/ShellCallChromePorts.h"
 #include "view/shell/ShellCallChromeRml.h"
-#include "gui/shell/ShellCallChromeGesture.h"
+#include "view/shell/ShellCallChromeGesture.h"
 #include "view/shell/ShellDrawerOpenGesture.h"
 #include "view/ShellGestureAxis.h"
 #include "view/shell/ShellLargeTitleScroll.h"

@@ -11,6 +11,7 @@
 
 #include <functional>
 #include <optional>
+#include "view/types/Names.h"
 
 namespace ui {
 class Context;
@@ -18,7 +19,7 @@ class Event;
 class ElementDocument;
 } // namespace ui
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * The phone's call chrome gestures (V031; the wide layout's card and picture have keys only). ShellHost attaches
@@ -165,4 +166,4 @@ void RememberCallChipLayout(const ShellCallChromeGesture& gesture, CallChipLayou
 bool KeepMinimizedChipOnRemount(const CallInProgressState& call, const ui::Element* chip,
                                 const ShellCallChromeGesture& gesture);
 
-} // namespace pbr
+} // namespace pp::dude::view
