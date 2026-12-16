@@ -94,7 +94,7 @@ class PathTableTest(unittest.TestCase):
 
     def test_docs_tests_and_gui_pick_nothing(self):
         for path in ("docs/ops/TEST_STRATEGY.md", "projects/release-compatibility/DESIGN.md", "README.md",
-                     "modules/broadcast/README.md", "src/present/chat/ChatController.cpp", "assets/views/chat.rml",
+                     "modules/broadcast/README.md", "src/gui/MascotPackController.cpp", "assets/views/chat.rml",
                      "src/ai/PromptBuilder.cpp", "modules/broadcast/hub/tests/BroadcastTest.cpp",
                      ".github/workflows/build.yml", "scripts/check/check_format.sh", "android/app/build.gradle",
                      "src/app/Application.cpp", "scripts/test/pp_hard_nat_smoke.sh"):
