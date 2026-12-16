@@ -8,8 +8,9 @@ googletest, which the tests use, is pp-cpp-third-party's and listed in that repo
 
 pp's own work in this repository is under its [`LICENSE`](LICENSE). That includes the sounds in `assets/sounds/`,
 each made by a script here: `call.caf` and `msg.caf` by `scripts/ui/gen_ringtone.py`, `call_end.wav` by
-`scripts/ui/gen_call_end_tone.py` and `call_ring.wav` by `scripts/ui/gen_call_ring.py`; and the icons in
-`assets/icons/` other than those listed below.
+`scripts/ui/gen_call_end_tone.py` and `call_ring.wav` by `scripts/ui/gen_call_ring.py`. Most icons and mascot
+pictures under `assets/icons/` have no recorded origin; they are not claimed here as pp's own or as anyone's until
+that is settled (see the open list).
 
 **Open items and conditions.**
 
@@ -24,6 +25,10 @@ each made by a script here: `call.caf` and `msg.caf` by `scripts/ui/gen_ringtone
    against this file, `NOTICE` files included.
 3. **The reindeer outline (open).** freesvg.org lists it as CC0; the OpenClipart original's dedication has not been
    confirmed.
+4. **Icons and pictures with no recorded origin (open).** Most of `assets/icons/` (the first set, and the `v2/` icons
+   the v2 README does not list as drawn) and the mascot's snow cap and hat pictures have no record of where they came
+   from; `v2/file.svg` has Feather's `file-text` outline and a few others are close to Feather's. Each is to be shown
+   to be pp's own, credited to a source with a certain licence, or replaced.
 
 ## Shipped
 
