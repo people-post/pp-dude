@@ -2,7 +2,7 @@
 // step 3): the picker's preview and the reasons Send is off, the "Forwarding 2/7" page and everything that opens, draws
 // and closes it, the screen held on by it, and a call that must never sit hidden under it. The real ChatPresenter and
 // ForwardFlow run against fakes of the messaging calls and of the screen; nothing sleeps.
-#include "gui/chat/ForwardFlow.h"
+#include "present/chat/ForwardFlow.h"
 #include "present/chat/ForwardPreview.h"
 #include "view/chat/ForwardProgressController.h"
 #include "present/ScreenAwakeHolds.h"

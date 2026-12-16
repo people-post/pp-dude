@@ -1,11 +1,12 @@
-#include "gui/chat/ForwardFlow.h"
+#include "present/chat/ForwardFlow.h"
 #include "view/ViewSystem.h"
 
 #include <algorithm>
 #include <map>
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -500,4 +501,4 @@ void ForwardFlow::OnChatEntered() {
   TryNotice();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

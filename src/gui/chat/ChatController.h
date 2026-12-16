@@ -39,7 +39,7 @@
 #include "gui/chat/ChatMentionPicker.h"
 #include "gui/chat/ChatMenus.h"
 #include "present/chat/ContactCardFlow.h"
-#include "gui/chat/ForwardFlow.h"
+#include "present/chat/ForwardFlow.h"
 #include "view/chat/ForwardProgressController.h"
 #include "gui/chat/ChatPeerSheet.h"
 #include "view/chat/ChatScreenState.h"

@@ -8,8 +8,9 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** The page's words for `progress` at `now_ms` (a pure function: the page is drawn from this). */
 ForwardProgressView MakeForwardProgressView(const ForwardProgress& progress, int64_t now_ms);
@@ -160,4 +161,4 @@ private:
  */
 std::string ForwardResultText(const ForwardResult& result);
 
-} // namespace pbr
+} // namespace pp::dude::present
