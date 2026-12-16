@@ -5,7 +5,7 @@
 **Status:** Normative contract (promoted from chat-storage). Implemented for v2a-p2p+.  
 **Authority:** This file is the **canonical wire reference** for implementers, relay API, and libp2p history (D072). Field-level product rules and rationale live in [chat-storage DESIGN.md](../../projects/chat-storage-and-memory/DESIGN.md) and ADRs. C++ codecs in `base/messaging` must match these types.
 
-**Related:** [MESSAGE_ENCRYPTION.md](MESSAGE_ENCRYPTION.md) (AAD, ciphertext, signing), [P2P_MESSAGING.md](../architecture/P2P_MESSAGING.md), [COMPATIBILITY.md](COMPATIBILITY.md), [e2e DESIGN](../../projects/e2e-message-crypto/DESIGN.md) (planning), [chat-storage CURRENT_STATE](../../projects/chat-storage-and-memory/CURRENT_STATE.md).
+**Related:** [MESSAGE_ENCRYPTION.md](MESSAGE_ENCRYPTION.md) (AAD, ciphertext, signing), [P2P_MESSAGING.md](../architecture/P2P_MESSAGING.md), [COMPATIBILITY.md](COMPATIBILITY.md), [e2e DESIGN](../../projects/e2e-message-crypto/DESIGN.md) (planning), [chat-storage CURRENT_STATE](../../projects/chat-storage-and-memory/CURRENT_STATE.md). Media frames and the media relay's control: pp-specs [MEDIA_FRAMES.md](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_FRAMES.md).
 
 **C++ reference:** [`capabilities/base/src/common/Serialize.hpp`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/base/src/common/Serialize.hpp) (`WireLenUtf8`, `WireLenBytes`, `OutputArchive` / `InputArchive`); [`capabilities/base/src/common/BinaryPack.hpp`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/base/src/common/BinaryPack.hpp) (`binaryPack` / `binaryUnpack`).
 
@@ -542,22 +542,6 @@ The publisher's grant of a show's media key to one viewer (Spine F, B003): the `
 ```
 
 The receiver (`ReceiveBroadcastJoinTicket`, `ReceiveBroadcastJoinTicketJson`; `VerifyBroadcastJoinTicket` adds expiry and the viewer): version, fields, the signature's and the wrapped key's algorithm ids, the signature under the publisher's key, the extension area. Frozen vectors: pp-specs `vectors/broadcast_join_ticket_vectors.json`.
-
-## `media_relay` control (`/pp-mesh/datagram-relay/1.0.0`)
-
-JSON frames on the relay channel, every one with `"v": 1` and `"op"`; replies carry `"ok"` (and `"error"` when false). Codecs: pp-cpp-mesh `l4/media_relay/` (client `MediaRelayClientCoordinator`, server `MediaRelayServer`).
-
-| `op` | Direction | Fields |
-|------|-----------|--------|
-| `quote` | client → relay | `call_id`, `participants`, `want_up_bps`, `want_down_bps`, `video_levels` (int[]: levels the publisher can produce), `video_parallel` (int: how many at once) |
-| `quote` reply | relay → client | `quote_id`, `A_up`, `A_down`, `B_up`, `B_down`, `mode`, `rate`, `ceiling_bytes`, `ceiling_amount`, `video_levels` (the levels the relay will carry for this participant, B009) |
-| `accept` | client → relay / reply | `quote_id` / `session_token`, `quote_id` |
-| `attach` | client → relay | `session_token`, `call_id`, `auth` |
-| `subscribe`, `unsubscribe`, `detach` | client → relay | stream / channel selection |
-
-**Data frames** (not JSON): the [media frame](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_FRAMES.md) (pp-specs). They travel only on the participant's **data lane** (`/pp-mesh/media-relay-data/1.0.0`, opened by the client on the same link once attached — direct, or nested through a circuit relay; BestEffort). The attach completes once the lane is open; a hop that does not serve it fails the attach. The relay binds the lane to the participant by the link's peer and fans out on it. A loss costs one frame, never a stall, and there are no acknowledgements. Media on the control channel is dropped. `channel_id` follows [MEDIA_CHANNELS](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_CHANNELS.md); a relay that negotiated levels with a participant drops, at ingest, any of its frames on a channel other than audio and the carried video levels.
-
-**Call-media** (`/pp/realtime/1.0.0`, a 1:1 call) sends the same media frame, one per L3 message (no length prefix).
 
 ## Versioning matrix
 
