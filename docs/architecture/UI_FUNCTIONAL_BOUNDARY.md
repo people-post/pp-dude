@@ -5,7 +5,7 @@
 
 How the **UI system** (RmlUi surfaces, shell chrome, presenters) interacts with **functional systems** (messaging, agent, vault, session prefs). Features should be able to run without UI; UI binds only through explicit interfaces.
 
-**Layer ([F008](../../projects/feature-layer-reorg/DECISIONS.md#f008--gui-layer-above-feature)):** product UI lives in top-level **`src/gui/`** (`app → gui → feature → …`). The name **`gui`** avoids colliding with lib peer `lib/ui` (non-Rml presentation policy).
+**Layer ([SRC_LAYOUT.md](SRC_LAYOUT.md)):** product UI lives in **`src/view/`** (the look, the documents, the view models and ports) and **`src/present/`** (the controllers and presenters that fill the view from the product). The earlier `src/gui/` layer ([F008](../../projects/feature-layer-reorg/DECISIONS.md#f008--gui-layer-above-feature)) is split between them; it keeps only the mascot look pack.
 
 UI presenters and `ShellHost` are app-owned (`unique_ptr` in `Application`). A presenter binds its data-model events to lambdas that capture it (see [Data-model events](#data-model-events)) — no singleton. Cross-presenter calls use notify ports or `Application::WireShellPresentationEvents`.
 

@@ -10,8 +10,8 @@ for an application repository:
 - Every folder is a module. There are no tier folders.
 
 > **Status:** this is the target. The moves to it are under way ([§ Moving there](#moving-there)); until they finish,
-> the tree still has `src/{lib,domain,gui}/`, `compat/` and `namespace pbr`. A difference between this page and the
-> code is the code's to close (pp-specs repo-docs RD003).
+> the tree still has `src/{lib,domain}/`, `src/gui/` (the mascot look pack only), `compat/` and `namespace pbr`. A
+> difference between this page and the code is the code's to close (pp-specs repo-docs RD003).
 
 ## The tree
 
@@ -104,8 +104,8 @@ models and their event listeners.
     list with one line of why. qrcodegen (the on-screen QR code: drawing, not product logic) is the only one; a new
     entry is a decision, not a lint fix. If another app needs the same widget, `QrSvg` belongs in pp-cpp-ui and the
     entry goes away.
-- **Not yet split.** A file that still needs the app stays in `src/gui/` until its screen is split. The check also
-  holds a list of files under `src/view/` not split yet; it may only shrink, and it is empty.
+- **Split.** Every screen is split: a file that needs the app is `present`'s. The check also holds a list of files
+  under `src/view/` not split yet; it may only shrink, and it is empty.
 - **Not allowed:** SDL, pp-cpp-core, pp-cpp-comms, pp-node, pp-cpp-mesh, pp-cpp-amp, pp-cpp-crypto, and every other
   `src/` module (including `platform` and `i18n`).
 - **Links.** `pp_dude_view` links only pp-cpp-ui's and pp-cpp-common's targets, the pure libraries above, and
@@ -121,7 +121,12 @@ models and their event listeners.
 - **What the view needs from the system** has a port the view declares (`view/ViewSystem.h`): text by key, haptics,
   assets, the system theme and window chrome; the clock is pp-cpp-common's civil time. The view defines none of
   them: it links `pp_dude_view_system`, which gives the app's definitions from `i18n` and `platform` and the view's
-  own tests a fake.
+  own tests a fake. The window has its own port the same way (`view/ViewWindow.h`): the next frame and the frame
+  pacing's interval, the safe area and the on-screen keyboard, the app in the foreground, and the desktop window's
+  chrome and closing.
+- **What only the page knows** stays in the view. An event's position, the pressed button, the pointer and the text
+  of a field reach `present` as plain values (`view/chat/ChatActions.h`); what `present` asks of the page (a list's
+  scroll, the focus, the composer's text) is a view type it holds (`view/chat/ChatPage`, `view/chat/DraftInput`).
 - **Text keys** are the catalogs' keys, passed as plain strings through the text port. There is one key list, the
   catalogs', and the catalog check covers the keys the view uses; the view keeps no second list of keys.
 
@@ -199,7 +204,8 @@ is about one topic. Keep `*Codec` / `*Json` / `*Cache` when that is the job.
 ## Tests
 
 - A module's unit tests live in its `tests/` and link only what the module may link.
-- A test that spans modules lives in the top-level `tests/` (or `app/tests/`).
+- A test that spans modules lives in the top-level `tests/` (or `app/tests/`). The screens' tests are there
+  (`pp_dude_screens_test`): each builds a screen's view, its presenter and the product together.
 - Fork-level RmlUi tests are pp-cpp-ui's; mesh tests are pp-cpp-mesh's. This repository runs only its own tests.
 - Test folders come in only through `pp_add_test_subdirectory` (pp-specs CS008).
 
@@ -239,7 +245,7 @@ prefix and its namespace change in the same commit, so each file is touched once
    - its markup and RmlUi code go into `view/`;
    - the rest goes into `present/<screen>/`.
 
-   `gui/` is gone at the end.
+   **Done** for every screen. `gui/` keeps only the mascot look pack (`pp_gui`) and its own test.
 7. **The rest:**
    - `compat/` (`PbrCompat.h`, `MeshAlias.h`), the `pp_browser_*` CMake helper names and the test names retire;
    - `check_module_deps.py` replaces the tier checks;
@@ -249,8 +255,10 @@ Steps 1–5 land together as one PR that merges soon. Each is a pure move, and t
 own commits before it: platform's text, the working-set types, and the view ports. Open GUI PRs rebase once onto the
 new tree.
 
-The GUI split (step 6) follows as its own PR. It is the real work: about 100k lines of the GUI include the
-libraries today, chat alone 30k.
+The GUI split (step 6) came after them in two PRs: most screens, then the chat screen's controller, the shell host
+and the screens' tests. A move there is a scripted commit too; what a screen did on the page moved into the view first, in
+its own commit. Smaller controllers are separate work: the chat controller (about 9k lines) and the shell (about 5k)
+moved whole.
 
 ## Related
 
