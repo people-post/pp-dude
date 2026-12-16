@@ -304,11 +304,13 @@ show once connected.
 the https relays. `NodeRelaysViewFor` decides, `SettingsNodeRelays` renders: one card per node relay, whose it is
 (`Your node (<id>)` / `<name>'s node`), its registration and its last poll in the same words as an https relay's, and on
 ours the people invited (`Bob · invited until <date>` / `… waiting for their app to accept`, each with **Revoke…**: a
-confirm with "Also delete their mail waiting there"). On the main device each card has **Remove…** (a destructive
-confirm naming it). Under the cards the delivery choice, **To the first relay that takes it** / **To every relay** (a
-check on the chosen one, its hint under it; only the main device changes it). The one **Add relay…** field takes both
-kinds of link and shows while either list has room: a `pp-relay-v1:` link anywhere in the text goes to the node add,
-anything else to the https add (ON003); its hint names both.
+confirm with "Also delete their mail waiting there"; revoking ends their invites on every node of ours, so with more
+than one of ours the question says so). On the main device each card has **Remove…** (a destructive confirm naming
+it). Under the cards the delivery choice, **To the first relay that takes it** / **To every relay** (a check on the
+chosen one, its hint under it); a linked device shows only the chosen one as a plain line, and no Remove… or Revoke….
+The one **Add relay…** field takes both kinds of link and shows while either list has room: a `pp-relay-v1:` link
+anywhere in the text goes to the node add, anything else to the https add (ON003); its hint names both. A node change's
+refusal is in words (`NodeRelayFailureText`: My relays' codes, else one general line), never a code.
 
 **Relay identity states** (multi-relay MR007, MR008, [SERVICE_ENDPOINTS § Pins](../contracts/SERVICE_ENDPOINTS.md#pins)):
 
