@@ -4191,8 +4191,10 @@ input.checkbox:checked {
   color: {{label-on-accent}};
 }
 
-/* Phone round button (DEV/PLAN-minimal-nav.md G): a clear 44dp target, the 34dp disc a quiet grey that darkens while
-   pressed, the icon in the label colour. */
+/* Phone round button (DEV/PLAN-minimal-nav.md G): a clear 44dp target, the icon in the label colour. The disc is a flat
+   piece of glass, not a dome: one even fill, a thin rim, a bright line along its top edge, a soft shadow. See-through (a
+   fixed tint, no blur of its own) on a frosted bar; opaque elsewhere and with Transparency off. Pressed: grey, and it
+   sinks a little under the finger (components.rcss). */
 .shell-layer-compact .shell-circle-btn,
 .shell-layer-compact .shell-circle-btn:hover,
 .shell-layer-compact .shell-circle-btn:focus {
@@ -4200,14 +4202,17 @@ input.checkbox:checked {
 }
 
 .shell-layer-compact .shell-circle-btn-face {
-  background-color: {{x-circle-bottom}};
-  decorator: linear-gradient(to bottom, {{x-circle-top}}, {{x-circle-bottom}});
-  box-shadow: 0 1dp 3dp {{shadow}};
+  background-color: {{x-circle-solid}};
+  box-shadow: inset 0 0 0 1dp {{x-circle-rim}}, inset 0 1dp 1dp {{x-circle-shine}}, 0 2dp 10dp {{x-circle-shadow}};
+}
+
+.shell-layer-compact .shell-nav-page--frost .shell-circle-btn-face,
+.shell-layer-compact .shell-drawer--frost .shell-circle-btn-face {
+  background-color: {{x-circle-glass}};
 }
 
 .shell-layer-compact .shell-circle-btn:active .shell-circle-btn-face {
   background-color: {{fill}};
-  decorator: linear-gradient(to bottom, {{fill}}, {{fill}});
 }
 
 .shell-layer-compact .shell-circle-btn .shell-circle-btn-face svg {
@@ -4317,8 +4322,8 @@ input.checkbox:checked {
 }
 
 .context-menu-layer--popover-left .context-menu-panel {
-  background-color: {{x-circle-bottom}};
-  decorator: linear-gradient(to bottom, {{x-circle-top}}, {{x-circle-bottom}});
+  background-color: {{x-popover-bottom}};
+  decorator: linear-gradient(to bottom, {{x-popover-top}}, {{x-popover-bottom}});
   box-shadow: 0 2dp 8dp {{shadow}};
 }
 
