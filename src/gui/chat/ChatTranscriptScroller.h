@@ -2,6 +2,7 @@
 
 #include "present/chat/ChatOpenMetrics.h"
 #include "view/ChatWidgetTypes.h"
+#include "view/chat/TranscriptViewport.h"
 #include "messaging/hub/ConversationsFacade.h"
 #include "core/base/ShareableLine.h"
 
@@ -17,7 +18,6 @@
 
 namespace ui {
 class Context;
-class Element;
 } // namespace ui
 
 namespace pbr {
@@ -160,7 +160,6 @@ public:
   void ExpandLoadedMinFromOlderPage(const std::string& thread_id, int64_t before_display_order);
 
 private:
-  ui::Element* FindMessagesScrollElement() const;
   void UpdateJumpToLatestCount();
   void SetShowJumpToLatest(bool show);
   void ScrollMessagesToBottom();
@@ -173,8 +172,6 @@ private:
   bool LoadOlderLocalHistory(bool fill = false);
   /** After the scroll to the bottom settled: rows that do not fill the screen get the page above. True if loaded. */
   bool MaybeFillScreen(float client_height, float scroll_height, float max_top);
-  /** Where `message_id`'s row sits in the transcript's content (offset from its top); -1 when it is not drawn. */
-  float RowContentOffset(ui::Element* el, const std::string& message_id) const;
   /**
    * The first screen's oldest row: `shown` messages back from the newest, counting the rows that show on their own (not
    * the annotations): `shown` rows first, then pages of 100, three reads at most; set in `oldest` for Ok (fewer in those
@@ -184,9 +181,9 @@ private:
   /** The transcript sits exactly on its bottom (not the 64 px that count as pinned); true when not laid out or shown. */
   bool ViewOnTheBottom() const;
   /** A pending JumpToMessage: scroll its row into view until the layout settles. True while it runs. */
-  bool ApplyPendingJump(ui::Element* el);
+  bool ApplyPendingJump(const TranscriptScrollBox& el);
 
-  ui::Context*& context_;
+  TranscriptViewport viewport_;
   View view_;
   bool& messaging_ready_;
   std::function<void()> dirty_turns_;

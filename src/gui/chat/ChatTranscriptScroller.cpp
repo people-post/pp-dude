@@ -6,11 +6,8 @@
 #include "delivery/types/MessagingLimits.h"
 #include "view/shell/DataModelHost.h"
 #include "view/UiFrameStats.h"
+#include "view/chat/TranscriptViewport.h"
 #include "view/NavBadgeFormat.h"
-
-#include <ui/dom/Context.h>
-#include <ui/dom/Element.h>
-#include <ui/dom/ElementDocument.h>
 
 #include <algorithm>
 #include <cmath>
@@ -52,7 +49,7 @@ Roe<std::vector<ThreadMessage>> ChatTranscriptScroller::MessagesPage(const std::
 }
 
 ChatTranscriptScroller::ChatTranscriptScroller(ui::Context*& context, View view, bool& messaging_ready)
-    : context_(context), view_(view), messaging_ready_(messaging_ready) {}
+    : viewport_(context), view_(view), messaging_ready_(messaging_ready) {}
 
 std::vector<MessageDisplayRow> ChatTranscriptScroller::Rows(const std::string& thread_id,
                                                             const std::optional<int64_t> oldest_inclusive,
@@ -104,13 +101,6 @@ void ChatTranscriptScroller::Reset() {
   view_.jump_to_latest_count = "";
 }
 
-ui::Element* ChatTranscriptScroller::FindMessagesScrollElement() const {
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return nullptr;
-  }
-  return context_->GetDocument(0)->GetElementById("chat-messages");
-}
-
 void ChatTranscriptScroller::UpdateJumpToLatestCount() {
   view_.jump_to_latest_count = unread_while_scrolled_ > 0 ? FormatBadgeCount(unread_while_scrolled_).c_str() : "";
 }
@@ -155,7 +145,7 @@ float ChatTranscriptScroller::ScrollTopAfterViewportResize(const float top, cons
 }
 
 void ChatTranscriptScroller::ScrollMessagesToBottom() {
-  ui::Element* el = FindMessagesScrollElement();
+  const std::optional<TranscriptScrollBox> el = viewport_.Box();
   if (!el) {
     return;
   }
@@ -169,13 +159,13 @@ void ChatTranscriptScroller::ScrollMessagesToBottom() {
 }
 
 void ChatTranscriptScroller::ApplyPolicy() {
-  ui::Element* el = FindMessagesScrollElement();
+  const std::optional<TranscriptScrollBox> el = viewport_.Box();
   if (!el) {
     return;
   }
   // Hidden (a full-screen call page covers the chat, ShellBaseHide): nothing in it is laid out, so every reading is 0.
   // Wait — no restore frame or scroll attempt is spent on it — and carry on once it shows again.
-  if (!el->IsVisible(true)) {
+  if (!el->IsVisible()) {
     return;
   }
 
@@ -205,8 +195,9 @@ void ChatTranscriptScroller::ApplyPolicy() {
     // nothing left the window: a full window trims as many of its newest rows as the page added, and the content keeps
     // its height.
     float target = *pending_scroll_top_before_ + (el->GetScrollHeight() - *pending_scroll_height_before_);
-    if (const float offset = RowContentOffset(el, pending_anchor_id_); offset >= 0.f) {
-      target = *pending_scroll_top_before_ + (offset - pending_anchor_offset_);
+    if (const std::optional<float> offset = viewport_.RowContentOffset(*el, pending_anchor_id_);
+        offset && *offset >= 0.f) {
+      target = *pending_scroll_top_before_ + (*offset - pending_anchor_offset_);
     }
     suppress_scroll_handler_ = true;
     el->SetScrollTop(target);
@@ -222,7 +213,7 @@ void ChatTranscriptScroller::ApplyPolicy() {
   }
 
   KeepJumpFlash();
-  if (ApplyPendingJump(el)) {
+  if (ApplyPendingJump(*el)) {
     return;
   }
 
@@ -310,19 +301,6 @@ void ChatTranscriptScroller::ApplyPolicy() {
   last_messages_scroll_height_ = scroll_height;
 }
 
-float ChatTranscriptScroller::RowContentOffset(ui::Element* el, const std::string& message_id) const {
-  if (message_id.empty() || !context_ || context_->GetNumDocuments() == 0) {
-    return -1.f;
-  }
-  ui::Element* row = context_->GetDocument(0)->QuerySelector(("[message-id=\"" + message_id + "\"]").c_str());
-  if (!row) {
-    return -1.f;
-  }
-  // Where the row sits in the content, whatever the scroll offset: from the transcript's top edge, plus the offset.
-  return row->GetAbsoluteOffset(ui::BoxArea::Border).y - el->GetAbsoluteOffset(ui::BoxArea::Border).y +
-         el->GetScrollTop();
-}
-
 bool ChatTranscriptScroller::MaybeFillScreen(const float client_height, const float scroll_height,
                                              const float max_top) {
   // The rows end less than the top's paging threshold above the screen (a tall window, a tablet, short rows): no scroll
@@ -358,7 +336,7 @@ void ChatTranscriptScroller::MaybeLoadOlderLocalHistory() {
       !pending_jump_id_.empty()) {
     return;
   }
-  ui::Element* el = FindMessagesScrollElement();
+  const std::optional<TranscriptScrollBox> el = viewport_.Box();
   if (!el) {
     return;
   }
@@ -399,7 +377,7 @@ bool ChatTranscriptScroller::LoadOlderLocalHistory(const bool fill) {
     return false;
   }
 
-  ui::Element* el = FindMessagesScrollElement();
+  const std::optional<TranscriptScrollBox> el = viewport_.Box();
   if (el) {
     pending_scroll_height_before_ = el->GetScrollHeight();
     pending_scroll_top_before_ = el->GetScrollTop();
@@ -408,9 +386,9 @@ bool ChatTranscriptScroller::LoadOlderLocalHistory(const bool fill) {
     // showed nothing the rows are unchanged, so a second page in the same gesture records the same row and offset.
     const MessageDisplayRow& anchor = view_.messages.size() >= 2 ? view_.messages[1] : view_.messages.front();
     const std::string anchor_id(anchor.message_id.c_str());
-    if (const float offset = RowContentOffset(el, anchor_id); offset >= 0.f) {
+    if (const std::optional<float> offset = viewport_.RowContentOffset(*el, anchor_id); offset && *offset >= 0.f) {
       pending_anchor_id_ = anchor_id;
-      pending_anchor_offset_ = offset;
+      pending_anchor_offset_ = *offset;
     }
   }
 
@@ -460,7 +438,7 @@ void ChatTranscriptScroller::OnMessagesScroll() {
   if (suppress_scroll_handler_) {
     return;
   }
-  ui::Element* el = FindMessagesScrollElement();
+  const std::optional<TranscriptScrollBox> el = viewport_.Box();
   if (!el) {
     return;
   }
@@ -468,12 +446,9 @@ void ChatTranscriptScroller::OnMessagesScroll() {
   // has a hover bar to hide; the phone's transcript is left as it was.
   scrolling_until_ = std::chrono::steady_clock::now() + kScrollQuiet;
   if (!scrolling_marked_) {
-    for (ui::Element* up = el; up != nullptr; up = up->GetParentNode()) {
-      if (up->IsClassSet("shell-body--wide")) {
-        scrolling_marked_ = true;
-        el->SetClass("messages--scrolling", true);
-        break;
-      }
+    if (el->InWideLayout()) {
+      scrolling_marked_ = true;
+      el->SetScrolling(true);
     }
   }
   const float max_top = std::max(0.f, el->GetScrollHeight() - el->GetClientHeight());
@@ -498,8 +473,8 @@ void ChatTranscriptScroller::TickScrolling(const std::chrono::steady_clock::time
     return;
   }
   scrolling_marked_ = false;
-  if (ui::Element* el = FindMessagesScrollElement()) {
-    el->SetClass("messages--scrolling", false);
+  if (const std::optional<TranscriptScrollBox> el = viewport_.Box()) {
+    el->SetScrolling(false);
   }
 }
 
@@ -579,7 +554,7 @@ ChatTranscriptScroller::JumpResult ChatTranscriptScroller::JumpToMessage(const s
   return JumpResult::Jumped;
 }
 
-bool ChatTranscriptScroller::ApplyPendingJump(ui::Element* el) {
+bool ChatTranscriptScroller::ApplyPendingJump(const TranscriptScrollBox& el) {
   if (pending_jump_id_.empty()) {
     return false;
   }
@@ -588,8 +563,7 @@ bool ChatTranscriptScroller::ApplyPendingJump(ui::Element* el) {
     pending_jump_id_.clear(); // never laid out (gone meanwhile), or never still: leave the view where it is
     return false;
   }
-  ui::Element* row = context_->GetDocument(0)->QuerySelector(("[message-id=\"" + pending_jump_id_ + "\"]").c_str());
-  if (!row) {
+  if (!viewport_.HasRow(pending_jump_id_)) {
     return true; // not mounted yet (a remount is coming)
   }
   if (flash_id_ != pending_jump_id_) {
@@ -599,12 +573,12 @@ bool ChatTranscriptScroller::ApplyPendingJump(ui::Element* el) {
   // after its place stops moving.
   flash_id_ = pending_jump_id_;
   flash_until_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(1500);
-  row->SetClass("message-row-jump-target", true);
+  viewport_.MarkJumpTarget(flash_id_, true);
   suppress_scroll_handler_ = true;
-  row->ScrollIntoView(true);
+  viewport_.ScrollRowIntoView(flash_id_);
   suppress_scroll_handler_ = false;
-  last_messages_scroll_height_ = el->GetScrollHeight();
-  const float top = el->GetScrollTop();
+  last_messages_scroll_height_ = el.GetScrollHeight();
+  const float top = el.GetScrollTop();
   // Rows above it can still grow (images, fonts): keep it in view until its place holds for a few layouts.
   pending_jump_stable_frames_ = std::abs(top - pending_jump_last_top_) < 0.5f ? pending_jump_stable_frames_ + 1 : 0;
   pending_jump_last_top_ = top;
@@ -619,27 +593,21 @@ void ChatTranscriptScroller::KeepJumpFlash() {
     return;
   }
   const auto now = std::chrono::steady_clock::now();
-  if (now >= flash_until_ || !context_ || context_->GetNumDocuments() == 0) {
+  if (now >= flash_until_ || !viewport_.HasDocument()) {
     ClearJumpFlash();
     return;
   }
   // A rebuilt row (new message, download state, remount) comes back without the class: put it on again.
-  if (ui::Element* row = context_->GetDocument(0)->QuerySelector(("[message-id=\"" + flash_id_ + "\"]").c_str())) {
-    row->SetClass("message-row-jump-target", true);
-  }
+  viewport_.MarkJumpTarget(flash_id_, true);
   // An idle chat draws no frames: wake once more when the tint is due to go.
-  context_->RequestNextUpdate(std::chrono::duration<double>(flash_until_ - now).count());
+  viewport_.RequestUpdateIn(std::chrono::duration<double>(flash_until_ - now).count());
 }
 
 void ChatTranscriptScroller::ClearJumpFlash() {
   if (flash_id_.empty()) {
     return;
   }
-  if (context_ && context_->GetNumDocuments() > 0) {
-    if (ui::Element* row = context_->GetDocument(0)->QuerySelector(("[message-id=\"" + flash_id_ + "\"]").c_str())) {
-      row->SetClass("message-row-jump-target", false);
-    }
-  }
+  viewport_.MarkJumpTarget(flash_id_, false);
   flash_id_.clear();
 }
 
@@ -724,8 +692,8 @@ bool ChatTranscriptScroller::BeginDisplaySync(const std::string& thread_id, cons
 }
 
 bool ChatTranscriptScroller::ViewOnTheBottom() const {
-  ui::Element* el = FindMessagesScrollElement();
-  if (!el || !el->IsVisible(true) || el->GetClientHeight() <= 0.f || pending_scroll_to_bottom_) {
+  const std::optional<TranscriptScrollBox> el = viewport_.Box();
+  if (!el || !el->IsVisible() || el->GetClientHeight() <= 0.f || pending_scroll_to_bottom_) {
     return true; // not laid out or not shown (nothing moved yet), or still being held on the bottom
   }
   const float max_top = std::max(0.f, el->GetScrollHeight() - el->GetClientHeight());
@@ -834,7 +802,7 @@ bool ChatTranscriptScroller::TrimDomWindow(std::vector<MessageDisplayRow>& messa
 }
 
 void ChatTranscriptScroller::CaptureScrollBeforePrependIfUnpinned() {
-  ui::Element* el = FindMessagesScrollElement();
+  const std::optional<TranscriptScrollBox> el = viewport_.Box();
   if (el && !pinned_to_bottom_) {
     pending_scroll_height_before_ = el->GetScrollHeight();
     pending_scroll_top_before_ = el->GetScrollTop();
