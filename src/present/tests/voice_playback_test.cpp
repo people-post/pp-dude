@@ -1,4 +1,4 @@
-#include "gui/chat/VoicePlayback.h"
+#include "present/chat/VoicePlayback.h"
 #include "i18n/LocalizationService.h"
 #include "messaging/testing/voice_test_support.h"
 
@@ -12,10 +12,11 @@
 #include <gtest/gtest.h>
 
 #include <deque>
+#include "present/types/Names.h"
 
 // The bubbles' playback with a fake-backend arbiter and a test-run UI queue: no speaker is opened.
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 using namespace voice_test;
@@ -307,4 +308,4 @@ TEST(VoicePlayback, TheKnobMovesWithThePlaybackProgress) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

@@ -12,8 +12,9 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What the voice bubbles' playback needs from the chat screen. All called on the UI thread. */
 struct VoicePlaybackPorts {
@@ -120,4 +121,4 @@ private:
   int64_t duration_ms_ = 0;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

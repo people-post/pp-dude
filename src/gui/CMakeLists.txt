@@ -24,7 +24,6 @@ pp_browser_add_feature_library(pp_gui
     chat/PendingUploadRows.cpp
     chat/TranscriptRml.cpp
     chat/VoiceComposer.cpp
-    chat/VoicePlayback.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp
     shell/DeferredStartup.cpp
