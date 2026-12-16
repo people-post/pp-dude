@@ -2,9 +2,9 @@
 
 #include <functional>
 #include <string>
-#include "present/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 
 /**
  * PIN gate action ports for ShellHost (no PinGateController*).
@@ -60,4 +60,4 @@ struct PinGateActionPorts {
   std::function<void()> on_use_pin;
 };
 
-} // namespace pp::dude::present
+} // namespace pp::dude::view

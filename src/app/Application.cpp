@@ -135,7 +135,7 @@
 #include "present/ChatSurfaceNotifyPorts.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "present/contacts/PeoplePickerSurfaceNotifyPorts.h"
-#include "present/PinGateActionPorts.h"
+#include "view/pin/PinGateActionPorts.h"
 #include "view/shell/ShellChromeApplyPorts.h"
 #include "present/CallController.h"
 #include "view/BadgeAggregator.h"

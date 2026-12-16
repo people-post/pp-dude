@@ -18,7 +18,7 @@
 #include "view/shell/CallChromeActions.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "view/pin/PhraseCells.h"
-#include "present/PinGateActionPorts.h"
+#include "view/pin/PinGateActionPorts.h"
 #include "view/QrDisplay.h"
 #include "view/shell/RmlMount.h"
 #include "view/shell/MascotFigure.h"

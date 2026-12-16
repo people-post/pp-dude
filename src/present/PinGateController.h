@@ -2,7 +2,7 @@
 
 #include "view/ShellTypes.h"
 #include "view/pin/PhraseCells.h"
-#include "present/PinGateActionPorts.h"
+#include "view/pin/PinGateActionPorts.h"
 #include "view/shell/ShellPinGatePorts.h"
 #include "present/PinPromptPorts.h"
 #include "present/UnlockGateCompletePorts.h"

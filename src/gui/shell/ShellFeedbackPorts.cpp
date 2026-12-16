@@ -1,6 +1,6 @@
 #include "gui/shell/ShellHostPorts.h"
 
-#include "present/chat/PhotoPreview.h"
+#include "view/shell/PhotoPreviewRml.h"
 #include "view/shell/ShellFeedback.h"
 #include "gui/shell/ShellHost.h"
 #include "view/UserFeedback.h"

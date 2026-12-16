@@ -17,7 +17,7 @@
 #include "view/shell/CallChromeActions.h"
 #include "view/CallChromeSync.h"
 #include "view/FlowCoordinatorPorts.h"
-#include "present/PinGateActionPorts.h"
+#include "view/pin/PinGateActionPorts.h"
 #include "view/shell/ShellCallChromePorts.h"
 #include "view/shell/ShellCallChromeRml.h"
 #include "view/shell/ShellCallChromeGesture.h"
