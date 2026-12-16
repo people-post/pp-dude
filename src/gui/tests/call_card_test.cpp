@@ -12,7 +12,7 @@
 #include "view/UiFrameStats.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/chat/ChatScreenState.h"
-#include "gui/chat/ChatTranscriptScroller.h"
+#include "present/chat/ChatTranscriptScroller.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/DocumentLoader.h"
 #include "view/shell/ShellCallChromePorts.h"

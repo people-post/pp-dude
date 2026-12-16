@@ -46,6 +46,7 @@ pp_browser_add_feature_library(pp_dude_present
     chat/ChatMenus.cpp
     chat/ChatPeerSheet.cpp
     chat/ChatThreadChrome.cpp
+    chat/ChatTranscriptScroller.cpp
     chat/ChatWidgetHost.cpp
     chat/ChatWidgetStateBuilder.cpp
     chat/ContactCardFlow.cpp

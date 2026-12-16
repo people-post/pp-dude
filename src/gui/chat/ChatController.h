@@ -49,7 +49,7 @@
 #include "present/chat/GroupJoinPrompt.h"
 #include "present/chat/GroupLinkSheet.h"
 #include "present/chat/GroupLeaveSheet.h"
-#include "gui/chat/ChatTranscriptScroller.h"
+#include "present/chat/ChatTranscriptScroller.h"
 #include "present/chat/ChatWidgetHost.h"
 #include "view/chat/HeldAgentSend.h"
 #include "present/chat/MessagingReadyTasks.h"

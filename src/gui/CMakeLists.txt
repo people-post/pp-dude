@@ -7,7 +7,6 @@ pp_browser_add_feature_library(pp_gui
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp
     chat/ChatController.cpp
-    chat/ChatTranscriptScroller.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp
     shell/MascotPackCache.cpp

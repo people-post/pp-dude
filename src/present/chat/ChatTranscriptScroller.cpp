@@ -1,5 +1,5 @@
 #include <stdexcept>
-#include "gui/chat/ChatTranscriptScroller.h"
+#include "present/chat/ChatTranscriptScroller.h"
 #include "present/chat/PendingUploadRows.h"
 #include "view/chat/ChatSearchRows.h"
 
@@ -12,9 +12,9 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 void ChatTranscriptScroller::BindConversationsFacade(ConversationsFacade* facade) {
   if (!facade) {
@@ -821,4 +821,4 @@ void ChatTranscriptScroller::ExpandLoadedMinFromOlderPage(const std::string& thr
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

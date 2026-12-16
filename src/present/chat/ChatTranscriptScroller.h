@@ -15,12 +15,13 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 } // namespace ui
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Follow-tail / scroll-up paging for the chat transcript (D031 + viewport policy). */
 class ChatTranscriptScroller {
@@ -247,4 +248,4 @@ private:
   RowDecorator decorator_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

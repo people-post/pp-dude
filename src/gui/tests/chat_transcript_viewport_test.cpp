@@ -1,4 +1,4 @@
-#include "gui/chat/ChatTranscriptScroller.h"
+#include "present/chat/ChatTranscriptScroller.h"
 
 #include <gtest/gtest.h>
 

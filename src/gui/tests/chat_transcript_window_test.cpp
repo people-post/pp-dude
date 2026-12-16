@@ -1,6 +1,6 @@
 #include "delivery/types/MessagingLimits.h"
 #include "view/ChatWidgetTypes.h"
-#include "gui/chat/ChatTranscriptScroller.h"
+#include "present/chat/ChatTranscriptScroller.h"
 
 #include <gtest/gtest.h>
 

@@ -4,7 +4,7 @@
 // ChatTranscriptScroller::OnShellRemounted, and ApplyPolicy every frame as ChatController::AfterLayout does).
 #include "view/chat/ChatDataModel.h"
 #include "view/chat/ChatScreenState.h"
-#include "gui/chat/ChatTranscriptScroller.h"
+#include "present/chat/ChatTranscriptScroller.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/RmlMount.h"
 #include "view/shell/ShellBaseHide.h"

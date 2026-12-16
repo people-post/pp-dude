@@ -7,7 +7,7 @@
 #include "common/Utilities.h"
 #include "delivery/types/MessagingLimits.h"
 #include "view/chat/ChatScreenState.h"
-#include "gui/chat/ChatTranscriptScroller.h"
+#include "present/chat/ChatTranscriptScroller.h"
 #include "view/chat/MessageTimeLabel.h"
 #include "present/chat/PendingUploadRows.h"
 #include "present/chat/TranscriptRml.h"
@@ -547,7 +547,7 @@ TEST(PendingPictureSourcePinTest, TheLockDeletesTheThumbnailOnTheExistingLockChe
 }
 
 TEST(PendingPictureSourcePinTest, AJumpJudgesTheTailByTheRealRows) {
-  const std::string scroller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatTranscriptScroller.cpp");
+  const std::string scroller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatTranscriptScroller.cpp");
   const std::string body = Body(scroller, "ChatTranscriptScroller::JumpResult ChatTranscriptScroller::JumpToMessage(");
   EXPECT_NE(body.find("PendingUploadRows::RealTail(view_.messages).first == message_id"), std::string::npos);
 }

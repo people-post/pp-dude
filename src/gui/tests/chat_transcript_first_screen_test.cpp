@@ -10,7 +10,7 @@
 #include "view/chat/ChatDataModel.h"
 #include "present/chat/ChatOpenMetrics.h"
 #include "view/chat/ChatScreenState.h"
-#include "gui/chat/ChatTranscriptScroller.h"
+#include "present/chat/ChatTranscriptScroller.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/RmlMount.h"
 #include "view/shell/ShellBaseHide.h"
