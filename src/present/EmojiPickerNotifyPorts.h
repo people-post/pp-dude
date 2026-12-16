@@ -7,8 +7,8 @@
 namespace pp::dude::present {
 
 /**
- * Emoji-picker open hooks for ChatController (no EmojiPickerController::Instance()).
- * Application fills from EmojiPickerController. Clear via BindEmojiPickerNotify({}).
+ * Emoji-picker open hooks for ChatController (no EmojiPicker::Instance()).
+ * Application fills from EmojiPicker. Clear via BindEmojiPickerNotify({}).
  */
 struct EmojiPickerNotifyPorts {
   std::function<void()> open_insert;

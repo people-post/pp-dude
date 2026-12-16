@@ -26,7 +26,7 @@ class Element;
 
 namespace pp::dude::view {
 
-class EmojiPickerController : public Module {
+class EmojiPicker : public Module {
 public:
   enum class Mode { Insert, React };
 
@@ -47,12 +47,12 @@ public:
     std::vector<Cell> cells;
   };
 
-  EmojiPickerController();
-  ~EmojiPickerController() override = default;
+  EmojiPicker();
+  ~EmojiPicker() override = default;
 
-  static void InstallInstance(EmojiPickerController& controller);
+  static void InstallInstance(EmojiPicker& controller);
   static void ClearInstance();
-  static EmojiPickerController& Instance();
+  static EmojiPicker& Instance();
 
   void BindShellNavigation(ShellNavigationPorts ports);
   void BindShellFeedback(ShellFeedbackPorts ports);
@@ -112,14 +112,14 @@ private:
    */
   class SheetTaps : public ui::EventListener {
   public:
-    explicit SheetTaps(EmojiPickerController& owner) : owner_(owner) {}
+    explicit SheetTaps(EmojiPicker& owner) : owner_(owner) {}
     ~SheetTaps() override { Detach(); }
     void Attach(ui::Element* document);
     void Detach();
     void ProcessEvent(ui::Event& event) override;
 
   private:
-    EmojiPickerController& owner_;
+    EmojiPicker& owner_;
     ui::ObserverPtr<ui::Element> document_;
     /** Where a press on the sheet's top (grabber and title row) started, in px; < 0: none. */
     float drag_start_y_ = -1.f;
@@ -151,7 +151,7 @@ private:
   FlowCoordinatorPorts flow_coordinator_;
   EmojiRecentsPorts recents_;
 
-  static EmojiPickerController* installed_instance_;
+  static EmojiPicker* installed_instance_;
 };
 
 } // namespace pp::dude::view

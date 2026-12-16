@@ -24,46 +24,46 @@ constexpr int kWindowSectionSpan = 4;
 
 } // namespace
 
-EmojiPickerController* EmojiPickerController::installed_instance_ = nullptr;
+EmojiPicker* EmojiPicker::installed_instance_ = nullptr;
 
-EmojiPickerController::EmojiPickerController() = default;
+EmojiPicker::EmojiPicker() = default;
 
-void EmojiPickerController::InstallInstance(EmojiPickerController& controller) {
+void EmojiPicker::InstallInstance(EmojiPicker& controller) {
   installed_instance_ = &controller;
 }
 
-void EmojiPickerController::ClearInstance() {
+void EmojiPicker::ClearInstance() {
   installed_instance_ = nullptr;
 }
 
-EmojiPickerController& EmojiPickerController::Instance() {
+EmojiPicker& EmojiPicker::Instance() {
   if (!installed_instance_) {
-    throw std::runtime_error("EmojiPickerController not installed");
+    throw std::runtime_error("EmojiPicker not installed");
   }
   return *installed_instance_;
 }
 
-void EmojiPickerController::BindShellNavigation(ShellNavigationPorts ports) {
+void EmojiPicker::BindShellNavigation(ShellNavigationPorts ports) {
   shell_navigation_ = std::move(ports);
 }
 
-void EmojiPickerController::BindShellFeedback(ShellFeedbackPorts ports) {
+void EmojiPicker::BindShellFeedback(ShellFeedbackPorts ports) {
   shell_feedback_ = std::move(ports);
 }
 
-void EmojiPickerController::BindFlowCoordinator(FlowCoordinatorPorts ports) {
+void EmojiPicker::BindFlowCoordinator(FlowCoordinatorPorts ports) {
   flow_coordinator_ = std::move(ports);
 }
 
-void EmojiPickerController::BindRecents(EmojiRecentsPorts ports) {
+void EmojiPicker::BindRecents(EmojiRecentsPorts ports) {
   recents_ = std::move(ports);
 }
 
-std::vector<std::string> EmojiPickerController::LoadRecent() const {
+std::vector<std::string> EmojiPicker::LoadRecent() const {
   return recents_.load ? recents_.load() : std::vector<std::string>{};
 }
 
-bool EmojiPickerController::RegisterModel(ui::Context* context) {
+bool EmojiPicker::RegisterModel(ui::Context* context) {
   if (!context) {
     return false;
   }
@@ -93,15 +93,15 @@ bool EmojiPickerController::RegisterModel(ui::Context* context) {
     ctor.Bind("active_category", &controller.active_category_);
     ctor.Bind("rail_tabs", &controller.rail_tabs_);
     ctor.Bind("sections", &controller.sections_);
-    ctor.BindEventCallback("select_emoji", &EmojiPickerController::SelectEmojiCallback);
-    ctor.BindEventCallback("select_category", &EmojiPickerController::SelectCategoryCallback);
-    ctor.BindEventCallback("on_scroll", &EmojiPickerController::OnScrollCallback);
-    ctor.BindEventCallback("cancel_picker", &EmojiPickerController::CancelCallback);
-    ctor.BindEventCallback("close_to_keyboard", &EmojiPickerController::CloseToKeyboardCallback);
+    ctor.BindEventCallback("select_emoji", &EmojiPicker::SelectEmojiCallback);
+    ctor.BindEventCallback("select_category", &EmojiPicker::SelectCategoryCallback);
+    ctor.BindEventCallback("on_scroll", &EmojiPicker::OnScrollCallback);
+    ctor.BindEventCallback("cancel_picker", &EmojiPicker::CancelCallback);
+    ctor.BindEventCallback("close_to_keyboard", &EmojiPicker::CloseToKeyboardCallback);
   });
 }
 
-void EmojiPickerController::OpenInsert(std::function<void(std::string emoji, bool restore_composer_focus)> on_pick) {
+void EmojiPicker::OpenInsert(std::function<void(std::string emoji, bool restore_composer_focus)> on_pick) {
   // ☺ again while the composer's emoji sheet is open: back to the keyboard.
   if (IsBottomChromeEmojiOpen()) {
     CloseToKeyboard();
@@ -129,7 +129,7 @@ void EmojiPickerController::OpenInsert(std::function<void(std::string emoji, boo
   OpenOverlayPresentation();
 }
 
-void EmojiPickerController::OpenReact(std::string message_id, std::function<void(std::string emoji)> on_pick) {
+void EmojiPicker::OpenReact(std::string message_id, std::function<void(std::string emoji)> on_pick) {
   if (IsBottomChromeEmojiOpen()) {
     Close();
   }
@@ -147,14 +147,14 @@ void EmojiPickerController::OpenReact(std::string message_id, std::function<void
   OpenOverlayPresentation();
 }
 
-bool EmojiPickerController::IsBottomChromeEmojiOpen() const {
+bool EmojiPicker::IsBottomChromeEmojiOpen() const {
   if (bottom_chrome_mode_) {
     return true;
   }
   return shell_navigation_.bottom_chrome_open && shell_navigation_.bottom_chrome_open();
 }
 
-void EmojiPickerController::OpenBottomChromePresentation() {
+void EmojiPicker::OpenBottomChromePresentation() {
   if (!shell_navigation_.set_bottom_chrome) {
     bottom_chrome_mode_ = false;
     return;
@@ -169,7 +169,7 @@ void EmojiPickerController::OpenBottomChromePresentation() {
   }
 }
 
-void EmojiPickerController::OpenOverlayPresentation() {
+void EmojiPicker::OpenOverlayPresentation() {
   bottom_chrome_mode_ = false;
   PaneSpec spec;
   spec.key = "emoji_picker";
@@ -184,20 +184,20 @@ void EmojiPickerController::OpenOverlayPresentation() {
   RegisterFlow();
 }
 
-void EmojiPickerController::RegisterFlow() {
+void EmojiPicker::RegisterFlow() {
   if (!flow_coordinator_.begin_modal) {
     return;
   }
   flow_coordinator_.begin_modal(layer_id_, []() { return false; }, [this]() { OnFlowDismissed(); });
 }
 
-void EmojiPickerController::OnFlowDismissed() {
+void EmojiPicker::OnFlowDismissed() {
   layer_id_ = -1;
   ResetState();
   DirtyAll();
 }
 
-void EmojiPickerController::Close() {
+void EmojiPicker::Close() {
   const bool was_bottom = bottom_chrome_mode_;
   const int closing_id = layer_id_;
   layer_id_ = -1;
@@ -216,7 +216,7 @@ void EmojiPickerController::Close() {
   DirtyAll();
 }
 
-void EmojiPickerController::ResetState() {
+void EmojiPicker::ResetState() {
   on_insert_pick_ = nullptr;
   on_react_pick_ = nullptr;
   bottom_chrome_mode_ = false;
@@ -230,8 +230,8 @@ void EmojiPickerController::ResetState() {
   pending_scroll_top_before_.reset();
 }
 
-void EmojiPickerController::ComputeSectionWindow(int center_index, int section_count, int span, int prev_end,
-                                                 int& begin_out, int& end_out) {
+void EmojiPicker::ComputeSectionWindow(int center_index, int section_count, int span, int prev_end, int& begin_out,
+                                       int& end_out) {
   if (section_count <= 0 || span <= 0) {
     begin_out = 0;
     end_out = 0;
@@ -249,7 +249,7 @@ void EmojiPickerController::ComputeSectionWindow(int center_index, int section_c
   }
 }
 
-void EmojiPickerController::EnsureWindowAround(int center_index) {
+void EmojiPicker::EnsureWindowAround(int center_index) {
   const std::vector<EmojiCategory> cats = EmojiCatalog::BuildWithRecent(LoadRecent());
   if (cats.empty() || sections_.size() != cats.size()) {
     return;
@@ -283,7 +283,7 @@ void EmojiPickerController::EnsureWindowAround(int center_index) {
   }
 }
 
-void EmojiPickerController::ApplyPendingScrollAdjust() {
+void EmojiPicker::ApplyPendingScrollAdjust() {
   if (!pending_scroll_height_before_.has_value() || !pending_scroll_top_before_.has_value()) {
     return;
   }
@@ -299,7 +299,7 @@ void EmojiPickerController::ApplyPendingScrollAdjust() {
   pending_scroll_top_before_.reset();
 }
 
-void EmojiPickerController::RebuildModel() {
+void EmojiPicker::RebuildModel() {
   const std::vector<EmojiCategory> cats = EmojiCatalog::BuildWithRecent(LoadRecent());
 
   rail_tabs_.clear();
@@ -342,14 +342,14 @@ void EmojiPickerController::RebuildModel() {
   EnsureWindowAround(active_index);
 }
 
-void EmojiPickerController::DirtyAll() {
+void EmojiPicker::DirtyAll() {
   DataModelHost::Instance().Dirty("emoji_picker", "title");
   DataModelHost::Instance().Dirty("emoji_picker", "active_category");
   DataModelHost::Instance().Dirty("emoji_picker", "rail_tabs");
   DataModelHost::Instance().Dirty("emoji_picker", "sections");
 }
 
-void EmojiPickerController::OnEmojiPicked(const std::string& glyph) {
+void EmojiPicker::OnEmojiPicked(const std::string& glyph) {
   const std::string key = recents_.remember ? recents_.remember(glyph) : glyph;
   if (key.empty()) {
     return;
@@ -377,7 +377,7 @@ void EmojiPickerController::OnEmojiPicked(const std::string& glyph) {
   }
 }
 
-ui::Element* EmojiPickerController::FindScrollBody() const {
+ui::Element* EmojiPicker::FindScrollBody() const {
   if (!context_) {
     return nullptr;
   }
@@ -393,7 +393,7 @@ ui::Element* EmojiPickerController::FindScrollBody() const {
   return nullptr;
 }
 
-ui::Element* EmojiPickerController::FindSectionElement(const std::string& category_id) const {
+ui::Element* EmojiPicker::FindSectionElement(const std::string& category_id) const {
   if (!context_) {
     return nullptr;
   }
@@ -410,7 +410,7 @@ ui::Element* EmojiPickerController::FindSectionElement(const std::string& catego
   return nullptr;
 }
 
-void EmojiPickerController::UpdateActiveFromScroll() {
+void EmojiPicker::UpdateActiveFromScroll() {
   ui::Element* body = FindScrollBody();
   if (!body || sections_.empty()) {
     return;
@@ -456,14 +456,14 @@ void EmojiPickerController::UpdateActiveFromScroll() {
     DataModelHost::Instance().Dirty("emoji_picker", "sections");
     // Unloading above shrinks scroll height — restore after the next layout pass.
     if (pending_scroll_height_before_.has_value()) {
-      AppRuntime::PostUI([]() { EmojiPickerController::Instance().ApplyPendingScrollAdjust(); });
+      AppRuntime::PostUI([]() { EmojiPicker::Instance().ApplyPendingScrollAdjust(); });
     }
   } else if (category_changed) {
     DataModelHost::Instance().Dirty("emoji_picker", "rail_tabs");
   }
 }
 
-void EmojiPickerController::ScrollToCategory(const std::string& category_id) {
+void EmojiPicker::ScrollToCategory(const std::string& category_id) {
   int target = -1;
   for (int i = 0; i < static_cast<int>(sections_.size()); ++i) {
     if (sections_[static_cast<size_t>(i)].id.c_str() == category_id) {
@@ -481,7 +481,7 @@ void EmojiPickerController::ScrollToCategory(const std::string& category_id) {
   EnsureWindowAround(target);
   DirtyAll();
   if (pending_scroll_height_before_.has_value()) {
-    AppRuntime::PostUI([]() { EmojiPickerController::Instance().ApplyPendingScrollAdjust(); });
+    AppRuntime::PostUI([]() { EmojiPicker::Instance().ApplyPendingScrollAdjust(); });
   }
 
   if (ui::Element* el = FindSectionElement(category_id)) {
@@ -489,33 +489,33 @@ void EmojiPickerController::ScrollToCategory(const std::string& category_id) {
   }
 }
 
-void EmojiPickerController::SelectEmojiCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList& args) {
+void EmojiPicker::SelectEmojiCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList& args) {
   if (args.empty()) {
     return;
   }
   Instance().OnEmojiPicked(args[0].Get<ui::String>().c_str());
 }
 
-void EmojiPickerController::SelectCategoryCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList& args) {
+void EmojiPicker::SelectCategoryCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList& args) {
   if (args.empty()) {
     return;
   }
   Instance().ScrollToCategory(args[0].Get<ui::String>().c_str());
 }
 
-void EmojiPickerController::OnScrollCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&) {
+void EmojiPicker::OnScrollCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&) {
   Instance().UpdateActiveFromScroll();
 }
 
-void EmojiPickerController::CancelCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&) {
+void EmojiPicker::CancelCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&) {
   Instance().Close();
 }
 
-void EmojiPickerController::CloseToKeyboardCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&) {
+void EmojiPicker::CloseToKeyboardCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&) {
   Instance().CloseToKeyboard();
 }
 
-void EmojiPickerController::CloseToKeyboard() {
+void EmojiPicker::CloseToKeyboard() {
   Close();
   if (!context_ || context_->GetNumDocuments() == 0) {
     return;
@@ -532,7 +532,7 @@ void EmojiPickerController::CloseToKeyboard() {
   draft->SetSelectionRange(end, end);
 }
 
-void EmojiPickerController::SheetTaps::Attach(ui::Element* document) {
+void EmojiPicker::SheetTaps::Attach(ui::Element* document) {
   Detach();
   if (!document) {
     return;
@@ -542,7 +542,7 @@ void EmojiPickerController::SheetTaps::Attach(ui::Element* document) {
   document->AddEventListener(ui::EventId::Mouseup, this);
 }
 
-void EmojiPickerController::SheetTaps::Detach() {
+void EmojiPicker::SheetTaps::Detach() {
   if (ui::Element* document = document_.get()) {
     document->RemoveEventListener(ui::EventId::Mousedown, this);
     document->RemoveEventListener(ui::EventId::Mouseup, this);
@@ -551,7 +551,7 @@ void EmojiPickerController::SheetTaps::Detach() {
   drag_start_y_ = -1.f;
 }
 
-void EmojiPickerController::SheetTaps::ProcessEvent(ui::Event& event) {
+void EmojiPicker::SheetTaps::ProcessEvent(ui::Event& event) {
   const float y = event.GetParameter<float>("mouse_y", 0.f);
   if (event.GetId() == ui::EventId::Mouseup) {
     // A drag down on the sheet's top of at least 40dp closes it like its X.

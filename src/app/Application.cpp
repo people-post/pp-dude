@@ -724,8 +724,8 @@ Application::Application() {
   people_picker_shell_bridge_ = std::make_unique<PeoplePickerShellBridge>();
   people_picker_ = std::make_unique<PeoplePickerController>();
   PeoplePickerController::InstallInstance(*people_picker_);
-  emoji_picker_ = std::make_unique<EmojiPickerController>();
-  EmojiPickerController::InstallInstance(*emoji_picker_);
+  emoji_picker_ = std::make_unique<EmojiPicker>();
+  EmojiPicker::InstallInstance(*emoji_picker_);
   if constexpr (kDevToolsBuild) {
     ui_perf_ = std::make_unique<UiPerfTestController>();
   }
@@ -745,7 +745,7 @@ Application::~Application() {
   pp::amp::IoLaneMutex::SetOffLaneReporter(nullptr);
   PendingNotificationTap::Instance().SetRecordedHandler(nullptr);
   AccountGate::Install(nullptr);
-  EmojiPickerController::ClearInstance();
+  EmojiPicker::ClearInstance();
   PeoplePickerController::ClearInstance();
   ContactsController::ClearInstance();
   Shutdown();
@@ -3058,7 +3058,7 @@ bool Application::MountPresenters(ui::Context* context) {
   }
 
   if (!emoji_picker_->RegisterModel(context)) {
-    log().error << "EmojiPickerController RegisterModel failed";
+    log().error << "EmojiPicker RegisterModel failed";
     return false;
   }
   if (ui_perf_ && !ui_perf_->RegisterModel(context)) {

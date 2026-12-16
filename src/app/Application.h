@@ -30,7 +30,7 @@
 class FontEngineInterfaceHarfBuzz;
 
 namespace pp::dude::view {
-class EmojiPickerController;
+class EmojiPicker;
 } // namespace pp::dude::view
 
 namespace pp::dude::present {
@@ -289,7 +289,7 @@ private:
   std::unique_ptr<ChatShellBridge> chat_shell_bridge_;
   std::unique_ptr<PeoplePickerShellBridge> people_picker_shell_bridge_;
   std::unique_ptr<PeoplePickerController> people_picker_;
-  std::unique_ptr<EmojiPickerController> emoji_picker_;
+  std::unique_ptr<EmojiPicker> emoji_picker_;
   /** Developer builds only (kDevToolsBuild); null otherwise. */
   std::unique_ptr<UiPerfTestController> ui_perf_;
   std::unique_ptr<ProfileUnlockGate> unlock_gate_;
