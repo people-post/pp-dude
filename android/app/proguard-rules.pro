@@ -23,6 +23,7 @@
     public static int bootCount();
     public static boolean isAppShown();
     public boolean isSoftKeyboardShowing();
+    public void playHaptic(int);
     private static native void nativeOnUserPresent();
 }
 

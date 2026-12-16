@@ -164,8 +164,10 @@
             data-event-click="voice_send()" title="{{i18n:chat.voice.send}}">
       <svg src="../icons/send.svg" width="14" height="14" crop-to-content="true"></svg>
     </button>
-    <!-- Send appears only when there is something to send. -->
+    <!-- Send appears only when there is something to send; it and the microphone grow in as they take turns
+         (prompt-pop-in, components.rcss). -->
     <button class="prompt-send-btn" type="button" data-if="!voice_mode && draft != '' && !loading"
+            data-class-prompt-pop-in="draft != ''"
             data-event-click="send_message()" data-attrif-disabled="composer_input_disabled">
       <span class="prompt-send-disc"><svg src="../icons/send.svg" width="14" height="14" crop-to-content="true"></svg></span>
     </button>
@@ -179,6 +181,7 @@
          text; in voice mode the keyboard key takes it. Same buttons and handlers as the desktop's leading pair. -->
     <button class="prompt-voice-toggle-btn prompt-voice-toggle-btn--end prompt-mic-btn" type="button"
             data-if="(show_voice || voice_entry_off) && !voice_mode && !voice_recording && draft == ''"
+            data-class-prompt-pop-in="draft == ''"
             data-event-click="voice_mode_toggle()" data-attrif-disabled="voice_toggle_disabled" data-class-prompt-entry-off="voice_toggle_disabled"
             title="{{i18n:chat.voice.mode_voice}}">
       <svg class="prompt-icon-v2" src="../icons/v2/mic.svg" width="20" height="20"></svg>

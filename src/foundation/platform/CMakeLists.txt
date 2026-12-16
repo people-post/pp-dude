@@ -205,6 +205,15 @@ else()
   endif()
 endif()
 
+# A short tap felt in the hand (Haptics.h): the phones' own feedback, nothing on desktops.
+if(PP_IS_IOS)
+  list(APPEND _pp_platform_gui_sources Haptics_Ios.mm)
+elseif(PP_IS_ANDROID)
+  list(APPEND _pp_platform_gui_sources Haptics_Android.cpp)
+else()
+  list(APPEND _pp_platform_gui_sources Haptics_Default.cpp)
+endif()
+
 # The app's headless-safe platform surface (assets, credentials, the OS helpers only the app uses) on top of the
 # product capability's platform core (capabilities/product: backends, the platform, paths, log defaults; CR028).
 # No RmlUi / desktop SDL — used by i18n and pp_foundation_data.

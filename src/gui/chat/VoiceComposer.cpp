@@ -1,6 +1,7 @@
 #include "gui/chat/VoiceComposer.h"
 
 #include "foundation/i18n/LocalizationService.h"
+#include "foundation/platform/Haptics.h"
 #include "core/product/Platform.h"
 #include "common/runtime/AppRuntime.h"
 #include "messaging/voice/VoiceSupport.h"
@@ -443,6 +444,7 @@ void VoiceComposer::OnMove(const float x_px, const float y_px) {
     gesture_.Move(x_px / ratio, y_px / ratio);
     if (state_.voice_cancel_zone != gesture_.InCancelZone()) {
       state_.voice_cancel_zone = gesture_.InCancelZone();
+      PlayHaptic(Haptic::Tick); // the finger feels the cancel line, both ways
       SetHint();
     }
     UpdateBubble();
@@ -514,6 +516,9 @@ void VoiceComposer::DetachDocument() {
 void VoiceComposer::ShowRecording(const bool on) {
   state_.voice_recording = on;
   state_.voice_bubble = on && hold_mode_;
+  if (on && hold_mode_) {
+    PlayHaptic(Haptic::LongPress); // the hold took: talking now records
+  }
   if (on) {
     state_.voice_timer = ElapsedText(0).c_str();
     state_.voice_level_width = "0%";

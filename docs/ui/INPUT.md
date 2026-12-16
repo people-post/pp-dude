@@ -139,6 +139,27 @@ Register extra actions with `ContextMenuHost::RegisterProvider`.
 - **Drag-select** across lines uses `EventId::Drag`; static-text drag is cleared on editor mousedown so textarea drag is not blocked.
 - While drag-selecting, the pointer within ~12dp of the top/bottom edge auto-scrolls the textarea and extends the selection into off-screen lines.
 
+## Composer feedback
+
+The message field answers a touch at once, so the user feels it took:
+
+- **Focus:** a tap focuses the field and its border eases (0.18 s) to the accent, or in an end-to-end chat to a deeper
+  secure colour (`x-composer-focus`, `x-secure-focus` in `theme_tokens.tsv`). The engine sets `:focus` on the focused
+  element's ancestors too, so the rule sits on `.prompt-composer-pill:focus`. The Home field has no border and stays plain.
+- **Send / microphone swap:** as the draft fills and empties, the button coming in grows from small (`prompt-pop-in`; scale only, no fade, so it is tappable from its first frame).
+  `data-if` only hides an element, so the class is bound to the same draft test and is new each time; that replays the
+  animation. A pressed Send or microphone sinks to 88 % under the finger (not when disabled).
+- **Caret:** 2 dp in every field (`caret-width` on `body`, `foundation.rcss`; pp-cpp-ui v0.10.0), like the phones' own.
+- **Haptics** (`foundation/platform/Haptics.h`, `PlayHaptic`): iOS `UIFeedbackGenerator`, Android
+  `View.performHapticFeedback` (both follow the user's system setting), nothing on desktops.
+
+| When | Haptic | Where |
+|------|--------|-------|
+| The draft left the box on Send / Enter (a refused send keeps it there: nothing) | `Confirm` | `ChatController::OnSendMessage` |
+| A long press opened a menu (any long-press menu, not only the field's) | `LongPress` | `ContextMenuHost::OnLongPress` |
+| A hold-to-talk recording started under the finger | `LongPress` | `VoiceComposer::ShowRecording` |
+| The finger crossed hold-to-talk's cancel line (either way) | `Tick` | `VoiceComposer::OnMove` |
+
 ## Authoring rules (chat UI)
 
 - Mark static content containers with `selectable="text"`.

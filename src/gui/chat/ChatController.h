@@ -368,7 +368,9 @@ private:
 
   /** Events both data models ("chat" and "shell") bind: the agent's widgets, chat actions, "new message". */
   void BindSharedEvents(ui::DataModelConstructor& ctor);
+  /** Send / Enter in the composer: sends the draft (SendDraft), and the hand feels it once the draft has gone. */
   void OnSendMessage();
+  void SendDraft();
   /** A Home suggestion that runs a function (`id`): its localized sentence is sent with the function's payload. */
   void SendSuggestionAction(const std::string& id);
   void OnNewChat() override;
