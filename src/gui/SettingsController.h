@@ -8,6 +8,7 @@
 #include "present/settings/VersionTapCounter.h"
 #include "present/settings/SettingsCasLibrary.h"
 #include "view/settings/SettingsChoicePage.h"
+#include "view/settings/SettingsModel.h"
 #include "present/settings/SettingsHost.h"
 #include "present/settings/SettingsLicences.h"
 #include "present/settings/SettingsProfileActions.h"
@@ -23,10 +24,6 @@
 #include "present/UnlockEnsurePorts.h"
 #include "common/Error.h"
 #include "common/Module.h"
-
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Event.h>
-#include <ui/base/Types.h>
 
 #include <cstdint>
 #include <functional>
@@ -78,30 +75,12 @@ inline NotificationTips ComputeNotificationTips(const NotificationHealth& health
   return tips;
 }
 
-class SettingsController : public Module, public SettingsHost {
+class SettingsController : public Module, public SettingsHost, private SettingsActions {
 public:
-  struct SectionListRow {
-    ui::String id;
-    ui::String title;
-    ui::String subtitle;
-    /** The Home list group (SettingsPage::home_group). */
-    int group = 0;
-  };
-
-  struct McpServerRow {
-    ui::String id;
-    ui::String url;
-    ui::String command;
-    ui::String args_text;
-    bool enabled = true;
-  };
-
+  using SectionListRow = ::pp::dude::view::SettingsSectionRow;
+  using McpServerRow = ::pp::dude::view::McpServerRow;
   /** A look's button in Me → AI assistant → Look (after the fixed "Auto"): its id, picture and name. */
-  struct AiLookOption {
-    ui::String id;
-    ui::String icon; ///< Relative to the settings views.
-    ui::String name;
-  };
+  using AiLookOption = ::pp::dude::view::AiLookOption;
   /** The look buttons: the pickable looks in use, in their order (MascotPack.h: built-in and downloaded; no holiday
    * looks). */
   static std::vector<AiLookOption> AiLookOptions();
@@ -117,12 +96,12 @@ public:
    * A "?" beside a hard setting: phones ask the AI in the ask-AI panel (a one-off question; the panel offers PP 客服
    * too), the desktop asks PP 客服 (sends the question; the answer arrives in that chat).
    */
-  void OnAskSettingHelp(const std::string& label_key);
+  void OnAskSettingHelp(const std::string& label_key) override;
   /**
    * A "?" that explains a setting from this app's own text: a small alert with `title_key`'s text as its title and
    * `text_key`'s as its body (both `settings.*` locale keys) and one OK. Local only: no AI, no support chat, no network.
    */
-  void OnShowSettingNote(const std::string& title_key, const std::string& text_key);
+  void OnShowSettingNote(const std::string& title_key, const std::string& text_key) override;
   /** Shell layout / navigation. Clear via BindShellNavigation({}). */
   void BindShellNavigation(ShellNavigationPorts ports);
   /** Toast / dialog feedback. Clear via BindShellFeedback({}). */
@@ -170,8 +149,8 @@ public:
   /** The looks in use changed since the look buttons were made (a pack applied or dropped): made again, true. */
   bool RefreshAiLooksIfChanged();
   /** The look buttons and the lit one now (tests). */
-  const std::vector<AiLookOption>& AiLookOptionsShown() const { return ai_look_options_; }
-  std::string AiLookLit() const { return ai_dot_look_.c_str(); }
+  const std::vector<AiLookOption>& AiLookOptionsShown() const { return screen().ai_look_options; }
+  std::string AiLookLit() const { return screen().ai_dot_look.c_str(); }
   /** Rebuild localized section titles / bindings after UI language changes. */
   void RefreshLocalizedChrome();
   /** The vault has opened: the profile (name, picture) is readable now. The Chats bar and the AI drawer read it from
@@ -235,179 +214,30 @@ public:
   void AckReachabilityNudge(const std::string& status_key);
 
 private:
-  struct SettingsBindings {
-    ui::String llm_preset = "brief";
-    ui::String llm_preset_label;
-    ui::String llm_base_url;
-    ui::String llm_model;
-    ui::String llm_api_key;
-    ui::String llm_api_key_env;
-    ui::String promoted_mcp_url;
-    ui::String search_provider = "duckduckgo";
-    std::vector<McpServerRow> mcp_servers;
-    ui::String relay_base_url;
-    ui::String directory_base_url;
-    ui::String registration_base_url;
-    ui::String service_account_locker;
-    ui::String service_client_compat;
-    ui::String service_llm_gateway;
-    ui::String service_llm_token;
-    ui::String service_crash_intake;
-    ui::String service_mesh_nodes;
-    ui::String service_promoted_mcp;
-    ui::String backend_services_missing;
-    ui::String node_enabled = "on";
-    bool show_node_toggle = true;
-    ui::String amp_listen_multiaddr;
-    ui::String mesh_status_message;
-    ui::String reachability_status_label;
-    ui::String reachability_summary;
-    ui::String reachability_help_kind;
-    bool show_connection_card = false;
-    bool show_reachability_help = false;
-    ui::String circuit_relay_enabled = "off";
-    bool show_circuit_relay_toggle = false;
-    ui::String media_relay_enabled = "on";
-    bool show_media_relay_toggle = false;
-    ui::String dht_enabled = "off";
-    bool show_dht_toggle = false;
-    ui::String prefer_contacts_for_routing = "on";
-    ui::String backend_env = "prod";
-    ui::String backend_label;
-    bool backend_restart_pending = false;
-    bool backend_is_custom = false;
-    /** The backend's relay names no relay ID: not used in this build (MR008). */
-    bool relay_id_missing = false;
-    bool registration_required = false;
-    /** Hidden in the UI demo app (BackendSwitchVisible). */
-    bool show_backend_switch = true;
-    ui::String direct_connections = "contacts";
-    ui::String direct_connections_label;
-    ui::String trusted_relays_only = "off";
-    ui::String reachable_without_relay = "off";
-    bool show_prefer_contacts_toggle = false;
-    ui::String profile_nickname;
-    ui::String profile_peer_id;
-    ui::String profile_account_id;
-    ui::String profile_account_id_display;
-    ui::String profile_registered = "no";
-    ui::String profile_registration_status = "not registered";
-    ui::String profile_registration_expires;
-    ui::String profile_register_label = "Register on network";
-    bool profile_show_register = true;
-    bool profile_register_primary = true;
-    bool profile_show_rotate = false;
-    ui::String profile_icon_src;
-    bool profile_has_icon = false;
-    bool profile_icon_uploading = false;
-    bool profile_show_clear_icon = false;
-    ui::String profile_avatar_letter = "?";
-    int profile_avatar_tone = 0;
-    ui::String auto_renew_registration = "auto";
-    ui::String show_notifications = "on";
-    ui::String show_notification_preview = "on";
-    ui::String stay_connected = "off";
-    ui::String lan_discovery = "off";
-    /** The "Stay connected" row shows (Android: phones without a push service). */
-    bool stay_connected_available = false;
-    /** The "banner style" tip row shows (iOS: PP's banner style is "Temporary", which cuts a call ringtone short). */
-    bool call_banner_tip_available = false;
-    /** The Android tips on Me → Notifications (ComputeNotificationTips). */
-    bool tip_notifications_blocked = false;
-    bool tip_silenced = false;
-    bool tip_battery = false;
-    bool tip_autostart = false;
-    /** The sentence under "Stay connected": the plain one, or the one that says why the phone needs the switch. */
-    bool stay_help_plain = true;
-    bool stay_help_build = false;
-    bool stay_help_no_google = false;
-    /** kDevToolsBuild: the About page shows the developer-only rows. */
-    bool dev_tools_available = false;
-    ui::String brief_llm_key_masked;
-    ui::String appearance = "system";
-    ui::String appearance_label = "System";
-    ui::String language = "system";
-    ui::String language_label = "System";
-    ui::String reduce_transparency = "off";
-    ui::String call_diagnostics = "off";
-    ui::String home_show_dynamic = "off";
-    ui::String home_animated_logo = "on";
-    ui::String show_advanced_settings = "off";
-    /** show_advanced_settings == "on"; templates gate technical rows on it. */
-    bool advanced = false;
-    ui::String show_tester_options = "off";
-    /** What the title-bar close button does (Windows / Linux): "ask", "background" or "quit". */
-    ui::String close_action = "ask";
-    ui::String close_action_label;
-    bool close_action_available = false;
-    bool can_quit = false;
-    /** show_tester_options == "on"; the Test options page gates on it. */
-    bool tester = false;
-    ui::String profile_label;
-    ui::String config_dir;
-    ui::String data_dir;
-    ui::String profile_dir;
-    ui::String attachment_download_policy = "smart";
-    ui::String attachment_download_policy_label;
-    ui::String attachment_auto_on_wifi = "on";
-    ui::String attachment_auto_on_cellular = "off";
-    /** Phone and "everything" chosen: the Wi-Fi / mobile-network ticks show. */
-    bool attachment_auto_toggles_visible = false;
-    ui::String pin_protection_status;
-    bool pin_protection_is_default = false;
-    bool pin_protection_not_setup = false;
-    bool security_can_change_pin = false;
-    bool security_can_export_link = false;
-    bool security_has_recovery_phrase = false;
-    /** PIN grace window (#21): the minutes (not bound) and the row's label; the row shows when grace_shown. */
-    int unlock_grace_minutes = 15;
-    ui::String unlock_grace_label;
-    bool pin_calls_note_shown = false; // PIN page caption about calls: an own PIN on an iPhone
-    bool security_grace_shown = false;
-    /** Face / fingerprint unlock (at-rest A014): the switch shows, its state, its title. */
-    bool security_biometric_shown = false;
-    bool security_biometric_on = false;
-    ui::String security_biometric_label;
-    ui::String group_invite_policy = "everyone";
-    ui::String group_invite_policy_label = "Everyone";
-    ui::String call_invite_policy = "everyone";
-    ui::String call_invite_policy_label = "Everyone";
-    ui::String tool_permissions_summary = "None saved";
-    bool tool_permissions_has_saved = false;
-    ui::String app_name;
-    ui::String app_version;
-    ui::String app_build;
-    /** "" in a store build: the "Tester build" line is hidden (RC022). */
-    ui::String tester_build_number;
-    bool support_visible = false;
-    ui::String support_display_name;
-    ui::String support_subtitle;
-  };
-
   // Data-model events with more to them than one call.
-  void OnLlmPresetChanged(ui::Event& ev);
+  void OnLlmPresetChanged(const std::string& value) override;
   /** The phone's "Preset" row: the chooser page lists the same four presets as the desktop `<select>`. */
-  void OnChooseLlmPreset(ui::Event& ev);
-  /** What a pick in either control does once `bindings_.llm_preset` holds the new value (defaults, save). */
+  void OnChooseLlmPreset(MenuAnchor at) override;
+  /** What a pick in either control does once the bound `llm_preset` holds the new value (defaults, save). */
   void ApplyLlmPreset();
   /** The preset the phone chooser applied last: change events echoing it from the hidden <select> are ignored. */
   std::string llm_preset_chosen_;
   size_t llm_preset_applies_ = 0;
-  void ToggleNodeEnabled();
-  void RetestReachability();
-  void TryUpnpPort();
-  void ShowReachabilityHelp();
-  void DismissReachabilityHelp();
-  void ToggleCircuitRelay();
-  void ToggleMediaRelay();
-  void ToggleDht();
-  void TogglePreferContacts();
-  void ToggleReachableWithoutRelay();
-  void ToggleTrustedRelays();
-  void ToggleShowNotifications();
-  void ToggleShowNotificationPreview();
-  void ToggleStayConnected();
-  void ToggleLanDiscovery();
+  void ToggleNodeEnabled() override;
+  void RetestReachability() override;
+  void TryUpnpPort() override;
+  void ShowReachabilityHelp() override;
+  void DismissReachabilityHelp() override;
+  void ToggleCircuitRelay() override;
+  void ToggleMediaRelay() override;
+  void ToggleDht() override;
+  void TogglePreferContacts() override;
+  void ToggleReachableWithoutRelay() override;
+  void ToggleTrustedRelays() override;
+  void ToggleShowNotifications() override;
+  void ToggleShowNotificationPreview() override;
+  void ToggleStayConnected() override;
+  void ToggleLanDiscovery() override;
   /**
    * Asks the system whether the same-Wi-Fi switch can work (Local Network permission). Denied: the switch goes back to
    * off, saved, and `explain` shows the dialog that leads to the system Settings. Unknown and Granted change nothing.
@@ -421,23 +251,23 @@ private:
   /** Shows the tips for `last_health_` (the "Stay connected" switch changes two of them without a new read). */
   void ApplyNotificationTips();
   /** Me → Appearance → Transparency: flips the reduce_transparency pref (the switch shows it inverted). */
-  void ToggleTransparency();
-  void ToggleCallDiagnostics();
-  void ToggleHomeShowDynamic();
-  void ToggleShowAdvancedSettings();
+  void ToggleTransparency() override;
+  void ToggleCallDiagnostics() override;
+  void ToggleHomeShowDynamic() override;
+  void ToggleShowAdvancedSettings() override;
   void ToggleShowTesterOptions();
-  void OnChooseCloseAction(ui::Event& ev);
+  void OnChooseCloseAction(MenuAnchor at) override;
   void ApplyCloseActionChoice(const std::string& action);
-  void OnTapVersion();
+  void OnTapVersion() override;
   /** Me → AI assistant: the AI dot's switch, look (`a`–`d`) and size (`s` / `m` / `l`), saved to the profile prefs at once. */
-  void ToggleHomeAnimatedLogo();
-  void ShowAskAiIntroAgain();
-  void ToggleAiDot();
-  void SetAiDotLook(const std::string& look);
+  void ToggleHomeAnimatedLogo() override;
+  void ShowAskAiIntroAgain() override;
+  void ToggleAiDot() override;
+  void SetAiDotLook(const std::string& look) override;
   /** "Assistant size": the pushed choice page (phones) with small / medium / large. */
-  void OnChooseAiDotSize(ui::Event& ev);
+  void OnChooseAiDotSize(MenuAnchor at) override;
   void SaveAiDot(bool shown, const std::string& look, const std::string& size);
-  void ToggleAutoRenewRegistration();
+  void ToggleAutoRenewRegistration() override;
 
   void InitSections();
   SettingsSectionHandler* FindHandler(const std::string& section_id);
@@ -466,71 +296,71 @@ private:
   void FinishPaneResync();
   /** Mount selected section RML into #settings-section-mount (one section at a time). */
   void MountSelectedSettingsSection();
-  void OnSelectSection(const std::string& section_id);
+  void OnSelectSection(const std::string& section_id) override;
   void OpenSettingsDetailPane();
   bool CloseSettingsDetailPane();
-  void OnBackToList();
+  void OnBackToList() override;
   /**
    * Phones: a page pushed over the section with the local-back stack ("pin" on Security: the rows that start the PIN
    * gate's steps, B2; "transfer" on Devices; the Advanced pages).
    */
-  void OpenSecurityPage(const std::string& page);
+  void OpenSecurityPage(const std::string& page) override;
   /**
    * The page that shows (or would show) the recovery phrase is going off screen: the words go with their page, or a
    * reveal still on the PIN gate is void. A call screen, a tab switch, the wide pane replaced.
    */
   void CloseRecoveryPhraseOrVoidReveal();
-  void OnCloseSecurityPage();
+  void OnCloseSecurityPage() override;
   /**
    * Help → Open-source licences: row `index` opens that component's text over the list, titled with its name; back
    * (a local-back step of its own) returns to the list.
    */
-  void OpenLicence(int index);
+  void OpenLicence(int index) override;
   void CloseLicence();
   /** Drops the open security page (state only; the local-back entry is the caller's). */
   void ApplyCloseSecurityPage();
   /** Closes the security page with no animation and forgets its local-back entry (the detail is going away). */
   void ResetSecurityPage();
-  void OnResetSection(const std::string& section_id);
+  void OnResetSection(const std::string& section_id) override;
   void PerformResetSection(const std::string& section_id);
   /** `show_toast=false` for switches: the knob moving is the feedback (Kenneth 2026-10-14). */
   void MarkSectionDirty(const std::string& section_id, bool show_toast = true);
-  void OnNetworkFieldChanged();
+  void OnNetworkFieldChanged() override;
   void FlushPending();
   void FlushAllDirty();
   bool FlushSection(const std::string& section_id, bool show_toast = true);
   /** Blur / leave-Me: flush nickname only when it differs from last loaded/saved. */
   void CommitProfileNickname(bool show_toast = false);
   /** Phone profile page: the nickname row opens the rename dialog (`show_prompt`); nothing without that port. */
-  void EditProfileNickname();
+  void EditProfileNickname() override;
   /** The dialog's OK: saves through FlushSection; the page shows the new name only once it was saved. */
   void ApplyProfileNicknameFromDialog(const std::string& value);
   void MaybeShowSaveToast(const std::string& section_id);
   void ReportFailure(const Error& err) override;
   void ReportFailure(const std::string& technical_message);
   void DirtyAll(bool include_profile_nickname = true);
-  void OnOpenSupportChat();
-  void OnAddMcpServer();
-  void OnRemoveMcpServer(int index);
+  void OnOpenSupportChat() override;
+  void OnAddMcpServer() override;
+  void OnRemoveMcpServer(int index) override;
   /**
    * A row that picks one value: on a phone the choice page (SettingsChoicePage, pushed like Security's pages), on the
    * desktop the float menu under the row as before. `apply` is the same path for both.
    */
-  void ShowChoice(ui::Event& ev, const std::string& kind, const std::string& title, const std::string& foot,
+  void ShowChoice(MenuAnchor at, const std::string& kind, const std::string& title, const std::string& foot,
                   const std::string& help_topic, std::vector<SettingsChoicePage::Option> options,
                   std::function<void(const std::string&)> apply);
-  void OnPickChoice(const std::string& id);
-  void OnChooseTheme(ui::Event& ev);
+  void OnPickChoice(const std::string& id) override;
+  void OnChooseTheme(MenuAnchor at) override;
   void ApplyThemeChoice(const std::string& appearance_pref);
-  void OnChooseLanguage(ui::Event& ev);
+  void OnChooseLanguage(MenuAnchor at) override;
   void ApplyLanguageChoice(const std::string& language_pref);
-  void OnChooseGroupInvitePolicy(ui::Event& ev);
-  void OnChooseBackend(ui::Event& ev);
-  void OnChooseDirectConnections(ui::Event& ev);
-  void OnChooseCallInvitePolicy(ui::Event& ev);
+  void OnChooseGroupInvitePolicy(MenuAnchor at) override;
+  void OnChooseBackend(MenuAnchor at) override;
+  void OnChooseDirectConnections(MenuAnchor at) override;
+  void OnChooseCallInvitePolicy(MenuAnchor at) override;
   void ApplyCallInvitePolicyChoice(const std::string& policy);
   /** Me → Security → "Ask for PIN again after": every time / 5 / 15 / 60 minutes (#21). */
-  void OnChooseUnlockGrace(ui::Event& ev);
+  void OnChooseUnlockGrace(MenuAnchor at) override;
   void ApplyUnlockGraceChoice(const std::string& minutes_id);
   void ApplyBackendChoice(const std::string& env);
   /** Persists `env` as the saved service (Me → Network). */
@@ -538,45 +368,40 @@ private:
   void ApplyLlmPresetChoice(const std::string& preset);
   void ApplyDirectConnectionsChoice(const std::string& audience);
   void ApplyGroupInvitePolicyChoice(const std::string& policy);
-  void ApplyAttachmentDownloadPolicyChoice(const std::string& policy);
-  void ToggleAttachmentAutoNetwork(bool cellular);
+  void ApplyAttachmentDownloadPolicyChoice(const std::string& policy) override;
+  void ToggleAttachmentAutoNetwork(bool cellular) override;
+  // SettingsActions with nothing more to them than one call.
+  void OpenBlockedPeople() override;
+  void OnLlmFieldChanged() override;
+  void OnIntegrationsFieldChanged() override;
+  void OnProfileNicknameCommit() override;
+  void OpenNotificationSettingsPage() override;
+  void OpenNotificationFixPage(const std::string& fix) override;
+  void OpenUiPerfTest() override;
+  void SimulateChatsLink(const std::string& state) override;
+  void OpenHomeEdit() override;
+  void QuitIfAllowed() override;
 
   ShellChromeSnapshot ChromeSnapshot() const;
 
   std::vector<std::unique_ptr<SettingsSectionHandler>> section_handlers_;
   std::unordered_map<std::string, SettingsSectionHandler*> section_handlers_by_id_;
-  std::vector<SectionListRow> sections_;
   /** Five quick taps on Help's version row toggle the advanced flag. */
   VersionTapCounter version_taps_;
-  ui::String selected_id_;
-  ui::String selected_title_;
-  bool show_detail_ = false;
-  /**
-   * Phones: the page pushed over the section ("" none; Security's "change_pin", "transfer"; "choice", a pick-one-value
-   * page of any section) and its title.
-   */
-  ui::String security_page_;
-  ui::String security_page_title_;
-  SettingsChoicePage choice_page_;
-  ui::String choice_foot_;
-  ui::String choice_help_topic_;
   /** Each pick schedules the page's way back; an older schedule finding a newer pick (or another page) does nothing. */
   uint64_t choice_pop_generation_ = 0;
-  /** Security's "Blocked" row: how many people are blocked (0: no number shown). */
-  int blocked_count_ = 0;
-  /** Me → AI assistant (phones): the AI dot's switch, its look and size (with the size's name for its row). */
-  bool ai_dot_shown_ = true;
-  ui::String ai_dot_look_ = "auto";       ///< The lit button (AiLookShown).
-  std::string ai_dot_look_pref_ = "auto"; ///< The stored pref, saved back as it is with the switch and the size.
-  std::vector<AiLookOption> ai_look_options_;
-  uint64_t ai_look_generation_ = UINT64_MAX; ///< ActiveMascotPackGeneration when ai_look_options_ was made (none yet)
-  ui::String ai_dot_size_ = "m";
-  ui::String ai_dot_size_label_;
+  /** Me → AI assistant (phones): the AI dot's stored look pref, saved back as it is with the switch and the size. */
+  std::string ai_dot_look_pref_ = "auto";
+  uint64_t ai_look_generation_ = UINT64_MAX; ///< ActiveMascotPackGeneration when the look buttons were made (none yet)
+  std::string ai_dot_size_ = "m";
   bool compact_layout_ = false;
   SettingsUiState ui_state_;
-  SettingsBindings bindings_;
-  ui::String status_;
-  ui::Context* context_ = nullptr;
+  /** Me's screen as the settings model shows it (the parts below bind theirs into the same model). */
+  SettingsModel model_{*this};
+  SettingsBindings& bindings() { return model_.bindings(); }
+  const SettingsBindings& bindings() const { return model_.bindings(); }
+  SettingsScreen& screen() { return model_.screen(); }
+  const SettingsScreen& screen() const { return model_.screen(); }
   /** Pane hydrate gate; also mirrored into UiEditSession remount depth. */
   bool suppress_auto_save_ = false;
   std::unordered_set<std::string> dirty_sections_;
@@ -620,7 +445,7 @@ private:
   SettingsProfileActions profile_actions_{*this, commands_, unlock_ensure_};
   StorageManagerController storage_manager_{commands_, shell_navigation_, shell_feedback_, [this]() {
                                               const ShellChromeSnapshot chrome = ChromeSnapshot();
-                                              return selected_id_ == "storage" && chrome.nav_tab == NavTab::Me;
+                                              return screen().selected_id == "storage" && chrome.nav_tab == NavTab::Me;
                                             }};
 };
 

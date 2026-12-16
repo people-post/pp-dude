@@ -684,8 +684,8 @@ TEST(AskAiPanelSourceTest, TheTesterPageCanShowThePrivacyCardAgain) {
   const std::string tester = ReadSource("assets/views/settings_section_tester.rml");
   EXPECT_NE(tester.find("data-event-click=\"show_ask_ai_intro_again()\""), std::string::npos);
   EXPECT_NE(tester.find("{{i18n:settings.tester.show_ask_ai_intro}}"), std::string::npos);
-  const std::string controller = ReadSource("src/gui/SettingsController.cpp");
-  EXPECT_NE(controller.find("\"show_ask_ai_intro_again\""), std::string::npos);
+  const std::string model = ReadSource("src/view/settings/SettingsModel.cpp");
+  EXPECT_NE(model.find("\"show_ask_ai_intro_again\""), std::string::npos);
 }
 
 TEST(AskAiPanelSourceTest, TheTesterRowClearsTheSeenFlag) {
