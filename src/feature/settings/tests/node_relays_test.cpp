@@ -4,6 +4,7 @@
 
 #include "feature/settings/MyRelays.h"
 #include "foundation/i18n/LocalizationService.h"
+#include "core/net/RelayLink.h"
 
 #include <gtest/gtest.h>
 
@@ -107,10 +108,49 @@ TEST(NodeRelaysTest, AnInviteWaitingSaysWhoAndUntilWhen) {
   EXPECT_EQ(views[0].until, "Valid until 2027-03-01");
 }
 
-TEST(NodeRelaysTest, TheAddFieldTellsANodeRelaysLinkFromAnHttpsOne) {
-  EXPECT_TRUE(pbr::IsNodeRelayLinkText("pp-relay-v1:{\"p\":\"Qm…\"}"));
-  EXPECT_TRUE(pbr::IsNodeRelayLinkText("Use my relay: pp-relay-v1:{\"p\":\"Qm…\"}")) << "found in pasted text";
-  EXPECT_FALSE(pbr::IsNodeRelayLinkText("https://relay.example.org#relay:abc"));
+// A node's link with `relays` (pp-specs LINK.md; first-loop fl3), and a new node's claim code (CLAIM.md's example).
+const std::string kLinkWithRelays =
+    "pp-relay-v1:"
+    "eyJwZWVyX2lkIjoiUW1aSzV6TU1LZXRkQzYxVlhSbWRuUnhuVmhiZmplclBnQ2J5bzFhWmlveXVVNyIsInJlbGF5X2lkIjoicmVsYXk6SHRPMkNxSn"
+    "Z5Nl"
+    "pWcVYtbzNBcWxmYVh3LS1YSy1kRlM0WnFRZGd6TS1hayIsInJlbGF5cyI6WyJRbVhzcXBTR0pCdzNjNm56UVQ0b2lmdGI3dWNtRXI5M3RmaTNRc2pS"
+    "TFBE"
+    "empSIiwiUW1VQkV2bzhqcGJVbUJtSG9vaFJXb3M3b0NiZmp1dk1pUlVhbVZpRXN5QlU1NyJdLCJhZGRycyI6WyIvaXA0LzE5Mi4xNjguMS4yMC91ZH"
+    "AvND"
+    "AwMS9xdWljLXYxL3AycC9RbVpLNXpNTUtldGRDNjFWWFJtZG5SeG5WaGJmamVyUGdDYnlvMWFaaW95dVU3Il19";
+const std::string kClaimCode =
+    "pp-node-claim-v1:"
+    "eyJwZWVyX2lkIjoiUW1aSzV6TU1LZXRkQzYxVlhSbWRuUnhuVmhiZmplclBnQ2J5bzFhWmlveXVVNyIsInNlY3JldCI6InEzVmIweE0yY1lwOE40ZE"
+    "tl"
+    "N1RnV0EiLCJhZGRycyI6WyIvaXA0LzE5Mi4xNjguMS4yMC91ZHAvMTg1MTcvYWRwLzIvcDJwL1FtWks1ek1NS2V0ZEM2MVZYUm1kblJ4blZoYmZqZX"
+    "JQ"
+    "Z0NieW8xYVppb3l1VTciXX0";
+
+// What the one Add field holds picks the add (ON003, ON007): a claim code is claimed, a node's link added as a node
+// relay (with `relays` or not), anything else is an https relay's link; each is found inside pasted words.
+TEST(NodeRelaysTest, TheAddFieldTellsAClaimCodeANodesLinkAndAnHttpsOneApart) {
+  using pbr::RelayAddKind;
+  EXPECT_EQ(pbr::RelayAddKindOf("pp-relay-v1:{\"p\":\"Qm…\"}"), RelayAddKind::kNodeLink);
+  EXPECT_EQ(pbr::RelayAddKindOf("Use my relay: pp-relay-v1:{\"p\":\"Qm…\"}"), RelayAddKind::kNodeLink)
+      << "found in pasted text";
+  EXPECT_EQ(pbr::RelayAddKindOf(kLinkWithRelays), RelayAddKind::kNodeLink);
+  EXPECT_EQ(pbr::RelayAddKindOf(kClaimCode), RelayAddKind::kNodeClaim);
+  EXPECT_EQ(pbr::RelayAddKindOf("My node says: " + kClaimCode + " (30 minutes)"), RelayAddKind::kNodeClaim);
+  EXPECT_EQ(pbr::RelayAddKindOf(kClaimCode + " " + kLinkWithRelays), RelayAddKind::kNodeClaim) << "the first one";
+  EXPECT_EQ(pbr::RelayAddKindOf(kLinkWithRelays + " " + kClaimCode), RelayAddKind::kNodeLink) << "the first one";
+  EXPECT_EQ(pbr::RelayAddKindOf("https://relay.example.org#relay:abc"), RelayAddKind::kHttps);
+  EXPECT_EQ(pbr::RelayAddKindOf(""), RelayAddKind::kHttps);
+}
+
+// A link with `relays` reads whole with the pinned reader (the add hands the text to the engine unchanged).
+TEST(NodeRelaysTest, ALinkWithRelaysReads) {
+  const auto link = pp::core::FindRelayLink("Here: " + kLinkWithRelays);
+  ASSERT_TRUE(static_cast<bool>(link)) << link.error().message;
+  EXPECT_EQ(link->peer_id, "QmZK5zMMKetdC61VXRmdnRxnVhbfjerPgCbyo1aZioyuU7");
+  EXPECT_EQ(link->relay_id.ToString(), "relay:HtO2CqJvy6ZVqV-o3AqlfaXw--XK-dFS4ZqQdgzM-ak");
+  EXPECT_EQ(link->relays, (std::vector<std::string>{"QmXsqpSGJBw3c6nzQT4oiftb7ucmEr93tfi3QsjRLPDzjR",
+                                                    "QmUBEvo8jpbUmBmHoohRWos7oCbfjuvMiRUamViEsyBU57"}));
+  ASSERT_EQ(link->addrs.size(), 1u);
 }
 
 TEST(NodeRelaysTest, NodeRelayRefusalsAreInWords) {

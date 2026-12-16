@@ -79,6 +79,8 @@ private:
   bool can_change_delivery_ = false;
   /** A change is under way (the buttons wait). */
   bool busy_ = false;
+  /** The account's node key has no backup (no recovery phrase, ON008): Your nodes says so. */
+  bool key_without_backup_ = false;
   /** Cleared when this goes: an answer after it does nothing. */
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };

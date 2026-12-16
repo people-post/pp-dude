@@ -2467,13 +2467,16 @@ void SettingsController::OpenSection(const std::string& section_id) {
 }
 
 bool SettingsController::OfferNodeRelayLink(const std::string& text) {
-  if (!IsNodeRelayLinkText(text)) {
+  const RelayAddKind kind = RelayAddKindOf(text);
+  if (kind == RelayAddKind::kHttps) {
     return false;
   }
   const bool listed = std::any_of(sections_.begin(), sections_.end(),
                                   [](const SectionListRow& section) { return section.id == "advanced"; });
   if (!listed) {
-    UserFeedback::Note(Tr("settings.node_relays.scan.advanced_off")); // My relays is a page of Advanced
+    // My relays is a page of Advanced.
+    UserFeedback::Note(Tr(kind == RelayAddKind::kNodeClaim ? "settings.node_relays.scan.advanced_off.claim"
+                                                           : "settings.node_relays.scan.advanced_off"));
     return true;
   }
   const auto open = [this, text]() {

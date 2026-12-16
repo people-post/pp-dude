@@ -1,5 +1,5 @@
-# This tree's own vendored code (third_party/) and pp-cpp-third-party's SQLite, after pp-cpp-core's curl and zlib
-# (cmake/PpCoreDependencies.cmake).
+# This tree's own vendored code (third_party/) and pp-cpp-third-party's SQLite and qrcodegen, after pp-cpp-core's curl
+# and zlib (cmake/PpCoreDependencies.cmake).
 include_guard(GLOBAL)
 include(Progress)
 include(PpCore) # PP_BROWSER_ROOT
@@ -46,11 +46,17 @@ endif()
 
 # FreeType / HarfBuzz / LunaSVG (+ zlib/libpng for CBDT) come from pp-cpp-ui.
 
-# QR Code generator (invite QR codes). Neither it nor quirc has a standard CMake name, so each is guarded on its plain
-# target (CS015): a build that has one already keeps it.
+# QR Code generator (the QR codes the app shows): pp-cpp-third-party's (Project Nayuki's, unpatched), its module alone
+# from the pin as SQLite's above. Neither it nor quirc has a standard CMake name, so each is guarded on its plain target
+# (CS015): a build that has one already keeps it.
 if(NOT TARGET qrcodegen)
-  add_subdirectory("${PP_THIRD_PARTY_DIR}/qrcodegen"
-                   "${CMAKE_BINARY_DIR}/third_party/qrcodegen" EXCLUDE_FROM_ALL)
+  pp_pin_make_available(pp-cpp-third-party FILES_ONLY)
+  pp_pin_source_dir(pp-cpp-third-party _pp_third_party)
+  include("${_pp_third_party}/cmake/PpThirdPartyQrcodegen.cmake")
+  unset(_pp_third_party)
+endif()
+if(NOT TARGET qrcodegen)
+  message(FATAL_ERROR "pp-browser: no qrcodegen after adding pp-cpp-third-party")
 endif()
 
 # QR camera decoder (ISC; pinned vendored C sources).

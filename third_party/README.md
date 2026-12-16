@@ -6,21 +6,21 @@ one entry per dependency with its `path`, `version`, `license`, upstream (`repos
 `source`) and how it is imported. A capability folder holds no vendored code; one that needs a library links its
 target from here or from a pinned people-post library (below); Opus, media's, is pp-cpp-comms'.
 
-Built via `add_subdirectory` from [`cmake/dependencies.cmake`](../cmake/dependencies.cmake). SQLite, zlib and
-googletest are [pp-cpp-third-party](https://github.com/people-post/pp-cpp-third-party)'s (pp-specs cpp-source-layout
-CS020), built from its pin; curl is [pp-cpp-core](https://github.com/people-post/pp-cpp-core)'s; SDL3 and SDL3_image
-are [pp-cpp-sdl](https://github.com/people-post/pp-cpp-sdl)'s (CS022).
+Built via `add_subdirectory` from [`cmake/dependencies.cmake`](../cmake/dependencies.cmake). SQLite, zlib, googletest
+and qrcodegen are [pp-cpp-third-party](https://github.com/people-post/pp-cpp-third-party)'s (pp-specs cpp-source-layout
+CS020), built from its pin, each with its licence and upstream in that repo's tree and `UPSTREAM.json`; curl is
+[pp-cpp-core](https://github.com/people-post/pp-cpp-core)'s; SDL3 and SDL3_image are
+[pp-cpp-sdl](https://github.com/people-post/pp-cpp-sdl)'s (CS022).
 
 ## Here
 
 | Directory | Upstream | Version | License | Used by |
 |-----------|----------|---------|---------|---------|
-| `qrcodegen/` | [nayuki/QR-Code-generator](https://github.com/nayuki/QR-Code-generator) `v1.8.0` (C++ only) | 1.8.0 | MIT | Invite QR codes |
 | `quirc/` | [dlbeer/quirc](https://github.com/dlbeer/quirc) `v1.2` (`lib/` only) | 1.2 | ISC | QR scanning (`src/lib/scan`) |
 
-Imported by [`scripts/vendor/vendor_import.sh`](../scripts/vendor/vendor_import.sh) (qrcodegen) and
-[`quirc_import.sh`](../scripts/vendor/quirc_import.sh). The scripts refresh an
-entry's upstream fields in the manifest and keep the rest; bump its `version` with the tag.
+Imported by [`quirc_import.sh`](../scripts/vendor/quirc_import.sh) (also run by
+[`scripts/vendor/vendor_import.sh`](../scripts/vendor/vendor_import.sh), which imports every tree here); bump the
+manifest's `version` with the tag.
 
 ## Elsewhere in this repo
 
@@ -42,7 +42,9 @@ linked here by target; their versions and licences are in those repos. Bumping o
 | [pp-cpp-mesh](https://github.com/people-post/pp-cpp-mesh) | miniupnpc — not built (`PP_MESH_WITH_UPNP` is off) |
 | [pp-cpp-common](https://github.com/people-post/pp-cpp-common) | JSON (`Value` / `Object`) is its own code |
 
-**Removed:** `curl/`, `zlib/`, `googletest/` (moved to pp-cpp-core, CR027); `boringssl/` (moved to pp-cpp-crypto, which builds it for the link AEAD); `lsquic/`, `c-ares/`,
+**Removed:** `qrcodegen/` (pp-cpp-third-party's since its v1.2.0: Project Nayuki's QR Code generator 1.8.0, MIT, its
+`qrcodegen/LICENSE` there); `curl/`, `zlib/`, `googletest/` (moved to pp-cpp-core, CR027); `boringssl/` (moved to
+pp-cpp-crypto, which builds it for the link AEAD); `lsquic/`, `c-ares/`,
 `tsl_hat_trie/` (A017: the libp2p host underlay); `yaml-cpp/`, `soralog/`, `qtils/`; `fmt/` and `outcome/` (nothing
 linked them).
 

@@ -1,6 +1,7 @@
 #include "gui/SettingsMyRelays.h"
 
 #include "feature/settings/MyRelays.h"
+#include "feature/settings/NodeClaim.h"
 #include "feature/settings/NodeRelays.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
@@ -48,6 +49,7 @@ void SettingsMyRelays::Bind(ui::DataModelConstructor& ctor) {
   ctor.Bind("my_relay_adding", &adding_);
   ctor.Bind("my_relay_can_scan", &can_scan_);
   ctor.Bind("my_relays_busy", &busy_);
+  ctor.Bind("my_relays_claiming", &claiming_);
   ctor.Bind("my_relay_draft", &draft_);
   ctor.Bind("my_relay_add_error", &add_error_);
   ctor.Bind("my_relays_org_mismatch", &org_identity_mismatch_);
@@ -137,9 +139,9 @@ void SettingsMyRelays::Show(Roe<MyRelaysView> listed, Roe<NodeRelaysView> nodes)
 
 void SettingsMyRelays::DirtyAll() {
   DataModelHost& host = DataModelHost::Instance();
-  for (const char* field :
-       {"my_relay_rows", "my_relays_shown", "my_relays_editable", "my_relays_can_add", "my_relay_adding",
-        "my_relays_busy", "my_relay_draft", "my_relay_add_error", "my_relays_org_mismatch", "my_relay_can_scan"}) {
+  for (const char* field : {"my_relay_rows", "my_relays_shown", "my_relays_editable", "my_relays_can_add",
+                            "my_relay_adding", "my_relays_busy", "my_relays_claiming", "my_relay_draft",
+                            "my_relay_add_error", "my_relays_org_mismatch", "my_relay_can_scan"}) {
     host.Dirty("settings", field);
   }
 }
@@ -186,27 +188,35 @@ void SettingsMyRelays::ScanLink() {
 }
 
 void SettingsMyRelays::AddNow(const std::string& typed) {
-  // The link's kind picks the add (own-node-screens ON003): a node's `pp-relay-v1:` link, else an https relay's.
-  const bool node = IsNodeRelayLinkText(typed);
-  std::function<Roe<void>(const std::string&)> add = node ? commands_.add_node_relay : commands_.add_my_relay;
+  // What the field holds picks the add (own-node-screens ON003, ON007): a new node's claim code is claimed, a node's
+  // `pp-relay-v1:` link added as a node relay, anything else as an https relay's link.
+  const RelayAddKind kind = RelayAddKindOf(typed);
+  const std::function<Roe<void>(const std::string&)>& add = kind == RelayAddKind::kNodeClaim  ? commands_.claim_node
+                                                            : kind == RelayAddKind::kNodeLink ? commands_.add_node_relay
+                                                                                              : commands_.add_my_relay;
   if (!add) {
     report_failure_(Error("Messaging is not ready"));
     return;
   }
   busy_ = true;
+  claiming_ = kind == RelayAddKind::kNodeClaim;
   add_error_ = "";
   DirtyAll();
   std::weak_ptr<bool> alive = alive_;
-  AppRuntime::PostWorkerNormal([this, typed, alive, add = std::move(add), node]() {
+  AppRuntime::PostWorkerNormal([this, typed, alive, add, kind]() {
     Roe<void> added = add(typed);
-    AppRuntime::PostUI([this, alive, added = std::move(added), node]() {
+    AppRuntime::PostUI([this, alive, added = std::move(added), kind]() {
       if (auto live = alive.lock(); !live || !*live) {
         return;
       }
       busy_ = false;
+      claiming_ = false;
       if (!added) {
         // Under the field: the user fixes it there.
-        add_error_ = (node ? NodeRelayFailureText(added.error()) : MyRelaysFailureText(added.error())).c_str();
+        add_error_ = (kind == RelayAddKind::kNodeClaim  ? NodeClaimFailureText(added.error())
+                      : kind == RelayAddKind::kNodeLink ? NodeRelayFailureText(added.error())
+                                                        : MyRelaysFailureText(added.error()))
+                         .c_str();
         DirtyAll();
         return;
       }
@@ -214,7 +224,9 @@ void SettingsMyRelays::AddNow(const std::string& typed) {
       add_error_ = "";
       draft_ = "";
       Refresh();
-      UserFeedback::Ok(Tr(node ? "settings.node_relays.added" : "settings.relays.added"));
+      UserFeedback::Ok(Tr(kind == RelayAddKind::kNodeClaim  ? "settings.node_relays.claimed"
+                          : kind == RelayAddKind::kNodeLink ? "settings.node_relays.added"
+                                                            : "settings.relays.added"));
     });
   });
 }

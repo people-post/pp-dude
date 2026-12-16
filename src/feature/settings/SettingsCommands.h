@@ -198,6 +198,11 @@ struct SettingsCommands {
    * hold its owner's invite to). Blocks: a worker. An error says why (MyRelaysFailureText).
    */
   std::function<Roe<void>(const std::string& text)> add_node_relay;
+  /**
+   * Claims the new node whose claim code (`pp-node-claim-v1:`) is in `text`, then adds it as ours (own-node-screens
+   * ON007, NodeClaimFlow). Blocks: a worker. An error says why (NodeClaimFailureText). Null: no claim in this build.
+   */
+  std::function<Roe<void>(const std::string& text)> claim_node;
   /** Removes a node relay of ours (`relay:…`); one we own revokes its invites. A worker. */
   std::function<Roe<void>(const std::string& relay_id)> remove_node_relay;
   /** How contacts deliver to us: to every relay (`all`), else to the first that takes it. A worker. */

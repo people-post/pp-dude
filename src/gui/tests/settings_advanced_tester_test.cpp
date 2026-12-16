@@ -1063,7 +1063,8 @@ TEST_F(SettingsRealViewTest, MyRelaysShowsYourNodesAndTheirActionsReachTheirHand
 }
 
 // On a linked device (not the main one) My relays' Your nodes only shows: the delivery choice is a plain line with the
-// chosen option, not rows to tap; no Remove… or Revoke…; "Only your main device…" stays. The main device gets the rows.
+// chosen option, not rows to tap; no Remove… or Revoke…; "Only your main device…" stays. The main device gets the rows,
+// and, for an account with no recovery phrase, the line that its node key has no backup.
 TEST_F(SettingsRealViewTest, OnALinkedDeviceYourNodesOnlyShowsAndNothingLooksTappable) {
   AppRuntime::Initialize(); // the lists are read on a worker
   const auto relays = [](const bool main) {
@@ -1077,7 +1078,9 @@ TEST_F(SettingsRealViewTest, OnALinkedDeviceYourNodesOnlyShowsAndNothingLooksTap
     NodeRelayFacts ours{.relay_id = RelayId::FromRaw(std::vector<uint8_t>(pp::core::kRelayIdBytes, 0x21)).value(),
                         .ours = true,
                         .invitees = {{.account_id = "bobaccountid", .name = "Bob"}}};
-    return NodeRelaysViewFor({ours}, true, main);
+    NodeRelaysView view = NodeRelaysViewFor({ours}, true, main);
+    view.key_without_backup = main; // an account with no recovery phrase: its main device says so
+    return view;
   };
   const auto visible = [this](const std::string& event) {
     ui::ElementList found;
@@ -1111,6 +1114,10 @@ TEST_F(SettingsRealViewTest, OnALinkedDeviceYourNodesOnlyShowsAndNothingLooksTap
     EXPECT_EQ(visible("revoke_node_relay_invite("), main ? 1 : 0);
     EXPECT_EQ(text_shown("To the first relay that takes it"), main) << "elsewhere only the chosen option shows";
     EXPECT_EQ(text_shown("Only your main device can change your relays.", "p"), !main);
+    EXPECT_EQ(text_shown("Your account has no recovery phrase, so your node key is only on this device and has no "
+                         "backup. If you lose this device, reset your nodes and set them up again.",
+                         "p"),
+              main);
     Click("close_sub");
     AppRuntime::RunUITasks();
     context->Update();

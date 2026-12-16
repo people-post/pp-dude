@@ -3,6 +3,7 @@
 #include "feature/settings/MyRelays.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/base/Iso8601.h"
+#include "core/net/NodeClaimCode.h"
 #include "core/net/RelayLink.h"
 
 #include <algorithm>
@@ -129,8 +130,13 @@ std::string NodeRelayFailureText(const Error& error) {
   return worded == error.message ? Tr("settings.node_relays.error.other") : worded;
 }
 
-bool IsNodeRelayLinkText(const std::string& text) {
-  return text.find(kRelayLinkPrefix) != std::string::npos;
+RelayAddKind RelayAddKindOf(const std::string& text) {
+  const size_t link = text.find(kRelayLinkPrefix);
+  const size_t claim = text.find(kNodeClaimPrefix);
+  if (claim != std::string::npos && (link == std::string::npos || claim < link)) {
+    return RelayAddKind::kNodeClaim;
+  }
+  return link != std::string::npos ? RelayAddKind::kNodeLink : RelayAddKind::kHttps;
 }
 
 } // namespace pbr

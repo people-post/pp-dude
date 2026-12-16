@@ -13,7 +13,7 @@ namespace pbr {
  *
  * Account files (docs/contracts/DATA_LAYOUT.md): vault.bin, identity.enc, own_card.enc, secrets.enc, grace.bin,
  * biometric.bin, contacts.json, relay_inbox_cursor.json, initiation_billing.json, payment_promises.json,
- * attachment_suppressions.json, provider_receipts.json, object_index.db, our_node_relays.json, threads/ (the chat store: profile.db and each thread.db, the AI's
+ * attachment_suppressions.json, provider_receipts.json, object_index.db, our_node_relays.json, operator_key.enc, threads/ (the chat store: profile.db and each thread.db, the AI's
  * picture and voice drafts), cas/ (attachments), blob_cipher/ (attachments in flight), backends/{id}/registration.enc and
  * backends/{id}/account_locker.json.
  *

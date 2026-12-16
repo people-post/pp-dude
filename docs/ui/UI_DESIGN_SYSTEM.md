@@ -308,9 +308,15 @@ confirm with "Also delete their mail waiting there"; revoking ends their invites
 than one of ours the question says so). On the main device each card has **Remove…** (a destructive confirm naming
 it). Under the cards the delivery choice, **To the first relay that takes it** / **To every relay** (a check on the
 chosen one, its hint under it); a linked device shows only the chosen one as a plain line, and no Remove… or Revoke….
-The one **Add relay…** field takes both kinds of link and shows while either list has room: a `pp-relay-v1:` link
-anywhere in the text goes to the node add, anything else to the https add (ON003); its hint names both. A node change's
-refusal is in words (`NodeRelayFailureText`: My relays' codes, else one general line), never a code.
+On the main device of an account with no recovery phrase (minted before M023), a line under the section's intro says
+its node key is only on this device and has no backup (ON008: everyone else's derives from the phrase).
+The one **Add relay…** field takes both kinds of link and a new node's claim code, and shows while either list has
+room: a `pp-node-claim-v1:` claim code anywhere in the text is claimed (ON007, on5), a `pp-relay-v1:` link goes to the
+node add, anything else to the https add (ON003; text holding both prefixes goes by the first); its hints name all
+three. A claim shows `Setting up your node…` while it runs and "Your node is set up and added" when it took; it runs
+only on the main device. A node change's refusal is in words (`NodeRelayFailureText`: My relays' codes, else one general
+line; a claim's, `NodeClaimFailureText`: an old or wrong code, the node not answering, its answer not checking out, an
+owner already, busy, the node key not kept), never a code.
 
 **Relay identity states** (multi-relay MR007, MR008, [SERVICE_ENDPOINTS § Pins](../contracts/SERVICE_ENDPOINTS.md#pins)):
 

@@ -25,6 +25,9 @@
 #include "core/net/BackendLlmKeyRenewal.h"
 
 #include "foundation/data/ConfigSecretsStore.h"
+#include "lib/storage/OperatorKeyStore.h"
+#include "core/crypto/CryptoUtil.h"
+#include "core/crypto/TypedBlob.h"
 #include "gui/onboarding/OnboardingController.h"
 #include "gui/AccountGate.h"
 #include "gui/DefaultPinMarker.h"
@@ -107,6 +110,7 @@
 #include "messaging/hub/ConversationsFacade.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "feature/settings/MyRelays.h"
+#include "feature/settings/NodeClaim.h"
 #include "feature/settings/NodeRelays.h"
 #include "feature/settings/OwnDevices.h"
 #include "feature/settings/CasLibraryCommands.h"
@@ -450,6 +454,71 @@ Roe<void> RunOnUiAndWait(const std::function<Roe<void>()>& task) {
   return std::move(*slot->result);
 }
 
+/**
+ * My relays' claim of a new node (own-node-screens on5, ON007): the account and its key from the hub, the operator key
+ * of the node derived from its recovery seed and the node's PeerId, or the profile's sealed one for an account with
+ * none (ON008, ON009), the node added as a pasted link is. Only the main device claims (My relays' `editable`).
+ * The node is reached over Amp by pp-cpp-comms' `NodeClaimTransport`, on the code's address hints.
+ */
+void WireNodeClaimCommand(SettingsCommands& commands, ConversationsFacade& facade, OperatorKeyStore& operator_keys) {
+  NodeClaimPorts ports;
+  ports.main_device = [&facade]() {
+    const auto ours = facade.OurRelays();
+    return ours && ours->editable;
+  };
+  ports.account = [&facade]() -> Roe<NodeClaimAccount> {
+    if (!facade.IsMessagingReady()) {
+      return Error("Messaging is not ready");
+    }
+    auto identity = facade.GetLocalIdentity();
+    if (!identity) {
+      return identity.error();
+    }
+    const auto raw = Base64Decode(identity->account_signing_public_key_b64);
+    const auto typed = raw ? TypedSigningPublicKey(*raw) : Roe<ByteVector>(Error("no account key"));
+    if (identity->account_id.empty() || !typed) {
+      return Error("no account yet");
+    }
+    return NodeClaimAccount{.account_id = identity->account_id,
+                            .public_key_b64 = Base64Encode(*typed),
+                            .sign = [&facade](const std::vector<uint8_t>& bytes) -> Roe<std::string> {
+                              if (!facade.IsMessagingReady()) {
+                                return Error("Messaging is not ready");
+                              }
+                              return facade.Hub().Identity().SignBytes(bytes);
+                            }};
+  };
+  // ON009: the node's own key, derived from the account's recovery seed and the node's PeerId (never written); an
+  // account with none keeps a sealed random key per node.
+  ports.operator_key = [&facade, &operator_keys](const std::string& account_id,
+                                                 const std::string& peer_id) -> Roe<OperatorKey> {
+    if (!facade.IsMessagingReady()) {
+      return Error("Messaging is not ready");
+    }
+    auto seed = facade.Hub().Identity().RecoverySeed();
+    if (!seed) {
+      return seed.error();
+    }
+    return operator_keys.ForNode(account_id, peer_id, std::move(*seed)); // it wipes the seed
+  };
+  ports.transport = [&facade](const NodeClaimCode& code) { return facade.NodeClaimTransport(code); };
+  ports.add_node_relay = [&facade](const std::string& link) { return facade.AddNodeRelay(link); };
+  ports.listed = [&facade](const NodeRelayLink& link) {
+    const std::vector<NodeRelayStatus> listed = facade.NodeRelays();
+    return std::any_of(listed.begin(), listed.end(), [&link](const NodeRelayStatus& relay) {
+      return relay.relay_id == link.relay_id && relay.peer_id == link.peer_id;
+    });
+  };
+  auto flow = std::make_shared<NodeClaimFlow>(std::move(ports));
+  commands.claim_node = [flow](const std::string& text) -> Roe<void> {
+    auto claimed = flow->Claim(text);
+    if (!claimed) {
+      return claimed.error();
+    }
+    return {};
+  };
+}
+
 /** Me → My relays (multi-relay R3): the facade's relays, as the page shows them. */
 void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facade) {
   commands.my_relays = [&facade]() -> Roe<MyRelaysView> {
@@ -497,7 +566,14 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
           status.ours ? facade.RelayInvitesIssued(status.relay_id) : std::vector<IssuedInvite>{};
       relays.push_back(NodeRelayFactsFor(status, issued, name_of));
     }
-    return NodeRelaysViewFor(relays, facade.Delivery() == DeliveryMode::All, ours->editable);
+    NodeRelaysView view = NodeRelaysViewFor(relays, facade.Delivery() == DeliveryMode::All, ours->editable);
+    // The main device of an account with no recovery seed claims with random node keys (ON008, ON009): no backup,
+    // said so.
+    if (ours->editable && facade.IsMessagingReady()) {
+      const auto seed = facade.Hub().Identity().RecoverySeed();
+      view.key_without_backup = seed && !seed->has_value();
+    }
+    return view;
   };
   commands.add_node_relay = [&facade](const std::string& text) { return facade.AddNodeRelay(text); };
   commands.remove_node_relay = [&facade](const std::string& relay_id) -> Roe<void> {
@@ -573,6 +649,8 @@ Application::Application() {
   // secrets once the SessionStore exists, and the callback covers every later unlock.
   config_secrets_ = std::make_unique<ConfigSecretsStore>(*secrets_);
   secrets_->RegisterDekConsumer(config_secrets_.get());
+  operator_keys_ = std::make_unique<OperatorKeyStore>(*secrets_);
+  secrets_->RegisterDekConsumer(operator_keys_.get());
   store_.SetConfigSecrets(config_secrets_.get());
   config_secrets_->SetOnReady([this] {
     if (!store_.IsInitialized()) {
@@ -781,6 +859,7 @@ Roe<void> Application::ResetActiveProfile() {
   AttachGrace();
   AttachBiometric();
   secrets_->RegisterDekConsumer(config_secrets_.get()); // Shutdown above dropped every consumer
+  secrets_->RegisterDekConsumer(operator_keys_.get());
 
   // The new profile has no registered identity: no mesh, no mesh directory, until an account is made or brought here.
   product_->MeshPart().SetMeshAllowed(false);
@@ -1710,6 +1789,7 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   };
   settings_commands.make_main_device = [&facade](const std::string& peer_id) { return facade.MakeMainDevice(peer_id); };
   WireMyRelaysCommands(settings_commands, facade);
+  WireNodeClaimCommand(settings_commands, facade, *operator_keys_);
   settings_commands.scan_relay_link = [this](std::function<void(std::string)> done) {
     qr_scan_->Open(std::move(done)); // the in-app scan (SCANNING.md); the page reads the text as a pasted link
   };

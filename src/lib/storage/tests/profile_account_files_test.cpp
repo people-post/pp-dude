@@ -59,6 +59,7 @@ TEST(ProfileAccountFilesTest, EachAccountFileOnItsOwnCounts) {
                                  "provider_receipts.json",
                                  "object_index.db",
                                  "our_node_relays.json",
+                                 "operator_key.enc",
                                  "threads",
                                  "threads/",
                                  "cas",

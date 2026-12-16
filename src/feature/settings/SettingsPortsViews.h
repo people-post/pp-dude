@@ -157,6 +157,11 @@ struct NodeRelaysView {
   /** Delivery: `all` (every relay) when true, else `first`. */
   bool delivery_all = false;
   bool can_change_delivery = false;
+  /**
+   * On the main device of an account with no recovery phrase (minted before M023): its node key, which certifies the
+   * nodes it claims, is a random key on this device with no backup (own-node-screens ON008), and Your nodes says so.
+   */
+  bool key_without_backup = false;
 };
 
 /** An invite to someone else's relay, waiting for the person (accept: the relay is added; decline: it goes). */

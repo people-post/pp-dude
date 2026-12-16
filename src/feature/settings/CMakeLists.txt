@@ -9,6 +9,7 @@ pp_browser_add_feature_library(pp_feature_settings
     LlmSettingsSection.cpp
     NetworkSettingsSection.cpp
     MyRelays.cpp
+    NodeClaim.cpp
     NodeRelays.cpp
     OwnDevices.cpp
     ReachabilityNudge.cpp
@@ -25,6 +26,7 @@ pp_browser_add_feature_library(pp_feature_settings
     pp_messaging_attachments
     pp_messaging
     pp_content
-    pp_core_net)
+    pp_core_net
+    pp_lib_storage)
 
 pp_add_test_subdirectory(tests)

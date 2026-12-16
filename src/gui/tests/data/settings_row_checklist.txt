@@ -555,7 +555,7 @@ data-event-click="remove_my_relay(relay_index)"	1	-	advanced_relays	security_pag
 data-event-click="start_add_my_relay()"	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;!my_relay_adding	advanced_relays	
 data-value="my_relay_draft"	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding	advanced_relays	
 {{i18n:common.cancel}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding;;!my_relays_busy	advanced_relays	
-{{i18n:settings.relays.add.checking}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding;;my_relays_busy	advanced_relays	
+{{i18n:settings.relays.add.checking}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding;;my_relays_busy && !my_relays_claiming	advanced_relays	
 {{i18n:settings.relays.add.field}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding	advanced_relays	
 {{i18n:settings.relays.add.ok}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding;;!my_relays_busy	advanced_relays	
 {{i18n:settings.relays.add.placeholder}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding	advanced_relays	
@@ -582,6 +582,7 @@ data-event-click="scan_my_relay_link()"	1	-	advanced_relays	security_page == 're
 {{i18n:settings.relays.add.scan}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding;;!my_relays_busy && my_relay_can_scan	advanced_relays	
 {{i18n:settings.node_relays.title}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown	advanced_relays	
 {{i18n:settings.node_relays.intro}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown	advanced_relays	
+{{i18n:settings.node_relays.key_no_backup}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown;;node_relays_key_no_backup	advanced_relays	
 {{node.label}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown	advanced_relays	
 {{node.state}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown;;node.state_kind != 'error'	advanced_relays	
 {{node.state}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown;;node.state_kind == 'error'	advanced_relays	
@@ -601,5 +602,7 @@ data-event-click="set_relay_delivery('all')"	1	-	advanced_relays	security_page =
 {{i18n:settings.node_relays.delivery.first.hint}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown;;node_relays_delivery == 'first'	advanced_relays	
 {{i18n:settings.node_relays.delivery.all.hint}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown;;node_relays_delivery == 'all'	advanced_relays	
 {{i18n:settings.node_relays.add.hint}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding;;my_relay_add_error == '' && !my_relays_busy	advanced_relays	
+{{i18n:settings.node_relays.add.claim_hint}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding;;my_relay_add_error == '' && !my_relays_busy	advanced_relays	
+{{i18n:settings.node_relays.claiming}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding;;my_relays_claiming	advanced_relays	
 {{i18n:settings.node_relays.delivery.first}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown;;!node_relays_can_change_delivery;;node_relays_delivery == 'first'	advanced_relays	
 {{i18n:settings.node_relays.delivery.all}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown;;!node_relays_can_change_delivery;;node_relays_delivery == 'all'	advanced_relays	
