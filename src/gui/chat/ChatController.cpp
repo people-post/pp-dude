@@ -4490,7 +4490,8 @@ AttachIntakePorts ChatController::MakeAttachIntakePorts() {
 }
 
 bool ChatController::ChatPaneContains(const DropUiPoint point) const {
-  return DropPaneContains(context_ ? context_->GetDocument(0) : nullptr, ChromeSnapshot().layout_mode, point);
+  return DropPaneContains(context_ ? context_->GetDocument(0) : nullptr, ChromeSnapshot().layout_mode, point.x,
+                          point.y);
 }
 
 void ChatController::HideDropHint() {

@@ -5,7 +5,7 @@
 
 namespace pbr {
 
-bool DropPaneContains(ui::ElementDocument* document, const LayoutMode layout_mode, const DropUiPoint point) {
+bool DropPaneContains(ui::ElementDocument* document, const LayoutMode layout_mode, const int x, const int y) {
   if (!document) {
     return false;
   }
@@ -25,9 +25,9 @@ bool DropPaneContains(ui::ElementDocument* document, const LayoutMode layout_mod
   }
   const ui::Vector2f origin = pane->GetAbsoluteOffset(ui::BoxArea::Border);
   const ui::Vector2f size = pane->GetBox().GetSize(ui::BoxArea::Border);
-  const float x = static_cast<float>(point.x);
-  const float y = static_cast<float>(point.y);
-  return x >= origin.x && x < origin.x + size.x && y >= origin.y && y < origin.y + size.y;
+  const float fx = static_cast<float>(x);
+  const float fy = static_cast<float>(y);
+  return fx >= origin.x && fx < origin.x + size.x && fy >= origin.y && fy < origin.y + size.y;
 }
 
 } // namespace pbr
