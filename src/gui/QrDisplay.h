@@ -83,7 +83,4 @@ QrDisplay QrDisplayFor(bool compact, float width_dp, float height_dp, float dp_r
 /** The display on `context`'s window (a null context counts as a 360dp phone / desktop default). */
 QrDisplay QrDisplayFor(bool compact, ui::Context* context);
 
-/** Writes one `qr.shown` metrics line: the code's version, modules, error correction level, text bytes and pixels. */
-void ReportQrShown(const QrShape& shape, const QrDisplay& display);
-
 } // namespace pbr

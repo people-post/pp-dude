@@ -7,6 +7,7 @@ pp_browser_add_feature_library(pp_gui
     UiPerfTestController.cpp
     QrPng.cpp
     QrDisplay.cpp
+    QrShownMetrics.cpp
     chat/ChatActionLabel.cpp
     chat/DropPane.cpp
     chat/PasteTrigger.cpp

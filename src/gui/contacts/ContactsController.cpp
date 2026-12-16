@@ -28,6 +28,7 @@
 #include "view/QrSvg.h"
 #include "present/QrBrightness.h"
 #include "gui/QrDisplay.h"
+#include "gui/QrShownMetrics.h"
 #include "conversation/types/ThreadTypes.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/CardKeys.h"

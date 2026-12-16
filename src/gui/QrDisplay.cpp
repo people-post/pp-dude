@@ -1,6 +1,5 @@
 #include "gui/QrDisplay.h"
 
-#include "core/base/Metrics.h"
 #include "view/QrSvg.h"
 
 #include <ui/dom/Context.h>
@@ -78,16 +77,6 @@ LinkComputerLayout LinkComputerLayoutFor(ui::Context* context) {
   const float scale = ratio > 0.f ? ratio : 1.f;
   return LinkComputerLayoutFor(static_cast<float>(context->GetDimensions().x) / scale,
                                static_cast<float>(context->GetDimensions().y) / scale);
-}
-
-void ReportQrShown(const QrShape& shape, const QrDisplay& display) {
-  MetricsLine("qr.shown")
-      .Add("version", shape.version)
-      .Add("modules", shape.modules)
-      .Add("ec", "L")
-      .Add("bytes", shape.bytes)
-      .Add("px", display.side_px)
-      .Emit();
 }
 
 } // namespace pbr
