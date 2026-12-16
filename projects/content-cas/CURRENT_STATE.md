@@ -65,4 +65,4 @@ Private blocks: PPBA + `FileCipher` under profile DEK (AAD `cas-private\|{profil
 | Fetch tip → public Cache | **Done** (peer relay id prompt) |
 | Directory vs catalog wire/caps | Docs only; P4b |
 
-**Agent note:** symbol names move during reorg — verify against headers before editing; fix doc↔code drift you touch ([AGENTS.md § Naming drift](../../AGENTS.md#naming-drift-reorg--renames)).
+**Agent note:** symbol names move during reorg — verify against headers before editing; fix doc↔code drift you touch ([AGENTS.md § Rules here](../../AGENTS.md#rules-here)).

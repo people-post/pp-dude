@@ -390,9 +390,42 @@ An Amp L4 protocol folder in pp-cpp-mesh (`l4/<protocol>/`, `dht/`, `discovery/`
 
 Say **serve / server** for the answering side — not "host" (MeshHost, host sessions and `host_*` flags already mean other things). A client may use a co-located server directly (e.g. the media_relay local hop); the server never reaches into the client. Otherwise `MeshHost` owns the two ends directly (media_relay, circuit, dial-back). `call_media` is not split: both ends of a 1:1 media leg are peers running the same session.
 
+### Type names by role
+
+Prefer a role suffix that matches the type's job. Do **not** add a new `*Service` unless it is a long-lived kernel capability with no better word (`LocalizationService` is an existing exception).
+
+| Role | Suffix / name | Examples / home |
+|------|----------------|-----------------|
+| App/domain capability | `*Engine` | `ProfileSecretsEngine` (pp-cpp-core) |
+| Platform bootstrap hooks | `*Hooks` | `PlatformHooks` |
+| Product assembler | `*Hub` | `ConversationsHub` |
+| UI-safe surface | `*Facade` | `ConversationsFacade` |
+| Durable state | `*Store` | thread/CAS/contacts stores |
+| Outbound I/O port | `*Client` | `IRelayClient`, blob/history clients |
+| Org HTTP client bag | `OrgBackendClients` | `OrgBackendClients.h`, `CreateOrgBackendClients`; the relay's mailbox client is delivery's (`RelayMailboxClient` over a transport; `HttpRelayClient` over HTTPS) |
+| Mesh L4 protocol | `*Protocol` | `AmpDhtProtocol`, `AmpDirectoryProtocol`, `AmpDialBackProtocol` |
+| L4 protocol ends | `serve/*Server`, `client/*ClientCoordinator` | `MediaRelayServer` / `MediaRelayClientCoordinator`, `CircuitRelayServer` / `CircuitClientCoordinator`, `DhtServer` / `DhtClient` — [§ L4 protocols](#l4-protocols-serve-and-client) |
+| Reachability engine | `*Engine` | `ReachabilityEngine` |
+| Feature Amp adapter | `*Transport` | `AmpDirectChatTransport`, `AmpChatBlobTransport`, … |
+| Delivery plane | `*Orchestrator` | `MeshDeliveryOrchestrator` |
+| Multi-step product flow | `*Workflow` | `ChatSyncWorkflow`, `AttachmentFetchWorkflow`, `GroupMembershipWorkflow` |
+| Session state machine | `*Coordinator` / `*Manager` | calls stack (prefer these over `*Service`) |
+| UI→functional edge | `*Ports` / `*Commands` | settings/CAS commands |
+
+In one line: Hub owns, Facade exposes, Store persists, Client speaks I/O, Protocol/Transport speaks Amp, Workflow orchestrates product steps, Engine is an app/domain capability.
+
+- **Dual names across layers can be intentional** (domain `CasLibraryRow` vs settings port `CasLibraryItemView`): match the vocabulary of the layer you are in; do not invent aliases.
+- **Docs name paths** (`CasLibrary.h`, `CasLibraryCommands.*`) rather than restate full signatures that rot. The headers on disk are the names; check them before writing call sites.
+- **App wiring stays thin** (readiness + deps only); orchestration goes in `feature/` / `lib/`, so a rename stays local.
+
 ### Free-function module names
 
-Prefer a **topic / capability** filename (`AttachmentFetch`, `ShellLayout`, `ChatAttachmentPrepare`) over `*Util` / `*Helper` grab-bags. Keep `*Codec` / `*Json` / `*Cache` when that is the job. Rare `*Util` is OK for small pure shared bags (`CryptoUtil`). Place by layer ownership; merge only within one capability, never “one Utilities.cpp per folder.”
+Prefer a **topic / capability** filename (`AttachmentFetch`, `ShellLayout`, `ChatAttachmentPrepare`, `ChatBlobRequest`, `RegistrationClient`, `BlobQuota`) over `*Util` / `*Helper` grab-bags. Keep `*Codec` / `*Json` / `*Cache` when that is the job. Rare `*Util` is OK for small pure shared bags (`CryptoUtil`, `PeerIdUtil`). One file is about one capability. Place by layer ownership; merge only within one capability, never "one Utilities.cpp per folder". Nest helpers under an owner type only when that type is the sole caller.
+
+### Function and file size
+
+- **Keep functions shallow, one job each.** As a rule of thumb, don't grow a function past ~80–100 lines or nest deep branching / lambdas when a named helper would clarify the steps. Orchestrators (`Wire`, `Build*`, phase hooks) call helpers; don't re-inline multi-step setup into one function. Extract when you touch the area; no repo-wide rewrite.
+- **Don't split one class across `.cpp` files for size.** Prefer named helpers in the **same** translation unit, or a **new type** with a clear role (`*Ports`, `*Coordinator`, logic in `lib/`). Don't add another `.cpp` that only implements more methods of an existing class (inbound call-control arms live in `CallSessionManager.cpp`).
 
 ## Open layout work
 

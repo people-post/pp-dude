@@ -252,17 +252,27 @@ Do **not** pass `-DPP_HEADLESS=ON` for the GUI app — that option is for **pp-n
 
 Requires `DISPLAY` (or Wayland session) and X11 dev packages on Linux.
 
-## Lint (include / ifdef policy)
+## Lint
 
-Needs [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`). On Debian/Ubuntu: `sudo apt install ripgrep`.
+Before a pull request, run every step of the `lint` job in [`.github/workflows/build.yml`](../../.github/workflows/build.yml), new files staged; the job is the list. The scripts are in `scripts/check/` and most need [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`; `sudo apt install ripgrep`). Among them:
 
 ```bash
-./scripts/check/check_feature_includes.sh
-./scripts/check/check_base_includes.sh
-./scripts/check/check_platform_ifdefs.sh
+./scripts/check/check_feature_includes.sh     # layer and include edges (also domain, base, capability edges)
+./scripts/check/check_platform_ifdefs.sh      # OS #ifdefs only in platform files
+./scripts/check/check_private_infra.sh        # no private deployment detail (public repository)
 ```
 
-OS `#ifdef`s belong in `src/foundation/platform/` or dedicated `*_Win32` / `*_Android` backends — see [PLATFORM_CODE.md](../architecture/PLATFORM_CODE.md). CI runs both scripts on every PR.
+OS `#ifdef`s belong in `src/foundation/platform/` or dedicated `*_Win32` / `*_Android` backends — see [PLATFORM_CODE.md](../architecture/PLATFORM_CODE.md).
+
+Two steps need setup:
+
+- **Formatting.** The whole tree is formatted with the root [`.clang-format`](../../.clang-format) by exactly **clang-format 23.1.5** (`pipx install clang-format==23.1.5` or `pip install clang-format==23.1.5`; other versions format differently). `./scripts/check/check_format.sh` checks every first-party C/C++/Objective-C++ file (vendored trees are excluded); `--fix` formats them. The same config and check are in every pp-cpp-* library.
+- **The release relay id check** reads pp-specs' relay certificate vectors at the pinned tag:
+
+  ```bash
+  export PP_SPECS_DIR="$(./scripts/dev/pp_specs_at_pin.sh "$(mktemp -d)/pp-specs")"   # clones the pinned tag
+  ./scripts/check/check_relay_ids.sh --self-test
+  ```
 
 ## Tests
 
@@ -273,6 +283,7 @@ ctest --test-dir build --output-on-failure
 pp-browser tests use a hybrid layout:
 
 - RmlUi fork unit tests (doctest) live in **pp-cpp-ui** and run there with `-DPP_UI_BUILD_TESTS=ON` (not in this repo’s ctest).
+- Each library's own tests run in its repository, not here: the top-level `CMakeLists.txt` and `cmake/Pp<Lib>.cmake` turn off pp-cpp-core's (`PP_CORE_BUILD_TESTS`), pp-node's (`PP_NODE_BUILD_TESTS`), pp-cpp-mesh's, pp-cpp-amp's and pp-cpp-ui's. This tree's tests use the libraries' testing kits (`PP_CORE_TESTING`, pp-cpp-comms' `testing/`).
 - GoogleTest module suites under `src/.../tests/`.
 
 All suites are discovered through CTest. **Writing new tests:** temp SQLite dirs must use a gtest fixture and close stores before `remove_all` — Windows CI fails otherwise; see [TEST_STRATEGY.md § Unit test conventions](TEST_STRATEGY.md#unit-test-conventions).
@@ -309,7 +320,7 @@ To repeat one flaky suite until it fails: `./build-asan/src/gui/tests/pp_browser
 
 ## Android (local)
 
-Build a debug APK with the Gradle project under [`android/`](../android/). The native library is built from the repo root [`CMakeLists.txt`](../CMakeLists.txt) via NDK and produces `libmain.so` (SDL convention).
+Build a debug APK with the Gradle project under [`android/`](../../android/). The native library is built from the repo root [`CMakeLists.txt`](../../CMakeLists.txt) via NDK and produces `libmain.so` (SDL convention).
 
 ### Prerequisites
 

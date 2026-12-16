@@ -15,6 +15,8 @@ pp-dude docs are split by **stability and blast radius**, not by feature name. F
 
 Agent entry points: [`AGENTS.md`](../AGENTS.md) (orientation), this map (stable docs), [§ Where docs live](#where-docs-live) (which repo holds what).
 
+**Decisions are history, `docs/` is now.** A `projects/*/DECISIONS.md` entry records what was decided then and why; later entries amend or supersede it, and code sometimes moved on before an entry did. Before acting on one, read its **Status** line and look for later entries naming it: the matching `docs/` file states what holds now and wins over the entry. When you amend or supersede a decision, update the old entry's Status and the `docs/` statement in the same change, so there is never a second current version.
+
 ---
 
 ## Where docs live
@@ -25,7 +27,7 @@ Decided in [CR025](../projects/capability-repos/DECISIONS.md#cr025--documentatio
 2. **Anything that spans repos has one neutral home**, and everything else links there.
 3. **Decision ids never change.** RC020 stays RC020 wherever its file lives. Code cites ids (`thread-ownership T001`), not paths.
 
-Specs and designs are public. Plans and infrastructure details are private, as [AGENTS.md § Documentation authority](../AGENTS.md#documentation-authority) draws the line for the relay's deployment.
+Specs and designs are public. Plans and infrastructure details are private, as [AGENTS.md § Rules here](../AGENTS.md#rules-here) draws the line for the relay's deployment.
 
 ### The organisation's repositories
 

@@ -622,7 +622,7 @@ CR010 (2026-10-30) put contracts and vectors in a repo of their own, but said ne
 - **Finished projects** go to [`projects/_archive/`](../_archive/README.md), kept because their ids are cited.
 
 *Public and private:* specs and designs are public; plans and infrastructure details are private, as #720 drew the
-line for the relay's deployment ([AGENTS.md § Documentation authority](../../AGENTS.md#documentation-authority),
+line for the relay's deployment ([AGENTS.md § Rules here](../../AGENTS.md#rules-here),
 `scripts/check/check_private_infra.sh`).
 
 *Steps:*
