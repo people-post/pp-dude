@@ -41,8 +41,4 @@ struct ShellCallChromePorts {
   std::function<std::optional<std::vector<uint32_t>>()> call_visible_peer_streams;
 };
 
-class ShellHost;
-
-ShellCallChromePorts MakeShellCallChromePorts(ShellHost& shell);
-
 } // namespace pbr

@@ -19,7 +19,7 @@
 #include "gui/shell/ShellCallChromeRml.h"
 #include "gui/shell/ShellHost.h"
 #include "gui/shell/ShellLayoutRml.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "gui/shell/ShellHostPorts.h"
 #include "lib/ui/ShellInterruption.h"
 #include "lib/ui/ShellLayout.h"
 #include "lib/ui/ViewCatalog.h"

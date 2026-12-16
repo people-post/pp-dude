@@ -3,7 +3,7 @@
 #include "gui/shell/ShellLayoutRml.h"
 #include "lib/ui/ShellInterruption.h"
 #include "lib/ui/ShellLayout.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "gui/shell/ShellHostPorts.h"
 #include "gui/shell/WindowTitle.h"
 #include "lib/ui/ShellTypes.h"
 #include "gui/tests/run_log_sentinel_capture.h"

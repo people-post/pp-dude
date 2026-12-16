@@ -51,11 +51,6 @@ struct ShellFeedbackPorts {
       show_prompt;
 };
 
-class ShellHost;
-
-/** Bind global feedback chrome + shared toast/banner/dialog ports from ShellHost. */
-ShellFeedbackPorts BindSharedShellFeedback(ShellHost& shell);
-
 /** Low-level chrome sync for ShellFeedback static helpers (dialog open/close). App-filled. */
 struct ShellFeedbackChromePorts {
   std::function<ShellState&()> shell_state;

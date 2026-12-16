@@ -20,7 +20,6 @@ set(PP_GUI_VIEW_SOURCES
     contacts/PeoplePickerChromeSync.cpp
     scan/ElementScanPreview.cpp
     shell/CallKeyPress.cpp
-    shell/CallPictureKeys.cpp
     shell/DataModelHost.cpp
     shell/MascotFigure.cpp
     shell/MascotPack.cpp
@@ -62,6 +61,7 @@ pp_browser_add_feature_library(pp_gui
     chat/DropPane.cpp
     chat/PasteTrigger.cpp
     shell/ShellCallChromeGesture.cpp
+    shell/CallPictureKeys.cpp
     AccountGate.cpp
     DefaultPinMarker.cpp
     PinGateController.cpp

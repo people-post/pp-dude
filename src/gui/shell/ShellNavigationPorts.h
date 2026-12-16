@@ -176,9 +176,4 @@ struct ShellNavigationPorts {
   std::function<bool()> uses_bottom_chrome;
 };
 
-class ShellHost;
-
-/** App composition helper — fills all navigation ports from ShellHost. */
-ShellNavigationPorts MakeShellNavigationPorts(ShellHost& shell);
-
 } // namespace pbr

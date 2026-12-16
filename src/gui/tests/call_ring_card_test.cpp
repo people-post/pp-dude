@@ -12,7 +12,7 @@
 #include "gui/chat/PhotoPreview.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/shell/DocumentLoader.h"
-#include "gui/shell/ShellCallChromePorts.h"
+#include "gui/shell/ShellHostPorts.h"
 #include "gui/shell/ShellCallChromeRml.h"
 #include "gui/shell/ShellHost.h"
 #include "lib/ui/ShellLayout.h"

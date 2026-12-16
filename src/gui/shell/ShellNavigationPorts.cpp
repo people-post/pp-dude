@@ -1,4 +1,4 @@
-#include "gui/shell/ShellNavigationPorts.h"
+#include "gui/shell/ShellHostPorts.h"
 
 #include "gui/shell/ShellHost.h"
 
