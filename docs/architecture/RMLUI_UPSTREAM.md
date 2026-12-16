@@ -2,7 +2,7 @@
 
 **Tier:** architecture
 
-pp-browser consumes the first-party UI engine from sibling / FetchContent [`pp-cpp-ui`](https://github.com/people-post/pp-cpp-ui) (RmlUi-derived; no git submodule). Public API is `#include <ui/…>` and `namespace ui` — there are no `RmlUi/` / `Rml::` shims.
+pp-browser consumes the UI engine from sibling / FetchContent [`pp-cpp-ui`](https://github.com/people-post/pp-cpp-ui): a hard fork of RmlUi 6.2 (MIT), changed by pp (no git submodule). Public API is `#include <ui/…>` and `namespace ui` — there are no `RmlUi/` / `Rml::` shims.
 
 ## Layout
 
@@ -24,7 +24,7 @@ foundation/platform/ui/host → pp_ui_backend (Platform_SDL + Renderer_GL3) → 
 
 ## Provenance
 
-Engine code started as an RmlUi 6.2 hard fork and is now owned first-party source in pp-cpp-ui.
+Engine code started as an RmlUi 6.2 hard fork; pp-cpp-ui maintains it, and it stays RmlUi's authors' work under their MIT licence (pp-specs cpp-source-layout CS023).
 See `../pp-cpp-ui/docs/PROVENANCE.md` and [ADR 001](https://github.com/people-post/pp-cpp-ui/blob/main/docs/ADR_001_FIRST_PARTY_LAYOUT.md).
 
 ## Build flags / product profile

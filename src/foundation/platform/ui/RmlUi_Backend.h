@@ -1,5 +1,11 @@
 #pragma once
 
+// Derived from RmlUi 6.2's Backends/RmlUi_Backend.h (https://github.com/mikke89/RmlUi), changed by pp: the backend
+// interface the app's window host implements (ui:: names, live resize, frame pacing, mobile hooks).
+// Copyright (c) 2008-2014 CodePoint Ltd, Shift Technology Ltd, and contributors
+// Copyright (c) 2019-2026 The RmlUi Team, and contributors
+// MIT License: RmlUi-LICENSE.txt beside this file; THIRD_PARTY_NOTICES.md lists it (section "RmlUi backend").
+
 #include <functional>
 
 #include <ui/base/Input.h>

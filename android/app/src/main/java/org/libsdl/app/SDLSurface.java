@@ -1,3 +1,8 @@
+/*
+ * Altered by pp from SDL 3.4.16's android-project (the same file in pp-cpp-sdl's sdl3/android-project), as the
+ * zlib licence asks: the lines marked "pp-browser:" are pp's (the activity publishes the safe-area insets with the
+ * on-screen keyboard in them). SDL's licence is LICENSE.txt in this folder.
+ */
 package org.libsdl.app;
 
 
