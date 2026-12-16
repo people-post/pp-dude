@@ -8,7 +8,6 @@
 
 #include <cstdint>
 #include <functional>
-#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -52,9 +51,9 @@ struct NodeClaimPorts {
  * `claim` with the code's secret; then the link the node answers with is added as a node relay of ours (AddNodeRelay
  * puts it in the card's `owned_relays` and registers as its owner).
  *
- * A claim whose answer was lost is sent again with the same certificate, so that when the node then says
- * `already_claimed` its identity shows the claim took (CLAIM.md § A lost answer; NodeClaimClient::ClaimTook compares the
- * certificate's bytes). The certificate is kept, in memory, until the node is added.
+ * A claim whose answer was lost is simply made again: the node says `already_claimed`, and its identity shows whether
+ * the claim took, by the owner its certificate names (CLAIM.md § A lost answer; NodeClaimClient::ClaimedBy). Nothing is
+ * kept between claims, so a claim lost before a restart is found the same way.
  *
  * Refusals are errors with a code (`node_claim_*`, or the add's), worded by NodeClaimFailureText. Blocking: a worker;
  * one claim at a time.
@@ -67,20 +66,10 @@ public:
   Roe<std::string> Claim(const std::string& text);
 
 private:
-  /** A certificate sent to a node whose claim was not answered for sure (or whose add did not finish). */
-  struct Sent {
-    std::string account_id;
-    ByteVector transport_key;
-    ByteVector signing_key;
-    std::string certificate_b64;
-  };
-
   int64_t NowMs() const;
 
   NodeClaimPorts ports_;
   std::mutex mutex_;
-  /** By the node's PeerId. */
-  std::map<std::string, Sent> sent_;
 };
 
 /**

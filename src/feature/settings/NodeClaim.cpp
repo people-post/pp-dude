@@ -147,34 +147,20 @@ Roe<std::string> NodeClaimFlow::Claim(const std::string& text) {
   }
   const RelayId relay_id = set->Id();
 
-  // 3. The certificate: the one sent before when that claim was not answered for sure, else a new one.
-  std::string certificate_b64;
-  if (const auto sent = sent_.find(code->peer_id); sent != sent_.end() &&
-                                                   sent->second.account_id == account->account_id &&
-                                                   sent->second.transport_key == request->host.transport_key &&
-                                                   sent->second.signing_key == request->host.signing_key) {
-    certificate_b64 = sent->second.certificate_b64;
-  } else {
-    auto signed_certificate =
-        SignNodeCertificate(*set, *key, request->host, account->account_id, code->peer_id, now_ms);
-    if (!signed_certificate) {
-      return Error(signed_certificate.error().message == kNodeInvalid ? kNodeInvalid : kKeyFailed);
-    }
-    certificate_b64 = std::move(*signed_certificate);
+  // 3. The certificate the operator key signs for the node, naming the account as owner.
+  auto certificate_b64 = SignNodeCertificate(*set, *key, request->host, account->account_id, code->peer_id, now_ms);
+  if (!certificate_b64) {
+    return Error(certificate_b64.error().message == kNodeInvalid ? kNodeInvalid : kKeyFailed);
   }
-  sent_[code->peer_id] = Sent{.account_id = account->account_id,
-                              .transport_key = request->host.transport_key,
-                              .signing_key = request->host.signing_key,
-                              .certificate_b64 = certificate_b64};
 
   // 4. `claim`, with the code's one-time secret.
   const auto claimed = client.Claim(NodeClaim{.account_id = account->account_id,
                                               .public_key_b64 = account->public_key_b64,
                                               .secret = code->secret,
-                                              .certificate_b64 = certificate_b64},
+                                              .certificate_b64 = *certificate_b64},
                                     account->sign, now_ms);
   if (!claimed) {
-    return Error(transport->Answered() ? kFailed : kUnreachable); // the certificate stays: a lost answer
+    return Error(transport->Answered() ? kFailed : kUnreachable); // the claim again finds whether it took
   }
   NodeRelayLink link;
   switch (claimed->outcome) {
@@ -182,16 +168,17 @@ Roe<std::string> NodeClaimFlow::Claim(const std::string& text) {
       link = claimed->link;
       break;
     case NodeClaimOutcome::kAlreadyClaimed: {
-      // Ours when the node holds the certificate we sent (an earlier answer lost), else another account's.
-      const auto took = client.ClaimTook(*code, relay_id, certificate_b64);
-      if (!took) {
-        return Error(transport->Answered() ? kAlreadyClaimed : kUnreachable);
+      // Ours when the node's certificate is our operator set's for this node, naming this account (an earlier answer
+      // lost, maybe before a restart): the link is the code's. Else another account's. No identity to read, or one
+      // that does not verify under our relay id: the node's answer, to try again.
+      const auto ours = client.ClaimedBy(*code, relay_id, account->account_id, now_ms);
+      if (!ours) {
+        return Error(transport->Answered() ? kNodeInvalid : kUnreachable);
       }
-      if (!took->has_value()) {
-        sent_.erase(code->peer_id);
+      if (!ours->has_value()) {
         return Error(kAlreadyClaimed);
       }
-      link = **took;
+      link = **ours;
       break;
     }
     case NodeClaimOutcome::kInvalidSecret:
@@ -208,9 +195,8 @@ Roe<std::string> NodeClaimFlow::Claim(const std::string& text) {
     return Error(kNodeInvalid);
   }
   if (auto added = ports_.add_node_relay(*text_link); !added) {
-    return added.error(); // the certificate stays: the claim code again finds the claim took, and adds it
+    return added.error(); // the claim code again finds the claim took, and adds it
   }
-  sent_.erase(code->peer_id);
   return *text_link;
 }
 

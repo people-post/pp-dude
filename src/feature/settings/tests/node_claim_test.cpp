@@ -1,7 +1,7 @@
 // The owner's claim of a new node (own-node-screens on5, ON007; pp-specs CLAIM.md), against a node played in memory:
 // the claim code read, the request card, the operator key made once, the certificate signed for the node naming the
 // account as owner, `claim` with the code's secret, then the node added by the link it answers with; each refusal in
-// words; a linked device claims nothing; a lost answer is found again.
+// words; a linked device claims nothing; a lost answer is found again, after a restart too.
 #include "feature/settings/NodeClaim.h"
 
 #include "foundation/i18n/LocalizationService.h"
@@ -355,8 +355,9 @@ TEST(NodeClaimTest, EachRefusalIsInWords) {
   }
 }
 
-// CLAIM.md § A lost answer: the claim is sent again with the same certificate; the node says already_claimed and its
-// identity holds that certificate, so the claim took: the link is the code's with the relay id, and the node is added.
+// CLAIM.md § A lost answer: the claim is made again; the node says already_claimed and its identity's certificate is
+// our operator set's for this node, naming this account, so the claim took: the link is the code's with the relay id,
+// and the node is added.
 TEST(NodeClaimTest, ALostAnswerIsFoundAgainAndTheNodeAdded) {
   LoadLocales();
   App app;
@@ -373,14 +374,65 @@ TEST(NodeClaimTest, ALostAnswerIsFoundAgainAndTheNodeAdded) {
   const auto again = flow.Claim(app.node->Code());
   ASSERT_TRUE(static_cast<bool>(again)) << again.error().message;
   ASSERT_EQ(app.node->claims.size(), 2u);
-  EXPECT_EQ(app.node->claims[0].getString("certificate_b64"), app.node->claims[1].getString("certificate_b64"))
-      << "sent again as it was";
   EXPECT_EQ(app.node->ops.back(), std::string(relay_op::kRelayIdentity));
   ASSERT_EQ(app.added.size(), 1u);
   const auto link = FindRelayLink(app.added[0]);
   ASSERT_TRUE(static_cast<bool>(link));
   EXPECT_EQ(link->relay_id.ToString(), app.node->installed_relay_id);
   EXPECT_EQ(link->addrs, std::vector<std::string>{app.node->Addr()}) << "the code's addresses";
+}
+
+// The answer lost, then the app restarted: a new flow, nothing remembered, a new certificate (other bytes) in the
+// claim. The node's certificate still names this account under its operator set, so the claim is ours.
+TEST(NodeClaimTest, ALostAnswerIsFoundAfterARestart) {
+  LoadLocales();
+  App app;
+  app.node = std::make_shared<FakeNode>(0x61);
+  app.node->answer = FakeNode::Answer::kLoseTheAnswer;
+  {
+    NodeClaimFlow before(app.Ports());
+    ASSERT_FALSE(static_cast<bool>(before.Claim(app.node->Code())));
+  }
+  ASSERT_FALSE(app.node->installed.empty()) << "the node took it";
+
+  NodeClaimPorts ports = app.Ports();
+  ports.now_ms = []() { return kNowMs + 3600000; };
+  NodeClaimFlow after(std::move(ports));
+  const auto again = after.Claim(app.node->Code());
+  ASSERT_TRUE(static_cast<bool>(again)) << again.error().message;
+  ASSERT_EQ(app.node->claims.size(), 2u);
+  EXPECT_NE(app.node->claims[0].getString("certificate_b64"), app.node->claims[1].getString("certificate_b64"))
+      << "a new certificate: the one sent before is gone";
+  ASSERT_EQ(app.added.size(), 1u);
+  const auto link = FindRelayLink(app.added[0]);
+  ASSERT_TRUE(static_cast<bool>(link));
+  EXPECT_EQ(link->peer_id, app.node->PeerId());
+  EXPECT_EQ(link->relay_id.ToString(), app.node->installed_relay_id);
+}
+
+// A node whose certificate is our operator set's but names another account is not ours.
+TEST(NodeClaimTest, ANodeOurKeyCertifiedForAnotherAccountIsNotOurs) {
+  LoadLocales();
+  App app;
+  app.node = std::make_shared<FakeNode>(0x61);
+  app.node->answer = FakeNode::Answer::kLoseTheAnswer;
+  NodeClaimFlow flow(app.Ports());
+  ASSERT_FALSE(static_cast<bool>(flow.Claim(app.node->Code())));
+  ASSERT_FALSE(app.node->installed.empty());
+
+  // The same operator key, another account claiming (the owner the certificate names is not it).
+  const Key other = Key::Of(0x64);
+  NodeClaimPorts ports = app.Ports();
+  ports.account = [&other]() -> Roe<NodeClaimAccount> {
+    NodeClaimAccount account = TheAccount();
+    account.account_id = AccountIdFromMlDsaPublicKey(other.pair.public_key).value();
+    return account;
+  };
+  NodeClaimFlow another(std::move(ports));
+  const auto claimed = another.Claim(app.node->Code());
+  ASSERT_FALSE(static_cast<bool>(claimed));
+  EXPECT_EQ(claimed.error().message, "node_claim_already_claimed");
+  EXPECT_TRUE(app.added.empty());
 }
 
 // An add refused after the claim took: the claim code again finds the claim took and adds the node.
