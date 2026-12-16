@@ -5,7 +5,7 @@
 
 #include "delivery/types/MessagingLimits.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/UiFrameStats.h"
+#include "view/UiFrameStats.h"
 #include "view/NavBadgeFormat.h"
 
 #include <ui/dom/Context.h>

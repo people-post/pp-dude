@@ -5,8 +5,9 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /** What the UI loop spent since the last TakeAndReset (perf.threads, CallController). */
 struct UiFrameTotals {
@@ -189,4 +190,4 @@ private:
   }
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

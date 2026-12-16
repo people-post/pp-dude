@@ -1,6 +1,6 @@
 // perf.threads' cost counters (DEV/PLAN-call-frame-cost.md step 0): they add up, TakeAndReset hands the window's totals
 // over and starts from zero, and the video-wake counter (a decoder's thread) loses nothing across threads.
-#include "gui/UiFrameStats.h"
+#include "view/UiFrameStats.h"
 
 #include "platform/ui/RmlUi_Backend.h"
 

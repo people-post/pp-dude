@@ -49,7 +49,7 @@
 #include "platform/ImageThumbnail.h"
 #include "platform/PlatformLifecycleEvents.h"
 #include "platform/ScreenKeyboard.h"
-#include "gui/UiFrameStats.h"
+#include "view/UiFrameStats.h"
 #include "core/diagnostics/OsCurrentMemory.h"
 #include "core/base/Diag.h"
 #include "core/base/Metrics.h"

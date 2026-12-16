@@ -5,7 +5,7 @@
 // the scroller reads through StoreReads, its window drawn through the real AssembleTranscript as
 // InboxController::BuildTranscript does (reactions folded onto their messages, edits never shown).
 #include "delivery/types/MessagingLimits.h"
-#include "gui/UiFrameStats.h"
+#include "view/UiFrameStats.h"
 #include "gui/chat/ChatController.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatOpenMetrics.h"

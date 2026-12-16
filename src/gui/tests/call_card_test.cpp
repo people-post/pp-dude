@@ -9,7 +9,7 @@
 #include "present/CallMediaFrame.h"
 #include "present/CallActionsPorts.h"
 #include "view/CallChromeSync.h"
-#include "gui/UiFrameStats.h"
+#include "view/UiFrameStats.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"

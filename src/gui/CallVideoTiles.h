@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CallVideoTileRenderer.h"
-#include "gui/UiFrameStats.h"
+#include "view/UiFrameStats.h"
 #include "media/types/IMediaView.h"
 #include "view/ShellTypes.h"
 

@@ -117,7 +117,7 @@
 #include "present/settings/CasLibraryCommands.h"
 #include "present/settings/SettingsCommands.h"
 #include "present/BadgeNotifyPorts.h"
-#include "gui/UiFrameStats.h"
+#include "view/UiFrameStats.h"
 #include "present/CallActionsPorts.h"
 #include "present/ChatSessionPorts.h"
 #include "app/ChatShellBridge.h"

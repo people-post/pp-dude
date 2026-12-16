@@ -10,7 +10,7 @@
 #include "media/CameraCaptureOrientation.h"
 #include "media/DeviceVitals.h"
 #include "media/ThreadCpu.h"
-#include "gui/UiFrameStats.h"
+#include "view/UiFrameStats.h"
 #include "view/shell/ShellBaseHide.h"
 #include "live/types/LiveHealth.h"
 #include "calls/CallTypes.h"

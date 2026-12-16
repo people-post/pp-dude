@@ -35,7 +35,7 @@
 #include "view/shell/ShellLayoutRml.h"
 #include "view/shell/ShellStatusbar.h"
 #include "view/shell/ShellBaseHide.h"
-#include "gui/UiFrameStats.h"
+#include "view/UiFrameStats.h"
 #include "view/shell/ShellCallChromeRml.h"
 #include "view/shell/ShellFeedback.h"
 #include "view/ShellInterruption.h"
