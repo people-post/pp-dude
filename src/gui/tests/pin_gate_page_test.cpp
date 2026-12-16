@@ -11,6 +11,7 @@
 #include "view/shell/DataModelHost.h"
 #include "gui/shell/DocumentLoader.h"
 #include "gui/shell/ShellHost.h"
+#include "gui/shell/ShellHostPorts.h"
 #include "view/ShellLayout.h"
 #include "view/ViewCatalog.h"
 

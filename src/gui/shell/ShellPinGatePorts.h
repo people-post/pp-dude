@@ -31,8 +31,4 @@ struct ShellPinGatePorts {
   std::function<void(const std::string& text)> clear_clipboard_if_equals;
 };
 
-class ShellHost;
-
-ShellPinGatePorts MakeShellPinGatePorts(ShellHost& shell);
-
 } // namespace pbr

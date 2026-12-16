@@ -25,8 +25,4 @@ struct ShellSetupPorts {
   std::function<void()> sync_layout;
 };
 
-class ShellHost;
-
-ShellSetupPorts MakeShellSetupPorts(ShellHost& shell);
-
 } // namespace pbr

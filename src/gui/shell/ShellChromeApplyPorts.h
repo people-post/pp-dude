@@ -15,9 +15,4 @@ struct ShellChromeApplyPorts {
   std::function<void(ShellChromeOp)> apply;
 };
 
-class ShellHost;
-
-/** `sync_reason` is logged by RequestSyncLayout when op is SyncLayout. */
-ShellChromeApplyPorts MakeShellChromeApplyPorts(ShellHost& shell, std::string sync_reason);
-
 } // namespace pbr
