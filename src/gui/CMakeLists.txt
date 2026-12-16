@@ -32,7 +32,6 @@ pp_browser_add_feature_library(pp_gui
     chat/WorkingSetController.cpp
     chat/ChatWidgetHost.cpp
     chat/ChatWidgetStateBuilder.cpp
-    chat/GroupInfoSheet.cpp
     chat/GroupLinkSheet.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp

@@ -2,7 +2,7 @@
 // (the small menu stays for direct chats and the desktop); its rows follow ChatPresenter's screen; its buttons run the
 // chat's existing actions; it goes when its layer is closed or the chat is left.
 #include "i18n/LocalizationService.h"
-#include "gui/chat/GroupInfoSheet.h"
+#include "present/chat/GroupInfoSheet.h"
 #include "view/ViewCatalog.h"
 
 #include <gtest/gtest.h>
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 std::string ReadAsset(const std::string& relative) {
@@ -321,4 +321,4 @@ TEST(GroupInfoViewTest, TheMarkupUsesTheSharedSheetHeaderCardsAndRows) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

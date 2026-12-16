@@ -1,9 +1,10 @@
-#include "gui/chat/GroupInfoSheet.h"
+#include "present/chat/GroupInfoSheet.h"
 #include "view/ViewSystem.h"
 
 #include "core/people/AvatarGlyph.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -205,4 +206,4 @@ void GroupInfoSheet::RevokeLink(const std::string& link_id) {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

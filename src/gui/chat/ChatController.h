@@ -44,7 +44,7 @@
 #include "gui/chat/ChatPeerSheet.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/chat/ChatThreadChrome.h"
-#include "gui/chat/GroupInfoSheet.h"
+#include "present/chat/GroupInfoSheet.h"
 #include "present/chat/GroupJoinPrompt.h"
 #include "gui/chat/GroupLinkSheet.h"
 #include "present/chat/GroupLeaveSheet.h"

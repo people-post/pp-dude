@@ -7,12 +7,13 @@
 #include <chrono>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 using GroupInfoMemberRow = ::pp::dude::view::GroupInfoMemberRow;
 using GroupInfoLinkRow = ::pp::dude::view::GroupInfoLinkRow;
@@ -121,4 +122,4 @@ private:
 enum class ChatHeaderSheet { Menu, GroupInfo };
 ChatHeaderSheet ChooseChatHeaderSheet(bool compact, bool group_chat);
 
-} // namespace pbr
+} // namespace pp::dude::present
