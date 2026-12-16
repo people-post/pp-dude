@@ -3,16 +3,13 @@
 #include "gui/scan/ScanPorts.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "view/shell/ShellNavigationPorts.h"
+#include "view/scan/ScanPage.h"
 #include "media/CameraPermission.h"
 #include "scan/QrScanner.h"
 #include "core/runtime/AppLifecycle.h"
 
 #include <functional>
 #include <memory>
-
-#include <ui/base/ObserverPtr.h>
-#include <ui/base/Types.h>
-#include <ui/dom/Element.h>
 
 namespace ui {
 class Context;
@@ -63,7 +60,7 @@ public:
   bool CanScan() const;
   /** The rule of CanScan, apart from the platform and the camera list it reads. */
   static bool ScanOffered(bool desktop, bool camera_listed) { return !desktop || camera_listed; }
-  bool IsOpen() const { return layer_id_ >= 0; }
+  bool IsOpen() const { return page_.IsOpen(); }
   /**
    * One more line under the viewfinder with an action under it (the link page's "Don't see a code? ..." / "Back"); gone
    * when the page closes. Nothing happens when no scan page is open.
@@ -89,8 +86,6 @@ private:
   void OnCameraAnswer(bool granted);
   void BeginCapture();
   void OnDismissed();
-  void Dirty();
-  void FindPreview();
 
   QrScanner scanner_;
   QrScanCameraPorts camera_;
@@ -101,21 +96,10 @@ private:
   std::function<void()> on_foreground_;
   /** Turns false in the destructor: a posted answer finds the controller gone. */
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
-  ShellNavigationPorts navigation_;
-  FlowCoordinatorPorts flow_;
   QrScanResultCallback on_result_;
   std::function<void()> on_closed_;
   std::function<void()> show_my_qr_;
-  bool can_show_my_qr_ = false;
-  ui::Context* context_ = nullptr;
-  ui::ObserverPtr<ui::Element> preview_;
-  int layer_id_ = -1;
-  ui::String status_;
-  bool failed_ = false;
-  ui::String digits_line_;
-  ui::String late_hint_;
-  ui::String late_action_;
-  std::function<void()> on_late_action_;
+  ScanPage page_;
   AppLifecycle::ListenerId background_listener_ = 0;
   AppLifecycle::ListenerId foreground_listener_ = 0;
 };
