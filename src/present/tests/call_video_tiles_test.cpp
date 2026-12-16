@@ -1,6 +1,6 @@
 // DEV/PLAN-call-frame-cost.md step 2, the UI side: a frame is copied out of the engine and handed to the tiles only
 // when it is not the one the tiles already hold. No picture, the same picture and a new picture are three cases.
-#include "gui/CallVideoTiles.h"
+#include "present/CallVideoTiles.h"
 
 #include <gtest/gtest.h>
 
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 using FrameRead = IMediaView::FrameRead;
@@ -331,4 +331,4 @@ TEST(CallVideoFitTest, TheUsersChoiceWinsOverTheFramesShape) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

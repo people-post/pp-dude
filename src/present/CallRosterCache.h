@@ -13,8 +13,9 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The call members' names and avatar paths, kept for one call (DEV/PLAN-call-frame-cost.md step 1). The in-call page is
@@ -134,4 +135,4 @@ inline void FillCallRoster(std::vector<CallRosterParticipantState>& roster,
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

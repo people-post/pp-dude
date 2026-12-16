@@ -1,7 +1,7 @@
 // DEV/PLAN-call-frame-cost.md step 1: the in-call roster no longer reads every member's name and avatar from disk on
 // every frame. Names and avatar paths — found or not (no photo file yet, the "Stranger" placeholder) — are kept for
 // the call and read again every 5 s; the call state fields are the screen's, every frame.
-#include "gui/CallRosterCache.h"
+#include "present/CallRosterCache.h"
 
 #include "i18n/LocalizationService.h"
 #include "live/types/MediaRelayStream.h"
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 constexpr int64_t kT0 = 1'000'000;
@@ -229,4 +229,4 @@ TEST(CallRosterCacheTest, NoIdentityIsNeverLookedUpOrKept) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

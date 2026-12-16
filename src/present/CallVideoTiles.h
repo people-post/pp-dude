@@ -10,8 +10,9 @@
 #include <cstdlib>
 #include <utility>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** A roster row's publisher stream id (0: none). */
 inline uint32_t RowStream(const CallRosterParticipantState& row) {
@@ -108,4 +109,4 @@ std::vector<uint32_t> SubmitCallRosterTiles(Media& media, CallVideoTileRenderer&
   return live_peer_streams;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

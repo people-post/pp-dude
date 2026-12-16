@@ -25,7 +25,7 @@
 #include "present/CallSystemUiBridge.h"
 #include "present/CallUiAttachGuard.h"
 #include "view/CallChromeSync.h"
-#include "gui/CallRosterCache.h"
+#include "present/CallRosterCache.h"
 #include "present/CallDemoScenes.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
 #include "view/shell/ShellCallChromePorts.h"
