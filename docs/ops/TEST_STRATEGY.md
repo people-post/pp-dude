@@ -410,7 +410,14 @@ Nightly, not PR-blocking, **not** in `all`. Parallel **allowlisted** existing sm
 
 **Problem:** Relay-smoke + host probes do not force **A↛B**. Deployment risk needs isolated nets + optional impairments.
 
-**Harness rules (HL001–HL003):** thin clients; one compose family × `topo`/`link`/`disco` profiles; Wave 1 clean forced-hop before netem / multi-hop / NAT shapes.
+### Harness decisions (HL001–HL004)
+
+The lab's own networks and scenarios are pp-node's (its [node lab](https://github.com/people-post/pp-node/tree/main/projects/node-lab); HL005–HL006 are in its DESIGN). These four are about pp-dude's probes and stay here.
+
+- **HL001 — Thin clients, a profile matrix** (2026-09-03). The lab runs thin probes (`pp-node-probe`, `pp-call-probe`), never the GUI, over one compose family with orthogonal `topo` × `link` × `disco` profiles and a sparse CI release set, not a combinatorial matrix job. Why: a thin client keeps flakes debuggable; GUI end-to-end in Docker costs too much and flakes.
+- **HL002 — One home per fact** (2026-09-03). The scenario ladder and topology live in pp-node's [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md); purpose ids and cadence live in this file. No second editable ladder.
+- **HL003 — Forced hop first** (2026-09-03). Forced hop on clean links comes before netem, DHT, multi-hop or NAT shapes; multi-hop scenarios wait for media-hop L3.5. Why: impairments on a broken topology are noise.
+- **HL004 — Close to dogfood = the call stack over Amp, not the GUI** (2026-09-20). "Close to dogfood" means the product call stack (Invite → Accept → bridge → Leave) over real Amp on a forced or NAT topology, with a dirty-book profile (a peer's private address advertised, dial failures before the circuit). The product-stack harness is `src/app/probes/call_probe/ProductStackHarness` (`--product-stack`: the real call UI backend and mesh wiring, no media mocks). Gates: **B-HARD-CALL-NAT-STACK**, and **B-HARD-CALL-NAT-COLD-DIRTY** (2026-09-26: the same dirty book through the product's peer reach, which superseded the probe-local DIRTY gate and found a call-media glare bug it masked). Why: two-network dogfood failed on the dial book and the bridge, not on whether Amp carries a frame through a hop; policy misses found here are promoted to gtest ([TESTING.md](../architecture/TESTING.md)).
 
 ```text
 Wave 0  loopback + L0–L2 + B-CALL-HOP     (keep green)
