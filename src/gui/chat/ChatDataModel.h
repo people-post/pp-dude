@@ -1,6 +1,5 @@
 #pragma once
 
-#include "conversation/types/ThreadTypes.h"
 #include "view/chat/ChatScreenState.h"
 
 #include <ui/base/Types.h>
@@ -18,8 +17,5 @@ void DirtyChatTurns();
 void DirtyChatHeader();
 void DirtyChat();
 void DirtyShell();
-
-/** Sidebar / header visual type: ai | private | public | group */
-ui::String SessionVisualKind(const Thread& thread);
 
 } // namespace pbr

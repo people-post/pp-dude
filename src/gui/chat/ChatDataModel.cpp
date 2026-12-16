@@ -1,7 +1,5 @@
 #include "gui/chat/ChatDataModel.h"
 
-#include "present/ChatPresenter.h"
-
 #include "view/shell/DataModelHost.h"
 #include "view/chat/ChatWidgetDataTypes.h"
 
@@ -411,10 +409,6 @@ void DirtyShell() {
   DataModelHost::Instance().Dirty("shell", "working_set_subtitle");
   DataModelHost::Instance().Dirty("shell", "working_set_rml");
   DataModelHost::Instance().Dirty("shell", "working_set");
-}
-
-ui::String SessionVisualKind(const Thread& thread) {
-  return ChatSessionKindName(thread).c_str();
 }
 
 } // namespace pbr

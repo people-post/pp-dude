@@ -1,4 +1,5 @@
 #include "gui/chat/ChatThreadChrome.h"
+#include "present/ChatPresenter.h"
 #include "view/ViewSystem.h"
 
 #include "gui/chat/AiImageAttach.h"
@@ -246,7 +247,7 @@ void ChatThreadChrome::Update() {
       view_.thread_has_icon = !icon_path.empty();
     }
     view_.thread_encrypted = thread->encrypted;
-    const ui::String visual_kind = SessionVisualKind(*thread);
+    const ui::String visual_kind = ChatSessionKindName(*thread).c_str();
     view_.thread_is_ai = visual_kind == "ai";
     view_.thread_is_private = visual_kind == "private";
     view_.thread_is_public = visual_kind == "public";
