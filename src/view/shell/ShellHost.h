@@ -12,6 +12,7 @@
 #include "view/shell/ShellHomeMascot.h"
 #include "view/shell/NotificationTapCover.h"
 #include "view/shell/SafeAreaSettle.h"
+#include "view/shell/PushMotion.h"
 #include "view/shell/TabPill.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/shell/ShellStatusbar.h"
@@ -612,8 +613,10 @@ private:
   bool TopPageSheet() const;
   /** A released drag moved a page sheet (PaneSpec::page_sheet) to `detent`. */
   void SetSheetDetent(int layer_id, SheetDetent detent);
-  /** Slide the element with this id in from the right (adds the shell-page-enter class). */
+  /** Slide the page with this id (just built) in from the right, the page it covers along (PushMotion). */
   void PlayPageEnter(const char* element_id);
+  /** The page a pushed page covers and that moves with it (PushMotion): the Chats list under a chat; else null. */
+  ui::Element* UnderPageFor(DismissTarget target) const;
   /** The startup logo is wanted: a cold start's first paint or its unlock, never over the PIN gate or a ring. */
   bool StartupLogoWanted() const;
   /** What the tap cover's rules see; `startup_shown`: the logo is up for the start. */

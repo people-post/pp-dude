@@ -24,6 +24,7 @@
 #include "view/shell/MascotFigure.h"
 #include "view/shell/MascotPack.h"
 #include "view/shell/ShellLayoutRml.h"
+#include "view/shell/PushMotion.h"
 #include "view/shell/ShellStatusbar.h"
 #include "view/shell/ShellBaseHide.h"
 #include "view/UiFrameStats.h"
@@ -1659,9 +1660,20 @@ void ShellHost::PlayPageEnter(const char* element_id) {
   if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
     return;
   }
-  if (ui::Element* page = context_->GetDocument(0)->GetElementById(element_id)) {
-    page->SetClass("shell-page-enter", true);
+  // The Chats list under a chat drifts left as the chat covers it.
+  ui::Element* under =
+      std::string_view(element_id) == "shell-chat-overlay" ? UnderPageFor(DismissTarget::CompactChatOverlay) : nullptr;
+  PushMotion::SlideIn(context_->GetDocument(0)->GetElementById(element_id), under, state_.shell_width_dp);
+}
+
+ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
+  // A chat pushed over the Chats list (ShellLayoutRml keeps the list under it, marked --under-overlay).
+  if (target != DismissTarget::CompactChatOverlay || state_.layout_mode != LayoutMode::Compact || !context_ ||
+      context_->GetNumDocuments() == 0) {
+    return nullptr;
   }
+  ui::Element* page = context_->GetDocument(0)->GetElementById("shell-nav-page");
+  return page && page->IsClassSet("shell-nav-page--under-overlay") ? page : nullptr;
 }
 
 void ShellHost::BeginAnimatedDismiss(DismissTarget target) {
@@ -1689,10 +1701,8 @@ void ShellHost::BeginAnimatedDismiss(DismissTarget target) {
       const float ratio = context_->GetDensityIndependentPixelRatio();
       const float width_px = page->GetBox().GetSize(ui::BoxArea::Border).x;
       const float width_dp = ratio > 0.f && width_px > 0.f ? width_px / ratio : state_.shell_width_dp;
-      page->SetClass("shell-page-enter", false);
       page->SetClass("shell-swipe-dragging", false);
-      const std::string value = "translateX(" + std::to_string(static_cast<int>(width_dp)) + "dp)";
-      page->SetProperty("transform", value.c_str());
+      PushMotion::SlideOut(page, UnderPageFor(target), 0.f, width_dp); // the page it covered comes back with it
     }
   }
   pending_dismiss_ = PendingDismiss{
@@ -3728,6 +3738,7 @@ void ShellHost::AttachSwipeBackGesture() {
     if (ui::Element* overlay = doc->GetElementById("shell-chat-overlay")) {
       options.chrome_classes = {"shell-chat-overlay-chrome", "shell-back-btn"};
       options.axis_lock = nullptr;
+      options.under = UnderPageFor(DismissTarget::CompactChatOverlay);
       swipe_back_gesture_.Attach(overlay, context_, std::move(options),
                                  [slide_out]() { slide_out(DismissTarget::CompactChatOverlay); });
     }

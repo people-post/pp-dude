@@ -1,5 +1,7 @@
 #include "view/shell/ShellSwipeBackGesture.h"
 
+#include "view/shell/PushMotion.h"
+
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>
 #include <ui/dom/ElementDocument.h>
@@ -44,7 +46,11 @@ void ShellSwipeBackGesture::Attach(ui::Element* listen_surface, ui::Context* con
   listeners_.Add(surface_, ui::EventId::Mousedown);
   listeners_.Add(surface_, ui::EventId::Click, true);
   attached_ = true;
-  SetSurfaceOffset(0.f, false);
+  // Nothing moves here: the page may still be sliding in (PushMotion).
+  offset_dp_ = 0.f;
+  if (options_.dragging_class && options_.dragging_class[0] != '\0' && TransformTarget()) {
+    TransformTarget()->SetClass(options_.dragging_class, false);
+  }
 }
 
 void ShellSwipeBackGesture::Detach() {
@@ -212,9 +218,17 @@ void ShellSwipeBackGesture::SetSurfaceOffset(float dx_dp, bool animate) {
   if (options_.dragging_class && options_.dragging_class[0] != '\0') {
     target->SetClass(options_.dragging_class, !animate);
   }
-  char buffer[64];
-  std::snprintf(buffer, sizeof(buffer), "translateX(%.1fdp)", dx_dp < 0.f ? 0.f : dx_dp);
-  target->SetProperty("transform", buffer);
+  const float to_dp = dx_dp < 0.f ? 0.f : dx_dp;
+  ui::Element* under = options_.under;
+  const float width_dp = ResolveSurfaceWidthDp();
+  if (!animate) {
+    PushMotion::Follow(target, under, to_dp, width_dp);
+  } else if (to_dp > 0.f) {
+    PushMotion::SlideOut(target, under, offset_dp_, width_dp);
+  } else {
+    PushMotion::SlideBack(target, under, offset_dp_, width_dp);
+  }
+  offset_dp_ = to_dp;
 }
 
 void ShellSwipeBackGesture::BeginDrag(int x_px, int y_px, bool from_edge) {
@@ -261,7 +275,9 @@ void ShellSwipeBackGesture::UpdateDrag(int x_px, int y_px, ui::Event& event) {
       from_edge_ = false;
       ReleaseAxisLock();
       SetDocumentDragCapture(false);
-      SetSurfaceOffset(0.f, false);
+      if (offset_dp_ != 0.f) {
+        SetSurfaceOffset(0.f, false); // only a page this press moved (a slide in may still be running)
+      }
       return;
     }
   } else if (!dragging_) {

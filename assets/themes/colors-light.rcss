@@ -1164,6 +1164,11 @@ select selectbox option:hover {
   background-color: #7878801f;
 }
 
+/* The page a push covers dims under it (components.rcss, PushMotion). */
+.shell-under-dim {
+  background-color: #0000001a;
+}
+
 .shell-drawer-scrim, .shell-sheet-scrim {
   background-color: #00000066;
 }

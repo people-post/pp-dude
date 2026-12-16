@@ -300,8 +300,10 @@ std::string ShellLayoutRml::CompactBase() const {
     }
     out << "</div>";
   } else if (state_.nav_tab == NavTab::Sessions) {
+    // Under the chat pushed over it: drifted left and dimmed, and it moves with the chat (PushMotion).
     out << "<div class=\"shell-nav-page shell-nav-page--under-overlay\" id=\"shell-nav-page\">";
     out << "<div class=\"shell-pane-body\" id=\"pane-body-sidebar\"></div>";
+    out << "<div class=\"shell-under-dim\"></div>";
     out << "</div>";
   }
 

@@ -1,9 +1,11 @@
 #include "view/shell/ShellLayoutRml.h"
 #include "i18n/LocalizationService.h"
 #include "view/ShellLayout.h"
+#include "view/shell/PushMotion.h"
 
 #include <gtest/gtest.h>
 
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -347,6 +349,31 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
   const std::string colors = ReadAsset("themes/colors-light.rcss");
   EXPECT_TRUE(Has(colors, ".shell-nav-pill {"));
   EXPECT_FALSE(Has(colors, ".shell-nav-tab--active .shell-nav-tab-text-wrap {")) << "no second pill on the word";
+}
+
+// A chat opened from Chats is pushed over the list, iOS style: the list stays under it, 30% to the left and dimmed,
+// and moves with the chat (PushMotion).
+TEST(ShellLayoutRmlTest, TheChatsListStaysUnderAPushedChatWithItsDim) {
+  ShellState state = WithChatPane(LayoutMode::Compact);
+  state.compact_chat_open = true;
+  const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
+  const size_t under = rml.find("shell-nav-page--under-overlay");
+  ASSERT_NE(under, std::string::npos);
+  const size_t dim = rml.find("<div class=\"shell-under-dim\"></div>", under);
+  ASSERT_NE(dim, std::string::npos);
+  EXPECT_LT(dim, rml.find("id=\"shell-chat-overlay\"")) << "inside the list, not over the chat";
+
+  const std::string css = ReadAsset("themes/components.rcss");
+  const size_t resting = css.find(".shell-nav-page--under-overlay {\n  position: relative;");
+  ASSERT_NE(resting, std::string::npos);
+  char shift[48];
+  std::snprintf(shift, sizeof(shift), "transform: translateX(-%.0f%%);", PushMotion::kUnderShiftPercent);
+  EXPECT_EQ(css.find(shift, resting), css.find("transform:", resting)) << "the code's shift is the stylesheet's";
+  EXPECT_EQ(css.find("translateX(100%)"), std::string::npos) << "no percent slides: they do not move (PushMotion)";
+  EXPECT_NE(ReadAsset("themes/colors-light.rcss").find(".shell-under-dim {"), std::string::npos);
+
+  state.nav_tab = NavTab::Home; // a chat over AI: nothing under it to move
+  EXPECT_EQ(ShellLayoutRml(state, false, "").ShellRoot().find("shell-under-dim"), std::string::npos);
 }
 
 TEST(ShellLayoutRmlTest, OnlyHomeMarksTheTabBarToBlendWithTheDock) {

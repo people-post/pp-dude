@@ -132,6 +132,7 @@ x-glass-lit	#ffffff	#3a3a3c	extra: the phone's round buttons while pressed: the 
 x-glass-rim	#0000000f	#ffffff26	extra: the phone's glass controls, their thin rim (6% black / 15% white)
 x-glass-shine	#ffffff	#ffffff40	extra: the phone's glass controls, the bright line along their top edge
 x-glass-shadow	#0000001a	#00000066	extra: the phone's glass controls, the soft shadow under them
+x-push-dim	#0000001a	#00000052	extra: the page a push covers (the Chats list under a chat), dimmed under it: 10% / 32% black
 x-home-emoji-fill	#007aff1f	#0a84ff33	extra: phone Home card emoji button circle (translucent accent)
 x-home-emoji-fill-hover	#007aff33	#0a84ff4d	extra: desktop composer emoji key under the pointer (a stronger tint of x-home-emoji-fill)
 x-home-emoji-fill-active	#007aff4d	#0a84ff66	extra: desktop composer emoji key while pressed
