@@ -152,7 +152,6 @@
 #include "present/UnlockEnsurePorts.h"
 #include "present/chat/PhotoPreview.h"
 #include "view/shell/ShellHost.h"
-#include "present/settings/SettingsController.h"
 #include "present/PaymentFeedback.h"
 #include "view/UserFeedback.h"
 #include "product/DemoDataSeeder.h"
@@ -169,10 +168,7 @@
 #include "present/contacts/ContactsController.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
 
-#include "present/settings/SettingsController.h"
-
 #include "common/ValueJson.h"
-
 
 #include <optional>
 #include <string>
