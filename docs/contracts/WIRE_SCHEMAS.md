@@ -5,7 +5,7 @@
 **Status:** Normative contract (promoted from chat-storage). Implemented for v2a-p2p+.  
 **Authority:** This file is the **canonical wire reference** for implementers, relay API, and libp2p history (D072). Field-level product rules and rationale live in [chat-storage DESIGN.md](../../projects/chat-storage-and-memory/DESIGN.md) and ADRs. C++ codecs in `base/messaging` must match these types.
 
-**Related:** [MESSAGE_ENCRYPTION.md](MESSAGE_ENCRYPTION.md) (AAD, ciphertext, signing), [P2P_MESSAGING.md](../architecture/P2P_MESSAGING.md), [COMPATIBILITY.md](COMPATIBILITY.md), [e2e DESIGN](../../projects/e2e-message-crypto/DESIGN.md) (planning), [chat-storage CURRENT_STATE](../../projects/chat-storage-and-memory/CURRENT_STATE.md). Media frames and the media relay's control: pp-specs [MEDIA_FRAMES.md](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_FRAMES.md).
+**Related:** [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md) (AAD, ciphertext, signing), [P2P_MESSAGING.md](../architecture/P2P_MESSAGING.md), [COMPATIBILITY.md](COMPATIBILITY.md), [e2e DESIGN](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DESIGN.md) (planning), [chat-storage CURRENT_STATE](../../projects/chat-storage-and-memory/CURRENT_STATE.md). Media frames and the media relay's control: pp-specs [MEDIA_FRAMES.md](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_FRAMES.md).
 
 **C++ reference:** [`capabilities/base/src/common/Serialize.hpp`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/base/src/common/Serialize.hpp) (`WireLenUtf8`, `WireLenBytes`, `OutputArchive` / `InputArchive`); [`capabilities/base/src/common/BinaryPack.hpp`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/base/src/common/BinaryPack.hpp) (`binaryPack` / `binaryUnpack`).
 
@@ -53,7 +53,7 @@ Forward-compat policy for older clients vs newer peers/APIs: [COMPATIBILITY.md](
 | **`RelayWireRecord`** (HTTP relay) | **Reject** unknown top-level keys. Relay is format-blind — only routing + `blob_b64`. |
 | **`ChatPayload` (binary)** | An unknown `content_type`, a higher `payload_version` or a higher `sub_version` of a known type after decrypt: **kept** as "update to view", its bytes stored as received (R018, [§ ChatPayload rules](#binary-layout-payload_version--1)); **reject** malformed tails of known types in v1 (and a lower, retired `sub_version`). |
 | **`ChatHistoryRequest` / `ChatHistoryResponse`** | **Reject** unknown top-level keys (server/client negotiated API). |
-| **Signature input** | Only documented canonical fields participate in signed bytes — unknown envelope keys are **not** signed; what a later version adds that an older reader may ignore goes in the signed extension area (`ext_b64`, [SIGNED_EXTENSIONS](SIGNED_EXTENSIONS.md)). **Normative byte layout:** [MESSAGE_ENCRYPTION § Canonical relay-envelope signing bytes](MESSAGE_ENCRYPTION.md#canonical-relay-envelope-signing-bytes-e014). |
+| **Signature input** | Only documented canonical fields participate in signed bytes — unknown envelope keys are **not** signed; what a later version adds that an older reader may ignore goes in the signed extension area (`ext_b64`, [SIGNED_EXTENSIONS](SIGNED_EXTENSIONS.md)). **Normative byte layout:** [MESSAGE_ENCRYPTION § Canonical relay-envelope signing bytes](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md#canonical-relay-envelope-signing-bytes-e014). |
 
 ---
 
@@ -142,7 +142,7 @@ Implement via **`EnvelopeSigner`** in `lib/delivery`. **Do not** sign JSON `dump
 
 | Topic | Rule |
 |-------|------|
-| Sign bytes | `"pp-browser:relay-envelope"` NUL ‖ `u8 4` ‖ fields ‖ ext area — full layout in [MESSAGE_ENCRYPTION § Canonical relay-envelope signing bytes](MESSAGE_ENCRYPTION.md#canonical-relay-envelope-signing-bytes-e014). One version: `envelope_version` outside, the byte after the domain inside (no separate sign version) |
+| Sign bytes | `"pp-browser:relay-envelope"` NUL ‖ `u8 4` ‖ fields ‖ ext area — full layout in [MESSAGE_ENCRYPTION § Canonical relay-envelope signing bytes](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md#canonical-relay-envelope-signing-bytes-e014). One version: `envelope_version` outside, the byte after the domain inside (no separate sign version) |
 | Signed fields | `envelope_version`, `route` (kind / channel as enums), `timestamp`, `message_id`, `sender_contact_id`, `sender_device`, every copy (`recipient_device`, `session_epoch`, `sender_seq`, `key_init_b64`, its payload hash; a group copy's group is inside its payload), the extension area (`ext_b64`, decoded) |
 | Direct channel enum | `0` = `e2e`, `1` = `e2e_public` (D090) |
 | Copy hash | BLAKE2b-256 over exactly what that device decrypts: `0x02` ‖ LenBytes(payload) — no `0x01` public path |
@@ -233,7 +233,7 @@ Unified body for disk and E2E AEAD plaintext (D026, E010). Stored canonically in
 
 **Rules:** after a successful decrypt, an unknown `content_type`, a `payload_version` above `1` or a `sub_version` above the type's (the contact card's `3`, every other `1`) is a newer app's message (R018 / [COMPATIBILITY.md](COMPATIBILITY.md)): decoded as `ChatContentType::Unsupported` (nothing after a newer `payload_version` byte is read), stored with its ChatPayload bytes **as received** (so the row reads as the real message once this app is updated), shown as "Update the app to view this message.", and its `sender_seq` consumed like any stored message; the sender is marked as using a newer app (`ReceiveFailure::NeedsUpdate`). Reject malformed tails for known types, and a lower `sub_version` (retired). Max serialized size: **`kMaxE2ePlaintextBytes`** (128 KiB) after decrypt (D029). Bump **`payload_version`** for breaking layout changes.
 
-`content_type` **`0xFF`** is never sent: it is the local row of a newer app's message nothing readable was kept of (a newer blob byte or group copy, [MESSAGE_ENCRYPTION](MESSAGE_ENCRYPTION.md)) — `payload_version` 1, `0xFF`, an empty text. A peer's `0xFF` is an unknown type like any other.
+`content_type` **`0xFF`** is never sent: it is the local row of a newer app's message nothing readable was kept of (a newer blob byte or group copy, [MESSAGE_ENCRYPTION](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md)) — `payload_version` 1, `0xFF`, an empty text. A peer's `0xFF` is an unknown type like any other.
 
 ### Type tails (inline, v1)
 
@@ -333,7 +333,7 @@ Rich types: further sub-layouts in [DESIGN § ChatPayload](../../projects/chat-s
 
 ### Frozen vectors (BLAKE2b-256 of `0x01` ‖ bytes)
 
-Regenerate: [`chatpayload_codec.py`](../../projects/e2e-message-crypto/tools/chatpayload_codec.py), [`gen_sign_vectors.py`](../../projects/e2e-message-crypto/tools/gen_sign_vectors.py).
+Regenerate: [`chatpayload_codec.py`](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/tools/chatpayload_codec.py), [`gen_sign_vectors.py`](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/tools/gen_sign_vectors.py).
 
 #### Vector A — ASCII text, plain default (E014 / AEAD fixtures)
 
@@ -552,7 +552,7 @@ The receiver (`ReceiveBroadcastJoinTicket`, `ReceiveBroadcastJoinTicketJson`; `V
 | `ChatPayload` | `payload_version` | Body binary layout or required tail fields change (D087) |
 | `PeerAnnounceTip`, `BroadcastJoinTicket` | `schema_version` (outside and inside, [SIGNED_EXTENSIONS](SIGNED_EXTENSIONS.md)) | Signed bytes change; a new field goes into the extension area instead |
 | Binary wire profile | (per-format version byte) | LenUtf8 rules unchanged; bump format version on layout break |
-| E2E AAD | `aad_version` | [e2e-message-crypto DESIGN](../../projects/e2e-message-crypto/DESIGN.md) |
+| E2E AAD | `aad_version` | [e2e-message-crypto DESIGN](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DESIGN.md) |
 | libp2p history | protocol id `/pp/rpc/history/1.0.0` | Request/response breaking change → new protocol id |
 | App release | `PP_RELEASE_VERSION` | Packaging + About + User-Agent; compared to `min_client_version` |
 | Client-compat | `schema_version` on `GET /v1/client-compat` | Product floor / soft update nudge ([SERVICE_ENDPOINTS](SERVICE_ENDPOINTS.md#client-compatibility-discovery)) |

@@ -22,7 +22,7 @@ Do **not** edit phase status into `AGENTS.md` or keep a second editable normativ
 1. Open the project folder for the feature you are working on.
 2. Read **DESIGN.md** (complete spec) and **CURRENT_STATE.md** (today) before coding.
 3. Record rollout choices in the relevant project **DECISIONS.md** (and promote to [`docs/contracts/`](../docs/contracts/) when behavior ships).
-4. Pick tasks from **PHASES.md** (ordering only); for batch pre-release delivery, follow **PHASES § Agent batch delivery** in [chat-storage](chat-storage-and-memory/PHASES.md#agent-batch-delivery-order) and [e2e](e2e-message-crypto/PHASES.md#agent-batch-delivery-order).
+4. Pick tasks from **PHASES.md** (ordering only); for batch pre-release delivery, follow **PHASES § Agent batch delivery** in [chat-storage](chat-storage-and-memory/PHASES.md#agent-batch-delivery-order) and [e2e](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/PHASES.md#agent-batch-delivery-order).
 5. Mark items done in the same PR that implements them; update **CURRENT_STATE.md** in that PR.
 6. Log non-obvious choices in **DECISIONS.md** (date + rationale).
 7. When a phase ships, optionally refresh the one-line summary in this index — do not require updating `AGENTS.md`.
@@ -52,7 +52,6 @@ One-line intent only. **Phase detail → each folder’s CURRENT_STATE.md.**
 | [multi-relay](multi-relay/) | Users on several relays: inboxes by Account ID, the relay list in the account card, cross-relay delivery |
 | [node-relay](https://github.com/people-post/pp-node/tree/main/projects/node-relay) (in pp-node) | Relays anyone runs on a pp-node: the message relay (mailbox first), the first add-on of `pp-node-plus`, the build of pp-node with every add-on service; the relay protocol over Amp as well as HTTPS; the default pp-node unchanged |
 | [platform-safety-limits](platform-safety-limits/) | Non-chat limits (LLM HTTP, profile JSON, MCP, parsers) |
-| [e2e-message-crypto](e2e-message-crypto/) | Message AEAD / key UX residuals (contracts promoted) |
 | [push-notifications](push-notifications/) | FCM wake + local alerts |
 | [i18n](i18n/) | EN + zh-Hans UI language |
 | [pricing](pricing/) | Initiation floor + media quote gates |
@@ -85,6 +84,7 @@ A project that moves takes all its files; nothing stays here but its row ([RD007
 | Project | Now in |
 |---------|--------|
 | hard-lab | Moved to pp-node, replaced by its [node-lab](https://github.com/people-post/pp-node/tree/main/projects/node-lab) |
+| e2e-message-crypto | Moved to pp-cpp-comms: [projects/e2e-message-crypto](https://github.com/people-post/pp-cpp-comms/tree/main/projects/e2e-message-crypto), with MESSAGE_ENCRYPTION |
 
 ## Programs in pp-specs
 

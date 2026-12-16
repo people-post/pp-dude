@@ -841,7 +841,7 @@ Inner plaintext is a versioned **`TranscriptBodyCodec` v1** envelope (chat paylo
 ## D072 — `envelope_version` + shared history wire types
 
 **Date:** 2026-06-29  
-**Decision:** Every **`RelayEnvelope`** includes **`envelope_version: 1`** in v2a-p2p+; value is included in **Ed25519 canonical signing bytes**. Canonical **byte layout**, body hash, and `EnvelopeSigner` API: [e2e-message-crypto E014](../e2e-message-crypto/DECISIONS.md#e014--canonical-ed25519-relay-envelope-signing-bytes) / [DESIGN § Ed25519 signing](../e2e-message-crypto/DESIGN.md#ed25519-canonical-signing-bytes). Bump independently of `ChatPayload.payload_version` (D087) and SQLite `user_version`. **`ChatHistoryRequest` / `ChatHistoryResponse`** are **one C++ struct pair** shared by relay `GET /v1/chat-targets/messages` (D027) and libp2p `/pp-browser/rpc/1.0.0` (D060). Normative wire: [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md).  
+**Decision:** Every **`RelayEnvelope`** includes **`envelope_version: 1`** in v2a-p2p+; value is included in **Ed25519 canonical signing bytes**. Canonical **byte layout**, body hash, and `EnvelopeSigner` API: [e2e-message-crypto E014](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e014--canonical-ed25519-relay-envelope-signing-bytes) / [DESIGN § Ed25519 signing](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DESIGN.md#ed25519-canonical-signing-bytes). Bump independently of `ChatPayload.payload_version` (D087) and SQLite `user_version`. **`ChatHistoryRequest` / `ChatHistoryResponse`** are **one C++ struct pair** shared by relay `GET /v1/chat-targets/messages` (D027) and libp2p `/pp-browser/rpc/1.0.0` (D060). Normative wire: [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md).  
 **Rationale:** Outer wire evolution without dual-parser; prevent relay/libp2p request shape drift.  
 **Alternatives:** Implicit optional fields only (rejected); separate HTTP vs libp2p structs (rejected).
 
@@ -915,7 +915,7 @@ Inner plaintext is a versioned **`TranscriptBodyCodec` v1** envelope (chat paylo
 3. **Wire `sender_contact_id`** (envelope + AAD + signing bytes) carries the sender's **communicating identity `value`** (e.g. `relay:abc123`, libp2p peer id string — see D082) — **not** local `Contact.id`, **not** `local:self`. **`local:self`** remains a **local transcript sentinel** only (`ThreadMessage.sender_contact_id` on outbound rows).
 4. **Outbound identity** for a thread is implied by transport + thread binding — user does **not** pick among their identities per send within the same thread. Relay threads use the profile's primary **`relay_user`** identity; future libp2p-direct threads use the bound **`peer_id`**.
 5. **`threads.participant_contact_ids`** stores the local **Contact.id** (UI grouping, contact card). **`chat_targets`** and catalog denorm store **`peer_identity_kind`** + **`peer_identity_value`**. **`[later]`** optional local merge: relate multiple identities to one Contact without merging threads.
-6. **PSK + seq/epoch** on **`chat_targets`** PK `(peer_identity_kind, peer_identity_value, channel)` — see [e2e-message-crypto E008/D084](../e2e-message-crypto/DECISIONS.md#e008--psk-store-v1-in-profiledb-chat_targets-at-rest-encryption-deferred). **HKDF `info`** uses `channel` + `epoch` only (E015) — not identity strings; pair scoping is the per-target `master_psk`.
+6. **PSK + seq/epoch** on **`chat_targets`** PK `(peer_identity_kind, peer_identity_value, channel)` — see [e2e-message-crypto E008/D084](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e008--psk-store-v1-in-profiledb-chat_targets-at-rest-via-profile-dek). **HKDF `info`** uses `channel` + `epoch` only (E015) — not identity strings; pair scoping is the per-target `master_psk`.
 
 **Rationale:** Separates address-book identity from routable messaging endpoints; fixes AAD self-check ambiguity; matches existing `ContactId` vector model; supports identity rotation as new thread + epoch without conflating local contacts.  
 **Alternatives:** Wire-stable id per Contact (rejected — conflates local book with routing); rename wire field to `sender_identity` in v1 (deferred — keep JSON key `sender_contact_id`, document semantics).
@@ -945,7 +945,7 @@ Inner plaintext is a versioned **`TranscriptBodyCodec` v1** envelope (chat paylo
 
 **Date:** 2026-07-02  
 **Updated:** 2026-07-02 — lookup via **`IPeerSigningKeyResolver`** (E024); relay is v1 backend.  
-**Cross-project:** [e2e-message-crypto E016](../e2e-message-crypto/DECISIONS.md#e016--peer-signing-keys-relay-directory-source-local-cache-oob-fingerprint-at-add), [E024](../e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007).  
+**Cross-project:** [e2e-message-crypto E016](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e016--peer-signing-keys-relay-directory-source-local-cache-oob-fingerprint-at-add), [E024](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007).  
 **Decision:** Receive pipeline **step 2** (D022) resolves **`signing_public_key_b64`** for **`envelope.sender_contact_id`** (+ inferred **`peer_identity_kind`**, v1: `relay_user`) via **`IPeerSigningKeyResolver`** → **`PeerSigningKeyStore`**. v1 backend: **`RelayDirectoryResolver`** — directory hits + lazy **`GET /v1/users/{relay_user_id}`**, persist with provenance, then **`EnvelopeSigner::Verify`**. **Fail closed** if key is missing or verify fails — do not decrypt (E2E) or parse untrusted body. Keys are populated at **add-contact** from directory hits (`signing_public_key_b64` field) and optional manual paste; OOB fingerprint display at add (E016). **PSK** and signing keys are independent. **Do not** encode signing material in `sender_relay_id` or `sender_contact_id`.  
 **Rationale:** Wire `sender_contact_id` is a communicating identity (D079), not an Ed25519 key; c2 production ingest requires an explicit identity→key binding. Directory is the relay-side registry; lazy fetch on cache miss supports D080 first inbound auto-create without per-message directory calls.  
 **Alternatives:** Directory fetch on every message (rejected — latency, offline); TOFU first message (rejected — weak trust); key embedded in relay id (rejected — E016).
@@ -955,7 +955,7 @@ Inner plaintext is a versioned **`TranscriptBodyCodec` v1** envelope (chat paylo
 ## D082 — Relay-user communicating identity string format
 
 **Date:** 2026-07-02  
-**Cross-project:** [e2e-message-crypto E017](../e2e-message-crypto/DECISIONS.md#e017--relay-user-identity-value-format).  
+**Cross-project:** [e2e-message-crypto E017](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e017--relay-user-identity-value-format).  
 **Decision:** For **`peer_identity_kind = relay_user`**, the communicating identity **value** is:
 
 ```
@@ -990,7 +990,7 @@ where `<opaque_id>` is **relay-assigned** at registration, **URL-safe** (`[A-Za-
 ## D083 — Retired PSK ledger on `rotate_psk` (E018)
 
 **Date:** 2026-07-02  
-**Cross-project:** [e2e-message-crypto E018](../e2e-message-crypto/DECISIONS.md#e018--retired-psk-ledger-for-historical-decrypt-after-rotate_psk), [E008/D084](../e2e-message-crypto/DECISIONS.md#e008--psk-store-v1-in-profiledb-chat_targets-at-rest-encryption-deferred).  
+**Cross-project:** [e2e-message-crypto E018](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e018--retired-psk-ledger-for-historical-decrypt-after-rotate_psk), [E008/D084](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e008--psk-store-v1-in-profiledb-chat_targets-at-rest-via-profile-dek).  
 **Decision:** Epoch bump coordinator **`rotate_psk`** path must append the previous `(session_epoch, master_psk_b64)` to **`chat_targets.retired_psks_json`** before replacing the active PSK and incrementing epoch (E018/D084). **Epoch-only** bump ([D014](#d014--peer-reset-requires-session_epoch-bump), same `master_psk`) does **not** append a retired entry. All PSK + seq updates in one **`profile.db` transaction**.
 
 **Decrypt:** feature layer resolves `master_psk` by **`envelope.session_epoch`** (E019/D085) via `IPskSessionStore::ResolveMasterPskForEpoch` — active PSK or retired ledger — then HKDF (E015). Never use lagging `chat_targets.session_epoch` for inbound decrypt. Messages already in `thread.db` as plaintext (`chat_payload`, D048/D069) remain readable without decrypt.
@@ -1007,7 +1007,7 @@ where `<opaque_id>` is **relay-assigned** at registration, **URL-safe** (`[A-Za-
 ## D084 — PSK columns on `chat_targets` in `profile.db` (E008)
 
 **Date:** 2026-07-02  
-**Cross-project:** [e2e-message-crypto E008](../e2e-message-crypto/DECISIONS.md#e008--psk-store-v1-in-profiledb-chat_targets-at-rest-encryption-deferred).  
+**Cross-project:** [e2e-message-crypto E008](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e008--psk-store-v1-in-profiledb-chat_targets-at-rest-via-profile-dek).  
 **Decision:** E2E PSK material is stored on **`profile.db` → `chat_targets`**, not in `profiles/{id}/crypto/sessions.json` or per-thread `thread.db`. Columns ( **`e2e` and `e2e_public` channels**):
 
 | Column | Type | Notes |
@@ -1027,7 +1027,7 @@ where `<opaque_id>` is **relay-assigned** at registration, **URL-safe** (`[A-Za-
 ## D085 — Passive epoch advance (peer bumps first)
 
 **Date:** 2026-07-02  
-**Cross-project:** [e2e-message-crypto E019](../e2e-message-crypto/DECISIONS.md#e019--decrypt-and-hkdf-use-envelope-session_epoch).  
+**Cross-project:** [e2e-message-crypto E019](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e019--decrypt-and-hkdf-use-envelopesession_epoch).  
 **Decision:** When the **peer** bumps `session_epoch` first (device reset, **Start new secure chat**, or epoch-only restart), the **innocent** device adopts the new epoch on **first successful E2E ingest** — not via a separate background job. This mirrors the local epoch bump coordinator's durable effects on `chat_targets`, but is **ingest-triggered**.
 
 ### Decrypt / HKDF (inbound)
@@ -1080,7 +1080,7 @@ If a **`rotate_psk`** epoch-`N` message arrives before local bundle install → 
 ## D086 — Rich OOB PSK bundle with bounded retired epochs (O006)
 
 **Date:** 2026-07-02  
-**Cross-project:** [e2e-message-crypto E020](../e2e-message-crypto/DECISIONS.md#e020--rich-oob-psk-bundle-v1).  
+**Cross-project:** [e2e-message-crypto E020](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e020--rich-oob-psk-bundle-v1).  
 **Decision:** Resolve **O006** (multi-hop `rotate_psk` before innocent peer ingests) with **rich OOB**: rotation export includes the **active** `(epoch, master_psk)` plus up to **`kMaxRetiredPskEpochs` (8)** retired `(epoch, master_psk)` pairs — the **most recent tail** immediately before `active_epoch`. Innocent peer **installs the bundle** (paste / QR) **before** epoch-`N` traffic can decrypt.
 
 ### OOB bundle install (innocent peer — `rotate_psk`)
@@ -1172,7 +1172,7 @@ If peer's last known epoch is older than the tail window, **disclose** that rela
 
 **Date:** 2026-07-02  
 **Updated:** 2026-08-15 — public rotation: account-scope no auto-`rotate_psk`; device-lock / D2D auto-rekey (**D101** / **E027**).  
-**Cross-project:** [e2e-message-crypto E021](../e2e-message-crypto/DECISIONS.md#e021--three-chat-tiers-both-direct-tiers-e2e-d089), [E022](../e2e-message-crypto/DECISIONS.md#e022--group-e2e-pairwise-sender-keys), [E023](../e2e-message-crypto/DECISIONS.md#e023--no-public_relay-wire-value-d090).  
+**Cross-project:** [e2e-message-crypto E021](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e021--three-chat-tiers-both-direct-tiers-e2e-d089), [E022](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e022--group-e2e-pairwise-sender-keys), [E023](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e023--no-public_relay-wire-value-d090).  
 **Amends:** D004, D013, D018, D045, D046, D062, D080, D076, D063; **no `public_relay`** (D090).  
 **Decision:** Product P2P chat has **three tiers**. **All three** use symmetric E2E body encryption on the wire (relay sees ciphertext). They differ by **priority** and **policy defaults**, not by whether bodies are encrypted.
 
@@ -1226,7 +1226,7 @@ If peer's last known epoch is older than the tail window, **disclose** that rela
 ## D091 — Blockchain contact id (CAIP-10, E024)
 
 **Date:** 2026-07-02  
-**Cross-project:** [e2e E024](../e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007).  
+**Cross-project:** [e2e E024](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007).  
 **Decision:** When **`ContactIdKind::Blockchain`** (D079, `ContactTypes.h`), the **`value`** string MUST be a [CAIP-10](https://github.com/ChainAgnostic/CAIPs/blob/master/CAIPs/caip-10.md) account id:
 
 ```
@@ -1261,7 +1261,7 @@ Non-EVM chains: add new **`ContactIdKind`** or a namespaced prefix in a future d
 
 **Date:** 2026-07-06  
 **Status:** **Amended by [D100](#d100--release-scope-b-pq-account-id)** for identity / PQ / Account ID wire. Chat v2a–v6 + private E2E polish from Bucket B still apply.  
-**Decision (historical):** First customer release = **v1 + post-v1 polish** (PHASES scope bucket **B**): chat **v2a–v6** + [e2e c1–c3](../e2e-message-crypto/PHASES.md) (private `e2e` tier) **plus** post-v4, post-v6b/c/d. Originally excluded: `e2e_public` auto-key (c3+), group E2E, PQ (c4).  
+**Decision (historical):** First customer release = **v1 + post-v1 polish** (PHASES scope bucket **B**): chat **v2a–v6** + [e2e c1–c3](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/PHASES.md) (private `e2e` tier) **plus** post-v4, post-v6b/c/d. Originally excluded: `e2e_public` auto-key (c3+), group E2E, PQ (c4).  
 **Rationale:** Ship core E2E + sync with additive polish phases without opening public tier or group wire work.  
 **Alternatives:** Bucket A (minimal private only); C/D (public tier or PQ — deferred).  
 **Amended by:** [D099](#d099--account-id-amends-d096-multi-device), **[D100](#d100--release-scope-b-pq-account-id)**.
@@ -1289,7 +1289,7 @@ Non-EVM chains: add new **`ContactIdKind`** or a namespaced prefix in a future d
 ## D095 — Group pairwise wire shape (O008)
 
 **Date:** 2026-07-06  
-**Cross-project:** [e2e E022](../e2e-message-crypto/DECISIONS.md#e022--group-e2e-pairwise-sender-keys).  
+**Cross-project:** [e2e E022](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e022--group-e2e-pairwise-sender-keys).  
 **Decision:** Group outbound wire uses **N ciphertexts per message** — the sender includes **one AEAD ciphertext per member**, each encrypted with that member's pairwise secret (reuse 1:1 `ChatTargetKey` crypto). **Not** a sender-keys tree; **not** relay-side encrypted fan-out in v1 slice. Normative detail when group ships: extend `RelayEnvelope` / group send path with a member→ciphertext map (exact JSON field names TBD at implementation).  
 **Rationale:** Matches E022 pairwise sender-keys policy; simplest fan-out on existing pair machinery.  
 **Alternatives:** Sender-keys tree (deferred); relay encrypted fan-out (deferred).
@@ -1302,7 +1302,7 @@ Non-EVM chains: add new **`ContactIdKind`** or a namespaced prefix in a future d
 **Updated:** 2026-07-09 — clarify chain vs peer vs relay roles.  
 **Updated:** 2026-08-11 — **amended by [D099](#d099--account-id-amends-d096-multi-device)** for multi-device account root (pre-release). Until m1–m2 land, **code still matches the single-device table below**.  
 **Amends UX of:** D082 (relay-user string remains wire format).  
-**Cross-project:** [D091](#d091--blockchain-contact-id-caip-10-e024), [e2e E024](../e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007), [multi-device-account](../multi-device-account/).  
+**Cross-project:** [D091](#d091--blockchain-contact-id-caip-10-e024), [e2e E024](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007), [multi-device-account](../multi-device-account/).  
 **Decision:**
 
 Identity strings serve different verbs — do not treat them as interchangeable “user ids”:
@@ -1370,7 +1370,7 @@ Identity strings serve different verbs — do not treat them as interchangeable 
 **Amends:** [D096](#d096--identity-roles-peer-id-who-caip-10-find-relay-route) (person/endpoint/route split; ends “one keypair” for multi-device).  
 **Does not amend:** D082 string rules for `relay:` **as a route id**; D091 (CAIP-10 find-only).  
 **Canonical spec:** [multi-device-account](../multi-device-account/) ([DESIGN](../multi-device-account/DESIGN.md), [M001–M019](../multi-device-account/DECISIONS.md)).  
-**Cross-project:** [e2e E025](../e2e-message-crypto/DECISIONS.md#e025--account-envelope-signing--private-psk-not-auto-synced), [at-rest A010](../_archive/at-rest-crypto/DECISIONS.md#a010--shared-dek-per-device-vault-wrap-multi-device).
+**Cross-project:** [e2e E025](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e025--account-envelope-signing-private-psk-not-auto-synced), [at-rest A010](../_archive/at-rest-crypto/DECISIONS.md#a010--shared-dek-per-device-vault-wrap-multi-device).
 
 **Decision:**
 
@@ -1398,7 +1398,7 @@ Identity strings serve different verbs — do not treat them as interchangeable 
 **Date:** 2026-08-13  
 **Updated:** 2026-08-13 — link-device paste (**M012** m4b) landed; remaining multi-device follow-ups live in that project (**M016–M019**).  
 **Amends:** [D092](#d092--release-scope-bucket-b).  
-**Cross-project:** [multi-device-account M007–M019](../multi-device-account/DECISIONS.md); [e2e-message-crypto](../e2e-message-crypto/) aggressive PQ path.  
+**Cross-project:** [multi-device-account M007–M019](../multi-device-account/DECISIONS.md); [e2e-message-crypto](https://github.com/people-post/pp-cpp-comms/tree/main/projects/e2e-message-crypto) aggressive PQ path.  
 **Decision:** Pre-release messaging/identity scope is **Bucket B plus**:
 
 | Include (with B) | Still deferred (release gates / later) |
@@ -1420,7 +1420,7 @@ Chat v2a–v6 + private E2E polish from Bucket B remain in scope. Multi-device *
 **Date:** 2026-08-15  
 **Status:** Accepted.  
 **Amends:** [D089](#d089--three-chat-tiers-both-direct-tiers-e2e-e021) rotation row; [D084](#d084--psk-columns-on-chat_targets-in-profiledb-e008) columns; two PSKs at the same epoch are a hard crypto failure — not [D046](#d046--relaxed-ingest-tier-default-for-public-direct-strict-only-in-v1-private) LWW.  
-**Cross-project:** [E027](../e2e-message-crypto/DECISIONS.md#e027--public-11-device-lock-rekey-auto-rotate_psk-only-when-both-sides-are-device-bound), [M020](../multi-device-account/DECISIONS.md#m020--device-scoped-public-psks-stay-off-the-link-bundle), [D085](#d085--passive-epoch-advance-peer-bumps-first).
+**Cross-project:** [E027](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e027--public-11-device-lock-rekey-auto-rotate_psk-only-when-both-sides-are-device-bound), [M020](../multi-device-account/DECISIONS.md#m020--device-scoped-public-psks-stay-off-the-link-bundle), [D085](#d085--passive-epoch-advance-peer-bumps-first).
 
 **Decision:**
 
@@ -1446,9 +1446,9 @@ Chat v2a–v6 + private E2E polish from Bucket B remain in scope. Multi-device *
 
 ## Open decisions (not yet resolved)
 
-None for this project’s local-storage checklist (resolved 2026-07-06). Identity / PQ / Account ID ADRs live in [multi-device-account/DECISIONS.md](../multi-device-account/DECISIONS.md) and [e2e-message-crypto/DECISIONS.md](../e2e-message-crypto/DECISIONS.md).
+None for this project’s local-storage checklist (resolved 2026-07-06). Identity / PQ / Account ID ADRs live in [multi-device-account/DECISIONS.md](../multi-device-account/DECISIONS.md) and [e2e-message-crypto/DECISIONS.md](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md).
 
-**Resolved:** **O007** → [e2e E024](../e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007); **O008** → D095; release scope → **D100**.
+**Resolved:** **O007** → [e2e E024](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007); **O008** → D095; release scope → **D100**.
 
 ## D103 — "Delete for me" wipes content and keeps an id-only tombstone
 

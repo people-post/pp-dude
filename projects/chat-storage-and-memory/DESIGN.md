@@ -170,7 +170,7 @@ A **Contact** represents a person or entity (human or non-human later). **`Conta
 
 **Wire field note:** JSON key **`sender_contact_id`** is historical naming — it carries the sender's **communicating identity value** (e.g. `relay:abc123`), not local `Contact.id`. Format: [D082](DECISIONS.md#d082--relay-user-communicating-identity-string-format).
 
-**Signing keys (E016, D081, E024):** Ed25519 envelope verify uses **`IPeerSigningKeyResolver`** → **`PeerSigningKeyStore`** keyed by **`(peer_identity_kind, peer_identity_value)`** — not `Contact.id`, not on wire. v1 backend: relay directory (`signing_public_key_b64` on hits + lazy fetch). **`[later]`:** on-chain attestation (CAIP-10 linked — D091) chain-preferred. See [e2e DESIGN § Peer signing keys](../e2e-message-crypto/DESIGN.md#peer-signing-keys-e016) and [E024](../e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007).
+**Signing keys (E016, D081, E024):** Ed25519 envelope verify uses **`IPeerSigningKeyResolver`** → **`PeerSigningKeyStore`** keyed by **`(peer_identity_kind, peer_identity_value)`** — not `Contact.id`, not on wire. v1 backend: relay directory (`signing_public_key_b64` on hits + lazy fetch). **`[later]`:** on-chain attestation (CAIP-10 linked — D091) chain-preferred. See [e2e DESIGN § Peer signing keys](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DESIGN.md#peer-signing-keys-e016) and [E024](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007).
 
 ## Data model (target)
 
@@ -590,7 +590,7 @@ Disk layout and wire format evolve on **separate version axes** — see [docs/co
 | **Legacy JSON / pre-v1 SQLite** | — | **No upgrade path** — one-time wipe when adopting v2a (D016) |
 | **`RelayEnvelope`** | `envelope_version` | New version + signing spec; reject unknown versions on ingest |
 | **`ChatPayload`** | `payload_version` | Parser branches; unknown `content_type` rejected on relay ingest |
-| **E2E AAD** | `aad_version` | [e2e-message-crypto](../e2e-message-crypto/DESIGN.md) |
+| **E2E AAD** | `aad_version` | [e2e-message-crypto](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DESIGN.md) |
 
 **Shippable `user_version=1`** is the first layout that **must** survive app upgrades without data loss. Implement **`SqliteThreadStore::Migrate(from, to)`** (or equivalent) before public release.
 
@@ -764,7 +764,7 @@ local_thread_id = chat_targets[key].local_thread_id;
 ```
 
 - **`sender_contact_id`** required on the wire (D021). Value is the sender's **communicating identity** (D079) — not local `Contact.id`. Do not infer sender from local thread metadata alone.
-- **Signature** covers **canonical binary sign bytes** (E014): `envelope_version`, `message_id`, `sender_contact_id`, `route`, `timestamp`, `body_hash` (BLAKE2b-256), `sender_seq`, `session_epoch` — **not** `thread_id` or `sender_relay_id`. Full layout: [e2e-message-crypto DESIGN § Ed25519 signing](../e2e-message-crypto/DESIGN.md#ed25519-canonical-signing-bytes). Reject `public_relay` (D090).
+- **Signature** covers **canonical binary sign bytes** (E014): `envelope_version`, `message_id`, `sender_contact_id`, `route`, `timestamp`, `body_hash` (BLAKE2b-256), `sender_seq`, `session_epoch` — **not** `thread_id` or `sender_relay_id`. Full layout: [e2e-message-crypto DESIGN § Ed25519 signing](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DESIGN.md#ed25519-canonical-signing-bytes). Reject `public_relay` (D090).
 
 ### Send pipeline
 
@@ -982,7 +982,7 @@ MCP bridge: expose equivalent `relay_fetch_chat_target_messages` tool with same 
 
 ### Reorder buffer (D020) — E2E only
 
-Implemented via **`ReplayWindow`** helper in `base/crypto` ([e2e-message-crypto](../e2e-message-crypto/DESIGN.md)); **D013 classifier in the feature layer is authoritative** — `ReplayWindow` holds out-of-order slots only; it does not persist or override compromise policy.
+Implemented via **`ReplayWindow`** helper in `base/crypto` ([e2e-message-crypto](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DESIGN.md)); **D013 classifier in the feature layer is authoritative** — `ReplayWindow` holds out-of-order slots only; it does not persist or override compromise policy.
 
 During gap repair or multi-path delivery (direct + relay), E2E messages may arrive out of order:
 
@@ -1246,7 +1246,7 @@ When the **peer** bumps `session_epoch` first, the innocent device must not rema
 
 **`rotate_psk` before OOB:** AEAD decrypt fails at step 7 → hard reject; user must import **PSK bundle** (E020) or raw key for initial setup (E011).
 
-**Rich OOB bundle (D086/E020):** see [e2e-message-crypto DESIGN § Rich OOB PSK bundle](../e2e-message-crypto/DESIGN.md#rich-oob-psk-bundle-e020d086). Import sets `session_epoch` immediately; passive adopt (epoch jump) applies only for **epoch-only** peer bumps without bundle.
+**Rich OOB bundle (D086/E020):** see [e2e-message-crypto DESIGN § Rich OOB PSK bundle](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DESIGN.md#rich-oob-psk-bundle-e020d086). Import sets `session_epoch` immediately; passive adopt (epoch jump) applies only for **epoch-only** peer bumps without bundle.
 
 **No `sessions.json` sidecar** — all durable epoch/seq/PSK state lives in **`profile.db` → `chat_targets`** (D084).
 

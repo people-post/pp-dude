@@ -61,7 +61,7 @@ Already coded; keep documented here for cross-reference:
 
 ## PSK / identity at rest
 
-Not in this project's implementation track — see [e2e-message-crypto E008](../e2e-message-crypto/DECISIONS.md) (PSK JSON) and future keychain work. Do apply `kMaxProfileJsonFileBytes` to `identity.json` reads.
+Not in this project's implementation track — see [e2e-message-crypto E008](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md) (PSK JSON) and future keychain work. Do apply `kMaxProfileJsonFileBytes` to `identity.json` reads.
 
 ## Non-goals
 

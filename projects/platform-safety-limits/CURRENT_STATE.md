@@ -71,4 +71,4 @@ P4 complete: serialized MCP tool results fail closed at 1 MiB before they enter 
 
 - Chat message / envelope limits → [chat-storage D029](../chat-storage-and-memory/DECISIONS.md)
 - E2E plaintext cap → chat D029 `kMaxE2ePlaintextBytes` + e2e crypto
-- PSK storage hardening → [e2e-message-crypto](../e2e-message-crypto/)
+- PSK storage hardening → [e2e-message-crypto](https://github.com/people-post/pp-cpp-comms/tree/main/projects/e2e-message-crypto)

@@ -5,7 +5,7 @@ Stable **`LinkErr`** values (pp-cpp-amp `link/Types.h`; `PeerLinkManager::Err` u
 `message` is developer detail only — not normative.
 
 **Escalation rules** (hierarchical wrap, adapter vs owner, Phase 2+ tasks):
-[CODED_FAILURE.md](CODED_FAILURE.md).
+[CODED_FAILURE.md](https://github.com/people-post/pp-cpp-common/blob/main/docs/CODED_FAILURE.md).
 
 **Mesh:** the mesh's own `DialErr` (pp-cpp-mesh `mesh/host/MeshDialTypes.h`) has the same codes — same names, same
 numeric values, mapped by name (`ToMeshLinkErr`, `mesh/host/AmpLinkErr.h`), not by casting the number; pp-cpp-mesh
@@ -39,4 +39,4 @@ In pp-browser, `VersionMismatch` reaches the user as the chat send notice `chat.
 (`DirectSendErr::VersionMismatch` → `SendFailure::VersionMismatch`, when the relay cannot carry the message), and
 a call's reach as `LiveTransportErr::Unreachable` with `err=version_mismatch` on its diag line.
 
-Parent layers should inspect **`LinkFailure::GetCode()`** (or the mesh's **`DialFailure::GetCode()`**) only — not child-layer codes. When crossing an **owning** L4 boundary, wrap via `WrapLinkFailure` per [CODED_FAILURE.md](CODED_FAILURE.md).
+Parent layers should inspect **`LinkFailure::GetCode()`** (or the mesh's **`DialFailure::GetCode()`**) only — not child-layer codes. When crossing an **owning** L4 boundary, wrap via `WrapLinkFailure` per [CODED_FAILURE.md](https://github.com/people-post/pp-cpp-common/blob/main/docs/CODED_FAILURE.md).

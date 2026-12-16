@@ -1,6 +1,6 @@
 # Group chat — decisions log
 
-Cross-project refs: [D076/D089/D095](../chat-storage-and-memory/DECISIONS.md), [E022](../e2e-message-crypto/DECISIONS.md).
+Cross-project refs: [D076/D089/D095](../chat-storage-and-memory/DECISIONS.md), [E022](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md).
 
 The engine's decisions (membership, the wire, the roster and its checks, the limits) live in pp-cpp-comms
 [docs/projects/group-chat](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DECISIONS.md).

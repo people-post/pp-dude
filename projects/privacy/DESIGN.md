@@ -2,7 +2,7 @@
 
 ## Goal
 
-A user can tell, and bound, what others learn about them from using pp-browser. Content is already end-to-end encrypted ([MESSAGE_ENCRYPTION](../../docs/contracts/MESSAGE_ENCRYPTION.md)) and at rest behind the PIN vault ([AT_REST_ENCRYPTION](../../docs/contracts/AT_REST_ENCRYPTION.md)); this project covers what is left: **addresses, metadata, presence, discoverability, and what we write down about users**.
+A user can tell, and bound, what others learn about them from using pp-browser. Content is already end-to-end encrypted ([MESSAGE_ENCRYPTION](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md)) and at rest behind the PIN vault ([AT_REST_ENCRYPTION](../../docs/contracts/AT_REST_ENCRYPTION.md)); this project covers what is left: **addresses, metadata, presence, discoverability, and what we write down about users**.
 
 ## Parties and what they can learn
 

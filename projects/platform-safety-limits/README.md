@@ -23,7 +23,7 @@ Prevent memory exhaustion and unsafe parsing in shared platform layers without d
 | Project | Scope |
 |---------|--------|
 | [chat-storage-and-memory](../chat-storage-and-memory/) | Message size, relay poll, transcript window, ingest |
-| [e2e-message-crypto](../e2e-message-crypto/) | PSK at rest, AEAD plaintext caps (cross-ref D029 E2E row) |
+| [e2e-message-crypto](https://github.com/people-post/pp-cpp-comms/tree/main/projects/e2e-message-crypto) | PSK at rest, AEAD plaintext caps (cross-ref D029 E2E row) |
 
 ## Progress
 

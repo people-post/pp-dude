@@ -3,7 +3,7 @@
 **Status:** **Done / archived** (phases 0–5) — see [projects/README.md](../../README.md)  
 **Owner:** Hongwei + agents  
 **Stable refs:** [MESH_IDENTITY.md](../../../docs/architecture/MESH_IDENTITY.md), [AT_REST_ENCRYPTION.md](../../../docs/contracts/AT_REST_ENCRYPTION.md)  
-**Related:** [e2e-message-crypto](../../e2e-message-crypto/) (account ML-DSA / ML-KEM), [multi-device-account](../../multi-device-account/) (device vs account keys)
+**Related:** [e2e-message-crypto](https://github.com/people-post/pp-cpp-comms/tree/main/projects/e2e-message-crypto) (account ML-DSA / ML-KEM), [multi-device-account](../../multi-device-account/) (device vs account keys)
 
 ## One-line goal
 
