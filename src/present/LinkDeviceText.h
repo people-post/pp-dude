@@ -3,9 +3,9 @@
 #include "common/Error.h"
 
 #include <string>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The words for a failed link (multi-device M027): a code that is not a link code, a reply for another device, one
@@ -14,4 +14,4 @@ namespace pbr {
  */
 std::string LinkErrorText(const Error& error, bool on_new_device);
 
-} // namespace pbr
+} // namespace pp::dude::present

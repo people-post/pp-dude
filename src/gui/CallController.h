@@ -12,7 +12,7 @@
 #include "view/UiLatencyProbe.h"
 #include "live/types/LiveHealth.h"
 #include "calls/audio/CallRingtone.h"
-#include "gui/CallEndTonePlayer.h"
+#include "present/CallEndTonePlayer.h"
 #include "view/CallConflictCopy.h"
 #include "view/ShellTypes.h"
 #include "common/Module.h"
@@ -26,7 +26,7 @@
 #include "present/CallUiAttachGuard.h"
 #include "view/CallChromeSync.h"
 #include "gui/CallRosterCache.h"
-#include "gui/CallDemoScenes.h"
+#include "present/CallDemoScenes.h"
 #include "gui/contacts/PeoplePickerNotifyPorts.h"
 #include "view/shell/ShellCallChromePorts.h"
 

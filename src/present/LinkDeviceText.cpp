@@ -1,10 +1,11 @@
-#include "gui/LinkDeviceText.h"
+#include "present/LinkDeviceText.h"
 #include "view/ViewSystem.h"
 
 #include "core/crypto/LinkHandshake.h"
 #include "core/error/AppError.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 std::string LinkErrorText(const Error& error, const bool on_new_device) {
   if (AppError::IsNewerFormat(error)) {
@@ -22,4 +23,4 @@ std::string LinkErrorText(const Error& error, const bool on_new_device) {
   return {};
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

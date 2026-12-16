@@ -1,6 +1,6 @@
 // The invite link sheet holds the screen bright only while its layer is up, whichever way the layer goes, with no
 // per-frame polling (the sheet has no tick).
-#include "gui/QrBrightness.h"
+#include "present/QrBrightness.h"
 #include "gui/chat/GroupLinkSheet.h"
 
 #include "i18n/LocalizationService.h"

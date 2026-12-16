@@ -1,10 +1,11 @@
-#include "gui/QrBrightness.h"
+#include "present/QrBrightness.h"
 
 #include "core/runtime/AppLifecycle.h"
 #include "platform/PlatformLifecycleEvents.h"
 #include "platform/PlatformScreenBrightness.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 QrBrightnessHold& QrBrightness() {
   static QrBrightnessHold hold(SetScreenBrightnessMax, [] { return AppLifecycle::IsVisible(); });
@@ -18,4 +19,4 @@ QrBrightnessHold& QrBrightness() {
   return hold;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

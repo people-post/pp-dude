@@ -5,8 +5,9 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The start-up recovery for a chat store that did not open after unlock (D105): what it says, as i18n keys, and its
@@ -29,4 +30,4 @@ std::optional<ChatStoreRecoveryPrompt> ChatStoreRecoveryFor(const std::optional<
 void ShowChatStoreRecovery(const ChatStoreRecoveryPrompt& prompt, std::function<void()> reset_chats,
                            std::function<void()> on_declined);
 
-} // namespace pbr
+} // namespace pp::dude::present

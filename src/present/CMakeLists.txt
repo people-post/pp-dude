@@ -17,9 +17,12 @@ pp_browser_add_feature_library(pp_dude_present
     AvatarCropOutput.cpp
     avatar/AvatarCropController.cpp
     avatar/AvatarCropSdlTouch.cpp
+    BlobQuotaRecoveryFlow.cpp
     CallBackOffer.cpp
     CallCardLine.cpp
     CallConnectStory.cpp
+    CallDemoScenes.cpp
+    CallEndTonePlayer.cpp
     CallEndToneRule.cpp
     CallLocalHold.cpp
     CallMediaFrame.cpp
@@ -37,7 +40,9 @@ pp_browser_add_feature_library(pp_dude_present
     CallUiAttachGuard.cpp
     ChatPresenter.cpp
     ChatsReceivingWatch.cpp
+    ChatStoreRecovery.cpp
     ContactCardShare.cpp
+    DefaultPinMarker.cpp
     DeliveryNoticePlan.cpp
     ErrorText.cpp
     GroupEventText.cpp
@@ -45,6 +50,7 @@ pp_browser_add_feature_library(pp_dude_present
     HomeBrief.cpp
     HomeToday.cpp
     InboxQuietWatch.cpp
+    LinkDeviceText.cpp
     MessageEdit.cpp
     MessageForward.cpp
     MessageResend.cpp
@@ -53,6 +59,7 @@ pp_browser_add_feature_library(pp_dude_present
     onboarding/OnboardingController.cpp
     PendingUpload.cpp
     PictureSendQueue.cpp
+    QrBrightness.cpp
     QuickReactions.cpp
     RecentEmojis.cpp
     scan/QrScanController.cpp

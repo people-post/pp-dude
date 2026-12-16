@@ -37,7 +37,7 @@
 #include "gui/SecuritySettingsSection.h"
 #include "view/UiEditSession.h"
 #include "view/UserFeedback.h"
-#include "gui/BlobQuotaRecoveryFlow.h"
+#include "present/BlobQuotaRecoveryFlow.h"
 #include "core/error/AppError.h"
 #include "core/product/Platform.h"
 #include "platform/PlatformShare.h"

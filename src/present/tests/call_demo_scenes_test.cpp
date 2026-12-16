@@ -1,8 +1,9 @@
-#include "gui/CallDemoScenes.h"
+#include "present/CallDemoScenes.h"
 
 #include <gtest/gtest.h>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 // The demo app's scripted calls (kUiDemoBuild only reads them) walk the real call states in order.
@@ -140,4 +141,4 @@ TEST(CallDemoScenesTest, ASceneMayStartPartWayIn) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

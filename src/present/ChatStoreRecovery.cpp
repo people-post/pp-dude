@@ -1,11 +1,12 @@
-#include "gui/ChatStoreRecovery.h"
+#include "present/ChatStoreRecovery.h"
 #include "view/ViewSystem.h"
 
 #include "view/UserFeedback.h"
 
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 std::optional<ChatStoreRecoveryPrompt> ChatStoreRecoveryFor(const std::optional<ChatStoreProblem>& problem) {
   if (!problem) {
@@ -50,4 +51,4 @@ void ShowChatStoreRecovery(const ChatStoreRecoveryPrompt& prompt, std::function<
       ViewText(prompt.action_key));
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

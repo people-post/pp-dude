@@ -10,7 +10,7 @@
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/LinkHandshake.h"
 #include "core/error/AppError.h"
-#include "gui/LinkDeviceText.h"
+#include "present/LinkDeviceText.h"
 #include "core/crypto/PinDefaults.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"

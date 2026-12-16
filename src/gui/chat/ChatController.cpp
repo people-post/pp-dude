@@ -153,7 +153,7 @@
 #include "view/UserFeedback.h"
 #include "product/DemoDataSeeder.h"
 #include "core/product/DevTools.h"
-#include "gui/BlobQuotaRecoveryFlow.h"
+#include "present/BlobQuotaRecoveryFlow.h"
 #include "mesh/reachability/Reachability.h"
 #include "config/Config.h"
 #include "config/LlmPreset.h"

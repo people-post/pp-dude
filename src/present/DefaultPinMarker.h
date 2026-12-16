@@ -1,8 +1,9 @@
 #pragma once
 
 #include <functional>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Keeps `pin_is_default` true from the moment a vault is about to be made with the app's default PIN (the silent first
@@ -38,4 +39,4 @@ private:
   bool early_ = false;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

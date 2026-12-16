@@ -1,11 +1,12 @@
 // The default-PIN flag is written before the vault is made, not after everything worked: a kill or a failure in between
 // must not leave a default-PIN vault whose `pin_is_default` was never written (the next launch would ask a PIN page for
 // a PIN nobody chose). DEV/DESIGN-register-later.md.
-#include "gui/DefaultPinMarker.h"
+#include "present/DefaultPinMarker.h"
 
 #include <gtest/gtest.h>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 class DefaultPinMarkerTest : public ::testing::Test {
@@ -89,4 +90,4 @@ TEST_F(DefaultPinMarkerTest, AWriteThatFailedLeavesNothingToUndo) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

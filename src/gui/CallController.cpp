@@ -46,7 +46,7 @@
 #include "calls/types/CallLifecycleTypes.h"
 #include "calls/hub/CallUiBackend.h"
 #include "view/CallChromeSync.h"
-#include "gui/CallDemoScenes.h"
+#include "present/CallDemoScenes.h"
 #include "view/chat/MessageTimeLabel.h"
 #include "core/product/DevTools.h"
 #include "gui/CallMetricsTracker.h"

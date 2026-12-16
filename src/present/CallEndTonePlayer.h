@@ -12,9 +12,9 @@
 #include <string>
 #include <thread>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** A WAV file's sound as the speaker takes it: signed 16-bit PCM, one channel. */
 struct Pcm16Sound {
@@ -109,4 +109,4 @@ private:
   bool closed_ = false;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

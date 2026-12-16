@@ -8,7 +8,7 @@
 #include "core/crypto/PinRules.h"
 #include "core/error/AppError.h"
 #include "gui/AccountInvite.h"
-#include "gui/LinkDeviceText.h"
+#include "present/LinkDeviceText.h"
 #include "view/shell/DataModelHost.h"
 #include "core/product/DeploymentProfile.h"
 #include "platform/NativeFileDialog.h"

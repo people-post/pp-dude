@@ -6,20 +6,15 @@ pp_browser_add_feature_library(pp_gui
   SOURCES
     UiPerfTestController.cpp
     QrPng.cpp
-    QrBrightness.cpp
     QrDisplay.cpp
     chat/ChatActionLabel.cpp
     chat/DropPane.cpp
     chat/PasteTrigger.cpp
     shell/ShellCallChromeGesture.cpp
     AccountGate.cpp
-    DefaultPinMarker.cpp
     PinGateController.cpp
     EmojiPickerController.cpp
-    LinkDeviceText.cpp
     CallController.cpp
-    CallEndTonePlayer.cpp
-    CallDemoScenes.cpp
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp
     chat/AttachCardMenu.cpp
@@ -81,8 +76,6 @@ pp_browser_add_feature_library(pp_gui
     shell/ShellNavigationPorts.cpp
     shell/ShellPinGatePorts.cpp
     shell/ShellSetupPorts.cpp
-    BlobQuotaRecoveryFlow.cpp
-    ChatStoreRecovery.cpp
   PUBLIC_LIBS
     pp_dude_view
     pp_dude_present_settings

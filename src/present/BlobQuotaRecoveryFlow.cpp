@@ -1,8 +1,8 @@
-#include "gui/BlobQuotaRecoveryFlow.h"
+#include "present/BlobQuotaRecoveryFlow.h"
 #include "view/ViewSystem.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -52,4 +52,4 @@ void BlobQuotaRecoveryFlow::RunVoidUpload(
   Detail::RunUploadImpl(std::move(upload), std::move(on_complete), std::move(plan_recovery), std::move(free_slot));
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

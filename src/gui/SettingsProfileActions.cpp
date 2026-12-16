@@ -12,7 +12,7 @@
 #include "core/net/RegistrationClient.h"
 #include "gui/AccountInvite.h"
 #include "gui/AccountGate.h"
-#include "gui/BlobQuotaRecoveryFlow.h"
+#include "present/BlobQuotaRecoveryFlow.h"
 #include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/ContextMenuHost.h"

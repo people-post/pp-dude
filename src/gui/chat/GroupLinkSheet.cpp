@@ -4,7 +4,7 @@
 #include "view/shell/DataModelHost.h"
 #include "view/DataEvent.h"
 #include "view/QrSvg.h"
-#include "gui/QrBrightness.h"
+#include "present/QrBrightness.h"
 #include "gui/QrDisplay.h"
 
 #include "common/Utilities.h"

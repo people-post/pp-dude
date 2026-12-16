@@ -1,5 +1,5 @@
 // The "call ended" tone's file and the WAV reading around it. No audio device is opened.
-#include "gui/CallEndTonePlayer.h"
+#include "present/CallEndTonePlayer.h"
 
 #include <gtest/gtest.h>
 
@@ -15,8 +15,9 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 std::vector<unsigned char> ReadFile(const std::string& path) {
@@ -365,4 +366,4 @@ TEST_F(CallEndTonePlayerOverFakeTest, NoRouteNoTone) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

@@ -10,8 +10,9 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Made-up call screens for the UI demo app (kUiDemoBuild; it has no network peer): what the presenter and the media
@@ -55,4 +56,4 @@ LiveHealthView DemoCallHealth(const DemoCallFrame& frame);
 /** "voice@12" → {"voice", 12000}. */
 std::pair<std::string, int64_t> ParseDemoCallScene(std::string_view spec);
 
-} // namespace pbr
+} // namespace pp::dude::present

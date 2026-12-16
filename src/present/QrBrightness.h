@@ -2,8 +2,9 @@
 
 #include <functional>
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Holds the screen at full brightness while a page that shows one of our QR codes is up, and only then: the page's
@@ -44,4 +45,4 @@ private:
 /** The app's one hold: the platform's brightness hook, the app's visibility, re-read on the lifecycle edges. */
 QrBrightnessHold& QrBrightness();
 
-} // namespace pbr
+} // namespace pp::dude::present

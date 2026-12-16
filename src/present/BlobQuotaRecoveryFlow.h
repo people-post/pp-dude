@@ -11,10 +11,10 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 #include "view/ViewSystem.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** UI orchestration for R009: confirm, delete oldest remote blob, retry upload. */
 struct BlobQuotaRecoveryFlow {
@@ -198,4 +198,4 @@ private:
   };
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

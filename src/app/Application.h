@@ -5,7 +5,7 @@
 #include "ai/hub/AgentSessions.h"
 #include "present/AccountSyncState.h"
 #include "present/ChatsReceivingWatch.h"
-#include "gui/ChatStoreRecovery.h"
+#include "present/ChatStoreRecovery.h"
 #include "app/ChatShellBridge.h"
 #include "app/ContactsShellBridge.h"
 #include "app/PeoplePickerShellBridge.h"
@@ -28,6 +28,10 @@
 #include "common/PbrCompat.h"
 
 class FontEngineInterfaceHarfBuzz;
+
+namespace pp::dude::present {
+class DefaultPinMarker;
+} // namespace pp::dude::present
 
 namespace pp::dude::present {
 class OnboardingController;
@@ -76,7 +80,6 @@ class Context;
 namespace pbr {
 
 class AccountGate;
-class DefaultPinMarker;
 class CallController;
 class ClientCompatController;
 class MascotPackController;

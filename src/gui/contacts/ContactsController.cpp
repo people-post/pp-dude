@@ -26,7 +26,7 @@
 #include "gui/AccountInvite.h"
 #include "gui/QrPng.h"
 #include "view/QrSvg.h"
-#include "gui/QrBrightness.h"
+#include "present/QrBrightness.h"
 #include "gui/QrDisplay.h"
 #include "conversation/types/ThreadTypes.h"
 #include "core/people/AvatarGlyph.h"

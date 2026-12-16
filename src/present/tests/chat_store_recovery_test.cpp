@@ -1,13 +1,14 @@
-#include "gui/ChatStoreRecovery.h"
+#include "present/ChatStoreRecovery.h"
 
 #include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
+#include "present/types/Names.h"
 
 // D105: a chat store that does not open after unlock gets the start-up recovery, worded for why; one that opened
 // (created, current, migrated, or reset below its floor — that one is a notice) gets none.
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 TEST(ChatStoreRecoveryTest, OnlyAStoreThatDidNotOpenGetsTheRecovery) {
@@ -56,4 +57,4 @@ TEST(ChatStoreRecoveryTest, TheWordsSayWhatHappenedAndWhatAResetKeeps) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present
