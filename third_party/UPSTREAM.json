@@ -1,13 +1,4 @@
 {
-  "qrcodegen": {
-    "path": "third_party/qrcodegen",
-    "version": "1.8.0",
-    "license": "MIT",
-    "repository": "https://github.com/nayuki/QR-Code-generator.git",
-    "tag": "v1.8.0",
-    "commit": "720f62bddb7226106071d4728c292cb1df519ceb",
-    "import": "scripts/vendor/vendor_import.sh"
-  },
   "quirc": {
     "path": "third_party/quirc",
     "version": "1.2",

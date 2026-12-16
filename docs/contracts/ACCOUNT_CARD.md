@@ -297,7 +297,7 @@ relay directory, and accepts it only for that `account_id`. Listed devices are h
   `GET /users/by-account`), then the directory. With neither answering the contact stays and
   the user is told they can write once a device is reachable; keys are then resolved as below.
 - **QR code:** *Me → Profile → QR code* shows the card's text form as a QR code on Mac, iOS and Android
-  (`lib/ui/QrSvg`, vendored qrcodegen; dark on white whatever the theme).
+  (`lib/ui/QrSvg`, pp-cpp-third-party's qrcodegen; dark on white whatever the theme).
 - **Link:** the locator is itself a URI, and the app registers its scheme `pp-browser-contact-v1` (iOS /
   macOS `CFBundleURLTypes`, an Android `VIEW` intent filter; a desktop launcher passes it as an argument).
   So a phone's camera scanning the QR code, or a tap on the line in another app, opens the app with it

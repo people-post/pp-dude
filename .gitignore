@@ -57,7 +57,6 @@ compile_commands.json
 *.log
 *.bak
 *.swp
-.vendor_import_tmp/
 
 # Core dumps (may embed process memory / tokens)
 core

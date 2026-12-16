@@ -22,5 +22,5 @@ pp_pin(pp-cpp-comms       TAG v0.33.0)         # pp-browser: the comms modules, 
 pp_pin(pp-node            TAG lib-v3.2.0)      # pp-node's library (include/node/, pp::node), pp-node RELEASE.md § Library tags
 pp_pin(pp-cpp-ui          TAG v0.9.3)          # pp-browser (GUI configures): the UI engine
 pp_pin(pp-cpp-sdl         TAG v1.1.2)          # pp-browser (GUI configures): SDL3, SDL3_image (CS022)
-pp_pin(pp-cpp-third-party TAG v1.1.0)          # both: SQLite, zlib, googletest (CS020)
+pp_pin(pp-cpp-third-party TAG v1.2.0)          # both: SQLite, zlib, googletest (CS020); GUI configures: qrcodegen
 pp_pin(pp-specs           TAG v1.3.0)          # tests (both): the shared contracts' frozen vectors (cmake/PpSpecs.cmake)
