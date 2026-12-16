@@ -215,7 +215,7 @@ TEST(VoiceComposer, NoButtonWherePlatformHasNoVoiceMessages) {
   Harness h;
   h.composer->Refresh();
   EXPECT_FALSE(h.state.show_voice);
-  h.composer->BeginAt(0, 0, nullptr, /*hold=*/false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, /*hold=*/false);
   h.ui.RunAll();
   EXPECT_EQ(h.opens.load(), 0);
   EXPECT_TRUE(h.sent.empty());
@@ -224,7 +224,7 @@ TEST(VoiceComposer, NoButtonWherePlatformHasNoVoiceMessages) {
 TEST(VoiceComposer, TheMessageGoesToTheChatItWasRecordedIn) {
   SKIP_WITHOUT_VOICE();
   Harness h;
-  h.composer->BeginAt(0, 0, nullptr, /*hold=*/false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, /*hold=*/false);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.thread = "B"; // another chat is open by the time it is sent
   h.composer->OnSendButton();
@@ -238,7 +238,7 @@ TEST(VoiceComposer, AHoldWhoseFingerIsGoneIsDiscardedAndNeverSent) {
   SKIP_WITHOUT_VOICE();
   Harness h;
   h.fingers = {7};
-  h.composer->BeginAt(0, 100, nullptr, /*hold=*/true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, /*hold=*/true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   auto now = std::chrono::steady_clock::now();
   h.composer->Tick(now);
@@ -258,7 +258,7 @@ TEST(VoiceComposer, ASecondFingerComingAndGoingDoesNotEndTheHold) {
   SKIP_WITHOUT_VOICE();
   Harness h;
   h.fingers = {7};
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   auto now = std::chrono::steady_clock::now();
   h.fingers = {7, 9};
@@ -278,7 +278,7 @@ void PressAtTheLimit(Harness& h) {
     return std::make_unique<ScriptedSource>(Tone(1000));
   };
   h.fingers = {7};
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
 }
 
 // At the limit under a finger the recorder stops and nothing is sent until the person lets go.
@@ -368,7 +368,7 @@ TEST(VoiceComposer, OnTheDesktopTheLimitStillSendsByItself) {
     ++*opens;
     return std::make_unique<ScriptedSource>(Tone(1000));
   };
-  h.composer->BeginAt(0, 0, nullptr, /*hold=*/false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, /*hold=*/false);
   EXPECT_FALSE(h.state.voice_bubble) << "no bubble on the desktop";
   ASSERT_TRUE(h.ui.PumpUntil([&] { return !h.sent.empty(); }));
   EXPECT_EQ(h.sent.size(), 1u);
@@ -378,7 +378,7 @@ TEST(VoiceComposer, OnTheDesktopTheLimitStillSendsByItself) {
 TEST(VoiceComposer, AMouseHoldWithNoTouchIsEndedByTheRelease) {
   SKIP_WITHOUT_VOICE();
   Harness h; // no touch fingers listed at all: a mouse on a tablet
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->Tick(std::chrono::steady_clock::now());
   h.composer->Tick(std::chrono::steady_clock::now());
@@ -392,7 +392,7 @@ TEST(VoiceComposer, ACallRefusesANewRecording) {
   {
     Harness h;
     h.call_live = true;
-    h.composer->BeginAt(0, 0, nullptr, false);
+    h.composer->BeginAt(0, 0, /*follow=*/false, false);
     EXPECT_TRUE(h.Said("chat.voice.busy_call"));
     EXPECT_EQ(h.opens.load(), 0);
     EXPECT_FALSE(h.composer->Active());
@@ -413,7 +413,7 @@ TEST(VoiceComposer, AChatWithFiveVoiceMessagesOutRefusesANewOneUntilOneEnds) {
     EXPECT_TRUE(h.state.show_voice);
     EXPECT_TRUE(h.state.voice_mode) << "greyed, not taken out of voice mode";
     EXPECT_TRUE(h.state.voice_blocked);
-    h.composer->BeginAt(0, 0, nullptr, false);
+    h.composer->BeginAt(0, 0, /*follow=*/false, false);
     EXPECT_TRUE(h.Said("chat.voice.queue_full"));
     EXPECT_FALSE(h.Said("chat.voice.busy_call"));
     EXPECT_EQ(h.opens.load(), 0);
@@ -444,7 +444,7 @@ TEST(VoiceComposer, ACallDuringARecordingDiscardsItOnceWhicheverPathComesFirst) 
       return made;
     };
     h.fingers = {7};
-    h.composer->BeginAt(0, 100, nullptr, true);
+    h.composer->BeginAt(0, 100, /*follow=*/false, true);
     ASSERT_TRUE(h.WaitTimer("0:03"));
     ASSERT_NE(source, nullptr);
     const auto tick = [&]() {
@@ -478,7 +478,7 @@ TEST(VoiceComposer, ACallDuringARecordingDiscardsItOnceWhicheverPathComesFirst) 
 TEST(VoiceComposer, LockingOrLeavingThrowsAwayARunningRecording) {
   SKIP_WITHOUT_VOICE();
   Harness h;
-  h.composer->BeginAt(0, 0, nullptr, false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->DiscardAll();
   ASSERT_TRUE(h.ui.PumpUntil([&] { return !h.composer->Active(); }));
@@ -497,7 +497,7 @@ TEST(VoiceComposer, ANewRecordingDoesNotWipeAFailedOneWaitingForRetry) {
   std::ofstream(kept) << "kept";
   std::ofstream(other) << "old";
   h.keep = kept.string();
-  h.composer->BeginAt(0, 0, nullptr, false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   EXPECT_TRUE(std::filesystem::exists(kept));
   EXPECT_FALSE(std::filesystem::exists(other));
@@ -548,7 +548,7 @@ void RecordAndSend(Harness& h, const int seconds) {
     return std::make_unique<ScriptedSource>(Tone(seconds * 1000));
   };
   const size_t before = h.sent.size();
-  h.composer->BeginAt(0, 0, nullptr, /*hold=*/false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, /*hold=*/false);
   ASSERT_TRUE(h.WaitTimer("0:0" + std::to_string(seconds)));
   h.composer->OnSendButton();
   ASSERT_TRUE(h.ui.PumpUntil([&] { return h.sent.size() == before + 1 && !h.composer->Active(); }));
@@ -582,7 +582,7 @@ TEST(VoiceComposer, TwoWaitingRecordingsOfTheSameLengthAreTwoFiles) {
 TEST(VoiceComposer, LockingAMomentAfterTheReleaseStillSendsNothingAndDeletesTheFile) {
   SKIP_WITHOUT_VOICE();
   Harness h;
-  h.composer->BeginAt(0, 0, nullptr, false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->OnSendButton();
   ASSERT_TRUE(h.WaitFile()); // the file is written; the UI has not yet seen the result
@@ -598,7 +598,7 @@ TEST(VoiceComposer, ACancelIsSilentEvenWhenTheMicrophoneThenFails) {
   auto gate = std::make_shared<std::atomic<bool>>(false);
   auto opens = std::make_shared<std::atomic<int>>(0);
   h.source = [=]() { return std::make_unique<GatedSource>(gate, opens, /*fail=*/true); };
-  h.composer->BeginAt(0, 0, nullptr, false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
   ASSERT_TRUE(WaitFor([&] { return opens->load() == 1; }));
   h.composer->OnCancelButton();
   gate->store(true);
@@ -613,7 +613,7 @@ TEST(VoiceComposer, AReleaseBeforeTheMicrophoneIsReadyIsTooShortNotADeviceError)
   auto gate = std::make_shared<std::atomic<bool>>(false);
   auto opens = std::make_shared<std::atomic<int>>(0);
   h.source = [=]() { return std::make_unique<GatedSource>(gate, opens, /*fail=*/true); };
-  h.composer->BeginAt(0, 0, nullptr, false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
   ASSERT_TRUE(WaitFor([&] { return opens->load() == 1; }));
   h.composer->OnSendButton();
   gate->store(true);
@@ -626,7 +626,7 @@ TEST(VoiceComposer, ARecordingWaitsForAPlayingClipToLetGoOfTheSpeaker) {
   SKIP_WITHOUT_VOICE();
   Harness h;
   h.defer_playback_stop = true;
-  h.composer->BeginAt(0, 0, nullptr, false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
   std::this_thread::sleep_for(50ms);
   EXPECT_EQ(h.opens.load(), 0); // the clip has not let go yet: the microphone is not asked for
   ASSERT_EQ(h.pending_then.size(), 1u);
@@ -639,7 +639,7 @@ TEST(VoiceComposer, CancelledWhileWaitingForTheClipNeverOpensTheMicrophone) {
   SKIP_WITHOUT_VOICE();
   Harness h;
   h.defer_playback_stop = true;
-  h.composer->BeginAt(0, 0, nullptr, false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
   h.composer->OnCancelButton();
   h.pending_then[0]();
   ASSERT_TRUE(h.ui.PumpUntil([&] { return !h.composer->Active(); }));
@@ -651,7 +651,7 @@ TEST(VoiceComposer, TheFirstPressOnlyAsksForThePermission) {
   SKIP_WITHOUT_VOICE();
   Harness h;
   h.mic = MicPermission::NotDetermined;
-  h.composer->BeginAt(0, 0, nullptr, true);
+  h.composer->BeginAt(0, 0, /*follow=*/false, true);
   EXPECT_EQ(h.opens.load(), 0);
   EXPECT_FALSE(h.composer->Active());
   ASSERT_TRUE(h.mic_request != nullptr);
@@ -661,7 +661,7 @@ TEST(VoiceComposer, TheFirstPressOnlyAsksForThePermission) {
   EXPECT_EQ(h.opens.load(), 0);
 
   h.said.clear();
-  h.composer->BeginAt(0, 0, nullptr, true);
+  h.composer->BeginAt(0, 0, /*follow=*/false, true);
   h.mic_request(false);
   ASSERT_TRUE(h.ui.PumpUntil([&] { return !h.said.empty(); }));
   EXPECT_EQ(h.said[0], Tr("chat.voice.permission_denied"));
@@ -672,7 +672,7 @@ TEST(VoiceComposer, TheFirstPressOnlyAsksForThePermission) {
 TEST(VoiceComposer, ReleasingToSendShowsSendingUntilTheFileArrives) {
   SKIP_WITHOUT_VOICE();
   Harness h;
-  h.composer->BeginAt(0, 0, nullptr, false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   EXPECT_FALSE(h.state.voice_finishing);
   h.composer->OnSendButton();
@@ -685,7 +685,7 @@ TEST(VoiceComposer, ReleasingToSendShowsSendingUntilTheFileArrives) {
 TEST(VoiceComposer, ACancelNeverShowsSending) {
   SKIP_WITHOUT_VOICE();
   Harness h;
-  h.composer->BeginAt(0, 0, nullptr, false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->OnCancelButton();
   EXPECT_FALSE(h.state.voice_finishing);
@@ -698,7 +698,7 @@ TEST(VoiceComposer, ALostPressNeverShowsSending) {
   SKIP_WITHOUT_VOICE();
   Harness h;
   h.fingers = {7};
-  h.composer->BeginAt(0, 100, nullptr, /*hold=*/true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, /*hold=*/true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->Lost();
   EXPECT_FALSE(h.state.voice_finishing);
@@ -713,7 +713,7 @@ TEST(VoiceComposer, TooShortClearsSendingWithoutSending) {
   auto gate = std::make_shared<std::atomic<bool>>(false);
   auto opens = std::make_shared<std::atomic<int>>(0);
   h.source = [=]() { return std::make_unique<GatedSource>(gate, opens, /*fail=*/true); };
-  h.composer->BeginAt(0, 0, nullptr, false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
   ASSERT_TRUE(WaitFor([&] { return opens->load() == 1; }));
   h.composer->OnSendButton(); // released before the microphone was ready
   gate->store(true);
@@ -725,13 +725,13 @@ TEST(VoiceComposer, TooShortClearsSendingWithoutSending) {
 TEST(VoiceComposer, ALateResultOfAnEarlierRecordingDoesNotLeaveSendingOn) {
   SKIP_WITHOUT_VOICE();
   Harness h;
-  h.composer->BeginAt(0, 0, nullptr, false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->OnSendButton();
   ASSERT_TRUE(h.WaitFile()); // its result is queued, not yet seen by the UI
   h.composer->DiscardAll();  // the vault locks: sending is over
   EXPECT_FALSE(h.state.voice_finishing);
-  h.composer->BeginAt(0, 0, nullptr, false); // a new recording: the old result is now a stale generation
+  h.composer->BeginAt(0, 0, /*follow=*/false, false); // a new recording: the old result is now a stale generation
   h.ui.RunAll();
   EXPECT_FALSE(h.state.voice_finishing);
   EXPECT_TRUE(h.sent.empty());
@@ -744,7 +744,7 @@ TEST(VoiceComposer, AtTheLimitTheRecorderEndsItselfAndSendingShows) {
     ++*opens;
     return std::make_unique<ScriptedSource>(Tone(1000));
   };
-  h.composer->BeginAt(0, 0, nullptr, /*hold=*/false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, /*hold=*/false);
   ASSERT_TRUE(h.ui.PumpUntil([&] { return !h.sent.empty(); }));
   EXPECT_TRUE(h.saw_finishing) << "the limit ended it without a release";
   EXPECT_FALSE(h.state.voice_finishing);
@@ -757,7 +757,7 @@ TEST(VoiceComposer, ALateProgressTickAfterTheResultDoesNotSetSendingAgain) {
     ++*opens;
     return std::make_unique<ScriptedSource>(Tone(1000));
   };
-  h.composer->BeginAt(0, 0, nullptr, /*hold=*/false);
+  h.composer->BeginAt(0, 0, /*follow=*/false, /*hold=*/false);
   ASSERT_TRUE(h.ui.PumpUntil([&] { return !h.sent.empty(); }));
   ASSERT_FALSE(h.state.voice_finishing);
   VoiceComposerTestAccess::Progress(*h.composer, 1, 1000); // the recording's own generation, past the limit
@@ -891,7 +891,7 @@ TEST(VoiceComposer, ATapUnderAQuarterSecondSaysHoldToTalkAndSendsNothing) {
   SKIP_WITHOUT_VOICE();
   Harness h;
   h.fingers = {7};
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->OnRelease(std::chrono::steady_clock::now() + 100ms);
   ASSERT_TRUE(h.ui.PumpUntil([&] { return !h.composer->Active(); }));
@@ -910,7 +910,7 @@ TEST(VoiceComposer, BetweenAQuarterAndOneSecondItIsTooShortAndNothingIsKept) {
     return std::make_unique<ScriptedSource>(Tone(500)); // half a second of sound, then nothing more
   };
   h.fingers = {7};
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
   ASSERT_TRUE(WaitFor([&] { return h.opens.load() == 1; }));
   std::this_thread::sleep_for(60ms);
   h.composer->OnRelease(std::chrono::steady_clock::now() + 500ms);
@@ -925,7 +925,7 @@ TEST(VoiceComposer, ATapThatSlidUpFirstIsSilent) {
   SKIP_WITHOUT_VOICE();
   Harness h;
   h.fingers = {7};
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->OnMove(0, 20);
   h.composer->OnRelease(std::chrono::steady_clock::now() + 100ms);
@@ -941,7 +941,7 @@ TEST(VoiceComposer, OnA3xScreenThePixelsAreConvertedToDpForTheCancelAndTheBubble
   Harness h;
   h.ratio = 3.f;
   h.fingers = {7};
-  h.composer->BeginAt(600, 1500, nullptr, true); // x 200dp, y 500dp
+  h.composer->BeginAt(600, 1500, /*follow=*/false, true); // x 200dp, y 500dp
   ASSERT_TRUE(h.WaitTimer("0:03"));
   EXPECT_TRUE(h.state.voice_bubble);
   h.composer->OnMove(600, 1335); // 165 px = 55 dp up: not yet
@@ -974,7 +974,7 @@ TEST(VoiceComposer, TheBubbleFollowsTheFingerAndStaysOnTheScreenAtBothEnds) {
     Harness h;
     h.ratio = 3.f;
     h.fingers = {7};
-    h.composer->BeginAt(c.x_px, 1500, nullptr, true);
+    h.composer->BeginAt(c.x_px, 1500, /*follow=*/false, true);
     ASSERT_TRUE(h.WaitTimer("0:03"));
     EXPECT_EQ(std::string(h.state.voice_bubble_left), c.left) << c.x_px;
   }
@@ -982,7 +982,7 @@ TEST(VoiceComposer, TheBubbleFollowsTheFingerAndStaysOnTheScreenAtBothEnds) {
   Harness h;
   h.ratio = 3.f;
   h.fingers = {7};
-  h.composer->BeginAt(600, 1500, nullptr, true); // anchor 200dp
+  h.composer->BeginAt(600, 1500, /*follow=*/false, true); // anchor 200dp
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->OnMove(600 + 60, 1500); // 20dp aside: inside the dead zone
   EXPECT_EQ(std::string(h.state.voice_bubble_left), "112dp");
@@ -998,7 +998,7 @@ TEST(VoiceComposer, TheBubbleTopIsRelativeToTheChatOverlayNotTheWindow) {
   Harness h;
   h.overlay_top_dp = 60.f;
   h.fingers = {7};
-  h.composer->BeginAt(0, 500, nullptr, true);
+  h.composer->BeginAt(0, 500, /*follow=*/false, true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   EXPECT_EQ(std::string(h.state.voice_bubble_top), "278dp") << "500 - 98 - 64 in the window, minus the overlay's 60";
 }
@@ -1008,7 +1008,7 @@ TEST(VoiceComposer, TheBubbleNeverRisesIntoTheHeader) {
   Harness h;
   h.top_limit_dp = 110.f; // the header's lower edge
   h.fingers = {7};
-  h.composer->BeginAt(0, 150, nullptr, true); // the press is 150dp down: 150 - 98 - 64 would be negative
+  h.composer->BeginAt(0, 150, /*follow=*/false, true); // the press is 150dp down: 150 - 98 - 64 would be negative
   ASSERT_TRUE(h.WaitTimer("0:03"));
   EXPECT_EQ(std::string(h.state.voice_bubble_top), "110dp");
 }
@@ -1018,7 +1018,7 @@ TEST(VoiceComposer, TheLevelsFeedTheBarsNewestLast) {
   SKIP_WITHOUT_VOICE();
   Harness h;
   h.fingers = {7};
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   VoiceComposerTestAccess::Progress(*h.composer, 1, 3100, 1.f);
   VoiceComposerTestAccess::Progress(*h.composer, 1, 3200, 0.5f);
@@ -1032,7 +1032,7 @@ TEST(VoiceComposer, TheCountdownShowsInTheBubbleAndThePlainHoldHasNoHint) {
   SKIP_WITHOUT_VOICE();
   Harness h(/*max_seconds=*/30);
   h.fingers = {7};
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   EXPECT_FALSE(h.state.voice_countdown);
   EXPECT_EQ(std::string(h.state.voice_hint), "") << "the bubble's own lines say how to cancel";
@@ -1051,27 +1051,27 @@ TEST(VoiceComposer, VoiceModeStaysAfterASendACancelATapAndACall) {
   h.composer->Refresh();
   ASSERT_TRUE(h.state.voice_mode);
   // send
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->OnRelease(Later());
   ASSERT_TRUE(h.ui.PumpUntil([&] { return !h.sent.empty(); }));
   h.composer->Refresh();
   EXPECT_TRUE(h.state.voice_mode) << "after a send";
   // cancel (slide up)
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->OnMove(0, 20);
   h.composer->OnRelease(Later());
   ASSERT_TRUE(h.ui.PumpUntil([&] { return !h.composer->Active(); }));
   EXPECT_TRUE(h.state.voice_mode) << "after a cancel";
   // tap
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.composer->OnRelease(std::chrono::steady_clock::now() + 50ms);
   ASSERT_TRUE(h.ui.PumpUntil([&] { return !h.composer->Active(); }));
   EXPECT_TRUE(h.state.voice_mode) << "after a tap that was too short";
   // a call
-  h.composer->BeginAt(0, 100, nullptr, true);
+  h.composer->BeginAt(0, 100, /*follow=*/false, true);
   ASSERT_TRUE(h.WaitTimer("0:03"));
   h.call_live = true;
   h.composer->Tick(std::chrono::steady_clock::now() + 1s);

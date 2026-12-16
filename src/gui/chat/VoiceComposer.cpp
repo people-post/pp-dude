@@ -5,10 +5,6 @@
 #include "common/runtime/AppRuntime.h"
 #include "messaging/voice/VoiceSupport.h"
 
-#include <ui/dom/Element.h>
-#include <ui/dom/ElementDocument.h>
-#include <ui/dom/Event.h>
-
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -89,7 +85,7 @@ void VoiceComposer::Shutdown() {
   }
   shut_down_ = true;
   alive_->store(false);
-  DetachDocument();
+  UnfollowPointer();
   CancelRecorder();
   recorder_.reset();
   gesture_ = VoiceGesture();
@@ -136,25 +132,21 @@ void VoiceComposer::Refresh() {
   }
 }
 
-void VoiceComposer::OnPress(ui::Event& ev) {
+void VoiceComposer::OnPress(const float x_px, const float y_px) {
   if (!ViewOnMobile()) {
     return; // desktop starts on click
   }
-  ui::Element* target = ev.GetTargetElement();
-  BeginAt(static_cast<float>(ev.GetParameter<int>("mouse_x", 0)),
-          static_cast<float>(ev.GetParameter<int>("mouse_y", 0)), target ? target->GetOwnerDocument() : nullptr,
-          /*hold=*/true);
+  BeginAt(x_px, y_px, /*follow=*/true, /*hold=*/true);
 }
 
-void VoiceComposer::OnClick(ui::Event& ev) {
+void VoiceComposer::OnClick(const float x_px, const float y_px) {
   if (ViewOnMobile()) {
     return; // a phone started on the press
   }
-  BeginAt(static_cast<float>(ev.GetParameter<int>("mouse_x", 0)),
-          static_cast<float>(ev.GetParameter<int>("mouse_y", 0)), nullptr, /*hold=*/false);
+  BeginAt(x_px, y_px, /*follow=*/false, /*hold=*/false);
 }
 
-void VoiceComposer::BeginAt(const float x_px, const float y_px, ui::ElementDocument* doc, const bool hold) {
+void VoiceComposer::BeginAt(const float x_px, const float y_px, const bool follow, const bool hold) {
   Refresh();
   if (!state_.show_voice) {
     return;
@@ -208,8 +200,8 @@ void VoiceComposer::BeginAt(const float x_px, const float y_px, ui::ElementDocum
     touch_.Press(ports_.fingers_down ? ports_.fingers_down() : std::vector<uint64_t>{});
   }
   StartRecording();
-  if (hold && doc) {
-    AttachDocument(doc);
+  if (hold && follow) {
+    FollowPointer();
   }
 }
 
@@ -327,7 +319,7 @@ void VoiceComposer::OnToggleButton() {
     OnSendButton(); // the second click: stop and send (a too-short one says so, as every other end does)
     return;
   }
-  BeginAt(0.f, 0.f, nullptr, /*hold=*/false);
+  BeginAt(0.f, 0.f, /*follow=*/false, /*hold=*/false);
 }
 
 void VoiceComposer::OnSendButton() {
@@ -343,13 +335,13 @@ bool VoiceComposer::OnEscape() {
     return false;
   }
   Apply(gesture_.CancelNow());
-  DetachDocument();
+  UnfollowPointer();
   return true;
 }
 
 void VoiceComposer::Lost() {
   pointer_down_ = false;
-  DetachDocument();
+  UnfollowPointer();
   const bool held = limit_held_;
   Apply(gesture_.Lost()); // cancels a recording in progress; never sends
   if (held) {
@@ -374,7 +366,7 @@ void VoiceComposer::DiscardForCall() {
   }
   call_discarded_ = true;
   pointer_down_ = false;
-  DetachDocument();
+  UnfollowPointer();
   gesture_.Lost();
   user_ended_ = true;
   user_cancelled_ = true; // its result, when it still arrives, is deleted
@@ -397,7 +389,7 @@ void VoiceComposer::HoldAtLimit(VoiceRecording recording) {
 
 void VoiceComposer::DiscardAll() {
   pointer_down_ = false;
-  DetachDocument();
+  UnfollowPointer();
   gesture_.Lost();
   if (in_flight_) {
     user_ended_ = true;
@@ -452,7 +444,7 @@ void VoiceComposer::OnMove(const float x_px, const float y_px) {
 
 void VoiceComposer::OnRelease(const std::chrono::steady_clock::time_point now) {
   pointer_down_ = false;
-  DetachDocument();
+  UnfollowPointer();
   if (limit_held_) {
     // The recording stopped at its limit and waited for this: the release sends, an armed cancel deletes.
     const bool send = gesture_.Release() == VoiceGesture::Action::Send;
@@ -479,37 +471,22 @@ void VoiceComposer::OnRelease(const std::chrono::steady_clock::time_point now) {
   Apply(action);
 }
 
-void VoiceComposer::ProcessEvent(ui::Event& event) {
-  switch (event.GetId()) {
-    case ui::EventId::Mousemove:
-      OnMove(static_cast<float>(event.GetParameter<int>("mouse_x", 0)),
-             static_cast<float>(event.GetParameter<int>("mouse_y", 0)));
-      break;
-    case ui::EventId::Mouseup:
-      OnRelease();
-      break;
-    default:
-      break;
+void VoiceComposer::FollowPointer() {
+  UnfollowPointer();
+  if (ports_.follow_pointer) {
+    ports_.follow_pointer();
+    following_ = true;
   }
 }
 
-void VoiceComposer::AttachDocument(ui::ElementDocument* doc) {
-  DetachDocument();
-  if (!doc) {
+void VoiceComposer::UnfollowPointer() {
+  if (!following_) {
     return;
   }
-  document_ = doc;
-  doc->AddEventListener(ui::EventId::Mousemove, this, true);
-  doc->AddEventListener(ui::EventId::Mouseup, this, true);
-}
-
-void VoiceComposer::DetachDocument() {
-  if (!document_) {
-    return;
+  following_ = false;
+  if (ports_.unfollow_pointer) {
+    ports_.unfollow_pointer();
   }
-  document_->RemoveEventListener(ui::EventId::Mousemove, this, true);
-  document_->RemoveEventListener(ui::EventId::Mouseup, this, true);
-  document_ = nullptr;
 }
 
 void VoiceComposer::ShowRecording(const bool on) {
@@ -635,7 +612,7 @@ void VoiceComposer::OnFinished(const int generation, VoiceRecording recording) {
     if (HoldFingerGone()) {
       RemoveQuietly(recording.path); // lifted before the limit with no release seen: a lost press
       gesture_.Lost();
-      DetachDocument();
+      UnfollowPointer();
       ShowRecording(false);
       Refresh();
       return;
@@ -648,7 +625,7 @@ void VoiceComposer::OnFinished(const int generation, VoiceRecording recording) {
     // The limit, a call, or a failure ended it while a finger may still be down: swallow the rest of that press.
     gesture_.RecorderEnded(pointer_down_);
     if (!pointer_down_) {
-      DetachDocument();
+      UnfollowPointer();
     }
   }
   ShowRecording(false);

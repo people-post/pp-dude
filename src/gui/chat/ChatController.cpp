@@ -592,6 +592,11 @@ ChatController::ChatController()
       DataModelHost::Instance().Dirty("chat", "voice_lv_" + std::to_string(i));
     }
   };
+  voice_ports.follow_pointer = [this]() { voice_follow_->Follow(); };
+  voice_ports.unfollow_pointer = [this]() { voice_follow_->Unfollow(); };
+  voice_follow_ = std::make_unique<::pp::dude::view::VoicePressFollow>(::pp::dude::view::VoicePressFollowPorts{
+      .moved = [this](const float x_px, const float y_px) { voice_->OnMove(x_px, y_px); },
+      .released = [this]() { voice_->OnRelease(); }});
   voice_ = std::make_unique<VoiceComposer>(chat_, std::move(voice_ports));
   group_link_ = std::make_unique<GroupLinkSheet>(MakeGroupLinkPorts());
   join_prompt_ = std::make_unique<GroupJoinPrompt>(MakeJoinPromptPorts());
@@ -8025,12 +8030,15 @@ bool ChatController::Setup(ui::Context* context) {
         // B236: in a held chat nothing is recorded at all; the pill says why on each press.
         ctor.BindEventCallback("voice_press", DataEventAt([this](ui::Event& ev) {
                                  if (!RefuseSendWhileHeld(ActiveThreadId())) {
-                                   voice_->OnPress(ev);
+                                   voice_follow_->Arm(ev);
+                                   const ::pp::dude::view::PointerPx at = ::pp::dude::view::PointerOf(ev);
+                                   voice_->OnPress(at.x, at.y);
                                  }
                                }));
         ctor.BindEventCallback("voice_click", DataEventAt([this](ui::Event& ev) {
                                  if (!RefuseSendWhileHeld(ActiveThreadId())) {
-                                   voice_->OnClick(ev);
+                                   const ::pp::dude::view::PointerPx at = ::pp::dude::view::PointerOf(ev);
+                                   voice_->OnClick(at.x, at.y);
                                  }
                                }));
         // The wide layout's microphone. B236: a held chat starts no recording; the second click (stop and send) always

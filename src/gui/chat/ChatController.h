@@ -35,6 +35,7 @@
 #include "view/chat/RegistrationRecovery.h"
 #include "present/chat/SendFailureFix.h"
 #include "gui/chat/VoiceComposer.h"
+#include "view/chat/VoicePressFollow.h"
 #include "present/chat/VoicePlayback.h"
 #include "gui/chat/ChatMentionPicker.h"
 #include "gui/chat/ChatMenus.h"
@@ -1239,6 +1240,8 @@ private:
   std::unique_ptr<GroupJoinPrompt> join_prompt_;
   /** The composer's `@` picker in a group chat, and the mentions it recorded per chat (G015). */
   ChatMentionPicker mentions_{*this, presenter_, chat_, context_};
+  /** Follows the pointer from the microphone's press; declared before the composer, whose shutdown stops it. */
+  std::unique_ptr<::pp::dude::view::VoicePressFollow> voice_follow_;
   /** The composer's microphone, and the voice bubbles' player. Made in the constructor (they need `this`). */
   std::unique_ptr<VoiceComposer> voice_;
   // Declared before the playback: the playback's shutdown cancels the drag.

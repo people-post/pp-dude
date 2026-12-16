@@ -8,8 +8,6 @@
 #include "messaging/voice/VoiceTouchHold.h"
 #include "messaging/AttachmentLimits.h"
 
-#include <ui/dom/EventListener.h>
-
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -17,11 +15,6 @@
 #include <memory>
 #include <string>
 #include <vector>
-
-namespace ui {
-class ElementDocument;
-class Event;
-} // namespace ui
 
 namespace pbr {
 
@@ -72,6 +65,12 @@ struct VoiceComposerPorts {
   std::function<float()> overlay_top_dp;
   /** Only the bubble's box or the level bars changed (a finger move, a progress tick). Falls back to `dirty`. */
   std::function<void()> dirty_bubble;
+  /**
+   * Follow the pointer over the whole page from the press (its moves and its release come to OnMove / OnRelease), so a
+   * finger that slid off the button still ends the recording; and stop following. Optional.
+   */
+  std::function<void()> follow_pointer;
+  std::function<void()> unfollow_pointer;
 };
 
 /**
@@ -85,21 +84,21 @@ struct VoiceComposerPorts {
  * gone without a release cancels the recording and never sends it. A call (from ringing on) refuses a new
  * recording and ends a running one with what was said; locking the vault or leaving the chat discards it.
  */
-class VoiceComposer : public ui::EventListener {
+class VoiceComposer {
 public:
   VoiceComposer(ChatScreenState& state, VoiceComposerPorts ports,
                 MediaDeviceArbiter& devices = MediaDeviceArbiter::Default());
-  ~VoiceComposer() override;
+  ~VoiceComposer();
 
   /** Recompute the button: shown, grey (a call is live), its tooltip. Cheap; call on every chrome update. */
   void Refresh();
 
-  /** `mousedown` on the button (phones). */
-  void OnPress(ui::Event& ev);
-  /** `click` on the button (desktop). */
-  void OnClick(ui::Event& ev);
-  /** The press / click itself: the pointer's position in pixels, `doc` the document to follow the pointer in. */
-  void BeginAt(float x_px, float y_px, ui::ElementDocument* doc, bool hold);
+  /** `mousedown` on the button (phones), at the pointer's position in pixels; the pointer is followed from it. */
+  void OnPress(float x_px, float y_px);
+  /** `click` on the button (desktop), at the pointer's position in pixels. */
+  void OnClick(float x_px, float y_px);
+  /** The press / click itself: the pointer's position in pixels; `follow`: follow the pointer (follow_pointer). */
+  void BeginAt(float x_px, float y_px, bool follow, bool hold);
   /** The pointer moved / was released while a press is followed (what the document listener forwards). Pixels. */
   void OnMove(float x_px, float y_px);
   void OnRelease(std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now());
@@ -121,8 +120,6 @@ public:
   bool Recording() const { return gesture_.Recording(); }
   void Shutdown();
 
-  void ProcessEvent(ui::Event& event) override;
-
 private:
   friend struct VoiceComposerTestAccess; // tests inject a late progress tick
   void StartRecording();
@@ -143,8 +140,8 @@ private:
   /** The recording was handed over (or ran out) and its file is not ready yet: "Sending…". */
   void ShowFinishing(bool on);
   void SetHint();
-  void AttachDocument(ui::ElementDocument* doc);
-  void DetachDocument();
+  void FollowPointer();
+  void UnfollowPointer();
   void Say(const std::string& text) const;
   bool HoldFingerGone() const;
 
@@ -155,7 +152,7 @@ private:
   VoiceTouchHold touch_;
   std::unique_ptr<VoiceRecorder> recorder_;
   std::shared_ptr<std::atomic<bool>> alive_ = std::make_shared<std::atomic<bool>>(true);
-  ui::ElementDocument* document_ = nullptr;
+  bool following_ = false;
   int generation_ = 0;
   /** Names each recording's own folder inside `out_dir`. */
   uint64_t recording_serial_ = 0;
