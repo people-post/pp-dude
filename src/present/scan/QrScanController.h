@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/scan/ScanPorts.h"
+#include "present/scan/ScanPorts.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "view/shell/ShellNavigationPorts.h"
 #include "view/scan/ScanPage.h"
@@ -10,12 +10,13 @@
 
 #include <functional>
 #include <memory>
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** The locale key of the hint for a failed scan, chosen from the scanner's error kind. */
 const char* ScanErrorTextKey(QrScanner::ErrorKind kind);
@@ -104,4 +105,4 @@ private:
   AppLifecycle::ListenerId foreground_listener_ = 0;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

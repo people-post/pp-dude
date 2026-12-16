@@ -64,7 +64,6 @@ pp_browser_add_feature_library(pp_gui
     MascotPackHttpSource.cpp
     contacts/ContactsController.cpp
     contacts/PeoplePickerController.cpp
-    scan/QrScanController.cpp
     onboarding/OnboardingController.cpp
     ProfileSettingsSection.cpp
     SecuritySettingsSection.cpp

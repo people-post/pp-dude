@@ -1,4 +1,4 @@
-#include "gui/scan/QrScanController.h"
+#include "present/scan/QrScanController.h"
 #include "view/ViewSystem.h"
 
 #include "view/UserFeedback.h"
@@ -9,8 +9,9 @@
 #include "common/runtime/AppRuntime.h"
 
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 bool QrScanController::CanScan() const {
   return ScanOffered(ViewOnDesktop(), scanner_.CameraAvailable());
 }
@@ -286,4 +287,4 @@ void QrScanController::Shutdown() {
   scanner_.Shutdown();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

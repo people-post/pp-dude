@@ -1,5 +1,5 @@
 #include "view/scan/ElementScanPreview.h"
-#include "gui/scan/QrScanController.h"
+#include "present/scan/QrScanController.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 

@@ -54,6 +54,7 @@ pp_browser_add_feature_library(pp_dude_present
     PictureSendQueue.cpp
     QuickReactions.cpp
     RecentEmojis.cpp
+    scan/QrScanController.cpp
     SendMark.cpp
     shell/StatusbarText.cpp
     StrangerChat.cpp
@@ -65,6 +66,8 @@ pp_browser_add_feature_library(pp_dude_present
     VoiceSendQueue.cpp
   PUBLIC_LIBS
     pp_dude_view
+    pp_dude_scan
+    pp_dude_platform
     pp_messaging_hub
     pp_calls_hub)
 

@@ -1,4 +1,4 @@
-#include "gui/scan/QrScanController.h"
+#include "present/scan/QrScanController.h"
 #include "view/UserFeedback.h"
 #include "common/runtime/AppRuntime.h"
 #include "gui/contacts/ContactsController.h"

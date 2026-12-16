@@ -61,7 +61,7 @@ Frames are kept locally in memory; scanning does not save or upload images.
 
 ## Extension interface
 
-`gui/scan/ScanPorts.h` exposes `scan_qr(QrScanResultCallback)`. The callback receives one raw
+`present/scan/ScanPorts.h` exposes `scan_qr(QrScanResultCallback)`. The callback receives one raw
 decoded payload after the scan surface has closed. Cancel or capture failure does not deliver
 a payload. A new caller can reuse this entry and interpret supported payloads in its own
 feature. The scanner does not navigate URLs, add contacts or execute decoded commands.

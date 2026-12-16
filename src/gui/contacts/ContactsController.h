@@ -14,7 +14,7 @@
 #include "view/shell/ShellFeedbackPorts.h"
 #include "view/shell/ShellNavigationPorts.h"
 #include "gui/UnlockEnsurePorts.h"
-#include "gui/scan/ScanPorts.h"
+#include "present/scan/ScanPorts.h"
 #include "view/ContextMenuHost.h"
 
 #include <ui/data/DataModelHandle.h>

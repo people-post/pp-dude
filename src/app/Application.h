@@ -30,6 +30,10 @@
 class FontEngineInterfaceHarfBuzz;
 
 namespace pp::dude::present {
+class QrScanController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
 struct SettingsToolPorts;
 } // namespace pp::dude::present
 
@@ -72,7 +76,6 @@ class MascotPackController;
 class PinGateController;
 class SettingsController;
 class ContactsController;
-class QrScanController;
 class AvatarCropController;
 class ShellHost;
 class PeoplePickerController;

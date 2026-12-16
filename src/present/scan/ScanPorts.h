@@ -2,8 +2,9 @@
 
 #include <functional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 using QrScanResultCallback = std::function<void(std::string)>;
 
@@ -12,4 +13,4 @@ struct ScanPorts {
   std::function<void(QrScanResultCallback)> scan_qr;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present
