@@ -1,9 +1,9 @@
 #pragma once
 
 #include <array>
-#include "present/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 
 /**
  * The avatar crop page's arithmetic (PLAN-avatar-edit item 7): a fixed round viewport over a picture the user moves,
@@ -83,4 +83,4 @@ private:
   Point c_;
 };
 
-} // namespace pp::dude::present
+} // namespace pp::dude::view

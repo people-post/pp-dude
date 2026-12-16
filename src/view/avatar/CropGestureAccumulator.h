@@ -1,10 +1,10 @@
 #pragma once
 
-#include "present/AvatarCropFrame.h"
-#include "present/TwoFingerGesture.h"
-#include "present/types/Names.h"
+#include "view/avatar/AvatarCropFrame.h"
+#include "view/avatar/TwoFingerGesture.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 
 /**
  * Sums the finger deltas that arrive between two frames and applies them to the frame once (PLAN-avatar-edit item 9).
@@ -32,4 +32,4 @@ private:
   double focus_y_ = 0.0;
 };
 
-} // namespace pp::dude::present
+} // namespace pp::dude::view

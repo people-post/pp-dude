@@ -1,6 +1,6 @@
 // The crop element's geometry (PLAN-avatar-edit item 9): the picture as one quad at the frame's corners, the dim that
 // covers exactly the area outside the circle, the circle line.
-#include "gui/avatar/AvatarCropMesh.h"
+#include "view/avatar/AvatarCropMesh.h"
 
 #include <gtest/gtest.h>
 

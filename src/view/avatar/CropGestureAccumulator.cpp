@@ -1,7 +1,7 @@
-#include "present/CropGestureAccumulator.h"
-#include "present/types/Names.h"
+#include "view/avatar/CropGestureAccumulator.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 
 void CropGestureAccumulator::Add(const FingerGestureDelta& delta) {
   pending_ = true;
@@ -34,4 +34,4 @@ bool CropGestureAccumulator::ApplyTo(AvatarCropFrame& frame) {
   return true;
 }
 
-} // namespace pp::dude::present
+} // namespace pp::dude::view

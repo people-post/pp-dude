@@ -1,13 +1,14 @@
 #pragma once
 
-#include "present/AvatarCropFrame.h"
-#include "present/CropFingerOwnership.h"
-#include "present/CropGestureAccumulator.h"
-#include "present/TwoFingerGesture.h"
+#include "view/avatar/AvatarCropFrame.h"
+#include "view/avatar/CropFingerOwnership.h"
+#include "view/avatar/CropGestureAccumulator.h"
+#include "view/avatar/TwoFingerGesture.h"
 
 #include <cstdint>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /** Where the crop element is and how the window maps to dp, as the touch routing needs it (all absolute, in dp). */
 struct CropTouchSpace {
@@ -57,4 +58,4 @@ private:
   CropGestureAccumulator accumulator_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

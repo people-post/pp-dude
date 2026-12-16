@@ -1,14 +1,15 @@
-#include "gui/avatar/ElementAvatarCrop.h"
+#include "view/avatar/ElementAvatarCrop.h"
 
-#include "gui/avatar/AvatarCropMesh.h"
+#include "view/avatar/AvatarCropMesh.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/ElementInstancer.h>
 #include <ui/dom/ElementUtilities.h>
 #include <ui/dom/Factory.h>
 #include <ui/paint/RenderManager.h>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 namespace {
 constexpr int kRingSegments = 64;
 } // namespace
@@ -94,4 +95,4 @@ void RegisterAvatarCropElement() {
   ui::Factory::RegisterElementInstancer("avatar-crop", &instancer);
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

@@ -1,13 +1,13 @@
 // Finger deltas summed per frame (PLAN-avatar-edit item 9): a pure two-finger twist, which SDL delivers as two separate
 // finger events, must leave the scale alone even where the clamp at scale 1 would eat the first half of it.
-#include "present/CropGestureAccumulator.h"
+#include "view/avatar/CropGestureAccumulator.h"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
-#include "present/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
@@ -104,4 +104,4 @@ TEST(CropGestureAccumulatorTest, ResetForgetsWhatWasAdded) {
 }
 
 } // namespace
-} // namespace pp::dude::present
+} // namespace pp::dude::view

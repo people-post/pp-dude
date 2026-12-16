@@ -14,7 +14,6 @@ pp_browser_add_feature_library(pp_dude_present
     AttachmentExit.cpp
     AttachmentPicks.cpp
     AttachmentRetryNote.cpp
-    AvatarCropFrame.cpp
     AvatarCropOutput.cpp
     CallBackOffer.cpp
     CallCardLine.cpp
@@ -37,8 +36,6 @@ pp_browser_add_feature_library(pp_dude_present
     ChatPresenter.cpp
     ChatsReceivingWatch.cpp
     ContactCardShare.cpp
-    CropFingerOwnership.cpp
-    CropGestureAccumulator.cpp
     DeliveryNoticePlan.cpp
     ErrorText.cpp
     GroupEventText.cpp
@@ -62,7 +59,6 @@ pp_browser_add_feature_library(pp_dude_present
     SupportAsk.cpp
     ThreadSearch.cpp
     ThreadSearchSession.cpp
-    TwoFingerGesture.cpp
     ViaNode.cpp
     VoiceSendQueue.cpp
   PUBLIC_LIBS

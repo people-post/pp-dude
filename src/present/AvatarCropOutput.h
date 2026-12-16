@@ -1,7 +1,7 @@
 #pragma once
 
 #include "platform/ImageAffine.h"
-#include "present/AvatarCropFrame.h"
+#include "view/avatar/AvatarCropFrame.h"
 #include "present/types/Names.h"
 
 namespace pp::dude::present {

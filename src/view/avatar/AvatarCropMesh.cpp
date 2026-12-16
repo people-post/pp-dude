@@ -1,11 +1,12 @@
-#include "gui/avatar/AvatarCropMesh.h"
+#include "view/avatar/AvatarCropMesh.h"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <vector>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 namespace {
 
 constexpr double kTwoPi = 6.283185307179586;
@@ -129,4 +130,4 @@ ui::Mesh AvatarCropRingMesh(const ui::Vector2f centre_px, const float radius_px,
   return mesh;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

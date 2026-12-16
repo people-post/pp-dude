@@ -2,9 +2,9 @@
 
 #include <array>
 #include <cstdint>
-#include "present/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 
 /** A finger event as the crop page sees it (SDL_EVENT_FINGER_DOWN / MOTION / UP / CANCELED). */
 enum class FingerEventKind { Down, Move, Up, Cancel };
@@ -70,4 +70,4 @@ private:
   int extra_count_ = 0;
 };
 
-} // namespace pp::dude::present
+} // namespace pp::dude::view

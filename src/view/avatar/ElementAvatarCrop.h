@@ -1,6 +1,6 @@
 #pragma once
 
-#include "present/AvatarCropFrame.h"
+#include "view/avatar/AvatarCropFrame.h"
 
 #include <ui/dom/Element.h>
 #include <ui/paint/CallbackTexture.h>
@@ -9,8 +9,9 @@
 #include <array>
 #include <cstdint>
 #include <vector>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * The avatar crop page's picture: draws the decoded photo as one rotated, scaled textured quad (the corners come from
@@ -50,4 +51,4 @@ private:
 
 void RegisterAvatarCropElement();
 
-} // namespace pbr
+} // namespace pp::dude::view

@@ -127,7 +127,7 @@
 #include "gui/avatar/AvatarCropController.h"
 #include "view/avatar/AvatarViewController.h"
 #include "view/QrFullController.h"
-#include "gui/avatar/ElementAvatarCrop.h"
+#include "view/avatar/ElementAvatarCrop.h"
 #include "present/scan/QrScanController.h"
 #include "view/scan/ElementScanPreview.h"
 #include "gui/contacts/ContactsNotifyPorts.h"

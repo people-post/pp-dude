@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/avatar/AvatarCropTouch.h"
+#include "view/avatar/AvatarCropTouch.h"
 
 #include <SDL3/SDL.h>
 

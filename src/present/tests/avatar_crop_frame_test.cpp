@@ -1,9 +1,9 @@
 // The avatar crop page's arithmetic (PLAN-avatar-edit items 7, 10, 12): what the user frames in the circle is what is
 // uploaded, at the angle they see, and no empty corner can show.
-#include "present/AvatarCropFrame.h"
+#include "view/avatar/AvatarCropFrame.h"
 #include "present/AvatarCropOutput.h"
 
-#include "present/TwoFingerGesture.h"
+#include "view/avatar/TwoFingerGesture.h"
 #include "platform/ImageSampleAffine.h"
 
 #include <SDL3/SDL.h>

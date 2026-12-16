@@ -1,9 +1,9 @@
-#include "present/CropFingerOwnership.h"
+#include "view/avatar/CropFingerOwnership.h"
 
 #include <algorithm>
-#include "present/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 
 bool CropFingerOwnership::Owns(const int64_t finger_id) const {
   return std::find(owned_.begin(), owned_.end(), finger_id) != owned_.end();
@@ -52,4 +52,4 @@ CropFingerRoute CropFingerOwnership::OnFinger(const FingerEventKind kind, const 
   return CropFingerRoute::Pass;
 }
 
-} // namespace pp::dude::present
+} // namespace pp::dude::view

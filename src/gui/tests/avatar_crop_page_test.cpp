@@ -2,7 +2,7 @@
 // the wheel and the viewport arithmetic, the lock on Done, one page at a time.
 #include "i18n/LocalizationService.h"
 #include "gui/avatar/AvatarCropController.h"
-#include "gui/avatar/ElementAvatarCrop.h"
+#include "view/avatar/ElementAvatarCrop.h"
 #include "view/shell/DataModelHost.h"
 #include "view/ViewCatalog.h"
 

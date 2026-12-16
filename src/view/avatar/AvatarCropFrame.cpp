@@ -1,10 +1,10 @@
-#include "present/AvatarCropFrame.h"
+#include "view/avatar/AvatarCropFrame.h"
 
 #include <algorithm>
 #include <cmath>
-#include "present/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
@@ -105,4 +105,4 @@ std::array<AvatarCropFrame::Point, 4> AvatarCropFrame::Quad() const {
   return out;
 }
 
-} // namespace pp::dude::present
+} // namespace pp::dude::view

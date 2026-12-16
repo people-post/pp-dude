@@ -1,11 +1,11 @@
 // Which finger events the avatar crop page keeps from the UI library (PLAN-avatar-edit items 9 and 12): a second
 // finger must not click or scroll the page, and the buttons still work when nothing is being dragged.
-#include "present/CropFingerOwnership.h"
+#include "view/avatar/CropFingerOwnership.h"
 
 #include <gtest/gtest.h>
-#include "present/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 namespace {
 
 using K = FingerEventKind;
@@ -75,4 +75,4 @@ TEST(CropFingerOwnershipTest, PausedPassesEverything) {
 }
 
 } // namespace
-} // namespace pp::dude::present
+} // namespace pp::dude::view

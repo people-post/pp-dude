@@ -1,13 +1,14 @@
 #pragma once
 
-#include "present/AvatarCropFrame.h"
+#include "view/avatar/AvatarCropFrame.h"
 
 #include <ui/base/Types.h>
 #include <ui/paint/Mesh.h>
 
 #include <array>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /** Everything here is in the element's own pixels, origin at the top left of its content box. */
 
@@ -27,4 +28,4 @@ ui::Mesh AvatarCropDimMesh(ui::Vector2f box_px, ui::Vector2f centre_px, float ra
 ui::Mesh AvatarCropRingMesh(ui::Vector2f centre_px, float radius_px, float width_px, int segments,
                             ui::ColourbPremultiplied color);
 
-} // namespace pbr
+} // namespace pp::dude::view

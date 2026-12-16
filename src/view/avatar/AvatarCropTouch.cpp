@@ -1,6 +1,7 @@
-#include "gui/avatar/AvatarCropTouch.h"
+#include "view/avatar/AvatarCropTouch.h"
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 bool AvatarCropTouch::OnFinger(const FingerEventKind kind, const int64_t id, const float x, const float y,
                                const CropTouchSpace& space) {
@@ -43,4 +44,4 @@ void AvatarCropTouch::SetPaused(const bool paused) {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

@@ -1,12 +1,12 @@
 #pragma once
 
-#include "present/TwoFingerGesture.h"
+#include "view/avatar/TwoFingerGesture.h"
 
 #include <cstdint>
 #include <vector>
-#include "present/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 
 /** Where a finger event goes: kept by the crop page (the UI library never sees it) or passed on to the page's UI. */
 enum class CropFingerRoute { Pass, Own };
@@ -40,4 +40,4 @@ private:
   std::vector<int64_t> owned_;
 };
 
-} // namespace pp::dude::present
+} // namespace pp::dude::view
