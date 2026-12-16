@@ -6,29 +6,28 @@ joined with the same file of every pp library it pins, on its "Open-source licen
 lists the same components; the shared check (pp-cpp-common's `check_third_party_notices.py`) keeps the two in step.
 googletest, which the tests use, is pp-cpp-third-party's and listed in that repository's notices.
 
-pp's own work in this repository is under its [`LICENSE`](LICENSE). That includes the sounds in `assets/sounds/`
-other than `call_ring.wav` (`call.caf` and `msg.caf` are made by `scripts/ui/gen_ringtone.py`, `call_end.wav` by
-`scripts/ui/gen_call_end_tone.py`), and the icons in `assets/icons/` other than those listed below.
+pp's own work in this repository is under its [`LICENSE`](LICENSE). That includes the sounds in `assets/sounds/`,
+each made by a script here: `call.caf` and `msg.caf` by `scripts/ui/gen_ringtone.py`, `call_end.wav` by
+`scripts/ui/gen_call_end_tone.py` and `call_ring.wav` by `scripts/ui/gen_call_ring.py`; and the icons in
+`assets/icons/` other than those listed below.
 
 **Open questions for the owner.** Nothing here is settled by this file.
 
-1. **`assets/sounds/call_ring.wav`.** Added on 2026-07-28 with no source recorded. Is it pp's own recording or
-   synthesis, or a third-party sound (and under which licence)? It ships in every package.
-2. **`src/lib/ui/PinyinInitials.inc`.** A table of first letters made from ICU's Han-Latin transform. Whether such a
+1. **`src/lib/ui/PinyinInitials.inc`.** A table of first letters made from ICU's Han-Latin transform. Whether such a
    table carries Unicode's copyright at all is unclear; it is credited below to be safe. The ICU version used is not
    recorded, so the licence text's year range is that of the current Unicode-3.0 text.
-3. **Android libraries' full list.** Only the three direct AndroidX dependencies are named. The transitive set (other
+2. **Android libraries' full list.** Only the three direct AndroidX dependencies are named. The transitive set (other
    AndroidX libraries, the Kotlin standard library, Guava's ListenableFuture, and any `NOTICE` files among them)
    should be listed from the resolved graph, e.g. a CI step running `./gradlew :app:dependencies` or Google's OSS
    licences plugin.
-4. **Firebase Cloud Messaging.** A build with `android/app/google-services.json` adds `firebase-messaging`
+3. **Firebase Cloud Messaging.** A build with `android/app/google-services.json` adds `firebase-messaging`
    (Firebase BoM 33.7.0, Apache-2.0) and the Google Play services libraries it needs, which come under Google's own
    terms with their own notices. They are not listed: decide how those builds credit them.
-5. **Noto Sans CJK's exact commit.** `scripts/vendor/fonts_import_noto.sh` fetches the OTC from noto-cjk's `main`;
+4. **Noto Sans CJK's exact commit.** `scripts/vendor/fonts_import_noto.sh` fetches the OTC from noto-cjk's `main`;
    the commit is not recorded (the font says 2.004).
-6. **Lato's copyright line.** The font's name table says "Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic …";
+5. **Lato's copyright line.** The font's name table says "Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic …";
    Lato 2.0's OFL.txt, carried here, says "Copyright (c) 2010-2015, Łukasz Dziedzic". Both are kept as they are.
-7. **The reindeer outline.** CC0 as freesvg.org lists it; the OpenClipart original's dedication was not checked.
+6. **The reindeer outline.** CC0 as freesvg.org lists it; the OpenClipart original's dedication was not checked.
 
 ## Shipped
 
