@@ -1,7 +1,7 @@
 // The invite link sheet holds the screen bright only while its layer is up, whichever way the layer goes, with no
 // per-frame polling (the sheet has no tick).
 #include "present/QrBrightness.h"
-#include "gui/chat/GroupLinkSheet.h"
+#include "present/chat/GroupLinkSheet.h"
 
 #include "i18n/LocalizationService.h"
 
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 class GroupLinkSheetTest : public ::testing::Test {
@@ -98,4 +98,4 @@ TEST_F(GroupLinkSheetTest, TheSheetOpenedAgainIsHeldByItsOwnLayer) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

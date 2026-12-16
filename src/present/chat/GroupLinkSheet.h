@@ -8,12 +8,13 @@
 
 #include <functional>
 #include <string>
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 using GroupLinkView = ::pp::dude::view::GroupLinkView;
 
@@ -72,4 +73,4 @@ private:
   }};
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

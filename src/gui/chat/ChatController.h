@@ -46,7 +46,7 @@
 #include "gui/chat/ChatThreadChrome.h"
 #include "present/chat/GroupInfoSheet.h"
 #include "present/chat/GroupJoinPrompt.h"
-#include "gui/chat/GroupLinkSheet.h"
+#include "present/chat/GroupLinkSheet.h"
 #include "present/chat/GroupLeaveSheet.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "present/chat/ChatWidgetHost.h"

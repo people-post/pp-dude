@@ -1,4 +1,4 @@
-#include "gui/chat/GroupLinkSheet.h"
+#include "present/chat/GroupLinkSheet.h"
 
 #include "present/GroupLinkText.h"
 #include "view/QrSvg.h"
@@ -7,8 +7,9 @@
 #include "present/QrShownMetrics.h"
 
 #include "common/Utilities.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 void GroupLinkSheet::Open(const std::string& group_id) {
   if (group_id.empty() || !ports_.push_sheet || !ports_.load) {
@@ -117,4 +118,4 @@ void GroupLinkSheet::Revoke() {
   });
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

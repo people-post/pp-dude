@@ -47,6 +47,7 @@ pp_browser_add_feature_library(pp_dude_present
     chat/DeliveryNoticeText.cpp
     chat/GroupInfoSheet.cpp
     chat/GroupJoinPrompt.cpp
+    chat/GroupLinkSheet.cpp
     chat/GroupLeaveSheet.cpp
     chat/MessagingReadyTasks.cpp
     chat/SendFailureFix.cpp
