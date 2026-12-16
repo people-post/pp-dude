@@ -36,12 +36,12 @@ void SettingsLicences::Load() {
     text_.clear();
   }
   notices_ = IndexThirdPartyNotices(text_);
-  std::vector<LicencesView::Row> rows;
+  std::vector<LicencesModel::Row> rows;
   rows.reserve(notices_.size());
   for (const ThirdPartyNotice& notice : notices_) {
-    rows.push_back(LicencesView::Row{notice.name.c_str(), notice.part.c_str()});
+    rows.push_back(LicencesModel::Row{notice.name.c_str(), notice.part.c_str()});
   }
-  view_.ShowList(std::move(rows));
+  model_.ShowList(std::move(rows));
 }
 
 bool SettingsLicences::Open(const int index) {
@@ -49,18 +49,18 @@ bool SettingsLicences::Open(const int index) {
     return false;
   }
   const ThirdPartyNotice& notice = notices_[static_cast<size_t>(index)];
-  view_.ShowText(ThirdPartyNoticeParagraphs(std::string_view(text_).substr(notice.begin, notice.end - notice.begin)));
+  model_.ShowText(ThirdPartyNoticeParagraphs(std::string_view(text_).substr(notice.begin, notice.end - notice.begin)));
   open_index_ = index;
   return true;
 }
 
 void SettingsLicences::Close() {
   open_index_ = -1;
-  view_.ShowListAgain();
+  model_.ShowListAgain();
 }
 
 std::string SettingsLicences::OpenName() const {
-  return view_.open() ? notices_[static_cast<size_t>(open_index_)].name : std::string();
+  return model_.open() ? notices_[static_cast<size_t>(open_index_)].name : std::string();
 }
 
 } // namespace pp::dude::present

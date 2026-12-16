@@ -5,10 +5,6 @@
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "view/UserFeedback.h"
-#include "view/shell/DataModelHost.h"
-#include "view/DataEvent.h"
-
-#include <ui/data/DataModelHandle.h>
 
 #include <utility>
 
@@ -19,71 +15,39 @@ SettingsNodeRelays::SettingsNodeRelays(const SettingsCommands& commands, const S
     : commands_(commands),
       feedback_(feedback),
       report_failure_(std::move(report_failure)),
-      refresh_(std::move(refresh)) {}
+      refresh_(std::move(refresh)),
+      model_(NodeRelaysActions{
+          .remove = [this](const int index) { Remove(index); },
+          .set_delivery = [this](const std::string& mode) { SetDelivery(mode); },
+          .revoke = [this](const int relay, const int invitee) { Revoke(relay, invitee); },
+      }) {}
 
 SettingsNodeRelays::~SettingsNodeRelays() {
   *alive_ = false;
 }
 
-void SettingsNodeRelays::Bind(ui::DataModelConstructor& ctor) {
-  if (auto invitee = ctor.RegisterStruct<Invitee>()) {
-    invitee.RegisterMember("text", &Invitee::text);
-    invitee.RegisterMember("can_revoke", &Invitee::can_revoke);
-  }
-  ctor.RegisterArray<std::vector<Invitee>>(); // before the row that holds them
-  if (auto row = ctor.RegisterStruct<Row>()) {
-    row.RegisterMember("label", &Row::label);
-    row.RegisterMember("state", &Row::state);
-    row.RegisterMember("state_kind", &Row::state_kind);
-    row.RegisterMember("reach", &Row::reach);
-    row.RegisterMember("reach_failed", &Row::reach_failed);
-    row.RegisterMember("can_remove", &Row::can_remove);
-    row.RegisterMember("invitees", &Row::invitees);
-  }
-  ctor.RegisterArray<std::vector<Row>>();
-  ctor.Bind("node_relay_rows", &rows_);
-  ctor.Bind("node_relays_shown", &shown_);
-  ctor.Bind("node_relays_delivery", &delivery_);
-  ctor.Bind("node_relays_can_change_delivery", &can_change_delivery_);
-  ctor.Bind("node_relays_busy", &busy_);
-  ctor.Bind("node_relays_key_no_backup", &key_without_backup_);
-  ctor.BindEventCallback("remove_node_relay", DataEvent<int>([this](const int index) { Remove(index); }));
-  ctor.BindEventCallback("set_relay_delivery",
-                         DataEvent<std::string>([this](const std::string& mode) { SetDelivery(mode); }));
-  ctor.BindEventCallback("revoke_node_relay_invite",
-                         DataEvent<int, int>([this](const int relay, const int invitee) { Revoke(relay, invitee); }));
-}
-
 void SettingsNodeRelays::Show(Roe<NodeRelaysView> listed) {
   // Messaging not up (or no account yet): nothing to show, and nothing to report.
-  shown_ = static_cast<bool>(listed);
+  NodeRelaysModel::Shown shown;
+  shown.shown = static_cast<bool>(listed);
   view_ = listed ? std::move(*listed) : NodeRelaysView{};
-  rows_.clear();
-  rows_.reserve(view_.relays.size());
+  shown.rows.reserve(view_.relays.size());
   for (const NodeRelayRowView& relay : view_.relays) {
-    Row row{.label = relay.label.c_str(),
-            .state = relay.state.c_str(),
-            .state_kind = relay.state_kind.c_str(),
-            .reach = relay.reach.c_str(),
-            .reach_failed = relay.reach_failed,
-            .can_remove = relay.can_remove};
+    NodeRelaysModel::Row row{.label = relay.label.c_str(),
+                             .state = relay.state.c_str(),
+                             .state_kind = relay.state_kind.c_str(),
+                             .reach = relay.reach.c_str(),
+                             .reach_failed = relay.reach_failed,
+                             .can_remove = relay.can_remove};
     for (const NodeRelayInviteeView& invitee : relay.invitees) {
       row.invitees.push_back({.text = invitee.text.c_str(), .can_revoke = invitee.can_revoke});
     }
-    rows_.push_back(std::move(row));
+    shown.rows.push_back(std::move(row));
   }
-  delivery_ = view_.delivery_all ? "all" : "first";
-  can_change_delivery_ = view_.can_change_delivery;
-  key_without_backup_ = view_.key_without_backup;
-  DirtyAll();
-}
-
-void SettingsNodeRelays::DirtyAll() {
-  DataModelHost& host = DataModelHost::Instance();
-  for (const char* field : {"node_relay_rows", "node_relays_shown", "node_relays_delivery",
-                            "node_relays_can_change_delivery", "node_relays_busy", "node_relays_key_no_backup"}) {
-    host.Dirty("settings", field);
-  }
+  shown.delivery_all = view_.delivery_all;
+  shown.can_change_delivery = view_.can_change_delivery;
+  shown.key_without_backup = view_.key_without_backup;
+  model_.Show(std::move(shown));
 }
 
 const NodeRelayRowView* SettingsNodeRelays::RowAt(const int index) const {
@@ -165,7 +129,7 @@ void SettingsNodeRelays::Change(std::function<Roe<void>()> change, const std::st
     return;
   }
   busy_ = true;
-  DirtyAll();
+  model_.SetBusy(true);
   std::weak_ptr<bool> alive = alive_;
   AppRuntime::PostWorkerNormal([this, alive, change = std::move(change), done]() {
     Roe<void> changed = change();
@@ -174,6 +138,7 @@ void SettingsNodeRelays::Change(std::function<Roe<void>()> change, const std::st
         return;
       }
       busy_ = false;
+      model_.SetBusy(false);
       if (refresh_) {
         refresh_();
       }

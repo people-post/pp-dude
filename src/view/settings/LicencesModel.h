@@ -16,7 +16,7 @@ namespace pp::dude::view {
  * Me → Help → Open-source licences as the settings model shows it: one row per component, or one component's text
  * in place of the list. Its owner fills it. UI thread.
  */
-class LicencesView {
+class LicencesModel {
 public:
   struct Row {
     ui::String name;

@@ -60,7 +60,7 @@ void SettingsMyRelays::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("make_relay_preferred", DataEvent<int>([this](const int index) { MakePreferred(index); }));
   ctor.BindEventCallback("remove_my_relay", DataEvent<int>([this](const int index) { Remove(index); }));
   ctor.BindEventCallback("copy_relay_link", DataEvent<int>([this](const int index) { CopyLink(index); }));
-  nodes_.Bind(ctor);
+  nodes_.model().Bind(ctor);
 }
 
 void SettingsMyRelays::Watch() {

@@ -1,4 +1,4 @@
-#include "view/settings/LicencesView.h"
+#include "view/settings/LicencesModel.h"
 
 #include "view/shell/DataModelHost.h"
 
@@ -8,7 +8,7 @@
 
 namespace pp::dude::view {
 
-void LicencesView::Bind(ui::DataModelConstructor& ctor) {
+void LicencesModel::Bind(ui::DataModelConstructor& ctor) {
   if (auto row = ctor.RegisterStruct<Row>()) {
     row.RegisterMember("name", &Row::name);
     row.RegisterMember("part", &Row::part);
@@ -24,7 +24,7 @@ void LicencesView::Bind(ui::DataModelConstructor& ctor) {
   ctor.Bind("licences_missing", &missing_);
 }
 
-void LicencesView::ShowList(std::vector<Row> rows) {
+void LicencesModel::ShowList(std::vector<Row> rows) {
   rows_ = std::move(rows);
   missing_ = rows_.empty();
   open_ = false;
@@ -32,7 +32,7 @@ void LicencesView::ShowList(std::vector<Row> rows) {
   DirtyAll();
 }
 
-void LicencesView::ShowText(const std::vector<std::string>& paragraphs) {
+void LicencesModel::ShowText(const std::vector<std::string>& paragraphs) {
   paragraphs_.clear();
   paragraphs_.reserve(paragraphs.size());
   for (const std::string& paragraph : paragraphs) {
@@ -42,7 +42,7 @@ void LicencesView::ShowText(const std::vector<std::string>& paragraphs) {
   DirtyAll();
 }
 
-void LicencesView::ShowListAgain() {
+void LicencesModel::ShowListAgain() {
   if (!open_ && paragraphs_.empty()) {
     return;
   }
@@ -51,7 +51,7 @@ void LicencesView::ShowListAgain() {
   DirtyAll();
 }
 
-void LicencesView::DirtyAll() const {
+void LicencesModel::DirtyAll() const {
   DataModelHost& host = DataModelHost::Instance();
   for (const char* field : {"licence_rows", "licence_paragraphs", "licence_open", "licences_missing"}) {
     host.Dirty("settings", field);
