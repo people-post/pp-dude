@@ -3,11 +3,10 @@
 #include "common/Module.h"
 #include "view/shell/ShellNavigationPorts.h"
 #include "view/FrameTimeStats.h"
-
-#include <ui/base/Types.h>
+#include "view/settings/UiPerfModel.h"
 
 #include <chrono>
-#include <vector>
+#include <string>
 #include "common/PbrCompat.h"
 
 namespace ui {
@@ -23,12 +22,6 @@ namespace pbr {
  */
 class UiPerfTestController : public Module {
 public:
-  struct Row {
-    ui::String line1;
-    ui::String line2;
-    bool mine = false;
-  };
-
   /** The chat window keeps at most kMaxMessagesDomWindow (200) bubbles in the document; that is the real load.
    *  The stress switch adds ten times as many. */
   static constexpr int kStressRowCount = 2000;
@@ -69,17 +62,13 @@ private:
   void Close();
   int RowCount() const;
 
-  ui::Context* context_ = nullptr;
+  ::pp::dude::view::UiPerfView& view() { return model_.state(); }
+  const ::pp::dude::view::UiPerfView& view() const { return model_.state(); }
+
+  ::pp::dude::view::UiPerfModel model_;
   ShellNavigationPorts shell_navigation_;
   bool open_ = false;
-  bool bars_translucent_ = true;
-  bool anim_on_ = true;
-  bool stress_ = false;
   double refresh_hz_ = 0.0;
-
-  std::vector<Row> rows_;
-  ui::String stats_live_;
-  ui::String stats_last_;
 
   FrameTimeStats stats_;
   bool have_prev_present_ = false;

@@ -7,13 +7,7 @@
 #include "platform/IAssetLocator.h"
 #include "platform/MobileWindowSizing.h"
 #include "core/product/DevTools.h"
-#include "view/shell/DataModelHost.h"
-#include "view/shell/RmlMount.h"
-#include "view/DataEvent.h"
 #include "view/ViewCatalog.h"
-
-#include <ui/dom/Context.h>
-#include <ui/dom/ElementDocument.h>
 
 #include <atomic>
 #include <cstdio>
@@ -31,7 +25,13 @@ constexpr double kIdleGapMs = 30000.0;
 
 } // namespace
 
-UiPerfTestController::UiPerfTestController() {
+UiPerfTestController::UiPerfTestController()
+    : model_(::pp::dude::view::UiPerfActions{
+          .toggle_bars = [this]() { ToggleBars(); },
+          .toggle_anim = [this]() { ToggleAnim(); },
+          .toggle_stress = [this]() { ToggleStress(); },
+          .close = [this]() { Close(); },
+      }) {
   redirectLogger("Ui.PerfTest");
 }
 
@@ -49,44 +49,24 @@ void UiPerfTestController::BindShellNavigation(ShellNavigationPorts ports) {
 }
 
 bool UiPerfTestController::RegisterModel(ui::Context* context) {
-  if (!context) {
-    return false;
-  }
-  context_ = context;
-  return DataModelHost::Instance().Register(context, "ui_perf", [this](ui::DataModelConstructor& ctor) {
-    if (auto row = ctor.RegisterStruct<Row>()) {
-      row.RegisterMember("line1", &Row::line1);
-      row.RegisterMember("line2", &Row::line2);
-      row.RegisterMember("mine", &Row::mine);
-    }
-    ctor.RegisterArray<std::vector<Row>>();
-    ctor.Bind("rows", &rows_);
-    ctor.Bind("bars_translucent", &bars_translucent_);
-    ctor.Bind("anim_on", &anim_on_);
-    ctor.Bind("stress", &stress_);
-    ctor.Bind("stats_live", &stats_live_);
-    ctor.Bind("stats_last", &stats_last_);
-    ctor.BindEventCallback("toggle_bars", DataEvent<>([this]() { ToggleBars(); }));
-    ctor.BindEventCallback("toggle_anim", DataEvent<>([this]() { ToggleAnim(); }));
-    ctor.BindEventCallback("toggle_stress", DataEvent<>([this]() { ToggleStress(); }));
-    ctor.BindEventCallback("close_ui_perf", DataEvent<>([this]() { Close(); }));
-  });
+  return model_.Register(context);
 }
 
 void UiPerfTestController::BuildRows() {
   const int count = RowCount();
-  if (static_cast<int>(rows_.size()) == count) {
+  auto& rows = view().rows;
+  if (static_cast<int>(rows.size()) == count) {
     return;
   }
-  rows_.clear();
-  rows_.reserve(count);
+  rows.clear();
+  rows.reserve(count);
   for (int i = 0; i < count; ++i) {
-    Row row;
+    ::pp::dude::view::UiPerfRow row;
     row.mine = (i % 3) == 2;
     const std::string n = std::to_string(i + 1);
     row.line1 = ("#" + n + " 会议改到下午三点 moved to 3 pm").c_str();
     row.line2 = "好的，我会发给大家 Sounds good";
-    rows_.push_back(std::move(row));
+    rows.push_back(std::move(row));
   }
 }
 
@@ -94,20 +74,20 @@ void UiPerfTestController::Open() {
   if (open_ || !kDevToolsBuild || !shell_navigation_.push_transient) {
     return;
   }
-  stress_ = g_stress_at_startup.exchange(false);
+  view().stress = g_stress_at_startup.exchange(false);
   BuildRows();
-  bars_translucent_ = true;
-  anim_on_ = true;
+  view().bars_translucent = true;
+  view().anim_on = true;
   refresh_hz_ = PrimaryDisplayRefreshHz();
   stats_.Reset();
   have_prev_present_ = false;
   const auto now = std::chrono::steady_clock::now();
   window_start_ = now;
   last_overlay_ = now;
-  stats_live_ = ViewText("dev.perf.waiting").c_str();
-  stats_last_ = "";
+  view().stats_live = ViewText("dev.perf.waiting").c_str();
+  view().stats_last = "";
   open_ = true;
-  DataModelHost::Instance().DirtyAll("ui_perf");
+  model_.DirtyAll();
 
   PaneSpec spec;
   spec.key = "ui_perf_test";
@@ -115,15 +95,12 @@ void UiPerfTestController::Open() {
 }
 
 void UiPerfTestController::OnMounted() {
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return;
-  }
   const std::string css = ViewCatalog::LoadFile(IAssetLocator::Instance().Resolve("themes/ui_perf_test.rcss"));
   if (css.empty()) {
     log().warning << "themes/ui_perf_test.rcss missing or empty";
     return;
   }
-  RmlMount::InjectRcss(context_->GetDocument(0), css, "ui_perf_test");
+  model_.InjectStylesheet(css);
 }
 
 void UiPerfTestController::Close() {
@@ -180,20 +157,20 @@ std::string UiPerfTestController::FormatOverlay(const FrameTimeSummary& s, doubl
 }
 
 void UiPerfTestController::UpdateOverlay(const FrameTimeSummary& live) {
-  stats_live_ = FormatOverlay(live, refresh_hz_).c_str();
-  DataModelHost::Instance().Dirty("ui_perf", "stats_live");
+  view().stats_live = FormatOverlay(live, refresh_hz_).c_str();
+  model_.Dirty("stats_live");
 }
 
 void UiPerfTestController::FlushWindow() {
   const FrameTimeSummary s = stats_.Summarize();
   if (s.frames > 0) {
-    log().info << FormatLogLine(s, refresh_hz_, bars_translucent_, anim_on_, RowCount());
+    log().info << FormatLogLine(s, refresh_hz_, view().bars_translucent, view().anim_on, RowCount());
     // Pass rule (DEV/PLAN-ui-refresh-impl.md batch 0): avg >= 90% of the refresh rate, p99 <= 33 ms, no frame > 50 ms.
     const bool pass = refresh_hz_ > 0.0 && s.avg_fps >= 0.9 * refresh_hz_ && s.p99_ms <= 33.0 && s.over50 == 0;
-    stats_last_ = ((pass ? "PASS  " : "FAIL  ") + FormatOverlay(s, refresh_hz_)).c_str();
-    stats_live_ = "";
-    DataModelHost::Instance().Dirty("ui_perf", "stats_last");
-    DataModelHost::Instance().Dirty("ui_perf", "stats_live");
+    view().stats_last = ((pass ? "PASS  " : "FAIL  ") + FormatOverlay(s, refresh_hz_)).c_str();
+    view().stats_live = "";
+    model_.Dirty("stats_last");
+    model_.Dirty("stats_live");
   }
   stats_.Reset();
   window_start_ = std::chrono::steady_clock::now();
@@ -202,26 +179,26 @@ void UiPerfTestController::FlushWindow() {
 
 void UiPerfTestController::ToggleBars() {
   FlushWindow(); // keep each logged window to one setting
-  bars_translucent_ = !bars_translucent_;
-  DataModelHost::Instance().Dirty("ui_perf", "bars_translucent");
+  view().bars_translucent = !view().bars_translucent;
+  model_.Dirty("bars_translucent");
 }
 
 void UiPerfTestController::ToggleAnim() {
   FlushWindow();
-  anim_on_ = !anim_on_;
-  DataModelHost::Instance().Dirty("ui_perf", "anim_on");
+  view().anim_on = !view().anim_on;
+  model_.Dirty("anim_on");
 }
 
 int UiPerfTestController::RowCount() const {
-  return stress_ ? kStressRowCount : static_cast<int>(kMaxMessagesDomWindow);
+  return view().stress ? kStressRowCount : static_cast<int>(kMaxMessagesDomWindow);
 }
 
 void UiPerfTestController::ToggleStress() {
   FlushWindow();
-  stress_ = !stress_;
+  view().stress = !view().stress;
   BuildRows();
-  DataModelHost::Instance().Dirty("ui_perf", "stress");
-  DataModelHost::Instance().Dirty("ui_perf", "rows");
+  model_.Dirty("stress");
+  model_.Dirty("rows");
 }
 
 } // namespace pbr
