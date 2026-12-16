@@ -50,6 +50,9 @@ std::string DownloadStateRml(const std::string& message_id, AttachmentDownloadSt
                              int percent, bool percent_in_disc);
 std::string DownloadStateInnerRml(const std::string& message_id, AttachmentDownloadState state, const std::string& key,
                                   int percent, bool percent_in_disc, const std::string& failed_note_key = {});
+/** What a not-ready card shows for `state`: its ring, its Download button or its failed line; none for a state no
+ *  not-ready card shows (Ready, TooLarge). */
+std::optional<AttachmentFetch> NotReadyCardFetch(AttachmentDownloadState state);
 struct ReadyPreviews {
   bool changed = false;    // some picture clips were replaced in their rows
   bool redraw_all = false; // a row must be built again (its card changes: a file card now)

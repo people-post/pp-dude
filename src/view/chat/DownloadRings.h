@@ -1,6 +1,6 @@
 #pragma once
 
-#include "messaging/types/TranscriptViews.h"
+#include "view/chat/TranscriptMarkup.h"
 
 #include <functional>
 #include <map>
@@ -8,15 +8,16 @@
 #include <set>
 #include <string>
 #include <vector>
+#include "view/types/Names.h"
 
 namespace ui {
 class Element;
 }
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
- * The download rings of the not-ready attachment cards (TranscriptRml: `<div class="chat-download-ring" dl-key="…">`).
+ * The download rings of the not-ready attachment cards (TranscriptMarkup: `<div class="chat-download-ring" dl-key="…">`).
  * A progress report redraws the ring and the percent of the rings of its key in place (the upload ring's way,
  * PendingUploadRows::DrawProgress): no store read, no rows built, no data model dirtied.
  *
@@ -31,18 +32,18 @@ public:
 
   /** What a not-ready card shows: its state and, while downloading, the percent (-1: waiting, drawn as 0%). */
   struct CardState {
-    AttachmentDownloadState state = AttachmentDownloadState::Pending;
+    AttachmentFetch fetch = AttachmentFetch::Pending;
     int percent = -1;
     /** Locale key of the line a failed card shows in place of the generic one; empty: the generic line. */
     std::string note_key;
   };
   /**
-   * A tap on a card's ring, Download or Retry: the cards of the tapped message's file (`dl-card`, TranscriptRml::
-   * DownloadStateRml; every message of the chat that shows the same file) show the state now, by replacing the inner
-   * markup of that one element: no row is built, no store read, no data model dirtied. `state_of` is asked once, for
-   * the tapped message (the state is the file's, the same in every card of it). Not drawn (the card stays as it is,
-   * the next full sync draws it): the message has no card here, `state_of` has no answer, or the state is not one a
-   * not-ready card shows (Ready, TooLarge). A card already showing it is not touched. The file is remembered for
+   * A tap on a card's ring, Download or Retry: the cards of the tapped message's file (`dl-card`, DownloadStateCardRml;
+   * every message of the chat that shows the same file) show the state now, by replacing the inner markup of that one
+   * element: no row is built, no store read, no data model dirtied. `state_of` is asked once, for the tapped message
+   * (the state is the file's, the same in every card of it). Not drawn (the card stays as it is, the next full sync
+   * draws it): the message has no card here, or `state_of` has no answer (a state no not-ready card shows among them).
+   * A card already showing it is not touched. The file is remembered for
    * RedrawCards. Returns the cards changed.
    */
   int ShowTapped(ui::Element* root, const std::string& message_id,
@@ -77,4 +78,4 @@ private:
   bool redraw_due_ = false;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

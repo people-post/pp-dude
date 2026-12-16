@@ -5736,7 +5736,8 @@ std::optional<DownloadRings::CardState> ChatController::DownloadCardState(const 
     return std::nullopt;
   }
   const TranscriptAttachmentView view = facts.attachment(**message);
-  DownloadRings::CardState card{view.state, view.download_percent};
+  const std::optional<AttachmentFetch> fetch = NotReadyCardFetch(view.state);
+  DownloadRings::CardState card{fetch.value_or(AttachmentFetch::Failed), view.download_percent};
   if (view.state == AttachmentDownloadState::Ready) {
     retried_downloads_.erase(message_id);
   } else if (retried_downloads_.count(message_id) != 0) {
@@ -5752,6 +5753,9 @@ std::optional<DownloadRings::CardState> ChatController::DownloadCardState(const 
       card.note_key = key;
       log().info << "attachment retry: not downloaded, reason=" << RetryNoteWord(note);
     }
+  }
+  if (!fetch) {
+    return std::nullopt; // no not-ready card shows this state
   }
   return card;
 }

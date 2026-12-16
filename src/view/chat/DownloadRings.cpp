@@ -1,12 +1,11 @@
-#include "gui/chat/DownloadRings.h"
-
-#include "present/chat/TranscriptRml.h"
+#include "view/chat/DownloadRings.h"
 
 #include <ui/dom/Element.h>
 
 #include <algorithm>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 namespace {
 
@@ -49,11 +48,6 @@ bool UnquotableKey(const std::string& key) {
   return key.empty() || key.find_first_of("\"\\") != std::string::npos;
 }
 
-bool ShownByANotReadyCard(const AttachmentDownloadState state) {
-  return state == AttachmentDownloadState::Downloading || state == AttachmentDownloadState::Pending ||
-         state == AttachmentDownloadState::Failed;
-}
-
 /** Every `dl-card` element of `key` shows `face`; returns how many had to change. */
 int DrawCards(ui::Element* root, const std::string& key, const DownloadRings::CardState& face) {
   ui::ElementList cards;
@@ -62,7 +56,8 @@ int DrawCards(ui::Element* root, const std::string& key, const DownloadRings::Ca
   for (ui::Element* card : cards) {
     const std::string message_id = card->GetAttribute<ui::String>("dl-msg", "");
     const bool in_disc = card->GetAttribute<ui::String>("dl-disc", "0") == "1";
-    const std::string rml = DownloadStateInnerRml(message_id, face.state, key, face.percent, in_disc, face.note_key);
+    const std::string rml =
+        DownloadStateCardInnerRml(message_id, face.fetch, key, face.percent, in_disc, face.note_key);
     std::string now;
     card->GetInnerRML(now);
     if (now != rml) {
@@ -95,7 +90,7 @@ int DownloadRings::ShowTapped(ui::Element* root, const std::string& message_id,
     return 0; // not in this chat's rows (not loaded): nothing to draw
   }
   const std::optional<CardState> face = state_of();
-  if (!face || !ShownByANotReadyCard(face->state)) {
+  if (!face) {
     return 0;
   }
   touched_cards_[key] = message_id;
@@ -126,7 +121,7 @@ void DownloadRings::RedrawCards(ui::Element* root,
   std::map<std::string, std::string> cards;
   cards.swap(touched_cards_);
   for (const auto& [key, message_id] : cards) {
-    if (const auto face = state_of(message_id); face && ShownByANotReadyCard(face->state) && !UnquotableKey(key)) {
+    if (const auto face = state_of(message_id); face && !UnquotableKey(key)) {
       (void)DrawCards(root, key, *face);
       if (!face->note_key.empty()) {
         touched_cards_[key] = message_id; // a full sync rebuilds the row with the generic line: drawn again each time
@@ -159,4 +154,4 @@ void DownloadRings::Redraw(ui::Element* root, const std::function<int(const std:
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

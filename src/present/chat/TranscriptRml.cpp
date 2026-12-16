@@ -697,6 +697,14 @@ ReadyPreviews ApplyReadyPreviews(
   return out;
 }
 
+std::optional<AttachmentFetch> NotReadyCardFetch(const AttachmentDownloadState state) {
+  if (state == AttachmentDownloadState::Downloading || state == AttachmentDownloadState::Pending ||
+      state == AttachmentDownloadState::Failed) {
+    return FetchOf(state);
+  }
+  return std::nullopt;
+}
+
 std::string DownloadStateInnerRml(const std::string& message_id, const AttachmentDownloadState state,
                                   const std::string& key, const int percent, const bool percent_in_disc,
                                   const std::string& failed_note_key) {
