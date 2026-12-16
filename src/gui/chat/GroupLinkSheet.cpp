@@ -1,8 +1,6 @@
 #include "gui/chat/GroupLinkSheet.h"
 
 #include "present/GroupLinkText.h"
-#include "view/shell/DataModelHost.h"
-#include "view/DataEvent.h"
 #include "view/QrSvg.h"
 #include "present/QrBrightness.h"
 #include "view/QrDisplay.h"
@@ -10,37 +8,7 @@
 
 #include "common/Utilities.h"
 
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Context.h>
-
 namespace pbr {
-
-namespace {
-
-constexpr const char* kModel = "group_link";
-
-} // namespace
-
-bool GroupLinkSheet::Register(ui::Context* context) {
-  context_ = context;
-  return DataModelHost::Instance().Register(context, kModel, [this](ui::DataModelConstructor& ctor) {
-    ctor.Bind("loading", &view_.loading);
-    ctor.Bind("text", &view_.text);
-    ctor.Bind("qr_svg_rml", &view_.qr_svg_rml);
-    ctor.Bind("qr_size", &view_.qr_size);
-    ctor.Bind("expiry", &view_.expiry);
-    ctor.Bind("error", &view_.error);
-    ctor.Bind("can_revoke", &view_.can_revoke);
-    ctor.BindEventCallback("group_link_copy", DataEvent([this] { Copy(); }));
-    ctor.BindEventCallback("group_link_revoke", DataEvent([this] { Revoke(); }));
-  });
-}
-
-void GroupLinkSheet::Dirty() {
-  if (context_) {
-    DataModelHost::Instance().DirtyAll(kModel);
-  }
-}
 
 void GroupLinkSheet::Open(const std::string& group_id) {
   if (group_id.empty() || !ports_.push_sheet || !ports_.load) {
@@ -49,8 +17,8 @@ void GroupLinkSheet::Open(const std::string& group_id) {
   group_id_ = group_id;
   link_id_.clear();
   text_.clear();
-  view_ = GroupLinkView{.loading = true};
-  Dirty();
+  model_.state() = GroupLinkView{.loading = true};
+  model_.Dirty();
   if (!IsOpen()) {
     PaneSpec spec;
     spec.key = "group_link";
@@ -80,26 +48,26 @@ void GroupLinkSheet::Open(const std::string& group_id) {
 }
 
 void GroupLinkSheet::Show(Roe<GroupLinkRow> link) {
-  view_.loading = false;
+  model_.state().loading = false;
   if (!link) {
-    view_.error = link.error().message.c_str();
-    Dirty();
+    model_.state().error = link.error().message.c_str();
+    model_.Dirty();
     return;
   }
   link_id_ = link->link_id;
   text_ = link->text;
-  view_.text = text_.c_str();
+  model_.state().text = text_.c_str();
   QrShape shape;
   auto qr = QrSvgContent(text_, &shape);
-  view_.qr_svg_rml = qr ? qr->c_str() : "";
-  const QrDisplay display = QrDisplayFor(ports_.compact && ports_.compact(), context_);
-  view_.qr_size = display.css.c_str();
+  model_.state().qr_svg_rml = qr ? qr->c_str() : "";
+  const QrDisplay display = model_.QrSide(ports_.compact && ports_.compact());
+  model_.state().qr_size = display.css.c_str();
   if (qr) {
     ReportQrShown(shape, display);
   }
-  view_.expiry = GroupLinkExpiryText(link->expires_at, util::NowUnixMs()).c_str();
-  view_.can_revoke = link->can_revoke;
-  Dirty();
+  model_.state().expiry = GroupLinkExpiryText(link->expires_at, util::NowUnixMs()).c_str();
+  model_.state().can_revoke = link->can_revoke;
+  model_.Dirty();
   SyncBrightness();
 }
 
@@ -117,10 +85,10 @@ void GroupLinkSheet::OnViewportResized() {
   if (!IsOpen() || text_.empty()) {
     return;
   }
-  const QrDisplay display = QrDisplayFor(ports_.compact && ports_.compact(), context_);
-  if (view_.qr_size != display.css.c_str()) {
-    view_.qr_size = display.css.c_str();
-    Dirty();
+  const QrDisplay display = model_.QrSide(ports_.compact && ports_.compact());
+  if (model_.state().qr_size != display.css.c_str()) {
+    model_.state().qr_size = display.css.c_str();
+    model_.Dirty();
   }
 }
 
@@ -135,7 +103,7 @@ void GroupLinkSheet::Copy() {
 }
 
 void GroupLinkSheet::Revoke() {
-  if (!IsOpen() || link_id_.empty() || !view_.can_revoke || !ports_.revoke) {
+  if (!IsOpen() || link_id_.empty() || !model_.state().can_revoke || !ports_.revoke) {
     return;
   }
   ports_.revoke(group_id_, link_id_, [this](const bool revoked) {

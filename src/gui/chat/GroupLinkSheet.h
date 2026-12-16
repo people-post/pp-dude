@@ -2,10 +2,9 @@
 
 #include "conversation/types/GroupLinkViews.h"
 #include "view/ShellTypes.h"
+#include "view/chat/GroupLinkModel.h"
 
 #include "common/Error.h"
-
-#include <ui/base/Types.h>
 
 #include <functional>
 #include <string>
@@ -16,19 +15,7 @@ class Context;
 
 namespace pbr {
 
-/** What the invite link sheet binds ("group_link" data model). */
-struct GroupLinkView {
-  bool loading = false;
-  /** `pp://join/…`, selectable; empty while loading or when it failed. */
-  ui::String text;
-  /** The link's QR code (QrSvgContent), for `data-rml`. */
-  ui::String qr_svg_rml;
-  /** The code's side as CSS ("320dp"), bound to its width and height. */
-  ui::String qr_size = "200dp";
-  ui::String expiry;
-  ui::String error;
-  bool can_revoke = false;
-};
+using GroupLinkView = ::pp::dude::view::GroupLinkView;
 
 /** What the sheet needs from the chat screen. UI thread; the two blocking calls run on a worker and answer here. */
 struct GroupLinkSheetPorts {
@@ -55,7 +42,7 @@ class GroupLinkSheet {
 public:
   explicit GroupLinkSheet(GroupLinkSheetPorts ports) : ports_(std::move(ports)) {}
 
-  bool Register(ui::Context* context);
+  bool Register(ui::Context* context) { return model_.Register(context); }
   void Open(const std::string& group_id);
   void Close();
   bool IsOpen() const { return layer_id_ >= 0; }
@@ -65,23 +52,24 @@ public:
   void Copy();
   void Revoke();
 
-  const GroupLinkView& View() const { return view_; }
+  const GroupLinkView& View() const { return model_.state(); }
 
 private:
   void Show(Roe<GroupLinkRow> link);
-  void Dirty();
   /** Full screen brightness while the code is on screen (QrBrightness). */
   void SyncBrightness();
 
   GroupLinkSheetPorts ports_;
-  ui::Context* context_ = nullptr;
   int layer_id_ = -1;
   std::string group_id_;
   std::string link_id_;
   std::string text_;
   /** Bumped per Open: an answer for an earlier opening is dropped. */
   uint64_t opening_ = 0;
-  GroupLinkView view_;
+  ::pp::dude::view::GroupLinkModel model_{{
+      .copy = [this] { Copy(); },
+      .revoke = [this] { Revoke(); },
+  }};
 };
 
 } // namespace pbr
