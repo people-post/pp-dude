@@ -19,8 +19,8 @@ pp_pin(pp-cpp-amp         TAG v9.9.2)          # both: the Amp links (cmake/PpCp
 pp_pin(pp-cpp-mesh        TAG v14.1.1)         # both: the mesh host, its services, a call's live paths (PpCppMesh)
 pp_pin(pp-cpp-core        TAG v7.4.1)          # both: base, product, people, payment, net (cmake/PpCore.cmake)
 pp_pin(pp-cpp-comms       TAG v0.35.0)         # pp-browser: the comms modules, messaging to calls (cmake/PpCppComms.cmake)
-pp_pin(pp-node            TAG lib-v3.4.0)      # pp-node's library (include/node/, pp::node), pp-node RELEASE.md § Library tags
-pp_pin(pp-cpp-ui          TAG v0.10.0)          # pp-browser (GUI configures): the UI engine
+pp_pin(pp-node            TAG lib-v3.5.0)      # pp-node's library (include/node/, pp::node), pp-node RELEASE.md § Library tags
+pp_pin(pp-cpp-ui          TAG v0.10.0)         # pp-browser (GUI configures): the UI engine
 pp_pin(pp-cpp-sdl         TAG v1.1.3)          # pp-browser (GUI configures): SDL3, SDL3_image (CS022)
 pp_pin(pp-cpp-third-party TAG v1.2.1)          # both: SQLite, zlib, googletest (CS020); GUI configures: qrcodegen
 pp_pin(pp-specs           TAG v1.4.0)          # tests (both): the shared contracts' frozen vectors (cmake/PpSpecs.cmake)
