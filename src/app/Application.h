@@ -29,6 +29,10 @@
 
 class FontEngineInterfaceHarfBuzz;
 
+namespace pp::dude::storage {
+class OperatorKeyStore;
+} // namespace pp::dude::storage
+
 namespace pp::dude::config {
 class ConfigSecretsStore;
 } // namespace pp::dude::config
@@ -50,7 +54,6 @@ namespace pbr {
 class OnboardingController;
 class AccountGate;
 class DefaultPinMarker;
-class OperatorKeyStore;
 class BadgeAggregator;
 class CallController;
 class ClientCompatController;

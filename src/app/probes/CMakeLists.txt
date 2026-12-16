@@ -31,7 +31,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
     pp_dude_platform_core
     pp_dude_platform
     pp_dude_config
-    pp_lib_storage
+    pp_dude_storage
     pp_live_transport
   )
   # Phase-2 NAT + HL004 product-stack (docs/ops/TEST_STRATEGY.md § Harness decisions): CallStack / AmpCircuitHopReach
@@ -64,7 +64,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
       pp_dude_platform_core
       pp_dude_platform
       pp_dude_config
-      pp_lib_storage
+      pp_dude_storage
       pp_calls_hub
       pp_broadcast_hub
       pp_messaging_hub

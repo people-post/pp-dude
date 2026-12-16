@@ -3,7 +3,7 @@
 #include "calls/CallControlFamily.h"
 #include "calls/CallTypes.h"
 #include "common/ValueJson.h"
-#include "lib/storage/SqliteThreadStore.h"
+#include "storage/SqliteThreadStore.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"

@@ -8,7 +8,7 @@
 #include "feature/settings/SettingsTools.h"
 #include "i18n/LocalizationService.h"
 #include "lib/ai/ToolRegistry.h"
-#include "lib/storage/SqliteThreadStore.h"
+#include "storage/SqliteThreadStore.h"
 
 #include <gtest/gtest.h>
 

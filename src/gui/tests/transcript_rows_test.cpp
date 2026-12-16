@@ -2,7 +2,7 @@
 #include "i18n/LocalizationService.h"
 #include "conversation/GroupMembershipCodec.h"
 #include "delivery/types/ReactionTypes.h"
-#include "lib/storage/SqliteThreadStore.h"
+#include "storage/SqliteThreadStore.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"

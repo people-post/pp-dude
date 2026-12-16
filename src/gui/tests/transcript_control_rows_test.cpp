@@ -1,6 +1,6 @@
 // How a feature's control messages draw in a transcript: lines from the family, lane signaling never.
 #include "delivery/types/SystemControl.h"
-#include "lib/storage/SqliteThreadStore.h"
+#include "storage/SqliteThreadStore.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"

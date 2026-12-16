@@ -9,7 +9,7 @@
 #include "core/runtime/AppLifecycle.h"
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "platform/PlatformOpenFile.h"
-#include "lib/storage/ProfileAccountFiles.h"
+#include "storage/ProfileAccountFiles.h"
 #include "delivery/RelayClients.h"
 #include "messaging/AttachmentPlatform.h"
 

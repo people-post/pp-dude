@@ -10,11 +10,11 @@
 #include "content/testing/InMemoryObjectIndex.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "calls/CallSessionQueries.h"
-#include "lib/storage/SqliteCallSessionStore.h"
-#include "lib/storage/SqliteGroupRosterStore.h"
-#include "lib/storage/SqliteThreadMentionsStore.h"
-#include "lib/storage/SqliteThreadSchema.h"
-#include "lib/storage/SqliteThreadStore.h"
+#include "storage/SqliteCallSessionStore.h"
+#include "storage/SqliteGroupRosterStore.h"
+#include "storage/SqliteThreadMentionsStore.h"
+#include "storage/SqliteThreadSchema.h"
+#include "storage/SqliteThreadStore.h"
 
 #include <gtest/gtest.h>
 

@@ -25,7 +25,7 @@ lib_peers = {
     "pp_pricing",
     "pp_lib_ai",
     "pp_lib_ui",
-    "pp_lib_storage",
+    "pp_dude_storage",
 }
 # lib/<a> -> lib/<b> pairs the capability order allows (different capabilities, downward).
 allowed = {

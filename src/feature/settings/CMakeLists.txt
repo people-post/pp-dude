@@ -28,6 +28,6 @@ pp_browser_add_feature_library(pp_feature_settings
     pp_messaging
     pp_content
     pp_core_net
-    pp_lib_storage)
+    pp_dude_storage)
 
 pp_add_test_subdirectory(tests)

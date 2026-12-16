@@ -129,7 +129,7 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 | QR scan | `src/gui/scan/`, `src/lib/scan/`, [SCANNING.md](docs/ui/SCANNING.md) |
 | Contacts UI | `src/gui/contacts/`, `assets/views/contacts.rml`; the store is pp-cpp-core's (`people/ContactsStore.h`) |
 | Messaging | pp-cpp-comms' messaging and delivery modules, [P2P_MESSAGING.md](docs/architecture/P2P_MESSAGING.md), [WIRE_SCHEMAS.md](docs/contracts/WIRE_SCHEMAS.md) |
-| Chat storage | `src/lib/storage/SqliteThreadStore.*`, [projects/chat-storage-and-memory/](projects/chat-storage-and-memory/) |
+| Chat storage | `src/storage/SqliteThreadStore.*`, [projects/chat-storage-and-memory/](projects/chat-storage-and-memory/) |
 | Mesh, Amp, channels | [MESH.md](docs/architecture/MESH.md), [NETWORKING.md](docs/architecture/NETWORKING.md), [L4_PROTOCOL_KINDS.md](docs/contracts/L4_PROTOCOL_KINDS.md); the stack: [pp-cpp-amp's docs](https://github.com/people-post/pp-cpp-amp/blob/main/README.md#docs) |
 | Calls | [CALLS.md](docs/architecture/CALLS.md) (the app's screens), pp-cpp-comms' [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) (the call itself) |
 | Live broadcast viewer | `capabilities/broadcast/` |

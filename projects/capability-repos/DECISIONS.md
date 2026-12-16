@@ -555,7 +555,7 @@ an include. Each capability also carried at-rest encryption (the profile DEK) in
 **Decision:**
 - A capability ships its records, its logic and the ports it needs to keep them, and an in-memory implementation
   for tests — no SQL. The app owns the database file, every schema and migration, at-rest encryption, and the
-  SQLite implementations of the capabilities' ports, in one storage module (`src/lib/storage`).
+  SQLite implementations of the capabilities' ports, in one storage module (`src/storage`).
 - Logic stays in the capability above a thin port: delivery's `IPeerSessionStore` keeps `Load` / `List` / `Save`
   / `AllocateSenderSeq` (atomic) as the port, and resolving an epoch's key, verifying, exporting and importing a
   key bundle on top of them, in delivery.
@@ -571,7 +571,7 @@ an include. Each capability also carried at-rest encryption (the profile DEK) in
 2. Storage, in two commits. (a) Messaging's stores become ports in place — `IGroupRosterStore`,
    `IThreadLocalPrefsStore`, `IThreadMentionsStore` — with in-memory implementations (`lib/messaging/testing`; the
    roster shares each group's send target with `InMemoryDeliveryStore`, as SQLite's roster and thread store share
-   `group_targets`) and a contract test that runs every case on both. (b) `src/lib/storage` takes the SQLite side
+   `group_targets`) and a contract test that runs every case on both. (b) `src/storage` takes the SQLite side
    together — the profile database and its schema, the thread store, rosters, thread prefs, mentions, the
    peer-session and control-lane stores (they share rows, so they move as one) — handed to the hub by the app.
    Messaging's SQLite tests go with them; its logic tests run in memory.
@@ -905,7 +905,7 @@ pp-cpp-core), messaging, media, live and calls; pp-dude keeps social, broadcast,
 Payment promises and the provider receipt's client side are pp-cpp-core's already (v2.5.0, v2.6.0). Three read-only
 audits of `main` (2026-12-06) found what still ties the nine to pp-dude:
 
-- **Storage: nothing blocks CS006.** No capability opens SQLite or includes `src/lib/storage`; every database is behind
+- **Storage: nothing blocks CS006.** No capability opens SQLite or includes `src/storage`; every database is behind
   a port the app fills (`IThreadStore`, `IObjectIndex`, `IPeerSessionStore`, `CallStores`, …). Two leaks in messaging:
   `WipeAllAttachmentCaches` deletes the app's `object_index.db` by name (only tests call it), and `ProfileStores`
   passes `profile_db_path` through for the calls stores.

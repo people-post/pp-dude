@@ -22,7 +22,7 @@ two peers of one capability, or an edge against the order, may not — that cros
 | content | [pp-cpp-comms `modules/content/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/content/) (CR022, CR029) | `pp_lib_content` |
 | posts | [`modules/social/`](../../modules/social/) (CR022) | `pp_social` |
 | ai | `lib/ai/` | `pp_lib_ai` (+ conversation/mcp sublibs) |
-| storage | `lib/storage/` | `pp_lib_storage` — the app's storage: profile database and SQLite stores behind the capabilities' ports (CR024) |
+| storage | [`src/storage/`](../storage/) (SRC_LAYOUT) | `pp_dude_storage` — the app's storage: profile database and SQLite stores behind the capabilities' ports (CR024) |
 
 The mesh is not a peer here: it is [pp-cpp-mesh](https://github.com/people-post/pp-cpp-mesh)
 (`#include "mesh/…"`, `pp_mesh`), which `feature/` and `app/` compose. Domain code may embed only its

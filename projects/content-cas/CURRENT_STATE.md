@@ -17,7 +17,7 @@
 | Piece | Path |
 |-------|------|
 | Types / realms | `modules/content/CasTypes.h` |
-| Index | `IObjectIndex.h` (port); `src/lib/storage/SqliteObjectIndex.*` → `{profile}/object_index.db` (CR024) |
+| Index | `IObjectIndex.h` (port); `src/storage/SqliteObjectIndex.*` → `{profile}/object_index.db` (CR024) |
 | Store | `CasStore.*` → `cas/{private\|public}/blocks/{aa}/{bb}/{content_id_hex}` (C010) |
 | Tests | `tests/cas_store_test.cpp` (5 cases) |
 

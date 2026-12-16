@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/storage/OperatorKeyStore.h"
+#include "storage/OperatorKeyStore.h"
 #include "core/net/NodeClaimCode.h"
 #include "core/net/RelayLink.h"
 #include "core/net/RelayAudience.h"

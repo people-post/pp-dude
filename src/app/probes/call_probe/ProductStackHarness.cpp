@@ -1,5 +1,5 @@
 #include "app/probes/call_probe/ProductStackHarness.h"
-#include "lib/storage/ProfileStorage.h"
+#include "storage/ProfileStorage.h"
 #include "core/runtime/AppRuntimeMeshExecutors.h"
 #include "core/people/ContactAddressDisclosure.h"
 #include "calls/hub/LocalNetworkReaction.h"

@@ -54,8 +54,8 @@ Linux often masks the bug; **CI on Windows will fail**.
 
 | Pattern | File |
 |---------|------|
-| Store + schema helper | [`src/lib/storage/tests/sqlite_call_session_store_test.cpp`](../../src/lib/storage/tests/sqlite_call_session_store_test.cpp) |
-| Two stores on the same `profile.db` | [`src/lib/storage/tests/call_store_contract_test.cpp`](../../src/lib/storage/tests/call_store_contract_test.cpp) (`CallStoreContractTest`) |
+| Store + schema helper | [`src/storage/tests/sqlite_call_session_store_test.cpp`](../../src/storage/tests/sqlite_call_session_store_test.cpp) |
+| Two stores on the same `profile.db` | [`src/storage/tests/call_store_contract_test.cpp`](../../src/storage/tests/call_store_contract_test.cpp) (`CallStoreContractTest`) |
 
 Minimal fixture skeleton:
 
@@ -340,7 +340,7 @@ Every app-lab scenario is declared with its tags in `SCENARIOS` ([`pp_app_lab.py
 | other platforms, tooling, CI: `android/`, `ios/`, `packaging/ios/`, `packaging/macos/`, other `scripts/`, other `.github/` | none |
 | `capabilities/base/`, `cmake/`, `CMakeLists.txt`, `src/CMakeLists.txt`, `third_party/` (the base, the build, the pinned pp-cpp-*) | all |
 | `capabilities/<x>/` | x and the capabilities above it, as CI's capability filters (`build.yml` `changes`): `calls` → calls; `live` → live, calls, broadcast; `media` → media, live, messaging, calls, broadcast; `people` → all but media |
-| the app stack the probe runs: `src/feature/`, `src/foundation/`, `src/lib/storage/`, `src/domain/`, `src/app/Bootstrap.*` | all |
+| the app stack the probe runs: `src/feature/`, `src/foundation/`, `src/storage/`, `src/domain/`, `src/app/Bootstrap.*` | all |
 | `apps/node/`, `packaging/pp-node/Dockerfile`, its `config.json.example` (the seeds) | `node` |
 | `packaging/pp-node/Dockerfile.hard-*`, `hard-gw-*` (the NAT gateways) | `mesh` |
 | the rest of `src/app/` (the desktop shell), the rest of `packaging/pp-node/` | none |

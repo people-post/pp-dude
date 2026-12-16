@@ -121,7 +121,7 @@ PATH_RULES = [
     (("modules/CMakeLists.txt", "cmake/*", "CMakeLists.txt", "src/CMakeLists.txt", "third_party/*"), ALL,
      "the base, the build and the pinned libraries (pp-cpp-*)"),
     (("modules/*",), "capability", "a module folder (modules/<name>): it and the capabilities above it"),
-    (("src/feature/*", "src/foundation/*", "src/lib/storage/*", "src/domain/*", "src/app/Bootstrap.*"), ALL,
+    (("src/feature/*", "src/foundation/*", "src/storage/*", "src/domain/*", "src/app/Bootstrap.*"), ALL,
      "the app stack pp-app-probe runs (ProductStack, presenters, storage, config)"),
     # pp-node itself (its code, packaging and NAT gateways) is pp-node's (people-post/pp-node): it changes here by
     # its pin, in cmake/, which picks everything above.

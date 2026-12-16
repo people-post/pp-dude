@@ -2,7 +2,7 @@
 
 #include "core/types/Localized.h"
 
-#include "lib/storage/ProfileStorage.h"
+#include "storage/ProfileStorage.h"
 #include "calls/CallSessionLogic.h"
 #include "calls/CallSessionQueries.h"
 #include "conversation/LiveSessionConversation.h"

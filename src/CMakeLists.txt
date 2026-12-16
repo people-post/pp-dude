@@ -24,6 +24,11 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/modules/broadcast ${CMAKE_BINARY_DIR}/modul
 # (cmake/PpNode.cmake).
 include(PpNodeLibrary)
 add_subdirectory(${PP_NODE_DIR}/src/hosting ${CMAKE_BINARY_DIR}/node/hosting)
+# The app's modules above the capabilities (docs/architecture/SRC_LAYOUT.md), in the layout's order.
+if(NOT PP_HEADLESS)
+  # The app's storage: the profile database and the SQLite stores behind the capabilities' ports (CR024).
+  add_subdirectory(storage)
+endif()
 add_subdirectory(lib)
 
 # Convenience INTERFACE: all foundation modules, the base's and the product's (not Amp — Amp is FetchContent lib).

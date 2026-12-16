@@ -11,8 +11,6 @@ if(NOT PP_HEADLESS)
   add_subdirectory(ai)
   # Product shell (theme/catalogs). Host/overlays: foundation/platform/ui/.
   add_subdirectory(ui)
-  # The app's storage: the profile database and the SQLite stores behind the capabilities' ports (CR024).
-  add_subdirectory(storage)
   # QR scanning for the scan feature, on the media capability's camera.
   add_subdirectory(scan)
   list(APPEND _pp_lib_peers
@@ -36,7 +34,7 @@ if(NOT PP_HEADLESS)
     pp_messaging_voice
     pp_lib_scan
     pp_lib_ui
-    pp_lib_storage
+    pp_dude_storage
   )
 endif()
 

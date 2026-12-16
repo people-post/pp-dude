@@ -9,7 +9,7 @@
 #include "platform/os/OsDownloadMark.h"
 #include "media/AudioSession.h"
 #include "messaging/AttachmentPlatform.h"
-#include "lib/storage/ProfileStorage.h"
+#include "storage/ProfileStorage.h"
 
 #include <algorithm>
 
