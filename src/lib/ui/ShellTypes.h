@@ -536,8 +536,12 @@ struct CallInProgressState {
   bool video_paused = false;
   /** The camera on is the front one: the flip button is lit (#83). */
   bool camera_front = false;
-  /** Speakerphone on (true) vs earpiece (false). UI: same icon, contrast encodes status. */
+  /** The call is heard on the loudspeaker (CallSpeakerView::on). UI: same icon, contrast encodes status. */
   bool speaker_on = false;
+  /** The speaker choice did not take: chosen and heard differ (CallSpeakerView::pending). Bound. */
+  bool speaker_pending = false;
+  /** The speaker button's label: Speaker, the headset heard instead, or "Not switched" (CallSpeakerView). Bound. */
+  ui::String speaker_label;
   bool stage_visible = false;
   bool remote_video = false;
   bool local_preview = false;

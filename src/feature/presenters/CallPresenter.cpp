@@ -641,7 +641,7 @@ void CallPresenter::Refresh() {
   if (next.kind == CallScreen::Kind::None && !surface.active && AudioSession::IsSpeakerphoneOn()) {
     // No call left: the speaker choice was that call's (AudioSession keeps it across a media rebuild). Forgotten, not
     // routed from here: on Android the call's mic may still be open (its engine closes it on its own thread), and a
-    // route change under an open recording stream loses the mic for the process; its Deactivate routes back after.
+    // route change under an open recording stream loses the mic for the process; the last hold's release routes back.
     AudioSession::ForgetSpeakerChoice();
   }
   screen_ = std::move(next);
@@ -1979,13 +1979,28 @@ void CallPresenter::ToggleSpeaker() {
   Refresh();
 }
 
-bool CallPresenter::SpeakerShownOn() const {
+CallSpeakerView CallPresenter::SpeakerView() const {
   auto* backend = Backend();
   const bool engine = speaker_tap_ && backend && backend->Available();
   const IMediaView::AudioRouteChange state =
       engine ? backend->Media().AudioRouteChangeState() : IMediaView::AudioRouteChange::None;
   const bool reopening = engine && backend->Media().AudioDevicesReopening();
-  return CallSpeakerButtonOn(speaker_tap_, state, reopening, util::MonotonicNowMs(), AudioSession::IsSpeakerphoneOn());
+  const int64_t now = util::MonotonicNowMs();
+  const bool choice = speaker_choice_for_test_ ? speaker_choice_for_test_() : AudioSession::IsSpeakerphoneOn();
+  const bool wanted = CallSpeakerButtonOn(speaker_tap_, state, reopening, now, choice);
+  const bool settling = CallSpeakerTapShown(speaker_tap_, state, reopening, now) ||
+                        (speaker_toggled_ms_ > 0 && now - speaker_toggled_ms_ < kSpeakerOutputSettleMs);
+  const AudioSession::AudioOutput output =
+      speaker_output_for_test_ ? speaker_output_for_test_() : AudioSession::CurrentOutput();
+  const CallSpeakerView view = CallSpeakerViewFor(wanted, settling, output);
+  if (std::string seen = std::string("wanted=") + (wanted ? "1" : "0") + " output=" + AudioOutputName(output) +
+                         " shown=" + (view.on ? "1" : "0") + " pending=" + (view.pending ? "1" : "0");
+      !settling && seen != speaker_logged_) {
+    // "Wanted the speaker, heard on the earpiece" is the case to see in a call's log.
+    log().info << "speaker button " << seen;
+    speaker_logged_ = std::move(seen);
+  }
+  return view;
 }
 
 void CallPresenter::SetDevRouteReorderSkip(std::function<bool()> skip) {

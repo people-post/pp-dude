@@ -23,6 +23,7 @@ struct CallChromeLayer {
   bool in_call_camera_resuming = false;
   bool in_call_video_paused = false;
   bool in_call_speaker_on = false;
+  bool in_call_speaker_pending = false;
   bool in_call_stage_visible = false;
   bool in_call_remote_video = false;
   bool in_call_local_preview = false;
@@ -54,6 +55,8 @@ struct CallChromeLayer {
   std::string ring_accept_short;
   std::string ring_voice_short;
   std::string in_call_title;
+  /** The speaker button's label (bound: a change dirties). */
+  std::string in_call_speaker_label;
   int in_call_mic_level = 0;
   int in_call_peer_level = 0;
   std::string in_call_mic_hint;
