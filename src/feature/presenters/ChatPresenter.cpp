@@ -555,13 +555,17 @@ std::function<std::string(const ThreadMessage& message)> ChatPresenter::ViaNodeL
   if (!facade_) {
     return {};
   }
-  auto nodes = std::make_shared<std::optional<std::vector<NodeRelayStatus>>>();
+  auto nodes = std::make_shared<std::optional<std::vector<ListedNodeRelay>>>();
   return [facade = facade_, nodes](const ThreadMessage& message) -> std::string {
     if (!CarriedByNodeRelay(message.relays)) {
       return {};
     }
     if (!*nodes) {
-      *nodes = facade->NodeRelays();
+      std::vector<ListedNodeRelay> listed;
+      for (const NodeRelayStatus& node : facade->NodeRelays()) {
+        listed.push_back({.key = node.key, .ours = node.ours, .owner = node.owner});
+      }
+      *nodes = std::move(listed);
     }
     return ViaNodeText(ViaNodeOf(message.relays, **nodes),
                        [facade](const std::string& account_id) { return facade->MemberPublicNameOf(account_id); });

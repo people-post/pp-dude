@@ -14,9 +14,8 @@ const std::string kAnns = "node-relay:02";
 const std::string kGone = "node-relay:03";
 const std::string kHttps = "https://relay.example";
 
-std::vector<NodeRelayStatus> Nodes() {
-  return {NodeRelayStatus{.key = kOurs, .ours = true, .owner = "acct:me"},
-          NodeRelayStatus{.key = kAnns, .ours = false, .owner = "acct:ann"}};
+std::vector<ListedNodeRelay> Nodes() {
+  return {{.key = kOurs, .ours = true, .owner = "acct:me"}, {.key = kAnns, .ours = false, .owner = "acct:ann"}};
 }
 
 std::string NameOf(const std::string& account_id) {

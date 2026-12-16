@@ -1,7 +1,7 @@
 #include "feature/presenters/ViaNode.h"
 
-#include "delivery/OurNodeRelays.h"
 #include "foundation/i18n/LocalizationService.h"
+#include "messaging/hub/ConversationsFacade.h" // IsNodeRelayKey
 
 #include <algorithm>
 
@@ -11,14 +11,14 @@ bool CarriedByNodeRelay(const std::vector<std::string>& relays) {
   return std::any_of(relays.begin(), relays.end(), [](const std::string& key) { return IsNodeRelayKey(key); });
 }
 
-ViaNode ViaNodeOf(const std::vector<std::string>& relays, const std::vector<NodeRelayStatus>& nodes) {
+ViaNode ViaNodeOf(const std::vector<std::string>& relays, const std::vector<ListedNodeRelay>& nodes) {
   ViaNode via;
   for (const std::string& key : relays) {
     if (!IsNodeRelayKey(key)) {
       continue;
     }
     const auto node =
-        std::find_if(nodes.begin(), nodes.end(), [&key](const NodeRelayStatus& status) { return status.key == key; });
+        std::find_if(nodes.begin(), nodes.end(), [&key](const ListedNodeRelay& node) { return node.key == key; });
     if (node == nodes.end()) {
       if (via.kind == ViaNode::Kind::None) {
         via.kind = ViaNode::Kind::Unknown;
