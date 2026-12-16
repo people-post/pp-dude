@@ -6,32 +6,19 @@
 #include "present/chat/AgentTurnController.h"
 #include "present/chat/AiImageAttach.h"
 #include "present/chat/ChatAnswer.h"
-#include "view/shell/DataModelHost.h"
 #include "view/ChatFormHelper.h"
 #include "view/chat/AssistantBubble.h"
+#include "view/Clipboard.h"
 #include "view/ContextMenuHost.h"
-#include "view/DataEvent.h"
 #include "common/Utilities.h"
 
 #include <algorithm>
 #include <cmath>
 
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Context.h>
-#include <ui/base/SystemInterface.h>
-#include <ui/dom/Element.h>
-#include <ui/dom/ElementText.h>
-#include <ui/dom/SelectionController.h>
-#include <ui/dom/ElementDocument.h>
-#include <ui/base/StringUtilities.h>
-#include <ui/widgets/ElementFormControlTextArea.h>
-
 namespace pbr {
 
 namespace {
 
-constexpr const char* kModel = "ask_ai";
-constexpr const char* kScrollId = "ask-ai-scroll";
 constexpr const char* kStreamRowId = "ask-ai-stream";
 /** New content is scrolled into view over several frames (the rows lay out a frame or two after they change). */
 constexpr int kScrollFrames = 8;
@@ -63,58 +50,6 @@ size_t Utf8Floor(const std::string& text, size_t at) {
   return at;
 }
 
-bool IsBlockTag(const std::string& tag) {
-  static const char* const kBlocks[] = {"p",  "div", "li",  "ul", "ol", "h1",         "h2",   "h3",
-                                        "h4", "h5",  "pre", "tr", "br", "blockquote", "table"};
-  return std::any_of(std::begin(kBlocks), std::end(kBlocks), [&tag](const char* block) { return tag == block; });
-}
-
-void AppendText(std::string& out, const std::string& text) {
-  out += text;
-}
-
-void EndLine(std::string& out) {
-  if (!out.empty() && out.back() != '\n') {
-    out += '\n';
-  }
-}
-
-void CollectText(ui::Element* element, std::string& out, const bool keep_space) {
-  if (!element) {
-    return;
-  }
-  if (auto* text = ui_dynamic_cast<ui::ElementText*>(element)) {
-    const std::string raw = ui::StringUtilities::DecodeRml(text->GetText()).c_str();
-    if (keep_space) {
-      AppendText(out, raw);
-      return;
-    }
-    // Source whitespace collapses to one space, as the engine draws it.
-    for (const char c : raw) {
-      if (c == ' ' || c == '\n' || c == '\t' || c == '\r') {
-        if (!out.empty() && out.back() != ' ' && out.back() != '\n') {
-          out += ' ';
-        }
-      } else {
-        out += c;
-      }
-    }
-    return;
-  }
-  const std::string tag = element->GetTagName().c_str();
-  const bool block = IsBlockTag(tag);
-  if (block) {
-    EndLine(out);
-  }
-  const bool keep = keep_space || tag == "pre";
-  for (int i = 0; i < element->GetNumChildren(); ++i) {
-    CollectText(element->GetChild(i), out, keep);
-  }
-  if (block) {
-    EndLine(out);
-  }
-}
-
 AgentEvent Event(const AgentEventType type, const std::string& thread_id) {
   AgentEvent event;
   event.type = type;
@@ -127,6 +62,8 @@ AgentEvent Event(const AgentEventType type, const std::string& thread_id) {
 AskAiPanel::AskAiPanel(AskAiPanelHost& host, AgentTurnController& agent)
     : host_(host),
       agent_(agent),
+      model_(Actions()),
+      view_(model_.state()),
       now_ms_([] { return util::NowUnixMs(); }),
       mono_ms_([] { return util::MonotonicNowMs(); }) {
   ContextMenuHost::Instance().SetTextMenuOverride(
@@ -150,114 +87,33 @@ AskAiPanel::~AskAiPanel() {
   ContextMenuHost::Instance().SetTextMenuOverride(nullptr);
 }
 
-std::string AskAiPanel::PlainTextOf(ui::Element* row) {
-  std::string out;
-  CollectText(row, out, /*keep_space=*/false);
-  while (!out.empty() && (out.back() == '\n' || out.back() == ' ')) {
-    out.pop_back();
-  }
-  size_t start = 0;
-  while (start < out.size() && (out[start] == '\n' || out[start] == ' ')) {
-    ++start;
-  }
-  return out.substr(start);
-}
-
 std::optional<std::vector<ContextMenuAction>> AskAiPanel::TextMenuFor(const ContextMenuRequest& request) {
-  if (!IsOpen() || !request.target) {
+  if (!IsOpen()) {
     return std::nullopt;
   }
-  ui::Element* row = nullptr;
-  ui::Element* scroll = nullptr;
-  for (ui::Element* element = request.target; element; element = element->GetParentNode()) {
-    if (!row && element->IsClassSet("ask-ai-row")) {
-      row = element;
-    }
-    if (element->GetId() == kScrollId) {
-      scroll = element;
-      break;
-    }
-  }
-  if (!row || !scroll) {
+  std::optional<std::string> text = AskAiBubbleText(request);
+  if (!text) {
     return std::nullopt;
-  }
-  std::string text;
-  if (request.context) {
-    if (ui::SelectionController* selection = request.context->GetSelectionController()) {
-      text = selection->GetSelectedText().c_str();
-    }
-  }
-  if (text.empty()) {
-    text = PlainTextOf(row);
   }
   std::vector<ContextMenuAction> actions;
-  actions.push_back({"copy", ViewText("common.copy"), [text]() { return !text.empty(); },
-                     [text]() {
-                       if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-                         system->SetClipboardText(text);
-                       }
-                     }});
+  actions.push_back({"copy", ViewText("common.copy"), [text = *text]() { return !text.empty(); },
+                     [text = *text]() { CopyToClipboard(text); }});
   return actions;
 }
 
-bool AskAiPanel::Register(ui::Context* context) {
-  context_ = context;
-  return DataModelHost::Instance().Register(context, kModel, [this](ui::DataModelConstructor& ctor) {
-    if (auto row = ctor.RegisterStruct<AskAiRow>()) {
-      row.RegisterMember("id", &AskAiRow::id);
-      row.RegisterMember("user", &AskAiRow::user);
-      row.RegisterMember("content_rml", &AskAiRow::content_rml);
-    }
-    ctor.RegisterArray<std::vector<AskAiRow>>();
-    ctor.Bind("support", &view_.support);
-    ctor.Bind("support_waiting", &view_.support_waiting);
-    ctor.Bind("support_slow", &view_.support_slow);
-    ctor.Bind("support_note", &view_.support_note);
-    ctor.Bind("open_chat_title", &view_.open_chat_title);
-    ctor.Bind("privacy_text", &view_.privacy_text);
-    ctor.Bind("placeholder_text", &view_.placeholder_text);
-    ctor.Bind("show_intro", &view_.show_intro);
-    ctor.Bind("rows", &view_.rows);
-    ctor.Bind("thinking", &view_.thinking);
-    ctor.Bind("queued_text", &view_.queued_text);
-    ctor.Bind("error", &view_.error);
-    ctor.Bind("show_support", &view_.show_support);
-    ctor.Bind("draft", &view_.draft);
-    ctor.Bind("show_media", &view_.show_media);
-    ctor.Bind("has_picture", &view_.has_picture);
-    ctor.Bind("picture_preparing", &view_.picture_preparing);
-    ctor.Bind("picture_src", &view_.picture_src);
-    ctor.BindEventCallback("ask_ai_attach",
-                           DataEventAt([this](ui::Event& ev) { ShowAttachMenu(ev.GetCurrentElement()); }));
-    ctor.BindEventCallback("ask_ai_emoji", DataEvent([this] {
-                             host_.AskAiOpenEmoji([this](const std::string& emoji) { InsertEmoji(emoji); });
-                           }));
-    ctor.BindEventCallback("ask_ai_remove_picture", DataEvent([this] { RemovePicture(); }));
-    ctor.BindEventCallback("ask_ai_send", DataEvent([this] { Send(); }));
-    ctor.BindEventCallback("ask_ai_intro_seen", DataEvent([this] { DismissIntro(); }));
-    ctor.BindEventCallback("ask_ai_support", DataEvent([this] { AskSupport(); }));
-    ctor.BindEventCallback("ask_ai_own_ai_help", DataEvent([this] { AskSupportOwnAi(); }));
-    ctor.BindEventCallback("ask_ai_open_in_chat", DataEvent([this] { OpenInChat(); }));
-    // The answers' own buttons and links (their markup is the chat's, bound to this model here).
-    ctor.BindEventCallback("send_chat_action",
-                           DataEvent<std::string, int>(
-                               [this](const std::string& entry_id, const int index) { RunAction(entry_id, index); }));
-    ctor.BindEventCallback("open_chat_link",
-                           DataEvent<std::string, int>(
-                               [this](const std::string& entry_id, const int index) { OpenLink(entry_id, index); }));
-  });
-}
-
-void AskAiPanel::Dirty(const char* field) {
-  if (context_) {
-    DataModelHost::Instance().Dirty(kModel, field);
-  }
-}
-
-void AskAiPanel::DirtyAll() {
-  if (context_) {
-    DataModelHost::Instance().DirtyAll(kModel);
-  }
+AskAiActions AskAiPanel::Actions() {
+  AskAiActions actions;
+  actions.attach_menu = [this] { return AttachMenu(); };
+  actions.emoji = [this] { host_.AskAiOpenEmoji([this](const std::string& emoji) { InsertEmoji(emoji); }); };
+  actions.remove_picture = [this] { RemovePicture(); };
+  actions.send = [this] { Send(); };
+  actions.intro_seen = [this] { DismissIntro(); };
+  actions.support = [this] { AskSupport(); };
+  actions.own_ai_help = [this] { AskSupportOwnAi(); };
+  actions.open_in_chat = [this] { OpenInChat(); };
+  actions.run_action = [this](const std::string& entry_id, const int index) { RunAction(entry_id, index); };
+  actions.open_link = [this](const std::string& entry_id, const int index) { OpenLink(entry_id, index); };
+  return actions;
 }
 
 bool AskAiPanel::Shows(const std::string& thread_id) const {
@@ -394,7 +250,7 @@ void AskAiPanel::Send() {
       return; // PP 客服 could not be reached (the sheet says why): the text stays typed
     }
     view_.draft = "";
-    Dirty("draft");
+    model_.Dirty("draft");
     AskSupportQuestion(text, /*typed=*/true);
     return;
   }
@@ -403,7 +259,7 @@ void AskAiPanel::Send() {
     return;
   }
   view_.draft = "";
-  Dirty("draft");
+  model_.Dirty("draft");
   SendShared(text);
 }
 
@@ -414,9 +270,9 @@ void AskAiPanel::SyncPictureView() {
   view_.has_picture = shown;
   view_.picture_preparing = shown && picture_preparing_;
   view_.picture_src = shown && picture_ ? picture_->file_path.c_str() : "";
-  Dirty("has_picture");
-  Dirty("picture_preparing");
-  Dirty("picture_src");
+  model_.Dirty("has_picture");
+  model_.Dirty("picture_preparing");
+  model_.Dirty("picture_src");
 }
 
 void AskAiPanel::DropPicture() {
@@ -445,9 +301,9 @@ void AskAiPanel::PickPicture(const bool camera) {
   }
 }
 
-void AskAiPanel::ShowAttachMenu(ui::Element* anchor) {
-  if (view_.support || !anchor) {
-    return;
+std::vector<ContextMenuAction> AskAiPanel::AttachMenu() {
+  if (view_.support) {
+    return {};
   }
   const auto pick_from = [this](const bool files_app) {
     return [this, files_app]() {
@@ -456,11 +312,8 @@ void AskAiPanel::ShowAttachMenu(ui::Element* anchor) {
       }
     };
   };
-  ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(
-      anchor,
-      AgentTurnController::HomeAttachActions([this]() { PickPicture(/*camera=*/true); }, pick_from(false),
-                                             pick_from(true)),
-      {}, /*above=*/true);
+  return AgentTurnController::HomeAttachActions([this]() { PickPicture(/*camera=*/true); }, pick_from(false),
+                                                pick_from(true));
 }
 
 void AskAiPanel::InsertEmoji(const std::string& emoji) {
@@ -469,18 +322,8 @@ void AskAiPanel::InsertEmoji(const std::string& emoji) {
   }
   const std::string next = std::string(view_.draft.c_str()) + emoji;
   view_.draft = next.c_str();
-  Dirty("draft");
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return;
-  }
-  // The field shows it now (the model copies on the next update); the caret goes to its end.
-  if (auto* input =
-          ui_dynamic_cast<ui::ElementFormControlTextArea*>(context_->GetDocument(0)->GetElementById("ask-ai-input"))) {
-    input->SetValue(next.c_str());
-    const ui::String value = input->GetValue();
-    const int end = ui::StringUtilities::ConvertByteOffsetToCharacterOffset(value, static_cast<int>(value.size()));
-    input->SetSelectionRange(end, end);
-  }
+  model_.Dirty("draft");
+  model_.ShowInputText(next); // the field shows it now; the caret goes to its end
 }
 
 void AskAiPanel::PreparePicture(std::string path) {
@@ -526,7 +369,7 @@ void AskAiPanel::SendPicture(const std::string& text) {
     } else {
       StartFake(thread_id, question);
       view_.draft = "";
-      Dirty("draft");
+      model_.Dirty("draft");
       DropPicture();
     }
     Refresh();
@@ -539,7 +382,7 @@ void AskAiPanel::SendPicture(const std::string& text) {
       awaiting_answer_ = true;
       asked_question_ = question;
       view_.draft = "";
-      Dirty("draft");
+      model_.Dirty("draft");
       picture_preparing_ = false;
       ++picture_generation_;
       picture_.reset(); // the thread's own copy takes over; the controller removes the preview file
@@ -562,7 +405,7 @@ void AskAiPanel::SendPicture(const std::string& text) {
 void AskAiPanel::DismissIntro() {
   view_.show_intro = false;
   host_.AskAiMarkIntroSeen();
-  Dirty("show_intro");
+  model_.Dirty("show_intro");
 }
 
 void AskAiPanel::AskSupport() {
@@ -657,10 +500,10 @@ void AskAiPanel::AskSupportQuestion(const std::string& text, const bool typed) {
   if (Roe<void> sent = host_.AskAiSendToSupport(support_.thread, text); !sent) {
     if (typed) {
       view_.draft = text.c_str();
-      Dirty("draft");
+      model_.Dirty("draft");
     }
     view_.support_note = SupportWords(sent.error()).c_str();
-    Dirty("support_note");
+    model_.Dirty("support_note");
     return;
   }
   StartSupportWait(mono_ms_());
@@ -688,8 +531,8 @@ void AskAiPanel::SyncSupportWait() {
   }
   view_.support_waiting = waiting;
   view_.support_slow = slow;
-  Dirty("support_waiting");
-  Dirty("support_slow");
+  model_.Dirty("support_waiting");
+  model_.Dirty("support_slow");
   scroll_frames_ = kScrollFrames;
 }
 
@@ -705,7 +548,7 @@ void AskAiPanel::TickSupport() {
     } else if (now >= support_.ready_by_ms) {
       support_.pending.reset();
       view_.support_note = ViewText("ask_ai.support.try_later").c_str();
-      Dirty("support_note");
+      model_.Dirty("support_note");
     }
     return;
   }
@@ -818,7 +661,7 @@ void AskAiPanel::SendShared(const std::string& text) {
     case SendDecision::AlreadyQueued:
       // Another question already waits here: this one stays in the input.
       view_.draft = text.c_str();
-      Dirty("draft");
+      model_.Dirty("draft");
       host_.AskAiToast(ViewText("chat.ai_queue.already"));
       break;
   }
@@ -913,7 +756,7 @@ void AskAiPanel::Refresh() {
   }
   streamed_text_.clear();
   RefreshStreaming(/*force=*/true);
-  DirtyAll();
+  model_.DirtyAll();
 }
 
 void AskAiPanel::RefreshStreaming(const bool force) {
@@ -946,8 +789,8 @@ void AskAiPanel::RefreshStreaming(const bool force) {
     view_.thinking = !shared_thread_.empty() && agent_.Busy().BusyIn(shared_thread_);
   }
   if (!force) {
-    Dirty("rows");
-    Dirty("thinking");
+    model_.Dirty("rows");
+    model_.Dirty("thinking");
     scroll_frames_ = kScrollFrames;
   }
 }
@@ -966,39 +809,7 @@ void AskAiPanel::Tick() {
     }
   }
   RefreshStreaming(/*force=*/false);
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return;
-  }
-  ui::ElementDocument* doc = context_->GetDocument(0);
-  SyncComposerClear();
-  if (scroll_frames_ > 0) {
-    --scroll_frames_;
-    if (ui::Element* scroll = doc->GetElementById(kScrollId)) {
-      scroll->SetScrollTop(scroll->GetScrollHeight());
-    }
-  }
-}
-
-void AskAiPanel::SyncComposerClear() {
-  ui::ElementDocument* doc = context_->GetDocument(0);
-  ui::Element* bar = doc->GetElementById("ask-ai-composer");
-  ui::Element* clear = doc->GetElementById("ask-ai-scroll-end");
-  ui::Element* scroll = doc->GetElementById(kScrollId);
-  if (!bar || !clear || !scroll) {
-    return;
-  }
-  const float bar_px = bar->GetOffsetHeight();
-  if (bar_px <= 0.f || std::abs(clear->GetOffsetHeight() - bar_px) < 0.5f) {
-    return;
-  }
-  const float ratio =
-      context_->GetDensityIndependentPixelRatio() > 0.f ? context_->GetDensityIndependentPixelRatio() : 1.f;
-  // At the newest bubble (or not yet laid out) it stays there as the bar grows; read further up, it stays put.
-  const float from_end = scroll->GetScrollHeight() - scroll->GetClientHeight() - scroll->GetScrollTop();
-  clear->SetProperty("height", std::to_string(bar_px / ratio) + "dp");
-  if (from_end <= 64.f * ratio) {
-    scroll_frames_ = std::max(scroll_frames_, 2);
-  }
+  model_.Tick(scroll_frames_);
 }
 
 } // namespace pbr

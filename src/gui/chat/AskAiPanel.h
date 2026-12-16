@@ -7,6 +7,7 @@
 #include "view/ShellTypes.h"
 
 #include "view/ContextMenuHost.h"
+#include "view/chat/AskAiModel.h"
 
 #include <ui/base/Types.h>
 
@@ -18,7 +19,6 @@
 
 namespace ui {
 class Context;
-class Element;
 } // namespace ui
 
 namespace pbr {
@@ -43,45 +43,6 @@ enum class AskAiEntry {
   SettingHelp, // a setting's "?": the PP 客服 chat (AskAiPanel::OpenSupport)
   Dot,         // the floating AI dot (5c): like the chat menu, at the sheet's usual height
   Side, // the wide layout's chat top bar "Ask AI": the dot's panel in the chat's side slot; nothing of the chat goes
-};
-
-/** One bubble in the panel, drawn like the chat's. */
-struct AskAiRow {
-  ui::String id;
-  bool user = false;
-  ui::String content_rml;
-};
-
-/** What the panel binds ("ask_ai" data model). */
-struct AskAiView {
-  /** The PP 客服 chat shows (a settings "?", DEV/PLAN-help-to-support-panel.md): no AI anywhere in the sheet. */
-  bool support = false;
-  /** PP 客服 mode: the question waits for its reply ("replying…"), or has waited 90 s ("got it, it comes here"). */
-  bool support_waiting = false;
-  bool support_slow = false;
-  /** PP 客服 mode: why nothing can be sent yet (getting ready, not ready, unavailable); "" when it can. */
-  ui::String support_note;
-  /** The mode's own words (the controller picks them): the header button's title, the privacy line, the input's label. */
-  ui::String open_chat_title;
-  ui::String privacy_text;
-  ui::String placeholder_text;
-  /** The first-time privacy card, until "Got it". */
-  bool show_intro = false;
-  std::vector<AskAiRow> rows;
-  bool thinking = false;
-  /** The question waiting for a free turn ("" when none). */
-  ui::String queued_text;
-  /** The AI could not answer: one plain sentence, and the "Ask PP Support" button. */
-  bool error = false;
-  bool show_support = false;
-  /** The unsent text of the mode shown; kept when the panel closes. */
-  ui::String draft;
-  /** Camera and attachment buttons (the shared AI conversation only). */
-  bool show_media = true;
-  /** The picture waiting for its question (being prepared, or ready with its thumbnail). */
-  bool has_picture = false;
-  bool picture_preparing = false;
-  ui::String picture_src;
 };
 
 /** What the panel needs from the chat screen (ChatController). UI thread. */
@@ -161,7 +122,7 @@ public:
   AskAiPanel(AskAiPanelHost& host, AgentTurnController& agent);
   ~AskAiPanel();
 
-  bool Register(ui::Context* context);
+  bool Register(ui::Context* context) { return model_.Register(context); }
 
   // --- entries (false: not on a phone, nothing opened) ----------------------------------------------
   bool Open(AskAiEntry entry);
@@ -189,8 +150,8 @@ public:
   void OpenLink(const std::string& entry_id, int link_index);
   /** The camera / the attachment button: one picture for the next question. */
   void PickPicture(bool camera);
-  /** The bold plus (Kenneth 2026-11-07): the chat composer's floating Camera / Photos / File card above `anchor`. */
-  void ShowAttachMenu(ui::Element* anchor);
+  /** The bold plus (Kenneth 2026-11-07): the chat composer's floating Camera / Photos / File card; none in PP 客服 mode. */
+  std::vector<ContextMenuAction> AttachMenu();
   /** The emoji key: an emoji picked in the sheet goes at the end of the draft. */
   void InsertEmoji(const std::string& emoji);
   void RemovePicture();
@@ -212,8 +173,6 @@ public:
   bool IsOpen() const { return layer_id_ >= 0; }
 
   // --- copying -----------------------------------------------------------------------------------------
-  /** What a bubble shows, as plain text: no markup, one line per block. `row` is the bubble's row element. */
-  static std::string PlainTextOf(ui::Element* row);
   /**
    * The menu of a long press / right click on a bubble: just "Copy" (the text selection if there is one, else the
    * bubble's text). nullopt for a press outside the bubbles.
@@ -289,15 +248,13 @@ private:
   /** Rebuilds the rows (and what goes with them) from the conversation shown; dirties what changed. */
   void Refresh();
   void RefreshStreaming(bool force);
-  void Dirty(const char* field);
-  void DirtyAll();
-  /** The input bar floats (frosted) over the bubbles: the scroll's end spacer is kept as tall as the bar. */
-  void SyncComposerClear();
+  /** What the sheet's buttons run. */
+  AskAiActions Actions();
 
   AskAiPanelHost& host_;
   AgentTurnController& agent_;
-  ui::Context* context_ = nullptr;
-  AskAiView view_;
+  AskAiModel model_;
+  AskAiView& view_;
   int layer_id_ = -1;
 
   AskAiImagePorts image_ports_;

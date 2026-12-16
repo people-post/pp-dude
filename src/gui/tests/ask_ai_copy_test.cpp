@@ -62,8 +62,8 @@ TEST_F(AskAiCopyTest, OneBubbleCopiesItsOwnPlainText) {
   ui::ElementList rows;
   document_->GetElementsByClassName(rows, "ask-ai-row");
   ASSERT_EQ(rows.size(), 2u);
-  EXPECT_EQ(AskAiPanel::PlainTextOf(rows[0]), "How do I add a friend & a group?");
-  EXPECT_EQ(AskAiPanel::PlainTextOf(rows[1]), "Open Contacts, then tap Add.\nFriend\nGroup");
+  EXPECT_EQ(AskAiBubblePlainText(rows[0]), "How do I add a friend & a group?");
+  EXPECT_EQ(AskAiBubblePlainText(rows[1]), "Open Contacts, then tap Add.\nFriend\nGroup");
 }
 
 } // namespace
