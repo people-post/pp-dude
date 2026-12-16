@@ -117,6 +117,7 @@ pp_browser_add_feature_library(pp_gui
     ProfileSettingsSection.cpp
     SecuritySettingsSection.cpp
     SettingsCasLibrary.cpp
+    SettingsLicences.cpp
     SettingsMyRelays.cpp
     SettingsNodeRelays.cpp
     SettingsOwnDevices.cpp
@@ -152,6 +153,13 @@ pp_browser_add_feature_library(pp_gui
     pp_foundation_platform
     pp_lib_ui
     ui::core)
+
+# A development desktop build reads its assets from the source tree, while the licences file the configure joined is in
+# the build folder (cmake/ThirdPartyNotices.cmake): the licences page reads it from there.
+if(NOT PP_PACKAGED_BUILD AND NOT PP_IS_MOBILE AND PP_THIRD_PARTY_NOTICES_FILE)
+  set_source_files_properties(SettingsLicences.cpp PROPERTIES
+    COMPILE_DEFINITIONS "PP_THIRD_PARTY_NOTICES_FILE=\"${PP_THIRD_PARTY_NOTICES_FILE}\"")
+endif()
 
 if(PP_BUILD_TESTS)
   # Links the whole pp_gui_view archive into an empty main, with only the libraries pp_gui_view names: a view source

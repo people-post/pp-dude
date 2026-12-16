@@ -867,6 +867,8 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     security_actions_.Bind(ctor);
     own_devices_.Bind(ctor);
     my_relays_.Bind(ctor);
+    licences_.Bind(ctor);
+    ctor.BindEventCallback("open_licence", DataEvent<int>([this](const int index) { OpenLicence(index); }));
     storage_manager_.Bind(ctor);
     ctor.Bind("status", &controller.status_);
     ctor.Bind("ai_dot_shown", &controller.ai_dot_shown_);
@@ -1863,6 +1865,9 @@ void SettingsController::OpenSecurityPage(const std::string& page) {
   } else if (on_advanced && page == "relays") {
     security_page_title_ = Tr("settings.relays.title").c_str();
     my_relays_.Refresh();
+  } else if (selected_id_ == "help" && section_open && page == "licences") {
+    security_page_title_ = Tr("settings.licences.title").c_str();
+    licences_.Load();
   } else {
     return;
   }
@@ -1882,6 +1887,45 @@ void SettingsController::OpenSecurityPage(const std::string& page) {
   }
 }
 
+void SettingsController::OpenLicence(const int index) {
+  if (security_page_ != "licences" || !licences_.Open(index)) {
+    return;
+  }
+  security_page_title_ = licences_.OpenName().c_str();
+  DirtyAll();
+  if (context_) {
+    context_->Update();
+    // The text starts at its top, wherever the list was scrolled.
+    if (ui::ElementDocument* doc = context_->GetDocument(0)) {
+      if (ui::Element* top = doc->GetElementById("licence-top")) {
+        top->ScrollIntoView(true);
+      }
+    }
+  }
+  if (shell_navigation_.push_local_back) {
+    shell_navigation_.push_local_back("settings_licence", [this] { CloseLicence(); });
+  }
+}
+
+void SettingsController::CloseLicence() {
+  if (!licences_.IsOpen()) {
+    return;
+  }
+  licences_.Close();
+  if (security_page_ == "licences") {
+    security_page_title_ = Tr("settings.licences.title").c_str();
+  }
+  AppRuntime::PostUI([this]() {
+    DirtyAll();
+    if (context_) {
+      context_->Update();
+    }
+    if (shell_navigation_.refresh_dismiss_gestures) {
+      shell_navigation_.refresh_dismiss_gestures();
+    }
+  });
+}
+
 void SettingsController::OnCloseSecurityPage() {
   if (shell_navigation_.has_local_back && shell_navigation_.has_local_back("settings_subpage")) {
     if (shell_navigation_.request_dismiss_instant) {
@@ -1897,6 +1941,10 @@ void SettingsController::ApplyCloseSecurityPage() {
     shell_navigation_.set_secret_page_open(false);
   }
   security_actions_.ClearLinkReply();
+  if (shell_navigation_.clear_local_back) {
+    shell_navigation_.clear_local_back("settings_licence");
+  }
+  licences_.Close();
   const bool was_recovery = security_page_ == "recovery";
   security_page_ = "";
   security_page_title_ = "";
@@ -1920,8 +1968,10 @@ void SettingsController::ApplyCloseSecurityPage() {
 
 void SettingsController::ResetSecurityPage() {
   if (shell_navigation_.clear_local_back) {
+    shell_navigation_.clear_local_back("settings_licence");
     shell_navigation_.clear_local_back("settings_subpage");
   }
+  licences_.Close();
   if (shell_navigation_.set_secret_page_open) {
     shell_navigation_.set_secret_page_open(false);
   }

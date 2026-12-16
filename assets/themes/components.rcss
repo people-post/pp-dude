@@ -11321,6 +11321,18 @@ input.checkbox {
   word-break: break-all;
 }
 
+/* Help → Open-source licences: one component's text, its line breaks kept (SettingsLicences). */
+.licence-text {
+  padding: 0 16dp 16dp 16dp;
+}
+
+.licence-paragraph {
+  font-size: 12dp;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0 0 8dp 0;
+}
+
 .settings-actions {
   margin-top: 24dp;
   gap: 12dp;

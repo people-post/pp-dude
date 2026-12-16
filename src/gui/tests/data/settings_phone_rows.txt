@@ -317,6 +317,8 @@ settings_section_help	data-event-click="open_terms()"
 settings_section_help	{{i18n:settings.help.terms}}
 settings_section_help	data-event-click="open_privacy_policy()"
 settings_section_help	{{i18n:settings.help.privacy_policy}}
+settings_section_help	data-event-click="open_security_page('licences')"
+settings_section_help	{{i18n:settings.help.licences}}
 settings_section_help	data-event-click="tap_version()"
 settings_section_help	{{i18n:settings.about.version}}
 settings_section_help	{{app_version}}
