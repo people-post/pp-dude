@@ -5,8 +5,9 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 inline constexpr int kPhraseCellCount = 24;
 
@@ -84,4 +85,4 @@ private:
   std::array<bool, kPhraseCellCount> bad_{};
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "view/ShellTypes.h"
-#include "gui/PhraseCells.h"
+#include "view/pin/PhraseCells.h"
 #include "gui/PinGateActionPorts.h"
 #include "view/shell/ShellPinGatePorts.h"
 #include "gui/PinPromptPorts.h"

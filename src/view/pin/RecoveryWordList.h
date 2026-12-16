@@ -9,8 +9,9 @@
 #include <array>
 #include <cstddef>
 #include <string_view>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 inline constexpr size_t kRecoveryWordListSize = 2048;
 
@@ -250,4 +251,4 @@ inline bool IsRecoveryWord(const std::string_view word) {
   return std::binary_search(kRecoveryWordList.begin(), kRecoveryWordList.end(), word);
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

@@ -26,7 +26,7 @@
 #include "view/shell/DataModelHost.h"
 #include "gui/CallActionsPorts.h"
 #include "view/FlowCoordinatorPorts.h"
-#include "gui/PhraseCells.h"
+#include "view/pin/PhraseCells.h"
 #include "gui/PinGateActionPorts.h"
 #include "gui/QrDisplay.h"
 #include "view/shell/RmlMount.h"

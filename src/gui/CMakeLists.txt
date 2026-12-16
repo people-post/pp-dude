@@ -15,7 +15,6 @@ pp_browser_add_feature_library(pp_gui
     AccountGate.cpp
     DefaultPinMarker.cpp
     PinGateController.cpp
-    PhraseCells.cpp
     EmojiPickerController.cpp
     LinkDeviceText.cpp
     CallController.cpp

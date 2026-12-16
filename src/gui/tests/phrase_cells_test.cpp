@@ -1,7 +1,7 @@
 // The recovery-phrase entry page's rules without any UI: the word list, and the 24 cells (what a separator, a paste,
 // Backspace, a blur and Continue do). The words here are test data from the public list, never a real account's.
-#include "gui/PhraseCells.h"
-#include "gui/RecoveryWordList.h"
+#include "view/pin/PhraseCells.h"
+#include "view/pin/RecoveryWordList.h"
 
 #include "core/crypto/RecoveryPhrase.h"
 

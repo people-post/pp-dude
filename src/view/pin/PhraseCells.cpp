@@ -1,10 +1,11 @@
-#include "gui/PhraseCells.h"
+#include "view/pin/PhraseCells.h"
 
-#include "gui/RecoveryWordList.h"
+#include "view/pin/RecoveryWordList.h"
 
 #include <algorithm>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 namespace {
 
@@ -186,4 +187,4 @@ bool PhraseCells::AnyText() const {
   return std::any_of(text_.begin(), text_.end(), [](const std::string& word) { return !word.empty(); });
 }
 
-} // namespace pbr
+} // namespace pp::dude::view
