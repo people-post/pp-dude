@@ -512,15 +512,14 @@ std::vector<ContextMenuAction> AgentTurnController::HomeAttachActions(std::funct
   return actions;
 }
 
-void AgentTurnController::ShowHomeAttachMenu(ui::Element* anchor, const bool above) {
+std::vector<ContextMenuAction> AgentTurnController::HomeAttachMenu() {
   auto camera = [this]() { CaptureAiPhoto([this](std::string path) { OnAiImagePicked(std::move(path)); }); };
   const auto picker = [this](const bool files_app) {
     return [this, files_app]() {
       PickAiImageFrom(files_app, [this](std::string path) { OnAiImagePicked(std::move(path)); });
     };
   };
-  ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(
-      anchor, HomeAttachActions(std::move(camera), picker(false), picker(true)), {}, above);
+  return HomeAttachActions(std::move(camera), picker(false), picker(true));
 }
 
 void AgentTurnController::PickAiImageFrom(const bool files_app, std::function<void(std::string path)> picked) {

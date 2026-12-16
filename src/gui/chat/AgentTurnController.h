@@ -290,10 +290,9 @@ public:
    */
   bool OpenAiPicture(const std::string& message_id, std::function<void(std::function<void()>)> post_worker = {},
                      std::function<void(std::function<void()>)> post_ui = {});
-  /** The Home composer's plus (and a phone AI conversation's): a floating menu with Camera, Photos and File; each hands
-   *  its image to StartAiImagePrepare like a picked photo. `above`: the card opens above `anchor` (a composer at the
-   *  bottom of the screen). */
-  void ShowHomeAttachMenu(ui::Element* anchor, bool above = false);
+  /** The Home composer's plus (and a phone AI conversation's): the floating menu's Camera, Photos and File; each hands
+   *  its image to StartAiImagePrepare like a picked photo. The screen opens it at the plus. */
+  std::vector<ContextMenuAction> HomeAttachMenu();
   /** The Home plus menu's rows, in order: Camera, Photos, File (image files from the Files app). All are always offered (a
    *  missing camera is told by the capture itself). Pure, so a test can count them. */
   static std::vector<ContextMenuAction> HomeAttachActions(std::function<void()> camera, std::function<void()> photos,

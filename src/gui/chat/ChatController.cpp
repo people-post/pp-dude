@@ -3345,7 +3345,8 @@ void ChatController::OnAttachFile(ui::Event* ev) {
   if (InAiComposerContext()) {
     // A phone's AI conversation (Kenneth 2026-11-07): the bold plus opens the Home composer's floating card above it.
     if (ev && ViewOnMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-      agent_.ShowHomeAttachMenu(ev->GetCurrentElement(), /*above=*/true);
+      ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(ev->GetCurrentElement(), agent_.HomeAttachMenu(), {},
+                                                                /*above=*/true);
       return;
     }
     agent_.OnAttachAiImage();
@@ -8032,7 +8033,8 @@ bool ChatController::Setup(ui::Context* context) {
                                    UserFeedback::Note(ViewText("ai.image.not_ready"));
                                    return;
                                  }
-                                 agent_.ShowHomeAttachMenu(ev.GetCurrentElement());
+                                 ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(ev.GetCurrentElement(),
+                                                                                           agent_.HomeAttachMenu());
                                }));
         ctor.BindEventCallback("attach_capture", DataEventAt([this](ui::Event& ev) { OnAttachCapture(&ev); }));
         ctor.BindEventCallback("voice_mode_toggle", DataEvent([this] { ToggleVoiceMode(); }));
