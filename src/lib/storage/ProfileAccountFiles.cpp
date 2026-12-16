@@ -9,7 +9,7 @@ namespace pbr {
 
 namespace {
 
-constexpr std::array<std::string_view, 17> kAccountTopLevel = {
+constexpr std::array<std::string_view, 18> kAccountTopLevel = {
     "vault.bin",
     "identity.enc",
     "own_card.enc",
@@ -24,6 +24,7 @@ constexpr std::array<std::string_view, 17> kAccountTopLevel = {
     "provider_receipts.json",
     "object_index.db",
     "our_node_relays.json",
+    "operator_key.enc",
     "threads",
     "cas",
     "blob_cipher",
