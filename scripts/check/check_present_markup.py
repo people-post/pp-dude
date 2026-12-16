@@ -24,7 +24,6 @@ STILL_IN_PRESENT = {
     "chat/ChatAnswer.h",
     "chat/ChatWidgetHost.cpp",
     "chat/PhotoPreview.h",
-    "chat/VoiceBubble.cpp",
     "chat/WorkingSetController.cpp",
 }
 
