@@ -340,7 +340,6 @@ struct SignedReceiveSteps;
 struct SignedRelayCommand;
 enum class SignedVerdict : uint8_t;
 struct SignedVersions;
-class StartupPhase;
 struct StoredAccountRow;
 class SwitchableDirectoryClient;
 enum class TrustLevel;
@@ -432,7 +431,6 @@ using ::pp::core::ScopedCompiledOriginsForTest;
 using ::pp::core::SecureBlobLookup;
 using ::pp::core::ServiceEndpointConfig;
 using ::pp::core::SignedRelayCommand;
-using ::pp::core::StartupPhase;
 using ::pp::core::SwitchableDirectoryClient;
 using ::pp::core::TrustLevel;
 
