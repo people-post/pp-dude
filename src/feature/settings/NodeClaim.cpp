@@ -159,8 +159,9 @@ Roe<std::string> NodeClaimFlow::Claim(const std::string& text) {
     }
   }
 
-  // 2. The account's operator key (ON008), its one-key set: the node's relay id is that set's hash.
-  auto key = ports_.operator_key(account->account_id);
+  // 2. The node's operator key (ON009: one per node, by the code's PeerId), its one-key set: the node's relay id is
+  // that set's hash, so each node of the account has its own.
+  auto key = ports_.operator_key(account->account_id, code->peer_id);
   if (!key) {
     return Error(key.error().message == kKeyNewerApp ? kKeyNewerApp : kKeyFailed);
   }

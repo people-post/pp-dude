@@ -456,7 +456,8 @@ Roe<void> RunOnUiAndWait(const std::function<Roe<void>()>& task) {
 
 /**
  * My relays' claim of a new node (own-node-screens on5, ON007): the account and its key from the hub, the operator key
- * derived from its recovery seed, or the profile's sealed one for an account with none (ON008), the node added as a pasted link is. Only the main device claims (My relays' `editable`).
+ * of the node derived from its recovery seed and the node's PeerId, or the profile's sealed one for an account with
+ * none (ON008, ON009), the node added as a pasted link is. Only the main device claims (My relays' `editable`).
  * The node is reached over Amp by pp-cpp-comms' `NodeClaimTransport`, on the code's address hints.
  */
 void WireNodeClaimCommand(SettingsCommands& commands, ConversationsFacade& facade, OperatorKeyStore& operator_keys) {
@@ -487,8 +488,10 @@ void WireNodeClaimCommand(SettingsCommands& commands, ConversationsFacade& facad
                               return facade.Hub().Identity().SignBytes(bytes);
                             }};
   };
-  // ON008: derived from the account's recovery seed (never written); an account with none keeps a sealed random key.
-  ports.operator_key = [&facade, &operator_keys](const std::string& account_id) -> Roe<OperatorKey> {
+  // ON009: the node's own key, derived from the account's recovery seed and the node's PeerId (never written); an
+  // account with none keeps a sealed random key per node.
+  ports.operator_key = [&facade, &operator_keys](const std::string& account_id,
+                                                 const std::string& peer_id) -> Roe<OperatorKey> {
     if (!facade.IsMessagingReady()) {
       return Error("Messaging is not ready");
     }
@@ -496,7 +499,7 @@ void WireNodeClaimCommand(SettingsCommands& commands, ConversationsFacade& facad
     if (!seed) {
       return seed.error();
     }
-    return operator_keys.ForAccount(account_id, std::move(*seed)); // it wipes the seed
+    return operator_keys.ForNode(account_id, peer_id, std::move(*seed)); // it wipes the seed
   };
   ports.transport = [&facade](const NodeClaimCode& code) { return facade.NodeClaimTransport(code); };
   ports.add_node_relay = [&facade](const std::string& link) { return facade.AddNodeRelay(link); };
@@ -564,7 +567,8 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
       relays.push_back(NodeRelayFactsFor(status, issued, name_of));
     }
     NodeRelaysView view = NodeRelaysViewFor(relays, facade.Delivery() == DeliveryMode::All, ours->editable);
-    // The main device of an account with no recovery seed claims with a random node key (ON008): no backup, said so.
+    // The main device of an account with no recovery seed claims with random node keys (ON008, ON009): no backup,
+    // said so.
     if (ours->editable && facade.IsMessagingReady()) {
       const auto seed = facade.Hub().Identity().RecoverySeed();
       view.key_without_backup = seed && !seed->has_value();

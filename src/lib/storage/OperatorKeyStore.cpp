@@ -13,6 +13,7 @@
 
 #include <sodium.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <utility>
@@ -28,6 +29,7 @@ constexpr const char* kKeyKind = "pp-relay-operator-key";
 constexpr int64_t kKeyVersion = 1;
 constexpr const char* kKeyNote = "A relay operator key, kept sealed by the app: its seed signs relay certificates.";
 constexpr const char* kNewerApp = "operator_key_newer_app";
+constexpr const char* kFull = "operator_key_full";
 
 void Wipe(ByteVector& bytes) {
   if (!bytes.empty()) {
@@ -81,7 +83,13 @@ Roe<OperatorKey> OperatorKey::New() {
   return key;
 }
 
-Roe<OperatorKey> OperatorKey::FromRecoverySeed(const ByteVector& recovery_seed) {
+Roe<OperatorKey> OperatorKey::FromRecoverySeed(const ByteVector& recovery_seed, const std::string& peer_id) {
+  if (peer_id.empty()) {
+    return Error("operator key: no node");
+  }
+  // ON009: pp-cpp-core v7.4.0's DeriveRelayOperatorSeed(seed, peer_id) (HKDF info `relay-operator:` + the PeerId)
+  // replaces this context-free derivation, which gives every node one key; this branch does not merge until then. An
+  // empty PeerId is refused already, as that call refuses it.
   auto keys = pp::core::DeriveRecoveryKeys(recovery_seed);
   if (!keys) {
     return keys.error();
@@ -119,18 +127,25 @@ void OperatorKeyStore::ClearDek() {
   Wipe(dek_);
 }
 
-Roe<ByteVector> OperatorKeyStore::Seal(const ByteVector& dek, const std::string& profile_id,
-                                       const std::string& account_id, const OperatorKey& key) {
-  Object inner;
-  inner.set("kind", kKeyKind);
-  inner.set("version", kKeyVersion);
-  inner.set("note", kKeyNote);
-  inner.set("seed_b64", Base64Encode(key.seed));
-  inner.set("public_key_b64", Base64Encode(key.typed_public_key));
+Roe<ByteVector> OperatorKeyStore::Seal(const ByteVector& dek, const std::string& profile_id, const Kept& kept) {
+  std::vector<Value> keys;
+  keys.reserve(kept.keys.size());
+  for (const NodeKey& node : kept.keys) {
+    Object inner;
+    inner.set("kind", kKeyKind);
+    inner.set("version", kKeyVersion);
+    inner.set("note", kKeyNote);
+    inner.set("seed_b64", Base64Encode(node.key.seed));
+    inner.set("public_key_b64", Base64Encode(node.key.typed_public_key));
+    Object entry;
+    entry.set("peer_id", node.peer_id);
+    entry.set("key", std::move(inner));
+    keys.push_back(ObjectValue(std::move(entry)));
+  }
   Object json;
   json.set("schema_version", kSchemaVersion);
-  json.set("account_id", account_id);
-  json.set("key", std::move(inner));
+  json.set("account_id", kept.account_id);
+  json.set("keys", makeArray(std::move(keys)));
   std::string text = DumpJson(json);
   ByteVector plaintext(text.begin(), text.end());
   sodium_memzero(text.data(), text.size());
@@ -159,48 +174,72 @@ Roe<OperatorKeyStore::Kept> OperatorKeyStore::Open(const ByteVector& dek, const 
   if (*version > kSchemaVersion) {
     return Error(kNewerApp);
   }
-  const auto inner = json->getObject("key");
-  if (!inner || inner->getString("kind").value_or("") != kKeyKind) {
-    return Error("operator_key.enc holds no operator key");
+  const Array* entries = json->getArray("keys");
+  if (entries == nullptr) {
+    return Error("operator_key.enc holds no operator keys");
   }
-  // OPERATOR_FILES.md: a key `version` it does not know is refused (a newer app's key: kept, never written over).
-  if (inner->getIf<int64_t>("version").value_or(0) != kKeyVersion) {
-    return Error(kNewerApp);
-  }
-  auto seed = Base64Decode(inner->getString("seed_b64").value_or(""));
-  if (!seed) {
-    return Error("operator_key.enc: the seed does not read");
-  }
-  auto key = OperatorKey::FromSeed(*seed);
-  Wipe(*seed);
-  if (!key) {
-    return key.error();
-  }
-  // OPERATOR_FILES.md: a public key, when present, must be the seed's.
-  if (const auto public_key = inner->getString("public_key_b64")) {
-    const auto written = Base64Decode(*public_key);
-    if (!written || *written != key->typed_public_key) {
-      return Error("operator_key.enc: the public key is not the seed's");
+  // OPERATOR_FILES.md: a key `version` it does not know is refused (a newer app's key: the whole file kept, never
+  // written over), looked for in every entry before any entry is read.
+  for (const Value& entry : entries->elements) {
+    const Object* node = asObject(entry);
+    const Object* inner = node != nullptr ? node->getObject("key") : nullptr;
+    if (inner != nullptr && inner->getString("kind").value_or("") == kKeyKind &&
+        inner->getIf<int64_t>("version").value_or(0) != kKeyVersion) {
+      return Error(kNewerApp);
     }
   }
-  return Kept{.account_id = json->getString("account_id").value_or(""), .key = std::move(*key)};
+  Kept kept{.account_id = json->getString("account_id").value_or(""), .keys = {}};
+  for (const Value& entry : entries->elements) {
+    const Object* node = asObject(entry);
+    const std::string peer_id = node != nullptr ? node->getString("peer_id").value_or("") : std::string();
+    const Object* inner = node != nullptr ? node->getObject("key") : nullptr;
+    if (peer_id.empty() || inner == nullptr || inner->getString("kind").value_or("") != kKeyKind) {
+      return Error("operator_key.enc holds an entry that is no node's operator key");
+    }
+    if (std::any_of(kept.keys.begin(), kept.keys.end(),
+                    [&peer_id](const NodeKey& listed) { return listed.peer_id == peer_id; })) {
+      return Error("operator_key.enc holds a node twice");
+    }
+    auto seed = Base64Decode(inner->getString("seed_b64").value_or(""));
+    if (!seed) {
+      return Error("operator_key.enc: the seed does not read");
+    }
+    auto key = OperatorKey::FromSeed(*seed);
+    Wipe(*seed);
+    if (!key) {
+      return key.error();
+    }
+    // OPERATOR_FILES.md: a public key, when present, must be the seed's.
+    if (const auto public_key = inner->getString("public_key_b64")) {
+      const auto written = Base64Decode(*public_key);
+      if (!written || *written != key->typed_public_key) {
+        return Error("operator_key.enc: the public key is not the seed's");
+      }
+    }
+    kept.keys.push_back(NodeKey{.peer_id = peer_id, .key = std::move(*key)});
+  }
+  return kept;
 }
 
-Roe<OperatorKey> OperatorKeyStore::ForAccount(const std::string& account_id, std::optional<ByteVector> recovery_seed) {
+Roe<OperatorKey> OperatorKeyStore::ForNode(const std::string& account_id, const std::string& peer_id,
+                                           std::optional<ByteVector> recovery_seed) {
   if (!recovery_seed) {
-    return GetOrCreate(account_id);
+    return GetOrCreate(account_id, peer_id);
   }
   auto key = account_id.empty() ? Roe<OperatorKey>(Error("operator key: no account"))
-                                : OperatorKey::FromRecoverySeed(*recovery_seed);
+                                : OperatorKey::FromRecoverySeed(*recovery_seed, peer_id);
   Wipe(*recovery_seed);
   return key;
 }
 
-Roe<OperatorKey> OperatorKeyStore::GetOrCreate(const std::string& account_id) {
+Roe<OperatorKey> OperatorKeyStore::GetOrCreate(const std::string& account_id, const std::string& peer_id) {
   if (account_id.empty()) {
     return Error("operator key: no account");
   }
-  // One caller at a time: two first claims at once must not make two keys.
+  if (peer_id.empty()) {
+    return Error("operator key: no node");
+  }
+  // One caller at a time: two first claims at once must not make two keys, or lose one.
   static std::mutex create_mutex;
   std::lock_guard create(create_mutex);
   auto dek = HeldDek(mutex_, dek_);
@@ -208,6 +247,7 @@ Roe<OperatorKey> OperatorKeyStore::GetOrCreate(const std::string& account_id) {
     return dek.error();
   }
   const std::string path = PathFor(engine_.ProfileDataDir());
+  Kept kept{.account_id = account_id, .keys = {}};
   std::error_code ec;
   if (std::filesystem::exists(path, ec)) {
     const auto size = std::filesystem::file_size(path, ec);
@@ -221,23 +261,32 @@ Roe<OperatorKey> OperatorKeyStore::GetOrCreate(const std::string& account_id) {
       Wipe(*dek);
       return Error("Failed to read operator_key.enc");
     }
-    auto kept = Open(*dek, engine_.ProfileId(), blob);
-    if (kept && kept->account_id == account_id) {
+    auto opened = Open(*dek, engine_.ProfileId(), blob);
+    if (opened && opened->account_id == account_id) {
+      for (NodeKey& node : opened->keys) {
+        if (node.peer_id == peer_id) {
+          Wipe(*dek);
+          return std::move(node.key);
+        }
+      }
+      kept.keys = std::move(opened->keys); // this account's other nodes: kept beside the new one
+    } else if (!opened && opened.error().message == kNewerApp) {
       Wipe(*dek);
-      return std::move(kept->key);
+      return opened.error();
     }
-    if (!kept && kept.error().message == kNewerApp) {
-      Wipe(*dek);
-      return kept.error();
-    }
-    // Another account's key (the profile holds another account now), or a file that does not open: a new key.
+    // Else another account's keys (the profile holds another account now), or a file that does not open: a new list.
+  }
+  if (kept.keys.size() >= kMaxNodes) {
+    Wipe(*dek);
+    return Error(kFull);
   }
   auto key = OperatorKey::New();
   if (!key) {
     Wipe(*dek);
     return key.error();
   }
-  auto blob = Seal(*dek, engine_.ProfileId(), account_id, *key);
+  kept.keys.push_back(NodeKey{.peer_id = peer_id, .key = *key});
+  auto blob = Seal(*dek, engine_.ProfileId(), kept);
   Wipe(*dek);
   if (!blob) {
     return blob.error();

@@ -33,10 +33,11 @@ struct NodeClaimPorts {
   /** The account claiming (an error: none yet, or messaging is not up). */
   std::function<Roe<NodeClaimAccount>()> account;
   /**
-   * The account's operator key: derived from its recovery seed, or for an account with none made and kept the first
-   * time (OperatorKeyStore::ForAccount, own-node-screens ON008).
+   * The operator key of the account's node `peer_id` (own-node-screens ON009: one per node, by the PeerId the claim
+   * code carries): derived from the account's recovery seed, or for an account with none made and kept at the node's
+   * first claim (OperatorKeyStore::ForNode).
    */
-  std::function<Roe<OperatorKey>(const std::string& account_id)> operator_key;
+  std::function<Roe<OperatorKey>(const std::string& account_id, const std::string& peer_id)> operator_key;
   /**
    * Relay calls over Amp to the node `code` names (its PeerId, at its address hints and relays); null while there is
    * none (the mesh is not up). Unset: this build has no way to reach an unclaimed node (the claim is not offered).
@@ -55,10 +56,10 @@ struct NodeClaimPorts {
 
 /**
  * The owner's claim of a new node (pp-specs CLAIM.md; pp-node home-node HN005; own-node-screens ON007): the claim code
- * read from My relays' Add field, the node's request card (`claim_request`), the account's operator key (made the first
- * time), a certificate the operator key signs for the node naming the account as owner (version 2, the Amp binding),
- * `claim` with the code's secret; then the link the node answers with is added as a node relay of ours (AddNodeRelay
- * puts it in the card's `owned_relays` and registers as its owner).
+ * read from My relays' Add field, the node's request card (`claim_request`), the node's own operator key (ON009;
+ * made at its first claim), a certificate the operator key signs for the node naming the account as owner (version 2,
+ * the Amp binding), `claim` with the code's secret; then the link the node answers with is added as a node relay of
+ * ours (AddNodeRelay puts it in the card's `owned_relays` and registers as its owner).
  *
  * A claim whose answer was lost is simply made again: the node says `already_claimed` (to `claim_request` already, as
  * CLAIM.md has a claimed node answer both), and its identity shows whether the claim took, by the owner its certificate

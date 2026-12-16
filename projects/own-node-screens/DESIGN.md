@@ -66,9 +66,10 @@ What exists (pp-cpp-comms v0.33.0, pp-cpp-core v7.2.0 and pp-dude main) and what
 ### The claim
 
 - **Built (pp-dude, on5):** `NodeClaimFlow` (`src/feature/settings/NodeClaim.{h,cpp}`) over pp-cpp-core's claim code
-  and `NodeClaimClient`: the request card, the operator key (ON008, `OperatorKeyStore::ForAccount`: pp-cpp-core's
-  derivation from the account's recovery seed, never written; only an account with no seed keeps a sealed random key in
-  `operator_key.enc`, and Your nodes tells its owner that key has no backup), the certificate the key signs
+  and `NodeClaimClient`: the request card, the node's own operator key (ON008, ON009: one per node, by the claim code's
+  `peer_id`; `OperatorKeyStore::ForNode`: pp-cpp-core's derivation from the account's recovery seed, never written;
+  only an account with no seed keeps a sealed random key per node in `operator_key.enc`, and Your nodes tells its owner
+  those keys have no backup), the certificate the key signs
   for the node (version 2, the Amp binding, the account as `owner`; read back before it goes), `claim`, then
   `AddNodeRelay` with the answered link (the engine lists it in `owned_relays` and registers as owner). A claim whose
   answer was lost is made again: on the node's `already_claimed` (a claimed node says it to `claim_request` already),

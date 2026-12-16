@@ -1,7 +1,8 @@
 // The owner's claim of a new node (own-node-screens on5, ON007; pp-specs CLAIM.md), against a node played in memory:
-// the claim code read, the request card, the operator key made once, the certificate signed for the node naming the
-// account as owner, `claim` with the code's secret, then the node added by the link it answers with; each refusal in
-// words; a linked device claims nothing; a lost answer is found again, after a restart too.
+// the claim code read, the request card, the node's operator key made once (ON009: one per node), the certificate
+// signed for the node naming the account as owner, `claim` with the code's secret, then the node added by the link it
+// answers with; each refusal in words; a linked device claims nothing; a lost answer is found again, after a restart
+// too; one account claims two nodes.
 #include "feature/settings/NodeClaim.h"
 
 #include "foundation/i18n/LocalizationService.h"
@@ -23,6 +24,7 @@
 #include <gtest/gtest.h>
 #include <cstdint>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -191,13 +193,13 @@ NodeClaimAccount TheAccount() {
                           }};
 }
 
-/** The app around the flow: which device, the node reached, the operator keys made, the links added. */
+/** The app around the flow: which device, the node reached, the operator keys made (one per node), the links added. */
 struct App {
   bool main_device = true;
   std::shared_ptr<FakeNode> node;
   int keys_made = 0;
   int key_asks = 0;
-  std::optional<OperatorKey> key;
+  std::map<std::string, OperatorKey> keys;
   std::vector<std::string> added;
   std::optional<Error> add_refuses;
 
@@ -212,13 +214,13 @@ struct App {
   NodeClaimPorts Ports() {
     return NodeClaimPorts{.main_device = [this]() { return main_device; },
                           .account = []() -> Roe<NodeClaimAccount> { return TheAccount(); },
-                          .operator_key = [this](const std::string&) -> Roe<OperatorKey> {
+                          .operator_key = [this](const std::string&, const std::string& peer_id) -> Roe<OperatorKey> {
                             ++key_asks;
-                            if (!key) {
-                              key = OperatorKey::New().value();
+                            if (!keys.contains(peer_id)) {
+                              keys.emplace(peer_id, OperatorKey::New().value());
                               ++keys_made;
                             }
-                            return *key;
+                            return keys.at(peer_id);
                           },
                           .transport = [this](const NodeClaimCode& code) -> std::shared_ptr<IRelayTransport> {
                             return node && code.peer_id == node->PeerId() ? node : nullptr;
@@ -273,8 +275,9 @@ TEST(NodeClaimTest, TheClaimCertifiesTheNodeForTheAccountAndAddsItByTheLinkItAns
   EXPECT_EQ(certificate.audience_peer_id, app.node->PeerId());
   EXPECT_EQ(RelayCertificateOwner(certificate), AccountId());
   ASSERT_EQ(app.keys_made, 1);
-  EXPECT_EQ(certificate.set_in_force.keys, (std::vector<ByteVector>{app.key->typed_public_key}));
-  EXPECT_EQ(certificate.relay_id, MakeOperatorSet(1, {app.key->typed_public_key}).value().Id());
+  const OperatorKey& key = app.keys.at(app.node->PeerId());
+  EXPECT_EQ(certificate.set_in_force.keys, (std::vector<ByteVector>{key.typed_public_key}));
+  EXPECT_EQ(certificate.relay_id, MakeOperatorSet(1, {key.typed_public_key}).value().Id());
 
   // Then the node is added by the link it answered: its relay id, its relays (LINK.md), as the add returns.
   ASSERT_EQ(app.added.size(), 1u);
@@ -286,16 +289,22 @@ TEST(NodeClaimTest, TheClaimCertifiesTheNodeForTheAccountAndAddsItByTheLinkItAns
   EXPECT_EQ(link->relays, app.node->relays_in_link);
 }
 
-TEST(NodeClaimTest, OneOperatorKeyCertifiesEveryNodeOfTheAccount) {
+// ON009: each node is certified by its own operator key, asked by the PeerId its claim code carries, so each has its
+// own relay id.
+TEST(NodeClaimTest, EachNodeOfTheAccountHasItsOwnOperatorKey) {
   App app;
   NodeClaimFlow flow(app.Ports());
   app.node = std::make_shared<FakeNode>(0x41);
+  const std::string first_peer = app.node->PeerId();
   ASSERT_TRUE(static_cast<bool>(flow.Claim(app.node->Code())));
   const RelayId first = CertificateOf(app.node->claims[0]).relay_id;
   app.node = std::make_shared<FakeNode>(0x51);
   ASSERT_TRUE(static_cast<bool>(flow.Claim(app.node->Code())));
-  EXPECT_EQ(CertificateOf(app.node->claims[0]).relay_id, first) << "the same operator set";
-  EXPECT_EQ(app.keys_made, 1);
+  const RelayId second = CertificateOf(app.node->claims[0]).relay_id;
+  EXPECT_NE(second, first) << "another operator set";
+  EXPECT_EQ(first, MakeOperatorSet(1, {app.keys.at(first_peer).typed_public_key}).value().Id());
+  EXPECT_EQ(second, MakeOperatorSet(1, {app.keys.at(app.node->PeerId()).typed_public_key}).value().Id());
+  EXPECT_EQ(app.keys_made, 2);
   EXPECT_EQ(app.key_asks, 2);
   EXPECT_EQ(app.added.size(), 2u);
 }
@@ -423,10 +432,13 @@ TEST(NodeClaimTest, AClaimCodeReadAgainAfterTheNodeWasAddedIsDone) {
 }
 
 // The add refusing a second node as listed already (a list that keys node relays by relay id alone, and one operator
-// key gives every node of the account the same relay id): not mistaken for this node being listed, the refusal stands.
+// key for two nodes, as before ON009, gives them one relay id): not mistaken for this node being listed, the refusal
+// stands.
 TEST(NodeClaimTest, AnotherNodeListedUnderTheSameRelayIdIsNotTakenForThisOne) {
   App app;
   NodeClaimPorts ports = app.Ports();
+  const OperatorKey shared = OperatorKey::New().value();
+  ports.operator_key = [&shared](const std::string&, const std::string&) -> Roe<OperatorKey> { return shared; };
   ports.add_node_relay = [&app](const std::string& link) -> Roe<void> {
     const auto adding = FindRelayLink(link);
     for (const std::string& listed : app.added) {
@@ -543,38 +555,108 @@ TEST(NodeClaimTest, ANodeAnotherAccountClaimedSaysSo) {
   EXPECT_TRUE(app.added.empty());
 }
 
-// With the profile's own store: the key is made at the first claim, sealed in operator_key.enc, and the second claim
-// signs with the same key (the same relay id).
-TEST(NodeClaimTest, TheOperatorKeyIsMadeOnceAndKeptSealed) {
-  const std::filesystem::path dir =
-      std::filesystem::temp_directory_path() / ("pp_node_claim_" + std::to_string(reinterpret_cast<uintptr_t>(this)));
-  std::filesystem::remove_all(dir);
-  std::filesystem::create_directories(dir);
-  ProfileSecretsEngine engine;
-  ASSERT_TRUE(static_cast<bool>(engine.Initialize(dir.string())));
-  OperatorKeyStore store(engine);
-  ASSERT_TRUE(static_cast<bool>(store.SetDek(ByteVector(kDataEncryptionKeySize, 3))));
+/** A profile's own OperatorKeyStore, unlocked, in a directory of its own (removed after). */
+class ProfileStore {
+public:
+  explicit ProfileStore(const std::string& name)
+      : dir_(std::filesystem::temp_directory_path() /
+             ("pp_node_claim_" + name + "_" + std::to_string(reinterpret_cast<uintptr_t>(this)))) {
+    std::filesystem::remove_all(dir_);
+    std::filesystem::create_directories(dir_);
+    EXPECT_TRUE(static_cast<bool>(engine_.Initialize(dir_.string())));
+    store = std::make_unique<OperatorKeyStore>(engine_);
+    EXPECT_TRUE(static_cast<bool>(store->SetDek(ByteVector(kDataEncryptionKeySize, 3))));
+  }
+  ~ProfileStore() {
+    store.reset();
+    engine_.Shutdown();
+    std::filesystem::remove_all(dir_);
+  }
+  std::string Path() const { return OperatorKeyStore::PathFor(dir_.string()); }
+  std::string File() const {
+    std::ifstream in(Path(), std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  }
 
+  std::unique_ptr<OperatorKeyStore> store;
+
+private:
+  std::filesystem::path dir_;
+  ProfileSecretsEngine engine_;
+};
+
+// With the profile's own store, an account with no recovery seed: the node's key is made at its first claim, sealed
+// in operator_key.enc, and a claim of it again signs with the same key (the same relay id).
+TEST(NodeClaimTest, TheOperatorKeyIsMadeOnceAndKeptSealed) {
+  ProfileStore profile("once");
+  OperatorKeyStore& store = *profile.store;
   App app;
   NodeClaimPorts ports = app.Ports();
-  ports.operator_key = [&store](const std::string& account_id) { return store.GetOrCreate(account_id); };
+  ports.operator_key = [&store](const std::string& account_id, const std::string& peer_id) {
+    return store.ForNode(account_id, peer_id, std::nullopt);
+  };
   NodeClaimFlow flow(std::move(ports));
   app.node = std::make_shared<FakeNode>(0x41);
+  app.node->request_refused_once_claimed = false;
   ASSERT_TRUE(static_cast<bool>(flow.Claim(app.node->Code())));
   const RelayCertificate first = CertificateOf(app.node->claims[0]);
-  const std::string path = OperatorKeyStore::PathFor(dir.string());
-  ASSERT_TRUE(std::filesystem::exists(path));
-  std::ifstream in(path, std::ios::binary);
-  const std::string file((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  ASSERT_TRUE(std::filesystem::exists(profile.Path()));
+  const std::string file = profile.File();
   EXPECT_EQ(file.find("seed_b64"), std::string::npos) << "sealed";
   EXPECT_EQ(file.find(Base64Encode(first.set_in_force.keys.at(0))), std::string::npos) << "sealed whole";
 
-  app.node = std::make_shared<FakeNode>(0x51);
+  // The node reset and claimed again: the same key, the same relay id.
+  app.node->installed.clear();
+  app.added.clear();
   ASSERT_TRUE(static_cast<bool>(flow.Claim(app.node->Code())));
-  EXPECT_EQ(CertificateOf(app.node->claims[0]).relay_id, first.relay_id);
+  ASSERT_EQ(app.node->claims.size(), 2u);
+  EXPECT_EQ(CertificateOf(app.node->claims[1]).relay_id, first.relay_id);
+}
 
-  engine.Shutdown();
-  std::filesystem::remove_all(dir);
+// ON009, end to end with the profile's own store: one account claims two nodes; each gets its own key, so its own
+// relay id, and both are added (a list of one node relay per relay id refused the second under one key).
+TEST(NodeClaimTest, OneAccountClaimsTwoNodes) {
+  ProfileStore profile("two");
+  OperatorKeyStore& store = *profile.store;
+  App app;
+  NodeClaimPorts ports = app.Ports();
+  ports.operator_key = [&store](const std::string& account_id, const std::string& peer_id) {
+    return store.ForNode(account_id, peer_id, std::nullopt);
+  };
+  ports.add_node_relay = [&app](const std::string& link) -> Roe<void> { // one node relay per relay id
+    const auto adding = FindRelayLink(link);
+    for (const std::string& listed : app.added) {
+      if (!adding || FindRelayLink(listed)->relay_id == adding->relay_id) {
+        return Error("relay_already_listed");
+      }
+    }
+    app.added.push_back(link);
+    return {};
+  };
+  NodeClaimFlow flow(std::move(ports));
+  const auto first_node = std::make_shared<FakeNode>(0x41);
+  const auto second_node = std::make_shared<FakeNode>(0x51);
+  app.node = first_node;
+  const auto first = flow.Claim(first_node->Code());
+  ASSERT_TRUE(static_cast<bool>(first)) << first.error().message;
+  app.node = second_node;
+  const auto second = flow.Claim(second_node->Code());
+  ASSERT_TRUE(static_cast<bool>(second)) << second.error().message;
+
+  const RelayId first_id = CertificateOf(first_node->claims.at(0)).relay_id;
+  const RelayId second_id = CertificateOf(second_node->claims.at(0)).relay_id;
+  EXPECT_NE(first_id, second_id);
+  ASSERT_EQ(app.added.size(), 2u);
+  EXPECT_EQ(FindRelayLink(app.added[0])->relay_id, first_id);
+  EXPECT_EQ(FindRelayLink(app.added[0])->peer_id, first_node->PeerId());
+  EXPECT_EQ(FindRelayLink(app.added[1])->relay_id, second_id);
+  EXPECT_EQ(FindRelayLink(app.added[1])->peer_id, second_node->PeerId());
+
+  // Each node's key is kept: the first node's claim found again (its answer lost, say) under its own relay id.
+  EXPECT_EQ(store.ForNode(AccountId(), first_node->PeerId(), std::nullopt).value().typed_public_key,
+            CertificateOf(first_node->claims.at(0)).set_in_force.keys.at(0));
+  EXPECT_EQ(store.ForNode(AccountId(), second_node->PeerId(), std::nullopt).value().typed_public_key,
+            CertificateOf(second_node->claims.at(0)).set_in_force.keys.at(0));
 }
 
 } // namespace
