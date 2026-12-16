@@ -84,7 +84,7 @@ A stub per file stays here, so old links keep working ([CR025](capability-repos/
 
 | Project | Now in |
 |---------|--------|
-| [media-hop-reachability](https://github.com/people-post/pp-cpp-mesh/tree/main/docs/projects/media-hop-reachability) | pp-cpp-mesh `docs/projects/` — circuit hop dial, punch, rendezvous; SoftMigrate consume |
+| [media-hop-reachability](https://github.com/people-post/pp-cpp-mesh/tree/main/projects/media-hop-reachability) | pp-cpp-mesh `docs/projects/` — circuit hop dial, punch, rendezvous; SoftMigrate consume |
 
 ## Programs in pp-specs
 

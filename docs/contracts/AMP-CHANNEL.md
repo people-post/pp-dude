@@ -2,7 +2,7 @@
 
 The L3 contract (channel ids and classes, frames, lifecycle, channel 0, fragmentation, channel policies, the nested Session carrier, ownership, threading) moved to pp-cpp-amp: [docs/contracts/AMP-CHANNEL.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md) ([CR026](../../projects/capability-repos/DECISIONS.md#cr026--pp-cpp-amp-takes-the-stacks-design-and-the-contracts-it-alone-implements)). What stays here runs on those channels: the `protocol_id` map, the app's call-media bundle and pp-cpp-mesh's circuit tunnel requests. Each moved section keeps its heading at the end ([§ Moved to pp-cpp-amp](#moved-to-pp-cpp-amp)), pointing at its new place, so old links resolve.
 
-**Stack:** [pp-cpp-amp STACK](https://github.com/people-post/pp-cpp-amp/blob/main/docs/STACK.md) · L4 kinds [L4_PROTOCOL_KINDS.md](L4_PROTOCOL_KINDS.md)
+**Stack:** [pp-cpp-amp STACK](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/STACK.md) · L4 kinds [L4_PROTOCOL_KINDS.md](L4_PROTOCOL_KINDS.md)
 
 ## L4 mapping (unchanged payloads)
 
@@ -14,7 +14,7 @@ The L3 contract (channel ids and classes, frames, lifecycle, channel 0, fragment
 | `/pp/realtime/1.0.0` | Reliable hello + BestEffort media AEAD frames (see [Call-media bundle](#call-media-bundle)) |
 | `/pp-mesh/datagram-relay/1.0.0` | Reliable control JSON (quote / accept / attach / subscribe); media too while the participant has no data lane |
 | `/pp-mesh/media-relay-data/1.0.0` | A participant's data lane to the hop: `MediaDataFrame`s both ways, BestEffort, the oldest dropped (`MediaRelayDataChannelPolicy`) |
-| `/pp-mesh/circuit/1.0.0` | tunnel setup → forwarded L3 frames ([A019](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a019--circuit-relay--channel-tunnel)) |
+| `/pp-mesh/circuit/1.0.0` | tunnel setup → forwarded L3 frames ([A019](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a019--circuit-relay--channel-tunnel)) |
 | `/pp-mesh/reach/1.0.0` | short JSON |
 
 Decode rules: **exact consume** for binary L4; JSON unknown-field policy per [WIRE_SCHEMAS § Unknown-field](WIRE_SCHEMAS.md#unknown-field-policy-d073).
@@ -158,7 +158,7 @@ The L3 sections, under their old headings so that links to them still land here:
 
 [AMP-CHANNEL.md § Channel policies (port StreamIoPolicy)](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md#channel-policies-port-streamiopolicy)
 
-### Nested Session carrier ([A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session))
+### Nested Session carrier ([A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session))
 
 [AMP-CHANNEL.md § Nested Session carrier (A024)](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md#nested-session-carrier-a024)
 
@@ -166,7 +166,7 @@ The L3 sections, under their old headings so that links to them still land here:
 
 [AMP-CHANNEL.md § Three objects (do not collapse)](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md#three-objects-do-not-collapse)
 
-### Ownership hierarchy ([A027](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a027--parent-only-destroy-l3l4-ownership-hierarchy))
+### Ownership hierarchy ([A027](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a027--parent-only-destroy-l3l4-ownership-hierarchy))
 
 [AMP-CHANNEL.md § Ownership hierarchy (A027)](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md#ownership-hierarchy-a027)
 

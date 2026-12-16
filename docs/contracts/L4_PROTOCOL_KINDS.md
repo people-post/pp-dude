@@ -2,13 +2,13 @@
 
 **Tier:** contracts  
 **Status:** Accepted design (2026-09-04) — [A028](../../projects/adp/DECISIONS.md#a028--l4-protocol-kinds--seven-conversation-shapes) · [N030](../../projects/p2p-mesh/DECISIONS.md#n030--adopt-l4-protocol-kinds-gate)  
-**Stack:** [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/STACK.md) · L3 [AMP-CHANNEL.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md)
+**Stack:** [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/STACK.md) · L3 [AMP-CHANNEL.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md)
 
 ## Role
 
 AMP L1–L3 already provide association, crypto, mux, QoS, and fragmentation. **L4 `protocol_id` strings name conversation shapes**, not product features. This document freezes the complete set of kinds so agents and humans do not mint a new `/pp-…/1.0.0` for every feature.
 
-**Shared-code boundary:** Amp owns transport (OPEN/FRAG/Bulk QoS). pp-browser owns L4 conversation SMs (rpc/blob/realtime/…). pp-ledger owns `/pp-ledger/rpc/1.0.0` codecs and chain sync. Do not put swarm/piece selection or ledger tip-follow into Amp — see [pp-cpp-amp OWNERSHIP](https://github.com/people-post/pp-cpp-amp/blob/main/docs/OWNERSHIP.md). BitTorrent-style multi-peer fetch is future **blob** ops + **discover**, not a new kind.
+**Shared-code boundary:** Amp owns transport (OPEN/FRAG/Bulk QoS). pp-browser owns L4 conversation SMs (rpc/blob/realtime/…). pp-ledger owns `/pp-ledger/rpc/1.0.0` codecs and chain sync. Do not put swarm/piece selection or ledger tip-follow into Amp — see [pp-cpp-amp OWNERSHIP](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/OWNERSHIP.md). BitTorrent-style multi-peer fetch is future **blob** ops + **discover**, not a new kind.
 
 Wire `protocol_id` strings are **kind-aligned** (no dual advertise; product not released). **The prefix names the repo that owns the protocol, never an app:** `/pp/` — product protocols any PP app speaks (`/pp/rpc/chat|rpc/history|rpc/peer-announce|rpc/broadcast|blob|realtime|account-card/1.0.0`, here — one list in `capabilities/base/src/common/ProtocolIds.h`, with `ProductMeshProtocols()`, what pp-browser serves); `/pp-mesh/` — pp-cpp-mesh (`circuit|datagram-relay|media-relay-data|reach|reach/punch|dht|directory/1.0.0`); `/pp-amp/` — pp-cpp-amp link plumbing (`capability|circuit-carrier/1.0.0`); `/pp-ledger/` — ledger RPC. Tests and lab tools use `/test/`. (Renamed 2026-10-22 from `/pp-browser/…` as one cutover: builds before it do not interoperate.) Kind **rpc** has multiple OPEN ids (chat vs history vs peer-announce) — demux by `protocol_id`, not first-frame `op`. `reach` uses `/reach/1.0.0` (dial-back) and `/reach/punch/1.0.0` (punch SM).
 
@@ -48,10 +48,10 @@ Namespaces: **`/pp/*`** = product conversation protocols (any PP app); **`/pp-me
 
 | Kind | Contract |
 |------|----------|
-| **identify** | After Session Established, dialer opens ch0; both sides exchange PeerId, listen multiaddrs, `protocols[]`, capability flags ([A016](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a016--channel-0--capability--identify-plane)). |
+| **identify** | After Session Established, dialer opens ch0; both sides exchange PeerId, listen multiaddrs, `protocols[]`, capability flags ([A016](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a016--channel-0--capability--identify-plane)). |
 | **discover** | Control JSON with `op` discrimination (list/find/store/…). DHT and directory may keep separate ids if state machines differ; same family. |
 | **reach** | Short control probes and coordinated dial assist (dial-back, punch). Preference order stays publish → punch → circuit → fail — not parallel NAT toolkits. |
-| **circuit** | Broker opens a live opaque tunnel; bridge JSON selects `target_protocol` for the far side ([A019](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a019--circuit-relay--channel-tunnel), [A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session)). Multi-hop = **ops on the same kind**, not a new family. |
+| **circuit** | Broker opens a live opaque tunnel; bridge JSON selects `target_protocol` for the far side ([A019](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a019--circuit-relay--channel-tunnel), [A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session)). Multi-hop = **ops on the same kind**, not a new family. |
 | **rpc** | Reliable half-duplex (or short full) typed messages; one-shot or short exchanges — not long-lived media SMs ([V033](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md)). Envelopes, history queries, future inbox assist share this shape. |
 | **blob** | Large content by hash/meta; ciphertext or error; CDN may be secondary. Same contract for chat attachments, profile icons, documents. |
 | **realtime** | Two postures under one kind: **E2E session** (call-media bundle: Reliable control + BestEffort media) and **blind hop** (media-relay / conceptual `datagram_relay` — content-agnostic fan-out, [N021](../../projects/p2p-mesh/DECISIONS.md#n021--generic-media_relay-framing-qos-channel-types)). |
@@ -60,7 +60,7 @@ Namespaces: **`/pp/*`** = product conversation protocols (any PP app); **`/pp-me
 
 | Current id | Kind | Notes |
 |------------|------|-------|
-| Channel 0 capability plane | **identify** | [A016](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a016--channel-0--capability--identify-plane) |
+| Channel 0 capability plane | **identify** | [A016](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a016--channel-0--capability--identify-plane) |
 | `/pp-mesh/directory/1.0.0` | **discover** | |
 | `/pp-mesh/dht/1.0.0` | **discover** | Separate id while Kademlia SM differs |
 | `/pp-mesh/reach/1.0.0` | **reach** | Dial-back probe |
@@ -88,7 +88,7 @@ Namespaces: **`/pp/*`** = product conversation protocols (any PP app); **`/pp-me
 | 1:1 / group A/V | **realtime** E2E (`call-media`) |
 | SFU / media hop / live opaque fan-out | **realtime** blind hop (`media-relay`) |
 | NAT traversal | **reach**, then direct; else **circuit** |
-| Call over NAT | **circuit** → carrier → nested Session → **realtime** E2E ([A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session)) |
+| Call over NAT | **circuit** → carrier → nested Session → **realtime** E2E ([A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session)) |
 | Phone book / PeerId routing | **discover** |
 | SoftMigrate attach | Existing **realtime** hop control ops ([N026](../../projects/p2p-mesh/DECISIONS.md#n026--media_relay-per-stream-attach-state-machine)) |
 

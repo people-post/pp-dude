@@ -12,7 +12,7 @@
 | L1 ADP wire | `src/lib/amp/L1/` | `pp_base_adp` | [ADP.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/ADP.md) |
 | L2 MSH session | `src/lib/amp/L2/` | `pp_base_mesh_session` | [AMP-SESSION.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-SESSION.md) |
 | L3 channel mux | `src/lib/amp/L3/` | `pp_base_mesh_channel` | [AMP-CHANNEL.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md) |
-| Link (horizontal) | `src/lib/amp/link/` | `pp_base_mesh_link` | [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/STACK.md) |
+| Link (horizontal) | `src/lib/amp/link/` | `pp_base_mesh_link` | [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/STACK.md) |
 | L4 product | `src/lib/mesh/`, `modules/messaging/hub/` | `pp_lib_mesh`, … | stays in pp-browser |
 
 ## Shared helpers (colocated in `src/lib/amp/`)
