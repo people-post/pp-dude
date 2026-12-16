@@ -1,12 +1,13 @@
-#include "gui/shell/DocumentLoader.h"
+#include "view/shell/DocumentLoader.h"
 #include "view/ViewSystem.h"
 
-#include "gui/shell/RmlMount.h"
+#include "view/shell/RmlMount.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/ElementDocument.h>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 namespace {
 ui::ElementDocument* g_active = nullptr;
@@ -52,4 +53,4 @@ void DocumentLoader::CloseActive(ui::Context* context) {
   (void)context;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

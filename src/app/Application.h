@@ -29,10 +29,6 @@
 
 class FontEngineInterfaceHarfBuzz;
 
-namespace pp::dude::present {
-struct SettingsToolPorts;
-} // namespace pp::dude::present
-
 namespace pp::dude::view {
 class AvatarViewController;
 class BadgeAggregator;
@@ -40,6 +36,12 @@ class FlowCoordinator;
 class InputCoordinator;
 class QrFullController;
 } // namespace pp::dude::view
+
+namespace pp::dude::present {
+struct SettingsToolPorts;
+} // namespace pp::dude::present
+
+namespace pp::dude::view {} // namespace pp::dude::view
 
 namespace pp::dude::storage {
 class OperatorKeyStore;

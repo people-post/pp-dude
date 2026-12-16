@@ -2,7 +2,7 @@
 
 #include "view/contacts/ContactsChromeSync.h"
 #include "view/contacts/ContactsSurfaceSnapshot.h"
-#include "gui/shell/ShellChromeApplyPorts.h"
+#include "view/shell/ShellChromeApplyPorts.h"
 
 namespace pbr {
 

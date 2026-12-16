@@ -6,7 +6,7 @@
 #include "gui/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/shell/RmlMount.h"
+#include "view/shell/RmlMount.h"
 #include "view/shell/ShellBaseHide.h"
 #include "i18n/LocalizationService.h"
 

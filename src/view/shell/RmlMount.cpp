@@ -1,4 +1,4 @@
-#include "gui/shell/RmlMount.h"
+#include "view/shell/RmlMount.h"
 
 #include "view/RmlValidator.h"
 #include "common/Logger.h"
@@ -9,9 +9,9 @@
 #include <ui/dom/ElementDocument.h>
 #include <ui/base/StreamMemory.h>
 #include <ui/style/StyleSheetContainer.h>
-#include "common/PbrCompat.h"
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 namespace {
 
@@ -236,4 +236,4 @@ void RmlMount::ClearDocumentStyleState(ui::ElementDocument* doc) {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

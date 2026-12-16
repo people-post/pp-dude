@@ -3,9 +3,9 @@
 #include "view/shell/ShellCallChromePorts.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "view/shell/ShellNavigationPorts.h"
-#include "gui/shell/ShellChromeApplyPorts.h"
-#include "gui/shell/ShellPinGatePorts.h"
-#include "gui/shell/ShellSetupPorts.h"
+#include "view/shell/ShellChromeApplyPorts.h"
+#include "view/shell/ShellPinGatePorts.h"
+#include "view/shell/ShellSetupPorts.h"
 
 #include <string>
 

@@ -4,7 +4,6 @@ include(PpBrowserFeature)
 
 pp_browser_add_feature_library(pp_gui
   SOURCES
-    shell/DocumentLoader.cpp
     UiPerfTestController.cpp
     UserFeedback.cpp
     QrPng.cpp
@@ -14,7 +13,6 @@ pp_browser_add_feature_library(pp_gui
     chat/DropPane.cpp
     chat/PasteTrigger.cpp
     shell/ShellCallChromeGesture.cpp
-    shell/CallPictureKeys.cpp
     AccountGate.cpp
     DefaultPinMarker.cpp
     PinGateController.cpp
@@ -84,8 +82,6 @@ pp_browser_add_feature_library(pp_gui
     shell/MascotPackCache.cpp
     shell/MascotPackFile.cpp
     shell/MascotPackRules.cpp
-    shell/RmlMount.cpp
-    shell/ShellCallChromeRml.cpp
     shell/ShellStatusbar.cpp
     shell/ShellCallChromePorts.cpp
     shell/ShellChromeApplyPorts.cpp

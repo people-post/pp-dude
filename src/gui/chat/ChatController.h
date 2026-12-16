@@ -62,7 +62,7 @@
 #include "gui/ChatSurfaceNotifyPorts.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "view/shell/ShellNavigationPorts.h"
-#include "gui/shell/ShellSetupPorts.h"
+#include "view/shell/ShellSetupPorts.h"
 #include "gui/UnlockEnsurePorts.h"
 #include "messaging/AtAiParser.h"
 #include "ai/StructuredTextParser.h"
@@ -97,6 +97,8 @@
 namespace pp::dude::view {
 class InputCoordinator;
 } // namespace pp::dude::view
+
+namespace pp::dude::view {} // namespace pp::dude::view
 
 namespace ui {
 class Context;

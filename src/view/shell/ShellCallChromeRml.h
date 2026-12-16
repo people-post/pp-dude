@@ -4,9 +4,9 @@
 
 #include <chrono>
 #include <string>
-#include "common/PbrCompat.h"
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /** The fixed height (dp) of the wide layout's in-call card once connected. */
 inline constexpr int kCallCardHeightDp = 100;
@@ -155,4 +155,4 @@ float MinimizedChipTopDp(const ShellState& state);
 /** A ring or a live call is up: the frame loop runs often enough for its pulses and meters (kLiveChromeFrameIntervalSec). */
 bool CallChromeWantsLiveFrames(const ShellState& state);
 
-} // namespace pbr
+} // namespace pp::dude::view

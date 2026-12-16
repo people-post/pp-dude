@@ -1,6 +1,6 @@
-#include "gui/shell/CallPictureKeys.h"
+#include "view/shell/CallPictureKeys.h"
 
-#include "gui/shell/ShellCallChromeRml.h"
+#include "view/shell/ShellCallChromeRml.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>
@@ -8,8 +8,9 @@
 #include <ui/dom/Event.h>
 
 #include <algorithm>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 namespace {
 
 constexpr const char* kIdleClass = "call-picture--idle";
@@ -223,4 +224,4 @@ void CallPictureKeys::ProcessEvent(ui::Event& event) {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

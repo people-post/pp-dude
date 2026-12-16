@@ -5,13 +5,14 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "view/types/Names.h"
 
 namespace ui {
 class Element;
 class ElementDocument;
 } // namespace ui
 
-namespace pbr {
+namespace pp::dude::view {
 
 struct MountOptions {
   bool validate = true;
@@ -48,4 +49,4 @@ private:
   static std::unordered_map<ui::ElementDocument*, DocumentStyleState> style_state_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

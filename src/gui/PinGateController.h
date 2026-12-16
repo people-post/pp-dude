@@ -3,7 +3,7 @@
 #include "view/ShellTypes.h"
 #include "gui/PhraseCells.h"
 #include "gui/PinGateActionPorts.h"
-#include "gui/shell/ShellPinGatePorts.h"
+#include "view/shell/ShellPinGatePorts.h"
 #include "gui/PinPromptPorts.h"
 #include "gui/UnlockGateCompletePorts.h"
 

@@ -31,7 +31,7 @@
 #include "view/shell/DataModelHost.h"
 #include "view/shell/MascotPack.h"
 #include "gui/ProfileSettingsSection.h"
-#include "gui/shell/RmlMount.h"
+#include "view/shell/RmlMount.h"
 #include "gui/UnlockEnsurePorts.h"
 #include "gui/SecuritySettingsSection.h"
 #include "view/UiEditSession.h"

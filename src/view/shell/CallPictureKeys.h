@@ -5,6 +5,7 @@
 #include <chrono>
 #include <functional>
 #include <optional>
+#include "view/types/Names.h"
 
 namespace ui {
 class Context;
@@ -13,7 +14,7 @@ class ElementDocument;
 class Event;
 } // namespace ui
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * The wide call picture's keys and toggles fade when the pointer has been still (owner 2026-12-02; mockup
@@ -70,4 +71,4 @@ private:
   Clock::time_point woke_at_{};
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

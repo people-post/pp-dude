@@ -8,7 +8,7 @@
 #include "platform/MobileWindowSizing.h"
 #include "core/product/DevTools.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/shell/RmlMount.h"
+#include "view/shell/RmlMount.h"
 #include "view/DataEvent.h"
 #include "view/ViewCatalog.h"
 

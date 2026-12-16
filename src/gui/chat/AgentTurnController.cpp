@@ -20,7 +20,7 @@
 #include "view/chat/AttachmentBackfillPolicy.h"
 #include "core/base/Metrics.h"
 #include "messaging/hub/ConversationsFacade.h"
-#include "gui/shell/ShellSetupPorts.h"
+#include "view/shell/ShellSetupPorts.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/AiImageAttach.h"
 #include "gui/chat/ApprovalCard.h"

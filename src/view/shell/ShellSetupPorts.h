@@ -3,12 +3,13 @@
 #include "view/ShellTypes.h"
 
 #include <functional>
+#include "view/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * Shell bootstrap ports for ChatController::Setup (pane registration, initial layout).
@@ -25,4 +26,4 @@ struct ShellSetupPorts {
   std::function<void()> sync_layout;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

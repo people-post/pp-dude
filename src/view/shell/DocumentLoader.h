@@ -1,17 +1,18 @@
 #pragma once
 
-#include "gui/shell/RmlMount.h"
+#include "view/shell/RmlMount.h"
 
 #include <ui/dom/ElementDocument.h>
 #include <ui/base/Types.h>
 #include <string>
+#include "view/types/Names.h"
 
 namespace ui {
 class Context;
 class Element;
 } // namespace ui
 
-namespace pbr {
+namespace pp::dude::view {
 
 class DocumentLoader {
 public:
@@ -22,4 +23,4 @@ public:
   static void CloseActive(ui::Context* context);
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

@@ -4,8 +4,9 @@
 
 #include <functional>
 #include <string>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * PIN gate chrome ports — presenter owns PinGateState; shell receives apply-only copies.
@@ -31,4 +32,4 @@ struct ShellPinGatePorts {
   std::function<void(const std::string& text)> clear_clipboard_if_equals;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

@@ -3,7 +3,7 @@
 // (ShellHost maps on_expand to minimize there). A real context with the gesture attached, the page's shape as in
 // ShellCallChromeRml / components.rcss: a drag over the members must never shrink the call, a tap still reaches them.
 #include "gui/shell/ShellCallChromeGesture.h"
-#include "gui/shell/ShellCallChromeRml.h"
+#include "view/shell/ShellCallChromeRml.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>

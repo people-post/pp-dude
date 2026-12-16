@@ -2,8 +2,9 @@
 
 #include <cstddef>
 #include <string>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * The text of the desktop window's custom title strip: `PP · <nickname>` once the account has a name, plain `PP` before
@@ -19,4 +20,4 @@ inline std::string WindowTitleFor(const std::string& product, const std::string&
   return product + " \xC2\xB7 " + nickname.substr(first, last - first + 1);
 }
 
-} // namespace pbr
+} // namespace pp::dude::view
