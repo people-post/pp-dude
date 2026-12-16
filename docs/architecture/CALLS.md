@@ -106,7 +106,7 @@ hold nothing about a peer.
 | `src/feature/presenters/CallLocalHold.*` | V060: this device's hold (the OS has the audio); the camera's wish and when it may open (gate, background, settle); `CallController` hands it the OS's facts and lifecycle edges |
 | `src/platform/PlatformLifecycleEvents.*` | the real background / real return edges (SDL `DID_ENTER_BACKGROUND`, `WILL_ENTER_FOREGROUND`) that `AppLifecycle` does not tell apart; fed by `PlatformEarlyInit` |
 | `src/feature/presenters/CallBackOffer.*` | V064: the 1:1 call End & accept ended, offered back once the call taken is over (pure) |
-| `src/lib/ui/CallConflictCopy.*` | The ring's words over a call: who is calling, which call answering ends (V064) |
+| `src/view/CallConflictCopy.*` | The ring's words over a call: who is calling, which call answering ends (V064) |
 | `src/gui/CallController.*` | Renders `CallScreen` and `CallMediaScreen` (the words, ring + in-call layout) and runs the devices (ringtone, levels, video tiles, metrics) |
-| `src/gui/CallSpotlight.h`, `CallActiveSpeaker.h` | V059 / V070: who the Immersive spotlight shows (the user's choice, else the 1:1 peer; a group shows the grid until someone is tapped, it never follows the active speaker) and the speaking rings (`CallActiveSpeaker`) |
-| `src/lib/ui/CallChipDock.h` | #166 / #189: where the dropped minimised chip rests (side, height share of the band) and when it tucks into the handle |
+| `src/view/CallSpotlight.h`, `CallActiveSpeaker.h` | V059 / V070: who the Immersive spotlight shows (the user's choice, else the 1:1 peer; a group shows the grid until someone is tapped, it never follows the active speaker) and the speaking rings (`CallActiveSpeaker`) |
+| `src/view/CallChipDock.h` | #166 / #189: where the dropped minimised chip rests (side, height share of the band) and when it tucks into the handle |

@@ -5,7 +5,7 @@
 #include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
 #include "gui/SettingsHost.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>

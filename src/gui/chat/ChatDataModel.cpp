@@ -2,7 +2,7 @@
 
 #include "feature/presenters/ChatPresenter.h"
 
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "gui/chat/ChatWidgetStateBuilder.h"
 
 #include <string>

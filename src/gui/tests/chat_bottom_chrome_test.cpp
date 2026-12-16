@@ -2,7 +2,7 @@
 // overlay (pane body, then the composer mount), on the real stylesheets.
 #include "gui/chat/ChatController.h"
 #include "gui/chat/ChatDataModel.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>

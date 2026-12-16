@@ -1,9 +1,9 @@
-#include "gui/chat/AttachMenuRules.h"
-#include "gui/chat/AttachmentPreparing.h"
+#include "view/chat/AttachMenuRules.h"
+#include "view/chat/AttachmentPreparing.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/TranscriptRml.h"
-#include "gui/shell/DataModelHost.h"
-#include "gui/shell/ShellLayoutRml.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/ShellLayoutRml.h"
 #include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>

@@ -2,7 +2,7 @@
 
 #include "core/error/AppError.h"
 #include "i18n/LocalizationService.h"
-#include "gui/shell/ShellFeedback.h"
+#include "view/shell/ShellFeedback.h"
 #include "common/PbrCompat.h"
 
 namespace pbr {

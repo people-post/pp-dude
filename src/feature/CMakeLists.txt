@@ -21,7 +21,7 @@ add_library(pp_feature INTERFACE)
 target_link_libraries(pp_feature INTERFACE
   ${PP_FEATURE_MODULE_LIBS}
   pp_domain
-  pp_lib_ui
+  pp_dude_view
   ui::core
   CURL::libcurl
   Threads::Threads)

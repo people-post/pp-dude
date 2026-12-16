@@ -1,6 +1,6 @@
-#include "gui/shell/ShellLayoutRml.h"
+#include "view/shell/ShellLayoutRml.h"
 #include "i18n/LocalizationService.h"
-#include "lib/ui/ShellLayout.h"
+#include "view/ShellLayout.h"
 
 #include <gtest/gtest.h>
 

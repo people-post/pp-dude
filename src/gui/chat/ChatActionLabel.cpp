@@ -1,7 +1,7 @@
 #include "gui/chat/ChatActionLabel.h"
 
 #include "common/ValueJson.h"
-#include "lib/ui/ViewSystem.h"
+#include "view/ViewSystem.h"
 
 #include <array>
 #include <string_view>

@@ -2,7 +2,7 @@
 
 #include "platform/AssetIO.h"
 #include "platform/IAssetLocator.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 
 #include <ui/data/DataModelHandle.h>
 

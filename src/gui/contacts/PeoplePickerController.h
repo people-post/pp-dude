@@ -8,11 +8,11 @@
 #include "gui/ChatSessionPorts.h"
 #include "gui/contacts/ContactsNotifyPorts.h"
 #include "gui/contacts/PeoplePickerChoose.h"
-#include "gui/FlowCoordinatorPorts.h"
-#include "lib/ui/PeoplePickerLogic.h"
+#include "view/FlowCoordinatorPorts.h"
+#include "view/PeoplePickerLogic.h"
 #include "gui/contacts/PeoplePickerSurfaceNotifyPorts.h"
-#include "gui/shell/ShellFeedbackPorts.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/shell/ShellFeedbackPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
 #include "gui/UnlockEnsurePorts.h"
 
 #include <ui/data/DataModelHandle.h>

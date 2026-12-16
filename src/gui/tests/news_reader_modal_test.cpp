@@ -6,8 +6,8 @@
 // inside and the bottom row pinned, the title keeps to three lines. The phone's sheet is untouched (its own test).
 #include "i18n/LocalizationService.h"
 #include "gui/chat/ChatDataModel.h"
-#include "gui/shell/DataModelHost.h"
-#include "gui/shell/ShellLayoutRml.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/ShellLayoutRml.h"
 #include "ai/MarkdownToRml.h"
 
 #include <gtest/gtest.h>

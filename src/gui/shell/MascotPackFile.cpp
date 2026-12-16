@@ -1,6 +1,6 @@
 #include "gui/shell/MascotPackFile.h"
 
-#include "gui/shell/MascotFigure.h"
+#include "view/shell/MascotFigure.h"
 #include "gui/shell/MascotPackRules.h"
 
 #include "core/crypto/CryptoUtil.h"

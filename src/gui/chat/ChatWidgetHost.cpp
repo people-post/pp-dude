@@ -2,8 +2,8 @@
 
 #include "gui/chat/ChatActionLabel.h"
 #include "ai/StructuredTextParser.h"
-#include "lib/ui/ChatFormHelper.h"
-#include "lib/ui/CalendarHelper.h"
+#include "view/ChatFormHelper.h"
+#include "view/CalendarHelper.h"
 #include "gui/chat/ChatWidgetStateBuilder.h"
 
 #include <sstream>

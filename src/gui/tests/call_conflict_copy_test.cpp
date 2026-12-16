@@ -1,5 +1,5 @@
 // The ring over a call (CALLS.md "Conflict", V064): it says who is calling and which call answering ends.
-#include "lib/ui/CallConflictCopy.h"
+#include "view/CallConflictCopy.h"
 
 #include "i18n/LocalizationService.h"
 

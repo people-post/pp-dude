@@ -158,7 +158,7 @@ No per-act corpus yet.
 
 | File | Change |
 |------|--------|
-| `src/common/ui/WorkingSetTypes.h` | Core types |
+| `src/view/WorkingSetTypes.h` | Core types |
 | `src/base/ai/WorkingSetPolicy.h/.cpp` (new) | Goal + block routing |
 | `src/base/ai/StructuredTextParser.h/.cpp` | Candidates, dual render, teasers |
 | `src/ai/hub/AgentSession.h/.cpp` | Pass `response_goal` / `render_mode` in `AgentEvent` |

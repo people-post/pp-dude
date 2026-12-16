@@ -5,7 +5,7 @@
 #include "i18n/LocalizationService.h"
 #include "gui/chat/DownloadRings.h"
 #include "gui/chat/TranscriptRml.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "ai/StructuredTextParser.h"
 #include "common/Utilities.h"
 #include "delivery/ChatPayloadCodec.h"

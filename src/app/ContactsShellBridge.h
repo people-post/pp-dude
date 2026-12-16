@@ -1,7 +1,7 @@
 #pragma once
 
-#include "gui/contacts/ContactsChromeSync.h"
-#include "gui/contacts/ContactsSurfaceSnapshot.h"
+#include "view/contacts/ContactsChromeSync.h"
+#include "view/contacts/ContactsSurfaceSnapshot.h"
 #include "gui/shell/ShellChromeApplyPorts.h"
 
 namespace pbr {

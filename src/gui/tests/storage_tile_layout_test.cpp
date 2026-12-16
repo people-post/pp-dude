@@ -3,7 +3,7 @@
 #include "gui/StorageManagerController.h"
 
 #include "i18n/LocalizationService.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

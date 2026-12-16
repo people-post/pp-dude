@@ -24,7 +24,7 @@ lib_peers = {
     "pp_messaging",
     "pp_pricing",
     "pp_dude_ai",
-    "pp_lib_ui",
+    "pp_dude_view",
     "pp_dude_storage",
 }
 # lib/<a> -> lib/<b> pairs the capability order allows (different capabilities, downward).
@@ -120,11 +120,11 @@ if rg -n '\bpp_base_mesh_identity\b' \
 fi
 echo "OK: identity foundation lib name"
 
-# ui host lives in foundation/platform; shell is pp_lib_ui (no pp_base_ui / pp_base_render).
+# ui host lives in foundation/platform; shell is pp_dude_view (no pp_base_ui / pp_base_render).
 if rg -n '\bpp_base_(ui|render)\b' \
   --glob '!build/**' --glob '!.git/**' --glob '!third_party/**' --glob '!scripts/**' \
   "$ROOT" >/tmp/pp_ui_render_rename.txt 2>/dev/null; then
-  echo "FAIL: leftover pp_base_ui / pp_base_render (use pp_lib_ui / foundation platform ui):"
+  echo "FAIL: leftover pp_base_ui / pp_base_render (use pp_dude_view / foundation platform ui):"
   cat /tmp/pp_ui_render_rename.txt
   exit 1
 fi

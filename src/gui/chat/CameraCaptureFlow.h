@@ -3,7 +3,7 @@
 #include "platform/CameraCapture.h"
 #include "messaging/AttachmentCache.h"
 #include "messaging/AttachmentLimits.h"
-#include "lib/ui/ContextMenuHost.h"
+#include "view/ContextMenuHost.h"
 
 #include <cstdint>
 #include <filesystem>

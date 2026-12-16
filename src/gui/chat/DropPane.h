@@ -1,7 +1,7 @@
 #pragma once
 
 #include "platform/ui/DropCollector.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 
 namespace ui {
 class ElementDocument;

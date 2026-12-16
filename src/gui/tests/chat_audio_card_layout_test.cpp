@@ -2,7 +2,7 @@
 // the real chat.rml on the real stylesheets at 390dp, rows carrying the card as TranscriptRml draws it.
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/VoiceBubble.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>

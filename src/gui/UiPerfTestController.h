@@ -1,8 +1,8 @@
 #pragma once
 
 #include "common/Module.h"
-#include "gui/shell/ShellNavigationPorts.h"
-#include "lib/ui/FrameTimeStats.h"
+#include "view/shell/ShellNavigationPorts.h"
+#include "view/FrameTimeStats.h"
 
 #include <ui/base/Types.h>
 

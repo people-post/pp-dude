@@ -1,5 +1,5 @@
 #include "gui/UserFeedback.h"
-#include "gui/shell/ShellFeedback.h"
+#include "view/shell/ShellFeedback.h"
 
 #include <gtest/gtest.h>
 

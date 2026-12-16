@@ -29,6 +29,14 @@
 
 class FontEngineInterfaceHarfBuzz;
 
+namespace pp::dude::view {
+class AvatarViewController;
+class BadgeAggregator;
+class FlowCoordinator;
+class InputCoordinator;
+class QrFullController;
+} // namespace pp::dude::view
+
 namespace pp::dude::storage {
 class OperatorKeyStore;
 } // namespace pp::dude::storage
@@ -54,19 +62,14 @@ namespace pbr {
 class OnboardingController;
 class AccountGate;
 class DefaultPinMarker;
-class BadgeAggregator;
 class CallController;
 class ClientCompatController;
 class MascotPackController;
-class FlowCoordinator;
-class InputCoordinator;
 class PinGateController;
 class SettingsController;
 class ContactsController;
 class QrScanController;
 class AvatarCropController;
-class AvatarViewController;
-class QrFullController;
 class ShellHost;
 struct SettingsToolPorts;
 class PeoplePickerController;

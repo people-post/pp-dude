@@ -1,8 +1,8 @@
 // A link code full screen: the layer opens and closes through the shell's layer mechanism, a tap / Back / swipe ends it
 // and tells the host, the host closing it tells nobody; the view is white with the code and only its 4 digits; the
 // shell's edge swipe and the view catalog know it.
-#include "gui/QrFullController.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/QrFullController.h"
+#include "view/ViewCatalog.h"
 
 #include <gtest/gtest.h>
 

@@ -3,7 +3,7 @@
 #include "CallVideoTileRenderer.h"
 #include "gui/UiFrameStats.h"
 #include "media/types/IMediaView.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 
 #include <algorithm>
 #include <cstdint>

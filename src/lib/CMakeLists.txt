@@ -8,8 +8,6 @@ set(_pp_lib_peers
 )
 
 if(NOT PP_HEADLESS)
-  # Product shell (theme/catalogs). Host/overlays: foundation/platform/ui/.
-  add_subdirectory(ui)
   list(APPEND _pp_lib_peers
     pp_delivery
     pp_conversation
@@ -21,7 +19,7 @@ if(NOT PP_HEADLESS)
     pp_pricing
     pp_content
     pp_social
-    pp_common_ui
+    pp_dude_view
     pp_dude_ai
     pp_dude_ai_conversation
     pp_dude_ai_mcp
@@ -30,7 +28,6 @@ if(NOT PP_HEADLESS)
     pp_calls_audio
     pp_messaging_voice
     pp_dude_scan
-    pp_lib_ui
     pp_dude_storage
   )
 endif()

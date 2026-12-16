@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/ChatSurfaceSnapshot.h"
+#include "view/ChatSurfaceSnapshot.h"
 
 #include <functional>
 

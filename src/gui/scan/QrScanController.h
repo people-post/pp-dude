@@ -1,8 +1,8 @@
 #pragma once
 
 #include "gui/scan/ScanPorts.h"
-#include "gui/FlowCoordinatorPorts.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/FlowCoordinatorPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
 #include "media/CameraPermission.h"
 #include "scan/QrScanner.h"
 #include "core/runtime/AppLifecycle.h"

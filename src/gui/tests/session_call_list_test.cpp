@@ -3,9 +3,9 @@
 // scroll, the clock's tick touching one text, and the phone's rows left exactly as they were.
 #include "i18n/LocalizationService.h"
 #include "gui/chat/ChatDataModel.h"
-#include "gui/chat/SessionCallRows.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/chat/SessionCallRows.h"
+#include "view/shell/DataModelHost.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

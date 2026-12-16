@@ -1,8 +1,8 @@
 #pragma once
 
 #include "ai/StructuredTextParser.h"
-#include "lib/ui/ChatWidgetConfigBuilders.h"
-#include "lib/ui/ChatWidgetTypes.h"
+#include "view/ChatWidgetConfigBuilders.h"
+#include "view/ChatWidgetTypes.h"
 #include "common/PbrCompat.h"
 
 #include <ui/data/DataModelHandle.h>

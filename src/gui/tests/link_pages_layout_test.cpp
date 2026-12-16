@@ -5,7 +5,7 @@
 // target is at least 44dp. The `data-if` / `{{…}}` bindings are evaluated here from a small table, so the page's own
 // markup is what is measured.
 #include "gui/QrDisplay.h"
-#include "gui/shell/ShellLayoutRml.h"
+#include "view/shell/ShellLayoutRml.h"
 #include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>

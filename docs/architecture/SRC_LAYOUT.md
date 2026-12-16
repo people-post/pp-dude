@@ -99,12 +99,17 @@ models and their event listeners.
   - `src/view/` itself;
   - pp-cpp-ui's headers (`"ui/…"`, `<RmlUi/…>`);
   - pp-cpp-common's headers (`"common/…"`);
-  - the C++ standard library.
-- **Not yet split.** Until the GUI split ends, the check holds a list of the files not yet split, which may only
-  shrink and is empty at the end.
+  - the C++ standard library;
+  - third-party libraries of pure computation (no I/O, no threads, no system access), each named in the check's
+    list with one line of why. qrcodegen (the on-screen QR code: drawing, not product logic) is the only one; a new
+    entry is a decision, not a lint fix. If another app needs the same widget, `QrSvg` belongs in pp-cpp-ui and the
+    entry goes away.
+- **Not yet split.** A file that still needs the app stays in `src/gui/` until its screen is split. The check also
+  holds a list of files under `src/view/` not split yet; it may only shrink, and it is empty.
 - **Not allowed:** SDL, pp-cpp-core, pp-cpp-comms, pp-node, pp-cpp-mesh, pp-cpp-amp, pp-cpp-crypto, and every other
   `src/` module (including `platform` and `i18n`).
-- **Links.** `pp_dude_view` links only pp-cpp-ui's and pp-cpp-common's targets.
+- **Links.** `pp_dude_view` links only pp-cpp-ui's and pp-cpp-common's targets, the pure libraries above, and
+  `pp_dude_view_system` (its system ports, below).
 - **Tests.** The view's tests build without the rest of the app (`pp_dude_view_test`).
 
 **How the view meets the app:**
@@ -113,8 +118,10 @@ models and their event listeners.
   thread; the view never reads a library's state.
 - **View ports.** A screen declares what the user can do there as an interface in `view/<screen>/` (`<Screen>Actions`).
   `present` implements it. The view calls nothing else.
-- **What the view needs from the system** has a port the view declares: text by key, haptics, assets, the clock, the
-  system theme and window chrome. `app` fills those ports from `i18n` and `platform`.
+- **What the view needs from the system** has a port the view declares (`view/ViewSystem.h`): text by key, haptics,
+  assets, the system theme and window chrome; the clock is pp-cpp-common's civil time. The view defines none of
+  them: it links `pp_dude_view_system`, which gives the app's definitions from `i18n` and `platform` and the view's
+  own tests a fake.
 - **Text keys** are the catalogs' keys, passed as plain strings through the text port. There is one key list, the
   catalogs', and the catalog check covers the keys the view uses; the view keeps no second list of keys.
 

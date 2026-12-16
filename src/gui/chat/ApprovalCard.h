@@ -6,7 +6,7 @@
 #include "ai/StructuredTextParser.h"
 #include "ai/ToolPermissionPrompt.h"
 #include "ai/WorkingSetPolicy.h"
-#include "lib/ui/ChatFormHelper.h"
+#include "view/ChatFormHelper.h"
 
 #include <optional>
 #include <string>

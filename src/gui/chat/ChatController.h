@@ -18,7 +18,7 @@
 #include "gui/chat/AgentTurnController.h"
 #include "gui/chat/AskAiPanel.h"
 #include "core/runtime/BackgroundActivity.h"
-#include "gui/chat/AttachmentPreparing.h"
+#include "view/chat/AttachmentPreparing.h"
 #include "gui/chat/CameraCaptureFlow.h"
 #include "gui/chat/DownloadRings.h"
 #include "gui/chat/OutgoingAttachmentPrep.h"
@@ -32,7 +32,7 @@
 #include "gui/chat/ChatOpenMetrics.h"
 #include "gui/chat/ChatPictureTextures.h"
 #include "gui/chat/PreviewRedrawBatcher.h"
-#include "gui/chat/RegistrationRecovery.h"
+#include "view/chat/RegistrationRecovery.h"
 #include "gui/chat/SendFailureFix.h"
 #include "gui/chat/VoiceComposer.h"
 #include "gui/chat/VoicePlayback.h"
@@ -50,18 +50,18 @@
 #include "gui/chat/GroupLeaveSheet.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "gui/chat/ChatWidgetHost.h"
-#include "gui/chat/HeldAgentSend.h"
+#include "view/chat/HeldAgentSend.h"
 #include "gui/chat/MessagingReadyTasks.h"
-#include "gui/chat/SessionListWindow.h"
+#include "view/chat/SessionListWindow.h"
 #include "gui/chat/ThreadDrafts.h"
 #include "gui/chat/WorkingSetController.h"
 #include "messaging/hub/MessagingUiPorts.h"
 #include "gui/BadgeNotifyPorts.h"
-#include "gui/FlowCoordinatorPorts.h"
+#include "view/FlowCoordinatorPorts.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/ChatSurfaceNotifyPorts.h"
-#include "gui/shell/ShellFeedbackPorts.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/shell/ShellFeedbackPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
 #include "gui/shell/ShellSetupPorts.h"
 #include "gui/UnlockEnsurePorts.h"
 #include "messaging/AtAiParser.h"
@@ -70,8 +70,8 @@
 #include "config/Config.h"
 #include "config/SessionStore.h"
 #include "common/Module.h"
-#include "lib/ui/ChatWidgetTypes.h"
-#include "lib/ui/ContextMenuHost.h"
+#include "view/ChatWidgetTypes.h"
+#include "view/ContextMenuHost.h"
 
 #include <source_location>
 #include <ui/base/ObserverPtr.h>
@@ -94,14 +94,16 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::dude::view {
+class InputCoordinator;
+} // namespace pp::dude::view
+
 namespace ui {
 class Context;
 class Element;
 } // namespace ui
 
 namespace pbr {
-
-class InputCoordinator;
 
 /** One chats-list row as the RML binds it (letter avatar, or the person's photo when `icon_path` is set). */
 SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from);

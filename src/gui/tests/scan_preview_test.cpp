@@ -1,6 +1,6 @@
-#include "gui/scan/ElementScanPreview.h"
+#include "view/scan/ElementScanPreview.h"
 #include "gui/scan/QrScanController.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>

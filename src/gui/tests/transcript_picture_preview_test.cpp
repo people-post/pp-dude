@@ -5,7 +5,7 @@
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/PreviewRedrawBatcher.h"
 #include "gui/chat/TranscriptRml.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/AttachmentCache.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/shell/ShellFeedbackPorts.h"
+#include "view/shell/ShellFeedbackPorts.h"
 
 #include "common/Error.h"
 

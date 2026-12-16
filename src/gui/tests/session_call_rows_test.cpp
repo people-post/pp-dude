@@ -2,7 +2,7 @@
 // ("Incoming · voice call" / "In call 02:14"). The marks are decided here, apart from ChatController, from the chat ids
 // and the call's chat id only; a clock tick touches one row's text and nothing else.
 #include "i18n/LocalizationService.h"
-#include "gui/chat/SessionCallRows.h"
+#include "view/chat/SessionCallRows.h"
 
 #include <gtest/gtest.h>
 

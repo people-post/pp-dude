@@ -1,8 +1,8 @@
 #pragma once
 
-#include "gui/shell/ShellCallChromePorts.h"
-#include "gui/shell/ShellFeedbackPorts.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/shell/ShellCallChromePorts.h"
+#include "view/shell/ShellFeedbackPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
 
 namespace pbr {
 

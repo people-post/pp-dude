@@ -175,11 +175,11 @@
   "icu-han-latin": {
     "name": "Han-Latin transliteration data (ICU)",
     "version": "unrecorded",
-    "path": "src/lib/ui/PinyinInitials.inc",
+    "path": "src/view/PinyinInitials.inc",
     "spdx": "Unicode-3.0",
     "shipped": true,
     "licence_files": [
-      "src/lib/ui/PinyinInitials-LICENSE.txt"
+      "src/view/PinyinInitials-LICENSE.txt"
     ],
     "source": "ICU's Han-Latin transform on macOS (scripts/ui/gen_pinyin_initials.swift)",
     "modified": "derived: the first pinyin letter of each ideograph U+4E00-U+9FFF"

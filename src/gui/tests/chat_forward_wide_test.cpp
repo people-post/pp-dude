@@ -5,16 +5,16 @@
 #include "feature/presenters/ChatPresenter.h"
 #include "feature/presenters/MessageForward.h"
 #include "i18n/LocalizationService.h"
-#include "gui/FlowCoordinator.h"
+#include "view/FlowCoordinator.h"
 #include "gui/chat/ChatController.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ForwardProgressController.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/contacts/PeoplePickerController.h"
 #include "delivery/ChatPayloadCodec.h"
-#include "lib/ui/ViewCatalog.h"
-#include "gui/shell/DataModelHost.h"
-#include "gui/shell/ShellLayoutRml.h"
+#include "view/ViewCatalog.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/ShellLayoutRml.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

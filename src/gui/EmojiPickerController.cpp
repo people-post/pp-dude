@@ -4,9 +4,9 @@
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "feature/presenters/RecentEmojis.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 #include "core/types/EmojiKey.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>

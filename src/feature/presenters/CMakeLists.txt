@@ -61,12 +61,12 @@ pp_browser_add_feature_library(pp_feature_presenters
     pp_messaging_hub
     pp_calls_hub)
 
-# The view's system ports (lib/ui/ViewSystem.h) from i18n and platform; the view names this target, the app's
-# build defines it here.
-add_library(pp_dude_view_system STATIC ViewSystemFromApp.cpp)
+# The view's system ports (view/ViewSystem.h) from i18n and platform: what pp_dude_view_system links in the app
+# (src/view/CMakeLists.txt).
+add_library(pp_dude_view_system_app STATIC ViewSystemFromApp.cpp)
 pp_browser_own_include_root(_pp_own_root)
-target_include_directories(pp_dude_view_system PUBLIC ${_pp_own_root})
-target_link_libraries(pp_dude_view_system PRIVATE pp_dude_i18n pp_dude_platform)
-pp_browser_apply_warnings(pp_dude_view_system)
+target_include_directories(pp_dude_view_system_app PUBLIC ${_pp_own_root})
+target_link_libraries(pp_dude_view_system_app PRIVATE pp_dude_i18n pp_dude_platform)
+pp_browser_apply_warnings(pp_dude_view_system_app)
 
 pp_add_test_subdirectory(tests)

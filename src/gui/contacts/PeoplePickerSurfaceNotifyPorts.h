@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/contacts/PeoplePickerSurfaceSnapshot.h"
+#include "view/contacts/PeoplePickerSurfaceSnapshot.h"
 
 #include <functional>
 

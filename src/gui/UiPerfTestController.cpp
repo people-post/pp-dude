@@ -7,10 +7,10 @@
 #include "platform/IAssetLocator.h"
 #include "platform/MobileWindowSizing.h"
 #include "core/product/DevTools.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "gui/shell/RmlMount.h"
-#include "lib/ui/DataEvent.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/DataEvent.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/ElementDocument.h>

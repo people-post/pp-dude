@@ -42,8 +42,8 @@ TEST(SessionCallRowsWiringTest, TheChatLayerReadsTheCallThroughTheChromeSnapshot
   EXPECT_NE(controller.find(".ring_thread = chrome.call_ring_thread"), std::string::npos);
   EXPECT_NE(controller.find(".call_thread = chrome.call_thread"), std::string::npos);
   EXPECT_NE(controller.find(".wide = chrome.layout_mode != LayoutMode::Compact"), std::string::npos);
-  EXPECT_EQ(ReadFile("src/gui/chat/SessionCallRows.cpp").find("ShellHost"), std::string::npos);
-  const std::string ports = ReadFile("src/gui/shell/ShellNavigationPorts.h");
+  EXPECT_EQ(ReadFile("src/view/chat/SessionCallRows.cpp").find("ShellHost"), std::string::npos);
+  const std::string ports = ReadFile("src/view/shell/ShellNavigationPorts.h");
   EXPECT_NE(ports.find("snap.call_ring_thread = state.call_ring.thread_id.c_str();"), std::string::npos);
   EXPECT_NE(ports.find("snap.call_thread = state.call_in_progress.thread_id.c_str();"), std::string::npos);
 }
@@ -77,7 +77,7 @@ TEST(SessionCallRowsWiringTest, TheShellFiresItFromTheCallChromeAndFromTheNavTab
 
 // The dot and the list marks name no one: nothing in step E logs a chat id or a name.
 TEST(SessionCallRowsWiringTest, NothingLogsOrCountsAThreadIdOrAName) {
-  for (const char* file : {"src/gui/chat/SessionCallRows.cpp"}) {
+  for (const char* file : {"src/view/chat/SessionCallRows.cpp"}) {
     const std::string text = ReadFile(file);
     ASSERT_FALSE(text.empty()) << file;
     for (const char* needle : {"LOG_", "logging::", "MetricsLine", "std::cerr", "printf"}) {

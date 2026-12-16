@@ -8,7 +8,7 @@ The Window Shell replaces the old split-panel layout with a role-based, responsi
 
 | Subsystem | Module | Role |
 |-----------|--------|------|
-| Layout | [`ShellLayout`](../../src/lib/ui/ShellLayout.h) | Pure width/mode/visibility math |
+| Layout | [`ShellLayout`](../../src/view/ShellLayout.h) | Pure width/mode/visibility math |
 | Navigation | `ShellHost`, `ViewCatalog`, `FlowCoordinator` | Pane registry, overlays, multi-step flows, DOM sync |
 | Interruption | `ShellInterruption` | Escape/back/scrim dismiss ordering |
 | Feedback | `ShellFeedback` | Toast, banner, alert/confirm dialog |
@@ -209,7 +209,7 @@ Escape, chrome back buttons, and swipe gestures share `ShellHost::RequestDismiss
 | `transient_back` / compact chat back | Forced transient / chat overlay |
 | Horizontal swipe | Same as back for that surface (`ShellSwipeBackGesture`): from anywhere on transient pages and settings detail; edge-only (28dp) in the chat overlay and on a phone hidden tab's root page (back to its tab) |
 
-The horizontal swipe-back gesture is decided by [`ShellGestureAxisLock`](../../src/lib/ui/ShellGestureAxis.h), which commits the dominant axis after the deadzone.
+The horizontal swipe-back gesture is decided by [`ShellGestureAxisLock`](../../src/view/ShellGestureAxis.h), which commits the dominant axis after the deadzone.
 
 ## RML / data model
 

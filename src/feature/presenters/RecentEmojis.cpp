@@ -1,7 +1,7 @@
 #include "feature/presenters/RecentEmojis.h"
 
 #include "core/types/EmojiKey.h"
-#include "lib/ui/EmojiCatalog.h"
+#include "view/EmojiCatalog.h"
 
 #include <algorithm>
 

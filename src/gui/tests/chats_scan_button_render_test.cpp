@@ -3,7 +3,7 @@
 // binds it to ContactsController::OnScanQr, the same scan as Add contact's) once; at 320dp, in English and Chinese,
 // neither the bar's title nor the title row's status runs under the two buttons.
 #include "i18n/LocalizationService.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "gui/shell/ShellHost.h"
 
 #include <ui/core/Core.h>

@@ -4,9 +4,9 @@
 #include "feature/presenters/SupportAsk.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/chat/AgentBusyRules.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 
-#include "lib/ui/ContextMenuHost.h"
+#include "view/ContextMenuHost.h"
 
 #include <ui/base/Types.h>
 

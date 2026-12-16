@@ -1,9 +1,12 @@
 #pragma once
 
+namespace pp::dude::view {
+struct ShellNavigationPorts;
+} // namespace pp::dude::view
+
 namespace pbr {
 
 class ClientCompatController;
-struct ShellNavigationPorts;
 
 /** True when the resolved UI language needs CJK fallback glyphs for chrome strings. */
 bool UiLanguageNeedsCjkFonts();

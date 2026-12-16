@@ -1,4 +1,4 @@
-#include "lib/ui/ViewCatalog.h"
+#include "view/ViewCatalog.h"
 
 #include "platform/IAssetLocator.h"
 

@@ -3,7 +3,7 @@
 // chat's existing actions; it goes when its layer is closed or the chat is left.
 #include "i18n/LocalizationService.h"
 #include "gui/chat/GroupInfoSheet.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/ViewCatalog.h"
 
 #include <gtest/gtest.h>
 

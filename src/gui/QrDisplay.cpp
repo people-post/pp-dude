@@ -1,7 +1,7 @@
 #include "gui/QrDisplay.h"
 
 #include "core/base/Metrics.h"
-#include "lib/ui/QrSvg.h"
+#include "view/QrSvg.h"
 
 #include <ui/dom/Context.h>
 

@@ -6,7 +6,7 @@
 // contact page's .ac-page / .ac-scroll, whose scroll is absolutely positioned over a compact layer.)
 #include "i18n/LocalizationService.h"
 #include "gui/chat/ChatDataModel.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "ai/MarkdownToRml.h"
 
 #include <gtest/gtest.h>

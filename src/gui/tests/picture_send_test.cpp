@@ -10,9 +10,9 @@
 #include "gui/chat/PictureSendController.h"
 #include "gui/chat/ThreadDrafts.h"
 #include "messaging/AttachmentCache.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "platform/IAssetLocator.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

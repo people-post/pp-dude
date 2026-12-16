@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/ui/InputCoordinator.h"
+#include "view/InputCoordinator.h"
 
 #include <functional>
 

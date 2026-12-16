@@ -2,8 +2,8 @@
 // stylesheets, at the widths the window gives it at 768 / 900 / 1280, over a small stand-in for the settings data model
 // (the page binds only a handful of fields); and the page's names, order and groups checked against the phone's page.
 #include "i18n/LocalizationService.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/shell/DataModelHost.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

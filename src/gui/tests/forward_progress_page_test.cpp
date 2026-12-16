@@ -1,7 +1,7 @@
 // The "Forwarding 2/7" page drawn by the real forward_progress.rml and the real stylesheets, with the controller's own
 // data model: what shows while an item uploads, while a Cancel waits for the item under way, and when Close is on offer.
 #include "gui/chat/ForwardProgressController.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 
 #include "i18n/LocalizationService.h"
 

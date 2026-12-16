@@ -1,8 +1,8 @@
 #include "gui/AccountGate.h"
 
 #include "common/Logger.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/shell/DataModelHost.h"
+#include "view/ViewCatalog.h"
 
 #include <utility>
 

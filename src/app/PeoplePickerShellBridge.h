@@ -1,7 +1,7 @@
 #pragma once
 
-#include "gui/contacts/PeoplePickerChromeSync.h"
-#include "gui/contacts/PeoplePickerSurfaceSnapshot.h"
+#include "view/contacts/PeoplePickerChromeSync.h"
+#include "view/contacts/PeoplePickerSurfaceSnapshot.h"
 #include "gui/shell/ShellChromeApplyPorts.h"
 
 namespace pbr {

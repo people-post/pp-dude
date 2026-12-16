@@ -336,7 +336,7 @@ Every app-lab scenario is declared with its tags in `SCENARIOS` ([`pp_app_lab.py
 | `lab-run.yml`, `lab-smoke.yml`, `lab-nightly.yml` | `smoke` |
 | docs: `docs/`, `projects/`, `design/`, `reports/`, `*.md` | none |
 | unit tests and other suites: `*/tests/*`, `*/testing/*`, other `scripts/test/` | none |
-| GUI and AI: `src/gui/`, `src/lib/ui/`, `src/common/ui/`, `src/ai/`, `src/ai/hub/`, `src/scan/`, `assets/` | none |
+| GUI and AI: `src/gui/`, `src/view/`, `src/view/`, `src/ai/`, `src/ai/hub/`, `src/scan/`, `assets/` | none |
 | other platforms, tooling, CI: `android/`, `ios/`, `packaging/ios/`, `packaging/macos/`, other `scripts/`, other `.github/` | none |
 | `capabilities/base/`, `cmake/`, `CMakeLists.txt`, `src/CMakeLists.txt`, `third_party/` (the base, the build, the pinned pp-cpp-*) | all |
 | `capabilities/<x>/` | x and the capabilities above it, as CI's capability filters (`build.yml` `changes`): `calls` → calls; `live` → live, calls, broadcast; `media` → media, live, messaging, calls, broadcast; `people` → all but media |

@@ -4,8 +4,8 @@
 #include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "conversation/types/GroupRosterVersion.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/ContextMenuHost.h"
+#include "view/shell/DataModelHost.h"
+#include "view/ContextMenuHost.h"
 
 #include <ui/base/StringUtilities.h>
 #include <ui/dom/Context.h>

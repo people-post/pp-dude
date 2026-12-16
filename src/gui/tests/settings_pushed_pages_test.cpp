@@ -12,8 +12,8 @@
 #include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/UiEditSession.h"
+#include "view/shell/DataModelHost.h"
+#include "view/UiEditSession.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>

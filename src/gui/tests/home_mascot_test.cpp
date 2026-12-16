@@ -3,15 +3,15 @@
 #include "config/ConfigJson.h"
 #include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
-#include "gui/shell/HomeMascotModel.h"
-#include "gui/shell/MascotFigure.h"
-#include "gui/shell/MascotPack.h"
-#include "gui/shell/ShellAiDot.h"
-#include "gui/shell/ShellHomeMascot.h"
+#include "view/shell/HomeMascotModel.h"
+#include "view/shell/MascotFigure.h"
+#include "view/shell/MascotPack.h"
+#include "view/shell/ShellAiDot.h"
+#include "view/shell/ShellHomeMascot.h"
 #include "gui/shell/ShellHost.h"
-#include "gui/shell/ShellLayoutRml.h"
+#include "view/shell/ShellLayoutRml.h"
 #include "platform/ImageEncode.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 
 #include <ui/base/Animation.h>
 #include <ui/base/SystemInterface.h>

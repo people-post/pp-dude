@@ -2,8 +2,8 @@
 // digits of the constant that stands behind "no PIN" (kDefaultProfilePin, mechanism unchanged).
 #include "core/crypto/PinDefaults.h"
 #include "i18n/LocalizationService.h"
-#include "gui/shell/ShellFeedback.h"
-#include "gui/shell/ShellFeedbackPorts.h"
+#include "view/shell/ShellFeedback.h"
+#include "view/shell/ShellFeedbackPorts.h"
 
 #include <gtest/gtest.h>
 
@@ -71,7 +71,7 @@ TEST_F(PinWordingTest, NoLocaleOrViewStringContainsTheDefaultPinDigits) {
           << entry.path().filename();
     }
   }
-  EXPECT_EQ(ReadSource("src/gui/shell/ShellLayoutRml.cpp").find(digits), std::string::npos);
+  EXPECT_EQ(ReadSource("src/view/shell/ShellLayoutRml.cpp").find(digits), std::string::npos);
 }
 
 // The PIN page: rows, status and captions per state and language. Which rows and captions show in which state is
@@ -160,7 +160,7 @@ TEST_F(PinWordingTest, TheSecurityPinRowHasASupportQuestionMarkAfterItsLabelAndN
 }
 
 TEST_F(PinWordingTest, TheGateHasNoDefaultPinLineAndTheDialogKeepsItsGenericNote) {
-  const std::string layout = ReadSource("src/gui/shell/ShellLayoutRml.cpp");
+  const std::string layout = ReadSource("src/view/shell/ShellLayoutRml.cpp");
   EXPECT_EQ(layout.find("pin_gate_default_note"), std::string::npos);
   EXPECT_EQ(layout.find("pin_gate_note_toggle()"), std::string::npos);
   EXPECT_NE(layout.find("dialog_note_line != ''"), std::string::npos);

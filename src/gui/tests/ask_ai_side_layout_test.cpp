@@ -6,12 +6,12 @@
 #include "platform/IAssetLocator.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "gui/shell/DocumentLoader.h"
-#include "gui/shell/ShellFeedback.h"
+#include "view/shell/ShellFeedback.h"
 #include "gui/shell/ShellHost.h"
-#include "lib/ui/ShellLayout.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/ShellLayout.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

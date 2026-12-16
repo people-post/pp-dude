@@ -2,53 +2,6 @@
 # Depends on feature; feature must not depend on gui.
 include(PpBrowserFeature)
 
-# The view sources: they include nothing from lib/ (other than lib/ui), domain/, feature/ or the capabilities, and
-# link only the UI engine and the base. Their tests build apart (tests/view), without the feature layer.
-# scripts/check/check_gui_view_includes.py keeps this list clean; pp_gui_view_closure_check keeps it linkable.
-set(PP_GUI_VIEW_SOURCES
-    BadgeAggregator.cpp
-    CallChromeSync.cpp
-    ChatChromeSync.cpp
-    FlowCoordinator.cpp
-    QrFullController.cpp
-    avatar/AvatarViewController.cpp
-    chat/ComposerReturnKey.cpp
-    chat/MessageTimeLabel.cpp
-    chat/SessionCallRows.cpp
-    chat/RegistrationRecovery.cpp
-    contacts/ContactsChromeSync.cpp
-    contacts/PeoplePickerChromeSync.cpp
-    scan/ElementScanPreview.cpp
-    shell/CallKeyPress.cpp
-    shell/DataModelHost.cpp
-    shell/MascotFigure.cpp
-    shell/MascotPack.cpp
-    shell/SessionSwipeGesture.cpp
-    shell/ShellAiDot.cpp
-    shell/ShellDrawerOpenGesture.cpp
-    shell/ShellFavoritesSnap.cpp
-    shell/ShellFeedback.cpp
-    shell/ShellHomeMascot.cpp
-    shell/ShellLargeTitleScroll.cpp
-    shell/ShellLayoutRml.cpp
-    shell/ShellNavBarScroll.cpp
-    shell/ShellPageSheetGesture.cpp
-    shell/ShellSplitterDrag.cpp
-    shell/ShellSwipeBackGesture.cpp
-)
-
-add_library(pp_gui_view STATIC ${PP_GUI_VIEW_SOURCES})
-pp_browser_own_include_root(_pp_own_root)
-target_include_directories(pp_gui_view PUBLIC ${_pp_own_root})
-target_link_libraries(pp_gui_view PUBLIC
-  pp_core_base
-  pp_lib_ui
-  pp_delivery_types
-  pp_dude_platform
-  pp_dude_i18n
-  ui::core)
-pp_browser_apply_warnings(pp_gui_view)
-
 pp_browser_add_feature_library(pp_gui
   SOURCES
     shell/DocumentLoader.cpp
@@ -145,7 +98,7 @@ pp_browser_add_feature_library(pp_gui
     BlobQuotaRecoveryFlow.cpp
     ChatStoreRecovery.cpp
   PUBLIC_LIBS
-    pp_gui_view
+    pp_dude_view
     pp_feature_settings
     pp_dude_ai_hub
     pp_calls_hub
@@ -153,7 +106,6 @@ pp_browser_add_feature_library(pp_gui
     pp_dude_product
     pp_feature_presenters
     pp_dude_platform
-    pp_lib_ui
     ui::core)
 # The saved QR picture (QrPng.cpp) encodes with the same library as the view's QR code.
 target_link_libraries(pp_gui PRIVATE qrcodegen)
@@ -166,12 +118,6 @@ if(NOT PP_PACKAGED_BUILD AND NOT PP_IS_MOBILE AND PP_THIRD_PARTY_NOTICES_FILE)
 endif()
 
 if(PP_BUILD_TESTS)
-  # Links the whole pp_gui_view archive into an empty main, with only the libraries pp_gui_view names: a view source
-  # that needs the feature layer or pp_gui (a symbol only they define) fails here, on every platform, even if no
-  # test happens to reach it. Move such a file from PP_GUI_VIEW_SOURCES back to pp_gui.
-  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/gui_view_closure_check_main.cpp "int main() { return 0; }\n")
-  add_executable(pp_gui_view_closure_check ${CMAKE_CURRENT_BINARY_DIR}/gui_view_closure_check_main.cpp)
-  target_link_libraries(pp_gui_view_closure_check PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,pp_gui_view>")
   # The app's mascot look pack checks as a command, for scripts/mascot/pack_mascot.py (desktop builds with tests).
   if(NOT PP_IS_MOBILE)
     add_executable(pp_mascot_pack_check tools/MascotPackCheckMain.cpp)

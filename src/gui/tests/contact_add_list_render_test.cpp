@@ -5,7 +5,7 @@
 #include "i18n/LocalizationService.h"
 #include "gui/contacts/ContactsController.h"
 #include "gui/contacts/ContactsTickGate.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "account/ContactLocator.h"
 
 #include <ui/base/SystemInterface.h>

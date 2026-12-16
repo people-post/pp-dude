@@ -10,13 +10,13 @@
 #include "gui/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "gui/chat/PhotoPreview.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "gui/shell/DocumentLoader.h"
 #include "gui/shell/ShellHostPorts.h"
 #include "gui/shell/ShellCallChromeRml.h"
 #include "gui/shell/ShellHost.h"
-#include "lib/ui/ShellLayout.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/ShellLayout.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

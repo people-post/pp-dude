@@ -1,6 +1,6 @@
 #include "gui/QrPng.h"
 
-#include "lib/ui/QrSvg.h"
+#include "view/QrSvg.h"
 #include "platform/ImageEncode.h"
 
 #include <SDL3/SDL.h>

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui/onboarding/OnboardingPorts.h"
-#include "gui/onboarding/OnboardingRules.h"
+#include "view/onboarding/OnboardingRules.h"
 
 #include <ui/data/DataModelHandle.h>
 #include <ui/dom/Event.h>

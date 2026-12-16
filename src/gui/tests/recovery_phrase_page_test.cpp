@@ -4,7 +4,7 @@
 #include "gui/SettingsHost.h"
 #include "gui/SettingsSecurityActions.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 
 #include "common/runtime/AppRuntime.h"
 #include "core/base/testing/TeardownLikeTheApp.h"

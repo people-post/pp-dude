@@ -8,7 +8,6 @@ foreach(_pp_mod IN LISTS _pp_core_modules)
 endforeach()
 # common/PbrCompat.h and common/MeshAlias.h: the names pp::core used to declare in namespace pbr.
 target_include_directories(pp_core_base PUBLIC "${CMAKE_SOURCE_DIR}/compat")
-add_subdirectory(common/ui)
 # The app's own modules (docs/architecture/SRC_LAYOUT.md), in the layout's order.
 add_subdirectory(platform)
 add_subdirectory(i18n)
@@ -26,6 +25,8 @@ include(PpNodeLibrary)
 add_subdirectory(${PP_NODE_DIR}/src/hosting ${CMAKE_BINARY_DIR}/node/hosting)
 # The app's modules above the capabilities (docs/architecture/SRC_LAYOUT.md), in the layout's order.
 if(NOT PP_HEADLESS)
+  # The view: the pure UI, on pp-cpp-ui and pp-cpp-common alone (its fence).
+  add_subdirectory(view)
   # The app's storage: the profile database and the SQLite stores behind the capabilities' ports (CR024).
   add_subdirectory(storage)
   # QR scanning for the scan feature, on the media capability's camera.

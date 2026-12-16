@@ -13,8 +13,8 @@
 #include "gui/SettingsController.h"
 #include "gui/SettingsHost.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/UiEditSession.h"
+#include "view/shell/DataModelHost.h"
+#include "view/UiEditSession.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>
@@ -584,7 +584,7 @@ TEST_F(SettingsAdvancedSubpageTest, EverySubpageFileIsIncludedOnceInTheSharedPus
   const std::string advanced = ReadAsset("views/settings_section_advanced.rml");
   const std::string pages = ReadAsset("views/settings_subpages.rml");
   const std::string catalog = [] {
-    std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/lib/ui/ViewCatalog.cpp");
+    std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/view/ViewCatalog.cpp");
     std::stringstream buffer;
     buffer << in.rdbuf();
     return buffer.str();

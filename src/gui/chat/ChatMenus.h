@@ -9,10 +9,10 @@
 #include "gui/chat/WorkingSetController.h"
 #include "gui/contacts/ContactsNotifyPorts.h"
 #include "gui/contacts/PeoplePickerNotifyPorts.h"
-#include "gui/shell/SessionSwipeModel.h"
-#include "gui/shell/ShellFeedbackPorts.h"
-#include "lib/ui/ContextMenuHost.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/shell/SessionSwipeModel.h"
+#include "view/shell/ShellFeedbackPorts.h"
+#include "view/ContextMenuHost.h"
+#include "view/ShellTypes.h"
 
 #include <ui/base/Types.h>
 #include <ui/dom/Event.h>

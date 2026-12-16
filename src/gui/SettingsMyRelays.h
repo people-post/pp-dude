@@ -3,7 +3,7 @@
 #include "feature/settings/SettingsCommands.h"
 #include "feature/settings/SettingsPortsViews.h"
 #include "gui/SettingsNodeRelays.h"
-#include "gui/shell/ShellFeedbackPorts.h"
+#include "view/shell/ShellFeedbackPorts.h"
 #include "common/Error.h"
 
 #include <ui/base/Types.h>

@@ -1,8 +1,8 @@
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "gui/shell/ShellHost.h"
-#include "gui/shell/ShellLargeTitleScroll.h"
-#include "lib/ui/ShellInterruption.h"
-#include "lib/ui/ShellLayout.h"
+#include "view/shell/ShellLargeTitleScroll.h"
+#include "view/ShellInterruption.h"
+#include "view/ShellLayout.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

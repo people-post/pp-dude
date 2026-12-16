@@ -150,7 +150,7 @@
 #include "product/HubSettingsProjection.h"
 #include "ai/StructuredTextParser.h"
 #include "core/people/PeerDisplayLabel.h"
-#include "lib/ui/PeoplePickerLogic.h"
+#include "view/PeoplePickerLogic.h"
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "account/hub/AccountLockerWorkflow.h"
 #include "core/people/ContactClock.h"

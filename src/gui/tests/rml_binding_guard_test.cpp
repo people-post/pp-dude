@@ -75,7 +75,7 @@ TEST(RmlBindingGuardTest, TheChatListLinkStatusStillResolves) {
 // The round back on New chat and Add contact is the shell's transient chrome (window model, transient_back), and the
 // pages' own title bar (a pane-nav drawn over it) lets taps through: on the phone the back did nothing (2026-11-07).
 TEST(RmlBindingGuardTest, NewChatAndAddContactBackReachTheShellsTransientBack) {
-  const std::string layout = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/shell/ShellLayoutRml.cpp");
+  const std::string layout = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/view/shell/ShellLayoutRml.cpp");
   const size_t layer = layout.find("id=\\\"shell-transient-layer\\\" data-model=\\\"window\\\"");
   const size_t back = layout.find("data-event-click=\\\"transient_back()\\\"");
   ASSERT_NE(layer, std::string::npos);

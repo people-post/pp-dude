@@ -3,7 +3,7 @@
 #include "feature/settings/SettingsCommands.h"
 #include "platform/PickedFileLease.h"
 #include "platform/PlatformShare.h"
-#include "gui/ProfileIconSource.h"
+#include "view/ProfileIconSource.h"
 #include "gui/SettingsHost.h"
 #include "gui/UnlockEnsurePorts.h"
 

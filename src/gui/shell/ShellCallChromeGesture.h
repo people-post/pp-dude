@@ -1,9 +1,9 @@
 #pragma once
 
-#include "lib/ui/ListenerRegistrations.h"
-#include "lib/ui/CallChipDock.h"
-#include "lib/ui/ShellTypes.h"
-#include "lib/ui/ShellGestureAxis.h"
+#include "view/ListenerRegistrations.h"
+#include "view/CallChipDock.h"
+#include "view/ShellTypes.h"
+#include "view/ShellGestureAxis.h"
 
 #include <ui/dom/Element.h>
 #include <ui/dom/EventListener.h>

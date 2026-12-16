@@ -5,7 +5,7 @@
 #include "i18n/LocalizationService.h"
 #include "gui/chat/AttachCardMenu.h"
 #include "gui/contacts/ContactsController.h"
-#include "lib/ui/PeoplePickerLogic.h"
+#include "view/PeoplePickerLogic.h"
 
 #include <gtest/gtest.h>
 

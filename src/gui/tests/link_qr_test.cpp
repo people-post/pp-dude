@@ -2,7 +2,7 @@
 // phone scans from another phone's screen. The test prints each code's version (the PR and the contract quote them).
 
 #include "core/crypto/LinkHandshake.h"
-#include "lib/ui/QrSvg.h"
+#include "view/QrSvg.h"
 
 #include <gtest/gtest.h>
 #include <qrcodegen.hpp>

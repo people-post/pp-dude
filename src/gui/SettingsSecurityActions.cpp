@@ -8,7 +8,7 @@
 #include "core/error/AppError.h"
 #include "gui/AccountInvite.h"
 #include "gui/LinkDeviceText.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 #include "platform/NativeFileDialog.h"
@@ -21,8 +21,8 @@
 #include "common/Logger.h"
 #include "common/PbrCompat.h"
 #include "gui/UserFeedback.h"
-#include "lib/ui/DataEvent.h"
-#include "lib/ui/QrSvg.h"
+#include "view/DataEvent.h"
+#include "view/QrSvg.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/data/DataModelHandle.h>

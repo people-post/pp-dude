@@ -1,8 +1,8 @@
 // DEV/PLAN-fewer-taps-1.md 4: a left swipe on a contact row of the phone New chat page shows Info / Voice / Video / More.
 // The swipe gesture is configurable (the Chats list keeps its defaults); the contact rows carry `contact-id`.
 #include "gui/contacts/ContactsController.h"
-#include "gui/shell/SessionSwipeGesture.h"
-#include "gui/shell/ShellSwipeBackGesture.h"
+#include "view/shell/SessionSwipeGesture.h"
+#include "view/shell/ShellSwipeBackGesture.h"
 
 #include "i18n/LocalizationService.h"
 #include "core/people/ContactTypes.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/CallChromeSync.h"
+#include "view/CallChromeSync.h"
 
 #include <atomic>
 #include <chrono>

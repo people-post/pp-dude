@@ -2,7 +2,7 @@
 // a pick asks once naming the person, Cancel does nothing, someone gone meanwhile is reported and nothing happens.
 #include "i18n/LocalizationService.h"
 #include "gui/chat/GroupLeaveSheet.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/ViewCatalog.h"
 
 #include <gtest/gtest.h>
 

@@ -10,7 +10,7 @@
 #include "gui/chat/AgentTurnController.h"
 #include "gui/SettingsController.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/ShellFeedback.h"
+#include "view/shell/ShellFeedback.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"
 #include "i18n/LocalizationService.h"

@@ -14,11 +14,11 @@
 #include "gui/AccountGate.h"
 #include "gui/BlobQuotaRecoveryFlow.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/ContextMenuHost.h"
-#include "lib/ui/DataEvent.h"
-#include "lib/ui/QrSvg.h"
-#include "lib/ui/UiEditSession.h"
+#include "view/shell/DataModelHost.h"
+#include "view/ContextMenuHost.h"
+#include "view/DataEvent.h"
+#include "view/QrSvg.h"
+#include "view/UiEditSession.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/data/DataModelHandle.h>

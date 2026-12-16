@@ -6,7 +6,7 @@
 
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
-#include "lib/ui/Theme.h"
+#include "view/Theme.h"
 
 #include <ui/dom/Context.h>
 #include <ui/Core.h>

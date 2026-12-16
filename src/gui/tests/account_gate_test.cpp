@@ -18,8 +18,8 @@
 #include "gui/contacts/ContactsController.h"
 #include "gui/contacts/PeoplePickerController.h"
 #include "gui/onboarding/OnboardingController.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/UiEditSession.h"
+#include "view/shell/DataModelHost.h"
+#include "view/UiEditSession.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>

@@ -370,8 +370,10 @@ namespace pp::dude::storage {}
 namespace pp::dude::scan {}
 namespace pp::dude::ai {}
 namespace pp::dude::product {}
+namespace pp::dude::view {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::dude::view;     // src/view
 using namespace ::pp::dude::product;  // src/product
 using namespace ::pp::dude::ai;       // src/ai
 using namespace ::pp::dude::scan;     // src/scan

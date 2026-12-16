@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/ui/QrSvg.h"
+#include "view/QrSvg.h"
 
 #include <string>
 

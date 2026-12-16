@@ -1,7 +1,7 @@
 #include "gui/shell/MascotPackRules.h"
 
-#include "gui/shell/AiDotModel.h"
-#include "gui/shell/MascotPack.h"
+#include "view/shell/AiDotModel.h"
+#include "view/shell/MascotPack.h"
 
 #include <cctype>
 #include <map>

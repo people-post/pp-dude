@@ -1,9 +1,9 @@
 #pragma once
 
 #include "feature/presenters/PictureSendQueue.h"
-#include "gui/FlowCoordinatorPorts.h"
-#include "gui/shell/ShellNavigationPorts.h"
-#include "lib/ui/NameWords.h"
+#include "view/FlowCoordinatorPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
+#include "view/NameWords.h"
 
 #include <ui/base/Types.h>
 

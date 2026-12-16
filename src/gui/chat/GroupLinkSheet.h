@@ -1,7 +1,7 @@
 #pragma once
 
 #include "conversation/types/GroupLinkViews.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 
 #include "common/Error.h"
 

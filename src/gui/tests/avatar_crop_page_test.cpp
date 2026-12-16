@@ -3,8 +3,8 @@
 #include "i18n/LocalizationService.h"
 #include "gui/avatar/AvatarCropController.h"
 #include "gui/avatar/ElementAvatarCrop.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/shell/DataModelHost.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

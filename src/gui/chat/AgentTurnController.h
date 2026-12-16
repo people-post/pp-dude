@@ -9,11 +9,11 @@
 #include "gui/chat/AgentBusyRules.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/chat/ChatWidgetHost.h"
-#include "gui/chat/HeldAgentSend.h"
+#include "view/chat/HeldAgentSend.h"
 #include "gui/chat/MessagingReadyTasks.h"
 #include "gui/chat/WorkingSetController.h"
-#include "gui/shell/ShellFeedbackPorts.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/shell/ShellFeedbackPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
 #include "ai/BriefAiClient.h"
 #include "ai/MarkdownToRml.h"
 #include "ai/StructuredTextParser.h"
@@ -23,7 +23,7 @@
 
 #include <chrono>
 #include <cstdint>
-#include "lib/ui/ContextMenuHost.h"
+#include "view/ContextMenuHost.h"
 
 #include <functional>
 #include <map>

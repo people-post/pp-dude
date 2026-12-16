@@ -1,7 +1,7 @@
 #pragma once
 
-#include "gui/ChatChromeSync.h"
-#include "gui/ChatSurfaceSnapshot.h"
+#include "view/ChatChromeSync.h"
+#include "view/ChatSurfaceSnapshot.h"
 #include "gui/shell/ShellChromeApplyPorts.h"
 
 namespace pbr {

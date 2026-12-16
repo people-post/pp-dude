@@ -337,7 +337,7 @@ const std::vector<std::string>& RetiredViews() {
 } // namespace
 
 TEST(SettingsRowChecklistTest, EveryPageIsRegisteredAndTheRetiredViewsAreNot) {
-  const std::string catalog = ReadSource("src/lib/ui/ViewCatalog.cpp");
+  const std::string catalog = ReadSource("src/view/ViewCatalog.cpp");
   const std::string sections = ReadAsset("views/settings_sections.rml");
   std::set<std::string> ids;
   for (const SettingsPage& page : SettingsPages()) {

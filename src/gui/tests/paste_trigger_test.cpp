@@ -7,7 +7,7 @@
 #include "platform/ClipboardAttachments.h"
 #include "core/product/Platform.h"
 #include "gui/chat/PasteTrigger.h"
-#include "lib/ui/InputCoordinator.h"
+#include "view/InputCoordinator.h"
 
 #include <ui/base/Input.h>
 #include <ui/core/Core.h>
@@ -315,8 +315,7 @@ TEST(PasteWiringTest, EveryOwnedFileExitIsWiredToTheFolderBoundRelease) {
   EXPECT_NE(queue.find("ReleasePastedFile(path, PastedDir())"), std::string::npos)
       << "an item that ends after its queue is gone";
   // The user's own files keep going through ReleasePickedFile only; it is not widened.
-  const std::string dialog =
-      ReadAll(std::string(PP_SOURCE_DIR) + "/src/platform/NativeFileDialog_Default.cpp");
+  const std::string dialog = ReadAll(std::string(PP_SOURCE_DIR) + "/src/platform/NativeFileDialog_Default.cpp");
   EXPECT_EQ(dialog.find("pasted"), std::string::npos);
 }
 

@@ -1,7 +1,7 @@
 #include "gui/chat/ContactCardFlow.h"
 
 #include "i18n/LocalizationService.h"
-#include "lib/ui/NameIndex.h"
+#include "view/NameIndex.h"
 
 #include <algorithm>
 #include <utility>

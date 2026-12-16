@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/ui/ChatWidgetTypes.h"
+#include "view/ChatWidgetTypes.h"
 
 #include <cstddef>
 #include <string>

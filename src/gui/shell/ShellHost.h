@@ -2,36 +2,36 @@
 
 #include "platform/ScreenKeyboardGeometry.h"
 #include "platform/ui/CloseRequestPolicy.h"
-#include "lib/ui/ContextMenuHost.h"
-#include "lib/ui/NameWords.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ContextMenuHost.h"
+#include "view/NameWords.h"
+#include "view/ShellTypes.h"
 #include "config/UserPreferences.h"
 #include "common/Module.h"
-#include "gui/shell/CallKeyPress.h"
+#include "view/shell/CallKeyPress.h"
 #include "gui/shell/CallPictureKeys.h"
-#include "gui/shell/ShellAiDot.h"
-#include "gui/shell/ShellHomeMascot.h"
-#include "gui/shell/NotificationTapCover.h"
-#include "gui/shell/SafeAreaSettle.h"
-#include "gui/shell/ShellLayoutRml.h"
+#include "view/shell/ShellAiDot.h"
+#include "view/shell/ShellHomeMascot.h"
+#include "view/shell/NotificationTapCover.h"
+#include "view/shell/SafeAreaSettle.h"
+#include "view/shell/ShellLayoutRml.h"
 #include "gui/shell/ShellStatusbar.h"
 #include "gui/shell/StatusbarText.h"
 #include "gui/CallActionsPorts.h"
-#include "gui/CallChromeSync.h"
-#include "gui/FlowCoordinatorPorts.h"
+#include "view/CallChromeSync.h"
+#include "view/FlowCoordinatorPorts.h"
 #include "gui/PinGateActionPorts.h"
-#include "gui/shell/ShellCallChromePorts.h"
+#include "view/shell/ShellCallChromePorts.h"
 #include "gui/shell/ShellCallChromeRml.h"
 #include "gui/shell/ShellCallChromeGesture.h"
-#include "gui/shell/ShellDrawerOpenGesture.h"
-#include "lib/ui/ShellGestureAxis.h"
-#include "gui/shell/ShellLargeTitleScroll.h"
-#include "gui/shell/ShellFavoritesSnap.h"
-#include "gui/shell/ShellNavBarScroll.h"
-#include "gui/shell/ShellSplitterDrag.h"
-#include "gui/shell/SessionSwipeGesture.h"
-#include "gui/shell/ShellPageSheetGesture.h"
-#include "gui/shell/ShellSwipeBackGesture.h"
+#include "view/shell/ShellDrawerOpenGesture.h"
+#include "view/ShellGestureAxis.h"
+#include "view/shell/ShellLargeTitleScroll.h"
+#include "view/shell/ShellFavoritesSnap.h"
+#include "view/shell/ShellNavBarScroll.h"
+#include "view/shell/ShellSplitterDrag.h"
+#include "view/shell/SessionSwipeGesture.h"
+#include "view/shell/ShellPageSheetGesture.h"
+#include "view/shell/ShellSwipeBackGesture.h"
 
 #include <ui/data/DataModelHandle.h>
 #include <ui/dom/Event.h>
@@ -56,7 +56,6 @@ class Element;
 } // namespace ui
 
 namespace pbr {
-
 
 enum class DismissStyle { Instant, Animated };
 

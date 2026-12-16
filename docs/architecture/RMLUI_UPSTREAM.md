@@ -68,7 +68,7 @@ Do not land speculative engine data-binding patches without a failing unit test 
 
 ## Patching
 
-Edit files under **pp-cpp-ui** `include/` / `src/` (separate repo commits) when an app-level workaround is not enough (layout, text selection, new properties). Product host/overlays stay in `src/platform/ui/`; the product shell (theme, catalogs) in `src/lib/ui/`. Keep fork diffs focused, and add a row below when the fork gains a capability the app uses.
+Edit files under **pp-cpp-ui** `include/` / `src/` (separate repo commits) when an app-level workaround is not enough (layout, text selection, new properties). Product host/overlays stay in `src/platform/ui/`; the product shell (theme, catalogs) in `src/view/`. Keep fork diffs focused, and add a row below when the fork gains a capability the app uses.
 
 ### Fork features (pp-browser usage)
 

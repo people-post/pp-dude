@@ -962,10 +962,10 @@ express Statement of Purpose.
 - **Version:** unrecorded (the ICU of the macOS that ran `scripts/ui/gen_pinyin_initials.swift`)
 - **Source:** Unicode, Inc. and others, ICU's Han-Latin transform, https://github.com/unicode-org/icu
 - **Licence:** `Unicode-3.0`
-- **In this repository:** `src/lib/ui/PinyinInitials.inc`
+- **In this repository:** `src/view/PinyinInitials.inc`
 - **Changed by pp:** derived: only the first pinyin letter of each ideograph U+4E00–U+9FFF is kept
 
-#### `src/lib/ui/PinyinInitials-LICENSE.txt`
+#### `src/view/PinyinInitials-LICENSE.txt`
 ```text
 UNICODE LICENSE V3
 

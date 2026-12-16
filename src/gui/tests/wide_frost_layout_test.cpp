@@ -5,10 +5,10 @@
 // regions on a wide page (never more than three), never a whole column.
 #include "gui/chat/ChatController.h"
 #include "gui/chat/ChatDataModel.h"
-#include "gui/shell/DataModelHost.h"
-#include "gui/shell/ShellLayoutRml.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/ShellLayoutRml.h"
 #include "i18n/LocalizationService.h"
-#include "lib/ui/ShellInterruption.h"
+#include "view/ShellInterruption.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

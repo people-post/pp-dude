@@ -22,4 +22,3 @@ endif()
 # font_weights_test.cpp uses the HarfBuzz font engine the app uses (and looks at its glyphs).
 target_include_directories(pp_browser_gui_test PRIVATE ${PP_LIB_UI_ROOT}/src ${PP_LIB_UI_ROOT}/src/font/harfbuzz)
 
-add_subdirectory(view)

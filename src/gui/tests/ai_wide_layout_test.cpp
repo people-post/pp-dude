@@ -4,9 +4,9 @@
 #include "i18n/LocalizationService.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
-#include "gui/shell/DataModelHost.h"
-#include "gui/shell/ShellLayoutRml.h"
-#include "lib/ui/ShellLayout.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/ShellLayoutRml.h"
+#include "view/ShellLayout.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

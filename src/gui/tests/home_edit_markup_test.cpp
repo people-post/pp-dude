@@ -1,7 +1,7 @@
 // Phone Home's widgets and Edit Home (DESIGN-pp-ui 8.16, PLAN-ui-refresh-impl batch 4): the markup wires the
 // events ChatController binds, with the widget ids the stored choices use.
 #include "feature/presenters/HomeToday.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/ViewCatalog.h"
 
 #include <gtest/gtest.h>
 

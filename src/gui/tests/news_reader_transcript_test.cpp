@@ -10,7 +10,7 @@
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "storage/SqliteThreadStore.h"
-#include "lib/ui/ChatFormHelper.h"
+#include "view/ChatFormHelper.h"
 
 #include <gtest/gtest.h>
 

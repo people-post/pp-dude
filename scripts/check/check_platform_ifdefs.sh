@@ -50,7 +50,7 @@ check_tree "ai/ must not use OS #ifdefs" src/ai
 check_tree "base/crypto/ must not use OS #ifdefs" src/foundation/crypto
 check_tree "lib/messaging/ must not use OS #ifdefs" src/lib/messaging
 check_tree "lib/people/ must not use OS #ifdefs" src/lib/people
-check_tree "lib/ui/ must not use OS #ifdefs" src/lib/ui
+check_tree "lib/ui/ must not use OS #ifdefs" src/view
 check_tree "foundation/error/ must not use OS #ifdefs" src/foundation/error
 check_tree "i18n/ must not use OS #ifdefs" src/i18n
 check_tree "foundation/runtime/ must not use OS #ifdefs" src/foundation/runtime
