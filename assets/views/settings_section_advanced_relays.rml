@@ -85,7 +85,8 @@
             </div>
           </div>
           <p class="text group-head">{{i18n:settings.node_relays.delivery.title}}</p>
-          <div class="group-card">
+          <!-- The main device chooses; elsewhere the choice only shows (no row that looks tappable). -->
+          <div class="group-card" data-if="node_relays_can_change_delivery">
             <button class="group-row" type="button" data-event-click="set_relay_delivery('first')">
               <span class="group-row-body">
                 <span class="group-row-text">{{i18n:settings.node_relays.delivery.first}}</span>
@@ -98,6 +99,14 @@
                 <svg class="settings-choice-check" data-if="node_relays_delivery == 'all'" src="../icons/v2/check.svg" width="20" height="20"></svg>
               </span>
             </button>
+          </div>
+          <div class="group-card" data-if="!node_relays_can_change_delivery">
+            <div class="group-row group-row--static">
+              <span class="group-row-body">
+                <span class="group-row-text" data-if="node_relays_delivery == 'first'">{{i18n:settings.node_relays.delivery.first}}</span>
+                <span class="group-row-text" data-if="node_relays_delivery == 'all'">{{i18n:settings.node_relays.delivery.all}}</span>
+              </span>
+            </div>
           </div>
           <p class="text muted settings-help group-foot" data-if="node_relays_delivery == 'first'">{{i18n:settings.node_relays.delivery.first.hint}}</p>
           <p class="text muted settings-help group-foot" data-if="node_relays_delivery == 'all'">{{i18n:settings.node_relays.delivery.all.hint}}</p>

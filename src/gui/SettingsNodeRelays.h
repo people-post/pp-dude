@@ -73,8 +73,10 @@ private:
   std::vector<Row> rows_;
   /** The list was read (messaging is up). */
   bool shown_ = false;
-  /** `first` or `all` (a tap changes it only on the main device). */
+  /** `first` or `all`. */
   ui::String delivery_ = "first";
+  /** The main device: the choice is offered (elsewhere it only shows). */
+  bool can_change_delivery_ = false;
   /** A change is under way (the buttons wait). */
   bool busy_ = false;
   /** Cleared when this goes: an answer after it does nothing. */

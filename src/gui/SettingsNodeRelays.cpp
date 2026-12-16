@@ -44,6 +44,7 @@ void SettingsNodeRelays::Bind(ui::DataModelConstructor& ctor) {
   ctor.Bind("node_relay_rows", &rows_);
   ctor.Bind("node_relays_shown", &shown_);
   ctor.Bind("node_relays_delivery", &delivery_);
+  ctor.Bind("node_relays_can_change_delivery", &can_change_delivery_);
   ctor.Bind("node_relays_busy", &busy_);
   ctor.BindEventCallback("remove_node_relay", DataEvent<int>([this](const int index) { Remove(index); }));
   ctor.BindEventCallback("set_relay_delivery",
@@ -71,12 +72,14 @@ void SettingsNodeRelays::Show(Roe<NodeRelaysView> listed) {
     rows_.push_back(std::move(row));
   }
   delivery_ = view_.delivery_all ? "all" : "first";
+  can_change_delivery_ = view_.can_change_delivery;
   DirtyAll();
 }
 
 void SettingsNodeRelays::DirtyAll() {
   DataModelHost& host = DataModelHost::Instance();
-  for (const char* field : {"node_relay_rows", "node_relays_shown", "node_relays_delivery", "node_relays_busy"}) {
+  for (const char* field : {"node_relay_rows", "node_relays_shown", "node_relays_delivery",
+                            "node_relays_can_change_delivery", "node_relays_busy"}) {
     host.Dirty("settings", field);
   }
 }
