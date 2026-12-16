@@ -86,7 +86,10 @@
     "licence_files": [
       "assets/fonts/NotoCJK-LICENSE.txt"
     ],
-    "source": "https://github.com/notofonts/noto-cjk (Sans/OTC; fetched from main, commit not recorded)",
+    "repository": "https://github.com/notofonts/noto-cjk.git",
+    "tag": "Sans2.004",
+    "commit": "523d033d6cb47f4a80c58a35753646f5c3608a78",
+    "source": "Sans/OTC/NotoSansCJK-Regular.ttc at the tag (git blob a2033d0e4e53f568c3f418a7d5d8c951af3f76c1, last changed in 165c01b46ea533872e002e0785ff17e44f6d97d8)",
     "import": "scripts/vendor/fonts_import_noto.sh (Noto CJK / SC / Color Emoji); the others by hand"
   },
   "noto-sans-sc": {
@@ -203,7 +206,7 @@
     "licence_files": [
       "android/licenses/Apache-2.0.txt"
     ],
-    "source": "Google's Maven repository and Maven Central, with their transitive dependencies (not listed yet)"
+    "source": "Google's Maven repository and Maven Central, with their transitive dependencies: the Android job in .github/workflows/build.yml prints the resolved list (releaseRuntimeClasspath); open until it is read and credited"
   },
   "gradle-wrapper": {
     "name": "Gradle wrapper",

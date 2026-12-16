@@ -11,23 +11,19 @@ each made by a script here: `call.caf` and `msg.caf` by `scripts/ui/gen_ringtone
 `scripts/ui/gen_call_end_tone.py` and `call_ring.wav` by `scripts/ui/gen_call_ring.py`; and the icons in
 `assets/icons/` other than those listed below.
 
-**Open questions for the owner.** Nothing here is settled by this file.
+**Open items and conditions.**
 
-1. **`src/lib/ui/PinyinInitials.inc`.** A table of first letters made from ICU's Han-Latin transform. Whether such a
-   table carries Unicode's copyright at all is unclear; it is credited below to be safe. The ICU version used is not
-   recorded, so the licence text's year range is that of the current Unicode-3.0 text.
-2. **Android libraries' full list.** Only the three direct AndroidX dependencies are named. The transitive set (other
-   AndroidX libraries, the Kotlin standard library, Guava's ListenableFuture, and any `NOTICE` files among them)
-   should be listed from the resolved graph, e.g. a CI step running `./gradlew :app:dependencies` or Google's OSS
-   licences plugin.
-3. **Firebase Cloud Messaging.** A build with `android/app/google-services.json` adds `firebase-messaging`
-   (Firebase BoM 33.7.0, Apache-2.0) and the Google Play services libraries it needs, which come under Google's own
-   terms with their own notices. They are not listed: decide how those builds credit them.
-4. **Noto Sans CJK's exact commit.** `scripts/vendor/fonts_import_noto.sh` fetches the OTC from noto-cjk's `main`;
-   the commit is not recorded (the font says 2.004).
-5. **Lato's copyright line.** The font's name table says "Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic …";
-   Lato 2.0's OFL.txt, carried here, says "Copyright (c) 2010-2015, Łukasz Dziedzic". Both are kept as they are.
-6. **The reindeer outline.** CC0 as freesvg.org lists it; the OpenClipart original's dedication was not checked.
+1. **Builds with Firebase (condition).** Nothing for Firebase is listed here: the builds this repository makes have no
+   `android/app/google-services.json`. The first build made with that file adds `firebase-messaging` (Firebase BoM
+   33.7.0) and the Google Play services libraries it needs, and its notices must credit those components before it
+   ships.
+2. **The Android libraries' full list (open).** The AndroidX section below names the three direct dependencies. The
+   Android job in `.github/workflows/build.yml` prints the full resolved list in its log (`./gradlew :app:dependencies
+   --configuration releaseRuntimeClasspath`), and every library in it must be credited. All are Apache-2.0 so far, and
+   the Apache-2.0 text is included below. This item stays open until someone has read that list and checked it
+   against this file, `NOTICE` files included.
+3. **The reindeer outline (open).** freesvg.org lists it as CC0; the OpenClipart original's dedication has not been
+   confirmed.
 
 ## Shipped
 
@@ -348,7 +344,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ### Noto Sans CJK
 
 - **Version:** 2.004, the shared OTC (Japanese, Korean, Simplified and Traditional Chinese, Hong Kong, Mono faces)
-- **Source:** Adobe and Google, https://github.com/notofonts/noto-cjk (`Sans/OTC/NotoSansCJK-Regular.ttc`)
+- **Source:** Adobe and Google, https://github.com/notofonts/noto-cjk (`Sans/OTC/NotoSansCJK-Regular.ttc`), release
+  `Sans2.004` (commit `523d033d6cb47f4a80c58a35753646f5c3608a78`; the OTC's last change there is commit
+  `165c01b46ea533872e002e0785ff17e44f6d97d8`)
 - **Licence:** `OFL-1.1`
 - **In this repository:** `assets/fonts/NotoSansCJK-Regular.ttc`
 - **Changed by pp:** no
@@ -356,7 +354,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #### `assets/fonts/NotoCJK-LICENSE.txt`
 ```text
 NotoSansCJK-Regular.ttc (Noto Sans CJK 2.004, the shared OTC: JP, KR, SC, TC, HK and Mono faces).
-Source: https://github.com/notofonts/noto-cjk (Sans/OTC/NotoSansCJK-Regular.ttc)
+Source: https://github.com/notofonts/noto-cjk (Sans/OTC/NotoSansCJK-Regular.ttc), release Sans2.004
+(commit 523d033d6cb47f4a80c58a35753646f5c3608a78).
 Copyright 2014-2021 Adobe (http://www.adobe.com/). Noto is a trademark of Google Inc.
 Licensed under the SIL Open Font License 1.1 (text below, from Sans/LICENSE in that repository).
 
@@ -957,7 +956,7 @@ express Statement of Purpose.
 
 - **Version:** unrecorded (the ICU of the macOS that ran `scripts/ui/gen_pinyin_initials.swift`)
 - **Source:** Unicode, Inc. and others, ICU's Han-Latin transform, https://github.com/unicode-org/icu
-- **Licence:** `Unicode-3.0` (credited to be safe: see the open questions)
+- **Licence:** `Unicode-3.0`
 - **In this repository:** `src/lib/ui/PinyinInitials.inc`
 - **Changed by pp:** derived: only the first pinyin letter of each ideograph U+4E00–U+9FFF is kept
 
@@ -1299,8 +1298,8 @@ SOFTWARE.
 ### AndroidX libraries (Android)
 
 - **Version:** annotation 1.8.2, core 1.15.0, work-runtime 2.9.1 (`androidx.annotation:annotation`,
-  `androidx.core:core`, `androidx.work:work-runtime`), with the libraries they bring in (not listed yet: see the open
-  questions)
+  `androidx.core:core`, `androidx.work:work-runtime`), with the libraries they bring in: the Android job in
+  `.github/workflows/build.yml` prints the full resolved list in its log, and each must be credited (open item 2)
 - **Source:** Google and the Android Open Source Project, https://developer.android.com/jetpack/androidx, from
   Google's Maven repository
 - **Licence:** `Apache-2.0`

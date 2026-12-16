@@ -4,7 +4,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 FONTS="${ROOT}/assets/fonts"
-NOTO_CJK_REF="main"
+# noto-cjk's Sans2.004 release (tag Sans2.004). Its OTC, git blob a2033d0e4e53f568c3f418a7d5d8c951af3f76c1, is the
+# file in assets/fonts/; noto-cjk last changed it in commit 165c01b46ea533872e002e0785ff17e44f6d97d8.
+NOTO_CJK_REF="523d033d6cb47f4a80c58a35753646f5c3608a78"
 NOTO_CJK_OTC_URL="https://github.com/notofonts/noto-cjk/raw/${NOTO_CJK_REF}/Sans/OTC/NotoSansCJK-Regular.ttc"
 NOTO_COLOR_EMOJI_URL="https://github.com/googlefonts/noto-emoji/raw/main/fonts/NotoColorEmoji.ttf"
 
