@@ -5,7 +5,7 @@ that: 2026-11-05 (o5 on `feat/group-invite-links`).
 
 The engine's state (base group chat, per-pair numbering, the signed roster and member check, groups in the account
 locker, the size limit, dissolve, mentions' wire and alerts, open groups o1–o5) moved to pp-cpp-comms
-[docs/projects/group-chat/CURRENT_STATE.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/CURRENT_STATE.md). Ordering and checkboxes: [PHASES.md](PHASES.md).
+[docs/projects/group-chat/CURRENT_STATE.md](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/CURRENT_STATE.md). Ordering and checkboxes: [PHASES.md](PHASES.md).
 
 ## Landed
 

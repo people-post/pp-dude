@@ -2,7 +2,7 @@
 
 <!-- V018, V031, V059 and V064 moved from pp-cpp-comms' docs/projects/p2p-av-calls/DECISIONS.md (capability-repos CR025), 2026-12-09, with their numbers; their history is p2p-av-calls'. -->
 
-What the user sees of a call: the screen and its modes, the video on it, the spotlight, the ring over a call. The call's own decisions (sessions, paths, keys, media) are pp-cpp-comms' [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md). New ones here are `CU` + three digits.
+What the user sees of a call: the screen and its modes, the video on it, the spotlight, the ring over a call. The call's own decisions (sessions, paths, keys, media) are pp-cpp-comms' [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/blob/main/projects/p2p-av-calls/DECISIONS.md). New ones here are `CU` + three digits.
 
 ## V018 — Video capture / render path in SDL + RmlUi shell
 
@@ -99,7 +99,7 @@ One-step transitions only (no Immersive → Minimized in one fling). Restore fro
 
 **Alternatives rejected:** Three free-floating resizable windows; pinch-to-mode-change; swipe-to-end; side-pad-only Immersive swipes as v1 layout; OS PiP / post-Present overlay (still V018).
 
-**Cross-link:** V018 (in-shell tiles); V019 (unified in-call); [WINDOW_SHELL.md](../../docs/ui/WINDOW_SHELL.md); [DESIGN.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DESIGN.md) UI sketch.
+**Cross-link:** V018 (in-shell tiles); V019 (unified in-call); [WINDOW_SHELL.md](../../docs/ui/WINDOW_SHELL.md); [DESIGN.md](https://github.com/people-post/pp-cpp-comms/blob/main/projects/p2p-av-calls/DESIGN.md) UI sketch.
 
 ---
 
@@ -124,7 +124,7 @@ One-step transitions only (no Immersive → Minimized in one fling). Restore fro
 ## V064 — Call waiting (Hold & Accept): not now
 
 **Date:** 2026-11-07
-**Status:** Accepted (Hongwei, 2026-11-07) — **implemented 2026-11-07** (the clearer conflict ring, "Call back", the system screen rule below; the current rule is [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md), the Conflict rows and § The phone's own call screen). Answers Kenneth's [PROPOSAL-call-waiting.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/PROPOSAL-call-waiting.md) with its alternative. V055 3 (several may ring, one call has media) unchanged.
+**Status:** Accepted (Hongwei, 2026-11-07) — **implemented 2026-11-07** (the clearer conflict ring, "Call back", the system screen rule below; the current rule is [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md), the Conflict rows and § The phone's own call screen). Answers Kenneth's [PROPOSAL-call-waiting.md](https://github.com/people-post/pp-cpp-comms/blob/main/projects/p2p-av-calls/PROPOSAL-call-waiting.md) with its alternative. V055 3 (several may ring, one call has media) unchanged.
 
 **Context:** A second PP call ringing during a call offers End & accept / Ignore. Kenneth proposed Hold & Accept with a Switch row (two open 1:1 calls, one with media, the held side shown "On hold" via V060). The client side is days; the calls side is not: two open calls with one running media means about four weeks, because today:
 

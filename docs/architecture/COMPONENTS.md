@@ -1,7 +1,7 @@
 # Components — a component is what it owns
 
 **Tier:** architecture  
-**Related:** [OWNERSHIP.md](OWNERSHIP.md) (parent-only destroy), [COMPOSITION_VOCABULARY.md](COMPOSITION_VOCABULARY.md) (no upward concepts through ports; mechanism vs decision), [THREADING.md](THREADING.md) (owner threads, published views, owner runners), [TESTING.md](TESTING.md) (design as oracle, tiers), [SRC_LAYOUT.md](SRC_LAYOUT.md) (layer edges); applied first by live-sessions [LS007](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/DECISIONS.md#ls007--session-and-participants-the-only-things-a-product-and-its-ui-see) and its cards ([live-sessions DESIGN § Components](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/DESIGN.md#components))
+**Related:** [OWNERSHIP.md](OWNERSHIP.md) (parent-only destroy), [COMPOSITION_VOCABULARY.md](COMPOSITION_VOCABULARY.md) (no upward concepts through ports; mechanism vs decision), [THREADING.md](THREADING.md) (owner threads, published views, owner runners), [TESTING.md](TESTING.md) (design as oracle, tiers), [SRC_LAYOUT.md](SRC_LAYOUT.md) (layer edges); applied first by live-sessions [LS007](https://github.com/people-post/pp-cpp-comms/blob/main/projects/live-sessions/DECISIONS.md#ls007--session-and-participants-the-only-things-a-product-and-its-ui-see) and its cards ([live-sessions DESIGN § Components](https://github.com/people-post/pp-cpp-comms/blob/main/projects/live-sessions/DESIGN.md#components))
 
 ## Rule
 
@@ -10,7 +10,7 @@
 1. **One state, owned end to end.** The component creates that state, changes it, tears it down and handles its
    failures, and nobody else writes it. Never split one state across components: that was the V047 lesson, where the
    hop topology and its migrate workflow shared one hop state by reference and needed three port structs to join
-   ([V057](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v057--the-calls-media-is-the-paths-only-way-to-the-engine-parts-report-events) 6
+   ([V057](https://github.com/people-post/pp-cpp-comms/blob/main/projects/p2p-av-calls/DECISIONS.md#v057--the-calls-media-is-the-paths-only-way-to-the-engine-parts-report-events) 6
    put it back in one object).
 2. **One thread for that state.** The owner thread runs control. Data threads read a published view (a
    `shared_ptr<const>` swapped whole) and write only atomics and counters the owner reads

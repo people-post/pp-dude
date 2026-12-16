@@ -2,7 +2,7 @@
 
 Ordering and checkboxes only, the app's rows: the screens (C4, the mention UI of m3–m6, the menus and sheets of o1–o5
 and the guests) and the lab cases. The engine's rows moved to pp-cpp-comms
-[docs/projects/group-chat/PHASES.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/PHASES.md). **Status:** [CURRENT_STATE.md](CURRENT_STATE.md). **Spec:**
+[docs/projects/group-chat/PHASES.md](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/PHASES.md). **Status:** [CURRENT_STATE.md](CURRENT_STATE.md). **Spec:**
 [DESIGN.md](DESIGN.md), decisions [DECISIONS.md](DECISIONS.md); normative disk in
 [DATA_LAYOUT](../../docs/contracts/DATA_LAYOUT.md).
 
@@ -18,24 +18,24 @@ O (open groups, G017–G022, calls V062): o1 ── o2 ── o4 ── o5
 
 ## C0–C5 — Base group chat
 
-C0–C3 and C5 moved to pp-cpp-comms [PHASES § C0–C5](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/PHASES.md#c0c5--base-group-chat).
+C0–C3 and C5 moved to pp-cpp-comms [PHASES § C0–C5](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/PHASES.md#c0c5--base-group-chat).
 
 - [x] C4 UI: create group, roster, invite cards, invite policy
 
 ## R — Signed roster and member check (G010–G013)
 
-Moved to pp-cpp-comms [PHASES § R](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/PHASES.md#r--signed-roster-and-member-check-g010g013). The labs stay here:
+Moved to pp-cpp-comms [PHASES § R](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/PHASES.md#r--signed-roster-and-member-check-g010g013). The labs stay here:
 
 - [x] Lab `group_restore_checks_members`, `group_removed_member_restores`, `group_restored_owner_takes_newer_roster`
 - Restore itself is unsupported in the product ([at-rest A011](../_archive/at-rest-crypto/DECISIONS.md)): the member check only runs in the lab until restore returns
 
 ## L — Group size limit (G014)
 
-Moved to pp-cpp-comms [PHASES § L](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/PHASES.md#l--group-size-limit-g014).
+Moved to pp-cpp-comms [PHASES § L](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/PHASES.md#l--group-size-limit-g014).
 
 ## M — Mentions (G015)
 
-m1 (wire) and m2 (who a mention reaches; alerts) moved to pp-cpp-comms [PHASES § M](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/PHASES.md#m--mentions-g015).
+m1 (wire) and m2 (who a mention reaches; alerts) moved to pp-cpp-comms [PHASES § M](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/PHASES.md#m--mentions-g015).
 
 **m3 — Mute mentions too**
 - [x] `thread_local_prefs.mute_mentions` column (additive, added on open; `ThreadLocalPrefsStore`), read in the `SetOnBackgroundUnread` handler; cleared on unmute
@@ -58,7 +58,7 @@ m1 (wire) and m2 (who a mention reaches; alerts) moved to pp-cpp-comms [PHASES �
 
 ## O — Open groups (G017–G023)
 
-The engine's rows of o1–o5 and the guests moved to pp-cpp-comms [PHASES § O](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/PHASES.md#o--open-groups-g017g023). The
+The engine's rows of o1–o5 and the guests moved to pp-cpp-comms [PHASES § O](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/PHASES.md#o--open-groups-g017g023). The
 screens and the lab cases stay here.
 
 **o1 — Roles and presets (G017)**
@@ -91,7 +91,7 @@ screens and the lab cases stay here.
 - [x] gtests `group_link_text_test` (who sees "Invite link…" and the links, the preview text, how a join ends), `GroupInfoSheetTest.TheInviteLinkRowAndTheOwnersLinksWithRevoke`, `GroupEventTextTest.AJoinByLinkNamesWhoseLinkItWas`; probe `make_invite_link`, `revoke_invite_link`, `join_by_link`, `confirm_join`, `group_roster.links`
 - [ ] Lab (written, not yet run): `join_by_link` (a member's link, a stranger with no contacts joins, the full roster, "joined by {maker}'s link", the use counted), `refused_links` (revoked by the owner, expired, a maker who left; a wrong secret gets no answer)
 
-**Guests in a group's call ([calls V062](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md#v062--guests-in-a-groups-call-labelled-brought-by-members-removed-by-owner-and-admins))** — after o1 and o4
+**Guests in a group's call ([calls V062](https://github.com/people-post/pp-cpp-comms/blob/main/projects/p2p-av-calls/DECISIONS.md#v062--guests-in-a-groups-call-labelled-brought-by-members-removed-by-owner-and-admins))** — after o1 and o4
 - [x] "joined as …'s guest", the Guest label
 - [x] "Add {name} to the group" for a guest — whoever may invite under the preset since o4; the guest's "Joining shows you to N people"
 - [ ] Lab `group_call_guest` run (registered; Bob brings Erin, a member's remove refused, the owner's rotates the key, no rejoin by herself)
