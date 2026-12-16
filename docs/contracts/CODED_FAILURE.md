@@ -9,7 +9,7 @@ escalate across owning layers** inside the process.
 **Related:** object ownership [OWNERSHIP.md](../architecture/OWNERSHIP.md), mesh stack
 [pp-cpp-amp STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/STACK.md), link code table
 [AMP-LINK-ERRORS.md](AMP-LINK-ERRORS.md), UI catalog errors `AppError` in
-`capabilities/base/src/foundation/error/AppError.h`.
+pp-cpp-core's [`core/error/AppError.h`](https://github.com/people-post/pp-cpp-core/blob/main/src/core/error/AppError.h).
 
 ---
 
