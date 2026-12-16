@@ -341,7 +341,7 @@ Regenerate: [`chatpayload_codec.py`](../../projects/e2e-message-crypto/tools/cha
 |-------|-------|
 | Logical | `content_type=text`, `text="Hello"` |
 | **`bytes` (hex)** | `0100000000000000000548656c6c6f` |
-| **`body_hash` (E2E blob, hex)** | `f046c5fdbe2e312864d2dc1386e8c63eda7062f3ce2a2c1abed3860a1a566f3c` *(example — hash of `0x02` ‖ E2E blob)* |
+| **`body_hash` (E2E blob, hex)** | `f046c5fdbe2e312864d2dc1386e8c63eda7062f3ce2a2c1abed3860a1a566f3c` *(example — hash of `0x02` ‖ `LenBytes`(E2E blob))* |
 
 #### Vector B — non-ASCII text, plain default
 
@@ -356,7 +356,6 @@ Regenerate: [`chatpayload_codec.py`](../../projects/e2e-message-crypto/tools/cha
 |-------|-------|
 | Logical | `content_type=system`, `text="Peer joined"`, `control_type="member_joined"`, `detail="alice"` |
 | **`bytes` (hex)** | `0101000000000000000b50656572206a6f696e656401000000000000000d6d656d6265725f6a6f696e65640000000000000005616c696365` |
-| **`body_hash` (hex)** | `b5bd1016b9ae31b1269638fe3fb86f44e1f74dfedc03bf3041812f885757453f` |
 
 ---
 
