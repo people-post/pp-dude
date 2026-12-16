@@ -20,11 +20,13 @@ on4.
 **on5 built** (the owner's claim; pins: pp-cpp-core v7.3.0, pp-cpp-mesh v14.1.0, pp-cpp-amp v9.9.1, pp-cpp-comms
 v0.33.0, pp-node lib-v3.2.0): My relays' Add field, its Scan and the Scan beside Me take a node's claim code by its kind
 (`RelayAddKindOf`); the claim (`NodeClaimFlow`: request card, operator key, certificate, `claim`, a lost answer found
-again, then `AddNodeRelay` with the answered link), main device only, every refusal in words; the operator key in
-`operator_key.enc` (ON008, `OperatorKeyStore`). **Waiting:** the engine call that reaches an unclaimed node over Amp
-(pp-cpp-comms, [design § 3 The claim](DESIGN.md#the-claim)): until it is pinned the claim says this version cannot set
-up a node yet. pp-node's side (hn2) is not merged, so nothing is tested end to end. A lost answer is recognised, after
-a restart too, by pp-cpp-core's `ClaimedBy` (relay id and owner, not the certificate's bytes). Also waiting: how the
-operator key is backed up (ON008).
+again, then `AddNodeRelay` with the answered link), main device only, every refusal in words; the operator key
+derived from the account's recovery seed by pp-cpp-core (ON008), or for an account with no seed a sealed random key in
+`operator_key.enc`, which Your nodes says has no backup (`OperatorKeyStore`). **Waiting:** the engine call that
+reaches an unclaimed node over Amp (pp-cpp-comms, [design § 3 The claim](DESIGN.md#the-claim)): until it is pinned the
+claim says this version cannot set up a node yet. pp-node's side (hn2) is not merged, so nothing is tested end to end.
+A lost answer is recognised, after a restart too, by pp-cpp-core's `ClaimedBy` (relay id and owner, not the
+certificate's bytes). The operator key is tested against core's derivation for a fixed seed; pp-specs' recovery seed
+vectors (which add its public key) are not at a tag yet, and a vector test follows when they are.
 
 Not built: on4 and on6 in [PHASES.md](PHASES.md).

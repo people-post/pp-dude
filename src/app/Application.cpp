@@ -456,7 +456,7 @@ Roe<void> RunOnUiAndWait(const std::function<Roe<void>()>& task) {
 
 /**
  * My relays' claim of a new node (own-node-screens on5, ON007): the account and its key from the hub, the operator key
- * from the profile (ON008), the node added as a pasted link is. Only the main device claims (My relays' `editable`).
+ * derived from its recovery seed, or the profile's sealed one for an account with none (ON008), the node added as a pasted link is. Only the main device claims (My relays' `editable`).
  * The node is reached over Amp by a transport the pinned pp-cpp-comms does not offer yet: until it does, `transport`
  * stays unset and the claim says this app cannot set up a node yet.
  */
@@ -488,8 +488,16 @@ void WireNodeClaimCommand(SettingsCommands& commands, ConversationsFacade& facad
                               return facade.Hub().Identity().SignBytes(bytes);
                             }};
   };
-  ports.operator_key = [&operator_keys](const std::string& account_id) {
-    return operator_keys.GetOrCreate(account_id);
+  // ON008: derived from the account's recovery seed (never written); an account with none keeps a sealed random key.
+  ports.operator_key = [&facade, &operator_keys](const std::string& account_id) -> Roe<OperatorKey> {
+    if (!facade.IsMessagingReady()) {
+      return Error("Messaging is not ready");
+    }
+    auto seed = facade.Hub().Identity().RecoverySeed();
+    if (!seed) {
+      return seed.error();
+    }
+    return operator_keys.ForAccount(account_id, std::move(*seed)); // it wipes the seed
   };
   ports.add_node_relay = [&facade](const std::string& link) { return facade.AddNodeRelay(link); };
   auto flow = std::make_shared<NodeClaimFlow>(std::move(ports));
@@ -549,7 +557,13 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
           status.ours ? facade.RelayInvitesIssued(status.relay_id) : std::vector<IssuedInvite>{};
       relays.push_back(NodeRelayFactsFor(status, issued, name_of));
     }
-    return NodeRelaysViewFor(relays, facade.Delivery() == DeliveryMode::All, ours->editable);
+    NodeRelaysView view = NodeRelaysViewFor(relays, facade.Delivery() == DeliveryMode::All, ours->editable);
+    // The main device of an account with no recovery seed claims with a random node key (ON008): no backup, said so.
+    if (ours->editable && facade.IsMessagingReady()) {
+      const auto seed = facade.Hub().Identity().RecoverySeed();
+      view.key_without_backup = seed && !seed->has_value();
+    }
+    return view;
   };
   commands.add_node_relay = [&facade](const std::string& text) { return facade.AddNodeRelay(text); };
   commands.remove_node_relay = [&facade](const std::string& relay_id) -> Roe<void> {

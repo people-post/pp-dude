@@ -47,6 +47,7 @@
         <div class="stack settings-actions" data-if="my_relays_shown && node_relays_shown">
           <p class="text group-head">{{i18n:settings.node_relays.title}}</p>
           <p class="text muted settings-help group-foot">{{i18n:settings.node_relays.intro}}</p>
+          <p class="text muted settings-help group-foot" data-if="node_relays_key_no_backup">{{i18n:settings.node_relays.key_no_backup}}</p>
           <div data-for="node, node_index : node_relay_rows" class="settings-device-row stack group-card">
             <div>
               <div class="group-row group-row--static">

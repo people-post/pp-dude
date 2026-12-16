@@ -308,6 +308,8 @@ confirm with "Also delete their mail waiting there"; revoking ends their invites
 than one of ours the question says so). On the main device each card has **Remove…** (a destructive confirm naming
 it). Under the cards the delivery choice, **To the first relay that takes it** / **To every relay** (a check on the
 chosen one, its hint under it); a linked device shows only the chosen one as a plain line, and no Remove… or Revoke….
+On the main device of an account with no recovery phrase (minted before M023), a line under the section's intro says
+its node key is only on this device and has no backup (ON008: everyone else's derives from the phrase).
 The one **Add relay…** field takes both kinds of link and a new node's claim code, and shows while either list has
 room: a `pp-node-claim-v1:` claim code anywhere in the text is claimed (ON007, on5), a `pp-relay-v1:` link goes to the
 node add, anything else to the https add (ON003; text holding both prefixes goes by the first); its hints name all

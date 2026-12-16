@@ -5,6 +5,7 @@
 #include "core/crypto/FileCipher.h"
 #include "core/crypto/MlDsa.h"
 #include "core/crypto/ProfileSecretsEngine.h"
+#include "core/crypto/RecoverySeed.h"
 #include "core/crypto/TypedBlob.h"
 #include "core/types/PlatformLimits.h"
 #include "common/AtomicFileWrite.h"
@@ -77,6 +78,19 @@ Roe<OperatorKey> OperatorKey::New() {
   randombytes_buf(seed.data(), seed.size());
   auto key = FromSeed(seed);
   Wipe(seed);
+  return key;
+}
+
+Roe<OperatorKey> OperatorKey::FromRecoverySeed(const ByteVector& recovery_seed) {
+  auto keys = pp::core::DeriveRecoveryKeys(recovery_seed);
+  if (!keys) {
+    return keys.error();
+  }
+  auto key = FromSeed(keys->relay_operator_seed);
+  for (ByteVector* part : {&keys->account_ml_dsa_seed, &keys->account_ml_kem_coins, &keys->locker_key,
+                           &keys->locker_signing_seed, &keys->relay_operator_seed}) {
+    Wipe(*part);
+  }
   return key;
 }
 
@@ -170,6 +184,16 @@ Roe<OperatorKeyStore::Kept> OperatorKeyStore::Open(const ByteVector& dek, const 
     }
   }
   return Kept{.account_id = json->getString("account_id").value_or(""), .key = std::move(*key)};
+}
+
+Roe<OperatorKey> OperatorKeyStore::ForAccount(const std::string& account_id, std::optional<ByteVector> recovery_seed) {
+  if (!recovery_seed) {
+    return GetOrCreate(account_id);
+  }
+  auto key = account_id.empty() ? Roe<OperatorKey>(Error("operator key: no account"))
+                                : OperatorKey::FromRecoverySeed(*recovery_seed);
+  Wipe(*recovery_seed);
+  return key;
 }
 
 Roe<OperatorKey> OperatorKeyStore::GetOrCreate(const std::string& account_id) {

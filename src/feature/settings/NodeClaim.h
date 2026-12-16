@@ -31,7 +31,10 @@ struct NodeClaimPorts {
   std::function<bool()> main_device;
   /** The account claiming (an error: none yet, or messaging is not up). */
   std::function<Roe<NodeClaimAccount>()> account;
-  /** The account's operator key, made and kept the first time (OperatorKeyStore::GetOrCreate). */
+  /**
+   * The account's operator key: derived from its recovery seed, or for an account with none made and kept the first
+   * time (OperatorKeyStore::ForAccount, own-node-screens ON008).
+   */
   std::function<Roe<OperatorKey>(const std::string& account_id)> operator_key;
   /**
    * Relay calls over Amp to the node `code` names (its PeerId, at its address hints and relays); null while there is

@@ -1,11 +1,15 @@
-// The relay operator key at rest (own-node-screens ON008): operator_key.enc under the profile DEK, made once per
-// account and reused, never readable in the file, refused (and kept) when a newer app wrote it.
+// The relay operator key (own-node-screens ON008): derived from the account's recovery seed by pp-cpp-core, never
+// written; only for an account with no seed, operator_key.enc under the profile DEK, made once per account and reused,
+// never readable in the file, refused (and kept) when a newer app wrote it.
 #include "lib/storage/OperatorKeyStore.h"
 
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/CryptoUtil.h"
 #include "core/crypto/FileCipher.h"
+#include "core/crypto/MlDsa.h"
 #include "core/crypto/ProfileSecretsEngine.h"
+#include "core/crypto/RecoverySeed.h"
+#include "core/crypto/TypedBlob.h"
 #include "common/AtomicFileWrite.h"
 #include "common/ValueJson.h"
 
@@ -58,6 +62,38 @@ TEST(OperatorKeyStoreTest, TheKeyComesFromItsSeed) {
   EXPECT_EQ(a.typed_public_key.size(), a.public_key.size() + 1) << "the algorithm id, then the key";
   EXPECT_FALSE(static_cast<bool>(OperatorKey::FromSeed(ByteVector(31, 7)))) << "a seed is 32 bytes";
   EXPECT_NE(OperatorKey::New().value().seed, OperatorKey::New().value().seed);
+}
+
+/** A fixed recovery seed: 0x00, 0x01, … 0x1f. */
+ByteVector FixedRecoverySeed() {
+  ByteVector seed(32);
+  for (size_t i = 0; i < seed.size(); ++i) {
+    seed[i] = static_cast<uint8_t>(i);
+  }
+  return seed;
+}
+
+// The app's operator key is core's derivation, nothing of its own: the relay operator seed of the recovery seed
+// (pp-cpp-core RecoveryKeys), its ML-DSA key. The same seed, the same key; not the account key (its own label).
+// pp-specs' recovery_seed_vectors.json is not at a pinned tag yet; once it is, its operator public key belongs here.
+TEST(OperatorKeyStoreTest, TheOperatorKeyIsCoresDerivationOfTheRecoverySeed) {
+  const ByteVector seed = FixedRecoverySeed();
+  const OperatorKey key = OperatorKey::FromRecoverySeed(seed).value();
+  const pp::core::RecoveryKeys keys = pp::core::DeriveRecoveryKeys(seed).value();
+  const MlDsaKeyPair expected = MlDsa::GenerateKeyPairFromSeed(keys.relay_operator_seed).value();
+  EXPECT_EQ(key.seed, keys.relay_operator_seed);
+  EXPECT_EQ(key.public_key, expected.public_key);
+  EXPECT_EQ(key.typed_public_key, TypedSigningPublicKey(expected.public_key).value());
+
+  const OperatorKey again = OperatorKey::FromRecoverySeed(seed).value();
+  EXPECT_EQ(again.typed_public_key, key.typed_public_key);
+  EXPECT_EQ(again.secret_key, key.secret_key);
+
+  const MlDsaKeyPair account = MlDsa::GenerateKeyPairFromSeed(keys.account_ml_dsa_seed).value();
+  EXPECT_NE(key.public_key, account.public_key) << "apart from the account key";
+  ByteVector other = seed;
+  other[0] ^= 1;
+  EXPECT_NE(OperatorKey::FromRecoverySeed(other).value().typed_public_key, key.typed_public_key);
 }
 
 // The codec round-trips, binds to the DEK and the profile, and never shows the seed.
@@ -156,6 +192,24 @@ TEST_F(OperatorKeyStoreFileTest, MadeOnceThenReused) {
 
   store.ClearDek();
   EXPECT_FALSE(static_cast<bool>(store.GetOrCreate(kAccount))) << "locked again";
+}
+
+// An account with a recovery seed derives its key: nothing is written, and the vault need not be open. One without a
+// seed (minted before M023) gets the sealed random key.
+TEST_F(OperatorKeyStoreFileTest, ASeededAccountDerivesItsKeyAndWritesNothing) {
+  OperatorKeyStore store(engine_);
+  const ByteVector seed = FixedRecoverySeed();
+  const OperatorKey derived = OperatorKey::FromRecoverySeed(seed).value();
+  EXPECT_EQ(store.ForAccount(kAccount, seed).value().typed_public_key, derived.typed_public_key) << "locked: derived";
+  ASSERT_TRUE(static_cast<bool>(store.SetDek(Dek(1))));
+  EXPECT_EQ(store.ForAccount(kAccount, seed).value().typed_public_key, derived.typed_public_key);
+  EXPECT_FALSE(std::filesystem::exists(Path())) << "the derived key is never written";
+
+  const OperatorKey sealed = store.ForAccount(kAccount, std::nullopt).value();
+  ASSERT_TRUE(std::filesystem::exists(Path()));
+  EXPECT_NE(sealed.typed_public_key, derived.typed_public_key);
+  EXPECT_EQ(store.GetOrCreate(kAccount).value().seed, sealed.seed);
+  EXPECT_FALSE(static_cast<bool>(store.ForAccount("", seed))) << "no account";
 }
 
 // A newer app's file is refused and left as it is; another account's, or one that does not open, is written over.

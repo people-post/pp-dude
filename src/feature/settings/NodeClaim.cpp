@@ -136,7 +136,7 @@ Roe<std::string> NodeClaimFlow::Claim(const std::string& text) {
     return Error(kNodeInvalid); // a node at home asks the Amp binding; an https one needs origins the app cannot give
   }
 
-  // 2. The account's operator key (the first claim makes it), its one-key set: the node's relay id is that set's hash.
+  // 2. The account's operator key (ON008), its one-key set: the node's relay id is that set's hash.
   auto key = ports_.operator_key(account->account_id);
   if (!key) {
     return Error(key.error().message == kKeyNewerApp ? kKeyNewerApp : kKeyFailed);

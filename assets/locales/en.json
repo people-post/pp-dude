@@ -608,6 +608,7 @@
     "settings.node_relays.claim.error.invalid_secret": "That claim code is old or wrong. Read the code your node shows now and try again.",
     "settings.node_relays.claim.error.invalid_certificate": "Your node refused what this app sent. That's a problem in the app: please report it.",
     "settings.node_relays.claim.error.busy": "Your node is busy. Try again in a minute.",
+    "settings.node_relays.key_no_backup": "Your account has no recovery phrase, so your node key is only on this device and has no backup. If you lose this device, reset your nodes and set them up again.",
     "settings.node_relays.claim.error.key": "Your node key couldn't be kept on this device. Try again.",
     "settings.node_relays.claim.error.key_newer_app": "A newer version of the app saved your node key on this device. Update the app to set up a node.",
     "settings.security.recovery": "Recovery phrase",

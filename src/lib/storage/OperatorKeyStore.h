@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <mutex>
+#include <optional>
 #include <string>
 #include "common/PbrCompat.h"
 
@@ -35,17 +36,23 @@ struct OperatorKey {
   static Roe<OperatorKey> FromSeed(const ByteVector& seed);
   /** A new key from 32 random bytes. */
   static Roe<OperatorKey> New();
+  /**
+   * The account's operator key its recovery seed derives (own-node-screens ON008): pp-cpp-core's
+   * RecoveryKeys::relay_operator_seed, its key (FromSeed). The same seed always gives the same key.
+   */
+  static Roe<OperatorKey> FromRecoverySeed(const ByteVector& recovery_seed);
 };
 
 /**
- * `{profile}/operator_key.enc`: this account's relay operator key (own-node-screens ON008), under the profile DEK
- * (FileCipher, AAD purpose "operator-key"). Plaintext, schema_version 1:
+ * The account's relay operator key (own-node-screens ON008; one operator key may certify all of an account's nodes,
+ * pp-specs CLAIM.md). An account with a recovery seed derives it (ForAccount): never written, backed up by the phrase.
+ * Only an account minted without one (before M023) keeps a random key in `{profile}/operator_key.enc`, under the
+ * profile DEK (FileCipher, AAD purpose "operator-key"). Plaintext, schema_version 1:
  *
  *   {"schema_version": 1, "account_id": "account:…", "key": <OPERATOR_FILES.md's operator key JSON>}
  *
- * Made at the account's first claim of a node, then reused by each later claim (one operator key may certify all of an
- * account's nodes, pp-specs CLAIM.md). It never leaves the device: only its public key does, in the certificates it
- * signs. A DEK consumer like ConfigSecretsStore. A newer app's file (a newer `schema_version`, or a key `version` this
+ * Made at the account's first claim of a node, then reused by each later claim; it has no backup. It never leaves the
+ * device: only its public key does, in the certificates it signs. A DEK consumer like ConfigSecretsStore. A newer app's file (a newer `schema_version`, or a key `version` this
  * build does not read) is refused and never written over; a file of another account (a profile now holding another
  * account) or one that does not open is written over by a new key.
  */
@@ -60,7 +67,14 @@ public:
   void ClearDek() override;
 
   /**
-   * The operator key of `account_id`, made and kept (atomically) the first time. Refused: the vault is locked
+   * The operator key of `account_id`: derived from `recovery_seed` when the account has one (nothing read or written;
+   * the vault may be locked; the seed is wiped after), else GetOrCreate's. Blocks (disk, without a seed): a worker.
+   */
+  Roe<OperatorKey> ForAccount(const std::string& account_id, std::optional<ByteVector> recovery_seed);
+
+  /**
+   * The sealed operator key of `account_id` (an account with no recovery seed), made and kept (atomically) the first
+   * time. Refused: the vault is locked
    * ("operator_key_locked"), a newer app's file ("operator_key_newer_app"), a write that failed. Blocks (disk): a
    * worker.
    */

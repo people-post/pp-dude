@@ -103,7 +103,8 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # that held another account: written over by the new account's first card; each device has its own DEK, M027). Absent until our first card; profile reset removes it with the rest; a newer schema_version is refused and
                             # never written over (the card is read from peer_cards meanwhile) — AT_REST_ENCRYPTION § Own card plaintext, ACCOUNT_CARD § Main device
   secrets.enc               # typed model API key (llm_api_key) under DEK AEAD, AAD purpose "config-secrets", schema_version 1; absent when there are none (PB-034)
-  operator_key.enc          # the account's relay operator key (own-node-screens ON008; pp-specs OPERATOR_FILES.md § The operator key) under DEK AEAD, AAD purpose
+  operator_key.enc          # only an account with no recovery seed (minted before M023): its relay operator key, random, no backup (own-node-screens ON008;
+                            # an account with a seed derives the key from it and writes it nowhere; pp-specs OPERATOR_FILES.md § The operator key) under DEK AEAD, AAD purpose
                             # "operator-key"; plaintext {schema_version: 1, account_id, key: <the operator key file's JSON: kind, version 1, seed_b64, public_key_b64>}
                             # (OperatorKeyStore). Made at the account's first claim of a node, reused by every later one; written atomically; never leaves the
                             # device (only its public key, in the certificates it signs). A newer schema_version, or a key version this build does not read,

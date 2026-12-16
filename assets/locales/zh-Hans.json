@@ -604,6 +604,7 @@
     "settings.node_relays.claim.error.invalid_secret": "这个认领码已过期或不正确。请读取节点现在显示的认领码，然后再试。",
     "settings.node_relays.claim.error.invalid_certificate": "你的节点拒绝了此应用发送的内容。这是应用的问题，请报告给我们。",
     "settings.node_relays.claim.error.busy": "你的节点正忙。请一分钟后再试。",
+    "settings.node_relays.key_no_backup": "你的账户没有恢复短语，所以你的节点密钥只在这台设备上，没有备份。如果丢失这台设备，请重置你的节点并重新设置。",
     "settings.node_relays.claim.error.key": "无法在此设备上保存你的节点密钥。请再试一次。",
     "settings.node_relays.claim.error.key_newer_app": "较新版本的应用在此设备上保存了你的节点密钥。请更新应用后再设置节点。",
     "settings.security.recovery": "恢复短语",
