@@ -95,6 +95,163 @@ APP_MODULES: dict[str, dict] = {
         "keep_cmake": True,
         "reads_shared": ["os"],
     },
+    "view": {
+        # The pure UI (SRC_LAYOUT "The view library"): lib/ui and common/ui whole, and the pp_gui_view sources and
+        # tests with the gui/ headers they include, each under the same path below gui/.
+        "dirs": [("lib/ui", ""), ("common/ui", "")],
+        "files": [
+            ("gui/BadgeAggregator.cpp", "BadgeAggregator.cpp"),
+            ("gui/BadgeAggregator.h", "BadgeAggregator.h"),
+            ("gui/CallChromeSync.cpp", "CallChromeSync.cpp"),
+            ("gui/CallChromeSync.h", "CallChromeSync.h"),
+            ("gui/ChatChromeSync.cpp", "ChatChromeSync.cpp"),
+            ("gui/ChatChromeSync.h", "ChatChromeSync.h"),
+            ("gui/ChatSurfaceSnapshot.h", "ChatSurfaceSnapshot.h"),
+            ("gui/FlowCoordinator.cpp", "FlowCoordinator.cpp"),
+            ("gui/FlowCoordinator.h", "FlowCoordinator.h"),
+            ("gui/FlowCoordinatorPorts.h", "FlowCoordinatorPorts.h"),
+            ("gui/QrFullController.cpp", "QrFullController.cpp"),
+            ("gui/QrFullController.h", "QrFullController.h"),
+            ("gui/avatar/AvatarViewController.cpp", "avatar/AvatarViewController.cpp"),
+            ("gui/avatar/AvatarViewController.h", "avatar/AvatarViewController.h"),
+            ("gui/chat/ComposerReturnKey.cpp", "chat/ComposerReturnKey.cpp"),
+            ("gui/chat/ComposerReturnKey.h", "chat/ComposerReturnKey.h"),
+            ("gui/chat/MessageTimeLabel.cpp", "chat/MessageTimeLabel.cpp"),
+            ("gui/chat/MessageTimeLabel.h", "chat/MessageTimeLabel.h"),
+            ("gui/chat/RegistrationRecovery.cpp", "chat/RegistrationRecovery.cpp"),
+            ("gui/chat/RegistrationRecovery.h", "chat/RegistrationRecovery.h"),
+            ("gui/chat/SessionCallRows.cpp", "chat/SessionCallRows.cpp"),
+            ("gui/chat/SessionCallRows.h", "chat/SessionCallRows.h"),
+            ("gui/contacts/ContactsChromeSync.cpp", "contacts/ContactsChromeSync.cpp"),
+            ("gui/contacts/ContactsChromeSync.h", "contacts/ContactsChromeSync.h"),
+            ("gui/contacts/ContactsSurfaceSnapshot.h", "contacts/ContactsSurfaceSnapshot.h"),
+            ("gui/contacts/PeoplePickerChromeSync.cpp", "contacts/PeoplePickerChromeSync.cpp"),
+            ("gui/contacts/PeoplePickerChromeSync.h", "contacts/PeoplePickerChromeSync.h"),
+            ("gui/contacts/PeoplePickerSurfaceSnapshot.h", "contacts/PeoplePickerSurfaceSnapshot.h"),
+            ("gui/scan/ElementScanPreview.cpp", "scan/ElementScanPreview.cpp"),
+            ("gui/scan/ElementScanPreview.h", "scan/ElementScanPreview.h"),
+            ("gui/shell/AiDotModel.h", "shell/AiDotModel.h"),
+            ("gui/shell/CallKeyPress.cpp", "shell/CallKeyPress.cpp"),
+            ("gui/shell/CallKeyPress.h", "shell/CallKeyPress.h"),
+            ("gui/shell/DataModelHost.cpp", "shell/DataModelHost.cpp"),
+            ("gui/shell/DataModelHost.h", "shell/DataModelHost.h"),
+            ("gui/shell/FavoritesRowModel.h", "shell/FavoritesRowModel.h"),
+            ("gui/shell/HomeMascotModel.h", "shell/HomeMascotModel.h"),
+            ("gui/shell/MascotFigure.cpp", "shell/MascotFigure.cpp"),
+            ("gui/shell/MascotFigure.h", "shell/MascotFigure.h"),
+            ("gui/shell/MascotPack.cpp", "shell/MascotPack.cpp"),
+            ("gui/shell/MascotPack.h", "shell/MascotPack.h"),
+            ("gui/shell/NavBarCollapseModel.h", "shell/NavBarCollapseModel.h"),
+            ("gui/shell/PageSheetModel.h", "shell/PageSheetModel.h"),
+            ("gui/shell/SessionSwipeGesture.cpp", "shell/SessionSwipeGesture.cpp"),
+            ("gui/shell/SessionSwipeGesture.h", "shell/SessionSwipeGesture.h"),
+            ("gui/shell/SessionSwipeModel.h", "shell/SessionSwipeModel.h"),
+            ("gui/shell/ShellAiDot.cpp", "shell/ShellAiDot.cpp"),
+            ("gui/shell/ShellAiDot.h", "shell/ShellAiDot.h"),
+            ("gui/shell/ShellDrawerOpenGesture.cpp", "shell/ShellDrawerOpenGesture.cpp"),
+            ("gui/shell/ShellDrawerOpenGesture.h", "shell/ShellDrawerOpenGesture.h"),
+            ("gui/shell/ShellFavoritesSnap.cpp", "shell/ShellFavoritesSnap.cpp"),
+            ("gui/shell/ShellFavoritesSnap.h", "shell/ShellFavoritesSnap.h"),
+            ("gui/shell/ShellFeedback.cpp", "shell/ShellFeedback.cpp"),
+            ("gui/shell/ShellFeedback.h", "shell/ShellFeedback.h"),
+            ("gui/shell/ShellFeedbackPorts.h", "shell/ShellFeedbackPorts.h"),
+            ("gui/shell/ShellHomeMascot.cpp", "shell/ShellHomeMascot.cpp"),
+            ("gui/shell/ShellHomeMascot.h", "shell/ShellHomeMascot.h"),
+            ("gui/shell/ShellLargeTitleScroll.cpp", "shell/ShellLargeTitleScroll.cpp"),
+            ("gui/shell/ShellLargeTitleScroll.h", "shell/ShellLargeTitleScroll.h"),
+            ("gui/shell/ShellLayoutRml.cpp", "shell/ShellLayoutRml.cpp"),
+            ("gui/shell/ShellLayoutRml.h", "shell/ShellLayoutRml.h"),
+            ("gui/shell/ShellNavBarScroll.cpp", "shell/ShellNavBarScroll.cpp"),
+            ("gui/shell/ShellNavBarScroll.h", "shell/ShellNavBarScroll.h"),
+            ("gui/shell/ShellNavigationPorts.h", "shell/ShellNavigationPorts.h"),
+            ("gui/shell/ShellPageSheetGesture.cpp", "shell/ShellPageSheetGesture.cpp"),
+            ("gui/shell/ShellPageSheetGesture.h", "shell/ShellPageSheetGesture.h"),
+            ("gui/shell/ShellSplitterDrag.cpp", "shell/ShellSplitterDrag.cpp"),
+            ("gui/shell/ShellSplitterDrag.h", "shell/ShellSplitterDrag.h"),
+            ("gui/shell/ShellSwipeBackGesture.cpp", "shell/ShellSwipeBackGesture.cpp"),
+            ("gui/shell/ShellSwipeBackGesture.h", "shell/ShellSwipeBackGesture.h"),
+            ("gui/CallActiveSpeaker.h", "CallActiveSpeaker.h"),
+            ("gui/CallAudioFaultToastGate.h", "CallAudioFaultToastGate.h"),
+            ("gui/CallSpotlight.h", "CallSpotlight.h"),
+            ("gui/CallStatusHint.h", "CallStatusHint.h"),
+            ("gui/CallVideoFrameWake.h", "CallVideoFrameWake.h"),
+            ("gui/ProfileIconSource.h", "ProfileIconSource.h"),
+            ("gui/ScreenAwakeSync.h", "ScreenAwakeSync.h"),
+            ("gui/UiLatencyProbe.h", "UiLatencyProbe.h"),
+            ("gui/chat/AttachMenuRules.h", "chat/AttachMenuRules.h"),
+            ("gui/chat/AttachmentBackfillPolicy.h", "chat/AttachmentBackfillPolicy.h"),
+            ("gui/chat/AttachmentPreparing.h", "chat/AttachmentPreparing.h"),
+            ("gui/chat/BriefFeedIntent.h", "chat/BriefFeedIntent.h"),
+            ("gui/chat/EmojiOnlyScale.h", "chat/EmojiOnlyScale.h"),
+            ("gui/chat/HeldAgentSend.h", "chat/HeldAgentSend.h"),
+            ("gui/chat/NotificationBody.h", "chat/NotificationBody.h"),
+            ("gui/chat/SessionListWindow.h", "chat/SessionListWindow.h"),
+            ("gui/chat/SuggestionPayload.h", "chat/SuggestionPayload.h"),
+            ("gui/contacts/AddFromSearchDecision.h", "contacts/AddFromSearchDecision.h"),
+            ("gui/onboarding/OnboardingRules.h", "onboarding/OnboardingRules.h"),
+            ("gui/shell/NotificationTapCover.h", "shell/NotificationTapCover.h"),
+            ("gui/shell/SafeAreaSettle.h", "shell/SafeAreaSettle.h"),
+            ("gui/shell/ShellBaseHide.h", "shell/ShellBaseHide.h"),
+            ("gui/shell/ShellCallChromePorts.h", "shell/ShellCallChromePorts.h"),
+            ("gui/tests/view/add_from_search_decision_test.cpp", "tests/add_from_search_decision_test.cpp"),
+            ("gui/tests/view/ai_composer_send_slot_test.cpp", "tests/ai_composer_send_slot_test.cpp"),
+            ("gui/tests/view/ai_dot_model_test.cpp", "tests/ai_dot_model_test.cpp"),
+            ("gui/tests/view/attach_menu_rules_test.cpp", "tests/attach_menu_rules_test.cpp"),
+            ("gui/tests/view/attachment_backfill_policy_test.cpp", "tests/attachment_backfill_policy_test.cpp"),
+            ("gui/tests/view/attachment_preparing_test.cpp", "tests/attachment_preparing_test.cpp"),
+            ("gui/tests/view/avatar_view_test.cpp", "tests/avatar_view_test.cpp"),
+            ("gui/tests/view/badge_aggregator_test.cpp", "tests/badge_aggregator_test.cpp"),
+            ("gui/tests/view/brief_feed_intent_test.cpp", "tests/brief_feed_intent_test.cpp"),
+            ("gui/tests/view/call_active_speaker_test.cpp", "tests/call_active_speaker_test.cpp"),
+            ("gui/tests/view/call_audio_fault_toast_gate_test.cpp", "tests/call_audio_fault_toast_gate_test.cpp"),
+            ("gui/tests/view/call_chip_dock_test.cpp", "tests/call_chip_dock_test.cpp"),
+            ("gui/tests/view/call_chrome_sync_test.cpp", "tests/call_chrome_sync_test.cpp"),
+            ("gui/tests/view/call_spotlight_test.cpp", "tests/call_spotlight_test.cpp"),
+            ("gui/tests/view/call_status_hint_test.cpp", "tests/call_status_hint_test.cpp"),
+            ("gui/tests/view/call_video_frame_wake_test.cpp", "tests/call_video_frame_wake_test.cpp"),
+            ("gui/tests/view/chat_call_bar_test.cpp", "tests/chat_call_bar_test.cpp"),
+            ("gui/tests/view/chat_chrome_sync_test.cpp", "tests/chat_chrome_sync_test.cpp"),
+            ("gui/tests/view/chat_empty_card_test.cpp", "tests/chat_empty_card_test.cpp"),
+            ("gui/tests/view/chat_link_colour_test.cpp", "tests/chat_link_colour_test.cpp"),
+            ("gui/tests/view/composer_return_key_test.cpp", "tests/composer_return_key_test.cpp"),
+            ("gui/tests/view/contacts_chrome_sync_test.cpp", "tests/contacts_chrome_sync_test.cpp"),
+            ("gui/tests/view/emoji_only_scale_test.cpp", "tests/emoji_only_scale_test.cpp"),
+            ("gui/tests/view/favorites_row_model_test.cpp", "tests/favorites_row_model_test.cpp"),
+            ("gui/tests/view/flow_coordinator_test.cpp", "tests/flow_coordinator_test.cpp"),
+            ("gui/tests/view/held_agent_send_test.cpp", "tests/held_agent_send_test.cpp"),
+            ("gui/tests/view/home_minimal_layout_test.cpp", "tests/home_minimal_layout_test.cpp"),
+            ("gui/tests/view/linked_devices_wording_test.cpp", "tests/linked_devices_wording_test.cpp"),
+            ("gui/tests/view/list_leading_column_test.cpp", "tests/list_leading_column_test.cpp"),
+            ("gui/tests/view/nav_bar_collapse_model_test.cpp", "tests/nav_bar_collapse_model_test.cpp"),
+            ("gui/tests/view/new_chat_page_test.cpp", "tests/new_chat_page_test.cpp"),
+            ("gui/tests/view/notification_body_test.cpp", "tests/notification_body_test.cpp"),
+            ("gui/tests/view/notification_tap_cover_test.cpp", "tests/notification_tap_cover_test.cpp"),
+            ("gui/tests/view/onboarding_account_layout_test.cpp", "tests/onboarding_account_layout_test.cpp"),
+            ("gui/tests/view/onboarding_rules_test.cpp", "tests/onboarding_rules_test.cpp"),
+            ("gui/tests/view/page_sheet_model_test.cpp", "tests/page_sheet_model_test.cpp"),
+            ("gui/tests/view/people_picker_chrome_sync_test.cpp", "tests/people_picker_chrome_sync_test.cpp"),
+            ("gui/tests/view/profile_icon_source_test.cpp", "tests/profile_icon_source_test.cpp"),
+            ("gui/tests/view/reactors_sheet_test.cpp", "tests/reactors_sheet_test.cpp"),
+            ("gui/tests/view/registration_recovery_test.cpp", "tests/registration_recovery_test.cpp"),
+            ("gui/tests/view/safe_area_settle_test.cpp", "tests/safe_area_settle_test.cpp"),
+            ("gui/tests/view/screen_awake_sync_test.cpp", "tests/screen_awake_sync_test.cpp"),
+            ("gui/tests/view/session_list_window_test.cpp", "tests/session_list_window_test.cpp"),
+            ("gui/tests/view/session_swipe_hit_test.cpp", "tests/session_swipe_hit_test.cpp"),
+            ("gui/tests/view/session_swipe_model_test.cpp", "tests/session_swipe_model_test.cpp"),
+            ("gui/tests/view/settings_devices_transfer_test.cpp", "tests/settings_devices_transfer_test.cpp"),
+            ("gui/tests/view/settings_gating_test.cpp", "tests/settings_gating_test.cpp"),
+            ("gui/tests/view/settings_swipe_back_test.cpp", "tests/settings_swipe_back_test.cpp"),
+            ("gui/tests/view/shell_base_hide_test.cpp", "tests/shell_base_hide_test.cpp"),
+            ("gui/tests/view/suggestion_payload_test.cpp", "tests/suggestion_payload_test.cpp"),
+            ("gui/tests/view/theme_stylesheet_parse_test.cpp", "tests/theme_stylesheet_parse_test.cpp"),
+            ("gui/tests/view/ui_latency_probe_test.cpp", "tests/ui_latency_probe_test.cpp"),
+            ("gui/tests/view/wide_stylesheet_test.cpp", "tests/wide_stylesheet_test.cpp"),
+        ],
+        "targets": {"pp_lib_ui": "pp_dude_view", "pp_gui_view": "pp_dude_view", "pp_common_ui": "pp_dude_view"},
+        "below": [],
+        # The fence: the view reads pp-cpp-common's names only, never core's.
+        "names": "common",
+    },
 }
 
 
@@ -152,6 +309,13 @@ def move(name: str, spec: dict) -> list[Path]:
             target.parent.mkdir(parents=True, exist_ok=True)
             git("mv", str(path), str(target))
             moved.append(target)
+    for old, new in spec.get("files", []):
+        path, target = ROOT / spec["src"] / old, dest / new
+        if target.exists():
+            raise SystemExit(f"{target.relative_to(ROOT)}: already there")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        git("mv", str(path), str(target))
+        moved.append(target)
     return moved
 
 
@@ -159,6 +323,7 @@ def include_map(name: str, spec: dict) -> list[tuple[str, str]]:
     pairs = []  # the module's include prefix is its name (modules/ and src/ are include roots)
     for old, new in spec["dirs"]:
         pairs.append((f"{old}/", f"{name}/{new}/" if new else f"{name}/"))
+    pairs += [(old, f"{name}/{new}") for old, new in spec.get("files", [])]
     return pairs
 
 
@@ -204,6 +369,19 @@ def write_names_header(name: str, spec: dict) -> Path:
     path = ROOT / spec["dest"] / "types" / "Names.h"
     path.parent.mkdir(parents=True, exist_ok=True)
     ns = spec["ns"]
+    if spec.get("names") == "common":
+        path.write_text(
+            "#pragma once\n"
+            f"// The names `{ns}` code reads unqualified (transitional): pp-cpp-common's, and no one else's (the\n"
+            "// view's fence, scripts/check/check_view_includes.py). Qualifying them (`common::Value`) can replace this.\n"
+            "namespace pp::common {}\n\n"
+            f"namespace {ns} {{\n"
+            "using namespace ::pp::common;\n"
+            f"}} // namespace {ns}\n",
+            encoding="utf-8",
+        )
+        git("add", str(path))
+        return path
     below = "".join(f'#include "{b}/types/Names.h"\n' for b, _ in spec["below"])
     uses = "".join(f"using namespace ::{b_ns};\n" for _, b_ns in spec["below"])
     path.write_text(
@@ -299,13 +477,14 @@ def rewrite_source_paths(files: list[Path], name: str, spec: dict) -> None:
     pairs = []
     for old, new in spec["dirs"]:
         pairs.append((f"{spec['src']}/{old}", f"{spec['dest']}/{new}".rstrip("/")))
+    pairs += [(f"{spec['src']}/{old}", f"{spec['dest']}/{new}") for old, new in spec.get("files", [])]
     if spec["capability"]:
         pairs.append((f"capabilities/{name}/src", f"modules/{name}"))
     for path in files:
         if not path.exists():
             continue
-        if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm", ".py", ".sh", ".md", ".yml", ".cmake", ".json"} and \
-                path.name not in {"CMakeLists.txt", "CODEOWNERS"}:
+        if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm", ".py", ".sh", ".md", ".yml", ".cmake", ".json",
+                               ".txt", ".swift"} and path.name not in {"CODEOWNERS"}:
             continue
         if path.name == "move_to_module.py" or path.as_posix().endswith("docs/architecture/SRC_LAYOUT.md"):
             continue  # the layout page names the old paths in its steps
@@ -354,7 +533,8 @@ def main(argv: list[str]) -> int:
     write_names_header(name, spec)
     rename_targets(files, spec["targets"])
     # Full source paths before the folder, or `capabilities/<name>/src/…` would become `modules/<name>/src/…`.
-    rewrite_source_paths(tracked_files(), name, spec)
+    # third_party/UPSTREAM.json names the vendored files' paths (check_third_party_notices.py).
+    rewrite_source_paths(tracked_files() + [ROOT / "third_party" / "UPSTREAM.json"], name, spec)
     if spec["capability"]:
         rewrite_paths([p for p in files if "scripts/dev/move_to_module.py" not in str(p)], name)
     fix_forward_declarations(tracked_files(), name, spec)
