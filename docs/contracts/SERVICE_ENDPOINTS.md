@@ -4,6 +4,8 @@
 
 Relay, directory, and registration share a common resolution pattern. Code calls the ports (`IRelayClient` — messaging's, `lib/delivery/RelayClients.h`; `IDirectoryClient`; `IRegistrationClient`), never an implementation, so other transports can plug in without changing messaging or agent code. The app builds the HTTP clients from the backend's table (`ConversationsHub` through [`BackendClientSet`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/delivery/BackendClientSet.cpp); profile-model PM002); [`CreateOrgBackendClients`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/net/src/lib/net/OrgBackendClientFactory.cpp) is used by tests only.
 
+**The relay contract has two sides.** The relay's own spec (pp-relay-apis' `SPECS.md` and `openapi/relay.yaml`) says what each route does; this file and the app's clients say what the app relies on. Before relying on relay behaviour (a route's input, output, matching or errors), read the relay's spec entry, not only this file. A change to what the app expects from the relay gets the relay's maintainers as reviewers ([CODEOWNERS](../../.github/CODEOWNERS)); a mismatch found between the two sides is raised as an issue with the relay. In release mode every in-range app version keeps working against the relay ([release-compatibility](../../projects/release-compatibility/)). (2026-11-17: the home "Find someone" sent an empty search the relay refuses, and this side promised nickname matches the relay never had.)
+
 ## Resolution order
 
 For each of `relay`, `directory`, and `registration`:

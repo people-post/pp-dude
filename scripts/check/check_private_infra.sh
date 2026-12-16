@@ -2,7 +2,7 @@
 # This repository is public; the relay's deployment is not (pp-relay-apis and its infrastructure repositories are
 # private). Public files describe contracts — formats, endpoints, vectors, what a client does — and say "the relay's
 # deployment" where a detail is the deployment's: its secrets, cloud permissions and infrastructure repositories stay
-# in the private repositories. AGENTS.md § Documentation authority.
+# in the private repositories. AGENTS.md § Rules here.
 #
 # Fails on a tracked file that names one (PATTERN below), unless the file is in private_infra_allowlist.txt with
 # exactly that many matching lines. The list is empty since the detail moved to pp-relay-apis; a line added there
