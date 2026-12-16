@@ -1,8 +1,9 @@
-#include "lib/scan/QrScanPolicy.h"
+#include "scan/QrScanPolicy.h"
 
 #include <gtest/gtest.h>
+#include "scan/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::scan {
 namespace {
 using std::chrono::milliseconds;
 
@@ -109,4 +110,4 @@ TEST(QrScanPolicyTest, ElapsedAndZoomChangesFeedTheResultLine) {
   EXPECT_EQ(f.policy.ElapsedMs(At(f.t0, 9500)), 9500);
 }
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::scan

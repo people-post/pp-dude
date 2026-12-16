@@ -1,5 +1,5 @@
-#include "lib/scan/QrScanner.h"
-#include "lib/scan/QrDecode.h"
+#include "scan/QrScanner.h"
+#include "scan/QrDecode.h"
 #include "media/CameraCandidates.h"
 #include "media/VideoYuv.h"
 #include <qrcodegen.hpp>
@@ -10,8 +10,9 @@
 #include <mutex>
 #include <thread>
 #include <vector>
+#include "scan/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::scan {
 namespace {
 VideoFrameRgba QrFrame(const char* text) {
   const auto qr = qrcodegen::QrCode::encodeText(text, qrcodegen::QrCode::Ecc::MEDIUM);
@@ -627,4 +628,4 @@ TEST(QrScannerTest, WaitsForACameraACallIsLettingGo) {
   EXPECT_TRUE(result.text.has_value()) << result.error;
 }
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::scan

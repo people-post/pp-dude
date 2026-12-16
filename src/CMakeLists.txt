@@ -28,6 +28,8 @@ add_subdirectory(${PP_NODE_DIR}/src/hosting ${CMAKE_BINARY_DIR}/node/hosting)
 if(NOT PP_HEADLESS)
   # The app's storage: the profile database and the SQLite stores behind the capabilities' ports (CR024).
   add_subdirectory(storage)
+  # QR scanning for the scan feature, on the media capability's camera.
+  add_subdirectory(scan)
 endif()
 add_subdirectory(lib)
 

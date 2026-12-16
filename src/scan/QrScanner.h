@@ -5,8 +5,9 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include "scan/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::scan {
 /** One local camera scan at a time. Start/Stop/Poll are nonblocking, called by its owner thread. */
 class QrScanner {
 public:
@@ -48,4 +49,4 @@ private:
   struct State;
   std::unique_ptr<State> state_;
 };
-} // namespace pbr
+} // namespace pp::dude::scan

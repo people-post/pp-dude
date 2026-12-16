@@ -11,8 +11,6 @@ if(NOT PP_HEADLESS)
   add_subdirectory(ai)
   # Product shell (theme/catalogs). Host/overlays: foundation/platform/ui/.
   add_subdirectory(ui)
-  # QR scanning for the scan feature, on the media capability's camera.
-  add_subdirectory(scan)
   list(APPEND _pp_lib_peers
     pp_delivery
     pp_conversation
@@ -32,7 +30,7 @@ if(NOT PP_HEADLESS)
     pp_media
     pp_calls_audio
     pp_messaging_voice
-    pp_lib_scan
+    pp_dude_scan
     pp_lib_ui
     pp_dude_storage
   )

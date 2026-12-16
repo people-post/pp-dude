@@ -1,10 +1,11 @@
-#include "lib/scan/QrDecode.h"
+#include "scan/QrDecode.h"
 
 #include <quirc.h>
 #include <algorithm>
 #include <memory>
+#include "scan/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::scan {
 QrDetection InspectQr(const VideoFrameRgba& frame, int max_edge) {
   if (frame.width <= 0 || frame.height <= 0 || frame.width > 8192 || frame.height > 8192 ||
       frame.rgba.size() < static_cast<size_t>(frame.width) * static_cast<size_t>(frame.height) * 4) {
@@ -66,4 +67,4 @@ QrDetection InspectQr(const VideoFrameRgba& frame, int max_edge) {
 std::optional<std::string> DecodeQr(const VideoFrameRgba& frame, int max_edge) {
   return InspectQr(frame, max_edge).text;
 }
-} // namespace pbr
+} // namespace pp::dude::scan

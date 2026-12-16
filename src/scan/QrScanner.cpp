@@ -1,7 +1,7 @@
-#include "lib/scan/QrScanner.h"
+#include "scan/QrScanner.h"
 
-#include "lib/scan/QrDecode.h"
-#include "lib/scan/QrScanPolicy.h"
+#include "scan/QrDecode.h"
+#include "scan/QrScanPolicy.h"
 #include "media/CameraCaptureOrientation.h"
 #include "media/VideoYuv.h"
 #include "core/base/Metrics.h"
@@ -12,8 +12,9 @@
 #include <mutex>
 #include <thread>
 #include <utility>
+#include "scan/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::scan {
 namespace {
 // Phones capture 720p and decode at most 1280 on the long edge, as they always have. The desktop (the full-window
 // preview) asks for 1080p and decodes it whole: the link handshake's codes are version 29 (141 modules with the quiet
@@ -413,4 +414,4 @@ void QrScanner::Shutdown() {
     state_->worker.join();
   }
 }
-} // namespace pbr
+} // namespace pp::dude::scan

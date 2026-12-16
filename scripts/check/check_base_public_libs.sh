@@ -18,7 +18,7 @@ lib_peers = {
     "pp_media",
     "pp_messaging_voice",
     "pp_calls_audio",
-    "pp_lib_scan",
+    "pp_dude_scan",
     "pp_core_net",
     "pp_delivery",
     "pp_messaging",

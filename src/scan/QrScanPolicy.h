@@ -4,8 +4,9 @@
 #include <chrono>
 #include <cstdint>
 #include <optional>
+#include "scan/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::scan {
 
 /** How a camera scan paces its decoding and zooming. Named so a tuning is one line here. */
 inline constexpr std::chrono::milliseconds kQrDecodeInterval{100}; // between decodes when no code is in view
@@ -85,4 +86,4 @@ private:
   int zoom_changes_ = 0;
 };
 
-} // namespace pbr
+} // namespace pp::dude::scan
