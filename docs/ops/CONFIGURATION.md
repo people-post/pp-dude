@@ -261,7 +261,7 @@ Shared abstractions under `src/foundation/platform/` — see [PLATFORMS.md](../a
 
 ## Log file
 
-Desktop and mobile builds write the root log (same lines and level as the console) to `{data_dir}/logs/pp-browser.log`, flushed per line so the tail survives a crash. Each launch rotates the previous files to `pp-browser.1.log` (newest), through `pp-browser.5.log`; the current launch and five previous launches are kept. Older developer-log history is deleted at startup. Files are owner-only (`0600`) and stay local; the app has no log export or crash-report upload. Code: `core/diagnostics/LogFile.*`, `app/DebugLogHistory.*`.
+Desktop and mobile builds write the root log (same lines and level as the console) to `{data_dir}/logs/pp-browser.log`, flushed per line so the tail survives a crash. Each launch rotates the previous files to `pp-browser.1.log` (newest), through `pp-browser.5.log`; the current launch and five previous launches are kept. Older developer-log history is deleted at startup. Files are owner-only (`0600`) and stay local; the app has no log export or crash-report upload. Code: `core/diagnostics/LogFile.*`, `app/DebugLogHistory.*`. SDL's log lines (SDL's own, and those pp-cpp-comms' media and audio code writes through `SDL_Log`) join the root log under the logger `SDL` (`foundation/platform/PlatformLogSink.cpp`), so they are in the file too.
 
 | Flag | Effect |
 |------|--------|
