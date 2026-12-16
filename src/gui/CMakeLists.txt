@@ -55,8 +55,6 @@ pp_browser_add_feature_library(pp_gui
     contacts/ContactsController.cpp
     contacts/PeoplePickerController.cpp
     SettingsCasLibrary.cpp
-    SettingsMyRelays.cpp
-    SettingsNodeRelays.cpp
     SettingsOwnDevices.cpp
     SettingsController.cpp
     SettingsProfileActions.cpp

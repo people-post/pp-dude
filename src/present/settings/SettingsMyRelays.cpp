@@ -1,17 +1,17 @@
-#include "gui/SettingsMyRelays.h"
+#include "present/settings/SettingsMyRelays.h"
 #include "view/ViewSystem.h"
 
 #include "present/settings/MyRelays.h"
 #include "present/settings/NodeClaim.h"
 #include "present/settings/NodeRelays.h"
 #include "common/runtime/AppRuntime.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 #include "view/Clipboard.h"
 #include "view/UserFeedback.h"
 
 #include <utility>
 
-namespace pbr {
+namespace pp::dude::present {
 
 SettingsMyRelays::SettingsMyRelays(const SettingsCommands& commands, const ShellFeedbackPorts& feedback,
                                    std::function<void(const Error&)> report_failure)
@@ -269,4 +269,4 @@ void SettingsMyRelays::Change(const std::string& origin, std::function<Roe<void>
   });
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -2,7 +2,7 @@
 
 #include "present/settings/SettingsCommands.h"
 #include "present/settings/SettingsPortsViews.h"
-#include "gui/SettingsNodeRelays.h"
+#include "present/settings/SettingsNodeRelays.h"
 #include "view/settings/MyRelaysModel.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "common/Error.h"
@@ -12,9 +12,9 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Me → My relays (multi-relay R3, MR006, MR008): the relays of ours, preferred first, each with its registration and
@@ -78,4 +78,4 @@ private:
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

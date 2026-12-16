@@ -11,7 +11,7 @@
 #include "gui/SettingsHost.h"
 #include "present/settings/SettingsLicences.h"
 #include "gui/SettingsProfileActions.h"
-#include "gui/SettingsMyRelays.h"
+#include "present/settings/SettingsMyRelays.h"
 #include "gui/SettingsOwnDevices.h"
 #include "gui/SettingsSecurityActions.h"
 #include "gui/StorageManagerController.h"

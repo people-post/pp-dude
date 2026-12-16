@@ -10,9 +10,9 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Me → My relays, Your nodes (own-node-screens on1, node-relay NR4): one card per node relay — whose it is, its
@@ -56,4 +56,4 @@ private:
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };
 
-} // namespace pbr
+} // namespace pp::dude::present
