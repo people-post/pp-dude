@@ -1,6 +1,6 @@
 # Own node screens — current state
 
-2026-12-15: design accepted (ON001–ON005; ON007 proposed). on2 and on3 built: pp-cpp-comms v0.32.0 keeps the relays
+2026-12-15: design accepted (ON001–ON005, ON007). on2 and on3 built: pp-cpp-comms v0.32.0 keeps the relays
 that carried a message (`ThreadMessage::relays`), the chat store keeps them (`messages.relays`, thread.db 5), and a
 message's time line says "Via your node", "Via {name}'s node" or "Via a node" (`src/feature/presenters/ViaNode.{h,cpp}`).
 Next: on1.

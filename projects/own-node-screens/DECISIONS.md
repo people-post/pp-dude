@@ -61,7 +61,7 @@ list belong on My relays whatever the invite does.
 
 ## ON007 — The add field takes a claim code by its kind
 
-**Status:** Proposed (2026-12-15)
+**Status:** Accepted (Hongwei, 2026-12-15)
 
 The claim itself is [home-node HN005](https://github.com/people-post/pp-node/blob/main/projects/home-node/DECISIONS.md#hn005--the-owners-app-claims-the-node-and-is-its-operator). For the app: the same add field that takes a link (ON003) takes the node's claim
 code, recognised by its kind, and the owner's add is then the claim. Built after the claim's contract is in pp-specs;
