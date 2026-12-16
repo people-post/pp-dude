@@ -1,7 +1,8 @@
 // A voice message being sent, drawn as the finished voice bubble with the upload disc over its play button
 // (DEV/PLAN-voice-hold-to-record.md follow-up): the same bubble size in every state, the picture's disc events by row id.
 #include "view/chat/ChatDataModel.h"
-#include "gui/chat/PendingUploadRows.h"
+#include "view/chat/PendingUploadDom.h"
+#include "present/chat/PendingUploadRows.h"
 #include "present/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
@@ -275,7 +276,7 @@ TEST_F(PendingVoiceLayoutTest, ProgressIsWrittenIntoTheMountedVoiceBubbleWithout
   Show({Row("pending-upload-1", PendingVoiceRml(VoiceUpload(PendingUploadState::Uploading, 0), TranscriptFacts{}, 0))});
   ui::Element* percent = document->GetElementById(PendingPercentElementId("pending-upload-1"));
   ASSERT_NE(percent, nullptr);
-  ASSERT_TRUE(PendingUploadRows::DrawProgress(document, "pending-upload-1", 45));
+  ASSERT_TRUE(DrawPendingProgress(document, "pending-upload-1", 45));
   EXPECT_EQ(std::string(percent->GetInnerRML().c_str()), "45%");
 }
 

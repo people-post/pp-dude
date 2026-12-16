@@ -19,7 +19,7 @@ namespace pp::dude::view {
 /**
  * The download rings of the not-ready attachment cards (TranscriptMarkup: `<div class="chat-download-ring" dl-key="…">`).
  * A progress report redraws the ring and the percent of the rings of its key in place (the upload ring's way,
- * PendingUploadRows::DrawProgress): no store read, no rows built, no data model dirtied.
+ * DrawPendingProgress): no store read, no rows built, no data model dirtied.
  *
  * The row's markup (`content_rml`) is not changed by a direct drawing. So a key drawn here is drawn again with its true
  * value after the next full sync: a row rebuilt to the very string it had before (the task went back to waiting) would

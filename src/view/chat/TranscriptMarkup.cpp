@@ -774,6 +774,18 @@ std::string PendingThumbElementId(const std::string& row_id) {
   return row_id + "-thumb";
 }
 
+bool DropPendingThumbImage(std::string& rml, const std::string& row_id) {
+  // PictureClipRml writes no <img> without a thumbnail: the clip alone is the placeholder.
+  const size_t id_at = rml.find("id=\"" + PendingThumbElementId(row_id) + "\"");
+  const size_t start = id_at == std::string::npos ? id_at : rml.rfind("<img ", id_at);
+  const size_t end = start == std::string::npos ? start : rml.find("/>", id_at);
+  if (end == std::string::npos) {
+    return false;
+  }
+  rml.erase(start, end + 2 - start);
+  return true;
+}
+
 std::string PendingPercentText(const int percent) {
   return std::to_string(std::clamp(percent, 0, 100)) + "%";
 }

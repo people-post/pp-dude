@@ -14,12 +14,9 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace ui {
-class Element;
-} // namespace ui
-
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The transcript's side of the attachments being sent (DEV/PLAN-picture-upload-bubble.md,
@@ -87,13 +84,6 @@ public:
    * (PendingProgressDue), none otherwise.
    */
   std::optional<std::string> Progress(int percent);
-  /**
-   * Writes `percent` into item `id`'s bubble mounted under `root`: the ring's decorator (when the ring is in use) and
-   * the line under the disc. False when it is not mounted; the row's next drawing shows the stored percent then.
-   */
-  static bool DrawProgress(ui::Element* root, const std::string& id, int percent);
-  /** Takes item `id`'s thumbnail out of its bubble mounted under `root` (the app locked: its file is gone). */
-  static void DropThumbnail(ui::Element* root, const std::string& id);
 
 private:
   bool AfterChange(const std::string& id, const std::optional<PendingUpload>& before, std::vector<std::string> files);
@@ -107,4 +97,4 @@ private:
   std::map<std::string, int64_t> added_ms_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

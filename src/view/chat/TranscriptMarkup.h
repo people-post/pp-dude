@@ -148,6 +148,11 @@ std::string PendingPercentText(int percent);
 std::string PendingRingElementId(const std::string& row_id);
 std::string PendingPercentElementId(const std::string& row_id);
 std::string PendingThumbElementId(const std::string& row_id);
+/**
+ * Takes the picture out of upload item `row_id`'s bubble markup (its thumbnail file is gone): the clip shows the grey
+ * placeholder, as a bubble drawn without a thumbnail does. False when `rml` has no such picture.
+ */
+bool DropPendingThumbImage(std::string& rml, const std::string& row_id);
 
 /** An attachment being sent, as its bubble shows it. */
 struct PendingUploadCard {

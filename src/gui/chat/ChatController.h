@@ -22,7 +22,7 @@
 #include "present/chat/CameraCaptureFlow.h"
 #include "view/chat/DownloadRings.h"
 #include "present/chat/OutgoingAttachmentPrep.h"
-#include "gui/chat/PendingUploadRows.h"
+#include "present/chat/PendingUploadRows.h"
 #include "gui/chat/PictureSendController.h"
 #include "present/AttachIntake.h"
 #include "present/AttachmentPicks.h"

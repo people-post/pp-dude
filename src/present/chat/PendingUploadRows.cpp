@@ -1,15 +1,14 @@
-#include "gui/chat/PendingUploadRows.h"
+#include "present/chat/PendingUploadRows.h"
 
 #include "common/Utilities.h"
 #include "present/chat/TranscriptRml.h"
 
-#include <ui/dom/Element.h>
-
 #include <algorithm>
 #include <filesystem>
 #include <system_error>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -82,13 +81,9 @@ bool PendingUploadRows::AfterChange(const std::string& id, const std::optional<P
                        now->pixels.width != before->pixels.width || now->pixels.height != before->pixels.height ||
                        now->title != before->title || now->size_text != before->size_text;
   if (before && !before->thumb_path.empty() && now->thumb_path.empty() && row != rows_.end()) {
-    // The picture out of the kept row (PictureClipRml writes no <img> without a thumbnail): the grey placeholder.
+    // The picture out of the kept row: the grey placeholder.
     std::string rml = row->content_rml.c_str();
-    const size_t id_at = rml.find("id=\"" + PendingThumbElementId(id) + "\"");
-    const size_t start = id_at == std::string::npos ? id_at : rml.rfind("<img ", id_at);
-    const size_t end = start == std::string::npos ? start : rml.find("/>", id_at);
-    if (end != std::string::npos) {
-      rml.erase(start, end + 2 - start);
+    if (DropPendingThumbImage(rml, id)) {
       row->content_rml = rml.c_str();
     } else {
       rows_.erase(row); // not found: never put back a stale picture; the next drawing makes the row again
@@ -229,25 +224,4 @@ std::optional<std::string> PendingUploadRows::Progress(const int percent) {
   return std::nullopt;
 }
 
-bool PendingUploadRows::DrawProgress(ui::Element* root, const std::string& id, const int percent) {
-  ui::Element* text = root ? root->GetElementById(PendingPercentElementId(id)) : nullptr;
-  if (!text) {
-    return false;
-  }
-  if (ui::Element* ring = root->GetElementById(PendingRingElementId(id));
-      ring && kPendingProgressRing && !ring->IsClassSet("chat-pending-ring--spin")) {
-    ring->SetProperty("decorator", PendingRingDecorator(percent));
-  }
-  text->SetInnerRML(PendingPercentText(percent));
-  return true;
-}
-
-void PendingUploadRows::DropThumbnail(ui::Element* root, const std::string& id) {
-  if (ui::Element* thumb = root ? root->GetElementById(PendingThumbElementId(id)) : nullptr) {
-    if (ui::Element* parent = thumb->GetParentNode()) {
-      (void)parent->RemoveChild(thumb);
-    }
-  }
-}
-
-} // namespace pbr
+} // namespace pp::dude::present

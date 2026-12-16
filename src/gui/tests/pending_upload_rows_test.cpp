@@ -9,7 +9,7 @@
 #include "view/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "view/chat/MessageTimeLabel.h"
-#include "gui/chat/PendingUploadRows.h"
+#include "present/chat/PendingUploadRows.h"
 #include "present/chat/TranscriptRml.h"
 
 #include <gtest/gtest.h>
@@ -542,7 +542,7 @@ TEST(PendingPictureSourcePinTest, TheLockDeletesTheThumbnailOnTheExistingLockChe
   const size_t lock = body.find("pending_uploads_.Apply(item.row_id, OnAppLocked)");
   ASSERT_NE(lock, std::string::npos);
   EXPECT_NE(body.rfind("messaging_ready_ && !MessagingReady()", lock), std::string::npos);
-  EXPECT_NE(body.find("DropThumbnail(", lock), std::string::npos);
+  EXPECT_NE(body.find("DropPendingThumbnail(", lock), std::string::npos);
   EXPECT_NE(body.find("pending_uploads_.RefreshTail(chat_.messages)", lock), std::string::npos);
 }
 

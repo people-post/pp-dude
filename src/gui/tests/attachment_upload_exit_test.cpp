@@ -4,7 +4,7 @@
 // send works on its own bubble row, every entry asks AttachmentBusy(), and a send without a picture queue goes as it
 // went before. The rows' side of "each send has its own row" is checked on PendingUploadRows itself.
 #include "present/PictureSendQueue.h"
-#include "gui/chat/PendingUploadRows.h"
+#include "present/chat/PendingUploadRows.h"
 
 #include <gtest/gtest.h>
 

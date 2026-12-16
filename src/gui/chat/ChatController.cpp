@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include "present/AiPictureSend.h"
+#include "view/chat/PendingUploadDom.h"
 #include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 #include "present/AttachmentRetryNote.h"
@@ -3689,8 +3690,7 @@ std::function<bool(uint64_t done, uint64_t total)> ChatController::MakeSendProgr
       // The picture bubble: only its ring and its percent line change (every 5%), the row is not drawn again.
       if (const std::optional<std::string> id = pending_uploads_.Progress(percent);
           id && pending_uploads_.Queue().Find(*id)->ShowsIn(ActiveThreadId()) && context_ && context_->GetDocument(0)) {
-        (void)PendingUploadRows::DrawProgress(context_->GetDocument(0), *id,
-                                              pending_uploads_.Queue().Find(*id)->percent);
+        (void)DrawPendingProgress(context_->GetDocument(0), *id, pending_uploads_.Queue().Find(*id)->percent);
       }
     });
     return true;
@@ -8542,7 +8542,7 @@ void ChatController::Update() {
       }
       pending_uploads_.Apply(item.row_id, OnAppLocked);
       if (context_ && context_->GetDocument(0)) {
-        PendingUploadRows::DropThumbnail(context_->GetDocument(0), item.row_id); // not drawn again under the lock
+        DropPendingThumbnail(context_->GetDocument(0), item.row_id); // not drawn again under the lock
       }
     }
     if (pending_uploads_.RefreshTail(chat_.messages)) {
