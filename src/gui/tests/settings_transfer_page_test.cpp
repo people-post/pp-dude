@@ -2,7 +2,7 @@
 // buttons, the digits check, the reply's QR code and the steps. The reply shows only after the person confirmed the
 // digits (the seed is sealed then), and goes when the page is left.
 #include "present/settings/SettingsHost.h"
-#include "gui/SettingsSecurityActions.h"
+#include "present/settings/SettingsSecurityActions.h"
 #include "view/UserFeedback.h"
 
 #include "common/runtime/AppRuntime.h"

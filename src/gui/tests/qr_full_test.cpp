@@ -175,7 +175,8 @@ TEST(QrFullTest, TheViewCatalogAndTheShellsEdgeSwipeKnowIt) {
   ASSERT_NE(hook, std::string::npos);
   EXPECT_NE(app.substr(hook, 600).find("qr_full_->CloseAndNotify()"), std::string::npos)
       << "a call coming up closes the full-screen code";
-  const std::string settings = ReadFile(std::string(PP_SOURCE_DIR) + "/src/gui/SettingsSecurityActions.cpp");
+  const std::string settings =
+      ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/settings/SettingsSecurityActions.cpp");
   const size_t clear = settings.find("void SettingsSecurityActions::ClearLinkReply()");
   ASSERT_NE(clear, std::string::npos);
   EXPECT_NE(settings.substr(clear, 300).find("close_qr_full"), std::string::npos) << "closed with its page";

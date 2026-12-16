@@ -3,7 +3,7 @@
 // with an own PIN on a platform that keeps the window. And the transfer code asks for that PIN first (plan ⑧), on the PIN
 // gate like Change PIN (DEV/PLAN-pin-gate-redesign.md B2).
 #include "present/settings/SecuritySettingsSection.h"
-#include "gui/SettingsSecurityActions.h"
+#include "present/settings/SettingsSecurityActions.h"
 #include "view/UserFeedback.h"
 
 #include "common/runtime/AppRuntime.h"

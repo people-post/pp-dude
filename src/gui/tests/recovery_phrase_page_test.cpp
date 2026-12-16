@@ -2,7 +2,7 @@
 // document) and revealed by one tap. The real settings.rml page block and the real security actions over a real data
 // model on the real stylesheets; the PIN gate is stubbed to say yes at once.
 #include "present/settings/SettingsHost.h"
-#include "gui/SettingsSecurityActions.h"
+#include "present/settings/SettingsSecurityActions.h"
 #include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 

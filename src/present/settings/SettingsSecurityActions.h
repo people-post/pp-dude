@@ -14,13 +14,13 @@
 #include <functional>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 namespace ui {
 class DataModelConstructor;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Me → Security and Storage's destructive actions: change the PIN, link a new device, clear old undelivered messages, forget tool permissions, reset the profile
@@ -154,4 +154,4 @@ private:
   uint64_t link_request_ = 0;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

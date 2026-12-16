@@ -13,7 +13,7 @@
 #include "present/settings/SettingsProfileActions.h"
 #include "present/settings/SettingsMyRelays.h"
 #include "present/settings/SettingsOwnDevices.h"
-#include "gui/SettingsSecurityActions.h"
+#include "present/settings/SettingsSecurityActions.h"
 #include "gui/StorageManagerController.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "platform/PlatformNotificationSettings.h"

@@ -1,4 +1,4 @@
-#include "gui/SettingsSecurityActions.h"
+#include "present/settings/SettingsSecurityActions.h"
 #include "view/ViewSystem.h"
 #include "present/AccountGate.h"
 
@@ -18,7 +18,7 @@
 #include "platform/ui/RmlUi_Backend.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/Logger.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 #include "view/Clipboard.h"
 #include "view/UserFeedback.h"
 #include "view/QrSvg.h"
@@ -30,7 +30,7 @@
 #include <optional>
 #include <utility>
 
-namespace pbr {
+namespace pp::dude::present {
 
 SettingsSecurityActions::SettingsSecurityActions(SettingsHost& host, const SettingsCommands& commands,
                                                  const ShellFeedbackPorts& feedback, const UnlockEnsurePorts& unlock,
@@ -681,4 +681,4 @@ void SettingsSecurityActions::PerformResetChats() {
   host_.RequestSyncLayout("settings_chats_reset");
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -3,7 +3,7 @@
 // button's reset) and a device with no list see the dialog as before.
 #include "present/settings/SettingsCommands.h"
 #include "present/settings/SettingsHost.h"
-#include "gui/SettingsSecurityActions.h"
+#include "present/settings/SettingsSecurityActions.h"
 
 #include "common/runtime/AppRuntime.h"
 #include "config/SessionStore.h"
