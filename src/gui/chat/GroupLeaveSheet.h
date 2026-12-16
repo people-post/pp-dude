@@ -2,8 +2,7 @@
 
 #include "present/ChatPresenter.h"
 #include "view/ShellTypes.h"
-
-#include <ui/base/Types.h>
+#include "view/chat/GroupLeaveModel.h"
 
 #include <chrono>
 #include <functional>
@@ -16,20 +15,8 @@ class Context;
 
 namespace pbr {
 
-/** One person the owner may hand the group to, as the RML binds it. */
-struct GroupLeaveRow {
-  ui::String identity;
-  ui::String name;
-  ui::String letter;
-  int tone = 0;
-};
-
-/** What the sheet binds ("group_leave" data model). */
-struct GroupLeaveView {
-  /** Nobody can take over now: the sheet says so and offers only Dissolve. */
-  bool empty = false;
-  std::vector<GroupLeaveRow> rows;
-};
+using GroupLeaveRow = ::pp::dude::view::GroupLeaveRow;
+using GroupLeaveView = ::pp::dude::view::GroupLeaveView;
 
 /** What the sheet needs from the chat screen (ChatController). UI thread. */
 class GroupLeaveSheetHost {
@@ -65,7 +52,7 @@ class GroupLeaveSheet {
 public:
   explicit GroupLeaveSheet(GroupLeaveSheetHost& host) : host_(host) {}
 
-  bool Register(ui::Context* context);
+  bool Register(ui::Context* context) { return model_.Register(context); }
 
   /** Opens for the owner leaving `thread_id` (false: the owner is not leaving that chat). */
   bool Open(const std::string& thread_id);
@@ -78,19 +65,20 @@ public:
   void Pick(const std::string& identity);
   void Dissolve();
 
-  const GroupLeaveView& View() const { return view_; }
+  const GroupLeaveView& View() const { return model_.state(); }
 
 private:
   void Refresh();
   void Apply(const OwnerLeaveSheet& sheet);
-  void DirtyAll();
 
   GroupLeaveSheetHost& host_;
-  ui::Context* context_ = nullptr;
   int layer_id_ = -1;
   std::string thread_id_;
   OwnerLeaveSheet sheet_;
-  GroupLeaveView view_;
+  ::pp::dude::view::GroupLeaveModel model_{{
+      .pick = [this](const std::string& identity) { Pick(identity); },
+      .dissolve = [this] { Dissolve(); },
+  }};
   std::chrono::steady_clock::time_point last_read_{};
 };
 

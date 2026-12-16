@@ -1,11 +1,6 @@
 #include "gui/chat/GroupLeaveSheet.h"
 
-#include "view/shell/DataModelHost.h"
 #include "core/people/AvatarGlyph.h"
-#include "view/DataEvent.h"
-
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Context.h>
 
 #include <algorithm>
 
@@ -13,34 +8,9 @@ namespace pbr {
 
 namespace {
 
-constexpr const char* kModel = "group_leave";
 constexpr auto kRereadEvery = std::chrono::seconds(1);
 
 } // namespace
-
-bool GroupLeaveSheet::Register(ui::Context* context) {
-  context_ = context;
-  return DataModelHost::Instance().Register(context, kModel, [this](ui::DataModelConstructor& ctor) {
-    if (auto row = ctor.RegisterStruct<GroupLeaveRow>()) {
-      row.RegisterMember("identity", &GroupLeaveRow::identity);
-      row.RegisterMember("name", &GroupLeaveRow::name);
-      row.RegisterMember("letter", &GroupLeaveRow::letter);
-      row.RegisterMember("tone", &GroupLeaveRow::tone);
-    }
-    ctor.RegisterArray<std::vector<GroupLeaveRow>>();
-    ctor.Bind("empty", &view_.empty);
-    ctor.Bind("rows", &view_.rows);
-    ctor.BindEventCallback("group_leave_pick",
-                           DataEvent<std::string>([this](const std::string& identity) { Pick(identity); }));
-    ctor.BindEventCallback("group_leave_dissolve", DataEvent([this] { Dissolve(); }));
-  });
-}
-
-void GroupLeaveSheet::DirtyAll() {
-  if (context_) {
-    DataModelHost::Instance().DirtyAll(kModel);
-  }
-}
 
 bool GroupLeaveSheet::Open(const std::string& thread_id) {
   const OwnerLeaveSheet sheet = host_.GroupLeaveRead(thread_id);
@@ -98,8 +68,8 @@ void GroupLeaveSheet::Apply(const OwnerLeaveSheet& sheet) {
     return;
   }
   sheet_ = sheet;
-  view_.empty = sheet.candidates.empty();
-  view_.rows.clear();
+  model_.state().empty = sheet.candidates.empty();
+  model_.state().rows.clear();
   for (const OwnerLeaveCandidate& candidate : sheet.candidates) {
     GroupLeaveRow row;
     row.identity = candidate.identity.c_str();
@@ -107,9 +77,9 @@ void GroupLeaveSheet::Apply(const OwnerLeaveSheet& sheet) {
     const AvatarGlyph glyph = MakeAvatarGlyph(candidate.name, candidate.stable_id);
     row.letter = glyph.letter.c_str();
     row.tone = glyph.tone;
-    view_.rows.push_back(std::move(row));
+    model_.state().rows.push_back(std::move(row));
   }
-  DirtyAll();
+  model_.DirtyAll();
 }
 
 void GroupLeaveSheet::Pick(const std::string& identity) {
