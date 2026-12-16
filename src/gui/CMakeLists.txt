@@ -13,7 +13,6 @@ pp_browser_add_feature_library(pp_gui
     chat/PictureSendController.cpp
     chat/ChatThreadChrome.cpp
     chat/ChatTranscriptScroller.cpp
-    chat/VoiceComposer.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp
     shell/MascotPackCache.cpp

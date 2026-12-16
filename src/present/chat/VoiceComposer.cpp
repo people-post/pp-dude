@@ -1,4 +1,4 @@
-#include "gui/chat/VoiceComposer.h"
+#include "present/chat/VoiceComposer.h"
 #include "view/ViewSystem.h"
 
 #include "platform/Haptics.h"
@@ -8,8 +8,9 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 /** The last seconds of a recording show a count down. */
@@ -675,4 +676,4 @@ void VoiceComposer::OnFinished(const int generation, VoiceRecording recording) {
   Refresh();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

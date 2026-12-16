@@ -34,7 +34,7 @@
 #include "view/chat/PreviewRedrawBatcher.h"
 #include "view/chat/RegistrationRecovery.h"
 #include "present/chat/SendFailureFix.h"
-#include "gui/chat/VoiceComposer.h"
+#include "present/chat/VoiceComposer.h"
 #include "view/chat/VoicePressFollow.h"
 #include "present/chat/VoicePlayback.h"
 #include "gui/chat/ChatMentionPicker.h"

@@ -15,8 +15,9 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Reserved name (not a chat) whose `blobs_view/voice-rec/` holds the recording before it is sent. */
 inline constexpr const char* kVoiceViewThread = "voice";
@@ -184,4 +185,4 @@ private:
   bool shut_down_ = false;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

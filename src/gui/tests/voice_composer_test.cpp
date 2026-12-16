@@ -1,4 +1,4 @@
-#include "gui/chat/VoiceComposer.h"
+#include "present/chat/VoiceComposer.h"
 #include "present/VoiceSendQueue.h"
 #include "messaging/voice/VoiceSupport.h"
 #include "i18n/LocalizationService.h"
@@ -13,7 +13,7 @@
 
 // The microphone button's logic with a scripted microphone and fake ports: no device, no UI, no OS prompt.
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Lets a test deliver a progress tick by hand, as a recorder's late post would. */
 struct VoiceComposerTestAccess {
@@ -21,6 +21,10 @@ struct VoiceComposerTestAccess {
     composer.OnProgress(generation, elapsed_ms, level);
   }
 };
+
+} // namespace pp::dude::present
+
+namespace pbr {
 namespace {
 
 using namespace voice_test;
