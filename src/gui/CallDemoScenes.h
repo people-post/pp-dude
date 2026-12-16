@@ -48,7 +48,7 @@ struct DemoCallFrame {
 DemoCallFrame DemoCallSceneAt(std::string_view scene, int64_t elapsed_ms, int64_t now_ms);
 
 /** What the engine and the call stack would report for the frame's in-call screen (CallMediaFrame's input). */
-CallMediaFacts DemoCallMediaFacts(const DemoCallFrame& frame, int64_t now_ms);
+CallMediaFrameFacts DemoCallMediaFacts(const DemoCallFrame& frame, int64_t now_ms);
 /** The frame's made-up media health (its path, quality and bars). */
 LiveHealthView DemoCallHealth(const DemoCallFrame& frame);
 

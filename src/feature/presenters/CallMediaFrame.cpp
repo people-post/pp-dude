@@ -73,7 +73,7 @@ bool MediaBroken(const LiveHealthView& health) {
  * connect, a lost or stalled line, live media's timer); a group's live line gives way to its head count; a broken
  * line says so when no hint line does; the desktop's path word goes after it; on hold, the line says why.
  */
-CallStatusLine DecideStatusLine(const CallScreen& screen, const CallMediaFacts& facts, const CallMediaDecision& d,
+CallStatusLine DecideStatusLine(const CallScreen& screen, const CallMediaFrameFacts& facts, const CallMediaDecision& d,
                                 const LiveHealthView& health, const std::string& hint_key, int64_t& timer_since_ms) {
   CallStatusLine line = ScreenStatusLine(screen);
   timer_since_ms = screen.connected_at_ms;
@@ -142,7 +142,7 @@ CallStatusLine DecideStatusLine(const CallScreen& screen, const CallMediaFacts& 
   return line;
 }
 
-CallStagePlaceholder DecidePlaceholder(const CallMediaFacts& facts, const CallMediaDecision& d) {
+CallStagePlaceholder DecidePlaceholder(const CallMediaFrameFacts& facts, const CallMediaDecision& d) {
   if (d.remote_video) {
     return CallStagePlaceholder::None;
   }
@@ -255,7 +255,7 @@ void CallMediaFrame::Reset() {
   *this = CallMediaFrame{};
 }
 
-bool CallMediaFrame::StartingVideo(const CallMediaFacts& facts) {
+bool CallMediaFrame::StartingVideo(const CallMediaFrameFacts& facts) {
   // Kenneth 2026-09-29: after Accept the phone showed the audio layout for 2–4 s while both cameras opened, so the
   // tap looked like it had not registered. A video call shows the video stage from Accept (callee) or connect (caller
   // — not while still ringing out), with "Starting video…" until the peer's first frame (not "Camera off": its roster
@@ -269,7 +269,7 @@ bool CallMediaFrame::StartingVideo(const CallMediaFacts& facts) {
   return !facts.media_chrome_live || facts.now_ms - video_start_since_ms_ < kVideoStartMs;
 }
 
-CallMediaDecision CallMediaFrame::Decide(const CallScreen& screen, const CallMediaFacts& facts) {
+CallMediaDecision CallMediaFrame::Decide(const CallScreen& screen, const CallMediaFrameFacts& facts) {
   if (facts.call_id != call_id_) {
     call_id_ = facts.call_id;
     video_start_since_ms_ = 0;
@@ -340,7 +340,7 @@ CallMediaDecision CallMediaFrame::Decide(const CallScreen& screen, const CallMed
   return d;
 }
 
-LiveLinkHealth CallMediaFrame::SampleLink(const CallMediaFacts& facts) {
+LiveLinkHealth CallMediaFrame::SampleLink(const CallMediaFrameFacts& facts) {
   if (link_sampled_ms_ != 0 && facts.now_ms - link_sampled_ms_ < kLinkSampleMs) {
     return link_health_;
   }
@@ -354,7 +354,7 @@ LiveLinkHealth CallMediaFrame::SampleLink(const CallMediaFacts& facts) {
   return link_health_;
 }
 
-const CallMediaScreen& CallMediaFrame::Step(const CallScreen& screen, const CallMediaFacts& facts) {
+const CallMediaScreen& CallMediaFrame::Step(const CallScreen& screen, const CallMediaFrameFacts& facts) {
   const CallMediaDecision d = Decide(screen, facts);
   LiveHealthInput in;
   in.engine = facts.engine;
@@ -370,13 +370,13 @@ const CallMediaScreen& CallMediaFrame::Step(const CallScreen& screen, const Call
   return Finish(screen, facts, d, health);
 }
 
-const CallMediaScreen& CallMediaFrame::Step(const CallScreen& screen, const CallMediaFacts& facts,
+const CallMediaScreen& CallMediaFrame::Step(const CallScreen& screen, const CallMediaFrameFacts& facts,
                                             const LiveHealthView& health) {
   const CallMediaDecision d = Decide(screen, facts);
   return Finish(screen, facts, d, health);
 }
 
-const CallMediaScreen& CallMediaFrame::Finish(const CallScreen& screen, const CallMediaFacts& facts,
+const CallMediaScreen& CallMediaFrame::Finish(const CallScreen& screen, const CallMediaFrameFacts& facts,
                                               const CallMediaDecision& d, const LiveHealthView& health) {
   view_.call_id = facts.call_id;
   view_.now_ms = facts.now_ms;

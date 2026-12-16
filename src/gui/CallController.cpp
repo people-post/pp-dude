@@ -2459,7 +2459,7 @@ bool CallController::RenderDemoScene(const int64_t now_ms) {
 void CallController::RenderDemoInCall(const DemoCallFrame& f, const int64_t now_ms) {
   ClearRing();
   // The scene's made-up media through the presenter's own decisions (status line, hold, reconnect, story).
-  CallMediaFacts facts = DemoCallMediaFacts(f, now_ms);
+  CallMediaFrameFacts facts = DemoCallMediaFacts(f, now_ms);
   facts.wall_ms = util::NowUnixMs(); // the story's time of day
   const CallMediaScreen& frame = demo_media_.Step(f.screen, facts, DemoCallHealth(f));
   FillInCallFromScreen(f.screen, now_ms);

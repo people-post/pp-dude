@@ -33,8 +33,8 @@ CallScreen InCallScreen(const Status status = Status::Connected, const bool vide
 }
 
 /** A live 1:1 voice call's facts at `now_ms`. */
-CallMediaFacts LiveFacts(const int64_t now_ms) {
-  CallMediaFacts f;
+CallMediaFrameFacts LiveFacts(const int64_t now_ms) {
+  CallMediaFrameFacts f;
   f.call_id = "call-1";
   f.now_ms = now_ms;
   f.video_allowed = false;
@@ -64,7 +64,7 @@ LiveHealthView Health(const char* path = "direct", const LivePathQuality quality
 // by itself once captured audio is back.
 TEST(CallMediaFrameTest, ALostMicIsShownUntilCapturedAudioIsBack) {
   CallMediaFrame frame;
-  CallMediaFacts facts = LiveFacts(160'000);
+  CallMediaFrameFacts facts = LiveFacts(160'000);
   facts.engine.capture_lost = true;
   const CallMediaScreen& lost = frame.Step(InCallScreen(), facts, Health());
   EXPECT_EQ(lost.hint_key, "call.quality.hint.mic_lost");
@@ -93,7 +93,7 @@ TEST(CallMediaFrameTest, ALiveCallShowsItsTimerWithThePathWord) {
 // 20 s — the call itself is dropped only after its 30 s window, by the stack — and "Restored" when the line is back.
 TEST(CallMediaFrameTest, ALostPathReconnectsWithTheTimerRunningThenRestores) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   frame.Step(InCallScreen(), f, Health());
   f.now_ms = 161'000;
   f.media_status = CallMediaStatus::Reconnecting;
@@ -122,7 +122,7 @@ TEST(CallMediaFrameTest, ALostPathReconnectsWithTheTimerRunningThenRestores) {
 
 TEST(CallMediaFrameTest, MediaThatStoppedWhileTheCallRunsIsAReconnect) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.media_chrome_live = false; // was live (live_since), the engine still runs
   const CallMediaScreen& v = frame.Step(InCallScreen(), f, Health());
   EXPECT_TRUE(v.media.media_dropped);
@@ -136,7 +136,7 @@ TEST(CallMediaFrameTest, MediaThatStoppedWhileTheCallRunsIsAReconnect) {
 // path still reconnects.
 TEST(CallMediaFrameTest, OnHoldHereTheLineSaysSoAndSilenceIsNoReconnect) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.local_on_hold = true;
   f.media_chrome_live = false; // silence: the media reads dropped
   CallMediaScreen v = frame.Step(InCallScreen(), f, Health("direct", LivePathQuality::NoAudio));
@@ -154,7 +154,7 @@ TEST(CallMediaFrameTest, OnHoldHereTheLineSaysSoAndSilenceIsNoReconnect) {
 
 TEST(CallMediaFrameTest, OnHoldThereTheLineNamesThemAndTheStageSaysNothingMore) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.peer_on_hold = true;
   const CallMediaScreen& v =
       frame.Step(InCallScreen(), f, Health("direct", LivePathQuality::Good, LiveAudioAsymmetry::SendingOnly));
@@ -170,7 +170,7 @@ TEST(CallMediaFrameTest, OnHoldThereTheLineNamesThemAndTheStageSaysNothingMore) 
 // page, as a group's tile does; the call's own status and line stay as they are, and it goes once they are heard again.
 TEST(CallMediaFrameTest, AQuietOneToOnePeerReadsReconnectingUntilHeardAgain) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).media.peer_reconnecting) << "heard: no marker";
 
   f.peer_quiet = true;
@@ -188,7 +188,7 @@ TEST(CallMediaFrameTest, AQuietOneToOnePeerReadsReconnectingUntilHeardAgain) {
 }
 
 TEST(CallMediaFrameTest, OnlyALiveOneToOneCallMarksItsQuietPeer) {
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.peer_quiet = true;
 
   CallMediaFrame lost;
@@ -219,7 +219,7 @@ TEST(CallMediaFrameTest, OnlyALiveOneToOneCallMarksItsQuietPeer) {
 // screen's status.
 TEST(CallMediaFrameTest, ADroppedCallsPageSaysCallDropped) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.media_chrome_live = false;
   f.media_active = false;
   CallScreen screen = InCallScreen(Status::Disconnected);
@@ -232,7 +232,7 @@ TEST(CallMediaFrameTest, CouldntConnectExplainsItselfFromTheScreensHint) {
   CallMediaFrame frame;
   CallScreen screen = InCallScreen(Status::CouldntConnect);
   screen.hint = CallScreen::Hint::DirectConnect;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.media_chrome_live = false;
   f.media_active = false;
   const CallMediaScreen& v = frame.Step(screen, f, Health());
@@ -269,7 +269,7 @@ TEST(CallMediaFrameTest, ALiveGroupCallsLineCountsItsPeople) {
   CallScreen screen = InCallScreen();
   screen.group = true;
   screen.members = {{.identity = "a"}, {.identity = "b"}, {.identity = "me", .is_local = true}};
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.have_peer_row = false;
   CallMediaScreen v = frame.Step(screen, f, Health("media_relay"));
   EXPECT_EQ(v.line.kind, LineKind::Participants);
@@ -289,7 +289,7 @@ TEST(CallMediaFrameTest, AGroupWaitingAloneCountsDown) {
   CallScreen screen = InCallScreen(Status::WaitingForOthers);
   screen.group = true;
   screen.alone_until_ms = 200'000;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.media_chrome_live = false;
   f.media_active = false;
   const CallMediaScreen& v = frame.Step(screen, f, Health());
@@ -305,7 +305,7 @@ TEST(CallMediaFrameTest, AGroupLeftAloneKeepsTheCountdownWhileItsMediaIsStillLiv
   screen.group = true;
   screen.alone_until_ms = 200'000;
   screen.members = {{.identity = "me", .is_local = true}};
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.have_peer_row = false;
   const CallMediaScreen v = frame.Step(screen, f, Health("media_relay"));
   EXPECT_EQ(v.line.kind, LineKind::Countdown);
@@ -318,7 +318,7 @@ TEST(CallMediaFrameTest, AGroupLeftAloneKeepsTheCountdownWhileItsMediaIsStillLiv
 // kVideoStartMs after connect, and never while it still rings out.
 TEST(CallMediaFrameTest, AVideoCallSaysStartingVideoUntilTheFirstFrameAtMostTenSeconds) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.video_allowed = true;
   f.video_intent = true;
   f.ringing_out = true;
@@ -351,7 +351,7 @@ TEST(CallMediaFrameTest, AVideoCallSaysStartingVideoUntilTheFirstFrameAtMostTenS
 // drops the last picture and the stage says "Camera off" (or "Camera paused", V060).
 TEST(CallMediaFrameTest, LiveFramesBeatARosterThatSaysTheCameraIsOff) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.has_remote_video = true;
   f.peer_frames_live = true;
   CallMediaScreen v = frame.Step(InCallScreen(), f, Health());
@@ -374,7 +374,7 @@ TEST(CallMediaFrameTest, LiveFramesBeatARosterThatSaysTheCameraIsOff) {
 
 // Kenneth 2026-10-23: a voice call's reconnect must not open an empty "camera off" stage; a video call's keeps it.
 TEST(CallMediaFrameTest, AReconnectKeepsTheStageOnlyWhenVideoWasInTheCall) {
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.media_status = CallMediaStatus::Reconnecting;
   f.peer_camera_on = false;
   CallMediaFrame voice;
@@ -390,7 +390,7 @@ TEST(CallMediaFrameTest, AReconnectKeepsTheStageOnlyWhenVideoWasInTheCall) {
 // V035 / M4: only an explicit "no video" narrows the call, once — and a sending camera keeps its off button.
 TEST(CallMediaFrameTest, ACallNarrowedToVoiceTurnsTheCameraOffOnce) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.camera_on = true;
   f.video_allowed.reset(); // not known: hands off
   CallMediaScreen v = frame.Step(InCallScreen(), f, Health());
@@ -417,7 +417,7 @@ TEST(CallMediaFrameTest, ACallNarrowedToVoiceTurnsTheCameraOffOnce) {
 // key stays for that call; the network still decides whether video goes out (CallMediaAdaptation, untouched).
 TEST(CallMediaFrameTest, OnceOfferedTheCameraKeyStaysWhileThePathFlaps) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.video_allowed = true;
   f.camera_on = true;
   for (int tick = 0; tick < 6; ++tick) {
@@ -439,7 +439,7 @@ TEST(CallMediaFrameTest, OnceOfferedTheCameraKeyStaysWhileThePathFlaps) {
 // cannot carry video; a new call starts again.
 TEST(CallMediaFrameTest, ACallWhosePathNeverAllowedVideoOffersNoCameraKeyAndANewCallStartsAgain) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.video_allowed = true;
   f.path_allows_video = true;
   EXPECT_TRUE(frame.Step(InCallScreen(), f, Health()).media.show_camera);
@@ -454,7 +454,7 @@ TEST(CallMediaFrameTest, ACallWhosePathNeverAllowedVideoOffersNoCameraKeyAndANew
 // stays on. The page says so instead of looking like the camera went off; it goes once frames flow again.
 TEST(CallMediaFrameTest, OurVideoHeldBackByTheNetworkIsSaidUntilItFlowsAgain) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.video_allowed = true;
   f.camera_on = true;
   f.engine.tx_video_held = 10;
@@ -495,7 +495,7 @@ TEST(CallMediaFrameTest, AnsweringStepsOnlyTheStoryFromYouAnswered) {
 
 TEST(CallMediaFrameTest, ResetStartsOver) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.media_status = CallMediaStatus::Reconnecting;
   frame.Step(InCallScreen(Status::Reconnecting), f, Health());
   frame.Reset();
@@ -505,7 +505,7 @@ TEST(CallMediaFrameTest, ResetStartsOver) {
 
 TEST(CallMediaFrameTest, TheFactsHealthSamplesTheLinkAndReconnectsWithTheDecision) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.media_status = CallMediaStatus::Reconnecting;
   const CallMediaScreen& v = frame.Step(InCallScreen(Status::Reconnecting), f);
   EXPECT_EQ(v.health.quality, LivePathQuality::Reconnecting) << "the health hears the call reconnects";
@@ -515,7 +515,7 @@ TEST(CallMediaFrameTest, TheFactsHealthSamplesTheLinkAndReconnectsWithTheDecisio
 TEST(CallMediaFrameTest, ANewCallStartsTheBufferPressureTimerOver) {
   CallMediaFrame frame;
   auto step = [&frame](const char* id, const int64_t now) {
-    CallMediaFacts f = LiveFacts(now);
+    CallMediaFrameFacts f = LiveFacts(now);
     f.call_id = id;
     f.engine.rx_audio_frames = 100;
     f.engine.tx_audio_frames = 100;
@@ -540,7 +540,7 @@ struct Pill {
   std::string key;
   bool alarm;
 };
-std::vector<Pill> PillsOver(CallMediaFrame& frame, const CallScreen& screen, CallMediaFacts facts,
+std::vector<Pill> PillsOver(CallMediaFrame& frame, const CallScreen& screen, CallMediaFrameFacts facts,
                             const int64_t from_ms, const int64_t to_ms,
                             const std::function<LiveHealthView(int64_t)>& health_at, const int64_t step_ms = 100) {
   std::vector<Pill> pills;
@@ -568,8 +568,8 @@ CallScreen ConnectingScreen() {
   return s;
 }
 
-CallMediaFacts ConnectingFacts(const int64_t now_ms) {
-  CallMediaFacts f = LiveFacts(now_ms);
+CallMediaFrameFacts ConnectingFacts(const int64_t now_ms) {
+  CallMediaFrameFacts f = LiveFacts(now_ms);
   f.media_chrome_live = false;
   f.media_status = CallMediaStatus::Connecting;
   f.live_since_ms = 0;
@@ -675,7 +675,7 @@ TEST(CallHintPromptTest, AVideoCallsOneWayPillSaysVideo) {
 
 TEST(CallHintPromptTest, ALostMicAfterConnectRaisesAnAlarmPillAtOnceThenEveryThirtyUntilItIsBack) {
   CallMediaFrame frame;
-  CallMediaFacts facts = LiveFacts(0);
+  CallMediaFrameFacts facts = LiveFacts(0);
   facts.engine.capture_lost = true;
   auto pills = PillsOver(frame, InCallScreen(), facts, 300'000, 365'000, [](int64_t) { return Health(); });
   ASSERT_EQ(pills.size(), 3u) << "at once, then at 30 and 60 s";
@@ -697,7 +697,7 @@ LiveHealthView NotSending() {
 
 TEST(CallHintPromptTest, NotSendingForFourSecondsSaysRestart) {
   CallMediaFrame frame;
-  const CallMediaFacts facts = LiveFacts(0);
+  const CallMediaFrameFacts facts = LiveFacts(0);
   const auto pills = PillsOver(frame, InCallScreen(), facts, 300'000, 335'000, [](int64_t) { return NotSending(); });
   ASSERT_EQ(pills.size(), 2u) << "at four seconds, then again at 34";
   EXPECT_EQ(pills[0].key, "call.quality.hint.not_sending_restart");
@@ -719,7 +719,7 @@ TEST(CallHintPromptTest, NotSendingCountsFromTheStepsGoing) {
   EXPECT_TRUE(PillsOver(frame, ConnectingScreen(), ConnectingFacts(0), 200'000, 209'000, [](int64_t) {
                 return NotSending();
               }).empty());
-  CallMediaFacts facts = LiveFacts(0);
+  CallMediaFrameFacts facts = LiveFacts(0);
   facts.live_since_ms = 209'100;
   CallScreen live = InCallScreen();
   live.was_connected = false;
@@ -741,21 +741,21 @@ TEST(CallHintPromptTest, NotSendingCountsFromTheStepsGoing) {
 
 // The failed page and a reconnecting call say what they say themselves: no pill over them.
 TEST(CallHintPromptTest, NoPillOnACallThatCouldNotConnectOrIsReconnecting) {
-  CallMediaFacts lost = LiveFacts(0);
+  CallMediaFrameFacts lost = LiveFacts(0);
   lost.engine.capture_lost = true;
   {
     CallMediaFrame frame;
     CallScreen failed = InCallScreen(Status::CouldntConnect);
     failed.was_connected = false;
     failed.media_connected = false;
-    CallMediaFacts f = lost;
+    CallMediaFrameFacts f = lost;
     f.media_chrome_live = false;
     f.live_since_ms = 0;
     EXPECT_TRUE(PillsOver(frame, failed, f, 300'000, 340'000, [](int64_t) { return NotSending(); }).empty());
   }
   {
     CallMediaFrame frame;
-    CallMediaFacts f = lost;
+    CallMediaFrameFacts f = lost;
     f.media_status = CallMediaStatus::Reconnecting;
     EXPECT_TRUE(PillsOver(frame, InCallScreen(Status::Reconnecting), f, 300'000, 340'000, [](int64_t) {
                   return OneWay();
@@ -765,14 +765,14 @@ TEST(CallHintPromptTest, NoPillOnACallThatCouldNotConnectOrIsReconnecting) {
 
 TEST(CallHintPromptTest, AMicLostWhileTheStepsWereUpIsSaidOnTheFirstFrameAfterTheirHold) {
   CallMediaFrame frame;
-  CallMediaFacts connecting = ConnectingFacts(0);
+  CallMediaFrameFacts connecting = ConnectingFacts(0);
   connecting.engine.capture_lost = true;
   EXPECT_TRUE(
       PillsOver(frame, ConnectingScreen(), connecting, 200'000, 205'000, [](int64_t) { return Health(); }).empty())
       << "not while the steps are up";
   CallScreen live = InCallScreen();
   live.was_connected = false; // it just connected
-  CallMediaFacts facts = LiveFacts(0);
+  CallMediaFrameFacts facts = LiveFacts(0);
   facts.live_since_ms = 205'100;
   facts.engine.capture_lost = true;
   int64_t steps_gone_at = 0;
@@ -810,7 +810,7 @@ TEST(CallHintPromptTest, AOneToOneCallsHintIsPilledHereNotByTheOldAudioFaultToas
 // lasts; the status line carries it in place of the timer meanwhile.
 TEST(CallHintPromptTest, AStuckPlayoutSaysHangUpAndCallAgainEveryThirtySecondsUntilItClears) {
   CallMediaFrame frame;
-  CallMediaFacts facts = LiveFacts(0);
+  CallMediaFrameFacts facts = LiveFacts(0);
   facts.playout_stuck = true;
   auto pills = PillsOver(frame, InCallScreen(), facts, 300'000, 365'000, [](int64_t) { return Health(); });
   ASSERT_EQ(pills.size(), 3u) << "at once, then at 30 and 60 s";
@@ -877,7 +877,7 @@ TEST(CallHintPromptTest, AGroupCallSaysLeaveAndJoinAgainOnAStuckPlayoutAtMostEve
 
 TEST(CallMediaFrameTest, AStuckPlayoutReplacesTheTimerAndTheTimerComesBack) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   EXPECT_EQ(frame.Step(InCallScreen(), f, Health()).line.kind, LineKind::Timer);
   f.playout_stuck = true;
   const CallStatusLine line = frame.Step(InCallScreen(), f, Health()).line;
@@ -891,14 +891,14 @@ TEST(CallMediaFrameTest, AStuckPlayoutInAGroupReplacesTheHeadCountLine) {
   CallMediaFrame frame;
   CallScreen group = InCallScreen();
   group.group = true;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.playout_stuck = true;
   EXPECT_EQ(frame.Step(group, f, Health()).line.key, "call.status.cant_hear_group");
 }
 
 TEST(CallMediaFrameTest, HoldsAndFailuresKeepTheirLineOverAStuckPlayout) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.playout_stuck = true;
   f.peer_on_hold = true;
   EXPECT_EQ(frame.Step(InCallScreen(), f, Health()).line.kind, LineKind::PeerOnHold);
@@ -912,7 +912,7 @@ TEST(CallMediaFrameTest, HoldsAndFailuresKeepTheirLineOverAStuckPlayout) {
 
 TEST(CallMediaFrameTest, AHoldThatDoesNotEndSaysWhatHelpsAndTheHoldLineComesBack) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.local_on_hold = true;
   EXPECT_EQ(frame.Step(InCallScreen(), f, Health()).line.key, "call.status.on_hold_local");
   f.hold_stuck = true;
@@ -927,7 +927,7 @@ TEST(CallMediaFrameTest, AHoldThatDoesNotEndInAGroupSaysLeaveAndJoinAgain) {
   CallMediaFrame frame;
   CallScreen group = InCallScreen();
   group.group = true;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.local_on_hold = true;
   f.hold_stuck = true;
   EXPECT_EQ(frame.Step(group, f, Health()).line.key, "call.status.hold_stuck_group");
@@ -935,7 +935,7 @@ TEST(CallMediaFrameTest, AHoldThatDoesNotEndInAGroupSaysLeaveAndJoinAgain) {
 
 TEST(CallMediaFrameTest, TheStuckHoldSentenceIsOnlyForAHoldHereAndNeverOverAFailure) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.hold_stuck = true; // not held here: no sentence
   EXPECT_NE(frame.Step(InCallScreen(), f, Health()).line.key, "call.status.hold_stuck_peer");
   f.peer_on_hold = true;
@@ -950,7 +950,7 @@ TEST(CallMediaFrameTest, OnlyTheTwoBrokenAudioLinesCarryTheWarningTriangle) {
   CallMediaFrame frame;
   CallScreen group = InCallScreen();
   group.group = true;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).line.warning) << "the timer";
   EXPECT_FALSE(frame.Step(group, f, Health()).line.warning) << "the head count";
   f.playout_stuck = true;
@@ -978,7 +978,7 @@ constexpr const char* kMicKey = "call.quality.hint.mic_not_open";
 
 TEST(CallMediaFrameTest, ANotOpenMicrophoneReplacesTheTimerAndTheTimerComesBackAtOnce) {
   CallMediaFrame frame;
-  const CallMediaFacts f = LiveFacts(160'000);
+  const CallMediaFrameFacts f = LiveFacts(160'000);
   EXPECT_EQ(frame.Step(InCallScreen(), f, Health()).line.kind, LineKind::Timer);
   const CallStatusLine line = frame.Step(InCallScreen(), f, Health("direct", LivePathQuality::NoMic)).line;
   EXPECT_EQ(line.kind, LineKind::Words);
@@ -997,7 +997,7 @@ TEST(CallMediaFrameTest, ANotOpenMicrophoneInAGroupReplacesTheHeadCountLine) {
 
 TEST(CallMediaFrameTest, HoldsAndFailuresKeepTheirLineOverANotOpenMicrophone) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.peer_on_hold = true;
   EXPECT_EQ(frame.Step(InCallScreen(), f, Health("direct", LivePathQuality::NoMic)).line.kind, LineKind::PeerOnHold);
   f.peer_on_hold = false;
@@ -1013,7 +1013,7 @@ TEST(CallMediaFrameTest, HoldsAndFailuresKeepTheirLineOverANotOpenMicrophone) {
 TEST(CallMediaFrameTest, NoMicIsNotAMediaBrokenLineAndNamesNoNetworkLabel) {
   // MediaBroken (the quality label replacing the line) must not fire for NoMic: its label is empty, the line is ours.
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(160'000);
+  CallMediaFrameFacts f = LiveFacts(160'000);
   f.engine.capture_lost = false;
   const CallMediaScreen& v = frame.Step(InCallScreen(), f, Health("direct", LivePathQuality::NoMic));
   EXPECT_STREQ(CallPathQualityLabelKey(v.health.quality), "");
@@ -1060,7 +1060,7 @@ TEST(CallHintPromptTest, ANotOpenMicrophonePillIsNotSaidOverStepsHoldsOrFailures
 
 TEST(CallMediaFrameTest, TheMicrophonePillIsRaisedOnceAndWithdrawnTheMomentTheMicrophoneOpens) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(300'000);
+  CallMediaFrameFacts f = LiveFacts(300'000);
   const LiveHealthView bad = Health("direct", LivePathQuality::NoMic);
   const CallMediaScreen& raised = frame.Step(InCallScreen(), f, bad);
   EXPECT_EQ(raised.pill_key, kMicKey);
@@ -1087,7 +1087,7 @@ TEST(CallMediaFrameTest, TheMicrophonePillIsRaisedOnceAndWithdrawnTheMomentTheMi
 
 TEST(CallMediaFrameTest, ANeverRaisedMicrophonePillIsNeverWithdrawnAndANewCallForgetsIt) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(300'000);
+  CallMediaFrameFacts f = LiveFacts(300'000);
   EXPECT_TRUE(frame.Step(InCallScreen(), f, Health()).pill_withdraw_key.empty());
   frame.Step(InCallScreen(), f, Health("direct", LivePathQuality::NoMic));
   f.call_id = "call-2";
@@ -1103,7 +1103,7 @@ LiveHealthView MicClosed(LiveHealthView h) {
 // An existing audio-fault line wins over "microphone isn't on"; the pill still says it (the pill follows the fact).
 TEST(CallMediaFrameTest, ARealNoAudioKeepsItsLineWhileTheMicrophonePillStillShows) {
   CallMediaFrame frame;
-  const CallMediaFacts f = LiveFacts(300'000);
+  const CallMediaFrameFacts f = LiveFacts(300'000);
   const CallMediaScreen& v = frame.Step(InCallScreen(), f, MicClosed(Health("direct", LivePathQuality::NoAudio)));
   EXPECT_EQ(v.line.key, "call.quality.no_audio");
   EXPECT_EQ(v.pill_key, kMicKey);
@@ -1111,7 +1111,7 @@ TEST(CallMediaFrameTest, ARealNoAudioKeepsItsLineWhileTheMicrophonePillStillShow
 
 TEST(CallMediaFrameTest, OneWayAudioKeepsItsLineWhileTheMicrophonePillStillShows) {
   CallMediaFrame frame;
-  const CallMediaFacts f = LiveFacts(300'000);
+  const CallMediaFrameFacts f = LiveFacts(300'000);
   const CallMediaScreen& v = frame.Step(
       InCallScreen(), f, MicClosed(Health("direct", LivePathQuality::Poor, LiveAudioAsymmetry::ReceivingOnly)));
   EXPECT_NE(v.line.key, "call.quality.no_mic");
@@ -1120,7 +1120,7 @@ TEST(CallMediaFrameTest, OneWayAudioKeepsItsLineWhileTheMicrophonePillStillShows
 
 TEST(CallMediaFrameTest, TheMicrophoneStatusLineAndPillShowWhateverTheNetworkGradeIs) {
   CallMediaFrame frame;
-  const CallMediaFacts f = LiveFacts(300'000);
+  const CallMediaFrameFacts f = LiveFacts(300'000);
   LiveHealthView h = MicClosed(Health("direct", LivePathQuality::Fair));
   const CallMediaScreen& v = frame.Step(InCallScreen(), f, h);
   EXPECT_EQ(v.line.key, "call.quality.no_mic");
@@ -1129,7 +1129,7 @@ TEST(CallMediaFrameTest, TheMicrophoneStatusLineAndPillShowWhateverTheNetworkGra
 
 TEST(CallMediaFrameTest, TheMicrophonePillIsWithdrawnWhenTheMicrophoneOpensDuringAHold) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(300'000);
+  CallMediaFrameFacts f = LiveFacts(300'000);
   EXPECT_EQ(frame.Step(InCallScreen(), f, Health("direct", LivePathQuality::NoMic)).pill_key, kMicKey);
   f.now_ms += 1000;
   f.local_on_hold = true;
@@ -1139,7 +1139,7 @@ TEST(CallMediaFrameTest, TheMicrophonePillIsWithdrawnWhenTheMicrophoneOpensDurin
 
 TEST(CallMediaFrameTest, TheMicrophonePillIsWithdrawnWhenTheFactClearsEvenIfTheGradeIsSomethingElse) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(300'000);
+  CallMediaFrameFacts f = LiveFacts(300'000);
   EXPECT_EQ(frame.Step(InCallScreen(), f, MicClosed(Health("direct", LivePathQuality::NoAudio))).pill_key, kMicKey);
   f.now_ms += 1000;
   EXPECT_EQ(frame.Step(InCallScreen(), f, Health("direct", LivePathQuality::NoAudio)).pill_withdraw_key, kMicKey);
@@ -1148,7 +1148,7 @@ TEST(CallMediaFrameTest, TheMicrophonePillIsWithdrawnWhenTheFactClearsEvenIfTheG
 // Another pill took the slot: ours is no longer on screen, so there is nothing to withdraw; the 30 s memory stays.
 TEST(CallMediaFrameTest, ARecoveryWhileAnotherPillShowsWithdrawsNothingAndTheMemoryStays) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(300'000);
+  CallMediaFrameFacts f = LiveFacts(300'000);
   const LiveHealthView bad = Health("direct", LivePathQuality::NoMic);
   EXPECT_EQ(frame.Step(InCallScreen(), f, bad).pill_key, kMicKey);
   f.now_ms += 1000;
@@ -1163,7 +1163,7 @@ TEST(CallMediaFrameTest, ARecoveryWhileAnotherPillShowsWithdrawsNothingAndTheMem
 
 TEST(CallMediaFrameTest, TheEnginesMissingMicrophoneTimeGradesTheCallWhenTheHealthIsEvaluatedHere) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(300'000);
+  CallMediaFrameFacts f = LiveFacts(300'000);
   f.engine.active = true;
   f.engine.engine_running = true;
   f.engine.rx_audio_frames = 100;
@@ -1184,7 +1184,7 @@ TEST(CallMediaFrameTest, TheEnginesMissingMicrophoneTimeGradesTheCallWhenTheHeal
 // Desktop (the platform says the hint does not apply): the engine's fact does not change the page at all.
 TEST(CallMediaFrameTest, WhereTheHintDoesNotApplyTheMissingMicrophoneChangesNothingOnThePage) {
   CallMediaFrame frame;
-  CallMediaFacts f = LiveFacts(300'000);
+  CallMediaFrameFacts f = LiveFacts(300'000);
   f.mic_not_open_hint = false;
   f.engine.active = true;
   f.engine.engine_running = true;

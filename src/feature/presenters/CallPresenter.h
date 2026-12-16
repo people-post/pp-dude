@@ -409,7 +409,7 @@ public:
    * writes the `call.hold_stuck` metric once when a spell that was shown ends (the hold ends, or the call). Public so a
    * test can drive it with real Callbacks.
    */
-  void TrackHoldStuck(CallMediaFacts& facts, const CallScreen& s);
+  void TrackHoldStuck(CallMediaFrameFacts& facts, const CallScreen& s);
 
 private:
   /**
@@ -465,16 +465,16 @@ private:
   /** The media frame of the screen `next` (in a call: its facts read, then acted on; answering: the story only). */
   void StepMedia(CallUiBackend& backend, const CallScreen& next, int64_t now);
   /** One tick's media facts for the call on `s`, after the engine's video upkeep. */
-  CallMediaFacts ReadMediaFacts(CallUiBackend& backend, const CallScreen& s, int64_t now);
+  CallMediaFrameFacts ReadMediaFacts(CallUiBackend& backend, const CallScreen& s, int64_t now);
   /** Writes the `call.hold_stuck` metric for a spell that ended (nothing for any other result). */
   void EmitHoldStuckEnd(const CallHoldStuck::Result& result, bool group);
   /** Feeds CallPlayoutStuck from the facts (counts only while connected, not on hold, not reconnecting); sets
    *  `facts.playout_stuck`, and writes the `call.playout_stuck` metric once when it turns true. */
-  void TrackPlayoutStuck(CallMediaFacts& facts, const CallScreen& s);
+  void TrackPlayoutStuck(CallMediaFrameFacts& facts, const CallScreen& s);
   /** What the frame asks of the call: the camera's failure told, a narrowed call's camera off, a dropped picture. */
   void ActOnMedia(CallUiBackend& backend, const CallMediaScreen& frame);
   /** The peer's camera (roster / frames) and the story's new moments, each change logged once. */
-  void LogMedia(const CallMediaFacts& facts, const CallMediaScreen& frame);
+  void LogMedia(const CallMediaFrameFacts& facts, const CallMediaScreen& frame);
   bool MessagingInitialized() const;
 
   CallFunctionalPorts ports_;

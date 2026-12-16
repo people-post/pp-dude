@@ -18,7 +18,7 @@ namespace pbr {
  * One tick's facts about the media of the call on screen, read once from the call stack and the engine (CallPresenter
  * reads them after the engine's video upkeep; the UI demo makes them up). Everything CallMediaFrame decides from.
  */
-struct CallMediaFacts {
+struct CallMediaFrameFacts {
   std::string call_id;
   /** util::MonotonicNowMs, as every time below (the engine's, the call's live-since, the route change). */
   int64_t now_ms = 0;
@@ -273,9 +273,9 @@ public:
   static constexpr int64_t kVideoHeldWindowMs = 1'500;
 
   /** An in-call tick: the facts' health (the link sampled) and the decisions. */
-  const CallMediaScreen& Step(const CallScreen& screen, const CallMediaFacts& facts);
+  const CallMediaScreen& Step(const CallScreen& screen, const CallMediaFrameFacts& facts);
   /** The same with the media health given (the UI demo's made-up one; tests). */
-  const CallMediaScreen& Step(const CallScreen& screen, const CallMediaFacts& facts, const LiveHealthView& health);
+  const CallMediaScreen& Step(const CallScreen& screen, const CallMediaFrameFacts& facts, const LiveHealthView& health);
   /** Answering (no media yet): only the story and the capsule step (`now_ms` monotonic, `wall_ms` its time of day). */
   const CallMediaScreen& StepAnswering(const CallScreen& screen, int64_t now_ms, int64_t wall_ms);
   /** No call: everything starts over. */
@@ -285,12 +285,12 @@ public:
 
 private:
   /** The decisions from the facts (a new call starts its windows over). */
-  CallMediaDecision Decide(const CallScreen& screen, const CallMediaFacts& facts);
+  CallMediaDecision Decide(const CallScreen& screen, const CallMediaFrameFacts& facts);
   /** The hint, the status line, the story and the capsule from the decisions and the health. */
-  const CallMediaScreen& Finish(const CallScreen& screen, const CallMediaFacts& facts, const CallMediaDecision& d,
+  const CallMediaScreen& Finish(const CallScreen& screen, const CallMediaFrameFacts& facts, const CallMediaDecision& d,
                                 const LiveHealthView& health);
-  bool StartingVideo(const CallMediaFacts& facts);
-  LiveLinkHealth SampleLink(const CallMediaFacts& facts);
+  bool StartingVideo(const CallMediaFrameFacts& facts);
+  LiveLinkHealth SampleLink(const CallMediaFrameFacts& facts);
   void StepStory(const CallStoryInput& in, bool reconnecting);
 
   CallMediaScreen view_;

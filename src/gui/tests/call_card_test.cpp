@@ -2904,7 +2904,7 @@ protected:
 
   CallChromeSnapshot snapshot_;
   CallScreen screen_;
-  CallMediaFacts facts_;
+  CallMediaFrameFacts facts_;
   CallMediaFrame frame_;
   CallChromeSyncGate gate_;
 };

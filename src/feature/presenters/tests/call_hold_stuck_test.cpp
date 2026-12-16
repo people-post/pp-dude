@@ -252,10 +252,10 @@ struct PresenterFeed {
     screen.status = CallScreen::Status::Connected;
   }
   bool Run(const int64_t seconds, const bool reconnecting = false) {
-    CallMediaFacts facts;
+    CallMediaFrameFacts facts;
     for (int64_t t = 0; t < seconds * 2; ++t) {
       now += 500;
-      facts = CallMediaFacts{};
+      facts = CallMediaFrameFacts{};
       facts.call_id = "call-a";
       facts.now_ms = now;
       facts.local_on_hold = held; // what ReadMediaFacts writes from on_hold_here
@@ -287,9 +287,9 @@ TEST(CallHoldStuckPresenterTest, TheAppInTheBackgroundNeverShowsAndAnUnboundFore
   presenter.BindCallbacks(std::move(callbacks));
   CallScreen screen;
   screen.kind = CallScreen::Kind::InCall;
-  CallMediaFacts facts;
+  CallMediaFrameFacts facts;
   for (int i = 1; i <= 40; ++i) {
-    facts = CallMediaFacts{};
+    facts = CallMediaFrameFacts{};
     facts.call_id = "call-b";
     facts.now_ms = 1'000 + i * 500;
     facts.local_on_hold = true;
@@ -310,9 +310,9 @@ TEST(CallHoldStuckPresenterTest, AnotherCallStartsFromZero) {
   PresenterFeed f;
   f.held = true;
   f.Run(8);
-  CallMediaFacts facts;
+  CallMediaFrameFacts facts;
   for (int i = 1; i <= 16; ++i) { // 8 s on another call: 16 s in all would be stuck, 8 s is not
-    facts = CallMediaFacts{};
+    facts = CallMediaFrameFacts{};
     facts.call_id = "call-b";
     facts.now_ms = f.now + i * 500;
     facts.local_on_hold = true;

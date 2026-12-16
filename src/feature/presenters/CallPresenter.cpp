@@ -954,7 +954,7 @@ void CallPresenter::StepMedia(CallUiBackend& backend, const CallScreen& next, co
           backend.SetLocalVideoEnabled(false);
         }
       }
-      CallMediaFacts facts = ReadMediaFacts(backend, next, now);
+      CallMediaFrameFacts facts = ReadMediaFacts(backend, next, now);
       TrackPlayoutStuck(facts, next);
       TrackHoldStuck(facts, next);
       const CallMediaScreen& frame = media_frame_.Step(next, facts);
@@ -994,10 +994,10 @@ void CallPresenter::StepMedia(CallUiBackend& backend, const CallScreen& next, co
   }
 }
 
-CallMediaFacts CallPresenter::ReadMediaFacts(CallUiBackend& backend, const CallScreen& s, const int64_t now) {
+CallMediaFrameFacts CallPresenter::ReadMediaFacts(CallUiBackend& backend, const CallScreen& s, const int64_t now) {
   IMediaView& media = backend.Media();
   media.RefreshRemoteVideoHealth(); // the engine's video upkeep, before the reads below
-  CallMediaFacts f;
+  CallMediaFrameFacts f;
   f.call_id = s.call_id;
   f.now_ms = now;
   f.wall_ms = util::NowUnixMs(); // only the story's time of day
@@ -1042,7 +1042,7 @@ CallMediaFacts CallPresenter::ReadMediaFacts(CallUiBackend& backend, const CallS
   return f;
 }
 
-void CallPresenter::TrackPlayoutStuck(CallMediaFacts& facts, const CallScreen& s) {
+void CallPresenter::TrackPlayoutStuck(CallMediaFrameFacts& facts, const CallScreen& s) {
   if (facts.call_id != playout_call_id_) {
     playout_call_id_ = facts.call_id;
     playout_stuck_.Reset();
@@ -1072,7 +1072,7 @@ void CallPresenter::TrackPlayoutStuck(CallMediaFacts& facts, const CallScreen& s
   }
 }
 
-void CallPresenter::TrackHoldStuck(CallMediaFacts& facts, const CallScreen& s) {
+void CallPresenter::TrackHoldStuck(CallMediaFrameFacts& facts, const CallScreen& s) {
   if (facts.call_id != hold_call_id_) {
     EmitHoldStuckEnd(hold_stuck_.Finish(), hold_group_);
     hold_call_id_ = facts.call_id;
@@ -1127,7 +1127,7 @@ void CallPresenter::ActOnMedia(CallUiBackend& backend, const CallMediaScreen& fr
   }
 }
 
-void CallPresenter::LogMedia(const CallMediaFacts& facts, const CallMediaScreen& frame) {
+void CallPresenter::LogMedia(const CallMediaFrameFacts& facts, const CallMediaScreen& frame) {
   const char* roster = !facts.have_peer_row ? "none" : facts.peer_camera_on ? "on" : "off";
   const char* frames = facts.peer_frames_live ? "live" : "idle";
   if (std::string key = std::string(roster) + "/" + frames; key != peer_video_log_key_) {

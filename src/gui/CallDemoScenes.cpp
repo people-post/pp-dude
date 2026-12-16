@@ -233,9 +233,9 @@ DemoCallFrame DemoCallSceneAt(const std::string_view scene, const int64_t t, con
   return {};
 }
 
-CallMediaFacts DemoCallMediaFacts(const DemoCallFrame& frame, const int64_t now_ms) {
+CallMediaFrameFacts DemoCallMediaFacts(const DemoCallFrame& frame, const int64_t now_ms) {
   const CallScreen& s = frame.screen;
-  CallMediaFacts facts;
+  CallMediaFrameFacts facts;
   facts.call_id = s.call_id;
   facts.now_ms = now_ms;
   facts.video_allowed = s.video;
