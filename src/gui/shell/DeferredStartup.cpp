@@ -5,7 +5,7 @@
 #include "common/Logger.h"
 #include "core/base/StartupTiming.h"
 #include "core/crypto/ProfileUnlockGate.h"
-#include "gui/ClientCompatController.h"
+#include "present/ClientCompatController.h"
 #include "view/shell/ShellNavigationPorts.h"
 
 #include <ui/Core.h>

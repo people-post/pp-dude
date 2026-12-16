@@ -1,4 +1,4 @@
-#include "gui/ClientCompatController.h"
+#include "present/ClientCompatController.h"
 #include "view/ViewSystem.h"
 
 #include "core/base/ProductIdentity.h"
@@ -13,9 +13,9 @@
 
 #include <chrono>
 #include <optional>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 ClientCompatController::ClientCompatController() {
   redirectLogger("ClientCompat");
@@ -234,4 +234,4 @@ void ClientCompatController::ShowUpdateRequired(const ClientCompatDocument& doc)
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

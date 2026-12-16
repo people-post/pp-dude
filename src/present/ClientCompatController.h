@@ -12,9 +12,9 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Fetches relay client-compat and surfaces update-required / update-available UX (docs/contracts/SERVICE_ENDPOINTS.md
@@ -110,4 +110,4 @@ private:
   SupportDiscoveryPorts support_discovery_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

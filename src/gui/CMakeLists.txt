@@ -44,7 +44,6 @@ pp_browser_add_feature_library(pp_gui
     chat/GroupLeaveSheet.cpp
     chat/GroupJoinPrompt.cpp
     chat/GroupLinkSheet.cpp
-    ClientCompatController.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp
     contacts/ContactsController.cpp

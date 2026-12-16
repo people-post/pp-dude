@@ -2,7 +2,7 @@
 // cache, again when the app comes to the foreground (forced, at most once per 15 minutes since the last fetch) and
 // every 6 hours while it runs; the full screen below the document's floor, and the update card held up when the org's
 // relay answers 426 `client_upgrade_required` — whatever the document's floor says.
-#include "gui/ClientCompatController.h"
+#include "present/ClientCompatController.h"
 
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 constexpr int64_t kFetchedAt = 1'700'000'000;
@@ -346,4 +346,4 @@ TEST_F(ClientCompatControllerTest, TheCardGoesWhenUpToDateAndTheDialogCaseKeepsI
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

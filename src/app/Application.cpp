@@ -139,7 +139,7 @@
 #include "view/shell/ShellChromeApplyPorts.h"
 #include "gui/CallController.h"
 #include "view/BadgeAggregator.h"
-#include "gui/ClientCompatController.h"
+#include "present/ClientCompatController.h"
 #include "gui/MascotPackController.h"
 #include "gui/MascotPackHttpSource.h"
 #include "core/product/BackendTable.h"
