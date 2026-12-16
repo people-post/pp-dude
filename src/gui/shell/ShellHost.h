@@ -1,6 +1,6 @@
 #pragma once
 
-#include "platform/ScreenKeyboardGeometry.h"
+#include "view/shell/KeyboardLift.h"
 #include "platform/ui/CloseRequestPolicy.h"
 #include "view/ContextMenuHost.h"
 #include "view/NameWords.h"

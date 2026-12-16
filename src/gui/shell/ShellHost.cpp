@@ -17,7 +17,6 @@
 #include "core/crypto/LinkHandshake.h"
 #include "platform/PlatformShare.h"
 #include "platform/ScreenKeyboard.h"
-#include "platform/ScreenKeyboardGeometry.h"
 #include "platform/UikitWindowGeometry.h"
 #include "platform/SecureScreen.h"
 #include "platform/ui/PlatformNavigation.h"
