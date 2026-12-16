@@ -3,8 +3,9 @@
 #include "view/avatar/AvatarCropTouch.h"
 
 #include <SDL3/SDL.h>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Feeds the crop page's touch side from a raw SDL event (SdlAppEvents::PreProcess, before the UI library). Finger
@@ -13,4 +14,4 @@ namespace pbr {
  */
 bool FeedAvatarCropTouch(AvatarCropTouch& touch, const SDL_Event& event, const CropTouchSpace& space);
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -1,6 +1,7 @@
-#include "gui/avatar/AvatarCropSdlTouch.h"
+#include "present/avatar/AvatarCropSdlTouch.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 bool IsIndirectDevice(const SDL_TouchID touch) {
@@ -43,4 +44,4 @@ bool FeedAvatarCropTouch(AvatarCropTouch& touch, const SDL_Event& event, const C
   return touch.OnFinger(kind, static_cast<int64_t>(finger.fingerID), finger.x, finger.y, space);
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

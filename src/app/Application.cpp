@@ -124,7 +124,7 @@
 #include "app/ContactsShellBridge.h"
 #include "app/PeoplePickerShellBridge.h"
 #include "gui/contacts/ContactsController.h"
-#include "gui/avatar/AvatarCropController.h"
+#include "present/avatar/AvatarCropController.h"
 #include "view/avatar/AvatarViewController.h"
 #include "view/QrFullController.h"
 #include "view/avatar/ElementAvatarCrop.h"

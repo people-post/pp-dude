@@ -1,4 +1,4 @@
-#include "gui/avatar/AvatarCropController.h"
+#include "present/avatar/AvatarCropController.h"
 #include "present/AvatarCropOutput.h"
 #include "present/ErrorText.h"
 
@@ -9,8 +9,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 logging::Logger& CropLog() {
@@ -171,4 +172,4 @@ void AvatarCropController::Shutdown() {
   Close();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

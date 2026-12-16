@@ -18,8 +18,6 @@ pp_browser_add_feature_library(pp_gui
     PhraseCells.cpp
     EmojiPickerController.cpp
     LinkDeviceText.cpp
-    avatar/AvatarCropController.cpp
-    avatar/AvatarCropSdlTouch.cpp
     CallController.cpp
     CallEndTonePlayer.cpp
     CallDemoScenes.cpp

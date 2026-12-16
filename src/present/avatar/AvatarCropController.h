@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/avatar/AvatarCropSdlTouch.h"
+#include "present/avatar/AvatarCropSdlTouch.h"
 #include "platform/PickedFileLease.h"
 #include "platform/ProfileIconImagePrep.h"
 #include "view/FlowCoordinatorPorts.h"
@@ -9,12 +9,13 @@
 
 #include <functional>
 #include <memory>
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** "Done" hands this to the caller; the caller answers `reply.finished(ok)` (true closes the page, false unlocks it)
  *  and tells `reply.uploading(running)` while the upload itself runs (the page shows its "Uploading…" pill then). */
@@ -61,4 +62,4 @@ private:
   AvatarCropPage page_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

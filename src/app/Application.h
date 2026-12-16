@@ -30,6 +30,10 @@
 class FontEngineInterfaceHarfBuzz;
 
 namespace pp::dude::present {
+class AvatarCropController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
 class QrScanController;
 } // namespace pp::dude::present
 
@@ -76,7 +80,6 @@ class MascotPackController;
 class PinGateController;
 class SettingsController;
 class ContactsController;
-class AvatarCropController;
 class ShellHost;
 class PeoplePickerController;
 class EmojiPickerController;
