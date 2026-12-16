@@ -3,8 +3,8 @@
 
 Reads the sources of `pp_gui_view` (PP_GUI_VIEW_SOURCES in src/gui/CMakeLists.txt) and the tests in
 src/gui/tests/view/, follows their `#include` closure through src/gui/ and src/lib/ui/ (quotes and angle
-brackets), and fails when the closure reaches lib/ (other than lib/ui/), domain/, feature/, mesh/ or amp/
-(crypto and sqlite headers count too), printing the include chain.
+brackets), and fails when the closure reaches lib/ (other than lib/ui/), domain/, feature/, storage/, scan/, ai/,
+product/, mesh/ or amp/ (crypto and sqlite headers count too), printing the include chain.
 
 A view file that now needs the lower layers does not belong in pp_gui_view: move it from PP_GUI_VIEW_SOURCES
 back to pp_gui in src/gui/CMakeLists.txt, and move the view tests that need it back from src/gui/tests/view/
@@ -20,7 +20,7 @@ SRC_ROOTS = [os.path.join(ROOT, "src"), os.path.join(ROOT, "modules")]
 GUI = os.path.join(ROOT, "src", "gui") + os.sep
 UI = os.path.join(ROOT, "src", "lib", "ui") + os.sep
 INCLUDE = re.compile(r'^\s*#\s*include\s+["<]([^">]+)[">]', re.M)
-HEAVY_PREFIXES = ("lib/", "domain/", "feature/", "mesh/", "amp/")
+HEAVY_PREFIXES = ("lib/", "domain/", "feature/", "mesh/", "amp/", "storage/", "scan/", "ai/", "product/")
 
 
 def resolve(inc, frm):
