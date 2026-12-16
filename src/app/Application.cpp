@@ -1,4 +1,5 @@
 #include "app/Application.h"
+#include "gui/ErrorText.h"
 #include "platform/ui/PlatformNavigation.h"
 #include "platform/CallSystemUi.h"
 #include "platform/PendingNotificationTap.h"
@@ -1050,7 +1051,7 @@ void Application::OfferChatStoreRecovery(const ChatStoreRecoveryPrompt& prompt) 
         chat_store_recovery_up_ = false;
         // Reset chats as Me → Storage does; start-up then goes on (the hub comes back with a fresh chat store).
         if (auto reset = ResetChatData(); !reset) {
-          UserFeedback::Fail(UserFeedback::FailFrom(reset.error()));
+          UserFeedback::Fail(FailWithError(reset.error()));
           return;
         }
         UserFeedback::Ok(Tr("settings.storage.chats_reset"));
@@ -2351,7 +2352,7 @@ void Application::WireAccountGate(ConversationsFacade& facade) {
         Tr("common.continue"));
   };
   ports.reset_profile = [this]() { return ResetActiveProfile(); };
-  ports.reset_failed = [](const Error& error) { UserFeedback::Fail(UserFeedback::FailFrom(error)); };
+  ports.reset_failed = [](const Error& error) { UserFeedback::Fail(FailWithError(error)); };
   ports.retry_storage = [this]() {
     if (pin_gate_ && pin_gate_->RetryAutoComplete()) {
       return; // the silent first-run completion again

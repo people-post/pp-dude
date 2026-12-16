@@ -6,6 +6,7 @@ pp_browser_add_feature_library(pp_gui
   SOURCES
     UiPerfTestController.cpp
     UserFeedback.cpp
+    ErrorText.cpp
     QrPng.cpp
     QrBrightness.cpp
     QrDisplay.cpp

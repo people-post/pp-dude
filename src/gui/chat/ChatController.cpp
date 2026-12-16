@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include "present/AiPictureSend.h"
+#include "gui/ErrorText.h"
 #include "view/ViewSystem.h"
 #include "present/AttachmentRetryNote.h"
 #include "present/QuickReactions.h"
@@ -2733,7 +2734,7 @@ void ChatController::SaveHomeLayout(const HomeWidgetLayout& layout) {
   prefs.home_widgets_order = layout.order;
   if (auto saved = Store().SaveProfilePrefs(prefs); !saved) {
     log().warning << "Edit Home: could not save the choice: " << saved.error().message;
-    ShowToast(UserFeedback::FailFrom(saved.error()));
+    ShowToast(FailWithError(saved.error()));
     return;
   }
   // A widget put back is computed again; Calls and Today's briefs read / fetch when they need to.
@@ -4042,8 +4043,8 @@ void ChatController::StartAttachmentRetry(const std::string& item_id, const std:
           }
         }
         if (!sent && !stale_chip && !cancel->load()) {
-          UserFeedback::Fail(UserFeedback::AttachmentFailureMessage(sent.error(), facade_ && facade_->DeviceOffline(),
-                                                                    offline_stop->load()));
+          UserFeedback::Fail(
+              AttachmentFailureText(sent.error(), facade_ && facade_->DeviceOffline(), offline_stop->load()));
         } else if (sent && cancel->load()) {
           UserFeedback::Fail(ViewText("chat.attachment.already_sent")); // the cancel came after it reached the contact
         }
@@ -5024,7 +5025,7 @@ void ChatController::StartAttachmentUpload(const std::string& path, const Outgoi
           });
         }
         if (!(with_bubble && cancel->load())) {
-          UserFeedback::Fail(UserFeedback::UserMessage(prepared.error()));
+          UserFeedback::Fail(UserErrorText(prepared.error()));
         }
         if (voice_file) {
           // Not read: the recording is the only copy. Its own bubble keeps it behind Retry (it goes when the file is
@@ -5136,8 +5137,8 @@ void ChatController::StartAttachmentUpload(const std::string& path, const Outgoi
               const bool queue_retries =
                   (from_picture_queue || voice_file) && ended == AttachmentSendOutcome::RateLimited;
               if (!cancelled && !queue_retries) {
-                UserFeedback::Fail(UserFeedback::AttachmentFailureMessage(
-                    sent.error(), facade_ && facade_->DeviceOffline(), offline_stop->load()));
+                UserFeedback::Fail(
+                    AttachmentFailureText(sent.error(), facade_ && facade_->DeviceOffline(), offline_stop->load()));
               }
               RefreshPendingAttachmentChip(/*force=*/true); // a kept ciphertext shows Retry
               return;

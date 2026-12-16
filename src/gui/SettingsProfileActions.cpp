@@ -1,4 +1,5 @@
 #include "gui/SettingsProfileActions.h"
+#include "gui/ErrorText.h"
 #include "view/ViewSystem.h"
 
 #include "core/error/AppError.h"
@@ -526,7 +527,7 @@ void SettingsProfileActions::AfterIconChange(const Roe<void>& result, const std:
   if (!result) {
     // The white pill alone reports it; ReportFailure would also write the inline status line.
     logging::getLogger("SettingsProfile").warning << "Profile icon change failed: " << AppError::Log(result.error());
-    UserFeedback::FailFrom(result.error());
+    FailWithError(result.error());
     return;
   }
   UserFeedback::Ok(done_message);

@@ -6,6 +6,7 @@
 // on the real page in ask_ai_support_render_test.cpp); the privacy card shows once. An answer with no chat to go in is
 // never stored in the open chat.
 #include "gui/AccountGate.h"
+#include "gui/ErrorText.h"
 #include "gui/chat/AskAiPanel.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/SettingsController.h"
@@ -552,7 +553,7 @@ TEST(AskAiPanelSourceTest, UnavailableSupportShowsOneSettingsWordingNotTheGeneri
   const std::string check = ReadSource("src/present/settings/SupportThread.cpp");
   EXPECT_NE(check.find("Error(\"Support is not available\").WithUser(Tr(\"settings.support.unavailable\"))"),
             std::string::npos);
-  (void)UserFeedback::FailFrom(Error("Support is not available").WithUser(Tr("settings.support.unavailable")));
+  (void)FailWithError(Error("Support is not available").WithUser(Tr("settings.support.unavailable")));
   UserFeedback::BindPorts({});
   EXPECT_EQ(shown, Tr("settings.support.unavailable"));
   EXPECT_NE(shown, Tr("error.generic"));

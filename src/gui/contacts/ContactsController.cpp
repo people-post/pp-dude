@@ -2,6 +2,7 @@
 #include <fstream>
 #include <stdexcept>
 #include "gui/contacts/ContactsController.h"
+#include "gui/ErrorText.h"
 #include "view/ViewSystem.h"
 
 #include "gui/AccountGate.h"
@@ -2667,7 +2668,7 @@ void ContactsController::OnToggleStar() {
   prefs.starred_contacts = ToggleStarred(prefs.starred_contacts, contact_id);
   if (auto saved = session_store_->SaveProfilePrefs(prefs); !saved) {
     log().warning << "Contact star not saved: " << saved.error().message;
-    ShowToast(UserFeedback::FailFrom(saved.error()));
+    ShowToast(FailWithError(saved.error()));
     return;
   }
   selected_.starred = StarRank(prefs.starred_contacts, contact_id) >= 0;

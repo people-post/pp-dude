@@ -1,5 +1,6 @@
 #include <stdexcept>
 #include "gui/AccountGate.h"
+#include "gui/ErrorText.h"
 #include "view/ViewSystem.h"
 #include "gui/SettingsController.h"
 #include "gui/QrDisplay.h"
@@ -1613,7 +1614,7 @@ void SettingsController::MaybeShowSaveToast(const std::string& section_id) {
 
 void SettingsController::ReportFailure(const Error& err) {
   log().warning << "Settings failure: " << AppError::Log(err);
-  status_ = UserFeedback::FailFrom(err).c_str();
+  status_ = FailWithError(err).c_str();
   DataModelHost::Instance().Dirty("settings", "status");
 }
 

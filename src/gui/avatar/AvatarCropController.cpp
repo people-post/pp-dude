@@ -1,4 +1,5 @@
 #include "gui/avatar/AvatarCropController.h"
+#include "gui/ErrorText.h"
 
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
@@ -141,7 +142,7 @@ void AvatarCropController::OnDecoded(const unsigned generation, Roe<ProfilePhoto
   if (!preview) {
     loading_ = false;
     CropLog().warning << "Decode failed: " << AppError::Log(preview.error());
-    UserFeedback::FailFrom(preview.error());
+    FailWithError(preview.error());
     Close();
     return;
   }

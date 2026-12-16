@@ -1,4 +1,5 @@
 #include "gui/PinGateController.h"
+#include "gui/ErrorText.h"
 #include "view/ViewSystem.h"
 
 #include "core/crypto/LinkHandshake.h"
@@ -1015,7 +1016,7 @@ void PinGateController::OnForkConfirm() {
       GateLog().warning << "Clearing the old data failed" << " (category " << reset.error().category << ", code "
                         << reset.error().code << ")";
       ShowIdentityFork(IdentityForkMode::Leftover);
-      pin_state_.error = UserFeedback::UserMessage(reset.error()).c_str();
+      pin_state_.error = UserErrorText(reset.error()).c_str();
       ApplyPinGate();
       DirtyPinFields();
       return;
@@ -1318,7 +1319,7 @@ void PinGateController::OnCheckDone(const uint64_t request, Roe<void> result, st
   pin_state_.keypad_busy = false;
   if (!result) {
     pin_state_.error = (ProfileUnlockGate::IsWrongPinError(result.error()) ? ViewText("pin.error.wrong")
-                                                                           : UserFeedback::UserMessage(result.error()))
+                                                                           : UserErrorText(result.error()))
                            .c_str();
     pin_state_.pin = "";
     pin_state_.pin_confirm = "";
