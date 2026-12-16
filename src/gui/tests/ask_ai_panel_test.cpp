@@ -7,7 +7,7 @@
 // never stored in the open chat.
 #include "present/AccountGate.h"
 #include "present/ErrorText.h"
-#include "gui/chat/AskAiPanel.h"
+#include "present/chat/AskAiPanel.h"
 #include "present/chat/AgentTurnController.h"
 #include "present/settings/SettingsController.h"
 #include "view/UserFeedback.h"
@@ -936,7 +936,7 @@ TEST_F(AskAiInputRowTest, ThePanelPreparesThroughTheChatsOneAndAHalfMegabytePath
             std::string::npos);
   EXPECT_NE(Body(controller, "void AgentTurnController::PrepareAiImage(").find("PrepareAiImageDraft(path"),
             std::string::npos);
-  const std::string panel = ReadSource("src/gui/chat/AskAiPanel.cpp");
+  const std::string panel = ReadSource("src/present/chat/AskAiPanel.cpp");
   EXPECT_EQ(panel.find("1536"), std::string::npos);
 }
 
@@ -988,7 +988,7 @@ TEST(AskAiInputRowSourceTest, ThePanelHasNoMicrophone) {
   for (const char* gone : {"mic.svg", "ask_ai_mic", "mic_hint", "show_mic", "ask-ai-mic"}) {
     EXPECT_EQ(rml.find(gone), std::string::npos) << gone;
   }
-  std::string panel = ReadSource("src/gui/chat/AskAiPanel.cpp") + ReadSource("src/gui/chat/AskAiPanel.h");
+  std::string panel = ReadSource("src/present/chat/AskAiPanel.cpp") + ReadSource("src/present/chat/AskAiPanel.h");
   for (size_t at = panel.find("dynamic_cast"); at != std::string::npos; at = panel.find("dynamic_cast", at)) {
     panel.erase(at, std::string("dynamic_cast").size()); // not a microphone
   }

@@ -16,7 +16,7 @@
 #include "platform/PlatformShareFile.h"
 #include "platform/ui/DropCollector.h"
 #include "present/chat/AgentTurnController.h"
-#include "gui/chat/AskAiPanel.h"
+#include "present/chat/AskAiPanel.h"
 #include "core/runtime/BackgroundActivity.h"
 #include "view/chat/AttachmentPreparing.h"
 #include "present/chat/CameraCaptureFlow.h"

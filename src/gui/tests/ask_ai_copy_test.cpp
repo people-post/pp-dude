@@ -1,5 +1,5 @@
 // The ask-AI panel's copy: one bubble's plain text (no markup, no role labels).
-#include "gui/chat/AskAiPanel.h"
+#include "present/chat/AskAiPanel.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

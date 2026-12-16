@@ -9,7 +9,7 @@
 #include "config/SessionStore.h"
 #include "i18n/LocalizationService.h"
 #include "present/chat/AgentTurnController.h"
-#include "gui/chat/AskAiPanel.h"
+#include "present/chat/AskAiPanel.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellFeedback.h"
 

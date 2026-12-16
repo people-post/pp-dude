@@ -16,12 +16,13 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 } // namespace ui
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** How the panel picks, prepares and sends a picture; the defaults are the agent controller's (the chat's path). */
 struct AskAiImagePorts {
@@ -289,4 +290,4 @@ private:
   int scroll_frames_ = 0;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

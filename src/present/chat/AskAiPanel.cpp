@@ -1,6 +1,6 @@
 #include "present/AccountGate.h"
 #include "view/ViewSystem.h"
-#include "gui/chat/AskAiPanel.h"
+#include "present/chat/AskAiPanel.h"
 
 #include "i18n/ScriptLanguageDetector.h"
 #include "present/chat/AgentTurnController.h"
@@ -14,8 +14,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -812,4 +813,4 @@ void AskAiPanel::Tick() {
   model_.Tick(scroll_frames_);
 }
 
-} // namespace pbr
+} // namespace pp::dude::present
