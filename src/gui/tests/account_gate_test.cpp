@@ -2,7 +2,7 @@
 // (unknown / registered / unregistered); RequireAccount is the one check; every entry that needs an account opens the
 // same "New account / I already have an account" card; "New account" leads to the name page and, once registered, to
 // Me → Profile and then what waited; "I already have an account" confirms, sets the in-memory request and resets.
-#include "gui/AccountGate.h"
+#include "present/AccountGate.h"
 
 #include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
@@ -12,7 +12,7 @@
 #include "config/SessionStore.h"
 #include "config/UserPreferences.h"
 #include "i18n/LocalizationService.h"
-#include "gui/PinPromptPorts.h"
+#include "present/PinPromptPorts.h"
 #include "gui/SettingsController.h"
 #include "view/UserFeedback.h"
 #include "gui/contacts/ContactsController.h"

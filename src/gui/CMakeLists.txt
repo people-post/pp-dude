@@ -11,7 +11,6 @@ pp_browser_add_feature_library(pp_gui
     chat/DropPane.cpp
     chat/PasteTrigger.cpp
     shell/ShellCallChromeGesture.cpp
-    AccountGate.cpp
     PinGateController.cpp
     EmojiPickerController.cpp
     CallController.cpp
@@ -54,8 +53,6 @@ pp_browser_add_feature_library(pp_gui
     MascotPackHttpSource.cpp
     contacts/ContactsController.cpp
     contacts/PeoplePickerController.cpp
-    SettingsCasLibrary.cpp
-    SettingsOwnDevices.cpp
     SettingsController.cpp
     SettingsProfileActions.cpp
     SettingsSecurityActions.cpp

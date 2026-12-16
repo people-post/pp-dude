@@ -1,8 +1,9 @@
 #pragma once
 
 #include <functional>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Profile unlock ensure ports for chat / settings / contacts / people-picker.
@@ -14,4 +15,4 @@ struct UnlockEnsurePorts {
   std::function<bool()> is_unlock_in_progress;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

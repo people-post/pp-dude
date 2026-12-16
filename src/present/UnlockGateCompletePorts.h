@@ -3,14 +3,14 @@
 #include "core/base/Secret.h"
 
 #include "common/Error.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 #include <functional>
 #include <optional>
 #include <string>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What the new device's link page shows (M027): the offer as a QR code, as text, and its 4 digits. */
 struct LinkOfferDisplay {
@@ -98,4 +98,4 @@ struct UnlockGateCompletePorts {
   std::function<void()> try_biometric;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

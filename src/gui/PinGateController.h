@@ -2,10 +2,10 @@
 
 #include "view/ShellTypes.h"
 #include "view/pin/PhraseCells.h"
-#include "gui/PinGateActionPorts.h"
+#include "present/PinGateActionPorts.h"
 #include "view/shell/ShellPinGatePorts.h"
-#include "gui/PinPromptPorts.h"
-#include "gui/UnlockGateCompletePorts.h"
+#include "present/PinPromptPorts.h"
+#include "present/UnlockGateCompletePorts.h"
 
 #include <chrono>
 #include <cstdint>

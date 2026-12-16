@@ -4,8 +4,8 @@
 #include "present/ChatPresenter.h"
 #include "messaging/hub/MessagingContactsPorts.h"
 #include "product/MessagingPeoplePickerPorts.h"
-#include "gui/CallActionsPorts.h"
-#include "gui/ChatSessionPorts.h"
+#include "present/CallActionsPorts.h"
+#include "present/ChatSessionPorts.h"
 #include "gui/contacts/ContactsNotifyPorts.h"
 #include "gui/contacts/PeoplePickerChoose.h"
 #include "view/FlowCoordinatorPorts.h"
@@ -13,7 +13,7 @@
 #include "gui/contacts/PeoplePickerSurfaceNotifyPorts.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "view/shell/ShellNavigationPorts.h"
-#include "gui/UnlockEnsurePorts.h"
+#include "present/UnlockEnsurePorts.h"
 
 #include <ui/data/DataModelHandle.h>
 #include <ui/dom/Event.h>

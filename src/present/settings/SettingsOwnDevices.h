@@ -11,9 +11,9 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Me → Security → Your devices (M021 d4): the account's devices, the main one first, each with its name. Any device
@@ -83,4 +83,4 @@ private:
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

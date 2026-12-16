@@ -1,10 +1,11 @@
-#include "gui/AccountGate.h"
+#include "present/AccountGate.h"
 
 #include "common/Logger.h"
 
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -301,4 +302,4 @@ void RequireAccount(std::function<void()> action) {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

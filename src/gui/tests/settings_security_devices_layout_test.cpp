@@ -2,7 +2,7 @@
 // recovery-phrase row, and the phone's device rows that open an action sheet. Every action keeps its handler and its
 // confirm dialog.
 #include "present/settings/SecuritySettingsSection.h"
-#include "gui/SettingsOwnDevices.h"
+#include "present/settings/SettingsOwnDevices.h"
 #include "view/UserFeedback.h"
 
 #include "common/Logger.h"

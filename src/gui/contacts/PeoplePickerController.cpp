@@ -2,7 +2,7 @@
 #include "gui/contacts/PeoplePickerController.h"
 #include "view/ViewSystem.h"
 
-#include "gui/AccountGate.h"
+#include "present/AccountGate.h"
 
 #include "conversation/GroupPermissions.h"
 
@@ -24,11 +24,11 @@
 #include "common/Utilities.h"
 #include "view/ShellTypes.h"
 #include "core/people/ContactReachability.h"
-#include "gui/CallActionsPorts.h"
-#include "gui/ChatSessionPorts.h"
+#include "present/CallActionsPorts.h"
+#include "present/ChatSessionPorts.h"
 #include "view/shell/DataModelHost.h"
 #include "view/FlowCoordinatorPorts.h"
-#include "gui/UnlockEnsurePorts.h"
+#include "present/UnlockEnsurePorts.h"
 #include "view/UserFeedback.h"
 
 #include <algorithm>

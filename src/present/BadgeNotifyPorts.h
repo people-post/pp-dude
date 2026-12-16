@@ -1,8 +1,9 @@
 #pragma once
 
 #include <functional>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Nav badge notify ports for ChatController (no BadgeAggregator*).
@@ -13,4 +14,4 @@ struct BadgeNotifyPorts {
   std::function<int()> sessions_unread;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

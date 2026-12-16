@@ -1,15 +1,15 @@
-#include "gui/SettingsOwnDevices.h"
+#include "present/settings/SettingsOwnDevices.h"
 #include "view/ViewSystem.h"
-#include "gui/AccountGate.h"
+#include "present/AccountGate.h"
 
 #include "core/base/DeviceName.h"
 #include "common/runtime/AppRuntime.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 #include "view/UserFeedback.h"
 
 #include <utility>
 
-namespace pbr {
+namespace pp::dude::present {
 
 SettingsOwnDevices::SettingsOwnDevices(const SettingsCommands& commands, const ShellFeedbackPorts& feedback,
                                        std::function<void(const Error&)> report_failure)
@@ -319,4 +319,4 @@ void SettingsOwnDevices::ConfirmChange(const std::string& peer_id, const std::st
       ok_label);
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -2,8 +2,9 @@
 
 #include <functional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Emoji-picker open hooks for ChatController (no EmojiPickerController::Instance()).
@@ -18,4 +19,4 @@ struct EmojiPickerNotifyPorts {
   std::function<void()> close_if_open;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

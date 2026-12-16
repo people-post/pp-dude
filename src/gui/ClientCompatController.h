@@ -4,7 +4,7 @@
 #include "common/Module.h"
 #include "messaging/hub/MessagingCompatPorts.h"
 #include "view/shell/ShellFeedbackPorts.h"
-#include "gui/SupportDiscoveryPorts.h"
+#include "present/SupportDiscoveryPorts.h"
 #include "gui/UpdateCard.h"
 
 #include <cstdint>

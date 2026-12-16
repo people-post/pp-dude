@@ -8,6 +8,7 @@ add_subdirectory(settings)
 # Capabilities expose facades; another app brings its own presenters.
 pp_browser_add_feature_library(pp_dude_present
   SOURCES
+    AccountGate.cpp
     AccountSyncState.cpp
     AiPictureSend.cpp
     AttachIntake.cpp

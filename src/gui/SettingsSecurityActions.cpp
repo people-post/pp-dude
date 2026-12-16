@@ -1,6 +1,6 @@
 #include "gui/SettingsSecurityActions.h"
 #include "view/ViewSystem.h"
-#include "gui/AccountGate.h"
+#include "present/AccountGate.h"
 
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/LinkHandshake.h"

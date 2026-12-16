@@ -4,8 +4,9 @@
 
 #include <functional>
 #include <optional>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * ClientCompat → Application: publish app Support discovery (product help desk Account)
@@ -15,4 +16,4 @@ struct SupportDiscoveryPorts {
   std::function<void(const std::optional<ClientCompatSupport>& support)> on_support_changed;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -1,10 +1,10 @@
 #pragma once
 
 #include "present/settings/SettingsCommands.h"
-#include "gui/PinPromptPorts.h"
+#include "present/PinPromptPorts.h"
 #include "gui/SettingsHost.h"
 #include "platform/PlatformShare.h"
-#include "gui/UnlockEnsurePorts.h"
+#include "present/UnlockEnsurePorts.h"
 #include "view/shell/ShellFeedbackPorts.h"
 
 #include <ui/base/Types.h>

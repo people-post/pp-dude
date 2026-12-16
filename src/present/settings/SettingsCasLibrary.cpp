@@ -1,4 +1,4 @@
-#include "gui/SettingsCasLibrary.h"
+#include "present/settings/SettingsCasLibrary.h"
 #include "view/ViewSystem.h"
 
 #include "core/error/AppError.h"
@@ -8,8 +8,9 @@
 #include "common/Utilities.h"
 
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 SettingsCasLibrary::SettingsCasLibrary(const SettingsCommands& commands, const ShellFeedbackPorts& feedback,
                                        const UnlockEnsurePorts& unlock,
@@ -187,4 +188,4 @@ void SettingsCasLibrary::PerformFetchTip(const std::string& tip, const std::stri
   });
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

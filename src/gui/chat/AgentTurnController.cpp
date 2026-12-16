@@ -31,7 +31,7 @@
 #include "view/chat/SuggestionPayload.h"
 #include "gui/chat/ChatWidgetHost.h"
 #include "view/BadgeAggregator.h"
-#include "gui/BadgeNotifyPorts.h"
+#include "present/BadgeNotifyPorts.h"
 #include "i18n/ScriptLanguageDetector.h"
 #include "core/runtime/AppLifecycle.h"
 #include "common/runtime/AppRuntime.h"

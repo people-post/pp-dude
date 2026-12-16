@@ -3,11 +3,12 @@
 #include "view/ChatSurfaceSnapshot.h"
 
 #include <functional>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 struct ChatSurfaceNotifyPorts {
   std::function<void(const ChatSurfaceSnapshot&)> push_surface;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

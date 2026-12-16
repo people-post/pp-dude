@@ -15,9 +15,11 @@ pp_browser_add_feature_library(pp_dude_present_settings
     ProfileSettingsSection.cpp
     ReachabilityNudge.cpp
     SecuritySettingsSection.cpp
+    SettingsCasLibrary.cpp
     SettingsLicences.cpp
     SettingsMyRelays.cpp
     SettingsNodeRelays.cpp
+    SettingsOwnDevices.cpp
     UpdatePrefs.cpp
     SettingsLogic.cpp
     SettingsPages.cpp

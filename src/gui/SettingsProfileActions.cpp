@@ -11,7 +11,7 @@
 #include "common/PbrCompat.h"
 #include "core/net/RegistrationClient.h"
 #include "gui/AccountInvite.h"
-#include "gui/AccountGate.h"
+#include "present/AccountGate.h"
 #include "present/BlobQuotaRecoveryFlow.h"
 #include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"

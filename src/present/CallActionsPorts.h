@@ -5,8 +5,9 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Call action ports for chat / shell / people-picker.
@@ -81,4 +82,4 @@ struct CallActionsPorts {
   std::function<void()> show_call_details;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

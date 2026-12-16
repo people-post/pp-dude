@@ -1,5 +1,5 @@
 #include <stdexcept>
-#include "gui/AccountGate.h"
+#include "present/AccountGate.h"
 #include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 #include "gui/SettingsController.h"
@@ -33,7 +33,7 @@
 #include "view/shell/MascotPack.h"
 #include "present/settings/ProfileSettingsSection.h"
 #include "view/shell/RmlMount.h"
-#include "gui/UnlockEnsurePorts.h"
+#include "present/UnlockEnsurePorts.h"
 #include "present/settings/SecuritySettingsSection.h"
 #include "view/UiEditSession.h"
 #include "view/UserFeedback.h"

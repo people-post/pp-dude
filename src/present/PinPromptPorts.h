@@ -5,9 +5,9 @@
 
 #include <functional>
 #include <optional>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Why settings asks for the PIN (the gate's words follow; DEV/PLAN-pin-gate-redesign.md B2). */
 enum class PinVerifyPurpose { LinkDevice, ShowRecoveryPhrase, EnableBiometric, RemovePin };
@@ -35,4 +35,4 @@ struct PinPromptPorts {
   std::function<void(PinGateCheck check_old, PinGateChange change, std::optional<SecretText> current_pin)> show_change;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

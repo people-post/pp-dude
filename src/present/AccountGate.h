@@ -2,7 +2,7 @@
 
 #include "core/people/ProfileIdentityView.h"
 #include "common/Error.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 #include "view/account/AccountModel.h"
 
 #include <functional>
@@ -12,7 +12,7 @@ namespace ui {
 class Context;
 } // namespace ui
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Whether this profile has an account (DEV/DESIGN-register-later.md § 1), read from the identity view only — never
@@ -177,4 +177,4 @@ bool AccountRegistered();
 /** True only when the identity is known to be not registered (an entry that must not wait while nothing is known). */
 bool AccountKnownMissing();
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -30,6 +30,10 @@
 class FontEngineInterfaceHarfBuzz;
 
 namespace pp::dude::present {
+class AccountGate;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
 class DefaultPinMarker;
 } // namespace pp::dude::present
 
@@ -79,7 +83,6 @@ class Context;
 
 namespace pbr {
 
-class AccountGate;
 class CallController;
 class ClientCompatController;
 class MascotPackController;

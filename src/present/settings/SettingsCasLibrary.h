@@ -2,7 +2,7 @@
 
 #include "present/settings/SettingsCommands.h"
 #include "present/settings/SettingsPortsViews.h"
-#include "gui/UnlockEnsurePorts.h"
+#include "present/UnlockEnsurePorts.h"
 #include "view/settings/CasLibraryModel.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "common/Error.h"
@@ -10,9 +10,9 @@
 #include <functional>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Me → Storage → Library: the content this device keeps, by filter; sharing an item publicly (and
@@ -54,4 +54,4 @@ private:
   CasLibraryModel model_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -2,8 +2,9 @@
 
 #include <functional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Chat navigation ports for contacts / people-picker. Declared in UI (consumers);
@@ -18,4 +19,4 @@ struct ChatSessionPorts {
   std::function<void()> new_ai_chat;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present
