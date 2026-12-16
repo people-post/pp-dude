@@ -27,7 +27,6 @@ pp_browser_add_feature_library(pp_dude_present
     CallRingerOutput.cpp
     CallRingHandBack.cpp
     CallRingSteps.cpp
-    CallStepScroll.cpp
     CallStoryList.cpp
     CallStrangerRing.cpp
     CallWakePlaceholder.cpp

@@ -1,7 +1,6 @@
 #include "gui/shell/DocumentLoader.h"
 #include "view/ViewSystem.h"
 
-#include "platform/AssetIO.h"
 #include "gui/shell/RmlMount.h"
 
 #include <ui/dom/Context.h>
@@ -18,7 +17,7 @@ ui::ElementDocument* DocumentLoader::LoadFile(ui::Context* context, const std::s
     return nullptr;
   }
   std::string raw;
-  if (!AssetIO::ReadText(path, raw) || raw.empty()) {
+  if (!ReadViewAsset(path, raw) || raw.empty()) {
     return nullptr;
   }
   const std::string localized = ViewDocumentText(raw);

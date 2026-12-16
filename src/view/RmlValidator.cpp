@@ -1,11 +1,11 @@
-#include "ai/RmlValidator.h"
+#include "view/RmlValidator.h"
 
 #include <algorithm>
 #include <cctype>
 #include <regex>
-#include "ai/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::ai {
+namespace pp::dude::view {
 
 namespace {
 
@@ -61,4 +61,4 @@ ValidationResult RmlValidator::ValidateRcss(const std::string& rcss) {
   return result;
 }
 
-} // namespace pp::dude::ai
+} // namespace pp::dude::view

@@ -763,7 +763,8 @@ TEST(AttachIntakeSourcePinTest, OnAComputerPlusOpensTheFileAndCardMenuAndNeverBu
   const std::string mobile = attach.substr(computer);
   EXPECT_NE(mobile.find("{\"home_attach_photo\", ViewText(\"home.attach.photo\"), nullptr, pick_photo_or_video(),"),
             std::string::npos);
-  EXPECT_NE(mobile.find("{\"home_attach_file\", ViewText(\"chat.attach.file\"), nullptr, pick_file(),"), std::string::npos);
+  EXPECT_NE(mobile.find("{\"home_attach_file\", ViewText(\"chat.attach.file\"), nullptr, pick_file(),"),
+            std::string::npos);
   EXPECT_NE(mobile.find("{\"attach_photo\", ViewText(\"chat.attach.photo\"), nullptr, pick_photo_or_video(),"),
             std::string::npos);
   EXPECT_NE(mobile.find("{\"attach_file\", ViewText(\"chat.attach.file\"), nullptr, pick_file(),"), std::string::npos);
@@ -900,8 +901,9 @@ TEST(PendingPictureSourcePinTest, OfflineRetriesStayFailedFailFastAndSayNoConnec
   EXPECT_NE(Body(source, "std::optional<std::string> ChatController::TakePickResult(")
                 .find("ViewText(\"chat.attach.not_sent_left_chat\")"),
             std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::ShowPictureSendChoice(").find("ViewText(\"chat.attach.not_sent_left_chat\")"),
-            std::string::npos);
+  EXPECT_NE(
+      Body(source, "void ChatController::ShowPictureSendChoice(").find("ViewText(\"chat.attach.not_sent_left_chat\")"),
+      std::string::npos);
 }
 
 // Plan step 0 entry list: every way a row's id reaches the store or a request ignores the picture being sent.

@@ -1,7 +1,7 @@
-#include "present/CallStepScroll.h"
-#include "present/types/Names.h"
+#include "view/CallStepScroll.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 
 int CallStepAreaHeightDp(const int page_height_dp) {
   return page_height_dp - call_page_dp::kStepsStart - call_page_dp::kControlsReserve;
@@ -31,4 +31,4 @@ int CallStepScrollRows(const int reached_row, const int area_height_dp) {
   return reached_row - fit;
 }
 
-} // namespace pp::dude::present
+} // namespace pp::dude::view

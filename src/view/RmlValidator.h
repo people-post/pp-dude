@@ -2,9 +2,9 @@
 
 #include <string>
 #include <vector>
-#include "ai/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::ai {
+namespace pp::dude::view {
 
 struct ValidationResult {
   bool ok = true;
@@ -18,4 +18,4 @@ public:
   static ValidationResult ValidateRcss(const std::string& rcss);
 };
 
-} // namespace pp::dude::ai
+} // namespace pp::dude::view

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "present/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 
 /**
  * The answering page's step list is one list of rows (3 before the answer + the connection steps) in a clip of fixed
@@ -71,4 +71,4 @@ int CallStepAreaHeightDp(int page_height_dp);
  */
 int CallStepScrollRows(int reached_row, int area_height_dp);
 
-} // namespace pp::dude::present
+} // namespace pp::dude::view

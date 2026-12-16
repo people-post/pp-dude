@@ -1,6 +1,6 @@
 #include "ai/MarkdownToRml.h"
 
-#include "ai/RmlValidator.h"
+#include "view/RmlValidator.h"
 
 #include <gtest/gtest.h>
 
@@ -66,7 +66,7 @@ std::string CheckBalanced(const std::string& rml) {
 }
 
 void ExpectSafe(const std::string& rml) {
-  EXPECT_TRUE(pp::dude::ai::RmlValidator::ValidateFragment(rml).ok) << rml;
+  EXPECT_TRUE(pp::dude::view::RmlValidator::ValidateFragment(rml).ok) << rml;
   EXPECT_EQ(CheckBalanced(rml), "") << rml;
   EXPECT_EQ(rml.find("{{"), std::string::npos) << rml;
 }
@@ -397,7 +397,7 @@ TEST(MarkdownToRmlTest, EveryPrefixIsWellFormed) {
   const auto start = std::chrono::steady_clock::now();
   for (size_t len = 0; len <= doc.size(); ++len) {
     const auto r = MarkdownToRml(std::string_view(doc).substr(0, len));
-    ASSERT_TRUE(pp::dude::ai::RmlValidator::ValidateFragment(r.rml).ok) << "prefix " << len << ": " << r.rml;
+    ASSERT_TRUE(pp::dude::view::RmlValidator::ValidateFragment(r.rml).ok) << "prefix " << len << ": " << r.rml;
     ASSERT_EQ(CheckBalanced(r.rml), "") << "prefix " << len << ": " << r.rml;
     ASSERT_EQ(r.rml.find("{{"), std::string::npos) << "prefix " << len;
   }
@@ -428,7 +428,7 @@ TEST(MarkdownToRmlTest, RandomMarkerSoupIsWellFormed) {
       md += pieces[rng() % pieces.size()];
     }
     const auto r = MarkdownToRml(md);
-    ASSERT_TRUE(pp::dude::ai::RmlValidator::ValidateFragment(r.rml).ok) << md << "\n=> " << r.rml;
+    ASSERT_TRUE(pp::dude::view::RmlValidator::ValidateFragment(r.rml).ok) << md << "\n=> " << r.rml;
     ASSERT_EQ(CheckBalanced(r.rml), "") << md << "\n=> " << r.rml;
     ASSERT_EQ(r.rml.find("{{"), std::string::npos) << md;
     for (const std::string& link : Urls(r)) {
@@ -458,7 +458,7 @@ TEST(MarkdownToRmlTest, AdversarialInputReturnsPromptly) {
     const auto r = MarkdownToRml(md);
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start);
     EXPECT_LT(ms.count(), 2000) << md.substr(0, 12);
-    EXPECT_TRUE(pp::dude::ai::RmlValidator::ValidateFragment(r.rml).ok);
+    EXPECT_TRUE(pp::dude::view::RmlValidator::ValidateFragment(r.rml).ok);
     EXPECT_EQ(CheckBalanced(r.rml), "") << md.substr(0, 12);
     std::cout << "[ INFO ] adversarial '" << md.substr(0, 8) << "...' " << ms.count() << " ms\n";
   }

@@ -1,9 +1,9 @@
-#include "present/CallStepScroll.h"
+#include "view/CallStepScroll.h"
 
 #include <gtest/gtest.h>
-#include "present/types/Names.h"
+#include "view/types/Names.h"
 
-namespace pp::dude::present {
+namespace pp::dude::view {
 namespace {
 
 constexpr int kRow = call_page_dp::kStepRow;
@@ -68,4 +68,4 @@ TEST(CallStepScrollTest, AGroupRingNeedsMoreRoomThanAOneToOneRing) {
 }
 
 } // namespace
-} // namespace pp::dude::present
+} // namespace pp::dude::view

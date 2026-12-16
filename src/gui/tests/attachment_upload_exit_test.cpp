@@ -85,7 +85,8 @@ TEST(AttachmentUploadExit, PictureQueueEveryExitFiresTheWrapper) {
   const std::string body = Upload();
   ASSERT_FALSE(body.empty());
   // 1-2: refused (a recording kept for Retry; anything else released unless the queue's).
-  ExpectReportedBeforeReturn(body, "UserFeedback::Fail(ViewText(\"chat.attach.previous_still_sending\"));", "finished.Fire(");
+  ExpectReportedBeforeReturn(body, "UserFeedback::Fail(ViewText(\"chat.attach.previous_still_sending\"));",
+                             "finished.Fire(");
   // 3: let go by the overlay's Cancel before the upload.
   ExpectReportedBeforeReturn(body, "// Let go by the overlay's Cancel (another send may run now)",
                              "finished.Fire(ClassifyUploadOutcome(/*sent=*/false, /*cancelled=*/true");

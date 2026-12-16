@@ -40,7 +40,7 @@
 #include "present/CallQualityText.h"
 #include "present/CallRingSteps.h"
 #include "present/CallRingerOutput.h"
-#include "present/CallStepScroll.h"
+#include "view/CallStepScroll.h"
 #include "present/CallStoryList.h"
 #include "view/ShellTypes.h"
 #include "calls/hub/CallFunctionalPorts.h"

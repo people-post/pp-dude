@@ -3,7 +3,7 @@
 #include "i18n/LocalizationService.h"
 #include "view/CallChipDock.h"
 
-#include "present/CallStepScroll.h"
+#include "view/CallStepScroll.h"
 
 #include <gtest/gtest.h>
 
