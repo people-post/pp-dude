@@ -3,27 +3,19 @@
 #include <utility>
 #include "gui/shell/ShellHost.h"
 #include "view/ViewSystem.h"
-#include "present/chat/PhotoPreview.h"
+#include "view/ViewWindow.h"
+#include "view/shell/PhotoPreviewRml.h"
 
 #include "view/DataEvent.h"
-#include "core/runtime/AppLifecycle.h"
-#include "core/runtime/FramePacing.h"
 
-#include "core/base/Diag.h"
-#include "core/base/Metrics.h"
+#include "common/Diag.h"
+#include "common/Metrics.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
-#include "platform/ui/DesktopWindowChrome.h"
-#include "core/crypto/LinkHandshake.h"
-#include "platform/PlatformShare.h"
-#include "platform/ScreenKeyboard.h"
-#include "platform/UikitWindowGeometry.h"
-#include "platform/SecureScreen.h"
-#include "platform/ui/PlatformNavigation.h"
 #include "view/ContextMenuHost.h"
 #include "view/RmlVariantHelpers.h"
 #include "view/shell/DataModelHost.h"
-#include "present/CallActionsPorts.h"
+#include "view/shell/CallChromeActions.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "view/pin/PhraseCells.h"
 #include "present/PinGateActionPorts.h"
@@ -41,9 +33,6 @@
 #include "view/ShellLayout.h"
 #include "view/UiEditSession.h"
 #include "view/ViewCatalog.h"
-
-#include "platform/ui/RmlUi_Backend.h"
-#include "ElementCallVideoTile.h"
 
 #include <ui/base/Input.h>
 #include <ui/dom/Context.h>
@@ -66,10 +55,6 @@
 #include <sstream>
 #include <set>
 #include <string>
-
-#if UI_SDL_VERSION_MAJOR >= 3
-#include <SDL3/SDL.h>
-#endif
 
 namespace pbr {
 
@@ -133,7 +118,7 @@ void ShellHost::BindAccountSheetBack(std::function<bool()> back) {
   account_sheet_back_ = std::move(back);
 }
 
-void ShellHost::BindCallActions(CallActionsPorts ports) {
+void ShellHost::BindCallActions(CallChromeActions ports) {
   call_actions_ = std::move(ports);
 }
 
@@ -691,10 +676,10 @@ void ShellHost::Initialize(ui::Context* context) {
   context_ = context;
   state_ = {};
   state_.layout_mode = LayoutMode::Expanded;
-  state_.titlebar_visible = DesktopWindowChrome::Enabled();
+  state_.titlebar_visible = WindowChromeEnabled();
   state_.window_title = ViewText("app.name").c_str();
-  state_.titlebar_traffic_lights = DesktopWindowChrome::ControlsLeading();
-  state_.window_maximized = DesktopWindowChrome::IsMaximized();
+  state_.titlebar_traffic_lights = WindowControlsLeading();
+  state_.window_maximized = WindowMaximized();
   ShellLayout::SyncLayoutModeString(state_);
   ShellLayout::SyncNavTabString(state_);
   statusbar_.RefreshVisibility();
@@ -709,7 +694,7 @@ void ShellHost::Initialize(ui::Context* context) {
   saved_focus_id_.clear();
   sync_pending_ = false;
   restore_focus_after_sync_ = false;
-  PlatformNavigation::SetDismissHandler([this] { return HandleDismiss(); });
+  SetViewDismissHandler([this] { return HandleDismiss(); });
   if (tap_cover_release_after_sync_) {
     FinishTapCoverRelease(); // the pending sync is dropped above: its deferred release must not wait for it
   }
@@ -731,10 +716,10 @@ void ShellHost::Initialize(ui::Context* context) {
     config_.titlebar_controls_width_dp = 68.f;
   }
   if (state_.titlebar_visible) {
-    DesktopWindowChrome::Install();
-    DesktopWindowChrome::SetLayout(config_.titlebar_height_dp, config_.titlebar_controls_width_dp, 5.f,
-                                   state_.titlebar_traffic_lights);
-    state_.window_corners_small = DesktopWindowChrome::SystemRoundsCorners(); // Install asked (Windows 11)
+    InstallWindowChrome();
+    SetWindowChromeLayout(config_.titlebar_height_dp, config_.titlebar_controls_width_dp, 5.f,
+                          state_.titlebar_traffic_lights);
+    state_.window_corners_small = WindowRoundsCorners(); // Install asked (Windows 11)
   }
 }
 
@@ -1196,13 +1181,13 @@ void ShellHost::RemountAiDrawer() {
     return;
   }
   if (remount_ai_drawer_pending_) {
-    Backend::RequestForceFrame();
+    RequestViewFrame();
     return;
   }
   // Never MountInner from inside a click (the ✕, the scrim, a row): that destroys the event target mid-dispatch.
   remount_ai_drawer_pending_ = true;
   AppRuntime::PostUI([this]() { FlushRemountAiDrawer(); });
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::FlushRemountAiDrawer() {
@@ -2036,7 +2021,7 @@ void ShellHost::SyncMascotPackStyles(ui::Context* context) {
     }
   }
   MountMascotPackProbe(document);
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 std::string ShellHost::MascotPackProbeRml(const MascotPack& pack) {
@@ -2106,7 +2091,7 @@ void ShellHost::SetAiDot(const bool enabled, const std::string& look, const std:
   state_.ai_dot_enabled = enabled;
   state_.ai_dot_size = next_size;
   DirtyAiDot();
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::SetHomeAnimatedLogo(const bool animated) {
@@ -2114,7 +2099,7 @@ void ShellHost::SetHomeAnimatedLogo(const bool animated) {
     return;
   }
   home_mascot_.SetAnimated(animated);
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::SetAiDotPlace(const bool left, const int y_permille, const bool tucked) {
@@ -2391,7 +2376,7 @@ void ShellHost::ApplyCallChromeUpdate(CallChromeUpdate update, const std::vector
   }
   // Force Present so ring/accept chrome is not held behind idle wait (THREADING.md UI delivery).
   UiCostCounters::Instance().AddChromeForceFrame(update);
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::ApplyPinGateState(const PinGateState& state) {
@@ -2474,7 +2459,7 @@ void ShellHost::ReconcileStartupCover() {
   }
   state_.startup_cover_visible = show;
   DataModelHost::Instance().Dirty("window", "startup_cover_visible");
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::SettleStartupCoverArm() {
@@ -2491,7 +2476,7 @@ bool ShellHost::StartupLogoWanted() const {
 
 TapCoverScreen ShellHost::TapCoverScreenNow(const bool startup_shown) const {
   TapCoverScreen screen;
-  screen.foreground = tap_cover_foreground_ ? tap_cover_foreground_() : AppLifecycle::IsForeground();
+  screen.foreground = tap_cover_foreground_ ? tap_cover_foreground_() : ViewAppInForeground();
   screen.held_elsewhere = startup_shown || state_.pin_gate.active;
   screen.call = state_.call_ring.active || state_.call_in_progress.active;
   return screen;
@@ -2505,11 +2490,11 @@ void ShellHost::TickTapCover(const NotificationTapCover::Clock::time_point now) 
     case NotificationTapCover::Step::Expired:
       // Today's behaviour from here: the page left behind, the chat once its message syncs.
       tap_cover_release_after_sync_ = false;
-      DiagLine("notification.tap").Add("what", "cover_timeout").Emit();
+      pp::logging::DiagLine("notification.tap").Add("what", "cover_timeout").Emit();
       break;
     case NotificationTapCover::Step::Released:
       tap_cover_release_after_sync_ = false;
-      DiagLine("notification.tap").Add("what", "cover_call").Emit();
+      pp::logging::DiagLine("notification.tap").Add("what", "cover_call").Emit();
       break;
     case NotificationTapCover::Step::Shown:
     case NotificationTapCover::Step::Hidden:
@@ -2521,7 +2506,7 @@ void ShellHost::TickTapCover(const NotificationTapCover::Clock::time_point now) 
 void ShellHost::ArmTapCover() {
   tap_cover_.Arm();
   tap_cover_release_after_sync_ = false;
-  DiagLine("notification.tap").Add("what", "cover_armed").Emit();
+  pp::logging::DiagLine("notification.tap").Add("what", "cover_armed").Emit();
   ReconcileStartupCover();
 }
 
@@ -2539,7 +2524,7 @@ void ShellHost::ReleaseTapCover() {
 void ShellHost::FinishTapCoverRelease() {
   tap_cover_release_after_sync_ = false;
   if (tap_cover_.Release()) {
-    DiagLine("notification.tap").Add("what", "cover_released").Emit();
+    pp::logging::DiagLine("notification.tap").Add("what", "cover_released").Emit();
   }
   ReconcileStartupCover();
 }
@@ -2552,7 +2537,7 @@ void ShellHost::ClearForTappedChat() {
   }
   // Never torn down around: a live or ringing call's screen, the PIN gate (the chat opens after it), and a system modal
   // in flight (a share sheet, the Files export, the photo picker: the OS owns it). Today's behaviour from there.
-  const bool os_modal_up = tap_cover_os_modal_ ? tap_cover_os_modal_() : PlatformSystemModalUp(Backend::GetWindow());
+  const bool os_modal_up = tap_cover_os_modal_ ? tap_cover_os_modal_() : ViewSystemModalUp();
   if (state_.call_ring.active || state_.call_in_progress.active || state_.pin_gate.active || os_modal_up) {
     return;
   }
@@ -2661,14 +2646,14 @@ void ShellHost::RequestSyncLayout(bool restore_focus_after, const char* reason, 
   if (sync_pending_) {
     // Flush already queued — still poke the event loop (X11 WaitEventTimeout could ignore
     // timeout; Sessions-tab click was previously the only unblock).
-    Backend::RequestForceFrame();
+    RequestViewFrame();
     return;
   }
   sync_pending_ = true;
   // Always defer: SyncLayout remounts the shell DOM. Flushing synchronously from a click
   // handler (e.g. compact_chat_back) destroys the target element mid-dispatch and crashes.
   AppRuntime::PostUI([this]() { FlushPendingSyncLayout(); });
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::FlushPendingSyncLayout() {
@@ -2701,7 +2686,7 @@ void ShellHost::ApplyLayoutModeFromContext(ui::Context* context) {
   const float dp_ratio = context->GetDensityIndependentPixelRatio();
   const float width_dp = static_cast<float>(context->GetDimensions().x) / dp_ratio;
   state_.shell_width_dp = width_dp;
-  state_.layout_mode = ShellLayout::ForDevice(width_dp, IsIpadDevice(), config_.compact_breakpoint_dp);
+  state_.layout_mode = ShellLayout::ForDevice(width_dp, ViewOnIpad(), config_.compact_breakpoint_dp);
   ShellLayout::SyncLayoutModeString(state_);
   ContextMenuHost::Instance().SetCompactLayout(state_.layout_mode == LayoutMode::Compact);
 }
@@ -2782,40 +2767,31 @@ void ShellHost::SetSafeAreaInsetsFromPrefs(int top_dp, int bottom_dp) {
 
 ShellHost::SafeAreaFromSdl ShellHost::ReadSafeAreaFromSdl() {
   SafeAreaFromSdl insets{};
-#if UI_SDL_VERSION_MAJOR >= 3
-  // SDL_GetWindowSafeArea is in window coordinates (points on iOS, pixels on Android).
-  // RmlUi "dp" values are multiplied by display scale into framebuffer pixels — convert
-  // so both platforms clear the same physical inset.
-  SDL_Window* window = Backend::GetWindow();
+  // The safe area is in window units (points on iOS, pixels on Android). RmlUi "dp" values are multiplied by display
+  // scale into framebuffer pixels — convert so both platforms clear the same physical inset.
+  const std::optional<ViewWindowGeometry> window = ReadViewWindowGeometry();
   if (!window) {
     return insets;
   }
-  SDL_Rect safe{};
-  if (!SDL_GetWindowSafeArea(window, &safe)) {
-    return insets;
-  }
-  int win_w = 0;
-  int win_h = 0;
-  if (!SDL_GetWindowSize(window, &win_w, &win_h) || win_h <= 0) {
-    return insets;
-  }
-  const float density = SDL_GetWindowPixelDensity(window);
-  const float display_scale = SDL_GetWindowDisplayScale(window);
+  const int win_w = window->window_w;
+  const int win_h = window->window_h;
+  const float density = window->pixel_density;
+  const float display_scale = window->display_scale;
   // context_px = window_units * density; dp = context_px / display_scale
   const float window_to_dp = (display_scale > 0.f) ? ((density > 0.f ? density : 1.f) / display_scale) : 1.f;
-  // iPadOS 26+ in a window: the window controls sit in the top-left corner, outside SDL's safe area.
-  const int top_win = std::max({0, safe.y, WindowControlsTopInset(window)});
+  // iPadOS 26+ in a window: the window controls sit in the top-left corner, outside the safe area.
+  const int top_win = std::max({0, window->safe_y, window->controls_top_inset});
   // iOS leaves the on-screen keyboard out of the safe area; it is reported separately (0 elsewhere).
-  const int safe_bottom_win = std::max(0, win_h - (safe.y + safe.h));
+  const int safe_bottom_win = std::max(0, win_h - (window->safe_y + window->safe_h));
   insets.window_w = win_w;
   insets.window_h = win_h;
-  insets.keyboard_win = std::max(0, ScreenKeyboardHeight());
+  insets.keyboard_win = window->keyboard_cover;
   insets.keyboard_top_win = win_h - insets.keyboard_win;
   // iPhone, and the iPad without a measurable input: the input bar is docked on the shell's bottom edge, which without
   // a keyboard is the safe area's bottom; the shell goes up by just what puts that edge on the keyboard's top (no gap).
   // Same numbers as max(safe bottom, keyboard).
   insets.input_bottom_win = win_h - safe_bottom_win;
-  if (IsIpadDevice()) {
+  if (ViewOnIpad()) {
     MeasureKeyboardInput(insets, density > 0.f ? density : 1.f);
   }
   insets.lift_win = std::string_view(insets.input_source) == "bar"
@@ -2825,7 +2801,6 @@ ShellHost::SafeAreaFromSdl ShellHost::ReadSafeAreaFromSdl() {
   insets.top_dp = static_cast<int>(static_cast<float>(top_win) * window_to_dp + 0.5f);
   insets.bottom_dp = static_cast<int>(static_cast<float>(bottom_win) * window_to_dp + 0.5f);
   insets.keyboard_dp = static_cast<int>(static_cast<float>(insets.lift_win) * window_to_dp + 0.5f);
-#endif
   return insets;
 }
 
@@ -2908,11 +2883,11 @@ void ShellHost::RefreshSafeAreaInsets(ui::Context* context) {
   // -> updateKeyboard, w/h swapped on iPadOS 27) until the next frame puts it back. Sizes and the pixel density read
   // meanwhile are wrong (11-17 iPad log: the bar measured 528 instead of 393, the lift jumped to 286 on each keystroke):
   // keep the insets of the last good frame.
-  if (!UikitViewFillsWindow(Backend::GetWindow())) {
+  if (!ViewWindowGeometrySteady()) {
     return;
   }
   const SafeAreaFromSdl sdl = ReadSafeAreaFromSdl();
-  const std::string keyboard_events = TakeScreenKeyboardEvents();
+  const std::string keyboard_events = TakeViewKeyboardEvents();
   const bool lift_changed = sdl.keyboard_dp != logged_keyboard_dp_ && (sdl.keyboard_dp > 0 || logged_keyboard_dp_ > 0);
   const bool source_changed = std::string_view(sdl.input_source) != logged_input_source_;
   if (lift_changed || source_changed || !keyboard_events.empty()) {
@@ -2925,7 +2900,7 @@ void ShellHost::RefreshSafeAreaInsets(ui::Context* context) {
         << " applied_pt=" << keyboard_lift_applied_win_ << " settling=" << bar_settle_.settling
         << " step=" << bar_settle_.steps << " sdl_window=" << sdl.window_w << "x" << sdl.window_h
         << " bottom_dp=" << sdl.bottom_dp << " latch=" << (sdl.bottom_dp >= kImeLatchMinDp)
-        << " layout=" << ShellLayout::LayoutModeString(state_.layout_mode) << " " << DescribeScreenKeyboard();
+        << " layout=" << ShellLayout::LayoutModeString(state_.layout_mode) << " " << DescribeViewKeyboard();
     if (lift_changed || source_changed) {
       log().info << out.str();
     } else {
@@ -2936,7 +2911,7 @@ void ShellHost::RefreshSafeAreaInsets(ui::Context* context) {
   logged_input_source_ = sdl.input_source;
   if (bar_settle_.settling) {
     // The bar's new place is measured on the next frame: ask for it even when idle.
-    Backend::RequestForceFrame();
+    RequestViewFrame();
   }
   keyboard_lift_applied_win_ = sdl.lift_win;
   if (sdl.bottom_dp >= kImeLatchMinDp) {
@@ -2946,10 +2921,10 @@ void ShellHost::RefreshSafeAreaInsets(ui::Context* context) {
     }
   }
 
-  if (IsIpadDevice() &&
+  if (ViewOnIpad() &&
       safe_area_settle_.Observe(std::chrono::steady_clock::now(), sdl.window_w, sdl.window_h, sdl.top_dp)) {
     // The window controls' inset settles after the first frames and raises no event: read it again on the next frame.
-    Backend::RequestForceFrame();
+    RequestViewFrame();
   }
   const int effective_top = std::max(sdl.top_dp, safe_area_top_from_prefs_dp_);
   int effective_bottom = std::max(sdl.bottom_dp, safe_area_bottom_from_prefs_dp_);
@@ -2997,7 +2972,7 @@ bool ShellHost::SetBottomChrome(const BottomChromeSpec& spec) {
   state_.safe_area_bottom_dp = std::max(state_.safe_area_bottom_dp, bottom_chrome_height_dp_);
   RemountBottomChrome();
   ApplySafeAreaLayout();
-  Backend::RequestForceFrame();
+  RequestViewFrame();
   return true;
 }
 
@@ -3013,7 +2988,7 @@ void ShellHost::ClearBottomChrome() {
   RemountBottomChrome();
   // Re-read SDL insets now that the synthetic panel is gone.
   RefreshSafeAreaInsets(context_);
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::ApplySafeAreaLayout() {
@@ -3134,8 +3109,8 @@ void ShellHost::ApplySafeAreaLayout() {
   }
 
   if (state_.titlebar_visible) {
-    DesktopWindowChrome::SetLayout(config_.titlebar_height_dp, config_.titlebar_controls_width_dp, 5.f,
-                                   state_.titlebar_traffic_lights);
+    SetWindowChromeLayout(config_.titlebar_height_dp, config_.titlebar_controls_width_dp, 5.f,
+                          state_.titlebar_traffic_lights);
   }
 
   if (ui::Element* panel = doc->GetElementById("shell-emoji-keyboard-panel")) {
@@ -3289,11 +3264,12 @@ void ShellHost::ApplySafeAreaLayout() {
 // True when the keyboard / emoji sheet is up over the AI Home page and the unlifted Home layout was measured for this
 // window height (SyncHomeDock, while nothing was up). Without a measurement the page is lifted as before.
 namespace {
-constexpr ShareWord kDockWhy[] = {"ok",        "no_latch", "not_home", "chat_open", "drawer",
-                                  "transient", "overlay",  "pin_gate", "no_cache",  "window_changed"};
-constexpr ShareWord kDockWhat[] = {"cache", "skip"};
-constexpr ShareWord kDockSkipWhy[] = {"ok",        "covered", "not_home",    "chat_open",        "drawer",
-                                      "transient", "overlay", "not_minimal", "landing_height_0", "no_card"};
+constexpr pp::logging::ShareWord kDockWhy[] = {"ok",        "no_latch", "not_home", "chat_open", "drawer",
+                                               "transient", "overlay",  "pin_gate", "no_cache",  "window_changed"};
+constexpr pp::logging::ShareWord kDockWhat[] = {"cache", "skip"};
+constexpr pp::logging::ShareWord kDockSkipWhy[] = {
+    "ok",        "covered", "not_home",    "chat_open",        "drawer",
+    "transient", "overlay", "not_minimal", "landing_height_0", "no_card"};
 } // namespace
 
 const char* ShellHost::HomeDockWhy() const {
@@ -3352,7 +3328,7 @@ void ShellHost::DiagHomeDock(const float applied_lift_dp) {
     return;
   }
   home_dock_last_diag_ = key;
-  DiagLine("home.dock")
+  pp::logging::DiagLine("home.dock")
       .Add("what", "lift")
       .Add("latch", latch)
       .Add("sheet", bottom_chrome_open_)
@@ -3468,7 +3444,7 @@ void ShellHost::DiagHomeCache(const char* what, const char* why, const float lan
     return;
   }
   home_dock_last_cache_diag_ = key;
-  DiagLine("home.dock")
+  pp::logging::DiagLine("home.dock")
       .Pick("what", what, kDockWhat)
       .Pick("why", why, kDockSkipWhy)
       .Add("landing_h", static_cast<int>(std::lround(landing_h)))
@@ -3487,17 +3463,6 @@ void ShellHost::SyncChromeMaterialPrefs(bool reduce_transparency, bool compact_c
   state_.reduce_transparency = reduce_transparency;
   state_.compact_chrome_frost = compact_chrome_frost;
   RequestSyncLayout();
-}
-
-ShellHost::ChromePrefs ShellHost::ProjectChrome(const ProfilePreferences& prefs) {
-  return {.theme = prefs.theme,
-          .appearance = prefs.appearance,
-          .reduce_transparency = prefs.reduce_transparency,
-          .compact_chrome_frost = prefs.compact_chrome_frost,
-          .ai_dot = prefs.ai_dot_shown,
-          .ai_dot_look = prefs.ai_dot_look,
-          .ai_dot_size = prefs.ai_dot_size,
-          .home_animated_logo = prefs.home_animated_logo};
 }
 
 void ShellHost::Apply(const ChromePrefs& prefs) {
@@ -3850,12 +3815,12 @@ void ShellHost::MountPaneBodies() {
 
 void ShellHost::RemountBottomChrome() {
   if (remount_bottom_chrome_pending_) {
-    Backend::RequestForceFrame();
+    RequestViewFrame();
     return;
   }
   remount_bottom_chrome_pending_ = true;
   AppRuntime::PostUI([this]() { FlushRemountBottomChrome(); });
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::FlushRemountBottomChrome() {
@@ -3917,7 +3882,7 @@ void ShellHost::SyncLayout() {
         if (ms >= kSlowSyncLayoutMs) {
           // Who asked is a call site or a reason key: the developer log's, not the shareable metric's.
           log.info << "slow SyncLayout ms=" << ms << " reason=" << reason << " requests=" << requests;
-          MetricsLine("shell.sync_layout_slow")
+          pp::logging::MetricsLine("shell.sync_layout_slow")
               .Add("ms", static_cast<int64_t>(ms))
               .Add("requests", static_cast<int64_t>(requests))
               .Emit();
@@ -4054,12 +4019,12 @@ void ShellHost::RemountCallChrome() {
   // Never MountInner from inside an Rml click (Leave/Accept) — that destroys the event target
   // mid-dispatch (same class of crash as sync SyncLayout from a button).
   if (remount_call_chrome_pending_) {
-    Backend::RequestForceFrame();
+    RequestViewFrame();
     return;
   }
   remount_call_chrome_pending_ = true;
   AppRuntime::PostUI([this]() { FlushRemountCallChrome(); });
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::FlushRemountCallChrome() {
@@ -4072,7 +4037,7 @@ void ShellHost::FlushRemountCallChrome() {
   // next UI turn so Connected/elapsed replace baked Connecting… text through the text bindings.
   AppRuntime::PostUI([this]() {
     DirtyCallChrome();
-    Backend::RequestForceFrame();
+    RequestViewFrame();
   });
 }
 
@@ -4285,7 +4250,7 @@ void ShellHost::TickRingTapGuard() {
     if (state_.call_end_locked) {
       state_.call_end_locked = false;
       DataModelHost::Instance().Dirty("window", "call_end_locked");
-      Backend::RequestForceFrame();
+      RequestViewFrame();
     }
   }
   if (!ring_guard_on_ || RingGuardNow() < ring_guard_until_) {
@@ -4295,7 +4260,7 @@ void ShellHost::TickRingTapGuard() {
   if (state_.call_ring_locked) {
     state_.call_ring_locked = false;
     DataModelHost::Instance().Dirty("window", "call_ring_locked");
-    Backend::RequestForceFrame();
+    RequestViewFrame();
   }
 }
 
@@ -4533,7 +4498,7 @@ void ShellHost::DiagCallChipRemount(ui::ElementDocument* doc, const bool held) {
   if (!minimized && !diag_chip_minimized_) {
     return; // only the minimised chip's remounts, and the one that leaves it
   }
-  DiagLine line("call.chip");
+  pp::logging::DiagLine line("call.chip");
   line.Add("what", "remount").Add("held", held);
   if (minimized != diag_chip_minimized_) {
     line.Add("reason", "mode");
@@ -4593,12 +4558,12 @@ void ShellHost::MeasureCallChip(ui::ElementDocument* doc) {
 
 void ShellHost::RemountDialogChrome() {
   if (remount_dialog_chrome_pending_) {
-    Backend::RequestForceFrame();
+    RequestViewFrame();
     return;
   }
   remount_dialog_chrome_pending_ = true;
   AppRuntime::PostUI([this]() { FlushRemountDialogChrome(); });
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::FlushRemountDialogChrome() {
@@ -4609,7 +4574,7 @@ void ShellHost::FlushRemountDialogChrome() {
   RemountDialogChromeNow();
   AppRuntime::PostUI([this]() {
     DirtyFeedback();
-    Backend::RequestForceFrame();
+    RequestViewFrame();
   });
 }
 
@@ -4662,19 +4627,19 @@ void ShellHost::MountOverlayBody(const std::string& mount_id, const std::string&
         shell.state_.layout_mode != LayoutMode::Compact) {
       shell.MountRingCard(doc); // the picture preview came up or went: the ring's card moves with it
     }
-    Backend::RequestForceFrame();
+    RequestViewFrame();
   });
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::RemountPinGateChrome() {
   if (remount_pin_gate_chrome_pending_) {
-    Backend::RequestForceFrame();
+    RequestViewFrame();
     return;
   }
   remount_pin_gate_chrome_pending_ = true;
   AppRuntime::PostUI([this]() { FlushRemountPinGateChrome(); });
-  Backend::RequestForceFrame();
+  RequestViewFrame();
 }
 
 void ShellHost::FlushRemountPinGateChrome() {
@@ -4685,7 +4650,7 @@ void ShellHost::FlushRemountPinGateChrome() {
   RemountPinGateChromeNow();
   AppRuntime::PostUI([this]() {
     DirtyPinGate();
-    Backend::RequestForceFrame();
+    RequestViewFrame();
   });
 }
 
@@ -4775,11 +4740,11 @@ void ShellHost::Update(ui::Context* context) {
   }
   statusbar_.RefreshCluster();
   if (state_.titlebar_visible) {
-    const bool maximized = DesktopWindowChrome::IsMaximized();
+    const bool maximized = WindowMaximized();
     if (maximized != state_.window_maximized) {
       state_.window_maximized = maximized;
-      DesktopWindowChrome::RefreshAppearance();
-      state_.window_corners_small = DesktopWindowChrome::SystemRoundsCorners();
+      RefreshWindowAppearance();
+      state_.window_corners_small = WindowRoundsCorners();
       statusbar_.Dirty();
     }
   }
@@ -4808,7 +4773,7 @@ void ShellHost::Update(ui::Context* context) {
     // The Christmas scene (snow, blinking, the sleigh act) lives only while the Home is on screen, on any layout, with
     // the app in front; the keyboard keeps it (ShellHomeMascot::SceneOnScreen).
     home_mascot_.SetOnScreen(
-        ShellHomeMascot::SceneOnScreen(state_.nav_tab == NavTab::Home, scene, AppLifecycle::IsForeground()));
+        ShellHomeMascot::SceneOnScreen(state_.nav_tab == NavTab::Home, scene, ViewAppInForeground()));
   }
   home_mascot_.Update(context);
   call_chrome_gesture_.Reflow(state_.call_in_progress);
@@ -4820,12 +4785,12 @@ void ShellHost::SyncSecureScreen() {
   const bool secret = state_.pin_gate.active || (secret_page_ && secret_page_());
   if (secret != secret_on_screen_) {
     secret_on_screen_ = secret;
-    SecureScreen::SetSecretOnScreen(secret);
+    SetViewSecretOnScreen(secret);
   }
   const bool legible = secret && secret_legible_ && secret_legible_();
   if (legible != secret_legible_on_) {
     secret_legible_on_ = legible;
-    SecureScreen::SetSecretLegible(legible);
+    SetViewSecretLegible(legible);
   }
 }
 
@@ -4917,7 +4882,7 @@ void ShellHost::NotifyFrameEnd(ui::Context* context) {
 
   // Call ring pulse / in-call meters need sub-second frames while overlays are active.
   if (CallChromeWantsLiveFrames(state_)) {
-    delay_sec = std::min(delay_sec, kLiveChromeFrameIntervalSec);
+    delay_sec = std::min(delay_sec, LiveChromeFrameIntervalSec());
   }
 
   // Home's favourites row: one frame when its scroll has been still long enough to count as at rest.
@@ -5034,7 +4999,8 @@ void ShellHost::PinGatePaste() {
   // instead of nothing happening; the paste is not kept.
   if (state_.pin_gate.link_paste_mode && !state_.pin_gate.phrase_flow) {
     const char* refused = text.empty() ? "pin.link_paste_empty"
-                          : FindLinkPayload(kLinkReplyTextPrefix, std::string(text.c_str(), text.size()))
+                          : pin_gate_actions_.holds_link_reply &&
+                                  pin_gate_actions_.holds_link_reply(std::string(text.c_str(), text.size()))
                               ? nullptr
                               : "pin.link_err_unreadable";
     state_.pin_gate.error = refused != nullptr ? ViewText(refused).c_str() : "";
@@ -5212,8 +5178,7 @@ void ShellHost::CallSpotlightFit() {
   // what the picture shows now. After that, and on the phone, it toggles as before.
   if (state_.layout_mode != LayoutMode::Compact && state_.call_in_progress.spotlight_fit_auto &&
       call_actions_.spotlight_choose_fill) {
-    ElementCallVideoTile* tile = SpotlitVideoTile();
-    call_actions_.spotlight_choose_fill(!(tile && tile->ShowsFill()));
+    call_actions_.spotlight_choose_fill(!VideoTileShowsFill(SpotlitVideoTile()));
     return;
   }
   if (call_actions_.spotlight_toggle_fill) {
@@ -5221,7 +5186,7 @@ void ShellHost::CallSpotlightFit() {
   }
 }
 
-ElementCallVideoTile* ShellHost::SpotlitVideoTile() {
+ui::Element* ShellHost::SpotlitVideoTile() {
   if (!context_ || context_->GetNumDocuments() == 0) {
     return nullptr;
   }
@@ -5245,9 +5210,8 @@ ElementCallVideoTile* ShellHost::SpotlitVideoTile() {
     ui::ElementList tiles;
     holder->GetElementsByTagName(tiles, "call-video-tile");
     for (ui::Element* element : tiles) {
-      auto* tile = dynamic_cast<ElementCallVideoTile*>(element);
-      if (tile && tile->IsVisible(true) && tile->GetAttribute<ui::String>("tile", "") != "local") {
-        return tile;
+      if (element->IsVisible(true) && element->GetAttribute<ui::String>("tile", "") != "local") {
+        return element;
       }
     }
   }
@@ -5361,47 +5325,47 @@ void ShellHost::CallDetails() {
 }
 
 void ShellHost::TitlebarMinimize() {
-  DesktopWindowChrome::Minimize();
+  MinimizeWindow();
 }
 
 void ShellHost::TitlebarToggleMaximize() {
-  DesktopWindowChrome::ToggleMaximize();
-  state_.window_maximized = DesktopWindowChrome::IsMaximized();
+  ToggleMaximizeWindow();
+  state_.window_maximized = WindowMaximized();
   statusbar_.Dirty();
 }
 
-void ShellHost::BindCloseChoice(std::function<void(CloseChoice)> remember) {
+void ShellHost::BindCloseChoice(std::function<void(WindowCloseChoice)> remember) {
   remember_close_choice_ = std::move(remember);
 }
 
 void ShellHost::TitlebarClose() {
-  if (state_.dialog.active || !DesktopWindowChrome::CloseChoiceDue()) { // never over another dialog
-    DesktopWindowChrome::Close();
+  if (state_.dialog.active || !WindowCloseChoiceDue()) { // never over another dialog
+    CloseWindow();
     return;
   }
-  const auto choose = [this](const CloseChoice choice, const bool remember) {
+  const auto choose = [this](const WindowCloseChoice choice, const bool remember) {
     if (remember && remember_close_choice_) {
       remember_close_choice_(choice);
     }
-    if (choice == CloseChoice::Quit) {
-      DesktopWindowChrome::Quit();
+    if (choice == WindowCloseChoice::Quit) {
+      QuitApp();
     } else {
-      DesktopWindowChrome::HandleCloseRequest(CloseSource::TitlebarButton, choice); // tray, or the taskbar without one
+      CloseWindowToBackground(); // tray, or the taskbar without one
     }
   };
   const char* message_key =
-      DesktopWindowChrome::TrayAvailable() ? "window.close_choice.message_tray" : "window.close_choice.message_taskbar";
+      WindowTrayAvailable() ? "window.close_choice.message_tray" : "window.close_choice.message_taskbar";
   // Cancel (scrim tap, Esc) reports "not confirmed" and does nothing.
   ShellFeedback::ShowConfirmWithCheckbox(
       state_, ViewText("window.close_choice.title"), ViewText(message_key), ViewText("window.close_choice.remember"),
       false,
       [choose](const bool confirmed, const bool remember) {
         if (confirmed) {
-          choose(CloseChoice::Background, remember);
+          choose(WindowCloseChoice::Background, remember);
         }
       },
       ViewText("window.close_choice.background"), ViewText("window.close_choice.quit"),
-      [choose](const bool remember) { choose(CloseChoice::Quit, remember); });
+      [choose](const bool remember) { choose(WindowCloseChoice::Quit, remember); });
 }
 
 } // namespace pbr

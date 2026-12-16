@@ -1,11 +1,10 @@
 #pragma once
 
 #include "view/shell/KeyboardLift.h"
-#include "platform/ui/CloseRequestPolicy.h"
+#include "view/ViewWindow.h"
 #include "view/ContextMenuHost.h"
 #include "view/NameWords.h"
 #include "view/ShellTypes.h"
-#include "config/UserPreferences.h"
 #include "common/Module.h"
 #include "view/shell/CallKeyPress.h"
 #include "view/shell/CallPictureKeys.h"
@@ -15,7 +14,7 @@
 #include "view/shell/SafeAreaSettle.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/shell/ShellStatusbar.h"
-#include "present/CallActionsPorts.h"
+#include "view/shell/CallChromeActions.h"
 #include "view/CallChromeSync.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "present/PinGateActionPorts.h"
@@ -45,9 +44,7 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
-namespace pp::dude::platform {
-class ElementCallVideoTile;
-} // namespace pp::dude::platform
+namespace pp::dude::platform {} // namespace pp::dude::platform
 
 namespace ui {
 class Context;
@@ -106,7 +103,6 @@ public:
            next.home_animated_logo != previous->home_animated_logo;
   }
 
-  static ChromePrefs ProjectChrome(const ProfilePreferences& prefs);
   /** Apply material fields only (theme/appearance are Theme-owned). */
   void Apply(const ChromePrefs& prefs);
 
@@ -122,7 +118,7 @@ public:
    * under it. `back` returns true when it closed the card. Clear with {}.
    */
   void BindAccountSheetBack(std::function<bool()> back);
-  void BindCallActions(CallActionsPorts ports);
+  void BindCallActions(CallChromeActions ports);
   void BindScanAction(std::function<void()> action);
 
   void Initialize(ui::Context* context);
@@ -363,7 +359,7 @@ public:
   void SetOnCallClockChanged(std::function<void()> callback);
 
   /** Runs when the user ticked "Remember my choice" in the title-bar close dialog (Windows / Linux): persist it. */
-  void BindCloseChoice(std::function<void(CloseChoice)> remember);
+  void BindCloseChoice(std::function<void(WindowCloseChoice)> remember);
 
   /** Secondary-pane prefs from disk (width is clamped). Remounts when they differ from the current state. */
   void SetSidebarPrefs(int width_dp, bool collapsed);
@@ -446,7 +442,7 @@ public:
 
 private:
   /** The picture's peer tile the fill / fit toggle is about (the spotlit card's, or the 1:1 peer's; null: none). */
-  ElementCallVideoTile* SpotlitVideoTile();
+  ui::Element* SpotlitVideoTile();
   // Data-model events with more to them than one call.
   void DismissBanner();
   void DialogOk();
@@ -830,7 +826,7 @@ private:
   /** The open chat as the frame loop last saw it during a wide call. */
   std::string call_open_chat_seen_;
   std::function<void(int, bool)> on_sidebar_changed_;
-  std::function<void(CloseChoice)> remember_close_choice_;
+  std::function<void(WindowCloseChoice)> remember_close_choice_;
   std::function<void(int)> on_auxiliary_width_changed_;
   std::function<void()> on_layout_synced_;
   std::multimap<int, std::function<void()>> layer_closed_watchers_;
@@ -843,7 +839,7 @@ private:
   PinGateActionPorts pin_gate_actions_;
   FlowCoordinatorPorts flow_coordinator_;
   std::function<bool()> account_sheet_back_;
-  CallActionsPorts call_actions_;
+  CallChromeActions call_actions_;
   std::function<void()> scan_action_;
   std::function<std::optional<int64_t>()> drop_hint_wake_;
   ShellAiDot ai_dot_{state_};

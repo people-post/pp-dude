@@ -288,4 +288,7 @@ private:
  */
 PinGateActionPorts MakePinGateActionPorts(PinGateController& controller);
 
+/** The link page's pasted `text` holds the main device's reply code (PinGateActionPorts::holds_link_reply). */
+bool HoldsLinkReply(const std::string& text);
+
 } // namespace pp::dude::present

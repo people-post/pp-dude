@@ -11,6 +11,7 @@
 #include <ui/base/SystemInterface.h>
 
 #include "core/crypto/LinkHandshake.h"
+#include "present/PinGateController.h"
 #include "i18n/LocalizationService.h"
 #include <gtest/gtest.h>
 #include <filesystem>
@@ -1144,7 +1145,7 @@ TEST(ShellHostFailedPageTest, BackOnTheKeptFailedPageIsTryLater) {
   for (const bool phone : {true, false}) {
     ShellHost& host = phone ? PhoneHost(NavTab::Home) : KeptHost();
     int leaves = 0;
-    CallActionsPorts ports;
+    CallChromeActions ports;
     ports.leave_active = [&]() { ++leaves; };
     host.BindCallActions(std::move(ports));
     host.ApplyCallChromeSnapshot(FailedPage(/*kept=*/true), CallChromeUpdate::Remount);
@@ -1159,7 +1160,7 @@ TEST(ShellHostFailedPageTest, BackOnTheKeptFailedPageIsTryLater) {
 TEST(ShellHostFailedPageTest, BackOnAFailedCallStillOpenIsAsBefore) {
   ShellHost& host = PhoneHost(NavTab::Home);
   int leaves = 0;
-  CallActionsPorts ports;
+  CallChromeActions ports;
   ports.leave_active = [&]() { ++leaves; };
   host.BindCallActions(std::move(ports));
   host.ApplyCallChromeSnapshot(FailedPage(/*kept=*/false), CallChromeUpdate::Remount);
@@ -1190,7 +1191,7 @@ TEST(ShellHostGroupSpotlightTest, BackOnASpotlitGroupCallReturnsToTheGrid) {
   for (const bool phone : {true, false}) {
     ShellHost& host = phone ? PhoneHost(NavTab::Home) : KeptHost();
     int grids = 0;
-    CallActionsPorts ports;
+    CallChromeActions ports;
     ports.spotlight_grid = [&]() { ++grids; };
     host.BindCallActions(std::move(ports));
     host.ApplyCallChromeSnapshot(GroupCallSnapshot("22"), CallChromeUpdate::Remount);
@@ -1208,7 +1209,7 @@ TEST(ShellHostGroupSpotlightTest, BackOnASpotlitGroupCallReturnsToTheGrid) {
 TEST(ShellHostGroupSpotlightTest, AnOpenDialogClosesBeforeTheSpotlight) {
   ShellHost& host = KeptHost();
   int grids = 0;
-  CallActionsPorts ports;
+  CallChromeActions ports;
   ports.spotlight_grid = [&]() { ++grids; };
   host.BindCallActions(std::move(ports));
   host.ApplyCallChromeSnapshot(GroupCallSnapshot("22"), CallChromeUpdate::Remount);
@@ -1227,7 +1228,7 @@ TEST(ShellHostGroupSpotlightTest, AnOpenDialogClosesBeforeTheSpotlight) {
 TEST(ShellHostGroupSpotlightTest, BackOnAOneToOneCallIsUnchanged) {
   ShellHost& host = PhoneHost(NavTab::Home);
   int grids = 0;
-  CallActionsPorts ports;
+  CallChromeActions ports;
   ports.spotlight_grid = [&]() { ++grids; };
   host.BindCallActions(std::move(ports));
   CallChromeSnapshot pair = GroupCallSnapshot("22");
@@ -1269,7 +1270,7 @@ TEST(ShellHostCallRingTest, TheAnswersDoNothingWhileAwaitingTheInviteAndActOther
   int voice = 0;
   int charge = 0;
   int declines = 0;
-  CallActionsPorts ports;
+  CallChromeActions ports;
   ports.accept_incoming = [&]() { ++accepts; };
   ports.accept_incoming_voice_only = [&]() { ++voice; };
   ports.accept_incoming_with_charge = [&]() { ++charge; };
@@ -1588,6 +1589,9 @@ TEST(LinkPagePasteTest, AnEmptyOrCodelessPasteShowsTheMessageAndAReplyIsKept) {
   ClipboardSystem system;
   ui::SetSystemInterface(&system);
   ShellHost host;
+  PinGateActionPorts ports;
+  ports.holds_link_reply = HoldsLinkReply; // what the app binds (MakePinGateActionPorts)
+  host.BindPinGateActions(std::move(ports));
   host.State().pin_gate.link_paste_mode = true;
   const ByteVector payload(40, 0x01);
   system.clipboard = "";

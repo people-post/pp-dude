@@ -121,7 +121,7 @@ target_link_libraries(pp_dude_present PRIVATE qrcodegen)
 
 # The view's system ports (view/ViewSystem.h) from i18n and platform: what pp_dude_view_system links in the app
 # (src/view/CMakeLists.txt).
-add_library(pp_dude_view_system_app STATIC ViewSystemFromApp.cpp)
+add_library(pp_dude_view_system_app STATIC ViewSystemFromApp.cpp ViewWindowFromApp.cpp)
 pp_browser_own_include_root(_pp_own_root)
 target_include_directories(pp_dude_view_system_app PUBLIC ${_pp_own_root})
 target_link_libraries(pp_dude_view_system_app PRIVATE pp_dude_i18n pp_dude_platform pp_core_product)

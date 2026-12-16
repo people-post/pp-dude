@@ -3563,8 +3563,9 @@ void Application::WireHubCallbacks() {
 void Application::WireCloseChoice() {
   DesktopWindowChrome::SetCloseChoiceProvider(
       [this]() { return CloseChoiceFromId(store_.Snapshot().machine_prefs.close_action); });
-  shell_->BindCloseChoice([this](CloseChoice choice) {
-    if (auto saved = SaveCloseAction(store_, CloseChoiceId(choice)); !saved) {
+  shell_->BindCloseChoice([this](const WindowCloseChoice choice) {
+    const CloseChoice chosen = choice == WindowCloseChoice::Quit ? CloseChoice::Quit : CloseChoice::Background;
+    if (auto saved = SaveCloseAction(store_, CloseChoiceId(chosen)); !saved) {
       log().warning << "close choice not saved: " << saved.error().message;
     }
   });

@@ -14,6 +14,22 @@
 
 namespace pbr {
 
+namespace {
+
+/** Theme / appearance / chrome materials the shell takes from the profile's preferences. */
+ShellHost::ChromePrefs ProjectShellChrome(const ProfilePreferences& prefs) {
+  return {.theme = prefs.theme,
+          .appearance = prefs.appearance,
+          .reduce_transparency = prefs.reduce_transparency,
+          .compact_chrome_frost = prefs.compact_chrome_frost,
+          .ai_dot = prefs.ai_dot_shown,
+          .ai_dot_look = prefs.ai_dot_look,
+          .ai_dot_size = prefs.ai_dot_size,
+          .home_animated_logo = prefs.home_animated_logo};
+}
+
+} // namespace
+
 void ConfigApplyBridge::Bind(ConversationsHub& messaging, SessionStore& store, ShellHost& shell, ChatController& chat,
                              AssetPathResolver resolve_asset) {
   messaging_ = &messaging;
@@ -36,7 +52,7 @@ void ConfigApplyBridge::InstallListeners() {
   // The platform notifier (installed by PlatformHooks::Register, long before this) starts at its own default;
   // a saved "off" must reach it now, not only on the next change.
   ApplyMessageBanners(ILocalNotifier::Instance(), *last_notifications_);
-  last_chrome_ = ShellHost::ProjectChrome(snap.profile_prefs);
+  last_chrome_ = ProjectShellChrome(snap.profile_prefs);
   last_locale_ = LocalizationService::Prefs{.language = "en"}; // English only for now: see OnProfilePrefs
   last_agent_ = ChatController::ProjectAgent(snap.config);
 
@@ -88,7 +104,7 @@ void ConfigApplyBridge::OnProfilePrefs(const ProfilePreferences& prefs) {
     ApplyMessageBanners(ILocalNotifier::Instance(), notifications);
   }
 
-  const ShellHost::ChromePrefs chrome = ShellHost::ProjectChrome(prefs);
+  const ShellHost::ChromePrefs chrome = ProjectShellChrome(prefs);
   if (!last_chrome_ || chrome != *last_chrome_) {
     std::optional<ShellHost::ChromePrefs> previous = last_chrome_;
     last_chrome_ = chrome;

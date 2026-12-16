@@ -21,7 +21,7 @@ target_link_libraries(pp_dude_view_system INTERFACE
 target_link_libraries(pp_dude_view INTERFACE pp_dude_view_system)
 
 if(PP_BUILD_TESTS)
-  add_library(pp_dude_view_fake_system STATIC testing/FakeViewSystem.cpp)
+  add_library(pp_dude_view_fake_system STATIC testing/FakeViewSystem.cpp testing/FakeViewWindow.cpp)
   target_include_directories(pp_dude_view_fake_system PUBLIC ${CMAKE_SOURCE_DIR}/src)
   target_compile_definitions(pp_dude_view_fake_system PRIVATE PP_BROWSER_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")
   pp_browser_apply_warnings(pp_dude_view_fake_system)

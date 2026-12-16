@@ -27,6 +27,8 @@ struct PinGateActionPorts {
   std::function<void()> on_use_saved_copy;
   /** The link page's "Scan" (M027): the camera reads the main device's reply. */
   std::function<void()> on_scan_reply;
+  /** The link page's "Paste": the pasted text holds the main device's reply code (unset: it never does). */
+  std::function<bool(const std::string& text)> holds_link_reply;
   /**
    * The recovery-phrase page's cells (0-based): a cell's text changed (`value` is what its field says), Enter or Backspace
    * went down in it, focus left it, and a paste's clipboard text.
