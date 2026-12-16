@@ -18,19 +18,18 @@ reach, people invited with Revoke, Remove, the delivery choice). Invite, the pen
 on4.
 
 **on5 built** (the owner's claim; pins: pp-cpp-core v7.3.0, pp-cpp-mesh v14.1.0, pp-cpp-amp v9.9.1, pp-cpp-comms
-v0.33.0, pp-node lib-v3.2.0): My relays' Add field, its Scan and the Scan beside Me take a node's claim code by its kind
-(`RelayAddKindOf`); the claim (`NodeClaimFlow`: request card, operator key, certificate, `claim`, a lost answer found
-again, then `AddNodeRelay` with the answered link), main device only, every refusal in words; the operator key
-derived from the account's recovery seed by pp-cpp-core (ON008), or for an account with no seed a sealed random key in
-`operator_key.enc`, which Your nodes says has no backup (`OperatorKeyStore`). **Waiting:** the engine call that
-reaches an unclaimed node over Amp (pp-cpp-comms, [design § 3 The claim](DESIGN.md#the-claim)): until it is pinned the
-claim says this version cannot set up a node yet. pp-node's side (hn2) is not merged, so nothing is tested end to end.
-A lost answer is recognised, after a restart too, by pp-cpp-core's `ClaimedBy` (relay id and owner, not the
-certificate's bytes). The operator key is tested against core's derivation for a fixed seed; pp-specs' recovery seed
-vectors (which add its public key) are not at a tag yet, and a vector test follows when they are.
+v0.34.0, pp-node lib-v3.3.0, pp-specs v1.4.0): My relays' Add field, its Scan and the Scan beside Me take a node's claim
+code by its kind (`RelayAddKindOf`); the claim (`NodeClaimFlow`: request card, operator key, certificate, `claim`, a
+lost answer found again, then `AddNodeRelay` with the answered link), main device only, every refusal in words; the
+operator key derived from the account's recovery seed by pp-cpp-core (ON008), or for an account with no seed a sealed
+random key in `operator_key.enc`, which Your nodes says has no backup (`OperatorKeyStore`). The node is reached by
+pp-cpp-comms' `NodeClaimTransport` over the code's address hints; dialing the code's `relays` is fl3. A lost answer is
+recognised, after a restart too, by pp-cpp-core's `ClaimedBy` (relay id and owner, not the certificate's bytes). The
+operator key is tested against core's derivation for a fixed seed; pp-specs' recovery seed vectors (which add its public
+key) are not at a tag yet, and a vector test follows when they are.
 
 Tried end to end (2026-12-16) on the app lab's relay against pp-node main in first-run mode, with pp-cpp-comms'
-claim transport (#76, to be v0.34.0): the claim, a claim code read again (after a restart too), another account's
+claim transport (v0.34.0): the claim, a claim code read again (after a restart too), another account's
 node and a wrong secret all work. **Open:** a second node of the same account is claimed, but the engine's list keys
 node relays by relay id, and one operator key gives every node of the account the same relay id, so the add refuses
 it as listed already.

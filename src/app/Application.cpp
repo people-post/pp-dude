@@ -457,8 +457,7 @@ Roe<void> RunOnUiAndWait(const std::function<Roe<void>()>& task) {
 /**
  * My relays' claim of a new node (own-node-screens on5, ON007): the account and its key from the hub, the operator key
  * derived from its recovery seed, or the profile's sealed one for an account with none (ON008), the node added as a pasted link is. Only the main device claims (My relays' `editable`).
- * The node is reached over Amp by a transport the pinned pp-cpp-comms does not offer yet: until it does, `transport`
- * stays unset and the claim says this app cannot set up a node yet.
+ * The node is reached over Amp by pp-cpp-comms' `NodeClaimTransport`, on the code's address hints.
  */
 void WireNodeClaimCommand(SettingsCommands& commands, ConversationsFacade& facade, OperatorKeyStore& operator_keys) {
   NodeClaimPorts ports;
@@ -499,6 +498,7 @@ void WireNodeClaimCommand(SettingsCommands& commands, ConversationsFacade& facad
     }
     return operator_keys.ForAccount(account_id, std::move(*seed)); // it wipes the seed
   };
+  ports.transport = [&facade](const NodeClaimCode& code) { return facade.NodeClaimTransport(code); };
   ports.add_node_relay = [&facade](const std::string& link) { return facade.AddNodeRelay(link); };
   ports.listed = [&facade](const NodeRelayLink& link) {
     const std::vector<NodeRelayStatus> listed = facade.NodeRelays();

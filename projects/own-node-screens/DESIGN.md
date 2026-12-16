@@ -76,14 +76,10 @@ What exists (pp-cpp-comms v0.33.0, pp-cpp-core v7.2.0 and pp-dude main) and what
   operator set's for this node naming this account (CLAIM.md § A lost answer); nothing is kept between claims, so it
   works after a restart, and a node already in our list (that relay id and PeerId) is done. `NodeClaimFailureText` words
   every refusal. The routing by kind is `RelayAddKindOf`.
-- **Missing (pp-cpp-comms):** a way for the app to reach an unclaimed node over Amp. The engine reaches node relays on
-  its own relay port (`NodeRelayAccess`, private to the hub); the facade offers no relay-call transport to a PeerId that
-  is not yet a relay of ours. Needed: a facade call that answers an `IRelayTransport` over Amp to a claim code's PeerId
-  with its address hints (and, once the engine dials them, its `relays`), on the hub's relay port and detached with the
-  mesh; none while the mesh is down. Until it is there the app's claim port is unset and the claim says this version
-  cannot set up a node yet.
-- **Not testable end to end yet:** pp-node's side of the claim (home-node hn2) is not merged; the flow is tested
-  against a node played in memory.
+- **The node's transport (pp-cpp-comms v0.34.0):** `ConversationsFacade::NodeClaimTransport(code)` answers an
+  `IRelayTransport` over Amp to a claim code's PeerId, on the hub's relay port and detached with the mesh; none while the
+  mesh is down. It dials the code's address hints only: dialing its `relays` is reachability at home (fl3).
+- **Tried end to end** against pp-node main in first-run mode (2026-12-16); the tests play the node in memory.
 
 ### Invite and join
 
