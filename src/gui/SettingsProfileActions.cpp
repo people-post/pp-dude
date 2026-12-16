@@ -1,11 +1,11 @@
 #include "gui/SettingsProfileActions.h"
 
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/CameraCapture.h"
-#include "foundation/platform/NativeFileDialog.h"
+#include "i18n/LocalizationService.h"
+#include "platform/CameraCapture.h"
+#include "platform/NativeFileDialog.h"
 #include "core/product/Platform.h"
-#include "foundation/platform/ui/RmlUi_Backend.h"
+#include "platform/ui/RmlUi_Backend.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/Logger.h"
 #include "common/PbrCompat.h"
@@ -14,11 +14,11 @@
 #include "gui/AccountGate.h"
 #include "gui/BlobQuotaRecoveryFlow.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/ContextMenuHost.h"
-#include "lib/ui/DataEvent.h"
-#include "lib/ui/QrSvg.h"
-#include "lib/ui/UiEditSession.h"
+#include "view/shell/DataModelHost.h"
+#include "view/ContextMenuHost.h"
+#include "view/DataEvent.h"
+#include "view/QrSvg.h"
+#include "view/UiEditSession.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/data/DataModelHandle.h>

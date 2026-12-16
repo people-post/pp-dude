@@ -361,23 +361,46 @@ namespace pp::messaging {}
 namespace pp::media {}
 namespace pp::live {}
 namespace pp::calls {}
+namespace pp::social {}
+namespace pp::broadcast {}
+namespace pp::dude::platform::os {}
+namespace pp::dude::config {}
+namespace pp::dude::i18n {}
+namespace pp::dude::storage {}
+namespace pp::dude::scan {}
+namespace pp::dude::ai {}
+namespace pp::dude::product {}
+namespace pp::dude::view {}
+namespace pp::dude::present {}
 namespace pbr {
 using namespace ::pp::core;
-using namespace ::pp::calls;        // pp-cpp-comms (CR030)
-using namespace ::pp::live;         // pp-cpp-comms (CR030)
-using namespace ::pp::media;        // pp-cpp-comms (CR030)
-using namespace ::pp::messaging;    // pp-cpp-comms (CR030)
-using namespace ::pp::account;      // pp-cpp-comms (CR030)
-using namespace ::pp::conversation; // pp-cpp-comms (CR030)
-using namespace ::pp::pricing;      // pp-cpp-comms (CR030)
-using namespace ::pp::delivery;     // pp-cpp-comms (CR030)
-using namespace ::pp::content;      // pp-cpp-comms (CR030)
+using namespace ::pp::dude::present;  // src/present
+using namespace ::pp::dude::view;     // src/view
+using namespace ::pp::dude::product;  // src/product
+using namespace ::pp::dude::ai;       // src/ai
+using namespace ::pp::dude::scan;     // src/scan
+using namespace ::pp::dude::storage;  // src/storage
+using namespace ::pp::dude::i18n;     // src/i18n
+using namespace ::pp::dude::config;   // src/config
+using namespace ::pp::dude::platform; // src/platform
+using namespace ::pp::broadcast;      // modules/broadcast
+using namespace ::pp::social;         // modules/social
+using namespace ::pp::calls;          // pp-cpp-comms (CR030)
+using namespace ::pp::live;           // pp-cpp-comms (CR030)
+using namespace ::pp::media;          // pp-cpp-comms (CR030)
+using namespace ::pp::messaging;      // pp-cpp-comms (CR030)
+using namespace ::pp::account;        // pp-cpp-comms (CR030)
+using namespace ::pp::conversation;   // pp-cpp-comms (CR030)
+using namespace ::pp::pricing;        // pp-cpp-comms (CR030)
+using namespace ::pp::delivery;       // pp-cpp-comms (CR030)
+using namespace ::pp::content;        // pp-cpp-comms (CR030)
 
 // `using namespace` does not make `pbr::Name`. These do, until a module moves (CS006).
 namespace Err = ::pp::core::Err;
 namespace os {
 using namespace ::pp::core::os;
-}
+using namespace ::pp::dude::platform::os; // src/platform
+} // namespace os
 namespace profile_network = ::pp::core::profile_network;
 namespace sockets = ::pp::core::sockets;
 namespace test = ::pp::core::test;

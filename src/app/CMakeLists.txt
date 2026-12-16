@@ -97,7 +97,7 @@ target_link_libraries(${PP_APP_TARGET} PRIVATE
   pp_feature
   pp_base
   pp_core_base
-  pp_lib_ui
+  pp_dude_view
   pp_mesh
   ui::core
   CURL::libcurl

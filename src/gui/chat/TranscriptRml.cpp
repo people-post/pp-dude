@@ -1,18 +1,18 @@
 #include "gui/chat/TranscriptRml.h"
-#include "gui/chat/EmojiOnlyScale.h"
+#include "view/chat/EmojiOnlyScale.h"
 
 #include "gui/chat/ChatActionLabel.h"
 #include "gui/chat/DeliveryNoticeText.h"
-#include "gui/chat/MessageTimeLabel.h"
-#include "feature/presenters/GroupEventText.h"
-#include "feature/presenters/MessageForward.h"
+#include "view/chat/MessageTimeLabel.h"
+#include "present/GroupEventText.h"
+#include "present/MessageForward.h"
 #include "gui/chat/VoiceBubble.h"
 #include "messaging/voice/AudioFilePlayer.h"
 #include "messaging/voice/VoiceFile.h"
 #include "common/Utilities.h"
 #include "common/ValueJson.h"
 
-#include "lib/ai/StructuredTextParser.h"
+#include "ai/StructuredTextParser.h"
 #include "calls/CallControlCodec.h"
 #include "calls/CallControlFamily.h"
 #include "messaging/AttachmentCache.h"
@@ -24,10 +24,10 @@
 #include "messaging/QuoteReply.h"
 #include "delivery/TextSpans.h"
 #include "core/people/AvatarGlyph.h"
-#include "lib/ui/ChatFormHelper.h"
+#include "view/ChatFormHelper.h"
 #include "delivery/types/MessagingJson.h"
-#include "common/ui/WorkingSetCodec.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "ai/WorkingSetCodec.h"
+#include "i18n/LocalizationService.h"
 
 #include <algorithm>
 #include <cctype>

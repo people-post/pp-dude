@@ -4,16 +4,16 @@
 // scanned beside Me opens the page with the link in the field. The real SettingsController and its events on a small
 // document bound to the settings model (a phone), the commands faked.
 #include "common/runtime/AppRuntime.h"
-#include "feature/settings/SettingsCommands.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "present/settings/SettingsCommands.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
+#include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
 #include "gui/SettingsHost.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/UiEditSession.h"
+#include "view/shell/DataModelHost.h"
+#include "view/UiEditSession.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>

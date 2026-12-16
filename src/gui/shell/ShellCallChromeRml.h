@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 
 #include <chrono>
 #include <string>

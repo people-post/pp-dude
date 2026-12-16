@@ -4,8 +4,8 @@
 // says why. Fake host; the worker and UI run through AppRuntime with a bounded wait.
 #include "gui/chat/AgentTurnController.h"
 #include "common/runtime/AppRuntime.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "config/SessionStore.h"
+#include "i18n/LocalizationService.h"
 #include "gui/UserFeedback.h"
 #include "gui/chat/ThreadDrafts.h"
 

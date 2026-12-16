@@ -1,8 +1,8 @@
 // A contact card in the phone chat: the real chat.rml on the real stylesheets at 390dp, rows carrying the card in the
 // markup ContactCardRml draws (keep the two in step). The time line sits right under the "Contact card" caption.
 #include "gui/chat/ChatDataModel.h"
-#include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "view/shell/DataModelHost.h"
+#include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

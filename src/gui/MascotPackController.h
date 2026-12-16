@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/shell/MascotPack.h"
+#include "view/shell/MascotPack.h"
 #include "gui/shell/MascotPackCache.h"
 #include "gui/shell/MascotPackFile.h"
 

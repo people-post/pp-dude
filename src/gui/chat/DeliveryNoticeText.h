@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/presenters/MessageResend.h"
+#include "present/MessageResend.h"
 #include "delivery/DeliveryNotice.h"
 
 #include <optional>

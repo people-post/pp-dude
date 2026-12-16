@@ -2,9 +2,9 @@
 // checked: what the open thread shows as it switches, the queue of AI sends of other threads and how it drains,
 // the queued bubble, the stop key, and the fate of a held send.
 #include "gui/chat/AgentTurnController.h"
-#include "feature/presenters/NewsReader.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "present/NewsReader.h"
+#include "config/SessionStore.h"
+#include "i18n/LocalizationService.h"
 #include "gui/UserFeedback.h"
 #include "gui/chat/ThreadDrafts.h"
 

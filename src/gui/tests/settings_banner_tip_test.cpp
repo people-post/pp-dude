@@ -1,5 +1,5 @@
 // Me → Notifications: the "set Banner Style to Persistent" row shows only for a banner that goes away by itself.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
 
 #include <gtest/gtest.h>

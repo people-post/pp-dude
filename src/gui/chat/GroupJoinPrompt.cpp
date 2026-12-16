@@ -1,7 +1,7 @@
 #include "gui/chat/GroupJoinPrompt.h"
 
-#include "feature/presenters/GroupLinkText.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "present/GroupLinkText.h"
+#include "i18n/LocalizationService.h"
 #include "conversation/types/GroupInviteLink.h"
 
 namespace pbr {

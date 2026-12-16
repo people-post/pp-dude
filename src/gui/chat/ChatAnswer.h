@@ -1,8 +1,8 @@
 #pragma once
 
-#include "lib/ai/BriefAiClient.h"
-#include "lib/ai/MarkdownToRml.h"
-#include "lib/ai/StructuredTextParser.h"
+#include "ai/BriefAiClient.h"
+#include "ai/MarkdownToRml.h"
+#include "ai/StructuredTextParser.h"
 
 #include <algorithm>
 #include <chrono>

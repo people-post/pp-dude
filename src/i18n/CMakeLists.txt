@@ -1,0 +1,10 @@
+# LocalizationService needs AssetIO / IAssetLocator only — stay on platform_core so
+# i18n does not depend on data (band order: platform → i18n/error → data).
+pp_browser_add_foundation_library(pp_dude_i18n
+  SOURCES
+    LocalizationService.cpp
+    ScriptLanguageDetector.cpp
+  PUBLIC_LIBS
+    pp_dude_platform_core)
+
+pp_add_test_subdirectory(tests)

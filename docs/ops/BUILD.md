@@ -139,10 +139,10 @@ cmake --build build -j
 A build says what it is ([release-compatibility DESIGN § App builds](../../projects/release-compatibility/DESIGN.md#app-builds-internal-external-store)), so a report names the build it came from:
 
 - **About** shows it under the version ("Build v1.0.0-rc.3 · a1b2c3d4", or "Build a1b2c3d4" without a tag; zh "构建 …"; `FormatBuildLabel`).
-- **Diagnostics** name it as `<version> · <tag> · <commit>` ("1.0.0 · v1.0.0-rc.3 · a1b2c3d4", "1.0.0 · a1b2c3d4" without a tag; `FormatBuildIdentity` / `BuildIdentity` in `src/foundation/product/BuildInfo.h`): the first line of a Send logs archive, and `commit=` / `tag=` lines in the crash record and its envelope ([DIAGNOSTICS.md](../contracts/DIAGNOSTICS.md)).
+- **Diagnostics** name it as `<version> · <tag> · <commit>` ("1.0.0 · v1.0.0-rc.3 · a1b2c3d4", "1.0.0 · a1b2c3d4" without a tag; `FormatBuildIdentity` / `BuildIdentity` in `src/platform/BuildInfo.h`): the first line of a Send logs archive, and `commit=` / `tag=` lines in the crash record and its envelope ([DIAGNOSTICS.md](../contracts/DIAGNOSTICS.md)).
 - **Logs**: every app launch logs `app.build version=… commit=… tag=…`, every pp-node start `pp-node.build version=… commit=… tag=…` ([LOGGING.md](../architecture/LOGGING.md#developer-log-vs-shareable-lines)); pp-node's `/metrics` labels `pp_build_info` with `commit` and `tag` ([pp-node METRICS.md](https://github.com/people-post/pp-node/blob/main/docs/METRICS.md)). What pp-node sends the relay: `node_version` at registration, and `X-PP-Client: pp-node/<version> <os>` on its relay calls ([SERVICE_ENDPOINTS § Version header](../contracts/SERVICE_ENDPOINTS.md#version-header)).
 
-Both values are made on **every build**, not at configure time (`pp_build_info_generate`, CMake script mode in `src/foundation/product/GenBuildInfo.cmake`: no shell, so it is the same on macOS, iOS, Android, Windows and Linux). It writes `BuildInfoGenerated.cpp` into the build tree only when its text changed, so an incremental build recompiles that one file. No timestamps: one commit and tag give the same file. A build with no git and no variables configures and builds (commit `unknown`, no tag).
+Both values are made on **every build**, not at configure time (`pp_build_info_generate`, CMake script mode in `src/platform/GenBuildInfo.cmake`: no shell, so it is the same on macOS, iOS, Android, Windows and Linux). It writes `BuildInfoGenerated.cpp` into the build tree only when its text changed, so an incremental build recompiles that one file. No timestamps: one commit and tag give the same file. A build with no git and no variables configures and builds (commit `unknown`, no tag).
 
 - **Commit**: `-DPP_BUILD_COMMIT=<hash>`, or the `PP_BUILD_COMMIT` environment variable of the build when the cache variable is empty (a hex hash, cut to 8; anything else is ignored with a warning). Otherwise `git rev-parse --short=8 HEAD`, plus `-dirty` when tracked files have uncommitted changes (`git status --porcelain --untracked-files=no`); `unknown` when git or the repository is not there.
 - **Tag** (e.g. `internal/141`): `-DPP_BUILD_TAG=<tag>`, or the `PP_BUILD_TAG` environment variable of the build when the cache variable is empty (so `scripts/platform/*_build.sh` and Gradle pick it up without passing it). Only `A-Za-z0-9._/+-` are kept. Otherwise, on a clean checkout whose commit is HEAD, a build tag on HEAD (`git tag --points-at HEAD`), only one named as [release-compatibility § Builds, tags and deploys](../../projects/release-compatibility/DESIGN.md#builds-tags-and-deploys) names them, first of `vX.Y.Z`, `vX.Y.Z-rc.<n>`, `internal/<n>`, `pp-node/vX.Y.Z`, `pp-node/vX.Y.Z-rc.<n>`, `node-internal/<date>.<n>` (highest version first); any other tag, or a modified tree, means no tag. None: About shows only the commit.
@@ -274,7 +274,7 @@ Before a pull request, run every step of the `lint` job in [`.github/workflows/b
 ./scripts/check/check_private_infra.sh        # no private deployment detail (public repository)
 ```
 
-OS `#ifdef`s belong in `src/foundation/platform/` or dedicated `*_Win32` / `*_Android` backends — see [PLATFORM_CODE.md](../architecture/PLATFORM_CODE.md).
+OS `#ifdef`s belong in `src/platform/` or dedicated `*_Win32` / `*_Android` backends — see [PLATFORM_CODE.md](../architecture/PLATFORM_CODE.md).
 
 Two steps need setup:
 

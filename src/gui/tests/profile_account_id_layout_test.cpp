@@ -1,5 +1,5 @@
 // Use the actual profile row and fonts: keep both retained ends visible on narrow phones.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/ProfileSettingsSection.h"
 
 #include <ui/core/Core.h>

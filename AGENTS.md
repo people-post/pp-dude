@@ -7,8 +7,8 @@ what is specific to this repository.
 
 The PP app ([naming](docs/ui/PRODUCT_BRANDING.md)): a native, AI-centric shell for Linux, Windows, macOS, Android and
 iOS, on SDL3 + OpenGL 3 and a UI engine forked from RmlUi (pp-cpp-ui, changed by pp). It owns the product: the
-window shell and screens (`src/gui/`, `assets/`), the AI client and its turn pipeline (`src/lib/ai/`,
-`src/feature/ai/`), the app's storage and platform code, the capabilities still here (`capabilities/<name>/`), the
+window shell and screens (`src/gui/`, `assets/`), the AI client and its turn pipeline (`src/ai/`,
+`src/ai/hub/`), the app's storage and platform code, the capabilities still here (`capabilities/<name>/`), the
 app's contracts and the app release. The source is in layers, `app → gui → feature → domain → lib → foundation → common`
 ([SRC_LAYOUT.md](docs/architecture/SRC_LAYOUT.md)). The UI engine, the mesh, the shared capabilities and the comms
 modules are libraries below it: they change in their own repositories and are pinned here.
@@ -80,7 +80,7 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 - **Compilers refuse different things.** Warnings are errors (`PP_WARNINGS_AS_ERRORS`). macOS CI is Apple clang with
   `-Werror` and catches what GCC misses, such as unused private fields. MSVC (`/W4 /WX`) refuses POSIX names such as
   `getpid`. The Windows app targets Windows 7 today (`_WIN32_WINNT=0x0601` in the top-level `CMakeLists.txt`).
-- **Platform code** lives in platform files (`*_Win32`, `*_Android`, … or `src/foundation/platform/`), never behind an
+- **Platform code** lives in platform files (`*_Win32`, `*_Android`, … or `src/platform/`), never behind an
   `#ifdef` elsewhere ([PLATFORM_CODE.md](docs/architecture/PLATFORM_CODE.md)). A PR or issue about one platform carries
   `platform:linux`, `platform:macos`, `platform:windows`, `platform:ios` or `platform:android` (several if several,
   none if all): where the symptom or the change is, not where it was found.
@@ -114,7 +114,7 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 - **Headers on disk win** for symbol names: layer moves and renames leave stale names in docs and PR text.
 - **UI and AI output** follow [UI_DESIGN_SYSTEM.md](docs/ui/UI_DESIGN_SYSTEM.md),
   [RML_PROFILE.md](docs/ui/RML_PROFILE.md) and [RCSS_PROFILE.md](docs/ui/RCSS_PROFILE.md); unsupported RCSS only shows
-  as a parse error at runtime. The prompt text is built in `src/lib/ai/PromptBuilder.cpp`.
+  as a parse error at runtime. The prompt text is built in `src/ai/PromptBuilder.cpp`.
 
 ## Common tasks
 
@@ -123,13 +123,13 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 | A format change (wire, signed bytes, HTTP, the relay's data) | [COMPATIBILITY.md](docs/contracts/COMPATIBILITY.md), [projects/release-compatibility/](projects/release-compatibility/) |
 | Default chat UI | `assets/samples/window_shell.rml`, `assets/views/home.rml`, `assets/views/chat.rml`, `src/gui/chat/ChatController.cpp` |
 | Window shell, layout, theme | `src/gui/shell/ShellHost.*`, `assets/themes/base.rcss`, [WINDOW_SHELL.md](docs/ui/WINDOW_SHELL.md), [WORKING_SET_PANEL.md](docs/ui/WORKING_SET_PANEL.md) |
-| App entry, bootstrap, config, profiles | `src/app/Application.cpp`, `src/app/main.cpp`, `src/app/Bootstrap.*`, `src/foundation/data/`, [DATA_LAYOUT.md](docs/contracts/DATA_LAYOUT.md), [CONFIGURATION.md](docs/ops/CONFIGURATION.md) |
-| AI turns, structured replies, agent conversation | `src/lib/ai/` (`TurnPlan.*`, `StructuredTextParser.cpp`, `PromptBuilder.cpp`), `src/feature/ai/` (`AgentSession`, `TurnExecutor`), [AGENT_CONVERSATION.md](docs/ui/AGENT_CONVERSATION.md) |
-| Friend search from the AI | `src/feature/product/MessagingTools.cpp`, pp-cpp-comms' account hub; planner rules in `src/lib/ai/PromptBuilder.cpp` |
-| QR scan | `src/gui/scan/`, `src/lib/scan/`, [SCANNING.md](docs/ui/SCANNING.md) |
+| App entry, bootstrap, config, profiles | `src/app/Application.cpp`, `src/app/main.cpp`, `src/app/Bootstrap.*`, `src/config/`, [DATA_LAYOUT.md](docs/contracts/DATA_LAYOUT.md), [CONFIGURATION.md](docs/ops/CONFIGURATION.md) |
+| AI turns, structured replies, agent conversation | `src/ai/` (`TurnPlan.*`, `StructuredTextParser.cpp`, `PromptBuilder.cpp`), `src/ai/hub/` (`AgentSession`, `TurnExecutor`), [AGENT_CONVERSATION.md](docs/ui/AGENT_CONVERSATION.md) |
+| Friend search from the AI | `src/product/MessagingTools.cpp`, pp-cpp-comms' account hub; planner rules in `src/ai/PromptBuilder.cpp` |
+| QR scan | `src/gui/scan/`, `src/scan/`, [SCANNING.md](docs/ui/SCANNING.md) |
 | Contacts UI | `src/gui/contacts/`, `assets/views/contacts.rml`; the store is pp-cpp-core's (`people/ContactsStore.h`) |
 | Messaging | pp-cpp-comms' messaging and delivery modules, [P2P_MESSAGING.md](docs/architecture/P2P_MESSAGING.md), [WIRE_SCHEMAS.md](docs/contracts/WIRE_SCHEMAS.md) |
-| Chat storage | `src/lib/storage/SqliteThreadStore.*`, [projects/chat-storage-and-memory/](projects/chat-storage-and-memory/) |
+| Chat storage | `src/storage/SqliteThreadStore.*`, [projects/chat-storage-and-memory/](projects/chat-storage-and-memory/) |
 | Mesh, Amp, channels | [MESH.md](docs/architecture/MESH.md), [NETWORKING.md](docs/architecture/NETWORKING.md), [L4_PROTOCOL_KINDS.md](docs/contracts/L4_PROTOCOL_KINDS.md); the stack: [pp-cpp-amp's docs](https://github.com/people-post/pp-cpp-amp/blob/main/README.md#docs) |
 | Calls | [CALLS.md](docs/architecture/CALLS.md) (the app's screens), pp-cpp-comms' [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) (the call itself) |
 | Live broadcast viewer | `capabilities/broadcast/` |

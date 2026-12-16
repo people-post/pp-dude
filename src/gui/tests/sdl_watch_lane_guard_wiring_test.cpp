@@ -2,7 +2,7 @@
 // wait for the io lane from inside a watch is reported and stops a Debug build (#816). Read from source, as the other
 // wiring tests do: a new watch without the scope, or the probe taken out, fails here.
 #include "amp/link/IoLaneMutex.h"
-#include "foundation/platform/SdlEventWatchScope.h"
+#include "platform/SdlEventWatchScope.h"
 
 #include <gtest/gtest.h>
 
@@ -47,9 +47,9 @@ std::string ReadFile(const std::string& path) {
   return text;
 }
 
-/** The first lines of `function`'s body in `file` (under src/foundation/platform). */
+/** The first lines of `function`'s body in `file` (under src/platform). */
 std::string Opening(const std::string& file, const std::string& function) {
-  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/src/foundation/platform/" + file);
+  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/src/platform/" + file);
   const size_t at = source.find(function);
   return at == std::string::npos ? std::string() : source.substr(at, 400);
 }
@@ -67,7 +67,7 @@ TEST(SdlWatchLaneGuardWiringTest, EveryWatchMarksItsThread) {
 TEST(SdlWatchLaneGuardWiringTest, EveryWatchTheAppAddsIsOneOfThem) {
   // Every SDL_AddEventWatch in the app's sources (tests aside): a new watch needs its scope, and a line above.
   int watches = 0;
-  for (const char* root : {"/src", "/capabilities"}) {
+  for (const char* root : {"/src", "/modules"}) {
     for (const auto& entry : std::filesystem::recursive_directory_iterator(std::string(PP_SOURCE_DIR) + root)) {
       const std::string path = entry.path().generic_string();
       const std::string ext = entry.path().extension().string();

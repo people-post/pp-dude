@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/ui/ChatWidgetTypes.h"
+#include "view/ChatWidgetTypes.h"
 #include "messaging/hub/ConversationsFacade.h"
 
 #include <ui/base/Types.h>
@@ -11,8 +11,8 @@
 #include <string>
 #include <vector>
 
-#include "gui/shell/ShellFeedbackPorts.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/shell/ShellFeedbackPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
 
 namespace pbr {
 

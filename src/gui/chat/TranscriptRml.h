@@ -1,10 +1,10 @@
 #pragma once
 
 #include "messaging/TranscriptAssembly.h"
-#include "lib/ui/ChatWidgetTypes.h"
+#include "view/ChatWidgetTypes.h"
 #include "messaging/GroupMentions.h"
 #include "messaging/types/TranscriptViews.h"
-#include "feature/presenters/PendingUpload.h"
+#include "present/PendingUpload.h"
 
 #include <functional>
 #include <optional>

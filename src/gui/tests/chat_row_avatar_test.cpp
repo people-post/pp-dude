@@ -1,6 +1,6 @@
 // Phone chats list: a row carries the person's own photo when it is cached, else the letter avatar.
 #include "gui/chat/ChatController.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

@@ -1,7 +1,7 @@
 #include "gui/chat/ForwardProgressController.h"
 
 #include "gui/chat/TranscriptRml.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 
 #include <ui/data/DataModelHandle.h>
 

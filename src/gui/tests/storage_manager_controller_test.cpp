@@ -2,7 +2,7 @@
 // select mode, thumbnails only for the cells on the page, the delete confirmation and lock, and coalesced counts.
 #include "gui/StorageManagerController.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "messaging/voice/AudioFilePlayer.h"
 
 #include <gtest/gtest.h>

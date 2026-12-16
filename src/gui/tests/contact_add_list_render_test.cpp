@@ -2,10 +2,10 @@
 // page has to be left and opened again. The real New chat and Add contact pages over the controller's real data model;
 // the taps are the pages' own events; the scan's card answer comes later from another thread, as on the device.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/contacts/ContactsController.h"
 #include "gui/contacts/ContactsTickGate.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "account/ContactLocator.h"
 
 #include <ui/base/SystemInterface.h>

@@ -1,7 +1,7 @@
 // Group invite / owner-unreachable card buttons are labelled by payload type, in the user's language.
 #include "gui/chat/ChatActionLabel.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "conversation/GroupMembershipCodec.h"
 
 #include <gtest/gtest.h>

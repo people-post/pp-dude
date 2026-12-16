@@ -1,18 +1,18 @@
 // About shows which build this is, under the version: "Build a1b2c3d4" (the tag in front when the build has one). The real
 // Help page over the settings model, with its {{i18n:…}} words filled from the app's text.
 #include "common/runtime/AppRuntime.h"
-#include "feature/settings/SettingsCommands.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "present/settings/SettingsCommands.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/BuildInfo.h"
 #include "gui/SettingsController.h"
 #include "gui/SettingsHost.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/UiEditSession.h"
+#include "view/shell/DataModelHost.h"
+#include "view/UiEditSession.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/settings/ThirdPartyNotices.h"
+#include "present/settings/ThirdPartyNotices.h"
 
 #include <ui/base/Types.h>
 

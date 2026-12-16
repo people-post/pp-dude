@@ -24,8 +24,8 @@ FORBIDDEN = re.compile(
 )
 
 bad = []
-# src/ and the capability folders (capabilities/<name>/src mirrors src/, CR022).
-for path in sorted([*(root / "src").rglob("*"), *(root / "capabilities").rglob("*")]):
+# src/ and this repository's modules (modules/<name>).
+for path in sorted([*(root / "src").rglob("*"), *(root / "modules").rglob("*")]):
     if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm", ".inc"}:
         continue
     rel = path.relative_to(root).as_posix()

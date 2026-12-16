@@ -65,8 +65,7 @@ void ExpectOnlyGuestReads(const std::string& body, const std::string& reads, con
   }
 }
 
-const std::string kBroadcastRpc =
-    std::string(PP_SOURCE_DIR) + "/capabilities/broadcast/src/feature/broadcast/BroadcastRpc.cpp";
+const std::string kBroadcastRpc = std::string(PP_SOURCE_DIR) + "/modules/broadcast/hub/BroadcastRpc.cpp";
 
 TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsTheGuest) {
   // The comms transports (pp-cpp-comms v0.4, on the node's ports): a key's PeerId picked from the guest's reads.
@@ -94,10 +93,10 @@ TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsTheGuest) {
   const std::string trip = Body(rpc, "void PortRoundTrip(");
   ASSERT_FALSE(trip.empty()) << "PortRoundTrip not found";
   EXPECT_LT(trip.find("PortCanReach(port, peer_id)"), trip.find("AskPeer(")) << "a peer it cannot reach is not opened";
-  ExpectOnlyGuestReads(Body(ReadFile(std::string(PP_SOURCE_DIR) +
-                                     "/capabilities/broadcast/src/feature/broadcast/AmpPeerAnnounceTransport.cpp"),
-                            "bool AmpPeerAnnounceTransport::IsPeerReachable("),
-                       "PortCanReach(", "AmpPeerAnnounceTransport::IsPeerReachable");
+  ExpectOnlyGuestReads(
+      Body(ReadFile(std::string(PP_SOURCE_DIR) + "/modules/broadcast/hub/AmpPeerAnnounceTransport.cpp"),
+           "bool AmpPeerAnnounceTransport::IsPeerReachable("),
+      "PortCanReach(", "AmpPeerAnnounceTransport::IsPeerReachable");
   const std::string mesh_port = ReadFile(std::string(PP_CPP_MESH_SOURCE_DIR) + "/src/connectivity/MeshPort.cpp");
   for (const char* read : {"bool MeshPort::IsConnected(", "bool MeshPort::IsReachable("}) {
     ExpectOnlyGuestReads(Body(mesh_port, read), "Guest()", read);
@@ -107,7 +106,7 @@ TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsTheGuest) {
 TEST(SendPathIoLockWiringTest, TheAppsMeshPublishesItsLinkState) {
   // What makes the guest's reads lock-free off the lane: the host publishes link state (mesh v12's host method), from
   // the mesh's start on.
-  const std::string mesh = ReadFile(std::string(PP_SOURCE_DIR) + "/src/feature/product/ProductMesh.cpp");
+  const std::string mesh = ReadFile(std::string(PP_SOURCE_DIR) + "/src/product/ProductMesh.cpp");
   const std::string start = Body(mesh, "void ProductMesh::StartLinkState(");
   ASSERT_FALSE(start.empty()) << "ProductMesh::StartLinkState not found";
   EXPECT_NE(start.find("mesh_->PublishLinkState();"), std::string::npos);

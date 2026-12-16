@@ -83,7 +83,7 @@ assets/themes/components.rcss	rgba(128,128,128,0.35)	2
 assets/themes/components.rcss	rgba(255,255,255,0.08)	1
 assets/themes/components.rcss	rgba(255,255,255,0.12)	1
 assets/themes/components.rcss	rgba(64,128,255,0.18)	1
-src/lib/ui/QrSvg.cpp	#000000	1
-src/lib/ui/QrSvg.cpp	#ffffff	1
+src/view/QrSvg.cpp	#000000	1
+src/view/QrSvg.cpp	#ffffff	1
 assets/icons/grid.svg	#FFFFFF	4
 assets/icons/check.svg	#FFFFFF	1

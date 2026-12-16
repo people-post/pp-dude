@@ -3,10 +3,10 @@
 // widths the window gives them at 768 / 900 / 1280. The rows are the phone's (44dp avatar, bold name, star), the page is the
 // phone's contact page in a centred column, and nothing is clipped.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/contacts/ContactsController.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/shell/DataModelHost.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>

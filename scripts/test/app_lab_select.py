@@ -23,8 +23,9 @@ import os
 import re
 import subprocess
 
-# One tag per capability (capabilities/<name>/ here, or a pinned repo's: pp-cpp-core, pp-node, pp-cpp-comms; CTest label
-# capability:<name>, build.yml's `changes` filters). The base (capabilities/base) is below all of them and has no tag: a change there picks everything.
+# One tag per capability (modules/<name>/ here, or a pinned repo's: pp-cpp-core, pp-node, pp-cpp-comms; CTest label
+# capability:<name>, build.yml's `changes` filters). The base (pp-cpp-core's) is below all of them and has no tag: a
+# change there picks everything.
 CAPABILITY_TAGS = {
     "product": "the product base both apps use (capabilities/product): backends, paths, profiles, the build's identity",
     "people": "identity, contacts, account cards and keys, the directory",
@@ -101,7 +102,7 @@ def above(capability):
     return {c for c in BELOW if c == capability or capability in below(c)}
 
 
-# Path → tags, first match wins (fnmatch: `*` crosses `/`). `capabilities/<x>/*` is the one rule with a variable:
+# Path → tags, first match wins (fnmatch: `*` crosses `/`). `modules/<x>/*` is the one rule with a variable:
 # x and the capabilities above it. A path in no rule picks everything (unknown is not safe to skip).
 PATH_RULES = [
     # The lab itself: its driver, its stack and its probe.
@@ -112,15 +113,16 @@ PATH_RULES = [
      ("smoke",), "the lab's workflows"),
     (("docs/*", "projects/*", "design/*", "reports/*", "*.md", "LICENSE*"), NONE, "docs"),
     (("*/tests/*", "*/testing/*", "scripts/test/*"), NONE, "unit tests and other suites (not the app lab)"),
-    (("src/gui/*", "src/lib/ui/*", "src/common/ui/*", "src/lib/ai/*", "src/feature/ai/*", "src/lib/scan/*",
+    (("src/gui/*", "src/view/*", "src/ai/*", "src/scan/*",
       "assets/*"), NONE, "GUI and AI (pp-app-probe has no GUI)"),
     (("android/*", "ios/*", "packaging/ios/*", "packaging/macos/*", "scripts/*", ".github/*", ".cursor/*",
       ".vscode/*", ".clang-format", ".gitignore", ".git-blame-ignore-revs", "config.json.example",
       ".exmaple-config.json"), NONE, "other platforms, tooling and CI (not on the lab's Linux build)"),
-    (("capabilities/base/*", "capabilities/product/*", "cmake/*", "CMakeLists.txt", "src/CMakeLists.txt", "third_party/*"), ALL,
+    (("modules/CMakeLists.txt", "cmake/*", "CMakeLists.txt", "src/CMakeLists.txt", "third_party/*"), ALL,
      "the base, the build and the pinned libraries (pp-cpp-*)"),
-    (("capabilities/*",), "capability", "a capability folder: it and the capabilities above it"),
-    (("src/feature/*", "src/foundation/*", "src/lib/storage/*", "src/domain/*", "src/app/Bootstrap.*"), ALL,
+    (("modules/*",), "capability", "a module folder (modules/<name>): it and the capabilities above it"),
+    (("src/platform/*", "src/config/*", "src/i18n/*", "src/storage/*", "src/domain/*", "src/product/*",
+      "src/present/*", "src/app/Bootstrap.*"), ALL,
      "the app stack pp-app-probe runs (ProductStack, presenters, storage, config)"),
     # pp-node itself (its code, packaging and NAT gateways) is pp-node's (people-post/pp-node): it changes here by
     # its pin, in cmake/, which picks everything above.
@@ -145,8 +147,8 @@ def tags_for_path(path):
         if tags == "capability":
             name = path.split("/")[1] if path.count("/") >= 1 else ""
             if name not in BELOW:
-                return set(VOCABULARY), "capabilities/%s is no capability the lab knows: everything" % name
-            return above(name), "capabilities/%s and what sits on it" % name
+                return set(VOCABULARY), "modules/%s is no capability the lab knows: everything" % name
+            return above(name), "modules/%s and what sits on it" % name
         return set(tags), why
     return set(VOCABULARY), "not in the table: everything"
 

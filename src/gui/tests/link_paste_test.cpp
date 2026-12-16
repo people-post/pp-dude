@@ -3,7 +3,7 @@
 // handshake's owner and is only called here; a chat-mangled form it rejects is a DISABLED case below, with where it
 // fails, to be raised with that owner (not fixed in this branch).
 #include "core/crypto/LinkHandshake.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/LinkDeviceText.h"
 
 #include <gtest/gtest.h>

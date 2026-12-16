@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/platform/PlatformShareImage.h"
+#include "platform/PlatformShareImage.h"
 #include "core/people/ProfileIdentityView.h"
 
 #include <cstdint>

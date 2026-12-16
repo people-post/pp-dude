@@ -17,7 +17,7 @@
 | Piece | Path |
 |-------|------|
 | Types / realms | `modules/content/CasTypes.h` |
-| Index | `IObjectIndex.h` (port); `src/lib/storage/SqliteObjectIndex.*` → `{profile}/object_index.db` (CR024) |
+| Index | `IObjectIndex.h` (port); `src/storage/SqliteObjectIndex.*` → `{profile}/object_index.db` (CR024) |
 | Store | `CasStore.*` → `cas/{private\|public}/blocks/{aa}/{bb}/{content_id_hex}` (C010) |
 | Tests | `tests/cas_store_test.cpp` (5 cases) |
 
@@ -58,7 +58,7 @@ Private blocks: PPBA + `FileCipher` under profile DEK (AAD `cas-private\|{profil
 | `IObjectIndex::List` | **Done** |
 | `CasStore::PublishFromPrivate` / `Unpublish` | **Done** |
 | `CasLibrary` helper | **Done** — domain tip/store/index; see `CasLibrary.h` (not signatures here) |
-| Settings orchestration | **Done** — `src/feature/settings/CasLibraryCommands.*`; app wires readiness only |
+| Settings orchestration | **Done** — `src/present/settings/CasLibraryCommands.*`; app wires readiness only |
 | Me → Storage library UI | **Done** (filter All/Private/Public/Cache; Share publicly… / Unpublish…) |
 | Tip encode/copy (`pp-cas:v1:`) | **Done** |
 | Blob `fetch_public` provide (Kept public only) | **Done** |

@@ -1,12 +1,12 @@
 #pragma once
 
 #include "conversation/types/ThreadRecordTypes.h"
-#include "foundation/i18n/ScriptLanguageDetector.h"
-#include "lib/ai/ParkedApproval.h"
-#include "lib/ai/StructuredTextParser.h"
-#include "lib/ai/ToolPermissionPrompt.h"
-#include "lib/ai/WorkingSetPolicy.h"
-#include "lib/ui/ChatFormHelper.h"
+#include "i18n/ScriptLanguageDetector.h"
+#include "ai/ParkedApproval.h"
+#include "ai/StructuredTextParser.h"
+#include "ai/ToolPermissionPrompt.h"
+#include "ai/WorkingSetPolicy.h"
+#include "view/ChatFormHelper.h"
 
 #include <optional>
 #include <string>

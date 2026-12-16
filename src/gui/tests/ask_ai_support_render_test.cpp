@@ -6,12 +6,12 @@
 // PP 客服 not configured or messaging not up yet says so in the sheet and sends nothing; the AI sheet's two ways to PP
 // 客服 close it and open PP 客服's anew (no AI row stays); a reply the sheet shows to someone looking is read (no unread
 // left in the chats list, no notification), one nobody saw is not.
-#include "foundation/data/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "config/SessionStore.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/chat/AskAiPanel.h"
-#include "gui/shell/DataModelHost.h"
-#include "gui/shell/ShellFeedback.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/ShellFeedback.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

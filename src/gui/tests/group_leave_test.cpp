@@ -1,8 +1,8 @@
 // The owner leaving a group on a phone (DEV/PLAN-ui-batch8-group-pages.md 3): the sheet opens as a 4/5 page sheet,
 // a pick asks once naming the person, Cancel does nothing, someone gone meanwhile is reported and nothing happens.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/GroupLeaveSheet.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/ViewCatalog.h"
 
 #include <gtest/gtest.h>
 

@@ -141,7 +141,7 @@ Moved in pp-cpp-common **v1.3.0** (`common/runtime/`, namespace `pp`, with its t
   product's (`foundation/product`, `pp_foundation_product`); the app hands the base and capabilities values
   (`CrashIdentity`, the text layer's `{product}` / `product.name`).
 - `AppLifecycle`, `BackgroundSyncScheduler`, `FramePacing` stay in the base (pp-cpp-core's since CR027); `AppVersion`
-  is the product's (pp-cpp-core's `product`), `ProductBranding` pp-browser's (`src/foundation/product`).
+  is the product's (pp-cpp-core's `product`), `ProductBranding` pp-browser's (`src/platform`).
 
 ## Before anything moves (CR012)
 

@@ -1,9 +1,9 @@
 #include "gui/shell/ShellCallChromeRml.h"
 
-#include "foundation/i18n/LocalizationService.h"
-#include "feature/presenters/CallStepScroll.h"
-#include "gui/shell/ShellLayoutRml.h"
-#include "lib/ui/CallChipDock.h"
+#include "i18n/LocalizationService.h"
+#include "present/CallStepScroll.h"
+#include "view/shell/ShellLayoutRml.h"
+#include "view/CallChipDock.h"
 
 #include <algorithm>
 #include <cstdio>

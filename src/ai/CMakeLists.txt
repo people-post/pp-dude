@@ -1,0 +1,44 @@
+pp_browser_add_lib_library(pp_dude_ai
+  SOURCES
+    AppActionClassifier.cpp
+    ArticleFeedBlocks.cpp
+    BriefAiClient.cpp
+    BriefTurnRunner.cpp
+    LlmClient.cpp
+    LocalActionPlanner.cpp
+    LocalActionRender.cpp
+    MarkdownToRml.cpp
+    PromptBuilder.cpp
+    PayloadTurnPlanBuilder.cpp
+    RmlValidator.cpp
+    SseClient.cpp
+    SseParser.cpp
+    StructuredTextParser.cpp
+    ToolPermissionPolicy.cpp
+    ToolPermissionPrompt.cpp
+    ToolRegistry.cpp
+    ToolResultFormatter.cpp
+    TurnPlan.cpp
+    TurnPlanner.cpp
+    TurnTrace.cpp
+    WorkingSetCodec.cpp
+    WorkingSetPolicy.cpp
+  PUBLIC_LIBS
+    pp_core_people_types
+    pp_delivery_types
+    pp_conversation_types
+    pp_core_crypto
+    pp_core_error
+    pp_core_error_curl
+    pp_dude_platform_core
+    pp_core_tls
+    pp_dude_i18n
+    CURL::libcurl)
+
+pp_add_test_subdirectory(tests)
+
+add_subdirectory(conversation)
+add_subdirectory(mcp)
+add_subdirectory(tools)
+# The AI's sessions and turn pool, on the product's base (pp_base): the old feature level.
+add_subdirectory(hub)

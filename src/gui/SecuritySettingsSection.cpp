@@ -2,9 +2,9 @@
 
 #include "core/crypto/CryptoConstants.h"
 
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/ToolPermissions.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "config/SessionStore.h"
+#include "config/ToolPermissions.h"
+#include "i18n/LocalizationService.h"
 #include "common/PbrCompat.h"
 
 namespace pbr {

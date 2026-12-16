@@ -3,7 +3,7 @@
 // ring with no chat, a call nobody answered, the phone's full-screen call page) moves anything. CallController only fills
 // the field and makes the two calls; the decisions are the presenter's.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/CallController.h"
 #include "gui/tests/CallControllerTestAccess.h"
 

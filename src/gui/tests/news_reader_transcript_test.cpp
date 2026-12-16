@@ -4,13 +4,13 @@
 // gets a news item, whatever its text.
 #include "core/people/DirectoryShadowCache.h"
 #include "messaging/testing/TranscriptHarness.h"
-#include "feature/presenters/NewsReader.h"
+#include "present/NewsReader.h"
 #include "gui/chat/ChatAnswer.h"
 #include "gui/chat/TranscriptRml.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
-#include "lib/storage/SqliteThreadStore.h"
-#include "lib/ui/ChatFormHelper.h"
+#include "storage/SqliteThreadStore.h"
+#include "view/ChatFormHelper.h"
 
 #include <gtest/gtest.h>
 

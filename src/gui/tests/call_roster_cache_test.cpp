@@ -3,7 +3,7 @@
 // the call and read again every 5 s; the call state fields are the screen's, every frame.
 #include "gui/CallRosterCache.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "live/types/MediaRelayStream.h"
 
 #include <gtest/gtest.h>

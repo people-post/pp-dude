@@ -3,8 +3,8 @@
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/PendingUploadRows.h"
 #include "gui/chat/TranscriptRml.h"
-#include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "view/shell/DataModelHost.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/voice/VoiceFile.h"
 

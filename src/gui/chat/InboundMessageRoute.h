@@ -1,7 +1,7 @@
 #pragma once
 
-#include "foundation/platform/InboxArrivals.h"
-#include "foundation/platform/PendingNotificationTap.h"
+#include "platform/InboxArrivals.h"
+#include "platform/PendingNotificationTap.h"
 
 #include <functional>
 #include <string>

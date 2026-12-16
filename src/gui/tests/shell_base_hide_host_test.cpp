@@ -1,13 +1,13 @@
 // DEV/PLAN-call-frame-cost.md step 4, through the real ShellHost: the layers under the phone call page hide when the
 // page is mounted full screen and show at once on every path that ends or shrinks it, with no settings switch.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/platform/IAssetLocator.h"
-#include "gui/shell/DataModelHost.h"
-#include "gui/shell/ShellBaseHide.h"
-#include "gui/shell/ShellCallChromePorts.h"
+#include "platform/IAssetLocator.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/ShellBaseHide.h"
+#include "view/shell/ShellCallChromePorts.h"
 #include "gui/shell/ShellHost.h"
-#include "lib/ui/ShellLayout.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/ShellLayout.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

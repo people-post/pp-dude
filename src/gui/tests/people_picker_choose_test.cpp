@@ -3,8 +3,8 @@
 // picker's other uses (a free pick, a chat with someone) are checked to behave as before.
 #include "gui/contacts/PeoplePickerController.h"
 
-#include "feature/presenters/ChatPresenter.h"
-#include "feature/presenters/MessageForward.h"
+#include "present/ChatPresenter.h"
+#include "present/MessageForward.h"
 
 #include <gtest/gtest.h>
 

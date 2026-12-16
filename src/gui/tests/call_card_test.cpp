@@ -4,25 +4,25 @@
 // collapsed / filling the column / filling the window), the keys always on the card, Escape's order, and the phone left
 // alone. Measured from boxes, as chat_wide_layout_test and call_ring_card_test do.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/IAssetLocator.h"
-#include "feature/presenters/CallMediaFrame.h"
+#include "i18n/LocalizationService.h"
+#include "platform/IAssetLocator.h"
+#include "present/CallMediaFrame.h"
 #include "gui/CallActionsPorts.h"
-#include "gui/CallChromeSync.h"
+#include "view/CallChromeSync.h"
 #include "gui/UiFrameStats.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "gui/shell/DocumentLoader.h"
-#include "gui/shell/ShellCallChromePorts.h"
+#include "view/shell/ShellCallChromePorts.h"
 #include "gui/shell/ShellCallChromeRml.h"
 #include "gui/shell/ShellHost.h"
-#include "gui/shell/ShellLayoutRml.h"
-#include "gui/shell/ShellNavigationPorts.h"
-#include "lib/ui/ShellInterruption.h"
-#include "lib/ui/ShellLayout.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/shell/ShellLayoutRml.h"
+#include "gui/shell/ShellHostPorts.h"
+#include "view/ShellInterruption.h"
+#include "view/ShellLayout.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -2904,7 +2904,7 @@ protected:
 
   CallChromeSnapshot snapshot_;
   CallScreen screen_;
-  CallMediaFacts facts_;
+  CallMediaFrameFacts facts_;
   CallMediaFrame frame_;
   CallChromeSyncGate gate_;
 };

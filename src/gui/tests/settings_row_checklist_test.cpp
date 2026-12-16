@@ -5,7 +5,7 @@
 //
 // Phases: a row tagged "N" in the last column may change its gate from phase N on (the plan's phase table);
 // kPhase is the phase the tree is at.
-#include "feature/settings/SettingsPages.h"
+#include "present/settings/SettingsPages.h"
 
 #include <gtest/gtest.h>
 
@@ -337,7 +337,7 @@ const std::vector<std::string>& RetiredViews() {
 } // namespace
 
 TEST(SettingsRowChecklistTest, EveryPageIsRegisteredAndTheRetiredViewsAreNot) {
-  const std::string catalog = ReadSource("src/lib/ui/ViewCatalog.cpp");
+  const std::string catalog = ReadSource("src/view/ViewCatalog.cpp");
   const std::string sections = ReadAsset("views/settings_sections.rml");
   std::set<std::string> ids;
   for (const SettingsPage& page : SettingsPages()) {

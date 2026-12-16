@@ -1,8 +1,8 @@
 #include "gui/SettingsLicences.h"
 
-#include "foundation/platform/AssetIO.h"
-#include "foundation/platform/IAssetLocator.h"
-#include "gui/shell/DataModelHost.h"
+#include "platform/AssetIO.h"
+#include "platform/IAssetLocator.h"
+#include "view/shell/DataModelHost.h"
 
 #include <ui/data/DataModelHandle.h>
 

@@ -1,8 +1,8 @@
 // own-node-screens on3: a message a node relay carried says so before its time ("Via your node · 12:34"), after the
 // route icon — in a text bubble and an attachment's time alike; never while its send mark shows, never on a control
 // line, and nothing when no words are given.
-#include "foundation/i18n/LocalizationService.h"
-#include "gui/chat/MessageTimeLabel.h"
+#include "i18n/LocalizationService.h"
+#include "view/chat/MessageTimeLabel.h"
 #include "gui/chat/TranscriptRml.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/TranscriptAssembly.h"

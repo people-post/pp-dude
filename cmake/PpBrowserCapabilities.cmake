@@ -7,5 +7,5 @@ set(PP_CAPABILITY_BELOW_social base people)
 set(PP_CAPABILITY_BELOW_broadcast base people net content delivery media live)
 # After core's five, in the order a capability's targets need the ones below it defined first (src/CMakeLists.txt's).
 set(PP_CAPABILITY_ORDER_EXTRA ${PP_COMMS_MODULES} social broadcast)
-get_filename_component(PP_CAPABILITIES_DIR "${CMAKE_CURRENT_LIST_DIR}/../capabilities" ABSOLUTE)
+get_filename_component(PP_CAPABILITIES_DIR "${CMAKE_CURRENT_LIST_DIR}/../modules" ABSOLUTE)
 set(PP_CAPABILITIES_APP_MODULES PpBrowserCapabilitiesBuild)

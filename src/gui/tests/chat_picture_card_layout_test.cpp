@@ -5,8 +5,8 @@
 #include "gui/chat/TranscriptRml.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/TranscriptAssembly.h"
-#include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "view/shell/DataModelHost.h"
+#include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

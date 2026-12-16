@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MODULES = pinned_checkout("pp-cpp-comms") / "modules"
 ALLOWLIST = Path(__file__).with_name("module_interface_allowlist.txt")
 # The app's composition root: what builds and owns the modules' runtimes.
-COMPOSITION = ("src/app/", "src/feature/product/")
+COMPOSITION = ("src/app/", "src/product/")
 SOURCE = (".h", ".hpp", ".cpp", ".cc", ".mm")
 INCLUDE = re.compile(r'^\s*#\s*(?:include|import)\s+"([a-z_]+)/([^"]+)"', re.M)
 

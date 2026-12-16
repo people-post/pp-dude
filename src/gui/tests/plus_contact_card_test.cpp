@@ -2,10 +2,10 @@
 // entries run what they say, the strings exist in both languages, and the member page that comes from a card adds
 // from the card, never from the directory.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/AttachCardMenu.h"
 #include "gui/contacts/ContactsController.h"
-#include "lib/ui/PeoplePickerLogic.h"
+#include "view/PeoplePickerLogic.h"
 
 #include <gtest/gtest.h>
 

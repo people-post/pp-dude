@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Guard foundation/lib include edges (North Star).
-# See docs/architecture/SRC_LAYOUT.md and src/foundation/README.md / src/lib/README.md.
+# See docs/architecture/SRC_LAYOUT.md and src/lib/README.md.
 #
 # Rules:
 # 1) Hard bans (historical cycle points) — always fail.
@@ -44,8 +44,8 @@ check_absent_prod() {
 }
 
 # --- Hard bans (keep forever) ---
-check_absent "data must not include base/ai/" '#include "base/ai/' src/foundation/data
-check_absent "data must not include lib/ai/" '#include "lib/ai/' src/foundation/data
+check_absent "data must not include base/ai/" '#include "base/ai/' src/config
+check_absent "config must not include ai/" '#include "ai/' src/config
 check_absent "crypto must not include base/messaging/ThreadTypes.h" \
   '#include "base/messaging/ThreadTypes.h"' src/foundation/crypto
 check_absent "crypto must not include lib/messaging/ThreadTypes.h" \
@@ -55,7 +55,7 @@ check_absent "crypto must not include common/thread/ThreadTypes.h" \
 check_absent "messaging must not include ai/conversation/ConversationTypes.h" \
   '#include "lib/ai/conversation/ConversationTypes.h"' src/lib/messaging
 check_absent "platform headers must not include ui/" \
-  '#include "lib/ui/' src/foundation/platform
+  '#include "lib/ui/' src/platform
 check_absent "common must not include base/" \
   '#include "base/' src/common
 check_absent "common must not include feature/" \
@@ -142,30 +142,30 @@ check_absent "common must not include foundation/" \
   '#include "foundation/' src/common
 
 # Peeled paths must stay peeled (old locations / shims removed).
-check_absent "ai must not include ui/WorkingSetTypes.h (use common/ui/WorkingSetTypes.h)" \
-  '#include "lib/ui/WorkingSetTypes.h"' src/lib/ai
+check_absent "ai must not include ui/WorkingSetTypes.h (use ai/WorkingSetTypes.h)" \
+  '#include "lib/ui/WorkingSetTypes.h"' src/ai
 check_absent "ai must not include base/messaging/ChatActionTypes.h (use common/chat/)" \
-  '#include "base/messaging/ChatActionTypes.h"' src/lib/ai
+  '#include "base/messaging/ChatActionTypes.h"' src/ai
 check_absent "ai must not include messaging/ChatActionTypes.h (use common/chat/)" \
-  '#include "lib/messaging/ChatActionTypes.h"' src/lib/ai
+  '#include "lib/messaging/ChatActionTypes.h"' src/ai
 check_absent "ai must not include base/messaging/ThreadMemoryTypes.h (use common/thread/)" \
-  '#include "base/messaging/ThreadMemoryTypes.h"' src/lib/ai
+  '#include "base/messaging/ThreadMemoryTypes.h"' src/ai
 check_absent "ai must not include messaging/ThreadMemoryTypes.h (use common/thread/)" \
-  '#include "lib/messaging/ThreadMemoryTypes.h"' src/lib/ai
+  '#include "lib/messaging/ThreadMemoryTypes.h"' src/ai
 check_absent "ai must not include base/messaging/ThreadTypes.h (use common/thread/)" \
-  '#include "base/messaging/ThreadTypes.h"' src/lib/ai
+  '#include "base/messaging/ThreadTypes.h"' src/ai
 check_absent "ai must not include messaging/ThreadTypes.h (use common/thread/)" \
-  '#include "lib/messaging/ThreadTypes.h"' src/lib/ai
+  '#include "lib/messaging/ThreadTypes.h"' src/ai
 check_absent "ai must not include base/messaging/IThreadStore.h (use common/thread/)" \
-  '#include "base/messaging/IThreadStore.h"' src/lib/ai
+  '#include "base/messaging/IThreadStore.h"' src/ai
 check_absent "ai must not include messaging/IThreadStore.h (use common/thread/)" \
-  '#include "lib/messaging/IThreadStore.h"' src/lib/ai
+  '#include "lib/messaging/IThreadStore.h"' src/ai
 check_absent "ai must not include base/messaging/PeopleDiscoveryBlocks.h (use common/chat/)" \
-  '#include "base/messaging/PeopleDiscoveryBlocks.h"' src/lib/ai
+  '#include "base/messaging/PeopleDiscoveryBlocks.h"' src/ai
 check_absent "ai must not include messaging/PeopleDiscoveryBlocks.h (use common/chat/)" \
-  '#include "lib/messaging/PeopleDiscoveryBlocks.h"' src/lib/ai
+  '#include "lib/messaging/PeopleDiscoveryBlocks.h"' src/ai
 check_absent "ai must not include base/net/ (use common/net/HttpTransport + feature wiring)" \
-  '#include "lib/net/' src/lib/ai
+  '#include "lib/net/' src/ai
 check_absent "messaging must not include people/MeshHopPolicy.h (use mesh/types/MeshHopTypes.h)" \
   '#include "lib/people/MeshHopPolicy.h"' src/lib/messaging
 check_absent "net must not include base/messaging/RelayStreamKey.h (use common/chat/)" \
@@ -205,7 +205,7 @@ check_absent "must not include base/net/ (moved to lib/net/)" \
   '#include "base/net/' src
 check_absent "must not include base/messaging/ (moved to lib/messaging/)" \
   '#include "base/messaging/' src
-check_absent "must not include base/ai/ (moved to lib/ai/)" \
+check_absent "must not include base/ai/ (moved to ai/)" \
   '#include "base/ai/' src
 check_absent "must not include base/mesh/ (moved to pp-cpp-mesh; identity → foundation/identity/)" \
   '#include "base/mesh/' src
@@ -245,7 +245,7 @@ for shim in \
   src/common/media/MediaChannel.h \
   src/common/net/PublicAddress.h \
   src/common/privacy/AddressDisclosure.h \
-  src/foundation/data/MeshConfigTypes.h \
+  src/config/MeshConfigTypes.h \
   src/lib/messaging/PeopleDiscoveryBlocks.h
 do
   if [[ -n "$(src_trees "$shim")" ]]; then

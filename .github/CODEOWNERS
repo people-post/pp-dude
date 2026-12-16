@@ -23,13 +23,12 @@ android/                             @yhw1630
 docs/contracts/                      @yhw1630 @gzdemon77
 
 # What may leave the device (docs/contracts/DIAGNOSTICS.md): both.
-src/feature/settings/RunLogPrefs*                      @yhw1630 @gzdemon77
+src/present/settings/RunLogPrefs*                      @yhw1630 @gzdemon77
 
 # Apple platform, media, call UI, AI client, GUI, assets.
-src/lib/ai/                       @gzdemon77
-src/feature/ai/                      @gzdemon77
+src/ai/                       @gzdemon77
 src/gui/                             @gzdemon77
-src/foundation/platform/             @gzdemon77
+src/platform/             @gzdemon77
 assets/                              @gzdemon77
 
 # Send run logs UI: under src/gui/ above, but it is the diagnostics path too, so both (the last matching line wins).

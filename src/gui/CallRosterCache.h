@@ -2,9 +2,9 @@
 
 #include "calls/CallScreen.h"
 #include "core/people/AvatarGlyph.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "lib/ui/CallConflictCopy.h"
-#include "lib/ui/ShellTypes.h"
+#include "i18n/LocalizationService.h"
+#include "view/CallConflictCopy.h"
+#include "view/ShellTypes.h"
 
 #include <cstdint>
 #include <functional>

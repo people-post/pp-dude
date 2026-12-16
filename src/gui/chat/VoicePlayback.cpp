@@ -1,6 +1,6 @@
 #include "gui/chat/VoicePlayback.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
 #include "gui/chat/VoiceBubble.h"

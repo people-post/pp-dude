@@ -8,7 +8,7 @@
 #include "delivery/types/MessagingLimits.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
-#include "gui/chat/MessageTimeLabel.h"
+#include "view/chat/MessageTimeLabel.h"
 #include "gui/chat/PendingUploadRows.h"
 #include "gui/chat/TranscriptRml.h"
 
@@ -782,9 +782,9 @@ TEST(AttachPathsUtf8PinTest, NoNarrowStringBecomesAPathInTheAttachCodeOutsideThe
   // Paths under this tree, and pp-cpp-core's (ImageMetadata is the base's, CR027) under its checkout.
   const std::string core = "core:";
   const std::vector<std::string> files = {
-      "src/feature/presenters/AttachIntake.cpp", "src/feature/presenters/PictureSendQueue.cpp",
-      "src/foundation/platform/PastedFiles.cpp", "src/gui/chat/OutgoingAttachmentPrep.cpp",
-      "core:src/core/base/ImageMetadata.cpp",    "src/gui/chat/PictureSendController.cpp"};
+      "src/present/AttachIntake.cpp",         "src/present/PictureSendQueue.cpp",
+      "src/platform/PastedFiles.cpp",         "src/gui/chat/OutgoingAttachmentPrep.cpp",
+      "core:src/core/base/ImageMetadata.cpp", "src/gui/chat/PictureSendController.cpp"};
   const std::regex direct(R"((?:filesystem|fs)::path\(\s*[A-Za-z_])");
   const std::regex narrow_call(
       R"((?:filesystem|fs)::(?:status|symlink_status|file_size|weakly_canonical|create_directories)\((?:path|scratch_dir|root)\b|ifstream\s+\w+\((?:path|file)\b)");
@@ -834,13 +834,12 @@ TEST(AttachIntakeSourcePinTest, TheIntakeIsWiredToTheRealStateThePresenterTheWor
 }
 
 TEST(AttachIntakeSourcePinTest, TheFileDialogTakesAHowManyAndTheComputerPassesItOn) {
-  const std::string header = ReadAll(std::string(PP_SOURCE_DIR) + "/src/foundation/platform/NativeFileDialog.h");
+  const std::string header = ReadAll(std::string(PP_SOURCE_DIR) + "/src/platform/NativeFileDialog.h");
   EXPECT_NE(header.find("NativeFileDialogCallback callback, int max_count = 1);"), std::string::npos);
-  const std::string desktop =
-      ReadAll(std::string(PP_SOURCE_DIR) + "/src/foundation/platform/NativeFileDialog_Default.cpp");
+  const std::string desktop = ReadAll(std::string(PP_SOURCE_DIR) + "/src/platform/NativeFileDialog_Default.cpp");
   const std::string fn = Body(desktop, "void ShowOpenFileDialog(");
   EXPECT_NE(fn.find("max_count > 1"), std::string::npos) << "allow_many";
-  const std::string ios = ReadAll(std::string(PP_SOURCE_DIR) + "/src/foundation/platform/NativeFileDialog_Ios.mm");
+  const std::string ios = ReadAll(std::string(PP_SOURCE_DIR) + "/src/platform/NativeFileDialog_Ios.mm");
   const std::string ios_fn = Body(ios, "void ShowOpenFileDialog(");
   EXPECT_NE(ios_fn.find("const int"), std::string::npos) << "the iOS picker takes the argument and ignores it";
 }

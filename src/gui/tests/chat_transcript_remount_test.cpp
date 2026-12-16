@@ -5,10 +5,10 @@
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "gui/shell/RmlMount.h"
-#include "gui/shell/ShellBaseHide.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "view/shell/ShellBaseHide.h"
+#include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

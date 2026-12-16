@@ -2,18 +2,18 @@
 // SettingsController (phone layout, a fake local-back stack standing in for the shell's) with its real events, the PIN
 // gate stubbed to say yes at once. Also: the "seen" flag is set by the reveal, not by the covered page opening.
 #include "common/runtime/AppRuntime.h"
-#include "feature/settings/SettingsCommands.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "present/settings/SettingsCommands.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
+#include "i18n/LocalizationService.h"
 #include "core/runtime/AppLifecycle.h"
 #include "gui/CallController.h"
 #include "gui/SettingsController.h"
 #include "gui/tests/CallControllerTestAccess.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/UiEditSession.h"
+#include "view/shell/DataModelHost.h"
+#include "view/UiEditSession.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>

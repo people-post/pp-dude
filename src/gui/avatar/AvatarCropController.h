@@ -1,11 +1,11 @@
 #pragma once
 
-#include "feature/presenters/AvatarCropFrame.h"
-#include "foundation/platform/PickedFileLease.h"
-#include "foundation/platform/ProfileIconImagePrep.h"
-#include "gui/FlowCoordinatorPorts.h"
+#include "present/AvatarCropFrame.h"
+#include "platform/PickedFileLease.h"
+#include "platform/ProfileIconImagePrep.h"
+#include "view/FlowCoordinatorPorts.h"
 #include "gui/avatar/AvatarCropTouch.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
 
 #include <ui/base/ObserverPtr.h>
 #include <ui/dom/Element.h>

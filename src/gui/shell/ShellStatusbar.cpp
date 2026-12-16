@@ -1,11 +1,11 @@
 #include "gui/shell/ShellStatusbar.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/Platform.h"
-#include "foundation/platform/ui/RmlUi_Backend.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/ContextMenuHost.h"
-#include "lib/ui/DataEvent.h"
+#include "platform/ui/RmlUi_Backend.h"
+#include "view/shell/DataModelHost.h"
+#include "view/ContextMenuHost.h"
+#include "view/DataEvent.h"
 
 #include <ui/data/DataModelHandle.h>
 #include <ui/dom/Context.h>

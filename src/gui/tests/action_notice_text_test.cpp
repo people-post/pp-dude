@@ -1,7 +1,7 @@
 // A local action's toast (added a contact, joined a group...) in the user's language.
 #include "gui/chat/ActionNoticeText.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

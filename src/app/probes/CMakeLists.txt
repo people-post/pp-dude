@@ -28,31 +28,31 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
   # links name only their capability's needs (CR022), so it names the product's base itself.
   target_link_libraries(pp-call-probe PRIVATE
     ${_pp_probe_libs}
-    pp_foundation_platform_core
-    pp_foundation_platform
-    pp_foundation_data
-    pp_lib_storage
+    pp_dude_platform_core
+    pp_dude_platform
+    pp_dude_config
+    pp_dude_storage
     pp_live_transport
   )
   # Phase-2 NAT + HL004 product-stack (docs/ops/TEST_STRATEGY.md § Harness decisions): CallStack / AmpCircuitHopReach
   # in pp_calls_hub.
   if(TARGET pp_calls_hub)
-    target_link_libraries(pp-call-probe PRIVATE pp_calls_hub pp_feature_broadcast)
+    target_link_libraries(pp-call-probe PRIVATE pp_calls_hub pp_broadcast_hub)
   endif()
   if(TARGET pp_messaging_hub)
     # The mesh's reach inputs, hop policy feed and network reaction are the app's (feature/product, CR029 move 2d).
-    target_link_libraries(pp-call-probe PRIVATE pp_messaging_hub pp_feature_product)
+    target_link_libraries(pp-call-probe PRIVATE pp_messaging_hub pp_dude_product)
   else()
     target_sources(pp-call-probe PRIVATE
       ${PP_CPP_COMMS_DIR}/modules/delivery/AmpDirectChatTransport.cpp
       ${PP_CPP_COMMS_DIR}/modules/delivery/PeerPort.cpp)
-    target_link_libraries(pp-call-probe PRIVATE pp_messaging pp_calls pp_lib_broadcast pp_pricing)
+    target_link_libraries(pp-call-probe PRIVATE pp_messaging pp_calls pp_broadcast pp_pricing)
   endif()
   pp_browser_apply_warnings(pp-call-probe)
   set_target_properties(pp-call-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${_pp_node_tools_out}")
   install(TARGETS pp-call-probe RUNTIME DESTINATION bin)
 
-  if(PP_BUILD_TESTS AND TARGET pp_calls_hub AND TARGET pp_messaging_hub AND TARGET pp_feature_product)
+  if(PP_BUILD_TESTS AND TARGET pp_calls_hub AND TARGET pp_messaging_hub AND TARGET pp_dude_product)
     # Product stack over a real loopback Amp stack (the harness the hard lab drives).
     add_executable(pp_browser_call_probe_test
       tests/product_stack_harness_test.cpp
@@ -61,14 +61,14 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
     target_include_directories(pp_browser_call_probe_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(pp_browser_call_probe_test PRIVATE
       ${_pp_probe_libs}
-      pp_foundation_platform_core
-      pp_foundation_platform
-      pp_foundation_data
-      pp_lib_storage
+      pp_dude_platform_core
+      pp_dude_platform
+      pp_dude_config
+      pp_dude_storage
       pp_calls_hub
-      pp_feature_broadcast
+      pp_broadcast_hub
       pp_messaging_hub
-      pp_feature_product
+      pp_dude_product
       GTest::gtest
       GTest::gtest_main
     )
@@ -80,14 +80,14 @@ endif()
 
 # pp-app-probe: the app with no GUI (same Bootstrap + ProductStack), one scripted user per process.
 # Desktop configure only (needs the product feature stack).
-if(TARGET pp_feature_product)
+if(TARGET pp_dude_product)
   add_executable(pp-app-probe
     app_probe/main.cpp
     ${CMAKE_SOURCE_DIR}/src/app/Bootstrap.cpp
   )
   target_include_directories(pp-app-probe PRIVATE ${CMAKE_SOURCE_DIR}/src)
   target_link_libraries(pp-app-probe PRIVATE
-    pp_feature_product
+    pp_dude_product
     pp_feature
     pp_base
     pp_core_base

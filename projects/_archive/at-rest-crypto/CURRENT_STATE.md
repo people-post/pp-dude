@@ -2,7 +2,7 @@
 
 | Capability | Status | Notes |
 |------------|--------|-------|
-| `AtomicFileWrite` | **Yes** | `src/foundation/data/AtomicFileWrite.*` |
+| `AtomicFileWrite` | **Yes** | `src/config/AtomicFileWrite.*` |
 | JSON writers atomic | **Yes** | Config, prefs, registry, manifest, contacts, JsonThreadStore |
 | `PinKeyDeriver` / `FileCipher` / `DataKeyVault` | **Yes** | `src/foundation/crypto/` |
 | `ProfileSecretsEngine` | **Yes** | Vault unlock, DEK fan-out, Change PIN |

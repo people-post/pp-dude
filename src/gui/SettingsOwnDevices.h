@@ -1,9 +1,9 @@
 #pragma once
 
-#include "feature/settings/SettingsCommands.h"
-#include "feature/settings/SettingsPortsViews.h"
-#include "gui/shell/ShellFeedbackPorts.h"
-#include "lib/ui/ContextMenuHost.h"
+#include "present/settings/SettingsCommands.h"
+#include "present/settings/SettingsPortsViews.h"
+#include "view/shell/ShellFeedbackPorts.h"
+#include "view/ContextMenuHost.h"
 #include "common/Error.h"
 
 #include <ui/base/Types.h>

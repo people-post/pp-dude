@@ -3,9 +3,9 @@
 #include "common/runtime/AppRuntime.h"
 #include "core/base/PathUtf8.h"
 #include "gui/chat/TranscriptRml.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "messaging/AttachmentCache.h"
-#include "lib/ui/DataEvent.h"
+#include "view/DataEvent.h"
 
 #include <ui/data/DataModelHandle.h>
 #include <ui/dom/Context.h>

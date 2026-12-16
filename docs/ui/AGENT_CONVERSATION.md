@@ -24,7 +24,7 @@ Turn execution (turn_scratch) — tool calls / search injections, current turn o
 
 ## Core types
 
-[`src/lib/ai/conversation/`](../../src/lib/ai/conversation/)
+[`src/ai/conversation/`](../../src/ai/conversation/)
 
 - **`TranscriptEntry`** — one user message and optional assistant reply
   - `user_text`, optional `user_payload` (LLM-only structured JSON fence), `assistant_raw` (LLM context)
@@ -36,7 +36,7 @@ Turn execution (turn_scratch) — tool calls / search injections, current turn o
 
 ## Sessions: one per conversation
 
-[`AgentSessions`](../../src/feature/ai/AgentSessions.h) (held by `Application`) owns the turns. The Home composer has one fixed `AgentSession` (Conversation mode, no thread); every thread (AI thread, or a person chat for `@ai`) gets its own `AgentSession` the first time it asks, so a thread's permission card, a question the app asked back and its events stay with it. One spare session is kept configured, so a thread's first question does not wait for a configure; a new thread takes it and the next spare starts configuring. A configure connects to no MCP server (B210): the first turn that needs MCP tools (a payload plan such as a feed chip, or any turn of a non-brief preset; never a streamed brief question or an app action) starts the connect on `SharedMcpTools`' own thread, after its question is stored; every turn that needs it waits for that one connect in a wait a stop ends at once (the connect then finishes in the background for the next turn), and every session reuses it until the configuration changes. A server that did not answer at all (offline) is not dialed again for 45 s: turns meanwhile go without MCP tools at once, and a feed turn skips its re-list wait. Any other incomplete connection is not kept, so the next such turn connects again. Destroying the sessions never waits for a connect. Settings (configuration, tool hook, permissions, thread store) reach every live session and every later one; the events of all sessions come out of one queue, each carrying its thread (except Error events, which carry none today), and the brief_AI role that answered a chat last is kept across sessions.
+[`AgentSessions`](../../src/ai/hub/AgentSessions.h) (held by `Application`) owns the turns. The Home composer has one fixed `AgentSession` (Conversation mode, no thread); every thread (AI thread, or a person chat for `@ai`) gets its own `AgentSession` the first time it asks, so a thread's permission card, a question the app asked back and its events stay with it. One spare session is kept configured, so a thread's first question does not wait for a configure; a new thread takes it and the next spare starts configuring. A configure connects to no MCP server (B210): the first turn that needs MCP tools (a payload plan such as a feed chip, or any turn of a non-brief preset; never a streamed brief question or an app action) starts the connect on `SharedMcpTools`' own thread, after its question is stored; every turn that needs it waits for that one connect in a wait a stop ends at once (the connect then finishes in the background for the next turn), and every session reuses it until the configuration changes. A server that did not answer at all (offline) is not dialed again for 45 s: turns meanwhile go without MCP tools at once, and a feed turn skips its re-list wait. Any other incomplete connection is not kept, so the next such turn connects again. Destroying the sessions never waits for a connect. Settings (configuration, tool hook, permissions, thread store) reach every live session and every later one; the events of all sessions come out of one queue, each carrying its thread (except Error events, which carry none today), and the brief_AI role that answered a chat last is kept across sessions.
 
 - **Cap.** Up to `kMaxConcurrentTurns` (3) thread turns run at once for a brief_AI key from the account's registered slot (`brief_llm_api_key`; by the slot, never the key's text: `LlmConfig::brief_key_registered`, release-compatibility RC018 item 2), `kMaxConcurrentGuestTurns` (1) for a guest key (the guest slot; the gateway allows a guest 10 requests a minute and a turn may take two) or no key yet (it is minted after launch): `MaxConcurrentTurnsFor(config)`. Another provider's own key keeps 3. The Home composer's turn does not count, nor does a Home permission card; resuming a thread's card counts from the tap. Only the client limits this today; a per-user limit at the gateway (`user_concurrency`) is requested from its owner.
 - **`SubmitOutcome`.** `Submit*` answer `Started` (it runs, or starts once that session has configured), `Full` (the cap is reached: nothing was taken, the UI queues it), `BusyHere` (this thread's turn runs) or `Ignored` (empty text, a button tool outside the whitelist). `CanStart(thread)` asks the same without submitting; the messaging router asks it per thread before it stores or relays anything. A question is never dropped silently.
@@ -49,7 +49,7 @@ Turn execution (turn_scratch) — tool calls / search injections, current turn o
 
 **A busy brief_AI** (contract section 8). HTTP 429 with `code: "server_busy"`, or an `error` event with that code before any token, means brief_AI as a whole is busy: `BriefTurnRunner` waits 3 s and asks once more within the same turn (the chat keeps "thinking"; a stop ends the wait; a step label the first attempt showed is not shown again). Text already shown is never retried. `user_concurrency` and `rate_limited` (the gateway's per-user limits) and a 429 without a `code` (read as `rate_limited`) are not retried and keep their existing words. Worst case with brief_AI's 8 s model-slot wait: about 19 s of "thinking" before the error. The fake server `DEV/tools/fake_brief_ai.py --mode busy429|busy-event [--busy-count N]` reproduces both.
 
-**Going back to one answer at a time:** set `kMaxConcurrentTurns` (and, if wanted, `kMaxConcurrentGuestTurns`) in `src/feature/ai/AgentSessions.h` to 1. Nothing else changes: the screen follows the sessions' `can_start`, and the queue note falls back to "Queued · waits for the answer in another chat".
+**Going back to one answer at a time:** set `kMaxConcurrentTurns` (and, if wanted, `kMaxConcurrentGuestTurns`) in `src/ai/hub/AgentSessions.h` to 1. Nothing else changes: the screen follows the sessions' `can_start`, and the queue note falls back to "Queued · waits for the answer in another chat".
 
 ## Turn flow
 
@@ -128,7 +128,7 @@ Handled in `ChatController::HandleLocalAction` → `AgentSession::ResumeToolPerm
 
 ## Turn planning
 
-Each agent turn produces a [`TurnPlan`](../../src/lib/ai/TurnPlan.h):
+Each agent turn produces a [`TurnPlan`](../../src/ai/TurnPlan.h):
 
 | Field | Purpose |
 |-------|---------|
@@ -138,11 +138,11 @@ Each agent turn produces a [`TurnPlan`](../../src/lib/ai/TurnPlan.h):
 | `render_mode` | `blocks` (default) or `people_list` (deterministic long_list, skips synthesis) |
 | `synthesis_hints` | Per-turn guidance for the synthesizer |
 
-**Payload fast path** — [`PayloadTurnPlanBuilder`](../../src/lib/ai/PayloadTurnPlanBuilder.cpp) maps known `user_payload` shapes (article actions, `blog_articles` pagination, form submissions, chip tool payloads) without an LLM call.
+**Payload fast path** — [`PayloadTurnPlanBuilder`](../../src/ai/PayloadTurnPlanBuilder.cpp) maps known `user_payload` shapes (article actions, `blog_articles` pagination, form submissions, chip tool payloads) without an LLM call.
 
-**NL path** — [`TurnPlanner`](../../src/lib/ai/TurnPlanner.cpp) emits a JSON plan; one repair retry on invalid output.
+**NL path** — [`TurnPlanner`](../../src/ai/TurnPlanner.cpp) emits a JSON plan; one repair retry on invalid output.
 
-[`AgentSession`](../../src/feature/ai/AgentSession.cpp) runs plan → execute → synthesize → validate. The synthesis LLM may request additional tools (refinement loop) when planned results are insufficient. Per-turn metrics are logged via [`TurnTrace`](../../src/lib/ai/TurnTrace.h).
+[`AgentSession`](../../src/ai/hub/AgentSession.cpp) runs plan → execute → synthesize → validate. The synthesis LLM may request additional tools (refinement loop) when planned results are insufficient. Per-turn metrics are logged via [`TurnTrace`](../../src/ai/TurnTrace.h).
 
 | Goal | Typical source | Expected reply shape |
 |------|----------------|----------------------|

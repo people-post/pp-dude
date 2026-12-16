@@ -2,7 +2,7 @@
 
 #include "core/base/Metrics.h"
 #include "core/diagnostics/OsCurrentMemory.h"
-#include "lib/ui/ChatWidgetTypes.h"
+#include "view/ChatWidgetTypes.h"
 
 #include <algorithm>
 #include <chrono>

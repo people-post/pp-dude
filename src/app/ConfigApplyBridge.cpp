@@ -1,12 +1,12 @@
 #include "app/ConfigApplyBridge.h"
 
-#include "feature/product/HubSettingsProjection.h"
-#include "foundation/data/BackendProfile.h"
-#include "foundation/platform/ILocalNotifier.h"
+#include "product/HubSettingsProjection.h"
+#include "config/BackendProfile.h"
+#include "platform/ILocalNotifier.h"
 
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
-#include "lib/ui/Theme.h"
+#include "view/Theme.h"
 
 #include <ui/dom/Context.h>
 #include <ui/Core.h>

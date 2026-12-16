@@ -6,7 +6,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-# Sync with pbr::kProductBundleName / kProductSlug in src/foundation/product/ProductBranding.h
+# Sync with pbr::kProductBundleName / kProductSlug in src/platform/ProductBranding.h
 PRODUCT_BUNDLE_NAME="${PP_BROWSER_PRODUCT_BUNDLE_NAME:-PP}"
 PRODUCT_SLUG="${PP_BROWSER_PRODUCT_SLUG:-pp-browser}"
 # IPA file names follow the distribution name; the entitlements file keeps the slug.

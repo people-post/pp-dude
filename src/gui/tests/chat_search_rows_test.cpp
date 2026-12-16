@@ -1,6 +1,6 @@
 #include "gui/chat/ChatSearchRows.h"
 #include "gui/chat/ChatTranscriptScroller.h"
-#include "lib/ui/ChatWidgetTypes.h"
+#include "view/ChatWidgetTypes.h"
 
 #include <gtest/gtest.h>
 

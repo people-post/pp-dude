@@ -1,9 +1,9 @@
-// Generates src/lib/ui/PinyinInitials.inc: the pinyin initial (A-Z) of every CJK Unified Ideograph U+4E00-U+9FFF,
+// Generates src/view/PinyinInitials.inc: the pinyin initial (A-Z) of every CJK Unified Ideograph U+4E00-U+9FFF,
 // one character per code point, '#' where the system transliteration gives no Latin letter. The phone Contacts
 // list sorts and sections Chinese names by it (NameIndex.h); the table is checked in so every platform has it.
 //
 // Run on a Mac (it uses the system's ICU Han-Latin transform, which picks each character's most common reading):
-//   swift scripts/ui/gen_pinyin_initials.swift src/lib/ui/PinyinInitials.inc
+//   swift scripts/ui/gen_pinyin_initials.swift src/view/PinyinInitials.inc
 import Foundation
 
 let first: UInt32 = 0x4E00

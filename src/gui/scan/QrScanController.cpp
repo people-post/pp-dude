@@ -2,11 +2,11 @@
 
 #include "core/product/Platform.h"
 
-#include "gui/scan/ElementScanPreview.h"
+#include "view/scan/ElementScanPreview.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/ui/RmlUi_Backend.h"
+#include "view/shell/DataModelHost.h"
+#include "i18n/LocalizationService.h"
+#include "platform/ui/RmlUi_Backend.h"
 #include "media/CameraCaptureOrientation.h"
 
 #include "common/Logger.h"

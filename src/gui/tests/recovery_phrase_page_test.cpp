@@ -4,14 +4,14 @@
 #include "gui/SettingsHost.h"
 #include "gui/SettingsSecurityActions.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 
 #include "common/runtime/AppRuntime.h"
 #include "core/base/testing/TeardownLikeTheApp.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
+#include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>
 #include <ui/data/DataModelHandle.h>

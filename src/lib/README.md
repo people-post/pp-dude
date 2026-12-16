@@ -17,12 +17,12 @@ two peers of one capability, or an edge against the order, may not — that cros
 | account | [pp-cpp-comms `modules/account/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/account/) (CR022, CR029) | `pp_lib_account` |
 | messaging | [pp-cpp-comms `modules/messaging/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/messaging/) (CR022) | `pp_lib_messaging` |
 | calls | [pp-cpp-comms `modules/calls/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/calls/) (CR022) | `pp_lib_calls` |
-| broadcast | [`capabilities/broadcast/src/lib/broadcast/`](../../capabilities/broadcast/src/lib/broadcast/) (CR022) | `pp_lib_broadcast` |
+| broadcast | [`modules/broadcast/`](../../modules/broadcast/) (CR022) | `pp_lib_broadcast` |
 | pricing | [pp-cpp-comms `modules/pricing/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/pricing/) (CR022) | `pp_lib_pricing` |
 | content | [pp-cpp-comms `modules/content/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/content/) (CR022, CR029) | `pp_lib_content` |
-| posts | [`capabilities/social/src/lib/posts/`](../../capabilities/social/src/lib/posts/) (CR022) | `pp_lib_posts` |
-| ai | `lib/ai/` | `pp_lib_ai` (+ conversation/mcp sublibs) |
-| storage | `lib/storage/` | `pp_lib_storage` — the app's storage: profile database and SQLite stores behind the capabilities' ports (CR024) |
+| posts | [`modules/social/`](../../modules/social/) (CR022) | `pp_social` |
+| ai | [`src/ai/`](../ai/) (SRC_LAYOUT) | `pp_dude_ai` (+ conversation/mcp/tools sublibs; its sessions `pp_dude_ai_hub`) |
+| storage | [`src/storage/`](../storage/) (SRC_LAYOUT) | `pp_dude_storage` — the app's storage: profile database and SQLite stores behind the capabilities' ports (CR024) |
 
 The mesh is not a peer here: it is [pp-cpp-mesh](https://github.com/people-post/pp-cpp-mesh)
 (`#include "mesh/…"`, `pp_mesh`), which `feature/` and `app/` compose. Domain code may embed only its

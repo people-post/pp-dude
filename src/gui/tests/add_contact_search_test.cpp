@@ -1,6 +1,6 @@
 // The phone's Add contact page is opened from Chats (New chat -> Add contact), where the Contacts tab is not the active
 // one: the search must still be requested (it ran only from a Contacts-tab tick, so the page showed "searching" forever).
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "gui/contacts/ContactsController.h"
 #include "gui/contacts/ContactsTickGate.h"

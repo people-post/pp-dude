@@ -1,7 +1,7 @@
 // The composer's "@" picker as the real ContextMenuHost lays it out (float card on the wide layout, the small sheet on
 // a phone-width window): the three @ai rows with their detail lines and "@everyone", in English and Chinese. No row's
 // text may leave the card, the "@everyone" row is one line, and a detail takes at most two lines.
-#include "lib/ui/ContextMenuHost.h"
+#include "view/ContextMenuHost.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

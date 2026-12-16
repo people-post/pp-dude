@@ -3,11 +3,11 @@
 #include "gui/chat/PendingUploadRows.h"
 #include "gui/chat/ChatSearchRows.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/types/MessagingLimits.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "gui/UiFrameStats.h"
-#include "lib/ui/NavBadgeFormat.h"
+#include "view/NavBadgeFormat.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>

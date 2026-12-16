@@ -164,7 +164,7 @@ option(PP_BROWSER_IOS_CALLKIT "iOS: CallKit + PushKit for incoming calls" ON)
 # bundling, so it must be declared before add_subdirectory(src).
 option(PP_PACKAGED_BUILD "Build for installable/packaged release (runtime asset paths)" OFF)
 
-# Developer builds: shows Settings -> About -> Engine test (src/foundation/product/DevTools.h).
+# Developer builds: shows Settings -> About -> Engine test (src/platform/DevTools.h).
 # Never set for packaged / release-channel builds.
 option(PP_DEV_TOOLS "Developer-only pages (engine test); off for release builds" OFF)
 if(PP_DEV_TOOLS OR NOT "${PP_DEV_PIN}" STREQUAL "")

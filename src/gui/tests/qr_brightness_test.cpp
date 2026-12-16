@@ -4,7 +4,7 @@
 #include "gui/QrDisplay.h"
 #include "gui/contacts/ContactsController.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

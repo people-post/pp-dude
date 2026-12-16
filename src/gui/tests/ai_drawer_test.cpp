@@ -1,20 +1,20 @@
 // DEV/PLAN-minimal-nav.md B / C: the phone's AI conversation list is a drawer from the left on the AI page. Its open
 // paths, its close paths and resets, the drag that opens it, and (with the real view mounted) its rows' swipes.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/IAssetLocator.h"
-#include "gui/CallChromeSync.h"
+#include "i18n/LocalizationService.h"
+#include "platform/IAssetLocator.h"
+#include "view/CallChromeSync.h"
 #include "gui/chat/AiDrawerCount.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
-#include "gui/shell/DataModelHost.h"
-#include "gui/shell/ShellCallChromePorts.h"
-#include "gui/shell/ShellDrawerOpenGesture.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/ShellCallChromePorts.h"
+#include "view/shell/ShellDrawerOpenGesture.h"
 #include "gui/shell/ShellHost.h"
-#include "gui/shell/ShellLayoutRml.h"
-#include "lib/ui/DataEvent.h"
-#include "lib/ui/ShellLayout.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/shell/ShellLayoutRml.h"
+#include "view/DataEvent.h"
+#include "view/ShellLayout.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

@@ -2,7 +2,7 @@
 // Settings > Security row that opens it.
 #include "gui/contacts/ContactsController.h"
 #include "core/people/ContactTypes.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/ViewCatalog.h"
 
 #include <gtest/gtest.h>
 

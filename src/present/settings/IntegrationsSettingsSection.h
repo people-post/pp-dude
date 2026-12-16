@@ -1,0 +1,20 @@
+#pragma once
+
+#include "present/settings/SettingsSectionHandler.h"
+#include "present/types/Names.h"
+
+namespace pp::dude::present {
+
+class IntegrationsSettingsSection : public SettingsSectionHandler {
+public:
+  const char* Id() const override;
+  SettingsSectionListItem ListItem() const override;
+  SettingsFlushMode FlushMode() const override;
+
+  void SyncFromSession(const BootstrapResult& bootstrap, SettingsUiState& state) override;
+  bool IsPersisted(const SettingsUiState& state, const BootstrapResult& bootstrap) const override;
+  Roe<void> Flush(SettingsUiState& state, SessionStore& store) override;
+  void ResetToDefaults(SettingsUiState& state, const SessionStore& store) override;
+};
+
+} // namespace pp::dude::present

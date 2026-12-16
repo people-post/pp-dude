@@ -1,9 +1,9 @@
 // The phone's group info sheet (DEV/PLAN-ui-batch8-group-pages.md 1): a group chat's title opens it as a 4/5 page sheet
 // (the small menu stays for direct chats and the desktop); its rows follow ChatPresenter's screen; its buttons run the
 // chat's existing actions; it goes when its layer is closed or the chat is left.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/GroupInfoSheet.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/ViewCatalog.h"
 
 #include <gtest/gtest.h>
 

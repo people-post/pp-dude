@@ -2,7 +2,7 @@
 // until the five taps on the version, so the link is offered only while Advanced settings are shown.
 #include "messaging/hub/MessagingShellPorts.h"
 #include "gui/shell/ShellStatusbar.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 
 #include <gtest/gtest.h>
 

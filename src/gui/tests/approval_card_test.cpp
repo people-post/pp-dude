@@ -3,12 +3,12 @@
 #include "gui/chat/ApprovalCard.h"
 
 #include "common/Utilities.h"
-#include "feature/product/MessagingTools.h"
-#include "feature/product/testing/TestMessagingFacade.h"
-#include "feature/settings/SettingsTools.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "lib/ai/ToolRegistry.h"
-#include "lib/storage/SqliteThreadStore.h"
+#include "product/MessagingTools.h"
+#include "product/testing/TestMessagingFacade.h"
+#include "present/settings/SettingsTools.h"
+#include "i18n/LocalizationService.h"
+#include "ai/ToolRegistry.h"
+#include "storage/SqliteThreadStore.h"
 
 #include <gtest/gtest.h>
 

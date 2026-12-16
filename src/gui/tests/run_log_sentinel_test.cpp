@@ -4,7 +4,7 @@
 // questions typed in the ask-AI panel are in ask_ai_panel_test.cpp and text pasted on the PIN gate in
 // shell_host_test.cpp, next to the fakes they need.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/contacts/ContactsController.h"
 #include "gui/contacts/ContactsTickGate.h"
 #include "gui/tests/run_log_sentinel_capture.h"

@@ -1,0 +1,59 @@
+#pragma once
+
+#include "common/Error.h"
+
+#include <cstdint>
+#include <span>
+#include <string>
+#include <vector>
+#include "view/types/Names.h"
+
+namespace pp::dude::view {
+
+/** The blank modules a scanner needs around the code, on screen and in the saved picture (gui/QrPng.h). */
+inline constexpr int kQrQuietZoneModules = 4;
+
+/** The coordinate box QrSvgContent draws in: an `<svg viewBox="0 0 100 100">` shows it whole. */
+inline constexpr int kQrSvgViewBox = 100;
+
+/** Side margin, largest and smallest side, in dp, of a QR code drawn on a phone page. */
+inline constexpr int kQrPhoneSideMarginDp = 20;
+inline constexpr int kQrPhoneMaxDp = 340;
+inline constexpr int kQrPhoneMinDp = 200;
+/** Height, in dp, the sheet keeps for everything but the code (header, name, hint, two buttons, paddings, safe area). */
+inline constexpr int kQrPhoneReservedHeightDp = 400;
+
+/**
+ * The link codes (the new device's offer, the main device's reply) on a phone: the whole picture, quiet zone included, is
+ * the page's width less 12dp each side; no 340dp cap. Tall enough pages show it at that width; a short one takes the smaller
+ * of that and what QrPhoneDisplayDp's height rule leaves (never under 200dp).
+ */
+inline constexpr int kQrLinkPhoneMarginsDp = 24;
+int QrPhoneLinkDisplayDp(float page_width_dp, float page_height_dp);
+
+/** How the code for a text is built: its version (1..40), modules per side (without the quiet zone) and text bytes. */
+struct QrShape {
+  int version = 0;
+  int modules = 0;
+  int bytes = 0;
+};
+
+/** The side, in dp, a QR code is drawn at on a phone page `page_width_dp` wide and `page_height_dp` tall: as wide as the
+ *  page allows with a 20dp margin each side, at most 340dp, and no taller than leaves room for the name, hint and
+ *  buttons (never under 200dp, or the width when that is narrower: a short landscape page scrolls instead). */
+int QrPhoneDisplayDp(float page_width_dp, float page_height_dp);
+
+/**
+ * A QR code of `text` (byte mode, error correction L for the screen, with its quiet zone) as SVG content for an
+ * inline `<svg viewBox="0 0 100 100">`: a white square and the dark modules as one path. Dark on
+ * white whatever the theme, which every scanner reads. `shape`, when given, is filled from the same encode.
+ */
+Roe<std::string> QrSvgContent(const std::string& text, QrShape* shape = nullptr);
+
+/**
+ * A QR code of binary `bytes` (byte mode, error correction L, with its quiet zone) as the same SVG content: the link
+ * handshake's offer and reply (foundation/crypto/LinkHandshake.h), which no text form would fit as well.
+ */
+Roe<std::string> QrSvgContentBinary(std::span<const uint8_t> bytes, QrShape* shape = nullptr);
+
+} // namespace pp::dude::view

@@ -3,18 +3,18 @@
 // (DEV/PLAN-advanced-switch-and-tester-mode.md). Driven through the real model: events dispatched on a small document
 // bound to the settings model, the session store on a temporary profile.
 #include "common/runtime/AppRuntime.h"
-#include "feature/settings/NodeRelays.h"
-#include "feature/settings/SettingsCommands.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "present/settings/NodeRelays.h"
+#include "present/settings/SettingsCommands.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 #include "gui/SettingsController.h"
 #include "gui/SettingsHost.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/UiEditSession.h"
+#include "view/shell/DataModelHost.h"
+#include "view/UiEditSession.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>
@@ -584,7 +584,7 @@ TEST_F(SettingsAdvancedSubpageTest, EverySubpageFileIsIncludedOnceInTheSharedPus
   const std::string advanced = ReadAsset("views/settings_section_advanced.rml");
   const std::string pages = ReadAsset("views/settings_subpages.rml");
   const std::string catalog = [] {
-    std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/lib/ui/ViewCatalog.cpp");
+    std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/view/ViewCatalog.cpp");
     std::stringstream buffer;
     buffer << in.rdbuf();
     return buffer.str();

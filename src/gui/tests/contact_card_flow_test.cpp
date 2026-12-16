@@ -1,7 +1,7 @@
 // The chat "+ > Contact card" flow and a tap on a card (DEV/PLAN-plus-share-contact-card.md), driven the way
 // ChatController drives it: a presenter over a fake of the messaging calls, a fake picker and a log of the pills.
 #include "common/ValueJson.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/ContactCardFlow.h"
 #include "delivery/ChatPayloadCodec.h"
 

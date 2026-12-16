@@ -1,11 +1,11 @@
 #include "gui/SettingsCasLibrary.h"
 
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "content/CasLibrary.h"
-#include "lib/ui/DataEvent.h"
+#include "view/DataEvent.h"
 #include "common/Utilities.h"
 
 #include <ui/base/SystemInterface.h>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 #include "gui/PhraseCells.h"
 #include "gui/PinGateActionPorts.h"
 #include "gui/shell/ShellPinGatePorts.h"

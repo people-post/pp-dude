@@ -3,16 +3,16 @@
 // fields and key events into the real PinGateController) and the new device's link page. The words are test data from the
 // public list, never an account's.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "i18n/LocalizationService.h"
+#include "platform/IAssetLocator.h"
 #include "gui/PinGateController.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 #include "gui/shell/DocumentLoader.h"
 #include "gui/shell/ShellHost.h"
-#include "lib/ui/ShellLayout.h"
-#include "lib/ui/ViewCatalog.h"
+#include "view/ShellLayout.h"
+#include "view/ViewCatalog.h"
 
 #include <ui/base/Input.h>
 #include <ui/base/SystemInterface.h>

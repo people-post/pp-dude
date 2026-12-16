@@ -1,6 +1,6 @@
 #include "gui/ChatStoreRecovery.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/UserFeedback.h"
 
 #include <utility>

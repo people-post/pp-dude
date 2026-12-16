@@ -1,11 +1,11 @@
 #pragma once
 
-#include "foundation/data/SessionStore.h"
-#include "lib/ui/EmojiCatalog.h"
+#include "config/SessionStore.h"
+#include "view/EmojiCatalog.h"
 #include "common/Module.h"
-#include "gui/FlowCoordinatorPorts.h"
-#include "gui/shell/ShellFeedbackPorts.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/FlowCoordinatorPorts.h"
+#include "view/shell/ShellFeedbackPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
 
 #include <ui/base/ObserverPtr.h>
 #include <ui/data/DataModelHandle.h>

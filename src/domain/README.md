@@ -3,7 +3,7 @@
 **No modules of its own.** The domain layer is where shared capabilities composed from libs sit: what two or more
 features (or pp-node, the probes) need, without any one feature's hub. Every such module moved with its capability to
 the library that holds it now (capability-repos CR022, CR027–CR031), so this folder holds no code. Rules for the layers:
-[SRC_LAYOUT.md § Domain subfolders](../../docs/architecture/SRC_LAYOUT.md#domain-subfolders).
+[SRC_LAYOUT.md § Moving there](../../docs/architecture/SRC_LAYOUT.md#moving-there).
 
 What is left here:
 

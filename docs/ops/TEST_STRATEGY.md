@@ -54,8 +54,8 @@ Linux often masks the bug; **CI on Windows will fail**.
 
 | Pattern | File |
 |---------|------|
-| Store + schema helper | [`src/lib/storage/tests/sqlite_call_session_store_test.cpp`](../../src/lib/storage/tests/sqlite_call_session_store_test.cpp) |
-| Two stores on the same `profile.db` | [`src/lib/storage/tests/call_store_contract_test.cpp`](../../src/lib/storage/tests/call_store_contract_test.cpp) (`CallStoreContractTest`) |
+| Store + schema helper | [`src/storage/tests/sqlite_call_session_store_test.cpp`](../../src/storage/tests/sqlite_call_session_store_test.cpp) |
+| Two stores on the same `profile.db` | [`src/storage/tests/call_store_contract_test.cpp`](../../src/storage/tests/call_store_contract_test.cpp) (`CallStoreContractTest`) |
 
 Minimal fixture skeleton:
 
@@ -162,7 +162,7 @@ Full GUI is the wrong default stress vehicle. Prefer thin clients / in-process c
 
 | Gate | Contents |
 |------|----------|
-| **Every PR** | Tier A + stable Tier B compose set (below) + pp-node L0 if image/packaging touched; a capability folder's unit tests (`capability:<name>`) only when the PR touches it or what is below it ([SRC_LAYOUT § Capability folders](../architecture/SRC_LAYOUT.md#capability-folders)) |
+| **Every PR** | Tier A + stable Tier B compose set (below) + pp-node L0 if image/packaging touched; a capability folder's unit tests (`capability:<name>`) only when the PR touches it or what is below it ([SRC_LAYOUT § Modules leaving later](../architecture/SRC_LAYOUT.md#modules-leaving-later)) |
 | **Every merge to main** | Build CI's lint, the Ubuntu build with every test and the Linux package (`build.yml`; the other platforms wait for the nightly); lab smoke — the app lab's `smoke` scenarios on a CodeBuild runner, after the merge; blocks nothing ([§ Lab smoke](#lab-smoke)) |
 | **Nightly** | Build CI on main, every platform: Windows, macOS, iOS, Android, calls alone (`build.yml`'s schedule; pp-node's editions are [pp-node](https://github.com/people-post/pp-node)'s CI, 09:41 UTC, skipped when main has not moved since the last nightly that passed; a failure opens or updates the issue "Nightly build fails on main", the next pass closes it). The app lab — `--suite app` and `--suite app-nat` on main ([§ Lab nightly](#lab-nightly)); later: heavier soak, L1, L2 `N-FANOUT` when stable, modest capacity (small N), `--suite mix` |
 | **Weekly / pre-release** | `N-SOAK`, `N-CHAOS`, larger `N-CAP-*`, `B-CALL-HOP` on compose |
@@ -311,7 +311,7 @@ Every app-lab scenario is declared with its tags in `SCENARIOS` ([`pp_app_lab.py
 
 | Tag | What the scenarios check |
 |-----|--------------------------|
-| `product` `people` `net` `social` `delivery` `pricing` `media` `messaging` `calls` `broadcast` `node` `relay` `ledger` | one per capability folder (`capabilities/<name>/`, CTest label `capability:<name>`; [SRC_LAYOUT § Capabilities](../architecture/SRC_LAYOUT.md#capabilities-across-layers)). No scenario has `social`, `pricing` or `broadcast` yet |
+| `product` `people` `net` `social` `delivery` `pricing` `media` `messaging` `calls` `broadcast` `node` `relay` `ledger` | one per capability folder (`capabilities/<name>/`, CTest label `capability:<name>`; [SRC_LAYOUT § Capabilities](../architecture/SRC_LAYOUT.md#dependency-order)). No scenario has `social`, `pricing` or `broadcast` yet |
 | `relay` | also a capability tag: relays, the org's (pp-relay-apis) and, from node-relay NR5, the message relay on pp-node-plus (`capabilities/relay/`): mailboxes, the directory, lockers, two relays |
 | `mesh` | reach between users: seeds, parking, circuits, NATs, a network that drops or changes |
 | `groups` | group chats and group calls |
@@ -336,11 +336,11 @@ Every app-lab scenario is declared with its tags in `SCENARIOS` ([`pp_app_lab.py
 | `lab-run.yml`, `lab-smoke.yml`, `lab-nightly.yml` | `smoke` |
 | docs: `docs/`, `projects/`, `design/`, `reports/`, `*.md` | none |
 | unit tests and other suites: `*/tests/*`, `*/testing/*`, other `scripts/test/` | none |
-| GUI and AI: `src/gui/`, `src/lib/ui/`, `src/common/ui/`, `src/lib/ai/`, `src/feature/ai/`, `src/lib/scan/`, `assets/` | none |
+| GUI and AI: `src/gui/`, `src/view/`, `src/view/`, `src/ai/`, `src/ai/hub/`, `src/scan/`, `assets/` | none |
 | other platforms, tooling, CI: `android/`, `ios/`, `packaging/ios/`, `packaging/macos/`, other `scripts/`, other `.github/` | none |
 | `capabilities/base/`, `cmake/`, `CMakeLists.txt`, `src/CMakeLists.txt`, `third_party/` (the base, the build, the pinned pp-cpp-*) | all |
 | `capabilities/<x>/` | x and the capabilities above it, as CI's capability filters (`build.yml` `changes`): `calls` → calls; `live` → live, calls, broadcast; `media` → media, live, messaging, calls, broadcast; `people` → all but media |
-| the app stack the probe runs: `src/feature/`, `src/foundation/`, `src/lib/storage/`, `src/domain/`, `src/app/Bootstrap.*` | all |
+| the app stack the probe runs: `src/feature/`, `src/foundation/`, `src/storage/`, `src/domain/`, `src/app/Bootstrap.*` | all |
 | `apps/node/`, `packaging/pp-node/Dockerfile`, its `config.json.example` (the seeds) | `node` |
 | `packaging/pp-node/Dockerfile.hard-*`, `hard-gw-*` (the NAT gateways) | `mesh` |
 | the rest of `src/app/` (the desktop shell), the rest of `packaging/pp-node/` | none |

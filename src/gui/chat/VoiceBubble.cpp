@@ -1,7 +1,7 @@
 #include "gui/chat/VoiceBubble.h"
 
-#include "foundation/i18n/LocalizationService.h"
-#include "lib/ai/StructuredTextParser.h"
+#include "i18n/LocalizationService.h"
+#include "ai/StructuredTextParser.h"
 
 #include <algorithm>
 #include <cctype>

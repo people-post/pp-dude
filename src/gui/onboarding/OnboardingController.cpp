@@ -3,9 +3,9 @@
 #include "gui/onboarding/RegistrationFailureText.h"
 #include "common/Logger.h"
 
-#include "lib/ui/ViewCatalog.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/ViewCatalog.h"
+#include "i18n/LocalizationService.h"
+#include "view/shell/DataModelHost.h"
 #include "common/PbrCompat.h"
 
 #include <ui/data/DataModelHandle.h>

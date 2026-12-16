@@ -1,8 +1,8 @@
 #pragma once
 
-#include "gui/FlowCoordinatorPorts.h"
+#include "view/FlowCoordinatorPorts.h"
 #include "gui/chat/ForwardFlow.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
 
 #include <ui/base/Types.h>
 

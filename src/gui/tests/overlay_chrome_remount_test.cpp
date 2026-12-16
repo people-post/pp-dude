@@ -1,6 +1,6 @@
-#include "gui/shell/ShellFeedback.h"
-#include "gui/shell/ShellFeedbackPorts.h"
-#include "gui/shell/ShellLayoutRml.h"
+#include "view/shell/ShellFeedback.h"
+#include "view/shell/ShellFeedbackPorts.h"
+#include "view/shell/ShellLayoutRml.h"
 #include "gui/PinGateController.h"
 #include "gui/shell/ShellPinGatePorts.h"
 

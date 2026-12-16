@@ -31,13 +31,13 @@
     "name": "RmlUi backend",
     "version": "6.2",
     "path": [
-      "src/foundation/platform/ui/RmlUi_Backend.h",
-      "src/foundation/platform/ui/host/BrowserHost.cpp"
+      "src/platform/ui/RmlUi_Backend.h",
+      "src/platform/ui/host/BrowserHost.cpp"
     ],
     "spdx": "MIT",
     "shipped": true,
     "licence_files": [
-      "src/foundation/platform/ui/RmlUi-LICENSE.txt"
+      "src/platform/ui/RmlUi-LICENSE.txt"
     ],
     "repository": "https://github.com/mikke89/RmlUi.git",
     "tag": "6.2",
@@ -175,11 +175,11 @@
   "icu-han-latin": {
     "name": "Han-Latin transliteration data (ICU)",
     "version": "unrecorded",
-    "path": "src/lib/ui/PinyinInitials.inc",
+    "path": "src/view/PinyinInitials.inc",
     "spdx": "Unicode-3.0",
     "shipped": true,
     "licence_files": [
-      "src/lib/ui/PinyinInitials-LICENSE.txt"
+      "src/view/PinyinInitials-LICENSE.txt"
     ],
     "source": "ICU's Han-Latin transform on macOS (scripts/ui/gen_pinyin_initials.swift)",
     "modified": "derived: the first pinyin letter of each ideograph U+4E00-U+9FFF"

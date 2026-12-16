@@ -1,12 +1,12 @@
 #pragma once
 
-#include "feature/ai/AgentSession.h"
-#include "feature/presenters/SupportAsk.h"
+#include "ai/hub/AgentSession.h"
+#include "present/SupportAsk.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/chat/AgentBusyRules.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 
-#include "lib/ui/ContextMenuHost.h"
+#include "view/ContextMenuHost.h"
 
 #include <ui/base/Types.h>
 

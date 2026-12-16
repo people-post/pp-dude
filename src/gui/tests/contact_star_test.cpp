@@ -2,9 +2,9 @@
 // choice is kept in this profile's preferences.json only and puts them first among the frequent contacts.
 #include "gui/contacts/ContactsController.h"
 
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
 #include "core/people/ContactTypes.h"
 
 #include <gtest/gtest.h>

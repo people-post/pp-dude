@@ -2,9 +2,9 @@
 // real wide chat view, a mouse driven through the context (move, press on the bar, move down, release).
 #include "gui/chat/ChatController.h"
 #include "gui/chat/ChatDataModel.h"
-#include "gui/shell/DataModelHost.h"
-#include "gui/shell/ShellLayoutRml.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/ShellLayoutRml.h"
+#include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

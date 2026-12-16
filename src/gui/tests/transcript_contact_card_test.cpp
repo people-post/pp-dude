@@ -1,12 +1,12 @@
 // A contact card comes from the peer: its avatar_url is never used as a local image path.
-#include "lib/storage/SqliteThreadStore.h"
+#include "storage/SqliteThreadStore.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"
 #include "messaging/testing/TranscriptHarness.h"
 #include "gui/chat/TranscriptRml.h"
 #include "common/Utilities.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 
 #include <algorithm>

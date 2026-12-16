@@ -1,7 +1,7 @@
 // The wide layout's hover bar shows a pencil only on a row whose message the menu would offer Edit for: the row's
 // can_edit follows TranscriptFacts::can_edit, and never shows on a row with no actions at all (a system line).
 #include "messaging/types/TranscriptViews.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/TranscriptRml.h"
 #include "messaging/TranscriptAssembly.h"
 

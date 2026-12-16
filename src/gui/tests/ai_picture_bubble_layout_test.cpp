@@ -2,10 +2,10 @@
 // the real stylesheets, on the wide and on the phone layout: the bubble hugs the picture, a tall one is cropped to the
 // same box a chat crops it to, the caption sits directly under it; a click on the picture asks for the big view with
 // the same event a chat picture uses, a right click does not.
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/chat/AiImageAttach.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/shell/DataModelHost.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

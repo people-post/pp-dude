@@ -3,7 +3,7 @@
 **Status:** In progress — P0–P3 done; P4: pp-cpp-core and the pp-node repo created (2026-11-28); P5: CR029's move 3
 (the conversation layer) under way. Today: [CURRENT_STATE.md](CURRENT_STATE.md)  
 **Owner:** Hongwei + agents  
-**Stable refs:** [SRC_LAYOUT § Capability folders](../../docs/architecture/SRC_LAYOUT.md#capability-folders), each
+**Stable refs:** [SRC_LAYOUT § Modules leaving later](../../docs/architecture/SRC_LAYOUT.md#modules-leaving-later), each
 capability's `capabilities/<name>/docs/README.md`, the gate (`scripts/check/check_capability_edges.py`)
 
 ## One-line goal

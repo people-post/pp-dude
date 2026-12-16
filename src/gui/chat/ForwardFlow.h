@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/presenters/ChatPresenter.h"
+#include "present/ChatPresenter.h"
 #include "gui/chat/ForwardPreview.h"
 #include "gui/contacts/PeoplePickerChoose.h"
 

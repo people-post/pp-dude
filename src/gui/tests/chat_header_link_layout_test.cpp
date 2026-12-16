@@ -1,8 +1,8 @@
 // Layout on a 390dp phone with the real stylesheets: the chat header's link line under the name (direct / encrypted
 // relay, the bubbles' route icons), and a settings feature name with its "?" (one centre line, a few dp apart).
 #include "gui/chat/ChatDataModel.h"
-#include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "view/shell/DataModelHost.h"
+#include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

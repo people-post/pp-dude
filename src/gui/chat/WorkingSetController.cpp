@@ -1,8 +1,8 @@
 #include "gui/chat/WorkingSetController.h"
 
-#include "lib/ui/ChatFormHelper.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "gui/shell/DataModelHost.h"
+#include "view/ChatFormHelper.h"
+#include "i18n/LocalizationService.h"
+#include "view/shell/DataModelHost.h"
 
 #include "common/ValueJson.h"
 #include "common/PbrCompat.h"

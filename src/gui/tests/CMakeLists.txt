@@ -2,7 +2,7 @@ pp_pin_source_dir(pp-cpp-mesh _pp_mesh_dir) # the live paths a call's legs run o
 pp_browser_add_feature_folder_tests(
   pp_gui
   pp_browser_gui_test
-  LINK_LIBS pp_core_net_testing
+  LINK_LIBS pp_core_net_testing qrcodegen
   PRIVATE_DEFINITIONS
     PP_BROWSER_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets"
     PP_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
@@ -22,4 +22,3 @@ endif()
 # font_weights_test.cpp uses the HarfBuzz font engine the app uses (and looks at its glyphs).
 target_include_directories(pp_browser_gui_test PRIVATE ${PP_LIB_UI_ROOT}/src ${PP_LIB_UI_ROOT}/src/font/harfbuzz)
 
-add_subdirectory(view)

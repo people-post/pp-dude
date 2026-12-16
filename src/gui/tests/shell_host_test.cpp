@@ -1,17 +1,17 @@
-#include "gui/shell/ShellFeedback.h"
+#include "view/shell/ShellFeedback.h"
 #include "gui/shell/ShellHost.h"
-#include "gui/shell/ShellLayoutRml.h"
-#include "lib/ui/ShellInterruption.h"
-#include "lib/ui/ShellLayout.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/shell/ShellLayoutRml.h"
+#include "view/ShellInterruption.h"
+#include "view/ShellLayout.h"
+#include "gui/shell/ShellHostPorts.h"
 #include "gui/shell/WindowTitle.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 #include "gui/tests/run_log_sentinel_capture.h"
 
 #include <ui/base/SystemInterface.h>
 
 #include "core/crypto/LinkHandshake.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <fstream>

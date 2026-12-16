@@ -3,7 +3,7 @@
 #include "gui/chat/DeliveryNoticeText.h"
 #include "gui/chat/SendFailureFix.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

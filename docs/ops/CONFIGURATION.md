@@ -15,7 +15,7 @@ There is **no** CWD `config.json` discovery. For local dev: `pp-dude --config co
 
 **Backend origin:** set `PP_ORIGIN` at runtime, or build with CMake `-DPP_API_URL_PROD=…` (and optionally `-DPP_API_URL_STAGING=…` / `-DPP_API_URL_DEV=…`; a tester build, `-DPP_TESTER_BUILD=ON`, takes staging / dev only) and pick the backend in Me → Network (see [BUILD.md](BUILD.md#backend-origin)). With none of them, backend URLs are empty and backend-dependent features are disabled.
 
-Layering: `PlatformDefaults` → user config file → field-level merge (partial JSON is valid). Serialization lives in `src/foundation/data/ConfigJson.*` (`Object` encode/decode with `DeepMergeObject`).
+Layering: `PlatformDefaults` → user config file → field-level merge (partial JSON is valid). Serialization lives in `src/config/ConfigJson.*` (`Object` encode/decode with `DeepMergeObject`).
 
 ### `pp-node` deploy overlays
 
@@ -24,7 +24,7 @@ pp-node reads this file's schema, then its deploy environment and flags: its ove
 
 ## Runtime session state
 
-After bootstrap, [`Application`](../../src/app/Application.h) owns the live [`SessionStore`](../../src/foundation/data/SessionStore.h) (`BootstrapResult`: config, profile prefs, paths). Settings and chat read/write through injected store / ports; saves reload from disk before notifying listeners.
+After bootstrap, [`Application`](../../src/app/Application.h) owns the live [`SessionStore`](../../src/config/SessionStore.h) (`BootstrapResult`: config, profile prefs, paths). Settings and chat read/write through injected store / ports; saves reload from disk before notifying listeners.
 
 **Disk DTOs vs service slices:** `AppConfig` / `ProfilePreferences` are persistence schemas. Hot-reload does **not** pass those blobs straight into services. [`ConfigApplyBridge`](../../src/app/ConfigApplyBridge.h) (composition root) projects nested service types and calls `Apply` only when a slice changes. Diagrams: [architecture/RUNTIME_COMPOSITION.md](../architecture/RUNTIME_COMPOSITION.md).
 
@@ -37,7 +37,7 @@ After bootstrap, [`Application`](../../src/app/Application.h) owns the live [`Se
 | `ProfilePreferences` | `ShellHost::ProjectChrome` | `ShellHost::ChromePrefs` | Theme + `ShellHost::Apply` (materials) |
 | `ProfilePreferences` | `ConfigApplyBridge` (`Prefs{.language=…}`) | `LocalizationService::Prefs` | `LocalizationService::Apply` (UI chrome via language listeners) |
 
-Slice types are **nested on the owning service class**. Settings section flush only writes disk DTOs. Cross-module access (session store, identity, locales, appearance, reachability, PIN status, register / rotate / UPnP / clear undelivered / reset profile) uses [`SettingsCommands`](../../src/feature/settings/SettingsCommands.h) / [`ProfileIdentityView`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/people/src/lib/people/ProfileIdentityView.h) / [`SettingsPortsViews`](../../src/feature/settings/SettingsPortsViews.h) — ports filled via `SettingsController::BindCommands` from `Application` (implementations call [`ConversationsHub`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/messaging/hub/ConversationsHub.h), `SessionStore`, etc.); UI re-syncs `SettingsUiState` after commands. Settings does **not** hold a messaging pointer (`BindMessaging` / `Hub()` removed).
+Slice types are **nested on the owning service class**. Settings section flush only writes disk DTOs. Cross-module access (session store, identity, locales, appearance, reachability, PIN status, register / rotate / UPnP / clear undelivered / reset profile) uses [`SettingsCommands`](../../src/present/settings/SettingsCommands.h) / [`ProfileIdentityView`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/people/src/lib/people/ProfileIdentityView.h) / [`SettingsPortsViews`](../../src/present/settings/SettingsPortsViews.h) — ports filled via `SettingsController::BindCommands` from `Application` (implementations call [`ConversationsHub`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/messaging/hub/ConversationsHub.h), `SessionStore`, etc.); UI re-syncs `SettingsUiState` after commands. Settings does **not** hold a messaging pointer (`BindMessaging` / `Hub()` removed).
 
 | SessionStore listener | Used by |
 |-----------------------|---------|
@@ -47,7 +47,7 @@ Slice types are **nested on the owning service class**. Settings section flush o
 
 ## LLM presets
 
-`config.json` may include `llm.preset`: `"brief"`, `"cloud"`, `"ollama"`, or `"custom"`. Preset metadata and apply logic live in `src/foundation/data/LlmPreset.*`. Legacy files without `preset` infer it once from `base_url`.
+`config.json` may include `llm.preset`: `"brief"`, `"cloud"`, `"ollama"`, or `"custom"`. Preset metadata and apply logic live in `src/config/LlmPreset.*`. Legacy files without `preset` infer it once from `base_url`.
 
 `NormalizeLlmConfig` is the single write-boundary translator: it turns preset intent into precise `base_url`, `model` (wire id), and auth flags. Settings flush and config load both call it. Runtime Brief chat only overlays `identity.backend_llm_api_key` — it does not re-interpret model/preset. See **Settings: normalize at write boundary** below.
 
@@ -74,7 +74,7 @@ Machine and profile settings should follow the same shape as LLM config:
 - Re-encode the same denylist / “fixup” in `ChatController`, `LlmClient`, and settings
 - Persist ambiguous values (`model: "brief"`) and hope every reader guesses
 
-When adding a new Me-tab section, add its normalizer next to the domain types under `src/foundation/data/` or `src/feature/settings/`, wire it from that section’s `Flush` + the relevant load path, and document the precise on-disk fields here.
+When adding a new Me-tab section, add its normalizer next to the domain types under `src/config/` or `src/present/settings/`, wire it from that section’s `Flush` + the relevant load path, and document the precise on-disk fields here.
 
 ## Theme and appearance (runtime)
 
@@ -108,7 +108,7 @@ Open **Me** from the nav rail (person icon). The Me tab shows an **identity card
 | Security | `vault.bin` + `preferences.json` (`pin_is_default`) | profile |
 | Storage | paths + profile size; reset wipes profile dir | — |
 
-On tab entry, [`SettingsController`](../../src/gui/SettingsController.cpp) reloads from disk via `SessionStore::ReloadFromDisk()` so the UI matches persisted files. Changes **auto-save per block**: select fields save immediately; text fields debounce ~500ms. Pending changes flush before switching sections or leaving the tab. Config sections apply through [`SettingsLogic`](../../src/feature/settings/SettingsLogic.cpp), write to disk, and reload into `SessionStore`. Runtime apply is owned by [`ConfigApplyBridge`](../../src/app/ConfigApplyBridge.h) (service slices) and `ChatController` (LLM/agent config listener) — not by settings controllers calling hubs directly.
+On tab entry, [`SettingsController`](../../src/gui/SettingsController.cpp) reloads from disk via `SessionStore::ReloadFromDisk()` so the UI matches persisted files. Changes **auto-save per block**: select fields save immediately; text fields debounce ~500ms. Pending changes flush before switching sections or leaving the tab. Config sections apply through [`SettingsLogic`](../../src/present/settings/SettingsLogic.cpp), write to disk, and reload into `SessionStore`. Runtime apply is owned by [`ConfigApplyBridge`](../../src/app/ConfigApplyBridge.h) (service slices) and `ChatController` (LLM/agent config listener) — not by settings controllers calling hubs directly.
 
 ### Machine config keys (`config.json`)
 
@@ -250,7 +250,7 @@ The on-disk model should match what you set.
 
 ## Platform layer
 
-Shared abstractions under `src/foundation/platform/` — see [PLATFORMS.md](../architecture/PLATFORMS.md):
+Shared abstractions under `src/platform/` — see [PLATFORMS.md](../architecture/PLATFORMS.md):
 
 - `IPathProvider` / `IAssetLocator` — desktop paths vs APK/bundle assets
 - `AssetIO` / `SdlAssetFileInterface` — unified bundle reads for UI and RmlUi

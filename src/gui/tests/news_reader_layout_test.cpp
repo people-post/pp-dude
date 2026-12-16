@@ -4,10 +4,10 @@
 // their centre hits — for a short and a long digest, in English and in Chinese with a long title.
 // (The end-to-end walk on 2026-11-23 found the row drawn over the title and Next not reachable: the view used the Add
 // contact page's .ac-page / .ac-scroll, whose scroll is absolutely positioned over a compact layer.)
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/ChatDataModel.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ai/MarkdownToRml.h"
+#include "view/shell/DataModelHost.h"
+#include "ai/MarkdownToRml.h"
 
 #include <gtest/gtest.h>
 #include <ui/core/Core.h>

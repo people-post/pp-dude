@@ -18,14 +18,14 @@ lib_peers = {
     "pp_media",
     "pp_messaging_voice",
     "pp_calls_audio",
-    "pp_lib_scan",
+    "pp_dude_scan",
     "pp_core_net",
     "pp_delivery",
     "pp_messaging",
     "pp_pricing",
-    "pp_lib_ai",
-    "pp_lib_ui",
-    "pp_lib_storage",
+    "pp_dude_ai",
+    "pp_dude_view",
+    "pp_dude_storage",
 }
 # lib/<a> -> lib/<b> pairs the capability order allows (different capabilities, downward).
 allowed = {
@@ -36,7 +36,7 @@ allowed = {
 }
 
 def peer_of(lib):
-    """Sub-libraries (pp_lib_ai_mcp, ...) belong to their peer."""
+    """Sub-libraries (pp_dude_ai_mcp, ...) belong to their peer."""
     if lib in lib_peers:
         return lib
     for peer in sorted(lib_peers, key=len, reverse=True):
@@ -120,11 +120,11 @@ if rg -n '\bpp_base_mesh_identity\b' \
 fi
 echo "OK: identity foundation lib name"
 
-# ui host lives in foundation/platform; shell is pp_lib_ui (no pp_base_ui / pp_base_render).
+# ui host lives in foundation/platform; shell is pp_dude_view (no pp_base_ui / pp_base_render).
 if rg -n '\bpp_base_(ui|render)\b' \
   --glob '!build/**' --glob '!.git/**' --glob '!third_party/**' --glob '!scripts/**' \
   "$ROOT" >/tmp/pp_ui_render_rename.txt 2>/dev/null; then
-  echo "FAIL: leftover pp_base_ui / pp_base_render (use pp_lib_ui / foundation platform ui):"
+  echo "FAIL: leftover pp_base_ui / pp_base_render (use pp_dude_view / foundation platform ui):"
   cat /tmp/pp_ui_render_rename.txt
   exit 1
 fi
@@ -141,11 +141,11 @@ if rg -n '\bpp_base_messaging\b' \
 fi
 echo "OK: messaging lib name"
 
-# ai must stay on pp_lib_ai* (no old pp_base_ai* target aliases).
+# ai must stay on pp_dude_ai* (no old pp_base_ai* target aliases).
 if rg -n '\bpp_base_ai(_conversation|_mcp)?\b' \
   --glob '!build/**' --glob '!.git/**' --glob '!third_party/**' --glob '!scripts/**' \
   "$ROOT" >/tmp/pp_ai_rename.txt 2>/dev/null; then
-  echo "FAIL: leftover pp_base_ai* (use pp_lib_ai*):"
+  echo "FAIL: leftover pp_base_ai* (use pp_dude_ai*):"
   cat /tmp/pp_ai_rename.txt
   exit 1
 fi

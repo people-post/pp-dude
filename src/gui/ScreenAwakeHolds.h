@@ -1,7 +1,7 @@
 #pragma once
 
 #include "common/PbrCompat.h"
-#include "foundation/platform/ScreenAwake.h"
+#include "platform/ScreenAwake.h"
 
 #include <array>
 #include <functional>

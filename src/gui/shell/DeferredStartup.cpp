@@ -1,12 +1,12 @@
 #include "gui/shell/DeferredStartup.h"
 
-#include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "i18n/LocalizationService.h"
+#include "platform/IAssetLocator.h"
 #include "common/Logger.h"
 #include "core/base/StartupTiming.h"
 #include "core/crypto/ProfileUnlockGate.h"
 #include "gui/ClientCompatController.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
 
 #include <ui/Core.h>
 #include <ui/base/FileInterface.h>

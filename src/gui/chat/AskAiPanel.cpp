@@ -1,15 +1,15 @@
 #include "gui/AccountGate.h"
 #include "gui/chat/AskAiPanel.h"
 
-#include "foundation/i18n/LocalizationService.h"
-#include "foundation/i18n/ScriptLanguageDetector.h"
+#include "i18n/LocalizationService.h"
+#include "i18n/ScriptLanguageDetector.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/chat/AiImageAttach.h"
 #include "gui/chat/ChatAnswer.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/ChatFormHelper.h"
-#include "lib/ui/ContextMenuHost.h"
-#include "lib/ui/DataEvent.h"
+#include "view/shell/DataModelHost.h"
+#include "view/ChatFormHelper.h"
+#include "view/ContextMenuHost.h"
+#include "view/DataEvent.h"
 #include "common/Utilities.h"
 
 #include <algorithm>

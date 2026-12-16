@@ -3,8 +3,8 @@
 // call screen appears and count the notifications: one per appearance, none for a repeat of the same frame, one more
 // for the next call.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/CallSystemUi.h"
+#include "i18n/LocalizationService.h"
+#include "platform/CallSystemUi.h"
 #include "core/runtime/AppLifecycle.h"
 #include "gui/CallController.h"
 #include "gui/tests/CallControllerTestAccess.h"

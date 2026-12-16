@@ -10,9 +10,9 @@
 #include "common/runtime/AppRuntime.h"
 #include "core/base/testing/TeardownLikeTheApp.h"
 #include "core/crypto/CryptoConstants.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "feature/settings/OwnDevices.h"
+#include "config/SessionStore.h"
+#include "i18n/LocalizationService.h"
+#include "present/settings/OwnDevices.h"
 #include "core/people/AccountCard.h"
 
 #include <gtest/gtest.h>

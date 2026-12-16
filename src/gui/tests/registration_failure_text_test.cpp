@@ -1,5 +1,5 @@
 // Account setup failures say what happened in plain words and never show the server's English detail.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/onboarding/RegistrationFailureText.h"
 
 #include <gtest/gtest.h>

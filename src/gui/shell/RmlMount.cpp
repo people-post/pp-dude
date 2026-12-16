@@ -1,6 +1,6 @@
 #include "gui/shell/RmlMount.h"
 
-#include "lib/ai/RmlValidator.h"
+#include "ai/RmlValidator.h"
 #include "common/Logger.h"
 
 #include <ui/dom/Context.h>

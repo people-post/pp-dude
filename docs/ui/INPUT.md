@@ -17,16 +17,16 @@ SDL events
 
 | Layer | Location | Responsibility |
 |-------|----------|----------------|
-| Platform | `src/foundation/platform/ui/` host + pp-cpp-ui `backend/` | SDL → `Context::Process*`; HiDPI; mouse position sync before button events |
+| Platform | `src/platform/ui/` host + pp-cpp-ui `backend/` | SDL → `Context::Process*`; HiDPI; mouse position sync before button events |
 | RmlUi core | `pp-cpp-ui rmlui/Source/Core/Context.cpp`, `ClickRouting.cpp` | Focus/hover/click; iOS-aligned touch deferral for static text; long-press callback |
 | Fork selection | `SelectionController`, `ElementSelectableText` | Document-wide selection; desktop drag-select; touch word select via long-press / double-tap |
 | Editor widgets | `WidgetTextInput` | Focused `input`/`textarea` selection, cursor, IME, cut/paste |
-| Context menu | `src/lib/ui/ContextMenuHost.*` | Extensible Copy / Select All / Paste panel; desktop right-click; mobile long-press |
-| Base UI | `src/lib/ui/InputCoordinator.*` | Shortcuts not declared in RML (Escape quit, Enter-to-send) |
+| Context menu | `src/view/ContextMenuHost.*` | Extensible Copy / Select All / Paste panel; desktop right-click; mobile long-press |
+| Base UI | `src/view/InputCoordinator.*` | Shortcuts not declared in RML (Escape quit, Enter-to-send) |
 
 **Selection interaction** is split: read-only bubbles use `SelectionController` (drag without stealing focus from the composer); editors use `WidgetTextInput` when focused. **Selection rendering** is shared: `SelectionHighlight` resolves colors from RCSS `selection` rules and builds highlight quads; static text paints per `ElementText`, editors paint during `FormatElement`.
 
-`pp-cpp-ui rmlui/reference/backends/` backs RmlUi unit-test shell. The running app uses pp-cpp-ui `backend/` plus product `BrowserHost` in `src/foundation/platform/ui/host/`. Edit product host for app runtime behavior; edit pp-cpp-ui `backend/` for shared Platform_SDL / Renderer_GL3.
+`pp-cpp-ui rmlui/reference/backends/` backs RmlUi unit-test shell. The running app uses pp-cpp-ui `backend/` plus product `BrowserHost` in `src/platform/ui/host/`. Edit product host for app runtime behavior; edit pp-cpp-ui `backend/` for shared Platform_SDL / Renderer_GL3.
 
 ## Event flow (keyboard)
 
@@ -37,7 +37,7 @@ SDL events
 
 Returning `false` from a binding or callback means the event is consumed.
 
-**Return / Enter in a message box** (`src/gui/chat/ComposerReturnKey.h`): decided by the input method, not by the layout or the OS. The chat / Home box (`draft-input`) and the send-preview text (`ps-text`, wide layout) send on Enter only when no on-screen keyboard is up (`SoftKeyboardShowing()`: iOS from the part of the keyboard frame that lies on the screen, a hardware keyboard's shortcut bar is too short to count; a floating or split iPad keyboard is **unverified** (it counts only if iPadOS reports a non-empty on-screen frame; the `ScreenKeyboard` INFO line "soft keyboard up/down" shows what it reports); Android from the height the safe-area publisher measured, at least 120 dp so an IME's thin toolbar strip over a hardware keyboard does not count; false on desktops). With the on-screen keyboard up, Return is a line break and the send button sends. Shift+Enter is always a line break. An Enter that confirms an IME candidate (`ImeIsComposing`) is neither: the binding lets it go and the engine's own guard keeps it from the field. The ask-AI panel's box (`ask-ai-input`) has no Enter binding: Return is a line break there on every keyboard.
+**Return / Enter in a message box** (`src/view/chat/ComposerReturnKey.h`): decided by the input method, not by the layout or the OS. The chat / Home box (`draft-input`) and the send-preview text (`ps-text`, wide layout) send on Enter only when no on-screen keyboard is up (`SoftKeyboardShowing()`: iOS from the part of the keyboard frame that lies on the screen, a hardware keyboard's shortcut bar is too short to count; a floating or split iPad keyboard is **unverified** (it counts only if iPadOS reports a non-empty on-screen frame; the `ScreenKeyboard` INFO line "soft keyboard up/down" shows what it reports); Android from the height the safe-area publisher measured, at least 120 dp so an IME's thin toolbar strip over a hardware keyboard does not count; false on desktops). With the on-screen keyboard up, Return is a line break and the send button sends. Shift+Enter is always a line break. An Enter that confirms an IME candidate (`ImeIsComposing`) is neither: the binding lets it go and the engine's own guard keeps it from the field. The ask-AI panel's box (`ask-ai-input`) has no Enter binding: Return is a line break there on every keyboard.
 
 ## Event flow (pointer)
 
@@ -112,7 +112,7 @@ cmake --build build -j
 ./build/src/app/pp-dude
 ```
 
-Implementation: [`TouchSimOverlay`](src/foundation/platform/ui/host/TouchSimOverlay.cpp) in `pp_foundation_platform` (compiled only when the CMake option is set). Each frame it polls `SDL_GetMouseState`, maps window coordinates to pixel space the same way as synthetic finger events (`x / window_w * pixel_w`), and draws the dot at the current pointer position while the window has mouse focus — not only during press. The overlay sets its own GL viewport from live `SDL_GetWindowSizeInPixels` so it stays aligned after window resize. Real mobile builds are unchanged.
+Implementation: [`TouchSimOverlay`](src/platform/ui/host/TouchSimOverlay.cpp) in `pp_foundation_platform` (compiled only when the CMake option is set). Each frame it polls `SDL_GetMouseState`, maps window coordinates to pixel space the same way as synthetic finger events (`x / window_w * pixel_w`), and draws the dot at the current pointer position while the window has mouse focus — not only during press. The overlay sets its own GL viewport from live `SDL_GetWindowSizeInPixels` so it stays aligned after window resize. Real mobile builds are unchanged.
 
 ## Context menu
 

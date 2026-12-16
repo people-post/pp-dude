@@ -78,7 +78,7 @@ One PR per edge, lowering its allowlist line ([DESIGN § Edges against the order
       media's `MediaHost`).
 - [x] Ideas in capabilities, the database in the app (CR024): [x] delivery's ports and in-memory stores,
       [x] messaging's store ports and in-memory stores (contract-tested against SQLite),
-      [x] `src/lib/storage` with the SQLite stores and the profile database, [x] calls' stores,
+      [x] `src/storage` with the SQLite stores and the profile database, [x] calls' stores,
       [x] people's and social's stores (peer cards, posts, content's object index).
 
 ## Contracts repo (CR010; after release 1, CR025 step 2)

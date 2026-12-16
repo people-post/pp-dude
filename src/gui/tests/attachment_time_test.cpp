@@ -3,8 +3,8 @@
 // same route icon rule (none while queued), on a phone, in both themes. The real chat.rml on the real stylesheets.
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/TranscriptRml.h"
-#include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "view/shell/DataModelHost.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 
 #include <ui/core/Core.h>

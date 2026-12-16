@@ -1,7 +1,7 @@
 #include "gui/chat/DeliveryNoticeText.h"
 
 #include "core/people/types/ShortPersonId.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 namespace pbr {
 namespace {

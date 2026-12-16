@@ -2,8 +2,8 @@
 // reports a tall (1000x3000) picture. Every tile must keep the same fixed box and clip the picture to its frame.
 #include "gui/StorageManagerController.h"
 
-#include "foundation/i18n/LocalizationService.h"
-#include "gui/shell/DataModelHost.h"
+#include "i18n/LocalizationService.h"
+#include "view/shell/DataModelHost.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

@@ -1,12 +1,12 @@
 #include "gui/chat/OutgoingAttachmentPrep.h"
 
-#include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/AiImagePrep.h"
-#include "foundation/platform/ImageThumbnail.h"
-#include "foundation/platform/VideoPosterExtractor.h"
+#include "i18n/LocalizationService.h"
+#include "platform/AiImagePrep.h"
+#include "platform/ImageThumbnail.h"
+#include "platform/VideoPosterExtractor.h"
 #include "core/base/ImageMetadata.h"
 #include "core/base/PathUtf8.h"
-#include "foundation/platform/NativeFileDialog.h"
+#include "platform/NativeFileDialog.h"
 #include "messaging/AttachmentCache.h"
 
 #include <atomic>

@@ -1,13 +1,13 @@
 #include "gui/ClientCompatController.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/base/ProductIdentity.h"
 #include "core/net/ClientCompat.h"
 #include "core/net/RemoteSwitches.h"
 #include "core/product/AppVersion.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/product/Platform.h"
-#include "foundation/platform/PlatformOpenUrl.h"
+#include "platform/PlatformOpenUrl.h"
 #include "common/Logger.h"
 #include "gui/UpdateLink.h"
 

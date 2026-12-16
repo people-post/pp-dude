@@ -2,7 +2,7 @@
 
 #include "messaging/hub/MessagingShellPorts.h"
 #include "gui/shell/StatusbarText.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 
 #include <functional>
 #include "common/PbrCompat.h"

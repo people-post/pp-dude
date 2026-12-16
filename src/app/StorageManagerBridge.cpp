@@ -1,6 +1,6 @@
 #include "app/StorageManagerBridge.h"
 
-#include "feature/settings/StorageManagerModel.h"
+#include "present/settings/StorageManagerModel.h"
 #include "common/runtime/AppRuntime.h"
 
 #include <utility>

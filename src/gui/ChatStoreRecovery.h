@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/storage/SqliteChatStoreGate.h"
+#include "storage/SqliteChatStoreGate.h"
 
 #include <functional>
 #include <optional>

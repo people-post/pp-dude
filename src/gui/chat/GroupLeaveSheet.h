@@ -1,7 +1,7 @@
 #pragma once
 
-#include "feature/presenters/ChatPresenter.h"
-#include "lib/ui/ShellTypes.h"
+#include "present/ChatPresenter.h"
+#include "view/ShellTypes.h"
 
 #include <ui/base/Types.h>
 

@@ -4,7 +4,7 @@
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/PeerLinkText.h"
 #include "core/crypto/CryptoTypes.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
 #include "common/Logger.h"
@@ -12,7 +12,7 @@
 #include "conversation/types/ThreadTypes.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/PeerDisplayLabel.h"
-#include "feature/presenters/StrangerChat.h"
+#include "present/StrangerChat.h"
 
 #include <ui/Core.h>
 #include <ui/base/SystemInterface.h>

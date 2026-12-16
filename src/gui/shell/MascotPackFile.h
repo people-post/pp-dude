@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/shell/MascotPack.h"
+#include "view/shell/MascotPack.h"
 
 #include <cstddef>
 #include <cstdint>

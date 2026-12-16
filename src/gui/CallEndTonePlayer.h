@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/platform/OneShotSound.h"
+#include "platform/OneShotSound.h"
 #include "media/MediaDeviceArbiter.h"
 
 #include <atomic>

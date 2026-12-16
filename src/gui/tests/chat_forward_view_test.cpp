@@ -4,13 +4,13 @@
 #include "gui/chat/ChatController.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/TranscriptRml.h"
-#include "lib/ai/MarkdownToRml.h"
-#include "gui/shell/DataModelHost.h"
+#include "ai/MarkdownToRml.h"
+#include "view/shell/DataModelHost.h"
 
-#include "feature/presenters/ChatPresenter.h"
-#include "feature/presenters/MessageForward.h"
+#include "present/ChatPresenter.h"
+#include "present/MessageForward.h"
 #include "messaging/TranscriptAssembly.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 
 #include <ui/core/Core.h>

@@ -8,26 +8,27 @@
 #include "conversation/types/ThreadRecordTypes.h"
 
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/Platform.h"
 #include "calls/CallSessionLogic.h"
 #include "calls/CallTypes.h"
 #include "delivery/DirectChatTargetFromContact.h"
+#include "delivery/types/MessagingLimits.h"
 #include "conversation/types/GroupTypes.h"
 #include "conversation/types/ThreadTypes.h"
 #include "core/people/ContactJson.h"
 #include "core/people/ContactTypes.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "core/people/PeopleLookupFailure.h"
-#include "lib/ui/ContextMenuHost.h"
+#include "view/ContextMenuHost.h"
 #include "common/ValueJson.h"
 #include "common/Utilities.h"
-#include "lib/ui/ShellTypes.h"
+#include "view/ShellTypes.h"
 #include "core/people/ContactReachability.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/ChatSessionPorts.h"
-#include "gui/shell/DataModelHost.h"
-#include "gui/FlowCoordinatorPorts.h"
+#include "view/shell/DataModelHost.h"
+#include "view/FlowCoordinatorPorts.h"
 #include "gui/UnlockEnsurePorts.h"
 #include "gui/UserFeedback.h"
 
@@ -1069,9 +1070,9 @@ void PeoplePickerController::SyncGroupAddRows() {
 void PeoplePickerController::RefreshGroupAddLimit() {
   const int selected = FreeSelectedCount();
   for (PickerRow& row : rows_) {
-    row.disabled = GroupAddRowDisabled(group_roster_count_, selected, row.selected);
+    row.disabled = GroupAddRowDisabled(group_roster_count_, selected, row.selected, kGroupMemberLimit);
   }
-  full_hint_ = GroupIsFull(group_roster_count_, selected)
+  full_hint_ = GroupIsFull(group_roster_count_, selected, kGroupMemberLimit)
                    ? Tr("people_picker.group_full", {{"max", std::to_string(kGroupMemberLimit)}}).c_str()
                    : "";
 }
@@ -1421,7 +1422,7 @@ void PeoplePickerController::OnToggleContact(const std::string& contact_id) {
     selected_ids_.erase(contact_id);
   } else {
     if (mode_ == PeoplePickerMode::GroupAddMember &&
-        GroupAddRowDisabled(group_roster_count_, FreeSelectedCount(), false)) {
+        GroupAddRowDisabled(group_roster_count_, FreeSelectedCount(), false, kGroupMemberLimit)) {
       return;
     }
     selected_ids_.insert(contact_id);

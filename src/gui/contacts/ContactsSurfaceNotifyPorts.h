@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/contacts/ContactsSurfaceSnapshot.h"
+#include "view/contacts/ContactsSurfaceSnapshot.h"
 
 #include <functional>
 

@@ -2,23 +2,23 @@
 
 #include "core/base/Secret.h"
 
-#include "feature/ai/AgentSessions.h"
-#include "feature/presenters/AccountSyncState.h"
-#include "feature/presenters/ChatsReceivingWatch.h"
+#include "ai/hub/AgentSessions.h"
+#include "present/AccountSyncState.h"
+#include "present/ChatsReceivingWatch.h"
 #include "gui/ChatStoreRecovery.h"
 #include "app/ChatShellBridge.h"
 #include "app/ContactsShellBridge.h"
 #include "app/PeoplePickerShellBridge.h"
 #include "app/Bootstrap.h"
 #include "app/ConfigApplyBridge.h"
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "core/net/ClientCompat.h"
 #include "common/Error.h"
 #include "common/Module.h"
 #include "messaging/hub/ConversationsHub.h"
-#include "feature/product/ProductStack.h"
+#include "product/ProductStack.h"
 #include "core/runtime/AppLifecycle.h"
-#include "foundation/platform/ui/TrayIcon.h"
+#include "platform/ui/TrayIcon.h"
 
 #include <atomic>
 #include <cstdint>
@@ -28,6 +28,26 @@
 #include "common/PbrCompat.h"
 
 class FontEngineInterfaceHarfBuzz;
+
+namespace pp::dude::present {
+struct SettingsToolPorts;
+} // namespace pp::dude::present
+
+namespace pp::dude::view {
+class AvatarViewController;
+class BadgeAggregator;
+class FlowCoordinator;
+class InputCoordinator;
+class QrFullController;
+} // namespace pp::dude::view
+
+namespace pp::dude::storage {
+class OperatorKeyStore;
+} // namespace pp::dude::storage
+
+namespace pp::dude::config {
+class ConfigSecretsStore;
+} // namespace pp::dude::config
 
 namespace pp::calls {
 class CallUiBackend;
@@ -46,23 +66,15 @@ namespace pbr {
 class OnboardingController;
 class AccountGate;
 class DefaultPinMarker;
-class ConfigSecretsStore;
-class OperatorKeyStore;
-class BadgeAggregator;
 class CallController;
 class ClientCompatController;
 class MascotPackController;
-class FlowCoordinator;
-class InputCoordinator;
 class PinGateController;
 class SettingsController;
 class ContactsController;
 class QrScanController;
 class AvatarCropController;
-class AvatarViewController;
-class QrFullController;
 class ShellHost;
-struct SettingsToolPorts;
 class PeoplePickerController;
 class EmojiPickerController;
 class UiPerfTestController;

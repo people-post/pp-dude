@@ -3,7 +3,7 @@
 
 A capability names user-facing text by catalog key; the app's catalogs (assets/locales) hold the words, through core's
 Localized() and the translator the app installs. A library that leaves this repo takes the list of keys it names
-(capabilities/<name>/text_keys.txt): what any app built on it must word. pp-cpp-comms' modules (CR030) are read at its
+(modules/<name>/text_keys.txt): what any app built on it must word. pp-cpp-comms' modules (CR030) are read at its
 pin ($PP_CPP_COMMS_DIR for a checkout): it checks their lists against their code, this the half it cannot, against this
 app's catalog. This fails when a capability's code names a
 catalog key its list does not declare (passed to Localized() or returned for the app to word), passes Localized() a
@@ -24,7 +24,7 @@ from pathlib import Path
 from pinned_checkout import pinned_checkout
 
 ROOT = Path(__file__).resolve().parents[2]
-CAPABILITIES = ROOT / "capabilities"
+OWN_MODULES = ROOT / "modules"  # this repository's modules (docs/architecture/SRC_LAYOUT.md)
 SOURCE = {".h", ".hpp", ".cpp", ".cc", ".mm"}
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 KEY_SHAPE = re.compile(r"^[a-z0-9_]+(?:\.[a-z0-9_]+)+$")
@@ -91,7 +91,7 @@ def covered(key: str, entries: list[str]) -> bool:
 
 
 def write(name: str, catalog: set[str]) -> int:
-    capability = CAPABILITIES / name
+    capability = OWN_MODULES / name
     named, _ = named_keys(capability, catalog)
     kept = [e for e in declared(capability) if e.endswith(".*")]
     keys = sorted(k for k in named if not covered(k, kept)) + sorted(kept)
@@ -111,7 +111,7 @@ def main(argv: list[str]) -> int:
     failed = False
     total = 0
     modules = pinned_checkout("pp-cpp-comms") / "modules"
-    folders = sorted(p for p in CAPABILITIES.iterdir() if (p / "src").is_dir())
+    folders = sorted(p for p in OWN_MODULES.iterdir() if (p / "CMakeLists.txt").is_file())
     folders += sorted(p for p in modules.iterdir() if (p / "CMakeLists.txt").is_file())
     if not any(p.parent == modules for p in folders):
         print(f"FAIL: {modules}: no modules (pp-cpp-comms' checkout)")

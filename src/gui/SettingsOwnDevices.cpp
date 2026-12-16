@@ -2,12 +2,12 @@
 #include "gui/AccountGate.h"
 
 #include "core/base/DeviceName.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
-#include "lib/ui/DataEvent.h"
+#include "view/shell/DataModelHost.h"
+#include "view/DataEvent.h"
 
 #include <ui/data/DataModelHandle.h>
 

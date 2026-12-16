@@ -10,11 +10,11 @@
 #include "gui/chat/AgentTurnController.h"
 #include "gui/SettingsController.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/ShellFeedback.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/AiImagePrep.h"
+#include "view/shell/ShellFeedback.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "i18n/LocalizationService.h"
+#include "platform/AiImagePrep.h"
 #include "gui/tests/run_log_sentinel_capture.h"
 
 #include <ui/base/SystemInterface.h>
@@ -549,7 +549,7 @@ TEST(AskAiPanelSourceTest, UnavailableSupportShowsOneSettingsWordingNotTheGeneri
   const std::string app = ReadSource("src/app/Application.cpp");
   EXPECT_NE(app.find("CheckSupportConfigured(support_discovery_)"), std::string::npos);
   EXPECT_EQ(app.find("Error(Tr(\"support.unavailable\"))"), std::string::npos);
-  const std::string check = ReadSource("src/feature/settings/SupportThread.cpp");
+  const std::string check = ReadSource("src/present/settings/SupportThread.cpp");
   EXPECT_NE(check.find("Error(\"Support is not available\").WithUser(Tr(\"settings.support.unavailable\"))"),
             std::string::npos);
   (void)UserFeedback::FailFrom(Error("Support is not available").WithUser(Tr("settings.support.unavailable")));
@@ -928,7 +928,7 @@ TEST_F(AskAiInputRowTest, TheSettingsQuestionMarkHasNoCameraNorAttachmentAndNoPi
 TEST_F(AskAiInputRowTest, ThePanelPreparesThroughTheChatsOneAndAHalfMegabytePath) {
   // The panel adds no size rule of its own: it prepares with PrepareAiImageFromFile's defaults (<= 1.5 MB, long edge
   // 2048, metadata dropped) through AgentTurnController::PrepareAiImage.
-  const std::string header = ReadSource("src/foundation/platform/AiImagePrep.h");
+  const std::string header = ReadSource("src/platform/AiImagePrep.h");
   EXPECT_NE(header.find("size_t max_bytes = 1536u * 1024u"), std::string::npos);
   const std::string controller = ReadSource("src/gui/chat/AgentTurnController.cpp");
   EXPECT_NE(Body(controller, "Roe<PreparedDraft> PrepareAiImageDraft(").find("PrepareAiImageFromFile(path)"),

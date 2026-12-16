@@ -1,0 +1,19 @@
+#pragma once
+
+#include "common/Error.h"
+#include "ai/mcp/McpClient.h"
+#include "ai/types/Names.h"
+
+#include <string>
+#include <vector>
+
+namespace pp::dude::ai {
+
+class SchemaAdapter {
+public:
+  static std::string ToolsToPromptContext(const std::vector<McpTool>& tools);
+  static Roe<Value> ToolResultToRows(const Object& tool_result);
+  static std::string RiskClass(const McpTool& tool);
+};
+
+} // namespace pp::dude::ai

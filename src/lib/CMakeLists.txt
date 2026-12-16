@@ -8,13 +8,6 @@ set(_pp_lib_peers
 )
 
 if(NOT PP_HEADLESS)
-  add_subdirectory(ai)
-  # Product shell (theme/catalogs). Host/overlays: foundation/platform/ui/.
-  add_subdirectory(ui)
-  # The app's storage: the profile database and the SQLite stores behind the capabilities' ports (CR024).
-  add_subdirectory(storage)
-  # QR scanning for the scan feature, on the media capability's camera.
-  add_subdirectory(scan)
   list(APPEND _pp_lib_peers
     pp_delivery
     pp_conversation
@@ -22,21 +15,20 @@ if(NOT PP_HEADLESS)
     pp_messaging
     pp_live
     pp_calls
-    pp_lib_broadcast
+    pp_broadcast
     pp_pricing
     pp_content
-    pp_lib_posts
-    pp_common_ui
-    pp_lib_ai
-    pp_lib_ai_conversation
-    pp_lib_ai_mcp
-    pp_lib_ai_tools
+    pp_social
+    pp_dude_view
+    pp_dude_ai
+    pp_dude_ai_conversation
+    pp_dude_ai_mcp
+    pp_dude_ai_tools
     pp_media
     pp_calls_audio
     pp_messaging_voice
-    pp_lib_scan
-    pp_lib_ui
-    pp_lib_storage
+    pp_dude_scan
+    pp_dude_storage
   )
 endif()
 

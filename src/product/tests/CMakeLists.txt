@@ -1,0 +1,8 @@
+# Calls and live broadcast composed with real messaging pieces (the product stack's seams).
+pp_browser_add_feature_folder_tests(
+  pp_dude_product
+  pp_browser_feature_product_test
+  LINK_LIBS pp_crypto pp_core_base pp_core_diagnostics pp_mesh_testing pp_content_testing
+    pp_delivery_testing pp_conversation_testing pp_messaging_testing pp_calls_testing pp_core_net_testing
+  PRIVATE_DEFINITIONS
+    PP_BROWSER_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")

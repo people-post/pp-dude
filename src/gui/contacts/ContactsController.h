@@ -7,21 +7,21 @@
 #include "messaging/hub/MessagingContactsPorts.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/ChatSessionPorts.h"
-#include "gui/FlowCoordinatorPorts.h"
+#include "view/FlowCoordinatorPorts.h"
 #include "gui/contacts/ContactsAccountPorts.h"
 #include "gui/contacts/ContactsNotifyPorts.h"
 #include "gui/contacts/ContactsSurfaceNotifyPorts.h"
-#include "gui/shell/ShellFeedbackPorts.h"
-#include "gui/shell/ShellNavigationPorts.h"
+#include "view/shell/ShellFeedbackPorts.h"
+#include "view/shell/ShellNavigationPorts.h"
 #include "gui/UnlockEnsurePorts.h"
 #include "gui/scan/ScanPorts.h"
-#include "lib/ui/ContextMenuHost.h"
+#include "view/ContextMenuHost.h"
 
 #include <ui/data/DataModelHandle.h>
 #include <ui/dom/Event.h>
 #include <ui/base/Types.h>
 
-#include "foundation/platform/PlatformShare.h"
+#include "platform/PlatformShare.h"
 
 #include <cstdint>
 #include <functional>
@@ -31,13 +31,15 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::dude::config {
+class SessionStore;
+} // namespace pp::dude::config
+
 namespace ui {
 class Context;
 }
 
 namespace pbr {
-
-class SessionStore;
 
 /**
  * The pill after the remark auto-saved (Kenneth 2026-11-04: "保存成功……保存不成功，都给他个提示"): once per edit, not

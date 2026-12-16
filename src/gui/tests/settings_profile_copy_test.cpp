@@ -1,14 +1,14 @@
 // "Copy account ID" puts on the clipboard the account ID the row shows (not the node ID next to it), and says so.
-#include "feature/settings/SettingsCommands.h"
+#include "present/settings/SettingsCommands.h"
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
 #include "gui/SettingsHost.h"
 #include "gui/SettingsProfileActions.h"
 #include "gui/UnlockEnsurePorts.h"
 #include "gui/UserFeedback.h"
-#include "gui/shell/DataModelHost.h"
-#include "gui/shell/ShellFeedback.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/ShellFeedback.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>
