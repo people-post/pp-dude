@@ -17,9 +17,9 @@
 #include "view/shell/DocumentLoader.h"
 #include "view/shell/ShellCallChromePorts.h"
 #include "view/shell/ShellCallChromeRml.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/shell/ShellLayoutRml.h"
-#include "gui/shell/ShellHostPorts.h"
+#include "view/shell/ShellHostPorts.h"
 #include "view/ShellInterruption.h"
 #include "view/ShellLayout.h"
 #include "view/ViewCatalog.h"
@@ -42,7 +42,8 @@
 #include <string>
 #include <vector>
 
-namespace pbr {
+// The class befriends this name in its own namespace.
+namespace pp::dude::view {
 
 /** Reaches ShellHost's private ring tap guard clock (a ring over a call). */
 struct ShellHostRingCardAccess {
@@ -62,6 +63,10 @@ struct ShellHostRingCardAccess {
     return labels;
   }
 };
+
+} // namespace pp::dude::view
+
+namespace pbr {
 
 namespace {
 

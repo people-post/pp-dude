@@ -1,8 +1,9 @@
-#include "gui/shell/ShellHostPorts.h"
+#include "view/shell/ShellHostPorts.h"
 
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 ShellNavigationPorts MakeShellNavigationPorts(ShellHost& shell) {
   ShellNavigationPorts navigation;
@@ -64,4 +65,4 @@ ShellNavigationPorts MakeShellNavigationPorts(ShellHost& shell) {
   return navigation;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

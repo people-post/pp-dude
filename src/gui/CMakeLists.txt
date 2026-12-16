@@ -10,13 +10,6 @@ pp_browser_add_feature_library(pp_gui
     shell/MascotPackCache.cpp
     shell/MascotPackFile.cpp
     shell/MascotPackRules.cpp
-    shell/ShellCallChromePorts.cpp
-    shell/ShellChromeApplyPorts.cpp
-    shell/ShellFeedbackPorts.cpp
-    shell/ShellHost.cpp
-    shell/ShellNavigationPorts.cpp
-    shell/ShellPinGatePorts.cpp
-    shell/ShellSetupPorts.cpp
   PUBLIC_LIBS
     pp_dude_view
     pp_dude_present_settings

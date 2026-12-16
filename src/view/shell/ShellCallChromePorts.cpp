@@ -1,8 +1,9 @@
-#include "gui/shell/ShellHostPorts.h"
+#include "view/shell/ShellHostPorts.h"
 
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 ShellCallChromePorts MakeShellCallChromePorts(ShellHost& shell) {
   ShellCallChromePorts ports;
@@ -23,4 +24,4 @@ ShellCallChromePorts MakeShellCallChromePorts(ShellHost& shell) {
   return ports;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

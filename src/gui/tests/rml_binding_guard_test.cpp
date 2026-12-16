@@ -67,7 +67,7 @@ TEST(RmlBindingGuardTest, DataRmlIsOnlyUsedForMarkupFields) {
 TEST(RmlBindingGuardTest, TheChatListLinkStatusStillResolves) {
   const std::string rml = ReadAll(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views" / "sidebar.rml");
   EXPECT_NE(rml.find("{{chats_link_text}}"), std::string::npos);
-  const std::string host = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/shell/ShellHost.cpp");
+  const std::string host = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/view/shell/ShellHost.cpp");
   EXPECT_NE(host.find("ctor.Bind(\"chats_link_state\""), std::string::npos);
   EXPECT_NE(host.find("ctor.Bind(\"chats_link_text\""), std::string::npos);
 }
@@ -81,7 +81,7 @@ TEST(RmlBindingGuardTest, NewChatAndAddContactBackReachTheShellsTransientBack) {
   ASSERT_NE(layer, std::string::npos);
   ASSERT_NE(back, std::string::npos);
   EXPECT_LT(layer, back) << "the back button sits in the window-model layer";
-  const std::string host = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/shell/ShellHost.cpp");
+  const std::string host = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/view/shell/ShellHost.cpp");
   const size_t window_model = host.find("Register(context, \"window\"");
   const size_t event = host.find("BindEventCallback(\"transient_back\"");
   ASSERT_NE(event, std::string::npos);
@@ -109,7 +109,7 @@ TEST(RmlBindingGuardTest, TheAiDrawerListEndsWithASpacerAndGrowsOnScroll) {
   EXPECT_EQ(rml.find("ai-drawer-me"), std::string::npos) << "no \"you\" bar: the spacer only clears the home indicator";
   EXPECT_NE(rml.substr(list, rml.find('>', list) - list).find("data-event-scroll=\"ai_sessions_scroll()\""),
             std::string::npos);
-  const std::string host = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/shell/ShellHost.cpp");
+  const std::string host = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/view/shell/ShellHost.cpp");
   EXPECT_NE(host.find("GetElementById(\"ai-drawer-list-end\"), \"height\""), std::string::npos);
   const std::string controller = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/chat/ChatController.cpp");
   EXPECT_NE(controller.find("BindEventCallback(\"ai_sessions_scroll\""), std::string::npos);

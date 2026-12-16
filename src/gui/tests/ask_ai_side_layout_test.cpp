@@ -9,7 +9,7 @@
 #include "view/shell/DataModelHost.h"
 #include "view/shell/DocumentLoader.h"
 #include "view/shell/ShellFeedback.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/ShellLayout.h"
 #include "view/ViewCatalog.h"
 

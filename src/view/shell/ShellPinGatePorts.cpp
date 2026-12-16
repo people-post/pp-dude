@@ -1,10 +1,11 @@
-#include "gui/shell/ShellHostPorts.h"
+#include "view/shell/ShellHostPorts.h"
 
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 
 #include <ui/base/SystemInterface.h>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 ShellPinGatePorts MakeShellPinGatePorts(ShellHost& shell) {
   ShellPinGatePorts ports;
@@ -33,4 +34,4 @@ ShellPinGatePorts MakeShellPinGatePorts(ShellHost& shell) {
   return ports;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

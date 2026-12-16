@@ -5,7 +5,7 @@
 #include "i18n/LocalizationService.h"
 #include "view/chat/DropPane.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/ShellLayout.h"
 

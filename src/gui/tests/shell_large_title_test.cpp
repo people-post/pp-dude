@@ -1,5 +1,5 @@
 #include "view/shell/DataModelHost.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/shell/ShellLargeTitleScroll.h"
 #include "view/ShellInterruption.h"
 #include "view/ShellLayout.h"

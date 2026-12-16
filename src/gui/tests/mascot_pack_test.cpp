@@ -10,7 +10,7 @@
 #include "gui/shell/MascotPackFile.h"
 #include "gui/shell/MascotPackRules.h"
 #include "view/shell/ShellHomeMascot.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 
 #include "common/runtime/AppRuntime.h"
 #include "core/crypto/CryptoUtil.h"

@@ -66,7 +66,7 @@ TEST(NewsReaderWiringTest, TheReaderIsAModalPanelThatIsRefusedWhileAnotherModalF
   const std::string app = ReadFile(std::string(PP_SOURCE_DIR) + "/src/app/Application.cpp");
   EXPECT_NE(app.find("flow_ports.is_modal_active = [this]() { return flow_->IsActive(); };"), std::string::npos);
   // The scrim and the stage reach out of #shell-root over the title bar strip and the status bar.
-  const std::string host = ReadFile(std::string(PP_SOURCE_DIR) + "/src/gui/shell/ShellHost.cpp");
+  const std::string host = ReadFile(std::string(PP_SOURCE_DIR) + "/src/view/shell/ShellHost.cpp");
   EXPECT_NE(host.find("\"shell-modal-scrim-\", \"shell-modal-stage-\""), std::string::npos);
   EXPECT_NE(host.find("set_dp(element, \"top\", -layout.content_top_dp);"), std::string::npos);
   EXPECT_NE(host.find("set_dp(element, \"bottom\", -root_bottom_dp);"), std::string::npos);

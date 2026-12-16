@@ -5,7 +5,7 @@
 // a desktop's.
 #include "i18n/LocalizationService.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

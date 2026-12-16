@@ -148,7 +148,7 @@
 #include "present/CallActionsPorts.h"
 #include "present/UnlockEnsurePorts.h"
 #include "present/chat/PhotoPreview.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "present/settings/SettingsController.h"
 #include "present/PaymentFeedback.h"
 #include "view/UserFeedback.h"

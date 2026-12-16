@@ -2,7 +2,7 @@
 
 #include "gui/chat/ChatController.h"
 #include "messaging/hub/ConversationsHub.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "config/SessionStore.h"
 #include "i18n/LocalizationService.h"
 

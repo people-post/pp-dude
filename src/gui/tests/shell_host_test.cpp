@@ -1,9 +1,9 @@
 #include "view/shell/ShellFeedback.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/ShellInterruption.h"
 #include "view/ShellLayout.h"
-#include "gui/shell/ShellHostPorts.h"
+#include "view/shell/ShellHostPorts.h"
 #include "view/shell/WindowTitle.h"
 #include "view/ShellTypes.h"
 #include "gui/tests/run_log_sentinel_capture.h"
@@ -1065,7 +1065,8 @@ TEST(ShellHostHiddenTabTest, TheAiDrawerFlagNeverSurvivesATabSwitch) {
   EXPECT_FALSE(cleared.State().ai_drawer_open) << "the tab's context goes with it";
 }
 
-namespace pbr {
+// The class befriends this name in its own namespace.
+namespace pp::dude::view {
 
 // Reaches ShellHost's private call answer handlers (a friend of the class).
 struct ShellHostTestAccess {
@@ -1094,6 +1095,10 @@ struct ShellHostTestAccess {
   static void RunPendingSync(ShellHost& host) { host.FlushPendingSyncLayout(); }
   static bool ChatSlidesIn(const ShellHost& host) { return host.page_enter_pending_id_ == "shell-chat-overlay"; }
 };
+
+} // namespace pp::dude::view
+
+namespace pbr {
 
 namespace {
 

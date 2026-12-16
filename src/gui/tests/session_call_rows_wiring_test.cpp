@@ -63,7 +63,7 @@ TEST(SessionCallRowsWiringTest, TheAppBindsTheShellsCallRowsCallbackToTheChatCon
 }
 
 TEST(SessionCallRowsWiringTest, TheShellFiresItFromTheCallChromeAndFromTheNavTabAndTheLayout) {
-  const std::string host = ReadFile("src/gui/shell/ShellHost.cpp");
+  const std::string host = ReadFile("src/view/shell/ShellHost.cpp");
   const size_t apply = host.find("void ShellHost::ApplyCallChromeSnapshot(");
   ASSERT_NE(apply, std::string::npos);
   EXPECT_NE(host.substr(apply, 900).find("RefreshCallIndicators();"), std::string::npos);
@@ -84,7 +84,7 @@ TEST(SessionCallRowsWiringTest, NothingLogsOrCountsAThreadIdOrAName) {
       EXPECT_EQ(text.find(needle), std::string::npos) << file << " " << needle;
     }
   }
-  const std::string host = ReadFile("src/gui/shell/ShellHost.cpp");
+  const std::string host = ReadFile("src/view/shell/ShellHost.cpp");
   const size_t begin = host.find("void ShellHost::RefreshCallIndicators()");
   ASSERT_NE(begin, std::string::npos);
   const std::string body = host.substr(begin, host.find("\n}\n", begin) - begin);

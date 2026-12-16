@@ -7,7 +7,7 @@
 #include "view/chat/ChatDataModel.h"
 #include "view/chat/ChatScreenState.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/DataEvent.h"
 #include "view/ViewCatalog.h"
 

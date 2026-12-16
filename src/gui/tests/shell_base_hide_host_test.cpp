@@ -5,7 +5,7 @@
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellBaseHide.h"
 #include "view/shell/ShellCallChromePorts.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/ShellLayout.h"
 #include "view/ViewCatalog.h"
 

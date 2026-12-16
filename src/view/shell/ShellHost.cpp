@@ -1,7 +1,7 @@
 #include <chrono>
 #include <stdexcept>
 #include <utility>
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/ViewSystem.h"
 #include "view/ViewWindow.h"
 #include "view/shell/PhotoPreviewRml.h"
@@ -11,7 +11,7 @@
 #include "common/Diag.h"
 #include "common/Metrics.h"
 #include "common/runtime/AppRuntime.h"
-#include "common/PbrCompat.h"
+#include "view/types/Names.h"
 #include "view/ContextMenuHost.h"
 #include "view/RmlVariantHelpers.h"
 #include "view/shell/DataModelHost.h"
@@ -56,7 +56,7 @@
 #include <set>
 #include <string>
 
-namespace pbr {
+namespace pp::dude::view {
 
 namespace {
 
@@ -5368,4 +5368,4 @@ void ShellHost::TitlebarClose() {
       [choose](const bool remember) { choose(WindowCloseChoice::Quit, remember); });
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

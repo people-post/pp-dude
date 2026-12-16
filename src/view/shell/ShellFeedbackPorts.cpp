@@ -1,11 +1,12 @@
-#include "gui/shell/ShellHostPorts.h"
+#include "view/shell/ShellHostPorts.h"
 
 #include "view/shell/PhotoPreviewRml.h"
 #include "view/shell/ShellFeedback.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/UserFeedback.h"
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 ShellFeedbackPorts BindSharedShellFeedback(ShellHost& shell) {
   ShellFeedbackChromePorts feedback_chrome;
@@ -82,4 +83,4 @@ ShellFeedbackPorts BindSharedShellFeedback(ShellHost& shell) {
   return feedback;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

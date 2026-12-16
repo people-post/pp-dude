@@ -10,8 +10,8 @@
 #include "view/chat/ChatScreenState.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/DocumentLoader.h"
-#include "gui/shell/ShellHost.h"
-#include "gui/shell/ShellHostPorts.h"
+#include "view/shell/ShellHost.h"
+#include "view/shell/ShellHostPorts.h"
 #include "view/ShellLayout.h"
 #include "view/ViewCatalog.h"
 

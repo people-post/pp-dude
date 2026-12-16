@@ -8,7 +8,7 @@
 #include "view/shell/MascotPack.h"
 #include "view/shell/ShellAiDot.h"
 #include "view/shell/ShellHomeMascot.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "platform/ImageEncode.h"
 #include "view/ShellTypes.h"

@@ -5,7 +5,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "platform/IAssetLocator.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/ShellLayout.h"
 #include "view/ViewCatalog.h"
 

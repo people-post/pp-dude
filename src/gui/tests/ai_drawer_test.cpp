@@ -10,7 +10,7 @@
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellCallChromePorts.h"
 #include "view/shell/ShellDrawerOpenGesture.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/DataEvent.h"
 #include "view/ShellLayout.h"

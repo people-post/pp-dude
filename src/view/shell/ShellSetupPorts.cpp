@@ -1,8 +1,9 @@
-#include "gui/shell/ShellHostPorts.h"
+#include "view/shell/ShellHostPorts.h"
 
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 ShellSetupPorts MakeShellSetupPorts(ShellHost& shell) {
   ShellSetupPorts ports;
@@ -15,4 +16,4 @@ ShellSetupPorts MakeShellSetupPorts(ShellHost& shell) {
   return ports;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

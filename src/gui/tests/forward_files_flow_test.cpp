@@ -477,7 +477,7 @@ TEST_F(ForwardFilesFlowTest, TheProgressPageShowsDoneOfTotalAndCancelAndBlocksTh
   ASSERT_EQ(specs.size(), 1u);
   EXPECT_EQ(specs[0].key, "forward_progress");
   EXPECT_TRUE(specs[0].full_screen);
-  const std::string shell = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/shell/ShellHost.cpp");
+  const std::string shell = ReadAll(std::string(PP_SOURCE_DIR) + "/src/view/shell/ShellHost.cpp");
   EXPECT_EQ(shell.find("forward_progress"), std::string::npos) << "ShellHost lists no swipe-back for the page";
   const std::string rml = ReadAll(std::string(PP_BROWSER_ASSETS_DIR) + "/views/forward_progress.rml");
   EXPECT_NE(rml.find("forward_progress_cancel()"), std::string::npos);

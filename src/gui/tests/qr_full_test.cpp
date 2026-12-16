@@ -168,7 +168,7 @@ TEST(QrFullTest, TheViewIsWhiteWithTheCodeAndOnlyTheDigitsAndATapCloses) {
 
 TEST(QrFullTest, TheViewCatalogAndTheShellsEdgeSwipeKnowIt) {
   EXPECT_FALSE(ViewCatalog::LoadBody("qr_full").empty());
-  const std::string shell = ReadFile(std::string(PP_SOURCE_DIR) + "/src/gui/shell/ShellHost.cpp");
+  const std::string shell = ReadFile(std::string(PP_SOURCE_DIR) + "/src/view/shell/ShellHost.cpp");
   EXPECT_NE(shell.find("key == \"qr_full\""), std::string::npos) << "the edge swipe closes it";
   const std::string app = ReadFile(std::string(PP_SOURCE_DIR) + "/src/app/Application.cpp");
   const size_t hook = app.find("call_->BindCallUiShown([this]()");

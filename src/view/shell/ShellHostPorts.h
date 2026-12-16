@@ -8,8 +8,9 @@
 #include "view/shell/ShellSetupPorts.h"
 
 #include <string>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 class ShellHost;
 
@@ -31,4 +32,4 @@ ShellSetupPorts MakeShellSetupPorts(ShellHost& shell);
 /** A surface's chrome-apply ports, filled from ShellHost; `sync_reason` names the surface in the shell's sync log. */
 ShellChromeApplyPorts MakeShellChromeApplyPorts(ShellHost& shell, std::string sync_reason);
 
-} // namespace pbr
+} // namespace pp::dude::view

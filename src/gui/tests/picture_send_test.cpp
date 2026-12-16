@@ -1730,7 +1730,7 @@ TEST(PictureSendWiringPinTest, ThePageBackAndSendAreTheOnlyWaysOutAndAreRegister
   const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/PictureSendController.cpp");
   EXPECT_NE(source.find("spec.key = \"picture_send\";"), std::string::npos);
   EXPECT_NE(source.find("spec.full_screen = true;"), std::string::npos);
-  const std::string shell = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/shell/ShellHost.cpp");
+  const std::string shell = ReadAll(std::string(PP_SOURCE_DIR) + "/src/view/shell/ShellHost.cpp");
   EXPECT_NE(shell.find("key == \"picture_send\""), std::string::npos) << "the edge swipe closes the page";
 }
 

@@ -1,8 +1,9 @@
-#include "gui/shell/ShellHostPorts.h"
+#include "view/shell/ShellHostPorts.h"
 
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 ShellChromeApplyPorts MakeShellChromeApplyPorts(ShellHost& shell, std::string sync_reason) {
   ShellChromeApplyPorts ports;
@@ -21,4 +22,4 @@ ShellChromeApplyPorts MakeShellChromeApplyPorts(ShellHost& shell, std::string sy
   return ports;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

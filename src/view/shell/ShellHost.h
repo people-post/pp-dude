@@ -42,7 +42,7 @@
 #include <map>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "view/types/Names.h"
 
 namespace pp::dude::platform {} // namespace pp::dude::platform
 
@@ -51,7 +51,7 @@ class Context;
 class Element;
 } // namespace ui
 
-namespace pbr {
+namespace pp::dude::view {
 
 enum class DismissStyle { Instant, Animated };
 
@@ -866,4 +866,4 @@ private:
   bool secret_legible_on_ = false;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

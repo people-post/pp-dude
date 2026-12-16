@@ -4,7 +4,7 @@
 // neither the bar's title nor the title row's status runs under the two buttons.
 #include "i18n/LocalizationService.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
