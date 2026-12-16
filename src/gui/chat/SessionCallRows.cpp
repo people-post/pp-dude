@@ -1,6 +1,6 @@
 #include "gui/chat/SessionCallRows.h"
 
-#include "i18n/LocalizationService.h"
+#include "lib/ui/ViewSystem.h"
 #include "gui/shell/DataModelHost.h"
 
 namespace pbr {
@@ -19,13 +19,13 @@ Mark MarkFor(const std::string& id, const SessionCallInputs& in) {
   }
   if (id == in.ring_thread) {
     mark.state = kSessionCallRinging;
-    mark.text = Tr(in.ring_video ? "sidebar.call.incoming_video" : "sidebar.call.incoming_voice");
+    mark.text = ViewText(in.ring_video ? "sidebar.call.incoming_video" : "sidebar.call.incoming_voice");
   } else if (id == in.call_thread) {
     // While we still ring them: the phone's call page's own word ("Calling…"), not "In call".
     mark.state = kSessionCallInCall;
-    mark.text = in.call_calling           ? Tr("call.status.calling")
-                : in.call_elapsed.empty() ? Tr("call.chat.in_call")
-                                          : Tr("sidebar.call.in_call_timed", {{"elapsed", in.call_elapsed}});
+    mark.text = in.call_calling           ? ViewText("call.status.calling")
+                : in.call_elapsed.empty() ? ViewText("call.chat.in_call")
+                                          : ViewText("sidebar.call.in_call_timed", {{"elapsed", in.call_elapsed}});
   }
   return mark;
 }

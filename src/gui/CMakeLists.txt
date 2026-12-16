@@ -10,15 +10,10 @@ set(PP_GUI_VIEW_SOURCES
     CallChromeSync.cpp
     ChatChromeSync.cpp
     FlowCoordinator.cpp
-    QrBrightness.cpp
-    QrDisplay.cpp
     QrFullController.cpp
     avatar/AvatarViewController.cpp
-    chat/ChatActionLabel.cpp
     chat/ComposerReturnKey.cpp
-    chat/DropPane.cpp
     chat/MessageTimeLabel.cpp
-    chat/PasteTrigger.cpp
     chat/SessionCallRows.cpp
     chat/RegistrationRecovery.cpp
     contacts/ContactsChromeSync.cpp
@@ -31,7 +26,6 @@ set(PP_GUI_VIEW_SOURCES
     shell/MascotPack.cpp
     shell/SessionSwipeGesture.cpp
     shell/ShellAiDot.cpp
-    shell/ShellCallChromeGesture.cpp
     shell/ShellDrawerOpenGesture.cpp
     shell/ShellFavoritesSnap.cpp
     shell/ShellFeedback.cpp
@@ -62,6 +56,12 @@ pp_browser_add_feature_library(pp_gui
     UiPerfTestController.cpp
     UserFeedback.cpp
     QrPng.cpp
+    QrBrightness.cpp
+    QrDisplay.cpp
+    chat/ChatActionLabel.cpp
+    chat/DropPane.cpp
+    chat/PasteTrigger.cpp
+    shell/ShellCallChromeGesture.cpp
     AccountGate.cpp
     DefaultPinMarker.cpp
     PinGateController.cpp

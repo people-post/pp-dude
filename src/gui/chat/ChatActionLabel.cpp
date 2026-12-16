@@ -1,7 +1,7 @@
 #include "gui/chat/ChatActionLabel.h"
 
 #include "common/ValueJson.h"
-#include "i18n/LocalizationService.h"
+#include "lib/ui/ViewSystem.h"
 
 #include <array>
 #include <string_view>
@@ -44,7 +44,7 @@ std::optional<std::string> ChatActionLabelKey(const TranscriptChatAction& action
 
 std::string ChatActionLabel(const TranscriptChatAction& action) {
   if (const auto key = ChatActionLabelKey(action)) {
-    return Tr(*key);
+    return ViewText(*key);
   }
   return action.label;
 }

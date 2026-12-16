@@ -1,7 +1,7 @@
 #include "gui/chat/MessageTimeLabel.h"
 
 #include "common/CivilTime.h"
-#include "i18n/LocalizationService.h"
+#include "lib/ui/ViewSystem.h"
 
 #include <cstdio>
 #include <ctime>
@@ -42,14 +42,14 @@ std::string MessageDateLabel(const int64_t message_ms, const int64_t now_ms) {
     return {};
   }
   if (SameDay(msg, now)) {
-    return Tr("chat.date.today");
+    return ViewText("chat.date.today");
   }
   std::tm yesterday = now;
   yesterday.tm_mday -= 1;
   yesterday.tm_isdst = -1;
   std::mktime(&yesterday);
   if (SameDay(msg, yesterday)) {
-    return Tr("chat.date.yesterday");
+    return ViewText("chat.date.yesterday");
   }
   // 2-6 days ago: the weekday name.
   std::tm msg_noon = msg;
@@ -63,12 +63,13 @@ std::string MessageDateLabel(const int64_t message_ms, const int64_t now_ms) {
   const std::time_t msg_s = std::mktime(&msg_noon);
   const long days = static_cast<long>((std::mktime(&now_noon) - msg_s + 43200) / 86400);
   if (days >= 2 && days <= 6) {
-    return Tr("home.weekday." + std::to_string(msg_noon.tm_wday));
+    return ViewText("home.weekday." + std::to_string(msg_noon.tm_wday));
   }
-  const std::map<std::string, std::string> args{{"month", Tr("chat.time.month." + std::to_string(msg.tm_mon + 1))},
-                                                {"day", std::to_string(msg.tm_mday)},
-                                                {"year", std::to_string(msg.tm_year + 1900)}};
-  return Tr(msg.tm_year == now.tm_year ? "chat.date.this_year" : "chat.date.older", args);
+  const std::map<std::string, std::string> args{
+      {"month", ViewText("chat.time.month." + std::to_string(msg.tm_mon + 1))},
+      {"day", std::to_string(msg.tm_mday)},
+      {"year", std::to_string(msg.tm_year + 1900)}};
+  return ViewText(msg.tm_year == now.tm_year ? "chat.date.this_year" : "chat.date.older", args);
 }
 
 std::string MessageTimeLabel(const int64_t message_ms, const int64_t now_ms) {
@@ -92,13 +93,14 @@ std::string MessageTimeLabel(const int64_t message_ms, const int64_t now_ms) {
   yesterday.tm_isdst = -1;
   std::mktime(&yesterday); // normalizes month / year rollover
   if (SameDay(msg, yesterday)) {
-    return Tr("chat.time.yesterday", {{"time", time}});
+    return ViewText("chat.time.yesterday", {{"time", time}});
   }
-  const std::map<std::string, std::string> args{{"month", Tr("chat.time.month." + std::to_string(msg.tm_mon + 1))},
-                                                {"day", std::to_string(msg.tm_mday)},
-                                                {"year", std::to_string(msg.tm_year + 1900)},
-                                                {"time", time}};
-  return Tr(msg.tm_year == now.tm_year ? "chat.time.this_year" : "chat.time.older", args);
+  const std::map<std::string, std::string> args{
+      {"month", ViewText("chat.time.month." + std::to_string(msg.tm_mon + 1))},
+      {"day", std::to_string(msg.tm_mday)},
+      {"year", std::to_string(msg.tm_year + 1900)},
+      {"time", time}};
+  return ViewText(msg.tm_year == now.tm_year ? "chat.time.this_year" : "chat.time.older", args);
 }
 
 } // namespace pbr
