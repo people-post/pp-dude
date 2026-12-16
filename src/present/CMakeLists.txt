@@ -89,6 +89,7 @@ pp_browser_add_feature_library(pp_dude_present
     RecentEmojis.cpp
     scan/QrScanController.cpp
     SendMark.cpp
+    shell/DeferredStartup.cpp
     shell/StatusbarText.cpp
     StrangerChat.cpp
     SupportAsk.cpp

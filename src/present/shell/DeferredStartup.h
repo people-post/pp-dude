@@ -1,5 +1,7 @@
 #pragma once
 
+#include "present/types/Names.h"
+
 namespace pp::dude::present {
 class ClientCompatController;
 } // namespace pp::dude::present
@@ -8,7 +10,7 @@ namespace pp::dude::view {
 struct ShellNavigationPorts;
 } // namespace pp::dude::view
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** True when the resolved UI language needs CJK fallback glyphs for chrome strings. */
 bool UiLanguageNeedsCjkFonts();
@@ -27,4 +29,4 @@ bool LoadChineseFonts();
 void OnFirstPresentDeferredStartup(ClientCompatController& client_compat, ProfileUnlockGate& unlock_gate,
                                    const ShellNavigationPorts& shell);
 
-} // namespace pbr
+} // namespace pp::dude::present

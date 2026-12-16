@@ -1,7 +1,7 @@
 // The bundled fonts in their weights, through the HarfBuzz font engine the app uses: Inter has four
 // weights, and Chinese in medium / bold text gets a heavier face (fallback by weight, pp-cpp-ui).
 
-#include "gui/shell/DeferredStartup.h"
+#include "present/shell/DeferredStartup.h"
 #include "platform/IAssetLocator.h"
 
 #include "FontEngineInterfaceHarfBuzz.h"

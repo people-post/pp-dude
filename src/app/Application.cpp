@@ -145,7 +145,7 @@
 #include "core/product/BackendTable.h"
 #include "present/SupportDiscoveryPorts.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/shell/DeferredStartup.h"
+#include "present/shell/DeferredStartup.h"
 #include "view/shell/MascotFigure.h"
 #include "view/shell/WindowTitle.h"
 #include "view/FlowCoordinator.h"

@@ -25,7 +25,6 @@ pp_browser_add_feature_library(pp_gui
     chat/VoiceComposer.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp
-    shell/DeferredStartup.cpp
     shell/MascotPackCache.cpp
     shell/MascotPackFile.cpp
     shell/MascotPackRules.cpp

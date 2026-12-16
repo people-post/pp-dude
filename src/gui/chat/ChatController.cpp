@@ -142,7 +142,7 @@
 #include "core/types/EmojiKey.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/DocumentLoader.h"
-#include "gui/shell/DeferredStartup.h"
+#include "present/shell/DeferredStartup.h"
 #include "present/CallActionsPorts.h"
 #include "present/UnlockEnsurePorts.h"
 #include "present/chat/PhotoPreview.h"

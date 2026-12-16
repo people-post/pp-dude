@@ -1,4 +1,4 @@
-#include "gui/shell/DeferredStartup.h"
+#include "present/shell/DeferredStartup.h"
 
 #include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
@@ -13,9 +13,9 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 auto& log() {
@@ -193,4 +193,4 @@ void OnFirstPresentDeferredStartup(ClientCompatController& client_compat, Profil
   LoadDeferredFonts(shell);
 }
 
-} // namespace pbr
+} // namespace pp::dude::present
