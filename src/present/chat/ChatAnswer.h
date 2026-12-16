@@ -3,6 +3,7 @@
 #include "ai/BriefAiClient.h"
 #include "ai/MarkdownToRml.h"
 #include "ai/StructuredTextParser.h"
+#include "view/chat/AssistantBubble.h"
 
 #include <algorithm>
 #include <chrono>
@@ -164,30 +165,9 @@ inline std::vector<MarkdownLink> NewsItemsOf(const std::vector<MarkdownLink>& li
  */
 template <typename IsRead>
 std::string MarkNewsLinksRead(std::string rml, const std::vector<MarkdownLink>& links, const IsRead& is_read) {
-  const std::string open = "<span class=\"chat-link " + std::string(kNewsLinkClass) + "\"";
-  const std::string click = " data-event-click=\"open_chat_link('";
-  size_t at = 0;
-  while ((at = rml.find(open, at)) != std::string::npos) {
-    const size_t args = at + open.size();
-    if (rml.compare(args, click.size(), click) != 0) {
-      at = args;
-      continue;
-    }
-    const size_t comma = rml.find("', ", args + click.size());
-    const size_t close = comma == std::string::npos ? comma : rml.find(')', comma);
-    if (close == std::string::npos) {
-      break;
-    }
-    const std::string digits = rml.substr(comma + 3, close - comma - 3);
-    const bool number = !digits.empty() && digits.size() < 9 &&
-                        std::all_of(digits.begin(), digits.end(), [](char c) { return c >= '0' && c <= '9'; });
-    const size_t index = number ? static_cast<size_t>(std::stoul(digits)) : links.size();
-    if (index < links.size() && links[index].news && is_read(links[index].url)) {
-      rml.insert(args - 1, " " + std::string(kNewsReadClass));
-    }
-    at = close;
-  }
-  return rml;
+  return MarkChatLinks(std::move(rml), kNewsLinkClass, kNewsReadClass, [&links, &is_read](const size_t index) {
+    return index < links.size() && links[index].news && is_read(links[index].url);
+  });
 }
 
 } // namespace pp::dude::present

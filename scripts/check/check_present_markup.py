@@ -20,10 +20,7 @@ PRESENT = ROOT / "src" / "present"
 
 # Markup builders still in present (relative to src/present/), each moving to view with its rows. Only shrinks.
 STILL_IN_PRESENT = {
-    "chat/ApprovalCard.h",
-    "chat/ChatAnswer.h",
     "chat/ChatWidgetHost.cpp",
-    "chat/PhotoPreview.h",
     "chat/WorkingSetController.cpp",
 }
 

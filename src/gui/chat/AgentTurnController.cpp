@@ -51,6 +51,8 @@
 #include "ai/MarkdownToRml.h"
 #include "ai/StructuredTextParser.h"
 #include "view/ChatFormHelper.h"
+#include "view/RmlEscape.h"
+#include "view/chat/AssistantBubble.h"
 #include "ai/WorkingSetCodec.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "delivery/types/MessagingLimits.h"
@@ -929,8 +931,8 @@ void AgentTurnController::FlushStreamingRow() {
     bool changed = false;
     if (row.dirty && ShouldRenderStreamDelta(row.last_render, now)) {
       ChatAnswerRml answer = BuildMarkdownAnswer(row.text);
-      row.rml = ApplyLangAttribute(R"(<div class="bubble bubble-assistant")", row.text) + R"( selectable="text">)" +
-                InjectEntryPlaceholders(answer.rml, row.row_id) + "</div>";
+      row.rml =
+          AssistantBubbleRml(DetectChatMessageLanguage(row.text), InjectEntryPlaceholders(answer.rml, row.row_id));
       chat_links_[row.row_id] = std::move(answer.links);
       row.last_render = now;
       row.dirty = false;
@@ -1266,8 +1268,7 @@ void AgentTurnController::ShowMoreRows(const std::string& entry_id, const size_t
     hydrated = HydrateChatActionButtons(hydrated, chat_actions);
   }
   message.text = std::move(*expanded);
-  message.content_rml = ApplyLangAttribute(R"(<div class="bubble bubble-assistant")", message.text) +
-                        R"( selectable="text">)" + hydrated + "</div>";
+  message.content_rml = AssistantBubbleRml(DetectChatMessageLanguage(message.text), hydrated);
   message.chat_actions = chat_actions;
   message.working_set_json =
       candidates.empty() ? std::nullopt : std::optional<std::string>(WorkingSetCandidatesToJson(candidates));
@@ -1353,9 +1354,8 @@ void AgentTurnController::FinishAssistantReply(const std::string& entry_id, cons
       auto found = host_.Facade()->GetMessage(thread_id, entry_id);
       if (found && found->has_value()) {
         ThreadMessage message = **found;
-        message.content_rml = ApplyLangAttribute(R"(<div class="bubble bubble-assistant")", parsed.error) +
-                              R"( selectable="text"><p class="error">)" +
-                              StructuredTextParser::EscapeText(parsed.error) + "</p></div>";
+        message.content_rml = AssistantBubbleRml(DetectChatMessageLanguage(parsed.error),
+                                                 "<p class=\"error\">" + EscapeRml(parsed.error) + "</p>");
         (void)host_.Facade()->UpdateMessage(message);
       }
     }
@@ -1400,8 +1400,7 @@ void AgentTurnController::FinishAssistantReply(const std::string& entry_id, cons
       working_set_json = WorkingSetCandidatesToJson(working_set_candidates);
     }
 
-    const std::string assistant_open =
-        ApplyLangAttribute(R"(<div class="bubble bubble-assistant")", raw_output) + R"( selectable="text">)";
+    const std::string assistant_open = AssistantBubbleOpen(DetectChatMessageLanguage(raw_output));
     log().debug << "assistant bubble markup length=" << hydrated.size();
 
     // A shared answer ("@ai+" / "@ai++") is stored once, by the relay below, as the "AI · shared" message

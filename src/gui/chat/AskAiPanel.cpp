@@ -8,6 +8,7 @@
 #include "present/chat/ChatAnswer.h"
 #include "view/shell/DataModelHost.h"
 #include "view/ChatFormHelper.h"
+#include "view/chat/AssistantBubble.h"
 #include "view/ContextMenuHost.h"
 #include "view/DataEvent.h"
 #include "common/Utilities.h"
@@ -50,8 +51,7 @@ std::string SupportWords(const Error& error) {
 }
 
 std::string AssistantBubble(const std::string& body, const std::string& text_for_lang) {
-  return ApplyLangAttribute(R"(<div class="bubble bubble-assistant")", text_for_lang) + R"( selectable="text">)" +
-         body + "</div>";
+  return AssistantBubbleRml(DetectChatMessageLanguage(text_for_lang), body);
 }
 
 /** Cut at a whole UTF-8 character. */

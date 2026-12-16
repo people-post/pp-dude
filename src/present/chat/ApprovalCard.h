@@ -7,6 +7,7 @@
 #include "ai/ToolPermissionPrompt.h"
 #include "ai/WorkingSetPolicy.h"
 #include "view/ChatFormHelper.h"
+#include "view/chat/AssistantBubble.h"
 
 #include <optional>
 #include <string>
@@ -29,8 +30,8 @@ inline std::optional<ThreadMessage> ClosedApprovalCardMessage(ThreadMessage mess
     return std::nullopt;
   }
   message.text = *blocks;
-  message.content_rml = ApplyLangAttribute(R"(<div class="bubble bubble-assistant")", message.text) +
-                        R"( selectable="text">)" + InjectEntryPlaceholders(parsed.rml, message.id) + "</div>";
+  message.content_rml =
+      AssistantBubbleRml(DetectChatMessageLanguage(message.text), InjectEntryPlaceholders(parsed.rml, message.id));
   message.chat_actions.clear();
   message.working_set_json.reset();
   return message;
