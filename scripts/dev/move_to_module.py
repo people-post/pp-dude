@@ -82,8 +82,10 @@ APP_MODULES: dict[str, dict] = {
         "dirs": [("lib/ai", ""), ("feature/ai", "hub")],
         "targets": {"pp_lib_ai_conversation": "pp_dude_ai_conversation", "pp_lib_ai_tools": "pp_dude_ai_tools",
                     "pp_lib_ai_mcp": "pp_dude_ai_mcp", "pp_lib_ai": "pp_dude_ai", "pp_feature_ai": "pp_dude_ai_hub"},
-        "below": ["platform", "i18n", "config", "delivery", "conversation"],
+        "below": ["platform", "i18n", "config", "delivery", "conversation", "messaging"],
         "keep_cmake": True,
+        # Reads both pp::core::os and platform's: its own `os` merges them (it declares no names there).
+        "reads_shared": ["os"],
     },
 }
 
@@ -207,8 +209,11 @@ def write_names_header(name: str, spec: dict) -> Path:
         f"namespace {ns} {{\n"
         "using namespace ::pp::core;\n"
         f"{uses}"
-        + "".join(f"namespace {n} {{\nusing namespace ::pp::core::{n};\n}} // namespace {n}\n"
-                  for n in spec.get("shared_namespaces", []))
+        + "".join(f"namespace {n} {{\nusing namespace ::pp::core::{n};\n"
+                  + "".join(f"using namespace ::{b_ns}::{n};\n" for b, b_ns in spec["below"]
+                            if n in APP_MODULES.get(b, {}).get("shared_namespaces", []))
+                  + f"}} // namespace {n}\n"
+                  for n in spec.get("shared_namespaces", []) + spec.get("reads_shared", []))
         + f"}} // namespace {ns}\n",
         encoding="utf-8",
     )
