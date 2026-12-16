@@ -42,8 +42,9 @@ MODULES: dict[str, dict] = {
     },
 }
 
-# The app's own modules (src/<name>/, namespace pp::dude::<name>): old folders under src/. "below" names the app modules
-# whose names this one reads unqualified (their <name>/types/Names.h).
+# The app's own modules (src/<name>/, namespace pp::dude::<name>): old folders under src/. "below" names the modules
+# whose names this one reads unqualified (their <name>/types/Names.h): app modules (pp::dude::<name>) and
+# pp-cpp-comms' or modules/' (pp::<name>).
 APP_MODULES: dict[str, dict] = {
     "platform": {
         "dirs": [("foundation/platform", ""), ("foundation/product", "")],
@@ -65,6 +66,25 @@ APP_MODULES: dict[str, dict] = {
         "below": ["platform"],
         "keep_cmake": True,
     },
+    "storage": {
+        "dirs": [("lib/storage", "")],
+        "targets": {"pp_lib_storage": "pp_dude_storage"},
+        "below": ["content", "delivery", "conversation", "messaging", "calls", "social"],
+        "keep_cmake": True,
+    },
+    "scan": {
+        "dirs": [("lib/scan", "")],
+        "targets": {"pp_lib_scan": "pp_dude_scan"},
+        "below": ["media"],
+        "keep_cmake": True,
+    },
+    "ai": {
+        "dirs": [("lib/ai", ""), ("feature/ai", "hub")],
+        "targets": {"pp_lib_ai_conversation": "pp_dude_ai_conversation", "pp_lib_ai_tools": "pp_dude_ai_tools",
+                    "pp_lib_ai_mcp": "pp_dude_ai_mcp", "pp_lib_ai": "pp_dude_ai", "pp_feature_ai": "pp_dude_ai_hub"},
+        "below": ["platform", "i18n", "config", "delivery", "conversation"],
+        "keep_cmake": True,
+    },
 }
 
 
@@ -78,7 +98,8 @@ def resolved(name: str) -> dict:
     else:
         spec = dict(APP_MODULES[name])
         spec.update(src="src", dest=f"src/{name}", ns=f"pp::dude::{name}", capability=False,
-                    below=[(b, f"pp::dude::{b}") for b in APP_MODULES[name]["below"]])
+                    below=[(b, f"pp::dude::{b}" if b in APP_MODULES else f"pp::{b}")
+                           for b in APP_MODULES[name]["below"]])
     return spec
 
 
