@@ -23,7 +23,7 @@
 #include "view/chat/DownloadRings.h"
 #include "present/chat/OutgoingAttachmentPrep.h"
 #include "present/chat/PendingUploadRows.h"
-#include "gui/chat/PictureSendController.h"
+#include "present/chat/PictureSendController.h"
 #include "present/AttachIntake.h"
 #include "present/AttachmentPicks.h"
 #include "present/PictureSendQueue.h"

@@ -1,4 +1,4 @@
-#include "gui/chat/PictureSendController.h"
+#include "present/chat/PictureSendController.h"
 
 #include "common/runtime/AppRuntime.h"
 #include "core/base/PathUtf8.h"
@@ -10,8 +10,9 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 std::string FormatPickedSize(const uint64_t bytes) {
   const double mb = static_cast<double>(bytes) / (1024.0 * 1024.0);
@@ -677,4 +678,4 @@ void PictureSendController::Stop() {
   Dirty();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

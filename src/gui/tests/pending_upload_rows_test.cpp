@@ -785,7 +785,7 @@ TEST(AttachPathsUtf8PinTest, NoNarrowStringBecomesAPathInTheAttachCodeOutsideThe
   const std::vector<std::string> files = {
       "src/present/AttachIntake.cpp",         "src/present/PictureSendQueue.cpp",
       "src/platform/PastedFiles.cpp",         "src/present/chat/OutgoingAttachmentPrep.cpp",
-      "core:src/core/base/ImageMetadata.cpp", "src/gui/chat/PictureSendController.cpp"};
+      "core:src/core/base/ImageMetadata.cpp", "src/present/chat/PictureSendController.cpp"};
   const std::regex direct(R"((?:filesystem|fs)::path\(\s*[A-Za-z_])");
   const std::regex narrow_call(
       R"((?:filesystem|fs)::(?:status|symlink_status|file_size|weakly_canonical|create_directories)\((?:path|scratch_dir|root)\b|ifstream\s+\w+\((?:path|file)\b)");

@@ -7,7 +7,7 @@
 #include "i18n/LocalizationService.h"
 #include "present/AiPictureSend.h"
 #include "present/AttachIntake.h"
-#include "gui/chat/PictureSendController.h"
+#include "present/chat/PictureSendController.h"
 #include "present/chat/ThreadDrafts.h"
 #include "messaging/AttachmentCache.h"
 #include "view/shell/DataModelHost.h"
@@ -1727,7 +1727,7 @@ TEST(PictureSendWiringPinTest, EveryPictureOfAPickIsCheckedWhenItArrives) {
 }
 
 TEST(PictureSendWiringPinTest, ThePageBackAndSendAreTheOnlyWaysOutAndAreRegistered) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/PictureSendController.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/PictureSendController.cpp");
   EXPECT_NE(source.find("spec.key = \"picture_send\";"), std::string::npos);
   EXPECT_NE(source.find("spec.full_screen = true;"), std::string::npos);
   const std::string shell = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/shell/ShellHost.cpp");

@@ -10,7 +10,6 @@ pp_browser_add_feature_library(pp_gui
     chat/ChatMentionPicker.cpp
     chat/ChatPeerSheet.cpp
     chat/ChatController.cpp
-    chat/PictureSendController.cpp
     chat/ChatThreadChrome.cpp
     chat/ChatTranscriptScroller.cpp
     MascotPackController.cpp

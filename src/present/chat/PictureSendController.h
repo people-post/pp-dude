@@ -13,12 +13,13 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** "12.4 MB": the size beside the "original" check (one decimal below ten MB, whole above). */
 std::string FormatPickedSize(uint64_t bytes);
@@ -212,4 +213,4 @@ private:
   std::vector<uint64_t> failed_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present
