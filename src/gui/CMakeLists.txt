@@ -55,7 +55,6 @@ pp_browser_add_feature_library(pp_gui
     contacts/ContactsController.cpp
     contacts/PeoplePickerController.cpp
     SettingsCasLibrary.cpp
-    SettingsLicences.cpp
     SettingsMyRelays.cpp
     SettingsNodeRelays.cpp
     SettingsOwnDevices.cpp
@@ -86,13 +85,6 @@ pp_browser_add_feature_library(pp_gui
     ui::core)
 # The saved QR picture (QrPng.cpp) encodes with the same library as the view's QR code.
 target_link_libraries(pp_gui PRIVATE qrcodegen)
-
-# A development desktop build reads its assets from the source tree, while the licences file the configure joined is in
-# the build folder (cmake/ThirdPartyNotices.cmake): the licences page reads it from there.
-if(NOT PP_PACKAGED_BUILD AND NOT PP_IS_MOBILE AND PP_THIRD_PARTY_NOTICES_FILE)
-  set_source_files_properties(SettingsLicences.cpp PROPERTIES
-    COMPILE_DEFINITIONS "PP_THIRD_PARTY_NOTICES_FILE=\"${PP_THIRD_PARTY_NOTICES_FILE}\"")
-endif()
 
 if(PP_BUILD_TESTS)
   # The app's mascot look pack checks as a command, for scripts/mascot/pack_mascot.py (desktop builds with tests).

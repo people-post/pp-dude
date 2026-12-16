@@ -1,11 +1,12 @@
-#include "gui/SettingsLicences.h"
+#include "present/settings/SettingsLicences.h"
 
 #include "platform/AssetIO.h"
 #include "platform/IAssetLocator.h"
 
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 SettingsLicences::SettingsLicences(Reader read) : read_(std::move(read)) {
   if (!read_) {
@@ -62,4 +63,4 @@ std::string SettingsLicences::OpenName() const {
   return view_.open() ? notices_[static_cast<size_t>(open_index_)].name : std::string();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

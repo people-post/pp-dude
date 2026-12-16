@@ -6,8 +6,9 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Me → Help → Open-source licences (pp-specs cpp-source-layout CS023): the components the app ships, one row each,
@@ -51,4 +52,4 @@ private:
   LicencesView view_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

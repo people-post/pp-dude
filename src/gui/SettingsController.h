@@ -9,7 +9,7 @@
 #include "gui/SettingsCasLibrary.h"
 #include "gui/SettingsChoicePage.h"
 #include "gui/SettingsHost.h"
-#include "gui/SettingsLicences.h"
+#include "present/settings/SettingsLicences.h"
 #include "gui/SettingsProfileActions.h"
 #include "gui/SettingsMyRelays.h"
 #include "gui/SettingsOwnDevices.h"

@@ -1,12 +1,13 @@
 // Help → Open-source licences (SettingsLicences): the list holds the shipped components with their part, a row opens
 // that component's text alone and Close goes back to the list; a build with no file shows the "missing" note.
-#include "gui/SettingsLicences.h"
+#include "present/settings/SettingsLicences.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 constexpr const char* kFile = R"(<!-- third-party-notices: pp-dude 1.2.0 -->
@@ -95,4 +96,4 @@ TEST(SettingsLicencesTest, NoFileShowsTheMissingNote) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present
