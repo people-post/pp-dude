@@ -74,8 +74,8 @@ present                         product, view and everything product may use
 app                             everything
 ```
 
-- `product` never includes `view` or `present`: the product runs headless.
-- Only `present` and `app` include `view`.
+- Only `present` and `app` include `view`, and only `app` includes `present`. `product`, `storage`, `scan`, `ai`
+  and `modules/` include neither: the product runs headless.
 - `modules/` never include `src/`. A module reaches the database only through its own store ports; `storage` fills
   them ([CR024](../../projects/capability-repos/DECISIONS.md#cr024--capabilities-own-ideas-the-app-owns-the-database)).
   An in-memory store and its SQLite one pass the same contract test (`storage/tests/*_contract_test`).
@@ -83,7 +83,8 @@ app                             everything
   `app`.
 - `scripts/check/check_module_deps.py` holds the order and checks includes and CMake links. It replaces
   `check_base_includes.sh`, `check_domain_includes.sh`, `check_feature_includes.sh` and `check_capability_edges.py`.
-  A target sees only the include roots of what it links, so the compiler holds the order too.
+  A target sees only the include roots of what it links, so the compiler holds the order too. The same check fails
+  when a `src/` or `modules/` prefix equals an include prefix a pinned library exposes.
 
 ## The view library
 
@@ -98,6 +99,8 @@ models and their event listeners.
   - pp-cpp-ui's headers (`"ui/…"`, `<RmlUi/…>`);
   - pp-cpp-common's headers (`"common/…"`);
   - the C++ standard library.
+- **Not yet split.** Until the GUI split ends, the check holds a list of the files not yet split, which may only
+  shrink and is empty at the end.
 - **Not allowed:** SDL, pp-cpp-core, pp-cpp-comms, pp-node, pp-cpp-mesh, pp-cpp-amp, pp-cpp-crypto, and every other
   `src/` module (including `platform` and `i18n`).
 - **Links.** `pp_dude_view` links only pp-cpp-ui's and pp-cpp-common's targets.
@@ -111,6 +114,8 @@ models and their event listeners.
   `present` implements it. The view calls nothing else.
 - **What the view needs from the system** has a port the view declares: text by key, haptics, assets, the clock, the
   system theme and window chrome. `app` fills those ports from `i18n` and `platform`.
+- **Text keys** are the catalogs' keys, passed as plain strings through the text port. There is one key list, the
+  catalogs', and the catalog check covers the keys the view uses; the view keeps no second list of keys.
 
 **What `present` does:**
 
@@ -188,8 +193,9 @@ is about one topic. Keep `*Codec` / `*Json` / `*Cache` when that is the job.
 
 ## Moving there
 
-The order is below. Each step is a commit made by a script (`git mv` plus the include and namespace rewrite), with no
-hand edits mixed in. Each step's commit goes into `.git-blame-ignore-revs`.
+The order is below. Each step is a commit made by a script, with no hand edits mixed in. A module's move, its include
+prefix and its namespace change in the same commit, so each file is touched once. Each step's commit goes into
+`.git-blame-ignore-revs`.
 
 1. **`modules/`:**
    - `capabilities/broadcast` → `modules/broadcast`, `pp::broadcast`;
@@ -223,12 +229,15 @@ hand edits mixed in. Each step's commit goes into `.git-blame-ignore-revs`.
 
    `gui/` is gone at the end.
 7. **The rest:**
-   - `pbr`, `compat/` (`PbrCompat.h`, `MeshAlias.h`) and the `pp_browser_*` CMake names retire;
+   - `compat/` (`PbrCompat.h`, `MeshAlias.h`), the `pp_browser_*` CMake helper names and the test names retire;
    - `check_module_deps.py` replaces the tier checks;
    - the architecture docs that name the old folders say the new ones.
 
-Steps 1–5 land together. Each is a pure move, and the few fixes a move needs come as their own commits before it:
-platform's text, the working-set types, and the view ports. Step 6 is the real work: about 100k lines of the GUI include the
+Steps 1–5 land together as one PR that merges soon. Each is a pure move, and the few fixes a move needs come as their
+own commits before it: platform's text, the working-set types, and the view ports. Open GUI PRs rebase once onto the
+new tree.
+
+The GUI split (step 6) follows as its own PR. It is the real work: about 100k lines of the GUI include the
 libraries today, chat alone 30k.
 
 ## Related
