@@ -292,6 +292,8 @@ jobs:
         run: ./scripts/check/check_rml_bindings.sh
       - name: The view's fence (also a ctest test; here so a change to the script needs no build)
         run: python3 scripts/check/check_view_includes.py
+      - name: present builds no markup (the view turns rows into markup; a list of builders still in present)
+        run: python3 scripts/check/check_present_markup.py
       - name: The comms modules' interface (what the app may include of pp-cpp-comms' modules, CR030)
         run: python3 scripts/check/check_module_interface.py
       - name: Third-party notices (pp-cpp-common's shared check, copied unchanged; pp-specs CS023)
