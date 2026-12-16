@@ -117,7 +117,6 @@
 #include "view/ChatFormHelper.h"
 #include "view/RmlVariantHelpers.h"
 #include "view/CalendarHelper.h"
-#include "gui/chat/ChatWidgetStateBuilder.h"
 #include "ai/WorkingSetCodec.h"
 #include "common/Utilities.h"
 #include "core/base/StartupTiming.h"

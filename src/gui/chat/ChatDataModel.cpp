@@ -3,7 +3,7 @@
 #include "present/ChatPresenter.h"
 
 #include "view/shell/DataModelHost.h"
-#include "gui/chat/ChatWidgetStateBuilder.h"
+#include "view/chat/ChatWidgetDataTypes.h"
 
 #include <string>
 
