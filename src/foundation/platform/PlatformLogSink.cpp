@@ -15,10 +15,11 @@
 #include <android/log.h>
 #endif
 
+#include <SDL3/SDL.h>
+
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
 #if TARGET_OS_IPHONE
-#include <SDL3/SDL.h>
 #include <os/log.h>
 #endif
 #endif
@@ -149,6 +150,49 @@ public:
   }
 };
 
+/** SDL's log level as the app logger's. */
+logging::Level SdlLevel(SDL_LogPriority priority) {
+  switch (priority) {
+    case SDL_LOG_PRIORITY_WARN:
+      return logging::Level::WARNING;
+    case SDL_LOG_PRIORITY_ERROR:
+      return logging::kLevelError;
+    case SDL_LOG_PRIORITY_CRITICAL:
+      return logging::Level::CRITICAL;
+    case SDL_LOG_PRIORITY_INFO:
+      return logging::Level::INFO;
+    default: // trace, verbose, debug
+      return logging::kLevelDebug;
+  }
+}
+
+/**
+ * SDL_Log's lines into the app logger ("SDL"), so the file log has them too: SDL's own, and the libraries' that log
+ * through SDL (pp-cpp-comms' media and audio code does). SDL's priority filter still applies first. No handler of the
+ * app logger calls SDL_Log, so nothing loops.
+ */
+void SDLCALL ForwardSdlLog(void* /*userdata*/, int /*category*/, SDL_LogPriority priority, const char* message) {
+  if (message == nullptr) {
+    return;
+  }
+  static logging::Logger logger = logging::getLogger("SDL");
+  const logging::Level level = SdlLevel(priority);
+  switch (level) {
+    case logging::kLevelDebug:
+      logger.debug << message;
+      break;
+    case logging::Level::INFO:
+      logger.info << message;
+      break;
+    case logging::Level::WARNING:
+      logger.warning << message;
+      break;
+    default:
+      logger.error << message;
+      break;
+  }
+}
+
 } // namespace
 
 void InstallPlatformLogSink() {
@@ -162,6 +206,8 @@ void InstallPlatformLogSink() {
 #if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
   logging::getRootLogger().addHandler(std::make_shared<PlatformLogHandler>());
 #endif
+  // Every platform: SDL_Log reaches the console, the platform log and the file log through the app logger.
+  SDL_SetLogOutputFunction(ForwardSdlLog, nullptr);
 }
 
 } // namespace pbr
