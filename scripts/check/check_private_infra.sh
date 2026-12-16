@@ -25,7 +25,7 @@ grep_index=()
 # Matching lines per file, "path count", for the files under <dir>.
 matches() { # matches <dir>
   (cd "$1" && git grep ${grep_index[@]+"${grep_index[@]}"} -I -c -E "${PATTERN}" -- . \
-    ':!third_party' ':!projects/e2e-message-crypto/tools' \
+    ':!third_party' \
     ':!scripts/check/check_private_infra.sh' ':!scripts/check/private_infra_allowlist.txt' 2>/dev/null |
     sed -E 's/^\.\///; s/:([0-9]+)$/ \1/' | sort) || true
 }

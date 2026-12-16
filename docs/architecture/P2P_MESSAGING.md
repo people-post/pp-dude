@@ -4,7 +4,7 @@
 
 Person-to-person chat in pp-browser uses a **foundation-first** architecture: one `ThreadMessage` model for AI sessions, direct, and group threads; local persistence as source of truth; HTTP relay/directory/registration transport against the configured backend origin (`https://backend.example.test/api/relay`).
 
-**Normative wire shapes:** [WIRE_SCHEMAS.md](../contracts/WIRE_SCHEMAS.md). **E2E crypto:** [MESSAGE_ENCRYPTION.md](../contracts/MESSAGE_ENCRYPTION.md). **Compatibility:** [COMPATIBILITY.md](../contracts/COMPATIBILITY.md).
+**Normative wire shapes:** [WIRE_SCHEMAS.md](../contracts/WIRE_SCHEMAS.md). **E2E crypto:** [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md). **Compatibility:** [COMPATIBILITY.md](../contracts/COMPATIBILITY.md).
 
 ## Service resolution
 
@@ -104,11 +104,11 @@ Full spec: [WIRE_SCHEMAS § RelayEnvelope](../contracts/WIRE_SCHEMAS.md#relayenv
 
 **Private direct:** `"channel": "e2e"`. **Public direct:** `"channel": "e2e_public"` (same body shape).
 
-**AEAD plaintext** is binary **ChatPayload** (D087/D090) — not JSON `body.content`. See [MESSAGE_ENCRYPTION.md](../contracts/MESSAGE_ENCRYPTION.md).
+**AEAD plaintext** is binary **ChatPayload** (D087/D090) — not JSON `body.content`. See [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md).
 
 Inbound routing: `PeerSessionKey { peer_identity_kind, peer_identity_value: sender_contact_id, channel }` → local thread lookup (**private `e2e`:** find-only, D062; **`e2e_public`:** auto-create after decrypt, D080).
 
-**Signature verify (E014, E016):** Inbound messages are verified with **`EnvelopeSigner::Verify`** using the sender's Ed25519 public key from **`PeerSigningKeyStore`** (the sender's account card; lazy `GET /v1/users/by-account/{account_id}` on cache miss). See [e2e DECISIONS E016](../../projects/e2e-message-crypto/DECISIONS.md#e016--peer-signing-keys-relay-directory-source-local-cache-oob-fingerprint-at-add).
+**Signature verify (E014, E016):** Inbound messages are verified with **`EnvelopeSigner::Verify`** using the sender's Ed25519 public key from **`PeerSigningKeyStore`** (the sender's account card; lazy `GET /v1/users/by-account/{account_id}` on cache miss). See [e2e DECISIONS E016](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e016--peer-signing-keys-relay-directory-source-local-cache-oob-fingerprint-at-add).
 
 **Wire cutover (D063):** v2a-p2p ships this final envelope shape. v4 adds ChatPayload **validation** only — no second wire break. See [DESIGN § Wire cutover phasing](../../projects/chat-storage-and-memory/DESIGN.md#wire-cutover-phasing-d063).
 
@@ -137,8 +137,6 @@ Outbound `SendUserMessage` tries libp2p direct first when the peer has a registe
 
 Per-message **Direct / Relay / Local** badges read the persisted `transport` column (post-v6d).
 
-**On-wire framing & failure handling** (length-prefixed JSON on Noise+Yamux, shorter/longer/hang budgets): [LIBP2P_STREAMS.md](LIBP2P_STREAMS.md).
-
 ## Identity model
 
 Account ID = person and its relay address; Peer ID = one of its devices (there are no per-relay ids —
@@ -158,7 +156,7 @@ Account ID = person and its relay address; Peer ID = one of its devices (there a
 
 ## Finding and reaching people
 
-Two different jobs, with different answers ([E028](../../projects/e2e-message-crypto/DECISIONS.md#e028--account-cards-keys-that-prove-themselves-relay-optional)):
+Two different jobs, with different answers ([E028](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e028--account-cards-keys-that-prove-themselves-relay-optional)):
 
 **Finding someone new** (name → Account ID) is the phone book's job: the relay directory now (search by
 nickname or Account ID), the chain name registry later

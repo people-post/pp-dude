@@ -1,1 +1,0 @@
-Moved to pp-cpp-amp: [docs/testing/L2_TEST_MATRIX.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/testing/L2_TEST_MATRIX.md) ([CR026](../capability-repos/DECISIONS.md#cr026--pp-cpp-amp-takes-the-stacks-design-and-the-contracts-it-alone-implements)); its headings are unchanged.

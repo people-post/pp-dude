@@ -1,1 +1,0 @@
-Moved to pp-cpp-amp: [docs/contracts/ADP.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/ADP.md) ([CR026](../../projects/capability-repos/DECISIONS.md#cr026--pp-cpp-amp-takes-the-stacks-design-and-the-contracts-it-alone-implements)); its headings are unchanged.

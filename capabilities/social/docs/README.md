@@ -1,6 +1,6 @@
 # social — capability docs
 
-Public posts (signed, hash-chained author logs); above people, never above messaging (CR009). The content store it used to hold is [content](../../content/docs/README.md)'s since CR029.
+Public posts (signed, hash-chained author logs); above people, never above messaging (CR009). The content store it used to hold is pp-cpp-comms' [content](https://github.com/people-post/pp-cpp-comms/blob/main/modules/content/docs/README.md) module's since CR029.
 
 **Paths** (under this folder; includes read as before, e.g. `"lib/posts/…"`): [`src/lib/posts/`](../src/lib/posts/). Its targets are in [`CMakeLists.txt`](../CMakeLists.txt); its tests carry the CTest label `capability:social`.
 

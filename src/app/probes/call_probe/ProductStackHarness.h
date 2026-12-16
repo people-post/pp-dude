@@ -38,7 +38,8 @@ namespace pbr {
 namespace call_probe {
 
 /**
- * Hard-lab HL004 product-stack: real CallStack + CallUiBackend over a MeshHost on a stack the probe built
+ * Hard-lab HL004 product-stack (docs/ops/TEST_STRATEGY.md § Harness decisions): real CallStack + CallUiBackend over a
+ * MeshHost on a stack the probe built
  * (mesh::test::AttachAmpStack).
  * GUI-click surface = StartCall / AcceptClicked / LeaveClicked; call-control rides Amp chat.
  */

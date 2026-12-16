@@ -119,7 +119,7 @@ struct AppConfig {
    */
   std::string dev_mascot_pack;
   /**
-   * `node`: the settings of a node's optional services (projects/node-relay NR001), `node.<service>.…`, kept as the
+   * `node`: the settings of a node's optional services (pp-node node-relay NR001), `node.<service>.…`, kept as the
    * file has them. A build with the service reads its own section; pp-node itself reads only each `enabled` (an
    * explicit ask for a service the build lacks fails its start). Tier-free; kept and written back as read.
    */

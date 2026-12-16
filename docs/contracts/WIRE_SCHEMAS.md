@@ -5,7 +5,7 @@
 **Status:** Normative contract (promoted from chat-storage). Implemented for v2a-p2p+.  
 **Authority:** This file is the **canonical wire reference** for implementers, relay API, and libp2p history (D072). Field-level product rules and rationale live in [chat-storage DESIGN.md](../../projects/chat-storage-and-memory/DESIGN.md) and ADRs. C++ codecs in `base/messaging` must match these types.
 
-**Related:** [MESSAGE_ENCRYPTION.md](MESSAGE_ENCRYPTION.md) (AAD, ciphertext, signing), [P2P_MESSAGING.md](../architecture/P2P_MESSAGING.md), [COMPATIBILITY.md](COMPATIBILITY.md), [e2e DESIGN](../../projects/e2e-message-crypto/DESIGN.md) (planning), [chat-storage CURRENT_STATE](../../projects/chat-storage-and-memory/CURRENT_STATE.md).
+**Related:** [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md) (AAD, ciphertext, signing), [P2P_MESSAGING.md](../architecture/P2P_MESSAGING.md), [COMPATIBILITY.md](COMPATIBILITY.md), [e2e DESIGN](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DESIGN.md) (planning), [chat-storage CURRENT_STATE](../../projects/chat-storage-and-memory/CURRENT_STATE.md). Media frames and the media relay's control: pp-specs [MEDIA_FRAMES.md](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_FRAMES.md).
 
 **C++ reference:** [`capabilities/base/src/common/Serialize.hpp`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/base/src/common/Serialize.hpp) (`WireLenUtf8`, `WireLenBytes`, `OutputArchive` / `InputArchive`); [`capabilities/base/src/common/BinaryPack.hpp`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/base/src/common/BinaryPack.hpp) (`binaryPack` / `binaryUnpack`).
 
@@ -53,7 +53,7 @@ Forward-compat policy for older clients vs newer peers/APIs: [COMPATIBILITY.md](
 | **`RelayWireRecord`** (HTTP relay) | **Reject** unknown top-level keys. Relay is format-blind — only routing + `blob_b64`. |
 | **`ChatPayload` (binary)** | An unknown `content_type`, a higher `payload_version` or a higher `sub_version` of a known type after decrypt: **kept** as "update to view", its bytes stored as received (R018, [§ ChatPayload rules](#binary-layout-payload_version--1)); **reject** malformed tails of known types in v1 (and a lower, retired `sub_version`). |
 | **`ChatHistoryRequest` / `ChatHistoryResponse`** | **Reject** unknown top-level keys (server/client negotiated API). |
-| **Signature input** | Only documented canonical fields participate in signed bytes — unknown envelope keys are **not** signed; what a later version adds that an older reader may ignore goes in the signed extension area (`ext_b64`, [SIGNED_EXTENSIONS](SIGNED_EXTENSIONS.md)). **Normative byte layout:** [MESSAGE_ENCRYPTION § Canonical relay-envelope signing bytes](MESSAGE_ENCRYPTION.md#canonical-relay-envelope-signing-bytes-e014). |
+| **Signature input** | Only documented canonical fields participate in signed bytes — unknown envelope keys are **not** signed; what a later version adds that an older reader may ignore goes in the signed extension area (`ext_b64`, [SIGNED_EXTENSIONS](SIGNED_EXTENSIONS.md)). **Normative byte layout:** [MESSAGE_ENCRYPTION § Canonical relay-envelope signing bytes](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md#canonical-relay-envelope-signing-bytes-e014). |
 
 ---
 
@@ -142,7 +142,7 @@ Implement via **`EnvelopeSigner`** in `lib/delivery`. **Do not** sign JSON `dump
 
 | Topic | Rule |
 |-------|------|
-| Sign bytes | `"pp-browser:relay-envelope"` NUL ‖ `u8 4` ‖ fields ‖ ext area — full layout in [MESSAGE_ENCRYPTION § Canonical relay-envelope signing bytes](MESSAGE_ENCRYPTION.md#canonical-relay-envelope-signing-bytes-e014). One version: `envelope_version` outside, the byte after the domain inside (no separate sign version) |
+| Sign bytes | `"pp-browser:relay-envelope"` NUL ‖ `u8 4` ‖ fields ‖ ext area — full layout in [MESSAGE_ENCRYPTION § Canonical relay-envelope signing bytes](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md#canonical-relay-envelope-signing-bytes-e014). One version: `envelope_version` outside, the byte after the domain inside (no separate sign version) |
 | Signed fields | `envelope_version`, `route` (kind / channel as enums), `timestamp`, `message_id`, `sender_contact_id`, `sender_device`, every copy (`recipient_device`, `session_epoch`, `sender_seq`, `key_init_b64`, its payload hash; a group copy's group is inside its payload), the extension area (`ext_b64`, decoded) |
 | Direct channel enum | `0` = `e2e`, `1` = `e2e_public` (D090) |
 | Copy hash | BLAKE2b-256 over exactly what that device decrypts: `0x02` ‖ LenBytes(payload) — no `0x01` public path |
@@ -233,7 +233,7 @@ Unified body for disk and E2E AEAD plaintext (D026, E010). Stored canonically in
 
 **Rules:** after a successful decrypt, an unknown `content_type`, a `payload_version` above `1` or a `sub_version` above the type's (the contact card's `3`, every other `1`) is a newer app's message (R018 / [COMPATIBILITY.md](COMPATIBILITY.md)): decoded as `ChatContentType::Unsupported` (nothing after a newer `payload_version` byte is read), stored with its ChatPayload bytes **as received** (so the row reads as the real message once this app is updated), shown as "Update the app to view this message.", and its `sender_seq` consumed like any stored message; the sender is marked as using a newer app (`ReceiveFailure::NeedsUpdate`). Reject malformed tails for known types, and a lower `sub_version` (retired). Max serialized size: **`kMaxE2ePlaintextBytes`** (128 KiB) after decrypt (D029). Bump **`payload_version`** for breaking layout changes.
 
-`content_type` **`0xFF`** is never sent: it is the local row of a newer app's message nothing readable was kept of (a newer blob byte or group copy, [MESSAGE_ENCRYPTION](MESSAGE_ENCRYPTION.md)) — `payload_version` 1, `0xFF`, an empty text. A peer's `0xFF` is an unknown type like any other.
+`content_type` **`0xFF`** is never sent: it is the local row of a newer app's message nothing readable was kept of (a newer blob byte or group copy, [MESSAGE_ENCRYPTION](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md)) — `payload_version` 1, `0xFF`, an empty text. A peer's `0xFF` is an unknown type like any other.
 
 ### Type tails (inline, v1)
 
@@ -333,7 +333,7 @@ Rich types: further sub-layouts in [DESIGN § ChatPayload](../../projects/chat-s
 
 ### Frozen vectors (BLAKE2b-256 of `0x01` ‖ bytes)
 
-Regenerate: [`chatpayload_codec.py`](../../projects/e2e-message-crypto/tools/chatpayload_codec.py), [`gen_sign_vectors.py`](../../projects/e2e-message-crypto/tools/gen_sign_vectors.py).
+Regenerate: [`chatpayload_codec.py`](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/tools/chatpayload_codec.py), [`gen_sign_vectors.py`](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/tools/gen_sign_vectors.py).
 
 #### Vector A — ASCII text, plain default (E014 / AEAD fixtures)
 
@@ -341,7 +341,7 @@ Regenerate: [`chatpayload_codec.py`](../../projects/e2e-message-crypto/tools/cha
 |-------|-------|
 | Logical | `content_type=text`, `text="Hello"` |
 | **`bytes` (hex)** | `0100000000000000000548656c6c6f` |
-| **`body_hash` (E2E blob, hex)** | `f046c5fdbe2e312864d2dc1386e8c63eda7062f3ce2a2c1abed3860a1a566f3c` *(example — hash of `0x02` ‖ E2E blob)* |
+| **`body_hash` (E2E blob, hex)** | `f046c5fdbe2e312864d2dc1386e8c63eda7062f3ce2a2c1abed3860a1a566f3c` *(example — hash of `0x02` ‖ `LenBytes`(E2E blob))* |
 
 #### Vector B — non-ASCII text, plain default
 
@@ -356,7 +356,6 @@ Regenerate: [`chatpayload_codec.py`](../../projects/e2e-message-crypto/tools/cha
 |-------|-------|
 | Logical | `content_type=system`, `text="Peer joined"`, `control_type="member_joined"`, `detail="alice"` |
 | **`bytes` (hex)** | `0101000000000000000b50656572206a6f696e656401000000000000000d6d656d6265725f6a6f696e65640000000000000005616c696365` |
-| **`body_hash` (hex)** | `b5bd1016b9ae31b1269638fe3fb86f44e1f74dfedc03bf3041812f885757453f` |
 
 ---
 
@@ -497,7 +496,7 @@ A program's signed tip under a PeerId-owned topic (peer-scoped broadcast, Spine 
 | `join_handle` | string | |
 | `hop_peer_id` | string | the `media_relay` hop carrying the show; absent = `""` |
 | `l1_hop_peer_ids` | string[] | B007; absent = `[]`; signed as listed |
-| `video_levels` | int[] | the video levels the program publishes ([MEDIA_CHANNELS](MEDIA_CHANNELS.md)), each `1`–`15`: any other value is malformed (B009) |
+| `video_levels` | int[] | the video levels the program publishes ([MEDIA_CHANNELS](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_CHANNELS.md)), each `1`–`15`: any other value is malformed (B009) |
 | `kind` | string | `program` (or absent) \| `live_chat`; signed as received |
 | `viewer_peer_id`, `viewer_msg_id` | string | overlay attribution; absent = `""` |
 | `body`, `content_id_hex` | string | |
@@ -543,47 +542,6 @@ The publisher's grant of a show's media key to one viewer (Spine F, B003): the `
 
 The receiver (`ReceiveBroadcastJoinTicket`, `ReceiveBroadcastJoinTicketJson`; `VerifyBroadcastJoinTicket` adds expiry and the viewer): version, fields, the signature's and the wrapped key's algorithm ids, the signature under the publisher's key, the extension area. Frozen vectors: pp-specs `vectors/broadcast_join_ticket_vectors.json`.
 
-## `media_relay` control (`/pp-mesh/datagram-relay/1.0.0`)
-
-JSON frames on the relay channel, every one with `"v": 1` and `"op"`; replies carry `"ok"` (and `"error"` when false). Codecs: pp-cpp-mesh `l4/media_relay/` (client `MediaRelayClientCoordinator`, server `MediaRelayServer`).
-
-| `op` | Direction | Fields |
-|------|-----------|--------|
-| `quote` | client → relay | `call_id`, `participants`, `want_up_bps`, `want_down_bps`, `video_levels` (int[]: levels the publisher can produce), `video_parallel` (int: how many at once) |
-| `quote` reply | relay → client | `quote_id`, `A_up`, `A_down`, `B_up`, `B_down`, `mode`, `rate`, `ceiling_bytes`, `ceiling_amount`, `video_levels` (the levels the relay will carry for this participant, B009) |
-| `accept` | client → relay / reply | `quote_id` / `session_token`, `quote_id` |
-| `attach` | client → relay | `session_token`, `call_id`, `auth` |
-| `subscribe`, `unsubscribe`, `detach` | client → relay | stream / channel selection |
-
-**Data frames** (not JSON): the [media frame](#media-frames) below. They travel only on the participant's **data lane** (`/pp-mesh/media-relay-data/1.0.0`, opened by the client on the same link once attached — direct, or nested through a circuit relay; BestEffort). The attach completes once the lane is open; a hop that does not serve it fails the attach. The relay binds the lane to the participant by the link's peer and fans out on it. A loss costs one frame, never a stall, and there are no acknowledgements. Media on the control channel is dropped. `channel_id` follows [MEDIA_CHANNELS](MEDIA_CHANNELS.md); a relay that negotiated levels with a participant drops, at ingest, any of its frames on a channel other than audio and the carried video levels.
-
-**Call-media** (`/pp/realtime/1.0.0`, a 1:1 call) sends the same media frame, one per L3 message (no length prefix).
-
-### Media frames
-
-One frame for every path a call's or broadcast's media takes: through a hop's fan-out, straight to the 1:1 peer, and from a broadcaster to its viewers (pp-cpp-mesh `mesh/l4/shared/MediaFrame.h`, [A029](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a029--a-smaller-packet-one-sealed-header-derived-nonces-no-second-tag) H2; frame v4 since pp-cpp-mesh v8.0.0, [V066](https://github.com/people-post/pp-cpp-comms/blob/main/projects/p2p-av-calls/DECISIONS.md)). Big endian:
-
-| Bytes | Field |
-|-------|-------|
-| 1 | version `4` (high nibble), `channel_type` << 2 (`0` Forward: audio, forwarded as it came; `1` LatestLossy: video, a hop drops it stale; other values refused — [MEDIA_CHANNELS § Channel type](MEDIA_CHANNELS.md#channel-type-relay-qos)), `mark` (bit 0: a keyframe) |
-| 1 | `channel` ([MEDIA_CHANNELS](MEDIA_CHANNELS.md): audio `0x00`, video `0x10 \| level`) |
-| 4 | `stream_id`: the sender's (`PublisherStreamIdForIdentity`; `0` on a 1:1 call) |
-| 4 | `seq`: per sender instance and channel, from 1, only increasing — order, losses and duplicates, never a clock |
-| 4 | `capture_ts`: ms since the sender session started (its `instance`), of the frame's first sample (audio: the packet's first sample; video: the camera frame), wrapping at 2^32. A capture gap (a stalled or reopened microphone, an OS hold) shows as a jump, so a receiver schedules playout by it ([CALLS.md § Audio playout](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md)) |
-| 8 | `instance`: random and nonzero, drawn where the sender's counters start |
-| 1 | `ext_len`: bytes of extensions that follow, 0–64 |
-| ext_len | extensions, each `type` (1) · `len` (1) · `value` (`len`) |
-| n + 16 | the payload sealed with the media key (XChaCha20-Poly1305), then its tag |
-
-The header — the 22 B core, `ext_len` and the extensions — is in the clear, so a hop routes and drops stale video without the key, and it is the seal's associated data together with a context: `call-media-sfu|<call_id>` through a hop, `call-media|<call_id>` on a 1:1 call, `broadcast-media|<program_id>|<join_handle>` for a broadcast. A frame never opens under another path, call or feature, and no one can add, drop or change an extension or the capture time unseen. The 24 B nonce is derived, never sent: `channel` (1), `stream_id` (4), `instance` (8), `seq` (4), the key epoch (4), three zero bytes. A sender refuses to seal a `seq` that did not move forward on its channel under one instance and epoch (`MediaFrameSendGuard`), so a bug drops a frame instead of repeating a nonce.
-
-**Extensions** carry optional fields added later without a new version:
-- A receiver skips an extension type it does not know. The type's high bit (`0x80`) is **must understand**: a receiver that does not know such a type drops the frame. A hop routes by the core alone and forwards every frame whole, extensions it does not know included.
-- `ext_len` over 64, an extension running past the block, type `0`, or bytes left over in the block: the frame is malformed and dropped, by hops too.
-- Registry: no type is defined yet (`0` is invalid). A new optional field takes the next type here, with its meaning, and needs no version.
-
-The version changes only when the core, the seal or the nonce changes meaning; a receiver refuses any other version (v3 — an 18 B header without `capture_ts` and extensions — the relay frame v1 and the end-to-end body v2 before it).
-
 ## Versioning matrix
 
 | Artifact | Version field | Bump when |
@@ -594,7 +552,7 @@ The version changes only when the core, the seal or the nonce changes meaning; a
 | `ChatPayload` | `payload_version` | Body binary layout or required tail fields change (D087) |
 | `PeerAnnounceTip`, `BroadcastJoinTicket` | `schema_version` (outside and inside, [SIGNED_EXTENSIONS](SIGNED_EXTENSIONS.md)) | Signed bytes change; a new field goes into the extension area instead |
 | Binary wire profile | (per-format version byte) | LenUtf8 rules unchanged; bump format version on layout break |
-| E2E AAD | `aad_version` | [e2e-message-crypto DESIGN](../../projects/e2e-message-crypto/DESIGN.md) |
+| E2E AAD | `aad_version` | [e2e-message-crypto DESIGN](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DESIGN.md) |
 | libp2p history | protocol id `/pp/rpc/history/1.0.0` | Request/response breaking change → new protocol id |
 | App release | `PP_RELEASE_VERSION` | Packaging + About + User-Agent; compared to `min_client_version` |
 | Client-compat | `schema_version` on `GET /v1/client-compat` | Product floor / soft update nudge ([SERVICE_ENDPOINTS](SERVICE_ENDPOINTS.md#client-compatibility-discovery)) |

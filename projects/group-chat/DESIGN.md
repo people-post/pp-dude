@@ -2,7 +2,7 @@
 
 Maturity tags: unmarked items ship in the first group slice; **`[later]`** next; **`[future]`** deferred.
 
-Cross-project: [chat-storage D076/D089/D095](../chat-storage-and-memory/DECISIONS.md), [e2e E022/E024](../e2e-message-crypto/DECISIONS.md), [WIRE_SCHEMAS](../../docs/contracts/WIRE_SCHEMAS.md).
+Cross-project: [chat-storage D076/D089/D095](../chat-storage-and-memory/DECISIONS.md), [e2e E022/E024](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md), [WIRE_SCHEMAS](../../docs/contracts/WIRE_SCHEMAS.md).
 
 The engine's design (membership, roles, the wire, ingest, the roster check, open groups) lives in pp-cpp-comms
 [docs/projects/group-chat/DESIGN.md](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md). This file keeps what the user sees and the

@@ -1,1 +1,0 @@
-Moved to pp-cpp-mesh: [docs/contracts/MESH_DIRECTORY_AMP.md](https://github.com/people-post/pp-cpp-mesh/blob/main/docs/contracts/MESH_DIRECTORY_AMP.md) ([CR026](../../projects/capability-repos/DECISIONS.md#cr026--pp-cpp-amp-takes-the-stacks-design-and-the-contracts-it-alone-implements)); its headings are unchanged.

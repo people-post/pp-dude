@@ -5,7 +5,7 @@
 How we stress and qualify **pp-node** (hop services) and **pp-browser** (product actions). Purpose IDs (`N-*`, `B-*`) are the vocabulary for multi-process work. Deploy smoke layers L0–L2 live in [IMAGE_SMOKE.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/IMAGE_SMOKE.md).
 
 **Doctrine** (design as oracle, tiers vs layers, push-down seams, promote failures downward, skip taxonomy, doc homes): [TESTING.md](../architecture/TESTING.md).  
-**Hard lab** (forced A↛B / impairment ladder): [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md), [projects/hard-lab/](../../projects/hard-lab/).
+**Hard lab** (forced A↛B / impairment ladder): [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md), replaced by pp-node's [node-lab](https://github.com/people-post/pp-node/tree/main/projects/node-lab).
 
 Related: [BUILD.md](BUILD.md), [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md), [NETWORKING.md](../architecture/NETWORKING.md).
 
@@ -406,11 +406,18 @@ Nightly, not PR-blocking, **not** in `all`. Parallel **allowlisted** existing sm
 
 ## Soft designs — hard lab (Gate F)
 
-**Status:** Wave 1–3 (STALE/SEED) scaffold green — [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md), [projects/hard-lab/](../../projects/hard-lab/).
+**Status:** Wave 1–3 (STALE/SEED) scaffold green — [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md), where each wave lands now: pp-node [TESTING.md § The node lab](https://github.com/people-post/pp-node/blob/main/docs/TESTING.md#the-node-lab).
 
 **Problem:** Relay-smoke + host probes do not force **A↛B**. Deployment risk needs isolated nets + optional impairments.
 
-**Harness rules (HL001–HL003):** thin clients; one compose family × `topo`/`link`/`disco` profiles; Wave 1 clean forced-hop before netem / multi-hop / NAT shapes.
+### Harness decisions (HL001–HL004)
+
+The lab's own networks and scenarios are pp-node's (its [node lab](https://github.com/people-post/pp-node/tree/main/projects/node-lab); HL005–HL006 are in its DESIGN). These four are about pp-dude's probes and stay here.
+
+- **HL001 — Thin clients, a profile matrix** (2026-09-03). The lab runs thin probes (`pp-node-probe`, `pp-call-probe`), never the GUI, over one compose family with orthogonal `topo` × `link` × `disco` profiles and a sparse CI release set, not a combinatorial matrix job. Why: a thin client keeps flakes debuggable; GUI end-to-end in Docker costs too much and flakes.
+- **HL002 — One home per fact** (2026-09-03). The scenario ladder and topology live in pp-node's [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md); purpose ids and cadence live in this file. No second editable ladder.
+- **HL003 — Forced hop first** (2026-09-03). Forced hop on clean links comes before netem, DHT, multi-hop or NAT shapes; multi-hop scenarios wait for media-hop L3.5. Why: impairments on a broken topology are noise.
+- **HL004 — Close to dogfood = the call stack over Amp, not the GUI** (2026-09-20). "Close to dogfood" means the product call stack (Invite → Accept → bridge → Leave) over real Amp on a forced or NAT topology, with a dirty-book profile (a peer's private address advertised, dial failures before the circuit). The product-stack harness is `src/app/probes/call_probe/ProductStackHarness` (`--product-stack`: the real call UI backend and mesh wiring, no media mocks). Gates: **B-HARD-CALL-NAT-STACK**, and **B-HARD-CALL-NAT-COLD-DIRTY** (2026-09-26: the same dirty book through the product's peer reach, which superseded the probe-local DIRTY gate and found a call-media glare bug it masked). Why: two-network dogfood failed on the dial book and the bridge, not on whether Amp carries a frame through a hop; policy misses found here are promoted to gtest ([TESTING.md](../architecture/TESTING.md)).
 
 ```text
 Wave 0  loopback + L0–L2 + B-CALL-HOP     (keep green)
@@ -447,7 +454,7 @@ Multi-process call tests drive a thin client (`pp-call-probe`), not the full GUI
 
 ## Capacity gates
 
-From the first capacity sweeps (`--suite cap`): a hop serves **N₀ = 8** participants with 100% required (12 / 16 are informational; the hop's session participant limit is 8); circuits **M₀ = 4** with 100% required (8 informational). How the gates were set: [projects/hard-lab/CURRENT_STATE.md](../../projects/hard-lab/CURRENT_STATE.md).
+From the first capacity sweeps (`--suite cap`): a hop serves **N₀ = 8** participants with 100% required (12 / 16 are informational; the hop's session participant limit is 8); circuits **M₀ = 4** with 100% required (8 informational). The sweeps and gates: pp-node [TESTING.md § Inventory](https://github.com/people-post/pp-node/blob/main/docs/TESTING.md#inventory-thin).
 
 ---
 

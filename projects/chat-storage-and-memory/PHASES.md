@@ -30,7 +30,7 @@ Check boxes when work is **merged and verified**. Add sub-items freely; keep pha
 | post-v6d | 6 | [Transport provenance](DESIGN.md#transport-provenance-d051) | Per-message badge UI |
 | post-v6e | 7 | *(merged into public tier milestone)* | Relaxed ingest ships with `e2e_public` / group per D046 — see e2e **c3+** |
 
-**Cross-project:** [e2e-message-crypto](../e2e-message-crypto/PHASES.md) — c1 in wave 1 (parallel); c2–c3 in waves 5–6 after v6.
+**Cross-project:** [e2e-message-crypto](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/PHASES.md) — c1 in wave 1 (parallel); c2–c3 in waves 5–6 after v6.
 
 ---
 
@@ -42,7 +42,7 @@ For **batch delivery** (agents complete work before one release), use this secti
 
 | Bucket | Phases | Notes |
 |--------|--------|-------|
-| **v1 private E2E release** | v2a–v6 + [e2e c1–c3](../e2e-message-crypto/PHASES.md) | Minimal private-only batch |
+| **v1 private E2E release** | v2a–v6 + [e2e c1–c3](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/PHASES.md) | Minimal private-only batch |
 | **v1 + post-v1 polish** *(chosen — [D092](DECISIONS.md#d092--release-scope-bucket-b))* | + post-v4, post-v6b/c/d | **Current release target**; peer-direct D060 required ([D094](DECISIONS.md#d094--peer-direct-history-required-for-v1-d060)) |
 | **Full three-tier product** | + `e2e_public` auto-key (e2e c3+), group (E022/D095) | Not in v1 checklists |
 | **PQ** | e2e c4 | Deferred — exclude unless scope expands |
@@ -73,7 +73,7 @@ Wave 7 (optional post-v1)
 
 | Wave | Chat-storage work | Parallel / blocked by |
 |------|-------------------|------------------------|
-| **1** | **v2a-core** — SQLite, full schema (nullable future cols), AI transcript, `GetMessagesPage`, `GetMessagesForContext`, clear-history UX | **Parallel:** [e2e c1](../e2e-message-crypto/PHASES.md#phase-c1--basecrypto-groundwork) |
+| **1** | **v2a-core** — SQLite, full schema (nullable future cols), AI transcript, `GetMessagesPage`, `GetMessagesForContext`, clear-history UX | **Parallel:** [e2e c1](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/PHASES.md#phase-c1--basecrypto-groundwork) |
 | **2** | **v2a-p2p + v2b** — final `RelayEnvelope`, `chat_targets`, outbox, `ChatTargetKey` routing, `ThreadChannel`, minimal `ChatPayloadCodec`, tier badges | After v2a-core checkpoint |
 | **3** | **v3** *or* **v4** (independent) | After wave 2; run both in parallel |
 | **4a** | **v6-schema** — `sender_seq`, `session_epoch`, `sync_state`, `chat_targets` PSK columns, `GetMessagesBySeqRange` | v2b + v4 |
@@ -81,7 +81,7 @@ Wave 7 (optional post-v1)
 | **4c** | **v6-sync** — `FetchChatTargetMessages`, tail/gap, empty-gap guard (D067), user sync (D059) | 4b |
 | **4d** | **v6-libp2p** — `/pp/rpc/1.0.0` (**release-critical** — [D094](DECISIONS.md#d094--peer-direct-history-required-for-v1-d060)) | 4c |
 | **4e** | **v6-integrity** — compromised freeze (D068), epoch bump txn, passive adopt (D085), banners | 4b + c1 `ReplayWindow` |
-| **5–6** | *(e2e)* c2 → c3 | After v6 exit; see [e2e PHASES](../e2e-message-crypto/PHASES.md#agent-batch-delivery-order) |
+| **5–6** | *(e2e)* c2 → c3 | After v6 exit; see [e2e PHASES](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/PHASES.md#agent-batch-delivery-order) |
 | **7** | post-v6c, post-v6d, post-v4, post-v6b; `e2e_public` + post-v6e with e2e c3+ | After v1 + c3 |
 
 **Wave checkpoints** (grep/tests — same as phase exit criteria):
@@ -107,7 +107,7 @@ Give each agent **only** the slice it needs:
 
 1. [DESIGN.md § Implementer constraints](DESIGN.md#implementer-constraints) — always
 2. [docs/contracts/WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md) — wire, codec, history fetch
-3. [docs/contracts/MESSAGE_ENCRYPTION.md](../../docs/contracts/MESSAGE_ENCRYPTION.md) — when touching crypto or coordinating with e2e
+3. [pp-cpp-comms MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md) — when touching crypto or coordinating with e2e
 4. [docs/contracts/COMPATIBILITY.md](../../docs/contracts/COMPATIBILITY.md) — dirty disk / newer peer policy
 5. Relevant **phase checklist** section(s) in this file
 6. [CURRENT_STATE.md](CURRENT_STATE.md) — update in the same PR
@@ -206,7 +206,7 @@ Existing foundation this project builds on.
 #### Wire + C++ types (D063, D066, D072)
 
 - [x] **`RelayEnvelope`:** remove `thread_id`; add **`envelope_version`**, `sender_contact_id`, `route`; **`body.e2e.payload_b64`** (D090)
-- [x] **`ChatHistoryRequest` / `ChatHistoryResponse`** — shared structs per [WIRE_SCHEMAS.md](WIRE_SCHEMAS.md) (D072)
+- [x] **`ChatHistoryRequest` / `ChatHistoryResponse`** — shared structs per [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md) (D072)
 - [x] Send/post and poll ingest use new envelope; **reject** legacy `thread_id`, flat `body.text`, unknown **`envelope_version`**
 - [x] **Grep gate:** no `envelope.thread_id` in `src/feature/` or `tests/` (legacy rejection tests excepted)
 - [x] Minimal ChatPayload codec on wire: **`RelayWirePayload`** (plaintext bytes in `payload_b64` until c2) (D073)
@@ -381,7 +381,7 @@ Existing foundation this project builds on.
 
 ### Docs
 
-- [ ] Extend [P2P_MESSAGING.md](../../docs/architecture/P2P_MESSAGING.md): envelope limits (D029), verify pipeline, relay auth (D027), [WIRE_SCHEMAS.md](WIRE_SCHEMAS.md)
+- [ ] Extend [P2P_MESSAGING.md](../../docs/architecture/P2P_MESSAGING.md): envelope limits (D029), verify pipeline, relay auth (D027), [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md)
 - [ ] Document single-active-device (D015, E2E only)
 
 **Exit criteria:** **Private (`e2e`)** gap auto-repair; **user-initiated sync** via relay (direct when libp2p up); outbox survives restart; strict integrity UX only (no relaxed ingest); `e2e_public` shells unaffected (not message-functional until c3).
@@ -453,7 +453,7 @@ Existing foundation this project builds on.
 
 ## Cross-project — E2E crypto wire-up
 
-**Not a chat-storage phase** — tracked in [e2e-message-crypto](../e2e-message-crypto/PHASES.md).
+**Not a chat-storage phase** — tracked in [e2e-message-crypto](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/PHASES.md).
 
 | Chat-storage gate | E2E phase | Work |
 |-------------------|-----------|------|

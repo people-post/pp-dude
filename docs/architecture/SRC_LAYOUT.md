@@ -6,19 +6,19 @@
 
 **North Star sentence:** `common` names the shared language; `foundation` implements the shared kernel; `lib` implements independent product capabilities; `domain` combines them into capabilities features share; `feature` composes those into what the user does; **`gui` presents** them; `app` constructs the graph.
 
-> **Paths:** Top-level folders are `common/` and `foundation/` (the base's in `capabilities/base/src/`, the product's `foundation/{data,platform,i18n,product}` and the app's `common/ui` in `src/`), `src/lib/`, `src/domain/`, `src/feature/`, `src/gui/`, `src/app/`. Foundation bands use `#include "foundation/…"`, `pp_foundation_*`. Lib peers use `#include "lib/…"`, `pp_lib_*` (aggregate `pp_lib` in [`lib/CMakeLists.txt`](../../src/lib/CMakeLists.txt)). Domain modules use `#include "domain/…"`, `pp_domain_*` (aggregate `pp_domain` in [`domain/CMakeLists.txt`](../../src/domain/CMakeLists.txt)). GUI uses `#include "gui/…"`, `pp_gui`. Convenience `pp_base` (foundation + Amp + `pp_lib`) lives in [`src/CMakeLists.txt`](../../src/CMakeLists.txt). A capability moved out of `src/` keeps the same paths under [`capabilities/<name>/src/`](#capability-folders) (`capabilities/people/src/lib/people/…`); every path in this file reads the same there.
+> **Paths:** `src/` holds the app: the product's base `foundation/{data,platform,i18n,product}`, the app's `common/ui`, `lib/{ai,scan,storage,ui}`, `feature/`, `gui/`, `app/`, and `domain/`, which has no modules of its own any more ([§ Domain subfolders](#domain-subfolders)). The capabilities below the app come from the libraries it pins — [pp-cpp-core](https://github.com/people-post/pp-cpp-core) (`"core/<module>/…"`), [pp-cpp-comms](https://github.com/people-post/pp-cpp-comms) (`"<module>/…"`), pp-cpp-mesh, pp-cpp-amp and pp-node's hosting library — and two still live in this repo, under [`capabilities/<name>/src/`](#capability-folders), which mirrors `src/` (`capabilities/social/src/lib/posts/…` is included as `"lib/posts/…"`). Foundation bands use `#include "foundation/…"`, `pp_foundation_*`. Lib peers use `#include "lib/…"`, `pp_lib_*` (aggregate `pp_lib` in [`lib/CMakeLists.txt`](../../src/lib/CMakeLists.txt)). GUI uses `#include "gui/…"`, `pp_gui`. Convenience `pp_base` (foundation + Amp + the mesh + `pp_lib`) lives in [`src/CMakeLists.txt`](../../src/CMakeLists.txt).
 
 ## Layers
 
 | Layer | Target path | Role |
 |-------|-------------|------|
 | Common (external) | FetchContent [`pp-cpp-common`](https://github.com/people-post/pp-cpp-common) | App-independent utilities (logger, `ResultOrError`, `Module`, `WorkerPool`, serialize) — namespace `pp` |
-| **Common (in-tree)** | [`capabilities/base/src/common/`](https://github.com/people-post/pp-cpp-core/tree/main/capabilities/base/src/common/) | pp-browser **helpers + contracts**: tiny utilities and shared vocabulary/seams any peer may use without linking another peer (`pp_pbr_common`) |
+| **Core (external)** | FetchContent [`pp-cpp-core`](https://github.com/people-post/pp-cpp-core) | The capabilities every app builds on: the base (`core/types`, `core/base`: helpers, shared vocabulary and ports; runtime, TLS, errors, diagnostics, crypto), the headless product base, people, payment, net — namespace `pp::core` |
 | Crypto (external) | FetchContent [`pp-cpp-crypto`](https://github.com/people-post/pp-cpp-crypto) | libsodium + ML-KEM-768 / ML-DSA-65 natives + thin `pp::` wrappers; product wire helpers stay in foundation/lib crypto |
 | UI (external) | FetchContent / sibling [`pp-cpp-ui`](https://github.com/people-post/pp-cpp-ui) | Hard-forked RmlUi + FreeType / HarfBuzz / LunaSVG + SDL3/GL3; product host/overlays stay in browser |
-| **Foundation** | [`src/foundation/`](../../src/foundation/) | Shared **kernel implementations** every lib peer may use (runtime, platform, data, error/i18n, crypto, identity/PeerId) |
-| **Lib** | [`src/lib/`](../../src/lib/) | Heavy **peer libs** (people, messaging, net, mesh, media, ai, ui) — single-purpose engines/stores/clients |
-| **Domain** | [`src/domain/`](../../src/domain/) | **Shared capabilities** composed from libs: registration, node services, call media, peers, attachments — no hub / session lifecycle, Rml-free |
+| **Foundation** | [`src/foundation/`](../../src/foundation/) | The product's own base on top of core: config and data (`data`), platform hooks and the window host (`platform`), catalogs (`i18n`), the product's name (`product`) |
+| **Lib** | [`src/lib/`](../../src/lib/) | The app's peer libs (`ai`, `scan`, `storage`, `ui`); the capabilities' libs are in the libraries above and in `capabilities/<name>/src/lib/` |
+| **Domain** | [`src/domain/`](../../src/domain/) | **Shared capabilities** composed from libs, Rml-free, no hub or session lifecycle. Every such module now lives in a library (pp-cpp-core, pp-cpp-comms, pp-node); the folder only keeps the app's `pp_domain` aggregate ([§ Domain subfolders](#domain-subfolders)) |
 | Feature | [`src/feature/`](../../src/feature/) | **Top-level features**: hubs, sessions, presenters' decisions; **wires** common contracts to concrete lib / domain types (Rml-free at module edge) |
 | **GUI** | [`src/gui/`](../../src/gui/) | Product Rml/SDL presenters + shell ([F008](../../projects/feature-layer-reorg/DECISIONS.md#f008--gui-layer-above-feature)); name **gui** avoids clash with `lib/ui` |
 | App | [`src/app/`](../../src/app/) | Composition root: `main`, `Application`, `Bootstrap` |
@@ -39,10 +39,10 @@ Convenience link aggregate (not a folder layer):
 pp_base INTERFACE = pp_foundation + pp_amp_{l1,l2,l3,link} + pp_lib
 ```
 
-Foundation uses `pp_foundation_*` and `#include "foundation/…"`. Lib uses `pp_lib_*` and `#include "lib/…"`. Domain uses `pp_domain_*` and `#include "domain/…"`; each module names what it links (`pp_browser_add_domain_library`, no `pp_base`). Amp uses FetchContent targets `pp_amp_*`.
+Foundation uses `pp_foundation_*` and `#include "foundation/…"`. Lib uses `pp_lib_*` and `#include "lib/…"`. The domain modules are the libraries' now; the app links them through `pp_domain` ([§ Domain subfolders](#domain-subfolders)). Amp uses FetchContent targets `pp_amp_*`.
 
 ```
-app → gui → feature → (pp_base, pp_domain) → domain → lib / foundation / amp → pp_pbr_common → pp_common
+app → gui → feature → (pp_base, pp_domain) → lib / foundation / amp → pp-cpp-core → pp_common
 ```
 
 `common` may use `third_party`. No upward `#include` across layers.
@@ -58,7 +58,7 @@ Folders **are** layers. Default: modules **inside** a layer do not depend on eac
 | **common** | Fully independent units (headers / small TUs). No cycles. Depend only on `pp_common` (+ `pp_crypto` for wire Base64) and other common headers. |
 | **foundation** | **Exception:** small **ordered bands** (not peer-independent). Config/paths/crypto naturally stack. Documented below. |
 | **lib** | **Peers only down the capability order** ([CR013](../../projects/capability-repos/DECISIONS.md#cr013--lib-peers-follow-the-capability-order)). A peer may `#include` and `PUBLIC_LIBS`-link a peer of a lower capability (`lib/messaging` → `lib/people`); two peers of one capability (`lib/calls` / `lib/call_audio`, `lib/messaging` / `lib/voice`), or an edge against the order, may not — share through a contract/DTO in `common`, or wire in `feature` (or `app` for lifetimes). `check_base_includes.sh` / `check_base_public_libs.sh` take the allowed pairs from `check_capability_edges.py --lib-edges`. |
-| **domain** | **Ordered**, acyclic: a module uses only the ones before it in [`src/domain/CMakeLists.txt`](../../src/domain/CMakeLists.txt) (`check_domain_includes.sh` holds the order). |
+| **domain** | **Ordered**, acyclic: a module uses only the ones before it. The modules are the libraries' now, and their own gates hold the order; `check_domain_includes.sh` still checks that nothing here includes `domain/` upward. |
 | **feature** | Acyclic module order (see [`src/feature/README.md`](../../src/feature/README.md)). Prefer ports over reverse edges. Must not include `gui/`. |
 | **gui** | May use feature/lib/foundation; must not include `app/`. Bands share `pp_gui` for now. |
 | **app** | Single composition root. |
@@ -90,27 +90,16 @@ product (foundation/data, platform, i18n) ─► apps only     node_app (pp-node
                                                              pp-node-plus also the add-ons)
 ```
 
-| Capability | Paths |
-|------------|-------|
-| people | `lib/people`, `domain/peers`, `common/directory` |
-| net | `lib/net`, `domain/registration` |
-| content | `lib/content`, `common/content` — the file reference (`ContentRef`), the content store, the attachment cipher and the relay-file transfer, on the records plane below delivery (CR029) |
-| social | `lib/posts` |
-| delivery | `lib/delivery`, `common/chat`, `domain/delivery`, `feature/delivery` — sessions (device pairs included), envelopes, codecs, the control lane, the outbox, the records they carry (the message row, a direct chat's target, the tiers) and the narrow ports it keeps them through (`IMessageRows`, `IChatTargets`; CR020); our relays, the sends and our relay inboxes (CR029 move 2b) |
-| pricing | `lib/pricing` |
-| conversation | `common/thread`, `lib/conversation`, `feature/conversation` — the thread model and its store ports (`Thread`, `IThreadCatalog`, `IThreadTranscript`, `IThreadMemory`, `IThreadSync`, `IThreadStore`; the SQLite ones the app's) and its store in memory; the groups' membership (rosters, invites, links, roles, the member check) and its workflows; the thread-bound keys (a chat's PSK, a public chat's device lock, the epoch bump; `IThreadKeyState`) and admission (who gets a relay grant, the stranger hold); the receive's thread steps (a direct or group copy taken into its thread: `ThreadReceivePipeline`, with the app's row steps through `IInboundRowSteps`); a live session's conversation (its thread, a group's members and standing: the port `ILiveSessionConversation`, which calls take, and `LiveSessionConversation`); a peer-direct request's chat (`PeerDirectRequestChat`: the signer's thread, the attachments we sent in it); above delivery and pricing, below messaging and calls (CR029 move 3) |
-| account | `lib/account`, `feature/account` — the identity and account workflows over people's data that need net and delivery: the account locker, contact refresh, card exchange, profile icons, people search, the account-card locator; below messaging (CR029 move 2c) |
-| media | `lib/media`, `common/media_engine` — devices (`MediaDeviceArbiter`), hardware codecs, the media engine (`MediaEngine`) every realtime feature runs on (CR023 step 2); its headless session port (`IMediaSessionEngine`, the packet `MediaPacket`; adapted by `MediaEngineAdapter`) for live's engine (live-sessions S3) |
-| live | `common/live`, `lib/live`, `domain/transport`, `feature/live` — the live plane's media session calls and broadcast share, one vocabulary and seat with each product's workflow on top (no base class, media-client-layers L001): the leg's health and wire names (`LiveHealth`, `LiveProtocol`), a publisher's relay stream (`PublisherStreamIdForIdentity`), the media sessions' owner (`MediaSessionsOwner`), a media key wrapped for one peer (`MediaKeyWrap`), the media legs on the mesh (`domain/transport`, with the direct leg's logic and control codec in `lib/live`), the pure session logic in `lib/live` (the media seat `LiveMediaClaim`, mobility and the path policy, the adaptation policy `LiveAdaptation`, the direct and hop planners' decisions, the leg's errors and their words, the hop's epoch key ring `LiveKeyRing`), the roles (publisher, subscriber, both: `LiveRole`) and the seat they ask a media relay for (`LiveSession`; the mesh's request of it, `LiveRelayAttach`, in `domain/transport`); its feature level `feature/live`, the live-session engine calls and broadcast compose (live-sessions S3, LS001: passive parts, LS006; so far `LiveSession` — the engine, one key ring per session, the participants' liveness — and its engine handle `LiveEngineHandle`, over media's session port); the participants' liveness clocks and a frame's freshness (`ParticipantLiveness`, V067; the windows are the product's) above media, below calls and broadcast, never the conversation (CR029 move 4) |
-| messaging | `lib/messaging`, `lib/voice`, `domain/attachments`, `feature/conversations` — chat: stores, inbox, a group's chat (its copies, mentions), attachments, history, the hub; voice messages |
-| calls | `lib/calls`, `lib/call_audio`, `feature/calls` |
-| broadcast | `lib/broadcast`, `feature/broadcast` — on the live session, not on calls (CR029 move 4) |
-| node | `domain/node` |
-| relay | `domain/relay` — the message relay, an add-on only pp-node-plus links (node-relay NR001) |
-| ledger | `domain/ledger` — pp-node's ledger role, a node service both pp-node presets link (CR027) |
-| node_app | `app/node` — pp-node, an app (CR017), and pp-node-plus (pp-node with the add-ons); in its own folder, `apps/node/src/` (CR028) |
-| product | `foundation/data`, `foundation/platform`, `foundation/i18n`, `foundation/product` — config, paths, platform hooks, text (CR015); its headless part both apps use is `capabilities/product` (CR028) |
-| app | `app`, `gui`, `feature/product`, `feature/presenters`, `feature/settings`, `lib/ui`, `lib/ai`, `lib/storage`, `lib/scan`, `feature/ai`, `common/ui` |
+| Capability | Where it lives |
+|------------|----------------|
+| base | pp-cpp-core `core/types`, `core/base`, `core/error`, `core/runtime`, `core/diagnostics`, `core/sockets`, `core/tls`, `core/crypto` ([capability-base](https://github.com/people-post/pp-cpp-core/blob/main/docs/capability-base.md)) |
+| product | pp-cpp-core `core/product` (the headless part both apps use) and this repo's `foundation/data`, `foundation/platform`, `foundation/i18n`, `foundation/product` — config, paths, platform hooks, text (CR015) |
+| people, payment, net | pp-cpp-core `core/people`, `core/payment`, `core/net` ([capabilities](https://github.com/people-post/pp-cpp-core/blob/main/README.md)) |
+| content, delivery, pricing, conversation, account, media, live, messaging, calls | pp-cpp-comms `modules/<name>/` ([modules](https://github.com/people-post/pp-cpp-comms/blob/main/README.md); CR029, CR030) |
+| social | this repo, `capabilities/social/src/lib/posts` |
+| broadcast | this repo, `capabilities/broadcast/src/lib/broadcast`, `.../feature/broadcast` — on the live session, not on calls (CR029 move 4) |
+| node, relay, mailbox, ledger, node_app | pp-node `src/hosting` (the one pp-node library the app links), `src/relay`, `src/mailbox`, `src/ledger`, `src/app` ([pp-node](https://github.com/people-post/pp-node)) |
+| app | `app`, `gui`, `feature/product`, `feature/presenters`, `feature/settings`, `feature/ai`, `lib/ui`, `lib/ai`, `lib/storage`, `lib/scan`, `common/ui` |
 
 A capability includes and links only those before it in the order (tests included: they move with it). The
 product's base is the apps' to read; capabilities take values and ports from them, and ask for user-facing text by key
@@ -122,70 +111,47 @@ the map and the order and checks includes and CMake links (CR016); edges still t
 
 ### Capability folders
 
-A capability moves out of `src/` into its own folder, `capabilities/<name>/`, before any repo split
-([CR022](../../projects/capability-repos/DECISIONS.md#cr022--capabilities-move-into-capabilitiesname-before-any-repo-split)).
-Every capability has its folder (the paths in the table above, under `capabilities/<name>/src/`), and so does the base:
-`capabilities/base/src/` holds `common` and foundation's runtime, TLS, errors, diagnostics, crypto and identity
-(CR023 step 3). pp-node has a folder of its own outside `src/`, `apps/node/` (its include root `apps/node/src/`, never
-`src/`; it also configures on its own, CR028). The headless product base both apps use is `capabilities/product/src/` (`foundation/product`,
-`platform`, `data`: the build's identity, backends, paths, profiles; CR028). `src/` keeps the desktop's own product
-base (`foundation/data`, `platform`, `i18n`, `product` — its config, platform hooks, catalogs, the product's name) and the app (`app`, `gui`, `common/ui`, `lib/ui`, `lib/ai`,
-`lib/storage`, `lib/scan`, the app's `feature/` modules). The
-`common/` parts of people, delivery, the conversation and live build as `pp_people_common`, `pp_delivery_common`,
-`pp_conversation_common` and `pp_live_common`,
-media's (headers only) as `pp_media_common`; `lib/media` links SDL3 and Opus itself, so a split of media carries those.
+A capability moved out of `src/` into its own folder, `capabilities/<name>/`, before any repo split
+([CR022](../../projects/capability-repos/DECISIONS.md#cr022--capabilities-move-into-capabilitiesname-before-any-repo-split)),
+and then, one by one, into the library that holds it now (the table above; capability-repos CR027–CR031). Two folders
+are left here: `capabilities/social/` and `capabilities/broadcast/`. The base and the headless product base are
+pp-cpp-core's, calls and the other comms modules pp-cpp-comms', and the node pp-node's. `src/` keeps the desktop's own
+product base (`foundation/data`, `platform`, `i18n`, `product`) and the app (`app`, `gui`, `common/ui`, `lib/ui`,
+`lib/ai`, `lib/storage`, `lib/scan`, the app's `feature/` modules).
 
 - `capabilities/<name>/src/` mirrors `src/`, so include paths do not change. The folder's `CMakeLists.txt`
-  calls `pp_browser_capability(<name>)` (`cmake/PpBrowserCapability.cmake`): the lib / domain / feature helpers
-  then add that `src/` — and only that, never the app's `src/` (`pp_browser_own_include_root`) — as an include root of
-  their targets, and its tests get the label. Its targets link only what
-  they name: a feature module there gets no `pp_base` and its tests no `pp_feature`, so the gate, which reads named
-  links, sees every link a folder has. It builds its `common/`
-  part, if any (`pp_<name>_common`), and adds its lib and domain folders; `src/CMakeLists.txt` adds the folders in
-  the capability order, after the base.
+  calls `pp_browser_capability(<name>)` (`cmake/PpBrowserCapability.cmake`): the lib and feature helpers then add that
+  `src/` — and only that, never the app's `src/` (`pp_browser_own_include_root`) — as an include root of their
+  targets, and its tests get the label. Its targets link only what they name, so the gate, which reads named links,
+  sees every link a folder has. `src/CMakeLists.txt` adds the folders in the capability order, after pp-cpp-core's
+  modules and pp-cpp-comms' (`pp_comms_add_modules`).
 - The gate and the include checks read every folder as they read `src/` (`scripts/check/source_trees.sh`); the
   gate fails when a folder holds another capability's path.
 - A target sees the include roots of what it links, so a capability's code cannot even include a capability above
   it or beside it, the product's base or the app: the compiler holds the order too (the gate checks it first).
 - Its tests carry the CTest label `capability:<name>`. A PR skips them (`ctest -LE`) when neither the folder nor
-  anything below it changed (CI's changes filter: one filter per folder, the one below it plus the folder); pushes
-  to main run all.
-- `capabilities/CMakeLists.txt` configures chosen folders on their own, without the app (`cmake -S capabilities
-  -DPP_CAPABILITIES=calls`: calls and everything below it, with the pin list's libraries and `third_party/`; CR023
-  step 4); a link to a target it does not define — one above — fails that configure. Its table of what each
-  capability builds on is the gate's order (the gate checks it). CI's **capabilities** job builds and tests calls so.
-  A capability reaches its host only through values and ports: calls' host contract is in
-  [capabilities/calls/README.md](../../capabilities/calls/README.md).
-- A later split into a capability repo (capability-repos CR027: pp-cpp-core, pp-node, each on demand) is a `git subtree split` of the folder.
+  anything below it changed; pushes to main run all.
+- `capabilities/CMakeLists.txt` configures the folders on their own, without the app (`cmake -S capabilities
+  -DPP_CAPABILITIES=broadcast`: the folder and everything below it, from the pinned libraries; CR023 step 4); a link
+  to a target it does not define — one above — fails that configure. Its table of what each folder builds on
+  (`cmake/PpBrowserCapabilities.cmake`) is the gate's order (the gate checks it). CI's **capabilities** job builds and
+  tests them so.
+- A later split into a library is a `git subtree split` of the folder, as the moved ones were.
 - A capability ships ideas, not a database ([CR024](../../projects/capability-repos/DECISIONS.md#cr024--capabilities-own-ideas-the-app-owns-the-database)):
-  its records, its logic, the ports that keep them, and in-memory stores for tests (the conversation's
-  `lib/conversation/testing/InMemoryConversationStore`: threads and peer sessions over shared rows, and
-  `InMemoryGroupStores`: rosters and invite links; delivery's
-  `lib/delivery/testing/InMemoryDeliveryStores`). The app owns the database file, every schema and migration, at-rest
-  encryption and the SQLite implementations, in one storage module, [`src/lib/storage`](../../src/lib/storage/)
-  (the profile database, the thread store, rosters, prefs, mentions, peer sessions, the control lane's seen ids,
-  people's cards, social's posts), opened by the profile session `ProductStack` (`ProfileData::Open` in messaging's
-  `feature/conversations/ProfileData.h`, the ports in `lib/messaging/ProfileStores.h`) and lent to the hub; content's
-  index (the session builds the profile's one `CasStore` on it, the hub lends it out); and the call stores to `CallStack` by `CallsParticipant`
-  (`lib/calls/CallStores.h`). An in-memory store and its SQLite one pass the same contract test
-  (`lib/storage/tests/*_contract_test`).
+  its records, its logic, the ports that keep them, and in-memory stores for tests. The app owns the database file,
+  every schema and migration, at-rest encryption and the SQLite implementations, in one storage module,
+  [`src/lib/storage`](../../src/lib/storage/) (the profile database, the thread store, rosters, prefs, mentions, peer
+  sessions, the control lane's seen ids, people's cards, social's posts), and fills the libraries' store ports. An
+  in-memory store and its SQLite one pass the same contract test (`lib/storage/tests/*_contract_test`).
 
-## What `capabilities/base/src/common` provides
+## The base's shared vocabulary
 
-Two buckets only:
-
-| Bucket | Examples | Not here |
-|--------|----------|----------|
-| **Basics** | `LengthPrefixedCodec`, `ByteRateLimiter`, `EmojiKey`, `PbrCompat` (pp-cpp-common's `ValueJson`, `SettledWait`, `CodedFailure`, `AtomicFileWrite`, `MetricsRegistry` in `pbr`), `ArgsText`, `AttachmentDownloadPolicy`, startup timing | SQLite, curl, SDL, RmlUi, Amp |
-| **Domain contracts** | Ports (`IThreadStore`-shaped APIs, blob/relay interfaces), shared ids/enums, narrow DTOs two+ peers must name | Full codecs, stores, hubs, UI ports |
-
-Guardrails:
-
-1. Common may include only `pp_common` / `pp_crypto` (Base64) / STL / other `common/` headers — **never** `foundation/*`, `lib/*`, `feature/*`.
-2. Prefer pure headers for contracts (virtual iface + POD/DTO). No orchestration `.cpp`.
-3. Promote a type to common only when a **second lib peer** must compile against it without linking the owner. Otherwise keep it in the owning foundation/lib module.
-
-See [`capabilities/base/src/common/README.md`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/base/src/common/README.md).
+The helpers and the shared vocabulary any capability may use without linking another are pp-cpp-core's base:
+`core/types` (vocabulary and ports: ids, protocol ids, the mesh config, service endpoints, store ports) and
+`core/base` (small utilities: rate limiters, length-prefixed codecs, the lines that may leave the device) —
+[`src/core/base/README.md`](https://github.com/people-post/pp-cpp-core/blob/main/src/core/base/README.md) says what belongs there. This repo's
+`src/common/` holds only the app's `common/ui` (UI working-set codecs and types), and
+[`compat/`](../../compat/) the old `pbr` names (`common/PbrCompat.h`, `common/MeshAlias.h`) the app still reads.
 
 ## Foundation vs lib
 
@@ -242,7 +208,7 @@ Module maps: [`src/foundation/README.md`](../../src/foundation/README.md), [`src
 
 **Lib rule:** `net` must not link `people`/`messaging`; `ai` must not link concrete messaging stores; cross-peer needs go through `common` contracts and `feature` wiring.
 
-Amp L1–L3 + link are FetchContent [`pp-cpp-amp`](https://github.com/people-post/pp-cpp-amp) targets (`pp_amp_l1` … `pp_amp_link`). The mesh on top of it — host, ports, reachability, L4 protocols — is FetchContent [`pp-cpp-mesh`](https://github.com/people-post/pp-cpp-mesh) (`pp_mesh`, namespace `pp::mesh`, `#include "mesh/…"`), composed by `feature/` and `app/`. App code spells it `mesh::X` (`common/MeshAlias.h`); `common/` / `foundation/` / `lib/` may include only its vocabulary, `mesh/types/` (`pp_mesh_types`, via `pp_pbr_common`). See [MESH.md](MESH.md).
+Amp L1–L3 + link are FetchContent [`pp-cpp-amp`](https://github.com/people-post/pp-cpp-amp) targets (`pp_amp_l1` … `pp_amp_link`). The mesh on top of it — host, ports, reachability, L4 protocols — is FetchContent [`pp-cpp-mesh`](https://github.com/people-post/pp-cpp-mesh) (`pp_mesh`, namespace `pp::mesh`, `#include "mesh/…"`), composed by `feature/` and `app/`. App code spells it `mesh::X` (`common/MeshAlias.h`); `common/` / `foundation/` / `lib/` may include only its vocabulary, `mesh/types/` (`pp_mesh_types`, via pp-cpp-core's `pp_core_types`). See [MESH.md](MESH.md).
 
 ## Forks and their glue
 
@@ -258,18 +224,11 @@ Product UI composition (`ShellHost`, `DocumentLoader`, `RmlMount`) lives under `
 
 ## Domain subfolders
 
-Module map and rules: [`src/domain/README.md`](../../src/domain/README.md). Order (a module uses only the ones above it):
-
-| Path | Contents |
-|------|----------|
-| `domain/registration/` | Registration finish / renew / nickname (`pp_domain_registration`) — **headless**, linked by pp-node |
-| `domain/node/` | Node-role mesh services (`pp_domain_node`): hosting from capabilities, DHT / directory config, self row, org-seed admission — **headless**, shared by pp-node and desktop `MeshRole::Node` |
-| `domain/transport/` | pp-browser's realtime protocol on the mesh (`pp_domain_transport`): the pair transport (`LiveAmpTransport`), the link coordinator, the pair's frame crypto — a client of the mesh, not part of it; live's (CR029 move 4b); headless, as all of live (calls and pp-call-probe link it) |
-| `domain/peers/` | Who a peer is (`pp_domain_peers`): directory nicknames for strangers, signing / KEM keys from kept cards and the directory (mesh's `IDirectoryClient`, no backend client), the account-card policy, this account's own cards. Profile icons over HTTP and the blob store are `lib/net` (`ProfileIconFetch`, `ProfileIconClient`) |
-| `domain/attachments/` | Chat attachments (`pp_domain_attachments`): blob request + mesh transport, CDN upload / fetch, background fetch + decrypt, content-store binding |
-| `domain/delivery/` | Delivery (`pp_domain_delivery`, CR020): the mesh transport for direct chat, account cards over the mesh, the send path (routes, outbox and retries, the control lane). The runtime over it (the peer links, the dial book, warm links) is `feature/delivery`'s `PeerAccess`; chat history and chat blobs (`PeerTransports`) are `feature/conversations`' |
-
-The **headless** ones build in `PP_HEADLESS` configures; pp-node's link closure is an allowlist ([BUILD.md § Headless mesh node](../ops/BUILD.md#headless-mesh-node-pp-node)). `apps/node/` stays thin (main, bootstrap, env overlay, status HTTP); the node's lab tools (`pp-node-probe`, `pp-node-load`) live in `apps/node/src/app/node/tools/`, the app's probes (`pp-app-probe`, `pp-call-probe`) in `src/app/probes/`.
+`src/domain/` has no modules of its own: each one moved with its capability ([`src/domain/README.md`](../../src/domain/README.md)
+lists where). Its `CMakeLists.txt` only keeps the app's aggregate `pp_domain`, which `pp_feature` links:
+`pp_core_net_registration` (pp-cpp-core), `pp_node_hosting` (pp-node), `pp_live_transport` and, outside headless
+builds, `pp_core_people_peers`, `pp_messaging_attachments`, `pp_delivery`. The app's probes (`pp-app-probe`,
+`pp-call-probe`) are in `src/app/probes/`; the node's tools are pp-node's.
 
 ## Feature subfolders
 
@@ -322,11 +281,10 @@ Cross-controller wiring (tool registration, tab ticks) lives in `src/app/`. Sett
 | Target | Layer |
 |--------|-------|
 | `pp_common` | common (FetchContent) |
-| `pp_pbr_common` | common (in-tree) |
+| `pp_core_*` | pp-cpp-core's modules (`pp_core_base`, `pp_core_types`, … `pp_core_net`), added from its pin |
 | `pp_foundation_*` | foundation modules under `src/foundation/` |
 | `pp_foundation` | foundation aggregate (`INTERFACE`) |
 | `pp_lib_*` | lib peers under `src/lib/` (or a capability folder's `src/lib/`) |
-| `pp_<capability>_common` | a capability folder's `common/` sources (`pp_people_common`, `pp_delivery_common`, `pp_live_common`) |
 | `pp_lib` | lib aggregate (`INTERFACE` in [`lib/CMakeLists.txt`](../../src/lib/CMakeLists.txt); peers for this build) |
 | `pp_amp_l1` / `pp_amp_l2` / `pp_amp_l3` / `pp_amp_link` | Amp (FetchContent pp-cpp-amp) |
 | `pp_base` | convenience product stack (`INTERFACE` = foundation + Amp + `pp_lib`) |

@@ -81,7 +81,7 @@ Feature code accesses mesh only through **`MeshHost`'s methods, its guest view a
 | Dial / reach / parking | `MeshConnectivity` (owned by `ProductMesh`, which keeps its relay-chosen slot and the last good relays — [NETWORKING § Last good relays](NETWORKING.md#address-disclosure-privacy)) | Borrowed by `CallStack` (`CallStackDeps::connectivity`; the chosen relay through `set_on_relay_chosen`); hop candidates injected by `MakeMeshConnectivityDeps` and pushed by `MeshHopPolicyFeed` ([L015](https://github.com/people-post/pp-cpp-comms/blob/main/projects/media-client-layers/DECISIONS.md#l015--a-neutral-meshmediaplane-in-domainmesh-owned-by-the-product-hub-lent-to-calls-and-broadcast)) |
 | Media relay | `MeshMediaRelay` (owned by `ProductMesh` with `MeshConnectivity` and the hop policy feed; the hub says where the mesh is in its life — `HubMeshOwner`, CR018) | Borrowed by `CallStack` (`CallStackDeps::media_relay`) and broadcast (`RelayAttachPorts`) |
 
-Feature code uses Amp's supported headers only (pp-cpp-amp v8: `ChannelSession`, `ChannelPolicy`, `ProtocolPort`, `AmpGuest`, `link/Types.h` …; the internal ones are not on a consumer's include path). A port's open answers one `PortOpenErr` ([AMP-LINK-ERRORS.md](../contracts/AMP-LINK-ERRORS.md)); a dial's `LinkErr` codes are Amp's. Inspect the code for retry/backoff logic; use `message` for logs only. L4 coordinators must **wrap** link failures (not identity-map) per [CODED_FAILURE.md](../contracts/CODED_FAILURE.md).
+Feature code uses Amp's supported headers only (pp-cpp-amp v8: `ChannelSession`, `ChannelPolicy`, `ProtocolPort`, `AmpGuest`, `link/Types.h` …; the internal ones are not on a consumer's include path). A port's open answers one `PortOpenErr` ([AMP-LINK-ERRORS.md](../contracts/AMP-LINK-ERRORS.md)); a dial's `LinkErr` codes are Amp's. Inspect the code for retry/backoff logic; use `message` for logs only. L4 coordinators must **wrap** link failures (not identity-map) per [CODED_FAILURE.md](https://github.com/people-post/pp-cpp-common/blob/main/docs/CODED_FAILURE.md).
 
 A stack built by hand under a host, and a link worked by hand (`AttachAmpStack`, `EnsureAssociation`, `MarkHot`, `AbortInflightDial`, the punch's candidates), are `mesh::test::` functions (`mesh/testing/host_testing.h`, `pp_mesh_testing`): tests and the app's probes only.
 
@@ -174,8 +174,9 @@ bytes, product types stay in pp-browser; its threads and rules are its
 
 Left for later, each its own change:
 
-- **Mesh wire contracts** (`MESH_DHT.md`, the mesh parts of `L4_PROTOCOL_KINDS.md` / `WIRE_SCHEMAS.md`,
-  `MEDIA_CHANNELS.md`) move to pp-cpp-mesh's `docs/`; this repo links them.
+- **Mesh wire contracts** (`MESH_DHT.md`, the mesh parts of `L4_PROTOCOL_KINDS.md` / `WIRE_SCHEMAS.md`) move to
+  pp-cpp-mesh's `docs/`; this repo links them. The media channels and frames are already in pp-specs
+  ([contracts/media](https://github.com/people-post/pp-specs/tree/main/contracts/media)).
 - **App protocol policies still in the mesh:** `l4/shared/ProductChannelPolicies.h` names pp-browser's
   realtime and blob protocols — they belong with the app, which hands its policies in with
   `SetAppProtocols`.

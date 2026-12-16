@@ -38,7 +38,8 @@
 #   PP_HARD_NAT_CALL_EXPECT=fail     — call must fail (lab reproduces dogfood)
 #
 # Prefer: ./scripts/test/pp_local_test.sh run --suite hard-w5
-# See pp-node's packaging/pp-node/HARD_LAB.md Wave 5 + projects/hard-lab/DECISIONS.md HL004
+# See pp-node's packaging/pp-node/HARD_LAB.md Wave 5 and docs/TESTING.md § The node lab; HL004 (the product
+# stack, the dirty book) is docs/ops/TEST_STRATEGY.md § Harness decisions
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

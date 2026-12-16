@@ -130,7 +130,7 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 | Calls | [CALLS.md](docs/architecture/CALLS.md) (the app's screens), pp-cpp-comms' [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) (the call itself) |
 | Live broadcast viewer | `capabilities/broadcast/` |
 | Relay endpoints, blobs | [SERVICE_ENDPOINTS.md](docs/contracts/SERVICE_ENDPOINTS.md) |
-| Message and at-rest encryption, PIN | [MESSAGE_ENCRYPTION.md](docs/contracts/MESSAGE_ENCRYPTION.md), [AT_REST_ENCRYPTION.md](docs/contracts/AT_REST_ENCRYPTION.md), `src/gui/PinGateController.*` |
+| Message and at-rest encryption, PIN | [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md), [AT_REST_ENCRYPTION.md](docs/contracts/AT_REST_ENCRYPTION.md), `src/gui/PinGateController.*` |
 | What a user can send as diagnostics | [DIAGNOSTICS.md](docs/contracts/DIAGNOSTICS.md); `ShareableLine`, `Diag`, `Metrics` are pp-cpp-core's (`base/`) |
 | In-app settings (Me tab) | `src/gui/SettingsController.*`, `assets/views/settings.rml` |
 | Threading | [THREADING.md](docs/architecture/THREADING.md) |

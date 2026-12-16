@@ -4,8 +4,8 @@
 **Owner:** Hongwei + agents  
 
 **Server contract (www):** owned by the relay gateway  
-**Stable refs (client):** [SERVICE_ENDPOINTS.md](../../docs/contracts/SERVICE_ENDPOINTS.md), [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md), [MESSAGE_ENCRYPTION.md](../../docs/contracts/MESSAGE_ENCRYPTION.md), [DATA_LAYOUT.md](../../docs/contracts/DATA_LAYOUT.md), [COMPATIBILITY.md](../../docs/contracts/COMPATIBILITY.md)  
-**Related:** [multi-device-account](../multi-device-account/) (M006 one relay per account), [e2e-message-crypto](../e2e-message-crypto/) (tier keys), [chat-storage-and-memory](../chat-storage-and-memory/) (D075 blobs layout), [at-rest-crypto](../_archive/at-rest-crypto/) (DEK-wrapped disk), [P2P_MESSAGING.md](../../docs/architecture/P2P_MESSAGING.md) (direct-first / history sync)
+**Stable refs (client):** [SERVICE_ENDPOINTS.md](../../docs/contracts/SERVICE_ENDPOINTS.md), [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md), [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md), [DATA_LAYOUT.md](../../docs/contracts/DATA_LAYOUT.md), [COMPATIBILITY.md](../../docs/contracts/COMPATIBILITY.md)  
+**Related:** [multi-device-account](../multi-device-account/) (M006 one relay per account), [e2e-message-crypto](https://github.com/people-post/pp-cpp-comms/tree/main/projects/e2e-message-crypto) (tier keys), [chat-storage-and-memory](../chat-storage-and-memory/) (D075 blobs layout), [at-rest-crypto](../_archive/at-rest-crypto/) (DEK-wrapped disk), [P2P_MESSAGING.md](../../docs/architecture/P2P_MESSAGING.md) (direct-first / history sync)
 
 ## One-line goal
 

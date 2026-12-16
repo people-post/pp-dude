@@ -47,7 +47,7 @@ curl uses **BoringSSL** from [`pp-cpp-crypto`](https://github.com/people-post/pp
 
 **System packages:** Linux GUI (X11/GL) + voice (`libpulse-dev` + `libasound2-dev`) + optional video (`libva-dev`). Windows/macOS/mobile use OS audio/video stacks — see Prerequisites table above and [PLATFORMS.md § A/V media](../architecture/PLATFORMS.md#av-media-sdl--calls).
 
-RmlUi is **hard-forked** in [`pp-cpp-ui`](https://github.com/people-post/pp-cpp-ui). The in-tree libp2p fork is retired ([LIBP2P_UPSTREAM.md](../architecture/LIBP2P_UPSTREAM.md)).
+RmlUi is **hard-forked** in [`pp-cpp-ui`](https://github.com/people-post/pp-cpp-ui). The in-tree libp2p fork is retired; PeerId derivation is in pp-cpp-crypto ([MESH_IDENTITY.md](../architecture/MESH_IDENTITY.md)).
 
 If base `third_party/` trees are missing, run `./scripts/vendor/vendor_import.sh` from the repo root.
 
@@ -144,7 +144,7 @@ Use only these `PP_BROWSER_*` knobs. Do not pass raw fork cache vars (`RMLUI_*`,
 |--------|-------------------|--------|
 | `PP_BUILD_TESTS` | ON | Host unit/integration tests and in-tree RmlUi unit tests |
 
-Mobile builds default host tests OFF. See [RMLUI_UPSTREAM.md](../architecture/RMLUI_UPSTREAM.md) and [LIBP2P_UPSTREAM.md](../architecture/LIBP2P_UPSTREAM.md).
+Mobile builds default host tests OFF. See [RMLUI_UPSTREAM.md](../architecture/RMLUI_UPSTREAM.md).
 
 ### libp2p fork (A017 PeerId only)
 

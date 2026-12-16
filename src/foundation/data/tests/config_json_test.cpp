@@ -688,7 +688,7 @@ TEST(ConfigJsonTest, MachinePrefsUnknownCloseActionFallsBackToAsk) {
   EXPECT_EQ(parsed.close_action, "ask");
 }
 
-// projects/node-relay NR001: `node.<service>` is kept as the file has it — a build reads the services it has, and a
+// pp-node node-relay NR001: `node.<service>` is kept as the file has it — a build reads the services it has, and a
 // writer never drops the others'.
 TEST(ConfigJsonTest, KeepsTheNodeServicesSectionAsWritten) {
   auto file = pbr::TryParseObject(R"({ "node": { "relay": { "enabled": true, "retention_days": 3 },

@@ -8,7 +8,7 @@
 [SIGNED_FORMATS § 2](../../projects/release-compatibility/SIGNED_FORMATS.md#2-each-signed-object) until its contract
 (WIRE_SCHEMAS, ACCOUNT_CARD, …) takes it in the same change that ships it.
 **Related:** [COMPATIBILITY.md](COMPATIBILITY.md), [WIRE_SCHEMAS § pp Binary Wire Profile](WIRE_SCHEMAS.md#pp-binary-wire-profile-d088),
-[MESSAGE_ENCRYPTION.md](MESSAGE_ENCRYPTION.md), [MESH_IDENTITY](../architecture/MESH_IDENTITY.md).
+[MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md), [MESH_IDENTITY](../architecture/MESH_IDENTITY.md).
 
 The rules every signed object shares, and the registry of what they name: one version number, one signed-bytes
 header, one extension area, one table of algorithm ids. The codecs are pp-cpp-common's `common/ExtArea.h` and

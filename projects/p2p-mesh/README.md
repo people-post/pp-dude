@@ -4,7 +4,7 @@
 **Formerly:** `projects/libp2p-node-roles/` (renamed; ADRs remain N001+)  
 **Owner:** Hongwei + agents  
 
-**Stable refs:** [NETWORKING.md](../../docs/architecture/NETWORKING.md), [P2P_MESSAGING.md](../../docs/architecture/P2P_MESSAGING.md), [CONFIGURATION.md](../../docs/ops/CONFIGURATION.md), [PLATFORMS.md](../../docs/architecture/PLATFORMS.md), [LIBP2P_UPSTREAM.md](../../docs/architecture/LIBP2P_UPSTREAM.md)  
+**Stable refs:** [NETWORKING.md](../../docs/architecture/NETWORKING.md), [P2P_MESSAGING.md](../../docs/architecture/P2P_MESSAGING.md), [CONFIGURATION.md](../../docs/ops/CONFIGURATION.md), [PLATFORMS.md](../../docs/architecture/PLATFORMS.md), [MESH_IDENTITY.md](../../docs/architecture/MESH_IDENTITY.md)  
 **Related:** [media-hop-reachability](https://github.com/people-post/pp-cpp-mesh/tree/main/projects/media-hop-reachability) (dial-by-PeerId in Amp mesh), [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/projects/p2p-av-calls/) (V026), [peer-scoped-broadcast](../peer-scoped-broadcast/) ([program board](../peer-scoped-broadcast/PROGRAM.md)) (announce feeds + live fan-out sketch), [push-notifications](../push-notifications/), messaging under `modules/messaging/hub/`
 
 ## One-line goal
@@ -43,7 +43,7 @@ flowchart TB
 |----------|----------------|
 | How does the mesh work? | [DESIGN.md](DESIGN.md) |
 | Name directory / chain-later phone book | [NAME_DIRECTORY_NORTH_STAR.md](NAME_DIRECTORY_NORTH_STAR.md) (N029) |
-| Pre-chain engineering plan (A–C) | [PRE_CHAIN_PLAN.md](PRE_CHAIN_PLAN.md) |
+| Pre-chain engineering plan (A–C; history, landed 2026-09-02) | [PRE_CHAIN_PLAN.md](PRE_CHAIN_PLAN.md) |
 | Scope tags and bridge score | [RELAY_SCOPE.md](RELAY_SCOPE.md) |
 | Can we dial this hop PeerId? | [media-hop-reachability](https://github.com/people-post/pp-cpp-mesh/blob/main/projects/media-hop-reachability/DESIGN.md) |
 | How should `media_relay` attach be stated as a SM? | [MEDIA_RELAY_ATTACH.md](MEDIA_RELAY_ATTACH.md) (N026) |
@@ -66,7 +66,7 @@ Operated via **`pp-node`**. Desktop Node preferred listen: `/ip4/0.0.0.0/tcp/185
 |------|---------|
 | [DESIGN.md](DESIGN.md) | **Authoritative spec** — roles, capabilities, services, reachability, relay policy, config, packaging |
 | [NAME_DIRECTORY_NORTH_STAR.md](NAME_DIRECTORY_NORTH_STAR.md) | Phone book north star: HTTP now, chain later; pp-node as edge router (N029) |
-| [PRE_CHAIN_PLAN.md](PRE_CHAIN_PLAN.md) | Engineering plan for N029 Phases A–C (before on-chain names) |
+| [PRE_CHAIN_PLAN.md](PRE_CHAIN_PLAN.md) | History: the engineering plan for N029 Phases A–C (before on-chain names), landed 2026-09-02 |
 | [MESH_DIRECTORY.md](MESH_DIRECTORY.md) | N027 HTTP `mesh_node` directory delivery |
 | [DISCOVERY_ROADMAP.md](DISCOVERY_ROADMAP.md) | Directory consumers → DHT tracks |
 | [RELAY_SCOPE.md](RELAY_SCOPE.md) | Connectivity domains, scope escalation, bridge score |

@@ -4,7 +4,7 @@
 
 Normative spec for profile secrets on disk. Planning ADRs: [projects/_archive/at-rest-crypto/](../../projects/_archive/at-rest-crypto/).
 
-**Related:** [MESSAGE_ENCRYPTION.md](MESSAGE_ENCRYPTION.md) (wire E2E), [DATA_LAYOUT.md](DATA_LAYOUT.md), [COMPATIBILITY.md](COMPATIBILITY.md).
+**Related:** [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md) (wire E2E), [DATA_LAYOUT.md](DATA_LAYOUT.md), [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Overview
 

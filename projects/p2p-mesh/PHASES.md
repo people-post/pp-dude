@@ -4,7 +4,7 @@
 
 Preferred order is **N015** as amended by **N017**: n1 → np → nr → nu → n3 → nf (thin) → **n4-media** → later message_relay / pricing UI → … → n2 (DHT later).
 
-**Pre-blockchain name directory (N029):** after n-dir/n2 landings, follow **[PRE_CHAIN_PLAN.md](PRE_CHAIN_PLAN.md)** packages **nd1 → nd5** before on-chain names (Phase D).
+**Pre-blockchain name directory (N029):** packages **nd1 → nd5** landed (2026-09-02); their plan, now history: [PRE_CHAIN_PLAN.md](PRE_CHAIN_PLAN.md).
 
 ## n0 — Project docs
 
@@ -120,7 +120,7 @@ Pairs with calls [V033](https://github.com/people-post/pp-cpp-comms/blob/main/pr
 
 ## nd — Pre-chain name directory (N029 Phases A–C)
 
-**Work plan:** [PRE_CHAIN_PLAN.md](PRE_CHAIN_PLAN.md). Do **before** on-chain names (Phase D). n-dir/n2 consumer tracks are largely done; this hardens the phone-book seam.
+**Work plan (history; all landed 2026-09-02):** [PRE_CHAIN_PLAN.md](PRE_CHAIN_PLAN.md). Done **before** on-chain names (Phase D). n-dir/n2 consumer tracks are largely done; this hardens the phone-book seam.
 
 - [x] **nd1** — `INameDirectory` / `NameRecord` seam (load-bearing for chain swap)
 - [x] **nd2** — Record field fidelity + resolve-by-account on `INameDirectory` (manual Phase E smoke still open)

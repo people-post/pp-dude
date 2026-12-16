@@ -1,5 +1,7 @@
 # Pricing (initiation + relay quotes)
 
+**Home:** this project stays in pp-dude; only the `PaymentPromise` codec moves later, to pp-cpp-core's payment capability.
+
 Cross-cutting pricing slice brought forward ahead of payment rails.
 
 | Concern | Purpose | Surface |

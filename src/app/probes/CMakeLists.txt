@@ -34,7 +34,8 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
     pp_lib_storage
     pp_live_transport
   )
-  # Phase-2 NAT + HL004 product-stack: CallStack / AmpCircuitHopReach in pp_calls_hub.
+  # Phase-2 NAT + HL004 product-stack (docs/ops/TEST_STRATEGY.md § Harness decisions): CallStack / AmpCircuitHopReach
+  # in pp_calls_hub.
   if(TARGET pp_calls_hub)
     target_link_libraries(pp-call-probe PRIVATE pp_calls_hub pp_feature_broadcast)
   endif()

@@ -66,7 +66,7 @@ type      = bit 15 (0x8000): critical (must understand); bits 0–14: the id. 0x
   means empty; writers omit it when empty. The signed bytes hold the decoded entries, so the JSON spelling never
   matters (**Q1**: this TLV form, against a JSON map).
 - **Binary blobs** carry the area inside the blob at the place the table of each object shows.
-- Same semantics as media frames' extension block ([WIRE_SCHEMAS § Media frames](../../docs/contracts/WIRE_SCHEMAS.md#media-frames):
+- Same semantics as media frames' extension block ([pp-specs MEDIA_FRAMES](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_FRAMES.md):
   1-byte type and length, `0x80` must understand), wider fields. The same entry encoding serves INVENTORY T4
   (ChatPayload tails) and X5's binary formats; X3 (MSH v2) designs its own inside the transcript.
 - One codec: `common/ExtArea.{h,cpp}` in pp-cpp-common (used by pp-browser and pp-cpp-mesh), and

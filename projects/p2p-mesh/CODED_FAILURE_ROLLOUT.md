@@ -1,6 +1,6 @@
 # CodedFailure rollout (history and open items)
 
-The contract: [docs/contracts/CODED_FAILURE.md](../../docs/contracts/CODED_FAILURE.md). This file
+The rules: pp-cpp-common [CODED_FAILURE.md](https://github.com/people-post/pp-cpp-common/blob/main/docs/CODED_FAILURE.md); where the app reads codes: [CODED_FAILURE_USE.md](../../docs/architecture/CODED_FAILURE_USE.md). This file
 keeps how it was rolled out and what is still open.
 
 ## Rollout

@@ -4,7 +4,7 @@
 
 Checklist for answering Apple App Store Connect / TestFlight **export compliance** questions when shipping an iOS (or Mac App Store) build. Normative crypto specs live in contracts; this doc is the **submission cheat sheet**.
 
-**Related:** [MESSAGE_ENCRYPTION.md](../contracts/MESSAGE_ENCRYPTION.md), [AT_REST_ENCRYPTION.md](../contracts/AT_REST_ENCRYPTION.md), [IOS_BUILD.md](IOS_BUILD.md), [MACOS_SIGNING.md](MACOS_SIGNING.md).
+**Related:** [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md), [AT_REST_ENCRYPTION.md](../contracts/AT_REST_ENCRYPTION.md), [IOS_BUILD.md](IOS_BUILD.md), [MACOS_SIGNING.md](MACOS_SIGNING.md).
 
 **Not legal advice.** Confirm with counsel before filing; EAR and Apple forms change.
 
@@ -49,7 +49,7 @@ License: **MIT** (`LICENSE`). Source is intended to be **publicly available** op
 | Public-tier auto-key (`e2e_public`) | ML-KEM-768 | FIPS 203; pk 1184 B, ct 1088 B, sk 2400 B | `pp-cpp-crypto` / `mlkem-native` |
 | Account / device signing (PQ path) | ML-DSA-65 | FIPS 204 | `pp-cpp-crypto` / `mldsa-native` |
 
-Normative detail: [MESSAGE_ENCRYPTION.md](../contracts/MESSAGE_ENCRYPTION.md). Code: `capabilities/base/src/foundation/crypto/` (`MessageCipher`, `HybridKem`, `MlDsa`, …), `modules/delivery/` (`SessionKeyDeriver`, `CanonicalAad`, …), pp-cpp-crypto.
+Normative detail: [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md). Code: `capabilities/base/src/foundation/crypto/` (`MessageCipher`, `HybridKem`, `MlDsa`, …), `modules/delivery/` (`SessionKeyDeriver`, `CanonicalAad`, …), pp-cpp-crypto.
 
 ### At-rest (PIN vault / DEK)
 
@@ -115,7 +115,7 @@ Keep on file for counsel:
 - Public source URL for this repo  
 - MIT license  
 - This inventory  
-- Pointers to [MESSAGE_ENCRYPTION.md](../contracts/MESSAGE_ENCRYPTION.md) and [AT_REST_ENCRYPTION.md](../contracts/AT_REST_ENCRYPTION.md)
+- Pointers to [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md) and [AT_REST_ENCRYPTION.md](../contracts/AT_REST_ENCRYPTION.md)
 
 Sanctions / denied-party rules still apply regardless of EAR encryption exclusions.
 

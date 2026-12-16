@@ -3,7 +3,7 @@
 **Status:** Waves 1–7 landed in tree (2026-07-06) — Bucket B feature-complete; release hygiene pending  
 **Owner:** Hongwei + agents  
 **Stable refs:** [P2P_MESSAGING.md](../../docs/architecture/P2P_MESSAGING.md), [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md), [COMPATIBILITY.md](../../docs/contracts/COMPATIBILITY.md), [AGENT_CONVERSATION.md](../../docs/ui/AGENT_CONVERSATION.md), [DATA_LAYOUT.md](../../docs/contracts/DATA_LAYOUT.md)  
-**Related projects:** [e2e-message-crypto](../e2e-message-crypto/) (symmetric E2E body crypto; depends on v2b + v6 for wire-up); [multi-device-account](../multi-device-account/) (Account ID amends D096 — D099)  
+**Related projects:** [e2e-message-crypto](https://github.com/people-post/pp-cpp-comms/tree/main/projects/e2e-message-crypto) (symmetric E2E body crypto; depends on v2b + v6 for wire-up); [multi-device-account](../multi-device-account/) (Account ID amends D096 — D099)  
 **Recent:** D090 (no `public_relay` / plaintext direct wire) — see [DECISIONS.md](DECISIONS.md)
 
 ## One-line goal
@@ -14,14 +14,14 @@ One durable conversation model for AI and P2P chat: SQLite per thread, `profile.
 
 ## Release scope
 
-Waves 1–7 plus public auto-key and group E2E are in tree. Historical Bucket B ([D092](DECISIONS.md#d092--release-scope-bucket-b)) was chat **v2a–v6** + [e2e c1–c3](../e2e-message-crypto/PHASES.md) + post-v4 / post-v6b/c/d. Peer-direct history (**D060**) is required ([D094](DECISIONS.md#d094--peer-direct-history-required-for-v1-d060)). Still later: PQ (c4), on-chain attestation, private `continue_anyway`. See [PHASES § Agent batch delivery](PHASES.md#agent-batch-delivery-order).
+Waves 1–7 plus public auto-key and group E2E are in tree. Historical Bucket B ([D092](DECISIONS.md#d092--release-scope-bucket-b)) was chat **v2a–v6** + [e2e c1–c3](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/PHASES.md) + post-v4 / post-v6b/c/d. Peer-direct history (**D060**) is required ([D094](DECISIONS.md#d094--peer-direct-history-required-for-v1-d060)). Still later: PQ (c4), on-chain attestation, private `continue_anyway`. See [PHASES § Agent batch delivery](PHASES.md#agent-batch-delivery-order).
 
 ## Documents in this folder
 
 | File | Purpose |
 |------|---------|
 | [DESIGN.md](DESIGN.md) | **Complete system specification** — unmarked vs **`[later]`** / **`[future]`** |
-| [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md) | **Normative wire** (promoted) — envelope JSON, binary ChatPayload (D087), history fetch (D072). Stub left at [WIRE_SCHEMAS.md](WIRE_SCHEMAS.md). |
+| [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md) | **Normative wire** (promoted) — envelope JSON, binary ChatPayload (D087), history fetch (D072). |
 | [PHASES.md](PHASES.md) | **Implementation order** — checklists, exit criteria, traceability; **[agent batch waves](PHASES.md#agent-batch-delivery-order)** for pre-release delivery |
 | [DECISIONS.md](DECISIONS.md) | Recorded decisions (ADR-style rationale) |
 | [CURRENT_STATE.md](CURRENT_STATE.md) | What the codebase does today |
@@ -58,6 +58,6 @@ Rich types, shared `@ai`, scroll backfill, and transport badges (post-v4, post-v
 
 **Release scope:** [D092](DECISIONS.md#d092--release-scope-bucket-b) amended by **[D100](DECISIONS.md#d100--release-scope-b-pq-account-id)** (Bucket B + PQ + Account ID). Identity ADRs: [multi-device-account](../multi-device-account/).
 
-**In this project:** **O008 resolved** → [D095](DECISIONS.md#d095--group-pairwise-wire-shape-o008) (N ciphertexts per message). **O007 resolved** — [e2e E024](../e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007) + [D091](DECISIONS.md#d091--blockchain-contact-id-caip-10-e024).
+**In this project:** **O008 resolved** → [D095](DECISIONS.md#d095--group-pairwise-wire-shape-o008) (N ciphertexts per message). **O007 resolved** — [e2e E024](https://github.com/people-post/pp-cpp-comms/blob/main/projects/e2e-message-crypto/DECISIONS.md#e024--auto-key-trust-anchor-for-e2e_public-o007) + [D091](DECISIONS.md#d091--blockchain-contact-id-caip-10-e024).
 
 **Cross-project (e2e-message-crypto):** three tiers E021/E022; peer signing keys E016/D081; PSK UX and wire-up after chat-storage **v2b + v6** — see [PHASES.md](PHASES.md) § Cross-project.
