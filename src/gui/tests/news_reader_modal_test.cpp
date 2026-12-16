@@ -5,7 +5,7 @@
 // hovers what is behind, the panel is min(720, window - 96) wide and at most window - 96 high with the body scrolling
 // inside and the bottom row pinned, the title keeps to three lines. The phone's sheet is untouched (its own test).
 #include "i18n/LocalizationService.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "ai/MarkdownToRml.h"

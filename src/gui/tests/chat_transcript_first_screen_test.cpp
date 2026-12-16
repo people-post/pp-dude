@@ -7,7 +7,7 @@
 #include "delivery/types/MessagingLimits.h"
 #include "view/UiFrameStats.h"
 #include "gui/chat/ChatController.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "present/chat/ChatOpenMetrics.h"
 #include "view/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"

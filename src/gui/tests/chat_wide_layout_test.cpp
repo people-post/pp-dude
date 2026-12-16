@@ -1,7 +1,7 @@
 // The chat page in the wide layout (design step 2): chat_wide.rml with the real stylesheets, in a conversation column
 // at the widths the window gives it at 768 / 900 / 1280. Header buttons, search in place, the hover bar and the chats
 // list row, measured; plus the hover bar offering exactly what the message menu offers.
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "gui/chat/ChatMenus.h"
 #include "present/chat/MessageMenuSlots.h"
 #include "gui/chat/TranscriptRml.h"

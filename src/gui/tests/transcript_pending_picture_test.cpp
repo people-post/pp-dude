@@ -2,7 +2,7 @@
 // its RML (events, fixed element ids, no send mark), and the real chat.rml on the real stylesheets at 390dp — the
 // bubble the size of the sent picture, the 44dp corner target, and the progress written into the mounted bubble
 // without drawing the row again.
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "gui/chat/PendingUploadRows.h"
 #include "gui/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"

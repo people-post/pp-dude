@@ -16,7 +16,6 @@ pp_browser_add_feature_library(pp_gui
     chat/ChatController.cpp
     chat/PictureSendController.cpp
     chat/ChatPictureTextures.cpp
-    chat/ChatDataModel.cpp
     chat/ChatThreadChrome.cpp
     chat/ChatTranscriptScroller.cpp
     chat/DownloadRings.cpp

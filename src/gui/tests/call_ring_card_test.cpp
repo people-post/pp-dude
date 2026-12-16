@@ -6,7 +6,7 @@
 #include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
 #include "present/CallActionsPorts.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "view/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "present/chat/PhotoPreview.h"

@@ -1,11 +1,12 @@
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 
 #include "view/shell/DataModelHost.h"
 #include "view/chat/ChatWidgetDataTypes.h"
 
 #include <string>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 void BindChatScreenState(ui::DataModelConstructor& ctor, ChatScreenState& state) {
   RegisterChatWidgetDataTypes(ctor);
@@ -411,4 +412,4 @@ void DirtyShell() {
   DataModelHost::Instance().Dirty("shell", "working_set");
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

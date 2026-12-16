@@ -76,7 +76,7 @@ TEST(AccountSyncPageTest, TheSpinnerIsAnimatedAndColouredInBothThemes) {
 }
 
 TEST(AccountSyncPageTest, TheBothModelsBindTheTwoFlags) {
-  for (const char* source : {"src/view/contacts/ContactsModel.cpp", "src/gui/chat/ChatDataModel.cpp"}) {
+  for (const char* source : {"src/view/contacts/ContactsModel.cpp", "src/view/chat/ChatDataModel.cpp"}) {
     std::ifstream in(
         std::filesystem::path(std::string(source).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) /
         source);

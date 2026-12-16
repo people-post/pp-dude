@@ -6,7 +6,7 @@
 #include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
 #include "present/PinGateController.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "view/chat/ChatScreenState.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/DocumentLoader.h"

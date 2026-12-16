@@ -2,7 +2,7 @@
 // until the preview is made; a picture whose preview cannot be made is a file card. A preview made later replaces
 // only that picture's clip in its row, at most every 250 ms: on the real chat.rml, the row elements are the same ones
 // after the redraw and the other rows' contents are untouched.
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "view/chat/PreviewRedrawBatcher.h"
 #include "gui/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"

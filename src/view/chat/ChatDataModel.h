@@ -4,8 +4,9 @@
 
 #include <ui/base/Types.h>
 #include <ui/data/DataModelHandle.h>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /** Registers the chat screen's types and binds every field of the "chat" model to `state`. */
 void BindChatScreenState(ui::DataModelConstructor& ctor, ChatScreenState& state);
@@ -18,4 +19,4 @@ void DirtyChatHeader();
 void DirtyChat();
 void DirtyShell();
 
-} // namespace pbr
+} // namespace pp::dude::view

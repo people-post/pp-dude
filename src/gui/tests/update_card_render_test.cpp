@@ -4,7 +4,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "view/chat/ChatScreenState.h"
 #include "view/shell/DataModelHost.h"
 #include "gui/shell/ShellHost.h"

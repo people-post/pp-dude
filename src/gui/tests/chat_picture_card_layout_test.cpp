@@ -1,7 +1,7 @@
 // A picture card in the phone chat (Kenneth 2026-11-09: the photo sat narrower than its white card): the real chat.rml
 // on the real stylesheets at 390dp, rows carrying the card as TranscriptRml draws it; the picture's texture has the
 // file's own pixel size, as the engine reads it.
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "gui/chat/TranscriptRml.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/TranscriptAssembly.h"

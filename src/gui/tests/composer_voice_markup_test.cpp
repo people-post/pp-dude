@@ -1,6 +1,6 @@
 #include "view/chat/AttachMenuRules.h"
 #include "view/chat/AttachmentPreparing.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "gui/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellLayoutRml.h"

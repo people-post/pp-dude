@@ -1,7 +1,7 @@
 // The send time of attachment bubbles (2026-11-20): a picture, a video, a file, a sound file and a voice message show
 // their time exactly when a text bubble in the same position shows its own (the clock time when it is known), with the
 // same route icon rule (none while queued), on a phone, in both themes. The real chat.rml on the real stylesheets.
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "gui/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"

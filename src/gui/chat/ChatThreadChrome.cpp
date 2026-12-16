@@ -3,7 +3,7 @@
 #include "view/ViewSystem.h"
 
 #include "gui/chat/AiImageAttach.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "present/chat/PeerLinkText.h"
 #include "core/crypto/CryptoTypes.h"
 #include "core/product/DeploymentProfile.h"

@@ -10,7 +10,7 @@
 #include "present/CallActionsPorts.h"
 #include "view/CallChromeSync.h"
 #include "view/UiFrameStats.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "view/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "view/shell/DataModelHost.h"

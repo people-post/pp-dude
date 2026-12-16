@@ -1,6 +1,6 @@
 // A voice message being sent, drawn as the finished voice bubble with the upload disc over its play button
 // (DEV/PLAN-voice-hold-to-record.md follow-up): the same bubble size in every state, the picture's disc events by row id.
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "gui/chat/PendingUploadRows.h"
 #include "gui/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"

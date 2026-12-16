@@ -60,7 +60,7 @@
 #include "view/shell/NotificationTapCover.h"
 #include "view/ShellLayout.h"
 #include "view/EmojiCatalog.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "view/chat/SessionCallRows.h"
 #include "gui/chat/AiImageAttach.h"
 #include "present/chat/ChatAnswer.h"

@@ -7,7 +7,7 @@
 #include "i18n/LocalizationService.h"
 #include "view/FlowCoordinator.h"
 #include "gui/chat/ChatController.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "gui/chat/ForwardProgressController.h"
 #include "gui/chat/TranscriptRml.h"
 #include "present/contacts/PeoplePickerController.h"

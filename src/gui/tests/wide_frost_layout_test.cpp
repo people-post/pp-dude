@@ -4,7 +4,7 @@
 // is ShellLayoutRml's, the pages the real views, the stylesheets the real ones. The cost limit: at most two blurred
 // regions on a wide page (never more than three), never a whole column.
 #include "gui/chat/ChatController.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "i18n/LocalizationService.h"

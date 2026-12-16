@@ -2,7 +2,7 @@
 // composer.rml on the real stylesheets, mounted the way the compact chat overlay lays them out, with rows in the mode.
 // The menu's entry is read from ChatMenus.cpp (ForRequest needs a live messaging facade, as in the other menu tests).
 #include "gui/chat/ChatController.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "gui/chat/TranscriptRml.h"
 #include "ai/MarkdownToRml.h"
 #include "view/shell/DataModelHost.h"

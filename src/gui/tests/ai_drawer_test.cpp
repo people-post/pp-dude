@@ -5,7 +5,7 @@
 #include "platform/IAssetLocator.h"
 #include "view/CallChromeSync.h"
 #include "view/chat/AiDrawerCount.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "view/chat/ChatScreenState.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellCallChromePorts.h"

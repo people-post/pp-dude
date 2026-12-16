@@ -35,7 +35,7 @@ struct DeviceRemovedNoticePorts {
  * "OK" hides it until the next launch (in memory); "Link again" hands over to the reset flow. It goes when the device
  * is listed again (or after the reset).
  *
- * Shell bindings (gui/chat/ChatDataModel; the phone's sidebar.rml, and the desktop's view): `device_removed_notice`
+ * Shell bindings (view/chat/ChatDataModel; the phone's sidebar.rml, and the desktop's view): `device_removed_notice`
  * (bool), events `device_removed_relink()` and `device_removed_ok()`; words `device_removed.body`,
  * `device_removed.relink`, `device_removed.ok`.
  */
