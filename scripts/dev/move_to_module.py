@@ -17,6 +17,11 @@ What it does, mechanically (no hand edits mixed in; run it again on a branch tha
 - Renames the module's CMake targets everywhere (CS rule 8: a module with its own prefix is its own `<ns>`).
 
 Usage: scripts/dev/move_to_module.py <name>   (from the repo root, on a clean tree)
+       scripts/dev/move_to_module.py <name> <old>=<new> ...
+The second form moves single files into an app module that exists already (the GUI split, SRC_LAYOUT step 6): <old>
+is under src/, <new> under src/<name>/ (`gui/shell/WindowTitle.h=shell/WindowTitle.h`). Their includes, their
+`namespace pbr` and the forward declarations follow as above; a file from another app module (`present/…`) takes this
+module's namespace and Names.h instead of that one's. The module's tables and targets stay as they are.
 """
 
 from __future__ import annotations
@@ -257,8 +262,8 @@ APP_MODULES: dict[str, dict] = {
         # present/settings/. The view's app adapter (ViewSystemFromApp.cpp) moves with them.
         "dirs": [("feature/presenters", ""), ("feature/settings", "settings")],
         "targets": {"pp_feature_presenters": "pp_dude_present", "pp_feature_settings": "pp_dude_present_settings"},
-        "below": ["platform", "i18n", "config", "storage", "ai", "product", "view", "content", "delivery", "pricing",
-                  "conversation", "account", "messaging", "media", "live", "calls", "broadcast", "social"],
+        "below": ["platform", "i18n", "config", "storage", "scan", "ai", "product", "view", "content", "delivery",
+                  "pricing", "conversation", "account", "messaging", "media", "live", "calls", "broadcast", "social"],
         "keep_cmake": True,
         "reads_shared": ["os"],
     },
@@ -375,6 +380,23 @@ def rewrite_namespace(moved: list[Path], name: str, ns: str) -> None:
             path.write_text(new, encoding="utf-8", errors="surrogateescape")
 
 
+def rewrite_from_module(name: str, spec: dict) -> None:
+    """Single files leaving another app module (present → view): its namespace and its Names.h become this one's."""
+    for old, new in spec.get("files", []):
+        source = old.split("/", 1)[0]
+        if source == name or source not in APP_MODULES:
+            continue
+        path = ROOT / spec["dest"] / new
+        if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm"}:
+            continue
+        text = path.read_text(encoding="utf-8", errors="surrogateescape")
+        other = resolved(source)["ns"]
+        updated = re.sub(rf"(?<![\w:]){re.escape(other)}\b", spec["ns"], text)
+        updated = updated.replace(f'#include "{source}/types/Names.h"', f'#include "{name}/types/Names.h"')
+        if updated != text:
+            path.write_text(updated, encoding="utf-8", errors="surrogateescape")
+
+
 def write_names_header(name: str, spec: dict) -> Path:
     path = ROOT / spec["dest"] / "types" / "Names.h"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -418,6 +440,8 @@ def write_names_header(name: str, spec: dict) -> Path:
 
 
 def rename_targets(files: list[Path], targets: dict[str, str]) -> None:
+    if not targets:
+        return
     pattern = re.compile(r"\b(" + "|".join(re.escape(t) for t in sorted(targets, key=len, reverse=True)) + r")\b")
     for path in files:
         if not path.exists() or not (path.name == "CMakeLists.txt" or path.suffix in {".cmake", ".py", ".sh", ".yml"}):
@@ -458,6 +482,18 @@ def module_types(dest: str) -> dict[str, str]:
     return kinds
 
 
+def enclosing(text: str, at: int) -> str | None:
+    """The namespace open at `at` (this tree writes `namespace a::b {` and closes with `} // namespace a::b`)."""
+    open_ns: list[str] = []
+    for m in re.finditer(r"^namespace ([\w:]+) \{(.*\}\s*// namespace [\w:]+)?$|^\} // namespace ([\w:]+)$",
+                         text[:at], re.M):
+        if m.group(1) and not m.group(2):
+            open_ns.append(m.group(1))
+        elif m.group(3) and open_ns:
+            open_ns.pop()
+    return open_ns[-1] if open_ns else None
+
+
 def fix_forward_declarations(files: list[Path], name: str, spec: dict) -> None:
     """A forward declaration of a moved type in another namespace (`struct ThreadMessage;` in pbr) would declare a
     second type: it becomes one in the module's namespace, before the file's first namespace."""
@@ -468,7 +504,7 @@ def fix_forward_declarations(files: list[Path], name: str, spec: dict) -> None:
         if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm"} or not path.exists() or str(path).startswith(own):
             continue
         text = path.read_text(encoding="utf-8", errors="surrogateescape")
-        found = [m for m in FORWARD.finditer(text) if m.group(3) in kinds]
+        found = [m for m in FORWARD.finditer(text) if m.group(3) in kinds and enclosing(text, m.start()) != ns]
         if not found:
             continue
         names = sorted({m.group(3) for m in found})
@@ -512,8 +548,8 @@ def bridge_for_app(name: str, spec: dict) -> None:
     text = path.read_text(encoding="utf-8")
     ns = spec["ns"]
     line = f"using namespace ::{ns}; // {spec['dest']}\n"
-    if line in text:
-        return
+    if re.search(r"^using namespace ::" + re.escape(ns) + r";\s*//", text, re.M):
+        return  # bridged already (clang-format may have aligned its comment)
     anchor = "namespace pbr {\nusing namespace ::pp::core;\n"
     if anchor not in text:
         raise SystemExit("compat/common/PbrCompat.h: its `namespace pbr { using namespace ::pp::core;` is not found")
@@ -529,17 +565,21 @@ def bridge_for_app(name: str, spec: dict) -> None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2 or (argv[1] not in MODULES and argv[1] not in APP_MODULES):
+    if len(argv) < 2 or (argv[1] not in MODULES and argv[1] not in APP_MODULES) or \
+            (len(argv) > 2 and (argv[1] not in APP_MODULES or not all("=" in a for a in argv[2:]))):
         print(__doc__)
         return 2
     name = argv[1]
     spec = resolved(name)
+    if len(argv) > 2:
+        spec.update(dirs=[], files=[tuple(a.split("=", 1)) for a in argv[2:]], targets={})
     if git("status", "--porcelain", "--untracked-files=no").strip():
         raise SystemExit("the tree has changes: commit or set them aside first")
     moved = move(name, spec)
     files = tracked_files()
     rewrite_includes(files + moved, include_map(name, spec))
     rewrite_namespace(moved, name, spec["ns"])
+    rewrite_from_module(name, spec)
     write_names_header(name, spec)
     rename_targets(files, spec["targets"])
     # Full source paths before the folder, or `capabilities/<name>/src/…` would become `modules/<name>/src/…`.
