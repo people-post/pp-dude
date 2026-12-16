@@ -2,7 +2,6 @@
 #include "view/ViewSystem.h"
 
 #include "platform/Haptics.h"
-#include "core/product/Platform.h"
 #include "common/runtime/AppRuntime.h"
 #include "messaging/voice/VoiceSupport.h"
 
@@ -115,7 +114,7 @@ void VoiceComposer::Refresh() {
   const bool call = show && ports_.call_live && ports_.call_live();
   queue_full_ = show && !call && ports_.queue_full && ports_.thread_id && ports_.queue_full(ports_.thread_id());
   const bool blocked = call || queue_full_;
-  const bool click_mode = !Platform::IsMobile();
+  const bool click_mode = !ViewOnMobile();
   const std::string title = ViewText(call          ? "chat.voice.title_call"
                                      : queue_full_ ? "chat.voice.queue_full"
                                                    : "chat.voice.title");
@@ -138,7 +137,7 @@ void VoiceComposer::Refresh() {
 }
 
 void VoiceComposer::OnPress(ui::Event& ev) {
-  if (!Platform::IsMobile()) {
+  if (!ViewOnMobile()) {
     return; // desktop starts on click
   }
   ui::Element* target = ev.GetTargetElement();
@@ -148,7 +147,7 @@ void VoiceComposer::OnPress(ui::Event& ev) {
 }
 
 void VoiceComposer::OnClick(ui::Event& ev) {
-  if (Platform::IsMobile()) {
+  if (ViewOnMobile()) {
     return; // a phone started on the press
   }
   BeginAt(static_cast<float>(ev.GetParameter<int>("mouse_x", 0)),

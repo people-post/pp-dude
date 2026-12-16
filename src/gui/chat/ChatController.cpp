@@ -84,7 +84,6 @@
 #include "platform/ui/DesktopWindowChrome.h"
 #include "platform/ILocalNotifier.h"
 #include "platform/PendingNotificationTap.h"
-#include "core/product/Platform.h"
 #include "core/types/IPushDeviceRegistrar.h"
 #include "platform/NativeFileDialog.h"
 #include "platform/ClipboardAttachments.h"
@@ -3043,8 +3042,8 @@ void ChatController::UpdateThreadChrome() {
   if (restore_voice_mode_pending_ && chat_.show_voice) {
     restore_voice_mode_pending_ = false; // decided once per opened chat, as soon as it can take a voice message
     if (session_store_ &&
-        RestoreVoiceMode(Store().Snapshot().profile_prefs.composer_voice_mode_last, Platform::IsMobile(),
-                         chat_.show_voice, std::string(chat_.draft) != "", chat_.editing_message, chat_.voice_mode)) {
+        RestoreVoiceMode(Store().Snapshot().profile_prefs.composer_voice_mode_last, ViewOnMobile(), chat_.show_voice,
+                         std::string(chat_.draft) != "", chat_.editing_message, chat_.voice_mode)) {
       chat_.voice_mode = true;
       DataModelHost::Instance().Dirty("chat", "voice_mode");
     }
@@ -3054,7 +3053,7 @@ void ChatController::UpdateThreadChrome() {
 
 void ChatController::RefreshShowCapture() {
   const bool show = chat_.show_attach_button &&
-                    ShowCaptureEntry(Platform::IsMobile(), facade_ && facade_->AnySessionLive(), InAiComposerContext(),
+                    ShowCaptureEntry(ViewOnMobile(), facade_ && facade_->AnySessionLive(), InAiComposerContext(),
                                      AttachmentBusy() || (chat_.attachment_failed && !chat_.attachment_in_transcript));
   if (chat_.show_capture != show) {
     chat_.show_capture = show;
@@ -3068,7 +3067,7 @@ void ChatController::ToggleVoiceMode() {
   }
   chat_.voice_mode = !chat_.voice_mode;
   restore_voice_mode_pending_ = false; // the person chose
-  if (Platform::IsMobile() && session_store_) {
+  if (ViewOnMobile() && session_store_) {
     ProfilePreferences prefs = Store().Snapshot().profile_prefs;
     if (prefs.composer_voice_mode_last != chat_.voice_mode) {
       prefs.composer_voice_mode_last = chat_.voice_mode; // phones remember the last choice, per device
@@ -3310,7 +3309,7 @@ void ChatController::OnAttachFile(ui::Event* ev) {
   }
   if (InAiComposerContext()) {
     // A phone's AI conversation (Kenneth 2026-11-07): the bold plus opens the Home composer's floating card above it.
-    if (ev && Platform::IsMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
+    if (ev && ViewOnMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
       agent_.ShowHomeAttachMenu(ev->GetCurrentElement(), /*above=*/true);
       return;
     }
@@ -3392,7 +3391,7 @@ void ChatController::OnAttachFile(ui::Event* ev) {
   const auto pick_photo_or_video = [this, picked_picture, thread_id]() {
     return [this, picked_picture, thread_id]() {
       const uint64_t serial = ArmPick();
-      if (Platform::Detect() == PlatformKind::IOS) {
+      if (CurrentViewPlatform() == ViewPlatform::IOS) {
         // iPhone / iPad: up to nine, in the order tapped, one at a time into the preview page (the picture and the
         // text go out as separate messages). The pictures arrive through on_item; the plain callback only says "done".
         photo_batch_ = PhotoBatch{.pick_serial = serial, .thread_id = thread_id, .session = messaging_session_};
@@ -3433,7 +3432,7 @@ void ChatController::OnAttachFile(ui::Event* ev) {
   // "File": a computer picks up to nine at once into the send-preview page; a phone sends the one it picks.
   const auto pick_file = [this, picked, picked_for_preview]() {
     return [this, picked, picked_for_preview]() {
-      if (!Platform::IsMobile()) {
+      if (!ViewOnMobile()) {
         ShowOpenFileDialog(Backend::GetWindow(), picked_for_preview(ArmPick()),
                            static_cast<int>(PictureSendQueue::kMaxItems));
         return;
@@ -3447,7 +3446,7 @@ void ChatController::OnAttachFile(ui::Event* ev) {
 
   // A phone's chat (Kenneth 2026-11-07): the bold plus opens the Home composer's floating card over it, Camera / Photos /
   // File, each the chat's own path (the camera capture, the library with the send-smaller choice, the file picker).
-  if (ev && Platform::IsMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
+  if (ev && ViewOnMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
     std::vector<ContextMenuAction> phone_actions = AgentTurnController::HomeAttachActions(
         [this]() { OnAttachCapture(nullptr); }, pick_photo_or_video(), pick_file());
     phone_actions.push_back(ContactCardAttachAction(open_card));
@@ -3458,7 +3457,7 @@ void ChatController::OnAttachFile(ui::Event* ev) {
   // A computer (Kenneth 2026-11-27 / 2026-11-29): the system dialog already picks pictures and files together, so
   // "File" opens it: several files, up to nine, into the send-preview page. No menu asking "picture or file"; "+" is
   // a small menu of File and Contact card.
-  if (!Platform::IsMobile()) {
+  if (!ViewOnMobile()) {
     if (!ev) {
       pick_file()();
       return;
@@ -3531,7 +3530,7 @@ void ChatController::OnAttachCapture(ui::Event* ev) {
     attach_menu_x_ = anchor.x;
     attach_menu_y_ = anchor.y;
   }
-  if (Platform::Detect() != PlatformKind::Android) {
+  if (CurrentViewPlatform() != ViewPlatform::Android) {
     OpenCameraCapture(CameraCaptureKind::PhotoOrVideo); // the iPhone camera switches photo / video itself
     return;
   }
@@ -4298,7 +4297,7 @@ PictureSendHost ChatController::MakePictureSendHost() {
   };
   host.make_preview = &MakePicturePreviewFiles;
   // The computer page names who it goes to (the chat header's own title) and says how many items a batch with a file has.
-  host.is_desktop = []() { return !Platform::IsMobile(); };
+  host.is_desktop = []() { return !ViewOnMobile(); };
   host.recipient = [this]() {
     // The queue's own chat, not whichever chat is open now (the title there can have changed or the chat can be another).
     return ViewText("picture_send.recipient",
@@ -4560,7 +4559,7 @@ void ChatController::SweepPastedFilesOnce() {
 }
 
 bool ChatController::TryPasteAttachment() {
-  if (Platform::IsMobile() || !facade_) {
+  if (ViewOnMobile() || !facade_) {
     return false;
   }
   if (!paste_attach_) {
@@ -4590,7 +4589,7 @@ bool ChatController::TryPasteAttachment() {
 }
 
 void ChatController::InstallPasteTriggers() {
-  if (Platform::IsMobile()) {
+  if (ViewOnMobile()) {
     return; // no keyboard paste, no desktop menu
   }
   PasteTriggerPorts ports;
@@ -7812,7 +7811,7 @@ bool ChatController::Setup(ui::Context* context) {
   // A forward with uploads stops when the phone really goes to the background (not for Control Center or a banner:
   // those only resign the app active, which AppLifecycle's listener above also hears). Desktop windows losing focus
   // or being minimised never stop it.
-  if (Platform::IsMobile()) {
+  if (ViewOnMobile()) {
     forward_background_id_ =
         PlatformLifecycleEvents::AddEnteredBackgroundListener([this]() { forward_flow_->OnAppEnteredBackground(); });
   }

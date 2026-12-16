@@ -30,7 +30,6 @@
 #include "platform/DeviceScreenState.h"
 #include "platform/IAssetLocator.h"
 #include "platform/OngoingCallService.h"
-#include "core/product/Platform.h"
 #include "platform/PlatformLifecycleEvents.h"
 #include "platform/os/OsAppState.h"
 #include "platform/ILocalNotifier.h"
@@ -332,14 +331,14 @@ void CallController::SyncLocalHold() {
   const bool in_call = backend && backend->Available() && !presenter_.ActiveCallId().empty();
   // Only phones have an inactive / background app that moves the camera; a desktop is always settled (its restore and
   // focus events are not lifecycle edges).
-  const bool mobile = Platform::IsMobile();
+  const bool mobile = ViewOnMobile();
   local_hold_.Sync({.call_id = in_call ? presenter_.ActiveCallId() : std::string(),
                     .audio_taken = in_call && AudioSession::IsInterrupted(),
                     .foreground = !mobile || AppLifecycle::IsForeground(),
                     // AppLifecycle starts visible and iOS sends no did-enter-background to a app launched in the
                     // background (a VoIP push while locked): the OS's own answer is the other half.
                     .visible = !mobile || (AppLifecycle::IsVisible() && os::AppShownNow()),
-                    .open_needs_active = Platform::Detect() == PlatformKind::IOS,
+                    .open_needs_active = CurrentViewPlatform() == ViewPlatform::IOS,
                     .now_ms = util::MonotonicNowMs(),
                     .mono_ms = PlatformLifecycleEvents::MonoMs()});
 }
@@ -349,7 +348,7 @@ void CallController::OnAppBackground() {
   // UI thread paused in the background never runs it). Not IsVisible(): it clears only after this listener (Android
   // sends both at onPause, and only Android has the phone's call screen).
   system_call_screen_.Reevaluate(false);
-  if (Platform::IsMobile()) {
+  if (ViewOnMobile()) {
     local_hold_.OnInactive(); // lock-screen flicker, Control Center, a banner, Face ID: the camera stays as it is
   }
 }
@@ -362,7 +361,7 @@ void CallController::OnAppForeground() {
 }
 
 void CallController::OnDidEnterBackground() {
-  if (!Platform::IsMobile()) {
+  if (!ViewOnMobile()) {
     return;
   }
   // The callback is the one place that runs in the background: the camera rests here, not at a later tick.
@@ -372,13 +371,13 @@ void CallController::OnDidEnterBackground() {
 }
 
 void CallController::OnWillEnterForeground() {
-  if (Platform::IsMobile()) {
+  if (ViewOnMobile()) {
     local_hold_.OnWillEnterForeground();
   }
 }
 
 void CallController::OnDidEnterForeground() {
-  if (Platform::IsMobile()) {
+  if (ViewOnMobile()) {
     local_hold_.OnActive(PlatformLifecycleEvents::MonoMs());
   }
 }
@@ -2073,7 +2072,7 @@ void CallController::ApplyLocalMedia(IMediaView& media, const CallMediaScreen& f
   in_call.show_speaker = AudioSession::SupportsSpeakerToggle();
   ApplySpeakerView(presenter_.SpeakerView()); // each refresh: the OS may move the sound without a tap
   in_call.show_camera = frame.media.show_camera;
-  in_call.show_flip = ShowsCameraFlip(Platform::IsMobile(), in_call.show_camera, camera_engine_on_);
+  in_call.show_flip = ShowsCameraFlip(ViewOnMobile(), in_call.show_camera, camera_engine_on_);
   in_call.on_hold = frame.media.on_hold;
   in_call.peer_reconnecting = frame.media.peer_reconnecting;
   in_call.video_paused = frame.media.video_send_paused;

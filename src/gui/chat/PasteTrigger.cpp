@@ -1,6 +1,5 @@
 #include "gui/chat/PasteTrigger.h"
-
-#include "core/product/Platform.h"
+#include "view/ViewSystem.h"
 
 #include <ui/base/Input.h>
 #include <ui/dom/Context.h>
@@ -18,7 +17,7 @@ bool IsChatComposerField(ui::Element* element, const PasteTriggerPorts& ports) {
 }
 
 int PasteKeyModifier() {
-  return std::strcmp(Platform::OsName(), "macos") == 0 ? ui::Input::KM_META : ui::Input::KM_CTRL;
+  return ViewOnMac() ? ui::Input::KM_META : ui::Input::KM_CTRL;
 }
 
 KeyBinding PasteKeyBinding(PasteTriggerPorts ports, const int modifier) {

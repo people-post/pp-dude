@@ -6,7 +6,6 @@
 #include "present/PendingUpload.h"
 #include "present/QuickReactions.h"
 #include "present/SessionMenu.h"
-#include "core/product/Platform.h"
 #include "platform/PlatformShareFile.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
@@ -119,7 +118,7 @@ void InsertEditAction(std::vector<ContextMenuAction>& actions, std::function<voi
 }
 
 AttachmentLayout CurrentAttachmentLayout() {
-  return Platform::IsDesktop() ? AttachmentLayout::Desktop : AttachmentLayout::Phone;
+  return ViewOnDesktop() ? AttachmentLayout::Desktop : AttachmentLayout::Phone;
 }
 
 void AppendAttachmentExitActions(std::vector<ContextMenuAction>& actions, const AttachmentMenuEntries& entries,

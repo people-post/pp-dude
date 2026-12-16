@@ -4,7 +4,6 @@
 #include "core/error/AppError.h"
 #include "platform/CameraCapture.h"
 #include "platform/NativeFileDialog.h"
-#include "core/product/Platform.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/Logger.h"
@@ -329,7 +328,7 @@ void SettingsProfileActions::TapAvatar(ui::Event& ev) {
     return;
   }
   const std::string& icon = host_.UiState().profile_icon_src;
-  if (PlanProfileAvatarTap(host_.UiState().profile_has_icon && !icon.empty(), Platform::IsMobile()) ==
+  if (PlanProfileAvatarTap(host_.UiState().profile_has_icon && !icon.empty(), ViewOnMobile()) ==
           ProfileAvatarTapAction::ViewPhoto &&
       commands_.open_avatar_viewer) {
     commands_.open_avatar_viewer(icon);
@@ -350,8 +349,7 @@ void SettingsProfileActions::PickIcon(ui::Event& ev) {
     host_.ReportFailure(AppError::Storage(Err::Storage::Unavailable, "Profile icon upload is not available"));
     return;
   }
-  const ProfileIconSourcePlan plan =
-      PlanProfileIconSources(Platform::IsMobile(), host_.UiState().profile_show_clear_icon);
+  const ProfileIconSourcePlan plan = PlanProfileIconSources(ViewOnMobile(), host_.UiState().profile_show_clear_icon);
   if (plan.run_directly) {
     RunIconSource(plan.actions.front());
     return;

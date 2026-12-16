@@ -725,7 +725,7 @@ TEST(AttachIntakeSourcePinTest, TheComputersPickersGoOnlyThroughOpenAttachPrevie
 
   const std::string file = Between(attach, "const auto pick_file", "// A phone's chat");
   ASSERT_FALSE(file.empty());
-  EXPECT_NE(file.find("Platform::IsMobile()"), std::string::npos) << "a phone keeps its own file path";
+  EXPECT_NE(file.find("ViewOnMobile()"), std::string::npos) << "a phone keeps its own file path";
   EXPECT_NE(file.find("ShowOpenFileDialog(Backend::GetWindow(), picked_for_preview(ArmPick()),"), std::string::npos);
   EXPECT_NE(file.find("PictureSendQueue::kMaxItems"), std::string::npos) << "up to nine files at once";
   EXPECT_NE(file.find("picked(OutgoingPickSource::File, ArmPick())"), std::string::npos) << "the phone's file pick";
@@ -738,7 +738,7 @@ TEST(AttachIntakeSourcePinTest, OnAComputerPlusOpensTheFileAndCardMenuAndNeverBu
   const std::string attach = Body(Controller(), "void ChatController::OnAttachFile(");
   ASSERT_FALSE(attach.empty());
   const size_t computer = attach.find(
-      "if (!Platform::IsMobile()) {\n    if (!ev) {\n      pick_file()();\n      return;\n    }\n"
+      "if (!ViewOnMobile()) {\n    if (!ev) {\n      pick_file()();\n      return;\n    }\n"
       "    ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(\n"
       "        ev->GetCurrentElement(), ComputerAttachActions(pick_file(), open_card), {}, /*above=*/true);");
   ASSERT_NE(computer, std::string::npos) << "a computer gets the File / Contact card menu, its File being pick_file";

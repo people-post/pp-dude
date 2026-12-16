@@ -9,7 +9,6 @@
 #include "conversation/types/ThreadRecordTypes.h"
 
 #include "core/error/AppError.h"
-#include "core/product/Platform.h"
 #include "calls/CallSessionLogic.h"
 #include "calls/CallTypes.h"
 #include "delivery/DirectChatTargetFromContact.h"
@@ -525,7 +524,7 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
   spec.key = "people_picker";
   // On the phone every picker is an iOS page sheet (Kenneth 2026-11-04); desktop keeps the centred panel.
   spec.page_sheet = true;
-  if (mode_ == PeoplePickerMode::ChooseTargets && Platform::IsDesktop()) {
+  if (mode_ == PeoplePickerMode::ChooseTargets && ViewOnDesktop()) {
     // Forward to, on a computer: a centred card (people_picker_wide) in the modal frame. The other pickers keep the
     // phone's page, which a file path in rml_path keeps from being swapped for a `_wide` view.
     spec.rml_path = "people_picker_wide";

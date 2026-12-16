@@ -1082,7 +1082,7 @@ TEST_F(ForwardWideTest, OnDesktopLosingFocusOrMinimisingDoesNotStopTheForward) {
   EXPECT_EQ(controller.find("forward_flow_->OnAppEnteredBackground()", listener + 1), std::string::npos)
       << "the only caller";
   const size_t guard = controller.rfind("if (", listener);
-  EXPECT_EQ(controller.substr(guard, controller.find('{', guard) - guard), "if (Platform::IsMobile()) ")
+  EXPECT_EQ(controller.substr(guard, controller.find('{', guard) - guard), "if (ViewOnMobile()) ")
       << "registered on a phone only";
   // The app-wide background listener (what a desktop's focus loss / minimise reaches) never touches the forward.
   const size_t pause = controller.find("void ChatController::OnApplicationPause()");

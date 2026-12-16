@@ -70,7 +70,7 @@ pp_browser_add_feature_library(pp_dude_present
 add_library(pp_dude_view_system_app STATIC ViewSystemFromApp.cpp)
 pp_browser_own_include_root(_pp_own_root)
 target_include_directories(pp_dude_view_system_app PUBLIC ${_pp_own_root})
-target_link_libraries(pp_dude_view_system_app PRIVATE pp_dude_i18n pp_dude_platform)
+target_link_libraries(pp_dude_view_system_app PRIVATE pp_dude_i18n pp_dude_platform pp_core_product)
 pp_browser_apply_warnings(pp_dude_view_system_app)
 
 pp_add_test_subdirectory(tests)

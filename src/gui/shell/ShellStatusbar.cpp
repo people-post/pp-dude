@@ -1,7 +1,6 @@
 #include "gui/shell/ShellStatusbar.h"
 #include "view/ViewSystem.h"
 
-#include "core/product/Platform.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "view/shell/DataModelHost.h"
 #include "view/ContextMenuHost.h"
@@ -145,7 +144,7 @@ void ShellStatusbar::DirtyPopover() {
 }
 
 void ShellStatusbar::RefreshVisibility() {
-  const bool visible = Platform::IsDesktop() && state_.layout_mode == LayoutMode::Expanded;
+  const bool visible = ViewOnDesktop() && state_.layout_mode == LayoutMode::Expanded;
   if (visible == state_.statusbar_visible) {
     return;
   }

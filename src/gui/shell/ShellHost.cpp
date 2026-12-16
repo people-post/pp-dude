@@ -15,7 +15,6 @@
 #include "common/PbrCompat.h"
 #include "platform/ui/DesktopWindowChrome.h"
 #include "core/crypto/LinkHandshake.h"
-#include "core/product/Platform.h"
 #include "platform/PlatformShare.h"
 #include "platform/ScreenKeyboard.h"
 #include "platform/ScreenKeyboardGeometry.h"
@@ -113,7 +112,7 @@ constexpr bool kSystemBackLeavesSettingsHome = true;
 
 ShellHost::ShellHost() {
   redirectLogger("ShellHost");
-  state_.desktop_computer = Platform::IsDesktop();
+  state_.desktop_computer = ViewOnDesktop();
 }
 
 void ShellHost::BindShellMessaging(MessagingShellPorts ports) {
@@ -2972,7 +2971,7 @@ void ShellHost::RefreshSafeAreaInsets(ui::Context* context) {
 }
 
 bool ShellHost::UsesBottomChromePresentation() const {
-  return Platform::IsMobile() || state_.layout_mode == LayoutMode::Compact;
+  return ViewOnMobile() || state_.layout_mode == LayoutMode::Compact;
 }
 
 void ShellHost::SetOnBottomChromeDismissed(std::function<void()> callback) {

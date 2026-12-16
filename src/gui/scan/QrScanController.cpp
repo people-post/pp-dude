@@ -1,8 +1,6 @@
 #include "gui/scan/QrScanController.h"
 #include "view/ViewSystem.h"
 
-#include "core/product/Platform.h"
-
 #include "view/scan/ElementScanPreview.h"
 #include "gui/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
@@ -19,7 +17,7 @@
 
 namespace pbr {
 bool QrScanController::CanScan() const {
-  return ScanOffered(Platform::IsDesktop(), scanner_.CameraAvailable());
+  return ScanOffered(ViewOnDesktop(), scanner_.CameraAvailable());
 }
 
 namespace {
@@ -219,7 +217,7 @@ void QrScanController::BeginCapture() {
   // iOS preview is portrait-locked; scanning need not start the call's gravity sensor.
   const int rotation = context_ && !CameraRotationFollowsDevice() ? CameraDisplayRotationDegrees() : 0;
   // A computer shows the whole frame in a window-sized layer (ElementScanPreview); the decoder is not told.
-  scanner_.Start(rotation, Platform::IsDesktop());
+  scanner_.Start(rotation, ViewOnDesktop());
   Dirty();
 }
 

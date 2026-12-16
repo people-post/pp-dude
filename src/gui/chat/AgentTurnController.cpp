@@ -38,7 +38,6 @@
 #include "common/PbrCompat.h"
 #include "platform/ui/DesktopWindowChrome.h"
 #include "platform/ILocalNotifier.h"
-#include "core/product/Platform.h"
 #include "core/types/IPushDeviceRegistrar.h"
 #include "view/ContextMenuHost.h"
 #include "platform/CameraCapture.h"
@@ -547,7 +546,7 @@ void AgentTurnController::PickAiImage(std::function<void(std::string path)> pick
       picked(std::move(paths.front()));
     });
   };
-  if (!Platform::IsMobile()) {
+  if (!ViewOnMobile()) {
     ShowOpenImageFileDialog(Backend::GetWindow(), std::move(on_picked), /*include_heic=*/true);
     return;
   }

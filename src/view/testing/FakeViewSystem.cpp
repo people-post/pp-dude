@@ -1,6 +1,6 @@
 // The view's system ports (view/ViewSystem.h) for the view's own tests: text reads as its key, a document as it is,
-// assets come from the source tree's assets folder (PP_BROWSER_ASSETS_DIR, or the path as given), the rest does
-// nothing. Target pp_dude_view_fake_system.
+// assets come from the source tree's assets folder (PP_BROWSER_ASSETS_DIR, or the path as given), the platform is a
+// desktop other than a Mac, the rest does nothing. Target pp_dude_view_fake_system.
 
 #include "view/ViewSystem.h"
 
@@ -43,6 +43,14 @@ bool ViewAssetExists(const std::string& path) {
 }
 
 void PlayViewHaptic(ViewHaptic) {}
+
+ViewPlatform CurrentViewPlatform() {
+  return ViewPlatform::Desktop;
+}
+
+bool ViewOnMac() {
+  return false;
+}
 
 bool SystemPrefersDark() {
   return false;

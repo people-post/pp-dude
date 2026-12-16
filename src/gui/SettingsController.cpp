@@ -70,7 +70,7 @@ namespace pbr {
 namespace {
 
 bool IsMacOs() {
-  return std::strcmp(Platform::OsName(), "macos") == 0;
+  return ViewOnMac();
 }
 
 constexpr uint64_t kDebounceMs = 500;
@@ -568,7 +568,7 @@ void SettingsController::PushUiStateToBindings() {
   bindings_.tester = ui_state_.show_tester_options == "on";
   bindings_.close_action = ui_state_.close_action.c_str();
   bindings_.close_action_label = ui_state_.close_action_label.c_str();
-  bindings_.close_action_available = CloseChoiceApplies(Platform::IsDesktop(), IsMacOs());
+  bindings_.close_action_available = CloseChoiceApplies(ViewOnDesktop(), IsMacOs());
   bindings_.can_quit = CanQuit();
   bindings_.profile_label = ui_state_.profile_label.c_str();
   bindings_.config_dir = ui_state_.config_dir.c_str();
@@ -581,7 +581,7 @@ void SettingsController::PushUiStateToBindings() {
   bindings_.attachment_auto_toggles_visible = AttachmentAutoTogglesVisible(ui_state_, Platform::Detect());
   bindings_.pin_protection_status = ui_state_.pin_protection_status.c_str();
   bindings_.pin_calls_note_shown = !ui_state_.pin_protection_is_default && !ui_state_.pin_protection_not_setup &&
-                                   Platform::Detect() == PlatformKind::IOS;
+                                   CurrentViewPlatform() == ViewPlatform::IOS;
   bindings_.pin_protection_is_default = ui_state_.pin_protection_is_default;
   bindings_.pin_protection_not_setup = ui_state_.pin_protection_not_setup;
   bindings_.security_can_change_pin = ui_state_.security_can_change_pin;
@@ -804,7 +804,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.Bind("show_notification_preview", &controller.bindings_.show_notification_preview);
     ctor.Bind("stay_connected", &controller.bindings_.stay_connected);
     ctor.Bind("lan_discovery", &controller.bindings_.lan_discovery);
-    controller.bindings_.stay_connected_available = Platform::Detect() == PlatformKind::Android;
+    controller.bindings_.stay_connected_available = CurrentViewPlatform() == ViewPlatform::Android;
     ctor.Bind("stay_connected_available", &controller.bindings_.stay_connected_available);
     ctor.Bind("call_banner_tip_available", &controller.bindings_.call_banner_tip_available);
     ctor.Bind("tip_notifications_blocked", &controller.bindings_.tip_notifications_blocked);
@@ -2206,7 +2206,7 @@ void SettingsController::OnChooseBackend(ui::Event& ev) {
 }
 
 bool SettingsController::CanQuit() const {
-  return quit_override_ ? quit_override_->can_quit : !Platform::IsMobile();
+  return quit_override_ ? quit_override_->can_quit : !ViewOnMobile();
 }
 
 void SettingsController::QuitApp() {
