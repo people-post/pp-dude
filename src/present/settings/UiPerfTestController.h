@@ -7,13 +7,13 @@
 
 #include <chrono>
 #include <string>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Developer-only "Engine test" page (kDevToolsBuild): translucent bars, a keyframe animation and a long
@@ -77,4 +77,4 @@ private:
   std::chrono::steady_clock::time_point last_overlay_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

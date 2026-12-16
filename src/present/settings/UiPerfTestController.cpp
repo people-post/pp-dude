@@ -1,8 +1,8 @@
 #include "delivery/types/MessagingLimits.h"
 #include "view/ViewSystem.h"
-#include "gui/UiPerfTestController.h"
+#include "present/settings/UiPerfTestController.h"
 
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 #include "platform/AssetIO.h"
 #include "platform/IAssetLocator.h"
 #include "platform/MobileWindowSizing.h"
@@ -13,7 +13,7 @@
 #include <cstdio>
 #include <string>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 std::atomic<bool> g_open_at_startup{false};
@@ -201,4 +201,4 @@ void UiPerfTestController::ToggleStress() {
   model_.Dirty("rows");
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

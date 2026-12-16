@@ -158,7 +158,7 @@
 #include "present/contacts/PeoplePickerNotifyPorts.h"
 #include "view/EmojiPicker.h"
 #include "present/EmojiRecents.h"
-#include "gui/UiPerfTestController.h"
+#include "present/settings/UiPerfTestController.h"
 #include "core/product/DevTools.h"
 #include "present/EmojiPickerNotifyPorts.h"
 #include "present/settings/SettingsController.h"
