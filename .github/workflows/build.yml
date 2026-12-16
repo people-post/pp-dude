@@ -924,6 +924,16 @@ jobs:
           ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/28.0.13004108
         run: ./scripts/platform/android_build.sh apk
 
+      # Prints the release app's resolved Java/Kotlin libraries (direct and transitive) into the log, for
+      # THIRD_PARTY_NOTICES.md's "AndroidX libraries" section; this build has no google-services.json, so no Firebase.
+      # Only prints: it never fails the job.
+      - name: Android release runtime dependencies (for the notices)
+        continue-on-error: true
+        working-directory: android
+        env:
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+        run: ./gradlew :app:dependencies --configuration releaseRuntimeClasspath
+
       - name: Disk usage (post-build)
         if: always()
         run: |
