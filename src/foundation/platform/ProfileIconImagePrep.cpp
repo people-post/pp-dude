@@ -2,7 +2,7 @@
 
 #include "core/base/ImageMetadata.h"
 #include "common/Logger.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "core/types/Localized.h"
 #include "foundation/platform/ImageEncode.h"
 #include "foundation/platform/ImageSampleAffine.h"
 
@@ -22,11 +22,11 @@ namespace {
 constexpr int kJpegQualities[] = {85, 70, 55, 40, 30};
 
 Error Unreadable(const std::string& detail) {
-  return Error(detail).WithUser(Tr("settings.profile.photo_unreadable"));
+  return Error(detail).WithUser(Localized("settings.profile.photo_unreadable"));
 }
 
 Error TooLarge(const std::string& detail) {
-  return Error(detail).WithUser(Tr("settings.profile.photo_too_large"));
+  return Error(detail).WithUser(Localized("settings.profile.photo_too_large"));
 }
 
 /** The file extension in lower case, as SDL_image's type hint ("" for a content:// address without one). */

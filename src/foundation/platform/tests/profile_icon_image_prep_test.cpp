@@ -2,7 +2,7 @@
 // at most 512 px (never enlarged), and either way words for the person when it cannot be done (PLAN-avatar-edit, phase one).
 #include "foundation/platform/ProfileIconImagePrep.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "core/types/Localized.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
@@ -255,7 +255,7 @@ TEST_F(ProfileIconImagePrepTest, ARectangleOutsideThePictureIsClampedAndAnEmptyO
        {SDL_Rect{10, 10, 0, 0}, SDL_Rect{10, 10, -5, 20}, SDL_Rect{1000, 1000, 10, 10}, SDL_Rect{-50, -50, 20, 20}}) {
     icon = PrepareProfileIconFromFile(path, 512u * 1024u, 256, bad);
     ASSERT_FALSE(icon) << bad.x << "," << bad.y << " " << bad.w << "x" << bad.h;
-    EXPECT_EQ(icon.error().user, Tr("settings.profile.photo_unreadable"));
+    EXPECT_EQ(icon.error().user, Localized("settings.profile.photo_unreadable"));
   }
 }
 
@@ -290,7 +290,7 @@ TEST_F(ProfileIconImagePrepTest, ATooLargeResultSaysSoInThePersonsWords) {
   SDL_DestroySurface(opaque);
   auto icon = PrepareProfileIconFromFile(jpeg_source, /*max_bytes=*/50);
   ASSERT_FALSE(icon);
-  EXPECT_EQ(icon.error().user, Tr("settings.profile.photo_too_large"));
+  EXPECT_EQ(icon.error().user, Localized("settings.profile.photo_too_large"));
   EXPECT_FALSE(icon.error().user.empty());
 
   SDL_Surface* clear = Filled(300, 300, SDL_PIXELFORMAT_RGBA32);
@@ -299,17 +299,17 @@ TEST_F(ProfileIconImagePrepTest, ATooLargeResultSaysSoInThePersonsWords) {
   SDL_DestroySurface(clear);
   icon = PrepareProfileIconFromFile(png_source, /*max_bytes=*/50);
   ASSERT_FALSE(icon);
-  EXPECT_EQ(icon.error().user, Tr("settings.profile.photo_too_large"));
+  EXPECT_EQ(icon.error().user, Localized("settings.profile.photo_too_large"));
 }
 
 TEST_F(ProfileIconImagePrepTest, AFileThatIsNoPictureOrIsMissingSaysItCannotBeOpened) {
   auto icon = PrepareProfileIconFromFile(Write("junk.jpg", std::vector<uint8_t>(64, 0x5A)));
   ASSERT_FALSE(icon);
-  EXPECT_EQ(icon.error().user, Tr("settings.profile.photo_unreadable"));
+  EXPECT_EQ(icon.error().user, Localized("settings.profile.photo_unreadable"));
   EXPECT_FALSE(icon.error().user.empty());
   icon = PrepareProfileIconFromFile((dir_ / "missing.jpg").string());
   ASSERT_FALSE(icon);
-  EXPECT_EQ(icon.error().user, Tr("settings.profile.photo_unreadable"));
+  EXPECT_EQ(icon.error().user, Localized("settings.profile.photo_unreadable"));
 }
 
 // The crop page's choice (PLAN-avatar-edit items 10 and 11): decode upright -> SampleAffine -> scale -> encode.
@@ -360,7 +360,7 @@ TEST_F(ProfileIconImagePrepTest, AnAffineWithNoSidesAndAMissingFileAreErrors) {
   empty.side = 0;
   auto icon = PrepareProfileIconFromFile(path, 512u * 1024u, 256, std::nullopt, empty);
   ASSERT_FALSE(icon);
-  EXPECT_EQ(icon.error().user, Tr("settings.profile.photo_unreadable"));
+  EXPECT_EQ(icon.error().user, Localized("settings.profile.photo_unreadable"));
   ProfileIconCrop one;
   one.side = 10;
   icon = PrepareProfileIconFromFile((dir_ / "missing.jpg").string(), 512u * 1024u, 256, std::nullopt, one);
@@ -375,7 +375,7 @@ TEST_F(ProfileIconImagePrepTest, ARectangleAndAnAffineCropTogetherAreAnError) {
   affine.side = 32;
   auto icon = PrepareProfileIconFromFile(path, 512u * 1024u, 256, SDL_Rect{0, 0, 32, 32}, affine);
   ASSERT_FALSE(icon);
-  EXPECT_EQ(icon.error().user, Tr("settings.profile.photo_unreadable"));
+  EXPECT_EQ(icon.error().user, Localized("settings.profile.photo_unreadable"));
 }
 
 TEST_F(ProfileIconImagePrepTest, AFileOverTheSizeLimitIsTooLargeBeforeItIsDecoded) {
@@ -386,10 +386,10 @@ TEST_F(ProfileIconImagePrepTest, AFileOverTheSizeLimitIsTooLargeBeforeItIsDecode
   small.max_file_bytes = 100; // the PNG is bigger than this
   auto icon = PrepareProfileIconFromFile(path, 512u * 1024u, 256, std::nullopt, std::nullopt, small);
   ASSERT_FALSE(icon);
-  EXPECT_EQ(icon.error().user, Tr("settings.profile.photo_too_large"));
+  EXPECT_EQ(icon.error().user, Localized("settings.profile.photo_too_large"));
   auto preview = DecodeProfilePhotoPreview(path, 2048, small);
   ASSERT_FALSE(preview);
-  EXPECT_EQ(preview.error().user, Tr("settings.profile.photo_too_large"));
+  EXPECT_EQ(preview.error().user, Localized("settings.profile.photo_too_large"));
   EXPECT_TRUE(DecodeProfilePhotoPreview(path)) << "the default limit lets it through";
 }
 
@@ -401,10 +401,10 @@ TEST_F(ProfileIconImagePrepTest, APictureOverThePixelLimitIsTooLarge) {
   small.max_pixels = 4095;
   auto icon = PrepareProfileIconFromFile(path, 512u * 1024u, 256, std::nullopt, std::nullopt, small);
   ASSERT_FALSE(icon);
-  EXPECT_EQ(icon.error().user, Tr("settings.profile.photo_too_large"));
+  EXPECT_EQ(icon.error().user, Localized("settings.profile.photo_too_large"));
   auto preview = DecodeProfilePhotoPreview(path, 2048, small);
   ASSERT_FALSE(preview);
-  EXPECT_EQ(preview.error().user, Tr("settings.profile.photo_too_large"));
+  EXPECT_EQ(preview.error().user, Localized("settings.profile.photo_too_large"));
   small.max_pixels = 4096;
   EXPECT_TRUE(DecodeProfilePhotoPreview(path, 2048, small)) << "exactly at the limit is allowed";
 }

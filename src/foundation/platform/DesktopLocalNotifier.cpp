@@ -1,6 +1,6 @@
 #include "foundation/platform/DesktopLocalNotifier.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "core/types/Localized.h"
 #include "core/runtime/AppLifecycle.h"
 #include "common/runtime/AppRuntime.h"
 #include "foundation/platform/desktop/LocalNotifierImpl.h"
@@ -18,8 +18,8 @@ void DesktopLocalNotifier::NotifyIncoming(const std::string& title, const std::s
   if (AppLifecycle::IsUserAttentive()) {
     return;
   }
-  desktop::PostDesktopNotification(title.empty() ? Tr("notification.new_message") : title,
-                                   body.empty() ? Tr("notification.new_message_body") : body, thread_id);
+  desktop::PostDesktopNotification(title.empty() ? Localized("notification.new_message") : title,
+                                   body.empty() ? Localized("notification.new_message_body") : body, thread_id);
 }
 
 void DesktopLocalNotifier::ClearForThread(const std::string& thread_id) {
