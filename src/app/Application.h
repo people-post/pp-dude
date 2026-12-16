@@ -41,12 +41,6 @@ class InputCoordinator;
 class QrFullController;
 } // namespace pp::dude::view
 
-namespace pp::dude::view {} // namespace pp::dude::view
-
-namespace pp::dude::present {} // namespace pp::dude::present
-
-namespace pp::dude::view {} // namespace pp::dude::view
-
 namespace pp::dude::storage {
 class OperatorKeyStore;
 } // namespace pp::dude::storage

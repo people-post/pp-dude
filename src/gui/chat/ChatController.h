@@ -98,10 +98,6 @@ namespace pp::dude::view {
 class InputCoordinator;
 } // namespace pp::dude::view
 
-namespace pp::dude::view {} // namespace pp::dude::view
-
-namespace pp::dude::view {} // namespace pp::dude::view
-
 namespace ui {
 class Context;
 class Element;
