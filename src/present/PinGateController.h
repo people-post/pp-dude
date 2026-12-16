@@ -12,8 +12,9 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Which fork the gate shows when it has no vault (DEV/DESIGN-register-later.md § 1, § 4). */
 enum class IdentityForkMode {
@@ -287,4 +288,4 @@ private:
  */
 PinGateActionPorts MakePinGateActionPorts(PinGateController& controller);
 
-} // namespace pbr
+} // namespace pp::dude::present

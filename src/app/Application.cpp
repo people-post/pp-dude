@@ -149,7 +149,7 @@
 #include "view/shell/MascotFigure.h"
 #include "view/shell/WindowTitle.h"
 #include "view/FlowCoordinator.h"
-#include "gui/PinGateController.h"
+#include "present/PinGateController.h"
 #include "present/UnlockEnsurePorts.h"
 #include "present/UnlockGateCompletePorts.h"
 #include "present/LinkDeviceText.h"

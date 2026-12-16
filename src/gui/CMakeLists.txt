@@ -11,7 +11,6 @@ pp_browser_add_feature_library(pp_gui
     chat/DropPane.cpp
     chat/PasteTrigger.cpp
     shell/ShellCallChromeGesture.cpp
-    PinGateController.cpp
     CallController.cpp
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp

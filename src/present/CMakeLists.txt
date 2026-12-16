@@ -62,6 +62,7 @@ pp_browser_add_feature_library(pp_dude_present
     onboarding/OnboardingController.cpp
     PendingUpload.cpp
     PictureSendQueue.cpp
+    PinGateController.cpp
     QrBrightness.cpp
     QuickReactions.cpp
     RecentEmojis.cpp

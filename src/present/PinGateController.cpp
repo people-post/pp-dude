@@ -1,4 +1,4 @@
-#include "gui/PinGateController.h"
+#include "present/PinGateController.h"
 #include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 
@@ -15,8 +15,9 @@
 
 #include <algorithm>
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 /** The camera has been open this long without a code: the page offers the way back. */
@@ -1498,4 +1499,4 @@ void PinGateController::OnCancel() {
   gate_complete_.cancel();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

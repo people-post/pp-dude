@@ -1,7 +1,7 @@
 // The fresh-install PIN gate's paths that bring an existing account (multi-device M023, M027): linking to the main
 // device (this device's offer as a QR code, the main device's reply scanned or pasted) and the recovery phrase share the
 // PIN steps, then go to their own completion.
-#include "gui/PinGateController.h"
+#include "present/PinGateController.h"
 
 #include "core/crypto/PinDefaults.h"
 #include "core/error/AppError.h"
@@ -24,7 +24,7 @@
 #include <tuple>
 #include "common/PbrCompat.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 class PinGateControllerTest : public ::testing::Test {
@@ -1825,4 +1825,4 @@ TEST_F(PinGateControllerTest, AnExistingVaultAfterAnUpgradeNeverReachesTheFork) 
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

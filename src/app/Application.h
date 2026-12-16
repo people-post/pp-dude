@@ -29,6 +29,10 @@
 
 class FontEngineInterfaceHarfBuzz;
 
+namespace pp::dude::present {
+class PinGateController;
+} // namespace pp::dude::present
+
 namespace pp::dude::view {
 class EmojiPicker;
 } // namespace pp::dude::view
@@ -94,7 +98,6 @@ namespace pbr {
 class CallController;
 class ClientCompatController;
 class MascotPackController;
-class PinGateController;
 class ContactsController;
 class ShellHost;
 class PeoplePickerController;

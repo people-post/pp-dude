@@ -5,7 +5,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
-#include "gui/PinGateController.h"
+#include "present/PinGateController.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
 #include "view/shell/DataModelHost.h"
