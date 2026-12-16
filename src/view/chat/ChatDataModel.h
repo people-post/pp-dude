@@ -1,0 +1,22 @@
+#pragma once
+
+#include "view/chat/ChatScreenState.h"
+
+#include <ui/base/Types.h>
+#include <ui/data/DataModelHandle.h>
+#include "view/types/Names.h"
+
+namespace pp::dude::view {
+
+/** Registers the chat screen's types and binds every field of the "chat" model to `state`. */
+void BindChatScreenState(ui::DataModelConstructor& ctor, ChatScreenState& state);
+/** The same for the "shell" model's chat part (the chats list, the working set). */
+void BindChatShellState(ui::DataModelConstructor& ctor, ChatShellState& state);
+
+void DirtyChatChrome();
+void DirtyChatTurns();
+void DirtyChatHeader();
+void DirtyChat();
+void DirtyShell();
+
+} // namespace pp::dude::view

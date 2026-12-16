@@ -1,0 +1,19 @@
+#pragma once
+
+#include "core/net/ClientCompat.h"
+
+#include <functional>
+#include <optional>
+#include "present/types/Names.h"
+
+namespace pp::dude::present {
+
+/**
+ * ClientCompat → Application: publish app Support discovery (product help desk Account)
+ * after each resolved document. Clear via BindSupportDiscovery({}).
+ */
+struct SupportDiscoveryPorts {
+  std::function<void(const std::optional<ClientCompatSupport>& support)> on_support_changed;
+};
+
+} // namespace pp::dude::present

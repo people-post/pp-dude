@@ -8,7 +8,7 @@
 namespace pp::dude::view {
 
 // What the view needs from the system (docs/architecture/SRC_LAYOUT.md, "The view library"): text by key, assets,
-// haptics, the system theme and window chrome; the clock is the standard library's and pp-cpp-common's civil time.
+// haptics, the platform it runs on, the system theme and window chrome; the clock is the standard library's and pp-cpp-common's civil time.
 // The view declares these and defines none of them: the target `pp_dude_view_system`, which the build that links the
 // view names, defines them — the app's from i18n and platform, the view's own tests a fake.
 
@@ -36,6 +36,22 @@ enum class ViewHaptic {
   Tick,
 };
 void PlayViewHaptic(ViewHaptic haptic);
+
+/** The system the app runs on (fixed for the process). */
+enum class ViewPlatform {
+  Desktop,
+  Android,
+  IOS,
+};
+ViewPlatform CurrentViewPlatform();
+/** macOS among the desktops: its shortcuts use the command key. */
+bool ViewOnMac();
+inline bool ViewOnMobile() {
+  return CurrentViewPlatform() != ViewPlatform::Desktop;
+}
+inline bool ViewOnDesktop() {
+  return CurrentViewPlatform() == ViewPlatform::Desktop;
+}
 
 /** Whether the system's appearance is dark (the "system" appearance follows it). */
 bool SystemPrefersDark();

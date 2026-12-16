@@ -130,6 +130,9 @@ models and their event listeners.
 - It subscribes to the product's state and turns it into view models.
 - It turns the view's actions into the product's commands.
 - It owns no product state; a decision about the product belongs to `product` or a library.
+- It builds no markup. The look is the view's: `present` fills row view models (plain structs) and the view turns them
+  into markup (the transcript: `present/chat/TranscriptRml` maps each message to a row, `view/chat/TranscriptMarkup`
+  draws it). `scripts/check/check_present_markup.py` (a lint step) fails on markup in `src/present/`.
 - Presenters that need no RmlUi (`ChatPresenter`, `CallPresenter`, the settings commands) stay testable without the
   view.
 
@@ -233,7 +236,7 @@ prefix and its namespace change in the same commit, so each file is touched once
 6. **The GUI split, one screen at a time:** shell, scan, avatar, onboarding, the settings pages, contacts, then the
    pickers, pin and QR, then calls, then chat. For each screen:
    - its view models and actions go into `view/<screen>/`;
-   - its RmlUi code goes into `view/`;
+   - its markup and RmlUi code go into `view/`;
    - the rest goes into `present/<screen>/`.
 
    `gui/` is gone at the end.

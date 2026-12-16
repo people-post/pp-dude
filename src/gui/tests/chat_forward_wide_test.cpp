@@ -7,10 +7,10 @@
 #include "i18n/LocalizationService.h"
 #include "view/FlowCoordinator.h"
 #include "gui/chat/ChatController.h"
-#include "gui/chat/ChatDataModel.h"
-#include "gui/chat/ForwardProgressController.h"
-#include "gui/chat/TranscriptRml.h"
-#include "gui/contacts/PeoplePickerController.h"
+#include "view/chat/ChatDataModel.h"
+#include "view/chat/ForwardProgressController.h"
+#include "present/chat/TranscriptRml.h"
+#include "present/contacts/PeoplePickerController.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "view/ViewCatalog.h"
 #include "view/shell/DataModelHost.h"
@@ -1082,7 +1082,7 @@ TEST_F(ForwardWideTest, OnDesktopLosingFocusOrMinimisingDoesNotStopTheForward) {
   EXPECT_EQ(controller.find("forward_flow_->OnAppEnteredBackground()", listener + 1), std::string::npos)
       << "the only caller";
   const size_t guard = controller.rfind("if (", listener);
-  EXPECT_EQ(controller.substr(guard, controller.find('{', guard) - guard), "if (Platform::IsMobile()) ")
+  EXPECT_EQ(controller.substr(guard, controller.find('{', guard) - guard), "if (ViewOnMobile()) ")
       << "registered on a phone only";
   // The app-wide background listener (what a desktop's focus loss / minimise reaches) never touches the forward.
   const size_t pause = controller.find("void ChatController::OnApplicationPause()");
@@ -1094,7 +1094,7 @@ TEST_F(ForwardWideTest, OnDesktopLosingFocusOrMinimisingDoesNotStopTheForward) {
   EXPECT_NE(presenter.find("void NoteAppLostFocus() {}"), std::string::npos);
   EXPECT_NE(presenter.find("void NoteAppMinimized() {}"), std::string::npos);
   // And the page itself does not listen for focus either.
-  const std::string progress = ReadSource("src/gui/chat/ForwardProgressController.cpp");
+  const std::string progress = ReadSource("src/view/chat/ForwardProgressController.cpp");
   EXPECT_EQ(progress.find("focus"), std::string::npos);
   EXPECT_EQ(progress.find("Background"), std::string::npos);
 }

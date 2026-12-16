@@ -2,8 +2,8 @@
 // composer.rml on the real stylesheets, mounted the way the compact chat overlay lays them out, with rows in the mode.
 // The menu's entry is read from ChatMenus.cpp (ForRequest needs a live messaging facade, as in the other menu tests).
 #include "gui/chat/ChatController.h"
-#include "gui/chat/ChatDataModel.h"
-#include "gui/chat/TranscriptRml.h"
+#include "view/chat/ChatDataModel.h"
+#include "present/chat/TranscriptRml.h"
 #include "ai/MarkdownToRml.h"
 #include "view/shell/DataModelHost.h"
 
@@ -498,8 +498,8 @@ TEST(ChatForwardMenuTest, TheMessageMenuOffersForwardThenSelectAfterReply) {
   EXPECT_LT(reply, forward) << "after Reply";
   EXPECT_LT(forward, select) << "Select right after Forward";
   EXPECT_LT(select, copy) << "before Copy";
-  EXPECT_NE(source.find("Tr(\"chat.menu.forward\")", for_request), std::string::npos);
-  EXPECT_NE(source.find("Tr(\"chat.menu.select\")", for_request), std::string::npos);
+  EXPECT_NE(source.find("ViewText(\"chat.menu.forward\")", for_request), std::string::npos);
+  EXPECT_NE(source.find("ViewText(\"chat.menu.select\")", for_request), std::string::npos);
   EXPECT_NE(source.find("host_.BeginForward(message_id)", for_request), std::string::npos);
   EXPECT_NE(source.find("host_.BeginSelect(message_id)", for_request), std::string::npos);
 }

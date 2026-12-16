@@ -1,8 +1,8 @@
 // The screen is held at full brightness only while a page with one of our QR codes is up, and every way out gives it
 // back (the page closes, a tab or notification clears it, the app leaves the foreground).
-#include "gui/QrBrightness.h"
-#include "gui/QrDisplay.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/QrBrightness.h"
+#include "view/QrDisplay.h"
+#include "present/contacts/ContactsController.h"
 
 #include "i18n/LocalizationService.h"
 

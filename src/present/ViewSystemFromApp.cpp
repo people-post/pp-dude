@@ -9,6 +9,8 @@
 #include "platform/IAssetLocator.h"
 #include "platform/ui/DesktopWindowChrome.h"
 
+#include "core/product/Platform.h"
+
 #include <SDL3/SDL.h>
 
 namespace pp::dude::view {
@@ -48,6 +50,22 @@ void PlayViewHaptic(ViewHaptic haptic) {
       platform::PlayHaptic(platform::Haptic::Tick);
       return;
   }
+}
+
+ViewPlatform CurrentViewPlatform() {
+  switch (::pp::core::Platform::Detect()) {
+    case ::pp::core::PlatformKind::Android:
+      return ViewPlatform::Android;
+    case ::pp::core::PlatformKind::IOS:
+      return ViewPlatform::IOS;
+    case ::pp::core::PlatformKind::Desktop:
+      break;
+  }
+  return ViewPlatform::Desktop;
+}
+
+bool ViewOnMac() {
+  return std::string_view(::pp::core::Platform::OsName()) == "macos";
 }
 
 bool SystemPrefersDark() {

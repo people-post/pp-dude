@@ -1,12 +1,13 @@
 // "Copy account ID" puts on the clipboard the account ID the row shows (not the node ID next to it), and says so.
 #include "present/settings/SettingsCommands.h"
+#include "present/ErrorText.h"
 #include "core/error/AppError.h"
 #include "i18n/LocalizationService.h"
-#include "gui/SettingsController.h"
-#include "gui/SettingsHost.h"
-#include "gui/SettingsProfileActions.h"
-#include "gui/UnlockEnsurePorts.h"
-#include "gui/UserFeedback.h"
+#include "present/settings/SettingsController.h"
+#include "present/settings/SettingsHost.h"
+#include "present/settings/SettingsProfileActions.h"
+#include "present/UnlockEnsurePorts.h"
+#include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellFeedback.h"
 
@@ -52,7 +53,7 @@ public:
   SessionStore& Store() override { return store; }
   void ReportFailure(const Error& error) override {
     failures.push_back(error);
-    UserFeedback::FailFrom(error); // as SettingsController does: the white pill carries it
+    FailWithError(error); // as SettingsController does: the white pill carries it
   }
   void ShowStatus(const std::string& status) override { statuses.push_back(status); }
   void Resync(bool) override {}

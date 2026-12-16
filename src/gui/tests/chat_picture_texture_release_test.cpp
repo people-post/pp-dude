@@ -2,10 +2,10 @@
 // count is per file (the same picture sent twice is one file on two rows); and the name is the one the UI library files
 // an <img src> under — on the real engine (a null renderer): with that name ui::ReleaseTexture finds the loaded texture,
 // with the raw absolute path (what the step-0 probe passed: 0 hits in 10) it does not.
-#include "gui/chat/ChatDataModel.h"
-#include "gui/chat/ChatPictureTextures.h"
-#include "gui/chat/TranscriptRml.h"
-#include "gui/chat/VoiceBubble.h"
+#include "view/chat/ChatDataModel.h"
+#include "view/chat/ChatPictureTextures.h"
+#include "present/chat/TranscriptRml.h"
+#include "present/chat/VoiceBubble.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"

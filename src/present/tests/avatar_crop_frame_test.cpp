@@ -1,8 +1,9 @@
 // The avatar crop page's arithmetic (PLAN-avatar-edit items 7, 10, 12): what the user frames in the circle is what is
 // uploaded, at the angle they see, and no empty corner can show.
-#include "present/AvatarCropFrame.h"
+#include "view/avatar/AvatarCropFrame.h"
+#include "present/AvatarCropOutput.h"
 
-#include "present/TwoFingerGesture.h"
+#include "view/avatar/TwoFingerGesture.h"
 #include "platform/ImageSampleAffine.h"
 
 #include <SDL3/SDL.h>
@@ -229,7 +230,7 @@ TEST(AvatarCropFrameTest, TheDrawnQuadAndTheOutputAffineShowTheSamePixels) {
   for (int n = 0; n < 250; ++n) {
     const AvatarCropFrame frame = RandomFrame(rng);
     const int side = out_side(rng);
-    const ImageAffine affine = frame.OutputAffine(side);
+    const ImageAffine affine = AvatarCropOutputAffine(frame, side);
     const double r_screen = frame.viewport_diameter() / 2.0;
     const double half = side / 2.0;
     for (int i = -1; i < 8; ++i) {
@@ -245,14 +246,15 @@ TEST(AvatarCropFrameTest, TheDrawnQuadAndTheOutputAffineShowTheSamePixels) {
 
 TEST(AvatarCropFrameTest, TheStartingOutputIsTheCentredLargestSquare) {
   const AvatarCropFrame wide(300, 200, 250.0);
-  const ImageAffine a = wide.OutputAffine(200);
+  const ImageAffine a = AvatarCropOutputAffine(wide, 200);
   EXPECT_NEAR(a.xu, 1.0, 1e-12);
   EXPECT_NEAR(a.xv, 0.0, 1e-12);
   EXPECT_NEAR(a.x0, 50.0, 1e-9);
   EXPECT_NEAR(a.yu, 0.0, 1e-12);
   EXPECT_NEAR(a.yv, 1.0, 1e-12);
   EXPECT_NEAR(a.y0, 0.0, 1e-9);
-  const ImageAffine tall = AvatarCropFrame(200, 300, 250.0).OutputAffine(100); // 200 px square into 100: 2 per px
+  const ImageAffine tall =
+      AvatarCropOutputAffine(AvatarCropFrame(200, 300, 250.0), 100); // 200 px square into 100: 2 per px
   EXPECT_NEAR(tall.xu, 2.0, 1e-12);
   EXPECT_NEAR(tall.x0, 0.0, 1e-9);
   EXPECT_NEAR(tall.yv, 2.0, 1e-12);
@@ -276,7 +278,7 @@ TEST(AvatarCropFrameTest, DegenerateSizesAndArgumentsNeverGiveNaN) {
     for (const Point p : f->Quad()) {
       EXPECT_TRUE(std::isfinite(p.x) && std::isfinite(p.y));
     }
-    const ImageAffine a = f->OutputAffine(0);
+    const ImageAffine a = AvatarCropOutputAffine(*f, 0);
     for (const double v : {a.xu, a.xv, a.x0, a.yu, a.yv, a.y0}) {
       EXPECT_TRUE(std::isfinite(v));
     }
@@ -391,7 +393,7 @@ TEST(AvatarCropFrameTest, TwoFingersTurningClockwiseTurnTheDrawnAndTheUploadedPi
 
   // Uploaded: the same places in the 200 x 200 output.
   SDL_Surface* src = Quadrants(kW, kW);
-  SDL_Surface* out = SampleAffine(src, 200, frame.OutputAffine(200));
+  SDL_Surface* out = SampleAffine(src, 200, AvatarCropOutputAffine(frame, 200));
   ASSERT_NE(out, nullptr);
   const auto out_at = [&](const double deg) {
     const Point p = at(deg, 50);
@@ -420,7 +422,7 @@ TEST(AvatarCropFrameTest, AQuarterTurnUploadsTheBitmapTurnedAndCentreCropped) {
   }
   AvatarCropFrame frame(kW, kH, 240.0);
   frame.RotateQuarter();
-  SDL_Surface* out = SampleAffine(src, kH, frame.OutputAffine(kH));
+  SDL_Surface* out = SampleAffine(src, kH, AvatarCropOutputAffine(frame, kH));
   ASSERT_NE(out, nullptr);
   // Turned clockwise: kH wide, kW tall, turned(dx, dy) = src(dy, kH - 1 - dx); the centred kH square is rows 50..249.
   const int crop_top = (kW - kH) / 2;
@@ -443,7 +445,7 @@ TEST(AvatarCropFrameTest, DraggedToACornerTheUploadIsThatQuadrant) {
   AvatarCropFrame frame(400, 300, 200.0);
   frame.ZoomAt({0, 0}, 2.5);
   frame.Pan(1e4, 1e4); // the picture moves down-right: the circle shows its top-left
-  SDL_Surface* out = SampleAffine(src, 64, frame.OutputAffine(64));
+  SDL_Surface* out = SampleAffine(src, 64, AvatarCropOutputAffine(frame, 64));
   ASSERT_NE(out, nullptr);
   for (int v = 0; v < 64; v += 7) {
     for (int u = 0; u < 64; u += 7) {

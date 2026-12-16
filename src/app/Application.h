@@ -5,7 +5,7 @@
 #include "ai/hub/AgentSessions.h"
 #include "present/AccountSyncState.h"
 #include "present/ChatsReceivingWatch.h"
-#include "gui/ChatStoreRecovery.h"
+#include "present/ChatStoreRecovery.h"
 #include "app/ChatShellBridge.h"
 #include "app/ContactsShellBridge.h"
 #include "app/PeoplePickerShellBridge.h"
@@ -28,6 +28,58 @@
 #include "common/PbrCompat.h"
 
 class FontEngineInterfaceHarfBuzz;
+
+namespace pp::dude::present {
+class UiPerfTestController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
+class CallController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
+class ContactsController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
+class PeoplePickerController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
+class ClientCompatController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
+class PinGateController;
+} // namespace pp::dude::present
+
+namespace pp::dude::view {
+class EmojiPicker;
+} // namespace pp::dude::view
+
+namespace pp::dude::present {
+class SettingsController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
+class AccountGate;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
+class DefaultPinMarker;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
+class OnboardingController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
+class AvatarCropController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
+class QrScanController;
+} // namespace pp::dude::present
 
 namespace pp::dude::present {
 struct SettingsToolPorts;
@@ -63,21 +115,8 @@ class Context;
 
 namespace pbr {
 
-class OnboardingController;
-class AccountGate;
-class DefaultPinMarker;
-class CallController;
-class ClientCompatController;
 class MascotPackController;
-class PinGateController;
-class SettingsController;
-class ContactsController;
-class QrScanController;
-class AvatarCropController;
 class ShellHost;
-class PeoplePickerController;
-class EmojiPickerController;
-class UiPerfTestController;
 class ChatController;
 class BackgroundRefreshTasks;
 
@@ -268,7 +307,7 @@ private:
   std::unique_ptr<ChatShellBridge> chat_shell_bridge_;
   std::unique_ptr<PeoplePickerShellBridge> people_picker_shell_bridge_;
   std::unique_ptr<PeoplePickerController> people_picker_;
-  std::unique_ptr<EmojiPickerController> emoji_picker_;
+  std::unique_ptr<EmojiPicker> emoji_picker_;
   /** Developer builds only (kDevToolsBuild); null otherwise. */
   std::unique_ptr<UiPerfTestController> ui_perf_;
   std::unique_ptr<ProfileUnlockGate> unlock_gate_;

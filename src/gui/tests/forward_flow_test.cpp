@@ -2,7 +2,7 @@
 // built in a unit test (a started messaging hub, the shell), so what it does for a forward lives in ForwardFlow, run
 // here with the real ChatPresenter and the real "Forward to" list over fakes of the messaging calls and of the picker.
 // ChatController's wiring of the flow is read from its source (forward_flow_wiring_test.cpp).
-#include "gui/chat/ForwardFlow.h"
+#include "present/chat/ForwardFlow.h"
 
 #include "present/ChatPresenter.h"
 #include "i18n/LocalizationService.h"

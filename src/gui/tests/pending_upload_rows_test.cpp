@@ -6,11 +6,11 @@
 // controller's own callbacks (a real send ending, cancel then success, the lock in a running app) stay device checks.
 #include "common/Utilities.h"
 #include "delivery/types/MessagingLimits.h"
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "view/chat/MessageTimeLabel.h"
-#include "gui/chat/PendingUploadRows.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/PendingUploadRows.h"
+#include "present/chat/TranscriptRml.h"
 
 #include <gtest/gtest.h>
 #include <regex>
@@ -542,7 +542,7 @@ TEST(PendingPictureSourcePinTest, TheLockDeletesTheThumbnailOnTheExistingLockChe
   const size_t lock = body.find("pending_uploads_.Apply(item.row_id, OnAppLocked)");
   ASSERT_NE(lock, std::string::npos);
   EXPECT_NE(body.rfind("messaging_ready_ && !MessagingReady()", lock), std::string::npos);
-  EXPECT_NE(body.find("DropThumbnail(", lock), std::string::npos);
+  EXPECT_NE(body.find("DropPendingThumbnail(", lock), std::string::npos);
   EXPECT_NE(body.find("pending_uploads_.RefreshTail(chat_.messages)", lock), std::string::npos);
 }
 
@@ -637,7 +637,7 @@ TEST(PendingPictureSourcePinTest, PickResultsCarryTheirSerialAndEveryEndClosesTh
   EXPECT_NE(Body(source, "void ChatController::ShowPictureSendChoice(").find("picks_.EndCurrent();"),
             std::string::npos);
   const std::string start = Body(source, "void ChatController::StartAttachmentUpload(");
-  EXPECT_NE(start.find("UserFeedback::Fail(Tr(\"chat.attach.previous_still_sending\"))"), std::string::npos);
+  EXPECT_NE(start.find("UserFeedback::Fail(ViewText(\"chat.attach.previous_still_sending\"))"), std::string::npos);
   EXPECT_NE(Body(source, "void ChatController::Update(").find("AbandonPick(); // locked"), std::string::npos);
 }
 
@@ -653,7 +653,7 @@ TEST(PendingPictureSourcePinTest, ACameraPictureGoesStraightOnWithoutTheSendChoi
   const std::string ask = ports.substr(at, ports.find("ports.send_video", at) - at);
   EXPECT_EQ(ask.find("ShowPictureSendChoice"), std::string::npos) << "no second prompt after the camera";
   EXPECT_NE(ask.find("thread_id != ActiveThreadId()"), std::string::npos) << "the chat changed meanwhile: not sent";
-  EXPECT_NE(ask.find("Tr(\"chat.attach.not_sent_left_chat\")"), std::string::npos);
+  EXPECT_NE(ask.find("ViewText(\"chat.attach.not_sent_left_chat\")"), std::string::npos);
   std::string squeezed;
   for (const char c : ask) {
     if (c != ' ' && c != '\n') {
@@ -725,7 +725,7 @@ TEST(AttachIntakeSourcePinTest, TheComputersPickersGoOnlyThroughOpenAttachPrevie
 
   const std::string file = Between(attach, "const auto pick_file", "// A phone's chat");
   ASSERT_FALSE(file.empty());
-  EXPECT_NE(file.find("Platform::IsMobile()"), std::string::npos) << "a phone keeps its own file path";
+  EXPECT_NE(file.find("ViewOnMobile()"), std::string::npos) << "a phone keeps its own file path";
   EXPECT_NE(file.find("ShowOpenFileDialog(Backend::GetWindow(), picked_for_preview(ArmPick()),"), std::string::npos);
   EXPECT_NE(file.find("PictureSendQueue::kMaxItems"), std::string::npos) << "up to nine files at once";
   EXPECT_NE(file.find("picked(OutgoingPickSource::File, ArmPick())"), std::string::npos) << "the phone's file pick";
@@ -738,7 +738,7 @@ TEST(AttachIntakeSourcePinTest, OnAComputerPlusOpensTheFileAndCardMenuAndNeverBu
   const std::string attach = Body(Controller(), "void ChatController::OnAttachFile(");
   ASSERT_FALSE(attach.empty());
   const size_t computer = attach.find(
-      "if (!Platform::IsMobile()) {\n    if (!ev) {\n      pick_file()();\n      return;\n    }\n"
+      "if (!ViewOnMobile()) {\n    if (!ev) {\n      pick_file()();\n      return;\n    }\n"
       "    ContextMenuHost::Instance().ShowActionsPopoverLeftAligned(\n"
       "        ev->GetCurrentElement(), ComputerAttachActions(pick_file(), open_card), {}, /*above=*/true);");
   ASSERT_NE(computer, std::string::npos) << "a computer gets the File / Contact card menu, its File being pick_file";
@@ -761,12 +761,13 @@ TEST(AttachIntakeSourcePinTest, OnAComputerPlusOpensTheFileAndCardMenuAndNeverBu
   EXPECT_EQ(attach.find("pick_computer_photos"), std::string::npos);
   // Phones and tablets are untouched: the compact card, the wide (iPad) menu and the small menu still have Photos + File.
   const std::string mobile = attach.substr(computer);
-  EXPECT_NE(mobile.find("{\"home_attach_photo\", Tr(\"home.attach.photo\"), nullptr, pick_photo_or_video(),"),
+  EXPECT_NE(mobile.find("{\"home_attach_photo\", ViewText(\"home.attach.photo\"), nullptr, pick_photo_or_video(),"),
             std::string::npos);
-  EXPECT_NE(mobile.find("{\"home_attach_file\", Tr(\"chat.attach.file\"), nullptr, pick_file(),"), std::string::npos);
-  EXPECT_NE(mobile.find("{\"attach_photo\", Tr(\"chat.attach.photo\"), nullptr, pick_photo_or_video(),"),
+  EXPECT_NE(mobile.find("{\"home_attach_file\", ViewText(\"chat.attach.file\"), nullptr, pick_file(),"),
             std::string::npos);
-  EXPECT_NE(mobile.find("{\"attach_file\", Tr(\"chat.attach.file\"), nullptr, pick_file(),"), std::string::npos);
+  EXPECT_NE(mobile.find("{\"attach_photo\", ViewText(\"chat.attach.photo\"), nullptr, pick_photo_or_video(),"),
+            std::string::npos);
+  EXPECT_NE(mobile.find("{\"attach_file\", ViewText(\"chat.attach.file\"), nullptr, pick_file(),"), std::string::npos);
   EXPECT_NE(attach.find("AgentTurnController::HomeAttachActions("), std::string::npos) << "the compact phone card";
   EXPECT_LT(attach.find("AgentTurnController::HomeAttachActions("), computer) << "kept before the computer branch";
   // Android is the one place left that asks "send smaller / original / cancel".
@@ -783,8 +784,8 @@ TEST(AttachPathsUtf8PinTest, NoNarrowStringBecomesAPathInTheAttachCodeOutsideThe
   const std::string core = "core:";
   const std::vector<std::string> files = {
       "src/present/AttachIntake.cpp",         "src/present/PictureSendQueue.cpp",
-      "src/platform/PastedFiles.cpp",         "src/gui/chat/OutgoingAttachmentPrep.cpp",
-      "core:src/core/base/ImageMetadata.cpp", "src/gui/chat/PictureSendController.cpp"};
+      "src/platform/PastedFiles.cpp",         "src/present/chat/OutgoingAttachmentPrep.cpp",
+      "core:src/core/base/ImageMetadata.cpp", "src/present/chat/PictureSendController.cpp"};
   const std::regex direct(R"((?:filesystem|fs)::path\(\s*[A-Za-z_])");
   const std::regex narrow_call(
       R"((?:filesystem|fs)::(?:status|symlink_status|file_size|weakly_canonical|create_directories)\((?:path|scratch_dir|root)\b|ifstream\s+\w+\((?:path|file)\b)");
@@ -898,10 +899,11 @@ TEST(PendingPictureSourcePinTest, OfflineRetriesStayFailedFailFastAndSayNoConnec
   EXPECT_NE(start.find("offline_stop->load()"), std::string::npos);
   // Re-review item 4: a result dropped because its chat was left says so.
   EXPECT_NE(Body(source, "std::optional<std::string> ChatController::TakePickResult(")
-                .find("Tr(\"chat.attach.not_sent_left_chat\")"),
+                .find("ViewText(\"chat.attach.not_sent_left_chat\")"),
             std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::ShowPictureSendChoice(").find("Tr(\"chat.attach.not_sent_left_chat\")"),
-            std::string::npos);
+  EXPECT_NE(
+      Body(source, "void ChatController::ShowPictureSendChoice(").find("ViewText(\"chat.attach.not_sent_left_chat\")"),
+      std::string::npos);
 }
 
 // Plan step 0 entry list: every way a row's id reaches the store or a request ignores the picture being sent.

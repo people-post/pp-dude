@@ -1,4 +1,5 @@
 #include "app/Application.h"
+#include "present/ErrorText.h"
 #include "platform/ui/PlatformNavigation.h"
 #include "platform/CallSystemUi.h"
 #include "platform/PendingNotificationTap.h"
@@ -28,10 +29,10 @@
 #include "storage/OperatorKeyStore.h"
 #include "core/crypto/CryptoUtil.h"
 #include "core/crypto/TypedBlob.h"
-#include "gui/onboarding/OnboardingController.h"
-#include "gui/AccountGate.h"
-#include "gui/DefaultPinMarker.h"
-#include "gui/GuestKeyCarry.h"
+#include "present/onboarding/OnboardingController.h"
+#include "present/AccountGate.h"
+#include "present/DefaultPinMarker.h"
+#include "present/GuestKeyCarry.h"
 #include "core/net/BackendLlmKeyRenewal.h"
 #include "platform/os/OsThreadStackDump.h"
 #include "platform/PlatformShare.h"
@@ -70,7 +71,7 @@
 #include "delivery/ChatPayloadValidator.h"
 #include "delivery/types/IPeerSessionStore.h"
 #include "storage/SqliteCallSessionStore.h"
-#include "gui/ChatStoreRecovery.h"
+#include "present/ChatStoreRecovery.h"
 #include "storage/SqliteChatDbLadders.h"
 #include "storage/SqliteChatStoreGate.h"
 #include "storage/ProfileStorage.h"
@@ -115,58 +116,59 @@
 #include "present/settings/OwnDevices.h"
 #include "present/settings/CasLibraryCommands.h"
 #include "present/settings/SettingsCommands.h"
-#include "gui/BadgeNotifyPorts.h"
-#include "gui/UiFrameStats.h"
-#include "gui/CallActionsPorts.h"
-#include "gui/ChatSessionPorts.h"
+#include "present/BadgeNotifyPorts.h"
+#include "view/UiFrameStats.h"
+#include "present/CallActionsPorts.h"
+#include "present/ChatSessionPorts.h"
 #include "app/ChatShellBridge.h"
 #include "app/ContactsShellBridge.h"
 #include "app/PeoplePickerShellBridge.h"
-#include "gui/contacts/ContactsController.h"
-#include "gui/avatar/AvatarCropController.h"
+#include "present/contacts/ContactsController.h"
+#include "present/avatar/AvatarCropController.h"
 #include "view/avatar/AvatarViewController.h"
 #include "view/QrFullController.h"
-#include "gui/avatar/ElementAvatarCrop.h"
-#include "gui/scan/QrScanController.h"
+#include "view/avatar/ElementAvatarCrop.h"
+#include "present/scan/QrScanController.h"
 #include "view/scan/ElementScanPreview.h"
-#include "gui/contacts/ContactsNotifyPorts.h"
-#include "gui/contacts/ContactsTickGate.h"
-#include "gui/ChatSurfaceNotifyPorts.h"
+#include "present/contacts/ContactsNotifyPorts.h"
+#include "present/contacts/ContactsTickGate.h"
+#include "present/ChatSurfaceNotifyPorts.h"
 #include "view/FlowCoordinatorPorts.h"
-#include "gui/contacts/PeoplePickerSurfaceNotifyPorts.h"
-#include "gui/PinGateActionPorts.h"
-#include "gui/shell/ShellChromeApplyPorts.h"
-#include "gui/CallController.h"
+#include "present/contacts/PeoplePickerSurfaceNotifyPorts.h"
+#include "present/PinGateActionPorts.h"
+#include "view/shell/ShellChromeApplyPorts.h"
+#include "present/CallController.h"
 #include "view/BadgeAggregator.h"
-#include "gui/ClientCompatController.h"
+#include "present/ClientCompatController.h"
 #include "gui/MascotPackController.h"
 #include "gui/MascotPackHttpSource.h"
 #include "core/product/BackendTable.h"
-#include "gui/SupportDiscoveryPorts.h"
+#include "present/SupportDiscoveryPorts.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/shell/DeferredStartup.h"
+#include "present/shell/DeferredStartup.h"
 #include "view/shell/MascotFigure.h"
-#include "gui/shell/WindowTitle.h"
+#include "view/shell/WindowTitle.h"
 #include "view/FlowCoordinator.h"
-#include "gui/PinGateController.h"
-#include "gui/UnlockEnsurePorts.h"
-#include "gui/UnlockGateCompletePorts.h"
-#include "gui/LinkDeviceText.h"
+#include "present/PinGateController.h"
+#include "present/UnlockEnsurePorts.h"
+#include "present/UnlockGateCompletePorts.h"
+#include "present/LinkDeviceText.h"
 #include "view/QrSvg.h"
-#include "gui/contacts/PeoplePickerController.h"
-#include "gui/contacts/PeoplePickerNotifyPorts.h"
-#include "gui/EmojiPickerController.h"
-#include "gui/UiPerfTestController.h"
+#include "present/contacts/PeoplePickerController.h"
+#include "present/contacts/PeoplePickerNotifyPorts.h"
+#include "view/EmojiPicker.h"
+#include "present/EmojiRecents.h"
+#include "present/settings/UiPerfTestController.h"
 #include "core/product/DevTools.h"
-#include "gui/EmojiPickerNotifyPorts.h"
-#include "gui/SettingsController.h"
+#include "present/EmojiPickerNotifyPorts.h"
+#include "present/settings/SettingsController.h"
 #include "app/StorageManagerBridge.h"
 #include "view/shell/ShellFeedback.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "gui/shell/ShellHost.h"
-#include "gui/shell/ShellSetupPorts.h"
+#include "view/shell/ShellSetupPorts.h"
 #include "gui/shell/ShellHostPorts.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "core/people/ContactTypes.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "core/people/SupportContact.h"
@@ -174,10 +176,11 @@
 #include "messaging/hub/MessagingCompatPorts.h"
 #include "messaging/hub/MessagingContactsPorts.h"
 #include "messaging/hub/MessagingShellPorts.h"
+#include "present/shell/StatusbarText.h"
 #include "product/MessagingPeoplePickerPorts.h"
 #include "messaging/hub/MessagingUiPorts.h"
 #include "view/shell/ShellCallChromePorts.h"
-#include "gui/shell/ShellPinGatePorts.h"
+#include "view/shell/ShellPinGatePorts.h"
 #include "ElementCallVideoTile.h"
 #include "view/Theme.h"
 #include "core/base/StartupTiming.h"
@@ -721,8 +724,8 @@ Application::Application() {
   people_picker_shell_bridge_ = std::make_unique<PeoplePickerShellBridge>();
   people_picker_ = std::make_unique<PeoplePickerController>();
   PeoplePickerController::InstallInstance(*people_picker_);
-  emoji_picker_ = std::make_unique<EmojiPickerController>();
-  EmojiPickerController::InstallInstance(*emoji_picker_);
+  emoji_picker_ = std::make_unique<EmojiPicker>();
+  EmojiPicker::InstallInstance(*emoji_picker_);
   if constexpr (kDevToolsBuild) {
     ui_perf_ = std::make_unique<UiPerfTestController>();
   }
@@ -730,7 +733,6 @@ Application::Application() {
   unlock_gate_ = std::make_unique<ProfileUnlockGate>();
   pin_gate_ = std::make_unique<PinGateController>();
   onboarding_ = std::make_unique<OnboardingController>();
-  OnboardingController::InstallInstance(*onboarding_);
   account_gate_ = std::make_unique<AccountGate>();
   AccountGate::Install(account_gate_.get());
   default_pin_marker_ = std::make_unique<DefaultPinMarker>();
@@ -743,7 +745,7 @@ Application::~Application() {
   pp::amp::IoLaneMutex::SetOffLaneReporter(nullptr);
   PendingNotificationTap::Instance().SetRecordedHandler(nullptr);
   AccountGate::Install(nullptr);
-  EmojiPickerController::ClearInstance();
+  EmojiPicker::ClearInstance();
   PeoplePickerController::ClearInstance();
   ContactsController::ClearInstance();
   Shutdown();
@@ -1049,7 +1051,7 @@ void Application::OfferChatStoreRecovery(const ChatStoreRecoveryPrompt& prompt) 
         chat_store_recovery_up_ = false;
         // Reset chats as Me → Storage does; start-up then goes on (the hub comes back with a fresh chat store).
         if (auto reset = ResetChatData(); !reset) {
-          UserFeedback::Fail(UserFeedback::FailFrom(reset.error()));
+          UserFeedback::Fail(FailWithError(reset.error()));
           return;
         }
         UserFeedback::Ok(Tr("settings.storage.chats_reset"));
@@ -2161,7 +2163,7 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   }
   emoji_picker_->BindShellNavigation(shell_navigation);
   emoji_picker_->BindShellFeedback(shared_feedback);
-  emoji_picker_->BindSessionStore(store_);
+  emoji_picker_->BindRecents(EmojiRecentsFrom(store_));
   client_compat_->BindCompatPorts(MakeMessagingCompatPorts(messaging));
   client_compat_->BindShellFeedback(shared_feedback);
   client_compat_->BindSupportDiscovery(SupportDiscoveryPorts{
@@ -2350,7 +2352,7 @@ void Application::WireAccountGate(ConversationsFacade& facade) {
         Tr("common.continue"));
   };
   ports.reset_profile = [this]() { return ResetActiveProfile(); };
-  ports.reset_failed = [](const Error& error) { UserFeedback::Fail(UserFeedback::FailFrom(error)); };
+  ports.reset_failed = [](const Error& error) { UserFeedback::Fail(FailWithError(error)); };
   ports.retry_storage = [this]() {
     if (pin_gate_ && pin_gate_->RetryAutoComplete()) {
       return; // the silent first-run completion again
@@ -2827,7 +2829,7 @@ void Application::WireUnlockPinAndFlow() {
         settings_->OpenNetworkSettings();
       }
     };
-    shell_->BindShellMessaging(std::move(shell_messaging));
+    shell_->BindStatusbar(MakeStatusbarPorts(std::move(shell_messaging)));
   }
   {
     PinGateActionPorts pin_actions = MakePinGateActionPorts(*pin_gate_);
@@ -3056,7 +3058,7 @@ bool Application::MountPresenters(ui::Context* context) {
   }
 
   if (!emoji_picker_->RegisterModel(context)) {
-    log().error << "EmojiPickerController RegisterModel failed";
+    log().error << "EmojiPicker RegisterModel failed";
     return false;
   }
   if (ui_perf_ && !ui_perf_->RegisterModel(context)) {
@@ -4115,7 +4117,7 @@ void Application::Shutdown() {
   }
   IncomingLink::SetHandler({});
   call_ui_.reset();
-  shell_->BindShellMessaging({});
+  shell_->BindStatusbar({});
   PeoplePickerController::ClearInstance();
   ContactsController::ClearInstance();
   g_input_coordinator = nullptr;

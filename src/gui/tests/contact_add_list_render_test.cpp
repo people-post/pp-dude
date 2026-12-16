@@ -3,8 +3,8 @@
 // the taps are the pages' own events; the scan's card answer comes later from another thread, as on the device.
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
-#include "gui/contacts/ContactsController.h"
-#include "gui/contacts/ContactsTickGate.h"
+#include "present/contacts/ContactsController.h"
+#include "present/contacts/ContactsTickGate.h"
 #include "view/shell/DataModelHost.h"
 #include "account/ContactLocator.h"
 

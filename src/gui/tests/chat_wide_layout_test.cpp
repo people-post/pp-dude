@@ -1,10 +1,10 @@
 // The chat page in the wide layout (design step 2): chat_wide.rml with the real stylesheets, in a conversation column
 // at the widths the window gives it at 768 / 900 / 1280. Header buttons, search in place, the hover bar and the chats
 // list row, measured; plus the hover bar offering exactly what the message menu offers.
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "gui/chat/ChatMenus.h"
-#include "gui/chat/MessageMenuSlots.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/MessageMenuSlots.h"
+#include "present/chat/TranscriptRml.h"
 #include "delivery/DeliveryNotice.h"
 #include "view/ViewCatalog.h"
 #include "view/shell/DataModelHost.h"
@@ -643,7 +643,7 @@ TEST_F(ChatWideLayoutTest, TheHoverBarOffersForwardForAPicture) {
   // The bar's Forward comes from the row (built from its message), never from a store read per row per render.
   const std::string bar_offer = controller.substr(offer, controller.find("facts.voice_max_seconds", offer) - offer);
   EXPECT_EQ(bar_offer.find("CanForward("), std::string::npos) << bar_offer;
-  const std::string rows = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/TranscriptRml.cpp");
+  const std::string rows = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/TranscriptRml.cpp");
   EXPECT_NE(rows.find("row.bar_forward = row.has_actions && row.forwardable;"), std::string::npos);
 }
 

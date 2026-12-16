@@ -2,7 +2,7 @@
 // changing it with the weekday; a tap only animates; the same figure and keyframes as the dot.
 #include "config/ConfigJson.h"
 #include "i18n/LocalizationService.h"
-#include "gui/SettingsController.h"
+#include "present/settings/SettingsController.h"
 #include "view/shell/HomeMascotModel.h"
 #include "view/shell/MascotFigure.h"
 #include "view/shell/MascotPack.h"

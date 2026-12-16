@@ -5,11 +5,12 @@
 // Support", which (like the privacy card's "?") reopens the sheet on the PP 客服 chat (the settings "?"'s mode, tested
 // on the real page in ask_ai_support_render_test.cpp); the privacy card shows once. An answer with no chat to go in is
 // never stored in the open chat.
-#include "gui/AccountGate.h"
+#include "present/AccountGate.h"
+#include "present/ErrorText.h"
 #include "gui/chat/AskAiPanel.h"
 #include "gui/chat/AgentTurnController.h"
-#include "gui/SettingsController.h"
-#include "gui/UserFeedback.h"
+#include "present/settings/SettingsController.h"
+#include "view/UserFeedback.h"
 #include "view/shell/ShellFeedback.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"
@@ -552,7 +553,7 @@ TEST(AskAiPanelSourceTest, UnavailableSupportShowsOneSettingsWordingNotTheGeneri
   const std::string check = ReadSource("src/present/settings/SupportThread.cpp");
   EXPECT_NE(check.find("Error(\"Support is not available\").WithUser(Tr(\"settings.support.unavailable\"))"),
             std::string::npos);
-  (void)UserFeedback::FailFrom(Error("Support is not available").WithUser(Tr("settings.support.unavailable")));
+  (void)FailWithError(Error("Support is not available").WithUser(Tr("settings.support.unavailable")));
   UserFeedback::BindPorts({});
   EXPECT_EQ(shown, Tr("settings.support.unavailable"));
   EXPECT_NE(shown, Tr("error.generic"));
@@ -683,8 +684,8 @@ TEST(AskAiPanelSourceTest, TheTesterPageCanShowThePrivacyCardAgain) {
   const std::string tester = ReadSource("assets/views/settings_section_tester.rml");
   EXPECT_NE(tester.find("data-event-click=\"show_ask_ai_intro_again()\""), std::string::npos);
   EXPECT_NE(tester.find("{{i18n:settings.tester.show_ask_ai_intro}}"), std::string::npos);
-  const std::string controller = ReadSource("src/gui/SettingsController.cpp");
-  EXPECT_NE(controller.find("\"show_ask_ai_intro_again\""), std::string::npos);
+  const std::string model = ReadSource("src/view/settings/SettingsModel.cpp");
+  EXPECT_NE(model.find("\"show_ask_ai_intro_again\""), std::string::npos);
 }
 
 TEST(AskAiPanelSourceTest, TheTesterRowClearsTheSeenFlag) {

@@ -9,7 +9,7 @@
 #include "live/LiveMobility.h"
 #include "core/product/AppPaths.h"
 #include "platform/IncomingLink.h"
-#include "gui/UiPerfTestController.h"
+#include "present/settings/UiPerfTestController.h"
 #include "core/diagnostics/LogFile.h"
 #include "core/product/Platform.h"
 #include "core/product/PlatformLogDefaults.h"
@@ -69,10 +69,11 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[i], "--debug") == 0) {
       debug_mode = true;
     } else if (std::strcmp(argv[i], "--ui-perf-test") == 0) {
-      pbr::UiPerfTestController::
+      pp::dude::present::UiPerfTestController::
           RequestOpenAtStartup(); // developer builds only: open Settings -> About -> Engine test page
     } else if (std::strcmp(argv[i], "--ui-perf-test-stress") == 0) {
-      pbr::UiPerfTestController::RequestOpenAtStartup(true); // same page, starting on the 2000-row stress list
+      pp::dude::present::UiPerfTestController::RequestOpenAtStartup(
+          true); // same page, starting on the 2000-row stress list
     } else if (std::strcmp(argv[i], "--startup-timing") == 0) {
       startup_timing = true;
     } else if (std::strcmp(argv[i], "--profile") == 0 && i + 1 < argc) {

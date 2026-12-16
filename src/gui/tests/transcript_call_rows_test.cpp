@@ -8,7 +8,7 @@
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"
 #include "messaging/testing/TranscriptHarness.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "common/Utilities.h"
 #include "delivery/types/SystemControl.h"
 #include "i18n/LocalizationService.h"

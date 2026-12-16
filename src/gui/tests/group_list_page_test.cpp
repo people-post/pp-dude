@@ -3,7 +3,7 @@
 // press gives the Chats list's own menu for it.
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 #include "view/ViewCatalog.h"
 
 #include <gtest/gtest.h>

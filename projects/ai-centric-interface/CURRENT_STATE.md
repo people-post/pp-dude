@@ -1,17 +1,22 @@
-# Current state — AI-centric interface
+#Current state — AI - centric interface
 
-Inventory of what exists today relative to [DESIGN.md](DESIGN.md). Update when landing phase work.
+Inventory of what exists today relative to[DESIGN.md](DESIGN.md).Update when landing phase work.
 
-**People search/add updated:** 2026-10-27. Other inventory below retains its earlier scope.
+                ** People search
+            / add updated : **2026 -
+        10 -
+        27. Other inventory below retains its earlier scope.
 
-## Release posture
+        ##Release posture
 
-| Layer | Today | Target (v1) |
-|-------|-------|-------------|
-| Intent model | Implicit via `ResponseGoal` + ad-hoc planner rules | Explicit act × domain × commitment × horizon |
-| Planner tool awareness | Live catalog injected into planner prompt (`SummaryForPrompt` + domain/risk tags) | Keep catalog; add act field on `TurnPlan` |
-| Tool registration | `IToolProvider` + providers: messaging / web_search / MCP / **settings (Govern)** | Domain metadata + policy on every provider |
-| Tool permissions | In-chat park + `tool_permissions` prefs (I005); Me → Security reset | Optional per-tool Settings editor; planner `commitment` field |
+    | Layer | Today | Target(v1) | | -- -- -- -| -- -- -- -| -- -- -- -- -- -- -| | Intent model
+    | Implicit via `ResponseGoal` + ad - hoc planner rules | Explicit act × domain × commitment × horizon |
+    | Planner tool awareness
+    | Live catalog injected into planner prompt(`SummaryForPrompt` + domain / risk tags) | Keep catalog;
+add act field on `TurnPlan` | |
+    Tool registration | `IToolProvider` + providers : messaging / web_search / MCP / **settings(Govern) * *|
+    Domain metadata + policy on every provider | | Tool permissions | In - chat park + `tool_permissions` prefs(I005);
+Me → Security reset | Optional per - tool Settings editor; planner `commitment` field |
 | Mutations from NL | Gated Ask for write tools; friend add requests search first and save only on result selection | Other Operate tools + confirm payloads |
 | Every act covered | No — Monitor/Decide/Repair/Govern thin or absent in planner | Thin path for all 10 |
 
@@ -29,10 +34,13 @@ user → context → Plan → Execute tools → Synthesize blocks → validate �
 | `TurnPlanner` | `src/ai/TurnPlanner.cpp` | LLM JSON plan; live `tools_summary` in prompt |
 | `IToolProvider` / `ToolRegistry` | `src/ai/IToolProvider.h`, `ToolRegistry.*` | MCP-shaped in-process registration (layer-safe for settings/messaging) |
 | `PayloadTurnPlanBuilder` | `src/ai/PayloadTurnPlanBuilder.*` | Fast path for article/form/tool chip payloads |
-| `TurnExecutor` | `src/ai/hub/TurnExecutor.cpp` | Runs planned tools; permission gate; `people_list` shortcut |
-| `ToolPermissionPolicy` | `src/ai/hub/ToolPermissionPolicy.*` | allow / ask / deny from prefs + session grants |
-| `ParkedApproval` | `src/ai/hub/ParkedApproval.h` | Single in-flight in-chat confirm |
-| `AgentSession` | `src/ai/hub/AgentSession.*` | Plan → execute → (park\|synthesize); resume permission |
+| `TurnExecutor` | `src/ai/hub/TurnExecutor.cpp` | Runs planned tools;
+permission gate;
+`people_list` shortcut | | `ToolPermissionPolicy` | `src / ai / hub / ToolPermissionPolicy.*` |
+    allow / ask / deny from prefs + session grants | | `ParkedApproval` | `src / ai / hub / ParkedApproval.h` |
+    Single in - flight in - chat confirm | | `AgentSession` | `src / ai / hub / AgentSession.*` |
+    Plan → execute → (park\| synthesize);
+resume permission |
 | `PromptBuilder` | `src/ai/PromptBuilder.cpp` | Planner + synthesis + chat-agent prompts |
 
 ## ResponseGoal (render — exists)
@@ -78,16 +86,21 @@ UI payloads (not always planner tools): `add_contact`, `start_conversation`, `se
 
 User requirement: “find this friend” and “add this friend” by user ID or nickname both show
 directory results, then the user clicks Add contact. This supersedes v1b's proposed automatic
-PeerId mutation for this delivery; raw mesh PeerId lookup/addition remains deferred.
+PeerId mutation for this delivery;
+raw mesh PeerId lookup / addition remains deferred.
 
-- Implemented: planner search-first guidance, on-device add-intent routing to the search capability,
-  people-only discovery plans normalized to list rendering, and removal of native `add_contact` tool exposure.
-- Reused: exact Account ID / Relay ID lookup, nickname/name search, identity-first result rows,
-  existing-contact actions, empty results, and selected-hit addition via `ContactActionDispatcher`.
-- Validation: 32 focused automated cases passed (classifier/plan/prompt, list rendering, native tool catalog);
-  changed production units compiled. After local main integration, the macOS app built and 70
-  focused AI/people/media/GUI/tool tests passed. Independent review's contact-analysis regression
-  was fixed and covered. Live directory / real model / packaged Mac validation pending; no app
+    - Implemented : planner search - first guidance,
+    on - device add - intent routing to the search capability,
+    people - only discovery plans normalized to list rendering,
+    and removal of native `add_contact` tool exposure.- Reused : exact Account ID / Relay ID lookup,
+    nickname / name search, identity - first result rows, existing - contact actions, empty results,
+    and selected - hit addition via `ContactActionDispatcher`.-
+        Validation : 32 focused automated cases passed(classifier / plan / prompt, list rendering, native tool catalog);
+changed production units compiled.After local main integration,
+    the macOS app built and
+        70 focused AI / people / media / GUI /
+            tool tests passed.Independent review's contact-analysis regression was fixed and covered.Live directory /
+            real model / packaged Mac validation pending; no app
   installation was performed.
 - Delivery plan: [PEOPLE_SEARCH_PLAN.md](PEOPLE_SEARCH_PLAN.md).
 
@@ -108,47 +121,47 @@ This remains outside the user-ID/nickname search-and-select flow. A mesh PeerId 
 | Act | Gap |
 |-----|-----|
 | Inquire | Mostly OK |
-| Discover | OK for people/feeds; planner lacks full tool catalog |
-| Produce | OK (blocks) |
-| Operate | PeerId / NL mutations weak; planner rules omit mutations |
-| Navigate | Tools exist; NL rarely plans them |
-| Monitor | No watcher; no honest stub in planner rules |
-| Decide | Blocks exist (`choice`/`poll`); no planner act |
-| Govern | Tools exist; not framed as Govern |
-| Repair | No dedicated path |
-| Relate | OK as empty-tools general |
+| Discover | OK for people/feeds;
+planner lacks full tool catalog | | Produce | OK(blocks) | | Operate | PeerId / NL mutations weak;
+planner rules omit mutations | | Navigate | Tools exist;
+NL rarely plans them | | Monitor | No watcher;
+no honest stub in planner rules | | Decide | Blocks exist(`choice`/`poll`);
+no planner act | | Govern | Tools exist;
+not framed as Govern | | Repair | No dedicated path | | Relate | OK as empty - tools general |
 
-| Agency | Gap |
-|--------|-----|
-| Suggest / Confirm / Execute | In-chat tool permission park (I005) + people chips; not yet a `commitment` plan field |
-| Autonomous | Not present |
-| Horizon Session/Background | Not present |
+    | Agency | Gap | | -- -- -- --| -- -- -| | Suggest / Confirm / Execute |
+    In - chat tool permission park(I005) + people chips;
+not yet a `commitment` plan field | | Autonomous | Not present | | Horizon Session / Background | Not present |
 
-## Tests / fixtures
+    ##Tests / fixtures
 
-| Asset | Location |
-|-------|----------|
-| Turn plan parse fixtures | `src/ai/tests/fixtures/turn_plans/` (`people_discovery`, `headlines`, `chitchat_no_tools`) |
-| Payload plan tests | `src/ai/tests/payload_turn_plan_test.cpp` |
-| Prompt builder tests | `src/ai/tests/prompt_builder_test.cpp` |
+    | Asset | Location | | -- -- -- -| -- -- -- -- --| |
+    Turn plan parse fixtures | `src / ai / tests / fixtures /
+                                   turn_plans /` (`people_discovery`, `headlines`, `chitchat_no_tools`) |
+    | Payload plan tests | `src / ai / tests / payload_turn_plan_test.cpp` | | Prompt builder tests
+    | `src / ai / tests / prompt_builder_test.cpp` |
 
-No per-act corpus yet.
+    No per -
+        act corpus yet.
 
-## Next agent — start here
+        ##Next agent — start here
 
-1. Finish d0: record I001+ in [DECISIONS.md](DECISIONS.md); confirm v1 matrix in DESIGN.
-2. Device-validate the scoped friend-search flow in [PEOPLE_SEARCH_PLAN.md](PEOPLE_SEARCH_PLAN.md).
-   Broader intent fields and raw mesh PeerId work remain per [PHASES.md](PHASES.md).
+        1. Finish d0 : record I001
+        + in[DECISIONS.md](DECISIONS.md);
+confirm v1 matrix in DESIGN.2. Device - validate the scoped friend -
+        search flow in[PEOPLE_SEARCH_PLAN.md](PEOPLE_SEARCH_PLAN.md)
+            .Broader intent fields and raw mesh PeerId work remain per[PHASES.md](PHASES.md)
+            .
 
-## Working set panel — follow-ups (from docs/ui/WORKING_SET_PANEL.md)
+        ##Working set panel — follow
+        - ups(from docs / ui / WORKING_SET_PANEL.md)
 
-| Feature | Approach |
-|---------|----------|
-| **Transient drill-down** | Row tap → [`ShellHost::PushTransient`](../../src/gui/shell/ShellHost.h) with detail RML; list stays in auxiliary |
-| **Pin working set** | User pins panel content; new replies update chat but not panel until unpinned |
-| **Multi-block navigator** | Tabs or list when one message has 2+ eligible blocks |
-| **Explicit `surface` field** | Block JSON or TurnPlan overrides heuristics |
-| **Multi-select in panel** | Selection state on working set model; batch actions back to chat/agent |
+    | Feature | Approach | | -- -- -- -- -| -- -- -- -- --| | **Transient drill - down** |
+    Row tap → [`ShellHost::PushTransient`](../../ src / gui / shell / ShellHost.h) with detail RML;
+list stays in auxiliary | | **Pin working set** | User pins panel content;
+new replies update chat but not panel until unpinned | | **Multi - block navigator** | Tabs or
+    list when one message has 2 + eligible blocks | | **Explicit `surface` field** | Block JSON or
+    TurnPlan overrides heuristics | | **Multi - select in panel** | Selection state on working set model; batch actions back to chat/agent |
 | **Persist working set anchor** | Store `entry_id + block_index` in thread metadata for reload |
 | **Rename pane** | `preview` → `working_set` in ViewCatalog / RegisterPane |
 
@@ -162,7 +175,7 @@ No per-act corpus yet.
 | `src/base/ai/WorkingSetPolicy.h/.cpp` (new) | Goal + block routing |
 | `src/base/ai/StructuredTextParser.h/.cpp` | Candidates, dual render, teasers |
 | `src/ai/hub/AgentSession.h/.cpp` | Pass `response_goal` / `render_mode` in `AgentEvent` |
-| `src/gui/chat/WorkingSetController.h/.cpp` | Sticky lifecycle, apply/open/clear |
+| `src/present/chat/WorkingSetController.h/.cpp` | Sticky lifecycle, apply/open/clear |
 | `src/gui/chat/ChatController.h/.cpp` | Owns WorkingSetController; RML callbacks + reply hooks |
 | `assets/views/preview.rml` | Dynamic working set chrome |
 | `assets/themes/base.rcss` | Panel + chip styles |

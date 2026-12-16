@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/chat/ChatOpenMetrics.h"
+#include "present/chat/ChatOpenMetrics.h"
 #include "view/ChatWidgetTypes.h"
 #include "messaging/hub/ConversationsFacade.h"
 #include "core/base/ShareableLine.h"

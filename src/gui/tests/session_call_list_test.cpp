@@ -2,7 +2,7 @@
 // model): a ringing row and an in-call row of the wide layout, what a change of the call does to the rows and the
 // scroll, the clock's tick touching one text, and the phone's rows left exactly as they were.
 #include "i18n/LocalizationService.h"
-#include "gui/chat/ChatDataModel.h"
+#include "view/chat/ChatDataModel.h"
 #include "view/chat/SessionCallRows.h"
 #include "view/shell/DataModelHost.h"
 #include "view/ViewCatalog.h"

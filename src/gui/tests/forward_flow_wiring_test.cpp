@@ -159,7 +159,7 @@ TEST(ForwardFlowWiringTest, OnlyTheRealBackgroundStopsAForwardAndLosingFocusDoes
   const size_t listener = setup.find("PlatformLifecycleEvents::AddEnteredBackgroundListener");
   ASSERT_NE(listener, std::string::npos);
   EXPECT_NE(setup.find("forward_flow_->OnAppEnteredBackground()", listener), std::string::npos);
-  EXPECT_NE(setup.rfind("if (Platform::IsMobile()) {", listener), std::string::npos)
+  EXPECT_NE(setup.rfind("if (ViewOnMobile()) {", listener), std::string::npos)
       << "a desktop window losing focus or being minimised never stops it";
   // The focus-loss listener (iOS willResignActive: Control Center, a banner) is the one that already existed, and
   // does not touch the forward.

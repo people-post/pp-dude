@@ -1,6 +1,6 @@
 // The friend page's one "Share with others" row and its sheet (DEV/PLAN-fewer-taps-2.md commit 4): the text and the
 // QR carry the friend's own nickname, never the remark the user keeps; choices that cannot work are not offered.
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 
 #include "i18n/LocalizationService.h"
 #include "account/ContactLocator.h"

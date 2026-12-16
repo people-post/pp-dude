@@ -1,7 +1,7 @@
 // A person opened from a group (DEV/PLAN-ui-batch8-group-pages.md 2b, Kenneth 2026-11-04: "也弹出那个……上托的那个用户
 // 信息框，可以向下把它划掉"): on phones their page rises as a 4/5 page sheet over where the user is — no tab or chat
 // changes, swiped down the user is back — with the sheets' own title row; the desktop keeps its pane.
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 
 #include <gtest/gtest.h>
 

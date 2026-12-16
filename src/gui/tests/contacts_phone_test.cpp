@@ -1,6 +1,6 @@
 // Phone Contacts: the "+" menu entries, the short account id and the avatar colour shared with the Chats list.
 #include "i18n/LocalizationService.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/ContactTypes.h"
 #include "view/ViewCatalog.h"
@@ -52,7 +52,7 @@ TEST_F(ContactsPhoneTest, ContactsAreSectionedByLetterChineseByPinyinHashLast) {
     row.title = title;
     rows.push_back(row);
   }
-  const auto sections = ContactsController::ContactSections(rows);
+  const auto sections = ::pp::dude::view::ContactsModel::ContactSections(rows);
   std::vector<std::string> letters;
   std::vector<std::string> titles;
   for (const auto& section : sections) {
@@ -64,7 +64,7 @@ TEST_F(ContactsPhoneTest, ContactsAreSectionedByLetterChineseByPinyinHashLast) {
   EXPECT_EQ(letters, (std::vector<std::string>{"A", "E", "L", "W", "Z", "#"}));
   EXPECT_EQ(titles, (std::vector<std::string>{"alice", "阿明", "Emma", "李雷", "王芳", "Zoe", "张伟", "123 Studio"}));
 
-  const auto index = ContactsController::ContactIndexLetters(sections);
+  const auto index = ::pp::dude::view::ContactsModel::ContactIndexLetters(sections);
   ASSERT_EQ(index.size(), 27u);
   EXPECT_EQ(std::string(index.front().letter.c_str()), "A");
   EXPECT_EQ(std::string(index.back().letter.c_str()), "#");
@@ -75,14 +75,14 @@ TEST_F(ContactsPhoneTest, ContactsAreSectionedByLetterChineseByPinyinHashLast) {
 
 TEST_F(ContactsPhoneTest, AnIndexLetterWithoutContactsJumpsToTheNextSection) {
   std::vector<ContactsController::NewChatSectionRow> sections = {{"A", {}}, {"L", {}}, {"#", {}}};
-  EXPECT_EQ(ContactsController::ContactSectionForLetter(sections, 'A'), 0);
-  EXPECT_EQ(ContactsController::ContactSectionForLetter(sections, 'B'), 1);
-  EXPECT_EQ(ContactsController::ContactSectionForLetter(sections, 'L'), 1);
-  EXPECT_EQ(ContactsController::ContactSectionForLetter(sections, 'M'), 2);
-  EXPECT_EQ(ContactsController::ContactSectionForLetter(sections, '#'), 2);
+  EXPECT_EQ(::pp::dude::view::ContactsModel::ContactSectionForLetter(sections, 'A'), 0);
+  EXPECT_EQ(::pp::dude::view::ContactsModel::ContactSectionForLetter(sections, 'B'), 1);
+  EXPECT_EQ(::pp::dude::view::ContactsModel::ContactSectionForLetter(sections, 'L'), 1);
+  EXPECT_EQ(::pp::dude::view::ContactsModel::ContactSectionForLetter(sections, 'M'), 2);
+  EXPECT_EQ(::pp::dude::view::ContactsModel::ContactSectionForLetter(sections, '#'), 2);
   sections.pop_back();
-  EXPECT_EQ(ContactsController::ContactSectionForLetter(sections, 'Z'), 1); // past the last: the last
-  EXPECT_EQ(ContactsController::ContactSectionForLetter({}, 'A'), -1);
+  EXPECT_EQ(::pp::dude::view::ContactsModel::ContactSectionForLetter(sections, 'Z'), 1); // past the last: the last
+  EXPECT_EQ(::pp::dude::view::ContactsModel::ContactSectionForLetter({}, 'A'), -1);
 }
 
 TEST_F(ContactsPhoneTest, DetailShowsOnlyTheLastSixCharactersAndColoursByName) {

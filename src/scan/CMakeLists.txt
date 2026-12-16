@@ -1,5 +1,5 @@
-# QR scanning (CR023 step 2): one camera scan at a time and the decoder, for the app's scan feature (gui/scan), on
-# the media capability's camera lease.
+# QR scanning (CR023 step 2): one camera scan at a time and the decoder, for the app's scan feature (present/scan,
+# view/scan), on the media capability's camera lease.
 pp_browser_add_lib_library(pp_dude_scan
   SOURCES
     QrDecode.cpp

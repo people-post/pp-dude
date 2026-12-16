@@ -10,7 +10,6 @@ pp_browser_add_lib_library(pp_dude_ai
     MarkdownToRml.cpp
     PromptBuilder.cpp
     PayloadTurnPlanBuilder.cpp
-    RmlValidator.cpp
     SseClient.cpp
     SseParser.cpp
     StructuredTextParser.cpp

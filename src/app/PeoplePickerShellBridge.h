@@ -2,7 +2,7 @@
 
 #include "view/contacts/PeoplePickerChromeSync.h"
 #include "view/contacts/PeoplePickerSurfaceSnapshot.h"
-#include "gui/shell/ShellChromeApplyPorts.h"
+#include "view/shell/ShellChromeApplyPorts.h"
 
 namespace pbr {
 

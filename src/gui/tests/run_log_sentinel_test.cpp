@@ -5,8 +5,8 @@
 // shell_host_test.cpp, next to the fakes they need.
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
-#include "gui/contacts/ContactsController.h"
-#include "gui/contacts/ContactsTickGate.h"
+#include "present/contacts/ContactsController.h"
+#include "present/contacts/ContactsTickGate.h"
 #include "gui/tests/run_log_sentinel_capture.h"
 
 #include <gtest/gtest.h>

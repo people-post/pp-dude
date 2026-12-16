@@ -10,9 +10,9 @@
 #include "config/UserPreferences.h"
 #include "i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
-#include "gui/SettingsController.h"
-#include "gui/SettingsHost.h"
-#include "gui/UserFeedback.h"
+#include "present/settings/SettingsController.h"
+#include "present/settings/SettingsHost.h"
+#include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/UiEditSession.h"
 
@@ -433,14 +433,16 @@ TEST_F(SettingsAdvancedTesterTest,
 }
 
 TEST_F(SettingsAdvancedTesterTest, TheTesterBindingIsBoundAndRedrawnLikeTheAdvancedOne) {
-  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/SettingsController.cpp");
+  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/view/settings/SettingsModel.cpp");
   std::stringstream buffer;
   buffer << in.rdbuf();
   const std::string source = buffer.str();
+  const size_t dirty_all = source.find("void SettingsModel::DirtyAll(");
+  ASSERT_NE(dirty_all, std::string::npos);
+  const std::string redrawn = source.substr(dirty_all, source.find("\n}\n", dirty_all) - dirty_all);
   for (const char* name : {"show_tester_options", "tester"}) {
     EXPECT_NE(source.find(std::string("ctor.Bind(\"") + name + "\""), std::string::npos) << name << " in Bind";
-    EXPECT_NE(source.find(std::string("host.Dirty(\"settings\", \"") + name + "\")"), std::string::npos)
-        << name << " in Dirty";
+    EXPECT_NE(redrawn.find(std::string("\"") + name + "\""), std::string::npos) << name << " in DirtyAll";
   }
 }
 

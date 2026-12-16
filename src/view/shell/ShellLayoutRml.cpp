@@ -601,7 +601,7 @@ std::string ShellLayoutRml::Dialog() const {
 }
 
 // The recovery-phrase entry page (restore with the 24 words): a page of its own, not a card over the dimmed start page.
-// A title, the 24 numbered cells (three to a row, as on the page that shows the phrase), then Continue, the saved copy and Back. No caption: the cells say what to do. The cells' own rules are PhraseCells (src/gui/PhraseCells.h).
+// A title, the 24 numbered cells (three to a row, as on the page that shows the phrase), then Continue, the saved copy and Back. No caption: the cells say what to do. The cells' own rules are PhraseCells (src/view/pin/PhraseCells.h).
 std::string ShellLayoutRml::PhrasePage() const {
   std::ostringstream out;
   out << "<div class=\"shell-layer shell-layer-dialog shell-pin-gate-layer--page\" data-model=\"window\">";

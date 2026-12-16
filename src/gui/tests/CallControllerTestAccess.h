@@ -1,11 +1,11 @@
 #pragma once
 
 #include "present/CallPresenter.h"
-#include "gui/CallController.h"
+#include "present/CallController.h"
 
 #include <optional>
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Test seam into CallController (a friend): the presenter's screen and kept failed page it draws from, and the render
@@ -42,4 +42,4 @@ struct CallControllerTestAccess {
   }
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

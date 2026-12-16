@@ -2,7 +2,7 @@
 // the real markup of each avatar site (ShellCallChromeRml) on the real stylesheet, element boxes measured. The sites
 // bind their photo with data-if / data-attr-src, which need the shell's data model, so the snippet is cut out of the
 // generated page and its bindings are replaced by a plain src.
-#include "gui/shell/ShellCallChromeRml.h"
+#include "view/shell/ShellCallChromeRml.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

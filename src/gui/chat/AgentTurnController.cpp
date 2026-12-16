@@ -1,6 +1,7 @@
 #include "gui/chat/AgentTurnController.h"
-#include "gui/chat/StartupNoticePolicy.h"
-#include "gui/chat/ThreadDrafts.h"
+#include "view/ViewSystem.h"
+#include "present/StartupNoticePolicy.h"
+#include "present/chat/ThreadDrafts.h"
 #include "config/SessionStore.h"
 #include "ai/WorkingSetPolicy.h"
 #include "ai/LocalizedLabels.h"
@@ -14,31 +15,29 @@
 #include <filesystem>
 #include <fstream>
 #include <utility>
-#include "gui/chat/DeliveryNoticeText.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/DeliveryNoticeText.h"
+#include "present/chat/TranscriptRml.h"
 #include "view/chat/AttachmentBackfillPolicy.h"
 #include "core/base/Metrics.h"
 #include "messaging/hub/ConversationsFacade.h"
-#include "gui/shell/ShellSetupPorts.h"
-#include "gui/chat/ChatDataModel.h"
-#include "gui/chat/AiImageAttach.h"
-#include "gui/chat/ApprovalCard.h"
-#include "gui/chat/ChatAnswer.h"
+#include "view/shell/ShellSetupPorts.h"
+#include "view/chat/ChatDataModel.h"
+#include "present/chat/AiImageAttach.h"
+#include "present/chat/ApprovalCard.h"
+#include "present/chat/ChatAnswer.h"
 #include "present/SessionListText.h"
 #include "present/SessionMenu.h"
 #include "view/chat/BriefFeedIntent.h"
 #include "view/chat/SuggestionPayload.h"
-#include "gui/chat/ChatWidgetHost.h"
+#include "present/chat/ChatWidgetHost.h"
 #include "view/BadgeAggregator.h"
-#include "gui/BadgeNotifyPorts.h"
-#include "i18n/LocalizationService.h"
+#include "present/BadgeNotifyPorts.h"
 #include "i18n/ScriptLanguageDetector.h"
 #include "core/runtime/AppLifecycle.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "platform/ui/DesktopWindowChrome.h"
 #include "platform/ILocalNotifier.h"
-#include "core/product/Platform.h"
 #include "core/types/IPushDeviceRegistrar.h"
 #include "view/ContextMenuHost.h"
 #include "platform/CameraCapture.h"
@@ -52,11 +51,13 @@
 #include "ai/MarkdownToRml.h"
 #include "ai/StructuredTextParser.h"
 #include "view/ChatFormHelper.h"
+#include "view/RmlEscape.h"
+#include "view/chat/AssistantBubble.h"
 #include "ai/WorkingSetCodec.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "delivery/types/MessagingLimits.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "config/LlmPreset.h"
 #include "core/error/AppError.h"
 #include "core/net/BackendGuestLlmClient.h"
@@ -70,42 +71,42 @@ namespace {
 std::string ToolActivityLabel(const std::string& tool_name, const std::string& status) {
   // brief_AI status events: tool = backend tool name, status = phase.
   if (tool_name == "search_web") {
-    return Tr("chat.status.searching_web");
+    return ViewText("chat.status.searching_web");
   }
   if (tool_name == "read_url") {
-    return Tr("chat.status.reading_page");
+    return ViewText("chat.status.reading_page");
   }
   if (tool_name == "search_opensearch") {
-    return Tr("chat.status.searching");
+    return ViewText("chat.status.searching");
   }
   if (tool_name == "get_quote") {
-    return Tr("chat.status.getting_quote");
+    return ViewText("chat.status.getting_quote");
   }
   if (tool_name == "blog_articles") {
     // The briefs feed: never show the raw tool name to the user.
     if (status == "running") {
-      return Tr("chat.tool.fetching_briefs");
+      return ViewText("chat.tool.fetching_briefs");
     }
     if (status == "done") {
-      return Tr("chat.tool.briefs_fetched");
+      return ViewText("chat.tool.briefs_fetched");
     }
   }
   if (tool_name == "web_search") {
     if (status == "running") {
-      return Tr("chat.tool.searching_web");
+      return ViewText("chat.tool.searching_web");
     }
     if (status == "done") {
-      return Tr("chat.tool.search_complete");
+      return ViewText("chat.tool.search_complete");
     }
     if (status == "error") {
-      return Tr("chat.tool.search_failed");
+      return ViewText("chat.tool.search_failed");
     }
   }
   if (status == "running") {
-    return Tr("chat.tool.running", {{"tool", tool_name}});
+    return ViewText("chat.tool.running", {{"tool", tool_name}});
   }
   if (status == "done") {
-    return Tr("chat.tool.finished", {{"tool", tool_name}});
+    return ViewText("chat.tool.finished", {{"tool", tool_name}});
   }
   return tool_name;
 }
@@ -388,11 +389,12 @@ bool AgentTurnController::MayStartAiPicture(const std::string& queue_thread) {
   // The AI home has no thread yet: the question is whether a new turn may start from it (the open thread, if any).
   const std::string thread_id = queue_thread == ThreadDrafts::kHome ? host_.ActiveThreadId() : queue_thread;
   if (!AgentCloudReady()) {
-    UserFeedback::Fail(Tr("ai.image.not_ready"));
+    UserFeedback::Fail(ViewText("ai.image.not_ready"));
     return false;
   }
   if (const TurnStart start = CanStart(thread_id); start != TurnStart::Yes) {
-    UserFeedback::Fail(Tr(start == TurnStart::Full ? "chat.ai_queue.image_busy" : "chat.ai_queue.image_busy_here"));
+    UserFeedback::Fail(
+        ViewText(start == TurnStart::Full ? "chat.ai_queue.image_busy" : "chat.ai_queue.image_busy_here"));
     return false;
   }
   return true;
@@ -408,7 +410,7 @@ void AgentTurnController::SendAiPicture(const std::string& queue_thread, std::st
   PrepareAiImage(std::move(path), [this, queue_thread, caption = std::move(caption),
                                    done = std::move(done)](Roe<PendingAiImage> prepared) mutable {
     if (!prepared) {
-      UserFeedback::Fail(Tr(AiImagePrepErrorKey(AiImagePrepErrorOf(prepared.error()))));
+      UserFeedback::Fail(ViewText(AiImagePrepErrorKey(AiImagePrepErrorOf(prepared.error()))));
       done(false);
       return;
     }
@@ -422,21 +424,21 @@ void AgentTurnController::SendAiPicture(const std::string& queue_thread, std::st
     if (queue_thread == ThreadDrafts::kHome) {
       if (!(host_.InAiComposerContext() && SendStartsHomeConversation(host_.ChromeSnapshot()))) {
         RemoveSessionFile(thumb);
-        UserFeedback::Fail(Tr("chat.attach.not_sent_left_chat"));
+        UserFeedback::Fail(ViewText("chat.attach.not_sent_left_chat"));
         done(false);
         return;
       }
       if (const ImageSend block = ImageSendBlock(kNewHomeThreadProbe); block != ImageSend::Started) {
         RemoveSessionFile(thumb);
-        UserFeedback::Fail(Tr(block == ImageSend::Full       ? "chat.ai_queue.image_busy"
-                              : block == ImageSend::BusyHere ? "chat.ai_queue.image_busy_here"
-                                                             : "ai.image.not_ready"));
+        UserFeedback::Fail(ViewText(block == ImageSend::Full       ? "chat.ai_queue.image_busy"
+                                    : block == ImageSend::BusyHere ? "chat.ai_queue.image_busy_here"
+                                                                   : "ai.image.not_ready"));
         done(false);
         return;
       }
       if (!host_.EnsureHomeOutboundSession()) {
         RemoveSessionFile(thumb);
-        UserFeedback::Fail(Tr("ai.image.not_ready"));
+        UserFeedback::Fail(ViewText("ai.image.not_ready"));
         done(false);
         return;
       }
@@ -445,9 +447,9 @@ void AgentTurnController::SendAiPicture(const std::string& queue_thread, std::st
     const ImageSend sent = SendAiImageTo(thread_id, caption, std::move(*prepared));
     if (sent != ImageSend::Started) {
       RemoveSessionFile(thumb);
-      UserFeedback::Fail(Tr(sent == ImageSend::Full       ? "chat.ai_queue.image_busy"
-                            : sent == ImageSend::BusyHere ? "chat.ai_queue.image_busy_here"
-                                                          : "ai.image.not_ready"));
+      UserFeedback::Fail(ViewText(sent == ImageSend::Full       ? "chat.ai_queue.image_busy"
+                                  : sent == ImageSend::BusyHere ? "chat.ai_queue.image_busy_here"
+                                                                : "ai.image.not_ready"));
     }
     done(sent == ImageSend::Started);
   });
@@ -488,7 +490,7 @@ bool AgentTurnController::OpenAiPicture(const std::string& message_id,
     auto view = host_.StoredAiPictureFile(thread_id, ref);
     post_ui([this, view = std::move(view)]() {
       if (!view) {
-        UserFeedback::Fail(Tr("chat.attachment.not_ready"));
+        UserFeedback::Fail(ViewText("chat.attachment.not_ready"));
         return;
       }
       host_.OpenPictureFile(*view);
@@ -502,10 +504,11 @@ std::vector<ContextMenuAction> AgentTurnController::HomeAttachActions(std::funct
                                                                       std::function<void()> file) {
   std::vector<ContextMenuAction> actions;
   actions.push_back(
-      {"home_attach_camera", Tr("home.attach.camera"), nullptr, std::move(camera), "../icons/v2/camera.svg"});
+      {"home_attach_camera", ViewText("home.attach.camera"), nullptr, std::move(camera), "../icons/v2/camera.svg"});
   actions.push_back(
-      {"home_attach_photo", Tr("home.attach.photo"), nullptr, std::move(photos), "../icons/v2/photo.svg"});
-  actions.push_back({"home_attach_file", Tr("chat.attach.file"), nullptr, std::move(file), "../icons/v2/file.svg"});
+      {"home_attach_photo", ViewText("home.attach.photo"), nullptr, std::move(photos), "../icons/v2/photo.svg"});
+  actions.push_back(
+      {"home_attach_file", ViewText("chat.attach.file"), nullptr, std::move(file), "../icons/v2/file.svg"});
   return actions;
 }
 
@@ -545,7 +548,7 @@ void AgentTurnController::PickAiImage(std::function<void(std::string path)> pick
       picked(std::move(paths.front()));
     });
   };
-  if (!Platform::IsMobile()) {
+  if (!ViewOnMobile()) {
     ShowOpenImageFileDialog(Backend::GetWindow(), std::move(on_picked), /*include_heic=*/true);
     return;
   }
@@ -563,7 +566,7 @@ void AgentTurnController::CaptureAiPhoto(std::function<void(std::string path)> p
           if (outcome == CameraCaptureOutcome::Picked && !paths.empty()) {
             picked(std::move(paths.front()));
           } else if (outcome == CameraCaptureOutcome::Unavailable || outcome == CameraCaptureOutcome::Unprocessable) {
-            UserFeedback::Fail(Tr("chat.attach.camera_unavailable"));
+            UserFeedback::Fail(ViewText("chat.attach.camera_unavailable"));
           }
         });
       });
@@ -649,7 +652,7 @@ void AgentTurnController::StartAiImagePrepare(std::string path) {
             host_.SyncComposerInputState();
             DirtyChatChrome();
             DirtyChatHeader();
-            UserFeedback::Fail(Tr(AiImagePrepErrorKey(AiImagePrepErrorOf(result.error()))));
+            UserFeedback::Fail(ViewText(AiImagePrepErrorKey(AiImagePrepErrorOf(result.error()))));
             return;
           }
           log().info << "AI image ready: " << result->image.data.size() << " bytes";
@@ -751,7 +754,8 @@ bool AgentTurnController::SendImageQuestion(const std::string& text) {
   }
   if (const TurnStart start = CanStart(host_.ActiveThreadId()); start != TurnStart::Yes) {
     // A picture is not queued (it lives in this composer only): the chip and the question stay for later.
-    UserFeedback::Fail(Tr(start == TurnStart::Full ? "chat.ai_queue.image_busy" : "chat.ai_queue.image_busy_here"));
+    UserFeedback::Fail(
+        ViewText(start == TurnStart::Full ? "chat.ai_queue.image_busy" : "chat.ai_queue.image_busy_here"));
     return false;
   }
   // Taken out first: opening the AI thread from Home switches threads, which discards a pending image.
@@ -772,7 +776,7 @@ bool AgentTurnController::SendImageQuestion(const std::string& text) {
 
 void AgentTurnController::StartPreparedImageSend(const std::string& thread_id, const std::string& text,
                                                  PendingAiImage image) {
-  const std::string question = text.empty() ? Tr("chat.image.default_question") : text;
+  const std::string question = text.empty() ? ViewText("chat.image.default_question") : text;
   const std::string message_id = util::GenerateUuid();
   widgets_.ExpireOpenForms();
   DirtyChatTurns();
@@ -845,7 +849,8 @@ void AgentTurnController::SubmitStoredImageQuestion(const std::string& thread_id
   } else {
     RemoveSessionFile(image.file_path); // that chat already keeps a picture of its own
   }
-  UserFeedback::Fail(Tr(outcome == SubmitOutcome::Full ? "chat.ai_queue.image_busy" : "chat.ai_queue.image_busy_here"));
+  UserFeedback::Fail(
+      ViewText(outcome == SubmitOutcome::Full ? "chat.ai_queue.image_busy" : "chat.ai_queue.image_busy_here"));
 }
 
 void AgentTurnController::DecorateAiImageRows(std::vector<MessageDisplayRow>& rows,
@@ -887,7 +892,7 @@ void AgentTurnController::DecorateAiImageRows(std::vector<MessageDisplayRow>& ro
       }
     }
     row.content_rml =
-        DecorateAiImageBubble(std::move(rml), src, width, height, Tr("chat.image.marker"), row.message_id.c_str())
+        DecorateAiImageBubble(std::move(rml), src, width, height, ViewText("chat.image.marker"), row.message_id.c_str())
             .c_str();
   }
 }
@@ -926,8 +931,8 @@ void AgentTurnController::FlushStreamingRow() {
     bool changed = false;
     if (row.dirty && ShouldRenderStreamDelta(row.last_render, now)) {
       ChatAnswerRml answer = BuildMarkdownAnswer(row.text);
-      row.rml = ApplyLangAttribute(R"(<div class="bubble bubble-assistant")", row.text) + R"( selectable="text">)" +
-                InjectEntryPlaceholders(answer.rml, row.row_id) + "</div>";
+      row.rml =
+          AssistantBubbleRml(DetectChatMessageLanguage(row.text), InjectEntryPlaceholders(answer.rml, row.row_id));
       chat_links_[row.row_id] = std::move(answer.links);
       row.last_render = now;
       row.dirty = false;
@@ -986,7 +991,7 @@ SubmitOutcome AgentTurnController::StartNewsRead(const std::string& thread_id, c
     return outcome;
   }
   news_turns_.insert(thread_id);
-  step_status_[thread_id] = Tr("chat.news.reading", {{"title", title}});
+  step_status_[thread_id] = ViewText("chat.news.reading", {{"title", title}});
   MarkAgentBusy(thread_id);
   return outcome;
 }
@@ -1063,8 +1068,8 @@ void AgentTurnController::RefreshBusyForActiveThread() {
   chat_.busy_elsewhere = !here && busy_.Any() && CanStart(thread_id) == TurnStart::Full;
   chat_.queued_text = queued ? queued->text.c_str() : "";
   const size_t cap = agent_ports_.max_thread_turns ? agent_ports_.max_thread_turns() : 1;
-  chat_.queued_note = cap > 1 ? Tr("chat.ai_queue.pending_cap", {{"count", std::to_string(cap)}}).c_str()
-                              : Tr("chat.ai_queue.pending").c_str();
+  chat_.queued_note = cap > 1 ? ViewText("chat.ai_queue.pending_cap", {{"count", std::to_string(cap)}}).c_str()
+                              : ViewText("chat.ai_queue.pending").c_str();
   host_.ShellSetActivity(here, here ? chat_.status : ui::String{});
   DirtyChatChrome();
 }
@@ -1263,8 +1268,7 @@ void AgentTurnController::ShowMoreRows(const std::string& entry_id, const size_t
     hydrated = HydrateChatActionButtons(hydrated, chat_actions);
   }
   message.text = std::move(*expanded);
-  message.content_rml = ApplyLangAttribute(R"(<div class="bubble bubble-assistant")", message.text) +
-                        R"( selectable="text">)" + hydrated + "</div>";
+  message.content_rml = AssistantBubbleRml(DetectChatMessageLanguage(message.text), hydrated);
   message.chat_actions = chat_actions;
   message.working_set_json =
       candidates.empty() ? std::nullopt : std::optional<std::string>(WorkingSetCandidatesToJson(candidates));
@@ -1333,7 +1337,7 @@ void AgentTurnController::FinishAssistantReply(const std::string& entry_id, cons
     // would drop exactly the trailing details link that the link table is rebuilt from.
     answer_text = WithDetailsLink(
         StructuredTextParser::StorableText(raw_output, kMaxComposeTextBytes - kDetailsLinkHeadroomBytes), sources,
-        Tr("chat.view_details"), ai_thread && answer_kind == "news_pick");
+        ViewText("chat.view_details"), ai_thread && answer_kind == "news_pick");
     markdown_answer = BuildMarkdownAnswer(answer_text, ai_thread);
     parsed.ok = true;
     parsed.rml = markdown_answer.rml;
@@ -1350,9 +1354,8 @@ void AgentTurnController::FinishAssistantReply(const std::string& entry_id, cons
       auto found = host_.Facade()->GetMessage(thread_id, entry_id);
       if (found && found->has_value()) {
         ThreadMessage message = **found;
-        message.content_rml = ApplyLangAttribute(R"(<div class="bubble bubble-assistant")", parsed.error) +
-                              R"( selectable="text"><p class="error">)" +
-                              StructuredTextParser::EscapeText(parsed.error) + "</p></div>";
+        message.content_rml = AssistantBubbleRml(DetectChatMessageLanguage(parsed.error),
+                                                 "<p class=\"error\">" + EscapeRml(parsed.error) + "</p>");
         (void)host_.Facade()->UpdateMessage(message);
       }
     }
@@ -1397,8 +1400,7 @@ void AgentTurnController::FinishAssistantReply(const std::string& entry_id, cons
       working_set_json = WorkingSetCandidatesToJson(working_set_candidates);
     }
 
-    const std::string assistant_open =
-        ApplyLangAttribute(R"(<div class="bubble bubble-assistant")", raw_output) + R"( selectable="text">)";
+    const std::string assistant_open = AssistantBubbleOpen(DetectChatMessageLanguage(raw_output));
     log().debug << "assistant bubble markup length=" << hydrated.size();
 
     // A shared answer ("@ai+" / "@ai++") is stored once, by the relay below, as the "AI · shared" message
@@ -1500,7 +1502,7 @@ void AgentTurnController::HandleAgentEvent(const AgentEvent& event) {
   }
   // An image turn rejected by the server (413 / 400) is worded here, not with the server's text.
   const char* image_error_key = AiImageErrorKindKey(event.error_kind);
-  const std::string error_message = image_error_key ? Tr(image_error_key) : event.message;
+  const std::string error_message = image_error_key ? ViewText(image_error_key) : event.message;
   switch (event.type) {
     case AgentEventType::LoadingChanged:
       if (!event.loading) {
@@ -1595,13 +1597,13 @@ void AgentTurnController::HandleAgentEvent(const AgentEvent& event) {
 void AgentTurnController::RefreshLlmSetupBanner() {
   const AppConfig& config = host_.Store().Snapshot().config;
   use_llm_ = !config.llm.base_url.empty();
-  const std::string kRegisterBriefHard = Tr("chat.hint.brief_register");
-  const std::string kBriefUnavailable = Tr("chat.hint.brief_unavailable");
-  const std::string kBriefUnavailableTemp = Tr("chat.hint.brief_unavailable_temp");
+  const std::string kRegisterBriefHard = ViewText("chat.hint.brief_register");
+  const std::string kBriefUnavailable = ViewText("chat.hint.brief_unavailable");
+  const std::string kBriefUnavailableTemp = ViewText("chat.hint.brief_unavailable_temp");
 
   if (!use_llm_) {
     if (MockReplyBannerVisible(kUiDemoBuild)) {
-      UserFeedback::NeedsSetup(Tr("chat.hint.mock_replies"), /*sticky=*/true);
+      UserFeedback::NeedsSetup(ViewText("chat.hint.mock_replies"), /*sticky=*/true);
     }
     return;
   }
@@ -1636,7 +1638,7 @@ void AgentTurnController::RefreshLlmSetupBanner() {
     return;
   }
   if (config.llm.require_api_key && config.llm.api_key.empty()) {
-    UserFeedback::NeedsSetup(Tr("chat.hint.api_key_needed"), /*sticky=*/true);
+    UserFeedback::NeedsSetup(ViewText("chat.hint.api_key_needed"), /*sticky=*/true);
   }
 }
 
@@ -1702,12 +1704,12 @@ void AgentTurnController::OnBriefKeyMintEnded(const BriefKeyMintEnd& end) {
       log().info << "Brief guest key mint: failed, the banner says so";
       brief_guest_mint_user_hint_ = end.error ? AppError::Display(*end.error) : std::string();
       if (brief_guest_mint_user_hint_.empty()) {
-        brief_guest_mint_user_hint_ = Tr("chat.hint.brief_unavailable_temp");
+        brief_guest_mint_user_hint_ = ViewText("chat.hint.brief_unavailable_temp");
       }
       break;
     case BriefKeyMintOutcome::SaveFailed:
       log().info << "Brief guest key mint: minted, not stored";
-      brief_guest_mint_user_hint_ = Tr("chat.hint.brief_key_save_failed");
+      brief_guest_mint_user_hint_ = ViewText("chat.hint.brief_key_save_failed");
       break;
     case BriefKeyMintOutcome::Discarded:
       log().info << "Brief guest key mint: discarded";
@@ -1797,12 +1799,12 @@ void AgentTurnController::FlushHeldAgentSend() {
   HeldAgentSend::Polled polled = held_agent_send_.Poll(AgentCloudReady(), std::chrono::steady_clock::now());
   if (polled.expired > 0) {
     log().info << "Held send given up: the assistant did not connect in time (" << polled.expired << ")";
-    UserFeedback::NeedsSetup(Tr("chat.hint.assistant_not_connected"));
+    UserFeedback::NeedsSetup(ViewText("chat.hint.assistant_not_connected"));
   }
   if (polled.ready.empty()) {
     return;
   }
-  if (host_.ChromeSnapshot().banner_message == Tr("chat.status.connecting") && shell_feedback_.dismiss_banner) {
+  if (host_.ChromeSnapshot().banner_message == ViewText("chat.status.connecting") && shell_feedback_.dismiss_banner) {
     shell_feedback_.dismiss_banner();
   }
   for (HeldAgentSend::Send& send : polled.ready) {

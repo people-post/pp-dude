@@ -1,9 +1,9 @@
 #include "gui/chat/ChatPeerSheet.h"
+#include "view/ViewSystem.h"
 
 #include "conversation/types/ThreadTypes.h"
-#include "i18n/LocalizationService.h"
 #include "present/StrangerChat.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "core/people/types/DirectoryJson.h"
 
@@ -126,7 +126,7 @@ std::vector<ContextMenuAction> ChatPeerSheet::DirectActions(const Thread& thread
   if (contact_id) {
     actions.push_back({
         "add_people",
-        Tr("chat.menu.add_people"),
+        ViewText("chat.menu.add_people"),
         nullptr,
         [this, id = *contact_id]() {
           if (people_picker_notify_.open_from_dm) {
@@ -137,7 +137,7 @@ std::vector<ContextMenuAction> ChatPeerSheet::DirectActions(const Thread& thread
     });
     actions.push_back({
         "view_contact",
-        Tr("chat.menu.view_contact"),
+        ViewText("chat.menu.view_contact"),
         nullptr,
         [this, id = *contact_id]() {
           if (contacts_notify_.select_contact) {
@@ -149,7 +149,7 @@ std::vector<ContextMenuAction> ChatPeerSheet::DirectActions(const Thread& thread
   } else if (!peer_id.empty()) {
     actions.push_back({
         "add_contact",
-        Tr("chat.menu.add_to_contacts"),
+        ViewText("chat.menu.add_to_contacts"),
         nullptr,
         [this, peer_id]() { AddToContacts(peer_id); },
         "../icons/contacts.svg",
@@ -166,7 +166,7 @@ std::vector<ContextMenuAction> ChatPeerSheet::DirectActions(const Thread& thread
     const std::string name = facade->ResolveThreadLabel(thread).title;
     actions.push_back({
         blocked ? "unblock" : "block",
-        Tr(blocked ? "chat.menu.unblock" : "chat.menu.block"),
+        ViewText(blocked ? "chat.menu.unblock" : "chat.menu.block"),
         nullptr,
         [this, contact_id, peer_id, name, blocked]() {
           RunBlockFlow(host_, presenter_, contacts_notify_, contact_id, peer_id, name, !blocked);
@@ -178,13 +178,13 @@ std::vector<ContextMenuAction> ChatPeerSheet::DirectActions(const Thread& thread
   if (!peer_id.empty()) {
     actions.push_back({
         "copy_id",
-        Tr("contacts.copy_id"),
+        ViewText("contacts.copy_id"),
         nullptr,
         [this, peer_id]() {
           if (ui::SystemInterface* system = ui::GetSystemInterface()) {
             system->SetClipboardText(peer_id.c_str());
           }
-          host_.ShowToast(Tr("chat.toast.id_copied"));
+          host_.ShowToast(ViewText("chat.toast.id_copied"));
           host_.NotifySurfaceChanged();
         },
         "../icons/copy.svg",
@@ -206,15 +206,15 @@ void ChatPeerSheet::AddOpenStranger() {
   const PeerDisplayLabel label = facade->ResolveThreadLabel(*thread);
   auto added = presenter_.AddPeerToContacts(thread->peer_identity_value);
   if (!added) {
-    UserFeedback::Fail(Tr(added.error().message));
+    UserFeedback::Fail(ViewText(added.error().message));
     host_.NotifySurfaceChanged();
     return;
   }
   if (contacts_notify_.refresh) {
     contacts_notify_.refresh(); // the contact lists show the new person at once
   }
-  const std::string name = label.peer_name.empty() ? Tr("chat.stranger.this_person") : label.peer_name;
-  host_.ShowToast(Tr("contacts.added", {{"name", name}}));
+  const std::string name = label.peer_name.empty() ? ViewText("chat.stranger.this_person") : label.peer_name;
+  host_.ShowToast(ViewText("contacts.added", {{"name", name}}));
   host_.AfterThreadPrefsChanged(); // the title becomes the plain name and the bar goes
 }
 
@@ -231,14 +231,14 @@ void ChatPeerSheet::BlockOpenStranger() {
   if (!IsStrangerDirectChat(thread->kind, label) || thread->peer_identity_value.empty()) {
     return;
   }
-  const std::string name = label.peer_name.empty() ? Tr("chat.stranger.this_person") : label.peer_name;
+  const std::string name = label.peer_name.empty() ? ViewText("chat.stranger.this_person") : label.peer_name;
   RunBlockFlow(host_, presenter_, contacts_notify_, std::nullopt, thread->peer_identity_value, name, true);
 }
 
 void ChatPeerSheet::AddToContacts(const std::string& peer_id) {
   auto added = presenter_.AddPeerToContacts(peer_id);
   if (!added) {
-    UserFeedback::Fail(Tr(added.error().message));
+    UserFeedback::Fail(ViewText(added.error().message));
     host_.NotifySurfaceChanged();
     return;
   }
@@ -261,7 +261,7 @@ void ChatPeerSheet::RenameForMe(const std::string& thread_id, std::function<void
   }
   const std::string current_local = (*thread)->local_title;
   const std::string shared_default = facade->ResolveThreadLabel(**thread).shared_title.value_or((*thread)->title);
-  host_.ShowPrompt(Tr("chat.group.rename_for_me"), Tr("chat.group.rename_for_me_prompt"),
+  host_.ShowPrompt(ViewText("chat.group.rename_for_me"), ViewText("chat.group.rename_for_me_prompt"),
                    current_local.empty() ? shared_default : current_local,
                    [this, thread_id, after = std::move(after)](bool ok, std::string value) {
                      if (!ok) {
@@ -287,13 +287,13 @@ void ChatPeerSheet::RenameForEveryone(const std::string& thread_id, std::functio
   }
   const std::string group_id = *(*thread)->group_id;
   const std::string shared_default = facade->ResolveThreadLabel(**thread).shared_title.value_or((*thread)->title);
-  host_.ShowPrompt(Tr("chat.group.rename_for_everyone"), Tr("chat.group.rename_for_everyone_prompt"), shared_default,
-                   [this, group_id, after = std::move(after)](bool ok, std::string value) {
+  host_.ShowPrompt(ViewText("chat.group.rename_for_everyone"), ViewText("chat.group.rename_for_everyone_prompt"),
+                   shared_default, [this, group_id, after = std::move(after)](bool ok, std::string value) {
                      if (!ok) {
                        return;
                      }
                      if (value.empty()) {
-                       UserFeedback::Fail(Tr("chat.group.title_required"));
+                       UserFeedback::Fail(ViewText("chat.group.title_required"));
                        host_.NotifySurfaceChanged();
                        return;
                      }
@@ -323,7 +323,7 @@ std::vector<ContextMenuAction> ChatPeerSheet::GroupActions(const Thread& thread)
   if (!facade->IsGroupDissolved(group_id)) { // G016: an ended group has no members to list
     actions.push_back({
         "group_members",
-        Tr("chat.menu.group_members"),
+        ViewText("chat.menu.group_members"),
         nullptr,
         [this]() { OpenGroupMembers(); },
         "../icons/group.svg",
@@ -331,7 +331,7 @@ std::vector<ContextMenuAction> ChatPeerSheet::GroupActions(const Thread& thread)
   }
   actions.push_back({
       "rename_for_me",
-      Tr("chat.group.rename_for_me"),
+      ViewText("chat.group.rename_for_me"),
       nullptr,
       [this, thread_id]() { RenameForMe(thread_id); },
       "../icons/message.svg",
@@ -339,7 +339,7 @@ std::vector<ContextMenuAction> ChatPeerSheet::GroupActions(const Thread& thread)
   if (!current_local.empty()) {
     actions.push_back({
         "clear_my_name",
-        Tr("chat.group.clear_my_name"),
+        ViewText("chat.group.clear_my_name"),
         nullptr,
         [this, thread_id]() { ClearMyName(thread_id); },
         "../icons/trash.svg",
@@ -351,7 +351,7 @@ std::vector<ContextMenuAction> ChatPeerSheet::GroupActions(const Thread& thread)
     // G017: whoever the preset lets rename (Open: any member; Managed: the owner and admins).
     actions.push_back({
         "rename_for_everyone",
-        Tr("chat.group.rename_for_everyone"),
+        ViewText("chat.group.rename_for_everyone"),
         nullptr,
         [this, thread_id]() { RenameForEveryone(thread_id); },
         "../icons/group.svg",
@@ -360,7 +360,7 @@ std::vector<ContextMenuAction> ChatPeerSheet::GroupActions(const Thread& thread)
   if (sheet.is_owner) {
     actions.push_back({
         "group_preset",
-        Tr("chat.group.choose_preset"),
+        ViewText("chat.group.choose_preset"),
         nullptr,
         [this, group_id, preset = sheet.preset]() {
           host_.ChooseGroupPreset(group_id, preset, ui::Vector2i(120, 120));
@@ -370,11 +370,12 @@ std::vector<ContextMenuAction> ChatPeerSheet::GroupActions(const Thread& thread)
     for (const auto& [identity, name] : sheet.unreachable_members) {
       actions.push_back({
           "remove_unreachable_" + identity,
-          Tr("chat.group.remove_unreachable", {{"name", name}}),
+          ViewText("chat.group.remove_unreachable", {{"name", name}}),
           nullptr,
           [this, group_id, identity = identity, name = name]() {
             host_.ShowConfirm(
-                Tr("chat.group.remove_member_title"), Tr("chat.group.remove_member_confirm", {{"name", name}}),
+                ViewText("chat.group.remove_member_title"),
+                ViewText("chat.group.remove_member_confirm", {{"name", name}}),
                 [this, group_id, identity](bool ok) {
                   if (!ok) {
                     return;
@@ -393,10 +394,10 @@ std::vector<ContextMenuAction> ChatPeerSheet::GroupActions(const Thread& thread)
   } else if (sheet.owner_unreachable && !sheet.may_rename_for_everyone) {
     actions.push_back({
         "rename_for_everyone",
-        Tr("chat.group.rename_for_everyone"),
+        ViewText("chat.group.rename_for_everyone"),
         nullptr,
         [this]() {
-          host_.ShowToast(Tr("chat.group.owner_only"));
+          host_.ShowToast(ViewText("chat.group.owner_only"));
           host_.NotifySurfaceChanged();
         },
         "../icons/group.svg",

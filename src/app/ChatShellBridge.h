@@ -2,7 +2,7 @@
 
 #include "view/ChatChromeSync.h"
 #include "view/ChatSurfaceSnapshot.h"
-#include "gui/shell/ShellChromeApplyPorts.h"
+#include "view/shell/ShellChromeApplyPorts.h"
 
 namespace pbr {
 

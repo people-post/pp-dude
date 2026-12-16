@@ -6,7 +6,7 @@
 #include "present/AttachIntake.h"
 #include "platform/ClipboardAttachments.h"
 #include "core/product/Platform.h"
-#include "gui/chat/PasteTrigger.h"
+#include "view/chat/PasteTrigger.h"
 #include "view/InputCoordinator.h"
 
 #include <ui/base/Input.h>
@@ -283,8 +283,8 @@ TEST(PasteWiringTest, TheTriggersAreInstalledOnAComputerOnlyAndShareOneFunction)
   const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
   const std::string install = Body(source, "void ChatController::InstallPasteTriggers()");
   ASSERT_FALSE(install.empty());
-  EXPECT_NE(install.find("Platform::IsMobile()"), std::string::npos);
-  EXPECT_LT(install.find("Platform::IsMobile()"), install.find("PasteKeyBinding"));
+  EXPECT_NE(install.find("ViewOnMobile()"), std::string::npos);
+  EXPECT_LT(install.find("ViewOnMobile()"), install.find("PasteKeyBinding"));
   EXPECT_NE(install.find("PasteMenuInterceptor"), std::string::npos);
   EXPECT_NE(install.find("TryPasteAttachment()"), std::string::npos);
   EXPECT_NE(install.find("InAiComposerContext()"), std::string::npos);

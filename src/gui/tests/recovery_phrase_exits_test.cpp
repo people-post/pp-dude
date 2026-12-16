@@ -8,10 +8,10 @@
 #include "config/UserPreferences.h"
 #include "i18n/LocalizationService.h"
 #include "core/runtime/AppLifecycle.h"
-#include "gui/CallController.h"
-#include "gui/SettingsController.h"
+#include "present/CallController.h"
+#include "present/settings/SettingsController.h"
 #include "gui/tests/CallControllerTestAccess.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/UiEditSession.h"
 
@@ -602,7 +602,7 @@ TEST_P(RecoveryPhraseExitsTest, EveryCallScreenIncludingASecondRingOverACallClos
 // The harness cannot see the PIN gate's captured secret, so the wipe of a voided reveal is pinned in the source: the
 // branch that returns on a count mismatch resets (and so wipes) the decoded phrase first.
 TEST_P(RecoveryPhraseExitsTest, AVoidedRevealWipesTheDecodedPhraseBeforeReturning) {
-  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/SettingsSecurityActions.cpp");
+  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/present/settings/SettingsSecurityActions.cpp");
   std::stringstream buffer;
   buffer << in.rdbuf();
   const std::string source = buffer.str();

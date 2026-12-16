@@ -1,0 +1,38 @@
+#pragma once
+
+#include "view/shell/ShellFeedbackPorts.h"
+
+#include <functional>
+#include <string>
+#include "view/types/Names.h"
+
+namespace pp::dude::view {
+
+/** Thin shell feedback helpers for end-user-visible outcomes after actions. */
+struct UserFeedback {
+  /** App fills toast/banner ports from ShellHost. Clear via BindPorts({}). */
+  static void BindPorts(ShellFeedbackPorts ports);
+
+  static void Ok(const std::string& message);
+  static void Fail(const std::string& message);
+  /** A note the user should have time to read (the long pill, as failures get): not a result, not an error. */
+  static void Note(const std::string& message);
+  /** Takes the bottom pill down at once (for a Note that said "Preparing…" and whose work is done). */
+  static void DismissToast();
+  /** Takes the bottom pill down only if it shows exactly `message`: a pill that replaced it is left alone. */
+  static void DismissToastWithMessage(const std::string& message);
+  /** Banner. Gone after 5 s unless `sticky` (something the user must act on). */
+  static void NeedsSetup(const std::string& message, bool sticky = false);
+  static void Alert(const std::string& title, const std::string& message, std::function<void()> on_ok = {},
+                    const std::string& ok_label = {});
+  static void Confirm(const std::string& title, const std::string& message, std::function<void(bool)> on_result,
+                      const std::string& ok_label = {});
+  /** Confirm whose OK ends / removes something: the OK label in the danger colour on the phone. */
+  static void ConfirmDestructive(const std::string& title, const std::string& message,
+                                 std::function<void(bool)> on_result, const std::string& ok_label = {});
+
+private:
+  static ShellFeedbackPorts ports_;
+};
+
+} // namespace pp::dude::view

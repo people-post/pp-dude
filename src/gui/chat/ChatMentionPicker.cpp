@@ -1,7 +1,7 @@
 #include "gui/chat/ChatMentionPicker.h"
+#include "view/ViewSystem.h"
 
 #include "common/Utilities.h"
-#include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "conversation/types/GroupRosterVersion.h"
 #include "view/shell/DataModelHost.h"
@@ -210,7 +210,7 @@ void ChatMentionPicker::Show(const std::vector<AtAiRow>& ai_rows, const std::vec
       const AtAiRow& row = ai_rows[i];
       ContextMenuAction action{"mention_ai_" + std::to_string(i), row.token, nullptr,
                                [this, row]() { ChooseAtAi(row); }, "../icons/v2/sparkle.svg"};
-      action.detail = Tr(row.hint_key.c_str());
+      action.detail = ViewText(row.hint_key.c_str());
       actions.push_back(std::move(action));
     }
   };
@@ -220,8 +220,9 @@ void ChatMentionPicker::Show(const std::vector<AtAiRow>& ai_rows, const std::vec
   for (size_t i = 0; i < lines.size(); ++i) {
     const MentionCandidate& line = lines[i];
     const bool everyone = line.kind == TextSpanKind::Everyone;
-    actions.push_back({"mention_" + std::to_string(i), everyone ? Tr("chat.mention.everyone") : line.Label(), nullptr,
-                       [this, line]() { Choose(line); }, everyone ? "../icons/group.svg" : "../icons/contacts.svg"});
+    actions.push_back({"mention_" + std::to_string(i), everyone ? ViewText("chat.mention.everyone") : line.Label(),
+                       nullptr, [this, line]() { Choose(line); },
+                       everyone ? "../icons/group.svg" : "../icons/contacts.svg"});
   }
   if (!ai_first) {
     add_ai_rows(); // a member matched what was typed: the members come first, the `@ai` rows follow
@@ -235,7 +236,7 @@ void ChatMentionPicker::Show(const std::vector<AtAiRow>& ai_rows, const std::vec
   // A card wide enough for "@everyone — all members" on one line and a detail line in two (the wide layout; the phone
   // gets the sheet).
   constexpr int kPickerMinWidthDp = 280;
-  ContextMenuHost::Instance().ShowActionsAbove(position, std::move(actions), {}, Tr("chat.mention.title"),
+  ContextMenuHost::Instance().ShowActionsAbove(position, std::move(actions), {}, ViewText("chat.mention.title"),
                                                kPickerMinWidthDp);
 }
 

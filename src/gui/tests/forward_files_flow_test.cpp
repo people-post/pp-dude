@@ -2,10 +2,10 @@
 // step 3): the picker's preview and the reasons Send is off, the "Forwarding 2/7" page and everything that opens, draws
 // and closes it, the screen held on by it, and a call that must never sit hidden under it. The real ChatPresenter and
 // ForwardFlow run against fakes of the messaging calls and of the screen; nothing sleeps.
-#include "gui/chat/ForwardFlow.h"
-#include "gui/chat/ForwardPreview.h"
-#include "gui/chat/ForwardProgressController.h"
-#include "gui/ScreenAwakeHolds.h"
+#include "present/chat/ForwardFlow.h"
+#include "present/chat/ForwardPreview.h"
+#include "view/chat/ForwardProgressController.h"
+#include "present/ScreenAwakeHolds.h"
 
 #include "present/ChatPresenter.h"
 #include "i18n/LocalizationService.h"
@@ -858,7 +858,7 @@ TEST(ScreenAwakeHoldsTest, ReleasingOurScreenHoldDoesNotReleaseAnActiveCallsHold
 }
 
 TEST(ScreenAwakeHoldsTest, TheCallControllerGoesThroughTheSharedHolds) {
-  const std::string header = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/CallController.h");
+  const std::string header = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/CallController.h");
   EXPECT_NE(header.find("ScreenAwakeHolds::Shared().Set(ScreenAwakeHolds::Holder::Call"), std::string::npos);
   EXPECT_EQ(header.find("ScreenAwake::SetKeepScreenOn(on, screen_awake_reason_)"), std::string::npos)
       << "the call no longer flips the OS switch behind a forward's back";

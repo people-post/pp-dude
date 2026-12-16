@@ -1,7 +1,7 @@
 // Phone settings that pick one value (Kenneth 2026-11-04, ui-mockups/09-sheets-unify ①): a pushed page with one row
 // per value and a check on the current one; a tap applies it through the old menu's path, the check moves, and the
 // page goes back after a short beat.
-#include "gui/SettingsChoicePage.h"
+#include "view/settings/SettingsChoicePage.h"
 
 #include <gtest/gtest.h>
 
@@ -141,10 +141,10 @@ TEST(SettingsAppearancePageTest, HasTheTransparencySwitchOnByDefault) {
   EXPECT_NE(ReadAsset("views/settings_section_tester.rml").find("toggle_call_diagnostics()"), std::string::npos)
       << "call diagnostics moved to the test options page";
 
-  const std::string controller = ReadFile(std::string(PP_SOURCE_DIR) + "/src/gui/SettingsController.cpp");
-  EXPECT_NE(controller.find("BindEventCallback(\"toggle_transparency\""), std::string::npos);
-  const std::string settings_header = ReadFile(std::string(PP_SOURCE_DIR) + "/src/gui/SettingsController.h");
-  EXPECT_NE(settings_header.find("ui::String reduce_transparency = \"off\";"), std::string::npos)
+  const std::string model = ReadFile(std::string(PP_SOURCE_DIR) + "/src/view/settings/SettingsModel.cpp");
+  EXPECT_NE(model.find("BindEventCallback(\"toggle_transparency\""), std::string::npos);
+  const std::string model_header = ReadFile(std::string(PP_SOURCE_DIR) + "/src/view/settings/SettingsModel.h");
+  EXPECT_NE(model_header.find("std::string reduce_transparency = \"off\";"), std::string::npos)
       << "the switch is on by default";
 }
 

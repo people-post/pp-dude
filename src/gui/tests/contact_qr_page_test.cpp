@@ -1,6 +1,6 @@
 // The QR page knows whose code it shows (mine / a friend's), shows the Share and Save buttons only where the platform
 // has them, and says what a save came to (DEV/PLAN-fewer-taps-2.md commit 3).
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 
 #include "i18n/LocalizationService.h"
 

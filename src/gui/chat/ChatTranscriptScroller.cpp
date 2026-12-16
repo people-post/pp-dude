@@ -1,12 +1,11 @@
 #include <stdexcept>
 #include "gui/chat/ChatTranscriptScroller.h"
-#include "gui/chat/PendingUploadRows.h"
-#include "gui/chat/ChatSearchRows.h"
+#include "present/chat/PendingUploadRows.h"
+#include "view/chat/ChatSearchRows.h"
 
-#include "i18n/LocalizationService.h"
 #include "delivery/types/MessagingLimits.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/UiFrameStats.h"
+#include "view/UiFrameStats.h"
 #include "view/NavBadgeFormat.h"
 
 #include <ui/dom/Context.h>

@@ -1,8 +1,8 @@
 #include "view/shell/ShellFeedback.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "view/shell/ShellLayoutRml.h"
-#include "gui/PinGateController.h"
-#include "gui/shell/ShellPinGatePorts.h"
+#include "present/PinGateController.h"
+#include "view/shell/ShellPinGatePorts.h"
 
 #include <gtest/gtest.h>
 

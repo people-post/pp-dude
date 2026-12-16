@@ -8,16 +8,23 @@ add_subdirectory(settings)
 # Capabilities expose facades; another app brings its own presenters.
 pp_browser_add_feature_library(pp_dude_present
   SOURCES
+    AccountGate.cpp
     AccountSyncState.cpp
     AiPictureSend.cpp
     AttachIntake.cpp
     AttachmentExit.cpp
     AttachmentPicks.cpp
     AttachmentRetryNote.cpp
-    AvatarCropFrame.cpp
+    AvatarCropOutput.cpp
+    avatar/AvatarCropController.cpp
+    avatar/AvatarCropSdlTouch.cpp
+    BlobQuotaRecoveryFlow.cpp
     CallBackOffer.cpp
     CallCardLine.cpp
     CallConnectStory.cpp
+    CallController.cpp
+    CallDemoScenes.cpp
+    CallEndTonePlayer.cpp
     CallEndToneRule.cpp
     CallLocalHold.cpp
     CallMediaFrame.cpp
@@ -27,51 +34,90 @@ pp_browser_add_feature_library(pp_dude_present
     CallRingerOutput.cpp
     CallRingHandBack.cpp
     CallRingSteps.cpp
-    CallStepScroll.cpp
     CallStoryList.cpp
     CallStrangerRing.cpp
     CallWakePlaceholder.cpp
     CallPresenter.cpp
     CallSystemUiBridge.cpp
     CallUiAttachGuard.cpp
+    chat/ActionNoticeText.cpp
+    chat/ChatActionLabel.cpp
+    chat/ChatWidgetHost.cpp
+    chat/ChatWidgetStateBuilder.cpp
+    chat/ContactCardFlow.cpp
+    chat/DeliveryNoticeText.cpp
+    chat/ForwardFlow.cpp
+    chat/ForwardPreview.cpp
+    chat/GroupInfoSheet.cpp
+    chat/GroupJoinPrompt.cpp
+    chat/GroupLinkSheet.cpp
+    chat/GroupLeaveSheet.cpp
+    chat/MessagingReadyTasks.cpp
+    chat/OutgoingAttachmentPrep.cpp
+    chat/PendingUploadRows.cpp
+    chat/PictureSendController.cpp
+    chat/SendFailureFix.cpp
+    chat/TranscriptRml.cpp
+    chat/VoiceBubble.cpp
+    chat/VoiceComposer.cpp
+    chat/VoicePlayback.cpp
+    chat/WorkingSetController.cpp
     ChatPresenter.cpp
     ChatsReceivingWatch.cpp
+    ChatStoreRecovery.cpp
+    ClientCompatController.cpp
+    contacts/ContactsController.cpp
+    contacts/PeoplePickerController.cpp
     ContactCardShare.cpp
-    CropFingerOwnership.cpp
-    CropGestureAccumulator.cpp
+    DefaultPinMarker.cpp
     DeliveryNoticePlan.cpp
+    EmojiRecents.cpp
+    ErrorText.cpp
     GroupEventText.cpp
     GroupLinkText.cpp
     HomeBrief.cpp
     HomeToday.cpp
     InboxQuietWatch.cpp
+    LinkDeviceText.cpp
     MessageEdit.cpp
     MessageForward.cpp
     MessageResend.cpp
     NewsReader.cpp
     NewCallGuard.cpp
+    onboarding/OnboardingController.cpp
     PendingUpload.cpp
     PictureSendQueue.cpp
+    PinGateController.cpp
+    QrBrightness.cpp
+    QrPng.cpp
+    QrShownMetrics.cpp
     QuickReactions.cpp
     RecentEmojis.cpp
+    scan/QrScanController.cpp
     SendMark.cpp
+    shell/DeferredStartup.cpp
+    shell/StatusbarText.cpp
     StrangerChat.cpp
     SupportAsk.cpp
     ThreadSearch.cpp
     ThreadSearchSession.cpp
-    TwoFingerGesture.cpp
     ViaNode.cpp
     VoiceSendQueue.cpp
   PUBLIC_LIBS
+    pp_dude_view
+    pp_dude_scan
+    pp_dude_platform
     pp_messaging_hub
     pp_calls_hub)
+# The saved QR picture (QrPng.cpp) encodes with the same library as the view's QR code.
+target_link_libraries(pp_dude_present PRIVATE qrcodegen)
 
 # The view's system ports (view/ViewSystem.h) from i18n and platform: what pp_dude_view_system links in the app
 # (src/view/CMakeLists.txt).
 add_library(pp_dude_view_system_app STATIC ViewSystemFromApp.cpp)
 pp_browser_own_include_root(_pp_own_root)
 target_include_directories(pp_dude_view_system_app PUBLIC ${_pp_own_root})
-target_link_libraries(pp_dude_view_system_app PRIVATE pp_dude_i18n pp_dude_platform)
+target_link_libraries(pp_dude_view_system_app PRIVATE pp_dude_i18n pp_dude_platform pp_core_product)
 pp_browser_apply_warnings(pp_dude_view_system_app)
 
 pp_add_test_subdirectory(tests)

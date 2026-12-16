@@ -4,7 +4,7 @@
 // phone's contact page in a centred column, and nothing is clipped.
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
-#include "gui/contacts/ContactsController.h"
+#include "present/contacts/ContactsController.h"
 #include "view/shell/DataModelHost.h"
 #include "view/ViewCatalog.h"
 

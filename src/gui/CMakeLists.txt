@@ -4,99 +4,26 @@ include(PpBrowserFeature)
 
 pp_browser_add_feature_library(pp_gui
   SOURCES
-    shell/DocumentLoader.cpp
-    UiPerfTestController.cpp
-    UserFeedback.cpp
-    QrPng.cpp
-    QrBrightness.cpp
-    QrDisplay.cpp
-    chat/ChatActionLabel.cpp
-    chat/DropPane.cpp
-    chat/PasteTrigger.cpp
-    shell/ShellCallChromeGesture.cpp
-    shell/CallPictureKeys.cpp
-    AccountGate.cpp
-    DefaultPinMarker.cpp
-    PinGateController.cpp
-    PhraseCells.cpp
-    EmojiPickerController.cpp
-    LinkDeviceText.cpp
-    avatar/AvatarCropController.cpp
-    avatar/AvatarCropMesh.cpp
-    avatar/AvatarCropTouch.cpp
-    avatar/ElementAvatarCrop.cpp
-    CallController.cpp
-    CallEndTonePlayer.cpp
-    CallDemoScenes.cpp
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp
-    chat/AttachCardMenu.cpp
     chat/ChatMenus.cpp
-    chat/ContactCardFlow.cpp
-    chat/ForwardFlow.cpp
-    chat/ForwardPreview.cpp
-    chat/ForwardProgressController.cpp
     chat/ChatMentionPicker.cpp
     chat/ChatPeerSheet.cpp
     chat/ChatController.cpp
-    chat/PictureSendController.cpp
-    chat/ChatPictureTextures.cpp
-    chat/ChatDataModel.cpp
     chat/ChatThreadChrome.cpp
     chat/ChatTranscriptScroller.cpp
-    chat/ActionNoticeText.cpp
-    chat/DeliveryNoticeText.cpp
-    chat/DownloadRings.cpp
-    chat/MessagingReadyTasks.cpp
-    chat/OutgoingAttachmentPrep.cpp
-    chat/PendingUploadRows.cpp
-    chat/SendFailureFix.cpp
-    chat/TranscriptRml.cpp
-    chat/VoiceBubble.cpp
-    chat/VoiceComposer.cpp
-    chat/VoicePlayback.cpp
-    chat/WorkingSetController.cpp
-    chat/ChatWidgetHost.cpp
-    chat/ChatWidgetStateBuilder.cpp
-    chat/GroupInfoSheet.cpp
-    chat/GroupLeaveSheet.cpp
-    chat/GroupJoinPrompt.cpp
-    chat/GroupLinkSheet.cpp
-    ClientCompatController.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp
-    contacts/ContactsController.cpp
-    contacts/PeoplePickerController.cpp
-    scan/QrScanController.cpp
-    onboarding/OnboardingController.cpp
-    ProfileSettingsSection.cpp
-    SecuritySettingsSection.cpp
-    SettingsCasLibrary.cpp
-    SettingsLicences.cpp
-    SettingsMyRelays.cpp
-    SettingsNodeRelays.cpp
-    SettingsOwnDevices.cpp
-    SettingsController.cpp
-    SettingsProfileActions.cpp
-    SettingsSecurityActions.cpp
-    StorageManagerController.cpp
-    shell/DeferredStartup.cpp
     shell/MascotPackCache.cpp
     shell/MascotPackFile.cpp
     shell/MascotPackRules.cpp
-    shell/RmlMount.cpp
-    shell/ShellCallChromeRml.cpp
-    shell/ShellStatusbar.cpp
     shell/ShellCallChromePorts.cpp
     shell/ShellChromeApplyPorts.cpp
     shell/ShellFeedbackPorts.cpp
     shell/ShellHost.cpp
-    shell/StatusbarText.cpp
     shell/ShellNavigationPorts.cpp
     shell/ShellPinGatePorts.cpp
     shell/ShellSetupPorts.cpp
-    BlobQuotaRecoveryFlow.cpp
-    ChatStoreRecovery.cpp
   PUBLIC_LIBS
     pp_dude_view
     pp_dude_present_settings
@@ -107,15 +34,6 @@ pp_browser_add_feature_library(pp_gui
     pp_dude_present
     pp_dude_platform
     ui::core)
-# The saved QR picture (QrPng.cpp) encodes with the same library as the view's QR code.
-target_link_libraries(pp_gui PRIVATE qrcodegen)
-
-# A development desktop build reads its assets from the source tree, while the licences file the configure joined is in
-# the build folder (cmake/ThirdPartyNotices.cmake): the licences page reads it from there.
-if(NOT PP_PACKAGED_BUILD AND NOT PP_IS_MOBILE AND PP_THIRD_PARTY_NOTICES_FILE)
-  set_source_files_properties(SettingsLicences.cpp PROPERTIES
-    COMPILE_DEFINITIONS "PP_THIRD_PARTY_NOTICES_FILE=\"${PP_THIRD_PARTY_NOTICES_FILE}\"")
-endif()
 
 if(PP_BUILD_TESTS)
   # The app's mascot look pack checks as a command, for scripts/mascot/pack_mascot.py (desktop builds with tests).

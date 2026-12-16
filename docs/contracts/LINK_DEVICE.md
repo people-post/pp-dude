@@ -120,7 +120,7 @@ the AEAD standing in for the signature:
 | 6. Semantics | `now ≥ expires_at_ms`: **expired** |
 
 The errors are `LinkError` (`Unreadable`, `NotForThisDevice`, `Expired`) in `Error::category` `kLinkErrorCategory`, apart
-from `AppError::NewerFormat`; the pages word each (`gui/LinkDeviceText`).
+from `AppError::NewerFormat`; the pages word each (`present/LinkDeviceText`).
 
 ## On each device
 

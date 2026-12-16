@@ -2,8 +2,8 @@
 // the controller is gone by then (a test's, a teardown's) the answer is dropped: it used to go through the static
 // Instance() to a controller that no longer existed.
 #include "common/runtime/AppRuntime.h"
-#include "gui/UserFeedback.h"
-#include "gui/contacts/ContactsController.h"
+#include "view/UserFeedback.h"
+#include "present/contacts/ContactsController.h"
 #include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>

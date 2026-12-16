@@ -1,16 +1,16 @@
 // The "Link a new device" page (Kenneth 2026-11-14; the sealed QR handshake, multi-device M027): the scan and paste
 // buttons, the digits check, the reply's QR code and the steps. The reply shows only after the person confirmed the
 // digits (the seed is sealed then), and goes when the page is left.
-#include "gui/SettingsHost.h"
-#include "gui/SettingsSecurityActions.h"
-#include "gui/UserFeedback.h"
+#include "present/settings/SettingsHost.h"
+#include "present/settings/SettingsSecurityActions.h"
+#include "view/UserFeedback.h"
 
 #include "common/runtime/AppRuntime.h"
 #include "core/base/testing/TeardownLikeTheApp.h"
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/LinkHandshake.h"
 #include "core/error/AppError.h"
-#include "gui/LinkDeviceText.h"
+#include "present/LinkDeviceText.h"
 #include "core/crypto/PinDefaults.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"

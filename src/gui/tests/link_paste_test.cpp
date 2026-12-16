@@ -4,7 +4,7 @@
 // fails, to be raised with that owner (not fixed in this branch).
 #include "core/crypto/LinkHandshake.h"
 #include "i18n/LocalizationService.h"
-#include "gui/LinkDeviceText.h"
+#include "present/LinkDeviceText.h"
 
 #include <gtest/gtest.h>
 

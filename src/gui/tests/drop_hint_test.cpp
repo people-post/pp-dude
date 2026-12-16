@@ -3,7 +3,7 @@
 // when `drop_hint_visible` is true, not when false, centred on the chat, and it never takes a click.
 #include "present/PictureSendQueue.h"
 #include "i18n/LocalizationService.h"
-#include "gui/chat/DropPane.h"
+#include "view/chat/DropPane.h"
 #include "view/shell/DataModelHost.h"
 #include "gui/shell/ShellHost.h"
 #include "view/shell/ShellLayoutRml.h"
@@ -425,20 +425,20 @@ TEST_P(DropHintRenderTest, ThePaneHitTestIncludesTheTopLeftEdgeAndExcludesTheBot
   const int mid_x = (left + right) / 2;
   const int mid_y = (top + bottom) / 2;
 
-  EXPECT_TRUE(DropPaneContains(document, mode, {mid_x, mid_y}));
-  EXPECT_TRUE(DropPaneContains(document, mode, {left, top})) << "just inside, top left";
-  EXPECT_TRUE(DropPaneContains(document, mode, {right, bottom})) << "just inside, bottom right";
-  EXPECT_FALSE(DropPaneContains(document, mode, {left - 1, mid_y})) << "just outside, left";
-  EXPECT_FALSE(DropPaneContains(document, mode, {mid_x, top - 1})) << "just outside, above";
-  EXPECT_FALSE(DropPaneContains(document, mode, {right + 1, mid_y})) << "just outside, right";
-  EXPECT_FALSE(DropPaneContains(document, mode, {mid_x, bottom + 1})) << "just outside, below";
+  EXPECT_TRUE(DropPaneContains(document, mode, mid_x, mid_y));
+  EXPECT_TRUE(DropPaneContains(document, mode, left, top)) << "just inside, top left";
+  EXPECT_TRUE(DropPaneContains(document, mode, right, bottom)) << "just inside, bottom right";
+  EXPECT_FALSE(DropPaneContains(document, mode, left - 1, mid_y)) << "just outside, left";
+  EXPECT_FALSE(DropPaneContains(document, mode, mid_x, top - 1)) << "just outside, above";
+  EXPECT_FALSE(DropPaneContains(document, mode, right + 1, mid_y)) << "just outside, right";
+  EXPECT_FALSE(DropPaneContains(document, mode, mid_x, bottom + 1)) << "just outside, below";
 }
 
 TEST_P(DropHintRenderTest, AnotherLayoutsPaneOrNoDocumentIsNeverHit) {
   Load();
   const LayoutMode other = GetParam() == LayoutMode::Expanded ? LayoutMode::Compact : LayoutMode::Expanded;
-  EXPECT_FALSE(DropPaneContains(document, other, {500, 300})) << "that layout's pane is not in this page";
-  EXPECT_FALSE(DropPaneContains(nullptr, GetParam(), {500, 300}));
+  EXPECT_FALSE(DropPaneContains(document, other, 500, 300)) << "that layout's pane is not in this page";
+  EXPECT_FALSE(DropPaneContains(nullptr, GetParam(), 500, 300));
 }
 
 // The wide layout's AI home (the AI tab with no conversation open) is the primary pane "home": a picture dropped on it
@@ -459,18 +459,17 @@ TEST(DropPaneAiHomeTest, TheWideAiHomePaneTakesADropAndAnOpenConversationPaneSti
   ASSERT_NE(only_home, nullptr);
   only_home->Show();
   context->Update();
-  EXPECT_TRUE(DropPaneContains(only_home, LayoutMode::Expanded, {300, 200}));
-  EXPECT_FALSE(DropPaneContains(only_home, LayoutMode::Expanded, {50, 200})) << "outside the AI home";
-  EXPECT_FALSE(DropPaneContains(only_home, LayoutMode::Compact, {300, 200}))
-      << "the phone has no drag and no pane-home";
+  EXPECT_TRUE(DropPaneContains(only_home, LayoutMode::Expanded, 300, 200));
+  EXPECT_FALSE(DropPaneContains(only_home, LayoutMode::Expanded, 50, 200)) << "outside the AI home";
+  EXPECT_FALSE(DropPaneContains(only_home, LayoutMode::Compact, 300, 200)) << "the phone has no drag and no pane-home";
   only_home->Close();
   ui::ElementDocument* both = load(
       home + "<div id=\"pane-chat\" style=\"position:absolute;left:600dp;top:50dp;width:300dp;height:300dp\">y</div>");
   ASSERT_NE(both, nullptr);
   both->Show();
   context->Update();
-  EXPECT_TRUE(DropPaneContains(both, LayoutMode::Expanded, {700, 200})) << "the open conversation";
-  EXPECT_FALSE(DropPaneContains(both, LayoutMode::Expanded, {300, 200})) << "the chat pane wins when it is shown";
+  EXPECT_TRUE(DropPaneContains(both, LayoutMode::Expanded, 700, 200)) << "the open conversation";
+  EXPECT_FALSE(DropPaneContains(both, LayoutMode::Expanded, 300, 200)) << "the chat pane wins when it is shown";
   both->Close();
   ui::RemoveContext("drop-pane-ai-home");
   ui::Shutdown();

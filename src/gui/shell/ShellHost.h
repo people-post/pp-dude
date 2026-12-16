@@ -8,21 +8,20 @@
 #include "config/UserPreferences.h"
 #include "common/Module.h"
 #include "view/shell/CallKeyPress.h"
-#include "gui/shell/CallPictureKeys.h"
+#include "view/shell/CallPictureKeys.h"
 #include "view/shell/ShellAiDot.h"
 #include "view/shell/ShellHomeMascot.h"
 #include "view/shell/NotificationTapCover.h"
 #include "view/shell/SafeAreaSettle.h"
 #include "view/shell/ShellLayoutRml.h"
-#include "gui/shell/ShellStatusbar.h"
-#include "gui/shell/StatusbarText.h"
-#include "gui/CallActionsPorts.h"
+#include "view/shell/ShellStatusbar.h"
+#include "present/CallActionsPorts.h"
 #include "view/CallChromeSync.h"
 #include "view/FlowCoordinatorPorts.h"
-#include "gui/PinGateActionPorts.h"
+#include "present/PinGateActionPorts.h"
 #include "view/shell/ShellCallChromePorts.h"
-#include "gui/shell/ShellCallChromeRml.h"
-#include "gui/shell/ShellCallChromeGesture.h"
+#include "view/shell/ShellCallChromeRml.h"
+#include "view/shell/ShellCallChromeGesture.h"
 #include "view/shell/ShellDrawerOpenGesture.h"
 #include "view/ShellGestureAxis.h"
 #include "view/shell/ShellLargeTitleScroll.h"
@@ -113,7 +112,7 @@ public:
 
   ShellHost();
 
-  void BindShellMessaging(MessagingShellPorts ports);
+  void BindStatusbar(StatusbarPorts ports);
   /** Advanced settings shown or not (the status popover's network-settings link follows it). */
   void SetShowAdvancedSettings(bool shown);
   void BindPinGateActions(PinGateActionPorts ports);
@@ -839,8 +838,8 @@ private:
   int viewport_width_px_ = 0;
   int viewport_height_px_ = 0;
   std::function<void(int64_t ms)> on_sync_layout_measured_;
-  MessagingShellPorts shell_messaging_ports_;
-  ShellStatusbar statusbar_{state_, context_, shell_messaging_ports_, [this]() { ApplySafeAreaLayout(); }};
+  StatusbarPorts statusbar_ports_;
+  ShellStatusbar statusbar_{state_, context_, statusbar_ports_, [this]() { ApplySafeAreaLayout(); }};
   PinGateActionPorts pin_gate_actions_;
   FlowCoordinatorPorts flow_coordinator_;
   std::function<bool()> account_sheet_back_;

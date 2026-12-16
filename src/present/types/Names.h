@@ -8,6 +8,7 @@
 #include "i18n/types/Names.h"
 #include "config/types/Names.h"
 #include "storage/types/Names.h"
+#include "scan/types/Names.h"
 #include "ai/types/Names.h"
 #include "product/types/Names.h"
 #include "view/types/Names.h"
@@ -29,6 +30,7 @@ using namespace ::pp::dude::platform;
 using namespace ::pp::dude::i18n;
 using namespace ::pp::dude::config;
 using namespace ::pp::dude::storage;
+using namespace ::pp::dude::scan;
 using namespace ::pp::dude::ai;
 using namespace ::pp::dude::product;
 using namespace ::pp::dude::view;

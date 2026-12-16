@@ -2,9 +2,10 @@
 // its RML (events, fixed element ids, no send mark), and the real chat.rml on the real stylesheets at 390dp — the
 // bubble the size of the sent picture, the 44dp corner target, and the progress written into the mounted bubble
 // without drawing the row again.
-#include "gui/chat/ChatDataModel.h"
-#include "gui/chat/PendingUploadRows.h"
-#include "gui/chat/TranscriptRml.h"
+#include "view/chat/ChatDataModel.h"
+#include "view/chat/PendingUploadDom.h"
+#include "present/chat/PendingUploadRows.h"
+#include "present/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
@@ -283,7 +284,7 @@ TEST_F(PendingPictureLayoutTest, ProgressIsWrittenIntoTheMountedBubbleWithoutDra
   ui::Element* percent = document->GetElementById(PendingPercentElementId("pending-upload-1"));
   ASSERT_NE(thumb, nullptr);
   ASSERT_NE(percent, nullptr);
-  ASSERT_TRUE(PendingUploadRows::DrawProgress(document, "pending-upload-1", 45));
+  ASSERT_TRUE(DrawPendingProgress(document, "pending-upload-1", 45));
   DataModelHost::Instance().Dirty("chat", "messages"); // something else redraws the transcript meanwhile
   context->Update();
   // The same elements (the row was not parsed again, so the picture does not reload), the new values in them.
@@ -296,7 +297,7 @@ TEST_F(PendingPictureLayoutTest, ProgressIsWrittenIntoTheMountedBubbleWithoutDra
     EXPECT_NE(std::string(ring->GetProperty("decorator")->ToString().c_str()).find("conic-gradient"),
               std::string::npos);
   }
-  EXPECT_FALSE(PendingUploadRows::DrawProgress(nullptr, "pending-upload-1", 50));
+  EXPECT_FALSE(DrawPendingProgress(nullptr, "pending-upload-1", 50));
 }
 
 TEST_F(PendingPictureLayoutTest, LockingTakesTheThumbnailOutOfTheMountedBubble) {
@@ -304,7 +305,7 @@ TEST_F(PendingPictureLayoutTest, LockingTakesTheThumbnailOutOfTheMountedBubble) 
   ui::Element* clip = First("chat-pending-picture-clip");
   ASSERT_NE(clip, nullptr);
   const ui::Vector2f before = Size(clip);
-  PendingUploadRows::DropThumbnail(document, "pending-upload-1");
+  DropPendingThumbnail(document, "pending-upload-1");
   context->Update();
   EXPECT_EQ(document->GetElementById(PendingThumbElementId("pending-upload-1")), nullptr);
   EXPECT_NEAR(Size(First("chat-pending-picture-clip")).y, before.y, 0.5f) << "the bubble keeps its size";

@@ -4,7 +4,7 @@
 #include "view/ShellInterruption.h"
 #include "view/ShellLayout.h"
 #include "gui/shell/ShellHostPorts.h"
-#include "gui/shell/WindowTitle.h"
+#include "view/shell/WindowTitle.h"
 #include "view/ShellTypes.h"
 #include "gui/tests/run_log_sentinel_capture.h"
 

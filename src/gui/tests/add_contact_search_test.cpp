@@ -2,8 +2,8 @@
 // one: the search must still be requested (it ran only from a Contacts-tab tick, so the page showed "searching" forever).
 #include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
-#include "gui/contacts/ContactsController.h"
-#include "gui/contacts/ContactsTickGate.h"
+#include "present/contacts/ContactsController.h"
+#include "present/contacts/ContactsTickGate.h"
 
 #include <gtest/gtest.h>
 

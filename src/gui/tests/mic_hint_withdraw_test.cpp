@@ -1,4 +1,4 @@
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/ShellFeedback.h"
 
 #include <gtest/gtest.h>
@@ -51,14 +51,14 @@ TEST(MicHintWithdrawTest, TheUserFeedbackPortPassesTheMessageAndNothingElse) {
 // The call page answers a missing microphone only by words: CallController's notice case takes a pill down by its
 // text and does nothing to audio.
 TEST(MicHintWithdrawTest, TheWithdrawNoticeOnlyTakesDownItsOwnPill) {
-  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/CallController.cpp", std::ios::binary);
+  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/present/CallController.cpp", std::ios::binary);
   std::stringstream read;
   read << in.rdbuf();
   const std::string text = read.str();
   const size_t at = text.find("case CallNotice::Kind::HintWithdrawn:");
   ASSERT_NE(at, std::string::npos);
   const std::string tail = text.substr(at, 220);
-  EXPECT_NE(tail.find("UserFeedback::DismissToastWithMessage(Tr(notice.key))"), std::string::npos) << tail;
+  EXPECT_NE(tail.find("UserFeedback::DismissToastWithMessage(ViewText(notice.key))"), std::string::npos) << tail;
   EXPECT_EQ(tail.find("DismissToast()"), std::string::npos) << "a blind dismiss would take down another pill";
 }
 

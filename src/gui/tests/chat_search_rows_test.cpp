@@ -1,4 +1,4 @@
-#include "gui/chat/ChatSearchRows.h"
+#include "view/chat/ChatSearchRows.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "view/ChatWidgetTypes.h"
 

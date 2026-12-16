@@ -3,7 +3,7 @@
 // pack that crashes. No test here reaches the network: fetches go to a fake port.
 #include "gui/MascotPackController.h"
 #include "gui/MascotPackHttpSource.h"
-#include "gui/SettingsController.h"
+#include "present/settings/SettingsController.h"
 #include "view/shell/MascotFigure.h"
 #include "view/shell/MascotPack.h"
 #include "gui/shell/MascotPackCache.h"

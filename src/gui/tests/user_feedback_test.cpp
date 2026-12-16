@@ -1,4 +1,5 @@
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
+#include "present/ErrorText.h"
 #include "core/error/AppError.h"
 #include "i18n/LocalizationService.h"
 
@@ -90,11 +91,11 @@ TEST_F(AppErrorTest, OfflineNamesItselfOnlyForUnansweredNetworkFailures) {
       {Err::Network::HttpRejected, true, AppError::Display(net(Err::Network::HttpRejected))},
   };
   for (const Row& row : rows) {
-    EXPECT_EQ(UserFeedback::UserMessage(net(row.code), row.device_offline), row.expected)
+    EXPECT_EQ(UserErrorText(net(row.code), row.device_offline), row.expected)
         << "code " << static_cast<int>(row.code) << " offline " << row.device_offline;
   }
   const Error blob = AppError::Blob(Err::Blob::UploadNotConfigured, "x");
-  EXPECT_EQ(UserFeedback::UserMessage(blob, true), AppError::Display(blob));
+  EXPECT_EQ(UserErrorText(blob, true), AppError::Display(blob));
 }
 
 // An attachment that failed while offline (iPhone 2026-11-11): when the app stopped the transfer because the device
@@ -104,17 +105,15 @@ TEST_F(AppErrorTest, AnAttachmentStoppedForBeingOfflineSaysThereIsNoConnection) 
   using namespace pbr;
   const std::string offline = "No network connection. Check your network and try again.";
   const Error cancelled = AppError::Network(Err::Network::HttpError, "HTTP upload cancelled");
-  EXPECT_EQ(UserFeedback::AttachmentFailureMessage(cancelled, true, /*offline_stop=*/true), offline);
-  EXPECT_EQ(UserFeedback::AttachmentFailureMessage(cancelled, true, /*offline_stop=*/false),
-            AppError::Display(cancelled))
+  EXPECT_EQ(AttachmentFailureText(cancelled, true, /*offline_stop=*/true), offline);
+  EXPECT_EQ(AttachmentFailureText(cancelled, true, /*offline_stop=*/false), AppError::Display(cancelled))
       << "an HTTP answer is not 'offline' without the flag";
-  EXPECT_EQ(UserFeedback::AttachmentFailureMessage(AppError::Network(Err::Network::Timeout, "curl 28"), true, false),
-            offline);
+  EXPECT_EQ(AttachmentFailureText(AppError::Network(Err::Network::Timeout, "curl 28"), true, false), offline);
   const Error storage = AppError::Storage(Err::Storage::Failed, "write failed");
-  EXPECT_EQ(UserFeedback::AttachmentFailureMessage(storage, true, false), AppError::Display(storage))
+  EXPECT_EQ(AttachmentFailureText(storage, true, false), AppError::Display(storage))
       << "a local failure keeps its own words while offline";
   const Error limited = AppError::Blob(Err::Blob::RateLimited, "own limit");
-  EXPECT_EQ(UserFeedback::AttachmentFailureMessage(limited, true, false), AppError::Display(limited));
+  EXPECT_EQ(AttachmentFailureText(limited, true, false), AppError::Display(limited));
 }
 
 // One plain line per row of the attachments plan's status table (no status codes, no protocol words).

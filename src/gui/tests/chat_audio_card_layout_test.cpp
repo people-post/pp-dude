@@ -1,7 +1,7 @@
 // A sound file's music card in the phone chat (Kenneth 2026-11-06: "播放样式很丑", the time ran past the screen edge):
 // the real chat.rml on the real stylesheets at 390dp, rows carrying the card as TranscriptRml draws it.
-#include "gui/chat/ChatDataModel.h"
-#include "gui/chat/VoiceBubble.h"
+#include "view/chat/ChatDataModel.h"
+#include "present/chat/VoiceBubble.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 

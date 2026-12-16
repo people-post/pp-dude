@@ -5,8 +5,8 @@
 #include "core/people/DirectoryShadowCache.h"
 #include "messaging/testing/TranscriptHarness.h"
 #include "present/NewsReader.h"
-#include "gui/chat/ChatAnswer.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/ChatAnswer.h"
+#include "present/chat/TranscriptRml.h"
 #include "core/net/testing/MockOrgBackendClients.h"
 #include "core/people/ContactsStore.h"
 #include "storage/SqliteThreadStore.h"
@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
 namespace pbr {
 namespace {

@@ -1,9 +1,9 @@
 // Settings → Security and Devices & transfer, layout and wording only (Kenneth 2026-11-14): the auto-lock options, the
 // recovery-phrase row, and the phone's device rows that open an action sheet. Every action keeps its handler and its
 // confirm dialog.
-#include "gui/SecuritySettingsSection.h"
-#include "gui/SettingsOwnDevices.h"
-#include "gui/UserFeedback.h"
+#include "present/settings/SecuritySettingsSection.h"
+#include "present/settings/SettingsOwnDevices.h"
+#include "view/UserFeedback.h"
 
 #include "common/Logger.h"
 #include "core/base/Metrics.h"

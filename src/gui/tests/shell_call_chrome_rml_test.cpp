@@ -1,9 +1,9 @@
-#include "gui/shell/ShellCallChromeRml.h"
+#include "view/shell/ShellCallChromeRml.h"
 #include "view/CallChromeSync.h"
 #include "i18n/LocalizationService.h"
 #include "view/CallChipDock.h"
 
-#include "present/CallStepScroll.h"
+#include "view/CallStepScroll.h"
 
 #include <gtest/gtest.h>
 

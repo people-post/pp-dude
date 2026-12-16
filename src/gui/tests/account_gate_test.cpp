@@ -2,7 +2,7 @@
 // (unknown / registered / unregistered); RequireAccount is the one check; every entry that needs an account opens the
 // same "New account / I already have an account" card; "New account" leads to the name page and, once registered, to
 // Me → Profile and then what waited; "I already have an account" confirms, sets the in-memory request and resets.
-#include "gui/AccountGate.h"
+#include "present/AccountGate.h"
 
 #include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
@@ -12,12 +12,12 @@
 #include "config/SessionStore.h"
 #include "config/UserPreferences.h"
 #include "i18n/LocalizationService.h"
-#include "gui/PinPromptPorts.h"
-#include "gui/SettingsController.h"
-#include "gui/UserFeedback.h"
-#include "gui/contacts/ContactsController.h"
-#include "gui/contacts/PeoplePickerController.h"
-#include "gui/onboarding/OnboardingController.h"
+#include "present/PinPromptPorts.h"
+#include "present/settings/SettingsController.h"
+#include "view/UserFeedback.h"
+#include "present/contacts/ContactsController.h"
+#include "present/contacts/PeoplePickerController.h"
+#include "present/onboarding/OnboardingController.h"
 #include "view/shell/DataModelHost.h"
 #include "view/UiEditSession.h"
 
@@ -724,7 +724,6 @@ public:
 TEST(AccountRegistrationTest, AFirstAttemptWhoseAnswerWasLostSucceedsOnTheSecondTap) {
   FakeRegistry registry;
   OnboardingController controller;
-  OnboardingController::InstallInstance(controller);
   const std::string device_key = "the identity's key, made at install";
   int registered_calls = 0;
   std::vector<bool> completed;
@@ -756,7 +755,6 @@ TEST(AccountRegistrationTest, AFirstAttemptWhoseAnswerWasLostSucceedsOnTheSecond
   EXPECT_EQ(completed, std::vector<bool>{true});
   EXPECT_EQ(registered_calls, 1);
   controller.BindPorts({});
-  OnboardingController::ClearInstance();
 }
 
 } // namespace
