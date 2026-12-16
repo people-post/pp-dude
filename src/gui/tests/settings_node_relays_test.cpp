@@ -1,0 +1,393 @@
+// Me → My relays with Your nodes (own-node-screens on1): the one Add field sends a node's `pp-relay-v1:` link to the
+// node add and anything else to the https add (ON003), from a paste and from its Scan; the field shows while either list
+// has room; a node's card removes, revokes and changes the delivery through its commands, after asking. The real
+// SettingsController and its events on a small document bound to the settings model (a phone), the commands faked.
+#include "common/runtime/AppRuntime.h"
+#include "feature/settings/SettingsCommands.h"
+#include "foundation/data/Config.h"
+#include "foundation/data/SessionStore.h"
+#include "foundation/data/UserPreferences.h"
+#include "foundation/i18n/LocalizationService.h"
+#include "gui/SettingsController.h"
+#include "gui/SettingsHost.h"
+#include "gui/UserFeedback.h"
+#include "gui/shell/DataModelHost.h"
+#include "lib/ui/UiEditSession.h"
+
+#include <ui/base/SystemInterface.h>
+#include <ui/core/Core.h>
+#include <ui/dom/Context.h>
+#include <ui/dom/Element.h>
+#include <ui/dom/ElementDocument.h>
+#include <ui/dom/Event.h>
+#include <ui/paint/RenderInterface.h>
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <functional>
+#include <mutex>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace pbr {
+namespace {
+
+class NullRender : public ui::RenderInterface {
+public:
+  ui::CompiledGeometryHandle CompileGeometry(ui::Span<const ui::Vertex>, ui::Span<const int>) override { return 1; }
+  void RenderGeometry(ui::CompiledGeometryHandle, ui::Vector2f, ui::TextureHandle) override {}
+  void ReleaseGeometry(ui::CompiledGeometryHandle) override {}
+  ui::TextureHandle LoadTexture(ui::Vector2i&, const ui::String&) override { return 0; }
+  ui::TextureHandle GenerateTexture(ui::Span<const ui::byte>, ui::Vector2i) override { return 1; }
+  void ReleaseTexture(ui::TextureHandle) override {}
+  void EnableScissorRegion(bool) override {}
+  void SetScissorRegion(ui::Rectanglei) override {}
+};
+
+class QuietSystem : public ui::SystemInterface {
+public:
+  double GetElapsedTime() override { return 0.0; }
+};
+
+constexpr const char* kContext = "settings-node-relays-test";
+constexpr const char* kNodeLink = "pp-relay-v1:eyJwIjoiUW1Ob2RlIn0";
+constexpr const char* kHttpsLink = "https://relay.example.org#relay:abc";
+
+MyRelayRowView HttpsRow(const std::string& origin) {
+  return MyRelayRowView{.origin = origin, .label = origin, .state = "Registered", .state_kind = "ok"};
+}
+
+class SettingsNodeRelaysTest : public testing::Test {
+protected:
+  void SetUp() override {
+    AppRuntime::Initialize();
+    while (UiEditSession::Instance().RemountBlocking()) {
+      UiEditSession::Instance().EndRemount();
+    }
+    ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+    LocalizationService::Instance().SetPreferredLanguage("en");
+    ui::SetRenderInterface(&render);
+    ui::SetSystemInterface(&system);
+    initialized = ui::Initialise();
+    ASSERT_TRUE(initialized);
+    context = ui::CreateContext(kContext, {400, 800});
+    ASSERT_NE(context, nullptr);
+
+    root = std::filesystem::temp_directory_path() /
+           ("pp_node_relays_" + std::to_string(reinterpret_cast<uintptr_t>(this)));
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root / "profile");
+    BootstrapResult bootstrap{};
+    bootstrap.config = Config::DefaultAppConfig();
+    bootstrap.config_path = (root / "config.json").string();
+    bootstrap.data_dir = root.string();
+    bootstrap.profile_data_dir = (root / "profile").string();
+    bootstrap.profile_prefs = UserPreferences::DefaultProfile();
+    store.SetUiDemo(false);
+    store.Initialize(std::move(bootstrap));
+
+    https_view.editable = true;
+    https_view.can_add = true;
+    https_view.relays = {HttpsRow("https://a.example.org")};
+    node_view.editable = true;
+    node_view.can_add = true;
+    node_view.can_change_delivery = true;
+    commands.session_store = [this]() -> SessionStore& { return store; };
+    commands.my_relays = [this]() -> Roe<MyRelaysView> {
+      std::lock_guard lock(mutex);
+      return https_view;
+    };
+    commands.node_relays = [this]() -> Roe<NodeRelaysView> {
+      std::lock_guard lock(mutex);
+      return node_view;
+    };
+    commands.add_my_relay = [this](const std::string& text) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      https_adds.push_back(text);
+      return https_add_result;
+    };
+    commands.add_node_relay = [this](const std::string& text) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      node_adds.push_back(text);
+      return node_add_result;
+    };
+    commands.remove_node_relay = [this](const std::string& relay_id) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      removed.push_back(relay_id);
+      return Roe<void>();
+    };
+    commands.set_relay_delivery_all = [this](const bool all) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      deliveries.push_back(all);
+      return Roe<void>();
+    };
+    commands.revoke_relay_invites = [this](const std::string& account_id, const bool delete_mail) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      revoked.push_back({account_id, delete_mail});
+      return Roe<void>();
+    };
+    commands.scan_relay_link = [this](std::function<void(std::string)> done) { scanned = std::move(done); };
+    settings.BindCommands(commands);
+
+    ports.show_toast = [this](const std::string& message, ToastDuration) { toasts.push_back(message); };
+    ports.show_confirm = [this](const std::string& title, const std::string& message,
+                                std::function<void(bool)> on_result, const std::string&) {
+      questions.push_back(title + " | " + message);
+      answer = std::move(on_result);
+    };
+    ports.show_confirm_with_checkbox = [this](const std::string& title, const std::string& message,
+                                              const std::string& checkbox, bool,
+                                              std::function<void(bool, bool)> on_result, const std::string&) {
+      questions.push_back(title + " | " + message + " | " + checkbox);
+      answer_with_box = std::move(on_result);
+    };
+    settings.BindShellFeedback(ports);
+    UserFeedback::BindPorts(ports);
+    ShellNavigationPorts nav;
+    nav.snapshot = [this]() {
+      ShellChromeSnapshot chrome;
+      chrome.layout_mode = LayoutMode::Compact;
+      chrome.nav_tab = nav_tab;
+      return chrome;
+    };
+    nav.select_nav_tab = [this](const NavTab tab) { nav_tab = tab; };
+    settings.BindShellNavigation(std::move(nav));
+
+    SettingsHost& host = settings;
+    host.UiState().show_advanced_settings = "off";
+    host.UiState().show_tester_options = "off";
+    host.UiState().backend_env = "prod";
+    host.PushToView(false);
+    ASSERT_TRUE(settings.RegisterModel(context));
+    document = context->LoadDocumentFromMemory(
+        "<rml><body><div data-model=\"settings\">"
+        "<button id=\"toggle_adv\" data-event-click=\"toggle_advanced_settings()\">x</button>"
+        "<button id=\"sel_adv\" data-event-click=\"select_section('advanced')\">x</button>"
+        "<button id=\"open_relays\" data-event-click=\"open_security_page('relays')\">x</button>"
+        "<button id=\"start_add\" data-event-click=\"start_add_my_relay()\">x</button>"
+        "<button id=\"add\" data-event-click=\"add_my_relay()\">x</button>"
+        "<button id=\"scan\" data-event-click=\"scan_my_relay_link()\">x</button>"
+        "<button id=\"remove_node\" data-event-click=\"remove_node_relay(0)\">x</button>"
+        "<button id=\"revoke\" data-event-click=\"revoke_node_relay_invite(0, 0)\">x</button>"
+        "<button id=\"all\" data-event-click=\"set_relay_delivery('all')\">x</button>"
+        "<button id=\"first\" data-event-click=\"set_relay_delivery('first')\">x</button>"
+        "<p id=\"sp\">{{security_page}}</p>"
+        "<p id=\"can_add\">{{my_relays_can_add}}</p>"
+        "<p id=\"adding\">{{my_relay_adding}}</p>"
+        "<p id=\"draft\">{{my_relay_draft}}</p>"
+        "<p id=\"error\">{{my_relay_add_error}}</p>"
+        "<p id=\"nodes_shown\">{{node_relays_shown}}</p>"
+        "<p id=\"delivery\">{{node_relays_delivery}}</p>"
+        "<div data-for=\"node : node_relay_rows\"><p class=\"node\">{{node.label}}</p>"
+        "<p data-for=\"invitee : node.invitees\" class=\"invitee\">{{invitee.text}}</p></div>"
+        "</div></body></rml>");
+    ASSERT_NE(document, nullptr);
+    document->Show();
+    context->Update();
+    settings.SyncLayoutMode(); // a phone
+  }
+  void TearDown() override {
+    settings.BindShellNavigation({});
+    UserFeedback::BindPorts({});
+    settings.BindShellFeedback({});
+    DataModelHost::Instance().Clear();
+    if (context) {
+      ui::RemoveContext(kContext);
+    }
+    if (initialized) {
+      ui::Shutdown();
+    }
+    ui::SetSystemInterface(nullptr);
+    ui::SetRenderInterface(nullptr);
+    AppRuntime::Shutdown();
+    std::filesystem::remove_all(root);
+  }
+
+  void Settle() {
+    for (int i = 0; i < 3; ++i) {
+      AppRuntime::DrainWorkersThenUI();
+      AppRuntime::RunUITasks();
+      context->Update();
+    }
+  }
+  void Click(const char* id) {
+    document->GetElementById(id)->DispatchEvent(ui::EventId::Click, {});
+    context->Update();
+    Settle();
+  }
+  std::string Text(const char* id) { return document->GetElementById(id)->GetInnerRML().c_str(); }
+  std::vector<std::string> All(const char* selector) {
+    context->Update();
+    ui::ElementList found;
+    document->QuerySelectorAll(found, selector);
+    std::vector<std::string> texts;
+    for (ui::Element* element : found) {
+      if (element->GetNumChildren() > 0 || !element->GetInnerRML().empty()) {
+        texts.emplace_back(element->GetInnerRML().c_str());
+      }
+    }
+    return texts;
+  }
+  /** Me → Advanced → My relays, as the rows open it. */
+  void OpenMyRelays() {
+    Click("toggle_adv"); // Advanced listed (the Help switch)
+    Click("sel_adv");
+    Click("open_relays");
+    ASSERT_EQ(Text("sp"), "relays");
+  }
+  /** One of ours with one invitee, as the view model words it. */
+  static NodeRelayRowView OurNode() {
+    return NodeRelayRowView{.relay_id = "relay:ours",
+                            .label = "Your node (abcdefgh)",
+                            .state = "Registered until 2027-03-01",
+                            .state_kind = "ok",
+                            .reach = "Reachable",
+                            .ours = true,
+                            .can_remove = true,
+                            .can_invite = true,
+                            .invitees = {{.account_id = "bobaccountid",
+                                          .who = "Bob",
+                                          .text = "Bob · invited until 2027-03-01",
+                                          .can_revoke = true}}};
+  }
+
+  NullRender render;
+  QuietSystem system;
+  SessionStore store;
+  SettingsCommands commands;
+  ShellFeedbackPorts ports;
+  SettingsController settings;
+  ui::Context* context = nullptr;
+  ui::ElementDocument* document = nullptr;
+  bool initialized = false;
+  std::filesystem::path root;
+  NavTab nav_tab = NavTab::Me;
+
+  std::mutex mutex; // the commands run on a worker
+  MyRelaysView https_view;
+  NodeRelaysView node_view;
+  Roe<void> https_add_result;
+  Roe<void> node_add_result;
+  std::vector<std::string> https_adds;
+  std::vector<std::string> node_adds;
+  std::vector<std::string> removed;
+  std::vector<bool> deliveries;
+  std::vector<std::pair<std::string, bool>> revoked;
+  std::function<void(std::string)> scanned;
+  std::vector<std::string> toasts;
+  std::vector<std::string> questions;
+  std::function<void(bool)> answer;
+  std::function<void(bool, bool)> answer_with_box;
+};
+
+// ON003: the link's kind picks the add. A scanned node link goes to the node add, an https one to the https add; each
+// says so in its own words.
+TEST_F(SettingsNodeRelaysTest, TheAddFieldsScanSendsANodesLinkToTheNodeAddAndAnHttpsLinkToTheHttpsAdd) {
+  OpenMyRelays();
+  Click("start_add");
+  ASSERT_EQ(Text("adding"), "1");
+  Click("scan");
+  ASSERT_TRUE(scanned);
+  scanned(kNodeLink);
+  Settle();
+  EXPECT_EQ(node_adds, std::vector<std::string>{kNodeLink});
+  EXPECT_TRUE(https_adds.empty()) << "a node's link never reaches the https add";
+  EXPECT_EQ(toasts, std::vector<std::string>{"Node relay added"});
+  EXPECT_EQ(Text("adding"), "0") << "added: the field closes";
+
+  Click("start_add");
+  Click("scan");
+  scanned(kHttpsLink);
+  Settle();
+  EXPECT_EQ(https_adds, std::vector<std::string>{kHttpsLink});
+  EXPECT_EQ(node_adds.size(), 1u) << "an https link never reaches the node add";
+  EXPECT_EQ(toasts.back(), "Relay added");
+}
+
+// A node add's refusal is worded under the field (MyRelaysFailureText), and the field stays open to fix it.
+TEST_F(SettingsNodeRelaysTest, ARefusedNodeAddIsWordedUnderTheField) {
+  node_add_result = Error("relay_not_ours");
+  OpenMyRelays();
+  Click("start_add");
+  Click("scan");
+  scanned(std::string("Use my node: ") + kNodeLink); // a link inside other text is still a node's link
+  Settle();
+  ASSERT_EQ(node_adds.size(), 1u);
+  EXPECT_EQ(Text("error"), "This relay belongs to someone else. Ask its owner to invite you.");
+  EXPECT_EQ(Text("adding"), "1");
+  EXPECT_TRUE(toasts.empty());
+}
+
+// One field takes both kinds of link: it is offered while either list has room, and not when both are full.
+TEST_F(SettingsNodeRelaysTest, AddRelayShowsWhileEitherListHasRoom) {
+  https_view.can_add = false; // four https relays
+  OpenMyRelays();
+  EXPECT_EQ(Text("can_add"), "1") << "the node list has room";
+  {
+    std::lock_guard lock(mutex);
+    node_view.can_add = false;
+  }
+  Click("open_relays"); // read again
+  EXPECT_EQ(Text("can_add"), "0");
+}
+
+// Your nodes: a card per node; Remove asks first, naming the node, then removes it by its id.
+TEST_F(SettingsNodeRelaysTest, YourNodesListsEachNodeAndRemoveAsksFirst) {
+  node_view.relays = {OurNode()};
+  OpenMyRelays();
+  EXPECT_EQ(Text("nodes_shown"), "1");
+  EXPECT_EQ(All(".node"), std::vector<std::string>{"Your node (abcdefgh)"});
+  EXPECT_EQ(All(".invitee"), std::vector<std::string>{"Bob · invited until 2027-03-01"});
+
+  Click("remove_node");
+  ASSERT_EQ(questions.size(), 1u);
+  EXPECT_EQ(questions[0],
+            "Remove this relay? | Mail will no longer reach you through Your node (abcdefgh). Your "
+            "contacts learn your new list.");
+  EXPECT_TRUE(removed.empty()) << "nothing before the answer";
+  answer(true);
+  Settle();
+  EXPECT_EQ(removed, std::vector<std::string>{"relay:ours"});
+  EXPECT_EQ(toasts.back(), "Node relay removed");
+}
+
+TEST_F(SettingsNodeRelaysTest, RevokeAsksWhetherTheirWaitingMailGoesToo) {
+  node_view.relays = {OurNode()};
+  OpenMyRelays();
+  Click("revoke");
+  ASSERT_EQ(questions.size(), 1u);
+  EXPECT_EQ(questions[0],
+            "Revoke this invite? | Bob can no longer get mail through your relays. | Also delete their "
+            "mail waiting there");
+  answer_with_box(true, true);
+  Settle();
+  ASSERT_EQ(revoked.size(), 1u);
+  EXPECT_EQ(revoked[0], std::make_pair(std::string("bobaccountid"), true));
+  EXPECT_EQ(toasts.back(), "Invite revoked");
+}
+
+// The delivery choice: a tap on the other choice sets it; the one already chosen sends nothing; a linked device
+// (not the main one) changes nothing.
+TEST_F(SettingsNodeRelaysTest, TheDeliveryChoiceChangesOnlyOnTheMainDevice) {
+  OpenMyRelays();
+  EXPECT_EQ(Text("delivery"), "first");
+  Click("first");
+  EXPECT_TRUE(deliveries.empty()) << "already so";
+  Click("all");
+  EXPECT_EQ(deliveries, std::vector<bool>{true});
+  EXPECT_EQ(toasts.back(), "Delivery changed");
+
+  {
+    std::lock_guard lock(mutex);
+    node_view.can_change_delivery = false;
+    node_view.delivery_all = true;
+  }
+  Click("open_relays");
+  EXPECT_EQ(Text("delivery"), "all");
+  Click("first");
+  EXPECT_EQ(deliveries.size(), 1u) << "a linked device shows the choice and changes nothing";
+}
+
+} // namespace
+} // namespace pbr

@@ -1,6 +1,7 @@
 #include "gui/SettingsMyRelays.h"
 
 #include "feature/settings/MyRelays.h"
+#include "feature/settings/NodeRelays.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
@@ -57,6 +58,7 @@ void SettingsMyRelays::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("make_relay_preferred", DataEvent<int>([this](const int index) { MakePreferred(index); }));
   ctor.BindEventCallback("remove_my_relay", DataEvent<int>([this](const int index) { Remove(index); }));
   ctor.BindEventCallback("copy_relay_link", DataEvent<int>([this](const int index) { CopyLink(index); }));
+  nodes_.Bind(ctor);
 }
 
 void SettingsMyRelays::Watch() {
@@ -76,24 +78,28 @@ void SettingsMyRelays::Watch() {
 
 void SettingsMyRelays::Refresh() {
   if (!commands_.my_relays) {
-    Show(Error("Messaging is not ready"));
+    Show(Error("Messaging is not ready"), Error("Messaging is not ready"));
     return;
   }
   Watch();
   const uint64_t count = ++refresh_count_;
   std::weak_ptr<bool> alive = alive_;
-  // The port copied here, on the UI thread: the commands are bound anew (a quit, a profile reset) on this thread only.
-  AppRuntime::PostWorkerNormal([this, count, alive, list = commands_.my_relays]() {
+  // The ports copied here, on the UI thread: the commands are bound anew (a quit, a profile reset) on this thread only.
+  // Both lists in one task: the page shows them, and what Add relay… offers, from the same read.
+  AppRuntime::PostWorkerNormal([this, count, alive, list = commands_.my_relays, nodes = commands_.node_relays]() {
     auto listed = list();
-    AppRuntime::PostUI([this, count, alive, listed = std::move(listed)]() mutable {
-      if (auto live = alive.lock(); live && *live && count == refresh_count_) {
-        Show(std::move(listed));
-      }
-    });
+    auto listed_nodes = nodes ? nodes() : Roe<NodeRelaysView>(Error("Messaging is not ready"));
+    AppRuntime::PostUI(
+        [this, count, alive, listed = std::move(listed), listed_nodes = std::move(listed_nodes)]() mutable {
+          if (auto live = alive.lock(); live && *live && count == refresh_count_) {
+            Show(std::move(listed), std::move(listed_nodes));
+          }
+        });
   });
 }
 
-void SettingsMyRelays::Show(Roe<MyRelaysView> listed) {
+void SettingsMyRelays::Show(Roe<MyRelaysView> listed, Roe<NodeRelaysView> nodes) {
+  nodes_.Show(std::move(nodes));
   // Messaging not up (or no account yet): nothing to show, and nothing to report.
   view_ = listed ? std::move(*listed) : MyRelaysView{};
   rows_.clear();
@@ -117,10 +123,15 @@ void SettingsMyRelays::Show(Roe<MyRelaysView> listed) {
           : Tr("settings.relays.org_identity_mismatch", {{"host", MyRelayLabel(view_.org_identity_mismatch)}}).c_str();
   shown_ = !rows_.empty();
   editable_ = view_.editable;
-  can_add_ = view_.can_add;
+  // One field takes both kinds of link (ON003): it shows while either list has room.
+  can_add_ = view_.can_add || nodes_.CanAdd();
   if (!can_add_) {
     adding_ = false;
+  } else if (!pending_draft_.empty() && !busy_) {
+    StartAdd();
+    draft_ = pending_draft_.c_str();
   }
+  pending_draft_.clear();
   DirtyAll();
 }
 
@@ -141,6 +152,11 @@ void SettingsMyRelays::StartAdd() {
   DirtyAll();
 }
 
+void SettingsMyRelays::StartAddWith(const std::string& text) {
+  pending_draft_ = text;
+  Refresh(); // the field opens with it once the lists say there is room
+}
+
 void SettingsMyRelays::CancelAdd() {
   adding_ = false;
   add_error_ = "";
@@ -149,10 +165,6 @@ void SettingsMyRelays::CancelAdd() {
 
 void SettingsMyRelays::Add() {
   if (busy_ || !adding_) {
-    return;
-  }
-  if (!commands_.add_my_relay) {
-    report_failure_(Error("Messaging is not ready"));
     return;
   }
   AddNow(draft_.c_str());
@@ -174,13 +186,20 @@ void SettingsMyRelays::ScanLink() {
 }
 
 void SettingsMyRelays::AddNow(const std::string& typed) {
+  // The link's kind picks the add (own-node-screens ON003): a node's `pp-relay-v1:` link, else an https relay's.
+  const bool node = IsNodeRelayLinkText(typed);
+  std::function<Roe<void>(const std::string&)> add = node ? commands_.add_node_relay : commands_.add_my_relay;
+  if (!add) {
+    report_failure_(Error("Messaging is not ready"));
+    return;
+  }
   busy_ = true;
   add_error_ = "";
   DirtyAll();
   std::weak_ptr<bool> alive = alive_;
-  AppRuntime::PostWorkerNormal([this, typed, alive, add = commands_.add_my_relay]() {
+  AppRuntime::PostWorkerNormal([this, typed, alive, add = std::move(add), node]() {
     Roe<void> added = add(typed);
-    AppRuntime::PostUI([this, alive, added = std::move(added)]() {
+    AppRuntime::PostUI([this, alive, added = std::move(added), node]() {
       if (auto live = alive.lock(); !live || !*live) {
         return;
       }
@@ -194,7 +213,7 @@ void SettingsMyRelays::AddNow(const std::string& typed) {
       add_error_ = "";
       draft_ = "";
       Refresh();
-      UserFeedback::Ok(Tr("settings.relays.added"));
+      UserFeedback::Ok(Tr(node ? "settings.node_relays.added" : "settings.relays.added"));
     });
   });
 }

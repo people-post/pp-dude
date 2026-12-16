@@ -1005,6 +1005,61 @@ TEST_F(SettingsRealViewTest, TheMyRelaysRowIsUnderServiceItsHelpMarkOnlyAsksAndI
   AppRuntime::Shutdown();
 }
 
+// My relays' real markup (own-node-screens on1): Your nodes after the https relays, a card per node with its state and
+// who is invited; Add relay… while the node list has room though the https list is full; Revoke (inside the invitee
+// list, naming both indices) and Remove reach their handlers, which ask first.
+TEST_F(SettingsRealViewTest, MyRelaysShowsYourNodesAndTheirActionsReachTheirHandlers) {
+  AppRuntime::Initialize(); // the lists are read on a worker
+  MyRelaysView https;
+  https.editable = true;
+  https.relays = {MyRelayRowView{
+      .origin = "https://a.example.org", .label = "a.example.org", .state = "Registered", .state_kind = "ok"}};
+  NodeRelaysView nodes;
+  nodes.editable = true;
+  nodes.can_add = true;
+  nodes.can_change_delivery = true;
+  nodes.relays = {NodeRelayRowView{
+      .relay_id = "relay:ours",
+      .label = "Your node (abcdefgh)",
+      .state = "Registering…",
+      .state_kind = "pending",
+      .reach = "Reachable",
+      .ours = true,
+      .can_remove = true,
+      .can_invite = true,
+      .invitees = {
+          {.account_id = "bobaccountid", .who = "Bob", .text = "Bob · invited until 2027-03-01", .can_revoke = true}}}};
+  commands.my_relays = [https]() -> Roe<MyRelaysView> { return https; };
+  commands.node_relays = [nodes]() -> Roe<NodeRelaysView> { return nodes; };
+  std::vector<std::string> asked;
+  ports.show_confirm = [&asked](const std::string&, const std::string& message, std::function<void(bool)>,
+                                const std::string&) { asked.push_back(message); };
+  ports.show_confirm_with_checkbox = [&asked](const std::string&, const std::string& message, const std::string&, bool,
+                                              std::function<void(bool, bool)>,
+                                              const std::string&) { asked.push_back(message); };
+  settings.BindShellFeedback(ports);
+  settings.BindCommands(commands);
+  RealClick(ClickTarget("", "open_security_page('relays')"));
+  ASSERT_EQ(Text("sp"), "relays");
+  ASSERT_TRUE(RunUntil([this]() { return ClickTarget("#settings-subpage-view", "remove_node_relay(") != nullptr; }));
+  ui::Element* page = real->GetElementById("settings-subpage-view");
+  ASSERT_NE(page, nullptr);
+  const std::string shown = page->GetInnerRML().c_str();
+  for (const char* text : {"Your node (abcdefgh)", "Registering…", "Reachable", "Bob · invited until 2027-03-01",
+                           "To the first relay that takes it", "To every relay"}) {
+    EXPECT_NE(shown.find(text), std::string::npos) << text;
+  }
+  EXPECT_LT(shown.find("a.example.org"), shown.find("Your node (abcdefgh)")) << "the https relays first";
+  EXPECT_NE(ClickTarget("#settings-subpage-view", "start_add_my_relay()"), nullptr) << "the node list has room";
+
+  RealClick(ClickTarget("#settings-subpage-view", "revoke_node_relay_invite("));
+  RealClick(ClickTarget("#settings-subpage-view", "remove_node_relay("));
+  ASSERT_EQ(asked.size(), 2u);
+  EXPECT_EQ(asked[0], "Bob can no longer get mail through your relays.");
+  EXPECT_EQ(asked[1], "Mail will no longer reach you through Your node (abcdefgh). Your contacts learn your new list.");
+  AppRuntime::Shutdown();
+}
+
 // Settings -> Advanced -> AI model and endpoint -> "Preset": the desktop keeps its <select>, a phone gets the app's own
 // chooser page (same four presets, same order). A pick goes through the select's own handler, so the resulting state is
 // identical; dismissing the chooser writes nothing; one pick saves once and never reaches the select's change event.
