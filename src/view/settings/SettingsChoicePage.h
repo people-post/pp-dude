@@ -7,8 +7,9 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * A phone "pick one value" settings page (Kenneth 2026-11-04, ui-mockups/09-sheets-unify ①): instead of a menu
@@ -91,4 +92,4 @@ private:
   bool picked_ = false;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

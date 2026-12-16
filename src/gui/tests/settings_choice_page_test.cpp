@@ -1,7 +1,7 @@
 // Phone settings that pick one value (Kenneth 2026-11-04, ui-mockups/09-sheets-unify ①): a pushed page with one row
 // per value and a check on the current one; a tap applies it through the old menu's path, the check moves, and the
 // page goes back after a short beat.
-#include "gui/SettingsChoicePage.h"
+#include "view/settings/SettingsChoicePage.h"
 
 #include <gtest/gtest.h>
 

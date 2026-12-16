@@ -7,7 +7,7 @@
 #include "present/settings/SettingsUiState.h"
 #include "present/settings/VersionTapCounter.h"
 #include "present/settings/SettingsCasLibrary.h"
-#include "gui/SettingsChoicePage.h"
+#include "view/settings/SettingsChoicePage.h"
 #include "present/settings/SettingsHost.h"
 #include "present/settings/SettingsLicences.h"
 #include "present/settings/SettingsProfileActions.h"
