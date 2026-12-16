@@ -3,7 +3,7 @@
 // The menu's entry is read from ChatMenus.cpp (ForRequest needs a live messaging facade, as in the other menu tests).
 #include "gui/chat/ChatController.h"
 #include "view/chat/ChatDataModel.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "ai/MarkdownToRml.h"
 #include "view/shell/DataModelHost.h"
 

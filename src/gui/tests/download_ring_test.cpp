@@ -4,7 +4,7 @@
 #include "messaging/types/TranscriptViews.h"
 #include "i18n/LocalizationService.h"
 #include "gui/chat/DownloadRings.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"
 #include "ai/StructuredTextParser.h"
 #include "common/Utilities.h"

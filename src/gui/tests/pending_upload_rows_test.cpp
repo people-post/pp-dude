@@ -10,7 +10,7 @@
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "view/chat/MessageTimeLabel.h"
 #include "gui/chat/PendingUploadRows.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 
 #include <gtest/gtest.h>
 #include <regex>

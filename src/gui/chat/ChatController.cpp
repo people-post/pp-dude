@@ -28,7 +28,7 @@
 #include "view/chat/AiDrawerCount.h"
 #include "present/chat/MessageMenuSlots.h"
 #include "present/chat/DeliveryNoticeText.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "present/chat/OutgoingAttachmentPrep.h"
 #include "core/base/ImageMetadata.h"
 #include "view/AttachmentTypeLabel.h"

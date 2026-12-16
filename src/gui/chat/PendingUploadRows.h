@@ -5,7 +5,7 @@
 #include "present/PendingUpload.h"
 #include "messaging/TranscriptAssembly.h"
 #include "view/ChatWidgetTypes.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 
 #include <cstddef>
 #include <functional>

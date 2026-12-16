@@ -5,12 +5,13 @@
 #include "core/people/ContactsStore.h"
 #include "core/people/DirectoryShadowCache.h"
 #include "messaging/testing/TranscriptHarness.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "common/Utilities.h"
 
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <memory>
+#include "present/types/Names.h"
 
 namespace pbr {
 namespace {

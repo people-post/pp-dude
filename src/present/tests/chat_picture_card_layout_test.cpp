@@ -2,7 +2,7 @@
 // on the real stylesheets at 390dp, rows carrying the card as TranscriptRml draws it; the picture's texture has the
 // file's own pixel size, as the engine reads it.
 #include "view/chat/ChatDataModel.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/TranscriptAssembly.h"
 #include "view/shell/DataModelHost.h"
@@ -18,8 +18,9 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 class NullRender : public ui::RenderInterface {
@@ -205,4 +206,4 @@ TEST_F(ChatPictureCardLayoutTest, ThePictureFillsItsCardWhateverTheFileSizeKnowl
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

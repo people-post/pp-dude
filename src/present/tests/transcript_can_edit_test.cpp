@@ -2,14 +2,15 @@
 // can_edit follows TranscriptFacts::can_edit, and never shows on a row with no actions at all (a system line).
 #include "messaging/types/TranscriptViews.h"
 #include "i18n/LocalizationService.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "messaging/TranscriptAssembly.h"
 
 #include <gtest/gtest.h>
 
 #include <set>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 TranscriptRow Row(const std::string& id, const std::string& sender, const ChatContentType type) {
@@ -54,4 +55,4 @@ TEST_F(TranscriptCanEditTest, NoAnswerMeansNoPencil) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

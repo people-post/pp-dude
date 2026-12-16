@@ -1,13 +1,14 @@
 // Delivery notices worded in the user's language, and the transcript's receive-failure line.
 #include "present/chat/DeliveryNoticeText.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 
 #include "common/ValueJson.h"
 #include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 struct RenderedRow {
@@ -177,4 +178,4 @@ TEST_F(DeliveryNoticeTextTest, APersonsOwnWordsAreNotMapped) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

@@ -9,7 +9,7 @@
 #include "gui/chat/ChatController.h"
 #include "view/chat/ChatDataModel.h"
 #include "gui/chat/ForwardProgressController.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "present/contacts/PeoplePickerController.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "view/ViewCatalog.h"

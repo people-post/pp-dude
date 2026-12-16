@@ -2,7 +2,7 @@
 // (DEV/PLAN-voice-hold-to-record.md follow-up): the same bubble size in every state, the picture's disc events by row id.
 #include "view/chat/ChatDataModel.h"
 #include "gui/chat/PendingUploadRows.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"

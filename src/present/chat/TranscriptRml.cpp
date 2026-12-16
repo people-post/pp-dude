@@ -1,4 +1,4 @@
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "view/ViewSystem.h"
 #include "view/chat/EmojiOnlyScale.h"
 
@@ -37,9 +37,9 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 std::string InlineChatActionButtonsRml(const std::vector<TranscriptChatAction>& chat_actions) {
@@ -1612,4 +1612,4 @@ std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>
   return rows;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -1,14 +1,15 @@
 // Each ordinary message shows how it travelled as a small icon right before its time: direct or encrypted relay.
 #include "messaging/types/TranscriptViews.h"
 #include "i18n/LocalizationService.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "delivery/ChatPayloadCodec.h"
 
 #include <gtest/gtest.h>
 
 #include <map>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 constexpr const char* kDirect = "route-direct.svg";
@@ -122,4 +123,4 @@ TEST_F(TranscriptRouteIconTest, VoiceBubbleShowsTheIconBeforeItsClock) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

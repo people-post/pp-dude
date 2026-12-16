@@ -4,7 +4,7 @@
 // with the raw absolute path (what the step-0 probe passed: 0 hits in 10) it does not.
 #include "view/chat/ChatDataModel.h"
 #include "gui/chat/ChatPictureTextures.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "present/chat/VoiceBubble.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"

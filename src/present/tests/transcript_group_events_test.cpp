@@ -1,11 +1,12 @@
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 
 #include "i18n/LocalizationService.h"
 #include "conversation/GroupMembershipCodec.h"
 
 #include <gtest/gtest.h>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 // A group thread's membership lines are worded at display time, in the reader's language, with the person's public
@@ -237,4 +238,4 @@ TEST(GroupEventLineFallbackTest, WithoutNamesOrADecodableDetailTheStoredTextShow
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

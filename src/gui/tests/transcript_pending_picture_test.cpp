@@ -4,7 +4,7 @@
 // without drawing the row again.
 #include "view/chat/ChatDataModel.h"
 #include "gui/chat/PendingUploadRows.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"

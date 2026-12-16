@@ -2,7 +2,7 @@
 // their time exactly when a text bubble in the same position shows its own (the clock time when it is known), with the
 // same route icon rule (none while queued), on a phone, in both themes. The real chat.rml on the real stylesheets.
 #include "view/chat/ChatDataModel.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
@@ -20,8 +20,9 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 class NullRender : public ui::RenderInterface {
@@ -443,4 +444,4 @@ INSTANTIATE_TEST_SUITE_P(ThemesAndSides, AttachmentTimeTest,
                                          Case{"dark", false}));
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

@@ -1,6 +1,6 @@
 #include "gui/chat/DownloadRings.h"
 
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 
 #include <ui/dom/Element.h>
 

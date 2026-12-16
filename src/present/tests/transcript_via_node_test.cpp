@@ -3,14 +3,15 @@
 // line, and nothing when no words are given.
 #include "i18n/LocalizationService.h"
 #include "view/chat/MessageTimeLabel.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/TranscriptAssembly.h"
 #include "messaging/types/TranscriptViews.h"
 
 #include <gtest/gtest.h>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 constexpr int64_t kNoon = 1'800'000'000'000;
@@ -111,4 +112,4 @@ TEST_F(TranscriptViaNodeTest, TheWordsAreEscaped) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

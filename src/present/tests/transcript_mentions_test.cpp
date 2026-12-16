@@ -1,11 +1,12 @@
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 
 #include "messaging/QuoteReply.h"
 #include "delivery/TextSpans.h"
 
 #include <gtest/gtest.h>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 // Group-chat G015: a group message's mentions drawn highlighted (eligible ones only), a direct chat's as plain text.
@@ -154,4 +155,4 @@ TEST(TranscriptMentionsTest, AQuoteReplyHighlightsItsOwnWordsNotTheQuote) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

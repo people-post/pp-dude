@@ -4,7 +4,7 @@
 // after the redraw and the other rows' contents are untouched.
 #include "view/chat/ChatDataModel.h"
 #include "view/chat/PreviewRedrawBatcher.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
@@ -22,8 +22,9 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 TranscriptRow PictureRow(const std::string& id, const uint8_t hash_byte = 1) {
@@ -426,4 +427,4 @@ TEST_F(TranscriptPicturePreviewDomTest, APreviewRedrawKeepsTheRowElementsAndTheO
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

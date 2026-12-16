@@ -1,7 +1,7 @@
 #include "gui/chat/PendingUploadRows.h"
 
 #include "common/Utilities.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 
 #include <ui/dom/Element.h>
 

@@ -1,6 +1,6 @@
 #include "gui/chat/ChatPictureTextures.h"
 
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 
 #include <ui/base/SystemInterface.h>
 

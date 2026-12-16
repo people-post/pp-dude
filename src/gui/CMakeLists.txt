@@ -20,7 +20,6 @@ pp_browser_add_feature_library(pp_gui
     chat/ChatTranscriptScroller.cpp
     chat/DownloadRings.cpp
     chat/PendingUploadRows.cpp
-    chat/TranscriptRml.cpp
     chat/VoiceComposer.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp

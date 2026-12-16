@@ -16,7 +16,7 @@
 #include <fstream>
 #include <utility>
 #include "present/chat/DeliveryNoticeText.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "view/chat/AttachmentBackfillPolicy.h"
 #include "core/base/Metrics.h"
 #include "messaging/hub/ConversationsFacade.h"

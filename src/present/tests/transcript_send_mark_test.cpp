@@ -3,7 +3,7 @@
 #include "messaging/types/TranscriptViews.h"
 #include "i18n/LocalizationService.h"
 #include "present/chat/DeliveryNoticeText.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "delivery/types/ReactionTypes.h"
 #include "messaging/TranscriptAssembly.h"
@@ -12,8 +12,9 @@
 
 #include <cctype>
 #include <map>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 TranscriptRow Ours(const std::string& id, const ChatContentType type) {
@@ -253,4 +254,4 @@ TEST_F(TranscriptSendMarkTest, AFailureLineGoesOnlyWhenItsMessageShowsTheRedMark
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

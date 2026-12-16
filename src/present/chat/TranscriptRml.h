@@ -10,8 +10,9 @@
 #include <optional>
 #include <unordered_set>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** The words for the node relay that carried a message ("Via your node": ChatPresenter::ViaNodeLabels); "" for none. */
 using ViaNodeLabel = std::function<std::string(const ThreadMessage& message)>;
@@ -155,4 +156,4 @@ std::string PendingRingDecorator(int percent);
 /** The line under the disc: "67%". */
 std::string PendingPercentText(int percent);
 
-} // namespace pbr
+} // namespace pp::dude::present

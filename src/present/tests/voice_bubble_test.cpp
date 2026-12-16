@@ -1,5 +1,5 @@
 #include "messaging/types/TranscriptViews.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "present/chat/VoiceBubble.h"
 #include "view/chat/VoiceBubbleDom.h"
 #include "delivery/ChatPayloadCodec.h"
@@ -8,8 +8,9 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 TranscriptRow Attachment(const std::string& id, const std::string& name, const std::string& mime,
@@ -405,4 +406,4 @@ TEST(VideoBubbleRender, WithoutAPosterTheBadgeLayoutIsStillTappable) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

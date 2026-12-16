@@ -2,7 +2,7 @@
 
 #include "common/runtime/AppRuntime.h"
 #include "core/base/PathUtf8.h"
-#include "gui/chat/TranscriptRml.h"
+#include "present/chat/TranscriptRml.h"
 #include "view/shell/DataModelHost.h"
 #include "messaging/AttachmentCache.h"
 #include "view/DataEvent.h"
