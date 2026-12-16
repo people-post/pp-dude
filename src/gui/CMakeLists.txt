@@ -5,7 +5,6 @@ include(PpBrowserFeature)
 pp_browser_add_feature_library(pp_gui
   SOURCES
     UiPerfTestController.cpp
-    QrShownMetrics.cpp
     chat/DropPane.cpp
     shell/ShellCallChromeGesture.cpp
     CallController.cpp

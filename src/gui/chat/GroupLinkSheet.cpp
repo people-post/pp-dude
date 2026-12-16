@@ -6,7 +6,7 @@
 #include "view/QrSvg.h"
 #include "present/QrBrightness.h"
 #include "view/QrDisplay.h"
-#include "gui/QrShownMetrics.h"
+#include "present/QrShownMetrics.h"
 
 #include "common/Utilities.h"
 

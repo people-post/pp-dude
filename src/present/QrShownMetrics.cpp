@@ -1,8 +1,9 @@
-#include "gui/QrShownMetrics.h"
+#include "present/QrShownMetrics.h"
 
 #include "core/base/Metrics.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 void ReportQrShown(const QrShape& shape, const QrDisplay& display) {
   MetricsLine("qr.shown")
@@ -14,4 +15,4 @@ void ReportQrShown(const QrShape& shape, const QrDisplay& display) {
       .Emit();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

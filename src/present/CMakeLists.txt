@@ -79,6 +79,7 @@ pp_browser_add_feature_library(pp_dude_present
     PinGateController.cpp
     QrBrightness.cpp
     QrPng.cpp
+    QrShownMetrics.cpp
     QuickReactions.cpp
     RecentEmojis.cpp
     scan/QrScanController.cpp
