@@ -54,6 +54,7 @@ pp_browser_add_feature_library(pp_feature_presenters
     ThreadSearch.cpp
     ThreadSearchSession.cpp
     TwoFingerGesture.cpp
+    ViaNode.cpp
     VoiceSendQueue.cpp
   PUBLIC_LIBS
     pp_messaging_hub

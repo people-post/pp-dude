@@ -447,6 +447,12 @@ public:
   /** A group chat's other members' roster join times (not ours), read now; none for a chat that is not a group. */
   std::optional<std::vector<int64_t>> GroupOthersJoinedAt(const std::string& thread_id) const;
   /**
+   * For one drawing of a chat: the words for the node relay that carried each message (ViaNodeOf, ViaNodeText: "Via
+   * your node"), "" when none did. Our node relays are read once, at the first message a node relay carried. Unset
+   * while messaging is not ready.
+   */
+  std::function<std::string(const ThreadMessage& message)> ViaNodeLabels() const;
+  /**
    * A tap on the red mark of our message `message_id` in `thread_id`: why it did not go out (SendFailureReason); none:
    * the generic sentence. Reads only: nothing is sent again.
    */
