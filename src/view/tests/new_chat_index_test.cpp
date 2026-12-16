@@ -1,6 +1,6 @@
 // The A-Z strip of the New chat page drives the New chat list, not the Contacts tab's list (the strip names its
 // target). Real stylesheets over a page shaped like new_chat.rml and contacts.rml side by side.
-#include "gui/contacts/ContactsController.h"
+#include "view/contacts/ContactsModel.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::view {
 namespace {
 
 class NullRender : public ui::RenderInterface {
@@ -40,13 +40,13 @@ std::string Asset(const char* relative) {
   return out.str();
 }
 
-std::vector<ContactsController::NewChatSectionRow> Sections() {
-  std::vector<ContactsController::NewChatSectionRow> sections;
+std::vector<NewChatSectionRow> Sections() {
+  std::vector<NewChatSectionRow> sections;
   for (char c = 'A'; c <= 'Z'; ++c) {
-    ContactsController::NewChatSectionRow section;
+    NewChatSectionRow section;
     section.letter = ui::String(1, c);
     for (int i = 0; i < 3; ++i) {
-      ContactsController::ContactListRow row;
+      ContactListRow row;
       row.title = ui::String(1, c) + std::to_string(i);
       section.rows.push_back(row);
     }
@@ -63,7 +63,7 @@ TEST(NewChatIndexTest, TappingMScrollsTheNewChatListAndLeavesTheContactsListAlon
   ASSERT_NE(context, nullptr);
   context->ActivateTheme("light", true);
 
-  const std::vector<ContactsController::NewChatSectionRow> sections = Sections();
+  const std::vector<NewChatSectionRow> sections = Sections();
   std::string nc_rows;
   std::string contacts_rows;
   for (const auto& section : sections) {
@@ -103,7 +103,7 @@ TEST(NewChatIndexTest, TappingMScrollsTheNewChatListAndLeavesTheContactsListAlon
   ASSERT_GT(nc_scroll->Scroll().GetScrollHeight(), nc_scroll->GetClientHeight()) << "the list must scroll";
   EXPECT_FLOAT_EQ(nc_scroll->Scroll().GetScrollTop(), 0.f);
 
-  ::pp::dude::view::ContactsModel::ScrollIndexListTo(document->GetElementById("nc-strip"), "new_chat", sections, 'M');
+  ContactsModel::ScrollIndexListTo(document->GetElementById("nc-strip"), "new_chat", sections, 'M');
   context->Update();
 
   EXPECT_GT(nc_scroll->Scroll().GetScrollTop(), 0.f) << "the New chat list moved";
@@ -118,8 +118,7 @@ TEST(NewChatIndexTest, TappingMScrollsTheNewChatListAndLeavesTheContactsListAlon
 
   // And the other way round: the default target drives only the Contacts list.
   const float nc_before = nc_scroll->Scroll().GetScrollTop();
-  ::pp::dude::view::ContactsModel::ScrollIndexListTo(document->GetElementById("contacts-strip"), "contacts", sections,
-                                                     'T');
+  ContactsModel::ScrollIndexListTo(document->GetElementById("contacts-strip"), "contacts", sections, 'T');
   context->Update();
   EXPECT_GT(contacts_scroll->Scroll().GetScrollTop(), 0.f);
   EXPECT_FLOAT_EQ(nc_scroll->Scroll().GetScrollTop(), nc_before);
@@ -130,4 +129,4 @@ TEST(NewChatIndexTest, TappingMScrollsTheNewChatListAndLeavesTheContactsListAlon
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::view
