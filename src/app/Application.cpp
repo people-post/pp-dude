@@ -137,7 +137,7 @@
 #include "present/contacts/PeoplePickerSurfaceNotifyPorts.h"
 #include "present/PinGateActionPorts.h"
 #include "view/shell/ShellChromeApplyPorts.h"
-#include "gui/CallController.h"
+#include "present/CallController.h"
 #include "view/BadgeAggregator.h"
 #include "present/ClientCompatController.h"
 #include "gui/MascotPackController.h"

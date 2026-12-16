@@ -37,7 +37,7 @@
 #include <functional>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 namespace pp::calls {
 class CallUiBackend;
@@ -47,7 +47,7 @@ namespace pp::media {
 class IMediaView;
 } // namespace pp::media
 
-namespace pbr {
+namespace pp::dude::present {
 
 struct CallControllerTestAccess;
 
@@ -493,4 +493,4 @@ private:
   int64_t demo_frames_ms_ = 0;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

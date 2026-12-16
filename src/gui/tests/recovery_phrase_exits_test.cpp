@@ -8,7 +8,7 @@
 #include "config/UserPreferences.h"
 #include "i18n/LocalizationService.h"
 #include "core/runtime/AppLifecycle.h"
-#include "gui/CallController.h"
+#include "present/CallController.h"
 #include "present/settings/SettingsController.h"
 #include "gui/tests/CallControllerTestAccess.h"
 #include "view/UserFeedback.h"

@@ -858,7 +858,7 @@ TEST(ScreenAwakeHoldsTest, ReleasingOurScreenHoldDoesNotReleaseAnActiveCallsHold
 }
 
 TEST(ScreenAwakeHoldsTest, TheCallControllerGoesThroughTheSharedHolds) {
-  const std::string header = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/CallController.h");
+  const std::string header = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/CallController.h");
   EXPECT_NE(header.find("ScreenAwakeHolds::Shared().Set(ScreenAwakeHolds::Holder::Call"), std::string::npos);
   EXPECT_EQ(header.find("ScreenAwake::SetKeepScreenOn(on, screen_awake_reason_)"), std::string::npos)
       << "the call no longer flips the OS switch behind a forward's back";

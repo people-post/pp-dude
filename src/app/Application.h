@@ -30,6 +30,10 @@
 class FontEngineInterfaceHarfBuzz;
 
 namespace pp::dude::present {
+class CallController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
 class ContactsController;
 } // namespace pp::dude::present
 
@@ -107,7 +111,6 @@ class Context;
 
 namespace pbr {
 
-class CallController;
 class MascotPackController;
 class ShellHost;
 class UiPerfTestController;

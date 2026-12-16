@@ -51,7 +51,7 @@ TEST(MicHintWithdrawTest, TheUserFeedbackPortPassesTheMessageAndNothingElse) {
 // The call page answers a missing microphone only by words: CallController's notice case takes a pill down by its
 // text and does nothing to audio.
 TEST(MicHintWithdrawTest, TheWithdrawNoticeOnlyTakesDownItsOwnPill) {
-  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/CallController.cpp", std::ios::binary);
+  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/present/CallController.cpp", std::ios::binary);
   std::stringstream read;
   read << in.rdbuf();
   const std::string text = read.str();

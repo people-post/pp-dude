@@ -4,7 +4,7 @@
 // the field and makes the two calls; the decisions are the presenter's.
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
-#include "gui/CallController.h"
+#include "present/CallController.h"
 #include "gui/tests/CallControllerTestAccess.h"
 
 #include <gtest/gtest.h>

@@ -22,6 +22,7 @@ pp_browser_add_feature_library(pp_dude_present
     CallBackOffer.cpp
     CallCardLine.cpp
     CallConnectStory.cpp
+    CallController.cpp
     CallDemoScenes.cpp
     CallEndTonePlayer.cpp
     CallEndToneRule.cpp

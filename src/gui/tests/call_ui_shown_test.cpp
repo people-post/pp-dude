@@ -6,7 +6,7 @@
 #include "i18n/LocalizationService.h"
 #include "platform/CallSystemUi.h"
 #include "core/runtime/AppLifecycle.h"
-#include "gui/CallController.h"
+#include "present/CallController.h"
 #include "gui/tests/CallControllerTestAccess.h"
 
 #include <gtest/gtest.h>
