@@ -8,7 +8,7 @@
 #include "gui/ScreenAwakeHolds.h"
 
 #include "feature/presenters/ChatPresenter.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/voice/VoiceFile.h"
 

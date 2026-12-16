@@ -1,6 +1,6 @@
 #include "gui/chat/OutgoingAttachmentPrep.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/AiImagePrep.h"
 #include "platform/ImageThumbnail.h"
 #include "platform/VideoPosterExtractor.h"

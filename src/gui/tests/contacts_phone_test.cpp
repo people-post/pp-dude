@@ -1,5 +1,5 @@
 // Phone Contacts: the "+" menu entries, the short account id and the avatar colour shared with the Chats list.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/contacts/ContactsController.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/ContactTypes.h"

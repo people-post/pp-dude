@@ -1,6 +1,6 @@
 #include "gui/ClientCompatController.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/base/ProductIdentity.h"
 #include "core/net/ClientCompat.h"
 #include "core/net/RemoteSwitches.h"

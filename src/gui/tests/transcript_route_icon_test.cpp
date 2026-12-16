@@ -1,6 +1,6 @@
 // Each ordinary message shows how it travelled as a small icon right before its time: direct or encrypted relay.
 #include "messaging/types/TranscriptViews.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/TranscriptRml.h"
 #include "delivery/ChatPayloadCodec.h"
 

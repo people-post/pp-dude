@@ -3,7 +3,7 @@
 #include "common/Logger.h"
 #include "common/ui/RmlEscape.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/Haptics.h"
 
 #include <ui/dom/Context.h>

@@ -1,6 +1,6 @@
 // Guards for the per-thread busy change (B112): the send paths must not read the global `chat_.loading` again,
 // and the queue's wording must exist in both languages.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

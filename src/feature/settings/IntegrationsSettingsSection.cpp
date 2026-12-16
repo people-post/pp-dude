@@ -4,7 +4,7 @@
 #include "config/Config.h"
 #include "core/product/BackendTable.h"
 #include "config/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "feature/settings/SettingsLogic.h"
 #include "common/PbrCompat.h"
 

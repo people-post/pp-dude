@@ -1,7 +1,7 @@
 #include "feature/settings/NodeRelays.h"
 
 #include "feature/settings/MyRelays.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/base/Iso8601.h"
 #include "core/net/NodeClaimCode.h"
 #include "core/net/RelayLink.h"

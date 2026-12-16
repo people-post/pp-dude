@@ -7,7 +7,7 @@
 #include "gui/chat/TranscriptRml.h"
 #include "gui/chat/VoiceBubble.h"
 #include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 
 #include <ui/base/SystemInterface.h>

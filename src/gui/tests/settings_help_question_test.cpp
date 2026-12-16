@@ -1,7 +1,7 @@
 // Settings "?" (Kenneth 2026-11-04): only beside the hard settings, not in every page's bar. A tap asks a ready question
 // about that setting: on phones the AI answers it in the ask-AI panel as a one-off (DEV/PLAN-ui-batch5-ask-ai.md 原话
 // 11–13; the panel keeps "Ask PP Support"), on the desktop it goes to PP 客服 as before.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
 #include "feature/settings/SettingsCommands.h"
 

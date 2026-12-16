@@ -1,7 +1,7 @@
 #include "feature/settings/AppearanceSettingsSection.h"
 
 #include "config/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "common/PbrCompat.h"
 
 namespace pbr {

@@ -1,8 +1,9 @@
-#include "foundation/i18n/ScriptLanguageDetector.h"
+#include "i18n/ScriptLanguageDetector.h"
 
 #include <cstdint>
+#include "i18n/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::i18n {
 namespace {
 
 bool IsHiragana(char32_t cp) {
@@ -149,4 +150,4 @@ std::string ApplyLangAttribute(std::string_view opening_tag, std::string_view ut
   return result;
 }
 
-} // namespace pbr
+} // namespace pp::dude::i18n

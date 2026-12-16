@@ -1,6 +1,6 @@
 // The avatar crop page (PLAN-avatar-edit items 9, 11, 12): its markup and registration, the custom element's clipping,
 // the wheel and the viewport arithmetic, the lock on Done, one page at a time.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/avatar/AvatarCropController.h"
 #include "gui/avatar/ElementAvatarCrop.h"
 #include "gui/shell/DataModelHost.h"

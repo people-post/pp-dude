@@ -1,7 +1,7 @@
 #include "gui/chat/GroupLinkSheet.h"
 
 #include "feature/presenters/GroupLinkText.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/shell/DataModelHost.h"
 #include "lib/ui/DataEvent.h"
 #include "lib/ui/QrSvg.h"

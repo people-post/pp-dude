@@ -2,7 +2,7 @@
 // else one plain sentence. Nothing is sent again.
 #include "feature/presenters/DeliveryNoticePlan.h"
 #include "feature/presenters/SendMark.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

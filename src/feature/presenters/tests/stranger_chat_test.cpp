@@ -1,7 +1,7 @@
 // A first message from someone new: the title is "New contact (name)" with no "~" and no account string, and the bar
 // (Add / Block) shows only for a chat with a person who is not a contact.
 #include "feature/presenters/StrangerChat.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

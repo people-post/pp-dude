@@ -1,7 +1,7 @@
 #include "gui/SettingsNodeRelays.h"
 
 #include "feature/settings/NodeRelays.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "gui/UserFeedback.h"

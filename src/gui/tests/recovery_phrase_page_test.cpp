@@ -11,7 +11,7 @@
 #include "config/Config.h"
 #include "config/SessionStore.h"
 #include "config/UserPreferences.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>
 #include <ui/data/DataModelHandle.h>

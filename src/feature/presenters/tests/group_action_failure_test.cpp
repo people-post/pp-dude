@@ -1,6 +1,6 @@
 #include "feature/presenters/ChatPresenter.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "conversation/types/GroupSendErrors.h"
 
 #include <gtest/gtest.h>

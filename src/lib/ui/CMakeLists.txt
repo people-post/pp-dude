@@ -22,7 +22,7 @@ pp_browser_add_lib_library(pp_lib_ui
   PUBLIC_LIBS
     pp_delivery_types
     pp_dude_platform
-    pp_foundation_i18n
+    pp_dude_i18n
     ui::core)
 
 target_link_libraries(pp_lib_ui PRIVATE qrcodegen)

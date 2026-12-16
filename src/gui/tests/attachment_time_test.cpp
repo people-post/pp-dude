@@ -4,7 +4,7 @@
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 
 #include <ui/core/Core.h>

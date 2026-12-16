@@ -1,5 +1,5 @@
 #include "core/people/AvatarGlyph.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "conversation/GroupMembershipCodec.h"
 #include "delivery/types/ReactionTypes.h"
 #include "lib/storage/SqliteThreadStore.h"

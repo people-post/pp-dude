@@ -6,7 +6,7 @@
 #include "messaging/testing/TranscriptHarness.h"
 #include "gui/chat/TranscriptRml.h"
 #include "common/Utilities.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 
 #include <algorithm>

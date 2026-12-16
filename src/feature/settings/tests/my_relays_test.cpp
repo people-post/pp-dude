@@ -3,7 +3,7 @@
 // added while there are fewer than four.
 #include "feature/settings/MyRelays.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

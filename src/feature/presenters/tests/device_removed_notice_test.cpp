@@ -5,7 +5,7 @@
 #include "core/types/Localized.h"
 #include "core/people/OwnCards.h"
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

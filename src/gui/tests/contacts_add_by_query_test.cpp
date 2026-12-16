@@ -4,7 +4,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "gui/UserFeedback.h"
 #include "gui/contacts/ContactsController.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

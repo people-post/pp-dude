@@ -2,7 +2,7 @@
 // (through the real ViewCatalog) over the real shell data model. It looks like the other tip cards and sits above
 // them; its two buttons reach the handlers the controller binds (`device_removed_relink`, `device_removed_ok`).
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"

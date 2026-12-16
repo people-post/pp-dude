@@ -1,6 +1,6 @@
 // The approved phone My profile layout: photo/camera badge, nickname and identity/status rows.
 // Copy, Share and QR stay on the separate My card entry; desktop profile actions retain their gates.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/ProfileSettingsSection.h"
 #include "core/people/RegistrationStatus.h"
 

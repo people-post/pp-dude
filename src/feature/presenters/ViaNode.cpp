@@ -1,6 +1,6 @@
 #include "feature/presenters/ViaNode.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "messaging/hub/ConversationsFacade.h" // IsNodeRelayKey
 
 #include <algorithm>

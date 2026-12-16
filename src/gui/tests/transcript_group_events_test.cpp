@@ -1,6 +1,6 @@
 #include "gui/chat/TranscriptRml.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "conversation/GroupMembershipCodec.h"
 
 #include <gtest/gtest.h>

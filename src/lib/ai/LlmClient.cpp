@@ -7,7 +7,7 @@
 #include "core/crypto/Sha256Hex.h"
 #include "core/error/AppError.h"
 #include "core/error/CurlNetworkError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/tls/ContentSha256Policy.h"
 #include "core/tls/CurlSsl.h"
 #include "core/tls/RelayClientHeader.h"

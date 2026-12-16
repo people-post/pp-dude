@@ -7,7 +7,7 @@
 #include "gui/chat/ChatDataModel.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/shell/ShellLayoutRml.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "lib/ui/ShellInterruption.h"
 
 #include <ui/core/Core.h>

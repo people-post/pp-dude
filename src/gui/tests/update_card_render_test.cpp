@@ -2,7 +2,7 @@
 // data model. The card looks like the recovery-phrase card and sits under it; Update only with a link; both lines
 // and buttons follow the model; the card's two events reach the handlers the controller binds.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"

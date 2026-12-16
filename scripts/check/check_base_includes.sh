@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Guard foundation/lib include edges (North Star).
-# See docs/architecture/SRC_LAYOUT.md and src/foundation/README.md / src/lib/README.md.
+# See docs/architecture/SRC_LAYOUT.md and src/lib/README.md.
 #
 # Rules:
 # 1) Hard bans (historical cycle points) — always fail.

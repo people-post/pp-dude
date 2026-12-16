@@ -4,7 +4,7 @@
 // catalog is loaded in each language directly, not through the app's language choice.
 #include "feature/presenters/ChatPresenter.h"
 #include "feature/presenters/MessageForward.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/FlowCoordinator.h"
 #include "gui/chat/ChatController.h"
 #include "gui/chat/ChatDataModel.h"

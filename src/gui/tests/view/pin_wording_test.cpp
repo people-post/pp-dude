@@ -1,7 +1,7 @@
 // The person hears of no PIN or their own PIN, never of a "default PIN": no wording says so and no screen shows the
 // digits of the constant that stands behind "no PIN" (kDefaultProfilePin, mechanism unchanged).
 #include "core/crypto/PinDefaults.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/shell/ShellFeedback.h"
 #include "gui/shell/ShellFeedbackPorts.h"
 

@@ -2,7 +2,7 @@
 
 #include "core/product/AppPaths.h"
 #include "config/UserPreferences.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include "common/PbrCompat.h"
 

@@ -5,7 +5,7 @@
 // too; one account claims two nodes.
 #include "feature/settings/NodeClaim.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/CryptoUtil.h"
 #include "core/crypto/MlDsa.h"

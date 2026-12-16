@@ -6,7 +6,7 @@
 #include "gui/chat/PreviewRedrawBatcher.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/AttachmentCache.h"
 #include "messaging/TranscriptAssembly.h"

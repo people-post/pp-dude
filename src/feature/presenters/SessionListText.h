@@ -1,7 +1,7 @@
 #pragma once
 
 #include "common/CivilTime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "messaging/AiThreadTitle.h"
 
 #include <cstddef>

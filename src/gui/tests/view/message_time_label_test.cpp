@@ -1,7 +1,7 @@
 // The time above a chat message: local time, relative to now, in the user's language.
 #include "gui/chat/MessageTimeLabel.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <ctime>
 #include <gtest/gtest.h>

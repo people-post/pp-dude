@@ -1,6 +1,6 @@
 #include "lib/ui/CallConflictCopy.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 namespace pbr {
 

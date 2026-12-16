@@ -6,7 +6,7 @@
 #include "config/Config.h"
 #include "config/SessionStore.h"
 #include "config/UserPreferences.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "lib/ai/LocalActionRender.h"
 
 #include "common/ValueJson.h"

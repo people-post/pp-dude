@@ -10,7 +10,7 @@
 
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/PinDefaults.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include "config/Config.h"
 #include "config/SessionStore.h"

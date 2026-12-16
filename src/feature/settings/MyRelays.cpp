@@ -1,6 +1,6 @@
 #include "feature/settings/MyRelays.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/net/certificate/RelayOrigins.h"
 
 #include <map>

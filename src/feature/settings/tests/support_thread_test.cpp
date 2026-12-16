@@ -2,7 +2,7 @@
 // the error carries words for the user (the panel shows them; an empty error would show nothing), and the chat is
 // found among the threads without being opened.
 #include "feature/settings/SupportThread.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

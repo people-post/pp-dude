@@ -1,6 +1,6 @@
 #include "gui/chat/VoiceComposer.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/Haptics.h"
 #include "core/product/Platform.h"
 #include "common/runtime/AppRuntime.h"

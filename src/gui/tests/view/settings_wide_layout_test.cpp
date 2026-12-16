@@ -1,7 +1,7 @@
 // The Settings page in the wide layout (design step 3, page B): settings_wide.rml (the list column) with the real
 // stylesheets, at the widths the window gives it at 768 / 900 / 1280, over a small stand-in for the settings data model
 // (the page binds only a handful of fields); and the page's names, order and groups checked against the phone's page.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/shell/DataModelHost.h"
 #include "lib/ui/ViewCatalog.h"
 

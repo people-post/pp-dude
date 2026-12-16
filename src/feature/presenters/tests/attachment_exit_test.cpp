@@ -5,7 +5,7 @@
 
 #include "core/base/PathUtf8.h"
 #include "common/Utilities.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/SavedFileCopy.h"
 #include "messaging/AttachmentCache.h"
 

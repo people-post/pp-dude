@@ -2,7 +2,7 @@
 // QR carry the friend's own nickname, never the remark the user keeps; choices that cannot work are not offered.
 #include "gui/contacts/ContactsController.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "account/ContactLocator.h"
 #include "core/people/ContactTypes.h"
 

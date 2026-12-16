@@ -1,7 +1,7 @@
 // Opening a link (Kenneth 2026-11-04, PLAN-ui-refresh-impl 69/70): links from our own feed (Home's briefs, AI answers'
 // articles and sources) go straight to the browser; a link someone sent in a chat asks first, with one fixed question
 // and the host only, never the whole address.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/ChatAnswer.h"
 
 #include <gtest/gtest.h>

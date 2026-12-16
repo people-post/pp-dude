@@ -1,7 +1,7 @@
 // The owner leaving a group (DEV/PLAN-ui-batch8-group-pages.md 3): who can take over (from the close plan: reachable
 // members, never this device), the one confirm naming the person, and the check made again right before handing over.
 #include "feature/presenters/ChatPresenter.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

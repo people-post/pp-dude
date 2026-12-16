@@ -52,7 +52,7 @@ check_tree "lib/messaging/ must not use OS #ifdefs" src/lib/messaging
 check_tree "lib/people/ must not use OS #ifdefs" src/lib/people
 check_tree "lib/ui/ must not use OS #ifdefs" src/lib/ui
 check_tree "foundation/error/ must not use OS #ifdefs" src/foundation/error
-check_tree "foundation/i18n/ must not use OS #ifdefs" src/foundation/i18n
+check_tree "foundation/i18n/ must not use OS #ifdefs" src/i18n
 check_tree "foundation/runtime/ must not use OS #ifdefs" src/foundation/runtime
 
 

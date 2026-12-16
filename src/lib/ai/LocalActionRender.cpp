@@ -2,7 +2,7 @@
 
 #include "common/CivilTime.h"
 #include "core/people/types/PeopleDiscoveryBlocks.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "lib/ai/LocalActionWords.h"
 #include "lib/ai/LocalizedLabels.h"
 #include "common/Logger.h"

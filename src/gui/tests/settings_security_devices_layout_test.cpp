@@ -11,7 +11,7 @@
 #include "core/base/testing/TeardownLikeTheApp.h"
 #include "core/crypto/CryptoConstants.h"
 #include "config/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "feature/settings/OwnDevices.h"
 #include "core/people/AccountCard.h"
 

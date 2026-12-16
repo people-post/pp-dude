@@ -15,7 +15,7 @@
 #include "gui/shell/RmlMount.h"
 #include "gui/shell/ShellBaseHide.h"
 #include "core/diagnostics/OsCurrentMemory.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/types/ReactionTypes.h"
 #include "messaging/TranscriptAssembly.h"
 

@@ -5,7 +5,7 @@
 
 #include "common/Logger.h"
 #include "core/base/Metrics.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

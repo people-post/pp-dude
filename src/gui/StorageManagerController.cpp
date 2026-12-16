@@ -1,6 +1,6 @@
 #include "gui/StorageManagerController.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/PlatformOpenFile.h"
 #include "gui/AttachmentTypeLabel.h"
 #include "gui/UserFeedback.h"

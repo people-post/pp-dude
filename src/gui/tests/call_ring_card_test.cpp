@@ -3,7 +3,7 @@
 // focus, ignores clicks for the first 600 ms, floats at the window's top while the pane's top is covered, and leaves the
 // phone's ring page alone. Measured from boxes, as chat_wide_layout_test does.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/chat/ChatDataModel.h"

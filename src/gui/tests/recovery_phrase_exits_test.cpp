@@ -6,7 +6,7 @@
 #include "config/Config.h"
 #include "config/SessionStore.h"
 #include "config/UserPreferences.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/runtime/AppLifecycle.h"
 #include "gui/CallController.h"
 #include "gui/SettingsController.h"

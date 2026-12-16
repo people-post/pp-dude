@@ -4,7 +4,7 @@
 #include "messaging/hub/ConversationsHub.h"
 #include "gui/shell/ShellHost.h"
 #include "config/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <functional>
 #include <optional>

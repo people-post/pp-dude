@@ -3,7 +3,7 @@
 #include "config/LlmPreset.h"
 #include "config/ToolPermissions.h"
 #include "config/UserPreferences.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <algorithm>
 #include <cctype>

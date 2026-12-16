@@ -7,7 +7,7 @@
 // 客服 close it and open PP 客服's anew (no AI row stays); a reply the sheet shows to someone looking is read (no unread
 // left in the chats list, no notification), one nobody saw is not.
 #include "config/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/chat/AskAiPanel.h"
 #include "gui/shell/DataModelHost.h"

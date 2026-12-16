@@ -5,7 +5,7 @@
 #include "common/Error.h"
 #include "gui/UserFeedback.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "messaging/AttachmentCache.h"
 
 #include <functional>

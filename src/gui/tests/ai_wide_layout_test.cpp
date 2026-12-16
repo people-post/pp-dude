@@ -1,7 +1,7 @@
 // The AI section in the wide layout (design step 3, page C): ai_list_wide.rml (the phone's "Conversation history" drawer as
 // the list column) over the real shell data model and stylesheets at 768 / 900 / 1280, the shell layout that gives AI its
 // list column while Chats keeps only people and groups, and the phone's AI home look (no heading) in the wide root.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/shell/DataModelHost.h"

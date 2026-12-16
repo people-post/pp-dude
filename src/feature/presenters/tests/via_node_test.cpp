@@ -1,7 +1,7 @@
 // own-node-screens on3: a message a node relay carried says whose node — "Via your node", "Via Ann's node", or "Via a
 // node" once that node is no longer in our list; nothing for an https relay or a message no relay carried.
 #include "feature/presenters/ViaNode.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

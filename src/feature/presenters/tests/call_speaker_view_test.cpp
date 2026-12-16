@@ -1,6 +1,6 @@
 #include "feature/presenters/CallPresenter.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "media/AudioSession.h"
 
 #include <gtest/gtest.h>

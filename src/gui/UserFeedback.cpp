@@ -1,7 +1,7 @@
 #include "gui/UserFeedback.h"
 
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/shell/ShellFeedback.h"
 #include "common/PbrCompat.h"
 

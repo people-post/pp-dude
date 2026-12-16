@@ -8,7 +8,7 @@
 #include "delivery/DeliveryNotice.h"
 #include "lib/ui/ViewCatalog.h"
 #include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

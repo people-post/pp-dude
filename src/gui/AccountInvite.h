@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/PlatformShare.h"
 #include "gui/UserFeedback.h"
 

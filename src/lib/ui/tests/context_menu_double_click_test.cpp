@@ -1,6 +1,6 @@
 #include "lib/ui/ContextMenuHost.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>

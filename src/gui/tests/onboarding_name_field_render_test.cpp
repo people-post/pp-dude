@@ -3,7 +3,7 @@
 // a registered name ends the wizard (the app opens), a failed one stays on the page with its message.
 #include "common/runtime/AppRuntime.h"
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/onboarding/OnboardingController.h"
 #include "gui/shell/DataModelHost.h"
 

@@ -1,6 +1,6 @@
 #include "gui/shell/StatusbarText.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <cstdio>
 

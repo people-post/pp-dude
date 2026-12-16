@@ -1,7 +1,7 @@
 // The Chats list during a call, on the real Chats list (sidebar.rml, the real stylesheets, the real "shell"
 // model): a ringing row and an in-call row of the wide layout, what a change of the call does to the rows and the
 // scroll, the clock's tick touching one text, and the phone's rows left exactly as they were.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/SessionCallRows.h"
 #include "gui/shell/DataModelHost.h"

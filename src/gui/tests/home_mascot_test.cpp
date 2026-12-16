@@ -1,7 +1,7 @@
 // The AI Home's animated mascot (Kenneth 2026-11-09): one look pref for the floating dot and the Home logo, "auto"
 // changing it with the weekday; a tap only animates; the same figure and keyframes as the dot.
 #include "config/ConfigJson.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
 #include "gui/shell/HomeMascotModel.h"
 #include "gui/shell/MascotFigure.h"

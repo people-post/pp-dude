@@ -4,7 +4,7 @@
 // other layer, a pointer over the rail, the list, the transcript and the composer lands on the scrim / panel and never
 // hovers what is behind, the panel is min(720, window - 96) wide and at most window - 96 high with the body scrolling
 // inside and the bottom row pinned, the title keeps to three lines. The phone's sheet is untouched (its own test).
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/shell/ShellLayoutRml.h"

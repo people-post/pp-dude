@@ -4,7 +4,7 @@
 
 #include "config/SessionStore.h"
 #include "config/ToolPermissions.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "common/PbrCompat.h"
 
 namespace pbr {

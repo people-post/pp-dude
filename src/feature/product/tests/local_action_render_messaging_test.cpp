@@ -2,7 +2,7 @@
 #include "messaging/hub/ConversationsFacade.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "feature/product/MessagingTools.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "lib/ai/LocalActionRender.h"
 #include "messaging/ModelFacingJson.h"
 

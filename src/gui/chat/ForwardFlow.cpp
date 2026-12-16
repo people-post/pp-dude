@@ -1,6 +1,6 @@
 #include "gui/chat/ForwardFlow.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <algorithm>
 #include <map>

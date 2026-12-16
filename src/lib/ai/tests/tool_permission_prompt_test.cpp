@@ -2,7 +2,7 @@
 #include "lib/ai/ToolPermissionPrompt.h"
 
 #include "common/ValueJson.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

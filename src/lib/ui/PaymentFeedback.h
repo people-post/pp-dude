@@ -2,7 +2,7 @@
 
 #include "common/Error.h"
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <string>
 

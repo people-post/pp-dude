@@ -2,7 +2,7 @@
 // relay, the bubbles' route icons), and a settings feature name with its "?" (one centre line, a few dp apart).
 #include "gui/chat/ChatDataModel.h"
 #include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

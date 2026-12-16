@@ -1,4 +1,4 @@
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include "platform/ProductBranding.h"
 #include "core/types/Localized.h"
@@ -11,9 +11,9 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
-#include "common/PbrCompat.h"
+#include "i18n/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::i18n {
 
 namespace {
 
@@ -366,4 +366,4 @@ std::string LocalizationService::PrimaryLanguage(std::string_view tag) {
   return out;
 }
 
-} // namespace pbr
+} // namespace pp::dude::i18n

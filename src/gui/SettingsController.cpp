@@ -14,7 +14,7 @@
 #include "config/LlmPreset.h"
 #include "core/types/SchemaVersion.h"
 #include "config/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/net/ClientCompat.h"
 #include "common/runtime/AppRuntime.h"
 #include "lib/ui/ContextMenuHost.h"

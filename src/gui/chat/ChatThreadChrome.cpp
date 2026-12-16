@@ -4,7 +4,7 @@
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/PeerLinkText.h"
 #include "core/crypto/CryptoTypes.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
 #include "common/Logger.h"

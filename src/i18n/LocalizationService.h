@@ -9,9 +9,9 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "i18n/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::i18n {
 
 struct LocaleInfo {
   std::string tag;
@@ -100,4 +100,4 @@ inline std::string Tr(std::string_view key, const std::map<std::string, std::str
   return LocalizationService::Instance().Tr(key, args);
 }
 
-} // namespace pbr
+} // namespace pp::dude::i18n

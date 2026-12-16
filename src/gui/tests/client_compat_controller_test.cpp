@@ -5,7 +5,7 @@
 #include "gui/ClientCompatController.h"
 
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/Platform.h"
 #include "core/product/AppVersion.h"
 #include "gui/UpdateLink.h"

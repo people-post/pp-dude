@@ -1,7 +1,7 @@
 #include "feature/settings/OwnDevices.h"
 
 #include "core/base/DeviceName.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <utility>
 

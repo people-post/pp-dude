@@ -1,5 +1,5 @@
 #include "gui/chat/VoicePlayback.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "messaging/testing/voice_test_support.h"
 
 #include "gui/chat/VoiceBubble.h"

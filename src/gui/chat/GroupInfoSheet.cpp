@@ -1,6 +1,6 @@
 #include "gui/chat/GroupInfoSheet.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/shell/DataModelHost.h"
 #include "core/people/AvatarGlyph.h"
 #include "lib/ui/DataEvent.h"

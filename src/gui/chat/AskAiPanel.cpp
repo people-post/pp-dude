@@ -1,8 +1,8 @@
 #include "gui/AccountGate.h"
 #include "gui/chat/AskAiPanel.h"
 
-#include "foundation/i18n/LocalizationService.h"
-#include "foundation/i18n/ScriptLanguageDetector.h"
+#include "i18n/LocalizationService.h"
+#include "i18n/ScriptLanguageDetector.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/chat/AiImageAttach.h"
 #include "gui/chat/ChatAnswer.h"

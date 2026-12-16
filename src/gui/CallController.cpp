@@ -3,7 +3,7 @@
 
 #include <chrono>
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "media/AudioSession.h"
 #include "live/LiveAdaptation.h"
 #include "media/types/IMediaView.h"

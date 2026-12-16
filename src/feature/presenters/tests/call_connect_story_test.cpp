@@ -1,6 +1,6 @@
 #include "feature/presenters/CallConnectStory.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

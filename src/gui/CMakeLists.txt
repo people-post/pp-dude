@@ -52,7 +52,7 @@ target_link_libraries(pp_gui_view PUBLIC
   pp_core_base
   pp_lib_ui
   pp_dude_platform
-  pp_foundation_i18n
+  pp_dude_i18n
   ui::core)
 pp_browser_apply_warnings(pp_gui_view)
 

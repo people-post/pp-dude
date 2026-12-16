@@ -12,7 +12,7 @@
 #include "feature/presenters/HomeToday.h"
 #include "feature/presenters/StrangerChat.h"
 #include "feature/presenters/ViaNode.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "delivery/ChatPayloadValidator.h"
 #include "messaging/AtAiParser.h"

@@ -1,7 +1,7 @@
 #include "feature/settings/NodeClaim.h"
 
 #include "feature/settings/NodeRelays.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/crypto/CryptoUtil.h"
 #include "core/net/NodeClaimClient.h"
 #include "core/net/RelayLink.h"

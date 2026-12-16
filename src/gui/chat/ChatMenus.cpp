@@ -5,7 +5,7 @@
 #include "feature/presenters/PendingUpload.h"
 #include "feature/presenters/QuickReactions.h"
 #include "feature/presenters/SessionMenu.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/Platform.h"
 #include "platform/PlatformShareFile.h"
 #include "common/runtime/AppRuntime.h"

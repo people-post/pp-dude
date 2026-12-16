@@ -3,7 +3,7 @@
 // while the link is Online; connecting / offline words win; the window model carries the line's state, its text and
 // whether the spinner shows. The line is the same in both layouts (sidebar.rml is shared): run at a phone's width and
 // a desktop's.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/shell/ShellHost.h"
 

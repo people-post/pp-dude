@@ -2,7 +2,7 @@
 // a "Groups" row with the count, opening the list of the groups this account is in; a tap opens the group's chat, a long
 // press gives the Chats list's own menu for it.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/contacts/ContactsController.h"
 #include "lib/ui/ViewCatalog.h"
 

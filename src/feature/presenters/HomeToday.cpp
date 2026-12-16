@@ -1,7 +1,7 @@
 #include "feature/presenters/HomeToday.h"
 #include "feature/presenters/StrangerChat.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <algorithm>
 

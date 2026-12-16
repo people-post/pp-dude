@@ -365,8 +365,10 @@ namespace pp::social {}
 namespace pp::broadcast {}
 namespace pp::dude::platform::os {}
 namespace pp::dude::config {}
+namespace pp::dude::i18n {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::dude::i18n; // src/i18n
 using namespace ::pp::dude::config; // src/config
 using namespace ::pp::dude::platform; // src/platform
 using namespace ::pp::broadcast; // modules/broadcast

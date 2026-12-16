@@ -2,7 +2,7 @@
 #include "feature/presenters/CallPresenter.h"
 
 #include "delivery/types/RelayEnvelope.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/runtime/AppLifecycle.h"
 #include "calls/CallTypes.h"
 

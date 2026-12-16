@@ -1,6 +1,6 @@
 // The empty Chats page says what to do and offers the Add contact button (a 44dp primary button), only when the list is
 // empty because there are no chats (not while searching or looking at the archive).
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

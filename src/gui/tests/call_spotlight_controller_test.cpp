@@ -3,7 +3,7 @@
 // only stops resyncing on a speaker change).
 #include "common/runtime/AppRuntime.h"
 #include "live/types/LiveHealth.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/CallController.h"
 #include "gui/tests/CallControllerTestAccess.h"
 

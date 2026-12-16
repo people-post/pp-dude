@@ -3,7 +3,7 @@
 #include "feature/settings/SettingsCommands.h"
 #include "config/SessionStore.h"
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
 #include "gui/SettingsHost.h"
 #include "gui/UserFeedback.h"

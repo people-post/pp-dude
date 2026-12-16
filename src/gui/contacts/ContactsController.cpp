@@ -16,7 +16,7 @@
 #include "core/crypto/CryptoUtil.h"
 #include "delivery/PskFingerprint.h"
 #include "core/net/certificate/RelayOrigins.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/DirectChatTargetFromContact.h"
 #include "delivery/types/MessagingJson.h"
 #include "core/people/types/DirectoryJson.h"

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "conversation/types/ThreadRecordTypes.h"
-#include "foundation/i18n/ScriptLanguageDetector.h"
+#include "i18n/ScriptLanguageDetector.h"
 #include "lib/ai/ParkedApproval.h"
 #include "lib/ai/StructuredTextParser.h"
 #include "lib/ai/ToolPermissionPrompt.h"

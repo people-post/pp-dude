@@ -2,7 +2,7 @@
 
 #include "core/base/Secret.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/LocalNetworkAccess.h"
 #include "platform/PickedFileLease.h"
 #include "platform/ProfileIconImagePrep.h"

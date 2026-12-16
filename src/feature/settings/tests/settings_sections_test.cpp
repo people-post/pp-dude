@@ -6,7 +6,7 @@
 #include "feature/settings/StorageSettingsSection.h"
 
 #include "config/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 
 #include <gtest/gtest.h>

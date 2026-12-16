@@ -11,7 +11,7 @@ target_include_directories(pp_core_base PUBLIC "${CMAKE_SOURCE_DIR}/compat")
 add_subdirectory(common/ui)
 # The app's own modules (docs/architecture/SRC_LAYOUT.md), in the layout's order.
 add_subdirectory(platform)
-add_subdirectory(foundation)
+add_subdirectory(i18n)
 add_subdirectory(config)
 # Capabilities moved out of src/ (projects/capability-repos CR022), in the capability order: people and net from
 # pp-cpp-core (cmake/PpCore.cmake); the comms modules from pp-cpp-comms (cmake/PpCppComms.cmake, CR030); social and
@@ -36,7 +36,7 @@ target_link_libraries(pp_foundation INTERFACE
   pp_dude_platform
   pp_dude_config
   pp_core_diagnostics
-  pp_foundation_i18n
+  pp_dude_i18n
   pp_core_crypto
   pp_crypto
   pp_core_base

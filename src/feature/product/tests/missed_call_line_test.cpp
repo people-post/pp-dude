@@ -11,7 +11,7 @@
 #include "calls/testing/InMemoryCallStores.h"
 #include "conversation/testing/InMemoryConversationStore.h"
 #include "conversation/PeerThreadLogic.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "common/ValueJson.h"
 #include "common/Utilities.h"
 

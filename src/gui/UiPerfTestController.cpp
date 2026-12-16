@@ -2,7 +2,7 @@
 #include "gui/UiPerfTestController.h"
 
 #include "common/PbrCompat.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/AssetIO.h"
 #include "platform/IAssetLocator.h"
 #include "platform/MobileWindowSizing.h"

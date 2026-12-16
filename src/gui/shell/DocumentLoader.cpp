@@ -1,6 +1,6 @@
 #include "gui/shell/DocumentLoader.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/AssetIO.h"
 #include "gui/shell/RmlMount.h"
 

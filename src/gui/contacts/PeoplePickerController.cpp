@@ -8,7 +8,7 @@
 #include "conversation/types/ThreadRecordTypes.h"
 
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/Platform.h"
 #include "calls/CallSessionLogic.h"
 #include "calls/CallTypes.h"

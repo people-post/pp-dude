@@ -4,7 +4,7 @@
 #include "gui/chat/AgentTurnController.h"
 #include "feature/presenters/NewsReader.h"
 #include "config/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/UserFeedback.h"
 #include "gui/chat/ThreadDrafts.h"
 

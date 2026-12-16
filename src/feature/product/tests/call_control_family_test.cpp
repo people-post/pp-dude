@@ -2,7 +2,7 @@
 #include "calls/CallControlFamily.h"
 
 #include "calls/CallControlCodec.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "common/ValueJson.h"
 
 #include <gtest/gtest.h>

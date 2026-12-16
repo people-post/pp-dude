@@ -1,7 +1,7 @@
 #include "gui/SettingsProfileActions.h"
 
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/CameraCapture.h"
 #include "platform/NativeFileDialog.h"
 #include "core/product/Platform.h"

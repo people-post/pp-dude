@@ -4,7 +4,7 @@
 #include "common/ValueJson.h"
 #include "core/sockets/testing/LocalHttpServer.h"
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

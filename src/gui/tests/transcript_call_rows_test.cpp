@@ -11,7 +11,7 @@
 #include "gui/chat/TranscriptRml.h"
 #include "common/Utilities.h"
 #include "delivery/types/SystemControl.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <filesystem>
 #include <fstream>

@@ -1,6 +1,6 @@
 #include "feature/settings/BackendServiceEntries.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <utility>
 

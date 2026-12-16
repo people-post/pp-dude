@@ -1,6 +1,6 @@
 #include "gui/shell/DeferredStartup.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
 #include "common/Logger.h"
 #include "core/base/StartupTiming.h"

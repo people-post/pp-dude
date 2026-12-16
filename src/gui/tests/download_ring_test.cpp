@@ -2,7 +2,7 @@
 // upload ring's look (a translucent disc, a ring with the percent) instead of a text line; a tap cancels the download;
 // progress redraws only the ring(s) of its attachment key, found by the `dl-key` attribute.
 #include "messaging/types/TranscriptViews.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/DownloadRings.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/shell/DataModelHost.h"

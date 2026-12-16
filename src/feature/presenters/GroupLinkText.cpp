@@ -1,6 +1,6 @@
 #include "feature/presenters/GroupLinkText.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "conversation/GroupPermissions.h"
 
 namespace pbr {

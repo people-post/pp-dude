@@ -1,7 +1,7 @@
 #include "gui/chat/ChatMentionPicker.h"
 
 #include "common/Utilities.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "conversation/types/GroupRosterVersion.h"
 #include "gui/shell/DataModelHost.h"

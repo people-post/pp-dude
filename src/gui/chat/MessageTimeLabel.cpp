@@ -1,7 +1,7 @@
 #include "gui/chat/MessageTimeLabel.h"
 
 #include "common/CivilTime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <cstdio>
 #include <ctime>

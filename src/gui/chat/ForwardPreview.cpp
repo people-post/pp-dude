@@ -1,6 +1,6 @@
 #include "gui/chat/ForwardPreview.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/ChatPictureTextures.h"
 #include "messaging/AttachmentCache.h"
 #include "messaging/voice/VoiceFile.h"

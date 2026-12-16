@@ -1,6 +1,6 @@
 // A contact's card says so ("In your contacts") under the name; a person who is not a contact yet (a member preview)
 // has the explicit Add contact button instead, and a blocked contact keeps its Blocked badge only.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

@@ -13,7 +13,7 @@
 #include "gui/shell/ShellFeedback.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/AiImagePrep.h"
 #include "gui/tests/run_log_sentinel_capture.h"
 

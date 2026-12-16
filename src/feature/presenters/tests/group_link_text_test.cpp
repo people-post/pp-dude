@@ -2,7 +2,7 @@
 // join by link ends, in plain words.
 #include "feature/presenters/ChatPresenter.h"
 #include "feature/presenters/GroupLinkText.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

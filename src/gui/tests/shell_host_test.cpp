@@ -11,7 +11,7 @@
 #include <ui/base/SystemInterface.h>
 
 #include "core/crypto/LinkHandshake.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <fstream>

@@ -1,7 +1,7 @@
 #include "lib/ai/LocalActionRender.h"
 
 #include "common/ValueJson.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "lib/ai/LocalActionWords.h"
 
 #include <gtest/gtest.h>

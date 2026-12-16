@@ -9,7 +9,7 @@
 #include "gui/AccountInvite.h"
 #include "gui/LinkDeviceText.h"
 #include "gui/shell/DataModelHost.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 #include "platform/NativeFileDialog.h"
 #include "platform/PlatformShare.h"

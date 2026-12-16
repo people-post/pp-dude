@@ -1,4 +1,4 @@
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/types/Localized.h"
 
 #include <gtest/gtest.h>
@@ -10,6 +10,7 @@
 #include <map>
 #include <regex>
 #include <set>
+#include "i18n/types/Names.h"
 
 namespace {
 
@@ -24,7 +25,7 @@ std::string AssetsRoot() {
 } // namespace
 
 TEST(LocalizationServiceTest, LoadsEnglishAndChineseAndFallsBack) {
-  auto& loc = pbr::LocalizationService::Instance();
+  auto& loc = pp::dude::i18n::LocalizationService::Instance();
   ASSERT_TRUE(loc.LoadFromAssets(AssetsRoot()));
 
   loc.SetPreferredLanguage("en");
@@ -39,7 +40,7 @@ TEST(LocalizationServiceTest, LoadsEnglishAndChineseAndFallsBack) {
 }
 
 TEST(LocalizationServiceTest, SystemResolveAndInterpolation) {
-  auto& loc = pbr::LocalizationService::Instance();
+  auto& loc = pp::dude::i18n::LocalizationService::Instance();
   ASSERT_TRUE(loc.LoadFromAssets(AssetsRoot()));
 
   loc.SetSystemLocalesForTest({"zh-CN", "en-US"});
@@ -62,7 +63,7 @@ TEST(LocalizationServiceTest, SystemResolveAndInterpolation) {
 }
 
 TEST(LocalizationServiceTest, NativeSelfNames) {
-  auto& loc = pbr::LocalizationService::Instance();
+  auto& loc = pp::dude::i18n::LocalizationService::Instance();
   ASSERT_TRUE(loc.LoadFromAssets(AssetsRoot()));
   loc.SetPreferredLanguage("en");
   EXPECT_EQ(loc.LanguageDisplayLabel("zh-Hans"), "简体中文");
@@ -77,7 +78,7 @@ TEST(LocalizationServiceTest, NativeSelfNames) {
 // Capabilities ask the base's port (common/Localized.h); the loaded catalogs answer it, and the app's aliases
 // give a shared key its platform's text (capability-repos CR015).
 TEST(LocalizationServiceTest, LoadedCatalogsAnswerTheBasesTranslator) {
-  auto& loc = pbr::LocalizationService::Instance();
+  auto& loc = pp::dude::i18n::LocalizationService::Instance();
   ASSERT_TRUE(loc.LoadFromAssets(AssetsRoot()));
   loc.SetPreferredLanguage("en");
   EXPECT_EQ(pp::core::Localized("call.status.reconnecting"), "Reconnecting…");
@@ -92,13 +93,13 @@ TEST(LocalizationServiceTest, LoadedCatalogsAnswerTheBasesTranslator) {
 TEST(LocalizationServiceTest, EnglishAndChineseUseTheSamePlaceholders) {
   const auto load = [](const char* tag) {
     std::string text;
-    EXPECT_TRUE(pbr::AssetIO::ReadText(AssetsRoot() + "/locales/" + tag + ".json", text));
+    EXPECT_TRUE(pp::dude::i18n::AssetIO::ReadText(AssetsRoot() + "/locales/" + tag + ".json", text));
     std::map<std::string, std::string> out;
-    auto root = pbr::TryParseObject(text);
+    auto root = pp::dude::i18n::TryParseObject(text);
     EXPECT_TRUE(root.has_value());
     if (root && root->getObject("strings") != nullptr) {
       for (const auto& [key, value] : root->getObject("strings")->fields()) {
-        if (auto str = pbr::asString(value)) {
+        if (auto str = pp::dude::i18n::asString(value)) {
           out[key] = *str;
         }
       }

@@ -1,7 +1,7 @@
 // While an imported account's contacts have not come over yet (AccountSyncState), the Contacts page and the Chats list
 // show a spinner and one plain line in place of their empty state; a failed or late sync shows the plain "still
 // syncing" line; a list with rows, a search that matches nothing and the archive are not touched.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 

@@ -34,7 +34,7 @@
 #include "common/Utilities.h"
 #include "conversation/types/IThreadStore.h"
 #include "conversation/types/ThreadTypes.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/product/AppVersion.h"

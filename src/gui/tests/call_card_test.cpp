@@ -4,7 +4,7 @@
 // collapsed / filling the column / filling the window), the keys always on the card, Escape's order, and the phone left
 // alone. Measured from boxes, as chat_wide_layout_test and call_ring_card_test do.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
 #include "feature/presenters/CallMediaFrame.h"
 #include "gui/CallActionsPorts.h"

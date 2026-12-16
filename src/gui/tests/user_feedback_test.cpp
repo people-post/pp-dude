@@ -1,6 +1,6 @@
 #include "gui/UserFeedback.h"
 #include "core/error/AppError.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 #include <vector>

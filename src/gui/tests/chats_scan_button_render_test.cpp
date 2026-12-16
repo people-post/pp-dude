@@ -2,7 +2,7 @@
 // real stylesheets and fonts, the window model of a real ShellHost. A tap on scan runs the shell's scan action (the app
 // binds it to ContactsController::OnScanQr, the same scan as Add contact's) once; at 320dp, in English and Chinese,
 // neither the bar's title nor the title row's status runs under the two buttons.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/shell/ShellHost.h"
 

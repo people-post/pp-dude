@@ -2,7 +2,7 @@
 // (its system prompt must not come up during account setup), and a switch that could not be saved stays as it was.
 #include "feature/settings/SettingsCommands.h"
 #include "config/SessionStore.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
 #include "gui/SettingsHost.h"
 #include "gui/shell/DataModelHost.h"

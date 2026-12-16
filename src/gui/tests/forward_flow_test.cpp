@@ -5,7 +5,7 @@
 #include "gui/chat/ForwardFlow.h"
 
 #include "feature/presenters/ChatPresenter.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 
 #include <gtest/gtest.h>

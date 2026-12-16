@@ -66,7 +66,7 @@ GROUPS: dict[str, list[str]] = {
     "base": ["common", "foundation", "core/base", "core/types", "core/error", "core/runtime", "core/diagnostics", "core/sockets", "core/tls", "core/crypto"],
     # The product's own base (rule 1, CR015): config and its file format, data paths, platform hooks, user-facing
     # text. The apps read it and pass capabilities values and ports.
-    "product": ["foundation/data", "foundation/platform", "foundation/i18n", "foundation/product", "core/product"],
+    "product": ["config", "platform", "i18n", "core/product"],
     # Identity (CR008): keys, cards, contacts, devices, the locker format.
     "people": ["lib/people", "domain/peers", "common/directory", "core/people"],
     # The Brief backend client (CR008): registration, directory, blobs, push. Deployment-specific.

@@ -10,7 +10,7 @@
 
 #include "core/base/Diag.h"
 #include "core/base/Metrics.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "platform/ui/DesktopWindowChrome.h"

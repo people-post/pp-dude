@@ -4,7 +4,7 @@
 //  - the real page (views/picture_send.rml expanded by the real ViewCatalog, the real stylesheets) on a phone's width
 //    with one and with nine pictures: nothing runs past the screen, the field and Send are inside it, the count leaves
 //    out what is too large, the size shows only with "original" on, removing updates the count.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "feature/presenters/AiPictureSend.h"
 #include "feature/presenters/AttachIntake.h"
 #include "gui/chat/PictureSendController.h"

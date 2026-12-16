@@ -2,7 +2,7 @@
 // Dirty / set), the overlay in both desktop chat layouts (and in no other pane), and its real styles: the words show
 // when `drop_hint_visible` is true, not when false, centred on the chat, and it never takes a click.
 #include "feature/presenters/PictureSendQueue.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/chat/DropPane.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/shell/ShellHost.h"

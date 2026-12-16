@@ -1,6 +1,6 @@
 // Me → Notifications on Android: a row shows only for what the system said is wrong (auto-start excepted), and each row
 // leads to its system screen. The decisions are the pure ComputeNotificationTips.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
 
 #include <gtest/gtest.h>

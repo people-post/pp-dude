@@ -1,6 +1,6 @@
 // The contact page's Refresh (multi-relay R0, R3): what it tells the user, that every contact's page has it, and the
 // preferred relay line.
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/contacts/ContactsController.h"
 
 #include <gtest/gtest.h>

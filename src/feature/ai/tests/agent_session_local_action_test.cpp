@@ -6,7 +6,7 @@
 #include "feature/ai/tests/agent_session_test_support.h"
 
 #include "conversation/types/ThreadTypes.h"
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "lib/ai/LocalActionRender.h"
 
 namespace {

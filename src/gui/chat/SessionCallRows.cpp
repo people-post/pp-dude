@@ -1,6 +1,6 @@
 #include "gui/chat/SessionCallRows.h"
 
-#include "foundation/i18n/LocalizationService.h"
+#include "i18n/LocalizationService.h"
 #include "gui/shell/DataModelHost.h"
 
 namespace pbr {
