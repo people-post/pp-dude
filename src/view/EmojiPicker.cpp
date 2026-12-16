@@ -1,8 +1,8 @@
-#include "gui/EmojiPickerController.h"
+#include "view/EmojiPicker.h"
 #include "view/ViewSystem.h"
 
 #include "common/runtime/AppRuntime.h"
-#include "common/PbrCompat.h"
+#include "view/types/Names.h"
 #include "view/ShellTypes.h"
 #include "view/shell/DataModelHost.h"
 
@@ -16,7 +16,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace pbr {
+namespace pp::dude::view {
 namespace {
 
 /** Prefetch / keep this many sections ahead of and behind the active category. */
@@ -581,4 +581,4 @@ void EmojiPickerController::SheetTaps::ProcessEvent(ui::Event& event) {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

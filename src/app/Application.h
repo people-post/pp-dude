@@ -29,6 +29,10 @@
 
 class FontEngineInterfaceHarfBuzz;
 
+namespace pp::dude::view {
+class EmojiPickerController;
+} // namespace pp::dude::view
+
 namespace pp::dude::present {
 class SettingsController;
 } // namespace pp::dude::present
@@ -94,7 +98,6 @@ class PinGateController;
 class ContactsController;
 class ShellHost;
 class PeoplePickerController;
-class EmojiPickerController;
 class UiPerfTestController;
 class ChatController;
 class BackgroundRefreshTasks;

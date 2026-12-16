@@ -12,7 +12,6 @@ pp_browser_add_feature_library(pp_gui
     chat/PasteTrigger.cpp
     shell/ShellCallChromeGesture.cpp
     PinGateController.cpp
-    EmojiPickerController.cpp
     CallController.cpp
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp

@@ -17,14 +17,14 @@
 #include <optional>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "view/types/Names.h"
 
 namespace ui {
 class Context;
 class Element;
 } // namespace ui
 
-namespace pbr {
+namespace pp::dude::view {
 
 class EmojiPickerController : public Module {
 public:
@@ -154,4 +154,4 @@ private:
   static EmojiPickerController* installed_instance_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

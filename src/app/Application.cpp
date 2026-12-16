@@ -156,7 +156,7 @@
 #include "view/QrSvg.h"
 #include "gui/contacts/PeoplePickerController.h"
 #include "gui/contacts/PeoplePickerNotifyPorts.h"
-#include "gui/EmojiPickerController.h"
+#include "view/EmojiPicker.h"
 #include "present/EmojiRecents.h"
 #include "gui/UiPerfTestController.h"
 #include "core/product/DevTools.h"

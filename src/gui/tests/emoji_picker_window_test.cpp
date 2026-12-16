@@ -1,4 +1,4 @@
-#include "gui/EmojiPickerController.h"
+#include "view/EmojiPicker.h"
 
 #include <gtest/gtest.h>
 
