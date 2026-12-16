@@ -2,7 +2,7 @@
 
 #include "present/ChatPresenter.h"
 #include "gui/chat/ForwardPreview.h"
-#include "gui/contacts/PeoplePickerChoose.h"
+#include "present/contacts/PeoplePickerChoose.h"
 
 #include <functional>
 #include <memory>

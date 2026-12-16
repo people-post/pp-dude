@@ -4,8 +4,9 @@
 
 #include <functional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The group owner's "Group admin" card at the bottom of a member's profile sheet (phones, Kenneth 2026-11-04): shown
@@ -75,4 +76,4 @@ struct ContactsNotifyPorts {
   std::function<void(const std::string& contact_id)> message_contact;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "present/ChatPresenter.h"
-#include "gui/contacts/PeoplePickerChoose.h"
+#include "present/contacts/PeoplePickerChoose.h"
 
 #include <cstdint>
 #include <functional>

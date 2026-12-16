@@ -3,11 +3,12 @@
 #include "view/contacts/PeoplePickerSurfaceSnapshot.h"
 
 #include <functional>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 struct PeoplePickerSurfaceNotifyPorts {
   std::function<void(const PeoplePickerSurfaceSnapshot&)> push_surface;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

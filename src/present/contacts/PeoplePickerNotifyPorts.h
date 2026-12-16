@@ -1,12 +1,13 @@
 #pragma once
 
-#include "gui/contacts/PeoplePickerChoose.h"
+#include "present/contacts/PeoplePickerChoose.h"
 
 #include <functional>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * People-picker open hooks for ChatController and CallController
@@ -43,4 +44,4 @@ struct PeoplePickerNotifyPorts {
   std::function<void(std::vector<ChoosePreviewItem> items)> update_choose_preview;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

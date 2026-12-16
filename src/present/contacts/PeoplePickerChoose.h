@@ -7,8 +7,9 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The people picker's "choose and return" mode (DEV/PLAN-message-forward-text.md): it lists chats and people from
@@ -52,4 +53,4 @@ struct PeoplePickerChooseOptions {
 /** The chosen ones, in the list's order. Runs after the picker is closed. */
 using PeoplePickerChooseDone = std::function<void(std::vector<ForwardTarget> chosen)>;
 
-} // namespace pbr
+} // namespace pp::dude::present

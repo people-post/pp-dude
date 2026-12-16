@@ -3,8 +3,8 @@
 #include "present/ChatPresenter.h"
 #include "gui/chat/ChatMenus.h"
 #include "gui/chat/ChatScreenState.h"
-#include "gui/contacts/ContactsNotifyPorts.h"
-#include "gui/contacts/PeoplePickerNotifyPorts.h"
+#include "present/contacts/ContactsNotifyPorts.h"
+#include "present/contacts/PeoplePickerNotifyPorts.h"
 
 #include <ui/dom/Event.h>
 

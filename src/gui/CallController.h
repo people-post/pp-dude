@@ -27,7 +27,7 @@
 #include "view/CallChromeSync.h"
 #include "gui/CallRosterCache.h"
 #include "present/CallDemoScenes.h"
-#include "gui/contacts/PeoplePickerNotifyPorts.h"
+#include "present/contacts/PeoplePickerNotifyPorts.h"
 #include "view/shell/ShellCallChromePorts.h"
 
 #include <unordered_map>

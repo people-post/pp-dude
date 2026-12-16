@@ -3,7 +3,7 @@
 #include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "gui/contacts/ContactsController.h"
-#include "gui/contacts/ContactsTickGate.h"
+#include "present/contacts/ContactsTickGate.h"
 
 #include <gtest/gtest.h>
 

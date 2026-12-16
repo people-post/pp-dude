@@ -3,8 +3,9 @@
 #include "view/contacts/ContactsSurfaceSnapshot.h"
 
 #include <functional>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Contacts surface → composition-root notify. Application fills from ContactsShellBridge.
@@ -14,4 +15,4 @@ struct ContactsSurfaceNotifyPorts {
   std::function<void(const ContactsSurfaceSnapshot&)> push_surface;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

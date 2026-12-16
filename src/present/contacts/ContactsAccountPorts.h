@@ -7,8 +7,9 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** This device's own account, for the phone Add contact sheet's "my account" card, QR code and invite. */
 struct ContactsAccountPorts {
@@ -24,4 +25,4 @@ struct ContactsAccountPorts {
       save_image;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

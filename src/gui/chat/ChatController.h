@@ -1,8 +1,8 @@
 #pragma once
 
 #include "ai/hub/AgentUiPorts.h"
-#include "gui/contacts/ContactsNotifyPorts.h"
-#include "gui/contacts/PeoplePickerNotifyPorts.h"
+#include "present/contacts/ContactsNotifyPorts.h"
+#include "present/contacts/PeoplePickerNotifyPorts.h"
 #include "present/EmojiPickerNotifyPorts.h"
 #include "present/UpdateCard.h"
 #include "present/ChatPresenter.h"

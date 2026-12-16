@@ -53,7 +53,7 @@
 #include "view/CallConflictCopy.h"
 #include "calls/CallMediaErrorText.h"
 #include "present/PaymentFeedback.h"
-#include "gui/contacts/PeoplePickerNotifyPorts.h"
+#include "present/contacts/PeoplePickerNotifyPorts.h"
 #include "CallVideoTileRenderer.h"
 #include "view/UserFeedback.h"
 

@@ -1,8 +1,9 @@
 #pragma once
 
 #include "view/ShellTypes.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Whether the main loop ticks ContactsController. Its Tick runs the Add contact search's 300 ms debounce and the
@@ -13,4 +14,4 @@ inline bool ShouldTickContacts(const NavTab nav_tab, const bool detail_sheet_ope
   return nav_tab == NavTab::Contacts || detail_sheet_open || add_contact_open;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

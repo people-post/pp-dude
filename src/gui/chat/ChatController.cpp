@@ -163,7 +163,7 @@
 #include "core/product/DeploymentProfile.h"
 #include "view/ContextMenuHost.h"
 #include "gui/contacts/ContactsController.h"
-#include "gui/contacts/PeoplePickerNotifyPorts.h"
+#include "present/contacts/PeoplePickerNotifyPorts.h"
 
 #include <ui/base/SystemInterface.h>
 #include "present/settings/SettingsController.h"
