@@ -23,7 +23,7 @@
 #include "view/shell/ShellSetupPorts.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/AiImageAttach.h"
-#include "gui/chat/ApprovalCard.h"
+#include "present/chat/ApprovalCard.h"
 #include "present/chat/ChatAnswer.h"
 #include "present/SessionListText.h"
 #include "present/SessionMenu.h"

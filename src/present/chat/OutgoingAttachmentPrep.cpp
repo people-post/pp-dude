@@ -1,4 +1,4 @@
-#include "gui/chat/OutgoingAttachmentPrep.h"
+#include "present/chat/OutgoingAttachmentPrep.h"
 #include "view/ViewSystem.h"
 
 #include "platform/AiImagePrep.h"
@@ -14,8 +14,9 @@
 #include <fstream>
 #include <iterator>
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -237,4 +238,4 @@ UploadThumbnail WritePickedPictureThumbnail(const std::string& picked_path, cons
                             scratch_dir);
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

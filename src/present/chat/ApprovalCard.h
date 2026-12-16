@@ -10,8 +10,9 @@
 
 #include <optional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * A stored permission card (assistant message, blocks JSON) after the request ended: the same message with its
@@ -98,4 +99,4 @@ std::string FindApprovalCardEntry(Store& store, const std::string& thread_id, co
   return {};
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

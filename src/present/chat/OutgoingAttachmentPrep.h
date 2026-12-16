@@ -5,9 +5,9 @@
 #include "messaging/types/OutgoingAttachment.h"
 
 #include <string>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Why a picked file was not made ready; carried in Error::code. */
 enum class OutgoingAttachmentError : int32_t {
@@ -81,4 +81,4 @@ UploadThumbnail WriteVideoPosterThumbnail(const std::string& picked_path, const 
 UploadThumbnail WritePickedPictureThumbnail(const std::string& picked_path, const std::string& scratch_dir,
                                             uint64_t max_bytes, int long_edge_px = kPendingPictureThumbPx);
 
-} // namespace pbr
+} // namespace pp::dude::present

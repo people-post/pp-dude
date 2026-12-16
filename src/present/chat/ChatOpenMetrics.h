@@ -13,8 +13,9 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The row draws a picture bubble: a picture clip with `<img class="chat-attachment-image">` (a video poster does not),
@@ -233,4 +234,4 @@ private:
   std::optional<int64_t> visible_ms_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

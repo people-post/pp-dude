@@ -21,7 +21,6 @@ pp_browser_add_feature_library(pp_gui
     chat/ChatThreadChrome.cpp
     chat/ChatTranscriptScroller.cpp
     chat/DownloadRings.cpp
-    chat/OutgoingAttachmentPrep.cpp
     chat/PendingUploadRows.cpp
     chat/TranscriptRml.cpp
     chat/VoiceComposer.cpp

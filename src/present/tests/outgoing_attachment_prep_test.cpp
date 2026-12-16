@@ -1,5 +1,5 @@
 #include "core/base/ImageMetadata.h"
-#include "gui/chat/OutgoingAttachmentPrep.h"
+#include "present/chat/OutgoingAttachmentPrep.h"
 #include "messaging/voice/VoiceFile.h"
 
 #include <SDL3/SDL.h>
@@ -12,8 +12,9 @@
 #include <iterator>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 std::vector<uint8_t> ReadFile(const std::string& path) {
@@ -430,4 +431,4 @@ TEST_F(OutgoingAttachmentPrepTest, ARecordedVoiceMessageIsAudioOggNamedByItsLeng
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

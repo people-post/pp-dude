@@ -1,8 +1,9 @@
-#include "gui/chat/ChatOpenMetrics.h"
+#include "present/chat/ChatOpenMetrics.h"
 
 #include <gtest/gtest.h>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 MessageDisplayRow Row(const char* rml) {
@@ -78,4 +79,4 @@ TEST(ChatPreviewsProbe, LeftBeforeTheyCameIsIncompleteAndNothingToWaitForStartsN
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

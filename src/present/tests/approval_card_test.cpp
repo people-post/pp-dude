@@ -1,6 +1,6 @@
 // Permission cards that end (B114): the stored card message is rewritten by id, a tap on a dead card is told
 // plainly, and every tool that asks for permission has plain-words copy in both languages.
-#include "gui/chat/ApprovalCard.h"
+#include "present/chat/ApprovalCard.h"
 
 #include "common/Utilities.h"
 #include "product/MessagingTools.h"
@@ -16,8 +16,9 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 ByteVector TestDek() {
@@ -211,4 +212,4 @@ TEST_P(ApprovalCardTest, EveryMutatingToolHasCopyAndNeverShowsItsName) {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present
