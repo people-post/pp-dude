@@ -123,7 +123,8 @@ So each node gets its own operator key:
 - An account without a seed keeps a random key per node, sealed as ON008 says, with no backup.
 - CLAIM.md's "one operator key may certify all of an account's nodes" changes to one key per node.
 
-Until this is decided, on5 claims one node per account.
+As built, on5 derives the key with core's label without a PeerId (one key for every node), so on5 is not merged
+until this is decided and the derivation with the PeerId is in a core release.
 
 **Why:** the relay id and the certificate's sequence assume one line of certificates per relay id; two nodes under one
 key break both. A relay served by several nodes would be a multi-host relay model that nothing needs.
