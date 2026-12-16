@@ -14,14 +14,11 @@
 #include "present/AccountGate.h"
 #include "present/BlobQuotaRecoveryFlow.h"
 #include "view/UserFeedback.h"
-#include "view/shell/DataModelHost.h"
+#include "view/Clipboard.h"
 #include "view/ContextMenuHost.h"
-#include "view/DataEvent.h"
-#include "view/QrSvg.h"
+#include "view/TapAnchor.h"
 #include "view/UiEditSession.h"
 
-#include <ui/base/SystemInterface.h>
-#include <ui/data/DataModelHandle.h>
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -59,52 +56,43 @@ struct AvatarCropFinish {
 
 SettingsProfileActions::SettingsProfileActions(SettingsHost& host, const SettingsCommands& commands,
                                                const UnlockEnsurePorts& unlock)
-    : host_(host), commands_(commands), unlock_(unlock) {}
+    : host_(host),
+      commands_(commands),
+      unlock_(unlock),
+      model_(ProfileCardActions{
+          .show_my_qr =
+              [this]() {
+                if (show_my_qr_) {
+                  show_my_qr_();
+                }
+              },
+          .register_profile =
+              [this]() {
+                // No account yet: "Set up account" is the account card (DEV/DESIGN-register-later.md § 2); with one,
+                // it renews as before.
+                if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->OfferCardIfNoAccount()) {
+                  return;
+                }
+                Register();
+              },
+          .rotate_brief_llm_key = [this]() { RotateBriefLlmKey(); },
+          .copy_id = [this]() { CopyId(); },
+          .tap_avatar = [this](const MenuAnchor at) { TapAvatar(at); },
+          .pick_icon = [this](const MenuAnchor at) { PickIcon(at); },
+          .clear_icon = [this]() { ClearIcon(); },
+          .share = [this](const TapRect from) { Share(ShareAnchorOf(from)); },
+      }) {}
 
 SettingsProfileActions::~SettingsProfileActions() {
   *alive_ = false;
 }
 
 void SettingsProfileActions::Bind(ui::DataModelConstructor& ctor) {
-  ctor.Bind("profile_qr_svg_rml", &qr_svg_rml_);
-  ctor.Bind("profile_show_qr", &show_qr_);
-  ctor.Bind("profile_registering", &registering_);
-  ctor.BindEventCallback("show_my_qr", DataEvent<>([this]() {
-                           if (show_my_qr_) {
-                             show_my_qr_();
-                           }
-                         }));
-  ctor.BindEventCallback("register_profile", DataEvent<>([this]() {
-                           // No account yet: "Set up account" is the account card (DEV/DESIGN-register-later.md § 2);
-                           // with one, it renews as before.
-                           if (AccountGate* gate = AccountGate::Installed();
-                               gate != nullptr && gate->OfferCardIfNoAccount()) {
-                             return;
-                           }
-                           Register();
-                         }));
-  ctor.BindEventCallback("rotate_brief_llm_key", DataEvent<>([this]() { RotateBriefLlmKey(); }));
-  ctor.BindEventCallback("copy_profile_id", DataEvent<>([this]() { CopyId(); }));
-  ctor.BindEventCallback("tap_profile_avatar", DataEventAt([this](ui::Event& ev) { TapAvatar(ev); }));
-  ctor.BindEventCallback("pick_profile_icon", DataEventAt([this](ui::Event& ev) { PickIcon(ev); }));
-  ctor.BindEventCallback("clear_profile_icon", DataEvent<>([this]() { ClearIcon(); }));
-  ctor.BindEventCallback("share_profile", DataEventAt([this](ui::Event& ev) { Share(ShareAnchorOf(TapRectOf(ev))); }));
-  ctor.BindEventCallback("toggle_profile_qr", DataEvent<>([this]() { ToggleQr(); }));
+  model_.Bind(ctor);
 }
 
 void SettingsProfileActions::ShowInvite(const std::string& locator) {
-  if (locator == qr_locator_) {
-    return;
-  }
-  qr_locator_ = locator;
-  auto qr = locator.empty() ? Roe<std::string>(std::string()) : QrSvgContent(locator);
-  qr_svg_rml_ = qr ? qr.value().c_str() : "";
-  DataModelHost::Instance().Dirty("settings", "profile_qr_svg_rml");
-}
-
-void SettingsProfileActions::ToggleQr() {
-  show_qr_ = !show_qr_;
-  DataModelHost::Instance().Dirty("settings", "profile_show_qr");
+  model_.ShowInvite(locator);
 }
 
 void SettingsProfileActions::Unlocked(const char* locked, std::function<void()> then,
@@ -150,14 +138,6 @@ void SettingsProfileActions::BindShowMyQr(std::function<void()> show) {
   show_my_qr_ = std::move(show);
 }
 
-void SettingsProfileActions::SetRegistering(const bool registering) {
-  if (registering_ == registering) {
-    return;
-  }
-  registering_ = registering;
-  DataModelHost::Instance().Dirty("settings", "profile_registering");
-}
-
 void SettingsProfileActions::Register(const bool quiet_success, std::function<void(bool ok)> done) {
   std::function<void(Roe<void>)> answer;
   if (done) {
@@ -194,7 +174,7 @@ void SettingsProfileActions::Register(const bool quiet_success, std::function<vo
         if (!*alive || generation != generation_) {
           return; // torn down while the PIN page was open: the teardown already answered everyone
         }
-        SetRegistering(true);
+        model_.SetRegistering(true);
         // Never beside the automatic renewal (the one unlocking just started included): after it, when one is out.
         auto run = [this, alive, generation, renewing, quiet_success](std::function<void()> release) {
           if (!*alive || generation != generation_) {
@@ -274,7 +254,7 @@ void SettingsProfileActions::OnRegistered(const Roe<void>& registered, const boo
 
 void SettingsProfileActions::Conclude(const Roe<void>& result) {
   started_ = false;
-  SetRegistering(false);
+  model_.SetRegistering(false);
   std::vector<Waiter> waiting = std::move(waiters_);
   waiters_.clear();
   for (Waiter& waiter : waiting) {
@@ -318,13 +298,11 @@ void SettingsProfileActions::CopyId() {
     UserFeedback::Fail(ViewText("settings.profile.no_peer_id"));
     return;
   }
-  if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-    system->SetClipboardText(account_id.c_str());
-  }
+  CopyToClipboard(account_id);
   UserFeedback::Ok(ViewText("settings.profile.peer_id_copied"));
 }
 
-void SettingsProfileActions::TapAvatar(ui::Event& ev) {
+void SettingsProfileActions::TapAvatar(const MenuAnchor at) {
   if (host_.UiState().profile_icon_uploading) {
     return;
   }
@@ -335,10 +313,10 @@ void SettingsProfileActions::TapAvatar(ui::Event& ev) {
     commands_.open_avatar_viewer(icon);
     return;
   }
-  PickIcon(ev);
+  PickIcon(at);
 }
 
-void SettingsProfileActions::PickIcon(ui::Event& ev) {
+void SettingsProfileActions::PickIcon(const MenuAnchor at) {
   // The photo is uploaded to the account's relay: no account, the card (the tap's event is not kept to replay).
   if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->OfferCardIfNoAccount()) {
     return;
@@ -382,7 +360,7 @@ void SettingsProfileActions::PickIcon(ui::Event& ev) {
   ContextMenuAction cancel{"profile_photo_cancel", ViewText("common.cancel"), nullptr, []() {}};
   cancel.cancel = true;
   actions.push_back(std::move(cancel));
-  ContextMenuHost::Instance().ShowActions(MenuPositionBelowEvent(ev), std::move(actions));
+  ShowMenuAt(at, std::move(actions));
 }
 
 void SettingsProfileActions::RunIconSource(const ProfileIconSourceAction action) {
@@ -547,12 +525,7 @@ void SettingsProfileActions::Share(const ShareAnchor anchor) {
   ShareInviteOrCopy(
       AccountInviteText(state.profile_nickname, state.profile_account_id, state.profile_contact_locator),
       [](const std::string& text, const ShareAnchor at) { return PlatformShareText(Backend::GetWindow(), text, at); },
-      anchor,
-      [](const std::string& text) {
-        if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-          system->SetClipboardText(text.c_str());
-        }
-      });
+      anchor, [](const std::string& text) { CopyToClipboard(text); });
 }
 
 } // namespace pbr

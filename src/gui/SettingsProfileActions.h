@@ -4,11 +4,12 @@
 #include "platform/PickedFileLease.h"
 #include "platform/PlatformShare.h"
 #include "view/ProfileIconSource.h"
+#include "view/TapAnchor.h"
+#include "view/settings/ProfileCardModel.h"
 #include "gui/SettingsHost.h"
 #include "present/UnlockEnsurePorts.h"
 
 #include <ui/base/Types.h>
-#include <ui/dom/Event.h>
 
 #include <functional>
 #include <memory>
@@ -78,13 +79,12 @@ private:
   void OnRegistered(const Roe<void>& registered, bool renewing);
   /** Ends the registration: the flags are cleared, then every caller waiting is answered with `result`. */
   void Conclude(const Roe<void>& result);
-  void SetRegistering(bool registering);
   void RotateBriefLlmKey();
   void CopyId();
   /** The photo menu (camera, library, remove); where it has one choice only, that choice at once. */
-  void PickIcon(ui::Event& ev);
+  void PickIcon(MenuAnchor at);
   /** A tap on the photo: view it large when there is one (phone), else the same menu as "Change photo". */
-  void TapAvatar(ui::Event& ev);
+  void TapAvatar(MenuAnchor at);
   void RunIconSource(ProfileIconSourceAction action);
   /** A photo came from the camera or the library: unlock, then upload it. The file is released whichever way this ends. */
   void IconChosen(std::string path);
@@ -96,7 +96,6 @@ private:
                   std::shared_ptr<AvatarCropFinish> crop_finished);
   void ClearIcon();
   void Share(ShareAnchor anchor);
-  void ToggleQr();
   /** Runs `then` once the vault is open (asks for the PIN when it is not); else reports `locked`. */
   void Unlocked(const char* locked, std::function<void()> then, std::function<void()> not_unlocked = {});
   /** After the photo changed (or failed to): the status line, the session's view of it. */
@@ -115,16 +114,13 @@ private:
   std::function<void(RegistrationSlotRun)> run_when_registration_idle_;
   /** A registration is running, from the first tap (the PIN step included); C++ only. */
   bool started_ = false;
-  /** Shown on the page: the update button reads "Updating…" and is greyed (from the PIN given until it ends). */
-  bool registering_ = false;
   std::vector<Waiter> waiters_;
   /** Cleared when this goes, and counted up by a teardown: a reply that comes after either touches nothing. */
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
   uint64_t generation_ = 0;
   std::function<void()> show_my_qr_;
-  std::string qr_locator_;
-  ui::String qr_svg_rml_;
-  bool show_qr_ = false;
+  /** The card's fields: the invite's QR code, and "Updating…" (from the PIN given until the registration ends). */
+  ProfileCardModel model_;
 };
 
 } // namespace pbr
