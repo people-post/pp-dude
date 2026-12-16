@@ -252,6 +252,16 @@ APP_MODULES: dict[str, dict] = {
         # The fence: the view reads pp-cpp-common's names only, never core's.
         "names": "common",
     },
+    "present": {
+        # Fills the view from the product (SRC_LAYOUT "Names"): the GUI-free presenters, and the settings commands in
+        # present/settings/. The view's app adapter (ViewSystemFromApp.cpp) moves with them.
+        "dirs": [("feature/presenters", ""), ("feature/settings", "settings")],
+        "targets": {"pp_feature_presenters": "pp_dude_present", "pp_feature_settings": "pp_dude_present_settings"},
+        "below": ["platform", "i18n", "config", "storage", "ai", "product", "view", "content", "delivery", "pricing",
+                  "conversation", "account", "messaging", "media", "live", "calls", "broadcast", "social"],
+        "keep_cmake": True,
+        "reads_shared": ["os"],
+    },
 }
 
 
