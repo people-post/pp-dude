@@ -9,42 +9,18 @@
 #include "platform/PlatformShareFile.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
+#include "view/Clipboard.h"
 #include "view/UserFeedback.h"
+#include "view/chat/ChatMenuTarget.h"
 #include "gui/chat/ChatPeerSheet.h"
 #include "present/chat/MessageMenuSlots.h"
 #include "delivery/types/SendRelayOptions.h"
-
-#include <ui/base/SystemInterface.h>
-#include <ui/dom/Context.h>
-#include <ui/dom/Element.h>
-#include <ui/dom/SelectionController.h>
 
 #include <algorithm>
 #include <optional>
 #include <utility>
 
 namespace pbr {
-
-namespace {
-
-/** The element's nearest ancestor carrying `attribute` (sidebar.rml sets `session-id`, rows `message-id`), or empty. */
-std::string FindAttributeUp(ui::Element* element, const char* attribute) {
-  for (ui::Element* cur = element; cur; cur = cur->GetParentNode()) {
-    if (cur->HasAttribute(attribute)) {
-      const ui::String value = cur->GetAttribute(attribute, ui::String());
-      return std::string(value.c_str());
-    }
-  }
-  return {};
-}
-
-void CopyToClipboard(const std::string& text) {
-  if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-    system->SetClipboardText(text);
-  }
-}
-
-} // namespace
 
 void RunBlockFlow(ChatMenusHost& host, ChatPresenter& presenter, const ContactsNotifyPorts& contacts_notify,
                   const std::optional<std::string>& contact_id, const std::string& peer_id, const std::string& name,
@@ -154,15 +130,7 @@ const char* MessageBarActionId(const MessageBarAction action) {
   return "";
 }
 
-void ChatMenus::RunMessageBarAction(ui::Event& ev, const MessageBarAction action) {
-  ui::Element* button = ev.GetCurrentElement();
-  if (!button) {
-    return;
-  }
-  ContextMenuRequest request;
-  request.target = button; // inside the message row: ForRequest finds its message-id upwards
-  request.context = button->GetContext();
-  request.position = MenuPositionBelowRightAlignedEvent(ev);
+void ChatMenus::RunMessageBarAction(const ContextMenuRequest& request, const MessageBarAction action) {
   if (action == MessageBarAction::More) {
     ContextMenuHost::Instance().ShowAt(request);
     return;
@@ -182,20 +150,18 @@ std::vector<ContextMenuAction> ChatMenus::ForRequest(const ContextMenuRequest& r
   if (!host_.MessagingIsReady() || !facade) {
     return actions;
   }
-  if (const std::string session_id = FindAttributeUp(request.target, "session-id"); !session_id.empty()) {
-    return SessionActions(session_id, request.position);
+  const ChatMenuTarget target = ReadChatMenuTarget(request);
+  if (!target.session_id.empty()) {
+    return SessionActions(target.session_id, request.position);
   }
   if (chat_.compose_disabled) {
     return actions;
   }
   // An item the user can pass on (an article in a feed list): Ask AI / Copy / Share. The nearest of
   // such an item and a message row wins.
-  for (ui::Element* cur = request.target; cur && !cur->HasAttribute("message-id"); cur = cur->GetParentNode()) {
-    if (!cur->HasAttribute("share-text")) {
-      continue;
-    }
-    std::string shared = cur->GetAttribute("share-text", ui::String()).c_str();
-    const std::string url = cur->GetAttribute("share-url", ui::String()).c_str();
+  if (target.shared) {
+    std::string shared = target.shared->text;
+    const std::string& url = target.shared->url;
     if (!url.empty()) {
       // "<label><url>": a PP bubble shows the label as the link (PlainTextLinks.h); pasted elsewhere it
       // still reads as a label followed by the address.
@@ -231,7 +197,7 @@ std::vector<ContextMenuAction> ChatMenus::ForRequest(const ContextMenuRequest& r
   if (presenter_.ForwardChoosing()) {
     return actions; // choosing messages to forward: a press on a row is a tick, not a menu
   }
-  const std::string message_id = FindAttributeUp(request.target, "message-id");
+  const std::string& message_id = target.message_id;
   if (message_id.empty() || IsPendingUploadRowId(message_id) || host_.IsDeletedMessage(message_id)) {
     return actions; // a deleted message takes no reaction, reply, copy or second delete; a picture being sent is none
   }
@@ -239,12 +205,7 @@ std::vector<ContextMenuAction> ChatMenus::ForRequest(const ContextMenuRequest& r
     return actions; // a call record is one tap (call back) and no menu (Kenneth 2026-11-12)
   }
   // Copy takes the pointer selection when there is one (desktop), otherwise the whole message.
-  std::string text;
-  if (request.context) {
-    if (ui::SelectionController* selection = request.context->GetSelectionController()) {
-      text = selection->GetSelectedText();
-    }
-  }
+  std::string text = target.selected_text;
   if (text.empty()) {
     text = host_.MessagePlainText(message_id);
   }
@@ -343,11 +304,11 @@ std::string ChatMenus::SessionTitle(const std::string& thread_id) {
 }
 
 std::string ChatMenus::MenuTitleFor(const ContextMenuRequest& request) {
-  if (const std::string session_id = FindAttributeUp(request.target, "session-id"); !session_id.empty()) {
-    return SessionTitle(session_id);
+  const ChatMenuTarget target = ReadChatMenuTarget(request);
+  if (!target.session_id.empty()) {
+    return SessionTitle(target.session_id);
   }
-  if (const std::string message_id = FindAttributeUp(request.target, "message-id");
-      !message_id.empty() && !IsPendingUploadRowId(message_id)) {
+  if (!target.message_id.empty() && !IsPendingUploadRowId(target.message_id)) {
     return ViewText("chat.menu.message_title");
   }
   return {};
@@ -612,9 +573,7 @@ void ChatMenus::OpenMute(const std::string& thread_id, const ui::Vector2i positi
   ContextMenuHost::Instance().ShowActions(position, std::move(actions), {}, ViewText("group_info.mute"));
 }
 
-void ChatMenus::OpenNewSession(ui::Event& ev) {
-  const ui::Vector2i position = MenuPositionBelowEvent(ev);
-
+void ChatMenus::OpenNewSession(const ui::Vector2i position) {
   std::vector<ContextMenuAction> actions;
   actions.push_back({
       "chat_with_ai",
@@ -640,10 +599,7 @@ void ChatMenus::OpenNewSession(ui::Event& ev) {
   ContextMenuHost::Instance().ShowActions(position, std::move(actions), {}, ViewText("chat.new_chat"));
 }
 
-void ChatMenus::OpenThreadActions(ui::Event& ev) {
-  // Anchor near the right edge of the trigger so the menu stays in the header corner.
-  const ui::Vector2i position = MenuPositionBelowRightAlignedEvent(ev);
-
+void ChatMenus::OpenThreadActions(const ui::Vector2i position) {
   std::vector<ContextMenuAction> actions;
   // Phones, a 1:1 chat with a contact: the header opens their page, so the menu it used to open gives up its first
   // item here (DEV/PLAN-fewer-taps-1.md 2).
@@ -743,7 +699,7 @@ void ChatMenus::CallBack(const std::string& video_arg) {
   }
 }
 
-void ChatMenus::StartCall(ui::Event& ev) {
+void ChatMenus::StartCall(const ui::Vector2i position) {
   const std::string thread_id = host_.ActiveThreadId();
   if (thread_id.empty() || !call_actions_.start_call) {
     return;
@@ -755,7 +711,6 @@ void ChatMenus::StartCall(ui::Event& ev) {
     return;
   }
 
-  const ui::Vector2i position = MenuPositionBelowRightAlignedEvent(ev);
   std::vector<ContextMenuAction> actions;
   actions.push_back({
       "call_voice",
@@ -774,7 +729,7 @@ void ChatMenus::StartCall(ui::Event& ev) {
   ContextMenuHost::Instance().ShowActions(position, std::move(actions), {}, chat_.thread_title.c_str());
 }
 
-void ChatMenus::OpenEmojiInsert(ui::Event* ev) {
+void ChatMenus::OpenEmojiInsert(const std::optional<ui::Vector2i> at) {
   if (chat_.compose_disabled) {
     return;
   }
@@ -783,7 +738,7 @@ void ChatMenus::OpenEmojiInsert(ui::Event* ev) {
     return;
   }
   // Fallback when picker is not wired (tests / headless): keep preset strip.
-  const ui::Vector2i position = ev ? MenuPositionBelowEvent(*ev) : ui::Vector2i(120, 120);
+  const ui::Vector2i position = at.value_or(ui::Vector2i(120, 120));
   std::vector<ContextMenuAction> actions;
   for (const std::string& emoji : DefaultQuickReactions()) {
     actions.push_back({

@@ -629,7 +629,7 @@ TEST(ChatForwardMenuTest, ChoosingMessagesOffersNoMenuOnAPress) {
   const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp");
   const size_t for_request = source.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   const size_t choosing = source.find("if (presenter_.ForwardChoosing()) {", for_request);
-  const size_t message_id = source.find("FindAttributeUp(request.target, \"message-id\")", for_request);
+  const size_t message_id = source.find("= target.message_id;", for_request);
   ASSERT_NE(choosing, std::string::npos);
   EXPECT_LT(choosing, message_id) << "decided before the message's own menu is built";
 }

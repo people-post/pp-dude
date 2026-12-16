@@ -9,6 +9,7 @@
 #include <fstream>
 #include "present/AiPictureSend.h"
 #include "view/chat/PendingUploadDom.h"
+#include "view/chat/ChatMenuTarget.h"
 #include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 #include "present/AttachmentRetryNote.h"
@@ -344,6 +345,13 @@ std::string MockAssistantRespond(const std::string& query) {
       { "type": "paragraph", "text": "Try help, list, code, button, form, calendar, card, or poll." }
     ]
   })JSON";
+}
+
+/** A message hover bar's button click (the wide layout) runs that item of the message's menu. */
+void RunMessageBar(ChatMenus& menus, ui::Event& ev, const MessageBarAction action) {
+  if (const std::optional<ContextMenuRequest> request = MessageBarRequest(ev)) {
+    menus.RunMessageBarAction(*request, action);
+  }
 }
 
 } // namespace
@@ -8010,8 +8018,9 @@ bool ChatController::Setup(ui::Context* context) {
                                    shell_navigation_.close_layer(reactors_layer_); // the coordinator clears the rows
                                  }
                                }));
-        ctor.BindEventCallback("open_emoji_insert",
-                               DataEventAt([this](ui::Event& ev) { menus_.OpenEmojiInsert(&ev); }));
+        ctor.BindEventCallback("open_emoji_insert", DataEventAt([this](ui::Event& ev) {
+                                 menus_.OpenEmojiInsert(MenuPositionBelowEvent(ev));
+                               }));
         ctor.BindEventCallback("attach_file", DataEventAt([this](ui::Event& ev) { OnAttachFile(&ev); }));
         ctor.BindEventCallback("home_attach_menu", DataEventAt([this](ui::Event& ev) {
                                  if (!messaging_ready_ || !facade_ || chat_.composer_input_disabled ||
@@ -8182,21 +8191,23 @@ bool ChatController::Setup(ui::Context* context) {
         ctor.BindEventCallback("search_query_changed", DataEvent([this] { OnSearchQueryChanged(); }));
         ctor.BindEventCallback("search_older", DataEvent([this] { OnSearchOlder(); }));
         ctor.BindEventCallback("search_newer", DataEvent([this] { OnSearchNewer(); }));
-        ctor.BindEventCallback("open_thread_actions_menu",
-                               DataEventAt([this](ui::Event& ev) { menus_.OpenThreadActions(ev); }));
-        ctor.BindEventCallback("start_call", DataEventAt([this](ui::Event& ev) { menus_.StartCall(ev); }));
+        ctor.BindEventCallback("open_thread_actions_menu", DataEventAt([this](ui::Event& ev) {
+                                 menus_.OpenThreadActions(MenuPositionBelowRightAlignedEvent(ev));
+                               }));
+        ctor.BindEventCallback("start_call", DataEventAt([this](ui::Event& ev) {
+                                 menus_.StartCall(MenuPositionBelowRightAlignedEvent(ev));
+                               }));
         ctor.BindEventCallback("msg_bar_reply", DataEventAt([this](ui::Event& ev) {
-                                 menus_.RunMessageBarAction(ev, MessageBarAction::Reply);
+                                 RunMessageBar(menus_, ev, MessageBarAction::Reply);
                                }));
         ctor.BindEventCallback("msg_bar_forward", DataEventAt([this](ui::Event& ev) {
-                                 menus_.RunMessageBarAction(ev, MessageBarAction::Forward);
+                                 RunMessageBar(menus_, ev, MessageBarAction::Forward);
                                }));
         ctor.BindEventCallback("msg_bar_react", DataEventAt([this](ui::Event& ev) {
-                                 menus_.RunMessageBarAction(ev, MessageBarAction::React);
+                                 RunMessageBar(menus_, ev, MessageBarAction::React);
                                }));
-        ctor.BindEventCallback("msg_bar_more", DataEventAt([this](ui::Event& ev) {
-                                 menus_.RunMessageBarAction(ev, MessageBarAction::More);
-                               }));
+        ctor.BindEventCallback(
+            "msg_bar_more", DataEventAt([this](ui::Event& ev) { RunMessageBar(menus_, ev, MessageBarAction::More); }));
         ctor.BindEventCallback("call_back",
                                DataEvent<std::string>([this](const std::string& video) { menus_.CallBack(video); }));
         ctor.BindEventCallback("join_group_call", DataEvent([this] { OnJoinGroupCall(); }));
@@ -8270,7 +8281,7 @@ bool ChatController::Setup(ui::Context* context) {
                 contacts_notify_.open_new_chat();
                 return;
               }
-              menus_.OpenNewSession(ev);
+              menus_.OpenNewSession(MenuPositionBelowEvent(ev));
             }));
         ctor.BindEventCallback("select_thread", DataEvent<std::string>([this](const std::string& thread_id) {
                                  OnSelectThread(thread_id);
@@ -9430,7 +9441,7 @@ void ChatController::OpenPeerSheet(ui::Event& ev) {
   if (peer_sheet_.OpenPeerPage(AskAiCompact())) {
     return;
   }
-  peer_sheet_.Open(ev);
+  peer_sheet_.Open(MenuPositionBelowEvent(ev));
 }
 
 GroupInfoScreen ChatController::GroupInfoRead(const std::string& thread_id) {

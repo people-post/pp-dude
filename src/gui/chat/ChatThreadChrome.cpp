@@ -3,6 +3,7 @@
 #include "view/ViewSystem.h"
 
 #include "present/chat/AiImageAttach.h"
+#include "view/Clipboard.h"
 #include "view/chat/ChatDataModel.h"
 #include "present/chat/PeerLinkText.h"
 #include "core/crypto/CryptoTypes.h"
@@ -15,8 +16,6 @@
 #include "core/people/PeerDisplayLabel.h"
 #include "present/StrangerChat.h"
 
-#include <ui/Core.h>
-#include <ui/base/SystemInterface.h>
 #include "common/PbrCompat.h"
 
 namespace pbr {
@@ -706,9 +705,7 @@ void ChatThreadChrome::OnCopyPskKey() {
     }
     view_.psk_export_b64 = exported->master_psk_b64.c_str();
     view_.psk_fingerprint = exported->fingerprint.c_str();
-    if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-      system->SetClipboardText(view_.psk_export_b64);
-    }
+    CopyToClipboard(view_.psk_export_b64.c_str());
     view_.status = ViewText("chat.psk.key_copied").c_str();
     DirtyChatHeader();
     NotifySurfaceChanged(notify_surface_changed_);
@@ -836,9 +833,7 @@ void ChatThreadChrome::OnRotatePskExport() {
                   NotifySurfaceChanged(notify_surface_changed_);
                   return;
                 }
-                if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-                  system->SetClipboardText(*bundle);
-                }
+                CopyToClipboard(*bundle);
                 if (shell_feedback_.show_toast) {
                   shell_feedback_.show_toast(ViewText("chat.psk.rotated_title"),
                                              ToastDuration::Short); // the line below says what to do next

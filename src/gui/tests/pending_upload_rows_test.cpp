@@ -927,7 +927,7 @@ TEST(PendingPictureSourcePinTest, TheLongPressMenuOffersNothingOnThePictureBeing
   const std::string actions = Body(menus, "std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   EXPECT_NE(actions.find("IsPendingUploadRowId(message_id)"), std::string::npos);
   const std::string title = Body(menus, "std::string ChatMenus::MenuTitleFor(");
-  EXPECT_NE(title.find("IsPendingUploadRowId(message_id)"), std::string::npos);
+  EXPECT_NE(title.find("IsPendingUploadRowId(target.message_id)"), std::string::npos);
 }
 
 } // namespace

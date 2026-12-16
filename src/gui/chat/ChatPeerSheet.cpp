@@ -3,11 +3,10 @@
 
 #include "conversation/types/ThreadTypes.h"
 #include "present/StrangerChat.h"
+#include "view/Clipboard.h"
 #include "view/UserFeedback.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "core/people/types/DirectoryJson.h"
-
-#include <ui/base/SystemInterface.h>
 
 #include <optional>
 #include <utility>
@@ -47,7 +46,7 @@ ChatPeerSheet::ChatPeerSheet(ChatMenusHost& host, ChatPresenter& presenter, cons
       contacts_notify_(contacts_notify),
       people_picker_notify_(people_picker_notify) {}
 
-void ChatPeerSheet::Open(ui::Event& ev) {
+void ChatPeerSheet::Open(const ui::Vector2i position) {
   ConversationsFacade* facade = host_.Facade();
   if (!host_.MessagingIsReady() || !facade || !chat_.show_peer_sheet) {
     return;
@@ -65,7 +64,7 @@ void ChatPeerSheet::Open(ui::Event& ev) {
   if (actions.empty()) {
     return;
   }
-  ContextMenuHost::Instance().ShowActions(MenuPositionBelowEvent(ev), std::move(actions), {},
+  ContextMenuHost::Instance().ShowActions(position, std::move(actions), {},
                                           host_.Facade()->ResolveThreadLabel(*thread).title);
 }
 
@@ -181,9 +180,7 @@ std::vector<ContextMenuAction> ChatPeerSheet::DirectActions(const Thread& thread
         ViewText("contacts.copy_id"),
         nullptr,
         [this, peer_id]() {
-          if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-            system->SetClipboardText(peer_id.c_str());
-          }
+          CopyToClipboard(peer_id);
           host_.ShowToast(ViewText("chat.toast.id_copied"));
           host_.NotifySurfaceChanged();
         },

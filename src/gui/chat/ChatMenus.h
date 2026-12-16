@@ -15,7 +15,6 @@
 #include "view/ShellTypes.h"
 
 #include <ui/base/Types.h>
-#include <ui/dom/Event.h>
 
 #include <functional>
 #include <optional>
@@ -160,19 +159,19 @@ public:
   /** Asks for a new name for an AI conversation and stores it as its local title (empty = the automatic title). */
   void RenameAiThread(const std::string& thread_id);
 
-  /** A button of a message's hover bar (the wide layout): `ev` is its click. */
-  void RunMessageBarAction(ui::Event& ev, MessageBarAction action);
+  /** A button of a message's hover bar (the wide layout): `request` is its click (view MessageBarRequest). */
+  void RunMessageBarAction(const ContextMenuRequest& request, MessageBarAction action);
 
   /** "+": chat with AI / message a contact / find someone. */
-  void OpenNewSession(ui::Event& ev);
+  void OpenNewSession(ui::Vector2i position);
   /** The open chat's "⋯": (phone, 1:1 with a contact) add people, search, lock to this device, sync, clear history, forget AI memory. */
-  void OpenThreadActions(ui::Event& ev);
+  void OpenThreadActions(ui::Vector2i position);
   /** Call button: joins a call that goes on, else voice / video (straight to voice without video). */
-  void StartCall(ui::Event& ev);
+  void StartCall(ui::Vector2i position);
   /** A call record in a 1:1 chat was tapped (`video_arg` "1" / "0"): the call button's path without the menu. */
   void CallBack(const std::string& video_arg);
-  /** Composer emoji button: the picker, else (tests / headless) a strip of presets. */
-  void OpenEmojiInsert(ui::Event* ev);
+  /** Composer emoji button: the picker, else (tests / headless) a strip of presets at `at`. */
+  void OpenEmojiInsert(std::optional<ui::Vector2i> at);
   /** Reaction "+": the picker, else a prompt for any emoji. */
   void OpenReactionMore(const std::string& message_id);
   /** Share: lists the direct chats (most recent first); picking one sends `text` there. */

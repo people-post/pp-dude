@@ -5,6 +5,7 @@
 #include "messaging/GroupMentions.h"
 #include "gui/chat/ChatMenus.h"
 #include "view/chat/ChatScreenState.h"
+#include "view/chat/DraftInput.h"
 
 #include <cstddef>
 #include <map>
@@ -76,7 +77,7 @@ private:
   ChatMenusHost& host_;
   ChatPresenter& presenter_;
   ChatScreenState& chat_;
-  ui::Context*& context_;
+  DraftInput draft_input_;
   /** The draft at the last change, and whose it was (a switch of chats is not an edit). */
   std::string last_text_;
   std::string last_thread_;

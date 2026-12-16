@@ -7,33 +7,16 @@
 #include "view/shell/DataModelHost.h"
 #include "view/ContextMenuHost.h"
 
-#include <ui/base/StringUtilities.h>
-#include <ui/dom/Context.h>
-#include <ui/dom/Element.h>
-#include <ui/dom/ElementDocument.h>
-#include <ui/widgets/ElementFormControlTextArea.h>
-
 #include <algorithm>
 #include <utility>
 
 namespace pbr {
-namespace {
-
-ui::ElementFormControlTextArea* DraftInput(ui::Context* context) {
-  if (!context || context->GetNumDocuments() == 0) {
-    return nullptr;
-  }
-  return ui_dynamic_cast<ui::ElementFormControlTextArea*>(context->GetDocument(0)->GetElementById("draft-input"));
-}
-
-} // namespace
-
 ChatMentionPicker::ChatMentionPicker(ChatMenusHost& host, ChatPresenter& presenter, ChatScreenState& chat,
                                      ui::Context*& context)
     : host_(host),
       presenter_(presenter),
       chat_(chat),
-      context_(context),
+      draft_input_(context),
       // The group's lines are read on a worker when its chat opens; typing `@` and each keystroke after it only
       // filter what is held. The worker gets the facade by value (made here, on the UI thread, at each load) and
       // never the picker or the presenter; the AppRuntime teardown gate drains workers before the messaging graph
@@ -85,20 +68,12 @@ void ChatMentionPicker::SyncThread() {
 }
 
 size_t ChatMentionPicker::CaretByte(const std::string& text) const {
-  ui::ElementFormControlTextArea* draft = DraftInput(context_);
-  if (!draft) {
-    return text.size();
-  }
-  int start = 0;
-  int end = 0;
-  draft->GetSelection(&start, &end, nullptr);
-  // The input counts code points; the text is UTF-8 bytes (a Chinese draft).
-  return static_cast<size_t>(ui::StringUtilities::ConvertCharacterOffsetToByteOffset(text, end));
+  return draft_input_.CaretByte(text).value_or(text.size());
 }
 
 std::string ChatMentionPicker::CurrentDraft() const {
-  if (ui::ElementFormControlTextArea* draft = DraftInput(context_)) {
-    return draft->GetValue().c_str();
+  if (std::optional<std::string> text = draft_input_.Text()) {
+    return *std::move(text);
   }
   return chat_.draft.c_str();
 }
@@ -228,11 +203,7 @@ void ChatMentionPicker::Show(const std::vector<AtAiRow>& ai_rows, const std::vec
     add_ai_rows(); // a member matched what was typed: the members come first, the `@ai` rows follow
   }
   // Over the composer, so the list does not hide what is being typed.
-  ui::Vector2i position(120, 120);
-  if (ui::ElementFormControlTextArea* draft = DraftInput(context_)) {
-    const ui::Vector2f offset = draft->GetAbsoluteOffset(ui::BoxArea::Border);
-    position = ui::Vector2i(static_cast<int>(offset.x), static_cast<int>(offset.y) - 4);
-  }
+  const ui::Vector2i position = draft_input_.MenuAnchorAbove().value_or(ui::Vector2i(120, 120));
   // A card wide enough for "@everyone — all members" on one line and a detail line in two (the wide layout; the phone
   // gets the sheet).
   constexpr int kPickerMinWidthDp = 280;
@@ -271,15 +242,7 @@ void ChatMentionPicker::ApplyInserted(const std::string& thread_id, const Mentio
   last_thread_ = thread_id;
   chat_.draft = inserted.text.c_str();
   DataModelHost::Instance().Dirty("chat", "draft");
-  ui::ElementFormControlTextArea* draft = DraftInput(context_);
-  if (!draft) {
-    return;
-  }
-  draft->SetValue(inserted.text.c_str());
-  const ui::String value = draft->GetValue();
-  const int caret = ui::StringUtilities::ConvertByteOffsetToCharacterOffset(value, static_cast<int>(inserted.caret));
-  draft->Focus();
-  draft->SetSelectionRange(caret, caret);
+  draft_input_.Put(inserted.text, inserted.caret);
 }
 
 bool ChatMentionPicker::ChooseFirst() {

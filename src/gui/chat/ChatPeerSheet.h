@@ -6,7 +6,7 @@
 #include "present/contacts/ContactsNotifyPorts.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
 
-#include <ui/dom/Event.h>
+#include <ui/base/Types.h>
 
 #include <functional>
 #include <optional>
@@ -41,7 +41,8 @@ public:
   ChatPeerSheet(ChatMenusHost& host, ChatPresenter& presenter, const ChatScreenState& chat,
                 const ContactsNotifyPorts& contacts_notify, const PeoplePickerNotifyPorts& people_picker_notify);
 
-  void Open(ui::Event& ev);
+  /** The menu, under `position` (the header button). */
+  void Open(ui::Vector2i position);
   /** Phones, a 1:1 chat: opens the person's page instead of the menu. False when the menu should open instead. */
   bool OpenPeerPage(bool compact);
   /** The open stranger chat's bar: Add saves the person (the pill says so, no page opens); Block asks, then blocks. */
