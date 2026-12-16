@@ -4,7 +4,7 @@ Live broadcast: join tickets, viewer ladders, relay media, the RPC codec, the si
 
 **Paths** (under this folder; includes read as before, e.g. `"lib/broadcast/…"`): [`src/lib/broadcast/`](../src/lib/broadcast/), [`src/feature/broadcast/`](../src/feature/broadcast/). Its targets are in [`CMakeLists.txt`](../CMakeLists.txt); its tests carry the CTest label `capability:broadcast`.
 
-**Below it:** live, media, delivery and what is below them — not calls, the conversation or pricing (CR029 move 4) ([capability-repos DESIGN § Target](../../../projects/capability-repos/DESIGN.md#target), [SRC_LAYOUT § Capabilities (across layers)](../../../docs/architecture/SRC_LAYOUT.md#capabilities-across-layers)).
+**Below it:** live, media, delivery and what is below them — not calls, the conversation or pricing (CR029 move 4) ([capability-repos DESIGN § Target](../../../projects/capability-repos/DESIGN.md#target), [SRC_LAYOUT § Dependency order](../../../docs/architecture/SRC_LAYOUT.md#dependency-order)).
 
 ## Docs about it
 

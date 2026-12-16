@@ -435,7 +435,7 @@ and the ledger apps share it. Since CR020 those message formats are what the del
 
 **Date:** 2026-11-01  
 **Status:** accepted (Hongwei, 2026-11-01); implemented 2026-11-01 — all nine folders; current state in
-[SRC_LAYOUT § Capability folders](../../docs/architecture/SRC_LAYOUT.md#capability-folders)
+[SRC_LAYOUT § Modules leaving later](../../docs/architecture/SRC_LAYOUT.md#modules-leaving-later)
 
 **Context:** P0–P2 made the capabilities clean in place, but they are still paths scattered under `src/`, held apart
 by a script. Moving one into a repo (CR005 / CR006) would be a large change in one step, and pp-browser's CI runs
@@ -545,7 +545,7 @@ Namespaces and an `include/` split wait for an actual repo split (CR022).
 ## CR024 — Capabilities own ideas; the app owns the database
 
 **Date:** 2026-11-02  
-**Status:** accepted (Hongwei, 2026-11-02); done (stages 1–4) — the rule is in [SRC_LAYOUT § Capability folders](../../docs/architecture/SRC_LAYOUT.md#capability-folders)
+**Status:** accepted (Hongwei, 2026-11-02); done (stages 1–4) — the rule is in [SRC_LAYOUT § Modules leaving later](../../docs/architecture/SRC_LAYOUT.md#modules-leaving-later)
 
 **Context:** Moving calls' tests out of the app (CR023 step 1) showed delivery's PSK store writing into
 `chat_targets`, a table only messaging's schema creates: delivery could not keep a session key without

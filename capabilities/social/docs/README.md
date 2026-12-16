@@ -4,7 +4,7 @@ Public posts (signed, hash-chained author logs); above people, never above messa
 
 **Paths** (under this folder; includes read as before, e.g. `"lib/posts/…"`): [`src/lib/posts/`](../src/lib/posts/). Its targets are in [`CMakeLists.txt`](../CMakeLists.txt); its tests carry the CTest label `capability:social`.
 
-**Below it:** people and the base ([capability-repos DESIGN § Target](../../../projects/capability-repos/DESIGN.md#target), [SRC_LAYOUT § Capabilities (across layers)](../../../docs/architecture/SRC_LAYOUT.md#capabilities-across-layers)).
+**Below it:** people and the base ([capability-repos DESIGN § Target](../../../projects/capability-repos/DESIGN.md#target), [SRC_LAYOUT § Dependency order](../../../docs/architecture/SRC_LAYOUT.md#dependency-order)).
 
 ## Docs about it
 

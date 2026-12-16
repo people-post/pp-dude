@@ -162,7 +162,7 @@ Full GUI is the wrong default stress vehicle. Prefer thin clients / in-process c
 
 | Gate | Contents |
 |------|----------|
-| **Every PR** | Tier A + stable Tier B compose set (below) + pp-node L0 if image/packaging touched; a capability folder's unit tests (`capability:<name>`) only when the PR touches it or what is below it ([SRC_LAYOUT § Capability folders](../architecture/SRC_LAYOUT.md#capability-folders)) |
+| **Every PR** | Tier A + stable Tier B compose set (below) + pp-node L0 if image/packaging touched; a capability folder's unit tests (`capability:<name>`) only when the PR touches it or what is below it ([SRC_LAYOUT § Modules leaving later](../architecture/SRC_LAYOUT.md#modules-leaving-later)) |
 | **Every merge to main** | Build CI's lint, the Ubuntu build with every test and the Linux package (`build.yml`; the other platforms wait for the nightly); lab smoke — the app lab's `smoke` scenarios on a CodeBuild runner, after the merge; blocks nothing ([§ Lab smoke](#lab-smoke)) |
 | **Nightly** | Build CI on main, every platform: Windows, macOS, iOS, Android, calls alone (`build.yml`'s schedule; pp-node's editions are [pp-node](https://github.com/people-post/pp-node)'s CI, 09:41 UTC, skipped when main has not moved since the last nightly that passed; a failure opens or updates the issue "Nightly build fails on main", the next pass closes it). The app lab — `--suite app` and `--suite app-nat` on main ([§ Lab nightly](#lab-nightly)); later: heavier soak, L1, L2 `N-FANOUT` when stable, modest capacity (small N), `--suite mix` |
 | **Weekly / pre-release** | `N-SOAK`, `N-CHAOS`, larger `N-CAP-*`, `B-CALL-HOP` on compose |
@@ -311,7 +311,7 @@ Every app-lab scenario is declared with its tags in `SCENARIOS` ([`pp_app_lab.py
 
 | Tag | What the scenarios check |
 |-----|--------------------------|
-| `product` `people` `net` `social` `delivery` `pricing` `media` `messaging` `calls` `broadcast` `node` `relay` `ledger` | one per capability folder (`capabilities/<name>/`, CTest label `capability:<name>`; [SRC_LAYOUT § Capabilities](../architecture/SRC_LAYOUT.md#capabilities-across-layers)). No scenario has `social`, `pricing` or `broadcast` yet |
+| `product` `people` `net` `social` `delivery` `pricing` `media` `messaging` `calls` `broadcast` `node` `relay` `ledger` | one per capability folder (`capabilities/<name>/`, CTest label `capability:<name>`; [SRC_LAYOUT § Capabilities](../architecture/SRC_LAYOUT.md#dependency-order)). No scenario has `social`, `pricing` or `broadcast` yet |
 | `relay` | also a capability tag: relays, the org's (pp-relay-apis) and, from node-relay NR5, the message relay on pp-node-plus (`capabilities/relay/`): mailboxes, the directory, lockers, two relays |
 | `mesh` | reach between users: seeds, parking, circuits, NATs, a network that drops or changes |
 | `groups` | group chats and group calls |
