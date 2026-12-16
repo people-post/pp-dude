@@ -23,6 +23,8 @@ v0.33.0, pp-node lib-v3.2.0): My relays' Add field, its Scan and the Scan beside
 again, then `AddNodeRelay` with the answered link), main device only, every refusal in words; the operator key in
 `operator_key.enc` (ON008, `OperatorKeyStore`). **Waiting:** the engine call that reaches an unclaimed node over Amp
 (pp-cpp-comms, [design § 3 The claim](DESIGN.md#the-claim)): until it is pinned the claim says this version cannot set
-up a node yet. pp-node's side (hn2) is not merged, so nothing is tested end to end.
+up a node yet. pp-node's side (hn2) is not merged, so nothing is tested end to end. Also waiting: pp-cpp-core's
+`ClaimedBy` (a lost answer recognised after a restart, by relay id and owner instead of the certificate's bytes), and
+how the operator key is backed up (ON008).
 
 Not built: on4 and on6 in [PHASES.md](PHASES.md).

@@ -72,7 +72,7 @@ shows.
 
 ## ON008 — The operator key is a DEK-sealed file of the profile (code design)
 
-**Status:** Accepted (2026-12-16, code design)
+**Status:** Proposed (2026-12-16): how the key is backed up (HN005's rationale) is open: derive it from the recovery seed, or keep it in the account locker
 
 The account's operator key ([CLAIM.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/CLAIM.md):
 made at the first claim, apart from the account key; one may certify all of the account's nodes) lives in
