@@ -187,8 +187,8 @@ TEST(NodeRelaysTest, EveryNodeRelayRefusalIsInWordsAndNothingElseShowsRaw) {
         "relay_not_ours", "relay_invite_none", "relay_invitee_not_a_contact", "relay_list_not_applied",
         "relay_list_not_main_device", "relay_already_listed", "relay_list_full", "relay_not_listed",
         "Messaging is not ready", "a node relay names its relay id and PeerId",
-        "our_node_relays.json is a newer app's: not changed", "relay invite: no relay to tell",
-        "amp: dial timed out"}) {
+        "our_node_relays.json is a newer app's: not changed", "relay invite: no relay to tell", "relay_list_closed",
+        "relay_list_newer_app", "amp: dial timed out"}) {
     const std::string text = pbr::NodeRelayFailureText(pp::Error(code));
     EXPECT_NE(text, code);
     EXPECT_FALSE(text.empty()) << code;
@@ -200,6 +200,13 @@ TEST(NodeRelaysTest, EveryNodeRelayRefusalIsInWordsAndNothingElseShowsRaw) {
       << "the codes in My relays' words";
   EXPECT_EQ(pbr::NodeRelayFailureText(pp::Error("Messaging is not ready")),
             "Not connected yet. Try again in a moment.");
+  // pp-cpp-comms v0.33.0 gives codes where an earlier pin gave these messages: the same words either way.
+  EXPECT_EQ(pbr::NodeRelayFailureText(pp::Error("relay_list_closed")),
+            pbr::NodeRelayFailureText(pp::Error("Messaging is not ready")));
+  EXPECT_EQ(pbr::NodeRelayFailureText(pp::Error("relay_link_unreadable")),
+            pbr::NodeRelayFailureText(pp::Error("a node relay names its relay id and PeerId")));
+  EXPECT_EQ(pbr::NodeRelayFailureText(pp::Error("relay_list_newer_app")),
+            pbr::NodeRelayFailureText(pp::Error("our_node_relays.json is a newer app's: not changed")));
   EXPECT_EQ(pbr::NodeRelayFailureText(pp::Error("amp: dial timed out")),
             "That didn't work. Check that the node is on and reachable, then try again.");
 }

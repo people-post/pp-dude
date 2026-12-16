@@ -113,8 +113,11 @@ NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vecto
 }
 
 std::string NodeRelayFailureText(const Error& error) {
-  // The engine's messages that are no codes (NodeRelaysWorkflow::kClosed, OurNodeRelays' refusals).
+  // The engine's codes for these (pp-cpp-comms v0.33.0), and the plain messages a pin before it gives instead.
   static const std::map<std::string, std::string> kMessages = {
+      {"relay_list_closed", "settings.node_relays.error.not_ready"},
+      {"relay_link_unreadable", "settings.node_relays.error.link_unreadable"},
+      {"relay_list_newer_app", "settings.node_relays.error.newer_list"},
       {"Messaging is not ready", "settings.node_relays.error.not_ready"},
       {"a node relay names its relay id and PeerId", "settings.node_relays.error.link_unreadable"},
       {"our_node_relays.json is a newer app's: not changed", "settings.node_relays.error.newer_list"},
