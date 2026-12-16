@@ -1390,7 +1390,7 @@ void PinGateController::OnBackspace() {
     return;
   }
   // The repeat's backspace stays in the repeat (an empty repeat does not go back to the first entry).
-  ui::String& field = InNewPinStep() && new_pin_step_ == 1 ? pin_state_.pin_confirm : pin_state_.pin;
+  std::string& field = InNewPinStep() && new_pin_step_ == 1 ? pin_state_.pin_confirm : pin_state_.pin;
   std::string typed = field.c_str();
   if (typed.empty()) {
     return;
