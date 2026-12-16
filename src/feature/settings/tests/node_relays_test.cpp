@@ -43,7 +43,7 @@ TEST(NodeRelaysTest, OursListsWhoIsInvitedAFriendsSaysWhose) {
   ASSERT_EQ(view.relays.size(), 2u);
   const pbr::NodeRelayRowView& mine = view.relays[0];
   EXPECT_EQ(mine.relay_id, IdOf(0x21).ToString());
-  EXPECT_EQ(mine.label, "Your relay (" + IdOf(0x21).ToString().substr(6, 8) + ")");
+  EXPECT_EQ(mine.label, "Your node (" + IdOf(0x21).ToString().substr(6, 8) + ")");
   EXPECT_EQ(mine.state, "Registered until 2027-03-01");
   EXPECT_EQ(mine.state_kind, "ok");
   EXPECT_EQ(mine.reach, "Reachable");
@@ -53,9 +53,11 @@ TEST(NodeRelaysTest, OursListsWhoIsInvitedAFriendsSaysWhose) {
   EXPECT_EQ(mine.invitees[0].text, "Bob · invited until 2027-03-01");
   EXPECT_EQ(mine.invitees[1].text, "carolacc · waiting for their app to accept") << "no name: the id short";
   EXPECT_TRUE(mine.invitees[1].can_revoke);
+  EXPECT_EQ(mine.invitees[0].who, "Bob") << "what Revoke's question names";
+  EXPECT_EQ(mine.invitees[1].who, "carolacc");
 
   const pbr::NodeRelayRowView& anns = view.relays[1];
-  EXPECT_EQ(anns.label, "Ann's relay");
+  EXPECT_EQ(anns.label, "Ann's node");
   EXPECT_EQ(anns.state, "Registering…");
   EXPECT_TRUE(anns.reach_failed);
   EXPECT_FALSE(anns.can_invite) << "only the owner invites";
@@ -104,4 +106,57 @@ TEST(NodeRelaysTest, NodeRelayRefusalsAreInWords) {
     EXPECT_NE(text, code);
     EXPECT_EQ(text.find("settings."), std::string::npos) << code;
   }
+}
+
+// own-node-screens on1: the facade's list (NodeRelays(), RelayInvitesIssued() for ours) as the page's facts, by the
+// names this device shows.
+TEST(NodeRelaysTest, TheFacadesListBecomesThePagesFactsByTheNamesThisDeviceShows) {
+  LoadLocales();
+  const auto name_of = [](const std::string& account_id) -> std::string {
+    return account_id == "annaccountid" ? "Ann" : account_id == "bobaccountid" ? "Bob" : "";
+  };
+  pbr::NodeRelayStatus ours{
+      .relay_id = IdOf(0x21),
+      .ours = true,
+      .owner = "meaccountid",
+      .registration = {.state = RelayRegistrationRecord::State::Registered, .expires_at = "2027-03-01T00:00:00.000Z"},
+      .polled = true,
+      .reachable = true};
+  const std::vector<pbr::IssuedInvite> issued = {
+      {.invitee_account_id = "bobaccountid", .expires_at = kMarch1st2027, .confirmed = true},
+      {.invitee_account_id = "carolaccountid", .expires_at = kMarch1st2027}};
+  const NodeRelayFacts mine = pbr::NodeRelayFactsFor(ours, issued, name_of);
+  EXPECT_EQ(mine.relay_id, IdOf(0x21));
+  EXPECT_TRUE(mine.ours);
+  EXPECT_TRUE(mine.owner_name.empty()) << "ours: no owner's name";
+  EXPECT_EQ(mine.registration.state, RelayRegistrationRecord::State::Registered);
+  EXPECT_EQ(mine.reach, NodeRelayFacts::Reach::Ok);
+  ASSERT_EQ(mine.invitees.size(), 2u);
+  EXPECT_EQ(mine.invitees[0].account_id, "bobaccountid");
+  EXPECT_EQ(mine.invitees[0].name, "Bob");
+  EXPECT_EQ(mine.invitees[0].expires_at_ms, kMarch1st2027);
+  EXPECT_TRUE(mine.invitees[0].confirmed);
+  EXPECT_EQ(mine.invitees[1].name, "") << "no name here: the view shows the id short";
+  EXPECT_FALSE(mine.invitees[1].confirmed);
+
+  const pbr::NodeRelayStatus anns{.relay_id = IdOf(0x22), .owner = "annaccountid", .polled = true};
+  const NodeRelayFacts friends = pbr::NodeRelayFactsFor(anns, {}, name_of);
+  EXPECT_FALSE(friends.ours);
+  EXPECT_EQ(friends.owner_name, "Ann");
+  EXPECT_EQ(friends.reach, NodeRelayFacts::Reach::Failed) << "polled, and its last poll failed";
+
+  const pbr::NodeRelayStatus strangers{.relay_id = IdOf(0x23), .owner = "daveaccountid"};
+  const NodeRelayFacts unnamed = pbr::NodeRelayFactsFor(strangers, {}, name_of);
+  EXPECT_EQ(unnamed.owner_name, "daveacco") << "no name on this device: the owner's Account ID short";
+  EXPECT_EQ(unnamed.reach, NodeRelayFacts::Reach::Unknown) << "not polled yet: nothing said";
+
+  // Through the view: whose it is, its state and reach in words.
+  const pbr::NodeRelaysView view = pbr::NodeRelaysViewFor({mine, friends, unnamed}, false, true);
+  ASSERT_EQ(view.relays.size(), 3u);
+  EXPECT_EQ(view.relays[0].state, "Registered until 2027-03-01");
+  EXPECT_EQ(view.relays[0].reach, "Reachable");
+  EXPECT_EQ(view.relays[1].label, "Ann's node");
+  EXPECT_EQ(view.relays[1].reach, "Couldn't reach it");
+  EXPECT_EQ(view.relays[2].label, "daveacco's node");
+  EXPECT_EQ(view.relays[2].reach, "");
 }

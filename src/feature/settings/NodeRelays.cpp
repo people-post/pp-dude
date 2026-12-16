@@ -20,6 +20,7 @@ std::string Who(const std::string& name, const std::string& account_id) {
 NodeRelayInviteeView InviteeView(const NodeRelayInviteeFacts& facts, const bool editable) {
   const std::string who = Who(facts.name, facts.account_id);
   return NodeRelayInviteeView{.account_id = facts.account_id,
+                              .who = who,
                               .text = facts.confirmed ? Tr("settings.node_relays.invitee.until",
                                                            {{"name", who}, {"date", NodeRelayDay(facts.expires_at_ms)}})
                                                       : Tr("settings.node_relays.invitee.waiting", {{"name", who}}),
@@ -81,6 +82,26 @@ std::vector<PendingRelayInviteView> PendingRelayInvitesViewFor(const std::vector
         .until = Tr("settings.node_relays.pending.until", {{"date", NodeRelayDay(invite.expires_at_ms)}})});
   }
   return views;
+}
+
+NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vector<IssuedInvite>& issued,
+                                 const std::function<std::string(const std::string& account_id)>& name_of) {
+  NodeRelayFacts facts{.relay_id = status.relay_id, .ours = status.ours, .registration = status.registration};
+  if (!status.ours && !status.owner.empty()) {
+    facts.owner_name = Who(name_of ? name_of(status.owner) : std::string(), status.owner);
+  }
+  if (status.polled) {
+    facts.reach = status.reachable ? NodeRelayFacts::Reach::Ok : NodeRelayFacts::Reach::Failed;
+  }
+  for (const IssuedInvite& invite : issued) {
+    facts.invitees.push_back(NodeRelayInviteeFacts{
+        .account_id = invite.invitee_account_id,
+        .name = name_of ? name_of(invite.invitee_account_id) : std::string(),
+        .expires_at_ms = invite.expires_at,
+        .confirmed = invite.confirmed,
+    });
+  }
+  return facts;
 }
 
 bool IsNodeRelayLinkText(const std::string& text) {
