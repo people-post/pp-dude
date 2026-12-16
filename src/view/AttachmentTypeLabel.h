@@ -2,8 +2,9 @@
 
 #include <cctype>
 #include <string>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /** The short type badge of a file ("PDF", "MP3"): its name's extension, else the mime's subtype; at most 4 letters. */
 inline std::string AttachmentTypeLabel(const std::string& filename, const std::string& mime) {
@@ -22,4 +23,4 @@ inline std::string AttachmentTypeLabel(const std::string& filename, const std::s
   return ext;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

@@ -2,7 +2,7 @@
 #include "view/ViewSystem.h"
 
 #include "platform/PlatformOpenFile.h"
-#include "gui/AttachmentTypeLabel.h"
+#include "view/AttachmentTypeLabel.h"
 #include "view/UserFeedback.h"
 #include "view/chat/MessageTimeLabel.h"
 #include "core/people/AvatarGlyph.h"

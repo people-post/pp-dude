@@ -31,7 +31,7 @@
 #include "gui/chat/TranscriptRml.h"
 #include "gui/chat/OutgoingAttachmentPrep.h"
 #include "core/base/ImageMetadata.h"
-#include "gui/AttachmentTypeLabel.h"
+#include "view/AttachmentTypeLabel.h"
 #include "gui/chat/VoiceBubble.h"
 #include "gui/chat/VoiceSendPolicy.h"
 #include <SDL3/SDL.h>
