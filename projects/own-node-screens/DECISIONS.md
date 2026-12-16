@@ -72,7 +72,7 @@ shows.
 
 ## ON008 — The operator key derives from the recovery seed, in pp-cpp-core
 
-**Status:** Accepted (Hongwei, 2026-12-16)
+**Status:** Accepted (Hongwei, 2026-12-16); one key per node if ON009 is accepted
 
 The account's operator key ([CLAIM.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/CLAIM.md):
 made at the first claim, apart from the account key; one may certify all of the account's nodes) is derived from the
@@ -99,3 +99,28 @@ What follows:
 other, and the operator set can change without the account changing. It does not ask for an independent root: both keys
 already sit on the device under the same profile key, and whoever holds the phrase holds the account. A copy in the
 account locker would add an entry and lean on a provider-held copy for what the phrase already carries.
+
+## ON009 — An operator key per node, derived with its PeerId
+
+**Status:** Proposed (2026-12-16); amends ON008
+
+A relay id is its founding operator set's hash ([LINK.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/LINK.md)),
+so one operator key for all of an account's nodes gives them all one relay id: tried end to end, a second node took the
+claim and held certificate 1 of the first node's relay id, and the app's list (one node relay per relay id) refused it.
+So each node gets its own operator key:
+- Derived from the recovery seed as ON008's key is, with the node's PeerId in the label: `relay-operator:` followed by
+  the PeerId's text form as the claim code carries it. pp-cpp-core fixes the bytes and pp-specs the vectors; core's
+  label without a PeerId, never used by a released app, is retired.
+- The PeerId is the one the node had when it was claimed, kept with the relay (a later certificate may certify another
+  transport key for the same relay id). The app offers no such change, so today it is the link's `peer_id`.
+- A restore needs only the phrase and the node's link, which the account card's relay entries, the restored data and
+  the node's status page all carry. The derived key checks itself: its operator set's hash must be the relay id.
+- No counter: an index would have to be remembered or guessed, and a reused one would found a relay id that friends'
+  apps already hold with another certificate.
+- An account without a seed keeps a random key per node, sealed as ON008 says, with no backup.
+- CLAIM.md's "one operator key may certify all of an account's nodes" changes to one key per node.
+
+Until this is decided, on5 claims one node per account.
+
+**Why:** the relay id and the certificate's sequence assume one line of certificates per relay id; two nodes under one
+key break both. A relay served by several nodes would be a multi-host relay model that nothing needs.

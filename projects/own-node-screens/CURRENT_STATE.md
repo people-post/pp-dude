@@ -32,6 +32,7 @@ Tried end to end (2026-12-16) on the app lab's relay against pp-node main in fir
 claim transport (v0.34.0): the claim, a claim code read again (after a restart too), another account's
 node and a wrong secret all work. **Open:** a second node of the same account is claimed, but the engine's list keys
 node relays by relay id, and one operator key gives every node of the account the same relay id, so the add refuses
-it as listed already.
+it as listed already. [ON009](DECISIONS.md#on009--an-operator-key-per-node-derived-with-its-peerid) (proposed) gives each
+node its own key.
 
 Not built: on4 and on6 in [PHASES.md](PHASES.md).
