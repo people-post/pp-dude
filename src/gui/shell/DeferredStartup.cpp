@@ -6,13 +6,10 @@
 #include "core/base/StartupTiming.h"
 #include "core/crypto/ProfileUnlockGate.h"
 #include "present/ClientCompatController.h"
+#include "view/shell/FontFaces.h"
 #include "view/shell/ShellNavigationPorts.h"
 
-#include <ui/Core.h>
-#include <ui/base/FileInterface.h>
-
 #include <cstddef>
-#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -74,70 +71,15 @@ int PrimaryCjkFaceIndex() {
   return -1;
 }
 
-/**
- * Process-lifetime buffer for a packaged font file (the shared CJK collection, the Chinese weights).
- * RmlUi's memory LoadFontFace does not copy these bytes — they must outlive font faces
- * (valid until after ui::Shutdown). Empty when the file could not be read.
- */
-const std::vector<ui::byte>& FontAssetBytes(const char* relative) {
-  static std::map<std::string, std::vector<ui::byte>> buffers;
-  auto [it, added] = buffers.try_emplace(relative);
-  auto& bytes = it->second;
-  if (!added) {
-    return bytes;
-  }
-
-  const std::string path = IAssetLocator::Instance().Resolve(relative);
-  ui::FileInterface* files = ui::GetFileInterface();
-  if (files == nullptr) {
-    log().warning << "Deferred font load failed: no FileInterface (" << relative << ")";
-    return bytes;
-  }
-
-  const ui::FileHandle handle = files->Open(path);
-  if (!handle) {
-    log().warning << "Deferred font load failed: open " << path;
-    return bytes;
-  }
-
-  const size_t length = files->Length(handle);
-  if (length == 0) {
-    files->Close(handle);
-    log().warning << "Deferred font load failed: empty " << path;
-    return bytes;
-  }
-
-  bytes.resize(length);
-  const size_t read = files->Read(bytes.data(), length, handle);
-  files->Close(handle);
-  if (read != length) {
-    bytes.clear();
-    log().warning << "Deferred font load failed: short read " << path;
-    return bytes;
-  }
-
-  log().info << "Loaded font file once (" << (length / (1024 * 1024)) << " MiB): " << relative;
-  return bytes;
-}
-
-bool LoadFallbackFaceFromMemory(const std::vector<ui::byte>& bytes, const std::string& family, int weight,
-                                int face_index) {
-  return !bytes.empty() &&
-         ui::LoadFontFace(ui::Span<const ui::byte>(bytes.data(), bytes.size()), family, ui::Style::FontStyle::Normal,
-                          static_cast<ui::Style::FontWeight>(weight), true /*fallback_face*/, face_index);
+/** A packaged font's path; the face loaders keep each file's bytes for the process. */
+std::string FontPath(const char* relative) {
+  return IAssetLocator::Instance().Resolve(relative);
 }
 
 void LoadCjkFaceFromCollection(int face_index, const char* phase_name) {
   StartupPhase phase(phase_name);
-  const auto& bytes = FontAssetBytes(kCjkCollectionAsset);
-  if (bytes.empty()) {
-    return;
-  }
   // Empty family: FreeType fills family/style from the selected collection face.
-  const bool ok =
-      ui::LoadFontFace(ui::Span<const ui::byte>(bytes.data(), bytes.size()), "", ui::Style::FontStyle::Normal,
-                       ui::Style::FontWeight::Auto, true /*fallback_face*/, face_index);
-  if (!ok) {
+  if (!::pp::dude::view::LoadFallbackFaceFromFile(FontPath(kCjkCollectionAsset), "", 0, face_index)) {
     log().warning << "Deferred CJK face load failed: index=" << face_index;
   }
 }
@@ -145,9 +87,10 @@ void LoadCjkFaceFromCollection(int face_index, const char* phase_name) {
 } // namespace
 
 bool LoadChineseFonts() {
-  const bool regular = LoadFallbackFaceFromMemory(FontAssetBytes(kCjkCollectionAsset), kChineseFamily, 400, kCjkFaceSc);
-  const bool medium = LoadFallbackFaceFromMemory(FontAssetBytes(kChineseMediumAsset), kChineseFamily, 500, 0);
-  const bool bold = LoadFallbackFaceFromMemory(FontAssetBytes(kChineseBoldAsset), kChineseFamily, 700, 0);
+  using ::pp::dude::view::LoadFallbackFaceFromFile;
+  const bool regular = LoadFallbackFaceFromFile(FontPath(kCjkCollectionAsset), kChineseFamily, 400, kCjkFaceSc);
+  const bool medium = LoadFallbackFaceFromFile(FontPath(kChineseMediumAsset), kChineseFamily, 500, 0);
+  const bool bold = LoadFallbackFaceFromFile(FontPath(kChineseBoldAsset), kChineseFamily, 700, 0);
   if (!medium || !bold) {
     log().warning << "Chinese medium / bold faces failed to load; Chinese in heavier text stays regular";
   }
@@ -161,8 +104,7 @@ namespace {
 
 void LoadFallbackFace(const std::string& relative, const char* phase_name) {
   StartupPhase phase(phase_name);
-  const bool ok = ui::LoadFontFace(IAssetLocator::Instance().Resolve(relative), true);
-  if (!ok) {
+  if (!::pp::dude::view::LoadFallbackFaceFile(FontPath(relative.c_str()))) {
     log().warning << "Deferred font load failed: " << relative;
   }
 }
