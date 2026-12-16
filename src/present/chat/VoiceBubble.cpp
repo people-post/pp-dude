@@ -31,13 +31,6 @@ std::string VoiceBubbleTimeText(const VoiceBubbleState& state, const int64_t nam
   return position + " / " + FormatVoiceDuration(total);
 }
 
-double SeekFractionAt(const float x, const float left, const float width) {
-  if (width <= 0.f) {
-    return 0.0;
-  }
-  return std::clamp(static_cast<double>(x - left) / static_cast<double>(width), 0.0, 1.0);
-}
-
 int VoiceBubbleFillPercent(const VoiceBubbleState& state) {
   if ((!state.playing && !state.paused) || state.duration_ms <= 0) {
     return 0;

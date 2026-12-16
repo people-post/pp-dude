@@ -7,10 +7,6 @@
 #include "messaging/voice/VoiceAudioSession.h"
 #include "messaging/voice/VoiceFile.h"
 
-#include <ui/dom/Element.h>
-#include <ui/dom/ElementDocument.h>
-#include <ui/dom/Event.h>
-
 #include <algorithm>
 
 namespace pbr {
@@ -329,82 +325,41 @@ bool VoicePlayback::SeekFile(const std::string& message_id, const double fractio
   return true;
 }
 
-std::optional<double> VoicePlayback::PointerFraction(ui::Event& ev) const {
-  ui::Element* track = ports_.element ? ports_.element("vk-" + VoiceElementKey(seek_id_)) : nullptr;
-  if (track == nullptr) {
-    return std::nullopt;
-  }
-  // The pointer and the element are in the same pixels (the window's), so no density is needed.
-  return SeekFractionAt(static_cast<float>(ev.GetParameter<int>("mouse_x", 0)), track->GetAbsoluteLeft(),
-                        track->GetOffsetWidth());
-}
-
-void VoicePlayback::SeekPress(ui::Event& ev) {
-  if (!seek_id_.empty()) {
-    EndSeek(false, std::nullopt);
-  }
+std::string VoicePlayback::SeekTarget() {
+  EndSeek(false, std::nullopt);
   // The bar belongs to the card playing (or paused); a tap on any other card's bar does nothing.
   if (current_.empty() || !current_is_file_ || duration_ms_ <= 0 || file_player_ == nullptr) {
-    return;
+    return {};
   }
-  ui::Element* target = ev.GetTargetElement();
-  ui::ElementDocument* doc = target ? target->GetOwnerDocument() : nullptr;
-  if (doc == nullptr) {
-    return;
-  }
-  seek_id_ = current_;
-  const std::optional<double> fraction = PointerFraction(ev);
-  if (!fraction) {
-    seek_id_.clear();
-    return;
-  }
-  seek_doc_ = doc;
-  doc->AddEventListener(ui::EventId::Mousemove, this, true);
-  doc->AddEventListener(ui::EventId::Mouseup, this, true);
-  ShowSeekPreview(*fraction);
+  return current_;
 }
 
-void VoicePlayback::ProcessEvent(ui::Event& event) {
-  if (seek_id_.empty()) {
-    return;
-  }
-  switch (event.GetId()) {
-    case ui::EventId::Mousemove:
-      if (const std::optional<double> fraction = PointerFraction(event)) {
-        ShowSeekPreview(*fraction);
-      }
-      break;
-    case ui::EventId::Mouseup:
-      EndSeek(true, PointerFraction(event));
-      break;
-    default:
-      break;
+void VoicePlayback::SeekStarted(const std::string& message_id, const double fraction) {
+  seek_id_ = message_id;
+  ShowSeekPreview(fraction);
+}
+
+void VoicePlayback::SeekMoved(const double fraction) {
+  if (!seek_id_.empty()) {
+    ShowSeekPreview(fraction);
   }
 }
 
-void VoicePlayback::OnDetach(ui::Element* element) {
-  if (!removing_ && element != nullptr && element == seek_doc_) {
-    seek_doc_ = nullptr; // the document is being destroyed: forget it without touching it
-    seek_id_.clear();
-  }
+void VoicePlayback::SeekReleased(const std::optional<double> fraction) {
+  EndSeek(true, fraction);
+}
+
+void VoicePlayback::SeekLost() {
+  seek_id_.clear();
 }
 
 void VoicePlayback::ShowSeekPreview(const double fraction) {
   seek_fraction_ = fraction;
   VoiceBubbleState shown = State(seek_id_);
   shown.position_ms = static_cast<int64_t>(fraction * static_cast<double>(shown.duration_ms));
-  if (!ports_.element) {
-    return;
-  }
-  const std::string key = VoiceElementKey(seek_id_);
-  if (ui::Element* fill = ports_.element("vf-" + key)) {
-    fill->SetProperty("width", std::to_string(VoiceBubbleFillPercent(shown)) + "%");
-  }
-  if (ui::Element* knob = ports_.element("vn-" + key)) {
-    knob->SetProperty("left", std::to_string(VoiceBubbleFillPercent(shown)) + "%");
-  }
-  if (ui::Element* time = ports_.element("vt-" + key)) {
-    time->SetInnerRML(VoiceBubbleTimeText(shown, shown.duration_ms));
+  if (ports_.show) {
+    ports_.show(VoiceElementKey(seek_id_),
+                {.fill_percent = VoiceBubbleFillPercent(shown), .time = VoiceBubbleTimeText(shown, shown.duration_ms)});
   }
 }
 
@@ -414,12 +369,8 @@ void VoicePlayback::EndSeek(const bool apply, const std::optional<double> fracti
   }
   const std::string id = std::move(seek_id_);
   seek_id_.clear();
-  if (seek_doc_ != nullptr) {
-    removing_ = true;
-    seek_doc_->RemoveEventListener(ui::EventId::Mousemove, this, true);
-    seek_doc_->RemoveEventListener(ui::EventId::Mouseup, this, true);
-    removing_ = false;
-    seek_doc_ = nullptr;
+  if (ports_.cancel_drag) {
+    ports_.cancel_drag();
   }
   if (apply) {
     SeekFile(id, fraction.value_or(seek_fraction_));
@@ -429,28 +380,18 @@ void VoicePlayback::EndSeek(const bool apply, const std::optional<double> fracti
 }
 
 void VoicePlayback::Update(const std::string& message_id, const std::string& idle_text) {
-  if (!ports_.element) {
+  if (!ports_.show) {
     return;
   }
-  const std::string key = VoiceElementKey(message_id);
   const VoiceBubbleState state = State(message_id);
-  if (ui::Element* fill = ports_.element("vf-" + key)) {
-    fill->SetProperty("width", std::to_string(VoiceBubbleFillPercent(state)) + "%");
+  ::pp::dude::view::VoiceBubbleShown shown{.fill_percent = VoiceBubbleFillPercent(state), .playing = state.playing};
+  // The length from the name is only known to the bubble's first draw; back to idle, the clip's own length shows.
+  if (state.playing || state.paused) {
+    shown.time = VoiceBubbleTimeText(state, state.duration_ms);
+  } else if (!idle_text.empty()) {
+    shown.time = idle_text;
   }
-  if (ui::Element* knob = ports_.element("vn-" + key)) {
-    knob->SetProperty("left", std::to_string(VoiceBubbleFillPercent(state)) + "%");
-  }
-  if (ui::Element* time = ports_.element("vt-" + key)) {
-    // The length from the name is only known to the bubble's first draw; back to idle, the clip's own length shows.
-    if (state.playing || state.paused) {
-      time->SetInnerRML(VoiceBubbleTimeText(state, state.duration_ms));
-    } else if (!idle_text.empty()) {
-      time->SetInnerRML(idle_text);
-    }
-  }
-  if (ui::Element* button = ports_.element("vp-" + key)) {
-    button->SetClass("chat-voice-play--playing", state.playing);
-  }
+  ports_.show(VoiceElementKey(message_id), shown);
 }
 
 } // namespace pbr

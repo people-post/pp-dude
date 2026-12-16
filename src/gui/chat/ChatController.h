@@ -1241,6 +1241,8 @@ private:
   ChatMentionPicker mentions_{*this, presenter_, chat_, context_};
   /** The composer's microphone, and the voice bubbles' player. Made in the constructor (they need `this`). */
   std::unique_ptr<VoiceComposer> voice_;
+  // Declared before the playback: the playback's shutdown cancels the drag.
+  std::unique_ptr<::pp::dude::view::VoiceSeekDrag> voice_seek_drag_;
   std::unique_ptr<VoicePlayback> voice_playback_;
   /** The chat the voice parts last saw: another one cancels a recording and stops a clip. */
   std::string voice_thread_;

@@ -1,6 +1,7 @@
 #include "messaging/types/TranscriptViews.h"
 #include "gui/chat/TranscriptRml.h"
 #include "present/chat/VoiceBubble.h"
+#include "view/chat/VoiceBubbleDom.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/TranscriptAssembly.h"
 
@@ -171,10 +172,10 @@ TEST(VoiceBubbleRender, ASoundFilePlaysInPlaceWhereThePlatformHasAPlayer) {
 }
 
 TEST(VoiceBubbleRender, ThePointerSpotInTheBarIsAFractionClampedToIt) {
-  EXPECT_DOUBLE_EQ(SeekFractionAt(150.f, 100.f, 200.f), 0.25);
-  EXPECT_DOUBLE_EQ(SeekFractionAt(50.f, 100.f, 200.f), 0.0) << "left of the bar";
-  EXPECT_DOUBLE_EQ(SeekFractionAt(900.f, 100.f, 200.f), 1.0) << "right of the bar";
-  EXPECT_DOUBLE_EQ(SeekFractionAt(150.f, 100.f, 0.f), 0.0) << "an empty bar";
+  EXPECT_DOUBLE_EQ(::pp::dude::view::SeekFractionAt(150.f, 100.f, 200.f), 0.25);
+  EXPECT_DOUBLE_EQ(::pp::dude::view::SeekFractionAt(50.f, 100.f, 200.f), 0.0) << "left of the bar";
+  EXPECT_DOUBLE_EQ(::pp::dude::view::SeekFractionAt(900.f, 100.f, 200.f), 1.0) << "right of the bar";
+  EXPECT_DOUBLE_EQ(::pp::dude::view::SeekFractionAt(150.f, 100.f, 0.f), 0.0) << "an empty bar";
 }
 
 TEST(VoiceBubbleRender, WithoutAPlayerASoundFileIsAFileRowToOpen) {

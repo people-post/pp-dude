@@ -3,6 +3,7 @@
 #include "messaging/testing/voice_test_support.h"
 
 #include "present/chat/VoiceBubble.h"
+#include "view/chat/VoiceBubbleDom.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -66,7 +67,10 @@ struct Env {
     ports.resolve = [this](const std::string&, std::function<void(std::optional<std::string>)> done) {
       pending.push_back(std::move(done));
     };
-    ports.element = [this](const std::string& id) -> ui::Element* { return lookup ? lookup(id) : nullptr; };
+    ports.show = [this](const std::string& key, const ::pp::dude::view::VoiceBubbleShown& shown) {
+      ::pp::dude::view::ShowVoiceBubble(
+          [this](const std::string& id) -> ui::Element* { return lookup ? lookup(id) : nullptr; }, key, shown);
+    };
     ports.say = [this](const std::string& text) { said.push_back(text); };
     ports.call_live = [this]() { return call_live; };
     ports.post_ui = [q = queue](std::function<void()> task) {

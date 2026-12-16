@@ -617,9 +617,23 @@ ChatController::ChatController()
       });
     });
   };
-  playback_ports.element = [this](const std::string& element_id) -> ui::Element* {
+  const ::pp::dude::view::ElementLookup page_element = [this](const std::string& element_id) -> ui::Element* {
     return context_ && context_->GetDocument(0) ? context_->GetDocument(0)->GetElementById(element_id) : nullptr;
   };
+  playback_ports.show = [page_element](const std::string& key, const ::pp::dude::view::VoiceBubbleShown& shown) {
+    ::pp::dude::view::ShowVoiceBubble(page_element, key, shown);
+  };
+  playback_ports.cancel_drag = [this]() {
+    if (voice_seek_drag_) {
+      voice_seek_drag_->Cancel();
+    }
+  };
+  voice_seek_drag_ = std::make_unique<::pp::dude::view::VoiceSeekDrag>(::pp::dude::view::VoiceSeekDragPorts{
+      .element = page_element,
+      .moved = [this](const double fraction) { voice_playback_->SeekMoved(fraction); },
+      .released = [this](const std::optional<double> fraction) { voice_playback_->SeekReleased(fraction); },
+      .lost = [this]() { voice_playback_->SeekLost(); },
+  });
   playback_ports.say = [](const std::string& text) { UserFeedback::Fail(text); };
   playback_ports.call_live = [this]() { return facade_ && facade_->AnySessionLive(); };
   voice_playback_ = std::make_unique<VoicePlayback>(std::move(playback_ports));
@@ -8035,8 +8049,15 @@ bool ChatController::Setup(ui::Context* context) {
                                  }
                                  voice_playback_->ToggleFile(message_id);
                                }));
-        ctor.BindEventCallback("audio_seek_press",
-                               DataEventAt([this](ui::Event& ev) { voice_playback_->SeekPress(ev); }));
+        ctor.BindEventCallback("audio_seek_press", DataEventAt([this](ui::Event& ev) {
+                                 const std::string message_id = voice_playback_->SeekTarget();
+                                 if (message_id.empty()) {
+                                   return;
+                                 }
+                                 if (const auto fraction = voice_seek_drag_->Begin(ev, VoiceElementKey(message_id))) {
+                                   voice_playback_->SeekStarted(message_id, *fraction);
+                                 }
+                               }));
         ctor.BindEventCallback("show_send_failure", DataEvent<std::string>([this](const std::string& message_id) {
                                  if (IsPendingUploadRowId(message_id)) {
                                    return;
