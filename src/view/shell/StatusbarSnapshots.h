@@ -3,8 +3,9 @@
 #include <cstddef>
 #include <functional>
 #include <string>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * Ambient status-bar cluster snapshot (network-status-chrome).
@@ -131,4 +132,4 @@ struct StatusbarPorts {
   std::function<void()> open_network_settings;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

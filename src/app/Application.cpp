@@ -174,7 +174,7 @@
 #include "messaging/hub/MessagingCompatPorts.h"
 #include "messaging/hub/MessagingContactsPorts.h"
 #include "messaging/hub/MessagingShellPorts.h"
-#include "gui/shell/StatusbarText.h"
+#include "present/shell/StatusbarText.h"
 #include "product/MessagingPeoplePickerPorts.h"
 #include "messaging/hub/MessagingUiPorts.h"
 #include "view/shell/ShellCallChromePorts.h"

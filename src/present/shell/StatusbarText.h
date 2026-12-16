@@ -1,11 +1,12 @@
 #pragma once
 
 #include "messaging/hub/MessagingShellPorts.h"
-#include "gui/shell/StatusbarSnapshots.h"
+#include "view/shell/StatusbarSnapshots.h"
 
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** The words and slots the status bar shows for what was read. */
 StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, RelayPollHealth relay_poll_health,
@@ -27,4 +28,4 @@ StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(const StatusbarFacts& fac
 /** The status bar's ports from the messaging ports: their facts built into snapshots, their buttons as they are. */
 StatusbarPorts MakeStatusbarPorts(MessagingShellPorts ports);
 
-} // namespace pbr
+} // namespace pp::dude::present

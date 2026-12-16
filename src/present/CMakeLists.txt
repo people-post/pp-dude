@@ -54,6 +54,7 @@ pp_browser_add_feature_library(pp_dude_present
     QuickReactions.cpp
     RecentEmojis.cpp
     SendMark.cpp
+    shell/StatusbarText.cpp
     StrangerChat.cpp
     SupportAsk.cpp
     ThreadSearch.cpp

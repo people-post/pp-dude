@@ -1,12 +1,11 @@
-#include "gui/shell/StatusbarText.h"
+#include "present/shell/StatusbarText.h"
 #include "view/ViewSystem.h"
 
 #include <cstdio>
 
-#include "common/PbrCompat.h"
-#include "common/MeshAlias.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 std::string BriefLabel(RelayPollHealth health) {
@@ -358,4 +357,4 @@ StatusbarPorts MakeStatusbarPorts(MessagingShellPorts ports) {
   return out;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

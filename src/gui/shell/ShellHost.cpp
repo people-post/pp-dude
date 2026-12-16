@@ -33,7 +33,7 @@
 #include "view/shell/MascotFigure.h"
 #include "view/shell/MascotPack.h"
 #include "view/shell/ShellLayoutRml.h"
-#include "gui/shell/ShellStatusbar.h"
+#include "view/shell/ShellStatusbar.h"
 #include "view/shell/ShellBaseHide.h"
 #include "gui/UiFrameStats.h"
 #include "view/shell/ShellCallChromeRml.h"

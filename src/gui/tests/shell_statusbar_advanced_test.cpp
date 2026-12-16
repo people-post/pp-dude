@@ -1,6 +1,6 @@
 // The status popover's "Open network settings" link: the network rows now live on the Advanced page, which is hidden
 // until the five taps on the version, so the link is offered only while Advanced settings are shown.
-#include "gui/shell/ShellStatusbar.h"
+#include "view/shell/ShellStatusbar.h"
 #include "view/ShellTypes.h"
 
 #include <gtest/gtest.h>

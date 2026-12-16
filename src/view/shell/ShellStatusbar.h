@@ -1,16 +1,17 @@
 #pragma once
 
-#include "gui/shell/StatusbarSnapshots.h"
+#include "view/shell/StatusbarSnapshots.h"
 #include "view/ShellTypes.h"
 
 #include <functional>
+#include "view/types/Names.h"
 
 namespace ui {
 class Context;
 class DataModelConstructor;
 } // namespace ui
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * The desktop status bar: the relay / direct / inbound cluster and the load chips, and the popover
@@ -52,4 +53,4 @@ private:
   bool popover_needs_position_ = false;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

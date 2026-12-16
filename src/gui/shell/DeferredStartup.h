@@ -6,6 +6,8 @@ struct ShellNavigationPorts;
 
 namespace pp::dude::view {} // namespace pp::dude::view
 
+namespace pp::dude::view {} // namespace pp::dude::view
+
 namespace pbr {
 
 class ClientCompatController;

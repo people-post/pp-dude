@@ -14,7 +14,7 @@
 #include "view/shell/NotificationTapCover.h"
 #include "view/shell/SafeAreaSettle.h"
 #include "view/shell/ShellLayoutRml.h"
-#include "gui/shell/ShellStatusbar.h"
+#include "view/shell/ShellStatusbar.h"
 #include "gui/CallActionsPorts.h"
 #include "view/CallChromeSync.h"
 #include "view/FlowCoordinatorPorts.h"

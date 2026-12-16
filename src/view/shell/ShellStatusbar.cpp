@@ -1,4 +1,4 @@
-#include "gui/shell/ShellStatusbar.h"
+#include "view/shell/ShellStatusbar.h"
 #include "view/ViewSystem.h"
 
 #include "view/shell/DataModelHost.h"
@@ -13,8 +13,9 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 ShellStatusbar::ShellStatusbar(ShellState& state, ui::Context*& context, const StatusbarPorts& ports,
                                std::function<void()> apply_safe_area_layout)
@@ -491,4 +492,4 @@ void ShellStatusbar::OpenNetworkSettings() {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::view
