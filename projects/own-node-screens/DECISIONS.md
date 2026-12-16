@@ -72,7 +72,7 @@ shows.
 
 ## ON008 — The operator key derives from the recovery seed, in pp-cpp-core
 
-**Status:** Proposed (2026-12-16)
+**Status:** Accepted (Hongwei, 2026-12-16)
 
 The account's operator key ([CLAIM.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/CLAIM.md):
 made at the first claim, apart from the account key; one may certify all of the account's nodes) is derived from the
