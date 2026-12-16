@@ -32,7 +32,13 @@ Tried end to end (2026-12-16) on the app lab's relay against pp-node main in fir
 claim transport (v0.34.0): the claim, a claim code read again (after a restart too), another account's
 node and a wrong secret all work. **Open:** a second node of the same account is claimed, but the engine's list keys
 node relays by relay id, and one operator key gives every node of the account the same relay id, so the add refuses
-it as listed already. [ON009](DECISIONS.md#on009--an-operator-key-per-node-derived-with-its-peerid) (proposed) gives each
-node its own key.
+it as listed already. [ON009](DECISIONS.md#on009--an-operator-key-per-node-derived-with-its-peerid) (accepted) gives each
+node its own key; on5 waits for that derivation in a pp-cpp-core release, then switches to it.
+
+**Open: a restored device lists none of the owner's nodes.** Node relays live in the profile's `our_node_relays.json`,
+which nothing syncs or backs up (the account locker keeps only the https relays), so after a restore My relays shows no
+nodes until each is added again. What would close it: on restore, rebuild the list from the account card's
+`amp_relays` (relay id and hints, each ending in the node's PeerId) and `owned_relays`, each checked against the node's
+certificate. Not built.
 
 Not built: on4 and on6 in [PHASES.md](PHASES.md).

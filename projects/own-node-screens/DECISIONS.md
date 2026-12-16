@@ -72,7 +72,7 @@ shows.
 
 ## ON008 — The operator key derives from the recovery seed, in pp-cpp-core
 
-**Status:** Accepted (Hongwei, 2026-12-16); one key per node if ON009 is accepted
+**Status:** Accepted (Hongwei, 2026-12-16); amended by ON009: one key per node
 
 The account's operator key ([CLAIM.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/CLAIM.md):
 made at the first claim, apart from the account key; one may certify all of the account's nodes) is derived from the
@@ -102,7 +102,7 @@ account locker would add an entry and lean on a provider-held copy for what the 
 
 ## ON009 — An operator key per node, derived with its PeerId
 
-**Status:** Proposed (2026-12-16); amends ON008
+**Status:** Accepted (Hongwei, 2026-12-16); amends ON008
 
 A relay id is its founding operator set's hash ([LINK.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/LINK.md)),
 so one operator key for all of an account's nodes gives them all one relay id: tried end to end, a second node took the
@@ -124,7 +124,7 @@ So each node gets its own operator key:
 - CLAIM.md's "one operator key may certify all of an account's nodes" changes to one key per node.
 
 As built, on5 derives the key with core's label without a PeerId (one key for every node), so on5 is not merged
-until this is decided and the derivation with the PeerId is in a core release.
+until the derivation with the PeerId is in a core release.
 
 **Why:** the relay id and the certificate's sequence assume one line of certificates per relay id; two nodes under one
 key break both. A relay served by several nodes would be a multi-host relay model that nothing needs.
