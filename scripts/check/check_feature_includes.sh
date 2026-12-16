@@ -35,11 +35,11 @@ check_absent "settings must not include gui/" \
   '#include "gui/' src/feature/settings
 
 check_absent "ai must not include conversations/" \
-  '#include "feature/conversations/' src/feature/ai
+  '#include "feature/conversations/' src/ai/hub
 check_absent "ai must not include retired feature/ui/" \
-  '#include "feature/ui/' src/feature/ai
+  '#include "feature/ui/' src/ai/hub
 check_absent "ai must not include gui/" \
-  '#include "gui/' src/feature/ai
+  '#include "gui/' src/ai/hub
 
 for module in broadcast settings ai; do
   check_absent "$module must not include feature/product/ (only app/ and gui/ compose it)" \

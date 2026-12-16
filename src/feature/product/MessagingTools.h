@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/ai/ToolRegistry.h"
+#include "ai/ToolRegistry.h"
 #include "messaging/hub/ConversationsFacade.h"
 
 #include <functional>

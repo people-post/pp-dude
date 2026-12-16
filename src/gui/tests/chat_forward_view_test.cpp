@@ -4,7 +4,7 @@
 #include "gui/chat/ChatController.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/TranscriptRml.h"
-#include "lib/ai/MarkdownToRml.h"
+#include "ai/MarkdownToRml.h"
 #include "gui/shell/DataModelHost.h"
 
 #include "feature/presenters/ChatPresenter.h"

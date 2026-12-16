@@ -3,7 +3,7 @@
 #include "messaging/hub/ConversationsHub.h"
 #include "feature/product/MessagingTools.h"
 #include "i18n/LocalizationService.h"
-#include "lib/ai/LocalActionRender.h"
+#include "ai/LocalActionRender.h"
 #include "messaging/ModelFacingJson.h"
 
 #include "common/ValueJson.h"

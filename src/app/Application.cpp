@@ -102,7 +102,7 @@
 #include "platform/ui/SdlAppEvents.h"
 #include "platform/StayConnectedService.h"
 #include "platform/WindowIcon.h"
-#include "feature/ai/AgentUiPorts.h"
+#include "ai/hub/AgentUiPorts.h"
 #include "messaging/hub/AgentInboundPorts.h"
 #include "feature/product/MakeCallFunctionalPorts.h"
 #include "calls/hub/CallFunctionalPorts.h"

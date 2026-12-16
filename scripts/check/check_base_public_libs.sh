@@ -23,7 +23,7 @@ lib_peers = {
     "pp_delivery",
     "pp_messaging",
     "pp_pricing",
-    "pp_lib_ai",
+    "pp_dude_ai",
     "pp_lib_ui",
     "pp_dude_storage",
 }
@@ -36,7 +36,7 @@ allowed = {
 }
 
 def peer_of(lib):
-    """Sub-libraries (pp_lib_ai_mcp, ...) belong to their peer."""
+    """Sub-libraries (pp_dude_ai_mcp, ...) belong to their peer."""
     if lib in lib_peers:
         return lib
     for peer in sorted(lib_peers, key=len, reverse=True):
@@ -141,11 +141,11 @@ if rg -n '\bpp_base_messaging\b' \
 fi
 echo "OK: messaging lib name"
 
-# ai must stay on pp_lib_ai* (no old pp_base_ai* target aliases).
+# ai must stay on pp_dude_ai* (no old pp_base_ai* target aliases).
 if rg -n '\bpp_base_ai(_conversation|_mcp)?\b' \
   --glob '!build/**' --glob '!.git/**' --glob '!third_party/**' --glob '!scripts/**' \
   "$ROOT" >/tmp/pp_ai_rename.txt 2>/dev/null; then
-  echo "FAIL: leftover pp_base_ai* (use pp_lib_ai*):"
+  echo "FAIL: leftover pp_base_ai* (use pp_dude_ai*):"
   cat /tmp/pp_ai_rename.txt
   exit 1
 fi

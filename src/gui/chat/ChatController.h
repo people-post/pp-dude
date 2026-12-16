@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/ai/AgentUiPorts.h"
+#include "ai/hub/AgentUiPorts.h"
 #include "gui/contacts/ContactsNotifyPorts.h"
 #include "gui/contacts/PeoplePickerNotifyPorts.h"
 #include "gui/EmojiPickerNotifyPorts.h"
@@ -65,8 +65,8 @@
 #include "gui/shell/ShellSetupPorts.h"
 #include "gui/UnlockEnsurePorts.h"
 #include "messaging/AtAiParser.h"
-#include "lib/ai/StructuredTextParser.h"
-#include "lib/ai/TurnPlan.h"
+#include "ai/StructuredTextParser.h"
+#include "ai/TurnPlan.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"
 #include "common/Module.h"

@@ -30,6 +30,8 @@ if(NOT PP_HEADLESS)
   add_subdirectory(storage)
   # QR scanning for the scan feature, on the media capability's camera.
   add_subdirectory(scan)
+  # The AI: the shell's planner, its clients and tools (lib level), and its sessions (hub/).
+  add_subdirectory(ai)
 endif()
 add_subdirectory(lib)
 

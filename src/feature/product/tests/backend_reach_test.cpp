@@ -2,7 +2,7 @@
 // loads it, the hub's settings and the backend's clients are made from it, and every request they try goes through the
 // HTTP test gate, which records the URL and refuses it (no network). The build's prod, staging and dev are all compiled
 // here: a request to any of them would be a fallback to another backend.
-#include "feature/ai/ArticleFeedFetch.h"
+#include "ai/hub/ArticleFeedFetch.h"
 #include "feature/product/HubSettingsProjection.h"
 #include "config/Config.h"
 #include "config/LlmPreset.h"

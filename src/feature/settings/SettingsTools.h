@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/ai/ToolRegistry.h"
+#include "ai/ToolRegistry.h"
 #include "feature/settings/SettingsCommands.h"
 
 namespace pbr {

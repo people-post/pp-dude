@@ -1,8 +1,8 @@
 #pragma once
 
 #include "gui/chat/BriefMintGuard.h"
-#include "feature/ai/AgentSession.h"
-#include "feature/ai/AgentUiPorts.h"
+#include "ai/hub/AgentSession.h"
+#include "ai/hub/AgentUiPorts.h"
 #include "messaging/hub/ConversationsFacade.h"
 #include "messaging/types/AiImageRef.h"
 #include "config/Config.h"
@@ -14,10 +14,10 @@
 #include "gui/chat/WorkingSetController.h"
 #include "gui/shell/ShellFeedbackPorts.h"
 #include "gui/shell/ShellNavigationPorts.h"
-#include "lib/ai/BriefAiClient.h"
-#include "lib/ai/MarkdownToRml.h"
-#include "lib/ai/StructuredTextParser.h"
-#include "lib/ai/TurnPlan.h"
+#include "ai/BriefAiClient.h"
+#include "ai/MarkdownToRml.h"
+#include "ai/StructuredTextParser.h"
+#include "ai/TurnPlan.h"
 #include "messaging/AtAiParser.h"
 #include "common/Module.h"
 
@@ -34,13 +34,15 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::dude::ai {
+class ToolRegistry;
+} // namespace pp::dude::ai
+
 namespace pp::dude::config {
 class SessionStore;
 } // namespace pp::dude::config
 
 namespace pbr {
-
-class ToolRegistry;
 
 /** Pseudo thread whose blobs_view holds AI image thumbnails; wiped with the other session plaintext views. */
 inline constexpr const char* kAiImageViewThread = "ai-images";

@@ -45,7 +45,7 @@ Related docs: [WINDOW_SHELL.md](WINDOW_SHELL.md), [CHAT_TEMPLATES.md](CHAT_TEMPL
 
 ### 1. Core types
 
-[`src/lib/ai/WorkingSetTypes.h`](../../src/lib/ai/WorkingSetTypes.h):
+[`src/ai/WorkingSetTypes.h`](../../src/ai/WorkingSetTypes.h):
 
 ```cpp
 enum class WorkingSetKind { LongList, Form, Calendar, Table, Code, KeyValue, Card, None };
@@ -81,7 +81,7 @@ struct WorkingSetState {
 };
 ```
 
-[`ParseResult`](../../src/lib/ai/StructuredTextParser.h):
+[`ParseResult`](../../src/ai/StructuredTextParser.h):
 
 ```cpp
 std::vector<WorkingSetCandidate> working_set_candidates;
@@ -91,9 +91,9 @@ Replace `shell_.preview_rml` in [`ChatController::ShellState`](../../src/gui/cha
 
 ### 2. Two-layer routing: ResponseGoal first, block heuristics second
 
-[`src/lib/ai/WorkingSetPolicy.cpp`](../../src/lib/ai/WorkingSetPolicy.cpp):
+[`src/ai/WorkingSetPolicy.cpp`](../../src/ai/WorkingSetPolicy.cpp):
 
-**Goal-first defaults** (from [`ResponseGoal`](../../src/lib/ai/TurnPlan.h)):
+**Goal-first defaults** (from [`ResponseGoal`](../../src/ai/TurnPlan.h)):
 
 | ResponseGoal | Panel behavior | Chat behavior |
 |--------------|----------------|---------------|
@@ -124,13 +124,13 @@ std::optional<WorkingSetCandidate> BuildCandidate(
     ResponseGoal goal, /* rendered artifact + teaser */);
 ```
 
-Wire `ResponseGoal` into chat: extend [`AgentEvent`](../../src/feature/ai/AgentSession.h) with `response_goal` and `render_mode`; populate in [`AgentSession::PushAssistantReady`](../../src/feature/ai/AgentSession.cpp) from `state->turn_plan`. Pass through [`HandleAgentEvent`](../../src/gui/chat/ChatController.cpp) → `FinishAssistantReply`.
+Wire `ResponseGoal` into chat: extend [`AgentEvent`](../../src/ai/hub/AgentSession.h) with `response_goal` and `render_mode`; populate in [`AgentSession::PushAssistantReady`](../../src/ai/hub/AgentSession.cpp) from `state->turn_plan`. Pass through [`HandleAgentEvent`](../../src/gui/chat/ChatController.cpp) → `FinishAssistantReply`.
 
 Mock path: infer goal from mock JSON content (e.g. `long_list` → `PeopleDiscovery`) or default `General`.
 
 ### 3. Dual render in StructuredTextParser
 
-[`RenderBlock`](../../src/lib/ai/StructuredTextParser.cpp):
+[`RenderBlock`](../../src/ai/StructuredTextParser.cpp):
 
 1. Render block normally to get artifact RML.
 2. If `WorkingSetPolicy` marks eligible: build `WorkingSetCandidate`, append **teaser** to chat output instead of full block (for goal-primary cases) or teaser + abbreviated inline (for `General` — start with teaser-only for feed/form/calendar).
@@ -184,7 +184,7 @@ Populated at parse time via `FinishAssistantReply` → `ApplyFromParse`, and **p
 | Open missing artifact | Panel shows unavailable copy; user can search again |
 | User dismisses panel (Escape / toggle) | Close visually; `auxiliary_available` stays true so user can reopen via chip |
 
-Pagination affinity: detect payload fast path in [`PayloadTurnPlanBuilder`](../../src/lib/ai/PayloadTurnPlanBuilder.cpp) (`blog_articles` + `before_id`) → same `WorkingSetAffinity::Feed`.
+Pagination affinity: detect payload fast path in [`PayloadTurnPlanBuilder`](../../src/ai/PayloadTurnPlanBuilder.cpp) (`blog_articles` + `before_id`) → same `WorkingSetAffinity::Feed`.
 
 ### 6. Panel UI
 
@@ -221,15 +221,15 @@ Known gap: messages layout uses static `data-rml` ([`chat.rml`](../../assets/vie
 
 ### 8. LLM prompt
 
-[`PromptBuilder::ChatBlocksProfile()`](../../src/lib/ai/PromptBuilder.cpp):
+[`PromptBuilder::ChatBlocksProfile()`](../../src/ai/PromptBuilder.cpp):
 
 - Feeds, people lists, forms, and large tables render as a **compact summary in chat**; full content opens in the **side panel**.
 - Blocks are standard block JSON; the panel needs no extra fields.
 
 ### 9. Tests
 
-- [`structured_text_parser_test.cpp`](../../src/lib/ai/tests/structured_text_parser_test.cpp): `long_list` → candidate + teaser, no full list in chat RML for feed goals; paragraph-only → no candidates.
-- [`working_set_policy_test.cpp`](../../src/lib/ai/tests/working_set_policy_test.cpp): goal routing table, affinity detection.
+- [`structured_text_parser_test.cpp`](../../src/ai/tests/structured_text_parser_test.cpp): `long_list` → candidate + teaser, no full list in chat RML for feed goals; paragraph-only → no candidates.
+- [`working_set_policy_test.cpp`](../../src/ai/tests/working_set_policy_test.cpp): goal routing table, affinity detection.
 
 ---
 

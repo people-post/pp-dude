@@ -6,7 +6,7 @@
 #include "gui/chat/DownloadRings.h"
 #include "gui/chat/TranscriptRml.h"
 #include "gui/shell/DataModelHost.h"
-#include "lib/ai/StructuredTextParser.h"
+#include "ai/StructuredTextParser.h"
 #include "common/Utilities.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/AttachmentCache.h"

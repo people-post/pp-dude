@@ -7,7 +7,7 @@
 #include "feature/product/testing/TestMessagingFacade.h"
 #include "feature/settings/SettingsTools.h"
 #include "i18n/LocalizationService.h"
-#include "lib/ai/ToolRegistry.h"
+#include "ai/ToolRegistry.h"
 #include "storage/SqliteThreadStore.h"
 
 #include <gtest/gtest.h>

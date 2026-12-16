@@ -145,7 +145,7 @@ pp_browser_add_feature_library(pp_gui
   PUBLIC_LIBS
     pp_gui_view
     pp_feature_settings
-    pp_feature_ai
+    pp_dude_ai_hub
     pp_calls_hub
     pp_messaging_hub
     pp_feature_product

@@ -7,8 +7,8 @@ what is specific to this repository.
 
 The PP app ([naming](docs/ui/PRODUCT_BRANDING.md)): a native, AI-centric shell for Linux, Windows, macOS, Android and
 iOS, on SDL3 + OpenGL 3 and a UI engine forked from RmlUi (pp-cpp-ui, changed by pp). It owns the product: the
-window shell and screens (`src/gui/`, `assets/`), the AI client and its turn pipeline (`src/lib/ai/`,
-`src/feature/ai/`), the app's storage and platform code, the capabilities still here (`capabilities/<name>/`), the
+window shell and screens (`src/gui/`, `assets/`), the AI client and its turn pipeline (`src/ai/`,
+`src/ai/hub/`), the app's storage and platform code, the capabilities still here (`capabilities/<name>/`), the
 app's contracts and the app release. The source is in layers, `app → gui → feature → domain → lib → foundation → common`
 ([SRC_LAYOUT.md](docs/architecture/SRC_LAYOUT.md)). The UI engine, the mesh, the shared capabilities and the comms
 modules are libraries below it: they change in their own repositories and are pinned here.
@@ -114,7 +114,7 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 - **Headers on disk win** for symbol names: layer moves and renames leave stale names in docs and PR text.
 - **UI and AI output** follow [UI_DESIGN_SYSTEM.md](docs/ui/UI_DESIGN_SYSTEM.md),
   [RML_PROFILE.md](docs/ui/RML_PROFILE.md) and [RCSS_PROFILE.md](docs/ui/RCSS_PROFILE.md); unsupported RCSS only shows
-  as a parse error at runtime. The prompt text is built in `src/lib/ai/PromptBuilder.cpp`.
+  as a parse error at runtime. The prompt text is built in `src/ai/PromptBuilder.cpp`.
 
 ## Common tasks
 
@@ -124,8 +124,8 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 | Default chat UI | `assets/samples/window_shell.rml`, `assets/views/home.rml`, `assets/views/chat.rml`, `src/gui/chat/ChatController.cpp` |
 | Window shell, layout, theme | `src/gui/shell/ShellHost.*`, `assets/themes/base.rcss`, [WINDOW_SHELL.md](docs/ui/WINDOW_SHELL.md), [WORKING_SET_PANEL.md](docs/ui/WORKING_SET_PANEL.md) |
 | App entry, bootstrap, config, profiles | `src/app/Application.cpp`, `src/app/main.cpp`, `src/app/Bootstrap.*`, `src/config/`, [DATA_LAYOUT.md](docs/contracts/DATA_LAYOUT.md), [CONFIGURATION.md](docs/ops/CONFIGURATION.md) |
-| AI turns, structured replies, agent conversation | `src/lib/ai/` (`TurnPlan.*`, `StructuredTextParser.cpp`, `PromptBuilder.cpp`), `src/feature/ai/` (`AgentSession`, `TurnExecutor`), [AGENT_CONVERSATION.md](docs/ui/AGENT_CONVERSATION.md) |
-| Friend search from the AI | `src/feature/product/MessagingTools.cpp`, pp-cpp-comms' account hub; planner rules in `src/lib/ai/PromptBuilder.cpp` |
+| AI turns, structured replies, agent conversation | `src/ai/` (`TurnPlan.*`, `StructuredTextParser.cpp`, `PromptBuilder.cpp`), `src/ai/hub/` (`AgentSession`, `TurnExecutor`), [AGENT_CONVERSATION.md](docs/ui/AGENT_CONVERSATION.md) |
+| Friend search from the AI | `src/feature/product/MessagingTools.cpp`, pp-cpp-comms' account hub; planner rules in `src/ai/PromptBuilder.cpp` |
 | QR scan | `src/gui/scan/`, `src/scan/`, [SCANNING.md](docs/ui/SCANNING.md) |
 | Contacts UI | `src/gui/contacts/`, `assets/views/contacts.rml`; the store is pp-cpp-core's (`people/ContactsStore.h`) |
 | Messaging | pp-cpp-comms' messaging and delivery modules, [P2P_MESSAGING.md](docs/architecture/P2P_MESSAGING.md), [WIRE_SCHEMAS.md](docs/contracts/WIRE_SCHEMAS.md) |

@@ -26,8 +26,7 @@ docs/contracts/                      @yhw1630 @gzdemon77
 src/feature/settings/RunLogPrefs*                      @yhw1630 @gzdemon77
 
 # Apple platform, media, call UI, AI client, GUI, assets.
-src/lib/ai/                       @gzdemon77
-src/feature/ai/                      @gzdemon77
+src/ai/                       @gzdemon77
 src/gui/                             @gzdemon77
 src/platform/             @gzdemon77
 assets/                              @gzdemon77

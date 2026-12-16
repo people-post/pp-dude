@@ -148,7 +148,7 @@
 #include "feature/product/MakeCallFunctionalPorts.h"
 #include "feature/product/ProductStack.h"
 #include "feature/product/HubSettingsProjection.h"
-#include "lib/ai/StructuredTextParser.h"
+#include "ai/StructuredTextParser.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "lib/ui/PeoplePickerLogic.h"
 #include "core/crypto/ProfileSecretsEngine.h"

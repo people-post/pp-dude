@@ -7,7 +7,7 @@
 #include "i18n/LocalizationService.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/shell/DataModelHost.h"
-#include "lib/ai/MarkdownToRml.h"
+#include "ai/MarkdownToRml.h"
 
 #include <gtest/gtest.h>
 #include <ui/core/Core.h>

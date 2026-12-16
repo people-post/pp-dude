@@ -368,8 +368,10 @@ namespace pp::dude::config {}
 namespace pp::dude::i18n {}
 namespace pp::dude::storage {}
 namespace pp::dude::scan {}
+namespace pp::dude::ai {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::dude::ai;       // src/ai
 using namespace ::pp::dude::scan;     // src/scan
 using namespace ::pp::dude::storage;  // src/storage
 using namespace ::pp::dude::i18n;     // src/i18n

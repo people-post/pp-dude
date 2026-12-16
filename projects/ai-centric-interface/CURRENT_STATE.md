@@ -25,15 +25,15 @@ user → context → Plan → Execute tools → Synthesize blocks → validate �
 
 | Piece | Location | Notes |
 |-------|----------|-------|
-| `TurnPlan` | `src/lib/ai/TurnPlan.*` | `response_goal`, `tools`, `render_mode`, `synthesis_hints` — **no act/domain/commitment** |
-| `TurnPlanner` | `src/lib/ai/TurnPlanner.cpp` | LLM JSON plan; live `tools_summary` in prompt |
-| `IToolProvider` / `ToolRegistry` | `src/lib/ai/IToolProvider.h`, `ToolRegistry.*` | MCP-shaped in-process registration (layer-safe for settings/messaging) |
-| `PayloadTurnPlanBuilder` | `src/lib/ai/PayloadTurnPlanBuilder.*` | Fast path for article/form/tool chip payloads |
-| `TurnExecutor` | `src/feature/ai/TurnExecutor.cpp` | Runs planned tools; permission gate; `people_list` shortcut |
-| `ToolPermissionPolicy` | `src/feature/ai/ToolPermissionPolicy.*` | allow / ask / deny from prefs + session grants |
-| `ParkedApproval` | `src/feature/ai/ParkedApproval.h` | Single in-flight in-chat confirm |
-| `AgentSession` | `src/feature/ai/AgentSession.*` | Plan → execute → (park\|synthesize); resume permission |
-| `PromptBuilder` | `src/lib/ai/PromptBuilder.cpp` | Planner + synthesis + chat-agent prompts |
+| `TurnPlan` | `src/ai/TurnPlan.*` | `response_goal`, `tools`, `render_mode`, `synthesis_hints` — **no act/domain/commitment** |
+| `TurnPlanner` | `src/ai/TurnPlanner.cpp` | LLM JSON plan; live `tools_summary` in prompt |
+| `IToolProvider` / `ToolRegistry` | `src/ai/IToolProvider.h`, `ToolRegistry.*` | MCP-shaped in-process registration (layer-safe for settings/messaging) |
+| `PayloadTurnPlanBuilder` | `src/ai/PayloadTurnPlanBuilder.*` | Fast path for article/form/tool chip payloads |
+| `TurnExecutor` | `src/ai/hub/TurnExecutor.cpp` | Runs planned tools; permission gate; `people_list` shortcut |
+| `ToolPermissionPolicy` | `src/ai/hub/ToolPermissionPolicy.*` | allow / ask / deny from prefs + session grants |
+| `ParkedApproval` | `src/ai/hub/ParkedApproval.h` | Single in-flight in-chat confirm |
+| `AgentSession` | `src/ai/hub/AgentSession.*` | Plan → execute → (park\|synthesize); resume permission |
+| `PromptBuilder` | `src/ai/PromptBuilder.cpp` | Planner + synthesis + chat-agent prompts |
 
 ## ResponseGoal (render — exists)
 
@@ -128,9 +128,9 @@ This remains outside the user-ID/nickname search-and-select flow. A mesh PeerId 
 
 | Asset | Location |
 |-------|----------|
-| Turn plan parse fixtures | `src/lib/ai/tests/fixtures/turn_plans/` (`people_discovery`, `headlines`, `chitchat_no_tools`) |
-| Payload plan tests | `src/lib/ai/tests/payload_turn_plan_test.cpp` |
-| Prompt builder tests | `src/lib/ai/tests/prompt_builder_test.cpp` |
+| Turn plan parse fixtures | `src/ai/tests/fixtures/turn_plans/` (`people_discovery`, `headlines`, `chitchat_no_tools`) |
+| Payload plan tests | `src/ai/tests/payload_turn_plan_test.cpp` |
+| Prompt builder tests | `src/ai/tests/prompt_builder_test.cpp` |
 
 No per-act corpus yet.
 
@@ -161,7 +161,7 @@ No per-act corpus yet.
 | `src/common/ui/WorkingSetTypes.h` | Core types |
 | `src/base/ai/WorkingSetPolicy.h/.cpp` (new) | Goal + block routing |
 | `src/base/ai/StructuredTextParser.h/.cpp` | Candidates, dual render, teasers |
-| `src/feature/ai/AgentSession.h/.cpp` | Pass `response_goal` / `render_mode` in `AgentEvent` |
+| `src/ai/hub/AgentSession.h/.cpp` | Pass `response_goal` / `render_mode` in `AgentEvent` |
 | `src/gui/chat/WorkingSetController.h/.cpp` | Sticky lifecycle, apply/open/clear |
 | `src/gui/chat/ChatController.h/.cpp` | Owns WorkingSetController; RML callbacks + reply hooks |
 | `assets/views/preview.rml` | Dynamic working set chrome |

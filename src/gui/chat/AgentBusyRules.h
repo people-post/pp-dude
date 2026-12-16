@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/ai/AgentSessions.h"
+#include "ai/hub/AgentSessions.h"
 #include "gui/shell/ShellNavigationPorts.h"
 
 #include <cstddef>

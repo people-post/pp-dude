@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/ai/AgentSession.h"
+#include "ai/hub/AgentSession.h"
 #include "messaging/types/AiImageRef.h"
 #include "platform/AiImagePrep.h"
 #include "gui/chat/TranscriptRml.h"

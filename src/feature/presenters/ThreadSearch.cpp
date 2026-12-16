@@ -1,6 +1,6 @@
 #include "feature/presenters/ThreadSearch.h"
 
-#include "lib/ai/StructuredTextParser.h"
+#include "ai/StructuredTextParser.h"
 #include "messaging/QuoteReply.h"
 
 #include <algorithm>

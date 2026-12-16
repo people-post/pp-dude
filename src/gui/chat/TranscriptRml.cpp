@@ -12,7 +12,7 @@
 #include "common/Utilities.h"
 #include "common/ValueJson.h"
 
-#include "lib/ai/StructuredTextParser.h"
+#include "ai/StructuredTextParser.h"
 #include "calls/CallControlCodec.h"
 #include "calls/CallControlFamily.h"
 #include "messaging/AttachmentCache.h"
@@ -26,7 +26,7 @@
 #include "core/people/AvatarGlyph.h"
 #include "lib/ui/ChatFormHelper.h"
 #include "delivery/types/MessagingJson.h"
-#include "lib/ai/WorkingSetCodec.h"
+#include "ai/WorkingSetCodec.h"
 #include "i18n/LocalizationService.h"
 
 #include <algorithm>

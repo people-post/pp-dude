@@ -21,7 +21,7 @@ two peers of one capability, or an edge against the order, may not — that cros
 | pricing | [pp-cpp-comms `modules/pricing/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/pricing/) (CR022) | `pp_lib_pricing` |
 | content | [pp-cpp-comms `modules/content/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/content/) (CR022, CR029) | `pp_lib_content` |
 | posts | [`modules/social/`](../../modules/social/) (CR022) | `pp_social` |
-| ai | `lib/ai/` | `pp_lib_ai` (+ conversation/mcp sublibs) |
+| ai | [`src/ai/`](../ai/) (SRC_LAYOUT) | `pp_dude_ai` (+ conversation/mcp/tools sublibs; its sessions `pp_dude_ai_hub`) |
 | storage | [`src/storage/`](../storage/) (SRC_LAYOUT) | `pp_dude_storage` — the app's storage: profile database and SQLite stores behind the capabilities' ports (CR024) |
 
 The mesh is not a peer here: it is [pp-cpp-mesh](https://github.com/people-post/pp-cpp-mesh)

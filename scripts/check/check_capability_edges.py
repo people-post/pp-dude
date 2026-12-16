@@ -117,7 +117,7 @@ GROUPS: dict[str, list[str]] = {
     # pp-node-plus the add-ons (relay) too.
     "node_app": ["app/node"],
     # The app: shell, GUI, composition — and AI, the shell's planner rather than a capability (CR007).
-    "app": ["app", "gui", "feature/product", "feature/presenters", "feature/settings", "lib/ui", "lib/ai", "storage", "scan", "feature/ai", "common/ui"],
+    "app": ["app", "gui", "feature/product", "feature/presenters", "feature/settings", "lib/ui", "ai", "storage", "scan", "common/ui"],
 }
 
 # What each capability may include besides itself. DESIGN § Target.

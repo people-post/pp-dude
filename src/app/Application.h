@@ -2,7 +2,7 @@
 
 #include "core/base/Secret.h"
 
-#include "feature/ai/AgentSessions.h"
+#include "ai/hub/AgentSessions.h"
 #include "feature/presenters/AccountSyncState.h"
 #include "feature/presenters/ChatsReceivingWatch.h"
 #include "gui/ChatStoreRecovery.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/ai/AgentSession.h"
+#include "ai/hub/AgentSession.h"
 #include "feature/presenters/SupportAsk.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/chat/AgentBusyRules.h"

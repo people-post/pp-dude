@@ -113,7 +113,7 @@ PATH_RULES = [
      ("smoke",), "the lab's workflows"),
     (("docs/*", "projects/*", "design/*", "reports/*", "*.md", "LICENSE*"), NONE, "docs"),
     (("*/tests/*", "*/testing/*", "scripts/test/*"), NONE, "unit tests and other suites (not the app lab)"),
-    (("src/gui/*", "src/lib/ui/*", "src/common/ui/*", "src/lib/ai/*", "src/feature/ai/*", "src/scan/*",
+    (("src/gui/*", "src/lib/ui/*", "src/common/ui/*", "src/ai/*", "src/ai/hub/*", "src/scan/*",
       "assets/*"), NONE, "GUI and AI (pp-app-probe has no GUI)"),
     (("android/*", "ios/*", "packaging/ios/*", "packaging/macos/*", "scripts/*", ".github/*", ".cursor/*",
       ".vscode/*", ".clang-format", ".gitignore", ".git-blame-ignore-revs", "config.json.example",
