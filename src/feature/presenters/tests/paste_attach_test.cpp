@@ -3,7 +3,7 @@
 // test's own temp folder — that every exit of a pasted file deletes it while a user's own file is never touched.
 #include "feature/presenters/AttachIntake.h"
 #include "feature/presenters/PictureSendQueue.h"
-#include "foundation/platform/PastedFiles.h"
+#include "platform/PastedFiles.h"
 
 #include <gtest/gtest.h>
 

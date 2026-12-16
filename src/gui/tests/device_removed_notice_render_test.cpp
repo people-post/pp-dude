@@ -3,7 +3,7 @@
 // them; its two buttons reach the handlers the controller binds (`device_removed_relink`, `device_removed_ok`).
 #include "common/runtime/AppRuntime.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/shell/DataModelHost.h"

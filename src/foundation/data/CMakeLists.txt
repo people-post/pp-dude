@@ -12,7 +12,7 @@ pp_browser_add_foundation_library(pp_foundation_data
     UserPreferences.cpp
   PUBLIC_LIBS
     pp_core_product_data
-    pp_foundation_platform_core
+    pp_dude_platform_core
     pp_core_crypto)
 
 pp_add_test_subdirectory(tests)

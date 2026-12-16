@@ -6,7 +6,7 @@
 #include "gui/UserFeedback.h"
 #include "gui/shell/DataModelHost.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/ui/RmlUi_Backend.h"
+#include "platform/ui/RmlUi_Backend.h"
 #include "media/CameraCaptureOrientation.h"
 
 #include "common/Logger.h"

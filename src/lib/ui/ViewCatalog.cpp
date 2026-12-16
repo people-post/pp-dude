@@ -1,8 +1,8 @@
 #include "lib/ui/ViewCatalog.h"
 
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/AssetIO.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/AssetIO.h"
+#include "platform/IAssetLocator.h"
 #include "common/Logger.h"
 
 #include <string_view>

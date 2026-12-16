@@ -3,9 +3,9 @@
 
 #include "common/PbrCompat.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/AssetIO.h"
-#include "foundation/platform/IAssetLocator.h"
-#include "foundation/platform/MobileWindowSizing.h"
+#include "platform/AssetIO.h"
+#include "platform/IAssetLocator.h"
+#include "platform/MobileWindowSizing.h"
 #include "core/product/DevTools.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/shell/RmlMount.h"

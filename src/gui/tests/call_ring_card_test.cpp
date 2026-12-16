@@ -4,7 +4,7 @@
 // phone's ring page alone. Measured from boxes, as chat_wide_layout_test does.
 #include "common/runtime/AppRuntime.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"

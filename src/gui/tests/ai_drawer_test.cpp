@@ -2,7 +2,7 @@
 // paths, its close paths and resets, the drag that opens it, and (with the real view mounted) its rows' swipes.
 #include "common/runtime/AppRuntime.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 #include "gui/CallChromeSync.h"
 #include "gui/chat/AiDrawerCount.h"
 #include "gui/chat/ChatDataModel.h"

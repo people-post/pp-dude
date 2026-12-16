@@ -104,7 +104,7 @@ hold nothing about a peer.
 | `src/feature/presenters/CallQualityText.*` | The words for live's media health: the quality line's and the details sheet's keys, the one-way audio hint's (from live's `LiveHealth`, live-sessions S5b) |
 | `src/feature/presenters/CallReconnectCapsule.*` | The running call's reconnect capsule: Reconnecting, They may be offline (20 s), Restored (#171) |
 | `src/feature/presenters/CallLocalHold.*` | V060: this device's hold (the OS has the audio); the camera's wish and when it may open (gate, background, settle); `CallController` hands it the OS's facts and lifecycle edges |
-| `src/foundation/platform/PlatformLifecycleEvents.*` | the real background / real return edges (SDL `DID_ENTER_BACKGROUND`, `WILL_ENTER_FOREGROUND`) that `AppLifecycle` does not tell apart; fed by `PlatformEarlyInit` |
+| `src/platform/PlatformLifecycleEvents.*` | the real background / real return edges (SDL `DID_ENTER_BACKGROUND`, `WILL_ENTER_FOREGROUND`) that `AppLifecycle` does not tell apart; fed by `PlatformEarlyInit` |
 | `src/feature/presenters/CallBackOffer.*` | V064: the 1:1 call End & accept ended, offered back once the call taken is over (pure) |
 | `src/lib/ui/CallConflictCopy.*` | The ring's words over a call: who is calling, which call answering ends (V064) |
 | `src/gui/CallController.*` | Renders `CallScreen` and `CallMediaScreen` (the words, ring + in-call layout) and runs the devices (ringtone, levels, video tiles, metrics) |

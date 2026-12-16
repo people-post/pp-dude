@@ -2,7 +2,7 @@
 
 #include "foundation/i18n/LocalizationService.h"
 #include "core/product/Platform.h"
-#include "foundation/platform/ui/RmlUi_Backend.h"
+#include "platform/ui/RmlUi_Backend.h"
 #include "gui/shell/DataModelHost.h"
 #include "lib/ui/ContextMenuHost.h"
 #include "lib/ui/DataEvent.h"

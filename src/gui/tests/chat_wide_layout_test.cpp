@@ -980,7 +980,7 @@ TEST_F(ChatWideLayoutTest, EveryBubbleKindHasItsTailAnchoredToTheBubblesBottomCo
 // full-screen one (no `framed` class) none.
 TEST_F(ChatWideLayoutTest, TheMacWindowEdgeIsDrawnByTheSystemLayerNotTheShell) {
   const std::string mm =
-      ReadAll(std::string(PP_SOURCE_DIR) + "/src/foundation/platform/desktop/WindowChrome_Darwin.mm");
+      ReadAll(std::string(PP_SOURCE_DIR) + "/src/platform/desktop/WindowChrome_Darwin.mm");
   EXPECT_NE(mm.find("kWindowCornerRadiusPt = 18.0"), std::string::npos);
   EXPECT_NE(mm.find("layer.borderWidth"), std::string::npos);
   EXPECT_NE(mm.find("kCACornerCurveContinuous"), std::string::npos);
@@ -1024,11 +1024,11 @@ TEST_F(ChatWideLayoutTest, TheMacWindowEdgeIsDrawnByTheSystemLayerNotTheShell) {
 // Windows 10 (the request refused: no `round-small` class) keeps the square outline.
 TEST_F(ChatWideLayoutTest, TheWindows11OutlineFollowsTheSystemsSmallCorner) {
   const std::string win32 =
-      ReadAll(std::string(PP_SOURCE_DIR) + "/src/foundation/platform/desktop/WindowCorners_Win32.cpp");
+      ReadAll(std::string(PP_SOURCE_DIR) + "/src/platform/desktop/WindowCorners_Win32.cpp");
   EXPECT_NE(win32.find("kDwmwaWindowCornerPreference = 33"), std::string::npos);
   EXPECT_NE(win32.find("kDwmwcpRound = 2"), std::string::npos);
   EXPECT_NE(win32.find("LoadLibraryExW(L\"dwmapi.dll\""), std::string::npos) << "nothing new is linked";
-  const std::string cmake = ReadAll(std::string(PP_SOURCE_DIR) + "/src/foundation/platform/CMakeLists.txt");
+  const std::string cmake = ReadAll(std::string(PP_SOURCE_DIR) + "/src/platform/CMakeLists.txt");
   size_t defaults = 0;
   for (size_t at = cmake.find("desktop/WindowCorners_Default.cpp"); at != std::string::npos;
        at = cmake.find("desktop/WindowCorners_Default.cpp", at + 1)) {

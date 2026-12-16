@@ -10,7 +10,7 @@
 #include "gui/shell/ShellHomeMascot.h"
 #include "gui/shell/ShellHost.h"
 #include "gui/shell/ShellLayoutRml.h"
-#include "foundation/platform/ImageEncode.h"
+#include "platform/ImageEncode.h"
 #include "lib/ui/ShellTypes.h"
 
 #include <ui/base/Animation.h>

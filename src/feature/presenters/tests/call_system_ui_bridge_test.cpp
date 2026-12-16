@@ -1,7 +1,7 @@
 #include "feature/presenters/CallSystemUiBridge.h"
 
 #include "core/base/Diag.h"
-#include "foundation/platform/CallPushAge.h"
+#include "platform/CallPushAge.h"
 #include "calls/CallTypes.h"
 
 #include <gtest/gtest.h>

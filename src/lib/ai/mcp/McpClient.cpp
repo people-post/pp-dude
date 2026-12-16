@@ -1,6 +1,6 @@
 #include "lib/ai/mcp/McpClient.h"
 
-#include "foundation/platform/os/OsProcess.h"
+#include "platform/os/OsProcess.h"
 #include "common/ValueJson.h"
 #include "common/PbrCompat.h"
 

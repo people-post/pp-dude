@@ -2,7 +2,7 @@
 // over and starts from zero, and the video-wake counter (a decoder's thread) loses nothing across threads.
 #include "gui/UiFrameStats.h"
 
-#include "foundation/platform/ui/RmlUi_Backend.h"
+#include "platform/ui/RmlUi_Backend.h"
 
 #include <gtest/gtest.h>
 

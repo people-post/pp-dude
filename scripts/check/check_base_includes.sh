@@ -55,7 +55,7 @@ check_absent "crypto must not include common/thread/ThreadTypes.h" \
 check_absent "messaging must not include ai/conversation/ConversationTypes.h" \
   '#include "lib/ai/conversation/ConversationTypes.h"' src/lib/messaging
 check_absent "platform headers must not include ui/" \
-  '#include "lib/ui/' src/foundation/platform
+  '#include "lib/ui/' src/platform
 check_absent "common must not include base/" \
   '#include "base/' src/common
 check_absent "common must not include feature/" \

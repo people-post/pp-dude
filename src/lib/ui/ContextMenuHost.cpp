@@ -4,7 +4,7 @@
 #include "common/ui/RmlEscape.h"
 
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/Haptics.h"
+#include "platform/Haptics.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>

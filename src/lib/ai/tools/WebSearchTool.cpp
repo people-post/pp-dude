@@ -7,7 +7,7 @@
 #include "core/error/CurlNetworkError.h"
 #include "core/tls/CurlSsl.h"
 #include "core/product/AppVersion.h"
-#include "foundation/product/ProductBranding.h"
+#include "platform/ProductBranding.h"
 
 #include <curl/curl.h>
 #include "common/ValueJson.h"

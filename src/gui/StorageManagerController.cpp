@@ -1,7 +1,7 @@
 #include "gui/StorageManagerController.h"
 
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/PlatformOpenFile.h"
+#include "platform/PlatformOpenFile.h"
 #include "gui/AttachmentTypeLabel.h"
 #include "gui/UserFeedback.h"
 #include "gui/chat/MessageTimeLabel.h"

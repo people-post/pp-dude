@@ -1,7 +1,7 @@
 #include "core/crypto/CryptoConstants.h"
 #include "foundation/data/ConfigJson.h"
 #include "common/ValueJson.h"
-#include "foundation/platform/ICredentialStore.h"
+#include "platform/ICredentialStore.h"
 
 #include <gtest/gtest.h>
 #include "common/PbrCompat.h"

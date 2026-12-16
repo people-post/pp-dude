@@ -5,7 +5,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "core/base/testing/TeardownLikeTheApp.h"
 #include "core/crypto/ProfileSecretsEngine.h"
-#include "foundation/platform/PlatformOpenFile.h"
+#include "platform/PlatformOpenFile.h"
 #include "messaging/AttachmentPlatform.h"
 
 #include "calls/testing/InMemoryCallStores.h"

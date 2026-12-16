@@ -14,7 +14,7 @@
 #include "foundation/data/Config.h"
 #include "foundation/data/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/AiImagePrep.h"
+#include "platform/AiImagePrep.h"
 #include "gui/tests/run_log_sentinel_capture.h"
 
 #include <ui/base/SystemInterface.h>
@@ -928,7 +928,7 @@ TEST_F(AskAiInputRowTest, TheSettingsQuestionMarkHasNoCameraNorAttachmentAndNoPi
 TEST_F(AskAiInputRowTest, ThePanelPreparesThroughTheChatsOneAndAHalfMegabytePath) {
   // The panel adds no size rule of its own: it prepares with PrepareAiImageFromFile's defaults (<= 1.5 MB, long edge
   // 2048, metadata dropped) through AgentTurnController::PrepareAiImage.
-  const std::string header = ReadSource("src/foundation/platform/AiImagePrep.h");
+  const std::string header = ReadSource("src/platform/AiImagePrep.h");
   EXPECT_NE(header.find("size_t max_bytes = 1536u * 1024u"), std::string::npos);
   const std::string controller = ReadSource("src/gui/chat/AgentTurnController.cpp");
   EXPECT_NE(Body(controller, "Roe<PreparedDraft> PrepareAiImageDraft(").find("PrepareAiImageFromFile(path)"),

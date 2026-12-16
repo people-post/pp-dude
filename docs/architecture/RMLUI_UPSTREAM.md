@@ -12,9 +12,9 @@ pp-browser consumes the UI engine from sibling / FetchContent [`pp-cpp-ui`](http
 | `../pp-cpp-ui/src/` | Engine modules (`base`, `style`, `layout`, `dom`, `font`, …) |
 | `../pp-cpp-ui/src/platform`, `src/render` | `Platform_SDL` + `Renderer_GL3` (`pp_ui_backend`) |
 | `../pp-cpp-ui/tests/` | Unit tests (doctest) + support harness |
-| `src/foundation/platform/ui/gl/` | Mobile GL lifecycle helpers |
-| `src/foundation/platform/ui/renderer/` | Product overlays (text loupe, call video tiles) |
-| `src/foundation/platform/ui/host/` | `BrowserHost` product `Backend::*` bootstrap |
+| `src/platform/ui/gl/` | Mobile GL lifecycle helpers |
+| `src/platform/ui/renderer/` | Product overlays (text loupe, call video tiles) |
+| `src/platform/ui/host/` | `BrowserHost` product `Backend::*` bootstrap |
 
 Dependency rule:
 
@@ -68,7 +68,7 @@ Do not land speculative engine data-binding patches without a failing unit test 
 
 ## Patching
 
-Edit files under **pp-cpp-ui** `include/` / `src/` (separate repo commits) when an app-level workaround is not enough (layout, text selection, new properties). Product host/overlays stay in `src/foundation/platform/ui/`; the product shell (theme, catalogs) in `src/lib/ui/`. Keep fork diffs focused, and add a row below when the fork gains a capability the app uses.
+Edit files under **pp-cpp-ui** `include/` / `src/` (separate repo commits) when an app-level workaround is not enough (layout, text selection, new properties). Product host/overlays stay in `src/platform/ui/`; the product shell (theme, catalogs) in `src/lib/ui/`. Keep fork diffs focused, and add a row below when the fork gains a capability the app uses.
 
 ### Fork features (pp-browser usage)
 

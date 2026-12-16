@@ -6,7 +6,7 @@
 #include "core/product/DeploymentProfile.h"
 #include "core/product/AppVersion.h"
 #include "core/product/BuildInfo.h"
-#include "foundation/product/ProductBranding.h"
+#include "platform/ProductBranding.h"
 #include "common/PbrCompat.h"
 
 namespace pbr {

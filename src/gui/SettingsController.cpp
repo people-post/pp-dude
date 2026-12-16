@@ -7,7 +7,7 @@
 #include "core/crypto/CryptoConstants.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
-#include "foundation/platform/NativeFileDialog.h"
+#include "platform/NativeFileDialog.h"
 
 #include "core/product/AppPaths.h"
 #include "foundation/data/BackendProfile.h"
@@ -38,10 +38,10 @@
 #include "gui/BlobQuotaRecoveryFlow.h"
 #include "core/error/AppError.h"
 #include "core/product/Platform.h"
-#include "foundation/platform/PlatformShare.h"
+#include "platform/PlatformShare.h"
 #include "core/runtime/AppLifecycle.h"
-#include "foundation/platform/ui/CloseRequestPolicy.h"
-#include "foundation/platform/ui/RmlUi_Backend.h"
+#include "platform/ui/CloseRequestPolicy.h"
+#include "platform/ui/RmlUi_Backend.h"
 #include "feature/settings/AboutSettingsSection.h"
 #include "gui/AccountInvite.h"
 

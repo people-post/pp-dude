@@ -23,7 +23,7 @@
 #include "core/product/MeshRole.h"
 #include "common/runtime/AppRuntime.h"
 #include "live/types/MediaSessionsOwner.h"
-#include "foundation/platform/os/OsThreadStackDump.h"
+#include "platform/os/OsThreadStackDump.h"
 #include "core/people/MeshHopPolicy.h"
 #include "mesh/dht/AmpDhtProtocol.h"
 #include "mesh/testing/host_testing.h"

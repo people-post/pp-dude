@@ -6,7 +6,7 @@
 #include "common/Utilities.h"
 #include "messaging/attachments/AttachmentContent.h"
 #include "core/crypto/CryptoConstants.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 #include "content/testing/InMemoryObjectIndex.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "calls/CallSessionQueries.h"

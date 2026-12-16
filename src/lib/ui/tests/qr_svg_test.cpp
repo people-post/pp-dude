@@ -1,6 +1,6 @@
 #include "lib/ui/QrSvg.h"
 
-#include "foundation/platform/ImageEncode.h"
+#include "platform/ImageEncode.h"
 
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>

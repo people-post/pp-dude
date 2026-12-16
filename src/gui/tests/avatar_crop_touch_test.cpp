@@ -1,6 +1,6 @@
 // Which finger events the avatar crop page takes before the UI library sees them (PLAN-avatar-edit items 9 and 12),
 // driven through SdlAppEvents::PreProcess with fake SDL events.
-#include "foundation/platform/ui/SdlAppEvents.h"
+#include "platform/ui/SdlAppEvents.h"
 #include "gui/avatar/AvatarCropTouch.h"
 
 #include <gtest/gtest.h>

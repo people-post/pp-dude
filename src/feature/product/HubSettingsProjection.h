@@ -4,7 +4,7 @@
 #include "foundation/data/Config.h"
 #include "foundation/data/ProfileServices.h"
 #include "foundation/data/UserPreferences.h"
-#include "foundation/platform/ILocalNotifier.h"
+#include "platform/ILocalNotifier.h"
 
 #include <string>
 #include "common/PbrCompat.h"

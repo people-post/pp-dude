@@ -363,8 +363,10 @@ namespace pp::live {}
 namespace pp::calls {}
 namespace pp::social {}
 namespace pp::broadcast {}
+namespace pp::dude::platform::os {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::dude::platform; // src/platform
 using namespace ::pp::broadcast; // modules/broadcast
 using namespace ::pp::social; // modules/social
 using namespace ::pp::calls;        // pp-cpp-comms (CR030)
@@ -381,6 +383,7 @@ using namespace ::pp::content;      // pp-cpp-comms (CR030)
 namespace Err = ::pp::core::Err;
 namespace os {
 using namespace ::pp::core::os;
+using namespace ::pp::dude::platform::os; // src/platform
 }
 namespace profile_network = ::pp::core::profile_network;
 namespace sockets = ::pp::core::sockets;

@@ -3,7 +3,7 @@
 #include "core/crypto/CryptoConstants.h"
 #include "core/product/BackendTable.h"
 #include "core/product/DeploymentProfile.h"
-#include "foundation/platform/ICredentialStore.h"
+#include "platform/ICredentialStore.h"
 #include "common/ValueJson.h"
 
 #include <algorithm>

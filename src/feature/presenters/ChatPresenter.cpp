@@ -22,7 +22,7 @@
 #include "delivery/types/ReactionTypes.h"
 #include "core/types/EmojiKey.h"
 #include "feature/presenters/SessionListText.h"
-#include "foundation/platform/ILocalNotifier.h"
+#include "platform/ILocalNotifier.h"
 #include "common/Utilities.h"
 #include "conversation/types/GroupTypes.h"
 #include "core/people/AvatarGlyph.h"

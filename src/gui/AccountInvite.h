@@ -1,7 +1,7 @@
 #pragma once
 
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/PlatformShare.h"
+#include "platform/PlatformShare.h"
 #include "gui/UserFeedback.h"
 
 #include <ui/dom/Element.h>

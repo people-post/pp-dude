@@ -28,8 +28,8 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
   # links name only their capability's needs (CR022), so it names the product's base itself.
   target_link_libraries(pp-call-probe PRIVATE
     ${_pp_probe_libs}
-    pp_foundation_platform_core
-    pp_foundation_platform
+    pp_dude_platform_core
+    pp_dude_platform
     pp_foundation_data
     pp_lib_storage
     pp_live_transport
@@ -61,8 +61,8 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
     target_include_directories(pp_browser_call_probe_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(pp_browser_call_probe_test PRIVATE
       ${_pp_probe_libs}
-      pp_foundation_platform_core
-      pp_foundation_platform
+      pp_dude_platform_core
+      pp_dude_platform
       pp_foundation_data
       pp_lib_storage
       pp_calls_hub

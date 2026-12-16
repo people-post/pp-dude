@@ -1,8 +1,8 @@
 #pragma once
 
 #include "calls/CallScreen.h"
-#include "foundation/platform/CallSystemUi.h"
-#include "foundation/platform/DeviceScreenState.h"
+#include "platform/CallSystemUi.h"
+#include "platform/DeviceScreenState.h"
 #include "feature/presenters/CallRingHandBack.h"
 
 #include <cstdint>

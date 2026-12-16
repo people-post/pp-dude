@@ -1,6 +1,6 @@
 #include "lib/ui/ViewCatalog.h"
 
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 
 #include <gtest/gtest.h>
 

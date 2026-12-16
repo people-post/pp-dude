@@ -3,7 +3,7 @@
 // and buttons follow the model; the card's two events reach the handlers the controller binds.
 #include "common/runtime/AppRuntime.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/shell/DataModelHost.h"

@@ -31,13 +31,13 @@
     "name": "RmlUi backend",
     "version": "6.2",
     "path": [
-      "src/foundation/platform/ui/RmlUi_Backend.h",
-      "src/foundation/platform/ui/host/BrowserHost.cpp"
+      "src/platform/ui/RmlUi_Backend.h",
+      "src/platform/ui/host/BrowserHost.cpp"
     ],
     "spdx": "MIT",
     "shipped": true,
     "licence_files": [
-      "src/foundation/platform/ui/RmlUi-LICENSE.txt"
+      "src/platform/ui/RmlUi-LICENSE.txt"
     ],
     "repository": "https://github.com/mikke89/RmlUi.git",
     "tag": "6.2",

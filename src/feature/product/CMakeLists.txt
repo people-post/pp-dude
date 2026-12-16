@@ -28,6 +28,6 @@ pp_browser_add_feature_library(pp_feature_product
     pp_lib_ai
     pp_node_hosting
     pp_lib_storage
-    pp_foundation_platform)
+    pp_dude_platform)
 
 pp_add_test_subdirectory(tests)

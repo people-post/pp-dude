@@ -1,7 +1,7 @@
 #include "gui/shell/DeferredStartup.h"
 
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 #include "common/Logger.h"
 #include "core/base/StartupTiming.h"
 #include "core/crypto/ProfileUnlockGate.h"

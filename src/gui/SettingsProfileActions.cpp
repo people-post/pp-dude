@@ -2,10 +2,10 @@
 
 #include "core/error/AppError.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/CameraCapture.h"
-#include "foundation/platform/NativeFileDialog.h"
+#include "platform/CameraCapture.h"
+#include "platform/NativeFileDialog.h"
 #include "core/product/Platform.h"
-#include "foundation/platform/ui/RmlUi_Backend.h"
+#include "platform/ui/RmlUi_Backend.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/Logger.h"
 #include "common/PbrCompat.h"

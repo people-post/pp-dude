@@ -1,8 +1,8 @@
 #include "lib/ui/Theme.h"
 
-#include "foundation/platform/AndroidSystemChrome.h"
-#include "foundation/platform/AssetIO.h"
-#include "foundation/platform/ui/DesktopWindowChrome.h"
+#include "platform/AndroidSystemChrome.h"
+#include "platform/AssetIO.h"
+#include "platform/ui/DesktopWindowChrome.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/ElementDocument.h>

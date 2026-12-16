@@ -2,7 +2,7 @@
 // weights, and Chinese in medium / bold text gets a heavier face (fallback by weight, pp-cpp-ui).
 
 #include "gui/shell/DeferredStartup.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 
 #include "FontEngineInterfaceHarfBuzz.h"
 #include "FontFaceHandleHarfBuzz.h"

@@ -4,7 +4,7 @@
 // untouched. Whatever they do not take reaches the text field exactly as before. A fake clipboard stands in for the
 // system's; the real one is never touched. The ChatController wiring is read from its source (it cannot be built here).
 #include "feature/presenters/AttachIntake.h"
-#include "foundation/platform/ClipboardAttachments.h"
+#include "platform/ClipboardAttachments.h"
 #include "core/product/Platform.h"
 #include "gui/chat/PasteTrigger.h"
 #include "lib/ui/InputCoordinator.h"
@@ -316,7 +316,7 @@ TEST(PasteWiringTest, EveryOwnedFileExitIsWiredToTheFolderBoundRelease) {
       << "an item that ends after its queue is gone";
   // The user's own files keep going through ReleasePickedFile only; it is not widened.
   const std::string dialog =
-      ReadAll(std::string(PP_SOURCE_DIR) + "/src/foundation/platform/NativeFileDialog_Default.cpp");
+      ReadAll(std::string(PP_SOURCE_DIR) + "/src/platform/NativeFileDialog_Default.cpp");
   EXPECT_EQ(dialog.find("pasted"), std::string::npos);
 }
 

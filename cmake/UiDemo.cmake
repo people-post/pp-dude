@@ -1,4 +1,4 @@
-# UI demo app (src/foundation/product/DevTools.h kUiDemoBuild): a separate developer-only app that seeds fixed fake
+# UI demo app (src/platform/DevTools.h kUiDemoBuild): a separate developer-only app that seeds fixed fake
 # data and has no backend address, used to compare screens with the design on the iOS simulator / Android.
 # Never set for release, TestFlight or store builds. Plan: DEV/PLAN-ui-demo-data.md.
 option(PP_UI_DEMO "Separate UI demo app with fixed fake data and no backend (iOS simulator / Android only)" OFF)

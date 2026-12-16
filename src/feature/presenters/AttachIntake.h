@@ -1,7 +1,7 @@
 #pragma once
 
 #include "feature/presenters/PictureSendQueue.h"
-#include "foundation/platform/ClipboardAttachments.h"
+#include "platform/ClipboardAttachments.h"
 
 #include <cstddef>
 #include <cstdint>

@@ -11,7 +11,7 @@
 #include "gui/chat/ThreadDrafts.h"
 #include "messaging/AttachmentCache.h"
 #include "gui/shell/DataModelHost.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 #include "lib/ui/ViewCatalog.h"
 
 #include <ui/core/Core.h>

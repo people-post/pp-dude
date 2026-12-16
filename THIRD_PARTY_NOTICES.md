@@ -100,12 +100,12 @@ freely, subject to the following restrictions:
 - **Version:** 6.2 (`Backends/RmlUi_Backend.h`, `Backends/RmlUi_Backend_SDL_GL3.cpp`)
 - **Source:** the RmlUi Team and contributors, https://github.com/mikke89/RmlUi
 - **Licence:** `MIT`
-- **In this repository:** `src/foundation/platform/ui/RmlUi_Backend.h`, `src/foundation/platform/ui/host/BrowserHost.cpp`
+- **In this repository:** `src/platform/ui/RmlUi_Backend.h`, `src/platform/ui/host/BrowserHost.cpp`
 - **Changed by pp:** yes. pp took RmlUi's SDL + OpenGL 3 backend as the app's window host and has rewritten much of
   it: the `ui::` names of the UI engine (pp-cpp-ui, pp's fork of RmlUi), the mobile GL lifecycle, live resize, frame
   pacing, event-loop wake-ups, the text loupe and call video overlays. Both files say so in their headers.
 
-#### `src/foundation/platform/ui/RmlUi-LICENSE.txt`
+#### `src/platform/ui/RmlUi-LICENSE.txt`
 ```text
 MIT License
 

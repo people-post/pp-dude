@@ -17,7 +17,7 @@ SDL events
 
 | Layer | Location | Responsibility |
 |-------|----------|----------------|
-| Platform | `src/foundation/platform/ui/` host + pp-cpp-ui `backend/` | SDL → `Context::Process*`; HiDPI; mouse position sync before button events |
+| Platform | `src/platform/ui/` host + pp-cpp-ui `backend/` | SDL → `Context::Process*`; HiDPI; mouse position sync before button events |
 | RmlUi core | `pp-cpp-ui rmlui/Source/Core/Context.cpp`, `ClickRouting.cpp` | Focus/hover/click; iOS-aligned touch deferral for static text; long-press callback |
 | Fork selection | `SelectionController`, `ElementSelectableText` | Document-wide selection; desktop drag-select; touch word select via long-press / double-tap |
 | Editor widgets | `WidgetTextInput` | Focused `input`/`textarea` selection, cursor, IME, cut/paste |
@@ -26,7 +26,7 @@ SDL events
 
 **Selection interaction** is split: read-only bubbles use `SelectionController` (drag without stealing focus from the composer); editors use `WidgetTextInput` when focused. **Selection rendering** is shared: `SelectionHighlight` resolves colors from RCSS `selection` rules and builds highlight quads; static text paints per `ElementText`, editors paint during `FormatElement`.
 
-`pp-cpp-ui rmlui/reference/backends/` backs RmlUi unit-test shell. The running app uses pp-cpp-ui `backend/` plus product `BrowserHost` in `src/foundation/platform/ui/host/`. Edit product host for app runtime behavior; edit pp-cpp-ui `backend/` for shared Platform_SDL / Renderer_GL3.
+`pp-cpp-ui rmlui/reference/backends/` backs RmlUi unit-test shell. The running app uses pp-cpp-ui `backend/` plus product `BrowserHost` in `src/platform/ui/host/`. Edit product host for app runtime behavior; edit pp-cpp-ui `backend/` for shared Platform_SDL / Renderer_GL3.
 
 ## Event flow (keyboard)
 
@@ -112,7 +112,7 @@ cmake --build build -j
 ./build/src/app/pp-dude
 ```
 
-Implementation: [`TouchSimOverlay`](src/foundation/platform/ui/host/TouchSimOverlay.cpp) in `pp_foundation_platform` (compiled only when the CMake option is set). Each frame it polls `SDL_GetMouseState`, maps window coordinates to pixel space the same way as synthetic finger events (`x / window_w * pixel_w`), and draws the dot at the current pointer position while the window has mouse focus — not only during press. The overlay sets its own GL viewport from live `SDL_GetWindowSizeInPixels` so it stays aligned after window resize. Real mobile builds are unchanged.
+Implementation: [`TouchSimOverlay`](src/platform/ui/host/TouchSimOverlay.cpp) in `pp_foundation_platform` (compiled only when the CMake option is set). Each frame it polls `SDL_GetMouseState`, maps window coordinates to pixel space the same way as synthetic finger events (`x / window_w * pixel_w`), and draws the dot at the current pointer position while the window has mouse focus — not only during press. The overlay sets its own GL viewport from live `SDL_GetWindowSizeInPixels` so it stays aligned after window resize. Real mobile builds are unchanged.
 
 ## Context menu
 

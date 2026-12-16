@@ -2,7 +2,7 @@
 
 #include "core/product/AppPaths.h"
 #include "foundation/data/BackendProfile.h"
-#include "foundation/platform/os/OsDeviceName.h"
+#include "platform/os/OsDeviceName.h"
 #include "core/product/BackendTable.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"

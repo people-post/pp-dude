@@ -4,7 +4,7 @@
 #include <gtest/gtest.h>
 
 #include "common/ValueJson.h"
-#include "foundation/platform/AssetIO.h"
+#include "platform/AssetIO.h"
 
 #include <filesystem>
 #include <map>

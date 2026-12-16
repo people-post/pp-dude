@@ -1,8 +1,8 @@
 #pragma once
 
 #include "feature/settings/SettingsCommands.h"
-#include "foundation/platform/PickedFileLease.h"
-#include "foundation/platform/PlatformShare.h"
+#include "platform/PickedFileLease.h"
+#include "platform/PlatformShare.h"
 #include "gui/ProfileIconSource.h"
 #include "gui/SettingsHost.h"
 #include "gui/UnlockEnsurePorts.h"

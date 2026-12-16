@@ -5,6 +5,6 @@ pp_browser_add_foundation_library(pp_foundation_i18n
     LocalizationService.cpp
     ScriptLanguageDetector.cpp
   PUBLIC_LIBS
-    pp_foundation_platform_core)
+    pp_dude_platform_core)
 
 pp_add_test_subdirectory(tests)

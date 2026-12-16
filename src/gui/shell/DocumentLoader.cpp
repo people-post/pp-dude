@@ -1,7 +1,7 @@
 #include "gui/shell/DocumentLoader.h"
 
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/AssetIO.h"
+#include "platform/AssetIO.h"
 #include "gui/shell/RmlMount.h"
 
 #include <ui/dom/Context.h>

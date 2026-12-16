@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/platform/ImageAffine.h"
+#include "platform/ImageAffine.h"
 
 #include <array>
 

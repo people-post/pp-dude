@@ -5,7 +5,7 @@
 // alone. Measured from boxes, as chat_wide_layout_test and call_ring_card_test do.
 #include "common/runtime/AppRuntime.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 #include "feature/presenters/CallMediaFrame.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/CallChromeSync.h"

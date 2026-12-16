@@ -158,7 +158,7 @@
 #include "core/crypto/LinkHandshake.h"
 #include "foundation/data/SessionStore.h"
 #include "core/diagnostics/LogFile.h"
-#include "foundation/product/AppProductIdentity.h"
+#include "platform/AppProductIdentity.h"
 #include "core/product/Platform.h"
 #include "core/runtime/AppLifecycle.h"
 #include "core/runtime/BackgroundSyncScheduler.h"

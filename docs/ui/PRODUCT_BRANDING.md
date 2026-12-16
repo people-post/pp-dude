@@ -31,7 +31,7 @@ User-visible product identity for the AI-centric browsing shell.
 
 ### Constants (single source of truth)
 
-C++ — [`src/foundation/product/ProductBranding.h`](../../src/foundation/product/ProductBranding.h):
+C++ — [`src/platform/ProductBranding.h`](../../src/platform/ProductBranding.h):
 
 ```cpp
 kProductName       = "PP"           // user-visible (marketing)
@@ -65,7 +65,7 @@ Mark: two stacked speech-bubble frames (sessions silhouette) in dual materials �
 
 Exploratory alternates live under [`design/branding/icon-candidates/`](../../design/branding/icon-candidates/) (outside `assets/`, not packaged).
 
-**Runtime:** [`WindowIcon`](../../src/foundation/platform/WindowIcon.cpp) loads `branding/app-icon.png` via SDL after window creation (desktop). macOS/iOS bundles embed the same PNG.
+**Runtime:** [`WindowIcon`](../../src/platform/WindowIcon.cpp) loads `branding/app-icon.png` via SDL after window creation (desktop). macOS/iOS bundles embed the same PNG.
 
 ---
 

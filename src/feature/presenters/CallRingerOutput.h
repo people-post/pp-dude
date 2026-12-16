@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/platform/DeviceRinger.h"
+#include "platform/DeviceRinger.h"
 
 #include <optional>
 #include "common/PbrCompat.h"

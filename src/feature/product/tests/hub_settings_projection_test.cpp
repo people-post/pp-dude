@@ -4,7 +4,7 @@
 #include "messaging/AttachmentDownloadPolicy.h"
 #include "feature/product/HubSettingsProjection.h"
 #include "foundation/data/ConfigJson.h"
-#include "foundation/platform/ILocalNotifier.h"
+#include "platform/ILocalNotifier.h"
 
 #include <gtest/gtest.h>
 

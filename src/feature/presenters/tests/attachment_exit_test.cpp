@@ -6,7 +6,7 @@
 #include "core/base/PathUtf8.h"
 #include "common/Utilities.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/SavedFileCopy.h"
+#include "platform/SavedFileCopy.h"
 #include "messaging/AttachmentCache.h"
 
 #include <gtest/gtest.h>

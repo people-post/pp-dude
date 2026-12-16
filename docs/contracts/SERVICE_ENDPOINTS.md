@@ -359,7 +359,7 @@ config is only a new profile's default. Our account card lists the `https://` on
 ## Backend tables (profile-model P2)
 
 A **backend** is a table of services, each with its own address (profile-model [PM002](../../projects/profile-model/DECISIONS.md#pm002--a-backend-is-a-named-table-of-services-each-with-its-own-url);
-`BackendTable`, `src/foundation/platform/BackendTable.h`): the org relay and registration (each with the relay id it must
+`BackendTable`, `src/platform/BackendTable.h`): the org relay and registration (each with the relay id it must
 prove), the directory (first provider primary, the rest failing over), the account locker, client compatibility, the
 Brief LLM gateway and token service, the crash intake, plus the seeds a new profile starts from (the promoted MCP, the mesh
 node list, the extra relays). `prod` / `staging` / `dev` are tables the build compiles from `CompiledOrigins` — every

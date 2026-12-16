@@ -1,7 +1,7 @@
 #pragma once
 
-#include "foundation/platform/ScreenKeyboardGeometry.h"
-#include "foundation/platform/ui/CloseRequestPolicy.h"
+#include "platform/ScreenKeyboardGeometry.h"
+#include "platform/ui/CloseRequestPolicy.h"
 #include "lib/ui/ContextMenuHost.h"
 #include "lib/ui/NameWords.h"
 #include "lib/ui/ShellTypes.h"
@@ -46,6 +46,10 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::dude::platform {
+class ElementCallVideoTile;
+} // namespace pp::dude::platform
+
 namespace ui {
 class Context;
 class Element;
@@ -53,7 +57,6 @@ class Element;
 
 namespace pbr {
 
-class ElementCallVideoTile;
 
 enum class DismissStyle { Instant, Animated };
 

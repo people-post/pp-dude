@@ -51,7 +51,7 @@ target_include_directories(pp_gui_view PUBLIC ${_pp_own_root})
 target_link_libraries(pp_gui_view PUBLIC
   pp_core_base
   pp_lib_ui
-  pp_foundation_platform
+  pp_dude_platform
   pp_foundation_i18n
   ui::core)
 pp_browser_apply_warnings(pp_gui_view)
@@ -150,7 +150,7 @@ pp_browser_add_feature_library(pp_gui
     pp_messaging_hub
     pp_feature_product
     pp_feature_presenters
-    pp_foundation_platform
+    pp_dude_platform
     pp_lib_ui
     ui::core)
 

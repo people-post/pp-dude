@@ -12,7 +12,7 @@
 #include "core/net/ClientCompat.h"
 #include "core/net/RemoteSwitches.h"
 #include "core/base/ProductIdentity.h"
-#include "foundation/product/AppProductIdentity.h"
+#include "platform/AppProductIdentity.h"
 
 #include <gtest/gtest.h>
 

@@ -50,6 +50,8 @@ APP_MODULES: dict[str, dict] = {
         "targets": {"pp_foundation_platform_core": "pp_dude_platform_core", "pp_foundation_platform": "pp_dude_platform"},
         "below": [],
         "keep_cmake": True,
+        # Nested namespaces it shares with pp-cpp-core (pp::core::os): its own hides core's, so both read each other.
+        "shared_namespaces": ["os"],
     },
     "config": {
         "dirs": [("foundation/data", "")],
@@ -184,7 +186,9 @@ def write_names_header(name: str, spec: dict) -> Path:
         f"namespace {ns} {{\n"
         "using namespace ::pp::core;\n"
         f"{uses}"
-        f"}} // namespace {ns}\n",
+        + "".join(f"namespace {n} {{\nusing namespace ::pp::core::{n};\n}} // namespace {n}\n"
+                  for n in spec.get("shared_namespaces", []))
+        + f"}} // namespace {ns}\n",
         encoding="utf-8",
     )
     git("add", str(path))
@@ -196,6 +200,8 @@ def rename_targets(files: list[Path], targets: dict[str, str]) -> None:
     for path in files:
         if not path.exists() or not (path.name == "CMakeLists.txt" or path.suffix in {".cmake", ".py", ".sh", ".yml"}):
             continue
+        if path.name == "move_to_module.py":
+            continue  # its own tables name the old targets
         text = path.read_text(encoding="utf-8", errors="surrogateescape")
         new = pattern.sub(lambda m: targets[m.group(1)], text)
         if new != text:
@@ -289,6 +295,13 @@ def bridge_for_app(name: str, spec: dict) -> None:
     if anchor not in text:
         raise SystemExit("compat/common/PbrCompat.h: its `namespace pbr { using namespace ::pp::core;` is not found")
     text = text.replace(anchor, f"namespace {ns} {{}}\n" + anchor + line, 1)
+    for n in spec.get("shared_namespaces", []):
+        # pbr's own `namespace os { using namespace ::pp::core::os; }` reads the module's too.
+        inner = f"namespace {n} {{\nusing namespace ::pp::core::{n};\n"
+        if inner not in text:
+            raise SystemExit(f"compat/common/PbrCompat.h: no `namespace {n}` bridge for pp::core::{n}")
+        text = text.replace(f"namespace {ns} {{}}\n", f"namespace {ns}::{n} {{}}\n", 1)
+        text = text.replace(inner, inner + f"using namespace ::{ns}::{n}; // {spec['dest']}\n", 1)
     path.write_text(text, encoding="utf-8")
 
 

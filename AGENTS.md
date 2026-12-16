@@ -80,7 +80,7 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 - **Compilers refuse different things.** Warnings are errors (`PP_WARNINGS_AS_ERRORS`). macOS CI is Apple clang with
   `-Werror` and catches what GCC misses, such as unused private fields. MSVC (`/W4 /WX`) refuses POSIX names such as
   `getpid`. The Windows app targets Windows 7 today (`_WIN32_WINNT=0x0601` in the top-level `CMakeLists.txt`).
-- **Platform code** lives in platform files (`*_Win32`, `*_Android`, … or `src/foundation/platform/`), never behind an
+- **Platform code** lives in platform files (`*_Win32`, `*_Android`, … or `src/platform/`), never behind an
   `#ifdef` elsewhere ([PLATFORM_CODE.md](docs/architecture/PLATFORM_CODE.md)). A PR or issue about one platform carries
   `platform:linux`, `platform:macos`, `platform:windows`, `platform:ios` or `platform:android` (several if several,
   none if all): where the symptom or the change is, not where it was found.

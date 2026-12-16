@@ -3,7 +3,7 @@
 // the window and the list column live, with a hysteresis, by classes only (no remount); Escape; focus; the phone's
 // narrow layout takes it away. The decision itself is ShellLayout::AskSideIsDrawer.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/shell/DataModelHost.h"

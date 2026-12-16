@@ -323,7 +323,7 @@ Tagged App Store / GitHub Release iOS shipping is still separate — macOS/Windo
 |-----------|--------------|
 | Renderer | OpenGL ES 3 via SDL (same pattern as Android) |
 | Assets | `PP.app/assets/` — staged by [`cmake/IosBundle.cmake`](../../cmake/IosBundle.cmake) |
-| Paths | [`IosPathProvider`](../../src/foundation/platform/IosPathProvider.cpp) — SDL pref path under sandbox |
+| Paths | [`IosPathProvider`](../../src/platform/IosPathProvider.cpp) — SDL pref path under sandbox |
 | MCP | HTTP URL only — no subprocess on mobile |
 | libp2p | PeerId + key wire only (A017); no Host/protoc bootstrap |
 | Keychain / APNs | `aps-environment` from provisioning profile; APNs token + silent wake in-tree |

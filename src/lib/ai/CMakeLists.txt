@@ -30,7 +30,7 @@ pp_browser_add_lib_library(pp_lib_ai
     pp_core_crypto
     pp_core_error
     pp_core_error_curl
-    pp_foundation_platform_core
+    pp_dude_platform_core
     pp_core_tls
     pp_foundation_i18n
     CURL::libcurl)

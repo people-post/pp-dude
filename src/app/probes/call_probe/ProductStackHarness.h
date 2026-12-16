@@ -13,7 +13,7 @@
 #include "mesh/connectivity/MeshConnectivity.h"
 #include "mesh/media_plane/MeshMediaRelay.h"
 #include "calls/hub/CallStack.h"
-#include "foundation/platform/NetworkMonitor.h"
+#include "platform/NetworkMonitor.h"
 #include "calls/hub/CallUiBackend.h"
 #include "broadcast/hub/BroadcastHub.h"
 #include "broadcast/hub/AmpBroadcastTransport.h"

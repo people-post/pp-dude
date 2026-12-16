@@ -21,7 +21,7 @@
 #include <ui/dom/Event.h>
 #include <ui/base/Types.h>
 
-#include "foundation/platform/PlatformShare.h"
+#include "platform/PlatformShare.h"
 
 #include <cstdint>
 #include <functional>

@@ -18,7 +18,7 @@
 #include "messaging/hub/ConversationsHub.h"
 #include "feature/product/ProductStack.h"
 #include "core/runtime/AppLifecycle.h"
-#include "foundation/platform/ui/TrayIcon.h"
+#include "platform/ui/TrayIcon.h"
 
 #include <atomic>
 #include <cstdint>

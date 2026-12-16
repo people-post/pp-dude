@@ -168,7 +168,7 @@ jobs:
               - 'android/**'
               - '.github/workflows/build.yml'
             apple:
-              - 'src/foundation/platform/**'
+              - 'src/platform/**'
               - 'src/**/*_Darwin.*'
               - 'src/**/*_Ios.*'
               - 'src/**/*_Apple.*'

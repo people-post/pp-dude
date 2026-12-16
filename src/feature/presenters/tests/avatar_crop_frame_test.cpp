@@ -3,7 +3,7 @@
 #include "feature/presenters/AvatarCropFrame.h"
 
 #include "feature/presenters/TwoFingerGesture.h"
-#include "foundation/platform/ImageSampleAffine.h"
+#include "platform/ImageSampleAffine.h"
 
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>

@@ -3,7 +3,7 @@
 // status bar (wide.rcss promises both). The layout fixtures of the forward and news tests copy that step; this one
 // runs the host's own.
 #include "common/runtime/AppRuntime.h"
-#include "foundation/platform/IAssetLocator.h"
+#include "platform/IAssetLocator.h"
 #include "gui/shell/DataModelHost.h"
 #include "gui/shell/ShellHost.h"
 #include "lib/ui/ShellLayout.h"

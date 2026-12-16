@@ -1,8 +1,8 @@
 #include "gui/QrBrightness.h"
 
 #include "core/runtime/AppLifecycle.h"
-#include "foundation/platform/PlatformLifecycleEvents.h"
-#include "foundation/platform/PlatformScreenBrightness.h"
+#include "platform/PlatformLifecycleEvents.h"
+#include "platform/PlatformScreenBrightness.h"
 
 namespace pbr {
 

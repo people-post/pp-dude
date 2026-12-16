@@ -17,7 +17,7 @@
 #include "feature/presenters/CallStrangerRing.h"
 #include "feature/presenters/CallUiAttachGuard.h"
 #include "feature/presenters/CallWakePlaceholder.h"
-#include "foundation/platform/PendingNotificationTap.h"
+#include "platform/PendingNotificationTap.h"
 
 #include <chrono>
 #include <functional>

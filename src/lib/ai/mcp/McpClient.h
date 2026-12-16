@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/platform/os/OsProcess.h"
+#include "platform/os/OsProcess.h"
 #include "common/Error.h"
 #include "common/Module.h"
 #include "core/types/HttpTransport.h"

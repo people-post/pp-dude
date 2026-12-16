@@ -1,4 +1,4 @@
-#include "foundation/platform/CallKitDiagnostics.h"
+#include "platform/CallKitDiagnostics.h"
 
 #include <gtest/gtest.h>
 

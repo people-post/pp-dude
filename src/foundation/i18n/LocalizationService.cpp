@@ -1,11 +1,11 @@
 #include "foundation/i18n/LocalizationService.h"
 
-#include "foundation/product/ProductBranding.h"
+#include "platform/ProductBranding.h"
 #include "core/types/Localized.h"
 
-#include "foundation/platform/AssetIO.h"
-#include "foundation/platform/IAssetLocator.h"
-#include "foundation/platform/os/OsLocale.h"
+#include "platform/AssetIO.h"
+#include "platform/IAssetLocator.h"
+#include "platform/os/OsLocale.h"
 #include "common/ValueJson.h"
 
 #include <algorithm>

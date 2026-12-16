@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/platform/ui/DropCollector.h"
+#include "platform/ui/DropCollector.h"
 #include "lib/ui/ShellTypes.h"
 
 namespace ui {

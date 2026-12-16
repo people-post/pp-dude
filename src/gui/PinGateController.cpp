@@ -5,8 +5,8 @@
 #include "core/crypto/PinRules.h"
 #include "core/crypto/ProfileUnlockGate.h"
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/CallSystemUi.h"
-#include "foundation/platform/PendingNotificationTap.h"
+#include "platform/CallSystemUi.h"
+#include "platform/PendingNotificationTap.h"
 #include "gui/UserFeedback.h"
 
 #include "common/Logger.h"

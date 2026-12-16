@@ -6,7 +6,7 @@
 #include "feature/product/ProductOwners.h"
 #include "feature/product/SessionParticipant.h"
 #include "core/crypto/ProfileSecretsEngine.h"
-#include "foundation/platform/PlatformOpenFile.h"
+#include "platform/PlatformOpenFile.h"
 #include "messaging/AttachmentPlatform.h"
 
 #include <chrono>

@@ -2,7 +2,7 @@
 
 #include "feature/product/HubSettingsProjection.h"
 #include "foundation/data/BackendProfile.h"
-#include "foundation/platform/ILocalNotifier.h"
+#include "platform/ILocalNotifier.h"
 
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"

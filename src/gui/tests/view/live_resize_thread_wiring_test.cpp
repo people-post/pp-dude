@@ -22,7 +22,7 @@ std::string ReadFile(const std::string& path) {
 }
 
 TEST(LiveResizeThreadWiringTest, OnlySdlsMainThreadDrawsFromTheResizeWatch) {
-  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/src/foundation/platform/ui/host/BrowserHost.cpp");
+  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/src/platform/ui/host/BrowserHost.cpp");
   const size_t watch = source.find("static bool SDLCALL LiveResizeEventWatch(");
   ASSERT_NE(watch, std::string::npos) << "LiveResizeEventWatch not found";
   const std::string body = source.substr(watch, source.find("\n}\n", watch) - watch);

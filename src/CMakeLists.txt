@@ -9,6 +9,8 @@ endforeach()
 # common/PbrCompat.h and common/MeshAlias.h: the names pp::core used to declare in namespace pbr.
 target_include_directories(pp_core_base PUBLIC "${CMAKE_SOURCE_DIR}/compat")
 add_subdirectory(common/ui)
+# The app's own modules (docs/architecture/SRC_LAYOUT.md), in the layout's order.
+add_subdirectory(platform)
 add_subdirectory(foundation)
 # Capabilities moved out of src/ (projects/capability-repos CR022), in the capability order: people and net from
 # pp-cpp-core (cmake/PpCore.cmake); the comms modules from pp-cpp-comms (cmake/PpCppComms.cmake, CR030); social and
@@ -28,9 +30,9 @@ add_library(pp_foundation INTERFACE)
 target_link_libraries(pp_foundation INTERFACE
   pp_core_error
   pp_core_runtime
-  pp_foundation_platform_core
+  pp_dude_platform_core
   pp_core_tls
-  pp_foundation_platform
+  pp_dude_platform
   pp_foundation_data
   pp_core_diagnostics
   pp_foundation_i18n

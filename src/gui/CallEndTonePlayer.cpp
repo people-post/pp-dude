@@ -1,7 +1,7 @@
 #include "gui/CallEndTonePlayer.h"
 
-#include "foundation/platform/IAssetLocator.h"
-#include "foundation/platform/OneShotSound.h"
+#include "platform/IAssetLocator.h"
+#include "platform/OneShotSound.h"
 #include "common/Logger.h"
 
 #include <algorithm>

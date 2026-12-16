@@ -3,9 +3,9 @@
 #include "core/base/Secret.h"
 
 #include "foundation/i18n/LocalizationService.h"
-#include "foundation/platform/LocalNetworkAccess.h"
-#include "foundation/platform/PickedFileLease.h"
-#include "foundation/platform/ProfileIconImagePrep.h"
+#include "platform/LocalNetworkAccess.h"
+#include "platform/PickedFileLease.h"
+#include "platform/ProfileIconImagePrep.h"
 #include "core/people/ProfileIdentityView.h"
 #include "foundation/data/SessionStore.h"
 #include "core/net/BlobQuota.h"

@@ -3,7 +3,7 @@
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/error/AppError.h"
-#include "foundation/platform/ui/SdlAppEvents.h"
+#include "platform/ui/SdlAppEvents.h"
 #include "gui/UserFeedback.h"
 #include "gui/avatar/ElementAvatarCrop.h"
 #include "gui/shell/DataModelHost.h"
