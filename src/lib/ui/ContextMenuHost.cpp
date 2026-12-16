@@ -4,6 +4,7 @@
 #include "common/ui/RmlEscape.h"
 
 #include "foundation/i18n/LocalizationService.h"
+#include "foundation/platform/Haptics.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>
@@ -365,6 +366,9 @@ void ContextMenuHost::OnLongPress(ui::Vector2i position, ui::Element* target) {
   request.context = context_;
   request.touch = true;
   ShowAt(request);
+  if (IsOpen()) {
+    PlayHaptic(Haptic::LongPress); // the hand feels the press take hold, as on the system's own menus
+  }
   HoldTypingFocus(target);
   if (!IsOpen() && target && anchor_resolver_ && anchor_resolver_(target)) {
     SwallowEmptyLongPressRelease(target);

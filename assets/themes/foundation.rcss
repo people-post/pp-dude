@@ -4,6 +4,8 @@ body {
   /* CJK text has no spaces; without this a Chinese sentence never wraps and runs off its box. */
   word-break: break-word;
   padding: 24dp;
+  /* The text caret, 2dp like the phones' own (iOS 2 pt, Android 2 dp); every field inherits it. */
+  caret-width: 2dp;
 }
 
 /* Scrollbars are inert unless a rule opts in with pointer-events: auto; the phone scrolls by touch. */

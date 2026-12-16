@@ -14,8 +14,10 @@ link	#007aff	#0a84ff	§2.2 = accent
 x-link-out-pressed	#ffffffb3	#ffffffb3	extra: a link / @mention in our own (blue) bubble while pressed or hovered (white 70%)
 accent	#007aff	#0a84ff	§2.3
 accent-tint	#007aff1f	#0a84ff2e	§2.3
+x-composer-focus	#007aff99	#0a84ff99	extra: the message field's border while typing (accent 60%)
 secure	#30b0c7	#40c8e0	§2.3
 secure-tint	#30b0c71f	#40c8e02e	§2.3
+x-secure-focus	#30b0c799	#40c8e099	extra: the message field's border while typing in an end-to-end chat (secure 60%)
 success	#34c759	#30d158	§2.3
 success-tint	#34c7591f	#30d1582e	the transfer page's "code copied" box: pale green fill
 danger	#ff3b30	#ff453a	§2.3

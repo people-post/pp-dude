@@ -1150,6 +1150,43 @@ select selectbox option {
   height: 14dp;
 }
 
+/* Tap feedback (docs/ui/INPUT.md, Composer feedback). A tap on the field focuses it, and its border eases to the focus
+   colour (colors-*.rcss) instead of switching. Send and the microphone take turns at the row's end as the draft fills
+   and empties: the one coming in grows from small (`prompt-pop-in`), never faded, so it can be seen and tapped from
+   its first frame. The class is bound to the same draft test as its data-if: data-if only hides, so the class is new
+   each time and the animation plays again. A pressed round button sinks a little under the finger. */
+.prompt-composer-pill {
+  transition: border-color 0.18s cubic-out;
+}
+
+.prompt-pop-in {
+  animation: 0.2s back-out prompt-pop-in;
+}
+
+@keyframes prompt-pop-in {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.prompt-send-btn,
+.prompt-mic-btn {
+  transition: transform 0.1s cubic-out;
+}
+
+.prompt-send-btn:active,
+.prompt-mic-btn:active {
+  transform: scale(0.88);
+}
+
+.prompt-send-btn:disabled:active,
+.prompt-mic-btn:disabled:active {
+  transform: none;
+}
+
 /* A 32dp button beside the 40dp one-line pill: 4dp under it centres it on the first line, and it stays there while
    the text grows. */
 .prompt-composer-row .prompt-voice-toggle-btn,

@@ -2692,6 +2692,16 @@ input.checkbox:checked {
   border-color: #30b0c71f;
 }
 
+/* The field being typed in: its border takes the accent (an end-to-end chat: its own secure colour, deeper), eased in
+   by components.rcss. Above every rule that sets the pill's border; the Home field has none, so it stays plain. */
+.prompt-composer .prompt-composer-row .prompt-composer-pill:focus {
+  border-color: #007aff99;
+}
+
+.prompt-composer.prompt-composer--e2e .prompt-composer-row .prompt-composer-pill:focus {
+  border-color: #30b0c799;
+}
+
 .prompt-composer--disabled {
   opacity: 0.55;
 }

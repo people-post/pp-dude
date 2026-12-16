@@ -30,6 +30,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.HapticFeedbackConstants;
 import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewGroup;
@@ -1716,6 +1717,30 @@ public class MainActivity extends SDLActivity {
         } catch (RuntimeException e) {
             Log.w(TAG, "ring vibration: " + e);
         }
+    }
+
+    /**
+     * A short tap felt in the hand (Haptics_Android.cpp): 0 a confirm (a message sent), 1 a long press, 2 a tick.
+     * The view's own feedback, so the user's touch-feedback setting decides; on the UI thread, as views want.
+     */
+    public void playHaptic(int kind) {
+        final int constant;
+        if (kind == 1) {
+            constant = HapticFeedbackConstants.LONG_PRESS;
+        } else if (kind == 2) {
+            constant = HapticFeedbackConstants.CLOCK_TICK;
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            constant = HapticFeedbackConstants.CONFIRM;
+        } else {
+            constant = HapticFeedbackConstants.KEYBOARD_TAP;
+        }
+        runOnUiThread(() -> {
+            try {
+                getWindow().getDecorView().performHapticFeedback(constant);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "haptic: " + e);
+            }
+        });
     }
 
     public void clearLocalNotification(String threadId) {

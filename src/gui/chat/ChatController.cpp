@@ -42,6 +42,7 @@
 #include "gui/chat/PushRegisterLogText.h"
 #include "gui/chat/ChatPictureTextures.h"
 #include "gui/ScreenAwakeHolds.h"
+#include "foundation/platform/Haptics.h"
 #include "foundation/platform/ImageThumbnail.h"
 #include "foundation/platform/PlatformLifecycleEvents.h"
 #include "foundation/platform/ScreenKeyboard.h"
@@ -6381,6 +6382,15 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
 }
 
 void ChatController::OnSendMessage() {
+  // The draft left the box: it was sent, or is on its way. A refused send keeps it there, and nothing is felt.
+  const bool had_text = !chat_.draft.empty();
+  SendDraft();
+  if (had_text && chat_.draft.empty()) {
+    PlayHaptic(Haptic::Confirm);
+  }
+}
+
+void ChatController::SendDraft() {
   // Enter only checks focus: while an image is still being prepared the question must not go out
   // alone (the image would then attach itself to the next one).
   // A turn running in another thread does not block this composer (B112): SendUserText queues an AI send.
