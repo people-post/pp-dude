@@ -116,7 +116,7 @@
 #include "lib/ui/RmlVariantHelpers.h"
 #include "lib/ui/CalendarHelper.h"
 #include "gui/chat/ChatWidgetStateBuilder.h"
-#include "common/ui/WorkingSetCodec.h"
+#include "lib/ai/WorkingSetCodec.h"
 #include "common/Utilities.h"
 #include "core/base/StartupTiming.h"
 #include "platform/ui/RmlUi_Backend.h"

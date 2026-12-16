@@ -142,7 +142,7 @@ check_absent "common must not include foundation/" \
   '#include "foundation/' src/common
 
 # Peeled paths must stay peeled (old locations / shims removed).
-check_absent "ai must not include ui/WorkingSetTypes.h (use common/ui/WorkingSetTypes.h)" \
+check_absent "ai must not include ui/WorkingSetTypes.h (use lib/ai/WorkingSetTypes.h)" \
   '#include "lib/ui/WorkingSetTypes.h"' src/lib/ai
 check_absent "ai must not include base/messaging/ChatActionTypes.h (use common/chat/)" \
   '#include "base/messaging/ChatActionTypes.h"' src/lib/ai

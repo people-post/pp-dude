@@ -21,7 +21,6 @@ set(PP_GUI_VIEW_SOURCES
     chat/PasteTrigger.cpp
     chat/SessionCallRows.cpp
     chat/RegistrationRecovery.cpp
-    chat/WorkingSetController.cpp
     contacts/ContactsChromeSync.cpp
     contacts/PeoplePickerChromeSync.cpp
     scan/ElementScanPreview.cpp
@@ -101,6 +100,7 @@ pp_browser_add_feature_library(pp_gui
     chat/VoiceBubble.cpp
     chat/VoiceComposer.cpp
     chat/VoicePlayback.cpp
+    chat/WorkingSetController.cpp
     chat/ChatWidgetHost.cpp
     chat/ChatWidgetStateBuilder.cpp
     chat/GroupInfoSheet.cpp

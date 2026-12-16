@@ -45,7 +45,7 @@ Related docs: [WINDOW_SHELL.md](WINDOW_SHELL.md), [CHAT_TEMPLATES.md](CHAT_TEMPL
 
 ### 1. Core types
 
-[`src/common/ui/WorkingSetTypes.h`](../../src/common/ui/WorkingSetTypes.h):
+[`src/lib/ai/WorkingSetTypes.h`](../../src/lib/ai/WorkingSetTypes.h):
 
 ```cpp
 enum class WorkingSetKind { LongList, Form, Calendar, Table, Code, KeyValue, Card, None };

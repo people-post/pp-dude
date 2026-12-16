@@ -1,7 +1,7 @@
 #pragma once
 
 #include "lib/ai/TurnPlan.h"
-#include "common/ui/WorkingSetTypes.h"
+#include "lib/ai/WorkingSetTypes.h"
 #include "common/PbrCompat.h"
 
 #include <optional>

@@ -26,7 +26,7 @@
 #include "core/people/AvatarGlyph.h"
 #include "lib/ui/ChatFormHelper.h"
 #include "delivery/types/MessagingJson.h"
-#include "common/ui/WorkingSetCodec.h"
+#include "lib/ai/WorkingSetCodec.h"
 #include "i18n/LocalizationService.h"
 
 #include <algorithm>

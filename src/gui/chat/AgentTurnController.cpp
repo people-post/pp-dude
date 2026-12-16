@@ -52,7 +52,7 @@
 #include "lib/ai/MarkdownToRml.h"
 #include "lib/ai/StructuredTextParser.h"
 #include "lib/ui/ChatFormHelper.h"
-#include "common/ui/WorkingSetCodec.h"
+#include "lib/ai/WorkingSetCodec.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "delivery/types/MessagingLimits.h"
 #include "gui/shell/DataModelHost.h"

@@ -21,9 +21,9 @@ pp_browser_add_lib_library(pp_lib_ai
     TurnPlan.cpp
     TurnPlanner.cpp
     TurnTrace.cpp
+    WorkingSetCodec.cpp
     WorkingSetPolicy.cpp
   PUBLIC_LIBS
-    pp_common_ui
     pp_core_people_types
     pp_delivery_types
     pp_conversation_types

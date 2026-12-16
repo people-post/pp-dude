@@ -2,7 +2,7 @@
 
 #include "lib/ui/ChatWidgetTypes.h"
 #include "delivery/types/ChatActionTypes.h"
-#include "common/ui/WorkingSetTypes.h"
+#include "lib/ai/WorkingSetTypes.h"
 #include "gui/shell/ShellNavigationPorts.h"
 
 #include <ui/base/Types.h>

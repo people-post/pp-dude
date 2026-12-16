@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/ui/WorkingSetTypes.h"
+#include "lib/ai/WorkingSetTypes.h"
 
 #include <optional>
 #include <string>

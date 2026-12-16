@@ -1,9 +1,8 @@
 include(PpBrowserWarnings)
 
-# The shell's working-set types and their codec (app side, common layer): the AI's planner and the GUI share them.
-add_library(pp_common_ui STATIC WorkingSetCodec.cpp)
-target_include_directories(pp_common_ui PUBLIC ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(pp_common_ui PUBLIC pp_core_base)
-pp_browser_apply_warnings(pp_common_ui)
+# RmlEscape.h, the escape for markup built in C++ (app side, header only). It joins the view module.
+add_library(pp_common_ui INTERFACE)
+target_include_directories(pp_common_ui INTERFACE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(pp_common_ui INTERFACE pp_core_base)
 
 pp_add_test_subdirectory(tests)
