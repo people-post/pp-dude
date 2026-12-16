@@ -3,48 +3,31 @@
 #include "present/settings/SettingsCommands.h"
 #include "present/settings/SettingsPortsViews.h"
 #include "gui/UnlockEnsurePorts.h"
+#include "view/settings/CasLibraryModel.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "common/Error.h"
-
-#include <ui/base/Types.h>
-#include <ui/data/DataModelHandle.h>
 
 #include <functional>
 #include <string>
 #include <vector>
 #include "common/PbrCompat.h"
 
-namespace ui {
-class DataModelConstructor;
-}
-
 namespace pbr {
 
 /**
  * Me → Storage → Library: the content this device keeps, by filter; sharing an item publicly (and
- * taking it back), copying a public item's tip, and fetching one from a peer by its tip. Its rows are
- * fields of the settings model. The ports are the controller's, read when used.
+ * taking it back), copying a public item's tip, and fetching one from a peer by its tip. It fills CasLibraryModel.
+ * The ports are the controller's, read when used.
  *
  * UI thread.
  */
 class SettingsCasLibrary {
 public:
-  struct Row {
-    ui::String content_id_hex;
-    ui::String title;
-    ui::String detail;
-    ui::String realm_label;
-    ui::String pin_label;
-    bool can_share_publicly = false;
-    bool can_unpublish = false;
-    bool can_copy_tip = false;
-  };
-
   SettingsCasLibrary(const SettingsCommands& commands, const ShellFeedbackPorts& feedback,
                      const UnlockEnsurePorts& unlock, std::function<void(const Error&)> report_failure);
 
-  /** Its fields and events in the settings model. */
-  void Bind(ui::DataModelConstructor& ctor);
+  /** What the settings model binds. */
+  CasLibraryModel& model() { return model_; }
   /** Lists the items again and shows them. */
   void Refresh();
 
@@ -68,8 +51,7 @@ private:
 
   std::string filter_ = "all";
   std::vector<CasLibraryItemView> items_;
-  std::vector<Row> rows_;
-  ui::String empty_label_;
+  CasLibraryModel model_;
 };
 
 } // namespace pbr

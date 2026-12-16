@@ -1,8 +1,6 @@
 #include "gui/AccountGate.h"
 
 #include "common/Logger.h"
-#include "view/shell/DataModelHost.h"
-#include "view/ViewCatalog.h"
 
 #include <utility>
 
@@ -54,36 +52,29 @@ AccountGate* AccountGate::Installed() {
   return g_installed;
 }
 
+AccountGate::AccountGate()
+    : model_(AccountActions{
+          .new_account = [this]() { OnNewAccount(); },
+          .have_account = [this]() { OnHaveAccount(); },
+          .retry = [this]() { OnRetry(); },
+          .close = [this]() { CloseCard(); },
+      }) {}
+
 void AccountGate::Install(AccountGate* gate) {
   g_installed = gate;
 }
 
 void AccountGate::BindPorts(AccountGatePorts ports) {
   ports_ = std::move(ports);
+  model_.BindMount(ports_.mount_sheet);
 }
 
 bool AccountGate::RegisterModel(ui::Context* context) {
-  if (!context) {
-    return false;
-  }
-  return DataModelHost::Instance().Register(context, "account", [this](ui::DataModelConstructor& ctor) {
-    ctor.Bind("view", &page_view_);
-    ctor.Bind("busy", &busy_);
-    ctor.Bind("sheet_open", &sheet_shown_); // the in-page card shows "Getting ready…" only when no sheet is up
-    ctor.BindEventCallback("account_new", &AccountGate::NewCallback);
-    ctor.BindEventCallback("account_have", &AccountGate::HaveCallback);
-    ctor.BindEventCallback("account_retry", &AccountGate::RetryCallback);
-    ctor.BindEventCallback("account_close", &AccountGate::CloseCallback);
-  });
+  return model_.RegisterModel(context);
 }
 
 void AccountGate::ApplyView() {
-  const char* key = AccountPageViewKey(state_, storage_failed_);
-  if (page_view_ == key) {
-    return;
-  }
-  page_view_ = key;
-  DataModelHost::Instance().Dirty("account", "view");
+  model_.SetPageView(AccountPageViewKey(state_, storage_failed_));
 }
 
 void AccountGate::Refresh() {
@@ -105,14 +96,14 @@ void AccountGate::Refresh() {
     ports_.on_state_changed(state_);
   }
   if (state_ == AccountState::Registered) {
-    ShowSheet(false);
+    model_.ShowSheet(false);
     if (std::function<void()> action = std::exchange(pending_, nullptr)) {
       action(); // asked for before the state was known (a link at a cold start)
     }
     return;
   }
-  if (state_ == AccountState::Unregistered && pending_ && !sheet_shown_) {
-    ShowSheet(true); // asked for while the vault was still being made
+  if (state_ == AccountState::Unregistered && pending_ && !model_.sheet_shown()) {
+    model_.ShowSheet(true); // asked for while the vault was still being made
   }
 }
 
@@ -136,7 +127,7 @@ void AccountGate::RequireAccount(std::function<void()> action) {
       return;
     case AccountState::Unregistered:
       SetPending(std::move(action));
-      ShowSheet(true);
+      model_.ShowSheet(true);
       return;
   }
 }
@@ -149,22 +140,22 @@ bool AccountGate::OfferCardIfNoAccount() {
       return true;
     case AccountState::Unregistered:
       SetPending(nullptr);
-      ShowSheet(true);
+      model_.ShowSheet(true);
       return true;
   }
   return false;
 }
 
 void AccountGate::CloseCard() {
-  if (busy_) {
+  if (model_.busy()) {
     return; // the reset is under way: the card stays until it is done
   }
   const std::function<void()> dropped = std::exchange(pending_, nullptr); // destroyed at the end of this call
-  ShowSheet(false);
+  model_.ShowSheet(false);
 }
 
 bool AccountGate::DismissCardIfShown() {
-  if (!sheet_shown_) {
+  if (!model_.sheet_shown()) {
     return false;
   }
   CloseCard();
@@ -175,26 +166,15 @@ void AccountGate::SetPending(std::function<void()> action) {
   const std::function<void()> replaced = std::exchange(pending_, std::move(action)); // the old one ends here
 }
 
-void AccountGate::ShowSheet(const bool shown) {
-  if (sheet_shown_ == shown) {
-    return;
-  }
-  sheet_shown_ = shown;
-  DataModelHost::Instance().Dirty("account", "sheet_open");
-  if (ports_.mount_sheet) {
-    ports_.mount_sheet(shown ? ViewCatalog::LoadBody("account_sheet") : std::string());
-  }
-}
-
 bool AccountGate::OnNewAccount() {
-  if (busy_) {
+  if (model_.busy()) {
     return false;
   }
   if (state_ != AccountState::Unregistered) {
     GateLog().warning << "New account refused: " << StateName(state_);
     return false;
   }
-  ShowSheet(false); // the waiting action stays: it runs after the registration
+  model_.ShowSheet(false); // the waiting action stays: it runs after the registration
   if (ports_.start_new_account && !ports_.start_new_account()) {
     GateLog().warning << "The name page did not open: the waiting action is dropped";
     CloseCard();
@@ -205,7 +185,7 @@ bool AccountGate::OnNewAccount() {
 }
 
 bool AccountGate::OnHaveAccount() {
-  if (busy_) {
+  if (model_.busy()) {
     return false; // a second tap while the first one's reset is under way
   }
   if (state_ != AccountState::Unregistered) {
@@ -223,17 +203,15 @@ bool AccountGate::OnHaveAccount() {
 }
 
 void AccountGate::BeginRestore() {
-  if (state_ != AccountState::Unregistered || busy_) {
+  if (state_ != AccountState::Unregistered || model_.busy()) {
     return; // registered meanwhile (another path): nothing is wiped
   }
-  busy_ = true;
-  DataModelHost::Instance().Dirty("account", "busy");
-  ShowSheet(true); // "Getting ready…" at once, over whatever page the card came from
+  model_.SetBusy(true);
+  model_.ShowSheet(true); // "Getting ready…" at once, over whatever page the card came from
   auto reset = [this]() {
     StartRestore();
-    busy_ = false;
-    DataModelHost::Instance().Dirty("account", "busy");
-    ShowSheet(false);
+    model_.SetBusy(false);
+    model_.ShowSheet(false);
   };
   if (ports_.run_after_frame) {
     ports_.run_after_frame(std::move(reset)); // the busy state is drawn before the reset blocks
@@ -291,30 +269,6 @@ void AccountGate::OnRegistered() {
     ports_.run_soon(std::move(action));
   } else {
     action();
-  }
-}
-
-void AccountGate::NewCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/, const ui::VariantList& /*args*/) {
-  if (g_installed) {
-    g_installed->OnNewAccount();
-  }
-}
-
-void AccountGate::HaveCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/, const ui::VariantList& /*args*/) {
-  if (g_installed) {
-    g_installed->OnHaveAccount();
-  }
-}
-
-void AccountGate::RetryCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/, const ui::VariantList& /*args*/) {
-  if (g_installed) {
-    g_installed->OnRetry();
-  }
-}
-
-void AccountGate::CloseCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/, const ui::VariantList& /*args*/) {
-  if (g_installed) {
-    g_installed->CloseCard();
   }
 }
 

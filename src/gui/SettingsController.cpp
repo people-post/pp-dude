@@ -743,7 +743,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.Bind("promoted_mcp_url", &controller.bindings_.promoted_mcp_url);
     ctor.Bind("search_provider", &controller.bindings_.search_provider);
     ctor.Bind("mcp_servers", &controller.bindings_.mcp_servers);
-    cas_library_.Bind(ctor);
+    cas_library_.model().Bind(ctor);
     ctor.Bind("relay_base_url", &controller.bindings_.relay_base_url);
     ctor.Bind("directory_base_url", &controller.bindings_.directory_base_url);
     ctor.Bind("registration_base_url", &controller.bindings_.registration_base_url);
@@ -867,7 +867,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.Bind("support_display_name", &controller.bindings_.support_display_name);
     ctor.Bind("support_subtitle", &controller.bindings_.support_subtitle);
     security_actions_.Bind(ctor);
-    own_devices_.Bind(ctor);
+    own_devices_.model().Bind(ctor);
     my_relays_.model().Bind(ctor);
     my_relays_.nodes_model().Bind(ctor);
     licences_.model().Bind(ctor);

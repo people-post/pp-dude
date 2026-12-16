@@ -6,10 +6,6 @@
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
 #include "view/UserFeedback.h"
-#include "view/shell/DataModelHost.h"
-#include "view/DataEvent.h"
-
-#include <ui/data/DataModelHandle.h>
 
 #include <utility>
 
@@ -17,42 +13,22 @@ namespace pbr {
 
 SettingsOwnDevices::SettingsOwnDevices(const SettingsCommands& commands, const ShellFeedbackPorts& feedback,
                                        std::function<void(const Error&)> report_failure)
-    : commands_(commands), feedback_(feedback), report_failure_(std::move(report_failure)) {}
+    : commands_(commands),
+      feedback_(feedback),
+      report_failure_(std::move(report_failure)),
+      model_(OwnDevicesActions{
+          .start_new_list = [this]() { StartNewList(); },
+          .remove = [this](const int index) { Remove(index); },
+          .make_main = [this](const int index) { MakeMain(index); },
+          .rename = [this](const int index) { Rename(index); },
+          .device_sheet = [this](const int index) { return DeviceSheet(index); },
+      }) {}
 
 SettingsOwnDevices::~SettingsOwnDevices() {
   *alive_ = false;
   if (watching_ && commands_.watch_own_devices) {
     commands_.watch_own_devices(nullptr);
   }
-}
-
-void SettingsOwnDevices::Bind(ui::DataModelConstructor& ctor) {
-  if (auto row = ctor.RegisterStruct<Row>()) {
-    row.RegisterMember("peer_id", &Row::peer_id);
-    row.RegisterMember("name", &Row::name);
-    row.RegisterMember("is_this_device", &Row::is_this_device);
-    row.RegisterMember("is_main", &Row::is_main);
-    row.RegisterMember("can_manage", &Row::can_manage);
-  }
-  ctor.RegisterArray<std::vector<Row>>();
-  ctor.Bind("own_device_rows", &rows_);
-  ctor.Bind("own_devices_shown", &shown_);
-  ctor.Bind("own_devices_signed_out", &signed_out_);
-  ctor.Bind("own_devices_not_main", &not_main_);
-  ctor.Bind("own_has_other_devices", &has_others_);
-  ctor.Bind("own_main_note", &main_note_);
-  ctor.Bind("own_list_getting", &list_getting_);
-  ctor.Bind("own_list_missing", &list_missing_);
-  ctor.BindEventCallback("start_new_device_list", DataEvent<>([this]() { StartNewList(); }));
-  ctor.BindEventCallback("remove_own_device", DataEvent<int>([this](const int index) { Remove(index); }));
-  ctor.BindEventCallback("make_main_device", DataEvent<int>([this](const int index) { MakeMain(index); }));
-  ctor.BindEventCallback("rename_own_device", DataEvent<int>([this](const int index) { Rename(index); }));
-  ctor.BindEventCallback("open_own_device_actions",
-                         [this](ui::DataModelHandle /*model*/, ui::Event& ev, const ui::VariantList& args) {
-                           if (const auto index = EventArgAsInt(args, 0)) {
-                             ShowDeviceActions(ev, *index);
-                           }
-                         });
 }
 
 void SettingsOwnDevices::Refresh() {
@@ -93,7 +69,7 @@ void SettingsOwnDevices::StartNewList() {
   if (!AccountAllows([this]() { StartNewList(); })) {
     return; // linked devices are the account's (DEV/DESIGN-register-later.md § 2)
   }
-  if (!list_missing_ || !feedback_.show_confirm) {
+  if (!model_.state().list_missing || !feedback_.show_confirm) {
     return;
   }
   if (!commands_.start_new_device_list) {
@@ -131,41 +107,34 @@ void SettingsOwnDevices::StartNewList() {
 void SettingsOwnDevices::Show(Roe<OwnDevicesView> listed) {
   // Messaging not up (or no account yet): nothing to show, and nothing to report — Security still opens.
   view_ = listed ? std::move(*listed) : OwnDevicesView{};
-  rows_.clear();
-  rows_.reserve(view_.devices.size());
+  OwnDevicesModel::State& state = model_.state();
+  state.rows.clear();
+  state.rows.reserve(view_.devices.size());
   for (const OwnDeviceView& device : view_.devices) {
-    rows_.push_back({.peer_id = device.peer_id.c_str(),
-                     .name = device.name.c_str(),
-                     .is_this_device = device.is_this_device,
-                     .is_main = device.is_main,
-                     .can_manage = device.can_manage});
+    state.rows.push_back({.peer_id = device.peer_id.c_str(),
+                          .name = device.name.c_str(),
+                          .is_this_device = device.is_this_device,
+                          .is_main = device.is_main,
+                          .can_manage = device.can_manage});
   }
-  shown_ = !rows_.empty() || view_.signed_out;
-  signed_out_ = view_.signed_out;
-  list_getting_ = view_.pending == OwnListPending::Getting;
-  list_missing_ = view_.pending == OwnListPending::NotFound;
-  not_main_ = shown_ && !view_.this_is_main;
-  has_others_ = false;
+  state.shown = !state.rows.empty() || view_.signed_out;
+  state.signed_out = view_.signed_out;
+  state.list_getting = view_.pending == OwnListPending::Getting;
+  state.list_missing = view_.pending == OwnListPending::NotFound;
+  state.not_main = state.shown && !view_.this_is_main;
+  state.has_others = false;
   for (const OwnDeviceView& device : view_.devices) {
-    has_others_ = has_others_ || !device.is_this_device;
+    state.has_others = state.has_others || !device.is_this_device;
   }
-  main_note_ = "";
-  if (not_main_) {
+  state.main_note = "";
+  if (state.not_main) {
     for (const OwnDeviceView& device : view_.devices) {
       if (device.is_main && !device.is_this_device && device.named) {
-        main_note_ = ViewText("settings.security.devices.main_is", {{"name", device.name}}).c_str();
+        state.main_note = ViewText("settings.security.devices.main_is", {{"name", device.name}});
       }
     }
   }
-  DataModelHost& host = DataModelHost::Instance();
-  host.Dirty("settings", "own_main_note");
-  host.Dirty("settings", "own_device_rows");
-  host.Dirty("settings", "own_devices_shown");
-  host.Dirty("settings", "own_devices_signed_out");
-  host.Dirty("settings", "own_devices_not_main");
-  host.Dirty("settings", "own_has_other_devices");
-  host.Dirty("settings", "own_list_getting");
-  host.Dirty("settings", "own_list_missing");
+  model_.Changed();
 }
 
 const OwnDeviceView* SettingsOwnDevices::ManageableAt(const int index) const {
@@ -294,16 +263,15 @@ std::vector<ContextMenuAction> SettingsOwnDevices::DeviceActions(const int index
   return actions;
 }
 
-void SettingsOwnDevices::ShowDeviceActions(ui::Event& ev, const int index) {
+OwnDeviceSheet SettingsOwnDevices::DeviceSheet(const int index) {
   if (AccountGate* gate = AccountGate::Installed(); gate != nullptr && gate->OfferCardIfNoAccount()) {
-    return;
+    return {};
   }
   std::vector<ContextMenuAction> actions = DeviceActions(index);
   if (actions.empty()) {
-    return;
+    return {};
   }
-  ContextMenuHost::Instance().ShowActions(MenuPositionBelowEvent(ev), std::move(actions), {},
-                                          view_.devices[static_cast<size_t>(index)].name);
+  return {.title = view_.devices[static_cast<size_t>(index)].name, .actions = std::move(actions)};
 }
 
 void SettingsOwnDevices::ConfirmChange(const std::string& peer_id, const std::string& title, const char* message_key,

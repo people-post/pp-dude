@@ -2,14 +2,10 @@
 #include "view/ViewSystem.h"
 
 #include "core/error/AppError.h"
+#include "view/Clipboard.h"
 #include "view/UserFeedback.h"
-#include "view/shell/DataModelHost.h"
 #include "content/CasLibrary.h"
-#include "view/DataEvent.h"
 #include "common/Utilities.h"
-
-#include <ui/base/SystemInterface.h>
-#include <ui/data/DataModelHandle.h>
 
 #include <utility>
 
@@ -18,29 +14,17 @@ namespace pbr {
 SettingsCasLibrary::SettingsCasLibrary(const SettingsCommands& commands, const ShellFeedbackPorts& feedback,
                                        const UnlockEnsurePorts& unlock,
                                        std::function<void(const Error&)> report_failure)
-    : commands_(commands), feedback_(feedback), unlock_(unlock), report_failure_(std::move(report_failure)) {}
-
-void SettingsCasLibrary::Bind(ui::DataModelConstructor& ctor) {
-  if (auto row = ctor.RegisterStruct<Row>()) {
-    row.RegisterMember("content_id_hex", &Row::content_id_hex);
-    row.RegisterMember("title", &Row::title);
-    row.RegisterMember("detail", &Row::detail);
-    row.RegisterMember("realm_label", &Row::realm_label);
-    row.RegisterMember("pin_label", &Row::pin_label);
-    row.RegisterMember("can_share_publicly", &Row::can_share_publicly);
-    row.RegisterMember("can_unpublish", &Row::can_unpublish);
-    row.RegisterMember("can_copy_tip", &Row::can_copy_tip);
-  }
-  ctor.RegisterArray<std::vector<Row>>();
-  ctor.Bind("cas_library_rows", &rows_);
-  ctor.Bind("cas_library_empty_label", &empty_label_);
-  ctor.BindEventCallback("set_cas_library_filter",
-                         DataEvent<std::string>([this](const std::string& filter) { SetFilter(filter); }));
-  ctor.BindEventCallback("share_cas_publicly", DataEvent<int>([this](int index) { ShareCasPublicly(index); }));
-  ctor.BindEventCallback("unpublish_cas", DataEvent<int>([this](int index) { Unpublish(index); }));
-  ctor.BindEventCallback("copy_cas_tip", DataEvent<int>([this](int index) { CopyTip(index); }));
-  ctor.BindEventCallback("fetch_cas_tip", DataEvent<>([this]() { FetchTip(); }));
-}
+    : commands_(commands),
+      feedback_(feedback),
+      unlock_(unlock),
+      report_failure_(std::move(report_failure)),
+      model_(CasLibraryActions{
+          .set_filter = [this](const std::string& filter) { SetFilter(filter); },
+          .share_publicly = [this](const int index) { ShareCasPublicly(index); },
+          .unpublish = [this](const int index) { Unpublish(index); },
+          .copy_tip = [this](const int index) { CopyTip(index); },
+          .fetch_tip = [this]() { FetchTip(); },
+      }) {}
 
 void SettingsCasLibrary::Refresh() {
   List();
@@ -49,7 +33,7 @@ void SettingsCasLibrary::Refresh() {
 
 void SettingsCasLibrary::List() {
   items_.clear();
-  empty_label_ = ViewText("settings.storage.library.empty").c_str();
+  model_.state().empty_label = ViewText("settings.storage.library.empty");
   if (!commands_.list_cas_library) {
     return;
   }
@@ -62,20 +46,20 @@ void SettingsCasLibrary::List() {
 }
 
 void SettingsCasLibrary::Show() {
-  rows_.clear();
-  rows_.reserve(items_.size());
+  std::vector<CasLibraryModel::Row>& rows = model_.state().rows;
+  rows.clear();
+  rows.reserve(items_.size());
   for (const CasLibraryItemView& item : items_) {
-    rows_.push_back({.content_id_hex = item.content_id_hex.c_str(),
-                     .title = item.title.c_str(),
-                     .detail = item.detail.c_str(),
-                     .realm_label = item.realm_label.c_str(),
-                     .pin_label = item.pin_label.c_str(),
-                     .can_share_publicly = item.can_share_publicly,
-                     .can_unpublish = item.can_unpublish,
-                     .can_copy_tip = item.can_copy_tip});
+    rows.push_back({.content_id_hex = item.content_id_hex.c_str(),
+                    .title = item.title.c_str(),
+                    .detail = item.detail.c_str(),
+                    .realm_label = item.realm_label.c_str(),
+                    .pin_label = item.pin_label.c_str(),
+                    .can_share_publicly = item.can_share_publicly,
+                    .can_unpublish = item.can_unpublish,
+                    .can_copy_tip = item.can_copy_tip});
   }
-  DataModelHost::Instance().Dirty("settings", "cas_library_rows");
-  DataModelHost::Instance().Dirty("settings", "cas_library_empty_label");
+  model_.Changed();
 }
 
 const CasLibraryItemView* SettingsCasLibrary::ItemAt(const int index) const {
@@ -161,9 +145,7 @@ void SettingsCasLibrary::CopyTip(const int index) {
     return;
   }
   const std::string tip = FormatCasPublicTip(item->content_id_hex);
-  if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-    system->SetClipboardText(tip.c_str());
-  }
+  CopyToClipboard(tip);
   UserFeedback::Ok(ViewText("settings.storage.library.copy_tip_done"));
 }
 

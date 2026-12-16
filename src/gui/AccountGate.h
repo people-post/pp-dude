@@ -3,10 +3,7 @@
 #include "core/people/ProfileIdentityView.h"
 #include "common/Error.h"
 #include "common/PbrCompat.h"
-
-#include <ui/base/Types.h>
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Event.h>
+#include "view/account/AccountModel.h"
 
 #include <functional>
 #include <string>
@@ -93,7 +90,7 @@ struct AccountGatePorts {
  */
 class AccountGate {
 public:
-  AccountGate() = default;
+  AccountGate();
   static AccountGate* Installed();
   static void Install(AccountGate* gate);
 
@@ -103,7 +100,7 @@ public:
   AccountState State() const { return state_; }
   bool StorageFailed() const { return storage_failed_; }
   /** The pages' view key now (AccountPageViewKey). */
-  std::string PageView() const { return page_view_.c_str(); }
+  std::string PageView() const { return model_.page_view(); }
 
   /**
    * Reads the identity again (after an unlock, a registration, a restore, a reset): the pages follow; a waiting action
@@ -119,7 +116,7 @@ public:
    * replay); true when it handled the tap (card shown, or nothing decided yet).
    */
   bool OfferCardIfNoAccount();
-  bool SheetShown() const { return sheet_shown_; }
+  bool SheetShown() const { return model_.sheet_shown(); }
   bool HasPendingAction() const { return static_cast<bool>(pending_); }
   /** The card closed (its close button, the scrim, the name page's Back): the waiting action goes. */
   void CloseCard();
@@ -142,15 +139,9 @@ public:
   bool RestoreRequested() const { return restore_requested_; }
   void ClearRestoreRequest() { restore_requested_ = false; }
   /** The reset for a restore is about to run (or running): the card shows "Getting ready…" and ignores taps. */
-  bool Busy() const { return busy_; }
+  bool Busy() const { return model_.busy(); }
 
 private:
-  static void NewCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void HaveCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void RetryCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void CloseCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-
-  void ShowSheet(bool shown);
   /** Keeps `action` as the one waiting; the one it replaces is destroyed here, after the state is consistent. */
   void SetPending(std::function<void()> action);
   void ApplyView();
@@ -162,11 +153,9 @@ private:
   AccountGatePorts ports_;
   AccountState state_ = AccountState::Unknown;
   bool storage_failed_ = false;
-  bool sheet_shown_ = false;
   bool restore_requested_ = false;
-  bool busy_ = false;
   std::function<void()> pending_;
-  ui::String page_view_ = "loading";
+  AccountModel model_;
 };
 
 /**
