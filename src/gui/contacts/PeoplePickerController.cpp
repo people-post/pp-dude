@@ -13,6 +13,7 @@
 #include "calls/CallSessionLogic.h"
 #include "calls/CallTypes.h"
 #include "delivery/DirectChatTargetFromContact.h"
+#include "delivery/types/MessagingLimits.h"
 #include "conversation/types/GroupTypes.h"
 #include "conversation/types/ThreadTypes.h"
 #include "core/people/ContactJson.h"
@@ -1069,9 +1070,9 @@ void PeoplePickerController::SyncGroupAddRows() {
 void PeoplePickerController::RefreshGroupAddLimit() {
   const int selected = FreeSelectedCount();
   for (PickerRow& row : rows_) {
-    row.disabled = GroupAddRowDisabled(group_roster_count_, selected, row.selected);
+    row.disabled = GroupAddRowDisabled(group_roster_count_, selected, row.selected, kGroupMemberLimit);
   }
-  full_hint_ = GroupIsFull(group_roster_count_, selected)
+  full_hint_ = GroupIsFull(group_roster_count_, selected, kGroupMemberLimit)
                    ? Tr("people_picker.group_full", {{"max", std::to_string(kGroupMemberLimit)}}).c_str()
                    : "";
 }
@@ -1421,7 +1422,7 @@ void PeoplePickerController::OnToggleContact(const std::string& contact_id) {
     selected_ids_.erase(contact_id);
   } else {
     if (mode_ == PeoplePickerMode::GroupAddMember &&
-        GroupAddRowDisabled(group_roster_count_, FreeSelectedCount(), false)) {
+        GroupAddRowDisabled(group_roster_count_, FreeSelectedCount(), false, kGroupMemberLimit)) {
       return;
     }
     selected_ids_.insert(contact_id);

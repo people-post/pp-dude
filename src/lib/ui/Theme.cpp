@@ -1,13 +1,9 @@
 #include "lib/ui/Theme.h"
 
-#include "platform/AndroidSystemChrome.h"
-#include "platform/AssetIO.h"
-#include "platform/ui/DesktopWindowChrome.h"
+#include "lib/ui/ViewSystem.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/ElementDocument.h>
-
-#include <SDL3/SDL.h>
 
 namespace pbr {
 
@@ -15,24 +11,13 @@ namespace {
 
 AppearanceMode g_active_preference = AppearanceMode::System;
 
-bool SystemPrefersDark() {
-  switch (SDL_GetSystemTheme()) {
-    case SDL_SYSTEM_THEME_DARK:
-      return true;
-    case SDL_SYSTEM_THEME_LIGHT:
-      return false;
-    default:
-      return false;
-  }
-}
-
 void ActivateResolvedTheme(ui::Context* context, bool dark) {
   if (!context) {
     return;
   }
   context->ActivateTheme("light", !dark);
   context->ActivateTheme("dark", dark);
-  DesktopWindowChrome::SetFrameDark(dark); // the macOS window outline follows the theme
+  SetWindowFrameDark(dark); // the macOS window outline follows the theme
   for (int i = 0; i < context->GetNumDocuments(); ++i) {
     if (auto* document = context->GetDocument(i)) {
       document->UpdateDocument();
@@ -43,7 +28,7 @@ void ActivateResolvedTheme(ui::Context* context, bool dark) {
 } // namespace
 
 bool Theme::LoadBase(const std::string& rcss_path) {
-  return AssetIO::Exists(rcss_path);
+  return ViewAssetExists(rcss_path);
 }
 
 AppearanceMode Theme::ParseAppearance(const std::string& value) {
@@ -83,7 +68,7 @@ bool Theme::ResolveDark(AppearanceMode preference) {
 void Theme::ApplyAppearance(ui::Context* context, AppearanceMode preference) {
   g_active_preference = preference;
   ActivateResolvedTheme(context, ResolveDark(preference));
-  AndroidSystemChrome::SetAppearance(ToAppearanceString(preference));
+  SetSystemAppearance(ToAppearanceString(preference));
 }
 
 void Theme::SyncSystemTheme(ui::Context* context) {

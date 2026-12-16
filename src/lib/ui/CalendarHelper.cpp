@@ -1,6 +1,6 @@
 #include "lib/ui/CalendarHelper.h"
 
-#include "platform/os/OsTime.h"
+#include "common/CivilTime.h"
 
 #include <algorithm>
 #include <array>
@@ -112,7 +112,7 @@ TodayYmd TodayLocalDate() {
   TodayYmd today;
   const std::time_t now = std::time(nullptr);
   std::tm local_tm{};
-  if (!os::LocalTime(now, &local_tm)) {
+  if (!::pp::civil_time::LocalTime(now, &local_tm)) {
     return today;
   }
   today.year = local_tm.tm_year + 1900;

@@ -50,6 +50,7 @@ target_include_directories(pp_gui_view PUBLIC ${_pp_own_root})
 target_link_libraries(pp_gui_view PUBLIC
   pp_core_base
   pp_lib_ui
+  pp_delivery_types
   pp_dude_platform
   pp_dude_i18n
   ui::core)
@@ -60,6 +61,7 @@ pp_browser_add_feature_library(pp_gui
     shell/DocumentLoader.cpp
     UiPerfTestController.cpp
     UserFeedback.cpp
+    QrPng.cpp
     AccountGate.cpp
     DefaultPinMarker.cpp
     PinGateController.cpp
@@ -153,6 +155,8 @@ pp_browser_add_feature_library(pp_gui
     pp_dude_platform
     pp_lib_ui
     ui::core)
+# The saved QR picture (QrPng.cpp) encodes with the same library as the view's QR code.
+target_link_libraries(pp_gui PRIVATE qrcodegen)
 
 # A development desktop build reads its assets from the source tree, while the licences file the configure joined is in
 # the build folder (cmake/ThirdPartyNotices.cmake): the licences page reads it from there.

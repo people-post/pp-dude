@@ -1,7 +1,5 @@
 #include "lib/ui/EmojiCatalog.h"
 
-#include "core/types/EmojiKey.h"
-
 #include <algorithm>
 
 namespace pbr {
@@ -183,20 +181,6 @@ std::vector<EmojiCategory> EmojiCatalog::BuildWithRecent(const std::vector<std::
   const auto& static_cats = StaticCategories();
   out.insert(out.end(), static_cats.begin(), static_cats.end());
   return out;
-}
-
-void EmojiCatalog::TouchRecent(std::vector<std::string>& recent, const std::string& glyph) {
-  const std::string key = NormalizeEmojiKey(glyph);
-  if (key.empty()) {
-    return;
-  }
-  recent.erase(
-      std::remove_if(recent.begin(), recent.end(), [&](const std::string& e) { return NormalizeEmojiKey(e) == key; }),
-      recent.end());
-  recent.insert(recent.begin(), key);
-  if (recent.size() > kRecentCap) {
-    recent.resize(kRecentCap);
-  }
 }
 
 } // namespace pbr

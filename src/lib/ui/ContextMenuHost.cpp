@@ -3,8 +3,7 @@
 #include "common/Logger.h"
 #include "common/ui/RmlEscape.h"
 
-#include "i18n/LocalizationService.h"
-#include "platform/Haptics.h"
+#include "lib/ui/ViewSystem.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>
@@ -367,7 +366,7 @@ void ContextMenuHost::OnLongPress(ui::Vector2i position, ui::Element* target) {
   request.touch = true;
   ShowAt(request);
   if (IsOpen()) {
-    PlayHaptic(Haptic::LongPress); // the hand feels the press take hold, as on the system's own menus
+    PlayViewHaptic(ViewHaptic::LongPress); // the hand feels the press take hold, as on the system's own menus
   }
   HoldTypingFocus(target);
   if (!IsOpen() && target && anchor_resolver_ && anchor_resolver_(target)) {
@@ -519,38 +518,38 @@ std::vector<ContextMenuAction> ContextMenuHost::BuildTextActions() const {
     // selection reopens the menu as Copy / Cut / Paste.
     if (snapshot.empty()) {
       const ContextMenuRequest again{last_position_, target, context, true};
-      actions.push_back({"paste", Tr("common.paste"), nullptr, paste_run});
-      actions.push_back({"select", Tr("common.select"), nullptr, [editor, again]() {
+      actions.push_back({"paste", ViewText("common.paste"), nullptr, paste_run});
+      actions.push_back({"select", ViewText("common.select"), nullptr, [editor, again]() {
                            // Its double click is the menu's own, not the user's: it opens no menu.
                            Instance().selecting_word_ = true;
                            SelectWordInEditor(editor);
                            Instance().selecting_word_ = false;
                            Instance().reopen_request_ = again;
                          }});
-      actions.push_back({"select_all", Tr("common.select_all"), nullptr, [editor, again]() {
+      actions.push_back({"select_all", ViewText("common.select_all"), nullptr, [editor, again]() {
                            SelectAllInEditor(editor);
                            Instance().reopen_request_ = again;
                          }});
       return actions;
     }
-    actions.push_back({"copy", Tr("common.copy"), nullptr, copy_run});
-    actions.push_back({"cut", Tr("common.cut"), nullptr, [copy_run, editor]() {
+    actions.push_back({"copy", ViewText("common.copy"), nullptr, copy_run});
+    actions.push_back({"cut", ViewText("common.cut"), nullptr, [copy_run, editor]() {
                          copy_run();
                          DeleteEditorSelection(editor);
                        }});
-    actions.push_back({"paste", Tr("common.paste"), nullptr, paste_run});
+    actions.push_back({"paste", ViewText("common.paste"), nullptr, paste_run});
     return actions;
   }
 
-  actions.push_back({"copy", Tr("common.copy"), copy_enabled, copy_run});
+  actions.push_back({"copy", ViewText("common.copy"), copy_enabled, copy_run});
   if (editor) {
-    actions.push_back({"cut", Tr("common.cut"), copy_enabled, [copy_run, editor]() {
+    actions.push_back({"cut", ViewText("common.cut"), copy_enabled, [copy_run, editor]() {
                          copy_run();
                          DeleteEditorSelection(editor);
                        }});
   }
-  actions.push_back({"paste", Tr("common.paste"), paste_enabled, paste_run});
-  actions.push_back({"select_all", Tr("common.select_all"), select_all_enabled, select_all_run});
+  actions.push_back({"paste", ViewText("common.paste"), paste_enabled, paste_run});
+  actions.push_back({"select_all", ViewText("common.select_all"), select_all_enabled, select_all_run});
   return actions;
 }
 
@@ -848,7 +847,7 @@ void ContextMenuHost::RenderMenu(const ContextMenuRequest& request, const std::v
     }
     out << "</div>";
     out << "<button class=\"context-menu-sheet-close\" type=\"button\" id=\"context-menu-cancel\" title=\""
-        << EscapeRml(Tr("common.close")) << "\"><span class=\"context-menu-sheet-disc\">"
+        << EscapeRml(ViewText("common.close")) << "\"><span class=\"context-menu-sheet-disc\">"
         << "<svg src=\"../icons/v2/close.svg\" width=\"12\" height=\"12\"></svg></span></button>";
     if (std::any_of(actions.begin(), actions.end(),
                     [](const ContextMenuAction& a) { return a.quick && (!a.enabled || a.enabled()); })) {

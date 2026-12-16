@@ -20,10 +20,10 @@ pp_browser_add_lib_library(pp_lib_ui
     UiEditSession.cpp
     ViewCatalog.cpp
   PUBLIC_LIBS
-    pp_delivery_types
-    pp_dude_platform
-    pp_dude_i18n
     ui::core)
+
+# The view's system ports (ViewSystem.h): declared here, defined by the target of that name the build provides.
+target_link_libraries(pp_lib_ui INTERFACE pp_dude_view_system)
 
 target_link_libraries(pp_lib_ui PRIVATE qrcodegen)
 

@@ -1,7 +1,5 @@
 #pragma once
 
-#include "delivery/types/MessagingLimits.h"
-
 #include <algorithm>
 #include <string>
 #include <unordered_set>
@@ -137,14 +135,14 @@ inline std::string DefaultCallGroupTitle(const std::vector<std::string>& names, 
   return title;
 }
 
-/** Roster members plus the people picked so far have reached the limit. */
-inline bool GroupIsFull(int roster_count, int selected_count) {
-  return roster_count + selected_count >= kGroupMemberLimit;
+/** Roster members plus the people picked so far have reached `member_limit` (messaging's group limit). */
+inline bool GroupIsFull(int roster_count, int selected_count, int member_limit) {
+  return roster_count + selected_count >= member_limit;
 }
 
 /** When the group is full only the rows already picked stay usable (so they can be un-picked). */
-inline bool GroupAddRowDisabled(int roster_count, int selected_count, bool row_selected) {
-  return !row_selected && GroupIsFull(roster_count, selected_count);
+inline bool GroupAddRowDisabled(int roster_count, int selected_count, bool row_selected, int member_limit) {
+  return !row_selected && GroupIsFull(roster_count, selected_count, member_limit);
 }
 
 struct AddMemberCandidate {

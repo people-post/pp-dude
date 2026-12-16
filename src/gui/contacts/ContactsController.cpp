@@ -23,6 +23,7 @@
 #include "core/people/types/ShortPersonId.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "gui/AccountInvite.h"
+#include "gui/QrPng.h"
 #include "lib/ui/QrSvg.h"
 #include "gui/QrBrightness.h"
 #include "gui/QrDisplay.h"

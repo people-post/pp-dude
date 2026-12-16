@@ -42,15 +42,13 @@ TEST(PeoplePickerLogicTest, SendingFlagDoesNotChangeOtherModes) {
 TEST(PeoplePickerLogicTest, GroupFullAtFiftyDisablesTheUnselectedRows) {
   using pbr::GroupAddRowDisabled;
   using pbr::GroupIsFull;
-  using pbr::kGroupMemberLimit;
-  EXPECT_EQ(kGroupMemberLimit, 50);
-  EXPECT_FALSE(GroupIsFull(10, 39));
-  EXPECT_TRUE(GroupIsFull(10, 40));
-  EXPECT_TRUE(GroupIsFull(50, 0));
+  EXPECT_FALSE(GroupIsFull(10, 39, 50));
+  EXPECT_TRUE(GroupIsFull(10, 40, 50));
+  EXPECT_TRUE(GroupIsFull(50, 0, 50));
   // Below the limit nothing is disabled; at the limit only the rows not yet picked are.
-  EXPECT_FALSE(GroupAddRowDisabled(10, 39, false));
-  EXPECT_TRUE(GroupAddRowDisabled(10, 40, false));
-  EXPECT_FALSE(GroupAddRowDisabled(10, 40, true));
+  EXPECT_FALSE(GroupAddRowDisabled(10, 39, false, 50));
+  EXPECT_TRUE(GroupAddRowDisabled(10, 40, false, 50));
+  EXPECT_FALSE(GroupAddRowDisabled(10, 40, true, 50));
 }
 
 TEST(PeoplePickerLogicTest, AddMemberCandidatesLeaveOutTheRosterAndSelf) {

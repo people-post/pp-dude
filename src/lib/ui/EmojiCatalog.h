@@ -25,9 +25,6 @@ public:
 
   /** Build display categories: optional recent section first when non-empty. */
   static std::vector<EmojiCategory> BuildWithRecent(const std::vector<std::string>& recent_emojis);
-
-  /** MRU update: move glyph to front, cap length, normalize empty away. */
-  static void TouchRecent(std::vector<std::string>& recent, const std::string& glyph);
 };
 
 } // namespace pbr

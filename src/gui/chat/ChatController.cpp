@@ -10,6 +10,7 @@
 #include "feature/presenters/AiPictureSend.h"
 #include "feature/presenters/AttachmentRetryNote.h"
 #include "feature/presenters/QuickReactions.h"
+#include "feature/presenters/RecentEmojis.h"
 #include "feature/presenters/StrangerChat.h"
 #include "gui/chat/ChatController.h"
 #include "gui/RecoveryReminder.h"
@@ -147,7 +148,7 @@
 #include "gui/chat/PhotoPreview.h"
 #include "gui/shell/ShellHost.h"
 #include "gui/SettingsController.h"
-#include "lib/ui/PaymentFeedback.h"
+#include "feature/presenters/PaymentFeedback.h"
 #include "gui/UserFeedback.h"
 #include "product/DemoDataSeeder.h"
 #include "core/product/DevTools.h"
@@ -6621,7 +6622,7 @@ void ChatController::RememberEmoji(const std::string& emoji) {
   }
   ProfilePreferences prefs = session_store_->Snapshot().profile_prefs;
   const std::vector<std::string> before = prefs.recent_emojis;
-  EmojiCatalog::TouchRecent(prefs.recent_emojis, emoji);
+  TouchRecentEmoji(prefs.recent_emojis, emoji);
   if (prefs.recent_emojis == before) {
     return; // already first: nothing to write
   }

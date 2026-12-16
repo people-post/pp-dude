@@ -1,8 +1,6 @@
 #include "lib/ui/ViewCatalog.h"
 
-#include "i18n/LocalizationService.h"
-#include "platform/AssetIO.h"
-#include "platform/IAssetLocator.h"
+#include "lib/ui/ViewSystem.h"
 #include "common/Logger.h"
 
 #include <string_view>
@@ -108,12 +106,12 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
 
 std::string LoadRawBody(const std::string& key_or_path) {
   const std::string relative = ViewCatalog::ResolvePath(key_or_path);
-  const std::string raw = ViewCatalog::LoadFile(IAssetLocator::Instance().Resolve(relative));
+  const std::string raw = ViewCatalog::LoadFile(ViewAssetPath(relative));
   if (raw.empty()) {
     WarnViewMissing(key_or_path, relative);
     return raw;
   }
-  return LocalizationService::Instance().LocalizeText(raw);
+  return ViewDocumentText(raw);
 }
 
 std::string ExpandIncludes(std::string body, int depth = 0) {
@@ -176,7 +174,7 @@ std::string ViewCatalog::ResolvePath(const std::string& key_or_path) {
 
 std::string ViewCatalog::LoadFile(const std::string& absolute_path) {
   std::string contents;
-  if (!AssetIO::ReadText(absolute_path, contents)) {
+  if (!ReadViewAsset(absolute_path, contents)) {
     return {};
   }
   return contents;

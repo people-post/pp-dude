@@ -3,6 +3,7 @@
 #include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
+#include "feature/presenters/RecentEmojis.h"
 #include "lib/ui/ShellTypes.h"
 #include "core/types/EmojiKey.h"
 #include "gui/shell/DataModelHost.h"
@@ -360,7 +361,7 @@ void EmojiPickerController::PersistRecent(const std::string& glyph) {
   }
   ProfilePreferences prefs = session_store_->Snapshot().profile_prefs;
   prefs.schema_version = ProfilePreferences::kSchemaVersion;
-  EmojiCatalog::TouchRecent(prefs.recent_emojis, glyph);
+  TouchRecentEmoji(prefs.recent_emojis, glyph);
   (void)session_store_->SaveProfilePrefs(prefs);
 }
 

@@ -10,6 +10,9 @@
 
 namespace pbr {
 
+/** The blank modules a scanner needs around the code, on screen and in the saved picture (gui/QrPng.h). */
+inline constexpr int kQrQuietZoneModules = 4;
+
 /** The coordinate box QrSvgContent draws in: an `<svg viewBox="0 0 100 100">` shows it whole. */
 inline constexpr int kQrSvgViewBox = 100;
 
@@ -52,15 +55,5 @@ Roe<std::string> QrSvgContent(const std::string& text, QrShape* shape = nullptr)
  * handshake's offer and reply (foundation/crypto/LinkHandshake.h), which no text form would fit as well.
  */
 Roe<std::string> QrSvgContentBinary(std::span<const uint8_t> bytes, QrShape* shape = nullptr);
-
-/** The longest edge, in pixels, QrPngBytes aims for. */
-inline constexpr int kQrPngTargetPx = 1024;
-
-/**
- * The same text as a PNG (black modules on white, the same quiet zone) for saving or sharing as a picture, with error
- * correction M (it gets recompressed and printed): every module is a whole number of pixels square, as many as fit in
- * about `target_px`, so the edges stay sharp.
- */
-Roe<std::vector<uint8_t>> QrPngBytes(const std::string& text, int target_px = kQrPngTargetPx);
 
 } // namespace pbr
