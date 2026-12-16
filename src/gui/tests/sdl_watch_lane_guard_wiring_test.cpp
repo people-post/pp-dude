@@ -67,7 +67,7 @@ TEST(SdlWatchLaneGuardWiringTest, EveryWatchMarksItsThread) {
 TEST(SdlWatchLaneGuardWiringTest, EveryWatchTheAppAddsIsOneOfThem) {
   // Every SDL_AddEventWatch in the app's sources (tests aside): a new watch needs its scope, and a line above.
   int watches = 0;
-  for (const char* root : {"/src", "/capabilities"}) {
+  for (const char* root : {"/src", "/modules"}) {
     for (const auto& entry : std::filesystem::recursive_directory_iterator(std::string(PP_SOURCE_DIR) + root)) {
       const std::string path = entry.path().generic_string();
       const std::string ext = entry.path().extension().string();

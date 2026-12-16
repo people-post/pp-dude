@@ -43,8 +43,8 @@ EXCEPTIONS: dict[str, tuple[int, str]] = {}
 
 fail = 0
 counts = {}
-# src/ and the capability folders, which mirror it (capabilities/<name>/src, CR022).
-SOURCE_ROOTS = [root / "src", *sorted((root / "capabilities").glob("*/src"))]
+# src/ and this repository's modules (modules/<name>, docs/architecture/SRC_LAYOUT.md).
+SOURCE_ROOTS = [root / "src", root / "modules"]
 for tree, (runner, ui_edge) in TREES.items():
     for src in SOURCE_ROOTS:
         base = src / tree

@@ -63,7 +63,7 @@ def files():
         for p in sorted(ROOT.glob(pat)):
             if rel(p) not in GENERATED:
                 yield p, False
-    roots = [ROOT / "src"] + sorted(ROOT.glob("capabilities/*/src"))
+    roots = [ROOT / "src", ROOT / "modules"]
     for r in roots:
         for p in sorted(r.rglob("*")):
             if p.suffix in (".cpp", ".h") and not SKIP_DIRS & set(p.relative_to(r).parts[:-1]):

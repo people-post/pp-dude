@@ -35,7 +35,7 @@ bool InTests(const fs::path& path) {
 TEST(UserTextSourceTest, NoLiteralIsHandedToTheUserWithoutTheLocaleFiles) {
   const fs::path root = PP_SOURCE_DIR;
   std::vector<std::string> offenders;
-  for (const char* dir : {"src", "capabilities"}) {
+  for (const char* dir : {"src", "modules"}) {
     for (const auto& entry : fs::recursive_directory_iterator(root / dir)) {
       if (!entry.is_regular_file() || !IsSource(entry.path()) || InTests(entry.path())) {
         continue;

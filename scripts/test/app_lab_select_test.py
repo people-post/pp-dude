@@ -47,8 +47,8 @@ class CapabilityOrderTest(unittest.TestCase):
         self.assertEqual(S.above("net"), {"net", "content", "delivery", "pricing", "conversation", "account", "live", "messaging", "calls", "broadcast", "node", "relay"})
 
     def test_every_capability_folder_has_a_tag(self):
-        folders = {d for d in os.listdir(os.path.join(ROOT, "capabilities"))
-                   if os.path.isdir(os.path.join(ROOT, "capabilities", d))}
+        folders = {d for d in os.listdir(os.path.join(ROOT, "modules"))
+                   if os.path.isdir(os.path.join(ROOT, "modules", d))}
         self.assertEqual((folders | CORE | NODE | COMMS) - {"base"}, set(S.CAPABILITY_TAGS))
         self.assertEqual(set(S.BELOW), set(S.CAPABILITY_TAGS))
 
@@ -72,7 +72,8 @@ class CapabilityOrderTest(unittest.TestCase):
         # pp-cpp-core's, pp-node's and pp-cpp-comms' folders are not in this tree: a change to them arrives by the pin
         # (cmake/), the base's filter.
         for capability in S.CAPABILITY_TAGS:
-            folders = {p.split("/")[1] for p in flat(filters[capability]) if p.startswith("capabilities/")}
+            folders = {p.split("/")[1] for p in flat(filters[capability]) if p.startswith("modules/")
+                       and p != "modules/CMakeLists.txt"}
             self.assertEqual(folders, (S.below(capability) | {capability}) - CORE - NODE - COMMS, capability)
 
 
@@ -81,10 +82,11 @@ class PathTableTest(unittest.TestCase):
         return S.tags_for_path(path)[0]
 
     def test_capability_folders(self):
-        self.assertEqual(self.tags("capabilities/node/CMakeLists.txt"), {"node"})
-        self.assertEqual(self.tags("capabilities/people/src/lib/people/ContactsStore.h"), S.above("people"))
-        self.assertEqual(self.tags("capabilities/base/src/foundation/crypto/Seal.cpp"), EVERYTHING)
-        self.assertEqual(self.tags("capabilities/newthing/src/x.cpp"), EVERYTHING)
+        self.assertEqual(self.tags("modules/broadcast/CMakeLists.txt"), S.above("broadcast"))
+        self.assertEqual(self.tags("modules/broadcast/hub/BroadcastHub.cpp"), S.above("broadcast"))
+        self.assertEqual(self.tags("modules/social/PostEntry.h"), S.above("social"))
+        self.assertEqual(self.tags("modules/CMakeLists.txt"), EVERYTHING)
+        self.assertEqual(self.tags("modules/newthing/x.cpp"), EVERYTHING)
 
     def test_build_and_pins_pick_everything(self):
         for path in ("cmake/PpCppMesh.cmake", "CMakeLists.txt", "src/CMakeLists.txt", "third_party/curl/x.c"):

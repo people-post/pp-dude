@@ -1,13 +1,15 @@
-# The capabilities on their own, without the app (projects/capability-repos CR023 step 4): a configure of chosen
-# capability folders and what is below them (pp-cpp-core's five and pp-cpp-comms' modules from their pins, CR027,
-# CR030), with the pin list's libraries (cmake/PpPins.cmake) and third_party/. pp-browser's own configure does not read
-# this file: the app adds each folder from src/CMakeLists.txt.
+# This repository's modules on their own, without the app (docs/architecture/SRC_LAYOUT.md § Modules leaving later;
+# projects/capability-repos CR023 step 4): a configure of chosen modules and what is below them (pp-cpp-core's
+# capabilities and pp-cpp-comms' modules from their pins, CR027, CR030), with the pin list's libraries
+# (cmake/PpPins.cmake) and third_party/. The app's own configure does not read this file: it adds each module from
+# src/CMakeLists.txt. The variable and the labels keep pp-cpp-core's names (PP_CAPABILITIES, capability:<name>,
+# pp_capability_<name>_tests: its cmake/PpCapabilitiesRoot.cmake and test helper).
 #
-#   cmake -S capabilities -B build-broadcast -DPP_CAPABILITIES=broadcast
+#   cmake -S modules -B build-broadcast -DPP_CAPABILITIES=broadcast
 #   cmake --build build-broadcast --target pp_capability_broadcast_tests   # broadcast's tests (and what they link)
 #   ctest --test-dir build-broadcast -L '^capability:broadcast$'
 #
-# Linux (CI's capabilities job) and macOS desktop. Windows and the phones build capabilities through the app.
+# Linux (CI's modules job) and macOS desktop. Windows and the phones build the modules through the app.
 cmake_minimum_required(VERSION 3.24)
 
 get_filename_component(_pp_root "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
@@ -21,12 +23,12 @@ if(CMAKE_HOST_APPLE AND NOT CMAKE_SYSTEM_NAME MATCHES "iOS|Android")
     set(CMAKE_OSX_DEPLOYMENT_TARGET "${PP_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
       "Minimum macOS version for linked binaries" FORCE)
   endif()
-  project(pp-capabilities LANGUAGES CXX C OBJCXX)
+  project(pp-modules LANGUAGES CXX C OBJCXX)
 else()
-  project(pp-capabilities LANGUAGES CXX C)
+  project(pp-modules LANGUAGES CXX C)
 endif()
 if(WIN32 OR CMAKE_SYSTEM_NAME MATCHES "iOS|Android")
-  message(FATAL_ERROR "A standalone capabilities build is for Linux and macOS: build ${CMAKE_SYSTEM_NAME} "
+  message(FATAL_ERROR "A standalone modules build is for Linux and macOS: build ${CMAKE_SYSTEM_NAME} "
                       "through the app")
 endif()
 
@@ -45,7 +47,7 @@ foreach(_pp_cap IN LISTS PP_CAPABILITY_ORDER_EXTRA)
     if(_pp_cap IN_LIST PP_COMMS_MODULES) # pp-cpp-comms' (CR030)
       pp_comms_add_modules(${_pp_cap})
     else()
-      add_subdirectory(${PP_CAPABILITIES_DIR}/${_pp_cap} ${CMAKE_BINARY_DIR}/capabilities/${_pp_cap})
+      add_subdirectory(${PP_CAPABILITIES_DIR}/${_pp_cap} ${CMAKE_BINARY_DIR}/modules/${_pp_cap})
     endif()
   endif()
 endforeach()

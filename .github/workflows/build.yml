@@ -102,8 +102,8 @@ jobs:
       src: ${{ steps.filter.outputs.src }}
       apple: ${{ steps.filter.outputs.apple }}
       android: ${{ steps.filter.outputs.android }}
-      # broadcast, social or anything below them, or the standalone root: the capabilities job (CR023 step 4).
-      capabilities_standalone: ${{ steps.filter.outputs.capabilities_standalone }}
+      # broadcast, social or anything below them, or the standalone root: the modules job (CR023 step 4).
+      modules_standalone: ${{ steps.filter.outputs.modules_standalone }}
       # The filters that matched, as a JSON list: the Test step reads the capability folders' from it.
       changes: ${{ steps.filter.outputs.changes }}
     steps:
@@ -159,7 +159,7 @@ jobs:
               - '**/UPSTREAM.json'
             src:
               - 'src/**'
-              - 'capabilities/**'
+              - 'modules/**'
               - 'cmake/**'
               - 'CMakeLists.txt'
               - 'third_party/**'
@@ -174,11 +174,11 @@ jobs:
               - 'src/**/*_Apple.*'
               - 'src/**/*.mm'
               - 'src/**/CMakeLists.txt'
-              - 'capabilities/**/*_Darwin.*'
-              - 'capabilities/**/*_Ios.*'
-              - 'capabilities/**/*_Apple.*'
-              - 'capabilities/**/*.mm'
-              - 'capabilities/**/CMakeLists.txt'
+              - 'modules/**/*_Darwin.*'
+              - 'modules/**/*_Ios.*'
+              - 'modules/**/*_Apple.*'
+              - 'modules/**/*.mm'
+              - 'modules/**/CMakeLists.txt'
               - 'cmake/**'
               - 'CMakeLists.txt'
               - 'third_party/**'
@@ -188,7 +188,7 @@ jobs:
             android:
               - 'android/**'
               - 'src/**'
-              - 'capabilities/**'
+              - 'modules/**'
               - 'cmake/**'
               - 'CMakeLists.txt'
               - 'third_party/**'
@@ -246,12 +246,12 @@ jobs:
               - *net
             ledger: &ledger
               - *capability_base
-            # The standalone build (capabilities/CMakeLists.txt; the capabilities job): broadcast and social, and what is
-            # below them (pp-cpp-comms' modules by their pin).
-            capabilities_standalone:
+            # The standalone build (modules/CMakeLists.txt; the modules job): broadcast and social, and what is below
+            # them (pp-cpp-comms' modules by their pin).
+            modules_standalone:
               - *broadcast
               - *social
-              - 'capabilities/CMakeLists.txt'
+              - 'modules/CMakeLists.txt'
 
   lint:
     needs: changes
@@ -987,16 +987,16 @@ jobs:
             | tail -n +$((KEEP + 1)) \
             | while read -r id; do gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}"; done
 
-  # This tree's capabilities on their own (projects/capability-repos CR023 step 4): the standalone configure of
-  # capabilities/ with broadcast and social and what is below them — no app; pp-cpp-comms' modules by their pin, CR030 —
+  # This tree's modules on their own (projects/capability-repos CR023 step 4; SRC_LAYOUT § Modules leaving later): the
+  # standalone configure of modules/ with broadcast and social and what is below them — no app; pp-cpp-comms' modules by their pin, CR030 —
   # builds their tests and runs them (labels capability:broadcast, capability:social). A link to something above them
   # fails its configure. (Calls and live are pp-cpp-comms' since CR030, which builds them on their own.) Linux only. Release and the build job's tree layout, so its ccache (restored, never saved here)
   # serves most objects.
-  capabilities:
+  modules:
     needs: changes
     if: >-
       !cancelled() && needs.changes.result == 'success' &&
-      (needs.changes.outputs.platforms == 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.build == 'true' && (github.base_ref != 'main' || needs.changes.outputs.capabilities_standalone == 'true'))))
+      (needs.changes.outputs.platforms == 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.build == 'true' && (github.base_ref != 'main' || needs.changes.outputs.modules_standalone == 'true'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -1027,10 +1027,10 @@ jobs:
             ${{ runner.os }}-ccache-v2-${{ env.PP_RUNNER_IMAGE }}-
             ${{ runner.os }}-ccache-v2-
 
-      - name: Configure (capabilities/, broadcast and social)
+      - name: Configure (modules/, broadcast and social)
         run: |
           ccache --zero-stats || true
-          cmake -B build -S capabilities -DCMAKE_BUILD_TYPE=Release \
+          cmake -B build -S modules -DCMAKE_BUILD_TYPE=Release \
             -DPP_COMPILER_CACHE=ON \
             -DPP_CAPABILITIES="broadcast;social"
 
@@ -1071,7 +1071,7 @@ jobs:
             "desktop, no tests (a release; the phones):.:-DPP_BUILD_TESTS=OFF"
             "headless, tests:.:-DPP_HEADLESS=ON"
             "headless, no tests:.:-DPP_HEADLESS=ON -DPP_BUILD_TESTS=OFF"
-            "capabilities/, broadcast and social:capabilities:-DPP_CAPABILITIES=broadcast;social"
+            "modules/, broadcast and social:modules:-DPP_CAPABILITIES=broadcast;social"
           )
           failed=0
           for i in "${!modes[@]}"; do
@@ -1093,7 +1093,7 @@ jobs:
   # skipped (a docs-only PR, a platform the PR does not touch), and fails on any failure or cancellation. A skipped
   # matrix job reports under its bare name, so the matrix checks themselves cannot be the required ones.
   required:
-    needs: [changes, lint, build, sanitizers, ios, android, capabilities, configure-modes]
+    needs: [changes, lint, build, sanitizers, ios, android, modules, configure-modes]
     if: always()
     runs-on: ubuntu-24.04
     steps:

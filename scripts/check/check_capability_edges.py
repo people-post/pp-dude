@@ -36,6 +36,9 @@ SRC = ROOT / "src"
 CAPABILITIES = ROOT / "capabilities"
 # Apps with a folder of their own (pp-node, CR028): apps/<name>/src mirrors the tree too, outside every capability.
 APPS = ROOT / "apps"
+# This repository's modules (modules/<name>/, cpp-source-layout CS006; docs/architecture/SRC_LAYOUT.md): one include
+# root, modules/, so a module's paths read "<name>/…" and each module's group is its own name.
+MODULES = ROOT / "modules"
 # pp-cpp-comms' modules (CR030) are not in this tree: its own gate holds them, and includes of their paths ("<name>/…")
 # from here are classified by GROUPS as before.
 
@@ -52,6 +55,8 @@ def source_roots() -> list[tuple[Path, str | None]]:
         for folder in sorted(CAPABILITIES.iterdir()):
             if (folder / "src").is_dir():
                 roots.append((folder / "src", folder.name))
+    if MODULES.is_dir():
+        roots.append((MODULES, None))
     return roots
 ALLOWLIST = Path(__file__).with_name("capability_edges_allowlist.txt")
 
@@ -72,7 +77,7 @@ GROUPS: dict[str, list[str]] = {
     # attachment cipher and the relay-file transfer. Below delivery, messaging and posts alike.
     "content": ["content"],
     # Public posts (CR009, amended by CR029). Never above messaging.
-    "social": ["lib/posts"],
+    "social": ["social"],
     # Secure delivery (CR020): sessions, envelopes and their codecs, the control lane, the outbox, the relay's
     # message client, and the records they carry (messages, channels, a direct chat's target) with the narrow ports
     # it keeps them through; its feature level (CR029 move 2b): the records plane's runtime messaging's hub composed
@@ -99,7 +104,7 @@ GROUPS: dict[str, list[str]] = {
     # Chat on top of delivery (CR008, CR020): the stores, inbox, groups, attachments, history, the hub; voice messages.
     "messaging": ["messaging"],
     "calls": ["calls"],
-    "broadcast": ["lib/broadcast", "feature/broadcast"],
+    "broadcast": ["broadcast"],
     # What a node hosts for the mesh: pp-node's (node/hosting, pp_node_hosting) since pp-cpp-core v3.0.0 (CR031).
     "node": ["domain/node", "node/hosting"],
     # The message relay, an add-on only pp-node-plus links (node-relay NR001).
@@ -190,6 +195,14 @@ def misplaced_files() -> list[str]:
                 owner = capability_of(rel)
                 if owner != folder:
                     wrong.append(f"{path.relative_to(ROOT).as_posix()} belongs to {owner or 'no capability'}")
+    if MODULES.is_dir():
+        for path in sorted(p for p in MODULES.rglob("*") if p.is_file()):
+            rel = path.relative_to(MODULES).as_posix()
+            if "/" not in rel:
+                continue  # modules/CMakeLists.txt: the standalone root
+            owner = capability_of(rel)
+            if owner != rel.split("/", 1)[0]:
+                wrong.append(f"{path.relative_to(ROOT).as_posix()} belongs to {owner or 'no capability'}")
     return wrong
 
 
@@ -342,7 +355,10 @@ def standalone_mismatches() -> list[str]:
     table = {m.group(1): set(m.group(2).replace('""', "").split())
              for m in STANDALONE_BELOW.finditer(STANDALONE.read_text())}
     out = []
-    folders = sorted(folder.name for folder in CAPABILITIES.iterdir() if (folder / "src").is_dir())
+    folders = sorted(folder.name for folder in CAPABILITIES.iterdir() if (folder / "src").is_dir()) \
+        if CAPABILITIES.is_dir() else []
+    if MODULES.is_dir():  # a module (modules/<name>) is a folder of the standalone build too
+        folders = sorted(set(folders) | {f.name for f in MODULES.iterdir() if (f / "CMakeLists.txt").is_file()})
     for name in folders:
         if name not in table:
             out.append(f"{name}: no PP_CAPABILITY_BELOW_{name}")

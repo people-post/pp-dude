@@ -47,8 +47,9 @@ lifecycles keeps them in `<module>/hub/`, and its pure vocabulary and ports in `
 | `src/app/` | `"app/…"` | `pp::dude::app` | `pp_dude_app`, the `pp-dude` executable |
 
 A namespace belongs to one module (pp-specs CS001). `modules/` keep their own namespaces, so leaving this repository
-changes no include and no namespace. Test executables are `pp_dude_<module>_test`, and a module's CTest label is
-`module:<name>`.
+changes no include and no namespace. Test executables are `pp_dude_<module>_test` (`pp_<module>_test` in
+`modules/`). A module in `modules/` keeps pp-cpp-core's test helper names: CTest label `capability:<name>`, target
+`pp_capability_<name>_tests`.
 
 `pbr` and the `pp_browser_*` CMake names retire with the moves. The old names that are wire or data stay as they are,
 because released apps read them:
@@ -128,8 +129,9 @@ models and their event listeners.
 ## Modules leaving later
 
 `modules/broadcast` and `modules/social` stay separate from the app so that each can leave in one move: a
-`git subtree split` of its folder. `cmake -S modules -DPP_MODULES=broadcast` configures a module and what it builds on,
-without the app; CI's `modules` job builds and tests them that way. A PR skips a module's tests (`ctest -LE`) when
+`git subtree split` of its folder. `cmake -S modules -DPP_CAPABILITIES=broadcast` configures a module and what it builds
+on, without the app (the variable is pp-cpp-core's standalone helper's); CI's `modules` job builds and tests them that
+way. A PR skips a module's tests (`ctest -LE`) when
 neither the module nor anything below it changed.
 
 ## Includes

@@ -16,7 +16,7 @@ import re
 import sys
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SRC_ROOTS = [os.path.join(ROOT, "src")] + sorted(glob.glob(os.path.join(ROOT, "capabilities", "*", "src")))
+SRC_ROOTS = [os.path.join(ROOT, "src"), os.path.join(ROOT, "modules")]
 GUI = os.path.join(ROOT, "src", "gui") + os.sep
 UI = os.path.join(ROOT, "src", "lib", "ui") + os.sep
 INCLUDE = re.compile(r'^\s*#\s*include\s+["<]([^">]+)[">]', re.M)
