@@ -4,7 +4,7 @@
 // button is on screen, nothing overlaps, the code is centred and as large as its display rule says, and every tap
 // target is at least 44dp. The `data-if` / `{{…}}` bindings are evaluated here from a small table, so the page's own
 // markup is what is measured.
-#include "gui/QrDisplay.h"
+#include "view/QrDisplay.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "i18n/LocalizationService.h"
 

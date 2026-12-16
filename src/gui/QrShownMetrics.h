@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/QrDisplay.h"
+#include "view/QrDisplay.h"
 #include "view/QrSvg.h"
 #include "common/PbrCompat.h"
 

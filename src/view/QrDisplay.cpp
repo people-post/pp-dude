@@ -1,4 +1,4 @@
-#include "gui/QrDisplay.h"
+#include "view/QrDisplay.h"
 
 #include "view/QrSvg.h"
 
@@ -6,8 +6,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 QrDisplay QrDisplayFor(const bool compact, const float width_dp, const float height_dp, const float dp_ratio) {
   QrDisplay display;
@@ -79,4 +80,4 @@ LinkComputerLayout LinkComputerLayoutFor(ui::Context* context) {
                                static_cast<float>(context->GetDimensions().y) / scale);
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

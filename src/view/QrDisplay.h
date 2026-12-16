@@ -3,12 +3,13 @@
 #include "view/QrSvg.h"
 
 #include <string>
+#include "view/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::view {
 
 /** How big one of our QR codes is drawn, from the page it is on. */
 struct QrDisplay {
@@ -83,4 +84,4 @@ QrDisplay QrDisplayFor(bool compact, float width_dp, float height_dp, float dp_r
 /** The display on `context`'s window (a null context counts as a 360dp phone / desktop default). */
 QrDisplay QrDisplayFor(bool compact, ui::Context* context);
 
-} // namespace pbr
+} // namespace pp::dude::view

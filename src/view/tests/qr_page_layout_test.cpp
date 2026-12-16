@@ -1,7 +1,7 @@
 // The QR sheet on the real stylesheets at a tall, a small and a short-wide phone page: the code is never larger than
 // the page leaves room for, the name and buttons stay on screen (or the body scrolls), and the buttons are as wide as
 // the code.
-#include "gui/QrDisplay.h"
+#include "view/QrDisplay.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -14,7 +14,7 @@
 #include <sstream>
 #include <string>
 
-namespace pbr {
+namespace pp::dude::view {
 namespace {
 
 class NullRender : public ui::RenderInterface {
@@ -120,4 +120,4 @@ TEST_F(QrPageLayoutTest, APhoneOnItsSideKeepsASmallCodeAndTheBodyScrollsToTheBut
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::view
