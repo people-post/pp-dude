@@ -2,7 +2,6 @@
 #include "view/ViewSystem.h"
 
 #include "view/ChatFormHelper.h"
-#include "view/shell/DataModelHost.h"
 
 #include "common/ValueJson.h"
 #include "common/PbrCompat.h"
@@ -16,11 +15,9 @@ void WorkingSetController::BindShellNavigation(ShellNavigationPorts ports) {
 }
 
 void WorkingSetController::Dirty() {
-  DataModelHost::Instance().Dirty("shell", "working_set_active");
-  DataModelHost::Instance().Dirty("shell", "working_set_title");
-  DataModelHost::Instance().Dirty("shell", "working_set_subtitle");
-  DataModelHost::Instance().Dirty("shell", "working_set_rml");
-  DataModelHost::Instance().Dirty("shell", "working_set");
+  if (shell_.changed) {
+    shell_.changed();
+  }
 }
 
 std::vector<WorkingSetCandidate> WorkingSetController::HydrateCandidates(

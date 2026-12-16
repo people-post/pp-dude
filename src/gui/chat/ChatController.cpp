@@ -363,6 +363,13 @@ ChatController::ChatController()
           .working_set_subtitle = shell_.working_set_subtitle,
           .working_set_rml = shell_.working_set_rml,
           .working_set = shell_.working_set,
+          .changed =
+              [] {
+                for (const char* key : {"working_set_active", "working_set_title", "working_set_subtitle",
+                                        "working_set_rml", "working_set"}) {
+                  DataModelHost::Instance().Dirty("shell", key);
+                }
+              },
       }),
       chrome_(
           ChatThreadChrome::View{

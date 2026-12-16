@@ -24,6 +24,8 @@ public:
     ui::String& working_set_subtitle;
     ui::String& working_set_rml;
     TurnWidgetState& working_set;
+    /** The fields above changed: the shell's model redraws them. */
+    std::function<void()> changed;
   };
 
   using WidgetLookup = std::function<const TurnWidgetState*(const std::string& entry_id)>;
