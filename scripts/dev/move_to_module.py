@@ -87,6 +87,14 @@ APP_MODULES: dict[str, dict] = {
         # Reads both pp::core::os and platform's: its own `os` merges them (it declares no names there).
         "reads_shared": ["os"],
     },
+    "product": {
+        "dirs": [("feature/product", "")],
+        "targets": {"pp_feature_product": "pp_dude_product"},
+        "below": ["platform", "i18n", "config", "storage", "ai", "content", "delivery", "pricing", "conversation",
+                  "account", "messaging", "media", "live", "calls", "broadcast", "social"],
+        "keep_cmake": True,
+        "reads_shared": ["os"],
+    },
 }
 
 
