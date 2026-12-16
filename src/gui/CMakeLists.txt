@@ -7,7 +7,6 @@ pp_browser_add_feature_library(pp_gui
     UiPerfTestController.cpp
     QrShownMetrics.cpp
     chat/DropPane.cpp
-    chat/PasteTrigger.cpp
     shell/ShellCallChromeGesture.cpp
     CallController.cpp
     chat/AgentTurnController.cpp

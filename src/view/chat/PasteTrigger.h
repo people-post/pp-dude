@@ -3,12 +3,13 @@
 #include "view/InputCoordinator.h"
 
 #include <functional>
+#include "view/types/Names.h"
 
 namespace ui {
 class Element;
 }
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * The two ways a paste reaches the chat on a computer (DEV/PLAN-desktop-drop-paste.md, D1): the key (Ctrl+V; Cmd+V on a
@@ -35,4 +36,4 @@ KeyBinding PasteKeyBinding(PasteTriggerPorts ports, int modifier);
 /** For ContextMenuHost::SetPasteInterceptor. */
 std::function<bool(ui::Element* editor)> PasteMenuInterceptor(PasteTriggerPorts ports);
 
-} // namespace pbr
+} // namespace pp::dude::view

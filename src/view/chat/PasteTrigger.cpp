@@ -1,4 +1,4 @@
-#include "gui/chat/PasteTrigger.h"
+#include "view/chat/PasteTrigger.h"
 #include "view/ViewSystem.h"
 
 #include <ui/base/Input.h>
@@ -8,8 +8,9 @@
 #include <cstring>
 #include <memory>
 #include <utility>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 bool IsChatComposerField(ui::Element* element, const PasteTriggerPorts& ports) {
   return element && element->GetId() == "draft-input" && ports.in_chat_composer_context &&
@@ -49,4 +50,4 @@ std::function<bool(ui::Element* editor)> PasteMenuInterceptor(PasteTriggerPorts 
   };
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

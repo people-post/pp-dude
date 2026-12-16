@@ -91,7 +91,7 @@
 #include "platform/PastedFiles.h"
 #include "core/product/AppPaths.h"
 #include "gui/chat/DropPane.h"
-#include "gui/chat/PasteTrigger.h"
+#include "view/chat/PasteTrigger.h"
 #include "calls/CallControlFamily.h"
 #include "messaging/DeleteForEveryone.h"
 #include "messaging/MentionAlert.h"

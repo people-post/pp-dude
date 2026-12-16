@@ -6,7 +6,7 @@
 #include "present/AttachIntake.h"
 #include "platform/ClipboardAttachments.h"
 #include "core/product/Platform.h"
-#include "gui/chat/PasteTrigger.h"
+#include "view/chat/PasteTrigger.h"
 #include "view/InputCoordinator.h"
 
 #include <ui/base/Input.h>
