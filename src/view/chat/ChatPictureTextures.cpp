@@ -1,13 +1,14 @@
-#include "gui/chat/ChatPictureTextures.h"
+#include "view/chat/ChatPictureTextures.h"
 
-#include "present/chat/TranscriptRml.h"
+#include "view/chat/TranscriptMarkup.h"
 
 #include <ui/base/SystemInterface.h>
 
 #include <string_view>
 #include <utility>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 std::vector<std::string> PictureSources(const std::vector<MessageDisplayRow>& rows) {
   static constexpr std::string_view kTags[] = {"<img class=\"chat-attachment-image\" src=\"",
@@ -95,4 +96,4 @@ size_t ChatPictureTextures::Count(const std::string& src) const {
   return found == counts_.end() ? 0 : found->second;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

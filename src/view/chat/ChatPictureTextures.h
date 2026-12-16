@@ -6,8 +6,9 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * The `src` of every chat picture (`<img class="chat-attachment-image">`: a picture's preview or the picture itself,
@@ -52,4 +53,4 @@ private:
   std::unordered_map<std::string, size_t> counts_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

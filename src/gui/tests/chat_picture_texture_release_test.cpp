@@ -3,7 +3,7 @@
 // an <img src> under — on the real engine (a null renderer): with that name ui::ReleaseTexture finds the loaded texture,
 // with the raw absolute path (what the step-0 probe passed: 0 hits in 10) it does not.
 #include "view/chat/ChatDataModel.h"
-#include "gui/chat/ChatPictureTextures.h"
+#include "view/chat/ChatPictureTextures.h"
 #include "present/chat/TranscriptRml.h"
 #include "present/chat/VoiceBubble.h"
 #include "view/shell/DataModelHost.h"

@@ -44,7 +44,7 @@
 #include "present/chat/ChatOpenMetrics.h"
 #include "present/chat/InboundMessageRoute.h"
 #include "present/chat/PushRegisterLogText.h"
-#include "gui/chat/ChatPictureTextures.h"
+#include "view/chat/ChatPictureTextures.h"
 #include "present/ScreenAwakeHolds.h"
 #include "platform/Haptics.h"
 #include "platform/ImageThumbnail.h"

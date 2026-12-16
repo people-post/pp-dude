@@ -30,7 +30,7 @@
 #include "present/VoiceSendQueue.h"
 #include "present/chat/PhotoPreview.h"
 #include "present/chat/ChatOpenMetrics.h"
-#include "gui/chat/ChatPictureTextures.h"
+#include "view/chat/ChatPictureTextures.h"
 #include "view/chat/PreviewRedrawBatcher.h"
 #include "view/chat/RegistrationRecovery.h"
 #include "present/chat/SendFailureFix.h"
