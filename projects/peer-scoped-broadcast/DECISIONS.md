@@ -109,7 +109,7 @@
 
 **Date:** 2026-12-02
 **Status:** Accepted (Hongwei, 2026-12-02).
-**Context:** Both workflows (`BroadcasterWorkflow`, `BroadcastViewerWorkflow` in `capabilities/broadcast/src/feature/broadcast/`)
+**Context:** Both workflows (`BroadcasterWorkflow`, `BroadcastViewerWorkflow` in `modules/broadcast/hub/`)
 allowed 3 consecutive losses and backed off 500 ms × n, but set the count back to 0 the moment the show was Live (the
 watch Listening) again, so a show whose relay dropped it right after each re-attach was retried every 500 ms forever;
 and a recovery pass that no hop accepted (the broadcaster's `AttachNext` past its last hop, the viewer's ladder giving

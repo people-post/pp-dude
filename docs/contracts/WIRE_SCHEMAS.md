@@ -484,7 +484,7 @@ Chat-shaped response (libp2p / documentation):
 
 ## `PeerAnnounceTip` (`/pp/rpc/peer-announce/1.0.0`, `schema_version: 2`)
 
-A program's signed tip under a PeerId-owned topic (peer-scoped broadcast, Spine B). JSON object; codec `capabilities/broadcast/src/lib/broadcast/PeerAnnounceCodec.cpp`. A signed object of [SIGNED_EXTENSIONS](SIGNED_EXTENSIONS.md) since the signed-format cutover ([SIGNED_FORMATS § 2.9](../../projects/release-compatibility/SIGNED_FORMATS.md#29-broadcast-join-ticket-v2-and-peer-announce-tip-v2)).
+A program's signed tip under a PeerId-owned topic (peer-scoped broadcast, Spine B). JSON object; codec `modules/broadcast/PeerAnnounceCodec.cpp`. A signed object of [SIGNED_EXTENSIONS](SIGNED_EXTENSIONS.md) since the signed-format cutover ([SIGNED_FORMATS § 2.9](../../projects/release-compatibility/SIGNED_FORMATS.md#29-broadcast-join-ticket-v2-and-peer-announce-tip-v2)).
 
 | Field | Type | Notes |
 |-------|------|-------|
@@ -516,7 +516,7 @@ The receiver checks in [the receiver's order](SIGNED_EXTENSIONS.md#the-receivers
 
 ## `BroadcastJoinTicket` (`/pp/rpc/broadcast/1.0.0`, `schema_version: 2`)
 
-The publisher's grant of a show's media key to one viewer (Spine F, B003): the `ticket` of a ticket answer, and the `ticket_json` a viewer presents to a hop. JSON object; codec `capabilities/broadcast/src/lib/broadcast/BroadcastJoinTicket.cpp`. A signed object of [SIGNED_EXTENSIONS](SIGNED_EXTENSIONS.md) since the signed-format cutover ([SIGNED_FORMATS § 2.9](../../projects/release-compatibility/SIGNED_FORMATS.md#29-broadcast-join-ticket-v2-and-peer-announce-tip-v2)).
+The publisher's grant of a show's media key to one viewer (Spine F, B003): the `ticket` of a ticket answer, and the `ticket_json` a viewer presents to a hop. JSON object; codec `modules/broadcast/BroadcastJoinTicket.cpp`. A signed object of [SIGNED_EXTENSIONS](SIGNED_EXTENSIONS.md) since the signed-format cutover ([SIGNED_FORMATS § 2.9](../../projects/release-compatibility/SIGNED_FORMATS.md#29-broadcast-join-ticket-v2-and-peer-announce-tip-v2)).
 
 | Field | Type | Notes |
 |-------|------|-------|

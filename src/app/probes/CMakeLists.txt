@@ -37,7 +37,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
   # Phase-2 NAT + HL004 product-stack (docs/ops/TEST_STRATEGY.md § Harness decisions): CallStack / AmpCircuitHopReach
   # in pp_calls_hub.
   if(TARGET pp_calls_hub)
-    target_link_libraries(pp-call-probe PRIVATE pp_calls_hub pp_feature_broadcast)
+    target_link_libraries(pp-call-probe PRIVATE pp_calls_hub pp_broadcast_hub)
   endif()
   if(TARGET pp_messaging_hub)
     # The mesh's reach inputs, hop policy feed and network reaction are the app's (feature/product, CR029 move 2d).
@@ -46,7 +46,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
     target_sources(pp-call-probe PRIVATE
       ${PP_CPP_COMMS_DIR}/modules/delivery/AmpDirectChatTransport.cpp
       ${PP_CPP_COMMS_DIR}/modules/delivery/PeerPort.cpp)
-    target_link_libraries(pp-call-probe PRIVATE pp_messaging pp_calls pp_lib_broadcast pp_pricing)
+    target_link_libraries(pp-call-probe PRIVATE pp_messaging pp_calls pp_broadcast pp_pricing)
   endif()
   pp_browser_apply_warnings(pp-call-probe)
   set_target_properties(pp-call-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${_pp_node_tools_out}")
@@ -66,7 +66,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
       pp_foundation_data
       pp_lib_storage
       pp_calls_hub
-      pp_feature_broadcast
+      pp_broadcast_hub
       pp_messaging_hub
       pp_feature_product
       GTest::gtest

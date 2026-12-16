@@ -92,8 +92,8 @@ class PathTableTest(unittest.TestCase):
 
     def test_docs_tests_and_gui_pick_nothing(self):
         for path in ("docs/ops/TEST_STRATEGY.md", "projects/release-compatibility/DESIGN.md", "README.md",
-                     "capabilities/broadcast/README.md", "src/gui/CallController.cpp", "assets/views/chat.rml",
-                     "src/lib/ai/PromptBuilder.cpp", "capabilities/broadcast/src/feature/broadcast/tests/BroadcastTest.cpp",
+                     "modules/broadcast/README.md", "src/gui/CallController.cpp", "assets/views/chat.rml",
+                     "src/lib/ai/PromptBuilder.cpp", "modules/broadcast/hub/tests/BroadcastTest.cpp",
                      ".github/workflows/build.yml", "scripts/check/check_format.sh", "android/app/build.gradle",
                      "src/app/Application.cpp", "scripts/test/pp_hard_nat_smoke.sh"):
             self.assertEqual(self.tags(path), set(), path)
@@ -113,7 +113,7 @@ class PathTableTest(unittest.TestCase):
         self.assertEqual(self.tags("./docs/x.md"), set())
 
     def test_paths_add_up_and_say_why(self):
-        tags, lines = S.tags_for_paths(["docs/a.md", "docs/b.md", "capabilities/broadcast/x.cpp"])
+        tags, lines = S.tags_for_paths(["docs/a.md", "docs/b.md", "modules/broadcast/x.cpp"])
         self.assertEqual(tags, {"broadcast"})
         self.assertEqual(len(lines), 2)
         self.assertIn("2 paths (docs/a.md, docs/b.md): docs → none", lines)

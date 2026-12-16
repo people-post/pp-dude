@@ -66,7 +66,7 @@ void ExpectOnlyGuestReads(const std::string& body, const std::string& reads, con
 }
 
 const std::string kBroadcastRpc =
-    std::string(PP_SOURCE_DIR) + "/capabilities/broadcast/src/feature/broadcast/BroadcastRpc.cpp";
+    std::string(PP_SOURCE_DIR) + "/modules/broadcast/hub/BroadcastRpc.cpp";
 
 TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsTheGuest) {
   // The comms transports (pp-cpp-comms v0.4, on the node's ports): a key's PeerId picked from the guest's reads.
@@ -95,7 +95,7 @@ TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsTheGuest) {
   ASSERT_FALSE(trip.empty()) << "PortRoundTrip not found";
   EXPECT_LT(trip.find("PortCanReach(port, peer_id)"), trip.find("AskPeer(")) << "a peer it cannot reach is not opened";
   ExpectOnlyGuestReads(Body(ReadFile(std::string(PP_SOURCE_DIR) +
-                                     "/capabilities/broadcast/src/feature/broadcast/AmpPeerAnnounceTransport.cpp"),
+                                     "/modules/broadcast/hub/AmpPeerAnnounceTransport.cpp"),
                             "bool AmpPeerAnnounceTransport::IsPeerReachable("),
                        "PortCanReach(", "AmpPeerAnnounceTransport::IsPeerReachable");
   const std::string mesh_port = ReadFile(std::string(PP_CPP_MESH_SOURCE_DIR) + "/src/connectivity/MeshPort.cpp");

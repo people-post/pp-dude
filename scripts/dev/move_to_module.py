@@ -35,7 +35,7 @@ MODULES: dict[str, dict] = {
     },
     "broadcast": {
         "dirs": [("lib/broadcast", ""), ("feature/broadcast", "hub")],
-        "targets": {"pp_lib_broadcast": "pp_broadcast", "pp_feature_broadcast": "pp_broadcast_hub"},
+        "targets": {"pp_broadcast": "pp_broadcast", "pp_broadcast_hub": "pp_broadcast_hub"},
         "below": ["content", "delivery", "media", "live"],
     },
 }

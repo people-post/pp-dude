@@ -239,7 +239,7 @@ jobs:
             broadcast: &broadcast
               - *delivery
               - *live
-              - 'capabilities/broadcast/**'
+              - 'modules/broadcast/**'
             node: &node
               - *net
             relay: &relay

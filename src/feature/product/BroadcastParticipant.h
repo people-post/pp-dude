@@ -1,10 +1,10 @@
 #pragma once
 
-#include "feature/broadcast/BroadcastHub.h"
-#include "feature/broadcast/BroadcastServices.h"
+#include "broadcast/hub/BroadcastHub.h"
+#include "broadcast/hub/BroadcastServices.h"
 #include "feature/product/SessionParticipant.h"
 #include "feature/product/ProductMesh.h"
-#include "lib/broadcast/PeerAnnounceTypes.h"
+#include "broadcast/PeerAnnounceTypes.h"
 #include "common/Lifetime.h"
 #include "delivery/PeerPort.h"
 
