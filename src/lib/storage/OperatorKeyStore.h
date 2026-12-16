@@ -40,8 +40,8 @@ struct OperatorKey {
   static Roe<OperatorKey> New();
   /**
    * The operator key the recovery seed derives for the node `peer_id` (own-node-screens ON009: one per node, the PeerId
-   * the claim code carries). The same seed and node always give the same key. Until pp-cpp-core v7.4.0 it is core's
-   * derivation without the PeerId, one key for every node (ON009: not merged before).
+   * the claim code carries). The same seed and node always give the same key: pp-cpp-core's
+   * DeriveRelayOperatorSeed, its ML-DSA key.
    */
   static Roe<OperatorKey> FromRecoverySeed(const ByteVector& recovery_seed, const std::string& peer_id);
 };

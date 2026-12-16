@@ -102,18 +102,20 @@ ByteVector FixedRecoverySeed() {
   return seed;
 }
 
-// The app's operator key is core's derivation, nothing of its own: the relay operator seed of the recovery seed
-// (pp-cpp-core RecoveryKeys), its ML-DSA key. The same seed, the same key; not the account key (its own label).
-// ON009: pp-cpp-core v7.4.0 derives per node (DeriveRelayOperatorSeed, info `relay-operator:` + the PeerId); its
-// per-node vectors (pp-specs relay_operator_per_node) then replace this comparison, and two nodes' keys differ.
+// The app's operator key is core's derivation, nothing of its own (ON009): the node's operator seed of the recovery
+// seed (pp-cpp-core DeriveRelayOperatorSeed, the PeerId in it), its ML-DSA key. The same seed and node, the same key;
+// another node, another key; not the account key. Core's tests hold pp-specs' per-node vectors.
 TEST(OperatorKeyStoreTest, TheOperatorKeyIsCoresDerivationOfTheRecoverySeed) {
   const ByteVector seed = FixedRecoverySeed();
   const OperatorKey key = OperatorKey::FromRecoverySeed(seed, kNode).value();
   const pp::core::RecoveryKeys keys = pp::core::DeriveRecoveryKeys(seed).value();
-  const MlDsaKeyPair expected = MlDsa::GenerateKeyPairFromSeed(keys.relay_operator_seed).value();
-  EXPECT_EQ(key.seed, keys.relay_operator_seed);
+  const ByteVector node_seed = pp::core::DeriveRelayOperatorSeed(seed, kNode).value();
+  const MlDsaKeyPair expected = MlDsa::GenerateKeyPairFromSeed(node_seed).value();
+  EXPECT_EQ(key.seed, node_seed);
   EXPECT_EQ(key.public_key, expected.public_key);
   EXPECT_EQ(key.typed_public_key, TypedSigningPublicKey(expected.public_key).value());
+  EXPECT_NE(OperatorKey::FromRecoverySeed(seed, kOtherNode).value().typed_public_key, key.typed_public_key)
+      << "a key per node";
 
   const OperatorKey again = OperatorKey::FromRecoverySeed(seed, kNode).value();
   EXPECT_EQ(again.typed_public_key, key.typed_public_key);

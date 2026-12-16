@@ -84,21 +84,13 @@ Roe<OperatorKey> OperatorKey::New() {
 }
 
 Roe<OperatorKey> OperatorKey::FromRecoverySeed(const ByteVector& recovery_seed, const std::string& peer_id) {
-  if (peer_id.empty()) {
-    return Error("operator key: no node");
+  // ON009: one key per node, its PeerId in the derivation (pp-cpp-core; refuses an empty or malformed PeerId).
+  auto seed = pp::core::DeriveRelayOperatorSeed(recovery_seed, peer_id);
+  if (!seed) {
+    return seed.error();
   }
-  // ON009: pp-cpp-core v7.4.0's DeriveRelayOperatorSeed(seed, peer_id) (HKDF info `relay-operator:` + the PeerId)
-  // replaces this context-free derivation, which gives every node one key; this branch does not merge until then. An
-  // empty PeerId is refused already, as that call refuses it.
-  auto keys = pp::core::DeriveRecoveryKeys(recovery_seed);
-  if (!keys) {
-    return keys.error();
-  }
-  auto key = FromSeed(keys->relay_operator_seed);
-  for (ByteVector* part : {&keys->account_ml_dsa_seed, &keys->account_ml_kem_coins, &keys->locker_key,
-                           &keys->locker_signing_seed, &keys->relay_operator_seed}) {
-    Wipe(*part);
-  }
+  auto key = FromSeed(*seed);
+  Wipe(*seed);
   return key;
 }
 
