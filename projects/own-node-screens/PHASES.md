@@ -10,5 +10,5 @@ Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md).
 - [ ] **on4 The invite and the join.** After the flow is chosen ([design § 6](DESIGN.md#6-open-the-invite-flow)): in settings, the
   picker and the pending section; in the chat, an invite line and its engine notice (pp-cpp-comms) first.
 - [ ] **on5 The owner's claim.** After its pp-specs contract: the add field takes a claim code; the app makes and keeps
-  the operator key, signs the certificate, sends `claim` (ON007).
+  the operator key, signs the certificate, sends `claim` (HN005, ON007).
 - [ ] **on6 The arrangement.** The layouts arranged over the same calls (design § 4).

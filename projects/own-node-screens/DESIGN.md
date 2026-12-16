@@ -1,6 +1,8 @@
 # Own node screens — design
 
 **Status:** Proposed (2026-12-15). Decisions: [DECISIONS.md](DECISIONS.md). Built: [CURRENT_STATE.md](CURRENT_STATE.md).
+**Builds on:** [first-loop FL009](https://github.com/people-post/pp-specs/blob/main/programs/first-loop/DECISIONS.md#fl009--in-the-first-loop-messages-go-through-the-node-calls-work-as-today) (messages through the node; calls as today) and pp-node [home-node HN005](https://github.com/people-post/pp-node/blob/main/projects/home-node/DECISIONS.md#hn005--the-owners-app-claims-the-node-and-is-its-operator) (the owner's app
+claims the node and is its operator).
 
 ## 1. What a person can do
 
@@ -18,7 +20,7 @@ later; the behaviour sits under them and does not move.
 
 **Built first: steps 1 and 4 for messages** (ON005). Where the invite and the join happen (2 and 3) is a flow choice
 for the app's design, asked in § 6 before it is built. Calls are not in this project: the first loop means messages
-through the node, and calls work as today (ON006).
+through the node, and calls work as today (FL009).
 
 ## 2. Where it lives
 
@@ -36,7 +38,7 @@ page answers "where does my mail go".
 A scan from the **Scan** action beside Me that reads a node's link opens My relays' add with the link filled in
 (ON003), so the person does not need to know where nodes go.
 
-**The owner's add becomes a claim** (ON007). pp-node's first run (pp-node HN005, accepted) shows a claim code: the
+**The owner's add becomes a claim** (HN005). pp-node's first run shows a claim code: the
 link and a one-time secret. The owner's app scans or pastes it, makes and keeps an operator key, signs the node's
 certificate naming its account and sends `claim`. The add field takes a claim code by its kind, as it takes a link
 (ON003). It is built after its contract is in pp-specs; until then the add field takes a plain node link, as an
@@ -75,7 +77,7 @@ What exists (pp-cpp-comms v0.31.0 and pp-dude main) and what each part still nee
   transport (`Relay` / `Direct`), never which relay. Sending copies to a node goes on a background task that never
   fails the send; receiving marks `Relay` whichever inbox was polled. Needed: the relay key that accepted an outgoing
   copy and the inbox an incoming one came from, kept with the message, and readable by the view model (ON004).
-- **Calls: not in this project** (ON006). For a later change of its own, what was found: nothing makes a call between
+- **Calls: not in this project** (FL009). For a later change of its own, what was found: nothing makes a call between
   two people who share a node choose that node as its hop (a pp-node can host the mesh's media relay, but the hop is
   not picked by it), and the call's state names the path's kind (direct / punched / circuit), never which relay.
 

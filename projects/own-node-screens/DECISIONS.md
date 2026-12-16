@@ -50,27 +50,22 @@ what it cannot know (with delivery to the first relay, a message can go through 
 The first build is adding a node (by link or scan), the node list with its state, and "Via your node" on messages. The
 invite and the join are not built on My relays yet: whether the owner invites from settings or from the friend's chat,
 and where the friend sees the invite, is a flow choice for the app's design ([design § 6](DESIGN.md#6-open-the-invite-flow)). It is
-answered before either is built. Calls are not in this project (ON006).
+answered before either is built. Calls are not in this project (FL009).
 
 **Why:** building the invite in settings and then moving it into the chat would build it twice. Adding a node and its
 list belong on My relays whatever the invite does.
 
 ## ON006 — Messages through the node; calls as today
 
-**Status:** Accepted (Hongwei, 2026-12-15)
+**Status:** Withdrawn (2026-12-15): cited instead, see the design's Builds on ([first-loop FL009](https://github.com/people-post/pp-specs/blob/main/programs/first-loop/DECISIONS.md#fl009--in-the-first-loop-messages-go-through-the-node-calls-work-as-today)).
 
-The first loop means messages through the node. Calls keep working as they do; a call through a shared node, and a
-sign for it, is a later change of its own (what it needs: design § 3).
+## ON007 — The add field takes a claim code by its kind
 
-**Why:** a call through the node needs the call's hop to pick the shared node, which is work on the call path below
-the app; the loop is shown by messages alone.
+**Status:** Proposed (2026-12-15)
 
-## ON007 — The owner adds their node by its claim code
+The claim itself is [home-node HN005](https://github.com/people-post/pp-node/blob/main/projects/home-node/DECISIONS.md#hn005--the-owners-app-claims-the-node-and-is-its-operator). For the app: the same add field that takes a link (ON003) takes the node's claim
+code, recognised by its kind, and the owner's add is then the claim. Built after the claim's contract is in pp-specs;
+until then the add field takes a plain node link.
 
-**Status:** Accepted (Hongwei, 2026-12-15; pp-node HN005)
-
-The owner's "add my node" is scanning or pasting the claim code the node's first run shows (its link and a one-time
-secret). The app makes and keeps the operator key, signs the node's certificate naming the account, and sends
-`claim`. Built after the claim's contract is in pp-specs; until then the add field takes a plain node link.
-
-**Why:** a person who is not an expert has no shell to certify the node from; the claim lets the app do it.
+**Why:** the owner should not need to know whether they hold a link or a claim code; one field takes what the node
+shows.
