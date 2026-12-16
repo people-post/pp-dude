@@ -20,13 +20,13 @@
 #include "core/people/PeerDisplayLabel.h"
 #include "core/people/PeopleLookupFailure.h"
 #include "view/ContextMenuHost.h"
+#include "view/TapAnchor.h"
 #include "common/ValueJson.h"
 #include "common/Utilities.h"
 #include "view/ShellTypes.h"
 #include "core/people/ContactReachability.h"
 #include "present/CallActionsPorts.h"
 #include "present/ChatSessionPorts.h"
-#include "view/shell/DataModelHost.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "present/UnlockEnsurePorts.h"
 #include "view/UserFeedback.h"
@@ -199,64 +199,7 @@ bool PeoplePickerController::MessagingReady() const {
 }
 
 bool PeoplePickerController::RegisterModel(ui::Context* context) {
-  if (!context) {
-    return false;
-  }
-  context_ = context;
-
-  return DataModelHost::Instance().Register(context, "people_picker", [this](ui::DataModelConstructor& ctor) {
-    auto& controller = *this;
-    if (auto row_handle = ctor.RegisterStruct<PickerRow>()) {
-      row_handle.RegisterMember("id", &PickerRow::id);
-      row_handle.RegisterMember("title", &PickerRow::title);
-      row_handle.RegisterMember("subtitle", &PickerRow::subtitle);
-      row_handle.RegisterMember("selected", &PickerRow::selected);
-      row_handle.RegisterMember("locked", &PickerRow::locked);
-      row_handle.RegisterMember("disabled", &PickerRow::disabled);
-    }
-    if (auto item_handle = ctor.RegisterStruct<PreviewItemRow>()) {
-      item_handle.RegisterMember("icon", &PreviewItemRow::icon);
-      item_handle.RegisterMember("thumb", &PreviewItemRow::thumb);
-      item_handle.RegisterMember("label", &PreviewItemRow::label);
-      item_handle.RegisterMember("grey", &PreviewItemRow::grey);
-    }
-    if (auto member_handle = ctor.RegisterStruct<MemberSummaryRow>()) {
-      member_handle.RegisterMember("title", &MemberSummaryRow::title);
-    }
-    ctor.RegisterArray<std::vector<PickerRow>>();
-    ctor.RegisterArray<std::vector<MemberSummaryRow>>();
-    ctor.RegisterArray<std::vector<PreviewItemRow>>();
-    ctor.Bind("preview_items", &controller.preview_items_);
-    ctor.Bind("preview_note", &controller.preview_note_);
-    ctor.Bind("choose_refusal", &controller.choose_refusal_);
-    ctor.Bind("rows", &controller.rows_);
-    ctor.Bind("member_summary", &controller.member_summary_);
-    ctor.Bind("search_query", &controller.search_query_);
-    ctor.Bind("title", &controller.title_);
-    ctor.Bind("step", &controller.step_);
-    ctor.Bind("group_title", &controller.group_title_);
-    ctor.Bind("group_title_help", &controller.group_title_help_);
-    ctor.Bind("cta_label", &controller.cta_label_);
-    ctor.Bind("cta_enabled", &controller.cta_enabled_);
-    ctor.Bind("empty_hint", &controller.empty_hint_);
-    ctor.Bind("full_hint", &controller.full_hint_);
-    ctor.Bind("invite_hint", &controller.invite_hint_);
-    ctor.Bind("show_checks", &controller.show_checks_);
-    ctor.Bind("show_cta", &controller.show_cta_);
-    ctor.Bind("show_add_members", &controller.show_add_members_);
-    ctor.Bind("show_preview", &controller.show_preview_);
-    ctor.Bind("preview_text", &controller.preview_text_);
-    ctor.Bind("choose_mode", &controller.choose_mode_);
-    ctor.Bind("show_call_video_option", &controller.show_call_video_option_);
-    ctor.Bind("call_video_allowed", &controller.call_video_allowed_);
-    ctor.BindEventCallback("toggle_contact", &PeoplePickerController::ToggleContactCallback);
-    ctor.BindEventCallback("on_search_changed", &PeoplePickerController::OnSearchChangedCallback);
-    ctor.BindEventCallback("confirm_picker", &PeoplePickerController::ConfirmCallback);
-    ctor.BindEventCallback("cancel_picker", &PeoplePickerController::CancelCallback);
-    ctor.BindEventCallback("back_picker", &PeoplePickerController::BackCallback);
-    ctor.BindEventCallback("create_group", &PeoplePickerController::CreateGroupCallback);
-    ctor.BindEventCallback("add_members", &PeoplePickerController::AddMembersCallback);
-  });
+  return model_.RegisterModel(context);
 }
 
 void PeoplePickerController::OpenFree() {
@@ -290,17 +233,17 @@ void PeoplePickerController::OpenForGroupCall(const std::string& thread_id, cons
   call_thread_id_ = thread_id;
   call_id_.clear();
   // I1: carry the caller's voice/video menu choice into the picker's checkbox (still editable).
-  call_video_allowed_ = video_allowed;
-  show_call_video_option_ = true;
+  view().call_video_allowed = video_allowed;
+  view().show_call_video_option = true;
   locked_ids_.clear();
   selected_ids_.clear();
   identity_for_contact_.clear();
-  search_query_ = "";
-  step_ = kStepSelect;
-  title_ = ViewText("people_picker.title_group_call").c_str();
-  empty_hint_ = ViewText("people_picker.empty_group_call").c_str();
+  view().search_query = "";
+  view().step = kStepSelect;
+  view().title = ViewText("people_picker.title_group_call").c_str();
+  view().empty_hint = ViewText("people_picker.empty_group_call").c_str();
   SyncGroupCallRows();
-  for (PickerRow& row : rows_) {
+  for (PickerRow& row : view().rows) {
     selected_ids_.insert(row.id.c_str());
     row.selected = true;
   }
@@ -329,14 +272,14 @@ void PeoplePickerController::OpenForGroupMembers(const std::string& thread_id) {
   group_thread_id_ = thread_id;
   group_id_ = *(*thread)->group_id;
   group_sending_ = false;
-  show_checks_ = false;
-  show_cta_ = false;
-  show_call_video_option_ = false;
+  view().show_checks = false;
+  view().show_cta = false;
+  view().show_call_video_option = false;
   selected_ids_.clear();
-  search_query_ = "";
-  step_ = kStepSelect;
-  title_ = ViewText("people_picker.title_group_members").c_str();
-  empty_hint_ = ViewText("people_picker.empty_group_call").c_str();
+  view().search_query = "";
+  view().step = kStepSelect;
+  view().title = ViewText("people_picker.title_group_members").c_str();
+  view().empty_hint = ViewText("people_picker.empty_group_call").c_str();
   SyncGroupMemberRows();
   UpdateCta();
   DirtyAll();
@@ -374,14 +317,14 @@ void PeoplePickerController::OpenForGroupAddMember() {
   group_id_ = group_id;
   group_thread_id_ = thread_id;
   group_sending_ = false;
-  show_checks_ = true;
-  show_cta_ = true;
-  show_call_video_option_ = false;
+  view().show_checks = true;
+  view().show_cta = true;
+  view().show_call_video_option = false;
   selected_ids_.clear();
-  search_query_ = "";
-  step_ = kStepSelect;
-  title_ = ViewText("people_picker.add_members").c_str();
-  empty_hint_ = ViewText("people_picker.empty_group_add").c_str();
+  view().search_query = "";
+  view().step = kStepSelect;
+  view().title = ViewText("people_picker.add_members").c_str();
+  view().empty_hint = ViewText("people_picker.empty_group_add").c_str();
   SyncGroupAddRows();
   UpdateCta();
   DirtyAll();
@@ -402,15 +345,15 @@ void PeoplePickerController::OpenForCallAddGuest(const std::string& call_id) {
   mode_ = PeoplePickerMode::CallAddGuest;
   call_thread_id_.clear();
   call_id_ = call_id;
-  call_video_allowed_ = false;
-  show_call_video_option_ = false;
+  view().call_video_allowed = false;
+  view().show_call_video_option = false;
   locked_ids_.clear();
   selected_ids_.clear();
   identity_for_contact_.clear();
-  search_query_ = "";
-  step_ = kStepSelect;
-  title_ = ViewText("people_picker.title_call_add_guest").c_str();
-  empty_hint_ = ViewText("people_picker.empty").c_str();
+  view().search_query = "";
+  view().step = kStepSelect;
+  view().title = ViewText("people_picker.title_call_add_guest").c_str();
+  view().empty_hint = ViewText("people_picker.empty").c_str();
   SyncCallAddGuestRows();
   UpdateCta();
   DirtyAll();
@@ -430,12 +373,12 @@ void PeoplePickerController::OpenForCallMakeGroup(const std::string& call_id) {
   Close();
   mode_ = PeoplePickerMode::CallMakeGroup;
   call_id_ = call_id;
-  search_query_ = "";
-  step_ = kStepSelect;
-  title_ = SelectStepTitle().c_str();
-  empty_hint_ = ViewText("people_picker.empty").c_str();
+  view().search_query = "";
+  view().step = kStepSelect;
+  view().title = SelectStepTitle().c_str();
+  view().empty_hint = ViewText("people_picker.empty").c_str();
   SyncCallMakeGroupRows();
-  for (PickerRow& row : rows_) {
+  for (PickerRow& row : view().rows) {
     selected_ids_.insert(row.id.c_str()); // everyone in the call to start with
     row.selected = true;
   }
@@ -464,21 +407,21 @@ void PeoplePickerController::OpenForResult(PeoplePickerChooseOptions options, Pe
          choose_done_ = std::move(done);
          choose_cancel_ = std::move(cancel);
          choose_all_ = choose_options_.list ? choose_options_.list() : std::vector<ForwardTarget>{};
-         preview_text_ = choose_options_.preview.c_str();
-         preview_items_.clear();
+         view().preview_text = choose_options_.preview.c_str();
+         view().preview_items.clear();
          for (const ChoosePreviewItem& item : choose_options_.preview_items) {
            PreviewItemRow row;
            row.icon = item.icon.c_str();
            row.thumb = item.thumb_src.c_str();
            row.label = item.label.c_str();
            row.grey = item.grey;
-           preview_items_.push_back(std::move(row));
+           view().preview_items.push_back(std::move(row));
          }
-         preview_note_ = choose_options_.preview_note.c_str();
-         choose_refusal_ = "";
-         show_preview_ = !choose_options_.preview.empty() || !choose_options_.preview_items.empty();
-         choose_mode_ = true;
-         empty_hint_ = "";
+         view().preview_note = choose_options_.preview_note.c_str();
+         view().choose_refusal = "";
+         view().show_preview = !choose_options_.preview.empty() || !choose_options_.preview_items.empty();
+         view().choose_mode = true;
+         view().empty_hint = "";
        });
 }
 
@@ -494,23 +437,23 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
 
   call_thread_id_.clear();
   call_id_.clear();
-  call_video_allowed_ = false;
-  show_call_video_option_ = false;
+  view().call_video_allowed = false;
+  view().show_call_video_option = false;
   identity_for_contact_.clear();
   mode_ = mode;
   locked_ids_ = std::move(locked_ids);
   selected_ids_ = locked_ids_;
-  search_query_ = "";
-  step_ = kStepSelect;
-  group_title_ = ViewText("people_picker.default_group_title").c_str();
-  group_title_help_ = ViewText("people_picker.group_title_help").c_str();
+  view().search_query = "";
+  view().step = kStepSelect;
+  view().group_title = ViewText("people_picker.default_group_title").c_str();
+  view().group_title_help = ViewText("people_picker.group_title_help").c_str();
   pending_member_ids_.clear();
-  member_summary_.clear();
-  empty_hint_ = ViewText("people_picker.empty").c_str();
+  view().member_summary.clear();
+  view().empty_hint = ViewText("people_picker.empty").c_str();
   if (prepare) {
     prepare();
   }
-  title_ = SelectStepTitle().c_str();
+  view().title = SelectStepTitle().c_str();
 
   if (mode_ == PeoplePickerMode::ChooseTargets) {
     SyncChooseRows();
@@ -542,7 +485,7 @@ void PeoplePickerController::RegisterFlow() {
   flow_coordinator_.begin_modal(
       layer_id_,
       [this]() {
-        if (step_ == kStepName) {
+        if (view().step == kStepName) {
           GoBackToSelect();
           return true;
         }
@@ -559,15 +502,15 @@ void PeoplePickerController::CloseChooseTargets() {
 }
 
 void PeoplePickerController::UpdateChoosePreviewItems(const std::vector<ChoosePreviewItem>& items) {
-  if (mode_ != PeoplePickerMode::ChooseTargets || layer_id_ < 0 || !choose_mode_ ||
-      items.size() != preview_items_.size()) {
+  if (mode_ != PeoplePickerMode::ChooseTargets || layer_id_ < 0 || !view().choose_mode ||
+      items.size() != view().preview_items.size()) {
     return;
   }
   choose_options_.preview_items = items;
   for (size_t i = 0; i < items.size(); ++i) {
-    preview_items_[i].thumb = items[i].thumb_src.c_str();
+    view().preview_items[i].thumb = items[i].thumb_src.c_str();
   }
-  DataModelHost::Instance().Dirty("people_picker", "preview_items");
+  model_.Dirty("preview_items");
 }
 
 void PeoplePickerController::Close() {
@@ -596,15 +539,15 @@ void PeoplePickerController::OnFlowDismissed() {
 
 void PeoplePickerController::ResetState() {
   ++invite_batch_; // a batch still in flight must not act on whatever opens next
-  rows_.clear();
-  member_summary_.clear();
+  view().rows.clear();
+  view().member_summary.clear();
   selected_ids_.clear();
   locked_ids_.clear();
   pending_member_ids_.clear();
   call_thread_id_.clear();
   call_id_.clear();
-  call_video_allowed_ = false;
-  show_call_video_option_ = false;
+  view().call_video_allowed = false;
+  view().show_call_video_option = false;
   identity_for_contact_.clear();
   group_id_.clear();
   group_thread_id_.clear();
@@ -616,27 +559,27 @@ void PeoplePickerController::ResetState() {
   choose_done_ = nullptr;
   choose_cancel_ = nullptr;
   choose_all_.clear();
-  preview_text_ = "";
-  preview_items_.clear();
-  preview_note_ = "";
-  choose_refusal_ = "";
-  show_preview_ = false;
-  choose_mode_ = false;
-  show_checks_ = true;
-  show_cta_ = true;
-  show_add_members_ = false;
-  full_hint_ = "";
-  invite_hint_ = "";
-  search_query_ = "";
-  step_ = kStepSelect;
-  group_title_ = ViewText("people_picker.default_group_title").c_str();
-  group_title_help_ = ViewText("people_picker.group_title_help").c_str();
-  cta_enabled_ = false;
-  empty_hint_ = ViewText("people_picker.empty").c_str();
+  view().preview_text = "";
+  view().preview_items.clear();
+  view().preview_note = "";
+  view().choose_refusal = "";
+  view().show_preview = false;
+  view().choose_mode = false;
+  view().show_checks = true;
+  view().show_cta = true;
+  view().show_add_members = false;
+  view().full_hint = "";
+  view().invite_hint = "";
+  view().search_query = "";
+  view().step = kStepSelect;
+  view().group_title = ViewText("people_picker.default_group_title").c_str();
+  view().group_title_help = ViewText("people_picker.group_title_help").c_str();
+  view().cta_enabled = false;
+  view().empty_hint = ViewText("people_picker.empty").c_str();
 }
 
 void PeoplePickerController::SyncRows() {
-  rows_.clear();
+  view().rows.clear();
   if (!MessagingInitialized() || !contacts_ports_.list_contacts) {
     return;
   }
@@ -646,7 +589,7 @@ void PeoplePickerController::SyncRows() {
     return;
   }
 
-  std::string query = search_query_.c_str();
+  std::string query = view().search_query.c_str();
   std::transform(query.begin(), query.end(), query.begin(),
                  [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
@@ -680,7 +623,7 @@ void PeoplePickerController::SyncRows() {
   std::sort(candidates.begin(), candidates.end(),
             [](const Contact& a, const Contact& b) { return FormatContactTitle(a) < FormatContactTitle(b); });
 
-  rows_.reserve(candidates.size());
+  view().rows.reserve(candidates.size());
   for (const Contact& contact : candidates) {
     PickerRow row;
     row.id = contact.id.c_str();
@@ -694,13 +637,13 @@ void PeoplePickerController::SyncRows() {
     if (row.locked) {
       selected_ids_.insert(contact.id);
     }
-    rows_.push_back(std::move(row));
+    view().rows.push_back(std::move(row));
   }
 }
 
 void PeoplePickerController::SyncChooseRows() {
-  rows_.clear();
-  std::string query = search_query_.c_str();
+  view().rows.clear();
+  std::string query = view().search_query.c_str();
   std::transform(query.begin(), query.end(), query.begin(),
                  [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   const bool full = selected_ids_.size() >= choose_options_.max_targets;
@@ -714,7 +657,7 @@ void PeoplePickerController::SyncChooseRows() {
     row.subtitle = target.subtitle.c_str();
     row.selected = selected_ids_.count(target.Key()) > 0;
     row.disabled = full && !row.selected; // greyed once the limit is reached
-    rows_.push_back(std::move(row));
+    view().rows.push_back(std::move(row));
   }
 }
 
@@ -750,7 +693,7 @@ void PeoplePickerController::OnChooseConfirm() {
 }
 
 void PeoplePickerController::SyncGroupCallRows() {
-  rows_.clear();
+  view().rows.clear();
   identity_for_contact_.clear();
   if (!MessagingInitialized() || call_thread_id_.empty() || !picker_ports_.get_thread ||
       !picker_ports_.list_group_roster) {
@@ -770,7 +713,7 @@ void PeoplePickerController::SyncGroupCallRows() {
       local_identity = *identity;
     }
   }
-  std::string query = search_query_.c_str();
+  std::string query = view().search_query.c_str();
   std::transform(query.begin(), query.end(), query.begin(),
                  [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
@@ -824,7 +767,7 @@ void PeoplePickerController::SyncGroupCallRows() {
   std::sort(candidates.begin(), candidates.end(),
             [](const RowCandidate& a, const RowCandidate& b) { return a.title < b.title; });
 
-  rows_.reserve(candidates.size());
+  view().rows.reserve(candidates.size());
   for (const RowCandidate& candidate : candidates) {
     PickerRow row;
     row.id = candidate.identity.c_str();
@@ -833,7 +776,7 @@ void PeoplePickerController::SyncGroupCallRows() {
     row.locked = false;
     row.selected = selected_ids_.count(candidate.identity) > 0;
     identity_for_contact_[candidate.identity] = candidate.identity;
-    rows_.push_back(std::move(row));
+    view().rows.push_back(std::move(row));
   }
 }
 
@@ -853,9 +796,9 @@ std::optional<Contact> PeoplePickerController::ContactForMember(const GroupRoste
 }
 
 void PeoplePickerController::SyncGroupMemberRows() {
-  rows_.clear();
+  view().rows.clear();
   member_rows_.clear();
-  show_add_members_ = false;
+  view().show_add_members = false;
   if (!MessagingInitialized() || group_id_.empty() || !picker_ports_.list_group_roster) {
     return;
   }
@@ -880,14 +823,14 @@ void PeoplePickerController::SyncGroupMemberRows() {
   }
   group_viewer_role_ = group_is_owner_ ? MemberRole::Owner : ViewerRoleIn(group_id_);
   group_preset_ = PresetOf(group_id_);
-  show_add_members_ = GroupAllows(GroupAction::Invite, group_viewer_role_, group_preset_); // G019
+  view().show_add_members = GroupAllows(GroupAction::Invite, group_viewer_role_, group_preset_); // G019
   std::unordered_set<std::string> unreachable;
   if (picker_ports_.list_unreachable_members) {
     for (const std::string& identity : picker_ports_.list_unreachable_members(group_id_)) {
       unreachable.insert(identity);
     }
   }
-  std::string query = search_query_.c_str();
+  std::string query = view().search_query.c_str();
   std::transform(query.begin(), query.end(), query.begin(),
                  [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
@@ -923,7 +866,7 @@ void PeoplePickerController::SyncGroupMemberRows() {
   }
   FillGroupAccountability(members, *roster,
                           [this](const std::string& account) { return RemovedByCount(group_id_, account); });
-  rows_.reserve(members.size());
+  view().rows.reserve(members.size());
   for (GroupMemberRow& member : members) {
     PickerRow row;
     row.id = member.identity.c_str();
@@ -945,7 +888,7 @@ void PeoplePickerController::SyncGroupMemberRows() {
       subtitle += (subtitle.empty() ? "" : " · ") + by;
     }
     row.subtitle = subtitle.c_str();
-    rows_.push_back(std::move(row));
+    view().rows.push_back(std::move(row));
     member_rows_[member.identity] = std::move(member);
   }
   // Invites this device sent that nobody has accepted yet (the owner's, or a member's, G019): below the members, never
@@ -987,16 +930,16 @@ void PeoplePickerController::SyncGroupMemberRows() {
       row.title = member.title.c_str();
       row.subtitle =
           ViewText(member.invited_stale ? "people_picker.invited_stale" : "people_picker.invited_waiting").c_str();
-      rows_.push_back(std::move(row));
+      view().rows.push_back(std::move(row));
       member_rows_[member.identity] = std::move(member);
     }
   }
 }
 
 void PeoplePickerController::SyncGroupAddRows() {
-  rows_.clear();
+  view().rows.clear();
   member_rows_.clear();
-  show_add_members_ = false;
+  view().show_add_members = false;
   if (!MessagingInitialized() || group_id_.empty() || !contacts_ports_.list_contacts ||
       !picker_ports_.list_group_roster) {
     return;
@@ -1023,7 +966,7 @@ void PeoplePickerController::SyncGroupAddRows() {
       invited_identities.insert(invite.invitee_identity);
     }
   }
-  std::string query = search_query_.c_str();
+  std::string query = view().search_query.c_str();
   std::transform(query.begin(), query.end(), query.begin(),
                  [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
@@ -1052,7 +995,7 @@ void PeoplePickerController::SyncGroupAddRows() {
   }
   std::sort(shown.begin(), shown.end(),
             [](const Contact& a, const Contact& b) { return FormatContactTitle(a) < FormatContactTitle(b); });
-  rows_.reserve(shown.size());
+  view().rows.reserve(shown.size());
   for (const Contact& contact : shown) {
     PickerRow row;
     row.id = contact.id.c_str();
@@ -1063,22 +1006,22 @@ void PeoplePickerController::SyncGroupAddRows() {
     row.subtitle = invited_contact_ids.count(contact.id) > 0 ? ViewText("people_picker.already_invited").c_str()
                                                              : ContactSubtitle(contact).c_str();
     row.selected = selected_ids_.count(contact.id) > 0;
-    rows_.push_back(std::move(row));
+    view().rows.push_back(std::move(row));
   }
 }
 
 void PeoplePickerController::RefreshGroupAddLimit() {
   const int selected = FreeSelectedCount();
-  for (PickerRow& row : rows_) {
+  for (PickerRow& row : view().rows) {
     row.disabled = GroupAddRowDisabled(group_roster_count_, selected, row.selected, kGroupMemberLimit);
   }
-  full_hint_ = GroupIsFull(group_roster_count_, selected, kGroupMemberLimit)
-                   ? ViewText("people_picker.group_full", {{"max", std::to_string(kGroupMemberLimit)}}).c_str()
-                   : "";
+  view().full_hint = GroupIsFull(group_roster_count_, selected, kGroupMemberLimit)
+                         ? ViewText("people_picker.group_full", {{"max", std::to_string(kGroupMemberLimit)}}).c_str()
+                         : "";
 }
 
 void PeoplePickerController::SyncCallAddGuestRows() {
-  rows_.clear();
+  view().rows.clear();
   identity_for_contact_.clear();
   if (!MessagingInitialized() || call_id_.empty() || !call_actions_.invite_identities ||
       !contacts_ports_.list_contacts || !picker_ports_.list_call_participants) {
@@ -1095,7 +1038,7 @@ void PeoplePickerController::SyncCallAddGuestRows() {
   if (!stored) {
     return;
   }
-  std::string query = search_query_.c_str();
+  std::string query = view().search_query.c_str();
   std::transform(query.begin(), query.end(), query.begin(),
                  [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
@@ -1124,7 +1067,7 @@ void PeoplePickerController::SyncCallAddGuestRows() {
   std::sort(candidates.begin(), candidates.end(),
             [](const Contact& a, const Contact& b) { return FormatContactTitle(a) < FormatContactTitle(b); });
 
-  rows_.reserve(candidates.size());
+  view().rows.reserve(candidates.size());
   for (const Contact& contact : candidates) {
     const DirectChatTarget target = DirectChatTargetFromContact(contact, ThreadChannel::E2ePublic);
     PickerRow row;
@@ -1137,12 +1080,12 @@ void PeoplePickerController::SyncCallAddGuestRows() {
     row.locked = false;
     row.selected = selected_ids_.count(contact.id) > 0;
     identity_for_contact_[contact.id] = target.peer_identity_value;
-    rows_.push_back(std::move(row));
+    view().rows.push_back(std::move(row));
   }
 }
 
 void PeoplePickerController::SyncCallMakeGroupRows() {
-  rows_.clear();
+  view().rows.clear();
   if (!MessagingInitialized() || call_id_.empty() || !picker_ports_.list_call_participants) {
     return;
   }
@@ -1156,7 +1099,7 @@ void PeoplePickerController::SyncCallMakeGroupRows() {
   if (picker_ports_.local_account_identity) {
     self = picker_ports_.local_account_identity().value_or("");
   }
-  std::string query = search_query_.c_str();
+  std::string query = view().search_query.c_str();
   std::transform(query.begin(), query.end(), query.begin(),
                  [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   for (const std::string& identity : CallMakeGroupPick(joined, self)) {
@@ -1175,7 +1118,7 @@ void PeoplePickerController::SyncCallMakeGroupRows() {
     }
     row.subtitle = contact ? ContactSubtitle(*contact).c_str() : ViewText("people_picker.in_this_call").c_str();
     row.selected = selected_ids_.count(identity) > 0;
-    rows_.push_back(std::move(row));
+    view().rows.push_back(std::move(row));
   }
 }
 
@@ -1225,47 +1168,48 @@ std::string PeoplePickerController::SelectStepTitle() const {
 
 void PeoplePickerController::UpdateCta() {
   const PeoplePickerCta cta = ComputePeoplePickerCta(mode_, FreeSelectedCount(), group_sending_);
-  cta_enabled_ = cta != PeoplePickerCta::Disabled && cta != PeoplePickerCta::Inviting;
+  view().cta_enabled = cta != PeoplePickerCta::Disabled && cta != PeoplePickerCta::Inviting;
   if (mode_ == PeoplePickerMode::ChooseTargets) {
     // The forward's limits depend on how many chats are ticked: the host says why Send is off, and it stays off.
     const std::string why = choose_options_.refusal ? choose_options_.refusal(selected_ids_.size()) : std::string();
-    choose_refusal_ = why.c_str();
-    cta_enabled_ = cta_enabled_ && why.empty();
+    view().choose_refusal = why.c_str();
+    view().cta_enabled = view().cta_enabled && why.empty();
   }
-  invite_hint_ = ShowInviteNeedsContactHint(cta, mode_) ? ViewText("people_picker.invite_needs_contact").c_str() : "";
+  view().invite_hint =
+      ShowInviteNeedsContactHint(cta, mode_) ? ViewText("people_picker.invite_needs_contact").c_str() : "";
   if (mode_ == PeoplePickerMode::GroupAddMember) {
     RefreshGroupAddLimit();
   }
   switch (cta) {
     case PeoplePickerCta::Invite:
-      cta_label_ = ViewText("people_picker.cta_invite", {{"count", std::to_string(FreeSelectedCount())}}).c_str();
+      view().cta_label = ViewText("people_picker.cta_invite", {{"count", std::to_string(FreeSelectedCount())}}).c_str();
       break;
     case PeoplePickerCta::Inviting:
-      cta_label_ = ViewText("people_picker.cta_inviting").c_str();
+      view().cta_label = ViewText("people_picker.cta_inviting").c_str();
       break;
     case PeoplePickerCta::Message:
-      cta_label_ = ViewText("people_picker.cta_message").c_str();
+      view().cta_label = ViewText("people_picker.cta_message").c_str();
       break;
     case PeoplePickerCta::Send:
-      cta_label_ = choose_options_.send_label.c_str();
+      view().cta_label = choose_options_.send_label.c_str();
       break;
     case PeoplePickerCta::CreateGroup:
-      cta_label_ = ViewText("people_picker.cta_next").c_str();
+      view().cta_label = ViewText("people_picker.cta_next").c_str();
       break;
     case PeoplePickerCta::StartCall:
       if (mode_ == PeoplePickerMode::CallAddGuest) {
-        cta_label_ = ViewText("people_picker.cta_invite_to_call").c_str();
+        view().cta_label = ViewText("people_picker.cta_invite_to_call").c_str();
       } else {
-        cta_label_ = ViewText("people_picker.cta_start_call").c_str();
+        view().cta_label = ViewText("people_picker.cta_start_call").c_str();
       }
       break;
     case PeoplePickerCta::Disabled:
     default:
-      cta_label_ = ViewText("people_picker.cta_select").c_str();
+      view().cta_label = ViewText("people_picker.cta_select").c_str();
       break;
   }
   if (mode_ == PeoplePickerMode::ChooseTargets) {
-    cta_label_ = choose_options_.send_label.c_str(); // the same word with nothing ticked (the button is greyed)
+    view().cta_label = choose_options_.send_label.c_str(); // the same word with nothing ticked (the button is greyed)
   }
 }
 
@@ -1282,7 +1226,7 @@ int PeoplePickerController::FreeSelectedCount() const {
 std::vector<std::string> PeoplePickerController::SelectedContactIds() const {
   std::vector<std::string> ids;
   ids.reserve(selected_ids_.size());
-  for (const PickerRow& row : rows_) {
+  for (const PickerRow& row : view().rows) {
     if (selected_ids_.count(row.id.c_str()) > 0 || row.locked) {
       ids.push_back(row.id.c_str());
     }
@@ -1312,7 +1256,7 @@ std::vector<std::string> PeoplePickerController::SelectedInviteIdentities() cons
 }
 
 std::string PeoplePickerController::TitleForContactId(const std::string& contact_id) const {
-  for (const PickerRow& row : rows_) {
+  for (const PickerRow& row : view().rows) {
     if (row.id.c_str() == contact_id) {
       return row.title.c_str();
     }
@@ -1342,72 +1286,7 @@ std::string PeoplePickerController::TrimTitle(std::string title) const {
 }
 
 void PeoplePickerController::DirtyAll() {
-  auto& host = DataModelHost::Instance();
-  host.Dirty("people_picker", "rows");
-  host.Dirty("people_picker", "member_summary");
-  host.Dirty("people_picker", "search_query");
-  host.Dirty("people_picker", "title");
-  host.Dirty("people_picker", "step");
-  host.Dirty("people_picker", "group_title");
-  host.Dirty("people_picker", "group_title_help");
-  host.Dirty("people_picker", "cta_label");
-  host.Dirty("people_picker", "cta_enabled");
-  host.Dirty("people_picker", "empty_hint");
-  host.Dirty("people_picker", "full_hint");
-  host.Dirty("people_picker", "invite_hint");
-  host.Dirty("people_picker", "show_checks");
-  host.Dirty("people_picker", "show_cta");
-  host.Dirty("people_picker", "show_add_members");
-  host.Dirty("people_picker", "show_preview");
-  host.Dirty("people_picker", "preview_text");
-  host.Dirty("people_picker", "preview_items");
-  host.Dirty("people_picker", "preview_note");
-  host.Dirty("people_picker", "choose_refusal");
-  host.Dirty("people_picker", "choose_mode");
-}
-
-void PeoplePickerController::ToggleContactCallback(ui::DataModelHandle /*model*/, ui::Event& ev,
-                                                   const ui::VariantList& args) {
-  if (args.empty() || args[0].GetType() != ui::Variant::STRING) {
-    return;
-  }
-  PeoplePickerController& self = Instance();
-  const std::string id(args[0].Get<ui::String>().c_str());
-  if (self.mode_ == PeoplePickerMode::GroupMembers) {
-    self.OnMemberTapped(id, MenuPositionBelowEvent(ev));
-    return;
-  }
-  self.OnToggleContact(id);
-}
-
-void PeoplePickerController::AddMembersCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                                const ui::VariantList& /*args*/) {
-  Instance().OpenForGroupAddMember();
-}
-
-void PeoplePickerController::OnSearchChangedCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                                     const ui::VariantList& /*args*/) {
-  Instance().OnSearchChanged();
-}
-
-void PeoplePickerController::ConfirmCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                             const ui::VariantList& /*args*/) {
-  Instance().OnConfirm();
-}
-
-void PeoplePickerController::CancelCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                            const ui::VariantList& /*args*/) {
-  Instance().OnCancel();
-}
-
-void PeoplePickerController::BackCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                          const ui::VariantList& /*args*/) {
-  Instance().OnBack();
-}
-
-void PeoplePickerController::CreateGroupCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                                 const ui::VariantList& /*args*/) {
-  Instance().OnCreateGroup();
+  model_.DirtyAll();
 }
 
 void PeoplePickerController::OnToggleContact(const std::string& contact_id) {
@@ -1427,7 +1306,7 @@ void PeoplePickerController::OnToggleContact(const std::string& contact_id) {
     }
     selected_ids_.insert(contact_id);
   }
-  for (PickerRow& row : rows_) {
+  for (PickerRow& row : view().rows) {
     if (row.id.c_str() == contact_id) {
       row.selected = selected_ids_.count(contact_id) > 0;
       break;
@@ -1481,14 +1360,14 @@ void PeoplePickerController::OnCancel() {
 }
 
 void PeoplePickerController::OnBack() {
-  if (step_ == kStepName) {
+  if (view().step == kStepName) {
     GoBackToSelect();
     NotifySurfaceChanged();
   }
 }
 
 void PeoplePickerController::OnConfirm() {
-  if (!cta_enabled_) {
+  if (!view().cta_enabled) {
     return;
   }
   const PeoplePickerCta cta = ComputePeoplePickerCta(mode_, FreeSelectedCount(), group_sending_);
@@ -1551,7 +1430,7 @@ void PeoplePickerController::OnStartCall() {
   // Close()/ResetState clears call_* fields — capture before dismissing the picker.
   const PeoplePickerMode mode = mode_;
   const std::string call_thread_id = call_thread_id_;
-  const bool call_video_allowed = call_video_allowed_;
+  const bool call_video_allowed = view().call_video_allowed;
   Close();
   NotifySurfaceChanged();
   if (mode == PeoplePickerMode::CallAddGuest) {
@@ -1625,7 +1504,7 @@ void PeoplePickerController::OnInviteFinished(const uint64_t batch, const std::s
   NotifySurfaceChanged();
 }
 
-void PeoplePickerController::OnMemberTapped(const std::string& identity, const ui::Vector2i menu_position) {
+void PeoplePickerController::OnMemberTapped(const std::string& identity, const MenuAnchor menu_position) {
   auto found = member_rows_.find(identity);
   if (found == member_rows_.end()) {
     return;
@@ -1689,7 +1568,7 @@ void PeoplePickerController::OnMemberTapped(const std::string& identity, const u
                          "../icons/trash.svg", true});
     }
   }
-  ContextMenuHost::Instance().ShowActions(menu_position, std::move(actions));
+  ShowMenuAt(menu_position, std::move(actions));
 }
 
 bool PeoplePickerController::CompactLayout() const {
@@ -2043,24 +1922,24 @@ void PeoplePickerController::AddMemberAsContact(const GroupMemberRow& row) {
 
 void PeoplePickerController::AdvanceToNameStep(const std::vector<std::string>& member_contact_ids) {
   pending_member_ids_ = member_contact_ids;
-  member_summary_.clear();
-  member_summary_.reserve(member_contact_ids.size());
+  view().member_summary.clear();
+  view().member_summary.reserve(member_contact_ids.size());
   for (const std::string& contact_id : member_contact_ids) {
     MemberSummaryRow row;
     row.title = TitleForContactId(contact_id).c_str();
-    member_summary_.push_back(std::move(row));
+    view().member_summary.push_back(std::move(row));
   }
-  step_ = kStepName;
-  title_ = ViewText("people_picker.group_title_prompt").c_str();
-  group_title_ = DefaultGroupTitleFor(member_contact_ids).c_str();
+  view().step = kStepName;
+  view().title = ViewText("people_picker.group_title_prompt").c_str();
+  view().group_title = DefaultGroupTitleFor(member_contact_ids).c_str();
   DirtyAll();
 }
 
 void PeoplePickerController::GoBackToSelect() {
-  step_ = kStepSelect;
+  view().step = kStepSelect;
   pending_member_ids_.clear();
-  member_summary_.clear();
-  title_ = SelectStepTitle().c_str();
+  view().member_summary.clear();
+  view().title = SelectStepTitle().c_str();
   UpdateCta();
   DirtyAll();
 }
@@ -2069,7 +1948,7 @@ void PeoplePickerController::OnCreateGroup() {
   if (pending_member_ids_.size() < MinGroupPick(mode_)) {
     return;
   }
-  CreateGroupWithTitle(pending_member_ids_, group_title_.c_str());
+  CreateGroupWithTitle(pending_member_ids_, view().group_title.c_str());
 }
 
 void PeoplePickerController::FinishOpenThread() {

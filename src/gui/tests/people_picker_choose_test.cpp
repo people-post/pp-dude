@@ -24,7 +24,7 @@ public:
   };
   static std::vector<Row> Rows(const PeoplePickerController& picker) {
     std::vector<Row> rows;
-    for (const PeoplePickerController::PickerRow& row : picker.rows_) {
+    for (const PeoplePickerController::PickerRow& row : picker.view().rows) {
       rows.push_back({row.id.c_str(), row.title.c_str(), row.selected, row.disabled});
     }
     return rows;
@@ -39,21 +39,23 @@ public:
   static void Tap(PeoplePickerController& picker, const std::string& id) { picker.OnToggleContact(id); }
   static void Confirm(PeoplePickerController& picker) { picker.OnConfirm(); }
   static void Cancel(PeoplePickerController& picker) { picker.OnCancel(); }
-  static bool ConfirmEnabled(const PeoplePickerController& picker) { return picker.cta_enabled_; }
-  static std::string ConfirmLabel(const PeoplePickerController& picker) { return picker.cta_label_.c_str(); }
-  static std::string Title(const PeoplePickerController& picker) { return picker.title_.c_str(); }
+  static bool ConfirmEnabled(const PeoplePickerController& picker) { return picker.view().cta_enabled; }
+  static std::string ConfirmLabel(const PeoplePickerController& picker) { return picker.view().cta_label.c_str(); }
+  static std::string Title(const PeoplePickerController& picker) { return picker.view().title.c_str(); }
   static std::string Preview(const PeoplePickerController& picker) {
-    return picker.show_preview_ ? picker.preview_text_.c_str() : "";
+    return picker.view().show_preview ? picker.view().preview_text.c_str() : "";
   }
-  static std::string Refusal(const PeoplePickerController& picker) { return picker.choose_refusal_.c_str(); }
-  static std::string Note(const PeoplePickerController& picker) { return picker.preview_note_.c_str(); }
-  static size_t Tiles(const PeoplePickerController& picker) { return picker.preview_items_.size(); }
-  static bool TileGrey(const PeoplePickerController& picker, const size_t i) { return picker.preview_items_[i].grey; }
+  static std::string Refusal(const PeoplePickerController& picker) { return picker.view().choose_refusal.c_str(); }
+  static std::string Note(const PeoplePickerController& picker) { return picker.view().preview_note.c_str(); }
+  static size_t Tiles(const PeoplePickerController& picker) { return picker.view().preview_items.size(); }
+  static bool TileGrey(const PeoplePickerController& picker, const size_t i) {
+    return picker.view().preview_items[i].grey;
+  }
   static std::string TileThumb(const PeoplePickerController& picker, const size_t i) {
-    return picker.preview_items_[i].thumb.c_str();
+    return picker.view().preview_items[i].thumb.c_str();
   }
   static void Search(PeoplePickerController& picker, const std::string& query) {
-    picker.search_query_ = query.c_str();
+    picker.view().search_query = query.c_str();
     picker.OnSearchChanged();
   }
 };

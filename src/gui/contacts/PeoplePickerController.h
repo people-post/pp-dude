@@ -8,6 +8,7 @@
 #include "present/ChatSessionPorts.h"
 #include "present/contacts/ContactsNotifyPorts.h"
 #include "present/contacts/PeoplePickerChoose.h"
+#include "view/contacts/PeoplePickerModel.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "view/PeoplePickerLogic.h"
 #include "present/contacts/PeoplePickerSurfaceNotifyPorts.h"
@@ -15,10 +16,7 @@
 #include "view/shell/ShellNavigationPorts.h"
 #include "present/UnlockEnsurePorts.h"
 
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Event.h>
 #include <ui/base/Types.h>
-#include <ui/base/Vector2.h>
 
 #include <optional>
 #include <string>
@@ -58,27 +56,9 @@ public:
   /** A member's profile (a page sheet on phones). Clear via BindContactsNotify({}). */
   void BindContactsNotify(ContactsNotifyPorts ports);
 
-  struct PickerRow {
-    ui::String id;
-    ui::String title;
-    ui::String subtitle;
-    bool selected = false;
-    bool locked = false;
-    /** Greyed out and not pickable (the group is full). */
-    bool disabled = false;
-  };
-
-  /** One thing of the "Forward to" strip as the page binds it. */
-  struct PreviewItemRow {
-    ui::String icon;
-    ui::String thumb;
-    ui::String label;
-    bool grey = false;
-  };
-
-  struct MemberSummaryRow {
-    ui::String title;
-  };
+  using PickerRow = ::pp::dude::view::PeoplePickerRow;
+  using PreviewItemRow = ::pp::dude::view::PeoplePickerPreviewItem;
+  using MemberSummaryRow = ::pp::dude::view::PeoplePickerMemberRow;
 
   bool RegisterModel(ui::Context* context);
 
@@ -131,14 +111,6 @@ public:
 private:
   friend class PeoplePickerControllerTestAccess;
 
-  static void ToggleContactCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void OnSearchChangedCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void ConfirmCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void CancelCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void BackCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void CreateGroupCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void AddMembersCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-
   /** `prepare` runs once the previous state is cleared and before the rows are made (a mode's own options). */
   void Open(PeoplePickerMode mode, std::unordered_set<std::string> locked_ids, std::function<void()> prepare = {});
   /** Choose and return: the rows are the options' list (by name when searched), the ticked ones kept. */
@@ -161,7 +133,7 @@ private:
   void OpenForGroupAddMember();
   void RefreshGroupAddLimit();
   std::optional<Contact> ContactForMember(const GroupRosterMember& member) const;
-  void OnMemberTapped(const std::string& identity, ui::Vector2i menu_position);
+  void OnMemberTapped(const std::string& identity, MenuAnchor menu_position);
   /** Phones: everyone goes to the profile; the owner's has the "Group admin" card (DecideGroupMemberTap). */
   void ShowMemberTap(const GroupMemberRow& row, const std::string& group_id, MemberRole viewer_role, bool is_self);
   /** The owner's card on the profile just opened for `row` (nothing when `tap` offers no admin action). */
@@ -231,41 +203,16 @@ private:
   bool MessagingInitialized() const;
   bool MessagingReady() const;
 
-  ui::Context* context_ = nullptr;
   int layer_id_ = -1;
   PeoplePickerMode mode_ = PeoplePickerMode::Free;
   std::unordered_set<std::string> locked_ids_;
   std::unordered_set<std::string> selected_ids_;
   std::vector<std::string> pending_member_ids_;
-  std::vector<PickerRow> rows_;
-  std::vector<MemberSummaryRow> member_summary_;
-  ui::String search_query_;
-  ui::String title_;
-  ui::String step_;
-  ui::String group_title_;
-  ui::String group_title_help_;
-  ui::String cta_label_;
-  ui::String empty_hint_;
-  bool cta_enabled_ = false;
-  bool show_checks_ = true;
-  bool show_cta_ = true;
-  bool show_add_members_ = false;
-  ui::String full_hint_;
-  ui::String invite_hint_;
   // ChooseTargets
   PeoplePickerChooseOptions choose_options_;
   PeoplePickerChooseDone choose_done_;
   std::function<void()> choose_cancel_;
   std::vector<ForwardTarget> choose_all_;
-  /** The strip above the buttons (what is about to be sent), and whether there is one. */
-  ui::String preview_text_;
-  std::vector<PreviewItemRow> preview_items_;
-  ui::String preview_note_;
-  /** Why Send is off ("up to 5 files at once..."); empty when it may go. */
-  ui::String choose_refusal_;
-  bool show_preview_ = false;
-  /** The picker is in choose-and-return mode (its rows grey out when the limit is reached). */
-  bool choose_mode_ = false;
   MessagingContactsPorts contacts_ports_;
   MessagingPeoplePickerPorts picker_ports_;
   UnlockEnsurePorts unlock_ensure_;
@@ -278,8 +225,6 @@ private:
   ContactsNotifyPorts contacts_notify_;
   std::string call_thread_id_;
   std::string call_id_;
-  bool call_video_allowed_ = false;
-  bool show_call_video_option_ = false;
   std::unordered_map<std::string, std::string> identity_for_contact_;
   // GroupMembers / GroupAddMember
   std::string group_id_;
@@ -298,6 +243,26 @@ private:
   /** Add members was opened from the member list (its Cancel / Invite go back there), not over the group info. */
   bool add_returns_to_list_ = true;
   std::unordered_map<std::string, GroupMemberRow> member_rows_;
+
+  /** The picker as the people_picker model shows it; the step and the ticks are read back from it. */
+  PeoplePickerModel model_{PeoplePickerActions{
+      .tap_row =
+          [this](const std::string& id, const MenuAnchor at) {
+            if (mode_ == PeoplePickerMode::GroupMembers) {
+              OnMemberTapped(id, at);
+              return;
+            }
+            OnToggleContact(id);
+          },
+      .search_changed = [this]() { OnSearchChanged(); },
+      .confirm = [this]() { OnConfirm(); },
+      .cancel = [this]() { OnCancel(); },
+      .back = [this]() { OnBack(); },
+      .create_group = [this]() { OnCreateGroup(); },
+      .add_members = [this]() { OpenForGroupAddMember(); },
+  }};
+  ::pp::dude::view::PeoplePickerState& view() { return model_.state(); }
+  const ::pp::dude::view::PeoplePickerState& view() const { return model_.state(); }
 
   static PeoplePickerController* installed_instance_;
 };
