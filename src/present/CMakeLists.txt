@@ -46,6 +46,7 @@ pp_browser_add_feature_library(pp_dude_present
     ContactCardShare.cpp
     DefaultPinMarker.cpp
     DeliveryNoticePlan.cpp
+    EmojiRecents.cpp
     ErrorText.cpp
     GroupEventText.cpp
     GroupLinkText.cpp

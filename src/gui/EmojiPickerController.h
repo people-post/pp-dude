@@ -1,7 +1,7 @@
 #pragma once
 
-#include "config/SessionStore.h"
 #include "view/EmojiCatalog.h"
+#include "view/EmojiRecentsPorts.h"
 #include "common/Module.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "view/shell/ShellFeedbackPorts.h"
@@ -57,7 +57,8 @@ public:
   void BindShellNavigation(ShellNavigationPorts ports);
   void BindShellFeedback(ShellFeedbackPorts ports);
   void BindFlowCoordinator(FlowCoordinatorPorts ports);
-  void BindSessionStore(SessionStore& store);
+  /** Where the "Recent" row comes from and where a pick is recorded. */
+  void BindRecents(EmojiRecentsPorts ports);
 
   bool RegisterModel(ui::Context* context);
 
@@ -89,7 +90,7 @@ private:
   void ResetState();
   void RebuildModel();
   void DirtyAll();
-  void PersistRecent(const std::string& glyph);
+  std::vector<std::string> LoadRecent() const;
   void OnEmojiPicked(const std::string& glyph);
   void UpdateActiveFromScroll();
   void ScrollToCategory(const std::string& category_id);
@@ -148,7 +149,7 @@ private:
   ShellNavigationPorts shell_navigation_;
   ShellFeedbackPorts shell_feedback_;
   FlowCoordinatorPorts flow_coordinator_;
-  SessionStore* session_store_ = nullptr;
+  EmojiRecentsPorts recents_;
 
   static EmojiPickerController* installed_instance_;
 };

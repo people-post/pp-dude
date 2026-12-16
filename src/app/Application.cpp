@@ -157,6 +157,7 @@
 #include "gui/contacts/PeoplePickerController.h"
 #include "gui/contacts/PeoplePickerNotifyPorts.h"
 #include "gui/EmojiPickerController.h"
+#include "present/EmojiRecents.h"
 #include "gui/UiPerfTestController.h"
 #include "core/product/DevTools.h"
 #include "present/EmojiPickerNotifyPorts.h"
@@ -2162,7 +2163,7 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   }
   emoji_picker_->BindShellNavigation(shell_navigation);
   emoji_picker_->BindShellFeedback(shared_feedback);
-  emoji_picker_->BindSessionStore(store_);
+  emoji_picker_->BindRecents(EmojiRecentsFrom(store_));
   client_compat_->BindCompatPorts(MakeMessagingCompatPorts(messaging));
   client_compat_->BindShellFeedback(shared_feedback);
   client_compat_->BindSupportDiscovery(SupportDiscoveryPorts{

@@ -3,9 +3,7 @@
 
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
-#include "present/RecentEmojis.h"
 #include "view/ShellTypes.h"
-#include "core/types/EmojiKey.h"
 #include "view/shell/DataModelHost.h"
 
 #include <ui/dom/Context.h>
@@ -57,8 +55,12 @@ void EmojiPickerController::BindFlowCoordinator(FlowCoordinatorPorts ports) {
   flow_coordinator_ = std::move(ports);
 }
 
-void EmojiPickerController::BindSessionStore(SessionStore& store) {
-  session_store_ = &store;
+void EmojiPickerController::BindRecents(EmojiRecentsPorts ports) {
+  recents_ = std::move(ports);
+}
+
+std::vector<std::string> EmojiPickerController::LoadRecent() const {
+  return recents_.load ? recents_.load() : std::vector<std::string>{};
 }
 
 bool EmojiPickerController::RegisterModel(ui::Context* context) {
@@ -248,11 +250,7 @@ void EmojiPickerController::ComputeSectionWindow(int center_index, int section_c
 }
 
 void EmojiPickerController::EnsureWindowAround(int center_index) {
-  std::vector<std::string> recent;
-  if (session_store_) {
-    recent = session_store_->Snapshot().profile_prefs.recent_emojis;
-  }
-  const std::vector<EmojiCategory> cats = EmojiCatalog::BuildWithRecent(recent);
+  const std::vector<EmojiCategory> cats = EmojiCatalog::BuildWithRecent(LoadRecent());
   if (cats.empty() || sections_.size() != cats.size()) {
     return;
   }
@@ -302,11 +300,7 @@ void EmojiPickerController::ApplyPendingScrollAdjust() {
 }
 
 void EmojiPickerController::RebuildModel() {
-  std::vector<std::string> recent;
-  if (session_store_) {
-    recent = session_store_->Snapshot().profile_prefs.recent_emojis;
-  }
-  const std::vector<EmojiCategory> cats = EmojiCatalog::BuildWithRecent(recent);
+  const std::vector<EmojiCategory> cats = EmojiCatalog::BuildWithRecent(LoadRecent());
 
   rail_tabs_.clear();
   sections_.clear();
@@ -355,22 +349,11 @@ void EmojiPickerController::DirtyAll() {
   DataModelHost::Instance().Dirty("emoji_picker", "sections");
 }
 
-void EmojiPickerController::PersistRecent(const std::string& glyph) {
-  if (!session_store_) {
-    return;
-  }
-  ProfilePreferences prefs = session_store_->Snapshot().profile_prefs;
-  prefs.schema_version = ProfilePreferences::kSchemaVersion;
-  TouchRecentEmoji(prefs.recent_emojis, glyph);
-  (void)session_store_->SaveProfilePrefs(prefs);
-}
-
 void EmojiPickerController::OnEmojiPicked(const std::string& glyph) {
-  const std::string key = NormalizeEmojiKey(glyph);
+  const std::string key = recents_.remember ? recents_.remember(glyph) : glyph;
   if (key.empty()) {
     return;
   }
-  PersistRecent(key);
   if (mode_ == Mode::Insert) {
     // Bottom-chrome Insert stays open for multi-tap (OSK stays dismissed).
     // Expanded popover Insert closes and restores composer focus via return_focus_id.
