@@ -174,6 +174,7 @@
 #include "messaging/hub/MessagingCompatPorts.h"
 #include "messaging/hub/MessagingContactsPorts.h"
 #include "messaging/hub/MessagingShellPorts.h"
+#include "gui/shell/StatusbarText.h"
 #include "product/MessagingPeoplePickerPorts.h"
 #include "messaging/hub/MessagingUiPorts.h"
 #include "view/shell/ShellCallChromePorts.h"
@@ -2827,7 +2828,7 @@ void Application::WireUnlockPinAndFlow() {
         settings_->OpenNetworkSettings();
       }
     };
-    shell_->BindShellMessaging(std::move(shell_messaging));
+    shell_->BindStatusbar(MakeStatusbarPorts(std::move(shell_messaging)));
   }
   {
     PinGateActionPorts pin_actions = MakePinGateActionPorts(*pin_gate_);
@@ -4115,7 +4116,7 @@ void Application::Shutdown() {
   }
   IncomingLink::SetHandler({});
   call_ui_.reset();
-  shell_->BindShellMessaging({});
+  shell_->BindStatusbar({});
   PeoplePickerController::ClearInstance();
   ContactsController::ClearInstance();
   g_input_coordinator = nullptr;

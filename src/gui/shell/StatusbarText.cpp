@@ -345,4 +345,17 @@ StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(const StatusbarFacts& fac
                                        facts.upnp_mapped, facts.help_network_enabled, facts.load, facts.traffic);
 }
 
+StatusbarPorts MakeStatusbarPorts(MessagingShellPorts ports) {
+  StatusbarPorts out;
+  if (ports.statusbar_cluster) {
+    out.cluster = [read = ports.statusbar_cluster]() { return BuildStatusbarClusterSnapshot(read()); };
+  }
+  if (ports.statusbar_popover) {
+    out.popover = [read = ports.statusbar_popover]() { return BuildStatusbarPopoverSnapshot(read()); };
+  }
+  out.retest_reachability = std::move(ports.retest_reachability);
+  out.open_network_settings = std::move(ports.open_network_settings);
+  return out;
+}
+
 } // namespace pbr

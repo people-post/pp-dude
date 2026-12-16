@@ -1,7 +1,6 @@
 #include "gui/shell/ShellStatusbar.h"
 #include "view/ViewSystem.h"
 
-#include "platform/ui/RmlUi_Backend.h"
 #include "view/shell/DataModelHost.h"
 #include "view/ContextMenuHost.h"
 #include "view/DataEvent.h"
@@ -17,7 +16,7 @@
 
 namespace pbr {
 
-ShellStatusbar::ShellStatusbar(ShellState& state, ui::Context*& context, const MessagingShellPorts& ports,
+ShellStatusbar::ShellStatusbar(ShellState& state, ui::Context*& context, const StatusbarPorts& ports,
                                std::function<void()> apply_safe_area_layout)
     : state_(state), context_(context), ports_(ports), apply_safe_area_layout_(std::move(apply_safe_area_layout)) {}
 
@@ -353,8 +352,8 @@ void ShellStatusbar::RefreshPopover() {
     return;
   }
   StatusbarPopoverSnapshot snap;
-  if (ports_.statusbar_popover) {
-    snap = BuildStatusbarPopoverSnapshot(ports_.statusbar_popover());
+  if (ports_.popover) {
+    snap = ports_.popover();
   }
   if (ApplyPopover(snap)) {
     DirtyPopover();
@@ -457,8 +456,8 @@ void ShellStatusbar::RefreshCluster() {
     return;
   }
   StatusbarClusterSnapshot snap;
-  if (ports_.statusbar_cluster) {
-    snap = BuildStatusbarClusterSnapshot(ports_.statusbar_cluster());
+  if (ports_.cluster) {
+    snap = ports_.cluster();
   }
   if (ApplyCluster(snap)) {
     Dirty();

@@ -1,6 +1,5 @@
 // The status popover's "Open network settings" link: the network rows now live on the Advanced page, which is hidden
 // until the five taps on the version, so the link is offered only while Advanced settings are shown.
-#include "messaging/hub/MessagingShellPorts.h"
 #include "gui/shell/ShellStatusbar.h"
 #include "view/ShellTypes.h"
 
@@ -26,7 +25,7 @@ std::string ReadAsset(const std::string& relative) {
 TEST(ShellStatusbarAdvancedTest, TheLinkFollowsTheAdvancedFlag) {
   ShellState state;
   ui::Context* context = nullptr;
-  MessagingShellPorts ports;
+  StatusbarPorts ports;
   ShellStatusbar bar(state, context, ports, []() {});
   EXPECT_FALSE(state.statusbar_popover_advanced) << "off until the flag says otherwise";
   bar.SetAdvanced(true);

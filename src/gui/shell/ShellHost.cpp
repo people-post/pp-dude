@@ -23,7 +23,6 @@
 #include "platform/ui/PlatformNavigation.h"
 #include "view/ContextMenuHost.h"
 #include "view/RmlVariantHelpers.h"
-#include "messaging/hub/MessagingShellPorts.h"
 #include "view/shell/DataModelHost.h"
 #include "gui/CallActionsPorts.h"
 #include "view/FlowCoordinatorPorts.h"
@@ -115,8 +114,8 @@ ShellHost::ShellHost() {
   state_.desktop_computer = ViewOnDesktop();
 }
 
-void ShellHost::BindShellMessaging(MessagingShellPorts ports) {
-  shell_messaging_ports_ = std::move(ports);
+void ShellHost::BindStatusbar(StatusbarPorts ports) {
+  statusbar_ports_ = std::move(ports);
 }
 
 void ShellHost::SetShowAdvancedSettings(bool shown) {

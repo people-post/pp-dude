@@ -1,11 +1,9 @@
 #pragma once
 
-#include "messaging/hub/MessagingShellPorts.h"
-#include "gui/shell/StatusbarText.h"
+#include "gui/shell/StatusbarSnapshots.h"
 #include "view/ShellTypes.h"
 
 #include <functional>
-#include "common/PbrCompat.h"
 
 namespace ui {
 class Context;
@@ -23,7 +21,7 @@ namespace pbr {
  */
 class ShellStatusbar {
 public:
-  ShellStatusbar(ShellState& state, ui::Context*& context, const MessagingShellPorts& ports,
+  ShellStatusbar(ShellState& state, ui::Context*& context, const StatusbarPorts& ports,
                  std::function<void()> apply_safe_area_layout);
 
   void Bind(ui::DataModelConstructor& ctor);
@@ -49,7 +47,7 @@ private:
 
   ShellState& state_;
   ui::Context*& context_;
-  const MessagingShellPorts& ports_;
+  const StatusbarPorts& ports_;
   std::function<void()> apply_safe_area_layout_;
   bool popover_needs_position_ = false;
 };
