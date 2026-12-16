@@ -15,6 +15,7 @@ pp_browser_add_feature_library(pp_dude_present
     AttachmentPicks.cpp
     AttachmentRetryNote.cpp
     AvatarCropFrame.cpp
+    AvatarCropOutput.cpp
     CallBackOffer.cpp
     CallCardLine.cpp
     CallConnectStory.cpp

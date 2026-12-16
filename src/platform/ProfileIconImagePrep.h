@@ -24,7 +24,7 @@ struct EncodedProfileIcon {
 
 /**
  * What the avatar crop page chose: the square `side` x `side` picture whose pixels (u, v) are read from the upright
- * source at `affine` (u, v) (AvatarCropFrame::OutputAffine; SampleAffine does the reading).
+ * source at `affine` (u, v) (AvatarCropOutputAffine; SampleAffine does the reading).
  */
 struct ProfileIconCrop {
   ImageAffine affine;

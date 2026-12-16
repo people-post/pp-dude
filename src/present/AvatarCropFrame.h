@@ -1,7 +1,5 @@
 #pragma once
 
-#include "platform/ImageAffine.h"
-
 #include <array>
 #include "present/types/Names.h"
 
@@ -9,7 +7,7 @@ namespace pp::dude::present {
 
 /**
  * The avatar crop page's arithmetic (PLAN-avatar-edit item 7): a fixed round viewport over a picture the user moves,
- * pinches and turns. No GUI or SDL type; the page draws `Quad()` and the upload samples `OutputAffine(N)`.
+ * pinches and turns. No GUI or SDL type; the page draws `Quad()` and the upload samples `AvatarCropOutputAffine(frame, N)`.
  *
  * Conventions (one set, used everywhere in this class and its tests):
  * - Screen space: dp, origin at the centre of the viewport circle, x to the right, y DOWN.
@@ -62,12 +60,6 @@ public:
    * top-left, top-right, bottom-right, bottom-left of the picture, i.e. texture coordinates (0,0), (1,0), (1,1), (0,1).
    */
   std::array<Point, 4> Quad() const;
-  /**
-   * For an `output_side` x `output_side` picture whose inscribed circle shows exactly what the circle on screen shows:
-   * output pixel coordinates -> source pixel coordinates (see ImageAffine). `output_side` below 1 is taken as 1.
-   */
-  ImageAffine OutputAffine(int output_side) const;
-
   /** The circle's diameter in source pixels: min(w, h) / s (the upload's N = min(1024, this)). */
   double CircleDiameterImagePx() const;
 

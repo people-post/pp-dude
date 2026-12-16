@@ -105,23 +105,4 @@ std::array<AvatarCropFrame::Point, 4> AvatarCropFrame::Quad() const {
   return out;
 }
 
-ImageAffine AvatarCropFrame::OutputAffine(const int output_side) const {
-  const double n = static_cast<double>(std::max(1, output_side));
-  // Output (u, v) -> screen q = (u - N/2, v - N/2) * D / N (the output's inscribed circle is the screen's circle) ->
-  // image p = c + R(-theta) q / k -> source pixel X = p + (w/2, h/2). Linear part: R(-theta) * (D / (N k)).
-  const double m = d_ / (n * K());
-  const double cs = std::cos(theta_);
-  const double sn = std::sin(theta_);
-  // R(-theta) = [cos, sin; -sin, cos].
-  ImageAffine a;
-  a.xu = m * cs;
-  a.xv = m * sn;
-  a.yu = -m * sn;
-  a.yv = m * cs;
-  const double half = n / 2.0;
-  a.x0 = c_.x + w_ / 2.0 - (a.xu * half + a.xv * half);
-  a.y0 = c_.y + h_ / 2.0 - (a.yu * half + a.yv * half);
-  return a;
-}
-
 } // namespace pp::dude::present

@@ -20,6 +20,7 @@ pp_browser_add_feature_library(pp_gui
     LinkDeviceText.cpp
     avatar/AvatarCropController.cpp
     avatar/AvatarCropMesh.cpp
+    avatar/AvatarCropSdlTouch.cpp
     avatar/AvatarCropTouch.cpp
     avatar/ElementAvatarCrop.cpp
     CallController.cpp

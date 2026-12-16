@@ -4,7 +4,7 @@
 #include "platform/PickedFileLease.h"
 #include "platform/ProfileIconImagePrep.h"
 #include "view/FlowCoordinatorPorts.h"
-#include "gui/avatar/AvatarCropTouch.h"
+#include "gui/avatar/AvatarCropSdlTouch.h"
 #include "view/shell/ShellNavigationPorts.h"
 
 #include <ui/base/ObserverPtr.h>

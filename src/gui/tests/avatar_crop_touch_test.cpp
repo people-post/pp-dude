@@ -1,7 +1,7 @@
 // Which finger events the avatar crop page takes before the UI library sees them (PLAN-avatar-edit items 9 and 12),
 // driven through SdlAppEvents::PreProcess with fake SDL events.
 #include "platform/ui/SdlAppEvents.h"
-#include "gui/avatar/AvatarCropTouch.h"
+#include "gui/avatar/AvatarCropSdlTouch.h"
 
 #include <gtest/gtest.h>
 
@@ -35,7 +35,8 @@ SDL_Event Finger(const Uint32 type, const uint64_t id, const float x_dp, const f
 class CropTouchRoutingTest : public ::testing::Test {
 protected:
   void SetUp() override {
-    SdlAppEvents::SetFingerHandler([this](ui::Context*, const SDL_Event& e) { return touch.OnSdlEvent(e, Space()); });
+    SdlAppEvents::SetFingerHandler(
+        [this](ui::Context*, const SDL_Event& e) { return FeedAvatarCropTouch(touch, e, Space()); });
   }
   void TearDown() override { SdlAppEvents::SetFingerHandler({}); }
 
@@ -84,7 +85,7 @@ TEST_F(CropTouchRoutingTest, CanceledAndTheWindowLosingFocusForgetEveryFinger) {
   SDL_zero(lost);
   lost.type = SDL_EVENT_WINDOW_FOCUS_LOST;
   // Straight to the touch (through PreProcess these events also move the app's global foreground / focus state).
-  EXPECT_FALSE(touch.OnSdlEvent(lost, Space())); // the event itself still goes on
+  EXPECT_FALSE(FeedAvatarCropTouch(touch, lost, Space())); // the event itself still goes on
   EXPECT_FALSE(touch.Tracking());
   // The finger that was down is unknown now: its motion passes, nothing jumps.
   EXPECT_FALSE(Swallowed(Finger(SDL_EVENT_FINGER_MOTION, 1, 300, 420)));
@@ -93,7 +94,7 @@ TEST_F(CropTouchRoutingTest, CanceledAndTheWindowLosingFocusForgetEveryFinger) {
   SDL_Event background;
   SDL_zero(background);
   background.type = SDL_EVENT_WILL_ENTER_BACKGROUND;
-  EXPECT_FALSE(touch.OnSdlEvent(background, Space()));
+  EXPECT_FALSE(FeedAvatarCropTouch(touch, background, Space()));
   EXPECT_FALSE(touch.Tracking());
 }
 
