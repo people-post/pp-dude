@@ -8,7 +8,7 @@
 #include "config/Config.h"
 #include "present/chat/AgentBusyRules.h"
 #include "gui/chat/ChatScreenState.h"
-#include "gui/chat/ChatWidgetHost.h"
+#include "present/chat/ChatWidgetHost.h"
 #include "view/chat/HeldAgentSend.h"
 #include "present/chat/MessagingReadyTasks.h"
 #include "present/chat/WorkingSetController.h"

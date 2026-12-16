@@ -1,14 +1,15 @@
-#include "gui/chat/ChatWidgetHost.h"
+#include "present/chat/ChatWidgetHost.h"
 
 #include "present/chat/ChatActionLabel.h"
 #include "ai/StructuredTextParser.h"
 #include "view/ChatFormHelper.h"
 #include "view/CalendarHelper.h"
-#include "gui/chat/ChatWidgetStateBuilder.h"
+#include "present/chat/ChatWidgetStateBuilder.h"
 
 #include <sstream>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 std::string InlineChatActionButtonsRml(const std::vector<TranscriptChatAction>& chat_actions) {
@@ -182,4 +183,4 @@ bool ChatWidgetHost::IsCalendarDayAvailable(const std::string& entry_id, const s
   return false;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

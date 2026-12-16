@@ -29,7 +29,7 @@
 #include "present/SessionMenu.h"
 #include "view/chat/BriefFeedIntent.h"
 #include "view/chat/SuggestionPayload.h"
-#include "gui/chat/ChatWidgetHost.h"
+#include "present/chat/ChatWidgetHost.h"
 #include "view/BadgeAggregator.h"
 #include "present/BadgeNotifyPorts.h"
 #include "i18n/ScriptLanguageDetector.h"

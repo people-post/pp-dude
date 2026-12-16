@@ -11,8 +11,9 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Append the turn's chat actions as inline suggestion buttons when the RML has none of its own.
  *  Skips when a working-set chip is present — panel owns those row actions. */
@@ -59,4 +60,4 @@ private:
   std::set<std::pair<std::string, std::string>> submitted_forms_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

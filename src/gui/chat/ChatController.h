@@ -49,7 +49,7 @@
 #include "gui/chat/GroupLinkSheet.h"
 #include "present/chat/GroupLeaveSheet.h"
 #include "gui/chat/ChatTranscriptScroller.h"
-#include "gui/chat/ChatWidgetHost.h"
+#include "present/chat/ChatWidgetHost.h"
 #include "view/chat/HeldAgentSend.h"
 #include "present/chat/MessagingReadyTasks.h"
 #include "view/chat/SessionListWindow.h"

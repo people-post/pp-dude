@@ -1,8 +1,8 @@
-#include "gui/chat/ChatWidgetStateBuilder.h"
+#include "present/chat/ChatWidgetStateBuilder.h"
 
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 void ApplyWidgetInits(const std::vector<WidgetInit>& inits, TurnWidgetState& state) {
   for (const WidgetInit& init : inits) {
@@ -16,4 +16,4 @@ void ApplyWidgetInits(const std::vector<WidgetInit>& inits, TurnWidgetState& sta
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

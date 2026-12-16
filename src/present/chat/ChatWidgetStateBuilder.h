@@ -3,12 +3,12 @@
 #include "ai/StructuredTextParser.h"
 #include "view/ChatWidgetConfigBuilders.h"
 #include "view/ChatWidgetTypes.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 
 void ApplyWidgetInits(const std::vector<WidgetInit>& inits, TurnWidgetState& state);
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -29,8 +29,6 @@ pp_browser_add_feature_library(pp_gui
     chat/TranscriptRml.cpp
     chat/VoiceComposer.cpp
     chat/VoicePlayback.cpp
-    chat/ChatWidgetHost.cpp
-    chat/ChatWidgetStateBuilder.cpp
     chat/GroupLinkSheet.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp
