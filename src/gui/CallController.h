@@ -5,7 +5,7 @@
 #include "view/CallAudioFaultToastGate.h"
 #include "present/CallLocalHold.h"
 #include "gui/CallMetricsTracker.h"
-#include "gui/ScreenAwakeHolds.h"
+#include "present/ScreenAwakeHolds.h"
 #include "view/ScreenAwakeSync.h"
 #include "platform/ProximityScreenOff.h"
 #include "platform/ScreenAwake.h"

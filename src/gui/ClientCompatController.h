@@ -5,7 +5,7 @@
 #include "messaging/hub/MessagingCompatPorts.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "present/SupportDiscoveryPorts.h"
-#include "gui/UpdateCard.h"
+#include "present/UpdateCard.h"
 
 #include <cstdint>
 #include <functional>

@@ -5,7 +5,6 @@ include(PpBrowserFeature)
 pp_browser_add_feature_library(pp_gui
   SOURCES
     UiPerfTestController.cpp
-    QrPng.cpp
     QrShownMetrics.cpp
     chat/ChatActionLabel.cpp
     chat/DropPane.cpp
@@ -71,8 +70,6 @@ pp_browser_add_feature_library(pp_gui
     pp_dude_present
     pp_dude_platform
     ui::core)
-# The saved QR picture (QrPng.cpp) encodes with the same library as the view's QR code.
-target_link_libraries(pp_gui PRIVATE qrcodegen)
 
 if(PP_BUILD_TESTS)
   # The app's mascot look pack checks as a command, for scripts/mascot/pack_mascot.py (desktop builds with tests).

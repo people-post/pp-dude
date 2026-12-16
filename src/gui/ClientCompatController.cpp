@@ -9,7 +9,7 @@
 #include "core/product/Platform.h"
 #include "platform/PlatformOpenUrl.h"
 #include "common/Logger.h"
-#include "gui/UpdateLink.h"
+#include "present/UpdateLink.h"
 
 #include <chrono>
 #include <optional>

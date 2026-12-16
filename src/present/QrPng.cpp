@@ -1,4 +1,4 @@
-#include "gui/QrPng.h"
+#include "present/QrPng.h"
 
 #include "view/QrSvg.h"
 #include "platform/ImageEncode.h"
@@ -8,8 +8,9 @@
 
 #include <algorithm>
 #include <exception>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -49,4 +50,4 @@ Roe<std::vector<uint8_t>> QrPngBytes(const std::string& text, const int target_p
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

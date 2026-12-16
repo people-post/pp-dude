@@ -1,13 +1,13 @@
 #pragma once
 
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 #include "platform/ScreenAwake.h"
 
 #include <array>
 #include <functional>
 #include <utility>
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Who wants the screen kept on. The OS switch (ScreenAwake) is one global flag, so two holders (a call, a forward's
@@ -58,4 +58,4 @@ private:
   std::array<bool, static_cast<size_t>(Holder::Count)> held_{};
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

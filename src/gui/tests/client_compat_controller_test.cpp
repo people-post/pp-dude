@@ -8,7 +8,7 @@
 #include "i18n/LocalizationService.h"
 #include "core/product/Platform.h"
 #include "core/product/AppVersion.h"
-#include "gui/UpdateLink.h"
+#include "present/UpdateLink.h"
 #include "core/net/ClientCompat.h"
 #include "core/net/RemoteSwitches.h"
 #include "core/base/ProductIdentity.h"

@@ -64,6 +64,7 @@ pp_browser_add_feature_library(pp_dude_present
     PictureSendQueue.cpp
     PinGateController.cpp
     QrBrightness.cpp
+    QrPng.cpp
     QuickReactions.cpp
     RecentEmojis.cpp
     scan/QrScanController.cpp
@@ -81,6 +82,8 @@ pp_browser_add_feature_library(pp_dude_present
     pp_dude_platform
     pp_messaging_hub
     pp_calls_hub)
+# The saved QR picture (QrPng.cpp) encodes with the same library as the view's QR code.
+target_link_libraries(pp_dude_present PRIVATE qrcodegen)
 
 # The view's system ports (view/ViewSystem.h) from i18n and platform: what pp_dude_view_system links in the app
 # (src/view/CMakeLists.txt).

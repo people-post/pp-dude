@@ -5,7 +5,7 @@
 #include "gui/chat/ForwardFlow.h"
 #include "gui/chat/ForwardPreview.h"
 #include "gui/chat/ForwardProgressController.h"
-#include "gui/ScreenAwakeHolds.h"
+#include "present/ScreenAwakeHolds.h"
 
 #include "present/ChatPresenter.h"
 #include "i18n/LocalizationService.h"

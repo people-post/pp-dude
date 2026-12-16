@@ -24,7 +24,7 @@
 #include "core/people/types/ShortPersonId.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "present/AccountInvite.h"
-#include "gui/QrPng.h"
+#include "present/QrPng.h"
 #include "view/QrSvg.h"
 #include "present/QrBrightness.h"
 #include "view/QrDisplay.h"

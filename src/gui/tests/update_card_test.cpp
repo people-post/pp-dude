@@ -2,7 +2,7 @@
 // remembers on the device, and that ChatController draws and answers it from the advice client-compat gives.
 #include "present/settings/UpdatePrefs.h"
 #include "config/SessionStore.h"
-#include "gui/UpdateCard.h"
+#include "present/UpdateCard.h"
 #include "gui/chat/ChatController.h"
 
 #include "common/Logger.h"

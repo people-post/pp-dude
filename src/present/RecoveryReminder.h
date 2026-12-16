@@ -1,8 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** The Chats page's "save your recovery phrase" card comes back once, this long after the first "Later". */
 constexpr int64_t kRecoveryReminderRepeatMs = 7LL * 24 * 60 * 60 * 1000;
@@ -31,4 +32,4 @@ inline bool ShouldShowRecoveryReminder(const RecoveryReminderInput& in) {
   return in.dismissals == 1 && in.now_ms - in.dismissed_ms >= kRecoveryReminderRepeatMs;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

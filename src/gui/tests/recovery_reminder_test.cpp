@@ -1,6 +1,6 @@
 // The Chats page's "save your recovery phrase" card: when it shows (pure rule) and that the view offers both actions.
 #include "i18n/LocalizationService.h"
-#include "gui/RecoveryReminder.h"
+#include "present/RecoveryReminder.h"
 
 #include <gtest/gtest.h>
 

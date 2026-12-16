@@ -1,4 +1,4 @@
-#include "gui/QrPng.h"
+#include "present/QrPng.h"
 
 #include "view/QrSvg.h"
 #include "platform/ImageEncode.h"

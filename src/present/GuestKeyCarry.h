@@ -4,8 +4,9 @@
 #include "core/people/types/IdentityTypes.h"
 
 #include <optional>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The anonymous AI guest key across an in-app profile reset (the gateway allows 5 mints per hour per IP: a reset must
@@ -28,4 +29,4 @@ inline bool CarriedKeyFitsIdentity(const std::optional<LocalIdentity>& new_ident
          new_identity->backend_llm_guest_api_key.empty();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

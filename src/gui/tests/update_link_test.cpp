@@ -1,5 +1,5 @@
 // Which update link the "new version" card offers, per platform (UsableUpdateLink).
-#include "gui/UpdateLink.h"
+#include "present/UpdateLink.h"
 
 #include <gtest/gtest.h>
 

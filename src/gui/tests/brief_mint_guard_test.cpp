@@ -1,7 +1,7 @@
 // The AI home's guest key after an in-app profile reset (a new, empty, unregistered profile): the new profile mints for
 // itself or gets the key the old one had, a failure the banner showed is retried by the next user action (once), and a
 // restore brings its own key.
-#include "gui/GuestKeyCarry.h"
+#include "present/GuestKeyCarry.h"
 #include "gui/chat/BriefMintGuard.h"
 
 #include <gtest/gtest.h>

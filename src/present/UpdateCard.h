@@ -1,15 +1,16 @@
 #pragma once
 
 #include "present/settings/UpdatePrefs.h"
-#include "gui/RecoveryReminder.h"
+#include "present/RecoveryReminder.h"
 #include "core/net/ClientCompat.h"
 
 #include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What the Chats page's "new version" card needs from client-compat: the newest version and where to get it. */
 struct UpdateAdvice {
@@ -127,4 +128,4 @@ inline UpdateCardState UpdateCardAfterLater(const std::string& latest_version, c
   return next;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -5,8 +5,9 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** The longest edge, in pixels, QrPngBytes aims for. */
 inline constexpr int kQrPngTargetPx = 1024;
@@ -18,4 +19,4 @@ inline constexpr int kQrPngTargetPx = 1024;
  */
 Roe<std::vector<uint8_t>> QrPngBytes(const std::string& text, int target_px = kQrPngTargetPx);
 
-} // namespace pbr
+} // namespace pp::dude::present

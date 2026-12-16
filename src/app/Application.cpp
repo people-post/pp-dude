@@ -32,7 +32,7 @@
 #include "present/onboarding/OnboardingController.h"
 #include "present/AccountGate.h"
 #include "present/DefaultPinMarker.h"
-#include "gui/GuestKeyCarry.h"
+#include "present/GuestKeyCarry.h"
 #include "core/net/BackendLlmKeyRenewal.h"
 #include "platform/os/OsThreadStackDump.h"
 #include "platform/PlatformShare.h"

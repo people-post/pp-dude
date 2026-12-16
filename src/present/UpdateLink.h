@@ -6,8 +6,9 @@
 #include <cctype>
 #include <string>
 #include <string_view>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace update_link_detail {
 
@@ -151,4 +152,4 @@ inline std::string UsableUpdateLink(const ClientCompatDocument& doc, const std::
   return {};
 }
 
-} // namespace pbr
+} // namespace pp::dude::present
