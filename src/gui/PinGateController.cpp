@@ -1,5 +1,5 @@
 #include "gui/PinGateController.h"
-#include "gui/ErrorText.h"
+#include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 
 #include "core/crypto/LinkHandshake.h"

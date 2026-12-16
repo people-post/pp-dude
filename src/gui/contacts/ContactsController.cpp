@@ -2,7 +2,7 @@
 #include <fstream>
 #include <stdexcept>
 #include "gui/contacts/ContactsController.h"
-#include "gui/ErrorText.h"
+#include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 
 #include "gui/AccountGate.h"

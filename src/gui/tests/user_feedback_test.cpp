@@ -1,5 +1,5 @@
 #include "view/UserFeedback.h"
-#include "gui/ErrorText.h"
+#include "present/ErrorText.h"
 #include "core/error/AppError.h"
 #include "i18n/LocalizationService.h"
 

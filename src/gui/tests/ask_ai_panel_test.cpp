@@ -6,7 +6,7 @@
 // on the real page in ask_ai_support_render_test.cpp); the privacy card shows once. An answer with no chat to go in is
 // never stored in the open chat.
 #include "gui/AccountGate.h"
-#include "gui/ErrorText.h"
+#include "present/ErrorText.h"
 #include "gui/chat/AskAiPanel.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/SettingsController.h"

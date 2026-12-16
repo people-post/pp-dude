@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include "present/AiPictureSend.h"
-#include "gui/ErrorText.h"
+#include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 #include "present/AttachmentRetryNote.h"
 #include "present/QuickReactions.h"

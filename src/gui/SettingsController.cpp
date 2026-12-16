@@ -1,6 +1,6 @@
 #include <stdexcept>
 #include "gui/AccountGate.h"
-#include "gui/ErrorText.h"
+#include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 #include "gui/SettingsController.h"
 #include "gui/QrDisplay.h"

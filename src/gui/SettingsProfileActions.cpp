@@ -1,5 +1,5 @@
 #include "gui/SettingsProfileActions.h"
-#include "gui/ErrorText.h"
+#include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 
 #include "core/error/AppError.h"

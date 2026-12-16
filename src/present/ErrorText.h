@@ -3,9 +3,9 @@
 #include "common/Error.h"
 
 #include <string>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What the user reads for `err` (AppError::Display). */
 std::string UserErrorText(const Error& err);
@@ -24,4 +24,4 @@ std::string AttachmentFailureText(const Error& err, bool device_offline, bool of
 /** Shows `err`'s text as a failure pill (UserFeedback::Fail) and returns it, for a status line. */
 std::string FailWithError(const Error& err);
 
-} // namespace pbr
+} // namespace pp::dude::present

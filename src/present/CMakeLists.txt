@@ -39,6 +39,7 @@ pp_browser_add_feature_library(pp_dude_present
     CropFingerOwnership.cpp
     CropGestureAccumulator.cpp
     DeliveryNoticePlan.cpp
+    ErrorText.cpp
     GroupEventText.cpp
     GroupLinkText.cpp
     HomeBrief.cpp
@@ -63,6 +64,7 @@ pp_browser_add_feature_library(pp_dude_present
     ViaNode.cpp
     VoiceSendQueue.cpp
   PUBLIC_LIBS
+    pp_dude_view
     pp_messaging_hub
     pp_calls_hub)
 

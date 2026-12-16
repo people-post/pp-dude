@@ -1,5 +1,5 @@
 #include "gui/avatar/AvatarCropController.h"
-#include "gui/ErrorText.h"
+#include "present/ErrorText.h"
 
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"

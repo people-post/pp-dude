@@ -1,5 +1,5 @@
 #include "app/Application.h"
-#include "gui/ErrorText.h"
+#include "present/ErrorText.h"
 #include "platform/ui/PlatformNavigation.h"
 #include "platform/CallSystemUi.h"
 #include "platform/PendingNotificationTap.h"

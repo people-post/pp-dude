@@ -1,11 +1,11 @@
-#include "gui/ErrorText.h"
+#include "present/ErrorText.h"
 
 #include "core/error/AppError.h"
 #include "view/UserFeedback.h"
 #include "view/ViewSystem.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 std::string UserErrorText(const Error& err) {
   return AppError::Display(err);
@@ -35,4 +35,4 @@ std::string FailWithError(const Error& err) {
   return display;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present
