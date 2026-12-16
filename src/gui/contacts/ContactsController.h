@@ -31,13 +31,16 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::dude::config {
+class SessionStore;
+} // namespace pp::dude::config
+
 namespace ui {
 class Context;
 }
 
 namespace pbr {
 
-class SessionStore;
 
 /**
  * The pill after the remark auto-saved (Kenneth 2026-11-04: "保存成功……保存不成功，都给他个提示"): once per edit, not

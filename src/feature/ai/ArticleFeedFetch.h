@@ -2,7 +2,7 @@
 
 #include "common/Error.h"
 #include "common/Value.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 
 #include <string>
 #include "common/PbrCompat.h"

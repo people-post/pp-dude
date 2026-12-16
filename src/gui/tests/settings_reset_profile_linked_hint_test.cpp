@@ -6,7 +6,7 @@
 #include "gui/SettingsSecurityActions.h"
 
 #include "common/runtime/AppRuntime.h"
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>

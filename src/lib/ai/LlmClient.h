@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/data/LlmConfig.h"
+#include "config/LlmConfig.h"
 #include "common/Error.h"
 #include "common/Module.h"
 #include "common/PbrCompat.h"

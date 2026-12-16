@@ -1,8 +1,8 @@
 #include "feature/settings/SettingsTools.h"
 
-#include "foundation/data/LlmPreset.h"
-#include "foundation/data/ToolPermissions.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/LlmPreset.h"
+#include "config/ToolPermissions.h"
+#include "config/UserPreferences.h"
 #include "foundation/i18n/LocalizationService.h"
 
 #include <algorithm>

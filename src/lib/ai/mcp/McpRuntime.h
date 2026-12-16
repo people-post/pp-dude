@@ -1,7 +1,7 @@
 #pragma once
 
 #include "lib/ai/mcp/McpClient.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 
 #include <memory>
 #include <mutex>

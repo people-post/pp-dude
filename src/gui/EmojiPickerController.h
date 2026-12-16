@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "lib/ui/EmojiCatalog.h"
 #include "common/Module.h"
 #include "gui/FlowCoordinatorPorts.h"

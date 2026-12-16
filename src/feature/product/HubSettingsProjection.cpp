@@ -1,7 +1,7 @@
 #include "feature/product/HubSettingsProjection.h"
 
 #include "core/product/AppPaths.h"
-#include "foundation/data/BackendProfile.h"
+#include "config/BackendProfile.h"
 #include "platform/os/OsDeviceName.h"
 #include "core/product/BackendTable.h"
 #include "core/product/DeploymentProfile.h"

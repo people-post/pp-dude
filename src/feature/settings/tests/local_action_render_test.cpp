@@ -2,10 +2,10 @@
 // A tool that gains or renames a result key fails here until its `ai.card.<tool>.<key>` label exists.
 #include "feature/settings/SettingsTools.h"
 
-#include "foundation/data/BootstrapTypes.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/BootstrapTypes.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "lib/ai/LocalActionRender.h"
 

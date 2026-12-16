@@ -1,7 +1,7 @@
 #pragma once
 
-#include "foundation/data/BootstrapTypes.h"
-#include "foundation/data/SessionStore.h"
+#include "config/BootstrapTypes.h"
+#include "config/SessionStore.h"
 #include "common/Error.h"
 #include "feature/settings/SettingsUiState.h"
 #include "common/PbrCompat.h"

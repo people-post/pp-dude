@@ -5,7 +5,7 @@
 #include "lib/ui/ContextMenuHost.h"
 #include "lib/ui/NameWords.h"
 #include "lib/ui/ShellTypes.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/UserPreferences.h"
 #include "common/Module.h"
 #include "gui/shell/CallKeyPress.h"
 #include "gui/shell/CallPictureKeys.h"

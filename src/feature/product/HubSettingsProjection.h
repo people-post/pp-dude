@@ -1,9 +1,9 @@
 #pragma once
 
 #include "messaging/hub/ConversationsHub.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/ProfileServices.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/Config.h"
+#include "config/ProfileServices.h"
+#include "config/UserPreferences.h"
 #include "platform/ILocalNotifier.h"
 
 #include <string>

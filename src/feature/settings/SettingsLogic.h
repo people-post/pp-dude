@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 #include "feature/settings/SettingsUiState.h"
 
 #include <string>

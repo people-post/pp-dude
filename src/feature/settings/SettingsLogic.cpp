@@ -1,9 +1,9 @@
 #include "feature/settings/SettingsLogic.h"
 
 #include "core/base/ArgsText.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 #include "core/product/MeshRole.h"
-#include "foundation/data/LlmPreset.h"
+#include "config/LlmPreset.h"
 #include "core/product/BackendTable.h"
 #include "core/product/DeploymentProfile.h"
 #include "feature/settings/SettingsUiState.h"

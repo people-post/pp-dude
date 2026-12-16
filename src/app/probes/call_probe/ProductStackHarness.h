@@ -20,7 +20,7 @@
 #include "delivery/AmpDirectChatTransport.h"
 #include "delivery/PeerPort.h"
 #include "feature/product/MeshConnectivityWiring.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 #include "common/MeshAlias.h"
 
 #include <atomic>

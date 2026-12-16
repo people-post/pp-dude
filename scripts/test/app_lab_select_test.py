@@ -102,7 +102,7 @@ class PathTableTest(unittest.TestCase):
 
     def test_the_app_stack_and_the_lab_pick_everything(self):
         for path in ("src/feature/product/ProductMesh.cpp", "src/feature/presenters/CallPresenter.cpp",
-                     "src/foundation/data/Paths.cpp", "src/lib/storage/SqliteThreadStore.cpp", "src/app/Bootstrap.cpp",
+                     "src/config/Paths.cpp", "src/lib/storage/SqliteThreadStore.cpp", "src/app/Bootstrap.cpp",
                      "src/app/probes/app_probe/main.cpp", "scripts/test/pp_app_lab.py",
                      "packaging/app-lab/docker-compose.app-lab.yml", "packaging/app-lab/app-lab-tls/proxy.js",
                      "somewhere/new.txt"):

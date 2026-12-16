@@ -1,7 +1,7 @@
 #include "app/ConfigApplyBridge.h"
 
 #include "feature/product/HubSettingsProjection.h"
-#include "foundation/data/BackendProfile.h"
+#include "config/BackendProfile.h"
 #include "platform/ILocalNotifier.h"
 
 #include "common/runtime/AppRuntime.h"

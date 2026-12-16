@@ -3,8 +3,8 @@
 #include "feature/settings/UpdatePrefs.h"
 
 #include "common/ValueJson.h"
-#include "foundation/data/ConfigJson.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/ConfigJson.h"
+#include "config/UserPreferences.h"
 
 #include <gtest/gtest.h>
 

@@ -1,6 +1,6 @@
 #include "feature/settings/UpdatePrefs.h"
 
-#include "foundation/data/UserPreferences.h"
+#include "config/UserPreferences.h"
 
 namespace pbr {
 

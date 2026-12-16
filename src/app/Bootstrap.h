@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/data/BootstrapTypes.h"
+#include "config/BootstrapTypes.h"
 #include "common/Error.h"
 #include "feature/product/ProductStack.h"
 #include "common/PbrCompat.h"

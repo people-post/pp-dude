@@ -16,7 +16,7 @@
 #include "core/crypto/CryptoUtil.h"
 #include "core/crypto/MlDsa.h"
 #include "core/crypto/TypedBlob.h"
-#include "foundation/data/ConfigJson.h"
+#include "config/ConfigJson.h"
 #include "foundation/i18n/LocalizationService.h"
 
 #include "common/ValueJson.h"

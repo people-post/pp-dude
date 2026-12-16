@@ -197,7 +197,7 @@ Decisions to lock:
 
 - New: `src/lib/mesh/dht/*`
 - `src/lib/mesh/host/MeshHost.{h,cpp}`
-- `src/foundation/data/Config.h`, config merge
+- `src/config/Config.h`, config merge
 - `src/feature/settings/` Network UI
 - Tests: `dht_routing_test`, two-host mesh test
 

@@ -3,9 +3,9 @@
 // gate stubbed to say yes at once. Also: the "seen" flag is set by the reveal, not by the covered page opening.
 #include "common/runtime/AppRuntime.h"
 #include "feature/settings/SettingsCommands.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/runtime/AppLifecycle.h"
 #include "gui/CallController.h"

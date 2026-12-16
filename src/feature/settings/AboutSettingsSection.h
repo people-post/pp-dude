@@ -5,9 +5,12 @@
 
 #include <string>
 
+namespace pp::dude::config {
+class SessionStore;
+} // namespace pp::dude::config
+
 namespace pbr {
 
-class SessionStore;
 
 /** Writes the close choice ("ask" / "background" / "quit") to machine.json (other settings kept) and the snapshot. */
 Roe<void> SaveCloseAction(SessionStore& store, const std::string& action);

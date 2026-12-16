@@ -1,7 +1,7 @@
 #include "feature/settings/LlmSettingsSection.h"
 
-#include "foundation/data/LlmPreset.h"
-#include "foundation/data/SessionStore.h"
+#include "config/LlmPreset.h"
+#include "config/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "feature/settings/SettingsLogic.h"
 #include "common/PbrCompat.h"

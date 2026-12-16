@@ -30,7 +30,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
     ${_pp_probe_libs}
     pp_dude_platform_core
     pp_dude_platform
-    pp_foundation_data
+    pp_dude_config
     pp_lib_storage
     pp_live_transport
   )
@@ -63,7 +63,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
       ${_pp_probe_libs}
       pp_dude_platform_core
       pp_dude_platform
-      pp_foundation_data
+      pp_dude_config
       pp_lib_storage
       pp_calls_hub
       pp_broadcast_hub

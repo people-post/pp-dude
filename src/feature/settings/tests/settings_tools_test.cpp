@@ -1,9 +1,9 @@
 #include "feature/settings/SettingsTools.h"
 
-#include "foundation/data/BootstrapTypes.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/BootstrapTypes.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
 
 #include "common/ValueJson.h"
 

@@ -2,7 +2,7 @@
 
 #include "lib/ai/ToolRegistry.h"
 #include "lib/ai/mcp/McpClient.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 
 #include <atomic>
 #include <string>

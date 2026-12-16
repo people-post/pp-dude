@@ -1,7 +1,7 @@
 #include "feature/ai/AgentSessions.h"
 
 #include "feature/ai/AiTurnPool.h"
-#include "foundation/data/LlmPreset.h"
+#include "config/LlmPreset.h"
 
 #include "lib/ai/ParkedApproval.h"
 

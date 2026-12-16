@@ -156,7 +156,7 @@
 #include "core/people/ContactClock.h"
 #include "core/crypto/RecoveryPhrase.h"
 #include "core/crypto/LinkHandshake.h"
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "core/diagnostics/LogFile.h"
 #include "platform/AppProductIdentity.h"
 #include "core/product/Platform.h"

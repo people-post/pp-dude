@@ -19,7 +19,7 @@
 #include "mesh/types/DirectoryTypes.h"
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/CryptoUtil.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 #include "core/product/MeshRole.h"
 #include "common/runtime/AppRuntime.h"
 #include "live/types/MediaSessionsOwner.h"

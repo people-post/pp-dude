@@ -7,7 +7,7 @@
 #include "platform/PickedFileLease.h"
 #include "platform/ProfileIconImagePrep.h"
 #include "core/people/ProfileIdentityView.h"
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "core/net/BlobQuota.h"
 #include "core/net/ClientCompat.h"
 #include "common/Error.h"

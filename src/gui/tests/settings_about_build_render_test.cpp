@@ -2,9 +2,9 @@
 // Help page over the settings model, with its {{i18n:…}} words filled from the app's text.
 #include "common/runtime/AppRuntime.h"
 #include "feature/settings/SettingsCommands.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/BuildInfo.h"

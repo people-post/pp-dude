@@ -11,7 +11,7 @@
 #include "app/PeoplePickerShellBridge.h"
 #include "app/Bootstrap.h"
 #include "app/ConfigApplyBridge.h"
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "core/net/ClientCompat.h"
 #include "common/Error.h"
 #include "common/Module.h"
@@ -28,6 +28,10 @@
 #include "common/PbrCompat.h"
 
 class FontEngineInterfaceHarfBuzz;
+
+namespace pp::dude::config {
+class ConfigSecretsStore;
+} // namespace pp::dude::config
 
 namespace pp::calls {
 class CallUiBackend;
@@ -46,7 +50,6 @@ namespace pbr {
 class OnboardingController;
 class AccountGate;
 class DefaultPinMarker;
-class ConfigSecretsStore;
 class OperatorKeyStore;
 class BadgeAggregator;
 class CallController;

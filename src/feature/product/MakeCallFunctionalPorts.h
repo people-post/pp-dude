@@ -4,13 +4,16 @@
 #include "calls/ICallSessionStore.h"
 #include "messaging/hub/ConversationsHub.h"
 
+namespace pp::dude::config {
+class SessionStore;
+} // namespace pp::dude::config
+
 namespace pp::calls {
 class CallUiBackend;
 } // namespace pp::calls
 
 namespace pbr {
 
-class SessionStore;
 
 /** Optional session_store wires profile `call_diagnostics` (CLI `--debug` still ORs in). */
 CallFunctionalPorts MakeCallFunctionalPorts(CallUiBackend& backend, ConversationsHub& hub,

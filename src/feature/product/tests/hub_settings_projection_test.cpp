@@ -1,9 +1,9 @@
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 #include "core/product/MeshRole.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/UserPreferences.h"
 #include "messaging/AttachmentDownloadPolicy.h"
 #include "feature/product/HubSettingsProjection.h"
-#include "foundation/data/ConfigJson.h"
+#include "config/ConfigJson.h"
 #include "platform/ILocalNotifier.h"
 
 #include <gtest/gtest.h>

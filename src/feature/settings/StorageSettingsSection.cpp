@@ -1,7 +1,7 @@
 #include "feature/settings/StorageSettingsSection.h"
 
 #include "core/product/AppPaths.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/UserPreferences.h"
 #include "foundation/i18n/LocalizationService.h"
 
 #include "common/PbrCompat.h"

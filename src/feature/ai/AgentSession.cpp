@@ -27,8 +27,8 @@
 #include "lib/ai/mcp/McpClient.h"
 
 #include "lib/ai/mcp/McpRuntime.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/LlmPreset.h"
+#include "config/Config.h"
+#include "config/LlmPreset.h"
 #include "common/Logger.h"
 #include "common/Module.h"
 #include "common/Utilities.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "feature/settings/SettingsCommands.h"
 #include "feature/settings/SettingsSectionHandler.h"
 #include "feature/settings/SettingsSections.h"

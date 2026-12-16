@@ -1,7 +1,7 @@
 #pragma once
 
 #include "common/Module.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 #include "lib/ai/ToolRegistry.h"
 #include "lib/ai/mcp/McpRuntime.h"
 

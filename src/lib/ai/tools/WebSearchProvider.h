@@ -1,7 +1,7 @@
 #pragma once
 
 #include "lib/ai/IToolProvider.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 
 namespace pbr {
 

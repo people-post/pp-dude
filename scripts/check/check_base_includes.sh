@@ -44,8 +44,8 @@ check_absent_prod() {
 }
 
 # --- Hard bans (keep forever) ---
-check_absent "data must not include base/ai/" '#include "base/ai/' src/foundation/data
-check_absent "data must not include lib/ai/" '#include "lib/ai/' src/foundation/data
+check_absent "data must not include base/ai/" '#include "base/ai/' src/config
+check_absent "data must not include lib/ai/" '#include "lib/ai/' src/config
 check_absent "crypto must not include base/messaging/ThreadTypes.h" \
   '#include "base/messaging/ThreadTypes.h"' src/foundation/crypto
 check_absent "crypto must not include lib/messaging/ThreadTypes.h" \
@@ -245,7 +245,7 @@ for shim in \
   src/common/media/MediaChannel.h \
   src/common/net/PublicAddress.h \
   src/common/privacy/AddressDisclosure.h \
-  src/foundation/data/MeshConfigTypes.h \
+  src/config/MeshConfigTypes.h \
   src/lib/messaging/PeopleDiscoveryBlocks.h
 do
   if [[ -n "$(src_trees "$shim")" ]]; then

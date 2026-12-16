@@ -216,7 +216,7 @@ endif()
 
 # The app's headless-safe platform surface (assets, credentials, the OS helpers only the app uses) on top of the
 # product capability's platform core (capabilities/product: backends, the platform, paths, log defaults; CR028).
-# No RmlUi / desktop SDL — used by i18n and pp_foundation_data.
+# No RmlUi / desktop SDL — used by i18n and pp_dude_config.
 pp_browser_add_foundation_library(pp_dude_platform_core
   SOURCES
     ${_pp_platform_core_sources}

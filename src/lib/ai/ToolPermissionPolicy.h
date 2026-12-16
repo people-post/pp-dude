@@ -1,6 +1,6 @@
 #pragma once
 
-#include "foundation/data/ToolPermissions.h"
+#include "config/ToolPermissions.h"
 #include "lib/ai/ToolRegistry.h"
 
 #include <string>

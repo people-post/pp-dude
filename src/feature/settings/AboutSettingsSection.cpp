@@ -1,7 +1,7 @@
 #include "feature/settings/AboutSettingsSection.h"
 
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/AppVersion.h"

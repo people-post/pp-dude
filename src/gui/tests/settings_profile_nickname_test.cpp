@@ -1,7 +1,7 @@
 // The phone profile page's nickname row opens the rename dialog; the page shows the new name only once it was saved
 // (DEV/PLAN-my-profile-page-a.md, commit 2). A skipped or failed save leaves the saved name on the page.
 #include "feature/settings/SettingsCommands.h"
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "core/error/AppError.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/SettingsController.h"

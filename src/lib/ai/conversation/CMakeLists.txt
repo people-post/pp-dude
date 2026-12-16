@@ -8,7 +8,7 @@ pp_browser_add_lib_library(pp_lib_ai_conversation
     UserMessageFormatter.cpp
   PUBLIC_LIBS
     pp_lib_ai
-    pp_foundation_data
+    pp_dude_config
     pp_dude_platform
     CURL::libcurl)
 

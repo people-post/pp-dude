@@ -1,9 +1,9 @@
 #include "feature/settings/IntegrationsSettingsSection.h"
 
 #include "core/base/ArgsText.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 #include "core/product/BackendTable.h"
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "feature/settings/SettingsLogic.h"
 #include "common/PbrCompat.h"

@@ -44,7 +44,7 @@ check_tree() {
 
 check_tree "feature/ must not use OS #ifdefs" src/feature
 check_tree "app/ must not use OS #ifdefs" src/app
-check_tree "base/data/ must not use OS #ifdefs" src/foundation/data
+check_tree "base/data/ must not use OS #ifdefs" src/config
 check_tree "lib/net/ must not use OS #ifdefs" src/lib/net
 check_tree "lib/ai/ must not use OS #ifdefs" src/lib/ai
 check_tree "base/crypto/ must not use OS #ifdefs" src/foundation/crypto

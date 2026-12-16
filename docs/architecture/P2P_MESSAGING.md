@@ -74,7 +74,7 @@ Configure endpoints via user config (`~/.config/pp-dude/config.json` on Linux) o
 }
 ```
 
-**Libp2p roles (n1):** Desktop defaults to **Node** (`node_enabled`); Me → Network can opt out. Mobile is always **Client** (no Node hosting). Amp UDP accept remains on for Clients. Clients still dial the Brief seeds from `bootstrap_peers` (the example shows two of the built-in seven, `kDefaultMeshBootstrapPeers` in `src/foundation/data/MeshRole.h`; the directory's `GET /v1/mesh/nodes` is preferred at run time). See [p2p-mesh](../../projects/p2p-mesh/).
+**Libp2p roles (n1):** Desktop defaults to **Node** (`node_enabled`); Me → Network can opt out. Mobile is always **Client** (no Node hosting). Amp UDP accept remains on for Clients. Clients still dial the Brief seeds from `bootstrap_peers` (the example shows two of the built-in seven, `kDefaultMeshBootstrapPeers` in `src/config/MeshRole.h`; the directory's `GET /v1/mesh/nodes` is preferred at run time). See [p2p-mesh](../../projects/p2p-mesh/).
 Platform defaults use the Brief URLs above. Empty `base_url` values coalesce to those defaults; production never falls back to in-process mocks (`Mock*Client` is test-only).
 
 ## Relay envelope (target — D056, D090)

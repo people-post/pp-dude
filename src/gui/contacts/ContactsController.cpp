@@ -5,7 +5,7 @@
 
 #include "gui/AccountGate.h"
 #include "feature/presenters/ContactCardShare.h"
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
 #include "core/types/ContactLimits.h"

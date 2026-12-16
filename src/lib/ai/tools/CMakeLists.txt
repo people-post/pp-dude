@@ -9,7 +9,7 @@ pp_browser_add_lib_library(pp_lib_ai_tools
   PUBLIC_LIBS
     pp_lib_ai
     pp_lib_ai_mcp
-    pp_foundation_data
+    pp_dude_config
     CURL::libcurl)
 
 pp_add_test_subdirectory(tests)

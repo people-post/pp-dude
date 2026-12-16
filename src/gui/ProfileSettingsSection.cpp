@@ -1,6 +1,6 @@
 #include "gui/ProfileSettingsSection.h"
 
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/people/AvatarGlyph.h"
 #include "common/PbrCompat.h"

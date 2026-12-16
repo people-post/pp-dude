@@ -1,5 +1,5 @@
-#include "foundation/data/Config.h"
-#include "foundation/data/LlmPreset.h"
+#include "config/Config.h"
+#include "config/LlmPreset.h"
 #include "feature/settings/SettingsLogic.h"
 #include "feature/settings/SettingsUiState.h"
 #include "core/base/testing/ScopedEnv.h"

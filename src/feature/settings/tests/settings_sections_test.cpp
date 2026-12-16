@@ -5,7 +5,7 @@
 #include "feature/settings/NetworkSettingsSection.h"
 #include "feature/settings/StorageSettingsSection.h"
 
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/product/DeploymentProfile.h"
 

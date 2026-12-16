@@ -5,7 +5,7 @@
 #include "feature/ai/AgentUiPorts.h"
 #include "messaging/hub/ConversationsFacade.h"
 #include "messaging/types/AiImageRef.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 #include "gui/chat/AgentBusyRules.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/chat/ChatWidgetHost.h"
@@ -34,9 +34,12 @@
 #include <vector>
 #include "common/PbrCompat.h"
 
+namespace pp::dude::config {
+class SessionStore;
+} // namespace pp::dude::config
+
 namespace pbr {
 
-class SessionStore;
 class ToolRegistry;
 
 /** Pseudo thread whose blobs_view holds AI image thumbnails; wiped with the other session plaintext views. */

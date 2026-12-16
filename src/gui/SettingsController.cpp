@@ -10,10 +10,10 @@
 #include "platform/NativeFileDialog.h"
 
 #include "core/product/AppPaths.h"
-#include "foundation/data/BackendProfile.h"
-#include "foundation/data/LlmPreset.h"
+#include "config/BackendProfile.h"
+#include "config/LlmPreset.h"
 #include "core/types/SchemaVersion.h"
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "core/net/ClientCompat.h"
 #include "common/runtime/AppRuntime.h"

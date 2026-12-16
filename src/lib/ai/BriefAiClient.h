@@ -3,7 +3,7 @@
 #include "common/Error.h"
 #include "common/Module.h"
 #include "common/PbrCompat.h"
-#include "foundation/data/LlmConfig.h"
+#include "config/LlmConfig.h"
 
 #include <atomic>
 #include <cstdint>

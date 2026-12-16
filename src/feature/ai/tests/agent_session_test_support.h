@@ -6,7 +6,7 @@
 #include "feature/ai/AgentSession.h"
 
 #include "lib/ai/conversation/Conversation.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 #include "core/error/AppError.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/runtime/AppRuntime.h"

@@ -1,6 +1,6 @@
 #include "feature/settings/AppearanceSettingsSection.h"
 
-#include "foundation/data/SessionStore.h"
+#include "config/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "common/PbrCompat.h"
 

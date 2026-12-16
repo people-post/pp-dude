@@ -6,9 +6,9 @@
 // recovery words are not in the document before the PIN passes and not after the page is left.
 #include "common/runtime/AppRuntime.h"
 #include "feature/settings/SettingsCommands.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
 #include "gui/UserFeedback.h"

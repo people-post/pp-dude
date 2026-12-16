@@ -3,8 +3,8 @@
 // bulk buttons are gone.
 #include "feature/settings/StorageSettingsSection.h"
 
-#include "foundation/data/BootstrapTypes.h"
-#include "foundation/data/SessionStore.h"
+#include "config/BootstrapTypes.h"
+#include "config/SessionStore.h"
 #include "foundation/i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>

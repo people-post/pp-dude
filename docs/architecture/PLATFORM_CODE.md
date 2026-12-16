@@ -95,7 +95,7 @@ Allowed paths for OS preprocessor branches:
 - `**/tests/**` (test harness env/path helpers)
 - `pp-cpp-ui rmlui/` (upstream; not product policy)
 
-**Not allowed:** `src/feature/`, `src/app/` (except tests), `src/foundation/data/`, `capabilities/net/src/lib/net/`, `src/lib/ai/`, portable TUs such as `MediaEngine.cpp`, `LanMdnsDiscovery.cpp`, `Reachability.cpp`.
+**Not allowed:** `src/feature/`, `src/app/` (except tests), `src/config/`, `capabilities/net/src/lib/net/`, `src/lib/ai/`, portable TUs such as `MediaEngine.cpp`, `LanMdnsDiscovery.cpp`, `Reachability.cpp`.
 
 ## Adding new platform behavior
 

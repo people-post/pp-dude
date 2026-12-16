@@ -12,6 +12,7 @@ add_subdirectory(common/ui)
 # The app's own modules (docs/architecture/SRC_LAYOUT.md), in the layout's order.
 add_subdirectory(platform)
 add_subdirectory(foundation)
+add_subdirectory(config)
 # Capabilities moved out of src/ (projects/capability-repos CR022), in the capability order: people and net from
 # pp-cpp-core (cmake/PpCore.cmake); the comms modules from pp-cpp-comms (cmake/PpCppComms.cmake, CR030); social and
 # broadcast this tree's; node (folder hosting) from pp-node since pp-cpp-core v3.0.0 (CR031).
@@ -33,7 +34,7 @@ target_link_libraries(pp_foundation INTERFACE
   pp_dude_platform_core
   pp_core_tls
   pp_dude_platform
-  pp_foundation_data
+  pp_dude_config
   pp_core_diagnostics
   pp_foundation_i18n
   pp_core_crypto

@@ -12,9 +12,9 @@
 #include "core/error/AppError.h"
 #include "gui/LinkDeviceText.h"
 #include "core/crypto/PinDefaults.h"
-#include "foundation/data/Config.h"
-#include "foundation/data/SessionStore.h"
-#include "foundation/data/UserPreferences.h"
+#include "config/Config.h"
+#include "config/SessionStore.h"
+#include "config/UserPreferences.h"
 #include "foundation/i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>

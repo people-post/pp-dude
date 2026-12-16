@@ -1,7 +1,7 @@
 #pragma once
 
 #include "lib/ai/ToolRegistry.h"
-#include "foundation/data/Config.h"
+#include "config/Config.h"
 #include "common/Error.h"
 #include "common/PbrCompat.h"
 

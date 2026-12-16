@@ -364,8 +364,10 @@ namespace pp::calls {}
 namespace pp::social {}
 namespace pp::broadcast {}
 namespace pp::dude::platform::os {}
+namespace pp::dude::config {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::dude::config; // src/config
 using namespace ::pp::dude::platform; // src/platform
 using namespace ::pp::broadcast; // modules/broadcast
 using namespace ::pp::social; // modules/social
