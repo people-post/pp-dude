@@ -53,8 +53,9 @@ TEST(NodeRelaysTest, OursListsWhoIsInvitedAFriendsSaysWhose) {
   EXPECT_EQ(mine.invitees[0].text, "Bob · invited until 2027-03-01");
   EXPECT_EQ(mine.invitees[1].text, "carolacc · waiting for their app to accept") << "no name: the id short";
   EXPECT_TRUE(mine.invitees[1].can_revoke);
-  EXPECT_EQ(mine.invitees[0].who, "Bob") << "what Revoke's question names";
-  EXPECT_EQ(mine.invitees[1].who, "carolacc");
+  EXPECT_EQ(mine.invitees[0].revoke_question, "Bob can no longer get mail through your relays.")
+      << "one node of ours: Revoke ends their invite to it";
+  EXPECT_EQ(mine.invitees[1].revoke_question, "carolacc can no longer get mail through your relays.");
 
   const pbr::NodeRelayRowView& anns = view.relays[1];
   EXPECT_EQ(anns.label, "Ann's node");
@@ -62,6 +63,20 @@ TEST(NodeRelaysTest, OursListsWhoIsInvitedAFriendsSaysWhose) {
   EXPECT_TRUE(anns.reach_failed);
   EXPECT_FALSE(anns.can_invite) << "only the owner invites";
   EXPECT_TRUE(anns.can_remove);
+}
+
+// RevokeRelayInvites ends every invite of ours to the person, on each node of ours: with two of ours the question says
+// so; a friend's node beside one of ours does not count.
+TEST(NodeRelaysTest, WithTwoNodesOfOursRevokesQuestionSaysItEndsTheirInvitesToAll) {
+  LoadLocales();
+  const NodeRelayFacts ours{
+      .relay_id = IdOf(0x21), .ours = true, .invitees = {{.account_id = "bobaccountid", .name = "Bob"}}};
+  const NodeRelayFacts second{.relay_id = IdOf(0x23), .ours = true};
+  const NodeRelayFacts friends{.relay_id = IdOf(0x22), .owner_name = "Ann"};
+  EXPECT_EQ(pbr::NodeRelaysViewFor({ours, friends}, false, true).relays[0].invitees[0].revoke_question,
+            "Bob can no longer get mail through your relays.");
+  EXPECT_EQ(pbr::NodeRelaysViewFor({ours, second}, false, true).relays[0].invitees[0].revoke_question,
+            "This ends Bob's invites to all your nodes. Bob can no longer get mail through any of them.");
 }
 
 TEST(NodeRelaysTest, OnlyTheMainDeviceChangesThemAndAddsUpToFour) {

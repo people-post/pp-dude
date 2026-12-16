@@ -135,8 +135,7 @@ void SettingsNodeRelays::Revoke(const int relay_index, const int invitee_index) 
     return;
   }
   feedback_.show_confirm_with_checkbox(
-      Tr("settings.node_relays.revoke_confirm_title"),
-      Tr("settings.node_relays.revoke_confirm_message", {{"name", invitee.who}}),
+      Tr("settings.node_relays.revoke_confirm_title"), invitee.revoke_question,
       Tr("settings.node_relays.revoke_delete_mail"), false,
       // The account, not the row: the list may be read again while the dialog is open.
       [this, account_id = invitee.account_id](const bool ok, const bool delete_mail) {

@@ -566,6 +566,7 @@
     "settings.node_relays.revoke": "撤销…",
     "settings.node_relays.revoke_confirm_title": "撤销此邀请？",
     "settings.node_relays.revoke_confirm_message": "{name} 将无法再通过你的中继接收邮件。",
+    "settings.node_relays.revoke_confirm_message.all_nodes": "这会结束对 {name} 的所有节点邀请。{name} 将无法再通过你的任何节点接收邮件。",
     "settings.node_relays.revoke_delete_mail": "同时删除在那里等待的邮件",
     "settings.node_relays.revoked": "邀请已撤销",
     "settings.node_relays.revoke_confirm_ok": "撤销",

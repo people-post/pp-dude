@@ -1018,17 +1018,18 @@ TEST_F(SettingsRealViewTest, MyRelaysShowsYourNodesAndTheirActionsReachTheirHand
   nodes.editable = true;
   nodes.can_add = true;
   nodes.can_change_delivery = true;
-  nodes.relays = {NodeRelayRowView{
-      .relay_id = "relay:ours",
-      .label = "Your node (abcdefgh)",
-      .state = "Registering…",
-      .state_kind = "pending",
-      .reach = "Reachable",
-      .ours = true,
-      .can_remove = true,
-      .can_invite = true,
-      .invitees = {
-          {.account_id = "bobaccountid", .who = "Bob", .text = "Bob · invited until 2027-03-01", .can_revoke = true}}}};
+  nodes.relays = {NodeRelayRowView{.relay_id = "relay:ours",
+                                   .label = "Your node (abcdefgh)",
+                                   .state = "Registering…",
+                                   .state_kind = "pending",
+                                   .reach = "Reachable",
+                                   .ours = true,
+                                   .can_remove = true,
+                                   .can_invite = true,
+                                   .invitees = {{.account_id = "bobaccountid",
+                                                 .revoke_question = "Bob can no longer get mail through your relays.",
+                                                 .text = "Bob · invited until 2027-03-01",
+                                                 .can_revoke = true}}}};
   commands.my_relays = [https]() -> Roe<MyRelaysView> { return https; };
   commands.node_relays = [nodes]() -> Roe<NodeRelaysView> { return nodes; };
   std::vector<std::string> asked;

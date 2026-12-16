@@ -248,7 +248,7 @@ protected:
                             .can_remove = true,
                             .can_invite = true,
                             .invitees = {{.account_id = "bobaccountid",
-                                          .who = "Bob",
+                                          .revoke_question = "Bob can no longer get mail through your relays.",
                                           .text = "Bob · invited until 2027-03-01",
                                           .can_revoke = true}}};
   }

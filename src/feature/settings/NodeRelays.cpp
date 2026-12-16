@@ -20,10 +20,13 @@ std::string Who(const std::string& name, const std::string& account_id) {
   return name.empty() ? account_id.substr(0, 8) : name;
 }
 
-NodeRelayInviteeView InviteeView(const NodeRelayInviteeFacts& facts, const bool editable) {
+NodeRelayInviteeView InviteeView(const NodeRelayInviteeFacts& facts, const bool editable, const size_t ours) {
   const std::string who = Who(facts.name, facts.account_id);
   return NodeRelayInviteeView{.account_id = facts.account_id,
-                              .who = who,
+                              // RevokeRelayInvites ends every invite of ours to them, on each node of ours.
+                              .revoke_question = Tr(ours > 1 ? "settings.node_relays.revoke_confirm_message.all_nodes"
+                                                             : "settings.node_relays.revoke_confirm_message",
+                                                    {{"name", who}}),
                               .text = facts.confirmed ? Tr("settings.node_relays.invitee.until",
                                                            {{"name", who}, {"date", NodeRelayDay(facts.expires_at_ms)}})
                                                       : Tr("settings.node_relays.invitee.waiting", {{"name", who}}),
@@ -43,6 +46,8 @@ NodeRelaysView NodeRelaysViewFor(const std::vector<NodeRelayFacts>& relays, cons
   view.can_add = editable && relays.size() < kMaxNodeRelays;
   view.delivery_all = delivery_all;
   view.can_change_delivery = editable;
+  const auto ours = static_cast<size_t>(
+      std::count_if(relays.begin(), relays.end(), [](const NodeRelayFacts& facts) { return facts.ours; }));
   for (const NodeRelayFacts& facts : relays) {
     const std::string short_id = facts.relay_id.ToString().substr(6, 8); // past "relay:"
     NodeRelayRowView row{.relay_id = facts.relay_id.ToString(),
@@ -66,7 +71,7 @@ NodeRelaysView NodeRelaysViewFor(const std::vector<NodeRelayFacts>& relays, cons
     }
     if (facts.ours) {
       for (const NodeRelayInviteeFacts& invitee : facts.invitees) {
-        row.invitees.push_back(InviteeView(invitee, editable));
+        row.invitees.push_back(InviteeView(invitee, editable, ours));
       }
     }
     view.relays.push_back(std::move(row));

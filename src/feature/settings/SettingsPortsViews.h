@@ -117,8 +117,11 @@ struct MyRelaysView {
 /** Someone we invited to a relay of ours (node-relay NR008). */
 struct NodeRelayInviteeView {
   std::string account_id;
-  /** Their name, else their Account ID short: what Revoke's question names. */
-  std::string who;
+  /**
+   * Revoke's question: they no longer get mail through our relays. Revoking ends their invites to every node of ours,
+   * so with more than one of ours it says so.
+   */
+  std::string revoke_question;
   /** "Ann · invited until 2027-03-01", "Ann · waiting for them to accept". */
   std::string text;
   bool can_revoke = false;

@@ -570,6 +570,7 @@
     "settings.node_relays.revoke": "Revoke…",
     "settings.node_relays.revoke_confirm_title": "Revoke this invite?",
     "settings.node_relays.revoke_confirm_message": "{name} can no longer get mail through your relays.",
+    "settings.node_relays.revoke_confirm_message.all_nodes": "This ends {name}'s invites to all your nodes. {name} can no longer get mail through any of them.",
     "settings.node_relays.revoke_delete_mail": "Also delete their mail waiting there",
     "settings.node_relays.revoked": "Invite revoked",
     "settings.node_relays.revoke_confirm_ok": "Revoke",
