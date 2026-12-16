@@ -40,7 +40,7 @@
 #include "gui/chat/ChatMenus.h"
 #include "present/chat/ContactCardFlow.h"
 #include "gui/chat/ForwardFlow.h"
-#include "gui/chat/ForwardProgressController.h"
+#include "view/chat/ForwardProgressController.h"
 #include "gui/chat/ChatPeerSheet.h"
 #include "view/chat/ChatScreenState.h"
 #include "gui/chat/ChatThreadChrome.h"

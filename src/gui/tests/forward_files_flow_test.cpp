@@ -4,7 +4,7 @@
 // ForwardFlow run against fakes of the messaging calls and of the screen; nothing sleeps.
 #include "gui/chat/ForwardFlow.h"
 #include "gui/chat/ForwardPreview.h"
-#include "gui/chat/ForwardProgressController.h"
+#include "view/chat/ForwardProgressController.h"
 #include "present/ScreenAwakeHolds.h"
 
 #include "present/ChatPresenter.h"

@@ -8,7 +8,7 @@
 #include "view/FlowCoordinator.h"
 #include "gui/chat/ChatController.h"
 #include "view/chat/ChatDataModel.h"
-#include "gui/chat/ForwardProgressController.h"
+#include "view/chat/ForwardProgressController.h"
 #include "present/chat/TranscriptRml.h"
 #include "present/contacts/PeoplePickerController.h"
 #include "delivery/ChatPayloadCodec.h"
@@ -1094,7 +1094,7 @@ TEST_F(ForwardWideTest, OnDesktopLosingFocusOrMinimisingDoesNotStopTheForward) {
   EXPECT_NE(presenter.find("void NoteAppLostFocus() {}"), std::string::npos);
   EXPECT_NE(presenter.find("void NoteAppMinimized() {}"), std::string::npos);
   // And the page itself does not listen for focus either.
-  const std::string progress = ReadSource("src/gui/chat/ForwardProgressController.cpp");
+  const std::string progress = ReadSource("src/view/chat/ForwardProgressController.cpp");
   EXPECT_EQ(progress.find("focus"), std::string::npos);
   EXPECT_EQ(progress.find("Background"), std::string::npos);
 }

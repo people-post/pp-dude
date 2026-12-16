@@ -1,14 +1,15 @@
-#include "gui/chat/ForwardProgressController.h"
+#include "view/chat/ForwardProgressController.h"
 
-#include "present/chat/TranscriptRml.h"
+#include "view/chat/TranscriptMarkup.h"
 #include "view/shell/DataModelHost.h"
 
 #include <ui/data/DataModelHandle.h>
 
 #include <algorithm>
 #include <string>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 bool ForwardProgressController::RegisterModel(ui::Context* context) {
   context_ = context;
@@ -40,7 +41,7 @@ void ForwardProgressController::Show(const ForwardProgressView& view) {
   const ui::String title = view.title.c_str();
   const ui::String line = view.line.c_str();
   const bool has_percent = view.percent >= 0;
-  // The ring is the chat upload ring's: the same conic-gradient decorator and "N%" text (TranscriptRml).
+  // The ring is the chat upload ring's: the same conic-gradient decorator and "N%" text (TranscriptMarkup).
   const int percent = std::max(0, view.percent);
   const ui::String ring_decor = PendingRingDecorator(percent).c_str();
   const ui::String percent_text = PendingPercentText(percent).c_str();
@@ -106,4 +107,4 @@ void ForwardProgressController::Close() {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

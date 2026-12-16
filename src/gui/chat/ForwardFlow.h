@@ -2,6 +2,7 @@
 
 #include "present/ChatPresenter.h"
 #include "gui/chat/ForwardPreview.h"
+#include "view/chat/ForwardProgressController.h"
 #include "present/contacts/PeoplePickerChoose.h"
 
 #include <functional>
@@ -9,20 +10,6 @@
 #include <string>
 
 namespace pbr {
-
-/** What the progress page shows (DEV/PLAN-message-forward-files-v3.md, design 3): the words, ready to draw. */
-struct ForwardProgressView {
-  /** "Forwarding 2/7". */
-  std::string title;
-  /** What the current item is doing: a percent, "Sending… 12s", "One moment, almost there", "Finishing — …". */
-  std::string line;
-  /** 0-100 while the current upload reports its size; -1 when there is no figure (the page shows activity). */
-  int percent = -1;
-  /** Cancel was pressed: the Cancel button is gone, the item under way is being waited for. */
-  bool finishing = false;
-  /** Cancel got no answer for 15 s: "Close" is offered. */
-  bool can_close = false;
-};
 
 /** The page's words for `progress` at `now_ms` (a pure function: the page is drawn from this). */
 ForwardProgressView MakeForwardProgressView(const ForwardProgress& progress, int64_t now_ms);

@@ -1,18 +1,33 @@
 #pragma once
 
 #include "view/FlowCoordinatorPorts.h"
-#include "gui/chat/ForwardFlow.h"
 #include "view/shell/ShellNavigationPorts.h"
 
 #include <ui/base/Types.h>
 
 #include <functional>
+#include <string>
+#include "view/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::view {
+
+/** What the progress page shows (DEV/PLAN-message-forward-files-v3.md, design 3): the words, ready to draw. */
+struct ForwardProgressView {
+  /** "Forwarding 2/7". */
+  std::string title;
+  /** What the current item is doing: a percent, "Sending… 12s", "One moment, almost there", "Finishing — …". */
+  std::string line;
+  /** 0-100 while the current upload reports its size; -1 when there is no figure (the page shows activity). */
+  int percent = -1;
+  /** Cancel was pressed: the Cancel button is gone, the item under way is being waited for. */
+  bool finishing = false;
+  /** Cancel got no answer for 15 s: "Close" is offered. */
+  bool can_close = false;
+};
 
 /**
  * The "Forwarding 2/7" page (DEV/PLAN-message-forward-files-v3.md, design 3): a full-screen layer over the chat while a
@@ -58,4 +73,4 @@ private:
   bool can_close_ = false;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view
