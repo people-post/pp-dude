@@ -16,9 +16,9 @@
 #include "present/UnlockEnsurePorts.h"
 #include "present/scan/ScanPorts.h"
 #include "view/ContextMenuHost.h"
+#include "view/contacts/ContactsModel.h"
+#include "present/AccountInvite.h"
 
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Event.h>
 #include <ui/base/Types.h>
 
 #include "platform/PlatformShare.h"
@@ -61,7 +61,7 @@ private:
   bool saved_ = false;
 };
 
-class ContactsController : public Module {
+class ContactsController : public Module, private ::pp::dude::view::ContactsActions {
 public:
   ContactsController();
   ~ContactsController() override { *alive_ = false; }
@@ -111,134 +111,16 @@ public:
   /** Where the stars ("常用联系人") are kept: the profile's preferences (device-only). */
   void BindSessionStore(SessionStore* store);
 
-  struct ContactListRow {
-    ui::String id;
-    ui::String title;
-    ui::String subtitle;
-    /** Last 6 characters of the account id, for the phone row (never the whole id). */
-    ui::String short_id;
-    ui::String trust;
-    int unread_count = 0;
-    ui::String unread_display;
-    bool has_icon = false;
-    ui::String icon_src;
-    ui::String avatar_letter = "?";
-    int avatar_tone = 0;
-    /** Starred as a favourite: the phone Contacts list shows a small star after the name. */
-    bool starred = false;
-  };
+  using ContactListRow = ::pp::dude::view::ContactListRow;
+  using GroupListRow = ::pp::dude::view::GroupListRow;
+  using NewChatSectionRow = ::pp::dude::view::NewChatSectionRow;
+  using IndexLetterRow = ::pp::dude::view::IndexLetterRow;
+  using AddHitRow = ::pp::dude::view::AddHitRow;
+  using ContactIdentityRow = ::pp::dude::view::ContactIdentityRow;
+  using ContactThreadRow = ::pp::dude::view::ContactThreadRow;
+  using ContactDetail = ::pp::dude::view::ContactDetail;
 
-  /** One row of the Groups page (view `group_list`, binding `group_list_rows`): a group this account is in. */
-  struct GroupListRow {
-    ui::String thread_id;
-    ui::String title;
-    /** "5 members" (group_info.members). */
-    ui::String members;
-    ui::String avatar_letter = "?";
-    int avatar_tone = 0;
-  };
-
-  /** One lettered group of a contact list: the phone "New chat" page, the Contacts tab. */
-  struct NewChatSectionRow {
-    ui::String letter;
-    std::vector<ContactListRow> rows;
-  };
-
-  /** One letter of the phone Contacts index strip (A-Z, #); `present` when a section has that letter. */
-  struct IndexLetterRow {
-    ui::String letter;
-    bool present = false;
-  };
-
-  /** One directory hit in the Add contact sheet: `index` is its place in the hits kept for the pick. */
-  struct AddHitRow {
-    ui::String index;
-    ui::String title;
-    ui::String short_id;
-    ui::String avatar_letter = "?";
-    int avatar_tone = 0;
-  };
-
-  struct ContactIdentityRow {
-    ui::String label;
-    ui::String value;
-    ui::String kind;
-    bool is_primary = false;
-  };
-
-  struct ContactThreadRow {
-    ui::String id;
-    ui::String title;
-    ui::String channel_label;
-    ui::String kind;
-    int unread_count = 0;
-    ui::String unread_display;
-  };
-
-  struct ContactDetail {
-    ui::String id;
-    ui::String title;
-    ui::String subtitle;
-    /** Last 6 characters of the account id, for the phone detail header. */
-    ui::String short_id;
-    ui::String display_name;
-    ui::String nickname;
-    /** Placeholder of the remark field. */
-    ui::String name_placeholder;
-    /** "Their nickname: X" under the remark field; empty when the contact has no nickname. */
-    ui::String their_nickname;
-    ui::String account_id;
-    ui::String peer_id;
-    ui::String multiaddrs_text;
-    ui::String multiaddrs_summary;
-    ui::String trust;
-    ui::String trust_key;
-    ui::String signing_fingerprint;
-    ui::String message_hint;
-    ui::String remote_updated;
-    std::vector<ContactIdentityRow> identities;
-    std::vector<ContactThreadRow> threads;
-    bool can_message = false;
-    bool has_icon = false;
-    ui::String icon_src;
-    ui::String avatar_letter = "?";
-    int avatar_tone = 0;
-    /** A group member who is not a contact (opened from a group chat): only name, photo, Account ID and Add. */
-    bool member_preview = false;
-    /** That member's account id (what Add contact looks up). */
-    ui::String member_account;
-    /**
-     * The page was opened from this person's own 1:1 chat (not from a group): the chat's Block, copy ID and Add show,
-     * the sheet says "Contact info", and they can be messaged (the chat is open).
-     */
-    bool member_from_dm = false;
-    /**
-     * The page was opened from a contact card in a chat: the name is the card's, and Add uses that card (kept here, so
-     * the chat or the message may be gone by the time it is pressed). `member_same_name` is the reminder line when a
-     * saved contact has the same name, empty otherwise.
-     */
-    bool member_from_card = false;
-    ui::String member_same_name;
-    std::string member_card_json;
-    std::string member_card_name;
-    /** Starred as a favourite (the phone page's star button reads "Favorite" and is filled). */
-    bool starred = false;
-    /** Its Refresh runs (the button reads "Refreshing…" and a press does nothing). */
-    bool refreshing = false;
-    /** "Share with others" (a friend's page): the id the account text names (relay, else account), the locator the
-     *  QR code and the text carry (empty without an Account ID), and which of the two choices exist. The friend's own
-     *  nickname goes into both, never the remark. */
-    std::string share_account_id;
-    std::string share_locator;
-    bool can_share_account = false;
-    bool can_share_qr = false;
-    /** Its preferred relay's host, else "Mesh only" or "Not known yet"; empty on a member's page (multi-relay R3). */
-    ui::String relay_host;
-    /** Whether that relay answered for it at the last refresh; empty when no relay is listed. */
-    ui::String relay_reach;
-  };
-
-  bool RegisterModel(ui::Context* context);
+  bool RegisterModel(ui::Context* context) { return model_.RegisterModel(context); }
   void OnNavTabActivated();
   void SyncLayoutMode();
   /** Reload list from store (e.g. after AI add_contact while tab is open). */
@@ -261,11 +143,11 @@ public:
    * it, as the chat's call button does. Never reads the selected contact: the caller says whose it is. Says why (a
    * pill) when the person is blocked, cannot be reached yet, or this device is not connected yet.
    */
-  void OnCallContact(const std::string& contact_id, bool video);
+  void OnCallContact(const std::string& contact_id, bool video) override;
   /** A person who is not a contact, on the member page: asks, saves them as a blocked contact, shows their page. */
-  void OnBlockMember();
+  void OnBlockMember() override;
   /** The page that is showing (tests read it to see that a swiped row never replaces it). */
-  const ContactDetail& Selected() const { return selected_; }
+  const ContactDetail& Selected() const { return view().selected; }
   /** Add on a member page opened from a 1:1 chat: the chat menu's own add (local directory copy, the chat is adopted). */
   void OnAddMemberFromChat();
   /** Add on a page opened from a contact card: the contact is made from the card it carries. */
@@ -283,12 +165,12 @@ public:
    */
   std::vector<ContextMenuAction> NewChatMoreActions(const std::string& contact_id, std::string* title_out = nullptr);
   /** The wide Contacts list's hover buttons: the New chat row's swipe actions ("info", "voice", "video", "more"). */
-  void OnContactRowAction(const std::string& contact_id, const std::string& action, ui::Event& ev);
+  void OnContactRowAction(const std::string& contact_id, const std::string& action, const MenuAnchor& at) override;
   /** The right-click menu of a wide Contacts row: Info, Voice call, Video call, then More's Block / Remove. */
   std::vector<ContextMenuAction> ContactRowMenuActions(const std::string& contact_id);
   /** The contact ids the New chat list shows now, in order (what its rows are built from). */
   std::vector<std::string> NewChatRowIds() const;
-  void OnSelectContact(const std::string& contact_id);
+  void OnSelectContact(const std::string& contact_id) override;
   /** A group member who is not a contact: their page in its member state, pushed like a contact's page. */
   void OnShowMember(const std::string& account_id, const std::string& name, const std::string& icon_src,
                     bool from_dm = false);
@@ -319,35 +201,35 @@ public:
   /** The page's search field changed to `query` (what the field's change event does). Exposed for tests. */
   void TypeInAddContact(const std::string& query);
   /** The Add contact page's search is waiting or in flight / came back empty. Exposed for tests. */
-  bool AddSearching() const { return add_searching_; }
-  bool AddNoResults() const { return add_no_results_; }
+  bool AddSearching() const { return view().add_searching; }
+  bool AddNoResults() const { return view().add_no_results; }
   /**
    * The group owner's "Group admin" card at the bottom of the person's page just opened from that group (phones);
    * opening any page clears it. Remove closes the sheet once the person is out.
    */
   void SetGroupAdminCard(GroupAdminCard card);
   /** The admin card is shown (tests). */
-  bool GroupAdminShown() const { return admin_shown_; }
+  bool GroupAdminShown() const { return view().admin_shown; }
   /** The "In this group" card is shown (every group member's page; tests). */
-  bool GroupRoleShown() const { return group_role_shown_; }
+  bool GroupRoleShown() const { return view().group_role_shown; }
   /** The sheet the "Manage…" row opens, in order, the red one last (tests). */
   std::vector<ContextMenuAction> GroupAdminActions();
-  void OnGroupAdminMenu();
+  void OnGroupAdminMenu() override;
   /** The card's Remove row, as its tap does (tests, and the view). */
-  void OnGroupAdminRemove();
-  void OnGroupAdminSetAdmin();
-  void OnGroupAdminReinvite();
+  void OnGroupAdminRemove() override;
+  void OnGroupAdminSetAdmin() override;
+  void OnGroupAdminReinvite() override;
   void OnDetailDismissed();
   /** Reset my profile: the open contact, its unsaved edits and the search belong to the old account; nothing is saved. */
   void OnProfileReset();
   /** The page's photo (the view's tap_contact_avatar, and tests): opens it large; a letter avatar does nothing. */
-  void OnTapAvatar();
+  void OnTapAvatar() override;
   /** The page's star button (the view's toggle_star, and tests): stars or unstars the contact shown. */
-  void OnToggleStar();
+  void OnToggleStar() override;
   /** The stored star order (ProfilePreferences::starred_contacts); empty without a store. */
   std::vector<std::string> Starred() const;
   /** The contact shown is starred (tests). */
-  bool SelectedStarred() const { return selected_.starred; }
+  bool SelectedStarred() const { return view().selected.starred; }
 
   /** Phone Chats "plus": pushes the full-screen New chat page (new group / add contact / contacts by letter). */
   void OpenNewChatPage();
@@ -368,7 +250,7 @@ public:
    * The Groups page (view key `group_list`, pushed over Contacts or New chat): every group this account is in, by name;
    * a tap opens its chat, a long press the Chats list's menu for it (the rows carry `session-id`).
    */
-  void OpenGroupList();
+  void OpenGroupList() override;
   /** The shell popped the Groups page. */
   void OnGroupListDismissed();
   /**
@@ -376,10 +258,10 @@ public:
    * Groups page reads its rows again; otherwise nothing is read.
    */
   void OnThreadsChanged();
-  const std::vector<GroupListRow>& GroupListRowsForTest() const { return group_list_rows_; }
-  int GroupListCountForTest() const { return group_list_count_; }
+  const std::vector<GroupListRow>& GroupListRowsForTest() const { return view().group_list_rows; }
+  int GroupListCountForTest() const { return view().group_list_count; }
   /** A row of the Groups page (group_list_open): its chat opens; the page, and New chat under it, close first. */
-  void OnGroupListOpen(const std::string& thread_id);
+  void OnGroupListOpen(const std::string& thread_id) override;
   /** The New chat page left the screen (back, swipe, or a row was chosen). */
   void OnNewChatDismissed();
   /** The Add contact page was closed (the shell popped its transient, or the sheet layer went). */
@@ -394,7 +276,7 @@ public:
    * whether to add the person it names, then adds them as a pasted invite would. Anything else is ignored.
    */
   void OfferInvite(const std::string& link);
-  void OnFindSomeone();
+  void OnFindSomeone() override;
   /** Contacts → Scan QR code. Successful friend scans still ask before saving. */
   void OnScanQr();
   /** My QR code in its own sheet (the phone scanner's button); a toast instead while there is no account. */
@@ -406,15 +288,15 @@ public:
   QrOwner QrPageOwner() const { return qr_owner_; }
   /** What the page's code encodes, and the name under it. */
   const std::string& QrPageLocator() const { return qr_locator_; }
-  std::string QrPageName() const { return qr_name_.c_str(); }
+  std::string QrPageName() const { return view().qr_name.c_str(); }
   /** Which buttons the page shows (tests): the share button, and the save button's words (empty: hidden). */
-  bool QrPageCanShare() const { return qr_can_share_; }
-  bool QrPageCanShareFile() const { return qr_can_share_file_; }
-  std::string QrPageSaveLabel() const { return qr_save_label_.c_str(); }
+  bool QrPageCanShare() const { return view().qr_can_share; }
+  bool QrPageCanShareFile() const { return view().qr_can_share_file; }
+  std::string QrPageSaveLabel() const { return view().qr_save_label.c_str(); }
   /** The selected friend's QR code in the same page (his own nickname under it); a toast when he has no account. */
   void OpenSelectedFriendQr();
   /** The friend page's "Share with others" sheet: account text, card into a chat, QR code (each only when it can be). */
-  std::vector<ContextMenuAction> ShareFriendActions(ui::Vector2i position);
+  std::vector<ContextMenuAction> ShareFriendActions(const MenuAnchor& at);
   /** The text "Share account" hands over for the selected friend (his nickname and Account ID, never the remark). */
   std::string FriendShareText() const;
   /** Share it through the system sheet; copied with a pill where there is none. */
@@ -422,7 +304,7 @@ public:
   /** The QR page's buttons: the picture through the system sheet, the `.ppcard` file, or saved (photos / a file). */
   void OnShareQrImage(ShareAnchor anchor);
   void OnShareCardFile(ShareAnchor anchor);
-  void OnSaveQrImage();
+  void OnSaveQrImage() override;
   /** What a finished save says (UI thread): a pill for saved / not allowed / failed, nothing for a cancel. */
   void OnQrImageSaved(ImageSaveResult result);
   /**
@@ -435,61 +317,27 @@ public:
   /** "Add contact" (New chat's card, the Contacts "+") opens the Add contact page on a phone; the old paste-an-ID prompt
    *  is the desktop's. */
   static constexpr bool AddContactUsesPage(const bool compact) { return compact; }
-  /** The Contacts tab's rows in index order (A-Z by name, Chinese by pinyin initial, then #), one section per letter. */
-  static std::vector<NewChatSectionRow> ContactSections(std::vector<ContactListRow> rows);
-  /** The index strip: every letter A-Z then #, marked present where `sections` has it. */
-  static std::vector<IndexLetterRow> ContactIndexLetters(const std::vector<NewChatSectionRow>& sections);
-  /** The section an index letter jumps to: that letter's, else the next one after it, else the last; -1 if none. */
-  static int ContactSectionForLetter(const std::vector<NewChatSectionRow>& sections, char letter);
-  /**
-   * Scrolls the list an index strip belongs to so the section for `letter` sits at its top. `strip` is the strip
-   * element; its parent holds the list: `.contacts-list-view` with `.contacts-section-header`s (`target` "contacts"), or
-   * `.nc-scroll` with `.nc-section-header`s (`target` "new_chat"). The other list is not touched. Exposed for tests.
-   */
-  static void ScrollIndexListTo(ui::Element* strip, const std::string& target,
-                                const std::vector<NewChatSectionRow>& sections, char letter);
 
 private:
   /** False once this controller is gone: a reply that comes back from a worker after that is dropped. */
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
   void OnNewGroup();
   // The phone Add contact sheet.
-  static void AddSearchChangedCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  void OnAddSearchChanged();
+  void OnAddSearchChanged() override;
   void RunAddSearch();
   void OnAddSearched(const std::string& query, uint64_t generation, Roe<std::vector<mesh::DirectoryHit>> hits);
-  void OnAddPick(const std::string& index);
-  void OnAddAction(const std::string& action);
-  void OnAddCopyId();
+  void OnAddPick(const std::string& index) override;
+  void OnAddAction(const std::string& action) override;
+  void OnAddCopyId() override;
   void OnAddShare(ShareAnchor anchor);
   void LoadMyAccount();
   void DirtyAddContact();
   void CloseAddContactPage();
   void OpenMyQrPage();
-  void OnShareFriend(ui::Vector2i position);
+  void OnShareFriend(const MenuAnchor& at) override;
   void OnMyQrDismissed();
   /** A directory hit chosen (or the only hit of a typed query): already a contact, ask first, or add. */
   void OfferHit(const mesh::DirectoryHit& hit, const std::string& query);
-  static void SelectContactCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void BackToListCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void StartChatCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void SecureMessageCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void AddMemberContactCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void AddContactMenuCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void FindSomeoneCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void CopyIdCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void ShareContactCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void ToggleTrustFriendlyCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void BlockContactCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void UnblockContactCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void RemoveContactCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void OpenThreadCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void OnSearchChangedCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void OnContactFieldChangedCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void NewChatPickCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void NewChatActionCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void NewChatSearchCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void RefreshContactCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
 
   void SyncFromStore();
   /**
@@ -503,8 +351,8 @@ private:
   void DirtyNewChat();
   /** Closes the New chat sheet when it is open. */
   void CloseNewChatPage();
-  void OnNewChatPick(const std::string& contact_id);
-  void OnNewChatAction(const std::string& action);
+  void OnNewChatPick(const std::string& contact_id) override;
+  void OnNewChatAction(const std::string& action) override;
   void LoadSelectedDetail(const std::string& contact_id);
   void OpenContactDetailPane();
   /** Phones with layers: the detail can open as a page sheet. */
@@ -520,20 +368,15 @@ private:
   /** The selected contact cannot be messaged yet: ask for its account's card again (#409). */
   void MaybeRefreshContactCard(const std::string& contact_id);
   bool CloseContactDetailPane();
-  void OnBackToList();
-  void OnStartChat();
-  void OnSecureMessage();
-  void OnAddContactMenu(ui::Event& ev);
-  /** A press or drag on a phone index strip (`target`: "contacts" or "new_chat"): jump that list to the letter under
-   *  the finger, show it in the bubble. */
-  void OnContactsIndexAt(ui::Event& ev, const std::string& target);
-  /** The finger left the index strip: hide the bubble. */
-  void OnContactsIndexEnd();
+  void OnBackToList() override;
+  void OnStartChat() override;
+  void OnSecureMessage() override;
+  void OnAddContactMenu(const MenuAnchor& at) override;
   void OnPeopleSearched(const std::string& query, Roe<std::vector<mesh::DirectoryHit>> hits);
   std::optional<Contact> FindContactByAccount(const std::string& account_id) const;
   void ShowAlreadyContact(const Contact& contact);
-  void OnCopyId();
-  void OnShareContact(ui::Vector2i position);
+  void OnCopyId() override;
+  void OnShareContact(const MenuAnchor& at) override;
   /**
    * The invite's person is asked about, then added. `show_contacts_tab`: the Contacts tab is selected first (an invite
    * the OS opened, a scan on the desktop); a phone's scan stays on the page it came from (New chat under it).
@@ -545,7 +388,7 @@ private:
   void OnInviteCardAsked();
   void OnSetTrust(const std::string& trust);
   /** Block the selected contact, after the usual confirm. */
-  void OnBlockSelected();
+  void OnBlockSelected() override;
   /** The same confirm for `contact_id` (a list row), which need not be the selected contact. */
   void OnBlockContactById(const std::string& contact_id);
   /**
@@ -565,22 +408,22 @@ private:
   /** The Groups page, New chat (its Groups row) or the Contacts tab (its Groups row) is on screen. */
   bool GroupsShown() const;
   void CloseGroupList();
-  void OnUnblockListed(const std::string& contact_id);
-  void OnOpenBlockedContact(const std::string& contact_id);
-  void OnRemoveContact();
-  void OnOpenThread(const std::string& thread_id);
-  void OnSearchChanged();
-  void OnContactFieldChanged();
+  void OnUnblockListed(const std::string& contact_id) override;
+  void OnOpenBlockedContact(const std::string& contact_id) override;
+  void OnRemoveContact() override;
+  void OnOpenThread(const std::string& thread_id) override;
+  void OnSearchChanged() override;
+  void OnContactFieldChanged() override;
   /** The remark field lost focus: save now and say so once (RemarkSaveNotice). */
-  void OnContactFieldLeft();
+  void OnContactFieldLeft() override;
   /** The edit is over (field left, page gone, typing paused): "Note saved" once if a save changed the remark. */
   void AnnounceRemarkSaved();
   /** The page's Refresh: starts the contact's refresh off the UI thread; OnContactRefreshed shows what it came to. */
-  void OnRefreshContact();
+  void OnRefreshContact() override;
   void OnContactRefreshed(const std::string& contact_id, const ContactRefreshResult& result);
   bool FlushSelectedContact();
   void UpdateMessagingEligibility(const Contact& contact);
-  void DirtyAll();
+  void DirtyAll() { model_.DirtyAll(); }
 
   ShellChromeSnapshot ChromeSnapshot() const;
   ContactsSurfaceSnapshot BuildSurfaceSnapshot() const;
@@ -591,25 +434,10 @@ private:
                    bool destructive = false);
   void NavigateToChatSession();
 
-  std::vector<ContactListRow> contacts_;
-  std::vector<NewChatSectionRow> contact_sections_;
-  std::vector<IndexLetterRow> contact_index_;
-  /** The letter in the centred bubble while a finger is on the index strip; empty otherwise. */
-  ui::String contact_index_bubble_;
-  std::vector<NewChatSectionRow> new_chat_sections_;
-  /** The New chat page's own A-Z strip (from new_chat_sections_) and whether there are any contacts at all. */
-  std::vector<IndexLetterRow> new_chat_index_;
-  bool new_chat_has_contacts_ = false;
-  ui::String new_chat_query_;
   bool new_chat_open_ = false;
   /** The Add contact page is a full-screen transient (phones), not a page sheet layer. */
   bool add_is_transient_ = false;
-  /** Blocked people, by name (OpenBlockedPeople). */
-  std::vector<ContactListRow> blocked_rows_;
   bool blocked_open_ = false;
-  /** The Groups page's rows, by name (OpenGroupList), and how many groups there are (its entry rows). */
-  std::vector<GroupListRow> group_list_rows_;
-  int group_list_count_ = 0;
   bool group_list_open_ = false;
   /** The contact page shown as a page sheet (OnSelectContactSheet); -1: none. */
   int detail_sheet_layer_id_ = -1;
@@ -619,65 +447,22 @@ private:
   bool remark_wake_pending_ = false;
   void WakeForRemarkNotice();
   GroupAdminCard group_admin_;
-  bool admin_shown_ = false;
-  bool group_role_shown_ = false;
-  ui::String group_role_text_;
-  bool admin_can_reinvite_ = false;
-  bool admin_can_remove_ = false;
-  bool admin_can_set_admin_ = false;
-  bool admin_is_admin_ = false;
-  ui::String admin_reinvite_note_;
-  bool admin_can_remove_added_ = false;
-  ui::String admin_remove_added_label_;
-  bool admin_can_reinvite_removed_ = false;
-  ui::String admin_reinvite_removed_label_;
   void ClearGroupAdminCard();
   /** The contact the Contacts tab's own page showed when the sheet took the shared detail over (it comes back). */
   std::string detail_under_sheet_;
-  ui::String search_query_;
   // The Add contact sheet.
-  ui::String add_query_;
-  std::vector<AddHitRow> add_rows_;
   std::vector<mesh::DirectoryHit> add_hits_;
-  bool add_searching_ = false;
-  /** The last finished search found no one. */
-  bool add_no_results_ = false;
   bool add_open_ = false;
   int add_layer_id_ = -1;
   /** When the typed query is searched (SDL ticks; 0: nothing pending). */
   uint64_t add_search_deadline_ms_ = 0;
   uint64_t add_search_generation_ = 0;
-  bool my_has_account_ = false;
-  ui::String my_name_;
-  ui::String my_account_id_;
-  ui::String my_account_id_shown_;
-  bool my_has_icon_ = false;
-  bool account_sync_syncing_ = false;
-  bool account_sync_delayed_ = false;
-  ui::String my_icon_src_;
-  ui::String my_avatar_letter_ = "?";
-  int my_avatar_tone_ = 0;
   std::string my_locator_;
   std::string my_nickname_;
-  ui::String my_qr_svg_rml_;
-  /** The QR code's side as CSS ("320dp"): see QrPhoneDisplayDp. */
-  ui::String qr_size_;
-  bool can_scan_ = false;
-  bool can_new_group_ = false;
   bool my_qr_open_ = false;
   QrOwner qr_owner_ = QrOwner::Mine;
   std::string qr_locator_;
-  ui::String qr_name_;
-  ui::String qr_hint_;
-  bool qr_can_share_ = false;
-  bool qr_can_share_file_ = false;
-  /** The second button's words ("Save to Photos", "Save image…"); empty: not shown. */
-  ui::String qr_save_label_;
   int my_qr_layer_id_ = -1;
-  bool compact_layout_ = false;
-  bool advanced_ = false;
-  ContactDetail selected_;
-  ui::Context* context_ = nullptr;
   bool contact_dirty_ = false;
   uint64_t debounce_deadline_ms_ = 0;
   MessagingContactsPorts contacts_ports_;
@@ -698,7 +483,23 @@ private:
   SessionStore* session_store_ = nullptr;
   /** Contacts whose Refresh runs. */
   std::set<std::string> refreshing_contacts_;
-  bool row_menu_registered_ = false; // the wide Contacts row menu is registered once
+
+  // ContactsActions with nothing more to them than one call or a check.
+  void OnAddMemberContact() override;
+  void OnShareQrImageAt(const TapRect& tap) override { OnShareQrImage(ShareAnchorOf(tap)); }
+  void OnShareCardFileAt(const TapRect& tap) override { OnShareCardFile(ShareAnchorOf(tap)); }
+  void OnToggleTrustFriendly() override;
+  void OnUnblockSelected() override { OnSetTrust("unknown"); }
+  void OnGroupAdminRemoveAdded() override;
+  void OnGroupAdminReinviteRemoved() override;
+  void OnAddShareAt(const TapRect& tap) override { OnAddShare(ShareAnchorOf(tap)); }
+  void OnNewChatSearchChanged() override;
+  std::vector<ContextMenuAction> ContactRowMenu(const std::string& contact_id) override;
+
+  ::pp::dude::view::ContactsState& view() { return model_.state(); }
+  const ::pp::dude::view::ContactsState& view() const { return model_.state(); }
+
+  ::pp::dude::view::ContactsModel model_{*this};
   /** Last: what was bound to this controller stops first. */
   pp::Lifetime lifetime_;
 

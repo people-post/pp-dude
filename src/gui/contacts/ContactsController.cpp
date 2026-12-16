@@ -43,14 +43,14 @@
 #include "view/contacts/AddFromSearchDecision.h"
 #include "core/error/AppError.h"
 #include "core/people/PeerDisplayLabel.h"
+#include "view/Clipboard.h"
 #include "view/ContextMenuHost.h"
-#include "view/DataEvent.h"
+#include "view/TapAnchor.h"
 #include "common/Utilities.h"
 #include "core/base/Metrics.h"
 #include "present/ChatSessionPorts.h"
 #include "core/people/ContactReachability.h"
 #include "messaging/hub/MessagingContactsPorts.h"
-#include "view/shell/DataModelHost.h"
 #include "present/UnlockEnsurePorts.h"
 #include "view/UiEditSession.h"
 #include "view/NameIndex.h"
@@ -58,13 +58,6 @@
 #include "view/UserFeedback.h"
 
 #include "view/ShellTypes.h"
-
-#include <ui/dom/Context.h>
-#include <ui/dom/Element.h>
-#include <ui/Core.h>
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Event.h>
-#include <ui/base/SystemInterface.h>
 
 #include <SDL3/SDL.h>
 
@@ -507,7 +500,7 @@ ShellChromeSnapshot ContactsController::ChromeSnapshot() const {
 
 ContactsSurfaceSnapshot ContactsController::BuildSurfaceSnapshot() const {
   ContactsSurfaceSnapshot snap;
-  snap.detail_open = !selected_.id.empty();
+  snap.detail_open = !view().selected.id.empty();
   // The Contacts tab badge is reserved for the tab's own queues (docs/ui/WINDOW_SHELL.md); chat unread is
   // the Sessions tab's badge. Summing the rows' unread here lit both tabs for every message (Kenneth,
   // 2026-10-07). The per-contact count stays on the rows.
@@ -555,264 +548,8 @@ void ContactsController::NavigateToChatSession() {
   }
 }
 
-bool ContactsController::RegisterModel(ui::Context* context) {
-  if (!context) {
-    return false;
-  }
-  context_ = context;
-
-  const bool registered =
-      DataModelHost::Instance().Register(context, "contacts", [this](ui::DataModelConstructor& ctor) {
-        auto& controller = *this;
-        if (auto list_handle = ctor.RegisterStruct<ContactListRow>()) {
-          list_handle.RegisterMember("id", &ContactListRow::id);
-          list_handle.RegisterMember("title", &ContactListRow::title);
-          list_handle.RegisterMember("subtitle", &ContactListRow::subtitle);
-          list_handle.RegisterMember("short_id", &ContactListRow::short_id);
-          list_handle.RegisterMember("trust", &ContactListRow::trust);
-          list_handle.RegisterMember("unread_count", &ContactListRow::unread_count);
-          list_handle.RegisterMember("unread_display", &ContactListRow::unread_display);
-          list_handle.RegisterMember("has_icon", &ContactListRow::has_icon);
-          list_handle.RegisterMember("icon_src", &ContactListRow::icon_src);
-          list_handle.RegisterMember("avatar_letter", &ContactListRow::avatar_letter);
-          list_handle.RegisterMember("avatar_tone", &ContactListRow::avatar_tone);
-          list_handle.RegisterMember("starred", &ContactListRow::starred);
-        }
-        if (auto identity_handle = ctor.RegisterStruct<ContactIdentityRow>()) {
-          identity_handle.RegisterMember("label", &ContactIdentityRow::label);
-          identity_handle.RegisterMember("value", &ContactIdentityRow::value);
-          identity_handle.RegisterMember("kind", &ContactIdentityRow::kind);
-          identity_handle.RegisterMember("is_primary", &ContactIdentityRow::is_primary);
-        }
-        if (auto thread_handle = ctor.RegisterStruct<ContactThreadRow>()) {
-          thread_handle.RegisterMember("id", &ContactThreadRow::id);
-          thread_handle.RegisterMember("title", &ContactThreadRow::title);
-          thread_handle.RegisterMember("channel_label", &ContactThreadRow::channel_label);
-          thread_handle.RegisterMember("kind", &ContactThreadRow::kind);
-          thread_handle.RegisterMember("unread_count", &ContactThreadRow::unread_count);
-          thread_handle.RegisterMember("unread_display", &ContactThreadRow::unread_display);
-        }
-        if (auto hit_handle = ctor.RegisterStruct<AddHitRow>()) {
-          hit_handle.RegisterMember("index", &AddHitRow::index);
-          hit_handle.RegisterMember("title", &AddHitRow::title);
-          hit_handle.RegisterMember("short_id", &AddHitRow::short_id);
-          hit_handle.RegisterMember("avatar_letter", &AddHitRow::avatar_letter);
-          hit_handle.RegisterMember("avatar_tone", &AddHitRow::avatar_tone);
-        }
-        // Arrays must be registered before they are used as struct members.
-        ctor.RegisterArray<std::vector<AddHitRow>>();
-        ctor.RegisterArray<std::vector<ContactListRow>>();
-        if (auto section_handle = ctor.RegisterStruct<NewChatSectionRow>()) {
-          section_handle.RegisterMember("letter", &NewChatSectionRow::letter);
-          section_handle.RegisterMember("rows", &NewChatSectionRow::rows);
-        }
-        ctor.RegisterArray<std::vector<NewChatSectionRow>>();
-        if (auto index_handle = ctor.RegisterStruct<IndexLetterRow>()) {
-          index_handle.RegisterMember("letter", &IndexLetterRow::letter);
-          index_handle.RegisterMember("present", &IndexLetterRow::present);
-        }
-        ctor.RegisterArray<std::vector<IndexLetterRow>>();
-        ctor.RegisterArray<std::vector<ContactIdentityRow>>();
-        ctor.RegisterArray<std::vector<ContactThreadRow>>();
-        if (auto group_handle = ctor.RegisterStruct<GroupListRow>()) {
-          group_handle.RegisterMember("thread_id", &GroupListRow::thread_id);
-          group_handle.RegisterMember("title", &GroupListRow::title);
-          group_handle.RegisterMember("members", &GroupListRow::members);
-          group_handle.RegisterMember("avatar_letter", &GroupListRow::avatar_letter);
-          group_handle.RegisterMember("avatar_tone", &GroupListRow::avatar_tone);
-        }
-        ctor.RegisterArray<std::vector<GroupListRow>>();
-        if (auto detail_handle = ctor.RegisterStruct<ContactDetail>()) {
-          detail_handle.RegisterMember("id", &ContactDetail::id);
-          detail_handle.RegisterMember("title", &ContactDetail::title);
-          detail_handle.RegisterMember("subtitle", &ContactDetail::subtitle);
-          detail_handle.RegisterMember("short_id", &ContactDetail::short_id);
-          detail_handle.RegisterMember("display_name", &ContactDetail::display_name);
-          detail_handle.RegisterMember("nickname", &ContactDetail::nickname);
-          detail_handle.RegisterMember("their_nickname", &ContactDetail::their_nickname);
-          detail_handle.RegisterMember("account_id", &ContactDetail::account_id);
-          detail_handle.RegisterMember("peer_id", &ContactDetail::peer_id);
-          detail_handle.RegisterMember("multiaddrs_text", &ContactDetail::multiaddrs_text);
-          detail_handle.RegisterMember("multiaddrs_summary", &ContactDetail::multiaddrs_summary);
-          detail_handle.RegisterMember("trust", &ContactDetail::trust);
-          detail_handle.RegisterMember("trust_key", &ContactDetail::trust_key);
-          detail_handle.RegisterMember("signing_fingerprint", &ContactDetail::signing_fingerprint);
-          detail_handle.RegisterMember("message_hint", &ContactDetail::message_hint);
-          detail_handle.RegisterMember("remote_updated", &ContactDetail::remote_updated);
-          detail_handle.RegisterMember("can_message", &ContactDetail::can_message);
-          detail_handle.RegisterMember("name_placeholder", &ContactDetail::name_placeholder);
-          detail_handle.RegisterMember("refreshing", &ContactDetail::refreshing);
-          detail_handle.RegisterMember("relay_host", &ContactDetail::relay_host);
-          detail_handle.RegisterMember("relay_reach", &ContactDetail::relay_reach);
-          detail_handle.RegisterMember("has_icon", &ContactDetail::has_icon);
-          detail_handle.RegisterMember("icon_src", &ContactDetail::icon_src);
-          detail_handle.RegisterMember("avatar_letter", &ContactDetail::avatar_letter);
-          detail_handle.RegisterMember("avatar_tone", &ContactDetail::avatar_tone);
-          detail_handle.RegisterMember("identities", &ContactDetail::identities);
-          detail_handle.RegisterMember("threads", &ContactDetail::threads);
-          detail_handle.RegisterMember("member_preview", &ContactDetail::member_preview);
-          detail_handle.RegisterMember("member_from_dm", &ContactDetail::member_from_dm);
-          detail_handle.RegisterMember("member_from_card", &ContactDetail::member_from_card);
-          detail_handle.RegisterMember("member_same_name", &ContactDetail::member_same_name);
-          detail_handle.RegisterMember("starred", &ContactDetail::starred);
-          detail_handle.RegisterMember("can_share_account", &ContactDetail::can_share_account);
-          detail_handle.RegisterMember("can_share_qr", &ContactDetail::can_share_qr);
-        }
-        ctor.Bind("contacts", &controller.contacts_);
-        ctor.Bind("contact_sections", &controller.contact_sections_);
-        ctor.Bind("contact_index", &controller.contact_index_);
-        ctor.Bind("contact_index_bubble", &controller.contact_index_bubble_);
-        ctor.Bind("search_query", &controller.search_query_);
-        ctor.Bind("account_sync_syncing", &controller.account_sync_syncing_);
-        ctor.Bind("account_sync_delayed", &controller.account_sync_delayed_);
-        ctor.Bind("add_query", &controller.add_query_);
-        ctor.Bind("add_rows", &controller.add_rows_);
-        ctor.Bind("add_searching", &controller.add_searching_);
-        ctor.Bind("add_no_results", &controller.add_no_results_);
-        ctor.Bind("my_has_account", &controller.my_has_account_);
-        ctor.Bind("my_name", &controller.my_name_);
-        ctor.Bind("my_account_id", &controller.my_account_id_);
-        ctor.Bind("my_account_id_shown", &controller.my_account_id_shown_);
-        ctor.Bind("my_has_icon", &controller.my_has_icon_);
-        ctor.Bind("my_icon_src", &controller.my_icon_src_);
-        ctor.Bind("my_avatar_letter", &controller.my_avatar_letter_);
-        ctor.Bind("my_avatar_tone", &controller.my_avatar_tone_);
-        ctor.Bind("my_qr_svg_rml", &controller.my_qr_svg_rml_);
-        ctor.Bind("qr_size", &controller.qr_size_);
-        ctor.Bind("qr_name", &controller.qr_name_);
-        ctor.Bind("qr_hint", &controller.qr_hint_);
-        ctor.Bind("qr_can_share", &controller.qr_can_share_);
-        ctor.Bind("qr_can_share_file", &controller.qr_can_share_file_);
-        ctor.Bind("qr_save_label", &controller.qr_save_label_);
-        ctor.Bind("can_scan", &controller.can_scan_);
-        ctor.Bind("can_new_group", &controller.can_new_group_);
-        ctor.Bind("nc_sections", &controller.new_chat_sections_);
-        ctor.Bind("nc_index", &controller.new_chat_index_);
-        ctor.Bind("nc_has_contacts", &controller.new_chat_has_contacts_);
-        ctor.Bind("nc_query", &controller.new_chat_query_);
-        ctor.Bind("blocked_rows", &controller.blocked_rows_);
-        ctor.Bind("group_list_rows", &controller.group_list_rows_);
-        ctor.Bind("group_list_count", &controller.group_list_count_);
-        ctor.Bind("compact_layout", &controller.compact_layout_);
-        ctor.Bind("advanced", &controller.advanced_);
-        ctor.Bind("selected", &controller.selected_);
-        ctor.BindEventCallback("select_contact", &ContactsController::SelectContactCallback);
-        ctor.BindEventCallback("back_to_list", &ContactsController::BackToListCallback);
-        ctor.BindEventCallback("start_chat", &ContactsController::StartChatCallback);
-        ctor.BindEventCallback("secure_message", &ContactsController::SecureMessageCallback);
-        ctor.BindEventCallback("add_member_contact", &ContactsController::AddMemberContactCallback);
-        ctor.BindEventCallback("on_add_contact_menu", &ContactsController::AddContactMenuCallback);
-        ctor.BindEventCallback("find_someone", &ContactsController::FindSomeoneCallback);
-        ctor.BindEventCallback("call_contact_voice",
-                               DataEvent<>([this]() { OnCallContact(selected_.id.c_str(), false); }));
-        ctor.BindEventCallback("call_contact_video",
-                               DataEvent<>([this]() { OnCallContact(selected_.id.c_str(), true); }));
-        ctor.BindEventCallback("block_member", DataEvent<>([this]() { OnBlockMember(); }));
-        ctor.BindEventCallback("copy_contact_id", &ContactsController::CopyIdCallback);
-        ctor.BindEventCallback("share_contact", &ContactsController::ShareContactCallback);
-        ctor.BindEventCallback("share_friend", [](ui::DataModelHandle, ui::Event& ev, const ui::VariantList&) {
-          Instance().OnShareFriend(MenuPositionBelowEvent(ev));
-        });
-        ctor.BindEventCallback("share_qr_image",
-                               DataEventAt([this](ui::Event& ev) { OnShareQrImage(ShareAnchorOf(TapRectOf(ev))); }));
-        ctor.BindEventCallback("share_card_file",
-                               DataEventAt([this](ui::Event& ev) { OnShareCardFile(ShareAnchorOf(TapRectOf(ev))); }));
-        ctor.BindEventCallback("save_qr_image", DataEvent<>([this]() { OnSaveQrImage(); }));
-        ctor.BindEventCallback("toggle_trust_friendly", &ContactsController::ToggleTrustFriendlyCallback);
-        ctor.BindEventCallback("tap_contact_avatar", DataEvent<>([this]() { OnTapAvatar(); }));
-        ctor.BindEventCallback("toggle_star", DataEvent<>([this]() { OnToggleStar(); }));
-        ctor.BindEventCallback("block_contact", &ContactsController::BlockContactCallback);
-        ctor.BindEventCallback("unblock_contact", &ContactsController::UnblockContactCallback);
-        ctor.BindEventCallback("remove_contact", &ContactsController::RemoveContactCallback);
-        ctor.BindEventCallback("open_thread", &ContactsController::OpenThreadCallback);
-        ctor.BindEventCallback("on_search_changed", &ContactsController::OnSearchChangedCallback);
-        ctor.BindEventCallback("on_contact_field_changed", &ContactsController::OnContactFieldChangedCallback);
-        ctor.BindEventCallback("on_contact_field_left", DataEvent<>([this]() { OnContactFieldLeft(); }));
-        ctor.Bind("admin_shown", &admin_shown_);
-        ctor.Bind("group_role_shown", &group_role_shown_);
-        ctor.Bind("group_role_text", &group_role_text_);
-        ctor.BindEventCallback("admin_menu", DataEvent<>([this]() { OnGroupAdminMenu(); }));
-        ctor.Bind("admin_can_reinvite", &admin_can_reinvite_);
-        ctor.Bind("admin_can_remove", &admin_can_remove_);
-        ctor.Bind("admin_can_set_admin", &admin_can_set_admin_);
-        ctor.Bind("admin_is_admin", &admin_is_admin_);
-        ctor.Bind("admin_reinvite_note", &admin_reinvite_note_);
-        ctor.Bind("admin_can_remove_added", &admin_can_remove_added_);
-        ctor.Bind("admin_remove_added_label", &admin_remove_added_label_);
-        ctor.Bind("admin_can_reinvite_removed", &admin_can_reinvite_removed_);
-        ctor.Bind("admin_reinvite_removed_label", &admin_reinvite_removed_label_);
-        ctor.BindEventCallback("admin_remove_added", DataEvent<>([this]() {
-                                 if (admin_can_remove_added_ && group_admin_.remove_added) {
-                                   group_admin_.remove_added();
-                                 }
-                               }));
-        ctor.BindEventCallback("admin_reinvite_removed", DataEvent<>([this]() {
-                                 if (admin_can_reinvite_removed_ && group_admin_.reinvite_removed) {
-                                   group_admin_.reinvite_removed();
-                                 }
-                               }));
-        ctor.BindEventCallback("admin_reinvite", DataEvent<>([this]() { OnGroupAdminReinvite(); }));
-        ctor.BindEventCallback("admin_remove", DataEvent<>([this]() { OnGroupAdminRemove(); }));
-        ctor.BindEventCallback("admin_set_admin", DataEvent<>([this]() { OnGroupAdminSetAdmin(); }));
-        ctor.BindEventCallback("refresh_contact", &ContactsController::RefreshContactCallback);
-        ctor.BindEventCallback("add_search_changed", &ContactsController::AddSearchChangedCallback);
-        ctor.BindEventCallback("add_pick", DataEvent<std::string>([this](const std::string& i) { OnAddPick(i); }));
-        ctor.BindEventCallback("add_action", DataEvent<std::string>([this](const std::string& a) { OnAddAction(a); }));
-        ctor.BindEventCallback("add_copy_id", DataEvent<>([this]() { OnAddCopyId(); }));
-        ctor.BindEventCallback("add_share",
-                               DataEventAt([this](ui::Event& ev) { OnAddShare(ShareAnchorOf(TapRectOf(ev))); }));
-        ctor.BindEventCallback("new_chat_pick", &ContactsController::NewChatPickCallback);
-        ctor.BindEventCallback("new_chat_action", &ContactsController::NewChatActionCallback);
-        ctor.BindEventCallback("new_chat_search_changed", &ContactsController::NewChatSearchCallback);
-        ctor.BindEventCallback("blocked_unblock",
-                               DataEvent<std::string>([this](const std::string& id) { OnUnblockListed(id); }));
-        ctor.BindEventCallback("blocked_open_contact",
-                               DataEvent<std::string>([this](const std::string& id) { OnOpenBlockedContact(id); }));
-        ctor.BindEventCallback("open_group_list", DataEvent<>([this]() { OpenGroupList(); }));
-        ctor.BindEventCallback("group_list_open",
-                               DataEvent<std::string>([this](const std::string& id) { OnGroupListOpen(id); }));
-        // The strip says which list it drives: contacts_index_at('new_chat'); no argument is the Contacts tab.
-        ctor.BindEventCallback("contacts_index_at",
-                               [this](ui::DataModelHandle, ui::Event& ev, const ui::VariantList& args) {
-                                 OnContactsIndexAt(ev, EventArgAsString(args, 0).value_or("contacts"));
-                               });
-        ctor.BindEventCallback("contacts_index_end", DataEventAt([this](ui::Event&) { OnContactsIndexEnd(); }));
-        // The wide Contacts list's hover buttons (contacts_wide.rml): what a left swipe does on the phone's New chat
-        // rows (Info, Voice, Video, More), as `contact_row_action('voice', contact.id)`.
-        ctor.BindEventCallback("contact_row_action",
-                               [this](ui::DataModelHandle, ui::Event& ev, const ui::VariantList& args) {
-                                 const std::optional<std::string> action = EventArgAsString(args, 0);
-                                 const std::optional<std::string> id = EventArgAsString(args, 1);
-                                 if (!action || !id) {
-                                   return;
-                                 }
-                                 ev.StopPropagation(); // the button sits in a row that selects the contact
-                                 OnContactRowAction(*id, *action, ev);
-                               });
-      });
-
-  if (registered && !row_menu_registered_) {
-    row_menu_registered_ = true;
-    // A right click on a wide Contacts row opens the swipe's four actions as a menu. The phone's long press keeps
-    // doing what it did (nothing on a contact row), so this answers only in the wide layout.
-    ContextMenuHost::Instance().RegisterProvider(
-        [this, token = lifetime_.token(), snapshot = lifetime_.Snapshot()](const ContextMenuRequest& request) {
-          if (!pp::Lifetime::Alive(token, snapshot) || ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-            return std::vector<ContextMenuAction>{};
-          }
-          for (ui::Element* cur = request.target; cur != nullptr; cur = cur->GetParentNode()) {
-            if (cur->HasAttribute("contact-id")) {
-              return ContactRowMenuActions(std::string(cur->GetAttribute("contact-id", ui::String()).c_str()));
-            }
-          }
-          return std::vector<ContextMenuAction>{};
-        });
-  }
-
-  return registered;
-}
-
-void ContactsController::OnContactRowAction(const std::string& contact_id, const std::string& action, ui::Event& ev) {
+void ContactsController::OnContactRowAction(const std::string& contact_id, const std::string& action,
+                                            const MenuAnchor& at) {
   if (action != "more") {
     OnNewChatSwipeAction(contact_id, action);
     return;
@@ -820,8 +557,56 @@ void ContactsController::OnContactRowAction(const std::string& contact_id, const
   std::string title;
   std::vector<ContextMenuAction> actions = NewChatMoreActions(contact_id, &title);
   if (!actions.empty()) {
-    ContextMenuHost::Instance().ShowActions(MenuPositionBelowEvent(ev), std::move(actions), {}, title);
+    ShowMenuAt(at, std::move(actions), title);
   }
+}
+
+void ContactsController::OnAddMemberContact() {
+  // The usual add-by-Account-ID path (directory lookup, keys from it, never from the group); once added, the page
+  // turns into the contact's own (AddContactFromHit selects it).
+  if (!view().selected.member_preview) {
+    return;
+  }
+  if (view().selected.member_from_card) {
+    // Opened from a contact card: the card in hand makes the contact (it holds the keys; no directory is asked).
+    OnAddMemberFromCard();
+    return;
+  }
+  if (view().selected.member_from_dm && add_stranger_) {
+    // From their 1:1 chat: the chat menu's own Add (the local directory copy; the chat goes to the new contact).
+    OnAddMemberFromChat();
+    return;
+  }
+  AddContactByQuery(view().selected.member_account.c_str());
+}
+
+void ContactsController::OnToggleTrustFriendly() {
+  OnSetTrust(view().selected.trust_key == "friendly" ? "unknown" : "friendly");
+}
+
+void ContactsController::OnNewChatSearchChanged() {
+  SyncNewChat();
+  DirtyNewChat();
+}
+
+void ContactsController::OnGroupAdminRemoveAdded() {
+  if (view().admin_can_remove_added && group_admin_.remove_added) {
+    group_admin_.remove_added();
+  }
+}
+
+void ContactsController::OnGroupAdminReinviteRemoved() {
+  if (view().admin_can_reinvite_removed && group_admin_.reinvite_removed) {
+    group_admin_.reinvite_removed();
+  }
+}
+
+std::vector<ContextMenuAction> ContactsController::ContactRowMenu(const std::string& contact_id) {
+  // The phone's long press keeps doing what it did (nothing on a contact row): only the wide layout has the menu.
+  if (ChromeSnapshot().layout_mode == LayoutMode::Compact) {
+    return {};
+  }
+  return ContactRowMenuActions(contact_id);
 }
 
 std::vector<ContextMenuAction> ContactsController::ContactRowMenuActions(const std::string& contact_id) {
@@ -843,53 +628,29 @@ std::vector<ContextMenuAction> ContactsController::ContactRowMenuActions(const s
 }
 
 void ContactsController::SetShowAdvanced(const bool advanced) {
-  if (advanced_ == advanced) {
+  if (view().advanced == advanced) {
     return;
   }
-  advanced_ = advanced;
-  DataModelHost::Instance().Dirty("contacts", "advanced");
-}
-
-void ContactsController::DirtyAll() {
-  auto& host = DataModelHost::Instance();
-  host.Dirty("contacts", "contacts");
-  host.Dirty("contacts", "contact_sections");
-  host.Dirty("contacts", "contact_index");
-  host.Dirty("contacts", "contact_index_bubble");
-  host.Dirty("contacts", "search_query");
-  host.Dirty("contacts", "compact_layout");
-  host.Dirty("contacts", "advanced");
-  host.Dirty("contacts", "selected");
-  host.Dirty("contacts", "admin_shown");
-  host.Dirty("contacts", "group_role_shown");
-  host.Dirty("contacts", "group_role_text");
-  host.Dirty("contacts", "admin_can_reinvite");
-  host.Dirty("contacts", "admin_can_remove");
-  host.Dirty("contacts", "admin_can_set_admin");
-  host.Dirty("contacts", "admin_is_admin");
-  host.Dirty("contacts", "admin_reinvite_note");
-  host.Dirty("contacts", "admin_can_remove_added");
-  host.Dirty("contacts", "admin_remove_added_label");
-  host.Dirty("contacts", "admin_can_reinvite_removed");
-  host.Dirty("contacts", "admin_reinvite_removed_label");
+  view().advanced = advanced;
+  model_.Dirty("advanced");
 }
 
 void ContactsController::SyncLayoutMode() {
   const ShellChromeSnapshot chrome = ChromeSnapshot();
   const bool compact = chrome.layout_mode == LayoutMode::Compact;
-  if (compact_layout_ == compact) {
+  if (view().compact_layout == compact) {
     return;
   }
 
-  compact_layout_ = compact;
+  view().compact_layout = compact;
   if (!compact) {
     if (IsContactDetailTransientActive(chrome) && shell_navigation_.pop_transient) {
       shell_navigation_.pop_transient();
     }
-    if (!selected_.id.empty() && shell_navigation_.set_primary_pane) {
+    if (!view().selected.id.empty() && shell_navigation_.set_primary_pane) {
       shell_navigation_.set_primary_pane("contact_detail");
     }
-  } else if (!selected_.id.empty()) {
+  } else if (!view().selected.id.empty()) {
     if (shell_navigation_.clear_primary_pane) {
       shell_navigation_.clear_primary_pane();
     }
@@ -905,15 +666,15 @@ void ContactsController::SyncLayoutMode() {
 }
 
 void ContactsController::SyncFromStore() {
-  contacts_.clear();
-  contact_sections_.clear();
-  contact_index_.clear();
-  contact_index_bubble_ = "";
+  view().contacts.clear();
+  view().contact_sections.clear();
+  view().contact_index.clear();
+  view().contact_index_bubble = "";
   if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized) {
     return;
   }
 
-  const std::string query = util::Trim(search_query_.c_str());
+  const std::string query = util::Trim(view().search_query.c_str());
   Roe<std::vector<Contact>> stored = contacts_ports_.list_contacts
                                          ? contacts_ports_.list_contacts()
                                          : Roe<std::vector<Contact>>::error(Error("contacts port unavailable"));
@@ -930,126 +691,18 @@ void ContactsController::SyncFromStore() {
       rows.back().starred = StarRank(starred, contact.id) >= 0;
     }
   }
-  contact_sections_ = ContactSections(std::move(rows));
-  contact_index_ = ContactIndexLetters(contact_sections_);
-  for (const NewChatSectionRow& section : contact_sections_) {
-    contacts_.insert(contacts_.end(), section.rows.begin(), section.rows.end());
-  }
-}
-
-std::vector<ContactsController::NewChatSectionRow> ContactsController::ContactSections(
-    std::vector<ContactListRow> rows) {
-  std::stable_sort(rows.begin(), rows.end(), [](const ContactListRow& a, const ContactListRow& b) {
-    return NameIndexLess(a.title.c_str(), b.title.c_str());
-  });
-  std::vector<NewChatSectionRow> sections;
-  for (ContactListRow& row : rows) {
-    const ui::String letter(1, NameIndexLetter(row.title.c_str()));
-    if (sections.empty() || sections.back().letter != letter) {
-      sections.push_back({letter, {}});
-    }
-    sections.back().rows.push_back(std::move(row));
-  }
-  return sections;
-}
-
-namespace {
-constexpr std::string_view kIndexLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#";
-}
-
-std::vector<ContactsController::IndexLetterRow> ContactsController::ContactIndexLetters(
-    const std::vector<NewChatSectionRow>& sections) {
-  std::vector<IndexLetterRow> letters;
-  for (const char letter : kIndexLetters) {
-    const bool present = std::any_of(sections.begin(), sections.end(), [&](const NewChatSectionRow& section) {
-      return section.letter.size() == 1 && section.letter[0] == letter;
-    });
-    letters.push_back({ui::String(1, letter), present});
-  }
-  return letters;
-}
-
-int ContactsController::ContactSectionForLetter(const std::vector<NewChatSectionRow>& sections, const char letter) {
-  if (sections.empty()) {
-    return -1;
-  }
-  const size_t wanted = kIndexLetters.find(letter);
-  for (size_t i = 0; i < sections.size(); ++i) {
-    const size_t at = sections[i].letter.empty() ? std::string_view::npos : kIndexLetters.find(sections[i].letter[0]);
-    if (wanted != std::string_view::npos && at != std::string_view::npos && at >= wanted) {
-      return static_cast<int>(i);
-    }
-  }
-  return static_cast<int>(sections.size()) - 1;
-}
-
-void ContactsController::OnContactsIndexAt(ui::Event& ev, const std::string& target) {
-  ui::Element* strip = ev.GetCurrentElement();
-  if (!strip) {
-    return;
-  }
-  // The letter whose centre is nearest the finger (above the first or below the last picks that end).
-  const float y = static_cast<float>(ev.GetParameter<int>("mouse_y", 0));
-  ui::ElementList letters;
-  strip->QuerySelectorAll(letters, ".contacts-index-letter");
-  int nearest = -1;
-  float nearest_distance = 0.f;
-  for (size_t i = 0; i < letters.size() && i < kIndexLetters.size(); ++i) {
-    const float centre = letters[i]->GetAbsoluteOffset(ui::BoxArea::Border).y +
-                         letters[i]->GetBox().GetSize(ui::BoxArea::Border).y * 0.5f;
-    const float distance = std::abs(centre - y);
-    if (nearest < 0 || distance < nearest_distance) {
-      nearest = static_cast<int>(i);
-      nearest_distance = distance;
-    }
-  }
-  if (nearest < 0) {
-    return;
-  }
-  const char letter = kIndexLetters[static_cast<size_t>(nearest)];
-  if (contact_index_bubble_ != ui::String(1, letter)) {
-    contact_index_bubble_ = ui::String(1, letter);
-    DataModelHost::Instance().Dirty("contacts", "contact_index_bubble");
-  }
-  ScrollIndexListTo(strip, target, target == "new_chat" ? new_chat_sections_ : contact_sections_, letter);
-}
-
-void ContactsController::ScrollIndexListTo(ui::Element* strip, const std::string& target,
-                                           const std::vector<NewChatSectionRow>& sections, const char letter) {
-  // Scroll so the section's header sits just under the bar (the list view's top padding).
-  const bool new_chat = target == "new_chat";
-  const int section = ContactSectionForLetter(sections, letter);
-  ui::Element* panel = strip ? strip->GetParentNode() : nullptr;
-  ui::Element* view = panel ? panel->QuerySelector(new_chat ? ".nc-scroll" : ".contacts-list-view") : nullptr;
-  if (section < 0 || !view) {
-    return;
-  }
-  ui::ElementList headers;
-  view->QuerySelectorAll(headers, new_chat ? ".nc-section-header" : ".contacts-section-header");
-  if (static_cast<size_t>(section) >= headers.size()) {
-    return;
-  }
-  const float header_top = headers[static_cast<size_t>(section)]->GetAbsoluteOffset(ui::BoxArea::Border).y;
-  const float view_top = view->GetAbsoluteOffset(ui::BoxArea::Border).y;
-  const float under_bar = view->GetBox().GetEdge(ui::BoxArea::Padding, ui::BoxEdge::Top);
-  const float max_top = std::max(0.f, view->Scroll().GetScrollHeight() - view->GetClientHeight());
-  view->Scroll().SetScrollTop(
-      std::clamp(view->Scroll().GetScrollTop() + header_top - view_top - under_bar, 0.f, max_top));
-}
-
-void ContactsController::OnContactsIndexEnd() {
-  if (!contact_index_bubble_.empty()) {
-    contact_index_bubble_ = "";
-    DataModelHost::Instance().Dirty("contacts", "contact_index_bubble");
+  view().contact_sections = ContactsModel::ContactSections(std::move(rows));
+  view().contact_index = ContactsModel::ContactIndexLetters(view().contact_sections);
+  for (const NewChatSectionRow& section : view().contact_sections) {
+    view().contacts.insert(view().contacts.end(), section.rows.begin(), section.rows.end());
   }
 }
 
 void ContactsController::SyncLists() {
   SyncFromStore();
-  auto& host = DataModelHost::Instance();
-  host.Dirty("contacts", "contacts"); // a rebuilt list is redrawn only once its variables are marked
-  host.Dirty("contacts", "contact_sections");
-  host.Dirty("contacts", "contact_index");
+  model_.Dirty("contacts"); // a rebuilt list is redrawn only once its variables are marked
+  model_.Dirty("contact_sections");
+  model_.Dirty("contact_index");
   if (new_chat_open_) {
     SyncNewChat();
     DirtyNewChat();
@@ -1067,13 +720,13 @@ void ContactsController::SyncLists() {
 }
 
 void ContactsController::SetAccountSync(const bool syncing, const bool delayed) {
-  if (account_sync_syncing_ == syncing && account_sync_delayed_ == delayed) {
+  if (view().account_sync_syncing == syncing && view().account_sync_delayed == delayed) {
     return;
   }
-  account_sync_syncing_ = syncing;
-  account_sync_delayed_ = delayed;
-  DataModelHost::Instance().Dirty("contacts", "account_sync_syncing");
-  DataModelHost::Instance().Dirty("contacts", "account_sync_delayed");
+  view().account_sync_syncing = syncing;
+  view().account_sync_delayed = delayed;
+  model_.Dirty("account_sync_syncing");
+  model_.Dirty("account_sync_delayed");
 }
 
 void ContactsController::OnContactsChanged() {
@@ -1083,8 +736,8 @@ void ContactsController::OnContactsChanged() {
 void ContactsController::Refresh() {
   FlushPending();
   SyncLists();
-  if (!selected_.id.empty()) {
-    LoadSelectedDetail(selected_.id.c_str());
+  if (!view().selected.id.empty()) {
+    LoadSelectedDetail(view().selected.id.c_str());
   }
   DirtyAll();
   // Do not call context_->Update() here: Refresh runs from UI PostTasks (thread/message
@@ -1094,11 +747,11 @@ void ContactsController::Refresh() {
 
 void ContactsController::OnNavTabActivated() {
   FlushPending();
-  selected_ = {};
+  view().selected = {};
   contact_dirty_ = false;
   debounce_deadline_ms_ = 0;
-  search_query_ = "";
-  compact_layout_ = ChromeSnapshot().layout_mode == LayoutMode::Compact;
+  view().search_query = "";
+  view().compact_layout = ChromeSnapshot().layout_mode == LayoutMode::Compact;
   SyncFromStore();
   SyncGroupList();
   DirtyGroupList();
@@ -1106,84 +759,9 @@ void ContactsController::OnNavTabActivated() {
   NotifySurfaceChanged();
 }
 
-void ContactsController::SelectContactCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                               const ui::VariantList& args) {
-  if (args.empty() || args[0].GetType() != ui::Variant::STRING) {
-    return;
-  }
-  Instance().OnSelectContact(std::string(args[0].Get<ui::String>().c_str()));
-}
-
-void ContactsController::BackToListCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                            const ui::VariantList& /*args*/) {
-  Instance().OnBackToList();
-}
-
-void ContactsController::StartChatCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                           const ui::VariantList& /*args*/) {
-  Instance().OnStartChat();
-}
-
-void ContactsController::SecureMessageCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                               const ui::VariantList& /*args*/) {
-  Instance().OnSecureMessage();
-}
-
-void ContactsController::AddMemberContactCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                                  const ui::VariantList& /*args*/) {
-  // The usual add-by-Account-ID path (directory lookup, keys from it, never from the group); once added, the page
-  // turns into the contact's own (AddContactFromHit selects it).
-  ContactsController& controller = Instance();
-  if (!controller.selected_.member_preview) {
-    return;
-  }
-  if (controller.selected_.member_from_card) {
-    // Opened from a contact card: the card in hand makes the contact (it holds the keys; no directory is asked).
-    controller.OnAddMemberFromCard();
-    return;
-  }
-  if (controller.selected_.member_from_dm && controller.add_stranger_) {
-    // From their 1:1 chat: the chat menu's own Add (the local directory copy; the chat goes to the new contact).
-    controller.OnAddMemberFromChat();
-    return;
-  }
-  controller.AddContactByQuery(controller.selected_.member_account.c_str());
-}
-
-void ContactsController::AddContactMenuCallback(ui::DataModelHandle /*model*/, ui::Event& ev,
-                                                const ui::VariantList& /*args*/) {
-  Instance().OnAddContactMenu(ev);
-}
-
-void ContactsController::FindSomeoneCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                             const ui::VariantList& /*args*/) {
-  Instance().OnFindSomeone();
-}
-
-void ContactsController::OnContactFieldChangedCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                                       const ui::VariantList& /*args*/) {
-  Instance().OnContactFieldChanged();
-}
-
-void ContactsController::RefreshContactCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                                const ui::VariantList& /*args*/) {
-  Instance().OnRefreshContact();
-}
-
-void ContactsController::ToggleTrustFriendlyCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                                     const ui::VariantList& /*args*/) {
-  auto& controller = Instance();
-  controller.OnSetTrust(controller.selected_.trust_key == "friendly" ? "unknown" : "friendly");
-}
-
-void ContactsController::BlockContactCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                              const ui::VariantList& /*args*/) {
-  Instance().OnBlockSelected();
-}
-
 void ContactsController::OnBlockSelected() {
   const std::string name =
-      selected_.title.empty() ? ViewText("contacts.this_contact") : std::string(selected_.title.c_str());
+      view().selected.title.empty() ? ViewText("contacts.this_contact") : std::string(view().selected.title.c_str());
   ShowConfirm(
       ViewText("contacts.block_confirm_title"), ViewText("contacts.block_confirm_body", {{"name", name}}),
       [](const bool ok) {
@@ -1194,91 +772,31 @@ void ContactsController::OnBlockSelected() {
       true);
 }
 
-void ContactsController::UnblockContactCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                                const ui::VariantList& /*args*/) {
-  Instance().OnSetTrust("unknown");
-}
-
-void ContactsController::CopyIdCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                        const ui::VariantList& /*args*/) {
-  Instance().OnCopyId();
-}
-
-void ContactsController::ShareContactCallback(ui::DataModelHandle /*model*/, ui::Event& ev,
-                                              const ui::VariantList& /*args*/) {
-  Instance().OnShareContact(MenuPositionBelowEvent(ev));
-}
-
-void ContactsController::RemoveContactCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                               const ui::VariantList& /*args*/) {
-  Instance().OnRemoveContact();
-}
-
-void ContactsController::OpenThreadCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                            const ui::VariantList& args) {
-  if (args.empty() || args[0].GetType() != ui::Variant::STRING) {
-    return;
-  }
-  Instance().OnOpenThread(std::string(args[0].Get<ui::String>().c_str()));
-}
-
-namespace {
-/** The keyboard's search / return key arrives as a change event with linebreak set: it only dismisses the keyboard. */
-void DismissKeyboardOnReturn(ui::Event& ev) {
-  if (!ev.GetParameter<bool>("linebreak", false)) {
-    return;
-  }
-  if (ui::Element* target = ev.GetTargetElement()) {
-    target->Blur();
-  }
-  if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-    system->DeactivateKeyboard();
-  }
-}
-
-// A change event runs before data-value has copied the field into the model, so the model still holds the text from one
-// keystroke ago (Kenneth 2026-11-04: "输入了以后没什么反应"). The event carries the new text: take it from there.
-void TakeEventValue(ui::Event& ev, ui::String& field) {
-  const ui::String value = ev.GetParameter<ui::String>("value", field);
-  if (value != field) {
-    field = value;
-  }
-}
-} // namespace
-
-void ContactsController::OnSearchChangedCallback(ui::DataModelHandle /*model*/, ui::Event& ev,
-                                                 const ui::VariantList& /*args*/) {
-  auto& controller = Instance();
-  TakeEventValue(ev, controller.search_query_);
-  controller.OnSearchChanged();
-  DismissKeyboardOnReturn(ev);
-}
-
 void ContactsController::LoadSelectedDetail(const std::string& contact_id) {
   if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || !contacts_ports_.get_contact) {
-    selected_ = {};
+    view().selected = {};
     return;
   }
   auto contact = contacts_ports_.get_contact(contact_id);
   if (!contact || !*contact) {
-    selected_ = {};
+    view().selected = {};
     return;
   }
-  selected_ = ToContactDetail(**contact, contacts_ports_);
-  selected_.starred = StarRank(Starred(), contact_id) >= 0;
-  selected_.refreshing = refreshing_contacts_.count(contact_id) > 0;
-  ApplyMessagingEligibility(selected_, **contact, contacts_ports_);
+  view().selected = ToContactDetail(**contact, contacts_ports_);
+  view().selected.starred = StarRank(Starred(), contact_id) >= 0;
+  view().selected.refreshing = refreshing_contacts_.count(contact_id) > 0;
+  ApplyMessagingEligibility(view().selected, **contact, contacts_ports_);
 }
 
 void ContactsController::UpdateMessagingEligibility(const Contact& contact) {
-  ApplyMessagingEligibility(selected_, contact, contacts_ports_);
+  ApplyMessagingEligibility(view().selected, contact, contacts_ports_);
 }
 
 void ContactsController::OnSelectContact(const std::string& contact_id) {
   ClearGroupAdminCard();
   FlushPending();
   LoadSelectedDetail(contact_id);
-  if (selected_.id.empty()) {
+  if (view().selected.id.empty()) {
     return;
   }
   MaybeRefreshContactCard(contact_id);
@@ -1298,7 +816,7 @@ void ContactsController::OnShowMember(const std::string& account_id, const std::
     return;
   }
   FlushPending();
-  selected_ = MemberPreviewDetail(account_id, name, icon_src, from_dm);
+  view().selected = MemberPreviewDetail(account_id, name, icon_src, from_dm);
   OpenContactDetailPane();
   DirtyAll();
   NotifySurfaceChanged();
@@ -1325,10 +843,10 @@ void ContactsController::OnSelectContactSheet(const std::string& contact_id) {
   NoticeDetailSheetClosed();
   FlushPending();
   if (!DetailSheetOpen()) {
-    detail_under_sheet_ = selected_.member_preview ? std::string() : std::string(selected_.id.c_str());
+    detail_under_sheet_ = view().selected.member_preview ? std::string() : std::string(view().selected.id.c_str());
   }
   LoadSelectedDetail(contact_id);
-  if (selected_.id.empty()) {
+  if (view().selected.id.empty()) {
     return;
   }
   MaybeRefreshContactCard(contact_id);
@@ -1353,9 +871,9 @@ void ContactsController::OnShowMemberSheet(const std::string& account_id, const 
   NoticeDetailSheetClosed();
   FlushPending();
   if (!DetailSheetOpen()) {
-    detail_under_sheet_ = selected_.member_preview ? std::string() : std::string(selected_.id.c_str());
+    detail_under_sheet_ = view().selected.member_preview ? std::string() : std::string(view().selected.id.c_str());
   }
-  selected_ = MemberPreviewDetail(account_id, name, icon_src, from_dm);
+  view().selected = MemberPreviewDetail(account_id, name, icon_src, from_dm);
   OpenContactDetailSheet();
   DirtyAll();
   NotifySurfaceChanged();
@@ -1364,27 +882,27 @@ void ContactsController::OnShowMemberSheet(const std::string& account_id, const 
 void ContactsController::OnShowCardSheet(const std::string& account_id, const ChatContactCardFields& card,
                                          const std::string& same_name_contact) {
   OnShowMemberSheet(account_id, card.display_name, /*icon_src=*/"", /*from_dm=*/false);
-  if (!selected_.member_preview || selected_.member_account != account_id.c_str()) {
+  if (!view().selected.member_preview || view().selected.member_account != account_id.c_str()) {
     return; // not opened (no account)
   }
-  selected_.member_from_card = true;
-  selected_.member_card_json = card.card_json;
-  selected_.member_card_name = card.display_name;
-  selected_.member_same_name =
+  view().selected.member_from_card = true;
+  view().selected.member_card_json = card.card_json;
+  view().selected.member_card_name = card.display_name;
+  view().selected.member_same_name =
       same_name_contact.empty() ? "" : ViewText("contacts.member.same_name", {{"name", same_name_contact}}).c_str();
   DirtyAll();
 }
 
 void ContactsController::RefreshMemberIcon(const std::function<std::string(const std::string&)>& icon_for) {
-  if (!selected_.member_preview || !icon_for) {
+  if (!view().selected.member_preview || !icon_for) {
     return;
   }
-  const std::string icon = icon_for(selected_.member_account.c_str());
-  if (icon == selected_.icon_src.c_str()) {
+  const std::string icon = icon_for(view().selected.member_account.c_str());
+  if (icon == view().selected.icon_src.c_str()) {
     return;
   }
-  selected_.has_icon = !icon.empty();
-  selected_.icon_src = icon.c_str();
+  view().selected.has_icon = !icon.empty();
+  view().selected.icon_src = icon.c_str();
   DirtyAll();
   NotifySurfaceChanged();
 }
@@ -1410,19 +928,19 @@ void ContactsController::CloseSheetsBeforeLeaving() {
 
 void ContactsController::SetGroupAdminCard(GroupAdminCard card) {
   group_admin_ = std::move(card);
-  admin_can_reinvite_ = group_admin_.can_reinvite && group_admin_.reinvite;
-  admin_can_remove_ = group_admin_.can_remove && group_admin_.remove;
-  admin_can_set_admin_ = group_admin_.can_set_admin && group_admin_.set_admin;
-  admin_is_admin_ = group_admin_.is_admin;
-  admin_reinvite_note_ = group_admin_.reinvite_note.c_str();
-  admin_can_remove_added_ = static_cast<bool>(group_admin_.remove_added);
-  admin_remove_added_label_ = group_admin_.remove_added_label.c_str();
-  admin_can_reinvite_removed_ = static_cast<bool>(group_admin_.reinvite_removed);
-  admin_reinvite_removed_label_ = group_admin_.reinvite_removed_label.c_str();
-  admin_shown_ = admin_can_reinvite_ || admin_can_set_admin_ || admin_can_remove_ || admin_can_remove_added_ ||
-                 admin_can_reinvite_removed_;
-  group_role_text_ = group_admin_.role_text.c_str();
-  group_role_shown_ = !group_admin_.role_text.empty();
+  view().admin_can_reinvite = group_admin_.can_reinvite && group_admin_.reinvite;
+  view().admin_can_remove = group_admin_.can_remove && group_admin_.remove;
+  view().admin_can_set_admin = group_admin_.can_set_admin && group_admin_.set_admin;
+  view().admin_is_admin = group_admin_.is_admin;
+  view().admin_reinvite_note = group_admin_.reinvite_note.c_str();
+  view().admin_can_remove_added = static_cast<bool>(group_admin_.remove_added);
+  view().admin_remove_added_label = group_admin_.remove_added_label.c_str();
+  view().admin_can_reinvite_removed = static_cast<bool>(group_admin_.reinvite_removed);
+  view().admin_reinvite_removed_label = group_admin_.reinvite_removed_label.c_str();
+  view().admin_shown = view().admin_can_reinvite || view().admin_can_set_admin || view().admin_can_remove ||
+                       view().admin_can_remove_added || view().admin_can_reinvite_removed;
+  view().group_role_text = group_admin_.role_text.c_str();
+  view().group_role_shown = !group_admin_.role_text.empty();
   DirtyAll();
 }
 
@@ -1437,27 +955,27 @@ std::vector<ContextMenuAction> ContactsController::GroupAdminActions() {
     action.danger = danger;
     actions.push_back(std::move(action));
   };
-  if (admin_can_set_admin_) {
+  if (view().admin_can_set_admin) {
     add(
-        "admin_set_admin", ViewText(admin_is_admin_ ? "people_picker.remove_admin" : "people_picker.make_admin"),
+        "admin_set_admin", ViewText(view().admin_is_admin ? "people_picker.remove_admin" : "people_picker.make_admin"),
         [this]() { OnGroupAdminSetAdmin(); }, "../icons/v2/shield.svg", false);
   }
-  if (admin_can_reinvite_) {
+  if (view().admin_can_reinvite) {
     add(
         "admin_reinvite", ViewText("people_picker.reinvite"), [this]() { OnGroupAdminReinvite(); },
         "../icons/v2/send.svg", false);
   }
-  if (admin_can_reinvite_removed_ && group_admin_.reinvite_removed) {
+  if (view().admin_can_reinvite_removed && group_admin_.reinvite_removed) {
     add(
         "admin_reinvite_removed", group_admin_.reinvite_removed_label, [this]() { group_admin_.reinvite_removed(); },
         "../icons/v2/send.svg", false);
   }
-  if (admin_can_remove_added_ && group_admin_.remove_added) {
+  if (view().admin_can_remove_added && group_admin_.remove_added) {
     add(
         "admin_remove_added", group_admin_.remove_added_label, [this]() { group_admin_.remove_added(); },
         "../icons/v2/user-minus.svg", true);
   }
-  if (admin_can_remove_) {
+  if (view().admin_can_remove) {
     add(
         "admin_remove", ViewText("people_picker.remove_from_group"), [this]() { OnGroupAdminRemove(); },
         "../icons/v2/user-minus.svg", true);
@@ -1470,44 +988,44 @@ void ContactsController::OnGroupAdminMenu() {
   if (actions.empty()) {
     return;
   }
-  ContextMenuHost::Instance().ShowActions(ui::Vector2i(0, 0), std::move(actions), {}, selected_.title.c_str());
+  ShowMenuAt({}, std::move(actions), view().selected.title.c_str());
 }
 
 void ContactsController::ClearGroupAdminCard() {
-  if (!admin_shown_ && !group_role_shown_ && !group_admin_.reinvite && !group_admin_.set_admin &&
+  if (!view().admin_shown && !view().group_role_shown && !group_admin_.reinvite && !group_admin_.set_admin &&
       !group_admin_.remove && !group_admin_.remove_added && !group_admin_.reinvite_removed) {
     return;
   }
   group_admin_ = {};
-  admin_shown_ = false;
-  group_role_shown_ = false;
-  group_role_text_ = "";
-  admin_can_reinvite_ = false;
-  admin_can_set_admin_ = false;
-  admin_is_admin_ = false;
-  admin_can_remove_ = false;
-  admin_reinvite_note_ = "";
-  admin_can_remove_added_ = false;
-  admin_remove_added_label_ = "";
-  admin_can_reinvite_removed_ = false;
-  admin_reinvite_removed_label_ = "";
+  view().admin_shown = false;
+  view().group_role_shown = false;
+  view().group_role_text = "";
+  view().admin_can_reinvite = false;
+  view().admin_can_set_admin = false;
+  view().admin_is_admin = false;
+  view().admin_can_remove = false;
+  view().admin_reinvite_note = "";
+  view().admin_can_remove_added = false;
+  view().admin_remove_added_label = "";
+  view().admin_can_reinvite_removed = false;
+  view().admin_reinvite_removed_label = "";
   DirtyAll();
 }
 
 void ContactsController::OnGroupAdminReinvite() {
-  if (admin_can_reinvite_ && group_admin_.reinvite) {
+  if (view().admin_can_reinvite && group_admin_.reinvite) {
     group_admin_.reinvite();
   }
 }
 
 void ContactsController::OnGroupAdminSetAdmin() {
-  if (admin_can_set_admin_ && group_admin_.set_admin) {
+  if (view().admin_can_set_admin && group_admin_.set_admin) {
     group_admin_.set_admin();
   }
 }
 
 void ContactsController::OnGroupAdminRemove() {
-  if (!admin_can_remove_ || !group_admin_.remove) {
+  if (!view().admin_can_remove || !group_admin_.remove) {
     return;
   }
   // Asks first; once the person is out their page closes and the sheets under it stay (Kenneth 2026-11-04).
@@ -1532,7 +1050,7 @@ void ContactsController::OnDetailSheetClosed() {
   if (!under.empty()) {
     LoadSelectedDetail(under); // the Contacts tab's own page shows its contact again
   } else {
-    selected_ = {};
+    view().selected = {};
     contact_dirty_ = false;
     debounce_deadline_ms_ = 0;
   }
@@ -1543,7 +1061,7 @@ void ContactsController::OnDetailSheetClosed() {
 void ContactsController::MaybeRefreshContactCard(const std::string& contact_id) {
   // Not messageable yet: its card may never have arrived (its devices were out of reach when it was added,
   // #409). Opening it asks once more; the page updates when the card comes.
-  if (selected_.can_message || !contacts_ports_.refresh_contact_card || !contacts_ports_.get_contact) {
+  if (view().selected.can_message || !contacts_ports_.refresh_contact_card || !contacts_ports_.get_contact) {
     return;
   }
   auto contact = contacts_ports_.get_contact(contact_id);
@@ -1562,8 +1080,8 @@ void ContactsController::OpenContactDetailPane() {
     return; // the sheet shows the shared detail: a contact just added there (a member) stays in it
   }
   const ShellChromeSnapshot chrome = ChromeSnapshot();
-  compact_layout_ = chrome.layout_mode == LayoutMode::Compact;
-  if (compact_layout_) {
+  view().compact_layout = chrome.layout_mode == LayoutMode::Compact;
+  if (view().compact_layout) {
     if (shell_navigation_.clear_primary_pane) {
       shell_navigation_.clear_primary_pane();
     }
@@ -1601,7 +1119,7 @@ bool ContactsController::CloseContactDetailPane() {
 
 void ContactsController::OnDetailDismissed() {
   FlushPending();
-  selected_ = {};
+  view().selected = {};
   contact_dirty_ = false;
   debounce_deadline_ms_ = 0;
   DirtyAll();
@@ -1609,38 +1127,13 @@ void ContactsController::OnDetailDismissed() {
 }
 
 void ContactsController::OnProfileReset() {
-  selected_ = {};
+  view().selected = {};
   contact_dirty_ = false;
   debounce_deadline_ms_ = 0;
-  search_query_ = "";
+  view().search_query = "";
   SyncFromStore();
   DirtyAll();
   NotifySurfaceChanged();
-}
-
-void ContactsController::NewChatPickCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                             const ui::VariantList& args) {
-  if (args.empty() || args[0].GetType() != ui::Variant::STRING) {
-    return;
-  }
-  Instance().OnNewChatPick(std::string(args[0].Get<ui::String>().c_str()));
-}
-
-void ContactsController::NewChatActionCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                               const ui::VariantList& args) {
-  if (args.empty() || args[0].GetType() != ui::Variant::STRING) {
-    return;
-  }
-  Instance().OnNewChatAction(std::string(args[0].Get<ui::String>().c_str()));
-}
-
-void ContactsController::NewChatSearchCallback(ui::DataModelHandle /*model*/, ui::Event& ev,
-                                               const ui::VariantList& /*args*/) {
-  auto& controller = Instance();
-  TakeEventValue(ev, controller.new_chat_query_);
-  controller.SyncNewChat();
-  controller.DirtyNewChat();
-  DismissKeyboardOnReturn(ev);
 }
 
 void ContactsController::OpenNewChatPage() {
@@ -1650,12 +1143,12 @@ void ContactsController::OpenNewChatPage() {
   if (new_chat_open_ || !shell_navigation_.push_transient) {
     return;
   }
-  new_chat_query_ = "";
+  view().new_chat_query = "";
   SyncNewChat();
   SyncGroupList(); // its Groups row's count
   DirtyGroupList();
   new_chat_open_ = true;
-  DataModelHost::Instance().Dirty("contacts", "nc_query");
+  model_.Dirty("nc_query");
   DirtyNewChat();
   // A full-screen page over the Chats list (DEV/PLAN-minimal-nav.md E, Kenneth 2026-11-07): the shell's round back,
   // the edge swipe and the system back close it; the shell tells us when it is gone (OnNewChatDismissed).
@@ -1679,16 +1172,15 @@ void ContactsController::CloseNewChatPage() {
 }
 
 void ContactsController::DirtyNewChat() {
-  auto& host = DataModelHost::Instance();
-  host.Dirty("contacts", "nc_sections");
-  host.Dirty("contacts", "nc_index");
-  host.Dirty("contacts", "nc_has_contacts");
+  model_.Dirty("nc_sections");
+  model_.Dirty("nc_index");
+  model_.Dirty("nc_has_contacts");
 }
 
 void ContactsController::SyncNewChat() {
-  new_chat_sections_.clear();
-  new_chat_index_.clear();
-  new_chat_has_contacts_ = false;
+  view().new_chat_sections.clear();
+  view().new_chat_index.clear();
+  view().new_chat_has_contacts = false;
   if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || !contacts_ports_.list_contacts) {
     return;
   }
@@ -1719,52 +1211,52 @@ void ContactsController::SyncNewChat() {
       }
     }
   }
-  const NewChatList list = BuildNewChatList(input, chats, util::Trim(new_chat_query_.c_str()));
+  const NewChatList list = BuildNewChatList(input, chats, util::Trim(view().new_chat_query.c_str()));
   for (const NewChatSection& section : list.sections) {
     NewChatSectionRow out;
     out.letter = section.letter.c_str();
     for (const size_t i : section.contacts) {
       out.rows.push_back(rows[i]);
     }
-    new_chat_sections_.push_back(std::move(out));
+    view().new_chat_sections.push_back(std::move(out));
   }
-  new_chat_index_ = ContactIndexLetters(new_chat_sections_);
-  new_chat_has_contacts_ = !rows.empty();
+  view().new_chat_index = ContactsModel::ContactIndexLetters(view().new_chat_sections);
+  view().new_chat_has_contacts = !rows.empty();
 }
 
 void ContactsController::MessageContact(const std::string& contact_id) {
   LoadSelectedDetail(contact_id);
-  if (selected_.id.empty()) {
+  if (view().selected.id.empty()) {
     return;
   }
-  if (!selected_.can_message) {
-    if (!selected_.message_hint.empty()) {
-      ShowToast(selected_.message_hint.c_str());
+  if (!view().selected.can_message) {
+    if (!view().selected.message_hint.empty()) {
+      ShowToast(view().selected.message_hint.c_str());
     }
-    selected_ = {};
+    view().selected = {};
     return;
   }
   OnStartChat();
-  selected_ = {};
+  view().selected = {};
   DirtyAll();
 }
 
 // A contact chosen on the New chat page opens (or creates) the same chat the contact page's "Message" does.
 void ContactsController::OnNewChatPick(const std::string& contact_id) {
   LoadSelectedDetail(contact_id);
-  if (selected_.id.empty()) {
+  if (view().selected.id.empty()) {
     return;
   }
-  if (!selected_.can_message) {
-    if (!selected_.message_hint.empty()) {       // the demo app has no hint: no empty pill
-      ShowToast(selected_.message_hint.c_str()); // the page stays; the person cannot be messaged yet
+  if (!view().selected.can_message) {
+    if (!view().selected.message_hint.empty()) {       // the demo app has no hint: no empty pill
+      ShowToast(view().selected.message_hint.c_str()); // the page stays; the person cannot be messaged yet
     }
-    selected_ = {};
+    view().selected = {};
     return;
   }
   CloseNewChatPage();
   OnStartChat();
-  selected_ = {};
+  view().selected = {};
   DirtyAll();
 }
 
@@ -1783,14 +1275,14 @@ void ContactsController::OnNewChatSwipeAction(const std::string& contact_id, con
     std::vector<ContextMenuAction> actions = NewChatMoreActions(contact_id, &title);
     if (!actions.empty()) {
       // A bottom action sheet on phones: it ignores the position, as the Chats list's More does.
-      ContextMenuHost::Instance().ShowActions(ui::Vector2i(0, 0), std::move(actions), {}, title);
+      ShowMenuAt({}, std::move(actions), title);
     }
   }
 }
 
 std::vector<std::string> ContactsController::NewChatRowIds() const {
   std::vector<std::string> ids;
-  for (const NewChatSectionRow& section : new_chat_sections_) {
+  for (const NewChatSectionRow& section : view().new_chat_sections) {
     for (const ContactListRow& row : section.rows) {
       ids.push_back(row.id.c_str());
     }
@@ -1800,20 +1292,20 @@ std::vector<std::string> ContactsController::NewChatRowIds() const {
 
 void ContactsController::WithContactSelected(const std::string& contact_id, const std::function<void()>& run) {
   FlushPending();
-  ContactDetail previous = std::move(selected_);
+  ContactDetail previous = std::move(view().selected);
   LoadSelectedDetail(contact_id);
-  if (!selected_.id.empty()) {
+  if (!view().selected.id.empty()) {
     run();
   }
-  selected_ = std::move(previous); // another contact's page that was showing stays what it was
+  view().selected = std::move(previous); // another contact's page that was showing stays what it was
   DirtyAll();
 }
 
 void ContactsController::OnBlockContactById(const std::string& contact_id) {
   std::string name = ViewText("contacts.this_contact");
   WithContactSelected(contact_id, [this, &name]() {
-    if (!selected_.title.empty()) {
-      name = selected_.title.c_str();
+    if (!view().selected.title.empty()) {
+      name = view().selected.title.c_str();
     }
   });
   ShowConfirm(
@@ -1832,9 +1324,9 @@ std::vector<ContextMenuAction> ContactsController::NewChatMoreActions(const std:
   bool blocked = false;
   WithContactSelected(contact_id, [&]() {
     found = true;
-    blocked = selected_.trust_key == "blocked";
+    blocked = view().selected.trust_key == "blocked";
     if (title_out) {
-      *title_out = selected_.title.c_str();
+      *title_out = view().selected.title.c_str();
     }
   });
   if (!found) {
@@ -1881,7 +1373,7 @@ void ContactsController::OnBackToList() {
 }
 
 void ContactsController::OnContactFieldChanged() {
-  if (selected_.id.empty() || UiEditSession::Instance().RemountBlocking()) {
+  if (view().selected.id.empty() || UiEditSession::Instance().RemountBlocking()) {
     return;
   }
   contact_dirty_ = true;
@@ -1890,11 +1382,11 @@ void ContactsController::OnContactFieldChanged() {
   WakeForRemarkNotice();
 
   if (contacts_ports_.snapshot && contacts_ports_.snapshot().initialized && contacts_ports_.get_contact) {
-    if (auto existing = contacts_ports_.get_contact(selected_.id.c_str())) {
+    if (auto existing = contacts_ports_.get_contact(view().selected.id.c_str())) {
       if (*existing) {
-        const Contact preview = BuildContactFromDetail(**existing, selected_);
+        const Contact preview = BuildContactFromDetail(**existing, view().selected);
         UpdateMessagingEligibility(preview);
-        DataModelHost::Instance().Dirty("contacts", "selected");
+        model_.Dirty("selected");
       }
     }
   }
@@ -1958,19 +1450,19 @@ bool ContactsController::FlushSelectedContact() {
   if (UiEditSession::Instance().RemountBlocking()) {
     return true; // keep dirty; Tick/FlushPending will retry after remount settles
   }
-  if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || selected_.id.empty() ||
+  if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || view().selected.id.empty() ||
       !contacts_ports_.get_contact || !contacts_ports_.upsert_contact) {
     contact_dirty_ = false;
     return true;
   }
 
-  auto existing = contacts_ports_.get_contact(selected_.id.c_str());
+  auto existing = contacts_ports_.get_contact(view().selected.id.c_str());
   if (!existing || !*existing) {
     contact_dirty_ = false;
     return false;
   }
 
-  Contact updated = BuildContactFromDetail(**existing, selected_);
+  Contact updated = BuildContactFromDetail(**existing, view().selected);
   const bool remark_changed = updated.local.display_name != (*existing)->local.display_name;
   if (!contacts_ports_.upsert_contact(updated)) {
     remark_notice_.OnSaved(remark_changed, false);
@@ -1985,8 +1477,8 @@ bool ContactsController::FlushSelectedContact() {
   UpdateMessagingEligibility(updated);
   contact_dirty_ = false;
   SyncLists(); // a renamed contact reads the new name in New chat too
-  DataModelHost::Instance().Dirty("contacts", "contacts");
-  DataModelHost::Instance().Dirty("contacts", "selected");
+  model_.Dirty("contacts");
+  model_.Dirty("selected");
   if (contacts_ports_.notify_thread_changed) {
     contacts_ports_.notify_thread_changed();
   }
@@ -2039,15 +1531,15 @@ std::vector<ContextMenuAction> ContactsController::AddContactMenuActions() {
   };
 }
 
-void ContactsController::OnAddContactMenu(ui::Event& ev) {
+void ContactsController::OnAddContactMenu(const MenuAnchor& at) {
   if (!AccountAllows([this]() { OnAddContact(); })) {
     return; // the event is not kept: after a new account, Add contact itself
   }
-  if (compact_layout_) {
+  if (view().compact_layout) {
     OpenAddContactPage(); // the phone "+": a page sheet like New chat, not a menu
     return;
   }
-  ContextMenuHost::Instance().ShowActions(MenuPositionBelowEvent(ev), AddContactMenuActions());
+  ShowMenuAt(at, AddContactMenuActions());
 }
 
 void ContactsController::OnNewGroup() {
@@ -2094,9 +1586,9 @@ void ContactsController::OnAddContact() {
   if (!AccountAllows([this]() { OnAddContact(); })) {
     return;
   }
-  // Read the layout now: compact_layout_ only follows the Contacts tab, and New chat (on Chats) gets here without it.
-  compact_layout_ = ChromeSnapshot().layout_mode == LayoutMode::Compact;
-  if (AddContactUsesPage(compact_layout_)) {
+  // Read the layout now: view().compact_layout only follows the Contacts tab, and New chat (on Chats) gets here without it.
+  view().compact_layout = ChromeSnapshot().layout_mode == LayoutMode::Compact;
+  if (AddContactUsesPage(view().compact_layout)) {
     OpenAddContactPage(); // the phone: the Add contact page (scan, my QR, search), same as the Contacts "+"
     return;
   }
@@ -2203,7 +1695,7 @@ void ContactsController::OnAddedFromInvite(const Roe<std::string>& added) {
   OnSelectContact(added.value());
   // The same pill as an add from search. Whether they can be messaged yet is the page's to say (its card may not have
   // come yet; OnInviteCardAsked updates the page when it does).
-  ShowToast(ViewText("contacts.added", {{"name", std::string(selected_.title.c_str())}}));
+  ShowToast(ViewText("contacts.added", {{"name", std::string(view().selected.title.c_str())}}));
   NotifySurfaceChanged();
 }
 
@@ -2211,15 +1703,15 @@ void ContactsController::OnInviteCardAsked() {
   // Not Refresh(): that flushes pending edits and reloads the open page's fields, which can wipe a remark being typed
   // seconds after the add. Lists, plus the one thing the card changes on the open page: can it be messaged now.
   OnContactsChanged();
-  if (selected_.id.empty() || selected_.member_preview || !contacts_ports_.get_contact) {
+  if (view().selected.id.empty() || view().selected.member_preview || !contacts_ports_.get_contact) {
     return;
   }
-  auto contact = contacts_ports_.get_contact(selected_.id.c_str());
+  auto contact = contacts_ports_.get_contact(view().selected.id.c_str());
   if (!contact || !*contact) {
     return;
   }
   UpdateMessagingEligibility(**contact);
-  DataModelHost::Instance().Dirty("contacts", "selected");
+  model_.Dirty("selected");
   NotifySurfaceChanged();
 }
 
@@ -2280,7 +1772,7 @@ void ContactsController::OnPeopleSearched(const std::string& query, Roe<std::vec
   }
   actions.push_back({"add_cancel", ViewText("common.cancel"), nullptr, []() {}, "../icons/v2/close.svg"});
   actions.back().cancel = true; // the phone sheet's close disc stands for it
-  ContextMenuHost::Instance().ShowActions(ui::Vector2i(160, 120), std::move(actions), {}, ViewText("contacts.add"));
+  ShowMenuAt({160, 120}, std::move(actions), ViewText("contacts.add"));
 }
 
 void ContactsController::OfferHit(const mesh::DirectoryHit& hit, const std::string& query) {
@@ -2337,17 +1829,17 @@ void ContactsController::AddContactFromHit(const mesh::DirectoryHit& hit) {
 }
 
 void ContactsController::OnStartChat() {
-  if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || selected_.id.empty() ||
+  if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || view().selected.id.empty() ||
       !contacts_ports_.get_contact || !contacts_ports_.find_or_create_direct_thread) {
     return;
   }
-  if (!selected_.can_message) {
-    ShowToast(selected_.message_hint.c_str());
+  if (!view().selected.can_message) {
+    ShowToast(view().selected.message_hint.c_str());
     return;
   }
   FlushPending();
 
-  const std::string contact_id = selected_.id.c_str();
+  const std::string contact_id = view().selected.id.c_str();
   auto contact = contacts_ports_.get_contact(contact_id);
   if (contact && *contact && contacts_ports_.register_contact_direct_endpoints) {
     contacts_ports_.register_contact_direct_endpoints(**contact);
@@ -2412,10 +1904,11 @@ void ContactsController::ShowPersonPage(const std::string& contact_id) {
 }
 
 void ContactsController::OnAddMemberFromChat() {
-  if (!selected_.member_preview || !selected_.member_from_dm || selected_.member_account.empty() || !add_stranger_) {
+  if (!view().selected.member_preview || !view().selected.member_from_dm || view().selected.member_account.empty() ||
+      !add_stranger_) {
     return;
   }
-  auto added = add_stranger_(selected_.member_account.c_str());
+  auto added = add_stranger_(view().selected.member_account.c_str());
   if (!added) {
     UserFeedback::Fail(ViewText(added.error().message));
     return;
@@ -2425,11 +1918,12 @@ void ContactsController::OnAddMemberFromChat() {
 }
 
 void ContactsController::OnAddMemberFromCard() {
-  if (!selected_.member_preview || !selected_.member_from_card || selected_.member_card_json.empty() ||
-      !contacts_ports_.add_contact_from_card) {
+  if (!view().selected.member_preview || !view().selected.member_from_card ||
+      view().selected.member_card_json.empty() || !contacts_ports_.add_contact_from_card) {
     return;
   }
-  const ChatContactCardFields card{.display_name = selected_.member_card_name, .card_json = selected_.member_card_json};
+  const ChatContactCardFields card{.display_name = view().selected.member_card_name,
+                                   .card_json = view().selected.member_card_json};
   auto created = contacts_ports_.add_contact_from_card(card);
   if (!created) {
     log().info << "add from a contact card failed: " << created.error().message;
@@ -2441,7 +1935,7 @@ void ContactsController::OnAddMemberFromCard() {
     // It checks out, so the store refused it for another reason (this device already knows a newer card of theirs, or
     // messaging is down): the usual add by Account ID (what a group member's page does) takes over, and it says so
     // itself if it fails too.
-    AddContactByQuery(selected_.member_account.c_str());
+    AddContactByQuery(view().selected.member_account.c_str());
     return;
   }
   if (contacts_ports_.register_contact_direct_endpoints) {
@@ -2455,16 +1949,17 @@ void ContactsController::OnAddMemberFromCard() {
 
 void ContactsController::OnBlockMember() {
   // Only from a person's own 1:1 chat: a group member's page has no Block (it would make a 1:1 chat out of nothing).
-  if (!selected_.member_preview || !selected_.member_from_dm || selected_.member_account.empty() || !block_stranger_) {
+  if (!view().selected.member_preview || !view().selected.member_from_dm || view().selected.member_account.empty() ||
+      !block_stranger_) {
     return;
   }
-  const std::string account = selected_.member_account.c_str();
+  const std::string account = view().selected.member_account.c_str();
   const std::string name =
-      selected_.title.empty() ? ViewText("contacts.this_contact") : std::string(selected_.title.c_str());
+      view().selected.title.empty() ? ViewText("contacts.this_contact") : std::string(view().selected.title.c_str());
   ShowConfirm(
       ViewText("contacts.block_confirm_title"), ViewText("contacts.block_confirm_body", {{"name", name}}),
       [this, account, name](const bool ok) {
-        if (!ok || !selected_.member_preview || selected_.member_account != account.c_str()) {
+        if (!ok || !view().selected.member_preview || view().selected.member_account != account.c_str()) {
           return;
         }
         // The chat menu's own path (ChatPresenter::BlockStranger): the chat they are in is the one handed to the new
@@ -2486,12 +1981,12 @@ void ContactsController::OnBlockMember() {
 }
 
 void ContactsController::OnSecureMessage() {
-  if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || selected_.id.empty() ||
+  if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || view().selected.id.empty() ||
       !contacts_ports_.get_contact || !contacts_ports_.find_or_create_direct_thread) {
     return;
   }
-  if (!selected_.can_message) {
-    ShowToast(selected_.message_hint.c_str());
+  if (!view().selected.can_message) {
+    ShowToast(view().selected.message_hint.c_str());
     return;
   }
   FlushPending();
@@ -2504,7 +1999,7 @@ void ContactsController::OnSecureMessage() {
       ShowToast(ViewText("people_picker.pin_required"));
       return;
     }
-    const std::string contact_id = selected_.id.c_str();
+    const std::string contact_id = view().selected.id.c_str();
     auto contact = contacts_ports_.get_contact(contact_id);
     if (contact && *contact && contacts_ports_.register_contact_direct_endpoints) {
       contacts_ports_.register_contact_direct_endpoints(**contact);
@@ -2529,37 +2024,35 @@ void ContactsController::OnFindSomeone() {
 }
 
 void ContactsController::OnCopyId() {
-  std::string value = selected_.account_id.c_str();
+  std::string value = view().selected.account_id.c_str();
   std::string label = ViewText("contacts.id_kind.account");
-  if (selected_.member_preview) {
-    value = selected_.member_account.c_str(); // a person who is not a contact: the account id the page looks up
+  if (view().selected.member_preview) {
+    value = view().selected.member_account.c_str(); // a person who is not a contact: the account id the page looks up
   }
   if (value.empty()) {
-    value = selected_.peer_id.c_str();
+    value = view().selected.peer_id.c_str();
     label = ViewText("contacts.id_kind.peer");
   }
-  if (value.empty() && !selected_.identities.empty()) {
-    value = selected_.identities.front().value.c_str();
+  if (value.empty() && !view().selected.identities.empty()) {
+    value = view().selected.identities.front().value.c_str();
     label = ViewText("contacts.id_kind.generic");
   }
   if (value.empty()) {
     ShowToast(ViewText("contacts.toast.no_id"));
     return;
   }
-  if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-    system->SetClipboardText(value.c_str());
-  }
+  CopyToClipboard(value);
   ShowToast(ViewText("contacts.toast.id_copied", {{"label", label}}));
 }
 
 // Share: the contact's card into one of your chats (ACCOUNT_CARD.md) — the person can add them with no
 // directory; the direct chats, most recent first, not the contact's own.
-void ContactsController::OnShareContact(const ui::Vector2i position) {
-  if (selected_.id.empty() || !contacts_ports_.list_threads || !contacts_ports_.share_contact) {
+void ContactsController::OnShareContact(const MenuAnchor& at) {
+  if (view().selected.id.empty() || !contacts_ports_.list_threads || !contacts_ports_.share_contact) {
     return;
   }
   constexpr size_t kMaxShareTargets = 30;
-  const std::string contact_id = selected_.id.c_str();
+  const std::string contact_id = view().selected.id.c_str();
   std::vector<Thread> targets;
   if (auto threads = contacts_ports_.list_threads()) {
     for (const Thread& thread : *threads) {
@@ -2586,7 +2079,7 @@ void ContactsController::OnShareContact(const ui::Vector2i position) {
                          ContactsController::Instance().ShareContactTo(thread_id, contact_id, name);
                        }});
   }
-  ContextMenuHost::Instance().ShowActions(position, std::move(actions), {}, ViewText("common.share"));
+  ShowMenuAt(at, std::move(actions), ViewText("common.share"));
 }
 
 // The card a share sends is the contact's signed keys; a contact added while its devices were out of reach (and
@@ -2651,16 +2144,16 @@ bool ContactsController::SetContactTrust(const std::string& contact_id, const st
 }
 
 void ContactsController::OnTapAvatar() {
-  const std::string src = selected_.icon_src.c_str();
-  if (!selected_.has_icon || src.empty() || !open_avatar_viewer_) {
+  const std::string src = view().selected.icon_src.c_str();
+  if (!view().selected.has_icon || src.empty() || !open_avatar_viewer_) {
     return;
   }
   open_avatar_viewer_(src);
 }
 
 void ContactsController::OnToggleStar() {
-  const std::string contact_id = selected_.id.c_str();
-  if (!session_store_ || contact_id.empty() || selected_.member_preview) {
+  const std::string contact_id = view().selected.id.c_str();
+  if (!session_store_ || contact_id.empty() || view().selected.member_preview) {
     return;
   }
   // Kept on this device only (preferences.json), like the chats' pin / mute: never synced or sent.
@@ -2672,19 +2165,19 @@ void ContactsController::OnToggleStar() {
     ShowToast(FailWithError(saved.error()));
     return;
   }
-  selected_.starred = StarRank(prefs.starred_contacts, contact_id) >= 0;
+  view().selected.starred = StarRank(prefs.starred_contacts, contact_id) >= 0;
   SyncLists(); // the list's star
   DirtyAll();
 }
 
 void ContactsController::OnSetTrust(const std::string& trust) {
-  const bool was_blocked = selected_.trust_key == "blocked";
+  const bool was_blocked = view().selected.trust_key == "blocked";
   const std::string name =
-      selected_.title.empty() ? ViewText("contacts.this_contact") : std::string(selected_.title.c_str());
-  if (!SetContactTrust(selected_.id.c_str(), trust)) {
+      view().selected.title.empty() ? ViewText("contacts.this_contact") : std::string(view().selected.title.c_str());
+  if (!SetContactTrust(view().selected.id.c_str(), trust)) {
     return;
   }
-  LoadSelectedDetail(selected_.id.c_str());
+  LoadSelectedDetail(view().selected.id.c_str());
   SyncLists(); // New chat's list marks (or unmarks) the person at once; an unblocked one is gone from the blocked list
   DirtyAll();
   if (trust == "blocked") {
@@ -2809,7 +2302,7 @@ std::vector<Contact> BlockedContactsByName(const std::vector<Contact>& contacts)
 }
 
 void ContactsController::SyncBlocked() {
-  blocked_rows_.clear();
+  view().blocked_rows.clear();
   if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || !contacts_ports_.list_contacts) {
     return;
   }
@@ -2818,12 +2311,12 @@ void ContactsController::SyncBlocked() {
     return;
   }
   for (const Contact& contact : BlockedContactsByName(*stored)) {
-    blocked_rows_.push_back(ToContactListRow(contact, contacts_ports_));
+    view().blocked_rows.push_back(ToContactListRow(contact, contacts_ports_));
   }
 }
 
 void ContactsController::DirtyBlocked() {
-  DataModelHost::Instance().Dirty("contacts", "blocked_rows");
+  model_.Dirty("blocked_rows");
 }
 
 int ContactsController::BlockedCount() const {
@@ -2849,7 +2342,7 @@ void ContactsController::OpenBlockedPeople() {
 
 void ContactsController::OnBlockedPeopleDismissed() {
   blocked_open_ = false;
-  blocked_rows_.clear();
+  view().blocked_rows.clear();
 }
 
 std::vector<ContactsController::GroupListRow> GroupListRowsByName(std::vector<GroupListEntry> entries) {
@@ -2883,8 +2376,8 @@ void ContactsController::OnThreadsChanged() {
 }
 
 void ContactsController::SyncGroupList() {
-  group_list_rows_.clear();
-  group_list_count_ = 0;
+  view().group_list_rows.clear();
+  view().group_list_count = 0;
   if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || !contacts_ports_.list_groups) {
     return;
   }
@@ -2893,16 +2386,15 @@ void ContactsController::SyncGroupList() {
     log().warning << "Groups not listed: " << groups.error().message;
     return;
   }
-  group_list_count_ = static_cast<int>(groups->size());
+  view().group_list_count = static_cast<int>(groups->size());
   if (group_list_open_) {
-    group_list_rows_ = GroupListRowsByName(std::move(*groups));
+    view().group_list_rows = GroupListRowsByName(std::move(*groups));
   }
 }
 
 void ContactsController::DirtyGroupList() {
-  auto& host = DataModelHost::Instance();
-  host.Dirty("contacts", "group_list_rows");
-  host.Dirty("contacts", "group_list_count");
+  model_.Dirty("group_list_rows");
+  model_.Dirty("group_list_count");
 }
 
 void ContactsController::OpenGroupList() {
@@ -2920,7 +2412,7 @@ void ContactsController::OpenGroupList() {
 
 void ContactsController::OnGroupListDismissed() {
   group_list_open_ = false;
-  group_list_rows_.clear();
+  view().group_list_rows.clear();
 }
 
 void ContactsController::CloseGroupList() {
@@ -2945,7 +2437,7 @@ void ContactsController::OnGroupListOpen(const std::string& thread_id) {
 
 void ContactsController::OnUnblockListed(const std::string& contact_id) {
   std::string name;
-  for (const ContactListRow& row : blocked_rows_) {
+  for (const ContactListRow& row : view().blocked_rows) {
     if (row.id == contact_id.c_str()) {
       name = row.title.c_str();
     }
@@ -2968,7 +2460,7 @@ void ContactsController::OnUnblockListed(const std::string& contact_id) {
 void ContactsController::OnOpenBlockedContact(const std::string& contact_id) {
   FlushPending();
   LoadSelectedDetail(contact_id);
-  if (selected_.id.empty() || !shell_navigation_.push_transient) {
+  if (view().selected.id.empty() || !shell_navigation_.push_transient) {
     return;
   }
   // Pushed over the list (not through OpenContactDetailPane: the Settings tab keeps its page under both).
@@ -2980,10 +2472,10 @@ void ContactsController::OnOpenBlockedContact(const std::string& contact_id) {
 }
 
 void ContactsController::OnRefreshContact() {
-  if (selected_.id.empty() || selected_.member_preview || !contacts_ports_.refresh_contact) {
+  if (view().selected.id.empty() || view().selected.member_preview || !contacts_ports_.refresh_contact) {
     return;
   }
-  const std::string contact_id = selected_.id.c_str();
+  const std::string contact_id = view().selected.id.c_str();
   if (refreshing_contacts_.count(contact_id) > 0) {
     return; // pressed again while it runs
   }
@@ -2997,8 +2489,8 @@ void ContactsController::OnRefreshContact() {
     return;
   }
   refreshing_contacts_.insert(contact_id);
-  selected_.refreshing = true;
-  DataModelHost::Instance().Dirty("contacts", "selected");
+  view().selected.refreshing = true;
+  model_.Dirty("selected");
 }
 
 void ContactsController::OnContactRefreshed(const std::string& contact_id, const ContactRefreshResult& result) {
@@ -3009,7 +2501,7 @@ void ContactsController::OnContactRefreshed(const std::string& contact_id, const
   } else {
     UserFeedback::Fail(notice.text);
   }
-  if (selected_.id.c_str() != contact_id) {
+  if (view().selected.id.c_str() != contact_id) {
     if (result.Changed()) {
       SyncLists();
       DirtyAll();
@@ -3025,14 +2517,14 @@ void ContactsController::OnContactRefreshed(const std::string& contact_id, const
 }
 
 void ContactsController::OnRemoveContact() {
-  if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || selected_.id.empty() ||
+  if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || view().selected.id.empty() ||
       !contacts_ports_.remove_contact) {
     return;
   }
 
-  const std::string contact_id = selected_.id.c_str();
+  const std::string contact_id = view().selected.id.c_str();
   const std::string display_name =
-      selected_.display_name.empty() ? ViewText("contacts.this_contact") : selected_.display_name.c_str();
+      view().selected.display_name.empty() ? ViewText("contacts.this_contact") : view().selected.display_name.c_str();
   const std::string message = ViewText("contacts.remove_confirm_body", {{"name", display_name}});
 
   ShowConfirm(
@@ -3051,7 +2543,7 @@ void ContactsController::OnRemoveContact() {
           return;
         }
         // Another contact's page that is showing (a swiped row was removed) stays; the removed one's page goes.
-        if (selected_.id.empty() || selected_.id == contact_id.c_str()) {
+        if (view().selected.id.empty() || view().selected.id == contact_id.c_str()) {
           if (!CloseContactDetailPane()) {
             OnDetailDismissed();
           }
@@ -3086,12 +2578,11 @@ void ContactsController::OnOpenThread(const std::string& thread_id) {
 // The phone list renders contact_sections and the index strip, not `contacts`: all of them change with the filter.
 void ContactsController::OnSearchChanged() {
   SyncFromStore();
-  auto& host = DataModelHost::Instance();
-  host.Dirty("contacts", "contacts");
-  host.Dirty("contacts", "contact_sections");
-  host.Dirty("contacts", "contact_index");
-  host.Dirty("contacts", "contact_index_bubble");
-  host.Dirty("contacts", "search_query");
+  model_.Dirty("contacts");
+  model_.Dirty("contact_sections");
+  model_.Dirty("contact_index");
+  model_.Dirty("contact_index_bubble");
+  model_.Dirty("search_query");
 }
 
 // ---- The phone Add contact sheet (Kenneth 2026-11-04: the "+" opens a big sheet, not a small menu) ----
@@ -3108,19 +2599,19 @@ void ContactsController::OpenAddContactPage() {
   if (add_open_ || !shell_navigation_.push_layer) {
     return;
   }
-  add_query_ = "";
-  add_rows_.clear();
+  view().add_query = "";
+  view().add_rows.clear();
   add_hits_.clear();
-  add_searching_ = false;
-  add_no_results_ = false;
+  view().add_searching = false;
+  view().add_no_results = false;
   add_search_deadline_ms_ = 0;
   ++add_search_generation_;
   LoadMyAccount();
-  can_scan_ = static_cast<bool>(scan_ports_.scan_qr);
-  can_new_group_ = static_cast<bool>(chat_ports_.open_new_group);
+  view().can_scan = static_cast<bool>(scan_ports_.scan_qr);
+  view().can_new_group = static_cast<bool>(chat_ports_.open_new_group);
   add_open_ = true;
   DirtyAddContact();
-  if (compact_layout_ && shell_navigation_.push_transient) {
+  if (view().compact_layout && shell_navigation_.push_transient) {
     // A full-screen page like New chat: the shell's round back, the edge swipe and the system back close it and
     // report it through OnAddContactDismissed (Application's transient-popped hook).
     add_is_transient_ = true;
@@ -3168,72 +2659,64 @@ void ContactsController::CloseAddContactPage() {
 }
 
 void ContactsController::DirtyAddContact() {
-  auto& host = DataModelHost::Instance();
   for (const char* name : {"add_query", "add_rows", "add_searching", "add_no_results", "my_has_account", "my_name",
                            "my_account_id", "my_account_id_shown", "my_has_icon", "my_icon_src", "my_avatar_letter",
                            "my_avatar_tone", "my_qr_svg_rml", "can_scan", "can_new_group"}) {
-    host.Dirty("contacts", name);
+    model_.Dirty(name);
   }
 }
 
 void ContactsController::LoadMyAccount() {
-  const ProfileIdentityView view =
+  const ProfileIdentityView identity =
       account_ports_.load_identity ? account_ports_.load_identity() : ProfileIdentityView{};
-  my_has_account_ = view.ready && !view.account_id.empty();
-  my_nickname_ = view.nickname;
-  my_locator_ = view.contact_locator;
-  const std::string name = view.nickname.empty() ? ViewText("people_picker.unnamed") : view.nickname;
-  my_name_ = name.c_str();
-  my_account_id_ = view.account_id.c_str();
+  view().my_has_account = identity.ready && !identity.account_id.empty();
+  my_nickname_ = identity.nickname;
+  my_locator_ = identity.contact_locator;
+  const std::string name = identity.nickname.empty() ? ViewText("people_picker.unnamed") : identity.nickname;
+  view().my_name = name.c_str();
+  view().my_account_id = identity.account_id.c_str();
   // Shown without the internal "account:" kind prefix; copy and share keep the full id.
-  std::string shown_id = view.account_id;
+  std::string shown_id = identity.account_id;
   if (constexpr std::string_view kPrefix = "account:"; shown_id.rfind(kPrefix, 0) == 0) {
     shown_id.erase(0, kPrefix.size());
   }
-  my_account_id_shown_ = shown_id.c_str();
-  my_has_icon_ = view.profile_has_icon && !view.profile_icon_path.empty();
-  my_icon_src_ = view.profile_icon_path.c_str();
-  const AvatarGlyph glyph = MakeAvatarGlyph(name, AvatarStableId(view.account_id, view.peer_id));
-  my_avatar_letter_ = glyph.letter.c_str();
-  my_avatar_tone_ = glyph.tone;
-}
-
-void ContactsController::AddSearchChangedCallback(ui::DataModelHandle /*model*/, ui::Event& ev,
-                                                  const ui::VariantList& /*args*/) {
-  TakeEventValue(ev, Instance().add_query_);
-  Instance().OnAddSearchChanged();
-  DismissKeyboardOnReturn(ev);
+  view().my_account_id_shown = shown_id.c_str();
+  view().my_has_icon = identity.profile_has_icon && !identity.profile_icon_path.empty();
+  view().my_icon_src = identity.profile_icon_path.c_str();
+  const AvatarGlyph glyph = MakeAvatarGlyph(name, AvatarStableId(identity.account_id, identity.peer_id));
+  view().my_avatar_letter = glyph.letter.c_str();
+  view().my_avatar_tone = glyph.tone;
 }
 
 void ContactsController::TypeInAddContact(const std::string& query) {
-  add_query_ = query.c_str();
+  view().add_query = query.c_str();
   OnAddSearchChanged();
 }
 
 // Typing searches as you type: each keystroke restarts a 300 ms wait, then the directory is asked once.
 void ContactsController::OnAddSearchChanged() {
   ++add_search_generation_;
-  add_rows_.clear();
+  view().add_rows.clear();
   add_hits_.clear();
-  add_no_results_ = false;
-  if (util::Trim(add_query_.c_str()).empty()) {
-    add_searching_ = false;
+  view().add_no_results = false;
+  if (util::Trim(view().add_query.c_str()).empty()) {
+    view().add_searching = false;
     add_search_deadline_ms_ = 0;
   } else {
-    add_searching_ = true;
+    view().add_searching = true;
     add_search_deadline_ms_ = SDL_GetTicks() + kAddSearchDebounceMs;
   }
   DirtyAddContact();
 }
 
 void ContactsController::RunAddSearch() {
-  const std::string query = util::Trim(add_query_.c_str());
+  const std::string query = util::Trim(view().add_query.c_str());
   if (query.empty()) {
     return;
   }
   if (!contacts_ports_.search_people) {
-    add_searching_ = false;
-    add_no_results_ = true;
+    view().add_searching = false;
+    view().add_no_results = true;
     DirtyAddContact();
     return;
   }
@@ -3250,7 +2733,7 @@ void ContactsController::OnAddSearched(const std::string& /*query*/, const uint6
   if (!add_open_ || generation != add_search_generation_) {
     return; // typed on, or the sheet closed
   }
-  add_searching_ = false;
+  view().add_searching = false;
   if (!hits) {
     if (ClassifyPeopleLookupError(hits.error()) == PeopleLookupFailure::DirectoryUnreachable) {
       UserFeedback::Fail(ViewText("contacts.err.directory_unreachable"));
@@ -3261,7 +2744,7 @@ void ContactsController::OnAddSearched(const std::string& /*query*/, const uint6
     DirtyAddContact();
     return;
   }
-  add_no_results_ = hits->empty();
+  view().add_no_results = hits->empty();
   for (size_t i = 0; i < hits->size() && i < kAddMaxHits; ++i) {
     const mesh::DirectoryHit& hit = (*hits)[i];
     const std::string name = !hit.display_name.empty()
@@ -3275,7 +2758,7 @@ void ContactsController::OnAddSearched(const std::string& /*query*/, const uint6
     const AvatarGlyph glyph = MakeAvatarGlyph(name, id);
     row.avatar_letter = glyph.letter.c_str();
     row.avatar_tone = glyph.tone;
-    add_rows_.push_back(std::move(row));
+    view().add_rows.push_back(std::move(row));
     add_hits_.push_back(hit);
   }
   DirtyAddContact();
@@ -3293,7 +2776,7 @@ void ContactsController::OnAddPick(const std::string& index) {
     return;
   }
   const mesh::DirectoryHit hit = add_hits_[i];
-  const std::string query = util::Trim(add_query_.c_str());
+  const std::string query = util::Trim(view().add_query.c_str());
   CloseAddContactPage();
   OfferHit(hit, query);
 }
@@ -3303,7 +2786,7 @@ void ContactsController::OnAddAction(const std::string& action) {
     CloseAddContactPage();
     OnScanQr();
   } else if (action == "qr") {
-    if (!my_has_account_ || my_locator_.empty()) {
+    if (!view().my_has_account || my_locator_.empty()) {
       ShowToast(ViewText("settings.profile.no_peer_id"));
       return;
     }
@@ -3322,12 +2805,10 @@ void ContactsController::OnAddCopyId() {
   if (!AccountAllows([this]() { OnAddCopyId(); })) {
     return;
   }
-  if (!my_has_account_) {
+  if (!view().my_has_account) {
     return;
   }
-  if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-    system->SetClipboardText(my_account_id_.c_str());
-  }
+  CopyToClipboard(view().my_account_id);
   ShowToast(ViewText("contacts.add_sheet.id_copied"));
 }
 
@@ -3336,19 +2817,14 @@ void ContactsController::OnAddShare(const ShareAnchor anchor) {
     return;
   }
   // Same invite as Me > Profile > Share: name, account id and the locator a friend pastes into Add contact.
-  if (!my_has_account_) {
+  if (!view().my_has_account) {
     ShowToast(ViewText("settings.profile.no_peer_id"));
     return;
   }
   ShareInviteOrCopy(
-      AccountInviteText(my_nickname_, my_account_id_.c_str(), my_locator_),
+      AccountInviteText(my_nickname_, view().my_account_id.c_str(), my_locator_),
       [](const std::string& text, const ShareAnchor at) { return PlatformShareText(Backend::GetWindow(), text, at); },
-      anchor,
-      [](const std::string& text) {
-        if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-          system->SetClipboardText(text.c_str());
-        }
-      });
+      anchor, [](const std::string& text) { CopyToClipboard(text); });
 }
 
 void ContactsController::OpenMyQr() {
@@ -3356,7 +2832,7 @@ void ContactsController::OpenMyQr() {
     return;
   }
   LoadMyAccount(); // the scanner may open from outside the Add contact sheet, which loads it otherwise
-  if (!my_has_account_ || my_locator_.empty()) {
+  if (!view().my_has_account || my_locator_.empty()) {
     ShowToast(ViewText("settings.profile.no_peer_id"));
     return;
   }
@@ -3365,33 +2841,32 @@ void ContactsController::OpenMyQr() {
 
 // My QR code: the invite locator as a QR in its own sheet.
 void ContactsController::OpenMyQrPage() {
-  OpenQrPage(QrOwner::Mine, my_name_.c_str(), my_locator_, ViewText("contacts.my_qr_hint"));
+  OpenQrPage(QrOwner::Mine, view().my_name.c_str(), my_locator_, ViewText("contacts.my_qr_hint"));
 }
 
 void ContactsController::OpenQrPage(const QrOwner owner, const std::string& name, const std::string& locator,
                                     const std::string& hint) {
   qr_owner_ = owner;
   qr_locator_ = locator;
-  qr_name_ = name.c_str();
-  qr_hint_ = hint.c_str();
+  view().qr_name = name.c_str();
+  view().qr_hint = hint.c_str();
   QrShape shape;
   auto qr = QrSvgContent(locator, &shape);
-  my_qr_svg_rml_ = qr ? qr.value().c_str() : "";
-  const QrDisplay display = QrDisplayFor(ChromeSnapshot().layout_mode == LayoutMode::Compact, context_);
-  qr_size_ = display.css.c_str();
+  view().my_qr_svg_rml = qr ? qr.value().c_str() : "";
+  const QrDisplay display = model_.QrSide(ChromeSnapshot().layout_mode == LayoutMode::Compact);
+  view().qr_size = display.css.c_str();
   if (qr) {
     ReportQrShown(shape, display);
   }
-  qr_can_share_ = static_cast<bool>(account_ports_.share_image);
-  qr_can_share_file_ = PlatformCanShareFile() && !locator.empty();
+  view().qr_can_share = static_cast<bool>(account_ports_.share_image);
+  view().qr_can_share_file = PlatformCanShareFile() && !locator.empty();
   const ImageSaveKind kind = account_ports_.save_image ? account_ports_.save_image_kind : ImageSaveKind::None;
-  qr_save_label_ = kind == ImageSaveKind::Photos ? ViewText("contacts.qr.save_photos").c_str()
-                   : kind == ImageSaveKind::File ? ViewText("contacts.qr.save_file").c_str()
-                                                 : "";
-  auto& host = DataModelHost::Instance();
+  view().qr_save_label = kind == ImageSaveKind::Photos ? ViewText("contacts.qr.save_photos").c_str()
+                         : kind == ImageSaveKind::File ? ViewText("contacts.qr.save_file").c_str()
+                                                       : "";
   for (const char* var :
        {"my_qr_svg_rml", "qr_size", "qr_name", "qr_hint", "qr_can_share", "qr_can_share_file", "qr_save_label"}) {
-    host.Dirty("contacts", var);
+    model_.Dirty(var);
   }
   if (my_qr_open_ || !shell_navigation_.push_layer) {
     return; // already showing: what it shows is the new owner's now
@@ -3420,10 +2895,10 @@ void ContactsController::OnViewportResized() {
   if (!my_qr_open_) {
     return;
   }
-  const QrDisplay display = QrDisplayFor(ChromeSnapshot().layout_mode == LayoutMode::Compact, context_);
-  if (qr_size_ != display.css.c_str()) {
-    qr_size_ = display.css.c_str();
-    DataModelHost::Instance().Dirty("contacts", "qr_size");
+  const QrDisplay display = model_.QrSide(ChromeSnapshot().layout_mode == LayoutMode::Compact);
+  if (view().qr_size != display.css.c_str()) {
+    view().qr_size = display.css.c_str();
+    model_.Dirty("qr_size");
   }
 }
 
@@ -3467,7 +2942,7 @@ void ContactsController::OnShareCardFile(const ShareAnchor anchor) {
     fs_error.clear();
     std::filesystem::create_directories(dir, fs_error);
   }
-  const std::string file_name = CardFileNameFor(qr_name_.c_str());
+  const std::string file_name = CardFileNameFor(view().qr_name.c_str());
   const std::filesystem::path path = dir / std::filesystem::path(std::u8string(file_name.begin(), file_name.end()));
   if (fs_error || !(std::ofstream(path, std::ios::binary) << file)) {
     ShowToast(ViewText("contacts.qr.share_failed"));
@@ -3513,41 +2988,37 @@ void ContactsController::OnQrImageSaved(const ImageSaveResult result) {
 
 // A friend's QR code in the same sheet: his Account ID and his own nickname (never the remark), so a scan adds him.
 void ContactsController::OpenSelectedFriendQr() {
-  if (selected_.id.empty() || !selected_.can_share_qr) {
+  if (view().selected.id.empty() || !view().selected.can_share_qr) {
     ShowToast(ViewText("contacts.share.no_account"));
     return;
   }
-  const std::string name =
-      selected_.nickname.empty() ? std::string(selected_.short_id.c_str()) : std::string(selected_.nickname.c_str());
-  OpenQrPage(QrOwner::Friend, name, selected_.share_locator, ViewText("contacts.friend_qr_hint"));
+  const std::string name = view().selected.nickname.empty() ? std::string(view().selected.short_id.c_str())
+                                                            : std::string(view().selected.nickname.c_str());
+  OpenQrPage(QrOwner::Friend, name, view().selected.share_locator, ViewText("contacts.friend_qr_hint"));
 }
 
 std::string ContactsController::FriendShareText() const {
-  return FriendInviteText(selected_.nickname.c_str(), selected_.share_account_id, selected_.share_locator);
+  return FriendInviteText(view().selected.nickname.c_str(), view().selected.share_account_id,
+                          view().selected.share_locator);
 }
 
 void ContactsController::OnShareFriendAccount() {
-  if (!selected_.can_share_account) {
+  if (!view().selected.can_share_account) {
     ShowToast(ViewText("contacts.share.no_account"));
     return;
   }
   ShareInviteOrCopy(
       FriendShareText(),
       [](const std::string& text, const ShareAnchor at) { return PlatformShareText(Backend::GetWindow(), text, at); },
-      {},
-      [](const std::string& text) {
-        if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-          system->SetClipboardText(text.c_str());
-        }
-      });
+      {}, [](const std::string& text) { CopyToClipboard(text); });
 }
 
-std::vector<ContextMenuAction> ContactsController::ShareFriendActions(const ui::Vector2i position) {
+std::vector<ContextMenuAction> ContactsController::ShareFriendActions(const MenuAnchor& at) {
   std::vector<ContextMenuAction> actions;
-  if (selected_.id.empty()) {
+  if (view().selected.id.empty()) {
     return actions;
   }
-  if (selected_.can_share_account) {
+  if (view().selected.can_share_account) {
     actions.push_back({.id = "share_friend_account",
                        .label = ViewText("contacts.share_others.account"),
                        .run = []() { ContactsController::Instance().OnShareFriendAccount(); },
@@ -3555,9 +3026,9 @@ std::vector<ContextMenuAction> ContactsController::ShareFriendActions(const ui::
   }
   actions.push_back({.id = "share_friend_card",
                      .label = ViewText("contacts.share_others.card"),
-                     .run = [position]() { ContactsController::Instance().OnShareContact(position); },
+                     .run = [at]() { ContactsController::Instance().OnShareContact(at); },
                      .detail = ViewText("contacts.share_others.card_detail")});
-  if (selected_.can_share_qr) {
+  if (view().selected.can_share_qr) {
     actions.push_back({.id = "share_friend_qr",
                        .label = ViewText("contacts.share_others.qr"),
                        .run = []() { ContactsController::Instance().OpenSelectedFriendQr(); },
@@ -3566,12 +3037,12 @@ std::vector<ContextMenuAction> ContactsController::ShareFriendActions(const ui::
   return actions;
 }
 
-void ContactsController::OnShareFriend(const ui::Vector2i position) {
-  std::vector<ContextMenuAction> actions = ShareFriendActions(position);
+void ContactsController::OnShareFriend(const MenuAnchor& at) {
+  std::vector<ContextMenuAction> actions = ShareFriendActions(at);
   if (actions.empty()) {
     return;
   }
-  ContextMenuHost::Instance().ShowActions(position, std::move(actions), {}, ViewText("contacts.share_others.title"));
+  ShowMenuAt(at, std::move(actions), ViewText("contacts.share_others.title"));
 }
 
 void ContactsController::OnMyQrDismissed() {

@@ -103,7 +103,7 @@ TEST(NewChatIndexTest, TappingMScrollsTheNewChatListAndLeavesTheContactsListAlon
   ASSERT_GT(nc_scroll->Scroll().GetScrollHeight(), nc_scroll->GetClientHeight()) << "the list must scroll";
   EXPECT_FLOAT_EQ(nc_scroll->Scroll().GetScrollTop(), 0.f);
 
-  ContactsController::ScrollIndexListTo(document->GetElementById("nc-strip"), "new_chat", sections, 'M');
+  ::pp::dude::view::ContactsModel::ScrollIndexListTo(document->GetElementById("nc-strip"), "new_chat", sections, 'M');
   context->Update();
 
   EXPECT_GT(nc_scroll->Scroll().GetScrollTop(), 0.f) << "the New chat list moved";
@@ -118,7 +118,8 @@ TEST(NewChatIndexTest, TappingMScrollsTheNewChatListAndLeavesTheContactsListAlon
 
   // And the other way round: the default target drives only the Contacts list.
   const float nc_before = nc_scroll->Scroll().GetScrollTop();
-  ContactsController::ScrollIndexListTo(document->GetElementById("contacts-strip"), "contacts", sections, 'T');
+  ::pp::dude::view::ContactsModel::ScrollIndexListTo(document->GetElementById("contacts-strip"), "contacts", sections,
+                                                     'T');
   context->Update();
   EXPECT_GT(contacts_scroll->Scroll().GetScrollTop(), 0.f);
   EXPECT_FLOAT_EQ(nc_scroll->Scroll().GetScrollTop(), nc_before);
