@@ -70,20 +70,32 @@ until then the add field takes a plain node link.
 **Why:** the owner should not need to know whether they hold a link or a claim code; one field takes what the node
 shows.
 
-## ON008 — The operator key is a DEK-sealed file of the profile (code design)
+## ON008 — The operator key derives from the recovery seed, in pp-cpp-core
 
-**Status:** Proposed (2026-12-16): how the key is backed up (HN005's rationale) is open: derive it from the recovery seed, or keep it in the account locker
+**Status:** Proposed (2026-12-16)
 
 The account's operator key ([CLAIM.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/CLAIM.md):
-made at the first claim, apart from the account key; one may certify all of the account's nodes) lives in
-`operator_key.enc` in the profile, sealed under the profile's DEK as the app's other secrets are: the operator key
-file's JSON ([OPERATOR_FILES.md § The operator key](https://github.com/people-post/pp-specs/blob/main/contracts/relay/OPERATOR_FILES.md#the-operator-key-secret))
-inside a schema-versioned envelope naming its account
-([DATA_LAYOUT](../../docs/contracts/DATA_LAYOUT.md), [AT_REST_ENCRYPTION § Operator key plaintext](../../docs/contracts/AT_REST_ENCRYPTION.md#operator-key-plaintext-inside-operator_keyenc)).
-Every later claim of the account reuses it. It stays on the device: only its public key leaves, in the certificates it
-signs. Only the main device claims, so it is the main device's file.
+made at the first claim, apart from the account key; one may certify all of the account's nodes) is derived from the
+account's recovery seed under its own label, beside the account keys' (`account-ml-dsa`, `account-ml-kem`;
+[AT_REST_ENCRYPTION § Identity plaintext](../../docs/contracts/AT_REST_ENCRYPTION.md#identity-plaintext-inside-identityenc)).
+The derivation lives in pp-cpp-core with the others, with its label and a vector: the label is frozen once a node is
+claimed with it, and a shell can derive the same key from the phrase for an owner who lost the app. A later operator key,
+if one is ever needed, is a new label, not a counter.
 
-**Why:** a sealed file per profile follows the at-rest rules the app already keeps (a DEK consumer, atomic writes, a
-newer app's file never written over) with no new mechanism; the key file's own format inside it means a later export
-for the operator's shell is the same bytes. Not derived from the recovery seed: whoever holds the phrase holds the
-account, and the operator key is meant to be a key apart from it.
+What follows:
+- The recovery phrase backs the key up (HN005: the app backs its keys up); a restored or new main device derives the same
+  key, so the nodes it certified stay its own.
+- Every linked device holds the seed ([M027](../../projects/multi-device-account/DECISIONS.md)), so every linked device
+  can derive the key: "only the main device claims" is the app's rule, not the key's.
+- An account minted before M023 has no seed. It keeps a random operator key sealed under the profile's DEK in
+  `operator_key.enc` (the operator key file's JSON, [OPERATOR_FILES.md § The operator key](https://github.com/people-post/pp-specs/blob/main/contracts/relay/OPERATOR_FILES.md#the-operator-key-secret),
+  inside a schema-versioned envelope; [AT_REST_ENCRYPTION § Operator key plaintext](../../docs/contracts/AT_REST_ENCRYPTION.md#operator-key-plaintext-inside-operator_keyenc)),
+  and the page tells its owner the key has no backup.
+- Until core has the derivation, the app keeps the sealed random key for every account; no app build derives the key
+  itself. No build that claims a node has reached anyone yet, so when the derivation lands the app switches to it and the
+  sealed file stays only for accounts without a seed.
+
+**Why:** "apart from the account key" means one key per job: its own label, so a signature for one job never serves the
+other, and the operator set can change without the account changing. It does not ask for an independent root: both keys
+already sit on the device under the same profile key, and whoever holds the phrase holds the account. A copy in the
+account locker would add an entry and lean on a provider-held copy for what the phrase already carries.
