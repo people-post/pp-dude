@@ -190,7 +190,7 @@ The mesh's limits (pp-cpp-mesh-types `MeshLimits`, pp-cpp-core v4, pp-cpp-mesh v
 | `reconnect_window_ms` | ms | no | `30000` | How long a call tries to reconnect a lost path |
 | `migrate_timeout_ms` | ms | no | `5000` | How long a path migration may take |
 
-The serving node's link table is measured ([STRESS_LAB.md](STRESS_LAB.md)): on two cores a parked client renewing every 10 s costs ~20 KB of memory, 12k links take 17 % of a core and 20k 46 %, and the node's one pump thread saturates past ~23k links, so 16384 keeps an idle table near a third of a core. Size `max_links` to the machine: a smaller node lower, a bigger one only once the stress lab says its pump keeps up. The budgets are Amp's attack budgets ([TUNING](https://github.com/people-post/pp-cpp-amp/blob/main/docs/TUNING.md#budgets-peerlinkconfigbudgets)); 0 turns one off, which only a lab should do.
+The serving node's link table is measured ([STRESS_LAB.md](STRESS_LAB.md)): on two cores a parked client renewing every 10 s costs ~20 KB of memory, 12k links take 17 % of a core and 20k 46 %, and the node's one pump thread saturates past ~23k links, so 16384 keeps an idle table near a third of a core. Size `max_links` to the machine: a smaller node lower, a bigger one only once the stress lab says its pump keeps up. The budgets are Amp's attack budgets ([TUNING](https://github.com/people-post/pp-cpp-amp/blob/main/docs/ops/TUNING.md#budgets-peerlinkconfigbudgets)); 0 turns one off, which only a lab should do.
 
 ### Mesh DHT (n2)
 

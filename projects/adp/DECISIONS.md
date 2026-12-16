@@ -1,26 +1,26 @@
 # Decisions — ADP
 
-The library's decisions — how the transport itself works (A001–A005, A007, A012–A016, A018, A019, A024–A027, A029) — moved to pp-cpp-amp [docs/DECISIONS.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md) with their ids ([CR026](../capability-repos/DECISIONS.md#cr026--pp-cpp-amp-takes-the-stacks-design-and-the-contracts-it-alone-implements)). Each keeps its heading here, pointing at its new place, so old links resolve. The app's decisions about its use of the stack stay here in full: A006, A008–A011, A017, A020–A023, A028.
+The library's decisions — how the transport itself works (A001–A005, A007, A012–A016, A018, A019, A024–A027, A029) — moved to pp-cpp-amp [docs/DECISIONS.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md) with their ids ([CR026](../capability-repos/DECISIONS.md#cr026--pp-cpp-amp-takes-the-stacks-design-and-the-contracts-it-alone-implements)). Each keeps its heading here, pointing at its new place, so old links resolve. The app's decisions about its use of the stack stay here in full: A006, A008–A011, A017, A020–A023, A028.
 
 ## A001 — Name ADP + folder/target names
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A001](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a001--name-adp--foldertarget-names)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A001](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a001--name-adp--foldertarget-names)
 
 ## A002 — L1 HMAC binding vs L2 crypto
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A002](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a002--l1-hmac-binding-vs-l2-crypto)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A002](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a002--l1-hmac-binding-vs-l2-crypto)
 
 ## A003 — Message-oriented connection + path migrate
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A003](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a003--message-oriented-connection--path-migrate)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A003](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a003--message-oriented-connection--path-migrate)
 
 ## A004 — Wire v1 + HMAC-SHA256-128 + LE + max 1200
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A004](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a004--wire-v1--hmac-sha256-128--le--max-1200)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A004](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a004--wire-v1--hmac-sha256-128--le--max-1200)
 
 ## A005 — Reliable = ACK + rtx; BestEffort = no rtx
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A005](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a005--reliable--ack--rtx-besteffort--no-rtx)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A005](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a005--reliable--ack--rtx-besteffort--no-rtx)
 
 ## A006 — Browser-first; extract shared lib later
 
@@ -31,7 +31,7 @@ Moved to pp-cpp-amp: [docs/DECISIONS.md § A005](https://github.com/people-post/
 
 ## A007 — Asio-free DatagramIo
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A007](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a007--asio-free-datagramio)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A007](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a007--asio-free-datagramio)
 
 ## A008 — First consumer = Opus BestEffort
 
@@ -60,27 +60,27 @@ Moved to pp-cpp-amp: [docs/DECISIONS.md § A007](https://github.com/people-post/
 **Decision:** If peer omits ADP fields, TEMP dogfood gate `kCallMediaAdpOpusDogfood` is false, bind fails, or path is not alive after grace, Opus uses existing `SendMedia` stream path. Calls must not fail solely because ADP is unavailable. Gate lives in `CallMediaAdpDogfood.h` (not settings) and is deleted when Opus-over-ADP becomes default-on.  
 **Rationale:** Safe dogfood; dual-NAT without punch falls back cleanly; no config surface.  
 **Alternatives:** Hard-require ADP; persist `libp2p.adp_opus` in config.json (rejected for short dogfood).  
-**Status:** **Transitional.** Superseded for product direction by [A012](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a012--amp-native-stack-option-b). Delete with Phase D6.
+**Status:** **Transitional.** Superseded for product direction by [A012](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a012--amp-native-stack-option-b). Delete with Phase D6.
 
 ## A012 — AMP-native stack (Option B)
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A012](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a012--amp-native-stack-option-b)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A012](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a012--amp-native-stack-option-b)
 
 ## A013 — L2-full Session only
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A013](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a013--l2-full-session-only)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A013](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a013--l2-full-session-only)
 
 ## A014 — One Association per peer pair
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A014](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a014--one-association-per-peer-pair)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A014](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a014--one-association-per-peer-pair)
 
 ## A015 — `K_assoc` and `K_session` from MSH transcript
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A015](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a015--k_assoc-and-k_session-from-msh-transcript)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A015](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a015--k_assoc-and-k_session-from-msh-transcript)
 
 ## A016 — Channel 0 = capability / identify plane
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A016](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a016--channel-0--capability--identify-plane)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A016](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a016--channel-0--capability--identify-plane)
 
 ## A017 — libp2p shrink: retain crypto + PeerId only
 
@@ -91,11 +91,11 @@ Moved to pp-cpp-amp: [docs/DECISIONS.md § A016](https://github.com/people-post/
 
 ## A018 — Fragmentation at L3, not L1
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A018](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a018--fragmentation-at-l3-not-l1)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A018](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a018--fragmentation-at-l3-not-l1)
 
 ## A019 — Circuit relay = channel tunnel
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A019](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a019--circuit-relay--channel-tunnel)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A019](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a019--circuit-relay--channel-tunnel)
 
 ## A020 — Single transport entry per protocol
 
@@ -127,26 +127,26 @@ Moved to pp-cpp-amp: [docs/DECISIONS.md § A019](https://github.com/people-post/
 
 ## A024 — Amp call-media over circuit = nested Session
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session)
 
 ## A025 — Pre-extract layer cleanup (limits, policies, PeerId)
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A025](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a025--pre-extract-layer-cleanup-limits-policies-peerid)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A025](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a025--pre-extract-layer-cleanup-limits-policies-peerid)
 
 ## A026 — One Session per PeerId under dual-dial (mesh election)
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A026](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a026--one-session-per-peerid-under-dual-dial-mesh-election)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A026](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a026--one-session-per-peerid-under-dual-dial-mesh-election)
 
 ## A027 — Parent-only destroy (L3/L4 ownership hierarchy)
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A027](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a027--parent-only-destroy-l3l4-ownership-hierarchy)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A027](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a027--parent-only-destroy-l3l4-ownership-hierarchy)
 
 ## A028 — L4 protocol kinds = seven conversation shapes
 
 **Date:** 2026-09-04  
 **Status:** Accepted (design)  
 **Normative:** [L4_PROTOCOL_KINDS.md](../../docs/contracts/L4_PROTOCOL_KINDS.md)  
-**Amends / cross-links:** [A016](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a016--channel-0--capability--identify-plane), [A019](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a019--circuit-relay--channel-tunnel), [A020](#a020--single-transport-entry-per-protocol), [A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session); mesh [N021](../p2p-mesh/DECISIONS.md#n021--generic-media_relay-framing-qos-channel-types), [N017](../p2p-mesh/DECISIONS.md#n017--split-n4-media-sfu-first-message-relay-separate-pricing-later), [N030](../p2p-mesh/DECISIONS.md#n030--adopt-l4-protocol-kinds-gate).
+**Amends / cross-links:** [A016](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a016--channel-0--capability--identify-plane), [A019](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a019--circuit-relay--channel-tunnel), [A020](#a020--single-transport-entry-per-protocol), [A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session); mesh [N021](../p2p-mesh/DECISIONS.md#n021--generic-media_relay-framing-qos-channel-types), [N017](../p2p-mesh/DECISIONS.md#n017--split-n4-media-sfu-first-message-relay-separate-pricing-later), [N030](../p2p-mesh/DECISIONS.md#n030--adopt-l4-protocol-kinds-gate).
 
 **Decision:** Freeze L4 taxonomy as **seven conversation kinds** — **identify**, **discover**, **reach**, **circuit**, **rpc**, **blob**, **realtime** — not one `protocol_id` per product feature. AMP L1–L3 already own mux/QoS/crypto; a new L4 id is allowed only when the **conversation contract** is new (QoS/duplex/lifetime, security posture, or failure model). Prefer envelope `op`, `channel_type` / frame fields, circuit `target_protocol`, and PeerLink policy for feature growth. Current shipped ids map onto these kinds; merges/renames are optional and versioned — do not big-bang rewrite wire strings. Carrier (`amp-circuit-carrier`) stays plumbing, not a product kind. Rejected as new kinds: always-on `call-signal`; A/V-specific relay forks; per-feature tunnels; treating deferred `message_relay` as a distinct wire shape (it is an **rpc** host role).
 
@@ -160,4 +160,4 @@ Moved to pp-cpp-amp: [docs/DECISIONS.md § A027](https://github.com/people-post/
 
 ## A029 — A smaller packet: one sealed header, derived nonces, no second tag
 
-Moved to pp-cpp-amp: [docs/DECISIONS.md § A029](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a029--a-smaller-packet-one-sealed-header-derived-nonces-no-second-tag)
+Moved to pp-cpp-amp: [docs/DECISIONS.md § A029](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a029--a-smaller-packet-one-sealed-header-derived-nonces-no-second-tag)

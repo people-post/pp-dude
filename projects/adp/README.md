@@ -3,7 +3,7 @@
 **Status:** L1 foundation landed; **AMP stack spec locked** (D0)  
 **Owner:** Hongwei + agents  
 **Stable refs:** [ADP.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/ADP.md) (L1) · [AMP-SESSION.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-SESSION.md) (L2) · [AMP-CHANNEL.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md) (L3)  
-**Related:** [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/STACK.md), [libp2p-pq-transport](../_archive/libp2p-pq-transport/), [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/), [p2p-mesh](../p2p-mesh/)
+**Related:** [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/STACK.md), [libp2p-pq-transport](../_archive/libp2p-pq-transport/), [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/), [p2p-mesh](../p2p-mesh/)
 
 ## One-line goal
 
@@ -25,7 +25,7 @@ path points to it. This folder keeps pp-browser's adoption of the stack.
 | [CALL_MEDIA_CIRCUIT.md](CALL_MEDIA_CIRCUIT.md) | Amp call-media over circuit — nested Session (A024) |
 | [EXTRACTION_READINESS.md](EXTRACTION_READINESS.md) | Finished: the record of moving the stack out to `pp-cpp-amp` |
 
-In pp-cpp-amp: [STACK](https://github.com/people-post/pp-cpp-amp/blob/main/docs/STACK.md) (big picture), [DESIGN](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DESIGN.md) (L1), [DECISIONS](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md), [test matrices](https://github.com/people-post/pp-cpp-amp/blob/main/docs/testing/TEST_MATRIX.md), [STATUS](https://github.com/people-post/pp-cpp-amp/blob/main/docs/STATUS.md).
+In pp-cpp-amp: [STACK](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/STACK.md) (big picture), [DESIGN](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DESIGN.md) (L1), [DECISIONS](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md), [test matrices](https://github.com/people-post/pp-cpp-amp/blob/main/docs/testing/TEST_MATRIX.md), and its open items: the deferred rows in [TEST_MATRIX](https://github.com/people-post/pp-cpp-amp/blob/main/docs/testing/TEST_MATRIX.md) and what [A029](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a029--a-smaller-packet-one-sealed-header-derived-nonces-no-second-tag) left open.
 
 ## Progress snapshot
 
@@ -45,8 +45,8 @@ In pp-cpp-amp: [STACK](https://github.com/people-post/pp-cpp-amp/blob/main/docs/
 ## Locked product decisions
 
 - **ADP** = L1 only (`src/lib/amp/L1/`, `pp_base_adp`)
-- **AMP** = L1–L4 stack; see [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/STACK.md)
-- L2 **full** Session (MSH + AEAD) — [A013](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a013--l2-full-session-only)
-- One assoc per peer; many channels — [A014](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a014--one-association-per-peer-pair)
-- Fragmentation at L3 — [A018](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a018--fragmentation-at-l3-not-l1)
+- **AMP** = L1–L4 stack; see [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/STACK.md)
+- L2 **full** Session (MSH + AEAD) — [A013](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a013--l2-full-session-only)
+- One assoc per peer; many channels — [A014](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a014--one-association-per-peer-pair)
+- Fragmentation at L3 — [A018](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a018--fragmentation-at-l3-not-l1)
 - libp2p Host/stream path retires — [A017](DECISIONS.md#a017--libp2p-shrink-retain-crypto--peerid-only)

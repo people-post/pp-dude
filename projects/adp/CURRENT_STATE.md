@@ -2,7 +2,7 @@
 
 **As of:** 2026-09-01
 
-The app's adoption record. The library's own open items (the deferred test-matrix rows, what A029 left open) are in pp-cpp-amp [docs/STATUS.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/STATUS.md) ([CR026](../capability-repos/DECISIONS.md#cr026--pp-cpp-amp-takes-the-stacks-design-and-the-contracts-it-alone-implements)).
+The app's adoption record. The library's own open items (the deferred test-matrix rows, what A029 left open) are in pp-cpp-amp [docs/testing/TEST_MATRIX.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/testing/TEST_MATRIX.md) and [A029](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a029--a-smaller-packet-one-sealed-header-derived-nonces-no-second-tag) ([CR026](../capability-repos/DECISIONS.md#cr026--pp-cpp-amp-takes-the-stacks-design-and-the-contracts-it-alone-implements)).
 
 ## Landed (L1)
 
@@ -14,7 +14,7 @@ The app's adoption record. The library's own open items (the deferred test-matri
 
 ## Landed (stack spec — D0)
 
-- [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/STACK.md) — four-layer AMP model
+- [STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/STACK.md) — four-layer AMP model
 - [`docs/contracts/AMP-SESSION.md`](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-SESSION.md) — L2 MSH + full AEAD
 - [`docs/contracts/AMP-CHANNEL.md`](https://github.com/people-post/pp-cpp-amp/blob/main/docs/contracts/AMP-CHANNEL.md) — L3 mux, ch0, fragmentation
 - [PHASES.md](PHASES.md) — D1–D9 migration checklist
@@ -60,7 +60,7 @@ The app's adoption record. The library's own open items (the deferred test-matri
 
 - `LiveLinkCoordinator` — `/pp/realtime/1.0.0` **`call_id`-keyed channel bundle** on `MeshRuntime`: role-tagged outbound/inbound control + media; pure admit helpers in `LiveBundleLogic` ([A021](DECISIONS.md#a021--call-media--channel-bundle-on-meshruntime))
 - Dual-dial glare (L4): higher base58 PeerId keeps outbound; lower yields and adopts inbound
-- L3 remote terminal → session `on_closed` (`peer_close` / `peer_reset`); `ChannelSession::CloseQuiet` + `ReleaseHandlers` (dtor / provisional slots); Bind keeps `shared_ptr` for dispatch so TearDown-from-callback is safe ([A027](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a027--parent-only-destroy-l3l4-ownership-hierarchy))
+- L3 remote terminal → session `on_closed` (`peer_close` / `peer_reset`); `ChannelSession::CloseQuiet` + `ReleaseHandlers` (dtor / provisional slots); Bind keeps `shared_ptr` for dispatch so TearDown-from-callback is safe ([A027](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a027--parent-only-destroy-l3l4-ownership-hierarchy))
 - `AdoptClientChannel` must not touch `Session` after `sessions.erase` (parent-only destroy / no use-after-erase)
 - Bundle resolves `PeerLink` via `peer_key` at use sites (no long-lived raw link pointer)
 - SoftMigrate audio reopen gated to Android settle (`CaptureReopenSettleDelayMs() > 0`)
@@ -143,7 +143,7 @@ The app's adoption record. The library's own open items (the deferred test-matri
 - **`AmpMediaRelayCoordinator`** adopts circuit sessions for quote/attach (same pipe; do not close after quote)
 - **MeshHost** always Starts Amp circuit + media-relay coordinators when Amp is up; inbound hosting gated by `SetServeInbound(host_*)`
 - **DATA-plane hardening** — Fanout snapshots under lock (libp2p `MediaRelayRuntime` pattern); sync `Detach` / `AbortInflight` (no `PostIo(raw Impl*)` past Stop); protocol-keyed hop readiness (`Find(peer, protocol)`, not `HasAny` for call-media)
-- **Call-media Amp over circuit** — design locked [A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session) / [CALL_MEDIA_CIRCUIT.md](CALL_MEDIA_CIRCUIT.md); **implemented** (step 5d)
+- **Call-media Amp over circuit** — design locked [A024](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/DECISIONS.md#a024--amp-call-media-over-circuit--nested-session) / [CALL_MEDIA_CIRCUIT.md](CALL_MEDIA_CIRCUIT.md); **implemented** (step 5d)
 
 ## Landed (D9 step 5d — Amp call-media nested Session over circuit / A024)
 
