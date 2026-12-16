@@ -7,7 +7,7 @@
 #include "core/crypto/PinDefaults.h"
 #include "core/crypto/PinRules.h"
 #include "core/error/AppError.h"
-#include "gui/AccountInvite.h"
+#include "present/AccountInvite.h"
 #include "present/LinkDeviceText.h"
 #include "view/shell/DataModelHost.h"
 #include "core/product/DeploymentProfile.h"

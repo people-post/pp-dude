@@ -5,9 +5,9 @@
 #include "common/Error.h"
 
 #include <string>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What the settings screen's parts reach back for (SettingsController). UI thread. */
 class SettingsHost {
@@ -44,4 +44,4 @@ public:
   virtual void CloseRecoveryPage() {}
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

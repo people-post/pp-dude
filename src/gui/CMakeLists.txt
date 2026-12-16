@@ -54,7 +54,6 @@ pp_browser_add_feature_library(pp_gui
     contacts/ContactsController.cpp
     contacts/PeoplePickerController.cpp
     SettingsController.cpp
-    SettingsProfileActions.cpp
     SettingsSecurityActions.cpp
     StorageManagerController.cpp
     shell/DeferredStartup.cpp

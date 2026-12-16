@@ -7,8 +7,9 @@
 
 #include <functional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * What a user sends to a friend (`settings.profile.invite_text`): name and account id in plain words, and the
@@ -57,4 +58,4 @@ inline void ShareInviteOrCopy(const std::string& invite,
   UserFeedback::Ok(ViewText("settings.profile.invite_copied"));
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

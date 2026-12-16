@@ -2,7 +2,7 @@
 // (remove this device from the list on the main device). The main device, a signed-out device (also the "Link again"
 // button's reset) and a device with no list see the dialog as before.
 #include "present/settings/SettingsCommands.h"
-#include "gui/SettingsHost.h"
+#include "present/settings/SettingsHost.h"
 #include "gui/SettingsSecurityActions.h"
 
 #include "common/runtime/AppRuntime.h"

@@ -45,7 +45,7 @@
 #include "platform/ui/CloseRequestPolicy.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "present/settings/AboutSettingsSection.h"
-#include "gui/AccountInvite.h"
+#include "present/AccountInvite.h"
 
 #include <ui/dom/Context.h>
 #include <ui/Core.h>

@@ -1,7 +1,7 @@
 // The recovery phrase page (Kenneth 2026-11-19): 24 numbered cards, three to a row, opened covered (no word in the
 // document) and revealed by one tap. The real settings.rml page block and the real security actions over a real data
 // model on the real stylesheets; the PIN gate is stubbed to say yes at once.
-#include "gui/SettingsHost.h"
+#include "present/settings/SettingsHost.h"
 #include "gui/SettingsSecurityActions.h"
 #include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"

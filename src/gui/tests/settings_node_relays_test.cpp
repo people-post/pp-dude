@@ -10,7 +10,7 @@
 #include "config/UserPreferences.h"
 #include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
-#include "gui/SettingsHost.h"
+#include "present/settings/SettingsHost.h"
 #include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/UiEditSession.h"

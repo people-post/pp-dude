@@ -6,7 +6,7 @@
 #include "view/ProfileIconSource.h"
 #include "view/TapAnchor.h"
 #include "view/settings/ProfileCardModel.h"
-#include "gui/SettingsHost.h"
+#include "present/settings/SettingsHost.h"
 #include "present/UnlockEnsurePorts.h"
 
 #include <ui/base/Types.h>
@@ -16,13 +16,13 @@
 #include <optional>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 namespace ui {
 class DataModelConstructor;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 struct AvatarCropFinish;
 
@@ -123,4 +123,4 @@ private:
   ProfileCardModel model_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

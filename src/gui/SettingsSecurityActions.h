@@ -2,7 +2,7 @@
 
 #include "present/settings/SettingsCommands.h"
 #include "present/PinPromptPorts.h"
-#include "gui/SettingsHost.h"
+#include "present/settings/SettingsHost.h"
 #include "platform/PlatformShare.h"
 #include "present/UnlockEnsurePorts.h"
 #include "view/shell/ShellFeedbackPorts.h"

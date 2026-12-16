@@ -1,4 +1,4 @@
-#include "gui/SettingsProfileActions.h"
+#include "present/settings/SettingsProfileActions.h"
 #include "present/ErrorText.h"
 #include "view/ViewSystem.h"
 
@@ -8,9 +8,9 @@
 #include "platform/ui/RmlUi_Backend.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/Logger.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 #include "core/net/RegistrationClient.h"
-#include "gui/AccountInvite.h"
+#include "present/AccountInvite.h"
 #include "present/AccountGate.h"
 #include "present/BlobQuotaRecoveryFlow.h"
 #include "view/UserFeedback.h"
@@ -26,7 +26,7 @@
 #include <utility>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Answers the crop page once: `Answer(ok)`, or `false` when the last holder lets go unanswered (a PIN step that
  *  dropped its closure), so the page can never stay locked. */
@@ -528,4 +528,4 @@ void SettingsProfileActions::Share(const ShareAnchor anchor) {
       anchor, [](const std::string& text) { CopyToClipboard(text); });
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

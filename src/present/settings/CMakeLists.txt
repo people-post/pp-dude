@@ -20,6 +20,7 @@ pp_browser_add_feature_library(pp_dude_present_settings
     SettingsMyRelays.cpp
     SettingsNodeRelays.cpp
     SettingsOwnDevices.cpp
+    SettingsProfileActions.cpp
     UpdatePrefs.cpp
     SettingsLogic.cpp
     SettingsPages.cpp

@@ -23,7 +23,7 @@
 #include "core/people/types/DirectoryJson.h"
 #include "core/people/types/ShortPersonId.h"
 #include "platform/ui/RmlUi_Backend.h"
-#include "gui/AccountInvite.h"
+#include "present/AccountInvite.h"
 #include "gui/QrPng.h"
 #include "view/QrSvg.h"
 #include "present/QrBrightness.h"
