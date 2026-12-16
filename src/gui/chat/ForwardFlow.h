@@ -1,7 +1,7 @@
 #pragma once
 
 #include "present/ChatPresenter.h"
-#include "gui/chat/ForwardPreview.h"
+#include "present/chat/ForwardPreview.h"
 #include "view/chat/ForwardProgressController.h"
 #include "present/contacts/PeoplePickerChoose.h"
 

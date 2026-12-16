@@ -7,8 +7,9 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * What "Forward to" shows about the chosen messages (DEV/PLAN-message-forward-files-v3.md, design 4): for a selection with
@@ -34,7 +35,7 @@ inline constexpr int kForwardPreviewMaxLongSidePx = 256;
  */
 class ForwardPreviewFiles {
 public:
-  /** `release`: told each file's path when it goes, to let the UI library drop its texture (default: ui::ReleaseTexture). */
+  /** `release`: told each file's path when it goes, to let the UI library drop its texture (default: ReleaseImageTexture). */
   explicit ForwardPreviewFiles(std::string profile_dir, std::function<void(const std::string& path)> release = {});
   /** Writes the JPEG as `<index>.jpg`; returns its path, or empty when it is not a JPEG of at most 256 px a side. */
   std::string Put(const std::vector<uint8_t>& jpeg, size_t index);
@@ -107,4 +108,4 @@ std::vector<ForwardThumbResult> MakeForwardThumbs(const std::vector<ForwardThumb
 /** The line `Send` is off for, in the user's language; empty for no refusal. */
 std::string ForwardRefusalText(const ForwardCheck& check);
 
-} // namespace pbr
+} // namespace pp::dude::present

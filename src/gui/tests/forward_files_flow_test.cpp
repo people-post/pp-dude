@@ -3,7 +3,7 @@
 // and closes it, the screen held on by it, and a call that must never sit hidden under it. The real ChatPresenter and
 // ForwardFlow run against fakes of the messaging calls and of the screen; nothing sleeps.
 #include "gui/chat/ForwardFlow.h"
-#include "gui/chat/ForwardPreview.h"
+#include "present/chat/ForwardPreview.h"
 #include "view/chat/ForwardProgressController.h"
 #include "present/ScreenAwakeHolds.h"
 

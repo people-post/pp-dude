@@ -24,6 +24,8 @@ std::vector<std::string> PictureSources(const std::vector<MessageDisplayRow>& ro
  * the same rule by hand.
  */
 std::string TextureKeyForImageSrc(const std::string& src);
+/** Lets the UI library drop the texture it drew from the `<img src>` `src` (its file is gone); true when it had one. */
+bool ReleaseImageTexture(const std::string& src);
 
 /**
  * The chat pictures mounted in the page, counted per file (B203): the same picture sent twice in a chat is one file on

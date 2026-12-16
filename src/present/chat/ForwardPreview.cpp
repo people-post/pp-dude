@@ -1,11 +1,9 @@
-#include "gui/chat/ForwardPreview.h"
+#include "present/chat/ForwardPreview.h"
 #include "view/ViewSystem.h"
 
 #include "view/chat/ChatPictureTextures.h"
 #include "messaging/AttachmentCache.h"
 #include "messaging/voice/VoiceFile.h"
-
-#include <ui/Core.h>
 
 #include <algorithm>
 #include <atomic>
@@ -14,8 +12,9 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -141,7 +140,7 @@ void ForwardPreviewFiles::RemoveAll() {
     if (release_) {
       release_(path);
     } else {
-      ui::ReleaseTexture(TextureKeyForImageSrc(path));
+      (void)ReleaseImageTexture(path);
     }
   }
 }
@@ -215,9 +214,9 @@ std::string ForwardRefusalText(const ForwardCheck& check) {
   return {};
 }
 
-} // namespace pbr
+} // namespace pp::dude::present
 
-namespace pbr {
+namespace pp::dude::present {
 
 std::vector<ForwardThumbJob> ForwardThumbJobsFor(const ForwardCheck& check, const ForwardPreviewContent& content) {
   std::vector<ForwardThumbJob> jobs;
@@ -242,4 +241,4 @@ std::vector<ForwardThumbResult> MakeForwardThumbs(const std::vector<ForwardThumb
   return results;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

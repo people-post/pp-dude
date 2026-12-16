@@ -3,6 +3,7 @@
 #include "view/chat/TranscriptMarkup.h"
 
 #include <ui/base/SystemInterface.h>
+#include <ui/core/Core.h>
 
 #include <string_view>
 #include <utility>
@@ -49,6 +50,10 @@ std::string TextureKeyForImageSrc(const std::string& src) {
     return key;
   }
   return !src.empty() && src.front() == '/' ? src.substr(1) : src;
+}
+
+bool ReleaseImageTexture(const std::string& src) {
+  return ui::ReleaseTexture(TextureKeyForImageSrc(src));
 }
 
 std::vector<std::string> ChatPictureTextures::Mount(const std::vector<MessageDisplayRow>& rows) {

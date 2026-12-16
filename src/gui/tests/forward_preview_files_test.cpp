@@ -1,4 +1,4 @@
-#include "gui/chat/ForwardPreview.h"
+#include "present/chat/ForwardPreview.h"
 
 #include "messaging/AttachmentCache.h"
 #include "messaging/testing/voice_test_support.h"
