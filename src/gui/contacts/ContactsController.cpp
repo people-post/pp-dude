@@ -713,9 +713,9 @@ bool ContactsController::RegisterModel(ui::Context* context) {
           Instance().OnShareFriend(MenuPositionBelowEvent(ev));
         });
         ctor.BindEventCallback("share_qr_image",
-                               DataEventAt([this](ui::Event& ev) { OnShareQrImage(ShareAnchorFromEvent(ev)); }));
+                               DataEventAt([this](ui::Event& ev) { OnShareQrImage(ShareAnchorOf(TapRectOf(ev))); }));
         ctor.BindEventCallback("share_card_file",
-                               DataEventAt([this](ui::Event& ev) { OnShareCardFile(ShareAnchorFromEvent(ev)); }));
+                               DataEventAt([this](ui::Event& ev) { OnShareCardFile(ShareAnchorOf(TapRectOf(ev))); }));
         ctor.BindEventCallback("save_qr_image", DataEvent<>([this]() { OnSaveQrImage(); }));
         ctor.BindEventCallback("toggle_trust_friendly", &ContactsController::ToggleTrustFriendlyCallback);
         ctor.BindEventCallback("tap_contact_avatar", DataEvent<>([this]() { OnTapAvatar(); }));
@@ -759,7 +759,7 @@ bool ContactsController::RegisterModel(ui::Context* context) {
         ctor.BindEventCallback("add_action", DataEvent<std::string>([this](const std::string& a) { OnAddAction(a); }));
         ctor.BindEventCallback("add_copy_id", DataEvent<>([this]() { OnAddCopyId(); }));
         ctor.BindEventCallback("add_share",
-                               DataEventAt([this](ui::Event& ev) { OnAddShare(ShareAnchorFromEvent(ev)); }));
+                               DataEventAt([this](ui::Event& ev) { OnAddShare(ShareAnchorOf(TapRectOf(ev))); }));
         ctor.BindEventCallback("new_chat_pick", &ContactsController::NewChatPickCallback);
         ctor.BindEventCallback("new_chat_action", &ContactsController::NewChatActionCallback);
         ctor.BindEventCallback("new_chat_search_changed", &ContactsController::NewChatSearchCallback);

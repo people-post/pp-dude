@@ -61,7 +61,7 @@ void SettingsSecurityActions::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("link_scan_offer", DataEvent<>([this]() { LinkDevice(/*scan=*/true); }));
   ctor.BindEventCallback("link_paste_offer", DataEvent<>([this]() { LinkDevice(/*scan=*/false); }));
   ctor.BindEventCallback("send_link_reply",
-                         DataEventAt([this](ui::Event& ev) { SendLinkReply(ShareAnchorFromEvent(ev)); }));
+                         DataEventAt([this](ui::Event& ev) { SendLinkReply(ShareAnchorOf(TapRectOf(ev))); }));
   ctor.BindEventCallback("clear_link_reply", DataEvent<>([this]() { ClearLinkReply(); }));
   ctor.BindEventCallback("toggle_link_reply_more", DataEvent<>([this]() { ToggleLinkReplyMore(); }));
   ctor.BindEventCallback("open_link_reply_qr", DataEvent<>([this]() { OpenLinkReplyQr(); }));

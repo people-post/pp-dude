@@ -88,7 +88,7 @@ void SettingsProfileActions::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("tap_profile_avatar", DataEventAt([this](ui::Event& ev) { TapAvatar(ev); }));
   ctor.BindEventCallback("pick_profile_icon", DataEventAt([this](ui::Event& ev) { PickIcon(ev); }));
   ctor.BindEventCallback("clear_profile_icon", DataEvent<>([this]() { ClearIcon(); }));
-  ctor.BindEventCallback("share_profile", DataEventAt([this](ui::Event& ev) { Share(ShareAnchorFromEvent(ev)); }));
+  ctor.BindEventCallback("share_profile", DataEventAt([this](ui::Event& ev) { Share(ShareAnchorOf(TapRectOf(ev))); }));
   ctor.BindEventCallback("toggle_profile_qr", DataEvent<>([this]() { ToggleQr(); }));
 }
 

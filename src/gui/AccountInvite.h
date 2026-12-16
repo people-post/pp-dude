@@ -2,10 +2,8 @@
 
 #include "platform/PlatformShare.h"
 #include "view/UserFeedback.h"
+#include "view/TapAnchor.h"
 #include "view/ViewSystem.h"
-
-#include <ui/dom/Element.h>
-#include <ui/dom/Event.h>
 
 #include <functional>
 #include <string>
@@ -40,18 +38,9 @@ inline std::string FriendInviteText(const std::string& nickname, const std::stri
   return text;
 }
 
-/** The clicked button's rectangle, so the share sheet points at it (window centre when unknown). */
-inline ShareAnchor ShareAnchorFromEvent(ui::Event& ev) {
-  ui::Element* target = ev.GetCurrentElement();
-  if (!target) {
-    target = ev.GetTargetElement();
-  }
-  if (!target) {
-    return {};
-  }
-  const ui::Vector2f offset = target->GetAbsoluteOffset(ui::BoxArea::Border);
-  const ui::Vector2f size = target->GetBox().GetSize(ui::BoxArea::Border);
-  return {offset.x, offset.y, size.x, size.y};
+/** The share sheet points at the tapped button (TapRectOf; the window centre when unknown). */
+inline ShareAnchor ShareAnchorOf(const TapRect& rect) {
+  return {rect.x, rect.y, rect.w, rect.h};
 }
 
 /** System sheet first; where there is none (or it cannot show) copy the invite and say so. */
