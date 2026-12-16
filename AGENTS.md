@@ -6,10 +6,10 @@ what is specific to this repository.
 ## What this repository is
 
 The PP app ([naming](docs/ui/PRODUCT_BRANDING.md)): a native, AI-centric shell for Linux, Windows, macOS, Android and
-iOS, on SDL3 + OpenGL 3 and a first-party UI engine derived from RmlUi. It owns the product: the window shell and
-screens (`src/gui/`, `assets/`), the AI client and its turn pipeline (`src/lib/ai/`, `src/feature/ai/`), the app's
-storage and platform code, the capabilities still here (`capabilities/<name>/`), the app's contracts and the app
-release. The source is in layers, `app → gui → feature → domain → lib → foundation → common`
+iOS, on SDL3 + OpenGL 3 and a UI engine forked from RmlUi (pp-cpp-ui, changed by pp). It owns the product: the
+window shell and screens (`src/gui/`, `assets/`), the AI client and its turn pipeline (`src/lib/ai/`,
+`src/feature/ai/`), the app's storage and platform code, the capabilities still here (`capabilities/<name>/`), the
+app's contracts and the app release. The source is in layers, `app → gui → feature → domain → lib → foundation → common`
 ([SRC_LAYOUT.md](docs/architecture/SRC_LAYOUT.md)). The UI engine, the mesh, the shared capabilities and the comms
 modules are libraries below it: they change in their own repositories and are pinned here.
 
@@ -33,6 +33,10 @@ adds it with its options.
 
 Other vendored code is in [`third_party/`](third_party/). To build with a local checkout of a library:
 `-D<PREFIX>_SOURCE_DIR=<path>` or `-DPP_SIBLINGS_DIR=..` ([BUILD § Pins and sibling builds](docs/ops/BUILD.md#pins-and-sibling-builds)).
+
+A third-party component (vendored code, a font, an icon, a sound, code taken from another project) is listed in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`third_party/UPSTREAM.json`](third_party/UPSTREAM.json) in the
+pull request that adds, changes or upgrades it, with its full licence text (pp-specs cpp-source-layout CS023).
 
 ## Docs
 

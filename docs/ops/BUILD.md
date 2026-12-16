@@ -49,6 +49,13 @@ curl uses **BoringSSL** from [`pp-cpp-crypto`](https://github.com/people-post/pp
 
 RmlUi is **hard-forked** in [`pp-cpp-ui`](https://github.com/people-post/pp-cpp-ui). The in-tree libp2p fork is retired; PeerId derivation is in pp-cpp-crypto ([MESH_IDENTITY.md](../architecture/MESH_IDENTITY.md)).
 
+**Licences.** Every third-party component this repository carries (the vendored code, the fonts, the icons and code
+taken from other projects) is listed with its licence in [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md); each
+pinned library lists its own in its file of the same name (pp-specs cpp-source-layout CS023). A component enters or
+changes version in the same pull request as its section and its entry in
+[`third_party/UPSTREAM.json`](../../third_party/UPSTREAM.json); the shared check (pp-cpp-common's
+`check_third_party_notices.py`) keeps the two in step.
+
 If base `third_party/` trees are missing, run `./scripts/vendor/vendor_import.sh` from the repo root.
 
 Chat/CJK fonts (**Noto Sans CJK Regular OTC** `NotoSansCJK-Regular.ttc` — shared JP/KR/SC/TC/HK faces — + **Noto Color Emoji** CBDT, with monochrome Noto Emoji as secondary fallback) ship under `assets/fonts/`. The OTC is loaded once into memory and registered with per-region `face_index` values. FreeType is built with libpng so CBDT color bitmaps load. Simplified Chinese is one fallback family in three weights on every platform — the OTC's SC face (400) plus `NotoSansSC-Medium.otf` (500) and `NotoSansSC-Bold.otf` (700) — so Chinese in medium / bold text gets a heavier face (the engine picks the fallback face nearest to the text's weight). **Inter** (`Inter-{Regular,Medium,SemiBold,Bold}.ttf`, rsms/inter v4.1) is registered as family `Inter`; the default family is still `LatoLatin`. To refresh fonts:

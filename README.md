@@ -16,8 +16,9 @@ Branding and the PP vs pp-dude naming rule: [docs/ui/PRODUCT_BRANDING.md](docs/u
 
 See [docs/ops/BUILD.md](docs/ops/BUILD.md). Documentation map: [docs/README.md](docs/README.md); which repository holds which doc: [§ Where docs live](docs/README.md#where-docs-live).
 
-## Third-party notice
+## Third-party notices
 
-RmlUi is owned in `pp-cpp-ui` (MIT). Provenance: `pp-cpp-ui/rmlui/UPSTREAM.json`.
-
-Lato font in `assets/fonts/` is from RmlUi samples (SIL Open Font License).
+The third-party code and assets in this repository (fonts, icons, the vendored `third_party/`, the SDL Java glue, and
+the app's window host, derived from RmlUi's backend and changed by pp) are listed with their licences in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) (pp-specs cpp-source-layout CS023). The UI engine is a hard fork
+of RmlUi 6.2 (MIT), changed by pp in `pp-cpp-ui`, which lists it in its own notices.
