@@ -309,6 +309,33 @@ TEST_F(SqliteMigrationsTest, AThreadDbBelowItsFloorLosesItsMessagesNotItsChat) {
   EXPECT_TRUE(TakeChatStoreResetNotice(data_dir_.string()));
 }
 
+// thread.db 4 → 5 adds `messages.relays` (the relays that carried a message): a version-4 chat keeps its rows, each
+// with no relay, and takes relays from then on.
+TEST_F(SqliteMigrationsTest, AVersion4ThreadDbKeepsItsMessagesAndGainsTheirRelays) {
+  WriteProfileWithAChat();
+  const std::string thread_db = SqliteThreadDbFile(data_dir_.string(), "thread-kept");
+  Exec(Db(thread_db), "ALTER TABLE messages DROP COLUMN relays; PRAGMA user_version = 4;"); // version 4's shape
+  EXPECT_FALSE(*SqliteColumnExists(db_, "messages", "relays"));
+  CloseDb();
+
+  SqliteThreadStore& store = OpenStore();
+  auto row = store.GetMessage("thread-kept", "msg-kept");
+  ASSERT_TRUE(row) << row.error().message;
+  ASSERT_TRUE(row->has_value());
+  EXPECT_EQ((*row)->text, "still here");
+  EXPECT_TRUE((*row)->relays.empty());
+  auto added = store.AddMessageRelay("thread-kept", "msg-kept", "node-relay:0a0b");
+  ASSERT_TRUE(added) << added.error().message;
+  EXPECT_TRUE(*added);
+  CloseStore();
+  EXPECT_EQ(Version(thread_db), kSqliteThreadUserVersion);
+  EXPECT_EQ(kSqliteThreadUserVersion, 5);
+  EXPECT_TRUE(*SqliteColumnExists(Db(thread_db), "messages", "relays"));
+  CloseDb();
+  EXPECT_FALSE(std::filesystem::exists(thread_db + ".pre-migration"));
+  EXPECT_FALSE(TakeChatStoreResetNotice(data_dir_.string())) << "nothing reset";
+}
+
 // Nothing opens, creates, migrates or resets the chat store before the PIN is entered: the thread store holds
 // profile.db shut until it gets the data key, and the stores sharing the file are refused meanwhile.
 TEST_F(SqliteMigrationsTest, NothingIsOpenedOrResetBeforeUnlock) {

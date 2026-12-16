@@ -5258,8 +5258,9 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
       news_texts.emplace(entry.message.id, entry.message.text);
     }
   }
-  std::vector<MessageDisplayRow> rows = pending_uploads_.Render(
-      std::move(transcript), facts, presenter_.MentionRosterOf(thread_id), thread_id, !newest_inclusive.has_value());
+  std::vector<MessageDisplayRow> rows =
+      pending_uploads_.Render(std::move(transcript), facts, presenter_.MentionRosterOf(thread_id), thread_id,
+                              !newest_inclusive.has_value(), presenter_.ViaNodeLabels());
   agent_.DecorateAiImageRows(rows, thread_id);
   MarkReadNewsItems(rows, thread_id, news_texts);
   ArmSendMarkRedraw(next_mark_change);

@@ -713,14 +713,25 @@ std::string PendingDiscardRml(const PendingUpload& upload, const char* extra_cla
          "</div></button>";
 }
 
-// How a message travelled, as a small icon before its time: two dots joined by a line (device to device), or the line
-// broken by a closed padlock (through a server). Nothing for Local or an unknown route, and nothing while our own
-// message is still queued or failed (it has not travelled yet).
-std::string RouteIconRml(const ThreadMessage& message, const SendMark mark) {
-  if (mark != SendMark::None || !message.transport) {
+/** What a message's time says besides the time: its send mark, and the node relay that carried it (ViaNodeText). */
+struct TimeMarks {
+  SendMark send = SendMark::None;
+  std::string via_node;
+};
+
+// How a message travelled, before its time: a small icon — two dots joined by a line (device to device), or the line
+// broken by a closed padlock (through a server) — then, when a node relay carried it, whose ("Via your node · "), in
+// the time's own size and colour. No icon for Local or an unknown route, and nothing while our own message is still
+// queued or failed (it has not travelled yet).
+std::string RouteRml(const ThreadMessage& message, const TimeMarks& marks) {
+  if (marks.send != SendMark::None) {
     return {};
   }
-  return RouteSvgRml(*message.transport);
+  std::string rml = message.transport ? RouteSvgRml(*message.transport) : std::string();
+  if (!marks.via_node.empty()) {
+    rml += "<span class=\"route-via\">" + StructuredTextParser::EscapeText(marks.via_node) + " · </span>";
+  }
+  return rml;
 }
 
 /**
@@ -730,25 +741,25 @@ std::string RouteIconRml(const ThreadMessage& message, const SendMark mark) {
  * AttachmentFootRml).
  * Phones only (the stylesheet hides both on the desktop, which has the meta line).
  */
-std::string AttachmentClockRml(const ThreadMessage& message, const SendMark mark, const char* css_class) {
+std::string AttachmentClockRml(const ThreadMessage& message, const TimeMarks& marks, const char* css_class) {
   const std::string clock = MessageClockLabel(message.timestamp);
   if (clock.empty()) {
     return {};
   }
-  return std::string("<div class=\"") + css_class + "\">" + RouteIconRml(message, mark) +
+  return std::string("<div class=\"") + css_class + "\">" + RouteRml(message, marks) +
          StructuredTextParser::EscapeText(clock) + "</div>";
 }
 
 /** The route icon and clock of an attachment bubble without their wrapper (a video's pill carries them after the size). */
-std::string AttachmentClockParts(const ThreadMessage& message, const SendMark mark) {
+std::string AttachmentClockParts(const ThreadMessage& message, const TimeMarks& marks) {
   const std::string clock = MessageClockLabel(message.timestamp);
-  return clock.empty() ? std::string() : RouteIconRml(message, mark) + StructuredTextParser::EscapeText(clock);
+  return clock.empty() ? std::string() : RouteRml(message, marks) + StructuredTextParser::EscapeText(clock);
 }
 
 /** The time slot of a file card: always there (empty for an unknown time), so the card being sent, which has the slot
  *  but no time yet, is the size of the card it turns into. */
-std::string FileCardClockRml(const ThreadMessage& message, const SendMark mark) {
-  const std::string clock = AttachmentClockRml(message, mark, "chat-attachment-clock");
+std::string FileCardClockRml(const ThreadMessage& message, const TimeMarks& marks) {
+  const std::string clock = AttachmentClockRml(message, marks, "chat-attachment-clock");
   return clock.empty() ? std::string("<div class=\"chat-attachment-clock\"></div>") : clock;
 }
 
@@ -759,7 +770,7 @@ std::string FileCardClockRml(const ThreadMessage& message, const SendMark mark) 
  * photo and the colour. A tap opens the person's page (ChatController::OpenContactCard); a card that cannot be read has
  * nothing to open.
  */
-std::string ContactCardRml(const ThreadMessage& message, const TranscriptFacts& facts, const SendMark mark) {
+std::string ContactCardRml(const ThreadMessage& message, const TranscriptFacts& facts, const TimeMarks& marks) {
   auto fields = ChatPayloadCodec::DecodeContactCardJson(message.payload_json);
   std::string name =
       fields ? fields->display_name : (message.text.empty() ? Tr("chat.card.contact_fallback") : message.text);
@@ -798,7 +809,7 @@ std::string ContactCardRml(const ThreadMessage& message, const TranscriptFacts& 
          tap + ">" + avatar + "<div class=\"chat-file-text\"><p class=\"chat-file-name chat-contact-name\">" +
          StructuredTextParser::EscapeText(name) + "</p><p class=\"chat-file-size\">" +
          StructuredTextParser::EscapeText(Tr("chat.card.contact_card")) + "</p></div></div>" +
-         FileCardClockRml(message, mark) + "</div>";
+         FileCardClockRml(message, marks) + "</div>";
 }
 
 /**
@@ -856,7 +867,7 @@ std::string DownloadStateRml(const std::string& message_id, const AttachmentDown
 
 namespace {
 
-std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& facts, const SendMark mark) {
+std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& facts, const TimeMarks& marks) {
   auto fields = ChatPayloadCodec::DecodeAttachmentJson(message.payload_json);
   const std::string label = fields && !fields->filename.empty()
                                 ? fields->filename
@@ -894,7 +905,7 @@ std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& f
       face.icon_path = facts.sender_icon(message.sender_contact_id);
     }
     face.clock = MessageClockLabel(message.timestamp);
-    face.route_icon = RouteIconRml(message, mark);
+    face.route_icon = RouteRml(message, marks);
     return VoiceBubbleRml(message.id, JsArgInAttribute(message.id), voice.duration_ms,
                           facts.voice_state ? facts.voice_state(message.id) : VoiceBubbleState{}, face);
   }
@@ -908,7 +919,7 @@ std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& f
         view.audio_artist.empty() ? size : (size.empty() ? view.audio_artist : view.audio_artist + " · " + size);
     face.cover_path = view.poster_path;
     face.duration_ms = view.audio_duration_ms;
-    face.clock_rml = AttachmentClockRml(message, mark, "chat-attachment-clock");
+    face.clock_rml = AttachmentClockRml(message, marks, "chat-attachment-clock");
     return AudioFileBubbleRml(message.id, JsArgInAttribute(message.id), face,
                               facts.voice_state ? facts.voice_state(message.id) : VoiceBubbleState{});
   }
@@ -918,7 +929,7 @@ std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& f
     html += PictureBubbleClipRml(message.id, AttachmentHashHex(fields->content_hash), view);
     // The time is a row under the picture, inside the bubble, not over it; beside the clip, not in it (a preview that
     // arrives later replaces the clip alone, ReplacePictureClip).
-    html += AttachmentFootRml({}, AttachmentClockParts(message, mark));
+    html += AttachmentFootRml({}, AttachmentClockParts(message, marks));
   } else if (ready && IsAttachmentVideoMime(fields->mime)) {
     // The whole frame is the tap target (the system player opens directly); the play disc is drawn over the poster
     // and takes no taps. The frame is clipped to the same size picture bubbles use, so nothing can exceed the bubble.
@@ -928,12 +939,12 @@ std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& f
     html += VideoBodyRml(!view.poster_path.empty(), view.poster_path, view.image_width, view.image_height,
                          " data-event-click=\"open_attachment('" + JsArgInAttribute(message.id) + "')\"", play_disc,
                          label, fields->byte_length > 0 ? FormatAttachmentByteSize(fields->byte_length) : std::string(),
-                         AttachmentClockParts(message, mark));
+                         AttachmentClockParts(message, marks));
   } else if (ready && (!local_path.empty() || view.on_demand)) {
     // The whole card opens the file (DEV/PLAN-attachment-bubbles-multi-pick.md): its type tile, name and size.
     return FileCardRml(label, fields->byte_length > 0 ? FormatAttachmentByteSize(fields->byte_length) : std::string(),
                        " data-event-click=\"open_attachment('" + JsArgInAttribute(message.id) + "')\"", {},
-                       FileCardClockRml(message, mark));
+                       FileCardClockRml(message, marks));
   } else {
     html += "<h3 class=\"heading-3\">" + StructuredTextParser::EscapeText(label) + "</h3>";
     if (fields && fields->byte_length > 0) {
@@ -948,7 +959,7 @@ std::string AttachmentRml(const ThreadMessage& message, const TranscriptFacts& f
           DownloadStateRml(message.id, state, view.download_key, view.download_percent,
                            !fields || (!IsAttachmentImageMime(fields->mime) && !IsAttachmentVideoMime(fields->mime)));
     }
-    html += AttachmentClockRml(message, mark, "chat-attachment-clock"); // a card still waiting for its file
+    html += AttachmentClockRml(message, marks, "chat-attachment-clock"); // a card still waiting for its file
   }
   html += "</div>";
   return html;
@@ -1045,7 +1056,7 @@ bool MentionsLocalAccount(const ThreadMessage& message, const std::vector<Mentio
 // `mentions_me`: set when the text mentions this account (the row is then tinted).
 std::string MessageRml(const TranscriptRow& entry, const TranscriptFacts& facts,
                        const std::optional<CallSummaryRow>& call_row, const std::optional<MentionRoster>& mentions,
-                       const SendMark mark, bool& mentions_me) {
+                       const TimeMarks& marks, bool& mentions_me) {
   const ThreadMessage& message = entry.message;
   if (message.content_rml) {
     std::string rml = *message.content_rml;
@@ -1069,13 +1080,13 @@ std::string MessageRml(const TranscriptRow& entry, const TranscriptFacts& facts,
            StructuredTextParser::EscapeText(Tr("chat.message.deleted")) + "</p></div>";
   }
   if (message.content_type == ChatContentType::ContactCard) {
-    return ContactCardRml(message, facts, mark);
+    return ContactCardRml(message, facts, marks);
   }
   if (message.content_type == ChatContentType::CryptoTx) {
     return CryptoTxRml(message);
   }
   if (message.content_type == ChatContentType::Attachment) {
-    return AttachmentRml(message, facts, mark);
+    return AttachmentRml(message, facts, marks);
   }
   if (message.content_type == ChatContentType::Unsupported) {
     return UnsupportedRml();
@@ -1111,7 +1122,7 @@ std::string MessageRml(const TranscriptRow& entry, const TranscriptFacts& facts,
   // edited message says so before it, in the same size and colour (DEV/PLAN-message-edit.md).
   const std::string clock = EditedTimeLabel(message, MessageClockLabel(message.timestamp));
   if (!clock.empty()) {
-    text_rml += "<div class=\"bubble-time\">" + RouteIconRml(message, mark) + clock + "</div>";
+    text_rml += "<div class=\"bubble-time\">" + RouteRml(message, marks) + clock + "</div>";
   }
   // Only emoji (no quote, 1-6 of them): drawn large without a bubble (EmojiOnlyScale).
   std::string emoji_class;
@@ -1421,7 +1432,8 @@ std::string FileTypeTileKind(const std::string& label) {
 
 std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>& entries,
                                                 const TranscriptFacts& facts_in,
-                                                const std::optional<MentionRoster>& mentions) {
+                                                const std::optional<MentionRoster>& mentions,
+                                                const ViaNodeLabel& via_node) {
   // A name is looked up (cards, contacts: SQLite) once per account in this build, however many lines name it.
   TranscriptFacts facts = facts_in;
   if (facts_in.member_name) {
@@ -1482,8 +1494,12 @@ std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>
     const std::optional<CallSummaryRow> call_row = entry.control ? CallSummaryRowOf(message) : std::nullopt;
     bool mentions_me = false;
     const auto row_mark = marks.find(entry.message.id);
-    std::string content = MessageRml(entry, facts, call_row, mentions,
-                                     row_mark != marks.end() ? row_mark->second : SendMark::None, mentions_me);
+    TimeMarks time_marks;
+    time_marks.send = row_mark != marks.end() ? row_mark->second : SendMark::None;
+    if (via_node && !entry.control) {
+      time_marks.via_node = via_node(message);
+    }
+    std::string content = MessageRml(entry, facts, call_row, mentions, time_marks, mentions_me);
     if (content.empty()) {
       continue;
     }

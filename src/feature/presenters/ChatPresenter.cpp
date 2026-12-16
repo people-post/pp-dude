@@ -11,6 +11,7 @@
 #include "feature/presenters/GroupEventText.h"
 #include "feature/presenters/HomeToday.h"
 #include "feature/presenters/StrangerChat.h"
+#include "feature/presenters/ViaNode.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "delivery/ChatPayloadValidator.h"
@@ -32,6 +33,7 @@
 #include <algorithm>
 #include <chrono>
 #include <map>
+#include <memory>
 #include <set>
 #include <utility>
 
@@ -547,6 +549,27 @@ void ChatPresenter::ForgetDeliveredResends() {
   if (!resent_ids_.empty()) {
     pbr::ForgetDeliveredResends(facade_ ? facade_->ThreadStore() : nullptr, resent_ids_);
   }
+}
+
+std::function<std::string(const ThreadMessage& message)> ChatPresenter::ViaNodeLabels() const {
+  if (!facade_) {
+    return {};
+  }
+  auto nodes = std::make_shared<std::optional<std::vector<ListedNodeRelay>>>();
+  return [facade = facade_, nodes](const ThreadMessage& message) -> std::string {
+    if (!CarriedByNodeRelay(message.relays)) {
+      return {};
+    }
+    if (!*nodes) {
+      std::vector<ListedNodeRelay> listed;
+      for (const NodeRelayStatus& node : facade->NodeRelays()) {
+        listed.push_back({.key = node.key, .ours = node.ours, .owner = node.owner});
+      }
+      *nodes = std::move(listed);
+    }
+    return ViaNodeText(ViaNodeOf(message.relays, **nodes),
+                       [facade](const std::string& account_id) { return facade->MemberPublicNameOf(account_id); });
+  };
 }
 
 SendMark ChatPresenter::SendMarkOf(const ThreadMessage& message, const int64_t now_ms,

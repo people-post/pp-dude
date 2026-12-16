@@ -4,7 +4,7 @@ Ids `ON…`. Status per entry; a later entry amends or supersedes an earlier one
 
 ## ON001 — Nodes live on My relays
 
-**Status:** Proposed (2026-12-15)
+**Status:** Accepted (Hongwei, 2026-12-15)
 
 A person's node, a friend's node and the invites to nodes are sections of Me → My relays, after the https relays. The
 add field and its scan take a node's link as well as an https relay's.
@@ -25,7 +25,7 @@ behaviour exists. Keeping behaviour out of the layout means the arrangement dupl
 
 ## ON003 — The link's kind picks the call
 
-**Status:** Proposed (2026-12-15)
+**Status:** Accepted (Hongwei, 2026-12-15)
 
 Text with a `pp-relay-v1:` link goes to `AddNodeRelay`; anything else goes to the https add as today. A scan from Me
 that reads a node's link opens My relays' add with it filled in.
@@ -34,7 +34,7 @@ that reads a node's link opens My relays' add with it filled in.
 
 ## ON004 — The sign reads a per-message record, not the node's status
 
-**Status:** Proposed (2026-12-15)
+**Status:** Accepted (Hongwei, 2026-12-15)
 
 "Via your node" shows on a message only when that message went through the node: an outgoing copy the node accepted,
 or an incoming one read from the node's inbox. The engine keeps which relay carried each message. The node being
@@ -45,7 +45,7 @@ what it cannot know (with delivery to the first relay, a message can go through 
 
 ## ON005 — Add, list and the message sign first; the invite flow is asked first
 
-**Status:** Proposed (2026-12-15)
+**Status:** Accepted (Hongwei, 2026-12-15)
 
 The first build is adding a node (by link or scan), the node list with its state, and "Via your node" on messages. The
 invite and the join are not built on My relays yet: whether the owner invites from settings or from the friend's chat,
@@ -61,7 +61,7 @@ list belong on My relays whatever the invite does.
 
 ## ON007 — The add field takes a claim code by its kind
 
-**Status:** Proposed (2026-12-15)
+**Status:** Accepted (Hongwei, 2026-12-15)
 
 The claim itself is [home-node HN005](https://github.com/people-post/pp-node/blob/main/projects/home-node/DECISIONS.md#hn005--the-owners-app-claims-the-node-and-is-its-operator). For the app: the same add field that takes a link (ON003) takes the node's claim
 code, recognised by its kind, and the owner's add is then the claim. Built after the claim's contract is in pp-specs;

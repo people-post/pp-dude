@@ -22,13 +22,14 @@ namespace pbr {
 // v2, relay grants v2 (`relay_grants.ext_b64`). A milestone: the floor moves with it, and an older file starts clean.
 inline constexpr int kSqliteThreadProfileUserVersion = 9;
 inline constexpr int kSqliteThreadProfileFloorVersion = 9;
-inline constexpr int kSqliteThreadUserVersion = 4;
+// thread.db 5: `messages.relays`, the relays that carried a message (ThreadMessage::relays). Step 4 → 5 adds it.
+inline constexpr int kSqliteThreadUserVersion = 5;
 inline constexpr int kSqliteThreadFloorVersion = 4;
 
 inline constexpr const char* kSqliteThreadMessageSelectColumns =
     "id, display_order, sender_contact_id, content_enc, content_type, control_type, timestamp, relay_visible, "
     "delivery, transport, sender_seq, session_epoch, target_message_id, generation, seq_owner_contact_id, "
-    "ai_invoke_mode, sender_device";
+    "ai_invoke_mode, sender_device, relays";
 
 inline constexpr const char* kSqliteThreadProfileSchemaV1 = R"sql(
 CREATE TABLE IF NOT EXISTS threads (
@@ -123,7 +124,8 @@ CREATE TABLE IF NOT EXISTS messages (
   generation TEXT,
   seq_owner_contact_id TEXT,
   ai_invoke_mode TEXT,
-  sender_device TEXT
+  sender_device TEXT,
+  relays TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_messages_display ON messages(display_order DESC);
 CREATE INDEX IF NOT EXISTS idx_messages_seq ON messages(session_epoch, sender_contact_id, sender_seq)

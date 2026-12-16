@@ -102,7 +102,8 @@ bool PendingUploadRows::AfterChange(const std::string& id, const std::optional<P
 
 std::vector<MessageDisplayRow> PendingUploadRows::Render(std::vector<TranscriptRow> entries, TranscriptFacts facts,
                                                          const std::optional<MentionRoster>& mentions,
-                                                         const std::string& thread_id, const bool at_tip) {
+                                                         const std::string& thread_id, const bool at_tip,
+                                                         const ViaNodeLabel& via_node) {
   std::vector<std::string> drawn_ids;
   if (at_tip) {
     // Our attachment messages in this chat, oldest first, not yet matched to an uploading item.
@@ -145,7 +146,7 @@ std::vector<MessageDisplayRow> PendingUploadRows::Render(std::vector<TranscriptR
       return IsPendingUploadRowId(message.id) ? SendMark::None : mark(message);
     };
   }
-  std::vector<MessageDisplayRow> rows = RenderTranscript(entries, facts, mentions);
+  std::vector<MessageDisplayRow> rows = RenderTranscript(entries, facts, mentions, via_node);
   if (!drawn_ids.empty()) {
     std::vector<MessageDisplayRow> kept;
     while (!rows.empty() && IsPendingUploadRowId(rows.back().message_id.c_str())) {

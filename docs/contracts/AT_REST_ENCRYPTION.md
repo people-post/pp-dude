@@ -41,7 +41,7 @@ profiles/{id}/
   contacts.json   # plaintext (atomic write)
   threads/
     profile.db    # PSK columns + preview_enc ciphertext; other columns plaintext (user_version 9 — DATA_LAYOUT § Schema versions)
-    {thread_id}/thread.db   # content_enc + value_enc ciphertext; metadata plaintext (user_version 4 — D102)
+    {thread_id}/thread.db   # content_enc + value_enc ciphertext; metadata plaintext (user_version 5 — D102)
 ```
 
 ### `vault.bin` (v1)

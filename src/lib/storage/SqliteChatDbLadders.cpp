@@ -35,6 +35,21 @@ Roe<void> CreateProfileDb(const SqliteMigrationContext& context) {
   return SqliteCallSessionStore::EnsureSchema(db);
 }
 
+/**
+ * thread.db 4 → 5: `messages.relays` (a JSON array of relay keys; NULL: none known). Every row of a version-4 file
+ * has none.
+ */
+Roe<void> AddMessageRelaysColumn(const SqliteMigrationContext& context) {
+  auto has = SqliteColumnExists(context.db, "messages", "relays");
+  if (!has) {
+    return has.error();
+  }
+  if (*has) {
+    return {};
+  }
+  return SqliteThreadExecSql(context.db, "ALTER TABLE messages ADD COLUMN relays TEXT;");
+}
+
 std::filesystem::path ResetNotePath(const std::string& profile_data_dir) {
   return std::filesystem::path(profile_data_dir) / "chat_store_reset";
 }
@@ -54,7 +69,9 @@ const SqliteSchemaLadder& ThreadDbLadder() {
       kSqliteThreadFloorVersion,
       kSqliteThreadUserVersion,
       [](const SqliteMigrationContext& context) { return SqliteThreadExecSql(context.db, kSqliteThreadSchemaV2); },
-      {},
+      {
+          {4, AddMessageRelaysColumn},
+      },
   };
   return ladder;
 }
