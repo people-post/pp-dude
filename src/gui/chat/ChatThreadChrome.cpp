@@ -12,7 +12,7 @@
 #include "conversation/types/ThreadTypes.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/PeerDisplayLabel.h"
-#include "feature/presenters/StrangerChat.h"
+#include "present/StrangerChat.h"
 
 #include <ui/Core.h>
 #include <ui/base/SystemInterface.h>

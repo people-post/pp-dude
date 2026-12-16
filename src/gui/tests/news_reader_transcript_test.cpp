@@ -4,7 +4,7 @@
 // gets a news item, whatever its text.
 #include "core/people/DirectoryShadowCache.h"
 #include "messaging/testing/TranscriptHarness.h"
-#include "feature/presenters/NewsReader.h"
+#include "present/NewsReader.h"
 #include "gui/chat/ChatAnswer.h"
 #include "gui/chat/TranscriptRml.h"
 #include "core/net/testing/MockOrgBackendClients.h"

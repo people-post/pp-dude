@@ -1,7 +1,7 @@
 #pragma once
 
-#include "feature/settings/SettingsCommands.h"
-#include "feature/settings/SettingsSectionHandler.h"
+#include "present/settings/SettingsCommands.h"
+#include "present/settings/SettingsSectionHandler.h"
 
 #include <string>
 #include <vector>

@@ -5,8 +5,8 @@
 //    with one and with nine pictures: nothing runs past the screen, the field and Send are inside it, the count leaves
 //    out what is too large, the size shows only with "original" on, removing updates the count.
 #include "i18n/LocalizationService.h"
-#include "feature/presenters/AiPictureSend.h"
-#include "feature/presenters/AttachIntake.h"
+#include "present/AiPictureSend.h"
+#include "present/AttachIntake.h"
 #include "gui/chat/PictureSendController.h"
 #include "gui/chat/ThreadDrafts.h"
 #include "messaging/AttachmentCache.h"

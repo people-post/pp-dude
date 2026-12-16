@@ -1,7 +1,7 @@
 #pragma once
 
-#include "feature/presenters/AttachmentExit.h"
-#include "feature/presenters/ChatPresenter.h"
+#include "present/AttachmentExit.h"
+#include "present/ChatPresenter.h"
 #include "messaging/hub/ConversationsFacade.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/EmojiPickerNotifyPorts.h"

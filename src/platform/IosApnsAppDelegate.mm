@@ -67,8 +67,8 @@ bool IsCallWake(NSDictionary* userInfo) {
   if (IsCallWake(userInfo)) {
     // How long ago the tapped alert was delivered; a stale one is not a call to wait for.
     const NSTimeInterval age_s = MAX(0.0, -[response.notification.date timeIntervalSinceNow]);
-    pp::dude::platform::DispatchIosNotificationActivation({}, /*call_wake=*/true, wake_hint,
-                                           std::chrono::milliseconds(static_cast<int64_t>(age_s * 1000.0)));
+    pp::dude::platform::DispatchIosNotificationActivation(
+        {}, /*call_wake=*/true, wake_hint, std::chrono::milliseconds(static_cast<int64_t>(age_s * 1000.0)));
     pp::dude::platform::BackgroundSyncScheduler::Instance().RequestUrgentWakeSync();
   } else {
     id thread = userInfo[[NSString stringWithUTF8String:pbr::kIosNotificationThreadKey]];

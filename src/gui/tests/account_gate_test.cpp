@@ -7,7 +7,7 @@
 #include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/error/AppError.h"
-#include "feature/settings/SettingsCommands.h"
+#include "present/settings/SettingsCommands.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"
 #include "config/UserPreferences.h"

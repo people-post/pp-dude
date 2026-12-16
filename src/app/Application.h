@@ -3,8 +3,8 @@
 #include "core/base/Secret.h"
 
 #include "ai/hub/AgentSessions.h"
-#include "feature/presenters/AccountSyncState.h"
-#include "feature/presenters/ChatsReceivingWatch.h"
+#include "present/AccountSyncState.h"
+#include "present/ChatsReceivingWatch.h"
 #include "gui/ChatStoreRecovery.h"
 #include "app/ChatShellBridge.h"
 #include "app/ContactsShellBridge.h"
@@ -28,6 +28,10 @@
 #include "common/PbrCompat.h"
 
 class FontEngineInterfaceHarfBuzz;
+
+namespace pp::dude::present {
+struct SettingsToolPorts;
+} // namespace pp::dude::present
 
 namespace pp::dude::view {
 class AvatarViewController;
@@ -71,7 +75,6 @@ class ContactsController;
 class QrScanController;
 class AvatarCropController;
 class ShellHost;
-struct SettingsToolPorts;
 class PeoplePickerController;
 class EmojiPickerController;
 class UiPerfTestController;

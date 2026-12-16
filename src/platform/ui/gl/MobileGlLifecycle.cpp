@@ -62,7 +62,8 @@ void InitIosDrawableFromWindow(SDL_Window* window, unsigned int& framebuffer, un
       std::fclose(f);
     }
   }
-  std::fprintf(stderr, "[%s] iOS drawable FBO=%u RBO=%u\n", pp::dude::platform::kProductLogTag, framebuffer, renderbuffer);
+  std::fprintf(stderr, "[%s] iOS drawable FBO=%u RBO=%u\n", pp::dude::platform::kProductLogTag, framebuffer,
+               renderbuffer);
 #else
   (void)window;
   (void)framebuffer;

@@ -2,7 +2,7 @@
 
 #include "conversation/types/ThreadTypes.h"
 #include "i18n/LocalizationService.h"
-#include "feature/presenters/StrangerChat.h"
+#include "present/StrangerChat.h"
 #include "gui/UserFeedback.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "core/people/types/DirectoryJson.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/settings/SettingsCommands.h"
+#include "present/settings/SettingsCommands.h"
 #include "gui/PinPromptPorts.h"
 #include "gui/SettingsHost.h"
 #include "platform/PlatformShare.h"

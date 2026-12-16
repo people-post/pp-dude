@@ -10,8 +10,8 @@ for an application repository:
 - Every folder is a module. There are no tier folders.
 
 > **Status:** this is the target. The moves to it are under way ([§ Moving there](#moving-there)); until they finish,
-> the tree still has `capabilities/`, `src/{common,foundation,lib,domain,feature,gui}/` and `namespace pbr`. A
-> difference between this page and the code is the code's to close (pp-specs repo-docs RD003).
+> the tree still has `src/{lib,domain,gui}/`, `compat/` and `namespace pbr`. A difference between this page and the
+> code is the code's to close (pp-specs repo-docs RD003).
 
 ## The tree
 

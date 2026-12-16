@@ -25,7 +25,8 @@
   pp::dude::platform::NativeFileDialogCallback callback;
   std::function<void(const std::string& name)> preparing; // a video was chosen and is being copied (may be empty)
   bool preparing_for_images; // also call `preparing` for a photo (ShowOpenImageFileDialog's caller asked for it)
-  pp::dude::platform::NativePhotoItemCallback on_item; // several photos: each item as it is copied, then `callback({})` as "done"
+  pp::dude::platform::NativePhotoItemCallback
+      on_item; // several photos: each item as it is copied, then `callback({})` as "done"
 }
 @end
 
@@ -214,7 +215,8 @@ void DeliverNextItem(PPPickDelegate* delegate, NSArray<PHPickerResult*>* results
 }
 
 /** Start a pick: nil (and the callback answered "nothing picked") when another pick is up or UIKit is busy. */
-PPPickDelegate* BeginPick(SDL_Window* window, pp::dude::platform::NativeFileDialogCallback callback, UIViewController** host) {
+PPPickDelegate* BeginPick(SDL_Window* window, pp::dude::platform::NativeFileDialogCallback callback,
+                          UIViewController** host) {
   *host = ActivePicker() == nil ? PresentingController(window) : nil;
   if (*host == nil) {
     callback({});

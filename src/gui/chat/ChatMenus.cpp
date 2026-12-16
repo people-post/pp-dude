@@ -2,9 +2,9 @@
 
 #include "common/Utilities.h"
 #include "conversation/types/ThreadTypes.h"
-#include "feature/presenters/PendingUpload.h"
-#include "feature/presenters/QuickReactions.h"
-#include "feature/presenters/SessionMenu.h"
+#include "present/PendingUpload.h"
+#include "present/QuickReactions.h"
+#include "present/SessionMenu.h"
 #include "i18n/LocalizationService.h"
 #include "core/product/Platform.h"
 #include "platform/PlatformShareFile.h"

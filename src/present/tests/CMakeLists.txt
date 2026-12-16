@@ -1,0 +1,8 @@
+# The presenters' decisions: the chats list rows and menus, group event text, mention spans, member rows.
+pp_browser_add_feature_folder_tests(
+  pp_dude_present
+  pp_browser_feature_presenters_test
+  LINK_LIBS pp_delivery_testing pp_conversation_testing pp_calls_testing
+  PRIVATE_DEFINITIONS
+    PP_BROWSER_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets"
+    PP_SOURCE_DIR="${CMAKE_SOURCE_DIR}")

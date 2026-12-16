@@ -1,7 +1,7 @@
 #pragma once
 
 #include "common/Module.h"
-#include "feature/presenters/ChatPresenter.h"
+#include "present/ChatPresenter.h"
 #include "messaging/hub/MessagingContactsPorts.h"
 #include "product/MessagingPeoplePickerPorts.h"
 #include "gui/CallActionsPorts.h"

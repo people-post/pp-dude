@@ -40,7 +40,8 @@ Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookup(const std::string& na
  * SecureBlobLookup for a kBiometryCurrentSet item: the system face / finger prompt shows `prompt` and this blocks
  * until it is answered, so never on the UI thread.
  */
-Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookupWithPrompt(const std::string& name, const std::string& prompt);
+Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookupWithPrompt(const std::string& name,
+                                                                     const std::string& prompt);
 /** False on platforms with no uninstall-surviving store. */
 bool SecureBlobSupported();
 

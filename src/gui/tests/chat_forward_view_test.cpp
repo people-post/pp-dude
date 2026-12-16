@@ -7,8 +7,8 @@
 #include "ai/MarkdownToRml.h"
 #include "view/shell/DataModelHost.h"
 
-#include "feature/presenters/ChatPresenter.h"
-#include "feature/presenters/MessageForward.h"
+#include "present/ChatPresenter.h"
+#include "present/MessageForward.h"
 #include "messaging/TranscriptAssembly.h"
 #include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"

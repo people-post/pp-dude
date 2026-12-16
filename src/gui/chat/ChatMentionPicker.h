@@ -1,7 +1,7 @@
 #pragma once
 
-#include "feature/presenters/AtAiPickerRows.h"
-#include "feature/presenters/ChatPresenter.h"
+#include "present/AtAiPickerRows.h"
+#include "present/ChatPresenter.h"
 #include "messaging/GroupMentions.h"
 #include "gui/chat/ChatMenus.h"
 #include "gui/chat/ChatScreenState.h"

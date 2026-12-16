@@ -99,12 +99,12 @@ pp_browser_add_feature_library(pp_gui
     ChatStoreRecovery.cpp
   PUBLIC_LIBS
     pp_dude_view
-    pp_feature_settings
+    pp_dude_present_settings
     pp_dude_ai_hub
     pp_calls_hub
     pp_messaging_hub
     pp_dude_product
-    pp_feature_presenters
+    pp_dude_present
     pp_dude_platform
     ui::core)
 # The saved QR picture (QrPng.cpp) encodes with the same library as the view's QR code.

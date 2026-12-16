@@ -35,6 +35,8 @@ if(NOT PP_HEADLESS)
   add_subdirectory(ai)
   # The product: the composition of the modules for the profile's role (ProductStack); never the view.
   add_subdirectory(product)
+  # Fills the view from the product: the presenters and the settings commands.
+  add_subdirectory(present)
 endif()
 add_subdirectory(lib)
 
@@ -75,7 +77,23 @@ target_link_libraries(pp_base INTERFACE
 add_subdirectory(domain)
 
 if(NOT PP_HEADLESS)
-  add_subdirectory(feature)
+  # Everything the GUI and the app compose: the hubs, the product, present and the view (pp_feature links it all for
+  # the app, the probes and the helpers' tests; cmake/PpBrowserFeature.cmake).
+  add_library(pp_feature INTERFACE)
+  target_link_libraries(pp_feature INTERFACE
+    pp_dude_present_settings
+    pp_dude_ai_hub
+    pp_live_hub
+    pp_calls_hub
+    pp_broadcast_hub
+    pp_messaging_hub
+    pp_dude_product
+    pp_dude_present
+    pp_domain
+    pp_dude_view
+    ui::core
+    CURL::libcurl
+    Threads::Threads)
   add_subdirectory(gui)
 endif()
 

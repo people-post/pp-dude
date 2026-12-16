@@ -51,7 +51,7 @@ Settings (Appearance) → ProfilePreferences.language
 |-------|-------|-----|
 | Catalog load, `Tr`, locale resolve | `src/base/i18n/` | Shared by feature controllers; no UI deps |
 | JSON catalogs | `assets/locales/` | Ship with assets; hot-reloadable in tests |
-| Language settings section fields | `src/feature/settings/` | Matches Appearance / Profile prefs |
+| Language settings section fields | `src/present/settings/` | Matches Appearance / Profile prefs |
 | Picker UI (row + sheet) | `SettingsController` + RML + `ContextMenuHost` | Feature UI |
 | Language listener wiring | `SessionStore` + `Application` / `ShellHost` | Same pattern as appearance |
 

@@ -5,7 +5,7 @@
 //
 // Phases: a row tagged "N" in the last column may change its gate from phase N on (the plan's phase table);
 // kPhase is the phase the tree is at.
-#include "feature/settings/SettingsPages.h"
+#include "present/settings/SettingsPages.h"
 
 #include <gtest/gtest.h>
 

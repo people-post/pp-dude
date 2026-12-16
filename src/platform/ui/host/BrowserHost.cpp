@@ -87,7 +87,8 @@ public:
 #if SDL_MAJOR_VERSION >= 3
     // A phone's portrait photo stands up (EXIF orientation) in a chat bubble and in the picture preview.
     auto CreateSurface = [&]() {
-      return pp::dude::platform::DecodeImageUpright(reinterpret_cast<const uint8_t*>(buffer.get()), buffer_size, extension.c_str());
+      return pp::dude::platform::DecodeImageUpright(reinterpret_cast<const uint8_t*>(buffer.get()), buffer_size,
+                                                    extension.c_str());
     };
     auto GetSurfaceFormat = [](SDL_Surface* surface) { return surface->format; };
     auto ConvertSurface = [](SDL_Surface* surface, SDL_PixelFormat format) {
@@ -277,7 +278,8 @@ static void ApplyMinimumWindowSize(SDL_Window* window) {
     (void)SDL_GetDisplayUsableBounds(display, &usable);
   }
   // SDL_SetWindowMinimumSize takes WINDOW coordinates: pixels on Windows, points on macOS (pp::dude::platform::WindowCoordsPerDp).
-  const float per_dp = pp::dude::platform::WindowCoordsPerDp(SDL_GetWindowDisplayScale(window), SDL_GetWindowPixelDensity(window));
+  const float per_dp =
+      pp::dude::platform::WindowCoordsPerDp(SDL_GetWindowDisplayScale(window), SDL_GetWindowPixelDensity(window));
   const pp::dude::platform::WindowSizePx min_size = pp::dude::platform::MinWindowSizePx(per_dp, usable.w, usable.h);
   SDL_SetWindowMinimumSize(window, min_size.width, min_size.height);
 }

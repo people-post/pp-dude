@@ -781,12 +781,10 @@ TEST(AttachIntakeSourcePinTest, OnAComputerPlusOpensTheFileAndCardMenuAndNeverBu
 TEST(AttachPathsUtf8PinTest, NoNarrowStringBecomesAPathInTheAttachCodeOutsideTheHelper) {
   // Paths under this tree, and pp-cpp-core's (ImageMetadata is the base's, CR027) under its checkout.
   const std::string core = "core:";
-  const std::vector<std::string> files = {"src/feature/presenters/AttachIntake.cpp",
-                                          "src/feature/presenters/PictureSendQueue.cpp",
-                                          "src/platform/PastedFiles.cpp",
-                                          "src/gui/chat/OutgoingAttachmentPrep.cpp",
-                                          "core:src/core/base/ImageMetadata.cpp",
-                                          "src/gui/chat/PictureSendController.cpp"};
+  const std::vector<std::string> files = {
+      "src/present/AttachIntake.cpp",         "src/present/PictureSendQueue.cpp",
+      "src/platform/PastedFiles.cpp",         "src/gui/chat/OutgoingAttachmentPrep.cpp",
+      "core:src/core/base/ImageMetadata.cpp", "src/gui/chat/PictureSendController.cpp"};
   const std::regex direct(R"((?:filesystem|fs)::path\(\s*[A-Za-z_])");
   const std::regex narrow_call(
       R"((?:filesystem|fs)::(?:status|symlink_status|file_size|weakly_canonical|create_directories)\((?:path|scratch_dir|root)\b|ifstream\s+\w+\((?:path|file)\b)");

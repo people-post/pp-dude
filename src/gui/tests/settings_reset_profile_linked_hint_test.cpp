@@ -1,7 +1,7 @@
 // Me → Storage → Reset my data… on a device linked to an account but not its main one: the confirm adds one sentence
 // (remove this device from the list on the main device). The main device, a signed-out device (also the "Link again"
 // button's reset) and a device with no list see the dialog as before.
-#include "feature/settings/SettingsCommands.h"
+#include "present/settings/SettingsCommands.h"
 #include "gui/SettingsHost.h"
 #include "gui/SettingsSecurityActions.h"
 

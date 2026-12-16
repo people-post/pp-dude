@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/presenters/AvatarCropFrame.h"
+#include "present/AvatarCropFrame.h"
 #include "platform/PickedFileLease.h"
 #include "platform/ProfileIconImagePrep.h"
 #include "view/FlowCoordinatorPorts.h"

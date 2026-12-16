@@ -101,7 +101,7 @@ class PathTableTest(unittest.TestCase):
             self.assertEqual(self.tags(path), set(), path)
 
     def test_the_app_stack_and_the_lab_pick_everything(self):
-        for path in ("src/product/ProductMesh.cpp", "src/feature/presenters/CallPresenter.cpp",
+        for path in ("src/product/ProductMesh.cpp", "src/present/CallPresenter.cpp",
                      "src/config/Paths.cpp", "src/storage/SqliteThreadStore.cpp", "src/app/Bootstrap.cpp",
                      "src/app/probes/app_probe/main.cpp", "scripts/test/pp_app_lab.py",
                      "packaging/app-lab/docker-compose.app-lab.yml", "packaging/app-lab/app-lab-tls/proxy.js",

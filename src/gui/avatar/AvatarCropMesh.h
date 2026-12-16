@@ -1,6 +1,6 @@
 #pragma once
 
-#include "feature/presenters/AvatarCropFrame.h"
+#include "present/AvatarCropFrame.h"
 
 #include <ui/base/Types.h>
 #include <ui/paint/Mesh.h>

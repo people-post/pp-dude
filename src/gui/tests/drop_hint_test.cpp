@@ -1,7 +1,7 @@
 // DEV/PLAN-desktop-drop-paste.md, C: the hint over the chat while files are dragged onto it. The shell fields (Bind /
 // Dirty / set), the overlay in both desktop chat layouts (and in no other pane), and its real styles: the words show
 // when `drop_hint_visible` is true, not when false, centred on the chat, and it never takes a click.
-#include "feature/presenters/PictureSendQueue.h"
+#include "present/PictureSendQueue.h"
 #include "i18n/LocalizationService.h"
 #include "gui/chat/DropPane.h"
 #include "view/shell/DataModelHost.h"

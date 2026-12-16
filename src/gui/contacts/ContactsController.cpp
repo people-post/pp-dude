@@ -4,7 +4,7 @@
 #include "gui/contacts/ContactsController.h"
 
 #include "gui/AccountGate.h"
-#include "feature/presenters/ContactCardShare.h"
+#include "present/ContactCardShare.h"
 #include "config/SessionStore.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "feature/presenters/AvatarCropFrame.h"
-#include "feature/presenters/CropFingerOwnership.h"
-#include "feature/presenters/CropGestureAccumulator.h"
-#include "feature/presenters/TwoFingerGesture.h"
+#include "present/AvatarCropFrame.h"
+#include "present/CropFingerOwnership.h"
+#include "present/CropGestureAccumulator.h"
+#include "present/TwoFingerGesture.h"
 
 #include <SDL3/SDL.h>
 

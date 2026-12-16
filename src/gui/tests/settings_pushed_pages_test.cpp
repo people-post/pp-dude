@@ -5,7 +5,7 @@
 // up with its arrow and with Escape (the local back), picking another section starts at the section again, and the
 // recovery words are not in the document before the PIN passes and not after the page is left.
 #include "common/runtime/AppRuntime.h"
-#include "feature/settings/SettingsCommands.h"
+#include "present/settings/SettingsCommands.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"
 #include "config/UserPreferences.h"

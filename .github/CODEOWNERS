@@ -23,7 +23,7 @@ android/                             @yhw1630
 docs/contracts/                      @yhw1630 @gzdemon77
 
 # What may leave the device (docs/contracts/DIAGNOSTICS.md): both.
-src/feature/settings/RunLogPrefs*                      @yhw1630 @gzdemon77
+src/present/settings/RunLogPrefs*                      @yhw1630 @gzdemon77
 
 # Apple platform, media, call UI, AI client, GUI, assets.
 src/ai/                       @gzdemon77

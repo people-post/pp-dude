@@ -58,7 +58,7 @@ Private blocks: PPBA + `FileCipher` under profile DEK (AAD `cas-private\|{profil
 | `IObjectIndex::List` | **Done** |
 | `CasStore::PublishFromPrivate` / `Unpublish` | **Done** |
 | `CasLibrary` helper | **Done** — domain tip/store/index; see `CasLibrary.h` (not signatures here) |
-| Settings orchestration | **Done** — `src/feature/settings/CasLibraryCommands.*`; app wires readiness only |
+| Settings orchestration | **Done** — `src/present/settings/CasLibraryCommands.*`; app wires readiness only |
 | Me → Storage library UI | **Done** (filter All/Private/Public/Cache; Share publicly… / Unpublish…) |
 | Tip encode/copy (`pp-cas:v1:`) | **Done** |
 | Blob `fetch_public` provide (Kept public only) | **Done** |

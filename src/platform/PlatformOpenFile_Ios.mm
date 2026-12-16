@@ -80,8 +80,9 @@ bool OpenOnMain(const std::string& path) {
     if (g_preview != nil) {
       return true; // one is already up (or on its way): a second tap is not an error
     }
-    UIViewController* host =
-        pp::dude::platform::ios_pick::ActivePicker() == nil ? pp::dude::platform::ios_pick::PresentingController(Backend::GetWindow()) : nil;
+    UIViewController* host = pp::dude::platform::ios_pick::ActivePicker() == nil
+                                 ? pp::dude::platform::ios_pick::PresentingController(Backend::GetWindow())
+                                 : nil;
     if (host == nil || host.presentedViewController != nil) {
       return false; // nothing to present from, or something is already on screen
     }
@@ -110,8 +111,9 @@ bool OpenOnMain(const std::string& path) {
           EndPreview(preview);
         }
       });
-      pp::dude::platform::logging::getLogger("attachment").info << "attachment preview path=quicklook " << DescribeForLog(url)
-                                                 << " sound_session=" << (preview->sound ? 1 : 0);
+      pp::dude::platform::logging::getLogger("attachment").info << "attachment preview path=quicklook "
+                                                                << DescribeForLog(url)
+                                                                << " sound_session=" << (preview->sound ? 1 : 0);
       return true;
     }
 
@@ -127,7 +129,7 @@ bool OpenOnMain(const std::string& path) {
       return false;
     }
     pp::dude::platform::logging::getLogger("attachment").info << "attachment preview path=document-interaction "
-                                               << DescribeForLog(url);
+                                                              << DescribeForLog(url);
     return true;
   }
 }

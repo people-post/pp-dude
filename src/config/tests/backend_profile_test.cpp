@@ -68,7 +68,8 @@ TEST_F(BackendProfileTest, KeysAreStableAndFilesystemSafe) {
   EXPECT_TRUE(pp::dude::config::ProfileRegistry::IsValidProfileId(key));
 
   config.registration.base_url = "https://custom.example.test/api/relay";
-  EXPECT_EQ(pp::dude::config::BackendProfileKey(config), key) << "case and a trailing slash do not name another backend";
+  EXPECT_EQ(pp::dude::config::BackendProfileKey(config), key)
+      << "case and a trailing slash do not name another backend";
   config.registration.base_url = "https://other.example.test/api/relay";
   EXPECT_NE(pp::dude::config::BackendProfileKey(config), key);
 }
@@ -119,12 +120,15 @@ TEST_F(BackendProfileTest, SavedKeyIsConstantUnderAnOriginOverride) {
 namespace {
 
 constexpr pp::dude::config::CompiledOrigins kStore{.prod = "https://prod.example.test"};
-constexpr pp::dude::config::CompiledOrigins kTesterAll{
-    .staging = "https://staging.example.test", .dev = "https://dev.example.test", .kind = pp::dude::config::BuildKind::Tester};
-constexpr pp::dude::config::CompiledOrigins kTesterDevOnly{.dev = "https://dev.example.test", .kind = pp::dude::config::BuildKind::Tester};
+constexpr pp::dude::config::CompiledOrigins kTesterAll{.staging = "https://staging.example.test",
+                                                       .dev = "https://dev.example.test",
+                                                       .kind = pp::dude::config::BuildKind::Tester};
+constexpr pp::dude::config::CompiledOrigins kTesterDevOnly{.dev = "https://dev.example.test",
+                                                           .kind = pp::dude::config::BuildKind::Tester};
 constexpr pp::dude::config::CompiledOrigins kTesterNone{.kind = pp::dude::config::BuildKind::Tester};
-constexpr pp::dude::config::BackendEnv kAllEnvs[] = {pp::dude::config::BackendEnv::Prod, pp::dude::config::BackendEnv::Staging, pp::dude::config::BackendEnv::Dev,
-                                        pp::dude::config::BackendEnv::Custom};
+constexpr pp::dude::config::BackendEnv kAllEnvs[] = {
+    pp::dude::config::BackendEnv::Prod, pp::dude::config::BackendEnv::Staging, pp::dude::config::BackendEnv::Dev,
+    pp::dude::config::BackendEnv::Custom};
 
 } // namespace
 
@@ -147,10 +151,13 @@ TEST(BackendProfileKeyTest, ACustomBackendIsSeparatePerBuildKindWithTheSameHash)
 TEST(BackendProfileKeyTest, ATesterBuildNeverYieldsProdsKey) {
   for (const pp::dude::config::CompiledOrigins& compiled : {kTesterAll, kTesterDevOnly, kTesterNone}) {
     for (const pp::dude::config::BackendEnv env : kAllEnvs) {
-      const std::string key = pp::dude::config::BackendIdFor(env, "https://custom.example.test/api/relay", "", "", compiled);
+      const std::string key =
+          pp::dude::config::BackendIdFor(env, "https://custom.example.test/api/relay", "", "", compiled);
       EXPECT_NE(key, "prod");
       EXPECT_NE(key.rfind("custom-", 0), 0u) << key << ": a store build's custom profile";
-      EXPECT_TRUE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::NetworkOfBackend(key), pp::dude::config::BuildKind::Tester)) << key;
+      EXPECT_TRUE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::NetworkOfBackend(key),
+                                                          pp::dude::config::BuildKind::Tester))
+          << key;
     }
   }
   EXPECT_EQ(pp::dude::config::BackendIdFor(pp::dude::config::BackendEnv::Prod, "", "", "", kTesterAll), "staging");
@@ -170,25 +177,26 @@ TEST(BackendProfileKeyTest, ATesterBuildNeverYieldsProdsKey) {
 // setup could not finish opens the first usable environment's profile (release-compatibility RC022).
 TEST(BackendProfileKeyTest, ATesterBuildOpensNoProfileOfAnEnvironmentItCannotUse) {
   constexpr pp::dude::config::CompiledOrigins kStagingPending{.staging = "https://staging.example.test",
-                                                 .dev = "https://dev.example.test",
-                                                 .staging_relay_id = pp::core::kPendingRelayId,
-                                                 .dev_relay_id = "relay:dev",
-                                                 .kind = pp::dude::config::BuildKind::Tester};
+                                                              .dev = "https://dev.example.test",
+                                                              .staging_relay_id = pp::core::kPendingRelayId,
+                                                              .dev_relay_id = "relay:dev",
+                                                              .kind = pp::dude::config::BuildKind::Tester};
   constexpr pp::dude::config::CompiledOrigins kBothPending{.staging = "https://staging.example.test",
-                                              .dev = "https://dev.example.test",
-                                              .staging_relay_id = pp::core::kPendingRelayId,
-                                              .dev_relay_id = pp::core::kPendingRelayId,
-                                              .kind = pp::dude::config::BuildKind::Tester};
-  for (const pp::dude::config::BackendEnv env : {pp::dude::config::BackendEnv::Prod, pp::dude::config::BackendEnv::Staging, pp::dude::config::BackendEnv::Dev}) {
+                                                           .dev = "https://dev.example.test",
+                                                           .staging_relay_id = pp::core::kPendingRelayId,
+                                                           .dev_relay_id = pp::core::kPendingRelayId,
+                                                           .kind = pp::dude::config::BuildKind::Tester};
+  for (const pp::dude::config::BackendEnv env :
+       {pp::dude::config::BackendEnv::Prod, pp::dude::config::BackendEnv::Staging, pp::dude::config::BackendEnv::Dev}) {
     EXPECT_EQ(pp::dude::config::BackendIdFor(env, "", "", "", kStagingPending), "dev") << pp::core::BackendEnvName(env);
     EXPECT_EQ(pp::dude::config::BackendIdFor(env, "", "", "", kBothPending),
               pp::dude::config::CustomBackendId("", "", "", pp::dude::config::BuildKind::Tester))
         << pp::core::BackendEnvName(env);
   }
   constexpr pp::dude::config::CompiledOrigins kStorePending{.prod = "https://prod.example.test",
-                                               .staging = "https://staging.example.test",
-                                               .prod_relay_id = pp::core::kPendingRelayId,
-                                               .staging_relay_id = pp::core::kPendingRelayId};
+                                                            .staging = "https://staging.example.test",
+                                                            .prod_relay_id = pp::core::kPendingRelayId,
+                                                            .staging_relay_id = pp::core::kPendingRelayId};
   EXPECT_EQ(pp::dude::config::BackendIdFor(pp::dude::config::BackendEnv::Staging, "", "", "", kStorePending), "staging")
       << "a store build: as before";
   EXPECT_EQ(pp::dude::config::BackendIdFor(pp::dude::config::BackendEnv::Prod, "", "", "", kStorePending), "prod");
@@ -200,22 +208,30 @@ TEST(BackendProfileKeyTest, ATesterBuildOpensNoProfileOnTheMainNetwork) {
   }
   EXPECT_EQ(pp::dude::config::NetworkOfBackend("staging"), pp::dude::config::profile_network::kStaging);
   EXPECT_EQ(pp::dude::config::NetworkOfBackend("dev"), pp::dude::config::profile_network::kDev);
-  EXPECT_EQ(pp::dude::config::NetworkOfBackend("test-custom-0123456789ab"), pp::dude::config::profile_network::kTestCustom);
+  EXPECT_EQ(pp::dude::config::NetworkOfBackend("test-custom-0123456789ab"),
+            pp::dude::config::profile_network::kTestCustom);
   EXPECT_EQ(pp::dude::config::NetworkOfBackend("node"), pp::dude::config::profile_network::kNode);
   for (const char* unknown : {"", "qa", "default", "custom-", "test-custom-", "main"}) {
     EXPECT_TRUE(pp::dude::config::NetworkOfBackend(unknown).empty()) << unknown;
   }
 
-  EXPECT_FALSE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::profile_network::kMain, pp::dude::config::BuildKind::Tester));
-  EXPECT_TRUE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::profile_network::kMain, pp::dude::config::BuildKind::Store));
-  for (const std::string_view both : {pp::dude::config::profile_network::kStaging, pp::dude::config::profile_network::kDev}) {
+  EXPECT_FALSE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::profile_network::kMain,
+                                                       pp::dude::config::BuildKind::Tester));
+  EXPECT_TRUE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::profile_network::kMain,
+                                                      pp::dude::config::BuildKind::Store));
+  for (const std::string_view both :
+       {pp::dude::config::profile_network::kStaging, pp::dude::config::profile_network::kDev}) {
     EXPECT_TRUE(pp::dude::config::ProfileNetworkAllowed(both, pp::dude::config::BuildKind::Tester)) << both;
     EXPECT_TRUE(pp::dude::config::ProfileNetworkAllowed(both, pp::dude::config::BuildKind::Store)) << both;
   }
-  EXPECT_TRUE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::profile_network::kTestCustom, pp::dude::config::BuildKind::Tester));
-  EXPECT_FALSE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::profile_network::kTestCustom, pp::dude::config::BuildKind::Store));
-  for (const pp::dude::config::BuildKind kind : {pp::dude::config::BuildKind::Store, pp::dude::config::BuildKind::Tester}) {
-    EXPECT_FALSE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::profile_network::kNode, kind)) << "pp-node's alone";
+  EXPECT_TRUE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::profile_network::kTestCustom,
+                                                      pp::dude::config::BuildKind::Tester));
+  EXPECT_FALSE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::profile_network::kTestCustom,
+                                                       pp::dude::config::BuildKind::Store));
+  for (const pp::dude::config::BuildKind kind :
+       {pp::dude::config::BuildKind::Store, pp::dude::config::BuildKind::Tester}) {
+    EXPECT_FALSE(pp::dude::config::ProfileNetworkAllowed(pp::dude::config::profile_network::kNode, kind))
+        << "pp-node's alone";
     EXPECT_FALSE(pp::dude::config::ProfileNetworkAllowed("", kind));
   }
 }
@@ -226,11 +242,11 @@ TEST_F(BackendProfileTest, ThisBuildsKeysFollowItsKind) {
   for (const pp::dude::config::BackendEnv env : kAllEnvs) {
     pp::core::ResetActiveBackendForTest();
     pp::core::LatchActiveBackend(env);
-    EXPECT_TRUE(
-        pp::dude::config::ProfileNetworkAllowed(pp::dude::config::NetworkOfBackend(pp::dude::config::BackendProfileKey(config)), pp::core::ThisBuildKind()));
+    EXPECT_TRUE(pp::dude::config::ProfileNetworkAllowed(
+        pp::dude::config::NetworkOfBackend(pp::dude::config::BackendProfileKey(config)), pp::core::ThisBuildKind()));
     config.backend.env = pp::core::BackendEnvName(env);
-    EXPECT_TRUE(
-        pp::dude::config::ProfileNetworkAllowed(pp::dude::config::NetworkOfBackend(pp::dude::config::SavedBackendKey(config)), pp::core::ThisBuildKind()));
+    EXPECT_TRUE(pp::dude::config::ProfileNetworkAllowed(
+        pp::dude::config::NetworkOfBackend(pp::dude::config::SavedBackendKey(config)), pp::core::ThisBuildKind()));
   }
 }
 

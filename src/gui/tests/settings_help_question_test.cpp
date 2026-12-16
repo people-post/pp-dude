@@ -3,7 +3,7 @@
 // 11–13; the panel keeps "Ask PP Support"), on the desktop it goes to PP 客服 as before.
 #include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"
-#include "feature/settings/SettingsCommands.h"
+#include "present/settings/SettingsCommands.h"
 
 #include <gtest/gtest.h>
 

@@ -97,15 +97,15 @@ hold nothing about a peer.
 
 | Path | Role |
 |------|------|
-| `src/feature/presenters/CallPresenter.*` | The call surface's decisions (`CallScreen`, `CallNotice`) and the call buttons, headless — shared by the GUI and pp-app-probe; `CallFromChat` / `ChatCallAsksVideo` are the one way a chat calls (its button, a tapped call record, a call-back) |
-| `src/feature/presenters/CallMediaFrame.*` | One tick's media facts → reconnect, the status line (`CallStatusLine`), the stage, the camera narrowing, "Starting video…"; owns the clocks below (the presenter's `MediaScreen()`) |
-| `src/feature/presenters/CallConnectStory.*` | The phone page's connection story: the steps (`CallStoryLines`), the result line, the signal bar, the pill, the sheet's moments; the one path-kind mapping (`ParseCallPathKind` → route, path word) |
-| `src/feature/presenters/CallMediaHintClock.*` | One-way audio's words: "Connecting voice…", "…retrying" after 8 s (#170); a 1:1 call says them as pills (`DecideCallHintPrompt`) |
-| `src/feature/presenters/CallQualityText.*` | The words for live's media health: the quality line's and the details sheet's keys, the one-way audio hint's (from live's `LiveHealth`, live-sessions S5b) |
-| `src/feature/presenters/CallReconnectCapsule.*` | The running call's reconnect capsule: Reconnecting, They may be offline (20 s), Restored (#171) |
-| `src/feature/presenters/CallLocalHold.*` | V060: this device's hold (the OS has the audio); the camera's wish and when it may open (gate, background, settle); `CallController` hands it the OS's facts and lifecycle edges |
+| `src/present/CallPresenter.*` | The call surface's decisions (`CallScreen`, `CallNotice`) and the call buttons, headless — shared by the GUI and pp-app-probe; `CallFromChat` / `ChatCallAsksVideo` are the one way a chat calls (its button, a tapped call record, a call-back) |
+| `src/present/CallMediaFrame.*` | One tick's media facts → reconnect, the status line (`CallStatusLine`), the stage, the camera narrowing, "Starting video…"; owns the clocks below (the presenter's `MediaScreen()`) |
+| `src/present/CallConnectStory.*` | The phone page's connection story: the steps (`CallStoryLines`), the result line, the signal bar, the pill, the sheet's moments; the one path-kind mapping (`ParseCallPathKind` → route, path word) |
+| `src/present/CallMediaHintClock.*` | One-way audio's words: "Connecting voice…", "…retrying" after 8 s (#170); a 1:1 call says them as pills (`DecideCallHintPrompt`) |
+| `src/present/CallQualityText.*` | The words for live's media health: the quality line's and the details sheet's keys, the one-way audio hint's (from live's `LiveHealth`, live-sessions S5b) |
+| `src/present/CallReconnectCapsule.*` | The running call's reconnect capsule: Reconnecting, They may be offline (20 s), Restored (#171) |
+| `src/present/CallLocalHold.*` | V060: this device's hold (the OS has the audio); the camera's wish and when it may open (gate, background, settle); `CallController` hands it the OS's facts and lifecycle edges |
 | `src/platform/PlatformLifecycleEvents.*` | the real background / real return edges (SDL `DID_ENTER_BACKGROUND`, `WILL_ENTER_FOREGROUND`) that `AppLifecycle` does not tell apart; fed by `PlatformEarlyInit` |
-| `src/feature/presenters/CallBackOffer.*` | V064: the 1:1 call End & accept ended, offered back once the call taken is over (pure) |
+| `src/present/CallBackOffer.*` | V064: the 1:1 call End & accept ended, offered back once the call taken is over (pure) |
 | `src/view/CallConflictCopy.*` | The ring's words over a call: who is calling, which call answering ends (V064) |
 | `src/gui/CallController.*` | Renders `CallScreen` and `CallMediaScreen` (the words, ring + in-call layout) and runs the devices (ringtone, levels, video tiles, metrics) |
 | `src/view/CallSpotlight.h`, `CallActiveSpeaker.h` | V059 / V070: who the Immersive spotlight shows (the user's choice, else the 1:1 peer; a group shows the grid until someone is tapped, it never follows the active speaker) and the speaking rings (`CallActiveSpeaker`) |

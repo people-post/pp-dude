@@ -1,7 +1,7 @@
 #pragma once
 
-#include "feature/settings/SettingsCommands.h"
-#include "feature/settings/StorageManagerModel.h"
+#include "present/settings/SettingsCommands.h"
+#include "present/settings/StorageManagerModel.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "view/shell/ShellNavigationPorts.h"
 #include "common/Lifetime.h"

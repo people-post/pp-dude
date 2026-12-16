@@ -117,7 +117,7 @@ GROUPS: dict[str, list[str]] = {
     # pp-node-plus the add-ons (relay) too.
     "node_app": ["app/node"],
     # The app: shell, GUI, composition — and AI, the shell's planner rather than a capability (CR007).
-    "app": ["app", "gui", "product", "feature/presenters", "feature/settings", "lib/ui", "ai", "storage", "scan", "common/ui"],
+    "app": ["app", "gui", "product", "present", "view", "ai", "storage", "scan"],
 }
 
 # What each capability may include besides itself. DESIGN § Target.
@@ -153,7 +153,7 @@ ALLOWED: dict[str, set[str]] = {
 IGNORED = ["app/node/tools"]
 
 # Directories under these roots must each belong to a capability, so a new one cannot bypass the gate.
-MAPPED_ROOTS = ["lib", "domain", "feature"]
+MAPPED_ROOTS = ["lib", "domain"]
 
 SOURCE_SUFFIXES = (".h", ".hpp", ".c", ".cc", ".cpp", ".cxx", ".mm")
 INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"')

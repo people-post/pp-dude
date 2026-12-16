@@ -2,7 +2,7 @@
 // SettingsController (phone layout, a fake local-back stack standing in for the shell's) with its real events, the PIN
 // gate stubbed to say yes at once. Also: the "seen" flag is set by the reveal, not by the covered page opening.
 #include "common/runtime/AppRuntime.h"
-#include "feature/settings/SettingsCommands.h"
+#include "present/settings/SettingsCommands.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"
 #include "config/UserPreferences.h"

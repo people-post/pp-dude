@@ -1,6 +1,6 @@
 #include "gui/chat/ChatDataModel.h"
 
-#include "feature/presenters/ChatPresenter.h"
+#include "present/ChatPresenter.h"
 
 #include "view/shell/DataModelHost.h"
 #include "gui/chat/ChatWidgetStateBuilder.h"

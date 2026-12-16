@@ -23,14 +23,14 @@ namespace {
 using pp::common::Object;
 
 constexpr pp::dude::config::CompiledOrigins kCompiled{.prod = "https://prod.example.test",
-                                         .staging = "https://staging.example.test",
-                                         .dev = "https://dev.example.test",
-                                         .prod_relay_id = "relay:prod",
-                                         .staging_relay_id = "relay:staging",
-                                         .dev_relay_id = "relay:dev",
-                                         .prod_relay_certificate = "cHJvZA==",
-                                         .staging_relay_certificate = "c3RhZ2luZw==",
-                                         .dev_relay_certificate = "ZGV2"};
+                                                      .staging = "https://staging.example.test",
+                                                      .dev = "https://dev.example.test",
+                                                      .prod_relay_id = "relay:prod",
+                                                      .staging_relay_id = "relay:staging",
+                                                      .dev_relay_id = "relay:dev",
+                                                      .prod_relay_certificate = "cHJvZA==",
+                                                      .staging_relay_certificate = "c3RhZ2luZw==",
+                                                      .dev_relay_certificate = "ZGV2"};
 
 class ScopedEnv {
 public:
@@ -212,7 +212,7 @@ TEST_F(BackendTableConfigTest, ARemovedServiceIsAbsentAndNothingFallsBackToAnoth
 // #742: a custom relay or registration without `relay_id` names none — not the build's, which is compiled here.
 TEST_F(BackendTableConfigTest, ACustomRelayOrRegistrationWithoutARelayIdNamesNone) {
   const pp::dude::config::AppConfig config = Load("custom_no_relay_id",
-                                     R"({ "config_version": 1, "backend": { "env": "custom" },
+                                                  R"({ "config_version": 1, "backend": { "env": "custom" },
            "relay": { "base_url": "https://custom.example.test/api/relay" },
            "registration": { "base_url": "https://custom.example.test/api/relay" },
            "directory": { "base_url": "https://custom.example.test/api/relay" } })");
@@ -230,7 +230,8 @@ TEST_F(BackendTableConfigTest, ACustomRelayOrRegistrationWithoutARelayIdNamesNon
 
 // A custom backend that names nothing is empty: no default of the fallback environment fills a field in.
 TEST_F(BackendTableConfigTest, ACustomConfigThatNamesNothingHasNoBackendAddressAtAll) {
-  const pp::dude::config::AppConfig config = Load("custom_empty", R"({ "config_version": 1, "backend": { "env": "custom" } })");
+  const pp::dude::config::AppConfig config =
+      Load("custom_empty", R"({ "config_version": 1, "backend": { "env": "custom" } })");
   for (const std::string& address : AddressesOf(config)) {
     EXPECT_TRUE(address.empty()) << address;
   }
@@ -247,7 +248,8 @@ TEST_F(BackendTableConfigTest, DirectoryProvidersInTheConfigCannotOverrideABuilt
         Load(std::string("providers_") + env, std::string("{ \"config_version\": 1, \"backend\": { \"env\": \"") + env +
                                                   "\" }, \"directory\": { \"providers\": [ { \"base_url\": "
                                                   "\"https://elsewhere.example.test/api/relay\" } ] } }");
-    const std::vector<pp::dude::config::ServiceEndpointConfig> effective = pp::core::EffectiveDirectoryProviders(config.directory);
+    const std::vector<pp::dude::config::ServiceEndpointConfig> effective =
+        pp::core::EffectiveDirectoryProviders(config.directory);
     ASSERT_EQ(effective.size(), 1U);
     EXPECT_EQ(effective.front().base_url, pp::core::ActiveBackendTable().DirectoryUrl());
     EXPECT_NE(effective.front().base_url.find(std::string(env) + ".example.test"), std::string::npos);
@@ -317,21 +319,23 @@ TEST_F(BackendTableConfigTest, TheNewConfigKeysAreOptionalAndRoundTrip) {
 // PM010: the custom backend's id is its registration URL and its org relay (origin and id); the function exists and is
 // tested, but profile selection has not moved to it.
 TEST(BackendIdTest, ACustomBackendIdIsStableUnderEditsOfTheOtherServices) {
-  const std::string id = pp::dude::config::CustomBackendId("https://reg.example.test/api/relay",
-                                              "https://org.example.test/api/relay", "relay:org", pp::dude::config::BuildKind::Store);
+  const std::string id =
+      pp::dude::config::CustomBackendId("https://reg.example.test/api/relay", "https://org.example.test/api/relay",
+                                        "relay:org", pp::dude::config::BuildKind::Store);
   EXPECT_EQ(id.rfind("custom-", 0), 0U);
   EXPECT_EQ(id.size(), std::string("custom-").size() + 12);
   // Case of the host, a trailing slash, a different path on the org relay, spaces around the relay id: the same backend.
-  EXPECT_EQ(pp::dude::config::CustomBackendId("HTTPS://Reg.example.test/api/relay/", "https://ORG.example.test/other/path",
-                                 " relay:org ", pp::dude::config::BuildKind::Store),
-            id);
+  EXPECT_EQ(
+      pp::dude::config::CustomBackendId("HTTPS://Reg.example.test/api/relay/", "https://ORG.example.test/other/path",
+                                        " relay:org ", pp::dude::config::BuildKind::Store),
+      id);
   // The other services are not part of it: the table's id follows only the three identifying fields.
   pp::dude::config::CustomServices services;
   services.registration_url = "https://reg.example.test/api/relay";
   services.org_relay_url = "https://org.example.test/api/relay";
   services.org_relay_id = "relay:org";
-  const std::string before =
-      pp::dude::config::BackendTableId(pp::core::CustomBackendTable(services, pp::dude::config::BuildKind::Store), pp::dude::config::BuildKind::Store);
+  const std::string before = pp::dude::config::BackendTableId(
+      pp::core::CustomBackendTable(services, pp::dude::config::BuildKind::Store), pp::dude::config::BuildKind::Store);
   EXPECT_EQ(before, id);
   services.account_locker_url = "https://locker.example.test";
   services.client_compat_url = "https://compat.example.test";
@@ -342,34 +346,42 @@ TEST(BackendIdTest, ACustomBackendIdIsStableUnderEditsOfTheOtherServices) {
   services.promoted_mcp_url = "https://mcp.example.test/mcp";
   services.mesh_nodes_url = "https://nodes.example.test";
   services.seed_relays = {"https://extra.example.test/api/relay"};
-  EXPECT_EQ(pp::dude::config::BackendTableId(pp::core::CustomBackendTable(services, pp::dude::config::BuildKind::Store), pp::dude::config::BuildKind::Store),
+  EXPECT_EQ(pp::dude::config::BackendTableId(pp::core::CustomBackendTable(services, pp::dude::config::BuildKind::Store),
+                                             pp::dude::config::BuildKind::Store),
             id);
 }
 
 TEST(BackendIdTest, ACustomBackendIdChangesWithTheRegistrationUrlOrTheOrgRelay) {
-  const std::string id = pp::dude::config::CustomBackendId("https://reg.example.test/api/relay",
-                                              "https://org.example.test/api/relay", "relay:org", pp::dude::config::BuildKind::Store);
-  EXPECT_NE(pp::dude::config::CustomBackendId("https://reg2.example.test/api/relay", "https://org.example.test/api/relay",
-                                 "relay:org", pp::dude::config::BuildKind::Store),
-            id);
-  EXPECT_NE(pp::dude::config::CustomBackendId("https://reg.example.test/api/relay", "https://org2.example.test/api/relay",
-                                 "relay:org", pp::dude::config::BuildKind::Store),
-            id);
-  EXPECT_NE(pp::dude::config::CustomBackendId("https://reg.example.test/api/relay", "https://org.example.test/api/relay",
-                                 "relay:other", pp::dude::config::BuildKind::Store),
-            id);
+  const std::string id =
+      pp::dude::config::CustomBackendId("https://reg.example.test/api/relay", "https://org.example.test/api/relay",
+                                        "relay:org", pp::dude::config::BuildKind::Store);
+  EXPECT_NE(
+      pp::dude::config::CustomBackendId("https://reg2.example.test/api/relay", "https://org.example.test/api/relay",
+                                        "relay:org", pp::dude::config::BuildKind::Store),
+      id);
+  EXPECT_NE(
+      pp::dude::config::CustomBackendId("https://reg.example.test/api/relay", "https://org2.example.test/api/relay",
+                                        "relay:org", pp::dude::config::BuildKind::Store),
+      id);
+  EXPECT_NE(
+      pp::dude::config::CustomBackendId("https://reg.example.test/api/relay", "https://org.example.test/api/relay",
+                                        "relay:other", pp::dude::config::BuildKind::Store),
+      id);
   // The fields are not interchangeable: the same strings in other places make another backend.
-  EXPECT_NE(pp::dude::config::CustomBackendId("https://org.example.test/api/relay", "https://reg.example.test/api/relay",
-                                 "relay:org", pp::dude::config::BuildKind::Store),
-            id);
+  EXPECT_NE(
+      pp::dude::config::CustomBackendId("https://org.example.test/api/relay", "https://reg.example.test/api/relay",
+                                        "relay:org", pp::dude::config::BuildKind::Store),
+      id);
   // A tester app's custom backends are another network's.
-  const std::string tester = pp::dude::config::CustomBackendId(
-      "https://reg.example.test/api/relay", "https://org.example.test/api/relay", "relay:org", pp::dude::config::BuildKind::Tester);
+  const std::string tester =
+      pp::dude::config::CustomBackendId("https://reg.example.test/api/relay", "https://org.example.test/api/relay",
+                                        "relay:org", pp::dude::config::BuildKind::Tester);
   EXPECT_EQ(tester.rfind("test-custom-", 0), 0U);
   EXPECT_NE(tester, id) << "the prefix names the network";
   // Built-in tables keep their own ids.
   EXPECT_EQ(
-      pp::dude::config::BackendTableId(pp::core::BuiltInBackendTable(pp::dude::config::BackendEnv::Staging, kCompiled), pp::dude::config::BuildKind::Store),
+      pp::dude::config::BackendTableId(pp::core::BuiltInBackendTable(pp::dude::config::BackendEnv::Staging, kCompiled),
+                                       pp::dude::config::BuildKind::Store),
       "staging");
 }
 
@@ -379,8 +391,9 @@ TEST_F(BackendTableConfigTest, TheProfileSelectionKeyIsThePm010Id) {
   const pp::dude::config::AppConfig config = Load("selection_key", CustomFile());
   const std::string key = pp::dude::config::BackendProfileKey(config);
   EXPECT_EQ(key, pp::dude::config::BackendTableId(pp::core::ActiveBackendTable(), pp::core::ThisBuildKind()));
-  EXPECT_EQ(key, pp::dude::config::CustomBackendId("https://custom.example.test/api/relay", "https://custom.example.test/api/relay",
-                                      "relay:custom", pp::core::ThisBuildKind()));
+  EXPECT_EQ(key, pp::dude::config::CustomBackendId("https://custom.example.test/api/relay",
+                                                   "https://custom.example.test/api/relay", "relay:custom",
+                                                   pp::core::ThisBuildKind()));
   EXPECT_EQ(pp::dude::config::SavedBackendKey(config), key);
   // The same config, edited in a service that is not part of the id, keeps it.
   pp::core::ResetActiveBackendForTest();
@@ -388,7 +401,8 @@ TEST_F(BackendTableConfigTest, TheProfileSelectionKeyIsThePm010Id) {
   EXPECT_EQ(pp::dude::config::BackendProfileKey(edited), key);
   // Built-in backends keep their plain ids.
   pp::core::ResetActiveBackendForTest();
-  const pp::dude::config::AppConfig prod = Load("selection_prod", R"({ "config_version": 1, "backend": { "env": "prod" } })");
+  const pp::dude::config::AppConfig prod =
+      Load("selection_prod", R"({ "config_version": 1, "backend": { "env": "prod" } })");
   EXPECT_EQ(pp::dude::config::BackendProfileKey(prod), "prod");
 }
 
@@ -398,16 +412,20 @@ TEST_F(BackendTableConfigTest, TheProfileSelectionKeyIsThePm010Id) {
 
 // A store build's custom backend, its file still holding prod's seed: no MCP, certainly not prod's.
 TEST_F(BackendTableConfigTest, AStoreCustomFileHoldingProdsMcpSeedCallsNoMcpAtAll) {
-  const pp::dude::config::AppConfig config = Load("mcp_old_custom_none", R"({ "config_version": 1, "backend": { "env": "custom" },
+  const pp::dude::config::AppConfig config =
+      Load("mcp_old_custom_none", R"({ "config_version": 1, "backend": { "env": "custom" },
       "relay": { "base_url": "https://custom.example.test/api/relay" },
       "promoted_mcp": { "url": "https://prod.example.test/mcp" } })");
   EXPECT_FALSE(config.promoted_mcp.IsConfigured());
-  EXPECT_FALSE(pp::dude::config::ResolvePromotedMcp(config, pp::dude::config::Config::DefaultAppConfig(false)).IsConfigured());
+  EXPECT_FALSE(
+      pp::dude::config::ResolvePromotedMcp(config, pp::dude::config::Config::DefaultAppConfig(false)).IsConfigured());
   EXPECT_TRUE(pp::core::BackendMcpUrl().empty());
-  EXPECT_EQ(pp::dude::config::ConfigToObject(config, 1).getObject("promoted_mcp"), nullptr) << "and nothing is written back";
+  EXPECT_EQ(pp::dude::config::ConfigToObject(config, 1).getObject("promoted_mcp"), nullptr)
+      << "and nothing is written back";
   // The same file, the custom table naming its own feed: that one.
   pp::core::ResetActiveBackendForTest();
-  const pp::dude::config::AppConfig named = Load("mcp_old_custom_named", R"({ "config_version": 1, "backend": { "env": "custom",
+  const pp::dude::config::AppConfig named =
+      Load("mcp_old_custom_named", R"({ "config_version": 1, "backend": { "env": "custom",
       "services": { "promoted_mcp": "https://custom.example.test/mcp" } },
       "promoted_mcp": { "url": "https://PROD.example.test/mcp/" } })");
   EXPECT_EQ(named.promoted_mcp.url, "https://custom.example.test/mcp") << "compared normalized";
@@ -419,10 +437,10 @@ TEST(BackendTableMcpSeedTest, ATesterBuildWithNoProdOriginReadingAStoreProdFileG
   const ScopedEnv no_origin("PP_ORIGIN", nullptr);
   const ScopedEnv no_old_origin("PP_BROWSER_ORIGIN", nullptr);
   constexpr pp::dude::config::CompiledOrigins tester{.staging = "https://staging.example.test",
-                                        .dev = "https://dev.example.test",
-                                        .staging_relay_id = "relay:staging",
-                                        .dev_relay_id = "relay:dev",
-                                        .kind = pp::dude::config::BuildKind::Tester};
+                                                     .dev = "https://dev.example.test",
+                                                     .staging_relay_id = "relay:staging",
+                                                     .dev_relay_id = "relay:dev",
+                                                     .kind = pp::dude::config::BuildKind::Tester};
   const pp::dude::config::ScopedCompiledOriginsForTest compiled(tester);
   const std::string path = (std::filesystem::temp_directory_path() / "pp_backend_table_tester_mcp.json").string();
   {
@@ -440,7 +458,8 @@ TEST(BackendTableMcpSeedTest, ATesterBuildWithNoProdOriginReadingAStoreProdFileG
 
 // The backend was switched in Settings (saved) before the upgrade: the file says staging and holds prod's old seed.
 TEST_F(BackendTableConfigTest, ASwitchSavedWithoutARestartThenAnUpgradeGetsTheNewBackendsSeed) {
-  const pp::dude::config::AppConfig config = Load("mcp_switched", R"({ "config_version": 1, "backend": { "env": "staging" },
+  const pp::dude::config::AppConfig config =
+      Load("mcp_switched", R"({ "config_version": 1, "backend": { "env": "staging" },
       "promoted_mcp": { "url": "https://prod.example.test/mcp" } })");
   EXPECT_EQ(config.promoted_mcp.url, "https://staging.example.test/mcp");
 }
@@ -519,8 +538,8 @@ TEST_F(BackendTableConfigTest, AnUnmarkedCommandEntryIsTheUsersAndIsMarkedOnSave
 // unknown keys in the same object.
 TEST(BackendTableMcpSeedTest, UnknownKeysInThePromotedMcpObjectAreIgnored) {
   pp::dude::config::McpConfig mcp;
-  pp::dude::config::McpConfigFromObject(*pp::common::TryParseObject(R"({ "url": "https://x.example.test/mcp", "future_key": 1 })"),
-                           mcp);
+  pp::dude::config::McpConfigFromObject(
+      *pp::common::TryParseObject(R"({ "url": "https://x.example.test/mcp", "future_key": 1 })"), mcp);
   EXPECT_EQ(mcp.url, "https://x.example.test/mcp");
   EXPECT_FALSE(mcp.user_set);
 }
@@ -535,16 +554,18 @@ TEST_F(BackendTableConfigTest, ACustomInstallWithNoRegistrationUrlIsNamedByWhatI
       pp::dude::config::CustomBackendId("", config.relay.base_url, config.relay.relay_id, pp::core::ThisBuildKind());
   EXPECT_EQ(pp::dude::config::BackendProfileKey(config), key);
   EXPECT_EQ(pp::dude::config::SavedBackendKey(config), key);
-  EXPECT_NE(key, pp::dude::config::CustomBackendId("https://prod.example.test/api/relay", "https://prod.example.test/api/relay", "",
-                                      pp::core::ThisBuildKind()))
+  EXPECT_NE(key,
+            pp::dude::config::CustomBackendId("https://prod.example.test/api/relay",
+                                              "https://prod.example.test/api/relay", "", pp::core::ThisBuildKind()))
       << "not prod's relay";
 }
 
 TEST(BackendProfileKeyTest, ATesterBuildsCustomInstallWithNoRegistrationUrlIsATesterCustomBackend) {
   const ScopedEnv no_origin("PP_ORIGIN", nullptr);
   const ScopedEnv no_old_origin("PP_BROWSER_ORIGIN", nullptr);
-  constexpr pp::dude::config::CompiledOrigins tester{
-      .staging = "https://staging.example.test", .staging_relay_id = "relay:staging", .kind = pp::dude::config::BuildKind::Tester};
+  constexpr pp::dude::config::CompiledOrigins tester{.staging = "https://staging.example.test",
+                                                     .staging_relay_id = "relay:staging",
+                                                     .kind = pp::dude::config::BuildKind::Tester};
   const pp::dude::config::ScopedCompiledOriginsForTest compiled(tester);
   const std::string path = (std::filesystem::temp_directory_path() / "pp_backend_table_tester_key.json").string();
   {
@@ -555,10 +576,11 @@ TEST(BackendProfileKeyTest, ATesterBuildsCustomInstallWithNoRegistrationUrlIsATe
   std::filesystem::remove(path);
   ASSERT_TRUE(static_cast<bool>(loaded));
   const std::string key = pp::dude::config::BackendProfileKey(*loaded);
-  EXPECT_EQ(key, pp::dude::config::CustomBackendId("", loaded->relay.base_url, loaded->relay.relay_id, pp::dude::config::BuildKind::Tester));
+  EXPECT_EQ(key, pp::dude::config::CustomBackendId("", loaded->relay.base_url, loaded->relay.relay_id,
+                                                   pp::dude::config::BuildKind::Tester));
   EXPECT_EQ(key.rfind("test-custom-", 0), 0u);
-  EXPECT_NE(key,
-            pp::dude::config::CustomBackendId("https://staging.example.test/api/relay", "https://staging.example.test/api/relay",
-                                 "relay:staging", pp::dude::config::BuildKind::Tester))
+  EXPECT_NE(key, pp::dude::config::CustomBackendId("https://staging.example.test/api/relay",
+                                                   "https://staging.example.test/api/relay", "relay:staging",
+                                                   pp::dude::config::BuildKind::Tester))
       << "not the tester environment's relay";
 }

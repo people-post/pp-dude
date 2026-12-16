@@ -353,7 +353,8 @@ TEST(ConfigJsonTest, ProfilePrefsPinDigitsUnknownWhenAbsentAndRejectsOddValues) 
   loaded.pin_digits = 6;
   pp::dude::config::ProfilePrefsFromObject(*absent, loaded);
   EXPECT_EQ(loaded.pin_digits, std::nullopt);
-  EXPECT_FALSE(pp::dude::config::ProfilePrefsToObject(loaded).getIf<int64_t>("pin_digits").has_value()) << "unknown is not written";
+  EXPECT_FALSE(pp::dude::config::ProfilePrefsToObject(loaded).getIf<int64_t>("pin_digits").has_value())
+      << "unknown is not written";
 
   for (int digits : {0, 6}) {
     pp::dude::config::ProfilePreferences edited;
@@ -412,7 +413,8 @@ TEST(ConfigJsonTest, ProfilePrefsAccountSyncPendingRoundTripsAndAbsentMeansNotPe
 }
 
 TEST(ConfigJsonTest, ProfilePrefsOldFileWithoutComposerVoiceModeReadsUnchanged) {
-  auto old_file = pp::dude::config::TryParseObject(R"({ "schema_version": 16, "theme": "themes/base.rcss", "language": "en",
+  auto old_file =
+      pp::dude::config::TryParseObject(R"({ "schema_version": 16, "theme": "themes/base.rcss", "language": "en",
                                            "pin_digits": 6, "show_notifications": false })");
   ASSERT_TRUE(old_file.has_value());
   pp::dude::config::ProfilePreferences parsed;
@@ -488,7 +490,8 @@ TEST(ConfigJsonTest, ProfilePrefsAiDotDefaultsRoundTripAndUnknownLook) {
   pp::dude::config::ProfilePrefsFromObject(pp::dude::config::ProfilePrefsToObject(automatic), automatic_parsed);
   EXPECT_EQ(automatic_parsed.ai_dot_look, "auto") << "auto survives a round trip";
 
-  auto odd = pp::dude::config::TryParseObject(R"({ "ai_dot_look": "Z!", "ai_dot_size": "xl", "ai_dot_y_permille": 5000 })");
+  auto odd =
+      pp::dude::config::TryParseObject(R"({ "ai_dot_look": "Z!", "ai_dot_size": "xl", "ai_dot_y_permille": 5000 })");
   ASSERT_TRUE(odd.has_value());
   pp::dude::config::ProfilePreferences clamped;
   pp::dude::config::ProfilePrefsFromObject(*odd, clamped);
@@ -505,7 +508,8 @@ TEST(ConfigJsonTest, ProfilePrefsAiDotDefaultsRoundTripAndUnknownLook) {
 }
 
 TEST(ConfigJsonTest, AttachmentAutoNetworkFlagsDefaultRoundTripAndNormalize) {
-  auto legacy = pp::dude::config::TryParseObject(R"({ "schema_version": 14, "attachment_download_policy": "always_auto" })");
+  auto legacy =
+      pp::dude::config::TryParseObject(R"({ "schema_version": 14, "attachment_download_policy": "always_auto" })");
   ASSERT_TRUE(legacy.has_value());
   pp::dude::config::ProfilePreferences loaded;
   loaded.attachment_auto_on_wifi = false;
@@ -634,7 +638,8 @@ TEST(ConfigJsonTest, ProfilePrefsRecoveryReminderRoundTripsAndClamps) {
   EXPECT_EQ(parsed.recovery_reminder_dismissals, 1);
   EXPECT_EQ(parsed.recovery_reminder_dismissed_ms, 1700000000000);
 
-  auto odd = pp::dude::config::TryParseObject(R"({ "recovery_reminder_dismissals": 9, "recovery_reminder_dismissed_ms": -5 })");
+  auto odd = pp::dude::config::TryParseObject(
+      R"({ "recovery_reminder_dismissals": 9, "recovery_reminder_dismissed_ms": -5 })");
   ASSERT_TRUE(odd.has_value());
   pp::dude::config::ProfilePrefsFromObject(*odd, parsed);
   EXPECT_EQ(parsed.recovery_reminder_dismissals, 2);
@@ -643,8 +648,8 @@ TEST(ConfigJsonTest, ProfilePrefsRecoveryReminderRoundTripsAndClamps) {
 
 TEST(ConfigJsonTest, MachinePrefsUpdateCardFieldsAreOptionalAndRoundTrip) {
   pp::dude::config::MachinePreferences fresh;
-  auto absent =
-      pp::dude::config::TryParseObject(R"({ "schema_version": 1, "active_profile_id": "qa", "show_tester_options": true })");
+  auto absent = pp::dude::config::TryParseObject(
+      R"({ "schema_version": 1, "active_profile_id": "qa", "show_tester_options": true })");
   ASSERT_TRUE(absent.has_value());
   pp::dude::config::MachinePrefsFromObject(*absent, fresh);
   EXPECT_EQ(fresh.update_card_version, "");
@@ -705,7 +710,8 @@ TEST(ConfigJsonTest, KeepsTheNodeServicesSectionAsWritten) {
   const pp::dude::config::Object out = pp::dude::config::AppConfigToObject(config);
   ASSERT_NE(out.getObject("node"), nullptr);
   EXPECT_EQ(out.getObject("node")->getObject("relay")->getIf<int64_t>("retention_days"), 3);
-  EXPECT_FALSE(pp::dude::config::AppConfigToObject(pp::dude::config::AppConfig{}).contains("node")) << "nothing written when there is none";
+  EXPECT_FALSE(pp::dude::config::AppConfigToObject(pp::dude::config::AppConfig{}).contains("node"))
+      << "nothing written when there is none";
 }
 
 // Developer builds read `dev_mascot_date` (MascotFigure.h MascotDateOverride decides whether it counts); a file keeps it

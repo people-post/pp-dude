@@ -3,7 +3,7 @@
 #include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
-#include "feature/presenters/RecentEmojis.h"
+#include "present/RecentEmojis.h"
 #include "view/ShellTypes.h"
 #include "core/types/EmojiKey.h"
 #include "view/shell/DataModelHost.h"

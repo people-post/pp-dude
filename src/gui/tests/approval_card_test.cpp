@@ -5,7 +5,7 @@
 #include "common/Utilities.h"
 #include "product/MessagingTools.h"
 #include "product/testing/TestMessagingFacade.h"
-#include "feature/settings/SettingsTools.h"
+#include "present/settings/SettingsTools.h"
 #include "i18n/LocalizationService.h"
 #include "ai/ToolRegistry.h"
 #include "storage/SqliteThreadStore.h"

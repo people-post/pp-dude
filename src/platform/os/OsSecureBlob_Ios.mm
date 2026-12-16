@@ -104,7 +104,8 @@ pp::dude::platform::SecureBlobLookup LookupItem(const std::string& name, LAConte
         out.bytes.assign(begin, begin + CFDataGetLength(data));
         out.status = pp::dude::platform::SecureBlobLookup::Status::Found;
       } else {
-        out.status = pp::dude::platform::SecureBlobLookup::Status::Unavailable; // success without data: unexpected, keep it
+        out.status =
+            pp::dude::platform::SecureBlobLookup::Status::Unavailable; // success without data: unexpected, keep it
         out.code = status;
       }
       break;
@@ -247,7 +248,8 @@ Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookup(const std::string& na
   }
 }
 
-Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookupWithPrompt(const std::string& name, const std::string& prompt) {
+Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookupWithPrompt(const std::string& name,
+                                                                     const std::string& prompt) {
   @autoreleasepool {
     LAContext* context = [[LAContext alloc] init];
     NSString* reason = [NSString stringWithUTF8String:prompt.c_str()];

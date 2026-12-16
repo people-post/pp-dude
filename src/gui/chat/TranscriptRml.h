@@ -4,7 +4,7 @@
 #include "view/ChatWidgetTypes.h"
 #include "messaging/GroupMentions.h"
 #include "messaging/types/TranscriptViews.h"
-#include "feature/presenters/PendingUpload.h"
+#include "present/PendingUpload.h"
 
 #include <functional>
 #include <optional>

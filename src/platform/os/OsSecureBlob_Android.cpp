@@ -220,7 +220,8 @@ Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookup(const std::string& na
 }
 
 // No biometry-bound entries on Android yet (#137): a prompt has nothing to guard, the plain lookup answers.
-Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookupWithPrompt(const std::string& name, const std::string& /*prompt*/) {
+Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookupWithPrompt(const std::string& name,
+                                                                     const std::string& /*prompt*/) {
   return SecureBlobLookup(name);
 }
 

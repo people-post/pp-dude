@@ -1,11 +1,11 @@
 #pragma once
 
 #include "config/SessionStore.h"
-#include "feature/settings/SettingsCommands.h"
-#include "feature/settings/SettingsSectionHandler.h"
-#include "feature/settings/SettingsSections.h"
-#include "feature/settings/SettingsUiState.h"
-#include "feature/settings/VersionTapCounter.h"
+#include "present/settings/SettingsCommands.h"
+#include "present/settings/SettingsSectionHandler.h"
+#include "present/settings/SettingsSections.h"
+#include "present/settings/SettingsUiState.h"
+#include "present/settings/VersionTapCounter.h"
 #include "gui/SettingsCasLibrary.h"
 #include "gui/SettingsChoicePage.h"
 #include "gui/SettingsHost.h"

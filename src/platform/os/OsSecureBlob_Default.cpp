@@ -29,7 +29,8 @@ Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookup(const std::string& /*
   return pp::dude::platform::SecureBlobLookup{};
 }
 
-Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookupWithPrompt(const std::string& name, const std::string& /*prompt*/) {
+Roe<pp::dude::platform::SecureBlobLookup> SecureBlobLookupWithPrompt(const std::string& name,
+                                                                     const std::string& /*prompt*/) {
   return SecureBlobLookup(name);
 }
 

@@ -12,7 +12,7 @@
 #include "core/crypto/CryptoConstants.h"
 #include "config/SessionStore.h"
 #include "i18n/LocalizationService.h"
-#include "feature/settings/OwnDevices.h"
+#include "present/settings/OwnDevices.h"
 #include "core/people/AccountCard.h"
 
 #include <gtest/gtest.h>

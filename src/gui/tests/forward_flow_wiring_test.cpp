@@ -96,7 +96,7 @@ TEST(ForwardFlowWiringTest, TheRowsDecideForwardableFromTheMessageTheyWereBuiltF
   const std::string decorate = Body(Controller(), "void ChatController::InstallRowDecorator(");
   EXPECT_EQ(decorate.find("presenter_.CanForward("), std::string::npos) << "one store read per row per redraw";
   EXPECT_NE(decorate.find("row.forwardable"), std::string::npos);
-  const std::string presenter = ReadFile(std::string(PP_SOURCE_DIR) + "/src/feature/presenters/ChatPresenter.cpp");
+  const std::string presenter = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/ChatPresenter.cpp");
   const std::string can = Body(presenter, "bool ChatPresenter::CanForward(");
   EXPECT_EQ(can.find("FacadeForwardPorts("), std::string::npos);
   const std::string now = Body(presenter, "const ForwardPorts& ChatPresenter::ForwardPortsNow(");

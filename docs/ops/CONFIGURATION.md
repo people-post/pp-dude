@@ -37,7 +37,7 @@ After bootstrap, [`Application`](../../src/app/Application.h) owns the live [`Se
 | `ProfilePreferences` | `ShellHost::ProjectChrome` | `ShellHost::ChromePrefs` | Theme + `ShellHost::Apply` (materials) |
 | `ProfilePreferences` | `ConfigApplyBridge` (`Prefs{.language=…}`) | `LocalizationService::Prefs` | `LocalizationService::Apply` (UI chrome via language listeners) |
 
-Slice types are **nested on the owning service class**. Settings section flush only writes disk DTOs. Cross-module access (session store, identity, locales, appearance, reachability, PIN status, register / rotate / UPnP / clear undelivered / reset profile) uses [`SettingsCommands`](../../src/feature/settings/SettingsCommands.h) / [`ProfileIdentityView`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/people/src/lib/people/ProfileIdentityView.h) / [`SettingsPortsViews`](../../src/feature/settings/SettingsPortsViews.h) — ports filled via `SettingsController::BindCommands` from `Application` (implementations call [`ConversationsHub`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/messaging/hub/ConversationsHub.h), `SessionStore`, etc.); UI re-syncs `SettingsUiState` after commands. Settings does **not** hold a messaging pointer (`BindMessaging` / `Hub()` removed).
+Slice types are **nested on the owning service class**. Settings section flush only writes disk DTOs. Cross-module access (session store, identity, locales, appearance, reachability, PIN status, register / rotate / UPnP / clear undelivered / reset profile) uses [`SettingsCommands`](../../src/present/settings/SettingsCommands.h) / [`ProfileIdentityView`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/people/src/lib/people/ProfileIdentityView.h) / [`SettingsPortsViews`](../../src/present/settings/SettingsPortsViews.h) — ports filled via `SettingsController::BindCommands` from `Application` (implementations call [`ConversationsHub`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/messaging/hub/ConversationsHub.h), `SessionStore`, etc.); UI re-syncs `SettingsUiState` after commands. Settings does **not** hold a messaging pointer (`BindMessaging` / `Hub()` removed).
 
 | SessionStore listener | Used by |
 |-----------------------|---------|
@@ -74,7 +74,7 @@ Machine and profile settings should follow the same shape as LLM config:
 - Re-encode the same denylist / “fixup” in `ChatController`, `LlmClient`, and settings
 - Persist ambiguous values (`model: "brief"`) and hope every reader guesses
 
-When adding a new Me-tab section, add its normalizer next to the domain types under `src/config/` or `src/feature/settings/`, wire it from that section’s `Flush` + the relevant load path, and document the precise on-disk fields here.
+When adding a new Me-tab section, add its normalizer next to the domain types under `src/config/` or `src/present/settings/`, wire it from that section’s `Flush` + the relevant load path, and document the precise on-disk fields here.
 
 ## Theme and appearance (runtime)
 
@@ -108,7 +108,7 @@ Open **Me** from the nav rail (person icon). The Me tab shows an **identity card
 | Security | `vault.bin` + `preferences.json` (`pin_is_default`) | profile |
 | Storage | paths + profile size; reset wipes profile dir | — |
 
-On tab entry, [`SettingsController`](../../src/gui/SettingsController.cpp) reloads from disk via `SessionStore::ReloadFromDisk()` so the UI matches persisted files. Changes **auto-save per block**: select fields save immediately; text fields debounce ~500ms. Pending changes flush before switching sections or leaving the tab. Config sections apply through [`SettingsLogic`](../../src/feature/settings/SettingsLogic.cpp), write to disk, and reload into `SessionStore`. Runtime apply is owned by [`ConfigApplyBridge`](../../src/app/ConfigApplyBridge.h) (service slices) and `ChatController` (LLM/agent config listener) — not by settings controllers calling hubs directly.
+On tab entry, [`SettingsController`](../../src/gui/SettingsController.cpp) reloads from disk via `SessionStore::ReloadFromDisk()` so the UI matches persisted files. Changes **auto-save per block**: select fields save immediately; text fields debounce ~500ms. Pending changes flush before switching sections or leaving the tab. Config sections apply through [`SettingsLogic`](../../src/present/settings/SettingsLogic.cpp), write to disk, and reload into `SessionStore`. Runtime apply is owned by [`ConfigApplyBridge`](../../src/app/ConfigApplyBridge.h) (service slices) and `ChatController` (LLM/agent config listener) — not by settings controllers calling hubs directly.
 
 ### Machine config keys (`config.json`)
 

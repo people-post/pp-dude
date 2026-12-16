@@ -219,7 +219,8 @@ void PresentWhenReady(SDL_Window* window, PPCameraDelegate* delegate, UIImagePic
   });
 }
 
-void PresentCamera(SDL_Window* window, PPCameraDelegate* delegate, pp::dude::platform::CameraCaptureKind kind, int max_video_seconds) {
+void PresentCamera(SDL_Window* window, PPCameraDelegate* delegate, pp::dude::platform::CameraCaptureKind kind,
+                   int max_video_seconds) {
   const bool microphone =
       [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio] == AVAuthorizationStatusAuthorized;
   // The microphone is only checked, never asked for here (a call or a voice message asks). Without it a video would

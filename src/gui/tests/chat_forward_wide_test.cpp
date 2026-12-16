@@ -2,8 +2,8 @@
 // "N selected / Cancel" and the bottom Forward bar stay inside the conversation column) and the "Forward to" card
 // (people_picker_wide.rml) staying inside its window. The real views and stylesheets, the real shell markup; the
 // catalog is loaded in each language directly, not through the app's language choice.
-#include "feature/presenters/ChatPresenter.h"
-#include "feature/presenters/MessageForward.h"
+#include "present/ChatPresenter.h"
+#include "present/MessageForward.h"
 #include "i18n/LocalizationService.h"
 #include "view/FlowCoordinator.h"
 #include "gui/chat/ChatController.h"
@@ -1090,7 +1090,7 @@ TEST_F(ForwardWideTest, OnDesktopLosingFocusOrMinimisingDoesNotStopTheForward) {
   const std::string pause_body = controller.substr(pause, controller.find("\n}\n", pause) - pause);
   EXPECT_EQ(pause_body.find("forward"), std::string::npos) << pause_body;
   // The presenter's two desktop notices do nothing.
-  const std::string presenter = ReadSource("src/feature/presenters/ChatPresenter.h");
+  const std::string presenter = ReadSource("src/present/ChatPresenter.h");
   EXPECT_NE(presenter.find("void NoteAppLostFocus() {}"), std::string::npos);
   EXPECT_NE(presenter.find("void NoteAppMinimized() {}"), std::string::npos);
   // And the page itself does not listen for focus either.

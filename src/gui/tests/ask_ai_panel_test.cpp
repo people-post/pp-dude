@@ -549,7 +549,7 @@ TEST(AskAiPanelSourceTest, UnavailableSupportShowsOneSettingsWordingNotTheGeneri
   const std::string app = ReadSource("src/app/Application.cpp");
   EXPECT_NE(app.find("CheckSupportConfigured(support_discovery_)"), std::string::npos);
   EXPECT_EQ(app.find("Error(Tr(\"support.unavailable\"))"), std::string::npos);
-  const std::string check = ReadSource("src/feature/settings/SupportThread.cpp");
+  const std::string check = ReadSource("src/present/settings/SupportThread.cpp");
   EXPECT_NE(check.find("Error(\"Support is not available\").WithUser(Tr(\"settings.support.unavailable\"))"),
             std::string::npos);
   (void)UserFeedback::FailFrom(Error("Support is not available").WithUser(Tr("settings.support.unavailable")));

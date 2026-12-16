@@ -113,7 +113,7 @@ PATH_RULES = [
      ("smoke",), "the lab's workflows"),
     (("docs/*", "projects/*", "design/*", "reports/*", "*.md", "LICENSE*"), NONE, "docs"),
     (("*/tests/*", "*/testing/*", "scripts/test/*"), NONE, "unit tests and other suites (not the app lab)"),
-    (("src/gui/*", "src/view/*", "src/view/*", "src/ai/*", "src/ai/hub/*", "src/scan/*",
+    (("src/gui/*", "src/view/*", "src/ai/*", "src/scan/*",
       "assets/*"), NONE, "GUI and AI (pp-app-probe has no GUI)"),
     (("android/*", "ios/*", "packaging/ios/*", "packaging/macos/*", "scripts/*", ".github/*", ".cursor/*",
       ".vscode/*", ".clang-format", ".gitignore", ".git-blame-ignore-revs", "config.json.example",
@@ -121,7 +121,8 @@ PATH_RULES = [
     (("modules/CMakeLists.txt", "cmake/*", "CMakeLists.txt", "src/CMakeLists.txt", "third_party/*"), ALL,
      "the base, the build and the pinned libraries (pp-cpp-*)"),
     (("modules/*",), "capability", "a module folder (modules/<name>): it and the capabilities above it"),
-    (("src/feature/*", "src/foundation/*", "src/storage/*", "src/domain/*", "src/app/Bootstrap.*"), ALL,
+    (("src/platform/*", "src/config/*", "src/i18n/*", "src/storage/*", "src/domain/*", "src/product/*",
+      "src/present/*", "src/app/Bootstrap.*"), ALL,
      "the app stack pp-app-probe runs (ProductStack, presenters, storage, config)"),
     # pp-node itself (its code, packaging and NAT gateways) is pp-node's (people-post/pp-node): it changes here by
     # its pin, in cmake/, which picks everything above.

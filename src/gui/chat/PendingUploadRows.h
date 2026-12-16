@@ -2,7 +2,7 @@
 
 #include "messaging/GroupMentions.h"
 #include "messaging/types/TranscriptViews.h"
-#include "feature/presenters/PendingUpload.h"
+#include "present/PendingUpload.h"
 #include "messaging/TranscriptAssembly.h"
 #include "view/ChatWidgetTypes.h"
 #include "gui/chat/TranscriptRml.h"

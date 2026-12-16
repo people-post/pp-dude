@@ -3,8 +3,8 @@
 // (DEV/PLAN-advanced-switch-and-tester-mode.md). Driven through the real model: events dispatched on a small document
 // bound to the settings model, the session store on a temporary profile.
 #include "common/runtime/AppRuntime.h"
-#include "feature/settings/NodeRelays.h"
-#include "feature/settings/SettingsCommands.h"
+#include "present/settings/NodeRelays.h"
+#include "present/settings/SettingsCommands.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"
 #include "config/UserPreferences.h"

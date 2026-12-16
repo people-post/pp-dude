@@ -1,7 +1,7 @@
 // About shows which build this is, under the version: "Build a1b2c3d4" (the tag in front when the build has one). The real
 // Help page over the settings model, with its {{i18n:…}} words filled from the app's text.
 #include "common/runtime/AppRuntime.h"
-#include "feature/settings/SettingsCommands.h"
+#include "present/settings/SettingsCommands.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"
 #include "config/UserPreferences.h"

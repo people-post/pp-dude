@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Guard feature-layer include edges. See src/feature/README.md.
+# Guard the include edges of present, ai and product. See docs/architecture/SRC_LAYOUT.md.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -21,65 +21,34 @@ check_absent() {
   fi
 }
 
-check_absent "feature must not include app/" \
-  '#include "app/' src/feature
+check_absent "present must not include app/" \
+  '#include "app/' src/present
 
-check_absent "feature must not include gui/" \
-  '#include "gui/' src/feature
+check_absent "present must not include gui/" \
+  '#include "gui/' src/present
 
-check_absent "settings must not include conversations/" \
-  '#include "feature/conversations/' src/feature/settings
-check_absent "settings must not include retired feature/ui/" \
-  '#include "feature/ui/' src/feature/settings
-check_absent "settings must not include gui/" \
-  '#include "gui/' src/feature/settings
-
-check_absent "ai must not include conversations/" \
-  '#include "feature/conversations/' src/ai/hub
-check_absent "ai must not include retired feature/ui/" \
-  '#include "feature/ui/' src/ai/hub
 check_absent "ai must not include gui/" \
   '#include "gui/' src/ai/hub
 
-for dir in src/feature/settings src/ai; do
+for dir in src/present/settings src/ai; do
   check_absent "${dir#src/} must not include product/ (only app/ and gui/ compose it)" \
     '#include "product/' "$dir"
 done
 # The presenters are the app's (capability-repos CR019): only app/ and gui/ (and pp-app-probe) read them.
-for dir in src/feature/settings src/ai src/product; do
-  check_absent "${dir#src/} must not include feature/presenters/ (only app/ and gui/ use them)" \
-    '#include "feature/presenters/' "$dir"
+for dir in src/ai src/product; do
+  check_absent "${dir#src/} must not include present/ (only app/ and gui/ use it)" \
+    '#include "present/' "$dir"
 done
 
 # The comms modules (the conversations hub, calls, live, …) are pp-cpp-comms' (CR030): its own gate keeps a module to
 # itself and the modules below it; check_module_interface.py keeps this tree to their interface.
 
-# Broadcast is a sibling of calls (media-client-layers L001 / B008): shared layers only.
-check_absent "broadcast must not include calls/" \
-  '#include "feature/calls/' src/feature/broadcast
-check_absent "broadcast must not include conversations/" \
-  '#include "feature/conversations/' src/feature/broadcast
-check_absent "broadcast must not include feature/ai/" \
-  '#include "feature/ai/' src/feature/broadcast
-check_absent "broadcast must not include gui/" \
-  '#include "gui/' src/feature/broadcast
-
-
-# Include-path bans for retired feature folders (chat → gui/chat; ui → gui; messaging → conversations).
-check_absent "must not include retired feature/chat/ path" \
-  '#include "feature/chat/' src
-check_absent "must not include retired feature/ui/ path" \
-  '#include "feature/ui/' src
-check_absent "must not include retired feature/messaging/ path" \
-  '#include "feature/messaging/' src
-for moved in registration node call_media; do
-  check_absent "feature/$moved/ moved to domain/$moved/" "#include \"feature/$moved/" src
-done
-check_absent "must not include retired nested conversations/calls/ path" \
-  '#include "feature/conversations/calls/' src
+# src/feature/ is gone: its modules are present/, ai/hub/ and product/ (SRC_LAYOUT step 5).
+check_absent "must not include the retired feature/ path" \
+  '#include "feature/' src
 
 if [[ "$FAIL" -ne 0 ]]; then
   exit 1
 fi
 
-echo "OK: feature include edges"
+echo "OK: present, ai and product include edges"

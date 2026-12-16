@@ -289,12 +289,14 @@ void InstallAndroidCallSystemUi() {
 
 extern "C" JNIEXPORT void JNICALL Java_dev_pp_1browser_app_PpCallNotifications_nativeOnAnswer(JNIEnv* env, jclass,
                                                                                               jstring call_id) {
-  pp::dude::platform::Ui().Queue({pp::dude::platform::CallEvent::Kind::Answer, pp::dude::platform::StringOf(env, call_id)});
+  pp::dude::platform::Ui().Queue(
+      {pp::dude::platform::CallEvent::Kind::Answer, pp::dude::platform::StringOf(env, call_id)});
 }
 
 extern "C" JNIEXPORT void JNICALL Java_dev_pp_1browser_app_PpCallNotifications_nativeOnEnd(JNIEnv* env, jclass,
                                                                                            jstring call_id) {
-  pp::dude::platform::Ui().Queue({pp::dude::platform::CallEvent::Kind::End, pp::dude::platform::StringOf(env, call_id)});
+  pp::dude::platform::Ui().Queue(
+      {pp::dude::platform::CallEvent::Kind::End, pp::dude::platform::StringOf(env, call_id)});
 }
 
 extern "C" JNIEXPORT void JNICALL Java_dev_pp_1browser_app_PpCallNotifications_nativeOnPendingGone(JNIEnv*, jclass) {

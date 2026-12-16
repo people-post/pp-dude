@@ -4,7 +4,7 @@
 // ChatController's wiring of the flow is read from its source (forward_flow_wiring_test.cpp).
 #include "gui/chat/ForwardFlow.h"
 
-#include "feature/presenters/ChatPresenter.h"
+#include "present/ChatPresenter.h"
 #include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 

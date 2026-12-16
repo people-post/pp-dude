@@ -1,6 +1,6 @@
 #include "gui/chat/GroupLinkSheet.h"
 
-#include "feature/presenters/GroupLinkText.h"
+#include "present/GroupLinkText.h"
 #include "i18n/LocalizationService.h"
 #include "view/shell/DataModelHost.h"
 #include "view/DataEvent.h"

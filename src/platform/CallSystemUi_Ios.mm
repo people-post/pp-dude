@@ -532,7 +532,9 @@ IosCallSystemUi& Ui() {
     return;
   }
   NSDictionary* dict = payload.dictionaryPayload;
-  pp::dude::platform::Ui().OnCallPush(pp::dude::platform::JudgeCallPushAge(pp::dude::platform::SentAtOf(dict), pp::dude::platform::util::NowUnixMs()), completion);
+  pp::dude::platform::Ui().OnCallPush(
+      pp::dude::platform::JudgeCallPushAge(pp::dude::platform::SentAtOf(dict), pp::dude::platform::util::NowUnixMs()),
+      completion);
 }
 
 @end

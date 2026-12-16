@@ -1,6 +1,6 @@
 // Me → Advanced → "Connect directly on the same Wi-Fi": the row is greyed and does nothing until there is an account
 // (its system prompt must not come up during account setup), and a switch that could not be saved stays as it was.
-#include "feature/settings/SettingsCommands.h"
+#include "present/settings/SettingsCommands.h"
 #include "config/SessionStore.h"
 #include "i18n/LocalizationService.h"
 #include "gui/SettingsController.h"

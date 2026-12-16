@@ -3,7 +3,7 @@
 // AI half-panel, a search or settings field, or while a message is edited — and a key held down must pass through
 // untouched. Whatever they do not take reaches the text field exactly as before. A fake clipboard stands in for the
 // system's; the real one is never touched. The ChatController wiring is read from its source (it cannot be built here).
-#include "feature/presenters/AttachIntake.h"
+#include "present/AttachIntake.h"
 #include "platform/ClipboardAttachments.h"
 #include "core/product/Platform.h"
 #include "gui/chat/PasteTrigger.h"

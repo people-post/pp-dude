@@ -82,7 +82,8 @@ TEST(SharedRootFileVersionsTest, EachRootFilesVersionIsPinned) {
 // A tester build made its profiles (staging, dev, test-custom-…) in the shared profiles.json; the store build reads
 // that file, goes back to its own prod profile, keeps every entry and pointer, and changes no tester profile.
 TEST_F(SharedRootFilesTest, AStoreBuildReadsAProfilesFileATesterBuildWrote) {
-  const std::string tester_custom = pp::dude::config::CustomBackendId("https://custom.example.test", "", "", pp::dude::config::BuildKind::Tester);
+  const std::string tester_custom =
+      pp::dude::config::CustomBackendId("https://custom.example.test", "", "", pp::dude::config::BuildKind::Tester);
   std::string store_prod;
   {
     auto store = pp::dude::config::ProfileRegistry::Load(data_dir_);
@@ -95,8 +96,10 @@ TEST_F(SharedRootFilesTest, AStoreBuildReadsAProfilesFileATesterBuildWrote) {
     auto tester = pp::dude::config::ProfileRegistry::Load(data_dir_);
     ASSERT_TRUE(static_cast<bool>(tester));
     ASSERT_TRUE(static_cast<bool>(tester->SelectProfileForBackend("dev", pp::dude::config::profile_network::kDev)));
-    ASSERT_TRUE(static_cast<bool>(tester->SelectProfileForBackend(tester_custom, pp::dude::config::profile_network::kTestCustom)));
-    ASSERT_TRUE(static_cast<bool>(tester->SelectProfileForBackend("staging", pp::dude::config::profile_network::kStaging)));
+    ASSERT_TRUE(static_cast<bool>(
+        tester->SelectProfileForBackend(tester_custom, pp::dude::config::profile_network::kTestCustom)));
+    ASSERT_TRUE(
+        static_cast<bool>(tester->SelectProfileForBackend("staging", pp::dude::config::profile_network::kStaging)));
     tester_staging = tester->ActiveProfileId();
   }
   const std::string staging_manifest =
@@ -131,14 +134,17 @@ TEST_F(SharedRootFilesTest, ATesterBuildMakesItsOwnProfileBesideTheStoreBuilds) 
   const std::string prod_dir = registry->ActiveProfileDataDir();
   const std::string prod_manifest = ReadText((std::filesystem::path(prod_dir) / "manifest.json").string());
 
-  constexpr pp::dude::config::CompiledOrigins kTester{.staging = "https://staging.example.test", .kind = pp::dude::config::BuildKind::Tester};
-  const std::string key = pp::dude::config::BackendIdFor(pp::dude::config::BackendEnv::Prod, "", "", "", kTester); // a saved prod
+  constexpr pp::dude::config::CompiledOrigins kTester{.staging = "https://staging.example.test",
+                                                      .kind = pp::dude::config::BuildKind::Tester};
+  const std::string key =
+      pp::dude::config::BackendIdFor(pp::dude::config::BackendEnv::Prod, "", "", "", kTester); // a saved prod
   ASSERT_EQ(key, "staging");
   const std::string_view network = pp::dude::config::NetworkOfBackend(key);
   ASSERT_TRUE(pp::dude::config::ProfileNetworkAllowed(network, pp::dude::config::BuildKind::Tester));
   ASSERT_TRUE(static_cast<bool>(registry->SelectProfileForBackend(key, network)));
   EXPECT_NE(registry->ActiveProfileDataDir(), prod_dir);
-  EXPECT_FALSE(pp::dude::config::ProfileNetworkAllowed(pp::core::ReadProfileManifest(prod_dir).network, pp::dude::config::BuildKind::Tester));
+  EXPECT_FALSE(pp::dude::config::ProfileNetworkAllowed(pp::core::ReadProfileManifest(prod_dir).network,
+                                                       pp::dude::config::BuildKind::Tester));
   EXPECT_EQ(ReadText((std::filesystem::path(prod_dir) / "manifest.json").string()), prod_manifest) << "untouched";
 }
 
@@ -147,7 +153,8 @@ TEST_F(SharedRootFilesTest, ATesterBuildMakesItsOwnProfileBesideTheStoreBuilds) 
 TEST_F(SharedRootFilesTest, ABuildThatCannotRunTheSavedChoiceDoesNotRewriteIt) {
   const pp::dude::config::CompiledOrigins compiled = pp::core::BuildCompiledOrigins();
   const char* unavailable = nullptr;
-  for (const pp::dude::config::BackendEnv env : {pp::dude::config::BackendEnv::Prod, pp::dude::config::BackendEnv::Staging, pp::dude::config::BackendEnv::Dev}) {
+  for (const pp::dude::config::BackendEnv env :
+       {pp::dude::config::BackendEnv::Prod, pp::dude::config::BackendEnv::Staging, pp::dude::config::BackendEnv::Dev}) {
     if (!pp::core::BackendAvailableIn(env, compiled)) {
       unavailable = pp::core::BackendEnvName(env);
       break;
@@ -185,7 +192,8 @@ TEST_F(SharedRootFilesTest, ATesterBuildKeepsASavedEnvironmentItCannotUse) {
   }
   const pp::dude::config::CompiledOrigins compiled = pp::core::BuildCompiledOrigins();
   int checked = 0;
-  for (const pp::dude::config::BackendEnv env : {pp::dude::config::BackendEnv::Staging, pp::dude::config::BackendEnv::Dev}) {
+  for (const pp::dude::config::BackendEnv env :
+       {pp::dude::config::BackendEnv::Staging, pp::dude::config::BackendEnv::Dev}) {
     if (*pp::core::CompiledOriginFor(env, compiled) == '\0' || pp::core::BackendAvailableIn(env, compiled)) {
       continue; // not compiled, or usable
     }

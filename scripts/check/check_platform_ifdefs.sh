@@ -42,7 +42,7 @@ check_tree() {
   fi
 }
 
-check_tree "feature/ must not use OS #ifdefs" src/feature
+check_tree "present/ must not use OS #ifdefs" src/present
 check_tree "app/ must not use OS #ifdefs" src/app
 check_tree "base/data/ must not use OS #ifdefs" src/config
 check_tree "lib/net/ must not use OS #ifdefs" src/lib/net
