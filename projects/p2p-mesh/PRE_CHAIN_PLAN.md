@@ -1,6 +1,6 @@
 # Pre-chain engineering plan (N029 Phases A–C)
 
-**Status:** Active plan  
+**Status:** Past plan, kept as history. Every package (nd1–nd5) landed; it stopped on 2026-09-02. Nothing in it is open.  
 **Date:** 2026-09-02  
 **Branch intent:** land before blockchain / on-chain names (N029 Phase D)  
 **North star:** [NAME_DIRECTORY_NORTH_STAR.md](NAME_DIRECTORY_NORTH_STAR.md) · ADR [N029](DECISIONS.md#n029--name-directory-north-star-chain-later-http-now)  

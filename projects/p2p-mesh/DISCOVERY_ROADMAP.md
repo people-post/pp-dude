@@ -69,7 +69,7 @@ Do **not** start n2-core until n-dir is wired and stable in hop policy.
 | `MeshDirectoryCache` + `TickMesh` refresh | Shipped |
 | Hop policy `DirectoryNode` + `CollectDirectoryHopCandidates` | Shipped |
 | Endpoint registration from directory snapshot | Shipped (via ConversationsHub / hop build) |
-| **Remaining pre-chain** | See [PRE_CHAIN_PLAN.md](PRE_CHAIN_PLAN.md) (N029 nd1–nd5) — name port, record fidelity, Amp twin, `ledger_gateway` prep |
+| **Pre-chain** | Landed: [PRE_CHAIN_PLAN.md](PRE_CHAIN_PLAN.md) (N029 nd1–nd5, history) — name port, record fidelity, Amp twin, `ledger_gateway` prep |
 
 ### Work items
 

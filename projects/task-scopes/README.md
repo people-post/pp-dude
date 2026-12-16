@@ -1,5 +1,7 @@
 # Task scopes
 
+**Home:** not started; when work starts, its home is pp-cpp-common.
+
 Every posted task belongs to a **task scope** tied to its owner's lifetime. The scope holds the owner's own
 sequence (a serial lane on the shared pool, the UI thread or an owner thread), counts its pending work, and is
 closed on that sequence before the owner's members die. Queued tasks then do nothing; running ones finish. Owners
