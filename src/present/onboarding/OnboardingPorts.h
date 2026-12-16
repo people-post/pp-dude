@@ -5,9 +5,9 @@
 
 #include <functional>
 #include <string>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** App-filled ports for the first-run wizard (the name page). Application fills them; clear via BindPorts({}). */
 struct OnboardingPorts {
@@ -26,4 +26,4 @@ struct OnboardingPorts {
   std::function<void()> on_back;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

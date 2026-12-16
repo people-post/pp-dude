@@ -17,7 +17,7 @@
 #include "view/UserFeedback.h"
 #include "gui/contacts/ContactsController.h"
 #include "gui/contacts/PeoplePickerController.h"
-#include "gui/onboarding/OnboardingController.h"
+#include "present/onboarding/OnboardingController.h"
 #include "view/shell/DataModelHost.h"
 #include "view/UiEditSession.h"
 

@@ -30,6 +30,10 @@
 class FontEngineInterfaceHarfBuzz;
 
 namespace pp::dude::present {
+class OnboardingController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
 class AvatarCropController;
 } // namespace pp::dude::present
 
@@ -71,7 +75,6 @@ class Context;
 
 namespace pbr {
 
-class OnboardingController;
 class AccountGate;
 class DefaultPinMarker;
 class CallController;

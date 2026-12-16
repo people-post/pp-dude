@@ -1,12 +1,12 @@
-#include "gui/onboarding/OnboardingController.h"
+#include "present/onboarding/OnboardingController.h"
 #include "view/ViewSystem.h"
 
-#include "gui/onboarding/RegistrationFailureText.h"
+#include "present/onboarding/RegistrationFailureText.h"
 #include "common/Logger.h"
 
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -155,4 +155,4 @@ void OnboardingController::OnRegister() {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

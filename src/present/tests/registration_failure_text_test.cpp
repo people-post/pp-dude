@@ -1,10 +1,11 @@
 // Account setup failures say what happened in plain words and never show the server's English detail.
 #include "i18n/LocalizationService.h"
-#include "gui/onboarding/RegistrationFailureText.h"
+#include "present/onboarding/RegistrationFailureText.h"
 
 #include <gtest/gtest.h>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 TEST(RegistrationFailureTextTest, TooManyRequestsIsTooBusy) {
@@ -43,4 +44,4 @@ TEST(RegistrationFailureTextTest, TheLinesArePlainChinese) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

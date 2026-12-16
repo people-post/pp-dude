@@ -3,8 +3,9 @@
 #include "core/error/AppError.h"
 
 #include <cstdint>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** How long after launch a background network failure stays quiet if nothing has succeeded yet. */
 inline constexpr int64_t kStartupQuietWindowMs = 30'000;
@@ -52,4 +53,4 @@ inline bool ShowBackgroundFailure(const Error& err, const bool user_initiated, c
   return had_first_success || ms_since_launch >= kStartupQuietWindowMs;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

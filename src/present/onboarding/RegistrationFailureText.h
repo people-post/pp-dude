@@ -2,11 +2,12 @@
 
 #include "common/Error.h"
 #include "core/error/AppError.h"
-#include "gui/chat/StartupNoticePolicy.h"
+#include "present/StartupNoticePolicy.h"
 
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Which words an account-setup failure gets. Never the raw detail: that goes to the log only. */
 enum class RegistrationFailure { TooBusy, Unreachable, Other };
@@ -50,4 +51,4 @@ inline const char* RegistrationFailureKey(const Error& error) {
   return "onboarding.register_failed";
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

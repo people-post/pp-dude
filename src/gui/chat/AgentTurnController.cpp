@@ -1,6 +1,6 @@
 #include "gui/chat/AgentTurnController.h"
 #include "view/ViewSystem.h"
-#include "gui/chat/StartupNoticePolicy.h"
+#include "present/StartupNoticePolicy.h"
 #include "gui/chat/ThreadDrafts.h"
 #include "config/SessionStore.h"
 #include "ai/WorkingSetPolicy.h"

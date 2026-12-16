@@ -29,7 +29,7 @@
 #include "storage/OperatorKeyStore.h"
 #include "core/crypto/CryptoUtil.h"
 #include "core/crypto/TypedBlob.h"
-#include "gui/onboarding/OnboardingController.h"
+#include "present/onboarding/OnboardingController.h"
 #include "gui/AccountGate.h"
 #include "gui/DefaultPinMarker.h"
 #include "gui/GuestKeyCarry.h"

@@ -4,7 +4,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "core/error/AppError.h"
 #include "i18n/LocalizationService.h"
-#include "gui/onboarding/OnboardingController.h"
+#include "present/onboarding/OnboardingController.h"
 #include "view/shell/DataModelHost.h"
 
 #include <ui/base/SystemInterface.h>

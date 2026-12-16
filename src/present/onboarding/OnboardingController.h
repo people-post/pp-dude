@@ -1,15 +1,16 @@
 #pragma once
 
-#include "gui/onboarding/OnboardingPorts.h"
+#include "present/onboarding/OnboardingPorts.h"
 #include "view/onboarding/OnboardingPage.h"
 
 #include <string>
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The new-account page (DEV/DESIGN-register-later.md § 3): the name, then the registration; "Back" leaves it with no
@@ -51,4 +52,4 @@ private:
   bool busy_ = false;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -50,6 +50,7 @@ pp_browser_add_feature_library(pp_dude_present
     MessageResend.cpp
     NewsReader.cpp
     NewCallGuard.cpp
+    onboarding/OnboardingController.cpp
     PendingUpload.cpp
     PictureSendQueue.cpp
     QuickReactions.cpp

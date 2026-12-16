@@ -1,8 +1,9 @@
-#include "gui/chat/StartupNoticePolicy.h"
+#include "present/StartupNoticePolicy.h"
 
 #include <gtest/gtest.h>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 Error Net(Err::Network code) {
@@ -44,4 +45,4 @@ TEST(StartupNoticePolicyTest, AServerAnswerOrAnotherKindOfErrorIsNeverHidden) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present
