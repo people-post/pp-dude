@@ -2,9 +2,6 @@
 
 #include "platform/AssetIO.h"
 #include "platform/IAssetLocator.h"
-#include "view/shell/DataModelHost.h"
-
-#include <ui/data/DataModelHandle.h>
 
 #include <utility>
 
@@ -28,22 +25,6 @@ bool SettingsLicences::ReadBundled(std::string& out) {
 #endif
 }
 
-void SettingsLicences::Bind(ui::DataModelConstructor& ctor) {
-  if (auto row = ctor.RegisterStruct<Row>()) {
-    row.RegisterMember("name", &Row::name);
-    row.RegisterMember("part", &Row::part);
-  }
-  ctor.RegisterArray<std::vector<Row>>();
-  if (auto paragraph = ctor.RegisterStruct<Paragraph>()) {
-    paragraph.RegisterMember("text", &Paragraph::text);
-  }
-  ctor.RegisterArray<std::vector<Paragraph>>();
-  ctor.Bind("licence_rows", &rows_);
-  ctor.Bind("licence_paragraphs", &paragraphs_);
-  ctor.Bind("licence_open", &open_);
-  ctor.Bind("licences_missing", &missing_);
-}
-
 void SettingsLicences::Load() {
   Close();
   if (loaded_) {
@@ -54,13 +35,12 @@ void SettingsLicences::Load() {
     text_.clear();
   }
   notices_ = IndexThirdPartyNotices(text_);
-  rows_.clear();
-  rows_.reserve(notices_.size());
+  std::vector<LicencesView::Row> rows;
+  rows.reserve(notices_.size());
   for (const ThirdPartyNotice& notice : notices_) {
-    rows_.push_back(Row{notice.name.c_str(), notice.part.c_str()});
+    rows.push_back(LicencesView::Row{notice.name.c_str(), notice.part.c_str()});
   }
-  missing_ = rows_.empty();
-  DirtyAll();
+  view_.ShowList(std::move(rows));
 }
 
 bool SettingsLicences::Open(const int index) {
@@ -68,36 +48,18 @@ bool SettingsLicences::Open(const int index) {
     return false;
   }
   const ThirdPartyNotice& notice = notices_[static_cast<size_t>(index)];
-  paragraphs_.clear();
-  for (std::string& paragraph :
-       ThirdPartyNoticeParagraphs(std::string_view(text_).substr(notice.begin, notice.end - notice.begin))) {
-    paragraphs_.push_back(Paragraph{std::move(paragraph)});
-  }
-  open_ = true;
+  view_.ShowText(ThirdPartyNoticeParagraphs(std::string_view(text_).substr(notice.begin, notice.end - notice.begin)));
   open_index_ = index;
-  DirtyAll();
   return true;
 }
 
 void SettingsLicences::Close() {
-  if (!open_ && paragraphs_.empty()) {
-    return;
-  }
-  open_ = false;
   open_index_ = -1;
-  paragraphs_.clear();
-  DirtyAll();
+  view_.ShowListAgain();
 }
 
 std::string SettingsLicences::OpenName() const {
-  return open_ ? notices_[static_cast<size_t>(open_index_)].name : std::string();
-}
-
-void SettingsLicences::DirtyAll() const {
-  DataModelHost& host = DataModelHost::Instance();
-  for (const char* field : {"licence_rows", "licence_paragraphs", "licence_open", "licences_missing"}) {
-    host.Dirty("settings", field);
-  }
+  return view_.open() ? notices_[static_cast<size_t>(open_index_)].name : std::string();
 }
 
 } // namespace pbr

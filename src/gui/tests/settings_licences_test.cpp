@@ -70,7 +70,7 @@ TEST(SettingsLicencesTest, ARowOpensItsTextAndCloseGoesBack) {
   EXPECT_TRUE(licences.IsOpen());
   EXPECT_EQ(licences.OpenName(), "quirc");
   bool has_licence = false;
-  for (const SettingsLicences::Paragraph& paragraph : licences.ParagraphsForTest()) {
+  for (const LicencesView::Paragraph& paragraph : licences.ParagraphsForTest()) {
     has_licence = has_licence || std::string(paragraph.text).find("Permission to use") != std::string::npos;
     EXPECT_EQ(std::string(paragraph.text).find("Inter"), std::string::npos) << "one section at a time";
   }

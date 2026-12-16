@@ -869,7 +869,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     security_actions_.Bind(ctor);
     own_devices_.Bind(ctor);
     my_relays_.Bind(ctor);
-    licences_.Bind(ctor);
+    licences_.view().Bind(ctor);
     ctor.BindEventCallback("open_licence", DataEvent<int>([this](const int index) { OpenLicence(index); }));
     storage_manager_.Bind(ctor);
     ctor.Bind("status", &controller.status_);
