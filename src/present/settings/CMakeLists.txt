@@ -22,6 +22,7 @@ pp_browser_add_feature_library(pp_dude_present_settings
     SettingsOwnDevices.cpp
     SettingsProfileActions.cpp
     SettingsSecurityActions.cpp
+    StorageManagerController.cpp
     UpdatePrefs.cpp
     SettingsLogic.cpp
     SettingsPages.cpp

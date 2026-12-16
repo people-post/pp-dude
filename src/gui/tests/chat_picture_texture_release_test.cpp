@@ -5,7 +5,7 @@
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatPictureTextures.h"
 #include "gui/chat/TranscriptRml.h"
-#include "gui/chat/VoiceBubble.h"
+#include "present/chat/VoiceBubble.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"

@@ -2,7 +2,7 @@
 #include "i18n/LocalizationService.h"
 #include "messaging/testing/voice_test_support.h"
 
-#include "gui/chat/VoiceBubble.h"
+#include "present/chat/VoiceBubble.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>

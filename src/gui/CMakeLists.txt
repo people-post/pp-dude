@@ -38,7 +38,6 @@ pp_browser_add_feature_library(pp_gui
     chat/PendingUploadRows.cpp
     chat/SendFailureFix.cpp
     chat/TranscriptRml.cpp
-    chat/VoiceBubble.cpp
     chat/VoiceComposer.cpp
     chat/VoicePlayback.cpp
     chat/WorkingSetController.cpp
@@ -54,7 +53,6 @@ pp_browser_add_feature_library(pp_gui
     contacts/ContactsController.cpp
     contacts/PeoplePickerController.cpp
     SettingsController.cpp
-    StorageManagerController.cpp
     shell/DeferredStartup.cpp
     shell/MascotPackCache.cpp
     shell/MascotPackFile.cpp

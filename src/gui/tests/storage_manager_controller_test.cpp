@@ -1,6 +1,6 @@
 // Me → Storage → Manage storage pages (DEV/PLAN-storage-manager.md ②③) with fake ports: the back steps per page,
 // select mode, thumbnails only for the cells on the page, the delete confirmation and lock, and coalesced counts.
-#include "gui/StorageManagerController.h"
+#include "present/settings/StorageManagerController.h"
 
 #include "i18n/LocalizationService.h"
 #include "messaging/voice/AudioFilePlayer.h"

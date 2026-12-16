@@ -1,6 +1,6 @@
 #include "messaging/types/TranscriptViews.h"
 #include "gui/chat/TranscriptRml.h"
-#include "gui/chat/VoiceBubble.h"
+#include "present/chat/VoiceBubble.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/TranscriptAssembly.h"
 

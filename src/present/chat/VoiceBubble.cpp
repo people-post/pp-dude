@@ -1,4 +1,4 @@
-#include "gui/chat/VoiceBubble.h"
+#include "present/chat/VoiceBubble.h"
 #include "view/ViewSystem.h"
 
 #include "ai/StructuredTextParser.h"
@@ -6,8 +6,9 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 std::string VoiceElementKey(const std::string& message_id) {
   std::string key;
@@ -169,4 +170,4 @@ std::string AudioFileBubbleRml(const std::string& message_id, const std::string&
   return html;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

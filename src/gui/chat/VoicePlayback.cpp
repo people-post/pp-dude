@@ -3,7 +3,7 @@
 
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
-#include "gui/chat/VoiceBubble.h"
+#include "present/chat/VoiceBubble.h"
 #include "messaging/voice/VoiceAudioSession.h"
 #include "messaging/voice/VoiceFile.h"
 

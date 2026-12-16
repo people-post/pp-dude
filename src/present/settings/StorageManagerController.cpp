@@ -1,4 +1,4 @@
-#include "gui/StorageManagerController.h"
+#include "present/settings/StorageManagerController.h"
 #include "view/ViewSystem.h"
 
 #include "platform/PlatformOpenFile.h"
@@ -7,7 +7,7 @@
 #include "view/chat/MessageTimeLabel.h"
 #include "core/people/AvatarGlyph.h"
 #include "messaging/voice/VoiceAudioSession.h"
-#include "gui/chat/VoiceBubble.h"
+#include "present/chat/VoiceBubble.h"
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
 
@@ -19,8 +19,9 @@
 #include <memory>
 #include <unordered_map>
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -989,4 +990,4 @@ void StorageManagerController::DirtyAll() {
   model_.DirtyAll();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

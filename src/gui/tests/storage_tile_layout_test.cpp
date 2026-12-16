@@ -1,6 +1,6 @@
 // The storage "All" grid on the phone: the real settings_section_storage.rml and stylesheets, a fake renderer that
 // reports a tall (1000x3000) picture. Every tile must keep the same fixed box and clip the picture to its frame.
-#include "gui/StorageManagerController.h"
+#include "present/settings/StorageManagerController.h"
 
 #include "i18n/LocalizationService.h"
 #include "view/shell/DataModelHost.h"

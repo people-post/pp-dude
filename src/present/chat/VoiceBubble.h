@@ -5,8 +5,9 @@
 
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** An id safe to use in markup and element lookups: letters, digits, '-' and '_' only. */
 std::string VoiceElementKey(const std::string& message_id);
@@ -74,4 +75,4 @@ inline constexpr const char* kAudioCoverNoteRml =
 std::string AudioFileBubbleRml(const std::string& message_id, const std::string& click_arg, const AudioCardFace& face,
                                const VoiceBubbleState& state);
 
-} // namespace pbr
+} // namespace pp::dude::present

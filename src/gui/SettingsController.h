@@ -14,7 +14,7 @@
 #include "present/settings/SettingsMyRelays.h"
 #include "present/settings/SettingsOwnDevices.h"
 #include "present/settings/SettingsSecurityActions.h"
-#include "gui/StorageManagerController.h"
+#include "present/settings/StorageManagerController.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "platform/PlatformNotificationSettings.h"
 #include "platform/PlatformShare.h"

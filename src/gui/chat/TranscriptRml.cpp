@@ -7,7 +7,7 @@
 #include "view/chat/MessageTimeLabel.h"
 #include "present/GroupEventText.h"
 #include "present/MessageForward.h"
-#include "gui/chat/VoiceBubble.h"
+#include "present/chat/VoiceBubble.h"
 #include "messaging/voice/AudioFilePlayer.h"
 #include "messaging/voice/VoiceFile.h"
 #include "common/Utilities.h"

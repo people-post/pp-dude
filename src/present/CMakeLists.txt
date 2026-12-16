@@ -39,6 +39,7 @@ pp_browser_add_feature_library(pp_dude_present
     CallPresenter.cpp
     CallSystemUiBridge.cpp
     CallUiAttachGuard.cpp
+    chat/VoiceBubble.cpp
     ChatPresenter.cpp
     ChatsReceivingWatch.cpp
     ChatStoreRecovery.cpp

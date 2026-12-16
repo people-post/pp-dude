@@ -14,13 +14,13 @@
 #include <set>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 namespace ui {
 class DataModelConstructor;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Me → Storage (DEV/PLAN-storage-manager.md): the usage bar on the first page, "Manage storage" (chats by size,
@@ -156,4 +156,4 @@ private:
   const StorageState& view() const { return model_.state(); }
 };
 
-} // namespace pbr
+} // namespace pp::dude::present
