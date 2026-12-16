@@ -1,18 +1,12 @@
 #include "gui/chat/GroupInfoSheet.h"
 #include "view/ViewSystem.h"
 
-#include "view/shell/DataModelHost.h"
 #include "core/people/AvatarGlyph.h"
-#include "view/DataEvent.h"
-
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Context.h>
 
 namespace pbr {
 
 namespace {
 
-constexpr const char* kModel = "group_info";
 /** The group's rows change underneath the sheet (a member joins, a name changes): read again this often. */
 constexpr auto kRereadEvery = std::chrono::seconds(1);
 
@@ -20,71 +14,6 @@ constexpr auto kRereadEvery = std::chrono::seconds(1);
 
 ChatHeaderSheet ChooseChatHeaderSheet(const bool compact, const bool group_chat) {
   return compact && group_chat ? ChatHeaderSheet::GroupInfo : ChatHeaderSheet::Menu;
-}
-
-bool GroupInfoSheet::Register(ui::Context* context) {
-  context_ = context;
-  return DataModelHost::Instance().Register(context, kModel, [this](ui::DataModelConstructor& ctor) {
-    if (auto row = ctor.RegisterStruct<GroupInfoMemberRow>()) {
-      row.RegisterMember("identity", &GroupInfoMemberRow::identity);
-      row.RegisterMember("title", &GroupInfoMemberRow::title);
-      row.RegisterMember("letter", &GroupInfoMemberRow::letter);
-      row.RegisterMember("tone", &GroupInfoMemberRow::tone);
-      row.RegisterMember("owner", &GroupInfoMemberRow::owner);
-      row.RegisterMember("admin", &GroupInfoMemberRow::admin);
-      row.RegisterMember("unreachable", &GroupInfoMemberRow::unreachable);
-      row.RegisterMember("self", &GroupInfoMemberRow::self);
-    }
-    ctor.RegisterArray<std::vector<GroupInfoMemberRow>>();
-    if (auto link = ctor.RegisterStruct<GroupInfoLinkRow>()) {
-      link.RegisterMember("link_id", &GroupInfoLinkRow::link_id);
-      link.RegisterMember("label", &GroupInfoLinkRow::label);
-      link.RegisterMember("detail", &GroupInfoLinkRow::detail);
-      link.RegisterMember("can_revoke", &GroupInfoLinkRow::can_revoke);
-    }
-    ctor.RegisterArray<std::vector<GroupInfoLinkRow>>();
-    ctor.Bind("title", &view_.title);
-    ctor.Bind("count_label", &view_.count_label);
-    ctor.Bind("dissolved", &view_.dissolved);
-    ctor.Bind("muted", &view_.muted);
-    ctor.Bind("show_members", &view_.show_members);
-    ctor.Bind("show_calls", &view_.show_calls);
-    ctor.Bind("show_rename", &view_.show_rename);
-    ctor.Bind("show_restore_name", &view_.show_restore_name);
-    ctor.Bind("show_add_member", &view_.show_add_member);
-    ctor.Bind("show_leave", &view_.show_leave);
-    ctor.Bind("show_dissolve", &view_.show_dissolve);
-    ctor.Bind("show_preset", &view_.show_preset);
-    ctor.Bind("preset_editable", &view_.preset_editable);
-    ctor.Bind("preset_label", &view_.preset_label);
-    ctor.Bind("members_label", &view_.members_label);
-    ctor.Bind("view_all_label", &view_.view_all_label);
-    ctor.Bind("members", &view_.members);
-    ctor.Bind("show_invite_link", &view_.show_invite_link);
-    ctor.Bind("show_links", &view_.show_links);
-    ctor.Bind("links", &view_.links);
-    ctor.BindEventCallback("group_info_voice", DataEvent([this] { Call(/*video=*/false); }));
-    ctor.BindEventCallback("group_info_video", DataEvent([this] { Call(/*video=*/true); }));
-    ctor.BindEventCallback("group_info_mute", DataEvent([this] { Mute(); }));
-    ctor.BindEventCallback("group_info_rename", DataEvent([this] { Rename(); }));
-    ctor.BindEventCallback("group_info_restore_name", DataEvent([this] { RestoreName(); }));
-    ctor.BindEventCallback("group_info_view_all", DataEvent([this] { ViewAll(); }));
-    ctor.BindEventCallback("group_info_add_member", DataEvent([this] { AddMember(); }));
-    ctor.BindEventCallback("group_info_preset", DataEvent([this] { ChoosePreset(); }));
-    ctor.BindEventCallback("group_info_member",
-                           DataEvent<std::string>([this](const std::string& identity) { TapMember(identity); }));
-    ctor.BindEventCallback("group_info_leave", DataEvent([this] { Leave(); }));
-    ctor.BindEventCallback("group_info_dissolve", DataEvent([this] { Dissolve(); }));
-    ctor.BindEventCallback("group_info_invite_link", DataEvent([this] { InviteLink(); }));
-    ctor.BindEventCallback("group_info_revoke_link",
-                           DataEvent<std::string>([this](const std::string& link_id) { RevokeLink(link_id); }));
-  });
-}
-
-void GroupInfoSheet::DirtyAll() {
-  if (context_) {
-    DataModelHost::Instance().DirtyAll(kModel);
-  }
 }
 
 bool GroupInfoSheet::Open(const std::string& thread_id) {
@@ -148,29 +77,29 @@ void GroupInfoSheet::Apply(const GroupInfoScreen& screen) {
     Close(); // no longer a group this device can show (the chat was closed)
     return;
   }
-  if (screen == screen_ && !view_.title.empty()) {
+  if (screen == screen_ && !model_.state().title.empty()) {
     return;
   }
   screen_ = screen;
   const std::string count = std::to_string(screen.member_count);
-  view_.title = screen.title.c_str();
-  view_.dissolved = screen.dissolved;
-  view_.count_label = screen.dissolved ? "" : ViewText("group_info.people", {{"count", count}}).c_str();
-  view_.muted = screen.muted;
-  view_.show_members = screen.show_members;
-  view_.show_calls = screen.show_calls;
-  view_.show_rename = screen.show_rename;
-  view_.show_restore_name = screen.show_restore_name;
-  view_.show_add_member = screen.show_add_member;
-  view_.show_leave = screen.show_leave;
-  view_.show_dissolve = screen.show_dissolve;
-  view_.show_preset = screen.show_preset;
-  view_.preset_editable = screen.preset_editable;
-  view_.preset_label =
+  model_.state().title = screen.title.c_str();
+  model_.state().dissolved = screen.dissolved;
+  model_.state().count_label = screen.dissolved ? "" : ViewText("group_info.people", {{"count", count}}).c_str();
+  model_.state().muted = screen.muted;
+  model_.state().show_members = screen.show_members;
+  model_.state().show_calls = screen.show_calls;
+  model_.state().show_rename = screen.show_rename;
+  model_.state().show_restore_name = screen.show_restore_name;
+  model_.state().show_add_member = screen.show_add_member;
+  model_.state().show_leave = screen.show_leave;
+  model_.state().show_dissolve = screen.show_dissolve;
+  model_.state().show_preset = screen.show_preset;
+  model_.state().preset_editable = screen.preset_editable;
+  model_.state().preset_label =
       ViewText(screen.preset == GroupPreset::Managed ? "group_info.preset_managed" : "group_info.preset_open").c_str();
-  view_.members_label = ViewText("group_info.members", {{"count", count}}).c_str();
-  view_.view_all_label = ViewText("group_info.view_all", {{"count", count}}).c_str();
-  view_.members.clear();
+  model_.state().members_label = ViewText("group_info.members", {{"count", count}}).c_str();
+  model_.state().view_all_label = ViewText("group_info.view_all", {{"count", count}}).c_str();
+  model_.state().members.clear();
   for (const GroupMemberRow& member : screen.preview) {
     GroupInfoMemberRow row;
     row.identity = member.identity.c_str();
@@ -182,18 +111,18 @@ void GroupInfoSheet::Apply(const GroupInfoScreen& screen) {
     row.admin = member.is_admin;
     row.unreachable = member.unreachable;
     row.self = !screen.self_identity.empty() && member.identity == screen.self_identity;
-    view_.members.push_back(std::move(row));
+    model_.state().members.push_back(std::move(row));
   }
-  view_.show_invite_link = screen.show_invite_link;
-  view_.show_links = screen.show_links;
-  view_.links.clear();
+  model_.state().show_invite_link = screen.show_invite_link;
+  model_.state().show_links = screen.show_links;
+  model_.state().links.clear();
   for (const GroupLinkListRow& link : screen.links) {
-    view_.links.push_back({.link_id = link.link_id.c_str(),
-                           .label = link.label.c_str(),
-                           .detail = link.detail.c_str(),
-                           .can_revoke = link.can_revoke});
+    model_.state().links.push_back({.link_id = link.link_id.c_str(),
+                                    .label = link.label.c_str(),
+                                    .detail = link.detail.c_str(),
+                                    .can_revoke = link.can_revoke});
   }
-  DirtyAll();
+  model_.DirtyAll();
 }
 
 void GroupInfoSheet::Call(const bool video) {

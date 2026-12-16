@@ -2,8 +2,7 @@
 
 #include "present/ChatPresenter.h"
 #include "view/ShellTypes.h"
-
-#include <ui/base/Types.h>
+#include "view/chat/GroupInfoModel.h"
 
 #include <chrono>
 #include <string>
@@ -15,53 +14,9 @@ class Context;
 
 namespace pbr {
 
-/** One person on the sheet's member card, as the RML binds it. */
-struct GroupInfoMemberRow {
-  ui::String identity;
-  ui::String title;
-  ui::String letter;
-  int tone = 0;
-  bool owner = false;
-  bool admin = false;
-  bool unreachable = false;
-  /** This device's own row: shown, not tappable. */
-  bool self = false;
-};
-
-/** A live invite link on the sheet (G021, the owner and admins), as the RML binds it. */
-struct GroupInfoLinkRow {
-  ui::String link_id;
-  ui::String label;
-  ui::String detail;
-  bool can_revoke = false;
-};
-
-/** What the sheet binds ("group_info" data model). */
-struct GroupInfoView {
-  ui::String title;
-  /** "5 people" under the name; "" for a dissolved group. */
-  ui::String count_label;
-  bool dissolved = false;
-  bool muted = false;
-  bool show_members = false;
-  bool show_calls = false;
-  bool show_rename = false;
-  bool show_restore_name = false;
-  bool show_add_member = false;
-  bool show_leave = false;
-  bool show_dissolve = false;
-  /** G017: "Who can add people and rename" — its value, and whether we (the owner) switch it. */
-  bool show_preset = false;
-  bool preset_editable = false;
-  ui::String preset_label;
-  ui::String members_label;
-  ui::String view_all_label;
-  std::vector<GroupInfoMemberRow> members;
-  /** G021: "Invite link…", and the group's live links (the owner and admins). */
-  bool show_invite_link = false;
-  bool show_links = false;
-  std::vector<GroupInfoLinkRow> links;
-};
+using GroupInfoMemberRow = ::pp::dude::view::GroupInfoMemberRow;
+using GroupInfoLinkRow = ::pp::dude::view::GroupInfoLinkRow;
+using GroupInfoView = ::pp::dude::view::GroupInfoView;
 
 /** What the sheet needs from the chat screen (ChatController); every action is an existing one. UI thread. */
 class GroupInfoSheetHost {
@@ -106,7 +61,7 @@ class GroupInfoSheet {
 public:
   explicit GroupInfoSheet(GroupInfoSheetHost& host) : host_(host) {}
 
-  bool Register(ui::Context* context);
+  bool Register(ui::Context* context) { return model_.Register(context); }
 
   /** Opens over group chat `thread_id` (false: not a phone, or not a group). */
   bool Open(const std::string& thread_id);
@@ -135,19 +90,30 @@ public:
   void InviteLink();
   void RevokeLink(const std::string& link_id);
 
-  const GroupInfoView& View() const { return view_; }
+  const GroupInfoView& View() const { return model_.state(); }
   const GroupInfoScreen& Screen() const { return screen_; }
 
 private:
   void Apply(const GroupInfoScreen& screen);
-  void DirtyAll();
 
   GroupInfoSheetHost& host_;
-  ui::Context* context_ = nullptr;
   int layer_id_ = -1;
   std::string thread_id_;
   GroupInfoScreen screen_;
-  GroupInfoView view_;
+  ::pp::dude::view::GroupInfoModel model_{{
+      .call = [this](const bool video) { Call(video); },
+      .mute = [this] { Mute(); },
+      .rename = [this] { Rename(); },
+      .restore_name = [this] { RestoreName(); },
+      .view_all = [this] { ViewAll(); },
+      .add_member = [this] { AddMember(); },
+      .choose_preset = [this] { ChoosePreset(); },
+      .tap_member = [this](const std::string& identity) { TapMember(identity); },
+      .leave = [this] { Leave(); },
+      .dissolve = [this] { Dissolve(); },
+      .invite_link = [this] { InviteLink(); },
+      .revoke_link = [this](const std::string& link_id) { RevokeLink(link_id); },
+  }};
   std::chrono::steady_clock::time_point last_read_{};
 };
 
