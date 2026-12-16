@@ -54,6 +54,7 @@ public:
 constexpr const char* kContext = "settings-node-relays-test";
 constexpr const char* kNodeLink = "pp-relay-v1:eyJwIjoiUW1Ob2RlIn0";
 constexpr const char* kHttpsLink = "https://relay.example.org#relay:abc";
+constexpr const char* kClaimCode = "pp-node-claim-v1:eyJwZWVyX2lkIjoiUW1Ob2RlIn0";
 
 MyRelayRowView HttpsRow(const std::string& origin) {
   return MyRelayRowView{.origin = origin, .label = origin, .state = "Registered", .state_kind = "ok"};
@@ -112,6 +113,11 @@ protected:
       std::lock_guard lock(mutex);
       node_adds.push_back(text);
       return node_add_result;
+    };
+    commands.claim_node = [this](const std::string& text) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      claims.push_back(text);
+      return claim_result;
     };
     commands.remove_node_relay = [this](const std::string& relay_id) -> Roe<void> {
       std::lock_guard lock(mutex);
@@ -270,6 +276,8 @@ protected:
   NodeRelaysView node_view;
   Roe<void> https_add_result;
   Roe<void> node_add_result;
+  Roe<void> claim_result;
+  std::vector<std::string> claims;
   std::vector<std::string> https_adds;
   std::vector<std::string> node_adds;
   std::vector<std::string> removed;
@@ -422,6 +430,47 @@ TEST_F(SettingsNodeRelaysTest, ANodesLinkScannedBesideMeOpensMyRelaysWithTheLink
   EXPECT_TRUE(node_adds.empty()) << "the person adds it";
   Click("add");
   EXPECT_EQ(node_adds, std::vector<std::string>{kNodeLink});
+}
+
+// ON007: a new node's claim code in the same field goes to the claim, never to either add; its refusals are the claim's
+// words under the field, and a claim that took says the node is set up.
+TEST_F(SettingsNodeRelaysTest, AClaimCodeInTheAddFieldIsClaimedAndItsRefusalWorded) {
+  claim_result = Error("node_claim_invalid_secret");
+  OpenMyRelays();
+  Click("start_add");
+  Click("scan");
+  ASSERT_TRUE(scanned);
+  scanned(std::string("My node shows ") + kClaimCode);
+  Settle();
+  EXPECT_EQ(claims, std::vector<std::string>{std::string("My node shows ") + kClaimCode});
+  EXPECT_TRUE(node_adds.empty());
+  EXPECT_TRUE(https_adds.empty());
+  EXPECT_EQ(Text("error"), "That claim code is old or wrong. Read the code your node shows now and try again.");
+  EXPECT_EQ(Text("adding"), "1") << "the field stays open to read the code again";
+
+  claim_result = Roe<void>();
+  Click("scan");
+  scanned(kClaimCode);
+  Settle();
+  EXPECT_EQ(claims.size(), 2u);
+  EXPECT_EQ(toasts, std::vector<std::string>{"Your node is set up and added"});
+  EXPECT_EQ(Text("adding"), "0");
+}
+
+// The Scan beside Me takes a claim code as it takes a node's link (ON007): My relays opens with it in the field.
+TEST_F(SettingsNodeRelaysTest, AClaimCodeScannedBesideMeOpensMyRelaysWithItFilledIn) {
+  EXPECT_TRUE(settings.OfferNodeRelayLink(kClaimCode));
+  Settle();
+  EXPECT_EQ(toasts, std::vector<std::string>{"That's a new node's claim code. Turn on Show advanced settings in Me → "
+                                             "Help, then scan it again to set the node up in My relays."});
+  Click("toggle_adv");
+  EXPECT_TRUE(settings.OfferNodeRelayLink(kClaimCode));
+  Settle();
+  EXPECT_EQ(Text("sp"), "relays");
+  EXPECT_EQ(Text("draft"), kClaimCode);
+  EXPECT_TRUE(claims.empty()) << "the person sets it up";
+  Click("add");
+  EXPECT_EQ(claims, std::vector<std::string>{kClaimCode});
 }
 
 } // namespace

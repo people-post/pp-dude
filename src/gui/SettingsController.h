@@ -187,9 +187,9 @@ public:
   /** Me → `section_id` from elsewhere in the app (Home's Security widget opens "security"). */
   void OpenSection(const std::string& section_id);
   /**
-   * Text scanned elsewhere (the Scan beside Me), offered here first (own-node-screens ON003): a node's link opens Me →
-   * Advanced → My relays with Add relay…'s field holding it, for the person to add (where Advanced is not listed, a note
-   * says where to turn it on). False for any other text: it is not a node's link.
+   * Text scanned elsewhere (the Scan beside Me), offered here first (own-node-screens ON003, ON007): a node's link or a
+   * new node's claim code opens Me → Advanced → My relays with Add relay…'s field holding it, for the person to add (where
+   * Advanced is not listed, a note says where to turn it on). False for any other text: it is neither.
    */
   bool OfferNodeRelayLink(const std::string& text);
   /**

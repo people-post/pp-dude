@@ -53,8 +53,18 @@ NodeRelaysView NodeRelaysViewFor(const std::vector<NodeRelayFacts>& relays, bool
 /** Invites to others' relays waiting for the person, newest last. */
 std::vector<PendingRelayInviteView> PendingRelayInvitesViewFor(const std::vector<PendingRelayInviteFacts>& invites);
 
-/** The text pasted is a node relay's link (`pp-relay-v1:`, pp-specs LINK.md): Add sends it to AddNodeRelay. */
-bool IsNodeRelayLinkText(const std::string& text);
+/** What My relays' one Add field was given, by the kind of what it holds (own-node-screens ON003, ON007). */
+enum class RelayAddKind {
+  /** Anything else: an https relay's link (`https://host#…`), checked by the https add. */
+  kHttps,
+  /** A node relay's link (`pp-relay-v1:`, pp-specs LINK.md): AddNodeRelay. */
+  kNodeLink,
+  /** A new node's claim code (`pp-node-claim-v1:`, pp-specs CLAIM.md): the claim (NodeClaim.h), then AddNodeRelay. */
+  kNodeClaim,
+};
+
+/** The kind of `text`, found anywhere in it (a chat line may wrap it in words); both prefixes: the first one. */
+RelayAddKind RelayAddKindOf(const std::string& text);
 
 /**
  * One node relay as the messaging facade lists it (NodeRelays(); RelayInvitesIssued() for ours) as the page's facts:

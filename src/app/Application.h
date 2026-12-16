@@ -47,6 +47,7 @@ class OnboardingController;
 class AccountGate;
 class DefaultPinMarker;
 class ConfigSecretsStore;
+class OperatorKeyStore;
 class BadgeAggregator;
 class CallController;
 class ClientCompatController;
@@ -216,6 +217,8 @@ private:
   std::unique_ptr<ProfileSecretsEngine> secrets_;
   /** Typed API keys under the profile DEK (PB-034); registered with secrets_, serves store_. */
   std::unique_ptr<ConfigSecretsStore> config_secrets_;
+  /** The account's relay operator key under the profile DEK (own-node-screens ON008); registered with secrets_. */
+  std::unique_ptr<OperatorKeyStore> operator_keys_;
   /** The hub with calls and broadcast riding it (feature-level composition). */
   std::unique_ptr<ProductStack> product_;
   /** product_'s hub (non-owning; null once the stack is gone). */

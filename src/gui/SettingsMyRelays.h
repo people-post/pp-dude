@@ -26,8 +26,8 @@ namespace pbr {
  * reachability, or that it is not used (it does not match its link; MyRelaysViewFor decides; this renders), and Copy
  * link (its relay link, on every device). On the main device: Add relay… (a relay link field, its problem shown under
  * it), Make preferred, Remove… (asks first); the org's origin's mismatch on any device. After them Your nodes
- * (SettingsNodeRelays, own-node-screens on1); the one Add field takes a node's link too and the link's kind picks the
- * add (ON003). Its rows are fields of the settings model; the ports are the controller's, read when used. UI thread (the
+ * (SettingsNodeRelays, own-node-screens on1); the one Add field takes a node's link and a new node's claim code too,
+ * and the kind of what it holds picks the add (ON003, ON007). Its rows are fields of the settings model; the ports are the controller's, read when used. UI thread (the
  * list is read and changed on a worker).
  */
 class SettingsMyRelays {
@@ -102,6 +102,8 @@ private:
   bool can_scan_ = false;
   /** A change is under way (the buttons wait). */
   bool busy_ = false;
+  /** The change under way is a new node's claim (its own words while it runs). */
+  bool claiming_ = false;
   ui::String draft_;
   ui::String add_error_;
   bool watching_ = false;

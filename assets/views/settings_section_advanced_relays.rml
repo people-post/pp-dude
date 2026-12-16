@@ -131,8 +131,10 @@
             </div>
             <p class="text muted group-foot" data-if="my_relay_add_error == '' && !my_relays_busy">{{i18n:settings.relays.add.hint}}</p>
             <p class="text muted group-foot" data-if="my_relay_add_error == '' && !my_relays_busy">{{i18n:settings.node_relays.add.hint}}</p>
+            <p class="text muted group-foot" data-if="my_relay_add_error == '' && !my_relays_busy">{{i18n:settings.node_relays.add.claim_hint}}</p>
             <p class="text error group-foot" data-if="my_relay_add_error != ''">{{my_relay_add_error}}</p>
-            <p class="text muted group-foot" data-if="my_relays_busy">{{i18n:settings.relays.add.checking}}</p>
+            <p class="text muted group-foot" data-if="my_relays_busy && !my_relays_claiming">{{i18n:settings.relays.add.checking}}</p>
+            <p class="text muted group-foot" data-if="my_relays_claiming">{{i18n:settings.node_relays.claiming}}</p>
             <div class="settings-actions row">
               <button class="btn" type="button" data-if="!my_relays_busy" data-event-click="add_my_relay()">{{i18n:settings.relays.add.ok}}</button>
               <button class="btn btn-secondary" type="button" data-if="!my_relays_busy && my_relay_can_scan" data-event-click="scan_my_relay_link()">{{i18n:settings.relays.add.scan}}</button>
