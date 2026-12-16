@@ -126,12 +126,12 @@ x-drawer-edge	#0000001f	#00000066	extra: the AI drawer's right edge, where its 1
 x-drawer-edge-fade	#00000000	#00000000	extra: where the AI drawer's edge shadow ends (clear)
 x-popover-top	#ffffff	#3c3c40	extra: the left-aligned popover card (the Home composer's plus menu), top of its gradient
 x-popover-bottom	#e2e2e9	#2a2a2d	extra: the left-aligned popover card, bottom of its gradient
-x-circle-solid	#ffffff	#2c2c2e	extra: phone round button, its glass disc opaque (Transparency off, or its bar not frosted)
-x-circle-glass	#ffffffa6	#ffffff1f	extra: phone round button on a frosted bar: a fixed see-through tint (65% / 12% white), no blur of its own
-x-circle-lit	#ffffff	#3a3a3c	extra: phone round button while pressed: the disc lit, opaque and a step brighter than the dark disc
-x-circle-rim	#0000000f	#ffffff26	extra: phone round button, its thin rim (6% black / 15% white)
-x-circle-shine	#ffffff	#ffffff40	extra: phone round button, the bright line along its top edge
-x-circle-shadow	#0000001a	#00000066	extra: phone round button, the soft shadow under its disc
+x-glass-solid	#ffffff	#2c2c2e	extra: the phone's glass controls (round buttons, the tab bar's capsule), opaque: Transparency off, or their bar not frosted
+x-glass-tint	#ffffffa6	#ffffff1f	extra: the phone's glass controls on a frosted bar: a fixed see-through tint (65% / 12% white); the capsule adds a blur, the round buttons none
+x-glass-lit	#ffffff	#3a3a3c	extra: the phone's round buttons while pressed: the glass lit, opaque and a step brighter than the dark disc
+x-glass-rim	#0000000f	#ffffff26	extra: the phone's glass controls, their thin rim (6% black / 15% white)
+x-glass-shine	#ffffff	#ffffff40	extra: the phone's glass controls, the bright line along their top edge
+x-glass-shadow	#0000001a	#00000066	extra: the phone's glass controls, the soft shadow under them
 x-home-emoji-fill	#007aff1f	#0a84ff33	extra: phone Home card emoji button circle (translucent accent)
 x-home-emoji-fill-hover	#007aff33	#0a84ff4d	extra: desktop composer emoji key under the pointer (a stronger tint of x-home-emoji-fill)
 x-home-emoji-fill-active	#007aff4d	#0a84ff66	extra: desktop composer emoji key while pressed

@@ -1042,10 +1042,6 @@ select selectbox option:hover {
   color: #000000;
 }
 
-.shell-nav-rail--text .shell-nav-tab--active .shell-nav-tab-text-wrap {
-  background-color: #7878801f;
-}
-
 .shell-chat-overlay {
   background-color: #ededed;
 }
@@ -1069,8 +1065,8 @@ select selectbox option:hover {
   background-color: #f2f2f7c7;
 }
 
-/* Phone bars: no hairlines; a fade from the bar colour to clear under a top bar, and over the tab bar and the
-   composer. Solid bars fade from x-bar, frosted ones from x-bar-blur. */
+/* Phone bars: no hairlines; a fade from the bar colour to clear under a top bar and over the composer. Solid bars fade
+   from x-bar, frosted ones from x-bar-blur. */
 .bar-fade {
   decorator: linear-gradient(to bottom, #f2f2f7, #f2f2f700);
 }
@@ -1083,10 +1079,6 @@ select selectbox option:hover {
 .shell-nav-page--frost .settings-detail-header .bar-fade,
 .surface-chrome--frost .bar-fade {
   decorator: linear-gradient(to bottom, #f2f2f7c7, #f2f2f700);
-}
-
-.shell-bottom-chrome--frost .bar-fade--up {
-  decorator: linear-gradient(to bottom, #f2f2f700, #f2f2f7c7);
 }
 
 .shell-layer-compact .settings-detail-header {
@@ -1146,12 +1138,30 @@ select selectbox option:hover {
   color: #000000;
 }
 
+/* The tab bar's band is clear: the content runs under its floating capsule (Home's is the dock's colour, below). */
 .shell-bottom-chrome {
+  background-color: transparent;
+}
+
+/* A page pushed from Settings ends above the band (ShellHost: the transient layer's padding), so the band is not over
+   content there: it takes the colour of those grouped pages. */
+.shell-bottom-chrome--over-page {
   background-color: #f2f2f7;
 }
 
-.shell-bottom-chrome--frost {
-  background-color: #f2f2f7c7;
+/* The capsule is the round buttons' glass: opaque, or a fixed see-through tint over its blur while the bar is the
+   frosted one; the chosen word's pill is a fill on it. */
+.shell-nav-capsule-material {
+  background-color: #ffffff;
+  box-shadow: inset 0 0 0 1dp #0000000f, inset 0 1dp 1dp #ffffff, 0 4dp 16dp #0000001a;
+}
+
+.shell-bottom-chrome--frost .shell-nav-capsule-material {
+  background-color: #ffffffa6;
+}
+
+.shell-nav-pill {
+  background-color: #7878801f;
 }
 
 .shell-drawer-scrim, .shell-sheet-scrim {
@@ -4107,8 +4117,9 @@ input.checkbox:checked {
 
 /* Phone round button (DEV/PLAN-minimal-nav.md G): a clear 44dp target, the icon in the label colour. The disc is a flat
    piece of glass, not a dome: one even fill, a thin rim, a bright line along its top edge, a soft shadow. See-through (a
-   fixed tint, no blur of its own) on a frosted bar; opaque elsewhere and with Transparency off. Pressed: lit (opaque,
-   brighter in the dark theme) and lifted on a wider shadow, while it swells under the finger (components.rcss). */
+   fixed tint, no blur of its own) on a frosted bar; opaque elsewhere and with Transparency off. The same glass as the
+   tab bar's capsule (x-glass-*). Pressed: lit (opaque, brighter in the dark theme) and lifted on a wider shadow, while
+   it swells under the finger (components.rcss). */
 .shell-layer-compact .shell-circle-btn,
 .shell-layer-compact .shell-circle-btn:hover,
 .shell-layer-compact .shell-circle-btn:focus {

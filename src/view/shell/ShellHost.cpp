@@ -3508,6 +3508,22 @@ void ShellHost::MountNavRail() {
   if (!body.empty()) {
     RmlMount::MountInner(target, body);
   }
+  PlaceTabPill();
+}
+
+void ShellHost::PlaceTabPill() {
+  if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
+    return;
+  }
+  if (tab_pill_.OnBarMounted(context_->GetDocument(0), state_.nav_bar_tab_str.c_str())) {
+    RequestViewFrame();
+  }
+}
+
+void ShellHost::TickTabPill() {
+  if (context_ && context_->GetNumDocuments() > 0 && tab_pill_.OnFrame(context_->GetDocument(0))) {
+    RequestViewFrame(); // an idle phone draws no frames on its own
+  }
 }
 
 void ShellHost::MountNavContent() {
@@ -4711,6 +4727,7 @@ void ShellHost::Update(ui::Context* context) {
   }
   TickTapCover(tap_cover_now_ ? tap_cover_now_() : NotificationTapCover::Clock::now());
   TickRingTapGuard();
+  TickTabPill();
   call_key_press_.EndRelease();
   TickPictureKeys();
 

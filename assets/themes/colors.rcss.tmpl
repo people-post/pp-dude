@@ -1052,10 +1052,6 @@ select selectbox option:hover {
   color: {{label}};
 }
 
-.shell-nav-rail--text .shell-nav-tab--active .shell-nav-tab-text-wrap {
-  background-color: {{fill-2}};
-}
-
 .shell-chat-overlay {
   background-color: {{chat-bg}};
 }
@@ -1079,8 +1075,8 @@ select selectbox option:hover {
   background-color: {{x-bar-blur}};
 }
 
-/* Phone bars: no hairlines; a fade from the bar colour to clear under a top bar, and over the tab bar and the
-   composer. Solid bars fade from x-bar, frosted ones from x-bar-blur. */
+/* Phone bars: no hairlines; a fade from the bar colour to clear under a top bar and over the composer. Solid bars fade
+   from x-bar, frosted ones from x-bar-blur. */
 .bar-fade {
   decorator: linear-gradient(to bottom, {{x-bar}}, {{x-bar-fade}});
 }
@@ -1093,10 +1089,6 @@ select selectbox option:hover {
 .shell-nav-page--frost .settings-detail-header .bar-fade,
 .surface-chrome--frost .bar-fade {
   decorator: linear-gradient(to bottom, {{x-bar-blur}}, {{x-bar-fade}});
-}
-
-.shell-bottom-chrome--frost .bar-fade--up {
-  decorator: linear-gradient(to bottom, {{x-bar-fade}}, {{x-bar-blur}});
 }
 
 .shell-layer-compact .settings-detail-header {
@@ -1156,12 +1148,30 @@ select selectbox option:hover {
   color: {{label}};
 }
 
+/* The tab bar's band is clear: the content runs under its floating capsule (Home's is the dock's colour, below). */
 .shell-bottom-chrome {
-  background-color: {{x-bar}};
+  background-color: transparent;
 }
 
-.shell-bottom-chrome--frost {
-  background-color: {{x-bar-blur}};
+/* A page pushed from Settings ends above the band (ShellHost: the transient layer's padding), so the band is not over
+   content there: it takes the colour of those grouped pages. */
+.shell-bottom-chrome--over-page {
+  background-color: {{bg-grouped}};
+}
+
+/* The capsule is the round buttons' glass: opaque, or a fixed see-through tint over its blur while the bar is the
+   frosted one; the chosen word's pill is a fill on it. */
+.shell-nav-capsule-material {
+  background-color: {{x-glass-solid}};
+  box-shadow: inset 0 0 0 1dp {{x-glass-rim}}, inset 0 1dp 1dp {{x-glass-shine}}, 0 4dp 16dp {{x-glass-shadow}};
+}
+
+.shell-bottom-chrome--frost .shell-nav-capsule-material {
+  background-color: {{x-glass-tint}};
+}
+
+.shell-nav-pill {
+  background-color: {{fill-2}};
 }
 
 .shell-drawer-scrim, .shell-sheet-scrim {
@@ -4193,8 +4203,9 @@ input.checkbox:checked {
 
 /* Phone round button (DEV/PLAN-minimal-nav.md G): a clear 44dp target, the icon in the label colour. The disc is a flat
    piece of glass, not a dome: one even fill, a thin rim, a bright line along its top edge, a soft shadow. See-through (a
-   fixed tint, no blur of its own) on a frosted bar; opaque elsewhere and with Transparency off. Pressed: lit (opaque,
-   brighter in the dark theme) and lifted on a wider shadow, while it swells under the finger (components.rcss). */
+   fixed tint, no blur of its own) on a frosted bar; opaque elsewhere and with Transparency off. The same glass as the
+   tab bar's capsule (x-glass-*). Pressed: lit (opaque, brighter in the dark theme) and lifted on a wider shadow, while
+   it swells under the finger (components.rcss). */
 .shell-layer-compact .shell-circle-btn,
 .shell-layer-compact .shell-circle-btn:hover,
 .shell-layer-compact .shell-circle-btn:focus {
@@ -4202,18 +4213,18 @@ input.checkbox:checked {
 }
 
 .shell-layer-compact .shell-circle-btn-face {
-  background-color: {{x-circle-solid}};
-  box-shadow: inset 0 0 0 1dp {{x-circle-rim}}, inset 0 1dp 1dp {{x-circle-shine}}, 0 2dp 10dp {{x-circle-shadow}};
+  background-color: {{x-glass-solid}};
+  box-shadow: inset 0 0 0 1dp {{x-glass-rim}}, inset 0 1dp 1dp {{x-glass-shine}}, 0 2dp 10dp {{x-glass-shadow}};
 }
 
 .shell-layer-compact .shell-nav-page--frost .shell-circle-btn-face,
 .shell-layer-compact .shell-drawer--frost .shell-circle-btn-face {
-  background-color: {{x-circle-glass}};
+  background-color: {{x-glass-tint}};
 }
 
 .shell-layer-compact .shell-circle-btn:active .shell-circle-btn-face {
-  background-color: {{x-circle-lit}};
-  box-shadow: inset 0 0 0 1dp {{x-circle-rim}}, inset 0 1dp 1dp {{x-circle-shine}}, 0 4dp 16dp {{x-circle-shadow}};
+  background-color: {{x-glass-lit}};
+  box-shadow: inset 0 0 0 1dp {{x-glass-rim}}, inset 0 1dp 1dp {{x-glass-shine}}, 0 4dp 16dp {{x-glass-shadow}};
 }
 
 .shell-layer-compact .shell-circle-btn .shell-circle-btn-face svg {

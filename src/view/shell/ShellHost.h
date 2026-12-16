@@ -12,6 +12,7 @@
 #include "view/shell/ShellHomeMascot.h"
 #include "view/shell/NotificationTapCover.h"
 #include "view/shell/SafeAreaSettle.h"
+#include "view/shell/TabPill.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/shell/ShellStatusbar.h"
 #include "view/shell/CallChromeActions.h"
@@ -500,6 +501,10 @@ private:
   void FlushRemountBottomChrome();
   void RemountBottomChromeNow();
   void MountNavRail();
+  /** The phone bar's pill at the chosen segment, starting from the one it showed last (TabPill). */
+  void PlaceTabPill();
+  /** Every frame: lets a new pill slide once it has been drawn at its old segment. */
+  void TickTabPill();
   void MountNavContent();
   void MountComposer();
   void DetachDismissGestures();
@@ -662,6 +667,7 @@ private:
   void ApplyChatsLinkLine();
   int safe_area_top_from_prefs_dp_ = 0;
   int safe_area_bottom_from_prefs_dp_ = 0;
+  TabPill tab_pill_;                            // the phone bar's pill slides from the segment it showed last
   SafeAreaSettle safe_area_settle_;             // iPad: keeps frames coming while the window controls' inset settles
   int logged_keyboard_dp_ = -1;                 // the keyboard lift last written to the log (RefreshSafeAreaInsets)
   int keyboard_lift_applied_win_ = 0;           // the keyboard lift in the layout now (window units)

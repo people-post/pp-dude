@@ -306,24 +306,47 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
 TEST(ShellLayoutRmlTest, ThePhoneTabBarIs48dpWith16dpWords) {
   // (Kenneth 2026-11-07): one word per segment, the chosen one bold; every segment flexes to an equal share.
   const std::string css = ReadAsset("themes/components.rcss");
-  const size_t bar = css.find(
-      ".shell-nav-rail--text,\n.shell-nav-rail--text .shell-nav-rail-inner,\n"
-      ".shell-nav-rail--text .shell-nav-tab {");
+  const size_t bar = css.find(".shell-nav-rail--text {");
   ASSERT_NE(bar, std::string::npos);
-  EXPECT_EQ(css.find("height: 48dp;", bar), css.find("height:", bar));
+  EXPECT_EQ(css.find("height: 48dp;", bar), css.find("height:", bar)) << "the band the page insets count on";
   const size_t label = css.find(".shell-nav-rail--text .shell-nav-tab-label {");
   ASSERT_NE(label, std::string::npos);
   EXPECT_EQ(css.find("font-size: 16dp;", label), css.find("font-size:", label));
   const size_t active = css.find(".shell-nav-rail--text .shell-nav-tab--active .shell-nav-tab-label {");
   ASSERT_NE(active, std::string::npos);
   EXPECT_EQ(css.find("font-weight: bold;", active), css.find("font-weight:", active));
-  // The chosen word sits on a 72 x 32dp rounded pill (its colour is a token in colors-*.rcss).
-  const size_t wrap = css.find(
-      ".shell-nav-rail--text .shell-nav-tab-text-wrap {\n  width: 72dp;\n  height: 32dp;\n  border-radius: 16dp;");
-  EXPECT_NE(wrap, std::string::npos);
-  EXPECT_NE(ReadAsset("themes/colors-light.rcss")
-                .find(".shell-nav-rail--text .shell-nav-tab--active .shell-nav-tab-text-wrap {"),
-            std::string::npos);
+}
+
+// The words sit in a floating glass capsule that fits inside the 48dp band; the pill under the chosen word is the
+// capsule's own (one per bar, so it can slide), not a fill on each word.
+TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
+  const std::string rail = ReadAsset("views/nav_rail.rml");
+  const size_t compact = rail.find("data-if=\"layout_mode == 'compact'\"");
+  const size_t wide = rail.find("data-if=\"layout_mode != 'compact'\"");
+  ASSERT_NE(compact, std::string::npos);
+  ASSERT_NE(wide, std::string::npos);
+  const std::string phone = rail.substr(compact, wide - compact);
+  EXPECT_TRUE(Has(phone, "class=\"shell-nav-capsule-material\""));
+  EXPECT_TRUE(Has(phone, "id=\"shell-nav-pill\""));
+  EXPECT_LT(phone.find("shell-nav-pill-track"), phone.find("shell-nav-tab ")) << "the pill paints under the words";
+  for (const char* tab : {"home", "sessions", "me"}) {
+    EXPECT_TRUE(Has(phone, std::string("data-class-shell-nav-pill--at-") + tab + "=\"nav_bar_tab == '" + tab + "'\""))
+        << tab;
+  }
+  const std::string css = ReadAsset("themes/components.rcss");
+  const size_t capsule = css.find(".shell-nav-rail--text .shell-nav-rail-inner {");
+  ASSERT_NE(capsule, std::string::npos);
+  EXPECT_NE(css.find("height: 44dp;", capsule), std::string::npos) << "inside the 48dp band";
+  for (const char* from : {"home", "sessions", "me"}) {
+    EXPECT_TRUE(Has(css, std::string(".shell-nav-rail--text .shell-nav-pill.shell-nav-pill--from-") + from + " {"))
+        << from;
+  }
+  EXPECT_TRUE(Has(css, "transition: left"));
+  // The blur is on the material layer: the engine draws none on an element with children.
+  EXPECT_TRUE(Has(css, ".shell-bottom-chrome--frost .shell-nav-capsule-material {\n  backdrop-filter: blur(20px);"));
+  const std::string colors = ReadAsset("themes/colors-light.rcss");
+  EXPECT_TRUE(Has(colors, ".shell-nav-pill {"));
+  EXPECT_FALSE(Has(colors, ".shell-nav-tab--active .shell-nav-tab-text-wrap {")) << "no second pill on the word";
 }
 
 TEST(ShellLayoutRmlTest, OnlyHomeMarksTheTabBarToBlendWithTheDock) {
