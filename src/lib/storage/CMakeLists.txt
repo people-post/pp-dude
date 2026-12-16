@@ -32,7 +32,7 @@ pp_browser_add_lib_library(pp_lib_storage
     pp_conversation
     pp_messaging
     pp_calls
-    pp_lib_posts
+    pp_social
     pp_content
     pp_delivery
     pp_core_crypto

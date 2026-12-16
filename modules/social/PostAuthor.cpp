@@ -1,6 +1,6 @@
-#include "lib/posts/PostAuthor.h"
+#include "social/PostAuthor.h"
 
-#include "lib/posts/PostBodies.h"
+#include "social/PostBodies.h"
 
 #include "core/crypto/CryptoUtil.h"
 
@@ -8,8 +8,9 @@
 
 #include <algorithm>
 #include <utility>
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 
 namespace {
 
@@ -103,4 +104,4 @@ Roe<SignedPostHead> PostAuthor::IssueHead(const int64_t now_ms, std::vector<std:
   return signed_head;
 }
 
-} // namespace pbr
+} // namespace pp::social

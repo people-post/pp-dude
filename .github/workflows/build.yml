@@ -214,7 +214,7 @@ jobs:
               - *net
             social: &social
               - *people
-              - 'capabilities/social/**'
+              - 'modules/social/**'
             delivery: &delivery
               - *content
             pricing: &pricing

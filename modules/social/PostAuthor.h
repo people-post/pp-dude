@@ -1,15 +1,15 @@
 #pragma once
 
-#include "lib/posts/PostEntry.h"
-#include "lib/posts/IPostStore.h"
+#include "social/PostEntry.h"
+#include "social/IPostStore.h"
 
 #include "common/Error.h"
 
 #include <functional>
 #include <string>
-#include "common/PbrCompat.h"
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 
 /**
  * Writes this device's lane (S003): numbers, chains, signs and keeps each new entry, and issues head
@@ -38,4 +38,4 @@ private:
   std::function<PostLane()> random_lane_;
 };
 
-} // namespace pbr
+} // namespace pp::social

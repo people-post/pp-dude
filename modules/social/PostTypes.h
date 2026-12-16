@@ -8,9 +8,9 @@
 #include <optional>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 
 /**
  * Public posts (projects/social-posts/DESIGN.md): each device writes a lane — a hash chain of signed
@@ -133,4 +133,4 @@ struct SignedPostHead {
   ByteVector signature;
 };
 
-} // namespace pbr
+} // namespace pp::social

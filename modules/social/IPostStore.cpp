@@ -1,8 +1,9 @@
-#include "lib/posts/IPostStore.h"
+#include "social/IPostStore.h"
 
-#include "lib/posts/PostEntry.h"
+#include "social/PostEntry.h"
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 
 Roe<IPostStore::Added> IPostStore::AddEntry(const SignedPostEntry& entry, const PostEntry& parsed,
                                             const PostHash& entry_hash) {
@@ -18,4 +19,4 @@ Roe<IPostStore::Added> IPostStore::AddEntry(const SignedPostEntry& entry, const 
   return AddStub(row);
 }
 
-} // namespace pbr
+} // namespace pp::social

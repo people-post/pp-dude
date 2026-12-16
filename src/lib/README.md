@@ -20,7 +20,7 @@ two peers of one capability, or an edge against the order, may not — that cros
 | broadcast | [`capabilities/broadcast/src/lib/broadcast/`](../../capabilities/broadcast/src/lib/broadcast/) (CR022) | `pp_lib_broadcast` |
 | pricing | [pp-cpp-comms `modules/pricing/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/pricing/) (CR022) | `pp_lib_pricing` |
 | content | [pp-cpp-comms `modules/content/`](https://github.com/people-post/pp-cpp-comms/tree/main/modules/content/) (CR022, CR029) | `pp_lib_content` |
-| posts | [`capabilities/social/src/lib/posts/`](../../capabilities/social/src/lib/posts/) (CR022) | `pp_lib_posts` |
+| posts | [`modules/social/`](../../modules/social/) (CR022) | `pp_social` |
 | ai | `lib/ai/` | `pp_lib_ai` (+ conversation/mcp sublibs) |
 | storage | `lib/storage/` | `pp_lib_storage` — the app's storage: profile database and SQLite stores behind the capabilities' ports (CR024) |
 

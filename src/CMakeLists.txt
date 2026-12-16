@@ -14,7 +14,7 @@ add_subdirectory(foundation)
 # pp-cpp-core (cmake/PpCore.cmake); the comms modules from pp-cpp-comms (cmake/PpCppComms.cmake, CR030); social and
 # broadcast this tree's; node (folder hosting) from pp-node since pp-cpp-core v3.0.0 (CR031).
 pp_comms_add_modules(${PP_COMMS_MODULES})
-add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/social ${CMAKE_BINARY_DIR}/capabilities/social)
+add_subdirectory(${CMAKE_SOURCE_DIR}/modules/social ${CMAKE_BINARY_DIR}/modules/social)
 add_subdirectory(${CMAKE_SOURCE_DIR}/capabilities/broadcast ${CMAKE_BINARY_DIR}/capabilities/broadcast)
 # pp-node's hosting library (include/node/hosting/, src/hosting/; pp_node_hosting): what a node hosts for the mesh, the
 # one pp-node library the app links (pp-specs mesh-node-boundary MB008). pp-node itself builds from its own root

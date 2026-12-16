@@ -1,15 +1,16 @@
-#include "lib/posts/PostEntry.h"
+#include "social/PostEntry.h"
 
-#include "lib/posts/PostBodies.h"
-#include "lib/posts/PostWire.h"
+#include "social/PostBodies.h"
+#include "social/PostWire.h"
 
 #include "core/crypto/CryptoUtil.h"
 #include "core/crypto/MlDsa.h"
 
 #include <algorithm>
 #include <utility>
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 
 namespace {
 
@@ -351,4 +352,4 @@ ByteVector PostMediaReportSignBytes(const std::string& reporter, const PostHash&
   return ReportTail(w, reason, note, issued_at);
 }
 
-} // namespace pbr
+} // namespace pp::social

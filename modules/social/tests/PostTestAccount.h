@@ -1,16 +1,16 @@
 #pragma once
 
-#include "lib/posts/PostEntry.h"
+#include "social/PostEntry.h"
 
 #include "core/crypto/MlDsa.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
-#include "common/PbrCompat.h"
+#include "social/types/Names.h"
 
 namespace pp::core::test {
-using namespace ::pbr;
+using namespace ::pp::social;
 
 /** An account for post tests: its id, its signing key, and a signer. */
 struct PostTestAccount {
@@ -28,7 +28,7 @@ struct PostTestAccount {
     return a;
   }
 
-  pbr::PostSigner Signer() const {
+  pp::social::PostSigner Signer() const {
     return [secret = secret_key](const ByteVector& message) { return MlDsa::Sign(secret, message); };
   }
 };

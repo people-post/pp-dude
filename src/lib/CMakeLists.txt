@@ -25,7 +25,7 @@ if(NOT PP_HEADLESS)
     pp_lib_broadcast
     pp_pricing
     pp_content
-    pp_lib_posts
+    pp_social
     pp_common_ui
     pp_lib_ai
     pp_lib_ai_conversation

@@ -361,8 +361,10 @@ namespace pp::messaging {}
 namespace pp::media {}
 namespace pp::live {}
 namespace pp::calls {}
+namespace pp::social {}
 namespace pbr {
 using namespace ::pp::core;
+using namespace ::pp::social; // modules/social
 using namespace ::pp::calls;        // pp-cpp-comms (CR030)
 using namespace ::pp::live;         // pp-cpp-comms (CR030)
 using namespace ::pp::media;        // pp-cpp-comms (CR030)

@@ -2,16 +2,16 @@
 
 // Posts in memory, for social's tests and the tests above it (CR024). Never linked into the app or pp-node.
 
-#include "lib/posts/IPostStore.h"
+#include "social/IPostStore.h"
 
 #include <map>
 #include <mutex>
 #include <string>
 #include <tuple>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 
 /**
  * IPostStore in memory, as the SQLite one: rivals at a place kept side by side (a fork), an unkept stub gaining its
@@ -46,4 +46,4 @@ private:
   std::map<std::string, OwnPostLane> own_lanes_;
 };
 
-} // namespace pbr
+} // namespace pp::social

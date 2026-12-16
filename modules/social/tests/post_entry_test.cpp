@@ -1,12 +1,13 @@
-#include "lib/posts/PostBodies.h"
-#include "lib/posts/PostEntry.h"
-#include "lib/posts/tests/PostTestAccount.h"
+#include "social/PostBodies.h"
+#include "social/PostEntry.h"
+#include "social/tests/PostTestAccount.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 namespace {
 
 constexpr int64_t kNow = 1'761'235'200'000;
@@ -329,4 +330,4 @@ TEST_F(PostEntryTest, AHeadNamesEveryLaneOnceInOrder) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::social

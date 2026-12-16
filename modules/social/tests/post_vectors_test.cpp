@@ -2,8 +2,8 @@
 // other implementations (the app-posts relay) must parse, hash and verify alike. The committed file is
 // checked here; PP_WRITE_POST_VECTORS=<path> writes a fresh one (signatures are randomized, keys are not).
 
-#include "lib/posts/PostBodies.h"
-#include "lib/posts/PostEntry.h"
+#include "social/PostBodies.h"
+#include "social/PostEntry.h"
 
 #include "core/crypto/CryptoUtil.h"
 #include "core/crypto/HybridKem.h"
@@ -19,9 +19,9 @@
 #include <fstream>
 #include <sstream>
 #include <string>
-#include "common/PbrCompat.h"
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 namespace {
 
 constexpr int64_t kT0 = 1'761'235'200'000;
@@ -280,4 +280,4 @@ TEST(PostVectorsTest, TheCommittedVectorsVerify) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::social

@@ -1,8 +1,9 @@
-#include "lib/posts/testing/InMemoryPostStore.h"
+#include "social/testing/InMemoryPostStore.h"
 
 #include <algorithm>
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 
 Roe<IPostStore::Added> InMemoryPostStore::AddStub(const StoredPostEntry& row) {
   std::lock_guard lock(mutex_);
@@ -117,4 +118,4 @@ Roe<void> InMemoryPostStore::PutOwnLane(const OwnPostLane& lane) {
   return {};
 }
 
-} // namespace pbr
+} // namespace pp::social

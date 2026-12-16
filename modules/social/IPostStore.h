@@ -1,15 +1,15 @@
 #pragma once
 
-#include "lib/posts/PostTypes.h"
+#include "social/PostTypes.h"
 
 #include "common/Error.h"
 
 #include <optional>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 
 /** Why an entry's bytes are not kept (S008, S016): the lane continues past a stub. */
 enum class PostStub : uint8_t {
@@ -80,4 +80,4 @@ public:
   virtual Roe<void> PutOwnLane(const OwnPostLane& lane) = 0;
 };
 
-} // namespace pbr
+} // namespace pp::social

@@ -1,14 +1,14 @@
 #pragma once
 
-#include "lib/posts/PostTypes.h"
+#include "social/PostTypes.h"
 
 #include "common/Serialize.hpp"
 
 #include <sstream>
 #include <string>
-#include "common/PbrCompat.h"
+#include "social/types/Names.h"
 
-namespace pbr::post_wire {
+namespace pp::social::post_wire {
 
 /** PP binary wire profile writer for post encodings (u64 BE, LenUtf8, fixed byte arrays). */
 class Writer {
@@ -104,4 +104,4 @@ private:
   bool failed_ = false;
 };
 
-} // namespace pbr::post_wire
+} // namespace pp::social::post_wire

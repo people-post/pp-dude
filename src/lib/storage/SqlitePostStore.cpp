@@ -1,6 +1,6 @@
 #include "lib/storage/SqlitePostStore.h"
 
-#include "lib/posts/PostEntry.h"
+#include "social/PostEntry.h"
 #include "lib/storage/SqliteChatStoreGate.h"
 
 #include <sqlite3.h>

@@ -1,14 +1,14 @@
 #pragma once
 
-#include "lib/posts/PostTypes.h"
+#include "social/PostTypes.h"
 
 #include "common/Error.h"
 
 #include <functional>
 #include <string>
-#include "common/PbrCompat.h"
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 
 /** Signs with the account's ML-DSA-65 key (the identity's SignBytes). */
 using PostSigner = std::function<Roe<ByteVector>(const ByteVector& message)>;
@@ -70,4 +70,4 @@ ByteVector PostEntryReportSignBytes(const std::string& reporter, const PostRef& 
 ByteVector PostMediaReportSignBytes(const std::string& reporter, const PostHash& content_id, const std::string& reason,
                                     const std::string& note, int64_t issued_at);
 
-} // namespace pbr
+} // namespace pp::social

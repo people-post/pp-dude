@@ -1,11 +1,12 @@
-#include "lib/posts/PostBodies.h"
+#include "social/PostBodies.h"
 
-#include "lib/posts/PostWire.h"
+#include "social/PostWire.h"
 
 #include <algorithm>
 #include <utility>
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 
 namespace {
 
@@ -511,4 +512,4 @@ bool IsWellFormedUtf8(const std::string& text) {
   return true;
 }
 
-} // namespace pbr
+} // namespace pp::social

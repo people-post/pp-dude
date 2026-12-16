@@ -1,15 +1,15 @@
 #pragma once
 
-#include "lib/posts/PostTypes.h"
+#include "social/PostTypes.h"
 
 #include "common/Error.h"
 
 #include <optional>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "social/types/Names.h"
 
-namespace pbr {
+namespace pp::social {
 
 /** A media object of a post, in the public CAS realm (projects/content-cas). */
 struct PostMedia {
@@ -142,4 +142,4 @@ Roe<void> CheckPostBody(uint8_t kind, const ByteVector& body, const std::string&
 /** Well-formed UTF-8 (no overlongs, surrogates or code points past U+10FFFF). */
 bool IsWellFormedUtf8(const std::string& text);
 
-} // namespace pbr
+} // namespace pp::social

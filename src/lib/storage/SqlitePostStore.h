@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/posts/IPostStore.h"
+#include "social/IPostStore.h"
 
 #include "common/Module.h"
 

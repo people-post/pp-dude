@@ -1,11 +1,11 @@
 // Posts' store port (CR024): the post store cases (lib/posts/tests/post_store_test) on the SQLite store and the
 // in-memory one.
-#include "lib/posts/PostAuthor.h"
-#include "lib/posts/PostBodies.h"
-#include "lib/posts/IPostStore.h"
-#include "lib/posts/testing/InMemoryPostStore.h"
+#include "social/PostAuthor.h"
+#include "social/PostBodies.h"
+#include "social/IPostStore.h"
+#include "social/testing/InMemoryPostStore.h"
 #include "lib/storage/SqlitePostStore.h"
-#include "lib/posts/tests/PostTestAccount.h"
+#include "social/tests/PostTestAccount.h"
 #include "lib/storage/SqliteThreadStore.h"
 #include "UnlockedThreadStore.h"
 
