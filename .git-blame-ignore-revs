@@ -2,3 +2,16 @@
 # GitHub reads this file by default).
 # clang-format the whole tree (clang-format 23.1.5)
 50485cc74ce50fba7b866ef33fd007a032505e39
+# The source layout's moves (docs/architecture/SRC_LAYOUT.md § Moving there, steps 1–5): each a scripted move of
+# folders, include prefixes and namespaces (scripts/dev/move_to_module.py).
+e522f579581e60736ee9b6fb3138ebc7499f440a
+b8e1ac7172013ae4389e27ed508a4403c0f52cc2
+c94b0339c2c9c82798a481d90a407d4a04379f33
+9591b743349eb16a1578f4a1ae961ea0d4d39534
+c9aaf4d49233819e6ace3ae9dc5eeceb0559ab24
+4bba77cc6422e90b6dad5622d7886c62d523eb5f
+c4d066e06f0be49366d30e150e8db975a6903262
+e495797ad0c47d3ebdb030ce230e0d4418b9fc22
+25ba35ce02892563d8460e7e5f8c8ec9850a5cd8
+7a9b0ec4d652078103e0708a05fcec96b5761a5f
+a3c7de550788e41a43b946818bc4cc7e1c4e1a0c
