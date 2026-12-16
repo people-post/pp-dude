@@ -2,7 +2,7 @@
 
 Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md).
 
-- [ ] **on1 Add and list (pp-dude).** The settings commands and the facts mapping for node relays; the add field and
+- [x] **on1 Add and list (pp-dude).** The settings commands and the facts mapping for node relays; the add field and
   the Me scan route by link kind; the Your nodes section (state, Remove, delivery).
 - [x] **on2 Which relay carried a message (pp-cpp-comms).** The relay that accepted an outgoing copy and the inbox an
   incoming one came from, kept with the message.

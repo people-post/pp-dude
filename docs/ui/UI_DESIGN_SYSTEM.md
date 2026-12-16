@@ -277,7 +277,7 @@ changes.
 
 ### My relays
 
-Me → **My relays** (`settings_section_relays.rml`, page `relays`, Home group 3, after Advanced when it is listed, above Help; multi-relay R3,
+Me → Advanced → **My relays** (`settings_section_advanced_relays.rml`, page `relays`, under the Service row; multi-relay R3,
 [SERVICE_ENDPOINTS § My relays](../contracts/SERVICE_ENDPOINTS.md#my-relays)). The presenter (`MyRelaysViewFor`)
 decides, `SettingsMyRelays` renders. One card per relay, preferred first: the host (`relay.example.org`), a
 **Preferred** badge on the first, its registration (`Registered until <date>` / `Registering…` / `Couldn't register`
@@ -299,6 +299,16 @@ code** (where the in-app scan is bound: the code's text goes into the field and 
 the relay's **ID** and the link the relay's **link** — never "PeerId", "fragment" or "identity key". A linked device
 shows the list with "Only your main device can change your relays." Before messaging is up the page says the relays
 show once connected.
+
+**Your nodes** (own-node-screens on1, [design](../../projects/own-node-screens/DESIGN.md#2-where-it-lives)) follows
+the https relays. `NodeRelaysViewFor` decides, `SettingsNodeRelays` renders: one card per node relay, whose it is
+(`Your node (<id>)` / `<name>'s node`), its registration and its last poll in the same words as an https relay's, and on
+ours the people invited (`Bob · invited until <date>` / `… waiting for their app to accept`, each with **Revoke…**: a
+confirm with "Also delete their mail waiting there"). On the main device each card has **Remove…** (a destructive
+confirm naming it). Under the cards the delivery choice, **To the first relay that takes it** / **To every relay** (a
+check on the chosen one, its hint under it; only the main device changes it). The one **Add relay…** field takes both
+kinds of link and shows while either list has room: a `pp-relay-v1:` link anywhere in the text goes to the node add,
+anything else to the https add (ON003); its hint names both.
 
 **Relay identity states** (multi-relay MR007, MR008, [SERVICE_ENDPOINTS § Pins](../contracts/SERVICE_ENDPOINTS.md#pins)):
 
