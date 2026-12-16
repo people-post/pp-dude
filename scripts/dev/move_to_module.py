@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Moves a capability into modules/<name>/ in namespace pp::<name> (pp-specs cpp-source-layout CS006;
-docs/architecture/SRC_LAYOUT.md § Moving there, step 1). It moved the comms modules here before they left for
-pp-cpp-comms (CR030 step 3); now broadcast and social, which stay separate modules until they leave too.
+"""Moves a capability into modules/<name>/ in namespace pp::<name>, or a part of src/ into src/<name>/ in namespace
+pp::dude::<name> (pp-specs cpp-source-layout CS006; docs/architecture/SRC_LAYOUT.md § Moving there). It moved the comms
+modules here before they left for pp-cpp-comms (CR030 step 3); now broadcast and social (modules/, which stay separate
+until they leave too) and the app's own modules (src/<name>/: APP_MODULES).
 
 What it does, mechanically (no hand edits mixed in; run it again on a branch that touches the module to rebase it):
 - `git mv`s the capability's folders to their roles: its common layer to `<name>/types/`, its lib and domain layers
   to `<name>/`, its feature layer to `<name>/hub/` (subfolders as the table below names them), with their tests/ and
   testing/; its CMakeLists.txt, docs/ and text_keys.txt to `modules/<name>/`. The per-layer CMakeLists.txt files go:
-  the module's is written by hand in the same commit (merging layers is not mechanical).
+  the module's is written by hand in the same commit (merging layers is not mechanical). An app module that is one
+  folder keeps its CMakeLists.txt files ("keep_cmake"); the folder that adds it is edited by hand.
 - Rewrites every `#include`/`#import` of the old paths in the whole tree.
 - In the moved files: `namespace pbr` becomes `pp::<name>`, `pbr::` becomes `pp::<name>::`, and the bridge headers
   (common/PbrCompat.h, common/MeshAlias.h) give way to the module's own `<name>/types/Names.h`, which brings in core's
@@ -40,6 +42,44 @@ MODULES: dict[str, dict] = {
     },
 }
 
+# The app's own modules (src/<name>/, namespace pp::dude::<name>): old folders under src/. "below" names the app modules
+# whose names this one reads unqualified (their <name>/types/Names.h).
+APP_MODULES: dict[str, dict] = {
+    "platform": {
+        "dirs": [("foundation/platform", ""), ("foundation/product", "")],
+        "targets": {"pp_foundation_platform_core": "pp_dude_platform_core", "pp_foundation_platform": "pp_dude_platform"},
+        "below": [],
+        "keep_cmake": True,
+    },
+    "config": {
+        "dirs": [("foundation/data", "")],
+        "targets": {"pp_foundation_data": "pp_dude_config"},
+        "below": ["platform"],
+        "keep_cmake": True,
+    },
+    "i18n": {
+        "dirs": [("foundation/i18n", "")],
+        "targets": {"pp_foundation_i18n": "pp_dude_i18n"},
+        "below": ["platform"],
+        "keep_cmake": True,
+    },
+}
+
+
+def resolved(name: str) -> dict:
+    """The module's spec with where it comes from and goes to, its include prefix, its namespace and its below
+    modules as (prefix, namespace)."""
+    if name in MODULES:
+        spec = dict(MODULES[name])
+        spec.update(src=f"capabilities/{name}/src", dest=f"modules/{name}", ns=f"pp::{name}", capability=True,
+                    below=[(b, f"pp::{b}") for b in MODULES[name]["below"]])
+    else:
+        spec = dict(APP_MODULES[name])
+        spec.update(src="src", dest=f"src/{name}", ns=f"pp::dude::{name}", capability=False,
+                    below=[(b, f"pp::dude::{b}") for b in APP_MODULES[name]["below"]])
+    return spec
+
+
 TEXT_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".mm", ".m", ".txt", ".cmake", ".py", ".sh", ".yml", ".yaml"}
 SKIP_DIRS = {".git", "third_party", "build", "node_modules"}
 
@@ -53,22 +93,24 @@ def tracked_files() -> list[Path]:
 
 
 def move(name: str, spec: dict) -> list[Path]:
-    src = ROOT / "capabilities" / name
-    dest = ROOT / "modules" / name
+    dest = ROOT / spec["dest"]
     moved: list[Path] = []
-    for item in ("CMakeLists.txt", "docs", "text_keys.txt"):
-        if (src / item).exists():
-            dest.mkdir(parents=True, exist_ok=True)
-            git("mv", str(src / item), str(dest / item))
+    if spec["capability"]:
+        top = ROOT / "capabilities" / name
+        for item in ("CMakeLists.txt", "docs", "text_keys.txt"):
+            if (top / item).exists():
+                dest.mkdir(parents=True, exist_ok=True)
+                git("mv", str(top / item), str(dest / item))
     for old, new in spec["dirs"]:
-        old_dir = src / "src" / old
+        old_dir = ROOT / spec["src"] / old
         new_dir = dest / new if new else dest
         for path in sorted(p for p in old_dir.rglob("*") if p.is_file()):
             rel = path.relative_to(old_dir)
-            if rel.name == "CMakeLists.txt" and len(rel.parts) == 1:
+            if rel.name == "CMakeLists.txt" and len(rel.parts) == 1 and not spec.get("keep_cmake"):
                 git("rm", "-q", str(path))  # the layer's build: the module's is written by hand
                 continue
-            if rel.name == "CMakeLists.txt" and rel.parts[0] == "tests" and len(rel.parts) == 2:
+            if rel.name == "CMakeLists.txt" and rel.parts[0] == "tests" and len(rel.parts) == 2 \
+                    and not spec.get("keep_cmake"):
                 git("rm", "-q", str(path))  # one tests/CMakeLists.txt per folder, written by hand
                 continue
             target = new_dir / rel
@@ -81,7 +123,7 @@ def move(name: str, spec: dict) -> list[Path]:
 
 
 def include_map(name: str, spec: dict) -> list[tuple[str, str]]:
-    pairs = []
+    pairs = []  # the module's include prefix is its name (modules/ and src/ are include roots)
     for old, new in spec["dirs"]:
         pairs.append((f"{old}/", f"{name}/{new}/" if new else f"{name}/"))
     return pairs
@@ -99,8 +141,7 @@ def rewrite_includes(files: list[Path], pairs: list[tuple[str, str]]) -> None:
             path.write_text(new, encoding="utf-8", errors="surrogateescape")
 
 
-def rewrite_namespace(moved: list[Path], name: str) -> None:
-    ns = f"pp::{name}"
+def rewrite_namespace(moved: list[Path], name: str, ns: str) -> None:
     names_header = f'#include "{name}/types/Names.h"'
     for path in moved:
         if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm"}:
@@ -127,22 +168,23 @@ def rewrite_namespace(moved: list[Path], name: str) -> None:
 
 
 def write_names_header(name: str, spec: dict) -> Path:
-    path = ROOT / "modules" / name / "types" / "Names.h"
+    path = ROOT / spec["dest"] / "types" / "Names.h"
     path.parent.mkdir(parents=True, exist_ok=True)
-    below = "".join(f'#include "{b}/types/Names.h"\n' for b in spec["below"])
-    uses = "".join(f"using namespace ::pp::{b};\n" for b in spec["below"])
+    ns = spec["ns"]
+    below = "".join(f'#include "{b}/types/Names.h"\n' for b, _ in spec["below"])
+    uses = "".join(f"using namespace ::{b_ns};\n" for _, b_ns in spec["below"])
     path.write_text(
         "#pragma once\n"
-        f"// The names `pp::{name}` code reads unqualified (transitional): pp-cpp-common's and pp-cpp-core's\n"
-        "// (core/types/CommonNames.h), and the pp-cpp-comms modules below it. The module carries its own, so it does\n"
+        f"// The names `{ns}` code reads unqualified (transitional): pp-cpp-common's and pp-cpp-core's\n"
+        "// (core/types/CommonNames.h), and the modules below it. The module carries its own, so it does\n"
         "// not depend on the app's bridge (compat/common/PbrCompat.h); qualifying the names (`delivery::Foo`, CS002)\n"
         "// can replace these directives later.\n"
         '#include "core/types/CommonNames.h"\n'
         f"{below}\n"
-        f"namespace pp::{name} {{\n"
+        f"namespace {ns} {{\n"
         "using namespace ::pp::core;\n"
         f"{uses}"
-        f"}} // namespace pp::{name}\n",
+        f"}} // namespace {ns}\n",
         encoding="utf-8",
     )
     git("add", str(path))
@@ -179,20 +221,21 @@ DEFINITION = re.compile(r"^(class|struct)\s+(?:\[\[[^\]]*\]\]\s*)?(\w+)\b(?:\s+f
 FORWARD = re.compile(r"^()(class|struct)\s+(\w+)\s*;[ \t]*(?://.*)?\n", re.M)
 
 
-def module_types(name: str) -> dict[str, str]:
+def module_types(dest: str) -> dict[str, str]:
     """The classes and structs the module defines at namespace scope (column 0) in its headers: name → keyword."""
     kinds: dict[str, str] = {}
-    for path in (ROOT / "modules" / name).rglob("*.h"):
+    for path in (ROOT / dest).rglob("*.h"):
         for kind, type_name in DEFINITION.findall(path.read_text(encoding="utf-8", errors="surrogateescape")):
             kinds.setdefault(type_name, kind)
     return kinds
 
 
-def fix_forward_declarations(files: list[Path], name: str) -> None:
+def fix_forward_declarations(files: list[Path], name: str, spec: dict) -> None:
     """A forward declaration of a moved type in another namespace (`struct ThreadMessage;` in pbr) would declare a
     second type: it becomes one in the module's namespace, before the file's first namespace."""
-    kinds = module_types(name)
-    own = str(ROOT / "modules" / name) + "/"
+    kinds = module_types(spec["dest"])
+    ns = spec["ns"]
+    own = str(ROOT / spec["dest"]) + "/"
     for path in files:
         if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm"} or not path.exists() or str(path).startswith(own):
             continue
@@ -203,7 +246,7 @@ def fix_forward_declarations(files: list[Path], name: str) -> None:
         names = sorted({m.group(3) for m in found})
         for m in reversed(found):
             text = text[: m.start()] + text[m.end() :]
-        block = f"namespace pp::{name} {{\n" + "".join(f"{kinds[n]} {n};\n" for n in names) + f"}} // namespace pp::{name}\n\n"
+        block = f"namespace {ns} {{\n" + "".join(f"{kinds[n]} {n};\n" for n in names) + f"}} // namespace {ns}\n\n"
         first = re.search(r"^namespace\s", text, re.M)
         at = first.start() if first else len(text)
         text = text[:at] + block + text[at:]
@@ -215,12 +258,13 @@ def rewrite_source_paths(files: list[Path], name: str, spec: dict) -> None:
     → `modules/<name>/`)."""
     pairs = []
     for old, new in spec["dirs"]:
-        pairs.append((f"capabilities/{name}/src/{old}", f"modules/{name}/{new}".rstrip("/")))
-    pairs.append((f"capabilities/{name}/src", f"modules/{name}"))
+        pairs.append((f"{spec['src']}/{old}", f"{spec['dest']}/{new}".rstrip("/")))
+    if spec["capability"]:
+        pairs.append((f"capabilities/{name}/src", f"modules/{name}"))
     for path in files:
         if not path.exists():
             continue
-        if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm", ".py", ".sh", ".md", ".yml", ".cmake"} and \
+        if path.suffix not in {".h", ".hpp", ".cpp", ".cc", ".mm", ".py", ".sh", ".md", ".yml", ".cmake", ".json"} and \
                 path.name not in {"CMakeLists.txt", "CODEOWNERS"}:
             continue
         if path.name == "move_to_module.py" or path.as_posix().endswith("docs/architecture/SRC_LAYOUT.md"):
@@ -233,41 +277,46 @@ def rewrite_source_paths(files: list[Path], name: str, spec: dict) -> None:
             path.write_text(new, encoding="utf-8", errors="surrogateescape")
 
 
-def bridge_for_app(name: str) -> None:
+def bridge_for_app(name: str, spec: dict) -> None:
     """pbr code (the app, the capabilities not moved yet) reads the module's names as before."""
     path = ROOT / "compat" / "common" / "PbrCompat.h"
     text = path.read_text(encoding="utf-8")
-    line = f"using namespace ::pp::{name}; // modules/{name}\n"
+    ns = spec["ns"]
+    line = f"using namespace ::{ns}; // {spec['dest']}\n"
     if line in text:
         return
     anchor = "namespace pbr {\nusing namespace ::pp::core;\n"
     if anchor not in text:
         raise SystemExit("compat/common/PbrCompat.h: its `namespace pbr { using namespace ::pp::core;` is not found")
-    text = text.replace(anchor, f"namespace pp::{name} {{}}\n" + anchor + line, 1)
+    text = text.replace(anchor, f"namespace {ns} {{}}\n" + anchor + line, 1)
     path.write_text(text, encoding="utf-8")
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2 or argv[1] not in MODULES:
+    if len(argv) != 2 or (argv[1] not in MODULES and argv[1] not in APP_MODULES):
         print(__doc__)
         return 2
     name = argv[1]
-    spec = MODULES[name]
+    spec = resolved(name)
     if git("status", "--porcelain", "--untracked-files=no").strip():
         raise SystemExit("the tree has changes: commit or set them aside first")
     moved = move(name, spec)
     files = tracked_files()
     rewrite_includes(files + moved, include_map(name, spec))
-    rewrite_namespace(moved, name)
+    rewrite_namespace(moved, name, spec["ns"])
     write_names_header(name, spec)
     rename_targets(files, spec["targets"])
     # Full source paths before the folder, or `capabilities/<name>/src/…` would become `modules/<name>/src/…`.
     rewrite_source_paths(tracked_files(), name, spec)
-    rewrite_paths([p for p in files if "scripts/dev/move_to_module.py" not in str(p)], name)
-    fix_forward_declarations(tracked_files(), name)
-    bridge_for_app(name)
+    if spec["capability"]:
+        rewrite_paths([p for p in files if "scripts/dev/move_to_module.py" not in str(p)], name)
+    fix_forward_declarations(tracked_files(), name, spec)
+    bridge_for_app(name, spec)
     git("add", "-A")
-    print(f"modules/{name}: {len(moved)} files moved; write modules/{name}/CMakeLists.txt and its tests/ by hand")
+    if spec.get("keep_cmake"):
+        print(f"{spec['dest']}: {len(moved)} files moved; add it from its parent's CMakeLists.txt by hand")
+    else:
+        print(f"{spec['dest']}: {len(moved)} files moved; write {spec['dest']}/CMakeLists.txt and its tests/ by hand")
     return 0
 
 
