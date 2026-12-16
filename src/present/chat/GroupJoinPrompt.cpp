@@ -1,10 +1,11 @@
-#include "gui/chat/GroupJoinPrompt.h"
+#include "present/chat/GroupJoinPrompt.h"
 #include "view/ViewSystem.h"
 
 #include "present/GroupLinkText.h"
 #include "conversation/types/GroupInviteLink.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -90,4 +91,4 @@ void GroupJoinPrompt::Tick(const std::chrono::steady_clock::time_point now) {
   });
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

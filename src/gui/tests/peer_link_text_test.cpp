@@ -1,4 +1,4 @@
-#include "gui/chat/PeerLinkText.h"
+#include "present/chat/PeerLinkText.h"
 
 #include <gtest/gtest.h>
 

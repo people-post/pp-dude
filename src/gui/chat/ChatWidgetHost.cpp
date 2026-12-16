@@ -1,6 +1,6 @@
 #include "gui/chat/ChatWidgetHost.h"
 
-#include "gui/chat/ChatActionLabel.h"
+#include "present/chat/ChatActionLabel.h"
 #include "ai/StructuredTextParser.h"
 #include "view/ChatFormHelper.h"
 #include "view/CalendarHelper.h"

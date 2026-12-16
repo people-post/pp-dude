@@ -2,7 +2,7 @@
 // ChatController drives it: a presenter over a fake of the messaging calls, a fake picker and a log of the pills.
 #include "common/ValueJson.h"
 #include "i18n/LocalizationService.h"
-#include "gui/chat/ContactCardFlow.h"
+#include "present/chat/ContactCardFlow.h"
 #include "delivery/ChatPayloadCodec.h"
 
 #include <gtest/gtest.h>

@@ -9,8 +9,9 @@
 #include <optional>
 #include <set>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The threads whose AI turn runs now: AgentSessions answers up to its cap (kMaxConcurrentTurns; a guest 1) at once.
@@ -158,4 +159,4 @@ private:
   std::deque<QueuedAgentSend> items_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

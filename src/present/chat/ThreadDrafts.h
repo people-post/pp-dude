@@ -3,8 +3,9 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** How text that did not go out goes back into a composer that may hold text already. */
 enum class DraftPutBack {
@@ -101,4 +102,4 @@ private:
   std::optional<std::string> owner_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

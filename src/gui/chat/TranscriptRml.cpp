@@ -2,8 +2,8 @@
 #include "view/ViewSystem.h"
 #include "view/chat/EmojiOnlyScale.h"
 
-#include "gui/chat/ChatActionLabel.h"
-#include "gui/chat/DeliveryNoticeText.h"
+#include "present/chat/ChatActionLabel.h"
+#include "present/chat/DeliveryNoticeText.h"
 #include "view/chat/MessageTimeLabel.h"
 #include "present/GroupEventText.h"
 #include "present/MessageForward.h"

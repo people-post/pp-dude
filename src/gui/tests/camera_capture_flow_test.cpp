@@ -1,4 +1,4 @@
-#include "gui/chat/CameraCaptureFlow.h"
+#include "present/chat/CameraCaptureFlow.h"
 
 #include <gtest/gtest.h>
 

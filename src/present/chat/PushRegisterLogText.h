@@ -5,9 +5,9 @@
 #include <cctype>
 #include <string>
 #include <string_view>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The developer log's line for one push binding run (messaging-ready's register_push, ConversationsFacade::
@@ -53,4 +53,4 @@ inline std::string PushRegisterLogText(const Roe<void>& result) {
   return "push register: failed reason=" + reason + " code=" + std::to_string(error.code) + " http=" + http;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -1,13 +1,13 @@
-#include "gui/chat/MessagingReadyTasks.h"
+#include "present/chat/MessagingReadyTasks.h"
 
 #include "common/Logger.h"
 
 #include <exception>
 #include <utility>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -384,4 +384,4 @@ void MessagingReadyTasks::AfterRenewal(std::function<void()> then) {
   state_->after_renewal.push_back(std::move(then));
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

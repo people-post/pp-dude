@@ -9,8 +9,9 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What the join prompt needs. UI thread; `ask` and `confirm` run on a worker and answer here. */
 struct GroupJoinPromptPorts {
@@ -50,4 +51,4 @@ private:
   std::chrono::steady_clock::time_point last_look_{};
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

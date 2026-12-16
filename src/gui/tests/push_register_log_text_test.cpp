@@ -1,4 +1,4 @@
-#include "gui/chat/PushRegisterLogText.h"
+#include "present/chat/PushRegisterLogText.h"
 
 #include <gtest/gtest.h>
 

@@ -1,4 +1,4 @@
-#include "gui/chat/ReadWhenLooking.h"
+#include "present/chat/ReadWhenLooking.h"
 
 #include <gtest/gtest.h>
 

@@ -1,8 +1,9 @@
 #pragma once
 
 #include "conversation/types/ThreadRecordTypes.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Which kinds of conversation take a reaction. A reaction is an annotation message sent to the peer(s)
@@ -39,4 +40,4 @@ inline MessageMenuSlots DecideMessageMenuSlots(const bool thread_takes_reactions
   return slots;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

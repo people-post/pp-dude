@@ -39,6 +39,13 @@ pp_browser_add_feature_library(pp_dude_present
     CallPresenter.cpp
     CallSystemUiBridge.cpp
     CallUiAttachGuard.cpp
+    chat/ActionNoticeText.cpp
+    chat/ChatActionLabel.cpp
+    chat/ContactCardFlow.cpp
+    chat/DeliveryNoticeText.cpp
+    chat/GroupJoinPrompt.cpp
+    chat/MessagingReadyTasks.cpp
+    chat/SendFailureFix.cpp
     chat/VoiceBubble.cpp
     ChatPresenter.cpp
     ChatsReceivingWatch.cpp

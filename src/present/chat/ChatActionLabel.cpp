@@ -1,4 +1,4 @@
-#include "gui/chat/ChatActionLabel.h"
+#include "present/chat/ChatActionLabel.h"
 
 #include "common/ValueJson.h"
 #include "view/ViewSystem.h"
@@ -6,9 +6,9 @@
 #include <array>
 #include <string_view>
 #include <utility>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 constexpr std::array<std::pair<std::string_view, std::string_view>, 6> kLabelKeys{{
@@ -49,4 +49,4 @@ std::string ChatActionLabel(const TranscriptChatAction& action) {
   return action.label;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

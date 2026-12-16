@@ -11,7 +11,7 @@
 #include "common/PbrCompat.h"
 #include "view/UserFeedback.h"
 #include "gui/chat/ChatPeerSheet.h"
-#include "gui/chat/MessageMenuSlots.h"
+#include "present/chat/MessageMenuSlots.h"
 #include "delivery/types/SendRelayOptions.h"
 
 #include <ui/base/SystemInterface.h>

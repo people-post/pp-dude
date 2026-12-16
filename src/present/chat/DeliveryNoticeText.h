@@ -5,8 +5,9 @@
 
 #include <optional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What the user reads for a delivery notice (a toast), in their language. */
 std::string DeliveryNoticeText(const DeliveryNotice& notice);
@@ -29,4 +30,4 @@ std::string SendFailureReasonText(const std::optional<SendFailure>& reason,
 /** The transcript line for a message from `peer` that could not be read. */
 std::string ReceiveFailureText(ReceiveFailure reason, const std::string& peer, const std::string& family);
 
-} // namespace pbr
+} // namespace pp::dude::present

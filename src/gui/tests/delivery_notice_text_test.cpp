@@ -1,5 +1,5 @@
 // Delivery notices worded in the user's language, and the transcript's receive-failure line.
-#include "gui/chat/DeliveryNoticeText.h"
+#include "present/chat/DeliveryNoticeText.h"
 #include "gui/chat/TranscriptRml.h"
 
 #include "common/ValueJson.h"

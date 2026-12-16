@@ -3,8 +3,9 @@
 #include "present/PictureSendQueue.h"
 
 #include <cstddef>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What happens to the temporary file of a voice recording once its send has finished (or not). */
 enum class VoiceFileFate {
@@ -54,4 +55,4 @@ inline bool RestoreVoiceMode(const bool remembered_voice, const bool phone, cons
   return remembered_voice && phone && chat_can_voice && !has_draft && !editing_message && !voice_mode_now;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -11,8 +11,9 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 constexpr std::chrono::milliseconds kStreamRenderInterval{100};
 /** Bytes kept free in a stored answer for the trailing details link (label plus URL). */
@@ -189,4 +190,4 @@ std::string MarkNewsLinksRead(std::string rml, const std::vector<MarkdownLink>& 
   return rml;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -13,8 +13,9 @@
 #include <system_error>
 #include <utility>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What the person is told when a capture did not lead to a send. Cancelled says nothing. */
 enum class CaptureNotice { CameraUnavailable, VideoUnprocessable, VideoTooLarge };
@@ -88,4 +89,4 @@ inline std::vector<ContextMenuAction> PictureChoiceActions(std::string path,
   return actions;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

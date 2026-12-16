@@ -5,8 +5,9 @@
 #include <cstdint>
 #include <string>
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Mount element (ShellLayoutRml) that holds the picture preview; MountOverlayBody fills / clears it. */
 inline constexpr const char* kPhotoPreviewMountId = "shell-photo-mount";
@@ -49,4 +50,4 @@ private:
   std::string message_id_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

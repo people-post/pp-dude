@@ -1,9 +1,10 @@
-#include "gui/chat/SendFailureFix.h"
+#include "present/chat/SendFailureFix.h"
 #include "view/ViewSystem.h"
 
 #include <algorithm>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 RefreshOutcome ClassifyRefresh(const ContactRefreshResult& result) {
   using Devices = ContactRefreshResult::Devices;
@@ -172,4 +173,4 @@ void SendFailureFix::Reset() {
   DropPending();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

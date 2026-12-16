@@ -1,7 +1,8 @@
-#include "gui/chat/ActionNoticeText.h"
+#include "present/chat/ActionNoticeText.h"
 #include "view/ViewSystem.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 std::string ActionNoticeText(const ActionNotice& notice) {
   const auto named = [&notice](const char* key) { return ViewText(key, {{"name", notice.name}}); };
@@ -36,4 +37,4 @@ std::string ActionNoticeText(const ActionNotice& notice) {
   return {};
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

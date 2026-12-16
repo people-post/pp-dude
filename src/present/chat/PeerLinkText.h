@@ -1,8 +1,9 @@
 #pragma once
 
 #include "messaging/PeerLinkViews.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Locale keys for the peer-link line and banner in a direct chat header; nullptr means show nothing. */
 struct PeerLinkText {
@@ -63,4 +64,4 @@ inline PeerLinkText PeerLinkTextFor(const ThreadPeerLinkView& link) {
   return text;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

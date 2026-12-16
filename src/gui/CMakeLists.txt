@@ -6,7 +6,6 @@ pp_browser_add_feature_library(pp_gui
   SOURCES
     UiPerfTestController.cpp
     QrShownMetrics.cpp
-    chat/ChatActionLabel.cpp
     chat/DropPane.cpp
     chat/PasteTrigger.cpp
     shell/ShellCallChromeGesture.cpp
@@ -14,7 +13,6 @@ pp_browser_add_feature_library(pp_gui
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp
     chat/ChatMenus.cpp
-    chat/ContactCardFlow.cpp
     chat/ForwardFlow.cpp
     chat/ForwardPreview.cpp
     chat/ForwardProgressController.cpp
@@ -26,13 +24,9 @@ pp_browser_add_feature_library(pp_gui
     chat/ChatDataModel.cpp
     chat/ChatThreadChrome.cpp
     chat/ChatTranscriptScroller.cpp
-    chat/ActionNoticeText.cpp
-    chat/DeliveryNoticeText.cpp
     chat/DownloadRings.cpp
-    chat/MessagingReadyTasks.cpp
     chat/OutgoingAttachmentPrep.cpp
     chat/PendingUploadRows.cpp
-    chat/SendFailureFix.cpp
     chat/TranscriptRml.cpp
     chat/VoiceComposer.cpp
     chat/VoicePlayback.cpp
@@ -41,7 +35,6 @@ pp_browser_add_feature_library(pp_gui
     chat/ChatWidgetStateBuilder.cpp
     chat/GroupInfoSheet.cpp
     chat/GroupLeaveSheet.cpp
-    chat/GroupJoinPrompt.cpp
     chat/GroupLinkSheet.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp

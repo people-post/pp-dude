@@ -6,8 +6,9 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What a contact refresh came to, for the one thing a failed send cares about: did it find the person. */
 enum class RefreshOutcome {
@@ -104,4 +105,4 @@ private:
   uint64_t session_ = 0;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

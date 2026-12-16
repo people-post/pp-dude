@@ -3,7 +3,7 @@
 #include <utility>
 #include "gui/shell/ShellHost.h"
 #include "view/ViewSystem.h"
-#include "gui/chat/PhotoPreview.h"
+#include "present/chat/PhotoPreview.h"
 
 #include "view/DataEvent.h"
 #include "core/runtime/AppLifecycle.h"

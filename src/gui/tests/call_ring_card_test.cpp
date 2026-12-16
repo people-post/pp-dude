@@ -9,7 +9,7 @@
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
-#include "gui/chat/PhotoPreview.h"
+#include "present/chat/PhotoPreview.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/DocumentLoader.h"
 #include "gui/shell/ShellHostPorts.h"

@@ -1,7 +1,7 @@
 // A failed message's red mark offers to update the contact's card (or our own) and send the message again
 // (DEV/PLAN-send-failure-guidance.md): every outcome of the two choices, driven through fake ports.
-#include "gui/chat/DeliveryNoticeText.h"
-#include "gui/chat/SendFailureFix.h"
+#include "present/chat/DeliveryNoticeText.h"
+#include "present/chat/SendFailureFix.h"
 
 #include "i18n/LocalizationService.h"
 

@@ -2,7 +2,7 @@
 // itself or gets the key the old one had, a failure the banner showed is retried by the next user action (once), and a
 // restore brings its own key.
 #include "present/GuestKeyCarry.h"
-#include "gui/chat/BriefMintGuard.h"
+#include "present/chat/BriefMintGuard.h"
 
 #include <gtest/gtest.h>
 

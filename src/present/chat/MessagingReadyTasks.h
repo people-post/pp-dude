@@ -13,9 +13,9 @@
 #include <mutex>
 #include <optional>
 #include <string>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * At most one run of a task at a time. A trigger while one runs asks for exactly one more after it (`again`); every
@@ -223,4 +223,4 @@ auto RunSharedBriefKeyRenewal(CoalescedRun& run, const std::chrono::milliseconds
   return std::optional<decltype(renew())>(renew());
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

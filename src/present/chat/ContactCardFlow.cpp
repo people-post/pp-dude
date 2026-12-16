@@ -1,12 +1,13 @@
-#include "gui/chat/ContactCardFlow.h"
+#include "present/chat/ContactCardFlow.h"
 #include "view/ViewSystem.h"
 
 #include "view/NameIndex.h"
 
 #include <algorithm>
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 void ContactCardFlow::Pill(const std::string& message) const {
   if (ports_.pill) {
@@ -120,4 +121,4 @@ void ContactCardFlow::Stop() {
   picker_open_ = false;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

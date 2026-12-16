@@ -2,7 +2,7 @@
 // once it is out — on text, pictures and files, voice and cards alike (DEV/PLAN-message-send-status.md).
 #include "messaging/types/TranscriptViews.h"
 #include "i18n/LocalizationService.h"
-#include "gui/chat/DeliveryNoticeText.h"
+#include "present/chat/DeliveryNoticeText.h"
 #include "gui/chat/TranscriptRml.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "delivery/types/ReactionTypes.h"

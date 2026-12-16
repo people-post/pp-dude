@@ -1,9 +1,10 @@
-#include "gui/chat/DeliveryNoticeText.h"
+#include "present/chat/DeliveryNoticeText.h"
 #include "view/ViewSystem.h"
 
 #include "core/people/types/ShortPersonId.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 const char* SendKey(const SendFailure failure, const SendAdvice advice) {
@@ -111,4 +112,4 @@ std::string DeliveryNoticeText(const DeliveryNotice& notice) {
   return {};
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

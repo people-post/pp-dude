@@ -3,7 +3,7 @@
 // list row, measured; plus the hover bar offering exactly what the message menu offers.
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/ChatMenus.h"
-#include "gui/chat/MessageMenuSlots.h"
+#include "present/chat/MessageMenuSlots.h"
 #include "gui/chat/TranscriptRml.h"
 #include "delivery/DeliveryNotice.h"
 #include "view/ViewCatalog.h"

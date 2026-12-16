@@ -6,8 +6,9 @@
 #include <functional>
 #include <string>
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * ChatController's handler of the hub's one SetOnInboundMessage slot (a received message was stored; UI thread): a
@@ -23,4 +24,4 @@ inline void RouteInboundMessage(const std::string& message_id, std::string threa
   arrivals.NoteArrival();
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

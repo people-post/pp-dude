@@ -8,7 +8,7 @@
 #include "present/AiPictureSend.h"
 #include "present/AttachIntake.h"
 #include "gui/chat/PictureSendController.h"
-#include "gui/chat/ThreadDrafts.h"
+#include "present/chat/ThreadDrafts.h"
 #include "messaging/AttachmentCache.h"
 #include "view/shell/DataModelHost.h"
 #include "platform/IAssetLocator.h"

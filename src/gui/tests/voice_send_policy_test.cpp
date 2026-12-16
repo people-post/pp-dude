@@ -1,4 +1,4 @@
-#include "gui/chat/VoiceSendPolicy.h"
+#include "present/chat/VoiceSendPolicy.h"
 
 #include <gtest/gtest.h>
 

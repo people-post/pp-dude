@@ -1,11 +1,12 @@
 #pragma once
 
-#include "gui/chat/AgentBusyRules.h"
+#include "present/chat/AgentBusyRules.h"
 
 #include <optional>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The open chat's transcript is on screen. Phone layout: the chat page is open over the list (ChatPageShows).
@@ -49,4 +50,4 @@ inline bool ShouldMarkOpenChatRead(bool attentive, bool has_open_chat, bool chat
   return attentive && has_open_chat && chat_on_screen && has_unread && !tap_pending_elsewhere;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -1,7 +1,7 @@
 #include "gui/chat/AgentTurnController.h"
 #include "view/ViewSystem.h"
 #include "present/StartupNoticePolicy.h"
-#include "gui/chat/ThreadDrafts.h"
+#include "present/chat/ThreadDrafts.h"
 #include "config/SessionStore.h"
 #include "ai/WorkingSetPolicy.h"
 #include "ai/LocalizedLabels.h"
@@ -15,7 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <utility>
-#include "gui/chat/DeliveryNoticeText.h"
+#include "present/chat/DeliveryNoticeText.h"
 #include "gui/chat/TranscriptRml.h"
 #include "view/chat/AttachmentBackfillPolicy.h"
 #include "core/base/Metrics.h"
@@ -24,7 +24,7 @@
 #include "gui/chat/ChatDataModel.h"
 #include "gui/chat/AiImageAttach.h"
 #include "gui/chat/ApprovalCard.h"
-#include "gui/chat/ChatAnswer.h"
+#include "present/chat/ChatAnswer.h"
 #include "present/SessionListText.h"
 #include "present/SessionMenu.h"
 #include "view/chat/BriefFeedIntent.h"

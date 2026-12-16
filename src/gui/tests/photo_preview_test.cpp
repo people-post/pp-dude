@@ -1,4 +1,4 @@
-#include "gui/chat/PhotoPreview.h"
+#include "present/chat/PhotoPreview.h"
 
 #include <gtest/gtest.h>
 
