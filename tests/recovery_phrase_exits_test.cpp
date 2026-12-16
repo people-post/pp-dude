@@ -10,7 +10,7 @@
 #include "core/runtime/AppLifecycle.h"
 #include "present/CallController.h"
 #include "present/settings/SettingsController.h"
-#include "gui/tests/CallControllerTestAccess.h"
+#include "CallControllerTestAccess.h"
 #include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/UiEditSession.h"

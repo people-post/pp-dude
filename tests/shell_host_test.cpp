@@ -6,7 +6,7 @@
 #include "view/shell/ShellHostPorts.h"
 #include "view/shell/WindowTitle.h"
 #include "view/ShellTypes.h"
-#include "gui/tests/run_log_sentinel_capture.h"
+#include "run_log_sentinel_capture.h"
 
 #include <ui/base/SystemInterface.h>
 

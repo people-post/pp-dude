@@ -16,7 +16,7 @@
 #include "config/SessionStore.h"
 #include "i18n/LocalizationService.h"
 #include "platform/AiImagePrep.h"
-#include "gui/tests/run_log_sentinel_capture.h"
+#include "run_log_sentinel_capture.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>

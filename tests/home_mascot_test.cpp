@@ -353,9 +353,9 @@ TEST(MascotFigureTest, EveryLayerShipsAndTheShellDrawsTheFigureFromThePack) {
 }
 
 // The built-in pack must draw and move every look exactly as the hard-coded looks did. The golden file was written by
-// the code before the pack (src/gui/tests/data/mascot_builtin_golden.txt, sections "[name]" then their lines).
+// the code before the pack (tests/data/mascot_builtin_golden.txt, sections "[name]" then their lines).
 std::map<std::string, std::string> Golden() {
-  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/gui/tests/data/mascot_builtin_golden.txt");
+  std::ifstream in(std::string(PP_SOURCE_DIR) + "/tests/data/mascot_builtin_golden.txt");
   std::map<std::string, std::string> sections;
   std::string line;
   std::string current;

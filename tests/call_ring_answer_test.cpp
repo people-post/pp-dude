@@ -5,7 +5,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
 #include "present/CallController.h"
-#include "gui/tests/CallControllerTestAccess.h"
+#include "CallControllerTestAccess.h"
 
 #include <gtest/gtest.h>
 

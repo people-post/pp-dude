@@ -202,3 +202,6 @@ endif()
 include(UiDemo) # after PP_DEV_TOOLS and the PP_API_URL_* settings it checks
 
 add_subdirectory(src)
+if(NOT PP_HEADLESS)
+  pp_add_test_subdirectory(tests) # the screens' tests, against the whole app
+endif()

@@ -328,7 +328,7 @@ LSAN_OPTIONS=suppressions=$PWD/cmake/lsan-suppressions.txt ctest --test-dir buil
 
 `PP_SANITIZE` takes any `-fsanitize=` list (GCC or Clang, not MSVC). It is set before the pins, so the libraries are instrumented too: a report may point into pp-cpp-* or third-party code, and then it goes to that library's owner. What is not checked until a library's fix is pinned is listed, with owner and pin, in [`cmake/sanitizer-ignorelist.txt`](../../cmake/sanitizer-ignorelist.txt) (Clang) and, for leaks, [`cmake/lsan-suppressions.txt`](../../cmake/lsan-suppressions.txt); pp-dude's own code gets no entry. UB stops the test that hit it. `thread` (TSan) cannot be combined with `address` and is not in CI. In its own build folder it is the check for a change to threads or shared state; say in the PR what it covered.
 
-To repeat one flaky suite until it fails: `./build-asan/src/gui/tests/pp_browser_gui_test --gtest_filter='AskSideLayoutTest.*' --gtest_repeat=40`.
+To repeat one flaky suite until it fails: `./build-asan/tests/pp_dude_screens_test --gtest_filter='AskSideLayoutTest.*' --gtest_repeat=40`.
 
 ## Android (local)
 

@@ -300,7 +300,7 @@ std::vector<std::string> Split(const std::string& line, char sep) {
 
 std::vector<Row> LoadChecklist() {
   std::vector<Row> rows;
-  std::istringstream in(ReadSource("src/gui/tests/data/settings_row_checklist.txt"));
+  std::istringstream in(ReadSource("tests/data/settings_row_checklist.txt"));
   std::string line;
   while (std::getline(in, line)) {
     if (line.empty() || line[0] == '#') {

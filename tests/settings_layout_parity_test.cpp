@@ -260,7 +260,7 @@ TEST(SettingsLayoutParityTest, ThePhonesRowsAreTheRecordedOnes) {
   std::map<std::string, std::vector<std::string>> recorded;
   // The second file is the pushed pages that moved out of settings.rml into settings_subpages.rml, recorded as they were.
   for (const char* file : {"settings_phone_rows.txt", "settings_subpages_phone_rows.txt"}) {
-    std::istringstream in(ReadFile(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/tests/data" / file));
+    std::istringstream in(ReadFile(std::filesystem::path(PP_SOURCE_DIR) / "tests/data" / file));
     std::string line;
     while (std::getline(in, line)) {
       if (line.empty() || line[0] == '#') {

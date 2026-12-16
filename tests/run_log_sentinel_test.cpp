@@ -7,7 +7,7 @@
 #include "i18n/LocalizationService.h"
 #include "present/contacts/ContactsController.h"
 #include "present/contacts/ContactsTickGate.h"
-#include "gui/tests/run_log_sentinel_capture.h"
+#include "run_log_sentinel_capture.h"
 
 #include <gtest/gtest.h>
 

@@ -96,7 +96,7 @@ fails there once is a test bug until shown otherwise. Each rule below is one we 
 
 1. **No timing guesses.** Never `sleep` to let work finish. Wait for what the test checks, with a bound: run the
    workers and the UI until the condition holds or a budget passes, and fail on the budget
-   (`RunUntil` in [`settings_advanced_tester_test.cpp`](../../src/gui/tests/settings_advanced_tester_test.cpp),
+   (`RunUntil` in [`settings_advanced_tester_test.cpp`](../../tests/settings_advanced_tester_test.cpp),
    `DrainUntil` in calls' [`call_stack_compose_support.h`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/calls/hub/tests/call_stack_compose_support.h)).
    Where the code takes a clock or a scheduler (`run_after`, `LinkStatus`'s scheduler), inject it instead.
 2. **One drain is one hop.** `AppRuntime::DrainWorkersThenUI()` waits only for work queued before it began, never for

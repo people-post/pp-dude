@@ -7,7 +7,7 @@
 #include "platform/CallSystemUi.h"
 #include "core/runtime/AppLifecycle.h"
 #include "present/CallController.h"
-#include "gui/tests/CallControllerTestAccess.h"
+#include "CallControllerTestAccess.h"
 
 #include <gtest/gtest.h>
 
