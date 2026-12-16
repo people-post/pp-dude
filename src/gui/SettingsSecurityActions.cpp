@@ -9,7 +9,6 @@
 #include "core/error/AppError.h"
 #include "present/AccountInvite.h"
 #include "present/LinkDeviceText.h"
-#include "view/shell/DataModelHost.h"
 #include "core/product/DeploymentProfile.h"
 #include "platform/NativeFileDialog.h"
 #include "platform/PlatformShare.h"
@@ -20,12 +19,9 @@
 #include "common/runtime/AppRuntime.h"
 #include "common/Logger.h"
 #include "common/PbrCompat.h"
+#include "view/Clipboard.h"
 #include "view/UserFeedback.h"
-#include "view/DataEvent.h"
 #include "view/QrSvg.h"
-
-#include <ui/base/SystemInterface.h>
-#include <ui/data/DataModelHandle.h>
 
 #include <algorithm>
 #include <chrono>
@@ -39,11 +35,38 @@ namespace pbr {
 SettingsSecurityActions::SettingsSecurityActions(SettingsHost& host, const SettingsCommands& commands,
                                                  const ShellFeedbackPorts& feedback, const UnlockEnsurePorts& unlock,
                                                  const PinPromptPorts& pin_prompt)
-    : host_(host), commands_(commands), feedback_(feedback), unlock_(unlock), pin_prompt_(pin_prompt) {
+    : host_(host),
+      commands_(commands),
+      feedback_(feedback),
+      unlock_(unlock),
+      pin_prompt_(pin_prompt),
+      buttons_(SecurityActions{
+          .change_pin = [this]() { ChangePin(); },
+          .remove_pin = [this]() { RemovePin(); },
+          .toggle_biometric = [this]() { ToggleBiometric(); },
+          .save_account_copy = [this]() { SaveAccountCopy(); },
+          .clear_undelivered_older_than = [this]() { ClearUndeliveredOlderThan(); },
+          .reset_tool_permissions = [this]() { ResetToolPermissions(); },
+          .reset_profile = [this]() { ResetProfile(); },
+          .reset_chats = [this]() { ResetChats(); },
+      }),
+      link_(LinkDeviceActions{
+          .scan_offer = [this]() { LinkDevice(/*scan=*/true); },
+          .paste_offer = [this]() { LinkDevice(/*scan=*/false); },
+          .send_reply = [this](const TapRect from) { SendLinkReply(ShareAnchorOf(from)); },
+          .clear_reply = [this]() { ClearLinkReply(); },
+          .more = [this]() { CopyLinkReply(); },
+          .open_qr = [this]() { OpenLinkReplyQr(); },
+      }),
+      recovery_(RecoveryPhraseActions{
+          .show = [this]() { ShowRecoveryPhrase(); },
+          .reveal = [this]() { RevealRecoveryWords(); },
+          .hide = [this]() { HideRecoveryPhrase(); },
+      }) {
   // The phrase does not stay up behind the app (the app switcher, an unlocked phone left on the table), and a reveal
   // still being checked is void (second review 2026-11-06).
   background_listener_ = AppLifecycle::AddBackgroundListener([this]() {
-    if (recovery_shown_) {
+    if (recovery_.shown()) {
       HideRecoveryPhrase();
     } else {
       VoidPendingReveal();
@@ -56,51 +79,10 @@ SettingsSecurityActions::~SettingsSecurityActions() {
 }
 
 void SettingsSecurityActions::Bind(ui::DataModelConstructor& ctor) {
-  ctor.BindEventCallback("change_pin", DataEvent<>([this]() { ChangePin(); }));
-  ctor.BindEventCallback("remove_pin", DataEvent<>([this]() { RemovePin(); }));
-  ctor.BindEventCallback("link_scan_offer", DataEvent<>([this]() { LinkDevice(/*scan=*/true); }));
-  ctor.BindEventCallback("link_paste_offer", DataEvent<>([this]() { LinkDevice(/*scan=*/false); }));
-  ctor.BindEventCallback("send_link_reply",
-                         DataEventAt([this](ui::Event& ev) { SendLinkReply(ShareAnchorOf(TapRectOf(ev))); }));
-  ctor.BindEventCallback("clear_link_reply", DataEvent<>([this]() { ClearLinkReply(); }));
-  ctor.BindEventCallback("toggle_link_reply_more", DataEvent<>([this]() { ToggleLinkReplyMore(); }));
-  ctor.BindEventCallback("open_link_reply_qr", DataEvent<>([this]() { OpenLinkReplyQr(); }));
-  ctor.Bind("link_reply_code", &link_reply_code_);
-  ctor.Bind("link_reply_more", &link_reply_more_);
+  buttons_.Bind(ctor, ChangePinVisible(kUiDemoBuild));
+  link_.Bind(ctor);
   SetTransferLabels();
-  ctor.Bind("link_reply_shown", &link_reply_shown_);
-  ctor.Bind("link_reply_qr_rml", &link_reply_qr_rml_);
-  link_qr_side_ = "280dp";
-  ctor.Bind("link_qr_side", &link_qr_side_);
-  ctor.Bind("link_can_scan", &link_can_scan_);
-  link_can_share_ = PlatformCanShareText(); // "Send…" only where the system has a text share sheet (macOS, iOS)
-  ctor.Bind("link_can_share", &link_can_share_);
-  ctor.Bind("move_valid_label", &move_valid_label_);
-  ctor.BindEventCallback("toggle_biometric", DataEvent<>([this]() { ToggleBiometric(); }));
-  if (auto word = ctor.RegisterStruct<RecoveryWord>()) {
-    word.RegisterMember("n", &RecoveryWord::n);
-    word.RegisterMember("word", &RecoveryWord::word);
-  }
-  ctor.RegisterArray<std::vector<RecoveryWord>>();
-  if (auto slot = ctor.RegisterStruct<InlineSlot>()) {
-    slot.RegisterMember("n", &InlineSlot::n);
-  }
-  ctor.RegisterArray<std::vector<InlineSlot>>();
-  ctor.Bind("recovery_inline", &recovery_inline_);
-  ctor.Bind("recovery_page", &recovery_page_);
-  ctor.Bind("recovery_words", &recovery_words_);
-  ctor.Bind("recovery_shown", &recovery_shown_);
-  ctor.Bind("recovery_revealed", &recovery_revealed_);
-  ctor.BindEventCallback("reveal_recovery_phrase", DataEvent<>([this]() { RevealRecoveryWords(); }));
-  ctor.BindEventCallback("show_recovery_phrase", DataEvent<>([this]() { ShowRecoveryPhrase(); }));
-  ctor.BindEventCallback("hide_recovery_phrase", DataEvent<>([this]() { HideRecoveryPhrase(); }));
-  ctor.BindEventCallback("save_account_copy", DataEvent<>([this]() { SaveAccountCopy(); }));
-  ctor.BindEventCallback("clear_undelivered_older_than", DataEvent<>([this]() { ClearUndeliveredOlderThan(); }));
-  ctor.BindEventCallback("reset_tool_permissions", DataEvent<>([this]() { ResetToolPermissions(); }));
-  ctor.BindEventCallback("reset_profile", DataEvent<>([this]() { ResetProfile(); }));
-  ctor.BindEventCallback("reset_chats", DataEvent<>([this]() { ResetChats(); }));
-  show_change_pin_ = ChangePinVisible(kUiDemoBuild);
-  ctor.Bind("show_change_pin", &show_change_pin_);
+  recovery_.Bind(ctor);
 }
 
 void SettingsSecurityActions::EnsureUnlocked(const std::string& not_ready_message, std::function<void()> then) {
@@ -316,15 +298,12 @@ void SettingsSecurityActions::ReadLinkOffer(const bool scan) {
     });
     return;
   }
-  ui::String text;
-  if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-    system->GetClipboardText(text);
-  }
+  std::string text = PasteFromClipboard();
   if (text.empty()) {
     UserFeedback::Fail(ViewText("settings.security.link_device.paste_empty"));
     return;
   }
-  CheckLinkCode(text.c_str());
+  CheckLinkCode(std::move(text));
 }
 
 void SettingsSecurityActions::CheckLinkCode(std::string offer) {
@@ -370,34 +349,22 @@ void SettingsSecurityActions::SealLinkReply(std::string offer, std::string digit
           host_.ReportFailure(qr.error());
           return;
         }
-        link_reply_qr_rml_ = qr->c_str();
-        link_qr_side_ = host_.LinkQrSide().c_str();
         link_reply_text_ = LinkPayloadText(kLinkReplyTextPrefix, *reply);
-        link_reply_shown_ = true;
-        link_reply_code_ = digits.c_str();
-        link_reply_more_ = false;
-        DataModelHost& model = DataModelHost::Instance();
-        model.Dirty("settings", "link_reply_code");
-        model.Dirty("settings", "link_reply_more");
-        model.Dirty("settings", "link_reply_qr_rml");
-        model.Dirty("settings", "link_qr_side");
-        model.Dirty("settings", "link_reply_shown");
+        link_.ShowReply(*qr, host_.LinkQrSide(), digits);
         host_.ShowStatus("");
       });
 }
 
 void SettingsSecurityActions::CopyLinkReply() {
-  if (!link_reply_shown_ || link_reply_text_.empty()) {
+  if (!link_.reply_shown() || link_reply_text_.empty()) {
     return;
   }
-  if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-    system->SetClipboardText(link_reply_text_.c_str());
-  }
+  CopyToClipboard(link_reply_text_);
   UserFeedback::Ok(ViewText("settings.security.link_device.reply_copied"));
 }
 
 void SettingsSecurityActions::SendLinkReply(const ShareAnchor anchor) {
-  if (!link_reply_shown_ || link_reply_text_.empty()) {
+  if (!link_.reply_shown() || link_reply_text_.empty()) {
     return;
   }
   // The system sheet first; where it cannot show, the text is copied and the person is told, as Copy does.
@@ -419,8 +386,9 @@ void SettingsSecurityActions::ReportLinkFailure(const Error& error) {
 
 void SettingsSecurityActions::SetTransferLabels() {
   const std::string minutes = std::to_string(kLinkWindowMs / 60000);
-  move_valid_label_ = ViewText("settings.security.link_device.copied_valid", {{"minutes", minutes}}).c_str();
-  link_can_scan_ = static_cast<bool>(commands_.scan_link_offer); // the cameras are asked when the page opens
+  // The cameras are asked when the page opens; "Send…" only where the system has a text share sheet (macOS, iOS).
+  link_.SetPage(ViewText("settings.security.link_device.copied_valid", {{"minutes", minutes}}),
+                static_cast<bool>(commands_.scan_link_offer), PlatformCanShareText());
 }
 
 bool SettingsSecurityActions::CanScanLink() const {
@@ -429,49 +397,26 @@ bool SettingsSecurityActions::CanScanLink() const {
 }
 
 void SettingsSecurityActions::RefreshLinkCanScan() {
-  const bool can = CanScanLink();
-  if (can == link_can_scan_) {
-    return;
-  }
-  link_can_scan_ = can;
-  DataModelHost::Instance().Dirty("settings", "link_can_scan");
-}
-
-void SettingsSecurityActions::ToggleLinkReplyMore() {
-  // "Can't scan?": one tap copies the text (and says so on the pill) and keeps the helper lines and Send open.
-  link_reply_more_ = true;
-  DataModelHost::Instance().Dirty("settings", "link_reply_more");
-  CopyLinkReply();
+  link_.SetCanScan(CanScanLink());
 }
 
 void SettingsSecurityActions::OpenLinkReplyQr() {
-  if (!link_reply_shown_ || link_reply_qr_rml_.empty() || !commands_.open_qr_full) {
+  if (!link_.reply_shown() || link_.reply_qr().empty() || !commands_.open_qr_full) {
     return;
   }
-  commands_.open_qr_full(link_reply_qr_rml_.c_str(), link_reply_code_.c_str(), {});
+  commands_.open_qr_full(link_.reply_qr(), link_.reply_code(), {});
 }
 
 void SettingsSecurityActions::ClearLinkReply() {
   if (commands_.close_qr_full) {
     commands_.close_qr_full(); // the full-screen code goes with its page (a lock, a sign-out, leaving, Done)
   }
-  ++link_request_;
-  link_reply_code_ = "";
-  link_reply_more_ = false;
-  DataModelHost::Instance().Dirty("settings", "link_reply_code");
-  DataModelHost::Instance().Dirty("settings",
-                                  "link_reply_more"); // a check or seal still running belongs to the visit before
-  link_reply_shown_ = false;
-  link_reply_qr_rml_ = "";
+  ++link_request_; // a check or seal still running belongs to the visit before
+  link_.ClearReply();
   std::fill(link_reply_text_.begin(), link_reply_text_.end(), '\0');
   link_reply_text_.clear();
   SetTransferLabels();
-  link_can_scan_ = CanScanLink();
-  DataModelHost& model = DataModelHost::Instance();
-  model.Dirty("settings", "link_reply_shown");
-  model.Dirty("settings", "link_reply_qr_rml");
-  model.Dirty("settings", "link_can_scan");
-  model.Dirty("settings", "move_valid_label");
+  link_.SetCanScan(CanScanLink());
 }
 
 void SettingsSecurityActions::ShowRecoveryPhrase() {
@@ -521,33 +466,10 @@ void SettingsSecurityActions::ShowRecoveryPhrase() {
           host_.ReportFailure(Error("No recovery phrase").WithUser(ViewText("settings.security.recovery.none")));
           return;
         }
-        // Shown to its owner, on their screen: numbered words for the grid. Split straight from the revealed secret
-        // (no second full copy of the phrase); the secret is wiped by `reset()` below.
-        const std::string& phrase = (*revealed)->Reveal();
-        // The page opens covered: numbered cards with no word bound; the words wait here until the one tap.
-        ClearRecoveryWords();
-        ClearRecoverySecret();
-        recovery_words_.reserve(kRecoveryWordCount);
-        recovery_secret_.reserve(kRecoveryWordCount);
-        recovery_revealed_ = false;
-        for (size_t at = 0; at < phrase.size();) {
-          const size_t end = std::min(phrase.find(' ', at), phrase.size());
-          if (end > at) {
-            RecoveryWord word;
-            word.n = static_cast<int>(recovery_words_.size()) + 1;
-            recovery_words_.push_back(std::move(word));
-            recovery_secret_.push_back(phrase.substr(at, end - at));
-          }
-          at = end + 1;
-        }
+        // Shown to its owner, on their screen, covered: numbered cards with no word bound; the words wait in the
+        // model until the one tap. Split straight from the revealed secret, which `reset()` wipes.
+        recovery_.ShowCovered((*revealed)->Reveal(), host_.RecoveryOnOwnPage());
         revealed->reset();
-        recovery_shown_ = !recovery_words_.empty();
-        recovery_inline_.clear();
-        recovery_page_.clear();
-        if (recovery_shown_) {
-          (host_.RecoveryOnOwnPage() ? recovery_page_ : recovery_inline_).push_back({});
-        }
-        DirtyRecoveryWords();
         host_.PushToView(false);
         host_.OpenRecoveryPage();
         // A page nobody reveals still closes by itself; revealing restarts the time (RevealRecoveryWords).
@@ -566,25 +488,10 @@ void SettingsSecurityActions::ScheduleRecoveryAutoHide() {
   });
 }
 
-void SettingsSecurityActions::DirtyRecoveryWords() {
-  DataModelHost& model = DataModelHost::Instance();
-  model.Dirty("settings", "recovery_words");
-  model.Dirty("settings", "recovery_shown");
-  model.Dirty("settings", "recovery_inline");
-  model.Dirty("settings", "recovery_page");
-  model.Dirty("settings", "recovery_revealed");
-}
-
 void SettingsSecurityActions::RevealRecoveryWords() {
-  if (!recovery_shown_ || recovery_revealed_ || recovery_secret_.size() != recovery_words_.size()) {
+  if (!recovery_.Reveal()) {
     return;
   }
-  for (size_t i = 0; i < recovery_words_.size(); ++i) {
-    recovery_words_[i].word = recovery_secret_[i].c_str(); // the words come into the view here
-  }
-  ClearRecoverySecret();
-  recovery_revealed_ = true;
-  DirtyRecoveryWords();
   // Home's Security widget: the phrase has been in front of its owner once (Kenneth 2026-11-05 原话 98) - only now
   // that the words were actually shown, not when the covered page opened.
   if (!host_.Store().Snapshot().profile_prefs.recovery_phrase_seen) {
@@ -595,41 +502,9 @@ void SettingsSecurityActions::RevealRecoveryWords() {
   ScheduleRecoveryAutoHide(); // the full time from the reveal, whatever was left of the covered page's
 }
 
-namespace {
-
-/** Zero-fills `text` through a volatile pointer, so the stores are not dropped before the string goes away. */
-void WipeText(std::string& text) {
-  volatile char* bytes = text.data();
-  for (size_t i = 0; i < text.size(); ++i) {
-    bytes[i] = 0;
-  }
-}
-
-} // namespace
-
-void SettingsSecurityActions::ClearRecoverySecret() {
-  for (std::string& word : recovery_secret_) {
-    WipeText(word);
-  }
-  recovery_secret_.clear();
-}
-
-void SettingsSecurityActions::ClearRecoveryWords() {
-  for (RecoveryWord& entry : recovery_words_) {
-    WipeText(entry.word);
-  }
-  recovery_words_.clear();
-}
-
 void SettingsSecurityActions::HideRecoveryPhrase() {
-  ClearRecoveryWords(); // the words leave the view here, with the page
-  ClearRecoverySecret();
-  recovery_inline_.clear();
-  recovery_page_.clear();
-  recovery_revealed_ = false;
-  recovery_shown_ = false;
+  recovery_.Hide(); // the words leave the view here, with the page
   ++recovery_shown_count_;
-  DirtyRecoveryWords();
   host_.PushToView(false);
   host_.CloseRecoveryPage();
 }

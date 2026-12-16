@@ -6,8 +6,9 @@
 #include "platform/PlatformShare.h"
 #include "present/UnlockEnsurePorts.h"
 #include "view/shell/ShellFeedbackPorts.h"
-
-#include <ui/base/Types.h>
+#include "view/settings/LinkDeviceModel.h"
+#include "view/settings/RecoveryPhraseModel.h"
+#include "view/settings/SecurityModel.h"
 
 #include <cstdint>
 #include <functional>
@@ -49,19 +50,13 @@ public:
   /** A reveal still being checked (the PIN is being verified) is void: it opens nothing when it finishes. */
   void VoidPendingReveal() { ++recovery_shown_count_; }
   /** The recovery phrase is on screen now (shown, not yet hidden). */
-  bool RecoveryPhraseShown() const { return recovery_shown_; }
+  bool RecoveryPhraseShown() const { return recovery_.shown(); }
   /** Tests: a short auto-hide time, set before the page opens. */
   void SetRecoveryShownMsForTest(const int64_t ms) { recovery_shown_ms_ = ms; }
   /** Tests: the words are held, not bound, until the reveal (the private copy). */
-  size_t RecoverySecretCountForTest() const { return recovery_secret_.size(); }
+  size_t RecoverySecretCountForTest() const { return recovery_.held_count(); }
   /** The words bound into the view now, in order (tests; the words are empty while the grid is covered). */
-  std::vector<std::string> RecoveryWordsForTest() const {
-    std::vector<std::string> words;
-    for (const RecoveryWord& word : recovery_words_) {
-      words.emplace_back(word.word.c_str());
-    }
-    return words;
-  }
+  std::vector<std::string> RecoveryWordsForTest() const { return recovery_.bound_words(); }
   /**
    * Me → Security → Link a new device (multi-device M027): the new device's code, read by the camera (`scan`) or from
    * the clipboard; with an own PIN the PIN comes first, on the PIN gate (plan #21 ⑧). Then the person checks that the
@@ -70,14 +65,12 @@ public:
    */
   void LinkDevice(bool scan);
   /** The reply is on the page (set by the sealing only), with its QR code. */
-  bool LinkReplyShown() const { return link_reply_shown_; }
+  bool LinkReplyShown() const { return link_.reply_shown(); }
+  bool LinkCanScanForTest() const { return link_.can_scan(); }
   /** The reply's QR code (SVG content) while it is shown, else "". */
-  bool LinkCanScanForTest() const { return link_can_scan_; }
-  std::string LinkReplyQrForTest() const { return link_reply_qr_rml_.c_str(); }
+  std::string LinkReplyQrForTest() const { return link_.reply_qr(); }
   /** Drops the reply and re-reads the page's lines (on opening and on leaving the page, and its "Done"). */
   void ClearLinkReply();
-  /** "Can't scan?" under the reply code: the text forms and notes show / hide. */
-  void ToggleLinkReplyMore();
   /** A tap on the reply code: full screen. */
   void OpenLinkReplyQr();
   /**
@@ -117,11 +110,6 @@ private:
   bool CanScanLink() const;
   /** A link step failed: its words (LinkErrorText), else the error's own. */
   void ReportLinkFailure(const Error& error);
-  /** The words and the shown flag redrawn. */
-  void DirtyRecoveryWords();
-  void ClearRecoverySecret();
-  /** Zero-fills each bound word, then empties the list. */
-  void ClearRecoveryWords();
   /** (Re)starts the auto-hide: a newer showing or a hide voids the one before. */
   void ScheduleRecoveryAutoHide();
 
@@ -143,25 +131,12 @@ private:
   const UnlockEnsurePorts& unlock_;
   const PinPromptPorts& pin_prompt_;
 
-  /** One numbered word of the phrase, as its page's grid shows it. */
-  struct RecoveryWord {
-    int n = 0;
-    ui::String word;
-  };
-  /** The phrase's words while it is shown (empty otherwise); cleared when the page closes. */
-  std::vector<RecoveryWord> recovery_words_;
-  /** One slot while the phrase is shown inline (desktop), none otherwise: the grid in the inline block is mounted by it (data-for), and the phone's page grid by `recovery_page_` the other way round, so the words are bound in one place only. */
-  struct InlineSlot {
-    int n = 1;
-  };
-  std::vector<InlineSlot> recovery_inline_;
-  /** The same for the phone's page. */
-  std::vector<InlineSlot> recovery_page_;
-  bool recovery_shown_ = false;
-  /** The words are in the view (one tap on the covered grid); until then `recovery_words_` holds numbers only. */
-  bool recovery_revealed_ = false;
-  /** The words, held here (not bound) until the reveal; cleared with the page. */
-  std::vector<std::string> recovery_secret_;
+  /** Me → Security and Storage's buttons. */
+  SecurityModel buttons_;
+  /** Link a new device's page: the reply code and its lines (the reply's text below is never bound: B166). */
+  LinkDeviceModel link_;
+  /** The recovery phrase's cards, covered until the one tap; cleared when the page closes. */
+  RecoveryPhraseModel recovery_;
   /**
    * Bumped on every reveal, hide and trip to the background: a pending auto-hide, or a reveal whose PIN was still
    * being checked, only acts on the showing it was set for.
@@ -171,27 +146,12 @@ private:
   uint64_t background_listener_ = 0;
   /** How long the page stays up (covered, or from the reveal). */
   static constexpr int64_t kRecoveryPhraseShownMs = 2 * 60 * 1000;
-  static constexpr size_t kRecoveryWordCount = 24;
   int64_t recovery_shown_ms_ = kRecoveryPhraseShownMs;
 
-  /** The sealed reply while it is shown: its QR code (bound) and the same as text (copy only, never bound: B166). */
-  bool link_reply_shown_ = false;
-  /** The page offers the camera for the new device's code. */
-  bool link_can_scan_ = false;
-  /** The system has a text share sheet: "Send…" shows beside "Copy as text". */
-  bool link_can_share_ = false;
-  ui::String link_reply_qr_rml_;
-  /** The reply code's side as CSS ("340dp"), taken from the page when the reply is made. */
-  ui::String link_qr_side_;
+  /** The sealed reply as text while it is shown (copy and send only, never bound: B166). */
   std::string link_reply_text_;
-  /** The 4 digits the person checked against the new device's (shown under the reply code). */
-  ui::String link_reply_code_;
-  bool link_reply_more_ = false;
   /** Bumped by ClearLinkReply: a check or seal still running for an older visit shows nothing. */
   uint64_t link_request_ = 0;
-  ui::String move_valid_label_;
-
-  bool show_change_pin_ = true;
 };
 
 } // namespace pbr

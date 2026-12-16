@@ -13,4 +13,12 @@ bool CopyToClipboard(const std::string& text) {
   return true;
 }
 
+std::string PasteFromClipboard() {
+  ui::String text;
+  if (ui::SystemInterface* system = ui::GetSystemInterface()) {
+    system->GetClipboardText(text);
+  }
+  return text;
+}
+
 } // namespace pp::dude::view
