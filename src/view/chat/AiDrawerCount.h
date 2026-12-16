@@ -2,8 +2,9 @@
 #include "view/ViewSystem.h"
 
 #include <string>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * The phone AI drawer's count line ("23 conversations"): every conversation the list holds, never the search box's
@@ -20,4 +21,4 @@ inline std::string AiDrawerCountLabel(const size_t all_conversations, const bool
   return ViewText(key, {{"count", std::to_string(all_conversations)}});
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

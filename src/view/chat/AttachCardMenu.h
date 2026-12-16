@@ -4,8 +4,9 @@
 
 #include <functional>
 #include <vector>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /** The "Contact card" entry a chat's "+" menu ends with (phone card, iPad menu, computer menu). */
 ContextMenuAction ContactCardAttachAction(std::function<void()> run);
@@ -16,4 +17,4 @@ ContextMenuAction ContactCardAttachAction(std::function<void()> run);
  */
 std::vector<ContextMenuAction> ComputerAttachActions(std::function<void()> file, std::function<void()> contact_card);
 
-} // namespace pbr
+} // namespace pp::dude::view

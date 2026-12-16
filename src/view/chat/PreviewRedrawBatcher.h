@@ -6,8 +6,9 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * Chat picture previews arrive one by one (two are made at a time); the rows showing them are redrawn at most once
@@ -48,4 +49,4 @@ private:
   std::optional<Clock::time_point> last_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

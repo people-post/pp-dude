@@ -1,7 +1,7 @@
 #include <stdexcept>
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "gui/chat/PendingUploadRows.h"
-#include "gui/chat/ChatSearchRows.h"
+#include "view/chat/ChatSearchRows.h"
 
 #include "delivery/types/MessagingLimits.h"
 #include "view/shell/DataModelHost.h"

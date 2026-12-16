@@ -1,9 +1,10 @@
-#include "gui/chat/AttachCardMenu.h"
+#include "view/chat/AttachCardMenu.h"
 #include "view/ViewSystem.h"
 
 #include <utility>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 ContextMenuAction ContactCardAttachAction(std::function<void()> run) {
   return {"chat_attach_contact_card", ViewText("chat.attach.contact_card"), nullptr, std::move(run),
@@ -17,4 +18,4 @@ std::vector<ContextMenuAction> ComputerAttachActions(std::function<void()> file,
   return actions;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

@@ -31,7 +31,7 @@
 #include "gui/chat/PhotoPreview.h"
 #include "gui/chat/ChatOpenMetrics.h"
 #include "gui/chat/ChatPictureTextures.h"
-#include "gui/chat/PreviewRedrawBatcher.h"
+#include "view/chat/PreviewRedrawBatcher.h"
 #include "view/chat/RegistrationRecovery.h"
 #include "gui/chat/SendFailureFix.h"
 #include "gui/chat/VoiceComposer.h"

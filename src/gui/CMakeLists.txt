@@ -13,7 +13,6 @@ pp_browser_add_feature_library(pp_gui
     CallController.cpp
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp
-    chat/AttachCardMenu.cpp
     chat/ChatMenus.cpp
     chat/ContactCardFlow.cpp
     chat/ForwardFlow.cpp

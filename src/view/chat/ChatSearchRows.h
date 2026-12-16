@@ -7,8 +7,9 @@
 #include <string_view>
 #include <unordered_set>
 #include <vector>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 namespace search_rows_detail {
 
@@ -144,4 +145,4 @@ inline void MarkSearchRows(std::vector<MessageDisplayRow>& rows, const std::unor
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::view
