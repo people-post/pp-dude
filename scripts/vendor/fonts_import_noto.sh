@@ -7,7 +7,6 @@ FONTS="${ROOT}/assets/fonts"
 NOTO_CJK_REF="main"
 NOTO_CJK_OTC_URL="https://github.com/notofonts/noto-cjk/raw/${NOTO_CJK_REF}/Sans/OTC/NotoSansCJK-Regular.ttc"
 NOTO_COLOR_EMOJI_URL="https://github.com/googlefonts/noto-emoji/raw/main/fonts/NotoColorEmoji.ttf"
-NOTO_COLOR_EMOJI_LICENSE_URL="https://raw.githubusercontent.com/googlefonts/noto-emoji/main/fonts/LICENSE"
 
 mkdir -p "${FONTS}"
 
@@ -41,9 +40,6 @@ download "${NOTO_SC_SUBSET_URL}/NotoSansSC-Bold.otf" "${FONTS}/NotoSansSC-Bold.o
 
 echo "==> Noto Color Emoji (CBDT)"
 download "${NOTO_COLOR_EMOJI_URL}" "${FONTS}/NotoColorEmoji.ttf"
-if [[ ! -f "${FONTS}/NotoColorEmoji-LICENSE.txt" ]]; then
-  curl -fsSL "${NOTO_COLOR_EMOJI_LICENSE_URL}" -o "${FONTS}/NotoColorEmoji-LICENSE.txt"
-fi
 
 # Keep monochrome face as secondary fallback for environments without color glyphs.
 echo "==> Noto Emoji monochrome (secondary fallback)"
@@ -51,19 +47,8 @@ if [[ ! -f "${FONTS}/NotoEmoji-Regular.ttf" ]]; then
   echo "  missing NotoEmoji-Regular.ttf — copy from an RmlUi samples tree or restore from git history"
 fi
 
-if [[ ! -f "${FONTS}/NotoCJK-LICENSE.txt" ]]; then
-  cat > "${FONTS}/NotoCJK-LICENSE.txt" <<'EOF'
-Noto Sans CJK and Noto Emoji are licensed under the SIL Open Font License 1.1.
-See https://github.com/notofonts/noto-cjk and NotoColorEmoji-LICENSE.txt / NotoEmoji-LICENSE.txt.
-EOF
-fi
-
-if [[ ! -f "${FONTS}/NotoEmoji-LICENSE.txt" ]]; then
-  cat > "${FONTS}/NotoEmoji-LICENSE.txt" <<'EOF'
-Noto Emoji (monochrome) is licensed under the SIL Open Font License 1.1.
-See https://github.com/googlefonts/noto-emoji
-EOF
-fi
+# Each font's *-LICENSE.txt is committed: its source, its copyright line (from the font's name table) and the full
+# OFL text. A new or updated font updates it and its section in THIRD_PARTY_NOTICES.md in the same change.
 
 if [[ -f "${FONTS}/NotoSansSC-Regular.subset.ttf" ]]; then
   echo "==> Removing superseded UI subset font"
