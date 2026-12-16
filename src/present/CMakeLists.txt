@@ -44,6 +44,7 @@ pp_browser_add_feature_library(pp_dude_present
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp
     chat/ChatActionLabel.cpp
+    chat/ChatController.cpp
     chat/ChatMentionPicker.cpp
     chat/ChatMenus.cpp
     chat/ChatPeerSheet.cpp
@@ -115,6 +116,8 @@ pp_browser_add_feature_library(pp_dude_present
     pp_dude_view
     pp_dude_scan
     pp_dude_platform
+    pp_dude_ai_hub
+    pp_dude_product
     pp_messaging_hub
     pp_calls_hub)
 # The saved QR picture (QrPng.cpp) encodes with the same library as the view's QR code.

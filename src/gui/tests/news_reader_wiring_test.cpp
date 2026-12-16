@@ -40,7 +40,7 @@ std::string Body(const std::string& file, const std::string& signature) {
   return source.substr(at + 1, close == std::string::npos ? std::string::npos : close + 2 - (at + 1));
 }
 
-constexpr const char* kController = "src/gui/chat/ChatController.cpp";
+constexpr const char* kController = "src/present/chat/ChatController.cpp";
 
 TEST(NewsReaderWiringTest, TheSheetClosesOnLockSignOutDeleteAndClear) {
   // The lock check runs in Update; sign-out and a profile reset tear the chat down.
@@ -61,7 +61,7 @@ TEST(NewsReaderWiringTest, TheReaderIsAModalPanelThatIsRefusedWhileAnotherModalF
   EXPECT_LT(refused, open.find("ShowNewsItem(index);")) << "refused before a read starts";
   EXPECT_NE(open.find("flow_coordinator_.begin_modal(news_reader_layer_"), std::string::npos);
   EXPECT_NE(Body(kController, "void ChatController::RegisterNewsReaderKeys(").find("KI_TAB"), std::string::npos);
-  const std::string setup = ReadFile(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  const std::string setup = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   EXPECT_NE(setup.find("RegisterMentionPickerKeys();\n  RegisterNewsReaderKeys();"), std::string::npos);
   const std::string app = ReadFile(std::string(PP_SOURCE_DIR) + "/src/app/Application.cpp");
   EXPECT_NE(app.find("flow_ports.is_modal_active = [this]() { return flow_->IsActive(); };"), std::string::npos);
@@ -110,7 +110,7 @@ TEST(NewsReaderWiringTest, ClosingTheSheetNeverStopsTheRead) {
 }
 
 TEST(NewsReaderWiringTest, TheAskAiPanelAndItsQuestionCheckIgnoreTheReader) {
-  const std::string header = ReadFile(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.h");
+  const std::string header = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.h");
   EXPECT_NE(header.find("OpenChatLinkIn(thread_id, entry_id, link_index, /*news_reader=*/false);"), std::string::npos)
       << "a news item in the ask-AI panel opens the browser (one sheet at a time there)";
   EXPECT_NE(Body(kController, "bool ChatController::AskAiLastIsQuestion(").find("NewestShownMessage("),

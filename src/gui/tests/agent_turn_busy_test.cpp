@@ -464,7 +464,7 @@ TEST(AgentTurnHomeSendTest, TheWideAiConversationHasItsOwnDraftAndAFirstSendStay
   chrome.primary_pane_key = "chat";
   // The controller keys its draft and its busy checks on the same helper, and a first send from the AI home stays on
   // the AI page instead of jumping to the Chats list (read from the source: the controller needs a live facade).
-  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   std::stringstream source;
   source << in.rdbuf();
   const std::string text = source.str();

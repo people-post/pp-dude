@@ -48,7 +48,7 @@ bool Has(const std::string& text, const std::string& part) {
   return text.find(part) != std::string::npos;
 }
 
-constexpr const char* kController = "src/gui/chat/ChatController.cpp";
+constexpr const char* kController = "src/present/chat/ChatController.cpp";
 constexpr const char* kHub = "modules/messaging/hub/ConversationsHub.cpp";
 
 TEST(DownloadRingWiring, ProgressDrawsTheRingsAndTouchesNothingElse) {

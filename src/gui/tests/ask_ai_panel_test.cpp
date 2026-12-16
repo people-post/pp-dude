@@ -733,10 +733,10 @@ std::string Body(const std::string& source, const std::string& signature) {
 
 // Kenneth: New chat's "AI chat" starts a new AI chat again; being the newest, it is the one the panel continues.
 TEST(AskAiPanelSourceTest, NewChatsAiChatStartsANewAiChat) {
-  const std::string header = ReadSource("src/gui/chat/ChatController.h");
+  const std::string header = ReadSource("src/present/chat/ChatController.h");
   ASSERT_FALSE(header.empty());
   EXPECT_NE(header.find("void StartNewAiChat() { OnNewChat(); }"), std::string::npos);
-  EXPECT_EQ(ReadSource("src/gui/chat/ChatController.cpp").find("void ChatController::StartNewAiChat("),
+  EXPECT_EQ(ReadSource("src/present/chat/ChatController.cpp").find("void ChatController::StartNewAiChat("),
             std::string::npos)
       << "no phone-only path to the shared chat";
 }
@@ -749,7 +749,7 @@ TEST(AskAiPanelSourceTest, OnlyGetStartedAndCapabilitiesChipsOpenThePanel) {
   EXPECT_NE(home.find("send_suggestion_in_chat('{{i18n:home.suggestion.headlines_prompt}}')"), std::string::npos);
   EXPECT_NE(home.find("send_suggestion('{{i18n:home.suggestion.get_started_prompt}}')"), std::string::npos);
   EXPECT_NE(home.find("send_suggestion('{{i18n:home.suggestion.capabilities_prompt}}')"), std::string::npos);
-  const std::string source = ReadSource("src/gui/chat/ChatController.cpp");
+  const std::string source = ReadSource("src/present/chat/ChatController.cpp");
   const size_t at = source.find("a.send_suggestion_in_chat = ");
   ASSERT_NE(at, std::string::npos);
   const std::string handler = source.substr(at, source.find("};", at) - at);
@@ -1003,7 +1003,7 @@ TEST(AskAiInputRowSourceTest, ThePanelHasNoMicrophone) {
 // A permission card tapped in the panel belongs to the panel's AI chat: a stale one is rewritten there, never in the
 // chat open under the panel.
 TEST(AskAiPanelSourceTest, APanelCardIsAnsweredInItsOwnChat) {
-  const std::string source = ReadSource("src/gui/chat/ChatController.cpp");
+  const std::string source = ReadSource("src/present/chat/ChatController.cpp");
   const std::string run = Body(source, "void ChatController::AskAiRunAction(");
   ASSERT_FALSE(run.empty());
   EXPECT_NE(run.find("HandleLocalActionIn(thread_id, action.message"), std::string::npos);

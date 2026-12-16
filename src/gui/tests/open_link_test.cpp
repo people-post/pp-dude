@@ -45,7 +45,7 @@ std::optional<std::string> FunctionBody(const std::string& source, const std::st
 }
 
 std::string ControllerSource() {
-  return ReadFile(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  return ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
 }
 
 TEST(OpenLinkSourceTest, OwnFeedLinksOpenWithoutAPrompt) {

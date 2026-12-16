@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/chat/ChatController.h"
+#include "present/chat/ChatController.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "view/shell/ShellHost.h"
 #include "config/SessionStore.h"

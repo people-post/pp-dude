@@ -89,7 +89,7 @@ TEST(ThreadDraftsTest, MergeDraftTextByMode) {
 }
 
 std::string ControllerSource() {
-  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp", std::ios::binary);
+  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp", std::ios::binary);
   std::ostringstream out;
   out << in.rdbuf();
   std::string text = out.str();

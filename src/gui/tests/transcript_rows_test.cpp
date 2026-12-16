@@ -505,7 +505,7 @@ TEST(ChatMenusEditTest, WhileEditingTheMenuHasNoEditReplyOrAskAi) {
     uses += body.find("RemoveActionsWhileEditing(actions);", next) == body.find_first_not_of(' ', next) ? 1 : 0;
   }
   EXPECT_EQ(uses, 2u) << "the item menu and the message menu";
-  const std::string controller = read("/src/gui/chat/ChatController.cpp");
+  const std::string controller = read("/src/present/chat/ChatController.cpp");
   const size_t start = controller.find("void ChatController::StartEditMessage(");
   ASSERT_NE(start, std::string::npos);
   const size_t guard = controller.find("if (presenter_.EditingIn(thread_id)) {\n    return;", start);

@@ -6,7 +6,7 @@
 // InboxController::BuildTranscript does (reactions folded onto their messages, edits never shown).
 #include "delivery/types/MessagingLimits.h"
 #include "view/UiFrameStats.h"
-#include "gui/chat/ChatController.h"
+#include "present/chat/ChatController.h"
 #include "view/chat/ChatDataModel.h"
 #include "present/chat/ChatOpenMetrics.h"
 #include "view/chat/ChatScreenState.h"
@@ -919,7 +919,7 @@ TEST(ChatSyncSlowLineTest, TheLineSaysWhereTheTimeWentAndWhatCausedIt) {
 
 TEST(ChatWindowLineTest, TheControllerWritesTheLineWithThePageReadingOnlyAfterAPage) {
   const std::string schedule =
-      Body("src/gui/chat/ChatController.cpp", "void ChatController::ScheduleChatWindowMetric(");
+      Body("src/present/chat/ChatController.cpp", "void ChatController::ScheduleChatWindowMetric(");
   EXPECT_NE(schedule.find("ChatWindowLine(chat_.messages, exited,"), std::string::npos);
   EXPECT_NE(schedule.find("exited ? std::nullopt : scroller_.TakePageReading()"), std::string::npos);
   EXPECT_EQ(schedule.find("MetricsLine line(\"chat.window\")"), std::string::npos) << "one place builds the line";
@@ -1389,12 +1389,12 @@ TEST_F(ChatReopenTest, ACallPageOverTheChatKeepsTheWindow) {
 
 TEST(ChatReopenSourceTest, OnlyLeavingTheChatPageMarksIt) {
   // ChatController cannot be built in a unit test: where it tells the scroller is read from the source.
-  const std::string poll = Body("src/gui/chat/ChatController.cpp", "void ChatController::PollChatShowing(");
+  const std::string poll = Body("src/present/chat/ChatController.cpp", "void ChatController::PollChatShowing(");
   EXPECT_NE(poll.find("scroller_.OnChatLeft()"), std::string::npos);
   // Not the background (the chat page stays the chat page), not the shell rebuild, not the vault lock.
-  const std::string showing = Body("src/gui/chat/ChatController.cpp", "bool ChatController::ChatShowing(");
+  const std::string showing = Body("src/present/chat/ChatController.cpp", "bool ChatController::ChatShowing(");
   EXPECT_EQ(showing.find("Foreground"), std::string::npos);
-  const std::string pause = Body("src/gui/chat/ChatController.cpp", "void ChatController::OnApplicationPause(");
+  const std::string pause = Body("src/present/chat/ChatController.cpp", "void ChatController::OnApplicationPause(");
   EXPECT_EQ(pause.find("OnChatLeft"), std::string::npos);
   EXPECT_NE(poll.find("MessagingReady()"), std::string::npos) << "a lock is not leaving";
 }
@@ -1407,12 +1407,12 @@ TEST(ChatFirstScreenCountTest, FirstScreenMessagesByKind) {
 
 TEST(ChatFirstScreenCountTest, TheControllerPassesTheCountAndReportsTheResult) {
   // ChatController cannot be built in a unit test: that the switch passes the count is read from the source.
-  const std::string sync = Body("src/gui/chat/ChatController.cpp", "void ChatController::SyncDisplayFromThread(");
+  const std::string sync = Body("src/present/chat/ChatController.cpp", "void ChatController::SyncDisplayFromThread(");
   EXPECT_NE(sync.find("BeginDisplaySync("), std::string::npos);
   EXPECT_NE(sync.find("FirstScreenMessages("), std::string::npos);
   // chat.open says how the open's first screen went: recorded with the open's rows, written with its layout.
   EXPECT_NE(sync.find("FirstScreenResult()"), std::string::npos);
-  const std::string open = Body("src/gui/chat/ChatController.cpp", "void ChatController::OnSyncLayoutMeasured(");
+  const std::string open = Body("src/present/chat/ChatController.cpp", "void ChatController::OnSyncLayoutMeasured(");
   EXPECT_NE(open.find("\"first_screen\""), std::string::npos);
   EXPECT_NE(open.find("FirstScreenWord("), std::string::npos);
 }

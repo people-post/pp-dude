@@ -51,7 +51,7 @@ std::string Body(const std::string& file, const std::string& signature) {
   return body.value_or(std::string());
 }
 
-constexpr const char* kController = "src/gui/chat/ChatController.cpp";
+constexpr const char* kController = "src/present/chat/ChatController.cpp";
 
 // The lock: the rows lose their pictures, posters and covers (and are drawn again) before their textures are queued
 // for release; the release itself runs a frame later (ReleaseQueuedTextures).

@@ -96,7 +96,7 @@ TEST(PlusContactCardPageTest, BothContactPagesCarryTheTwoReminderLines) {
 // ChatController cannot be built in a unit test, so the phone card and the iPad / small menus (which need a tap's
 // element) are pinned in its source: each ends with the same Contact card entry, before the Cancel row where there is one.
 TEST(PlusContactCardMenusTest, ThePhoneAndTabletMenusEndWithTheContactCardEntry) {
-  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   std::stringstream buffer;
   buffer << in.rdbuf();
   const std::string source = buffer.str();
@@ -139,7 +139,7 @@ TEST_F(PlusContactCardTest, TheCardLinesOfTheMemberPageEndWithAFullStop) {
 // Everywhere a lock, a sign-out or a teardown stops a forward it stops the contact-card picker and send too (the picker
 // would list the old profile's contacts).
 TEST(PlusContactCardWiringTest, EveryStopOfTheForwardFlowAlsoStopsTheCardFlow) {
-  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   std::stringstream buffer;
   buffer << in.rdbuf();
   const std::string source = buffer.str();

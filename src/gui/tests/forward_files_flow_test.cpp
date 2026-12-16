@@ -804,7 +804,7 @@ TEST_F(ForwardFilesFlowTest, AnIncomingCallIsShownAboveTheProgressPageAndTheRunG
   EXPECT_EQ(pills, (std::vector<std::string>{Tr("chat.forward.done")}));
 
   // Only an answered or placed call (in progress) takes the page away; a ring does not, in the controller's wiring.
-  const std::string chat = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  const std::string chat = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   EXPECT_NE(chat.find("forward_flow_->ProgressOpen() && ChromeSnapshot().call_in_progress"), std::string::npos);
   EXPECT_EQ(chat.find("forward_flow_->ProgressOpen() && ChromeSnapshot().call_shown"), std::string::npos);
 }
@@ -862,7 +862,7 @@ TEST(ScreenAwakeHoldsTest, TheCallControllerGoesThroughTheSharedHolds) {
   EXPECT_NE(header.find("ScreenAwakeHolds::Shared().Set(ScreenAwakeHolds::Holder::Call"), std::string::npos);
   EXPECT_EQ(header.find("ScreenAwake::SetKeepScreenOn(on, screen_awake_reason_)"), std::string::npos)
       << "the call no longer flips the OS switch behind a forward's back";
-  const std::string chat = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  const std::string chat = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   EXPECT_NE(chat.find("ScreenAwakeHolds::Shared().Set(ScreenAwakeHolds::Holder::Forward"), std::string::npos);
 }
 

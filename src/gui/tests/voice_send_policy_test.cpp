@@ -48,7 +48,7 @@ TEST(VoiceSendPolicy, TheRememberedVoiceModeComesBackOnlyWhereItIsSafe) {
 // The keyboard key leaves voice mode and the choice is remembered; reopening a chat restores it. (The controller is wired
 // to the whole app, so these are source pins; the decisions themselves are tested above and in voice_composer_test.)
 TEST(VoiceSendPolicy, TheKeyboardKeyIsTheOnlyWayOutAndItIsRemembered) {
-  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/chat/ChatController.cpp");
+  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / "src/present/chat/ChatController.cpp");
   std::stringstream text;
   text << in.rdbuf();
   const std::string source = text.str();

@@ -1,6 +1,6 @@
 // The phone chat's bottom: the real chat.rml and composer.rml mounted the way ShellLayoutRml lays out the compact chat
 // overlay (pane body, then the composer mount), on the real stylesheets.
-#include "gui/chat/ChatController.h"
+#include "present/chat/ChatController.h"
 #include "view/chat/ChatPage.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/shell/DataModelHost.h"

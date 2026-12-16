@@ -94,7 +94,7 @@
 #include <functional>
 #include <utility>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 namespace pp::dude::view {
 class InputCoordinator;
@@ -105,7 +105,7 @@ class Context;
 class Element;
 } // namespace ui
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** One chats-list row as the RML binds it (letter avatar, or the person's photo when `icon_path` is set). */
 SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from);
@@ -1318,4 +1318,4 @@ private:
   void ForgetComposerExtras(const std::string& key);
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

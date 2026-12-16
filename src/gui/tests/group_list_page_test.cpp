@@ -174,7 +174,7 @@ TEST_F(GroupListPageTest, TheOpenPageDropsAGroupLeftFromItsMenu) {
 }
 
 TEST(GroupListMarkupTest, TheChatsTellContactsWhenTheyChange) {
-  const std::string chat = ReadSource("src/gui/chat/ChatController.cpp");
+  const std::string chat = ReadSource("src/present/chat/ChatController.cpp");
   const size_t refresh = chat.find("void ChatController::RefreshFromMessaging() {");
   ASSERT_NE(refresh, std::string::npos);
   const size_t told = chat.find("contacts_notify_.threads_changed();", refresh);

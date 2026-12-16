@@ -37,7 +37,7 @@ std::string Body(const std::string& source, const std::string& signature) {
 }
 
 const std::string& Controller() {
-  static const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  static const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   return source;
 }
 
@@ -149,7 +149,7 @@ TEST(ForwardFlowWiringTest, TheProgressPageIsOpenedDrawnAndClosedThroughTheFlows
       << "AttachmentBusy() reaches the presenter";
   EXPECT_NE(ctor.find("presenter_.SetForwardCallActive("), std::string::npos);
   EXPECT_NE(Controller().find("forward_progress_.RegisterModel(context)"), std::string::npos);
-  const std::string header = ReadFile(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.h");
+  const std::string header = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.h");
   EXPECT_NE(header.find("forward_progress_.BindFlowCoordinator(ports)"), std::string::npos);
   EXPECT_NE(Controller().find("forward_progress_.BindShellNavigation(shell_navigation_)"), std::string::npos);
 }

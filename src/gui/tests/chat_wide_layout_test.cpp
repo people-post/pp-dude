@@ -431,7 +431,7 @@ TEST_F(ChatWideLayoutTest, TheMenuAndTheBarShareTheOneDecision) {
   EXPECT_NE(menus.find("if (slots.forward)", decide), std::string::npos);
   EXPECT_NE(menus.find("if (slots.copy)", decide), std::string::npos);
   EXPECT_NE(menus.find("} else if (slots.edit)", decide), std::string::npos);
-  const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   const size_t offer = controller.find("facts.bar_offer =");
   ASSERT_NE(offer, std::string::npos);
   EXPECT_NE(controller.find("DecideMessageMenuSlots(takes_reactions", offer), std::string::npos);
@@ -544,7 +544,7 @@ TEST_F(ChatWideLayoutTest, TheHoverBarOffersExactlyTheMessageMenusItems) {
   EXPECT_NE(menus.find("QuickReactions(host_.RecentEmojis())", for_request), std::string::npos);
   // Edit: the menu offers it on host_.CanEditMessage (and not while editing); the bar's pencil asks the same of the controller.
   EXPECT_NE(menus.find("host_.CanEditMessage(message_id)", for_request), std::string::npos);
-  const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   const size_t can_edit_at = controller.find("facts.can_edit =");
   ASSERT_NE(can_edit_at, std::string::npos);
   const std::string can_edit_body = controller.substr(can_edit_at, 220);
@@ -574,7 +574,7 @@ TEST_F(ChatWideLayoutTest, TheHoverBarForwardButtonForwardsOneMessageAndSelectIs
   EXPECT_LT(forward, many) << "right after Forward, in the list both the right-click and the bar's More show";
   EXPECT_NE(menus.find("host_.BeginForward(message_id)", forward), std::string::npos);
   EXPECT_NE(menus.find("host_.BeginSelect(message_id)", many), std::string::npos);
-  const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   const size_t begin = controller.find("void ChatController::BeginForward(");
   ASSERT_NE(begin, std::string::npos);
   EXPECT_NE(controller.substr(begin, 400).find("forward_flow_->BeginSingle("), std::string::npos);
@@ -637,7 +637,7 @@ TEST_F(ChatWideLayoutTest, TheHoverBarOffersForwardForAPicture) {
   EXPECT_TRUE(DecideMessageMenuSlots(true, true, true, false, /*can_forward=*/true).forward);
   EXPECT_TRUE(DecideMessageMenuSlots(true, false, false, false, /*can_forward=*/true).forward)
       << "a message with no words of its own still has Forward when the presenter says so";
-  const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   const size_t offer = controller.find("facts.bar_offer =");
   ASSERT_NE(offer, std::string::npos);
   // The bar's Forward comes from the row (built from its message), never from a store read per row per render.
@@ -665,7 +665,7 @@ TEST_F(ChatWideLayoutTest, TheRightClickMenuOffersForward) {
   const size_t choosing = menus.find("if (presenter_.ForwardChoosing()) {", for_request);
   EXPECT_NE(choosing, std::string::npos) << "no menu while choosing";
   EXPECT_LT(choosing, forward);
-  const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   EXPECT_NE(controller.find("a.msg_bar_forward = "), std::string::npos);
   EXPECT_NE(controller.find("MessageBarAction::Forward"), std::string::npos);
   EXPECT_STREQ(MessageBarActionId(MessageBarAction::Forward), "forward_message");

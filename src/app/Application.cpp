@@ -83,7 +83,7 @@
 #include "view/InputCoordinator.h"
 #include "view/ContextMenuHost.h"
 #include "view/ViewCatalog.h"
-#include "gui/chat/ChatController.h"
+#include "present/chat/ChatController.h"
 #include "product/MessagingTools.h"
 #include "present/settings/AboutSettingsSection.h"
 #include "present/settings/SettingsTools.h"

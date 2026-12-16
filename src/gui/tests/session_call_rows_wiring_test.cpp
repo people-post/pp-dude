@@ -21,7 +21,7 @@ std::string ReadFile(const std::string& relative) {
 }
 
 TEST(SessionCallRowsWiringTest, TheListIsBuiltAndRefreshedThroughTheSameMarkingFunction) {
-  const std::string controller = ReadFile("src/gui/chat/ChatController.cpp");
+  const std::string controller = ReadFile("src/present/chat/ChatController.cpp");
   ASSERT_FALSE(controller.empty());
   const size_t apply = controller.find("void ChatController::ApplySessionList()");
   ASSERT_NE(apply, std::string::npos);
@@ -38,7 +38,7 @@ TEST(SessionCallRowsWiringTest, TheListIsBuiltAndRefreshedThroughTheSameMarkingF
 }
 
 TEST(SessionCallRowsWiringTest, TheChatLayerReadsTheCallThroughTheChromeSnapshotNotTheShellsState) {
-  const std::string controller = ReadFile("src/gui/chat/ChatController.cpp");
+  const std::string controller = ReadFile("src/present/chat/ChatController.cpp");
   EXPECT_NE(controller.find(".ring_thread = chrome.call_ring_thread"), std::string::npos);
   EXPECT_NE(controller.find(".call_thread = chrome.call_thread"), std::string::npos);
   EXPECT_NE(controller.find(".wide = chrome.layout_mode != LayoutMode::Compact"), std::string::npos);
@@ -54,7 +54,7 @@ TEST(SessionCallRowsWiringTest, TheAppBindsTheShellsCallRowsCallbackToTheChatCon
   EXPECT_NE(app.find("shell.SetOnCallRowsChanged([&chat]() { chat.OnCallRowsChanged(); });"), std::string::npos);
   // The clock goes to its own callback, which rewrites one text and walks no row.
   EXPECT_NE(app.find("shell.SetOnCallClockChanged([&chat]() { chat.OnCallClockChanged(); });"), std::string::npos);
-  const std::string controller = ReadFile("src/gui/chat/ChatController.cpp");
+  const std::string controller = ReadFile("src/present/chat/ChatController.cpp");
   const size_t clock = controller.find("void ChatController::OnCallClockChanged()");
   ASSERT_NE(clock, std::string::npos);
   const std::string body = controller.substr(clock, controller.find("\n}\n", clock) - clock);

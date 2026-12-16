@@ -43,7 +43,7 @@ std::optional<std::string> FunctionBody(const std::string& source, const std::st
 }
 
 TEST(AgentBusySourceTest, SendPathsDoNotReadTheGlobalLoadingFlag) {
-  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   ASSERT_FALSE(source.empty()) << "ChatController.cpp not found under PP_SOURCE_DIR";
   for (const char* signature : {"void ChatController::SendUserText(", "void ChatController::OnSendMessage("}) {
     const auto body = FunctionBody(source, signature);

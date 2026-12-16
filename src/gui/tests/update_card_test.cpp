@@ -3,7 +3,7 @@
 #include "present/UpdatePrefs.h"
 #include "config/SessionStore.h"
 #include "present/UpdateCard.h"
-#include "gui/chat/ChatController.h"
+#include "present/chat/ChatController.h"
 
 #include "common/Logger.h"
 #include <gtest/gtest.h>

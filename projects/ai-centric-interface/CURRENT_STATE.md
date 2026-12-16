@@ -176,7 +176,7 @@ new replies update chat but not panel until unpinned | | **Multi - block navigat
 | `src/base/ai/StructuredTextParser.h/.cpp` | Candidates, dual render, teasers |
 | `src/ai/hub/AgentSession.h/.cpp` | Pass `response_goal` / `render_mode` in `AgentEvent` |
 | `src/present/chat/WorkingSetController.h/.cpp` | Sticky lifecycle, apply/open/clear |
-| `src/gui/chat/ChatController.h/.cpp` | Owns WorkingSetController; RML callbacks + reply hooks |
+| `src/present/chat/ChatController.h/.cpp` | Owns WorkingSetController; RML callbacks + reply hooks |
 | `assets/views/preview.rml` | Dynamic working set chrome |
 | `assets/themes/base.rcss` | Panel + chip styles |
 | `src/base/ai/PromptBuilder.cpp` | Side panel guidance for LLM |

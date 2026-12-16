@@ -1025,7 +1025,7 @@ TEST(ShellHostHiddenTabTest, TheChatShownAgainIsMarkedRead) {
   EXPECT_NE(read("src/app/Application.cpp")
                 .find("shell.SetOnCompactChatShownAgain([&chat]() { chat.OnCompactChatShownAgain(); });"),
             std::string::npos);
-  const std::string chat = read("src/gui/chat/ChatController.cpp");
+  const std::string chat = read("src/present/chat/ChatController.cpp");
   const size_t at = chat.find("void ChatController::OnCompactChatShownAgain() {");
   ASSERT_NE(at, std::string::npos);
   const std::string body = chat.substr(at, chat.find("\n}\n", at) - at);

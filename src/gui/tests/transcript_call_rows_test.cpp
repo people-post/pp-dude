@@ -315,7 +315,7 @@ TEST(CallRecordMenuTest, TheMessageMenuIsEmptyForACallRecordBeforeAnythingIsOffe
   EXPECT_LT(guard, body.find("QuickReactions(")) << "before the reactions";
   EXPECT_LT(guard, body.find("\"reply_message\""));
   EXPECT_LT(guard, body.find("\"delete_message\""));
-  const std::string controller = read("/src/gui/chat/ChatController.cpp");
+  const std::string controller = read("/src/present/chat/ChatController.cpp");
   const size_t is_record = controller.find("bool ChatController::IsCallRecord(");
   ASSERT_NE(is_record, std::string::npos);
   EXPECT_NE(controller.find("CallSummaryRowOf(", is_record), std::string::npos);

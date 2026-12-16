@@ -4,7 +4,6 @@ include(PpBrowserFeature)
 
 pp_browser_add_feature_library(pp_gui
   SOURCES
-    chat/ChatController.cpp
     MascotPackController.cpp
     MascotPackHttpSource.cpp
     shell/MascotPackCache.cpp

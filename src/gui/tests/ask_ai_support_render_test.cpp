@@ -621,7 +621,7 @@ std::string Body(const std::string& source, const std::string& signature) {
 
 TEST(AskAiSupportWiringTest, EachMessagesRefreshReadsTheSheetsChatBeforeTheListIsDrawn) {
   const std::string refresh =
-      Body(Source("src/gui/chat/ChatController.cpp"), "void ChatController::RefreshFromMessaging(");
+      Body(Source("src/present/chat/ChatController.cpp"), "void ChatController::RefreshFromMessaging(");
   const size_t sheet = refresh.find("ask_ai_.OnMessagesChanged()");
   ASSERT_NE(sheet, std::string::npos);
   EXPECT_LT(sheet, refresh.find("SyncShellSessions()")) << "read before the chats list is drawn";
@@ -629,17 +629,19 @@ TEST(AskAiSupportWiringTest, EachMessagesRefreshReadsTheSheetsChatBeforeTheListI
 }
 
 TEST(AskAiSupportWiringTest, TheSendMarkTimerRedrawsTheSheetToo) {
-  const std::string redraw = Body(Source("src/gui/chat/ChatController.cpp"), "void ChatController::RedrawSendMarks(");
+  const std::string redraw =
+      Body(Source("src/present/chat/ChatController.cpp"), "void ChatController::RedrawSendMarks(");
   EXPECT_NE(redraw.find("ask_ai_.OnMessagesChanged()"), std::string::npos);
 }
 
 TEST(AskAiSupportWiringTest, ComingBackAsksTheSheetToReadItsChat) {
-  const std::string back = Body(Source("src/gui/chat/ChatController.cpp"), "void ChatController::OnAttentiveAgain(");
+  const std::string back =
+      Body(Source("src/present/chat/ChatController.cpp"), "void ChatController::OnAttentiveAgain(");
   EXPECT_NE(back.find("ask_ai_.OnAttentiveAgain()"), std::string::npos);
 }
 
 TEST(AskAiSupportWiringTest, TheBackgroundNoticeAsksTheSheetFirst) {
-  const std::string controller = Source("src/gui/chat/ChatController.cpp");
+  const std::string controller = Source("src/present/chat/ChatController.cpp");
   const size_t at = controller.find("facade_->SetOnBackgroundUnread(");
   ASSERT_NE(at, std::string::npos);
   const std::string callback = controller.substr(at, controller.find("\n  });\n", at) - at);
@@ -649,11 +651,12 @@ TEST(AskAiSupportWiringTest, TheBackgroundNoticeAsksTheSheetFirst) {
 }
 
 TEST(AskAiSupportWiringTest, ReadingTheSheetsChatIsTheChatsOwnRead) {
-  const std::string read = Body(Source("src/gui/chat/ChatController.cpp"), "void ChatController::AskAiMarkRead(");
+  const std::string read = Body(Source("src/present/chat/ChatController.cpp"), "void ChatController::AskAiMarkRead(");
   EXPECT_NE(read.find("presenter_.MarkRead(thread_id)"), std::string::npos);
   EXPECT_NE(read.find("ILocalNotifier::Instance().ClearForThread(thread_id)"), std::string::npos);
   EXPECT_NE(read.find("reading_open_chat_ = true"), std::string::npos) << "no loop through the refresh it causes";
-  const std::string attentive = Body(Source("src/gui/chat/ChatController.cpp"), "bool ChatController::AskAiAttentive(");
+  const std::string attentive =
+      Body(Source("src/present/chat/ChatController.cpp"), "bool ChatController::AskAiAttentive(");
   EXPECT_NE(attentive.find("AppLifecycle::IsUserAttentive()"), std::string::npos);
 }
 

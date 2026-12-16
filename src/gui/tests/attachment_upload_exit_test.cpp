@@ -27,11 +27,11 @@ std::string ReadAll(const std::string& path) {
 }
 
 std::string Controller() {
-  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
 }
 
 std::string Header() {
-  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.h");
+  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.h");
 }
 
 /** The body of the function whose definition starts with `signature` (to its closing brace at column 0). */

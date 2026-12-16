@@ -121,7 +121,7 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 | Task | Where to look |
 |------|---------------|
 | A format change (wire, signed bytes, HTTP, the relay's data) | [COMPATIBILITY.md](docs/contracts/COMPATIBILITY.md), [projects/release-compatibility/](projects/release-compatibility/) |
-| Default chat UI | `assets/samples/window_shell.rml`, `assets/views/home.rml`, `assets/views/chat.rml`, `src/gui/chat/ChatController.cpp` |
+| Default chat UI | `assets/samples/window_shell.rml`, `assets/views/home.rml`, `assets/views/chat.rml`, `src/present/chat/ChatController.cpp` |
 | Window shell, layout, theme | `src/gui/shell/ShellHost.*`, `assets/themes/base.rcss`, [WINDOW_SHELL.md](docs/ui/WINDOW_SHELL.md), [WORKING_SET_PANEL.md](docs/ui/WORKING_SET_PANEL.md) |
 | App entry, bootstrap, config, profiles | `src/app/Application.cpp`, `src/app/main.cpp`, `src/app/Bootstrap.*`, `src/config/`, [DATA_LAYOUT.md](docs/contracts/DATA_LAYOUT.md), [CONFIGURATION.md](docs/ops/CONFIGURATION.md) |
 | AI turns, structured replies, agent conversation | `src/ai/` (`TurnPlan.*`, `StructuredTextParser.cpp`, `PromptBuilder.cpp`), `src/ai/hub/` (`AgentSession`, `TurnExecutor`), [AGENT_CONVERSATION.md](docs/ui/AGENT_CONVERSATION.md) |

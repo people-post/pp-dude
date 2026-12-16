@@ -6,7 +6,7 @@
 #include "present/MessageForward.h"
 #include "i18n/LocalizationService.h"
 #include "view/FlowCoordinator.h"
-#include "gui/chat/ChatController.h"
+#include "present/chat/ChatController.h"
 #include "view/chat/ChatPage.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/chat/ForwardProgressController.h"
@@ -1077,7 +1077,7 @@ TEST_F(ForwardWideTest, TheWideProgressPageSaysToKeepPPOpen) {
 // other call of it exists, so a window losing focus or being minimised cannot end a forward (the presenter's own
 // notices for those two are no-ops, and the call-started stop is its own event).
 TEST_F(ForwardWideTest, OnDesktopLosingFocusOrMinimisingDoesNotStopTheForward) {
-  const std::string controller = ReadSource("src/gui/chat/ChatController.cpp");
+  const std::string controller = ReadSource("src/present/chat/ChatController.cpp");
   const size_t listener = controller.find("forward_flow_->OnAppEnteredBackground()");
   ASSERT_NE(listener, std::string::npos);
   EXPECT_EQ(controller.find("forward_flow_->OnAppEnteredBackground()", listener + 1), std::string::npos)

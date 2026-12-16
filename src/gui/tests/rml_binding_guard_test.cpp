@@ -111,7 +111,7 @@ TEST(RmlBindingGuardTest, TheAiDrawerListEndsWithASpacerAndGrowsOnScroll) {
             std::string::npos);
   const std::string host = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/view/shell/ShellHost.cpp");
   EXPECT_NE(host.find("GetElementById(\"ai-drawer-list-end\"), \"height\""), std::string::npos);
-  const std::string controller = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/chat/ChatController.cpp");
+  const std::string controller = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/present/chat/ChatController.cpp");
   EXPECT_NE(controller.find("a.ai_sessions_scroll = "), std::string::npos);
 }
 

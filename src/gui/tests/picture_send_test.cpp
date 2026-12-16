@@ -1156,7 +1156,7 @@ TEST_P(PictureSendPageTest, TappingASmallPictureShowsItAndTheBackAndSendButtonsA
 // ---- how the chat screen wires the page (the screen cannot be built in a unit test: source pins) --------------
 
 std::string ControllerSource() {
-  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatController.cpp");
+  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
 }
 
 std::string BodyOf(const std::string& source, const std::string& signature) {

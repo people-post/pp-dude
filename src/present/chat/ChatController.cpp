@@ -21,7 +21,7 @@
 #include "present/QuickReactions.h"
 #include "present/RecentEmojis.h"
 #include "present/StrangerChat.h"
-#include "gui/chat/ChatController.h"
+#include "present/chat/ChatController.h"
 #include "present/RecoveryReminder.h"
 #include "present/AccountGate.h"
 #include "present/UpdateCard.h"
@@ -174,10 +174,9 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "common/PbrCompat.h"
-#include "common/MeshAlias.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 static_assert(kSessionMutedForever == kThreadMutedForever,
               "SessionMenu.h and IThreadLocalPrefsStore.h must agree on \"always\"");
@@ -9358,4 +9357,4 @@ void ChatController::AskAiMarkIntroSeen() {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

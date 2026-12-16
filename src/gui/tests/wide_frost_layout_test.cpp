@@ -3,7 +3,7 @@
 // x-bar-blur colour over a 20px backdrop blur); off, the same bar colour, solid, and no blur anywhere. The shell root
 // is ShellLayoutRml's, the pages the real views, the stylesheets the real ones. The cost limit: at most two blurred
 // regions on a wide page (never more than three), never a whole column.
-#include "gui/chat/ChatController.h"
+#include "present/chat/ChatController.h"
 #include "view/chat/ChatPage.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/shell/DataModelHost.h"

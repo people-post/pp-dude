@@ -579,7 +579,7 @@ TEST(AiDrawerStripTest, TheCountLineIsTheWholeListsNotTheSearchsAndEmptyWhenTher
   }
   LocalizationService::Instance().SetPreferredLanguage("en");
   // A search narrows ai_sessions, not the count: ApplySessionList passes the unfiltered row count.
-  std::ifstream source(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/chat/ChatController.cpp");
+  std::ifstream source(std::filesystem::path(PP_SOURCE_DIR) / "src/present/chat/ChatController.cpp");
   std::stringstream text;
   text << source.rdbuf();
   const std::string controller = text.str();
