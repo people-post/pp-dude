@@ -11,7 +11,7 @@
 #include "view/CallChromeSync.h"
 #include "view/UiFrameStats.h"
 #include "gui/chat/ChatDataModel.h"
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/DocumentLoader.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 #include "media/MediaDeviceArbiter.h"
 #include "messaging/voice/VoiceGesture.h"
 #include "media/MicPermission.h"

@@ -3,7 +3,7 @@
 // rows to scroll; the remount is the one ShellHost does (RmlMount::MountInner of the pane body, then
 // ChatTranscriptScroller::OnShellRemounted, and ApplyPolicy every frame as ChatController::AfterLayout does).
 #include "gui/chat/ChatDataModel.h"
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/RmlMount.h"

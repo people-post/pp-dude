@@ -3,7 +3,7 @@
 // list column while Chats keeps only people and groups, and the phone's AI home look (no heading) in the wide root.
 #include "i18n/LocalizationService.h"
 #include "gui/chat/ChatDataModel.h"
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/ShellLayout.h"

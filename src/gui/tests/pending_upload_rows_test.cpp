@@ -6,7 +6,7 @@
 // controller's own callbacks (a real send ending, cancel then success, the lock in a running app) stay device checks.
 #include "common/Utilities.h"
 #include "delivery/types/MessagingLimits.h"
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "view/chat/MessageTimeLabel.h"
 #include "gui/chat/PendingUploadRows.h"

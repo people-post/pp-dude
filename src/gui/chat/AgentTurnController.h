@@ -7,7 +7,7 @@
 #include "messaging/types/AiImageRef.h"
 #include "config/Config.h"
 #include "present/chat/AgentBusyRules.h"
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 #include "present/chat/ChatWidgetHost.h"
 #include "view/chat/HeldAgentSend.h"
 #include "present/chat/MessagingReadyTasks.h"

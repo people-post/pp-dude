@@ -5,7 +5,7 @@
 #include "messaging/hub/ConversationsFacade.h"
 #include "present/CallActionsPorts.h"
 #include "present/EmojiPickerNotifyPorts.h"
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 #include "present/chat/WorkingSetController.h"
 #include "present/contacts/ContactsNotifyPorts.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"

@@ -4,7 +4,7 @@
 #include "present/ChatPresenter.h"
 #include "messaging/GroupMentions.h"
 #include "gui/chat/ChatMenus.h"
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 
 #include <cstddef>
 #include <map>

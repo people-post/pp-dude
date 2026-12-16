@@ -1,7 +1,7 @@
 #pragma once
 
 #include "conversation/types/ThreadTypes.h"
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 
 #include <ui/base/Types.h>
 #include <ui/data/DataModelHandle.h>

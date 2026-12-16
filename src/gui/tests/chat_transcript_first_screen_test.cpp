@@ -9,7 +9,7 @@
 #include "gui/chat/ChatController.h"
 #include "gui/chat/ChatDataModel.h"
 #include "present/chat/ChatOpenMetrics.h"
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/RmlMount.h"

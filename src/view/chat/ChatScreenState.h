@@ -6,9 +6,9 @@
 
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /** One emoji of the wide layout's hover bar on a message (the reactions used most). */
 struct BarEmojiRow {
@@ -318,4 +318,4 @@ struct ChatShellState {
   TurnWidgetState working_set;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

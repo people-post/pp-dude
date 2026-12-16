@@ -42,7 +42,7 @@
 #include "gui/chat/ForwardFlow.h"
 #include "gui/chat/ForwardProgressController.h"
 #include "gui/chat/ChatPeerSheet.h"
-#include "gui/chat/ChatScreenState.h"
+#include "view/chat/ChatScreenState.h"
 #include "gui/chat/ChatThreadChrome.h"
 #include "present/chat/GroupInfoSheet.h"
 #include "present/chat/GroupJoinPrompt.h"
