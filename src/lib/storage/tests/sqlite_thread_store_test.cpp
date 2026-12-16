@@ -431,10 +431,13 @@ TEST(SqliteThreadStoreTest, AMessagesRelaysAreKeptAndAddedOnce) {
     EXPECT_EQ(after.relays, (std::vector<std::string>{https, node}));
     store.Flush();
   }
-  SqliteThreadStore store(data_dir.string());
-  AssertStoreUnlocked(store);
-  EXPECT_EQ(store.GetMessage(thread_id, "msg-1").value()->relays, (std::vector<std::string>{https, node}))
-      << "kept across a restart";
+  {
+    // Closed before the folder goes: Windows will not delete an open database file.
+    SqliteThreadStore store(data_dir.string());
+    AssertStoreUnlocked(store);
+    EXPECT_EQ(store.GetMessage(thread_id, "msg-1").value()->relays, (std::vector<std::string>{https, node}))
+        << "kept across a restart";
+  }
   std::filesystem::remove_all(data_dir);
 }
 
