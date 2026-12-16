@@ -500,6 +500,12 @@ void WireNodeClaimCommand(SettingsCommands& commands, ConversationsFacade& facad
     return operator_keys.ForAccount(account_id, std::move(*seed)); // it wipes the seed
   };
   ports.add_node_relay = [&facade](const std::string& link) { return facade.AddNodeRelay(link); };
+  ports.listed = [&facade](const NodeRelayLink& link) {
+    const std::vector<NodeRelayStatus> listed = facade.NodeRelays();
+    return std::any_of(listed.begin(), listed.end(), [&link](const NodeRelayStatus& relay) {
+      return relay.relay_id == link.relay_id && relay.peer_id == link.peer_id;
+    });
+  };
   auto flow = std::make_shared<NodeClaimFlow>(std::move(ports));
   commands.claim_node = [flow](const std::string& text) -> Roe<void> {
     auto claimed = flow->Claim(text);

@@ -33,6 +33,8 @@ constexpr char kBusy[] = "node_claim_busy";
 constexpr char kKeyFailed[] = "node_claim_key_failed";
 constexpr char kKeyNewerApp[] = "operator_key_newer_app";
 constexpr char kFailed[] = "node_claim_failed";
+// The node relay add's code for a relay already in the list (core's RelayListProblem).
+constexpr char kAlreadyListed[] = "relay_already_listed";
 
 /** The node's transport, noting whether its last call was answered (no answer: unreachable, not refused). */
 class AnswerNoting : public IRelayTransport {
@@ -89,6 +91,24 @@ Roe<std::string> SignNodeCertificate(const OperatorSet& set, const OperatorKey& 
   return certificate_b64;
 }
 
+/**
+ * After the node said `already_claimed` (to `claim`, or to `claim_request`: CLAIM.md answers both so once claimed),
+ * whose it is (CLAIM.md § A lost answer): its link when its certificate is our operator set's for this node, naming
+ * this account (an earlier claim of ours, its answer lost, maybe before a restart); kAlreadyClaimed when it is another
+ * account's. No identity to read, or one that does not verify under our relay id: the node's answer, to try again.
+ */
+Roe<NodeRelayLink> ClaimedByUs(NodeClaimClient& client, const AnswerNoting& transport, const NodeClaimCode& code,
+                               const RelayId& relay_id, const std::string& account_id, const int64_t now_ms) {
+  const auto ours = client.ClaimedBy(code, relay_id, account_id, now_ms);
+  if (!ours) {
+    return Error(transport.Answered() ? kNodeInvalid : kUnreachable);
+  }
+  if (!ours->has_value()) {
+    return Error(kAlreadyClaimed);
+  }
+  return **ours;
+}
+
 } // namespace
 
 NodeClaimFlow::NodeClaimFlow(NodeClaimPorts ports) : ports_(std::move(ports)) {}
@@ -126,14 +146,17 @@ Roe<std::string> NodeClaimFlow::Claim(const std::string& text) {
   NodeClaimClient client(transport, code->peer_id);
   const int64_t now_ms = NowMs();
 
-  // 1. The node's request card: its keys, signed by it, for the PeerId the Amp session proved.
+  // 1. The node's request card: its keys, signed by it, for the PeerId the Amp session proved. A node that answers with
+  // a refusal may be claimed already (its `already_claimed`): step 2 then asks whose it is.
   const auto request = client.RequestCard(now_ms);
-  if (!request) {
-    return Error(transport->Answered() ? kNodeInvalid : kUnreachable);
+  if (!request && !transport->Answered()) {
+    return Error(kUnreachable);
   }
-  const std::vector<std::string>& bindings = request->host.bindings;
-  if (std::find(bindings.begin(), bindings.end(), "amp") == bindings.end()) {
-    return Error(kNodeInvalid); // a node at home asks the Amp binding; an https one needs origins the app cannot give
+  if (request) {
+    const std::vector<std::string>& bindings = request->host.bindings;
+    if (std::find(bindings.begin(), bindings.end(), "amp") == bindings.end()) {
+      return Error(kNodeInvalid); // a node at home asks the Amp binding; an https one needs origins the app can't give
+    }
   }
 
   // 2. The account's operator key (ON008), its one-key set: the node's relay id is that set's hash.
@@ -146,6 +169,17 @@ Roe<std::string> NodeClaimFlow::Claim(const std::string& text) {
     return Error(kKeyFailed);
   }
   const RelayId relay_id = set->Id();
+
+  NodeRelayLink link;
+  if (!request) {
+    // No request card: claimed already, ours or another account's (an unclaimed node with no card to give has no
+    // identity either: the node's answer, to try again).
+    auto ours = ClaimedByUs(client, *transport, *code, relay_id, account->account_id, now_ms);
+    if (!ours) {
+      return ours.error();
+    }
+    return AddClaimed(*ours);
+  }
 
   // 3. The certificate the operator key signs for the node, naming the account as owner.
   auto certificate_b64 = SignNodeCertificate(*set, *key, request->host, account->account_id, code->peer_id, now_ms);
@@ -162,23 +196,16 @@ Roe<std::string> NodeClaimFlow::Claim(const std::string& text) {
   if (!claimed) {
     return Error(transport->Answered() ? kFailed : kUnreachable); // the claim again finds whether it took
   }
-  NodeRelayLink link;
   switch (claimed->outcome) {
     case NodeClaimOutcome::kClaimed:
       link = claimed->link;
       break;
     case NodeClaimOutcome::kAlreadyClaimed: {
-      // Ours when the node's certificate is our operator set's for this node, naming this account (an earlier answer
-      // lost, maybe before a restart): the link is the code's. Else another account's. No identity to read, or one
-      // that does not verify under our relay id: the node's answer, to try again.
-      const auto ours = client.ClaimedBy(*code, relay_id, account->account_id, now_ms);
+      auto ours = ClaimedByUs(client, *transport, *code, relay_id, account->account_id, now_ms);
       if (!ours) {
-        return Error(transport->Answered() ? kNodeInvalid : kUnreachable);
+        return ours.error();
       }
-      if (!ours->has_value()) {
-        return Error(kAlreadyClaimed);
-      }
-      link = **ours;
+      link = std::move(*ours);
       break;
     }
     case NodeClaimOutcome::kInvalidSecret:
@@ -189,12 +216,21 @@ Roe<std::string> NodeClaimFlow::Claim(const std::string& text) {
       return Error(kBusy);
   }
 
-  // 5. Ours now: added as a pasted link is, which lists it in the card's owned_relays and registers as its owner.
+  return AddClaimed(link);
+}
+
+Roe<std::string> NodeClaimFlow::AddClaimed(const NodeRelayLink& link) {
+  // 5. Ours now: added as a pasted link is, which lists it in the card's owned_relays and registers as its owner. This
+  // node in the list already (a claim code read again after it was added): done as well. Another node listed under
+  // the same relay id is the add's refusal, said as it is.
   const auto text_link = EncodeRelayLink(link);
   if (!text_link) {
     return Error(kNodeInvalid);
   }
   if (auto added = ports_.add_node_relay(*text_link); !added) {
+    if (added.error().message == kAlreadyListed && ports_.listed && ports_.listed(link)) {
+      return *text_link;
+    }
     return added.error(); // the claim code again finds the claim took, and adds it
   }
   return *text_link;

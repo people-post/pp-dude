@@ -71,9 +71,10 @@ What exists (pp-cpp-comms v0.33.0, pp-cpp-core v7.2.0 and pp-dude main) and what
   `operator_key.enc`, and Your nodes tells its owner that key has no backup), the certificate the key signs
   for the node (version 2, the Amp binding, the account as `owner`; read back before it goes), `claim`, then
   `AddNodeRelay` with the answered link (the engine lists it in `owned_relays` and registers as owner). A claim whose
-  answer was lost is made again: on the node's `already_claimed`, pp-cpp-core's `NodeClaimClient::ClaimedBy` reads its
-  identity and finds the claim took when the certificate is our operator set's for this node naming this account
-  (CLAIM.md § A lost answer); nothing is kept between claims, so it works after a restart. `NodeClaimFailureText` words
+  answer was lost is made again: on the node's `already_claimed` (a claimed node says it to `claim_request` already),
+  pp-cpp-core's `NodeClaimClient::ClaimedBy` reads its identity and finds the claim took when the certificate is our
+  operator set's for this node naming this account (CLAIM.md § A lost answer); nothing is kept between claims, so it
+  works after a restart, and a node already in our list (that relay id and PeerId) is done. `NodeClaimFailureText` words
   every refusal. The routing by kind is `RelayAddKindOf`.
 - **Missing (pp-cpp-comms):** a way for the app to reach an unclaimed node over Amp. The engine reaches node relays on
   its own relay port (`NodeRelayAccess`, private to the hub); the facade offers no relay-call transport to a PeerId that

@@ -2,6 +2,7 @@
 
 #include "lib/storage/OperatorKeyStore.h"
 #include "core/net/NodeClaimCode.h"
+#include "core/net/RelayLink.h"
 #include "core/net/RelayAudience.h"
 #include "core/net/RelayTransport.h"
 #include "common/Error.h"
@@ -43,6 +44,11 @@ struct NodeClaimPorts {
   std::function<std::shared_ptr<IRelayTransport>(const NodeClaimCode& code)> transport;
   /** Adds the claimed node by its link, as a pasted link is added (AddNodeRelay): ours now, so as its owner. */
   std::function<Roe<void>(const std::string& link)> add_node_relay;
+  /**
+   * This very node (the link's relay id and PeerId) is in our node relay list already: a claim code read again once
+   * the node was added is done. Unset: never.
+   */
+  std::function<bool(const NodeRelayLink& link)> listed;
   /** Unix ms (empty: the system clock). */
   std::function<int64_t()> now_ms;
 };
@@ -54,9 +60,10 @@ struct NodeClaimPorts {
  * `claim` with the code's secret; then the link the node answers with is added as a node relay of ours (AddNodeRelay
  * puts it in the card's `owned_relays` and registers as its owner).
  *
- * A claim whose answer was lost is simply made again: the node says `already_claimed`, and its identity shows whether
- * the claim took, by the owner its certificate names (CLAIM.md § A lost answer; NodeClaimClient::ClaimedBy). Nothing is
- * kept between claims, so a claim lost before a restart is found the same way.
+ * A claim whose answer was lost is simply made again: the node says `already_claimed` (to `claim_request` already, as
+ * CLAIM.md has a claimed node answer both), and its identity shows whether the claim took, by the owner its certificate
+ * names (CLAIM.md § A lost answer; NodeClaimClient::ClaimedBy). Nothing is kept between claims, so a claim lost before a
+ * restart is found the same way; the node already in the list is done.
  *
  * Refusals are errors with a code (`node_claim_*`, or the add's), worded by NodeClaimFailureText. Blocking: a worker;
  * one claim at a time.
@@ -70,6 +77,8 @@ public:
 
 private:
   int64_t NowMs() const;
+  /** The claimed node added by its link (step 5); the link added. */
+  Roe<std::string> AddClaimed(const NodeRelayLink& link);
 
   NodeClaimPorts ports_;
   std::mutex mutex_;

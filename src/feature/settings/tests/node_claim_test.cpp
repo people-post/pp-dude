@@ -17,6 +17,7 @@
 #include "common/ValueJson.h"
 #include "crypto/PeerId.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
@@ -61,7 +62,7 @@ struct Key {
  */
 class FakeNode : public IRelayTransport {
 public:
-  enum class Answer { kClaim, kInvalidSecret, kInvalidCertificate, kBusy, kLoseTheAnswer, kNone };
+  enum class Answer { kClaim, kInvalidSecret, kInvalidCertificate, kBusy, kLoseTheAnswer, kRefuseRequest, kNone };
 
   FakeNode(const uint8_t seed, std::vector<std::string> bindings = {"amp"})
       : transport_(Key::Of(seed)), signing_(Key::Of(static_cast<uint8_t>(seed + 1))), bindings_(std::move(bindings)) {}
@@ -80,6 +81,12 @@ public:
       return Error("amp: no link to the node");
     }
     if (op == relay_op::kClaimRequest) {
+      if (!installed.empty() && request_refused_once_claimed) {
+        return RelayAnswer{.status = 409, .body = R"({"error":"x","code":"already_claimed"})"}; // CLAIM.md: both
+      }
+      if (answer == Answer::kRefuseRequest) {
+        return RelayAnswer{.status = 500, .body = R"({"error":"x","code":"internal"})"};
+      }
       return RelayAnswer{.status = 200, .body = R"({"card_b64":")" + RequestCardB64() + R"("})"};
     }
     if (op == relay_op::kRelayIdentity) {
@@ -133,6 +140,8 @@ public:
   }
 
   Answer answer = Answer::kClaim;
+  /** Once claimed, `claim_request` says already_claimed too (CLAIM.md); false: a node that still gives its card. */
+  bool request_refused_once_claimed = true;
   std::vector<std::string> ops;
   std::vector<Object> claims;
   std::string installed;
@@ -192,6 +201,14 @@ struct App {
   std::vector<std::string> added;
   std::optional<Error> add_refuses;
 
+  /** The node `link` names is in `added` (its relay id and PeerId). */
+  bool Listed(const NodeRelayLink& link) const {
+    return std::any_of(added.begin(), added.end(), [&link](const std::string& text) {
+      const auto listed = FindRelayLink(text);
+      return listed && listed->relay_id == link.relay_id && listed->peer_id == link.peer_id;
+    });
+  }
+
   NodeClaimPorts Ports() {
     return NodeClaimPorts{.main_device = [this]() { return main_device; },
                           .account = []() -> Roe<NodeClaimAccount> { return TheAccount(); },
@@ -212,9 +229,13 @@ struct App {
                               add_refuses.reset();
                               return refused;
                             }
+                            if (const auto adding = FindRelayLink(link); adding && Listed(*adding)) {
+                              return Error("relay_already_listed");
+                            }
                             added.push_back(link);
                             return {};
                           },
+                          .listed = [this](const NodeRelayLink& link) { return Listed(link); },
                           .now_ms = []() { return kNowMs; }};
   }
 };
@@ -360,26 +381,83 @@ TEST(NodeClaimTest, EachRefusalIsInWords) {
 // and the node is added.
 TEST(NodeClaimTest, ALostAnswerIsFoundAgainAndTheNodeAdded) {
   LoadLocales();
+  for (const bool request_refused : {true, false}) {
+    SCOPED_TRACE(request_refused ? "claim_request says already_claimed" : "claim says already_claimed");
+    App app;
+    app.node = std::make_shared<FakeNode>(0x61);
+    app.node->answer = FakeNode::Answer::kLoseTheAnswer;
+    app.node->request_refused_once_claimed = request_refused;
+    NodeClaimFlow flow(app.Ports());
+    const auto lost = flow.Claim(app.node->Code());
+    ASSERT_FALSE(static_cast<bool>(lost));
+    EXPECT_EQ(NodeClaimFailureText(lost.error()),
+              "Your node didn't answer. Check that it's on and that this device is "
+              "on the same network, then try again.");
+    EXPECT_FALSE(app.node->installed.empty()) << "the node took it";
+
+    const auto again = flow.Claim(app.node->Code());
+    ASSERT_TRUE(static_cast<bool>(again)) << again.error().message;
+    EXPECT_EQ(app.node->claims.size(), request_refused ? 1u : 2u) << "no second claim to a node that says it's claimed";
+    EXPECT_EQ(app.node->ops.back(), std::string(relay_op::kRelayIdentity));
+    ASSERT_EQ(app.added.size(), 1u);
+    const auto link = FindRelayLink(app.added[0]);
+    ASSERT_TRUE(static_cast<bool>(link));
+    EXPECT_EQ(link->relay_id.ToString(), app.node->installed_relay_id);
+    EXPECT_EQ(link->addrs, std::vector<std::string>{app.node->Addr()}) << "the code's addresses";
+  }
+}
+
+// The claim code read again once the node is ours and listed (the claim done, the page not yet updated): done again,
+// not an error, and the list unchanged.
+TEST(NodeClaimTest, AClaimCodeReadAgainAfterTheNodeWasAddedIsDone) {
   App app;
   app.node = std::make_shared<FakeNode>(0x61);
-  app.node->answer = FakeNode::Answer::kLoseTheAnswer;
   NodeClaimFlow flow(app.Ports());
-  const auto lost = flow.Claim(app.node->Code());
-  ASSERT_FALSE(static_cast<bool>(lost));
-  EXPECT_EQ(NodeClaimFailureText(lost.error()),
-            "Your node didn't answer. Check that it's on and that this device is "
-            "on the same network, then try again.");
-  EXPECT_FALSE(app.node->installed.empty()) << "the node took it";
-
+  const auto first = flow.Claim(app.node->Code());
+  ASSERT_TRUE(static_cast<bool>(first)) << first.error().message;
   const auto again = flow.Claim(app.node->Code());
   ASSERT_TRUE(static_cast<bool>(again)) << again.error().message;
-  ASSERT_EQ(app.node->claims.size(), 2u);
-  EXPECT_EQ(app.node->ops.back(), std::string(relay_op::kRelayIdentity));
-  ASSERT_EQ(app.added.size(), 1u);
-  const auto link = FindRelayLink(app.added[0]);
-  ASSERT_TRUE(static_cast<bool>(link));
-  EXPECT_EQ(link->relay_id.ToString(), app.node->installed_relay_id);
-  EXPECT_EQ(link->addrs, std::vector<std::string>{app.node->Addr()}) << "the code's addresses";
+  EXPECT_EQ(FindRelayLink(*again)->relay_id, FindRelayLink(*first)->relay_id);
+  EXPECT_EQ(app.added.size(), 1u);
+  EXPECT_EQ(app.node->claims.size(), 1u);
+}
+
+// The add refusing a second node as listed already (a list that keys node relays by relay id alone, and one operator
+// key gives every node of the account the same relay id): not mistaken for this node being listed, the refusal stands.
+TEST(NodeClaimTest, AnotherNodeListedUnderTheSameRelayIdIsNotTakenForThisOne) {
+  App app;
+  NodeClaimPorts ports = app.Ports();
+  ports.add_node_relay = [&app](const std::string& link) -> Roe<void> {
+    const auto adding = FindRelayLink(link);
+    for (const std::string& listed : app.added) {
+      if (adding && FindRelayLink(listed)->relay_id == adding->relay_id) {
+        return Error("relay_already_listed");
+      }
+    }
+    app.added.push_back(link);
+    return {};
+  };
+  NodeClaimFlow flow(std::move(ports));
+  app.node = std::make_shared<FakeNode>(0x41);
+  ASSERT_TRUE(static_cast<bool>(flow.Claim(app.node->Code())));
+  app.node = std::make_shared<FakeNode>(0x51);
+  const auto second = flow.Claim(app.node->Code());
+  ASSERT_FALSE(static_cast<bool>(second));
+  EXPECT_EQ(second.error().message, "relay_already_listed");
+  EXPECT_EQ(app.added.size(), 1u);
+}
+
+// An unclaimed node that refuses its request card (no identity either): its answer did not check out, to try again.
+TEST(NodeClaimTest, ANodeThatRefusesItsRequestCardIsNotClaimed) {
+  App app;
+  app.node = std::make_shared<FakeNode>(0x61);
+  app.node->answer = FakeNode::Answer::kRefuseRequest;
+  NodeClaimFlow flow(app.Ports());
+  const auto claimed = flow.Claim(app.node->Code());
+  ASSERT_FALSE(static_cast<bool>(claimed));
+  EXPECT_EQ(claimed.error().message, "node_claim_node_invalid");
+  EXPECT_TRUE(app.node->claims.empty());
+  EXPECT_TRUE(app.added.empty());
 }
 
 // The answer lost, then the app restarted: a new flow, nothing remembered, a new certificate (other bytes) in the
@@ -389,6 +467,7 @@ TEST(NodeClaimTest, ALostAnswerIsFoundAfterARestart) {
   App app;
   app.node = std::make_shared<FakeNode>(0x61);
   app.node->answer = FakeNode::Answer::kLoseTheAnswer;
+  app.node->request_refused_once_claimed = false; // the claim goes again, with a new certificate
   {
     NodeClaimFlow before(app.Ports());
     ASSERT_FALSE(static_cast<bool>(before.Claim(app.node->Code())));

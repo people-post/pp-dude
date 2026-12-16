@@ -29,4 +29,10 @@ A lost answer is recognised, after a restart too, by pp-cpp-core's `ClaimedBy` (
 certificate's bytes). The operator key is tested against core's derivation for a fixed seed; pp-specs' recovery seed
 vectors (which add its public key) are not at a tag yet, and a vector test follows when they are.
 
+Tried end to end (2026-12-16) on the app lab's relay against pp-node main in first-run mode, with pp-cpp-comms'
+claim transport (#76, to be v0.34.0): the claim, a claim code read again (after a restart too), another account's
+node and a wrong secret all work. **Open:** a second node of the same account is claimed, but the engine's list keys
+node relays by relay id, and one operator key gives every node of the account the same relay id, so the add refuses
+it as listed already.
+
 Not built: on4 and on6 in [PHASES.md](PHASES.md).
