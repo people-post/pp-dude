@@ -1,7 +1,8 @@
 // Me → My relays with Your nodes (own-node-screens on1): the one Add field sends a node's `pp-relay-v1:` link to the
 // node add and anything else to the https add (ON003), from a paste and from its Scan; the field shows while either list
-// has room; a node's card removes, revokes and changes the delivery through its commands, after asking. The real
-// SettingsController and its events on a small document bound to the settings model (a phone), the commands faked.
+// has room; a node's card removes, revokes and changes the delivery through its commands, after asking; a node's link
+// scanned beside Me opens the page with the link in the field. The real SettingsController and its events on a small
+// document bound to the settings model (a phone), the commands faked.
 #include "common/runtime/AppRuntime.h"
 #include "feature/settings/SettingsCommands.h"
 #include "foundation/data/Config.h"
@@ -387,6 +388,29 @@ TEST_F(SettingsNodeRelaysTest, TheDeliveryChoiceChangesOnlyOnTheMainDevice) {
   EXPECT_EQ(Text("delivery"), "all");
   Click("first");
   EXPECT_EQ(deliveries.size(), 1u) << "a linked device shows the choice and changes nothing";
+}
+
+// The Scan beside Me (ON003): a node's link opens My relays with the link in Add relay…'s field, not yet added; any
+// other text is not taken; with Advanced not listed a note says where to turn it on.
+TEST_F(SettingsNodeRelaysTest, ANodesLinkScannedBesideMeOpensMyRelaysWithTheLinkFilledIn) {
+  EXPECT_FALSE(settings.OfferNodeRelayLink(kHttpsLink)) << "not a node's link: the contact scan goes on";
+  EXPECT_TRUE(settings.OfferNodeRelayLink(kNodeLink)) << "Advanced is not listed yet";
+  Settle();
+  EXPECT_EQ(toasts, std::vector<std::string>{"That's a node's link. Turn on Show advanced settings in Me → Help, then "
+                                             "scan it again to add it to My relays."});
+  EXPECT_EQ(Text("sp"), "");
+
+  Click("toggle_adv");
+  nav_tab = NavTab::Sessions; // scanned from Chats
+  EXPECT_TRUE(settings.OfferNodeRelayLink(kNodeLink));
+  Settle();
+  EXPECT_EQ(nav_tab, NavTab::Me);
+  EXPECT_EQ(Text("sp"), "relays");
+  EXPECT_EQ(Text("adding"), "1");
+  EXPECT_EQ(Text("draft"), kNodeLink);
+  EXPECT_TRUE(node_adds.empty()) << "the person adds it";
+  Click("add");
+  EXPECT_EQ(node_adds, std::vector<std::string>{kNodeLink});
 }
 
 } // namespace

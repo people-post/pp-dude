@@ -86,6 +86,11 @@ public:
    * text is one; anything else stays a contact locator's business here.
    */
   void BindGroupJoinOffer(std::function<bool(const std::string& text)> offer) { offer_group_join_ = std::move(offer); }
+  /**
+   * The Scan beside Me: a scanned relay's link goes to where relays are added (own-node-screens ON003), which returns
+   * true when the text is one; anything else stays here.
+   */
+  void BindRelayLinkOffer(std::function<bool(const std::string& text)> offer) { offer_relay_link_ = std::move(offer); }
   void BindAccountPorts(ContactsAccountPorts ports);
   /** Calls: `start_call` and `peer_calls_ready` (the chat header's own call-button condition). */
   void BindCallActions(CallActionsPorts ports);
@@ -682,6 +687,7 @@ private:
   ContactsSurfaceNotifyPorts surface_notify_;
   ScanPorts scan_ports_;
   std::function<bool(const std::string& text)> offer_group_join_;
+  std::function<bool(const std::string& text)> offer_relay_link_;
   ContactsAccountPorts account_ports_;
   CallActionsPorts call_actions_;
   std::function<void(const std::string& image_src)> open_avatar_viewer_;

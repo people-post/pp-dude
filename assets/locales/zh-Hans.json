@@ -570,6 +570,7 @@
     "settings.node_relays.revoke_confirm_ok": "撤销",
     "settings.node_relays.invitees": "已邀请的人",
     "settings.node_relays.delivery.changed": "发送方式已更改",
+    "settings.node_relays.scan.advanced_off": "这是节点的链接。请在“我 → 帮助”中打开“显示高级设置”，然后再扫一次，即可添加到“我的中继”。",
     "settings.node_relays.delivery.title": "联系人如何发送给你",
     "settings.node_relays.delivery.first": "发往第一个接收的中继",
     "settings.node_relays.delivery.first.hint": "流量较少。消息只在一个中继上等待。",

@@ -2738,6 +2738,7 @@ void Application::WireUnlockPinAndFlow() {
     });
   });
   contacts_->BindGroupJoinOffer([this](const std::string& text) { return chat_ && chat_->OfferGroupJoin(text); });
+  contacts_->BindRelayLinkOffer(
       [this](const std::string& text) { return settings_ && settings_->OfferNodeRelayLink(text); });
   {
     MessagingShellPorts shell_messaging = MakeMessagingShellPorts(messaging);
@@ -3926,6 +3927,7 @@ void Application::Shutdown() {
     qr_scan_->BindShowMyQr({});
   }
   contacts_->BindScanPorts({});
+  contacts_->BindRelayLinkOffer({});
   contacts_->BindAccountPorts({});
   contacts_->BindCallActions({});
   contacts_->BindStrangerBlocker(nullptr);

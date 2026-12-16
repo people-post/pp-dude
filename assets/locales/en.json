@@ -574,6 +574,7 @@
     "settings.node_relays.revoke_confirm_ok": "Revoke",
     "settings.node_relays.invitees": "People invited",
     "settings.node_relays.delivery.changed": "Delivery changed",
+    "settings.node_relays.scan.advanced_off": "That's a node's link. Turn on Show advanced settings in Me → Help, then scan it again to add it to My relays.",
     "settings.node_relays.delivery.title": "How contacts send to you",
     "settings.node_relays.delivery.first": "To the first relay that takes it",
     "settings.node_relays.delivery.first.hint": "Less traffic. A message waits on one relay.",
