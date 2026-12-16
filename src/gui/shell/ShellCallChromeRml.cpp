@@ -375,11 +375,14 @@ void AppendPair(std::ostringstream& out, const CallInProgressState& call, const 
 }
 
 void AppendControl(std::ostringstream& out, const char* event, const char* on_var, const std::string& icon_attr,
-                   const std::string& label, const char* extra_class = "") {
+                   const std::string& label, const char* extra_class = "", const char* pending_var = nullptr) {
   out << "<button class=\"call-phone-control " << extra_class << "\" type=\"button\" data-event-click=\"" << event
       << "\"";
   if (on_var) {
     out << " data-class-call-phone-control--on=\"" << on_var << "\"";
+  }
+  if (pending_var) {
+    out << " data-class-call-phone-control--pending=\"" << pending_var << "\"";
   }
   out << "><span class=\"call-phone-control-circle\"><svg " << icon_attr << " width=\"26\" height=\"26\"></svg></span>";
   out << "<span class=\"call-phone-control-label\">" << label << "</span></button>";
@@ -402,10 +405,12 @@ void AppendControls(std::ostringstream& out, const CallInProgressState& call, co
   };
   const auto speaker = [&]() {
     if (call.show_speaker) {
+      // Lit while the call is heard on the loudspeaker; the label names a headset heard instead, or a switch that did
+      // not take (CallSpeakerView).
       AppendControl(out, "call_speaker()", "call_in_progress_speaker_on",
                     "data-attr-src=\"call_in_progress_speaker_on ? '../icons/v2/speaker.svg' : "
                     "'../icons/v2/speaker-off.svg'\"",
-                    Tr("call.control.speaker"));
+                    "{{call_in_progress_speaker_label}}", "", "call_in_progress_speaker_pending");
     }
   };
   const auto camera = [&]() {
@@ -1041,12 +1046,16 @@ void AppendLiveAvatar(std::ostringstream& out, const CallInProgressState& call, 
 /** One labelled round key of the wide card / picture bar. `id` is written with the bar's prefix. */
 void AppendLiveKey(std::ostringstream& out, const std::string& id, const char* event, const char* on_var,
                    const std::string& icon_attr, const std::string& label, const char* extra_class = "",
-                   const bool crop_icon = true, const char* key_class = "", const char* key_attrs = "") {
+                   const bool crop_icon = true, const char* key_class = "", const char* key_attrs = "",
+                   const char* pending_var = nullptr) {
   out << "<div class=\"call-live-key" << (key_class[0] != '\0' ? " " : "") << key_class << "\""
       << (key_attrs[0] != '\0' ? " " : "") << key_attrs << "><button id=\"" << id << "\" class=\"call-live-btn "
       << extra_class << "\" type=\"button\" data-event-click=\"" << event << "\"";
   if (on_var) {
     out << " data-class-call-live-btn--on=\"" << on_var << "\"";
+  }
+  if (pending_var) {
+    out << " data-class-call-live-btn--pending=\"" << pending_var << "\"";
   }
   // An icon whose drawing is not square (a chevron) keeps its own square box: cropped to its content it is stretched.
   out << "><svg " << icon_attr << " width=\"22\" height=\"22\"" << (crop_icon ? " crop-to-content=\"true\"" : "")
@@ -1090,7 +1099,7 @@ void AppendLiveKeys(std::ostringstream& out, const CallInProgressState& call, co
       AppendLiveKey(out, prefix + "speaker", "call_speaker()", "call_in_progress_speaker_on",
                     "data-attr-src=\"call_in_progress_speaker_on ? '../icons/v2/speaker.svg' : "
                     "'../icons/v2/speaker-off.svg'\"",
-                    Tr("call.control.speaker"), "", false, kFoldKey);
+                    "{{call_in_progress_speaker_label}}", "", false, kFoldKey, "", "call_in_progress_speaker_pending");
     }
     if (call.show_camera) {
       AppendLiveKey(out, prefix + "camera", "call_camera()", "call_in_progress_camera_on",

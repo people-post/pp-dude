@@ -17,6 +17,7 @@
 #include "common/ValueJson.h"
 #include "core/tls/CurlSsl.h"
 
+#include <deque>
 #include <gtest/gtest.h>
 
 #include <atomic>
@@ -276,12 +277,19 @@ protected:
   }
   void TearDown() override {
     session_.reset();
-    AppRuntime::Shutdown();
+    AppRuntime::Shutdown(); // joins the workers: a compaction queued by the turn has run before the stores go
     LlmClient::SetRequestObserverForTests(nullptr);
     SetCurlIgnoreEnvProxyForTest(false);
   }
 
   void Start(const std::string& preset = "brief") { StartWith(MakeConfig(preset)); }
+
+  /**
+   * A thread store that lives until the fixture goes, after TearDown has joined the workers. A turn may queue a
+   * compaction that reads the store on a worker after the test body has returned, so a store on the test's stack would
+   * be read after it is gone.
+   */
+  MemoryThreadStore& NewStore() { return stores_.emplace_back(); }
 
   void StartWith(const AppConfig& config) {
     session_ = std::make_unique<AgentSession>();
@@ -352,6 +360,7 @@ protected:
     return out;
   }
 
+  std::deque<MemoryThreadStore> stores_; // NewStore(); before session_, so it goes after it
   std::unique_ptr<AgentSession> session_;
   std::mutex mu_;
   std::vector<BriefAiRequest> requests_;

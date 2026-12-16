@@ -271,6 +271,8 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("call_in_progress_video_paused", &host.state_.call_in_progress.video_paused);
     ctor.Bind("call_in_progress_camera_front", &host.state_.call_in_progress.camera_front);
     ctor.Bind("call_in_progress_speaker_on", &host.state_.call_in_progress.speaker_on);
+    ctor.Bind("call_in_progress_speaker_pending", &host.state_.call_in_progress.speaker_pending);
+    ctor.Bind("call_in_progress_speaker_label", &host.state_.call_in_progress.speaker_label);
     ctor.Bind("call_in_progress_stage_visible", &host.state_.call_in_progress.stage_visible);
     ctor.Bind("call_in_progress_remote_video", &host.state_.call_in_progress.remote_video);
     ctor.Bind("call_in_progress_local_preview", &host.state_.call_in_progress.local_preview);
@@ -2179,6 +2181,8 @@ void ShellHost::DirtyCallChrome() {
   DataModelHost::Instance().Dirty("window", "call_in_progress_video_paused");
   DataModelHost::Instance().Dirty("window", "call_in_progress_camera_front");
   DataModelHost::Instance().Dirty("window", "call_in_progress_speaker_on");
+  DataModelHost::Instance().Dirty("window", "call_in_progress_speaker_pending");
+  DataModelHost::Instance().Dirty("window", "call_in_progress_speaker_label");
   DataModelHost::Instance().Dirty("window", "call_in_progress_stage_visible");
   DataModelHost::Instance().Dirty("window", "call_in_progress_remote_video");
   DataModelHost::Instance().Dirty("window", "call_in_progress_local_preview");
@@ -5320,7 +5324,8 @@ std::vector<ContextMenuAction> ShellHost::CallMoreActions(const ui::Element* key
                          }});
     }
     if (!call.failed_kept && call.show_speaker) {
-      actions.push_back({"call_more_speaker", Tr("call.control.speaker"), nullptr, [this]() { CallSpeaker(); }});
+      const std::string label = call.speaker_label.empty() ? Tr("call.control.speaker") : call.speaker_label.c_str();
+      actions.push_back({"call_more_speaker", label, nullptr, [this]() { CallSpeaker(); }});
     }
     if (!call.failed_kept && call.show_camera) {
       actions.push_back({"call_more_camera", Tr(call.camera_on ? "call.control.camera_off" : "call.control.camera_on"),

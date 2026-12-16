@@ -67,6 +67,10 @@ if (ppDevPin && !ppBrowserUiDemo && !System.getenv('CI')) {
     // itself on a cold start. Never set in CI or for a release.
     ppBrowserCmakeArgs += ["-DPP_DEV_PIN=${ppDevPin}"]
 }
+// Generated assets (the licences file, cmake/ThirdPartyNotices.cmake): CMake writes them here at configure time, and
+// the APK packs them beside the repository's assets/ (sourceSets below; mergeAssets runs after the native build).
+def ppGeneratedAssetsDir = layout.buildDirectory.dir('generated/pp-assets').get().asFile
+ppBrowserCmakeArgs += ["-DPP_GENERATED_ASSETS_DIR=${ppGeneratedAssetsDir.absolutePath}"]
 if (ppBrowserCompilerCache == 'ON') {
     ppBrowserCmakeArgs += [
         "-DCMAKE_C_COMPILER_LAUNCHER=ccache",
@@ -124,7 +128,7 @@ android {
 
     sourceSets {
         main {
-            assets.srcDirs = ['../../assets']
+            assets.srcDirs = ['../../assets', ppGeneratedAssetsDir]
             if (enableFcm) {
                 java.srcDirs += ['src/fcm/java']
             } else {

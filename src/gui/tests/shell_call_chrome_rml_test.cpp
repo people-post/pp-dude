@@ -205,7 +205,9 @@ TEST(ShellCallChromeRmlTest, ThePhoneRingPageMarkupIsUnchangedByteForByte) {
 // kept theirs. And once more: the three pages' hint lines say when the network holds our video back (review item 7,
 // one more hint line, 212 bytes); the chip is unchanged. And again: the voice and the 1:1 video pages mark a quiet peer
 // with the group tile's "Reconnecting…" pill (V067, bound); the group page and the chip are unchanged. And again: the
-// group page's tiles read their membership label, bound ("Guest of Bob", "Unverified"; MC002 7, 34 bytes).
+// group page's tiles read their membership label, bound ("Guest of Bob", "Unverified"; MC002 7, 34 bytes). And again:
+// the three pages' Speaker key reads its label and pending state, bound (CallSpeakerView, 101 bytes); the chip is
+// unchanged.
 TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByte) {
   ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
   LocalizationService::Instance().SetPreferredLanguage("en");
@@ -223,12 +225,12 @@ TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByt
   chip.call_in_progress.mode = CallChromeMode::Minimized;
   const std::string markups[] = {CallInProgressRml(voice), CallInProgressRml(group), CallInProgressRml(video),
                                  CallInProgressRml(chip)};
-  EXPECT_EQ(markups[0].size(), 6243u);
-  EXPECT_EQ(Fnv(markups[0]), 14004017412219166827ull);
-  EXPECT_EQ(markups[1].size(), 8539u); // MC004 4: the tile's "Can't hear" pill
-  EXPECT_EQ(Fnv(markups[1]), 12000532137414442227ull);
-  EXPECT_EQ(markups[2].size(), 6782u);
-  EXPECT_EQ(Fnv(markups[2]), 668076158945952963ull);
+  EXPECT_EQ(markups[0].size(), 6344u);
+  EXPECT_EQ(Fnv(markups[0]), 18255383758309144058ull);
+  EXPECT_EQ(markups[1].size(), 8640u); // MC004 4: the tile's "Can't hear" pill
+  EXPECT_EQ(Fnv(markups[1]), 5436138065482294670ull);
+  EXPECT_EQ(markups[2].size(), 6883u);
+  EXPECT_EQ(Fnv(markups[2]), 10867460546454755826ull);
   EXPECT_EQ(markups[3].size(), 2059u);
   EXPECT_EQ(Fnv(markups[3]), 17107853565059271447ull);
 }
@@ -1319,6 +1321,27 @@ TEST(ShellCallChromeRmlTest, PhoneVideoFlipButtonIsLitOnTheFrontCamera) {
   EXPECT_TRUE(Has(rml,
                   "data-event-click=\"call_flip_camera()\" "
                   "data-class-call-phone-control--on=\"call_in_progress_camera_front\""));
+}
+
+// The speaker key reads its label and pending state from the model (CallSpeakerView): the phone's round button and the
+// desktop's key alike. The markup only places them.
+TEST(ShellCallChromeRmlTest, TheSpeakerKeyBindsItsLabelAndPendingState) {
+  ShellState phone = PhoneGroupCall();
+  phone.call_in_progress.show_roster = false;
+  phone.call_in_progress.show_speaker = true;
+  const std::string page = CallInProgressRml(phone);
+  EXPECT_TRUE(Has(page,
+                  "data-event-click=\"call_speaker()\" "
+                  "data-class-call-phone-control--on=\"call_in_progress_speaker_on\" "
+                  "data-class-call-phone-control--pending=\"call_in_progress_speaker_pending\""));
+  EXPECT_TRUE(Has(page, "<span class=\"call-phone-control-label\">{{call_in_progress_speaker_label}}</span>"));
+  ShellState wide = WideCall(true);
+  wide.call_in_progress.show_speaker = true;
+  const std::string card = CallLiveSlotRml(wide, false);
+  EXPECT_TRUE(Has(card,
+                  "data-class-call-live-btn--on=\"call_in_progress_speaker_on\" "
+                  "data-class-call-live-btn--pending=\"call_in_progress_speaker_pending\""));
+  EXPECT_TRUE(Has(card, "<p class=\"call-live-key-label\">{{call_in_progress_speaker_label}}</p>"));
 }
 
 // #189: the minimised chip is the full bar (title, timer, quality, mute, hang-up) ...

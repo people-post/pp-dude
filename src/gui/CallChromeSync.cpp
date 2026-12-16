@@ -119,6 +119,8 @@ CallChromeUpdate ClassifyCallChromeUpdate(const CallChromeLayer& synced, const C
       synced.in_call_camera_front != next.in_call_camera_front ||
       synced.in_call_camera_resuming != next.in_call_camera_resuming ||
       synced.in_call_speaker_on != next.in_call_speaker_on ||
+      synced.in_call_speaker_pending != next.in_call_speaker_pending ||
+      synced.in_call_speaker_label != next.in_call_speaker_label ||
       synced.in_call_remote_video != next.in_call_remote_video ||
       synced.in_call_local_preview != next.in_call_local_preview ||
       synced.in_call_peer_label != next.in_call_peer_label ||

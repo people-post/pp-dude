@@ -205,6 +205,8 @@ private:
   void FillRingPhoneFields(const CallScreen& screen, const std::string& caller_label, int64_t now_ms);
   /** Mute, camera (its buttons, rotation), speaker and the hold, from the engine and the frame. */
   void ApplyLocalMedia(IMediaView& media, const CallMediaScreen& frame);
+  /** The speaker button: lit, pending and its label (the presenter's SpeakerView, worded). */
+  void ApplySpeakerView(const CallSpeakerView& view);
   void SyncCameraRotation(IMediaView& media, bool camera_open);
   /** The video stage, its placeholder and the tiles' pictures; key frames asked for a stalled picture. */
   void ApplyVideo(IMediaView& media, CallUiBackend& backend, const CallMediaScreen& frame, int64_t now_ms);
@@ -284,10 +286,9 @@ private:
   /** How the incoming ringtone follows the phone's ringer now (asked afresh; one log line per change). */
   CallRingtone::Output ReadRingOutput();
   /**
-   * Stop ringback_ if playing and, unless media is already active (the engine then owns
-   * the session), release the phone audio session. Shared by SyncRingtone's own
-   * playing->stopped transition and LeaveActive's immediate stop, so a hang-up during
-   * ringback never Deactivates twice.
+   * Stop ringback_ if playing: its hold on the live session goes at once, or, with the call's media up, once the
+   * call's hold is there (CallRingtone::SetReleaseSessionOnStop). Shared by SyncRingtone's own playing->stopped
+   * transition and LeaveActive's immediate stop.
    */
   void StopRingback(CallUiBackend* backend);
   /** Once per media view: its new video frames wake the frame loop (CallVideoFrameWake: at most every 66 ms). */

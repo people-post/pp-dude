@@ -453,6 +453,7 @@ CallChromeLayer CaptureCallChrome(const CallRingState& ring, const CallInProgres
       .in_call_camera_resuming = in_call.camera_resuming,
       .in_call_video_paused = in_call.video_paused,
       .in_call_speaker_on = in_call.speaker_on,
+      .in_call_speaker_pending = in_call.speaker_pending,
       .in_call_stage_visible = in_call.stage_visible,
       .in_call_remote_video = in_call.remote_video,
       .in_call_local_preview = in_call.local_preview,
@@ -481,6 +482,7 @@ CallChromeLayer CaptureCallChrome(const CallRingState& ring, const CallInProgres
       .ring_accept_short = ring.accept_short.c_str(),
       .ring_voice_short = ring.voice_short.c_str(),
       .in_call_title = in_call.title.c_str(),
+      .in_call_speaker_label = in_call.speaker_label.c_str(),
       .in_call_mic_level = in_call.mic_level,
       .in_call_peer_level = in_call.peer_level,
       .in_call_mic_hint = in_call.mic_hint.c_str(),
@@ -1243,11 +1245,10 @@ void CallController::StopRingback(CallUiBackend* backend) {
   if (!ringback_was_playing) {
     return;
   }
-  // The ringback worker itself owns activate/release of the audio session (see
-  // CallRingtone::RunLoop) — a fast cancel could otherwise race a Deactivate() here
-  // against the worker's own ActivateForVoip() and leave the phone in VoIP mode.
-  // The engine owns the session once media is active — release unless the call engine
-  // is actually active and owns it (a null/unavailable backend means nobody else does).
+  // The ringback's worker holds the live session for its tone (AudioSession::VoipHold) and lets go of its own hold;
+  // it never ends the call's. With the call's media up, the ringback hands over: it lets go once the call's hold is
+  // there (at most CallRingtone::kHandOverWait), so the session does not end in between. Otherwise (no media, or a
+  // null / unavailable backend) it lets go at once.
   const bool release = !(backend && backend->Available() && backend->Media().IsActive());
   ringback_.SetReleaseSessionOnStop(release);
   ringback_.Stop();
@@ -1534,7 +1535,7 @@ void CallController::RenderAnswering(const CallScreen& screen, const CallMediaSc
   in_call_.remote_video = false;
   in_call_.remote_placeholder = screen.answered_video ? Tr("call.placeholder.starting_video").c_str() : "";
   in_call_.show_speaker = screen.show_speaker;
-  in_call_.speaker_on = screen.speaker_on;
+  ApplySpeakerView(presenter_.SpeakerView()); // the choice may be made before media opens
   in_call_.thread_id = screen.thread_id.c_str();
   // The answer's story from here ("You answered", setting up the encrypted line), in the layout the call will keep: a
   // group's grid from the start, so it does not flash the 1:1 page first. The phone page and the desktop's call card
@@ -1692,6 +1693,8 @@ void CallController::FillInCallFromScreen(const CallScreen& screen, const int64_
   in_call.muted = screen.muted;
   in_call.show_speaker = screen.show_speaker;
   in_call.speaker_on = screen.speaker_on;
+  in_call.speaker_pending = false;
+  in_call.speaker_label = Tr("call.control.speaker").c_str();
   in_call.participant_count = static_cast<int>(screen.members.size());
   in_call.show_roster = screen.group;
   in_call.show_invite = screen.show_invite;
@@ -2062,12 +2065,18 @@ void CallController::ApplyLocalMedia(IMediaView& media, const CallMediaScreen& f
   in_call.camera_front = camera_engine_on_ && media.CameraFrontFacing();
   SyncCameraRotation(media, camera_engine_on_);
   in_call.show_speaker = AudioSession::SupportsSpeakerToggle();
-  in_call.speaker_on = presenter_.SpeakerShownOn();
+  ApplySpeakerView(presenter_.SpeakerView()); // each refresh: the OS may move the sound without a tap
   in_call.show_camera = frame.media.show_camera;
   in_call.show_flip = ShowsCameraFlip(Platform::IsMobile(), in_call.show_camera, camera_engine_on_);
   in_call.on_hold = frame.media.on_hold;
   in_call.peer_reconnecting = frame.media.peer_reconnecting;
   in_call.video_paused = frame.media.video_send_paused;
+}
+
+void CallController::ApplySpeakerView(const CallSpeakerView& view) {
+  in_call_.speaker_on = view.on;
+  in_call_.speaker_pending = view.pending;
+  in_call_.speaker_label = Tr(view.label_key).c_str();
 }
 
 void CallController::SyncCameraRotation(IMediaView& media, const bool camera_open) {

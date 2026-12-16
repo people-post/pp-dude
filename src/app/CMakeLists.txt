@@ -121,14 +121,18 @@ if(NOT PP_IS_MOBILE)
     install(TARGETS ${PP_APP_TARGET} BUNDLE DESTINATION .)
     install(DIRECTORY ${CMAKE_SOURCE_DIR}/assets/ DESTINATION ${PP_BROWSER_PRODUCT_NAME}.app/Contents/Resources/assets
             PATTERN "demo" EXCLUDE)
+    install(FILES "${PP_THIRD_PARTY_NOTICES_FILE}"
+            DESTINATION ${PP_BROWSER_PRODUCT_NAME}.app/Contents/Resources/assets/licenses)
   elseif(WIN32 AND PP_PACKAGED_BUILD)
     install(TARGETS ${PP_APP_TARGET} RUNTIME DESTINATION .)
     install(DIRECTORY ${CMAKE_SOURCE_DIR}/assets/ DESTINATION assets
             PATTERN "demo" EXCLUDE)
+    install(FILES "${PP_THIRD_PARTY_NOTICES_FILE}" DESTINATION assets/licenses)
   else()
     install(TARGETS ${PP_APP_TARGET} RUNTIME DESTINATION bin)
     install(DIRECTORY ${CMAKE_SOURCE_DIR}/assets/ DESTINATION share/${PP_APP_DIR_NAME}/assets
             PATTERN "demo" EXCLUDE)
+    install(FILES "${PP_THIRD_PARTY_NOTICES_FILE}" DESTINATION share/${PP_APP_DIR_NAME}/assets/licenses)
   endif()
 
   if(PP_PACKAGED_BUILD AND (APPLE OR WIN32))

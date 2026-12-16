@@ -3,6 +3,7 @@
 #include "common/Error.h"
 #include "common/Module.h"
 #include "calls/CallScreen.h"
+#include "media/AudioSession.h"
 #include "media/types/IMediaView.h"
 #include "calls/hub/CallFunctionalPorts.h"
 #include "calls/hub/CallUiBackend.h"
@@ -377,8 +378,18 @@ public:
   /** Phones: front / rear camera while it is on. */
   void FlipCamera();
   void ToggleSpeaker();
-  /** What the speaker button shows (CallSpeakerButtonOn): a tap being applied, else the OS route. */
-  bool SpeakerShownOn() const;
+  /**
+   * What the speaker button shows (CallSpeakerViewFor): the choice (a tap being applied, else the stored one) beside
+   * where the call is heard (AudioSession::CurrentOutput), read afresh at each refresh of the call screen.
+   */
+  CallSpeakerView SpeakerView() const;
+  /** The speaker button is lit (SpeakerView): the call is heard on the loudspeaker. A tap asks for the other route. */
+  bool SpeakerShownOn() const { return SpeakerView().on; }
+  /** Tests: the speaker choice and the output SpeakerView reads (in place of AudioSession's). */
+  void SetSpeakerReadsForTest(std::function<bool()> choice, std::function<AudioSession::AudioOutput()> output) {
+    speaker_choice_for_test_ = std::move(choice);
+    speaker_output_for_test_ = std::move(output);
+  }
   /**
    * Developer builds only (the app layer sets it under kDevToolsBuild; empty otherwise): true makes the next speaker
    * tap change the route the old way — before the mic closes — so the OS takes the recording stream and the media
@@ -480,9 +491,13 @@ private:
   std::optional<CallSpeakerTap> speaker_tap_;
   /** When the speaker was last toggled (util::MonotonicNowMs; 0: never): the call's quality reads it (B231). */
   int64_t speaker_toggled_ms_ = 0;
+  /** The speaker button's last logged state (SpeakerView: one log line per change). */
+  mutable std::string speaker_logged_;
   std::function<bool()> dev_route_reorder_skip_;
   std::function<bool()> dev_detach_ui_;
   std::function<bool()> video_available_for_test_;
+  std::function<bool()> speaker_choice_for_test_;
+  std::function<AudioSession::AudioOutput()> speaker_output_for_test_;
   /** The call debug.pp.detach_call_ui last dropped (logged once per call). */
   std::string dev_detached_call_id_;
   /** The call KeepEngineCall last logged (once per call). */

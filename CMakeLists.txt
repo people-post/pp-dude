@@ -143,6 +143,8 @@ include(dependencies)
 # pp-cpp-ui after libp2p third_party so FreeType reuses parent zlib; provides SDL3.
 if(NOT PP_HEADLESS)
   include(PpCppUi)
+  # The app's licences file: this repository's notices joined with every pin's (CS023), once all are added.
+  include(ThirdPartyNotices)
 endif()
 include(Progress)
 find_package(Threads REQUIRED)

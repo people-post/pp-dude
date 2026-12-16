@@ -122,7 +122,7 @@ TEST_F(AgentSessionBriefStreamTest, DoneStreamsDeltasThenReady) {
 // the AI thread's own earlier turn. Nothing of any other chat is in reach of the session to send.
 TEST_F(AgentSessionBriefStreamTest, AnAiThreadsQuestionGoesOutAloneThenWithItsOwnHistoryOnly) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("An answer"), Done("An answer")}, BriefAiOutcome::Done);
   session_->SubmitToThread("ai-thread", "How do I say hello?");
@@ -406,7 +406,7 @@ TEST_F(AgentSessionBriefStreamTest, OtherPresetSkipsStream) {
 
 TEST_F(AgentSessionBriefStreamTest, ImageTurnSendsImageWithoutCapabilitiesAndStreams) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("It is "), Token("a cat"), Done("It is a cat")}, BriefAiOutcome::Done);
   session_->SubmitToThread("t1", "What is this?", std::nullopt, TestImage("msg-1"));
@@ -440,7 +440,7 @@ TEST_F(AgentSessionBriefStreamTest, ImageTurnSendsImageWithoutCapabilitiesAndStr
 // "@ai" in a chat goes to brief_AI too: the question only, no history, never handed back.
 TEST_F(AgentSessionBriefStreamTest, LocalAtAiInAChatStreamsTheQuestionOnly) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("It is "), Token("true"), Done("It is true")}, BriefAiOutcome::Done);
   session_->SubmitScopedAssist("t1", "Is this true?\n\n> the quoted message", std::nullopt, AtAiMode::Local);
@@ -470,7 +470,7 @@ TEST_F(AgentSessionBriefStreamTest, LocalAtAiInAChatStreamsTheQuestionOnly) {
 // relays it) and the ready event carries the mode so the UI knows to relay.
 TEST_F(AgentSessionBriefStreamTest, AtAiInAChatSendsThatChatsPreviousRole) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("a"), Done("A", "pp_news_analyst")}, BriefAiOutcome::Done);
   session_->SubmitScopedAssist("p1", "What happened in Iran?", std::nullopt, AtAiMode::Local);
@@ -489,7 +489,7 @@ TEST_F(AgentSessionBriefStreamTest, AtAiInAChatSendsThatChatsPreviousRole) {
 
 TEST_F(AgentSessionBriefStreamTest, SharedReplyAtAiStreamsThroughBriefAndLeavesRelayToTheUi) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("A joke"), Done("A joke")}, BriefAiOutcome::Done);
   session_->SubmitScopedAssist("t1", "Tell a joke", std::nullopt, AtAiMode::SharedReply);
@@ -510,7 +510,7 @@ TEST_F(AgentSessionBriefStreamTest, SharedReplyAtAiStreamsThroughBriefAndLeavesR
 
 TEST_F(AgentSessionBriefStreamTest, SharedFullAtAiStreamsThroughBriefAndLeavesRelayToTheUi) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("A joke"), Done("A joke")}, BriefAiOutcome::Done);
   session_->SubmitScopedAssist("t1", "Tell a joke", std::nullopt, AtAiMode::SharedFull);
@@ -531,7 +531,7 @@ TEST_F(AgentSessionBriefStreamTest, SharedFullAtAiStreamsThroughBriefAndLeavesRe
 // picture and the caption, and nothing from the user's chats (no history, summary, news title, intent or capabilities).
 TEST_F(AgentSessionBriefStreamTest, AFirstPictureTurnCarriesOnlyThePictureAndTheCaption) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("A cat"), Done("A cat")}, BriefAiOutcome::Done);
   session_->SubmitToThread("t1", "What is this?", std::nullopt, TestImage("msg-1"));
@@ -554,7 +554,7 @@ TEST_F(AgentSessionBriefStreamTest, AFirstPictureTurnCarriesOnlyThePictureAndThe
 
 TEST_F(AgentSessionBriefStreamTest, ImageTurnCancelKeepsPartial) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   session_->SetBriefAiStream([this](const BriefAiRequest& request,
                                     const std::function<void(const BriefAiEvent&)>& on_event,
@@ -599,7 +599,7 @@ TEST_F(AgentSessionBriefStreamTest, ImageTurnCancelKeepsPartial) {
 
 TEST_F(AgentSessionBriefStreamTest, ImageTurnWithOtherPresetFailsWithoutDroppingSilently) {
   Start("ollama");
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("x"), Done("x")}, BriefAiOutcome::Done);
   session_->SubmitToThread("t1", "q", std::nullopt, TestImage());
@@ -616,7 +616,7 @@ TEST_F(AgentSessionBriefStreamTest, ImageTurnWithOtherPresetFailsWithoutDropping
 
 TEST_F(AgentSessionBriefStreamTest, ImageTurnIsNeverHandedBack) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   BriefAiEvent handoff;
   handoff.type = BriefAiEvent::Type::Handoff;
@@ -632,7 +632,7 @@ TEST_F(AgentSessionBriefStreamTest, ImageTurnIsNeverHandedBack) {
 
 TEST_F(AgentSessionBriefStreamTest, ImageTurnHttpStatusIsMarkedForTheGui) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({}, Roe<BriefAiOutcome>(AppError::Network(Err::Network::HttpError, "LLM HTTP 413: too big")));
   session_->SubmitToThread("t1", "q", std::nullopt, TestImage());
@@ -657,7 +657,7 @@ TEST_F(AgentSessionBriefStreamTest, ImageTurnHttpStatusIsMarkedForTheGui) {
 
 TEST_F(AgentSessionBriefStreamTest, NextTurnInTheSameThreadSendsThePreviousRole) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("a"), Done("A", "pp_news_analyst")}, BriefAiOutcome::Done);
   session_->SubmitToThread("t1", "first");
@@ -677,7 +677,7 @@ TEST_F(AgentSessionBriefStreamTest, NextTurnInTheSameThreadSendsThePreviousRole)
 
 TEST_F(AgentSessionBriefStreamTest, AnotherThreadDoesNotGetThePreviousRole) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("a"), Done("A", "pp_news_analyst")}, BriefAiOutcome::Done);
   session_->SubmitToThread("t1", "first");
@@ -692,7 +692,7 @@ TEST_F(AgentSessionBriefStreamTest, AnotherThreadDoesNotGetThePreviousRole) {
 
 TEST_F(AgentSessionBriefStreamTest, ForgettingTheThreadDropsItsRole) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("a"), Done("A", "pp_news_analyst")}, BriefAiOutcome::Done);
   session_->SubmitToThread("t1", "first");
@@ -708,7 +708,7 @@ TEST_F(AgentSessionBriefStreamTest, ForgettingTheThreadDropsItsRole) {
 
 TEST_F(AgentSessionBriefStreamTest, ErrorAndHandoffKeepThePreviousRole) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("a"), Done("A", "pp_news_analyst")}, BriefAiOutcome::Done);
   session_->SubmitToThread("t1", "first");
@@ -738,7 +738,7 @@ TEST_F(AgentSessionBriefStreamTest, ErrorAndHandoffKeepThePreviousRole) {
 
 TEST_F(AgentSessionBriefStreamTest, DoneWithoutRoleClearsTheRemembered) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("a"), Done("A", "pp_news_analyst")}, BriefAiOutcome::Done);
   session_->SubmitToThread("t1", "first");
@@ -757,7 +757,7 @@ TEST_F(AgentSessionBriefStreamTest, DoneWithoutRoleClearsTheRemembered) {
 
 TEST_F(AgentSessionBriefStreamTest, FollowUpHistoryHasMarkerAndNoImage) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("a"), Done("A cat.")}, BriefAiOutcome::Done);
   session_->SubmitToThread("t1", "What is this?", std::nullopt, TestImage());
@@ -883,7 +883,7 @@ TEST_F(AgentSessionBriefStreamTest, AStoppedTurnsLateResultNeverLandsInTheNextTu
   session_->Configure(MakeConfig("brief"));
   session_->WaitForConfigureIdle();
   ASSERT_TRUE(session_->IsConfigured());
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   const auto wait_for = [](const std::atomic<bool>& flag) {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);

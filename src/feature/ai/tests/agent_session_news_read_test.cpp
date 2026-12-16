@@ -77,7 +77,7 @@ bool HasNewsDigest(const BriefAiRequest& request) {
 
 TEST_F(AgentSessionBriefStreamTest, ANewsReadStoresAHiddenRequestAndDigest) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("来源：n.example\n\n文章说……"), DoneKind("来源：n.example\n\n文章说……", "news_digest")},
          BriefAiOutcome::Done);
@@ -112,7 +112,7 @@ TEST_F(AgentSessionBriefStreamTest, ANewsReadStoresAHiddenRequestAndDigest) {
 // done.translated on a digest: stored as the translated digest (hidden and read like any digest).
 TEST_F(AgentSessionBriefStreamTest, ATranslatedDigestIsStoredAsSuch) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   BriefAiEvent done = DoneKind("来源：Reuters\n\n文章说……", "news_digest");
   done.translated = true;
@@ -129,7 +129,7 @@ TEST_F(AgentSessionBriefStreamTest, ATranslatedDigestIsStoredAsSuch) {
 // is done's response, not the streamed text.
 TEST_F(AgentSessionBriefStreamTest, AStreamedDigestReachesTheReaderAndOnlyDonesTextIsStored) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   session_->SetBriefAiStream([this](const BriefAiRequest& request,
                                     const std::function<void(const BriefAiEvent&)>& on_event,
@@ -164,7 +164,7 @@ TEST_F(AgentSessionBriefStreamTest, AStreamedDigestReachesTheReaderAndOnlyDonesT
 // "could not be read" (the item stays unread), and the streamed text is never stored.
 TEST_F(AgentSessionBriefStreamTest, UnavailableAfterTokensStoresOnlyTheFailure) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   BriefAiEvent done = DoneKind("这篇暂时取不到内容。", "news_unavailable");
   done.unavailable_kind = "mismatch";
@@ -185,7 +185,7 @@ TEST_F(AgentSessionBriefStreamTest, UnavailableAfterTokensStoresOnlyTheFailure) 
 TEST_F(AgentSessionBriefStreamTest, TheNewsReadMetricSaysTheOutcomeTheReasonAndARetry) {
   MetricsCapture& metrics = MetricsCapture::Instance();
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   metrics.Take("ai.news_read");
 
@@ -222,7 +222,7 @@ TEST_F(AgentSessionBriefStreamTest, TheNewsReadMetricSaysTheOutcomeTheReasonAndA
 
 TEST_F(AgentSessionBriefStreamTest, AnUnreadableArticleIsStoredAsFailed) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("这篇暂时取不到内容。"), DoneKind("这篇暂时取不到内容。", "news_unavailable")},
          BriefAiOutcome::Done);
@@ -237,7 +237,7 @@ TEST_F(AgentSessionBriefStreamTest, AnUnreadableArticleIsStoredAsFailed) {
 TEST_F(AgentSessionBriefStreamTest, OnlyAnExplicitDigestCountsAsRead) {
   for (const std::string kind : {"", "news_pick", "something_new"}) {
     Start();
-    MemoryThreadStore store;
+    MemoryThreadStore& store = NewStore();
     session_->SetThreadStore(&store);
     Script({Meta(), DoneKind("some answer", kind)}, BriefAiOutcome::Done);
     session_->SubmitNewsRead("t1", kRequest);
@@ -251,7 +251,7 @@ TEST_F(AgentSessionBriefStreamTest, OnlyAnExplicitDigestCountsAsRead) {
 // A digest cut at the length limit is still a digest (brief_AI adds its own "only the first part" line).
 TEST_F(AgentSessionBriefStreamTest, ALengthCutDigestIsStillADigest) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   BriefAiEvent done = DoneKind("long digest", "news_digest");
   done.finish = "length";
@@ -265,7 +265,7 @@ TEST_F(AgentSessionBriefStreamTest, ALengthCutDigestIsStillADigest) {
 // brief_AI handing a news read back as an app action: nothing local runs, nothing is shown or stored.
 TEST_F(AgentSessionBriefStreamTest, AHandedBackNewsReadEndsUnreadWithNoLocalAnswer) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   BriefAiEvent handoff;
   handoff.type = BriefAiEvent::Type::Handoff;
@@ -283,7 +283,7 @@ TEST_F(AgentSessionBriefStreamTest, AHandedBackNewsReadEndsUnreadWithNoLocalAnsw
 // An error after part of the text: that part is no digest, so nothing is stored and the item stays unread.
 TEST_F(AgentSessionBriefStreamTest, ANewsReadErrorStoresNoAnswer) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Token("par"), ErrorEvent("模型暂时不可用", true)}, BriefAiOutcome::Error);
   session_->SubmitNewsRead("t1", kRequest);
@@ -296,7 +296,7 @@ TEST_F(AgentSessionBriefStreamTest, ANewsReadErrorStoresNoAnswer) {
 
 TEST_F(AgentSessionBriefStreamTest, AStoppedNewsReadStoresNoAnswer) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   std::atomic<bool> sent_token{false};
   session_->SetBriefAiStream([this, &sent_token](const BriefAiRequest& request,
@@ -329,7 +329,7 @@ TEST_F(AgentSessionBriefStreamTest, AStoppedNewsReadStoresNoAnswer) {
 // The next ordinary question in the thread is an ordinary turn again.
 TEST_F(AgentSessionBriefStreamTest, AfterANewsReadTheNextQuestionIsStoredAsUsual) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), DoneKind("digest", "news_digest")}, BriefAiOutcome::Done);
   session_->SubmitNewsRead("t1", kRequest);
@@ -354,7 +354,7 @@ TEST_F(AgentSessionBriefStreamTest, AfterANewsReadTheNextQuestionIsStoredAsUsual
 // image turn declare nothing.
 TEST_F(AgentSessionBriefStreamTest, ThreadTurnsDeclareNewsDigest) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   Script({Meta(), Done("x")}, BriefAiOutcome::Done);
   session_->SubmitToThread("t1", "今天有什么新闻");
@@ -371,7 +371,7 @@ TEST_F(AgentSessionBriefStreamTest, ThreadTurnsDeclareNewsDigest) {
 // A few reads pushed the list out of the last six turns: it goes first, the newest five follow.
 TEST_F(AgentSessionBriefStreamTest, TheLatestNewsListStaysInTheHistorySent) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   int64_t order = 0;
   store.messages.push_back(Stored("q0", kLocalSelfContactId, "今天有什么新闻", ++order));
@@ -398,7 +398,7 @@ TEST_F(AgentSessionBriefStreamTest, TheLatestNewsListStaysInTheHistorySent) {
 // A single news pick after the list has one news item: it is no list, so the list is the one kept.
 TEST_F(AgentSessionBriefStreamTest, AListFollowedByASinglePickKeepsTheList) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   int64_t order = 0;
   store.messages.push_back(Stored("list", kAiAssistantContactId, kList, ++order));
@@ -421,7 +421,7 @@ TEST_F(AgentSessionBriefStreamTest, AListFollowedByASinglePickKeepsTheList) {
 // The list still among the last six: nothing is added or moved.
 TEST_F(AgentSessionBriefStreamTest, AListInTheLastSixIsSentOnce) {
   Start();
-  MemoryThreadStore store;
+  MemoryThreadStore& store = NewStore();
   session_->SetThreadStore(&store);
   store.messages.push_back(Stored("q0", kLocalSelfContactId, "今天有什么新闻", 1));
   store.messages.push_back(Stored("list", kAiAssistantContactId, kList, 2));

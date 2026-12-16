@@ -7397,6 +7397,11 @@ call-video-tile {
   white-space: nowrap;
 }
 
+/* The speaker choice did not take (CallSpeakerView::pending): the circle dimmed, the label says so. Plain. */
+.call-phone-control--pending .call-phone-control-circle {
+  opacity: 0.6;
+}
+
 /* Ring: decline / voice / video, 72dp. */
 .call-phone-answer {
   position: relative;
@@ -7898,6 +7903,11 @@ call-video-tile {
   cursor: pointer;
   focus: none;
   tab-index: none;
+}
+
+/* The speaker choice did not take (CallSpeakerView::pending): dimmed, the label says so. Plain. */
+.call-live-btn--pending {
+  opacity: 0.6;
 }
 
 .call-live-key-label {
@@ -11319,6 +11329,18 @@ input.checkbox {
 .settings-path {
   font-size: 12dp;
   word-break: break-all;
+}
+
+/* Help → Open-source licences: one component's text, its line breaks kept (SettingsLicences). */
+.licence-text {
+  padding: 0 16dp 16dp 16dp;
+}
+
+.licence-paragraph {
+  font-size: 12dp;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0 0 8dp 0;
 }
 
 .settings-actions {

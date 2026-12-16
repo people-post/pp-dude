@@ -57,6 +57,12 @@
               <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
             </span>
           </button>
+          <button class="group-row" type="button" data-event-click="open_security_page('licences')">
+            <span class="group-row-body">
+              <span class="group-row-label"><span class="group-row-text">{{i18n:settings.help.licences}}</span></span>
+              <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+            </span>
+          </button>
         </div>
         <div class="group-card">
           <div class="group-row" data-event-click="tap_version()">

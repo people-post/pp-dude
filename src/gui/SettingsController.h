@@ -9,6 +9,7 @@
 #include "gui/SettingsCasLibrary.h"
 #include "gui/SettingsChoicePage.h"
 #include "gui/SettingsHost.h"
+#include "gui/SettingsLicences.h"
 #include "gui/SettingsProfileActions.h"
 #include "gui/SettingsMyRelays.h"
 #include "gui/SettingsOwnDevices.h"
@@ -480,6 +481,12 @@ private:
    */
   void CloseRecoveryPhraseOrVoidReveal();
   void OnCloseSecurityPage();
+  /**
+   * Help → Open-source licences: row `index` opens that component's text over the list, titled with its name; back
+   * (a local-back step of its own) returns to the list.
+   */
+  void OpenLicence(int index);
+  void CloseLicence();
   /** Drops the open security page (state only; the local-back entry is the caller's). */
   void ApplyCloseSecurityPage();
   /** Closes the security page with no animation and forgets its local-back entry (the detail is going away). */
@@ -609,6 +616,7 @@ private:
   SettingsSecurityActions security_actions_{*this, commands_, shell_feedback_, unlock_ensure_, pin_prompt_};
   SettingsOwnDevices own_devices_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
   SettingsMyRelays my_relays_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
+  SettingsLicences licences_;
   SettingsProfileActions profile_actions_{*this, commands_, unlock_ensure_};
   StorageManagerController storage_manager_{commands_, shell_navigation_, shell_feedback_, [this]() {
                                               const ShellChromeSnapshot chrome = ChromeSnapshot();

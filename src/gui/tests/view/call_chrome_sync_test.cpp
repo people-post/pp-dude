@@ -315,6 +315,22 @@ TEST(CallChromeSyncTest, MuteSpeakerCameraDirties) {
   EXPECT_EQ(pbr::ClassifyCallChromeUpdate(synced, next), pbr::CallChromeUpdate::DirtyOnly);
 }
 
+// The speaker button's pending state and label (the headset heard, a switch that did not take) are bound: they dirty.
+TEST(CallChromeSyncTest, SpeakerPendingAndLabelDirty) {
+  pbr::CallChromeLayer synced;
+  synced.in_call_active = true;
+  synced.in_call_id = "c1";
+  synced.in_call_show_speaker = true;
+  synced.in_call_speaker_label = "Speaker";
+  pbr::CallChromeLayer pending = synced;
+  pending.in_call_speaker_pending = true;
+  pending.in_call_speaker_label = "Not switched";
+  EXPECT_EQ(pbr::ClassifyCallChromeUpdate(synced, pending), pbr::CallChromeUpdate::DirtyOnly);
+  pbr::CallChromeLayer headset = synced;
+  headset.in_call_speaker_label = "Bluetooth";
+  EXPECT_EQ(pbr::ClassifyCallChromeUpdate(synced, headset), pbr::CallChromeUpdate::DirtyOnly);
+}
+
 // #83: the flip button's lit state (front camera) only re-binds its class, it does not rebuild the page.
 TEST(CallChromeSyncTest, CameraFacingDirtiesOnly) {
   pbr::CallChromeLayer synced;

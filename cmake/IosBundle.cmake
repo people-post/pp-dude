@@ -90,6 +90,10 @@ function(pp_browser_configure_ios_app target)
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${_ios_assets_dir}/assets"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
       "${CMAKE_SOURCE_DIR}/assets" "${_ios_assets_dir}/assets"
+    # The generated licences file (cmake/ThirdPartyNotices.cmake), beside the source assets.
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${_ios_assets_dir}/assets/licenses"
+    COMMAND "${CMAKE_COMMAND}" -E copy
+      "${PP_THIRD_PARTY_NOTICES_FILE}" "${_ios_assets_dir}/assets/licenses/THIRD_PARTY_NOTICES.md"
     COMMENT "Staging iOS bundle assets"
     VERBATIM
   )
@@ -140,4 +144,5 @@ function(pp_browser_configure_ios_app target)
     DESTINATION "${PP_BROWSER_IOS_BUNDLE_NAME}.app/assets"
     USE_SOURCE_PERMISSIONS
     ${_ios_install_exclude})
+  install(FILES "${PP_THIRD_PARTY_NOTICES_FILE}" DESTINATION "${PP_BROWSER_IOS_BUNDLE_NAME}.app/assets/licenses")
 endfunction()
