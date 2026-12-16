@@ -1,5 +1,5 @@
 #include <stdexcept>
-#include "gui/contacts/PeoplePickerController.h"
+#include "present/contacts/PeoplePickerController.h"
 #include "view/ViewSystem.h"
 
 #include "present/AccountGate.h"
@@ -34,10 +34,9 @@
 #include <algorithm>
 #include <cctype>
 #include <optional>
-#include "common/PbrCompat.h"
-#include "common/MeshAlias.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 constexpr const char* kStepSelect = "select";
@@ -2018,4 +2017,4 @@ void PeoplePickerController::CreateGroupWithTitle(const std::vector<std::string>
       });
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

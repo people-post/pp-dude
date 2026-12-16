@@ -154,7 +154,7 @@
 #include "present/UnlockGateCompletePorts.h"
 #include "present/LinkDeviceText.h"
 #include "view/QrSvg.h"
-#include "gui/contacts/PeoplePickerController.h"
+#include "present/contacts/PeoplePickerController.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
 #include "view/EmojiPicker.h"
 #include "present/EmojiRecents.h"

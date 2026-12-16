@@ -1,7 +1,7 @@
 // The people picker's "choose and return" mode (DEV/PLAN-message-forward-text.md, step 3): the "Forward to" list is the
 // presenter's (ChatPresenter::ForwardTargets) shown by the real PeoplePickerController, whose ports are fakes. The
 // picker's other uses (a free pick, a chat with someone) are checked to behave as before.
-#include "gui/contacts/PeoplePickerController.h"
+#include "present/contacts/PeoplePickerController.h"
 
 #include "present/ChatPresenter.h"
 #include "present/MessageForward.h"
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** The picker's private state, read and driven the way a tap would. */
 class PeoplePickerControllerTestAccess {
@@ -393,4 +393,4 @@ TEST_F(PeoplePickerChooseTest, TheFreePickStillListsContactsAndMessagesOne) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

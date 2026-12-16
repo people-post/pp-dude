@@ -23,13 +23,13 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 class PeoplePickerController : public Module {
 public:
@@ -267,4 +267,4 @@ private:
   static PeoplePickerController* installed_instance_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

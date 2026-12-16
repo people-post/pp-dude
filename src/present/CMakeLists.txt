@@ -44,6 +44,7 @@ pp_browser_add_feature_library(pp_dude_present
     ChatsReceivingWatch.cpp
     ChatStoreRecovery.cpp
     ClientCompatController.cpp
+    contacts/PeoplePickerController.cpp
     ContactCardShare.cpp
     DefaultPinMarker.cpp
     DeliveryNoticePlan.cpp
