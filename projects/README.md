@@ -100,7 +100,7 @@ Delivery ended; use **docs/** for normative refs. Folders are kept in [`_archive
 
 | Project | Stable refs |
 |---------|-------------|
-| [node-monitoring](_archive/node-monitoring/) | [NODE_METRICS](../docs/contracts/NODE_METRICS.md), [WINDOW_SHELL](../docs/ui/WINDOW_SHELL.md), [CALLS § Call media health](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) |
+| [node-monitoring](_archive/node-monitoring/) | [pp-node METRICS](https://github.com/people-post/pp-node/blob/main/docs/METRICS.md), [WINDOW_SHELL](../docs/ui/WINDOW_SHELL.md), [CALLS § Call media health](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) |
 | [thread-ownership](_archive/thread-ownership/) | [THREADING.md § Owner threads](../docs/architecture/THREADING.md#owner-threads), [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) |
 | [liquid-glass](_archive/liquid-glass/) | [UI_DESIGN_SYSTEM — Floating Chrome](../docs/ui/UI_DESIGN_SYSTEM.md#compact-floating-chrome-materials), [WINDOW_SHELL](../docs/ui/WINDOW_SHELL.md) |
 | [libp2p-pq-transport](_archive/libp2p-pq-transport/) | [AT_REST_ENCRYPTION](../docs/contracts/AT_REST_ENCRYPTION.md), [DATA_LAYOUT](../docs/contracts/DATA_LAYOUT.md), [MESH_IDENTITY](../docs/architecture/MESH_IDENTITY.md) |

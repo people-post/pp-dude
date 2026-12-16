@@ -8,7 +8,7 @@
 - [x] Runtime: owner queue depth, task wait time
 - [x] Media relay: sessions, participants, frames / bytes in and out, drops by reason, quotes by result
 - [x] DHT ops (circuit relay bridges moved to M2: the server exposes no count yet)
-- [x] Naming contract ([NODE_METRICS.md](../../../docs/contracts/NODE_METRICS.md))
+- [x] Naming contract ([pp-node METRICS.md](https://github.com/people-post/pp-node/blob/main/docs/METRICS.md))
 
 ## M2 — Links, reachability, circuit relay
 

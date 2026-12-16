@@ -3,9 +3,9 @@
 **As of:** 2026-09-30
 **Branch:** `refactor/mesh-connectivity`
 
-**Done.** M1–M3 shipped; stable refs: [NODE_METRICS.md](../../../docs/contracts/NODE_METRICS.md) (series), [WINDOW_SHELL.md](../../../docs/ui/WINDOW_SHELL.md) (popover), [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) § Call media health (Call details).
+**Done.** M1–M3 shipped; stable refs: [pp-node METRICS.md](https://github.com/people-post/pp-node/blob/main/docs/METRICS.md) (series), [WINDOW_SHELL.md](../../../docs/ui/WINDOW_SHELL.md) (popover), [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) § Call media health (Call details).
 
-**M1 landed.** `GET /metrics` on the pp-node status server (bearer auth), Prometheus text; series in [NODE_METRICS.md](../../../docs/contracts/NODE_METRICS.md).
+**M1 landed.** `GET /metrics` on the pp-node status server (bearer auth), Prometheus text; series in [pp-node METRICS.md](https://github.com/people-post/pp-node/blob/main/docs/METRICS.md).
 
 | Piece | Path |
 |-------|------|

@@ -23,7 +23,7 @@ A user can tell, and bound, what others learn about them from using pp-browser. 
 - **T3 — Discoverability and inbound control.** Who can find, message, call or add us; Blocked enforced at the link, not only in the UI.
 - **T4 — Relay trust.** Which relays may carry our traffic (they see both IPs); a strict mode limited to org seeds and trusted contacts' nodes.
 - **T5 — Presence and activity.** Online / live / typing / read state, and who gets it.
-- **T6 — Logs, diagnostics, metrics.** No peer ids, addresses or content outside debug-only paths; diagnostics copy redacts by default. (`/metrics` already follows the rule — [NODE_METRICS](../../docs/contracts/NODE_METRICS.md).)
+- **T6 — Logs, diagnostics, metrics.** No peer ids, addresses or content outside debug-only paths; diagnostics copy redacts by default. (`/metrics` already follows the rule — [pp-node METRICS](https://github.com/people-post/pp-node/blob/main/docs/METRICS.md).)
 
 ## T1 shape — the direct audience
 

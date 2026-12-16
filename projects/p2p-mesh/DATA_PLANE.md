@@ -1,6 +1,6 @@
 # Data plane: crypto, I/O, real-time lanes, shards
 
-**Status:** Proposed (2026-11-10), for review. P1 built (2026-11-10, #574; § P1 results); P2 done differently (2026-11-11, § P2); P3 done (2026-11-11; steps 1–3, target not met — § P3 where it ends); P4 not started. Accepted parts become N-decisions in [DECISIONS.md](DECISIONS.md); shipped behavior moves to `docs/` ([THREADING.md](../../docs/architecture/THREADING.md), [STRESS_LAB.md](../../docs/ops/STRESS_LAB.md)).
+**Status:** Proposed (2026-11-10), for review. P1 built (2026-11-10, #574; § P1 results); P2 done differently (2026-11-11, § P2); P3 done (2026-11-11; steps 1–3, target not met — § P3 where it ends); P4 not started. Accepted parts become N-decisions in [DECISIONS.md](DECISIONS.md); shipped behavior moves to `docs/` ([THREADING.md](../../docs/architecture/THREADING.md), [pp-node STRESS_LAB.md](https://github.com/people-post/pp-node/blob/main/docs/STRESS_LAB.md)).
 
 **Scope:** what a node and a client do with every datagram once a link exists: receive, open (the link's AEAD), demux, the L4 work (a hop's fan-out, a bridge's splice, media to the app), seal, send. It excludes dialing, handshakes, control protocols and E2E media keys, and keeps the wire unchanged until a phase says otherwise.
 
@@ -15,7 +15,7 @@ One pump thread per `MeshHost` drives Amp and does all of it, under the runtime'
 | libc: memcpy, malloc | 14 % | 15 % |
 | Mesh / Amp logic | 24 % | 24 % |
 
-`perf` of the pump, two cores, Release with debug info, pp-node 5.2.0 ([STRESS_LAB.md](../../docs/ops/STRESS_LAB.md)). What it shows:
+`perf` of the pump, two cores, Release with debug info, pp-node 5.2.0 ([pp-node STRESS_LAB.md](https://github.com/people-post/pp-node/blob/main/docs/STRESS_LAB.md)). What it shows:
 
 1. **The crypto is the slow, portable implementation.** pp-cpp-crypto builds libsodium without its SIMD paths: the AVX2 / SSSE3 ChaCha20 and SSE2 Poly1305 objects compile empty (the feature defines and per-file flags are set only for clang-cl). A 1100 B XChaCha20-Poly1305 seal takes 1.43 µs; BoringSSL, already vendored for curl, takes 0.47 µs on the same core. libsodium has no NEON ChaCha20 / Poly1305, so phones run portable C too; BoringSSL has AArch64 assembly.
 2. **Every fan-out copy is a seal and a syscall.** A group-call frame reaching three members costs three link seals and three `sendto`; the E2E payload is sealed once by its sender, the link seal is per recipient. Seals are 3× the opens in the calls profile.
@@ -111,7 +111,7 @@ Delivery rose with it, from 81.9% to 83.4% and from 62.9% to 71.6%. The losses t
 - pp-cpp-amp v5.7.0 reads up to 32 datagrams per `recvmmsg` into reused buffers (`DatagramIo::RecvBatch`). It also adds `WaitReadable` / `WakeWaiter`: a poll on the socket plus a wake pipe, or a loopback socket on Windows.
 - pp-cpp-mesh v6.9.0's idle pump waits on that socket, not a blind 5 ms. The blind wait was the drops: 5 ms of a busy node's arrivals overflowed a 208 KiB buffer.
 - Batched receive alone made the drops worse (24.3k → 26.4k/s): the pump emptied the socket sooner and so slept blind more often.
-- Together (100 calls at 1500 kbps): kernel drops 24.6k/s → 0, delivered 69.8 → 100 %, p95 5.8 → 1.2 ms, CPU per datagram −6 %. See [STRESS_LAB.md](../../docs/ops/STRESS_LAB.md) limit 1.
+- Together (100 calls at 1500 kbps): kernel drops 24.6k/s → 0, delivered 69.8 → 100 %, p95 5.8 → 1.2 ms, CPU per datagram −6 %. See [pp-node STRESS_LAB.md](https://github.com/people-post/pp-node/blob/main/docs/STRESS_LAB.md) limit 1.
 
 **Not now: io_uring.**
 - It fails with EPERM under Docker's default seccomp profile (tested 2026-11-11, Docker 29), which the seeds run in.
