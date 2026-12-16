@@ -1,4 +1,4 @@
-#include "gui/chat/ChatThreadChrome.h"
+#include "present/chat/ChatThreadChrome.h"
 #include "present/ChatPresenter.h"
 #include "view/ViewSystem.h"
 
@@ -16,9 +16,9 @@
 #include "core/people/PeerDisplayLabel.h"
 #include "present/StrangerChat.h"
 
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 void ChatThreadChrome::BindConversationsFacade(ConversationsFacade* facade) {
   facade_ = facade;
@@ -847,4 +847,4 @@ void ChatThreadChrome::OnRotatePskExport() {
               });
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

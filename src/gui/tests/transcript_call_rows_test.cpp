@@ -306,7 +306,7 @@ TEST(CallRecordMenuTest, TheMessageMenuIsEmptyForACallRecordBeforeAnythingIsOffe
     std::erase(source, '\r');
     return source;
   };
-  const std::string menus = read("/src/gui/chat/ChatMenus.cpp");
+  const std::string menus = read("/src/present/chat/ChatMenus.cpp");
   const size_t start = menus.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   ASSERT_NE(start, std::string::npos);
   const std::string body = menus.substr(start, menus.find("\n}\n", start) - start);

@@ -1,4 +1,4 @@
-#include "gui/chat/ChatMenus.h"
+#include "present/chat/ChatMenus.h"
 #include "view/ViewSystem.h"
 
 #include "common/Utilities.h"
@@ -8,11 +8,11 @@
 #include "present/SessionMenu.h"
 #include "platform/PlatformShareFile.h"
 #include "common/runtime/AppRuntime.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 #include "view/Clipboard.h"
 #include "view/UserFeedback.h"
 #include "view/chat/ChatMenuTarget.h"
-#include "gui/chat/ChatPeerSheet.h"
+#include "present/chat/ChatPeerSheet.h"
 #include "present/chat/MessageMenuSlots.h"
 #include "delivery/types/SendRelayOptions.h"
 
@@ -20,7 +20,7 @@
 #include <optional>
 #include <utility>
 
-namespace pbr {
+namespace pp::dude::present {
 
 void RunBlockFlow(ChatMenusHost& host, ChatPresenter& presenter, const ContactsNotifyPorts& contacts_notify,
                   const std::optional<std::string>& contact_id, const std::string& peer_id, const std::string& name,
@@ -846,4 +846,4 @@ void ChatMenus::OpenDeleteChoice(const std::string& message_id, const ui::Vector
   });
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

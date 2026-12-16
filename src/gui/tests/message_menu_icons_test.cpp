@@ -115,7 +115,7 @@ TEST(MessageMenuIconsTest, ForwardIsTheMirrorOfReply) {
 }
 
 TEST(MessageMenuIconsTest, TheMessageMenuUsesThem) {
-  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp", std::ios::binary);
+  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatMenus.cpp", std::ios::binary);
   std::ostringstream out;
   out << in.rdbuf();
   const std::string source = out.str();

@@ -42,6 +42,10 @@ pp_browser_add_feature_library(pp_dude_present
     CallUiAttachGuard.cpp
     chat/ActionNoticeText.cpp
     chat/ChatActionLabel.cpp
+    chat/ChatMentionPicker.cpp
+    chat/ChatMenus.cpp
+    chat/ChatPeerSheet.cpp
+    chat/ChatThreadChrome.cpp
     chat/ChatWidgetHost.cpp
     chat/ChatWidgetStateBuilder.cpp
     chat/ContactCardFlow.cpp

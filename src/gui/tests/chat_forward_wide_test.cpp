@@ -654,7 +654,7 @@ TEST_F(ForwardWideTest, WideAttachmentRowsHaveCheckboxesInSelectionMode) {
 // The desktop's menus (the right-click menu, the hover bar's "..." and its buttons: one list, ChatMenus::ForRequest)
 // have no Copy on a picture, a video, a file or a voice message, and have Forward and Select; Copy stays on words.
 TEST_F(ForwardWideTest, TheDesktopMenusOfferNoCopyOnAnAttachment) {
-  const std::string menus = ReadSource("src/gui/chat/ChatMenus.cpp");
+  const std::string menus = ReadSource("src/present/chat/ChatMenus.cpp");
   const size_t for_request = menus.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   ASSERT_NE(for_request, std::string::npos);
   const size_t copy = menus.find("\"copy_message\"", for_request);

@@ -8,7 +8,7 @@
 #include "core/people/DirectoryShadowCache.h"
 #include "messaging/testing/TranscriptHarness.h"
 #include "present/chat/TranscriptRml.h"
-#include "gui/chat/ChatMenus.h"
+#include "present/chat/ChatMenus.h"
 #include "messaging/EditMessage.h"
 
 #include <algorithm>
@@ -494,7 +494,7 @@ TEST(ChatMenusEditTest, WhileEditingTheMenuHasNoEditReplyOrAskAi) {
     std::erase(source, '\r'); // a Windows checkout has CRLF line ends
     return source;
   };
-  const std::string menus = read("/src/gui/chat/ChatMenus.cpp");
+  const std::string menus = read("/src/present/chat/ChatMenus.cpp");
   const size_t for_request = menus.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   ASSERT_NE(for_request, std::string::npos);
   const std::string body = menus.substr(for_request, menus.find("\n}\n", for_request) - for_request);

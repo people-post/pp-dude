@@ -3,7 +3,7 @@
 #include "present/AtAiPickerRows.h"
 #include "present/ChatPresenter.h"
 #include "messaging/GroupMentions.h"
-#include "gui/chat/ChatMenus.h"
+#include "present/chat/ChatMenus.h"
 #include "view/chat/ChatScreenState.h"
 #include "view/chat/DraftInput.h"
 
@@ -12,13 +12,13 @@
 #include <optional>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * The composer's `@` picker in a group chat (group-chat G015). Typing `@` at the start or after a space opens
@@ -97,4 +97,4 @@ private:
   std::map<std::string, std::vector<ComposerMention>> recorded_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

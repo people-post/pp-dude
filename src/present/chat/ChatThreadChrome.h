@@ -13,8 +13,9 @@
 
 #include "view/shell/ShellFeedbackPorts.h"
 #include "view/shell/ShellNavigationPorts.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Thread header/banners, PSK setup, peer-link status, and sync/gap handlers. */
 class ChatThreadChrome {
@@ -139,4 +140,4 @@ public:
   std::function<void()> notify_surface_changed_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

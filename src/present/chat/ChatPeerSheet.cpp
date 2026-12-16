@@ -1,4 +1,4 @@
-#include "gui/chat/ChatPeerSheet.h"
+#include "present/chat/ChatPeerSheet.h"
 #include "view/ViewSystem.h"
 
 #include "conversation/types/ThreadTypes.h"
@@ -10,8 +10,9 @@
 
 #include <optional>
 #include <utility>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 ChatPeerTarget ChooseChatPeerTarget(const bool compact, const ThreadKind kind, const bool is_contact,
                                     const bool peer_is_account) {
@@ -403,4 +404,4 @@ std::vector<ContextMenuAction> ChatPeerSheet::GroupActions(const Thread& thread)
   return actions;
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -2,7 +2,7 @@
 // at the widths the window gives it at 768 / 900 / 1280. Header buttons, search in place, the hover bar and the chats
 // list row, measured; plus the hover bar offering exactly what the message menu offers.
 #include "view/chat/ChatDataModel.h"
-#include "gui/chat/ChatMenus.h"
+#include "present/chat/ChatMenus.h"
 #include "present/chat/MessageMenuSlots.h"
 #include "present/chat/TranscriptRml.h"
 #include "delivery/DeliveryNotice.h"
@@ -421,7 +421,7 @@ TEST(MessageMenuSlotsTest, ReactionsOnlyWhereThereIsSomeoneToSendThemTo) {
 // The menu and the bar are built from the one decision: the menu's reaction row, Reply, Copy and Edit follow `slots`, and
 // the bar's rows are filled from the same function (ChatController's bar_offer), so no slot is drawn that the menu lacks.
 TEST_F(ChatWideLayoutTest, TheMenuAndTheBarShareTheOneDecision) {
-  const std::string menus = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp");
+  const std::string menus = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatMenus.cpp");
   const size_t for_request = menus.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   ASSERT_NE(for_request, std::string::npos);
   const size_t decide = menus.find("DecideMessageMenuSlots(", for_request);
@@ -535,7 +535,7 @@ TEST_F(ChatWideLayoutTest, TheHoverBarOffersExactlyTheMessageMenusItems) {
   EXPECT_STREQ(MessageBarActionId(MessageBarAction::React), "react_more");
   EXPECT_STREQ(MessageBarActionId(MessageBarAction::More), "");
   // The ids are items ChatMenus::ForRequest builds for a message, and the bar's reactions are its quick row.
-  const std::string menus = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp");
+  const std::string menus = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatMenus.cpp");
   const size_t for_request = menus.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   ASSERT_NE(for_request, std::string::npos);
   EXPECT_NE(menus.find("\"reply_message\"", for_request), std::string::npos);
@@ -564,7 +564,7 @@ TEST_F(ChatWideLayoutTest, TheHoverBarForwardButtonForwardsOneMessageAndSelectIs
   EXPECT_EQ(bar_markup.find("msg_bar_select"), std::string::npos);
   // The bar's button runs the menu item "forward_message", which is the one-message forward.
   EXPECT_STREQ(MessageBarActionId(MessageBarAction::Forward), "forward_message");
-  const std::string menus = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp");
+  const std::string menus = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatMenus.cpp");
   const size_t for_request = menus.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   ASSERT_NE(for_request, std::string::npos);
   const size_t forward = menus.find("\"forward_message\"", for_request);
@@ -650,7 +650,7 @@ TEST_F(ChatWideLayoutTest, TheHoverBarOffersForwardForAPicture) {
 // The right-click menu (ChatMenus::ForRequest, the same items as the long press and the bar) has Forward between Reply and
 // Copy; the bar's button runs that very item; and while messages are being chosen a click opens no menu at all.
 TEST_F(ChatWideLayoutTest, TheRightClickMenuOffersForward) {
-  const std::string menus = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp");
+  const std::string menus = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatMenus.cpp");
   const size_t for_request = menus.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   ASSERT_NE(for_request, std::string::npos);
   const size_t reply = menus.find("\"reply_message\"", for_request);

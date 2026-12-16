@@ -20,9 +20,9 @@
 #include <optional>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What ChatMenus and ChatPeerSheet need from the chat screen they are part of (ChatController). UI thread. */
 class ChatMenusHost {
@@ -205,4 +205,4 @@ void RunBlockFlow(ChatMenusHost& host, ChatPresenter& presenter, const ContactsN
                   const std::optional<std::string>& contact_id, const std::string& peer_id, const std::string& name,
                   bool block);
 
-} // namespace pbr
+} // namespace pp::dude::present

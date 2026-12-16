@@ -484,7 +484,7 @@ TEST(ForwardPreviewTest, ThePreviewShowsTwoLinesOfTextACardNameOrACount) {
 // ChatPresenter::CanForward says yes to (texts and cards; a picture is no, and the presenter's own tests say so). A
 // press while choosing offers no menu.
 TEST(ChatForwardMenuTest, TheMessageMenuOffersForwardThenSelectAfterReply) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatMenus.cpp");
   const size_t for_request = source.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   ASSERT_NE(for_request, std::string::npos);
   const size_t reply = source.find("\"reply_message\"", for_request);
@@ -533,7 +533,7 @@ ThreadMessage AttachmentMessage(const std::string& name, const std::string& mime
 TEST(ChatForwardMenuTest, TheMessageMenuOffersForwardForAPicture) {
   // The two items hang on ChatPresenter::CanForward alone, not on the message having words (a picture's "text" is its
   // file name, a voice message has none): they sit at the menu's top level, outside the `if (!text.empty())` of Reply.
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatMenus.cpp");
   const size_t for_request = source.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   ASSERT_NE(for_request, std::string::npos);
   const size_t reply = source.find("\"reply_message\"", for_request);
@@ -566,7 +566,7 @@ TEST(ChatForwardMenuTest, TheMessageMenuOffersForwardForAPicture) {
 
 TEST(ChatForwardMenuTest, APictureOrVideoMessageHasNoCopyItem) {
   // Copy gave only the file name: gone from every attachment message (pictures, videos, files, voice messages).
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatMenus.cpp");
   const size_t for_request = source.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   const size_t copy = source.find("\"copy_message\"", for_request);
   ASSERT_NE(copy, std::string::npos);
@@ -603,7 +603,7 @@ TEST(ChatForwardMenuTest, APictureOrVideoMessageHasNoCopyItem) {
 }
 
 TEST(ChatForwardMenuTest, ATextMessageStillHasCopy) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatMenus.cpp");
   const size_t for_request = source.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   const size_t copy = source.find("\"copy_message\"", for_request);
   ASSERT_NE(copy, std::string::npos);
@@ -626,7 +626,7 @@ TEST(ChatForwardMenuTest, ATextMessageStillHasCopy) {
 }
 
 TEST(ChatForwardMenuTest, ChoosingMessagesOffersNoMenuOnAPress) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatMenus.cpp");
   const size_t for_request = source.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   const size_t choosing = source.find("if (presenter_.ForwardChoosing()) {", for_request);
   const size_t message_id = source.find("= target.message_id;", for_request);

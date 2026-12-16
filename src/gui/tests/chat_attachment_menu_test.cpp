@@ -2,7 +2,7 @@
 // computer for every attachment but a voice message; nothing for a text message. ChatMenus::ForRequest needs a live
 // facade, so the items are built by the function it calls (AppendAttachmentExitActions) and its call is read from the
 // source.
-#include "gui/chat/ChatMenus.h"
+#include "present/chat/ChatMenus.h"
 
 #include "i18n/LocalizationService.h"
 
@@ -92,7 +92,7 @@ std::string ReadSource(const std::string& file) {
 
 // ForRequest puts the items after Copy / Edit and before Delete, from the attachment as its row was drawn.
 TEST_F(ChatAttachmentMenuTest, TheMessageMenuAddsTheItemsBeforeDelete) {
-  const std::string menus = ReadSource("src/gui/chat/ChatMenus.cpp");
+  const std::string menus = ReadSource("src/present/chat/ChatMenus.cpp");
   const size_t for_request = menus.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   ASSERT_NE(for_request, std::string::npos);
   const size_t edit = menus.find("InsertEditAction(actions,", for_request);
@@ -128,7 +128,7 @@ TEST_F(ChatAttachmentMenuTest, TheThreadMenuHasNoAskAiInAGroup) {
   EXPECT_FALSE(ThreadMenuOffersAskAi(true, false, true)) << "a group";
   EXPECT_FALSE(ThreadMenuOffersAskAi(true, true, false)) << "an AI chat is the AI already";
   EXPECT_FALSE(ThreadMenuOffersAskAi(false, false, false)) << "no panel (desktop)";
-  const std::string menus = ReadSource("src/gui/chat/ChatMenus.cpp");
+  const std::string menus = ReadSource("src/present/chat/ChatMenus.cpp");
   const size_t thread_menu = menus.find("void ChatMenus::OpenThreadActions(");
   ASSERT_NE(thread_menu, std::string::npos);
   const size_t gate = menus.find(

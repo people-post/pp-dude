@@ -125,7 +125,7 @@ TEST(RmlBindingGuardTest, TheChatHeaderShowsTheRowsGlyphForAnAiConversation) {
   EXPECT_EQ(avatar.find("!thread_is_ai && !thread_is_group && thread_avatar_tone"), std::string::npos);
   EXPECT_NE(avatar.find("data-if=\"!thread_is_group && !thread_has_icon\">{{thread_avatar_letter}}"),
             std::string::npos);
-  const std::string chrome = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/gui/chat/ChatThreadChrome.cpp");
+  const std::string chrome = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/present/chat/ChatThreadChrome.cpp");
   EXPECT_NE(chrome.find("MakeAvatarGlyph(label.title, label.stable_id)"), std::string::npos)
       << "the row's own inputs (ChatPresenter)";
 }

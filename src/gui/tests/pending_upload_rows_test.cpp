@@ -923,7 +923,7 @@ TEST(PendingPictureSourcePinTest, EveryRowEventIgnoresThePictureBeingSent) {
 }
 
 TEST(PendingPictureSourcePinTest, TheLongPressMenuOffersNothingOnThePictureBeingSent) {
-  const std::string menus = ReadAll(std::string(PP_SOURCE_DIR) + "/src/gui/chat/ChatMenus.cpp");
+  const std::string menus = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatMenus.cpp");
   const std::string actions = Body(menus, "std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   EXPECT_NE(actions.find("IsPendingUploadRowId(message_id)"), std::string::npos);
   const std::string title = Body(menus, "std::string ChatMenus::MenuTitleFor(");

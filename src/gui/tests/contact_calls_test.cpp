@@ -1,6 +1,6 @@
 // DEV/PLAN-fewer-taps-1.md 2 and 3: the chat header opens the person's page, the contact page has voice and video
 // tiles, and a person who is not a contact gets copy-ID and Block on the member page.
-#include "gui/chat/ChatPeerSheet.h"
+#include "present/chat/ChatPeerSheet.h"
 #include "present/contacts/ContactsController.h"
 
 #include "core/people/types/DirectoryJson.h"

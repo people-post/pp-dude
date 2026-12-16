@@ -1,7 +1,7 @@
 #pragma once
 
 #include "present/ChatPresenter.h"
-#include "gui/chat/ChatMenus.h"
+#include "present/chat/ChatMenus.h"
 #include "view/chat/ChatScreenState.h"
 #include "present/contacts/ContactsNotifyPorts.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
@@ -12,9 +12,9 @@
 #include <optional>
 #include <string>
 
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** What tapping the chat header's person opens (DEV/PLAN-fewer-taps-1.md 2): the small menu, or their page. */
 enum class ChatPeerTarget { Menu, ContactPage, MemberPage };
@@ -71,4 +71,4 @@ private:
   const PeoplePickerNotifyPorts& people_picker_notify_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present
