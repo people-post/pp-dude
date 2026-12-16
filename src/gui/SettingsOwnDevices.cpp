@@ -5,7 +5,7 @@
 #include "core/base/DeviceName.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/DataEvent.h"
 

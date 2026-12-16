@@ -54,7 +54,7 @@
 #include "view/UiEditSession.h"
 #include "view/NameIndex.h"
 #include "view/NewChatList.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 
 #include "view/ShellTypes.h"
 

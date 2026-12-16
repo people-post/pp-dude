@@ -1,4 +1,4 @@
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/ShellFeedback.h"
 
 #include <gtest/gtest.h>

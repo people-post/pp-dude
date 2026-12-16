@@ -20,7 +20,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "common/Logger.h"
 #include "common/PbrCompat.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/DataEvent.h"
 #include "view/QrSvg.h"
 

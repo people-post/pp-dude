@@ -36,7 +36,7 @@
 #include "gui/UnlockEnsurePorts.h"
 #include "gui/SecuritySettingsSection.h"
 #include "view/UiEditSession.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "gui/BlobQuotaRecoveryFlow.h"
 #include "core/error/AppError.h"
 #include "core/product/Platform.h"

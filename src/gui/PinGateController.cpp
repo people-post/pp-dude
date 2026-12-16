@@ -8,7 +8,7 @@
 #include "core/crypto/ProfileUnlockGate.h"
 #include "platform/CallSystemUi.h"
 #include "platform/PendingNotificationTap.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 
 #include "common/Logger.h"
 #include "common/Utilities.h"

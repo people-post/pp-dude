@@ -3,7 +3,7 @@
 #include "core/net/BlobQuota.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/Error.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 
 #include "messaging/AttachmentCache.h"
 

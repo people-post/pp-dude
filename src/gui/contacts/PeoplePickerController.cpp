@@ -29,7 +29,7 @@
 #include "view/shell/DataModelHost.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "gui/UnlockEnsurePorts.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 
 #include <algorithm>
 #include <cctype>

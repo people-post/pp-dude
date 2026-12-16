@@ -6,7 +6,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "config/SessionStore.h"
 #include "i18n/LocalizationService.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "gui/chat/ThreadDrafts.h"
 
 #include <gtest/gtest.h>

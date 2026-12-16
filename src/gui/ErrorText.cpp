@@ -1,7 +1,7 @@
 #include "gui/ErrorText.h"
 
 #include "core/error/AppError.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/ViewSystem.h"
 #include "common/PbrCompat.h"
 

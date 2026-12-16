@@ -14,7 +14,7 @@
 #include "i18n/LocalizationService.h"
 #include "gui/PinPromptPorts.h"
 #include "gui/SettingsController.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "gui/contacts/ContactsController.h"
 #include "gui/contacts/PeoplePickerController.h"
 #include "gui/onboarding/OnboardingController.h"

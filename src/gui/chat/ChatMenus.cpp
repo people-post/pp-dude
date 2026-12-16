@@ -9,7 +9,7 @@
 #include "platform/PlatformShareFile.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "gui/chat/ChatPeerSheet.h"
 #include "gui/chat/MessageMenuSlots.h"
 #include "delivery/types/SendRelayOptions.h"

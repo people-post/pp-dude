@@ -55,7 +55,7 @@
 #include "platform/ui/RmlUi_Backend.h"
 #include "delivery/types/MessagingLimits.h"
 #include "view/shell/DataModelHost.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "config/LlmPreset.h"
 #include "core/error/AppError.h"
 #include "core/net/BackendGuestLlmClient.h"

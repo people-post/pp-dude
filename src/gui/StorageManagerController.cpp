@@ -3,7 +3,7 @@
 
 #include "platform/PlatformOpenFile.h"
 #include "gui/AttachmentTypeLabel.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/chat/MessageTimeLabel.h"
 #include "view/shell/DataModelHost.h"
 #include "core/people/AvatarGlyph.h"

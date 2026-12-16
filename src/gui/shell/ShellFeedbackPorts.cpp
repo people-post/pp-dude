@@ -3,7 +3,7 @@
 #include "gui/chat/PhotoPreview.h"
 #include "view/shell/ShellFeedback.h"
 #include "gui/shell/ShellHost.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 
 namespace pbr {
 

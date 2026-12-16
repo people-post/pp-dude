@@ -1,5 +1,5 @@
 #include "gui/scan/QrScanController.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "common/runtime/AppRuntime.h"
 #include "gui/contacts/ContactsController.h"
 #include "account/ContactLocator.h"

@@ -7,7 +7,7 @@
 #include "gui/SettingsHost.h"
 #include "gui/SettingsProfileActions.h"
 #include "gui/UnlockEnsurePorts.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellFeedback.h"
 

@@ -1,7 +1,7 @@
 #include "gui/ChatStoreRecovery.h"
 #include "view/ViewSystem.h"
 
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 
 #include <utility>
 

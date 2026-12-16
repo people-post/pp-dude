@@ -2,7 +2,7 @@
 #include "view/ViewSystem.h"
 
 #include "view/scan/ElementScanPreview.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "media/CameraCaptureOrientation.h"

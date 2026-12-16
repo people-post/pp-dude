@@ -1,9 +1,9 @@
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 
 #include "view/shell/ShellFeedback.h"
-#include "common/PbrCompat.h"
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 ShellFeedbackPorts UserFeedback::ports_;
 
@@ -70,4 +70,4 @@ void UserFeedback::ConfirmDestructive(const std::string& title, const std::strin
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

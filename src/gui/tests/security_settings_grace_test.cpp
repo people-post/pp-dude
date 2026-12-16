@@ -4,7 +4,7 @@
 // gate like Change PIN (DEV/PLAN-pin-gate-redesign.md B2).
 #include "gui/SecuritySettingsSection.h"
 #include "gui/SettingsSecurityActions.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 
 #include "common/runtime/AppRuntime.h"
 

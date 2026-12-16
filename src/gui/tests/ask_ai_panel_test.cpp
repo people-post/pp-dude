@@ -10,7 +10,7 @@
 #include "gui/chat/AskAiPanel.h"
 #include "gui/chat/AgentTurnController.h"
 #include "gui/SettingsController.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/ShellFeedback.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"

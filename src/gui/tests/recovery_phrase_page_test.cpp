@@ -3,7 +3,7 @@
 // model on the real stylesheets; the PIN gate is stubbed to say yes at once.
 #include "gui/SettingsHost.h"
 #include "gui/SettingsSecurityActions.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 
 #include "common/runtime/AppRuntime.h"

@@ -11,7 +11,7 @@
 #include "gui/CallController.h"
 #include "gui/SettingsController.h"
 #include "gui/tests/CallControllerTestAccess.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/UiEditSession.h"
 

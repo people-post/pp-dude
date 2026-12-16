@@ -12,7 +12,7 @@
 #include "core/product/DeploymentProfile.h"
 #include "gui/SettingsController.h"
 #include "gui/SettingsHost.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/UiEditSession.h"
 

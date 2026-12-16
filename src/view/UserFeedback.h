@@ -4,9 +4,9 @@
 
 #include <functional>
 #include <string>
-#include "common/PbrCompat.h"
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 /** Thin shell feedback helpers for end-user-visible outcomes after actions. */
 struct UserFeedback {
@@ -35,4 +35,4 @@ private:
   static ShellFeedbackPorts ports_;
 };
 
-} // namespace pbr
+} // namespace pp::dude::view

@@ -13,7 +13,7 @@
 #include "gui/AccountInvite.h"
 #include "gui/AccountGate.h"
 #include "gui/BlobQuotaRecoveryFlow.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/ContextMenuHost.h"
 #include "view/DataEvent.h"

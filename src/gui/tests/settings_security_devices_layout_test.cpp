@@ -3,7 +3,7 @@
 // confirm dialog.
 #include "gui/SecuritySettingsSection.h"
 #include "gui/SettingsOwnDevices.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 
 #include "common/Logger.h"
 #include "core/base/Metrics.h"

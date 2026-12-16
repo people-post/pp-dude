@@ -55,7 +55,7 @@
 #include "present/PaymentFeedback.h"
 #include "gui/contacts/PeoplePickerNotifyPorts.h"
 #include "CallVideoTileRenderer.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 
 #include "pricing/types/PricingTypes.h"
 

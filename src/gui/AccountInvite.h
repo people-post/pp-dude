@@ -1,7 +1,7 @@
 #pragma once
 
 #include "platform/PlatformShare.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/ViewSystem.h"
 
 #include <ui/dom/Element.h>

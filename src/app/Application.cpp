@@ -167,7 +167,7 @@
 #include "gui/shell/ShellHost.h"
 #include "view/shell/ShellSetupPorts.h"
 #include "gui/shell/ShellHostPorts.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "core/people/ContactTypes.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "core/people/SupportContact.h"

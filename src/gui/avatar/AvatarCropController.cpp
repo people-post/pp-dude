@@ -5,7 +5,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "core/error/AppError.h"
 #include "platform/ui/SdlAppEvents.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "gui/avatar/ElementAvatarCrop.h"
 #include "view/shell/DataModelHost.h"
 

@@ -3,7 +3,7 @@
 // digits (the seed is sealed then), and goes when the page is left.
 #include "gui/SettingsHost.h"
 #include "gui/SettingsSecurityActions.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 
 #include "common/runtime/AppRuntime.h"
 #include "core/base/testing/TeardownLikeTheApp.h"

@@ -1,4 +1,4 @@
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "gui/ErrorText.h"
 #include "core/error/AppError.h"
 #include "i18n/LocalizationService.h"

@@ -150,7 +150,7 @@
 #include "gui/shell/ShellHost.h"
 #include "gui/SettingsController.h"
 #include "present/PaymentFeedback.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "product/DemoDataSeeder.h"
 #include "core/product/DevTools.h"
 #include "gui/BlobQuotaRecoveryFlow.h"

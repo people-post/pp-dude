@@ -2,7 +2,7 @@
 #include "view/ViewSystem.h"
 
 #include "core/error/AppError.h"
-#include "gui/UserFeedback.h"
+#include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "content/CasLibrary.h"
 #include "view/DataEvent.h"
