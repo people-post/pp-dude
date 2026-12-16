@@ -107,6 +107,7 @@
 #include "messaging/hub/ConversationsFacade.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "feature/settings/MyRelays.h"
+#include "feature/settings/NodeRelays.h"
 #include "feature/settings/OwnDevices.h"
 #include "feature/settings/CasLibraryCommands.h"
 #include "feature/settings/SettingsCommands.h"
@@ -163,6 +164,7 @@
 #include "gui/shell/ShellNavigationPorts.h"
 #include "gui/UserFeedback.h"
 #include "core/people/ContactTypes.h"
+#include "core/people/PeerDisplayLabel.h"
 #include "core/people/SupportContact.h"
 #include "common/Utilities.h"
 #include "messaging/hub/MessagingCompatPorts.h"
@@ -477,6 +479,39 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
   commands.make_relay_preferred = [&facade](const std::string& origin) { return facade.MakeOurRelayPreferred(origin); };
   commands.watch_my_relays = [&facade](std::function<void()> changed) {
     facade.SetOnOurRelaysChanged(std::move(changed));
+  };
+  // Your nodes (own-node-screens on1): the node relays, by the names this device shows; only the main device changes
+  // them, as the https relays.
+  commands.node_relays = [&facade]() -> Roe<NodeRelaysView> {
+    auto ours = facade.OurRelays();
+    if (!ours) {
+      return ours.error();
+    }
+    const auto name_of = [&facade](const std::string& account_id) -> std::string {
+      auto found = facade.FindContactByIdentity(account_id, mesh::ContactIdKind::Account);
+      return found && found->has_value() ? FormatContactTitle(**found) : std::string();
+    };
+    std::vector<NodeRelayFacts> relays;
+    for (const NodeRelayStatus& status : facade.NodeRelays()) {
+      const std::vector<IssuedInvite> issued =
+          status.ours ? facade.RelayInvitesIssued(status.relay_id) : std::vector<IssuedInvite>{};
+      relays.push_back(NodeRelayFactsFor(status, issued, name_of));
+    }
+    return NodeRelaysViewFor(relays, facade.Delivery() == DeliveryMode::All, ours->editable);
+  };
+  commands.add_node_relay = [&facade](const std::string& text) { return facade.AddNodeRelay(text); };
+  commands.remove_node_relay = [&facade](const std::string& relay_id) -> Roe<void> {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    if (!id) {
+      return Error("relay_not_listed");
+    }
+    return facade.RemoveNodeRelay(*id);
+  };
+  commands.set_relay_delivery_all = [&facade](const bool all) {
+    return facade.SetDelivery(all ? DeliveryMode::All : DeliveryMode::First);
+  };
+  commands.revoke_relay_invites = [&facade](const std::string& account_id, const bool delete_mail) {
+    return facade.RevokeRelayInvites(account_id, delete_mail);
   };
 }
 
@@ -2703,6 +2738,7 @@ void Application::WireUnlockPinAndFlow() {
     });
   });
   contacts_->BindGroupJoinOffer([this](const std::string& text) { return chat_ && chat_->OfferGroupJoin(text); });
+      [this](const std::string& text) { return settings_ && settings_->OfferNodeRelayLink(text); });
   {
     MessagingShellPorts shell_messaging = MakeMessagingShellPorts(messaging);
     shell_messaging.open_network_settings = [this]() {
