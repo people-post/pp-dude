@@ -18,7 +18,7 @@ reach, people invited with Revoke, Remove, the delivery choice). Invite, the pen
 on4.
 
 **on5 built** (the owner's claim; pins: pp-cpp-core v7.4.0, pp-cpp-mesh v14.1.0, pp-cpp-amp v9.9.1, pp-cpp-comms
-v0.34.0, pp-node lib-v3.3.0, pp-specs v1.4.0): My relays' Add field, its Scan and the Scan beside Me take a node's claim
+v0.34.0, pp-node lib-v3.4.0, pp-specs v1.4.0): My relays' Add field, its Scan and the Scan beside Me take a node's claim
 code by its kind (`RelayAddKindOf`); the claim (`NodeClaimFlow`: request card, operator key, certificate, `claim`, a
 lost answer found again, then `AddNodeRelay` with the answered link), main device only, every refusal in words; an
 operator key per node (ON009, by the claim code's `peer_id`) derived from the account's recovery seed by pp-cpp-core
@@ -26,8 +26,7 @@ operator key per node (ON009, by the claim code's `peer_id`) derived from the ac
 nodes says has no backup (`OperatorKeyStore`). The node is reached by
 pp-cpp-comms' `NodeClaimTransport` over the code's address hints; dialing the code's `relays` is fl3. A lost answer is
 recognised, after a restart too, by pp-cpp-core's `ClaimedBy` (relay id and owner, not the certificate's bytes). The
-operator key is tested against core's derivation for a fixed seed; pp-specs' per-node vectors replace that test when
-core's per-node derivation is pinned.
+operator key is tested against core's derivation; core's own tests hold pp-specs' per-node vectors.
 
 Tried end to end (2026-12-16) on the app lab's relay against pp-node main in first-run mode, with pp-cpp-comms'
 claim transport (v0.34.0): the claim, a claim code read again (after a restart too), another account's
