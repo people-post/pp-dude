@@ -5,6 +5,9 @@
 #include "core/base/Iso8601.h"
 #include "core/net/RelayLink.h"
 
+#include <algorithm>
+#include <map>
+
 namespace pbr {
 
 namespace {
@@ -102,6 +105,20 @@ NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vecto
     });
   }
   return facts;
+}
+
+std::string NodeRelayFailureText(const Error& error) {
+  // The engine's messages that are no codes (NodeRelaysWorkflow::kClosed, OurNodeRelays' refusals).
+  static const std::map<std::string, std::string> kMessages = {
+      {"Messaging is not ready", "settings.node_relays.error.not_ready"},
+      {"a node relay names its relay id and PeerId", "settings.node_relays.error.link_unreadable"},
+      {"our_node_relays.json is a newer app's: not changed", "settings.node_relays.error.newer_list"},
+  };
+  if (const auto message = kMessages.find(error.message); message != kMessages.end()) {
+    return Tr(message->second);
+  }
+  const std::string worded = MyRelaysFailureText(error);
+  return worded == error.message ? Tr("settings.node_relays.error.other") : worded;
 }
 
 bool IsNodeRelayLinkText(const std::string& text) {

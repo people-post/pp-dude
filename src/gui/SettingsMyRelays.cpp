@@ -205,7 +205,8 @@ void SettingsMyRelays::AddNow(const std::string& typed) {
       }
       busy_ = false;
       if (!added) {
-        add_error_ = MyRelaysFailureText(added.error()).c_str(); // under the field: the user fixes it there
+        // Under the field: the user fixes it there.
+        add_error_ = (node ? NodeRelayFailureText(added.error()) : MyRelaysFailureText(added.error())).c_str();
         DirtyAll();
         return;
       }

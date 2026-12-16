@@ -64,6 +64,13 @@ bool IsNodeRelayLinkText(const std::string& text);
 NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vector<IssuedInvite>& issued,
                                  const std::function<std::string(const std::string& account_id)>& name_of);
 
+/**
+ * What a refused node relay change says (add, remove, delivery, revoke): MyRelaysFailureText's words for the codes, the
+ * engine's few plain messages in words too, and anything else (a node that did not answer a revoke, a file not
+ * written) as one general line: never a raw code or an engine's message.
+ */
+std::string NodeRelayFailureText(const Error& error);
+
 /** "2027-03-01" of a Unix ms time (UTC: the day an invite or registration ends). */
 std::string NodeRelayDay(int64_t unix_ms);
 

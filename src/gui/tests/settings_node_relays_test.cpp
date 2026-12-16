@@ -320,6 +320,17 @@ TEST_F(SettingsNodeRelaysTest, ARefusedNodeAddIsWordedUnderTheField) {
   EXPECT_TRUE(toasts.empty());
 }
 
+// An engine message that is no code (a node add that failed for another reason) shows as the general line, never raw.
+TEST_F(SettingsNodeRelaysTest, ANodeAddsUnwordedFailureShowsTheGeneralLine) {
+  node_add_result = Error("amp: dial timed out");
+  OpenMyRelays();
+  Click("start_add");
+  Click("scan");
+  scanned(kNodeLink);
+  Settle();
+  EXPECT_EQ(Text("error"), "That didn't work. Check that the node is on and reachable, then try again.");
+}
+
 // One field takes both kinds of link: it is offered while either list has room, and not when both are full.
 TEST_F(SettingsNodeRelaysTest, AddRelayShowsWhileEitherListHasRoom) {
   https_view.can_add = false; // four https relays

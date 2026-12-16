@@ -160,3 +160,31 @@ TEST(NodeRelaysTest, TheFacadesListBecomesThePagesFactsByTheNamesThisDeviceShows
   EXPECT_EQ(view.relays[2].label, "daveacco's node");
   EXPECT_EQ(view.relays[2].reach, "");
 }
+
+// Every refusal a node relay change can come back with is worded: the engine's codes (NodeRelaysWorkflow, RelayInvites,
+// the list's own), its few plain messages, and anything else (a node that did not answer a revoke, a file not written)
+// as one general line. No raw code or engine message reaches the page.
+TEST(NodeRelaysTest, EveryNodeRelayRefusalIsInWordsAndNothingElseShowsRaw) {
+  LoadLocales();
+  EXPECT_EQ(pbr::MyRelaysFailureText(pp::Error("relay_not_listed")), "This relay is no longer in your list.");
+  for (const char* code :
+       {"relay_link_unreadable", "relay_unreachable", "relay_identity_unavailable", "relay_needs_app_upgrade",
+        "relay_not_ours", "relay_invite_none", "relay_invitee_not_a_contact", "relay_list_not_applied",
+        "relay_list_not_main_device", "relay_already_listed", "relay_list_full", "relay_not_listed",
+        "Messaging is not ready", "a node relay names its relay id and PeerId",
+        "our_node_relays.json is a newer app's: not changed", "relay invite: no relay to tell",
+        "amp: dial timed out"}) {
+    const std::string text = pbr::NodeRelayFailureText(pp::Error(code));
+    EXPECT_NE(text, code);
+    EXPECT_FALSE(text.empty()) << code;
+    EXPECT_EQ(text.find("settings."), std::string::npos) << code;
+    EXPECT_EQ(text.find("relay_"), std::string::npos) << code;
+  }
+  EXPECT_EQ(pbr::NodeRelayFailureText(pp::Error("relay_not_ours")),
+            pbr::MyRelaysFailureText(pp::Error("relay_not_ours")))
+      << "the codes in My relays' words";
+  EXPECT_EQ(pbr::NodeRelayFailureText(pp::Error("Messaging is not ready")),
+            "Not connected yet. Try again in a moment.");
+  EXPECT_EQ(pbr::NodeRelayFailureText(pp::Error("amp: dial timed out")),
+            "That didn't work. Check that the node is on and reachable, then try again.");
+}

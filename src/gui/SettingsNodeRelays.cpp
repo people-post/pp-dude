@@ -1,6 +1,6 @@
 #include "gui/SettingsNodeRelays.h"
 
-#include "feature/settings/MyRelays.h"
+#include "feature/settings/NodeRelays.h"
 #include "foundation/i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
@@ -174,7 +174,7 @@ void SettingsNodeRelays::Change(std::function<Roe<void>()> change, const std::st
         refresh_();
       }
       if (!changed) {
-        report_failure_(Error(MyRelaysFailureText(changed.error())));
+        report_failure_(Error(NodeRelayFailureText(changed.error())));
         return;
       }
       UserFeedback::Ok(done);
