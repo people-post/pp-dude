@@ -141,6 +141,7 @@ jobs:
               - '!.github/CODEOWNERS'
               - '!.github/ISSUE_TEMPLATE/**'
               - '!.github/dependabot.yml'
+              - '!.github/workflows/build.yml' # TEMP: this PR's docs-only case; reverted before merge
             # The lint job runs every script in scripts/check (gui_view_includes too, which ctest also runs) and the
             # unit tests in scripts/test; no build reads either (the lab workflows run scripts/test on their own paths).
             build:
