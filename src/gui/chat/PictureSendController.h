@@ -4,8 +4,7 @@
 #include "view/FlowCoordinatorPorts.h"
 #include "view/shell/ShellNavigationPorts.h"
 #include "view/NameWords.h"
-
-#include <ui/base/Types.h>
+#include "view/chat/PictureSendPage.h"
 
 #include <atomic>
 #include <cstdint>
@@ -23,28 +22,6 @@ namespace pbr {
 
 /** "12.4 MB": the size beside the "original" check (one decimal below ten MB, whole above). */
 std::string FormatPickedSize(uint64_t bytes);
-
-/** One cell of the page's thumbnail strip, as the page binds it. */
-struct PictureSendCell {
-  int index = 0;
-  ui::String thumb_src;
-  bool ready = false;
-  bool current = false;
-  bool too_large = false;
-  /** A file (not a picture or a video): no thumbnail; the cell shows its type label and the page a file card. */
-  bool is_file = false;
-  ui::String name;
-  ui::String size_label;
-  /** The chat file card's type label ("PDF"); empty: the generic file icon. */
-  ui::String ext;
-  /** The label's colour family (FileTypeTileKind: "pdf", "zip", ... "other"): the badge's class. */
-  ui::String kind = "other";
-  /** The thumbnail covering the square cell without stretching: its size and offset in dp, with the unit. */
-  ui::String iw = "0dp";
-  ui::String ih = "0dp";
-  ui::String ml = "0dp";
-  ui::String mt = "0dp";
-};
 
 /** What the preview worker made for one picked file (empty paths: none could be made, or it was told to stop). */
 struct PictureSendPreviewFiles {
@@ -154,26 +131,26 @@ public:
   void OnRelease(int x);
 
   /** The text field's current content (for the tests and the Back / Send hand-over). */
-  std::string Text() const { return std::string(text_.c_str()); }
+  std::string Text() const { return std::string(state_.text.c_str()); }
   /** How many times the page's bound state was marked changed (tests: an idle page must not do it every frame). */
   int DirtyCountForTest() const { return dirty_count_; }
-  void SetTextForTest(const std::string& text) { text_ = text.c_str(); }
+  void SetTextForTest(const std::string& text) { state_.text = text.c_str(); }
   int CurrentIndex() const { return current_; }
-  const std::vector<PictureSendCell>& Cells() const { return cells_; }
-  bool CurrentIsFile() const { return current_is_file_; }
-  bool ShowOriginal() const { return show_original_; }
+  const std::vector<PictureSendCell>& Cells() const { return state_.cells; }
+  bool CurrentIsFile() const { return state_.current_is_file; }
+  bool ShowOriginal() const { return state_.show_original; }
   /** False: the "original" choice is not on the page at all, whatever the batch holds (the assistant's page). */
-  bool AllowOriginal() const { return allow_original_; }
-  bool Desktop() const { return desktop_; }
-  std::string Title() const { return std::string(title_.c_str()); }
-  std::string Recipient() const { return std::string(recipient_.c_str()); }
-  std::string RecipientName() const { return std::string(recipient_name_.c_str()); }
-  std::string RecipientInitial() const { return std::string(recipient_initial_.c_str()); }
-  std::string CurrentKind() const { return std::string(current_kind_.c_str()); }
-  std::string CurrentSrc() const { return std::string(current_src_.c_str()); }
-  bool CanSend() const { return can_send_; }
+  bool AllowOriginal() const { return state_.allow_original; }
+  bool Desktop() const { return state_.desktop; }
+  std::string Title() const { return std::string(state_.title.c_str()); }
+  std::string Recipient() const { return std::string(state_.recipient.c_str()); }
+  std::string RecipientName() const { return std::string(state_.recipient_name.c_str()); }
+  std::string RecipientInitial() const { return std::string(state_.recipient_initial.c_str()); }
+  std::string CurrentKind() const { return std::string(state_.current_kind.c_str()); }
+  std::string CurrentSrc() const { return std::string(state_.current_src.c_str()); }
+  bool CanSend() const { return state_.can_send; }
   /** The "original" check: off every time the page opens, set only by a tap, never stored anywhere. */
-  bool OriginalChecked() const { return original_; }
+  bool OriginalChecked() const { return state_.original; }
   /** Every frame while the page is open: the picture is fitted again when the space for it changed (the keyboard). */
   void Update();
   /** A preview worker is running (the folder of a stopped page is deleted when it reports). */
@@ -203,7 +180,6 @@ private:
   ShellNavigationPorts navigation_;
   FlowCoordinatorPorts flow_;
   PictureSendHost host_;
-  ui::Context* context_ = nullptr;
   int layer_id_ = -1;
   std::shared_ptr<int> alive_ = std::make_shared<int>(0);
 
@@ -226,40 +202,13 @@ private:
   std::string shown_src_;
   std::vector<std::string> textures_;
 
-  // What the page binds.
-  ui::String title_;
-  std::vector<PictureSendCell> cells_;
-  bool show_strip_ = false;
-  ui::String current_src_;
-  ui::String image_w_ = "0dp";
-  ui::String image_h_ = "0dp";
+  // What the page binds, and the page.
+  PictureSendState state_;
+  ::pp::dude::view::PictureSendPage page_;
   float stage_w_ = 0;
   float stage_h_ = 0;
   std::vector<std::pair<uint64_t, std::pair<int, int>>> dims_;
   uint64_t current_id_ = 0;
-  bool current_ready_ = false;
-  bool current_video_ = false;
-  bool current_too_large_ = false;
-  bool current_is_file_ = false;
-  ui::String current_name_;
-  ui::String current_size_;
-  ui::String current_ext_;
-  ui::String current_kind_ = "other";
-  bool show_original_ = true;
-  bool allow_original_ = true;
-  bool desktop_ = false;
-  ui::String recipient_;
-  ui::String recipient_prefix_;
-  ui::String recipient_name_;
-  ui::String recipient_suffix_;
-  ui::String recipient_initial_;
-  bool has_items_ = false;
-  ui::String text_;
-  bool original_ = false;
-  ui::String size_label_;
-  ui::String send_label_;
-  bool can_send_ = false;
-  bool current_preparing_ = false;
   std::vector<uint64_t> failed_;
 };
 

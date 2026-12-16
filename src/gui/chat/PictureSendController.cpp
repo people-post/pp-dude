@@ -3,15 +3,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "core/base/PathUtf8.h"
 #include "present/chat/TranscriptRml.h"
-#include "view/shell/DataModelHost.h"
 #include "messaging/AttachmentCache.h"
-#include "view/DataEvent.h"
-
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Context.h>
-#include <ui/dom/Element.h>
-#include <ui/dom/ElementDocument.h>
-#include <ui/dom/Event.h>
 
 #include <algorithm>
 #include <cctype>
@@ -81,68 +73,15 @@ void PictureSendController::SetHost(PictureSendHost host) {
 }
 
 bool PictureSendController::RegisterModel(ui::Context* context) {
-  context_ = context;
-  if (!context) {
-    return false;
-  }
-  return DataModelHost::Instance().Register(context, "picture_send", [this](ui::DataModelConstructor& ctor) {
-    if (auto cell = ctor.RegisterStruct<PictureSendCell>()) {
-      cell.RegisterMember("index", &PictureSendCell::index);
-      cell.RegisterMember("thumb_src", &PictureSendCell::thumb_src);
-      cell.RegisterMember("ready", &PictureSendCell::ready);
-      cell.RegisterMember("current", &PictureSendCell::current);
-      cell.RegisterMember("too_large", &PictureSendCell::too_large);
-      cell.RegisterMember("is_file", &PictureSendCell::is_file);
-      cell.RegisterMember("name", &PictureSendCell::name);
-      cell.RegisterMember("size_label", &PictureSendCell::size_label);
-      cell.RegisterMember("ext", &PictureSendCell::ext);
-      cell.RegisterMember("kind", &PictureSendCell::kind);
-      cell.RegisterMember("iw", &PictureSendCell::iw);
-      cell.RegisterMember("ih", &PictureSendCell::ih);
-      cell.RegisterMember("ml", &PictureSendCell::ml);
-      cell.RegisterMember("mt", &PictureSendCell::mt);
-    }
-    ctor.RegisterArray<std::vector<PictureSendCell>>();
-    ctor.Bind("ps_title", &title_);
-    ctor.Bind("ps_cells", &cells_);
-    ctor.Bind("ps_show_strip", &show_strip_);
-    ctor.Bind("ps_current_src", &current_src_);
-    ctor.Bind("ps_current_ready", &current_ready_);
-    ctor.Bind("ps_image_w", &image_w_);
-    ctor.Bind("ps_image_h", &image_h_);
-    ctor.Bind("ps_current_preparing", &current_preparing_);
-    ctor.Bind("ps_current_video", &current_video_);
-    ctor.Bind("ps_current_too_large", &current_too_large_);
-    ctor.Bind("ps_current_is_file", &current_is_file_);
-    ctor.Bind("ps_current_name", &current_name_);
-    ctor.Bind("ps_current_size", &current_size_);
-    ctor.Bind("ps_current_ext", &current_ext_);
-    ctor.Bind("ps_current_kind", &current_kind_);
-    ctor.Bind("ps_show_original", &show_original_);
-    ctor.Bind("ps_allow_original", &allow_original_);
-    ctor.Bind("ps_desktop", &desktop_);
-    ctor.Bind("ps_recipient", &recipient_);
-    ctor.Bind("ps_recipient_prefix", &recipient_prefix_);
-    ctor.Bind("ps_recipient_name", &recipient_name_);
-    ctor.Bind("ps_recipient_suffix", &recipient_suffix_);
-    ctor.Bind("ps_recipient_initial", &recipient_initial_);
-    ctor.Bind("ps_has_items", &has_items_);
-    ctor.Bind("ps_text", &text_);
-    ctor.Bind("ps_original", &original_);
-    ctor.Bind("ps_size_label", &size_label_);
-    ctor.Bind("ps_send_label", &send_label_);
-    ctor.Bind("ps_can_send", &can_send_);
-    ctor.BindEventCallback("ps_back", DataEvent([this] { OnBack(); }));
-    ctor.BindEventCallback("ps_send", DataEvent([this] { OnSend(); }));
-    ctor.BindEventCallback("ps_remove", DataEvent([this] { OnRemove(); }));
-    ctor.BindEventCallback("ps_select", DataEvent<int>([this](const int index) { OnSelect(index); }));
-    ctor.BindEventCallback("ps_toggle_original", DataEvent([this] { OnToggleOriginal(); }));
-    ctor.BindEventCallback("ps_play", DataEvent([this] { OnPlay(); }));
-    ctor.BindEventCallback("ps_press",
-                           DataEventAt([this](ui::Event& ev) { OnPress(ev.GetParameter<int>("mouse_x", 0)); }));
-    ctor.BindEventCallback("ps_release",
-                           DataEventAt([this](ui::Event& ev) { OnRelease(ev.GetParameter<int>("mouse_x", 0)); }));
-  });
+  return page_.Register(context, state_,
+                        {.back = [this] { OnBack(); },
+                         .send = [this] { OnSend(); },
+                         .remove = [this] { OnRemove(); },
+                         .select = [this](const int index) { OnSelect(index); },
+                         .toggle_original = [this] { OnToggleOriginal(); },
+                         .play = [this] { OnPlay(); },
+                         .press = [this](const int x) { OnPress(x); },
+                         .release = [this](const int x) { OnRelease(x); }});
 }
 
 PictureSendQueue* PictureSendController::Queue() const {
@@ -151,9 +90,7 @@ PictureSendQueue* PictureSendController::Queue() const {
 
 void PictureSendController::Dirty() {
   ++dirty_count_;
-  if (context_) {
-    DataModelHost::Instance().DirtyAll("picture_send");
-  }
+  page_.Dirty();
 }
 
 void PictureSendController::RemovePath(const std::string& path) {
@@ -228,8 +165,8 @@ void PictureSendController::Open() {
   current_ = 0;
   shown_src_.clear();
   press_pending_ = false;
-  original_ = false;
-  text_ = "";
+  state_.original = false;
+  state_.text = "";
   PaneSpec spec;
   spec.key = "picture_send";
   spec.rml_path = "picture_send";
@@ -377,7 +314,7 @@ void PictureSendController::Refresh() {
   const auto& items = queue->Items();
   const int count = static_cast<int>(items.size());
   current_ = count == 0 ? 0 : std::clamp(current_, 0, count - 1);
-  cells_.clear();
+  state_.cells.clear();
   for (int i = 0; i < count; ++i) {
     const PictureSendItem& item = items[static_cast<size_t>(i)];
     PictureSendCell cell;
@@ -408,58 +345,58 @@ void PictureSendController::Refresh() {
         cell.mt = dp(-(ih - kCellDp) / 2).c_str();
       }
     }
-    cells_.push_back(std::move(cell));
+    state_.cells.push_back(std::move(cell));
   }
-  has_items_ = count > 0;
-  show_strip_ = count > 1;
-  title_ = count == 0 ? "" : (std::to_string(current_ + 1) + " / " + std::to_string(count)).c_str();
+  state_.has_items = count > 0;
+  state_.show_strip = count > 1;
+  state_.title = count == 0 ? "" : (std::to_string(current_ + 1) + " / " + std::to_string(count)).c_str();
   const bool any_file = std::any_of(items.begin(), items.end(),
                                     [](const PictureSendItem& item) { return item.kind == PictureSendKind::File; });
   if (any_file && host_.items_title) {
-    title_ = host_.items_title(static_cast<size_t>(count)).c_str();
+    state_.title = host_.items_title(static_cast<size_t>(count)).c_str();
   }
-  show_original_ = std::any_of(items.begin(), items.end(),
-                               [](const PictureSendItem& item) { return item.kind == PictureSendKind::Picture; });
-  allow_original_ = !host_.allow_original || host_.allow_original();
-  desktop_ = host_.is_desktop && host_.is_desktop();
-  recipient_ = host_.recipient ? host_.recipient().c_str() : "";
+  state_.show_original = std::any_of(items.begin(), items.end(),
+                                     [](const PictureSendItem& item) { return item.kind == PictureSendKind::Picture; });
+  state_.allow_original = !host_.allow_original || host_.allow_original();
+  state_.desktop = host_.is_desktop && host_.is_desktop();
+  state_.recipient = host_.recipient ? host_.recipient().c_str() : "";
   NameWords words;
   if (host_.recipient_words) {
     words = host_.recipient_words();
   } else {
-    words.prefix = std::string(recipient_.c_str());
+    words.prefix = std::string(state_.recipient.c_str());
   }
-  recipient_prefix_ = words.prefix.c_str();
-  recipient_name_ = words.name.c_str();
-  recipient_suffix_ = words.suffix.c_str();
-  recipient_initial_ = FirstLetterOf(words.name).c_str();
+  state_.recipient_prefix = words.prefix.c_str();
+  state_.recipient_name = words.name.c_str();
+  state_.recipient_suffix = words.suffix.c_str();
+  state_.recipient_initial = FirstLetterOf(words.name).c_str();
 
   std::string src;
-  current_video_ = false;
-  current_too_large_ = false;
-  current_preparing_ = false;
-  current_is_file_ = false;
-  current_name_ = "";
-  current_size_ = "";
-  current_ext_ = "";
-  current_kind_ = "other";
+  state_.current_video = false;
+  state_.current_too_large = false;
+  state_.current_preparing = false;
+  state_.current_is_file = false;
+  state_.current_name = "";
+  state_.current_size = "";
+  state_.current_ext = "";
+  state_.current_kind = "other";
   if (count > 0) {
     const PictureSendItem& item = items[static_cast<size_t>(current_)];
     src = item.preview_path;
     current_id_ = item.id;
-    current_video_ = item.kind == PictureSendKind::Video;
-    current_too_large_ = item.too_large;
+    state_.current_video = item.kind == PictureSendKind::Video;
+    state_.current_too_large = item.too_large;
     if (item.kind == PictureSendKind::File) {
-      current_is_file_ = true;
-      current_name_ = item.display_name.c_str();
-      current_size_ = FormatAttachmentByteSize(item.bytes).c_str();
-      current_ext_ = FileTypeTileLabel(item.display_name).c_str();
-      current_kind_ = FileTypeTileKind(FileTypeTileLabel(item.display_name)).c_str();
+      state_.current_is_file = true;
+      state_.current_name = item.display_name.c_str();
+      state_.current_size = FormatAttachmentByteSize(item.bytes).c_str();
+      state_.current_ext = FileTypeTileLabel(item.display_name).c_str();
+      state_.current_kind = FileTypeTileKind(FileTypeTileLabel(item.display_name)).c_str();
     }
     const bool failed = std::find(failed_.begin(), failed_.end(), item.id) != failed_.end();
-    current_preparing_ = src.empty() && !failed && !item.too_large && !current_is_file_;
+    state_.current_preparing = src.empty() && !failed && !item.too_large && !state_.current_is_file;
   } else {
-    current_preparing_ = arriving_;
+    state_.current_preparing = arriving_;
   }
   if (src != shown_src_) {
     // The picture swiped away gives its texture back (two frames later); only the current one is held large.
@@ -469,19 +406,19 @@ void PictureSendController::Refresh() {
     shown_src_ = src;
     NoteTexture(src); // held large from now (a swipe back loads it again, so it is held again)
   }
-  current_ready_ = !src.empty();
-  current_src_ = src.c_str(); // bound only now that the file exists
+  state_.current_ready = !src.empty();
+  state_.current_src = src.c_str(); // bound only now that the file exists
   FitCurrent();
-  if (current_ready_ && !first_shown_) {
+  if (state_.current_ready && !first_shown_) {
     first_shown_ = true;
     if (host_.first_preview_shown) {
       host_.first_preview_shown();
     }
   }
   const size_t sendable = queue->SendableCount();
-  can_send_ = sendable > 0;
-  send_label_ = host_.send_label ? host_.send_label(sendable).c_str() : "";
-  size_label_ = original_ && host_.size_label ? host_.size_label(queue->SelectedBytes()).c_str() : "";
+  state_.can_send = sendable > 0;
+  state_.send_label = host_.send_label ? host_.send_label(sendable).c_str() : "";
+  state_.size_label = state_.original && host_.size_label ? host_.size_label(queue->SelectedBytes()).c_str() : "";
   Dirty();
 }
 
@@ -489,23 +426,17 @@ void PictureSendController::FitCurrent() {
   // The picture's own proportions inside the space the stage has (the engine has no "contain" fit for an <img>).
   float box_w = stage_w_;
   float box_h = stage_h_;
-  if (context_) {
-    if (ui::ElementDocument* doc = context_->GetDocument(0)) {
-      if (ui::Element* stage = doc->GetElementById("ps-stage")) {
-        const float dpr = std::max(context_->GetDensityIndependentPixelRatio(), 0.5f);
-        const ui::Vector2f size = stage->GetBox().GetSize(ui::BoxArea::Content) / dpr; // boxes are in pixels
-        stage_w_ = size.x; // the observed size is kept even when collapsed, so Update() settles on it
-        stage_h_ = size.y;
-        if (size.x > 1.f && size.y > 1.f) {
-          box_w = size.x;
-          box_h = size.y;
-        }
+  if (page_.Registered()) {
+    if (const std::optional<SizeDp> size = page_.StageSize()) {
+      stage_w_ = size->width; // the observed size is kept even when collapsed, so Update() settles on it
+      stage_h_ = size->height;
+      if (size->width > 1.f && size->height > 1.f) {
+        box_w = size->width;
+        box_h = size->height;
       }
     }
     if (box_w <= 1.f || box_h <= 1.f) {
-      box_w = box_h = std::min(
-          static_cast<float>(context_->GetDimensions().x) / std::max(context_->GetDensityIndependentPixelRatio(), 0.5f),
-          600.f); // before the first layout
+      box_w = box_h = std::min(page_.WindowWidthDp(), 600.f); // before the first layout
     }
   }
   int w = 0;
@@ -517,27 +448,24 @@ void PictureSendController::FitCurrent() {
     }
   }
   if (w <= 0 || h <= 0 || box_w <= 1.f || box_h <= 1.f) {
-    image_w_ = "0dp";
-    image_h_ = "0dp";
+    state_.image_w = "0dp";
+    state_.image_h = "0dp";
     return;
   }
   const float scale = std::min(box_w / static_cast<float>(w), box_h / static_cast<float>(h));
-  image_w_ = (std::to_string(static_cast<int>(static_cast<float>(w) * scale)) + "dp").c_str();
-  image_h_ = (std::to_string(static_cast<int>(static_cast<float>(h) * scale)) + "dp").c_str();
+  state_.image_w = (std::to_string(static_cast<int>(static_cast<float>(w) * scale)) + "dp").c_str();
+  state_.image_h = (std::to_string(static_cast<int>(static_cast<float>(h) * scale)) + "dp").c_str();
 }
 
 void PictureSendController::Update() {
-  if (!IsOpen() || !context_) {
+  if (!IsOpen() || !page_.Registered()) {
     return;
   }
-  ui::ElementDocument* doc = context_->GetDocument(0);
-  ui::Element* stage = doc ? doc->GetElementById("ps-stage") : nullptr;
-  if (!stage) {
+  const std::optional<SizeDp> size = page_.StageSize();
+  if (!size) {
     return;
   }
-  const ui::Vector2f size =
-      stage->GetBox().GetSize(ui::BoxArea::Content) / std::max(context_->GetDensityIndependentPixelRatio(), 0.5f);
-  if (std::abs(size.x - stage_w_) > 0.5f || std::abs(size.y - stage_h_) > 0.5f) {
+  if (std::abs(size->width - stage_w_) > 0.5f || std::abs(size->height - stage_h_) > 0.5f) {
     FitCurrent();
     Dirty();
   }
@@ -575,8 +503,8 @@ void PictureSendController::OnToggleOriginal() {
   if (!queue || !IsOpen() || queue->Started()) {
     return;
   }
-  original_ = !original_;
-  queue->SetOriginal(original_); // the over-limit marks are decided again for the way they would go now
+  state_.original = !state_.original;
+  queue->SetOriginal(state_.original); // the over-limit marks are decided again for the way they would go now
   // An item that is no longer over the limit and has no preview (none was made while it was) gets its turn now.
   for (const PictureSendItem& item : queue->Items()) {
     const bool queued = std::find(jobs_.begin(), jobs_.end(), item.id) != jobs_.end();
@@ -703,7 +631,7 @@ void PictureSendController::CloseForExit() {
   // Called every frame while the vault is locked: acts once (an open page or something left to clear), then not at
   // all, so the idle chat is not dirtied each frame.
   if (!IsOpen() && dir_.empty() && textures_.empty() && jobs_.empty() && item_cancel_.empty() && !arriving_ &&
-      !has_items_) {
+      !state_.has_items) {
     return;
   }
   if (IsOpen()) {
@@ -736,16 +664,16 @@ void PictureSendController::Stop() {
   shown_src_.clear();
   arriving_ = false;
   any_preview_ = false;
-  cells_.clear();
-  has_items_ = false;
-  show_strip_ = false;
-  current_ready_ = false;
-  current_preparing_ = false;
-  current_src_ = "";
-  can_send_ = false;
-  title_ = "";
-  current_is_file_ = false;
-  show_original_ = true;
+  state_.cells.clear();
+  state_.has_items = false;
+  state_.show_strip = false;
+  state_.current_ready = false;
+  state_.current_preparing = false;
+  state_.current_src = "";
+  state_.can_send = false;
+  state_.title = "";
+  state_.current_is_file = false;
+  state_.show_original = true;
   Dirty();
 }
 
