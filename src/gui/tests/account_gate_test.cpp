@@ -724,7 +724,6 @@ public:
 TEST(AccountRegistrationTest, AFirstAttemptWhoseAnswerWasLostSucceedsOnTheSecondTap) {
   FakeRegistry registry;
   OnboardingController controller;
-  OnboardingController::InstallInstance(controller);
   const std::string device_key = "the identity's key, made at install";
   int registered_calls = 0;
   std::vector<bool> completed;
@@ -756,7 +755,6 @@ TEST(AccountRegistrationTest, AFirstAttemptWhoseAnswerWasLostSucceedsOnTheSecond
   EXPECT_EQ(completed, std::vector<bool>{true});
   EXPECT_EQ(registered_calls, 1);
   controller.BindPorts({});
-  OnboardingController::ClearInstance();
 }
 
 } // namespace

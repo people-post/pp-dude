@@ -4,17 +4,11 @@
 #include "gui/onboarding/RegistrationFailureText.h"
 #include "common/Logger.h"
 
-#include "view/ViewCatalog.h"
-#include "view/shell/DataModelHost.h"
 #include "common/PbrCompat.h"
-
-#include <ui/data/DataModelHandle.h>
 
 namespace pbr {
 
 namespace {
-
-OnboardingController* g_instance = nullptr;
 
 std::string Trimmed(const std::string& text) {
   const auto begin = text.find_first_not_of(" \t\r\n");
@@ -27,36 +21,19 @@ std::string Trimmed(const std::string& text) {
 
 } // namespace
 
-OnboardingController& OnboardingController::Instance() {
-  return *g_instance;
-}
-
-void OnboardingController::InstallInstance(OnboardingController& controller) {
-  g_instance = &controller;
-}
-
-void OnboardingController::ClearInstance() {
-  g_instance = nullptr;
-}
+OnboardingController::OnboardingController()
+    : page_(OnboardingActions{
+          .register_name = [this]() { OnRegister(); },
+          .back = [this]() { OnBack(); },
+      }) {}
 
 void OnboardingController::BindPorts(OnboardingPorts ports) {
   ports_ = std::move(ports);
+  page_.BindMount(ports_.mount);
 }
 
 bool OnboardingController::RegisterModel(ui::Context* context) {
-  if (!context) {
-    return false;
-  }
-  return DataModelHost::Instance().Register(context, "onboarding", [this](ui::DataModelConstructor& ctor) {
-    ctor.Bind("step", &step_key_);
-    ctor.Bind("nickname", &nickname_);
-    ctor.Bind("error", &error_);
-    ctor.Bind("busy", &busy_);
-    ctor.Bind("name_blank", &name_blank_);
-    ctor.BindEventCallback("onboarding_name_changed", &OnboardingController::NameChangedCallback);
-    ctor.BindEventCallback("onboarding_register", &OnboardingController::RegisterCallback);
-    ctor.BindEventCallback("onboarding_back", &OnboardingController::BackCallback);
-  });
+  return page_.RegisterModel(context);
 }
 
 bool OnboardingController::Start() {
@@ -78,13 +55,13 @@ bool OnboardingController::Start() {
   }
   LoadIdentityFields();
   if (start == OnboardingStep::Name) {
-    nickname_ = OnboardingNameFieldStart(nickname_.c_str()).c_str();
-    name_blank_ = OnboardingNameIsBlank(nickname_.c_str());
+    page_.SetNickname(OnboardingNameFieldStart(page_.nickname()));
   }
-  error_.clear();
+  page_.ShowError("");
   busy_ = false;
+  page_.SetBusy(false);
   active_ = true;
-  ShowStep(start);
+  page_.Show(start);
   return true;
 }
 
@@ -104,9 +81,8 @@ void OnboardingController::OnBack() {
     return; // a registration under way finishes first
   }
   active_ = false;
-  step_ = OnboardingStep::None;
-  error_.clear();
-  Mount();
+  page_.ShowError("");
+  page_.Hide();
   if (ports_.on_back) {
     ports_.on_back();
   }
@@ -118,7 +94,7 @@ void OnboardingController::MarkCompleted() {
   }
   if (active_) {
     active_ = false;
-    Mount();
+    page_.Hide();
   }
 }
 
@@ -127,40 +103,17 @@ void OnboardingController::LoadIdentityFields() {
     return;
   }
   const ProfileIdentityView view = ports_.load_identity();
-  if (nickname_.empty() || !view.nickname.empty()) {
-    nickname_ = view.nickname.c_str();
-  }
-  name_blank_ = OnboardingNameIsBlank(nickname_.c_str());
-}
-
-void OnboardingController::ShowStep(const OnboardingStep step) {
-  step_ = step;
-  step_key_ = OnboardingStepKey(step);
-  Mount();
-  DirtyAll();
-}
-
-void OnboardingController::Mount() {
-  if (!ports_.mount) {
-    return;
-  }
-  ports_.mount(active_ ? ViewCatalog::LoadBody("onboarding") : std::string());
-}
-
-void OnboardingController::DirtyAll() {
-  auto& host = DataModelHost::Instance();
-  for (const char* key : {"step", "nickname", "error", "busy", "name_blank"}) {
-    host.Dirty("onboarding", key);
-  }
+  // A stored name replaces what the field holds; with none stored the field keeps it.
+  const std::string typed = page_.nickname();
+  page_.SetNickname(typed.empty() || !view.nickname.empty() ? view.nickname : typed);
 }
 
 void OnboardingController::Finish() {
   active_ = false;
-  step_ = OnboardingStep::None;
   if (ports_.set_completed) {
     ports_.set_completed(true);
   }
-  Mount();
+  page_.Hide();
   if (ports_.on_registered) {
     ports_.on_registered();
   }
@@ -170,28 +123,26 @@ void OnboardingController::OnRegister() {
   if (busy_) {
     return;
   }
-  const std::string nickname = Trimmed(nickname_.c_str());
+  const std::string nickname = Trimmed(page_.nickname());
   if (nickname.empty()) {
-    error_ = ViewText("onboarding.name_required").c_str();
-    DirtyAll();
+    page_.ShowError(ViewText("onboarding.name_required"));
     return;
   }
   if (!ports_.register_identity) {
-    error_ = ViewText("onboarding.register_unavailable").c_str();
-    DirtyAll();
+    page_.ShowError(ViewText("onboarding.register_unavailable"));
     return;
   }
-  error_.clear();
+  page_.ShowError("");
   busy_ = true;
-  DirtyAll();
+  page_.SetBusy(true);
   auto work = [register_identity = ports_.register_identity, nickname]() { return register_identity(nickname); };
   auto done = [this](Roe<void> result) {
     busy_ = false;
+    page_.SetBusy(false);
     if (!result) {
       // The raw detail (English, technical) goes to the log; the page says what happened in plain words.
       logging::getLogger("Onboarding").warning << "Account setup failed: " << AppError::Log(result.error());
-      error_ = ViewText(RegistrationFailureKey(result.error())).c_str();
-      DirtyAll();
+      page_.ShowError(ViewText(RegistrationFailureKey(result.error())));
       return;
     }
     // Registered: the app goes on (Me → Profile with the QR code and Account ID, or what waited for the account).
@@ -202,25 +153,6 @@ void OnboardingController::OnRegister() {
   } else {
     done(work());
   }
-}
-
-void OnboardingController::NameChangedCallback(ui::DataModelHandle /*model*/, ui::Event& ev,
-                                               const ui::VariantList& /*args*/) {
-  OnboardingController& self = Instance();
-  // The change event runs before data-value has copied the field into nickname_ (it is one keystroke behind), so
-  // the new text is read from the event itself.
-  self.name_blank_ = OnboardingNameIsBlank(std::string(ev.GetParameter<ui::String>("value", self.nickname_).c_str()));
-  DataModelHost::Instance().Dirty("onboarding", "name_blank");
-}
-
-void OnboardingController::RegisterCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                            const ui::VariantList& /*args*/) {
-  Instance().OnRegister();
-}
-
-void OnboardingController::BackCallback(ui::DataModelHandle /*model*/, ui::Event& /*ev*/,
-                                        const ui::VariantList& /*args*/) {
-  Instance().OnBack();
 }
 
 } // namespace pbr

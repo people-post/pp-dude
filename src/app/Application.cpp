@@ -732,7 +732,6 @@ Application::Application() {
   unlock_gate_ = std::make_unique<ProfileUnlockGate>();
   pin_gate_ = std::make_unique<PinGateController>();
   onboarding_ = std::make_unique<OnboardingController>();
-  OnboardingController::InstallInstance(*onboarding_);
   account_gate_ = std::make_unique<AccountGate>();
   AccountGate::Install(account_gate_.get());
   default_pin_marker_ = std::make_unique<DefaultPinMarker>();

@@ -1,27 +1,24 @@
 #pragma once
 
 #include "gui/onboarding/OnboardingPorts.h"
-#include "view/onboarding/OnboardingRules.h"
-
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Event.h>
-#include <ui/base/Types.h>
+#include "view/onboarding/OnboardingPage.h"
 
 #include <string>
+
+namespace ui {
+class Context;
+}
 
 namespace pbr {
 
 /**
  * The new-account page (DEV/DESIGN-register-later.md § 3): the name, then the registration; "Back" leaves it with no
- * account. Opened by the account card's "New account" (Start), never by itself. Presentation only; everything it does
- * goes through OnboardingPorts.
+ * account. Opened by the account card's "New account" (Start), never by itself. It drives OnboardingPage; everything it
+ * does goes through OnboardingPorts.
  */
 class OnboardingController {
 public:
-  OnboardingController() = default;
-  static OnboardingController& Instance();
-  static void InstallInstance(OnboardingController& controller);
-  static void ClearInstance();
+  OnboardingController();
 
   void BindPorts(OnboardingPorts ports);
   bool RegisterModel(ui::Context* context);
@@ -45,24 +42,13 @@ public:
   bool IsActive() const { return active_; }
 
 private:
-  static void NameChangedCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void RegisterCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-  static void BackCallback(ui::DataModelHandle model, ui::Event& ev, const ui::VariantList& args);
-
-  void ShowStep(OnboardingStep step);
   void LoadIdentityFields();
   void Finish();
-  void Mount();
-  void DirtyAll();
 
   OnboardingPorts ports_;
+  OnboardingPage page_;
   bool active_ = false;
-  OnboardingStep step_ = OnboardingStep::None;
-  ui::String step_key_;
-  ui::String nickname_;
-  ui::String error_;
   bool busy_ = false;
-  bool name_blank_ = true; // the Register button is off while the typed name is blank
 };
 
 } // namespace pbr

@@ -54,7 +54,6 @@ constexpr const char* kContext = "onboarding-name-field-render-test";
 class OnboardingNameFieldRenderTest : public ::testing::Test {
 protected:
   void SetUp() override {
-    OnboardingController::InstallInstance(controller_);
     AppRuntime::Initialize(AppRuntimeConfig{});
     ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
     LocalizationService::Instance().SetPreferredLanguage("en");
@@ -101,7 +100,6 @@ protected:
     ui::SetSystemInterface(nullptr);
     ui::SetRenderInterface(nullptr);
     AppRuntime::Shutdown();
-    OnboardingController::ClearInstance();
   }
 
   ui::Element* Field() { return document_->QuerySelector("input.field"); }
