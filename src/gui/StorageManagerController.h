@@ -4,10 +4,9 @@
 #include "present/settings/StorageManagerModel.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "view/shell/ShellNavigationPorts.h"
+#include "view/settings/StorageModel.h"
 #include "common/Lifetime.h"
 #include "messaging/voice/AudioFilePlayer.h"
-
-#include <ui/base/Types.h>
 
 #include <cstdint>
 #include <functional>
@@ -35,39 +34,10 @@ namespace pbr {
  */
 class StorageManagerController {
 public:
-  struct Segment {
-    ui::String kind;
-    ui::String width;
-    ui::String label;
-  };
-  struct ChatRow {
-    ui::String name;
-    ui::String letter;
-    ui::String summary;
-    ui::String size;
-    int tone = 0;
-  };
-  struct Cell {
-    ui::String thumb;
-    ui::String size;
-    bool video = false;
-    bool picked = false;
-  };
-  struct FileRow {
-    ui::String name;
-    ui::String detail;
-    ui::String size;
-    ui::String ext;
-    ui::String kind;      // "audio" | "pdf" | "file": which icon the All tab's tile shows
-    ui::String tile_name; // the name cut to fit one line of a tile
-    bool picked = false;
-    /** A sound file: a tap plays it here (play / pause in the badge, the time in `detail`, the bar). */
-    bool audio = false;
-    bool playing = false;
-    ui::String progress; // "37%" while it plays or is paused, "" otherwise
-    /** A sound file's cover from its own tags (the chat card made it this session), "" none: its badge and tile. */
-    ui::String cover;
-  };
+  using Segment = StorageSegment;
+  using ChatRow = StorageChatRow;
+  using Cell = StorageCell;
+  using FileRow = StorageFileRow;
 
   /** `visible`: the storage section shows now (changes are counted again only then). */
   StorageManagerController(const SettingsCommands& commands, const ShellNavigationPorts& navigation,
@@ -98,15 +68,15 @@ public:
   void Back();
   void DeleteSelected();
 
-  const std::string& Page() const { return page_; }
-  const std::string& Tab() const { return tab_; }
-  bool Selecting() const { return selecting_; }
-  bool Busy() const { return busy_; }
+  const std::string& Page() const { return view().page; }
+  const std::string& Tab() const { return view().tab; }
+  bool Selecting() const { return view().selecting; }
+  bool Busy() const { return view().busy; }
   size_t SelectedCount() const { return selected_.size(); }
-  const std::vector<Cell>& Cells() const { return cells_; }
-  const std::vector<FileRow>& Files() const { return files_; }
-  const std::vector<ChatRow>& Chats() const { return chats_; }
-  std::string SelectionLabel() const { return selection_label_.c_str(); }
+  const std::vector<Cell>& Cells() const { return view().cells; }
+  const std::vector<FileRow>& Files() const { return view().files; }
+  const std::vector<ChatRow>& Chats() const { return view().chats; }
+  std::string SelectionLabel() const { return view().selection_label.c_str(); }
 
 private:
   struct Counts;
@@ -147,7 +117,6 @@ private:
   const ShellFeedbackPorts& feedback_;
   std::function<bool()> visible_;
   pp::Lifetime lifetime_;
-  bool provider_registered_ = false;
   bool on_changed_installed_ = false;
   bool on_thumbnail_ready_installed_ = false;
 
@@ -157,13 +126,11 @@ private:
   StorageHashUses hash_uses_; // all_items_ by hash: a selection is weighed from it
   StorageUsage usage_;
   std::vector<StorageChatName> names_;
-  std::vector<std::string> chat_ids_; // chats_ order
+  std::vector<std::string> chat_ids_; // the chat rows' order
   StorageRecomputeGate gate_;
   uint64_t refresh_seq_ = 0;
 
   // Page state.
-  std::string page_ = "main";
-  std::string tab_ = "all";
   bool items_large_ = false;
   std::string items_thread_;
   std::vector<StoredAttachmentItem> page_all_;  // the open chat's items (or the large list), every kind
@@ -172,8 +139,6 @@ private:
   uint64_t generation_ = 0;
   std::set<std::string> requested_; // thumbnails asked for in this generation
   std::set<std::string> selected_;  // content hashes on the open page
-  bool selecting_ = false;
-  bool busy_ = false;
   std::optional<uint64_t> releasable_;
   std::set<std::string> opening_;
   // The sound file playing on the page.
@@ -185,30 +150,10 @@ private:
   int64_t audio_duration_ms_ = 0;
   uint64_t audio_serial_ = 0;
 
-  // Bound fields.
-  bool ready_ = false;
-  ui::String total_label_;
-  std::vector<Segment> segments_;
-  ui::String manage_label_;
-  std::vector<Segment> manage_segments_;
-  bool large_visible_ = false;
-  ui::String large_count_label_;
-  ui::String large_size_label_;
-  std::vector<ChatRow> chats_;
-  bool media_empty_ = false;
-  ui::String items_title_;
-  ui::String tab_all_label_;
-  ui::String tab_picture_label_;
-  ui::String tab_video_label_;
-  ui::String tab_file_label_;
-  std::vector<Cell> cells_;
-  std::vector<FileRow> files_;
-  bool list_empty_ = false;
-  bool has_more_ = false;
-  bool has_selection_ = false;
-  ui::String selection_label_;
-  ui::String page_binding_ = "main";
-  ui::String tab_binding_ = "all";
+  /** The pages as the settings model shows them; the page, the tab and select mode are read back from it. */
+  StorageModel model_;
+  StorageState& view() { return model_.state(); }
+  const StorageState& view() const { return model_.state(); }
 };
 
 } // namespace pbr

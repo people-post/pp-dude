@@ -5,17 +5,11 @@
 #include "gui/AttachmentTypeLabel.h"
 #include "view/UserFeedback.h"
 #include "view/chat/MessageTimeLabel.h"
-#include "view/shell/DataModelHost.h"
 #include "core/people/AvatarGlyph.h"
-#include "view/ContextMenuHost.h"
-#include "view/DataEvent.h"
 #include "messaging/voice/VoiceAudioSession.h"
 #include "gui/chat/VoiceBubble.h"
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
-
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Element.h>
 
 #include <algorithm>
 #include <cctype>
@@ -35,7 +29,6 @@ logging::Logger& StorageLog() {
   return log;
 }
 
-constexpr const char* kModel = "settings";
 constexpr const char* kStepManage = "storage_manage";
 constexpr const char* kStepItems = "storage_items";
 constexpr const char* kStepSelect = "storage_select";
@@ -161,107 +154,26 @@ struct StorageManagerController::Counts {
 StorageManagerController::StorageManagerController(const SettingsCommands& commands,
                                                    const ShellNavigationPorts& navigation,
                                                    const ShellFeedbackPorts& feedback, std::function<bool()> visible)
-    : commands_(commands), navigation_(navigation), feedback_(feedback), visible_(std::move(visible)) {}
+    : commands_(commands),
+      navigation_(navigation),
+      feedback_(feedback),
+      visible_(std::move(visible)),
+      model_(StorageActions{
+          .open_manage = [this]() { OpenManage(); },
+          .open_large = [this]() { OpenLarge(); },
+          .open_chat = [this](const int index) { OpenChat(index); },
+          .set_tab = [this](const std::string& kind) { SetTab(kind); },
+          .tap_cell = [this](const int index) { TapCell(index); },
+          .tap_file = [this](const int index) { TapFile(index); },
+          .load_more = [this]() { LoadMore(); },
+          .toggle_select = [this]() { ToggleSelect(); },
+          .back = [this]() { Back(); },
+          .delete_selected = [this]() { DeleteSelected(); },
+          .long_press = [this](const int index) { PickByLongPress(index); },
+      }) {}
 
 void StorageManagerController::Bind(ui::DataModelConstructor& ctor) {
-  if (auto segment = ctor.RegisterStruct<Segment>()) {
-    segment.RegisterMember("kind", &Segment::kind);
-    segment.RegisterMember("width", &Segment::width);
-    segment.RegisterMember("label", &Segment::label);
-  }
-  if (auto chat = ctor.RegisterStruct<ChatRow>()) {
-    chat.RegisterMember("name", &ChatRow::name);
-    chat.RegisterMember("letter", &ChatRow::letter);
-    chat.RegisterMember("summary", &ChatRow::summary);
-    chat.RegisterMember("size", &ChatRow::size);
-    chat.RegisterMember("tone", &ChatRow::tone);
-  }
-  if (auto cell = ctor.RegisterStruct<Cell>()) {
-    cell.RegisterMember("thumb", &Cell::thumb);
-    cell.RegisterMember("size", &Cell::size);
-    cell.RegisterMember("video", &Cell::video);
-    cell.RegisterMember("picked", &Cell::picked);
-  }
-  if (auto file = ctor.RegisterStruct<FileRow>()) {
-    file.RegisterMember("name", &FileRow::name);
-    file.RegisterMember("detail", &FileRow::detail);
-    file.RegisterMember("size", &FileRow::size);
-    file.RegisterMember("ext", &FileRow::ext);
-    file.RegisterMember("kind", &FileRow::kind);
-    file.RegisterMember("tile_name", &FileRow::tile_name);
-    file.RegisterMember("picked", &FileRow::picked);
-    file.RegisterMember("audio", &FileRow::audio);
-    file.RegisterMember("playing", &FileRow::playing);
-    file.RegisterMember("progress", &FileRow::progress);
-    file.RegisterMember("cover", &FileRow::cover);
-  }
-  ctor.RegisterArray<std::vector<Segment>>();
-  ctor.RegisterArray<std::vector<ChatRow>>();
-  ctor.RegisterArray<std::vector<Cell>>();
-  ctor.RegisterArray<std::vector<FileRow>>();
-
-  ctor.Bind("storage_page", &page_binding_);
-  ctor.Bind("storage_ready", &ready_);
-  ctor.Bind("storage_total_label", &total_label_);
-  ctor.Bind("storage_segments", &segments_);
-  ctor.Bind("storage_manage_label", &manage_label_);
-  ctor.Bind("storage_manage_segments", &manage_segments_);
-  ctor.Bind("storage_large_visible", &large_visible_);
-  ctor.Bind("storage_large_count_label", &large_count_label_);
-  ctor.Bind("storage_large_size_label", &large_size_label_);
-  ctor.Bind("storage_chats", &chats_);
-  ctor.Bind("storage_media_empty", &media_empty_);
-  ctor.Bind("storage_items_title", &items_title_);
-  ctor.Bind("storage_tab", &tab_binding_);
-  ctor.Bind("storage_tab_all_label", &tab_all_label_);
-  ctor.Bind("storage_tab_picture_label", &tab_picture_label_);
-  ctor.Bind("storage_tab_video_label", &tab_video_label_);
-  ctor.Bind("storage_tab_file_label", &tab_file_label_);
-  ctor.Bind("storage_cells", &cells_);
-  ctor.Bind("storage_files", &files_);
-  ctor.Bind("storage_list_empty", &list_empty_);
-  ctor.Bind("storage_has_more", &has_more_);
-  ctor.Bind("storage_selecting", &selecting_);
-  ctor.Bind("storage_busy", &busy_);
-  ctor.Bind("storage_has_selection", &has_selection_);
-  ctor.Bind("storage_selection_label", &selection_label_);
-
-  ctor.BindEventCallback("storage_open_manage", DataEvent<>([this]() { OpenManage(); }));
-  ctor.BindEventCallback("storage_open_large", DataEvent<>([this]() { OpenLarge(); }));
-  ctor.BindEventCallback("storage_open_chat", DataEvent<int>([this](const int index) { OpenChat(index); }));
-  ctor.BindEventCallback("storage_set_tab", DataEvent<std::string>([this](const std::string& kind) { SetTab(kind); }));
-  ctor.BindEventCallback("storage_tap_cell", DataEvent<int>([this](const int index) { TapCell(index); }));
-  ctor.BindEventCallback("storage_tap_file", DataEvent<int>([this](const int index) { TapFile(index); }));
-  ctor.BindEventCallback("storage_load_more", DataEvent<>([this]() { LoadMore(); }));
-  ctor.BindEventCallback("storage_toggle_select", DataEvent<>([this]() { ToggleSelect(); }));
-  ctor.BindEventCallback("storage_back", DataEvent<>([this]() { Back(); }));
-  ctor.BindEventCallback("storage_delete", DataEvent<>([this]() { DeleteSelected(); }));
-
-  if (!provider_registered_) {
-    provider_registered_ = true;
-    // A long press on a cell or file row selects it (no menu): the provider only notes which one.
-    ContextMenuHost::Instance().RegisterProvider(
-        [this, token = lifetime_.token(), snapshot = lifetime_.Snapshot()](const ContextMenuRequest& request) {
-          if (!pp::Lifetime::Alive(token, snapshot) || page_ != "items") {
-            return std::vector<ContextMenuAction>{};
-          }
-          for (ui::Element* cur = request.target; cur != nullptr; cur = cur->GetParentNode()) {
-            const char* attribute = cur->HasAttribute("storage-cell")   ? "storage-cell"
-                                    : cur->HasAttribute("storage-file") ? "storage-file"
-                                                                        : nullptr;
-            if (attribute != nullptr) {
-              int index = cur->GetAttribute<int>(attribute, -1);
-              if (index >= 0 && cur->HasAttribute("storage-file")) {
-                index += static_cast<int>(cells_.size()); // a file row follows the cells in tab_items_
-              }
-              // After the press is handled: the rows re-render.
-              AppRuntime::PostUI(lifetime_.Bind([this, index]() { PickByLongPress(index); }));
-              break;
-            }
-          }
-          return std::vector<ContextMenuAction>{};
-        });
-  }
+  model_.Bind(ctor);
 }
 
 StorageManagerController::~StorageManagerController() {
@@ -282,7 +194,7 @@ void StorageManagerController::Enter() {
           OnThumbnailReady(thread_id, content_hash);
         }));
   }
-  ready_ = false;
+  view().ready = false;
   DirtyAll();
   StartRecompute();
 }
@@ -292,7 +204,7 @@ void StorageManagerController::Reset() {
   ClearBackStep(kStepItems);
   ClearBackStep(kStepManage);
   LeaveItems();
-  page_ = "main";
+  view().page = "main";
   gate_.Reset();
   ++refresh_seq_; // a count in flight is for a page that is gone
   DirtyAll();
@@ -302,71 +214,71 @@ void StorageManagerController::RestoreBackStack() {
   ClearBackStep(kStepSelect);
   ClearBackStep(kStepItems);
   ClearBackStep(kStepManage);
-  if (page_ == "main") {
+  if (view().page == "main") {
     return;
   }
   PushBackStep(kStepManage, [this]() {
-    page_ = "main";
+    view().page = "main";
     DirtyAll();
   });
-  if (page_ == "items") {
+  if (view().page == "items") {
     PushBackStep(kStepItems, [this]() {
       LeaveItems();
-      page_ = "manage";
+      view().page = "manage";
       DirtyAll();
     });
-    if (selecting_) {
+    if (view().selecting) {
       PushBackStep(kStepSelect, [this]() { ExitSelect(false); });
     }
   }
 }
 
 void StorageManagerController::OpenManage() {
-  if (page_ != "main") {
+  if (view().page != "main") {
     return;
   }
-  page_ = "manage";
+  view().page = "manage";
   PushBackStep(kStepManage, [this]() {
-    page_ = "main";
+    view().page = "main";
     DirtyAll();
   });
   DirtyAll();
 }
 
 void StorageManagerController::OpenLarge() {
-  if (page_ != "manage" || overview_.large.empty()) {
+  if (view().page != "manage" || overview_.large.empty()) {
     return;
   }
   items_large_ = true;
   items_thread_.clear();
-  items_title_ = ViewText("settings.storage.manage.large").c_str();
+  view().items_title = ViewText("settings.storage.manage.large").c_str();
   EnterItems();
 }
 
 void StorageManagerController::OpenChat(const int index) {
-  if (page_ != "manage" || index < 0 || static_cast<size_t>(index) >= chat_ids_.size()) {
+  if (view().page != "manage" || index < 0 || static_cast<size_t>(index) >= chat_ids_.size()) {
     return;
   }
   items_large_ = false;
   items_thread_ = chat_ids_[static_cast<size_t>(index)];
-  items_title_ = chats_[static_cast<size_t>(index)].name;
+  view().items_title = view().chats[static_cast<size_t>(index)].name;
   EnterItems();
 }
 
 void StorageManagerController::EnterItems() {
-  page_ = "items";
-  selecting_ = false;
+  view().page = "items";
+  view().selecting = false;
   selected_.clear();
   releasable_.reset();
   BuildPageItems();
   // Every kind together first; the tabs narrow it down.
-  tab_ = "all";
+  view().tab = "all";
   shown_ = kStoragePageSize;
   NewGeneration();
   BuildCells();
   PushBackStep(kStepItems, [this]() {
     LeaveItems();
-    page_ = "manage";
+    view().page = "manage";
     DirtyAll();
   });
   DirtyAll();
@@ -374,10 +286,10 @@ void StorageManagerController::EnterItems() {
 
 void StorageManagerController::LeaveItems() {
   StopAudio(); // a sound file plays only while its page shows
-  if (selecting_) {
+  if (view().selecting) {
     ClearBackStep(kStepSelect);
   }
-  selecting_ = false;
+  view().selecting = false;
   selected_.clear();
   releasable_.reset();
   if (generation_ != 0 && commands_.storage.cancel_thumbnails) {
@@ -387,8 +299,8 @@ void StorageManagerController::LeaveItems() {
   requested_.clear();
   page_all_.clear();
   tab_items_.clear();
-  cells_.clear();
-  files_.clear();
+  view().cells.clear();
+  view().files.clear();
   UpdateSelectionLabel();
 }
 
@@ -401,10 +313,10 @@ void StorageManagerController::NewGeneration() {
 }
 
 void StorageManagerController::SetTab(const std::string& kind) {
-  if (page_ != "items" || kind == tab_ || (kind != "all" && !StoredKindFromId(kind))) {
+  if (view().page != "items" || kind == view().tab || (kind != "all" && !StoredKindFromId(kind))) {
     return;
   }
-  tab_ = kind;
+  view().tab = kind;
   shown_ = kStoragePageSize;
   NewGeneration();
   BuildCells();
@@ -423,12 +335,12 @@ void StorageManagerController::BuildPageItems() {
     }
   }
   const StorageKindTotals totals = StorageTotalsOf(page_all_);
-  tab_all_label_ = (ViewText("settings.storage.manage.kind.all") + " " +
-                    std::to_string(totals.pictures + totals.videos + totals.files))
-                       .c_str();
-  tab_picture_label_ = (KindLabel("picture") + " " + std::to_string(totals.pictures)).c_str();
-  tab_video_label_ = (KindLabel("video") + " " + std::to_string(totals.videos)).c_str();
-  tab_file_label_ = (KindLabel("file") + " " + std::to_string(totals.files)).c_str();
+  view().tab_all_label = (ViewText("settings.storage.manage.kind.all") + " " +
+                          std::to_string(totals.pictures + totals.videos + totals.files))
+                             .c_str();
+  view().tab_picture_label = (KindLabel("picture") + " " + std::to_string(totals.pictures)).c_str();
+  view().tab_video_label = (KindLabel("video") + " " + std::to_string(totals.videos)).c_str();
+  view().tab_file_label = (KindLabel("file") + " " + std::to_string(totals.files)).c_str();
 }
 
 void StorageManagerController::BuildCells() {
@@ -436,9 +348,9 @@ void StorageManagerController::BuildCells() {
     return items_large_ ? StorageItemsOfKind(page_all_, kind) : StorageItemsOfChat(page_all_, items_thread_, kind);
   };
   size_t all_media = 0; // "all" tab: photos and videos in all, before paging
-  if (tab_ == "all") {
+  if (view().tab == "all") {
     // Photos and videos together (newest first) for the grid, then the files: a cell's index is its place in
-    // tab_items_, and a file row's is cells_.size() + its own, whatever the tab.
+    // tab_items_, and a file row's is view().cells.size() + its own, whatever the tab.
     tab_items_ = items_of(StoredKind::Picture);
     const std::vector<StoredAttachmentItem> videos = items_of(StoredKind::Video);
     tab_items_.insert(tab_items_.end(), videos.begin(), videos.end());
@@ -453,11 +365,11 @@ void StorageManagerController::BuildCells() {
     const std::vector<StoredAttachmentItem> files = items_of(StoredKind::File);
     tab_items_.insert(tab_items_.end(), files.begin(), files.end());
   } else {
-    tab_items_ = items_of(StoredKindFromId(tab_).value_or(StoredKind::Picture));
+    tab_items_ = items_of(StoredKindFromId(view().tab).value_or(StoredKind::Picture));
   }
-  const size_t count = tab_ == "all" ? tab_items_.size() : std::min(shown_, tab_items_.size());
-  cells_.clear();
-  files_.clear();
+  const size_t count = view().tab == "all" ? tab_items_.size() : std::min(shown_, tab_items_.size());
+  view().cells.clear();
+  view().files.clear();
   const int64_t now = WallNowMs();
   for (size_t i = 0; i < count; ++i) {
     const StoredAttachmentItem& item = tab_items_[i];
@@ -472,15 +384,15 @@ void StorageManagerController::BuildCells() {
       const std::string cover = audio && commands_.storage.thumbnail_path
                                     ? commands_.storage.thumbnail_path(item.thread_id, item.content_hash)
                                     : std::string();
-      files_.push_back({.name = file_name.c_str(),
-                        .detail = MessageTimeLabel(item.timestamp_ms, now).c_str(),
-                        .size = FormatByteSize(item.bytes).c_str(),
-                        .ext = FileTypeLabel(item).c_str(),
-                        .kind = FileIconKind(item).c_str(),
-                        .tile_name = TileName(file_name).c_str(),
-                        .picked = picked,
-                        .audio = audio && AudioPlayer() != nullptr,
-                        .cover = cover.c_str()});
+      view().files.push_back({.name = file_name.c_str(),
+                              .detail = MessageTimeLabel(item.timestamp_ms, now).c_str(),
+                              .size = FormatByteSize(item.bytes).c_str(),
+                              .ext = FileTypeLabel(item).c_str(),
+                              .kind = FileIconKind(item).c_str(),
+                              .tile_name = TileName(file_name).c_str(),
+                              .picked = picked,
+                              .audio = audio && AudioPlayer() != nullptr,
+                              .cover = cover.c_str()});
       continue;
     }
     std::string thumb = commands_.storage.thumbnail_path
@@ -490,60 +402,60 @@ void StorageManagerController::BuildCells() {
     if (thumb.empty() && commands_.storage.request_thumbnail && requested_.insert(key).second) {
       commands_.storage.request_thumbnail(item.thread_id, item.content_hash, item.mime, generation_);
     }
-    cells_.push_back({.thumb = thumb.c_str(),
-                      .size = FormatByteSize(item.bytes).c_str(),
-                      .video = kind == StoredKind::Video,
-                      .picked = picked});
+    view().cells.push_back({.thumb = thumb.c_str(),
+                            .size = FormatByteSize(item.bytes).c_str(),
+                            .video = kind == StoredKind::Video,
+                            .picked = picked});
   }
-  list_empty_ = tab_items_.empty();
-  has_more_ = tab_ == "all" ? all_media > shown_ : tab_items_.size() > count;
+  view().list_empty = tab_items_.empty();
+  view().has_more = view().tab == "all" ? all_media > shown_ : tab_items_.size() > count;
   ApplyAudioToRows();
 }
 
 void StorageManagerController::RefreshThumbnails() {
-  if (page_ != "items" || !commands_.storage.thumbnail_path) {
+  if (view().page != "items" || !commands_.storage.thumbnail_path) {
     return;
   }
   bool changed = false;
-  for (size_t i = 0; i < cells_.size() && i < tab_items_.size(); ++i) {
-    if (!cells_[i].thumb.empty()) {
+  for (size_t i = 0; i < view().cells.size() && i < tab_items_.size(); ++i) {
+    if (!view().cells[i].thumb.empty()) {
       continue;
     }
     const std::string thumb = commands_.storage.thumbnail_path(tab_items_[i].thread_id, tab_items_[i].content_hash);
     if (!thumb.empty()) {
-      cells_[i].thumb = thumb.c_str();
+      view().cells[i].thumb = thumb.c_str();
       changed = true;
     }
   }
   if (changed) {
-    DataModelHost::Instance().Dirty(kModel, "storage_cells");
+    model_.DirtyCells();
   }
 }
 
 void StorageManagerController::OnThumbnailReady(const std::string& thread_id,
                                                 const std::vector<uint8_t>& content_hash) {
-  if (page_ != "items" || !commands_.storage.thumbnail_path) {
+  if (view().page != "items" || !commands_.storage.thumbnail_path) {
     return;
   }
   bool changed = false;
-  for (size_t i = 0; i < cells_.size() && i < tab_items_.size(); ++i) {
+  for (size_t i = 0; i < view().cells.size() && i < tab_items_.size(); ++i) {
     const StoredAttachmentItem& item = tab_items_[i];
-    if (!cells_[i].thumb.empty() || item.thread_id != thread_id || item.content_hash != content_hash) {
+    if (!view().cells[i].thumb.empty() || item.thread_id != thread_id || item.content_hash != content_hash) {
       continue;
     }
     const std::string thumb = commands_.storage.thumbnail_path(item.thread_id, item.content_hash);
     if (!thumb.empty()) {
-      cells_[i].thumb = thumb.c_str();
+      view().cells[i].thumb = thumb.c_str();
       changed = true;
     }
   }
   if (changed) {
-    DataModelHost::Instance().Dirty(kModel, "storage_cells");
+    model_.DirtyCells();
   }
 }
 
 void StorageManagerController::LoadMore() {
-  if (page_ != "items" || !has_more_) {
+  if (view().page != "items" || !view().has_more) {
     return;
   }
   shown_ += kStoragePageSize;
@@ -552,10 +464,10 @@ void StorageManagerController::LoadMore() {
 }
 
 void StorageManagerController::TapCell(const int index) {
-  if (busy_ || index < 0 || static_cast<size_t>(index) >= cells_.size()) {
+  if (view().busy || index < 0 || static_cast<size_t>(index) >= view().cells.size()) {
     return;
   }
-  if (selecting_) {
+  if (view().selecting) {
     TogglePicked(index);
     return;
   }
@@ -563,21 +475,21 @@ void StorageManagerController::TapCell(const int index) {
 }
 
 void StorageManagerController::TapFile(const int index) {
-  if (busy_ || index < 0 || static_cast<size_t>(index) >= files_.size()) {
+  if (view().busy || index < 0 || static_cast<size_t>(index) >= view().files.size()) {
     return;
   }
-  if (selecting_) {
-    TogglePicked(static_cast<int>(cells_.size()) + index);
+  if (view().selecting) {
+    TogglePicked(static_cast<int>(view().cells.size()) + index);
     return;
   }
-  OpenItem(tab_items_[cells_.size() + static_cast<size_t>(index)]);
+  OpenItem(tab_items_[view().cells.size() + static_cast<size_t>(index)]);
 }
 
 void StorageManagerController::PickByLongPress(const int index) {
-  if (page_ != "items" || busy_ || index < 0 || static_cast<size_t>(index) >= tab_items_.size()) {
+  if (view().page != "items" || view().busy || index < 0 || static_cast<size_t>(index) >= tab_items_.size()) {
     return;
   }
-  if (!selecting_) {
+  if (!view().selecting) {
     EnterSelect();
   }
   if (selected_.count(HashKey(tab_items_[static_cast<size_t>(index)].content_hash)) == 0) {
@@ -592,11 +504,12 @@ void StorageManagerController::TogglePicked(const int index) {
     selected_.insert(key);
     picked = true;
   }
-  if (static_cast<size_t>(index) < cells_.size()) {
-    cells_[static_cast<size_t>(index)].picked = picked;
+  if (static_cast<size_t>(index) < view().cells.size()) {
+    view().cells[static_cast<size_t>(index)].picked = picked;
   }
-  if (static_cast<size_t>(index) >= cells_.size() && static_cast<size_t>(index) - cells_.size() < files_.size()) {
-    files_[static_cast<size_t>(index) - cells_.size()].picked = picked;
+  if (static_cast<size_t>(index) >= view().cells.size() &&
+      static_cast<size_t>(index) - view().cells.size() < view().files.size()) {
+    view().files[static_cast<size_t>(index) - view().cells.size()].picked = picked;
   }
   SelectionChanged();
   DirtyAll();
@@ -612,13 +525,13 @@ void StorageManagerController::SelectionChanged() {
 }
 
 void StorageManagerController::UpdateSelectionLabel() {
-  has_selection_ = !selected_.empty();
+  view().has_selection = !selected_.empty();
   if (releasable_) {
-    selection_label_ =
+    view().selection_label =
         TrCount("settings.storage.manage.selected_frees", selected_.size(), {{"size", FormatByteSize(*releasable_)}})
             .c_str();
   } else {
-    selection_label_ = TrCount("settings.storage.manage.selected", selected_.size()).c_str();
+    view().selection_label = TrCount("settings.storage.manage.selected", selected_.size()).c_str();
   }
 }
 
@@ -635,10 +548,10 @@ std::vector<StoredAttachmentItem> StorageManagerController::SelectedItems() cons
 }
 
 void StorageManagerController::ToggleSelect() {
-  if (page_ != "items" || busy_) {
+  if (view().page != "items" || view().busy) {
     return;
   }
-  if (selecting_) {
+  if (view().selecting) {
     ExitSelect(true);
   } else {
     EnterSelect();
@@ -646,7 +559,7 @@ void StorageManagerController::ToggleSelect() {
 }
 
 void StorageManagerController::EnterSelect() {
-  selecting_ = true;
+  view().selecting = true;
   selected_.clear();
   SelectionChanged();
   PushBackStep(kStepSelect, [this]() { ExitSelect(false); });
@@ -657,12 +570,12 @@ void StorageManagerController::ExitSelect(const bool clear_back_step) {
   if (clear_back_step) {
     ClearBackStep(kStepSelect);
   }
-  selecting_ = false;
+  view().selecting = false;
   selected_.clear();
-  for (Cell& cell : cells_) {
+  for (Cell& cell : view().cells) {
     cell.picked = false;
   }
-  for (FileRow& file : files_) {
+  for (FileRow& file : view().files) {
     file.picked = false;
   }
   SelectionChanged();
@@ -670,17 +583,17 @@ void StorageManagerController::ExitSelect(const bool clear_back_step) {
 }
 
 void StorageManagerController::Back() {
-  if (selecting_) {
+  if (view().selecting) {
     ExitSelect(true);
     return;
   }
-  if (page_ == "items") {
+  if (view().page == "items") {
     ClearBackStep(kStepItems);
     LeaveItems();
-    page_ = "manage";
-  } else if (page_ == "manage") {
+    view().page = "manage";
+  } else if (view().page == "manage") {
     ClearBackStep(kStepManage);
-    page_ = "main";
+    view().page = "main";
   }
   DirtyAll();
 }
@@ -700,7 +613,7 @@ void StorageManagerController::ToggleAudio(const StoredAttachmentItem& item) {
     audio_paused_ ? audio_->Resume() : audio_->Pause();
     audio_paused_ = !audio_paused_;
     ApplyAudioToRows();
-    DataModelHost::Instance().Dirty(kModel, "storage_files");
+    model_.DirtyFiles();
     return;
   }
   if (!commands_.storage.open_item || !opening_.insert(key).second) {
@@ -728,7 +641,7 @@ void StorageManagerController::ToggleAudio(const StoredAttachmentItem& item) {
         audio_position_ms_ = position_ms;
         audio_duration_ms_ = duration_ms;
         ApplyAudioToRows();
-        DataModelHost::Instance().Dirty(kModel, "storage_files");
+        model_.DirtyFiles();
       }
     });
     const auto on_end = lifetime_.Bind([this, serial](const VoicePlayEnd end) { OnAudioEnded(serial, end); });
@@ -752,7 +665,7 @@ void StorageManagerController::ToggleAudio(const StoredAttachmentItem& item) {
       return;
     }
     ApplyAudioToRows();
-    DataModelHost::Instance().Dirty(kModel, "storage_files");
+    model_.DirtyFiles();
   }));
 }
 
@@ -783,13 +696,13 @@ void StorageManagerController::OnAudioEnded(const uint64_t serial, const VoicePl
     UserFeedback::Fail(ViewText("chat.attachment.audio_cannot_play"));
   }
   ApplyAudioToRows();
-  DataModelHost::Instance().Dirty(kModel, "storage_files");
+  model_.DirtyFiles();
 }
 
 void StorageManagerController::ApplyAudioToRows() {
-  for (size_t i = 0; i < files_.size() && cells_.size() + i < tab_items_.size(); ++i) {
-    const StoredAttachmentItem& item = tab_items_[cells_.size() + i];
-    FileRow& row = files_[i];
+  for (size_t i = 0; i < view().files.size() && view().cells.size() + i < tab_items_.size(); ++i) {
+    const StoredAttachmentItem& item = tab_items_[view().cells.size() + i];
+    FileRow& row = view().files[i];
     const bool mine = !audio_key_.empty() && item.thread_id + "\n" + HashKey(item.content_hash) == audio_key_;
     row.playing = mine && !audio_paused_;
     const VoiceBubbleState state{.playing = mine && !audio_paused_,
@@ -851,7 +764,7 @@ void StorageManagerController::OpenItem(const StoredAttachmentItem& item) {
 }
 
 void StorageManagerController::DeleteSelected() {
-  if (page_ != "items" || busy_ || selected_.empty() || !commands_.storage.delete_local) {
+  if (view().page != "items" || view().busy || selected_.empty() || !commands_.storage.delete_local) {
     return;
   }
   const std::vector<StoredAttachmentItem> selected = SelectedItems();
@@ -889,10 +802,10 @@ void StorageManagerController::DeleteSelected() {
 }
 
 void StorageManagerController::PerformDelete(std::vector<StoredAttachmentRef> refs) {
-  if (busy_ || !commands_.storage.delete_local) {
+  if (view().busy || !commands_.storage.delete_local) {
     return;
   }
-  busy_ = true; // the page greys and ignores taps until the delete is done
+  view().busy = true; // the page greys and ignores taps until the delete is done
   for (const StoredAttachmentRef& ref : refs) {
     if (ref.first + "\n" + HashKey(ref.second) == audio_key_) {
       StopAudio(); // the playing file is going
@@ -901,8 +814,8 @@ void StorageManagerController::PerformDelete(std::vector<StoredAttachmentRef> re
   }
   DirtyAll();
   commands_.storage.delete_local(std::move(refs), lifetime_.Bind([this](const StoredAttachmentDeleteResult& /*r*/) {
-    busy_ = false;
-    if (selecting_) {
+    view().busy = false;
+    if (view().selecting) {
       ExitSelect(true);
     }
     StartRecompute(); // rebuilt from what is on the device now
@@ -985,7 +898,7 @@ void StorageManagerController::ApplyCounts(Counts counts) {
   hash_uses_ = BuildStorageHashUses(all_items_);
   usage_ = ComputeStorageUsage(counts.profile_bytes, overview_.totals, counts.message_store_bytes);
   names_ = commands_.storage.chat_names ? commands_.storage.chat_names() : std::vector<StorageChatName>{};
-  ready_ = true;
+  view().ready = true;
   if (!audio_key_.empty() &&
       std::none_of(all_items_.begin(), all_items_.end(), [this](const StoredAttachmentItem& item) {
         return item.thread_id + "\n" + HashKey(item.content_hash) == audio_key_;
@@ -993,7 +906,7 @@ void StorageManagerController::ApplyCounts(Counts counts) {
     StopAudio(); // the rows were rebuilt without the playing file
   }
   BuildOverviewRows();
-  if (page_ == "items") {
+  if (view().page == "items") {
     // Same page, fresh data: what is still here stays selected and the shown count stays (no scroll jump).
     BuildPageItems();
     std::set<std::string> present;
@@ -1005,7 +918,7 @@ void StorageManagerController::ApplyCounts(Counts counts) {
       it = present.count(*it) != 0 ? std::next(it) : selected_.erase(it);
     }
     BuildCells();
-    if (selected_.size() != before || selecting_) {
+    if (selected_.size() != before || view().selecting) {
       SelectionChanged();
     }
   }
@@ -1013,20 +926,20 @@ void StorageManagerController::ApplyCounts(Counts counts) {
 }
 
 void StorageManagerController::BuildOverviewRows() {
-  total_label_ = FormatByteSize(usage_.total).c_str();
-  segments_ = SegmentRows(StorageBarSegments(usage_, /*with_chats=*/true));
-  manage_label_ = FormatByteSize(overview_.totals.Bytes()).c_str();
-  manage_segments_ = SegmentRows(StorageBarSegments(usage_, /*with_chats=*/false));
-  large_visible_ = !overview_.large.empty();
-  large_count_label_ = TrCount("settings.storage.manage.large_count", overview_.large.size()).c_str();
-  large_size_label_ = FormatByteSize(overview_.large_bytes).c_str();
-  media_empty_ = overview_.totals.Count() == 0;
+  view().total_label = FormatByteSize(usage_.total).c_str();
+  view().segments = SegmentRows(StorageBarSegments(usage_, /*with_chats=*/true));
+  view().manage_label = FormatByteSize(overview_.totals.Bytes()).c_str();
+  view().manage_segments = SegmentRows(StorageBarSegments(usage_, /*with_chats=*/false));
+  view().large_visible = !overview_.large.empty();
+  view().large_count_label = TrCount("settings.storage.manage.large_count", overview_.large.size()).c_str();
+  view().large_size_label = FormatByteSize(overview_.large_bytes).c_str();
+  view().media_empty = overview_.totals.Count() == 0;
 
   std::unordered_map<std::string, const StorageChatName*> by_id;
   for (const StorageChatName& name : names_) {
     by_id[name.thread_id] = &name;
   }
-  chats_.clear();
+  view().chats.clear();
   chat_ids_.clear();
   for (const StorageChatSummary& chat : overview_.chats) {
     const auto found = by_id.find(chat.thread_id);
@@ -1036,14 +949,14 @@ void StorageManagerController::BuildOverviewRows() {
       name = ViewText("people_picker.unnamed");
     }
     const AvatarGlyph glyph = MakeAvatarGlyph(name, seed);
-    chats_.push_back({.name = name.c_str(),
-                      .letter = glyph.letter.c_str(),
-                      .summary = CountsLine(chat.totals).c_str(),
-                      .size = FormatByteSize(chat.totals.Bytes()).c_str(),
-                      .tone = glyph.tone});
+    view().chats.push_back({.name = name.c_str(),
+                            .letter = glyph.letter.c_str(),
+                            .summary = CountsLine(chat.totals).c_str(),
+                            .size = FormatByteSize(chat.totals.Bytes()).c_str(),
+                            .tone = glyph.tone});
     chat_ids_.push_back(chat.thread_id);
-    if (page_ == "items" && !items_large_ && chat.thread_id == items_thread_) {
-      items_title_ = name.c_str();
+    if (view().page == "items" && !items_large_ && chat.thread_id == items_thread_) {
+      view().items_title = name.c_str();
     }
   }
 }
@@ -1073,36 +986,7 @@ void StorageManagerController::ClearBackStep(const char* id) {
 }
 
 void StorageManagerController::DirtyAll() {
-  page_binding_ = page_.c_str();
-  tab_binding_ = tab_.c_str();
-  auto& host = DataModelHost::Instance();
-  for (const char* key : {"storage_page",
-                          "storage_ready",
-                          "storage_total_label",
-                          "storage_segments",
-                          "storage_manage_label",
-                          "storage_manage_segments",
-                          "storage_large_visible",
-                          "storage_large_count_label",
-                          "storage_large_size_label",
-                          "storage_chats",
-                          "storage_media_empty",
-                          "storage_items_title",
-                          "storage_tab",
-                          "storage_tab_all_label",
-                          "storage_tab_picture_label",
-                          "storage_tab_video_label",
-                          "storage_tab_file_label",
-                          "storage_cells",
-                          "storage_files",
-                          "storage_list_empty",
-                          "storage_has_more",
-                          "storage_selecting",
-                          "storage_busy",
-                          "storage_has_selection",
-                          "storage_selection_label"}) {
-    host.Dirty(kModel, key);
-  }
+  model_.DirtyAll();
 }
 
 } // namespace pbr
