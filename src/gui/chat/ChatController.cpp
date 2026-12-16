@@ -90,7 +90,7 @@
 #include "platform/ClipboardAttachments.h"
 #include "platform/PastedFiles.h"
 #include "core/product/AppPaths.h"
-#include "gui/chat/DropPane.h"
+#include "view/chat/DropPane.h"
 #include "view/chat/PasteTrigger.h"
 #include "calls/CallControlFamily.h"
 #include "messaging/DeleteForEveryone.h"

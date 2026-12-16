@@ -1,9 +1,10 @@
-#include "gui/chat/DropPane.h"
+#include "view/chat/DropPane.h"
 
 #include <ui/dom/Element.h>
 #include <ui/dom/ElementDocument.h>
+#include "view/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::view {
 
 bool DropPaneContains(ui::ElementDocument* document, const LayoutMode layout_mode, const int x, const int y) {
   if (!document) {
@@ -30,4 +31,4 @@ bool DropPaneContains(ui::ElementDocument* document, const LayoutMode layout_mod
   return fx >= origin.x && fx < origin.x + size.x && fy >= origin.y && fy < origin.y + size.y;
 }
 
-} // namespace pbr
+} // namespace pp::dude::view

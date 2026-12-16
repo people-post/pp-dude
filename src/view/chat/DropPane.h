@@ -1,12 +1,13 @@
 #pragma once
 
 #include "view/ShellTypes.h"
+#include "view/types/Names.h"
 
 namespace ui {
 class ElementDocument;
 }
 
-namespace pbr {
+namespace pp::dude::view {
 
 /**
  * Is the point `x`, `y` (UI coordinates, see DropPointToUi) inside the open chat's own pane in `document` (DEV/PLAN-desktop-drop-paste.md, C): the wide
@@ -16,4 +17,4 @@ namespace pbr {
  */
 bool DropPaneContains(ui::ElementDocument* document, LayoutMode layout_mode, int x, int y);
 
-} // namespace pbr
+} // namespace pp::dude::view

@@ -4,7 +4,6 @@ include(PpBrowserFeature)
 
 pp_browser_add_feature_library(pp_gui
   SOURCES
-    chat/DropPane.cpp
     shell/ShellCallChromeGesture.cpp
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp

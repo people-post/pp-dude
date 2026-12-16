@@ -3,7 +3,7 @@
 // when `drop_hint_visible` is true, not when false, centred on the chat, and it never takes a click.
 #include "present/PictureSendQueue.h"
 #include "i18n/LocalizationService.h"
-#include "gui/chat/DropPane.h"
+#include "view/chat/DropPane.h"
 #include "view/shell/DataModelHost.h"
 #include "gui/shell/ShellHost.h"
 #include "view/shell/ShellLayoutRml.h"
