@@ -6,12 +6,8 @@
 #include "present/settings/NodeRelays.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/PbrCompat.h"
+#include "view/Clipboard.h"
 #include "view/UserFeedback.h"
-#include "view/shell/DataModelHost.h"
-#include "view/DataEvent.h"
-
-#include <ui/base/SystemInterface.h>
-#include <ui/data/DataModelHandle.h>
 
 #include <utility>
 
@@ -19,48 +15,24 @@ namespace pbr {
 
 SettingsMyRelays::SettingsMyRelays(const SettingsCommands& commands, const ShellFeedbackPorts& feedback,
                                    std::function<void(const Error&)> report_failure)
-    : commands_(commands), feedback_(feedback), report_failure_(std::move(report_failure)) {}
+    : commands_(commands),
+      feedback_(feedback),
+      report_failure_(std::move(report_failure)),
+      model_(MyRelaysActions{
+          .start_add = [this]() { StartAdd(); },
+          .cancel_add = [this]() { CancelAdd(); },
+          .add = [this]() { Add(); },
+          .scan_link = [this]() { ScanLink(); },
+          .make_preferred = [this](const int index) { MakePreferred(index); },
+          .remove = [this](const int index) { Remove(index); },
+          .copy_link = [this](const int index) { CopyLink(index); },
+      }) {}
 
 SettingsMyRelays::~SettingsMyRelays() {
   *alive_ = false;
   if (watching_ && commands_.watch_my_relays) {
     commands_.watch_my_relays(nullptr);
   }
-}
-
-void SettingsMyRelays::Bind(ui::DataModelConstructor& ctor) {
-  if (auto row = ctor.RegisterStruct<Row>()) {
-    row.RegisterMember("origin", &Row::origin);
-    row.RegisterMember("label", &Row::label);
-    row.RegisterMember("state", &Row::state);
-    row.RegisterMember("state_kind", &Row::state_kind);
-    row.RegisterMember("reach", &Row::reach);
-    row.RegisterMember("reach_failed", &Row::reach_failed);
-    row.RegisterMember("preferred", &Row::preferred);
-    row.RegisterMember("can_make_preferred", &Row::can_make_preferred);
-    row.RegisterMember("can_remove", &Row::can_remove);
-    row.RegisterMember("has_link", &Row::has_link);
-  }
-  ctor.RegisterArray<std::vector<Row>>();
-  ctor.Bind("my_relay_rows", &rows_);
-  ctor.Bind("my_relays_shown", &shown_);
-  ctor.Bind("my_relays_editable", &editable_);
-  ctor.Bind("my_relays_can_add", &can_add_);
-  ctor.Bind("my_relay_adding", &adding_);
-  ctor.Bind("my_relay_can_scan", &can_scan_);
-  ctor.Bind("my_relays_busy", &busy_);
-  ctor.Bind("my_relays_claiming", &claiming_);
-  ctor.Bind("my_relay_draft", &draft_);
-  ctor.Bind("my_relay_add_error", &add_error_);
-  ctor.Bind("my_relays_org_mismatch", &org_identity_mismatch_);
-  ctor.BindEventCallback("start_add_my_relay", DataEvent<>([this]() { StartAdd(); }));
-  ctor.BindEventCallback("cancel_add_my_relay", DataEvent<>([this]() { CancelAdd(); }));
-  ctor.BindEventCallback("add_my_relay", DataEvent<>([this]() { Add(); }));
-  ctor.BindEventCallback("scan_my_relay_link", DataEvent<>([this]() { ScanLink(); }));
-  ctor.BindEventCallback("make_relay_preferred", DataEvent<int>([this](const int index) { MakePreferred(index); }));
-  ctor.BindEventCallback("remove_my_relay", DataEvent<int>([this](const int index) { Remove(index); }));
-  ctor.BindEventCallback("copy_relay_link", DataEvent<int>([this](const int index) { CopyLink(index); }));
-  nodes_.model().Bind(ctor);
 }
 
 void SettingsMyRelays::Watch() {
@@ -104,55 +76,46 @@ void SettingsMyRelays::Show(Roe<MyRelaysView> listed, Roe<NodeRelaysView> nodes)
   nodes_.Show(std::move(nodes));
   // Messaging not up (or no account yet): nothing to show, and nothing to report.
   view_ = listed ? std::move(*listed) : MyRelaysView{};
-  rows_.clear();
-  rows_.reserve(view_.relays.size());
+  model_.state().rows.clear();
+  model_.state().rows.reserve(view_.relays.size());
   for (const MyRelayRowView& relay : view_.relays) {
-    rows_.push_back({.origin = relay.origin.c_str(),
-                     .label = relay.label.c_str(),
-                     .state = relay.state.c_str(),
-                     .state_kind = relay.state_kind.c_str(),
-                     .reach = relay.reach.c_str(),
-                     .reach_failed = relay.reach_failed,
-                     .preferred = relay.preferred,
-                     .can_make_preferred = relay.can_make_preferred,
-                     .can_remove = relay.can_remove,
-                     .has_link = !relay.link.empty()});
+    model_.state().rows.push_back({.origin = relay.origin.c_str(),
+                                   .label = relay.label.c_str(),
+                                   .state = relay.state.c_str(),
+                                   .state_kind = relay.state_kind.c_str(),
+                                   .reach = relay.reach.c_str(),
+                                   .reach_failed = relay.reach_failed,
+                                   .preferred = relay.preferred,
+                                   .can_make_preferred = relay.can_make_preferred,
+                                   .can_remove = relay.can_remove,
+                                   .has_link = !relay.link.empty()});
   }
   // The whole line, its host in its place (the RML cannot put one into a string).
-  org_identity_mismatch_ =
+  model_.state().org_identity_mismatch =
       view_.org_identity_mismatch.empty()
           ? ""
           : ViewText("settings.relays.org_identity_mismatch", {{"host", MyRelayLabel(view_.org_identity_mismatch)}})
                 .c_str();
-  shown_ = !rows_.empty();
-  editable_ = view_.editable;
+  model_.state().shown = !model_.state().rows.empty();
+  model_.state().editable = view_.editable;
   // One field takes both kinds of link (ON003): it shows while either list has room.
-  can_add_ = view_.can_add || nodes_.CanAdd();
-  if (!can_add_) {
-    adding_ = false;
-  } else if (!pending_draft_.empty() && !busy_) {
+  model_.state().can_add = view_.can_add || nodes_.CanAdd();
+  if (!model_.state().can_add) {
+    model_.state().adding = false;
+  } else if (!pending_draft_.empty() && !model_.state().busy) {
     StartAdd();
-    draft_ = pending_draft_.c_str();
+    model_.state().draft = pending_draft_.c_str();
   }
   pending_draft_.clear();
-  DirtyAll();
-}
-
-void SettingsMyRelays::DirtyAll() {
-  DataModelHost& host = DataModelHost::Instance();
-  for (const char* field : {"my_relay_rows", "my_relays_shown", "my_relays_editable", "my_relays_can_add",
-                            "my_relay_adding", "my_relays_busy", "my_relays_claiming", "my_relay_draft",
-                            "my_relay_add_error", "my_relays_org_mismatch", "my_relay_can_scan"}) {
-    host.Dirty("settings", field);
-  }
+  model_.Changed();
 }
 
 void SettingsMyRelays::StartAdd() {
-  adding_ = can_add_;
-  can_scan_ = static_cast<bool>(commands_.scan_relay_link);
-  draft_ = "";
-  add_error_ = "";
-  DirtyAll();
+  model_.state().adding = model_.state().can_add;
+  model_.state().can_scan = static_cast<bool>(commands_.scan_relay_link);
+  model_.state().draft = "";
+  model_.state().add_error = "";
+  model_.Changed();
 }
 
 void SettingsMyRelays::StartAddWith(const std::string& text) {
@@ -161,29 +124,29 @@ void SettingsMyRelays::StartAddWith(const std::string& text) {
 }
 
 void SettingsMyRelays::CancelAdd() {
-  adding_ = false;
-  add_error_ = "";
-  DirtyAll();
+  model_.state().adding = false;
+  model_.state().add_error = "";
+  model_.Changed();
 }
 
 void SettingsMyRelays::Add() {
-  if (busy_ || !adding_) {
+  if (model_.state().busy || !model_.state().adding) {
     return;
   }
-  AddNow(draft_.c_str());
+  AddNow(model_.state().draft.c_str());
 }
 
 void SettingsMyRelays::ScanLink() {
-  if (busy_ || !adding_ || !commands_.scan_relay_link) {
+  if (model_.state().busy || !model_.state().adding || !commands_.scan_relay_link) {
     return;
   }
   std::weak_ptr<bool> alive = alive_;
   commands_.scan_relay_link([this, alive](std::string text) {
-    if (auto live = alive.lock(); !live || !*live || busy_ || !adding_) {
+    if (auto live = alive.lock(); !live || !*live || model_.state().busy || !model_.state().adding) {
       return;
     }
     // The QR code's text is checked as a pasted link is (it never runs anything): shown, then added.
-    draft_ = text.c_str();
+    model_.state().draft = text.c_str();
     AddNow(text);
   });
 }
@@ -199,10 +162,10 @@ void SettingsMyRelays::AddNow(const std::string& typed) {
     report_failure_(Error("Messaging is not ready"));
     return;
   }
-  busy_ = true;
-  claiming_ = kind == RelayAddKind::kNodeClaim;
-  add_error_ = "";
-  DirtyAll();
+  model_.state().busy = true;
+  model_.state().claiming = kind == RelayAddKind::kNodeClaim;
+  model_.state().add_error = "";
+  model_.Changed();
   std::weak_ptr<bool> alive = alive_;
   AppRuntime::PostWorkerNormal([this, typed, alive, add, kind]() {
     Roe<void> added = add(typed);
@@ -210,20 +173,20 @@ void SettingsMyRelays::AddNow(const std::string& typed) {
       if (auto live = alive.lock(); !live || !*live) {
         return;
       }
-      busy_ = false;
-      claiming_ = false;
+      model_.state().busy = false;
+      model_.state().claiming = false;
       if (!added) {
         // Under the field: the user fixes it there.
-        add_error_ = (kind == RelayAddKind::kNodeClaim  ? NodeClaimFailureText(added.error())
-                      : kind == RelayAddKind::kNodeLink ? NodeRelayFailureText(added.error())
-                                                        : MyRelaysFailureText(added.error()))
-                         .c_str();
-        DirtyAll();
+        model_.state().add_error = (kind == RelayAddKind::kNodeClaim  ? NodeClaimFailureText(added.error())
+                                    : kind == RelayAddKind::kNodeLink ? NodeRelayFailureText(added.error())
+                                                                      : MyRelaysFailureText(added.error()))
+                                       .c_str();
+        model_.Changed();
         return;
       }
-      adding_ = false;
-      add_error_ = "";
-      draft_ = "";
+      model_.state().adding = false;
+      model_.state().add_error = "";
+      model_.state().draft = "";
       Refresh();
       UserFeedback::Ok(ViewText(kind == RelayAddKind::kNodeClaim  ? "settings.node_relays.claimed"
                                 : kind == RelayAddKind::kNodeLink ? "settings.node_relays.added"
@@ -272,23 +235,22 @@ void SettingsMyRelays::CopyLink(const int index) {
     return;
   }
   // What another person (or another app of ours) adds this relay by: its address with its ID (MR008).
-  if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-    system->SetClipboardText(row->link.c_str());
+  if (CopyToClipboard(row->link)) {
     UserFeedback::Ok(ViewText("settings.relays.link_copied"));
   }
 }
 
 void SettingsMyRelays::Change(const std::string& origin, std::function<Roe<void>(const std::string& origin)> change,
                               const std::string& done) {
-  if (origin.empty() || busy_) {
+  if (origin.empty() || model_.state().busy) {
     return;
   }
   if (!change) {
     report_failure_(Error("Messaging is not ready"));
     return;
   }
-  busy_ = true;
-  DirtyAll();
+  model_.state().busy = true;
+  model_.Changed();
   std::weak_ptr<bool> alive = alive_;
   AppRuntime::PostWorkerNormal([this, alive, origin, change = std::move(change), done]() {
     Roe<void> changed = change(origin);
@@ -296,7 +258,7 @@ void SettingsMyRelays::Change(const std::string& origin, std::function<Roe<void>
       if (auto live = alive.lock(); !live || !*live) {
         return;
       }
-      busy_ = false;
+      model_.state().busy = false;
       Refresh();
       if (!changed) {
         report_failure_(Error(MyRelaysFailureText(changed.error())));

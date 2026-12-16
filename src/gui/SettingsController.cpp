@@ -868,7 +868,8 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     ctor.Bind("support_subtitle", &controller.bindings_.support_subtitle);
     security_actions_.Bind(ctor);
     own_devices_.Bind(ctor);
-    my_relays_.Bind(ctor);
+    my_relays_.model().Bind(ctor);
+    my_relays_.nodes_model().Bind(ctor);
     licences_.model().Bind(ctor);
     ctor.BindEventCallback("open_licence", DataEvent<int>([this](const int index) { OpenLicence(index); }));
     storage_manager_.Bind(ctor);
