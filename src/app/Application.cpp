@@ -160,7 +160,7 @@
 #include "gui/UiPerfTestController.h"
 #include "core/product/DevTools.h"
 #include "present/EmojiPickerNotifyPorts.h"
-#include "gui/SettingsController.h"
+#include "present/settings/SettingsController.h"
 #include "app/StorageManagerBridge.h"
 #include "view/shell/ShellFeedback.h"
 #include "view/shell/ShellFeedbackPorts.h"

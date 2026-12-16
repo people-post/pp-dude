@@ -9,7 +9,7 @@
 #include "present/ErrorText.h"
 #include "gui/chat/AskAiPanel.h"
 #include "gui/chat/AgentTurnController.h"
-#include "gui/SettingsController.h"
+#include "present/settings/SettingsController.h"
 #include "view/UserFeedback.h"
 #include "view/shell/ShellFeedback.h"
 #include "config/Config.h"

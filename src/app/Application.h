@@ -30,6 +30,10 @@
 class FontEngineInterfaceHarfBuzz;
 
 namespace pp::dude::present {
+class SettingsController;
+} // namespace pp::dude::present
+
+namespace pp::dude::present {
 class AccountGate;
 } // namespace pp::dude::present
 
@@ -87,7 +91,6 @@ class CallController;
 class ClientCompatController;
 class MascotPackController;
 class PinGateController;
-class SettingsController;
 class ContactsController;
 class ShellHost;
 class PeoplePickerController;

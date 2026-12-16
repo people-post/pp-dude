@@ -3,7 +3,7 @@
 #include "present/ErrorText.h"
 #include "core/error/AppError.h"
 #include "i18n/LocalizationService.h"
-#include "gui/SettingsController.h"
+#include "present/settings/SettingsController.h"
 #include "present/settings/SettingsHost.h"
 #include "present/settings/SettingsProfileActions.h"
 #include "present/UnlockEnsurePorts.h"

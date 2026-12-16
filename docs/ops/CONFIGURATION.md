@@ -1,30 +1,60 @@
-# Configuration (howto)
+#Configuration(howto)
 
-**Tier:** ops  
-**Related:** [contracts/DATA_LAYOUT.md](../contracts/DATA_LAYOUT.md) (paths, on-disk tree, schema versions), [contracts/SERVICE_ENDPOINTS.md](../contracts/SERVICE_ENDPOINTS.md), [architecture/PLATFORMS.md](../architecture/PLATFORMS.md).
+**Tier : **ops** Related
+    : **[contracts / DATA_LAYOUT.md](../ contracts / DATA_LAYOUT.md)(paths, on - disk tree, schema versions),
+    [contracts / SERVICE_ENDPOINTS.md](../ contracts / SERVICE_ENDPOINTS.md),
+    [architecture / PLATFORMS.md](../ architecture / PLATFORMS.md)
+        .
 
-How to resolve, edit, and verify machine/profile settings. Normative disk layout lives in **DATA_LAYOUT**.
+    How to resolve,
+    edit,
+    and verify machine / profile settings.Normative disk layout lives in* * DATA_LAYOUT *
+            *.
 
-## Config resolution
+             ##Config resolution
 
-1. `--config PATH`
-2. `PP_BROWSER_CONFIG` environment variable
-3. `{config_dir}/config.json`
+             1. `--config PATH` 2. `PP_BROWSER_CONFIG` environment variable 3. `{config_dir} /
+            config.json`
 
-There is **no** CWD `config.json` discovery. For local dev: `pp-dude --config config.json.example`.
+            There is* *
+            no * *CWD `config.json` discovery.For local dev : `pp
+        - dude-- config config.json.example`.
 
-**Backend origin:** set `PP_ORIGIN` at runtime, or build with CMake `-DPP_API_URL_PROD=…` (and optionally `-DPP_API_URL_STAGING=…` / `-DPP_API_URL_DEV=…`; a tester build, `-DPP_TESTER_BUILD=ON`, takes staging / dev only) and pick the backend in Me → Network (see [BUILD.md](BUILD.md#backend-origin)). With none of them, backend URLs are empty and backend-dependent features are disabled.
+              ** Backend origin : **set `PP_ORIGIN` at runtime,
+    or build with CMake `-
+            DPP_API_URL_PROD =…` (and optionally `- DPP_API_URL_STAGING =…` / `- DPP_API_URL_DEV =…`;
+                                  a tester build, `- DPP_TESTER_BUILD = ON`, takes staging / dev only) and
+                              pick the backend in Me → Network(see[BUILD.md](BUILD.md #backend - origin))
+                                  .With none of them,
+            backend URLs are empty and backend -
+                    dependent features are disabled.
 
-Layering: `PlatformDefaults` → user config file → field-level merge (partial JSON is valid). Serialization lives in `src/config/ConfigJson.*` (`Object` encode/decode with `DeepMergeObject`).
+                    Layering : `PlatformDefaults` → user config file → field
+                    -
+                    level merge(partial JSON is valid).Serialization lives in `src / config /
+                        ConfigJson.*` (`Object` encode / decode with `DeepMergeObject`)
+                                        .
 
-### `pp-node` deploy overlays
+                                    ## # `pp
+                    -
+                    node` deploy overlays
 
-pp-node reads this file's schema, then its deploy environment and flags: its overlays (`PP_NODE_*`), its services
-(`node.<service>`) and its relay identity are pp-node's [CONFIGURATION.md](https://github.com/people-post/pp-node/blob/main/docs/CONFIGURATION.md).
+                    pp
+                    -
+                    node reads
+                    this file's schema, then its deploy environment and flags: its overlays (`PP_NODE_*`), its services (`node
+                                                                                                                             .<service>`) and
+                its relay identity are pp - node's [CONFIGURATION.md](https://github.com/people-post/pp-node/blob/main/docs/CONFIGURATION.md).
 
-## Runtime session state
+                    ##Runtime session state
 
-After bootstrap, [`Application`](../../src/app/Application.h) owns the live [`SessionStore`](../../src/config/SessionStore.h) (`BootstrapResult`: config, profile prefs, paths). Settings and chat read/write through injected store / ports; saves reload from disk before notifying listeners.
+                    After bootstrap,
+            [`Application`](../../ src / app /
+                            Application.h) owns the live[`SessionStore`](../../ src / config /
+                                                                         SessionStore.h)(`BootstrapResult`: config,
+                                                                                         profile prefs, paths)
+                    .Settings and chat read
+                / write through injected store / ports; saves reload from disk before notifying listeners.
 
 **Disk DTOs vs service slices:** `AppConfig` / `ProfilePreferences` are persistence schemas. Hot-reload does **not** pass those blobs straight into services. [`ConfigApplyBridge`](../../src/app/ConfigApplyBridge.h) (composition root) projects nested service types and calls `Apply` only when a slice changes. Diagrams: [architecture/RUNTIME_COMPOSITION.md](../architecture/RUNTIME_COMPOSITION.md).
 
@@ -35,7 +65,8 @@ After bootstrap, [`Application`](../../src/app/Application.h) owns the live [`Se
 | `ProfilePreferences` | `ConversationsHub::ProjectPolicy` | `ConversationsHub::PolicyPrefs` | `ConversationsHub::Apply` |
 | `ProfilePreferences` | `ConversationsHub::ProjectNotifications` | `ConversationsHub::NotificationPrefs` | `ConversationsHub::Apply` |
 | `ProfilePreferences` | `ShellHost::ProjectChrome` | `ShellHost::ChromePrefs` | Theme + `ShellHost::Apply` (materials) |
-| `ProfilePreferences` | `ConfigApplyBridge` (`Prefs{.language=…}`) | `LocalizationService::Prefs` | `LocalizationService::Apply` (UI chrome via language listeners) |
+| `ProfilePreferences` | `ConfigApplyBridge` (`Prefs{
+  .language =…}`) | `LocalizationService::Prefs` | `LocalizationService::Apply` (UI chrome via language listeners) |
 
 Slice types are **nested on the owning service class**. Settings section flush only writes disk DTOs. Cross-module access (session store, identity, locales, appearance, reachability, PIN status, register / rotate / UPnP / clear undelivered / reset profile) uses [`SettingsCommands`](../../src/present/settings/SettingsCommands.h) / [`ProfileIdentityView`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/people/src/lib/people/ProfileIdentityView.h) / [`SettingsPortsViews`](../../src/present/settings/SettingsPortsViews.h) — ports filled via `SettingsController::BindCommands` from `Application` (implementations call [`ConversationsHub`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/messaging/hub/ConversationsHub.h), `SessionStore`, etc.); UI re-syncs `SettingsUiState` after commands. Settings does **not** hold a messaging pointer (`BindMessaging` / `Hub()` removed).
 
@@ -108,31 +139,27 @@ Open **Me** from the nav rail (person icon). The Me tab shows an **identity card
 | Security | `vault.bin` + `preferences.json` (`pin_is_default`) | profile |
 | Storage | paths + profile size; reset wipes profile dir | — |
 
-On tab entry, [`SettingsController`](../../src/gui/SettingsController.cpp) reloads from disk via `SessionStore::ReloadFromDisk()` so the UI matches persisted files. Changes **auto-save per block**: select fields save immediately; text fields debounce ~500ms. Pending changes flush before switching sections or leaving the tab. Config sections apply through [`SettingsLogic`](../../src/present/settings/SettingsLogic.cpp), write to disk, and reload into `SessionStore`. Runtime apply is owned by [`ConfigApplyBridge`](../../src/app/ConfigApplyBridge.h) (service slices) and `ChatController` (LLM/agent config listener) — not by settings controllers calling hubs directly.
+On tab entry, [`SettingsController`](../../src/present/settings/SettingsController.cpp) reloads from disk via `SessionStore::ReloadFromDisk()` so the UI matches persisted files. Changes **auto-save per block**: select fields save immediately; text fields debounce ~500ms. Pending changes flush before switching sections or leaving the tab. Config sections apply through [`SettingsLogic`](../../src/present/settings/SettingsLogic.cpp), write to disk, and reload into `SessionStore`. Runtime apply is owned by [`ConfigApplyBridge`](../../src/app/ConfigApplyBridge.h) (service slices) and `ChatController` (LLM/agent config listener) — not by settings controllers calling hubs directly.
 
 ### Machine config keys (`config.json`)
 
 ```json
 {
-  "llm": {
-    "preset": "brief",
-    "base_url": "https://backend.example.test/api/llm/v1",
-    "model": "xai",
-    "require_api_key": false
+  "llm" : {
+    "preset" : "brief",
+    "base_url" : "https://backend.example.test/api/llm/v1",
+    "model" : "xai",
+    "require_api_key" : false
   },
-  "mcp_servers": [
-    { "id": "my-tooling", "url": "https://example.com/mcp", "enabled": true }
-  ],
-  "search": { "provider": "duckduckgo" },
-  "backend": { "env": "prod" },
-  "relay": { "base_url": "https://backend.example.test/api/relay" },
-  "directory": { "base_url": "https://backend.example.test/api/relay" },
-  "registration": { "base_url": "https://backend.example.test/api/relay" },
-  "mesh": {
-    "node_enabled": true,
-    "mesh_enabled": true,
-    "amp_udp_port": 0,
-    "bootstrap_peers": [
+          "mcp_servers" : [ {"id" : "my-tooling", "url" : "https://example.com/mcp", "enabled" : true} ],
+                          "search" : {"provider" : "duckduckgo"},
+                                     "backend" : {"env" : "prod"},
+                                                 "relay" : {"base_url" : "https://backend.example.test/api/relay"},
+                                                           "directory"
+      : {"base_url" : "https://backend.example.test/api/relay"},
+        "registration" : {"base_url" : "https://backend.example.test/api/relay"},
+                         "mesh" : {
+    "node_enabled" : true, "mesh_enabled" : true, "amp_udp_port" : 0, "bootstrap_peers" : [
       "/ip4/34.233.23.235/udp/443/adp/2/p2p/QmZyhSEd95N31Az5Fvr9ZJ9Ugarzy5B1pbFfuUXtxEC9Cv",
       "/ip4/50.18.237.202/udp/443/adp/2/p2p/QmdyKbzCcjUe89Go4oB8nb2gRFCjDCP3bZCRTLkMUdkFkw",
       "/ip4/54.217.120.211/udp/443/adp/2/p2p/QmRmTERfW4NbMf8Seu6WyNg68j6sfXWtsKoDdLHVoMVhnv",
@@ -149,8 +176,20 @@ On tab entry, [`SettingsController`](../../src/gui/SettingsController.cpp) reloa
 - **`promoted_mcp`** — primary MCP endpoint (feeds, promoted infra tools). **Not kept in config.json any more** (profile-model PM011, P2b): the user's own address — typed in Integrations — is the profile's, in `profiles/{id}/services.json` ([DATA_LAYOUT](../contracts/DATA_LAYOUT.md)); with none, the running backend's seed applies (its table's `promoted_mcp`; none on a custom backend that names none). A `promoted_mcp` a file still holds is read: one marked `"set_by_user": true` or with a `command` is the user's and moves to the profile at the next start (config.json drops it at its next save); any other is a leftover of the old app and is replaced by the seed. Clearing the Integrations field removes the profile's entry: the seed again.
 - **`mcp_servers`** — additional MCP servers (custom tool bucket). (The pre-rename `"mcp"` key is not read.)
 - **`backend.env`** — `prod` (default) | `staging` | `dev` | `custom`; set in Me → Network → Service (labelled Production / Staging / Dev / Custom). A saved `qa` loads as `staging` (qa is retired, release-compatibility RC021; staging is a new environment with its own profile, [DATA_LAYOUT](../contracts/DATA_LAYOUT.md#per-backend-profiles)). `prod` / `staging` / `dev` take their service table from the build (the compiled origin, every service under it) and ignore the `relay` / `directory` (its `providers[]` too, #743) / `registration` values (kept in the file, untouched by saves); `custom` takes its table from the file — those three keys and `backend.services` below — and only then does Network show the URL fields. **A service the custom table does not name is absent, not defaulted:** what needs it is off (the settings model lists it with a plain-language reason; no page shows the list until the Network page is rebuilt in P2b) and nothing is sent to another backend's address, not prod's or the fallback environment's (profile-model PM002, #741). `staging` / `dev` are offered only when the build has that origin. A **tester build** (`PP_TESTER_BUILD`, [BUILD](BUILD.md#backend-origin), release-compatibility [RC022](../../projects/release-compatibility/DECISIONS.md#rc022--tester-builds-never-touch-production-profiles-hard-guard)) never offers or runs `prod`, nor a `staging` / `dev` whose relay id is `pending` (its relay is refused, so account setup there could not finish): its default and its fallback are the first it can use of `staging`, else `dev`, else `custom` only. A saved environment the build cannot run (a store build's `staging` / `dev` without that origin, a tester build's `prod` or pending `staging`) runs as that fallback — `prod` in a store build — and **stays saved**: the file keeps it through every save, so the store app after a tester build still finds `prod`; only a switch in Me → Network replaces it. The backend is fixed for a run: picking another environment asks to confirm, then saves it and quits the app (on mobile, where the app cannot quit itself, it says to close and reopen the app and keeps a banner up until the running and the saved environment match); a cancel saves nothing. Saving the switch also unbinds this device's push token from every relay of ours (best effort); switching back before the restart registers it again. Editing a custom backend's registration URL or org relay is a switch too (profile-model PM010): the restart banner shows, push is unbound, and the new addresses take effect, with that backend's own profile, at the next start; any other field of the table keeps the backend and its profile and takes effect at the next start (the table is read once per run). A file with no `backend` key runs the build's fallback (prod in a store build), whatever URLs it holds. `PP_ORIGIN` overrides all of it.
-- **`backend.services`** (optional; `config_version` stays 1) — the other services of a **custom** backend's table, each a base URL string: `llm_gateway` and `llm_token` (`…/api/llm/v1`; `/token/renew` is appended), `account_locker`, `client_compat`, `crash_intake` (`/v1/crash-reports` is appended unless the client-compat document names its own), `promoted_mcp` (the seed of the user's `promoted_mcp`), `mesh_nodes`. A key not given is an absent service; unknown keys are ignored; a save writes the object only when it holds something. `prod` / `staging` / `dev` do not read it. Me → Network's custom-addresses page, opened on a custom backend whose table is empty, fills three fields as the person enters the relay / registration addresses (#769): `account_locker` at the registration address, `client_compat` and `crash_intake` at the relay address (no relay id); the fields stay editable, one the person edited or cleared is never filled again, and the LLM gateway and token are never filled. The file's shape is unchanged. The org relay, registration and directory of a custom backend are the `relay`, `registration` and `directory` keys; the seed relays are `relay.extra_base_urls`. The same addresses make the custom backend's PM010 id (`CustomBackendId`: registration URL and org relay, normalized — not yet used to choose a profile folder).
-- **`relay.relay_id` / `registration.relay_id`** — the relay id the custom backend's relay (and its registration URL, when another origin) proves with its certificate, `relay:…`: its address carries it (multi-relay [MR008](../../projects/multi-relay/DECISIONS.md#mr008--a-relay-address-carries-its-peerid-no-first-use-trust) as release-compatibility SIGNED_FORMATS § 3.3 amends it; the part after `#` of the relay's link). `prod` / `staging` / `dev` take the build's (`PP_RELAY_ID_PROD` / `_STAGING` / `_DEV`, [BUILD](BUILD.md#backend-origin); the placeholder `pending` until that environment's operator set exists: the relay is not used). A custom backend names its own; one it leaves out names **none** — it never inherits a built-in backend's (#742). Me → Network's custom relay and registration fields show and take the relay link (`<base_url>#relay:…`). Unset in a **release build**: that relay is **not used** — nothing is registered, polled or sent there, an ERROR names the missing setting, and Me → Network says the link has no relay ID; only a developer build (Debug, or `PP_DEV_TOOLS`) pins it to its first valid certificate's relay id, with a warning. (A compiled `prod` / `staging` / `dev` backend of a build made with an empty relay id — a dogfood build; release workflows refuse one — is pinned so too, warned.) Written back when set. A `peer_id` written before the cutover is not read.
+- **`backend.services`** (optional; `config_version` stays 1) — the other services of a **custom** backend's table, each a base URL string: `llm_gateway` and `llm_token` (`…/api/llm/v1`; `/token/renew` is appended), `account_locker`, `client_compat`, `crash_intake` (`/v1/crash-reports` is appended unless the client-compat document names its own), `promoted_mcp` (the seed of the user's `promoted_mcp`), `mesh_nodes`. A key not given is an absent service;
+unknown keys are ignored;
+a save writes the object only when it holds something
+        . `prod` / `staging` / `dev` do not read it
+                                   .Me → Network 's custom-addresses page, opened on a custom backend whose table is empty, fills three fields as the person enters the relay / registration addresses (#769): `account_locker` at the registration address, `client_compat` and `crash_intake` at the relay address (no relay id); the fields stay editable, one the person edited or cleared is never filled again, and the LLM gateway and token are never filled. The file' s
+                                       shape is unchanged.The org relay,
+    registration and directory of a custom backend are the `relay`, `registration` and `directory` keys; the seed relays are `relay.extra_base_urls`. The same addresses make the custom backend's PM010 id (`CustomBackendId`: registration URL and org relay, normalized — not yet used to choose a profile folder).
+- **`relay.relay_id` / `registration.relay_id`** — the relay id the custom backend's relay (and its registration URL, when another origin) proves with its certificate, `relay:…`: its address carries it (multi-relay [MR008](../../projects/multi-relay/DECISIONS.md#mr008--a-relay-address-carries-its-peerid-no-first-use-trust) as release-compatibility SIGNED_FORMATS § 3.3 amends it; the part after `#` of the relay's link). `prod` / `staging` / `dev` take the build's (`PP_RELAY_ID_PROD` / `_STAGING` / `_DEV`, [BUILD](BUILD.md#backend-origin); the placeholder `pending` until that environment's operator set exists: the relay is not used). A custom backend names its own;
+one it leaves out names* * none * * — it never inherits a built -
+    in backend 's (#742). Me → Network' s custom relay and registration fields show and take the relay
+            link(`<base_url> #relay :…`)
+                .Unset in a** release build** : that relay is* *
+        not used * * — nothing is registered,
+    polled or sent there, an ERROR names the missing setting, and Me → Network says the link has no relay ID; only a developer build (Debug, or `PP_DEV_TOOLS`) pins it to its first valid certificate's relay id, with a warning. (A compiled `prod` / `staging` / `dev` backend of a build made with an empty relay id — a dogfood build; release workflows refuse one — is pinned so too, warned.) Written back when set. A `peer_id` written before the cutover is not read.
 - **`relay` / `directory` / `registration`** — HTTP endpoints (the `custom` backend's); platform default is Brief. On a built-in backend an empty `base_url` coalesces to the backend's table; on a custom backend it stays empty (that service is absent). The hub's backend defaults are taken in `Bootstrap::Run` right after `Config::Load` has latched the backend, never earlier (the hub is built before it) — and a custom backend's are empty. Me → Network does not save an empty account server (`registration`) URL for a custom backend (it says so on the page): the URL is part of the backend's id. A custom backend's id is `custom-<hash>` (`test-custom-<hash>` in a tester build) over its registration URL and its org relay's origin and relay id (profile-model PM010): changing either is another backend, with a home profile of its own; any other service of the table keeps it ([DATA_LAYOUT § Per-backend profiles](../contracts/DATA_LAYOUT.md#per-backend-profiles)). `directory` may also list ordered `providers[]` for failover (N029 nd3); see [SERVICE_ENDPOINTS.md](../contracts/SERVICE_ENDPOINTS.md).
 - **`relay.extra_base_urls`** — a **custom** backend's seed relays (profile-model PM006, PM011; a built-in backend has its own, none today, and ignores these; under `PP_ORIGIN` they still seed): the **default** of our other relays (multi-relay R2), an array of **relay links** (MR008: `["https://relay.example.org/api/relay#Qm…"]`, each base URL with the PeerId its relay answers to) after the backend's relay, which is the preferred one. A bare base URL (no `#`) is seeded only in developer builds (pinned on its first answer); a release build leaves it out (logged). It seeds a new profile's **My relays** list once (`our_relays.json`, [DATA_LAYOUT](../contracts/DATA_LAYOUT.md)): from then on the list is the user's (Me → My relays: add, remove, mark preferred — [SERVICE_ENDPOINTS § My relays](../contracts/SERVICE_ENDPOINTS.md#my-relays)), and changing this key affects only profiles created afterwards. The app registers on each relay of the list (with its account card, once registered on the preferred), polls each (every 4th sync; every one on a push or a wake), registers its push token on each, asks each one's directory (a name search all at once, a lookup in order — [§ The directory on each](../contracts/SERVICE_ENDPOINTS.md#the-directory-on-each)), and lists the `https://` ones in its card, preferred first; senders deliver to them in that order ([SERVICE_ENDPOINTS § Several relays](../contracts/SERVICE_ENDPOINTS.md#several-relays)). At most **3** (4 relays in all, [MR004](../../projects/multi-relay/DECISIONS.md#mr004--a-relay-list-is-small-and-bounded)); one that is not an absolute `http(s)://` URL or names a relay already listed is left out (logged). Kept whatever `backend.env` says, written to the file only when set, read at start. The org's services stay on the backend's origin whichever relay the user prefers ([§ Relay services and org services](../contracts/SERVICE_ENDPOINTS.md#relay-services-and-org-services)).
 - **`mesh`** — mesh role and Amp underlay policy. `node_enabled` (desktop; ignored on mobile) selects Node vs Client hosting posture ([p2p-mesh N001](../../projects/p2p-mesh/DECISIONS.md)). **`mesh_enabled`** (default **true**) is required for the peer mesh: Amp UDP + MSH + channels ([adp D10](../../projects/adp/PHASES.md)). Amp bind/start failure **fails mesh start** (no TCP underlay fallback). Set `mesh_enabled=false` to leave peer mesh off. Optional **`amp_udp_port`** (0 = ephemeral; org seed should pin **443**). Empty `bootstrap_peers` fills the Brief ADP L0 seeds (`/udp/443/adp/2/…`, [N002](../../projects/p2p-mesh/DECISIONS.md#n002--seed-multiaddr-ip--443--peerid-no-dns)); a non-empty list overrides hardcoded. SoftMigrate / dial-back / circuit warm prefer HTTP `GET /v1/mesh/nodes` and last-good `{data_dir}/mesh_directory_nodes.json` ahead of config/hardcoded ([N027](../../projects/p2p-mesh/DECISIONS.md#n027--mesh-directory-entity_kind-pluggable-providers-bootstrapdirectory)). LAN mDNS announces the PeerId and wire version (TXT `peer=` `wire=`) and the Amp UDP port (SRV), so peers of our wire version build ADP multiaddrs. Org **`pp-node`** hosts Amp circuit/media-relay when capabilities are on. Me → Network shows Help-the-network, Amp listen, and Inbound via Amp dial-back (D8). Contacts may store dialable ADP `multiaddrs` (`/ip4/…/udp/…/adp/2/p2p/<PeerId>`). Optional **`mobility`** (`auto` default | `stationary` | `mobile`) pins this device's call-path mobility class (dogfood / hard lab; [CALLS.md § Call media paths](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md#call-media-paths-11--call-path-resilience)); `--mobility=` overrides it. The pre-rename **`libp2p`** key is not read.
@@ -171,7 +210,9 @@ How much a node serving others takes on in its services. Each is a hard limit an
 
 ### Mesh limits (`mesh.limits`)
 
-The mesh's limits (pp-cpp-mesh-types `MeshLimits`, pp-cpp-core v4, pp-cpp-mesh v12): its link table, Amp's per-peer budgets, the io lane's turn budget and a call's live-path timers. The mesh's role sets each (its preset: a phone, a desktop, or a node serving others — the app's node role); a key set here replaces the preset's value on every role, a device's too. An absent or `null` key keeps the preset; one out of range is ignored (the preset stays). Read at mesh start; written back only when set. pp-node also takes the link table and the budgets from its environment, over the file: `PP_NODE_LIMITS_MAX_LINKS`, `_MAX_PENDING_INBOUND`, `_PER_SOURCE`, `_MAX_SOURCES`, `_PER_ASSOCIATION`, `_OPENS`, `_MIN_REKEY_INTERVAL_MS`, `_TURN_BUDGET_US` (the deprecated `PP_NODE_CAPACITY_LINKS` is read into `max_links` with a warning when `PP_NODE_LIMITS_MAX_LINKS` is not set), and exports what it runs with as `pp_node_limit` / `pp_node_limit_seconds` ([pp-node METRICS](https://github.com/people-post/pp-node/blob/main/docs/METRICS.md)).
+The mesh's limits (pp-cpp-mesh-types `MeshLimits`, pp-cpp-core v4, pp-cpp-mesh v12): its link table, Amp's per-peer budgets, the io lane's turn budget and a call's live-path timers. The mesh's role sets each (its preset: a phone, a desktop, or a node serving others — the app's node role);
+a key set here replaces the preset 's value on every role, a device' s too.An absent or `null` key keeps the preset;
+one out of range is ignored(the preset stays).Read at mesh start; written back only when set. pp-node also takes the link table and the budgets from its environment, over the file: `PP_NODE_LIMITS_MAX_LINKS`, `_MAX_PENDING_INBOUND`, `_PER_SOURCE`, `_MAX_SOURCES`, `_PER_ASSOCIATION`, `_OPENS`, `_MIN_REKEY_INTERVAL_MS`, `_TURN_BUDGET_US` (the deprecated `PP_NODE_CAPACITY_LINKS` is read into `max_links` with a warning when `PP_NODE_LIMITS_MAX_LINKS` is not set), and exports what it runs with as `pp_node_limit` / `pp_node_limit_seconds` ([pp-node METRICS](https://github.com/people-post/pp-node/blob/main/docs/METRICS.md)).
 
 | Key | Unit | May be 0 | Phone / desktop / serving node | What it limits |
 |-----|------|----------|-------------------------------|----------------|
@@ -242,7 +283,7 @@ A publisher offers the levels it can produce; the relay answers with the ones it
 
 ```bash
 pp-dude --config /tmp/pp-test-config.json
-# Me → Assistant → change model → wait briefly → back → reopen Me
+#Me → Assistant → change model → wait briefly → back → reopen Me
 jq .llm.model /tmp/pp-test-config.json
 ```
 

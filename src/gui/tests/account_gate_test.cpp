@@ -13,7 +13,7 @@
 #include "config/UserPreferences.h"
 #include "i18n/LocalizationService.h"
 #include "present/PinPromptPorts.h"
-#include "gui/SettingsController.h"
+#include "present/settings/SettingsController.h"
 #include "view/UserFeedback.h"
 #include "gui/contacts/ContactsController.h"
 #include "gui/contacts/PeoplePickerController.h"

@@ -52,7 +52,6 @@ pp_browser_add_feature_library(pp_gui
     MascotPackHttpSource.cpp
     contacts/ContactsController.cpp
     contacts/PeoplePickerController.cpp
-    SettingsController.cpp
     shell/DeferredStartup.cpp
     shell/MascotPackCache.cpp
     shell/MascotPackFile.cpp

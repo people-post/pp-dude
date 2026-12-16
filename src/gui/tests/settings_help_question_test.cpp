@@ -2,7 +2,7 @@
 // about that setting: on phones the AI answers it in the ask-AI panel as a one-off (DEV/PLAN-ui-batch5-ask-ai.md 原话
 // 11–13; the panel keeps "Ask PP Support"), on the desktop it goes to PP 客服 as before.
 #include "i18n/LocalizationService.h"
-#include "gui/SettingsController.h"
+#include "present/settings/SettingsController.h"
 #include "present/settings/SettingsCommands.h"
 
 #include <gtest/gtest.h>

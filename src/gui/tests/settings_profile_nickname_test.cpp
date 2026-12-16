@@ -4,7 +4,7 @@
 #include "config/SessionStore.h"
 #include "core/error/AppError.h"
 #include "i18n/LocalizationService.h"
-#include "gui/SettingsController.h"
+#include "present/settings/SettingsController.h"
 #include "present/settings/SettingsHost.h"
 #include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"

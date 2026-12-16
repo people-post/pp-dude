@@ -9,7 +9,7 @@
 #include "i18n/LocalizationService.h"
 #include "core/runtime/AppLifecycle.h"
 #include "gui/CallController.h"
-#include "gui/SettingsController.h"
+#include "present/settings/SettingsController.h"
 #include "gui/tests/CallControllerTestAccess.h"
 #include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"

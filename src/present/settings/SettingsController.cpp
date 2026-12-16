@@ -2,7 +2,7 @@
 #include "present/AccountGate.h"
 #include "present/ErrorText.h"
 #include "view/ViewSystem.h"
-#include "gui/SettingsController.h"
+#include "present/settings/SettingsController.h"
 
 #include "core/crypto/CryptoConstants.h"
 #include "core/product/DeploymentProfile.h"
@@ -52,10 +52,9 @@
 
 #include <filesystem>
 #include <functional>
-#include "common/PbrCompat.h"
-#include "common/MeshAlias.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -1863,7 +1862,7 @@ void SettingsController::ToggleAttachmentAutoNetwork(const bool cellular) {
     return;
   }
   PullBindingsToUiState();
-  pbr::ToggleAttachmentAutoNetwork(ui_state_, cellular);
+  pp::dude::present::ToggleAttachmentAutoNetwork(ui_state_, cellular);
   PushUiStateToBindings();
   MarkSectionDirty("storage");
   FlushPending();
@@ -2600,4 +2599,4 @@ void SettingsController::QuitIfAllowed() {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

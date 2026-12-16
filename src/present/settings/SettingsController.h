@@ -33,13 +33,13 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 /**
  * Tester row: the Ask AI privacy card shows again on the next open (clears `ai_panel_intro_seen`). Saved at once.
@@ -455,4 +455,4 @@ private:
  */
 std::string SettingHelpQuestion(const std::string& label_key);
 
-} // namespace pbr
+} // namespace pp::dude::present
