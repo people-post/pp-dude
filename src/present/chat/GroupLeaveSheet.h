@@ -8,12 +8,13 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include "present/types/Names.h"
 
 namespace ui {
 class Context;
 }
 
-namespace pbr {
+namespace pp::dude::present {
 
 using GroupLeaveRow = ::pp::dude::view::GroupLeaveRow;
 using GroupLeaveView = ::pp::dude::view::GroupLeaveView;
@@ -82,4 +83,4 @@ private:
   std::chrono::steady_clock::time_point last_read_{};
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

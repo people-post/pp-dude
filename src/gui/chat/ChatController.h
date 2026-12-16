@@ -47,7 +47,7 @@
 #include "gui/chat/GroupInfoSheet.h"
 #include "present/chat/GroupJoinPrompt.h"
 #include "gui/chat/GroupLinkSheet.h"
-#include "gui/chat/GroupLeaveSheet.h"
+#include "present/chat/GroupLeaveSheet.h"
 #include "gui/chat/ChatTranscriptScroller.h"
 #include "gui/chat/ChatWidgetHost.h"
 #include "view/chat/HeldAgentSend.h"

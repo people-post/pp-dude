@@ -1,10 +1,11 @@
-#include "gui/chat/GroupLeaveSheet.h"
+#include "present/chat/GroupLeaveSheet.h"
 
 #include "core/people/AvatarGlyph.h"
 
 #include <algorithm>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -114,4 +115,4 @@ void GroupLeaveSheet::Dissolve() {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present
