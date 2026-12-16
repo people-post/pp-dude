@@ -4,9 +4,9 @@
 
 #include <string>
 
-using pbr::PeerLinkTextFor;
-using pbr::ThreadPeerLinkView;
-using pbr::ThreadPeerPathKind;
+using pp::dude::present::PeerLinkTextFor;
+using pp::dude::present::ThreadPeerLinkView;
+using pp::dude::present::ThreadPeerPathKind;
 
 namespace {
 

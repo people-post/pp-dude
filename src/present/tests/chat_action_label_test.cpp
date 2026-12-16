@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 class ChatActionLabelTest : public ::testing::Test {
@@ -52,4 +52,4 @@ TEST_F(ChatActionLabelTest, EnglishKeepsTheOriginalWords) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 // Records what the capture result asked the chat to do; `release` is the injected release_pick_.
@@ -126,4 +126,4 @@ TEST(PictureChoiceActionsTest, SendAndSendOriginalHandTheFileOnWithoutReleasingI
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 using namespace std::chrono_literals;
@@ -665,4 +665,4 @@ TEST(CoalescedRunTest, AStaleTicketChangesNothing) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

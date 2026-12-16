@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 using Devices = ContactRefreshResult::Devices;
@@ -445,4 +445,4 @@ TEST(ClassifyRefreshTest, EachResultTypeHasOneOutcome) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

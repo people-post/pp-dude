@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 LocalIdentity Identity(const bool registered, const std::string& registered_key, const std::string& guest_key) {
@@ -55,4 +55,4 @@ TEST(GuestKeyCarryTest, TheCarriedKeyGoesOnlyIntoAnEmptyUnregisteredIdentity) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

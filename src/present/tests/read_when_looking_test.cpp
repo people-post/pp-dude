@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 ShellChromeSnapshot Desktop(NavTab tab, const std::string& pane) {
@@ -87,4 +87,4 @@ TEST(TapPendingElsewhereTest, AnAlertTapWithAnUnknownChatVetoes) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

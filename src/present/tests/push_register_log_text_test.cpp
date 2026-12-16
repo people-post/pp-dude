@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 std::string Failed(const int32_t code, const std::string& message) {
@@ -67,4 +67,4 @@ TEST(PushRegisterLogTextTest, TheMessageTextIsNeverWritten) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

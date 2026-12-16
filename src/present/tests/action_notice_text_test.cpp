@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 class ActionNoticeTextTest : public ::testing::Test {
@@ -40,4 +40,4 @@ TEST_F(ActionNoticeTextTest, ALocalActionIsWordedInTheUiLanguage) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

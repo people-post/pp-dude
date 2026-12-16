@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 using Clock = PendingNotificationTap::Clock;
@@ -48,4 +48,4 @@ TEST(InboundMessageRouteTest, WithoutATapItIsOnlyAnArrival) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

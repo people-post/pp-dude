@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 TEST(DecideSendTest, MessagesThatDoNotUseTheAiAlwaysGoOut) {
@@ -177,4 +177,4 @@ TEST(ChatPageShowsTest, OnlyTheOpenThreadWithItsPageOnScreen) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

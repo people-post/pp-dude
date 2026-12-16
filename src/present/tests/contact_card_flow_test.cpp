@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 Contact MakeContact(const std::string& id, const std::string& name, const std::string& account) {
@@ -302,4 +302,4 @@ TEST_F(ContactCardFlowTest, AnOwnCardAndABadCardOnlySaySoAndOpenNothing) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

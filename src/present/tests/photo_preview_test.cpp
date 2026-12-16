@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 // B203: a tap shows a spinner only, no picture (the bubble holds only the small preview); the viewer gets the full one.
@@ -45,4 +45,4 @@ TEST(PhotoPreview, NoMessageIdNoPreview) {
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present
