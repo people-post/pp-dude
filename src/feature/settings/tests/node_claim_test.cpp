@@ -1,0 +1,450 @@
+// The owner's claim of a new node (own-node-screens on5, ON007; pp-specs CLAIM.md), against a node played in memory:
+// the claim code read, the request card, the operator key made once, the certificate signed for the node naming the
+// account as owner, `claim` with the code's secret, then the node added by the link it answers with; each refusal in
+// words; a linked device claims nothing; a lost answer is found again.
+#include "feature/settings/NodeClaim.h"
+
+#include "foundation/i18n/LocalizationService.h"
+#include "core/crypto/CryptoConstants.h"
+#include "core/crypto/CryptoUtil.h"
+#include "core/crypto/MlDsa.h"
+#include "core/crypto/ProfileSecretsEngine.h"
+#include "core/crypto/TypedBlob.h"
+#include "core/net/RelayLink.h"
+#include "core/net/certificate/RelayCertificate.h"
+#include "core/net/certificate/RelayOwnership.h"
+#include "core/people/card/Card.h"
+#include "common/ValueJson.h"
+#include "crypto/PeerId.h"
+
+#include <filesystem>
+#include <fstream>
+#include <gtest/gtest.h>
+#include <cstdint>
+#include <iterator>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace pbr {
+namespace {
+
+using pp::core::CardRelayHost;
+
+constexpr int64_t kNowMs = 1796342400000;
+const std::string kSecret = "q3Vb0xM2cYp8N4dKe7TgWA";
+
+void LoadLocales() {
+#ifdef PP_BROWSER_ASSETS_DIR
+  ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+#endif
+  LocalizationService::Instance().SetPreferredLanguage("en");
+}
+
+struct Key {
+  MlDsaKeyPair pair;
+  ByteVector typed;
+
+  static Key Of(const uint8_t seed) {
+    Key key;
+    key.pair = MlDsa::GenerateKeyPairFromSeed(ByteVector(pp::crypto::kMlDsa65SeedBytes, seed)).value();
+    key.typed = TypedSigningPublicKey(key.pair.public_key).value();
+    return key;
+  }
+  std::string PeerId() const { return pp::crypto::PeerIdFromMlDsaPublicKey(pair.public_key).value(); }
+};
+
+/**
+ * A new node, in memory: its request card, `claim` as CLAIM.md's node checks it (the certificate read as its clients
+ * will, naming the claiming account), and `relay_identity` once claimed.
+ */
+class FakeNode : public IRelayTransport {
+public:
+  enum class Answer { kClaim, kInvalidSecret, kInvalidCertificate, kBusy, kLoseTheAnswer, kNone };
+
+  FakeNode(const uint8_t seed, std::vector<std::string> bindings = {"amp"})
+      : transport_(Key::Of(seed)), signing_(Key::Of(static_cast<uint8_t>(seed + 1))), bindings_(std::move(bindings)) {}
+
+  std::string PeerId() const { return transport_.PeerId(); }
+  std::string Addr() const { return "/ip4/192.168.1.20/udp/18517/adp/2/p2p/" + PeerId(); }
+  /** The claim code it shows. */
+  std::string Code() const {
+    return EncodeNodeClaimCode(NodeClaimCode{.peer_id = PeerId(), .secret = kSecret, .addrs = {Addr()}, .relays = {}})
+        .value();
+  }
+
+  Roe<RelayAnswer> Call(const std::string_view op, const Object& body) override {
+    ops.emplace_back(op);
+    if (answer == Answer::kNone) {
+      return Error("amp: no link to the node");
+    }
+    if (op == relay_op::kClaimRequest) {
+      return RelayAnswer{.status = 200, .body = R"({"card_b64":")" + RequestCardB64() + R"("})"};
+    }
+    if (op == relay_op::kRelayIdentity) {
+      if (installed.empty()) {
+        return RelayAnswer{.status = 404, .body = R"({"code":"not_found"})"};
+      }
+      return RelayAnswer{.status = 200,
+                         .body = R"({"schema_version":2,"relay_id":")" + installed_relay_id +
+                                 R"(","certificate_b64":")" + installed + R"("})"};
+    }
+    if (op != relay_op::kClaim) {
+      return RelayAnswer{.status = 404, .body = R"({"code":"unknown_op"})"};
+    }
+    claims.push_back(body);
+    if (!installed.empty()) {
+      return RelayAnswer{.status = 409, .body = R"({"error":"x","code":"already_claimed"})"};
+    }
+    switch (answer) {
+      case Answer::kInvalidSecret:
+        return RelayAnswer{.status = 403, .body = R"({"error":"x","code":"invalid_claim_secret"})"};
+      case Answer::kInvalidCertificate:
+        return RelayAnswer{.status = 400, .body = R"({"error":"x","code":"invalid_claim_certificate"})"};
+      case Answer::kBusy:
+        return RelayAnswer{.status = 503, .body = R"({"error":"x","code":"busy","retry_after_s":30})"};
+      default:
+        break;
+    }
+    // The node's checks (CLAIM.md steps 2–4): the secret, the certificate for this node, the owner.
+    const std::string certificate_b64 = body.getString("certificate_b64").value_or("");
+    const auto check = ReceiveRelayCertificateB64(certificate_b64, RelayId{}, kNowMs, kRelayCertificateVersion2);
+    if (body.getString("secret").value_or("") != kSecret) {
+      return RelayAnswer{.status = 403, .body = R"({"error":"x","code":"invalid_claim_secret"})"};
+    }
+    if (!check.accepted() || check.certificate->audience_peer_id != PeerId() ||
+        RelayCertificateOwner(*check.certificate) != body.getString("account_id")) {
+      return RelayAnswer{.status = 400, .body = R"({"error":"x","code":"invalid_claim_certificate"})"};
+    }
+    installed = certificate_b64;
+    installed_relay_id = check.certificate->relay_id.ToString();
+    if (answer == Answer::kLoseTheAnswer) {
+      answer = Answer::kClaim;
+      return Error("amp: the answer timed out");
+    }
+    const std::string link = EncodeRelayLink(NodeRelayLink{.peer_id = PeerId(),
+                                                           .relay_id = check.certificate->relay_id,
+                                                           .addrs = {Addr()},
+                                                           .relays = relays_in_link})
+                                 .value();
+    return RelayAnswer{.status = 200,
+                       .body = R"({"relay_id":")" + installed_relay_id + R"(","link":")" + link + R"("})"};
+  }
+
+  Answer answer = Answer::kClaim;
+  std::vector<std::string> ops;
+  std::vector<Object> claims;
+  std::string installed;
+  std::string installed_relay_id;
+  /** The relays the node's link names (LINK.md `relays`). */
+  std::vector<std::string> relays_in_link;
+
+private:
+  std::string RequestCardB64() const {
+    const CardRelayHost host{.peer_id = PeerId(),
+                             .transport_key = transport_.typed,
+                             .signing_key = signing_.typed,
+                             .bindings = bindings_,
+                             .issued_at = kNowMs};
+    const auto secret = signing_.pair.secret_key;
+    const CardRelayHost signed_host = SignCardRelayHost("home node", host, [&](const ByteVector& bytes) {
+                                        return MlDsa::Sign(secret, bytes);
+                                      }).value();
+    const std::string file = CardFileJson(pp::core::Card{.name = "home node", .entries = {signed_host}}).value();
+    return Base64Encode(ByteVector(file.begin(), file.end()));
+  }
+
+  Key transport_;
+  Key signing_;
+  std::vector<std::string> bindings_;
+};
+
+const Key& Account() {
+  static const Key key = Key::Of(0x63);
+  return key;
+}
+
+std::string AccountId() {
+  return AccountIdFromMlDsaPublicKey(Account().pair.public_key).value();
+}
+
+NodeClaimAccount TheAccount() {
+  return NodeClaimAccount{.account_id = AccountId(),
+                          .public_key_b64 = Base64Encode(Account().typed),
+                          .sign = [](const std::vector<uint8_t>& bytes) -> Roe<std::string> {
+                            auto signature =
+                                MlDsa::Sign(Account().pair.secret_key, ByteVector(bytes.begin(), bytes.end()));
+                            if (!signature) {
+                              return signature.error();
+                            }
+                            return Base64Encode(*signature);
+                          }};
+}
+
+/** The app around the flow: which device, the node reached, the operator keys made, the links added. */
+struct App {
+  bool main_device = true;
+  std::shared_ptr<FakeNode> node;
+  int keys_made = 0;
+  int key_asks = 0;
+  std::optional<OperatorKey> key;
+  std::vector<std::string> added;
+  std::optional<Error> add_refuses;
+
+  NodeClaimPorts Ports() {
+    return NodeClaimPorts{.main_device = [this]() { return main_device; },
+                          .account = []() -> Roe<NodeClaimAccount> { return TheAccount(); },
+                          .operator_key = [this](const std::string&) -> Roe<OperatorKey> {
+                            ++key_asks;
+                            if (!key) {
+                              key = OperatorKey::New().value();
+                              ++keys_made;
+                            }
+                            return *key;
+                          },
+                          .transport = [this](const NodeClaimCode& code) -> std::shared_ptr<IRelayTransport> {
+                            return node && code.peer_id == node->PeerId() ? node : nullptr;
+                          },
+                          .add_node_relay = [this](const std::string& link) -> Roe<void> {
+                            if (add_refuses) {
+                              const Error refused = *add_refuses;
+                              add_refuses.reset();
+                              return refused;
+                            }
+                            added.push_back(link);
+                            return {};
+                          },
+                          .now_ms = []() { return kNowMs; }};
+  }
+};
+
+/** The certificate a claim carried, read as the node's clients read it. */
+RelayCertificate CertificateOf(const Object& claim) {
+  const auto check = ReceiveRelayCertificateB64(claim.getString("certificate_b64").value_or(""), RelayId{}, kNowMs,
+                                                kRelayCertificateVersion2);
+  EXPECT_TRUE(check.accepted()) << check.detail;
+  return *check.certificate;
+}
+
+TEST(NodeClaimTest, TheClaimCertifiesTheNodeForTheAccountAndAddsItByTheLinkItAnswers) {
+  App app;
+  app.node = std::make_shared<FakeNode>(0x61);
+  app.node->relays_in_link = {Key::Of(0x70).PeerId(), Key::Of(0x71).PeerId()};
+  NodeClaimFlow flow(app.Ports());
+
+  const auto claimed = flow.Claim("My node shows: " + app.node->Code());
+  ASSERT_TRUE(static_cast<bool>(claimed)) << claimed.error().message;
+  EXPECT_EQ(app.node->ops,
+            (std::vector<std::string>{std::string(relay_op::kClaimRequest), std::string(relay_op::kClaim)}));
+
+  // What the node got: the code's secret, the account, and a certificate signed by the operator key alone.
+  ASSERT_EQ(app.node->claims.size(), 1u);
+  const Object& claim = app.node->claims[0];
+  EXPECT_EQ(claim.getString("secret"), kSecret);
+  EXPECT_EQ(claim.getString("account_id"), AccountId());
+  EXPECT_EQ(claim.getString("audience"), app.node->PeerId());
+  const RelayCertificate certificate = CertificateOf(claim);
+  EXPECT_EQ(certificate.body.version, kRelayCertificateVersion2);
+  EXPECT_EQ(certificate.body.Bindings(), kRelayBindingAmp);
+  EXPECT_TRUE(certificate.body.origins.empty());
+  EXPECT_EQ(certificate.body.sequence, 1u);
+  EXPECT_EQ(certificate.audience_peer_id, app.node->PeerId());
+  EXPECT_EQ(RelayCertificateOwner(certificate), AccountId());
+  ASSERT_EQ(app.keys_made, 1);
+  EXPECT_EQ(certificate.set_in_force.keys, (std::vector<ByteVector>{app.key->typed_public_key}));
+  EXPECT_EQ(certificate.relay_id, MakeOperatorSet(1, {app.key->typed_public_key}).value().Id());
+
+  // Then the node is added by the link it answered: its relay id, its relays (LINK.md), as the add returns.
+  ASSERT_EQ(app.added.size(), 1u);
+  EXPECT_EQ(*claimed, app.added[0]);
+  const auto link = FindRelayLink(app.added[0]);
+  ASSERT_TRUE(static_cast<bool>(link)) << link.error().message;
+  EXPECT_EQ(link->peer_id, app.node->PeerId());
+  EXPECT_EQ(link->relay_id, certificate.relay_id);
+  EXPECT_EQ(link->relays, app.node->relays_in_link);
+}
+
+TEST(NodeClaimTest, OneOperatorKeyCertifiesEveryNodeOfTheAccount) {
+  App app;
+  NodeClaimFlow flow(app.Ports());
+  app.node = std::make_shared<FakeNode>(0x41);
+  ASSERT_TRUE(static_cast<bool>(flow.Claim(app.node->Code())));
+  const RelayId first = CertificateOf(app.node->claims[0]).relay_id;
+  app.node = std::make_shared<FakeNode>(0x51);
+  ASSERT_TRUE(static_cast<bool>(flow.Claim(app.node->Code())));
+  EXPECT_EQ(CertificateOf(app.node->claims[0]).relay_id, first) << "the same operator set";
+  EXPECT_EQ(app.keys_made, 1);
+  EXPECT_EQ(app.key_asks, 2);
+  EXPECT_EQ(app.added.size(), 2u);
+}
+
+TEST(NodeClaimTest, ALinkedDeviceClaimsNothing) {
+  LoadLocales();
+  App app;
+  app.main_device = false;
+  app.node = std::make_shared<FakeNode>(0x61);
+  NodeClaimFlow flow(app.Ports());
+  const auto claimed = flow.Claim(app.node->Code());
+  ASSERT_FALSE(static_cast<bool>(claimed));
+  EXPECT_EQ(NodeClaimFailureText(claimed.error()), "Only your main device can change your relays.");
+  EXPECT_TRUE(app.node->ops.empty()) << "the node hears nothing";
+  EXPECT_EQ(app.key_asks, 0) << "no operator key is made";
+  EXPECT_TRUE(app.added.empty());
+}
+
+// Each refusal CLAIM.md names, and each way the claim cannot start, in words: never a code.
+TEST(NodeClaimTest, EachRefusalIsInWords) {
+  LoadLocales();
+  struct Case {
+    FakeNode::Answer answer;
+    std::string words;
+  };
+  for (const Case& c :
+       std::vector<Case>{{FakeNode::Answer::kInvalidSecret,
+                          "That claim code is old or wrong. Read the code your node shows now and try again."},
+                         {FakeNode::Answer::kInvalidCertificate,
+                          "Your node refused what this app sent. That's a problem in the app: please report it."},
+                         {FakeNode::Answer::kBusy, "Your node is busy. Try again in a minute."},
+                         {FakeNode::Answer::kNone,
+                          "Your node didn't answer. Check that it's on and that this device is on the same "
+                          "network, then try again."}}) {
+    App app;
+    app.node = std::make_shared<FakeNode>(0x61);
+    app.node->answer = c.answer;
+    NodeClaimFlow flow(app.Ports());
+    const auto claimed = flow.Claim(app.node->Code());
+    ASSERT_FALSE(static_cast<bool>(claimed));
+    EXPECT_EQ(NodeClaimFailureText(claimed.error()), c.words) << claimed.error().message;
+    EXPECT_TRUE(app.added.empty());
+  }
+
+  App app;
+  app.node = std::make_shared<FakeNode>(0x61);
+  NodeClaimFlow flow(app.Ports());
+  const auto words = [&](const std::string& text) {
+    const auto claimed = flow.Claim(text);
+    EXPECT_FALSE(static_cast<bool>(claimed));
+    return claimed ? std::string() : NodeClaimFailureText(claimed.error());
+  };
+  EXPECT_EQ(words("pp-node-claim-v1:not-json"),
+            "That isn't a whole claim code. Paste all of it, starting with pp-node-claim-v1:, or scan it again.");
+  EXPECT_EQ(words(FakeNode(0x31).Code()), "Not connected yet. Try again in a moment.") << "no way to the node now";
+
+  NodeClaimPorts no_transport = app.Ports();
+  no_transport.transport = nullptr;
+  NodeClaimFlow unavailable(std::move(no_transport));
+  const auto refused = unavailable.Claim(app.node->Code());
+  ASSERT_FALSE(static_cast<bool>(refused));
+  EXPECT_EQ(NodeClaimFailureText(refused.error()), "This version of the app can't set up a new node yet.");
+
+  // A node asking an https binding cannot be certified by the app (it has no origin to give).
+  App https;
+  https.node = std::make_shared<FakeNode>(0x61, std::vector<std::string>{"https"});
+  NodeClaimFlow flow_https(https.Ports());
+  const auto https_claimed = flow_https.Claim(https.node->Code());
+  ASSERT_FALSE(static_cast<bool>(https_claimed));
+  EXPECT_EQ(NodeClaimFailureText(https_claimed.error()),
+            "Your node's answer didn't check out. Make sure the code is the one your node shows, then try again.");
+  EXPECT_TRUE(https.node->claims.empty());
+
+  for (const char* code : {"node_claim_unavailable", "node_claim_key_failed", "operator_key_newer_app",
+                           "node_claim_already_claimed", "node_claim_failed", "node_claim_not_connected"}) {
+    const std::string text = NodeClaimFailureText(Error(code));
+    EXPECT_EQ(text.find('_'), std::string::npos) << code << " → " << text;
+  }
+}
+
+// CLAIM.md § A lost answer: the claim is sent again with the same certificate; the node says already_claimed and its
+// identity holds that certificate, so the claim took: the link is the code's with the relay id, and the node is added.
+TEST(NodeClaimTest, ALostAnswerIsFoundAgainAndTheNodeAdded) {
+  LoadLocales();
+  App app;
+  app.node = std::make_shared<FakeNode>(0x61);
+  app.node->answer = FakeNode::Answer::kLoseTheAnswer;
+  NodeClaimFlow flow(app.Ports());
+  const auto lost = flow.Claim(app.node->Code());
+  ASSERT_FALSE(static_cast<bool>(lost));
+  EXPECT_EQ(NodeClaimFailureText(lost.error()),
+            "Your node didn't answer. Check that it's on and that this device is "
+            "on the same network, then try again.");
+  EXPECT_FALSE(app.node->installed.empty()) << "the node took it";
+
+  const auto again = flow.Claim(app.node->Code());
+  ASSERT_TRUE(static_cast<bool>(again)) << again.error().message;
+  ASSERT_EQ(app.node->claims.size(), 2u);
+  EXPECT_EQ(app.node->claims[0].getString("certificate_b64"), app.node->claims[1].getString("certificate_b64"))
+      << "sent again as it was";
+  EXPECT_EQ(app.node->ops.back(), std::string(relay_op::kRelayIdentity));
+  ASSERT_EQ(app.added.size(), 1u);
+  const auto link = FindRelayLink(app.added[0]);
+  ASSERT_TRUE(static_cast<bool>(link));
+  EXPECT_EQ(link->relay_id.ToString(), app.node->installed_relay_id);
+  EXPECT_EQ(link->addrs, std::vector<std::string>{app.node->Addr()}) << "the code's addresses";
+}
+
+// An add refused after the claim took: the claim code again finds the claim took and adds the node.
+TEST(NodeClaimTest, AnAddRefusedAfterTheClaimIsDoneAgainFromTheCode) {
+  LoadLocales();
+  App app;
+  app.node = std::make_shared<FakeNode>(0x61);
+  app.add_refuses = Error("relay_list_full");
+  NodeClaimFlow flow(app.Ports());
+  const auto refused = flow.Claim(app.node->Code());
+  ASSERT_FALSE(static_cast<bool>(refused));
+  EXPECT_EQ(NodeClaimFailureText(refused.error()), Tr("settings.relays.error.full")) << "the add's own words";
+  EXPECT_TRUE(static_cast<bool>(flow.Claim(app.node->Code())));
+  EXPECT_EQ(app.added.size(), 1u);
+}
+
+TEST(NodeClaimTest, ANodeAnotherAccountClaimedSaysSo) {
+  LoadLocales();
+  App app;
+  app.node = std::make_shared<FakeNode>(0x61);
+  app.node->installed = Base64Encode(ByteVector{9, 9});
+  app.node->installed_relay_id = "relay:HtO2CqJvy6ZVqV-o3AqlfaXw--XK-dFS4ZqQdgzM-ak";
+  NodeClaimFlow flow(app.Ports());
+  const auto claimed = flow.Claim(app.node->Code());
+  ASSERT_FALSE(static_cast<bool>(claimed));
+  EXPECT_EQ(NodeClaimFailureText(claimed.error()),
+            "This node already has an owner. If it's yours, add it with its link (pp-relay-v1:…); to set it up again, "
+            "reset the node.");
+  EXPECT_TRUE(app.added.empty());
+}
+
+// With the profile's own store: the key is made at the first claim, sealed in operator_key.enc, and the second claim
+// signs with the same key (the same relay id).
+TEST(NodeClaimTest, TheOperatorKeyIsMadeOnceAndKeptSealed) {
+  const std::filesystem::path dir =
+      std::filesystem::temp_directory_path() / ("pp_node_claim_" + std::to_string(reinterpret_cast<uintptr_t>(this)));
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  ProfileSecretsEngine engine;
+  ASSERT_TRUE(static_cast<bool>(engine.Initialize(dir.string())));
+  OperatorKeyStore store(engine);
+  ASSERT_TRUE(static_cast<bool>(store.SetDek(ByteVector(kDataEncryptionKeySize, 3))));
+
+  App app;
+  NodeClaimPorts ports = app.Ports();
+  ports.operator_key = [&store](const std::string& account_id) { return store.GetOrCreate(account_id); };
+  NodeClaimFlow flow(std::move(ports));
+  app.node = std::make_shared<FakeNode>(0x41);
+  ASSERT_TRUE(static_cast<bool>(flow.Claim(app.node->Code())));
+  const RelayCertificate first = CertificateOf(app.node->claims[0]);
+  const std::string path = OperatorKeyStore::PathFor(dir.string());
+  ASSERT_TRUE(std::filesystem::exists(path));
+  std::ifstream in(path, std::ios::binary);
+  const std::string file((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  EXPECT_EQ(file.find("seed_b64"), std::string::npos) << "sealed";
+  EXPECT_EQ(file.find(Base64Encode(first.set_in_force.keys.at(0))), std::string::npos) << "sealed whole";
+
+  app.node = std::make_shared<FakeNode>(0x51);
+  ASSERT_TRUE(static_cast<bool>(flow.Claim(app.node->Code())));
+  EXPECT_EQ(CertificateOf(app.node->claims[0]).relay_id, first.relay_id);
+
+  engine.Shutdown();
+  std::filesystem::remove_all(dir);
+}
+
+} // namespace
+} // namespace pbr
