@@ -1,1 +1,0 @@
-Merged into pp-cpp-amp: [docs/STACK.md](https://github.com/people-post/pp-cpp-amp/blob/main/docs/architecture/STACK.md) ([CR026](../capability-repos/DECISIONS.md#cr026--pp-cpp-amp-takes-the-stacks-design-and-the-contracts-it-alone-implements)); its headings are unchanged there.

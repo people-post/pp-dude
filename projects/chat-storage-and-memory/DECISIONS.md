@@ -2,7 +2,7 @@
 
 Record significant choices here so future sessions (human or agent) do not re-litigate them. Format: **ID**, **date**, **decision**, **rationale**, **alternatives considered**.
 
-**Normative wire (promoted):** [`docs/contracts/WIRE_SCHEMAS.md`](../../docs/contracts/WIRE_SCHEMAS.md). **Compatibility policy:** [`docs/contracts/COMPATIBILITY.md`](../../docs/contracts/COMPATIBILITY.md). Links below to `WIRE_SCHEMAS.md` resolve via a stub in this folder.
+**Normative wire (promoted):** [`docs/contracts/WIRE_SCHEMAS.md`](../../docs/contracts/WIRE_SCHEMAS.md). **Compatibility policy:** [`docs/contracts/COMPATIBILITY.md`](../../docs/contracts/COMPATIBILITY.md).
 
 ---
 
@@ -268,7 +268,7 @@ Record significant choices here so future sessions (human or agent) do not re-li
 
 **Date:** 2026-06-29  
 **Updated:** 2026-07-02 — identity query params (D079).  
-**Decision:** Relay exposes seq-scoped fetch by **`ChatTargetKey`**. HTTP: **`GET /v1/chat-targets/messages`** with query params matching **`ChatHistoryRequest`** field names in [WIRE_SCHEMAS.md](WIRE_SCHEMAS.md) (`requester_identity_kind`, `requester_identity_value`, `peer_identity_kind`, `peer_identity_value`, `channel`, `session_epoch`, optional `min_sender_seq`, `max_sender_seq`, `limit`, `order`). **Authorization:** caller must be a party to that chat target; else **403**. Relay indexes by recipient inbox + sender identity + channel, not client `thread_id`. Send idempotent on `message_id`. **Reject** POST bodies with `thread_id`.  
+**Decision:** Relay exposes seq-scoped fetch by **`ChatTargetKey`**. HTTP: **`GET /v1/chat-targets/messages`** with query params matching **`ChatHistoryRequest`** field names in [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md) (`requester_identity_kind`, `requester_identity_value`, `peer_identity_kind`, `peer_identity_value`, `channel`, `session_epoch`, optional `min_sender_seq`, `max_sender_seq`, `limit`, `order`). **Authorization:** caller must be a party to that chat target; else **403**. Relay indexes by recipient inbox + sender identity + channel, not client `thread_id`. Send idempotent on `message_id`. **Reject** POST bodies with `thread_id`.  
 **Rationale:** Peers use different local thread ids; backfill keys must match wire routing.  
 **Alternatives:** `GET /v1/threads/{thread_id}/messages` (superseded).
 
@@ -643,7 +643,7 @@ Inner plaintext is a versioned **`TranscriptBodyCodec` v1** envelope (chat paylo
 
 **Date:** 2026-06-29  
 **Updated:** 2026-07-02 — identity-keyed `ChatTargetKey` (D079); inbound channel split (D080).  
-**Decision:** **`thread_id`** (stored as **`chat_targets.local_thread_id`**) is **local only** — never sent on relay envelope or included in E2E AAD. **Direct P2P wire routing:** resolve **`ChatTargetKey`** from **`envelope.sender_contact_id`** (communicating identity **value**, D079) + **`envelope.route.channel`** + inferred **`peer_identity_kind`** (v1: `relay_user` for relay path). **Outbound:** `FindOrCreateDirectThread` → persist to `local_thread_id`. **Inbound:** see D080 (`e2e` find-only; `e2e_public` auto-create after decrypt). Envelope includes **`route`**: `{ "kind": "direct", "channel": "…" }` (`group`: `{ "kind": "group", "group_id": "…" }`). **Reject** envelopes containing `thread_id` (D016). **Single** wire + AAD layout — no legacy dual-parser. Relay backfill: **`GET /v1/chat-targets/messages`** per D027 / [WIRE_SCHEMAS § ChatHistoryRequest](WIRE_SCHEMAS.md#chathistoryrequest-shared--relay-get--libp2p-d060).  
+**Decision:** **`thread_id`** (stored as **`chat_targets.local_thread_id`**) is **local only** — never sent on relay envelope or included in E2E AAD. **Direct P2P wire routing:** resolve **`ChatTargetKey`** from **`envelope.sender_contact_id`** (communicating identity **value**, D079) + **`envelope.route.channel`** + inferred **`peer_identity_kind`** (v1: `relay_user` for relay path). **Outbound:** `FindOrCreateDirectThread` → persist to `local_thread_id`. **Inbound:** see D080 (`e2e` find-only; `e2e_public` auto-create after decrypt). Envelope includes **`route`**: `{ "kind": "direct", "channel": "…" }` (`group`: `{ "kind": "group", "group_id": "…" }`). **Reject** envelopes containing `thread_id` (D016). **Single** wire + AAD layout — no legacy dual-parser. Relay backfill: **`GET /v1/chat-targets/messages`** per D027 / [WIRE_SCHEMAS § ChatHistoryRequest](../../docs/contracts/WIRE_SCHEMAS.md#chathistoryrequest-shared--relay-get--libp2p-d060).  
 **Rationale:** Each device owns storage layout; logical conversation is `ChatTargetKey`; group-ready `route` object; one clean protocol cut with D016 wipe.  
 **Alternatives:** Shared wire `thread_id` (D053 — superseded); flat `channel` field without `route` (rejected — poor group extensibility).
 
@@ -841,7 +841,7 @@ Inner plaintext is a versioned **`TranscriptBodyCodec` v1** envelope (chat paylo
 ## D072 — `envelope_version` + shared history wire types
 
 **Date:** 2026-06-29  
-**Decision:** Every **`RelayEnvelope`** includes **`envelope_version: 1`** in v2a-p2p+; value is included in **Ed25519 canonical signing bytes**. Canonical **byte layout**, body hash, and `EnvelopeSigner` API: [e2e-message-crypto E014](../e2e-message-crypto/DECISIONS.md#e014--canonical-ed25519-relay-envelope-signing-bytes) / [DESIGN § Ed25519 signing](../e2e-message-crypto/DESIGN.md#ed25519-canonical-signing-bytes). Bump independently of `ChatPayload.payload_version` (D087) and SQLite `user_version`. **`ChatHistoryRequest` / `ChatHistoryResponse`** are **one C++ struct pair** shared by relay `GET /v1/chat-targets/messages` (D027) and libp2p `/pp-browser/rpc/1.0.0` (D060). Normative wire: [WIRE_SCHEMAS.md](WIRE_SCHEMAS.md).  
+**Decision:** Every **`RelayEnvelope`** includes **`envelope_version: 1`** in v2a-p2p+; value is included in **Ed25519 canonical signing bytes**. Canonical **byte layout**, body hash, and `EnvelopeSigner` API: [e2e-message-crypto E014](../e2e-message-crypto/DECISIONS.md#e014--canonical-ed25519-relay-envelope-signing-bytes) / [DESIGN § Ed25519 signing](../e2e-message-crypto/DESIGN.md#ed25519-canonical-signing-bytes). Bump independently of `ChatPayload.payload_version` (D087) and SQLite `user_version`. **`ChatHistoryRequest` / `ChatHistoryResponse`** are **one C++ struct pair** shared by relay `GET /v1/chat-targets/messages` (D027) and libp2p `/pp-browser/rpc/1.0.0` (D060). Normative wire: [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md).  
 **Rationale:** Outer wire evolution without dual-parser; prevent relay/libp2p request shape drift.  
 **Alternatives:** Implicit optional fields only (rejected); separate HTTP vs libp2p structs (rejected).
 
@@ -1127,7 +1127,7 @@ If peer's last known epoch is older than the tail window, **disclose** that rela
 
 **Date:** 2026-07-02  
 **Updated:** 2026-07-02 — flattened type tail + pp Binary Wire Profile (D088).  
-**Decision:** Message body semantics use **binary `ChatPayload` v1** per [WIRE_SCHEMAS § ChatPayload](WIRE_SCHEMAS.md#chatpayload-v1--binary-d087d088) and [§ Wire profile](WIRE_SCHEMAS.md#pp-binary-wire-profile-d088):
+**Decision:** Message body semantics use **binary `ChatPayload` v1** per [WIRE_SCHEMAS § ChatPayload](../../docs/contracts/WIRE_SCHEMAS.md#chatpayload-v1--binary-d087d088) and [§ Wire profile](../../docs/contracts/WIRE_SCHEMAS.md#pp-binary-wire-profile-d088):
 
 | Path | Encoding |
 |------|----------|
@@ -1148,7 +1148,7 @@ If peer's last known epoch is older than the tail window, **disclose** that rela
 ## D088 — pp Binary Wire Profile (LenUtf8 / LenBytes)
 
 **Date:** 2026-07-02  
-**Decision:** All in-tree **binary** wire formats share one encoding profile documented in [WIRE_SCHEMAS § Wire profile](WIRE_SCHEMAS.md#pp-binary-wire-profile-d088):
+**Decision:** All in-tree **binary** wire formats share one encoding profile documented in [WIRE_SCHEMAS § Wire profile](../../docs/contracts/WIRE_SCHEMAS.md#pp-binary-wire-profile-d088):
 
 | Construct | Rule |
 |-----------|------|

@@ -64,8 +64,10 @@ Specs and designs are public. Plans and infrastructure details are private, as [
 
 ### Moving a doc
 
-- **Across repos:** copy it, with a header line in the copy ("Moved from pp-dude `<path>` at `<commit>`"), and replace the old file with a one-line stub naming the new URL, so every old link (other repos', code comments') keeps working. Links back into this repo become absolute `https://github.com/people-post/pp-dude/blob/main/…` URLs.
-- **Inside one repo:** `git mv` and fix every link, code comments included; no stubs.
+A doc moves whole and leaves nothing behind ([RD007](https://github.com/people-post/pp-specs/blob/main/programs/repo-docs/DECISIONS.md#rd007--few-docs)):
+
+- **Across repos:** copy it, with a header line in the copy ("Moved from pp-dude `<path>` at `<commit>`"), delete the old file, and repoint every link to it in this repo (code comments and scripts included) to the new URL. No stub. Links back into this repo become absolute `https://github.com/people-post/pp-dude/blob/main/…` URLs.
+- **Inside one repo:** `git mv` and fix every link, code comments included.
 - Ids and headings stay as they were, so anchors survive the move.
 
 ---
@@ -91,10 +93,8 @@ Specs and designs are public. Plans and infrastructure details are private, as [
 | [architecture/NETWORKING.md](architecture/NETWORKING.md) | **HTTP + Amp mesh** doctrine; settle rails; no WebRTC product path |
 | [architecture/MESH.md](architecture/MESH.md) | Mesh layer organization (Amp + PeerId) |
 | [architecture/MESH_IDENTITY.md](architecture/MESH_IDENTITY.md) | Mesh identity binding |
-| [architecture/LIBP2P_STREAMS.md](architecture/LIBP2P_STREAMS.md) | Stream framing, exchanges, size/hang handling |
 | [architecture/CALLS.md](architecture/CALLS.md) | Calls in the app: the ring on screen, the call screen, the phone's call screens; decisions in [projects/call-screen](../projects/call-screen/). The call itself: pp-cpp-comms' [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) (code map) and [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/projects/p2p-av-calls/) |
 | [architecture/RMLUI_UPSTREAM.md](architecture/RMLUI_UPSTREAM.md) | In-tree RmlUi fork deltas |
-| [architecture/LIBP2P_UPSTREAM.md](architecture/LIBP2P_UPSTREAM.md) | In-tree libp2p fork deltas |
 
 ---
 
@@ -123,7 +123,7 @@ Shapes that peers, relay, older clients, or last year’s disk must understand. 
 | [contracts/L4_PROTOCOL_KINDS.md](contracts/L4_PROTOCOL_KINDS.md) | L4 conversation kinds + gate for new `protocol_id`s ([A028](../projects/adp/DECISIONS.md#a028--l4-protocol-kinds--seven-conversation-shapes) / [N030](../projects/p2p-mesh/DECISIONS.md#n030--adopt-l4-protocol-kinds-gate)) | kind taxonomy (wire ids versioned separately) |
 | [contracts/CODED_FAILURE.md](contracts/CODED_FAILURE.md) | Per-module `CodedFailure` escalation; adapter vs wrap; rollout | in-process `Err` ints (not wire) |
 | [contracts/AMP-LINK-ERRORS.md](contracts/AMP-LINK-ERRORS.md) | Stable Amp `LinkErr` / mesh `DialErr` link code table | link/port codes only |
-| [contracts/MEDIA_CHANNELS.md](contracts/MEDIA_CHANNELS.md) | Media frame `channel_id`: track kind + video level; relay QoS type; level negotiation | layout (one byte: kind / level) |
+| [MEDIA_CHANNELS.md](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_CHANNELS.md) (pp-specs) | Media frame `channel_id`: track kind + video level; relay QoS type; level negotiation | layout (one byte: kind / level) |
 | [contracts/DIAGNOSTICS.md](contracts/DIAGNOSTICS.md) | What may leave the device: shareable lines (`Diag`, `Metrics`), the crash record, Send run logs (test phase: the archive, the pre-filter) | `schema_version` 1; event names / keys |
 | [contracts/NODE_METRICS.md](contracts/NODE_METRICS.md) | pp-node `/metrics` (Prometheus text): series names, types, labels | series names (stable) |
 

@@ -29,7 +29,7 @@ they follow a two-axis layer model: audience layers and planes below thin produc
 | Where | What |
 |-------|------|
 | [pp-cpp-core](https://github.com/people-post/pp-cpp-core) | The first layered repo: base, product, people, net, node (CR027) |
-| [pp-node](https://github.com/people-post/pp-node) | The pp-node app, its add-ons (relay) and the ledger role; [node-relay](../node-relay/README.md) lives there |
+| [pp-node](https://github.com/people-post/pp-node) | The pp-node app, its add-ons (relay) and the ledger role; [node-relay](https://github.com/people-post/pp-node/tree/main/projects/node-relay) lives there |
 | [pp-specs](https://github.com/people-post/pp-specs) | Shared contracts, vectors and cross-repo programs (CR010, CR025), e.g. [node-services](https://github.com/people-post/pp-specs/tree/main/programs/node-services) |
 | [content-cas](../content-cas/) | The content store, now the `content` capability (CR029 move 1) |
 | [profile-model](../profile-model/) | Providers and registrations ([PM014](../profile-model/DECISIONS.md#pm014--providers-run-services-an-account-registers-once-per-provider)), behind move 2c's `ProviderRegistrations` |

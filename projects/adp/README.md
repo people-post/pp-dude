@@ -13,8 +13,7 @@
 ## Documents in this folder
 
 The stack itself — its big picture, contracts, design, the transport's decisions, test matrices and open items — is
-pp-cpp-amp's and lives there ([docs index](https://github.com/people-post/pp-cpp-amp/blob/main/README.md#docs), [CR026](../capability-repos/DECISIONS.md#cr026--pp-cpp-amp-takes-the-stacks-design-and-the-contracts-it-alone-implements)); a one-line stub here at each old
-path points to it. This folder keeps pp-browser's adoption of the stack.
+pp-cpp-amp's and lives there ([docs index](https://github.com/people-post/pp-cpp-amp/blob/main/README.md#docs), [CR026](../capability-repos/DECISIONS.md#cr026--pp-cpp-amp-takes-the-stacks-design-and-the-contracts-it-alone-implements)). This folder keeps pp-browser's adoption of the stack.
 
 | File | Purpose |
 |------|---------|

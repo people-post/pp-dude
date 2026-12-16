@@ -37,7 +37,7 @@ Do **not** edit phase status into `AGENTS.md` or keep a second editable normativ
 | **Freeze** | Project `DECISIONS.md` | Mark outcomes **superseded by** `docs/…`; do not edit normative tables in two places |
 | **Archive** | `git mv` the folder to [`_archive/`](_archive/README.md), fix its links, move its row to **Done / archived** below | When delivery ends; enduring facts already in `docs/`; its ids stay valid (CR025) |
 
-Promote **outcomes** (must/behavior/version fields). Keep **rationale** in ADRs. Do not leave shipped wire schemas only under `projects/` (example: [WIRE_SCHEMAS.md](../docs/contracts/WIRE_SCHEMAS.md) — stub remains under chat-storage).
+Promote **outcomes** (must/behavior/version fields). Keep **rationale** in ADRs. Do not leave shipped wire schemas only under `projects/` (example: [WIRE_SCHEMAS.md](../docs/contracts/WIRE_SCHEMAS.md)).
 
 ## Active projects
 
@@ -81,11 +81,10 @@ One-line intent only. **Phase detail → each folder’s CURRENT_STATE.md.**
 
 ## Moved to another repo
 
-A stub per file stays here, so old links keep working ([CR025](capability-repos/DECISIONS.md#cr025--documentation-lives-with-what-it-describes-pp-specs-public-holds-shared-contracts-vectors-and-cross-repo-programs); where every repo's docs are: [docs/README.md § Where docs live](../docs/README.md#where-docs-live)).
+A project that moves takes all its files; nothing stays here but its row ([RD007](https://github.com/people-post/pp-specs/blob/main/programs/repo-docs/DECISIONS.md#rd007--few-docs); where every repo's docs are: [docs/README.md § Where docs live](../docs/README.md#where-docs-live)).
 
 | Project | Now in |
 |---------|--------|
-| [media-hop-reachability](https://github.com/people-post/pp-cpp-mesh/tree/main/projects/media-hop-reachability) | pp-cpp-mesh `docs/projects/` — circuit hop dial, punch, rendezvous; SoftMigrate consume |
 
 ## Programs in pp-specs
 
@@ -104,6 +103,6 @@ Delivery ended; use **docs/** for normative refs. Folders are kept in [`_archive
 | [node-monitoring](_archive/node-monitoring/) | [NODE_METRICS](../docs/contracts/NODE_METRICS.md), [WINDOW_SHELL](../docs/ui/WINDOW_SHELL.md), [CALLS § Call media health](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) |
 | [thread-ownership](_archive/thread-ownership/) | [THREADING.md § Owner threads](../docs/architecture/THREADING.md#owner-threads), [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) |
 | [liquid-glass](_archive/liquid-glass/) | [UI_DESIGN_SYSTEM — Floating Chrome](../docs/ui/UI_DESIGN_SYSTEM.md#compact-floating-chrome-materials), [WINDOW_SHELL](../docs/ui/WINDOW_SHELL.md) |
-| [libp2p-pq-transport](_archive/libp2p-pq-transport/) | [AT_REST_ENCRYPTION](../docs/contracts/AT_REST_ENCRYPTION.md), [DATA_LAYOUT](../docs/contracts/DATA_LAYOUT.md), [LIBP2P_UPSTREAM](../docs/architecture/LIBP2P_UPSTREAM.md) |
+| [libp2p-pq-transport](_archive/libp2p-pq-transport/) | [AT_REST_ENCRYPTION](../docs/contracts/AT_REST_ENCRYPTION.md), [DATA_LAYOUT](../docs/contracts/DATA_LAYOUT.md), [MESH_IDENTITY](../docs/architecture/MESH_IDENTITY.md) |
 | [at-rest-crypto](_archive/at-rest-crypto/) | [AT_REST_ENCRYPTION](../docs/contracts/AT_REST_ENCRYPTION.md), [DATA_LAYOUT](../docs/contracts/DATA_LAYOUT.md) |
 | [relay-blob-upload](relay-blob-upload/) | [SERVICE_ENDPOINTS](../docs/contracts/SERVICE_ENDPOINTS.md), [WIRE_SCHEMAS](../docs/contracts/WIRE_SCHEMAS.md) |

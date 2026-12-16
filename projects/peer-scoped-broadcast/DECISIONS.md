@@ -94,7 +94,7 @@
 
 **Date:** 2026-09-30
 **Decision:**
-- **Levels.** Video carries a quality level: an opaque ordered integer (1–15; higher = more bits). Only the order is shared; what a level means (size, fps, bitrate) is the client's. In practice at most two are used. Audio has no level. The track kind and level ride in the media `channel_id` ([MEDIA_CHANNELS.md](../../docs/contracts/MEDIA_CHANNELS.md)).
+- **Levels.** Video carries a quality level: an opaque ordered integer (1–15; higher = more bits). Only the order is shared; what a level means (size, fps, bitrate) is the client's. In practice at most two are used. Audio has no level. The track kind and level ride in the media `channel_id` ([MEDIA_CHANNELS.md](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_CHANNELS.md)).
 - **One target, negotiated levels.** A publisher publishes to one relay the user chose. At attach it **offers** the levels it can produce (a phone: one; a desktop: more) and how many it can send at once; the relay **answers** with the levels it will carry, from its operator policy (levels it serves, how many it carries, strict or not). The publisher encodes exactly the answer.
 - **Fallback over refusal.** When none of the offered levels is one the relay serves, the relay carries the offered level closest to what it serves (a high-level relay still carries a phone's low level) — unless its operator marked it strict, which refuses.
 - **The relay enforces its answer.** A relay drops, at ingest, video frames of levels it did not agree to carry for that participant: an operator sizes relays by the levels they carry.

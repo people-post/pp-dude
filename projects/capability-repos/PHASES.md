@@ -119,7 +119,7 @@ On demand, not on a schedule. Before it (CR012):
       pp-cpp-core v0.1.3, read against pp-specs' vectors (its op1, OP008; pp-ledger-apps #31, #32). Not pp-cpp-crypto,
       which keeps product wire formats in the apps (CR021).
 - [x] The **pp-node** repo (2026-11-28, before NR3's second half, which is built there now): pp-node as its own app, with
-      both its builds (`pp-node` and [node-relay](../node-relay/README.md)'s `pp-node-plus`) and the add-ons, `relay`
+      both its builds (`pp-node` and [node-relay](https://github.com/people-post/pp-node/tree/main/projects/node-relay)'s `pp-node-plus`) and the add-ons, `relay`
       first, pinning pp-cpp-core for people, net and node; with `packaging/pp-node`, `release-pp-node.yml`, the N-* smokes,
       the hard lab and `pp_node_closure.sh`. pp-browser builds pp-node from its pin (#831), its labs use the pinned
       packaging and node scripts (#832), pp-node's docs are its own (#835). Its versions are plain `vX.Y.Z`, continuing

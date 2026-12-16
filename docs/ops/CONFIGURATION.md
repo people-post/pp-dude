@@ -228,7 +228,7 @@ Profile preference **`call_invite_policy`** (`preferences.json`: `everyone` defa
 
 ### Media relay video levels (`mesh.media_relay_video`)
 
-Which video levels this node's `media_relay` carries per broadcast publisher ([peer-scoped-broadcast B009](../../projects/peer-scoped-broadcast/DECISIONS.md#b009--video-levels-opaque-ordered-integers-negotiated-per-relay-at-attach); levels: [MEDIA_CHANNELS.md](../contracts/MEDIA_CHANNELS.md)). Read at mesh start.
+Which video levels this node's `media_relay` carries per broadcast publisher ([peer-scoped-broadcast B009](../../projects/peer-scoped-broadcast/DECISIONS.md#b009--video-levels-opaque-ordered-integers-negotiated-per-relay-at-attach); levels: [MEDIA_CHANNELS.md](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_CHANNELS.md)). Read at mesh start.
 
 | Key | Default | Meaning |
 |-----|---------|---------|

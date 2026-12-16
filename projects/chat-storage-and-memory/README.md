@@ -21,7 +21,7 @@ Waves 1–7 plus public auto-key and group E2E are in tree. Historical Bucket B 
 | File | Purpose |
 |------|---------|
 | [DESIGN.md](DESIGN.md) | **Complete system specification** — unmarked vs **`[later]`** / **`[future]`** |
-| [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md) | **Normative wire** (promoted) — envelope JSON, binary ChatPayload (D087), history fetch (D072). Stub left at [WIRE_SCHEMAS.md](WIRE_SCHEMAS.md). |
+| [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md) | **Normative wire** (promoted) — envelope JSON, binary ChatPayload (D087), history fetch (D072). |
 | [PHASES.md](PHASES.md) | **Implementation order** — checklists, exit criteria, traceability; **[agent batch waves](PHASES.md#agent-batch-delivery-order)** for pre-release delivery |
 | [DECISIONS.md](DECISIONS.md) | Recorded decisions (ADR-style rationale) |
 | [CURRENT_STATE.md](CURRENT_STATE.md) | What the codebase does today |

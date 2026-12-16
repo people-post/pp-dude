@@ -85,7 +85,7 @@ One pump thread per `MeshHost` drives Amp and does all of it, under the runtime'
 **What shipped instead of stamped queues:**
 - **pp-cpp-mesh v6.8.0:** while a hop serves lanes, media never rides the reliable channel. The lane is retried (1, 2, 4, 8, then every 10 s), and frames are dropped while it is not open.
 - **The reliable fallback,** for a hop that refuses the lane and for a hop behind a circuit, drops a frame once the channel's oldest queued frame is past 150 ms (audio) or 300 ms (video). This uses pp-cpp-amp v5.6.0's `ChannelMux::BacklogOf`.
-- **Rule:** [MEDIA_CHANNELS § Channel type](../../docs/contracts/MEDIA_CHANNELS.md#channel-type-relay-qos).
+- **Rule:** [MEDIA_CHANNELS § Channel type](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_CHANNELS.md#channel-type-relay-qos).
 
 **Measured** (Release, two cores, `--ramp 400`; worst frame of the whole run):
 

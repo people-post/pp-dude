@@ -80,7 +80,7 @@ See [PROGRAM.md](PROGRAM.md) for sequencing.
 
 | Piece | Path |
 |-------|------|
-| Channel = track kind + level | `common/live/MediaChannel.h`; [MEDIA_CHANNELS.md](../../docs/contracts/MEDIA_CHANNELS.md) |
+| Channel = track kind + level | `common/live/MediaChannel.h`; [MEDIA_CHANNELS.md](https://github.com/people-post/pp-specs/blob/main/contracts/media/MEDIA_CHANNELS.md) |
 | Relay policy + negotiation (offer / answer in the quote; ingest drop) | `MediaRelayVideoLevels.*`, `MediaRelayServer` (`SetVideoPolicy`), config `mesh.media_relay_video` |
 | Broadcaster offers device levels, publishes the answered one, tip lists it | `BroadcasterWorkflow` (`BroadcastLiveRequest::video`), `VideoLevelProfile.h`, `CallMediaEngine::SetVideoLevel`, `PeerAnnounceTip::video_levels` (signed) |
 | Viewer takes the nearest published level | `ChooseWatchVideoLevel`, `BroadcastViewerWorkflow` |

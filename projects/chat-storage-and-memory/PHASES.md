@@ -206,7 +206,7 @@ Existing foundation this project builds on.
 #### Wire + C++ types (D063, D066, D072)
 
 - [x] **`RelayEnvelope`:** remove `thread_id`; add **`envelope_version`**, `sender_contact_id`, `route`; **`body.e2e.payload_b64`** (D090)
-- [x] **`ChatHistoryRequest` / `ChatHistoryResponse`** — shared structs per [WIRE_SCHEMAS.md](WIRE_SCHEMAS.md) (D072)
+- [x] **`ChatHistoryRequest` / `ChatHistoryResponse`** — shared structs per [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md) (D072)
 - [x] Send/post and poll ingest use new envelope; **reject** legacy `thread_id`, flat `body.text`, unknown **`envelope_version`**
 - [x] **Grep gate:** no `envelope.thread_id` in `src/feature/` or `tests/` (legacy rejection tests excepted)
 - [x] Minimal ChatPayload codec on wire: **`RelayWirePayload`** (plaintext bytes in `payload_b64` until c2) (D073)
@@ -381,7 +381,7 @@ Existing foundation this project builds on.
 
 ### Docs
 
-- [ ] Extend [P2P_MESSAGING.md](../../docs/architecture/P2P_MESSAGING.md): envelope limits (D029), verify pipeline, relay auth (D027), [WIRE_SCHEMAS.md](WIRE_SCHEMAS.md)
+- [ ] Extend [P2P_MESSAGING.md](../../docs/architecture/P2P_MESSAGING.md): envelope limits (D029), verify pipeline, relay auth (D027), [WIRE_SCHEMAS.md](../../docs/contracts/WIRE_SCHEMAS.md)
 - [ ] Document single-active-device (D015, E2E only)
 
 **Exit criteria:** **Private (`e2e`)** gap auto-repair; **user-initiated sync** via relay (direct when libp2p up); outbox survives restart; strict integrity UX only (no relaxed ingest); `e2e_public` shells unaffected (not message-functional until c3).

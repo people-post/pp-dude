@@ -4,7 +4,7 @@
 **Formerly:** `projects/libp2p-node-roles/` (renamed; ADRs remain N001+)  
 **Owner:** Hongwei + agents  
 
-**Stable refs:** [NETWORKING.md](../../docs/architecture/NETWORKING.md), [P2P_MESSAGING.md](../../docs/architecture/P2P_MESSAGING.md), [CONFIGURATION.md](../../docs/ops/CONFIGURATION.md), [PLATFORMS.md](../../docs/architecture/PLATFORMS.md), [LIBP2P_UPSTREAM.md](../../docs/architecture/LIBP2P_UPSTREAM.md)  
+**Stable refs:** [NETWORKING.md](../../docs/architecture/NETWORKING.md), [P2P_MESSAGING.md](../../docs/architecture/P2P_MESSAGING.md), [CONFIGURATION.md](../../docs/ops/CONFIGURATION.md), [PLATFORMS.md](../../docs/architecture/PLATFORMS.md), [MESH_IDENTITY.md](../../docs/architecture/MESH_IDENTITY.md)  
 **Related:** [media-hop-reachability](https://github.com/people-post/pp-cpp-mesh/tree/main/projects/media-hop-reachability) (dial-by-PeerId in Amp mesh), [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/projects/p2p-av-calls/) (V026), [peer-scoped-broadcast](../peer-scoped-broadcast/) ([program board](../peer-scoped-broadcast/PROGRAM.md)) (announce feeds + live fan-out sketch), [push-notifications](../push-notifications/), messaging under `modules/messaging/hub/`
 
 ## One-line goal
