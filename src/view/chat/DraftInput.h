@@ -29,6 +29,17 @@ public:
   std::optional<ui::Vector2i> MenuAnchorAbove() const;
   /** Sets the input's text, focuses it and puts the caret at byte `caret_byte`. */
   void Put(const std::string& text, size_t caret_byte) const;
+  /** Sets the input's text (no focus, the caret where the input puts it); false when there is no input. */
+  bool SetText(const std::string& text) const;
+  /** The caret to the end of the text, without the focus (no on-screen keyboard). */
+  void CaretToEnd() const;
+  /** Focuses the input; FocusAtEnd also puts the caret at the end of its text. */
+  void Focus() const;
+  void FocusAtEnd() const;
+  /** The input lets go of the focus (the on-screen keyboard goes with it). */
+  void Blur() const;
+  /** Whether the input has the keyboard focus. */
+  bool Focused() const;
 
 private:
   ui::Context*& context_;

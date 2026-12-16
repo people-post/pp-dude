@@ -7,6 +7,7 @@
 #include "i18n/LocalizationService.h"
 #include "view/FlowCoordinator.h"
 #include "gui/chat/ChatController.h"
+#include "view/chat/ChatPage.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/chat/ForwardProgressController.h"
 #include "present/chat/TranscriptRml.h"
@@ -304,7 +305,7 @@ TEST_F(ForwardWideTest, WideForwardBarTakesItsOwnClicksAndKeepsTheLastRowClear) 
     ui::Element* messages = document_->QuerySelector("#chat-messages");
     ASSERT_NE(messages, nullptr) << where;
     for (int i = 0; i < 4; ++i) {
-      ChatController::KeepClearOfComposer(document_->QuerySelector("#pane-chat"), "pane-composer-chat");
+      KeepClearOfComposer(document_->QuerySelector("#pane-chat"), "pane-composer-chat");
       context_->Update();
       messages->SetScrollTop(messages->GetScrollHeight());
       context_->Update();

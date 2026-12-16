@@ -4,6 +4,7 @@
 // is ShellLayoutRml's, the pages the real views, the stylesheets the real ones. The cost limit: at most two blurred
 // regions on a wide page (never more than three), never a whole column.
 #include "gui/chat/ChatController.h"
+#include "view/chat/ChatPage.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellLayoutRml.h"
@@ -537,7 +538,7 @@ TEST_F(WideFrostLayoutTest, TheTransparencyRowIsOnTheWideAppearancePageInThePhon
 struct Frames {
   static void Run(ui::Context* context, ui::ElementDocument* document, const bool pinned) {
     for (int i = 0; i < 4; ++i) {
-      ChatController::KeepClearOfComposer(document->QuerySelector("#pane-chat"), "pane-composer-chat");
+      KeepClearOfComposer(document->QuerySelector("#pane-chat"), "pane-composer-chat");
       context->Update();
       if (pinned) {
         ui::Element* messages = document->QuerySelector("#chat-messages");

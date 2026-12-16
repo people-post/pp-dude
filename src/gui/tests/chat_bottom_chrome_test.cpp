@@ -1,6 +1,7 @@
 // The phone chat's bottom: the real chat.rml and composer.rml mounted the way ShellLayoutRml lays out the compact chat
 // overlay (pane body, then the composer mount), on the real stylesheets.
 #include "gui/chat/ChatController.h"
+#include "view/chat/ChatPage.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/shell/DataModelHost.h"
 #include "i18n/LocalizationService.h"
@@ -152,7 +153,7 @@ TEST_F(ChatBottomChromeTest, SendKeepsTheDraftFocusedAndATapOnTheMessagesTakesIt
 // #89 (Kenneth 2026-11-05): the composer runs edge to edge and down. 2026-11-07: it is a frosted bar over the
 // transcript, which runs down under it to the screen bottom. 2026-11-09 (#202): the bar is clear and the fade is off.
 TEST_F(ChatBottomChromeTest, TheComposerFloatsOverTheTranscriptEdgeToEdge) {
-  ChatController::KeepClearOfComposer(document->GetElementById("shell-chat-overlay"));
+  KeepClearOfComposer(document->GetElementById("shell-chat-overlay"));
   context->Update();
   const Edges overlay = BorderEdges(ByClass("shell-chat-overlay"));
   ui::ElementList fades;
@@ -175,7 +176,7 @@ TEST_F(ChatBottomChromeTest, TheComposerFloatsOverTheTranscriptEdgeToEdge) {
 // #188 / #202 (TODO): the header is the only frosted bar. The composer bar is clear (a floating pill and two round
 // buttons; the transcript scrolls under them) and exactly as tall as its mount.
 TEST_F(ChatBottomChromeTest, OnlyTheHeaderIsFrostedAndTheComposerBarIsClear) {
-  ChatController::KeepClearOfComposer(document->GetElementById("shell-chat-overlay"));
+  KeepClearOfComposer(document->GetElementById("shell-chat-overlay"));
   context->Update();
   ui::ElementList materials;
   document->GetElementsByClassName(materials, "bar-material--frost");
@@ -270,7 +271,7 @@ TEST_F(ChatBottomChromeTest, TheLatestMessageEndsAboveTheComposer) {
   const auto check = [&](const char* when) {
     for (int frame = 0; frame < 2; ++frame) { // what ChatController::AfterLayout does each frame
       context->Update();
-      ChatController::KeepClearOfComposer(document->GetElementById("shell-chat-overlay"));
+      KeepClearOfComposer(document->GetElementById("shell-chat-overlay"));
     }
     context->Update();
     // What ChatTranscriptScroller does for "scroll to the latest".
@@ -296,7 +297,7 @@ TEST_F(ChatBottomChromeTest, TheNewMessagesPillSitsAboveTheComposer) {
   DataModelHost::Instance().Dirty("chat", "show_jump_to_latest");
   DataModelHost::Instance().Dirty("chat", "jump_to_latest_count");
   context->Update();
-  ChatController::KeepClearOfComposer(document->GetElementById("shell-chat-overlay"));
+  KeepClearOfComposer(document->GetElementById("shell-chat-overlay"));
   context->Update();
   ui::Element* pill = ByClass("chat-jump-latest");
   ASSERT_NE(pill, nullptr);

@@ -10,7 +10,10 @@
 #include "present/AiPictureSend.h"
 #include "view/chat/PendingUploadDom.h"
 #include "view/chat/ChatMenuTarget.h"
+#include "view/Clipboard.h"
+#include "view/chat/ChatPage.h"
 #include "view/chat/ChatScreenModels.h"
+#include "platform/TouchFingers.h"
 #include "view/TapAnchor.h"
 #include "present/ErrorText.h"
 #include "view/ViewSystem.h"
@@ -38,8 +41,6 @@
 #include "view/AttachmentTypeLabel.h"
 #include "present/chat/VoiceBubble.h"
 #include "present/chat/VoiceSendPolicy.h"
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_touch.h>
 #include "messaging/voice/VoiceFile.h"
 #include "messaging/voice/VoiceSupport.h"
 #include "platform/PickedFileName.h"
@@ -168,23 +169,10 @@
 #include "present/contacts/ContactsController.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
 
-#include <ui/base/SystemInterface.h>
 #include "present/settings/SettingsController.h"
 
 #include "common/ValueJson.h"
 
-#include <ui/dom/Context.h>
-#include <ui/dom/SelectionController.h>
-#include <ui/Core.h>
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Element.h>
-#include <ui/base/Tween.h>
-#include <ui/style/Property.h>
-#include <ui/style/Transform.h>
-#include <ui/dom/ElementDocument.h>
-#include <ui/widgets/ElementFormControlTextArea.h>
-#include <ui/base/StringUtilities.h>
-#include <ui/base/SystemInterface.h>
 
 #include <optional>
 #include <string>
@@ -561,31 +549,11 @@ ChatController::ChatController()
   voice_ports.queue_full = [this](const std::string& thread_id) {
     return voice_queue_ && voice_queue_->ChatFull(thread_id);
   };
-  voice_ports.fingers_down = []() {
-    // The touch fingers that are down on a touch screen (not a trackpad): the hold is the finger that pressed.
-    std::vector<uint64_t> ids;
-    int devices = 0;
-    SDL_TouchID* touch = SDL_GetTouchDevices(&devices);
-    for (int i = 0; touch && i < devices; ++i) {
-      if (SDL_GetTouchDeviceType(touch[i]) != SDL_TOUCH_DEVICE_DIRECT) {
-        continue;
-      }
-      int count = 0;
-      SDL_Finger** fingers = SDL_GetTouchFingers(touch[i], &count);
-      for (int j = 0; fingers && j < count; ++j) {
-        ids.push_back(fingers[j]->id);
-      }
-      SDL_free(fingers);
-    }
-    SDL_free(touch);
-    return ids;
-  };
+  // The touch fingers that are down on a touch screen (not a trackpad): the hold is the finger that pressed.
+  voice_ports.fingers_down = []() { return ::pp::dude::platform::TouchScreenFingersDown(); };
   voice_ports.stop_playback_then = [this](std::function<void()> then) { voice_playback_->StopThen(std::move(then)); };
-  voice_ports.dp_ratio = [this]() { return context_ ? context_->GetDensityIndependentPixelRatio() : 1.f; };
-  voice_ports.viewport_width_dp = [this]() {
-    const float ratio = context_ ? context_->GetDensityIndependentPixelRatio() : 1.f;
-    return context_ && ratio > 0.f ? static_cast<float>(context_->GetDimensions().x) / ratio : 393.f;
-  };
+  voice_ports.dp_ratio = [this]() { return page_.DpRatio(); };
+  voice_ports.viewport_width_dp = [this]() { return page_.WidthDp(393.f); };
   voice_ports.top_limit_dp = [this]() { return VoiceTopLimitDp(); };
   voice_ports.overlay_top_dp = [this]() { return VoiceOverlayTopDp(); };
   voice_ports.dirty_bubble = []() {
@@ -626,9 +594,7 @@ ChatController::ChatController()
       });
     });
   };
-  const ::pp::dude::view::ElementLookup page_element = [this](const std::string& element_id) -> ui::Element* {
-    return context_ && context_->GetDocument(0) ? context_->GetDocument(0)->GetElementById(element_id) : nullptr;
-  };
+  const ::pp::dude::view::ElementLookup page_element = page_.Lookup();
   playback_ports.show = [page_element](const std::string& key, const ::pp::dude::view::VoiceBubbleShown& shown) {
     ::pp::dude::view::ShowVoiceBubble(page_element, key, shown);
   };
@@ -1224,26 +1190,17 @@ void ChatController::InsertEmojiIntoDraft(const std::string& emoji, bool restore
   const std::string next = std::string(chat_.draft.c_str()) + key;
   chat_.draft = next.c_str();
   DataModelHost::Instance().Dirty("chat", "draft");
-  if (!context_ || context_->GetNumDocuments() == 0) {
+  if (!draft_input_.SetText(next)) {
     return;
   }
-  ui::Element* el = context_->GetDocument(0)->GetElementById("draft-input");
-  auto* draft = ui_dynamic_cast<ui::ElementFormControlTextArea*>(el);
-  if (!draft) {
-    return;
-  }
-  draft->SetValue(next.c_str());
-  const ui::String value = draft->GetValue();
-  const int end = ui::StringUtilities::ConvertByteOffsetToCharacterOffset(value, static_cast<int>(value.size()));
   if (!restore_composer_focus) {
     // Keyboard-panel multi-insert: caret only (unfocused SetSelectionRange does not OSK).
-    draft->SetSelectionRange(end, end);
+    draft_input_.CaretToEnd();
     return;
   }
   // Popover close remounts via SyncLayout; place caret after remount too.
   focus_draft_after_sync_ = true;
-  draft->Focus();
-  draft->SetSelectionRange(end, end);
+  draft_input_.FocusAtEnd();
 }
 
 void ChatController::ReactWithEmoji(const std::string& message_id, const std::string& emoji) {
@@ -2308,11 +2265,10 @@ void ChatController::ApplyHomeFavorites(const std::vector<ChatSessionRow>& rows)
 }
 
 void ChatController::SyncHomeFavoriteSize() {
-  if (!context_) {
+  if (!page_.HasDocument()) {
     return;
   }
-  const float ratio = context_->GetDensityIndependentPixelRatio();
-  const float width_dp = static_cast<float>(context_->GetDimensions().x) / (ratio > 0.f ? ratio : 1.f);
+  const float width_dp = page_.WidthDp(0.f);
   const int avatar = FavoritesRowModel::AvatarDp(width_dp);
   const ui::String size = (std::to_string(avatar) + "dp").c_str();
   if (size == shell_.home_fav_avatar) {
@@ -2811,11 +2767,11 @@ void ChatController::OnMessagesScroll() {
 }
 
 void ChatController::OnSessionsScroll() {
-  ui::Element* el = SessionListElement();
-  if (!el) {
+  const std::optional<ListScroll> list = page_.SessionListScroll();
+  if (!list) {
     return;
   }
-  const bool near_bottom = SessionListNearBottom(el->GetScrollTop(), el->GetScrollHeight(), el->GetClientHeight());
+  const bool near_bottom = SessionListNearBottom(list->top, list->height, list->client);
   if (session_window_.ExtendIfNearBottom(presenter_.List().rows.size(), near_bottom)) {
     ApplySessionList();
     DirtyShell();
@@ -2832,11 +2788,11 @@ void ChatController::OnSessionsLoadMore() {
 }
 
 void ChatController::OnAiSessionsScroll() {
-  ui::Element* el = AiSessionListElement();
-  if (!el || !shell_.ai_sessions_query.empty()) {
+  const std::optional<ListScroll> list = page_.AiSessionListScroll();
+  if (!list || !shell_.ai_sessions_query.empty()) {
     return;
   }
-  const bool near_bottom = SessionListNearBottom(el->GetScrollTop(), el->GetScrollHeight(), el->GetClientHeight());
+  const bool near_bottom = SessionListNearBottom(list->top, list->height, list->client);
   if (ai_session_window_.ExtendIfNearBottom(presenter_.List().ai_rows.size(), near_bottom)) {
     ApplySessionList();
     DataModelHost::Instance().Dirty("shell", "ai_sessions");
@@ -2847,39 +2803,19 @@ void ChatController::FillSessionListAfterLayout() {
   // Rows that do not reach the bottom of the list cannot be scrolled, so the scroll event never asks for more:
   // after a layout, grow the window until the list overflows (or every row is drawn). One step per layout.
   if (shell_.sessions_more) {
-    if (ui::Element* el = SessionListElement();
-        el && SessionListNeedsFill(el->GetScrollHeight(), el->GetClientHeight())) {
+    if (const std::optional<ListScroll> list = page_.SessionListScroll();
+        list && SessionListNeedsFill(list->height, list->client)) {
       OnSessionsLoadMore();
     }
   }
   if (shell_.ai_sessions_query.empty() && ai_session_window_.More(presenter_.List().ai_rows.size())) {
-    if (ui::Element* el = AiSessionListElement(); el &&
-                                                  SessionListNeedsFill(el->GetScrollHeight(), el->GetClientHeight()) &&
-                                                  ai_session_window_.Extend(presenter_.List().ai_rows.size())) {
+    if (const std::optional<ListScroll> list = page_.AiSessionListScroll();
+        list && SessionListNeedsFill(list->height, list->client) &&
+        ai_session_window_.Extend(presenter_.List().ai_rows.size())) {
       ApplySessionList();
       DataModelHost::Instance().Dirty("shell", "ai_sessions");
     }
   }
-}
-
-ui::Element* ChatController::AiSessionListElement() const {
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return nullptr;
-  }
-  ui::ElementDocument* doc = context_->GetDocument(0);
-  for (const char* id : {"ai-drawer-sessions", "ai-list-sessions", "home-ai-sessions"}) {
-    if (ui::Element* el = doc->GetElementById(id); el && el->GetClientHeight() > 0.5f) {
-      return el; // the one laid out (the desktop list stays in the DOM, hidden, on a phone)
-    }
-  }
-  return nullptr;
-}
-
-ui::Element* ChatController::SessionListElement() const {
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return nullptr;
-  }
-  return context_->GetDocument(0)->GetElementById("sidebar-sessions");
 }
 
 void ChatController::OnJumpToLatest() {
@@ -3001,11 +2937,8 @@ void ChatController::ToggleVoiceMode() {
       (void)Store().SaveProfilePrefs(prefs);
     }
   }
-  if (chat_.voice_mode && context_ && context_->GetNumDocuments() > 0) {
-    // The text input is going away: let the keyboard go with it.
-    if (ui::Element* draft = context_->GetDocument(0)->GetElementById("draft-input")) {
-      draft->Blur();
-    }
+  if (chat_.voice_mode) {
+    draft_input_.Blur(); // the text input is going away: let the keyboard go with it
   }
   DataModelHost::Instance().Dirty("chat", "voice_mode");
 }
@@ -3589,8 +3522,8 @@ std::function<bool(uint64_t done, uint64_t total)> ChatController::MakeSendProgr
       DataModelHost::Instance().Dirty("chat", "attachment_ring_decor");
       // The picture bubble: only its ring and its percent line change (every 5%), the row is not drawn again.
       if (const std::optional<std::string> id = pending_uploads_.Progress(percent);
-          id && pending_uploads_.Queue().Find(*id)->ShowsIn(ActiveThreadId()) && context_ && context_->GetDocument(0)) {
-        (void)DrawPendingProgress(context_->GetDocument(0), *id, pending_uploads_.Queue().Find(*id)->percent);
+          id && pending_uploads_.Queue().Find(*id)->ShowsIn(ActiveThreadId()) && page_.HasDocument()) {
+        (void)DrawPendingProgress(page_.Document(), *id, pending_uploads_.Queue().Find(*id)->percent);
       }
     });
     return true;
@@ -4390,8 +4323,7 @@ AttachIntakePorts ChatController::MakeAttachIntakePorts() {
 }
 
 bool ChatController::ChatPaneContains(const DropUiPoint point) const {
-  return DropPaneContains(context_ ? context_->GetDocument(0) : nullptr, ChromeSnapshot().layout_mode, point.x,
-                          point.y);
+  return DropPaneContains(page_.Document(), ChromeSnapshot().layout_mode, point.x, point.y);
 }
 
 void ChatController::HideDropHint() {
@@ -5673,10 +5605,10 @@ void ChatController::ShowDownloadCard(const std::string& message_id) {
       return; // the controller is gone
     }
     // Not showing (or no document): the notes are dropped, the rows are drawn from the true state when the chat is shown.
-    const bool showing = messaging_ready_ && ChatShowing() && context_ && context_->GetNumDocuments() > 0;
+    const bool showing = messaging_ready_ && ChatShowing() && page_.HasDocument();
     // A tap shows its result on its own card(s) now, whatever the full sync does and whenever it comes (the state change
     // still reaches it: it draws the rows from the true state and RedrawCards then makes sure of this card).
-    (void)download_rings_.ShowNoted(showing ? context_->GetDocument(0) : nullptr,
+    (void)download_rings_.ShowNoted(showing ? page_.Document() : nullptr,
                                     [this](const std::string& id) { return DownloadCardState(id); });
   });
 }
@@ -6421,36 +6353,7 @@ void ChatController::RegisterNewsReaderKeys() {
 }
 
 bool ChatController::CycleNewsReaderFocus(const bool backwards) {
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return false;
-  }
-  ui::ElementList found;
-  context_->GetDocument(0)->QuerySelectorAll(found, ".shell-frame--news_reader button");
-  std::vector<ui::Element*> buttons;
-  for (ui::Element* button : found) {
-    if (button->IsVisible(true)) {
-      buttons.push_back(button);
-    }
-  }
-  if (buttons.empty()) {
-    return false; // the phone's sheet: its page tabs as before
-  }
-  size_t at = buttons.size(); // none of the panel's buttons has the focus
-  for (ui::Element* focus = context_->GetFocusElement(); focus && at == buttons.size();
-       focus = focus->GetParentNode()) {
-    const auto it = std::find(buttons.begin(), buttons.end(), focus);
-    if (it != buttons.end()) {
-      at = static_cast<size_t>(it - buttons.begin());
-    }
-  }
-  size_t next = 0;
-  if (at == buttons.size()) {
-    next = backwards ? buttons.size() - 1 : 0;
-  } else {
-    next = backwards ? (at + buttons.size() - 1) % buttons.size() : (at + 1) % buttons.size();
-  }
-  buttons[next]->Focus();
-  return true;
+  return page_.CycleFocus(".shell-frame--news_reader button", backwards); // none: the phone's sheet tabs as before
 }
 
 void ChatController::RegisterMentionPickerKeys() {
@@ -6461,11 +6364,7 @@ void ChatController::RegisterMentionPickerKeys() {
     input_->Register(KeyBinding{
         .key = key,
         .forbidden_modifiers = ui::Input::KM_SHIFT,
-        .when =
-            [this](ui::Context* ctx) {
-              ui::Element* focus = ctx ? ctx->GetFocusElement() : nullptr;
-              return focus && focus->GetId() == "draft-input" && mentions_.IsOpen();
-            },
+        .when = [this](ui::Context* ctx) { return FocusIs(ctx, "draft-input") && mentions_.IsOpen(); },
         .action = [this]() { return !mentions_.ChooseFirst(); },
         .priority = 60, // before Enter sends
     });
@@ -6684,25 +6583,16 @@ void ChatController::StartQuoteReply(const std::string& text, const std::string&
   chat_.quote_reply_text = StructuredTextParser::EscapeText(presenter_.QuotePreview()).c_str(); // bound with data-rml
   DataModelHost::Instance().Dirty("chat", "quote_reply");
   DataModelHost::Instance().Dirty("chat", "quote_reply_text");
-  if (!context_ || context_->GetNumDocuments() == 0) {
+  if (draft_prefix.empty()) {
+    draft_input_.Focus();
     return;
   }
-  auto* draft =
-      ui_dynamic_cast<ui::ElementFormControlTextArea*>(context_->GetDocument(0)->GetElementById("draft-input"));
-  if (!draft) {
+  if (!draft_input_.SetText(draft_prefix)) {
     return;
   }
-  if (!draft_prefix.empty()) {
-    chat_.draft = draft_prefix.c_str();
-    DataModelHost::Instance().Dirty("chat", "draft");
-    draft->SetValue(draft_prefix.c_str());
-  }
-  draft->Focus();
-  if (!draft_prefix.empty()) {
-    const ui::String current = draft->GetValue();
-    const int end = ui::StringUtilities::ConvertByteOffsetToCharacterOffset(current, static_cast<int>(current.size()));
-    draft->SetSelectionRange(end, end);
-  }
+  chat_.draft = draft_prefix.c_str();
+  DataModelHost::Instance().Dirty("chat", "draft");
+  draft_input_.FocusAtEnd();
 }
 
 void ChatController::CancelQuoteReply() {
@@ -6740,19 +6630,7 @@ void ChatController::StartEditMessage(const std::string& message_id) {
   chat_.draft = text->c_str();
   DataModelHost::Instance().Dirty("chat", "draft");
   SyncEditingState();
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return;
-  }
-  auto* draft =
-      ui_dynamic_cast<ui::ElementFormControlTextArea*>(context_->GetDocument(0)->GetElementById("draft-input"));
-  if (!draft) {
-    return;
-  }
-  draft->SetValue(text->c_str());
-  draft->Focus(); // the keyboard comes up, the caret at the end
-  const ui::String current = draft->GetValue();
-  const int end = ui::StringUtilities::ConvertByteOffsetToCharacterOffset(current, static_cast<int>(current.size()));
-  draft->SetSelectionRange(end, end);
+  draft_input_.Put(*text, text->size()); // the keyboard comes up, the caret at the end
 }
 
 void ChatController::CancelEditMessage() {
@@ -6835,7 +6713,7 @@ void ChatController::SyncEditingState() {
 }
 
 void ChatController::JumpToQuotedMessage(const std::string& reply_message_id) {
-  if (!facade_ || !context_ || context_->GetNumDocuments() == 0) {
+  if (!facade_ || !page_.HasDocument()) {
     return;
   }
   auto page = facade_->GetMessagesPage(ActiveThreadId(), std::nullopt, 500);
@@ -6981,18 +6859,7 @@ void ChatController::OnShellLayoutSynced() {
     return;
   }
   focus_draft_after_sync_ = false;
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return;
-  }
-  ui::Element* el = context_->GetDocument(0)->GetElementById("draft-input");
-  auto* draft = ui_dynamic_cast<ui::ElementFormControlTextArea*>(el);
-  if (!draft) {
-    return;
-  }
-  draft->Focus();
-  const ui::String value = draft->GetValue();
-  const int end = ui::StringUtilities::ConvertByteOffsetToCharacterOffset(value, static_cast<int>(value.size()));
-  draft->SetSelectionRange(end, end);
+  draft_input_.FocusAtEnd();
 }
 
 void ChatController::UpdateSidebarPreview(const std::string& preview_text) {
@@ -7444,11 +7311,7 @@ ChatController::ComposerEscape ChatController::OnComposerEscape() {
     CloseSearch(/*refocus_composer=*/true); // the search box has the focus, not the composer
     return ComposerEscape::Handled;
   }
-  if (!context_) {
-    return ComposerEscape::NotInComposer;
-  }
-  ui::Element* focus = context_->GetFocusElement();
-  if (!focus || focus->GetId() != "draft-input") {
+  if (!draft_input_.Focused()) {
     return ComposerEscape::NotInComposer;
   }
   if (mentions_.IsOpen()) {
@@ -8080,12 +7943,9 @@ bool ChatController::Setup(ui::Context* context) {
     if (!input_) {
       break;
     }
-    input_->Register(ComposerReturnBinding(key, composer_return_ports(
-                                                    [](ui::Context* ctx) {
-                                                      ui::Element* focus = ctx ? ctx->GetFocusElement() : nullptr;
-                                                      return focus && focus->GetId() == "draft-input";
-                                                    },
-                                                    [this]() { OnSendMessage(); })));
+    input_->Register(
+        ComposerReturnBinding(key, composer_return_ports([](ui::Context* ctx) { return FocusIs(ctx, "draft-input"); },
+                                                         [this]() { OnSendMessage(); })));
   }
   InstallPasteTriggers();
   // The send-preview page on the wide layout: Enter in its text sends the pictures with a hardware keyboard; the
@@ -8096,9 +7956,7 @@ bool ChatController::Setup(ui::Context* context) {
     }
     input_->Register(ComposerReturnBinding(key, composer_return_ports(
                                                     [this](ui::Context* ctx) {
-                                                      ui::Element* focus = ctx ? ctx->GetFocusElement() : nullptr;
-                                                      return focus && focus->GetId() == "ps-text" &&
-                                                             picture_send_.IsOpen() &&
+                                                      return FocusIs(ctx, "ps-text") && picture_send_.IsOpen() &&
                                                              ChromeSnapshot().layout_mode == LayoutMode::Expanded;
                                                     },
                                                     [this]() { picture_send_.OnSend(); })));
@@ -8112,11 +7970,7 @@ bool ChatController::Setup(ui::Context* context) {
     }
     input_->Register(KeyBinding{
         .key = key,
-        .when =
-            [](ui::Context* ctx) {
-              ui::Element* focus = ctx ? ctx->GetFocusElement() : nullptr;
-              return focus && focus->GetId() == "search-input";
-            },
+        .when = [](ui::Context* ctx) { return FocusIs(ctx, "search-input"); },
         .action =
             [this]() {
               OnSearchEnter();
@@ -8165,14 +8019,7 @@ bool ChatController::Setup(ui::Context* context) {
       [this](const ContextMenuRequest& request) { return menus_.ForRequest(request); });
   ContextMenuHost::Instance().SetTitleResolver(
       [this](const ContextMenuRequest& request) { return menus_.MenuTitleFor(request); });
-  ContextMenuHost::Instance().SetAnchorResolver([](ui::Element* target) -> ui::Element* {
-    for (ui::Element* cur = target; cur; cur = cur->GetParentNode()) {
-      if (cur->HasAttribute("message-id") || cur->HasAttribute("share-text")) {
-        return cur;
-      }
-    }
-    return nullptr;
-  });
+  ContextMenuHost::Instance().SetAnchorResolver(&ChatMenuAnchor);
 
   // After Initialize clears state: Latin UI is ready; CJK waits on deferred faces.
   if (shell_setup_.set_fonts_ready) {
@@ -8392,8 +8239,8 @@ void ChatController::Update() {
         continue;
       }
       pending_uploads_.Apply(item.row_id, OnAppLocked);
-      if (context_ && context_->GetDocument(0)) {
-        DropPendingThumbnail(context_->GetDocument(0), item.row_id); // not drawn again under the lock
+      if (page_.HasDocument()) {
+        DropPendingThumbnail(page_.Document(), item.row_id); // not drawn again under the lock
       }
     }
     if (pending_uploads_.RefreshTail(chat_.messages)) {
@@ -8458,9 +8305,7 @@ void ChatController::QueueTextureRelease(std::vector<std::string> srcs) {
   }
   textures_release_queued_.insert(textures_release_queued_.end(), std::make_move_iterator(srcs.begin()),
                                   std::make_move_iterator(srcs.end()));
-  if (context_) {
-    context_->RequestNextUpdate(0.0); // released two frames on, also in an idle chat
-  }
+  page_.RequestUpdate(); // released two frames on, also in an idle chat
 }
 
 void ChatController::ReleaseQueuedTextures() {
@@ -8474,7 +8319,7 @@ void ChatController::ReleaseQueuedTextures() {
         continue; // back on the page meanwhile
       }
       ++called;
-      hit += ui::ReleaseTexture(TextureKeyForImageSrc(src)) ? 1 : 0;
+      hit += ReleaseImageTexture(src) ? 1 : 0;
     }
     if (called > 0) {
       // No path: how many were asked and how many were loaded (a texture never drawn is not one).
@@ -8482,8 +8327,8 @@ void ChatController::ReleaseQueuedTextures() {
     }
   }
   textures_release_ready_ = std::exchange(textures_release_queued_, {});
-  if (!textures_release_ready_.empty() && context_) {
-    context_->RequestNextUpdate(0.0);
+  if (!textures_release_ready_.empty()) {
+    page_.RequestUpdate();
   }
 }
 
@@ -8553,10 +8398,10 @@ void ChatController::RedrawPreviews() {
 }
 
 void ChatController::DrawDownloadProgress(const std::map<std::string, int>& percents) {
-  if (!messaging_ready_ || !ChatShowing() || !context_ || context_->GetNumDocuments() == 0) {
+  if (!messaging_ready_ || !ChatShowing() || !page_.HasDocument()) {
     return; // not showing: the rows are drawn from the true state when the chat is shown
   }
-  (void)download_rings_.Apply(context_->GetDocument(0), percents);
+  (void)download_rings_.Apply(page_.Document(), percents);
 }
 
 void ChatController::FinishPreviewsProbe() {
@@ -8579,28 +8424,12 @@ void ChatController::FinishPreviewsProbe() {
 }
 
 void ChatController::MeasureVisiblePreviews() {
-  if (!previews_probe_.Active() || previews_probe_.VisibleKnown() || !scroller_.Settled() || !context_ ||
-      context_->GetNumDocuments() == 0) {
+  if (!previews_probe_.Active() || previews_probe_.VisibleKnown() || !scroller_.Settled()) {
     return;
   }
-  ui::ElementDocument* document = context_->GetDocument(0);
-  ui::Element* scroll = document->GetElementById("chat-messages");
-  if (!scroll || scroll->GetClientHeight() <= 0.f) {
-    return;
+  if (std::optional<std::vector<std::string>> on_screen = page_.PicturesOnScreen()) {
+    previews_probe_.SetVisible(*on_screen, std::chrono::steady_clock::now());
   }
-  const float top = scroll->GetAbsoluteOffset(ui::BoxArea::Padding).y;
-  const float bottom = top + scroll->GetClientHeight();
-  ui::ElementList placeholders;
-  document->GetElementsByClassName(placeholders, "chat-picture-placeholder");
-  std::vector<std::string> on_screen;
-  for (ui::Element* element : placeholders) {
-    const float y = element->GetAbsoluteOffset(ui::BoxArea::Border).y;
-    const float h = element->GetBox().GetSize(ui::BoxArea::Border).y;
-    if (y < bottom && y + h > top) {
-      on_screen.push_back(element->GetAttribute<ui::String>("pic-hash", ""));
-    }
-  }
-  previews_probe_.SetVisible(on_screen, std::chrono::steady_clock::now());
 }
 
 void ChatController::ScheduleChatWindowMetric(const std::chrono::milliseconds delay, const bool exited) {
@@ -8644,18 +8473,15 @@ void ChatController::OnSyncLayoutMeasured(const int64_t ms) {
 }
 
 void ChatController::AfterLayout() {
-  if (search_focus_ != SearchFocus::None && context_ && context_->GetNumDocuments() > 0) {
-    const char* id = search_focus_ == SearchFocus::Input ? "search-input" : "draft-input";
+  if (search_focus_ != SearchFocus::None && page_.HasDocument()) {
+    page_.Focus(search_focus_ == SearchFocus::Input ? "search-input" : "draft-input");
     search_focus_ = SearchFocus::None;
-    if (ui::Element* el = context_->GetDocument(0)->GetElementById(id)) {
-      el->Focus();
-    }
   }
-  if (download_rings_.RedrawDue() && facade_ && context_ && context_->GetNumDocuments() > 0) {
+  if (download_rings_.RedrawDue() && facade_ && page_.HasDocument()) {
     // The rows of the sync before this layout are on the screen: the rings drawn directly show the true value again.
-    download_rings_.Redraw(context_->GetDocument(0),
+    download_rings_.Redraw(page_.Document(),
                            [this](const std::string& key) { return facade_->AttachmentProgressForKey(key); });
-    download_rings_.RedrawCards(context_->GetDocument(0),
+    download_rings_.RedrawCards(page_.Document(),
                                 [this](const std::string& message_id) { return DownloadCardState(message_id); });
   }
   SyncComposerOverlay();
@@ -8664,111 +8490,17 @@ void ChatController::AfterLayout() {
   FillSessionListAfterLayout();
 }
 
-namespace {
-
-/** Sets `name` to `dp` unless it already is (no relayout for an unchanged value). Returns whether it changed. */
-bool SetDpIfChanged(ui::Element* element, const char* name, const float dp) {
-  if (!element) {
-    return false;
-  }
-  if (const ui::Property* now = element->GetLocalProperty(name)) {
-    const ui::NumericValue value = now->GetNumericValue();
-    if (value.unit == ui::Unit::DP && std::abs(value.number - dp) < 0.5f) {
-      return false;
-    }
-  }
-  element->SetProperty(name, std::to_string(static_cast<int>(std::lround(dp))) + "dp");
-  return true;
-}
-
-ui::Element* FirstByClass(ui::Element* root, const char* name) {
-  ui::ElementList found;
-  root->GetElementsByClassName(found, name);
-  return found.empty() ? nullptr : found.front();
-}
-
-} // namespace
-
 float ChatController::VoiceOverlayTopDp() const {
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return 0.f;
-  }
-  ui::Element* overlay = context_->GetDocument(0)->GetElementById("shell-chat-overlay");
-  const float ratio =
-      context_->GetDensityIndependentPixelRatio() > 0.f ? context_->GetDensityIndependentPixelRatio() : 1.f;
-  return overlay ? overlay->GetAbsoluteOffset(ui::BoxArea::Border).y / ratio : 0.f;
+  return page_.OverlayTopDp();
 }
 
 float ChatController::VoiceTopLimitDp() const {
   // The voice bubble never rises into the header: the header's lower edge is the lowest y its top may take.
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return 0.f;
-  }
-  ui::Element* overlay = context_->GetDocument(0)->GetElementById("shell-chat-overlay");
-  ui::Element* header = overlay ? FirstByClass(overlay, "shell-chat-overlay-chrome") : nullptr;
-  if (!header) {
-    return 0.f;
-  }
-  const float ratio =
-      context_->GetDensityIndependentPixelRatio() > 0.f ? context_->GetDensityIndependentPixelRatio() : 1.f;
-  return (header->GetAbsoluteOffset(ui::BoxArea::Border).y + header->GetBox().GetSize(ui::BoxArea::Border).y) / ratio;
+  return page_.HeaderBottomDp();
 }
 
 void ChatController::SyncComposerOverlay() {
-  if (context_ && context_->GetNumDocuments() > 0) {
-    ui::ElementDocument* doc = context_->GetDocument(0);
-    if (ui::Element* overlay = doc->GetElementById("shell-chat-overlay")) {
-      KeepClearOfComposer(overlay);
-    } else if (ui::Element* pane = doc->GetElementById("pane-chat")) {
-      // The wide layout: the composer strip floats over the conversation column's end (wide.rcss).
-      KeepClearOfComposer(pane, "pane-composer-chat");
-    }
-  }
-}
-
-void ChatController::KeepClearOfComposer(ui::Element* overlay, const char* mount_id) {
-  // A phone chat's composer is a clear bar with a floating pill over the transcript (TODO #202), which runs down under it: the
-  // transcript's end spacer, its fade and the "new messages" pill follow the bar's height (one line or five, a
-  // picture chip, a quote, the home indicator or the keyboard), so the newest message and the pill stay above it.
-  // The wide layout's frosted composer strip does the same over its column.
-  ui::Element* mount = overlay ? overlay->GetElementById(mount_id) : nullptr;
-  ui::Context* context = mount ? mount->GetContext() : nullptr;
-  if (!context) {
-    return;
-  }
-  const float ratio =
-      context->GetDensityIndependentPixelRatio() > 0.f ? context->GetDensityIndependentPixelRatio() : 1.f;
-  float bar_dp = mount->GetOffsetHeight() / ratio;
-  if (bar_dp <= 0.f) {
-    return;
-  }
-  float clear_dp = bar_dp + kComposerClearGapDp;
-  // The wide layout's composer is a floating panel (its material, inset in the strip): the spacer is measured from the
-  // panel's top edge to where the transcript's visible area ends, not taken from the mount's height, so it holds
-  // whatever the column, the transcript and the strip's margins add up to; the newest message rests above the panel.
-  ui::Element* panel = overlay->QuerySelector(".shell-pane-composer-bar > .bar-material");
-  ui::Element* messages = FirstByClass(overlay, "messages");
-  if (panel && panel->GetOffsetHeight() > 0.f) {
-    const float panel_top = panel->GetAbsoluteOffset(ui::BoxArea::Border).y;
-    bar_dp = (overlay->GetAbsoluteOffset(ui::BoxArea::Border).y + overlay->GetBox().GetSize(ui::BoxArea::Border).y -
-              panel_top) /
-             ratio;
-    if (messages && messages->GetClientHeight() > 0.f) {
-      const float messages_bottom = messages->GetAbsoluteOffset(ui::BoxArea::Padding).y + messages->GetClientHeight();
-      clear_dp = (messages_bottom - panel_top) / ratio + kComposerClearGapDp;
-    } else {
-      clear_dp = bar_dp + kComposerClearGapDp;
-    }
-  }
-  bool changed = SetDpIfChanged(FirstByClass(overlay, "composer-clear"), "height", clear_dp);
-  changed |= SetDpIfChanged(FirstByClass(overlay, "chat-composer-fade"), "bottom", bar_dp);
-  changed |= SetDpIfChanged(FirstByClass(overlay, "chat-jump-latest"), "bottom", bar_dp + kJumpLatestGapDp);
-  if (changed) {
-    // This runs after the frame's layout, and the frame is drawn right after it: the new spacer would be laid out (and the
-    // transcript kept at its bottom) only in the next frame, which an idle window never runs, leaving the newest messages
-    // under the panel (or a gap above it) until the next event. Ask for that frame; with nothing changed it asks for none.
-    AppRuntime::PostUI([]() {});
-  }
+  page_.KeepComposerClear();
 }
 
 void ChatController::Shutdown() {
@@ -9417,9 +9149,7 @@ GroupLinkSheetPorts ChatController::MakeGroupLinkPorts() {
     RevokeLinkAfterConfirm(group_id, link_id, std::move(done));
   };
   ports.copied = [this](const std::string& text) {
-    if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-      system->SetClipboardText(text);
-    }
+    (void)CopyToClipboard(text);
     ShowToast(ViewText("group_link.copied"));
   };
   ports.changed = [this]() { group_info_.Refresh(); };

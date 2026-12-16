@@ -44,6 +44,8 @@
 #include "view/chat/ForwardProgressController.h"
 #include "present/chat/ChatPeerSheet.h"
 #include "view/chat/ChatActions.h"
+#include "view/chat/ChatPage.h"
+#include "view/chat/DraftInput.h"
 #include "view/chat/ChatScreenState.h"
 #include "view/chat/HomeEditDrag.h"
 #include "present/chat/ChatThreadChrome.h"
@@ -77,9 +79,6 @@
 #include "view/ContextMenuHost.h"
 
 #include <source_location>
-#include <ui/base/ObserverPtr.h>
-#include <ui/data/DataModelHandle.h>
-#include <ui/dom/Event.h>
 #include <ui/base/Input.h>
 #include <ui/base/Types.h>
 
@@ -121,13 +120,6 @@ public:
   using AgentConfig = AgentTurnController::AgentConfig;
 
   static AgentConfig ProjectAgent(const AppConfig& config) { return AgentTurnController::ProjectAgent(config); }
-  /** Keeps `overlay`'s transcript end spacer, fade and "new messages" pill clear of its floating composer bar (the
-   *  element `mount_id` inside it), whatever the bar's height: the phone's #shell-chat-overlay, or the wide layout's
-   *  conversation column (#pane-chat, mount #pane-composer-chat). Per frame; changes nothing when they already are. */
-  static void KeepClearOfComposer(ui::Element* overlay, const char* mount_id = "shell-composer-mount");
-  /** Between the newest message and the composer bar; between the "new messages" pill and the bar. */
-  static constexpr float kComposerClearGapDp = 12.f;
-  static constexpr float kJumpLatestGapDp = 16.f;
   /** A conversation row is kept by a list's search when its title or preview contains the (lower-cased) query. */
   static bool SessionRowMatches(const std::string& title, const std::string& preview, const std::string& lowered_query);
   void Apply(const AgentConfig& config) { agent_.ApplyConfig(config); }
@@ -911,9 +903,6 @@ private:
   void OnSessionsLoadMore();
   void FillSessionListAfterLayout();
   void SyncComposerOverlay();
-  ui::Element* SessionListElement() const;
-  /** The AI conversation list on screen: the phone's drawer, else the desktop's AI page list; null when neither shows. */
-  ui::Element* AiSessionListElement() const;
   void OnAiSessionsScroll();
   void OnJumpToLatest();
   // Search inside the open chat (DEV/PLAN-chat-search.md). The decisions are ThreadSearchSession's; these bind
@@ -1043,6 +1032,9 @@ private:
                   std::function<void(bool, std::string)> on_result) override;
 
   ui::Context* context_ = nullptr;
+  /** The page as this controller reads and moves it, and the composer's text input (both read `context_`). */
+  ::pp::dude::view::ChatPage page_{context_};
+  ::pp::dude::view::DraftInput draft_input_{context_};
   ConversationsFacade* facade_ = nullptr;
   /** The chats list's decisions and buttons (pp-app-probe drives the same presenter). */
   ChatPresenter presenter_;

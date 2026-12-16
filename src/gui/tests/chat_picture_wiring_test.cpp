@@ -69,7 +69,7 @@ TEST(ChatPictureWiringTest, TheLockDropsThePicturesThenQueuesTheirRelease) {
   EXPECT_LT(dirty, release) << "drawn without the pictures before the release is queued";
   EXPECT_NE(update.find("ReleaseQueuedTextures()"), std::string::npos);
   const std::string release_body = Body(kController, "void ChatController::ReleaseQueuedTextures(");
-  EXPECT_NE(release_body.find("ui::ReleaseTexture(TextureKeyForImageSrc(src))"), std::string::npos);
+  EXPECT_NE(release_body.find("ReleaseImageTexture(src)"), std::string::npos);
   EXPECT_NE(release_body.find("textures_release_ready_ = std::exchange(textures_release_queued_, {})"),
             std::string::npos)
       << "queued this frame, released the next one (after the page dropped them)";

@@ -1,6 +1,7 @@
 // The desktop scrollbars (wide.rcss "Scrollbars (desktop)"): the thin bar has to be grabbable. Real stylesheets, the
 // real wide chat view, a mouse driven through the context (move, press on the bar, move down, release).
 #include "gui/chat/ChatController.h"
+#include "view/chat/ChatPage.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellLayoutRml.h"
@@ -630,7 +631,7 @@ protected:
         "</div></body></rml>";
     Show(rml);
     for (int i = 0; i < 4; ++i) { // the frames of the real loop: the spacer and the jump button follow the panel
-      ChatController::KeepClearOfComposer(document->QuerySelector("#pane-chat"), "pane-composer-chat");
+      KeepClearOfComposer(document->QuerySelector("#pane-chat"), "pane-composer-chat");
       context->Update();
     }
   }

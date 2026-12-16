@@ -53,7 +53,7 @@ constexpr const char* kHub = "modules/messaging/hub/ConversationsHub.cpp";
 
 TEST(DownloadRingWiring, ProgressDrawsTheRingsAndTouchesNothingElse) {
   const std::string draw = Body(kController, "void ChatController::DrawDownloadProgress(");
-  EXPECT_TRUE(Has(draw, "download_rings_.Apply(context_->GetDocument(0), percents)"));
+  EXPECT_TRUE(Has(draw, "download_rings_.Apply(page_.Document(), percents)"));
   EXPECT_TRUE(Has(draw, "ChatShowing()")) << "a chat that is not shown draws nothing";
   for (const char* forbidden : {"SyncDisplayFromThread", "RefreshFromMessaging", "Dirty", "facade_", "chat_.messages",
                                 "scroller_", "BuildMessageRows", "GetMessage"}) {

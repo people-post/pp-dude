@@ -59,4 +59,43 @@ void DraftInput::Put(const std::string& text, const size_t caret_byte) const {
   draft->SetSelectionRange(caret, caret);
 }
 
+bool DraftInput::SetText(const std::string& text) const {
+  ui::ElementFormControlTextArea* draft = Find(context_);
+  if (!draft) {
+    return false;
+  }
+  draft->SetValue(text.c_str());
+  return true;
+}
+
+void DraftInput::CaretToEnd() const {
+  if (ui::ElementFormControlTextArea* draft = Find(context_)) {
+    const ui::String value = draft->GetValue();
+    const int end = ui::StringUtilities::ConvertByteOffsetToCharacterOffset(value, static_cast<int>(value.size()));
+    draft->SetSelectionRange(end, end);
+  }
+}
+
+void DraftInput::Focus() const {
+  if (ui::ElementFormControlTextArea* draft = Find(context_)) {
+    draft->Focus();
+  }
+}
+
+void DraftInput::FocusAtEnd() const {
+  Focus();
+  CaretToEnd();
+}
+
+void DraftInput::Blur() const {
+  if (ui::ElementFormControlTextArea* draft = Find(context_)) {
+    draft->Blur();
+  }
+}
+
+bool DraftInput::Focused() const {
+  ui::Element* focus = context_ ? context_->GetFocusElement() : nullptr;
+  return focus && focus->GetId() == "draft-input";
+}
+
 } // namespace pp::dude::view
