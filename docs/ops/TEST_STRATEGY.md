@@ -5,7 +5,7 @@
 How we stress and qualify **pp-node** (hop services) and **pp-browser** (product actions). Purpose IDs (`N-*`, `B-*`) are the vocabulary for multi-process work. Deploy smoke layers L0–L2 live in [IMAGE_SMOKE.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/IMAGE_SMOKE.md).
 
 **Doctrine** (design as oracle, tiers vs layers, push-down seams, promote failures downward, skip taxonomy, doc homes): [TESTING.md](../architecture/TESTING.md).  
-**Hard lab** (forced A↛B / impairment ladder): [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md), [projects/hard-lab/](../../projects/hard-lab/).
+**Hard lab** (forced A↛B / impairment ladder): [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md), replaced by pp-node's [node-lab](https://github.com/people-post/pp-node/tree/main/projects/node-lab).
 
 Related: [BUILD.md](BUILD.md), [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md), [NETWORKING.md](../architecture/NETWORKING.md).
 
@@ -406,7 +406,7 @@ Nightly, not PR-blocking, **not** in `all`. Parallel **allowlisted** existing sm
 
 ## Soft designs — hard lab (Gate F)
 
-**Status:** Wave 1–3 (STALE/SEED) scaffold green — [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md), [projects/hard-lab/](../../projects/hard-lab/).
+**Status:** Wave 1–3 (STALE/SEED) scaffold green — [HARD_LAB.md](https://github.com/people-post/pp-node/blob/main/packaging/pp-node/HARD_LAB.md), where each wave lands now: pp-node [TESTING.md § The node lab](https://github.com/people-post/pp-node/blob/main/docs/TESTING.md#the-node-lab).
 
 **Problem:** Relay-smoke + host probes do not force **A↛B**. Deployment risk needs isolated nets + optional impairments.
 
@@ -447,7 +447,7 @@ Multi-process call tests drive a thin client (`pp-call-probe`), not the full GUI
 
 ## Capacity gates
 
-From the first capacity sweeps (`--suite cap`): a hop serves **N₀ = 8** participants with 100% required (12 / 16 are informational; the hop's session participant limit is 8); circuits **M₀ = 4** with 100% required (8 informational). How the gates were set: [projects/hard-lab/CURRENT_STATE.md](../../projects/hard-lab/CURRENT_STATE.md).
+From the first capacity sweeps (`--suite cap`): a hop serves **N₀ = 8** participants with 100% required (12 / 16 are informational; the hop's session participant limit is 8); circuits **M₀ = 4** with 100% required (8 informational). The sweeps and gates: pp-node [TESTING.md § Inventory](https://github.com/people-post/pp-node/blob/main/docs/TESTING.md#inventory-thin).
 
 ---
 

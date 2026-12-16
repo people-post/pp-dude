@@ -66,7 +66,6 @@ One-line intent only. **Phase detail → each folder’s CURRENT_STATE.md.**
 | [peer-scoped-broadcast](peer-scoped-broadcast/) | Peer announce feeds + live broadcast (media tree scale = Spine F) |
 | [social-posts](social-posts/) | Public posts: signed hash-chained author logs, claimed → witnessed → anchored time |
 | [media-client-layers](https://github.com/people-post/pp-cpp-comms/tree/main/projects/media-client-layers/) (in pp-cpp-comms) | Neutral reach / relay-attach / pipeline / device layers; broadcast as a sibling feature of calls |
-| [hard-lab](hard-lab/) | Docker/netns forced-hop + impairment/discovery scenarios (Wave 1–3 partial scaffold) |
 | [network-status-chrome](network-status-chrome/) | Desktop status bar cluster + popover |
 | [multi-device-account](multi-device-account/) | Account ID, shared DEK, link-device |
 | [adp](adp/) | The app's move onto the Amp stack (mesh underlay); the stack's own docs are in [pp-cpp-amp](https://github.com/people-post/pp-cpp-amp/blob/main/README.md#docs) |
@@ -85,6 +84,7 @@ A project that moves takes all its files; nothing stays here but its row ([RD007
 
 | Project | Now in |
 |---------|--------|
+| hard-lab | Moved to pp-node, replaced by its [node-lab](https://github.com/people-post/pp-node/tree/main/projects/node-lab) |
 
 ## Programs in pp-specs
 
