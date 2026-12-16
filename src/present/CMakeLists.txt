@@ -108,6 +108,7 @@ pp_browser_add_feature_library(pp_dude_present
     SupportAsk.cpp
     ThreadSearch.cpp
     ThreadSearchSession.cpp
+    UpdatePrefs.cpp
     ViaNode.cpp
     VoiceSendQueue.cpp
   PUBLIC_LIBS

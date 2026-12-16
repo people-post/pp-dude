@@ -1,6 +1,6 @@
 // "Later" on the Chats list's new-version card is three optional fields of machine.json: absent = never tapped, an
 // old file reads unchanged, and an older build (known keys only) reads a file that carries them as before.
-#include "present/settings/UpdatePrefs.h"
+#include "present/UpdatePrefs.h"
 
 #include "common/ValueJson.h"
 #include "config/ConfigJson.h"

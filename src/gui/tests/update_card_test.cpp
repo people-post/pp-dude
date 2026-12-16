@@ -1,6 +1,6 @@
 // The Chats list's "new version" card: when it shows (the recovery card's rhythm, per announced version), what "Later"
 // remembers on the device, and that ChatController draws and answers it from the advice client-compat gives.
-#include "present/settings/UpdatePrefs.h"
+#include "present/UpdatePrefs.h"
 #include "config/SessionStore.h"
 #include "present/UpdateCard.h"
 #include "gui/chat/ChatController.h"

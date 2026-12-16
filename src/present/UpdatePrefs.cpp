@@ -1,4 +1,4 @@
-#include "present/settings/UpdatePrefs.h"
+#include "present/UpdatePrefs.h"
 
 #include "config/UserPreferences.h"
 #include "present/types/Names.h"
