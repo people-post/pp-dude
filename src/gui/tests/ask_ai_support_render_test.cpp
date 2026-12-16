@@ -8,7 +8,7 @@
 // left in the chats list, no notification), one nobody saw is not.
 #include "config/SessionStore.h"
 #include "i18n/LocalizationService.h"
-#include "gui/chat/AgentTurnController.h"
+#include "present/chat/AgentTurnController.h"
 #include "gui/chat/AskAiPanel.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellFeedback.h"

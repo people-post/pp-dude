@@ -32,7 +32,7 @@
 #include <optional>
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 namespace pp::dude::ai {
 class ToolRegistry;
@@ -42,7 +42,7 @@ namespace pp::dude::config {
 class SessionStore;
 } // namespace pp::dude::config
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Pseudo thread whose blobs_view holds AI image thumbnails; wiped with the other session plaintext views. */
 inline constexpr const char* kAiImageViewThread = "ai-images";
@@ -426,4 +426,4 @@ private:
   std::set<std::string> news_turns_;              // threads whose running turn reads a news item
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

@@ -15,7 +15,7 @@
 #include "platform/NativeFileDialog.h"
 #include "platform/PlatformShareFile.h"
 #include "platform/ui/DropCollector.h"
-#include "gui/chat/AgentTurnController.h"
+#include "present/chat/AgentTurnController.h"
 #include "gui/chat/AskAiPanel.h"
 #include "core/runtime/BackgroundActivity.h"
 #include "view/chat/AttachmentPreparing.h"

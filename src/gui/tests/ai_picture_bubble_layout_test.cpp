@@ -3,7 +3,7 @@
 // same box a chat crops it to, the caption sits directly under it; a click on the picture asks for the big view with
 // the same event a chat picture uses, a right click does not.
 #include "config/SessionStore.h"
-#include "gui/chat/AgentTurnController.h"
+#include "present/chat/AgentTurnController.h"
 #include "present/chat/AiImageAttach.h"
 #include "view/shell/DataModelHost.h"
 

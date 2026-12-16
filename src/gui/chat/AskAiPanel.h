@@ -2,7 +2,7 @@
 
 #include "ai/hub/AgentSession.h"
 #include "present/SupportAsk.h"
-#include "gui/chat/AgentTurnController.h"
+#include "present/chat/AgentTurnController.h"
 #include "present/chat/AgentBusyRules.h"
 #include "view/ShellTypes.h"
 

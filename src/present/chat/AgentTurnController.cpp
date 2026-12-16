@@ -1,4 +1,4 @@
-#include "gui/chat/AgentTurnController.h"
+#include "present/chat/AgentTurnController.h"
 #include "view/ViewSystem.h"
 #include "present/StartupNoticePolicy.h"
 #include "present/chat/ThreadDrafts.h"
@@ -35,7 +35,7 @@
 #include "i18n/ScriptLanguageDetector.h"
 #include "core/runtime/AppLifecycle.h"
 #include "common/runtime/AppRuntime.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 #include "platform/ui/DesktopWindowChrome.h"
 #include "platform/ILocalNotifier.h"
 #include "core/types/IPushDeviceRegistrar.h"
@@ -51,7 +51,6 @@
 #include "ai/MarkdownToRml.h"
 #include "ai/StructuredTextParser.h"
 #include "view/ChatFormHelper.h"
-#include "view/RmlEscape.h"
 #include "view/chat/AssistantBubble.h"
 #include "ai/WorkingSetCodec.h"
 #include "platform/ui/RmlUi_Backend.h"
@@ -64,7 +63,7 @@
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -1353,8 +1352,7 @@ void AgentTurnController::FinishAssistantReply(const std::string& entry_id, cons
       auto found = host_.Facade()->GetMessage(thread_id, entry_id);
       if (found && found->has_value()) {
         ThreadMessage message = **found;
-        message.content_rml = AssistantBubbleRml(DetectChatMessageLanguage(parsed.error),
-                                                 "<p class=\"error\">" + EscapeRml(parsed.error) + "</p>");
+        message.content_rml = AssistantErrorRml(DetectChatMessageLanguage(parsed.error), parsed.error);
         (void)host_.Facade()->UpdateMessage(message);
       }
     }
@@ -1824,4 +1822,4 @@ void AgentTurnController::FlushHeldAgentSend() {
   }
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

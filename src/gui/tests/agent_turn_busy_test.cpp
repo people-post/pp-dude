@@ -1,7 +1,7 @@
 // "Busy" belongs to one thread (B112): the real AgentTurnController is driven with a fake chat screen. What is
 // checked: what the open thread shows as it switches, the queue of AI sends of other threads and how it drains,
 // the queued bubble, the stop key, and the fate of a held send.
-#include "gui/chat/AgentTurnController.h"
+#include "present/chat/AgentTurnController.h"
 #include "present/NewsReader.h"
 #include "config/SessionStore.h"
 #include "i18n/LocalizationService.h"
@@ -494,7 +494,7 @@ TEST(AgentTurnHomeSendTest, OnlyTheAiPagesOwnComposerStartsANewConversation) {
   chrome.nav_tab = NavTab::Sessions;
   EXPECT_FALSE(SendStartsHomeConversation(chrome));
   // The image path cannot run without a messaging facade here: it is read from the source.
-  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/gui/chat/AgentTurnController.cpp");
+  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/present/chat/AgentTurnController.cpp");
   std::stringstream source;
   source << in.rdbuf();
   const std::string text = source.str();

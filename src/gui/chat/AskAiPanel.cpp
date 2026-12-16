@@ -3,7 +3,7 @@
 #include "gui/chat/AskAiPanel.h"
 
 #include "i18n/ScriptLanguageDetector.h"
-#include "gui/chat/AgentTurnController.h"
+#include "present/chat/AgentTurnController.h"
 #include "present/chat/AiImageAttach.h"
 #include "present/chat/ChatAnswer.h"
 #include "view/shell/DataModelHost.h"

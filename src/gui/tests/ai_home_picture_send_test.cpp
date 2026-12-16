@@ -2,7 +2,7 @@
 // then does the send make the new conversation. By then the person may have gone to another chat, or the assistant
 // may be busy: nothing is created, nothing is switched, the picture and the line go back (done(false)) and the pill
 // says why. Fake host; the worker and UI run through AppRuntime with a bounded wait.
-#include "gui/chat/AgentTurnController.h"
+#include "present/chat/AgentTurnController.h"
 #include "common/runtime/AppRuntime.h"
 #include "config/SessionStore.h"
 #include "i18n/LocalizationService.h"

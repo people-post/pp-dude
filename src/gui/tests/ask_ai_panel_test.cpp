@@ -8,7 +8,7 @@
 #include "present/AccountGate.h"
 #include "present/ErrorText.h"
 #include "gui/chat/AskAiPanel.h"
-#include "gui/chat/AgentTurnController.h"
+#include "present/chat/AgentTurnController.h"
 #include "present/settings/SettingsController.h"
 #include "view/UserFeedback.h"
 #include "view/shell/ShellFeedback.h"
@@ -931,7 +931,7 @@ TEST_F(AskAiInputRowTest, ThePanelPreparesThroughTheChatsOneAndAHalfMegabytePath
   // 2048, metadata dropped) through AgentTurnController::PrepareAiImage.
   const std::string header = ReadSource("src/platform/AiImagePrep.h");
   EXPECT_NE(header.find("size_t max_bytes = 1536u * 1024u"), std::string::npos);
-  const std::string controller = ReadSource("src/gui/chat/AgentTurnController.cpp");
+  const std::string controller = ReadSource("src/present/chat/AgentTurnController.cpp");
   EXPECT_NE(Body(controller, "Roe<PreparedDraft> PrepareAiImageDraft(").find("PrepareAiImageFromFile(path)"),
             std::string::npos);
   EXPECT_NE(Body(controller, "void AgentTurnController::PrepareAiImage(").find("PrepareAiImageDraft(path"),
