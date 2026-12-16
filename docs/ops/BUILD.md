@@ -59,8 +59,7 @@ changes version in the same pull request as its section and its entry in
 The configure joins this file and every pin's (pp-specs is left out: only tests use it) into
 `<build>/generated-assets/licenses/THIRD_PARTY_NOTICES.md` ([`cmake/ThirdPartyNotices.cmake`](../../cmake/ThirdPartyNotices.cmake)),
 each part headed by its repository and tag. Every package carries it under `assets/licenses/`, and Help → Open-source
-licences shows it. A pin without the file fails the configure; until every pin has one, configure with
-`-DPP_THIRD_PARTY_NOTICES_REQUIRED=OFF` to get a warning and a note in the file instead (the option goes away then).
+licences shows it. A pin without the file fails the configure.
 
 If base `third_party/` trees are missing, run `./scripts/vendor/vendor_import.sh` from the repo root.
 

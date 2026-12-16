@@ -14,13 +14,6 @@
 
 include_guard(GLOBAL)
 
-# Off only while some pinned repositories have no THIRD_PARTY_NOTICES.md yet: their part then says so instead of
-# failing the configure. This option goes away once every pin carries its file (CS023's order: the libraries tag
-# their files first, then the products pin them).
-option(PP_THIRD_PARTY_NOTICES_REQUIRED
-  "Fail the configure when a pinned repository has no THIRD_PARTY_NOTICES.md (temporary: goes away once every pin has one)"
-  ON)
-
 # Pins used only by the tests: nothing of theirs reaches a package, so their files are not joined. PpPins.cmake marks
 # no pin as tests-only in data (pp_pin takes no such flag), hence this short list.
 set(PP_THIRD_PARTY_NOTICES_TESTS_ONLY pp-specs)
@@ -68,7 +61,6 @@ function(pp_third_party_notices_assemble)
       set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_file}")
     else()
       list(APPEND _missing "${_name} ${_label}")
-      set(_text "${_name} ${_label} has no THIRD_PARTY_NOTICES.md: the third-party components it carries are not listed here.")
     endif()
     _pp_third_party_notices_part(_part "${_name}" "${_label}" "${_text}")
     string(APPEND _joined "${_part}")
@@ -77,13 +69,9 @@ function(pp_third_party_notices_assemble)
 
   if(_missing)
     list(JOIN _missing ", " _missing_text)
-    if(PP_THIRD_PARTY_NOTICES_REQUIRED)
-      message(FATAL_ERROR
-        "${PROJECT_NAME}: these pinned repositories have no THIRD_PARTY_NOTICES.md: ${_missing_text}.\n"
-        "  The app ships every pin's notices (pp-specs cpp-source-layout CS023): pin a release that has the file. "
-        "Until every library has one, -DPP_THIRD_PARTY_NOTICES_REQUIRED=OFF builds with a note in its place.")
-    endif()
-    message(WARNING "${PROJECT_NAME}: no THIRD_PARTY_NOTICES.md in ${_missing_text}; the licences file says so")
+    message(FATAL_ERROR
+      "${PROJECT_NAME}: these pinned repositories have no THIRD_PARTY_NOTICES.md: ${_missing_text}.\n"
+      "  The app ships every pin's notices (pp-specs cpp-source-layout CS023): pin a release that has the file.")
   endif()
 
   # Written only when it changed: an unchanged file keeps its time, so nothing that copies it runs again. The Android
