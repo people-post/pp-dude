@@ -145,9 +145,9 @@
 #include "calls/hub/CallUiBackend.h"
 #include "messaging/hub/ConversationsFacade.h"
 #include "messaging/hub/ConversationsHub.h"
-#include "feature/product/MakeCallFunctionalPorts.h"
-#include "feature/product/ProductStack.h"
-#include "feature/product/HubSettingsProjection.h"
+#include "product/MakeCallFunctionalPorts.h"
+#include "product/ProductStack.h"
+#include "product/HubSettingsProjection.h"
 #include "ai/StructuredTextParser.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "lib/ui/PeoplePickerLogic.h"
@@ -163,7 +163,7 @@
 #include "core/runtime/AppLifecycle.h"
 #include "core/runtime/BackgroundSyncScheduler.h"
 #include "common/runtime/AppRuntime.h"
-#include "feature/product/ProductOwners.h"
+#include "product/ProductOwners.h"
 #include "core/runtime/FramePacing.h"
 
 #include <SDL3/SDL_hints.h>

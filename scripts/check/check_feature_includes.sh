@@ -41,14 +41,14 @@ check_absent "ai must not include retired feature/ui/" \
 check_absent "ai must not include gui/" \
   '#include "gui/' src/ai/hub
 
-for module in broadcast settings ai; do
-  check_absent "$module must not include feature/product/ (only app/ and gui/ compose it)" \
-    '#include "feature/product/' "src/feature/$module"
+for dir in src/feature/settings src/ai; do
+  check_absent "${dir#src/} must not include product/ (only app/ and gui/ compose it)" \
+    '#include "product/' "$dir"
 done
 # The presenters are the app's (capability-repos CR019): only app/ and gui/ (and pp-app-probe) read them.
-for module in broadcast settings ai product; do
-  check_absent "$module must not include feature/presenters/ (only app/ and gui/ use them)" \
-    '#include "feature/presenters/' "src/feature/$module"
+for dir in src/feature/settings src/ai src/product; do
+  check_absent "${dir#src/} must not include feature/presenters/ (only app/ and gui/ use them)" \
+    '#include "feature/presenters/' "$dir"
 done
 
 # The comms modules (the conversations hub, calls, live, …) are pp-cpp-comms' (CR030): its own gate keeps a module to

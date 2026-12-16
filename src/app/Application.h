@@ -16,7 +16,7 @@
 #include "common/Error.h"
 #include "common/Module.h"
 #include "messaging/hub/ConversationsHub.h"
-#include "feature/product/ProductStack.h"
+#include "product/ProductStack.h"
 #include "core/runtime/AppLifecycle.h"
 #include "platform/ui/TrayIcon.h"
 

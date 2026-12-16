@@ -73,7 +73,7 @@ TEST(LaneFetchCompletionWiringTest, EachLaneTurnIsBoundedAndASlowOneLogged) {
       << "the host applies the role's budget (an operator's mesh.limits may override it)";
 
   // The owner (ProductMesh, capability-repos CR018) neither overrides it nor drives Amp's reporter itself: it observes.
-  const std::string owner = ReadFile(std::string(PP_SOURCE_DIR) + "/src/feature/product/ProductMesh.cpp");
+  const std::string owner = ReadFile(std::string(PP_SOURCE_DIR) + "/src/product/ProductMesh.cpp");
   EXPECT_EQ(owner.find("SetTurnBudget("), std::string::npos) << "the role's preset, not the owner's";
   EXPECT_EQ(owner.find("turn_budget"), std::string::npos) << "no tuning of it either";
   const std::string body = Body(owner, "void ProductMesh::WatchLaneTurns()");

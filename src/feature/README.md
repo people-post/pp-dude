@@ -44,7 +44,7 @@ src/feature/
 ├── broadcast/        (in modules/broadcast/feature/, CR022) Live broadcast viewer (`pp_feature_broadcast`) — sibling of calls, shared layers only
 ├── conversation/     (in pp-cpp-comms' modules/conversation/hub/, CR029 move 3) The groups' membership workflows (`pp_feature_conversation`); the hub owns them and fills their port to messaging's sends
 ├── conversations/    (in pp-cpp-comms' modules/messaging/hub/, CR022) Conversations hub, chat on delivery; ConversationsFacade; `HubLifecycleListener` (the hub's one listener: the profile session)
-├── product/          `ProductStack` (`pp_feature_product`): the profile session — the mesh, the hub (its messaging part) and calls and broadcast as its participants (`SessionParticipant`) — the one module that sees all three; only app/ and gui/ include it
+├── product/          (now [`src/product/`](../product/), SRC_LAYOUT) `ProductStack` (`pp_dude_product`): the profile session — the mesh, the hub (its messaging part) and calls and broadcast as its participants (`SessionParticipant`) — the one module that sees all three; only app/ and gui/ include it
 └── presenters/       The app's presenters (`pp_feature_presenters`, CR019): `ChatPresenter` (the chats list) and `CallPresenter` (the call screen) — decisions + buttons, headless; the GUI renders them, pp-app-probe drives them; only app/ and gui/ include it
 ```
 
@@ -68,7 +68,7 @@ Start points when exploring:
 - Conversations hub → `conversations/ConversationsHub.h`, `conversations/MeshDeliveryOrchestrator.h`
 - Call session → `calls/CallStack.h`
 - Window shell → `gui/shell/ShellHost.h`
-- Chat screen → `gui/chat/ChatController.h`, `feature/product/MessagingTools.h`
+- Chat screen → `gui/chat/ChatController.h`, `product/MessagingTools.h`
 - Settings apply → `settings/SettingsLogic.h`, `settings/SettingsSectionHandler.h`
 
 Includes use the repo root: `#include "feature/conversations/ConversationsHub.h"`. GUI includes use `gui/…` from `src/gui/` / `src/app/` only.

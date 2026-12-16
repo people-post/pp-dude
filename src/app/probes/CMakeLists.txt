@@ -41,7 +41,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
   endif()
   if(TARGET pp_messaging_hub)
     # The mesh's reach inputs, hop policy feed and network reaction are the app's (feature/product, CR029 move 2d).
-    target_link_libraries(pp-call-probe PRIVATE pp_messaging_hub pp_feature_product)
+    target_link_libraries(pp-call-probe PRIVATE pp_messaging_hub pp_dude_product)
   else()
     target_sources(pp-call-probe PRIVATE
       ${PP_CPP_COMMS_DIR}/modules/delivery/AmpDirectChatTransport.cpp
@@ -52,7 +52,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
   set_target_properties(pp-call-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${_pp_node_tools_out}")
   install(TARGETS pp-call-probe RUNTIME DESTINATION bin)
 
-  if(PP_BUILD_TESTS AND TARGET pp_calls_hub AND TARGET pp_messaging_hub AND TARGET pp_feature_product)
+  if(PP_BUILD_TESTS AND TARGET pp_calls_hub AND TARGET pp_messaging_hub AND TARGET pp_dude_product)
     # Product stack over a real loopback Amp stack (the harness the hard lab drives).
     add_executable(pp_browser_call_probe_test
       tests/product_stack_harness_test.cpp
@@ -68,7 +68,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
       pp_calls_hub
       pp_broadcast_hub
       pp_messaging_hub
-      pp_feature_product
+      pp_dude_product
       GTest::gtest
       GTest::gtest_main
     )
@@ -80,14 +80,14 @@ endif()
 
 # pp-app-probe: the app with no GUI (same Bootstrap + ProductStack), one scripted user per process.
 # Desktop configure only (needs the product feature stack).
-if(TARGET pp_feature_product)
+if(TARGET pp_dude_product)
   add_executable(pp-app-probe
     app_probe/main.cpp
     ${CMAKE_SOURCE_DIR}/src/app/Bootstrap.cpp
   )
   target_include_directories(pp-app-probe PRIVATE ${CMAKE_SOURCE_DIR}/src)
   target_link_libraries(pp-app-probe PRIVATE
-    pp_feature_product
+    pp_dude_product
     pp_feature
     pp_base
     pp_core_base

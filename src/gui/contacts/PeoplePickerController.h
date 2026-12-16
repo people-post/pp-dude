@@ -3,7 +3,7 @@
 #include "common/Module.h"
 #include "feature/presenters/ChatPresenter.h"
 #include "messaging/hub/MessagingContactsPorts.h"
-#include "feature/product/MessagingPeoplePickerPorts.h"
+#include "product/MessagingPeoplePickerPorts.h"
 #include "gui/CallActionsPorts.h"
 #include "gui/ChatSessionPorts.h"
 #include "gui/contacts/ContactsNotifyPorts.h"

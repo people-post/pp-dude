@@ -944,7 +944,7 @@ app starts (CR005), then move the records plane, and realtime last.
    the app may include of a module is declared, so the cut moves files and changes no include.
    - Each module's `interface.txt` lists its `[app]` headers (the facade, ports, the voice API, stateless helpers)
      and its `[composition]` headers (the hub, settings, runtimes, workflows the app wires), which only `src/app/`
-     and `src/feature/product/` (probes included) may include; `types/` is always public, `testing/` from tests.
+     and `src/product/` (probes included) may include; `types/` is always public, `testing/` from tests.
      `scripts/check/check_module_interface.py` (lint) checks every include of `modules/` from the app; its allowlist
      only shrinks, and is empty with all nine modules behind it (the presenter tests that built a call stack
      themselves build it through calls' test kit).

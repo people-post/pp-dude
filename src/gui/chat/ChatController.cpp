@@ -149,7 +149,7 @@
 #include "gui/SettingsController.h"
 #include "lib/ui/PaymentFeedback.h"
 #include "gui/UserFeedback.h"
-#include "feature/product/DemoDataSeeder.h"
+#include "product/DemoDataSeeder.h"
 #include "core/product/DevTools.h"
 #include "gui/BlobQuotaRecoveryFlow.h"
 #include "mesh/reachability/Reachability.h"

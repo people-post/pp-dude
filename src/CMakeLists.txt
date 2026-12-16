@@ -32,6 +32,8 @@ if(NOT PP_HEADLESS)
   add_subdirectory(scan)
   # The AI: the shell's planner, its clients and tools (lib level), and its sessions (hub/).
   add_subdirectory(ai)
+  # The product: the composition of the modules for the profile's role (ProductStack); never the view.
+  add_subdirectory(product)
 endif()
 add_subdirectory(lib)
 

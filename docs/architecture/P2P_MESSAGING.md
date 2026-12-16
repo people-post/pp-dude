@@ -241,7 +241,7 @@ Local `@ai` uses `AgentSession::SubmitScopedAssist` with thread transcript conte
 | `modules/messaging/RelayReceivePipeline.*` | Inbound verify + classifier + backfill ingest (the local keys from people through `LocalKeys`) |
 | `modules/messaging/hub/MessageRouter.*` | Composer routing |
 | `modules/messaging/hub/ContactActionDispatcher.*` | Chip payloads |
-| `src/feature/product/MessagingTools.*` | Agent tool definitions (messaging meets AI in the product composition) |
+| `src/product/MessagingTools.*` | Agent tool definitions (messaging meets AI in the product composition) |
 | `src/base/people/ContactsStore.*` | Local contacts.json; `AddEmpty` / `AddFromDirectoryHit` (merge) / `ApplyRemoteSnapshot` / `Upsert` |
 | `src/gui/contacts/ContactsController.*` | Contacts list/detail UI; local edit + Sync; message gating |
 | `src/base/messaging/DirectChatTarget.*` | Contact → `PeerSessionKey` identity (relay preferred, peer fallback) |

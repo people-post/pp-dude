@@ -4,7 +4,6 @@ include(PpBrowserFeature)
 # Rml presenters live in src/gui/ (F008); feature stays Rml-free at the module edge. The GUI-free presenters
 # (decisions and buttons, also driven by pp-app-probe) are the app's: feature/presenters (CR019).
 add_subdirectory(settings)
-add_subdirectory(product)
 add_subdirectory(presenters)
 
 set(PP_FEATURE_MODULE_LIBS
@@ -14,7 +13,7 @@ set(PP_FEATURE_MODULE_LIBS
   pp_calls_hub
   pp_broadcast_hub
   pp_messaging_hub
-  pp_feature_product
+  pp_dude_product
   pp_feature_presenters
 )
 

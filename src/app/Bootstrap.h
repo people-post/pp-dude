@@ -2,7 +2,7 @@
 
 #include "config/BootstrapTypes.h"
 #include "common/Error.h"
-#include "feature/product/ProductStack.h"
+#include "product/ProductStack.h"
 #include "common/PbrCompat.h"
 
 namespace pbr {

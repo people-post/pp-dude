@@ -56,7 +56,7 @@ TEST(StatusbarIoLockWiringTest, TheOperatorSnapshotTakesNoIoLock) {
 
 TEST(StatusbarIoLockWiringTest, TheLinkCountIsPublishedFromTheLane) {
   // The count is the mesh owner's (ProductMesh, capability-repos CR018); the hub forwards it.
-  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/src/feature/product/ProductMesh.cpp");
+  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/src/product/ProductMesh.cpp");
   ASSERT_FALSE(source.empty()) << "ProductMesh.cpp not found";
   const size_t start = source.find("void ProductMesh::StartLinkState()");
   ASSERT_NE(start, std::string::npos);
@@ -71,7 +71,7 @@ TEST(StatusbarIoLockWiringTest, TheLinkCountIsPublishedFromTheLane) {
   EXPECT_EQ(body.find("RunOnLane"), std::string::npos);
   EXPECT_EQ(body.find("OperatorSnapshot()"), std::string::npos) << "not from the lane's own callbacks";
   // The session stops the mesh (SessionMesh, step 2a-4): the listener goes first.
-  const std::string session = ReadFile(std::string(PP_SOURCE_DIR) + "/src/feature/product/SessionMesh.cpp");
+  const std::string session = ReadFile(std::string(PP_SOURCE_DIR) + "/src/product/SessionMesh.cpp");
   const size_t stop = session.find("void SessionMesh::StopMesh()");
   ASSERT_NE(stop, std::string::npos);
   const std::string stop_body = session.substr(stop, session.find("\n}\n", stop) - stop);

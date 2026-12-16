@@ -19,7 +19,7 @@
 #include "broadcast/hub/AmpBroadcastTransport.h"
 #include "delivery/AmpDirectChatTransport.h"
 #include "delivery/PeerPort.h"
-#include "feature/product/MeshConnectivityWiring.h"
+#include "product/MeshConnectivityWiring.h"
 #include "config/Config.h"
 #include "common/MeshAlias.h"
 

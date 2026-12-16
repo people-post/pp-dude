@@ -850,7 +850,7 @@ Payloads remain **opaque** — no names, thread ids, or media (an id the sender 
 
 ## Native agent tools
 
-[`MessagingTools`](../../src/feature/product/MessagingTools.cpp) exposes `search_people`, `register_user`, and `update_profile_nickname` as native C++ tools calling `ConversationsHub` → `Http*Client` directly (not via MCP).
+[`MessagingTools`](../../src/product/MessagingTools.cpp) exposes `search_people`, `register_user`, and `update_profile_nickname` as native C++ tools calling `ConversationsHub` → `Http*Client` directly (not via MCP).
 
 ## MCP client buckets
 

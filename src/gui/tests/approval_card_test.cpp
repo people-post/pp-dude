@@ -3,8 +3,8 @@
 #include "gui/chat/ApprovalCard.h"
 
 #include "common/Utilities.h"
-#include "feature/product/MessagingTools.h"
-#include "feature/product/testing/TestMessagingFacade.h"
+#include "product/MessagingTools.h"
+#include "product/testing/TestMessagingFacade.h"
 #include "feature/settings/SettingsTools.h"
 #include "i18n/LocalizationService.h"
 #include "ai/ToolRegistry.h"

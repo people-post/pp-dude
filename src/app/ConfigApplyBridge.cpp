@@ -1,6 +1,6 @@
 #include "app/ConfigApplyBridge.h"
 
-#include "feature/product/HubSettingsProjection.h"
+#include "product/HubSettingsProjection.h"
 #include "config/BackendProfile.h"
 #include "platform/ILocalNotifier.h"
 
