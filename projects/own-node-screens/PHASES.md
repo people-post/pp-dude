@@ -9,6 +9,6 @@ Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md).
 - [x] **on3 The message sign (pp-dude).** Pin on2; "Via your node" in a message's status.
 - [ ] **on4 The invite and the join.** After the flow is chosen ([design § 6](DESIGN.md#6-open-the-invite-flow)): in settings, the
   picker and the pending section; in the chat, an invite line and its engine notice (pp-cpp-comms) first.
-- [ ] **on5 The owner's claim.** After pp-cpp-core's claim release ([CLAIM.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/CLAIM.md)):
+- [x] **on5 The owner's claim.** After pp-cpp-core's claim release ([CLAIM.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/CLAIM.md)):
   the add field takes a claim code (ON007); the app sends `claim` and keeps the link its reply carries.
 - [ ] **on6 The arrangement.** The layouts arranged over the same calls (design § 4).

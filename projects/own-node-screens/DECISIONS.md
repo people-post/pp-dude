@@ -69,3 +69,21 @@ until then the add field takes a plain node link.
 
 **Why:** the owner should not need to know whether they hold a link or a claim code; one field takes what the node
 shows.
+
+## ON008 — The operator key is a DEK-sealed file of the profile (code design)
+
+**Status:** Accepted (2026-12-16, code design)
+
+The account's operator key ([CLAIM.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/CLAIM.md):
+made at the first claim, apart from the account key; one may certify all of the account's nodes) lives in
+`operator_key.enc` in the profile, sealed under the profile's DEK as the app's other secrets are: the operator key
+file's JSON ([OPERATOR_FILES.md § The operator key](https://github.com/people-post/pp-specs/blob/main/contracts/relay/OPERATOR_FILES.md#the-operator-key-secret))
+inside a schema-versioned envelope naming its account
+([DATA_LAYOUT](../../docs/contracts/DATA_LAYOUT.md), [AT_REST_ENCRYPTION § Operator key plaintext](../../docs/contracts/AT_REST_ENCRYPTION.md#operator-key-plaintext-inside-operator_keyenc)).
+Every later claim of the account reuses it. It stays on the device: only its public key leaves, in the certificates it
+signs. Only the main device claims, so it is the main device's file.
+
+**Why:** a sealed file per profile follows the at-rest rules the app already keeps (a DEK consumer, atomic writes, a
+newer app's file never written over) with no new mechanism; the key file's own format inside it means a later export
+for the operator's shell is the same bytes. Not derived from the recovery seed: whoever holds the phrase holds the
+account, and the operator key is meant to be a key apart from it.

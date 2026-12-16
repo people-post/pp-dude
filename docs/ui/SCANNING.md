@@ -9,9 +9,11 @@ locator may carry the person's preferred relay's address — its origin and its 
 ([ACCOUNT_CARD § Locator](../contracts/ACCOUNT_CARD.md#locator-qr-code-invite-link), multi-relay MR008): the new contact
 keeps it as its relay until their card arrives, so a first message can reach their mailbox, signed for the PeerId that
 relay's certificate names.
-Me → My relays → **Add relay…** also scans: a relay's link (`https://host#relay:…`) or a node's (`pp-relay-v1:…`) shown
-as a QR code goes into its field and is checked as a pasted link ([UI_DESIGN_SYSTEM § My relays](UI_DESIGN_SYSTEM.md#my-relays)).
-A node's link read by the scan beside Me opens My relays with it in that field, to add there (own-node-screens ON003).
+Me → My relays → **Add relay…** also scans: a relay's link (`https://host#relay:…`), a node's (`pp-relay-v1:…`) or a
+new node's claim code (`pp-node-claim-v1:…`) shown as a QR code goes into its field and is taken as pasted text: a link
+added, a claim code claimed ([UI_DESIGN_SYSTEM § My relays](UI_DESIGN_SYSTEM.md#my-relays)). A node's link or a claim
+code read by the scan beside Me opens My relays with it in that field, to add or claim there (own-node-screens ON003,
+ON007).
 Linking a device ([LINK_DEVICE.md](../contracts/LINK_DEVICE.md)) scans too, each side its own payload, read as binary
 bytes: Me → Security → Link a new device reads the new device's code, and the new device's link page (under the PIN
 gate, which steps aside while the camera is open and comes back when nothing was read: `Open`'s `on_closed`) reads the
@@ -67,7 +69,7 @@ feature. The scanner does not navigate URLs, add contacts or execute decoded com
 Application owns `QrScanController` and binds its ports; Contacts supplies the caller-specific
 locator handling through `OfferInvite`, and hands a `pp://join/…` payload first to the chats'
 `GroupJoinPrompt` (`ContactsController::BindGroupJoinOffer` → `ChatController::OfferGroupJoin`), and a scanned node's
-link to My relays (`ContactsController::BindRelayLinkOffer` → `SettingsController::OfferNodeRelayLink`).
+link or claim code to My relays (`ContactsController::BindRelayLinkOffer` → `SettingsController::OfferNodeRelayLink`).
 
 **Where a link arrives.** One rule for every entry: a `pp://join/…` anywhere in the text goes to the
 join prompt (`group_invite_link::Find`), else a contact locator or a card (its text form, or a `.ppcard` file opened or

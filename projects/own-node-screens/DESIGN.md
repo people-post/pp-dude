@@ -39,15 +39,16 @@ A scan from the **Scan** action beside Me that reads a node's link opens My rela
 (ON003), so the person does not need to know where nodes go.
 
 **The owner's add becomes a claim** (HN005), as [pp-specs CLAIM.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/CLAIM.md)
-defines it: the add field takes a claim code by its kind, as it takes a link (ON003), and the app keeps the link the
-`claim` reply carries. It is built with pp-cpp-core's claim codec and client (on5); until then the add field takes a
-plain node link, as an operator-certified node gives today. The link's optional `relays`
-([LINK.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/LINK.md)) is read once that core release
-is pinned.
+defines it: the add field (and its Scan, and the Scan beside Me) takes a claim code by its kind, as it takes a link
+(ON003, ON007), and the app adds the node by the link the `claim` reply carries, as a pasted link is added. Only the
+main device claims. While it runs the field says `Setting up your node…`; each refusal is in words. A plain node link
+still goes to the node add. The link's optional `relays`
+([LINK.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/LINK.md)) reads with the pinned core and
+is handed to the engine as it came.
 
 ## 3. Under the screen
 
-What exists (pp-cpp-comms v0.31.0 and pp-dude main) and what each part still needs.
+What exists (pp-cpp-comms v0.33.0, pp-cpp-core v7.2.0 and pp-dude main) and what each part still needs.
 
 ### Add by link
 
@@ -61,6 +62,24 @@ What exists (pp-cpp-comms v0.31.0 and pp-dude main) and what each part still nee
   pending, join, decline); the mapping of the facade's lists into #957's facts; the routing by link kind in the add
   field and in the Me scan (today a scanned node link goes to the https add and fails there, and the Me scan calls it
   unsupported).
+
+### The claim
+
+- **Built (pp-dude, on5):** `NodeClaimFlow` (`src/feature/settings/NodeClaim.{h,cpp}`) over pp-cpp-core's claim code
+  and `NodeClaimClient`: the request card, the operator key (ON008, `OperatorKeyStore`), the certificate the key signs
+  for the node (version 2, the Amp binding, the account as `owner`; read back before it goes), `claim`, then
+  `AddNodeRelay` with the answered link (the engine lists it in `owned_relays` and registers as owner). A claim whose
+  answer was lost is sent again with the same certificate, so the node's `already_claimed` and its identity show it took
+  (CLAIM.md § A lost answer); the certificate is kept in memory until the node is added. `NodeClaimFailureText` words
+  every refusal. The routing by kind is `RelayAddKindOf`.
+- **Missing (pp-cpp-comms):** a way for the app to reach an unclaimed node over Amp. The engine reaches node relays on
+  its own relay port (`NodeRelayAccess`, private to the hub); the facade offers no relay-call transport to a PeerId that
+  is not yet a relay of ours. Needed: a facade call that answers an `IRelayTransport` over Amp to a claim code's PeerId
+  with its address hints (and, once the engine dials them, its `relays`), on the hub's relay port and detached with the
+  mesh; none while the mesh is down. Until it is there the app's claim port is unset and the claim says this version
+  cannot set up a node yet.
+- **Not testable end to end yet:** pp-node's side of the claim (home-node hn2) is not merged; the flow is tested
+  against a node played in memory.
 
 ### Invite and join
 
