@@ -4940,9 +4940,9 @@ select selectbox option {
   height: 18dp;
 }
 
-/* Phone round button (DEV/PLAN-minimal-nav.md G, Kenneth 2026-11-07 "像苹果一样"): a 52dp target around a 44dp raised disc
-   (a soft top-to-bottom gradient and a faint shadow) holding a 24dp icon, the disc 16dp from the screen edge; darker while pressed (colors-*.rcss). Back, menu, avatar, plus, new, close alike. The desktop
-   keeps its own buttons. */
+/* Phone round button (DEV/PLAN-minimal-nav.md G, Kenneth 2026-11-07 "像苹果一样"): a 52dp target around a 44dp glass disc
+   holding a 24dp icon, the disc 16dp from the screen edge (its glass: colors-*.rcss). Back, menu, avatar, plus, new,
+   close alike. The desktop keeps its own buttons. */
 .shell-circle-btn-face {
   display: flex;
   align-items: center;
@@ -4963,17 +4963,21 @@ select selectbox option {
   cursor: pointer;
 }
 
+/* Pressed, the disc answers the finger as iOS glass does: it swells at once (0.1s) and lights up (colors-*.rcss); let
+   go, it springs back, a little past its size before it settles (back-out). The engine runs the transition of the
+   state it goes to, so the press and the release each have their own here. The swollen disc (49dp) still fits its
+   52dp target. */
 .shell-layer-compact .shell-circle-btn-face {
   width: 44dp;
   height: 44dp;
   border-radius: 22dp;
-  transition: transform 0.12s cubic-out;
+  transform: scale(1);
+  transition: transform 0.36s back-out;
 }
 
-/* Pressed, the glass disc sinks a little under the finger, like the composer's round buttons (its colours:
-   colors-*.rcss). */
 .shell-layer-compact .shell-circle-btn:active .shell-circle-btn-face {
-  transform: scale(0.92);
+  transform: scale(1.12);
+  transition: transform 0.1s cubic-out;
 }
 
 .shell-layer-compact .shell-circle-btn-face svg {

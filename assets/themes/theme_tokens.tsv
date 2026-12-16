@@ -128,6 +128,7 @@ x-popover-top	#ffffff	#3c3c40	extra: the left-aligned popover card (the Home com
 x-popover-bottom	#e2e2e9	#2a2a2d	extra: the left-aligned popover card, bottom of its gradient
 x-circle-solid	#ffffff	#2c2c2e	extra: phone round button, its glass disc opaque (Transparency off, or its bar not frosted)
 x-circle-glass	#ffffffa6	#ffffff1f	extra: phone round button on a frosted bar: a fixed see-through tint (65% / 12% white), no blur of its own
+x-circle-lit	#ffffff	#3a3a3c	extra: phone round button while pressed: the disc lit, opaque and a step brighter than the dark disc
 x-circle-rim	#0000000f	#ffffff26	extra: phone round button, its thin rim (6% black / 15% white)
 x-circle-shine	#ffffff	#ffffff40	extra: phone round button, the bright line along its top edge
 x-circle-shadow	#0000001a	#00000066	extra: phone round button, the soft shadow under its disc

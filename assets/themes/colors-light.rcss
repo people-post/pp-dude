@@ -4107,8 +4107,8 @@ input.checkbox:checked {
 
 /* Phone round button (DEV/PLAN-minimal-nav.md G): a clear 44dp target, the icon in the label colour. The disc is a flat
    piece of glass, not a dome: one even fill, a thin rim, a bright line along its top edge, a soft shadow. See-through (a
-   fixed tint, no blur of its own) on a frosted bar; opaque elsewhere and with Transparency off. Pressed: grey, and it
-   sinks a little under the finger (components.rcss). */
+   fixed tint, no blur of its own) on a frosted bar; opaque elsewhere and with Transparency off. Pressed: lit (opaque,
+   brighter in the dark theme) and lifted on a wider shadow, while it swells under the finger (components.rcss). */
 .shell-layer-compact .shell-circle-btn,
 .shell-layer-compact .shell-circle-btn:hover,
 .shell-layer-compact .shell-circle-btn:focus {
@@ -4126,7 +4126,8 @@ input.checkbox:checked {
 }
 
 .shell-layer-compact .shell-circle-btn:active .shell-circle-btn-face {
-  background-color: #78788033;
+  background-color: #ffffff;
+  box-shadow: inset 0 0 0 1dp #0000000f, inset 0 1dp 1dp #ffffff, 0 4dp 16dp #0000001a;
 }
 
 .shell-layer-compact .shell-circle-btn .shell-circle-btn-face svg {
