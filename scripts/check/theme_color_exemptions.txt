@@ -31,7 +31,7 @@ assets/icons/plus.svg	#FFFFFF	1
 assets/icons/search.svg	#FFFFFF	2
 assets/icons/send.svg	#FFFFFF	2
 assets/icons/sessions.svg	#FFFFFF	2
-assets/icons/settings.svg	#FFFFFF	2
+assets/icons/settings.svg	#FFFFFF	1
 assets/icons/share.svg	#FFFFFF	4
 assets/icons/sparkle.svg	#FFFFFF	9
 assets/icons/speaker.svg	#FFFFFF	3

@@ -31,4 +31,4 @@ for name in "${ORDER[@]}"; do
   bash "${VENDOR}/${IMPORTERS[$name]}"
 done
 
-echo "Done. Review changes, update third_party/UPSTREAM.json if a tag moved, and commit third_party/."
+echo "Done. Review changes; if a tag moved, update its third_party/UPSTREAM.json entry (version, tag) and its section in THIRD_PARTY_NOTICES.md, then commit."

@@ -2,15 +2,22 @@
 
 **The one home for vendored code** (projects/capability-repos CR012): third-party source pp-browser builds is
 committed here, never fetched at configure time, and every copy is in the manifest [`UPSTREAM.json`](UPSTREAM.json) —
-one entry per dependency with its `path`, `version`, `license`, upstream (`repository` + `tag` + `commit`, or
-`source`) and how it is imported. A capability folder holds no vendored code; one that needs a library links its
-target from here or from a pinned people-post library (below); Opus, media's, is pp-cpp-comms'.
+one entry per dependency with its `name`, `path`, `version`, `spdx` licence id, `shipped`, `licence_files`,
+upstream (`repository` + `tag` + `commit`, or `source`) and how it is imported. The manifest also lists the
+third-party components that live elsewhere in this repository (the fonts, three icons, code taken from other
+projects) and those the Android build fetches (`fetched_in`), each as THIRD_PARTY_NOTICES.md credits it. A
+capability folder holds no vendored code; one that needs a library links its target from here or from a pinned
+people-post library (below); Opus, media's, is pp-cpp-comms'.
 
 Built via `add_subdirectory` from [`cmake/dependencies.cmake`](../cmake/dependencies.cmake). SQLite, zlib, googletest
 and qrcodegen are [pp-cpp-third-party](https://github.com/people-post/pp-cpp-third-party)'s (pp-specs cpp-source-layout
 CS020), built from its pin, each with its licence and upstream in that repo's tree and `UPSTREAM.json`; curl is
 [pp-cpp-core](https://github.com/people-post/pp-cpp-core)'s; SDL3 and SDL3_image are
 [pp-cpp-sdl](https://github.com/people-post/pp-cpp-sdl)'s (CS022).
+
+Every component here and in the table below is in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) with its
+licence (pp-specs cpp-source-layout CS023), kept in step with this manifest by the shared check (pp-cpp-common's
+`check_third_party_notices.py`).
 
 ## Here
 
@@ -26,7 +33,7 @@ manifest's `version` with the tag.
 
 | Path | What | Why it is not here |
 |------|------|--------------------|
-| `android/app/src/main/java/org/libsdl/app/` | SDL 3.4.16's Java glue (Zlib), from pp-cpp-sdl's `sdl3/android-project`, with the lines marked `pp-browser:` edited | Gradle compiles it as the app's own source; it must be the native SDL's version, which [`cmake/PpCppUi.cmake`](../cmake/PpCppUi.cmake) checks on Android. In the manifest as `sdl-android-java`. |
+| `android/app/src/main/java/org/libsdl/app/` | SDL 3.4.16's Java glue (Zlib, `LICENSE.txt` beside it), from pp-cpp-sdl's `sdl3/android-project`, with the lines marked `pp-browser:` edited (`SDLSurface.java` says so in its header) | Gradle compiles it as the app's own source; it must be the native SDL's version, which [`cmake/PpCppUi.cmake`](../cmake/PpCppUi.cmake) checks on Android. In the manifest as `sdl-android-java`. |
 | `assets/fonts/` | Inter, Lato, Noto Sans CJK / SC, Noto (Color) Emoji, each beside its `*-LICENSE.txt` | Runtime assets the packages ship, not code ([BUILD.md § Dependencies](../docs/ops/BUILD.md#dependencies); `scripts/vendor/fonts_import_noto.sh`) |
 | `android/gradlew`, `android/gradle/wrapper/` | The Gradle wrapper | Build tooling Gradle expects in place |
 

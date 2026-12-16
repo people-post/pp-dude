@@ -1,3 +1,8 @@
+NotoColorEmoji.ttf: Noto Color Emoji 2.051 (CBDT), from https://github.com/googlefonts/noto-emoji
+(fonts/NotoColorEmoji.ttf, commit e92753bfa55fd449e427d4d325f9c8c40408c74e, per the font's version string).
+Copyright 2022 Google Inc. (the font's name table). Noto is a trademark of Google Inc.
+Licensed under the SIL Open Font License 1.1 (text below, noto-emoji's fonts/LICENSE).
+
 This Font Software is licensed under the SIL Open Font License,
 Version 1.1.
 

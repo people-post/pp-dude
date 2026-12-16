@@ -1,3 +1,9 @@
+// Derived from RmlUi 6.2's Backends/RmlUi_Backend_SDL_GL3.cpp (https://github.com/mikke89/RmlUi), changed by pp: the
+// app's SDL3 + OpenGL 3 window host (mobile GL lifecycle, live resize, frame pacing, wake-ups, overlays).
+// Copyright (c) 2008-2014 CodePoint Ltd, Shift Technology Ltd, and contributors
+// Copyright (c) 2019-2026 The RmlUi Team, and contributors
+// MIT License: src/foundation/platform/ui/RmlUi-LICENSE.txt; THIRD_PARTY_NOTICES.md lists it (section "RmlUi backend").
+
 #include "foundation/platform/ui/RmlUi_Backend.h"
 #include "foundation/platform/MobileOrientation.h"
 #include "foundation/platform/ScreenAwake.h"
