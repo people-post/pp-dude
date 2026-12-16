@@ -68,6 +68,50 @@ ChatContentType ContentTypeFromDb(const std::string& value) {
   return ChatContentTypeFromDb(value);
 }
 
+/** `messages.relays`: a JSON array of relay keys; none is NULL. */
+void BindRelays(sqlite3_stmt* stmt, const int index, const std::vector<std::string>& relays) {
+  if (relays.empty()) {
+    sqlite3_bind_null(stmt, index);
+    return;
+  }
+  std::vector<Value> keys;
+  keys.reserve(relays.size());
+  for (const std::string& key : relays) {
+    keys.push_back(Value(key));
+  }
+  sqlite3_bind_text(stmt, index, DumpJson(ArrayValue(std::move(keys))).c_str(), -1, SQLITE_TRANSIENT);
+}
+
+/**
+ * The SQL value of `messages.relays` once a write of the row carrying `incoming` (an SQL expression: a JSON array or
+ * NULL) is done: the keys stored, then those of `incoming` they lack, in order; NULL when none. A row's relays only
+ * grow (IMessageRows::AddMessageRelay), so a rewrite from a copy read before a relay was added keeps it.
+ */
+std::string MergedRelaysSql(const std::string& incoming) {
+  return "NULLIF((SELECT json_group_array(value ORDER BY part, key) FROM ("
+         "SELECT value, 0 AS part, key FROM json_each(COALESCE(messages.relays, '[]')) UNION ALL "
+         "SELECT value, 1 AS part, key FROM json_each(COALESCE(" +
+         incoming +
+         ", '[]')) WHERE value NOT IN (SELECT value FROM json_each(COALESCE(messages.relays, '[]'))))), '[]')";
+}
+
+/** NULL or anything but an array of strings reads as none. */
+std::vector<std::string> RelaysFromDb(sqlite3_stmt* stmt, const int index) {
+  std::vector<std::string> relays;
+  if (sqlite3_column_type(stmt, index) == SQLITE_NULL) {
+    return relays;
+  }
+  auto parsed = ParseValue(SqlText(stmt, index));
+  if (const Array* keys = parsed ? asArray(*parsed) : nullptr) {
+    for (const Value& key : keys->elements) {
+      if (auto text = asString(key)) {
+        relays.push_back(*text);
+      }
+    }
+  }
+  return relays;
+}
+
 } // namespace
 
 SqliteThreadStore::SqliteThreadStore(std::string data_dir) : db_(std::move(data_dir)) {
@@ -135,6 +179,7 @@ Roe<ThreadMessage> SqliteThreadStore::ReadMessageRow(const std::string& thread_i
   message.seq_owner_contact_id = SqlTextOpt(stmt, 14);
   message.ai_invoke_mode = SqlTextOpt(stmt, 15);
   message.sender_device = SqlTextOpt(stmt, 16);
+  message.relays = RelaysFromDb(stmt, 17);
   message.content_type = row_type;
   if (auto applied = TranscriptBodyCodec::ApplyToMessage(*body, message); !applied) {
     return applied.error();
@@ -249,6 +294,7 @@ Roe<void> SqliteThreadStore::BindMessageInsert(sqlite3_stmt* stmt, const std::st
   } else {
     sqlite3_bind_null(stmt, 17);
   }
+  BindRelays(stmt, 18, message.relays);
   return {};
 }
 
@@ -305,7 +351,8 @@ Roe<void> SqliteThreadStore::BindMessageUpdate(sqlite3_stmt* stmt, const std::st
   } else {
     sqlite3_bind_null(stmt, 15);
   }
-  sqlite3_bind_text(stmt, 16, message.id.c_str(), -1, SQLITE_TRANSIENT);
+  BindRelays(stmt, 16, message.relays);
+  sqlite3_bind_text(stmt, 17, message.id.c_str(), -1, SQLITE_TRANSIENT);
   (void)thread_id;
   return {};
 }
@@ -852,8 +899,8 @@ Roe<ThreadMessage> SqliteThreadStore::AppendMessageImpl(const ThreadMessage& mes
       std::string(
           "INSERT INTO messages (id, display_order, sender_contact_id, content_enc, content_type, "
           "control_type, timestamp, relay_visible, delivery, transport, sender_seq, session_epoch, "
-          "target_message_id, generation, seq_owner_contact_id, ai_invoke_mode, sender_device) "
-          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)") +
+          "target_message_id, generation, seq_owner_contact_id, ai_invoke_mode, sender_device, relays) "
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)") +
       (upsert ? " ON CONFLICT(id) DO UPDATE SET sender_contact_id = excluded.sender_contact_id, "
                 "content_enc = excluded.content_enc, content_type = excluded.content_type, "
                 "control_type = excluded.control_type, timestamp = excluded.timestamp, "
@@ -861,8 +908,9 @@ Roe<ThreadMessage> SqliteThreadStore::AppendMessageImpl(const ThreadMessage& mes
                 "transport = excluded.transport, sender_seq = excluded.sender_seq, "
                 "session_epoch = excluded.session_epoch, target_message_id = excluded.target_message_id, "
                 "generation = excluded.generation, seq_owner_contact_id = excluded.seq_owner_contact_id, "
-                "ai_invoke_mode = excluded.ai_invoke_mode, sender_device = excluded.sender_device "
-                "WHERE messages.content_type != 'deleted'"
+                "ai_invoke_mode = excluded.ai_invoke_mode, sender_device = excluded.sender_device, "
+                "relays = " +
+                    MergedRelaysSql("excluded.relays") + " WHERE messages.content_type != 'deleted'"
               : "") +
       ";";
   if (sqlite3_prepare_v2(*thread_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
@@ -905,19 +953,20 @@ Roe<bool> SqliteThreadStore::UpdateMessage(const ThreadMessage& message) {
   }
 
   sqlite3_stmt* stmt = nullptr;
-  const char* sql =
+  // A tombstone is final (a late send result cannot undo it).
+  const std::string sql =
       "UPDATE messages SET sender_contact_id = ?, content_enc = ?, content_type = ?, control_type = ?, timestamp = ?, "
       "relay_visible = ?, delivery = ?, transport = ?, sender_seq = ?, session_epoch = ?, target_message_id = ?, "
-      "generation = ?, seq_owner_contact_id = ?, ai_invoke_mode = ?, sender_device = ? WHERE id = ? "
-      "AND (content_type != 'deleted' OR ? = 'deleted');"; // a tombstone is final (a late send result cannot undo it)
-  if (sqlite3_prepare_v2(*thread_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+      "generation = ?, seq_owner_contact_id = ?, ai_invoke_mode = ?, sender_device = ?, relays = " +
+      MergedRelaysSql("?16") + " WHERE id = ?17 AND (content_type != 'deleted' OR ?18 = 'deleted');";
+  if (sqlite3_prepare_v2(*thread_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
     return false;
   }
   if (auto bound = BindMessageUpdate(stmt, message.thread_id, message, *content_enc); !bound) {
     sqlite3_finalize(stmt);
     return bound.error();
   }
-  sqlite3_bind_text(stmt, 17, ContentTypeToDb(message.content_type).c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_text(stmt, 18, ContentTypeToDb(message.content_type).c_str(), -1, SQLITE_TRANSIENT);
   const bool updated = sqlite3_step(stmt) == SQLITE_DONE && sqlite3_changes(*thread_db) > 0;
   sqlite3_finalize(stmt);
   if (updated && message.delivery != MessageDelivery::Pending) {
@@ -970,6 +1019,33 @@ Roe<bool> SqliteThreadStore::UpdateMessageDelivery(const std::string& thread_id,
     }
   }
   return updated;
+}
+
+Roe<bool> SqliteThreadStore::AddMessageRelay(const std::string& thread_id, const std::string& message_id,
+                                             const std::string& relay_key) {
+  if (relay_key.empty()) {
+    return false;
+  }
+  auto thread_db = db_.OpenThreadDb(thread_id);
+  if (!thread_db) {
+    return thread_db.error();
+  }
+  sqlite3_stmt* stmt = nullptr;
+  const char* sql =
+      "UPDATE messages SET relays = json_insert(COALESCE(relays, '[]'), '$[#]', ?1) WHERE id = ?2 "
+      "AND NOT EXISTS (SELECT 1 FROM json_each(COALESCE(messages.relays, '[]')) WHERE value = ?1);";
+  if (sqlite3_prepare_v2(*thread_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+    return Error(std::string("Failed to prepare relay update: ") + sqlite3_errmsg(*thread_db));
+  }
+  sqlite3_bind_text(stmt, 1, relay_key.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_text(stmt, 2, message_id.c_str(), -1, SQLITE_TRANSIENT);
+  if (sqlite3_step(stmt) != SQLITE_DONE) {
+    Error error(std::string("Failed to note a message's relay: ") + sqlite3_errmsg(*thread_db));
+    sqlite3_finalize(stmt);
+    return error;
+  }
+  sqlite3_finalize(stmt);
+  return sqlite3_changes(*thread_db) > 0;
 }
 
 Roe<std::optional<ThreadMessage>> SqliteThreadStore::GetMessage(const std::string& thread_id,
@@ -2018,8 +2094,8 @@ Roe<ThreadMessage> SqliteThreadStore::AppendMessageWithPassiveEpochAdopt(const T
     const char* sql =
         "INSERT INTO messages (id, display_order, sender_contact_id, content_enc, content_type, control_type, "
         "timestamp, relay_visible, delivery, transport, sender_seq, session_epoch, target_message_id, generation, "
-        "seq_owner_contact_id, ai_invoke_mode, sender_device) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+        "seq_owner_contact_id, ai_invoke_mode, sender_device, relays) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
     if (sqlite3_prepare_v2(*thread_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
       return Error("Failed to prepare passive-adopt append");
     }

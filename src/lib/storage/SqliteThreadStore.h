@@ -55,6 +55,9 @@ public:
   /** One statement on the two columns: the row's content is neither read nor written. */
   Roe<bool> UpdateMessageDelivery(const std::string& thread_id, const std::string& message_id, MessageDelivery delivery,
                                   std::optional<MessageTransport> transport, bool unless_delivered) override;
+  /** One statement on `relays`: the key appended unless the row holds it already; the content is not read. */
+  Roe<bool> AddMessageRelay(const std::string& thread_id, const std::string& message_id,
+                            const std::string& relay_key) override;
   Roe<std::optional<ThreadMessage>> GetMessage(const std::string& thread_id,
                                                const std::string& message_id) const override;
   Roe<std::vector<ThreadMessage>> GetMessagesByGeneration(const std::string& thread_id,

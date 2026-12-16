@@ -368,6 +368,76 @@ TEST(SqliteThreadStoreTest, ADeliveryMarkChangesOnlyTheDeliveryState) {
   std::filesystem::remove_all(data_dir);
 }
 
+// ThreadMessage::relays: kept with the row and read back; AddMessageRelay appends a key once, in one statement, and says
+// whether the row changed; a rewrite of the row from a copy read before a relay was added keeps that relay.
+TEST(SqliteThreadStoreTest, AMessagesRelaysAreKeptAndAddedOnce) {
+  const std::filesystem::path data_dir =
+      std::filesystem::temp_directory_path() / "pp_browser_sqlite_thread_store_relays_test";
+  std::filesystem::remove_all(data_dir);
+  const std::string thread_id = "thread-direct-relays";
+  const std::string https = "https://relay.example";
+  const std::string node = "node-relay:00ff";
+  {
+    SqliteThreadStore store(data_dir.string());
+    AssertStoreUnlocked(store);
+    Thread thread;
+    thread.id = thread_id;
+    thread.kind = ThreadKind::Direct;
+    thread.title = "Bob";
+    ASSERT_TRUE(store.UpsertThread(thread));
+    ThreadMessage message;
+    message.id = "msg-1";
+    message.thread_id = thread_id;
+    message.sender_contact_id = kLocalSelfContactId;
+    message.text = "carried";
+    message.timestamp = 10;
+    message.relays = {https};
+    ASSERT_TRUE(store.AppendMessage(message));
+    ThreadMessage plain = message;
+    plain.id = "msg-2";
+    plain.relays.clear();
+    ASSERT_TRUE(store.AppendMessage(plain));
+    EXPECT_EQ(store.GetMessage(thread_id, "msg-1").value()->relays, std::vector<std::string>{https});
+    EXPECT_TRUE(store.GetMessage(thread_id, "msg-2").value()->relays.empty());
+
+    const ThreadMessage read_before = *store.GetMessage(thread_id, "msg-1").value();
+    auto added = store.AddMessageRelay(thread_id, "msg-1", node);
+    ASSERT_TRUE(added) << added.error().message;
+    EXPECT_TRUE(*added);
+    added = store.AddMessageRelay(thread_id, "msg-1", node);
+    ASSERT_TRUE(added);
+    EXPECT_FALSE(*added) << "a key the row holds is not added again";
+    added = store.AddMessageRelay(thread_id, "missing", node);
+    ASSERT_TRUE(added);
+    EXPECT_FALSE(*added) << "no such row";
+    added = store.AddMessageRelay(thread_id, "msg-1", "");
+    ASSERT_TRUE(added);
+    EXPECT_FALSE(*added);
+    added = store.AddMessageRelay(thread_id, "msg-2", node);
+    ASSERT_TRUE(added);
+    EXPECT_TRUE(*added) << "a row with none takes its first";
+    EXPECT_EQ(store.GetMessage(thread_id, "msg-1").value()->relays, (std::vector<std::string>{https, node}));
+    EXPECT_EQ(store.GetMessage(thread_id, "msg-2").value()->relays, std::vector<std::string>{node});
+
+    // A late send result written from the copy read before the node's copy was accepted: the node stays.
+    ThreadMessage stale = read_before;
+    stale.thread_id = thread_id;
+    stale.delivery = MessageDelivery::Relayed;
+    ASSERT_TRUE(store.UpdateMessage(stale));
+    stale.relays.clear();
+    ASSERT_TRUE(store.UpsertMessage(stale));
+    const ThreadMessage after = *store.GetMessage(thread_id, "msg-1").value();
+    EXPECT_EQ(after.delivery, MessageDelivery::Relayed);
+    EXPECT_EQ(after.relays, (std::vector<std::string>{https, node}));
+    store.Flush();
+  }
+  SqliteThreadStore store(data_dir.string());
+  AssertStoreUnlocked(store);
+  EXPECT_EQ(store.GetMessage(thread_id, "msg-1").value()->relays, (std::vector<std::string>{https, node}))
+      << "kept across a restart";
+  std::filesystem::remove_all(data_dir);
+}
+
 TEST(SqliteThreadStoreTest, ThreadMemoryRoundTripAndForgetOnClear) {
   const std::filesystem::path data_dir =
       std::filesystem::temp_directory_path() / "pp_browser_sqlite_thread_memory_test";
