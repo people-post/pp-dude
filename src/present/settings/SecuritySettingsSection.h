@@ -5,9 +5,9 @@
 
 #include <string>
 #include <vector>
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 std::string GroupInvitePolicyDisplayLabel(const std::string& policy);
 std::string CallInvitePolicyDisplayLabel(const std::string& policy);
@@ -39,4 +39,4 @@ private:
   SettingsCommands* commands_ = nullptr;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

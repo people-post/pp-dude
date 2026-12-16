@@ -2,11 +2,11 @@
 
 #include "present/settings/SettingsCommands.h"
 #include "present/settings/SettingsSectionHandler.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
 #include <string>
 
-namespace pbr {
+namespace pp::dude::present {
 
 /** Recompute letter + tone from nickname and stable ids already on `state`. */
 void RefreshProfileAvatarGlyph(SettingsUiState& state);
@@ -47,4 +47,4 @@ private:
   SettingsCommands* commands_ = nullptr;
 };
 
-} // namespace pbr
+} // namespace pp::dude::present

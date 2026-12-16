@@ -1,13 +1,13 @@
-#include "gui/SecuritySettingsSection.h"
+#include "present/settings/SecuritySettingsSection.h"
 #include "i18n/LocalizationService.h"
 
 #include "core/crypto/CryptoConstants.h"
 
 #include "config/SessionStore.h"
 #include "config/ToolPermissions.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 namespace {
 
@@ -194,4 +194,4 @@ Roe<void> SecuritySettingsSection::ResetToolPermissions(SettingsUiState& state, 
   return {};
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

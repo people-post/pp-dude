@@ -1,7 +1,7 @@
 // The approved phone My profile layout: photo/camera badge, nickname and identity/status rows.
 // Copy, Share and QR stay on the separate My card entry; desktop profile actions retain their gates.
 #include "i18n/LocalizationService.h"
-#include "gui/ProfileSettingsSection.h"
+#include "present/settings/ProfileSettingsSection.h"
 #include "core/people/RegistrationStatus.h"
 
 #include <gtest/gtest.h>
@@ -10,8 +10,9 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 std::string ReadAsset(const std::string& relative) {
@@ -419,4 +420,4 @@ TEST_F(SettingsProfilePhoneTest, TheStatusRowAppendsAnExpiryOnlyForARegisteredCa
 }
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

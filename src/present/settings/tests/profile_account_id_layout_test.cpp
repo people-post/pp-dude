@@ -1,6 +1,6 @@
 // Use the actual profile row and fonts: keep both retained ends visible on narrow phones.
 #include "i18n/LocalizationService.h"
-#include "gui/ProfileSettingsSection.h"
+#include "present/settings/ProfileSettingsSection.h"
 
 #include <ui/core/Core.h>
 #include <ui/data/DataModelHandle.h>
@@ -14,8 +14,9 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 namespace {
 
 class AccountIdRender : public ui::RenderInterface {
@@ -105,4 +106,4 @@ TEST_P(ProfileAccountIdLayoutTest, BothEndsFitWithoutClippingOrASecondEllipsis) 
 INSTANTIATE_TEST_SUITE_P(Phones, ProfileAccountIdLayoutTest, ::testing::Values(320, 390, 414));
 
 } // namespace
-} // namespace pbr
+} // namespace pp::dude::present

@@ -2,7 +2,7 @@
 // 15 / 60 minutes, saved in this profile's preferences and handed to the app (set_grace_minutes); the row only shows
 // with an own PIN on a platform that keeps the window. And the transfer code asks for that PIN first (plan ⑧), on the PIN
 // gate like Change PIN (DEV/PLAN-pin-gate-redesign.md B2).
-#include "gui/SecuritySettingsSection.h"
+#include "present/settings/SecuritySettingsSection.h"
 #include "gui/SettingsSecurityActions.h"
 #include "view/UserFeedback.h"
 

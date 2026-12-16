@@ -1,11 +1,11 @@
-#include "gui/ProfileSettingsSection.h"
+#include "present/settings/ProfileSettingsSection.h"
 #include "i18n/LocalizationService.h"
 
 #include "config/SessionStore.h"
 #include "core/people/AvatarGlyph.h"
-#include "common/PbrCompat.h"
+#include "present/types/Names.h"
 
-namespace pbr {
+namespace pp::dude::present {
 
 void RefreshProfileAvatarGlyph(SettingsUiState& state) {
   const std::string stable = AvatarStableId(state.profile_account_id, state.profile_peer_id);
@@ -193,4 +193,4 @@ void ProfileSettingsSection::ResetToDefaults(SettingsUiState& state, const Sessi
   SyncFromSession(store.Snapshot(), state);
 }
 
-} // namespace pbr
+} // namespace pp::dude::present

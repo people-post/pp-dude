@@ -54,8 +54,6 @@ pp_browser_add_feature_library(pp_gui
     MascotPackHttpSource.cpp
     contacts/ContactsController.cpp
     contacts/PeoplePickerController.cpp
-    ProfileSettingsSection.cpp
-    SecuritySettingsSection.cpp
     SettingsCasLibrary.cpp
     SettingsLicences.cpp
     SettingsMyRelays.cpp
