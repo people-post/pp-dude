@@ -8,7 +8,7 @@
 
 Multi-party E2E group chat with owner-signed membership, invite/block controls, and fork-with-members — built on pairwise sender-keys (N ciphertexts per message) and relaxed ingest (D046).
 
-This folder is the user-facing part; the engine is in pp-cpp-comms [docs/projects/group-chat](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/group-chat).
+This folder is the user-facing part; the engine is in pp-cpp-comms [docs/projects/group-chat](https://github.com/people-post/pp-cpp-comms/tree/main/projects/group-chat).
 
 ## Documents
 

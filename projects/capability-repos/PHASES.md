@@ -223,7 +223,7 @@ The two-axis model ([CR029](DECISIONS.md#cr029--two-axes-audience-layers-and-pla
         publisher and subscriber, a broadcaster a publisher, a viewer a subscriber; the workflow tests pin every field
         of each request, before and after (broadcast's feature links `pp_domain_transport`).
   - [ ] Follow-ups: the split of calls' hop and direct data paths (`CallHopPath`, `CallDirectPath`, about 8000 lines)
-        behind new ports — its own design, not part of move 4: [live-sessions](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/live-sessions/README.md) (one
+        behind new ports — its own design, not part of move 4: [live-sessions](https://github.com/people-post/pp-cpp-comms/blob/main/projects/live-sessions/README.md) (one
         live-session engine in live; accepted 2026-12-01, in progress there).
 - [x] **Move 5, calls resolve their conversation through the conversation layer** (no wire change): with 3e
       (`ILiveSessionConversation`, `CallStackDeps::conversation`).

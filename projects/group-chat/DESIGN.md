@@ -5,7 +5,7 @@ Maturity tags: unmarked items ship in the first group slice; **`[later]`** next;
 Cross-project: [chat-storage D076/D089/D095](../chat-storage-and-memory/DECISIONS.md), [e2e E022/E024](../e2e-message-crypto/DECISIONS.md), [WIRE_SCHEMAS](../../docs/contracts/WIRE_SCHEMAS.md).
 
 The engine's design (membership, roles, the wire, ingest, the roster check, open groups) lives in pp-cpp-comms
-[docs/projects/group-chat/DESIGN.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md). This file keeps what the user sees and the
+[docs/projects/group-chat/DESIGN.md](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md). This file keeps what the user sees and the
 app's storage behind the engine's stores: the SQLite tables and prefs, the UI surfaces, and the invite card's
 Decline / Block inviter.
 
@@ -13,31 +13,31 @@ Decline / Block inviter.
 
 ## Resolved product decisions
 
-Moved to pp-cpp-comms [DECISIONS G001–G005](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DECISIONS.md#g001--invite-authority-owner-only-v1-role-extensible-schema).
+Moved to pp-cpp-comms [DECISIONS G001–G005](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DECISIONS.md#g001--invite-authority-owner-only-v1-role-extensible-schema).
 
 ---
 
 ## Architecture overview
 
-Moved to pp-cpp-comms [DESIGN § Architecture overview](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md#architecture-overview).
+Moved to pp-cpp-comms [DESIGN § Architecture overview](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md#architecture-overview).
 
 ---
 
 ## Roles and permissions
 
-Moved to pp-cpp-comms [DESIGN § Roles and permissions](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md#roles-and-permissions).
+Moved to pp-cpp-comms [DESIGN § Roles and permissions](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md#roles-and-permissions).
 
 ---
 
 ## Membership event wire schema
 
-Moved to pp-cpp-comms [DESIGN § Membership event wire schema](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md#membership-event-wire-schema).
+Moved to pp-cpp-comms [DESIGN § Membership event wire schema](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md#membership-event-wire-schema).
 
 ---
 
 ## Invite spam controls
 
-The policy and enforcement layers 1–2 moved to pp-cpp-comms [DESIGN § Invite spam controls](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md#invite-spam-controls).
+The policy and enforcement layers 1–2 moved to pp-cpp-comms [DESIGN § Invite spam controls](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md#invite-spam-controls).
 What stays here:
 
 - The profile setting `group_invite_policy` is stored in `ProfilePreferences` (profile `prefs.json`); the app hands it
@@ -48,7 +48,7 @@ What stays here:
 
 ## Group wire envelope (D095)
 
-Moved to pp-cpp-comms [DESIGN § Group wire envelope (D095)](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md#group-wire-envelope-d095).
+Moved to pp-cpp-comms [DESIGN § Group wire envelope (D095)](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md#group-wire-envelope-d095).
 
 ---
 
@@ -120,13 +120,13 @@ Group scope: `peer_identity_kind=group`, `peer_identity_value={group_id}` (D076 
 - **`group_invite_links`**: an invite link's secret, encrypted under the profile's data key, kept where the link was
   made to show it again (G021, o5).
 
-These implement the engine's `IGroupRosterStore` and `IGroupInviteLinkStore` (pp-cpp-comms [DESIGN § Storage](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md#storage)).
+These implement the engine's `IGroupRosterStore` and `IGroupInviteLinkStore` (pp-cpp-comms [DESIGN § Storage](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md#storage)).
 
 ---
 
 ## Inbound ingest
 
-Moved to pp-cpp-comms [DESIGN § Inbound ingest](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md#inbound-ingest).
+Moved to pp-cpp-comms [DESIGN § Inbound ingest](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md#inbound-ingest).
 
 ---
 
@@ -164,16 +164,16 @@ Moved to [PHASES.md](PHASES.md) (C4 here; the engine's phases in pp-cpp-comms).
 
 ## Out of scope (explicit)
 
-Moved to pp-cpp-comms [DESIGN § Out of scope (explicit)](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md#out-of-scope-explicit).
+Moved to pp-cpp-comms [DESIGN § Out of scope (explicit)](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md#out-of-scope-explicit).
 
 ---
 
 ## Restore and roster sync (proposed, 2026-10-25)
 
-Moved to pp-cpp-comms [DESIGN § Restore and roster sync](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md#restore-and-roster-sync-proposed-2026-10-25).
+Moved to pp-cpp-comms [DESIGN § Restore and roster sync](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md#restore-and-roster-sync-proposed-2026-10-25).
 
 ---
 
 ## Open groups (G017–G023)
 
-Moved to pp-cpp-comms [DESIGN § Open groups (G017–G023)](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/group-chat/DESIGN.md#open-groups-g017g023).
+Moved to pp-cpp-comms [DESIGN § Open groups (G017–G023)](https://github.com/people-post/pp-cpp-comms/blob/main/projects/group-chat/DESIGN.md#open-groups-g017g023).

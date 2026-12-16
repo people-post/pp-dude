@@ -13,4 +13,4 @@ Started from the call port-rebind race (TSan: `CallSessionManager::BindWorkflowH
 | [PHASES.md](PHASES.md) | t1 primitive → t2 media sessions → t3 connectivity → t4 UI snapshots |
 | [CURRENT_STATE.md](CURRENT_STATE.md) | Status |
 
-Related: [THREADING.md](../../../docs/architecture/THREADING.md) (normative roles; this project adds the ownership rules), [media-client-layers](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/media-client-layers/) (l7 found the race; l8 made `MeshMediaPlane` the connectivity owner's first object).
+Related: [THREADING.md](../../../docs/architecture/THREADING.md) (normative roles; this project adds the ownership rules), [media-client-layers](https://github.com/people-post/pp-cpp-comms/tree/main/projects/media-client-layers/) (l7 found the race; l8 made `MeshMediaPlane` the connectivity owner's first object).

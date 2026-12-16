@@ -4,7 +4,7 @@
 
 What the app does with a call: the ring on screen, the call screen (`CallPresenter` decides, `CallController` renders), the failed page, the desktop's card and the phone's chip, and the phone's own call screens (Android's call notification, CallKit). The call itself — the calls' sessions and their workflow, the media paths, keys and liveness, the stack the app drives through `CallUiBackend` — is pp-cpp-comms' calls and live modules: [pp-cpp-comms docs/architecture/CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md).
 
-Decisions about what the user sees are [projects/call-screen](../../projects/call-screen/DECISIONS.md) (V018, V031, V059, V064, then `CU…`); the call's own are pp-cpp-comms' [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/blob/main/docs/projects/p2p-av-calls/DECISIONS.md) (the V-series).
+Decisions about what the user sees are [projects/call-screen](../../projects/call-screen/DECISIONS.md) (V018, V031, V059, V064, then `CU…`); the call's own are pp-cpp-comms' [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/blob/main/projects/p2p-av-calls/DECISIONS.md) (the V-series).
 
 ## The ring on screen
 

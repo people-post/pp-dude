@@ -57,21 +57,21 @@ One-line intent only. **Phase detail → each folder’s CURRENT_STATE.md.**
 | [i18n](i18n/) | EN + zh-Hans UI language |
 | [pricing](pricing/) | Initiation floor + media quote gates |
 | [p2p-mesh](p2p-mesh/) | Mesh deepen, relay scope, name directory / pre-chain |
-| [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/p2p-av-calls/) (in pp-cpp-comms) | Voice-first call media on mesh |
+| [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/projects/p2p-av-calls/) (in pp-cpp-comms) | Voice-first call media on mesh |
 | [call-screen](call-screen/) | What the user sees of a call: the ring, the call screen and its modes, the spotlight, the phone's own call screens (V018, V031, V059, V064 from p2p-av-calls; new ones `CU…`) |
-| [call-path-resilience](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/call-path-resilience/) (in pp-cpp-comms) | Calls survive link / network changes; mobility-aware path policy |
-| [live-sessions](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/live-sessions/) (in pp-cpp-comms) | One live-session engine in the `live` capability that calls and broadcast compose (design, awaiting review) |
-| [audio-resilience](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/audio-resilience/) (in pp-cpp-comms) | Test the class of OS / hardware audio failures: disruptions × moments × session owner against five invariants (hearing measured, an emulated phone audio system); planned, starts after the ongoing projects |
+| [call-path-resilience](https://github.com/people-post/pp-cpp-comms/tree/main/projects/call-path-resilience/) (in pp-cpp-comms) | Calls survive link / network changes; mobility-aware path policy |
+| [live-sessions](https://github.com/people-post/pp-cpp-comms/tree/main/projects/live-sessions/) (in pp-cpp-comms) | One live-session engine in the `live` capability that calls and broadcast compose (design, awaiting review) |
+| [audio-resilience](https://github.com/people-post/pp-cpp-comms/tree/main/projects/audio-resilience/) (in pp-cpp-comms) | Test the class of OS / hardware audio failures: disruptions × moments × session owner against five invariants (hearing measured, an emulated phone audio system); planned, starts after the ongoing projects |
 | [capability-repos](capability-repos/) | Capability boundaries in the tree (gated); layered repos, each born when a second app needs it (pp-cpp-core, pp-node first); audience layers and planes below thin products (CR029) |
 | [peer-scoped-broadcast](peer-scoped-broadcast/) | Peer announce feeds + live broadcast (media tree scale = Spine F) |
 | [social-posts](social-posts/) | Public posts: signed hash-chained author logs, claimed → witnessed → anchored time |
-| [media-client-layers](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/media-client-layers/) (in pp-cpp-comms) | Neutral reach / relay-attach / pipeline / device layers; broadcast as a sibling feature of calls |
+| [media-client-layers](https://github.com/people-post/pp-cpp-comms/tree/main/projects/media-client-layers/) (in pp-cpp-comms) | Neutral reach / relay-attach / pipeline / device layers; broadcast as a sibling feature of calls |
 | [hard-lab](hard-lab/) | Docker/netns forced-hop + impairment/discovery scenarios (Wave 1–3 partial scaffold) |
 | [network-status-chrome](network-status-chrome/) | Desktop status bar cluster + popover |
 | [multi-device-account](multi-device-account/) | Account ID, shared DEK, link-device |
 | [adp](adp/) | The app's move onto the Amp stack (mesh underlay); the stack's own docs are in [pp-cpp-amp](https://github.com/people-post/pp-cpp-amp/blob/main/README.md#docs) |
 | [feature-layer-reorg](feature-layer-reorg/) | `app → feature → domain → …` cleanup |
-| [group-chat](group-chat/) | Group threads: signed roster, member check, mentions (G015) (engine: [pp-cpp-comms docs/projects/group-chat](https://github.com/people-post/pp-cpp-comms/tree/main/docs/projects/group-chat)) |
+| [group-chat](group-chat/) | Group threads: signed roster, member check, mentions (G015) (engine: [pp-cpp-comms docs/projects/group-chat](https://github.com/people-post/pp-cpp-comms/tree/main/projects/group-chat)) |
 | [content-cas](content-cas/) | Private/public CAS realms; library / pin / Node-gated catalog use cases (C013) |
 | [support-chat](support-chat/) | Support channel notes |
 | [privacy](privacy/) | What peers, relays, servers and logs learn about a user, and the controls that bound it (first: who gets our IP) |
