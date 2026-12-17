@@ -1046,17 +1046,8 @@ select selectbox option:hover {
   background-color: #ededed;
 }
 
-.shell-chat-overlay-chrome {
-  background-color: #f2f2f7;
-}
-
-.shell-chat-overlay .shell-chat-overlay-chrome.surface-chrome,
-.shell-chat-overlay .shell-chat-overlay-chrome.surface-chrome--frost {
-  background-color: transparent;
-  border-width: 0;
-}
-
-/* The chat header's and the composer's material: the bar colour, see-through and blurred on the frosted surface. */
+/* A bar's material (the stack bar's, the wide conversation's strips): the phone bar colour, see-through and blurred on
+   the frosted surface. */
 .bar-material {
   background-color: #f2f2f7;
 }
@@ -1075,34 +1066,8 @@ select selectbox option:hover {
   decorator: linear-gradient(to bottom, #f2f2f700, #f2f2f7);
 }
 
-.shell-nav-page--frost .pane-nav .bar-fade,
-.shell-nav-page--frost .settings-detail-header .bar-fade,
-.surface-chrome--frost .bar-fade {
+.shell-stack-bar--frost .bar-fade {
   decorator: linear-gradient(to bottom, #f2f2f7c7, #f2f2f700);
-}
-
-.shell-layer-compact .settings-detail-header {
-  background-color: #f2f2f7;
-}
-
-.shell-nav-page--frost .settings-detail-header {
-  background-color: #f2f2f7c7;
-}
-
-/* A pushed page's bar: itself clear; its material child (.nav-bar-bg, shown once content is under the bar) is the bar
-   colour, frosted with Transparency on, solid with it off. */
-.shell-layer-compact .nav-bar-host .settings-detail-header,
-.shell-layer-transient.shell-layer-compact.nav-bar-host .shell-transient-chrome {
-  background-color: transparent;
-}
-
-.nav-bar-bg {
-  background-color: #f2f2f7;
-}
-
-.shell-nav-page--frost .nav-bar-host .nav-bar-bg,
-.shell-layer-transient.nav-bar-host .surface-chrome--frost .nav-bar-bg {
-  background-color: #f2f2f7c7;
 }
 
 .page-large-title {
@@ -1116,14 +1081,6 @@ select selectbox option:hover {
 
 .shell-pane-auxiliary {
   border-left: 1dp #3c3c434a;
-}
-
-.pane-nav-bg {
-  background-color: #f2f2f7;
-}
-
-.shell-nav-page--frost .pane-nav-bg {
-  background-color: #f2f2f7c7;
 }
 
 .pane-nav-btn svg {
@@ -1218,16 +1175,6 @@ select selectbox option:hover {
 
 .shell-transient-chrome.surface-chrome--frost {
   background-color: #f9f9f9b2;
-}
-
-.shell-layer-compact .shell-transient-chrome {
-  background-color: #f2f2f7;
-  border-width: 0;
-  box-shadow: none;
-}
-
-.shell-layer-compact .shell-transient-chrome.surface-chrome--frost {
-  background-color: #f2f2f7c7;
 }
 
 .shell-composer-mount.surface-chrome {
@@ -4117,7 +4064,7 @@ input.checkbox:checked {
   box-shadow: inset 0 0 0 1dp #0000000f, inset 0 1dp 1dp #ffffff, 0 2dp 10dp #0000001a;
 }
 
-.shell-layer-compact .shell-nav-page--frost .shell-circle-btn-face,
+.shell-layer-compact .shell-stack-bar--frost .shell-circle-btn-face,
 .shell-layer-compact .shell-drawer--frost .shell-circle-btn-face {
   background-color: #ffffffa6;
 }
@@ -4179,7 +4126,7 @@ input.checkbox:checked {
   background-color: transparent;
 }
 
-/* The drawer's top bar: the bar colour, frosted with Transparency on (like .pane-nav-bg). */
+/* The drawer's top bar: the bar colour, frosted with Transparency on (like the stack bar's material). */
 .ai-drawer-top {
   background-color: #f2f2f7;
 }

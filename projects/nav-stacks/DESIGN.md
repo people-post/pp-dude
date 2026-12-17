@@ -62,6 +62,10 @@ Each stack has one bar, drawn above its pages and below sheets, menus and the ca
 - **Right:** the top page's buttons (Chats: scan, new; Home: edit; a chat: call and more; Contacts: add).
 - **Material:** clear at rest, frosted with its fade once content runs under it; hidden while scrolled away from the
   top where the page asks for it (today's `nav-bar-*` and `chat-bar-hidden` models, now setting the bar).
+  *As built (nv5a):* one material for every page (the phone bar colour, the one fade): `ShellNavBarScroll` reads the
+  top page (`ShowTop`: a first page from its large title, a chat always, a page from its `nav-bar-scroll` scroller)
+  and sets `shell-stack-bar--scrolled` and `--hidden`; the pages lost their bars (`pane-nav`, `nav-bar-bg`, the
+  settings pages' header, the pushed pages' and the chat's chrome, `nc-bar`), and the frost surface is `StackBar`.
 
 **What a page gives the bar.** A view carries a bar block next to its body:
 
@@ -125,7 +129,8 @@ Today's phone bars (survey of 2026-12-17) and where each item goes. "Bar" is the
 | Full-screen (scanner, photo, crop, picture send) | their own back / close | none / crop title / "n / N" | — | Not stacks; unchanged. |
 
 Found on the way (fix with the step that touches them): the list of pushed pages with a titled bar is hard-coded in
-`ShellLayoutRml::TransientPage`; the recovery page's bar never hides on scroll.
+`ShellLayoutRml::TransientPage` (gone in nv5a: no pushed page draws a bar on the phone); the recovery page's bar never
+hides on scroll.
 
 ## 7. The wide layout
 

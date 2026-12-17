@@ -1,6 +1,5 @@
 <div class="ac-page" data-model="contacts">
-  <!-- Full-screen page on phones (Kenneth 2026-11-07), like New chat: the stack bar's chevron and title over this bar. -->
-  <div class="pane-nav nc-bar ac-bar"></div>
+  <!-- Full-screen page on phones (Kenneth 2026-11-07), like New chat: the list runs up under the stack bar. -->
   <div class="ac-scroll nav-bar-scroll">
     <!-- Two big cards side by side (Kenneth 2026-11-07): scan, and my own QR code. Same handlers the tiles used. -->
     <div class="ac-top-cards" data-if="add_query == ''">

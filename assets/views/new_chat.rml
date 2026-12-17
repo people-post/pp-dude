@@ -1,7 +1,5 @@
 <div class="nc-page" data-model="contacts">
-  <!-- Full-screen page (DEV/PLAN-minimal-nav.md E): this bar is the material under the stack bar's chevron and title
-       (projects/nav-stacks NV004). The bar does not scroll; the list under it does. -->
-  <div class="pane-nav nc-bar"></div>
+  <!-- Full-screen page (DEV/PLAN-minimal-nav.md E): the list runs up under the stack bar (projects/nav-stacks NV001). -->
   <div class="nc-scroll nav-bar-scroll" id="new-chat-list">
     <div class="chat-search nc-search">
       <svg class="chat-search-icon" src="../icons/v2/search.svg" width="16" height="16"></svg>

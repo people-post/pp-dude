@@ -46,14 +46,14 @@ enum class InterruptionKind {
   PinGate,
 };
 
-/** Which chrome is frosted (BottomNav: the tab page's nav bar and its tab bar). The Wide* surfaces are the wide
- *  layout's conversation column: its header strip (top) and its composer strip (bottom). */
+/** Which chrome is frosted. Phones: the stack bar over the shown stack's pages (projects/nav-stacks NV001; its material
+ *  shows once content is under it), the tab bar (BottomNav) and the auxiliary sheet's header. The Wide* surfaces are
+ *  the wide layout's conversation column: its header strip (top) and its composer strip (bottom). */
 enum class CompactChromeFrostSurface {
   None,
+  StackBar,
   BottomNav,
-  ChatOverlayHeader,
   AuxiliarySheetChrome,
-  TransientHeader,
   WidePaneHeader,
   WideComposer,
 };

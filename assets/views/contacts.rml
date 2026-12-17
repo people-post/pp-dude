@@ -1,10 +1,6 @@
 <div class="contacts-panel" data-model="contacts">
   <!-- Phones: Contacts is a page pushed on the shown tab's stack (projects/nav-stacks NV006): the stack bar above has
-       its back, its title (NV004) and its add button (contacts_bar.rml); this bar is their material. -->
-  <div class="pane-nav">
-    <div class="pane-nav-bg"></div>
-    <div class="bar-fade"></div>
-  </div>
+       its back, its title (NV004), its add button (contacts_bar.rml) and the material. -->
   <div class="contacts-list-view nav-bar-scroll">
     <div class="contacts-header row">
       <p class="contacts-header-title">{{i18n:contacts.title}}</p>

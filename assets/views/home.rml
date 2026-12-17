@@ -1,9 +1,6 @@
 <div class="home-panel" data-model="chat">
-  <div class="pane-nav">
-    <div class="pane-nav-bg"></div>
-    <div class="bar-fade"></div>
-    <!-- The menu and Edit Home are the stack bar's (home_bar.rml); no title (projects/nav-stacks NV009). -->
-  </div>
+  <!-- Phones: the menu, Edit Home and the bar's material are the stack bar's (home_bar.rml); no title
+       (projects/nav-stacks NV009). -->
   <div class="home-header row">
     <div class="home-brand stack">
       <h1 class="home-brand-name">{{i18n:app.name}}</h1>

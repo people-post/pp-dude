@@ -1315,7 +1315,24 @@ void ShellHost::SetLargeTitleCollapsed(const bool collapsed) {
   }
   state_.large_title_collapsed = collapsed;
   DataModelHost::Instance().Dirty("window", "large_title_collapsed");
+  nav_bar_scroll_.SetFirstPageScrolled(collapsed); // the bar's material on a first page
   SyncStackBar(); // the title under the first entry shows only while the large title is away
+}
+
+void ShellHost::ShowStackTopBar() {
+  // The element that holds the top page and its scroller: the pushed layer, or a settings page's view in settings.rml
+  // (a section; a page over it and a licence's text share the second).
+  const NavEntry* top = state_.layout_mode == LayoutMode::Compact ? ShellLayout::Stack(state_).Top() : nullptr;
+  if (!top) {
+    nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::FirstPage);
+  } else if (top->kind == NavEntryKind::Chat) {
+    nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::Chat);
+  } else if (top->kind == NavEntryKind::Page) {
+    nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::Page, "shell-transient-layer");
+  } else {
+    nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::Page,
+                            top->section == "settings_detail" ? "settings-detail-view" : "settings-subpage-view");
+  }
 }
 
 void ShellHost::SetChatsLink(const ChatsLink link) {
@@ -2183,7 +2200,7 @@ void ShellHost::SyncStackBar() {
   if (top != stack_bar_top_) {
     stack_bar_top_ = std::move(top);
     MountStackBarBlocks();
-    nav_bar_scroll_.ShowTopBar(entry && entry->kind == NavEntryKind::Chat);
+    ShowStackTopBar();
     // A slide that ended hidden (a pop with no remount: a settings section) leaves its values on the bar's parts; the
     // new top's start from the stylesheet. A push about to play sets its own start.
     if (compact && context_ && context_->GetNumDocuments() > 0) {
@@ -3993,7 +4010,7 @@ void ShellHost::AttachSwipeBackGesture() {
     ui::Element* page = doc->GetElementById("settings-subpage-view");
     ui::Element* listen = doc->GetElementById("pane-body-settings");
     if (page && listen) {
-      options.chrome_classes = {"settings-detail-header"};
+      options.chrome_classes = {}; // the page's bar is the stack bar, above it
       options.transform_target = page;
       options.content_root = page;
       options.under = UnderPageFor(DismissTarget::LocalBack);
@@ -4010,7 +4027,7 @@ void ShellHost::AttachSwipeBackGesture() {
     // and true screen-left edge still arm swipe-back; slide only the detail view.
     ui::Element* listen = doc->GetElementById("pane-body-settings");
     if (detail && listen) {
-      options.chrome_classes = {"settings-detail-header"};
+      options.chrome_classes = {}; // the page's bar is the stack bar, above it
       options.transform_target = detail;
       options.content_root = detail;
       options.under = UnderPageFor(DismissTarget::LocalBack);
@@ -4034,7 +4051,11 @@ void ShellHost::AttachSwipeBackGesture() {
       }
     }
     if (ui::Element* layer = doc->GetElementById("shell-transient-layer")) {
-      options.chrome_classes = {"shell-transient-chrome"};
+      // A drag from the desktop page's bar starts anywhere on it; a phone page's bar is the stack bar, above the layer.
+      options.chrome_classes = {};
+      if (state_.layout_mode != LayoutMode::Compact) {
+        options.chrome_classes = {"shell-transient-chrome"};
+      }
       options.axis_lock = nullptr; // no sheet competition on transient
       options.require_edge = false;
       options.under = UnderPageFor(DismissTarget::Transient);
@@ -4046,7 +4067,7 @@ void ShellHost::AttachSwipeBackGesture() {
 
   if (ShellLayout::ChatOpen(state_)) {
     if (ui::Element* overlay = doc->GetElementById("shell-chat-overlay")) {
-      options.chrome_classes = {"shell-chat-overlay-chrome"};
+      options.chrome_classes = {}; // the chat's bar is the stack bar, above it
       options.axis_lock = nullptr;
       options.under = UnderPageFor(DismissTarget::CompactChatOverlay);
       swipe_back_gesture_.Attach(overlay, context_, std::move(options),
@@ -4255,8 +4276,7 @@ void ShellHost::SyncLayout() {
   }
   if (state_.layout_mode == LayoutMode::Compact && context_->GetNumDocuments() > 0) {
     nav_bar_scroll_.Attach(context_->GetDocument(0));
-    const NavEntry* top = ShellLayout::Stack(state_).Top();
-    nav_bar_scroll_.ShowTopBar(top && top->kind == NavEntryKind::Chat); // the rebuilt stack bar, as the top page's
+    ShowStackTopBar(); // the rebuilt stack bar, as its top page's
     favorites_snap_.Attach(context_->GetDocument(0));
   }
   remount_call_chrome_pending_ = false;

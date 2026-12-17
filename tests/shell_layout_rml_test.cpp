@@ -664,13 +664,13 @@ TEST(ShellLayoutRmlTest, TheScannerFillsTheWindowOnADesktopComputerOnly) {
   EXPECT_TRUE(Has(ipad, "close_layer(9)"));
 }
 
-TEST(ShellLayoutRmlTest, ACompactChatOverlayHasOneHeaderRowAndTheStackBarHoldsTheBack) {
+// The phone chat draws no bar of its own: the stack bar over it has the back, the chat's header (chat_bar.rml, mounted
+// into its slot) and the bar's material (projects/nav-stacks NV001, nv5).
+TEST(ShellLayoutRmlTest, ACompactChatHasNoBarOfItsOwnAndTheStackBarHoldsTheBackAndTheMaterial) {
   ShellState state = WithChatPane(LayoutMode::Compact);
   SetChat(state, true);
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
-  const size_t chrome = rml.find("shell-chat-overlay-chrome");
-  ASSERT_NE(chrome, std::string::npos);
-  EXPECT_EQ(rml.find("shell-chat-overlay-chrome", chrome + 1), std::string::npos) << "exactly one bar";
+  EXPECT_FALSE(Has(rml, "shell-chat-overlay-chrome"));
   const size_t body = rml.find("id=\"pane-body-chat\"");
   const size_t bar = rml.find("id=\"shell-stack-bar\"");
   const size_t back = rml.find("stack_back()");
@@ -678,15 +678,15 @@ TEST(ShellLayoutRmlTest, ACompactChatOverlayHasOneHeaderRowAndTheStackBarHoldsTh
   ASSERT_NE(bar, std::string::npos);
   EXPECT_LT(body, bar) << "the stack bar is drawn after (over) the chat page";
   EXPECT_GT(back, bar) << "the back is the stack bar's";
+  EXPECT_GT(rml.find("class=\"bar-material"), bar) << "and so is the material";
   EXPECT_TRUE(Has(rml, "icons/v2/back.svg"));
-  // The title, avatar and menu are the chat pane's header row, lifted onto this bar by the theme; the shell
-  // root must not draw a second one.
-  EXPECT_FALSE(Has(rml, "chat-header"));
+  EXPECT_FALSE(Has(rml, "chat-header")) << "the header is mounted into the bar's slot, not drawn by the shell";
 }
 
 // The hold-to-talk bubble is a child of the chat overlay with a childless material layer (the engine draws no backdrop
-// blur on an element that has children). The chat view's frame stays at two blurred regions: the header's, and the bubble's
-// (the composer bar is clear), so the composer's own frost needs no switching off. Transparency off: no blur class.
+// blur on an element that has children). The chat view's frame stays at two blurred regions: the stack bar's, and the
+// bubble's (the composer bar is clear), so the composer's own frost needs no switching off. Transparency off: no blur
+// class.
 TEST(ShellLayoutRmlTest, TheVoiceBubbleIsInTheChatOverlayAndKeepsTheFrameAtTwoBlurs) {
   ShellState state = WithChatPane(LayoutMode::Compact);
   SetChat(state, true);
@@ -700,9 +700,9 @@ TEST(ShellLayoutRmlTest, TheVoiceBubbleIsInTheChatOverlayAndKeepsTheFrameAtTwoBl
   EXPECT_GT(bubble, bar) << "above the composer bar";
   EXPECT_EQ(Count(rml, "class=\"voice-bubble-material\"></div>"), 1U) << "one material layer, no children";
   EXPECT_NE(rml.find("data-style-left=\"voice_bubble_left\"", bubble), std::string::npos);
-  // Blurred regions in a frame: the header's material + the bubble's (only while it is shown), never the composer's.
+  // Blurred regions in a frame: the stack bar's material + the bubble's (only while it is shown), never the composer's.
   EXPECT_EQ(Count(rml, "bar-material--frost"), 1U);
-  EXPECT_EQ(Count(rml, "surface-chrome--frost"), 1U) << "the header's surface; the composer mount has none";
+  EXPECT_EQ(Count(rml, "surface-chrome--frost"), 0U) << "the composer mount has none";
   state.reduce_transparency = true;
   const std::string opaque = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_FALSE(Has(opaque, "shell-chat-overlay--frost")) << "Transparency off: an opaque bubble, no blur class";
@@ -710,29 +710,35 @@ TEST(ShellLayoutRmlTest, TheVoiceBubbleIsInTheChatOverlayAndKeepsTheFrameAtTwoBl
   EXPECT_TRUE(Has(opaque, "voice-bubble-material")) << "still there, opaque";
 }
 
-// #188 / #202: the chat view frosts its header only; its composer bar is clear (a floating pill and two round buttons,
-// no material child). A pushed page over the chat leaves no frost of the chat's, and Transparency off leaves none.
-TEST(ShellLayoutRmlTest, TheChatViewFrostsItsHeaderAndItsComposerBarIsClear) {
+// #188 / #202: over a chat only the stack bar is frosted; the composer bar is clear (a floating pill and two round
+// buttons, no material child). A page pushed over the chat keeps the one frosted bar, the stack bar; Transparency off
+// leaves none.
+TEST(ShellLayoutRmlTest, OverAChatOnlyTheStackBarIsFrostedAndTheComposerBarIsClear) {
   ShellState state = WithChatPane(LayoutMode::Compact);
   SetChat(state, true);
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
-  EXPECT_EQ(Count(rml, "bar-material--frost"), 1U) << "the header only";
+  EXPECT_EQ(Count(rml, "bar-material--frost"), 1U) << "the stack bar only";
   EXPECT_EQ(Count(rml, "class=\"bar-material"), 1U) << "the composer bar has no material child";
-  const size_t chrome = rml.find("shell-chat-overlay-chrome");
+  const size_t stack_bar = rml.find("id=\"shell-stack-bar\"");
   const size_t bar = rml.find("shell-composer-bar");
   const size_t mount = rml.find("id=\"shell-composer-mount\"");
-  ASSERT_NE(chrome, std::string::npos);
+  ASSERT_NE(stack_bar, std::string::npos);
   ASSERT_NE(bar, std::string::npos);
-  EXPECT_LT(rml.find("bar-material--frost", chrome), rml.find("back.svg", chrome)) << "the header's material is first";
+  EXPECT_GT(rml.find("bar-material--frost"), stack_bar);
+  EXPECT_LT(rml.find("bar-material--frost", stack_bar), rml.find("back.svg", stack_bar))
+      << "the material is the bar's first child";
   ASSERT_NE(mount, std::string::npos);
-  EXPECT_EQ(rml.find("bar-material", bar), std::string::npos) << "nothing under the composer mount";
+  ASSERT_LT(bar, stack_bar) << "the stack bar is drawn over the chat";
+  EXPECT_GT(rml.find("bar-material", bar), stack_bar) << "nothing under the composer mount";
   EXPECT_FALSE(Has(rml, "shell-composer-mount surface-chrome surface-chrome--frost"));
+  EXPECT_TRUE(Has(rml, "class=\"shell-stack-bar shell-stack-bar--frost\""));
 
   ShellState solid = state;
   solid.reduce_transparency = true;
   const std::string opaque = ShellLayoutRml(solid, false, "").ShellRoot();
   EXPECT_EQ(Count(opaque, "bar-material--frost"), 0U);
-  EXPECT_EQ(Count(opaque, "class=\"bar-material"), 1U) << "the header's material, solid";
+  EXPECT_EQ(Count(opaque, "class=\"bar-material"), 1U) << "the stack bar's material, solid";
+  EXPECT_FALSE(Has(opaque, "shell-stack-bar--frost"));
 
   ShellState pushed_over = state;
   PaneState pushed;
@@ -740,32 +746,44 @@ TEST(ShellLayoutRmlTest, TheChatViewFrostsItsHeaderAndItsComposerBarIsClear) {
   pushed.id = 4;
   PushPage(pushed_over, pushed);
   const std::string over = ShellLayoutRml(pushed_over, false, "").ShellRoot();
-  EXPECT_EQ(Count(over, "bar-material--frost"), 0U) << "the chat under a pushed page is not frosted";
+  EXPECT_EQ(Count(over, "bar-material--frost"), 1U) << "the stack bar, over the page";
+  EXPECT_GT(over.find("bar-material--frost"), over.find("id=\"shell-stack-bar\""));
 }
 
-// #176 / #177: New chat and Add contact are titled pushed pages on phones (hide on scroll, frosted once the list is
-// under the bar), like the contact page; a desktop window has no such bar.
-TEST(ShellLayoutRmlTest, NewChatAndAddContactAreTitledPushedPages) {
-  for (const char* key : {"new_chat", "add_contact", "contact_detail"}) {
+// #176 / #177 and projects/nav-stacks nv5: on phones a pushed page draws no bar of its own, whatever it is: its bar is
+// the stack bar (back, title, items, material), and its list runs up under it. A desktop window's pushed page keeps its
+// own bar with its back.
+TEST(ShellLayoutRmlTest, PushedPagesDrawNoBarOfTheirOwnOnPhones) {
+  for (const char* key : {"new_chat", "add_contact", "contact_detail", "group_link"}) {
     ShellState state = WithChatPane(LayoutMode::Compact);
     PaneState pushed;
     pushed.spec.key = key;
     pushed.id = 4;
     PushPage(state, pushed);
     const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
-    EXPECT_TRUE(Has(rml, "shell-layer-transient shell-layer-compact nav-bar-host")) << key;
-    EXPECT_TRUE(Has(rml, "shell-transient-chrome--titled")) << key;
-    EXPECT_TRUE(Has(rml, "<div class=\"nav-bar-bg\"></div>")) << key;
-    EXPECT_TRUE(Has(rml, "surface-chrome--frost")) << key << ": the pushed page's bar is the frosted one";
+    EXPECT_TRUE(Has(rml, "class=\"shell-layer shell-layer-transient shell-layer-compact\"")) << key;
+    EXPECT_FALSE(Has(rml, "shell-transient-chrome")) << key;
+    EXPECT_FALSE(Has(rml, "transient_back()")) << key << ": the back is the stack bar's";
+    EXPECT_TRUE(Has(rml, "class=\"shell-stack-bar shell-stack-bar--frost\"")) << key;
+
+    state.layout_mode = LayoutMode::Expanded;
+    const std::string wide = ShellLayoutRml(state, false, "").ShellRoot();
+    EXPECT_TRUE(Has(wide, "shell-transient-chrome")) << key;
+    EXPECT_TRUE(Has(wide, "transient_back()")) << key;
   }
 }
 
-TEST(ShellLayoutRmlTest, TheCompactNavPageFollowsTheLargeTitleState) {
+// A tab's first page: the stack bar's title and material follow its large title (ShellLargeTitleScroll); the page itself
+// carries no state for them.
+TEST(ShellLayoutRmlTest, TheStackBarFollowsTheLargeTitleState) {
   ShellState state = WithChatPane(LayoutMode::Compact);
   SetChat(state, false);
-  state.nav_tab = NavTab::Contacts;
+  state.nav_tab = NavTab::Me;
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
-  EXPECT_TRUE(Has(rml, "id=\"shell-nav-page\" data-class-large-title-collapsed=\"large_title_collapsed\""));
+  EXPECT_TRUE(Has(rml, "data-class-shell-stack-bar--collapsed=\"large_title_collapsed\""));
+  EXPECT_TRUE(Has(rml, "data-class-shell-stack-bar--first=\"stack_first_page\""));
+  EXPECT_TRUE(Has(rml, "id=\"shell-nav-page\">"));
+  EXPECT_FALSE(Has(rml, "large-title-collapsed"));
 }
 
 TEST(ShellLayoutRmlTest, AnActiveDialogIsRenderedByItsMountOnlyNotInlineInTheRoot) {

@@ -79,27 +79,28 @@ TEST(LargeTitleRules, ThresholdCanBeOverriddenPerScroller) {
       << "Chats has a large title row to collapse";
 }
 
-TEST_F(LargeTitleTest, ValueChangesAndTheNavPageFollows) {
+// The stack bar follows (ShellLayoutRml::StackBar binds --collapsed the same way): its title on a first page.
+TEST_F(LargeTitleTest, ValueChangesAndTheStackBarFollows) {
   ShellHost host;
   ASSERT_TRUE(host.RegisterWindowModel(context));
   auto* document = context->LoadDocumentFromMemory(
       "<rml><body><div id=\"page\" data-model=\"window\" "
-      "data-class-large-title-collapsed=\"large_title_collapsed\"></div></body></rml>");
+      "data-class-shell-stack-bar--collapsed=\"large_title_collapsed\"></div></body></rml>");
   ASSERT_NE(document, nullptr);
   document->Show();
   context->Update();
   ui::Element* page = document->GetElementById("page");
   ASSERT_NE(page, nullptr);
-  EXPECT_FALSE(page->IsClassSet("large-title-collapsed"));
+  EXPECT_FALSE(page->IsClassSet("shell-stack-bar--collapsed"));
 
   host.SetLargeTitleCollapsed(true);
   context->Update();
-  EXPECT_TRUE(page->IsClassSet("large-title-collapsed"));
+  EXPECT_TRUE(page->IsClassSet("shell-stack-bar--collapsed"));
   EXPECT_TRUE(host.State().large_title_collapsed);
 
   host.SetLargeTitleCollapsed(false);
   context->Update();
-  EXPECT_FALSE(page->IsClassSet("large-title-collapsed"));
+  EXPECT_FALSE(page->IsClassSet("shell-stack-bar--collapsed"));
 }
 
 // The Chats header's status line (SetChatsLink): unknown shows nothing, then online / offline come through the window

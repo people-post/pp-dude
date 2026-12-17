@@ -12,12 +12,12 @@ namespace pp::dude::view {
 
 namespace {
 
-/** A bar's material: a child element carrying the bar colour and, when this bar is a frosted surface, the backdrop
- *  blur. The engine draws no backdrop blur on a bar that has a z-index and children itself, so the blur goes on this
- *  child (like .pane-nav-bg and .nav-bar-bg). Put it first in the bar; its content is positioned above it. */
-std::string BarMaterial(bool frosted, bool frost_enabled, bool solid) {
+/** A bar's material: a child element carrying the bar colour and, when this bar is a frosted surface (`frosted`:
+ *  Transparency on too), the backdrop blur. The engine draws no backdrop blur on a bar that has a z-index and children
+ *  itself, so the blur goes on this child. Put it first in the bar; its content is positioned above it. */
+std::string BarMaterial(const bool frosted) {
   std::string out = "<div class=\"bar-material";
-  if (frosted && frost_enabled && !solid) {
+  if (frosted) {
     out += " bar-material--frost";
   }
   return out + "\"></div>";
@@ -165,9 +165,10 @@ std::string ShellLayoutRml::PaneSlot(const std::string& key, const char* extra_c
   if (with_composer_slot) {
     // The wide composer strip floats over the transcript's end like the phone's bars: its first child is the bar's
     // material (the phone's x-bar / x-bar-blur colours and blur), the mount paints above it (wide.rcss).
-    const bool frosted = ShellInterruption::ResolveFrost(state_).bottom == CompactChromeFrostSurface::WideComposer;
+    const bool frosted = ShellInterruption::ResolveFrost(state_).bottom == CompactChromeFrostSurface::WideComposer &&
+                         ChromeFrostEnabled();
     out << "<div class=\"shell-pane-composer-bar\">";
-    out << BarMaterial(frosted, ChromeFrostEnabled(), state_.reduce_transparency);
+    out << BarMaterial(frosted);
     out << "<div class=\"shell-pane-composer\" id=\"pane-composer-" << key << "\"></div>";
     out << "</div>";
   }
@@ -280,17 +281,12 @@ std::string ShellLayoutRml::CompactBase() const {
     if (state_.nav_tab == NavTab::Me && !ShellLayout::SettingsTabBarShown(state_)) {
       out << " shell-nav-page--no-tab-bar";
     }
-    // The tab page's bars (nav bar, a settings page's bar) are the frosted ones while nothing covers them.
-    if (frost == CompactChromeFrostSurface::BottomNav && frost_enabled) {
-      out << " shell-nav-page--frost";
-    }
     // Under the first page pushed over it: drifted left and dimmed, and it moves with the page (Slide::Push).
     const bool under = ShellLayout::NavPageUnderTransient(state_);
     if (under) {
       out << " shell-nav-page--under";
     }
-    // Root pages (Chats, Me): the nav bar's fade and material, and the stack bar's title, follow the scroll.
-    out << "\" id=\"shell-nav-page\" data-class-large-title-collapsed=\"large_title_collapsed\">";
+    out << "\" id=\"shell-nav-page\">";
     if (const char* nav_content = ShellLayout::NavContentKey(state_.nav_tab)) {
       out << "<div class=\"shell-pane-body\" id=\"pane-body-" << nav_content << "\"></div>";
     } else if (home_inline) {
@@ -317,12 +313,8 @@ std::string ShellLayoutRml::CompactBase() const {
       out << " shell-chat-overlay--under"; // a page pushed over the chat (a contact, the group's info) covers it
     }
     out << "\" id=\"shell-chat-overlay\">";
-    out << "<div class=\"shell-chat-overlay-chrome row "
-        << SurfaceChromeClass(CompactChromeFrostSurface::ChatOverlayHeader, frost, frost_enabled, solid) << "\">";
-    out << BarMaterial(frost == CompactChromeFrostSurface::ChatOverlayHeader, frost_enabled, solid);
-    // The material only: the back, the chat's header and its buttons are the stack bar's (chat_bar.rml), above it.
-    out << "<div class=\"bar-fade\"></div>";
-    out << "</div>";
+    // No bar of its own: the back, the chat's header, its buttons and the bar's material are the stack bar's (StackBar,
+    // chat_bar.rml), above the transcript, which runs up under it.
     out << "<div class=\"shell-pane-body\" id=\"pane-body-chat\"></div>";
     // The composer bar is clear (TODO #202: a floating pill and two round buttons, the transcript scrolls under them);
     // its height is the mount's, whose content is replaced on every mount.
@@ -398,35 +390,22 @@ std::string ShellLayoutRml::TransientLayer() const {
 }
 
 std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool under) const {
-  const CompactChromeFrostSurface frost = ShellInterruption::ResolveFrostSurface(state_);
-  const bool frost_enabled = ChromeFrostEnabled();
-  const bool solid = state_.reduce_transparency;
   std::ostringstream out;
-  // On phones the pushed page gets the compact class too, so the phone styles of the page it shows apply.
-  const char* compact = state_.layout_mode == LayoutMode::Compact ? " shell-layer-compact" : "";
-  // On phones these pages keep their bar's material under the stack bar (its chevron and title, projects/nav-stacks
-  // NV004; the material moves there in nv5): the colour of every phone bar, no lines; it hides while the page is
-  // scrolled away from its top (ShellNavBarScroll).
-  const bool titled = compact[0] != '\0' && (page.spec.key == "contact_detail" || page.spec.key == "group_info" ||
-                                             page.spec.key == "blocked_people" || page.spec.key == "group_list" ||
-                                             page.spec.key == "new_chat" || page.spec.key == "add_contact" ||
-                                             page.spec.key == "people_picker" || page.spec.key == "contacts");
-  out << "<div class=\"shell-layer shell-layer-transient" << compact << (titled ? " nav-bar-host" : "")
+  // On phones the pushed page gets the compact class too, so the phone styles of the page it shows apply. Its bar is
+  // the stack bar (chevron, title, items and material: projects/nav-stacks NV001), above this layer; the page runs up
+  // under it. The desktop's page keeps a bar of its own with its back.
+  const bool compact = state_.layout_mode == LayoutMode::Compact;
+  out << "<div class=\"shell-layer shell-layer-transient" << (compact ? " shell-layer-compact" : "")
       << (under ? " shell-layer-transient--under" : "") << "\" id=\""
       << (under ? "shell-transient-under" : "shell-transient-layer") << "\" data-model=\"window\">";
-  out << "<div class=\"shell-transient-chrome " << (titled ? "shell-transient-chrome--titled " : "")
-      << SurfaceChromeClass(CompactChromeFrostSurface::TransientHeader, frost, frost_enabled, solid) << "\">";
-  if (titled) {
-    out << "<div class=\"nav-bar-bg\"></div>";
-  }
-  // Phones: the back is the stack bar's chevron (StackBar), above this bar. The desktop's page keeps its own.
-  if (compact[0] == '\0') {
+  if (!compact) {
+    out << "<div class=\"shell-transient-chrome surface-chrome"
+        << (state_.reduce_transparency ? " surface-chrome--solid" : "") << "\">";
     out << "<button class=\"shell-back-btn\" type=\"button\" data-event-click=\"transient_back()\">"
            "<svg src=\"../icons/v2/back.svg\"></svg>"
            "</button>";
+    out << "</div>";
   }
-  out << "<div class=\"bar-fade\"></div>";
-  out << "</div>";
   if (!under || !ShellLayout::TransientUnderBlank(state_)) {
     out << PaneSlot(page.spec.key, "shell-pane-transient");
   }
@@ -966,11 +945,18 @@ std::string ShellLayoutRml::StackBar() const {
     return {};
   }
   // The host clips the bar as it hides upward (shell-stack-bar--hidden, ShellNavBarScroll) and takes no touches:
-  // only the bar's buttons do, so the page's own bar buttons under it keep theirs.
+  // only the bar's buttons do, so the page under it keeps its own.
+  const bool frost =
+      ShellInterruption::ResolveFrost(state_).top == CompactChromeFrostSurface::StackBar && ChromeFrostEnabled();
   std::ostringstream out;
   out << "<div class=\"shell-stack-bar-host shell-layer-compact\" id=\"shell-stack-bar-host\" data-model=\"window\">";
-  out << "<div class=\"shell-stack-bar\" id=\"shell-stack-bar\" data-class-shell-stack-bar--first=\"stack_first_page\" "
+  out << "<div class=\"shell-stack-bar" << (frost ? " shell-stack-bar--frost" : "")
+      << "\" id=\"shell-stack-bar\" data-class-shell-stack-bar--first=\"stack_first_page\" "
          "data-class-shell-stack-bar--collapsed=\"large_title_collapsed\">";
+  // The bar's material and its fade, for every page of the stack (NV001): clear at rest, shown once content is under
+  // the bar (shell-stack-bar--scrolled, ShellNavBarScroll from the top page's scroller), frosted only then.
+  out << BarMaterial(frost);
+  out << "<div class=\"bar-fade\"></div>";
   // The items of the page under the top one and of the top one (`<key>_bar` views, ShellHost::MountStackBarBlocks): the
   // two cross-fade as the pages slide; only the top one's buttons take touches.
   out << "<div class=\"shell-stack-block shell-stack-block--under\" id=\"shell-stack-block-under\"></div>";

@@ -66,7 +66,17 @@
   chevron no longer hides for it.
   - Visible: the chat's name and buttons stay put as the chat slides in and out and cross-fade with the list's scan and
     compose; otherwise the same header.
-- nv4 done. **Next: nv5** — the bar's material and scroll states move into the bar; the tab bar per page (NV008).
+- nv4 done.
+- **nv5a built: one material, in the bar.** The stack bar draws the bar colour and its fade itself, the same on every
+  page (Hongwei: unify colours that serve no different need): clear at rest, shown once content is under it (a first
+  page's large title scrolled away, a page off its top, always over a chat), frosted only then. `ShellNavBarScroll`
+  reads the top page and sets the bar's `--scrolled` and `--hidden`; the pages draw no bar of their own any more
+  (Chats, Home, Settings, Contacts, the settings pages, every pushed page, the chat), and the hard-coded list of
+  "titled" pushed pages went. One frost surface for the top bar on phones: `StackBar`.
+  - Visible: the bar's colour fades in place on a push or pop instead of sliding with the page; Home's bar has the
+    fade under it once scrolled, like the others; the round buttons in the bar are see-through glass on a frosted bar
+    again (they were opaque since they moved into the bar).
+- **Next: nv5b** — the tab bar per page (NV008).
 
 Before it: #1090 (pages instead of stacked sheets, `Motion` / `Slide`, the squeeze of the page under every push) and
 #1097 (`RoundButtonPress`: a round button's quick tap shows its press before the action; kept, since a bar button can

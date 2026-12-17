@@ -60,19 +60,21 @@ CompactChromeFrost ShellInterruption::ResolveFrost(const ShellState& state) {
       // Compact call bar sits above chrome without a full-screen frost.
       return {};
     case InterruptionKind::Transient:
-      // A page pushed from Settings keeps the tab bar under it: that bottom position is the bar's, the top the page's.
+      // The stack bar is the top bar of every page of a stack. A page pushed from Settings keeps the tab bar under it:
+      // that bottom position is the tab bar's.
       if (ShellLayout::SettingsTabBarShown(state)) {
-        return {.top = Surface::TransientHeader, .bottom = Surface::BottomNav};
+        return {.top = Surface::StackBar, .bottom = Surface::BottomNav};
       }
-      return {.top = Surface::TransientHeader};
+      return {.top = Surface::StackBar};
     case InterruptionKind::AuxiliarySheet:
+      // The sheet covers the stack bar (z 34 over 32).
       return {.top = Surface::AuxiliarySheetChrome};
     case InterruptionKind::CompactChatOverlay:
-      // The chat view floats a header over the transcript: one blur. Its composer is a floating pill and two round buttons
-      // on a clear bar (TODO #202): no bottom frost.
-      return {.top = Surface::ChatOverlayHeader};
+      // The chat's header is the stack bar's: one blur. Its composer is a floating pill and two round buttons on a clear
+      // bar (TODO #202): no bottom frost.
+      return {.top = Surface::StackBar};
     case InterruptionKind::None:
-      return {.top = Surface::BottomNav, .bottom = Surface::BottomNav};
+      return {.top = Surface::StackBar, .bottom = Surface::BottomNav};
   }
   return {};
 }

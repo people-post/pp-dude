@@ -275,10 +275,10 @@ TEST_F(HomeMinimalLayoutTest, BlockReturnsWhenTheKeyboardOrEmojiSheetGoesAway) {
   }
 }
 
-// The Chats header on a phone: a fixed 56dp bar (sidebar.rml's .pane-nav, its material) under the stack bar holding
-// scan and compose at the right (sidebar_bar.rml in the top slot, as ShellHost mounts it; and the centred small title
-// once the list has scrolled), and the scroller starting at the very top with one 56dp title row ("Chats", the link
-// status as a dot and a word) in the band under the bar, then the search box. Bindings stripped.
+// The Chats header on a phone: the 56dp stack bar with its material and fade (ShellLayoutRml::StackBar) holding scan
+// and compose at the right (sidebar_bar.rml in the top slot, as ShellHost mounts it; and the centred small title once
+// the list has scrolled), and the scroller starting at the very top with one 56dp title row ("Chats", the link status as
+// a dot and a word) in the band under the bar, then the search box. Bindings stripped.
 class ChatsHeaderTest : public HomeMinimalLayoutTest {
 protected:
   void LoadChats(const int top_inset_dp) {
@@ -294,9 +294,6 @@ protected:
       return std::regex_replace(rml, std::regex("\\{\\{[^}]*\\}\\}"), "C");
     };
     const std::string sidebar = Asset("views/sidebar.rml");
-    const size_t bar_begin = sidebar.find("<div class=\"pane-nav\">");
-    const std::string bar =
-        stripped(sidebar.substr(bar_begin, sidebar.find("<div class=\"sidebar-header row\">") - bar_begin));
     const size_t title_begin = sidebar.find("<div class=\"large-title\" data-model=\"window\">");
     const std::string title =
         stripped(sidebar.substr(title_begin, sidebar.find("<div class=\"chat-search\">") - title_begin));
@@ -306,10 +303,13 @@ protected:
         Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0;\">"
         "<div class=\"shell-layer-compact\" style=\"position: absolute; left: 0dp; width: 390dp; height: 800dp; top: " +
-        std::to_string(top_inset_dp) + "dp;\"><div class=\"sidebar-panel\">" + bar +
-        "<div class=\"sidebar-sessions root-scroll\">" + title +
+        std::to_string(top_inset_dp) +
+        "dp;\"><div class=\"sidebar-panel\">"
+        "<div class=\"sidebar-sessions root-scroll\">" +
+        title +
         "<div class=\"chat-search\"><input type=\"text\" class=\"chat-search-input\"/></div>"
         "</div></div><div class=\"shell-stack-bar-host shell-layer-compact\"><div class=\"shell-stack-bar\">"
+        "<div class=\"bar-material\"></div><div class=\"bar-fade\"></div>"
         "<div class=\"shell-stack-block\" id=\"shell-stack-block\">" +
         items + "</div></div></div></div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
@@ -392,7 +392,7 @@ TEST_F(ChatsHeaderTest, TheThreeStatesAreThreeDotsWithTheirOwnColours) {
   EXPECT_EQ(token_of(".link-dot--offline {"), "{{gray}}");
 }
 
-// The small title is the stack bar's (StackBarLayoutTest): the page's bar holds its buttons and its material.
+// The small title is the stack bar's (StackBarLayoutTest); the page's items are its buttons.
 TEST_F(ChatsHeaderTest, SmallBarHoldsComposeAndNoTitle) {
   LoadChats(0);
   EXPECT_NE(One("pane-nav-btn"), nullptr);
@@ -401,16 +401,11 @@ TEST_F(ChatsHeaderTest, SmallBarHoldsComposeAndNoTitle) {
 
 TEST_F(ChatsHeaderTest, TheFixedBarLetsTouchesThroughExceptOnItsButton) {
   LoadChats(0);
-  for (const char* cls : {"pane-nav", "pane-nav-bg", "bar-fade"}) {
+  for (const char* cls : {"shell-stack-bar", "bar-material", "bar-fade", "stack-bar-block", "stack-bar-items"}) {
     ui::Element* e = One(cls);
     ASSERT_NE(e, nullptr) << cls;
     EXPECT_EQ(e->GetComputedValues().pointer_events(), ui::Style::PointerEvents::None)
         << cls << ": a drag that starts on the title row must reach the list";
-  }
-  for (const char* cls : {"shell-stack-bar", "stack-bar-block", "stack-bar-items"}) {
-    ui::Element* e = One(cls);
-    ASSERT_NE(e, nullptr) << cls;
-    EXPECT_EQ(e->GetComputedValues().pointer_events(), ui::Style::PointerEvents::None) << cls;
   }
   ui::Element* button = One("pane-nav-btn");
   ASSERT_NE(button, nullptr);
@@ -440,10 +435,11 @@ TEST_F(ChatsHeaderTest, ComposeButtonSitsAtTheTopRightAndDoesNotMoveWhenTheTitle
   const ui::Vector2f at = button->GetAbsoluteOffset(ui::BoxArea::Border);
   EXPECT_FLOAT_EQ(at.x + SizeOf(button).x, 390.f - 12.f) << "12dp from the right edge";
   EXPECT_LT(at.y, 56.f) << "inside the bar";
-  // The collapse only fades the bar's background and title in; nothing moves the button.
+  // The collapse only fades the bar's material and title in; nothing moves the button.
   const std::string css = Asset("themes/components.rcss");
-  EXPECT_EQ(css.find(".large-title-collapsed .stack-bar-items"), std::string::npos);
-  EXPECT_EQ(css.find(".large-title-collapsed .pane-nav-btn"), std::string::npos);
+  EXPECT_EQ(css.find("--collapsed .stack-bar"), std::string::npos);
+  EXPECT_EQ(css.find("--scrolled .stack-bar"), std::string::npos);
+  EXPECT_EQ(css.find("--collapsed .pane-nav-btn"), std::string::npos);
 }
 
 TEST_F(ChatsHeaderTest, TheTitleRowIsTheBandUnderTheBarAndTheSearchBoxFollowsIt) {
@@ -456,7 +452,7 @@ TEST_F(ChatsHeaderTest, TheTitleRowIsTheBandUnderTheBarAndTheSearchBoxFollowsIt)
       initialized = false;
     }
     LoadChats(inset);
-    ui::Element* bar = One("pane-nav");
+    ui::Element* bar = One("shell-stack-bar");
     ui::Element* scroller = One("sidebar-sessions");
     ui::Element* title = One("large-title");
     ui::Element* word = One("large-title-text");

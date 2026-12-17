@@ -103,11 +103,8 @@ protected:
     }));
 
     const std::string sidebar = Asset("views/sidebar.rml");
-    const size_t bar_begin = sidebar.find("<div class=\"pane-nav\">");
-    const size_t bar_end = sidebar.find("<div class=\"sidebar-header row\">");
     const size_t title_begin = sidebar.find("<div class=\"large-title\" data-model=\"window\">");
     const size_t title_end = sidebar.find("<div class=\"chat-search\">");
-    ASSERT_NE(bar_begin, std::string::npos);
     ASSERT_NE(title_begin, std::string::npos);
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
@@ -115,12 +112,14 @@ protected:
         "</style></head><body style=\"padding: 0;\">"
         "<div class=\"shell-layer-compact\" style=\"position: absolute; top: 0dp; left: 0dp; "
         "width: " +
-        std::to_string(width) + "dp; height: 800dp;\"><div class=\"sidebar-panel\" data-model=\"shell\">" +
-        Translated(sidebar.substr(bar_begin, bar_end - bar_begin)) + "<div class=\"sidebar-sessions root-scroll\">" +
+        std::to_string(width) +
+        "dp; height: 800dp;\"><div class=\"sidebar-panel\" data-model=\"shell\">"
+        "<div class=\"sidebar-sessions root-scroll\">" +
         Translated(sidebar.substr(title_begin, title_end - title_begin)) +
         "</div></div>"
         // The stack bar over it, Chats' items in its top slot, as ShellHost mounts them (projects/nav-stacks § 3).
         "<div class=\"shell-stack-bar-host shell-layer-compact\" data-model=\"window\"><div class=\"shell-stack-bar\">"
+        "<div class=\"bar-material\"></div><div class=\"bar-fade\"></div>"
         "<div class=\"shell-stack-block\" id=\"shell-stack-block\">" +
         Translated(Asset("views/sidebar_bar.rml")) + "</div></div></div></div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);

@@ -1,9 +1,5 @@
 <div class="sidebar-panel" data-model="shell">
-  <div class="pane-nav">
-    <div class="pane-nav-bg"></div>
-    <div class="bar-fade"></div>
-    <!-- Scan and compose are the stack bar's (sidebar_bar.rml). -->
-  </div>
+  <!-- Phones: scan, compose and the bar's material are the stack bar's (sidebar_bar.rml). -->
   <div class="sidebar-header row">
     <p class="sidebar-header-title">{{i18n:nav.sessions}}</p>
     <div class="sidebar-header-actions row">

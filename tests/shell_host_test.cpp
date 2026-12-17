@@ -108,11 +108,11 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
 
   ShellState compact_base{};
   compact_base.layout_mode = LayoutMode::Compact;
-  EXPECT_EQ(ShellInterruption::ResolveFrostSurface(compact_base), CompactChromeFrostSurface::BottomNav);
+  EXPECT_EQ(ShellInterruption::ResolveFrostSurface(compact_base), CompactChromeFrostSurface::StackBar);
 
   ShellState compact_chat_frost = compact_base;
   ShellLayout::Stack(compact_chat_frost).OpenChat();
-  EXPECT_EQ(ShellInterruption::ResolveFrostSurface(compact_chat_frost), CompactChromeFrostSurface::ChatOverlayHeader);
+  EXPECT_EQ(ShellInterruption::ResolveFrostSurface(compact_chat_frost), CompactChromeFrostSurface::StackBar);
 
   ShellState compact_aux_frost = compact_base;
   compact_aux_frost.auxiliary_open = true;
@@ -120,29 +120,29 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
 
   ShellState compact_me_frost = compact_base;
   compact_me_frost.nav_tab = NavTab::Me;
-  EXPECT_EQ(ShellInterruption::ResolveFrostSurface(compact_me_frost), CompactChromeFrostSurface::BottomNav);
+  EXPECT_EQ(ShellInterruption::ResolveFrostSurface(compact_me_frost), CompactChromeFrostSurface::StackBar);
 
   ShellState compact_transient_frost = compact_base;
   ShellLayout::Stack(compact_transient_frost).PushPage(transient_pane);
-  EXPECT_EQ(ShellInterruption::ResolveFrostSurface(compact_transient_frost),
-            CompactChromeFrostSurface::TransientHeader);
+  EXPECT_EQ(ShellInterruption::ResolveFrostSurface(compact_transient_frost), CompactChromeFrostSurface::StackBar);
 
-  // Two bar positions, one frosted surface each: the chat view blurs its header and its composer, nothing else does.
-  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_chat_frost).top, CompactChromeFrostSurface::ChatOverlayHeader);
+  // Two bar positions, one frosted surface each: the stack bar (every page's top bar, NV001) and the tab bar; the chat
+  // view blurs only the stack bar over it.
+  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_chat_frost).top, CompactChromeFrostSurface::StackBar);
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_chat_frost).bottom, CompactChromeFrostSurface::None)
       << "the composer floats on a clear bar: no bottom frost in the chat view";
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_base).bottom, CompactChromeFrostSurface::BottomNav);
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_aux_frost).bottom, CompactChromeFrostSurface::None);
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_transient_frost).bottom, CompactChromeFrostSurface::None)
       << "a pushed page over the chat takes the frost; the composer under it does not blur";
-  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_transient_frost).top, CompactChromeFrostSurface::TransientHeader);
+  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_transient_frost).top, CompactChromeFrostSurface::StackBar);
 
-  // TODO #200: Settings keeps the tab bar, also under its pushed pages: top = the page's header, bottom = the bar.
+  // TODO #200: Settings keeps the tab bar, also under its pushed pages: top = the stack bar, bottom = the tab bar.
   PaneState settings_page;
   settings_page.spec.key = "contact_detail";
   ShellState compact_settings_frost = compact_me_frost;
   ShellLayout::Stack(compact_settings_frost).PushPage(settings_page);
-  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).top, CompactChromeFrostSurface::TransientHeader);
+  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).top, CompactChromeFrostSurface::StackBar);
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).bottom, CompactChromeFrostSurface::BottomNav);
   compact_settings_frost.secret_page_open = true;
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).bottom, CompactChromeFrostSurface::None)
@@ -1110,7 +1110,7 @@ TEST(ShellHostPhoneTabsTest, ContactsIsPushedOverAnOpenChatAndItsBackShowsTheCha
   EXPECT_EQ(host.State().primary_pane_key, "chat") << "the chat stays under the page";
   const std::string rml = ShellLayoutRml(host.State(), false, "").ShellRoot();
   EXPECT_NE(rml.find("id=\"pane-contacts\""), std::string::npos);
-  EXPECT_NE(rml.find("shell-transient-chrome--titled"), std::string::npos) << "its bar, the stack's back";
+  EXPECT_EQ(rml.find("shell-transient-chrome"), std::string::npos) << "its bar is the stack bar";
   EXPECT_EQ(rml.find("id=\"shell-bottom-chrome\""), std::string::npos) << "no tab bar over a chat's stack";
 
   EXPECT_EQ(host.BackTarget(), DismissTarget::Transient);

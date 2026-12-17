@@ -1,7 +1,7 @@
 // The phone's stack bar (projects/nav-stacks NV001, NV003) as the engine lays it out: ShellLayoutRml's pushed page and
 // stack bar, the real stylesheets. The chevron is the bar's and sits where the pages' own backs sat; it takes the tap
-// over the page, the rest of the bar lets taps through to the page under it; it hides with the top page's bar as that
-// page scrolls (ShellNavBarScroll) and shows again with the next page.
+// over the page, the rest of the bar lets taps through to the page under it; its material shows once content is under
+// it and it hides as the top page scrolls (ShellNavBarScroll), and shows again with the next page.
 #include "view/ShellLayout.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellLayoutRml.h"
@@ -298,13 +298,12 @@ TEST_F(StackBarLayoutTest, NoChevronOnAFirstPage) {
   EXPECT_FALSE(Back()->IsVisible());
 }
 
-TEST_F(StackBarLayoutTest, ItHidesWithThePagesBarAndShowsAgainWithTheNextPage) {
+TEST_F(StackBarLayoutTest, ItHidesAsTheTopPageScrollsAndShowsAgainWithTheNextPage) {
+  using Top = pp::dude::view::ShellNavBarScroll::Top;
   scroll_.Attach(document_);
+  scroll_.ShowTop(Top::Page, "shell-transient-layer");
   ScrollListTo(400.f);
-  ui::Element* host = document_->GetElementById("shell-transient-layer");
-  ASSERT_NE(host, nullptr);
-  ASSERT_TRUE(host->IsClassSet("nav-bar-hidden")) << "the page's own bar went";
-  EXPECT_TRUE(Bar()->IsClassSet("shell-stack-bar--hidden")) << "and the stack bar with it";
+  EXPECT_TRUE(Bar()->IsClassSet("shell-stack-bar--hidden"));
   for (int i = 0; i < 30; ++i) { // the transition (0.25s), drawn: the engine works out transforms as it draws
     Step(1.0 / 60.0);
     context_->Render();
@@ -316,9 +315,53 @@ TEST_F(StackBarLayoutTest, ItHidesWithThePagesBarAndShowsAgainWithTheNextPage) {
 
   ScrollListTo(400.f);
   ASSERT_TRUE(Bar()->IsClassSet("shell-stack-bar--hidden"));
-  scroll_.ShowTopBar(false); // another page on top
+  scroll_.ShowTop(Top::Page, "shell-transient-layer"); // another page on top
+  EXPECT_FALSE(Bar()->IsClassSet("shell-stack-bar--hidden")) << "a page starts with the bar shown";
+  scroll_.ShowTop(Top::FirstPage);
+  ScrollListTo(800.f);
+  EXPECT_FALSE(Bar()->IsClassSet("shell-stack-bar--hidden")) << "a page that is not on top sets nothing";
+}
+
+// One material for every page of the stack (nv5): the bar is clear at rest and takes its colour and fade once content is
+// under it, read from the top page: a pushed page's scroller off its top, a first page's large title scrolled away, a
+// chat always (its transcript runs under the bar).
+TEST_F(StackBarLayoutTest, TheBarIsClearAtRestAndTakesItsMaterialOnceContentIsUnderIt) {
+  using Top = pp::dude::view::ShellNavBarScroll::Top;
+  ui::Element* material = Bar()->QuerySelector(".bar-material");
+  ui::Element* fade = Bar()->QuerySelector(".bar-fade");
+  ASSERT_NE(material, nullptr);
+  ASSERT_NE(fade, nullptr);
+  EXPECT_TRUE(material->IsClassSet("bar-material--frost")) << "the frosted surface of the top position";
+  EXPECT_FLOAT_EQ(SizeOf(material).y, 56.f);
+  EXPECT_FLOAT_EQ(At(fade).y, 56.f) << "the fade hangs under the bar";
+  EXPECT_FLOAT_EQ(SizeOf(fade).y, 16.f);
+  const auto settle = [this] {
+    for (int i = 0; i < 20; ++i) { // the fade (0.2s)
+      Step(1.0 / 60.0);
+    }
+  };
+  scroll_.Attach(document_);
+  scroll_.ShowTop(Top::Page, "shell-transient-layer");
+  settle();
+  EXPECT_FALSE(Bar()->IsClassSet("shell-stack-bar--scrolled"));
+  EXPECT_FLOAT_EQ(material->GetProperty<float>("opacity"), 0.f) << "clear at rest";
+  EXPECT_FLOAT_EQ(fade->GetProperty<float>("opacity"), 0.f);
+
+  ScrollListTo(16.f); // under the bar, not yet far enough to hide it
+  settle();
+  EXPECT_TRUE(Bar()->IsClassSet("shell-stack-bar--scrolled"));
   EXPECT_FALSE(Bar()->IsClassSet("shell-stack-bar--hidden"));
-  EXPECT_FALSE(host->IsClassSet("nav-bar-hidden")) << "a page starts with its bar";
+  EXPECT_FLOAT_EQ(material->GetProperty<float>("opacity"), 1.f);
+  EXPECT_FLOAT_EQ(fade->GetProperty<float>("opacity"), 1.f);
+
+  scroll_.ShowTop(Top::FirstPage);
+  EXPECT_FALSE(Bar()->IsClassSet("shell-stack-bar--scrolled")) << "a first page with its large title showing";
+  scroll_.SetFirstPageScrolled(true);
+  EXPECT_TRUE(Bar()->IsClassSet("shell-stack-bar--scrolled")) << "its large title has scrolled away";
+  scroll_.ShowTop(Top::Chat);
+  EXPECT_TRUE(Bar()->IsClassSet("shell-stack-bar--scrolled")) << "over a chat";
+  scroll_.SetFirstPageScrolled(false);
+  EXPECT_TRUE(Bar()->IsClassSet("shell-stack-bar--scrolled")) << "the first page under the chat sets nothing";
 }
 
 } // namespace

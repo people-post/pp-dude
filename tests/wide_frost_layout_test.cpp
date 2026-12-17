@@ -481,8 +481,9 @@ TEST_F(WideFrostLayoutTest, EveryWidePageKeepsToTwoBlurredRegionsAtMost) {
   }
 }
 
-// Across the breakpoint the chat header keeps its material: the phone chat bar's and the wide header strip's are the
-// same colour, blurred alike with Transparency on, solid alike with it off.
+// Across the breakpoint the chat header keeps its material: the phone's stack bar over a chat (always over content:
+// ShellNavBarScroll sets --scrolled) and the wide header strip are the same colour, blurred alike with Transparency on,
+// solid alike with it off.
 TEST_F(WideFrostLayoutTest, ThePhoneAndWideChatHeadersHaveTheSameMaterialOnBothSidesOfTheBreakpoint) {
   for (const bool reduce : {false, true}) {
     for (const char* theme : {"light", "dark"}) {
@@ -491,7 +492,11 @@ TEST_F(WideFrostLayoutTest, ThePhoneAndWideChatHeadersHaveTheSameMaterialOnBothS
       ShellLayout::Stack(phone).OpenChat();
       phone.reduce_transparency = reduce;
       Load(phone, theme);
-      ui::Element* phone_material = First(".shell-chat-overlay-chrome > .bar-material");
+      ui::Element* phone_bar = First("#shell-stack-bar");
+      ASSERT_NE(phone_bar, nullptr);
+      phone_bar->SetClass("shell-stack-bar--scrolled", true);
+      context_->Update();
+      ui::Element* phone_material = First("#shell-stack-bar > .bar-material");
       ASSERT_NE(phone_material, nullptr);
       const ui::Colourb phone_colour = phone_material->GetComputedValues().background_color();
       const bool phone_blur = phone_material->GetComputedValues().has_backdrop_filter();

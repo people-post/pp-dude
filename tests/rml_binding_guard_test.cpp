@@ -72,8 +72,9 @@ TEST(RmlBindingGuardTest, TheChatListLinkStatusStillResolves) {
   EXPECT_NE(host.find("ctor.Bind(\"chats_link_text\""), std::string::npos);
 }
 
-// The round back on New chat and Add contact is the shell's transient chrome (window model, transient_back), and the
-// pages' own title bar (a pane-nav drawn over it) lets taps through: on the phone the back did nothing (2026-11-07).
+// The back on New chat and Add contact is the shell's (window model): the desktop page's bar (transient_back) and the
+// phone's stack bar (stack_back, StackBarLayoutTest). The pages draw no bar over it: on the phone a page's own title
+// bar once took the back's taps (2026-11-07).
 TEST(RmlBindingGuardTest, NewChatAndAddContactBackReachTheShellsTransientBack) {
   const std::string layout = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/view/shell/ShellLayoutRml.cpp");
   // The pushed page's layer (and the page drawn under it) is on the window model: "shell-transient-layer" ... "window".
@@ -89,11 +90,8 @@ TEST(RmlBindingGuardTest, NewChatAndAddContactBackReachTheShellsTransientBack) {
   EXPECT_LT(window_model, event);
   for (const char* view : {"new_chat.rml", "add_contact.rml"}) {
     const std::string rml = ReadAll(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views" / view);
-    EXPECT_NE(rml.find("class=\"pane-nav nc-bar"), std::string::npos) << view << ": its bar is the nc-bar";
+    EXPECT_EQ(rml.find("pane-nav"), std::string::npos) << view << ": no bar of its own";
   }
-  const std::string css = ReadAll(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "themes" / "components.rcss");
-  EXPECT_NE(css.find(".shell-layer-compact .nc-bar {\n  pointer-events: none;\n}"), std::string::npos)
-      << "the bar over the shell's back lets taps through";
 }
 
 // Kenneth 2026-11-07: the AI drawer's last row was hidden behind a bottom bar (the engine leaves a scroller's bottom
