@@ -155,8 +155,14 @@ The message field answers a touch at once, so the user feels it took:
   animation. Pressed, Send and the microphone swell as the round buttons do (components.rcss, *Press*: one rule for
   all of them, 112 % in 0.1 s, a spring back past their size when let go); a disabled one does not.
   A round button (back, close, the AI menu) mostly takes itself away, so a quick tap keeps its press for the whole
-  swell (`shell-circle-btn--pressed`) and its action waits as long (`view/shell/RoundButtonPress`, `Motion::kPress`);
-  a press held longer acts on release, as before.
+  swell (`press-held`) and its action waits as long (`view/shell/RoundButtonPress`, `Motion::kPress`);
+  a press held longer acts on release, as before. The composer's "+" (a phone's round 44dp button left of the pill,
+  and Home's) is no round button but presses as one (`press-hold`).
+- **"+" card** (`ContextMenuHost::ShowActionsPopoverLeftAligned`, after iMessage's; Hongwei 2026-12-17): our card
+  colour with 22dp corners, see-through frosted glass while Transparency is on (`x-menu-glass` over a blur on an empty
+  material layer under the rows), solid when it is off; 18dp labels on 52dp rows. Its left edge is on the button's,
+  8dp over it (under it on Home). It grows out of the button's corner, a little past its size, and settles
+  (`context-menu-pop`, `Motion::kMenuPop`), and shrinks back into the button when it closes (`Motion::kMenuClose`).
   A tap on the phone tab bar's chosen segment swells its pill (108 %: a wide shape swells less) in the same 0.1 s and
   settles back in 0.2 s (`view/shell/TabPillMotion`); a tap on another segment slides the pill there instead.
 - **Caret:** 2 dp in every field (`caret-width` on `body`, `foundation.rcss`; pp-cpp-ui v0.10.0), like the phones' own.

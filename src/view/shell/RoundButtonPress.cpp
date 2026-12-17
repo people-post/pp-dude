@@ -12,10 +12,10 @@ namespace {
 
 constexpr const char* kRoundButtonClass = "shell-circle-btn";
 
-/** The round button `element` is in (itself, its disc or its icon); nullptr if none. */
+/** The round button (or kHoldClass button) `element` is in (itself, its disc or its icon); nullptr if none. */
 ui::Element* RoundButtonOf(ui::Element* element) {
   for (ui::Element* up = element; up; up = up->GetParentNode()) {
-    if (up->IsClassSet(kRoundButtonClass)) {
+    if (up->IsClassSet(kRoundButtonClass) || up->IsClassSet(RoundButtonPress::kHoldClass)) {
       return up;
     }
   }

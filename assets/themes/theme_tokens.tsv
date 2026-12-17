@@ -122,8 +122,7 @@ x-on-media-shadow	#00000099	#00000099	extra: shadow under text over a picture
 x-home-empty-calls	#34c7591f	#30d1582e	extra: Home Calls widget with nothing to show, tint behind the faint phone
 x-drawer-edge	#0000001f	#00000066	extra: the AI drawer's right edge, where its 12dp shadow starts
 x-drawer-edge-fade	#00000000	#00000000	extra: where the AI drawer's edge shadow ends (clear)
-x-popover-top	#ffffff	#3c3c40	extra: the left-aligned popover card (the Home composer's plus menu), top of its gradient
-x-popover-bottom	#e2e2e9	#2a2a2d	extra: the left-aligned popover card, bottom of its gradient
+x-menu-glass	#ffffffc7	#1c1c1ec7	extra: the composer's "+" card over its backdrop blur (78% bg-card, as bg-chrome-blur): Transparency on; solid bg-card when off
 x-glass-solid	#ffffff	#2c2c2e	extra: the phone's glass controls (round buttons, the tab bar's capsule), opaque: Transparency off, or their bar not frosted
 x-glass-tint	#ffffffa6	#ffffff1f	extra: the phone's glass controls on a frosted bar: a fixed see-through tint (65% / 12% white); the capsule adds a blur, the round buttons none
 x-glass-lit	#ffffff	#3a3a3c	extra: the phone's round buttons while pressed: the glass lit, opaque and a step brighter than the dark disc
