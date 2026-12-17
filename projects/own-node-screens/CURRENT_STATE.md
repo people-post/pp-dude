@@ -14,8 +14,13 @@ returns raw text on phones and on computers with a camera.
 mapping of the facade's list into the facts (`NodeRelayFactsFor`); My relays' Add field and its Scan send a
 `pp-relay-v1:` link to `AddNodeRelay` and anything else to the https add; the Scan beside Me opens My relays with a
 node's link in that field (with Advanced not listed, a note says to turn it on); the Your nodes section (whose, state,
-reach, people invited with Revoke, Remove, the delivery choice). Invite, the pending invites, join and decline wait for
-on4.
+reach, people invited with Revoke, Remove, the delivery choice).
+
+**on4 built plain** (ON005 as amended 2026-12-17): Invite… on a node of ours opens the people picker (saved contacts
+with an Account ID, not blocked, not us or PP support; up to 10 at a time) and invites each one ticked; the invites to
+friends' relays waiting for the person show under Relay invites with Accept (the relay is checked and added) and
+Decline (asks first), on the main device only. Behaviour: `SettingsNodeRelays` and `NodeRelaysModel`; markup:
+`assets/views/settings_section_advanced_relays.rml`.
 
 **on5 built** (the owner's claim; pins: pp-cpp-core v7.4.0, pp-cpp-mesh v14.1.0, pp-cpp-amp v9.9.1, pp-cpp-comms
 v0.34.0, pp-node lib-v3.4.0, pp-specs v1.4.0): My relays' Add field, its Scan and the Scan beside Me take a node's claim
@@ -42,4 +47,4 @@ nodes until each is added again. What would close it: on restore, rebuild the li
 `amp_relays` (relay id and hints, each ending in the node's PeerId) and `owned_relays`, each checked against the node's
 certificate. Not built.
 
-Not built: on4 and on6 in [PHASES.md](PHASES.md).
+Not built: on6 in [PHASES.md](PHASES.md); on4's rearrangement (#1047).

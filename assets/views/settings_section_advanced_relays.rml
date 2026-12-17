@@ -77,10 +77,43 @@
                   </span>
                 </button>
               </div>
+              <!-- Invite… (own-node-screens on4, plain until it is rearranged: #1047). -->
+              <button class="group-row" type="button" data-if="node.can_invite && !node_relays_busy"
+                      data-event-click="invite_to_node_relay(node_index)">
+                <span class="group-row-body">
+                  <span class="group-row-label"><span class="group-row-text">{{i18n:settings.node_relays.invite}}</span></span>
+                </span>
+              </button>
               <button class="group-row group-row--danger" type="button" data-if="node.can_remove && !node_relays_busy"
                       data-event-click="remove_node_relay(node_index)">
                 <span class="group-row-body">
                   <span class="group-row-label"><span class="group-row-text">{{i18n:settings.relays.remove}}</span></span>
+                </span>
+              </button>
+            </div>
+          </div>
+          <!-- Invites to friends' relays waiting for the person (on4, plain): Accept adds the relay, Decline lets it go. -->
+          <p class="text group-head" data-if="node_relay_invites.size > 0">{{i18n:settings.node_relays.pending.title}}</p>
+          <div data-for="invite, invite_index : node_relay_invites" class="settings-device-row stack group-card">
+            <div>
+              <div class="group-row group-row--static">
+                <span class="group-row-body">
+                  <span class="group-row-label">
+                    <span class="group-row-text">{{invite.text}}</span>
+                    <span class="group-row-sub">{{invite.until}}</span>
+                  </span>
+                </span>
+              </div>
+              <button class="group-row" type="button" data-if="node_relay_invites_can_answer && !node_relays_busy"
+                      data-event-click="accept_relay_invite(invite_index)">
+                <span class="group-row-body">
+                  <span class="group-row-label"><span class="group-row-text">{{i18n:settings.node_relays.pending.accept}}</span></span>
+                </span>
+              </button>
+              <button class="group-row group-row--danger" type="button" data-if="node_relay_invites_can_answer && !node_relays_busy"
+                      data-event-click="decline_relay_invite(invite_index)">
+                <span class="group-row-body">
+                  <span class="group-row-label"><span class="group-row-text">{{i18n:settings.node_relays.pending.decline}}</span></span>
                 </span>
               </button>
             </div>

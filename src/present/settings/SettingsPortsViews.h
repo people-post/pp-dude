@@ -149,6 +149,16 @@ struct NodeRelayRowView {
   std::vector<NodeRelayInviteeView> invitees;
 };
 
+/** An invite to someone else's relay, waiting for the person (accept: the relay is added; decline: it goes). */
+struct PendingRelayInviteView {
+  std::string relay_id;
+  std::string from_account_id;
+  /** "Ann invited you to their relay". */
+  std::string text;
+  /** "Valid until 2027-03-01". */
+  std::string until;
+};
+
 /** Our node relays, and how contacts deliver to us (NR009). */
 struct NodeRelaysView {
   std::vector<NodeRelayRowView> relays;
@@ -163,16 +173,11 @@ struct NodeRelaysView {
    * nodes it claims, is a random key on this device with no backup (own-node-screens ON008), and Your nodes says so.
    */
   bool key_without_backup = false;
-};
-
-/** An invite to someone else's relay, waiting for the person (accept: the relay is added; decline: it goes). */
-struct PendingRelayInviteView {
-  std::string relay_id;
-  std::string from_account_id;
-  /** "Ann invited you to their relay". */
-  std::string text;
-  /** "Valid until 2027-03-01". */
-  std::string until;
+  /**
+   * Invites to friends' relays waiting for the person (own-node-screens on4): on the main device each is accepted (the
+   * relay is added) or declined; elsewhere they show.
+   */
+  std::vector<PendingRelayInviteView> pending;
 };
 
 } // namespace pp::dude::present

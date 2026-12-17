@@ -14,6 +14,7 @@
 #include "present/settings/SettingsPortsViews.h"
 #include "present/settings/StorageManagerPorts.h"
 
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -209,6 +210,21 @@ struct SettingsCommands {
   std::function<Roe<void>(bool all)> set_relay_delivery_all;
   /** Ends every invite of ours to `account_id` (`delete_mail`: their mail waiting there goes too). A worker. */
   std::function<Roe<void>(const std::string& account_id, bool delete_mail)> revoke_relay_invites;
+  /**
+   * Invite… on a node of ours (own-node-screens on4, NR008): the people picker over the saved contacts who can be invited
+   * (with an Account ID, not blocked, not us or PP support), in the contacts page's order, with up to `max` ticked. The
+   * words are the caller's. `done` gets the ticked ones' Account IDs on the UI thread once the picker closed; nothing
+   * when it is cancelled. False (and no picker): nobody can be invited. Null: no picker in this build (no Invite…).
+   */
+  std::function<bool(const std::string& title, const std::string& button, const std::string& limit, size_t max,
+                     std::function<void(std::vector<std::string> account_ids)> done)>
+      choose_relay_invitees;
+  /** Invites `account_id` to our node relay `relay_id` (NR008): they get it as a notice in our chat. A worker. */
+  std::function<Roe<void>(const std::string& account_id, const std::string& relay_id)> invite_to_node_relay;
+  /** Takes the invite to `relay_id`: the relay is checked over Amp and added, as a link is. A worker. */
+  std::function<Roe<void>(const std::string& relay_id)> accept_relay_invite;
+  /** Lets the invite to `relay_id` go (nothing is added). A worker. */
+  std::function<Roe<void>(const std::string& relay_id)> decline_relay_invite;
 
   /** Current app Support discovery (enabled + account_id); nullopt when off/unavailable. */
   std::function<std::optional<ClientCompatSupport>()> load_support_discovery;

@@ -24,9 +24,17 @@ void NodeRelaysModel::Bind(ui::DataModelConstructor& ctor) {
     row.RegisterMember("reach", &Row::reach);
     row.RegisterMember("reach_failed", &Row::reach_failed);
     row.RegisterMember("can_remove", &Row::can_remove);
+    row.RegisterMember("can_invite", &Row::can_invite);
     row.RegisterMember("invitees", &Row::invitees);
   }
   ctor.RegisterArray<std::vector<Row>>();
+  if (auto pending = ctor.RegisterStruct<Pending>()) {
+    pending.RegisterMember("text", &Pending::text);
+    pending.RegisterMember("until", &Pending::until);
+  }
+  ctor.RegisterArray<std::vector<Pending>>();
+  ctor.Bind("node_relay_invites", &pending_);
+  ctor.Bind("node_relay_invites_can_answer", &can_answer_);
   ctor.Bind("node_relay_rows", &rows_);
   ctor.Bind("node_relays_shown", &shown_);
   ctor.Bind("node_relays_delivery", &delivery_);
@@ -48,6 +56,21 @@ void NodeRelaysModel::Bind(ui::DataModelConstructor& ctor) {
                              actions_.revoke(relay, invitee);
                            }
                          }));
+  ctor.BindEventCallback("invite_to_node_relay", DataEvent<int>([this](const int index) {
+                           if (actions_.invite) {
+                             actions_.invite(index);
+                           }
+                         }));
+  ctor.BindEventCallback("accept_relay_invite", DataEvent<int>([this](const int index) {
+                           if (actions_.accept) {
+                             actions_.accept(index);
+                           }
+                         }));
+  ctor.BindEventCallback("decline_relay_invite", DataEvent<int>([this](const int index) {
+                           if (actions_.decline) {
+                             actions_.decline(index);
+                           }
+                         }));
 }
 
 void NodeRelaysModel::Show(Shown shown) {
@@ -56,6 +79,8 @@ void NodeRelaysModel::Show(Shown shown) {
   delivery_ = shown.delivery_all ? "all" : "first";
   can_change_delivery_ = shown.can_change_delivery;
   key_without_backup_ = shown.key_without_backup;
+  pending_ = std::move(shown.pending);
+  can_answer_ = shown.can_answer;
   DirtyAll();
 }
 
@@ -66,8 +91,9 @@ void NodeRelaysModel::SetBusy(const bool busy) {
 
 void NodeRelaysModel::DirtyAll() {
   DataModelHost& host = DataModelHost::Instance();
-  for (const char* field : {"node_relay_rows", "node_relays_shown", "node_relays_delivery",
-                            "node_relays_can_change_delivery", "node_relays_busy", "node_relays_key_no_backup"}) {
+  for (const char* field :
+       {"node_relay_rows", "node_relays_shown", "node_relays_delivery", "node_relays_can_change_delivery",
+        "node_relays_busy", "node_relays_key_no_backup", "node_relay_invites", "node_relay_invites_can_answer"}) {
     host.Dirty("settings", field);
   }
 }

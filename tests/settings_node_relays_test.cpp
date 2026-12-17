@@ -24,6 +24,7 @@
 #include <ui/paint/RenderInterface.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <functional>
 #include <mutex>
@@ -135,6 +136,30 @@ protected:
       return Roe<void>();
     };
     commands.scan_relay_link = [this](std::function<void(std::string)> done) { scanned = std::move(done); };
+    commands.choose_relay_invitees = [this](const std::string& title, const std::string& button, const std::string&,
+                                            const size_t max, std::function<void(std::vector<std::string>)> done) {
+      picker_words.push_back(title + " | " + button + " | " + std::to_string(max));
+      if (!anyone_to_invite) {
+        return false;
+      }
+      chosen = std::move(done);
+      return true;
+    };
+    commands.invite_to_node_relay = [this](const std::string& account_id, const std::string& relay_id) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      invited.push_back(account_id + "@" + relay_id);
+      return invite_result;
+    };
+    commands.accept_relay_invite = [this](const std::string& relay_id) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      accepted.push_back(relay_id);
+      return Roe<void>();
+    };
+    commands.decline_relay_invite = [this](const std::string& relay_id) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      declined.push_back(relay_id);
+      return Roe<void>();
+    };
     settings.BindCommands(commands);
 
     ports.show_toast = [this](const std::string& message, ToastDuration) { toasts.push_back(message); };
@@ -177,6 +202,11 @@ protected:
         "<button id=\"scan\" data-event-click=\"scan_my_relay_link()\">x</button>"
         "<button id=\"remove_node\" data-event-click=\"remove_node_relay(0)\">x</button>"
         "<button id=\"revoke\" data-event-click=\"revoke_node_relay_invite(0, 0)\">x</button>"
+        "<button id=\"invite\" data-event-click=\"invite_to_node_relay(0)\">x</button>"
+        "<button id=\"accept\" data-event-click=\"accept_relay_invite(0)\">x</button>"
+        "<button id=\"decline\" data-event-click=\"decline_relay_invite(0)\">x</button>"
+        "<p id=\"can_answer\">{{node_relay_invites_can_answer}}</p>"
+        "<p data-for=\"invite : node_relay_invites\" class=\"pending\">{{invite.text}} · {{invite.until}}</p>"
         "<button id=\"all\" data-event-click=\"set_relay_delivery('all')\">x</button>"
         "<button id=\"first\" data-event-click=\"set_relay_delivery('first')\">x</button>"
         "<p id=\"sp\">{{security_page}}</p>"
@@ -288,6 +318,13 @@ protected:
   std::vector<std::string> questions;
   std::function<void(bool)> answer;
   std::function<void(bool, bool)> answer_with_box;
+  bool anyone_to_invite = true;
+  std::vector<std::string> picker_words;
+  std::function<void(std::vector<std::string>)> chosen;
+  Roe<void> invite_result;
+  std::vector<std::string> invited;
+  std::vector<std::string> accepted;
+  std::vector<std::string> declined;
 };
 
 // ON003: the link's kind picks the add. A scanned node link goes to the node add, an https one to the https add; each
@@ -471,6 +508,101 @@ TEST_F(SettingsNodeRelaysTest, AClaimCodeScannedBesideMeOpensMyRelaysWithItFille
   EXPECT_TRUE(claims.empty()) << "the person sets it up";
   Click("add");
   EXPECT_EQ(claims, std::vector<std::string>{kClaimCode});
+}
+
+// on4 (plain): Invite… on ours opens the people picker in the page's words; each ticked person is invited to that
+// relay, and the page says how many invites went.
+TEST_F(SettingsNodeRelaysTest, InviteOpensThePickerAndInvitesEachChosenPersonToThatNode) {
+  node_view.relays = {OurNode()};
+  OpenMyRelays();
+  Click("invite");
+  ASSERT_EQ(picker_words.size(), 1u);
+  EXPECT_EQ(picker_words[0], "Who may use your relay? | Invite | 10");
+  ASSERT_TRUE(chosen);
+  EXPECT_TRUE(invited.empty()) << "nothing before the picker answers";
+  chosen({"annaccountid", "carlaccountid"});
+  Settle();
+  EXPECT_EQ(invited, (std::vector<std::string>{"annaccountid@relay:ours", "carlaccountid@relay:ours"}));
+  EXPECT_EQ(toasts.back(), "2 invites sent");
+}
+
+// Nobody to invite: no empty picker, a line says so. A picker closed with nobody ticked invites nobody.
+TEST_F(SettingsNodeRelaysTest, InviteWithNobodyToInviteSaysSoAndAnEmptyChoiceInvitesNobody) {
+  node_view.relays = {OurNode()};
+  OpenMyRelays();
+  anyone_to_invite = false;
+  Click("invite");
+  EXPECT_FALSE(chosen);
+  EXPECT_EQ(toasts.back(), "No contacts to invite yet");
+
+  anyone_to_invite = true;
+  Click("invite");
+  ASSERT_TRUE(chosen);
+  chosen({});
+  Settle();
+  EXPECT_TRUE(invited.empty());
+}
+
+// A refused invite is worded, never a raw code.
+TEST_F(SettingsNodeRelaysTest, ARefusedInviteIsWorded) {
+  node_view.relays = {OurNode()};
+  OpenMyRelays();
+  invite_result = Error("relay_list_closed");
+  Click("invite");
+  ASSERT_TRUE(chosen);
+  chosen({"annaccountid"});
+  Settle();
+  EXPECT_EQ(invited.size(), 1u);
+  EXPECT_EQ(std::find(toasts.begin(), toasts.end(), "Invite sent"), toasts.end()) << "no success line";
+  EXPECT_EQ(std::find(toasts.begin(), toasts.end(), "relay_list_closed"), toasts.end()) << "never the raw code";
+}
+
+// A friend's relay that is not ours offers no Invite….
+TEST_F(SettingsNodeRelaysTest, AFriendsRelayOffersNoInvite) {
+  NodeRelayRowView friends = OurNode();
+  friends.ours = false;
+  friends.can_invite = false;
+  node_view.relays = {friends};
+  OpenMyRelays();
+  Click("invite");
+  EXPECT_TRUE(picker_words.empty());
+}
+
+// A waiting invite to a friend's relay: shown with whose it is and until when; Accept takes it at once (the relay is
+// checked and added), Decline asks first.
+TEST_F(SettingsNodeRelaysTest, AWaitingInviteIsAcceptedAtOnceAndDeclinedAfterAsking) {
+  node_view.pending = {{.relay_id = "relay:anns",
+                        .from_account_id = "annaccountid",
+                        .text = "Ann invited you to their relay",
+                        .until = "Valid until 2027-03-01"}};
+  OpenMyRelays();
+  EXPECT_EQ(All(".pending"), std::vector<std::string>{"Ann invited you to their relay · Valid until 2027-03-01"});
+  EXPECT_EQ(Text("can_answer"), "1");
+
+  Click("accept");
+  EXPECT_EQ(accepted, std::vector<std::string>{"relay:anns"});
+  EXPECT_EQ(toasts.back(), "Relay added");
+
+  Click("decline");
+  ASSERT_EQ(questions.size(), 1u);
+  EXPECT_EQ(questions[0], "Decline this invite? | Ann invited you to their relay");
+  EXPECT_TRUE(declined.empty()) << "nothing before the answer";
+  answer(true);
+  Settle();
+  EXPECT_EQ(declined, std::vector<std::string>{"relay:anns"});
+  EXPECT_EQ(toasts.back(), "Invite declined");
+}
+
+// A linked device shows the waiting invite and answers nothing (the main device changes the list).
+TEST_F(SettingsNodeRelaysTest, ALinkedDeviceShowsAWaitingInviteAndAnswersNothing) {
+  node_view.editable = false;
+  node_view.pending = {{.relay_id = "relay:anns", .text = "Ann invited you to their relay", .until = "Valid"}};
+  OpenMyRelays();
+  EXPECT_EQ(Text("can_answer"), "0");
+  Click("accept");
+  Click("decline");
+  EXPECT_TRUE(accepted.empty());
+  EXPECT_TRUE(questions.empty());
 }
 
 } // namespace
