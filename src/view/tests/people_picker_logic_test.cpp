@@ -128,7 +128,7 @@ TEST(PeoplePickerLogicTest, ThePickersThatMakeAGroupHaveSteps) {
        {PeoplePickerMode::Free, PeoplePickerMode::FromDm, PeoplePickerMode::CallMakeGroup,
         PeoplePickerMode::ChooseTargets, PeoplePickerMode::GroupMembers, PeoplePickerMode::GroupAddMember,
         PeoplePickerMode::GroupCall, PeoplePickerMode::CallAddGuest}) {
-    for (const size_t picked : {size_t{1}, size_t{2}, size_t{5}}) {
+    for (const int picked : {1, 2, 5}) {
       if (ComputePeoplePickerCta(mode, picked) == PeoplePickerCta::CreateGroup) {
         EXPECT_TRUE(PeoplePickerHasSteps(mode)) << static_cast<int>(mode);
       }
