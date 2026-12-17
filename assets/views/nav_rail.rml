@@ -1,7 +1,8 @@
-<!-- Phones: one word per segment, no icons; AI | Chats | Settings, in a floating glass capsule. Every segment is the
-     same button and flexes to an equal share of the capsule; the pill under the chosen word slides between them
+<!-- Phones: an icon over a small word per segment, Home | Chats | Me, in a floating glass capsule. Every segment is the
+     same button and flexes to an equal share of the capsule; the pill under the chosen one slides between them
      (view/shell/TabPill), and components.rcss places it per segment, so another segment is one more button and one
-     more pill place. Contacts has no segment: an invite opens it, and its own back returns. -->
+     more pill place. The chosen one is marked by the pill and the label colour; the icons stay outlines. Contacts has
+     no segment: an invite opens it, and its own back returns. -->
 <div class="shell-nav-rail-inner" data-if="layout_mode == 'compact'">
     <div class="shell-nav-capsule-material"></div>
     <div class="shell-nav-pill-track">
@@ -9,31 +10,34 @@
            data-class-shell-nav-pill--at-sessions="nav_tab == 'sessions'"
            data-class-shell-nav-pill--at-me="nav_tab == 'me'"></div>
     </div>
-    <button class="shell-nav-tab shell-nav-tab--text" type="button"
+    <button class="shell-nav-tab" type="button"
             data-class-shell-nav-tab--active="nav_tab == 'home'"
             data-event-click="select_nav_tab('home')">
-      <div class="shell-nav-tab-text-wrap">
-        <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.home}}</p>
-        <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
+      <div class="shell-nav-tab-icon-wrap">
+        <svg src="../icons/v2/tab-home.svg" width="22" height="22"></svg>
       </div>
+      <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.home}}</p>
+      <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
     </button>
-    <button class="shell-nav-tab shell-nav-tab--text" type="button"
+    <button class="shell-nav-tab" type="button"
             data-class-shell-nav-tab--active="nav_tab == 'sessions'"
             data-event-click="select_nav_tab('sessions')">
-      <div class="shell-nav-tab-text-wrap">
-        <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.sessions}}</p>
-        <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
-        <span class="badge-count badge-count--nav badge-count--text"
+      <div class="shell-nav-tab-icon-wrap">
+        <svg src="../icons/v2/tab-chats.svg" width="22" height="22"></svg>
+        <span class="badge-count badge-count--nav"
               data-if="nav_sessions_unread > 0">{{nav_sessions_unread_display}}</span>
       </div>
+      <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.sessions}}</p>
+      <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
     </button>
-    <button class="shell-nav-tab shell-nav-tab--text" type="button"
+    <button class="shell-nav-tab" type="button"
             data-class-shell-nav-tab--active="nav_tab == 'me'"
             data-event-click="select_nav_tab('me')">
-      <div class="shell-nav-tab-text-wrap">
-        <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.me}}</p>
-        <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
+      <div class="shell-nav-tab-icon-wrap">
+        <svg src="../icons/v2/tab-me.svg" width="22" height="22"></svg>
       </div>
+      <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.me}}</p>
+      <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
     </button>
 </div>
 <div class="shell-nav-rail-inner" data-if="layout_mode != 'compact'">
@@ -41,8 +45,8 @@
             data-class-shell-nav-tab--active="nav_tab == 'home'"
             data-event-click="select_nav_tab('home')">
       <div class="shell-nav-tab-icon-wrap">
-        <svg data-if="nav_tab != 'home'" src="../icons/v2/tab-ai.svg" width="24" height="24"></svg>
-        <svg data-if="nav_tab == 'home'" src="../icons/v2/tab-ai-fill.svg" width="24" height="24"></svg>
+        <svg data-if="nav_tab != 'home'" src="../icons/v2/tab-home.svg" width="24" height="24"></svg>
+        <svg data-if="nav_tab == 'home'" src="../icons/v2/tab-home-fill.svg" width="24" height="24"></svg>
       </div>
       <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.home}}</p>
       <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>

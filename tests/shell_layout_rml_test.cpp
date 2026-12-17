@@ -125,7 +125,7 @@ TEST(ShellLayoutRmlTest, ACompactWindowHasTheTabBarAndSettingsIsItsThirdSegment)
   const std::string chats = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(chats, "id=\"shell-bottom-chrome\""));
   EXPECT_TRUE(Has(chats,
-                  "<div class=\"shell-nav-rail shell-nav-rail--compact shell-nav-rail--text\" "
+                  "<div class=\"shell-nav-rail shell-nav-rail--compact shell-nav-rail--capsule\" "
                   "id=\"shell-nav-rail-mount\">"))
       << "the three-word tab bar mounts here";
   EXPECT_FALSE(Has(chats, "shell-nav-page--no-tab-bar"));
@@ -144,8 +144,9 @@ TEST(ShellLayoutRmlTest, ACompactWindowHasTheTabBarAndSettingsIsItsThirdSegment)
   EXPECT_FALSE(Has(rml, "close_account_sheet"));
 }
 
-// The phone bar is three words (AI, Chats, Settings) and no icons; the desktop rail keeps its four tabs.
-TEST(ShellLayoutRmlTest, ThePhoneTabBarHasThreeWordsAndTheDesktopRailFourTabs) {
+// The phone bar is three segments, each an icon over its word (Home, Chats, Me; Hongwei 2026-12-17); the desktop rail
+// keeps its four tabs.
+TEST(ShellLayoutRmlTest, ThePhoneTabBarHasThreeIconsWithWordsAndTheDesktopRailFourTabs) {
   const std::string rail = ReadAsset("views/nav_rail.rml");
   const size_t desktop = rail.find("<div class=\"shell-nav-rail-inner\" data-if=\"layout_mode != 'compact'\">");
   ASSERT_NE(desktop, std::string::npos);
@@ -154,7 +155,7 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarHasThreeWordsAndTheDesktopRailFourTabs) {
   ASSERT_LT(phone, desktop);
   const std::string phone_bar = rail.substr(phone, desktop - phone);
   const std::string desktop_rail = rail.substr(desktop);
-  EXPECT_EQ(Count(phone_bar, "class=\"shell-nav-tab shell-nav-tab--text\""), 3u);
+  EXPECT_EQ(Count(phone_bar, "<button class=\"shell-nav-tab\" type=\"button\""), 3u);
   EXPECT_EQ(Count(phone_bar, "select_nav_tab("), 3u);
   EXPECT_TRUE(Has(phone_bar, "select_nav_tab('home')"));
   EXPECT_TRUE(Has(phone_bar, "select_nav_tab('sessions')"));
@@ -163,8 +164,12 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarHasThreeWordsAndTheDesktopRailFourTabs) {
   EXPECT_TRUE(Has(phone_bar, "{{i18n:nav.home}}"));
   EXPECT_TRUE(Has(phone_bar, "{{i18n:nav.sessions}}"));
   EXPECT_TRUE(Has(phone_bar, "{{i18n:nav.me}}"));
-  EXPECT_LT(phone_bar.find("select_nav_tab('sessions')"), phone_bar.find("select_nav_tab('me')")) << "Settings is last";
-  EXPECT_FALSE(Has(phone_bar, "<svg")) << "no icons";
+  EXPECT_LT(phone_bar.find("select_nav_tab('sessions')"), phone_bar.find("select_nav_tab('me')")) << "Me is last";
+  EXPECT_EQ(Count(phone_bar, "<svg "), 3u) << "one icon each, an outline whether chosen or not";
+  for (const char* icon : {"tab-home.svg", "tab-chats.svg", "tab-me.svg"}) {
+    EXPECT_LT(phone_bar.find(icon), phone_bar.find("shell-nav-tab-label", phone_bar.find(icon))) << icon << " above";
+  }
+  EXPECT_TRUE(Has(desktop_rail, "tab-home.svg")) << "the desktop's Home has the same house";
   EXPECT_TRUE(Has(phone_bar, "nav_sessions_unread > 0")) << "the Chats unread count stays";
   EXPECT_EQ(Count(desktop_rail, "select_nav_tab("), 4u);
   EXPECT_TRUE(Has(desktop_rail, "select_nav_tab('me')"));
@@ -351,16 +356,16 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
 }
 
 // Kenneth 2026-11-03: on Home the dock and the tab bar read as two hard lines; there they are one bottom area.
-TEST(ShellLayoutRmlTest, ThePhoneTabBarIs48dpWith16dpWords) {
-  // (Kenneth 2026-11-07): one word per segment, the chosen one bold; every segment flexes to an equal share.
+TEST(ShellLayoutRmlTest, ThePhoneTabBarIs48dpWith10dpWordsUnderTheIcons) {
+  // An icon over a small word per segment, the chosen word bold; every segment flexes to an equal share.
   const std::string css = ReadAsset("themes/components.rcss");
-  const size_t bar = css.find(".shell-nav-rail--text {");
+  const size_t bar = css.find(".shell-nav-rail--capsule {");
   ASSERT_NE(bar, std::string::npos);
   EXPECT_EQ(css.find("height: 48dp;", bar), css.find("height:", bar)) << "the band the page insets count on";
-  const size_t label = css.find(".shell-nav-rail--text .shell-nav-tab-label {");
+  const size_t label = css.find(".shell-nav-rail--capsule .shell-nav-tab-label {");
   ASSERT_NE(label, std::string::npos);
-  EXPECT_EQ(css.find("font-size: 16dp;", label), css.find("font-size:", label));
-  const size_t active = css.find(".shell-nav-rail--text .shell-nav-tab--active .shell-nav-tab-label {");
+  EXPECT_EQ(css.find("font-size: 10dp;", label), css.find("font-size:", label));
+  const size_t active = css.find(".shell-nav-rail--capsule .shell-nav-tab--active .shell-nav-tab-label {");
   ASSERT_NE(active, std::string::npos);
   EXPECT_EQ(css.find("font-weight: bold;", active), css.find("font-weight:", active));
 }
@@ -382,11 +387,11 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
         << tab;
   }
   const std::string css = ReadAsset("themes/components.rcss");
-  const size_t capsule = css.find(".shell-nav-rail--text .shell-nav-rail-inner {");
+  const size_t capsule = css.find(".shell-nav-rail--capsule .shell-nav-rail-inner {");
   ASSERT_NE(capsule, std::string::npos);
   EXPECT_NE(css.find("height: 44dp;", capsule), std::string::npos) << "inside the 48dp band";
   for (const char* from : {"home", "sessions", "me"}) {
-    EXPECT_TRUE(Has(css, std::string(".shell-nav-rail--text .shell-nav-pill.shell-nav-pill--from-") + from + " {"))
+    EXPECT_TRUE(Has(css, std::string(".shell-nav-rail--capsule .shell-nav-pill.shell-nav-pill--from-") + from + " {"))
         << from;
   }
   EXPECT_TRUE(Has(css, "transition: left"));

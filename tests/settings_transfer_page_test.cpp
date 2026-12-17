@@ -62,13 +62,14 @@ TEST(TransferPageMarkupTest, TheNewStringsExistInBothLanguagesAndQuoteTheRealOne
   EXPECT_NE(zh.find("选“我在别的设备上已经有账号”。\""), std::string::npos);
   EXPECT_NE(en.find("“I already have an account on another device”.\""), std::string::npos);
   EXPECT_NE(en.find("\"pin.identity_link\": \"I already have an account on another device\""), std::string::npos);
-  // The new device's step 1 names the real menus: the Settings tab, the Linked devices section, the Link a new device row.
-  EXPECT_NE(en.find("\"nav.me\": \"Settings\""), std::string::npos);
+  // The new device's step 1 names the real menus: the Settings page, the Linked devices section, the Link a new device
+  // row.
+  EXPECT_NE(en.find("\"settings.title\": \"Settings\""), std::string::npos);
   EXPECT_NE(en.find("\"settings.devices.title\": \"Linked devices\""), std::string::npos);
   EXPECT_NE(en.find("\"settings.security.transfer_row\": \"Link a new device\""), std::string::npos);
   EXPECT_NE(en.find("\"pin.link_main_path\": \"Main device: Settings → Linked devices → Link a new device\""),
             std::string::npos);
-  EXPECT_NE(zh.find("\"nav.me\": \"设置\""), std::string::npos);
+  EXPECT_NE(zh.find("\"settings.title\": \"设置\""), std::string::npos);
   EXPECT_NE(zh.find("\"settings.devices.title\": \"关联的设备\""), std::string::npos);
   EXPECT_NE(zh.find("\"settings.security.transfer_row\": \"关联新设备\""), std::string::npos);
   EXPECT_NE(zh.find("\"pin.link_main_path\": \"主设备：设置 → 关联的设备 → 关联新设备\""), std::string::npos);

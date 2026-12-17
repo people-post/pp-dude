@@ -1032,14 +1032,18 @@ select selectbox option:hover {
   background-color: transparent;
 }
 
-/* Phone two-word tab bar (DEV/PLAN-minimal-nav.md A): grey words, the chosen one in the label colour. The bar itself is
-   the bottom chrome's material: 78% bar colour over a blur with Transparency on, solid with it off. */
-.shell-nav-rail--text .shell-nav-tab {
+/* Phone tab bar: grey icons and words, the chosen segment's in the label colour. The bar itself is the bottom chrome's
+   material: 78% bar colour over a blur with Transparency on, solid with it off. */
+.shell-nav-rail--capsule .shell-nav-tab {
   color: #8e8e93;
 }
 
-.shell-nav-rail--text .shell-nav-tab--active {
+.shell-nav-rail--capsule .shell-nav-tab--active {
   color: #000000;
+}
+
+.shell-nav-rail--capsule .shell-nav-tab--active svg {
+  image-color: #000000;
 }
 
 .shell-chat-overlay {

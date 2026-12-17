@@ -1,7 +1,7 @@
 // The phone tab bar as the engine lays it out: the real nav_rail.rml phone branch, the real stylesheets and fonts, in
-// the bar's own wrappers (ShellLayoutRml). The three words sit in a glass capsule inside the 48dp band; the pill under
-// the chosen word is as wide as a segment, starts at the segment it showed last and slides to the chosen one (TabPill,
-// driven as ShellHost drives it); the capsule's layers let taps through to the words.
+// the bar's own wrappers (ShellLayoutRml). The three segments (an icon over its word) sit in a glass capsule inside the
+// 48dp band; the pill under the chosen one is as wide as a segment, starts at the segment it showed last and slides to
+// the chosen one (TabPill, driven as ShellHost drives it); the capsule's layers let taps through to the segments.
 #include "i18n/LocalizationService.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/TabPill.h"
@@ -126,7 +126,7 @@ protected:
         "width: " +
         std::to_string(width) +
         "dp; height: 844dp;\"><div class=\"shell-bottom-chrome shell-bottom-chrome--frost\" id=\"shell-bottom-chrome\">"
-        "<div class=\"shell-nav-rail shell-nav-rail--compact shell-nav-rail--text\" id=\"shell-nav-rail-mount\">"
+        "<div class=\"shell-nav-rail shell-nav-rail--compact shell-nav-rail--capsule\" id=\"shell-nav-rail-mount\">"
         "</div></div></div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);
@@ -196,7 +196,7 @@ protected:
   bool pill_waits = false;
 };
 
-TEST_F(TabCapsuleLayoutTest, TheWordsSitInACapsuleInsideTheBand) {
+TEST_F(TabCapsuleLayoutTest, TheSegmentsSitInACapsuleInsideTheBand) {
   for (const int width : {320, 390, 430}) {
     SCOPED_TRACE(width);
     if (context) {
@@ -205,7 +205,7 @@ TEST_F(TabCapsuleLayoutTest, TheWordsSitInACapsuleInsideTheBand) {
       initialized = false;
     }
     Load(width, "home");
-    ui::Element* band = One("shell-nav-rail--text");
+    ui::Element* band = One("shell-nav-rail--capsule");
     ui::Element* capsule = One("shell-nav-rail-inner");
     ui::Element* material = One("shell-nav-capsule-material");
     ASSERT_NE(band, nullptr);
@@ -221,15 +221,26 @@ TEST_F(TabCapsuleLayoutTest, TheWordsSitInACapsuleInsideTheBand) {
     EXPECT_EQ(SizeOf(material), SizeOf(capsule)) << "the material covers the capsule";
     EXPECT_TRUE(material->GetComputedValues().has_backdrop_filter()) << "frosted: the blur is on the material";
 
-    const ui::ElementList words = All("shell-nav-tab");
-    ASSERT_EQ(words.size(), 3u);
-    for (ui::Element* word : words) {
-      EXPECT_NEAR(SizeOf(word).x, (SizeOf(capsule).x - 8.f) / 3.f, 0.5f) << "an equal share";
-      EXPECT_FLOAT_EQ(SizeOf(word).y, 36.f);
-      EXPECT_FLOAT_EQ(At(word).y, At(capsule).y + 4.f);
+    const ui::ElementList segments = All("shell-nav-tab");
+    ASSERT_EQ(segments.size(), 3u);
+    for (ui::Element* segment : segments) {
+      EXPECT_NEAR(SizeOf(segment).x, (SizeOf(capsule).x - 4.f) / 3.f, 0.5f) << "an equal share";
+      EXPECT_FLOAT_EQ(SizeOf(segment).y, 40.f);
+      EXPECT_FLOAT_EQ(At(segment).y, At(capsule).y + 2.f);
+      // The icon over its word, both centred across the segment and inside it.
+      ui::Element* icon = segment->QuerySelector("svg");
+      ui::Element* word = segment->QuerySelector(".shell-nav-tab-label");
+      ASSERT_TRUE(icon && word);
+      EXPECT_FLOAT_EQ(SizeOf(icon).y, 22.f);
+      EXPECT_LE(At(icon).y + SizeOf(icon).y, At(word).y) << "the icon above the word";
+      EXPECT_GE(At(icon).y, At(segment).y);
+      EXPECT_LE(At(word).y + SizeOf(word).y, At(segment).y + SizeOf(segment).y);
+      const float middle = At(segment).x + SizeOf(segment).x / 2.f;
+      EXPECT_NEAR(At(icon).x + SizeOf(icon).x / 2.f, middle, 0.5f);
+      EXPECT_NEAR(At(word).x + SizeOf(word).x / 2.f, middle, 0.5f);
     }
-    EXPECT_NEAR(At(words[0]).x, At(capsule).x + 4.f, 0.5f);
-    EXPECT_NEAR(At(words[2]).x + SizeOf(words[2]).x, At(capsule).x + SizeOf(capsule).x - 4.f, 0.5f);
+    EXPECT_NEAR(At(segments[0]).x, At(capsule).x + 2.f, 0.5f);
+    EXPECT_NEAR(At(segments[2]).x + SizeOf(segments[2]).x, At(capsule).x + SizeOf(capsule).x - 2.f, 0.5f);
   }
 }
 
@@ -294,11 +305,15 @@ TEST_F(TabCapsuleLayoutTest, ATapOnAWordReachesItThroughTheCapsule) {
 
 TEST_F(TabCapsuleLayoutTest, TheChatsCountStaysInTheBand) {
   Load(390, "home");
-  ui::Element* band = One("shell-nav-rail--text");
-  ui::Element* count = One("badge-count--text");
+  ui::Element* band = One("shell-nav-rail--capsule");
+  ui::Element* count = One("badge-count--nav");
   ASSERT_NE(band, nullptr);
   ASSERT_NE(count, nullptr);
   EXPECT_GE(At(count).y, At(band).y) << "not cut by the band's top";
+  ui::Element* icon = count->GetParentNode()->QuerySelector("svg");
+  ASSERT_NE(icon, nullptr);
+  EXPECT_GT(At(count).x + SizeOf(count).x, At(icon).x + SizeOf(icon).x) << "at the Chats icon's top right";
+  EXPECT_LT(At(count).y, At(icon).y + SizeOf(icon).y / 2.f);
 }
 
 } // namespace

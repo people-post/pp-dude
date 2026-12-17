@@ -368,7 +368,7 @@ std::string ShellLayoutRml::CompactBase() const {
     }
     // No fade or bar colour above it: the tabs are a floating capsule with the content running under it (nav_rail.rml).
     out << "\" id=\"shell-bottom-chrome\">";
-    out << "<div class=\"shell-nav-rail shell-nav-rail--compact shell-nav-rail--text\" "
+    out << "<div class=\"shell-nav-rail shell-nav-rail--compact shell-nav-rail--capsule\" "
            "id=\"shell-nav-rail-mount\"></div>";
     out << "</div>";
   }
