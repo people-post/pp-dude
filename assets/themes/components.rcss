@@ -12595,7 +12595,7 @@ input.checkbox {
 }
 
 /* Four rows scrolling sideways, as on the iPhone (Hongwei 2026-12-17): one <emoji-grid> draws them (ElementEmojiGrid,
-   46dp columns: EmojiKeyboardGrid::kColumnDp); the name of the category in view stays over them. The list is the
+   52dp columns: EmojiKeyboardGrid::kColumnDp); the name of the category in view stays over them. The list is the
    desktop's and the reaction sheet's. */
 .emoji-keyboard-body,
 .emoji-keyboard-head {
@@ -12626,7 +12626,7 @@ input.checkbox {
 .emoji-keyboard-grid {
   display: block;
   flex-shrink: 0;
-  font-size: 34dp;
+  font-size: 38dp;
   cursor: pointer;
 }
 
@@ -12655,7 +12655,7 @@ input.checkbox {
 }
 
 .emoji-key-popup-glyph {
-  font-size: 46dp;
+  font-size: 52dp;
   line-height: 1.2;
 }
 

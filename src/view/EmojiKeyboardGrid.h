@@ -17,7 +17,8 @@ class EmojiKeyboardGrid {
 public:
   /** Four rows, as on the iPhone (Hongwei 2026-12-17). */
   static constexpr size_t kRows = 4;
-  static constexpr float kColumnDp = 46.f;
+  /** A little over seven columns across a 390dp phone, as the iPhone's (Hongwei 2026-12-17; 46dp showed 8.5). */
+  static constexpr float kColumnDp = 52.f;
 
   EmojiKeyboardGrid() = default;
   explicit EmojiKeyboardGrid(const std::vector<EmojiCategory>& categories);

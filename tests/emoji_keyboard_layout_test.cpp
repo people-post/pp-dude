@@ -4,6 +4,7 @@
 // drawn by one element (no element per emoji); along the bottom, above the home indicator, the categories (recently
 // used first) and the delete key. A pick goes to the field and the keyboard stays up; the emoji key again closes it and
 // focuses the field.
+#include "FontEngineInterfaceHarfBuzz.h"
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
 #include "view/ElementEmojiGrid.h"
@@ -26,6 +27,7 @@
 #include <filesystem>
 #include <fstream>
 #include <regex>
+#include <set>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -42,23 +44,36 @@ using pp::dude::view::EmojiPicker;
 using pp::dude::view::ShellLayoutRml;
 using pp::dude::view::ShellState;
 
-/** Draws nothing; counts the meshes made and drawn. */
+/** Draws nothing; counts the meshes made and drawn, and draws with a texture already let go. */
 class NullRender : public ui::RenderInterface {
 public:
   ui::CompiledGeometryHandle CompileGeometry(ui::Span<const ui::Vertex>, ui::Span<const int>) override {
     ++compiled;
     return 1;
   }
-  void RenderGeometry(ui::CompiledGeometryHandle, ui::Vector2f, ui::TextureHandle) override { ++drawn; }
+  void RenderGeometry(ui::CompiledGeometryHandle, ui::Vector2f, ui::TextureHandle texture) override {
+    ++drawn;
+    if (texture != 0) {
+      ++textured;
+      stale += live.count(texture) == 0 ? 1 : 0;
+    }
+  }
   int compiled = 0;
   int drawn = 0;
+  int textured = 0;
+  int stale = 0;
+  std::set<ui::TextureHandle> live;
+  ui::TextureHandle next = 100;
   void ReleaseGeometry(ui::CompiledGeometryHandle) override {}
   ui::TextureHandle LoadTexture(ui::Vector2i& dimensions, const ui::String&) override {
     dimensions = {24, 24};
     return 2;
   }
-  ui::TextureHandle GenerateTexture(ui::Span<const ui::byte>, ui::Vector2i) override { return 1; }
-  void ReleaseTexture(ui::TextureHandle) override {}
+  ui::TextureHandle GenerateTexture(ui::Span<const ui::byte>, ui::Vector2i) override {
+    live.insert(next);
+    return next++;
+  }
+  void ReleaseTexture(ui::TextureHandle texture) override { live.erase(texture); }
   void EnableScissorRegion(bool) override {}
   void SetScissorRegion(ui::Rectanglei) override {}
 };
@@ -90,7 +105,8 @@ constexpr float kWidth = 390.f;
 constexpr float kHeight = 844.f;
 constexpr float kKeyboard = 336.f;     // the keyboard's height on this phone, the home indicator's inset included
 constexpr float kHomeIndicator = 34.f; // what ShellHost pads the panel by
-const std::string kRecent = "\xF0\x9F\x98\x80"; // 😀
+const std::string kRecent = "\xF0\x9F\x98\x80";         // 😀
+constexpr float kColumn = EmojiKeyboardGrid::kColumnDp; // dp = px here
 
 class EmojiKeyboardLayoutTest : public testing::Test {
 protected:
@@ -100,10 +116,14 @@ protected:
     AppRuntime::InitializeUI();
     ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
     ui::SetRenderInterface(&renderer);
+    // The app's font engine and emoji font: the emoji's glyphs are real, in the font's textures.
+    static FontEngineInterfaceHarfBuzz fonts;
+    ui::SetFontEngineInterface(&fonts);
     initialized = ui::Initialise();
     ASSERT_TRUE(initialized);
     pp::dude::view::RegisterEmojiGridElement();
     ASSERT_TRUE(ui::LoadFontFace(AssetPath("fonts/LatoLatin-Regular.ttf")));
+    ASSERT_TRUE(ui::LoadFontFace(AssetPath("fonts/NotoColorEmoji.ttf"), /*fallback_face=*/true));
     context = ui::CreateContext(kContext, {static_cast<int>(kWidth), static_cast<int>(kHeight)});
     ASSERT_NE(context, nullptr);
     context->ActivateTheme("light", true);
@@ -311,7 +331,10 @@ TEST_F(EmojiKeyboardLayoutTest, OneElementDrawsFourRowsScrollingSideways) {
   EXPECT_TRUE(All("emoji-picker-cell").empty());
 
   EXPECT_FLOAT_EQ(At(grid).x, At(body).x + 4.f) << "inside the body's inset";
-  EXPECT_FLOAT_EQ(SizeOf(grid).x, 46.f * static_cast<float>(numbers.ColumnCount())) << "every column, 46dp each";
+  EXPECT_FLOAT_EQ(SizeOf(grid).x, kColumn * static_cast<float>(numbers.ColumnCount())) << "every column, 52dp each";
+  const float shown = (body->GetClientWidth() - 8.f) / kColumn;
+  EXPECT_GT(shown, 7.f) << "a little over seven columns in view, as the iPhone's";
+  EXPECT_LT(shown, 7.5f);
   EXPECT_FLOAT_EQ(SizeOf(grid).y, SizeOf(body).y) << "the rows share the body's height";
   EXPECT_GT(body->GetScrollWidth(), body->GetClientWidth() * 3.f) << "it scrolls sideways";
   EXPECT_FLOAT_EQ(body->GetScrollHeight(), body->GetClientHeight()) << "and not down";
@@ -320,7 +343,8 @@ TEST_F(EmojiKeyboardLayoutTest, OneElementDrawsFourRowsScrollingSideways) {
   // rows), the smileys straight after it.
   const float row = SizeOf(grid).y / 4.f;
   const auto glyph_at = [&](const float column, const float in_row) -> std::string {
-    const std::string* glyph = grid->GlyphAt(At(grid) + ui::Vector2f(46.f * column + 23.f, row * in_row + row / 2.f));
+    const std::string* glyph =
+        grid->GlyphAt(At(grid) + ui::Vector2f(kColumn * column + kColumn / 2.f, row * in_row + row / 2.f));
     return glyph ? *glyph : "";
   };
   const std::vector<std::string> smileys = EmojiCatalog::BuildWithRecent({kRecent})[CategoryIndex("smileys")].glyphs;
@@ -356,7 +380,7 @@ TEST_F(EmojiKeyboardLayoutTest, TheCategoriesFollowTheScrollAndATapScrollsToOne)
   const EmojiKeyboardGrid numbers = Numbers();
 
   // Scrolled by hand past the recently used one and into the smileys.
-  body->SetScrollLeft(46.f + 100.f);
+  body->SetScrollLeft(kColumn + 100.f);
   Step();
   EXPECT_EQ(active(), 1);
   EXPECT_EQ(Head(), Tr("emoji.category.smileys"));
@@ -365,18 +389,18 @@ TEST_F(EmojiKeyboardLayoutTest, TheCategoriesFollowTheScrollAndATapScrollsToOne)
   const size_t animals = CategoryIndex("animals");
   ASSERT_LT(animals, tabs.size());
   tabs[animals]->Click();
-  EXPECT_FLOAT_EQ(body->GetScrollLeft(), 46.f * static_cast<float>(numbers.FirstColumn(animals)));
+  EXPECT_FLOAT_EQ(body->GetScrollLeft(), kColumn * static_cast<float>(numbers.FirstColumn(animals)));
   Step();
   EXPECT_EQ(active(), static_cast<int>(animals));
   EXPECT_EQ(Head(), Tr("emoji.category.animals"));
-  const std::string* first = Grid()->GlyphAt(At(body) + ui::Vector2f(4.f + 23.f, 10.f));
+  const std::string* first = Grid()->GlyphAt(At(body) + ui::Vector2f(4.f + kColumn / 2.f, 10.f));
   ASSERT_NE(first, nullptr);
   EXPECT_EQ(*first, EmojiCatalog::BuildWithRecent({kRecent})[animals].glyphs.front());
 
   // The last one: there too (or as far as the scroll goes), and it is the one shown as tapped.
   tabs.back()->Click();
   Step();
-  EXPECT_FLOAT_EQ(body->GetScrollLeft(), std::min(46.f * static_cast<float>(numbers.FirstColumn(tabs.size() - 1)),
+  EXPECT_FLOAT_EQ(body->GetScrollLeft(), std::min(kColumn * static_cast<float>(numbers.FirstColumn(tabs.size() - 1)),
                                                   body->GetScrollWidth() - body->GetClientWidth()));
   EXPECT_EQ(active(), static_cast<int>(tabs.size()) - 1);
   EXPECT_EQ(Head(), Tr("emoji.category.flags"));
@@ -388,14 +412,37 @@ TEST_F(EmojiKeyboardLayoutTest, TheCategoriesFollowTheScrollAndATapScrollsToOne)
   EXPECT_EQ(Head(), Tr("emoji.category.recently_used"));
 }
 
+TEST_F(EmojiKeyboardLayoutTest, EveryFrameDrawsTheEmojiInViewTheOpenAndAJumpIncluded) {
+  // An emoji seen for the first time goes into the font's textures, which the font makes again at its next string:
+  // a frame must not draw emoji with the textures that let go (a jump showed a blank page till the next frame).
+  const auto frame = [this]() {
+    renderer.textured = 0;
+    renderer.stale = 0;
+    context->Render();
+  };
+  Open();
+  frame();
+  EXPECT_GE(renderer.textured, 4 * 6) << "the first view's emoji, at once";
+  EXPECT_EQ(renderer.stale, 0);
+
+  const ui::ElementList tabs = All("emoji-keyboard-tab");
+  for (size_t i = 1; i < tabs.size(); ++i) {
+    tabs[i]->Click();
+    Step();
+    frame();
+    EXPECT_GE(renderer.textured, 4 * 6) << "tab " << i << ": its emoji, in the first frame";
+    EXPECT_EQ(renderer.stale, 0) << "tab " << i;
+  }
+}
+
 TEST_F(EmojiKeyboardLayoutTest, PicksAndDeletesGoToTheFieldAndTheEmojiKeyTakesTheKeyboardBack) {
   Open();
   ElementEmojiGrid* grid = Grid();
   ASSERT_NE(grid, nullptr);
   const float row = SizeOf(grid).y / 4.f;
   const std::vector<std::string> smileys = EmojiCatalog::BuildWithRecent({kRecent})[CategoryIndex("smileys")].glyphs;
-  Tap(At(grid) + ui::Vector2f(46.f + 23.f, row / 2.f));
-  Tap(At(grid) + ui::Vector2f(46.f + 23.f, row + row / 2.f));
+  Tap(At(grid) + ui::Vector2f(kColumn * 1.5f, row / 2.f));
+  Tap(At(grid) + ui::Vector2f(kColumn * 1.5f, row + row / 2.f));
   Tap(At(grid) + ui::Vector2f(23.f, row + row / 2.f)); // under the one recent emoji: nothing
   Step();
   ASSERT_EQ(inserted, (std::vector<std::string>{smileys[0], smileys[1]}));
@@ -427,8 +474,8 @@ TEST_F(EmojiKeyboardLayoutTest, APressShowsTheEmojiBiggerOverItsPlaceTillTheFing
 
   // The finger down on the smileys' second emoji (first column, second row).
   const float row = SizeOf(grid).y / 4.f;
-  const ui::Vector2f place = At(grid) + ui::Vector2f(46.f, row);
-  context->ProcessMouseMove(static_cast<int>(place.x + 23.f), static_cast<int>(place.y + row / 2.f), 0);
+  const ui::Vector2f place = At(grid) + ui::Vector2f(kColumn, row);
+  context->ProcessMouseMove(static_cast<int>(place.x + kColumn / 2.f), static_cast<int>(place.y + row / 2.f), 0);
   const auto pressed = std::chrono::steady_clock::now();
   context->ProcessMouseButtonDown(0, 0);
   Step();
@@ -438,10 +485,10 @@ TEST_F(EmojiKeyboardLayoutTest, APressShowsTheEmojiBiggerOverItsPlaceTillTheFing
   popup->GetElementsByClassName(glyph, "emoji-key-popup-glyph");
   ASSERT_EQ(glyph.size(), 1u);
   EXPECT_EQ(glyph[0]->GetInnerRML(), smileys[1]);
-  EXPECT_NEAR(At(popup).x + SizeOf(popup).x / 2.f, place.x + 23.f, 1.f) << "centred over the place";
+  EXPECT_NEAR(At(popup).x + SizeOf(popup).x / 2.f, place.x + kColumn / 2.f, 1.f) << "centred over the place";
   EXPECT_NEAR(At(popup).y + SizeOf(popup).y, place.y + row, 1.f) << "its bottom on the place's";
   EXPECT_GT(SizeOf(popup).y, row + 20.f) << "rising over it";
-  EXPECT_GT(SizeOf(popup).x, 46.f);
+  EXPECT_GT(SizeOf(popup).x, kColumn);
 
   // Lifted at once (a quick tap): still up a moment, then gone; the emoji went in.
   context->ProcessMouseButtonUp(0, 0);

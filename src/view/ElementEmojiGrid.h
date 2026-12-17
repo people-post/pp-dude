@@ -54,6 +54,8 @@ private:
   };
   float ColumnPx() const;
   Shape& ShapeOf(size_t column, size_t row, ui::RenderManager& manager);
+  /** Shapes the emoji of columns [begin, end) not shaped yet, all against the font's textures as they end up. */
+  void ShapeNew(size_t begin, size_t end, ui::RenderManager& manager);
   void DropShapes();
 
   std::shared_ptr<const EmojiKeyboardGrid> grid_;

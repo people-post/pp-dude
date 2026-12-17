@@ -127,6 +127,8 @@ void ElementEmojiGrid::OnRender() {
   const size_t begin = static_cast<size_t>(std::max(0.f, first));
   const size_t end = std::min(grid_->ColumnCount(), static_cast<size_t>(last));
 
+  ShapeNew(begin, end, *manager);
+
   const ui::FontMetrics& metrics = fonts.GetFontMetrics(face);
   // The line box centred in the row, as the buttons' glyph was.
   const float baseline = (row_px - (metrics.ascent + metrics.descent)) * .5f + metrics.ascent;
@@ -139,6 +141,47 @@ void ElementEmojiGrid::OnRender() {
       for (const auto& [geometry, texture] : shape.meshes) {
         geometry.Render(at, texture);
       }
+    }
+  }
+}
+
+void ElementEmojiGrid::ShapeNew(const size_t begin, const size_t end, ui::RenderManager& manager) {
+  // An emoji the font has not drawn before goes into its textures, and the font makes them all again at its next
+  // string, letting the old ones go: shapes made before that draw nothing (that frame showed a blank page). So the new
+  // emoji are measured first, which puts them in; the font makes its textures once, and the shapes kept from before are
+  // made again if it did.
+  ui::FontEngineInterface& fonts = *ui::GetFontEngineInterface();
+  const ui::ComputedValues& computed = GetComputedValues();
+  const ui::TextShapingContext shaping{computed.language(), computed.direction(), computed.font_kerning(),
+                                       computed.letter_spacing()};
+  bool any = false;
+  for (size_t column = begin; column < end; ++column) {
+    for (size_t row = 0; row < EmojiKeyboardGrid::kRows; ++row) {
+      if (shapes_[column * EmojiKeyboardGrid::kRows + row].made) {
+        continue;
+      }
+      if (const std::string* glyph = grid_->At(column, row)) {
+        (void)fonts.GetStringWidth(shaped_face_, *glyph, shaping);
+        any = true;
+      }
+    }
+  }
+  if (!any) {
+    return;
+  }
+  ui::TexturedMeshList none;
+  (void)fonts.GenerateString(manager, shaped_face_, effects_, "", ui::Vector2f(0.f, 0.f), shaped_colour_,
+                             computed.opacity(), shaping, none); // the font makes its textures now
+  const int version = fonts.GetVersion(shaped_face_);
+  if (version != shaped_version_) {
+    const size_t places = shapes_.size();
+    shapes_.clear(); // they point at the textures the font let go
+    shapes_.resize(places);
+    shaped_version_ = version;
+  }
+  for (size_t column = begin; column < end; ++column) {
+    for (size_t row = 0; row < EmojiKeyboardGrid::kRows; ++row) {
+      (void)ShapeOf(column, row, manager);
     }
   }
 }
