@@ -257,6 +257,12 @@ TEST_F(StackBarLayoutTest, APagesItemsSitWhereTheBarsPartsAreAndOnlyTheTopOnesTa
   ui::Element* menu = found.front();
   EXPECT_FLOAT_EQ(At(menu).x, 12.f) << "where the chevron is";
   EXPECT_FLOAT_EQ(At(menu).y, 2.f);
+  // Its three lines in the secondary label colour, lighter than the chevron's one (label): it sits on the bar, not off it.
+  ui::Element* lines = menu->QuerySelector("svg");
+  ui::Element* chevron = Back()->QuerySelector("svg");
+  ASSERT_TRUE(lines && chevron);
+  EXPECT_EQ(lines->GetComputedValues().image_color(), ui::Colourb(0x3c, 0x3c, 0x43, 0x99)) << "label-2, light theme";
+  EXPECT_EQ(chevron->GetComputedValues().image_color(), ui::Colourb(0, 0, 0, 255)) << "label";
   found.clear();
   top->GetElementsByClassName(found, "pane-nav-btn");
   ASSERT_EQ(found.size(), 1u);

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <utility>
 #include "i18n/types/Names.h"
 
 namespace pp::dude::i18n {
@@ -19,6 +20,68 @@ namespace {
 
 bool LooksLikeLocaleObject(const Object& root) {
   return root.contains("locale") && root.getObject("strings") != nullptr;
+}
+
+constexpr std::string_view kReferenceOpen = "{{i18n:";
+constexpr std::string_view kReferenceClose = "}}";
+
+/** `input` with each `{{i18n:key}}` replaced by `lookup(key)`; an unclosed `{{i18n:` stays as written. */
+template <typename LookupFn>
+std::string ExpandReferences(std::string_view input, const LookupFn& lookup) {
+  std::string out;
+  out.reserve(input.size());
+  size_t i = 0;
+  while (i < input.size()) {
+    if (input.compare(i, kReferenceOpen.size(), kReferenceOpen) == 0) {
+      const size_t key_start = i + kReferenceOpen.size();
+      const size_t key_end = input.find(kReferenceClose, key_start);
+      if (key_end != std::string_view::npos) {
+        out += lookup(input.substr(key_start, key_end - key_start));
+        i = key_end + kReferenceClose.size();
+        continue;
+      }
+    }
+    out.push_back(input[i]);
+    ++i;
+  }
+  return out;
+}
+
+using Catalog = std::unordered_map<std::string, std::string>;
+
+/**
+ * A catalog value may name another entry the way markup does, `{{i18n:key}}`, so a word many strings repeat
+ * is written once: every in-app path starts at the Me tab as `{{i18n:nav.me}} → …`, and renaming the tab
+ * renames them all. Expanded once, at load, from the same catalog, else English, else the key. One level:
+ * a referenced value holds no reference itself (localization_service_test.cpp), and every value is read
+ * as loaded, so the order catalogs and keys expand in does not matter.
+ */
+void ExpandCatalogReferences(std::unordered_map<std::string, Catalog>& catalogs) {
+  const auto english = catalogs.find("en");
+  std::vector<std::pair<std::string*, std::string>> expanded;
+  for (auto& [tag, catalog] : catalogs) {
+    const Catalog& own = catalog;
+    const auto lookup = [&](std::string_view key) -> std::string {
+      const std::string name(key);
+      if (const auto it = own.find(name); it != own.end()) {
+        return it->second;
+      }
+      if (english != catalogs.end()) {
+        if (const auto it = english->second.find(name); it != english->second.end()) {
+          return it->second;
+        }
+      }
+      return name;
+    };
+    for (auto& [key, value] : catalog) {
+      if (value.find(kReferenceOpen) != std::string::npos) {
+        expanded.emplace_back(&value, ExpandReferences(value, lookup));
+      }
+    }
+  }
+  for (auto& [value, text] : expanded) {
+    *value = std::move(text);
+  }
 }
 
 } // namespace
@@ -94,6 +157,7 @@ Roe<void> LocalizationService::LoadFromAssets(const std::string& assets_root) {
   if (catalogs_.find("en") == catalogs_.end()) {
     return Error("Missing required locale catalog: en");
   }
+  ExpandCatalogReferences(catalogs_);
 
   // Stable order for picker: English first, then Chinese, then others alpha.
   available_.push_back({.tag = "en", .native_name_key = "settings.language.en"});
@@ -167,24 +231,7 @@ std::vector<LocaleInfo> LocalizationService::AvailableLocales() const {
 }
 
 std::string LocalizationService::LocalizeText(std::string_view input) const {
-  std::string out;
-  out.reserve(input.size());
-  size_t i = 0;
-  while (i < input.size()) {
-    if (i + 7 < input.size() && input.compare(i, 7, "{{i18n:") == 0) {
-      const size_t key_start = i + 7;
-      const size_t key_end = input.find("}}", key_start);
-      if (key_end != std::string_view::npos) {
-        const std::string_view key = input.substr(key_start, key_end - key_start);
-        out += Lookup(key);
-        i = key_end + 2;
-        continue;
-      }
-    }
-    out.push_back(input[i]);
-    ++i;
-  }
-  return out;
+  return ExpandReferences(input, [this](std::string_view key) { return Lookup(key); });
 }
 
 void LocalizationService::AddLanguageChangeListener(std::function<void(const std::string& resolved)> listener) {

@@ -1042,14 +1042,18 @@ select selectbox option:hover {
   background-color: transparent;
 }
 
-/* Phone two-word tab bar (DEV/PLAN-minimal-nav.md A): grey words, the chosen one in the label colour. The bar itself is
-   the bottom chrome's material: 78% bar colour over a blur with Transparency on, solid with it off. */
-.shell-nav-rail--text .shell-nav-tab {
+/* Phone tab bar: grey outline icons and words; the chosen segment's icon is filled (nav_rail.rml) and it and its word
+   are the accent blue, as the phones' own tab bars mark the chosen tab. */
+.shell-nav-rail--capsule .shell-nav-tab {
   color: {{gray}};
 }
 
-.shell-nav-rail--text .shell-nav-tab--active {
-  color: {{label}};
+.shell-nav-rail--capsule .shell-nav-tab--active {
+  color: {{accent}};
+}
+
+.shell-nav-rail--capsule .shell-nav-tab--active svg {
+  image-color: {{accent}};
 }
 
 .shell-chat-overlay {
@@ -3746,19 +3750,15 @@ input.checkbox:checked {
   decorator: linear-gradient(to bottom, {{x-dock-fade}}, {{x-dock}});
 }
 
-/* The dock's last 10dp melt into the tab bar's shade; the bar itself is a plain fill, no line. */
-.shell-layer-compact .home-dock-seam {
-  decorator: linear-gradient(to bottom, {{x-dock-fade}}, {{bg-chrome}});
-}
-
 /* The Christmas look's soft glow behind the AI Home mascot (components.rcss .home-xmas-glow; mockup-v14.html's halo). */
 .home-xmas-glow {
   decorator: radial-gradient(circle, {{x-xmas-glow}} 0%, {{x-xmas-glow-mid}} 42%, {{x-xmas-glow-edge}} 70%);
 }
 
+/* Under Home's floating capsule the band, down over the home indicator, is the dock's own colour: one surface. */
 .shell-bottom-chrome--home,
 .shell-bottom-chrome--home.shell-bottom-chrome--frost {
-  background-color: {{bg-chrome}};
+  background-color: {{x-dock}};
   border-top-width: 0;
 }
 
@@ -4182,6 +4182,12 @@ input.checkbox:checked {
 
 .shell-layer-compact .shell-circle-btn .shell-circle-btn-face svg {
   image-color: {{label}};
+}
+
+/* Home's menu: three full-width lines weigh more than one chevron or cross, so in the label colour the button reads as
+   raised off the bar; in the secondary colour it sits as light as the others. */
+.shell-layer-compact .home-drawer-btn .shell-circle-btn-face svg {
+  image-color: {{label-2}};
 }
 
 /* Phone AI drawer (DEV/PLAN-minimal-nav.md C): the page colour, a soft shadow fading out from its right edge, and the

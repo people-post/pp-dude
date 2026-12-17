@@ -2020,8 +2020,8 @@ select selectbox option {
   pointer-events: none;
 }
 
-/* Phones: the band over the home indicator (ShellHost sets its height to the bottom inset under Settings without its bar or
-   a pushed page, 0 elsewhere); clear unless the page above it is grouped (colors.rcss.tmpl). */
+/* Phones: the band over the home indicator (ShellHost sets its height to the bottom inset under a pushed page or the Me
+   tab, 0 elsewhere); clear unless the page above it is grouped (colors.rcss.tmpl). */
 .shell-home-indicator-strip {
   display: none;
 }
@@ -4037,7 +4037,7 @@ select selectbox option {
   box-sizing: border-box;
 }
 
-/* Phone tab bar: equal-width segments in a row (the words' capsule: .shell-nav-rail--text below). */
+/* Phone tab bar: equal-width segments in a row (the words' capsule: .shell-nav-rail--capsule below). */
 .shell-nav-rail--compact .shell-nav-rail-inner {
   flex-direction: row;
   justify-content: space-between;
@@ -4108,31 +4108,36 @@ select selectbox option {
   line-height: 1.1;
 }
 
-/* Phone tab bar (DEV/PLAN-minimal-nav.md A, Kenneth 2026-11-07): words, no icons; the chosen one bold. The Chats
-   unread count sits at the word's top right. The words sit in a floating glass capsule (44dp, centred in the bar's
-   48dp band, so the page insets are unchanged): its material is a layer of its own (the engine draws no backdrop blur
-   on an element with children), the pill under the chosen word slides between the segments (view/shell/TabPill),
-   and the segments paint above both. The material's colours are the round buttons' glass (colors-*.rcss). */
-.shell-nav-rail--text {
-  height: 48dp;
+/* Phone tab bar (Hongwei 2026-12-17; first words only, DEV/PLAN-minimal-nav.md A): a 22dp icon over a 10dp word, the
+   chosen word bold, with 6dp above and below in a 48dp segment. The Chats unread count sits at its icon's top right.
+   The segments sit in a floating glass capsule (56dp, 4dp round the segments) in the bar's 66dp band, 2dp from its top
+   and 8dp from its bottom, so it floats a little above the home indicator (ShellConfig::compact_nav_height_dp, which
+   the page insets count on): its material is a layer of its own (the engine
+   draws no backdrop blur on an element with children), the pill under the chosen segment slides between them and
+   swells when the chosen one is tapped again (view/shell/TabPill), and the segments paint above both. The material's colours are the round buttons' glass
+   (colors-*.rcss). */
+.shell-nav-rail--capsule {
+  height: 66dp;
+  padding: 2dp 0 8dp;
   justify-content: center;
   align-items: center;
 }
 
-.shell-nav-rail--text .shell-nav-rail-inner {
+.shell-nav-rail--capsule .shell-nav-rail-inner {
   position: relative;
   flex: 0 1 auto;
   width: 92%;
   max-width: 330dp;
-  height: 44dp;
+  height: 56dp;
   padding: 4dp;
-  border-radius: 22dp;
+  border-radius: 28dp;
 }
 
-.shell-nav-rail--text .shell-nav-tab {
+.shell-nav-rail--capsule .shell-nav-tab {
   position: relative;
-  height: 36dp;
-  border-radius: 18dp;
+  height: 48dp;
+  border-radius: 24dp;
+  gap: 2dp;
 }
 
 .shell-nav-capsule-material {
@@ -4141,7 +4146,7 @@ select selectbox option {
   right: 0;
   bottom: 0;
   left: 0;
-  border-radius: 22dp;
+  border-radius: 28dp;
   pointer-events: none;
 }
 
@@ -4154,61 +4159,29 @@ select selectbox option {
   pointer-events: none;
 }
 
-/* One place per segment (three equal shares). A new pill starts at the segment it showed last (--from-*, above the
-   --at-* place) until ShellHost drops that class, and the change slides it. */
+/* TabPill places it: its left, width (the chosen segment's share of the track) and press swell are inline, from
+   TabPillMotion, so the motion goes on through the bar's rebuilds. */
 .shell-nav-pill {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0%;
-  width: 33.333%;
-  border-radius: 18dp;
-  transition: left 0.28s cubic-out;
+  left: 0;
+  width: 0;
+  border-radius: 24dp;
 }
 
-.shell-nav-rail--text .shell-nav-pill--at-home {
-  left: 0%;
+.shell-nav-rail--capsule .shell-nav-tab-label {
+  font-size: 10dp;
+  line-height: 12dp;
 }
 
-.shell-nav-rail--text .shell-nav-pill--at-sessions {
-  left: 33.333%;
-}
-
-.shell-nav-rail--text .shell-nav-pill--at-me {
-  left: 66.667%;
-}
-
-.shell-nav-rail--text .shell-nav-pill.shell-nav-pill--from-home {
-  left: 0%;
-}
-
-.shell-nav-rail--text .shell-nav-pill.shell-nav-pill--from-sessions {
-  left: 33.333%;
-}
-
-.shell-nav-rail--text .shell-nav-pill.shell-nav-pill--from-me {
-  left: 66.667%;
-}
-
-.shell-nav-tab-text-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.shell-nav-rail--text .shell-nav-tab-label {
-  font-size: 16dp;
-  line-height: 20dp;
-}
-
-.shell-nav-rail--text .shell-nav-tab--active .shell-nav-tab-label {
+.shell-nav-rail--capsule .shell-nav-tab--active .shell-nav-tab-label {
   font-weight: bold;
 }
 
-.shell-nav-rail--text .badge-count--text {
-  top: -8dp;
-  right: -20dp;
+.shell-nav-rail--capsule .badge-count--nav {
+  top: -4dp;
+  right: -14dp;
 }
 
 .shell-nav-page {
@@ -4318,10 +4291,11 @@ select selectbox option {
   font-weight: bold;
 }
 
-/* The whole page scrolls (large title, search, rows), not just its list. It runs under the nav bar and the 49dp tab
+/* The whole page scrolls (large title, search, rows), not just its list. It runs under the nav bar and the 66dp tab
    bar (ShellHost pads the nav page by the home-indicator strip only): its top padding keeps the first row clear of
    the bar; the engine leaves a scroller's own bottom padding out of its scroll height, so the last row is kept clear
-   of the tab bar by a spacer at the end of the page (.tab-bar-clear: 49dp + 16dp; Kenneth 2026-11-05 原话 94). */
+   of the tab bar by a spacer at the end of the page (.tab-bar-clear: ShellConfig::compact_nav_height_dp + 16dp;
+   Kenneth 2026-11-05 原话 94). */
 .shell-layer-compact .sidebar-sessions,
 .shell-layer-compact .contacts-list-view,
 .shell-layer-compact .settings-list-view {
@@ -4350,7 +4324,7 @@ select selectbox option {
 .shell-layer-compact .tab-bar-clear {
   display: block;
   flex: none;
-  height: 65dp;
+  height: 82dp;
 }
 
 .shell-layer-compact .contacts-list-view,
@@ -16952,8 +16926,7 @@ textarea:composing ~ .prompt-composer-label,
 }
 
 /* The widgets fade into the dock over 28dp (no divider line); touches pass through. Gradient: colors-*.rcss. */
-.home-dock-fade,
-.home-dock-seam {
+.home-dock-fade {
   display: none;
 }
 
@@ -16964,17 +16937,6 @@ textarea:composing ~ .prompt-composer-label,
   left: 0;
   right: 0;
   height: 28dp;
-  pointer-events: none;
-}
-
-/* The dock's bottom 10dp melt into the tab bar's shade. */
-.shell-layer-compact .home-dock-seam {
-  display: block;
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 10dp;
   pointer-events: none;
 }
 
@@ -18997,14 +18959,6 @@ textarea:composing ~ .prompt-composer-label,
 .shell-layer-compact .nc-page .contacts-row-title {
   font-size: 17dp;
   line-height: 55dp;
-}
-
-/* Phone tab bar: the word's own box, which the Chats unread count hangs off (the pill under the chosen word is the
-   capsule's, .shell-nav-pill). */
-.shell-nav-rail--text .shell-nav-tab-text-wrap {
-  width: 72dp;
-  height: 32dp;
-  border-radius: 16dp;
 }
 
 /* Floating plus menu (ContextMenuHost::ShowActionsPopoverLeftAligned): a 150dp card under the button, left edges

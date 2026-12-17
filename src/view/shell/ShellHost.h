@@ -731,7 +731,7 @@ private:
   void ApplyChatsLinkLine();
   int safe_area_top_from_prefs_dp_ = 0;
   int safe_area_bottom_from_prefs_dp_ = 0;
-  TabPill tab_pill_;                            // the phone bar's pill slides from the segment it showed last
+  TabPill tab_pill_{[]() { return std::chrono::steady_clock::now(); }}; // the phone bar's pill, through its rebuilds
   SafeAreaSettle safe_area_settle_;             // iPad: keeps frames coming while the window controls' inset settles
   int logged_keyboard_dp_ = -1;                 // the keyboard lift last written to the log (RefreshSafeAreaInsets)
   int keyboard_lift_applied_win_ = 0;           // the keyboard lift in the layout now (window units)

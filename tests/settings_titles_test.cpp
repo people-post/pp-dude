@@ -36,8 +36,9 @@ TEST(SettingsTitlesTest, HomeHasTheLargeTitleAndPagesTheBarsOnly) {
   // A section's and a page's titles are the stack bar's on phones (projects/nav-stacks NV004,
   // SettingsController::SectionTitle): the view draws none.
   EXPECT_EQ(rml.find("settings-header-title"), std::string::npos);
-  // The desktop list keeps its own heading (the phone hides .settings-header); the detail pane's title is in its header.
-  EXPECT_NE(rml.find("<h2 class=\"heading-2\">{{i18n:nav.me}}</h2>"), std::string::npos);
+  // The desktop list keeps its own heading, the page's name (the tab's word is "Me"; the phone hides .settings-header);
+  // the detail pane's title is in its header.
+  EXPECT_NE(rml.find("<h2 class=\"heading-2\">{{i18n:settings.title}}</h2>"), std::string::npos);
   EXPECT_NE(ReadAsset("views/settings_detail.rml").find("<p class=\"settings-header-title\">{{selected_title}}</p>"),
             std::string::npos);
 }

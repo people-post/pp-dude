@@ -220,13 +220,14 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   EXPECT_LT(ShellFeedback::SecondsUntilNextFeedbackExpiry(toast_state, 1000.f), 0.0);
 
   const ShellConfig config{};
+  const float bar = config.compact_nav_height_dp;
   const CompactChromeLayout no_inset = ShellLayout::ComputeCompactChromeLayout(config, 0, 0);
   EXPECT_FLOAT_EQ(no_inset.shell_top_dp, 0.f);
   EXPECT_FLOAT_EQ(no_inset.content_top_dp, 0.f);
   EXPECT_FLOAT_EQ(no_inset.shell_bottom_dp, 0.f);
-  EXPECT_FLOAT_EQ(no_inset.content_padding_bottom_dp, 48.f);
+  EXPECT_FLOAT_EQ(no_inset.content_padding_bottom_dp, bar);
   EXPECT_FLOAT_EQ(no_inset.chrome_bottom_dp, 0.f);
-  EXPECT_FLOAT_EQ(no_inset.sheet_bottom_dp, 48.f);
+  EXPECT_FLOAT_EQ(no_inset.sheet_bottom_dp, bar);
   EXPECT_FLOAT_EQ(no_inset.chrome_horizontal_inset_dp, 0.f);
 
   const CompactChromeLayout with_inset = ShellLayout::ComputeCompactChromeLayout(config, 47, 34);
@@ -234,9 +235,9 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   EXPECT_FLOAT_EQ(with_inset.shell_top_dp, 0.f);
   EXPECT_FLOAT_EQ(with_inset.content_top_dp, 47.f);
   EXPECT_FLOAT_EQ(with_inset.shell_bottom_dp, 34.f);
-  EXPECT_FLOAT_EQ(with_inset.content_padding_bottom_dp, 48.f);
+  EXPECT_FLOAT_EQ(with_inset.content_padding_bottom_dp, bar);
   EXPECT_FLOAT_EQ(with_inset.chrome_bottom_dp, 0.f);
-  EXPECT_FLOAT_EQ(with_inset.sheet_bottom_dp, 48.f);
+  EXPECT_FLOAT_EQ(with_inset.sheet_bottom_dp, bar);
 
   // Keyboard up with no bottom surface: the body stays full-bleed (0) so its background paints behind the keyboard,
   // and the keyboard inset lifts the content via #shell-root instead of shrinking the body.
@@ -245,22 +246,22 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   EXPECT_FLOAT_EQ(with_keyboard.content_top_dp, 47.f);
   EXPECT_FLOAT_EQ(with_keyboard.shell_bottom_dp, 0.f);
   EXPECT_FLOAT_EQ(with_keyboard.content_bottom_inset_dp, 336.f);
-  EXPECT_FLOAT_EQ(with_keyboard.content_padding_bottom_dp, 48.f);
+  EXPECT_FLOAT_EQ(with_keyboard.content_padding_bottom_dp, bar);
 
   // Phone: the tab bar paints down through the home-indicator strip (document full-bleed, bar pads by the inset).
   const CompactChromeLayout tab_bar =
       ShellLayout::ComputeCompactChromeLayout(config, 47, 34, 0.f, CompactBottomSurface::TabBar);
   EXPECT_FLOAT_EQ(tab_bar.shell_bottom_dp, 0.f);
   EXPECT_FLOAT_EQ(tab_bar.bottom_surface_padding_dp, 34.f);
-  EXPECT_FLOAT_EQ(tab_bar.content_padding_bottom_dp, 48.f + 34.f);
-  EXPECT_FLOAT_EQ(tab_bar.sheet_bottom_dp, 48.f + 34.f);
+  EXPECT_FLOAT_EQ(tab_bar.content_padding_bottom_dp, bar + 34.f);
+  EXPECT_FLOAT_EQ(tab_bar.sheet_bottom_dp, bar + 34.f);
   EXPECT_FLOAT_EQ(tab_bar.chrome_bottom_dp, 0.f);
 
   const CompactChromeLayout tab_bar_no_inset =
       ShellLayout::ComputeCompactChromeLayout(config, 0, 0, 0.f, CompactBottomSurface::TabBar);
   EXPECT_FLOAT_EQ(tab_bar_no_inset.shell_bottom_dp, 0.f);
   EXPECT_FLOAT_EQ(tab_bar_no_inset.bottom_surface_padding_dp, 0.f);
-  EXPECT_FLOAT_EQ(tab_bar_no_inset.content_padding_bottom_dp, 48.f);
+  EXPECT_FLOAT_EQ(tab_bar_no_inset.content_padding_bottom_dp, bar);
   EXPECT_FALSE(tab_bar_no_inset.tab_bar_hidden);
 
   // Keyboard up over a tab-bar page: the tab bar is hidden (the keyboard covers it) and its height is no longer
@@ -286,7 +287,7 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
       ShellLayout::ComputeCompactChromeLayout(config, 47, 34, 0.f, CompactBottomSurface::Composer);
   EXPECT_FLOAT_EQ(composer.shell_bottom_dp, 0.f);
   EXPECT_FLOAT_EQ(composer.bottom_surface_padding_dp, 34.f);
-  EXPECT_FLOAT_EQ(composer.content_padding_bottom_dp, 48.f);
+  EXPECT_FLOAT_EQ(composer.content_padding_bottom_dp, bar);
   const CompactChromeLayout composer_keyboard =
       ShellLayout::ComputeCompactChromeLayout(config, 47, 336, 0.f, CompactBottomSurface::Composer);
   EXPECT_FLOAT_EQ(composer_keyboard.shell_bottom_dp, 0.f);
@@ -296,7 +297,7 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   // Phone toast pill: just above the tab bar / composer / keyboard; none on desktop. With a keyboard up the body no
   // longer shrinks, so the toast adds the keyboard inset to clear it (and a tab bar that is not drawn is not there to clear).
   EXPECT_FLOAT_EQ(with_inset.toast_bottom_dp, 0.f);
-  EXPECT_FLOAT_EQ(tab_bar.toast_bottom_dp, 34.f + 48.f + 12.f);
+  EXPECT_FLOAT_EQ(tab_bar.toast_bottom_dp, 34.f + bar + 12.f);
   EXPECT_FLOAT_EQ(tab_bar_keyboard.toast_bottom_dp, 336.f + 12.f);         // tab bar hidden; inset clears the keyboard
   EXPECT_FLOAT_EQ(composer_keyboard.toast_bottom_dp, 336.f + 52.f + 12.f); // above the composer, above the keyboard
   EXPECT_FLOAT_EQ(composer.toast_bottom_dp, 34.f + 52.f + 12.f);
@@ -685,7 +686,8 @@ TEST(ShellHostPhoneTabsTest, TheSystemBackOnSettingsHomeIsThePlatforms) {
     host.SelectNavTab(NavTab::Me);
     EXPECT_EQ(host.State().nav_tab_str, "me") << "the bar highlights Settings itself";
     EXPECT_TRUE(host.SettingsHomeRootShown()) << "a root page: no back arrow";
-    EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), 48.f) << "Settings keeps the tab bar";
+    EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), ShellConfig{}.compact_nav_height_dp)
+        << "Settings keeps the tab bar";
     EXPECT_EQ(host.BackTarget(), DismissTarget::None);
     EXPECT_FALSE(host.HandleDismiss());
     EXPECT_EQ(host.State().nav_tab, NavTab::Me) << "the platform's (minimise), not another tab";
@@ -699,7 +701,7 @@ TEST(ShellHostPhoneTabsTest, TheBottomSettingsSegmentOpensSettingsAsARootPage) {
   EXPECT_EQ(host.State().nav_tab, NavTab::Me);
   EXPECT_EQ(host.State().nav_tab_str, "me");
   EXPECT_TRUE(host.SettingsHomeRootShown());
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), 48.f);
+  EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), ShellConfig{}.compact_nav_height_dp);
   // AI drawer's "me" row and the chat hints' deep link select Settings the same way.
   ShellHost& drawer = PhoneHost(NavTab::Home);
   drawer.SelectNavTab(NavTab::Me);
@@ -721,7 +723,7 @@ TEST(ShellHostPhoneTabsTest, TheSecretPageHidesTheBottomSwitchAndSettingsStaysSe
   host.SetSecretPageOpen(true);
   EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), 0.f);
   host.SetSecretPageOpen(false);
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), 48.f);
+  EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), ShellConfig{}.compact_nav_height_dp);
   EXPECT_EQ(host.State().nav_tab_str, "me");
 }
 
@@ -1071,7 +1073,7 @@ TEST(ShellHostPhoneTabsTest, ATabTapOnSettingsKeepsItsStackForTheWayBack) {
   host.PushTransient({.key = "contact_detail"});
   host.PushTransient({.key = "blocked_people"});
   ASSERT_EQ(ShellLayout::Stack(host.State()).PageCount(), 2u);
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), 48.f);
+  EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), ShellConfig{}.compact_nav_height_dp);
 
   host.OnNavTabClicked("home");
   EXPECT_EQ(host.State().nav_tab, NavTab::Home);
@@ -1098,7 +1100,7 @@ TEST(ShellHostPhoneTabsTest, ATabTapOnSettingsKeepsItsStackForTheWayBack) {
   secret.SetSecretPageOpen(true);
   EXPECT_EQ(ShellLayout::CompactTabBarDp(secret.State()), 0.f);
   secret.SelectNavTab(NavTab::Home);
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(secret.State()), 48.f);
+  EXPECT_EQ(ShellLayout::CompactTabBarDp(secret.State()), ShellConfig{}.compact_nav_height_dp);
 }
 
 // Phones have no Contacts tab (projects/nav-stacks NV006): ContactsController::ShowContacts pushes its page.

@@ -260,6 +260,5 @@
                 data-attrif-disabled="compose_disabled">{{i18n:home.suggestion.capabilities}}</button>
       </div>
     </div>
-    <div class="home-dock-seam"></div>
   </div>
 </div>

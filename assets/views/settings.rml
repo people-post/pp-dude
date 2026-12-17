@@ -6,7 +6,7 @@
          its bar is the stack bar. -->
     <div class="settings-list-view root-scroll">
       <div class="settings-header row">
-        <h2 class="heading-2">{{i18n:nav.me}}</h2>
+        <h2 class="heading-2">{{i18n:settings.title}}</h2>
       </div>
       <!-- Phones: the large title, which the stack bar's small one takes over as it scrolls away (NV004). -->
       <p class="large-title">{{i18n:settings.title}}</p>
