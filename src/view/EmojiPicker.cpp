@@ -22,6 +22,14 @@ namespace {
 /** Prefetch / keep this many sections ahead of and behind the active category. */
 constexpr int kWindowSectionSpan = 4;
 
+/** The emoji keyboard scrolls sideways, the list down: its extent and offset along that axis. */
+float ScrollExtent(ui::Element& body, const bool sideways) {
+  return sideways ? body.GetScrollWidth() : body.GetScrollHeight();
+}
+float ScrollOffset(ui::Element& body, const bool sideways) {
+  return sideways ? body.GetScrollLeft() : body.GetScrollTop();
+}
+
 } // namespace
 
 EmojiPicker* EmojiPicker::installed_instance_ = nullptr;
@@ -76,11 +84,17 @@ bool EmojiPicker::RegisterModel(ui::Context* context) {
     }
     // Register array element types before struct members that hold those arrays.
     ctor.RegisterArray<std::vector<Cell>>();
+    if (auto column = ctor.RegisterStruct<Column>()) {
+      column.RegisterMember("cells", &Column::cells);
+    }
+    ctor.RegisterArray<std::vector<Column>>();
     if (auto section = ctor.RegisterStruct<Section>()) {
       section.RegisterMember("id", &Section::id);
       section.RegisterMember("element_id", &Section::element_id);
       section.RegisterMember("label", &Section::label);
       section.RegisterMember("cells", &Section::cells);
+      section.RegisterMember("columns", &Section::columns);
+      section.RegisterMember("width", &Section::width);
     }
     ctor.RegisterArray<std::vector<Section>>();
     if (auto tab = ctor.RegisterStruct<RailTab>()) {
@@ -91,6 +105,7 @@ bool EmojiPicker::RegisterModel(ui::Context* context) {
     ctor.RegisterArray<std::vector<RailTab>>();
     ctor.Bind("title", &controller.title_);
     ctor.Bind("active_category", &controller.active_category_);
+    ctor.Bind("active_label", &controller.active_label_);
     ctor.Bind("rail_tabs", &controller.rail_tabs_);
     ctor.Bind("sections", &controller.sections_);
     ctor.BindEventCallback("select_emoji", &EmojiPicker::SelectEmojiCallback);
@@ -116,17 +131,16 @@ void EmojiPicker::OpenInsert(InsertTarget target) {
   on_react_pick_ = nullptr;
   title_ = ViewText("chat.emoji_sheet").c_str();
   active_category_.clear();
+
+  // The emoji keyboard where the shell has one (its columns), else the panel (its rows): built for the one shown.
+  if (shell_navigation_.uses_bottom_chrome && shell_navigation_.uses_bottom_chrome()) {
+    OpenBottomChromePresentation();
+  }
   RebuildModel();
   DirtyAll();
-
-  const bool prefer_bottom = shell_navigation_.uses_bottom_chrome && shell_navigation_.uses_bottom_chrome();
-  if (prefer_bottom) {
-    OpenBottomChromePresentation();
-    if (bottom_chrome_mode_) {
-      return;
-    }
+  if (!bottom_chrome_mode_) {
+    OpenOverlayPresentation();
   }
-  OpenOverlayPresentation();
 }
 
 void EmojiPicker::OpenReact(std::string message_id, std::function<void(std::string emoji)> on_pick) {
@@ -224,10 +238,12 @@ void EmojiPicker::ResetState() {
   rail_tabs_.clear();
   sections_.clear();
   active_category_.clear();
+  active_label_.clear();
+  jump_to_.reset();
   window_begin_ = 0;
   window_end_ = 0;
-  pending_scroll_height_before_.reset();
-  pending_scroll_top_before_.reset();
+  pending_scroll_extent_before_.reset();
+  pending_scroll_offset_before_.reset();
 }
 
 void EmojiPicker::ComputeSectionWindow(int center_index, int section_count, int span, int prev_end, int& begin_out,
@@ -259,44 +275,77 @@ void EmojiPicker::EnsureWindowAround(int center_index) {
   ComputeSectionWindow(center_index, n, kWindowSectionSpan, window_end_, window_begin_, window_end_);
 
   ui::Element* body = FindScrollBody();
-  const bool unloading_above = window_begin_ > prev_begin;
-  if (unloading_above && body) {
-    pending_scroll_height_before_ = body->GetScrollHeight();
-    pending_scroll_top_before_ = body->GetScrollTop();
+  // Sections loaded or unloaded before the viewport move what is in it: keep it in place (ApplyPendingScrollAdjust).
+  if (window_begin_ != prev_begin && body) {
+    pending_scroll_extent_before_ = ScrollExtent(*body, bottom_chrome_mode_);
+    pending_scroll_offset_before_ = ScrollOffset(*body, bottom_chrome_mode_);
   }
 
   for (int i = 0; i < n; ++i) {
     Section& section = sections_[static_cast<size_t>(i)];
+    const bool loaded = !section.cells.empty() || !section.columns.empty();
     if (i >= window_begin_ && i < window_end_) {
-      if (section.cells.empty()) {
-        section.cells.reserve(cats[static_cast<size_t>(i)].glyphs.size());
-        for (const std::string& g : cats[static_cast<size_t>(i)].glyphs) {
+      if (!loaded) {
+        const std::vector<std::string>& glyphs = cats[static_cast<size_t>(i)].glyphs;
+        for (size_t g = 0; g < glyphs.size(); ++g) {
           Cell cell;
-          cell.glyph = g.c_str();
-          section.cells.push_back(std::move(cell));
+          cell.glyph = glyphs[g].c_str();
+          if (!bottom_chrome_mode_) {
+            section.cells.push_back(std::move(cell));
+            continue;
+          }
+          if (g % kKeyboardRows == 0) {
+            section.columns.emplace_back();
+          }
+          section.columns.back().cells.push_back(std::move(cell));
         }
       }
-    } else if (!section.cells.empty()) {
-      section.cells.clear();
-      section.cells.shrink_to_fit();
+    } else if (loaded) {
+      section.cells = {};
+      section.columns = {};
+    }
+    section.width =
+        bottom_chrome_mode_ ? (std::to_string(section.columns.size() * kKeyboardColumnDp) + "dp").c_str() : "auto";
+  }
+}
+
+void EmojiPicker::AfterLayout() {
+  if (const std::optional<std::string> jump = std::exchange(jump_to_, std::nullopt)) {
+    if (ui::Element* el = FindSectionElement(*jump)) {
+      el->ScrollIntoView(ui::ScrollIntoViewOptions(ui::ScrollAlignment::Start, ui::ScrollAlignment::Start));
+      if (context_) {
+        context_->RequestNextUpdate(0.0);
+      }
+    }
+    return;
+  }
+  if (pending_scroll_extent_before_.has_value()) {
+    ApplyPendingScrollAdjust();
+    if (context_) {
+      context_->RequestNextUpdate(0.0);
     }
   }
 }
 
 void EmojiPicker::ApplyPendingScrollAdjust() {
-  if (!pending_scroll_height_before_.has_value() || !pending_scroll_top_before_.has_value()) {
+  if (!pending_scroll_extent_before_.has_value() || !pending_scroll_offset_before_.has_value()) {
     return;
   }
   ui::Element* body = FindScrollBody();
   if (!body) {
-    pending_scroll_height_before_.reset();
-    pending_scroll_top_before_.reset();
+    pending_scroll_extent_before_.reset();
+    pending_scroll_offset_before_.reset();
     return;
   }
-  const float delta = *pending_scroll_height_before_ - body->GetScrollHeight();
-  body->SetScrollTop(std::max(0.f, *pending_scroll_top_before_ - delta));
-  pending_scroll_height_before_.reset();
-  pending_scroll_top_before_.reset();
+  const float delta = *pending_scroll_extent_before_ - ScrollExtent(*body, bottom_chrome_mode_);
+  const float offset = std::max(0.f, *pending_scroll_offset_before_ - delta);
+  if (bottom_chrome_mode_) {
+    body->SetScrollLeft(offset);
+  } else {
+    body->SetScrollTop(offset);
+  }
+  pending_scroll_extent_before_.reset();
+  pending_scroll_offset_before_.reset();
 }
 
 void EmojiPicker::RebuildModel() {
@@ -306,8 +355,8 @@ void EmojiPicker::RebuildModel() {
   sections_.clear();
   window_begin_ = 0;
   window_end_ = 0;
-  pending_scroll_height_before_.reset();
-  pending_scroll_top_before_.reset();
+  pending_scroll_extent_before_.reset();
+  pending_scroll_offset_before_.reset();
   rail_tabs_.reserve(cats.size());
   sections_.reserve(cats.size());
 
@@ -339,12 +388,24 @@ void EmojiPicker::RebuildModel() {
   for (int i = 0; i < static_cast<int>(rail_tabs_.size()); ++i) {
     rail_tabs_[static_cast<size_t>(i)].active = (i == active_index);
   }
+  SetActiveLabel(active_index);
   EnsureWindowAround(active_index);
+}
+
+bool EmojiPicker::SetActiveLabel(const int active_index) {
+  const ui::String label =
+      active_index >= 0 && active_index < static_cast<int>(sections_.size()) ? sections_[active_index].label : "";
+  if (label == active_label_) {
+    return false;
+  }
+  active_label_ = label;
+  return true;
 }
 
 void EmojiPicker::DirtyAll() {
   DataModelHost::Instance().Dirty("emoji_picker", "title");
   DataModelHost::Instance().Dirty("emoji_picker", "active_category");
+  DataModelHost::Instance().Dirty("emoji_picker", "active_label");
   DataModelHost::Instance().Dirty("emoji_picker", "rail_tabs");
   DataModelHost::Instance().Dirty("emoji_picker", "sections");
 }
@@ -407,18 +468,20 @@ ui::Element* EmojiPicker::FindSectionElement(const std::string& category_id) con
 
 void EmojiPicker::UpdateActiveFromScroll() {
   ui::Element* body = FindScrollBody();
-  if (!body || sections_.empty()) {
+  if (!body || sections_.empty() || jump_to_) {
     return;
   }
-  const float probe_y = body->GetAbsoluteTop() + 8.f;
+  // The category whose start has passed the body's leading edge (its left on the keyboard, its top in the list).
+  const bool sideways = bottom_chrome_mode_;
+  const float probe = (sideways ? body->GetAbsoluteLeft() : body->GetAbsoluteTop()) + 8.f;
 
   std::string best = sections_.front().id.c_str();
   for (const Section& section : sections_) {
     ui::Element* el = FindSectionElement(section.id.c_str());
-    if (!el) {
-      continue;
+    if (!el || (section.cells.empty() && section.columns.empty())) {
+      continue; // not loaded: no size, its start says nothing
     }
-    if (el->GetAbsoluteTop() <= probe_y) {
+    if ((sideways ? el->GetAbsoluteLeft() : el->GetAbsoluteTop()) <= probe) {
       best = section.id.c_str();
     }
   }
@@ -447,12 +510,11 @@ void EmojiPicker::UpdateActiveFromScroll() {
     DataModelHost::Instance().Dirty("emoji_picker", "rail_tabs");
     DataModelHost::Instance().Dirty("emoji_picker", "active_category");
   }
+  if (SetActiveLabel(active_index)) {
+    DataModelHost::Instance().Dirty("emoji_picker", "active_label");
+  }
   if (window_begin_ != prev_begin || window_end_ != prev_end) {
     DataModelHost::Instance().Dirty("emoji_picker", "sections");
-    // Unloading above shrinks scroll height — restore after the next layout pass.
-    if (pending_scroll_height_before_.has_value()) {
-      AppRuntime::PostUI([]() { EmojiPicker::Instance().ApplyPendingScrollAdjust(); });
-    }
   } else if (category_changed) {
     DataModelHost::Instance().Dirty("emoji_picker", "rail_tabs");
   }
@@ -473,15 +535,14 @@ void EmojiPicker::ScrollToCategory(const std::string& category_id) {
   for (int i = 0; i < static_cast<int>(rail_tabs_.size()); ++i) {
     rail_tabs_[static_cast<size_t>(i)].active = (i == target);
   }
+  SetActiveLabel(target);
   EnsureWindowAround(target);
   DirtyAll();
-  if (pending_scroll_height_before_.has_value()) {
-    AppRuntime::PostUI([]() { EmojiPicker::Instance().ApplyPendingScrollAdjust(); });
-  }
-
-  if (ui::Element* el = FindSectionElement(category_id)) {
-    el->ScrollIntoView(true);
-  }
+  // The category's start to the body's leading edge (the top in the list, the left on the keyboard, which does not
+  // scroll down), once the sections just loaded have their places; that replaces keeping the old view in place.
+  pending_scroll_extent_before_.reset();
+  pending_scroll_offset_before_.reset();
+  jump_to_ = category_id;
 }
 
 void EmojiPicker::SelectEmojiCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList& args) {

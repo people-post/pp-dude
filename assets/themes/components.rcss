@@ -12594,28 +12594,81 @@ input.checkbox {
   width: 0dp;
 }
 
-/* Eight emoji to a row, as large as the keyboard's keys allow. */
+/* Four rows scrolling sideways, as on the iPhone (Hongwei 2026-12-17): the categories side by side in one row, each a
+   run of columns of four (EmojiPicker::Column); the name of the one in view stays over them. */
 .shell-emoji-keyboard-body .emoji-picker-body {
-  padding: 0 6dp 4dp 6dp;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0 4dp;
 }
 
-.shell-emoji-keyboard-body .emoji-picker-section-label {
-  padding: 8dp 6dp 4dp 6dp;
+.shell-emoji-keyboard-body .emoji-picker-body scrollbarhorizontal {
+  height: 0dp;
 }
 
+.shell-emoji-keyboard-body .emoji-picker-section {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.shell-emoji-keyboard-body .emoji-picker-section-label,
 .shell-emoji-keyboard-body .emoji-picker-cells {
-  gap: 0;
+  display: none;
 }
 
-.shell-emoji-keyboard-body .emoji-picker-cell {
-  width: 12.5%;
+.emoji-keyboard-columns,
+.emoji-keyboard-head {
+  display: none;
+}
+
+.shell-emoji-keyboard-body .emoji-keyboard-columns {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+
+/* 46dp: EmojiPicker::kKeyboardColumnDp (it sizes each category from its columns). */
+.emoji-keyboard-column {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 46dp;
+}
+
+/* A quarter of the column each, so a category's last, shorter column keeps the rows. */
+.shell-emoji-keyboard-body .emoji-keyboard-column .emoji-picker-cell {
+  flex: 0 0 25%;
+  width: 100%;
   min-width: 0;
-  height: 44dp;
-  min-height: 44dp;
+  height: auto;
+  min-height: 0;
 }
 
 .shell-emoji-keyboard-body .emoji-picker-cell-glyph {
-  font-size: 30dp;
+  font-size: 34dp;
+}
+
+.shell-emoji-keyboard-body .emoji-keyboard-head {
+  display: block;
+  flex-shrink: 0;
+  height: 28dp;
+  padding: 8dp 12dp 0 12dp;
+  box-sizing: border-box;
+}
+
+.emoji-keyboard-head-text {
+  margin: 0;
+  font-family: LatoLatin;
+  font-size: 12dp;
+  line-height: 20dp;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .emoji-keyboard-bar {

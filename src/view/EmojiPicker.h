@@ -40,12 +40,28 @@ public:
     ui::String glyph;
   };
 
+  /** The emoji keyboard's column: kKeyboardRows emoji, top to bottom (the last one of a category may have fewer). */
+  struct Column {
+    std::vector<Cell> cells;
+  };
+
+  /** A category. Its emoji are `cells` in the picker's list (rows, scrolling down) or `columns` on the emoji keyboard
+      (scrolling sideways); the other stays empty. */
   struct Section {
     ui::String id;
     ui::String element_id;
     ui::String label;
     std::vector<Cell> cells;
+    std::vector<Column> columns;
+    /** Its width: the keyboard's columns side by side (the engine gives a flex item no more than the row's width), or
+        "auto" in the list. */
+    ui::String width = "auto";
   };
+
+  /** The emoji keyboard's rows (Hongwei 2026-12-17: as the iPhone's, four rows scrolling left and right). */
+  static constexpr size_t kKeyboardRows = 4;
+  /** A keyboard column's width (.emoji-keyboard-column in components.rcss). */
+  static constexpr int kKeyboardColumnDp = 46;
 
   EmojiPicker();
   ~EmojiPicker() override = default;
@@ -82,6 +98,9 @@ public:
   void Close();
   /** The phone's emoji keyboard: closes it and brings the keyboard up in its field. */
   void CloseToKeyboard();
+  /** After each frame's layout (Application): a tapped category is scrolled to, and the view kept in place when
+      categories were loaded or unloaded before it, once those are laid out. */
+  void AfterLayout();
   /** Shown as an overlay or as the keyboard-area panel. */
   bool IsOpen() const { return layer_id_ >= 0 || bottom_chrome_mode_; }
 
@@ -106,6 +125,8 @@ private:
   void EraseLast();
   void UpdateActiveFromScroll();
   void ScrollToCategory(const std::string& category_id);
+  /** The active category's name over the emoji keyboard; true when it changed. */
+  bool SetActiveLabel(int active_index);
   void EnsureWindowAround(int center_index);
   void ApplyPendingScrollAdjust();
   bool IsBottomChromeEmojiOpen() const;
@@ -148,14 +169,19 @@ private:
 
   ui::String title_;
   ui::String active_category_;
+  ui::String active_label_;
   std::vector<RailTab> rail_tabs_;
   std::vector<Section> sections_;
   /** App-side window: cells bound for [window_begin, window_end); grow end on scroll, unload above. */
   int window_begin_ = 0;
   int window_end_ = 0;
-  /** Scroll restore after unloading sections above the viewport (height shrink). */
-  std::optional<float> pending_scroll_height_before_;
-  std::optional<float> pending_scroll_top_before_;
+  /** Scroll restore after unloading sections before the viewport (the list's height or the keyboard's width shrinks):
+      the scroll extent and offset before, along the scrolling axis. */
+  std::optional<float> pending_scroll_extent_before_;
+  std::optional<float> pending_scroll_offset_before_;
+  /** A category tapped, scrolled to once its sections are laid out (AfterLayout); till then the scroll the layout makes
+      is no reader's (UpdateActiveFromScroll waits). */
+  std::optional<std::string> jump_to_;
 
   ShellNavigationPorts shell_navigation_;
   ShellFeedbackPorts shell_feedback_;

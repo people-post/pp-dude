@@ -3921,6 +3921,7 @@ void Application::Run() {
     shell_->Update(ctx);
     ctx->Update();
     chat_->AfterLayout();
+    emoji_picker_->AfterLayout();
     shell_->NotifyFrameEnd(ctx);
     if (!Backend::CanRender())
       return;
@@ -3983,6 +3984,7 @@ void Application::Run() {
     }
     const auto layout_done = std::chrono::steady_clock::now();
     chat_->AfterLayout();
+    emoji_picker_->AfterLayout();
     // After Context::Update (which resets next_update_timeout): arm power-save for shell timers.
     shell_->NotifyFrameEnd(context);
     qr_scan_->NotifyFrameEnd();

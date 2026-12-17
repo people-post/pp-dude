@@ -1281,8 +1281,8 @@ select selectbox option:hover {
   color: #ffffff;
 }
 
-.shell-emoji-keyboard-body .emoji-picker-section-label {
-  background-color: transparent;
+.emoji-keyboard-head-text {
+  color: #ebebf599;
 }
 
 .emoji-keyboard-tab--active {

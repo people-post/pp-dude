@@ -9,6 +9,11 @@
     <p class="emoji-picker-title">{{title}}</p>
   </div>
 
+  <!-- Phones, the emoji keyboard: the name of the category in view, over the emoji. -->
+  <div class="emoji-keyboard-head">
+    <p class="emoji-keyboard-head-text">{{active_label}}</p>
+  </div>
+
   <div class="emoji-picker-main row">
     <div class="emoji-picker-rail">
       <button data-for="tab : rail_tabs"
@@ -23,7 +28,8 @@
     <div id="emoji-picker-body" class="emoji-picker-body" data-event-scroll="on_scroll()">
       <div data-for="section : sections"
            class="emoji-picker-section"
-           data-attr-id="section.element_id">
+           data-attr-id="section.element_id"
+           data-style-width="section.width">
         <div class="emoji-picker-section-label">
           <p class="emoji-picker-section-label-text">{{section.label}}</p>
         </div>
@@ -34,6 +40,17 @@
                   data-event-click="select_emoji(cell.glyph)">
             <span class="emoji-picker-cell-glyph">{{cell.glyph}}</span>
           </button>
+        </div>
+        <!-- The emoji keyboard: columns of four, scrolling sideways (the list's cells stay empty there). -->
+        <div class="emoji-keyboard-columns">
+          <div data-for="column : section.columns" class="emoji-keyboard-column">
+            <button data-for="cell : column.cells"
+                    class="emoji-picker-cell"
+                    type="button"
+                    data-event-click="select_emoji(cell.glyph)">
+              <span class="emoji-picker-cell-glyph">{{cell.glyph}}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
