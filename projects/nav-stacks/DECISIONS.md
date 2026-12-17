@@ -70,6 +70,9 @@ chat stays on the Chats stack (NV002), so the Chats tab returns to it; Settings 
 
 **Why:** with stacks kept, the special back from Settings to a chat under it is not needed.
 
+Settings is a top-level tab (Hongwei, 2026-12-17): its first page has no back of any kind. The system back there is
+the platform's, as on AI and Chats; it no longer goes to Chats.
+
 ## NV008 — The page says whether the tab bar shows
 
 **Status:** Accepted (Hongwei, 2026-12-17)

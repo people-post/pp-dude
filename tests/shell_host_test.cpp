@@ -567,21 +567,19 @@ void OpenChat(ShellHost& host) {
 } // namespace
 
 // Settings is the third segment of the phone bar: a root page whose system back lands on the chat list.
-TEST(ShellHostPhoneTabsTest, TheSystemBackOnSettingsHomeGoesToTheChatList) {
-  ShellHost& from_chats = PhoneHost(NavTab::Sessions);
-  from_chats.SelectNavTab(NavTab::Me);
-  EXPECT_EQ(from_chats.State().nav_tab, NavTab::Me);
-  EXPECT_EQ(from_chats.State().nav_tab_str, "me") << "the bar highlights Settings itself";
-  EXPECT_TRUE(from_chats.SettingsHomeRootShown()) << "a root page: no back arrow";
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(from_chats.State()), 48.f) << "Settings keeps the tab bar";
-  EXPECT_TRUE(from_chats.HandleDismiss());
-  EXPECT_EQ(from_chats.State().nav_tab, NavTab::Sessions);
-
-  ShellHost& from_ai = PhoneHost(NavTab::Home);
-  from_ai.SelectNavTab(NavTab::Me);
-  EXPECT_EQ(from_ai.State().nav_tab_str, "me");
-  EXPECT_TRUE(from_ai.HandleDismiss());
-  EXPECT_EQ(from_ai.State().nav_tab, NavTab::Sessions) << "back from Settings is the chat list, wherever it was opened";
+// Settings is a top-level tab (Hongwei 2026-12-17): its first page has no back, like AI's and Chats'; the system back
+// is the platform's there.
+TEST(ShellHostPhoneTabsTest, TheSystemBackOnSettingsHomeIsThePlatforms) {
+  for (const NavTab from : {NavTab::Sessions, NavTab::Home}) {
+    ShellHost& host = PhoneHost(from);
+    host.SelectNavTab(NavTab::Me);
+    EXPECT_EQ(host.State().nav_tab_str, "me") << "the bar highlights Settings itself";
+    EXPECT_TRUE(host.SettingsHomeRootShown()) << "a root page: no back arrow";
+    EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), 48.f) << "Settings keeps the tab bar";
+    EXPECT_EQ(host.BackTarget(), DismissTarget::None);
+    EXPECT_FALSE(host.HandleDismiss());
+    EXPECT_EQ(host.State().nav_tab, NavTab::Me) << "the platform's (minimise), not another tab";
+  }
 }
 
 // The bottom "Settings" segment: select_nav_tab('me') shows Settings, selected, with no back arrow.
@@ -618,7 +616,7 @@ TEST(ShellHostPhoneTabsTest, TheSecretPageHidesTheBottomSwitchAndSettingsStaysSe
 }
 
 // Settings opened from a chat (a hint in that chat): Settings is a plain tab with no back (projects/nav-stacks NV007);
-// the chat stays on the Chats stack, and everything that leads to Chats (the system back, the bottom "Chats") finds it.
+// the chat stays on the Chats stack, and the bottom "Chats" finds it.
 TEST(ShellHostPhoneTabsTest, SettingsFromAChatLeavesTheChatOnChats) {
   const auto open_settings_from_thread = []() -> ShellHost& {
     ShellHost& host = PhoneHost(NavTab::Sessions);
@@ -631,11 +629,6 @@ TEST(ShellHostPhoneTabsTest, SettingsFromAChatLeavesTheChatOnChats) {
   EXPECT_TRUE(host.SettingsHomeRootShown()) << "no back arrow";
   EXPECT_FALSE(ShellLayout::ChatOpen(host.State()));
   EXPECT_TRUE(ShellLayout::StackOf(host.State(), NavTab::Sessions).HasChat());
-
-  ShellHost& by_system_back = open_settings_from_thread();
-  EXPECT_TRUE(by_system_back.HandleDismiss());
-  EXPECT_EQ(by_system_back.State().nav_tab, NavTab::Sessions);
-  EXPECT_TRUE(ShellLayout::ChatOpen(by_system_back.State())) << "the thread, as Chats was left";
 
   ShellHost& by_chats_segment = open_settings_from_thread();
   by_chats_segment.OnNavTabClicked("sessions");
@@ -708,12 +701,12 @@ TEST(ShellHostPhoneTabsTest, BackClosesTheTopOfTheStackWhateverItIs) {
 }
 
 // One back resolver for the swipe, the system back and the arrow: for each kind of settings page it names the right
-// thing to close (a level at a time, ending on the chat list).
+// thing to close (a level at a time, ending on the Settings home).
 TEST(ShellHostPhoneTabsTest, TheBackResolverNamesTheRightTargetOnEverySettingsPage) {
-  // Home: leaves Settings for the chat list (a chat kept there included).
+  // Home: a tab's first page, nothing to close.
   ShellHost& home = PhoneHost(NavTab::Sessions);
   home.OnNavTabClicked("me");
-  EXPECT_EQ(home.BackTarget(), DismissTarget::SettingsHome);
+  EXPECT_EQ(home.BackTarget(), DismissTarget::None);
   // A sub-page on the local back stack: closes that page first.
   ShellHost& local = PhoneHost(NavTab::Sessions);
   local.OnNavTabClicked("me");
@@ -724,7 +717,7 @@ TEST(ShellHostPhoneTabsTest, TheBackResolverNamesTheRightTargetOnEverySettingsPa
   pushed.OnNavTabClicked("me");
   pushed.PushTransient({.key = "blocked_people"});
   EXPECT_EQ(pushed.BackTarget(), DismissTarget::Transient);
-  // Two levels deep (a choice page over a section): level by level, ending on the chat list.
+  // Two levels deep (a choice page over a section): level by level, ending on the Settings home.
   ShellHost& deep = PhoneHost(NavTab::Sessions);
   deep.OnNavTabClicked("me");
   int closed = 0;
@@ -735,10 +728,9 @@ TEST(ShellHostPhoneTabsTest, TheBackResolverNamesTheRightTargetOnEverySettingsPa
   EXPECT_TRUE(deep.HandleDismiss());
   EXPECT_EQ(closed, 2);
   EXPECT_EQ(deep.State().nav_tab, NavTab::Me);
-  EXPECT_EQ(deep.BackTarget(), DismissTarget::SettingsHome);
-  EXPECT_TRUE(deep.HandleDismiss());
-  EXPECT_EQ(deep.State().nav_tab, NavTab::Sessions) << "the last level lands on the chat list";
-  EXPECT_FALSE(deep.HandleDismiss()) << "the chat list is a root page: the platform's";
+  EXPECT_EQ(deep.BackTarget(), DismissTarget::None);
+  EXPECT_FALSE(deep.HandleDismiss()) << "the Settings home is a root page: the platform's";
+  EXPECT_EQ(deep.State().nav_tab, NavTab::Me);
 }
 
 // The desktop is untouched: Me is a plain tab there, no back, no bar.
@@ -1031,7 +1023,7 @@ TEST(ShellHostPhoneTabsTest, ContactsIsPushedOverAnOpenChatAndItsBackShowsTheCha
   EXPECT_EQ(host.State().primary_pane_key, "chat");
 }
 
-TEST(ShellHostPhoneTabsTest, SystemBackOnSettingsClosesItsSectionThenGoesToChats) {
+TEST(ShellHostPhoneTabsTest, SystemBackOnSettingsClosesItsSectionThenIsThePlatforms) {
   ShellHost& host = PhoneHost(NavTab::Sessions);
   host.SelectNavTab(NavTab::Me);
   // A settings page open: back closes it first, and Settings stays.
@@ -1040,11 +1032,9 @@ TEST(ShellHostPhoneTabsTest, SystemBackOnSettingsClosesItsSectionThenGoesToChats
   EXPECT_TRUE(host.HandleDismiss());
   EXPECT_TRUE(page_closed);
   EXPECT_EQ(host.State().nav_tab, NavTab::Me);
-  // Its root: back to Chats.
-  EXPECT_TRUE(host.HandleDismiss());
-  EXPECT_EQ(host.State().nav_tab, NavTab::Sessions);
-  // A tab in the bar with nothing open: back is the platform's (minimise), not the shell's.
+  // Its first page, a tab in the bar with nothing open: back is the platform's (minimise), not the shell's.
   EXPECT_FALSE(host.HandleDismiss());
+  EXPECT_EQ(host.State().nav_tab, NavTab::Me);
 
   // On the desktop Me is a plain tab: Escape there does not switch tabs.
   ShellHost& desktop = KeptHost();
@@ -1053,14 +1043,15 @@ TEST(ShellHostPhoneTabsTest, SystemBackOnSettingsClosesItsSectionThenGoesToChats
   EXPECT_EQ(desktop.State().nav_tab, NavTab::Me);
 }
 
-TEST(ShellHostPhoneTabsTest, SettingsEnteredOnTheDesktopStillGoesBackAfterTheWindowNarrows) {
+TEST(ShellHostPhoneTabsTest, SettingsEnteredOnTheDesktopIsARootPageAfterTheWindowNarrows) {
   ShellHost& host = KeptHost();
   host.SelectNavTab(NavTab::Home);
   host.SelectNavTab(NavTab::Me); // the desktop rail's Me
   host.State().layout_mode = LayoutMode::Compact;
   ShellLayout::SyncLayoutModeString(host.State());
-  EXPECT_TRUE(host.HandleDismiss());
-  EXPECT_EQ(host.State().nav_tab, NavTab::Sessions) << "Settings is a root page of the bar: its back is the chat list";
+  EXPECT_TRUE(host.SettingsHomeRootShown());
+  EXPECT_FALSE(host.HandleDismiss()) << "Settings is a tab's first page: the platform's back";
+  EXPECT_EQ(host.State().nav_tab, NavTab::Me);
 }
 
 TEST(ShellHostPhoneTabsTest, AChatShownAgainWithItsTabSaysSo) {

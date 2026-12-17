@@ -85,10 +85,6 @@ constexpr int kDefaultEmojiKeyboardPanelDp = 280;
 /** The AI drawer's bottom strip above the home indicator (.ai-drawer-strip / .ai-drawer-count height in components.rcss). */
 constexpr float kAiDrawerStripDp = 40.f;
 
-/** System back on the Settings home with no chat thread under it: true goes to the chat page; false leaves it to the
- *  platform (the app exits, as on the AI and chat root pages). Awaiting the owner's decision: flip this one line. */
-constexpr bool kSystemBackLeavesSettingsHome = true;
-
 } // namespace
 
 ShellHost::ShellHost() {
@@ -1730,7 +1726,8 @@ DismissTarget ShellHost::ResolveDismissTarget() const {
   if (interruption == InterruptionKind::CompactChatOverlay) {
     return DismissTarget::CompactChatOverlay;
   }
-  return kSystemBackLeavesSettingsHome && SettingsHomeRootShown() ? DismissTarget::SettingsHome : DismissTarget::None;
+  // A tab's first page (AI, Chats, Settings) has no back: the platform's (minimise on phones).
+  return DismissTarget::None;
 }
 
 ui::Element* ShellHost::PageElementFor(DismissTarget target) const {
@@ -1751,9 +1748,6 @@ ui::Element* ShellHost::PageElementFor(DismissTarget target) const {
       break;
     case DismissTarget::CompactChatOverlay:
       id = "shell-chat-overlay";
-      break;
-    case DismissTarget::SettingsHome:
-      id = "shell-nav-page";
       break;
     case DismissTarget::OverlayLayer:
       if (TopPageSheet()) {
@@ -1858,11 +1852,6 @@ ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
 }
 
 void ShellHost::BeginAnimatedDismiss(DismissTarget target) {
-  if (target == DismissTarget::SettingsHome) {
-    // Settings home is a root page: nothing is under it to slide away from.
-    CommitDismiss(target);
-    return;
-  }
   const bool gesture_started = std::exchange(slide_out_started_, false);
   // A swipe-back's own slide (a full-screen viewer has no page here) runs as long as a push's.
   int delay_ms = gesture_started ? Motion::kPush.CommitDelayMs() : 220;
@@ -1909,9 +1898,6 @@ void ShellHost::CommitDismiss(DismissTarget target) {
       return;
     case DismissTarget::OverlayLayer:
       CloseLayer();
-      return;
-    case DismissTarget::SettingsHome:
-      SelectNavTab(NavTab::Sessions);
       return;
     case DismissTarget::AiDrawer:
       CloseAiDrawer();
@@ -2013,8 +1999,7 @@ bool ShellHost::HandleDismiss() {
     return true;
   }
   // Then RequestDismiss: (2) a settings page (local back), a layer, a pushed page, the auxiliary sheet or the chat
-  // overlay; (3) Settings home to Chats (SettingsHome); (4) nothing left: the caller's own
-  // (PlatformNavigation minimises on phones).
+  // overlay; (3) nothing left (a tab's first page): the caller's own (PlatformNavigation minimises on phones).
   return RequestDismiss(DismissStyle::Instant);
 }
 
@@ -3907,16 +3892,6 @@ void ShellHost::AttachSwipeBackGesture() {
                                  [slide_out]() { slide_out(DismissTarget::Transient); });
       return;
     }
-  }
-
-  if (kSystemBackLeavesSettingsHome && SettingsHomeRootShown()) {
-    // Phone Settings home: an edge swipe goes to the chat list, as its system back does (rows keep their own swipes).
-    if (ui::Element* page = doc->GetElementById("shell-nav-page")) {
-      options.chrome_classes = {"shell-circle-btn"};
-      swipe_back_gesture_.Attach(page, context_, std::move(options),
-                                 [slide_out]() { slide_out(DismissTarget::SettingsHome); });
-    }
-    return;
   }
 
   if (ShellLayout::ChatOpen(state_)) {

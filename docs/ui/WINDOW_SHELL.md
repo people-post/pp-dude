@@ -45,7 +45,7 @@ The words sit in a **floating glass capsule** (`nav_rail.rml`, compact branch): 
 |-----|------------------|---------------|------------|-------------------------|
 | Home (AI) | yes | yes (hidden while the keyboard / emoji panel is up: `tab_bar_hidden`) | the bar | the platform's (minimise) |
 | Sessions (Chats) | yes | yes | the bar | the platform's (minimise) |
-| Me (Settings) | yes | yes, also over its settings pages | the bar, avatar, `select_nav_tab(Me)` from code | none on screen; the system back and the edge swipe go to Chats (`DismissTarget::SettingsHome`, while `kSystemBackLeavesSettingsHome`) |
+| Me (Settings) | yes | yes, also over its settings pages | the bar, avatar, `select_nav_tab(Me)` from code | the platform's (minimise) |
 | Contacts (wide only) | no: a pushed page (`ShowContacts`) | no (a pushed page covers the bar) | invite link, `ShowContacts()` from code | the stack's: the page under it |
 
 - `ShellLayout::CompactTabBarDp` is 0 under the compact chat overlay and on Settings' pages other than its own (`SettingsTabBarShown`: a secret page, a page pushed from a chat); 48 on the Home, Sessions and Settings pages, also under a pushed (transient) page, which covers it (so its swipe-back shows the bar underneath) and under the AI drawer's scrim. The shell emits `#shell-bottom-chrome` only when it is not 0.
@@ -217,10 +217,10 @@ Escape, chrome back buttons, and swipe gestures share `ShellHost::RequestDismiss
 
 | Input | Typical target |
 |-------|----------------|
-| Escape / system back | (phone) the AI drawer, else `ShellInterruption::Top`'s layers, else the shown tab's top stack entry (a page or a settings section), else the chat's sheet or the chat, else (phone) Settings' first page to Chats (`DismissTarget::SettingsHome`, while `kSystemBackLeavesSettingsHome`) |
+| Escape / system back | (phone) the AI drawer, else `ShellInterruption::Top`'s layers, else the shown tab's top stack entry (a page or a settings section), else the chat's sheet or the chat; on a tab's first page (AI, Chats, Settings) nothing: the platform's |
 | `transient_back` / compact chat back | Forced transient / chat overlay |
 | AI drawer ✕ / scrim (`close_ai_drawer`) | Forced `DismissTarget::AiDrawer` (slides out, then closes) |
-| Horizontal swipe | Same as back for the stack's top entry (`ShellSwipeBackGesture`): from anywhere on transient pages and settings detail; edge-only (28dp) in the chat overlay and on the phone's Settings first page (to Chats, as the system back) |
+| Horizontal swipe | Same as back for the stack's top entry (`ShellSwipeBackGesture`): from anywhere on transient pages and settings detail; edge-only (28dp) in the chat overlay; none on a tab's first page |
 
 The horizontal swipe-back gesture is decided by [`ShellGestureAxisLock`](../../src/view/ShellGestureAxis.h), which commits the dominant axis after the deadzone.
 

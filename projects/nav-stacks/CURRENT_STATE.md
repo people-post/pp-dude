@@ -25,13 +25,13 @@
   narrowed on the wide Contacts tab shows Chats with it pushed, and widened on it shows the tab again. Me is a plain
   tab with no back; only Home and Chats hold a chat (`ShellLayout::TabHoldsChats`), so a chat opened on Settings opens
   on Chats. `tab_before_hidden`, `hidden_tab_back`, `chat_under_hidden_tab` and `nav_bar_tab` are gone;
-  `DismissTarget::HiddenTab` is `SettingsHome`. The Groups page is pushed once per stack (`top_page_key` in the
+  `DismissTarget::HiddenTab` went. The Groups page is pushed once per stack (`top_page_key` in the
   snapshot), each kept with its id.
   - Visible: Contacts slides in over the page it is opened from and its back shows that page (a chat too); Settings
     has no back arrow to a chat; a chat opened from Settings opens on Chats. Settings keeps its fixed centred title
     and Contacts shows its title in the bar until nv3's large titles.
-  - Kept for Hongwei's open decision: the system back and the edge swipe on Settings' first page go to Chats
-    (`kSystemBackLeavesSettingsHome`).
+  - Hongwei 2026-12-17: Settings is a top-level tab, so its first page has no back at all: the system back is the
+    platform's there as on AI and Chats, and the edge swipe to Chats went (`kSystemBackLeavesSettingsHome` removed).
 - **Next: nv3** — one bar layer per stack: the chevron from the stack's depth, the small title, the bar's material;
   pages lose their own back and title rows; first pages get the large title (NV004).
 

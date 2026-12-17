@@ -65,9 +65,6 @@ enum class DismissTarget {
   AuxiliarySheet,
   Transient,
   OverlayLayer,
-  /** Phone Settings home with nothing over it: the system back and the edge swipe go to Chats
-   *  (kSystemBackLeavesSettingsHome). */
-  SettingsHome,
   /** Phone AI drawer, closed by its scrim or its ✕: it slides out first (the system back closes it at once). */
   AiDrawer,
 };
