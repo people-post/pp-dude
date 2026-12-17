@@ -158,8 +158,10 @@
   </div>
   <!-- data-model=shell drives the minimal/centered switch; the chips keep the chat model (home-landing-inner below). -->
   <!-- #home-landing: on phones a rightward drag across the minimal page opens the AI drawer (ShellDrawerOpenGesture;
-       not from the composer or the chips). -->
-  <div class="home-landing" id="home-landing" data-model="shell" data-class-home-landing--minimal="!home_show_dynamic">
+       not from the composer or the chips). The minimal page is the phone's root scroller (`root-scroll`), as Chats and
+       Me are: it follows a vertical drag and springs back though everything fits. -->
+  <div class="home-landing" id="home-landing" data-model="shell" data-class-home-landing--minimal="!home_show_dynamic"
+       data-class-root-scroll="!home_show_dynamic">
     <!-- Phone: a soft fade from the widgets into the dock, in place of a divider line. -->
     <div class="home-dock-fade"></div>
     <!-- The AI conversation list scrolls; its "PP 助手" large title scrolls up and collapses into the sticky bar,
