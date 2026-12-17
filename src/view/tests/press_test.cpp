@@ -1,7 +1,8 @@
 // A press (components.rcss, Press), with the real stylesheets and a clock the test moves: under the finger a round
-// button's disc, the message box's Send and its microphone each swell at once; let go, each springs back a little past
-// its size and settles. One rule moves them all, so each is pressed here the same way. How big the engine drew one
-// is read with Element::Project.
+// button's disc, the message box's Send and its microphone each swell at once, and on phones the text fields (the
+// message box's pill, the search bars) by less; let go, each springs back a little past its size and settles. One rule
+// for the buttons and one for the fields, so each is pressed here the same way. How big the engine drew one is read
+// with Element::Project.
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -49,17 +50,29 @@ std::string Asset(const std::string& relative) {
 
 constexpr const char* kContext = "press-test";
 
-/** What a finger presses, and what swells: a round button's disc inside it, Send and the microphone themselves. */
+/**
+ * What a finger presses, what swells and how much: a round button's disc inside it, Send and the microphone
+ * themselves; a field's pill or bar. The engine marks :active every element from the one under the finger up (the
+ * round button's rule relies on it too: the finger is on its disc), so a finger on the text presses its pill.
+ */
 struct Pressable {
   const char* name;
   const char* pressed_id;
   const char* swells_id;
+  float swollen;
 };
 
+constexpr float kButtonSwell = 1.12f;
+constexpr float kFieldSwell = 1.03f;
+
 constexpr Pressable kPressables[] = {
-    {"round button", "back", "face"},
-    {"Send", "send", "send"},
-    {"microphone", "mic", "mic"},
+    {"round button", "back", "face", kButtonSwell},
+    {"Send", "send", "send", kButtonSwell},
+    {"microphone", "mic", "mic", kButtonSwell},
+    {"message box", "pill", "pill", kFieldSwell},
+    {"search bar", "search", "search", kFieldSwell},
+    {"picker search", "picker-search", "picker-search", kFieldSwell},
+    {"contacts search", "contacts-search", "contacts-search", kFieldSwell},
 };
 
 class PressFixture : public testing::Test {
@@ -86,7 +99,19 @@ protected:
         "<button class=\"prompt-send-btn prompt-send-btn--idle\" type=\"button\" disabled=\"disabled\" "
         "id=\"send-idle\"></button>"
         "<button class=\"prompt-voice-toggle-btn prompt-voice-toggle-btn--end prompt-mic-btn\" type=\"button\" "
-        "id=\"mic\"></button></div></div></div></div></body></rml>";
+        "id=\"mic\"></button></div>"
+        // The message box's pill (composer.rml), then one that takes nothing (no contact, no AI).
+        "<div class=\"prompt-composer-pill\" id=\"pill\">"
+        "<textarea class=\"prompt-composer-input\" rows=\"1\" id=\"draft\"></textarea>"
+        "</div></div>"
+        "<div class=\"prompt-composer prompt-composer--disabled\"><div class=\"prompt-composer-pill\" "
+        "id=\"pill-off\"></div></div></div>"
+        // The search bars: Chats / Contacts / New chat (a bar holding the icon and the input), the people picker's
+        // and the desktop-style contacts field.
+        "<div class=\"chat-search\" id=\"search\"><input class=\"chat-search-input\" type=\"text\"/></div>"
+        "<input class=\"field people-picker-search-field\" type=\"text\" id=\"picker-search\"/>"
+        "<input class=\"field contacts-search-field\" type=\"text\" id=\"contacts-search\"/>"
+        "</div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);
     document->Show();
@@ -128,6 +153,8 @@ protected:
     return 10.f / (point.x - centre.x);
   }
   float Scale() const { return Scale(swells); }
+  /** On the way to `swollen`: a third of the way there. */
+  static float Visibly(const float swollen) { return 1.f + (swollen - 1.f) / 3.f; }
 
   NullRender renderer;
   TestClock clock;
@@ -151,12 +178,13 @@ INSTANTIATE_TEST_SUITE_P(EveryPressable, PressTest, testing::ValuesIn(kPressable
                          });
 
 TEST_P(PressTest, ItSwellsAtOnceUnderTheFinger) {
+  const float swollen = GetParam().swollen;
   EXPECT_NEAR(Scale(), 1.f, 0.001f);
   pressed->SetPseudoClass("active", true);
   Frames(2); // a transition draws its start on its first frame
-  EXPECT_GT(Scale(), 1.04f) << "visibly bigger on the next frame";
+  EXPECT_GT(Scale(), Visibly(swollen)) << "visibly bigger on the next frame";
   Frames(5); // 0.1s
-  EXPECT_NEAR(Scale(), 1.12f, 0.002f) << "swollen in a tenth of a second";
+  EXPECT_NEAR(Scale(), swollen, 0.002f) << "swollen in a tenth of a second";
 }
 
 TEST_P(PressTest, LetGoItSpringsBackPastItsSizeAndSettles) {
@@ -168,19 +196,21 @@ TEST_P(PressTest, LetGoItSpringsBackPastItsSizeAndSettles) {
     Frames(1);
     smallest = std::min(smallest, Scale());
   }
-  EXPECT_LT(smallest, 0.995f) << "a spring: a little smaller than at rest on the way back";
-  EXPECT_GT(smallest, 0.97f) << "only a little";
+  const float travel = GetParam().swollen - 1.f;
+  EXPECT_LT(smallest, 1.f - 0.04f * travel) << "a spring: a little smaller than at rest on the way back";
+  EXPECT_GT(smallest, 1.f - 0.25f * travel) << "only a little";
   EXPECT_NEAR(Scale(), 1.f, 0.001f) << "then at rest";
 }
 
 TEST_P(PressTest, AQuickTapStillShowsAndReleasesFromWhereItGot) {
   pressed->SetPseudoClass("active", true);
   Frames(2);
-  EXPECT_GT(Scale(), 1.04f) << "a tap of two frames is seen";
+  const float swollen = GetParam().swollen;
+  EXPECT_GT(Scale(), Visibly(swollen)) << "a tap of two frames is seen";
   pressed->SetPseudoClass("active", false);
   Frames(1); // the press's last frame: the release starts from it
   const float let_go = Scale();
-  EXPECT_LT(let_go, 1.1f) << "no jump to full size";
+  EXPECT_LT(let_go, swollen - 0.002f) << "no jump to full size";
   Frames(1);
   EXPECT_LT(Scale(), let_go) << "and from there it goes back";
   EXPECT_GT(Scale(), 1.f);
@@ -193,6 +223,13 @@ TEST_F(PressFixture, TheRoundButtonsSwollenDiscStillFitsItsTarget) {
   pressed->SetPseudoClass("active", true);
   Frames(10);
   EXPECT_LE(44.f * Scale(), 52.f) << "a 44dp disc in its 52dp target";
+}
+
+TEST_F(PressFixture, AMessageBoxThatTakesNothingDoesNotAnswer) {
+  ASSERT_NO_FATAL_FAILURE(Load("pill-off", "pill-off"));
+  pressed->SetPseudoClass("active", true);
+  Frames(10);
+  EXPECT_NEAR(Scale(), 1.f, 0.001f);
 }
 
 TEST_F(PressFixture, ADisabledSendDoesNotAnswer) {

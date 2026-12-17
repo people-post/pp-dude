@@ -5084,6 +5084,38 @@ select selectbox option {
   transform: scale(1);
 }
 
+/* Fields (iOS 26 glass): on phones the text field a finger presses swells too, the message box's pill or a search
+   bar as one piece, and springs back the same way; by less than a button (3%), as a field is wide and a small share
+   of it is as much movement. A mouse selects text in a field, so not on computers. The pill keeps its border's own
+   transition beside it. A message box that takes nothing does not answer. */
+.shell-layer-compact .chat-search,
+.shell-layer-compact .people-picker-search-field,
+.shell-layer-compact .contacts-search-field {
+  transform: scale(1);
+  transition: transform 0.36s back-out;
+}
+
+.shell-layer-compact .prompt-composer-pill {
+  transform: scale(1);
+  transition: transform 0.36s back-out, border-color 0.18s cubic-out;
+}
+
+.shell-layer-compact .chat-search:active,
+.shell-layer-compact .people-picker-search-field:active,
+.shell-layer-compact .contacts-search-field:active {
+  transform: scale(1.03);
+  transition: transform 0.1s cubic-out;
+}
+
+.shell-layer-compact .prompt-composer-pill:active {
+  transform: scale(1.03);
+  transition: transform 0.1s cubic-out, border-color 0.18s cubic-out;
+}
+
+.shell-layer-compact .prompt-composer--disabled .prompt-composer-pill:active {
+  transform: scale(1);
+}
+
 .shell-layer-compact .shell-circle-btn-face svg {
   flex-shrink: 0;
   width: 24dp;
