@@ -4160,6 +4160,12 @@ input.checkbox:checked {
   image-color: #ffffff;
 }
 
+/* Home's menu: three full-width lines weigh more than one chevron or cross, so in the label colour the button reads as
+   raised off the bar; in the secondary colour it sits as light as the others. */
+.shell-layer-compact .home-drawer-btn .shell-circle-btn-face svg {
+  image-color: #ebebf599;
+}
+
 /* Phone AI drawer (DEV/PLAN-minimal-nav.md C): the page colour, a soft shadow fading out from its right edge, and the
    top bar. */
 .shell-drawer-body {
