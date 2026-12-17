@@ -137,8 +137,9 @@ ALLOWED: dict[str, set[str]] = {
     "messaging": {"base", "people", "payment", "net", "content", "delivery", "pricing", "conversation", "account", "media"},
     # Realtime rides delivery, not chat (CR020): call history reaches the conversation's thread ports (CR029 move 3).
     "calls": {"base", "people", "payment", "net", "content", "delivery", "pricing", "conversation", "media", "live"},
-    # Broadcast shares the live session with calls, not calls itself (CR029 move 4).
-    "broadcast": {"base", "people", "net", "content", "delivery", "media", "live"},
+    # Broadcast shares the live session with calls, not calls itself (CR029 move 4). Payment: core's net builds on its
+    # codec (pp-cpp-core v7.6.0), so a build of broadcast alone needs it.
+    "broadcast": {"base", "people", "payment", "net", "content", "delivery", "media", "live"},
     "node": {"base", "people", "net"},
     "relay": {"base", "people", "net"},
     "mailbox": {"base", "people", "net", "relay"},
