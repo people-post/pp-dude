@@ -62,6 +62,45 @@ TEST(LocalizationServiceTest, SystemResolveAndInterpolation) {
   loc.ClearSystemLocalesForTest();
 }
 
+TEST(LocalizationServiceTest, ACatalogValueNamesAnotherEntryInItsOwnLanguage) {
+  auto& loc = pp::dude::i18n::LocalizationService::Instance();
+  ASSERT_TRUE(loc.LoadFromAssets(AssetsRoot()));
+
+  // In-app paths start at the Me tab by reference, so they read the tab's word in each language.
+  loc.SetPreferredLanguage("en");
+  EXPECT_EQ(loc.Tr("pin.link_main_path"), "Main device: " + loc.Tr("nav.me") + " → Linked devices → Link a new device");
+  EXPECT_EQ(loc.Tr("pin.link_main_path"), "Main device: Me → Linked devices → Link a new device");
+  loc.SetPreferredLanguage("zh-Hans");
+  EXPECT_EQ(loc.Tr("pin.link_main_path"), "主设备：我 → 关联的设备 → 关联新设备");
+  EXPECT_EQ(loc.Tr("errors.config.missing_key"), "请在“我 → 高级”中配置助手。");
+  loc.SetPreferredLanguage("en");
+}
+
+TEST(LocalizationServiceTest, CatalogReferencesNameAnEntryThatHoldsNone) {
+  // References expand one level, at load: each must name an entry of the same catalog, and that entry must be plain.
+  for (const char* tag : {"en", "zh-Hans"}) {
+    std::string text;
+    ASSERT_TRUE(pp::dude::i18n::AssetIO::ReadText(AssetsRoot() + "/locales/" + tag + ".json", text));
+    auto root = pp::dude::i18n::TryParseObject(text);
+    ASSERT_TRUE(root.has_value() && root->getObject("strings") != nullptr);
+    std::map<std::string, std::string> strings;
+    for (const auto& [key, value] : root->getObject("strings")->fields()) {
+      if (auto str = pp::dude::i18n::asString(value)) {
+        strings[key] = *str;
+      }
+    }
+    const std::regex reference("\\{\\{i18n:([^}]*)\\}\\}");
+    for (const auto& [key, value] : strings) {
+      for (std::sregex_iterator it(value.begin(), value.end(), reference), end; it != end; ++it) {
+        const std::string target = (*it)[1].str();
+        const auto found = strings.find(target);
+        ASSERT_NE(found, strings.end()) << tag << " " << key << " names " << target;
+        EXPECT_EQ(found->second.find("{{i18n:"), std::string::npos) << tag << " " << key << " names " << target;
+      }
+    }
+  }
+}
+
 TEST(LocalizationServiceTest, NativeSelfNames) {
   auto& loc = pp::dude::i18n::LocalizationService::Instance();
   ASSERT_TRUE(loc.LoadFromAssets(AssetsRoot()));

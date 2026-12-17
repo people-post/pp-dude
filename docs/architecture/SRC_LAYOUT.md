@@ -128,7 +128,10 @@ models and their event listeners.
   of a field reach `present` as plain values (`view/chat/ChatActions.h`); what `present` asks of the page (a list's
   scroll, the focus, the composer's text) is a view type it holds (`view/chat/ChatPage`, `view/chat/DraftInput`).
 - **Text keys** are the catalogs' keys, passed as plain strings through the text port. There is one key list, the
-  catalogs', and the catalog check covers the keys the view uses; the view keeps no second list of keys.
+  catalogs', and the catalog check covers the keys the view uses; the view keeps no second list of keys. A catalog
+  value may name another entry as markup does, `{{i18n:key}}`, so a word many strings repeat is written once: an in-app
+  path starts at the Me tab as `{{i18n:nav.me}} → …`. The references expand once, at load, per language, one level
+  (`i18n/LocalizationService`).
 
 **What `present` does:**
 
