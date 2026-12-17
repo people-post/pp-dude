@@ -288,7 +288,7 @@ Delivery (peer blob OPEN, circuit, HTTP/CDN) stays orthogonal to realm.
 
 ### Retired: local account backup (iOS Keychain, outside the data dir)
 
-Earlier builds kept a PIN-sealed account backup in one Keychain generic-password item (service `dev.pp-browser.secure-blob`, account `account-backup`). It is retired — nothing reads or writes it ([at-rest A011](../../projects/_archive/at-rest-crypto/DECISIONS.md#a011--local-account-backup-and-restore-unsupported-in-the-product)); account state now lives in the encrypted account locker ([ACCOUNT_LOCKER.md](ACCOUNT_LOCKER.md)). Once messaging is up the app deletes that item if present (`RemoveRetiredKeychainBackup`), until app version 1.1.0 (`kRetiredKeychainBackupRemoveAt`).
+Earlier builds kept a PIN-sealed account backup in one Keychain generic-password item (service `dev.pp-browser.secure-blob`, account `account-backup`). It is retired — nothing reads or writes it ([at-rest A011](../../projects/_archive/at-rest-crypto/DECISIONS.md#a011--local-account-backup-and-restore-unsupported-in-the-product)); account state now lives in the encrypted account locker ([ACCOUNT_LOCKER.md](ACCOUNT_LOCKER.md)). App 1.1 deleted that item once messaging was up (`RemoveRetiredKeychainBackup`); from 1.2.0 the app no longer touches it.
 
 ### PIN grace window (iOS Keychain / Android Keystore, outside the data dir)
 

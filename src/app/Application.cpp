@@ -62,7 +62,6 @@
 #include "core/crypto/BiometricUnlock.h"
 #include "platform/os/OsBiometry.h"
 #include "core/base/Diag.h"
-#include "core/people/RetiredKeychainBackup.h"
 #include "config/SessionStore.h"
 #include "core/error/AppError.h"
 #include "common/Error.h"
@@ -3420,12 +3419,6 @@ void Application::WireHubCallbacks() {
     if constexpr (kUiDemoBuild) {
       SeedAndRefreshUiDemo(); // first and synchronous: chat_ and contacts_ read the rows right after
     }
-    // at-rest A011 (temporary): the Keychain backup item earlier builds wrote; nothing reads it now.
-    AppRuntime::PostWorkerNormal([this]() {
-      if (auto removed = RemoveRetiredKeychainBackup(OsSecureBlobStore()); !removed) {
-        log().warning << "Retired Keychain backup not removed: " << removed.error().message;
-      }
-    });
     StoreCarriedGuestKey(); // before the chat page asks for a key: a reset keeps the one it had
     InboxArrivals::Instance().SetMessagingReady(true); // the background refresh asks (BackgroundRefreshRun)
     // The app's first one in the foreground starts the line; one in the background leaves it for the first return.
