@@ -20,6 +20,13 @@ TEST(TitlebarDoubleClickPolicyTest, OffTheDragAreaOrOtherButtonOrMobileDoesNothi
   EXPECT_EQ(DecideTitlebarDoubleClick(false, true, true, true), TitlebarAction::None);
 }
 
+TEST(DragPressTrackerTest, SamePressDeliveredTwiceIsNotADouble) {
+  DragPressTracker t;
+  EXPECT_FALSE(t.Press(1000, 100.f, 10.f));
+  EXPECT_FALSE(t.Press(1000, 100.f, 10.f));
+  EXPECT_TRUE(t.Press(1000 + DragPressTracker::kMinGapMs, 100.f, 10.f));
+}
+
 TEST(DragPressTrackerTest, FirstPressIsNeverDouble) {
   DragPressTracker t;
   EXPECT_FALSE(t.Press(1000, 100.f, 10.f));
