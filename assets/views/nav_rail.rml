@@ -1,16 +1,13 @@
 <!-- Phones: an icon over a small word per segment, Home | Chats | Me, in a floating glass capsule. Every segment is the
      same button and flexes to an equal share of the capsule; the pill under the chosen one slides between them
-     (view/shell/TabPill), and components.rcss places it per segment, so another segment is one more button and one
-     more pill place. The chosen one is marked by the pill and the label colour; the icons stay outlines. Contacts has
+     (view/shell/TabPill places it by the segments' `tab`), so another segment is one more button. The chosen one is marked by the pill and the label colour; the icons stay outlines. Contacts has
      no segment: an invite opens it, and its own back returns. -->
 <div class="shell-nav-rail-inner" data-if="layout_mode == 'compact'">
     <div class="shell-nav-capsule-material"></div>
     <div class="shell-nav-pill-track">
-      <div class="shell-nav-pill" id="shell-nav-pill" data-class-shell-nav-pill--at-home="nav_tab == 'home'"
-           data-class-shell-nav-pill--at-sessions="nav_tab == 'sessions'"
-           data-class-shell-nav-pill--at-me="nav_tab == 'me'"></div>
+      <div class="shell-nav-pill" id="shell-nav-pill"></div>
     </div>
-    <button class="shell-nav-tab" type="button"
+    <button class="shell-nav-tab" type="button" tab="home"
             data-class-shell-nav-tab--active="nav_tab == 'home'"
             data-event-click="select_nav_tab('home')">
       <div class="shell-nav-tab-icon-wrap">
@@ -19,7 +16,7 @@
       <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.home}}</p>
       <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
     </button>
-    <button class="shell-nav-tab" type="button"
+    <button class="shell-nav-tab" type="button" tab="sessions"
             data-class-shell-nav-tab--active="nav_tab == 'sessions'"
             data-event-click="select_nav_tab('sessions')">
       <div class="shell-nav-tab-icon-wrap">
@@ -30,7 +27,7 @@
       <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.sessions}}</p>
       <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
     </button>
-    <button class="shell-nav-tab" type="button"
+    <button class="shell-nav-tab" type="button" tab="me"
             data-class-shell-nav-tab--active="nav_tab == 'me'"
             data-event-click="select_nav_tab('me')">
       <div class="shell-nav-tab-icon-wrap">

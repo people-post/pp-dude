@@ -1007,5 +1007,33 @@ TEST_F(ShellDrawerTest, TheLayoutBecomingTheDesktopsClosesIt) {
   EXPECT_EQ(ById("ai-drawer-sessions"), nullptr);
 }
 
+// The pill through the real host (TabPill): a new bar is drawn with the pill where it was, every switch; a tap on the
+// chosen segment swells it, and the swell is still on the bar the tap's rebuild mounts.
+TEST_F(ShellDrawerTest, ThePillStartsWhereItWasAndATapOnTheChosenSegmentSwellsIt) {
+  const auto left = [this]() {
+    ui::Element* pill = ById("shell-nav-pill");
+    const ui::Property* value = pill ? pill->GetLocalProperty("left") : nullptr;
+    return value ? value->Get<float>() : -1.f;
+  };
+  ASSERT_NEAR(left(), 0.f, 0.01f) << "Home";
+  host_.OnNavTabClicked("me");
+  Settle();
+  EXPECT_LT(left(), 30.f) << "the bar drawn for Me starts near Home, where the pill was";
+  for (int i = 0; i < 100 && std::abs(left() - 66.667f) > 0.01f; ++i) { // the slide runs on the real clock
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    host_.Update(context_);
+  }
+  ASSERT_NEAR(left(), 66.667f, 0.01f) << "settled under Me";
+  host_.OnNavTabClicked("sessions");
+  Settle();
+  EXPECT_GT(left(), 40.f) << "Me → Chats starts at Me (Hongwei 2026-12-17: it slid in from Home)";
+
+  EXPECT_EQ(ById("shell-nav-pill")->GetLocalProperty("transform"), nullptr) << "at rest";
+  host_.OnNavTabClicked("sessions"); // the chosen one again
+  std::this_thread::sleep_for(std::chrono::milliseconds(30));
+  Settle(); // the rebuild the tap asks for
+  EXPECT_NE(ById("shell-nav-pill")->GetLocalProperty("transform"), nullptr) << "swollen, on the new pill too";
+}
+
 } // namespace
 } // namespace pbr

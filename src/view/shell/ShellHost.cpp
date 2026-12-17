@@ -5298,6 +5298,12 @@ void ShellHost::OnNavTabClicked(const std::string& tab_name) {
     DirtyNavChrome();
     RequestSyncLayout();
   }
+  // A tap on the chosen phone segment is seen: its pill swells and settles, as a round button under the finger, and
+  // the motion goes on through the rebuild that follows (TabPill).
+  if (tab == state_.nav_tab && state_.layout_mode == LayoutMode::Compact && context_ &&
+      context_->GetNumDocuments() > 0 && tab_pill_.OnPressedAgain(context_->GetDocument(0))) {
+    RequestViewFrame();
+  }
   // A second tap on the selected "Settings" segment goes back to the Settings home, from any page or section over it.
   if (tab == NavTab::Me && state_.nav_tab == NavTab::Me && state_.layout_mode == LayoutMode::Compact) {
     PopStackToChat(ShellLayout::Stack(state_));

@@ -376,8 +376,9 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIs60dpWith10dpWordsUnderTheIcons) {
   EXPECT_EQ(css.find("font-weight: bold;", active), css.find("font-weight:", active));
 }
 
-// The words sit in a floating glass capsule that fits inside the 60dp band, 6dp above and below each icon and word; the pill under the chosen word is the
-// capsule's own (one per bar, so it can slide), not a fill on each word.
+// The words sit in a floating glass capsule that fits inside the 60dp band, 6dp above and below each icon and word; the
+// pill under the chosen word is the capsule's own (one per bar, so it can slide), not a fill on each word. TabPill
+// places it by the segments' `tab`: no per-segment rule or binding is left in the markup or the stylesheet.
 TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
   const std::string rail = ReadAsset("views/nav_rail.rml");
   const size_t compact = rail.find("data-if=\"layout_mode == 'compact'\"");
@@ -389,9 +390,9 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
   EXPECT_TRUE(Has(phone, "id=\"shell-nav-pill\""));
   EXPECT_LT(phone.find("shell-nav-pill-track"), phone.find("shell-nav-tab ")) << "the pill paints under the words";
   for (const char* tab : {"home", "sessions", "me"}) {
-    EXPECT_TRUE(Has(phone, std::string("data-class-shell-nav-pill--at-") + tab + "=\"nav_tab == '" + tab + "'\""))
-        << tab;
+    EXPECT_TRUE(Has(phone, std::string("class=\"shell-nav-tab\" type=\"button\" tab=\"") + tab + "\"")) << tab;
   }
+  EXPECT_FALSE(Has(phone, "shell-nav-pill--"));
   const std::string css = ReadAsset("themes/components.rcss");
   const size_t capsule = css.find(".shell-nav-rail--capsule .shell-nav-rail-inner {");
   ASSERT_NE(capsule, std::string::npos);
@@ -400,11 +401,10 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
   ASSERT_NE(segment, std::string::npos);
   EXPECT_EQ(css.find("height: 48dp;", segment), css.find("height:", segment))
       << "22dp icon + 2dp + 12dp word + 2 x 6dp";
-  for (const char* from : {"home", "sessions", "me"}) {
-    EXPECT_TRUE(Has(css, std::string(".shell-nav-rail--capsule .shell-nav-pill.shell-nav-pill--from-") + from + " {"))
-        << from;
-  }
-  EXPECT_TRUE(Has(css, "transition: left"));
+  EXPECT_FALSE(Has(css, "shell-nav-pill--")) << "no place per segment";
+  const size_t pill = css.find("\n.shell-nav-pill {");
+  ASSERT_NE(pill, std::string::npos);
+  EXPECT_EQ(css.find("transition", pill), css.find("transition", css.find("}", pill))) << "TabPill moves it, not CSS";
   // The blur is on the material layer: the engine draws none on an element with children.
   EXPECT_TRUE(Has(css, ".shell-bottom-chrome--frost .shell-nav-capsule-material {\n  backdrop-filter: blur(20px);"));
   const std::string colors = ReadAsset("themes/colors-light.rcss");

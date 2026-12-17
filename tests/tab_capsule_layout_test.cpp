@@ -1,7 +1,8 @@
 // The phone tab bar as the engine lays it out: the real nav_rail.rml phone branch, the real stylesheets and fonts, in
 // the bar's own wrappers (ShellLayoutRml). The three segments (an icon over its word) sit in a glass capsule inside the
-// 60dp band (6dp above each icon and below each word); the pill under the chosen one is as wide as a segment, starts at the segment it showed last and slides to
-// the chosen one (TabPill, driven as ShellHost drives it); the capsule's layers let taps through to the segments.
+// 60dp band (6dp above each icon and below each word); the pill under the chosen one is as wide as a segment, slides to
+// a newly chosen one from wherever it is, through the bar's rebuilds, and swells when the chosen one is tapped again
+// (TabPill, driven as ShellHost drives it); the capsule's layers let taps through to the segments.
 #include "i18n/LocalizationService.h"
 #include "view/ShellTypes.h"
 #include "view/shell/DataModelHost.h"
@@ -15,9 +16,12 @@
 #include <ui/paint/RenderInterface.h>
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <regex>
 #include <sstream>
 #include <string>
@@ -135,12 +139,21 @@ protected:
     document->Show();
     Step(0.0);
     bar = Translated(rail.substr(begin, end - begin));
-    tab_pill = {}; // a new window: no bar drawn before
+    tab_pill = pp::dude::view::TabPill(Now()); // a new window: no bar drawn before
     if (!from.empty()) {
       Mount(from);
       Frames(30); // the first bar settles
     }
     Mount(at);
+  }
+
+  /** The pill's clock: the engine's test clock. */
+  std::function<pp::dude::view::TabPill::Clock::time_point()> Now() {
+    return [this]() {
+      return pp::dude::view::TabPill::Clock::time_point{} +
+             std::chrono::duration_cast<pp::dude::view::TabPill::Clock::duration>(
+                 std::chrono::duration<double>(clock.now));
+    };
   }
 
   /** ShellHost::MountNavRail: the rail's markup set into its mount, then PlaceTabPill, before any update. */
@@ -166,6 +179,12 @@ protected:
       pill_waits = tab_pill.OnFrame(document);
       Step(1.0 / 60.0);
     }
+  }
+
+  /** A frame drawn at the clock's time, as Frames draws each one before the clock moves on. */
+  void DrawNow() {
+    pill_waits = tab_pill.OnFrame(document);
+    Step(0.0);
   }
 
   ui::Element* One(const char* cls) {
@@ -194,7 +213,7 @@ protected:
   ui::String unread_display = "3";
   std::string picked;
   std::string bar;
-  pp::dude::view::TabPill tab_pill;
+  pp::dude::view::TabPill tab_pill{Now()};
   bool pill_waits = false;
 };
 
@@ -291,22 +310,78 @@ TEST_F(TabCapsuleLayoutTest, ANewPillStartsAtTheLastSegmentAndSlides) {
       ASSERT_EQ(words.size(), 3u);
       const float start = At(words[from]).x;
       const float end = At(words[to]).x;
-      EXPECT_NEAR(At(pill).x, start, 0.5f) << "drawn where the last bar's pill was, no slide back to it";
+      EXPECT_NEAR(At(pill).x, start, 0.5f) << "drawn where the last bar's pill was, no jump to the new one";
       EXPECT_TRUE(pill_waits) << "the shell keeps frames coming";
-      Frames(1);
-      EXPECT_NEAR(At(pill).x, start, 0.5f) << "held for its first frames";
-      EXPECT_TRUE(pill_waits);
 
-      Frames(7);
-      EXPECT_FALSE(pill_waits) << "let go: the transition runs on its own";
-      EXPECT_GT(std::abs(At(pill).x - start), 1.f) << "on its way";
-      EXPECT_GT(std::abs(At(pill).x - end), 1.f);
-      EXPECT_LT((At(pill).x - start) * (end - start), (end - start) * (end - start)) << "between the two";
-      EXPECT_GT((At(pill).x - start) * (end - start), 0.f) << "towards the chosen one";
+      Frames(8);
+      const float along = (At(pill).x - start) / (end - start);
+      EXPECT_GT(along, 0.05f) << "on its way";
+      EXPECT_LT(along, 0.95f) << "not there yet";
+      EXPECT_TRUE(pill_waits);
       Frames(16); // 0.4 s in all: the 0.28 s slide is over
       EXPECT_NEAR(At(pill).x, end, 0.5f) << "settled under the chosen segment";
+      EXPECT_FALSE(pill_waits) << "at rest: no more frames asked";
+      EXPECT_NEAR(SizeOf(pill).x, SizeOf(words[to]).x, 0.5f);
     }
   }
+}
+
+TEST_F(TabCapsuleLayoutTest, TheBarRebuiltMidSlideGoesOnFromWhereThePillIs) {
+  Load(390, "sessions", "me"); // Me → Chats
+  const auto pill_x = [this]() { return At(One("shell-nav-pill")).x; };
+  const float start = At(All("shell-nav-tab")[2]).x;
+  const float end = At(All("shell-nav-tab")[1]).x;
+  Frames(6);
+  DrawNow();
+  const float before = pill_x();
+  ASSERT_GT(std::abs(before - start), 1.f);
+  ASSERT_GT(std::abs(before - end), 1.f);
+  Mount("sessions"); // the shell rebuilds the bar mid-slide (any SyncLayout)
+  EXPECT_NEAR(pill_x(), before, 1.5f) << "the new pill is drawn where the old one was, not back at a segment";
+  EXPECT_TRUE(pill_waits);
+  Frames(20);
+  EXPECT_NEAR(pill_x(), end, 0.5f);
+
+  // Another tab chosen mid-slide: from where the pill is then, not from a segment.
+  Mount("home");
+  Frames(6);
+  DrawNow();
+  const float midway = pill_x();
+  Mount("me");
+  EXPECT_NEAR(pill_x(), midway, 1.5f) << "turns where it is";
+  Frames(6);
+  EXPECT_GT(pill_x(), midway + 1.f) << "now towards Me";
+  Frames(20);
+  EXPECT_NEAR(pill_x(), At(All("shell-nav-tab")[2]).x, 0.5f);
+}
+
+TEST_F(TabCapsuleLayoutTest, ATapOnTheChosenSegmentSwellsThePillAndItSettles) {
+  Load(390, "sessions");
+  ui::Element* pill = One("shell-nav-pill");
+  ASSERT_NE(pill, nullptr);
+  const ui::Vector2f rest = SizeOf(pill);
+  // The width drawn: the laid-out width times the inline scale TabPill writes.
+  const auto drawn_width = [this]() {
+    ui::Element* now = One("shell-nav-pill");
+    float scale = 1.f;
+    if (const ui::Property* transform = now->GetLocalProperty("transform")) {
+      EXPECT_EQ(std::sscanf(transform->ToString().c_str(), "scale(%f", &scale), 1) << transform->ToString();
+    }
+    return SizeOf(now).x * scale;
+  };
+  EXPECT_FALSE(pill_waits);
+  pill_waits = tab_pill.OnPressedAgain(document);
+  EXPECT_TRUE(pill_waits);
+  Frames(6); // 0.1 s: the swell is full
+  EXPECT_NEAR(drawn_width(), rest.x * pp::dude::view::TabPillMotion::kPressScale, 1.f)
+      << "swollen like a pressed button";
+  Mount("sessions"); // the rebuild the tap asks for: the swell stays
+  Step(0.0);
+  EXPECT_GT(drawn_width(), rest.x + 2.f) << "still swollen on the new pill";
+  Frames(16);
+  EXPECT_NEAR(drawn_width(), rest.x, 0.5f) << "settled back";
+  EXPECT_FALSE(pill_waits);
+  EXPECT_EQ(One("shell-nav-pill")->GetLocalProperty("transform"), nullptr) << "at rest it keeps no transform";
 }
 
 TEST_F(TabCapsuleLayoutTest, ATapOnAWordReachesItThroughTheCapsule) {

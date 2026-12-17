@@ -4112,8 +4112,8 @@ select selectbox option {
    chosen word bold, with 6dp above and below in a 48dp segment. The Chats unread count sits at its icon's top right.
    The segments sit in a floating glass capsule (56dp, 4dp round the segments, centred in the bar's 60dp band:
    ShellConfig::compact_nav_height_dp, which the page insets count on): its material is a layer of its own (the engine
-   draws no backdrop blur on an element with children), the pill under the chosen segment slides between them
-   (view/shell/TabPill), and the segments paint above both. The material's colours are the round buttons' glass
+   draws no backdrop blur on an element with children), the pill under the chosen segment slides between them and
+   swells when the chosen one is tapped again (view/shell/TabPill), and the segments paint above both. The material's colours are the round buttons' glass
    (colors-*.rcss). */
 .shell-nav-rail--capsule {
   height: 60dp;
@@ -4157,40 +4157,15 @@ select selectbox option {
   pointer-events: none;
 }
 
-/* One place per segment (three equal shares). A new pill starts at the segment it showed last (--from-*, above the
-   --at-* place) until ShellHost drops that class, and the change slides it. */
+/* TabPill places it: its left, width (the chosen segment's share of the track) and press swell are inline, from
+   TabPillMotion, so the motion goes on through the bar's rebuilds. */
 .shell-nav-pill {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0%;
-  width: 33.333%;
+  left: 0;
+  width: 0;
   border-radius: 24dp;
-  transition: left 0.28s cubic-out;
-}
-
-.shell-nav-rail--capsule .shell-nav-pill--at-home {
-  left: 0%;
-}
-
-.shell-nav-rail--capsule .shell-nav-pill--at-sessions {
-  left: 33.333%;
-}
-
-.shell-nav-rail--capsule .shell-nav-pill--at-me {
-  left: 66.667%;
-}
-
-.shell-nav-rail--capsule .shell-nav-pill.shell-nav-pill--from-home {
-  left: 0%;
-}
-
-.shell-nav-rail--capsule .shell-nav-pill.shell-nav-pill--from-sessions {
-  left: 33.333%;
-}
-
-.shell-nav-rail--capsule .shell-nav-pill.shell-nav-pill--from-me {
-  left: 66.667%;
 }
 
 .shell-nav-rail--capsule .shell-nav-tab-label {

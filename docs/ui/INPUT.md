@@ -157,6 +157,8 @@ The message field answers a touch at once, so the user feels it took:
   A round button (back, close, the AI menu) mostly takes itself away, so a quick tap keeps its press for the whole
   swell (`shell-circle-btn--pressed`) and its action waits as long (`view/shell/RoundButtonPress`, `Motion::kPress`);
   a press held longer acts on release, as before.
+  A tap on the phone tab bar's chosen segment swells its pill (108 %: a wide shape swells less) in the same 0.1 s and
+  settles back in 0.2 s (`view/shell/TabPillMotion`); a tap on another segment slides the pill there instead.
 - **Caret:** 2 dp in every field (`caret-width` on `body`, `foundation.rcss`; pp-cpp-ui v0.10.0), like the phones' own.
 - **Haptics** (`foundation/platform/Haptics.h`, `PlayHaptic`): iOS `UIFeedbackGenerator`, Android
   `View.performHapticFeedback` (both follow the user's system setting), nothing on desktops.
