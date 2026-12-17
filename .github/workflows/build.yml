@@ -311,8 +311,8 @@ jobs:
         run: |
           ./scripts/check/check_private_infra.sh --self-test
           ./scripts/check/check_private_infra.sh
-      # pp-ledger RL013 / pp-node RELEASE.md: a release branch pins only library tags a released product contains.
-      - name: Release pins (a release branch ships only tested pp-node / pp-ledger library code)
+      # pp-ledger RL013 / pp-node RELEASE.md: a release branch pins pp-node / pp-ledger by library release tags only.
+      - name: Release pins (a release branch pins pp-node / pp-ledger by lib-vX.Y.Z tags)
         run: ./scripts/check/check_release_pins.sh
       # Only the self-test: the check itself still fails on main (hard-coded colours in components.rcss).
       - name: Theme colour check (self-test)

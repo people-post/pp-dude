@@ -87,7 +87,7 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 - **Pins.** pp-dude is at the top of the dependency chain. Its pins move in batches at the start of a release cycle,
   all pending releases at once; a user-visible change, or a security, crash or data fix, may move alone. A pinned tag
   is on the dependency's `main`. On a release branch, `check_release_pins.sh` holds the pp-node and pp-ledger pins to
-  library tags a released product contains.
+  library release tags (`lib-vX.Y.Z`), never a candidate, dev tag, branch or commit.
 - **Deprecate with a doc comment, never `[[deprecated]]`:** this tree and its libraries build with `-Werror`, so the
   attribute turns a pin move into a forced code change.
 - **Released apps keep working.** Wire compatibility with released apps holds, and every in-range app version keeps
