@@ -5,6 +5,7 @@ pp_pin_source_dir(pp-cpp-mesh _pp_mesh_dir) # the live paths a call's legs run o
 pp_browser_add_feature_folder_tests(
   pp_feature
   pp_dude_screens_test
+  EXTRA_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/SourceAssets.cpp # every test on the source tree's assets
   LINK_LIBS pp_core_net_testing qrcodegen
   PRIVATE_DEFINITIONS
     PP_BROWSER_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets"
