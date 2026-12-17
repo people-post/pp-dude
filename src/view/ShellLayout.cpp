@@ -89,6 +89,11 @@ bool ShellLayout::ChatUnderTransient(const ShellState& state) {
          !HiddenTabShown(state);
 }
 
+bool ShellLayout::NavPageUnderTransient(const ShellState& state) {
+  return state.layout_mode == LayoutMode::Compact && state.transient_stack.size() == 1 &&
+         !(state.compact_chat_open && !HiddenTabShown(state));
+}
+
 bool ShellLayout::HiddenTabHasBack(const ShellState& state) {
   return HiddenTabShown(state) && (state.nav_tab == NavTab::Contacts || state.compact_chat_open);
 }

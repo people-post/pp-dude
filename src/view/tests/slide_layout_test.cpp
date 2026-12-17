@@ -101,7 +101,7 @@ protected:
   void OpenChat(const bool push = true) {
     document->GetElementById("shell-base-layer")
         ->SetInnerRML(
-            "<div class=\"shell-nav-page shell-nav-page--under-overlay\" id=\"shell-nav-page\">"
+            "<div class=\"shell-nav-page shell-nav-page--under\" id=\"shell-nav-page\">"
             "<div class=\"shell-pane-body\" id=\"pane-body-sidebar\"></div>"
             "<div class=\"shell-under-dim\"></div></div>"
             "<div class=\"shell-chat-overlay\" id=\"shell-chat-overlay\"></div>");

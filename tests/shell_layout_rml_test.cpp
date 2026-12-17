@@ -357,14 +357,14 @@ TEST(ShellLayoutRmlTest, TheChatsListStaysUnderAPushedChatWithItsDim) {
   ShellState state = WithChatPane(LayoutMode::Compact);
   state.compact_chat_open = true;
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
-  const size_t under = rml.find("shell-nav-page--under-overlay");
+  const size_t under = rml.find("shell-nav-page--under");
   ASSERT_NE(under, std::string::npos);
   const size_t dim = rml.find("<div class=\"shell-under-dim\"></div>", under);
   ASSERT_NE(dim, std::string::npos);
   EXPECT_LT(dim, rml.find("id=\"shell-chat-overlay\"")) << "inside the list, not over the chat";
 
   const std::string css = ReadAsset("themes/components.rcss");
-  const size_t resting = css.find(".shell-nav-page--under-overlay {\n  position: relative;");
+  const size_t resting = css.find(".shell-nav-page--under {\n  position: relative;");
   ASSERT_NE(resting, std::string::npos);
   char shift[48];
   std::snprintf(shift, sizeof(shift), "transform: translateX(-%.0f%%);", Slide::kUnderShiftPercent);
@@ -413,6 +413,44 @@ TEST(ShellLayoutRmlTest, AChatStaysUnderAPagePushedOverItWithItsDim) {
 
   state.compact_chat_open = false; // a page over a tab's page: no chat under it
   EXPECT_EQ(ShellLayoutRml(state, false, "").ShellRoot().find("shell-chat-overlay--under"), std::string::npos);
+}
+
+// The first page pushed over a tab's own page (New chat over Chats, a person over Contacts, the blocked list over Me)
+// covers it as a chat covers the Chats list: the tab's page is marked to sit drifted and dimmed under it, with its dim
+// inside; the tab bar stays over both. A chat under the page is the one covered instead, and a second page covers the
+// first page, not the tab's.
+TEST(ShellLayoutRmlTest, TheTabsPageStaysUnderTheFirstPagePushedOverItWithItsDim) {
+  for (const NavTab tab : {NavTab::Home, NavTab::Sessions, NavTab::Contacts, NavTab::Me}) {
+    SCOPED_TRACE(static_cast<int>(tab));
+    ShellState state = WithChatPane(LayoutMode::Compact);
+    state.nav_tab = tab;
+    EXPECT_FALSE(ShellLayout::NavPageUnderTransient(state)) << "nothing pushed";
+    state.transient_stack.push_back(Pushed("contact_detail", 1));
+    ASSERT_TRUE(ShellLayout::NavPageUnderTransient(state));
+    const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
+    const size_t page = rml.find("id=\"shell-nav-page\"");
+    ASSERT_NE(page, std::string::npos);
+    const size_t open = rml.rfind("<div class=\"shell-nav-page", page);
+    EXPECT_NE(rml.substr(open, page - open).find(" shell-nav-page--under"), std::string::npos);
+    const size_t dim = rml.find("<div class=\"shell-under-dim\"></div>", page);
+    ASSERT_NE(dim, std::string::npos);
+    EXPECT_LT(dim, rml.find("id=\"shell-transient-layer\"")) << "inside the tab's page, not over the pushed one";
+
+    state.transient_stack.push_back(Pushed("blocked_people", 2));
+    EXPECT_FALSE(ShellLayout::NavPageUnderTransient(state)) << "the first page is the one under the second";
+  }
+
+  ShellState state = WithChatPane(LayoutMode::Compact);
+  state.nav_tab = NavTab::Sessions;
+  state.compact_chat_open = true;
+  state.transient_stack.push_back(Pushed("group_info", 1));
+  EXPECT_FALSE(ShellLayout::NavPageUnderTransient(state)) << "the chat is under the page";
+  EXPECT_TRUE(ShellLayout::ChatUnderTransient(state));
+  state.nav_tab = NavTab::Contacts; // a hidden tab drawn instead of the chat left open under it
+  EXPECT_TRUE(ShellLayout::NavPageUnderTransient(state));
+  EXPECT_FALSE(ShellLayout::ChatUnderTransient(state));
+  state.layout_mode = LayoutMode::Expanded;
+  EXPECT_FALSE(ShellLayout::NavPageUnderTransient(state)) << "phones only";
 }
 
 // A page pushed over another page (a member's page over the group's info): the one under is drawn with its content,

@@ -1724,11 +1724,13 @@ void ShellHost::PlayPageEnter(const char* element_id) {
   if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
     return;
   }
-  // The Chats list under a chat drifts left as the chat covers it; so does what a pushed page covers.
+  // Every push: what the page covers drifts left and dims as it comes in (UnderPageFor).
   const std::string_view id(element_id);
   ui::Element* under = id == "shell-chat-overlay"      ? UnderPageFor(DismissTarget::CompactChatOverlay)
                        : id == "shell-transient-layer" ? UnderPageFor(DismissTarget::Transient)
-                                                       : nullptr;
+                       : id == "settings-detail-view" || id == "settings-subpage-view"
+                           ? UnderPageFor(DismissTarget::LocalBack)
+                           : nullptr;
   Slide::Push(context_->GetDocument(0)->GetElementById(element_id), under, state_.shell_width_dp).Play(1.f, 0.f);
 }
 
@@ -1737,20 +1739,34 @@ ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
     return nullptr;
   }
   ui::ElementDocument* doc = context_->GetDocument(0);
-  if (target == DismissTarget::CompactChatOverlay) {
-    // A chat pushed over the Chats list (ShellLayoutRml keeps the list under it, marked --under-overlay).
+  // The tab's own page (ShellLayoutRml marks it --under): under a chat pushed over the Chats list, or under the first
+  // page pushed over the tab's page.
+  const auto nav_page = [doc]() -> ui::Element* {
     ui::Element* page = doc->GetElementById("shell-nav-page");
-    return page && page->IsClassSet("shell-nav-page--under-overlay") ? page : nullptr;
-  }
-  if (target == DismissTarget::Transient) {
-    // A page pushed over another page (ShellLayout::TransientUnder), or the first page pushed over a chat.
-    if (ui::Element* page = doc->GetElementById("shell-transient-under")) {
-      return page;
+    return page && page->IsClassSet("shell-nav-page--under") ? page : nullptr;
+  };
+  switch (target) {
+    case DismissTarget::CompactChatOverlay:
+      return nav_page();
+    case DismissTarget::Transient: {
+      // A page pushed over another page (ShellLayout::TransientUnder), the first page pushed over a chat, or over the
+      // tab's page.
+      if (ui::Element* page = doc->GetElementById("shell-transient-under")) {
+        return page;
+      }
+      ui::Element* chat = doc->GetElementById("shell-chat-overlay");
+      return chat && chat->IsClassSet("shell-chat-overlay--under") ? chat : nav_page();
     }
-    ui::Element* chat = doc->GetElementById("shell-chat-overlay");
-    return chat && chat->IsClassSet("shell-chat-overlay--under") ? chat : nullptr;
+    case DismissTarget::LocalBack: {
+      // settings.rml keeps the Me page under a settings page, and that page under a page pushed over it.
+      const std::string top = local_back_stack_.empty() ? std::string() : local_back_stack_.back().id;
+      return top == "settings_subpage"  ? doc->GetElementById("settings-detail-view")
+             : top == "settings_detail" ? doc->GetElementById("settings-home-view")
+                                        : nullptr;
+    }
+    default:
+      return nullptr;
   }
-  return nullptr;
 }
 
 void ShellHost::BeginAnimatedDismiss(DismissTarget target) {
@@ -3747,6 +3763,7 @@ void ShellHost::AttachSwipeBackGesture() {
       options.chrome_classes = {"settings-detail-header", "settings-back-btn", "shell-back-btn"};
       options.transform_target = page;
       options.content_root = page;
+      options.under = UnderPageFor(DismissTarget::LocalBack);
       options.require_edge = false;
       swipe_back_gesture_.Attach(listen, context_, std::move(options),
                                  [slide_out]() { slide_out(DismissTarget::LocalBack); });
@@ -3763,6 +3780,7 @@ void ShellHost::AttachSwipeBackGesture() {
       options.chrome_classes = {"settings-detail-header", "settings-back-btn", "shell-back-btn"};
       options.transform_target = detail;
       options.content_root = detail;
+      options.under = UnderPageFor(DismissTarget::LocalBack);
       options.require_edge = false;
       swipe_back_gesture_.Attach(listen, context_, std::move(options),
                                  [slide_out]() { slide_out(DismissTarget::LocalBack); });

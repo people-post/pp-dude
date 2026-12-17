@@ -354,6 +354,47 @@ TEST_P(SettingsPushedPagesTest, EveryPushingRowOpensItsPageWithTheSameRowsInside
   }
 }
 
+// Phones: what a settings push covers stays under it, marked to sit 30% left and dimmed (Slide::Push,
+// ShellHost::UnderPageFor): the Me page under a section, the section under a page pushed over it. Going back takes
+// the marks and dims away again.
+TEST_P(SettingsPushedPagesTest, ThePhoneKeepsWhatAPushCoversUnderItDimmed) {
+  if (Wide()) {
+    GTEST_SKIP() << "the phone's page stack";
+  }
+  // Shown dims (data-if hides an element, it stays in the document).
+  const auto dims = [](ui::Element* element) {
+    ui::ElementList found;
+    element->GetElementsByClassName(found, "shell-under-dim");
+    return static_cast<size_t>(
+        std::count_if(found.begin(), found.end(), [](ui::Element* dim) { return dim->IsVisible(true); }));
+  };
+  ui::Element* home = document->GetElementById("settings-home-view");
+  ASSERT_NE(home, nullptr);
+  ASSERT_NE(document->GetElementById("settings-detail-view"), nullptr) << "SetUp opened Security";
+  EXPECT_TRUE(home->IsClassSet("settings-home-view--under"));
+  EXPECT_EQ(dims(home), 1u);
+  EXPECT_FALSE(document->GetElementById("settings-detail-view")->IsClassSet("settings-detail-view--under"));
+  EXPECT_EQ(dims(document->GetElementById("settings-detail-view")), 0u);
+
+  ClickRow("open_security_page('pin')");
+  ASSERT_TRUE(PageShown());
+  EXPECT_TRUE(document->GetElementById("settings-detail-view")->IsClassSet("settings-detail-view--under"));
+  EXPECT_EQ(dims(document->GetElementById("settings-detail-view")), 1u);
+  EXPECT_EQ(dims(home), 1u) << "the Me page stays under both";
+
+  ASSERT_TRUE(Escape());
+  Settle();
+  EXPECT_FALSE(document->GetElementById("settings-detail-view")->IsClassSet("settings-detail-view--under"));
+  EXPECT_EQ(dims(document->GetElementById("settings-detail-view")), 0u);
+
+  ASSERT_TRUE(Escape());
+  Settle();
+  EXPECT_FALSE(document->GetElementById("settings-detail-view")->IsVisible(true));
+  ASSERT_EQ(document->GetElementById("settings-home-view"), home) << "the Me page was there all along";
+  EXPECT_FALSE(home->IsClassSet("settings-home-view--under"));
+  EXPECT_EQ(dims(home), 0u);
+}
+
 // The wide pane's second level: the section stays mounted under the page, the left list keeps its selection, the arrow
 // and Escape go up one level, and picking another section starts at that section.
 TEST_P(SettingsPushedPagesTest, ThePanesSecondLevelGoesUpWithTheArrowAndEscapeAndASectionPickResetsIt) {

@@ -291,6 +291,11 @@ std::string ShellLayoutRml::CompactBase() const {
     if (frost == CompactChromeFrostSurface::BottomNav && frost_enabled) {
       out << " shell-nav-page--frost";
     }
+    // Under the first page pushed over it: drifted left and dimmed, and it moves with the page (Slide::Push).
+    const bool under = ShellLayout::NavPageUnderTransient(state_);
+    if (under) {
+      out << " shell-nav-page--under";
+    }
     // Root pages (Chats / Contacts / Me): the nav bar's small title and fade follow the scroll.
     out << "\" id=\"shell-nav-page\" data-class-large-title-collapsed=\"large_title_collapsed\">";
     if (const char* nav_content = ShellLayout::NavContentKey(state_.nav_tab)) {
@@ -298,10 +303,13 @@ std::string ShellLayoutRml::CompactBase() const {
     } else if (home_inline) {
       out << "<div class=\"shell-pane-body\" id=\"pane-body-home\"></div>";
     }
+    if (under) {
+      out << "<div class=\"shell-under-dim\"></div>";
+    }
     out << "</div>";
   } else if (state_.nav_tab == NavTab::Sessions) {
     // Under the chat pushed over it: drifted left and dimmed, and it moves with the chat (Slide::Push).
-    out << "<div class=\"shell-nav-page shell-nav-page--under-overlay\" id=\"shell-nav-page\">";
+    out << "<div class=\"shell-nav-page shell-nav-page--under\" id=\"shell-nav-page\">";
     out << "<div class=\"shell-pane-body\" id=\"pane-body-sidebar\"></div>";
     out << "<div class=\"shell-under-dim\"></div>";
     out << "</div>";

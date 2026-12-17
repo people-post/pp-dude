@@ -4490,7 +4490,7 @@ select selectbox option {
 
 /* The page a push covers (the Chats list under a chat, ShellLayoutRml): 30% of the width to the left and dimmed
    while covered (Slide::kUnderShiftPercent, the same). Its own stacking context keeps the dim under the chat. */
-.shell-nav-page--under-overlay {
+.shell-nav-page--under {
   position: relative;
   z-index: 0;
   transform: translateX(-30%);
@@ -4505,6 +4505,32 @@ select selectbox option {
 }
 
 .shell-chat-overlay.shell-chat-overlay--under {
+  transform: translateX(-30%);
+  pointer-events: none;
+}
+
+/* Settings on phones (settings.rml): the Me page stays under a settings page, which is laid over it, and a settings
+   page under a page pushed over it (Security > Change PIN); each covered one sits like every page a push covers. */
+.shell-layer-compact .settings-home-view {
+  position: relative;
+  z-index: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.shell-layer-compact #settings-detail-view {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+}
+
+.shell-layer-compact .settings-home-view.settings-home-view--under,
+.shell-layer-compact .settings-detail-view.settings-detail-view--under {
   transform: translateX(-30%);
   pointer-events: none;
 }
@@ -11993,7 +12019,7 @@ input.checkbox {
   overflow: hidden;
 }
 
-.shell-nav-page--under-overlay {
+.shell-nav-page--under {
   opacity: 1;
 }
 

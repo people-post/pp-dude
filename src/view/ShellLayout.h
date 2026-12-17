@@ -42,6 +42,9 @@ struct ShellLayout {
   static bool TransientUnderBlank(const ShellState& state);
   /** Phones: the chat is drawn under the first pushed page (a page pushed over a chat), drifted and dimmed. */
   static bool ChatUnderTransient(const ShellState& state);
+  /** Phones: the tab's own page (Home, Chats, Contacts, Me) is drawn under the first pushed page when no chat is, drifted
+   *  and dimmed; the tab bar stays over both. */
+  static bool NavPageUnderTransient(const ShellState& state);
   /** The hidden tab's root page has a back (the round arrow, the edge swipe): Contacts always; Settings (Me) only while
    *  a chat thread is open under it, which the back returns to. Settings is otherwise a root page of the tab bar. */
   static bool HiddenTabHasBack(const ShellState& state);
