@@ -4496,14 +4496,14 @@ select selectbox option {
   height: auto;
 }
 
-/* Page push / back (DESIGN-pp-ui §7): 0.3s ease-out slide from / to the right, the page it covers along. No CSS
-   transition or animation moves these pages: PushMotion (ShellHost, the swipe gesture) animates their transforms in
-   dp. The engine runs a transition only on a class change, never for an inline style, and turns a percent transform
-   into pixels when a motion starts, from a width a page just built does not have yet. */
+/* Page push / back (DESIGN-pp-ui §7, Motion::kPush): a slide from / to the right, the page it covers along. No CSS
+   transition or animation moves pushed pages, sheets or the AI drawer: Slide (ShellHost, the gestures) animates them
+   in dp from where the rules here rest them, and gives every value back to these rules when it comes to rest. The
+   engine runs a transition only on a class change, never for an inline style, and turns a percent transform into
+   pixels when a motion starts, from a width a page just built does not have yet. */
 
 /* The page a push covers (the Chats list under a chat, ShellLayoutRml): 30% of the width to the left and dimmed
-   while covered. PushMotion moves it with the chat; the 30% here (PushMotion::kUnderShiftPercent) is where it rests
-   when the shell is drawn again under an open chat. Its own stacking context keeps the dim under the chat. */
+   while covered (Slide::kUnderShiftPercent, the same). Its own stacking context keeps the dim under the chat. */
 .shell-nav-page--under-overlay {
   position: relative;
   z-index: 0;
@@ -4531,10 +4531,6 @@ select selectbox option {
   flex-direction: column;
   overflow: hidden;
   transform: translateX(0);
-}
-
-.shell-chat-overlay.shell-swipe-dragging,
-.shell-chat-overlay--dragging {
 }
 
 /* Phone chat: ONE nav bar (DESIGN-pp-ui 8.1), 56dp at rest. This row is the bar's material and the back button;
@@ -5074,32 +5070,13 @@ select selectbox option {
   pointer-events: auto;
 }
 
-@keyframes shell-drawer-in {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0%); }
-}
-
-@keyframes shell-drawer-scrim-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
+/* Where it rests open; it slides in and out from here, its scrim along (Slide::Drawer). */
 .shell-drawer {
   position: absolute;
   top: 0;
   left: 0;
   bottom: 0;
   width: 86%;
-  transform: translateX(0%);
-  transition: transform 0.25s cubic-out;
-}
-
-.shell-drawer-layer--enter .shell-drawer {
-  animation: 0.25s cubic-out shell-drawer-in;
-}
-
-.shell-drawer-layer--enter .shell-scrim {
-  animation: 0.25s cubic-out shell-drawer-scrim-in;
 }
 
 .shell-drawer-edge {
@@ -5303,9 +5280,6 @@ select selectbox option {
      instead (CallPaneCoveredByPage), the in-call card at 45 and the ring's at 53, both over this page. */
   z-index: 30;
   transform: translateX(0);
-}
-
-.shell-layer-transient.shell-swipe-dragging {
 }
 
 .shell-layer-transient .shell-pane-transient {
@@ -5520,11 +5494,8 @@ select selectbox option {
    rises from the bottom to about 4/5 of the screen (--large), the page behind dimmed by the scrim, rounded top
    corners and a grab handle; it is dragged to full height (no class), down to half (--half) and a third (--small),
    and let go low it closes (ShellPageSheetGesture, PageSheetModel: keep the tops here and its constants the same). ShellHost pads the bottom
-   by the home-indicator inset. */
-@keyframes shell-page-sheet-in {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0%); }
-}
+   by the home-indicator inset. It rises and goes down with its scrim (Slide::Sheet); a stop moves its top edge as long
+   (Motion::kSheet, the same 0.3s). */
 
 .shell-page-sheet {
   position: absolute;
@@ -5540,8 +5511,7 @@ select selectbox option {
   box-sizing: border-box;
   overflow: hidden;
   clip: always;
-  transform: translateY(0);
-  transition: transform 0.3s cubic-out, top 0.3s cubic-out;
+  transition: top 0.3s cubic-out;
 }
 
 .shell-page-sheet.shell-swipe-dragging {
@@ -5569,10 +5539,6 @@ select selectbox option {
 
 .shell-layer-sheet--small .shell-scrim {
   opacity: 0.25;
-}
-
-.shell-page-sheet-enter {
-  animation: 0.3s cubic-out shell-page-sheet-in;
 }
 
 .shell-page-sheet-grabber {
@@ -10425,9 +10391,6 @@ input.checkbox {
   transform: translateX(0);
 }
 
-.settings-detail-view.shell-swipe-dragging {
-}
-
 /* The transfer page's explanation starts below the bar with the room a card would have. */
 .shell-layer-compact .settings-subpage-view .settings-transfer {
   padding-top: 14dp;
@@ -12080,7 +12043,7 @@ input.checkbox {
    2026-11-04, ui-mockups/09-sheets-unify): edge to edge at the bottom, 12dp top corners, the grab handle, a 44dp row
    with the centred title and the grey close disc, then one card of 50dp rows. Its height follows the rows, up to about
    a third of the screen (LayoutActionSheet sets the list's max-height and the home-indicator padding); a drag down,
-   the disc or the scrim closes it. */
+   the disc or the scrim closes it. It rises, follows a finger and goes down as the page sheets do (Slide::Sheet). */
 .context-menu-layer--sheet {
   box-sizing: border-box;
 }
@@ -12092,13 +12055,6 @@ input.checkbox {
   padding: 16dp 16dp 8dp 16dp;
   border-radius: 12dp 12dp 0 0;
   box-sizing: border-box;
-  transform: translateY(0px);
-  transition: transform 0.25s cubic-out;
-  animation: 0.3s cubic-out shell-page-sheet-in;
-}
-
-.context-menu-sheet.context-menu-sheet--dragging {
-  transition: none;
 }
 
 .context-menu-sheet-grabber {

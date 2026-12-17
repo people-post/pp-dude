@@ -1,6 +1,6 @@
 #include "view/shell/ShellSwipeBackGesture.h"
 
-#include "view/shell/PushMotion.h"
+#include "view/shell/Slide.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>
@@ -46,7 +46,7 @@ void ShellSwipeBackGesture::Attach(ui::Element* listen_surface, ui::Context* con
   listeners_.Add(surface_, ui::EventId::Mousedown);
   listeners_.Add(surface_, ui::EventId::Click, true);
   attached_ = true;
-  // Nothing moves here: the page may still be sliding in (PushMotion).
+  // Nothing moves here: the page may still be sliding in (Slide::Push).
   offset_dp_ = 0.f;
   if (options_.dragging_class && options_.dragging_class[0] != '\0' && TransformTarget()) {
     TransformTarget()->SetClass(options_.dragging_class, false);
@@ -219,14 +219,13 @@ void ShellSwipeBackGesture::SetSurfaceOffset(float dx_dp, bool animate) {
     target->SetClass(options_.dragging_class, !animate);
   }
   const float to_dp = dx_dp < 0.f ? 0.f : dx_dp;
-  ui::Element* under = options_.under;
   const float width_dp = ResolveSurfaceWidthDp();
+  const auto progress = [width_dp](const float dp) { return width_dp > 0.f ? dp / width_dp : 0.f; };
+  const Slide slide = Slide::Push(target, options_.under, width_dp);
   if (!animate) {
-    PushMotion::Follow(target, under, to_dp, width_dp);
-  } else if (to_dp > 0.f) {
-    PushMotion::SlideOut(target, under, offset_dp_, width_dp);
+    slide.Hold(progress(to_dp));
   } else {
-    PushMotion::SlideBack(target, under, offset_dp_, width_dp);
+    slide.Play(progress(offset_dp_), to_dp > 0.f ? 1.f : 0.f); // out, or back home short of the threshold
   }
   offset_dp_ = to_dp;
 }

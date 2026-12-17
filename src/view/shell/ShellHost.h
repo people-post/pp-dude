@@ -12,7 +12,7 @@
 #include "view/shell/ShellHomeMascot.h"
 #include "view/shell/NotificationTapCover.h"
 #include "view/shell/SafeAreaSettle.h"
-#include "view/shell/PushMotion.h"
+#include "view/shell/Slide.h"
 #include "view/shell/TabPill.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/shell/ShellStatusbar.h"
@@ -66,6 +66,8 @@ enum class DismissTarget {
   OverlayLayer,
   /** Phone Me / Contacts root page: back to the tab it was entered from (ShellHost::HiddenTabBack). */
   HiddenTab,
+  /** Phone AI drawer, closed by its scrim or its ✕: it slides out first (the system back closes it at once). */
+  AiDrawer,
 };
 
 struct LocalBackEntry {
@@ -609,13 +611,17 @@ private:
   void BeginAnimatedDismiss(DismissTarget target);
   /** Compact only: the element that slides out (and in) for `target`; null when it has no page to slide. */
   ui::Element* PageElementFor(DismissTarget target) const;
+  /** How `target`'s page (PageElementFor) slides, with what moves along: a push, a sheet or the AI drawer. */
+  Slide SlideFor(DismissTarget target, ui::Element* page) const;
+  /** The window's height in dp: how far a sheet travels out of sight. */
+  float WindowHeightDp() const;
   /** Phone and the top overlay is a page sheet (PaneSpec::page_sheet). */
   bool TopPageSheet() const;
   /** A released drag moved a page sheet (PaneSpec::page_sheet) to `detent`. */
   void SetSheetDetent(int layer_id, SheetDetent detent);
-  /** Slide the page with this id (just built) in from the right, the page it covers along (PushMotion). */
+  /** Slide the page with this id (just built) in from the right, the page it covers along (Slide::Push). */
   void PlayPageEnter(const char* element_id);
-  /** The page a pushed page covers and that moves with it (PushMotion): the Chats list under a chat; else null. */
+  /** The page a pushed page covers and that moves with it (Slide::Push): the Chats list under a chat; else null. */
   ui::Element* UnderPageFor(DismissTarget target) const;
   /** The startup logo is wanted: a cold start's first paint or its unlock, never over the PIN gate or a ring. */
   bool StartupLogoWanted() const;
@@ -714,7 +720,7 @@ private:
   std::optional<PendingDismiss> pending_dismiss_;
   /** Id of a page to slide in once the next SyncLayout has built it (transient page, chat overlay). */
   std::string page_enter_pending_id_;
-  /** A page sheet just pushed: it gets .shell-page-sheet-enter (slide up) once the layout is built. */
+  /** A page sheet just pushed: it slides up (Slide::Sheet) once the layout is built. */
   std::string sheet_enter_pending_id_;
   /** A swipe-back already started the slide-out; BeginAnimatedDismiss must not restart it. */
   bool slide_out_started_ = false;
@@ -794,6 +800,8 @@ private:
   /** The phone call page's "how this call got through" sheet (#call-story-sheet) and the stop it stands at. */
   ShellPageSheetGesture call_story_sheet_gesture_;
   SheetDetent call_story_sheet_detent_ = SheetDetent::Large;
+  /** The sheet was open at the last call chrome mount (a newly opened one rises, Slide::Sheet). */
+  bool call_story_sheet_up_ = false;
   ShellCallChromeGesture call_chrome_gesture_;
   ShellSplitterDrag splitter_drag_;
   ShellSplitterDrag aux_splitter_drag_;

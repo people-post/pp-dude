@@ -1,5 +1,7 @@
 #include "view/shell/ShellPageSheetGesture.h"
 
+#include "view/shell/Slide.h"
+
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>
 #include <ui/dom/ElementDocument.h>
@@ -58,6 +60,7 @@ void ShellPageSheetGesture::Detach() {
   may_drag_up_ = false;
   tracking_ = false;
   dragging_ = false;
+  offset_dp_ = 0.f;
   swallow_click_ = false;
 }
 
@@ -100,24 +103,44 @@ bool ShellPageSheetGesture::InScrollingContent(ui::Element* target) const {
   return false;
 }
 
-void ShellPageSheetGesture::SetOffset(const float dy_dp, const bool animate) {
+float ShellPageSheetGesture::TravelDp() const {
+  // Out of sight from any stop: the whole window's height.
+  const float ratio = context_ ? context_->GetDensityIndependentPixelRatio() : 1.f;
+  const float height_px = context_ ? static_cast<float>(context_->GetDimensions().y) : 0.f;
+  return ratio > 0.f ? height_px / ratio : height_px;
+}
+
+float ShellPageSheetGesture::Progress(const float dy_dp) const {
+  const float travel_dp = TravelDp();
+  return travel_dp > 0.f ? dy_dp / travel_dp : 0.f;
+}
+
+void ShellPageSheetGesture::FollowFinger(const float dy_dp) {
   if (!sheet_) {
     return;
   }
-  sheet_->SetClass("shell-page-sheet-enter", false);
-  sheet_->SetClass(kDraggingClass, !animate);
-  char buffer[64];
+  sheet_->SetClass(kDraggingClass, true);
+  const Slide slide = Slide::Sheet(sheet_, TravelDp());
   if (dy_dp < 0.f && may_drag_up_) {
     // Up: the top edge itself moves (a transform would lift the bottom off the screen).
+    char buffer[64];
     const float top_dp = std::max(PageSheetModel::kFullTopDp, press_top_dp_ + dy_dp);
     std::snprintf(buffer, sizeof(buffer), "%.1fdp", top_dp);
     sheet_->SetProperty("top", buffer);
-    sheet_->SetProperty("transform", "translateY(0dp)");
+    slide.Hold(0.f);
+    offset_dp_ = 0.f;
     return;
   }
   sheet_->RemoveProperty("top");
-  std::snprintf(buffer, sizeof(buffer), "translateY(%.1fdp)", dy_dp < 0.f ? 0.f : dy_dp);
-  sheet_->SetProperty("transform", buffer);
+  offset_dp_ = std::max(0.f, dy_dp);
+  slide.Hold(Progress(offset_dp_));
+}
+
+void ShellPageSheetGesture::SlideFromFinger(const bool out) {
+  sheet_->SetClass(kDraggingClass, false);
+  sheet_->RemoveProperty("top");
+  Slide::Sheet(sheet_, TravelDp()).Play(Progress(offset_dp_), out ? 1.f : 0.f);
+  offset_dp_ = 0.f;
 }
 
 void ShellPageSheetGesture::SetDocumentCapture(const bool enabled) {
@@ -151,15 +174,14 @@ void ShellPageSheetGesture::Release() {
   const float drag_dp = ToDp(last_y_px_ - start_y_px_);
   const float ratio = context_ ? context_->GetDensityIndependentPixelRatio() : 1.f;
   const auto to_dp = [ratio](const float px) { return ratio > 0.f ? px / ratio : px; };
-  const float height_dp = to_dp(sheet_->GetBox().GetSize(ui::BoxArea::Border).y);
   // The stops are shares of the layer the sheet stands in (its containing block).
   ui::Element* layer = sheet_->GetParentNode();
-  const float layer_height_dp = layer ? to_dp(layer->GetClientHeight()) : height_dp;
+  const float layer_height_dp =
+      layer ? to_dp(layer->GetClientHeight()) : to_dp(sheet_->GetBox().GetSize(ui::BoxArea::Border).y);
   const PageSheetModel::Release release =
       PageSheetModel::OnRelease(press_detent_, drag_dp, layer_height_dp, velocity_.AtRelease(NowMs()));
   if (release == PageSheetModel::Release::Dismiss && on_dismiss_) {
-    sheet_->RemoveProperty("top");
-    SetOffset(height_dp, true);
+    SlideFromFinger(/*out=*/true);
     auto dismiss = on_dismiss_;
     dismiss(); // may detach this gesture (the shell remounts)
     return;
@@ -171,9 +193,7 @@ void ShellPageSheetGesture::Release() {
                        : release == PageSheetModel::Release::ToHalf  ? SheetDetent::Half
                                                                      : SheetDetent::Small);
   }
-  sheet_->SetClass(kDraggingClass, false);
-  sheet_->RemoveProperty("top");
-  sheet_->SetProperty("transform", "translateY(0dp)");
+  SlideFromFinger(/*out=*/false);
 }
 
 void ShellPageSheetGesture::ProcessEvent(ui::Event& event) {
@@ -245,7 +265,7 @@ void ShellPageSheetGesture::ProcessEvent(ui::Event& event) {
       }
       last_y_px_ = y;
       velocity_.Add(NowMs(), ToDp(dy));
-      SetOffset(ToDp(dy), false);
+      FollowFinger(ToDp(dy));
       event.StopPropagation();
       break;
     }

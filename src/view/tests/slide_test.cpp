@@ -1,7 +1,8 @@
-// A page pushed on phones slides in from the right and back out, by the button or a swipe from wherever the finger let
-// go, and the page it covers (the Chats list under a chat) moves with it: 30% of the width to the left and dimmed while
-// covered (PushMotion). Explicit animations in dp, run here on a clock the test moves.
-#include "view/shell/PushMotion.h"
+// The shell's slides (Slide): a page pushed on phones slides in from the right and back out, by the button or a swipe
+// from wherever the finger let go, and the page it covers (the Chats list under a chat) moves with it: 30% of the
+// width to the left and dimmed while covered. At rest shown, every value goes back to the stylesheet (none here: no
+// inline value is left). Explicit animations in dp, run here on a clock the test moves.
+#include "view/shell/Slide.h"
 #include "view/shell/ShellSwipeBackGesture.h"
 
 #include <ui/base/SystemInterface.h>
@@ -11,8 +12,10 @@
 #include <ui/dom/ElementDocument.h>
 #include <ui/paint/RenderInterface.h>
 #include <ui/style/Property.h>
+#include <ui/base/ID.h>
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstdlib>
 #include <string>
 
@@ -30,6 +33,11 @@ public:
   void EnableScissorRegion(bool) override {}
   void SetScissorRegion(ui::Rectanglei) override {}
 };
+
+/** `e` has a value of its own for `id` (set inline, as a slide sets it), not one from the stylesheet. */
+bool Inline(ui::Element* e, const ui::PropertyId id) {
+  return e->GetLocalStyleProperties().count(id) > 0;
+}
 
 class TestClock : public ui::SystemInterface {
 public:
@@ -49,14 +57,14 @@ constexpr const char* kPushedOverList =
     "<p style=\"display: block; width: 400px; height: 40px;\">Message</p>"
     "</div></body></rml>";
 
-class PushMotionTest : public testing::Test {
+class SlideTest : public testing::Test {
 protected:
   void SetUp() override {
     ui::SetRenderInterface(&renderer_);
     ui::SetSystemInterface(&clock_);
     initialized_ = ui::Initialise();
     ASSERT_TRUE(initialized_);
-    context_ = ui::CreateContext("push-motion-test", {400, 900});
+    context_ = ui::CreateContext("slide-test", {400, 900});
     ASSERT_NE(context_, nullptr);
     document_ = context_->LoadDocumentFromMemory(kPushedOverList);
     ASSERT_NE(document_, nullptr);
@@ -73,7 +81,7 @@ protected:
   void TearDown() override {
     back_.Detach();
     if (context_) {
-      ui::RemoveContext("push-motion-test");
+      ui::RemoveContext("slide-test");
     }
     if (initialized_) {
       ui::Shutdown();
@@ -100,6 +108,14 @@ protected:
     return open == std::string::npos ? 0.f : std::strtof(text.c_str() + open + 1, nullptr);
   }
   float Dim() { return dim_->GetComputedValues().opacity(); }
+  /** ShellHost::PlayPageEnter: the chat just built slides in over the list. */
+  void SlideIn() { Slide::Push(chat_, under_, kWidth).Play(1.f, 0.f); }
+  /** At rest shown: the stylesheet has every value back (no inline one left). */
+  void ExpectRestingOnTheStylesheet() {
+    EXPECT_FALSE(Inline(chat_, ui::PropertyId::Transform));
+    EXPECT_FALSE(Inline(under_, ui::PropertyId::Transform));
+    EXPECT_FALSE(Inline(dim_, ui::PropertyId::Opacity));
+  }
 
   void AttachBack() {
     ShellSwipeBackGesture::AttachOptions options;
@@ -135,17 +151,28 @@ protected:
   int dismissed_ = 0;
 };
 
-TEST(PushMotionMathTest, ThePageUnderSitsThirtyPercentLeftWhileCovered) {
-  EXPECT_FLOAT_EQ(PushMotion::UnderOffsetDp(0.f, kWidth), -120.f);
-  EXPECT_FLOAT_EQ(PushMotion::UnderOffsetDp(200.f, kWidth), -60.f);
-  EXPECT_FLOAT_EQ(PushMotion::UnderOffsetDp(kWidth, kWidth), 0.f);
-  EXPECT_FLOAT_EQ(PushMotion::UnderOffsetDp(-50.f, kWidth), -120.f) << "clamped";
-  EXPECT_FLOAT_EQ(PushMotion::UnderOffsetDp(900.f, kWidth), 0.f);
-  EXPECT_FLOAT_EQ(PushMotion::UnderOffsetDp(10.f, 0.f), 0.f) << "no width yet: nothing to move";
+TEST(SlideMathTest, ThePageUnderSitsThirtyPercentLeftWhileCoveredAndTheDimFollows) {
+  const Slide slide = Slide::Push(nullptr, nullptr, kWidth);
+  EXPECT_TRUE(slide.Tracks().empty()) << "nothing built: nothing moves";
+  const Slide::Track under{nullptr, Slide::Channel::TranslateX, -kWidth * Slide::kUnderShiftPercent / 100.f, 0.f};
+  EXPECT_FLOAT_EQ(under.At(0.f), -120.f);
+  EXPECT_FLOAT_EQ(under.At(0.5f), -60.f);
+  EXPECT_FLOAT_EQ(under.At(1.f), 0.f);
+  EXPECT_FLOAT_EQ(under.At(-0.2f), -120.f) << "clamped";
+  EXPECT_FLOAT_EQ(under.At(2.f), 0.f);
+  EXPECT_FALSE(std::signbit(under.At(1.f))) << "never -0";
 }
 
-TEST_F(PushMotionTest, AChatSlidesInFromTheRightAndTheListDriftsLeftUnderIt) {
-  PushMotion::SlideIn(chat_, under_, kWidth);
+TEST(SlideMathTest, EachKindRunsForItsSpecAndTheShellWaitsAsLong) {
+  EXPECT_FLOAT_EQ(Slide::Push(nullptr, nullptr, kWidth).Spec().seconds, Motion::kPush.seconds);
+  EXPECT_FLOAT_EQ(Slide::Sheet(nullptr, 900.f).Spec().seconds, Motion::kSheet.seconds);
+  EXPECT_FLOAT_EQ(Slide::Drawer(nullptr, nullptr, kWidth).Spec().seconds, Motion::kDrawer.seconds);
+  EXPECT_EQ(Motion::kPush.CommitDelayMs(), 300);
+  EXPECT_EQ(Motion::kDrawer.CommitDelayMs(), 250);
+}
+
+TEST_F(SlideTest, AChatSlidesInFromTheRightAndTheListDriftsLeftUnderIt) {
+  SlideIn();
   Frames(1); // 1/60 s of the 0.3 s ease out: about a sixth of the way
   EXPECT_GT(At(chat_), 320.f) << "starts at the right edge";
   EXPECT_GT(At(under_), -25.f) << "the list starts at home";
@@ -156,15 +183,13 @@ TEST_F(PushMotionTest, AChatSlidesInFromTheRightAndTheListDriftsLeftUnderIt) {
   EXPECT_LT(At(under_), -30.f);
   EXPECT_GT(At(under_), -110.f);
   Frames(20);
-  EXPECT_FLOAT_EQ(At(chat_), 0.f);
-  EXPECT_FLOAT_EQ(At(under_), -120.f);
-  EXPECT_NEAR(Dim(), 1.f, 0.001f);
+  ExpectRestingOnTheStylesheet(); // home: the chat at 0, the list 30% left and dimmed, as the stylesheet has them
 }
 
-TEST_F(PushMotionTest, BackSlidesTheChatOutAndBringsTheListHome) {
-  PushMotion::SlideIn(chat_, under_, kWidth);
+TEST_F(SlideTest, BackSlidesTheChatOutAndBringsTheListHome) {
+  SlideIn();
   Frames(30);
-  PushMotion::SlideOut(chat_, under_, 0.f, kWidth);
+  Slide::Push(chat_, under_, kWidth).Play(0.f, 1.f);
   Frames(6);
   EXPECT_GT(At(chat_), 80.f) << "on its way out";
   EXPECT_LT(At(chat_), 380.f);
@@ -175,8 +200,8 @@ TEST_F(PushMotionTest, BackSlidesTheChatOutAndBringsTheListHome) {
   EXPECT_NEAR(Dim(), 0.f, 0.001f);
 }
 
-TEST_F(PushMotionTest, TheListFollowsTheFingerAndTheReleaseSlidesOnFromThere) {
-  PushMotion::SlideIn(chat_, under_, kWidth);
+TEST_F(SlideTest, TheListFollowsTheFingerAndTheReleaseSlidesOnFromThere) {
+  SlideIn();
   Frames(30);
   AttachBack();
   Press(4, 300);
@@ -197,8 +222,8 @@ TEST_F(PushMotionTest, TheListFollowsTheFingerAndTheReleaseSlidesOnFromThere) {
   EXPECT_NEAR(Dim(), 0.f, 0.001f);
 }
 
-TEST_F(PushMotionTest, ASwipeLetGoShortSlidesBackFromWhereItWas) {
-  PushMotion::SlideIn(chat_, under_, kWidth);
+TEST_F(SlideTest, ASwipeLetGoShortSlidesBackFromWhereItWas) {
+  SlideIn();
   Frames(30);
   AttachBack();
   Press(4, 300);
@@ -207,13 +232,11 @@ TEST_F(PushMotionTest, ASwipeLetGoShortSlidesBackFromWhereItWas) {
   EXPECT_EQ(dismissed_, 0) << "short of the threshold";
   EXPECT_GT(At(chat_), 1.f) << "slides back, no jump";
   Frames(30);
-  EXPECT_FLOAT_EQ(At(chat_), 0.f);
-  EXPECT_FLOAT_EQ(At(under_), -120.f);
-  EXPECT_NEAR(Dim(), 1.f, 0.001f);
+  ExpectRestingOnTheStylesheet(); // home: the chat at 0, the list 30% left and dimmed, as the stylesheet has them
 }
 
-TEST_F(PushMotionTest, AttachingTheSwipeLeavesASlideInRunning) {
-  PushMotion::SlideIn(chat_, under_, kWidth);
+TEST_F(SlideTest, AttachingTheSwipeLeavesASlideInRunning) {
+  SlideIn();
   Frames(2);
   AttachBack(); // the shell attaches its gestures after a rebuild, while the chat is still sliding in
   Frames(4);
@@ -223,12 +246,36 @@ TEST_F(PushMotionTest, AttachingTheSwipeLeavesASlideInRunning) {
   EXPECT_FLOAT_EQ(At(chat_), 0.f);
 }
 
-TEST_F(PushMotionTest, NothingUnderMovesOnlyThePage) {
-  PushMotion::SlideIn(chat_, nullptr, kWidth);
+TEST_F(SlideTest, NothingUnderMovesOnlyThePage) {
+  Slide::Push(chat_, nullptr, kWidth).Play(1.f, 0.f);
+  Frames(2);
+  EXPECT_GT(At(chat_), 100.f) << "sliding";
+  EXPECT_FALSE(Inline(under_, ui::PropertyId::Transform));
   Frames(30);
-  EXPECT_FLOAT_EQ(At(chat_), 0.f);
-  EXPECT_EQ(under_->GetLocalProperty("transform"), nullptr);
-  PushMotion::SlideIn(nullptr, nullptr, kWidth); // nothing built: nothing to do
+  EXPECT_FALSE(Inline(chat_, ui::PropertyId::Transform));
+  Slide::Push(nullptr, nullptr, kWidth).Play(1.f, 0.f); // nothing built: nothing to do
+}
+
+TEST_F(SlideTest, OutOfSightTheValuesStayUntilTheShellTakesThePageAway) {
+  SlideIn();
+  Frames(30);
+  Slide::Push(chat_, under_, kWidth).Play(0.f, 1.f);
+  Frames(30);
+  EXPECT_FLOAT_EQ(At(chat_), kWidth) << "out at the right edge, not back on the stylesheet's 0";
+  EXPECT_NEAR(Dim(), 0.f, 0.001f);
+}
+
+TEST_F(SlideTest, AHeldPageStaysWhereTheFingerHasIt) {
+  SlideIn();
+  Frames(30);
+  const Slide slide = Slide::Push(chat_, under_, kWidth);
+  slide.Hold(0.25f);
+  Frames(30);
+  EXPECT_NEAR(At(chat_), 100.f, 0.5f) << "still under the finger, not handed back";
+  EXPECT_NEAR(At(under_), -90.f, 0.5f);
+  slide.Play(0.25f, 0.f);
+  Frames(30);
+  ExpectRestingOnTheStylesheet();
 }
 
 } // namespace

@@ -6,6 +6,7 @@
 #include <ui/dom/Context.h>
 #include <ui/dom/ElementDocument.h>
 #include <ui/paint/RenderInterface.h>
+#include <ui/style/ComputedValues.h>
 #include <gtest/gtest.h>
 
 #include <cstdlib>
@@ -1025,6 +1026,36 @@ TEST_F(ContextMenuKeyboardTest, AnotherRowOrClosingTheSheetLeavesTheKeyboardAsIt
   EXPECT_EQ(keyboard_.deactivations, 0);
   EXPECT_TRUE(keyboard_.up);
   EXPECT_EQ(context_->GetFocusElement(), draft_);
+}
+
+// A phone sheet closed slides out (Slide::Sheet) while the menu is already closed: its layer stays a moment, taking no
+// taps and with none of the menu's ids, so the next menu (opened at once) is the one they find; then it goes.
+TEST_F(ContextMenuKeyboardTest, AClosedSheetSlidesOutInertAndTheNextMenuOwnsTheIds) {
+  PressAndHoldMessage();
+  Lift();
+  Frame();
+  ui::Element* scrim = document_->GetElementById("context-menu-scrim");
+  ASSERT_NE(scrim, nullptr);
+  Tap(scrim);
+  Frame();
+  EXPECT_FALSE(ContextMenuHost::Instance().IsOpen());
+  ui::ElementList leaving;
+  document_->GetElementsByClassName(leaving, "context-menu-layer--leaving");
+  ASSERT_EQ(leaving.size(), 1u) << "still there, sliding out";
+  EXPECT_TRUE(leaving.front()->GetId().empty());
+  EXPECT_EQ(document_->GetElementById("context-menu-scrim"), nullptr) << "no id left on it";
+  EXPECT_EQ(leaving.front()->GetComputedValues().pointer_events(), ui::Style::PointerEvents::None) << "no taps";
+
+  PressAndHoldMessage();
+  Lift();
+  Frame();
+  ui::Element* layer = document_->GetElementById("context-menu-layer");
+  ASSERT_NE(layer, nullptr);
+  EXPECT_FALSE(layer->IsClassSet("context-menu-layer--leaving")) << "the ids are the open menu's";
+  ContextMenuHost::Instance().Dismiss(); // a new close takes the old one away first
+  leaving.clear();
+  document_->GetElementsByClassName(leaving, "context-menu-layer--leaving");
+  EXPECT_EQ(leaving.size(), 1u) << "only the one just closed";
 }
 
 TEST_F(ContextMenuKeyboardTest, ATapOnAMessageWhileTypingStillPutsTheKeyboardAway) {

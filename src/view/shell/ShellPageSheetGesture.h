@@ -45,7 +45,13 @@ private:
   bool ScrolledToTop(ui::Element* target) const;
   /** Pressed inside content that can scroll (an answer list with more to show): a drag up scrolls it. */
   bool InScrollingContent(ui::Element* target) const;
-  void SetOffset(float dy_dp, bool animate);
+  /** Where the finger has the sheet, `dy_dp` from where it stood (Slide::Sheet, held). */
+  void FollowFinger(float dy_dp);
+  /** Let go: the sheet slides on out, or back to its stop, from where the finger left it. */
+  void SlideFromFinger(bool out);
+  /** How far the sheet travels out of sight (the window's height), and `dy_dp` as a share of it. */
+  float TravelDp() const;
+  float Progress(float dy_dp) const;
   void SetDocumentCapture(bool enabled);
   void Release();
   float ToDp(int px) const;
@@ -59,6 +65,8 @@ private:
   /** The stop the sheet showed at the press, and its top edge then (dp from its containing block). */
   SheetDetent press_detent_ = SheetDetent::Full;
   float press_top_dp_ = 0.f;
+  /** How far down the finger has the sheet now (0 at its stop). */
+  float offset_dp_ = 0.f;
   /** This press may drag the sheet up (below full height, pressed outside scrolling content). */
   bool may_drag_up_ = false;
   PageSheetModel::Velocity velocity_;

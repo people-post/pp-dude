@@ -24,7 +24,6 @@
 #include "view/shell/MascotFigure.h"
 #include "view/shell/MascotPack.h"
 #include "view/shell/ShellLayoutRml.h"
-#include "view/shell/PushMotion.h"
 #include "view/shell/ShellStatusbar.h"
 #include "view/shell/ShellBaseHide.h"
 #include "view/UiFrameStats.h"
@@ -80,8 +79,6 @@ constexpr int kImeLatchMinDp = ShellLayout::kImeLatchMinDp;
 constexpr float kWideRailDp = 64.f;
 constexpr float kWideToastBottomDp = 96.f;
 
-/** Page push / back slide (DESIGN-pp-ui §7); keep equal to the 0.3s in components.rcss. */
-constexpr int kPageSlideMs = 300;
 constexpr int64_t kSlowSyncLayoutMs = 30; // two 60 Hz frames
 /** Fallback emoji panel height when the OSK has never been shown this session. */
 constexpr int kDefaultEmojiKeyboardPanelDp = 280;
@@ -403,7 +400,9 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
                            }));
     ctor.BindEventCallback("hidden_tab_back", DataEvent<>([this]() { HiddenTabBack(); }));
     ctor.BindEventCallback("open_ai_drawer", DataEvent<>([this]() { OpenAiDrawer(); }));
-    ctor.BindEventCallback("close_ai_drawer", DataEvent<>([this]() { CloseAiDrawer(); }));
+    ctor.BindEventCallback("close_ai_drawer", DataEvent<>([this]() {
+                             RequestDismiss(DismissStyle::Animated, DismissTarget::AiDrawer); // slides out first
+                           }));
     ctor.BindEventCallback("open_scan_qr", DataEvent<>([this]() {
                              if (scan_action_) {
                                scan_action_();
@@ -1152,6 +1151,9 @@ void ShellHost::CloseAiDrawer() {
   }
   state_.ai_drawer_open = false;
   drawer_enter_pending_ = false;
+  if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::AiDrawer) {
+    pending_dismiss_.reset(); // closed at once (a tab, a chat, a ring) while it slid out
+  }
   // Released now: a picked row's click is still being dispatched, and its DOM goes on the next UI turn.
   drawer_session_swipe_.Detach();
   DataModelHost::Instance().Dirty("window", "ai_drawer_open");
@@ -1218,8 +1220,11 @@ void ShellHost::RemountAiDrawerNow() {
   }
   drawer_open_gesture_.Detach();
   MountAiDrawer();
-  if (ui::Element* layer = host->GetFirstChild(); layer && std::exchange(drawer_enter_pending_, false)) {
-    layer->SetClass("shell-drawer-layer--enter", true); // slides in (and the scrim fades in) once, when opened
+  if (std::exchange(drawer_enter_pending_, false)) {
+    // Slides in (and the scrim comes up) once, when opened; not when the list is drawn again.
+    if (ui::Element* drawer = PageElementFor(DismissTarget::AiDrawer)) {
+      SlideFor(DismissTarget::AiDrawer, drawer).Play(1.f, 0.f);
+    }
   }
   ApplySafeAreaLayout(); // its bottom row clears the home indicator
 }
@@ -1645,10 +1650,45 @@ ui::Element* ShellHost::PageElementFor(DismissTarget target) const {
         return context_->GetDocument(0)->GetElementById(sheet_id.c_str());
       }
       break;
+    case DismissTarget::AiDrawer:
+      if (ui::Element* host = context_->GetDocument(0)->GetElementById("shell-ai-drawer-host")) {
+        ui::ElementList drawers;
+        host->GetElementsByClassName(drawers, "shell-drawer");
+        return drawers.empty() ? nullptr : drawers.front();
+      }
+      break;
     default:
       break;
   }
   return id ? context_->GetDocument(0)->GetElementById(id) : nullptr;
+}
+
+Slide ShellHost::SlideFor(const DismissTarget target, ui::Element* page) const {
+  if (target == DismissTarget::AiDrawer) {
+    ui::Element* layer = page ? page->GetParentNode() : nullptr;
+    ui::ElementList scrims;
+    if (layer) {
+      layer->GetElementsByClassName(scrims, "shell-drawer-scrim");
+    }
+    return Slide::Drawer(page, scrims.empty() ? nullptr : scrims.front(), state_.shell_width_dp);
+  }
+  if (target == DismissTarget::OverlayLayer && TopPageSheet()) {
+    return Slide::Sheet(page, WindowHeightDp());
+  }
+  // A pushed page: as wide as it is laid out (a settings page beside the list on a tablet), else the window.
+  const float ratio = context_ ? context_->GetDensityIndependentPixelRatio() : 1.f;
+  const float width_px = page ? page->GetBox().GetSize(ui::BoxArea::Border).x : 0.f;
+  const float width_dp = ratio > 0.f && width_px > 0.f ? width_px / ratio : state_.shell_width_dp;
+  return Slide::Push(page, UnderPageFor(target), width_dp);
+}
+
+float ShellHost::WindowHeightDp() const {
+  if (!context_) {
+    return 0.f;
+  }
+  const float ratio = context_->GetDensityIndependentPixelRatio();
+  const float height_px = static_cast<float>(context_->GetDimensions().y);
+  return ratio > 0.f ? height_px / ratio : height_px;
 }
 
 bool ShellHost::TopPageSheet() const {
@@ -1663,7 +1703,7 @@ void ShellHost::PlayPageEnter(const char* element_id) {
   // The Chats list under a chat drifts left as the chat covers it.
   ui::Element* under =
       std::string_view(element_id) == "shell-chat-overlay" ? UnderPageFor(DismissTarget::CompactChatOverlay) : nullptr;
-  PushMotion::SlideIn(context_->GetDocument(0)->GetElementById(element_id), under, state_.shell_width_dp);
+  Slide::Push(context_->GetDocument(0)->GetElementById(element_id), under, state_.shell_width_dp).Play(1.f, 0.f);
 }
 
 ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
@@ -1682,27 +1722,16 @@ void ShellHost::BeginAnimatedDismiss(DismissTarget target) {
     CommitDismiss(target);
     return;
   }
-  int delay_ms = 220;
   const bool gesture_started = std::exchange(slide_out_started_, false);
+  // A swipe-back's own slide (a full-screen viewer has no page here) runs as long as a push's.
+  int delay_ms = gesture_started ? Motion::kPush.CommitDelayMs() : 220;
   if (ui::Element* page = PageElementFor(target)) {
-    delay_ms = kPageSlideMs;
-    if (!gesture_started && target == DismissTarget::OverlayLayer) {
-      // Page sheet (scrim tap, close button): slide it down, as a released swipe does.
-      const float ratio = context_->GetDensityIndependentPixelRatio();
-      const float height_px = page->GetBox().GetSize(ui::BoxArea::Border).y;
-      const float height_dp = ratio > 0.f && height_px > 0.f ? height_px / ratio : 800.f;
-      page->SetClass("shell-page-sheet-enter", false);
+    const Slide slide = SlideFor(target, page);
+    delay_ms = slide.Spec().CommitDelayMs();
+    if (!gesture_started) {
+      // A button, a key or a scrim: out the way a released swipe goes, the page it covered back with it.
       page->SetClass("shell-swipe-dragging", false);
-      const std::string value = "translateY(" + std::to_string(static_cast<int>(height_dp)) + "dp)";
-      page->SetProperty("transform", value.c_str());
-    } else if (!gesture_started) {
-      // Back button / key: slide the page out to the right with the same 0.3s transition a released swipe uses.
-      // The drag class (transition: none) and the enter animation must be gone for the transition to run.
-      const float ratio = context_->GetDensityIndependentPixelRatio();
-      const float width_px = page->GetBox().GetSize(ui::BoxArea::Border).x;
-      const float width_dp = ratio > 0.f && width_px > 0.f ? width_px / ratio : state_.shell_width_dp;
-      page->SetClass("shell-swipe-dragging", false);
-      PushMotion::SlideOut(page, UnderPageFor(target), 0.f, width_dp); // the page it covered comes back with it
+      slide.Play(0.f, 1.f);
     }
   }
   pending_dismiss_ = PendingDismiss{
@@ -1743,6 +1772,9 @@ void ShellHost::CommitDismiss(DismissTarget target) {
       return;
     case DismissTarget::HiddenTab:
       HiddenTabBack();
+      return;
+    case DismissTarget::AiDrawer:
+      CloseAiDrawer();
       return;
   }
 }
@@ -3970,7 +4002,7 @@ void ShellHost::SyncLayout() {
     if (ui::Element* sheet = context_ && context_->GetNumDocuments() > 0
                                  ? context_->GetDocument(0)->GetElementById(sheet_id.c_str())
                                  : nullptr) {
-      sheet->SetClass("shell-page-sheet-enter", true);
+      Slide::Sheet(sheet, WindowHeightDp()).Play(1.f, 0.f);
     }
   }
   // Spurious change/blur can land on the next UI turn after remount.
@@ -4193,6 +4225,9 @@ void ShellHost::RemountCallChromeNow() {
   if (!state_.call_in_progress.story_sheet_open) {
     call_story_sheet_detent_ = SheetDetent::Large;
   }
+  // It rises when it opens, not when the call page is drawn again with it open.
+  const bool story_sheet_opens = state_.call_in_progress.story_sheet_open && !call_story_sheet_up_;
+  call_story_sheet_up_ = state_.call_in_progress.story_sheet_open;
   MountRingCard(doc);
   MountLiveSlot(doc);
   if (ui::Element* bar_mount = doc->GetElementById("shell-call-in-progress-mount")) {
@@ -4214,6 +4249,9 @@ void ShellHost::RemountCallChromeNow() {
   call_key_press_.Attach(doc); // the wide cards' keys are rebuilt by every SyncLayout
   picture_keys_.Remounted(state_.layout_mode != LayoutMode::Compact && state_.call_in_progress.active &&
                           CallPictureOnScreen());
+  if (ui::Element* sheet = story_sheet_opens ? doc->GetElementById("call-story-sheet") : nullptr) {
+    Slide::Sheet(sheet, WindowHeightDp()).Play(1.f, 0.f);
+  }
   DirtyCallChrome();
   AttachCallChromeGesture();
   ApplySafeAreaLayout(); // the phone call page reaches under the status bar and clears the home indicator

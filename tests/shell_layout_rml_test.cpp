@@ -1,7 +1,7 @@
 #include "view/shell/ShellLayoutRml.h"
 #include "i18n/LocalizationService.h"
 #include "view/ShellLayout.h"
-#include "view/shell/PushMotion.h"
+#include "view/shell/Slide.h"
 
 #include <gtest/gtest.h>
 
@@ -352,7 +352,7 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
 }
 
 // A chat opened from Chats is pushed over the list, iOS style: the list stays under it, 30% to the left and dimmed,
-// and moves with the chat (PushMotion).
+// and moves with the chat (Slide::Push).
 TEST(ShellLayoutRmlTest, TheChatsListStaysUnderAPushedChatWithItsDim) {
   ShellState state = WithChatPane(LayoutMode::Compact);
   state.compact_chat_open = true;
@@ -367,13 +367,28 @@ TEST(ShellLayoutRmlTest, TheChatsListStaysUnderAPushedChatWithItsDim) {
   const size_t resting = css.find(".shell-nav-page--under-overlay {\n  position: relative;");
   ASSERT_NE(resting, std::string::npos);
   char shift[48];
-  std::snprintf(shift, sizeof(shift), "transform: translateX(-%.0f%%);", PushMotion::kUnderShiftPercent);
+  std::snprintf(shift, sizeof(shift), "transform: translateX(-%.0f%%);", Slide::kUnderShiftPercent);
   EXPECT_EQ(css.find(shift, resting), css.find("transform:", resting)) << "the code's shift is the stylesheet's";
-  EXPECT_EQ(css.find("translateX(100%)"), std::string::npos) << "no percent slides: they do not move (PushMotion)";
+  EXPECT_EQ(css.find("translateX(100%)"), std::string::npos) << "no percent slides: they do not move (Slide)";
   EXPECT_NE(ReadAsset("themes/colors-light.rcss").find(".shell-under-dim {"), std::string::npos);
 
   state.nav_tab = NavTab::Home; // a chat over AI: nothing under it to move
   EXPECT_EQ(ShellLayoutRml(state, false, "").ShellRoot().find("shell-under-dim"), std::string::npos);
+}
+
+// The stylesheet rests what Slide moves (Motion: one place for every slide's time): a sheet's stops move as long as it
+// rises, and no CSS slide is left that would not move or would fight Slide.
+TEST(ShellLayoutRmlTest, TheStylesheetRestsWhatSlideMovesAndRunsNoSlideOfItsOwn) {
+  const std::string css = ReadAsset("themes/components.rcss");
+  const size_t sheet = css.find("\n.shell-page-sheet {\n");
+  ASSERT_NE(sheet, std::string::npos);
+  char stops[48];
+  std::snprintf(stops, sizeof(stops), "transition: top %.1fs cubic-out;", Motion::kSheet.seconds);
+  EXPECT_EQ(css.find(stops, sheet), css.find("transition:", sheet)) << "a stop moves as long as the sheet rises";
+  for (const char* gone : {"shell-drawer-in", "shell-drawer-layer--enter", "shell-page-sheet-in",
+                           "shell-page-sheet-enter", "shell-page-enter", "translateY(100%)", "translateX(-100%)"}) {
+    EXPECT_EQ(css.find(gone), std::string::npos) << gone;
+  }
 }
 
 TEST(ShellLayoutRmlTest, OnlyHomeMarksTheTabBarToBlendWithTheDock) {

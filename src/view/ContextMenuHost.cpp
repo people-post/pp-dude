@@ -4,6 +4,7 @@
 #include "view/RmlEscape.h"
 
 #include "view/ViewSystem.h"
+#include "view/ViewWindow.h"
 
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>
@@ -28,6 +29,16 @@
 namespace pp::dude::view {
 
 namespace {
+
+/** `root` and everything in it answer to no id any more (a menu's layer on its way out, beside the next menu's). */
+void DropIds(ui::Element* root) {
+  if (!root->GetId().empty()) {
+    root->SetId("");
+  }
+  for (int i = 0; i < root->GetNumChildren(); ++i) {
+    DropIds(root->GetChild(i));
+  }
+}
 
 ui::Element* EventAnchorElement(ui::Event& ev) {
   ui::Element* target = ev.GetCurrentElement();
@@ -922,6 +933,7 @@ void ContextMenuHost::RenderMenu(const ContextMenuRequest& request, const std::v
     LayoutBar(request.position);
   } else {
     LayoutActionSheet();
+    SheetSlide(panel_).Play(1.f, 0.f); // rises from the bottom over its scrim
   }
 }
 
@@ -1090,6 +1102,8 @@ void ContextMenuHost::Dismiss() {
   // Capture and clear before RemoveEventListener: DetachEvent invokes OnDetach, which
   // would otherwise null layer_ mid-function and crash the second RemoveEventListener.
   ui::Element* layer = layer_;
+  ui::Element* sheet = presentation_ == Presentation::ActionSheet ? panel_ : nullptr;
+  const float sheet_from = SheetProgress(std::exchange(sheet_drag_dp_, 0.f));
   EndSheetDrag();
   sheet_swallow_click_ = false;
   sheet_press_target_ = nullptr;
@@ -1107,7 +1121,17 @@ void ContextMenuHost::Dismiss() {
     layer->RemoveEventListener(ui::EventId::Click, this, true);
     layer->RemoveEventListener(ui::EventId::Mousemove, this, true);
     layer->RemoveEventListener(ui::EventId::Mouseup, this, true);
-    if (ui::Element* parent = layer->GetParentNode()) {
+    if (sheet) {
+      // The menu is closed now; only its sheet stays a moment to slide out (from where a finger left it), taking no
+      // taps and answering to none of the menu's ids. Update takes the layer away.
+      RemoveLeavingLayers();
+      SheetSlide(sheet).Play(sheet_from, 1.f);
+      layer->SetProperty("pointer-events", "none");
+      layer->SetClass("context-menu-layer--leaving", true);
+      DropIds(layer);
+      leaving_until_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(Motion::kSheet.CommitDelayMs());
+      RequestViewFrame();
+    } else if (ui::Element* parent = layer->GetParentNode()) {
       parent->RemoveChild(layer);
     }
   }
@@ -1140,7 +1164,46 @@ void ContextMenuHost::RequestDismiss(bool restore_focus) {
   dismiss_pending_ = true;
 }
 
+Slide ContextMenuHost::SheetSlide(ui::Element* sheet) const {
+  ui::Element* layer = sheet ? sheet->GetParentNode() : nullptr;
+  return Slide::Sheet(sheet, layer ? layer->GetElementById("context-menu-scrim") : nullptr, SheetTravelDp());
+}
+
+float ContextMenuHost::SheetTravelDp() const {
+  // Out of sight: the window's height.
+  return context_ ? static_cast<float>(context_->GetDimensions().y) / std::max(0.01f, Ratio()) : 0.f;
+}
+
+float ContextMenuHost::SheetProgress(const float dy_dp) const {
+  const float travel_dp = SheetTravelDp();
+  return travel_dp > 0.f ? dy_dp / travel_dp : 0.f;
+}
+
+float ContextMenuHost::Ratio() const {
+  return context_ ? context_->GetDensityIndependentPixelRatio() : 1.f;
+}
+
+void ContextMenuHost::RemoveLeavingLayers() {
+  leaving_until_.reset();
+  for (int i = 0; context_ && i < context_->GetNumDocuments(); ++i) {
+    ui::ElementList leaving;
+    context_->GetDocument(i)->GetElementsByClassName(leaving, "context-menu-layer--leaving");
+    for (ui::Element* layer : leaving) {
+      if (ui::Element* parent = layer->GetParentNode()) {
+        parent->RemoveChild(layer);
+      }
+    }
+  }
+}
+
 void ContextMenuHost::Update() {
+  if (leaving_until_) {
+    if (std::chrono::steady_clock::now() >= *leaving_until_) {
+      RemoveLeavingLayers();
+    } else {
+      RequestViewFrame(); // Update runs before the engine's: one more frame takes it away once it is out
+    }
+  }
   if (release_guard_done_) {
     ReleaseGuardEnd();
   }
@@ -1599,10 +1662,8 @@ bool ContextMenuHost::HandleSheetEvent(ui::Event& event) {
       sheet_prev_at_ = sheet_last_at_;
       sheet_last_y_ = y;
       sheet_last_at_ = now;
-      char buffer[48];
-      std::snprintf(buffer, sizeof(buffer), "translateY(%dpx)", std::max(0, dy));
-      panel_->SetClass("context-menu-sheet--dragging", true);
-      panel_->SetProperty("transform", buffer);
+      sheet_drag_dp_ = static_cast<float>(std::max(0, dy)) / std::max(0.01f, Ratio());
+      SheetSlide(panel_).Hold(SheetProgress(sheet_drag_dp_));
       event.StopPropagation();
       return true;
     }
@@ -1624,12 +1685,12 @@ bool ContextMenuHost::HandleSheetEvent(ui::Event& event) {
       const bool recent = ToSeconds(now - sheet_last_at_) < 0.1;
       const float speed_dp =
           seconds > 0.0 && recent ? static_cast<float>((sheet_last_y_ - sheet_prev_y_) / seconds) / dp : 0.f;
-      panel_->SetClass("context-menu-sheet--dragging", false);
       if (drag_px >= height_px * kSheetDismissShare ||
           (drag_px >= kSheetFlickMinDp * dp && speed_dp >= kSheetFlickDpPerS)) {
-        RequestDismiss(/*restore_focus=*/true);
+        RequestDismiss(/*restore_focus=*/true); // slides on out from here (Dismiss)
       } else {
-        panel_->SetProperty("transform", "translateY(0px)");
+        SheetSlide(panel_).Play(SheetProgress(sheet_drag_dp_), 0.f);
+        sheet_drag_dp_ = 0.f;
       }
       return true;
     }

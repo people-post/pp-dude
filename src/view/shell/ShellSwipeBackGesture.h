@@ -40,7 +40,7 @@ public:
      */
     ui::Element* transform_target = nullptr;
     /**
-     * Optional: the page the sliding one covers. It follows the slide (PushMotion): back in from the left and
+     * Optional: the page the sliding one covers. It follows the slide (Slide::Push): back in from the left and
      * lighter as the finger uncovers it, and either way with the release.
      */
     ui::Element* under = nullptr;
@@ -78,7 +78,7 @@ private:
   void EndDrag();
   /** Gives back what this press took from the shared axis lock (see UpdateDrag's Vertical branch). */
   void ReleaseAxisLock();
-  /** Moves the surface to `dx_dp` from where it is (PushMotion: at once under a finger, else sliding), and the page
+  /** Moves the surface to `dx_dp` from where it is (Slide::Push: held under a finger, else sliding), and the page
    *  under it along (`options_.under`). */
   void SetSurfaceOffset(float dx_dp, bool animate);
   void SetDocumentDragCapture(bool enabled);
