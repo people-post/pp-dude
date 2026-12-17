@@ -6,7 +6,7 @@ every step leaves the app working.
 - [x] **nv1 One stack per tab, nothing visible changes.** `ShellState` holds a stack per tab of entries; the chat
   overlay, the pushed pages and the settings section / page become entries; back, the swipe and the page under follow
   the top entry. Tab switches still clear (a chat under a hidden tab waits on its own tab's stack, as before).
-- [ ] **nv2 Routes and keeping stacks.** Entries get their route; owners load an entry from it when it shows again
+- [x] **nv2 Routes and keeping stacks.** Entries get their route; owners load an entry from it when it shows again
   (NV005); the covered snapshots and the picker's return go. A tab keeps its stack (NV002); Contacts is pushed on the
   current stack and the hidden tabs go (NV006); Settings from a hint switches tab (NV007).
 - [ ] **nv3 The bar layer: back and title.** One bar per stack above its pages: the chevron (from the stack's depth), the

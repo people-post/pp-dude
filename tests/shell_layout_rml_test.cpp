@@ -43,9 +43,9 @@ ShellState WithChatPane(const LayoutMode mode) {
   return state;
 }
 
-// The phone's chat, on the shown tab's stack (under a hidden tab: on the stack of the tab it was entered from).
+// The phone's chat, on the shown tab's stack.
 void SetChat(ShellState& state, const bool open) {
-  NavStack& stack = ShellLayout::StackOf(state, ShellLayout::ChatTab(state));
+  NavStack& stack = ShellLayout::Stack(state);
   open ? stack.OpenChat() : stack.CloseChat();
 }
 
@@ -128,14 +128,14 @@ TEST(ShellLayoutRmlTest, ACompactWindowHasTheTabBarAndSettingsIsItsThirdSegment)
                   "<div class=\"shell-nav-rail shell-nav-rail--compact shell-nav-rail--text\" "
                   "id=\"shell-nav-rail-mount\">"))
       << "the three-word tab bar mounts here";
-  EXPECT_FALSE(Has(chats, "shell-nav-page--hidden-tab"));
+  EXPECT_FALSE(Has(chats, "shell-nav-page--fixed-title"));
 
   // Settings (Me) fills the screen above the tab bar (TODO #200), as a root page of the bar.
   state.nav_tab = NavTab::Me;
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(rml, "id=\"shell-bottom-chrome\""));
   EXPECT_TRUE(Has(rml, "shell-nav-page--tab-bar")) << "its list clears the bar";
-  EXPECT_TRUE(Has(rml, "shell-nav-page--hidden-tab"));
+  EXPECT_TRUE(Has(rml, "shell-nav-page--fixed-title")) << "large titles come in nav-stacks nv3";
   EXPECT_TRUE(Has(rml, "id=\"pane-body-settings\""));
   EXPECT_FALSE(Has(rml, "account-sheet"));
   EXPECT_FALSE(Has(rml, "close_account_sheet"));
@@ -156,7 +156,7 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarHasThreeWordsAndTheDesktopRailFourTabs) {
   EXPECT_TRUE(Has(phone_bar, "select_nav_tab('home')"));
   EXPECT_TRUE(Has(phone_bar, "select_nav_tab('sessions')"));
   EXPECT_TRUE(Has(phone_bar, "select_nav_tab('me')"));
-  EXPECT_TRUE(Has(phone_bar, "data-class-shell-nav-tab--active=\"nav_bar_tab == 'me'\""));
+  EXPECT_TRUE(Has(phone_bar, "data-class-shell-nav-tab--active=\"nav_tab == 'me'\""));
   EXPECT_TRUE(Has(phone_bar, "{{i18n:nav.home}}"));
   EXPECT_TRUE(Has(phone_bar, "{{i18n:nav.sessions}}"));
   EXPECT_TRUE(Has(phone_bar, "{{i18n:nav.me}}"));
@@ -180,9 +180,6 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
     EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f);
     EXPECT_TRUE(bar_drawn());
   }
-  state.nav_tab = NavTab::Contacts;
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f);
-  EXPECT_FALSE(bar_drawn());
   state.nav_tab = NavTab::Me; // Settings keeps the bar (TODO #200)
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f);
   EXPECT_TRUE(bar_drawn());
@@ -240,29 +237,37 @@ TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBar) {
   EXPECT_FALSE(Has(root(), "id=\"shell-bottom-chrome\""));
   state.secret_page_open = false;
 
-  // A chat left open under Settings is not on screen: Settings keeps its bar, and the chat view has none.
+  // A chat kept on Chats' stack is not on screen under Settings: Settings keeps its bar, and the chat view has none.
+  state.nav_tab = NavTab::Sessions;
   SetChat(state, true);
+  state.nav_tab = NavTab::Me;
   EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\""));
+  EXPECT_FALSE(Has(root(), "shell-chat-overlay"));
   state.nav_tab = NavTab::Sessions;
   EXPECT_TRUE(Has(root(), "shell-chat-overlay"));
   EXPECT_FALSE(Has(root(), "id=\"shell-bottom-chrome\""));
+  SetChat(state, false);
 
   state.nav_tab = NavTab::Me;
-  SetChat(state, false);
   state.layout_mode = LayoutMode::Expanded;
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "the desktop has its rail";
   EXPECT_FALSE(Has(root(), "shell-nav-page--tab-bar"));
 }
 
-// A hidden tab entered over an open chat (an invite, Settings from the AI) is drawn instead of the chat overlay.
-TEST(ShellLayoutRmlTest, AHiddenTabIsDrawnOverAChatLeftOpen) {
+// Phones have no Contacts tab (projects/nav-stacks NV006): Contacts is pushed over what shows, a chat too, which its
+// back shows again.
+TEST(ShellLayoutRmlTest, ContactsIsAPagePushedOverAnOpenChat) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.nav_tab = NavTab::Contacts;
+  state.nav_tab = NavTab::Sessions;
   SetChat(state, true);
+  PaneState contacts;
+  contacts.spec.key = "contacts";
+  contacts.id = 5;
+  PushPage(state, contacts);
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
+  EXPECT_TRUE(Has(rml, "shell-chat-overlay")) << "the chat stays under it";
   EXPECT_TRUE(Has(rml, "id=\"pane-body-contacts\""));
-  EXPECT_TRUE(Has(rml, "shell-nav-page--hidden-tab"));
-  EXPECT_FALSE(Has(rml, "shell-chat-overlay"));
+  EXPECT_FALSE(Has(rml, "shell-nav-page--fixed-title"));
   EXPECT_FALSE(Has(rml, "shell-bottom-chrome"));
 }
 
@@ -290,17 +295,15 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
   EXPECT_TRUE(Has(desktop, "<button class=\"shell-back-btn\" type=\"button\" data-event-click=\"transient_back()\">"));
   EXPECT_FALSE(Has(desktop, "shell-circle-btn"));
 
-  // The views' own backs: Settings' pages, the hidden tabs' roots, the group picker.
+  // The views' own backs: Settings' pages and the group picker. Settings' home is a tab's first page and has none;
+  // Contacts is a pushed page and has the shell's (projects/nav-stacks NV006, NV007).
   const std::string settings = ReadAsset("views/settings.rml");
   EXPECT_EQ(Count(settings, "class=\"settings-back-btn shell-circle-btn\""), 2u);
-  EXPECT_TRUE(Has(settings,
-                  "class=\"pane-nav-back shell-circle-btn\" type=\"button\" data-model=\"window\" "
-                  "data-if=\"chat_under_hidden_tab\" data-event-click=\"hidden_tab_back()\""))
-      << "Settings' arrow shows only while a chat thread is open under it";
+  EXPECT_FALSE(Has(settings, "pane-nav-back"));
+  EXPECT_FALSE(Has(settings, "hidden_tab_back"));
   EXPECT_TRUE(Has(settings, "{{i18n:settings.title}}"));
-  EXPECT_TRUE(Has(ReadAsset("views/contacts.rml"),
-                  "class=\"pane-nav-back shell-circle-btn\" type=\"button\" "
-                  "data-model=\"window\" data-event-click=\"hidden_tab_back()\""));
+  EXPECT_FALSE(Has(ReadAsset("views/contacts.rml"), "pane-nav-back"));
+  EXPECT_FALSE(Has(ReadAsset("views/contacts.rml"), "hidden_tab_back"));
   EXPECT_TRUE(Has(ReadAsset("views/people_picker.rml"),
                   "class=\"shell-circle-btn people-picker-back-circle\" type=\"button\" "
                   "data-event-click=\"back_picker()\""));
@@ -348,7 +351,7 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
   EXPECT_TRUE(Has(phone, "id=\"shell-nav-pill\""));
   EXPECT_LT(phone.find("shell-nav-pill-track"), phone.find("shell-nav-tab ")) << "the pill paints under the words";
   for (const char* tab : {"home", "sessions", "me"}) {
-    EXPECT_TRUE(Has(phone, std::string("data-class-shell-nav-pill--at-") + tab + "=\"nav_bar_tab == '" + tab + "'\""))
+    EXPECT_TRUE(Has(phone, std::string("data-class-shell-nav-pill--at-") + tab + "=\"nav_tab == '" + tab + "'\""))
         << tab;
   }
   const std::string css = ReadAsset("themes/components.rcss");
@@ -465,7 +468,7 @@ TEST(ShellLayoutRmlTest, TheTabsPageStaysUnderTheFirstPagePushedOverItWithItsDim
   EXPECT_FALSE(ShellLayout::NavPageUnderTransient(state)) << "the chat is under the page";
   EXPECT_TRUE(ShellLayout::ChatUnderTransient(state));
   PopAllPages(state);
-  state.nav_tab = NavTab::Contacts; // a hidden tab drawn instead of the chat left open under it, a page over it
+  state.nav_tab = NavTab::Me; // Chats keeps the chat on its stack; Settings shows, a page over it
   PushPage(state, Pushed("contact_detail", 2));
   EXPECT_TRUE(ShellLayout::NavPageUnderTransient(state));
   EXPECT_FALSE(ShellLayout::ChatUnderTransient(state));

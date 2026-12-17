@@ -25,22 +25,15 @@ struct ShellLayout {
    *  which the phone shows in a drawer. The phone layout keeps NavContentKey (Home has no list there). */
   static const char* ExpandedNavContentKey(NavTab tab);
   static bool ExpandedTabHasSecondary(NavTab tab);
-  /** Phones: Me and Contacts are tabs with no button in the tab bar (DEV/PLAN-minimal-nav.md A). They are entered
-   *  from an avatar or an invite, show no tab bar, and their root page's back returns to the tab they came from. */
-  static bool IsHiddenTabOnCompact(NavTab tab);
-  /** Phone layout on a hidden tab (IsHiddenTabOnCompact): its page covers a chat overlay left open under it. */
-  static bool HiddenTabShown(const ShellState& state);
   /** The shown tab's stack (ShellState::nav_stacks), and any tab's. */
   static NavStack& Stack(ShellState& state);
   static const NavStack& Stack(const ShellState& state);
   static NavStack& StackOf(ShellState& state, NavTab tab);
   static const NavStack& StackOf(const ShellState& state, NavTab tab);
-  /** Phones: the shown tab's stack has the chat (a chat waiting under a hidden tab is ChatUnderHiddenTab). */
+  /** Phones: the shown tab's stack has the chat. */
   static bool ChatOpen(const ShellState& state);
-  /** Phones on a hidden tab: a chat waits on the stack of the tab it was entered from, there again on the way back. */
-  static bool ChatUnderHiddenTab(const ShellState& state);
-  /** The tab whose stack the chat opens on: the shown one, or under a hidden tab the one it was entered from. */
-  static NavTab ChatTab(const ShellState& state);
+  /** Phones: the tabs whose stacks hold a chat (Home its AI chat, Chats any); Me has none (projects/nav-stacks NV007). */
+  static bool TabHoldsChats(NavTab tab);
   /**
    * Phones: the pushed page drawn under the top one, so a push and a swipe back show it drifting beside (Slide::Push);
    * null when there is none. With the top's key it is drawn blank (TransientUnderBlank).
@@ -53,18 +46,15 @@ struct ShellLayout {
   static bool TransientUnderBlank(const ShellState& state);
   /** Phones: the chat is drawn under the first pushed page (a page pushed over a chat), drifted and dimmed. */
   static bool ChatUnderTransient(const ShellState& state);
-  /** Phones: the tab's own page (Home, Chats, Contacts, Me) is drawn under the first pushed page when no chat is, drifted
-   *  and dimmed; the tab bar stays over both. */
+  /** Phones: the tab's own page (Home, Chats, Me) is drawn under the first pushed page when no chat is, drifted and
+   *  dimmed; the tab bar stays over both. */
   static bool NavPageUnderTransient(const ShellState& state);
-  /** The hidden tab's root page has a back (the round arrow, the edge swipe): Contacts always; Settings (Me) only while
-   *  a chat thread is open under it, which the back returns to. Settings is otherwise a root page of the tab bar. */
-  static bool HiddenTabHasBack(const ShellState& state);
   /** Pages that may be pushed (transient) from Settings and keep the tab bar under them (TODO #200). */
   static bool IsSettingsFamilyTransient(const std::string& key);
   /** Phone layout on Settings (Me) with only settings-family pages pushed over it and no secret page: the tab bar is
    *  drawn, over the pushed pages too. Any other pushed page (a chat, the scanner, the PIN gate...) keeps today's none. */
   static bool SettingsTabBarShown(const ShellState& state);
-  /** Height of the phone tab bar now: 0 where it is not drawn (a hidden tab, the chat overlay), else `bar_height_dp`
+  /** Height of the phone tab bar now: 0 where it is not drawn (the chat overlay, Settings' other pages), else `bar_height_dp`
    *  (also under a pushed page, which covers it, and under the AI drawer's scrim). 0 on desktop. */
   static float CompactTabBarDp(const ShellState& state, float bar_height_dp = ShellConfig{}.compact_nav_height_dp);
 
@@ -96,8 +86,9 @@ struct ShellLayout {
   static bool SecondaryPaneShown(const ShellState& state);
   /** Collapsed flag after the user picks `tab` in the nav rail: tabs with a secondary pane re-expand it. */
   static bool SidebarCollapsedAfterNavSelect(bool collapsed, NavTab tab);
-  /** A chat picked on the phone's Home (the "New messages" widget) opens from the Chats tab, as if picked in the Chats
-   *  list: the chat overlay only opens over Chats, and its back lands on that list. */
+  /** A chat picked on the phone's Home (the "New messages" widget) or Settings opens from the Chats tab, as if picked in
+   *  the Chats list: the chat overlay only opens over Chats, and its back lands on that list (an AI chat picked on Home
+   *  stays there: the caller's choice). */
   static bool OpenChatSwitchesToChats(LayoutMode mode, NavTab tab);
   /** B166/B167: a paste too big to render freezes the RmlUi textarea, so it is kept in the model but hidden. A
    *  transfer code (the !phrase flow) is always hidden once pasted; the phrase box hides only an over-long paste and

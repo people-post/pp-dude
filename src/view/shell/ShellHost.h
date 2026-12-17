@@ -65,8 +65,9 @@ enum class DismissTarget {
   AuxiliarySheet,
   Transient,
   OverlayLayer,
-  /** Phone Me / Contacts root page: back to the tab it was entered from (ShellHost::HiddenTabBack). */
-  HiddenTab,
+  /** Phone Settings home with nothing over it: the system back and the edge swipe go to Chats
+   *  (kSystemBackLeavesSettingsHome). */
+  SettingsHome,
   /** Phone AI drawer, closed by its scrim or its ✕: it slides out first (the system back closes it at once). */
   AiDrawer,
 };
@@ -166,9 +167,9 @@ public:
   void SetOnAskSideChanged(std::function<void(bool open)> callback) { on_ask_side_changed_ = std::move(callback); }
   /**
    * Shows `tab`. On phones every tab keeps its stack (projects/nav-stacks NV002): the tab left stays as it was, the tab
-   * picked shows its own again (its chat's thread back in the chat model, its pages' owners told). Moving from a tab in
-   * the bar to a hidden tab (ShellLayout::IsHiddenTabOnCompact: Me, Contacts) remembers the tab left, for
-   * HiddenTabBack. The wide layout has no stacks: a tab switch clears what was open.
+   * picked shows its own again (its chat's thread back in the chat model, its pages' owners told). Phones have no
+   * Contacts tab (its page is pushed, NV006): picking it there does nothing. The wide layout has no stacks: a tab
+   * switch clears what was open.
    */
   void SelectNavTab(NavTab tab);
   /**
@@ -180,8 +181,6 @@ public:
   void SelectNavTabToOpen(NavTab tab);
   /** A tab-bar click (the select_nav_tab event); a second tap on the AI tab stays put. */
   void OnNavTabClicked(const std::string& tab_name);
-  /** Phone hidden tab's root page (its back, edge swipe, system back): the tab it was entered from (else Chats). */
-  void HiddenTabBack();
   /** Phone Settings: a secret page (Move to a new device) is shown over a section; the tab bar is off while it is. */
   void SetSecretPageOpen(bool open);
   /**
@@ -212,11 +211,9 @@ public:
   bool AiDrawerRowSwipesAttached() const { return drawer_session_swipe_.Attached(); }
   /** Phone layout: the AI page (Home) shows with nothing over it (no chat, pushed page, layer or drawer). */
   bool HomeRootShown() const;
-  /** Phone layout: the hidden tab's own root page is on top (nothing pushed over it, no settings page open). */
-  bool HiddenTabRootShown() const;
   /** What a back (edge swipe, system back, the arrow) closes now: the one resolver they all go through. */
   DismissTarget BackTarget() const { return ResolveDismissTarget(); }
-  /** Phone Settings home with no chat thread under it: a root page of the tab bar (no back arrow, no edge swipe). */
+  /** Phone Settings home with nothing over it: a root page of the tab bar (no back arrow). */
   bool SettingsHomeRootShown() const;
   /** Phone root pages: flips the large-title state; dirties the model only when it changes. */
   void SetLargeTitleCollapsed(bool collapsed);
@@ -354,7 +351,7 @@ public:
   void SetTappedChatOpening(bool opening) { tapped_chat_opening_ = opening; }
   /**
    * Phone: a tapped notification's chat opens with nothing left over it: every layer (page sheets, the scanner, a
-   * picture; each owner hears its close), the pushed pages and the AI drawer go; on a hidden tab (Settings, Contacts)
+   * picture; each owner hears its close), the pushed pages and the AI drawer go; on Settings
    * the tab goes too, to Chats. The call screen is not a layer: it stays. Only while the tap's cover is armed (the app
    * came up for the tap and nothing showed yet); no-op otherwise and on the desktop.
    */
@@ -377,8 +374,8 @@ public:
   void SetOnPageShown(std::function<void(const std::string& key, int page_id)> callback);
   void SetOnNavTabChanged(std::function<void(NavTab tab)> callback);
   /**
-   * Phone: back from a hidden tab (Me, Contacts) to the tab it covered, where a chat overlay stayed open: the chat is
-   * on screen again (after the tab-changed callback), showing `thread_id`. Its messages are read now (ChatController).
+   * Phone: a tab picked again whose stack kept a chat (projects/nav-stacks NV002): the chat is on screen again (after
+   * the tab-changed callback), showing `thread_id`. Its messages are read now (ChatController).
    */
   void SetOnCompactChatShownAgain(std::function<void(const std::string& thread_id)> callback);
   void SetOnLayoutModeChanged(std::function<void(LayoutMode mode)> callback);

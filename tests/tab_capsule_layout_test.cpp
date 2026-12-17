@@ -104,7 +104,7 @@ protected:
     // The bindings the phone branch reads (ShellHost's window model has them all).
     ASSERT_TRUE(DataModelHost::Instance().Register(context, "window", [this](ui::DataModelConstructor& ctor) {
       ctor.Bind("layout_mode", &layout_mode);
-      ctor.Bind("nav_bar_tab", &tab);
+      ctor.Bind("nav_tab", &tab);
       ctor.Bind("fonts_ready", &fonts_ready);
       ctor.Bind("nav_sessions_unread", &unread);
       ctor.Bind("nav_sessions_unread_display", &unread_display);

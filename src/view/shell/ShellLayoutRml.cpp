@@ -269,9 +269,6 @@ std::string ShellLayoutRml::CompactBase() const {
   out << "<div class=\"shell-layer shell-layer-base shell-layer-compact\" id=\"shell-base-layer\" "
          "data-model=\"window\">";
 
-  // A hidden tab's page (Me, Contacts: DEV/PLAN-minimal-nav.md A) is drawn while a chat waits on the stack of the tab
-  // it was entered from; the overlay is drawn again on the way back.
-  const bool hidden_tab = ShellLayout::HiddenTabShown(state_);
   const bool chat_shown = ShellLayout::ChatOpen(state_);
   if (!chat_shown) {
     const bool home_inline = state_.nav_tab == NavTab::Home;
@@ -279,10 +276,10 @@ std::string ShellLayoutRml::CompactBase() const {
     if (home_inline) {
       out << " shell-nav-page--home";
     }
-    if (hidden_tab) {
-      // Its bar: back, the title always shown, no large title, and no tab bar under it (Settings keeps the tab bar:
-      // its content then clears it, TODO #200).
-      out << " shell-nav-page--hidden-tab";
+    if (state_.nav_tab == NavTab::Me) {
+      // Settings' bar: the title always shown, no large title (until projects/nav-stacks nv3); its content clears the
+      // tab bar while it shows (a secret page hides it).
+      out << " shell-nav-page--fixed-title";
       if (ShellLayout::SettingsTabBarShown(state_)) {
         out << " shell-nav-page--tab-bar";
       }
@@ -373,7 +370,7 @@ std::string ShellLayoutRml::CompactBase() const {
     out << "</div>";
   }
 
-  // The tab bar only where it is drawn (ShellLayout::CompactTabBarDp): not on a hidden tab or under the chat.
+  // The tab bar only where it is drawn (ShellLayout::CompactTabBarDp): not under the chat, nor on Settings' other pages.
   if (ShellLayout::CompactTabBarDp(state_) > 0.f) {
     out << "<div class=\"shell-bottom-chrome";
     if (frosts.bottom == CompactChromeFrostSurface::BottomNav && frost_enabled) {
@@ -421,14 +418,14 @@ std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool unde
   std::ostringstream out;
   // On phones the pushed page gets the compact class too, so the phone styles of the page it shows apply.
   const char* compact = state_.layout_mode == LayoutMode::Compact ? " shell-layer-compact" : "";
-  // New chat and Add contact (TODO #176 / #177) are titled the same way: their title row is the page's, the list scrolls
-  // under the frosted bar. The contact page, the group's info and the blocked list have a bar on phones with only the
+  // New chat, Add contact (TODO #176 / #177) and Contacts are titled the same way: their title row is the page's, the
+  // list scrolls under the frosted bar. The contact page, the group's info and the blocked list have a bar on phones with only the
   // back arrow, the colour of every phone bar, no lines; it hides while the page is scrolled away from its top
   // (ShellNavBarScroll). The group's member list (the people picker) has its own title row under the clear bar.
   const bool titled = compact[0] != '\0' && (page.spec.key == "contact_detail" || page.spec.key == "group_info" ||
                                              page.spec.key == "blocked_people" || page.spec.key == "group_list" ||
                                              page.spec.key == "new_chat" || page.spec.key == "add_contact" ||
-                                             page.spec.key == "people_picker");
+                                             page.spec.key == "people_picker" || page.spec.key == "contacts");
   out << "<div class=\"shell-layer shell-layer-transient" << compact << (titled ? " nav-bar-host" : "")
       << (under ? " shell-layer-transient--under" : "") << "\" id=\""
       << (under ? "shell-transient-under" : "shell-transient-layer") << "\" data-model=\"window\">";

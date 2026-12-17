@@ -347,10 +347,8 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
   shell.SetOnCallClockChanged([&chat]() { chat.OnCallClockChanged(); });
 
   shell.SetOnLayoutModeChanged([&shell, &settings, &contacts, &chat](LayoutMode mode) {
+    contacts.OnLayoutModeChanged(); // the phone's Contacts page and the wide Contacts tab map onto each other
     const ShellChromeSnapshot chrome = ProjectShellChromeSnapshot(shell.State());
-    if (chrome.nav_tab == NavTab::Contacts) {
-      contacts.SyncLayoutMode();
-    }
     settings.SyncLayoutMode();
     if (mode == LayoutMode::Compact && chrome.nav_tab == NavTab::Home) {
       chat.OnHomeTabActivated();
@@ -405,7 +403,10 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
           settings.RefreshBlockedCount();
         }
         if (key == "group_list") {
-          contacts.OnGroupListDismissed();
+          contacts.OnGroupListDismissed(page_id);
+        }
+        if (key == "contacts") {
+          contacts.OnContactsPagePopped(page_id);
         }
         if (key == "settings_detail") {
           settings.OnDetailDismissed();
@@ -3929,7 +3930,8 @@ void Application::Run() {
       settings_->Tick();
     }
     // The contact page and the Add contact page also tick while open over another tab (edits, close, the search).
-    if (ShouldTickContacts(shell_->State().nav_tab, contacts_->DetailPageOpen(), contacts_->AddContactPageOpen())) {
+    if (ShouldTickContacts(shell_->State().nav_tab, contacts_->ContactsPageOpen() || contacts_->DetailPageOpen(),
+                           contacts_->AddContactPageOpen())) {
       contacts_->Tick();
     }
     {

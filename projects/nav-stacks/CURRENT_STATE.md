@@ -20,8 +20,20 @@
     tap on Settings also pops pages pushed from Settings.
   - Found on the way (not changed): on phones a chat counts as read while a pushed page covers it
     (`ChatPageShows` reads `compact_chat_open`), now also when its tab is picked again under a page.
-- **Next: nv2c** — Contacts as a page pushed on the current stack (NV006), Me a plain tab with no back to a chat
-  (NV007), the hidden tabs and `tab_before_hidden` go.
+- **nv2c built: the hidden tabs go (NV006, NV007).** Phones have no Contacts tab: `ContactsController::ShowContacts`
+  pushes the Contacts list (key `contacts`) on the shown stack, over a chat too, with the stack's back; a window
+  narrowed on the wide Contacts tab shows Chats with it pushed, and widened on it shows the tab again. Me is a plain
+  tab with no back; only Home and Chats hold a chat (`ShellLayout::TabHoldsChats`), so a chat opened on Settings opens
+  on Chats. `tab_before_hidden`, `hidden_tab_back`, `chat_under_hidden_tab` and `nav_bar_tab` are gone;
+  `DismissTarget::HiddenTab` is `SettingsHome`. The Groups page is pushed once per stack (`top_page_key` in the
+  snapshot), each kept with its id.
+  - Visible: Contacts slides in over the page it is opened from and its back shows that page (a chat too); Settings
+    has no back arrow to a chat; a chat opened from Settings opens on Chats. Settings keeps its fixed centred title
+    and Contacts shows its title in the bar until nv3's large titles.
+  - Kept for Hongwei's open decision: the system back and the edge swipe on Settings' first page go to Chats
+    (`kSystemBackLeavesSettingsHome`).
+- **Next: nv3** — one bar layer per stack: the chevron from the stack's depth, the small title, the bar's material;
+  pages lose their own back and title rows; first pages get the large title (NV004).
 
 Before it: #1090 (pages instead of stacked sheets, `Motion` / `Slide`, the squeeze of the page under every push) and
 #1097 (`RoundButtonPress`: a round button's quick tap shows its press before the action; kept, since a bar button can

@@ -797,22 +797,16 @@ struct ShellState {
   ui::String layout_mode_str = "expanded";
   NavTab nav_tab = NavTab::Home;
   ui::String nav_tab_str = "home";
-  /** Phone tab bar: the tab it highlights. nav_tab, except under Contacts (a hidden tab with no segment in the bar),
-   *  where it is the tab that page was entered from (ShellHost::SelectNavTab). Settings has its own segment. */
-  ui::String nav_bar_tab_str = "home";
   /** Phone Settings: a secret page is pushed over a section (Security > Move to a new device). It keeps the tab bar
    *  off (SettingsController sets it through the navigation ports). */
   bool secret_page_open = false;
   std::vector<PaneState> panes;
   /**
    * Each tab's stack, indexed by NavTab (ShellLayout::Stack): the phone's chat, the pages pushed over the tab and the
-   * settings sections, in the order they were opened. A tab switch clears them, except a chat left open under a hidden
-   * tab (Me, Contacts), which waits on the stack of the tab it was opened on (tab_before_hidden).
+   * settings sections, in the order they were opened. Phones keep each tab's (projects/nav-stacks NV002); the wide
+   * layout has only the shown tab's pushed pages. Contacts is no phone tab: its page is pushed on the shown stack.
    */
   std::array<NavStack, kNavTabCount> nav_stacks;
-  /** Phones: the tab in the bar a hidden tab (Me, Contacts) was entered from, where its back goes (in every layout:
-   *  a window narrowed to the phone layout on Settings still goes back to that tab). */
-  NavTab tab_before_hidden = NavTab::Sessions;
   std::vector<OverlayEntry> overlay_stack;
 
   /** Phone Home: the AI conversation list slides in from the left (open_ai_drawer / close_ai_drawer). */

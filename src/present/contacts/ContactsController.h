@@ -123,7 +123,19 @@ public:
   using ContactDetail = ::pp::dude::view::ContactDetail;
 
   bool RegisterModel(ui::Context* context) { return model_.RegisterModel(context); }
+  /** The list is shown (the wide layout's Contacts tab, or its page pushed on a phone): read afresh, search cleared. */
   void OnNavTabActivated();
+  /**
+   * Shows Contacts (an invite, a code, "Contacts" elsewhere): the wide layout's tab, or on phones its page pushed on the
+   * shown tab's stack (projects/nav-stacks NV006), unless it is that stack's top page already.
+   */
+  void ShowContacts();
+  /** The shell popped a Contacts page (ShellHost::SetOnTransientPopped). */
+  void OnContactsPagePopped(int page_id);
+  /** A Contacts page is pushed (phones), on any tab's stack. */
+  bool ContactsPageOpen() const { return !contacts_page_ids_.empty(); }
+  /** The layout changed: the phone's Contacts page and the wide layout's tab map onto each other. */
+  void OnLayoutModeChanged();
   void SyncLayoutMode();
   /** Reload list from store (e.g. after AI add_contact while tab is open). */
   void Refresh();
@@ -258,8 +270,8 @@ public:
    * a tap opens its chat, a long press the Chats list's menu for it (the rows carry `session-id`).
    */
   void OpenGroupList() override;
-  /** The shell popped the Groups page. */
-  void OnGroupListDismissed();
+  /** The shell popped Groups page `page_id`. */
+  void OnGroupListDismissed(int page_id);
   /**
    * The chats changed (a message, a chat deleted, a group left from the Groups page's long-press menu): an open
    * Groups page reads its rows again; otherwise nothing is read.
@@ -388,6 +400,8 @@ private:
   void PushPersonPage(const std::function<bool()>& fill);
   /** Pops every pushed page (a contact page, the group's info under it) before a button leaves for a chat. */
   void LeavePages();
+  /** Phones: pushes a Contacts page on the shown stack and keeps its id. */
+  void PushContactsPage();
   /** Chats about to show a chat opened from here: at its first page (ShellHost::SelectNavTabToOpen). */
   void SelectChatsToOpen();
   /** The selected contact cannot be messaged yet: ask for its account's card again (#409). */
@@ -463,7 +477,10 @@ private:
   /** The Add contact page is a full-screen transient (phones), not a page sheet layer. */
   bool add_is_transient_ = false;
   bool blocked_open_ = false;
-  bool group_list_open_ = false;
+  /** Every Groups page on a stack (any tab's: Contacts and New chat both open it), in the order they were pushed. */
+  std::vector<int> group_list_page_ids_;
+  /** Every Contacts page on a stack (phones; any tab's), in the order they were pushed. */
+  std::vector<int> contacts_page_ids_;
   /** The contact pages in the shell's stack (their page ids), bottom first. */
   /** Every contact page on a stack (any tab's), in the order they were pushed. */
   std::vector<int> detail_page_ids_;

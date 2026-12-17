@@ -33,7 +33,7 @@ InterruptionKind ShellInterruption::Top(const ShellState& state) {
   if (state.layout_mode == LayoutMode::Compact && state.auxiliary_open) {
     return InterruptionKind::AuxiliarySheet;
   }
-  // A chat waiting under a hidden tab's page (phone Me / Contacts) is on another tab's stack: that page is on top.
+  // A chat kept on another tab's stack is not here: only the shown stack's chat is on top.
   if (ShellLayout::ChatOpen(state)) {
     return InterruptionKind::CompactChatOverlay;
   }

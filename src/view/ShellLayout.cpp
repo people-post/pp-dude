@@ -63,14 +63,6 @@ bool ShellLayout::ExpandedTabHasSecondary(NavTab tab) {
   return ExpandedNavContentKey(tab) != nullptr;
 }
 
-bool ShellLayout::IsHiddenTabOnCompact(const NavTab tab) {
-  return tab == NavTab::Me || tab == NavTab::Contacts;
-}
-
-bool ShellLayout::HiddenTabShown(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Compact && IsHiddenTabOnCompact(state.nav_tab);
-}
-
 NavStack& ShellLayout::StackOf(ShellState& state, const NavTab tab) {
   return state.nav_stacks[static_cast<std::size_t>(tab)];
 }
@@ -91,12 +83,8 @@ bool ShellLayout::ChatOpen(const ShellState& state) {
   return state.layout_mode == LayoutMode::Compact && Stack(state).HasChat();
 }
 
-bool ShellLayout::ChatUnderHiddenTab(const ShellState& state) {
-  return HiddenTabShown(state) && StackOf(state, state.tab_before_hidden).HasChat();
-}
-
-NavTab ShellLayout::ChatTab(const ShellState& state) {
-  return HiddenTabShown(state) ? state.tab_before_hidden : state.nav_tab;
+bool ShellLayout::TabHoldsChats(const NavTab tab) {
+  return tab == NavTab::Home || tab == NavTab::Sessions;
 }
 
 const PaneState* ShellLayout::TransientUnder(const ShellState& state) {
@@ -114,10 +102,6 @@ bool ShellLayout::ChatUnderTransient(const ShellState& state) {
 
 bool ShellLayout::NavPageUnderTransient(const ShellState& state) {
   return state.layout_mode == LayoutMode::Compact && Stack(state).PageCount() == 1 && !ChatOpen(state);
-}
-
-bool ShellLayout::HiddenTabHasBack(const ShellState& state) {
-  return HiddenTabShown(state) && (state.nav_tab == NavTab::Contacts || ChatUnderHiddenTab(state));
 }
 
 bool ShellLayout::IsSettingsFamilyTransient(const std::string& key) {
@@ -139,10 +123,11 @@ float ShellLayout::CompactTabBarDp(const ShellState& state, const float bar_heig
     return bar_height_dp;
   }
   // A pushed page covers the bar but does not remove it: during its swipe-back the page underneath shows its bar.
-  if (state.layout_mode != LayoutMode::Compact || HiddenTabShown(state) || ChatOpen(state)) {
+  if (state.layout_mode != LayoutMode::Compact || ChatOpen(state)) {
     return 0.f;
   }
-  return bar_height_dp;
+  // Settings: only over its own pages (SettingsTabBarShown), not a secret page nor another page pushed there.
+  return state.nav_tab == NavTab::Me ? 0.f : bar_height_dp;
 }
 
 int ShellLayout::ClampSidebarWidthDp(int width_dp) {
@@ -171,7 +156,7 @@ bool ShellLayout::SidebarCollapsedAfterNavSelect(bool collapsed, NavTab tab) {
 }
 
 bool ShellLayout::OpenChatSwitchesToChats(const LayoutMode mode, const NavTab tab) {
-  return mode == LayoutMode::Compact && tab == NavTab::Home;
+  return mode == LayoutMode::Compact && (tab == NavTab::Home || tab == NavTab::Me);
 }
 
 PaneVisibility ShellLayout::WhichPanesVisible(const ShellState& state) {
@@ -184,8 +169,6 @@ PaneVisibility ShellLayout::WhichPanesVisible(const ShellState& state) {
     return vis;
   }
 
-  // A hidden tab's page (Me, Contacts) is drawn while a chat waits on the stack of the tab it was entered from; the
-  // overlay comes back with its chat on the way back (hidden_tab_back).
   const bool chat = ChatOpen(state);
   vis.compact_nav_page = !chat || state.nav_tab == NavTab::Sessions;
   vis.compact_chat_overlay = chat;
@@ -228,7 +211,7 @@ CompactChromeLayout ShellLayout::ComputeCompactChromeLayout(const ShellConfig& c
   layout.chrome_horizontal_inset_dp = config.compact_nav_horizontal_inset_dp;
   if (bottom_surface != CompactBottomSurface::None) {
     // The bar the toast must clear: tab bar, or the composer's one-line height (DESIGN-pp-ui 8.5); a pushed
-    // page has none. A hidden tab bar is not there to clear. The body no longer shrinks for the keyboard, so the
+    // page has none, nor has Settings without its bar. The body no longer shrinks for the keyboard, so the
     // toast (anchored to the body bottom) adds the keyboard inset to stay above it.
     constexpr float kComposerMinHeightDp = 52.f;
     constexpr float kToastGapDp = 12.f;

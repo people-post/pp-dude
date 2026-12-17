@@ -2026,8 +2026,8 @@ select selectbox option {
   pointer-events: none;
 }
 
-/* Phones: the band over the home indicator (ShellHost sets its height to the bottom inset under a hidden tab or a pushed
-   page, 0 elsewhere); clear unless the page above it is grouped (colors.rcss.tmpl). */
+/* Phones: the band over the home indicator (ShellHost sets its height to the bottom inset under Settings without its bar or
+   a pushed page, 0 elsewhere); clear unless the page above it is grouped (colors.rcss.tmpl). */
 .shell-home-indicator-strip {
   display: none;
 }
@@ -4305,23 +4305,22 @@ select selectbox option {
   opacity: 1;
 }
 
-/* Phone hidden tab's root page (Settings, Contacts; DEV/PLAN-minimal-nav.md A): its bar holds the round back on the
-   left and the title in the middle at all times, so the page has no large title; no tab bar under it, so the spacer
-   at the end of its list only keeps the last row off the screen edge. */
-.shell-nav-page--hidden-tab .pane-nav-title {
+/* Phone Settings home (Me): its bar holds the title at all times, so the page has no large title (until the stack's bar,
+   projects/nav-stacks nv3). Under a secret page there is no tab bar, so the spacer at the end of its list only keeps
+   the last row off the screen edge; with the tab bar it clears the bar like any tab's page. */
+.shell-nav-page--fixed-title .pane-nav-title {
   opacity: 1;
 }
 
-.shell-nav-page--hidden-tab .large-title {
+.shell-nav-page--fixed-title .large-title {
   display: none;
 }
 
-.shell-nav-page--hidden-tab .tab-bar-clear {
+.shell-nav-page--fixed-title .tab-bar-clear {
   height: 16dp;
 }
 
-/* Settings keeps the tab bar (TODO #200): its list clears the bar again like a tab's page. */
-.shell-nav-page--hidden-tab.shell-nav-page--tab-bar .tab-bar-clear {
+.shell-nav-page--fixed-title.shell-nav-page--tab-bar .tab-bar-clear {
   height: 65dp;
 }
 
@@ -19012,6 +19011,42 @@ textarea:composing ~ .prompt-composer-label,
 
 .shell-layer-compact .nav-bar-host .nc-bar {
   transition: transform 0.25s cubic-out;
+}
+
+/* Contacts pushed on a tab's stack (projects/nav-stacks NV006): the shell's transient chrome is the bar and holds the
+   round back; the view's own bar keeps the centred title (always shown: no large title on a pushed page) and the add
+   button, lets taps through to the back elsewhere, and slides away with the chrome while the list is scrolled up. The
+   list's end clears no tab bar (a pushed page covers it). */
+.shell-layer-transient .contacts-panel .pane-nav-title {
+  opacity: 1;
+}
+
+.shell-layer-transient .contacts-panel .large-title {
+  display: none;
+}
+
+.shell-layer-transient .contacts-panel .pane-nav,
+.shell-layer-transient .contacts-panel .pane-nav-bg,
+.shell-layer-transient .contacts-panel .bar-fade,
+.shell-layer-transient .contacts-panel .pane-nav-title {
+  pointer-events: none;
+}
+
+.shell-layer-transient .contacts-panel .pane-nav-actions,
+.shell-layer-transient .contacts-panel .pane-nav-btn {
+  pointer-events: auto;
+}
+
+.shell-layer-compact.nav-bar-host .contacts-panel .pane-nav {
+  transition: transform 0.25s cubic-out;
+}
+
+.shell-layer-transient.nav-bar-host.nav-bar-hidden .contacts-panel .pane-nav {
+  transform: translateY(-64dp);
+}
+
+.shell-layer-transient .contacts-panel .tab-bar-clear {
+  height: 16dp;
 }
 
 .shell-layer-transient.nav-bar-host.nav-bar-hidden .nc-bar {

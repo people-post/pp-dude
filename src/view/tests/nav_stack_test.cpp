@@ -83,25 +83,20 @@ TEST(NavStackTest, ASectionPushedAgainMovesToTheTopAndOnlyTheTopOnePops) {
   EXPECT_EQ(stack.Top()->kind, NavEntryKind::Page);
 }
 
-TEST(NavStackTest, EachTabHasItsOwnStackAndAChatUnderAHiddenTabWaitsOnTheTabItCameFrom) {
+TEST(NavStackTest, EachTabHasItsOwnStackAndOnlyHomeAndChatsHoldAChat) {
   ShellState state;
   state.layout_mode = LayoutMode::Compact;
   state.nav_tab = NavTab::Sessions;
   ShellLayout::Stack(state).OpenChat();
   EXPECT_TRUE(ShellLayout::ChatOpen(state));
-  EXPECT_EQ(ShellLayout::ChatTab(state), NavTab::Sessions);
 
-  state.tab_before_hidden = NavTab::Sessions;
   state.nav_tab = NavTab::Me;
   EXPECT_FALSE(ShellLayout::ChatOpen(state)) << "Settings' stack has no chat";
-  EXPECT_TRUE(ShellLayout::ChatUnderHiddenTab(state));
-  EXPECT_TRUE(ShellLayout::HiddenTabHasBack(state));
-  EXPECT_EQ(ShellLayout::ChatTab(state), NavTab::Sessions) << "a chat opened here waits on the Chats stack";
   ShellLayout::Stack(state).PushPage(Page("blocked_people", 1));
   EXPECT_FALSE(ShellLayout::StackOf(state, NavTab::Sessions).HasPages()) << "the page is Settings'";
-
-  state.tab_before_hidden = NavTab::Home;
-  EXPECT_FALSE(ShellLayout::ChatUnderHiddenTab(state)) << "entered from AI: no chat there";
+  EXPECT_TRUE(ShellLayout::TabHoldsChats(NavTab::Home));
+  EXPECT_TRUE(ShellLayout::TabHoldsChats(NavTab::Sessions));
+  EXPECT_FALSE(ShellLayout::TabHoldsChats(NavTab::Me)) << "projects/nav-stacks NV007";
 
   state.layout_mode = LayoutMode::Expanded;
   state.nav_tab = NavTab::Sessions;

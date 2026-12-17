@@ -539,7 +539,7 @@ TEST_F(SettingsAdvancedSubpageTest, EachEntryOpensItsPageOnTheLocalBackStackAndB
       EXPECT_EQ(Text("sp"), entry.page) << entry.button;
       EXPECT_EQ(Text("spt"), std::string(language) == "en" ? entry.en : entry.zh);
       // One level on the same back stack entry the transfer and choice pages use, so the arrow, the system back and
-      // the edge swipe (ShellHost::HiddenTabBack / BackTarget, pinned in shell_host_test) close it.
+      // the edge swipe (ShellHost::BackTarget, pinned in shell_host_test) close it.
       ASSERT_EQ(pushed.size(), 1u);
       EXPECT_EQ(pushed[0], "settings_subpage");
       Click("close_sub");       // the arrow: goes through the back stack

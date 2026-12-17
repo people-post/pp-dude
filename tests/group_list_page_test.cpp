@@ -51,8 +51,9 @@ protected:
     ShellNavigationPorts nav;
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
-      chrome.layout_mode = LayoutMode::Compact;
+      chrome.layout_mode = layout_;
       chrome.nav_tab = shown_tab_;
+      chrome.top_page_key = pages_.empty() ? "" : pages_.back();
       return chrome;
     };
     nav.push_transient = [this](const PaneSpec& spec) {
@@ -62,6 +63,11 @@ protected:
     nav.pop_transient = [this]() {
       if (!pages_.empty()) {
         pages_.pop_back();
+      }
+    };
+    nav.close_transient = [this](const int page_id) { // that page and the ones over it (ids are 1-based positions)
+      if (page_id >= 1 && static_cast<size_t>(page_id) <= pages_.size()) {
+        pages_.resize(static_cast<size_t>(page_id - 1));
       }
     };
     nav.select_nav_tab = [this](NavTab tab) { tab_ = tab; };
@@ -87,7 +93,7 @@ protected:
     controller_.OnNavTabActivated();
   }
   void TearDown() override {
-    controller_.OnGroupListDismissed();
+    controller_.OnGroupListDismissed(1);
     controller_.OnNewChatDismissed();
     controller_.BindChatPorts({});
     controller_.BindContactsPorts({});
@@ -100,10 +106,11 @@ protected:
   std::vector<GroupListEntry> groups_;
   std::vector<std::string> pages_;
   std::vector<std::string> opened_;
-  NavTab tab_ = NavTab::Contacts;
+  NavTab tab_ = NavTab::Sessions;
   std::string pane_;
-  NavTab shown_tab_ = NavTab::Contacts; // the tab the shell shows (the snapshot's)
-  int group_reads_ = 0;                 // list_groups calls: each reads every group from the store
+  NavTab shown_tab_ = NavTab::Sessions; // the tab the shell shows (the snapshot's)
+  LayoutMode layout_ = LayoutMode::Compact;
+  int group_reads_ = 0; // list_groups calls: each reads every group from the store
 };
 
 TEST(GroupListRowsTest, RowsAreByNameWithTheirMemberCount) {
@@ -124,7 +131,7 @@ TEST_F(GroupListPageTest, TheRowsCountAndThePageListsEveryGroup) {
   controller_.OpenGroupList();
   ASSERT_EQ(pages_, (std::vector<std::string>{"group_list"}));
   controller_.OpenGroupList();
-  EXPECT_EQ(pages_.size(), 1u) << "pushed once";
+  EXPECT_EQ(pages_.size(), 1u) << "pushed once: it is on top already";
 }
 
 TEST_F(GroupListPageTest, ATapOpensTheGroupsChatAndClosesThePages) {
@@ -139,25 +146,54 @@ TEST_F(GroupListPageTest, ATapOpensTheGroupsChatAndClosesThePages) {
   EXPECT_EQ(pane_, "chat");
 }
 
-// A contacts refresh runs at every incoming message: with neither the Groups page, New chat nor the Contacts tab on
+// Phones have no Contacts tab (projects/nav-stacks NV006): a window narrowed on it shows Chats with Contacts pushed,
+// and widened on that page shows the tab again.
+TEST_F(GroupListPageTest, TheContactsPageAndTheWideTabFollowTheLayout) {
+  layout_ = LayoutMode::Expanded;
+  controller_.OnLayoutModeChanged();
+  EXPECT_TRUE(pages_.empty()) << "wide on Chats: nothing to do";
+  EXPECT_EQ(tab_, NavTab::Sessions);
+
+  shown_tab_ = NavTab::Contacts;
+  layout_ = LayoutMode::Compact;
+  controller_.OnLayoutModeChanged();
+  EXPECT_EQ(tab_, NavTab::Sessions);
+  EXPECT_EQ(pages_, (std::vector<std::string>{"contacts"}));
+  EXPECT_TRUE(controller_.ContactsPageOpen());
+
+  shown_tab_ = NavTab::Sessions;
+  layout_ = LayoutMode::Expanded;
+  controller_.OnLayoutModeChanged();
+  EXPECT_TRUE(pages_.empty());
+  EXPECT_FALSE(controller_.ContactsPageOpen());
+  EXPECT_EQ(tab_, NavTab::Contacts);
+}
+
+// A contacts refresh runs at every incoming message: with neither the Groups page, New chat nor the Contacts page on
 // screen it reads no groups.
 TEST_F(GroupListPageTest, ARefreshWithThePagesClosedReadsNoGroups) {
   groups_ = {Entry("t1", "Book club", 3)};
-  shown_tab_ = NavTab::Sessions;
   group_reads_ = 0;
   controller_.Refresh();
   controller_.OnContactsChanged();
   controller_.OnThreadsChanged();
   EXPECT_EQ(group_reads_, 0);
 
-  shown_tab_ = NavTab::Contacts; // the Groups row's count is on screen again
-  controller_.OnNavTabActivated();
+  controller_.ShowContacts(); // pushed on the shown stack: the Groups row's count is on screen again
+  ASSERT_EQ(pages_, (std::vector<std::string>{"contacts"}));
   EXPECT_EQ(group_reads_, 1);
   EXPECT_EQ(controller_.GroupListCountForTest(), 1);
   controller_.Refresh();
   EXPECT_EQ(group_reads_, 2) << "while Contacts shows, a refresh keeps the count current";
+  controller_.ShowContacts();
+  EXPECT_EQ(pages_.size(), 1u) << "Contacts on top already is not pushed again";
 
-  shown_tab_ = NavTab::Sessions;
+  pages_.clear();
+  controller_.OnContactsPagePopped(1);
+  const int after_back = group_reads_;
+  controller_.Refresh();
+  EXPECT_EQ(group_reads_, after_back) << "its back closed it";
+
   controller_.OpenNewChatPage(); // New chat's Groups row
   const int before = group_reads_;
   controller_.Refresh();
@@ -230,7 +266,7 @@ TEST(GroupListMarkupTest, TheShellTellsTheControllerWhenThePageGoes) {
   const std::string app = ReadSource("src/app/Application.cpp");
   const size_t key = app.find("if (key == \"group_list\") {");
   ASSERT_NE(key, std::string::npos);
-  EXPECT_NE(app.find("contacts.OnGroupListDismissed();", key), std::string::npos);
+  EXPECT_NE(app.find("contacts.OnGroupListDismissed(page_id);", key), std::string::npos);
 }
 
 } // namespace

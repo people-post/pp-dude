@@ -20,6 +20,8 @@ struct ShellChromeSnapshot {
   bool settings_detail_primary = false;
   /** Top transient pane is `contact_detail`. */
   bool contact_detail_transient = false;
+  /** The shown stack's top pushed page's view key ("" none). */
+  std::string top_page_key;
   /** Expanded Contacts primary pane shows contact detail. */
   bool contact_detail_primary = false;
   std::string primary_pane_key;
@@ -43,8 +45,8 @@ struct ShellChromeSnapshot {
   /** The call still rings the other side ("Calling…"). */
   bool call_calling = false;
   /**
-   * Something is over the chat (or, in a narrow window, the chat waits under a tab's page): a dialog, a pushed page,
-   * a sheet, the PIN gate, a ring, a call's page. Read-only; the chat's own page and a minimised call chip are not it.
+   * Something is over the chat (or, on a phone, Settings shows while a chat waits on another tab): a dialog, a pushed
+   * page, a sheet, the PIN gate, a ring, a call's page. Read-only; the chat's own page and a minimised call chip are not it.
    * Files are not taken into the chat while it is true (AttachState::layer_above).
    */
   bool layer_over_chat = false;
@@ -75,12 +77,12 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   snap.settings_detail_transient = top_page && top_page->spec.key == "settings_detail";
   snap.settings_detail_primary = state.primary_pane_key == "settings_detail";
   snap.contact_detail_transient = top_page && top_page->spec.key == "contact_detail";
+  snap.top_page_key = top_page ? top_page->spec.key : std::string();
   snap.contact_detail_primary = state.primary_pane_key == "contact_detail";
   snap.primary_pane_key = state.primary_pane_key.c_str();
   snap.nav_badges = state.nav_badges;
   snap.banner_message = state.banner_message.c_str();
   snap.auxiliary_open = state.auxiliary_open;
-  // A chat waiting under a hidden tab's page (phone Me / Contacts) is not on screen.
   snap.compact_chat_open = ShellLayout::ChatOpen(state);
   snap.call_shown = state.call_ring.active || state.call_in_progress.active;
   snap.call_in_progress = state.call_in_progress.active;
@@ -103,8 +105,9 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
     without_call.call_in_progress.active = false;
     top = ShellInterruption::Top(without_call);
   }
+  // Phones on Settings: the chat model may hold a chat kept on another tab's stack, which is not on screen.
   snap.layer_over_chat = (top != InterruptionKind::None && top != InterruptionKind::CompactChatOverlay) ||
-                         ShellLayout::ChatUnderHiddenTab(state);
+                         (state.layout_mode == LayoutMode::Compact && state.nav_tab == NavTab::Me);
   return snap;
 }
 

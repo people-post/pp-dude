@@ -417,7 +417,7 @@ TEST_F(ContactsWideLayoutTest, TheGroupsCardIsUnderTheTwoTilesWithItsCountAndOpe
   pushed_.clear();
   One(".nc-actions--groups .nc-action")->DispatchEvent(ui::EventId::Click, {});
   EXPECT_EQ(pushed_, (std::vector<std::string>{"group_list"}));
-  controller_.OnGroupListDismissed();
+  controller_.OnGroupListDismissed(1);
 }
 
 // The phone's pages are untouched: its Groups row is on contacts.rml, the wide page has the card instead.
@@ -461,7 +461,7 @@ TEST_F(ContactsWideLayoutTest, TheWideGroupListIsACentredColumnOfRowsWithTheirSe
     document_->Close();
     context_->Update();
   }
-  controller_.OnGroupListDismissed();
+  controller_.OnGroupListDismissed(1);
   groups_.clear();
   controller_.Refresh();
   controller_.OpenGroupList();
@@ -469,7 +469,7 @@ TEST_F(ContactsWideLayoutTest, TheWideGroupListIsACentredColumnOfRowsWithTheirSe
   EXPECT_EQ(All(".group-list-row").size(), 0u);
   ASSERT_EQ(All(".blocked-empty").size(), 1u);
   EXPECT_EQ(All(".blocked-empty")[0]->GetInnerRML(), Tr("groups.empty"));
-  controller_.OnGroupListDismissed();
+  controller_.OnGroupListDismissed(1);
 }
 
 // Feedback: on the desktop Contacts list a click on a letter of the A-Z index did not take the list to that letter.

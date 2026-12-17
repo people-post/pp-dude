@@ -89,7 +89,7 @@ TEST(AiDrawerTest, ASecondTapOnAiDoesNotOpenIt) {
 }
 
 TEST(AiDrawerTest, ResetsOnATabPick) {
-  for (const NavTab tab : {NavTab::Home, NavTab::Sessions, NavTab::Contacts, NavTab::Me}) {
+  for (const NavTab tab : {NavTab::Home, NavTab::Sessions, NavTab::Me}) { // a phone's tabs: Contacts is a page
     ShellHost& host = PhoneHostWithDrawerOpen();
     host.SelectNavTab(tab);
     EXPECT_FALSE(host.State().ai_drawer_open) << ShellLayout::NavTabString(tab);

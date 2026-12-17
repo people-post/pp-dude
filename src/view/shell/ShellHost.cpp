@@ -135,10 +135,6 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
 
     ctor.Bind("layout_mode", &host.state_.layout_mode_str);
     ctor.Bind("nav_tab", &host.state_.nav_tab_str);
-    ctor.Bind("nav_bar_tab", &host.state_.nav_bar_tab_str);
-    // Settings' round back while a chat waits under it (settings.rml).
-    ctor.BindFunc("chat_under_hidden_tab",
-                  [&host](ui::Variant& value) { value = ShellLayout::ChatUnderHiddenTab(host.state_); });
     ctor.Bind("ai_drawer_open", &host.state_.ai_drawer_open);
     ctor.Bind("auxiliary_open", &host.state_.auxiliary_open);
     ctor.Bind("sidebar_collapsed", &host.state_.sidebar_collapsed);
@@ -399,7 +395,6 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.BindEventCallback("compact_chat_back", DataEvent<>([this]() {
                              RequestDismiss(DismissStyle::Instant, DismissTarget::CompactChatOverlay);
                            }));
-    ctor.BindEventCallback("hidden_tab_back", DataEvent<>([this]() { HiddenTabBack(); }));
     ctor.BindEventCallback("open_ai_drawer", DataEvent<>([this]() { OpenAiDrawer(); }));
     ctor.BindEventCallback("close_ai_drawer", DataEvent<>([this]() {
                              RequestDismiss(DismissStyle::Animated, DismissTarget::AiDrawer); // slides out first
@@ -1082,20 +1077,17 @@ void ShellHost::SelectNavTab(NavTab tab) {
     DirtyFeedback();
     return;
   }
+  const bool compact = state_.layout_mode == LayoutMode::Compact;
+  if (compact && tab == NavTab::Contacts) {
+    return; // phones have no Contacts tab: its page is pushed on the shown stack (ContactsController::ShowContacts)
+  }
   // The AI drawer never outlives a tab pick, whichever tab (DEV/PLAN-minimal-nav.md C).
   CloseAiDrawer();
   const bool tab_changed = state_.nav_tab != tab;
-  const bool compact = state_.layout_mode == LayoutMode::Compact;
   if (tab_changed) {
-    // Phones (DEV/PLAN-minimal-nav.md A): entering a hidden tab (Me, Contacts) from a tab in the bar remembers that
-    // tab, whichever way it was entered (avatar, invite link, the AI opening Settings); hidden to hidden keeps it.
-    // Remembered in every layout: a window narrowed to the phone layout on Settings still goes back to that tab.
-    if (ShellLayout::IsHiddenTabOnCompact(tab) && !ShellLayout::IsHiddenTabOnCompact(state_.nav_tab)) {
-      state_.tab_before_hidden = state_.nav_tab;
-    }
     if (compact) {
-      // Every tab keeps its stack (projects/nav-stacks NV002): the one left stays as it was, a chat under a hidden tab
-      // included; only what belongs to the page on screen goes.
+      // Every tab keeps its stack (projects/nav-stacks NV002): the one left stays as it was; only what belongs to the
+      // page on screen goes.
       LeaveShownPage();
     } else {
       ClearTabContext();
@@ -1110,14 +1102,11 @@ void ShellHost::SelectNavTab(NavTab tab) {
   state_.nav_tab = tab;
   const bool stack_shown_again = tab_changed && compact;
   if (stack_shown_again) {
-    // The chat the shown page sits over: the picked tab's own, or under a hidden tab the one of the tab it came from.
-    state_.primary_pane_key = ShellLayout::StackOf(state_, ShellLayout::ChatTab(state_)).HasChat() ? "chat" : "";
+    state_.primary_pane_key = ShellLayout::Stack(state_).HasChat() ? "chat" : ""; // the picked tab's own chat
   }
   ShellLayout::SyncNavTabString(state_);
   RefreshCallIndicators(); // the Chats icon's call dot is for the other tabs
-  // The tab bar highlights the tab a hidden tab's page (Settings) was entered from.
-  state_.nav_bar_tab_str = ShellLayout::NavTabString(tab == NavTab::Contacts ? state_.tab_before_hidden : tab);
-  DataModelHost::Instance().Dirty("window", "nav_bar_tab");
+  DataModelHost::Instance().Dirty("window", "nav_tab");
   if ((tab_changed || back_to_ai_home) && on_nav_tab_changed_) {
     on_nav_tab_changed_(tab);
   }
@@ -1167,14 +1156,6 @@ void ShellHost::SetSecretPageOpen(const bool open) {
   state_.secret_page_open = open;
   // The tab bar goes (or comes back) with the page: layout and bar are rebuilt.
   RequestSyncLayout();
-}
-
-void ShellHost::HiddenTabBack() {
-  if (!ShellLayout::HiddenTabShown(state_)) {
-    return;
-  }
-  // Settings with no chat under it is a root page of the bar: its system back lands on the chat page.
-  SelectNavTab(ShellLayout::HiddenTabHasBack(state_) ? state_.tab_before_hidden : NavTab::Sessions);
 }
 
 void ShellHost::OpenAiDrawer() {
@@ -1323,13 +1304,8 @@ bool ShellHost::HomeRootShown() const {
          ShellLayout::Stack(state_).Empty() && state_.overlay_stack.empty() && !state_.ai_drawer_open;
 }
 
-bool ShellHost::HiddenTabRootShown() const {
-  return ShellLayout::HiddenTabHasBack(state_) && ShellLayout::Stack(state_).Empty() &&
-         ShellInterruption::Top(state_) == InterruptionKind::None;
-}
-
 bool ShellHost::SettingsHomeRootShown() const {
-  return ShellLayout::HiddenTabShown(state_) && !ShellLayout::HiddenTabHasBack(state_) &&
+  return state_.layout_mode == LayoutMode::Compact && state_.nav_tab == NavTab::Me &&
          ShellLayout::Stack(state_).Empty() && ShellInterruption::Top(state_) == InterruptionKind::None;
 }
 
@@ -1397,8 +1373,12 @@ void ShellHost::OpenCompactChat(const std::string& thread_id) {
   CloseAiDrawer();
   // A notification tap's chat (and only that one) is there at once when the cover goes, not sliding in over the page
   // left behind.
-  // The chat goes on the shown tab's stack, or under a hidden tab on the stack of the tab it was entered from.
-  const bool opened = ShellLayout::StackOf(state_, ShellLayout::ChatTab(state_)).OpenChat(thread_id);
+  // The chat goes on the shown tab's stack; Settings holds none (projects/nav-stacks NV007): a chat opened there shows
+  // on Chats.
+  if (!ShellLayout::TabHoldsChats(state_.nav_tab)) {
+    SelectNavTabToOpen(NavTab::Sessions);
+  }
+  const bool opened = ShellLayout::Stack(state_).OpenChat(thread_id);
   if (opened && !(tapped_chat_opening_ && tap_cover_.Armed())) {
     page_enter_pending_id_ = "shell-chat-overlay";
   }
@@ -1409,7 +1389,7 @@ void ShellHost::OpenCompactChat(const std::string& thread_id) {
 }
 
 void ShellHost::CloseCompactChat() {
-  if (!ShellLayout::StackOf(state_, ShellLayout::ChatTab(state_)).CloseChat()) {
+  if (!ShellLayout::Stack(state_).CloseChat()) {
     return;
   }
   if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::CompactChatOverlay) {
@@ -1750,11 +1730,7 @@ DismissTarget ShellHost::ResolveDismissTarget() const {
   if (interruption == InterruptionKind::CompactChatOverlay) {
     return DismissTarget::CompactChatOverlay;
   }
-  // A hidden tab's root page (phone Me / Contacts) goes back to the tab it came from.
-  if (HiddenTabRootShown()) {
-    return DismissTarget::HiddenTab;
-  }
-  return kSystemBackLeavesSettingsHome && SettingsHomeRootShown() ? DismissTarget::HiddenTab : DismissTarget::None;
+  return kSystemBackLeavesSettingsHome && SettingsHomeRootShown() ? DismissTarget::SettingsHome : DismissTarget::None;
 }
 
 ui::Element* ShellHost::PageElementFor(DismissTarget target) const {
@@ -1776,7 +1752,7 @@ ui::Element* ShellHost::PageElementFor(DismissTarget target) const {
     case DismissTarget::CompactChatOverlay:
       id = "shell-chat-overlay";
       break;
-    case DismissTarget::HiddenTab:
+    case DismissTarget::SettingsHome:
       id = "shell-nav-page";
       break;
     case DismissTarget::OverlayLayer:
@@ -1882,8 +1858,8 @@ ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
 }
 
 void ShellHost::BeginAnimatedDismiss(DismissTarget target) {
-  if (target == DismissTarget::HiddenTab && !ShellLayout::HiddenTabHasBack(state_)) {
-    // Settings home as a root page: nothing is under it to slide away from.
+  if (target == DismissTarget::SettingsHome) {
+    // Settings home is a root page: nothing is under it to slide away from.
     CommitDismiss(target);
     return;
   }
@@ -1934,8 +1910,8 @@ void ShellHost::CommitDismiss(DismissTarget target) {
     case DismissTarget::OverlayLayer:
       CloseLayer();
       return;
-    case DismissTarget::HiddenTab:
-      HiddenTabBack();
+    case DismissTarget::SettingsHome:
+      SelectNavTab(NavTab::Sessions);
       return;
     case DismissTarget::AiDrawer:
       CloseAiDrawer();
@@ -2037,7 +2013,7 @@ bool ShellHost::HandleDismiss() {
     return true;
   }
   // Then RequestDismiss: (2) a settings page (local back), a layer, a pushed page, the auxiliary sheet or the chat
-  // overlay; (3) a hidden tab's root page back to its tab (HiddenTab); (4) nothing left: the caller's own
+  // overlay; (3) Settings home to Chats (SettingsHome); (4) nothing left: the caller's own
   // (PlatformNavigation minimises on phones).
   return RequestDismiss(DismissStyle::Instant);
 }
@@ -2088,7 +2064,6 @@ void ShellHost::DirtyNavChrome() {
   DataModelHost::Instance().Dirty("window", "nav_sessions_unread_display");
   DataModelHost::Instance().Dirty("window", "nav_contacts_unread_display");
   DataModelHost::Instance().Dirty("window", "nav_sessions_call");
-  DataModelHost::Instance().Dirty("window", "chat_under_hidden_tab");
   DataModelHost::Instance().Dirty("window", "auxiliary_open");
   DataModelHost::Instance().Dirty("window", "sidebar_collapsed");
   DataModelHost::Instance().Dirty("window", "large_title_collapsed");
@@ -2754,9 +2729,9 @@ void ShellHost::ClearForTappedChat() {
       CloseLayer(id);
     }
   }
-  // The tab shown at its first page, the tapped chat about to open over it: from Settings / Contacts that is Chats (a
-  // chat left there is not shown again on the way); otherwise the tab shown, whose chat page is reused.
-  SelectNavTabToOpen(ShellLayout::IsHiddenTabOnCompact(state_.nav_tab) ? NavTab::Sessions : state_.nav_tab);
+  // The tab shown at its first page, the tapped chat about to open over it: from Settings that is Chats (a chat left
+  // there is not shown again on the way); otherwise the tab shown, whose chat page is reused.
+  SelectNavTabToOpen(ShellLayout::TabHoldsChats(state_.nav_tab) ? state_.nav_tab : NavTab::Sessions);
   RequestSyncLayout(false, "tapped_chat");
 }
 
@@ -3212,10 +3187,10 @@ void ShellHost::ApplySafeAreaLayout() {
       state_.safe_area_bottom_dp >= kImeLatchMinDp ? 0 : state_.safe_area_bottom_dp);
   CompactBottomSurface bottom_surface = CompactBottomSurface::None;
   if (state_.layout_mode == LayoutMode::Compact) {
-    // A hidden tab's page (Me, Contacts) has no tab bar: like a pushed page it reaches the screen bottom itself.
-    // Settings (and the pages pushed from it) keep the tab bar (TODO #200).
+    // Settings with its tab bar off (a secret page) reaches the screen bottom itself, like a pushed page; Settings and
+    // the pages pushed from it otherwise keep the tab bar.
     bottom_surface = ShellLayout::SettingsTabBarShown(state_) ? CompactBottomSurface::TabBar
-                     : ShellLayout::Stack(state_).HasPages() || ShellLayout::HiddenTabShown(state_)
+                     : ShellLayout::Stack(state_).HasPages() || state_.nav_tab == NavTab::Me
                          ? CompactBottomSurface::Page
                      : ShellLayout::ChatOpen(state_) ? CompactBottomSurface::Composer
                                                      : CompactBottomSurface::TabBar;
@@ -3362,11 +3337,11 @@ void ShellHost::ApplySafeAreaLayout() {
   const float strip_dp = layout.bottom_surface_padding_dp;
   // Nav page only needs nav-height padding; shell-root bottom already clears the bottom chrome. Chats scrolls under
   // the tab bar (its scroller pads itself past it), so its page clears the home-indicator strip only; Home's dock sits
-  // above the bar. A hidden tab's page (no tab bar) pads by the strip alone, like a pushed page.
+  // above the bar. Settings pads by the strip alone: its list clears the tab bar itself (.tab-bar-clear).
   const float scrolls_under_bar_dp = state_.nav_tab == NavTab::Home ? 0.f : config_.compact_nav_height_dp;
-  set_dp(doc->GetElementById("shell-nav-page"), "padding-bottom",
-         ShellLayout::HiddenTabShown(state_) ? strip_dp
-                                             : std::max(0.f, layout.content_padding_bottom_dp - scrolls_under_bar_dp));
+  set_dp(
+      doc->GetElementById("shell-nav-page"), "padding-bottom",
+      state_.nav_tab == NavTab::Me ? strip_dp : std::max(0.f, layout.content_padding_bottom_dp - scrolls_under_bar_dp));
   set_dp(doc->GetElementById("shell-bottom-chrome"), "bottom", layout.chrome_bottom_dp);
   set_dp(doc->GetElementById("shell-bottom-chrome"), "padding-bottom",
          bottom_surface == CompactBottomSurface::TabBar ? strip_dp : 0.f);
@@ -3550,7 +3525,7 @@ void ShellHost::DiagHomeDock(const float applied_lift_dp) {
 
 // Home block under the keyboard / sheet (TODO #204). The measurements come from the layout with nothing up (cached while
 // it is the page's layout, never taken while a lift is in effect). Keyboard up: #shell-root is not lifted
-// (HomeDockApplies), the landing keeps its cached height (the hidden tab bar's room is not handed to it, so nothing
+// (HomeDockApplies), the landing keeps its cached height (the keyboard-covered tab bar's room is not handed to it, so nothing
 // re-centres) and the keyboard simply covers the chips. If that would cover the card (card bottom + 8dp > keyboard
 // top, short screens) the inner block is moved up by exactly the overlap.
 void ShellHost::SyncHomeDock(ui::ElementDocument* doc, const bool dock) {
@@ -3730,7 +3705,7 @@ void ShellHost::PlaceTabPill() {
   if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
     return;
   }
-  if (tab_pill_.OnBarMounted(context_->GetDocument(0), state_.nav_bar_tab_str.c_str())) {
+  if (tab_pill_.OnBarMounted(context_->GetDocument(0), state_.nav_tab_str.c_str())) {
     RequestViewFrame();
   }
 }
@@ -3934,13 +3909,12 @@ void ShellHost::AttachSwipeBackGesture() {
     }
   }
 
-  if (HiddenTabRootShown() || (kSystemBackLeavesSettingsHome && SettingsHomeRootShown())) {
-    // Phone Contacts / Settings home: an edge swipe goes back to the tab it came from, or to the chat thread under
-    // Settings; Settings with nothing under it goes to the chat list (rows keep their own swipes).
+  if (kSystemBackLeavesSettingsHome && SettingsHomeRootShown()) {
+    // Phone Settings home: an edge swipe goes to the chat list, as its system back does (rows keep their own swipes).
     if (ui::Element* page = doc->GetElementById("shell-nav-page")) {
       options.chrome_classes = {"shell-circle-btn"};
       swipe_back_gesture_.Attach(page, context_, std::move(options),
-                                 [slide_out]() { slide_out(DismissTarget::HiddenTab); });
+                                 [slide_out]() { slide_out(DismissTarget::SettingsHome); });
     }
     return;
   }

@@ -1660,7 +1660,9 @@ void ChatController::OnSelectThread(std::string thread_id) { // by value: the ta
     auto thread = facade_->GetThread(thread_id);
     return thread && *thread && (*thread)->kind == ThreadKind::Ai;
   }();
-  if (!selecting_ai && ShellLayout::OpenChatSwitchesToChats(ChromeSnapshot().layout_mode, ChromeSnapshot().nav_tab)) {
+  const NavTab shown_tab = ChromeSnapshot().nav_tab;
+  if (!(selecting_ai && shown_tab == NavTab::Home) &&
+      ShellLayout::OpenChatSwitchesToChats(ChromeSnapshot().layout_mode, shown_tab)) {
     ShellSelectNavTabToOpen(NavTab::Sessions); // over the list: Chats' own chat is not shown again first
   }
   if (forward_flow_->Selecting() && presenter_.ForwardSourceThread() != thread_id) {

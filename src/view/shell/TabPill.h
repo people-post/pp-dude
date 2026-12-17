@@ -15,7 +15,7 @@ namespace pp::dude::view {
  */
 class TabPill {
 public:
-  /** The bar was mounted into `document` showing `tab` (a `nav_bar_tab` value), before the engine styled it. True
+  /** The bar was mounted into `document` showing `tab` (a `nav_tab` value), before the engine styled it. True
    *  while the pill waits at its old segment: frames must keep coming. */
   bool OnBarMounted(ui::Element* document, const std::string& tab);
 
