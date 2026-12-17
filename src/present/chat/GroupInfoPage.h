@@ -19,17 +19,19 @@ using GroupInfoMemberRow = ::pp::dude::view::GroupInfoMemberRow;
 using GroupInfoLinkRow = ::pp::dude::view::GroupInfoLinkRow;
 using GroupInfoView = ::pp::dude::view::GroupInfoView;
 
-/** What the sheet needs from the chat screen (ChatController); every action is an existing one. UI thread. */
-class GroupInfoSheetHost {
+/** What the page needs from the chat screen (ChatController); every action is an existing one. UI thread. */
+class GroupInfoPageHost {
 public:
-  virtual ~GroupInfoSheetHost() = default;
-  /** The sheet is a phone surface; the desktop keeps the header's small menu. */
+  virtual ~GroupInfoPageHost() = default;
+  /** The page is a phone surface; the desktop keeps the header's small menu. */
   virtual bool GroupInfoCompact() const = 0;
   virtual GroupInfoScreen GroupInfoRead(const std::string& thread_id) = 0;
-  virtual int GroupInfoPushSheet(const PaneSpec& spec) = 0;
-  virtual void GroupInfoCloseSheet(int layer_id) = 0;
-  /** The layer is still open (its X, the scrim or a swipe closes it without telling anyone). */
-  virtual bool GroupInfoSheetOpen(int layer_id) const = 0;
+  /** Pushes the page over the chat; returns its page id. */
+  virtual int GroupInfoPushPage(const PaneSpec& spec) = 0;
+  /** Pops the page and whatever was pushed over it. */
+  virtual void GroupInfoClosePage(int page_id) = 0;
+  /** The page is still pushed (its back, a swipe or leaving for another chat pops it without telling anyone). */
+  virtual bool GroupInfoPageOpen(int page_id) const = 0;
   /** Voice / video: the chat's own call button (joins the call that goes on, else the member picker). */
   virtual void GroupInfoCall(const std::string& thread_id, bool video) = 0;
   /** Mute: 8 hours / 1 week / Always, and Unmute when `muted`, as an action sheet. */
@@ -51,33 +53,35 @@ public:
 };
 
 /**
- * The phone's group info sheet (DEV/PLAN-ui-batch8-group-pages.md 1, mockup 06-GroupInfo): opened from a group chat's
- * title. The group's photo and name, voice / video / mute, its name, the first members, Add member (the owner), See
- * all, Leave and (the owner) Dissolve. The rows are ChatPresenter's (GroupInfoScreen); each button runs the action the
- * chat already has. Sheets, menus and dialogs it opens stack over it, so closing them comes back here.
+ * The phone's group info page (DEV/PLAN-ui-batch8-group-pages.md 1, mockup 06-GroupInfo): pushed over a group chat from
+ * its title, its back returning to the chat. The group's photo and name, voice / video / mute, its name, the first
+ * members, Add member (the owner), See all, Leave and (the owner) Dissolve. The rows are ChatPresenter's
+ * (GroupInfoScreen); each button runs the action the chat already has. Places it leads to (a member's page, the member
+ * list) are pushed over it; tasks (menus, dialogs, the invite link) come up over it as sheets. Either way their back or
+ * close comes back here.
  *
  * UI thread.
  */
-class GroupInfoSheet {
+class GroupInfoPage {
 public:
-  explicit GroupInfoSheet(GroupInfoSheetHost& host) : host_(host) {}
+  explicit GroupInfoPage(GroupInfoPageHost& host) : host_(host) {}
 
   bool Register(ui::Context* context) { return model_.Register(context); }
 
-  /** Opens over group chat `thread_id` (false: not a phone, or not a group). */
+  /** Pushed over group chat `thread_id` (false: not a phone, or not a group). */
   bool Open(const std::string& thread_id);
   void Close();
-  bool IsOpen() const { return layer_id_ >= 0; }
+  bool IsOpen() const { return page_id_ >= 0; }
   const std::string& ThreadId() const { return thread_id_; }
   /** Reads the group again; dirties the model only when something shows differently. */
   void Refresh();
   /**
-   * Per frame: notices the sheet was closed (X, scrim, swipe), closes it when another chat (or none) is open now,
-   * and re-reads the group once a second (members, names and mute change underneath it).
+   * Per frame: notices the page was popped (its back, a swipe, leaving for a chat), pops it when another chat (or none)
+   * is open now, and re-reads the group once a second (members, names and mute change underneath it).
    */
   void Tick(const std::string& active_thread_id, std::chrono::steady_clock::time_point now);
 
-  // --- the sheet's buttons ---------------------------------------------------------------------------
+  // --- the page's buttons ---------------------------------------------------------------------------
   void Call(bool video);
   void Mute();
   void Rename();
@@ -97,8 +101,8 @@ public:
 private:
   void Apply(const GroupInfoScreen& screen);
 
-  GroupInfoSheetHost& host_;
-  int layer_id_ = -1;
+  GroupInfoPageHost& host_;
+  int page_id_ = -1;
   std::string thread_id_;
   GroupInfoScreen screen_;
   ::pp::dude::view::GroupInfoModel model_{{
@@ -118,8 +122,8 @@ private:
   std::chrono::steady_clock::time_point last_read_{};
 };
 
-/** What the chat title opens: the group info sheet (a group chat on a phone), else the small menu. */
-enum class ChatHeaderSheet { Menu, GroupInfo };
-ChatHeaderSheet ChooseChatHeaderSheet(bool compact, bool group_chat);
+/** What the chat title opens: the group info page (a group chat on a phone), else the small menu. */
+enum class ChatHeaderTarget { Menu, GroupInfo };
+ChatHeaderTarget ChooseChatHeaderTarget(bool compact, bool group_chat);
 
 } // namespace pp::dude::present

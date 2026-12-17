@@ -1,5 +1,7 @@
 #include "view/shell/ShellAiDot.h"
 
+#include "view/shell/Motion.h"
+
 #include "view/shell/MascotFigure.h"
 
 #include <ui/base/Tween.h>
@@ -21,8 +23,7 @@ namespace pp::dude::view {
 namespace {
 
 constexpr const char* kDotId = "shell-ai-dot";
-/** Slides (DESIGN-pp-ui §7: short, ease-out): to its side after a drag, into and out of its tuck. */
-constexpr float kSnapSeconds = 0.25f;
+/** Slides (DESIGN-pp-ui §7: short, ease-out) into and out of its tuck; to its side after a drag is Motion::kSnap. */
 constexpr float kTuckSeconds = 0.3f;
 constexpr float kUntuckSeconds = 0.2f;
 /** Replaces a slide still running when the dot must jump (a geometry change): ends on the next frame. */
@@ -133,7 +134,7 @@ void ShellAiDot::MoveTo(const AiDotPoint& at, const float seconds, const std::op
   } else {
     // A slide runs on left / top (a user animation keeps its end value); a new one replaces it from where it is.
     const float length = seconds > 0.f ? seconds : kCutSeconds;
-    const ui::Tween tween(ui::Tween::Cubic, ui::Tween::Out);
+    const ui::Tween tween = Motion::Curve();
     if (from) {
       const ui::Property from_x(from->x_dp, ui::Unit::DP);
       const ui::Property from_y(from->y_dp, ui::Unit::DP);
@@ -273,7 +274,7 @@ void ShellAiDot::EndPress(const bool cancelled) {
     state_.ai_dot_tucked = release.tucked;
     // From where the finger left it to its side (tucked: half past it), in one slide (the drag's translate is gone in
     // the same frame).
-    MoveTo(AiDotModel::Rest(release.place, area, release.tucked), kSnapSeconds, release.dropped);
+    MoveTo(AiDotModel::Rest(release.place, area, release.tucked), Motion::kSnap.seconds, release.dropped);
     placed_tucked_ = release.tucked;
     if (callbacks_.on_moved) {
       callbacks_.on_moved(release.place, release.tucked);

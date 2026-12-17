@@ -77,16 +77,16 @@ select selectbox option {
   backdrop-filter: blur(20px);
 }
 
-.shell-bottom-chrome--frost {
+.shell-bottom-chrome--frost .shell-nav-capsule-material {
   backdrop-filter: blur(20px);
 }
 
-.shell-bottom-chrome--solid {
+.shell-bottom-chrome--solid .shell-nav-capsule-material {
   backdrop-filter: none;
 }
 
 .surface-chrome--solid,
-.shell-bottom-chrome--frost.shell-bottom-chrome--solid,
+.shell-bottom-chrome--frost.shell-bottom-chrome--solid .shell-nav-capsule-material,
 .surface-chrome--solid.surface-chrome--frost,
 .shell-chat-overlay-chrome.surface-chrome--solid,
 .shell-transient-chrome.surface-chrome--solid,
@@ -1154,7 +1154,8 @@ select selectbox option {
    colour (colors-*.rcss) instead of switching. Send and the microphone take turns at the row's end as the draft fills
    and empties: the one coming in grows from small (`prompt-pop-in`), never faded, so it can be seen and tapped from
    its first frame. The class is bound to the same draft test as its data-if: data-if only hides, so the class is new
-   each time and the animation plays again. A pressed round button sinks a little under the finger. */
+   each time and the animation plays again. Pressed, Send and the microphone swell as the round buttons do (Press,
+   below). */
 .prompt-composer-pill {
   transition: border-color 0.18s cubic-out;
 }
@@ -1170,21 +1171,6 @@ select selectbox option {
   to {
     transform: scale(1);
   }
-}
-
-.prompt-send-btn,
-.prompt-mic-btn {
-  transition: transform 0.1s cubic-out;
-}
-
-.prompt-send-btn:active,
-.prompt-mic-btn:active {
-  transform: scale(0.88);
-}
-
-.prompt-send-btn:disabled:active,
-.prompt-mic-btn:disabled:active {
-  transform: none;
 }
 
 /* A 32dp button beside the 40dp one-line pill: 4dp under it centres it on the first line, and it stays there while
@@ -4057,7 +4043,7 @@ select selectbox option {
   box-sizing: border-box;
 }
 
-/* Phone tab bar: four equal-width tabs, no pills. */
+/* Phone tab bar: equal-width segments in a row (the words' capsule: .shell-nav-rail--text below). */
 .shell-nav-rail--compact .shell-nav-rail-inner {
   flex-direction: row;
   justify-content: space-between;
@@ -4128,12 +4114,86 @@ select selectbox option {
   line-height: 1.1;
 }
 
-/* Phone tab bar (DEV/PLAN-minimal-nav.md A, Kenneth 2026-11-07): two words, no icons, 48dp; the chosen one bold. The
-   Chats unread count sits at the word's top right. */
-.shell-nav-rail--text,
-.shell-nav-rail--text .shell-nav-rail-inner,
-.shell-nav-rail--text .shell-nav-tab {
+/* Phone tab bar (DEV/PLAN-minimal-nav.md A, Kenneth 2026-11-07): words, no icons; the chosen one bold. The Chats
+   unread count sits at the word's top right. The words sit in a floating glass capsule (44dp, centred in the bar's
+   48dp band, so the page insets are unchanged): its material is a layer of its own (the engine draws no backdrop blur
+   on an element with children), the pill under the chosen word slides between the segments (view/shell/TabPill),
+   and the segments paint above both. The material's colours are the round buttons' glass (colors-*.rcss). */
+.shell-nav-rail--text {
   height: 48dp;
+  justify-content: center;
+  align-items: center;
+}
+
+.shell-nav-rail--text .shell-nav-rail-inner {
+  position: relative;
+  flex: 0 1 auto;
+  width: 92%;
+  max-width: 330dp;
+  height: 44dp;
+  padding: 4dp;
+  border-radius: 22dp;
+}
+
+.shell-nav-rail--text .shell-nav-tab {
+  position: relative;
+  height: 36dp;
+  border-radius: 18dp;
+}
+
+.shell-nav-capsule-material {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 22dp;
+  pointer-events: none;
+}
+
+.shell-nav-pill-track {
+  position: absolute;
+  top: 4dp;
+  right: 4dp;
+  bottom: 4dp;
+  left: 4dp;
+  pointer-events: none;
+}
+
+/* One place per segment (three equal shares). A new pill starts at the segment it showed last (--from-*, above the
+   --at-* place) until ShellHost drops that class, and the change slides it. */
+.shell-nav-pill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0%;
+  width: 33.333%;
+  border-radius: 18dp;
+  transition: left 0.28s cubic-out;
+}
+
+.shell-nav-rail--text .shell-nav-pill--at-home {
+  left: 0%;
+}
+
+.shell-nav-rail--text .shell-nav-pill--at-sessions {
+  left: 33.333%;
+}
+
+.shell-nav-rail--text .shell-nav-pill--at-me {
+  left: 66.667%;
+}
+
+.shell-nav-rail--text .shell-nav-pill.shell-nav-pill--from-home {
+  left: 0%;
+}
+
+.shell-nav-rail--text .shell-nav-pill.shell-nav-pill--from-sessions {
+  left: 33.333%;
+}
+
+.shell-nav-rail--text .shell-nav-pill.shell-nav-pill--from-me {
+  left: 66.667%;
 }
 
 .shell-nav-tab-text-wrap {
@@ -4277,10 +4337,11 @@ select selectbox option {
   z-index: 1;
 }
 
-/* Phone bars (Kenneth 2026-11-04, PLAN-ui-refresh-impl 65-67): no hairline under a top bar or over the tab bar; a
-   16dp fade from the bar colour to clear takes its place (colors-*.rcss), on every top bar, the tab bar and the
-   composer alike. With Transparency on, the bar that is on top is frosted (a see-through bar colour plus blur, only
-   on the bar itself) and the page scrolls under it; off, or under a dialog, the bars are solid. */
+/* Phone bars (Kenneth 2026-11-04, PLAN-ui-refresh-impl 65-67): no hairline under a top bar; a 16dp fade from the bar
+   colour to clear takes its place (colors-*.rcss), on every top bar and over the composer alike. The tab bar has
+   none: it is a floating capsule (nav_rail.rml). With Transparency on, the bar that is on top is frosted (a
+   see-through bar colour plus blur, only on the bar itself) and the page scrolls under it; off, or under a dialog,
+   the bars are solid. */
 .bar-fade {
   display: none;
 }
@@ -4295,7 +4356,7 @@ select selectbox option {
   pointer-events: none;
 }
 
-/* Above a bottom bar (the tab bar), fading down into it. */
+/* Above a bottom bar (the composer), fading down into it. */
 .shell-layer-compact .bar-fade--up {
   top: auto;
   bottom: 100%;
@@ -4314,11 +4375,6 @@ select selectbox option {
 /* Frosted only while the bar shows (at rest it is clear). */
 .shell-nav-page--frost.large-title-collapsed .pane-nav-bg {
   backdrop-filter: blur(20px);
-}
-
-/* Home's tab bar sits under its opaque dock, which has its own fade. */
-.shell-bottom-chrome--home .bar-fade {
-  display: none;
 }
 
 .pane-nav-actions {
@@ -4426,28 +4482,67 @@ select selectbox option {
   height: auto;
 }
 
-/* Page push / back (DESIGN-pp-ui §7): 0.3s ease-out slide from / to the right. ShellHost adds
-   .shell-page-enter once after the page is built; the swipe gesture and BeginAnimatedDismiss set an inline
-   transform and the transition below runs it. Dragging turns the transition off so the page follows the finger. */
-@keyframes shell-page-in {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0%); }
+/* Page push / back (DESIGN-pp-ui §7, Motion::kPush): a slide from / to the right, the page it covers along. No CSS
+   transition or animation moves pushed pages, sheets or the AI drawer: Slide (ShellHost, the gestures) animates them
+   in dp from where the rules here rest them, and gives every value back to these rules when it comes to rest. The
+   engine runs a transition only on a class change, never for an inline style, and turns a percent transform into
+   pixels when a motion starts, from a width a page just built does not have yet. */
+
+/* The page a push covers (the Chats list under a chat, ShellLayoutRml): 30% of the width to the left and dimmed
+   while covered (Slide::kUnderShiftPercent, the same). Its own stacking context keeps the dim under the chat. */
+.shell-nav-page--under {
+  position: relative;
+  z-index: 0;
+  transform: translateX(-30%);
 }
 
-.shell-page-enter {
-  animation: 0.3s cubic-out shell-page-in;
+/* The same for what a pushed page covers on phones (ShellLayout::TransientUnder / ChatUnderTransient): the page under
+   it, or the chat the first page was pushed over. Out of reach while covered. */
+.shell-layer-transient.shell-layer-transient--under {
+  z-index: 29;
+  transform: translateX(-30%);
+  pointer-events: none;
 }
 
-.shell-chat-overlay,
-.shell-layer-transient,
-.settings-detail-view {
-  transition: transform 0.3s cubic-out;
+.shell-chat-overlay.shell-chat-overlay--under {
+  transform: translateX(-30%);
+  pointer-events: none;
 }
 
-.shell-chat-overlay.shell-swipe-dragging,
-.shell-layer-transient.shell-swipe-dragging,
-.settings-detail-view.shell-swipe-dragging {
-  transition: none;
+/* Settings on phones (settings.rml): the Me page stays under a settings page, which is laid over it, and a settings
+   page under a page pushed over it (Security > Change PIN); each covered one sits like every page a push covers. */
+.shell-layer-compact .settings-home-view {
+  position: relative;
+  z-index: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.shell-layer-compact #settings-detail-view {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+}
+
+.shell-layer-compact .settings-home-view.settings-home-view--under,
+.shell-layer-compact .settings-detail-view.settings-detail-view--under {
+  transform: translateX(-30%);
+  pointer-events: none;
+}
+
+.shell-under-dim {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  pointer-events: none;
 }
 
 .shell-chat-overlay {
@@ -4461,10 +4556,6 @@ select selectbox option {
   flex-direction: column;
   overflow: hidden;
   transform: translateX(0);
-}
-
-.shell-chat-overlay.shell-swipe-dragging,
-.shell-chat-overlay--dragging {
 }
 
 /* Phone chat: ONE nav bar (DESIGN-pp-ui 8.1), 56dp at rest. This row is the bar's material and the back button;
@@ -4940,9 +5031,9 @@ select selectbox option {
   height: 18dp;
 }
 
-/* Phone round button (DEV/PLAN-minimal-nav.md G, Kenneth 2026-11-07 "像苹果一样"): a 52dp target around a 44dp raised disc
-   (a soft top-to-bottom gradient and a faint shadow) holding a 24dp icon, the disc 16dp from the screen edge; darker while pressed (colors-*.rcss). Back, menu, avatar, plus, new, close alike. The desktop
-   keeps its own buttons. */
+/* Phone round button (DEV/PLAN-minimal-nav.md G, Kenneth 2026-11-07 "像苹果一样"): a 52dp target around a 44dp glass disc
+   holding a 24dp icon, the disc 16dp from the screen edge (its glass: colors-*.rcss). Back, menu, avatar, plus, new,
+   close alike. The desktop keeps its own buttons. */
 .shell-circle-btn-face {
   display: flex;
   align-items: center;
@@ -4963,17 +5054,66 @@ select selectbox option {
   cursor: pointer;
 }
 
+/* The swollen disc (49dp, Press below) still fits its 52dp target; pressed it also lights up (colors-*.rcss). */
 .shell-layer-compact .shell-circle-btn-face {
   width: 44dp;
   height: 44dp;
   border-radius: 22dp;
-  transition: transform 0.12s cubic-out;
 }
 
-/* Pressed, the glass disc sinks a little under the finger, like the composer's round buttons (its colours:
-   colors-*.rcss). */
-.shell-layer-compact .shell-circle-btn:active .shell-circle-btn-face {
-  transform: scale(0.92);
+/* Press (iOS): what a finger presses answers at once. It swells (0.1s) and, let go, springs back a little past its
+   size before it settles (back-out). One rule for every button that does it: a round button's disc, the message
+   box's Send and microphone. The engine runs the transition of the state it goes to, so the press and the release
+   each have their own here. A disabled one does not answer. */
+.shell-circle-btn-face,
+.prompt-send-btn,
+.prompt-mic-btn {
+  transform: scale(1);
+  transition: transform 0.36s back-out;
+}
+
+.shell-circle-btn:active .shell-circle-btn-face,
+.prompt-send-btn:active,
+.prompt-mic-btn:active {
+  transform: scale(1.12);
+  transition: transform 0.1s cubic-out;
+}
+
+/* The idle Send (nothing to send yet) does not answer. A plain button's disabled attribute is no :disabled here. */
+.prompt-send-btn--idle:active {
+  transform: scale(1);
+}
+
+/* Fields (iOS 26 glass): on phones the text field a finger presses swells too, the message box's pill or a search
+   bar as one piece, and springs back the same way; by less than a button (3%), as a field is wide and a small share
+   of it is as much movement. A mouse selects text in a field, so not on computers. The pill keeps its border's own
+   transition beside it. A message box that takes nothing does not answer. */
+.shell-layer-compact .chat-search,
+.shell-layer-compact .people-picker-search-field,
+.shell-layer-compact .contacts-search-field {
+  transform: scale(1);
+  transition: transform 0.36s back-out;
+}
+
+.shell-layer-compact .prompt-composer-pill {
+  transform: scale(1);
+  transition: transform 0.36s back-out, border-color 0.18s cubic-out;
+}
+
+.shell-layer-compact .chat-search:active,
+.shell-layer-compact .people-picker-search-field:active,
+.shell-layer-compact .contacts-search-field:active {
+  transform: scale(1.03);
+  transition: transform 0.1s cubic-out;
+}
+
+.shell-layer-compact .prompt-composer-pill:active {
+  transform: scale(1.03);
+  transition: transform 0.1s cubic-out, border-color 0.18s cubic-out;
+}
+
+.shell-layer-compact .prompt-composer--disabled .prompt-composer-pill:active {
+  transform: scale(1);
 }
 
 .shell-layer-compact .shell-circle-btn-face svg {
@@ -5000,32 +5140,13 @@ select selectbox option {
   pointer-events: auto;
 }
 
-@keyframes shell-drawer-in {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0%); }
-}
-
-@keyframes shell-drawer-scrim-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
+/* Where it rests open; it slides in and out from here, its scrim along (Slide::Drawer). */
 .shell-drawer {
   position: absolute;
   top: 0;
   left: 0;
   bottom: 0;
   width: 86%;
-  transform: translateX(0%);
-  transition: transform 0.25s cubic-out;
-}
-
-.shell-drawer-layer--enter .shell-drawer {
-  animation: 0.25s cubic-out shell-drawer-in;
-}
-
-.shell-drawer-layer--enter .shell-scrim {
-  animation: 0.25s cubic-out shell-drawer-scrim-in;
 }
 
 .shell-drawer-edge {
@@ -5229,9 +5350,6 @@ select selectbox option {
      instead (CallPaneCoveredByPage), the in-call card at 45 and the ring's at 53, both over this page. */
   z-index: 30;
   transform: translateX(0);
-}
-
-.shell-layer-transient.shell-swipe-dragging {
 }
 
 .shell-layer-transient .shell-pane-transient {
@@ -5446,11 +5564,8 @@ select selectbox option {
    rises from the bottom to about 4/5 of the screen (--large), the page behind dimmed by the scrim, rounded top
    corners and a grab handle; it is dragged to full height (no class), down to half (--half) and a third (--small),
    and let go low it closes (ShellPageSheetGesture, PageSheetModel: keep the tops here and its constants the same). ShellHost pads the bottom
-   by the home-indicator inset. */
-@keyframes shell-page-sheet-in {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0%); }
-}
+   by the home-indicator inset. It rises and goes down with its scrim (Slide::Sheet); a stop moves its top edge as long
+   (Motion::kSheet, the same 0.3s). */
 
 .shell-page-sheet {
   position: absolute;
@@ -5466,8 +5581,7 @@ select selectbox option {
   box-sizing: border-box;
   overflow: hidden;
   clip: always;
-  transform: translateY(0);
-  transition: transform 0.3s cubic-out, top 0.3s cubic-out;
+  transition: top 0.3s cubic-out;
 }
 
 .shell-page-sheet.shell-swipe-dragging {
@@ -5495,10 +5609,6 @@ select selectbox option {
 
 .shell-layer-sheet--small .shell-scrim {
   opacity: 0.25;
-}
-
-.shell-page-sheet-enter {
-  animation: 0.3s cubic-out shell-page-sheet-in;
 }
 
 .shell-page-sheet-grabber {
@@ -5531,6 +5641,39 @@ select selectbox option {
 
 .shell-page-sheet--people_picker .sheet-header {
   padding: 0 36dp;
+}
+
+/* The group's member list and its Add members, pushed as pages on phones (PeoplePickerController::PresentGroupPage):
+   the picker keeps the sheet's 16dp sides, its title row is the bar's (56dp, the title centred clear of the back arrow;
+   the shell's bar over it is clear at rest), and the rows, search and buttons are the sheet's (aliased above). */
+.shell-layer-transient.shell-layer-compact .people-picker {
+  padding: 0 16dp 16dp 16dp;
+}
+
+.shell-layer-transient.shell-layer-compact .people-picker .sheet-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 56dp;
+  margin: 0;
+  padding: 0 48dp;
+  box-sizing: border-box;
+}
+
+.shell-layer-transient.shell-layer-compact .people-picker .sheet-title {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17dp;
+  line-height: 56dp;
+  font-weight: bold;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* A second button left of the X (ask-AI's "Open in AI chat"): the row keeps clear of both. */
@@ -5577,17 +5720,20 @@ select selectbox option {
   height: 12dp;
 }
 
-.shell-page-sheet .people-picker-row {
+.shell-page-sheet .people-picker-row,
+.shell-pane-transient .people-picker-row {
   min-height: 50dp;
   box-sizing: border-box;
 }
 
-.shell-page-sheet .people-picker-row-title {
+.shell-page-sheet .people-picker-row-title,
+.shell-pane-transient .people-picker-row-title {
   font-size: 17dp;
   font-weight: normal;
 }
 
-.shell-page-sheet .people-picker-check {
+.shell-page-sheet .people-picker-check,
+.shell-pane-transient .people-picker-check {
   width: 24dp;
   height: 24dp;
   border-radius: 12dp;
@@ -5595,11 +5741,13 @@ select selectbox option {
   box-sizing: border-box;
 }
 
-.shell-page-sheet .people-picker-check-mark {
+.shell-page-sheet .people-picker-check-mark,
+.shell-pane-transient .people-picker-check-mark {
   display: none;
 }
 
-.shell-page-sheet .people-picker-row--selected .people-picker-check {
+.shell-page-sheet .people-picker-row--selected .people-picker-check,
+.shell-pane-transient .people-picker-row--selected .people-picker-check {
   decorator: svg(../icons/v2/check.svg);
 }
 
@@ -5613,11 +5761,13 @@ select selectbox option {
   display: none;
 }
 
-.shell-page-sheet .people-picker-search {
+.shell-page-sheet .people-picker-search,
+.shell-pane-transient .people-picker-search {
   position: relative;
 }
 
-.shell-page-sheet .people-picker-search-field {
+.shell-page-sheet .people-picker-search-field,
+.shell-pane-transient .people-picker-search-field {
   height: 36dp;
   min-height: 36dp;
   padding: 7dp 12dp;
@@ -5628,7 +5778,8 @@ select selectbox option {
   line-height: 22dp;
 }
 
-.shell-page-sheet .people-picker-search-hint {
+.shell-page-sheet .people-picker-search-hint,
+.shell-pane-transient .people-picker-search-hint {
   display: block;
   position: absolute;
   left: 12dp;
@@ -5640,11 +5791,13 @@ select selectbox option {
   pointer-events: none;
 }
 
-.shell-page-sheet .people-picker-footer-actions {
+.shell-page-sheet .people-picker-footer-actions,
+.shell-pane-transient .people-picker-footer-actions {
   gap: 12dp;
 }
 
-.shell-page-sheet .people-picker-footer .btn {
+.shell-page-sheet .people-picker-footer .btn,
+.shell-pane-transient .people-picker-footer .btn {
   flex: 1;
   height: 50dp;
   min-height: 50dp;
@@ -5865,10 +6018,8 @@ select selectbox option {
 /* New chat in a sheet (Kenneth 2026-11-04): the sheets' title row, the rows edge to edge (the rows pad themselves, so
    the sheet drops its side padding). */
 .shell-page-sheet.shell-page-sheet--new_chat,
-.shell-page-sheet.shell-page-sheet--group_info,
 .shell-page-sheet.shell-page-sheet--group_leave,
-.shell-page-sheet.shell-page-sheet--reactors_sheet,
-.shell-page-sheet.shell-page-sheet--contact_detail {
+.shell-page-sheet.shell-page-sheet--reactors_sheet {
   padding-left: 0;
   padding-right: 0;
 }
@@ -10351,9 +10502,6 @@ input.checkbox {
   transform: translateX(0);
 }
 
-.settings-detail-view.shell-swipe-dragging {
-}
-
 /* The transfer page's explanation starts below the bar with the room a card would have. */
 .shell-layer-compact .settings-subpage-view .settings-transfer {
   padding-top: 14dp;
@@ -11903,7 +12051,7 @@ input.checkbox {
   overflow: hidden;
 }
 
-.shell-nav-page--under-overlay {
+.shell-nav-page--under {
   opacity: 1;
 }
 
@@ -12006,7 +12154,7 @@ input.checkbox {
    2026-11-04, ui-mockups/09-sheets-unify): edge to edge at the bottom, 12dp top corners, the grab handle, a 44dp row
    with the centred title and the grey close disc, then one card of 50dp rows. Its height follows the rows, up to about
    a third of the screen (LayoutActionSheet sets the list's max-height and the home-indicator padding); a drag down,
-   the disc or the scrim closes it. */
+   the disc or the scrim closes it. It rises, follows a finger and goes down as the page sheets do (Slide::Sheet). */
 .context-menu-layer--sheet {
   box-sizing: border-box;
 }
@@ -12018,13 +12166,6 @@ input.checkbox {
   padding: 16dp 16dp 8dp 16dp;
   border-radius: 12dp 12dp 0 0;
   box-sizing: border-box;
-  transform: translateY(0px);
-  transition: transform 0.25s cubic-out;
-  animation: 0.3s cubic-out shell-page-sheet-in;
-}
-
-.context-menu-sheet.context-menu-sheet--dragging {
-  transition: none;
 }
 
 .context-menu-sheet-grabber {
@@ -13746,16 +13887,6 @@ input.checkbox {
   padding: 0 32dp;
   font-size: 13dp;
   line-height: 18dp;
-}
-
-/* The contact page's sheet title row: only in a page sheet (the pushed page and the desktop pane have a title bar). The
-   page under it scrolls on its own, so the row stays put. */
-.cd-sheet-header {
-  display: none;
-}
-
-.shell-page-sheet .cd-sheet-header {
-  display: flex;
 }
 
 .shell-page-sheet .contact-detail-panel {
@@ -15539,6 +15670,7 @@ textarea:composing ~ .prompt-composer-label,
 .shell-layer-compact input:composing ~ .group-field-hint,
 .shell-layer-compact input:composing ~ .chat-search-label,
 .shell-layer-compact .shell-page-sheet input:composing ~ .people-picker-search-hint,
+.shell-layer-compact .shell-pane-transient input:composing ~ .people-picker-search-hint,
 .shell-layer-compact textarea:composing ~ .prompt-composer-label {
   display: none;
 }
@@ -16894,9 +17026,9 @@ textarea:composing ~ .prompt-composer-label,
   pointer-events: none;
 }
 
-/* Home: dock and tab bar are one opaque area (colors-*.rcss), so the bar's blur has nothing to do. */
-.shell-bottom-chrome--home,
-.shell-bottom-chrome--home.shell-bottom-chrome--frost {
+/* Home: dock and tab bar are one opaque area (colors-*.rcss), so the capsule's blur has nothing to do. */
+.shell-bottom-chrome--home .shell-nav-capsule-material,
+.shell-bottom-chrome--home.shell-bottom-chrome--frost .shell-nav-capsule-material {
   backdrop-filter: none;
 }
 
@@ -19018,7 +19150,8 @@ textarea:composing ~ .prompt-composer-label,
   box-shadow: none;
 }
 
-/* Phone tab bar (round 7): the chosen word sits on a 72 x 32dp rounded light pill; the other word is plain grey. */
+/* Phone tab bar: the word's own box, which the Chats unread count hangs off (the pill under the chosen word is the
+   capsule's, .shell-nav-pill). */
 .shell-nav-rail--text .shell-nav-tab-text-wrap {
   width: 72dp;
   height: 32dp;

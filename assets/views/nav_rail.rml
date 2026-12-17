@@ -1,7 +1,14 @@
-<!-- Phones: one word per segment, no icons; AI | Chats | Settings. Every segment is the same button and flexes to an
-     equal share of the bar, so another segment is one more button. Contacts has no segment: an invite opens it, and
-     its own back returns. -->
+<!-- Phones: one word per segment, no icons; AI | Chats | Settings, in a floating glass capsule. Every segment is the
+     same button and flexes to an equal share of the capsule; the pill under the chosen word slides between them
+     (view/shell/TabPill), and components.rcss places it per segment, so another segment is one more button and one
+     more pill place. Contacts has no segment: an invite opens it, and its own back returns. -->
 <div class="shell-nav-rail-inner" data-if="layout_mode == 'compact'">
+    <div class="shell-nav-capsule-material"></div>
+    <div class="shell-nav-pill-track">
+      <div class="shell-nav-pill" id="shell-nav-pill" data-class-shell-nav-pill--at-home="nav_bar_tab == 'home'"
+           data-class-shell-nav-pill--at-sessions="nav_bar_tab == 'sessions'"
+           data-class-shell-nav-pill--at-me="nav_bar_tab == 'me'"></div>
+    </div>
     <button class="shell-nav-tab shell-nav-tab--text" type="button"
             data-class-shell-nav-tab--active="nav_bar_tab == 'home'"
             data-event-click="select_nav_tab('home')">

@@ -2,12 +2,6 @@
      tiles, the cards, Block / Remove), laid out in the right column. The page body below is
      copied from contact_detail.rml's `cd-phone` block (contacts_wide_layout_test.cpp checks the two stay equal); the older
      desktop blocks that follow it there are not used here. -->
-<!-- In a page sheet (a person opened from a group, on phones) the sheets' title row stays above the page; the pushed
-     page and the desktop pane hide it (they have their own title bar). -->
-<div class="sheet-header cd-sheet-header" data-model="contacts">
-  <p class="sheet-title" data-if="selected.member_preview && !selected.member_from_dm">{{i18n:contacts.member_info}}</p>
-  <p class="sheet-title" data-if="!selected.member_preview || selected.member_from_dm">{{i18n:contacts.info}}</p>
-</div>
 <!-- The full-width scroller (so the scrollbar is at the pane's edge); the 640dp column is the panel inside it. -->
 <div class="contact-detail-scroll nav-bar-scroll">
 <div class="contact-detail-panel stack" data-model="contacts">

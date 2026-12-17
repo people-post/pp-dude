@@ -11,6 +11,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "view/shell/Slide.h"
 #include "view/types/Names.h"
 
 namespace ui {
@@ -166,6 +167,14 @@ private:
   /// drag or a scroll that starts on a row does not run it). True when the event was the sheet's.
   bool HandleSheetEvent(ui::Event& event);
   void EndSheetDrag();
+  /** The phone sheet's slide (Slide::Sheet): it, its scrim, out of sight a window's height down. */
+  Slide SheetSlide(ui::Element* sheet) const;
+  float SheetTravelDp() const;
+  /** `dy_dp` down as a share of the sheet's travel. */
+  float SheetProgress(float dy_dp) const;
+  float Ratio() const;
+  /** Takes away a closed sheet still sliding out, if any. */
+  void RemoveLeavingLayers();
   /// Keyboard inset in px still to be cleared below the layer's bottom edge (0 when the document was already lifted above the keyboard).
   float BottomInsetPx() const;
   int FindMenuItemIndex(ui::Element* target) const;
@@ -271,6 +280,11 @@ private:
   std::chrono::steady_clock::time_point sheet_prev_at_{};
   /// The open sheet has grown for an `expand` action: its body is that action's.
   bool sheet_expanded_ = false;
+  /// How far down a finger has the open sheet (0 at rest).
+  float sheet_drag_dp_ = 0.f;
+  /// A closed sheet's layer slides out (Slide::Sheet), inert and without its ids (.context-menu-layer--leaving), and
+  /// Update takes it away at this time. Found by its class, never held: this host outlives the engine in tests.
+  std::optional<std::chrono::steady_clock::time_point> leaving_until_;
   /// The click that ends a drag or a scroll must not run the row it lands on.
   bool sheet_swallow_click_ = false;
   std::chrono::steady_clock::time_point sheet_swallow_since_{};

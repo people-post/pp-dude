@@ -5,10 +5,13 @@
 
 #include "present/ChatPresenter.h"
 #include "present/MessageForward.h"
+#include "view/ViewSystem.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace pp::dude::present {
@@ -58,6 +61,8 @@ public:
     picker.view().search_query = query.c_str();
     picker.OnSearchChanged();
   }
+  /** The member list's own "Add members" button. */
+  static void AddMembers(PeoplePickerController& picker) { picker.OpenForGroupAddMember(); }
 };
 
 namespace {
@@ -390,6 +395,145 @@ TEST_F(PeoplePickerChooseTest, TheFreePickStillListsContactsAndMessagesOne) {
   EXPECT_EQ(direct_thread_calls, 1);
   EXPECT_EQ(last_direct, "c-ann");
   EXPECT_TRUE(returned.empty()) << "no choose-mode callback in the old uses";
+}
+
+// The group's member list and its Add members are places of the group's: on phones they are pages pushed over where the
+// user is (the group's info, the chat), not sheets stacked on sheets. Add members is pushed over the list, and its back
+// (or the invites sent) shows the list again; the list's back closes the picker. The desktop keeps its panel.
+class PeoplePickerPagesTest : public ::testing::Test {
+protected:
+  PeoplePickerPagesTest() {
+    MessagingContactsPorts contacts;
+    contacts.snapshot = []() {
+      MessagingView view;
+      view.initialized = true;
+      view.messaging_ready = true;
+      return view;
+    };
+    picker.BindContactsPorts(contacts);
+    MessagingPeoplePickerPorts ports;
+    ports.get_thread = [](const std::string& thread_id) -> Roe<std::optional<Thread>> {
+      Thread thread;
+      thread.id = thread_id;
+      thread.kind = ThreadKind::Group;
+      thread.group_id = "g1";
+      return std::optional<Thread>(thread);
+    };
+    ports.list_group_roster = [](const std::string&) -> Roe<std::vector<GroupRosterMember>> {
+      return std::vector<GroupRosterMember>{{.member_identity = "acct:ann"}, {.member_identity = "acct:bo"}};
+    };
+    picker.BindPickerPorts(ports);
+    ShellNavigationPorts navigation;
+    navigation.snapshot = [this]() {
+      ShellChromeSnapshot snap;
+      snap.layout_mode = layout;
+      return snap;
+    };
+    navigation.push_layer = [this](const PaneSpec& spec) {
+      layers.push_back(spec.key);
+      return static_cast<int>(layers.size());
+    };
+    navigation.close_layer = [](int) {};
+    navigation.push_transient = [this](const PaneSpec& spec) {
+      pages.emplace_back(next_page, spec.key);
+      return next_page++;
+    };
+    navigation.has_transient = [this](const int id) {
+      return std::any_of(pages.begin(), pages.end(), [id](const auto& page) { return page.first == id; });
+    };
+    navigation.close_transient = [this](const int id) {
+      while (navigation_has(id)) {
+        Pop();
+      }
+    };
+    picker.BindShellNavigation(navigation);
+  }
+
+  bool navigation_has(const int id) const {
+    return std::any_of(pages.begin(), pages.end(), [id](const auto& page) { return page.first == id; });
+  }
+
+  /** The shell pops the top page and tells its owner (Application's hook). */
+  void Pop() {
+    const std::string key = pages.back().second;
+    pages.pop_back();
+    if (key == "people_picker") {
+      picker.OnPagePopped();
+    }
+  }
+
+  std::vector<std::string> Keys() const {
+    std::vector<std::string> keys;
+    for (const auto& page : pages) {
+      keys.push_back(page.second);
+    }
+    return keys;
+  }
+
+  LayoutMode layout = LayoutMode::Compact;
+  PeoplePickerController picker;
+  std::vector<std::pair<int, std::string>> pages;
+  std::vector<std::string> layers;
+  int next_page = 1;
+};
+
+TEST_F(PeoplePickerPagesTest, TheMemberListIsAPagePushedOverWhereTheUserIs) {
+  pages.emplace_back(next_page++, "group_info");
+  picker.OpenForGroupMembers("t1");
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"group_info", "people_picker"}));
+  EXPECT_TRUE(layers.empty()) << "a page, not a sheet over the group's info";
+  EXPECT_EQ(Access::Title(picker), ViewText("people_picker.title_group_members"));
+  EXPECT_EQ(Access::Rows(picker).size(), 2u);
+
+  Pop(); // its back
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"group_info"}));
+  EXPECT_TRUE(Access::Rows(picker).empty()) << "closed with its page";
+}
+
+TEST_F(PeoplePickerPagesTest, AddMembersIsPushedOverTheListAndItsBackShowsTheListAgain) {
+  picker.OpenForGroupMembers("t1");
+  Access::AddMembers(picker);
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"people_picker", "people_picker"}));
+  EXPECT_EQ(Access::Title(picker), ViewText("people_picker.add_members"));
+
+  Pop(); // Add members' back
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"people_picker"}));
+  EXPECT_EQ(Access::Title(picker), ViewText("people_picker.title_group_members"))
+      << "the list under it shows its group";
+  EXPECT_EQ(Access::Rows(picker).size(), 2u);
+}
+
+TEST_F(PeoplePickerPagesTest, CancellingAddMembersPopsOnlyItsPage) {
+  picker.OpenForGroupMembers("t1");
+  Access::AddMembers(picker);
+  Access::Cancel(picker);
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"people_picker"}));
+  EXPECT_EQ(Access::Title(picker), ViewText("people_picker.title_group_members"));
+}
+
+TEST_F(PeoplePickerPagesTest, AddMembersFromTheGroupsInfoIsAPageOverItThatClosesThePicker) {
+  pages.emplace_back(next_page++, "group_info");
+  picker.OpenForGroupAddMembers("t1");
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"group_info", "people_picker"}));
+  Access::Cancel(picker);
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"group_info"}));
+  EXPECT_TRUE(Access::Rows(picker).empty());
+}
+
+TEST_F(PeoplePickerPagesTest, OpeningAnotherPickerClosesTheListsPages) {
+  pages.emplace_back(next_page++, "group_info");
+  picker.OpenForGroupMembers("t1");
+  Access::AddMembers(picker);
+  picker.OpenFree(); // a task elsewhere: a sheet, and the group's pages go
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"group_info"}));
+  EXPECT_EQ(layers, (std::vector<std::string>{"people_picker"}));
+}
+
+TEST_F(PeoplePickerPagesTest, TheDesktopKeepsItsPanel) {
+  layout = LayoutMode::Expanded;
+  picker.OpenForGroupMembers("t1");
+  EXPECT_TRUE(pages.empty());
+  EXPECT_EQ(layers, (std::vector<std::string>{"people_picker"}));
 }
 
 } // namespace

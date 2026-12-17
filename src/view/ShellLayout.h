@@ -30,6 +30,21 @@ struct ShellLayout {
   static bool IsHiddenTabOnCompact(NavTab tab);
   /** Phone layout on a hidden tab (IsHiddenTabOnCompact): its page covers a chat overlay left open under it. */
   static bool HiddenTabShown(const ShellState& state);
+  /**
+   * Phones: the pushed page drawn under the top one, so a push and a swipe back show it drifting beside (Slide::Push);
+   * null when there is none. With the top's key it is drawn blank (TransientUnderBlank).
+   */
+  static const PaneState* TransientUnder(const ShellState& state);
+  /**
+   * The page under the top one has the top's key (Add members over the member list, a person's page over another's):
+   * one view has one model, which shows the top page, so the page under is drawn without its content.
+   */
+  static bool TransientUnderBlank(const ShellState& state);
+  /** Phones: the chat is drawn under the first pushed page (a page pushed over a chat), drifted and dimmed. */
+  static bool ChatUnderTransient(const ShellState& state);
+  /** Phones: the tab's own page (Home, Chats, Contacts, Me) is drawn under the first pushed page when no chat is, drifted
+   *  and dimmed; the tab bar stays over both. */
+  static bool NavPageUnderTransient(const ShellState& state);
   /** The hidden tab's root page has a back (the round arrow, the edge swipe): Contacts always; Settings (Me) only while
    *  a chat thread is open under it, which the back returns to. Settings is otherwise a root page of the tab bar. */
   static bool HiddenTabHasBack(const ShellState& state);

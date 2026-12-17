@@ -1,9 +1,3 @@
-<!-- In a page sheet (a person opened from a group, on phones) the sheets' title row stays above the page; the pushed
-     page and the desktop pane hide it (they have their own title bar). -->
-<div class="sheet-header cd-sheet-header" data-model="contacts">
-  <p class="sheet-title" data-if="selected.member_preview && !selected.member_from_dm">{{i18n:contacts.member_info}}</p>
-  <p class="sheet-title" data-if="!selected.member_preview || selected.member_from_dm">{{i18n:contacts.info}}</p>
-</div>
 <div class="contact-detail-panel nav-bar-scroll stack" data-model="contacts">
   <div class="contacts-detail-header stack">
     <div class="contact-detail-avatar-row row">

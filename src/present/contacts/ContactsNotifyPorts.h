@@ -9,7 +9,7 @@
 namespace pp::dude::present {
 
 /**
- * The group owner's "Group admin" card at the bottom of a member's profile sheet (phones, Kenneth 2026-11-04): shown
+ * The group owner's "Group admin" card at the bottom of a member's person page (phones, Kenneth 2026-11-04): shown
  * only when the owner opened the sheet from that group. Re-invite carries a grey note (why it is offered); Remove asks
  * first and calls `done` once the person is out, so the sheet can close.
  */
@@ -45,27 +45,27 @@ struct ContactsNotifyPorts {
   std::function<void()> threads_changed;
   std::function<void(const std::string& contact_id)> select_contact;
   /**
-   * From a group (a sender, the group info sheet, the member list): the contact's page as a page sheet on phones
-   * (nothing under it changes; swiped down the user is back); the desktop as select_contact.
+   * From where the user is (a chat's title or a sender, a group's info page, its member list, a card): the contact's
+   * page pushed over it on phones (nothing under it changes; its back returns there); the desktop as select_contact.
    */
-  std::function<void(const std::string& contact_id)> select_contact_sheet;
+  std::function<void(const std::string& contact_id)> push_contact;
   /**
    * The same for a group member who is not a contact: their page in its member state (account id, name, photo).
    * `from_dm`: the page was opened from that person's own 1:1 chat (it then also offers copy ID, Block and Add; a
    * group member's page does not).
    */
   std::function<void(const std::string& account_id, const std::string& name, const std::string& icon_src, bool from_dm)>
-      show_member_sheet;
+      push_member;
   /**
    * A tap on a contact card in a chat, the person not yet a contact: their member page carrying the card (Add uses it).
    * `same_name_contact` is a saved contact's name when one has the card's name, else empty.
    */
   std::function<void(const std::string& account_id, const ChatContactCardFields& card,
                      const std::string& same_name_contact)>
-      show_card_sheet;
+      push_card;
   /**
-   * Right after select_contact_sheet / show_member_sheet from a group: the owner's admin card for that person on the
-   * sheet. Opening any person's page clears it first, so only the owner's tap from that group shows one.
+   * Right after push_contact / push_member from a group: the owner's admin card for that person on their
+   * page. Opening any person's page clears it first, so only the owner's tap from that group shows one.
    */
   std::function<void(GroupAdminCard card)> set_group_admin;
   /** Phone Chats "compose": pushes the full-screen New chat page. */

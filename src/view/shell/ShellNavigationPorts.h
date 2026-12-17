@@ -126,8 +126,15 @@ struct ShellNavigationPorts {
   std::function<void(NavTab tab)> select_nav_tab;
   std::function<void()> clear_primary_pane;
   std::function<void(const std::string& key)> set_primary_pane;
-  std::function<void(const PaneSpec& spec)> push_transient;
+  /** A page pushed over what shows (ShellHost::PushTransient); returns its id. */
+  std::function<int(const PaneSpec& spec)> push_transient;
   std::function<void()> pop_transient;
+  /** Pushed page `page_id` is still in the stack (popped by its back, a swipe, a tab switch or code otherwise). */
+  std::function<bool(int page_id)> has_transient;
+  /** Pops pushed page `page_id` and the pages over it (ShellHost::CloseTransient). */
+  std::function<void(int page_id)> close_transient;
+  /** Pops every pushed page (leaving for a chat from a page pushed over another chat). */
+  std::function<void()> pop_all_transients;
   std::function<void()> open_compact_chat;
   std::function<void()> close_compact_chat;
   /** Instant dismiss (Escape / local-back commit). Returns true when consumed. */

@@ -460,7 +460,7 @@ void AppendControls(std::ostringstream& out, const CallInProgressState& call, co
 void AppendStorySheet(std::ostringstream& out, const CallInProgressState& call) {
   out << "<div class=\"shell-layer shell-layer-sheet call-phone-sheet-layer\">";
   out << "<div class=\"shell-scrim call-phone-sheet-scrim\" data-event-click=\"call_details()\"></div>";
-  out << "<div id=\"call-story-sheet\" class=\"shell-page-sheet shell-page-sheet--large shell-page-sheet-enter "
+  out << "<div id=\"call-story-sheet\" class=\"shell-page-sheet shell-page-sheet--large "
          "call-phone-sheet\">";
   out << "<div class=\"shell-page-sheet-grabber\"></div>";
   out << "<button class=\"shell-close-btn shell-page-sheet-close\" type=\"button\" data-event-click=\"call_details()\">"

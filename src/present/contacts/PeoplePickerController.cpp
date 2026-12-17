@@ -173,7 +173,7 @@ void PeoplePickerController::BindSurfaceNotify(PeoplePickerSurfaceNotifyPorts po
 
 PeoplePickerSurfaceSnapshot PeoplePickerController::BuildSurfaceSnapshot() const {
   PeoplePickerSurfaceSnapshot snap;
-  snap.overlay_open = layer_id_ >= 0;
+  snap.overlay_open = Shown();
   return snap;
 }
 
@@ -267,9 +267,14 @@ void PeoplePickerController::OpenForGroupMembers(const std::string& thread_id) {
     return;
   }
   Close();
-  mode_ = PeoplePickerMode::GroupMembers;
   group_thread_id_ = thread_id;
   group_id_ = *(*thread)->group_id;
+  EnterGroupMembers();
+  PresentGroupPage();
+}
+
+void PeoplePickerController::EnterGroupMembers() {
+  mode_ = PeoplePickerMode::GroupMembers;
   group_sending_ = false;
   view().show_checks = false;
   view().show_cta = false;
@@ -282,11 +287,37 @@ void PeoplePickerController::OpenForGroupMembers(const std::string& thread_id) {
   SyncGroupMemberRows();
   UpdateCta();
   DirtyAll();
+}
+
+void PeoplePickerController::PresentGroupPage() {
   PaneSpec spec;
   spec.key = "people_picker";
-  spec.page_sheet = true;
-  layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
-  RegisterFlow();
+  if (CompactLayout() && shell_navigation_.push_transient) {
+    // A place of the group's (Add members continues it): pushed, its back returns to what it was pushed over.
+    page_ids_.push_back(shell_navigation_.push_transient(spec));
+  } else {
+    spec.page_sheet = true;
+    layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
+    RegisterFlow();
+  }
+  NotifySurfaceChanged();
+}
+
+void PeoplePickerController::OnPagePopped() {
+  const size_t before = page_ids_.size();
+  while (!page_ids_.empty() &&
+         !(shell_navigation_.has_transient && shell_navigation_.has_transient(page_ids_.back()))) {
+    page_ids_.pop_back();
+  }
+  if (page_ids_.size() == before) {
+    return; // not one of ours, or already counted
+  }
+  if (page_ids_.empty()) {
+    ResetState(); // the last page went: the picker is closed
+  } else if (mode_ != PeoplePickerMode::GroupMembers) {
+    EnterGroupMembers(); // Add members went: the member list under it shows its group again
+  }
+  DirtyAll();
   NotifySurfaceChanged();
 }
 
@@ -310,7 +341,11 @@ void PeoplePickerController::OpenForGroupAddMembers(const std::string& thread_id
 void PeoplePickerController::OpenForGroupAddMember() {
   const std::string group_id = group_id_;
   const std::string thread_id = group_thread_id_;
-  Close();
+  if (page_ids_.empty()) {
+    Close();
+  } else {
+    ResetState(); // the member list's page stays under Add members, pushed over it
+  }
   add_returns_to_list_ = true;
   mode_ = PeoplePickerMode::GroupAddMember;
   group_id_ = group_id;
@@ -327,12 +362,7 @@ void PeoplePickerController::OpenForGroupAddMember() {
   SyncGroupAddRows();
   UpdateCta();
   DirtyAll();
-  PaneSpec spec;
-  spec.key = "people_picker";
-  spec.page_sheet = true;
-  layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
-  RegisterFlow();
-  NotifySurfaceChanged();
+  PresentGroupPage();
 }
 
 void PeoplePickerController::OpenForCallAddGuest(const std::string& call_id) {
@@ -518,9 +548,13 @@ void PeoplePickerController::Close() {
   }
   const int closing_id = layer_id_;
   layer_id_ = -1;
+  const std::vector<int> pages = std::exchange(page_ids_, {});
   ResetState();
   if (closing_id >= 0) {
     shell_navigation_.close_layer(closing_id);
+  }
+  if (!pages.empty() && shell_navigation_.close_transient) {
+    shell_navigation_.close_transient(pages.front()); // its pages and whatever was pushed over them
   }
   DirtyAll();
 }
@@ -1336,6 +1370,14 @@ void PeoplePickerController::OnSearchChanged() {
 }
 
 void PeoplePickerController::CloseAddMembers() {
+  if (!page_ids_.empty()) {
+    // A page: popped, back to what it was pushed over (the member list shows its group again, OnPagePopped).
+    if (shell_navigation_.close_transient) {
+      shell_navigation_.close_transient(page_ids_.back());
+    }
+    OnPagePopped(); // the shell's own word may have come already: then nothing is left to do
+    return;
+  }
   const std::string thread_id = group_thread_id_;
   const bool from_list = mode_ == PeoplePickerMode::GroupAddMember && !thread_id.empty() && add_returns_to_list_;
   Close();
@@ -1477,7 +1519,7 @@ void PeoplePickerController::OnInviteFinished(const uint64_t batch, const std::s
                                               const std::unordered_map<std::string, std::string>& names,
                                               const GroupInviteBatchResult& result) {
   const bool still_here =
-      layer_id_ >= 0 && mode_ == PeoplePickerMode::GroupAddMember && group_id_ == group_id && invite_batch_ == batch;
+      Shown() && mode_ == PeoplePickerMode::GroupAddMember && group_id_ == group_id && invite_batch_ == batch;
   if (still_here) {
     group_sending_ = false;
   }
@@ -1733,13 +1775,13 @@ void PeoplePickerController::OfferAdminCard(const GroupMemberTap& tap, const std
 
 void PeoplePickerController::OpenMemberProfile(const GroupMemberRow& row) {
   if (row.IsContact()) {
-    if (contacts_notify_.select_contact_sheet) {
-      contacts_notify_.select_contact_sheet(row.contact_id);
+    if (contacts_notify_.push_contact) {
+      contacts_notify_.push_contact(row.contact_id);
     }
     return;
   }
-  if (contacts_notify_.show_member_sheet) {
-    contacts_notify_.show_member_sheet(row.identity, row.title, std::string(), /*from_dm=*/false);
+  if (contacts_notify_.push_member) {
+    contacts_notify_.push_member(row.identity, row.title, std::string(), /*from_dm=*/false);
   }
 }
 
@@ -1778,7 +1820,7 @@ void PeoplePickerController::SetMemberAdmin(const std::string& group_id, const G
   if (contacts_ports_.notify_thread_changed) {
     contacts_ports_.notify_thread_changed();
   }
-  if (layer_id_ >= 0 && mode_ == PeoplePickerMode::GroupMembers && group_id_ == group_id) {
+  if (Shown() && mode_ == PeoplePickerMode::GroupMembers && group_id_ == group_id) {
     SyncGroupMemberRows();
     DirtyAll();
   }
@@ -1803,7 +1845,7 @@ void PeoplePickerController::RemoveMember(const std::string& group_id, const Gro
         if (contacts_ports_.notify_thread_changed) {
           contacts_ports_.notify_thread_changed();
         }
-        if (layer_id_ >= 0 && mode_ == PeoplePickerMode::GroupMembers && group_id_ == group_id) {
+        if (Shown() && mode_ == PeoplePickerMode::GroupMembers && group_id_ == group_id) {
           SyncGroupMemberRows();
           DirtyAll();
         }
@@ -1878,7 +1920,7 @@ void PeoplePickerController::AfterGroupChange(const std::string& group_id) {
   if (contacts_ports_.notify_thread_changed) {
     contacts_ports_.notify_thread_changed();
   }
-  if (layer_id_ >= 0 && mode_ == PeoplePickerMode::GroupMembers && group_id_ == group_id) {
+  if (Shown() && mode_ == PeoplePickerMode::GroupMembers && group_id_ == group_id) {
     SyncGroupMemberRows();
     DirtyAll();
   }
@@ -1911,7 +1953,7 @@ void PeoplePickerController::AddMemberAsContact(const GroupMemberRow& row) {
           return;
         }
         ShowToast(ViewText("contacts.added", {{"name", name}}));
-        if (layer_id_ >= 0 && mode_ == PeoplePickerMode::GroupMembers) {
+        if (Shown() && mode_ == PeoplePickerMode::GroupMembers) {
           SyncGroupMemberRows();
           DirtyAll();
         }

@@ -413,7 +413,10 @@ struct FakeShell {
       snap.nav_tab = NavTab::Sessions;
       return snap;
     };
-    ports.push_transient = [this](const PaneSpec& spec) { transients.push_back(spec.key); };
+    ports.push_transient = [this](const PaneSpec& spec) {
+      transients.push_back(spec.key);
+      return static_cast<int>(transients.size());
+    };
     ports.pop_transient = []() {};
     return ports;
   }

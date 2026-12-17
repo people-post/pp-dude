@@ -17,8 +17,11 @@ ShellNavigationPorts MakeShellNavigationPorts(ShellHost& shell) {
   navigation.select_nav_tab = [&shell](const NavTab tab) { shell.SelectNavTab(tab); };
   navigation.clear_primary_pane = [&shell]() { shell.ClearPrimaryPane(); };
   navigation.set_primary_pane = [&shell](const std::string& key) { shell.SetPrimaryPane(key); };
-  navigation.push_transient = [&shell](const PaneSpec& spec) { shell.PushTransient(spec); };
+  navigation.push_transient = [&shell](const PaneSpec& spec) { return shell.PushTransient(spec); };
   navigation.pop_transient = [&shell]() { shell.PopTransient(); };
+  navigation.has_transient = [&shell](const int page_id) { return shell.HasTransient(page_id); };
+  navigation.close_transient = [&shell](const int page_id) { shell.CloseTransient(page_id); };
+  navigation.pop_all_transients = [&shell]() { shell.PopAllTransients(); };
   navigation.open_compact_chat = [&shell]() { shell.OpenCompactChat(); };
   navigation.close_compact_chat = [&shell]() { shell.CloseCompactChat(); };
   navigation.request_dismiss_instant = [&shell]() { return shell.RequestDismiss(DismissStyle::Instant); };

@@ -528,12 +528,9 @@ void ContactsController::ShowConfirm(const std::string& title, const std::string
 }
 
 void ContactsController::NavigateToChatSession() {
-  CloseSheetsBeforeLeaving();
-  // On a phone the contact's card can also be a full-screen page, over Add contact / New chat: close them all, or the
+  // On a phone the contact's page is pushed over a chat, a group's info, Add contact or New chat: they all go, or the
   // chat opens underneath and "Message" looks dead. Top of the stack first.
-  if (IsContactDetailTransientActive(ChromeSnapshot()) && shell_navigation_.pop_transient) {
-    shell_navigation_.pop_transient();
-  }
+  LeavePages();
   CloseAddContactPage();
   CloseNewChatPage();
   if (shell_navigation_.select_nav_tab) {
@@ -653,10 +650,8 @@ void ContactsController::SyncLayoutMode() {
     if (shell_navigation_.clear_primary_pane) {
       shell_navigation_.clear_primary_pane();
     }
-    if (!IsContactDetailTransientActive(chrome) && shell_navigation_.push_transient) {
-      PaneSpec spec;
-      spec.key = "contact_detail";
-      shell_navigation_.push_transient(spec);
+    if (!IsContactDetailTransientActive(chrome)) {
+      PushDetailPage(std::nullopt);
     }
   } else if (IsContactDetailTransientActive(chrome) && shell_navigation_.pop_transient) {
     shell_navigation_.pop_transient();
@@ -792,10 +787,15 @@ void ContactsController::UpdateMessagingEligibility(const Contact& contact) {
 }
 
 void ContactsController::OnSelectContact(const std::string& contact_id) {
-  ClearGroupAdminCard();
   FlushPending();
+  // Phones: a contact page deeper in the stack (not on top) keeps what it shows; the new one is pushed over.
+  std::optional<CoveredDetail> under = PagesAvailable() && !DetailPageOnTop() ? CoverDetail() : std::nullopt;
+  ClearGroupAdminCard();
   LoadSelectedDetail(contact_id);
   if (view().selected.id.empty()) {
+    if (under) {
+      RestoreDetail(*under);
+    }
     return;
   }
   MaybeRefreshContactCard(contact_id);
@@ -803,84 +803,118 @@ void ContactsController::OnSelectContact(const std::string& contact_id) {
     contacts_ports_.refresh_contact_profile(contact_id); // a changed photo or name shows up; silent when fresh
   }
 
-  OpenContactDetailPane();
+  OpenContactDetailPane(std::move(under));
   DirtyAll();
   NotifySurfaceChanged();
 }
 
 void ContactsController::OnShowMember(const std::string& account_id, const std::string& name,
                                       const std::string& icon_src, const bool from_dm) {
-  ClearGroupAdminCard();
   if (account_id.empty()) {
     return;
   }
   FlushPending();
+  std::optional<CoveredDetail> under = PagesAvailable() && !DetailPageOnTop() ? CoverDetail() : std::nullopt;
+  ClearGroupAdminCard();
   view().selected = MemberPreviewDetail(account_id, name, icon_src, from_dm);
-  OpenContactDetailPane();
+  OpenContactDetailPane(std::move(under));
   DirtyAll();
   NotifySurfaceChanged();
 }
 
-void ContactsController::NoticeDetailSheetClosed() {
-  if (detail_sheet_layer_id_ >= 0 &&
-      !(shell_navigation_.has_layer && shell_navigation_.has_layer(detail_sheet_layer_id_))) {
-    OnDetailSheetClosed();
+bool ContactsController::PagesAvailable() const {
+  return ChromeSnapshot().layout_mode == LayoutMode::Compact && shell_navigation_.push_transient;
+}
+
+bool ContactsController::DetailPageOnTop() const {
+  return IsContactDetailTransientActive(ChromeSnapshot());
+}
+
+std::optional<ContactsController::CoveredDetail> ContactsController::CoverDetail() const {
+  if (detail_page_ids_.empty()) {
+    return std::nullopt;
   }
+  return CoveredDetail{.selected = view().selected, .admin = group_admin_};
 }
 
-bool ContactsController::DetailSheetAvailable() const {
-  return ChromeSnapshot().layout_mode == LayoutMode::Compact && shell_navigation_.push_layer &&
-         shell_navigation_.has_layer;
+void ContactsController::RestoreDetail(const CoveredDetail& under) {
+  contact_dirty_ = false;
+  debounce_deadline_ms_ = 0;
+  if (!under.selected.member_preview && !under.selected.id.empty()) {
+    LoadSelectedDetail(under.selected.id.c_str()); // read again: it may have changed while covered
+  } else {
+    view().selected = under.selected;
+  }
+  SetGroupAdminCard(under.admin); // the owner's card it had, or none
+  DirtyAll();
+  NotifySurfaceChanged();
 }
 
-void ContactsController::OnSelectContactSheet(const std::string& contact_id) {
+void ContactsController::PushDetailPage(std::optional<CoveredDetail> under) {
+  if (!shell_navigation_.push_transient) {
+    return;
+  }
+  if (!detail_page_ids_.empty()) {
+    // The contact page under it keeps its person (none was given: it comes back empty).
+    covered_details_.push_back(under ? std::move(*under) : CoveredDetail{});
+  }
+  PaneSpec spec;
+  spec.key = "contact_detail";
+  detail_page_ids_.push_back(shell_navigation_.push_transient(spec));
+}
+
+void ContactsController::PushPersonPage(const std::function<bool()>& fill) {
+  FlushPending();
+  std::optional<CoveredDetail> under = CoverDetail();
   ClearGroupAdminCard();
-  if (!DetailSheetAvailable()) {
+  if (!fill()) {
+    if (under) {
+      RestoreDetail(*under);
+    }
+    return;
+  }
+  view().compact_layout = true;
+  PushDetailPage(std::move(under));
+  DirtyAll();
+  NotifySurfaceChanged();
+}
+
+void ContactsController::OnPushContact(const std::string& contact_id) {
+  if (!PagesAvailable()) {
     OnSelectContact(contact_id);
     return;
   }
-  NoticeDetailSheetClosed();
-  FlushPending();
-  if (!DetailSheetOpen()) {
-    detail_under_sheet_ = view().selected.member_preview ? std::string() : std::string(view().selected.id.c_str());
-  }
-  LoadSelectedDetail(contact_id);
-  if (view().selected.id.empty()) {
-    return;
-  }
-  MaybeRefreshContactCard(contact_id);
-  if (contacts_ports_.refresh_contact_profile) {
-    contacts_ports_.refresh_contact_profile(contact_id);
-  }
-  OpenContactDetailSheet();
-  DirtyAll();
-  NotifySurfaceChanged();
+  PushPersonPage([this, &contact_id]() {
+    LoadSelectedDetail(contact_id);
+    if (view().selected.id.empty()) {
+      return false;
+    }
+    MaybeRefreshContactCard(contact_id);
+    if (contacts_ports_.refresh_contact_profile) {
+      contacts_ports_.refresh_contact_profile(contact_id);
+    }
+    return true;
+  });
 }
 
-void ContactsController::OnShowMemberSheet(const std::string& account_id, const std::string& name,
-                                           const std::string& icon_src, const bool from_dm) {
-  ClearGroupAdminCard();
-  if (!DetailSheetAvailable()) {
+void ContactsController::OnPushMember(const std::string& account_id, const std::string& name,
+                                      const std::string& icon_src, const bool from_dm) {
+  if (!PagesAvailable()) {
     OnShowMember(account_id, name, icon_src, from_dm);
     return;
   }
   if (account_id.empty()) {
     return;
   }
-  NoticeDetailSheetClosed();
-  FlushPending();
-  if (!DetailSheetOpen()) {
-    detail_under_sheet_ = view().selected.member_preview ? std::string() : std::string(view().selected.id.c_str());
-  }
-  view().selected = MemberPreviewDetail(account_id, name, icon_src, from_dm);
-  OpenContactDetailSheet();
-  DirtyAll();
-  NotifySurfaceChanged();
+  PushPersonPage([&]() {
+    view().selected = MemberPreviewDetail(account_id, name, icon_src, from_dm);
+    return true;
+  });
 }
 
-void ContactsController::OnShowCardSheet(const std::string& account_id, const ChatContactCardFields& card,
-                                         const std::string& same_name_contact) {
-  OnShowMemberSheet(account_id, card.display_name, /*icon_src=*/"", /*from_dm=*/false);
+void ContactsController::OnPushCard(const std::string& account_id, const ChatContactCardFields& card,
+                                    const std::string& same_name_contact) {
+  OnPushMember(account_id, card.display_name, /*icon_src=*/"", /*from_dm=*/false);
   if (!view().selected.member_preview || view().selected.member_account != account_id.c_str()) {
     return; // not opened (no account)
   }
@@ -906,22 +940,11 @@ void ContactsController::RefreshMemberIcon(const std::function<std::string(const
   NotifySurfaceChanged();
 }
 
-void ContactsController::OpenContactDetailSheet() {
-  if (DetailSheetOpen()) {
-    return;
-  }
-  PaneSpec spec;
-  spec.key = "contact_detail";
-  spec.page_sheet = true; // the sheets' one height, handle, centred title and grey X (Kenneth 2026-11-04)
-  detail_sheet_layer_id_ = shell_navigation_.push_layer(spec);
-}
-
-void ContactsController::CloseSheetsBeforeLeaving() {
-  if (shell_navigation_.close_page_sheets) {
-    shell_navigation_.close_page_sheets(); // the whole stack (group info, member list, this page) goes at once
-  }
-  if (DetailSheetOpen()) {
-    OnDetailSheetClosed();
+void ContactsController::LeavePages() {
+  if (shell_navigation_.pop_all_transients) {
+    shell_navigation_.pop_all_transients(); // each page's owner hears it go (OnDetailDismissed for a contact page)
+  } else if (DetailPageOnTop() && shell_navigation_.pop_transient) {
+    shell_navigation_.pop_transient();
   }
 }
 
@@ -1027,34 +1050,15 @@ void ContactsController::OnGroupAdminRemove() {
   if (!view().admin_can_remove || !group_admin_.remove) {
     return;
   }
-  // Asks first; once the person is out their page closes and the sheets under it stay (Kenneth 2026-11-04).
-  const int layer = detail_sheet_layer_id_;
+  // Asks first; once the person is out their page closes and the pages under it stay (Kenneth 2026-11-04).
+  const int page = detail_page_ids_.empty() ? -1 : detail_page_ids_.back();
   const auto remove = group_admin_.remove;
-  remove([this, layer]() {
+  remove([this, page]() {
     ClearGroupAdminCard();
-    if (layer >= 0 && layer == detail_sheet_layer_id_) {
-      if (shell_navigation_.close_layer) {
-        shell_navigation_.close_layer(layer);
-      }
-      NoticeDetailSheetClosed();
+    if (page >= 0 && shell_navigation_.close_transient) {
+      shell_navigation_.close_transient(page); // nothing when it was left meanwhile
     }
   });
-}
-
-void ContactsController::OnDetailSheetClosed() {
-  ClearGroupAdminCard();
-  detail_sheet_layer_id_ = -1;
-  FlushPending();
-  const std::string under = std::exchange(detail_under_sheet_, std::string());
-  if (!under.empty()) {
-    LoadSelectedDetail(under); // the Contacts tab's own page shows its contact again
-  } else {
-    view().selected = {};
-    contact_dirty_ = false;
-    debounce_deadline_ms_ = 0;
-  }
-  DirtyAll();
-  NotifySurfaceChanged();
 }
 
 void ContactsController::MaybeRefreshContactCard(const std::string& contact_id) {
@@ -1074,21 +1078,17 @@ void ContactsController::MaybeRefreshContactCard(const std::string& contact_id) 
   });
 }
 
-void ContactsController::OpenContactDetailPane() {
-  if (DetailSheetOpen()) {
-    return; // the sheet shows the shared detail: a contact just added there (a member) stays in it
-  }
+void ContactsController::OpenContactDetailPane(std::optional<CoveredDetail> under) {
   const ShellChromeSnapshot chrome = ChromeSnapshot();
   view().compact_layout = chrome.layout_mode == LayoutMode::Compact;
   if (view().compact_layout) {
+    if (IsContactDetailTransientActive(chrome)) {
+      return; // the contact page on top shows the new person (a member just added there turns into the contact)
+    }
     if (shell_navigation_.clear_primary_pane) {
       shell_navigation_.clear_primary_pane();
     }
-    if (!IsContactDetailTransientActive(chrome) && shell_navigation_.push_transient) {
-      PaneSpec spec;
-      spec.key = "contact_detail";
-      shell_navigation_.push_transient(spec);
-    }
+    PushDetailPage(std::move(under));
     return;
   }
 
@@ -1101,10 +1101,6 @@ void ContactsController::OpenContactDetailPane() {
 }
 
 bool ContactsController::CloseContactDetailPane() {
-  if (DetailSheetOpen()) {
-    CloseSheetsBeforeLeaving(); // removed or blocked from the sheet: it goes, the page under it stays
-    return true;
-  }
   const ShellChromeSnapshot chrome = ChromeSnapshot();
   if (IsContactDetailTransientActive(chrome) && shell_navigation_.pop_transient) {
     shell_navigation_.pop_transient();
@@ -1117,7 +1113,18 @@ bool ContactsController::CloseContactDetailPane() {
 }
 
 void ContactsController::OnDetailDismissed() {
-  FlushPending();
+  FlushPending(); // its edits are saved
+  if (!detail_page_ids_.empty()) {
+    detail_page_ids_.pop_back();
+  }
+  if (!covered_details_.empty() && covered_details_.size() >= detail_page_ids_.size()) {
+    // The contact page under it shows its own person again.
+    CoveredDetail under = std::move(covered_details_.back());
+    covered_details_.pop_back();
+    RestoreDetail(under);
+    return;
+  }
+  ClearGroupAdminCard();
   view().selected = {};
   contact_dirty_ = false;
   debounce_deadline_ms_ = 0;
@@ -1392,7 +1399,6 @@ void ContactsController::OnContactFieldChanged() {
 }
 
 void ContactsController::Tick() {
-  NoticeDetailSheetClosed();
   if (add_search_deadline_ms_ != 0 && SDL_GetTicks() >= add_search_deadline_ms_) {
     add_search_deadline_ms_ = 0;
     RunAddSearch();
@@ -1895,11 +1901,7 @@ void ContactsController::OnCallContact(const std::string& contact_id, const bool
 
 void ContactsController::ShowPersonPage(const std::string& contact_id) {
   SyncLists();
-  if (DetailSheetOpen()) {
-    OnSelectContactSheet(contact_id);
-  } else {
-    OnSelectContact(contact_id);
-  }
+  OnSelectContact(contact_id); // a contact page on top turns into theirs
 }
 
 void ContactsController::OnAddMemberFromChat() {
@@ -2458,14 +2460,16 @@ void ContactsController::OnUnblockListed(const std::string& contact_id) {
 
 void ContactsController::OnOpenBlockedContact(const std::string& contact_id) {
   FlushPending();
+  std::optional<CoveredDetail> under = CoverDetail();
   LoadSelectedDetail(contact_id);
   if (view().selected.id.empty() || !shell_navigation_.push_transient) {
+    if (under) {
+      RestoreDetail(*under);
+    }
     return;
   }
   // Pushed over the list (not through OpenContactDetailPane: the Settings tab keeps its page under both).
-  PaneSpec spec;
-  spec.key = "contact_detail";
-  shell_navigation_.push_transient(spec);
+  PushDetailPage(std::move(under));
   DirtyAll();
   NotifySurfaceChanged();
 }
@@ -2562,7 +2566,7 @@ void ContactsController::OnOpenThread(const std::string& thread_id) {
   if (thread_id.empty()) {
     return;
   }
-  CloseSheetsBeforeLeaving();
+  LeavePages();
   if (shell_navigation_.select_nav_tab) {
     shell_navigation_.select_nav_tab(NavTab::Sessions);
   }

@@ -1,8 +1,8 @@
-// The phone's group info sheet (DEV/PLAN-ui-batch8-group-pages.md 1): a group chat's title opens it as a 4/5 page sheet
-// (the small menu stays for direct chats and the desktop); its rows follow ChatPresenter's screen; its buttons run the
-// chat's existing actions; it goes when its layer is closed or the chat is left.
+// The phone's group info page (DEV/PLAN-ui-batch8-group-pages.md 1): a group chat's title pushes it over the chat (the
+// small menu stays for direct chats and the desktop); its rows follow ChatPresenter's screen; its buttons run the chat's
+// existing actions; it goes when it is popped or the chat is left.
 #include "i18n/LocalizationService.h"
-#include "present/chat/GroupInfoSheet.h"
+#include "present/chat/GroupInfoPage.h"
 #include "view/ViewCatalog.h"
 
 #include <gtest/gtest.h>
@@ -31,12 +31,12 @@ GroupMemberRow Row(const std::string& identity, const std::string& title, const 
   return row;
 }
 
-class FakeHost : public GroupInfoSheetHost {
+class FakeHost : public GroupInfoPageHost {
 public:
   bool compact = true;
   GroupInfoScreen screen;
   std::vector<PaneSpec> pushed;
-  std::vector<int> open_layers;
+  std::vector<int> open_pages;
   std::vector<std::string> calls;
 
   bool GroupInfoCompact() const override { return compact; }
@@ -44,17 +44,17 @@ public:
     calls.push_back("read:" + thread_id);
     return screen.thread_id == thread_id ? screen : GroupInfoScreen{};
   }
-  int GroupInfoPushSheet(const PaneSpec& spec) override {
+  int GroupInfoPushPage(const PaneSpec& spec) override {
     pushed.push_back(spec);
-    open_layers.push_back(static_cast<int>(pushed.size()));
-    return open_layers.back();
+    open_pages.push_back(static_cast<int>(pushed.size()));
+    return open_pages.back();
   }
-  void GroupInfoCloseSheet(const int layer_id) override {
-    calls.push_back("close:" + std::to_string(layer_id));
-    std::erase(open_layers, layer_id);
+  void GroupInfoClosePage(const int page_id) override {
+    calls.push_back("close:" + std::to_string(page_id));
+    std::erase(open_pages, page_id);
   }
-  bool GroupInfoSheetOpen(const int layer_id) const override {
-    return std::find(open_layers.begin(), open_layers.end(), layer_id) != open_layers.end();
+  bool GroupInfoPageOpen(const int page_id) const override {
+    return std::find(open_pages.begin(), open_pages.end(), page_id) != open_pages.end();
   }
   void GroupInfoCall(const std::string& t, const bool video) override {
     calls.push_back(std::string(video ? "video:" : "voice:") + t);
@@ -95,47 +95,46 @@ GroupInfoFacts Facts(const bool owner) {
   return facts;
 }
 
-class GroupInfoSheetTest : public ::testing::Test {
+class GroupInfoPageTest : public ::testing::Test {
 protected:
   static void SetUpTestSuite() { ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR)); }
 
   FakeHost host;
-  GroupInfoSheet sheet{host};
+  GroupInfoPage page{host};
 };
 
-TEST(GroupInfoSheetChoiceTest, AGroupChatTitleOpensTheSheetOnPhonesOnly) {
-  EXPECT_EQ(ChooseChatHeaderSheet(/*compact=*/true, /*group_chat=*/true), ChatHeaderSheet::GroupInfo);
-  EXPECT_EQ(ChooseChatHeaderSheet(/*compact=*/true, /*group_chat=*/false), ChatHeaderSheet::Menu);
-  EXPECT_EQ(ChooseChatHeaderSheet(/*compact=*/false, /*group_chat=*/true), ChatHeaderSheet::Menu);
-  EXPECT_EQ(ChooseChatHeaderSheet(/*compact=*/false, /*group_chat=*/false), ChatHeaderSheet::Menu);
+TEST(GroupInfoPageChoiceTest, AGroupChatTitleOpensThePageOnPhonesOnly) {
+  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/true, /*group_chat=*/true), ChatHeaderTarget::GroupInfo);
+  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/true, /*group_chat=*/false), ChatHeaderTarget::Menu);
+  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/false, /*group_chat=*/true), ChatHeaderTarget::Menu);
+  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/false, /*group_chat=*/false), ChatHeaderTarget::Menu);
 }
 
-TEST_F(GroupInfoSheetTest, OpensAsALargePageSheet) {
+TEST_F(GroupInfoPageTest, PushedAsAPageOverTheChat) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
-  ASSERT_TRUE(sheet.Open("t1"));
+  ASSERT_TRUE(page.Open("t1"));
   ASSERT_EQ(host.pushed.size(), 1u);
   EXPECT_EQ(host.pushed[0].key, "group_info");
-  EXPECT_TRUE(host.pushed[0].page_sheet);
-  EXPECT_EQ(OverlayEntry{}.sheet_detent, SheetDetent::Large); // where every new sheet stands
+  EXPECT_FALSE(host.pushed[0].page_sheet) << "a place, not a task: pushed, its back returns to the chat";
   EXPECT_EQ(ViewCatalog::ResolvePath("group_info"), "views/group_info.rml");
-  // Opening it again does not stack a second one.
-  ASSERT_TRUE(sheet.Open("t1"));
+  // Opening it again does not push a second one.
+  ASSERT_TRUE(page.Open("t1"));
   EXPECT_EQ(host.pushed.size(), 1u);
 }
 
-TEST_F(GroupInfoSheetTest, NothingOnTheDesktopOrForAChatThatIsNotAGroup) {
+TEST_F(GroupInfoPageTest, NothingOnTheDesktopOrForAChatThatIsNotAGroup) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
   host.compact = false;
-  EXPECT_FALSE(sheet.Open("t1"));
+  EXPECT_FALSE(page.Open("t1"));
   host.compact = true;
-  EXPECT_FALSE(sheet.Open("direct-1"));
+  EXPECT_FALSE(page.Open("direct-1"));
   EXPECT_TRUE(host.pushed.empty());
 }
 
-TEST_F(GroupInfoSheetTest, TheViewCountsAndTagsMembers) {
+TEST_F(GroupInfoPageTest, TheViewCountsAndTagsMembers) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/false));
-  ASSERT_TRUE(sheet.Open("t1"));
-  const GroupInfoView& view = sheet.View();
+  ASSERT_TRUE(page.Open("t1"));
+  const GroupInfoView& view = page.View();
   EXPECT_EQ(std::string(view.title.c_str()), "Weekend hike");
   EXPECT_EQ(std::string(view.count_label.c_str()), Tr("group_info.people", {{"count", "3"}}));
   EXPECT_EQ(std::string(view.view_all_label.c_str()), Tr("group_info.view_all", {{"count", "3"}}));
@@ -151,66 +150,66 @@ TEST_F(GroupInfoSheetTest, TheViewCountsAndTagsMembers) {
   EXPECT_FALSE(view.show_dissolve);
 }
 
-TEST_F(GroupInfoSheetTest, ButtonsRunTheChatsOwnActions) {
+TEST_F(GroupInfoPageTest, ButtonsRunTheChatsOwnActions) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
-  ASSERT_TRUE(sheet.Open("t1"));
-  sheet.Call(false);
-  sheet.Call(true);
-  sheet.Mute();
-  sheet.Rename();
-  sheet.ViewAll();
-  sheet.AddMember();
-  sheet.TapMember("acct:a");
-  sheet.Leave();
-  sheet.Dissolve();
+  ASSERT_TRUE(page.Open("t1"));
+  page.Call(false);
+  page.Call(true);
+  page.Mute();
+  page.Rename();
+  page.ViewAll();
+  page.AddMember();
+  page.TapMember("acct:a");
+  page.Leave();
+  page.Dissolve();
   for (const char* call : {"voice:t1", "video:t1", "mute_menu:t1", "rename_everyone:t1", "view_all:t1", "add:t1",
                            "member:t1:acct:a", "leave:t1", "dissolve:g1"}) {
     EXPECT_TRUE(host.Called(call)) << call;
   }
 }
 
-TEST_F(GroupInfoSheetTest, OurOwnRowDoesNothing) {
+TEST_F(GroupInfoPageTest, OurOwnRowDoesNothing) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
-  ASSERT_TRUE(sheet.Open("t1"));
-  sheet.TapMember("acct:me");
+  ASSERT_TRUE(page.Open("t1"));
+  page.TapMember("acct:me");
   EXPECT_FALSE(host.Called("member:t1:acct:me"));
 }
 
-TEST_F(GroupInfoSheetTest, AManagedGroupsMemberRenamesForThemselvesAndHasNoOwnerButtons) {
+TEST_F(GroupInfoPageTest, AManagedGroupsMemberRenamesForThemselvesAndHasNoOwnerButtons) {
   GroupInfoFacts facts = Facts(/*owner=*/false);
   facts.preset = GroupPreset::Managed; // G017: Open would let a member add people and rename for everyone
   facts.has_local_title = true;
   host.screen = BuildGroupInfoScreen(facts);
-  ASSERT_TRUE(sheet.Open("t1"));
-  EXPECT_TRUE(sheet.View().show_restore_name);
-  sheet.Rename();
-  sheet.RestoreName();
-  sheet.AddMember();
-  sheet.Dissolve();
+  ASSERT_TRUE(page.Open("t1"));
+  EXPECT_TRUE(page.View().show_restore_name);
+  page.Rename();
+  page.RestoreName();
+  page.AddMember();
+  page.Dissolve();
   EXPECT_TRUE(host.Called("rename_me:t1"));
   EXPECT_TRUE(host.Called("restore:t1"));
   EXPECT_FALSE(host.Called("add:t1"));
   EXPECT_FALSE(host.Called("dissolve:g1"));
-  EXPECT_TRUE(sheet.View().show_preset) << "everyone reads who can add people";
-  EXPECT_FALSE(sheet.View().preset_editable);
-  sheet.ChoosePreset();
+  EXPECT_TRUE(page.View().show_preset) << "everyone reads who can add people";
+  EXPECT_FALSE(page.View().preset_editable);
+  page.ChoosePreset();
   EXPECT_FALSE(host.Called("preset:g1:managed")) << "only the owner switches it";
 }
 
 // G017: the owner's preset row opens the choice, with the current value.
-TEST_F(GroupInfoSheetTest, TheOwnerSwitchesWhoCanAddPeople) {
+TEST_F(GroupInfoPageTest, TheOwnerSwitchesWhoCanAddPeople) {
   GroupInfoFacts facts = Facts(/*owner=*/true);
   facts.preset = GroupPreset::Managed;
   host.screen = BuildGroupInfoScreen(facts);
-  ASSERT_TRUE(sheet.Open("t1"));
-  EXPECT_TRUE(sheet.View().preset_editable);
-  EXPECT_EQ(std::string(sheet.View().preset_label.c_str()), Tr("group_info.preset_managed"));
-  sheet.ChoosePreset();
+  ASSERT_TRUE(page.Open("t1"));
+  EXPECT_TRUE(page.View().preset_editable);
+  EXPECT_EQ(std::string(page.View().preset_label.c_str()), Tr("group_info.preset_managed"));
+  page.ChoosePreset();
   EXPECT_TRUE(host.Called("preset:g1:managed"));
 }
 
 // #120: each choice of the owner's picker says in one line what it allows.
-TEST_F(GroupInfoSheetTest, TheCopyOfEachPresetChoiceExplainsWhatItAllows) {
+TEST_F(GroupInfoPageTest, TheCopyOfEachPresetChoiceExplainsWhatItAllows) {
   const std::string open = Tr("group_info.preset_open_detail");
   const std::string managed = Tr("group_info.preset_managed_detail");
   EXPECT_NE(open, "group_info.preset_open_detail");
@@ -218,61 +217,61 @@ TEST_F(GroupInfoSheetTest, TheCopyOfEachPresetChoiceExplainsWhatItAllows) {
   EXPECT_NE(open, managed);
 }
 
-// G019: an Open group's member adds people and renames for everyone from the sheet.
-TEST_F(GroupInfoSheetTest, AnOpenGroupsMemberAddsAndRenamesForEveryone) {
+// G019: an Open group's member adds people and renames for everyone from the page.
+TEST_F(GroupInfoPageTest, AnOpenGroupsMemberAddsAndRenamesForEveryone) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/false));
-  ASSERT_TRUE(sheet.Open("t1"));
-  sheet.Rename();
-  sheet.AddMember();
+  ASSERT_TRUE(page.Open("t1"));
+  page.Rename();
+  page.AddMember();
   EXPECT_TRUE(host.Called("rename_everyone:t1"));
   EXPECT_TRUE(host.Called("add:t1"));
 }
 
 // G021: "Invite link…" opens our link's sheet; the owner's list of live links revokes one, a member sees no list.
-TEST_F(GroupInfoSheetTest, TheInviteLinkRowAndTheOwnersLinksWithRevoke) {
+TEST_F(GroupInfoPageTest, TheInviteLinkRowAndTheOwnersLinksWithRevoke) {
   GroupInfoFacts facts = Facts(/*owner=*/true);
   facts.now_ms = 1'000'000;
   facts.links = {{.link_id = "l1", .maker = "acct:a", .expires_at = 1'000'000 + 3 * 86'400'000LL, .can_revoke = true}};
   host.screen = BuildGroupInfoScreen(facts);
-  ASSERT_TRUE(sheet.Open("t1"));
-  EXPECT_TRUE(sheet.View().show_invite_link);
-  ASSERT_TRUE(sheet.View().show_links);
-  ASSERT_EQ(sheet.View().links.size(), 1u);
-  EXPECT_EQ(std::string(sheet.View().links[0].label.c_str()), Tr("group_link.someones", {{"name", "Ann"}}));
-  sheet.InviteLink();
+  ASSERT_TRUE(page.Open("t1"));
+  EXPECT_TRUE(page.View().show_invite_link);
+  ASSERT_TRUE(page.View().show_links);
+  ASSERT_EQ(page.View().links.size(), 1u);
+  EXPECT_EQ(std::string(page.View().links[0].label.c_str()), Tr("group_link.someones", {{"name", "Ann"}}));
+  page.InviteLink();
   EXPECT_TRUE(host.Called("invite_link:g1"));
-  sheet.RevokeLink("l1");
+  page.RevokeLink("l1");
   EXPECT_TRUE(host.Called("revoke_link:g1:l1"));
-  sheet.RevokeLink("not-listed");
+  page.RevokeLink("not-listed");
   EXPECT_FALSE(host.Called("revoke_link:g1:not-listed"));
 
   facts = Facts(/*owner=*/false);
   facts.links = {{.link_id = "l1", .maker = "acct:a", .expires_at = 2'000'000, .can_revoke = false}};
   host.screen = BuildGroupInfoScreen(facts);
-  sheet.Refresh();
-  EXPECT_TRUE(sheet.View().show_invite_link) << "an open group's member makes links";
-  EXPECT_FALSE(sheet.View().show_links) << "only the owner and admins see the group's links";
+  page.Refresh();
+  EXPECT_TRUE(page.View().show_invite_link) << "an open group's member makes links";
+  EXPECT_FALSE(page.View().show_links) << "only the owner and admins see the group's links";
 }
 
-TEST_F(GroupInfoSheetTest, MuteShowsItsStateAndOffersUnmuteWhenOn) {
+TEST_F(GroupInfoPageTest, MuteShowsItsStateAndOffersUnmuteWhenOn) {
   GroupInfoFacts facts = Facts(/*owner=*/false);
   host.screen = BuildGroupInfoScreen(facts);
-  ASSERT_TRUE(sheet.Open("t1"));
-  EXPECT_FALSE(sheet.View().muted);
+  ASSERT_TRUE(page.Open("t1"));
+  EXPECT_FALSE(page.View().muted);
   facts.muted = true;
   host.screen = BuildGroupInfoScreen(facts);
-  sheet.Refresh();
-  EXPECT_TRUE(sheet.View().muted);
-  sheet.Mute();
+  page.Refresh();
+  EXPECT_TRUE(page.View().muted);
+  page.Mute();
   EXPECT_TRUE(host.Called("mute_menu_with_unmute:t1"));
 }
 
-TEST_F(GroupInfoSheetTest, ADissolvedGroupShowsOnlyItsNameAndMute) {
+TEST_F(GroupInfoPageTest, ADissolvedGroupShowsOnlyItsNameAndMute) {
   GroupInfoFacts facts = Facts(/*owner=*/true);
   facts.dissolved = true;
   host.screen = BuildGroupInfoScreen(facts);
-  ASSERT_TRUE(sheet.Open("t1"));
-  const GroupInfoView& view = sheet.View();
+  ASSERT_TRUE(page.Open("t1"));
+  const GroupInfoView& view = page.View();
   EXPECT_TRUE(view.dissolved);
   EXPECT_EQ(std::string(view.count_label.c_str()), "");
   EXPECT_FALSE(view.show_members);
@@ -282,38 +281,40 @@ TEST_F(GroupInfoSheetTest, ADissolvedGroupShowsOnlyItsNameAndMute) {
   EXPECT_FALSE(view.show_leave);
   EXPECT_FALSE(view.show_dissolve);
   EXPECT_TRUE(view.members.empty());
-  sheet.Call(false);
-  sheet.Leave();
+  page.Call(false);
+  page.Leave();
   EXPECT_FALSE(host.Called("voice:t1"));
   EXPECT_FALSE(host.Called("leave:t1"));
 }
 
-TEST_F(GroupInfoSheetTest, ClosedByASwipeItForgetsItsLayer) {
+TEST_F(GroupInfoPageTest, PoppedByItsBackItForgetsItsPage) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
-  ASSERT_TRUE(sheet.Open("t1"));
-  host.open_layers.clear(); // the X, the scrim or a swipe
-  sheet.Tick("t1", std::chrono::steady_clock::now());
-  EXPECT_FALSE(sheet.IsOpen());
-  ASSERT_TRUE(sheet.Open("t1"));
+  ASSERT_TRUE(page.Open("t1"));
+  host.open_pages.clear(); // its back, the edge swipe or the system back
+  page.Tick("t1", std::chrono::steady_clock::now());
+  EXPECT_FALSE(page.IsOpen());
+  ASSERT_TRUE(page.Open("t1"));
   EXPECT_EQ(host.pushed.size(), 2u);
 }
 
-TEST_F(GroupInfoSheetTest, LeavingTheChatClosesTheSheet) {
+TEST_F(GroupInfoPageTest, LeavingTheChatPopsThePage) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
-  ASSERT_TRUE(sheet.Open("t1"));
-  sheet.Tick("t1", std::chrono::steady_clock::now());
-  EXPECT_TRUE(sheet.IsOpen());
-  sheet.Tick("direct-9", std::chrono::steady_clock::now()); // "Message" from a member opened another chat
-  EXPECT_FALSE(sheet.IsOpen());
-  EXPECT_TRUE(host.open_layers.empty());
+  ASSERT_TRUE(page.Open("t1"));
+  page.Tick("t1", std::chrono::steady_clock::now());
+  EXPECT_TRUE(page.IsOpen());
+  page.Tick("direct-9", std::chrono::steady_clock::now()); // "Message" from a member opened another chat
+  EXPECT_FALSE(page.IsOpen());
+  EXPECT_TRUE(host.open_pages.empty());
 }
 
-TEST(GroupInfoViewTest, TheMarkupUsesTheSharedSheetHeaderCardsAndRows) {
+TEST(GroupInfoViewTest, TheMarkupUsesTheContactPagesBarCardsAndRows) {
   const std::string rml = ReadAsset("views/group_info.rml");
-  for (const char* part : {"class=\"sheet-header\"", "class=\"sheet-title\"", "data-model=\"group_info\"",
-                           "class=\"cd-card", "class=\"cd-row cd-row--danger\"",
-                           "data-event-click=\"group_info_leave()\"", "data-event-click=\"group_info_dissolve()\"",
-                           "group_info_member(member.identity)", "data-class-cd-act--on=\"muted\""}) {
+  // No title row of its own: the pushed page's bar (only the back arrow) hides as it scrolls, as the contact page's.
+  EXPECT_EQ(rml.find("sheet-header"), std::string::npos);
+  for (const char* part :
+       {"nav-bar-scroll", "data-model=\"group_info\"", "class=\"cd-card", "class=\"cd-row cd-row--danger\"",
+        "data-event-click=\"group_info_leave()\"", "data-event-click=\"group_info_dissolve()\"",
+        "group_info_member(member.identity)", "data-class-cd-act--on=\"muted\""}) {
     EXPECT_NE(rml.find(part), std::string::npos) << part;
   }
   // Colours come from the theme: none written in the view.

@@ -40,6 +40,11 @@ public:
      */
     ui::Element* transform_target = nullptr;
     /**
+     * Optional: the page the sliding one covers. It follows the slide (Slide::Push): back in from the left and
+     * lighter as the finger uncovers it, and either way with the release.
+     */
+    ui::Element* under = nullptr;
+    /**
      * Optional: only start when the event target is under this element (or chrome).
      * Useful when listening on a parent that also hosts non-drill-down chrome.
      */
@@ -73,6 +78,8 @@ private:
   void EndDrag();
   /** Gives back what this press took from the shared axis lock (see UpdateDrag's Vertical branch). */
   void ReleaseAxisLock();
+  /** Moves the surface to `dx_dp` from where it is (Slide::Push: held under a finger, else sliding), and the page
+   *  under it along (`options_.under`). */
   void SetSurfaceOffset(float dx_dp, bool animate);
   void SetDocumentDragCapture(bool enabled);
   float PixelDeltaToDp(int delta_px) const;
@@ -100,6 +107,8 @@ private:
   int drag_start_y_px_ = 0;
   int drag_last_x_px_ = 0;
   int drag_last_y_px_ = 0;
+  /** Where the surface is, in dp from home: a release slides from here. */
+  float offset_dp_ = 0.f;
 
   /** Last member: goes first, while the rest is whole. Takes off the listeners whose element is still there. */
   ListenerRegistrations listeners_{*this};

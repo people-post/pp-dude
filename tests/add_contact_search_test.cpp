@@ -20,7 +20,7 @@ namespace {
 TEST(ContactsTickGateTest, TheAddContactPageTicksOverTheChatsTab) {
   EXPECT_TRUE(ShouldTickContacts(NavTab::Contacts, false, false));
   EXPECT_TRUE(ShouldTickContacts(NavTab::Sessions, false, true)) << "Add contact opened from Chats";
-  EXPECT_TRUE(ShouldTickContacts(NavTab::Sessions, true, false)) << "a contact page sheet over Chats";
+  EXPECT_TRUE(ShouldTickContacts(NavTab::Sessions, true, false)) << "a contact page pushed over Chats";
   EXPECT_TRUE(ShouldTickContacts(NavTab::Home, false, true));
   EXPECT_FALSE(ShouldTickContacts(NavTab::Sessions, false, false));
   EXPECT_FALSE(ShouldTickContacts(NavTab::Me, false, false));
@@ -62,7 +62,7 @@ protected:
   void Frames(const int ms) {
     const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
     while (std::chrono::steady_clock::now() < end) {
-      if (ShouldTickContacts(NavTab::Sessions, controller().DetailSheetOpen(), controller().AddContactPageOpen())) {
+      if (ShouldTickContacts(NavTab::Sessions, controller().DetailPageOpen(), controller().AddContactPageOpen())) {
         controller().Tick();
       }
       AppRuntime::RunUITasks();

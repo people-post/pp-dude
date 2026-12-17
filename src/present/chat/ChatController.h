@@ -49,7 +49,7 @@
 #include "view/chat/ChatScreenState.h"
 #include "view/chat/HomeEditDrag.h"
 #include "present/chat/ChatThreadChrome.h"
-#include "present/chat/GroupInfoSheet.h"
+#include "present/chat/GroupInfoPage.h"
 #include "present/chat/GroupJoinPrompt.h"
 #include "present/chat/GroupLinkSheet.h"
 #include "present/chat/GroupLeaveSheet.h"
@@ -114,7 +114,7 @@ class ChatController : public Module,
                        private AgentTurnHost,
                        private ChatMenusHost,
                        private AskAiPanelHost,
-                       private GroupInfoSheetHost,
+                       private GroupInfoPageHost,
                        private GroupLeaveSheetHost {
 public:
   using AgentConfig = AgentTurnController::AgentConfig;
@@ -135,7 +135,7 @@ public:
 
   /**
    * A peer's photo was fetched (new path: files are named after their bytes). Rebuilds what shows photos: the open
-   * transcript's sender avatars, the chat header, the chats list, Home's widgets and an open group info sheet.
+   * transcript's sender avatars, the chat header, the chats list, Home's widgets and an open group info page.
    */
   void OnPeerIconsChanged();
   /**
@@ -960,14 +960,14 @@ private:
   void OpenAskAiPanel() override { (void)ask_ai_.Open(AskAiEntry::ChatMenu); }
   /** Opens the thread in the full chat page (Sessions tab, chat pane, the phone's chat page). */
   void ShowThreadInChat(const std::string& thread_id);
-  /** The chat title: the group info sheet (a group chat on a phone), else the small peer menu. */
+  /** The chat title: the group info page (a group chat on a phone), else the small peer menu. */
   void OpenPeerSheet(ui::Vector2i at);
-  // The group info sheet's side of the screen (GroupInfoSheetHost).
+  // The group info page's side of the screen (GroupInfoPageHost).
   bool GroupInfoCompact() const override { return AskAiCompact(); }
   GroupInfoScreen GroupInfoRead(const std::string& thread_id) override;
-  int GroupInfoPushSheet(const PaneSpec& spec) override;
-  void GroupInfoCloseSheet(int layer_id) override;
-  bool GroupInfoSheetOpen(int layer_id) const override;
+  int GroupInfoPushPage(const PaneSpec& spec) override;
+  void GroupInfoClosePage(int page_id) override;
+  bool GroupInfoPageOpen(int page_id) const override;
   void GroupInfoCall(const std::string& thread_id, bool video) override;
   void GroupInfoMute(const std::string& thread_id, bool muted) override;
   void GroupInfoRename(const std::string& thread_id, bool for_everyone) override;
@@ -991,9 +991,9 @@ private:
   OwnerLeaveSheet GroupLeaveRead(const std::string& thread_id) override {
     return presenter_.OwnerLeaveSheetOf(thread_id);
   }
-  int GroupLeavePushSheet(const PaneSpec& spec) override { return GroupInfoPushSheet(spec); }
-  void GroupLeaveCloseSheet(int layer_id) override { GroupInfoCloseSheet(layer_id); }
-  bool GroupLeaveSheetOpen(int layer_id) const override { return GroupInfoSheetOpen(layer_id); }
+  int GroupLeavePushSheet(const PaneSpec& spec) override;
+  void GroupLeaveCloseSheet(int layer_id) override;
+  bool GroupLeaveSheetOpen(int layer_id) const override;
   void GroupLeaveConfirm(const std::string& message, std::function<void(bool ok)> done) override;
   bool GroupLeaveStillPossible(const std::string& thread_id, const std::string& identity) override {
     return presenter_.CanHandOverTo(thread_id, identity);
@@ -1230,8 +1230,8 @@ private:
                    working_set_,    contacts_notify_, emoji_picker_notify_,
                    shell_feedback_, call_actions_,    people_picker_notify_};
   ChatPeerSheet peer_sheet_{*this, presenter_, chat_, contacts_notify_, people_picker_notify_};
-  /** The phone's group info sheet over a group chat (DEV/PLAN-ui-batch8-group-pages.md 1). */
-  GroupInfoSheet group_info_{*this};
+  /** The phone's group info page over a group chat (DEV/PLAN-ui-batch8-group-pages.md 1). */
+  GroupInfoPage group_info_{*this};
   /** The owner leaving a group on a phone: choose a new owner (DEV/PLAN-ui-batch8-group-pages.md 3). */
   GroupLeaveSheet group_leave_{*this};
   /** G021: the "Invite link…" sheet over group info, and joining by a link that arrives. Made in the constructor. */

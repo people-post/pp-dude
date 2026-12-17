@@ -12,6 +12,8 @@
 #include "view/shell/ShellHomeMascot.h"
 #include "view/shell/NotificationTapCover.h"
 #include "view/shell/SafeAreaSettle.h"
+#include "view/shell/Slide.h"
+#include "view/shell/TabPill.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/shell/ShellStatusbar.h"
 #include "view/shell/CallChromeActions.h"
@@ -64,6 +66,8 @@ enum class DismissTarget {
   OverlayLayer,
   /** Phone Me / Contacts root page: back to the tab it was entered from (ShellHost::HiddenTabBack). */
   HiddenTab,
+  /** Phone AI drawer, closed by its scrim or its ✕: it slides out first (the system back closes it at once). */
+  AiDrawer,
 };
 
 struct LocalBackEntry {
@@ -228,8 +232,19 @@ public:
   void ClearPrimaryPane();
   void OpenCompactChat();
   void CloseCompactChat();
-  void PushTransient(const PaneSpec& spec);
+  /**
+   * Pushes a page over what shows (on phones it slides in from the right, the page it covers drifting under it); the
+   * back arrow, the edge swipe and the system back pop it. Returns its id (HasTransient, CloseTransient).
+   */
+  int PushTransient(const PaneSpec& spec);
+  /** Pops the top pushed page; its owner hears it through SetOnTransientPopped. */
   void PopTransient();
+  /** Pushed page `page_id` is still in the stack. */
+  bool HasTransient(int page_id) const;
+  /** Pops pushed page `page_id` and every page over it, top first; nothing when it is gone already. */
+  void CloseTransient(int page_id);
+  /** Pops every pushed page, top first. */
+  void PopAllTransients();
   int PushLayer(const PaneSpec& spec);
   void CloseLayer(int layer_id = -1);
   /** Layer `layer_id` (PushLayer) is still open: not closed by its X, the scrim, a swipe or code. */
@@ -500,6 +515,10 @@ private:
   void FlushRemountBottomChrome();
   void RemountBottomChromeNow();
   void MountNavRail();
+  /** The phone bar's pill at the chosen segment, starting from the one it showed last (TabPill). */
+  void PlaceTabPill();
+  /** Every frame: lets a new pill slide once it has been drawn at its old segment. */
+  void TickTabPill();
   void MountNavContent();
   void MountComposer();
   void DetachDismissGestures();
@@ -603,12 +622,21 @@ private:
   void BeginAnimatedDismiss(DismissTarget target);
   /** Compact only: the element that slides out (and in) for `target`; null when it has no page to slide. */
   ui::Element* PageElementFor(DismissTarget target) const;
+  /** How `target`'s page (PageElementFor) slides, with what moves along: a push, a sheet or the AI drawer. */
+  Slide SlideFor(DismissTarget target, ui::Element* page) const;
+  /** The window's height in dp: how far a sheet travels out of sight. */
+  float WindowHeightDp() const;
   /** Phone and the top overlay is a page sheet (PaneSpec::page_sheet). */
   bool TopPageSheet() const;
   /** A released drag moved a page sheet (PaneSpec::page_sheet) to `detent`. */
   void SetSheetDetent(int layer_id, SheetDetent detent);
-  /** Slide the element with this id in from the right (adds the shell-page-enter class). */
+  /** Slide the page with this id (just built) in from the right, the page it covers along (Slide::Push). */
   void PlayPageEnter(const char* element_id);
+  /**
+   * The page a pushed page covers and that moves with it (Slide::Push): the Chats list under a chat; the page under a
+   * pushed page (a page with another key) or the chat a first page covers; else null.
+   */
+  ui::Element* UnderPageFor(DismissTarget target) const;
   /** The startup logo is wanted: a cold start's first paint or its unlock, never over the PIN gate or a ring. */
   bool StartupLogoWanted() const;
   /** What the tap cover's rules see; `startup_shown`: the logo is up for the start. */
@@ -662,6 +690,7 @@ private:
   void ApplyChatsLinkLine();
   int safe_area_top_from_prefs_dp_ = 0;
   int safe_area_bottom_from_prefs_dp_ = 0;
+  TabPill tab_pill_;                            // the phone bar's pill slides from the segment it showed last
   SafeAreaSettle safe_area_settle_;             // iPad: keeps frames coming while the window controls' inset settles
   int logged_keyboard_dp_ = -1;                 // the keyboard lift last written to the log (RefreshSafeAreaInsets)
   int keyboard_lift_applied_win_ = 0;           // the keyboard lift in the layout now (window units)
@@ -705,7 +734,7 @@ private:
   std::optional<PendingDismiss> pending_dismiss_;
   /** Id of a page to slide in once the next SyncLayout has built it (transient page, chat overlay). */
   std::string page_enter_pending_id_;
-  /** A page sheet just pushed: it gets .shell-page-sheet-enter (slide up) once the layout is built. */
+  /** A page sheet just pushed: it slides up (Slide::Sheet) once the layout is built. */
   std::string sheet_enter_pending_id_;
   /** A swipe-back already started the slide-out; BeginAnimatedDismiss must not restart it. */
   bool slide_out_started_ = false;
@@ -785,6 +814,8 @@ private:
   /** The phone call page's "how this call got through" sheet (#call-story-sheet) and the stop it stands at. */
   ShellPageSheetGesture call_story_sheet_gesture_;
   SheetDetent call_story_sheet_detent_ = SheetDetent::Large;
+  /** The sheet was open at the last call chrome mount (a newly opened one rises, Slide::Sheet). */
+  bool call_story_sheet_up_ = false;
   ShellCallChromeGesture call_chrome_gesture_;
   ShellSplitterDrag splitter_drag_;
   ShellSplitterDrag aux_splitter_drag_;

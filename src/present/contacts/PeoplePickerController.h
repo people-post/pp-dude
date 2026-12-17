@@ -80,13 +80,25 @@ public:
    */
   void OpenForCallMakeGroup(const std::string& call_id);
 
-  /** The member list of the group chat `thread_id`; the owner adds, removes and re-invites from it. */
+  /**
+   * The member list of the group chat `thread_id`; the owner adds, removes and re-invites from it. On phones it is a
+   * page pushed over where the user is (the group's info, the chat), and so is its Add members, pushed over it.
+   */
   void OpenForGroupMembers(const std::string& thread_id);
 
-  /** Add members to the group chat `thread_id` straight away (the group info sheet's "Add members"); closes when done. */
+  /**
+   * Add members to the group chat `thread_id` straight away (the group info page's "Add members"; a page pushed over it
+   * on phones); closes when done.
+   */
   void OpenForGroupAddMembers(const std::string& thread_id);
 
-  /** Someone tapped on the group info sheet's member card: the same as a tap in the member list. */
+  /**
+   * The shell popped a people_picker page (its back, a swipe, a tab switch, leaving for a chat): one of ours goes. Add
+   * members popped, the member list under it shows its group again; the last one popped, the picker is closed.
+   */
+  void OnPagePopped();
+
+  /** Someone tapped on the group info page's member card: the same as a tap in the member list. */
   void TapGroupMember(const std::string& thread_id, const std::string& identity);
   /**
    * A member's profile was just opened from the group chat `thread_id` (their avatar or name; `sender` a contact id or
@@ -149,11 +161,11 @@ private:
   };
   std::optional<MemberInGroup> FindMemberInGroup(const std::string& thread_id,
                                                  const std::function<bool(const GroupRosterMember&)>& matches) const;
-  /** The member's profile as a page sheet (their contact page, or its member state). */
+  /** The member's profile pushed over the list (their contact page, or its member state). */
   void OpenMemberProfile(const GroupMemberRow& row);
   bool CompactLayout() const;
   void ReinviteMember(const std::string& group_id, const GroupMemberRow& row);
-  /** Asks first; `removed` runs once the person is out (the owner's profile sheet then closes). */
+  /** Asks first; `removed` runs once the person is out (the owner's person page then closes). */
   void RemoveMember(const std::string& group_id, const GroupMemberRow& row, std::function<void()> removed = {});
   /** Owner (G017): make `row` an admin, or a member again; a toast says which, the rows refresh. */
   void SetMemberAdmin(const std::string& group_id, const GroupMemberRow& row, bool admin);
@@ -192,6 +204,12 @@ private:
   void CloseAddMembers();
   void OnFlowDismissed();
   void RegisterFlow();
+  /** The member list's state for the group in group_thread_id_ / group_id_ (its rows, no checks, no button). */
+  void EnterGroupMembers();
+  /** The group's member list or its Add members comes up: a page pushed on phones, else the centred panel. */
+  void PresentGroupPage();
+  /** Open as a sheet or a panel (layer_id_), or as pages (page_ids_). */
+  bool Shown() const { return layer_id_ >= 0 || !page_ids_.empty(); }
   std::vector<std::string> SelectedContactIds() const;
   std::vector<std::string> SelectedInviteIdentities() const;
   int FreeSelectedCount() const;
@@ -204,6 +222,8 @@ private:
   bool MessagingReady() const;
 
   int layer_id_ = -1;
+  /** Phones: the group's member list and its Add members as pushed pages (their page ids), bottom first. */
+  std::vector<int> page_ids_;
   PeoplePickerMode mode_ = PeoplePickerMode::Free;
   std::unordered_set<std::string> locked_ids_;
   std::unordered_set<std::string> selected_ids_;

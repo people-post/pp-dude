@@ -1,5 +1,7 @@
 #include "view/shell/ShellCallChromeGesture.h"
 
+#include "view/shell/Motion.h"
+
 #include "common/Diag.h"
 
 #include <ui/base/SystemInterface.h>
@@ -23,9 +25,8 @@ constexpr float kModeThresholdDp = 56.f;
 constexpr int kDragDeadzonePx = 8;
 constexpr float kScrollTopEpsilonPx = 1.f;
 constexpr float kTapSlopDp = 10.f;
-/** #166: the dropped chip's slide to its side (as the AI dot's, ShellAiDot kSnapSeconds), and the slide that replaces
- * one a press caught (it ends where it starts, on the next frame). */
-constexpr float kSlideSeconds = 0.25f;
+/** #166: the slide that replaces one a press caught (it ends where it starts, on the next frame). The dropped chip's
+ * slide to its side is Motion::kSnap, as the AI dot's. */
 constexpr float kCutSeconds = 0.01f;
 /** A slide whose end never came (the animation did not start, or no Animationend: a hidden chip) is ended by Reflow
  * this long after the drop, so the chip is anchored and its rebuild no longer held. */
@@ -353,11 +354,11 @@ void ShellCallChromeGesture::DropChip() {
   }
   place.tucked = handle;
   const CallChipPoint end = CallChipDock::Place(place, area, chip.width_dp, chip.height_dp);
-  const ui::Tween tween(ui::Tween::Cubic, ui::Tween::Out);
+  const ui::Tween tween = Motion::Curve();
   const ui::Property from_x(chip.left_dp, ui::Unit::DP);
   const ui::Property from_y(chip.top_dp, ui::Unit::DP);
-  root_->Animate("left", ui::Property(end.left_dp, ui::Unit::DP), kSlideSeconds, tween, 1, false, 0.f, &from_x);
-  root_->Animate("top", ui::Property(end.top_dp, ui::Unit::DP), kSlideSeconds, tween, 1, false, 0.f, &from_y);
+  root_->Animate("left", ui::Property(end.left_dp, ui::Unit::DP), Motion::kSnap.seconds, tween, 1, false, 0.f, &from_x);
+  root_->Animate("top", ui::Property(end.top_dp, ui::Unit::DP), Motion::kSnap.seconds, tween, 1, false, 0.f, &from_y);
   settling_ = true;
   slide_deadline_s_ = NowSeconds() + kSlideDeadlineSeconds;
   docked_ = false;
@@ -447,7 +448,7 @@ void ShellCallChromeGesture::FreezeChip() {
   logging::DiagLine("call.chip").Add("what", "freeze").Add("left", Dp(chip.left_dp)).Add("top", Dp(chip.top_dp)).Emit();
   // The slide's left / top as last laid out: a new "slide" from there to there replaces it (an element keeps one
   // animation per property), so the old one moves it no more; the drag's translate follows the finger from here.
-  const ui::Tween tween(ui::Tween::Cubic, ui::Tween::Out);
+  const ui::Tween tween = Motion::Curve();
   const ui::Property x(chip.left_dp, ui::Unit::DP);
   const ui::Property y(chip.top_dp, ui::Unit::DP);
   root_->Animate("left", x, kCutSeconds, tween, 1, false, 0.f, &x);

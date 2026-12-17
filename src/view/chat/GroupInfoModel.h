@@ -78,7 +78,7 @@ struct GroupInfoActions {
   std::function<void(const std::string& link_id)> revoke_link;
 };
 
-/** The "group_info" data model: the phone's group info sheet. UI thread. */
+/** The "group_info" data model: the phone's group info page. UI thread. */
 class GroupInfoModel {
 public:
   explicit GroupInfoModel(GroupInfoActions actions) : actions_(std::move(actions)) {}

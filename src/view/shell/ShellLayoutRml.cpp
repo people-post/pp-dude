@@ -291,6 +291,11 @@ std::string ShellLayoutRml::CompactBase() const {
     if (frost == CompactChromeFrostSurface::BottomNav && frost_enabled) {
       out << " shell-nav-page--frost";
     }
+    // Under the first page pushed over it: drifted left and dimmed, and it moves with the page (Slide::Push).
+    const bool under = ShellLayout::NavPageUnderTransient(state_);
+    if (under) {
+      out << " shell-nav-page--under";
+    }
     // Root pages (Chats / Contacts / Me): the nav bar's small title and fade follow the scroll.
     out << "\" id=\"shell-nav-page\" data-class-large-title-collapsed=\"large_title_collapsed\">";
     if (const char* nav_content = ShellLayout::NavContentKey(state_.nav_tab)) {
@@ -298,10 +303,15 @@ std::string ShellLayoutRml::CompactBase() const {
     } else if (home_inline) {
       out << "<div class=\"shell-pane-body\" id=\"pane-body-home\"></div>";
     }
+    if (under) {
+      out << "<div class=\"shell-under-dim\"></div>";
+    }
     out << "</div>";
   } else if (state_.nav_tab == NavTab::Sessions) {
-    out << "<div class=\"shell-nav-page shell-nav-page--under-overlay\" id=\"shell-nav-page\">";
+    // Under the chat pushed over it: drifted left and dimmed, and it moves with the chat (Slide::Push).
+    out << "<div class=\"shell-nav-page shell-nav-page--under\" id=\"shell-nav-page\">";
     out << "<div class=\"shell-pane-body\" id=\"pane-body-sidebar\"></div>";
+    out << "<div class=\"shell-under-dim\"></div>";
     out << "</div>";
   }
 
@@ -309,6 +319,9 @@ std::string ShellLayoutRml::CompactBase() const {
     out << "<div class=\"shell-chat-overlay";
     if (!solid && frost_enabled) {
       out << (kVoiceBubbleBlur ? " shell-chat-overlay--frost" : " shell-chat-overlay--glass");
+    }
+    if (ShellLayout::ChatUnderTransient(state_)) {
+      out << " shell-chat-overlay--under"; // a page pushed over the chat (a contact, the group's info) covers it
     }
     out << "\" id=\"shell-chat-overlay\">";
     out << "<div class=\"shell-chat-overlay-chrome row "
@@ -336,6 +349,9 @@ std::string ShellLayoutRml::CompactBase() const {
     out << "</div>";
     out << VoiceBubbleRml();
     out << DropHintRml();
+    if (ShellLayout::ChatUnderTransient(state_)) {
+      out << "<div class=\"shell-under-dim\"></div>";
+    }
     out << "</div>";
   }
 
@@ -374,8 +390,8 @@ std::string ShellLayoutRml::CompactBase() const {
       // Home: the tab bar takes the ask-AI dock's colour, one bottom area with no line or seam between them.
       out << " shell-bottom-chrome--home";
     }
+    // No fade or bar colour above it: the tabs are a floating capsule with the content running under it (nav_rail.rml).
     out << "\" id=\"shell-bottom-chrome\">";
-    out << "<div class=\"bar-fade bar-fade--up\"></div>";
     out << "<div class=\"shell-nav-rail shell-nav-rail--compact shell-nav-rail--text\" "
            "id=\"shell-nav-rail-mount\"></div>";
     out << "</div>";
@@ -389,7 +405,15 @@ std::string ShellLayoutRml::TransientLayer() const {
   if (state_.transient_stack.empty()) {
     return {};
   }
-  const PaneState& top = state_.transient_stack.back();
+  std::string out;
+  if (const PaneState* under = ShellLayout::TransientUnder(state_)) {
+    out += TransientPage(*under, /*under=*/true);
+  }
+  out += TransientPage(state_.transient_stack.back(), /*under=*/false);
+  return out;
+}
+
+std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool under) const {
   const CompactChromeFrostSurface frost = ShellInterruption::ResolveFrostSurface(state_);
   const bool frost_enabled = ChromeFrostEnabled();
   const bool solid = state_.reduce_transparency;
@@ -397,13 +421,16 @@ std::string ShellLayoutRml::TransientLayer() const {
   // On phones the pushed page gets the compact class too, so the phone styles of the page it shows apply.
   const char* compact = state_.layout_mode == LayoutMode::Compact ? " shell-layer-compact" : "";
   // New chat and Add contact (TODO #176 / #177) are titled the same way: their title row is the page's, the list scrolls
-  // under the frosted bar. The contact page and the blocked list have a 48dp bar on phones with only the back arrow, the colour of every phone
-  // bar, no lines; it hides while the page is scrolled away from its top (ShellNavBarScroll).
-  const bool titled = compact[0] != '\0' &&
-                      (top.spec.key == "contact_detail" || top.spec.key == "blocked_people" ||
-                       top.spec.key == "group_list" || top.spec.key == "new_chat" || top.spec.key == "add_contact");
+  // under the frosted bar. The contact page, the group's info and the blocked list have a bar on phones with only the
+  // back arrow, the colour of every phone bar, no lines; it hides while the page is scrolled away from its top
+  // (ShellNavBarScroll). The group's member list (the people picker) has its own title row under the clear bar.
+  const bool titled = compact[0] != '\0' && (page.spec.key == "contact_detail" || page.spec.key == "group_info" ||
+                                             page.spec.key == "blocked_people" || page.spec.key == "group_list" ||
+                                             page.spec.key == "new_chat" || page.spec.key == "add_contact" ||
+                                             page.spec.key == "people_picker");
   out << "<div class=\"shell-layer shell-layer-transient" << compact << (titled ? " nav-bar-host" : "")
-      << "\" id=\"shell-transient-layer\" data-model=\"window\">";
+      << (under ? " shell-layer-transient--under" : "") << "\" id=\""
+      << (under ? "shell-transient-under" : "shell-transient-layer") << "\" data-model=\"window\">";
   out << "<div class=\"shell-transient-chrome " << (titled ? "shell-transient-chrome--titled " : "")
       << SurfaceChromeClass(CompactChromeFrostSurface::TransientHeader, frost, frost_enabled, solid) << "\">";
   if (titled) {
@@ -421,7 +448,12 @@ std::string ShellLayoutRml::TransientLayer() const {
   }
   out << "<div class=\"bar-fade\"></div>";
   out << "</div>";
-  out << PaneSlot(top.spec.key, "shell-pane-transient");
+  if (!under || !ShellLayout::TransientUnderBlank(state_)) {
+    out << PaneSlot(page.spec.key, "shell-pane-transient");
+  }
+  if (under) {
+    out << "<div class=\"shell-under-dim\"></div>";
+  }
   out << "</div>";
   return out.str();
 }

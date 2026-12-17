@@ -76,7 +76,8 @@ TEST(RmlBindingGuardTest, TheChatListLinkStatusStillResolves) {
 // pages' own title bar (a pane-nav drawn over it) lets taps through: on the phone the back did nothing (2026-11-07).
 TEST(RmlBindingGuardTest, NewChatAndAddContactBackReachTheShellsTransientBack) {
   const std::string layout = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/view/shell/ShellLayoutRml.cpp");
-  const size_t layer = layout.find("id=\\\"shell-transient-layer\\\" data-model=\\\"window\\\"");
+  // The pushed page's layer (and the page drawn under it) is on the window model: "shell-transient-layer" ... "window".
+  const size_t layer = layout.find("\"shell-transient-layer\") << \"\\\" data-model=\\\"window\\\"");
   const size_t back = layout.find("data-event-click=\\\"transient_back()\\\"");
   ASSERT_NE(layer, std::string::npos);
   ASSERT_NE(back, std::string::npos);

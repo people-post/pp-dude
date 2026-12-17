@@ -167,6 +167,20 @@ TEST(AiDrawerTest, TheSystemBackClosesTheDrawerAndNothingElse) {
   EXPECT_FALSE(host.HandleDismiss()) << "then the platform's (minimise)";
 }
 
+// Its ✕ and its scrim slide it out first (Slide::Drawer) and close it when the slide is done; anything that closes it
+// at once meanwhile (a tab, a chat, a ring) closes it, and the next back is not held up by the slide it cut short.
+TEST(AiDrawerTest, ItsCloseAndScrimSlideItOutFirst) {
+  ShellHost& host = PhoneHostWithDrawerOpen();
+  EXPECT_TRUE(host.RequestDismiss(DismissStyle::Animated, DismissTarget::AiDrawer));
+  EXPECT_TRUE(host.State().ai_drawer_open) << "still there while it slides out";
+  host.SelectNavTab(NavTab::Sessions);
+  EXPECT_FALSE(host.State().ai_drawer_open) << "a tab closes it at once";
+  bool other_back = false;
+  host.PushLocalBack("some_page", [&other_back]() { other_back = true; });
+  EXPECT_TRUE(host.HandleDismiss());
+  EXPECT_TRUE(other_back) << "the cut-short slide holds no back up";
+}
+
 // --- markup ---------------------------------------------------------------------------------------------------
 
 TEST(AiDrawerTest, TheLayerIsAboveTheTabBarWithAScrimThatCloses) {
