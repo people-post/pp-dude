@@ -187,7 +187,7 @@ ensure_docker_context() {
     return 0
   fi
   # A fresh checkout has no packaged context: stage it from the desktop build
-  # (pp-node + Dockerfile + config is all the image needs).
+  # (pp-node, the Dockerfile, the config and the third-party notices are all the image needs).
   if [[ -x "${DESKTOP_NODE}" ]]; then
     echo "no packaged hop context; staging it from ${DESKTOP_NODE}"
     stage_hop_binary_if_newer
@@ -225,6 +225,14 @@ stage_hop_packaging() {
   fi
   if [[ ! -f "${staged_df}" ]] || ! cmp -s "${pkg_df}" "${staged_df}"; then
     cp -f "${pkg_df}" "${staged_df}"
+    HOP_NEEDS_REBUILD=1
+  fi
+  # The image carries the build's third-party notices (the Dockerfile copies them); pp-node-standalone puts them
+  # beside the binary.
+  local notices="${BUILD_DIR}/src/app/node/THIRD_PARTY_NOTICES.md"
+  local staged_notices="${DOCKER_CONTEXT}/THIRD_PARTY_NOTICES.md"
+  if [[ -f "${notices}" ]] && { [[ ! -f "${staged_notices}" ]] || ! cmp -s "${notices}" "${staged_notices}"; }; then
+    cp -f "${notices}" "${staged_notices}"
     HOP_NEEDS_REBUILD=1
   fi
 }
