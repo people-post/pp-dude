@@ -3,12 +3,12 @@
 Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md). One branch, a commit per step (one PR per project);
 every step leaves the app working.
 
-- [ ] **nv1 One stack per tab, nothing visible changes.** `ShellState` holds a stack per tab of entries (route + page
-  description); the chat overlay, the pushed pages and the settings section / page become entries; one push, pop,
-  swipe and squeeze path (the page under is the entry under). Contacts pushed on the current stack (NV006). Tab
-  switches still clear, so this step changes no behaviour.
-- [ ] **nv2 Routes and keeping stacks.** Owners load an entry from its route when it shows again (NV005); the covered
-  snapshots and the picker's return go. A tab keeps its stack (NV002); Settings from a hint switches tab (NV007).
+- [x] **nv1 One stack per tab, nothing visible changes.** `ShellState` holds a stack per tab of entries; the chat
+  overlay, the pushed pages and the settings section / page become entries; back, the swipe and the page under follow
+  the top entry. Tab switches still clear (a chat under a hidden tab waits on its own tab's stack, as before).
+- [ ] **nv2 Routes and keeping stacks.** Entries get their route; owners load an entry from it when it shows again
+  (NV005); the covered snapshots and the picker's return go. A tab keeps its stack (NV002); Contacts is pushed on the
+  current stack and the hidden tabs go (NV006); Settings from a hint switches tab (NV007).
 - [ ] **nv3 The bar layer: back and title.** One bar per stack above its pages: the chevron (from the stack's depth), the
   small title, the bar's material and fade; titles cross-fade with the slide and follow a swipe. Pages lose their own
   back and title rows. The large title on a stack's first page collapses into the bar (NV004).

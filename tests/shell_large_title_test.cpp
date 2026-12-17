@@ -1,7 +1,6 @@
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellHost.h"
 #include "view/shell/ShellLargeTitleScroll.h"
-#include "view/ShellInterruption.h"
 #include "view/ShellLayout.h"
 
 #include <ui/core/Core.h>
@@ -103,8 +102,8 @@ TEST_F(LargeTitleTest, ValueChangesAndTheNavPageFollows) {
   EXPECT_FALSE(page->IsClassSet("large-title-collapsed"));
 }
 
-// Settings' back arrow is bound to compact_chat_open: whichever way the chat thread opens or closes, the value the view
-// sees is the actual one (no separate field to forget to dirty).
+// Settings' back arrow is bound to chat_under_hidden_tab, read from the stacks: whichever way the chat thread opens or
+// closes, the value the view sees is the actual one (no separate field to forget to dirty).
 TEST_F(LargeTitleTest, TheSettingsBackArrowSeesTheChatThreadOnEveryPath) {
   ShellHost host;
   ASSERT_TRUE(host.RegisterWindowModel(context));
@@ -113,18 +112,18 @@ TEST_F(LargeTitleTest, TheSettingsBackArrowSeesTheChatThreadOnEveryPath) {
   host.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
   auto* document = context->LoadDocumentFromMemory(
       "<rml><body><div data-model=\"window\"><p id=\"back\" style=\"width: 5px; height: 5px;\" "
-      "data-if=\"compact_chat_open\"></p></div></body></rml>");
+      "data-if=\"chat_under_hidden_tab\"></p></div></body></rml>");
   ASSERT_NE(document, nullptr);
   document->Show();
   // Every one of these changes asks for a layout sync, which dirties the whole window model (DirtyWindow); the sync
-  // needs the full shell DOM, so the test stands in for it with DirtyNavChrome, which covers compact_chat_open.
+  // needs the full shell DOM, so the test stands in for it with DirtyNavChrome, which covers chat_under_hidden_tab.
   const auto shown = [&]() {
     host.DirtyNavChrome();
     context->Update();
     return document->GetElementById("back")->IsVisible();
   };
   const auto agrees = [&](const char* path) {
-    EXPECT_EQ(shown(), host.State().compact_chat_open) << path << ": the view and the state agree";
+    EXPECT_EQ(shown(), ShellLayout::ChatUnderHiddenTab(host.State())) << path << ": the view and the state agree";
   };
   host.SelectNavTab(NavTab::Sessions);
   agrees("start");
@@ -148,12 +147,15 @@ TEST_F(LargeTitleTest, TheSettingsBackArrowSeesTheChatThreadOnEveryPath) {
   host.SelectNavTab(NavTab::Sessions);
   host.SelectNavTab(NavTab::Home); // leaving drops the chat (ClearTabContext)
   EXPECT_FALSE(shown()) << "SelectNavTab to another tab closes the chat";
-  // ShellInterruption::DismissTop closes the chat directly in the state (ShellInterruption.cpp); no production caller
-  // goes through it without a layout sync, which dirties compact_chat_open (DirtyNavChrome).
+  // The system back on Settings over the thread: the thread shows again, the arrow goes with Settings.
+  host.SelectNavTab(NavTab::Sessions);
+  host.SetPrimaryPane("chat");
   host.OpenCompactChat();
-  ShellInterruption::DismissTop(host.State());
-  host.DirtyNavChrome();
-  EXPECT_FALSE(shown()) << "the interruption path, then the shell's sync";
+  host.SelectNavTab(NavTab::Me);
+  EXPECT_TRUE(shown());
+  EXPECT_TRUE(host.RequestDismiss());
+  EXPECT_EQ(host.State().nav_tab, NavTab::Sessions);
+  EXPECT_FALSE(shown()) << "the system back";
 }
 
 // The Chats header's status line (SetChatsLink): unknown shows nothing, then online / offline come through the window

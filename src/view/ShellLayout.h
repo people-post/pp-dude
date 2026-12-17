@@ -30,6 +30,17 @@ struct ShellLayout {
   static bool IsHiddenTabOnCompact(NavTab tab);
   /** Phone layout on a hidden tab (IsHiddenTabOnCompact): its page covers a chat overlay left open under it. */
   static bool HiddenTabShown(const ShellState& state);
+  /** The shown tab's stack (ShellState::nav_stacks), and any tab's. */
+  static NavStack& Stack(ShellState& state);
+  static const NavStack& Stack(const ShellState& state);
+  static NavStack& StackOf(ShellState& state, NavTab tab);
+  static const NavStack& StackOf(const ShellState& state, NavTab tab);
+  /** Phones: the shown tab's stack has the chat (a chat waiting under a hidden tab is ChatUnderHiddenTab). */
+  static bool ChatOpen(const ShellState& state);
+  /** Phones on a hidden tab: a chat waits on the stack of the tab it was entered from, there again on the way back. */
+  static bool ChatUnderHiddenTab(const ShellState& state);
+  /** The tab whose stack the chat opens on: the shown one, or under a hidden tab the one it was entered from. */
+  static NavTab ChatTab(const ShellState& state);
   /**
    * Phones: the pushed page drawn under the top one, so a push and a swipe back show it drifting beside (Slide::Push);
    * null when there is none. With the top's key it is drawn blank (TransientUnderBlank).

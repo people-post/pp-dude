@@ -71,31 +71,53 @@ bool ShellLayout::HiddenTabShown(const ShellState& state) {
   return state.layout_mode == LayoutMode::Compact && IsHiddenTabOnCompact(state.nav_tab);
 }
 
+NavStack& ShellLayout::StackOf(ShellState& state, const NavTab tab) {
+  return state.nav_stacks[static_cast<std::size_t>(tab)];
+}
+
+const NavStack& ShellLayout::StackOf(const ShellState& state, const NavTab tab) {
+  return state.nav_stacks[static_cast<std::size_t>(tab)];
+}
+
+NavStack& ShellLayout::Stack(ShellState& state) {
+  return StackOf(state, state.nav_tab);
+}
+
+const NavStack& ShellLayout::Stack(const ShellState& state) {
+  return StackOf(state, state.nav_tab);
+}
+
+bool ShellLayout::ChatOpen(const ShellState& state) {
+  return state.layout_mode == LayoutMode::Compact && Stack(state).HasChat();
+}
+
+bool ShellLayout::ChatUnderHiddenTab(const ShellState& state) {
+  return HiddenTabShown(state) && StackOf(state, state.tab_before_hidden).HasChat();
+}
+
+NavTab ShellLayout::ChatTab(const ShellState& state) {
+  return HiddenTabShown(state) ? state.tab_before_hidden : state.nav_tab;
+}
+
 const PaneState* ShellLayout::TransientUnder(const ShellState& state) {
-  const std::vector<PaneState>& stack = state.transient_stack;
-  if (state.layout_mode != LayoutMode::Compact || stack.size() < 2) {
-    return nullptr;
-  }
-  return &stack[stack.size() - 2];
+  return state.layout_mode == LayoutMode::Compact ? Stack(state).PageUnderTopPage() : nullptr;
 }
 
 bool ShellLayout::TransientUnderBlank(const ShellState& state) {
   const PaneState* under = TransientUnder(state);
-  return under && under->spec.key == state.transient_stack.back().spec.key;
+  return under && under->spec.key == Stack(state).TopPage()->spec.key;
 }
 
 bool ShellLayout::ChatUnderTransient(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Compact && state.transient_stack.size() == 1 && state.compact_chat_open &&
-         !HiddenTabShown(state);
+  return state.layout_mode == LayoutMode::Compact && Stack(state).PageCount() == 1 && ChatOpen(state);
 }
 
 bool ShellLayout::NavPageUnderTransient(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Compact && state.transient_stack.size() == 1 &&
-         !(state.compact_chat_open && !HiddenTabShown(state));
+  return state.layout_mode == LayoutMode::Compact && Stack(state).PageCount() == 1 && !ChatOpen(state);
 }
 
 bool ShellLayout::HiddenTabHasBack(const ShellState& state) {
-  return HiddenTabShown(state) && (state.nav_tab == NavTab::Contacts || state.compact_chat_open);
+  return HiddenTabShown(state) && (state.nav_tab == NavTab::Contacts || ChatUnderHiddenTab(state));
 }
 
 bool ShellLayout::IsSettingsFamilyTransient(const std::string& key) {
@@ -106,8 +128,10 @@ bool ShellLayout::SettingsTabBarShown(const ShellState& state) {
   if (state.layout_mode != LayoutMode::Compact || state.nav_tab != NavTab::Me || state.secret_page_open) {
     return false;
   }
-  return std::all_of(state.transient_stack.begin(), state.transient_stack.end(),
-                     [](const PaneState& pane) { return IsSettingsFamilyTransient(pane.spec.key); });
+  const std::vector<NavEntry>& entries = Stack(state).Entries();
+  return std::all_of(entries.begin(), entries.end(), [](const NavEntry& entry) {
+    return entry.kind != NavEntryKind::Page || IsSettingsFamilyTransient(entry.page.spec.key);
+  });
 }
 
 float ShellLayout::CompactTabBarDp(const ShellState& state, const float bar_height_dp) {
@@ -115,7 +139,7 @@ float ShellLayout::CompactTabBarDp(const ShellState& state, const float bar_heig
     return bar_height_dp;
   }
   // A pushed page covers the bar but does not remove it: during its swipe-back the page underneath shows its bar.
-  if (state.layout_mode != LayoutMode::Compact || HiddenTabShown(state) || state.compact_chat_open) {
+  if (state.layout_mode != LayoutMode::Compact || HiddenTabShown(state) || ChatOpen(state)) {
     return 0.f;
   }
   return bar_height_dp;
@@ -160,11 +184,11 @@ PaneVisibility ShellLayout::WhichPanesVisible(const ShellState& state) {
     return vis;
   }
 
-  // A hidden tab's page (Me, Contacts) is drawn over a chat overlay left open under it; the overlay comes back with
-  // its chat on the way back (hidden_tab_back).
-  const bool hidden_tab = HiddenTabShown(state);
-  vis.compact_nav_page = !state.compact_chat_open || state.nav_tab == NavTab::Sessions || hidden_tab;
-  vis.compact_chat_overlay = state.compact_chat_open && !hidden_tab;
+  // A hidden tab's page (Me, Contacts) is drawn while a chat waits on the stack of the tab it was entered from; the
+  // overlay comes back with its chat on the way back (hidden_tab_back).
+  const bool chat = ChatOpen(state);
+  vis.compact_nav_page = !chat || state.nav_tab == NavTab::Sessions;
+  vis.compact_chat_overlay = chat;
   vis.auxiliary_sheet = state.auxiliary_open;
   return vis;
 }

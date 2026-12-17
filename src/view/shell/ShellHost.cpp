@@ -136,7 +136,9 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("layout_mode", &host.state_.layout_mode_str);
     ctor.Bind("nav_tab", &host.state_.nav_tab_str);
     ctor.Bind("nav_bar_tab", &host.state_.nav_bar_tab_str);
-    ctor.Bind("compact_chat_open", &host.state_.compact_chat_open);
+    // Settings' round back while a chat waits under it (settings.rml).
+    ctor.BindFunc("chat_under_hidden_tab",
+                  [&host](ui::Variant& value) { value = ShellLayout::ChatUnderHiddenTab(host.state_); });
     ctor.Bind("ai_drawer_open", &host.state_.ai_drawer_open);
     ctor.Bind("auxiliary_open", &host.state_.auxiliary_open);
     ctor.Bind("sidebar_collapsed", &host.state_.sidebar_collapsed);
@@ -145,7 +147,6 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("chats_link_text", &host.state_.chats_link_text);
     ctor.Bind("chats_receiving", &host.state_.chats_receiving);
     ctor.Bind("auxiliary_available", &host.state_.auxiliary_available);
-    ctor.Bind("transient_active", &host.state_.transient_active);
     ctor.Bind("banner_message", &host.state_.banner_message);
     ctor.Bind("drop_hint_visible", &host.state_.drop_hint_visible);
     ctor.Bind("drop_hint_text", &host.state_.drop_hint_text);
@@ -688,8 +689,6 @@ void ShellHost::Initialize(ui::Context* context) {
   next_overlay_id_ = 1;
   elapsed_ms_ = 0.f;
   pending_dismiss_.reset();
-  local_back_stack_.clear();
-  tab_before_hidden_ = NavTab::Sessions;
   DetachDismissGestures();
   saved_focus_id_.clear();
   sync_pending_ = false;
@@ -1034,15 +1033,22 @@ bool ShellHost::PlaceFloatingCallCard(ui::ElementDocument* doc) {
 void ShellHost::ClearTabContext(const bool keep_compact_chat) {
   if (!keep_compact_chat) {
     state_.primary_pane_key.clear();
-    state_.compact_chat_open = false;
+    for (NavStack& stack : state_.nav_stacks) {
+      stack.CloseChat();
+    }
     CloseAskSideWhenNoChat();
   }
   state_.auxiliary_open = false;
-  PopAllTransients(); // each pushed page is told it is gone (New chat / Add contact flags), top first
-  state_.transient_active = false;
+  for (NavStack& stack : state_.nav_stacks) {
+    // Each pushed page's owner is told it is gone (New chat / Add contact flags), top first; the sections drawn in a
+    // tab's view go with it, unasked (the tab's page is built again).
+    while (const std::optional<PaneState> page = stack.PopPage()) {
+      NotifyPagePopped(page->spec.key);
+    }
+    stack.DropSections();
+  }
   state_.secret_page_open = false;
   pending_dismiss_.reset();
-  local_back_stack_.clear();
   DetachDismissGestures();
   CloseAiDrawer();
 }
@@ -1085,10 +1091,11 @@ void ShellHost::SelectNavTab(NavTab tab) {
     const bool from_hidden = ShellLayout::IsHiddenTabOnCompact(state_.nav_tab);
     const bool to_hidden = ShellLayout::IsHiddenTabOnCompact(tab);
     if (to_hidden && !from_hidden) {
-      tab_before_hidden_ = state_.nav_tab;
+      state_.tab_before_hidden = state_.nav_tab;
     }
-    const bool keep_compact_chat =
-        compact && state_.compact_chat_open && (to_hidden || (from_hidden && tab == tab_before_hidden_));
+    // The chat stays on its tab's stack while a hidden tab covers it, and shows again back on that tab.
+    const bool keep_compact_chat = compact && ShellLayout::StackOf(state_, state_.tab_before_hidden).HasChat() &&
+                                   (to_hidden || (from_hidden && tab == state_.tab_before_hidden));
     chat_shown_again = keep_compact_chat && from_hidden && !to_hidden;
     ClearTabContext(keep_compact_chat);
     // The new root page opens at its top, large title showing.
@@ -1102,7 +1109,7 @@ void ShellHost::SelectNavTab(NavTab tab) {
   ShellLayout::SyncNavTabString(state_);
   RefreshCallIndicators(); // the Chats icon's call dot is for the other tabs
   // The tab bar highlights the tab a hidden tab's page (Settings) was entered from.
-  state_.nav_bar_tab_str = ShellLayout::NavTabString(tab == NavTab::Contacts ? tab_before_hidden_ : tab);
+  state_.nav_bar_tab_str = ShellLayout::NavTabString(tab == NavTab::Contacts ? state_.tab_before_hidden : tab);
   DataModelHost::Instance().Dirty("window", "nav_bar_tab");
   if ((tab_changed || back_to_ai_home) && on_nav_tab_changed_) {
     on_nav_tab_changed_(tab);
@@ -1128,7 +1135,7 @@ void ShellHost::HiddenTabBack() {
     return;
   }
   // Settings with no chat under it is a root page of the bar: its system back lands on the chat page.
-  SelectNavTab(ShellLayout::HiddenTabHasBack(state_) ? tab_before_hidden_ : NavTab::Sessions);
+  SelectNavTab(ShellLayout::HiddenTabHasBack(state_) ? state_.tab_before_hidden : NavTab::Sessions);
 }
 
 void ShellHost::OpenAiDrawer() {
@@ -1254,7 +1261,7 @@ void ShellHost::MountAiDrawer() {
 void ShellHost::AttachDrawerOpenGesture() {
   drawer_open_gesture_.Detach();
   if (!context_ || context_->GetNumDocuments() == 0 || state_.layout_mode != LayoutMode::Compact ||
-      state_.nav_tab != NavTab::Home || state_.compact_chat_open) {
+      state_.nav_tab != NavTab::Home || ShellLayout::ChatOpen(state_)) {
     return;
   }
   // The AI page's minimal block (home.rml #home-landing); with the 动态 widgets shown it is only the dock, so the
@@ -1273,18 +1280,18 @@ void ShellHost::AttachDrawerOpenGesture() {
 }
 
 bool ShellHost::HomeRootShown() const {
-  return state_.layout_mode == LayoutMode::Compact && state_.nav_tab == NavTab::Home && !state_.compact_chat_open &&
-         state_.transient_stack.empty() && state_.overlay_stack.empty() && !state_.ai_drawer_open;
+  return state_.layout_mode == LayoutMode::Compact && state_.nav_tab == NavTab::Home &&
+         ShellLayout::Stack(state_).Empty() && state_.overlay_stack.empty() && !state_.ai_drawer_open;
 }
 
 bool ShellHost::HiddenTabRootShown() const {
-  return ShellLayout::HiddenTabHasBack(state_) && local_back_stack_.empty() &&
+  return ShellLayout::HiddenTabHasBack(state_) && ShellLayout::Stack(state_).Empty() &&
          ShellInterruption::Top(state_) == InterruptionKind::None;
 }
 
 bool ShellHost::SettingsHomeRootShown() const {
-  return ShellLayout::HiddenTabShown(state_) && !ShellLayout::HiddenTabHasBack(state_) && local_back_stack_.empty() &&
-         ShellInterruption::Top(state_) == InterruptionKind::None;
+  return ShellLayout::HiddenTabShown(state_) && !ShellLayout::HiddenTabHasBack(state_) &&
+         ShellLayout::Stack(state_).Empty() && ShellInterruption::Top(state_) == InterruptionKind::None;
 }
 
 void ShellHost::SetLargeTitleCollapsed(const bool collapsed) {
@@ -1351,10 +1358,11 @@ void ShellHost::OpenCompactChat() {
   CloseAiDrawer();
   // A notification tap's chat (and only that one) is there at once when the cover goes, not sliding in over the page
   // left behind.
-  if (!state_.compact_chat_open && !(tapped_chat_opening_ && tap_cover_.Armed())) {
+  // The chat goes on the shown tab's stack, or under a hidden tab on the stack of the tab it was entered from.
+  const bool opened = ShellLayout::StackOf(state_, ShellLayout::ChatTab(state_)).OpenChat();
+  if (opened && !(tapped_chat_opening_ && tap_cover_.Armed())) {
     page_enter_pending_id_ = "shell-chat-overlay";
   }
-  state_.compact_chat_open = true;
   if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::CompactChatOverlay) {
     pending_dismiss_.reset();
   }
@@ -1362,10 +1370,9 @@ void ShellHost::OpenCompactChat() {
 }
 
 void ShellHost::CloseCompactChat() {
-  if (!state_.compact_chat_open) {
+  if (!ShellLayout::StackOf(state_, ShellLayout::ChatTab(state_)).CloseChat()) {
     return;
   }
-  state_.compact_chat_open = false;
   if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::CompactChatOverlay) {
     pending_dismiss_.reset();
   }
@@ -1435,24 +1442,22 @@ int ShellHost::PushTransient(const PaneSpec& spec) {
   pane.spec.role = PaneRole::Transient;
   pane.id = AllocatePaneId();
   const int page_id = pane.id;
-  state_.transient_stack.push_back(std::move(pane));
-  state_.transient_active = true;
+  ShellLayout::Stack(state_).PushPage(std::move(pane));
   page_enter_pending_id_ = "shell-transient-layer";
   RequestSyncLayout();
   return page_id;
 }
 
 bool ShellHost::HasTransient(const int page_id) const {
-  return std::any_of(state_.transient_stack.begin(), state_.transient_stack.end(),
-                     [page_id](const PaneState& pane) { return pane.id == page_id; });
+  return ShellLayout::Stack(state_).HasPage(page_id);
 }
 
 void ShellHost::CloseTransient(const int page_id) {
   if (!HasTransient(page_id)) {
     return;
   }
-  while (!state_.transient_stack.empty()) {
-    const bool last = state_.transient_stack.back().id == page_id;
+  while (const PaneState* top = ShellLayout::Stack(state_).TopPage()) {
+    const bool last = top->id == page_id;
     PopTransient();
     if (last) {
       return;
@@ -1461,22 +1466,24 @@ void ShellHost::CloseTransient(const int page_id) {
 }
 
 void ShellHost::PopAllTransients() {
-  while (!state_.transient_stack.empty()) {
+  while (ShellLayout::Stack(state_).HasPages()) {
     PopTransient(); // each pushed page's owner is told it is gone, top first
   }
 }
 
 void ShellHost::PopTransient() {
-  if (state_.transient_stack.empty()) {
+  const std::optional<PaneState> page = ShellLayout::Stack(state_).PopPage();
+  if (!page) {
     return;
   }
-  const std::string popped_key = state_.transient_stack.back().spec.key;
-  state_.transient_stack.pop_back();
-  state_.transient_active = !state_.transient_stack.empty();
-  if (on_transient_popped_) {
-    on_transient_popped_(popped_key);
-  }
+  NotifyPagePopped(page->spec.key);
   RequestSyncLayout();
+}
+
+void ShellHost::NotifyPagePopped(const std::string& key) {
+  if (on_transient_popped_) {
+    on_transient_popped_(key);
+  }
 }
 
 int ShellHost::PushLayer(const PaneSpec& spec) {
@@ -1619,31 +1626,42 @@ void ShellHost::ClosePageSheets() {
 }
 
 DismissTarget ShellHost::ResolveDismissTarget() const {
-  if (!local_back_stack_.empty()) {
-    return DismissTarget::LocalBack;
-  }
-  switch (ShellInterruption::Top(state_)) {
+  const InterruptionKind interruption = ShellInterruption::Top(state_);
+  switch (interruption) {
     case InterruptionKind::OverlayLayer:
       return DismissTarget::OverlayLayer;
-    case InterruptionKind::Transient:
-      return DismissTarget::Transient;
-    case InterruptionKind::AuxiliarySheet:
-      return DismissTarget::AuxiliarySheet;
-    case InterruptionKind::CompactChatOverlay:
-      return DismissTarget::CompactChatOverlay;
-    case InterruptionKind::None:
-      // A hidden tab's root page (phone Me / Contacts) goes back to the tab it came from.
-      if (HiddenTabRootShown()) {
-        return DismissTarget::HiddenTab;
-      }
-      return kSystemBackLeavesSettingsHome && SettingsHomeRootShown() ? DismissTarget::HiddenTab : DismissTarget::None;
     case InterruptionKind::Dialog:
     case InterruptionKind::PinGate:
     case InterruptionKind::CallRing:
     case InterruptionKind::LiveSessionOn:
       return DismissTarget::None;
+    case InterruptionKind::Transient:
+    case InterruptionKind::AuxiliarySheet:
+    case InterruptionKind::CompactChatOverlay:
+    case InterruptionKind::None:
+      break;
   }
-  return DismissTarget::None;
+  // Under the layers, the stack's top entry, whatever it is: a section opened over a pushed page goes before the page,
+  // a page pushed over a section before the section.
+  if (const NavEntry* top = ShellLayout::Stack(state_).Top()) {
+    if (top->kind == NavEntryKind::Section) {
+      return DismissTarget::LocalBack;
+    }
+    if (top->kind == NavEntryKind::Page) {
+      return DismissTarget::Transient;
+    }
+  }
+  if (interruption == InterruptionKind::AuxiliarySheet) {
+    return DismissTarget::AuxiliarySheet; // the chat's sheet, over the chat
+  }
+  if (interruption == InterruptionKind::CompactChatOverlay) {
+    return DismissTarget::CompactChatOverlay;
+  }
+  // A hidden tab's root page (phone Me / Contacts) goes back to the tab it came from.
+  if (HiddenTabRootShown()) {
+    return DismissTarget::HiddenTab;
+  }
+  return kSystemBackLeavesSettingsHome && SettingsHomeRootShown() ? DismissTarget::HiddenTab : DismissTarget::None;
 }
 
 ui::Element* ShellHost::PageElementFor(DismissTarget target) const {
@@ -1653,10 +1671,10 @@ ui::Element* ShellHost::PageElementFor(DismissTarget target) const {
   const char* id = nullptr;
   switch (target) {
     case DismissTarget::LocalBack:
-      if (!local_back_stack_.empty() && local_back_stack_.back().id == "settings_detail") {
-        id = "settings-detail-view";
-      } else if (!local_back_stack_.empty() && local_back_stack_.back().id == "settings_subpage") {
-        id = "settings-subpage-view";
+      if (const NavEntry* section = ShellLayout::Stack(state_).TopSection()) {
+        id = section->section == "settings_detail"    ? "settings-detail-view"
+             : section->section == "settings_subpage" ? "settings-subpage-view"
+                                                      : nullptr;
       }
       break;
     case DismissTarget::Transient:
@@ -1759,7 +1777,8 @@ ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
     }
     case DismissTarget::LocalBack: {
       // settings.rml keeps the Me page under a settings page, and that page under a page pushed over it.
-      const std::string top = local_back_stack_.empty() ? std::string() : local_back_stack_.back().id;
+      const NavEntry* section = ShellLayout::Stack(state_).TopSection();
+      const std::string top = section ? section->section : std::string();
       return top == "settings_subpage"  ? doc->GetElementById("settings-detail-view")
              : top == "settings_detail" ? doc->GetElementById("settings-home-view")
                                         : nullptr;
@@ -1799,13 +1818,12 @@ void ShellHost::CommitDismiss(DismissTarget target) {
     case DismissTarget::None:
       return;
     case DismissTarget::LocalBack: {
-      if (local_back_stack_.empty()) {
+      std::optional<NavEntry> entry = ShellLayout::Stack(state_).PopSection();
+      if (!entry) {
         return;
       }
-      LocalBackEntry entry = std::move(local_back_stack_.back());
-      local_back_stack_.pop_back();
-      if (entry.commit) {
-        entry.commit();
+      if (entry->pop_section) {
+        entry->pop_section();
       }
       // commit schedules RefreshDismissGestures after the detail DOM updates.
       DirtyNavChrome();
@@ -1889,7 +1907,7 @@ bool ShellHost::HandleDismiss() {
   // One Escape does one thing; a layer or a pushed page open over the wide layout
   // closes first.
   const bool wide = state_.layout_mode != LayoutMode::Compact;
-  const bool wide_layer_open = wide && (!state_.overlay_stack.empty() || !state_.transient_stack.empty());
+  const bool wide_layer_open = wide && (!state_.overlay_stack.empty() || ShellLayout::Stack(state_).HasPages());
   if (!wide_layer_open && state_.call_in_progress.active && state_.call_in_progress.show_roster &&
       (wide || state_.call_in_progress.mode != CallChromeMode::Minimized) &&
       !state_.call_in_progress.spotlight_stream.empty() && call_actions_.spotlight_grid) {
@@ -1920,7 +1938,8 @@ bool ShellHost::HandleDismiss() {
     return true;
   }
   // The wide chat's ask-AI panel: after every layer, dialog and pushed page, before the rest.
-  if (state_.ask_side_open && AskSideSlotShown() && state_.overlay_stack.empty() && state_.transient_stack.empty()) {
+  if (state_.ask_side_open && AskSideSlotShown() && state_.overlay_stack.empty() &&
+      !ShellLayout::Stack(state_).HasPages()) {
     CloseAskSide(/*by_user=*/true);
     return true;
   }
@@ -1934,8 +1953,7 @@ void ShellHost::PushLocalBack(const std::string& id, std::function<void()> commi
   if (id.empty()) {
     return;
   }
-  ClearLocalBack(id);
-  local_back_stack_.push_back(LocalBackEntry{id, std::move(commit)});
+  ShellLayout::Stack(state_).PushSection(id, std::move(commit));
   RefreshDismissGestures();
   if (id == "settings_detail") {
     PlayPageEnter("settings-detail-view"); // the inline detail is already in the DOM here
@@ -1945,23 +1963,22 @@ void ShellHost::PushLocalBack(const std::string& id, std::function<void()> commi
 }
 
 bool ShellHost::ClearLocalBack(const std::string& id) {
-  const auto before = local_back_stack_.size();
-  local_back_stack_.erase(std::remove_if(local_back_stack_.begin(), local_back_stack_.end(),
-                                         [&id](const LocalBackEntry& entry) { return entry.id == id; }),
-                          local_back_stack_.end());
-  if (local_back_stack_.size() != before) {
+  bool removed = false;
+  for (NavStack& stack : state_.nav_stacks) {
+    removed = stack.RemoveSection(id) || removed;
+  }
+  if (removed) {
     if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::LocalBack) {
       pending_dismiss_.reset();
     }
     RefreshDismissGestures();
-    return true;
   }
-  return false;
+  return removed;
 }
 
 bool ShellHost::HasLocalBack(const std::string& id) const {
-  return std::any_of(local_back_stack_.begin(), local_back_stack_.end(),
-                     [&id](const LocalBackEntry& entry) { return entry.id == id; });
+  return std::any_of(state_.nav_stacks.begin(), state_.nav_stacks.end(),
+                     [&id](const NavStack& stack) { return stack.HasSection(id); });
 }
 
 void ShellHost::RefreshDismissGestures() {
@@ -1978,12 +1995,11 @@ void ShellHost::DirtyNavChrome() {
   DataModelHost::Instance().Dirty("window", "nav_sessions_unread_display");
   DataModelHost::Instance().Dirty("window", "nav_contacts_unread_display");
   DataModelHost::Instance().Dirty("window", "nav_sessions_call");
-  DataModelHost::Instance().Dirty("window", "compact_chat_open");
+  DataModelHost::Instance().Dirty("window", "chat_under_hidden_tab");
   DataModelHost::Instance().Dirty("window", "auxiliary_open");
   DataModelHost::Instance().Dirty("window", "sidebar_collapsed");
   DataModelHost::Instance().Dirty("window", "large_title_collapsed");
   DataModelHost::Instance().Dirty("window", "auxiliary_available");
-  DataModelHost::Instance().Dirty("window", "transient_active");
 }
 
 void ShellHost::DirtyFeedback() {
@@ -2659,7 +2675,7 @@ void ShellHost::RequestRemountNavRail() {
   AppRuntime::PostUI([this]() {
     ShellHost& host = *this;
     // Compact chat overlay omits the rail from the DOM.
-    if (host.state_.layout_mode == LayoutMode::Compact && host.state_.compact_chat_open) {
+    if (ShellLayout::ChatOpen(host.state_)) {
       return;
     }
     host.MountNavRail();
@@ -3106,10 +3122,10 @@ void ShellHost::ApplySafeAreaLayout() {
     // A hidden tab's page (Me, Contacts) has no tab bar: like a pushed page it reaches the screen bottom itself.
     // Settings (and the pages pushed from it) keep the tab bar (TODO #200).
     bottom_surface = ShellLayout::SettingsTabBarShown(state_) ? CompactBottomSurface::TabBar
-                     : !state_.transient_stack.empty() || ShellLayout::HiddenTabShown(state_)
+                     : ShellLayout::Stack(state_).HasPages() || ShellLayout::HiddenTabShown(state_)
                          ? CompactBottomSurface::Page
-                     : state_.compact_chat_open ? CompactBottomSurface::Composer
-                                                : CompactBottomSurface::TabBar;
+                     : ShellLayout::ChatOpen(state_) ? CompactBottomSurface::Composer
+                                                     : CompactBottomSurface::TabBar;
   }
   CompactChromeLayout layout = ShellLayout::ComputeCompactChromeLayout(
       config_, state_.safe_area_top_dp, layout_bottom, titlebar_dp, bottom_surface, bottom_chrome_open_);
@@ -3159,11 +3175,11 @@ void ShellHost::ApplySafeAreaLayout() {
     // Chats bar with its own material, a chat) keeps the body colour.
     std::string surface;
     if (state_.layout_mode == LayoutMode::Compact && state_.overlay_stack.empty()) {
-      if (!state_.transient_stack.empty()) {
-        surface = state_.transient_stack.back().spec.key;
-      } else if (!state_.compact_chat_open && state_.nav_tab == NavTab::Home) {
+      if (const PaneState* page = ShellLayout::Stack(state_).TopPage()) {
+        surface = page->spec.key;
+      } else if (!ShellLayout::ChatOpen(state_) && state_.nav_tab == NavTab::Home) {
         surface = "home";
-      } else if (!state_.compact_chat_open && state_.nav_tab == NavTab::Me) {
+      } else if (state_.nav_tab == NavTab::Me) {
         surface = "me";
       }
     }
@@ -3375,13 +3391,13 @@ const char* ShellHost::HomeDockWhy() const {
   if (state_.nav_tab != NavTab::Home) {
     return "not_home";
   }
-  if (state_.compact_chat_open) {
+  if (ShellLayout::ChatOpen(state_)) {
     return "chat_open";
   }
   if (state_.ai_drawer_open) {
     return "drawer";
   }
-  if (!state_.transient_stack.empty()) {
+  if (ShellLayout::Stack(state_).HasPages()) {
     return "transient";
   }
   if (!state_.overlay_stack.empty()) {
@@ -3485,17 +3501,18 @@ void ShellHost::SyncHomeDock(ui::ElementDocument* doc, const bool dock) {
   }
   clear();
   const bool covered = bottom_chrome_open_ || state_.safe_area_bottom_dp >= kImeLatchMinDp;
-  if (covered || state_.nav_tab != NavTab::Home || state_.compact_chat_open || state_.ai_drawer_open ||
-      !state_.transient_stack.empty() || !state_.overlay_stack.empty() ||
-      !landing->IsClassSet("home-landing--minimal")) {
+  const bool chat_open = ShellLayout::ChatOpen(state_);
+  const bool pages = ShellLayout::Stack(state_).HasPages();
+  if (covered || state_.nav_tab != NavTab::Home || chat_open || state_.ai_drawer_open || pages ||
+      !state_.overlay_stack.empty() || !landing->IsClassSet("home-landing--minimal")) {
     DiagHomeCache("skip",
-                  covered                           ? "covered"
-                  : state_.nav_tab != NavTab::Home  ? "not_home"
-                  : state_.compact_chat_open        ? "chat_open"
-                  : state_.ai_drawer_open           ? "drawer"
-                  : !state_.transient_stack.empty() ? "transient"
-                  : !state_.overlay_stack.empty()   ? "overlay"
-                                                    : "not_minimal",
+                  covered                          ? "covered"
+                  : state_.nav_tab != NavTab::Home ? "not_home"
+                  : chat_open                      ? "chat_open"
+                  : state_.ai_drawer_open          ? "drawer"
+                  : pages                          ? "transient"
+                  : !state_.overlay_stack.empty()  ? "overlay"
+                                                   : "not_minimal",
                   0.f, 0.f);
     return; // measure only the plain layout, with the Home page showing
   }
@@ -3570,7 +3587,9 @@ void ShellHost::OnLayoutModeChanged() {
   statusbar_.RefreshVisibility();
   RefreshCallIndicators();
   if (state_.layout_mode == LayoutMode::Expanded) {
-    state_.compact_chat_open = false;
+    for (NavStack& stack : state_.nav_stacks) {
+      stack.CloseChat(); // the wide layout's chat is the primary pane
+    }
     if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::CompactChatOverlay) {
       pending_dismiss_.reset();
     }
@@ -3655,7 +3674,7 @@ void ShellHost::MountComposer() {
   // The Home landing mounts the composer inside the home view, centered above the chips (desktop and phone).
   // In the wide layout an AI conversation opened from the AI list is the primary pane; its composer is that pane's.
   const bool wide_ai_chat_open = state_.layout_mode == LayoutMode::Expanded && state_.primary_pane_key == "chat";
-  if (state_.nav_tab == NavTab::Home && !state_.compact_chat_open && !wide_ai_chat_open) {
+  if (state_.nav_tab == NavTab::Home && !ShellLayout::ChatOpen(state_) && !wide_ai_chat_open) {
     if (ui::Element* target = doc->GetElementById("home-composer-mount")) {
       RmlMount::MountInner(target, body);
     }
@@ -3682,7 +3701,7 @@ void ShellHost::MountComposer() {
     return;
   }
 
-  if (!state_.compact_chat_open) {
+  if (!ShellLayout::ChatOpen(state_)) {
     return;
   }
   ui::Element* target = doc->GetElementById("shell-composer-mount");
@@ -3755,7 +3774,10 @@ void ShellHost::AttachSwipeBackGesture() {
     return;
   }
 
-  if (HasLocalBack("settings_subpage")) {
+  // Under the layers the stack's top entry takes the swipe: a settings section (its view slides), or a pushed page.
+  const NavEntry* top = ShellLayout::Stack(state_).Top();
+  const bool section_on_top = top && top->kind == NavEntryKind::Section;
+  if (section_on_top && HasLocalBack("settings_subpage")) {
     // A page pushed over a settings section (Security > Change PIN): it slides, the section stays under it.
     ui::Element* page = doc->GetElementById("settings-subpage-view");
     ui::Element* listen = doc->GetElementById("pane-body-settings");
@@ -3771,7 +3793,7 @@ void ShellHost::AttachSwipeBackGesture() {
     }
   }
 
-  if (HasLocalBack("settings_detail")) {
+  if (section_on_top && HasLocalBack("settings_detail")) {
     ui::Element* detail = doc->GetElementById("settings-detail-view");
     // Listen on the pane body (full page width) so the 12dp settings-panel padding
     // and true screen-left edge still arm swipe-back; slide only the detail view.
@@ -3788,8 +3810,8 @@ void ShellHost::AttachSwipeBackGesture() {
     }
   }
 
-  if (!state_.transient_stack.empty()) {
-    if (state_.layout_mode == LayoutMode::Compact && state_.transient_stack.back().spec.key == "new_chat") {
+  if (top && top->kind == NavEntryKind::Page) {
+    if (state_.layout_mode == LayoutMode::Compact && top->page.spec.key == "new_chat") {
       if (ui::Element* list = doc->GetElementById("new-chat-list")) {
         new_chat_swipe_.AttachNamed(list, context_, [this](const std::string& contact_id, const std::string& action) {
           if (on_new_chat_swipe_action_) {
@@ -3822,7 +3844,7 @@ void ShellHost::AttachSwipeBackGesture() {
     return;
   }
 
-  if (state_.layout_mode == LayoutMode::Compact && state_.compact_chat_open) {
+  if (ShellLayout::ChatOpen(state_)) {
     if (ui::Element* overlay = doc->GetElementById("shell-chat-overlay")) {
       options.chrome_classes = {"shell-chat-overlay-chrome", "shell-back-btn"};
       options.axis_lock = nullptr;
@@ -3880,7 +3902,7 @@ void ShellHost::MountPaneBodies() {
         }
       }
     }
-  } else if (state_.compact_chat_open && !ShellLayout::HiddenTabShown(state_)) {
+  } else if (ShellLayout::ChatOpen(state_)) {
     if (state_.nav_tab == NavTab::Sessions) {
       mount_key("sidebar");
     }
@@ -3900,8 +3922,8 @@ void ShellHost::MountPaneBodies() {
       under && !ShellLayout::TransientUnderBlank(state_)) {
     mount_key(under->spec.key); // the page the top one covers, drawn under it
   }
-  if (!state_.transient_stack.empty()) {
-    const std::string& transient_key = state_.transient_stack.back().spec.key;
+  if (const PaneState* top_page = ShellLayout::Stack(state_).TopPage()) {
+    const std::string& transient_key = top_page->spec.key;
     if (on_before_transient_mount_) {
       on_before_transient_mount_(transient_key);
     }
@@ -5050,12 +5072,12 @@ void ShellHost::OnNavTabClicked(const std::string& tab_name) {
   }
   // On Settings (and the pages pushed from it) a tab in the bar leaves the whole stack at once, as if Settings had never
   // been opened (TODO #200); SelectNavTab then drops the rest of the tab's context.
-  while (ShellLayout::SettingsTabBarShown(state_) && !state_.transient_stack.empty()) {
+  while (ShellLayout::SettingsTabBarShown(state_) && ShellLayout::Stack(state_).HasPages()) {
     PopTransient();
   }
   // A second tap on the selected "Settings" segment goes back to the Settings home, from any sub-page.
   if (tab == NavTab::Me && state_.nav_tab == NavTab::Me && state_.layout_mode == LayoutMode::Compact) {
-    while (!local_back_stack_.empty()) {
+    while (ShellLayout::Stack(state_).TopSection()) {
       CommitDismiss(DismissTarget::LocalBack);
     }
   }

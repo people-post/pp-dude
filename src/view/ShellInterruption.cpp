@@ -27,14 +27,14 @@ InterruptionKind ShellInterruption::Top(const ShellState& state) {
   if (!state.overlay_stack.empty()) {
     return InterruptionKind::OverlayLayer;
   }
-  if (!state.transient_stack.empty()) {
+  if (ShellLayout::Stack(state).HasPages()) {
     return InterruptionKind::Transient;
   }
   if (state.layout_mode == LayoutMode::Compact && state.auxiliary_open) {
     return InterruptionKind::AuxiliarySheet;
   }
-  // Under a hidden tab's page (phone Me / Contacts) the chat overlay waits: that page is on top, not the overlay.
-  if (state.layout_mode == LayoutMode::Compact && state.compact_chat_open && !ShellLayout::HiddenTabShown(state)) {
+  // A chat waiting under a hidden tab's page (phone Me / Contacts) is on another tab's stack: that page is on top.
+  if (ShellLayout::ChatOpen(state)) {
     return InterruptionKind::CompactChatOverlay;
   }
   return InterruptionKind::None;
@@ -79,39 +79,6 @@ CompactChromeFrost ShellInterruption::ResolveFrost(const ShellState& state) {
 
 CompactChromeFrostSurface ShellInterruption::ResolveFrostSurface(const ShellState& state) {
   return ResolveFrost(state).top;
-}
-
-bool ShellInterruption::DismissTop(ShellState& state) {
-  switch (Top(state)) {
-    case InterruptionKind::PinGate:
-      // Handled in ShellHost::HandleDismiss (create cancels; unlock blocks).
-      return false;
-    case InterruptionKind::CallRing:
-      // Decline is explicit; Escape does not silently dismiss a ring.
-      return false;
-    case InterruptionKind::LiveSessionOn:
-      return false;
-    case InterruptionKind::Dialog:
-      state.dialog = {};
-      state.transient_active = !state.transient_stack.empty();
-      return true;
-    case InterruptionKind::OverlayLayer:
-      state.overlay_stack.pop_back();
-      return true;
-    case InterruptionKind::Transient:
-      state.transient_stack.pop_back();
-      state.transient_active = !state.transient_stack.empty();
-      return true;
-    case InterruptionKind::AuxiliarySheet:
-      state.auxiliary_open = false;
-      return true;
-    case InterruptionKind::CompactChatOverlay:
-      state.compact_chat_open = false;
-      return true;
-    case InterruptionKind::None:
-      return false;
-  }
-  return false;
 }
 
 } // namespace pp::dude::view

@@ -5,6 +5,7 @@
 // regions on a wide page (never more than three), never a whole column.
 #include "present/chat/ChatController.h"
 #include "view/chat/ChatPage.h"
+#include "view/ShellLayout.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellLayoutRml.h"
@@ -201,7 +202,7 @@ TEST(WideFrostResolveTest, TheWideBaseFrostsItsHeaderAndComposerStripsAndNothing
   ShellState pushed = wide;
   PaneState page;
   page.spec.key = "contact_detail";
-  pushed.transient_stack.push_back(page);
+  ShellLayout::Stack(pushed).PushPage(page);
   EXPECT_EQ(ShellInterruption::ResolveFrost(pushed).top, CompactChromeFrostSurface::None);
 }
 
@@ -487,7 +488,7 @@ TEST_F(WideFrostLayoutTest, ThePhoneAndWideChatHeadersHaveTheSameMaterialOnBothS
     for (const char* theme : {"light", "dark"}) {
       ShellState phone = Wide(NavTab::Sessions, "chat");
       phone.layout_mode = LayoutMode::Compact;
-      phone.compact_chat_open = true;
+      ShellLayout::Stack(phone).OpenChat();
       phone.reduce_transparency = reduce;
       Load(phone, theme);
       ui::Element* phone_material = First(".shell-chat-overlay-chrome > .bar-material");

@@ -269,10 +269,10 @@ std::string ShellLayoutRml::CompactBase() const {
   out << "<div class=\"shell-layer shell-layer-base shell-layer-compact\" id=\"shell-base-layer\" "
          "data-model=\"window\">";
 
-  // A hidden tab's page (Me, Contacts: DEV/PLAN-minimal-nav.md A) is drawn instead of a chat overlay left open under
-  // it; the overlay is drawn again on the way back.
+  // A hidden tab's page (Me, Contacts: DEV/PLAN-minimal-nav.md A) is drawn while a chat waits on the stack of the tab
+  // it was entered from; the overlay is drawn again on the way back.
   const bool hidden_tab = ShellLayout::HiddenTabShown(state_);
-  const bool chat_shown = state_.compact_chat_open && !hidden_tab;
+  const bool chat_shown = ShellLayout::ChatOpen(state_);
   if (!chat_shown) {
     const bool home_inline = state_.nav_tab == NavTab::Home;
     out << "<div class=\"shell-nav-page";
@@ -379,7 +379,7 @@ std::string ShellLayoutRml::CompactBase() const {
     if (frosts.bottom == CompactChromeFrostSurface::BottomNav && frost_enabled) {
       out << " shell-bottom-chrome--frost";
     }
-    if (!state_.transient_stack.empty()) {
+    if (ShellLayout::Stack(state_).HasPages()) {
       // Settings' pushed pages (contact, blocked list) are drawn under the bar, not over it.
       out << " shell-bottom-chrome--over-page";
     }
@@ -402,14 +402,15 @@ std::string ShellLayoutRml::CompactBase() const {
 }
 
 std::string ShellLayoutRml::TransientLayer() const {
-  if (state_.transient_stack.empty()) {
+  const PaneState* top = ShellLayout::Stack(state_).TopPage();
+  if (!top) {
     return {};
   }
   std::string out;
   if (const PaneState* under = ShellLayout::TransientUnder(state_)) {
     out += TransientPage(*under, /*under=*/true);
   }
-  out += TransientPage(state_.transient_stack.back(), /*under=*/false);
+  out += TransientPage(*top, /*under=*/false);
   return out;
 }
 

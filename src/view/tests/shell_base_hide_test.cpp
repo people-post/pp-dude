@@ -1,6 +1,7 @@
 // DEV/PLAN-call-frame-cost.md step 4: the layers a full-screen phone call page covers are hidden while it is full screen
 // (phones only); the layers above the call page are never touched; focus, drafts and scroll positions survive.
 #include "view/shell/ShellBaseHide.h"
+#include "view/ShellLayout.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/ShellTypes.h"
 
@@ -44,7 +45,7 @@ ShellState PhoneStateWithCall(const CallChromeMode mode, const bool active = tru
   PaneState page;
   page.spec.key = "contact_detail";
   page.id = 1;
-  state.transient_stack.push_back(page); // a page pushed over the tab: the transient layer exists
+  ShellLayout::Stack(state).PushPage(page); // a page pushed over the tab: the transient layer exists
   state.overlay_stack.push_back({1, OverlayKind::Generic, "dialog", "views/dialog.rml", {}});
   return state;
 }

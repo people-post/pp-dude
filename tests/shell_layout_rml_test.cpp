@@ -10,6 +10,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace pbr {
 namespace {
@@ -40,6 +41,21 @@ ShellState WithChatPane(const LayoutMode mode) {
   state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
   state.primary_pane_key = "chat";
   return state;
+}
+
+// The phone's chat, on the shown tab's stack (under a hidden tab: on the stack of the tab it was entered from).
+void SetChat(ShellState& state, const bool open) {
+  NavStack& stack = ShellLayout::StackOf(state, ShellLayout::ChatTab(state));
+  open ? stack.OpenChat() : stack.CloseChat();
+}
+
+void PushPage(ShellState& state, PaneState page) {
+  ShellLayout::Stack(state).PushPage(std::move(page));
+}
+
+void PopAllPages(ShellState& state) {
+  while (ShellLayout::Stack(state).PopPage()) {
+  }
 }
 
 // The owner dropped the red dot for the network reachability state (2026-11-27): Settings list rows and the
@@ -105,7 +121,7 @@ TEST(ShellLayoutRmlTest, TheRailHasTheFourSectionsAndNoScanEntry) {
 
 TEST(ShellLayoutRmlTest, ACompactWindowHasTheTabBarAndSettingsIsItsThirdSegment) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = false;
+  SetChat(state, false);
   const std::string chats = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(chats, "id=\"shell-bottom-chrome\""));
   EXPECT_TRUE(Has(chats,
@@ -155,7 +171,7 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarHasThreeWordsAndTheDesktopRailFourTabs) {
 // The tab bar is drawn on the two tabs' own pages only (DEV/PLAN-minimal-nav.md 目标 8).
 TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = false;
+  SetChat(state, false);
   const auto bar_drawn = [&state]() {
     return Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-bottom-chrome");
   };
@@ -171,18 +187,18 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f);
   EXPECT_TRUE(bar_drawn());
   state.nav_tab = NavTab::Home;
-  state.compact_chat_open = true;
+  SetChat(state, true);
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "a chat open";
   EXPECT_FALSE(bar_drawn());
-  state.compact_chat_open = false;
+  SetChat(state, false);
   PaneState pushed;
   pushed.spec.key = "new_chat";
   pushed.id = 3;
-  state.transient_stack.push_back(pushed);
+  PushPage(state, pushed);
   // A pushed page covers the bar; the bar stays, so the page's swipe-back shows the page underneath with its bar.
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f) << "a pushed page";
   EXPECT_TRUE(bar_drawn());
-  state.transient_stack.clear();
+  PopAllPages(state);
   state.layout_mode = LayoutMode::Expanded;
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "the desktop has its rail";
   EXPECT_EQ(ShellConfig{}.compact_nav_height_dp, 48.f);
@@ -191,32 +207,32 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
 // TODO #200: the bar stays on Settings and the pages pushed from it, and only those.
 TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBar) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = false;
+  SetChat(state, false);
   state.nav_tab = NavTab::Me;
   const auto root = [&state]() { return ShellLayoutRml(state, false, "").ShellRoot(); };
   const auto push = [&state](const char* key) {
     PaneState pane;
     pane.spec.key = key;
     pane.id = 7;
-    state.transient_stack.push_back(pane);
+    PushPage(state, pane);
   };
 
   EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\""));
   EXPECT_FALSE(Has(root(), "shell-bottom-chrome--over-page")) << "nothing pushed";
   for (const char* key : {"settings_detail", "contact_detail", "blocked_people"}) {
-    state.transient_stack.clear();
+    PopAllPages(state);
     push(key);
     EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f) << key;
     EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\"")) << key;
     EXPECT_TRUE(Has(root(), "shell-bottom-chrome--over-page")) << key << ": drawn above the pushed page";
   }
   // A page that is not Settings' (a chat's group sheet, the people picker...) keeps no bar.
-  state.transient_stack.clear();
+  PopAllPages(state);
   push("contact_detail");
   push("people_picker");
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f);
   EXPECT_FALSE(Has(root(), "id=\"shell-bottom-chrome\""));
-  state.transient_stack.clear();
+  PopAllPages(state);
 
   // A secret page (the transfer code) is bare.
   state.secret_page_open = true;
@@ -225,14 +241,14 @@ TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBar) {
   state.secret_page_open = false;
 
   // A chat left open under Settings is not on screen: Settings keeps its bar, and the chat view has none.
-  state.compact_chat_open = true;
+  SetChat(state, true);
   EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\""));
   state.nav_tab = NavTab::Sessions;
   EXPECT_TRUE(Has(root(), "shell-chat-overlay"));
   EXPECT_FALSE(Has(root(), "id=\"shell-bottom-chrome\""));
 
   state.nav_tab = NavTab::Me;
-  state.compact_chat_open = false;
+  SetChat(state, false);
   state.layout_mode = LayoutMode::Expanded;
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "the desktop has its rail";
   EXPECT_FALSE(Has(root(), "shell-nav-page--tab-bar"));
@@ -242,7 +258,7 @@ TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBar) {
 TEST(ShellLayoutRmlTest, AHiddenTabIsDrawnOverAChatLeftOpen) {
   ShellState state = WithChatPane(LayoutMode::Compact);
   state.nav_tab = NavTab::Contacts;
-  state.compact_chat_open = true;
+  SetChat(state, true);
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(rml, "id=\"pane-body-contacts\""));
   EXPECT_TRUE(Has(rml, "shell-nav-page--hidden-tab"));
@@ -254,18 +270,18 @@ TEST(ShellLayoutRmlTest, AHiddenTabIsDrawnOverAChatLeftOpen) {
 // the desktop's pushed page keeps its plain back.
 TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = true;
+  SetChat(state, true);
   const std::string chat = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(chat,
                   "<button class=\"shell-back-btn shell-circle-btn\" type=\"button\" "
                   "data-event-click=\"compact_chat_back()\"><span class=\"shell-circle-btn-face\">"));
   EXPECT_FALSE(Has(chat, "</svg>返回")) << "no word";
 
-  state.compact_chat_open = false;
+  SetChat(state, false);
   PaneState pushed;
   pushed.spec.key = "contact_detail";
   pushed.id = 4;
-  state.transient_stack.push_back(pushed);
+  PushPage(state, pushed);
   EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").ShellRoot(),
                   "<button class=\"shell-back-btn shell-circle-btn\" type=\"button\" "
                   "data-event-click=\"transient_back()\"><span class=\"shell-circle-btn-face\">"));
@@ -279,7 +295,7 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
   EXPECT_EQ(Count(settings, "class=\"settings-back-btn shell-circle-btn\""), 2u);
   EXPECT_TRUE(Has(settings,
                   "class=\"pane-nav-back shell-circle-btn\" type=\"button\" data-model=\"window\" "
-                  "data-if=\"compact_chat_open\" data-event-click=\"hidden_tab_back()\""))
+                  "data-if=\"chat_under_hidden_tab\" data-event-click=\"hidden_tab_back()\""))
       << "Settings' arrow shows only while a chat thread is open under it";
   EXPECT_TRUE(Has(settings, "{{i18n:settings.title}}"));
   EXPECT_TRUE(Has(ReadAsset("views/contacts.rml"),
@@ -355,7 +371,7 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
 // and moves with the chat (Slide::Push).
 TEST(ShellLayoutRmlTest, TheChatsListStaysUnderAPushedChatWithItsDim) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = true;
+  SetChat(state, true);
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   const size_t under = rml.find("shell-nav-page--under");
   ASSERT_NE(under, std::string::npos);
@@ -372,7 +388,9 @@ TEST(ShellLayoutRmlTest, TheChatsListStaysUnderAPushedChatWithItsDim) {
   EXPECT_EQ(css.find("translateX(100%)"), std::string::npos) << "no percent slides: they do not move (Slide)";
   EXPECT_NE(ReadAsset("themes/colors-light.rcss").find(".shell-under-dim {"), std::string::npos);
 
+  state.nav_stacks = {};
   state.nav_tab = NavTab::Home; // a chat over AI: nothing under it to move
+  SetChat(state, true);
   EXPECT_EQ(ShellLayoutRml(state, false, "").ShellRoot().find("shell-under-dim"), std::string::npos);
 }
 
@@ -390,8 +408,8 @@ PaneState Pushed(const char* key, const int id) {
 // drawn under it, drifted and dimmed, so the push and a swipe back show it beside the page.
 TEST(ShellLayoutRmlTest, AChatStaysUnderAPagePushedOverItWithItsDim) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = true;
-  state.transient_stack.push_back(Pushed("group_info", 1));
+  SetChat(state, true);
+  PushPage(state, Pushed("group_info", 1));
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   const size_t chat = rml.find("shell-chat-overlay--under");
   ASSERT_NE(chat, std::string::npos);
@@ -411,7 +429,7 @@ TEST(ShellLayoutRmlTest, AChatStaysUnderAPagePushedOverItWithItsDim) {
     EXPECT_LT(css.find("pointer-events: none;", at), css.find("}", at)) << rule << ": out of reach while covered";
   }
 
-  state.compact_chat_open = false; // a page over a tab's page: no chat under it
+  SetChat(state, false); // a page over a tab's page: no chat under it
   EXPECT_EQ(ShellLayoutRml(state, false, "").ShellRoot().find("shell-chat-overlay--under"), std::string::npos);
 }
 
@@ -425,7 +443,7 @@ TEST(ShellLayoutRmlTest, TheTabsPageStaysUnderTheFirstPagePushedOverItWithItsDim
     ShellState state = WithChatPane(LayoutMode::Compact);
     state.nav_tab = tab;
     EXPECT_FALSE(ShellLayout::NavPageUnderTransient(state)) << "nothing pushed";
-    state.transient_stack.push_back(Pushed("contact_detail", 1));
+    PushPage(state, Pushed("contact_detail", 1));
     ASSERT_TRUE(ShellLayout::NavPageUnderTransient(state));
     const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
     const size_t page = rml.find("id=\"shell-nav-page\"");
@@ -436,17 +454,19 @@ TEST(ShellLayoutRmlTest, TheTabsPageStaysUnderTheFirstPagePushedOverItWithItsDim
     ASSERT_NE(dim, std::string::npos);
     EXPECT_LT(dim, rml.find("id=\"shell-transient-layer\"")) << "inside the tab's page, not over the pushed one";
 
-    state.transient_stack.push_back(Pushed("blocked_people", 2));
+    PushPage(state, Pushed("blocked_people", 2));
     EXPECT_FALSE(ShellLayout::NavPageUnderTransient(state)) << "the first page is the one under the second";
   }
 
   ShellState state = WithChatPane(LayoutMode::Compact);
   state.nav_tab = NavTab::Sessions;
-  state.compact_chat_open = true;
-  state.transient_stack.push_back(Pushed("group_info", 1));
+  SetChat(state, true);
+  PushPage(state, Pushed("group_info", 1));
   EXPECT_FALSE(ShellLayout::NavPageUnderTransient(state)) << "the chat is under the page";
   EXPECT_TRUE(ShellLayout::ChatUnderTransient(state));
-  state.nav_tab = NavTab::Contacts; // a hidden tab drawn instead of the chat left open under it
+  PopAllPages(state);
+  state.nav_tab = NavTab::Contacts; // a hidden tab drawn instead of the chat left open under it, a page over it
+  PushPage(state, Pushed("contact_detail", 2));
   EXPECT_TRUE(ShellLayout::NavPageUnderTransient(state));
   EXPECT_FALSE(ShellLayout::ChatUnderTransient(state));
   state.layout_mode = LayoutMode::Expanded;
@@ -457,9 +477,9 @@ TEST(ShellLayoutRmlTest, TheTabsPageStaysUnderTheFirstPagePushedOverItWithItsDim
 // drifted and dimmed, before the top one; the chat further down is not drifted.
 TEST(ShellLayoutRmlTest, ThePageUnderAPushedPageIsDrawnUnderItWithItsDim) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = true;
-  state.transient_stack.push_back(Pushed("group_info", 1));
-  state.transient_stack.push_back(Pushed("contact_detail", 2));
+  SetChat(state, true);
+  PushPage(state, Pushed("group_info", 1));
+  PushPage(state, Pushed("contact_detail", 2));
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   const size_t under = rml.find("id=\"shell-transient-under\"");
   const size_t top = rml.find("id=\"shell-transient-layer\"");
@@ -472,7 +492,7 @@ TEST(ShellLayoutRmlTest, ThePageUnderAPushedPageIsDrawnUnderItWithItsDim) {
   EXPECT_LT(rml.find("shell-under-dim", under), top);
   EXPECT_NE(rml.find("id=\"pane-body-contact_detail\"", top), std::string::npos);
   EXPECT_EQ(rml.find("shell-chat-overlay--under"), std::string::npos) << "two pages: the chat is not the one under";
-  EXPECT_EQ(ShellLayout::TransientUnder(state), &state.transient_stack[0]);
+  EXPECT_EQ(ShellLayout::TransientUnder(state), &ShellLayout::Stack(state).Entries()[1].page) << "under the chat";
   EXPECT_FALSE(ShellLayout::TransientUnderBlank(state));
 }
 
@@ -480,8 +500,8 @@ TEST(ShellLayoutRmlTest, ThePageUnderAPushedPageIsDrawnUnderItWithItsDim) {
 // the page under blank, so it never shows the top page's rows or ids twice.
 TEST(ShellLayoutRmlTest, APageUnderOneWithTheSameViewIsDrawnBlank) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.transient_stack.push_back(Pushed("people_picker", 1));
-  state.transient_stack.push_back(Pushed("people_picker", 2));
+  PushPage(state, Pushed("people_picker", 1));
+  PushPage(state, Pushed("people_picker", 2));
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   const size_t under = rml.find("id=\"shell-transient-under\"");
   const size_t top = rml.find("id=\"shell-transient-layer\"");
@@ -514,7 +534,7 @@ TEST(ShellLayoutRmlTest, TheStylesheetRestsWhatSlideMovesAndRunsNoSlideOfItsOwn)
 
 TEST(ShellLayoutRmlTest, OnlyHomeMarksTheTabBarToBlendWithTheDock) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = false;
+  SetChat(state, false);
   state.nav_tab = NavTab::Home;
   EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-bottom-chrome--home"));
   for (const NavTab tab : {NavTab::Sessions, NavTab::Contacts, NavTab::Me}) {
@@ -625,7 +645,7 @@ TEST(ShellLayoutRmlTest, TheScannerFillsTheWindowOnADesktopComputerOnly) {
 
 TEST(ShellLayoutRmlTest, ACompactChatOverlayHasOneHeaderRowHoldingTheBackButton) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = true;
+  SetChat(state, true);
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   const size_t chrome = rml.find("shell-chat-overlay-chrome");
   ASSERT_NE(chrome, std::string::npos);
@@ -646,7 +666,7 @@ TEST(ShellLayoutRmlTest, ACompactChatOverlayHasOneHeaderRowHoldingTheBackButton)
 // (the composer bar is clear), so the composer's own frost needs no switching off. Transparency off: no blur class.
 TEST(ShellLayoutRmlTest, TheVoiceBubbleIsInTheChatOverlayAndKeepsTheFrameAtTwoBlurs) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = true;
+  SetChat(state, true);
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   const size_t overlay = rml.find("class=\"shell-chat-overlay");
   ASSERT_NE(overlay, std::string::npos);
@@ -671,7 +691,7 @@ TEST(ShellLayoutRmlTest, TheVoiceBubbleIsInTheChatOverlayAndKeepsTheFrameAtTwoBl
 // no material child). A pushed page over the chat leaves no frost of the chat's, and Transparency off leaves none.
 TEST(ShellLayoutRmlTest, TheChatViewFrostsItsHeaderAndItsComposerBarIsClear) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = true;
+  SetChat(state, true);
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_EQ(Count(rml, "bar-material--frost"), 1U) << "the header only";
   EXPECT_EQ(Count(rml, "class=\"bar-material"), 1U) << "the composer bar has no material child";
@@ -695,8 +715,7 @@ TEST(ShellLayoutRmlTest, TheChatViewFrostsItsHeaderAndItsComposerBarIsClear) {
   PaneState pushed;
   pushed.spec.key = "contact_detail";
   pushed.id = 4;
-  pushed_over.transient_stack.push_back(pushed);
-  pushed_over.transient_active = true;
+  PushPage(pushed_over, pushed);
   const std::string over = ShellLayoutRml(pushed_over, false, "").ShellRoot();
   EXPECT_EQ(Count(over, "bar-material--frost"), 0U) << "the chat under a pushed page is not frosted";
 }
@@ -709,8 +728,7 @@ TEST(ShellLayoutRmlTest, NewChatAndAddContactAreTitledPushedPages) {
     PaneState pushed;
     pushed.spec.key = key;
     pushed.id = 4;
-    state.transient_stack.push_back(pushed);
-    state.transient_active = true;
+    PushPage(state, pushed);
     const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
     EXPECT_TRUE(Has(rml, "shell-layer-transient shell-layer-compact nav-bar-host")) << key;
     EXPECT_TRUE(Has(rml, "shell-transient-chrome--titled")) << key;
@@ -721,7 +739,7 @@ TEST(ShellLayoutRmlTest, NewChatAndAddContactAreTitledPushedPages) {
 
 TEST(ShellLayoutRmlTest, TheCompactNavPageFollowsTheLargeTitleState) {
   ShellState state = WithChatPane(LayoutMode::Compact);
-  state.compact_chat_open = false;
+  SetChat(state, false);
   state.nav_tab = NavTab::Contacts;
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(rml, "id=\"shell-nav-page\" data-class-large-title-collapsed=\"large_title_collapsed\""));

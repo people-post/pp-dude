@@ -71,18 +71,17 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   ShellChromeSnapshot snap;
   snap.layout_mode = state.layout_mode;
   snap.nav_tab = state.nav_tab;
-  snap.settings_detail_transient =
-      !state.transient_stack.empty() && state.transient_stack.back().spec.key == "settings_detail";
+  const PaneState* top_page = ShellLayout::Stack(state).TopPage();
+  snap.settings_detail_transient = top_page && top_page->spec.key == "settings_detail";
   snap.settings_detail_primary = state.primary_pane_key == "settings_detail";
-  snap.contact_detail_transient =
-      !state.transient_stack.empty() && state.transient_stack.back().spec.key == "contact_detail";
+  snap.contact_detail_transient = top_page && top_page->spec.key == "contact_detail";
   snap.contact_detail_primary = state.primary_pane_key == "contact_detail";
   snap.primary_pane_key = state.primary_pane_key.c_str();
   snap.nav_badges = state.nav_badges;
   snap.banner_message = state.banner_message.c_str();
   snap.auxiliary_open = state.auxiliary_open;
-  // Under a hidden tab's page (phone Me / Contacts) the chat overlay is open but not on screen.
-  snap.compact_chat_open = state.compact_chat_open && !ShellLayout::HiddenTabShown(state);
+  // A chat waiting under a hidden tab's page (phone Me / Contacts) is not on screen.
+  snap.compact_chat_open = ShellLayout::ChatOpen(state);
   snap.call_shown = state.call_ring.active || state.call_in_progress.active;
   snap.call_in_progress = state.call_in_progress.active;
   snap.call_picture_covers_chat = state.layout_mode != LayoutMode::Compact && state.call_in_progress.active &&
@@ -104,9 +103,8 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
     without_call.call_in_progress.active = false;
     top = ShellInterruption::Top(without_call);
   }
-  snap.layer_over_chat =
-      (top != InterruptionKind::None && top != InterruptionKind::CompactChatOverlay) ||
-      (state.layout_mode == LayoutMode::Compact && state.compact_chat_open && ShellLayout::HiddenTabShown(state));
+  snap.layer_over_chat = (top != InterruptionKind::None && top != InterruptionKind::CompactChatOverlay) ||
+                         ShellLayout::ChatUnderHiddenTab(state);
   return snap;
 }
 

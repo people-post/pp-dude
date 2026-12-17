@@ -31,7 +31,9 @@ Nav rail → Secondary (index/list) → Primary (drill-down) → Auxiliary → T
 | Auxiliary | Next column right | Further content in this tab (working set) | Right column when open | Sheet |
 | Transient | Overlay | Deeper drill-down in this tab | Over primary | Over primary |
 
-**Tab switch** (`SelectNavTab`) calls `ClearTabContext()`: primary pane cleared, auxiliary closed, transient stack cleared, compact overlay closed. Controllers mount tab-specific content into secondary and primary via `SetPrimaryPane(key)`. One exception on phones: a compact chat overlay stays open (with its primary pane) when the app moves to a hidden tab, between hidden tabs, and back to the tab it was opened on (see *Phone tabs* below).
+**Each tab has a stack** (`ShellState::nav_stacks`, one `NavStack` per `NavTab`, read through `ShellLayout::Stack` / `StackOf`; [projects/nav-stacks](../../projects/nav-stacks/README.md)). It holds what is pushed over the tab's page in the order it was opened: the phone's chat (`NavEntryKind::Chat`, always first, under any page), the pushed pages (`Page`, `PushTransient`) and the settings sections drawn inside a view (`Section`, `PushLocalBack`). Back takes the top entry off, whatever its kind; the page under a pushed page is the page entry under it, else the chat, else the tab's page. `ShellLayout::ChatOpen` is the shown tab's chat.
+
+**Tab switch** (`SelectNavTab`) calls `ClearTabContext()`: primary pane cleared, auxiliary closed, every stack's pages popped (top first, each heard by `on_transient_popped_`) and sections dropped, the chat closed. Controllers mount tab-specific content into secondary and primary via `SetPrimaryPane(key)`. One exception on phones: a compact chat overlay stays open (with its primary pane) when the app moves to a hidden tab, between hidden tabs, and back to the tab it was opened on (see *Phone tabs* below).
 
 ### Phone tabs (compact; DEV/PLAN-minimal-nav.md A)
 
@@ -47,8 +49,8 @@ The words sit in a **floating glass capsule** (`nav_rail.rml`, compact branch): 
 | Contacts | no (hidden tab) | no | invite link, `select_nav_tab(Contacts)` from code | the tab it was entered from |
 
 - `ShellLayout::CompactTabBarDp` is 0 on a hidden tab (except Me with its settings pages, `SettingsTabBarShown`) and under the compact chat overlay; 48 on the Home and Sessions pages, also under a pushed (transient) page, which covers it (so its swipe-back shows the bar underneath) and under the AI drawer's scrim. The shell emits `#shell-bottom-chrome` only when it is not 0.
-- Moving from a tab in the bar to a hidden tab by any path, in either layout, records `tab_before_hidden_` (moving hidden → hidden keeps it); `hidden_tab_back()` returns there (Sessions when nothing is recorded). A hidden tab's root page has a 44dp round back (`.shell-circle-btn`) left of its always-shown centred title and no large title.
-- A compact chat overlay open when the app enters a hidden tab stays open (`compact_chat_open`, primary pane) and is drawn again on the way back; meanwhile the hidden tab's page is drawn instead of it (`WhichPanesVisible`, `ShellInterruption::Top` and the chrome snapshot treat the overlay as not on screen). On the way back `SetOnCompactChatShownAgain` fires: `ChatController::OnCompactChatShownAgain` reads the chat (what arrived meanwhile was counted unread), refreshes it and scrolls to its newest message.
+- Moving from a tab in the bar to a hidden tab by any path, in either layout, records `ShellState::tab_before_hidden` (moving hidden → hidden keeps it); `hidden_tab_back()` returns there (Sessions when nothing is recorded). A hidden tab's root page has a 44dp round back (`.shell-circle-btn`) left of its always-shown centred title and no large title.
+- A compact chat overlay open when the app enters a hidden tab stays on the stack of the tab it was opened on (with its primary pane) and is drawn again on the way back; meanwhile the hidden tab's own stack is the shown one, so its page is drawn instead (`ShellLayout::ChatUnderHiddenTab`; Settings' round back is bound to it as `chat_under_hidden_tab`). On the way back `SetOnCompactChatShownAgain` fires: `ChatController::OnCompactChatShownAgain` reads the chat (what arrived meanwhile was counted unread), refreshes it and scrolls to its newest message.
 - A second tap on AI while the AI page shows with nothing over it opens the AI drawer (below).
 
 ### AI drawer (compact; DEV/PLAN-minimal-nav.md B / C)
@@ -113,9 +115,9 @@ Layout mode switches at **768dp** width (`ShellConfig::compact_breakpoint_dp`); 
 
 1. Dialog (alert/confirm)
 2. Overlay layer (`push_layer`)
-3. Transient stack
-4. Auxiliary sheet (compact)
-5. Compact chat overlay (compact)
+3. The shown tab's stack, top entry first: a pushed page or a settings section (`DismissTarget::Transient` / `LocalBack`)
+4. Auxiliary sheet (compact, over the chat)
+5. Compact chat overlay (compact; the stack's first entry)
 6. Base panes
 
 Compact z-index must match this order so sheets are not painted under the chat overlay: chat `25`, auxiliary scrim/sheet `26`/`27`, transient `30` (see `assets/themes/components.rcss`).
@@ -214,10 +216,10 @@ Escape, chrome back buttons, and swipe gestures share `ShellHost::RequestDismiss
 
 | Input | Typical target |
 |-------|----------------|
-| Escape / system back | (phone) the AI drawer, else top of local-back stack, else `ShellInterruption::Top`, else (phone) a hidden tab's root page back to its tab (`DismissTarget::HiddenTab`) |
+| Escape / system back | (phone) the AI drawer, else `ShellInterruption::Top`'s layers, else the shown tab's top stack entry (a page or a settings section), else the chat's sheet or the chat, else (phone) a hidden tab's root page back to its tab (`DismissTarget::HiddenTab`) |
 | `transient_back` / compact chat back | Forced transient / chat overlay |
 | AI drawer ✕ / scrim (`close_ai_drawer`) | Forced `DismissTarget::AiDrawer` (slides out, then closes) |
-| Horizontal swipe | Same as back for that surface (`ShellSwipeBackGesture`): from anywhere on transient pages and settings detail; edge-only (28dp) in the chat overlay and on a phone hidden tab's root page (back to its tab) |
+| Horizontal swipe | Same as back for the stack's top entry (`ShellSwipeBackGesture`): from anywhere on transient pages and settings detail; edge-only (28dp) in the chat overlay and on a phone hidden tab's root page (back to its tab) |
 
 The horizontal swipe-back gesture is decided by [`ShellGestureAxisLock`](../../src/view/ShellGestureAxis.h), which commits the dominant axis after the deadzone.
 

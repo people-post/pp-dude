@@ -71,11 +71,6 @@ enum class DismissTarget {
   AiDrawer,
 };
 
-struct LocalBackEntry {
-  std::string id;
-  std::function<void()> commit;
-};
-
 class ShellHost : public Module {
 public:
   /** Theme / appearance / chrome materials projected from ProfilePreferences. */
@@ -739,9 +734,6 @@ private:
   std::string sheet_enter_pending_id_;
   /** A swipe-back already started the slide-out; BeginAnimatedDismiss must not restart it. */
   bool slide_out_started_ = false;
-  std::vector<LocalBackEntry> local_back_stack_;
-  /** Phone: the tab-bar tab left for a hidden tab (Me, Contacts); HiddenTabBack returns to it. */
-  NavTab tab_before_hidden_ = NavTab::Sessions;
   ui::String saved_focus_id_;
   bool sync_pending_ = false;
   /** Who asked for the pending / running SyncLayout (first request) and how many requests it merges. */
@@ -824,6 +816,8 @@ private:
   /** The slot's classes, the mounted view and the beside / drawer choice follow `ask_side_open` (UI thread). */
   void RefreshAskSide(bool opening, bool refocus_chat = false);
   void CloseAskSideWhenNoChat();
+  /** A pushed page is off its stack: its owner hears it (SetOnTransientPopped). */
+  void NotifyPagePopped(const std::string& key);
   bool ApplyAskSideFit(ui::ElementDocument* doc, bool opening);
   bool AskSideSlotShown() const;
   /** A drawer's inline right / bottom (dp) measured from the conversation and its composer strip; {-1, -1}: none. */

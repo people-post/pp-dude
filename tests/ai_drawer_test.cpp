@@ -102,7 +102,7 @@ TEST(AiDrawerTest, ResetsWhenAChatOverlayOpens) {
   host.SetPrimaryPane("chat");
   host.OpenCompactChat();
   EXPECT_FALSE(host.State().ai_drawer_open);
-  EXPECT_TRUE(host.State().compact_chat_open);
+  EXPECT_TRUE(ShellLayout::ChatOpen(host.State()));
 }
 
 TEST(AiDrawerTest, ResetsWhenAPageOrALayerIsPushed) {
@@ -203,7 +203,7 @@ TEST(AiDrawerTest, AnAiConversationsBarHasANewConversationButton) {
   ShellState state;
   state.layout_mode = LayoutMode::Compact;
   state.nav_tab = NavTab::Home;
-  state.compact_chat_open = true;
+  ShellLayout::Stack(state).OpenChat();
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(rml, "<div class=\"shell-chat-new-slot\" data-model=\"chat\" data-if=\"thread_is_ai\">"));
   EXPECT_TRUE(Has(rml, "data-model=\"shell\" data-event-click=\"new_chat()\""));

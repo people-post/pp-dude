@@ -4,8 +4,12 @@
 
 #include <ui/base/Types.h>
 
+#include <array>
+#include <cstddef>
 #include <functional>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "view/types/Names.h"
 
@@ -19,6 +23,7 @@ enum class PaneRole { Primary, Secondary, Auxiliary, Transient };
 enum class LayoutMode { Compact, Expanded };
 
 enum class NavTab { Home, Sessions, Contacts, Me };
+inline constexpr std::size_t kNavTabCount = 4;
 
 enum class OverlayKind { Generic, Alert, Confirm, Custom };
 
@@ -183,6 +188,65 @@ struct BottomChromeSpec {
 struct PaneState {
   PaneSpec spec;
   int id = 0;
+};
+
+/** What a tab's stack holds over the tab's own page (projects/nav-stacks DESIGN § 2). */
+enum class NavEntryKind {
+  /** The phone's chat over its tab's page (Chats, the AI page). Always the first entry: pages pushed before it was
+   *  opened stay over it. */
+  Chat,
+  /** A page pushed over the tab (ShellHost::PushTransient). */
+  Page,
+  /** A settings section, or a page opened inside one, drawn by the view under it (settings.rml); popping it puts
+   *  that view back (ShellHost::PushLocalBack). */
+  Section,
+};
+
+struct NavEntry {
+  NavEntryKind kind = NavEntryKind::Page;
+  /** Page: the pushed page. */
+  PaneState page;
+  /** Section: its id (settings_detail, settings_subpage, …) and what puts the view under it back. */
+  std::string section;
+  std::function<void()> pop_section;
+};
+
+/**
+ * One tab's stack: what is pushed over its page, bottom first. Back takes the top entry off, whatever its kind; the
+ * page under a pushed page is the page entry under it, else the chat, else the tab's page. Only ShellHost changes it.
+ */
+class NavStack {
+public:
+  const std::vector<NavEntry>& Entries() const { return entries_; }
+  bool Empty() const { return entries_.empty(); }
+  const NavEntry* Top() const { return entries_.empty() ? nullptr : &entries_.back(); }
+  bool HasChat() const;
+  bool HasPages() const { return TopPage() != nullptr; }
+  std::size_t PageCount() const;
+  const PaneState* TopPage() const;
+  /** The page the top page covers; null when the chat or the tab's page is under it. */
+  const PaneState* PageUnderTopPage() const;
+  bool HasPage(int id) const;
+  bool HasSection(std::string_view id) const;
+  /** The top entry when it is a section. */
+  const NavEntry* TopSection() const;
+
+  /** Puts the chat at the bottom, under any page; false when it is there already. */
+  bool OpenChat();
+  bool CloseChat();
+  void PushPage(PaneState page);
+  /** Takes the top page off, with the sections opened inside it (they belong to its view). */
+  std::optional<PaneState> PopPage();
+  /** Pushes a section on top; one with this id already on the stack moves there. */
+  void PushSection(std::string id, std::function<void()> pop);
+  bool RemoveSection(std::string_view id);
+  /** Takes the top entry off when it is a section. */
+  std::optional<NavEntry> PopSection();
+  /** Drops the sections, leaving the chat and the pages. */
+  void DropSections();
+
+private:
+  std::vector<NavEntry> entries_;
 };
 
 struct OverlayEntry {
@@ -734,10 +798,17 @@ struct ShellState {
    *  off (SettingsController sets it through the navigation ports). */
   bool secret_page_open = false;
   std::vector<PaneState> panes;
-  std::vector<PaneState> transient_stack;
+  /**
+   * Each tab's stack, indexed by NavTab (ShellLayout::Stack): the phone's chat, the pages pushed over the tab and the
+   * settings sections, in the order they were opened. A tab switch clears them, except a chat left open under a hidden
+   * tab (Me, Contacts), which waits on the stack of the tab it was opened on (tab_before_hidden).
+   */
+  std::array<NavStack, kNavTabCount> nav_stacks;
+  /** Phones: the tab in the bar a hidden tab (Me, Contacts) was entered from, where its back goes (in every layout:
+   *  a window narrowed to the phone layout on Settings still goes back to that tab). */
+  NavTab tab_before_hidden = NavTab::Sessions;
   std::vector<OverlayEntry> overlay_stack;
 
-  bool compact_chat_open = false;
   /** Phone Home: the AI conversation list slides in from the left (open_ai_drawer / close_ai_drawer). */
   bool ai_drawer_open = false;
   bool auxiliary_open = false;
@@ -749,7 +820,6 @@ struct ShellState {
    */
   bool ask_side_open = false;
   bool ask_side_drawer = false;
-  bool transient_active = false;
 
   /** Expanded layout only: secondary pane width (dp, clamped by ShellLayout) and user collapse. */
   int sidebar_width_dp = 320;
