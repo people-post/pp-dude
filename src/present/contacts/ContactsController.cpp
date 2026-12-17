@@ -754,7 +754,7 @@ void ContactsController::ShowContacts() {
 
 void ContactsController::PushContactsPage() {
   if (shell_navigation_.push_transient) {
-    contacts_page_ids_.push_back(shell_navigation_.push_transient(PaneSpec{.key = "contacts"}));
+    contacts_page_ids_.push_back(shell_navigation_.push_transient(PaneSpec{.key = "contacts", .hides_tab_bar = true}));
   }
 }
 

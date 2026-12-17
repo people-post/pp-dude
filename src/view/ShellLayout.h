@@ -52,13 +52,13 @@ struct ShellLayout {
   /** Phones: the tab's own page (Home, Chats, Me) is drawn under the first pushed page when no chat is, drifted and
    *  dimmed; the tab bar stays over both. */
   static bool NavPageUnderTransient(const ShellState& state);
-  /** Pages that may be pushed (transient) from Settings and keep the tab bar under them (TODO #200). */
-  static bool IsSettingsFamilyTransient(const std::string& key);
-  /** Phone layout on Settings (Me) with only settings-family pages pushed over it and no secret page: the tab bar is
-   *  drawn, over the pushed pages too. Any other pushed page (a chat, the scanner, the PIN gate...) keeps today's none. */
-  static bool SettingsTabBarShown(const ShellState& state);
-  /** Height of the phone tab bar now: 0 where it is not drawn (the chat overlay, Settings' other pages), else `bar_height_dp`
-   *  (also under a pushed page, which covers it, and under the AI drawer's scrim). 0 on desktop. */
+  /** Whether the tab bar shows over this entry and over anything pushed on it (projects/nav-stacks NV008): not over a
+   *  chat (its composer is at the bottom), nor over a page whose description says so (`PaneSpec::hides_tab_bar`). */
+  static bool EntryHidesTabBar(const NavEntry& entry);
+  /** Phones: the tab bar shows over the shown stack: no entry on it hides the bar (EntryHidesTabBar) and Settings has no
+   *  secret page open. Over a pushed page it is drawn above the page, which ends above it. False on desktop. */
+  static bool TabBarShown(const ShellState& state);
+  /** Height of the phone tab bar now: `bar_height_dp` where it shows (TabBarShown), else 0. */
   static float CompactTabBarDp(const ShellState& state, float bar_height_dp = ShellConfig{}.compact_nav_height_dp);
 
   static constexpr int kSidebarMinWidthDp = 280;

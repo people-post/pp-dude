@@ -84,6 +84,10 @@ model and handlers unchanged.
 page's file would need an RML parser in the shell; a file of its own needs none and reads the same. The block's parts
 are `.stack-bar-left` (a first page's own left item), `.stack-bar-centre` (a custom centre) and `.stack-bar-items`. The page's description (C++ side, with the route) says: has a large
 title, hides the tab bar (NV008), hides the bar on scroll, search / forward modes (the chat replaces its items).
+*As built (nv5b):* `PaneSpec::hides_tab_bar` (Contacts, the people picker's group pages; a chat always), and
+`ShellLayout::TabBarShown`: the bar shows over the shown stack unless an entry on it hides it, so nothing pushed over
+such a page brings it back (as UIKit's `hidesBottomBarWhenPushed`). Where it shows over a pushed page it is drawn above
+it and the page ends above it, on every tab (it was Settings' rule only).
 
 **Motion.** A push cross-fades the bar's centre and right items (outgoing out, incoming in) along the push slide's
 progress, and the chevron fades in on the first push; a pop runs it back; a swipe holds it at the finger's progress

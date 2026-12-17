@@ -76,7 +76,13 @@
   - Visible: the bar's colour fades in place on a push or pop instead of sliding with the page; Home's bar has the
     fade under it once scrolled, like the others; the round buttons in the bar are see-through glass on a frosted bar
     again (they were opaque since they moved into the bar).
-- **Next: nv5b** — the tab bar per page (NV008).
+- **nv5b built: the page says whether the tab bar shows (NV008).** `PaneSpec::hides_tab_bar` (Contacts, the people
+  picker's group pages) and a chat hide it, and so does anything pushed on them; `ShellLayout::TabBarShown` replaces
+  Settings' own rule (`SettingsTabBarShown` and its list of "settings family" pages).
+  - Visible: Contacts pushed on Chats or Home has no tab bar (it had one drawn over it); a page pushed on Chats or Home
+    (New chat, Groups…) now ends above the tab bar, as Settings' pages did, instead of running under it, and the
+    keyboard hides the bar there; a page pushed on Settings other than a contact or the blocked list keeps the bar.
+- nv5 done. **Next: nv6** — sheets with steps (the people picker's own stack and bar).
 
 Before it: #1090 (pages instead of stacked sheets, `Motion` / `Slide`, the squeeze of the page under every push) and
 #1097 (`RoundButtonPress`: a round button's quick tap shows its press before the action; kept, since a bar button can

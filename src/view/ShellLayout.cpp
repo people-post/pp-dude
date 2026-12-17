@@ -120,30 +120,28 @@ bool ShellLayout::NavPageUnderTransient(const ShellState& state) {
   return state.layout_mode == LayoutMode::Compact && Stack(state).PageCount() == 1 && !ChatOpen(state);
 }
 
-bool ShellLayout::IsSettingsFamilyTransient(const std::string& key) {
-  return key == "settings_detail" || key == "contact_detail" || key == "blocked_people";
+bool ShellLayout::EntryHidesTabBar(const NavEntry& entry) {
+  switch (entry.kind) {
+    case NavEntryKind::Chat:
+      return true;
+    case NavEntryKind::Page:
+      return entry.page.spec.hides_tab_bar;
+    case NavEntryKind::Section:
+      return false;
+  }
+  return false;
 }
 
-bool ShellLayout::SettingsTabBarShown(const ShellState& state) {
-  if (state.layout_mode != LayoutMode::Compact || state.nav_tab != NavTab::Me || state.secret_page_open) {
+bool ShellLayout::TabBarShown(const ShellState& state) {
+  if (state.layout_mode != LayoutMode::Compact || (state.nav_tab == NavTab::Me && state.secret_page_open)) {
     return false;
   }
   const std::vector<NavEntry>& entries = Stack(state).Entries();
-  return std::all_of(entries.begin(), entries.end(), [](const NavEntry& entry) {
-    return entry.kind != NavEntryKind::Page || IsSettingsFamilyTransient(entry.page.spec.key);
-  });
+  return std::none_of(entries.begin(), entries.end(), EntryHidesTabBar);
 }
 
 float ShellLayout::CompactTabBarDp(const ShellState& state, const float bar_height_dp) {
-  if (SettingsTabBarShown(state)) {
-    return bar_height_dp;
-  }
-  // A pushed page covers the bar but does not remove it: during its swipe-back the page underneath shows its bar.
-  if (state.layout_mode != LayoutMode::Compact || ChatOpen(state)) {
-    return 0.f;
-  }
-  // Settings: only over its own pages (SettingsTabBarShown), not a secret page nor another page pushed there.
-  return state.nav_tab == NavTab::Me ? 0.f : bar_height_dp;
+  return TabBarShown(state) ? bar_height_dp : 0.f;
 }
 
 int ShellLayout::ClampSidebarWidthDp(int width_dp) {

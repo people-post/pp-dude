@@ -3337,13 +3337,12 @@ void ShellHost::ApplySafeAreaLayout() {
       state_.safe_area_bottom_dp >= kImeLatchMinDp ? 0 : state_.safe_area_bottom_dp);
   CompactBottomSurface bottom_surface = CompactBottomSurface::None;
   if (state_.layout_mode == LayoutMode::Compact) {
-    // Settings with its tab bar off (a secret page) reaches the screen bottom itself, like a pushed page; Settings and
-    // the pages pushed from it otherwise keep the tab bar.
-    bottom_surface = ShellLayout::SettingsTabBarShown(state_) ? CompactBottomSurface::TabBar
-                     : ShellLayout::Stack(state_).HasPages() || state_.nav_tab == NavTab::Me
-                         ? CompactBottomSurface::Page
-                     : ShellLayout::ChatOpen(state_) ? CompactBottomSurface::Composer
-                                                     : CompactBottomSurface::TabBar;
+    // The tab bar where it shows over the stack's top (NV008); else a chat's composer, or the page itself reaching the
+    // screen bottom (a page that hides the bar, Settings under a secret page).
+    const NavEntry* top = ShellLayout::Stack(state_).Top();
+    bottom_surface = ShellLayout::TabBarShown(state_)         ? CompactBottomSurface::TabBar
+                     : top && top->kind == NavEntryKind::Chat ? CompactBottomSurface::Composer
+                                                              : CompactBottomSurface::Page;
   }
   CompactChromeLayout layout = ShellLayout::ComputeCompactChromeLayout(
       config_, state_.safe_area_top_dp, layout_bottom, titlebar_dp, bottom_surface, bottom_chrome_open_);
@@ -3507,11 +3506,11 @@ void ShellHost::ApplySafeAreaLayout() {
   }
   set_dp(doc->GetElementById("shell-composer-mount"), "padding-bottom",
          bottom_surface == CompactBottomSurface::Composer ? strip_dp : 0.f);
-  // A page pushed from Settings ends above the tab bar that stays over it.
+  // A pushed page ends above the tab bar drawn over it, or reaches the screen bottom past the home indicator.
   set_dp(doc->GetElementById("shell-transient-layer"), "padding-bottom",
-         bottom_surface == CompactBottomSurface::Page ? strip_dp
-         : ShellLayout::SettingsTabBarShown(state_)   ? layout.content_padding_bottom_dp
-                                                      : 0.f);
+         bottom_surface == CompactBottomSurface::Page     ? strip_dp
+         : bottom_surface == CompactBottomSurface::TabBar ? layout.content_padding_bottom_dp
+                                                          : 0.f);
   // The AI drawer reaches the screen bottom over the tab bar. Its bottom strip is kAiDrawerStripDp plus the home
   // indicator; the count text sits in the 40dp above the indicator; the list's end spacer is as tall as the strip so
   // the last row scrolls clear of it (the engine leaves a scroller's bottom padding out of its scroll height).

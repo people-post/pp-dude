@@ -764,8 +764,9 @@ TEST_F(ShellDrawerTest, TheStatusStripNamesThePageUnderIt) {
   EXPECT_TRUE(only("add_contact"));
 }
 
-// The band over the home indicator: under a page with no bottom bar (Me, its detail pages, a pushed page) it is the
-// inset tall and named like the top strip, so the grouped pages do not end in a white band; under the tab bar it is 0.
+// The band over the home indicator: under a page with no bottom bar (a page that hides the tab bar: Contacts) it is the
+// inset tall and named like the top strip, so the grouped pages do not end in a white band; under the tab bar (Me, its
+// detail pages, the pages pushed where it shows, NV008) it is 0.
 TEST_F(ShellDrawerTest, TheHomeIndicatorStripCoversTheInsetUnderGroupedPages) {
   ui::Element* bottom = ById("shell-home-indicator-strip");
   ASSERT_NE(bottom, nullptr);
@@ -775,7 +776,7 @@ TEST_F(ShellDrawerTest, TheHomeIndicatorStripCoversTheInsetUnderGroupedPages) {
   EXPECT_EQ(height(), 0.f) << "Home: the tab bar owns the inset";
   host_.SelectNavTab(NavTab::Me);
   host_.SyncLayout();
-  EXPECT_EQ(height(), 0.f) << "Settings keeps the tab bar (TODO #200): it owns the inset";
+  EXPECT_EQ(height(), 0.f) << "Settings keeps the tab bar: it owns the inset";
   EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--me"));
   // A settings detail page (安全, 网络…) is Me's inline detail with a local back, not a pushed page: still Me.
   host_.PushLocalBack("settings_detail", [] {});
@@ -788,8 +789,11 @@ TEST_F(ShellDrawerTest, TheHomeIndicatorStripCoversTheInsetUnderGroupedPages) {
   EXPECT_EQ(height(), 0.f) << "Chats: the tab bar";
   host_.PushTransient({.key = "new_chat"});
   host_.SyncLayout();
-  EXPECT_EQ(height(), 34.f);
-  EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--new_chat"));
+  EXPECT_EQ(height(), 0.f) << "the tab bar over the pushed page";
+  host_.PushTransient({.key = "contacts", .hides_tab_bar = true});
+  host_.SyncLayout();
+  EXPECT_EQ(height(), 34.f) << "no tab bar over Contacts: the band covers the inset";
+  EXPECT_FALSE(bottom->IsClassSet("shell-home-indicator-strip--new_chat")) << "Contacts' colour, not New chat's";
 }
 
 // The keyboard / emoji sheet lifts #shell-root and, once gone, the lift is gone with it (the Home block re-centres in

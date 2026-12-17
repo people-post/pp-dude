@@ -166,6 +166,11 @@ struct PaneSpec {
    * shell-overlay-body, which ShellHost pads by the safe areas. Desktop is unchanged.
    */
   bool full_screen = false;
+  /**
+   * PushTransient on phones: the tab bar does not show over this page nor over anything pushed on it (projects/nav-stacks
+   * NV008; a chat hides it too). Other pushed pages have the tab bar drawn over them, and end above it.
+   */
+  bool hides_tab_bar = false;
   /** A phone page sheet's first stop (the reaction emoji picker opens at Small, about a third of the screen). */
   SheetDetent sheet_detent = SheetDetent::Large;
   /**

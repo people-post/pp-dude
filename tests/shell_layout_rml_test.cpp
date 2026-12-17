@@ -183,7 +183,7 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
     EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f);
     EXPECT_TRUE(bar_drawn());
   }
-  state.nav_tab = NavTab::Me; // Settings keeps the bar (TODO #200)
+  state.nav_tab = NavTab::Me; // Settings keeps the bar
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f);
   EXPECT_TRUE(bar_drawn());
   state.nav_tab = NavTab::Home;
@@ -195,24 +195,27 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
   pushed.spec.key = "new_chat";
   pushed.id = 3;
   PushPage(state, pushed);
-  // A pushed page covers the bar; the bar stays, so the page's swipe-back shows the page underneath with its bar.
+  // The bar stays over a pushed page, drawn above it (NV008).
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f) << "a pushed page";
   EXPECT_TRUE(bar_drawn());
+  EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-bottom-chrome--over-page"));
   PopAllPages(state);
   state.layout_mode = LayoutMode::Expanded;
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "the desktop has its rail";
   EXPECT_EQ(ShellConfig{}.compact_nav_height_dp, 48.f);
 }
 
-// TODO #200: the bar stays on Settings and the pages pushed from it, and only those.
-TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBar) {
+// The page says whether the tab bar shows over it (projects/nav-stacks NV008): it stays over Settings and the pages
+// pushed on it, above them, until a page that hides it (Contacts, the people picker's group pages) or a secret page.
+TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBarUntilAPageHidesIt) {
   ShellState state = WithChatPane(LayoutMode::Compact);
   SetChat(state, false);
   state.nav_tab = NavTab::Me;
   const auto root = [&state]() { return ShellLayoutRml(state, false, "").ShellRoot(); };
-  const auto push = [&state](const char* key) {
+  const auto push = [&state](const char* key, const bool hides_tab_bar = false) {
     PaneState pane;
     pane.spec.key = key;
+    pane.spec.hides_tab_bar = hides_tab_bar;
     pane.id = 7;
     PushPage(state, pane);
   };
@@ -226,12 +229,14 @@ TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBar) {
     EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\"")) << key;
     EXPECT_TRUE(Has(root(), "shell-bottom-chrome--over-page")) << key << ": drawn above the pushed page";
   }
-  // A page that is not Settings' (a chat's group sheet, the people picker...) keeps no bar.
+  // A page that hides it, and every page pushed on that one.
   PopAllPages(state);
   push("contact_detail");
-  push("people_picker");
+  push("people_picker", true);
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f);
   EXPECT_FALSE(Has(root(), "id=\"shell-bottom-chrome\""));
+  push("contact_detail");
+  EXPECT_FALSE(ShellLayout::TabBarShown(state)) << "a page over the one that hides it";
   PopAllPages(state);
 
   // A secret page (the transfer code) is bare.

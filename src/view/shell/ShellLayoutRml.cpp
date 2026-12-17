@@ -278,7 +278,7 @@ std::string ShellLayoutRml::CompactBase() const {
       out << " shell-nav-page--home";
     }
     // Settings' list clears the tab bar only while it shows (a secret page pushed over it hides the bar).
-    if (state_.nav_tab == NavTab::Me && !ShellLayout::SettingsTabBarShown(state_)) {
+    if (state_.nav_tab == NavTab::Me && !ShellLayout::TabBarShown(state_)) {
       out << " shell-nav-page--no-tab-bar";
     }
     // Under the first page pushed over it: drifted left and dimmed, and it moves with the page (Slide::Push).
@@ -348,14 +348,15 @@ std::string ShellLayoutRml::CompactBase() const {
     out << "</div>";
   }
 
-  // The tab bar only where it is drawn (ShellLayout::CompactTabBarDp): not under the chat, nor on Settings' other pages.
-  if (ShellLayout::CompactTabBarDp(state_) > 0.f) {
+  // The tab bar only where it shows over the stack's top (ShellLayout::TabBarShown, NV008): not over a chat, Contacts or
+  // anything pushed on them.
+  if (ShellLayout::TabBarShown(state_)) {
     out << "<div class=\"shell-bottom-chrome";
     if (frosts.bottom == CompactChromeFrostSurface::BottomNav && frost_enabled) {
       out << " shell-bottom-chrome--frost";
     }
     if (ShellLayout::Stack(state_).HasPages()) {
-      // Settings' pushed pages (contact, blocked list) are drawn under the bar, not over it.
+      // Above the pushed pages (z 30), which end above it.
       out << " shell-bottom-chrome--over-page";
     }
     if (solid) {

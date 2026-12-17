@@ -293,7 +293,9 @@ void PeoplePickerController::PresentGroupPage() {
   PaneSpec spec;
   spec.key = "people_picker";
   if (CompactLayout() && shell_navigation_.push_transient) {
-    // A place of the group's (Add members continues it): pushed, its back returns to what it was pushed over.
+    // A place of the group's (Add members continues it): pushed, its back returns to what it was pushed over. Its
+    // footer (the name step's back, Done) is at the bottom: no tab bar over it (projects/nav-stacks NV008).
+    spec.hides_tab_bar = true;
     const int page_id = shell_navigation_.push_transient(spec);
     page_ids_.push_back(page_id);
     group_pages_[page_id] = GroupPage{.mode = mode_, .group_id = group_id_, .thread_id = group_thread_id_};

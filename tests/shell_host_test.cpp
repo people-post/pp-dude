@@ -133,11 +133,15 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
       << "the composer floats on a clear bar: no bottom frost in the chat view";
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_base).bottom, CompactChromeFrostSurface::BottomNav);
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_aux_frost).bottom, CompactChromeFrostSurface::None);
-  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_transient_frost).bottom, CompactChromeFrostSurface::None)
-      << "a pushed page over the chat takes the frost; the composer under it does not blur";
+  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_transient_frost).bottom, CompactChromeFrostSurface::BottomNav)
+      << "the tab bar over a pushed page (NV008)";
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_transient_frost).top, CompactChromeFrostSurface::StackBar);
+  ShellState page_over_chat = compact_chat_frost;
+  ShellLayout::Stack(page_over_chat).PushPage(transient_pane);
+  EXPECT_EQ(ShellInterruption::ResolveFrost(page_over_chat).bottom, CompactChromeFrostSurface::None)
+      << "a page pushed over a chat has no tab bar; the composer under it does not blur";
 
-  // TODO #200: Settings keeps the tab bar, also under its pushed pages: top = the stack bar, bottom = the tab bar.
+  // Settings keeps the tab bar, also under its pushed pages: top = the stack bar, bottom = the tab bar.
   PaneState settings_page;
   settings_page.spec.key = "contact_detail";
   ShellState compact_settings_frost = compact_me_frost;
@@ -147,10 +151,12 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   compact_settings_frost.secret_page_open = true;
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).bottom, CompactChromeFrostSurface::None)
       << "a secret page has no bar";
-  ShellState compact_scan_frost = compact_me_frost;
-  settings_page.spec.key = "qr_scan";
-  ShellLayout::Stack(compact_scan_frost).PushPage(settings_page);
-  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_scan_frost).bottom, CompactChromeFrostSurface::None);
+  ShellState compact_contacts_frost = compact_me_frost;
+  settings_page.spec.key = "contacts";
+  settings_page.spec.hides_tab_bar = true;
+  ShellLayout::Stack(compact_contacts_frost).PushPage(settings_page);
+  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_contacts_frost).bottom, CompactChromeFrostSurface::None)
+      << "a page that hides the tab bar";
 
   ShellState compact_dialog_frost = compact_base;
   compact_dialog_frost.dialog.active = true;
