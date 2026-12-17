@@ -35,8 +35,10 @@ function(pp_add_node_standalone)
     endif()
   endforeach()
   set(_copy)
-  foreach(_bin IN LISTS PP_NODE_STANDALONE_TARGETS)
-    list(APPEND _copy COMMAND ${CMAKE_COMMAND} -E copy_if_different "<BINARY_DIR>/src/app/node/${_bin}" "${_out}/")
+  # The build's third-party notices go with the binaries: pp-node writes them beside its binaries
+  # (its cmake/PpNodeNotices.cmake), and its image takes them from there (packaging/pp-node/Dockerfile).
+  foreach(_file IN LISTS PP_NODE_STANDALONE_TARGETS ITEMS THIRD_PARTY_NOTICES.md)
+    list(APPEND _copy COMMAND ${CMAKE_COMMAND} -E copy_if_different "<BINARY_DIR>/src/app/node/${_file}" "${_out}/")
   endforeach()
   ExternalProject_Add(pp-node-standalone
     SOURCE_DIR "${PP_NODE_DIR}"
