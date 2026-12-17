@@ -9,13 +9,14 @@ every step leaves the app working.
 - [x] **nv2 Routes and keeping stacks.** Entries get their route; owners load an entry from it when it shows again
   (NV005); the covered snapshots and the picker's return go. A tab keeps its stack (NV002); Contacts is pushed on the
   current stack and the hidden tabs go (NV006); Settings from a hint switches tab (NV007).
-- [ ] **nv3 The bar layer: back and title.** One bar per stack above its pages: the chevron (from the stack's depth), the
-  small title, the bar's material and fade; titles cross-fade with the slide and follow a swipe. Pages lose their own
-  back and title rows. The large title on a stack's first page collapses into the bar (NV004).
+- [ ] **nv3 The bar layer: back and title** (nv3a the bar and its chevron; nv3b titles; nv3c large titles). One bar
+  per stack above its pages: the chevron (from the stack's depth), the small title; titles cross-fade with the slide
+  and follow a swipe. Pages lose their own back and title rows. The large title on a stack's first page collapses into
+  the bar (NV004).
 - [ ] **nv4 The bar's buttons and the chat's centre.** Each page's bar items (its view's bar block, design § 3) mounted
   into the bar; the chat's avatar, name and status as the bar's centre; search and forward modes replace the items.
-- [ ] **nv5 Scroll states and the tab bar.** Hide-on-scroll and frosting read the top page's scroller and set the bar;
-  the tab bar per page (NV008).
+- [ ] **nv5 Scroll states and the tab bar.** The bar's material and fade move into it from the pages; hide-on-scroll
+  and frosting read the top page's scroller and set the bar; the tab bar per page (NV008).
 - [ ] **nv6 Sheets with steps.** The people picker (choose → name the group) and any other sheet with steps gets its
   own stack and bar inside the sheet.
 

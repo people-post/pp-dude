@@ -826,6 +826,9 @@ struct ShellState {
   bool sidebar_collapsed = false;
   /** Phone layout: the active root page (Chats / Contacts / Me) has scrolled its 52dp large title away. */
   bool large_title_collapsed = false;
+  /** Phone stack bar (projects/nav-stacks NV001, NV003): its chevron shows while the shown stack has an entry over its
+   *  first page (ShellHost::SyncStackBar). */
+  bool stack_back_shown = false;
   /** Phone Chats header status line (this device's link to our service): "ok", "receiving", "connecting", "offline", or empty = unknown, nothing shown.
    * Set by event only (ShellHost::SetChatsLink); chats_link_text is the translated label. */
   ui::String chats_link_state;

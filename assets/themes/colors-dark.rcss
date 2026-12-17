@@ -3360,16 +3360,6 @@ input.checkbox:checked {
   background-color: #000000;
 }
 
-.shell-layer-compact .settings-back-btn,
-.shell-layer-compact .settings-back-btn:hover,
-.shell-layer-compact .settings-back-btn:focus {
-  background-color: transparent;
-}
-
-.shell-layer-compact .settings-back-v2 {
-  image-color: #0a84ff;
-}
-
 .shell-layer-compact .group-id-btn {
   background-color: transparent;
 }

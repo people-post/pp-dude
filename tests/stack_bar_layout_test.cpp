@@ -1,0 +1,210 @@
+// The phone's stack bar (projects/nav-stacks NV001, NV003) as the engine lays it out: ShellLayoutRml's pushed page and
+// stack bar, the real stylesheets. The chevron is the bar's and sits where the pages' own backs sat; it takes the tap
+// over the page, the rest of the bar lets taps through to the page under it; it hides with the top page's bar as that
+// page scrolls (ShellNavBarScroll) and shows again with the next page.
+#include "view/ShellLayout.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/ShellLayoutRml.h"
+#include "view/shell/ShellNavBarScroll.h"
+
+#include <ui/base/SystemInterface.h>
+#include <ui/core/Core.h>
+#include <ui/dom/Context.h>
+#include <ui/dom/Element.h>
+#include <ui/dom/ElementDocument.h>
+#include <ui/paint/RenderInterface.h>
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+
+namespace pbr {
+namespace {
+
+class NullRender : public ui::RenderInterface {
+public:
+  ui::CompiledGeometryHandle CompileGeometry(ui::Span<const ui::Vertex>, ui::Span<const int>) override { return 1; }
+  void RenderGeometry(ui::CompiledGeometryHandle, ui::Vector2f, ui::TextureHandle) override {}
+  void ReleaseGeometry(ui::CompiledGeometryHandle) override {}
+  ui::TextureHandle LoadTexture(ui::Vector2i& dimensions, const ui::String&) override {
+    dimensions = {24, 24};
+    return 2;
+  }
+  ui::TextureHandle GenerateTexture(ui::Span<const ui::byte>, ui::Vector2i) override { return 1; }
+  void ReleaseTexture(ui::TextureHandle) override {}
+  void EnableScissorRegion(bool) override {}
+  void SetScissorRegion(ui::Rectanglei) override {}
+};
+
+class TestClock : public ui::SystemInterface {
+public:
+  double GetElapsedTime() override { return now; }
+  double now = 0.0;
+};
+
+std::string Asset(const std::string& relative) {
+  std::ifstream in((std::filesystem::path(PP_BROWSER_ASSETS_DIR) / relative).string(), std::ios::binary);
+  std::ostringstream out;
+  out << in.rdbuf();
+  return out.str();
+}
+
+constexpr const char* kContext = "stack-bar-layout-test";
+constexpr int kWidth = 390;
+constexpr int kHeight = 844;
+
+class StackBarLayoutTest : public testing::Test {
+protected:
+  void SetUp() override {
+    ui::SetRenderInterface(&renderer_);
+    ui::SetSystemInterface(&clock_);
+    initialized_ = ui::Initialise();
+    ASSERT_TRUE(initialized_);
+    context_ = ui::CreateContext(kContext, {kWidth, kHeight});
+    ASSERT_NE(context_, nullptr);
+    context_->ActivateTheme("light", true);
+    ASSERT_TRUE(DataModelHost::Instance().Register(context_, "window", [this](ui::DataModelConstructor& ctor) {
+      ctor.Bind("stack_back_shown", &back_shown_);
+      ctor.BindEventCallback("stack_back",
+                             [this](ui::DataModelHandle, ui::Event&, const ui::VariantList&) { ++backs_; });
+      ctor.BindEventCallback("transient_back",
+                             [this](ui::DataModelHandle, ui::Event&, const ui::VariantList&) { ++page_backs_; });
+    }));
+
+    // A blocked-people page pushed over Chats, as ShellHost builds the phone's root: the page, then the stack bar.
+    ShellState state;
+    state.layout_mode = LayoutMode::Compact;
+    state.nav_tab = NavTab::Sessions;
+    PaneState page;
+    page.spec.key = "blocked_people";
+    page.id = 1;
+    ShellLayout::Stack(state).PushPage(page);
+    const ShellLayoutRml layout(state, false, "");
+    const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
+                            Asset("themes/colors-light.rcss") +
+                            "</style></head><body style=\"padding: 0;\"><div class=\"shell-root\">" +
+                            layout.ShellRoot() + "</div></body></rml>";
+    document_ = context_->LoadDocumentFromMemory(rml);
+    ASSERT_NE(document_, nullptr);
+    // The page's list: long enough to scroll its bar away.
+    ui::Element* body = document_->GetElementById("pane-body-blocked_people");
+    ASSERT_NE(body, nullptr);
+    body->SetInnerRML(
+        "<div class=\"nav-bar-scroll\" id=\"list\" style=\"position: absolute; top: 0; bottom: 0; "
+        "left: 0; right: 0; overflow-y: auto;\"><div style=\"height: 3000dp;\"></div></div>");
+    document_->Show();
+    Step(0.0);
+  }
+
+  void TearDown() override {
+    scroll_.Detach();
+    DataModelHost::Instance().Clear();
+    if (context_) {
+      ui::RemoveContext(kContext);
+    }
+    if (initialized_) {
+      ui::Shutdown();
+    }
+    ui::SetRenderInterface(nullptr);
+    ui::SetSystemInterface(nullptr);
+  }
+
+  void Step(const double seconds) {
+    clock_.now += seconds;
+    context_->Update();
+    context_->Update();
+  }
+
+  void Tap(const ui::Vector2f at) {
+    context_->ProcessMouseMove(static_cast<int>(at.x), static_cast<int>(at.y), 0);
+    context_->ProcessMouseButtonDown(0, 0);
+    context_->ProcessMouseButtonUp(0, 0);
+    Step(0.0);
+  }
+
+  void ScrollListTo(const float top) {
+    ui::Element* list = document_->GetElementById("list");
+    ASSERT_NE(list, nullptr);
+    list->SetScrollTop(top);
+    Step(1.0 / 60.0);
+  }
+
+  ui::Element* Bar() { return document_->GetElementById("shell-stack-bar"); }
+  ui::Element* Back() { return document_->GetElementById("shell-stack-back"); }
+  static ui::Vector2f At(ui::Element* e) { return e->GetAbsoluteOffset(ui::BoxArea::Border); }
+  static ui::Vector2f SizeOf(ui::Element* e) { return e->GetBox().GetSize(ui::BoxArea::Border); }
+  /** How far the engine moved `e` down from where it is laid out, in dp (the context's ratio is 1): the window point
+      at its corner, taken back into its own plane, lands that far the other way. */
+  static float DroppedDp(ui::Element* e) {
+    const ui::Vector2f at = At(e);
+    ui::Vector2f point = at;
+    return e->Project(point) ? at.y - point.y : 0.f;
+  }
+
+  NullRender renderer_;
+  TestClock clock_;
+  bool initialized_ = false;
+  ui::Context* context_ = nullptr;
+  ui::ElementDocument* document_ = nullptr;
+  pp::dude::view::ShellNavBarScroll scroll_;
+  bool back_shown_ = true;
+  int backs_ = 0;
+  int page_backs_ = 0;
+};
+
+TEST_F(StackBarLayoutTest, TheChevronSitsWhereThePagesBacksSatAndTakesTheTap) {
+  ui::Element* back = Back();
+  ASSERT_NE(back, nullptr);
+  EXPECT_FLOAT_EQ(At(back).x, 12.f);
+  EXPECT_FLOAT_EQ(At(back).y, 2.f);
+  EXPECT_FLOAT_EQ(SizeOf(back).x, 52.f) << "the round button's target";
+  Tap(At(back) + SizeOf(back) * 0.5f);
+  EXPECT_EQ(backs_, 1) << "over the page: the bar's";
+  EXPECT_EQ(page_backs_, 0) << "the page draws no back of its own";
+}
+
+TEST_F(StackBarLayoutTest, OnlyTheChevronTakesTapsTheRestOfTheBarIsThePages) {
+  context_->ProcessMouseMove(kWidth / 2, 28, 0);
+  Step(0.0);
+  ui::Element* hover = context_->GetHoverElement();
+  ASSERT_NE(hover, nullptr);
+  for (ui::Element* e = hover; e; e = e->GetParentNode()) {
+    EXPECT_NE(e->GetId(), "shell-stack-bar-host") << "the middle of the bar is the page's";
+  }
+}
+
+TEST_F(StackBarLayoutTest, NoChevronOnAFirstPage) {
+  back_shown_ = false;
+  DataModelHost::Instance().Dirty("window", "stack_back_shown");
+  Step(0.0);
+  ASSERT_NE(Back(), nullptr);
+  EXPECT_FALSE(Back()->IsVisible());
+}
+
+TEST_F(StackBarLayoutTest, ItHidesWithThePagesBarAndShowsAgainWithTheNextPage) {
+  scroll_.Attach(document_);
+  ScrollListTo(400.f);
+  ui::Element* host = document_->GetElementById("shell-transient-layer");
+  ASSERT_NE(host, nullptr);
+  ASSERT_TRUE(host->IsClassSet("nav-bar-hidden")) << "the page's own bar went";
+  EXPECT_TRUE(Bar()->IsClassSet("shell-stack-bar--hidden")) << "and the stack bar with it";
+  for (int i = 0; i < 30; ++i) { // the transition (0.25s), drawn: the engine works out transforms as it draws
+    Step(1.0 / 60.0);
+    context_->Render();
+  }
+  EXPECT_FLOAT_EQ(DroppedDp(Bar()), -72.f) << "up by the bar and its fade, out of the clipped band";
+
+  ScrollListTo(0.f);
+  EXPECT_FALSE(Bar()->IsClassSet("shell-stack-bar--hidden")) << "back at the top: shown";
+
+  ScrollListTo(400.f);
+  ASSERT_TRUE(Bar()->IsClassSet("shell-stack-bar--hidden"));
+  scroll_.ShowTopBar(false); // another page on top
+  EXPECT_FALSE(Bar()->IsClassSet("shell-stack-bar--hidden"));
+  EXPECT_FALSE(host->IsClassSet("nav-bar-hidden")) << "a page starts with its bar";
+}
+
+} // namespace
+} // namespace pbr

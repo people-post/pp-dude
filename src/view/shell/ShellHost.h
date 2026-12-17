@@ -281,6 +281,11 @@ public:
   /** Nav / layout / sheet / auxiliary / transient binding keys. */
   void DirtyNavChrome();
   /**
+   * Phone: the stack bar (projects/nav-stacks NV001) follows the shown stack: the chevron while an entry is over its
+   * first page; when the top entry changes the bar shows again (a page starts with its bar). Dirties only what changed.
+   */
+  void SyncStackBar();
+  /**
    * The wide layout's call marks outside the call cards: the Chats icon's green dot (a ring or a call is up and another
    * tab shows) and the Chats list's rows through SetOnCallRowsChanged. Reads only the call
    * chrome and the nav tab; dirties only what changed.
@@ -647,6 +652,13 @@ private:
   void SetSheetDetent(int layer_id, SheetDetent detent);
   /** Slide the page with this id (just built) in from the right, the page it covers along (Slide::Push). */
   void PlayPageEnter(const char* element_id);
+  /** A stack's push slide: the page, the page under it, and the stack bar's parts that change with it. */
+  Slide StackSlide(ui::Element* page, ui::Element* under, float width_dp) const;
+  /**
+   * What of the stack bar moves with a push or a pop of the shown stack's top entry: the chevron fades in with the
+   * first push over the first page and out with the pop back to it.
+   */
+  std::vector<Slide::Track> StackBarTracks() const;
   /**
    * The page a pushed page covers and that moves with it (Slide::Push): the Chats list under a chat; the page under a
    * pushed page (a page with another key) or the chat a first page covers; else null.
@@ -856,6 +868,8 @@ private:
   ShellNavBarScroll nav_bar_scroll_;
   /** A round button's quick tap shows its whole press before its action takes it away. */
   RoundButtonPress round_button_press_{[]() { return std::chrono::steady_clock::now(); }};
+  /** The shown stack's top entry as SyncStackBar saw it last (its tab, kind and id): a change shows the bar again. */
+  std::string stack_bar_top_;
   /** Home's 关注联系人 row: eases onto a whole person once its scroll is at rest. */
   ShellFavoritesSnap favorites_snap_;
   SessionSwipeGesture session_swipe_;

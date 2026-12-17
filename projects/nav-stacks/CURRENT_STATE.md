@@ -32,8 +32,19 @@
     and Contacts shows its title in the bar until nv3's large titles.
   - Hongwei 2026-12-17: Settings is a top-level tab, so its first page has no back at all: the system back is the
     platform's there as on AI and Chats, and the edge swipe to Chats went (`kSystemBackLeavesSettingsHome` removed).
-- **Next: nv3** — one bar layer per stack: the chevron from the stack's depth, the small title, the bar's material;
-  pages lose their own back and title rows; first pages get the large title (NV004).
+- Settings is a top-level tab (Hongwei 2026-12-17): its first page has no back at all; `DismissTarget::SettingsHome`
+  went.
+- **nv3a built: the stack bar and its chevron (NV001, NV003).** One bar for the shown stack, drawn by the shell above
+  the pages; its chevron shows while an entry is over the first page, stays put while pages slide, fades in and out
+  with the first push and the pop back, and hides with the top page's bar on scroll. The chat, the pushed pages and
+  the settings sections lost their own backs (the desktop's pushed page keeps its own).
+  - Visible: the back no longer slides with its page; a tap on it now slides the page out as a swipe does (before it
+    went at once).
+  - Kept for nv5: the bar's material stays in each page; the chevron's glass is the opaque one everywhere (a settings
+    section's back was the see-through one on a frosted bar).
+- **Next: nv3b** — the titles in the bar: each entry's title with its route, cross-fading with the slide; the pages'
+  title rows go. Then **nv3c**: the large title on Chats' and Settings' first pages collapses into the bar (NV004);
+  Contacts, the blocked list and Groups lose theirs.
 
 Before it: #1090 (pages instead of stacked sheets, `Motion` / `Slide`, the squeeze of the page under every push) and
 #1097 (`RoundButtonPress`: a round button's quick tap shows its press before the action; kept, since a bar button can

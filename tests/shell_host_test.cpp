@@ -567,6 +567,38 @@ void OpenChat(ShellHost& host) {
 } // namespace
 
 // Settings is the third segment of the phone bar: a root page whose system back lands on the chat list.
+// The stack bar's chevron (projects/nav-stacks NV001, NV003) shows while the shown stack has an entry over its first
+// page: a chat, a pushed page, a settings section; never on a tab's first page, nor on the desktop.
+TEST(ShellHostPhoneTabsTest, TheStackBarsChevronFollowsTheShownStack) {
+  ShellHost& host = PhoneHost(NavTab::Sessions);
+  EXPECT_FALSE(host.State().stack_back_shown) << "Chats' first page";
+  OpenChat(host);
+  EXPECT_TRUE(host.State().stack_back_shown) << "a chat";
+  host.SetAuxiliaryAvailable(true);
+  host.OpenAuxiliary();
+  ASSERT_TRUE(host.State().auxiliary_open);
+  EXPECT_FALSE(host.State().stack_back_shown) << "the chat's own sheet covers the bar";
+  host.CloseAuxiliary();
+  EXPECT_TRUE(host.State().stack_back_shown);
+  host.PushTransient({.key = "contact_detail"});
+  EXPECT_TRUE(host.State().stack_back_shown) << "a page over the chat";
+  host.SelectNavTab(NavTab::Me);
+  EXPECT_FALSE(host.State().stack_back_shown) << "Settings' first page";
+  host.PushLocalBack("settings_detail", []() {});
+  EXPECT_TRUE(host.State().stack_back_shown) << "a settings section";
+  EXPECT_TRUE(host.HandleDismiss());
+  EXPECT_FALSE(host.State().stack_back_shown) << "back on Settings' first page";
+  host.SelectNavTab(NavTab::Sessions);
+  EXPECT_TRUE(host.State().stack_back_shown) << "Chats kept its chat and page";
+  EXPECT_TRUE(host.HandleDismiss());
+  EXPECT_TRUE(host.HandleDismiss());
+  EXPECT_FALSE(host.State().stack_back_shown) << "back on Chats' first page";
+
+  ShellHost& desktop = KeptHost();
+  desktop.PushTransient({.key = "contact_detail"});
+  EXPECT_FALSE(desktop.State().stack_back_shown) << "the desktop's pages keep their own back";
+}
+
 // Settings is a top-level tab (Hongwei 2026-12-17): its first page has no back, like AI's and Chats'; the system back
 // is the platform's there.
 TEST(ShellHostPhoneTabsTest, TheSystemBackOnSettingsHomeIsThePlatforms) {

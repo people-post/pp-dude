@@ -3310,16 +3310,6 @@ input.checkbox:checked {
   background-color: #f2f2f7;
 }
 
-.shell-layer-compact .settings-back-btn,
-.shell-layer-compact .settings-back-btn:hover,
-.shell-layer-compact .settings-back-btn:focus {
-  background-color: transparent;
-}
-
-.shell-layer-compact .settings-back-v2 {
-  image-color: #007aff;
-}
-
 .shell-layer-compact .group-id-btn {
   background-color: transparent;
 }

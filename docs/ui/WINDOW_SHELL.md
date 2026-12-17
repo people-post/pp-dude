@@ -202,7 +202,9 @@ Reference implementation: group create in `PeoplePickerController` (select membe
 
 ### Compact drill-down
 
-Prefer `PushTransient("contact_detail")` over inline `show_detail_` flags in list RML. The shell renders transient chrome (back button wired to `transient_back()`). Controllers should listen with `ShellHost::SetOnTransientPopped()` to clear selection state.
+Prefer `PushTransient("contact_detail")` over inline `show_detail_` flags in list RML. The shell renders the transient chrome (on the desktop with its back button, `transient_back()`). Controllers should listen with `ShellHost::SetOnTransientPopped()` to clear selection state.
+
+**The stack bar** (phones; projects/nav-stacks NV001, NV003). The shown stack has one bar, drawn by the shell above its pages (`ShellLayoutRml::StackBar`: `#shell-stack-bar` in a clipping host, z 32: over the pushed pages (30), under the status bar's band (35), the context menu, the call chrome and the layers). Its round chevron (`#shell-stack-back`, `stack_back()` → `RequestDismiss(Animated)`: the top thing goes as the system back takes it, sliding out as a swipe's release does) shows while the stack has an entry over its first page and the chat's own sheet does not cover it (`stack_back_shown`, `ShellHost::SyncStackBar`, run on every layout request, on a settings section's push or pop and each frame). It is not in any page, so it stays put while pages slide; with the first entry over the first page it fades in with the push and out with the pop or the swipe back to it (`StackBarTracks`, followers of every stack slide: `StackSlide`, the swipe's `also`). The pages draw no back of their own any more: the chat's bar, the pushed pages' chrome and the settings sections keep their material and title. The bar's host and the bar take no touches, only the chevron does, so the page's own bar buttons under it keep theirs. It hides with the top page's bar (`shell-stack-bar--hidden`, set by `ShellNavBarScroll` when the chat's or a page's bar flips) and shows again when the top entry changes (`ShellNavBarScroll::ShowTopBar`), except over a chat whose header stays hidden. The titles move into the bar next (nav-stacks nv3b).
 
 **Places are pushed, tasks are sheets** (iOS). A place you go into and come back from is a pushed page on the transient stack: a contact or member page, group info, a group's member list and its Add members. A task you finish or cancel is a page sheet (`PushLayer`): share / QR, add a contact, choosing people (a new group, forward, call guests), the group link, leaving a group, reactions, the news reader, Ask AI, emoji, editing Home. So a tap on a page over a page pushes one more page with a back button, never a stack of sheets.
 
@@ -218,7 +220,8 @@ Escape, chrome back buttons, and swipe gestures share `ShellHost::RequestDismiss
 | Input | Typical target |
 |-------|----------------|
 | Escape / system back | (phone) the AI drawer, else `ShellInterruption::Top`'s layers, else the shown tab's top stack entry (a page or a settings section), else the chat's sheet or the chat; on a tab's first page (AI, Chats, Settings) nothing: the platform's |
-| `transient_back` / compact chat back | Forced transient / chat overlay |
+| Stack bar chevron (`stack_back`, phones) | As the system back, animated: the top thing slides out |
+| `transient_back` (desktop pushed page) | Forced transient |
 | AI drawer ✕ / scrim (`close_ai_drawer`) | Forced `DismissTarget::AiDrawer` (slides out, then closes) |
 | Horizontal swipe | Same as back for the stack's top entry (`ShellSwipeBackGesture`): from anywhere on transient pages and settings detail; edge-only (28dp) in the chat overlay; none on a tab's first page |
 
@@ -234,10 +237,10 @@ Root document: `assets/samples/window_shell.rml` with `data-model="window"`.
 | `open_settings_from_avatar()` | Open Settings (the Me tab) |
 | `open_ai_drawer()` / `close_ai_drawer()` | Phone: open / close the AI conversation drawer (`ai_drawer_open`; see *AI drawer*) |
 | `open_scan_qr()` | Open the transient scanner from the expanded rail (desktop only for now) |
-| `compact_chat_back()` | Close compact chat overlay |
+| `stack_back()` | Phone stack bar's chevron: back, animated (see *The stack bar*) |
 | `toggle_auxiliary()` | Open/close preview sheet/panel |
 | `open_auxiliary()` | Open preview when available |
-| `transient_back()` | Pop transient stack |
+| `transient_back()` | Pop transient stack (the desktop's pushed page; phones use `stack_back()`) |
 | `close_layer(id)` | Close overlay layer |
 | `dismiss_banner()` | Hide banner |
 | `dialog_ok()` / `dialog_cancel()` | Dialog buttons |

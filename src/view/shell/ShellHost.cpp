@@ -135,6 +135,7 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("auxiliary_open", &host.state_.auxiliary_open);
     ctor.Bind("sidebar_collapsed", &host.state_.sidebar_collapsed);
     ctor.Bind("large_title_collapsed", &host.state_.large_title_collapsed);
+    ctor.Bind("stack_back_shown", &host.state_.stack_back_shown);
     ctor.Bind("chats_link_state", &host.state_.chats_link_state);
     ctor.Bind("chats_link_text", &host.state_.chats_link_text);
     ctor.Bind("chats_receiving", &host.state_.chats_receiving);
@@ -388,9 +389,9 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.BindEventCallback("close_ask_side", DataEvent<>([this]() { CloseAskSide(/*by_user=*/true); }));
     ctor.BindEventCallback("select_nav_tab",
                            DataEvent<std::string>([this](const std::string& tab) { OnNavTabClicked(tab); }));
-    ctor.BindEventCallback("compact_chat_back", DataEvent<>([this]() {
-                             RequestDismiss(DismissStyle::Instant, DismissTarget::CompactChatOverlay);
-                           }));
+    // The stack bar's chevron: back as the system back takes it (the top thing first), sliding out as a swipe's
+    // release does (projects/nav-stacks NV001).
+    ctor.BindEventCallback("stack_back", DataEvent<>([this]() { RequestDismiss(DismissStyle::Animated); }));
     ctor.BindEventCallback("open_ai_drawer", DataEvent<>([this]() { OpenAiDrawer(); }));
     ctor.BindEventCallback("close_ai_drawer", DataEvent<>([this]() {
                              RequestDismiss(DismissStyle::Animated, DismissTarget::AiDrawer); // slides out first
@@ -1784,7 +1785,29 @@ Slide ShellHost::SlideFor(const DismissTarget target, ui::Element* page) const {
   const float ratio = context_ ? context_->GetDensityIndependentPixelRatio() : 1.f;
   const float width_px = page ? page->GetBox().GetSize(ui::BoxArea::Border).x : 0.f;
   const float width_dp = ratio > 0.f && width_px > 0.f ? width_px / ratio : state_.shell_width_dp;
-  return Slide::Push(page, UnderPageFor(target), width_dp);
+  return StackSlide(page, UnderPageFor(target), width_dp);
+}
+
+Slide ShellHost::StackSlide(ui::Element* page, ui::Element* under, const float width_dp) const {
+  Slide slide = Slide::Push(page, under, width_dp);
+  for (const Slide::Track& track : StackBarTracks()) {
+    slide.With(track.element, track.channel, track.shown, track.hidden);
+  }
+  return slide;
+}
+
+std::vector<Slide::Track> ShellHost::StackBarTracks() const {
+  if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
+    return {};
+  }
+  std::vector<Slide::Track> tracks;
+  // The one entry over the first page: the chevron comes and goes with it.
+  if (ShellLayout::Stack(state_).Entries().size() == 1) {
+    if (ui::Element* back = context_->GetDocument(0)->GetElementById("shell-stack-back")) {
+      tracks.push_back({back, Slide::Channel::Opacity, 1.f, 0.f});
+    }
+  }
+  return tracks;
 }
 
 float ShellHost::WindowHeightDp() const {
@@ -1812,7 +1835,7 @@ void ShellHost::PlayPageEnter(const char* element_id) {
                        : id == "settings-detail-view" || id == "settings-subpage-view"
                            ? UnderPageFor(DismissTarget::LocalBack)
                            : nullptr;
-  Slide::Push(context_->GetDocument(0)->GetElementById(element_id), under, state_.shell_width_dp).Play(1.f, 0.f);
+  StackSlide(context_->GetDocument(0)->GetElementById(element_id), under, state_.shell_width_dp).Play(1.f, 0.f);
 }
 
 ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
@@ -2008,6 +2031,7 @@ void ShellHost::PushLocalBack(const std::string& id, std::function<void()> commi
     return;
   }
   ShellLayout::Stack(state_).PushSection(id, std::move(commit));
+  SyncStackBar();
   RefreshDismissGestures();
   if (id == "settings_detail") {
     PlayPageEnter("settings-detail-view"); // the inline detail is already in the DOM here
@@ -2025,6 +2049,7 @@ bool ShellHost::ClearLocalBack(const std::string& id) {
     if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::LocalBack) {
       pending_dismiss_.reset();
     }
+    SyncStackBar();
     RefreshDismissGestures();
   }
   return removed;
@@ -2053,6 +2078,30 @@ void ShellHost::DirtyNavChrome() {
   DataModelHost::Instance().Dirty("window", "sidebar_collapsed");
   DataModelHost::Instance().Dirty("window", "large_title_collapsed");
   DataModelHost::Instance().Dirty("window", "auxiliary_available");
+  SyncStackBar();
+}
+
+void ShellHost::SyncStackBar() {
+  const bool compact = state_.layout_mode == LayoutMode::Compact;
+  const NavStack& stack = ShellLayout::Stack(state_);
+  // The chat's own sheet (the auxiliary sheet) covers its page and the bar with its scrim: no chevron over it.
+  const bool chat_sheet = state_.auxiliary_open && stack.Top() && stack.Top()->kind == NavEntryKind::Chat;
+  const bool back = compact && !stack.Empty() && !chat_sheet;
+  if (state_.stack_back_shown != back) {
+    state_.stack_back_shown = back;
+    DataModelHost::Instance().Dirty("window", "stack_back_shown");
+  }
+  std::string top = compact ? std::string(ShellLayout::NavTabString(state_.nav_tab)) : std::string();
+  const NavEntry* entry = compact ? stack.Top() : nullptr;
+  if (entry) {
+    top += entry->kind == NavEntryKind::Chat   ? "/chat:" + entry->thread_id
+           : entry->kind == NavEntryKind::Page ? "/page:" + std::to_string(entry->page.id)
+                                               : "/section:" + entry->section;
+  }
+  if (top != stack_bar_top_) {
+    stack_bar_top_ = std::move(top);
+    nav_bar_scroll_.ShowTopBar(entry && entry->kind == NavEntryKind::Chat);
+  }
 }
 
 void ShellHost::DirtyFeedback() {
@@ -2801,6 +2850,7 @@ void ShellHost::RequestSyncLayout(bool restore_focus_after, const char* reason, 
   }
   log().debug << "RequestSyncLayout reason=" << who << " pending=" << (sync_pending_ ? 1 : 0)
               << " restore_focus=" << (restore_focus_after ? 1 : 0);
+  SyncStackBar(); // every stack change asks for a layout: the bar's binding is right from here on
   if (pending_sync_requests_++ == 0) {
     pending_sync_reason_ = who;
   }
@@ -2815,7 +2865,7 @@ void ShellHost::RequestSyncLayout(bool restore_focus_after, const char* reason, 
   }
   sync_pending_ = true;
   // Always defer: SyncLayout remounts the shell DOM. Flushing synchronously from a click
-  // handler (e.g. compact_chat_back) destroys the target element mid-dispatch and crashes.
+  // handler (e.g. a back that closes its page) destroys the target element mid-dispatch and crashes.
   AppRuntime::PostUI([this]() { FlushPendingSyncLayout(); });
   RequestViewFrame();
 }
@@ -3836,6 +3886,8 @@ void ShellHost::AttachSwipeBackGesture() {
   }
 
   // Under the layers the stack's top entry takes the swipe: a settings section (its view slides), or a pushed page.
+  // The stack bar's parts move with it (StackBarTracks).
+  options.also = StackBarTracks();
   const NavEntry* top = ShellLayout::Stack(state_).Top();
   const bool section_on_top = top && top->kind == NavEntryKind::Section;
   if (section_on_top && HasLocalBack("settings_subpage")) {
@@ -3843,7 +3895,7 @@ void ShellHost::AttachSwipeBackGesture() {
     ui::Element* page = doc->GetElementById("settings-subpage-view");
     ui::Element* listen = doc->GetElementById("pane-body-settings");
     if (page && listen) {
-      options.chrome_classes = {"settings-detail-header", "settings-back-btn", "shell-back-btn"};
+      options.chrome_classes = {"settings-detail-header"};
       options.transform_target = page;
       options.content_root = page;
       options.under = UnderPageFor(DismissTarget::LocalBack);
@@ -3860,7 +3912,7 @@ void ShellHost::AttachSwipeBackGesture() {
     // and true screen-left edge still arm swipe-back; slide only the detail view.
     ui::Element* listen = doc->GetElementById("pane-body-settings");
     if (detail && listen) {
-      options.chrome_classes = {"settings-detail-header", "settings-back-btn", "shell-back-btn"};
+      options.chrome_classes = {"settings-detail-header"};
       options.transform_target = detail;
       options.content_root = detail;
       options.under = UnderPageFor(DismissTarget::LocalBack);
@@ -3884,7 +3936,7 @@ void ShellHost::AttachSwipeBackGesture() {
       }
     }
     if (ui::Element* layer = doc->GetElementById("shell-transient-layer")) {
-      options.chrome_classes = {"shell-transient-chrome", "shell-back-btn"};
+      options.chrome_classes = {"shell-transient-chrome"};
       options.axis_lock = nullptr; // no sheet competition on transient
       options.require_edge = false;
       options.under = UnderPageFor(DismissTarget::Transient);
@@ -3896,7 +3948,7 @@ void ShellHost::AttachSwipeBackGesture() {
 
   if (ShellLayout::ChatOpen(state_)) {
     if (ui::Element* overlay = doc->GetElementById("shell-chat-overlay")) {
-      options.chrome_classes = {"shell-chat-overlay-chrome", "shell-back-btn"};
+      options.chrome_classes = {"shell-chat-overlay-chrome"};
       options.axis_lock = nullptr;
       options.under = UnderPageFor(DismissTarget::CompactChatOverlay);
       swipe_back_gesture_.Attach(overlay, context_, std::move(options),
@@ -4093,6 +4145,7 @@ void ShellHost::SyncLayout() {
   session_swipe_.Detach();
   drawer_session_swipe_.Detach();
   drawer_open_gesture_.Detach();
+  SyncStackBar(); // the bar's binding before it is built
   RmlMount::MountInner(root, Rml().ShellRoot());
   last_synced_mode_ = mode;
   MountPaneBodies();
@@ -4103,6 +4156,8 @@ void ShellHost::SyncLayout() {
   }
   if (state_.layout_mode == LayoutMode::Compact && context_->GetNumDocuments() > 0) {
     nav_bar_scroll_.Attach(context_->GetDocument(0));
+    const NavEntry* top = ShellLayout::Stack(state_).Top();
+    nav_bar_scroll_.ShowTopBar(top && top->kind == NavEntryKind::Chat); // the rebuilt stack bar, as the top page's
     favorites_snap_.Attach(context_->GetDocument(0));
   }
   remount_call_chrome_pending_ = false;
@@ -5001,6 +5056,7 @@ void ShellHost::NotifyFrameEnd(ui::Context* context) {
     return;
   }
   ++layout_passes_; // after Context::Update: the bar measured from here on is this pass's (SettleBarLift)
+  SyncStackBar();   // a stack changed by a path that dirtied nothing: the chevron follows by the next frame
 
   if (phrase_reveal_after_layout_) {
     phrase_reveal_after_layout_ = false;

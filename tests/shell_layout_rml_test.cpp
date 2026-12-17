@@ -274,12 +274,15 @@ TEST(ShellLayoutRmlTest, ContactsIsAPagePushedOverAnOpenChat) {
 // DEV/PLAN-minimal-nav.md G: the phone backs are the round button (shell-back-btn stays: the swipe-back's chrome);
 // the desktop's pushed page keeps its plain back.
 TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
+  // The stack's back is the bar's one round chevron (projects/nav-stacks NV001, NV003); the pages draw none.
   ShellState state = WithChatPane(LayoutMode::Compact);
   SetChat(state, true);
   const std::string chat = ShellLayoutRml(state, false, "").ShellRoot();
-  EXPECT_TRUE(Has(chat,
-                  "<button class=\"shell-back-btn shell-circle-btn\" type=\"button\" "
-                  "data-event-click=\"compact_chat_back()\"><span class=\"shell-circle-btn-face\">"));
+  EXPECT_TRUE(
+      Has(chat,
+          "<button class=\"shell-stack-back shell-circle-btn\" id=\"shell-stack-back\" type=\"button\" "
+          "data-if=\"stack_back_shown\" data-event-click=\"stack_back()\"><span class=\"shell-circle-btn-face\">"));
+  EXPECT_EQ(Count(chat, "icons/v2/back.svg"), 1u) << "one back: the bar's";
   EXPECT_FALSE(Has(chat, "</svg>返回")) << "no word";
 
   SetChat(state, false);
@@ -287,18 +290,22 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
   pushed.spec.key = "contact_detail";
   pushed.id = 4;
   PushPage(state, pushed);
-  EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").ShellRoot(),
-                  "<button class=\"shell-back-btn shell-circle-btn\" type=\"button\" "
-                  "data-event-click=\"transient_back()\"><span class=\"shell-circle-btn-face\">"));
+  const std::string page = ShellLayoutRml(state, false, "").ShellRoot();
+  EXPECT_EQ(Count(page, "icons/v2/back.svg"), 1u) << "one back: the bar's";
+  EXPECT_FALSE(Has(page, "transient_back()"));
   state.layout_mode = LayoutMode::Expanded;
   const std::string desktop = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(desktop, "<button class=\"shell-back-btn\" type=\"button\" data-event-click=\"transient_back()\">"));
   EXPECT_FALSE(Has(desktop, "shell-circle-btn"));
 
-  // The views' own backs: Settings' pages and the group picker. Settings' home is a tab's first page and has none;
-  // Contacts is a pushed page and has the shell's (projects/nav-stacks NV006, NV007).
+  EXPECT_FALSE(Has(desktop, "shell-stack-bar")) << "the desktop has no stack bar";
+
+  // The views' own backs: only the group picker's (a sheet with steps, nv6). Settings' home is a tab's first page and
+  // has none; its sections, a page over one, and Contacts are entries of the stack and use the bar's (NV006, NV007).
   const std::string settings = ReadAsset("views/settings.rml");
-  EXPECT_EQ(Count(settings, "class=\"settings-back-btn shell-circle-btn\""), 2u);
+  EXPECT_FALSE(Has(settings, "settings-back-btn"));
+  EXPECT_FALSE(Has(settings, "back_to_list()"));
+  EXPECT_FALSE(Has(settings, "close_security_page()"));
   EXPECT_FALSE(Has(settings, "pane-nav-back"));
   EXPECT_FALSE(Has(settings, "hidden_tab_back"));
   EXPECT_TRUE(Has(settings, "{{i18n:settings.title}}"));
@@ -646,18 +653,20 @@ TEST(ShellLayoutRmlTest, TheScannerFillsTheWindowOnADesktopComputerOnly) {
   EXPECT_TRUE(Has(ipad, "close_layer(9)"));
 }
 
-TEST(ShellLayoutRmlTest, ACompactChatOverlayHasOneHeaderRowHoldingTheBackButton) {
+TEST(ShellLayoutRmlTest, ACompactChatOverlayHasOneHeaderRowAndTheStackBarHoldsTheBack) {
   ShellState state = WithChatPane(LayoutMode::Compact);
   SetChat(state, true);
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   const size_t chrome = rml.find("shell-chat-overlay-chrome");
   ASSERT_NE(chrome, std::string::npos);
   EXPECT_EQ(rml.find("shell-chat-overlay-chrome", chrome + 1), std::string::npos) << "exactly one bar";
-  const size_t back = rml.find("compact_chat_back()", chrome);
   const size_t body = rml.find("id=\"pane-body-chat\"");
-  ASSERT_NE(back, std::string::npos);
+  const size_t bar = rml.find("id=\"shell-stack-bar\"");
+  const size_t back = rml.find("stack_back()");
   ASSERT_NE(body, std::string::npos);
-  EXPECT_LT(back, body) << "the back button is in the bar above the chat pane";
+  ASSERT_NE(bar, std::string::npos);
+  EXPECT_LT(body, bar) << "the stack bar is drawn after (over) the chat page";
+  EXPECT_GT(back, bar) << "the back is the stack bar's";
   EXPECT_TRUE(Has(rml, "icons/v2/back.svg"));
   // The title, avatar and menu are the chat pane's header row, lifted onto this bar by the theme; the shell
   // root must not draw a second one.

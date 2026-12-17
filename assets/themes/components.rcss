@@ -4576,16 +4576,45 @@ select selectbox option {
   padding-left: 12dp;
 }
 
-.shell-chat-overlay-chrome .shell-back-btn {
-  position: relative;
+/* Phones: the shown stack's bar (projects/nav-stacks NV001), above its pages (30) and under the status bar's band (35),
+   the sheets and the call chrome. Its chevron (NV003) sits where the pages' own backs sat: 12dp in, 2dp down in the
+   56dp bar. The host clips the bar as it hides with the top page's bar (ShellNavBarScroll); only the bar's buttons take
+   touches, so the page's own bar buttons under it keep theirs. */
+.shell-stack-bar-host {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 72dp;
+  overflow: hidden;
+  z-index: 32;
+  pointer-events: none;
 }
 
-.shell-chat-overlay-chrome .shell-back-btn,
-.shell-layer-compact .shell-transient-chrome .shell-back-btn {
-  width: 52dp;
-  height: 52dp;
-  min-width: 52dp;
-  border-radius: 0;
+.shell-stack-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56dp;
+  pointer-events: none;
+  transition: transform 0.25s cubic-out;
+}
+
+/* Up by the 56dp bar and its 16dp fade, as the pages' bars go. */
+.shell-stack-bar.shell-stack-bar--hidden {
+  transform: translateY(-72dp);
+}
+
+.shell-stack-bar .shell-stack-back {
+  position: absolute;
+  top: 2dp;
+  left: 12dp;
+  pointer-events: auto;
+}
+
+.shell-stack-bar.shell-stack-bar--hidden .shell-stack-back {
+  pointer-events: none;
 }
 
 .shell-chat-overlay .shell-pane-body {
@@ -15168,13 +15197,8 @@ input.checkbox {
   text-align: center;
 }
 
-.shell-layer-compact .settings-desktop-only,
-.shell-layer-compact .settings-back-old {
+.shell-layer-compact .settings-desktop-only {
   display: none;
-}
-
-.shell-layer-compact .settings-back-v2 {
-  display: block;
 }
 
 .shell-layer-compact .settings-panel {
@@ -15204,18 +15228,6 @@ input.checkbox {
 
 .shell-nav-page--frost .settings-detail-header {
   backdrop-filter: blur(20px);
-}
-
-.shell-layer-compact .settings-back-btn {
-  position: absolute;
-  top: 2dp;
-  left: 12dp;
-  width: 52dp;
-  height: 52dp;
-  min-width: 52dp;
-  margin: 0;
-  border-radius: 0;
-  z-index: 1;
 }
 
 .shell-layer-compact .settings-header-title {
@@ -15358,11 +15370,6 @@ input.checkbox {
 
 .shell-layer-transient.shell-layer-compact.nav-bar-host {
   overflow: hidden;
-}
-
-/* Above the material (a static button would paint under the positioned child). */
-.shell-layer-transient.nav-bar-host .shell-transient-chrome .shell-back-btn {
-  position: relative;
 }
 
 .shell-layer-compact .settings-section {
@@ -18899,8 +18906,7 @@ textarea:composing ~ .prompt-composer-label,
   height: 52dp;
 }
 
-.shell-layer-compact .pane-nav-back,
-.shell-layer-compact .settings-back-btn {
+.shell-layer-compact .pane-nav-back {
   top: 2dp;
 }
 

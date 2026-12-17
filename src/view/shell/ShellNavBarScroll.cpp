@@ -19,6 +19,8 @@ constexpr const char* kPageScrollClass = "nav-bar-scroll";
 constexpr const char* kPageHostClass = "nav-bar-host";
 constexpr const char* kPageScrolledClass = "nav-bar-scrolled";
 constexpr const char* kPageHiddenClass = "nav-bar-hidden";
+constexpr const char* kStackBarId = "shell-stack-bar";
+constexpr const char* kStackBarHiddenClass = "shell-stack-bar--hidden";
 
 float DpRatio(ui::Element* element) {
   ui::Context* context = element ? element->GetContext() : nullptr;
@@ -85,6 +87,29 @@ void ShellNavBarScroll::Refresh() {
   SetClassIfChanged(overlay, kChatHiddenClass, chat_.hidden);
 }
 
+void ShellNavBarScroll::ShowTopBar(const bool chat_on_top) {
+  if (!document_) {
+    return;
+  }
+  page_host_ = nullptr;
+  page_.Reset();
+  ui::ElementList hosts;
+  document_->GetElementsByClassName(hosts, kPageHostClass);
+  for (ui::Element* host : hosts) {
+    SetClassIfChanged(host, kPageHiddenClass, false);
+  }
+  SetStackBarHidden(chat_on_top && chat_.hidden);
+}
+
+void ShellNavBarScroll::SetStackBarHidden(const bool hidden) {
+  if (!document_) {
+    return;
+  }
+  if (ui::Element* bar = document_->GetElementById(kStackBarId)) {
+    SetClassIfChanged(bar, kStackBarHiddenClass, hidden);
+  }
+}
+
 void ShellNavBarScroll::ProcessEvent(ui::Event& event) {
   ui::Element* target = event.GetTargetElement();
   if (!target) {
@@ -122,6 +147,7 @@ void ShellNavBarScroll::OnPageScroll(ui::Element* scroller) {
   }
   if (page_.OnScroll(from_top_dp)) {
     host->SetClass(kPageHiddenClass, page_.hidden);
+    SetStackBarHidden(page_.hidden);
   }
 }
 
@@ -139,10 +165,12 @@ void ShellNavBarScroll::OnChatScroll(ui::Element* transcript) {
   if (panel && panel->IsClassSet("chat-panel--searching")) {
     chat_.Reset();
     SetClassIfChanged(overlay, kChatHiddenClass, false);
+    SetStackBarHidden(false);
     return;
   }
   if (chat_.OnScroll(FromHomeDp(transcript, true))) {
     overlay->SetClass(kChatHiddenClass, chat_.hidden);
+    SetStackBarHidden(chat_.hidden);
   }
 }
 

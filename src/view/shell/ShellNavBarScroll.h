@@ -20,6 +20,9 @@ namespace pp::dude::view {
  * scroller marked `nav-bar-scroll` sets, on its `nav-bar-host` (the page holding both its bar and the scroller),
  * `nav-bar-hidden` and `nav-bar-scrolled` (content under the bar: it takes its material). It only toggles a class when
  * a state flips; RCSS transitions run the change (transform and opacity, no layout).
+ *
+ * The stack bar (#shell-stack-bar, projects/nav-stacks NV001) is not in any page: it hides with the top page's bar
+ * (`shell-stack-bar--hidden`). Only the top page scrolls, so it follows the last bar that flipped.
  */
 class ShellNavBarScroll : public ui::EventListener {
 public:
@@ -29,6 +32,11 @@ public:
   void Detach();
   /** After a remount: reads the pages' scrollers again and puts the classes back on the new elements. */
   void Refresh();
+  /**
+   * The shown stack's top entry changed (a push or pop, a tab picked): the pages' bars show again and the stack bar
+   * with them, except over a chat whose header stays hidden (`chat_on_top`: the chat is the top entry).
+   */
+  void ShowTopBar(bool chat_on_top);
 
   void ProcessEvent(ui::Event& event) override;
 
@@ -36,6 +44,7 @@ private:
   void OnChatScroll(ui::Element* transcript);
   void OnPageScroll(ui::Element* scroller);
   static ui::Element* PageHost(ui::Element* scroller);
+  void SetStackBarHidden(bool hidden);
 
   ui::ObserverPtr<ui::Element> document_;
   /** #shell-chat-overlay while a chat is open (phone). */

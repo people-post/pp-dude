@@ -324,10 +324,7 @@ std::string ShellLayoutRml::CompactBase() const {
     out << "<div class=\"shell-chat-overlay-chrome row "
         << SurfaceChromeClass(CompactChromeFrostSurface::ChatOverlayHeader, frost, frost_enabled, solid) << "\">";
     out << BarMaterial(frost == CompactChromeFrostSurface::ChatOverlayHeader, frost_enabled, solid);
-    out << "<button class=\"shell-back-btn shell-circle-btn\" type=\"button\" "
-           "data-event-click=\"compact_chat_back()\">";
-    out << "<span class=\"shell-circle-btn-face\"><svg src=\"../icons/v2/back.svg\"></svg></span>";
-    out << "</button>";
+    // The back is the stack bar's chevron (StackBar), above this bar.
     // An AI conversation's bar: a new conversation on the right (DEV/PLAN-minimal-nav.md B). thread_is_ai is the chat
     // model's, new_chat the shell model's (ChatController).
     out << "<div class=\"shell-chat-new-slot\" data-model=\"chat\" data-if=\"thread_is_ai\">";
@@ -434,12 +431,8 @@ std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool unde
   if (titled) {
     out << "<div class=\"nav-bar-bg\"></div>";
   }
-  if (compact[0] != '\0') {
-    // Phones: the round back (DEV/PLAN-minimal-nav.md G); shell-back-btn keeps it chrome for the swipe-back.
-    out << "<button class=\"shell-back-btn shell-circle-btn\" type=\"button\" data-event-click=\"transient_back()\">"
-           "<span class=\"shell-circle-btn-face\"><svg src=\"../icons/v2/back.svg\"></svg></span>"
-           "</button>";
-  } else {
+  // Phones: the back is the stack bar's chevron (StackBar), above this bar. The desktop's page keeps its own.
+  if (compact[0] == '\0') {
     out << "<button class=\"shell-back-btn\" type=\"button\" data-event-click=\"transient_back()\">"
            "<svg src=\"../icons/v2/back.svg\"></svg>"
            "</button>";
@@ -980,6 +973,23 @@ std::string ShellLayoutRml::AiDrawer() const {
   return out.str();
 }
 
+std::string ShellLayoutRml::StackBar() const {
+  if (state_.layout_mode != LayoutMode::Compact) {
+    return {};
+  }
+  // The host clips the bar as it hides upward (shell-stack-bar--hidden, ShellNavBarScroll) and takes no touches:
+  // only the bar's buttons do, so the page's own bar buttons under it keep theirs.
+  std::ostringstream out;
+  out << "<div class=\"shell-stack-bar-host shell-layer-compact\" id=\"shell-stack-bar-host\" data-model=\"window\">";
+  out << "<div class=\"shell-stack-bar\" id=\"shell-stack-bar\">";
+  out << "<button class=\"shell-stack-back shell-circle-btn\" id=\"shell-stack-back\" type=\"button\" "
+         "data-if=\"stack_back_shown\" data-event-click=\"stack_back()\">"
+         "<span class=\"shell-circle-btn-face\"><svg src=\"../icons/v2/back.svg\"></svg></span>"
+         "</button>";
+  out << "</div></div>";
+  return out.str();
+}
+
 std::string ShellLayoutRml::ShellRoot() const {
   std::ostringstream out;
   if (state_.layout_mode == LayoutMode::Expanded) {
@@ -990,6 +1000,7 @@ std::string ShellLayoutRml::ShellRoot() const {
   // Filled by ShellHost::RemountAiDrawerNow (AiDrawer), so opening / closing the drawer never rebuilds this root.
   out << "<div id=\"shell-ai-drawer-host\" class=\"shell-drawer-host\"></div>";
   out << TransientLayer();
+  out << StackBar();
   out << Overlays();
   // The dialog lives only in its mount below: SyncLayout fills the mount right after this root is
   // built, so an inline copy here would leave a second dialog that dialog_close never removes
