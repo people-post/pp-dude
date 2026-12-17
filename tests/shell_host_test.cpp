@@ -659,7 +659,8 @@ TEST(ShellHostHiddenTabTest, SettingsOverAThreadReturnsToTheThreadByEveryRoute) 
   by_ai_segment.OnNavTabClicked("home");
   EXPECT_EQ(by_ai_segment.State().nav_tab, NavTab::Home);
   EXPECT_FALSE(ShellLayout::ChatOpen(by_ai_segment.State())) << "AI leaves for the AI page";
-  EXPECT_FALSE(ShellLayout::StackOf(by_ai_segment.State(), NavTab::Sessions).HasChat()) << "and the thread closes";
+  EXPECT_TRUE(ShellLayout::StackOf(by_ai_segment.State(), NavTab::Sessions).HasChat())
+      << "Chats keeps its thread for the way back (projects/nav-stacks NV002)";
 }
 
 // A second tap on the selected "Settings" goes back to the Settings home from a sub-page.
@@ -859,16 +860,84 @@ TEST(ShellHostHiddenTabTest, TheTitleStripReadsPpDotNicknameOnceThereIsAName) {
 }
 
 // A tab switch closes the pushed pages one by one, each reported to its owner (ContactsController's open flags follow).
-TEST(ShellHostHiddenTabTest, ATabSwitchTellsEveryPushedPageItWasClosed) {
+TEST(ShellHostHiddenTabTest, ATabSwitchKeepsEachTabsPagesAndShowsThemAgain) {
   ShellHost& host = PhoneHost(NavTab::Sessions);
+  std::vector<std::string> popped;
+  std::vector<std::pair<std::string, int>> shown;
+  host.SetOnTransientPopped([&popped](const std::string& key, int) { popped.push_back(key); });
+  host.SetOnPageShown([&shown](const std::string& key, const int page_id) { shown.emplace_back(key, page_id); });
+  const int on_chats = host.PushTransient({.key = "contact_detail"});
+  host.SelectNavTab(NavTab::Home);
+  EXPECT_TRUE(popped.empty()) << "nothing is popped (projects/nav-stacks NV002)";
+  EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages()) << "the AI page shows";
+  const int on_ai = host.PushTransient({.key = "contact_detail"});
+  EXPECT_TRUE(shown.empty()) << "a push is not announced";
+
+  host.SelectNavTab(NavTab::Sessions);
+  EXPECT_EQ(ShellLayout::Stack(host.State()).TopPage()->id, on_chats);
+  EXPECT_EQ(shown, (std::vector<std::pair<std::string, int>>{{"contact_detail", on_chats}}))
+      << "the contact page's owner shows Chats' person again";
+  shown.clear();
+  host.SelectNavTab(NavTab::Home);
+  EXPECT_EQ(shown, (std::vector<std::pair<std::string, int>>{{"contact_detail", on_ai}}));
+  EXPECT_TRUE(popped.empty());
+  host.SetOnTransientPopped(nullptr);
+  host.SetOnPageShown(nullptr);
+}
+
+TEST(ShellHostHiddenTabTest, ATabSwitchOnTheWideLayoutTellsEveryPushedPageItWasClosed) {
+  ShellHost& host = KeptHost();
+  host.SelectNavTab(NavTab::Sessions);
   std::vector<std::string> popped;
   host.SetOnTransientPopped([&popped](const std::string& key, int) { popped.push_back(key); });
   host.PushTransient({.key = "new_chat"});
   host.PushTransient({.key = "add_contact"});
   host.SelectNavTab(NavTab::Home);
-  EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages());
+  EXPECT_FALSE(host.HasTransient(1)) << "the wide layout has no stacks";
   EXPECT_EQ(popped, (std::vector<std::string>{"add_contact", "new_chat"}));
   host.SetOnTransientPopped(nullptr);
+}
+
+TEST(ShellHostHiddenTabTest, ATabAboutToOpenAChatShowsAtItsFirstPage) {
+  ShellHost& host = PhoneHost(NavTab::Sessions);
+  OpenChat(host);
+  host.PushTransient({.key = "group_info"});
+  std::vector<std::string> popped;
+  std::vector<std::string> told_again;
+  host.SetOnTransientPopped([&popped](const std::string& key, int) { popped.push_back(key); });
+  host.SetOnCompactChatShownAgain([&told_again](const std::string& thread) { told_again.push_back(thread); });
+  host.SelectNavTab(NavTab::Home);
+
+  // A Home row opens another chat on Chats (ChatController::OnSelectThread): the old one is not shown first.
+  MakeShellNavigationPorts(host).select_nav_tab_to_open(NavTab::Sessions);
+  EXPECT_EQ(host.State().nav_tab, NavTab::Sessions);
+  EXPECT_TRUE(ShellLayout::Stack(host.State()).Empty()) << "the list, the opening chat goes over it";
+  EXPECT_EQ(popped, (std::vector<std::string>{"group_info"}));
+  EXPECT_TRUE(told_again.empty()) << "chat-1 never comes back into the chat model";
+
+  // On the shown tab (Message on a contact page over the chat): the pages go, the chat stays for the new thread.
+  host.OpenCompactChat("chat-1");
+  host.PushTransient({.key = "contact_detail"});
+  popped.clear();
+  MakeShellNavigationPorts(host).select_nav_tab_to_open(NavTab::Sessions);
+  EXPECT_EQ(popped, (std::vector<std::string>{"contact_detail"}));
+  EXPECT_TRUE(ShellLayout::ChatOpen(host.State()));
+  EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages());
+  host.SetOnTransientPopped(nullptr);
+  host.SetOnCompactChatShownAgain(nullptr);
+}
+
+TEST(ShellHostHiddenTabTest, AHintOpensMeAtTheSettingsHome) {
+  ShellHost& host = PhoneHost(NavTab::Me);
+  std::vector<std::string> backs;
+  host.PushLocalBack("settings_detail", [&backs]() { backs.emplace_back("detail"); });
+  host.PushLocalBack("settings_subpage", [&backs]() { backs.emplace_back("subpage"); });
+  host.SelectNavTab(NavTab::Sessions);
+  EXPECT_TRUE(host.HasLocalBack("settings_subpage")) << "Me keeps its sections while Chats shows";
+  MakeShellNavigationPorts(host).select_nav_tab_to_open(NavTab::Me); // SettingsController::OpenSection
+  EXPECT_EQ(host.State().nav_tab, NavTab::Me);
+  EXPECT_EQ(backs, (std::vector<std::string>{"subpage", "detail"})) << "each section's view put back, top first";
+  EXPECT_FALSE(host.HasLocalBack("settings_detail"));
 }
 
 // One view, one model (projects/nav-stacks NV005): when a pop brings another page of a view up to the top-most of that
@@ -897,8 +966,8 @@ TEST(ShellHostHiddenTabTest, APopNamesThePageAViewShowsAgain) {
   host.SetOnPageShown(nullptr);
 }
 
-// TODO #200: a tab in the bar on Settings (or a page pushed from it) leaves the whole stack and shows that tab.
-TEST(ShellHostHiddenTabTest, ATabTapOnSettingsLeavesTheWholeSettingsStack) {
+// A tab in the bar on Settings (or a page pushed from it) shows that tab; Settings keeps its stack for the way back.
+TEST(ShellHostHiddenTabTest, ATabTapOnSettingsKeepsItsStackForTheWayBack) {
   ShellHost& host = PhoneHost(NavTab::Sessions);
   host.SelectNavTab(NavTab::Me);
   EXPECT_EQ(host.State().nav_bar_tab_str, "me") << "the bar highlights Settings";
@@ -911,6 +980,13 @@ TEST(ShellHostHiddenTabTest, ATabTapOnSettingsLeavesTheWholeSettingsStack) {
   EXPECT_EQ(host.State().nav_tab, NavTab::Home);
   EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages());
   EXPECT_EQ(host.State().nav_bar_tab_str, "home");
+  host.OnNavTabClicked("me");
+  EXPECT_EQ(ShellLayout::Stack(host.State()).PageCount(), 2u) << "the blocked list over the contact, as left";
+
+  // A second tap on Settings goes back to its home, from any page or section.
+  host.PushLocalBack("settings_detail", []() {});
+  host.OnNavTabClicked("me");
+  EXPECT_TRUE(ShellLayout::Stack(host.State()).Empty());
 
   // From the AI page: back to the AI page, by the same tap.
   ShellHost& from_ai = PhoneHost(NavTab::Home);
@@ -919,13 +995,13 @@ TEST(ShellHostHiddenTabTest, ATabTapOnSettingsLeavesTheWholeSettingsStack) {
   from_ai.OnNavTabClicked("home");
   EXPECT_EQ(from_ai.State().nav_tab, NavTab::Home);
 
-  // A secret page hides the bar until it closes; leaving Settings drops the flag too.
+  // A secret page hides the bar on Settings only: it stays with Settings' stack (Settings closes the words itself).
   ShellHost& secret = PhoneHost(NavTab::Home);
   secret.SelectNavTab(NavTab::Me);
   secret.SetSecretPageOpen(true);
   EXPECT_EQ(ShellLayout::CompactTabBarDp(secret.State()), 0.f);
   secret.HiddenTabBack();
-  EXPECT_FALSE(secret.State().secret_page_open);
+  EXPECT_EQ(ShellLayout::CompactTabBarDp(secret.State()), 48.f);
 }
 
 TEST(ShellHostHiddenTabTest, HiddenToHiddenKeepsTheTabBeforeTheFirst) {
@@ -966,10 +1042,13 @@ TEST(ShellHostHiddenTabTest, AnInviteOverAnOpenChatKeepsTheChatForTheWayBack) {
   ASSERT_EQ(changes.size(), 2u);
   EXPECT_TRUE(changes.back().second) << "Home hears the chat is still open (Application keeps it, not the list)";
 
-  // Another tab in the bar closes it as before.
+  // Another tab in the bar shows its own stack; Home keeps the chat for the way back (projects/nav-stacks NV002).
   host.SelectNavTab(NavTab::Sessions);
   EXPECT_FALSE(ShellLayout::ChatOpen(host.State()));
-  EXPECT_FALSE(ShellLayout::StackOf(host.State(), NavTab::Home).HasChat());
+  EXPECT_TRUE(ShellLayout::StackOf(host.State(), NavTab::Home).HasChat());
+  host.SelectNavTab(NavTab::Home);
+  EXPECT_TRUE(ShellLayout::ChatOpen(host.State()));
+  EXPECT_EQ(host.State().primary_pane_key, "chat");
 }
 
 TEST(ShellHostHiddenTabTest, SettingsOpenedOverAnOpenChatReturnsToIt) {
@@ -1044,6 +1123,11 @@ TEST(ShellHostHiddenTabTest, BackToAChatLeftOpenUnderAHiddenTabSaysItIsShownAgai
   EXPECT_EQ(shown_again, 1) << "the chat's messages are read now (ChatController::OnCompactChatShownAgain)";
   EXPECT_TRUE(open_when_told);
   EXPECT_EQ(thread_told, "chat-1") << "the chat's route: the thread it showed";
+  host.SelectNavTab(NavTab::Sessions); // a tab in the bar left and picked again: the same (projects/nav-stacks NV002)
+  EXPECT_EQ(shown_again, 1);
+  host.SelectNavTab(NavTab::Home);
+  EXPECT_EQ(shown_again, 2);
+  EXPECT_EQ(thread_told, "chat-1");
 
   ShellHost& no_chat = PhoneHost(NavTab::Sessions);
   int told = 0;
@@ -1072,6 +1156,7 @@ TEST(ShellHostHiddenTabTest, TheChatShownAgainIsMarkedRead) {
   EXPECT_NE(body.find("presenter_.MarkRead(thread_id);"), std::string::npos);
   EXPECT_NE(body.find("RefreshFromMessaging();"), std::string::npos);
   EXPECT_NE(body.find("scroller_.RequestScrollToLatest();"), std::string::npos);
+  EXPECT_NE(body.find("ShellCloseCompactChat();"), std::string::npos) << "a thread gone meanwhile: the list shows";
 }
 
 TEST(ShellHostHiddenTabTest, ASecondTapOnTheAiTabDoesNotOpenTheAiList) {
@@ -1134,9 +1219,26 @@ struct ShellHostTestAccess {
   }
   static void RunPendingSync(ShellHost& host) { host.FlushPendingSyncLayout(); }
   static bool ChatSlidesIn(const ShellHost& host) { return host.page_enter_pending_id_ == "shell-chat-overlay"; }
+  static void LayoutModeChanged(ShellHost& host) { host.OnLayoutModeChanged(); }
 };
 
 } // namespace pp::dude::view
+
+TEST(ShellHostHiddenTabTest, GoingWideKeepsTheShownTabsPagesAndDropsTheOthers) {
+  ShellHost& host = PhoneHost(NavTab::Home);
+  std::vector<std::string> popped;
+  host.SetOnTransientPopped([&popped](const std::string& key, int) { popped.push_back(key); });
+  host.PushTransient({.key = "contact_detail"});
+  host.SelectNavTab(NavTab::Sessions);
+  OpenChat(host);
+  const int shown_page = host.PushTransient({.key = "group_info"});
+  host.State().layout_mode = LayoutMode::Expanded;
+  ShellHostTestAccess::LayoutModeChanged(host);
+  EXPECT_EQ(popped, (std::vector<std::string>{"contact_detail"})) << "the AI tab's page went";
+  EXPECT_TRUE(host.HasTransient(shown_page)) << "the shown tab's page is the wide pushed-page layer";
+  EXPECT_FALSE(ShellLayout::StackOf(host.State(), NavTab::Sessions).HasChat()) << "the chat is the primary pane";
+  host.SetOnTransientPopped(nullptr);
+}
 
 namespace pbr {
 
@@ -1392,7 +1494,7 @@ TEST(ShellHostTapCoverTest, ATapFromSettingsShowsTheCoverThenTheChatWithNoPageIn
   t.host.ClearForTappedChat();
   EXPECT_EQ(t.host.State().nav_tab, NavTab::Sessions);
   EXPECT_TRUE(t.host.State().overlay_stack.empty()) << "the sheet went";
-  EXPECT_FALSE(t.host.HasLocalBack("settings_detail")) << "the settings page went";
+  EXPECT_TRUE(t.host.HasLocalBack("settings_detail")) << "Settings keeps its page for the way back, unseen";
   t.OpenTappedChat();
   EXPECT_FALSE(ShellHostTestAccess::ChatSlidesIn(t.host)) << "no slide-in over the page left behind";
   t.host.ReleaseTapCover();

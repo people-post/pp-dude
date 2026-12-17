@@ -388,6 +388,8 @@ private:
   void PushPersonPage(const std::function<bool()>& fill);
   /** Pops every pushed page (a contact page, the group's info under it) before a button leaves for a chat. */
   void LeavePages();
+  /** Chats about to show a chat opened from here: at its first page (ShellHost::SelectNavTabToOpen). */
+  void SelectChatsToOpen();
   /** The selected contact cannot be messaged yet: ask for its account's card again (#409). */
   void MaybeRefreshContactCard(const std::string& contact_id);
   bool CloseContactDetailPane();

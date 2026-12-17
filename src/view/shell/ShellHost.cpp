@@ -1039,16 +1039,19 @@ void ShellHost::ClearTabContext(const bool keep_compact_chat) {
     }
     CloseAskSideWhenNoChat();
   }
-  state_.auxiliary_open = false;
   for (NavStack& stack : state_.nav_stacks) {
     // Each pushed page's owner is told it is gone (New chat / Add contact flags), top first; the sections drawn in a
     // tab's view go with it, unasked (the tab's page is built again).
-    while (const std::optional<PaneState> page = stack.PopPage()) {
-      NotifyPagePopped(*page);
+    while (PopPageQuietly(stack)) {
     }
     stack.DropSections();
   }
   state_.secret_page_open = false;
+  LeaveShownPage();
+}
+
+void ShellHost::LeaveShownPage() {
+  state_.auxiliary_open = false;
   pending_dismiss_.reset();
   DetachDismissGestures();
   CloseAiDrawer();
@@ -1082,23 +1085,21 @@ void ShellHost::SelectNavTab(NavTab tab) {
   // The AI drawer never outlives a tab pick, whichever tab (DEV/PLAN-minimal-nav.md C).
   CloseAiDrawer();
   const bool tab_changed = state_.nav_tab != tab;
-  bool chat_shown_again = false;
+  const bool compact = state_.layout_mode == LayoutMode::Compact;
   if (tab_changed) {
     // Phones (DEV/PLAN-minimal-nav.md A): entering a hidden tab (Me, Contacts) from a tab in the bar remembers that
     // tab, whichever way it was entered (avatar, invite link, the AI opening Settings); hidden to hidden keeps it.
     // Remembered in every layout: a window narrowed to the phone layout on Settings still goes back to that tab.
-    // A chat overlay open on that tab stays open under the hidden tab's page, and is there again on the way back.
-    const bool compact = state_.layout_mode == LayoutMode::Compact;
-    const bool from_hidden = ShellLayout::IsHiddenTabOnCompact(state_.nav_tab);
-    const bool to_hidden = ShellLayout::IsHiddenTabOnCompact(tab);
-    if (to_hidden && !from_hidden) {
+    if (ShellLayout::IsHiddenTabOnCompact(tab) && !ShellLayout::IsHiddenTabOnCompact(state_.nav_tab)) {
       state_.tab_before_hidden = state_.nav_tab;
     }
-    // The chat stays on its tab's stack while a hidden tab covers it, and shows again back on that tab.
-    const bool keep_compact_chat = compact && ShellLayout::StackOf(state_, state_.tab_before_hidden).HasChat() &&
-                                   (to_hidden || (from_hidden && tab == state_.tab_before_hidden));
-    chat_shown_again = keep_compact_chat && from_hidden && !to_hidden;
-    ClearTabContext(keep_compact_chat);
+    if (compact) {
+      // Every tab keeps its stack (projects/nav-stacks NV002): the one left stays as it was, a chat under a hidden tab
+      // included; only what belongs to the page on screen goes.
+      LeaveShownPage();
+    } else {
+      ClearTabContext();
+    }
     // The new root page opens at its top, large title showing.
     SetLargeTitleCollapsed(false);
   }
@@ -1107,6 +1108,11 @@ void ShellHost::SelectNavTab(NavTab tab) {
   const bool back_to_ai_home = !tab_changed && tab == NavTab::Home && state_.layout_mode == LayoutMode::Expanded &&
                                !state_.primary_pane_key.empty() && state_.primary_pane_key != "home";
   state_.nav_tab = tab;
+  const bool stack_shown_again = tab_changed && compact;
+  if (stack_shown_again) {
+    // The chat the shown page sits over: the picked tab's own, or under a hidden tab the one of the tab it came from.
+    state_.primary_pane_key = ShellLayout::StackOf(state_, ShellLayout::ChatTab(state_)).HasChat() ? "chat" : "";
+  }
   ShellLayout::SyncNavTabString(state_);
   RefreshCallIndicators(); // the Chats icon's call dot is for the other tabs
   // The tab bar highlights the tab a hidden tab's page (Settings) was entered from.
@@ -1115,11 +1121,43 @@ void ShellHost::SelectNavTab(NavTab tab) {
   if ((tab_changed || back_to_ai_home) && on_nav_tab_changed_) {
     on_nav_tab_changed_(tab);
   }
-  if (chat_shown_again && on_compact_chat_shown_again_) {
-    // Messages that came while the hidden tab covered the chat were not on screen; they are now.
-    on_compact_chat_shown_again_(ShellLayout::Stack(state_).ChatThread());
+  if (stack_shown_again) {
+    if (ShellLayout::ChatOpen(state_) && on_compact_chat_shown_again_) {
+      // The tab's chat is on screen again: its thread comes back into the one chat model, and what came while it was
+      // covered is read now.
+      on_compact_chat_shown_again_(ShellLayout::Stack(state_).ChatThread());
+    }
+    NotifyPagesShown(); // the tab's pages come back into their views' models
   }
   RequestSyncLayout();
+}
+
+void ShellHost::SelectNavTabToOpen(const NavTab tab) {
+  const bool compact = state_.layout_mode == LayoutMode::Compact;
+  const bool allowed = !state_.unlock_in_progress || tab == NavTab::Home;
+  if (compact && allowed) {
+    LeaveShownPage();
+    NavStack& stack = ShellLayout::StackOf(state_, tab);
+    PopStackToChat(stack);
+    if (tab != state_.nav_tab) {
+      stack.CloseChat(); // not shown again first: what opens takes its place
+    }
+  }
+  SelectNavTab(tab);
+  if (compact && allowed) {
+    NotifyPagesShown();
+    DirtyNavChrome();
+  }
+}
+
+void ShellHost::PopStackToChat(NavStack& stack) {
+  for (const NavEntry* top = stack.Top(); top && top->kind != NavEntryKind::Chat; top = stack.Top()) {
+    if (top->kind == NavEntryKind::Page) {
+      PopPageQuietly(stack); // its owner hears it go
+    } else if (std::optional<NavEntry> section = stack.PopSection(); section && section->pop_section) {
+      section->pop_section(); // the view under it comes back
+    }
+  }
 }
 
 void ShellHost::SetSecretPageOpen(const bool open) {
@@ -1455,13 +1493,20 @@ bool ShellHost::HasTransient(const int page_id) const {
                      [page_id](const NavStack& stack) { return stack.HasPage(page_id); });
 }
 
+bool ShellHost::TransientOnShownStack(const int page_id) const {
+  return ShellLayout::Stack(state_).HasPage(page_id);
+}
+
 void ShellHost::CloseTransient(const int page_id) {
-  if (!ShellLayout::Stack(state_).HasPage(page_id)) {
+  const auto holder = std::find_if(state_.nav_stacks.begin(), state_.nav_stacks.end(),
+                                   [page_id](const NavStack& stack) { return stack.HasPage(page_id); });
+  if (holder == state_.nav_stacks.end()) {
     return;
   }
-  while (const PaneState* top = ShellLayout::Stack(state_).TopPage()) {
+  NavStack& stack = *holder;
+  while (const PaneState* top = stack.TopPage()) {
     const bool last = top->id == page_id;
-    PopPageQuietly();
+    PopPageQuietly(stack);
     if (last) {
       break;
     }
@@ -1471,10 +1516,11 @@ void ShellHost::CloseTransient(const int page_id) {
 }
 
 void ShellHost::PopAllTransients() {
-  if (!ShellLayout::Stack(state_).HasPages()) {
+  NavStack& stack = ShellLayout::Stack(state_);
+  if (!stack.HasPages()) {
     return;
   }
-  while (PopPageQuietly()) {
+  while (PopPageQuietly(stack)) {
     // each pushed page's owner is told it is gone, top first
   }
   NotifyPagesShown();
@@ -1482,15 +1528,15 @@ void ShellHost::PopAllTransients() {
 }
 
 void ShellHost::PopTransient() {
-  if (!PopPageQuietly()) {
+  if (!PopPageQuietly(ShellLayout::Stack(state_))) {
     return;
   }
   NotifyPagesShown();
   RequestSyncLayout();
 }
 
-bool ShellHost::PopPageQuietly() {
-  const std::optional<PaneState> page = ShellLayout::Stack(state_).PopPage();
+bool ShellHost::PopPageQuietly(NavStack& stack) {
+  const std::optional<PaneState> page = stack.PopPage();
   if (!page) {
     return false;
   }
@@ -2708,13 +2754,9 @@ void ShellHost::ClearForTappedChat() {
       CloseLayer(id);
     }
   }
-  if (ShellLayout::IsHiddenTabOnCompact(state_.nav_tab)) {
-    // A chat left open under Settings / Contacts is not shown again on the way: the tapped one replaces it.
-    CloseCompactChat();
-    SelectNavTab(NavTab::Sessions);
-  } else {
-    ClearTabContext(/*keep_compact_chat=*/true); // pushed pages and the drawer; the chat page is reused
-  }
+  // The tab shown at its first page, the tapped chat about to open over it: from Settings / Contacts that is Chats (a
+  // chat left there is not shown again on the way); otherwise the tab shown, whose chat page is reused.
+  SelectNavTabToOpen(ShellLayout::IsHiddenTabOnCompact(state_.nav_tab) ? NavTab::Sessions : state_.nav_tab);
   RequestSyncLayout(false, "tapped_chat");
 }
 
@@ -3638,8 +3680,16 @@ void ShellHost::OnLayoutModeChanged() {
   statusbar_.RefreshVisibility();
   RefreshCallIndicators();
   if (state_.layout_mode == LayoutMode::Expanded) {
+    // The wide layout has no stacks (projects/nav-stacks § 7): the shown tab's pages become its pushed-page layer, the
+    // other tabs' stacks go.
+    const NavStack* shown = &ShellLayout::Stack(state_);
     for (NavStack& stack : state_.nav_stacks) {
       stack.CloseChat(); // the wide layout's chat is the primary pane
+      if (&stack != shown) {
+        while (PopPageQuietly(stack)) {
+        }
+        stack.DropSections();
+      }
     }
     if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::CompactChatOverlay) {
       pending_dismiss_.reset();
@@ -5121,16 +5171,12 @@ void ShellHost::OnNavTabClicked(const std::string& tab_name) {
     DirtyNavChrome();
     RequestSyncLayout();
   }
-  // On Settings (and the pages pushed from it) a tab in the bar leaves the whole stack at once, as if Settings had never
-  // been opened (TODO #200); SelectNavTab then drops the rest of the tab's context.
-  while (ShellLayout::SettingsTabBarShown(state_) && ShellLayout::Stack(state_).HasPages()) {
-    PopTransient();
-  }
-  // A second tap on the selected "Settings" segment goes back to the Settings home, from any sub-page.
+  // A second tap on the selected "Settings" segment goes back to the Settings home, from any page or section over it.
   if (tab == NavTab::Me && state_.nav_tab == NavTab::Me && state_.layout_mode == LayoutMode::Compact) {
-    while (ShellLayout::Stack(state_).TopSection()) {
-      CommitDismiss(DismissTarget::LocalBack);
-    }
+    PopStackToChat(ShellLayout::Stack(state_));
+    NotifyPagesShown();
+    DirtyNavChrome();
+    RequestSyncLayout();
   }
   SelectNavTab(tab);
 }

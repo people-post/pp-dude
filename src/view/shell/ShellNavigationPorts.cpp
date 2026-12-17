@@ -15,11 +15,13 @@ ShellNavigationPorts MakeShellNavigationPorts(ShellHost& shell) {
   navigation.has_local_back = [&shell](const std::string& id) { return shell.HasLocalBack(id); };
   navigation.set_secret_page_open = [&shell](const bool open) { shell.SetSecretPageOpen(open); };
   navigation.select_nav_tab = [&shell](const NavTab tab) { shell.SelectNavTab(tab); };
+  navigation.select_nav_tab_to_open = [&shell](const NavTab tab) { shell.SelectNavTabToOpen(tab); };
   navigation.clear_primary_pane = [&shell]() { shell.ClearPrimaryPane(); };
   navigation.set_primary_pane = [&shell](const std::string& key) { shell.SetPrimaryPane(key); };
   navigation.push_transient = [&shell](const PaneSpec& spec) { return shell.PushTransient(spec); };
   navigation.pop_transient = [&shell]() { shell.PopTransient(); };
   navigation.has_transient = [&shell](const int page_id) { return shell.HasTransient(page_id); };
+  navigation.transient_on_shown_stack = [&shell](const int page_id) { return shell.TransientOnShownStack(page_id); };
   navigation.close_transient = [&shell](const int page_id) { shell.CloseTransient(page_id); };
   navigation.pop_all_transients = [&shell]() { shell.PopAllTransients(); };
   navigation.open_compact_chat = [&shell](const std::string& thread_id) { shell.OpenCompactChat(thread_id); };

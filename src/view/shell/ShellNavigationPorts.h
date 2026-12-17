@@ -122,16 +122,20 @@ struct ShellNavigationPorts {
   std::function<void(bool open)> set_secret_page_open;
 
   std::function<void(NavTab tab)> select_nav_tab;
+  /** Something is about to open on `tab` (a chat, a settings section): shown at its first page (ShellHost::SelectNavTabToOpen). */
+  std::function<void(NavTab tab)> select_nav_tab_to_open;
   std::function<void()> clear_primary_pane;
   std::function<void(const std::string& key)> set_primary_pane;
   /** A page pushed over what shows (ShellHost::PushTransient); returns its id. */
   std::function<int(const PaneSpec& spec)> push_transient;
   std::function<void()> pop_transient;
-  /** Pushed page `page_id` is still in the stack (popped by its back, a swipe, a tab switch or code otherwise). */
+  /** Pushed page `page_id` is still on a tab's stack (popped by its back, a swipe or code otherwise). */
   std::function<bool(int page_id)> has_transient;
+  /** Pushed page `page_id` is on the shown tab's stack (another tab keeps it while that tab is left). */
+  std::function<bool(int page_id)> transient_on_shown_stack;
   /** Pops pushed page `page_id` and the pages over it (ShellHost::CloseTransient). */
   std::function<void(int page_id)> close_transient;
-  /** Pops every pushed page (leaving for a chat from a page pushed over another chat). */
+  /** Pops every pushed page of the shown stack (leaving for a chat from a page pushed over another chat). */
   std::function<void()> pop_all_transients;
   std::function<void(const std::string& thread_id)> open_compact_chat;
   std::function<void()> close_compact_chat;

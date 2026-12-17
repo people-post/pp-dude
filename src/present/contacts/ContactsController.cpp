@@ -533,9 +533,7 @@ void ContactsController::NavigateToChatSession() {
   LeavePages();
   CloseAddContactPage();
   CloseNewChatPage();
-  if (shell_navigation_.select_nav_tab) {
-    shell_navigation_.select_nav_tab(NavTab::Sessions);
-  }
+  SelectChatsToOpen();
   if (shell_navigation_.set_primary_pane) {
     shell_navigation_.set_primary_pane("chat");
   }
@@ -741,7 +739,10 @@ void ContactsController::Refresh() {
 
 void ContactsController::OnNavTabActivated() {
   FlushPending();
-  view().selected = {};
+  if (!DetailPageOpen()) {
+    // A contact page kept on a tab's stack (projects/nav-stacks NV002) still shows the person it was pushed for.
+    view().selected = {};
+  }
   contact_dirty_ = false;
   debounce_deadline_ms_ = 0;
   view().search_query = "";
@@ -939,6 +940,14 @@ void ContactsController::RefreshMemberIcon(const std::function<std::string(const
   view().selected.icon_src = icon.c_str();
   DirtyAll();
   NotifySurfaceChanged();
+}
+
+void ContactsController::SelectChatsToOpen() {
+  if (shell_navigation_.select_nav_tab_to_open) {
+    shell_navigation_.select_nav_tab_to_open(NavTab::Sessions); // Chats' own chat is not shown again first
+  } else if (shell_navigation_.select_nav_tab) {
+    shell_navigation_.select_nav_tab(NavTab::Sessions);
+  }
 }
 
 void ContactsController::LeavePages() {
@@ -2585,9 +2594,7 @@ void ContactsController::OnOpenThread(const std::string& thread_id) {
     return;
   }
   LeavePages();
-  if (shell_navigation_.select_nav_tab) {
-    shell_navigation_.select_nav_tab(NavTab::Sessions);
-  }
+  SelectChatsToOpen();
   if (shell_navigation_.set_primary_pane) {
     shell_navigation_.set_primary_pane("chat");
   }

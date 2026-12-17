@@ -118,7 +118,11 @@ public:
   SettingsCommands& Commands();
   const SettingsCommands& Commands() const;
   bool RegisterModel(ui::Context* context);
-  void OnNavTabActivated();
+  /**
+   * Me shown. `keep_place`: on phones the tab kept its stack (projects/nav-stacks NV002), so the section and page open
+   * when it was left show again; otherwise it starts at the Settings home. Values are read again either way.
+   */
+  void OnNavTabActivated(bool keep_place = false);
   /** Persist nickname / dirty sections when leaving Me (tab or sheet). */
   void OnMeSurfaceClosed();
   /**
@@ -310,6 +314,8 @@ private:
    * reveal still on the PIN gate is void. A call screen, a tab switch, the wide pane replaced.
    */
   void CloseRecoveryPhraseOrVoidReveal();
+  /** From another tab: Me shows at its first page, a section about to open over it (ShellHost::SelectNavTabToOpen). */
+  void SelectMeToOpen();
   void OnCloseSecurityPage() override;
   /**
    * Help → Open-source licences: row `index` opens that component's text over the list, titled with its name; back

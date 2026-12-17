@@ -2012,7 +2012,9 @@ void PeoplePickerController::FinishOpenThread() {
   if (shell_navigation_.close_page_sheets) {
     shell_navigation_.close_page_sheets(); // a chat opened from sheets stacked over each other: all of them go
   }
-  if (shell_navigation_.select_nav_tab) {
+  if (shell_navigation_.select_nav_tab_to_open) {
+    shell_navigation_.select_nav_tab_to_open(NavTab::Sessions); // Chats' own chat is not shown again first
+  } else if (shell_navigation_.select_nav_tab) {
     shell_navigation_.select_nav_tab(NavTab::Sessions);
   }
   if (shell_navigation_.set_primary_pane) {

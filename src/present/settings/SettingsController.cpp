@@ -774,17 +774,19 @@ void SettingsController::OnShellLayoutSynced() {
   }
 }
 
-void SettingsController::OnNavTabActivated() {
-  log().info << "OnNavTabActivated";
+void SettingsController::OnNavTabActivated(const bool keep_place) {
+  log().info << "OnNavTabActivated keep_place=" << keep_place;
   // Load only — never flush on activate (bindings may still be empty).
   dirty_sections_.clear();
   debounce_deadline_ms_ = 0;
-  screen().show_detail = false;
-  screen().selected_id.clear();
-  screen().selected_title.clear();
-  ResetSecurityPage();
-  if (shell_navigation_.clear_local_back) {
-    shell_navigation_.clear_local_back("settings_detail");
+  if (!keep_place) {
+    screen().show_detail = false;
+    screen().selected_id.clear();
+    screen().selected_title.clear();
+    ResetSecurityPage();
+    if (shell_navigation_.clear_local_back) {
+      shell_navigation_.clear_local_back("settings_detail");
+    }
   }
   compact_layout_ = ChromeSnapshot().layout_mode == LayoutMode::Compact;
   // Remount gate must wrap Reload/Sync: an empty nickname binding vs a prior baseline
@@ -1969,12 +1971,20 @@ void SettingsController::OpenNetworkSettings() {
   OpenSection("advanced");
 }
 
+void SettingsController::SelectMeToOpen() {
+  // Me at its first page (projects/nav-stacks NV007): the section opens over the Settings home, not over a section the
+  // tab kept from before.
+  if (shell_navigation_.select_nav_tab_to_open) {
+    shell_navigation_.select_nav_tab_to_open(NavTab::Me);
+  } else if (shell_navigation_.select_nav_tab) {
+    shell_navigation_.select_nav_tab(NavTab::Me);
+  }
+}
+
 void SettingsController::OpenSection(const std::string& section_id) {
   const ShellChromeSnapshot chrome = ChromeSnapshot();
   if (chrome.nav_tab != NavTab::Me) {
-    if (shell_navigation_.select_nav_tab) {
-      shell_navigation_.select_nav_tab(NavTab::Me);
-    }
+    SelectMeToOpen();
     // OnNavTabActivated clears selection; open the page on the next UI turn.
     AppRuntime::PostUI([this, section_id]() { OnSelectSection(section_id); });
     return;
@@ -2001,9 +2011,7 @@ bool SettingsController::OfferNodeRelayLink(const std::string& text) {
     my_relays_.StartAddWith(text);
   };
   if (ChromeSnapshot().nav_tab != NavTab::Me) {
-    if (shell_navigation_.select_nav_tab) {
-      shell_navigation_.select_nav_tab(NavTab::Me);
-    }
+    SelectMeToOpen();
     AppRuntime::PostUI(open); // OnNavTabActivated clears the selection: open on the next UI turn (as OpenSection)
     return true;
   }

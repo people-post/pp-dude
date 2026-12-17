@@ -968,6 +968,7 @@ private:
   int GroupInfoPushPage(const PaneSpec& spec) override;
   void GroupInfoClosePage(int page_id) override;
   bool GroupInfoPageOpen(int page_id) const override;
+  bool GroupInfoPageShown(int page_id) const override;
   void GroupInfoCall(const std::string& thread_id, bool video) override;
   void GroupInfoMute(const std::string& thread_id, bool muted) override;
   void GroupInfoRename(const std::string& thread_id, bool for_everyone) override;
@@ -1017,6 +1018,8 @@ private:
   /** The call site is passed on as the request's reason (ShellHost::RequestSyncLayout). */
   void ShellSyncLayout(bool restore_focus_after = false, std::source_location where = std::source_location::current());
   void ShellSelectNavTab(NavTab tab);
+  /** A chat is about to open on `tab`: on phones the tab shows at its first page (ShellHost::SelectNavTabToOpen). */
+  void ShellSelectNavTabToOpen(NavTab tab);
   void ShellSetPrimaryPane(const std::string& key);
   void ShellOpenCompactChat();
   void ShellCloseCompactChat();

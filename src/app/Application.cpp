@@ -316,8 +316,8 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     if (previous == NavTab::Me && tab != NavTab::Me) {
       settings.OnMeSurfaceClosed();
     }
-    // Back from a phone hidden tab (Me, Contacts) to a chat overlay left open under it: the chat is still the one
-    // shown, so Home / Chats are not reset to their lists (DEV/PLAN-minimal-nav.md A).
+    // A phone tab shown again with its chat on top (projects/nav-stacks NV002): the chat is what shows, so Home / Chats
+    // are not reset to their lists.
     const bool back_to_open_chat = ShellLayout::ChatOpen(shell.State());
     if (tab == NavTab::Home && !back_to_open_chat) {
       chat.OnHomeTabActivated();
@@ -330,7 +330,8 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
       contacts.OnNavTabActivated();
     }
     if (tab == NavTab::Me) {
-      settings.OnNavTabActivated();
+      // Phones keep the tab's stack (projects/nav-stacks NV002): a section left open shows again.
+      settings.OnNavTabActivated(/*keep_place=*/!ShellLayout::StackOf(shell.State(), NavTab::Me).Empty());
     }
     previous = tab;
     if (badges) {
@@ -1992,8 +1993,8 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
 
     const ShellNavigationPorts nav = MakeShellNavigationPorts(*shell_);
-    if (nav.select_nav_tab) {
-      nav.select_nav_tab(NavTab::Sessions);
+    if (nav.select_nav_tab_to_open) {
+      nav.select_nav_tab_to_open(NavTab::Sessions);
     }
     if (nav.set_primary_pane) {
       nav.set_primary_pane("chat");

@@ -165,10 +165,19 @@ public:
   /** After the panel's slot opened or closed by any path (the button, its X, Escape, a layout change). */
   void SetOnAskSideChanged(std::function<void(bool open)> callback) { on_ask_side_changed_ = std::move(callback); }
   /**
-   * On phones, moving from a tab in the bar to a hidden tab (ShellLayout::IsHiddenTabOnCompact: Me, Contacts) by any
-   * path remembers the tab left, for HiddenTabBack; a chat overlay open there stays open under the hidden tab's page.
+   * Shows `tab`. On phones every tab keeps its stack (projects/nav-stacks NV002): the tab left stays as it was, the tab
+   * picked shows its own again (its chat's thread back in the chat model, its pages' owners told). Moving from a tab in
+   * the bar to a hidden tab (ShellLayout::IsHiddenTabOnCompact: Me, Contacts) remembers the tab left, for
+   * HiddenTabBack. The wide layout has no stacks: a tab switch clears what was open.
    */
   void SelectNavTab(NavTab tab);
+  /**
+   * Something is about to open on `tab` (a chat from a row elsewhere, Message, a notification; a settings section from
+   * a hint): on phones the tab shows at its first page, so it goes over the tab's own page and its back leads there.
+   * Pages and sections go top first, each through its owner; another tab's chat goes too (nothing of it shows first),
+   * the shown tab's chat stays for the opening chat to replace.
+   */
+  void SelectNavTabToOpen(NavTab tab);
   /** A tab-bar click (the select_nav_tab event); a second tap on the AI tab stays put. */
   void OnNavTabClicked(const std::string& tab_name);
   /** Phone hidden tab's root page (its back, edge swipe, system back): the tab it was entered from (else Chats). */
@@ -222,7 +231,10 @@ public:
    * still asked. One decision with SetChatsLink (ApplyChatsLinkLine). Dirties only on change.
    */
   void SetChatsReceiving(bool receiving);
-  /** `keep_compact_chat`: a chat overlay stays open (under a hidden tab, or again on the way back to it). */
+  /**
+   * Empties every tab's stack (pages and sections; the chats unless `keep_compact_chat`) and closes what goes with
+   * the page shown: a reset of the profile, the wide layout's tab switch, a notification tap's chat.
+   */
   void ClearTabContext(bool keep_compact_chat = false);
   void SetPrimaryPane(const std::string& key);
   void ClearPrimaryPane();
@@ -238,9 +250,14 @@ public:
   void PopTransient();
   /** Pushed page `page_id` is still on a stack (any tab's). */
   bool HasTransient(int page_id) const;
-  /** Pops pushed page `page_id` and every page over it, top first; nothing when it is gone already. */
+  /** Pushed page `page_id` is on the shown tab's stack (on top or under other pages). */
+  bool TransientOnShownStack(int page_id) const;
+  /**
+   * Pops pushed page `page_id` and every page over it, top first, on whichever tab's stack it is; nothing when it is
+   * gone already.
+   */
   void CloseTransient(int page_id);
-  /** Pops every pushed page, top first. */
+  /** Pops every pushed page of the shown stack, top first. */
   void PopAllTransients();
   int PushLayer(const PaneSpec& spec);
   void CloseLayer(int layer_id = -1);
@@ -824,8 +841,12 @@ private:
   /** The slot's classes, the mounted view and the beside / drawer choice follow `ask_side_open` (UI thread). */
   void RefreshAskSide(bool opening, bool refocus_chat = false);
   void CloseAskSideWhenNoChat();
-  /** Takes the shown stack's top page off and tells its owner, but not who shows next (NotifyPagesShown). */
-  bool PopPageQuietly();
+  /** Takes the stack's top page off and tells its owner, but not who shows next (NotifyPagesShown). */
+  bool PopPageQuietly(NavStack& stack);
+  /** Closes what belongs to the page shown, not to a stack: the side sheet, a pending back, the gestures, the drawer. */
+  void LeaveShownPage();
+  /** Takes every page and section off the stack, top first, each owner told (pages) or its view put back (sections). */
+  void PopStackToChat(NavStack& stack);
   /** A pushed page is off its stack: its owner hears it (SetOnTransientPopped). */
   void NotifyPagePopped(const PaneState& page);
   /** After pops or a tab switch: each view whose top-most page on the shown stack changed shows it (SetOnPageShown). */
