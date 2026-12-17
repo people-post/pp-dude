@@ -13,7 +13,7 @@ every step leaves the app working.
   per stack above its pages: the chevron (from the stack's depth), the small title; titles cross-fade with the slide
   and follow a swipe. Pages lose their own back and title rows. The large title on a stack's first page collapses into
   the bar (NV004).
-- [ ] **nv4 The bar's buttons and the chat's centre** (nv4a the pages' items; nv4b the chat). Each page's bar items
+- [x] **nv4 The bar's buttons and the chat's centre** (nv4a the pages' items; nv4b the chat). Each page's bar items
   (its `<key>_bar` view, design § 3) mounted into the bar; the chat's avatar, name and status as the bar's centre;
   search and forward modes replace the items.
 - [ ] **nv5 Scroll states and the tab bar.** The bar's material and fade move into it from the pages; hide-on-scroll

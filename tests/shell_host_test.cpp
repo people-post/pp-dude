@@ -573,13 +573,14 @@ TEST(ShellHostPhoneTabsTest, TheStackBarsChevronFollowsTheShownStack) {
   EXPECT_FALSE(host.State().stack_back_shown) << "Chats' first page";
   OpenChat(host);
   EXPECT_TRUE(host.State().stack_back_shown) << "a chat";
+  // The chat's working-set sheet is above the bar, its scrim dimming it (components.rcss): the bar stays as it is, and a
+  // page pushed closes the sheet, which would cover it.
   host.SetAuxiliaryAvailable(true);
   host.OpenAuxiliary();
   ASSERT_TRUE(host.State().auxiliary_open);
-  EXPECT_FALSE(host.State().stack_back_shown) << "the chat's own sheet covers the bar";
-  host.CloseAuxiliary();
   EXPECT_TRUE(host.State().stack_back_shown);
   host.PushTransient({.key = "contact_detail"});
+  EXPECT_FALSE(host.State().auxiliary_open) << "a page pushed closes the sheet";
   EXPECT_TRUE(host.State().stack_back_shown) << "a page over the chat";
   host.SelectNavTab(NavTab::Me);
   EXPECT_FALSE(host.State().stack_back_shown) << "Settings' first page";

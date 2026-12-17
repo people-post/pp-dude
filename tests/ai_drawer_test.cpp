@@ -199,14 +199,17 @@ TEST(AiDrawerTest, TheLayerIsAboveTheTabBarWithAScrimThatCloses) {
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f);
 }
 
+// Its bar is the chat's in the stack bar (chat_bar.rml, projects/nav-stacks § 3); the shell's chrome is its material.
 TEST(AiDrawerTest, AnAiConversationsBarHasANewConversationButton) {
   ShellState state;
   state.layout_mode = LayoutMode::Compact;
   state.nav_tab = NavTab::Home;
   ShellLayout::Stack(state).OpenChat();
-  const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
-  EXPECT_TRUE(Has(rml, "<div class=\"shell-chat-new-slot\" data-model=\"chat\" data-if=\"thread_is_ai\">"));
-  EXPECT_TRUE(Has(rml, "data-model=\"shell\" data-event-click=\"new_chat()\""));
+  EXPECT_EQ(ViewCatalog::BarKey(ShellLayout::StackBarView(state, ShellLayout::Stack(state).Top())), "chat_bar");
+  EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "new_chat()"));
+  const std::string bar = ViewCatalog::LoadFile(std::string(PP_BROWSER_ASSETS_DIR) + "/views/chat_bar.rml");
+  EXPECT_TRUE(Has(bar, "<div class=\"stack-bar-items row\" data-if=\"thread_is_ai\">"));
+  EXPECT_TRUE(Has(bar, "data-model=\"shell\" data-event-click=\"new_chat()\""));
 }
 
 // --- the drag that opens it -------------------------------------------------------------------------------------

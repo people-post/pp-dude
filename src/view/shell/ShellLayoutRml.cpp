@@ -320,14 +320,7 @@ std::string ShellLayoutRml::CompactBase() const {
     out << "<div class=\"shell-chat-overlay-chrome row "
         << SurfaceChromeClass(CompactChromeFrostSurface::ChatOverlayHeader, frost, frost_enabled, solid) << "\">";
     out << BarMaterial(frost == CompactChromeFrostSurface::ChatOverlayHeader, frost_enabled, solid);
-    // The back is the stack bar's chevron (StackBar), above this bar.
-    // An AI conversation's bar: a new conversation on the right (DEV/PLAN-minimal-nav.md B). thread_is_ai is the chat
-    // model's, new_chat the shell model's (ChatController).
-    out << "<div class=\"shell-chat-new-slot\" data-model=\"chat\" data-if=\"thread_is_ai\">";
-    out << "<button class=\"shell-circle-btn shell-chat-new-btn\" type=\"button\" data-model=\"shell\" "
-           "data-event-click=\"new_chat()\">";
-    out << "<span class=\"shell-circle-btn-face\"><svg src=\"../icons/v2/compose.svg\"></svg></span>";
-    out << "</button></div>";
+    // The material only: the back, the chat's header and its buttons are the stack bar's (chat_bar.rml), above it.
     out << "<div class=\"bar-fade\"></div>";
     out << "</div>";
     out << "<div class=\"shell-pane-body\" id=\"pane-body-chat\"></div>";

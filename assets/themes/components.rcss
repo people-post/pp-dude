@@ -4499,8 +4499,8 @@ select selectbox option {
   transform: translateX(0);
 }
 
-/* Phone chat: ONE nav bar (DESIGN-pp-ui 8.1), 56dp at rest. This row is the bar's material and the back button;
-   the chat pane's own header row is lifted onto it, right of the button (see .chat-header below). */
+/* Phone chat: ONE nav bar (DESIGN-pp-ui 8.1), 56dp at rest. This row is the bar's material; the back, the chat's
+   header row and its buttons are the stack bar's, above it (chat_bar.rml, .chat-bar below). */
 .shell-chat-overlay-chrome {
   position: absolute;
   top: 0;
@@ -4512,10 +4512,6 @@ select selectbox option {
   height: 56dp;
   padding: 0;
   box-sizing: border-box;
-}
-
-.shell-layer-compact .shell-chat-overlay-chrome {
-  padding-left: 12dp;
 }
 
 /* Phones: the shown stack's bar (projects/nav-stacks NV001), above its pages (30) and under the status bar's band (35),
@@ -4641,10 +4637,11 @@ select selectbox option {
   visibility: hidden;
 }
 
+/* The chat's content starts under the bar: the 56dp bar and 7dp of air (the transcript runs up under both). */
 .shell-chat-overlay .shell-pane-body {
   flex: 1;
   min-height: 0;
-  padding-top: 56dp;
+  padding-top: 63dp;
   box-sizing: border-box;
 }
 
@@ -4653,42 +4650,55 @@ select selectbox option {
   padding-bottom: 0;
 }
 
-.shell-chat-overlay .chat-header {
-  position: relative;
-  z-index: 3;
+/* The chat's header in the stack bar (chat_bar.rml): right of the chevron (12dp + 52dp) to the screen's right edge, its
+   buttons 8dp in; an AI conversation's leaves room for its new-conversation button. The whole row takes touches (the
+   avatar and the name open the person's sheet). */
+.chat-bar .chat-header {
+  position: absolute;
+  top: 0;
+  left: 64dp;
+  right: 0;
   height: 55dp;
-  margin: -56dp -12dp 8dp 52dp;
+  margin: 0;
   padding: 0 8dp 0 0;
   border-radius: 0;
   border-left-width: 0;
   overflow: hidden;
 }
 
-.shell-chat-overlay .chat-header-main {
+.chat-bar--ai .chat-header {
+  right: 64dp;
+}
+
+#shell-stack-block .chat-header {
+  pointer-events: auto;
+}
+
+.chat-bar .chat-header-main {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 8dp;
 }
 
-.shell-chat-overlay .chat-header-text {
+.chat-bar .chat-header-text {
   flex: 1;
   min-width: 0;
 }
 
-.shell-chat-overlay .chat-header-type-icon {
+.chat-bar .chat-header-type-icon {
   display: none;
 }
 
 /* The tap box around the avatar: 44dp, the negative margin keeps the avatar where it was. */
-.shell-chat-overlay .chat-header-avatar-hit {
+.chat-bar .chat-header-avatar-hit {
   display: block;
   flex-shrink: 0;
   padding: 2dp;
   margin: 0 -2dp;
 }
 
-.shell-chat-overlay .chat-header-avatar {
+.chat-bar .chat-header-avatar {
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -4699,22 +4709,22 @@ select selectbox option {
   overflow: hidden;
 }
 
-.shell-chat-overlay .chat-header-avatar .avatar-photo {
+.chat-bar .chat-header-avatar .avatar-photo {
   width: 40dp;
   height: 40dp;
 }
 
-.shell-chat-overlay .chat-header-avatar .chat-row-avatar-letter {
+.chat-bar .chat-header-avatar .chat-row-avatar-letter {
   font-size: 17dp;
   line-height: 22dp;
 }
 
-.shell-chat-overlay .chat-header-avatar .chat-row-avatar-icon {
+.chat-bar .chat-header-avatar .chat-row-avatar-icon {
   width: 22dp;
   height: 22dp;
 }
 
-.shell-chat-overlay .chat-header-title {
+.chat-bar .chat-header-title {
   font-size: 18dp;
   line-height: 23dp;
   font-weight: bold;
@@ -4725,23 +4735,23 @@ select selectbox option {
 
 /* Phones: the line under the name is the link path (direct / encrypted relay) of a 1:1 chat; the long encryption
    subtitle stays desktop-only, and a group shows only its member count. */
-.shell-chat-overlay .chat-header-meta-row {
+.chat-bar .chat-header-meta-row {
   margin-top: 0;
 }
 
-.shell-chat-overlay .chat-peer-path--group,
-.shell-chat-overlay .chat-header-meta-row .chat-header-subtitle {
+.chat-bar .chat-peer-path--group,
+.chat-bar .chat-header-meta-row .chat-header-subtitle {
   display: none;
 }
 
-.shell-chat-overlay .chat-peer-link {
+.chat-bar .chat-peer-link {
   font-size: 13dp;
   line-height: 16dp;
   opacity: 1;
   white-space: nowrap;
 }
 
-.shell-chat-overlay .chat-header-phone-subtitle {
+.chat-bar .chat-header-phone-subtitle {
   display: block;
   margin: 0;
   font-size: 12dp;
@@ -4751,7 +4761,7 @@ select selectbox option {
   text-overflow: ellipsis;
 }
 
-.shell-chat-overlay .chat-header-subtitle {
+.chat-bar .chat-header-subtitle {
   font-size: 13dp;
   line-height: 16dp;
   white-space: nowrap;
@@ -4759,25 +4769,25 @@ select selectbox option {
   text-overflow: ellipsis;
 }
 
-.shell-chat-overlay .chat-header-actions {
+.chat-bar .chat-header-actions {
   gap: 0;
 }
 
-.shell-chat-overlay .chat-header-call-btn,
-.shell-chat-overlay .chat-header-more-btn {
+.chat-bar .chat-header-call-btn,
+.chat-bar .chat-header-more-btn {
   width: 44dp;
   height: 44dp;
   min-width: 44dp;
   border-radius: 0;
 }
 
-.shell-chat-overlay .chat-header-call-btn svg,
-.shell-chat-overlay .chat-header-more-btn svg {
+.chat-bar .chat-header-call-btn svg,
+.chat-bar .chat-header-more-btn svg {
   width: 26dp;
   height: 26dp;
 }
 
-.shell-chat-overlay .chat-header-call-btn--join {
+.chat-bar .chat-header-call-btn--join {
   width: auto;
   height: 32dp;
   min-width: 0;
@@ -4797,15 +4807,13 @@ select selectbox option {
    its scroll position. A call bar or a banner moves up into the bar's place. ShellNavBarScroll sets .chat-bar-hidden
    (never while searching in the chat: the search field is in the bar). */
 .shell-chat-overlay-chrome,
-.shell-chat-overlay .chat-header,
 .shell-chat-overlay .chat-call-bar,
 .shell-chat-overlay .chat-gap-banner {
   transition: transform 0.25s cubic-out;
 }
 
-/* Up by the 56dp bar and its 16dp fade. Hidden, it takes no taps. */
-.shell-chat-overlay.chat-bar-hidden .shell-chat-overlay-chrome,
-.shell-chat-overlay.chat-bar-hidden .chat-header {
+/* Up by the 56dp bar and its 16dp fade, with the stack bar (shell-stack-bar--hidden). Hidden, it takes no taps. */
+.shell-chat-overlay.chat-bar-hidden .shell-chat-overlay-chrome {
   transform: translateY(-72dp);
   pointer-events: none;
 }
@@ -4995,6 +5003,7 @@ select selectbox option {
   overflow: hidden;
 }
 
+/* The drawer's own scrim, inside its host (z 33). */
 .shell-drawer-scrim,
 .shell-sheet-scrim {
   position: absolute;
@@ -5002,10 +5011,19 @@ select selectbox option {
   left: 0;
   right: 0;
   bottom: 0;
-  /* Must sit above .shell-chat-overlay (25) so compact working-set / Details sheet
-     is visible while chat is open (WINDOW_SHELL interruption: aux > chat). */
   z-index: 26;
   focus: none;
+}
+
+/* The phone's working-set sheet over the chat (WINDOW_SHELL interruption: aux > chat): its scrim and the sheet above the
+   chat (25) and the stack bar (32), whose chat header and chevron it dims like the page, under the status bar's band
+   (35). A page pushed on the phone closes it first (ShellHost::PushTransient), so it is never over one. */
+.shell-sheet-scrim {
+  z-index: 33;
+}
+
+.shell-sheet {
+  z-index: 34;
 }
 
 .shell-drawer {
@@ -5025,7 +5043,6 @@ select selectbox option {
   bottom: 0;
   width: 320dp;
   max-width: 90%;
-  z-index: 27;
 }
 
 .shell-toolbar {
@@ -5369,24 +5386,6 @@ select selectbox option {
 .link-status-text {
   display: block;
   white-space: nowrap;
-}
-
-/* An AI conversation's bar: the new-conversation button on the right; the chat's own header row, lifted onto the bar,
-   leaves it room. */
-.shell-chat-new-slot {
-  display: none;
-}
-
-.shell-layer-compact .shell-chat-new-slot {
-  display: flex;
-  position: absolute;
-  top: 2dp;
-  right: 12dp;
-  z-index: 4;
-}
-
-.shell-chat-overlay .chat-shell--ai .chat-header {
-  margin-right: 36dp;
 }
 
 /* Phone contact page and blocked list: a 48dp bar over the page (which scrolls under it) with the back arrow. */
@@ -14080,8 +14079,8 @@ input.checkbox {
   padding-right: 10dp;
 }
 
-/* The transcript runs up under the header bar (the wrap starts 63dp down: the 56dp bar, the header row's 8dp margin
-   less the 1dp it overlaps) and ends at the composer, fading into it; its top padding keeps the first bubble clear at
+/* The transcript runs up under the header bar (the wrap starts 63dp down: the 56dp bar and 7dp of air,
+   .shell-chat-overlay .shell-pane-body) and ends at the composer, fading into it; its top padding keeps the first bubble clear at
    rest. It does not change when the bar collapses (no jump; the shorter bar just shows more). A banner between header
    and transcript covers what runs under it. The engine leaves a scroller's own bottom padding out of its scroll
    height, so the last bubble is kept clear of the composer's 16dp fade by a spacer at the end (.composer-clear:

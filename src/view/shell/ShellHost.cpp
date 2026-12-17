@@ -1457,6 +1457,9 @@ void ShellHost::ToggleAuxiliary() {
 
 int ShellHost::PushTransient(const PaneSpec& spec) {
   CloseAiDrawer();
+  if (state_.layout_mode == LayoutMode::Compact) {
+    state_.auxiliary_open = false; // the working-set sheet is above the pages (and the stack bar): never over one
+  }
   PaneState pane;
   pane.spec = spec;
   pane.spec.role = PaneRole::Transient;
@@ -2139,9 +2142,7 @@ ui::String ShellHost::FirstPageTitle(const NavTab tab) {
 void ShellHost::SyncStackBar() {
   const bool compact = state_.layout_mode == LayoutMode::Compact;
   const NavStack& stack = ShellLayout::Stack(state_);
-  // The chat's own sheet (the auxiliary sheet) covers its page and the bar with its scrim: no chevron over it.
-  const bool chat_sheet = state_.auxiliary_open && stack.Top() && stack.Top()->kind == NavEntryKind::Chat;
-  const bool back = compact && !stack.Empty() && !chat_sheet;
+  const bool back = compact && !stack.Empty();
   if (state_.stack_back_shown != back) {
     state_.stack_back_shown = back;
     DataModelHost::Instance().Dirty("window", "stack_back_shown");

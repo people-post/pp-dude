@@ -59,8 +59,14 @@
   - Visible: the buttons stay put while pages slide and cross-fade to the next page's; the settings "?" is a bar button
     (24dp icon, 12dp from the edge, as the others).
   - Built differently from § 3's sketch: the block is a view of its own beside the page's (DESIGN § 3, "As built").
-- **Next: nv4b** — the chat's centre (avatar, name, status, call state) and its call / more items in the bar, and the
-  search and forward modes that replace them.
+- **nv4b built: the chat's header in the bar.** `chat.rml`'s phone header (avatar, name, path line, call / Join, more,
+  and the search and forward rows that take its place) moved whole into `chat_bar.rml`, with the AI conversation's
+  new-conversation button that was the shell's. The overlay's chrome is its material only. The working-set sheet over
+  the chat now sits above the bar (it dims it, as it dimmed the header), and a page pushed on the phone closes it; the
+  chevron no longer hides for it.
+  - Visible: the chat's name and buttons stay put as the chat slides in and out and cross-fade with the list's scan and
+    compose; otherwise the same header.
+- nv4 done. **Next: nv5** — the bar's material and scroll states move into the bar; the tab bar per page (NV008).
 
 Before it: #1090 (pages instead of stacked sheets, `Motion` / `Slide`, the squeeze of the page under every push) and
 #1097 (`RoundButtonPress`: a round button's quick tap shows its press before the action; kept, since a bar button can

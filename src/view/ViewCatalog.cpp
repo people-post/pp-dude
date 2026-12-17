@@ -103,6 +103,7 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
       {"ui_perf_test", "views/ui_perf_test.rml"},
       // A page's items in its stack's bar on phones (projects/nav-stacks § 3): `<key>_bar` beside the page's view.
       {"home_bar", "views/home_bar.rml"},
+      {"chat_bar", "views/chat_bar.rml"},
       {"sidebar_bar", "views/sidebar_bar.rml"},
       {"contacts_bar", "views/contacts_bar.rml"},
       {"settings_subpage_bar", "views/settings_subpage_bar.rml"},

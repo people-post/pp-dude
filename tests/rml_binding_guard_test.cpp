@@ -118,7 +118,8 @@ TEST(RmlBindingGuardTest, TheAiDrawerListEndsWithASpacerAndGrowsOnScroll) {
 
 // Kenneth 2026-11-07: an AI conversation's header showed a fixed star; it shows its list row's letter and colour.
 TEST(RmlBindingGuardTest, TheChatHeaderShowsTheRowsGlyphForAnAiConversation) {
-  const std::string rml = ReadAll(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views" / "chat.rml");
+  // The phone's header is in its stack bar (projects/nav-stacks § 3).
+  const std::string rml = ReadAll(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views" / "chat_bar.rml");
   const size_t start = rml.find("<div class=\"chat-header-avatar\"");
   ASSERT_NE(start, std::string::npos);
   const std::string avatar = rml.substr(start, rml.find("<div class=\"chat-header-text\">", start) - start);
