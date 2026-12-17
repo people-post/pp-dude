@@ -5040,7 +5040,7 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
   }
   const auto build_started = std::chrono::steady_clock::now();
   TranscriptFacts facts = facade_->TranscriptFactsFor();
-  facts.voice_supported = VoiceMessagesSupported();
+  facts.voice_supported = VoicePlaybackSupported();
   facts.thread_is_group = chat_.thread_is_group;
   // The menu offers Edit when the message can be edited and no edit is going on (ChatMenus::ForRequest).
   facts.can_edit = [this](const std::string& message_id) {
@@ -5376,7 +5376,7 @@ std::optional<DrawnAttachment> ChatController::LookUpAttachment(const std::strin
   if (!message || !*message || !facts.attachment) {
     return std::nullopt;
   }
-  return DescribeDrawnAttachment(**message, facts.attachment(**message), VoiceMessagesSupported(),
+  return DescribeDrawnAttachment(**message, facts.attachment(**message), VoicePlaybackSupported(),
                                  facade_->CurrentAttachmentLimits().voice_max_seconds);
 }
 
