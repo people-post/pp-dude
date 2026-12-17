@@ -10,11 +10,13 @@
 #include "config/SessionStore.h"
 #include "core/net/BlobQuota.h"
 #include "core/net/ClientCompat.h"
+#include "messaging/hub/ConversationsFacade.h" // NodeRelayPayment, RelayOffer: a node relay's payment calls
 #include "common/Error.h"
 #include "present/settings/SettingsPortsViews.h"
 #include "present/settings/StorageManagerPorts.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -225,6 +227,24 @@ struct SettingsCommands {
   std::function<Roe<void>(const std::string& relay_id)> accept_relay_invite;
   /** Lets the invite to `relay_id` go (nothing is added). A worker. */
   std::function<Roe<void>(const std::string& relay_id)> decline_relay_invite;
+  /**
+   * Paying a node relay (pp-specs PAYMENT.md; first-loop FL003, FL011). The friends offer our relay `relay_id` serves,
+   * checked under our key (none: free). A worker.
+   */
+  std::function<Roe<std::optional<RelayOffer>>(const std::string& relay_id)> node_relay_friends_offer;
+  /**
+   * Our relay's new offer to friends: `terms` (limits, price a month) with `pay_to` where a price is paid; the hub
+   * signs it as of now and sends it. The relay's refusal is the outcome. A worker.
+   */
+  std::function<Roe<RelayOfferSetOutcome>(const std::string& relay_id, const RelayOffer& terms,
+                                          const std::optional<RelayPayTo>& pay_to)>
+      set_node_relay_offer;
+  /**
+   * On a friend's relay, or one we are invited to: a quote for `periods` (1 to 12) months, or with 0 the status of our
+   * newest; each checked against the owner's offer, with the payment request text when something is left to pay. A
+   * worker.
+   */
+  std::function<Roe<NodeRelayPayment>(const std::string& relay_id, uint64_t periods)> node_relay_pay;
 
   /** Current app Support discovery (enabled + account_id); nullopt when off/unavailable. */
   std::function<std::optional<ClientCompatSupport>()> load_support_discovery;

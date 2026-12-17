@@ -58,7 +58,9 @@ NodeRelaysView NodeRelaysViewFor(const std::vector<NodeRelayFacts>& relays, cons
                                                   {{"name", facts.owner_name.empty() ? short_id : facts.owner_name}}),
                          .ours = facts.ours,
                          .can_remove = editable,
-                         .can_invite = editable && facts.ours};
+                         .can_invite = editable && facts.ours,
+                         .can_price = editable && facts.ours,
+                         .can_pay = !facts.ours};
     RelayStateText state = MyRelayStateFor(facts.registration, false);
     if (facts.registration.state == RelayRegistrationRecord::State::NotRegistered) {
       state = {Tr("settings.relays.state.registering"), "pending"}; // no preferred relay to wait for here

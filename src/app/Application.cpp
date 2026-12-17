@@ -113,6 +113,7 @@
 #include "present/settings/NodeClaim.h"
 #include "present/settings/NodeRelays.h"
 #include "present/settings/OwnDevices.h"
+#include "present/settings/RelayPayment.h"
 #include "present/settings/CasLibraryCommands.h"
 #include "present/settings/SettingsCommands.h"
 #include "present/BadgeNotifyPorts.h"
@@ -618,6 +619,30 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
   };
   commands.decline_relay_invite = [&facade, with_relay](const std::string& relay_id) {
     return with_relay(relay_id, [&](const RelayId& id) { return facade.DeclineRelayInvite(id); });
+  };
+  // first-loop FL003, FL011: the price friends pay, and what to pay on a friend's relay.
+  commands.node_relay_friends_offer = [&facade](const std::string& relay_id) -> Roe<std::optional<RelayOffer>> {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    if (!id) {
+      return Error("relay_not_listed");
+    }
+    auto offers = facade.NodeRelayOffers(*id);
+    if (!offers) {
+      return offers.error();
+    }
+    return FriendsOffer(*offers);
+  };
+  commands.set_node_relay_offer = [&facade](const std::string& relay_id, const RelayOffer& terms,
+                                            const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetOutcome> {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    return id ? facade.SetNodeRelayOffer(*id, terms, pay_to) : Roe<RelayOfferSetOutcome>(Error("relay_not_listed"));
+  };
+  commands.node_relay_pay = [&facade](const std::string& relay_id, const uint64_t periods) -> Roe<NodeRelayPayment> {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    if (!id) {
+      return Error("relay_not_listed");
+    }
+    return periods == 0 ? facade.NodeRelayPayStatus(*id) : facade.NodeRelayPayQuote(*id, periods);
   };
 }
 

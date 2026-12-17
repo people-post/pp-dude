@@ -146,6 +146,10 @@ struct NodeRelayRowView {
   bool ours = false;
   bool can_remove = false;
   bool can_invite = false;
+  /** Price for friends… (ours, the main device; first-loop FL011). */
+  bool can_price = false;
+  /** What to pay… (a friend's relay: FL003). */
+  bool can_pay = false;
   std::vector<NodeRelayInviteeView> invitees;
 };
 

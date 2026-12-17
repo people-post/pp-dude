@@ -660,6 +660,7 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     own_devices_.model().Bind(ctor);
     my_relays_.model().Bind(ctor);
     my_relays_.nodes_model().Bind(ctor);
+    my_relays_.payment_model().Bind(ctor);
     licences_.model().Bind(ctor);
     storage_manager_.Bind(ctor);
   });

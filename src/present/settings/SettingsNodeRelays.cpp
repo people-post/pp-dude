@@ -6,6 +6,7 @@
 #include "present/types/Names.h"
 #include "view/UserFeedback.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace pp::dude::present {
@@ -23,6 +24,9 @@ SettingsNodeRelays::SettingsNodeRelays(const SettingsCommands& commands, const S
           .invite = [this](const int relay) { Invite(relay); },
           .accept = [this](const int invite) { Accept(invite); },
           .decline = [this](const int invite) { Decline(invite); },
+          .price = [this](const int relay) { Price(relay); },
+          .pay = [this](const int relay) { Pay(relay); },
+          .pay_invite = [this](const int invite) { PayInvite(invite); },
       }) {}
 
 SettingsNodeRelays::~SettingsNodeRelays() {
@@ -42,7 +46,9 @@ void SettingsNodeRelays::Show(Roe<NodeRelaysView> listed) {
                              .reach = relay.reach.c_str(),
                              .reach_failed = relay.reach_failed,
                              .can_remove = relay.can_remove,
-                             .can_invite = relay.can_invite && static_cast<bool>(commands_.choose_relay_invitees)};
+                             .can_invite = relay.can_invite && static_cast<bool>(commands_.choose_relay_invitees),
+                             .can_price = relay.can_price && static_cast<bool>(commands_.set_node_relay_offer),
+                             .can_pay = relay.can_pay && static_cast<bool>(commands_.node_relay_pay)};
     for (const NodeRelayInviteeView& invitee : relay.invitees) {
       row.invitees.push_back({.text = invitee.text.c_str(), .can_revoke = invitee.can_revoke});
     }
@@ -55,7 +61,17 @@ void SettingsNodeRelays::Show(Roe<NodeRelaysView> listed) {
     shown.pending.push_back({.text = invite.text.c_str(), .until = invite.until.c_str()});
   }
   shown.can_answer = view_.editable;
+  shown.can_pay_invites = static_cast<bool>(commands_.node_relay_pay);
   model_.Show(std::move(shown));
+  // A panel open on a relay the list no longer has (removed, declined, on another device) closes.
+  const bool still_listed =
+      std::any_of(view_.relays.begin(), view_.relays.end(),
+                  [this](const NodeRelayRowView& relay) { return payment_.IsOpenFor(relay.relay_id); }) ||
+      std::any_of(view_.pending.begin(), view_.pending.end(),
+                  [this](const PendingRelayInviteView& invite) { return payment_.IsOpenFor(invite.relay_id); });
+  if (!still_listed) {
+    payment_.Close();
+  }
 }
 
 const NodeRelayRowView* SettingsNodeRelays::RowAt(const int index) const {
@@ -198,6 +214,31 @@ void SettingsNodeRelays::Decline(const int index) {
                ViewText("settings.node_relays.pending.declined"));
       },
       ViewText("settings.node_relays.pending.decline_confirm_ok"));
+}
+
+void SettingsNodeRelays::Price(const int index) {
+  const NodeRelayRowView* row = RowAt(index);
+  if (!row || !row->can_price || busy_) {
+    return;
+  }
+  payment_.OpenPrice(row->relay_id, row->label);
+}
+
+void SettingsNodeRelays::Pay(const int index) {
+  const NodeRelayRowView* row = RowAt(index);
+  if (!row || !row->can_pay || busy_) {
+    return;
+  }
+  payment_.OpenPay(row->relay_id, row->label);
+}
+
+void SettingsNodeRelays::PayInvite(const int index) {
+  const PendingRelayInviteView* invite = PendingAt(index);
+  if (!invite || busy_) {
+    return;
+  }
+  // The price before Accept: the hub quotes on the invite it holds.
+  payment_.OpenPay(invite->relay_id, invite->text);
 }
 
 void SettingsNodeRelays::Change(std::function<Roe<void>()> change, const std::string& done) {
