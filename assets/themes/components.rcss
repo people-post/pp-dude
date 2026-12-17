@@ -4284,44 +4284,10 @@ select selectbox option {
   opacity: 1;
 }
 
-.pane-nav-title {
-  position: absolute;
-  top: 0;
-  left: 96dp;
-  right: 96dp;
-  height: 44dp;
-  margin: 0;
-  font-size: 17dp;
-  line-height: 52dp;
-  font-weight: bold;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  opacity: 0;
-  transition: opacity 0.2s cubic-out;
-}
-
-.shell-nav-page.large-title-collapsed .pane-nav-title {
-  opacity: 1;
-}
-
-/* Phone Settings home (Me): its bar holds the title at all times, so the page has no large title (until the stack's bar,
-   projects/nav-stacks nv3). Under a secret page there is no tab bar, so the spacer at the end of its list only keeps
-   the last row off the screen edge; with the tab bar it clears the bar like any tab's page. */
-.shell-nav-page--fixed-title .pane-nav-title {
-  opacity: 1;
-}
-
-.shell-nav-page--fixed-title .large-title {
-  display: none;
-}
-
-.shell-nav-page--fixed-title .tab-bar-clear {
+/* Phone Settings home (Me) under a secret page has no tab bar, so the spacer at the end of its list only keeps the last
+   row off the screen edge; with the tab bar it clears the bar like any tab's page. */
+.shell-nav-page--no-tab-bar .tab-bar-clear {
   height: 16dp;
-}
-
-.shell-nav-page--fixed-title.shell-nav-page--tab-bar .tab-bar-clear {
-  height: 65dp;
 }
 
 /* Over a page pushed from Settings (above the transient layer, z-index 30) so the bar stays put while the page slides. */
@@ -4640,9 +4606,24 @@ select selectbox option {
   opacity: 0;
 }
 
-/* The pushed pages' own title rows give way to the stack bar's title (NV004): kept in their place on phones, so nothing
-   under them moves, but not drawn. The wide layout's sheets (Add contact, the people picker) keep theirs. */
-.shell-layer-transient.shell-layer-compact .nc-bar-title,
+/* On a tab's first page (Chats, Settings) the title is its large title's, faded in once that has scrolled away
+   (.shell-stack-bar--collapsed) and gone at once when it is back. The fade is the shown state's own, so a pop that lands
+   on a first page with its large title showing cuts to no title rather than fading the name out over the large one.
+   Clear of Chats' two buttons (12dp + 44dp + 4dp + 44dp at the right, and 12dp of air), centred: the same on the
+   left. */
+.shell-stack-bar--first #shell-stack-title {
+  left: 116dp;
+  right: 116dp;
+  opacity: 0;
+}
+
+.shell-stack-bar--first.shell-stack-bar--collapsed #shell-stack-title {
+  opacity: 1;
+  transition: opacity 0.2s cubic-out;
+}
+
+/* The people picker's own title row gives way to the stack bar's title on phones (NV004): kept in its place, so
+   nothing under it moves, but not drawn. The wide layout's sheet keeps it. */
 .shell-layer-transient.shell-layer-compact .people-picker-title {
   visibility: hidden;
 }
@@ -13088,10 +13069,6 @@ input.checkbox {
   padding: 0;
 }
 
-.shell-layer-compact .contacts-list-view .large-title {
-  padding: 0 16dp;
-}
-
 .shell-layer-compact .contacts-search,
 .shell-layer-compact .contacts-row-subtitle--desktop,
 .shell-layer-compact .contacts-trust-badge,
@@ -13260,11 +13237,6 @@ input.checkbox {
   left: 0;
   right: 0;
   height: 48dp;
-}
-
-.shell-layer-compact .nc-page .nc-bar-title {
-  top: 2dp;
-  opacity: 1;
 }
 
 .shell-layer-compact .nc-page .contacts-index {
@@ -16515,10 +16487,6 @@ textarea:composing ~ .prompt-composer-label,
   line-height: 18dp;
 }
 
-.shell-layer-compact .home-scroll .large-title {
-  padding: 0 16dp;
-}
-
 /* The widgets, iPhone style (mockup 10-home-widgets): 20dp corners, 12dp apart; a wide card takes a row, two small
    ones share it. Each slot pads 6dp, so the grid's -6dp edge keeps the cards on the 16dp margins. */
 .shell-layer-compact .home-grid {
@@ -18908,13 +18876,8 @@ textarea:composing ~ .prompt-composer-label,
    (the status-bar inset is already outside #shell-root), and the pages' scrollers start under the bar, not behind it.
    Compact only; the desktop's 44dp panes and constants are untouched. */
 .shell-layer-compact .pane-nav,
-.shell-layer-compact .pane-nav-bg,
-.shell-layer-compact .pane-nav-title {
+.shell-layer-compact .pane-nav-bg {
   height: 56dp;
-}
-
-.shell-layer-compact .pane-nav-title {
-  line-height: 56dp;
 }
 
 .shell-layer-compact .pane-nav-actions {
@@ -18942,20 +18905,13 @@ textarea:composing ~ .prompt-composer-label,
    scan and compose buttons take them. */
 .shell-layer-compact .sidebar-panel .pane-nav,
 .shell-layer-compact .sidebar-panel .pane-nav-bg,
-.shell-layer-compact .sidebar-panel .bar-fade,
-.shell-layer-compact .sidebar-panel .pane-nav-title {
+.shell-layer-compact .sidebar-panel .bar-fade {
   pointer-events: none;
 }
 
 .shell-layer-compact .sidebar-panel .pane-nav-actions,
 .shell-layer-compact .sidebar-panel .pane-nav-btn {
   pointer-events: auto;
-}
-
-/* Chats' small title stays clear of its two buttons (116dp at the right), centred: the same margin on the left. */
-.shell-layer-compact .sidebar-panel .pane-nav-title {
-  left: 116dp;
-  right: 116dp;
 }
 
 .shell-layer-compact .home-scroll {
@@ -18968,15 +18924,6 @@ textarea:composing ~ .prompt-composer-label,
 
 .shell-layer-compact .settings-detail-body {
   padding-top: 64dp;
-}
-
-/* Bold bar titles: LatoLatin (the app's default family) is loaded in one weight, so font-weight: bold changes nothing
-   in it, and Chinese follows the weight of the face its primary family resolves to. Inter is loaded in four weights
-   (Application.cpp), so with it the bold reaches Latin (Inter Bold) and Chinese (Noto Sans SC Bold) alike. A settings
-   page's title is the stack bar's (.shell-stack-title, the same face). */
-.shell-layer-compact .settings-panel .pane-nav-title {
-  font-family: Inter;
-  font-weight: bold;
 }
 
 .shell-layer-compact .contacts-index {
@@ -19007,14 +18954,10 @@ textarea:composing ~ .prompt-composer-label,
   height: 56dp;
 }
 
-.shell-layer-compact .nc-page .nc-bar-title {
-  top: 0;
-}
-
 /* New chat and Add contact scroll under their bar like the other pushed pages (DEV TODO #176 / #177): the list fills the
    page and starts 56dp down; the shell's transient chrome is the bar (titled: its material child is frosted once
-   content is under it, ShellNavBarScroll sets .nav-bar-scrolled / .nav-bar-hidden), and the title row slides away with
-   it when the list is scrolled up. */
+   content is under it, ShellNavBarScroll sets .nav-bar-scrolled / .nav-bar-hidden), and the bar slides away when the
+   list is scrolled up. */
 .shell-layer-compact .nc-page .nc-scroll,
 .shell-layer-compact .ac-page .ac-scroll {
   position: absolute;
@@ -19258,11 +19201,6 @@ textarea:composing ~ .prompt-composer-label,
   left: 0;
   right: 0;
   height: 56dp;
-}
-
-.shell-layer-compact .ac-page .nc-bar-title {
-  top: 0;
-  opacity: 1;
 }
 
 /* Avatar crop page (PLAN-avatar-edit item 9): a dark page, the title on top, the photo under a round viewport

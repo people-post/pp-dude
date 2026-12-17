@@ -829,6 +829,8 @@ struct ShellState {
   /** Phone stack bar (projects/nav-stacks NV001, NV003): its chevron shows while the shown stack has an entry over its
    *  first page (ShellHost::SyncStackBar). */
   bool stack_back_shown = false;
+  /** The stack bar is over a tab's first page: its title shows only once the large title has scrolled away. */
+  bool stack_first_page = false;
   /** Phone stack bar: the top entry's title, and the title of the entry under it, which a pop or a swipe back fades in
    *  as the top one fades out (projects/nav-stacks NV004). Empty: none (a chat, a tab's first page). */
   ui::String stack_title;

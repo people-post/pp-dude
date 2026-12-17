@@ -10,7 +10,6 @@
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>
 #include <ui/dom/ElementDocument.h>
-#include <ui/dom/ElementUtilities.h>
 #include <ui/paint/RenderInterface.h>
 #include <gtest/gtest.h>
 
@@ -195,19 +194,12 @@ TEST_F(ChatsScanButtonTest, AtThreeHundredTwentyNothingRunsUnderTheButtons) {
     }
     Load(320, language);
     ui::Element* scan = One("pane-nav-btn--scan");
-    ui::Element* title = One("pane-nav-title");
     ui::Element* status = One("link-status");
     ui::Element* word = One("large-title-text");
     ASSERT_NE(scan, nullptr);
-    ASSERT_NE(title, nullptr);
     ASSERT_NE(status, nullptr);
     ASSERT_NE(word, nullptr);
-    // The bar's small title (shown once the list has scrolled) is centred clear of the buttons and fits whole.
-    EXPECT_LE(Right(title), Left(scan) + 0.5f);
-    EXPECT_FLOAT_EQ(Left(title), 116.f) << "the same 116dp margin on the left: centred";
-    const int title_width = ui::ElementUtilities::GetStringWidth(title, Tr("nav.sessions"));
-    EXPECT_GT(title_width, 0) << "fonts loaded";
-    EXPECT_LE(static_cast<float>(title_width), SizeOf(title).x) << "not clipped";
+    // The bar's small title is the stack bar's, clear of these buttons (StackBarLayoutTest).
     // The title row: "Chats" / "聊天", then the status word, all left of the scan button.
     EXPECT_GT(SizeOf(word).x, 0.f);
     EXPECT_GT(SizeOf(status).x, 0.f);

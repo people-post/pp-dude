@@ -1134,7 +1134,7 @@ select selectbox option:hover {
   color: #007aff;
 }
 
-.large-title, .pane-nav-title, .shell-stack-title {
+.large-title, .shell-stack-title {
   color: #000000;
 }
 

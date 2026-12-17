@@ -135,6 +135,7 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("auxiliary_open", &host.state_.auxiliary_open);
     ctor.Bind("sidebar_collapsed", &host.state_.sidebar_collapsed);
     ctor.Bind("large_title_collapsed", &host.state_.large_title_collapsed);
+    ctor.Bind("stack_first_page", &host.state_.stack_first_page);
     ctor.Bind("stack_back_shown", &host.state_.stack_back_shown);
     ctor.Bind("stack_title", &host.state_.stack_title);
     ctor.Bind("stack_title_under", &host.state_.stack_title_under);
@@ -1314,6 +1315,7 @@ void ShellHost::SetLargeTitleCollapsed(const bool collapsed) {
   }
   state_.large_title_collapsed = collapsed;
   DataModelHost::Instance().Dirty("window", "large_title_collapsed");
+  SyncStackBar(); // the title under the first entry shows only while the large title is away
 }
 
 void ShellHost::SetChatsLink(const ChatsLink link) {
@@ -2091,6 +2093,19 @@ void ShellHost::DirtyNavChrome() {
   SyncStackBar();
 }
 
+// A tab's first page names itself in its large title, and in the stack bar once that has scrolled away: Chats and
+// Settings; Home has no title (projects/nav-stacks NV004, NV009).
+ui::String ShellHost::FirstPageTitle(const NavTab tab) {
+  switch (tab) {
+    case NavTab::Sessions:
+      return ui::String(ViewText("nav.sessions"));
+    case NavTab::Me:
+      return ui::String(ViewText("settings.title"));
+    default:
+      return {};
+  }
+}
+
 void ShellHost::SyncStackBar() {
   const bool compact = state_.layout_mode == LayoutMode::Compact;
   const NavStack& stack = ShellLayout::Stack(state_);
@@ -2105,8 +2120,20 @@ void ShellHost::SyncStackBar() {
   const auto title_of = [this](const NavEntry& entry) -> ui::String {
     return entry_titles_ ? ui::String(entry_titles_(entry)) : ui::String();
   };
-  const ui::String title = compact && !entries.empty() ? title_of(entries.back()) : ui::String();
-  const ui::String under = compact && entries.size() >= 2 ? title_of(entries[entries.size() - 2]) : ui::String();
+  // On a tab's first page the title is its large title's, shown once that has scrolled away (NV004; the bar's
+  // --first and --collapsed classes); under the first entry it fades back in on a pop only if it was showing.
+  const bool first_page = compact && entries.empty();
+  if (state_.stack_first_page != first_page) {
+    state_.stack_first_page = first_page;
+    DataModelHost::Instance().Dirty("window", "stack_first_page");
+  }
+  const ui::String title = !compact          ? ui::String()
+                           : entries.empty() ? FirstPageTitle(state_.nav_tab)
+                                             : title_of(entries.back());
+  const ui::String under = !compact || entries.empty()    ? ui::String()
+                           : entries.size() >= 2          ? title_of(entries[entries.size() - 2])
+                           : state_.large_title_collapsed ? FirstPageTitle(state_.nav_tab)
+                                                          : ui::String();
   if (state_.stack_title != title) {
     state_.stack_title = title;
     DataModelHost::Instance().Dirty("window", "stack_title");

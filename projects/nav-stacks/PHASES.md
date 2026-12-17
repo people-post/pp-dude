@@ -9,7 +9,7 @@ every step leaves the app working.
 - [x] **nv2 Routes and keeping stacks.** Entries get their route; owners load an entry from it when it shows again
   (NV005); the covered snapshots and the picker's return go. A tab keeps its stack (NV002); Contacts is pushed on the
   current stack and the hidden tabs go (NV006); Settings from a hint switches tab (NV007).
-- [ ] **nv3 The bar layer: back and title** (nv3a the bar and its chevron; nv3b titles; nv3c large titles). One bar
+- [x] **nv3 The bar layer: back and title** (nv3a the bar and its chevron; nv3b titles; nv3c large titles). One bar
   per stack above its pages: the chevron (from the stack's depth), the small title; titles cross-fade with the slide
   and follow a swipe. Pages lose their own back and title rows. The large title on a stack's first page collapses into
   the bar (NV004).

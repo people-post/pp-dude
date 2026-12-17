@@ -276,13 +276,9 @@ std::string ShellLayoutRml::CompactBase() const {
     if (home_inline) {
       out << " shell-nav-page--home";
     }
-    if (state_.nav_tab == NavTab::Me) {
-      // Settings' bar: the title always shown, no large title (until projects/nav-stacks nv3); its content clears the
-      // tab bar while it shows (a secret page hides it).
-      out << " shell-nav-page--fixed-title";
-      if (ShellLayout::SettingsTabBarShown(state_)) {
-        out << " shell-nav-page--tab-bar";
-      }
+    // Settings' list clears the tab bar only while it shows (a secret page pushed over it hides the bar).
+    if (state_.nav_tab == NavTab::Me && !ShellLayout::SettingsTabBarShown(state_)) {
+      out << " shell-nav-page--no-tab-bar";
     }
     // The tab page's bars (nav bar, a settings page's bar) are the frosted ones while nothing covers them.
     if (frost == CompactChromeFrostSurface::BottomNav && frost_enabled) {
@@ -293,7 +289,7 @@ std::string ShellLayoutRml::CompactBase() const {
     if (under) {
       out << " shell-nav-page--under";
     }
-    // Root pages (Chats / Contacts / Me): the nav bar's small title and fade follow the scroll.
+    // Root pages (Chats, Me): the nav bar's fade and material, and the stack bar's title, follow the scroll.
     out << "\" id=\"shell-nav-page\" data-class-large-title-collapsed=\"large_title_collapsed\">";
     if (const char* nav_content = ShellLayout::NavContentKey(state_.nav_tab)) {
       out << "<div class=\"shell-pane-body\" id=\"pane-body-" << nav_content << "\"></div>";
@@ -980,12 +976,14 @@ std::string ShellLayoutRml::StackBar() const {
   // only the bar's buttons do, so the page's own bar buttons under it keep theirs.
   std::ostringstream out;
   out << "<div class=\"shell-stack-bar-host shell-layer-compact\" id=\"shell-stack-bar-host\" data-model=\"window\">";
-  out << "<div class=\"shell-stack-bar\" id=\"shell-stack-bar\">";
+  out << "<div class=\"shell-stack-bar\" id=\"shell-stack-bar\" data-class-shell-stack-bar--first=\"stack_first_page\" "
+         "data-class-shell-stack-bar--collapsed=\"large_title_collapsed\">";
   out << "<button class=\"shell-stack-back shell-circle-btn\" id=\"shell-stack-back\" type=\"button\" "
          "data-if=\"stack_back_shown\" data-event-click=\"stack_back()\">"
          "<span class=\"shell-circle-btn-face\"><svg src=\"../icons/v2/back.svg\"></svg></span>"
          "</button>";
-  // The top entry's title, and the one under it, which shows only while a pop or a swipe back fades it in (NV004).
+  // The top entry's title (on a tab's first page: its large title's, once that has scrolled away), and the one under
+  // it, which shows only while a pop or a swipe back fades it in (NV004).
   out << "<p class=\"shell-stack-title\" id=\"shell-stack-title\">{{stack_title}}</p>";
   out << "<p class=\"shell-stack-title shell-stack-title--under\" "
          "id=\"shell-stack-title-under\">{{stack_title_under}}</p>";

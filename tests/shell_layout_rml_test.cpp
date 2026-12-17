@@ -128,14 +128,17 @@ TEST(ShellLayoutRmlTest, ACompactWindowHasTheTabBarAndSettingsIsItsThirdSegment)
                   "<div class=\"shell-nav-rail shell-nav-rail--compact shell-nav-rail--text\" "
                   "id=\"shell-nav-rail-mount\">"))
       << "the three-word tab bar mounts here";
-  EXPECT_FALSE(Has(chats, "shell-nav-page--fixed-title"));
+  EXPECT_FALSE(Has(chats, "shell-nav-page--no-tab-bar"));
 
   // Settings (Me) fills the screen above the tab bar (TODO #200), as a root page of the bar.
   state.nav_tab = NavTab::Me;
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(rml, "id=\"shell-bottom-chrome\""));
-  EXPECT_TRUE(Has(rml, "shell-nav-page--tab-bar")) << "its list clears the bar";
-  EXPECT_TRUE(Has(rml, "shell-nav-page--fixed-title")) << "large titles come in nav-stacks nv3";
+  EXPECT_FALSE(Has(rml, "shell-nav-page--no-tab-bar")) << "its list clears the bar";
+  state.secret_page_open = true;
+  EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-nav-page--no-tab-bar"))
+      << "under a secret page there is no bar to clear";
+  state.secret_page_open = false;
   EXPECT_TRUE(Has(rml, "id=\"pane-body-settings\""));
   EXPECT_FALSE(Has(rml, "account-sheet"));
   EXPECT_FALSE(Has(rml, "close_account_sheet"));
@@ -251,7 +254,7 @@ TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBar) {
   state.nav_tab = NavTab::Me;
   state.layout_mode = LayoutMode::Expanded;
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "the desktop has its rail";
-  EXPECT_FALSE(Has(root(), "shell-nav-page--tab-bar"));
+  EXPECT_FALSE(Has(root(), "shell-nav-page--no-tab-bar"));
 }
 
 // Phones have no Contacts tab (projects/nav-stacks NV006): Contacts is pushed over what shows, a chat too, which its
@@ -267,7 +270,6 @@ TEST(ShellLayoutRmlTest, ContactsIsAPagePushedOverAnOpenChat) {
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(rml, "shell-chat-overlay")) << "the chat stays under it";
   EXPECT_TRUE(Has(rml, "id=\"pane-body-contacts\""));
-  EXPECT_FALSE(Has(rml, "shell-nav-page--fixed-title"));
   EXPECT_FALSE(Has(rml, "shell-bottom-chrome"));
 }
 

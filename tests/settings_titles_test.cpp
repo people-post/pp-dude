@@ -21,11 +21,18 @@ std::string ReadAsset(const std::string& relative) {
 
 } // namespace
 
-TEST(SettingsTitlesTest, HomeAndPagesHaveOneTitleEachInTheBar) {
+// Settings' first page has the large title, which the stack bar's small one takes over as it scrolls away
+// (projects/nav-stacks NV004, ShellHost::FirstPageTitle); its sections and pages have only the bar's.
+TEST(SettingsTitlesTest, HomeHasTheLargeTitleAndPagesTheBarsOnly) {
   const std::string rml = ReadAsset("views/settings.rml");
-  EXPECT_EQ(rml.find("class=\"large-title\""), std::string::npos) << "no big heading under Home's bar";
+  const size_t list = rml.find("<div class=\"settings-list-view root-scroll\">");
+  const size_t title = rml.find("<p class=\"large-title\">{{i18n:settings.title}}</p>");
+  ASSERT_NE(list, std::string::npos);
+  ASSERT_NE(title, std::string::npos);
+  EXPECT_LT(list, title) << "in the scroller, so it scrolls away";
+  EXPECT_EQ(rml.find("large-title", rml.find("</p>", title)), std::string::npos) << "one";
   EXPECT_EQ(rml.find("page-large-title"), std::string::npos) << "no big heading inside a page";
-  EXPECT_NE(rml.find("<p class=\"pane-nav-title\">{{i18n:settings.title}}</p>"), std::string::npos);
+  EXPECT_EQ(rml.find("pane-nav-title"), std::string::npos) << "the small title is the stack bar's";
   // A section's and a page's titles are the stack bar's on phones (projects/nav-stacks NV004,
   // SettingsController::SectionTitle): the view draws none.
   EXPECT_EQ(rml.find("settings-header-title"), std::string::npos);
@@ -49,7 +56,7 @@ TEST(SettingsTitlesTest, PhoneBarTitlesAreBoldInAFamilyThatHasABoldFace) {
   // The default family (LatoLatin) is loaded in one weight, so `bold` alone changes nothing in it; Inter has four
   // weights, so the phone's bar titles name it (Application.cpp loads it) and ask for bold.
   const std::string css = ReadAsset("themes/components.rcss");
-  for (const char* selector : {".shell-layer-compact .settings-panel .pane-nav-title {", ".shell-stack-title {"}) {
+  for (const char* selector : {".shell-stack-title {"}) {
     const size_t rule = css.find(selector);
     ASSERT_NE(rule, std::string::npos) << selector;
     const std::string body = css.substr(rule, css.find('}', rule) - rule);

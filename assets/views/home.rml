@@ -8,9 +8,7 @@
             data-event-click="open_ai_drawer()">
       <span class="shell-circle-btn-face"><svg src="../icons/v2/menu.svg"></svg></span>
     </button>
-    <!-- The sticky bar title: PP 助手 on the minimal page, 今天 when the 动态 widgets are shown. -->
-    <p class="pane-nav-title" data-model="shell" data-if="!home_show_dynamic">{{i18n:nav.home}}</p>
-    <p class="pane-nav-title" data-model="shell" data-if="home_show_dynamic">{{i18n:home.title}}</p>
+    <!-- No title, small or large: the tab bar names the page (projects/nav-stacks NV009). -->
     <div class="pane-nav-actions row">
       <!-- The Edit-Home (customise 动态 widgets) button only matters when 动态 is shown; the minimal AI Home hides it
            (Kenneth 2026-11-05). -->
@@ -41,7 +39,6 @@
        the user set in Edit Home. A widget with nothing to show is not drawn (Favorites always is). -->
   <div class="home-scroll root-scroll" data-model="shell" data-if="home_show_dynamic">
     <p class="home-date">{{home_date_label}}</p>
-    <p class="large-title">{{i18n:home.title}}</p>
     <div class="home-grid">
       <div class="home-slot" data-for="w : home_widgets" data-class-home-slot--wide="w.wide">
         <!-- Favorites (关注联系人): the starred contacts in star order, four across the card; more scroll sideways and

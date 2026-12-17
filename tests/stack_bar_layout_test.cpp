@@ -69,6 +69,8 @@ protected:
       ctor.Bind("stack_back_shown", &back_shown_);
       ctor.Bind("stack_title", &title_);
       ctor.Bind("stack_title_under", &title_under_);
+      ctor.Bind("stack_first_page", &first_page_);
+      ctor.Bind("large_title_collapsed", &collapsed_);
       ctor.BindEventCallback("stack_back",
                              [this](ui::DataModelHandle, ui::Event&, const ui::VariantList&) { ++backs_; });
       ctor.BindEventCallback("transient_back",
@@ -155,6 +157,8 @@ protected:
   bool back_shown_ = true;
   ui::String title_ = "Blocked";
   ui::String title_under_ = "Contacts";
+  bool first_page_ = false;
+  bool collapsed_ = false;
   int backs_ = 0;
   int page_backs_ = 0;
 };
@@ -186,6 +190,46 @@ TEST_F(StackBarLayoutTest, TheTitleIsTheBarsCentredAndThePageHasNone) {
   ui::Element* large = document_->GetElementById("large-title");
   ASSERT_NE(large, nullptr);
   EXPECT_FALSE(large->IsVisible()) << "the wide layout's large title";
+}
+
+// On a tab's first page the title is its large title's: clear while that shows, faded in once it has scrolled away,
+// gone at once when it is back; clear of Chats' two buttons on the right, and centred (NV004).
+TEST_F(StackBarLayoutTest, OnAFirstPageTheTitleShowsOnceTheLargeTitleHasScrolledAway) {
+  first_page_ = true;
+  back_shown_ = false;
+  title_ = "Chats";
+  title_under_ = "";
+  for (const char* name : {"stack_first_page", "stack_back_shown", "stack_title", "stack_title_under"}) {
+    DataModelHost::Instance().Dirty("window", name);
+  }
+  Step(0.0);
+  ui::Element* title = document_->GetElementById("shell-stack-title");
+  ASSERT_NE(title, nullptr);
+  EXPECT_FLOAT_EQ(At(title).x, 116.f);
+  EXPECT_FLOAT_EQ(SizeOf(title).x, kWidth - 232.f);
+  EXPECT_FLOAT_EQ(title->GetComputedValues().opacity(), 0.f) << "the large title shows";
+
+  collapsed_ = true;
+  DataModelHost::Instance().Dirty("window", "large_title_collapsed");
+  Step(0.0);
+  Step(0.1);
+  const float midway = title->GetComputedValues().opacity();
+  EXPECT_GT(midway, 0.f);
+  EXPECT_LT(midway, 1.f) << "fading in";
+  Step(0.2);
+  EXPECT_FLOAT_EQ(title->GetComputedValues().opacity(), 1.f);
+
+  collapsed_ = false;
+  DataModelHost::Instance().Dirty("window", "large_title_collapsed");
+  Step(0.0);
+  EXPECT_FLOAT_EQ(title->GetComputedValues().opacity(), 0.f) << "at once, not over the large title";
+
+  // A pushed page's title shows whatever the page under it does.
+  first_page_ = false;
+  DataModelHost::Instance().Dirty("window", "stack_first_page");
+  Step(0.0);
+  EXPECT_FLOAT_EQ(title->GetComputedValues().opacity(), 1.f);
+  EXPECT_FLOAT_EQ(At(title).x, 72.f);
 }
 
 TEST_F(StackBarLayoutTest, OnlyTheChevronTakesTapsTheRestOfTheBarIsThePages) {

@@ -286,6 +286,8 @@ public:
    * again (a page starts with its bar) and its parts lose what a slide left on them. Dirties only what changed.
    */
   void SyncStackBar();
+  /** The large title of `tab`'s first page, which the stack bar shows once it has scrolled away; empty for Home. */
+  static ui::String FirstPageTitle(NavTab tab);
   /**
    * The wide layout's call marks outside the call cards: the Chats icon's green dot (a ring or a call is up and another
    * tab shows) and the Chats list's rows through SetOnCallRowsChanged. Reads only the call

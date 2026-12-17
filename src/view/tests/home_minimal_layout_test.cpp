@@ -329,8 +329,8 @@ TEST_F(ChatsHeaderTest, TitleRowIsOneRowWithTheTitleAndTheStatusDot) {
   EXPECT_EQ(rml.find("chat-me"), std::string::npos);
   EXPECT_EQ(rml.find("{{profile_nickname}}"), std::string::npos) << "no avatar, no name";
   EXPECT_EQ(rml.find("open_settings_from_avatar"), std::string::npos);
-  EXPECT_NE(bar.find("<p class=\"pane-nav-title\">{{i18n:nav.sessions}}</p>"), std::string::npos)
-      << "the small bar's centred title fades in once the row has scrolled away";
+  EXPECT_EQ(bar.find("pane-nav-title"), std::string::npos)
+      << "the small title that fades in once the row has scrolled away is the stack bar's (projects/nav-stacks NV004)";
   EXPECT_NE(bar.find("open_new_session_menu()"), std::string::npos) << "the compose button is in the fixed bar";
   EXPECT_NE(bar.find("compose.svg"), std::string::npos);
   EXPECT_NE(rml.find("open_new_session_menu()", bar_end), std::string::npos)
@@ -385,20 +385,16 @@ TEST_F(ChatsHeaderTest, TheThreeStatesAreThreeDotsWithTheirOwnColours) {
   EXPECT_EQ(token_of(".link-dot--offline {"), "{{gray}}");
 }
 
-TEST_F(ChatsHeaderTest, SmallBarHoldsTheTitleAndCompose) {
+// The small title is the stack bar's (StackBarLayoutTest): the page's bar holds its buttons and its material.
+TEST_F(ChatsHeaderTest, SmallBarHoldsComposeAndNoTitle) {
   LoadChats(0);
-  ui::Element* title = One("pane-nav-title");
-  ui::Element* button = One("pane-nav-btn");
-  ASSERT_NE(title, nullptr);
-  ASSERT_NE(button, nullptr);
-  EXPECT_EQ(title->GetComputedValues().opacity(), 0.f) << "clear until the large title has scrolled away";
-  EXPECT_FLOAT_EQ(title->GetAbsoluteOffset(ui::BoxArea::Border).x, 116.f);
-  EXPECT_FLOAT_EQ(SizeOf(title).x, 390.f - 232.f) << "centred between the two 116dp margins (clear of scan + compose)";
+  EXPECT_NE(One("pane-nav-btn"), nullptr);
+  EXPECT_EQ(One("pane-nav-title"), nullptr);
 }
 
 TEST_F(ChatsHeaderTest, TheFixedBarLetsTouchesThroughExceptOnItsButton) {
   LoadChats(0);
-  for (const char* cls : {"pane-nav", "pane-nav-bg", "bar-fade", "pane-nav-title"}) {
+  for (const char* cls : {"pane-nav", "pane-nav-bg", "bar-fade"}) {
     ui::Element* e = One(cls);
     ASSERT_NE(e, nullptr) << cls;
     EXPECT_EQ(e->GetComputedValues().pointer_events(), ui::Style::PointerEvents::None)

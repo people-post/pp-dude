@@ -599,7 +599,9 @@ TEST(ShellHostPhoneTabsTest, TheStackBarsChevronFollowsTheShownStack) {
 }
 
 // The stack bar's titles (projects/nav-stacks NV004): the top entry's and the one under it, asked of the owners each
-// time the bar syncs, so a changed name shows without telling the shell; a chat and a tab's first page have none.
+// time the bar syncs, so a changed name shows without telling the shell. A chat has none (its centre is its own); a tab's
+// first page has its large title's, which the bar shows once that has scrolled away (the --first class), and which
+// shows under the first entry only then.
 TEST(ShellHostPhoneTabsTest, TheStackBarsTitlesAreTheTopEntrysAndTheOneUnderIt) {
   ShellHost& host = PhoneHost(NavTab::Sessions);
   std::string person = "Ann";
@@ -612,8 +614,11 @@ TEST(ShellHostPhoneTabsTest, TheStackBarsTitlesAreTheTopEntrysAndTheOneUnderIt) 
     }
     return entry.page.spec.key == "contact_detail" ? person : "Groups";
   });
-  EXPECT_EQ(host.State().stack_title, "") << "Chats' first page";
+  EXPECT_FALSE(ShellHost::FirstPageTitle(NavTab::Sessions).empty());
+  EXPECT_EQ(host.State().stack_title, ShellHost::FirstPageTitle(NavTab::Sessions)) << "Chats' first page";
+  EXPECT_TRUE(host.State().stack_first_page);
   OpenChat(host);
+  EXPECT_FALSE(host.State().stack_first_page);
   EXPECT_EQ(host.State().stack_title, "") << "the chat's centre is its own";
   host.PushTransient({.key = "group_list"});
   EXPECT_EQ(host.State().stack_title, "Groups");
@@ -628,13 +633,21 @@ TEST(ShellHostPhoneTabsTest, TheStackBarsTitlesAreTheTopEntrysAndTheOneUnderIt) 
   EXPECT_EQ(host.State().stack_title, "Groups");
 
   host.SelectNavTab(NavTab::Me);
-  EXPECT_EQ(host.State().stack_title, "") << "Settings' first page";
+  EXPECT_FALSE(ShellHost::FirstPageTitle(NavTab::Me).empty());
+  EXPECT_EQ(host.State().stack_title, ShellHost::FirstPageTitle(NavTab::Me)) << "Settings' first page";
+  EXPECT_TRUE(host.State().stack_first_page);
   host.PushLocalBack("settings_detail", []() {});
   EXPECT_EQ(host.State().stack_title, "Section settings_detail");
-  EXPECT_EQ(host.State().stack_title_under, "");
+  EXPECT_EQ(host.State().stack_title_under, "") << "the large title shows under it: the bar has none to fade in";
+  host.SetLargeTitleCollapsed(true);
+  EXPECT_EQ(host.State().stack_title_under, ShellHost::FirstPageTitle(NavTab::Me)) << "scrolled away: the bar's";
   host.PushLocalBack("settings_subpage", []() {});
   EXPECT_EQ(host.State().stack_title, "Section settings_subpage");
   EXPECT_EQ(host.State().stack_title_under, "Section settings_detail");
+  host.SetLargeTitleCollapsed(false);
+
+  host.SelectNavTab(NavTab::Home);
+  EXPECT_EQ(host.State().stack_title, "") << "Home has no title (NV009)";
   host.SetEntryTitles(nullptr); // the host is kept across tests
 }
 

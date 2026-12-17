@@ -6,12 +6,13 @@
     <div class="pane-nav">
       <div class="pane-nav-bg"></div>
       <div class="bar-fade"></div>
-      <p class="pane-nav-title">{{i18n:settings.title}}</p>
     </div>
     <div class="settings-list-view root-scroll">
       <div class="settings-header row">
         <h2 class="heading-2">{{i18n:nav.me}}</h2>
       </div>
+      <!-- Phones: the large title, which the stack bar's small one takes over as it scrolls away (NV004). -->
+      <p class="large-title">{{i18n:settings.title}}</p>
 
       <div class="settings-phone-only me-home">
         <div class="group-card group-card--top me-card">

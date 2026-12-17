@@ -32,8 +32,6 @@
     and Contacts shows its title in the bar until nv3's large titles.
   - Hongwei 2026-12-17: Settings is a top-level tab, so its first page has no back at all: the system back is the
     platform's there as on AI and Chats, and the edge swipe to Chats went (`kSystemBackLeavesSettingsHome` removed).
-- Settings is a top-level tab (Hongwei 2026-12-17): its first page has no back at all; `DismissTarget::SettingsHome`
-  went.
 - **nv3a built: the stack bar and its chevron (NV001, NV003).** One bar for the shown stack, drawn by the shell above
   the pages; its chevron shows while an entry is over the first page, stays put while pages slide, fades in and out
   with the first push and the pop back, and hides with the top page's bar on scroll. The chat, the pushed pages and
@@ -47,8 +45,13 @@
   (`ShellHost::SetEntryTitles`), so a renamed person or a language change shows at once. The pushed pages' and the
   settings sections' own title rows went, and on the phone the large titles of Contacts, Groups and the blocked list.
   - Visible: the title stays put while pages slide and fades to the one under it on the way back.
-- **Next: nv3c** — the large title on Chats' and Settings' first pages collapses into the bar on scroll (NV004);
-  Settings' fixed title goes.
+- **nv3c built: first pages' large titles collapse into the bar (NV004, NV009).** Chats and Settings have a large
+  title; once it has scrolled away the bar's title (the shell's `FirstPageTitle`) fades in, and it goes at once when
+  the large title is back. Settings lost its always-shown title, Home its small titles and its 动态 large title, and the
+  pages every small title row of their own (`pane-nav-title` is gone).
+  - Visible: Settings opens with a large title; Home has no title; under a first entry the bar's title fades back in
+    on a pop only if the large title was away.
+- nv3 done. **Next: nv4** — the bar's buttons and the chat's centre.
 
 Before it: #1090 (pages instead of stacked sheets, `Motion` / `Slide`, the squeeze of the page under every push) and
 #1097 (`RoundButtonPress`: a round button's quick tap shows its press before the action; kept, since a bar button can
