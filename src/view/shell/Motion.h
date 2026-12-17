@@ -25,6 +25,9 @@ struct Motion {
   static constexpr MotionSpec kDrawer{0.25f};
   /** A dropped floater to its side: the call chip (ShellCallChromeGesture), the AI dot (ShellAiDot). */
   static constexpr MotionSpec kSnap{0.25f};
+  /** A press's swell under the finger (components.rcss, Press, runs it: its :active transition, cubic-out). A round
+   *  button's action waits for it on a quick tap (RoundButtonPress), so the press is seen before the button goes. */
+  static constexpr MotionSpec kPress{0.1f};
 
   /** The one curve: fast off the mark, settling at the end. */
   static ui::Tween Curve() { return ui::Tween(ui::Tween::Cubic, ui::Tween::Out); }

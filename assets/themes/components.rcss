@@ -5064,7 +5064,8 @@ select selectbox option {
 /* Press (iOS): what a finger presses answers at once. It swells (0.1s) and, let go, springs back a little past its
    size before it settles (back-out). One rule for every button that does it: a round button's disc, the message
    box's Send and microphone. The engine runs the transition of the state it goes to, so the press and the release
-   each have their own here. A disabled one does not answer. */
+   each have their own here. A disabled one does not answer. A round button keeps a quick tap's press for the whole
+   swell (`--pressed`, RoundButtonPress: its action waits as long), since its action mostly takes it away. */
 .shell-circle-btn-face,
 .prompt-send-btn,
 .prompt-mic-btn {
@@ -5073,6 +5074,7 @@ select selectbox option {
 }
 
 .shell-circle-btn:active .shell-circle-btn-face,
+.shell-circle-btn.shell-circle-btn--pressed .shell-circle-btn-face,
 .prompt-send-btn:active,
 .prompt-mic-btn:active {
   transform: scale(1.12);

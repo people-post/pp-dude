@@ -4193,7 +4193,8 @@ input.checkbox:checked {
   background-color: #ffffff1f;
 }
 
-.shell-layer-compact .shell-circle-btn:active .shell-circle-btn-face {
+.shell-layer-compact .shell-circle-btn:active .shell-circle-btn-face,
+.shell-layer-compact .shell-circle-btn.shell-circle-btn--pressed .shell-circle-btn-face {
   background-color: #3a3a3c;
   box-shadow: inset 0 0 0 1dp #ffffff26, inset 0 1dp 1dp #ffffff40, 0 4dp 16dp #00000066;
 }
@@ -4284,8 +4285,10 @@ input.checkbox:checked {
 /* On the camera the disc is a dark glass with a white chevron, in both themes. */
 .shell-layer-compact .qr-scan-back .shell-circle-btn-face,
 .shell-layer-compact .qr-scan-back:active .shell-circle-btn-face,
+.shell-layer-compact .qr-scan-back.shell-circle-btn--pressed .shell-circle-btn-face,
 .shell-layer-computer .qr-scan-back .shell-circle-btn-face,
-.shell-layer-computer .qr-scan-back:active .shell-circle-btn-face {
+.shell-layer-computer .qr-scan-back:active .shell-circle-btn-face,
+.shell-layer-computer .qr-scan-back.shell-circle-btn--pressed .shell-circle-btn-face {
   background-color: #00000066;
   decorator: none;
   box-shadow: none;
@@ -4372,8 +4375,10 @@ input.checkbox:checked {
 
 .avatar-view-close .shell-circle-btn-face,
 .avatar-view-close:active .shell-circle-btn-face,
+.shell-layer-compact .avatar-view-close.shell-circle-btn--pressed .shell-circle-btn-face,
 .avatar-crop-close .shell-circle-btn-face,
-.avatar-crop-close:active .shell-circle-btn-face {
+.avatar-crop-close:active .shell-circle-btn-face,
+.shell-layer-compact .avatar-crop-close.shell-circle-btn--pressed .shell-circle-btn-face {
   background-color: #00000099;
   decorator: none;
   box-shadow: none;

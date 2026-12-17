@@ -4026,6 +4026,9 @@ void ShellHost::SyncLayout() {
   MountPaneBodies();
   AttachSplitterDrag();
   AttachLargeTitleScroll();
+  if (context_->GetNumDocuments() > 0) {
+    round_button_press_.Attach(context_->GetDocument(0));
+  }
   if (state_.layout_mode == LayoutMode::Compact && context_->GetNumDocuments() > 0) {
     nav_bar_scroll_.Attach(context_->GetDocument(0));
     favorites_snap_.Attach(context_->GetDocument(0));
@@ -4838,6 +4841,7 @@ void ShellHost::Update(ui::Context* context) {
   TickRingTapGuard();
   TickTabPill();
   call_key_press_.EndRelease();
+  round_button_press_.Tick();
   TickPictureKeys();
 
   const LayoutMode previous = state_.layout_mode;
@@ -4975,6 +4979,11 @@ void ShellHost::NotifyFrameEnd(ui::Context* context) {
     const auto tap_now = tap_cover_now_ ? tap_cover_now_() : NotificationTapCover::Clock::now();
     const double remaining = std::chrono::duration<double>(*until - tap_now).count();
     delay_sec = std::min(delay_sec, std::max(0.0, remaining));
+  }
+
+  // A round button's quick tap: its click waits for the press's swell, and its mark goes then.
+  if (const std::optional<double> press_sec = round_button_press_.SecondsUntilDue()) {
+    delay_sec = std::min(delay_sec, *press_sec);
   }
 
   // The call picture's keys fade when they have been still long enough: one frame then.

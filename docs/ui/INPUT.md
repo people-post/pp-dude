@@ -154,6 +154,9 @@ The message field answers a touch at once, so the user feels it took:
   `data-if` only hides an element, so the class is bound to the same draft test and is new each time; that replays the
   animation. Pressed, Send and the microphone swell as the round buttons do (components.rcss, *Press*: one rule for
   all of them, 112 % in 0.1 s, a spring back past their size when let go); a disabled one does not.
+  A round button (back, close, the AI menu) mostly takes itself away, so a quick tap keeps its press for the whole
+  swell (`shell-circle-btn--pressed`) and its action waits as long (`view/shell/RoundButtonPress`, `Motion::kPress`);
+  a press held longer acts on release, as before.
 - **Caret:** 2 dp in every field (`caret-width` on `body`, `foundation.rcss`; pp-cpp-ui v0.10.0), like the phones' own.
 - **Haptics** (`foundation/platform/Haptics.h`, `PlayHaptic`): iOS `UIFeedbackGenerator`, Android
   `View.performHapticFeedback` (both follow the user's system setting), nothing on desktops.

@@ -7,6 +7,7 @@
 #include "view/ShellTypes.h"
 #include "common/Module.h"
 #include "view/shell/CallKeyPress.h"
+#include "view/shell/RoundButtonPress.h"
 #include "view/shell/CallPictureKeys.h"
 #include "view/shell/ShellAiDot.h"
 #include "view/shell/ShellHomeMascot.h"
@@ -832,6 +833,8 @@ private:
   ShellLargeTitleScroll large_title_scroll_;
   /** Phone chat header and pushed pages: their bars collapse while the content scrolls. */
   ShellNavBarScroll nav_bar_scroll_;
+  /** A round button's quick tap shows its whole press before its action takes it away. */
+  RoundButtonPress round_button_press_{[]() { return std::chrono::steady_clock::now(); }};
   /** Home's 关注联系人 row: eases onto a whole person once its scroll is at rest. */
   ShellFavoritesSnap favorites_snap_;
   SessionSwipeGesture session_swipe_;
