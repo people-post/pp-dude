@@ -148,7 +148,8 @@ The message field answers a touch at once, so the user feels it took:
   element's ancestors too, so the rule sits on `.prompt-composer-pill:focus`. The Home field has no border and stays plain.
 - **Send / microphone swap:** as the draft fills and empties, the button coming in grows from small (`prompt-pop-in`; scale only, no fade, so it is tappable from its first frame).
   `data-if` only hides an element, so the class is bound to the same draft test and is new each time; that replays the
-  animation. A pressed Send or microphone sinks to 88 % under the finger (not when disabled).
+  animation. Pressed, Send and the microphone swell as the round buttons do (components.rcss, *Press*: one rule for
+  all of them, 112 % in 0.1 s, a spring back past their size when let go); a disabled one does not.
 - **Caret:** 2 dp in every field (`caret-width` on `body`, `foundation.rcss`; pp-cpp-ui v0.10.0), like the phones' own.
 - **Haptics** (`foundation/platform/Haptics.h`, `PlayHaptic`): iOS `UIFeedbackGenerator`, Android
   `View.performHapticFeedback` (both follow the user's system setting), nothing on desktops.

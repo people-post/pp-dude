@@ -1154,7 +1154,8 @@ select selectbox option {
    colour (colors-*.rcss) instead of switching. Send and the microphone take turns at the row's end as the draft fills
    and empties: the one coming in grows from small (`prompt-pop-in`), never faded, so it can be seen and tapped from
    its first frame. The class is bound to the same draft test as its data-if: data-if only hides, so the class is new
-   each time and the animation plays again. A pressed round button sinks a little under the finger. */
+   each time and the animation plays again. Pressed, Send and the microphone swell as the round buttons do (Press,
+   below). */
 .prompt-composer-pill {
   transition: border-color 0.18s cubic-out;
 }
@@ -1170,21 +1171,6 @@ select selectbox option {
   to {
     transform: scale(1);
   }
-}
-
-.prompt-send-btn,
-.prompt-mic-btn {
-  transition: transform 0.1s cubic-out;
-}
-
-.prompt-send-btn:active,
-.prompt-mic-btn:active {
-  transform: scale(0.88);
-}
-
-.prompt-send-btn:disabled:active,
-.prompt-mic-btn:disabled:active {
-  transform: none;
 }
 
 /* A 32dp button beside the 40dp one-line pill: 4dp under it centres it on the first line, and it stays there while
@@ -5029,21 +5015,34 @@ select selectbox option {
   cursor: pointer;
 }
 
-/* Pressed, the disc answers the finger as iOS glass does: it swells at once (0.1s) and lights up (colors-*.rcss); let
-   go, it springs back, a little past its size before it settles (back-out). The engine runs the transition of the
-   state it goes to, so the press and the release each have their own here. The swollen disc (49dp) still fits its
-   52dp target. */
+/* The swollen disc (49dp, Press below) still fits its 52dp target; pressed it also lights up (colors-*.rcss). */
 .shell-layer-compact .shell-circle-btn-face {
   width: 44dp;
   height: 44dp;
   border-radius: 22dp;
+}
+
+/* Press (iOS): what a finger presses answers at once. It swells (0.1s) and, let go, springs back a little past its
+   size before it settles (back-out). One rule for every button that does it: a round button's disc, the message
+   box's Send and microphone. The engine runs the transition of the state it goes to, so the press and the release
+   each have their own here. A disabled one does not answer. */
+.shell-circle-btn-face,
+.prompt-send-btn,
+.prompt-mic-btn {
   transform: scale(1);
   transition: transform 0.36s back-out;
 }
 
-.shell-layer-compact .shell-circle-btn:active .shell-circle-btn-face {
+.shell-circle-btn:active .shell-circle-btn-face,
+.prompt-send-btn:active,
+.prompt-mic-btn:active {
   transform: scale(1.12);
   transition: transform 0.1s cubic-out;
+}
+
+/* The idle Send (nothing to send yet) does not answer. A plain button's disabled attribute is no :disabled here. */
+.prompt-send-btn--idle:active {
+  transform: scale(1);
 }
 
 .shell-layer-compact .shell-circle-btn-face svg {
