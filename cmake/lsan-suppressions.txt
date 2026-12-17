@@ -4,8 +4,3 @@
 # libasound (the system's ALSA library) keeps its global configuration cache for the life of the process. Seen only
 # where a real ALSA or PipeWire device opens, not on a CI runner without sound. Not ours to fix, so this one stays.
 leak:libasound
-
-# pp-cpp-ui (its owner fixes it): FontFaceHandleHarfBuzz::AppendFallbackClusterGlyphs creates a HarfBuzz buffer and
-# returns without destroying it, one buffer per cluster shaped through a fallback face (every new emoji). The emoji
-# keyboard's tests shape whole categories, so the sanitizer job sees it. Drops with the pp-cpp-ui pin that destroys it.
-leak:AppendFallbackClusterGlyphs
