@@ -1354,7 +1354,7 @@ Identity strings serve different verbs — do not treat them as interchangeable 
 3. **Add:** `annotation_type=reaction`, `text` = display glyph, `value` = emoji, `target_message_id` set. Store original UTF-8; compare with `NormalizeEmojiKey` (strip trailing `U+FE0F`).
 4. **Remove (toggle off):** append `annotation_type=reaction_clear` with the same `target_message_id` + `value` emoji key and empty `text`. Display keeps the **latest** row per `(sender_contact_id, target_message_id, emoji_key)`; clear wins.
 5. Both types count toward **`kMaxAnnotationsPerTarget`** (D042); enforce on compose and ingest persist.
-6. Mobile: OS emoji keyboard for composer text; reaction UX uses a fixed preset strip + **More…** opening the in-app emoji picker (curated catalog; recently used in profile prefs). Composer ☺ opens the same picker for insert.
+6. Mobile: OS emoji keyboard for composer text; reaction UX uses a fixed preset strip + **More…** opening the in-app emoji picker (curated catalog; recently used in profile prefs). Composer ☺ opens the same picker for insert. *(Superseded 2026-12-17 for composer text: the app's own emoji keyboard takes the on-screen keyboard's place, so picked emoji look like those sent; the OS emoji key stays as a fallback — [INPUT.md](../../docs/ui/INPUT.md) § Emoji.)*
 
 **Rationale:** Reuses the shipped annotation path; append-only sync stays simple; toggle without mutating history.  
 **Alternatives:** Mutate target row likes array (rejected — D005); nested JSON `value` object (rejected — codec is string); full Unicode dump (rejected — curated catalog + OS paste for rare glyphs).

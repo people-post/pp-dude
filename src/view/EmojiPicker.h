@@ -62,14 +62,25 @@ public:
 
   bool RegisterModel(ui::Context* context);
 
-  void OpenInsert(std::function<void(std::string emoji, bool restore_composer_focus)> on_pick);
+  /** The text field an Insert picker types into. */
+  struct InsertTarget {
+    /** The field's element id: a press in it, or the emoji key again, brings the keyboard back to it. */
+    std::string field_id;
+    /** Adds one emoji at the field's end; `restore_focus` once the picker closed (the desktop's panel). */
+    std::function<void(const std::string& emoji, bool restore_focus)> insert;
+    /** The phone panel's delete key: removes the field's last character (a whole emoji, flags and families too). */
+    std::function<void()> erase_last;
+  };
+
+  /**
+   * Phones: the emoji keyboard, in the on-screen keyboard's place and at its height, until the emoji key (a keyboard
+   * key while the panel is up) or a press in the field brings the keyboard back. Desktop: a panel that closes on a pick.
+   */
+  void OpenInsert(InsertTarget target);
   /** On phones a page sheet that opens at about a third of the screen (Kenneth 2026-11-05 原话 81). */
   void OpenReact(std::string message_id, std::function<void(std::string emoji)> on_pick);
   void Close();
-  /**
-   * The phone composer's emoji sheet: closes it and brings the keyboard up in the message field (its X, a drag down
-   * on its top, the emoji button again, a tap in the field). A tap on the transcript only closes it (Close).
-   */
+  /** The phone's emoji keyboard: closes it and brings the keyboard up in its field. */
   void CloseToKeyboard();
   /** Shown as an overlay or as the keyboard-area panel. */
   bool IsOpen() const { return layer_id_ >= 0 || bottom_chrome_mode_; }
@@ -92,11 +103,13 @@ private:
   void DirtyAll();
   std::vector<std::string> LoadRecent() const;
   void OnEmojiPicked(const std::string& glyph);
+  void EraseLast();
   void UpdateActiveFromScroll();
   void ScrollToCategory(const std::string& category_id);
   void EnsureWindowAround(int center_index);
   void ApplyPendingScrollAdjust();
   bool IsBottomChromeEmojiOpen() const;
+  ui::Element* FindById(const std::string& id) const;
   ui::Element* FindScrollBody() const;
   ui::Element* FindSectionElement(const std::string& category_id) const;
 
@@ -104,16 +117,16 @@ private:
   static void SelectCategoryCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList& args);
   static void OnScrollCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&);
   static void CancelCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&);
-  static void CloseToKeyboardCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&);
+  static void EraseLastCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&);
 
   /**
-   * While the composer's emoji sheet is open (phone): a press in the message field or a drag down on the sheet's top
-   * switches to the keyboard, a press on the transcript closes the sheet. One bubbling listener on the document.
+   * While the phone's emoji keyboard is up: a press in its field switches to the keyboard, a press on the transcript
+   * closes it. One bubbling listener on the document.
    */
-  class SheetTaps : public ui::EventListener {
+  class PanelTaps : public ui::EventListener {
   public:
-    explicit SheetTaps(EmojiPicker& owner) : owner_(owner) {}
-    ~SheetTaps() override { Detach(); }
+    explicit PanelTaps(EmojiPicker& owner) : owner_(owner) {}
+    ~PanelTaps() override { Detach(); }
     void Attach(ui::Element* document);
     void Detach();
     void ProcessEvent(ui::Event& event) override;
@@ -121,10 +134,8 @@ private:
   private:
     EmojiPicker& owner_;
     ui::ObserverPtr<ui::Element> document_;
-    /** Where a press on the sheet's top (grabber and title row) started, in px; < 0: none. */
-    float drag_start_y_ = -1.f;
   };
-  SheetTaps sheet_taps_{*this};
+  PanelTaps panel_taps_{*this};
 
   ui::Context* context_ = nullptr;
   int layer_id_ = -1;
@@ -132,7 +143,7 @@ private:
   /** True when Insert used mobile/compact bottom-chrome (IME slot) presentation. */
   bool bottom_chrome_mode_ = false;
   std::string react_message_id_;
-  std::function<void(std::string, bool)> on_insert_pick_;
+  InsertTarget insert_target_;
   std::function<void(std::string)> on_react_pick_;
 
   ui::String title_;

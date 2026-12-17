@@ -3250,11 +3250,16 @@ bool Application::MountPresenters(ui::Context* context) {
 
   EmojiPickerNotifyPorts emoji_notify;
   emoji_notify.open_insert = [this]() {
-    emoji_picker_->OpenInsert(
-        [this](std::string emoji, bool restore_focus) { chat_->InsertEmojiIntoDraft(emoji, restore_focus); });
+    emoji_picker_->OpenInsert({"draft-input",
+                               [this](const std::string& emoji, const bool restore_focus) {
+                                 chat_->InsertEmojiIntoDraft(emoji, restore_focus);
+                               },
+                               [this]() { chat_->EraseLastFromDraft(); }});
   };
-  emoji_notify.open_insert_into = [this](std::function<void(const std::string& emoji)> insert) {
-    emoji_picker_->OpenInsert([insert = std::move(insert)](std::string emoji, bool) { insert(emoji); });
+  emoji_notify.open_insert_into = [this](EmojiField field) {
+    emoji_picker_->OpenInsert({std::move(field.id),
+                               [insert = std::move(field.insert)](const std::string& emoji, bool) { insert(emoji); },
+                               std::move(field.erase_last)});
   };
   emoji_notify.open_react = [this](const std::string& message_id) {
     emoji_picker_->OpenReact(message_id,

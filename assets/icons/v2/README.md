@@ -3,7 +3,7 @@
 White single-colour sources on a 24x24 canvas; the engine tints them with RCSS `image-color`. Stroke icons use stroke-width 1.75 with round caps/joins (DESIGN-pp-ui.md 11.4); filled variants carry the suffix `-fill`.
 All shapes were drawn for our own mockups (not copied from Lucide or SF Symbols), so no third-party licence applies. Nothing in the app references these files yet; the old icons in `assets/icons/` stay in use until each screen is restyled.
 
-Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause (pause, stop), send, settings, share, sync, trash, video-off, keyboard, archive, chevron-up, chevrons-left/right, sessions, status-*, window-*. Keep using the old ones there.
+Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause (pause, stop), send, settings, share, sync, trash, video-off, archive, chevron-up, chevrons-left/right, sessions, status-*, window-*. Keep using the old ones there.
 
 | name | used on (mockup pages; component section in DESIGN-pp-ui.md) | source | replaces old icon |
 |---|---|---|---|
@@ -21,7 +21,7 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | compose | 02-chatlist, 05-WideChats, WideChats; §8.1 | drawn | - |
 | copy | 04-contact-detail, 05-WideContacts, 07-SetProfile, WideContacts | drawn | `copy.svg` |
 | database | 07-Me | drawn | - |
-| delete-left | PIN gate number pad (backspace key), DEV/PLAN-pin-gate-redesign.md | drawn | - |
+| delete-left | PIN gate number pad (backspace key), DEV/PLAN-pin-gate-redesign.md; the emoji keyboard's delete key | drawn | - |
 | face-id | PIN gate number pad (face unlock key, Face ID devices), DEV/PLAN-pin-gate-redesign.md C | drawn | - |
 | fingerprint | PIN gate number pad (fingerprint unlock key, Touch ID / fingerprint devices), DEV/PLAN-pin-gate-redesign.md C | drawn | - |
 | emoji | 01-chat, 05-WideChats, 06-Group, 06-GroupLive (+1 more); §8.5 | drawn | `emoji.svg` |
@@ -29,6 +29,7 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | group | 02-chatlist, 03-home, 04-contacts, 04-contacts-add (+12 more); §8.2 / 8.3 / 8.13 | drawn | `contacts.svg`, `group.svg` |
 | help-circle | 07-Me | drawn | - |
 | info | 07-Me | drawn | - |
+| keyboard | the composer's emoji key while the emoji keyboard is up (back to the on-screen keyboard) | drawn | - |
 | lock | 01-chat, 02-chatlist, 05-WideChats, 06-CallGroupVideo (+5 more); §8.3 | drawn | `lock.svg` |
 | menu | 03-home-edit | drawn | - |
 | mic | 01-chat, 03-home, 05-Wide, 05-WideChats (+9 more); §8.5 / 8.12 | drawn | `mic.svg` |

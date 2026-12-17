@@ -97,12 +97,12 @@ bool EmojiPicker::RegisterModel(ui::Context* context) {
     ctor.BindEventCallback("select_category", &EmojiPicker::SelectCategoryCallback);
     ctor.BindEventCallback("on_scroll", &EmojiPicker::OnScrollCallback);
     ctor.BindEventCallback("cancel_picker", &EmojiPicker::CancelCallback);
-    ctor.BindEventCallback("close_to_keyboard", &EmojiPicker::CloseToKeyboardCallback);
+    ctor.BindEventCallback("erase_last", &EmojiPicker::EraseLastCallback);
   });
 }
 
-void EmojiPicker::OpenInsert(std::function<void(std::string emoji, bool restore_composer_focus)> on_pick) {
-  // ☺ again while the composer's emoji sheet is open: back to the keyboard.
+void EmojiPicker::OpenInsert(InsertTarget target) {
+  // The emoji key again (a keyboard key while the emoji keyboard is up): back to the keyboard.
   if (IsBottomChromeEmojiOpen()) {
     CloseToKeyboard();
     return;
@@ -112,7 +112,7 @@ void EmojiPicker::OpenInsert(std::function<void(std::string emoji, bool restore_
   }
   mode_ = Mode::Insert;
   react_message_id_.clear();
-  on_insert_pick_ = std::move(on_pick);
+  insert_target_ = std::move(target);
   on_react_pick_ = nullptr;
   title_ = ViewText("chat.emoji_sheet").c_str();
   active_category_.clear();
@@ -139,7 +139,7 @@ void EmojiPicker::OpenReact(std::string message_id, std::function<void(std::stri
   mode_ = Mode::React;
   react_message_id_ = std::move(message_id);
   on_react_pick_ = std::move(on_pick);
-  on_insert_pick_ = nullptr;
+  insert_target_ = {};
   title_ = ViewText("chat.react").c_str();
   active_category_.clear();
   RebuildModel();
@@ -159,13 +159,13 @@ void EmojiPicker::OpenBottomChromePresentation() {
     bottom_chrome_mode_ = false;
     return;
   }
-  // A sheet of about a third of the screen (Kenneth 2026-11-05 原话 82) with the message field right above it.
+  // The emoji keyboard: in the on-screen keyboard's place and at its height, so the field above it stays put when one
+  // takes over from the other (Hongwei 2026-12-17).
   BottomChromeSpec spec;
   spec.key = "emoji_picker";
-  spec.height_share = 1.f / 3.f;
   bottom_chrome_mode_ = shell_navigation_.set_bottom_chrome(spec);
   if (bottom_chrome_mode_ && context_ && context_->GetNumDocuments() > 0) {
-    sheet_taps_.Attach(context_->GetDocument(0));
+    panel_taps_.Attach(context_->GetDocument(0));
   }
 }
 
@@ -201,12 +201,12 @@ void EmojiPicker::Close() {
   const bool was_bottom = bottom_chrome_mode_;
   const int closing_id = layer_id_;
   layer_id_ = -1;
-  sheet_taps_.Detach();
+  panel_taps_.Detach();
   ResetState();
   if (was_bottom && shell_navigation_.clear_bottom_chrome) {
     shell_navigation_.clear_bottom_chrome();
   }
-  // The composer's sheet began no modal flow (it is no layer).
+  // The emoji keyboard began no modal flow (it is no layer).
   if (!was_bottom && flow_coordinator_.end_modal) {
     flow_coordinator_.end_modal();
   }
@@ -217,7 +217,7 @@ void EmojiPicker::Close() {
 }
 
 void EmojiPicker::ResetState() {
-  on_insert_pick_ = nullptr;
+  insert_target_ = {};
   on_react_pick_ = nullptr;
   bottom_chrome_mode_ = false;
   react_message_id_.clear();
@@ -355,18 +355,18 @@ void EmojiPicker::OnEmojiPicked(const std::string& glyph) {
     return;
   }
   if (mode_ == Mode::Insert) {
-    // Bottom-chrome Insert stays open for multi-tap (OSK stays dismissed).
-    // Expanded popover Insert closes and restores composer focus via return_focus_id.
+    // The phone's emoji keyboard stays up for the next one (the on-screen keyboard stays down). The desktop's panel
+    // closes and gives the field its focus back.
     if (bottom_chrome_mode_) {
-      if (on_insert_pick_) {
-        on_insert_pick_(key, /*restore_composer_focus=*/false);
+      if (insert_target_.insert) {
+        insert_target_.insert(key, /*restore_focus=*/false);
       }
       return;
     }
-    auto pick = std::move(on_insert_pick_);
+    auto insert = std::move(insert_target_.insert);
     Close();
-    if (pick) {
-      pick(key, /*restore_composer_focus=*/true);
+    if (insert) {
+      insert(key, /*restore_focus=*/true);
     }
     return;
   }
@@ -377,37 +377,32 @@ void EmojiPicker::OnEmojiPicked(const std::string& glyph) {
   }
 }
 
-ui::Element* EmojiPicker::FindScrollBody() const {
-  if (!context_) {
+void EmojiPicker::EraseLast() {
+  if (bottom_chrome_mode_ && insert_target_.erase_last) {
+    insert_target_.erase_last();
+  }
+}
+
+ui::Element* EmojiPicker::FindById(const std::string& id) const {
+  if (!context_ || id.empty()) {
     return nullptr;
   }
   for (int i = 0; i < context_->GetNumDocuments(); ++i) {
-    ui::ElementDocument* d = context_->GetDocument(i);
-    if (!d) {
-      continue;
-    }
-    if (ui::Element* el = d->GetElementById("emoji-picker-body")) {
-      return el;
+    if (ui::ElementDocument* d = context_->GetDocument(i)) {
+      if (ui::Element* el = d->GetElementById(id.c_str())) {
+        return el;
+      }
     }
   }
   return nullptr;
 }
 
+ui::Element* EmojiPicker::FindScrollBody() const {
+  return FindById("emoji-picker-body");
+}
+
 ui::Element* EmojiPicker::FindSectionElement(const std::string& category_id) const {
-  if (!context_) {
-    return nullptr;
-  }
-  const ui::String id = ("emoji-section-" + category_id).c_str();
-  for (int i = 0; i < context_->GetNumDocuments(); ++i) {
-    ui::ElementDocument* d = context_->GetDocument(i);
-    if (!d) {
-      continue;
-    }
-    if (ui::Element* el = d->GetElementById(id)) {
-      return el;
-    }
-  }
-  return nullptr;
+  return FindById("emoji-section-" + category_id);
 }
 
 void EmojiPicker::UpdateActiveFromScroll() {
@@ -511,65 +506,45 @@ void EmojiPicker::CancelCallback(ui::DataModelHandle, ui::Event&, const ui::Vari
   Instance().Close();
 }
 
-void EmojiPicker::CloseToKeyboardCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&) {
-  Instance().CloseToKeyboard();
+void EmojiPicker::EraseLastCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&) {
+  Instance().EraseLast();
 }
 
 void EmojiPicker::CloseToKeyboard() {
+  const std::string field_id = insert_target_.field_id;
   Close();
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return;
-  }
   // The field takes the focus with the caret after the last emoji; the keyboard comes up with it.
-  auto* draft =
-      ui_dynamic_cast<ui::ElementFormControlTextArea*>(context_->GetDocument(0)->GetElementById("draft-input"));
-  if (!draft) {
+  auto* field = ui_dynamic_cast<ui::ElementFormControlTextArea*>(FindById(field_id));
+  if (!field) {
     return;
   }
-  const ui::String value = draft->GetValue();
+  const ui::String value = field->GetValue();
   const int end = ui::StringUtilities::ConvertByteOffsetToCharacterOffset(value, static_cast<int>(value.size()));
-  draft->Focus();
-  draft->SetSelectionRange(end, end);
+  field->Focus();
+  field->SetSelectionRange(end, end);
 }
 
-void EmojiPicker::SheetTaps::Attach(ui::Element* document) {
+void EmojiPicker::PanelTaps::Attach(ui::Element* document) {
   Detach();
   if (!document) {
     return;
   }
   document_ = document->GetObserverPtr();
   document->AddEventListener(ui::EventId::Mousedown, this);
-  document->AddEventListener(ui::EventId::Mouseup, this);
 }
 
-void EmojiPicker::SheetTaps::Detach() {
+void EmojiPicker::PanelTaps::Detach() {
   if (ui::Element* document = document_.get()) {
     document->RemoveEventListener(ui::EventId::Mousedown, this);
-    document->RemoveEventListener(ui::EventId::Mouseup, this);
   }
   document_ = nullptr;
-  drag_start_y_ = -1.f;
 }
 
-void EmojiPicker::SheetTaps::ProcessEvent(ui::Event& event) {
-  const float y = event.GetParameter<float>("mouse_y", 0.f);
-  if (event.GetId() == ui::EventId::Mouseup) {
-    // A drag down on the sheet's top of at least 40dp closes it like its X.
-    const float start = std::exchange(drag_start_y_, -1.f);
-    ui::Context* context = event.GetTargetElement() ? event.GetTargetElement()->GetContext() : nullptr;
-    const float dp = context ? context->GetDensityIndependentPixelRatio() : 1.f;
-    if (start >= 0.f && y - start >= 40.f * dp) {
-      AppRuntime::PostUI([&owner = owner_]() { owner.CloseToKeyboard(); });
-    }
-    return;
-  }
+void EmojiPicker::PanelTaps::ProcessEvent(ui::Event& event) {
+  const std::string& field_id = owner_.insert_target_.field_id;
   for (ui::Element* e = event.GetTargetElement(); e; e = e->GetParentNode()) {
-    if (e->IsClassSet("emoji-sheet-top")) {
-      drag_start_y_ = y;
-      return;
-    }
-    // The message field: the keyboard instead (the press is not let through to focus a field that moves down).
-    if (e->GetId() == "draft-input") {
+    // The field: the keyboard instead (the press is not let through: CloseToKeyboard focuses it, caret at its end).
+    if (!field_id.empty() && e->GetId() == field_id.c_str()) {
       event.StopPropagation();
       AppRuntime::PostUI([&owner = owner_]() { owner.CloseToKeyboard(); });
       return;
