@@ -3408,8 +3408,11 @@ void ShellHost::ApplySafeAreaLayout() {
         bottom->SetClass(std::string("shell-home-indicator-strip--") + known, surface == known);
       }
     }
-    // Under a page with no bottom bar the page ends above the home indicator (padding below): the band covers it.
-    set_dp(bottom, "height", bottom_surface == CompactBottomSurface::Page ? layout.bottom_surface_padding_dp : 0.f);
+    // The page ends above the home indicator under a pushed page with no bottom bar, and on Me under the tab bar's clear
+    // band (shell-nav-page's padding, below): the band covers that inset in the page's colour, not the body's.
+    const bool page_ends_above_inset = bottom_surface == CompactBottomSurface::Page ||
+                                       (bottom_surface == CompactBottomSurface::TabBar && surface == "me");
+    set_dp(bottom, "height", page_ends_above_inset ? layout.bottom_surface_padding_dp : 0.f);
   }
   if (ui::Element* toasts = doc->GetElementById("shell-toast-stack")) {
     if (bottom_surface != CompactBottomSurface::None) {

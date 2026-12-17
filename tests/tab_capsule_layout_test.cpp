@@ -1,8 +1,9 @@
 // The phone tab bar as the engine lays it out: the real nav_rail.rml phone branch, the real stylesheets and fonts, in
 // the bar's own wrappers (ShellLayoutRml). The three segments (an icon over its word) sit in a glass capsule inside the
-// 48dp band; the pill under the chosen one is as wide as a segment, starts at the segment it showed last and slides to
+// 60dp band (6dp above each icon and below each word); the pill under the chosen one is as wide as a segment, starts at the segment it showed last and slides to
 // the chosen one (TabPill, driven as ShellHost drives it); the capsule's layers let taps through to the segments.
 #include "i18n/LocalizationService.h"
+#include "view/ShellTypes.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/TabPill.h"
 
@@ -14,6 +15,7 @@
 #include <ui/paint/RenderInterface.h>
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <regex>
@@ -211,8 +213,9 @@ TEST_F(TabCapsuleLayoutTest, TheSegmentsSitInACapsuleInsideTheBand) {
     ASSERT_NE(band, nullptr);
     ASSERT_NE(capsule, nullptr);
     ASSERT_NE(material, nullptr);
-    EXPECT_FLOAT_EQ(SizeOf(band).y, 48.f) << "the band the page insets count on";
-    EXPECT_FLOAT_EQ(SizeOf(capsule).y, 44.f);
+    EXPECT_FLOAT_EQ(SizeOf(band).y, pp::dude::view::ShellConfig{}.compact_nav_height_dp)
+        << "the band the page insets count on";
+    EXPECT_FLOAT_EQ(SizeOf(capsule).y, 56.f);
     EXPECT_FLOAT_EQ(At(capsule).y - At(band).y, 2.f) << "centred in the band";
     const float expected_width = std::min(width * 0.92f, 330.f);
     EXPECT_NEAR(SizeOf(capsule).x, expected_width, 0.5f);
@@ -224,9 +227,9 @@ TEST_F(TabCapsuleLayoutTest, TheSegmentsSitInACapsuleInsideTheBand) {
     const ui::ElementList segments = All("shell-nav-tab");
     ASSERT_EQ(segments.size(), 3u);
     for (ui::Element* segment : segments) {
-      EXPECT_NEAR(SizeOf(segment).x, (SizeOf(capsule).x - 4.f) / 3.f, 0.5f) << "an equal share";
-      EXPECT_FLOAT_EQ(SizeOf(segment).y, 40.f);
-      EXPECT_FLOAT_EQ(At(segment).y, At(capsule).y + 2.f);
+      EXPECT_NEAR(SizeOf(segment).x, (SizeOf(capsule).x - 8.f) / 3.f, 0.5f) << "an equal share";
+      EXPECT_FLOAT_EQ(SizeOf(segment).y, 48.f);
+      EXPECT_FLOAT_EQ(At(segment).y, At(capsule).y + 4.f);
       // The icon over its word, both centred across the segment and inside it.
       ui::Element* icon = segment->QuerySelector("svg");
       ui::Element* word = segment->QuerySelector(".shell-nav-tab-label");
@@ -235,12 +238,14 @@ TEST_F(TabCapsuleLayoutTest, TheSegmentsSitInACapsuleInsideTheBand) {
       EXPECT_LE(At(icon).y + SizeOf(icon).y, At(word).y) << "the icon above the word";
       EXPECT_GE(At(icon).y, At(segment).y);
       EXPECT_LE(At(word).y + SizeOf(word).y, At(segment).y + SizeOf(segment).y);
+      EXPECT_NEAR(At(icon).y - At(segment).y, 6.f, 0.5f) << "room above the icon";
+      EXPECT_NEAR(At(segment).y + SizeOf(segment).y - (At(word).y + SizeOf(word).y), 6.f, 0.5f) << "and below the word";
       const float middle = At(segment).x + SizeOf(segment).x / 2.f;
       EXPECT_NEAR(At(icon).x + SizeOf(icon).x / 2.f, middle, 0.5f);
       EXPECT_NEAR(At(word).x + SizeOf(word).x / 2.f, middle, 0.5f);
     }
-    EXPECT_NEAR(At(segments[0]).x, At(capsule).x + 2.f, 0.5f);
-    EXPECT_NEAR(At(segments[2]).x + SizeOf(segments[2]).x, At(capsule).x + SizeOf(capsule).x - 2.f, 0.5f);
+    EXPECT_NEAR(At(segments[0]).x, At(capsule).x + 4.f, 0.5f);
+    EXPECT_NEAR(At(segments[2]).x + SizeOf(segments[2]).x, At(capsule).x + SizeOf(capsule).x - 4.f, 0.5f);
   }
 }
 
@@ -265,23 +270,43 @@ TEST_F(TabCapsuleLayoutTest, ThePillCoversTheChosenWord) {
 }
 
 TEST_F(TabCapsuleLayoutTest, ANewPillStartsAtTheLastSegmentAndSlides) {
-  Load(390, "sessions", "home"); // AI → Chats
-  ui::Element* pill = One("shell-nav-pill");
-  ASSERT_NE(pill, nullptr);
-  const ui::ElementList words = All("shell-nav-tab");
-  ASSERT_EQ(words.size(), 3u);
-  EXPECT_NEAR(At(pill).x, At(words[0]).x, 0.5f) << "drawn where the last bar's pill was, no slide back to it";
-  EXPECT_TRUE(pill_waits) << "the shell keeps frames coming";
-  Frames(1);
-  EXPECT_NEAR(At(pill).x, At(words[0]).x, 0.5f) << "held for its first frames";
-  EXPECT_TRUE(pill_waits);
+  // Every switch, either way: the pill leaves the segment it showed, wherever that is (Hongwei 2026-12-17: Me → Chats
+  // slid in from Home).
+  const char* tabs[] = {"home", "sessions", "me"};
+  for (int from = 0; from < 3; ++from) {
+    for (int to = 0; to < 3; ++to) {
+      if (from == to) {
+        continue;
+      }
+      SCOPED_TRACE(std::string(tabs[from]) + " -> " + tabs[to]);
+      if (context) {
+        TearDown();
+        context = nullptr;
+        initialized = false;
+      }
+      Load(390, tabs[to], tabs[from]);
+      ui::Element* pill = One("shell-nav-pill");
+      ASSERT_NE(pill, nullptr);
+      const ui::ElementList words = All("shell-nav-tab");
+      ASSERT_EQ(words.size(), 3u);
+      const float start = At(words[from]).x;
+      const float end = At(words[to]).x;
+      EXPECT_NEAR(At(pill).x, start, 0.5f) << "drawn where the last bar's pill was, no slide back to it";
+      EXPECT_TRUE(pill_waits) << "the shell keeps frames coming";
+      Frames(1);
+      EXPECT_NEAR(At(pill).x, start, 0.5f) << "held for its first frames";
+      EXPECT_TRUE(pill_waits);
 
-  Frames(7);
-  EXPECT_FALSE(pill_waits) << "let go: the transition runs on its own";
-  EXPECT_GT(At(pill).x, At(words[0]).x + 1.f) << "on its way";
-  EXPECT_LT(At(pill).x, At(words[1]).x - 1.f);
-  Frames(16); // 0.4 s in all: the 0.28 s slide is over
-  EXPECT_NEAR(At(pill).x, At(words[1]).x, 0.5f) << "settled under Chats";
+      Frames(7);
+      EXPECT_FALSE(pill_waits) << "let go: the transition runs on its own";
+      EXPECT_GT(std::abs(At(pill).x - start), 1.f) << "on its way";
+      EXPECT_GT(std::abs(At(pill).x - end), 1.f);
+      EXPECT_LT((At(pill).x - start) * (end - start), (end - start) * (end - start)) << "between the two";
+      EXPECT_GT((At(pill).x - start) * (end - start), 0.f) << "towards the chosen one";
+      Frames(16); // 0.4 s in all: the 0.28 s slide is over
+      EXPECT_NEAR(At(pill).x, end, 0.5f) << "settled under the chosen segment";
+    }
+  }
 }
 
 TEST_F(TabCapsuleLayoutTest, ATapOnAWordReachesItThroughTheCapsule) {

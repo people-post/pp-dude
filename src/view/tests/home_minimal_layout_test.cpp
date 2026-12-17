@@ -47,7 +47,7 @@ std::string Asset(const char* relative) {
 std::string CentreBlock(bool mascot = false) {
   const std::string home = Asset("views/home.rml");
   const size_t begin = home.find("<div class=\"home-landing-inner");
-  const size_t end = home.find("<div class=\"home-dock-seam\">");
+  const size_t end = home.rfind("\n  </div>\n</div>");
   std::string block = home.substr(begin, end - begin);
   block = std::regex_replace(block, std::regex("<!--[\\s\\S]*?-->"), "");
   block = std::regex_replace(block, std::regex("\\s+data-[a-z-]+=\"[^\"]*\""), "");

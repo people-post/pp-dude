@@ -196,7 +196,7 @@ TEST(AiDrawerTest, TheLayerIsAboveTheTabBarWithAScrimThatCloses) {
   const std::string root = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(root, "id=\"shell-ai-drawer-host\"")) << "the drawer's own host, filled apart from the root";
   EXPECT_TRUE(Has(root, "id=\"shell-bottom-chrome\"")) << "the tab bar stays, under the scrim";
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f);
+  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), ShellConfig{}.compact_nav_height_dp);
 }
 
 // Its bar is the chat's in the stack bar (chat_bar.rml, projects/nav-stacks § 3); the shell's chrome is its material.
@@ -765,8 +765,9 @@ TEST_F(ShellDrawerTest, TheStatusStripNamesThePageUnderIt) {
 }
 
 // The band over the home indicator: under a page with no bottom bar (a page that hides the tab bar: Contacts) it is the
-// inset tall and named like the top strip, so the grouped pages do not end in a white band; under the tab bar (Me, its
-// detail pages, the pages pushed where it shows, NV008) it is 0.
+// inset tall and named like the top strip, so the grouped pages do not end in a white band. On Me (and its detail pages)
+// the page ends above the inset under the tab bar's clear band, so the strip covers it there too (Hongwei 2026-12-17:
+// it was white). Under the tab bar elsewhere (Home, Chats, the pages pushed where it shows, NV008) it is 0.
 TEST_F(ShellDrawerTest, TheHomeIndicatorStripCoversTheInsetUnderGroupedPages) {
   ui::Element* bottom = ById("shell-home-indicator-strip");
   ASSERT_NE(bottom, nullptr);
@@ -776,12 +777,13 @@ TEST_F(ShellDrawerTest, TheHomeIndicatorStripCoversTheInsetUnderGroupedPages) {
   EXPECT_EQ(height(), 0.f) << "Home: the tab bar owns the inset";
   host_.SelectNavTab(NavTab::Me);
   host_.SyncLayout();
-  EXPECT_EQ(height(), 0.f) << "Settings keeps the tab bar: it owns the inset";
+  EXPECT_EQ(height(), 34.f) << "Me: the page ends above the inset, the grouped strip covers it";
   EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--me"));
   // A settings detail page (安全, 网络…) is Me's inline detail with a local back, not a pushed page: still Me.
   host_.PushLocalBack("settings_detail", [] {});
   host_.SyncLayout();
   EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--me"));
+  EXPECT_EQ(height(), 34.f);
   EXPECT_TRUE(ById("shell-statusbar-strip")->IsClassSet("shell-statusbar-strip--me"));
   host_.ClearLocalBack("settings_detail");
   host_.SelectNavTab(NavTab::Sessions);

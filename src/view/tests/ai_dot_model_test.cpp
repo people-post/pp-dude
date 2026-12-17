@@ -2,6 +2,7 @@
 // side, tuck half away only when the user flings or drags it into the edge (a tap brings it out with a jump), a random
 // action from the mockups (never the same twice running) every 3–6 s while it is out, sleep after two minutes without
 // a touch, a poke before the panel opens, and hidden wherever it would be in the way.
+#include "view/ShellTypes.h"
 #include "view/shell/AiDotModel.h"
 #include "view/shell/MascotPack.h"
 
@@ -82,6 +83,7 @@ TEST(AiDotModelTest, RestsAtTheRightEdgeInsideTheSafeArea) {
   EXPECT_FLOAT_EQ(at.x_dp, 402.f - kSize - kGap);
   EXPECT_GE(at.y_dp, kArea.safe_top_dp + AiDotModel::kTopReserveDp);
   EXPECT_LE(at.y_dp + kSize, kArea.height_dp - kArea.safe_bottom_dp - AiDotModel::kBottomReserveDp);
+  EXPECT_FLOAT_EQ(AiDotModel::kBottomReserveDp, ShellConfig{}.compact_nav_height_dp + 8.f) << "the tab band and a gap";
 }
 
 TEST(AiDotModelTest, ThreeSizesMediumByDefault) {
@@ -107,7 +109,7 @@ TEST(AiDotModelTest, TheTuckTheEdgeGapAndTheClampsFollowTheSize) {
     EXPECT_FLOAT_EQ(AiDotModel::Rest(AiDotPlace{false, 500}, area, true).x_dp, 402.f - side / 2.f);
     EXPECT_FLOAT_EQ(AiDotModel::Rest(AiDotPlace{true, 500}, area, true).x_dp, -side / 2.f);
     // The lowest rest keeps the whole dot above the tab bar.
-    EXPECT_FLOAT_EQ(AiDotModel::Rest(AiDotPlace{true, 1000}, area, false).y_dp, 874.f - 34.f - 57.f - side);
+    EXPECT_FLOAT_EQ(AiDotModel::Rest(AiDotPlace{true, 1000}, area, false).y_dp, 874.f - 34.f - 68.f - side);
     // Which side it sticks to is decided by its own middle.
     EXPECT_FALSE(AiDotModel::Snap({201.f - side / 2.f + 1.f, 300.f}, area).left);
     EXPECT_TRUE(AiDotModel::Snap({201.f - side / 2.f - 1.f, 300.f}, area).left);
@@ -127,7 +129,7 @@ TEST(AiDotModelTest, TheBandRunsFromUnderTheNavBarToAboveTheTabBar) {
   const AiDotPoint top = AiDotModel::Rest(AiDotPlace{true, 0}, kArea, false);
   const AiDotPoint bottom = AiDotModel::Rest(AiDotPlace{true, 1000}, kArea, false);
   EXPECT_FLOAT_EQ(top.y_dp, 62.f + 44.f);
-  EXPECT_FLOAT_EQ(bottom.y_dp, 874.f - 34.f - 57.f - kSize);
+  EXPECT_FLOAT_EQ(bottom.y_dp, 874.f - 34.f - 68.f - kSize);
   EXPECT_FLOAT_EQ(top.x_dp, kGap);
 }
 

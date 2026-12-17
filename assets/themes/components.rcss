@@ -2020,8 +2020,8 @@ select selectbox option {
   pointer-events: none;
 }
 
-/* Phones: the band over the home indicator (ShellHost sets its height to the bottom inset under Settings without its bar or
-   a pushed page, 0 elsewhere); clear unless the page above it is grouped (colors.rcss.tmpl). */
+/* Phones: the band over the home indicator (ShellHost sets its height to the bottom inset under a pushed page or the Me
+   tab, 0 elsewhere); clear unless the page above it is grouped (colors.rcss.tmpl). */
 .shell-home-indicator-strip {
   display: none;
 }
@@ -4109,13 +4109,14 @@ select selectbox option {
 }
 
 /* Phone tab bar (Hongwei 2026-12-17; first words only, DEV/PLAN-minimal-nav.md A): a 22dp icon over a 10dp word, the
-   chosen word bold. The Chats unread count sits at its icon's top right. The segments sit in a floating glass capsule
-   (44dp, centred in the bar's 48dp band, so the page insets are unchanged): its material is a layer of its own (the
-   engine draws no backdrop blur on an element with children), the pill under the chosen segment slides between them
+   chosen word bold, with 6dp above and below in a 48dp segment. The Chats unread count sits at its icon's top right.
+   The segments sit in a floating glass capsule (56dp, 4dp round the segments, centred in the bar's 60dp band:
+   ShellConfig::compact_nav_height_dp, which the page insets count on): its material is a layer of its own (the engine
+   draws no backdrop blur on an element with children), the pill under the chosen segment slides between them
    (view/shell/TabPill), and the segments paint above both. The material's colours are the round buttons' glass
    (colors-*.rcss). */
 .shell-nav-rail--capsule {
-  height: 48dp;
+  height: 60dp;
   justify-content: center;
   align-items: center;
 }
@@ -4125,15 +4126,15 @@ select selectbox option {
   flex: 0 1 auto;
   width: 92%;
   max-width: 330dp;
-  height: 44dp;
-  padding: 2dp;
-  border-radius: 22dp;
+  height: 56dp;
+  padding: 4dp;
+  border-radius: 28dp;
 }
 
 .shell-nav-rail--capsule .shell-nav-tab {
   position: relative;
-  height: 40dp;
-  border-radius: 20dp;
+  height: 48dp;
+  border-radius: 24dp;
   gap: 2dp;
 }
 
@@ -4143,16 +4144,16 @@ select selectbox option {
   right: 0;
   bottom: 0;
   left: 0;
-  border-radius: 22dp;
+  border-radius: 28dp;
   pointer-events: none;
 }
 
 .shell-nav-pill-track {
   position: absolute;
-  top: 2dp;
-  right: 2dp;
-  bottom: 2dp;
-  left: 2dp;
+  top: 4dp;
+  right: 4dp;
+  bottom: 4dp;
+  left: 4dp;
   pointer-events: none;
 }
 
@@ -4164,7 +4165,7 @@ select selectbox option {
   bottom: 0;
   left: 0%;
   width: 33.333%;
-  border-radius: 20dp;
+  border-radius: 24dp;
   transition: left 0.28s cubic-out;
 }
 
@@ -4313,10 +4314,11 @@ select selectbox option {
   font-weight: bold;
 }
 
-/* The whole page scrolls (large title, search, rows), not just its list. It runs under the nav bar and the 49dp tab
+/* The whole page scrolls (large title, search, rows), not just its list. It runs under the nav bar and the 60dp tab
    bar (ShellHost pads the nav page by the home-indicator strip only): its top padding keeps the first row clear of
    the bar; the engine leaves a scroller's own bottom padding out of its scroll height, so the last row is kept clear
-   of the tab bar by a spacer at the end of the page (.tab-bar-clear: 49dp + 16dp; Kenneth 2026-11-05 原话 94). */
+   of the tab bar by a spacer at the end of the page (.tab-bar-clear: ShellConfig::compact_nav_height_dp + 16dp;
+   Kenneth 2026-11-05 原话 94). */
 .shell-layer-compact .sidebar-sessions,
 .shell-layer-compact .contacts-list-view,
 .shell-layer-compact .settings-list-view {
@@ -4345,7 +4347,7 @@ select selectbox option {
 .shell-layer-compact .tab-bar-clear {
   display: block;
   flex: none;
-  height: 65dp;
+  height: 76dp;
 }
 
 .shell-layer-compact .contacts-list-view,
@@ -16947,8 +16949,7 @@ textarea:composing ~ .prompt-composer-label,
 }
 
 /* The widgets fade into the dock over 28dp (no divider line); touches pass through. Gradient: colors-*.rcss. */
-.home-dock-fade,
-.home-dock-seam {
+.home-dock-fade {
   display: none;
 }
 
@@ -16959,17 +16960,6 @@ textarea:composing ~ .prompt-composer-label,
   left: 0;
   right: 0;
   height: 28dp;
-  pointer-events: none;
-}
-
-/* The dock's bottom 10dp melt into the tab bar's shade. */
-.shell-layer-compact .home-dock-seam {
-  display: block;
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 10dp;
   pointer-events: none;
 }
 

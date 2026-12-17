@@ -185,11 +185,11 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
   };
   for (const NavTab tab : {NavTab::Home, NavTab::Sessions}) {
     state.nav_tab = tab;
-    EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f);
+    EXPECT_EQ(ShellLayout::CompactTabBarDp(state), ShellConfig{}.compact_nav_height_dp);
     EXPECT_TRUE(bar_drawn());
   }
   state.nav_tab = NavTab::Me; // Settings keeps the bar
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f);
+  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), ShellConfig{}.compact_nav_height_dp);
   EXPECT_TRUE(bar_drawn());
   state.nav_tab = NavTab::Home;
   SetChat(state, true);
@@ -201,13 +201,13 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
   pushed.id = 3;
   PushPage(state, pushed);
   // The bar stays over a pushed page, drawn above it (NV008).
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f) << "a pushed page";
+  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), ShellConfig{}.compact_nav_height_dp) << "a pushed page";
   EXPECT_TRUE(bar_drawn());
   EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-bottom-chrome--over-page"));
   PopAllPages(state);
   state.layout_mode = LayoutMode::Expanded;
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "the desktop has its rail";
-  EXPECT_EQ(ShellConfig{}.compact_nav_height_dp, 48.f);
+  EXPECT_EQ(ShellConfig{}.compact_nav_height_dp, 60.f);
 }
 
 // The page says whether the tab bar shows over it (projects/nav-stacks NV008): it stays over Settings and the pages
@@ -230,7 +230,7 @@ TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBarUntilAPageHidesIt
   for (const char* key : {"settings_detail", "contact_detail", "blocked_people"}) {
     PopAllPages(state);
     push(key);
-    EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f) << key;
+    EXPECT_EQ(ShellLayout::CompactTabBarDp(state), ShellConfig{}.compact_nav_height_dp) << key;
     EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\"")) << key;
     EXPECT_TRUE(Has(root(), "shell-bottom-chrome--over-page")) << key << ": drawn above the pushed page";
   }
@@ -356,12 +356,18 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
 }
 
 // Kenneth 2026-11-03: on Home the dock and the tab bar read as two hard lines; there they are one bottom area.
-TEST(ShellLayoutRmlTest, ThePhoneTabBarIs48dpWith10dpWordsUnderTheIcons) {
+TEST(ShellLayoutRmlTest, ThePhoneTabBarIs60dpWith10dpWordsUnderTheIcons) {
   // An icon over a small word per segment, the chosen word bold; every segment flexes to an equal share.
   const std::string css = ReadAsset("themes/components.rcss");
   const size_t bar = css.find(".shell-nav-rail--capsule {");
   ASSERT_NE(bar, std::string::npos);
-  EXPECT_EQ(css.find("height: 48dp;", bar), css.find("height:", bar)) << "the band the page insets count on";
+  const auto dp = [](const float value) { return "height: " + std::to_string(static_cast<int>(value)) + "dp;"; };
+  const float band = ShellConfig{}.compact_nav_height_dp;
+  EXPECT_EQ(css.find(dp(band), bar), css.find("height:", bar)) << "the band the page insets count on";
+  // The spacer at the end of a scrolling tab page keeps its last row 16dp above the bar.
+  const size_t clear = css.find(".shell-layer-compact .tab-bar-clear {");
+  ASSERT_NE(clear, std::string::npos);
+  EXPECT_EQ(css.find(dp(band + 16.f), clear), css.find("height:", clear));
   const size_t label = css.find(".shell-nav-rail--capsule .shell-nav-tab-label {");
   ASSERT_NE(label, std::string::npos);
   EXPECT_EQ(css.find("font-size: 10dp;", label), css.find("font-size:", label));
@@ -370,7 +376,7 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIs48dpWith10dpWordsUnderTheIcons) {
   EXPECT_EQ(css.find("font-weight: bold;", active), css.find("font-weight:", active));
 }
 
-// The words sit in a floating glass capsule that fits inside the 48dp band; the pill under the chosen word is the
+// The words sit in a floating glass capsule that fits inside the 60dp band, 6dp above and below each icon and word; the pill under the chosen word is the
 // capsule's own (one per bar, so it can slide), not a fill on each word.
 TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
   const std::string rail = ReadAsset("views/nav_rail.rml");
@@ -389,7 +395,11 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
   const std::string css = ReadAsset("themes/components.rcss");
   const size_t capsule = css.find(".shell-nav-rail--capsule .shell-nav-rail-inner {");
   ASSERT_NE(capsule, std::string::npos);
-  EXPECT_NE(css.find("height: 44dp;", capsule), std::string::npos) << "inside the 48dp band";
+  EXPECT_EQ(css.find("height: 56dp;", capsule), css.find("height:", capsule)) << "inside the 60dp band";
+  const size_t segment = css.find(".shell-nav-rail--capsule .shell-nav-tab {");
+  ASSERT_NE(segment, std::string::npos);
+  EXPECT_EQ(css.find("height: 48dp;", segment), css.find("height:", segment))
+      << "22dp icon + 2dp + 12dp word + 2 x 6dp";
   for (const char* from : {"home", "sessions", "me"}) {
     EXPECT_TRUE(Has(css, std::string(".shell-nav-rail--capsule .shell-nav-pill.shell-nav-pill--from-") + from + " {"))
         << from;
@@ -582,6 +592,20 @@ TEST(ShellLayoutRmlTest, OnlyHomeMarksTheTabBarToBlendWithTheDock) {
     state.nav_tab = tab;
     EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-bottom-chrome--home"));
   }
+  // The band under Home's capsule, down over the home indicator, is the dock's own colour (Hongwei 2026-12-17: a grey
+  // band showed under the capsule), frosted or not; no seam between them.
+  const std::string tmpl = ReadAsset("themes/colors.rcss.tmpl");
+  const auto token_of = [&](const char* rule) {
+    const size_t at = tmpl.find(rule);
+    EXPECT_NE(at, std::string::npos) << rule;
+    const size_t open = tmpl.find("background-color: {{", at);
+    return tmpl.substr(open, tmpl.find("}}", open) + 2 - open);
+  };
+  const std::string dock = token_of("\n.shell-layer-compact .home-landing {");
+  EXPECT_EQ(dock, "background-color: {{x-dock}}");
+  EXPECT_EQ(token_of("\n.shell-bottom-chrome--home,\n.shell-bottom-chrome--home.shell-bottom-chrome--frost {"), dock);
+  EXPECT_EQ(tmpl.find("home-dock-seam"), std::string::npos);
+  EXPECT_EQ(ReadAsset("views/home.rml").find("home-dock-seam"), std::string::npos);
 }
 
 // The send-preview tray (wide.rcss): its layer is a scrim with the page's own class (so the whole-window scrim can be
