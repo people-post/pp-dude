@@ -98,6 +98,16 @@ progress, and the chevron fades in on the first push; a pop runs it back; a swip
 A sheet that has steps inside it (the people picker: choose people → name the group) is a small stack of its own with its own bar inside the sheet: Cancel / back on the
 left, the step's title, Next / Done on the right. Sheets with one step keep their header row.
 
+*As built (nv6):* the steps are the picker's, not a stack of the shell's: `FlowCoordinator` already takes the system
+back from the name step to the pick (the picker's `begin_modal` step-back), so the shell keeps one layer per sheet.
+`PaneSpec::own_bar` (set for a picker with steps, `PeoplePickerHasSteps`: the new-group pick, from a direct chat, a
+group from a call) makes the shell leave out its ✕. `people_picker.rml` draws the bar (`.people-picker-bar`, shown in a
+phone sheet only): Cancel or, on the name step, the back as the sheet's quiet disc; the step's title centred between
+two sides of one width; the step's button (Next with its greyed state, then Create group). Both steps stay built and
+slide on the step's class, as a push (the name step in from the right, the pick 30% left under it, 0.3s); the steps'
+own title rows and buttons give way to the bar. The desktop panel is unchanged: each step keeps its title row and its
+buttons, one step at a time. The other sheets keep the ✕.
+
 ## 5. What the person sees change
 
 - Back and menu buttons stay put as pages slide; their press shows.
@@ -128,7 +138,7 @@ Today's phone bars (survey of 2026-12-17) and where each item goes. "Bar" is the
 | Blocked people, Groups (pushed) | `transient_back()` | large title in the content → small title | — | Loses the large title (NV004). |
 | Member list, Add members (pushed) | `transient_back()`; the name step's back is in the footer | the picker's `{{title}}` in a header restyled as a bar | — | Never hides on scroll today (no `nav-bar-scroll`). |
 | Page sheets (one step) | — | the view's centred `.sheet-header` | the shell's ✕ (`close_layer`); Ask AI also "open in chat" | Unchanged (§ 4). The news reader's sheet title is empty (its title is in the body). |
-| People picker as a sheet (new group, forward, call guests) | — | `{{title}}` | ✕ | Has steps (choose → name): § 4, nv6. |
+| People picker as a sheet (new group, forward, call guests) | — | `{{title}}` | ✕ | Has steps (choose → name): § 4, nv6 (its own bar; forward and call guests keep the ✕). |
 | AI drawer | close (left) | `ai_drawer.title` | — | Not a stack; unchanged. |
 | Full-screen (scanner, photo, crop, picture send) | their own back / close | none / crop title / "n / N" | — | Not stacks; unchanged. |
 

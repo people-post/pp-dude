@@ -213,6 +213,8 @@ private:
   void CloseAddMembers();
   void OnFlowDismissed();
   void RegisterFlow();
+  /** The picker as a page sheet on phones (a centred panel on the desktop), with its own bar when it has steps. */
+  void PushSheet(PaneSpec spec);
   /** The member list's state for the group in group_thread_id_ / group_id_ (its rows, no checks, no button). */
   void EnterGroupMembers();
   /** Add members' state for that group (its rows, checks, the add button). */

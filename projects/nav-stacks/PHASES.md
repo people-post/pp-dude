@@ -19,7 +19,7 @@ every step leaves the app working.
 - [x] **nv5 Scroll states and the tab bar** (nv5a the material and scroll states; nv5b the tab bar). The bar's
   material and fade move into it from the pages; hide-on-scroll and frosting read the top page's scroller and set the
   bar; the tab bar per page (NV008).
-- [ ] **nv6 Sheets with steps.** The people picker (choose → name the group) and any other sheet with steps gets its
+- [x] **nv6 Sheets with steps.** The people picker (choose → name the group) and any other sheet with steps gets its
   own stack and bar inside the sheet.
 
 Each step updates docs/ui/WINDOW_SHELL.md for what it changes.

@@ -128,6 +128,7 @@ protected:
     ShellNavigationPorts navigation;
     navigation.push_layer = [this](const PaneSpec& spec) {
       layers.push_back(spec.key);
+      own_bars.push_back(spec.own_bar);
       ++open_layers;
       return ++next_layer;
     };
@@ -185,6 +186,7 @@ protected:
   std::vector<ForwardTarget> returned;
   std::vector<std::string> pills;
   std::vector<std::string> layers;
+  std::vector<bool> own_bars; // PaneSpec::own_bar of each pushed layer
   int open_layers = 0;
   int next_layer = 0;
   int cancelled = 0;
@@ -230,6 +232,7 @@ TEST_F(PeoplePickerChooseTest, ThePickerInChooseModeReturnsTargetsAndRunsNoInvit
                 GroupChat("t-club", "Club", true, 10)};
   Open();
   EXPECT_EQ(open_layers, 1);
+  EXPECT_EQ(own_bars, std::vector<bool>{false}) << "one step: the sheet's own X";
   EXPECT_EQ(Access::Title(picker), "Forward to");
   EXPECT_EQ(Access::Preview(picker), "hello there");
   EXPECT_FALSE(Access::ConfirmEnabled(picker)) << "nothing ticked yet";
@@ -387,6 +390,7 @@ TEST_F(PeoplePickerChooseTest, TheFreePickStillListsContactsAndMessagesOne) {
   };
   picker.BindContactsPorts(contacts);
   picker.OpenFree();
+  EXPECT_EQ(own_bars, std::vector<bool>{true}) << "steps: the picker's own bar, with its Cancel, and no X";
   EXPECT_EQ(Access::Ids(picker), (std::vector<std::string>{"c-ann"}));
   EXPECT_FALSE(Access::ConfirmEnabled(picker));
   Access::Tap(picker, "c-ann");

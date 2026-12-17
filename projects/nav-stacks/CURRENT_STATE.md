@@ -82,7 +82,16 @@
   - Visible: Contacts pushed on Chats or Home has no tab bar (it had one drawn over it); a page pushed on Chats or Home
     (New chat, Groups…) now ends above the tab bar, as Settings' pages did, instead of running under it, and the
     keyboard hides the bar there; a page pushed on Settings other than a contact or the blocked list keeps the bar.
-- nv5 done. **Next: nv6** — sheets with steps (the people picker's own stack and bar).
+- nv5 done.
+- **nv6 built: sheets with steps (§ 4).** The new-group picker's phone sheet has its own bar in place of the sheet's
+  ✕: Cancel, the title, Next; on the name step the back (the sheet's grey disc) and Create group. The two steps slide
+  like a push. No step stack in the shell: the picker's flow already takes the system back to the pick
+  (DESIGN § 4, "As built"). Forward, call guests and the other sheets keep the ✕.
+  - Visible: in New group / Make a group, Next and Create move from the bottom buttons to the top bar (iOS style), the
+    ✕ becomes Cancel at the left, and the name step slides in from the right instead of replacing the list; the
+    desktop is unchanged.
+- nv6 done: every step of the plan is built. **Next:** rebase on main (after #1099), the lint job and CI, then the
+  PR out of draft when Hongwei says; Kenneth checks the look.
 
 Before it: #1090 (pages instead of stacked sheets, `Motion` / `Slide`, the squeeze of the page under every push) and
 #1097 (`RoundButtonPress`: a round button's quick tap shows its press before the action; kept, since a bar button can

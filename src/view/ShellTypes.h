@@ -171,6 +171,11 @@ struct PaneSpec {
    * NV008; a chat hides it too). Other pushed pages have the tab bar drawn over them, and end above it.
    */
   bool hides_tab_bar = false;
+  /**
+   * PushLayer on phones, a page sheet whose view draws its own bar with a Cancel at the left (a sheet with steps,
+   * projects/nav-stacks § 4): the shell leaves out its close button. Desktop is unchanged.
+   */
+  bool own_bar = false;
   /** A phone page sheet's first stop (the reaction emoji picker opens at Small, about a third of the screen). */
   SheetDetent sheet_detent = SheetDetent::Large;
   /**
@@ -273,6 +278,8 @@ struct OverlayEntry {
   SheetDetent sheet_detent = SheetDetent::Large;
   /** PaneSpec::full_screen: edge to edge on phones. */
   bool full_screen = false;
+  /** PaneSpec::own_bar: a phone page sheet with no close button of the shell's. */
+  bool own_bar = false;
   /** PaneSpec::modal: the desktop panel that blocks the whole window. */
   bool modal = false;
 };

@@ -248,12 +248,7 @@ void PeoplePickerController::OpenForGroupCall(const std::string& thread_id, cons
   }
   UpdateCta();
   DirtyAll();
-  PaneSpec spec;
-  spec.key = "people_picker";
-  spec.page_sheet = true;
-  layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
-  RegisterFlow();
-  NotifySurfaceChanged();
+  PushSheet({});
 }
 
 void PeoplePickerController::OpenForGroupMembers(const std::string& thread_id) {
@@ -415,12 +410,7 @@ void PeoplePickerController::OpenForCallAddGuest(const std::string& call_id) {
   SyncCallAddGuestRows();
   UpdateCta();
   DirtyAll();
-  PaneSpec spec;
-  spec.key = "people_picker";
-  spec.page_sheet = true;
-  layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
-  RegisterFlow();
-  NotifySurfaceChanged();
+  PushSheet({});
 }
 
 void PeoplePickerController::OpenForCallMakeGroup(const std::string& call_id) {
@@ -442,12 +432,7 @@ void PeoplePickerController::OpenForCallMakeGroup(const std::string& call_id) {
   }
   UpdateCta();
   DirtyAll();
-  PaneSpec spec;
-  spec.key = "people_picker";
-  spec.page_sheet = true;
-  layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
-  RegisterFlow();
-  NotifySurfaceChanged();
+  PushSheet({});
 }
 
 void PeoplePickerController::OpenForResult(PeoplePickerChooseOptions options, PeoplePickerChooseDone done,
@@ -522,15 +507,21 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
   DirtyAll();
 
   PaneSpec spec;
-  spec.key = "people_picker";
-  // On the phone every picker is an iOS page sheet (Kenneth 2026-11-04); desktop keeps the centred panel.
-  spec.page_sheet = true;
   if (mode_ == PeoplePickerMode::ChooseTargets && ViewOnDesktop()) {
     // Forward to, on a computer: a centred card (people_picker_wide) in the modal frame. The other pickers keep the
     // phone's page, which a file path in rml_path keeps from being swapped for a `_wide` view.
     spec.rml_path = "people_picker_wide";
     spec.modal = true;
   }
+  PushSheet(std::move(spec));
+}
+
+void PeoplePickerController::PushSheet(PaneSpec spec) {
+  spec.key = "people_picker";
+  // On the phone every picker is an iOS page sheet (Kenneth 2026-11-04); desktop keeps the centred panel. One with steps
+  // has its own bar, with its Cancel, instead of the sheet's X (projects/nav-stacks § 4).
+  spec.page_sheet = true;
+  spec.own_bar = PeoplePickerHasSteps(mode_);
   layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
   RegisterFlow();
   NotifySurfaceChanged();
@@ -1232,6 +1223,7 @@ std::string PeoplePickerController::SelectStepTitle() const {
 void PeoplePickerController::UpdateCta() {
   const PeoplePickerCta cta = ComputePeoplePickerCta(mode_, FreeSelectedCount(), group_sending_);
   view().cta_enabled = cta != PeoplePickerCta::Disabled && cta != PeoplePickerCta::Inviting;
+  view().has_steps = PeoplePickerHasSteps(mode_); // where its buttons are: the sheet's own bar, Next then Create
   if (mode_ == PeoplePickerMode::ChooseTargets) {
     // The forward's limits depend on how many chats are ticked: the host says why Send is off, and it stays off.
     const std::string why = choose_options_.refusal ? choose_options_.refusal(selected_ids_.size()) : std::string();

@@ -1316,6 +1316,37 @@ select selectbox option:hover {
   background-color: {{fill-2}};
 }
 
+/* A sheet with steps (the people picker's own bar): its words in the accent, Next greyed until it can go on; the
+   name step covers the pick as it slides in. */
+.people-picker-bar-title {
+  color: {{label}};
+}
+
+.people-picker-bar-text,
+.people-picker-bar-text:hover,
+.people-picker-bar-text:focus,
+.people-picker-bar-back,
+.people-picker-bar-back:hover,
+.people-picker-bar-back:focus {
+  background-color: transparent;
+}
+
+.people-picker-bar-text {
+  color: {{accent}};
+}
+
+.people-picker-bar-text.people-picker-bar-action--off {
+  color: {{label-3}};
+}
+
+.people-picker-bar-back svg {
+  image-color: {{label-2}};
+}
+
+.shell-page-sheet .people-picker--steps .people-picker-name {
+  background-color: {{bg-card}};
+}
+
 .ask-ai-open-chat svg {
   image-color: {{label-2}};
 }

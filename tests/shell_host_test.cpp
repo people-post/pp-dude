@@ -800,6 +800,13 @@ TEST(ShellHostPhoneTabsTest, BackClosesTheTopOfTheStackWhateverItIs) {
   EXPECT_TRUE(host.HandleDismiss());
   EXPECT_EQ(detail, 1);
 
+  // A sheet with its own bar (a picker with steps) keeps that to the layer the shell draws, which then has no X.
+  host.PushLayer({.key = "people_picker", .page_sheet = true, .own_bar = true});
+  ASSERT_EQ(host.State().overlay_stack.size(), 1u);
+  EXPECT_TRUE(host.State().overlay_stack.back().own_bar);
+  EXPECT_TRUE(host.HandleDismiss()) << "the system back still closes it";
+  EXPECT_TRUE(host.State().overlay_stack.empty());
+
   int subpage = 0;
   host.PushTransient({.key = "settings_detail"});
   host.PushLocalBack("settings_subpage", [&subpage]() { ++subpage; });
