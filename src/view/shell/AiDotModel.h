@@ -126,9 +126,9 @@ public:
   static float EdgeGapDp(const float size_dp) { return size_dp / 7.f; }
   /** Kept clear under the status bar: the 44dp navigation bar. */
   static constexpr float kTopReserveDp = 44.f;
-  /** Kept clear above the home indicator: the 60dp tab band (ShellConfig::compact_nav_height_dp; the composer is not as
+  /** Kept clear above the home indicator: the 66dp tab band (ShellConfig::compact_nav_height_dp; the composer is not as
    * tall) and an 8dp gap. */
-  static constexpr float kBottomReserveDp = 68.f;
+  static constexpr float kBottomReserveDp = 74.f;
   /** A press that moves less than this is a tap. */
   static constexpr float kTapSlopDp = 10.f;
   /** Let go with its middle within this share of its size from a side edge (or past it) counts as "more than half

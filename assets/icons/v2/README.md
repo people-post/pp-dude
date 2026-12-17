@@ -56,6 +56,7 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | tab-contacts-fill | 04-contacts, 04-contacts-add, 05-WideContacts, WideContacts; §8.2 | drawn (selected tab) | - |
 | tab-home | 02-chatlist, 04-contacts, 04-contacts-add, 05-WideChats (+4 more); §8.2 | drawn | - |
 | tab-home-fill | 03-home, 05-Wide, Wide; §8.2 | drawn (selected tab) | - |
+| tab-me-fill | phone tab bar, the chosen Me segment (Hongwei 2026-12-17) | drawn (selected tab): the circle filled, the person cut out (even-odd) | - |
 | tab-me | 02-chatlist, 03-home, 04-contacts, 04-contacts-add (+7 more); §8.2 | drawn | `me.svg` |
 | user | 03-home-edit | drawn | - |
 | user-plus | 04-contacts, 04-contacts-add, 05-WideContacts, WideContacts | drawn | - |

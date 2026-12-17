@@ -1,6 +1,6 @@
 // The phone tab bar as the engine lays it out: the real nav_rail.rml phone branch, the real stylesheets and fonts, in
 // the bar's own wrappers (ShellLayoutRml). The three segments (an icon over its word) sit in a glass capsule inside the
-// 60dp band (6dp above each icon and below each word); the pill under the chosen one is as wide as a segment, slides to
+// 66dp band (6dp above each icon and below each word); the pill under the chosen one is as wide as a segment, slides to
 // a newly chosen one from wherever it is, through the bar's rebuilds, and swells when the chosen one is tapped again
 // (TabPill, driven as ShellHost drives it); the capsule's layers let taps through to the segments.
 #include "i18n/LocalizationService.h"
@@ -181,6 +181,18 @@ protected:
     }
   }
 
+  /** The segment's icon on screen: each has an outline and a filled one, one of them hidden (`data-if`). */
+  static ui::Element* ShownIcon(ui::Element* segment) {
+    ui::ElementList icons;
+    segment->QuerySelectorAll(icons, "svg");
+    for (ui::Element* icon : icons) {
+      if (icon->IsVisible()) {
+        return icon;
+      }
+    }
+    return nullptr;
+  }
+
   /** A frame drawn at the clock's time, as Frames draws each one before the clock moves on. */
   void DrawNow() {
     pill_waits = tab_pill.OnFrame(document);
@@ -235,7 +247,9 @@ TEST_F(TabCapsuleLayoutTest, TheSegmentsSitInACapsuleInsideTheBand) {
     EXPECT_FLOAT_EQ(SizeOf(band).y, pp::dude::view::ShellConfig{}.compact_nav_height_dp)
         << "the band the page insets count on";
     EXPECT_FLOAT_EQ(SizeOf(capsule).y, 56.f);
-    EXPECT_FLOAT_EQ(At(capsule).y - At(band).y, 2.f) << "centred in the band";
+    EXPECT_FLOAT_EQ(At(capsule).y - At(band).y, 2.f) << "2dp from the band's top";
+    EXPECT_FLOAT_EQ(At(band).y + SizeOf(band).y - (At(capsule).y + SizeOf(capsule).y), 8.f)
+        << "8dp of space under it, above the home indicator";
     const float expected_width = std::min(width * 0.92f, 330.f);
     EXPECT_NEAR(SizeOf(capsule).x, expected_width, 0.5f);
     EXPECT_NEAR(At(capsule).x, (width - expected_width) / 2.f, 0.5f) << "centred across the window";
@@ -250,7 +264,7 @@ TEST_F(TabCapsuleLayoutTest, TheSegmentsSitInACapsuleInsideTheBand) {
       EXPECT_FLOAT_EQ(SizeOf(segment).y, 48.f);
       EXPECT_FLOAT_EQ(At(segment).y, At(capsule).y + 4.f);
       // The icon over its word, both centred across the segment and inside it.
-      ui::Element* icon = segment->QuerySelector("svg");
+      ui::Element* icon = ShownIcon(segment); // the outline, or the filled one on the chosen segment
       ui::Element* word = segment->QuerySelector(".shell-nav-tab-label");
       ASSERT_TRUE(icon && word);
       EXPECT_FLOAT_EQ(SizeOf(icon).y, 22.f);
@@ -262,6 +276,13 @@ TEST_F(TabCapsuleLayoutTest, TheSegmentsSitInACapsuleInsideTheBand) {
       const float middle = At(segment).x + SizeOf(segment).x / 2.f;
       EXPECT_NEAR(At(icon).x + SizeOf(icon).x / 2.f, middle, 0.5f);
       EXPECT_NEAR(At(word).x + SizeOf(word).x / 2.f, middle, 0.5f);
+      // The chosen one (Home here) filled and in the accent blue, icon and word; the others grey outlines.
+      const bool chosen = segment->IsClassSet("shell-nav-tab--active");
+      const std::string src = icon->GetAttribute<ui::String>("src", "").c_str();
+      EXPECT_EQ(src.find("-fill.svg") != std::string::npos, chosen) << src;
+      const ui::Colourb ink = chosen ? ui::Colourb(0x00, 0x7a, 0xff, 255) : ui::Colourb(0x8e, 0x8e, 0x93, 255);
+      EXPECT_EQ(icon->GetComputedValues().image_color(), ink) << src;
+      EXPECT_EQ(word->GetComputedValues().color(), ink) << src;
     }
     EXPECT_NEAR(At(segments[0]).x, At(capsule).x + 4.f, 0.5f);
     EXPECT_NEAR(At(segments[2]).x + SizeOf(segments[2]).x, At(capsule).x + SizeOf(capsule).x - 4.f, 0.5f);
@@ -410,7 +431,7 @@ TEST_F(TabCapsuleLayoutTest, TheChatsCountStaysInTheBand) {
   ASSERT_NE(band, nullptr);
   ASSERT_NE(count, nullptr);
   EXPECT_GE(At(count).y, At(band).y) << "not cut by the band's top";
-  ui::Element* icon = count->GetParentNode()->QuerySelector("svg");
+  ui::Element* icon = ShownIcon(count->GetParentNode());
   ASSERT_NE(icon, nullptr);
   EXPECT_GT(At(count).x + SizeOf(count).x, At(icon).x + SizeOf(icon).x) << "at the Chats icon's top right";
   EXPECT_LT(At(count).y, At(icon).y + SizeOf(icon).y / 2.f);

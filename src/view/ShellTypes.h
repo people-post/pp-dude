@@ -87,9 +87,9 @@ struct ShellConfig {
   float frame_padding_dp = 24.f;
   /**
    * Compact bottom nav bar height (excludes safe-area inset): the band the floating tab capsule sits in, 56dp with 2dp
-   * above and below (components.rcss .shell-nav-rail--capsule; its spacer .tab-bar-clear is this + 16dp).
+   * above and 8dp below (components.rcss .shell-nav-rail--capsule; its spacer .tab-bar-clear is this + 16dp).
    */
-  float compact_nav_height_dp = 60.f;
+  float compact_nav_height_dp = 66.f;
   /** Horizontal inset for the compact tab bar (full-width, so 0). */
   float compact_nav_horizontal_inset_dp = 0.f;
   size_t max_toasts = 3;

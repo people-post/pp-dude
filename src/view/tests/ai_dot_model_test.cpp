@@ -109,7 +109,7 @@ TEST(AiDotModelTest, TheTuckTheEdgeGapAndTheClampsFollowTheSize) {
     EXPECT_FLOAT_EQ(AiDotModel::Rest(AiDotPlace{false, 500}, area, true).x_dp, 402.f - side / 2.f);
     EXPECT_FLOAT_EQ(AiDotModel::Rest(AiDotPlace{true, 500}, area, true).x_dp, -side / 2.f);
     // The lowest rest keeps the whole dot above the tab bar.
-    EXPECT_FLOAT_EQ(AiDotModel::Rest(AiDotPlace{true, 1000}, area, false).y_dp, 874.f - 34.f - 68.f - side);
+    EXPECT_FLOAT_EQ(AiDotModel::Rest(AiDotPlace{true, 1000}, area, false).y_dp, 874.f - 34.f - 74.f - side);
     // Which side it sticks to is decided by its own middle.
     EXPECT_FALSE(AiDotModel::Snap({201.f - side / 2.f + 1.f, 300.f}, area).left);
     EXPECT_TRUE(AiDotModel::Snap({201.f - side / 2.f - 1.f, 300.f}, area).left);
@@ -129,7 +129,7 @@ TEST(AiDotModelTest, TheBandRunsFromUnderTheNavBarToAboveTheTabBar) {
   const AiDotPoint top = AiDotModel::Rest(AiDotPlace{true, 0}, kArea, false);
   const AiDotPoint bottom = AiDotModel::Rest(AiDotPlace{true, 1000}, kArea, false);
   EXPECT_FLOAT_EQ(top.y_dp, 62.f + 44.f);
-  EXPECT_FLOAT_EQ(bottom.y_dp, 874.f - 34.f - 68.f - kSize);
+  EXPECT_FLOAT_EQ(bottom.y_dp, 874.f - 34.f - 74.f - kSize);
   EXPECT_FLOAT_EQ(top.x_dp, kGap);
 }
 

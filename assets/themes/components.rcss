@@ -4110,13 +4110,15 @@ select selectbox option {
 
 /* Phone tab bar (Hongwei 2026-12-17; first words only, DEV/PLAN-minimal-nav.md A): a 22dp icon over a 10dp word, the
    chosen word bold, with 6dp above and below in a 48dp segment. The Chats unread count sits at its icon's top right.
-   The segments sit in a floating glass capsule (56dp, 4dp round the segments, centred in the bar's 60dp band:
-   ShellConfig::compact_nav_height_dp, which the page insets count on): its material is a layer of its own (the engine
+   The segments sit in a floating glass capsule (56dp, 4dp round the segments) in the bar's 66dp band, 2dp from its top
+   and 8dp from its bottom, so it floats a little above the home indicator (ShellConfig::compact_nav_height_dp, which
+   the page insets count on): its material is a layer of its own (the engine
    draws no backdrop blur on an element with children), the pill under the chosen segment slides between them and
    swells when the chosen one is tapped again (view/shell/TabPill), and the segments paint above both. The material's colours are the round buttons' glass
    (colors-*.rcss). */
 .shell-nav-rail--capsule {
-  height: 60dp;
+  height: 66dp;
+  padding: 2dp 0 8dp;
   justify-content: center;
   align-items: center;
 }
@@ -4289,7 +4291,7 @@ select selectbox option {
   font-weight: bold;
 }
 
-/* The whole page scrolls (large title, search, rows), not just its list. It runs under the nav bar and the 60dp tab
+/* The whole page scrolls (large title, search, rows), not just its list. It runs under the nav bar and the 66dp tab
    bar (ShellHost pads the nav page by the home-indicator strip only): its top padding keeps the first row clear of
    the bar; the engine leaves a scroller's own bottom padding out of its scroll height, so the last row is kept clear
    of the tab bar by a spacer at the end of the page (.tab-bar-clear: ShellConfig::compact_nav_height_dp + 16dp;
@@ -4322,7 +4324,7 @@ select selectbox option {
 .shell-layer-compact .tab-bar-clear {
   display: block;
   flex: none;
-  height: 76dp;
+  height: 82dp;
 }
 
 .shell-layer-compact .contacts-list-view,

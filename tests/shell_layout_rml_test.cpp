@@ -165,9 +165,25 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarHasThreeIconsWithWordsAndTheDesktopRailFo
   EXPECT_TRUE(Has(phone_bar, "{{i18n:nav.sessions}}"));
   EXPECT_TRUE(Has(phone_bar, "{{i18n:nav.me}}"));
   EXPECT_LT(phone_bar.find("select_nav_tab('sessions')"), phone_bar.find("select_nav_tab('me')")) << "Me is last";
-  EXPECT_EQ(Count(phone_bar, "<svg "), 3u) << "one icon each, an outline whether chosen or not";
-  for (const char* icon : {"tab-home.svg", "tab-chats.svg", "tab-me.svg"}) {
-    EXPECT_LT(phone_bar.find(icon), phone_bar.find("shell-nav-tab-label", phone_bar.find(icon))) << icon << " above";
+  // Each segment: a grey outline, or filled while chosen (colors-*.rcss tints it and its word the accent blue).
+  EXPECT_EQ(Count(phone_bar, "<svg "), 6u) << "an outline and a filled icon each";
+  for (const char* tab : {"home", "sessions", "me"}) {
+    const std::string icon = std::string(tab) == "sessions" ? "tab-chats" : std::string("tab-") + tab;
+    const std::string outline =
+        "<svg data-if=\"nav_tab != '" + std::string(tab) + "'\" src=\"../icons/v2/" + icon + ".svg\"";
+    const std::string filled =
+        "<svg data-if=\"nav_tab == '" + std::string(tab) + "'\" src=\"../icons/v2/" + icon + "-fill.svg\"";
+    EXPECT_TRUE(Has(phone_bar, outline)) << tab;
+    EXPECT_TRUE(Has(phone_bar, filled)) << tab;
+    EXPECT_LT(phone_bar.find(filled), phone_bar.find("shell-nav-tab-label", phone_bar.find(filled))) << tab << " above";
+    EXPECT_TRUE(
+        std::filesystem::exists(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "icons/v2" / (icon + "-fill.svg")))
+        << icon;
+  }
+  const std::string colors = ReadAsset("themes/colors.rcss.tmpl");
+  for (const char* rule : {".shell-nav-rail--capsule .shell-nav-tab--active {\n  color: {{accent}};",
+                           ".shell-nav-rail--capsule .shell-nav-tab--active svg {\n  image-color: {{accent}};"}) {
+    EXPECT_TRUE(Has(colors, rule)) << rule;
   }
   EXPECT_TRUE(Has(desktop_rail, "tab-home.svg")) << "the desktop's Home has the same house";
   EXPECT_TRUE(Has(phone_bar, "nav_sessions_unread > 0")) << "the Chats unread count stays";
@@ -207,7 +223,7 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
   PopAllPages(state);
   state.layout_mode = LayoutMode::Expanded;
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "the desktop has its rail";
-  EXPECT_EQ(ShellConfig{}.compact_nav_height_dp, 60.f);
+  EXPECT_EQ(ShellConfig{}.compact_nav_height_dp, 66.f);
 }
 
 // The page says whether the tab bar shows over it (projects/nav-stacks NV008): it stays over Settings and the pages
@@ -356,7 +372,7 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
 }
 
 // Kenneth 2026-11-03: on Home the dock and the tab bar read as two hard lines; there they are one bottom area.
-TEST(ShellLayoutRmlTest, ThePhoneTabBarIs60dpWith10dpWordsUnderTheIcons) {
+TEST(ShellLayoutRmlTest, ThePhoneTabBarIs66dpWith10dpWordsUnderTheIcons) {
   // An icon over a small word per segment, the chosen word bold; every segment flexes to an equal share.
   const std::string css = ReadAsset("themes/components.rcss");
   const size_t bar = css.find(".shell-nav-rail--capsule {");
@@ -376,7 +392,7 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIs60dpWith10dpWordsUnderTheIcons) {
   EXPECT_EQ(css.find("font-weight: bold;", active), css.find("font-weight:", active));
 }
 
-// The words sit in a floating glass capsule that fits inside the 60dp band, 6dp above and below each icon and word; the
+// The words sit in a floating glass capsule that fits inside the 66dp band, 6dp above and below each icon and word; the
 // pill under the chosen word is the capsule's own (one per bar, so it can slide), not a fill on each word. TabPill
 // places it by the segments' `tab`: no per-segment rule or binding is left in the markup or the stylesheet.
 TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
@@ -396,7 +412,7 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
   const std::string css = ReadAsset("themes/components.rcss");
   const size_t capsule = css.find(".shell-nav-rail--capsule .shell-nav-rail-inner {");
   ASSERT_NE(capsule, std::string::npos);
-  EXPECT_EQ(css.find("height: 56dp;", capsule), css.find("height:", capsule)) << "inside the 60dp band";
+  EXPECT_EQ(css.find("height: 56dp;", capsule), css.find("height:", capsule)) << "inside the 66dp band";
   const size_t segment = css.find(".shell-nav-rail--capsule .shell-nav-tab {");
   ASSERT_NE(segment, std::string::npos);
   EXPECT_EQ(css.find("height: 48dp;", segment), css.find("height:", segment))
