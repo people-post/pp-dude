@@ -835,8 +835,8 @@ TEST_F(ChatWideLayoutTest, TheEmojiPickerFrameIsARaisedCardOnTheWideLayoutOnly) 
 
 TEST_F(ChatWideLayoutTest, TheChatPageRowsKeepTheirBindingsAndTheirOwnChat) {
   // chat_wide.rml is chat.rml plus the header's search button and the hover bar: every binding of the phone page is
-  // still there, so the two pages stay one logic.
-  const std::string phone = Asset("views/chat.rml");
+  // still there, so the two pages stay one logic. The phone's header is in its stack bar (chat_bar.rml).
+  const std::string phone = Asset("views/chat.rml") + Asset("views/chat_bar.rml");
   const std::string wide = Asset("views/chat_wide.rml");
   for (const char* binding : {"data-event-click=\"start_call()\"", "data-event-click=\"open_thread_actions_menu()\"",
                               "data-event-click=\"jump_to_latest()\"", "data-rml=\"row.content_rml\"",

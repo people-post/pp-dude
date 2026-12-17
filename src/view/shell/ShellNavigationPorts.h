@@ -20,6 +20,8 @@ struct ShellChromeSnapshot {
   bool settings_detail_primary = false;
   /** Top transient pane is `contact_detail`. */
   bool contact_detail_transient = false;
+  /** The shown stack's top pushed page's view key ("" none). */
+  std::string top_page_key;
   /** Expanded Contacts primary pane shows contact detail. */
   bool contact_detail_primary = false;
   std::string primary_pane_key;
@@ -43,8 +45,8 @@ struct ShellChromeSnapshot {
   /** The call still rings the other side ("Calling…"). */
   bool call_calling = false;
   /**
-   * Something is over the chat (or, in a narrow window, the chat waits under a tab's page): a dialog, a pushed page,
-   * a sheet, the PIN gate, a ring, a call's page. Read-only; the chat's own page and a minimised call chip are not it.
+   * Something is over the chat (or, on a phone, Settings shows while a chat waits on another tab): a dialog, a pushed
+   * page, a sheet, the PIN gate, a ring, a call's page. Read-only; the chat's own page and a minimised call chip are not it.
    * Files are not taken into the chat while it is true (AttachState::layer_above).
    */
   bool layer_over_chat = false;
@@ -71,18 +73,17 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   ShellChromeSnapshot snap;
   snap.layout_mode = state.layout_mode;
   snap.nav_tab = state.nav_tab;
-  snap.settings_detail_transient =
-      !state.transient_stack.empty() && state.transient_stack.back().spec.key == "settings_detail";
+  const PaneState* top_page = ShellLayout::Stack(state).TopPage();
+  snap.settings_detail_transient = top_page && top_page->spec.key == "settings_detail";
   snap.settings_detail_primary = state.primary_pane_key == "settings_detail";
-  snap.contact_detail_transient =
-      !state.transient_stack.empty() && state.transient_stack.back().spec.key == "contact_detail";
+  snap.contact_detail_transient = top_page && top_page->spec.key == "contact_detail";
+  snap.top_page_key = top_page ? top_page->spec.key : std::string();
   snap.contact_detail_primary = state.primary_pane_key == "contact_detail";
   snap.primary_pane_key = state.primary_pane_key.c_str();
   snap.nav_badges = state.nav_badges;
   snap.banner_message = state.banner_message.c_str();
   snap.auxiliary_open = state.auxiliary_open;
-  // Under a hidden tab's page (phone Me / Contacts) the chat overlay is open but not on screen.
-  snap.compact_chat_open = state.compact_chat_open && !ShellLayout::HiddenTabShown(state);
+  snap.compact_chat_open = ShellLayout::ChatOpen(state);
   snap.call_shown = state.call_ring.active || state.call_in_progress.active;
   snap.call_in_progress = state.call_in_progress.active;
   snap.call_picture_covers_chat = state.layout_mode != LayoutMode::Compact && state.call_in_progress.active &&
@@ -104,9 +105,9 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
     without_call.call_in_progress.active = false;
     top = ShellInterruption::Top(without_call);
   }
-  snap.layer_over_chat =
-      (top != InterruptionKind::None && top != InterruptionKind::CompactChatOverlay) ||
-      (state.layout_mode == LayoutMode::Compact && state.compact_chat_open && ShellLayout::HiddenTabShown(state));
+  // Phones on Settings: the chat model may hold a chat kept on another tab's stack, which is not on screen.
+  snap.layer_over_chat = (top != InterruptionKind::None && top != InterruptionKind::CompactChatOverlay) ||
+                         (state.layout_mode == LayoutMode::Compact && state.nav_tab == NavTab::Me);
   return snap;
 }
 
@@ -124,18 +125,22 @@ struct ShellNavigationPorts {
   std::function<void(bool open)> set_secret_page_open;
 
   std::function<void(NavTab tab)> select_nav_tab;
+  /** Something is about to open on `tab` (a chat, a settings section): shown at its first page (ShellHost::SelectNavTabToOpen). */
+  std::function<void(NavTab tab)> select_nav_tab_to_open;
   std::function<void()> clear_primary_pane;
   std::function<void(const std::string& key)> set_primary_pane;
   /** A page pushed over what shows (ShellHost::PushTransient); returns its id. */
   std::function<int(const PaneSpec& spec)> push_transient;
   std::function<void()> pop_transient;
-  /** Pushed page `page_id` is still in the stack (popped by its back, a swipe, a tab switch or code otherwise). */
+  /** Pushed page `page_id` is still on a tab's stack (popped by its back, a swipe or code otherwise). */
   std::function<bool(int page_id)> has_transient;
+  /** Pushed page `page_id` is on the shown tab's stack (another tab keeps it while that tab is left). */
+  std::function<bool(int page_id)> transient_on_shown_stack;
   /** Pops pushed page `page_id` and the pages over it (ShellHost::CloseTransient). */
   std::function<void(int page_id)> close_transient;
-  /** Pops every pushed page (leaving for a chat from a page pushed over another chat). */
+  /** Pops every pushed page of the shown stack (leaving for a chat from a page pushed over another chat). */
   std::function<void()> pop_all_transients;
-  std::function<void()> open_compact_chat;
+  std::function<void(const std::string& thread_id)> open_compact_chat;
   std::function<void()> close_compact_chat;
   /** Instant dismiss (Escape / local-back commit). Returns true when consumed. */
   std::function<bool()> request_dismiss_instant;

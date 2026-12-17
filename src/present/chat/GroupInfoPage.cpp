@@ -59,8 +59,11 @@ void GroupInfoPage::Tick(const std::string& active_thread_id, const std::chrono:
     return;
   }
   if (!host_.GroupInfoPageOpen(page_id_)) {
-    page_id_ = -1; // popped by its back, a swipe or a tab switch
+    page_id_ = -1; // popped by its back, a swipe or leaving for another chat
     return;
+  }
+  if (!host_.GroupInfoPageShown(page_id_)) {
+    return; // left on its tab with the chat under it; the chat comes back with the tab
   }
   if (active_thread_id != thread_id_) {
     Close(); // the chat was left (Exit group) or another opened (Message from a member): the pages go with it

@@ -31,14 +31,15 @@ TEST(NewChatPageTest, ViewIsRegisteredUnderItsKey) {
   EXPECT_FALSE(ReadAsset("views/new_chat.rml").empty());
 }
 
-// Full-screen page (DEV/PLAN-minimal-nav.md E): a bar with the centred title, the search field under it, only the
-// group and add rows (no AI row), no frequent block, the letter groups, the A-Z strip that names its list.
+// Full-screen page (DEV/PLAN-minimal-nav.md E) under the stack bar (its title, its material): the search field first,
+// only the group and add rows (no AI row), no frequent block, the letter groups, the A-Z strip that names its list.
 TEST(NewChatPageTest, BarSearchTwoActionsAndLettersComeInThatOrder) {
   const std::string rml = ReadAsset("views/new_chat.rml");
   EXPECT_NE(rml.find("data-value=\"nc_query\""), std::string::npos);
   EXPECT_NE(rml.find("{{i18n:sidebar.search_placeholder}}"), std::string::npos);
-  EXPECT_TRUE(Before(rml, "pane-nav nc-bar", "chat-search nc-search"));
-  EXPECT_TRUE(Before(rml, "{{i18n:new_chat.title}}", "chat-search nc-search"));
+  EXPECT_EQ(rml.find("pane-nav"), std::string::npos) << "the page draws no bar of its own";
+  EXPECT_TRUE(Before(rml, "nc-scroll nav-bar-scroll", "chat-search nc-search"));
+  EXPECT_EQ(rml.find("{{i18n:new_chat.title}}"), std::string::npos) << "ContactsController::PageTitle names it";
   EXPECT_TRUE(Before(rml, "chat-search nc-search", "new_chat_action('group')"));
   EXPECT_TRUE(Before(rml, "new_chat_action('group')", "new_chat_action('add')"));
   EXPECT_TRUE(Before(rml, "new_chat_action('add')", "data-for=\"section : nc_sections\""));
@@ -46,8 +47,9 @@ TEST(NewChatPageTest, BarSearchTwoActionsAndLettersComeInThatOrder) {
   EXPECT_NE(rml.find("new_chat_pick(contact.id)"), std::string::npos);
 }
 
-// #176 / #177: the list scrolls under the pushed page's frosted bar: the scroller is marked for ShellNavBarScroll
-// (which sets nav-bar-scrolled / nav-bar-hidden on the layer) and the stylesheet lays it over the whole page.
+// #176 / #177: the list scrolls under the stack bar: the scroller is marked for ShellNavBarScroll (which shows the bar's
+// material once content is under it and hides the bar as the list scrolls) and the stylesheet lays it over the whole
+// page.
 TEST(NewChatPageTest, TheListScrollsUnderTheStickyBar) {
   for (const auto& [view, scroller] : {std::pair<const char*, const char*>{"views/new_chat.rml", "nc-scroll"},
                                        {"views/add_contact.rml", "ac-scroll"}}) {
@@ -60,8 +62,6 @@ TEST(NewChatPageTest, TheListScrollsUnderTheStickyBar) {
   const std::string body = css.substr(rule, css.find('}', rule) - rule);
   EXPECT_NE(body.find("position: absolute"), std::string::npos);
   EXPECT_NE(body.find("padding-top: 56dp"), std::string::npos) << "starts below the 56dp bar";
-  EXPECT_NE(css.find(".shell-layer-transient.nav-bar-host.nav-bar-hidden .nc-bar {"), std::string::npos)
-      << "the title row slides away with the bar";
 }
 
 TEST(NewChatPageTest, NoAiRowNoFrequentBlock) {
@@ -217,14 +217,16 @@ TEST(NewChatPageTest, PageIsTheGroupedLookWithTwoCardsAndRoundedGroups) {
 }
 
 // The Chats bar is the large-title layout: one title row ("Chats" and the link status dot) in the scroller, the small bar
-// with the centred title (shown once collapsed) and the compose button; no avatar and no name.
+// (its material; the compose button and the centred title, shown once collapsed, are the stack bar's); no avatar and no
+// name.
 TEST(NewChatPageTest, ChatsBarIsTheLargeTitleLayout) {
   const std::string rml = ReadAsset("views/sidebar.rml");
   const size_t bar_end = rml.find("<div class=\"sidebar-header row\">");
   const std::string bar = rml.substr(0, bar_end);
   EXPECT_EQ(bar.find("pane-nav-me"), std::string::npos);
-  EXPECT_NE(bar.find("class=\"pane-nav-title\""), std::string::npos);
-  EXPECT_NE(bar.find("open_new_session_menu()"), std::string::npos);
+  EXPECT_EQ(bar.find("pane-nav-title"), std::string::npos);
+  EXPECT_EQ(bar.find("open_new_session_menu()"), std::string::npos) << "the stack bar's (sidebar_bar.rml)";
+  EXPECT_NE(ReadAsset("views/sidebar_bar.rml").find("open_new_session_menu()"), std::string::npos);
   EXPECT_EQ(bar.find("pane-nav-avatar"), std::string::npos);
   EXPECT_EQ(bar.find("{{profile_nickname}}"), std::string::npos);
   EXPECT_NE(rml.find("<div class=\"large-title\" data-model=\"window\">"), std::string::npos);

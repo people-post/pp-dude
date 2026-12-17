@@ -111,3 +111,27 @@ TEST(PeoplePickerLogicTest, ACallGroupIsNamedAfterThePeopleInIt) {
   EXPECT_EQ(pp::dude::view::DefaultCallGroupTitle({"安", "博"}, "、", "群聊"), "安、博");
   EXPECT_EQ(pp::dude::view::DefaultCallGroupTitle({"", ""}, ", ", "Group chat"), "Group chat");
 }
+
+// projects/nav-stacks § 4: the pickers that can go on to name a group have steps; their phone sheet has its own bar.
+TEST(PeoplePickerLogicTest, ThePickersThatMakeAGroupHaveSteps) {
+  using pp::dude::view::PeoplePickerHasSteps;
+  EXPECT_TRUE(PeoplePickerHasSteps(PeoplePickerMode::Free));
+  EXPECT_TRUE(PeoplePickerHasSteps(PeoplePickerMode::FromDm));
+  EXPECT_TRUE(PeoplePickerHasSteps(PeoplePickerMode::CallMakeGroup));
+  EXPECT_FALSE(PeoplePickerHasSteps(PeoplePickerMode::ChooseTargets));
+  EXPECT_FALSE(PeoplePickerHasSteps(PeoplePickerMode::GroupMembers));
+  EXPECT_FALSE(PeoplePickerHasSteps(PeoplePickerMode::GroupAddMember));
+  EXPECT_FALSE(PeoplePickerHasSteps(PeoplePickerMode::GroupCall));
+  EXPECT_FALSE(PeoplePickerHasSteps(PeoplePickerMode::CallAddGuest));
+  // Every pick that leads to the name step is one with steps.
+  for (const PeoplePickerMode mode :
+       {PeoplePickerMode::Free, PeoplePickerMode::FromDm, PeoplePickerMode::CallMakeGroup,
+        PeoplePickerMode::ChooseTargets, PeoplePickerMode::GroupMembers, PeoplePickerMode::GroupAddMember,
+        PeoplePickerMode::GroupCall, PeoplePickerMode::CallAddGuest}) {
+    for (const int picked : {1, 2, 5}) {
+      if (ComputePeoplePickerCta(mode, picked) == PeoplePickerCta::CreateGroup) {
+        EXPECT_TRUE(PeoplePickerHasSteps(mode)) << static_cast<int>(mode);
+      }
+    }
+  }
+}

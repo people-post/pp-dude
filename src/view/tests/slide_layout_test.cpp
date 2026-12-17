@@ -299,5 +299,46 @@ TEST_F(SlideLayoutTest, AtAHalfStopTheScrimComesBackAsDimAsTheStopHasIt) {
   EXPECT_NEAR(Opacity(scrim), 0.5f, 0.01f) << "the stop's own dimness, not full";
 }
 
+// A sheet with steps (the people picker on phones, projects/nav-stacks § 4): the step change is a class on the built
+// picker, so the stylesheet's transition moves both steps, as a push does: the name step in from the right over the pick,
+// which drifts 30% to the left; back the other way. The steps were laid out long before, so their percent moves work.
+TEST_F(SlideLayoutTest, ASheetsStepsSlideLikeAPushAndBack) {
+  OpenSheet();
+  Frames(40);
+  FirstWithClass(sheet, "shell-overlay-body")
+      ->SetInnerRML(
+          "<div class=\"people-picker people-picker--steps\" id=\"picker\">"
+          "<div class=\"people-picker-bar row\"><p class=\"people-picker-bar-title\">New group</p></div>"
+          "<div class=\"people-picker-steps\">"
+          "<div class=\"people-picker-select\" id=\"select\"></div>"
+          "<div class=\"people-picker-name\" id=\"name\"></div></div></div>");
+  ui::Element* picker = document->GetElementById("picker");
+  ui::Element* select = document->GetElementById("select");
+  ui::Element* name = document->GetElementById("name");
+  Frames(2);
+  const float step_width = name->GetBox().GetSize().x * 100.f / kWidth; // the sheet less its sides
+  ASSERT_GT(step_width, 80.f);
+  EXPECT_NEAR(ShiftPercent(name), step_width, 0.5f) << "the name step waits off to the right";
+  EXPECT_NEAR(ShiftPercent(select), 0.f, 0.2f);
+  EXPECT_EQ(name->GetComputedValues().pointer_events(), ui::Style::PointerEvents::None) << "out of reach";
+
+  picker->SetClass("people-picker--at-name", true); // Next
+  Frames(6);
+  EXPECT_LT(ShiftPercent(name), step_width - 5.f) << "on its way in";
+  EXPECT_GT(ShiftPercent(name), 5.f);
+  EXPECT_LT(ShiftPercent(select), -3.f) << "the pick drifts left under it";
+  Frames(20);
+  EXPECT_NEAR(ShiftPercent(name), 0.f, 0.2f);
+  EXPECT_NEAR(ShiftPercent(select), -0.3f * step_width, 0.5f);
+  EXPECT_EQ(select->GetComputedValues().pointer_events(), ui::Style::PointerEvents::None);
+
+  picker->SetClass("people-picker--at-name", false); // the back
+  Frames(6);
+  EXPECT_GT(ShiftPercent(name), 5.f) << "on its way out";
+  Frames(20);
+  EXPECT_NEAR(ShiftPercent(name), step_width, 0.5f);
+  EXPECT_NEAR(ShiftPercent(select), 0.f, 0.2f);
+}
+
 } // namespace
 } // namespace pbr

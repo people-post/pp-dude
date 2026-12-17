@@ -80,6 +80,14 @@ inline bool ShowInviteNeedsContactHint(PeoplePickerCta cta, PeoplePickerMode mod
   return cta == PeoplePickerCta::CreateGroup || cta == PeoplePickerCta::Invite || cta == PeoplePickerCta::Inviting;
 }
 
+/**
+ * A picker with steps: choose people, then name the group (the CreateGroup button's next step). On phones its sheet has
+ * a bar of its own over both steps (projects/nav-stacks § 4).
+ */
+inline bool PeoplePickerHasSteps(PeoplePickerMode mode) {
+  return mode == PeoplePickerMode::Free || mode == PeoplePickerMode::FromDm || mode == PeoplePickerMode::CallMakeGroup;
+}
+
 /** The fewest people a new group's pick holds, the maker aside (a free pick of one is a direct chat). */
 inline size_t MinGroupPick(PeoplePickerMode mode) {
   return mode == PeoplePickerMode::Free ? 2 : 1;

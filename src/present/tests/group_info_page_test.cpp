@@ -38,6 +38,7 @@ public:
   std::vector<PaneSpec> pushed;
   std::vector<int> open_pages;
   std::vector<std::string> calls;
+  bool on_another_tab = false; // the page waits on a tab left (projects/nav-stacks NV002)
 
   bool GroupInfoCompact() const override { return compact; }
   GroupInfoScreen GroupInfoRead(const std::string& thread_id) override {
@@ -56,6 +57,7 @@ public:
   bool GroupInfoPageOpen(const int page_id) const override {
     return std::find(open_pages.begin(), open_pages.end(), page_id) != open_pages.end();
   }
+  bool GroupInfoPageShown(const int page_id) const override { return GroupInfoPageOpen(page_id) && !on_another_tab; }
   void GroupInfoCall(const std::string& t, const bool video) override {
     calls.push_back(std::string(video ? "video:" : "voice:") + t);
   }
@@ -305,6 +307,18 @@ TEST_F(GroupInfoPageTest, LeavingTheChatPopsThePage) {
   page.Tick("direct-9", std::chrono::steady_clock::now()); // "Message" from a member opened another chat
   EXPECT_FALSE(page.IsOpen());
   EXPECT_TRUE(host.open_pages.empty());
+}
+
+TEST_F(GroupInfoPageTest, ATabLeftKeepsThePageWithItsChat) {
+  host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
+  ASSERT_TRUE(page.Open("t1"));
+  host.on_another_tab = true; // the AI tab shows its own chat: the chat model holds another thread for now
+  page.Tick("ai-1", std::chrono::steady_clock::now());
+  EXPECT_TRUE(page.IsOpen());
+  EXPECT_EQ(host.open_pages.size(), 1u);
+  host.on_another_tab = false; // back on Chats: the group's chat is in the model again
+  page.Tick("t1", std::chrono::steady_clock::now());
+  EXPECT_TRUE(page.IsOpen());
 }
 
 TEST(GroupInfoViewTest, TheMarkupUsesTheContactPagesBarCardsAndRows) {

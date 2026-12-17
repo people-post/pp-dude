@@ -249,7 +249,6 @@ void ShellFeedback::DialogOk(ShellState& state) {
   auto callback = std::move(state.dialog.on_result);
   auto prompt_callback = std::move(state.dialog.on_prompt_result);
   state.dialog = {};
-  state.transient_active = !state.transient_stack.empty();
   // Run callbacks before remount so handlers can update shell state that the remount picks up.
   if (is_prompt) {
     if (prompt_callback) {
@@ -268,7 +267,6 @@ void ShellFeedback::DialogAlt(ShellState& state) {
   const bool checkbox_checked = state.dialog.checkbox_checked;
   auto callback = std::move(state.dialog.on_alt);
   state.dialog = {};
-  state.transient_active = !state.transient_stack.empty();
   if (callback) {
     callback(checkbox_checked);
   }
@@ -283,7 +281,6 @@ void ShellFeedback::DialogCancel(ShellState& state) {
   auto callback = std::move(state.dialog.on_result);
   auto prompt_callback = std::move(state.dialog.on_prompt_result);
   state.dialog = {};
-  state.transient_active = !state.transient_stack.empty();
   if (is_prompt) {
     if (prompt_callback) {
       prompt_callback(false, {});

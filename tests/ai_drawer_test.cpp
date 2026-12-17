@@ -89,7 +89,7 @@ TEST(AiDrawerTest, ASecondTapOnAiDoesNotOpenIt) {
 }
 
 TEST(AiDrawerTest, ResetsOnATabPick) {
-  for (const NavTab tab : {NavTab::Home, NavTab::Sessions, NavTab::Contacts, NavTab::Me}) {
+  for (const NavTab tab : {NavTab::Home, NavTab::Sessions, NavTab::Me}) { // a phone's tabs: Contacts is a page
     ShellHost& host = PhoneHostWithDrawerOpen();
     host.SelectNavTab(tab);
     EXPECT_FALSE(host.State().ai_drawer_open) << ShellLayout::NavTabString(tab);
@@ -100,9 +100,9 @@ TEST(AiDrawerTest, ResetsWhenAChatOverlayOpens) {
   ShellHost& host = PhoneHostWithDrawerOpen();
   host.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
   host.SetPrimaryPane("chat");
-  host.OpenCompactChat();
+  host.OpenCompactChat("chat-1");
   EXPECT_FALSE(host.State().ai_drawer_open);
-  EXPECT_TRUE(host.State().compact_chat_open);
+  EXPECT_TRUE(ShellLayout::ChatOpen(host.State()));
 }
 
 TEST(AiDrawerTest, ResetsWhenAPageOrALayerIsPushed) {
@@ -199,14 +199,17 @@ TEST(AiDrawerTest, TheLayerIsAboveTheTabBarWithAScrimThatCloses) {
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 48.f);
 }
 
+// Its bar is the chat's in the stack bar (chat_bar.rml, projects/nav-stacks § 3); the shell's chrome is its material.
 TEST(AiDrawerTest, AnAiConversationsBarHasANewConversationButton) {
   ShellState state;
   state.layout_mode = LayoutMode::Compact;
   state.nav_tab = NavTab::Home;
-  state.compact_chat_open = true;
-  const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
-  EXPECT_TRUE(Has(rml, "<div class=\"shell-chat-new-slot\" data-model=\"chat\" data-if=\"thread_is_ai\">"));
-  EXPECT_TRUE(Has(rml, "data-model=\"shell\" data-event-click=\"new_chat()\""));
+  ShellLayout::Stack(state).OpenChat();
+  EXPECT_EQ(ViewCatalog::BarKey(ShellLayout::StackBarView(state, ShellLayout::Stack(state).Top())), "chat_bar");
+  EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "new_chat()"));
+  const std::string bar = ViewCatalog::LoadFile(std::string(PP_BROWSER_ASSETS_DIR) + "/views/chat_bar.rml");
+  EXPECT_TRUE(Has(bar, "<div class=\"stack-bar-items row\" data-if=\"thread_is_ai\">"));
+  EXPECT_TRUE(Has(bar, "data-model=\"shell\" data-event-click=\"new_chat()\""));
 }
 
 // --- the drag that opens it -------------------------------------------------------------------------------------
@@ -390,7 +393,7 @@ TEST(AiDrawerTest, TheDragIsOfferedOnlyOnTheBareAiPage) {
   EXPECT_FALSE(open.HomeRootShown()) << "already open";
   ShellHost& chat = PhoneHost();
   chat.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
-  chat.OpenCompactChat();
+  chat.OpenCompactChat("chat-1");
   EXPECT_FALSE(chat.HomeRootShown()) << "a chat over the AI page";
   EXPECT_FALSE(PhoneHost(NavTab::Sessions).HomeRootShown()) << "not the AI page";
 }
@@ -461,7 +464,7 @@ protected:
       ctor.BindEventCallback("select_thread", DataEvent<std::string>([this](const std::string& id) {
                                selected_ = id;
                                host_.SetPrimaryPane("chat");
-                               host_.OpenCompactChat();
+                               host_.OpenCompactChat("chat-1");
                                attached_after_pick_ = host_.AiDrawerRowSwipesAttached();
                              }));
       ctor.BindEventCallback("toggle_archived_ai", DataEvent([] {}));
@@ -621,11 +624,11 @@ TEST(AiDrawerStripTest, TheStripIsAChildlessMaterialWithATextSiblingAndNothingTa
   const std::string css = ReadAsset("themes/components.rcss");
   EXPECT_TRUE(Has(css, ".ai-drawer-strip {\n  position: absolute;"));
   const std::string colors = ReadAsset("themes/colors.rcss.tmpl");
-  EXPECT_TRUE(Has(
-      colors,
-      ".shell-drawer--frost .ai-drawer-strip {\n  background-color: {{x-bar-blur}};\n  backdrop-filter: blur(20px);"))
+  EXPECT_TRUE(Has(colors,
+                  ".shell-drawer--frost .ai-drawer-strip {\n  background-color: {{bg-chrome-blur}};\n  "
+                  "backdrop-filter: blur(20px);"))
       << "the same frosted look as the top bar, following the Transparency setting";
-  EXPECT_TRUE(Has(colors, ".ai-drawer-strip {\n  background-color: {{x-bar}};\n}"))
+  EXPECT_TRUE(Has(colors, ".ai-drawer-strip {\n  background-color: {{bg-chrome}};\n}"))
       << "solid with Transparency off, no line on top";
 }
 
@@ -658,6 +661,48 @@ TEST_F(ShellDrawerTest, APickedConversationClosesTheDrawerAndOpensOverTheAiPage)
   EXPECT_EQ(ById("ai-drawer-sessions"), nullptr) << "the drawer is gone";
   EXPECT_NE(ById("shell-chat-overlay"), nullptr) << "the conversation is open";
   EXPECT_FALSE(host_.AiDrawerRowSwipesAttached());
+}
+
+// The stack bar holds the shown page's items (projects/nav-stacks § 3, ShellHost::MountStackBarBlocks): Home's menu on
+// its first page; a chat opened over it takes the top slot and Home's items wait in the one under it, to fade back in
+// on the way back.
+TEST_F(ShellDrawerTest, TheStackBarHoldsTheShownPagesItemsAndTheOnesUnderIt) {
+  ui::Element* top = ById("shell-stack-block");
+  ui::Element* under = ById("shell-stack-block-under");
+  ASSERT_NE(top, nullptr);
+  ASSERT_NE(under, nullptr);
+  const auto holds = [](ui::Element* slot, const char* cls) {
+    ui::ElementList found;
+    slot->GetElementsByClassName(found, cls);
+    return !found.empty();
+  };
+  EXPECT_EQ(top->GetAttribute<ui::String>("mounted-bar", ""), "home_bar");
+  ASSERT_TRUE(holds(top, "home-drawer-btn"));
+  EXPECT_EQ(under->GetNumChildren(), 0) << "nothing under a first page";
+  ui::ElementList menu;
+  top->GetElementsByClassName(menu, "home-drawer-btn");
+  // A click (this document's stylesheet gives the button no box; StackBarLayoutTest taps it where it sits).
+  menu.front()->DispatchEvent(ui::EventId::Click, {});
+  context_->Update();
+  EXPECT_TRUE(host_.State().ai_drawer_open) << "the bar's menu opens the drawer";
+  host_.CloseAiDrawer();
+  Settle();
+
+  host_.SetPrimaryPane("chat");
+  host_.OpenCompactChat("chat-1");
+  Settle();
+  top = ById("shell-stack-block");
+  under = ById("shell-stack-block-under");
+  EXPECT_FALSE(holds(top, "home-drawer-btn")) << "the chat's";
+  EXPECT_EQ(under->GetAttribute<ui::String>("mounted-bar", ""), "home_bar");
+  EXPECT_TRUE(holds(under, "home-drawer-btn")) << "Home's, under it";
+
+  ASSERT_TRUE(host_.HandleDismiss());
+  Settle();
+  top = ById("shell-stack-block");
+  under = ById("shell-stack-block-under");
+  EXPECT_TRUE(holds(top, "home-drawer-btn")) << "back on Home's first page";
+  EXPECT_EQ(under->GetNumChildren(), 0);
 }
 
 TEST_F(ShellDrawerTest, OpeningLetsGoOfTheKeyboard) {
@@ -719,8 +764,9 @@ TEST_F(ShellDrawerTest, TheStatusStripNamesThePageUnderIt) {
   EXPECT_TRUE(only("add_contact"));
 }
 
-// The band over the home indicator: under a page with no bottom bar (Me, its detail pages, a pushed page) it is the
-// inset tall and named like the top strip, so the grouped pages do not end in a white band; under the tab bar it is 0.
+// The band over the home indicator: under a page with no bottom bar (a page that hides the tab bar: Contacts) it is the
+// inset tall and named like the top strip, so the grouped pages do not end in a white band; under the tab bar (Me, its
+// detail pages, the pages pushed where it shows, NV008) it is 0.
 TEST_F(ShellDrawerTest, TheHomeIndicatorStripCoversTheInsetUnderGroupedPages) {
   ui::Element* bottom = ById("shell-home-indicator-strip");
   ASSERT_NE(bottom, nullptr);
@@ -730,7 +776,7 @@ TEST_F(ShellDrawerTest, TheHomeIndicatorStripCoversTheInsetUnderGroupedPages) {
   EXPECT_EQ(height(), 0.f) << "Home: the tab bar owns the inset";
   host_.SelectNavTab(NavTab::Me);
   host_.SyncLayout();
-  EXPECT_EQ(height(), 0.f) << "Settings keeps the tab bar (TODO #200): it owns the inset";
+  EXPECT_EQ(height(), 0.f) << "Settings keeps the tab bar: it owns the inset";
   EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--me"));
   // A settings detail page (安全, 网络…) is Me's inline detail with a local back, not a pushed page: still Me.
   host_.PushLocalBack("settings_detail", [] {});
@@ -743,8 +789,11 @@ TEST_F(ShellDrawerTest, TheHomeIndicatorStripCoversTheInsetUnderGroupedPages) {
   EXPECT_EQ(height(), 0.f) << "Chats: the tab bar";
   host_.PushTransient({.key = "new_chat"});
   host_.SyncLayout();
-  EXPECT_EQ(height(), 34.f);
-  EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--new_chat"));
+  EXPECT_EQ(height(), 0.f) << "the tab bar over the pushed page";
+  host_.PushTransient({.key = "contacts", .hides_tab_bar = true});
+  host_.SyncLayout();
+  EXPECT_EQ(height(), 34.f) << "no tab bar over Contacts: the band covers the inset";
+  EXPECT_FALSE(bottom->IsClassSet("shell-home-indicator-strip--new_chat")) << "Contacts' colour, not New chat's";
 }
 
 // The keyboard / emoji sheet lifts #shell-root and, once gone, the lift is gone with it (the Home block re-centres in
@@ -936,7 +985,7 @@ TEST_F(HomeKeyboardDockTest, AtDensityTwoTheLandingKeepsItsNaturalHeightAcrossKe
 
 TEST_F(HomeKeyboardDockTest, AChatPageKeepsTheFullLift) {
   host_.SetPrimaryPane("chat");
-  host_.OpenCompactChat();
+  host_.OpenCompactChat("chat-1");
   Settle();
   const float rest = root_->GetProperty<float>("bottom");
   KeyboardUp(300);

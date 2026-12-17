@@ -92,7 +92,13 @@ protected:
     Load(
         "<div class=\"shell-chat-overlay\" id=\"shell-chat-overlay\"><div class=\"shell-pane-body\" "
         "id=\"pane-body-chat\">" +
-            LocalizationService::Instance().LocalizeText(ReadAll(AssetPath("views/chat.rml"))) + "</div></div>",
+            LocalizationService::Instance().LocalizeText(ReadAll(AssetPath("views/chat.rml"))) +
+            "</div></div>"
+            // Its header is the stack bar's, mounted as ShellHost mounts it (projects/nav-stacks § 3).
+            "<div class=\"shell-stack-bar-host shell-layer-compact\"><div class=\"shell-stack-bar\">"
+            "<div class=\"shell-stack-block\" id=\"shell-stack-block\">" +
+            LocalizationService::Instance().LocalizeText(ReadAll(AssetPath("views/chat_bar.rml"))) +
+            "</div></div></div>",
         "");
   }
   struct Edges {
@@ -236,6 +242,45 @@ TEST_F(ChatHeaderLinkLayoutTest, NoSettingsGroupHeadingShowsOnThePhoneAndTheCard
       EXPECT_LE(gap, 24.f) << id << " cards " << i - 1 << " and " << i;
     }
   }
+}
+
+// The chat's header is the stack bar's (projects/nav-stacks § 3, chat_bar.rml): right of the chevron (12dp + 52dp) to
+// the screen's edge, in the bar's 56dp row, its buttons 8dp in; an AI conversation's leaves its new-conversation
+// button room.
+TEST_F(ChatHeaderLinkLayoutTest, TheHeaderSitsInTheStackBarRightOfTheChevron) {
+  state.show_call_actions = true;
+  state.show_thread_menu = true;
+  ShowChat();
+  ui::Element* header = First("chat-header");
+  ui::Element* more = First("chat-header-more-btn");
+  ui::Element* title = nullptr; // the name as a button (a person's sheet) or as a heading: the one shown
+  ui::ElementList titles;
+  document->GetElementsByClassName(titles, "chat-header-title");
+  for (ui::Element* candidate : titles) {
+    title = candidate->IsVisible(true) ? candidate : title;
+  }
+  ASSERT_NE(header, nullptr);
+  ASSERT_NE(more, nullptr);
+  ASSERT_NE(title, nullptr);
+  const Edges h = BorderEdges(header);
+  EXPECT_FLOAT_EQ(h.left, 64.f);
+  EXPECT_FLOAT_EQ(h.top, 0.f);
+  EXPECT_FLOAT_EQ(h.bottom, 55.f);
+  EXPECT_FLOAT_EQ(h.right, kWidth);
+  EXPECT_FLOAT_EQ(BorderEdges(more).right, kWidth - 8.f);
+  EXPECT_GT(BorderEdges(title).top, 0.f);
+  EXPECT_LT(BorderEdges(title).bottom, 55.f);
+  EXPECT_EQ(header->GetComputedValues().pointer_events(), ui::Style::PointerEvents::Auto) << "the avatar and name";
+
+  ui::Element* body = document->GetElementById("pane-body-chat");
+  ASSERT_NE(body, nullptr);
+  EXPECT_FLOAT_EQ(body->GetComputedValues().padding_top().value, 63.f) << "the chat's rows start under the bar";
+
+  state.thread_is_ai = true;
+  DataModelHost::Instance().Dirty("chat", "thread_is_ai");
+  context->Update();
+  context->Update();
+  EXPECT_FLOAT_EQ(BorderEdges(First("chat-header")).right, kWidth - 64.f) << "room for the new-conversation button";
 }
 
 } // namespace

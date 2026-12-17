@@ -31,6 +31,12 @@ public:
    * `ai_drawer` view into #shell-ai-drawer-mount. Never on the desktop.
    */
   std::string AiDrawer() const;
+  /**
+   * Phones: the shown stack's bar (projects/nav-stacks NV001), above its pages and under the status bar's band, sheets
+   * and the call chrome. The chevron (NV003) is the bar's, so it stays put while pages slide; bound to the window
+   * model, so a settings section pushed without a remount shows it too. Empty on the desktop.
+   */
+  std::string StackBar() const;
   /** The phone hold-to-talk bubble (a child of the chat overlay, on the "chat" model); tests mount it on its own. */
   static std::string VoiceBubbleRml();
   /**

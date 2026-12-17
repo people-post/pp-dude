@@ -30,7 +30,7 @@ body {
 }
 
 .shell-statusbar-strip.shell-statusbar-strip--add_contact {
-  background-color: {{x-bar}};
+  background-color: {{bg-chrome}};
 }
 
 /* Monochrome icons are white sources; tint with image-color (does not inherit). */
@@ -232,7 +232,7 @@ selection {
 }
 
 .voice-bubble-material {
-  background-color: {{x-bar}};
+  background-color: {{bg-chrome}};
 }
 
 .shell-chat-overlay--frost .voice-bubble-material {
@@ -1056,63 +1056,28 @@ select selectbox option:hover {
   background-color: {{chat-bg}};
 }
 
-.shell-chat-overlay-chrome {
-  background-color: {{x-bar}};
-}
-
-.shell-chat-overlay .shell-chat-overlay-chrome.surface-chrome,
-.shell-chat-overlay .shell-chat-overlay-chrome.surface-chrome--frost {
-  background-color: transparent;
-  border-width: 0;
-}
-
-/* The chat header's and the composer's material: the bar colour, see-through and blurred on the frosted surface. */
+/* A bar's material (the stack bar's, the wide conversation's strips): the bar colour, see-through and blurred on
+   the frosted surface. */
 .bar-material {
-  background-color: {{x-bar}};
+  background-color: {{bg-chrome}};
 }
 
 .bar-material--frost {
-  background-color: {{x-bar-blur}};
+  background-color: {{bg-chrome-blur}};
 }
 
-/* Phone bars: no hairlines; a fade from the bar colour to clear under a top bar and over the composer. Solid bars fade
-   from x-bar, frosted ones from x-bar-blur. */
+/* Phone bars: no hairlines; a fade from the bar colour to clear under a top bar and over the composer. A solid bar fades
+   from the solid colour, a frosted one from the see-through one. */
 .bar-fade {
-  decorator: linear-gradient(to bottom, {{x-bar}}, {{x-bar-fade}});
+  decorator: linear-gradient(to bottom, {{bg-chrome}}, {{bg-chrome-fade}});
 }
 
 .bar-fade--up {
-  decorator: linear-gradient(to bottom, {{x-bar-fade}}, {{x-bar}});
+  decorator: linear-gradient(to bottom, {{bg-chrome-fade}}, {{bg-chrome}});
 }
 
-.shell-nav-page--frost .pane-nav .bar-fade,
-.shell-nav-page--frost .settings-detail-header .bar-fade,
-.surface-chrome--frost .bar-fade {
-  decorator: linear-gradient(to bottom, {{x-bar-blur}}, {{x-bar-fade}});
-}
-
-.shell-layer-compact .settings-detail-header {
-  background-color: {{x-bar}};
-}
-
-.shell-nav-page--frost .settings-detail-header {
-  background-color: {{x-bar-blur}};
-}
-
-/* A pushed page's bar: itself clear; its material child (.nav-bar-bg, shown once content is under the bar) is the bar
-   colour, frosted with Transparency on, solid with it off. */
-.shell-layer-compact .nav-bar-host .settings-detail-header,
-.shell-layer-transient.shell-layer-compact.nav-bar-host .shell-transient-chrome {
-  background-color: transparent;
-}
-
-.nav-bar-bg {
-  background-color: {{x-bar}};
-}
-
-.shell-nav-page--frost .nav-bar-host .nav-bar-bg,
-.shell-layer-transient.nav-bar-host .surface-chrome--frost .nav-bar-bg {
-  background-color: {{x-bar-blur}};
+.shell-stack-bar--frost .bar-fade {
+  decorator: linear-gradient(to bottom, {{bg-chrome-blur}}, {{bg-chrome-fade}});
 }
 
 .page-large-title {
@@ -1128,14 +1093,6 @@ select selectbox option:hover {
   border-left: 1dp {{separator}};
 }
 
-.pane-nav-bg {
-  background-color: {{x-bar}};
-}
-
-.shell-nav-page--frost .pane-nav-bg {
-  background-color: {{x-bar-blur}};
-}
-
 .pane-nav-btn svg {
   image-color: {{accent}};
 }
@@ -1144,7 +1101,7 @@ select selectbox option:hover {
   color: {{accent}};
 }
 
-.large-title, .pane-nav-title {
+.large-title, .shell-stack-title {
   color: {{label}};
 }
 
@@ -1228,16 +1185,6 @@ select selectbox option:hover {
 
 .shell-transient-chrome.surface-chrome--frost {
   background-color: {{bg-chrome-blur}};
-}
-
-.shell-layer-compact .shell-transient-chrome {
-  background-color: {{x-bar}};
-  border-width: 0;
-  box-shadow: none;
-}
-
-.shell-layer-compact .shell-transient-chrome.surface-chrome--frost {
-  background-color: {{x-bar-blur}};
 }
 
 .shell-composer-mount.surface-chrome {
@@ -1334,7 +1281,7 @@ select selectbox option:hover {
 
 /* The composer's emoji sheet: the panel is the composer's colour behind the sheet's rounded top. */
 .shell-emoji-keyboard-panel.surface-chrome {
-  background-color: {{x-bar}};
+  background-color: {{bg-chrome}};
   border-width: 0;
 }
 
@@ -1367,6 +1314,37 @@ select selectbox option:hover {
 
 .shell-page-sheet .sheet-icon-disc {
   background-color: {{fill-2}};
+}
+
+/* A sheet with steps (the people picker's own bar): its words in the accent, Next greyed until it can go on; the
+   name step covers the pick as it slides in. */
+.people-picker-bar-title {
+  color: {{label}};
+}
+
+.people-picker-bar-text,
+.people-picker-bar-text:hover,
+.people-picker-bar-text:focus,
+.people-picker-bar-back,
+.people-picker-bar-back:hover,
+.people-picker-bar-back:focus {
+  background-color: transparent;
+}
+
+.people-picker-bar-text {
+  color: {{accent}};
+}
+
+.people-picker-bar-text.people-picker-bar-action--off {
+  color: {{label-3}};
+}
+
+.people-picker-bar-back svg {
+  image-color: {{label-2}};
+}
+
+.shell-page-sheet .people-picker--steps .people-picker-name {
+  background-color: {{bg-card}};
 }
 
 .ask-ai-open-chat svg {
@@ -2829,7 +2807,7 @@ input.checkbox:checked {
   image-color: {{label-2}};
 }
 
-.shell-chat-overlay .chat-peer-link {
+.chat-bar .chat-peer-link {
   color: {{label-2}};
 }
 
@@ -2860,27 +2838,27 @@ input.checkbox:checked {
   image-color: {{label-on-accent}};
 }
 
-/* Phone chat nav bar: the header row sits on the bar's material; no type bar, tint or round buttons. */
-.shell-chat-overlay .chat-panel .chat-header {
+/* Phone chat: its header row in the stack bar, over the chat's bar material; no type bar, tint or round buttons. */
+.chat-bar .chat-header {
   background-color: transparent;
   border-left-width: 0;
 }
 
-.shell-chat-overlay .chat-header-call-btn,
-.shell-chat-overlay .chat-header-more-btn {
+.chat-bar .chat-header-call-btn,
+.chat-bar .chat-header-more-btn {
   background-color: transparent;
 }
 
-.shell-chat-overlay .chat-header-call-btn svg,
-.shell-chat-overlay .chat-header-more-btn svg {
+.chat-bar .chat-header-call-btn svg,
+.chat-bar .chat-header-more-btn svg {
   image-color: {{accent}};
 }
 
-.shell-chat-overlay .chat-header-call-btn--join {
+.chat-bar .chat-header-call-btn--join {
   background-color: {{success}};
 }
 
-.shell-chat-overlay .chat-header-call-btn--join svg {
+.chat-bar .chat-header-call-btn--join svg {
   image-color: {{label-on-accent}};
 }
 
@@ -2903,23 +2881,13 @@ input.checkbox:checked {
   background-color: transparent;
 }
 
-.shell-chat-overlay .chat-header-title {
+.chat-bar .chat-header-title {
   color: {{label}};
 }
 
-.shell-chat-overlay .chat-header-subtitle,
-.shell-chat-overlay .chat-header-phone-subtitle {
+.chat-bar .chat-header-subtitle,
+.chat-bar .chat-header-phone-subtitle {
   color: {{label-2}};
-}
-
-.shell-chat-overlay-chrome .shell-back-btn,
-.shell-layer-compact .shell-transient-chrome .shell-back-btn {
-  background-color: transparent;
-}
-
-.shell-chat-overlay-chrome .shell-back-btn svg,
-.shell-layer-compact .shell-transient-chrome .shell-back-btn svg {
-  image-color: {{accent}};
 }
 
 .settings-choice-check {
@@ -3379,16 +3347,6 @@ input.checkbox:checked {
   background-color: {{bg-grouped}};
 }
 
-.shell-layer-compact .settings-back-btn,
-.shell-layer-compact .settings-back-btn:hover,
-.shell-layer-compact .settings-back-btn:focus {
-  background-color: transparent;
-}
-
-.shell-layer-compact .settings-back-v2 {
-  image-color: {{accent}};
-}
-
 .shell-layer-compact .group-id-btn {
   background-color: transparent;
 }
@@ -3411,7 +3369,6 @@ input.checkbox:checked {
   color: {{label-2}};
 }
 
-.shell-layer-compact .settings-header-title,
 .shell-layer-compact .me-card-name,
 .shell-layer-compact .group-card-title,
 .shell-layer-compact .group-title {
@@ -3791,7 +3748,7 @@ input.checkbox:checked {
 
 /* The dock's last 10dp melt into the tab bar's shade; the bar itself is a plain fill, no line. */
 .shell-layer-compact .home-dock-seam {
-  decorator: linear-gradient(to bottom, {{x-dock-fade}}, {{x-bar}});
+  decorator: linear-gradient(to bottom, {{x-dock-fade}}, {{bg-chrome}});
 }
 
 /* The Christmas look's soft glow behind the AI Home mascot (components.rcss .home-xmas-glow; mockup-v14.html's halo). */
@@ -3801,7 +3758,7 @@ input.checkbox:checked {
 
 .shell-bottom-chrome--home,
 .shell-bottom-chrome--home.shell-bottom-chrome--frost {
-  background-color: {{x-bar}};
+  background-color: {{bg-chrome}};
   border-top-width: 0;
 }
 
@@ -4212,7 +4169,7 @@ input.checkbox:checked {
   box-shadow: inset 0 0 0 1dp {{x-glass-rim}}, inset 0 1dp 1dp {{x-glass-shine}}, 0 2dp 10dp {{x-glass-shadow}};
 }
 
-.shell-layer-compact .shell-nav-page--frost .shell-circle-btn-face,
+.shell-layer-compact .shell-stack-bar--frost .shell-circle-btn-face,
 .shell-layer-compact .shell-drawer--frost .shell-circle-btn-face {
   background-color: {{x-glass-tint}};
 }
@@ -4279,9 +4236,9 @@ input.checkbox:checked {
   background-color: transparent;
 }
 
-/* The drawer's top bar: the bar colour, frosted with Transparency on (like .pane-nav-bg). */
+/* The drawer's top bar: the bar colour, frosted with Transparency on (like the stack bar's material). */
 .ai-drawer-top {
-  background-color: {{x-bar}};
+  background-color: {{bg-chrome}};
 }
 
 /* The search pill on the bar: a fill, so it shows on the bar colour. */
@@ -4290,17 +4247,17 @@ input.checkbox:checked {
 }
 
 .shell-drawer--frost .ai-drawer-top {
-  background-color: {{x-bar-blur}};
+  background-color: {{bg-chrome-blur}};
   backdrop-filter: blur(20px);
 }
 
 /* The drawer's bottom strip: just the bar colour, no line, frosted with Transparency on (like the top bar). */
 .ai-drawer-strip {
-  background-color: {{x-bar}};
+  background-color: {{bg-chrome}};
 }
 
 .shell-drawer--frost .ai-drawer-strip {
-  background-color: {{x-bar-blur}};
+  background-color: {{bg-chrome-blur}};
   backdrop-filter: blur(20px);
 }
 
@@ -4890,7 +4847,7 @@ input.checkbox:checked {
   border-bottom-color: {{separator}};
 }
 
-/* The conversation's header strip is clear; its material child is the phone bar's colour (.bar-material: x-bar, solid
+/* The conversation's header strip is clear; its material child is the bar colour (.bar-material: bg-chrome, solid
    with Transparency off), see-through over the blur on a frosted row, as on the phone's chat bar. The composer strip's
    material is the phone's own (.bar-material / .bar-material--frost). */
 .shell-body--wide .chat-panel .chat-header {
@@ -4898,11 +4855,11 @@ input.checkbox:checked {
 }
 
 .shell-body--wide .shell-pane-row--frost .chat-header > .bar-material {
-  background-color: {{x-bar-blur}};
+  background-color: {{bg-chrome-blur}};
 }
 
 /* The floating composer panel (wide.rcss): the phone bar's colour as the panel, see-through at 62% over the blur on a
-   frosted row, solid (x-bar, from .bar-material) with Transparency off; a hairline and a faint, blur-free three-layer shadow
+   frosted row, solid (bg-chrome, from .bar-material) with Transparency off; a hairline and a faint, blur-free three-layer shadow
    (mostly below it) lift it off the messages in both. */
 .shell-body--wide .shell-pane-composer-bar > .bar-material {
   border: 0.5dp {{separator}};

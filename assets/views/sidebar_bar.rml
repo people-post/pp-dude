@@ -1,0 +1,13 @@
+<!-- Chats' items in its stack's bar on phones (projects/nav-stacks § 3): scan, then compose. -->
+<div class="stack-bar-block" data-model="shell">
+  <div class="stack-bar-items row">
+    <!-- Scan: the camera at once, the same scan and result as Add contact's 扫一扫 (window model's open_scan_qr ->
+         ContactsController::OnScanQr). -->
+    <button class="pane-nav-btn pane-nav-btn--scan" type="button" data-model="window" data-event-click="open_scan_qr()">
+      <svg src="../icons/v2/scan.svg" width="24" height="24"></svg>
+    </button>
+    <button class="pane-nav-btn pane-nav-btn--compose" type="button" data-event-click="open_new_session_menu()">
+      <svg src="../icons/v2/compose.svg" width="24" height="24"></svg>
+    </button>
+  </div>
+</div>

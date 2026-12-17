@@ -248,12 +248,7 @@ void PeoplePickerController::OpenForGroupCall(const std::string& thread_id, cons
   }
   UpdateCta();
   DirtyAll();
-  PaneSpec spec;
-  spec.key = "people_picker";
-  spec.page_sheet = true;
-  layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
-  RegisterFlow();
-  NotifySurfaceChanged();
+  PushSheet({});
 }
 
 void PeoplePickerController::OpenForGroupMembers(const std::string& thread_id) {
@@ -293,8 +288,12 @@ void PeoplePickerController::PresentGroupPage() {
   PaneSpec spec;
   spec.key = "people_picker";
   if (CompactLayout() && shell_navigation_.push_transient) {
-    // A place of the group's (Add members continues it): pushed, its back returns to what it was pushed over.
-    page_ids_.push_back(shell_navigation_.push_transient(spec));
+    // A place of the group's (Add members continues it): pushed, its back returns to what it was pushed over. Its
+    // footer (the name step's back, Done) is at the bottom: no tab bar over it (projects/nav-stacks NV008).
+    spec.hides_tab_bar = true;
+    const int page_id = shell_navigation_.push_transient(spec);
+    page_ids_.push_back(page_id);
+    group_pages_[page_id] = GroupPage{.mode = mode_, .group_id = group_id_, .thread_id = group_thread_id_};
   } else {
     spec.page_sheet = true;
     layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
@@ -303,21 +302,42 @@ void PeoplePickerController::PresentGroupPage() {
   NotifySurfaceChanged();
 }
 
-void PeoplePickerController::OnPagePopped() {
-  const size_t before = page_ids_.size();
-  while (!page_ids_.empty() &&
-         !(shell_navigation_.has_transient && shell_navigation_.has_transient(page_ids_.back()))) {
-    page_ids_.pop_back();
-  }
-  if (page_ids_.size() == before) {
-    return; // not one of ours, or already counted
+void PeoplePickerController::OnPagePopped(const int page_id) {
+  group_pages_.erase(page_id);
+  if (std::erase(page_ids_, page_id) == 0) {
+    return; // not one of ours
   }
   if (page_ids_.empty()) {
     ResetState(); // the last page went: the picker is closed
-  } else if (mode_ != PeoplePickerMode::GroupMembers) {
-    EnterGroupMembers(); // Add members went: the member list under it shows its group again
   }
   DirtyAll();
+  NotifySurfaceChanged();
+}
+
+std::string PeoplePickerController::PageTitle(const int page_id) const {
+  if (!page_ids_.empty() && page_ids_.back() == page_id) {
+    return view().title.c_str();
+  }
+  const auto page = group_pages_.find(page_id);
+  if (page == group_pages_.end()) {
+    return {};
+  }
+  return ViewText(page->second.mode == PeoplePickerMode::GroupAddMember ? "people_picker.add_members"
+                                                                        : "people_picker.title_group_members");
+}
+
+void PeoplePickerController::OnPageShown(const int page_id) {
+  const auto page = group_pages_.find(page_id);
+  if (page == group_pages_.end()) {
+    return;
+  }
+  group_id_ = page->second.group_id;
+  group_thread_id_ = page->second.thread_id;
+  if (page->second.mode == PeoplePickerMode::GroupAddMember) {
+    EnterGroupAddMember();
+  } else {
+    EnterGroupMembers(); // Add members went: the member list under it shows its group again
+  }
   NotifySurfaceChanged();
 }
 
@@ -347,9 +367,14 @@ void PeoplePickerController::OpenForGroupAddMember() {
     ResetState(); // the member list's page stays under Add members, pushed over it
   }
   add_returns_to_list_ = true;
-  mode_ = PeoplePickerMode::GroupAddMember;
   group_id_ = group_id;
   group_thread_id_ = thread_id;
+  EnterGroupAddMember();
+  PresentGroupPage();
+}
+
+void PeoplePickerController::EnterGroupAddMember() {
+  mode_ = PeoplePickerMode::GroupAddMember;
   group_sending_ = false;
   view().show_checks = true;
   view().show_cta = true;
@@ -362,7 +387,6 @@ void PeoplePickerController::OpenForGroupAddMember() {
   SyncGroupAddRows();
   UpdateCta();
   DirtyAll();
-  PresentGroupPage();
 }
 
 void PeoplePickerController::OpenForCallAddGuest(const std::string& call_id) {
@@ -386,12 +410,7 @@ void PeoplePickerController::OpenForCallAddGuest(const std::string& call_id) {
   SyncCallAddGuestRows();
   UpdateCta();
   DirtyAll();
-  PaneSpec spec;
-  spec.key = "people_picker";
-  spec.page_sheet = true;
-  layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
-  RegisterFlow();
-  NotifySurfaceChanged();
+  PushSheet({});
 }
 
 void PeoplePickerController::OpenForCallMakeGroup(const std::string& call_id) {
@@ -413,12 +432,7 @@ void PeoplePickerController::OpenForCallMakeGroup(const std::string& call_id) {
   }
   UpdateCta();
   DirtyAll();
-  PaneSpec spec;
-  spec.key = "people_picker";
-  spec.page_sheet = true;
-  layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
-  RegisterFlow();
-  NotifySurfaceChanged();
+  PushSheet({});
 }
 
 void PeoplePickerController::OpenForResult(PeoplePickerChooseOptions options, PeoplePickerChooseDone done,
@@ -493,15 +507,21 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
   DirtyAll();
 
   PaneSpec spec;
-  spec.key = "people_picker";
-  // On the phone every picker is an iOS page sheet (Kenneth 2026-11-04); desktop keeps the centred panel.
-  spec.page_sheet = true;
   if (mode_ == PeoplePickerMode::ChooseTargets && ViewOnDesktop()) {
     // Forward to, on a computer: a centred card (people_picker_wide) in the modal frame. The other pickers keep the
     // phone's page, which a file path in rml_path keeps from being swapped for a `_wide` view.
     spec.rml_path = "people_picker_wide";
     spec.modal = true;
   }
+  PushSheet(std::move(spec));
+}
+
+void PeoplePickerController::PushSheet(PaneSpec spec) {
+  spec.key = "people_picker";
+  // On the phone every picker is an iOS page sheet (Kenneth 2026-11-04); desktop keeps the centred panel. One with steps
+  // has its own bar, with its Cancel, instead of the sheet's X (projects/nav-stacks § 4).
+  spec.page_sheet = true;
+  spec.own_bar = PeoplePickerHasSteps(mode_);
   layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
   RegisterFlow();
   NotifySurfaceChanged();
@@ -549,6 +569,7 @@ void PeoplePickerController::Close() {
   const int closing_id = layer_id_;
   layer_id_ = -1;
   const std::vector<int> pages = std::exchange(page_ids_, {});
+  group_pages_.clear();
   ResetState();
   if (closing_id >= 0) {
     shell_navigation_.close_layer(closing_id);
@@ -1202,6 +1223,7 @@ std::string PeoplePickerController::SelectStepTitle() const {
 void PeoplePickerController::UpdateCta() {
   const PeoplePickerCta cta = ComputePeoplePickerCta(mode_, FreeSelectedCount(), group_sending_);
   view().cta_enabled = cta != PeoplePickerCta::Disabled && cta != PeoplePickerCta::Inviting;
+  view().has_steps = PeoplePickerHasSteps(mode_); // where its buttons are: the sheet's own bar, Next then Create
   if (mode_ == PeoplePickerMode::ChooseTargets) {
     // The forward's limits depend on how many chats are ticked: the host says why Send is off, and it stays off.
     const std::string why = choose_options_.refusal ? choose_options_.refusal(selected_ids_.size()) : std::string();
@@ -1371,11 +1393,10 @@ void PeoplePickerController::OnSearchChanged() {
 
 void PeoplePickerController::CloseAddMembers() {
   if (!page_ids_.empty()) {
-    // A page: popped, back to what it was pushed over (the member list shows its group again, OnPagePopped).
+    // A page: popped, back to what it was pushed over (the shell names the member list: OnPageShown).
     if (shell_navigation_.close_transient) {
       shell_navigation_.close_transient(page_ids_.back());
     }
-    OnPagePopped(); // the shell's own word may have come already: then nothing is left to do
     return;
   }
   const std::string thread_id = group_thread_id_;
@@ -1997,7 +2018,9 @@ void PeoplePickerController::FinishOpenThread() {
   if (shell_navigation_.close_page_sheets) {
     shell_navigation_.close_page_sheets(); // a chat opened from sheets stacked over each other: all of them go
   }
-  if (shell_navigation_.select_nav_tab) {
+  if (shell_navigation_.select_nav_tab_to_open) {
+    shell_navigation_.select_nav_tab_to_open(NavTab::Sessions); // Chats' own chat is not shown again first
+  } else if (shell_navigation_.select_nav_tab) {
     shell_navigation_.select_nav_tab(NavTab::Sessions);
   }
   if (shell_navigation_.set_primary_pane) {

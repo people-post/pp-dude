@@ -221,7 +221,10 @@ void ShellSwipeBackGesture::SetSurfaceOffset(float dx_dp, bool animate) {
   const float to_dp = dx_dp < 0.f ? 0.f : dx_dp;
   const float width_dp = ResolveSurfaceWidthDp();
   const auto progress = [width_dp](const float dp) { return width_dp > 0.f ? dp / width_dp : 0.f; };
-  const Slide slide = Slide::Push(target, options_.under, width_dp);
+  Slide slide = Slide::Push(target, options_.under, width_dp);
+  for (const Slide::Track& track : options_.also) {
+    slide.With(track.element, track.channel, track.shown, track.hidden);
+  }
   if (!animate) {
     slide.Hold(progress(to_dp));
   } else {

@@ -19,7 +19,7 @@ public:
    *  frame the bar was built in. */
   static constexpr int kHoldFrames = 2;
 
-  /** The bar was drawn showing `tab` (a `nav_bar_tab` value: home, sessions, me). The segment the new pill starts at,
+  /** The bar was drawn showing `tab` (a `nav_tab` value: home, sessions, me). The segment the new pill starts at,
    *  "" when it starts where it belongs (the first bar, or the same segment again). */
   std::string OnBarDrawn(const std::string& tab) {
     from_.clear();

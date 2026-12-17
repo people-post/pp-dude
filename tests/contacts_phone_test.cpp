@@ -200,11 +200,10 @@ TEST_F(ContactsPhoneTest, AddContactSheetHasTopCardsSearchAccountCardAndTwoTiles
   const std::string rml = ReadAsset("views/add_contact.rml");
   ASSERT_FALSE(rml.empty());
   for (const char* piece :
-       {"class=\"pane-nav nc-bar ac-bar\"", "class=\"pane-nav-title nc-bar-title\"", "data-value=\"add_query\"",
-        "data-event-change=\"add_search_changed()\"", "add_copy_id()", "add_share()", "add_action('scan')",
-        "add_action('qr')", "add_action('invite')", "add_action('group')", "add_pick(hit.index)",
-        "{{i18n:contacts.add_sheet.search_placeholder}}", "{{i18n:settings.profile.account_id_none}}",
-        "data-if=\"add_no_results\""}) {
+       {"class=\"ac-scroll nav-bar-scroll\"", "data-value=\"add_query\"", "data-event-change=\"add_search_changed()\"",
+        "add_copy_id()", "add_share()", "add_action('scan')", "add_action('qr')", "add_action('invite')",
+        "add_action('group')", "add_pick(hit.index)", "{{i18n:contacts.add_sheet.search_placeholder}}",
+        "{{i18n:settings.profile.account_id_none}}", "data-if=\"add_no_results\""}) {
     EXPECT_NE(rml.find(piece), std::string::npos) << piece;
   }
   // Two big cards (scan, my QR code) open the sheet, above the search field (Kenneth 2026-11-07); then the account

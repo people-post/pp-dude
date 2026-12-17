@@ -4,8 +4,12 @@
 
 #include <ui/base/Types.h>
 
+#include <array>
+#include <cstddef>
 #include <functional>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "view/types/Names.h"
 
@@ -19,6 +23,7 @@ enum class PaneRole { Primary, Secondary, Auxiliary, Transient };
 enum class LayoutMode { Compact, Expanded };
 
 enum class NavTab { Home, Sessions, Contacts, Me };
+inline constexpr std::size_t kNavTabCount = 4;
 
 enum class OverlayKind { Generic, Alert, Confirm, Custom };
 
@@ -41,14 +46,14 @@ enum class InterruptionKind {
   PinGate,
 };
 
-/** Which chrome is frosted (BottomNav: the tab page's nav bar and its tab bar). The Wide* surfaces are the wide
- *  layout's conversation column: its header strip (top) and its composer strip (bottom). */
+/** Which chrome is frosted. Phones: the stack bar over the shown stack's pages (projects/nav-stacks NV001; its material
+ *  shows once content is under it), the tab bar (BottomNav) and the auxiliary sheet's header. The Wide* surfaces are
+ *  the wide layout's conversation column: its header strip (top) and its composer strip (bottom). */
 enum class CompactChromeFrostSurface {
   None,
+  StackBar,
   BottomNav,
-  ChatOverlayHeader,
   AuxiliarySheetChrome,
-  TransientHeader,
   WidePaneHeader,
   WideComposer,
 };
@@ -161,6 +166,16 @@ struct PaneSpec {
    * shell-overlay-body, which ShellHost pads by the safe areas. Desktop is unchanged.
    */
   bool full_screen = false;
+  /**
+   * PushTransient on phones: the tab bar does not show over this page nor over anything pushed on it (projects/nav-stacks
+   * NV008; a chat hides it too). Other pushed pages have the tab bar drawn over them, and end above it.
+   */
+  bool hides_tab_bar = false;
+  /**
+   * PushLayer on phones, a page sheet whose view draws its own bar with a Cancel at the left (a sheet with steps,
+   * projects/nav-stacks § 4): the shell leaves out its close button. Desktop is unchanged.
+   */
+  bool own_bar = false;
   /** A phone page sheet's first stop (the reaction emoji picker opens at Small, about a third of the screen). */
   SheetDetent sheet_detent = SheetDetent::Large;
   /**
@@ -185,6 +200,71 @@ struct PaneState {
   int id = 0;
 };
 
+/** What a tab's stack holds over the tab's own page (projects/nav-stacks DESIGN § 2). */
+enum class NavEntryKind {
+  /** The phone's chat over its tab's page (Chats, the AI page). Always the first entry: pages pushed before it was
+   *  opened stay over it. */
+  Chat,
+  /** A page pushed over the tab (ShellHost::PushTransient). */
+  Page,
+  /** A settings section, or a page opened inside one, drawn by the view under it (settings.rml); popping it puts
+   *  that view back (ShellHost::PushLocalBack). */
+  Section,
+};
+
+struct NavEntry {
+  NavEntryKind kind = NavEntryKind::Page;
+  /** Chat: the thread it shows (its route: the chat model opens it again when the entry shows again). */
+  std::string thread_id;
+  /** Page: the pushed page. Its id is the route's key: the page's owner keeps what the page shows under it and shows it
+   *  again when told (ShellHost::SetOnPageShown). */
+  PaneState page;
+  /** Section: its id (settings_detail, settings_subpage, …) and what puts the view under it back. */
+  std::string section;
+  std::function<void()> pop_section;
+};
+
+/**
+ * One tab's stack: what is pushed over its page, bottom first. Back takes the top entry off, whatever its kind; the
+ * page under a pushed page is the page entry under it, else the chat, else the tab's page. Only ShellHost changes it.
+ */
+class NavStack {
+public:
+  const std::vector<NavEntry>& Entries() const { return entries_; }
+  bool Empty() const { return entries_.empty(); }
+  const NavEntry* Top() const { return entries_.empty() ? nullptr : &entries_.back(); }
+  bool HasChat() const;
+  bool HasPages() const { return TopPage() != nullptr; }
+  std::size_t PageCount() const;
+  const PaneState* TopPage() const;
+  /** The page the top page covers; null when the chat or the tab's page is under it. */
+  const PaneState* PageUnderTopPage() const;
+  bool HasPage(int id) const;
+  bool HasSection(std::string_view id) const;
+  /** The top entry when it is a section. */
+  const NavEntry* TopSection() const;
+
+  /** The chat's thread ("" with no chat). */
+  std::string ChatThread() const;
+  /** Puts the chat showing `thread_id` at the bottom, under any page (one already there now shows that thread); false
+   *  when it was there already. */
+  bool OpenChat(std::string thread_id = {});
+  bool CloseChat();
+  void PushPage(PaneState page);
+  /** Takes the top page off, with the sections opened inside it (they belong to its view). */
+  std::optional<PaneState> PopPage();
+  /** Pushes a section on top; one with this id already on the stack moves there. */
+  void PushSection(std::string id, std::function<void()> pop);
+  bool RemoveSection(std::string_view id);
+  /** Takes the top entry off when it is a section. */
+  std::optional<NavEntry> PopSection();
+  /** Drops the sections, leaving the chat and the pages. */
+  void DropSections();
+
+private:
+  std::vector<NavEntry> entries_;
+};
+
 struct OverlayEntry {
   int id = 0;
   OverlayKind kind = OverlayKind::Generic;
@@ -198,6 +278,8 @@ struct OverlayEntry {
   SheetDetent sheet_detent = SheetDetent::Large;
   /** PaneSpec::full_screen: edge to edge on phones. */
   bool full_screen = false;
+  /** PaneSpec::own_bar: a phone page sheet with no close button of the shell's. */
+  bool own_bar = false;
   /** PaneSpec::modal: the desktop panel that blocks the whole window. */
   bool modal = false;
 };
@@ -727,17 +809,18 @@ struct ShellState {
   ui::String layout_mode_str = "expanded";
   NavTab nav_tab = NavTab::Home;
   ui::String nav_tab_str = "home";
-  /** Phone tab bar: the tab it highlights. nav_tab, except under Contacts (a hidden tab with no segment in the bar),
-   *  where it is the tab that page was entered from (ShellHost::SelectNavTab). Settings has its own segment. */
-  ui::String nav_bar_tab_str = "home";
   /** Phone Settings: a secret page is pushed over a section (Security > Move to a new device). It keeps the tab bar
    *  off (SettingsController sets it through the navigation ports). */
   bool secret_page_open = false;
   std::vector<PaneState> panes;
-  std::vector<PaneState> transient_stack;
+  /**
+   * Each tab's stack, indexed by NavTab (ShellLayout::Stack): the phone's chat, the pages pushed over the tab and the
+   * settings sections, in the order they were opened. Phones keep each tab's (projects/nav-stacks NV002); the wide
+   * layout has only the shown tab's pushed pages. Contacts is no phone tab: its page is pushed on the shown stack.
+   */
+  std::array<NavStack, kNavTabCount> nav_stacks;
   std::vector<OverlayEntry> overlay_stack;
 
-  bool compact_chat_open = false;
   /** Phone Home: the AI conversation list slides in from the left (open_ai_drawer / close_ai_drawer). */
   bool ai_drawer_open = false;
   bool auxiliary_open = false;
@@ -749,13 +832,21 @@ struct ShellState {
    */
   bool ask_side_open = false;
   bool ask_side_drawer = false;
-  bool transient_active = false;
 
   /** Expanded layout only: secondary pane width (dp, clamped by ShellLayout) and user collapse. */
   int sidebar_width_dp = 320;
   bool sidebar_collapsed = false;
   /** Phone layout: the active root page (Chats / Contacts / Me) has scrolled its 52dp large title away. */
   bool large_title_collapsed = false;
+  /** Phone stack bar (projects/nav-stacks NV001, NV003): its chevron shows while the shown stack has an entry over its
+   *  first page (ShellHost::SyncStackBar). */
+  bool stack_back_shown = false;
+  /** The stack bar is over a tab's first page: its title shows only once the large title has scrolled away. */
+  bool stack_first_page = false;
+  /** Phone stack bar: the top entry's title, and the title of the entry under it, which a pop or a swipe back fades in
+   *  as the top one fades out (projects/nav-stacks NV004). Empty: none (a chat, a tab's first page). */
+  ui::String stack_title;
+  ui::String stack_title_under;
   /** Phone Chats header status line (this device's link to our service): "ok", "receiving", "connecting", "offline", or empty = unknown, nothing shown.
    * Set by event only (ShellHost::SetChatsLink); chats_link_text is the translated label. */
   ui::String chats_link_state;

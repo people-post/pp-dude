@@ -32,6 +32,8 @@ public:
   virtual void GroupInfoClosePage(int page_id) = 0;
   /** The page is still pushed (its back, a swipe or leaving for another chat pops it without telling anyone). */
   virtual bool GroupInfoPageOpen(int page_id) const = 0;
+  /** The page is on the shown tab's stack: another tab keeps it, and the chat under it, while that tab is left. */
+  virtual bool GroupInfoPageShown(int page_id) const = 0;
   /** Voice / video: the chat's own call button (joins the call that goes on, else the member picker). */
   virtual void GroupInfoCall(const std::string& thread_id, bool video) = 0;
   /** Mute: 8 hours / 1 week / Always, and Unmute when `muted`, as an action sheet. */
@@ -72,6 +74,8 @@ public:
   bool Open(const std::string& thread_id);
   void Close();
   bool IsOpen() const { return page_id_ >= 0; }
+  /** The stack bar's title for page `page_id`: the group's name while it is this page. */
+  std::string Title(int page_id) const { return page_id >= 0 && page_id == page_id_ ? screen_.title : std::string(); }
   const std::string& ThreadId() const { return thread_id_; }
   /** Reads the group again; dirties the model only when something shows differently. */
   void Refresh();

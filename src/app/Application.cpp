@@ -316,9 +316,9 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     if (previous == NavTab::Me && tab != NavTab::Me) {
       settings.OnMeSurfaceClosed();
     }
-    // Back from a phone hidden tab (Me, Contacts) to a chat overlay left open under it: the chat is still the one
-    // shown, so Home / Chats are not reset to their lists (DEV/PLAN-minimal-nav.md A).
-    const bool back_to_open_chat = shell.State().compact_chat_open;
+    // A phone tab shown again with its chat on top (projects/nav-stacks NV002): the chat is what shows, so Home / Chats
+    // are not reset to their lists.
+    const bool back_to_open_chat = ShellLayout::ChatOpen(shell.State());
     if (tab == NavTab::Home && !back_to_open_chat) {
       chat.OnHomeTabActivated();
     }
@@ -330,7 +330,8 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
       contacts.OnNavTabActivated();
     }
     if (tab == NavTab::Me) {
-      settings.OnNavTabActivated();
+      // Phones keep the tab's stack (projects/nav-stacks NV002): a section left open shows again.
+      settings.OnNavTabActivated(/*keep_place=*/!ShellLayout::StackOf(shell.State(), NavTab::Me).Empty());
     }
     previous = tab;
     if (badges) {
@@ -339,17 +340,15 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     shell.DirtyNavChrome();
   });
 
-  shell.SetOnCompactChatShownAgain([&chat]() { chat.OnCompactChatShownAgain(); });
+  shell.SetOnCompactChatShownAgain([&chat](const std::string& thread_id) { chat.OnCompactChatShownAgain(thread_id); });
 
   // The Chats list marks the rows of the chats a ring / a call belongs to (the wide layout).
   shell.SetOnCallRowsChanged([&chat]() { chat.OnCallRowsChanged(); });
   shell.SetOnCallClockChanged([&chat]() { chat.OnCallClockChanged(); });
 
   shell.SetOnLayoutModeChanged([&shell, &settings, &contacts, &chat](LayoutMode mode) {
+    contacts.OnLayoutModeChanged(); // the phone's Contacts page and the wide Contacts tab map onto each other
     const ShellChromeSnapshot chrome = ProjectShellChromeSnapshot(shell.State());
-    if (chrome.nav_tab == NavTab::Contacts) {
-      contacts.SyncLayoutMode();
-    }
     settings.SyncLayoutMode();
     if (mode == LayoutMode::Compact && chrome.nav_tab == NavTab::Home) {
       chat.OnHomeTabActivated();
@@ -382,31 +381,61 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
       ui_perf->OnMounted();
     }
   });
-  shell.SetOnTransientPopped([&settings, &contacts, &people_picker, ui_perf](const std::string& key) {
-    if (ui_perf && key == "ui_perf_test") {
-      ui_perf->OnClosed();
+  shell.SetOnTransientPopped(
+      [&settings, &contacts, &people_picker, ui_perf](const std::string& key, const int page_id) {
+        if (ui_perf && key == "ui_perf_test") {
+          ui_perf->OnClosed();
+        }
+        if (key == "contact_detail") {
+          contacts.OnDetailPagePopped(page_id);
+        }
+        if (key == "people_picker") {
+          people_picker.OnPagePopped(page_id); // a group's member list or its Add members
+        }
+        if (key == "new_chat") {
+          contacts.OnNewChatDismissed();
+        }
+        if (key == "add_contact") {
+          contacts.OnAddContactDismissed();
+        }
+        if (key == "blocked_people") {
+          contacts.OnBlockedPeopleDismissed();
+          settings.RefreshBlockedCount();
+        }
+        if (key == "group_list") {
+          contacts.OnGroupListDismissed(page_id);
+        }
+        if (key == "contacts") {
+          contacts.OnContactsPagePopped(page_id);
+        }
+        if (key == "settings_detail") {
+          settings.OnDetailDismissed();
+        }
+      });
+  // The stack bar's titles (projects/nav-stacks NV004): each entry's owner names it from what it keeps for it.
+  shell.SetEntryTitles([&settings, &contacts, &people_picker, &chat](const NavEntry& entry) -> std::string {
+    if (entry.kind == NavEntryKind::Section) {
+      return settings.SectionTitle(entry.section);
     }
+    if (entry.kind != NavEntryKind::Page) {
+      return {}; // the chat's centre is its own header
+    }
+    const std::string& key = entry.page.spec.key;
+    if (key == "people_picker") {
+      return people_picker.PageTitle(entry.page.id);
+    }
+    if (key == "group_info") {
+      return chat.GroupInfoTitle(entry.page.id);
+    }
+    return contacts.PageTitle(key, entry.page.id);
+  });
+  // One view, one model: a page that is the top-most of its view again shows what it showed (projects/nav-stacks).
+  shell.SetOnPageShown([&contacts, &people_picker](const std::string& key, const int page_id) {
     if (key == "contact_detail") {
-      contacts.OnDetailDismissed();
+      contacts.OnDetailPageShown(page_id);
     }
     if (key == "people_picker") {
-      people_picker.OnPagePopped(); // a group's member list or its Add members
-    }
-    if (key == "new_chat") {
-      contacts.OnNewChatDismissed();
-    }
-    if (key == "add_contact") {
-      contacts.OnAddContactDismissed();
-    }
-    if (key == "blocked_people") {
-      contacts.OnBlockedPeopleDismissed();
-      settings.RefreshBlockedCount();
-    }
-    if (key == "group_list") {
-      contacts.OnGroupListDismissed();
-    }
-    if (key == "settings_detail") {
-      settings.OnDetailDismissed();
+      people_picker.OnPageShown(page_id);
     }
   });
 }
@@ -1982,8 +2011,8 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
 
     const ShellNavigationPorts nav = MakeShellNavigationPorts(*shell_);
-    if (nav.select_nav_tab) {
-      nav.select_nav_tab(NavTab::Sessions);
+    if (nav.select_nav_tab_to_open) {
+      nav.select_nav_tab_to_open(NavTab::Sessions);
     }
     if (nav.set_primary_pane) {
       nav.set_primary_pane("chat");
@@ -3918,7 +3947,8 @@ void Application::Run() {
       settings_->Tick();
     }
     // The contact page and the Add contact page also tick while open over another tab (edits, close, the search).
-    if (ShouldTickContacts(shell_->State().nav_tab, contacts_->DetailPageOpen(), contacts_->AddContactPageOpen())) {
+    if (ShouldTickContacts(shell_->State().nav_tab, contacts_->ContactsPageOpen() || contacts_->DetailPageOpen(),
+                           contacts_->AddContactPageOpen())) {
       contacts_->Tick();
     }
     {

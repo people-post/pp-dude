@@ -144,6 +144,8 @@ public:
    * The clock rewrites one text and dirties only it.
    */
   void OnCallRowsChanged();
+  /** The stack bar's title for the group info page `page_id` (ShellHost::SetEntryTitles): the group's name. */
+  std::string GroupInfoTitle(int page_id) const { return group_info_.Title(page_id); }
   /** The call's clock ticked (ShellHost::SetOnCallClockChanged): the call row's one text, no walk of the rows. */
   void OnCallClockChanged();
   /** An imported account's first sync is running / late (AccountSyncState): the empty Chats list shows it. */
@@ -260,11 +262,11 @@ public:
   bool DeviceRemovedNoticeShows() const { return device_removed_.Shows(); }
   void OnSessionsTabActivated();
   /**
-   * Phone: back from Settings / Contacts to the chat overlay left open under them (ShellHost
-   * SetOnCompactChatShownAgain). What arrived meanwhile was not on screen; the chat is read now, refreshed and at
-   * its newest message, as when it is opened.
+   * Phone: a tab's chat is on screen again (ShellHost SetOnCompactChatShownAgain), showing `thread_id`: another tab's
+   * chat may have used the one chat model meanwhile, so that thread is opened again. What arrived meanwhile was not on
+   * screen; the chat is read now, refreshed and at its newest message, as when it is opened.
    */
-  void OnCompactChatShownAgain();
+  void OnCompactChatShownAgain(const std::string& thread_id);
   /**
    * The user may be looking at the app again (phone foreground, desktop restored / focus regained; UI thread). A
    * message that came in while nobody looked counted unread even in the open chat: it is read now (a refresh
@@ -968,6 +970,7 @@ private:
   int GroupInfoPushPage(const PaneSpec& spec) override;
   void GroupInfoClosePage(int page_id) override;
   bool GroupInfoPageOpen(int page_id) const override;
+  bool GroupInfoPageShown(int page_id) const override;
   void GroupInfoCall(const std::string& thread_id, bool video) override;
   void GroupInfoMute(const std::string& thread_id, bool muted) override;
   void GroupInfoRename(const std::string& thread_id, bool for_everyone) override;
@@ -1017,6 +1020,8 @@ private:
   /** The call site is passed on as the request's reason (ShellHost::RequestSyncLayout). */
   void ShellSyncLayout(bool restore_focus_after = false, std::source_location where = std::source_location::current());
   void ShellSelectNavTab(NavTab tab);
+  /** A chat is about to open on `tab`: on phones the tab shows at its first page (ShellHost::SelectNavTabToOpen). */
+  void ShellSelectNavTabToOpen(NavTab tab);
   void ShellSetPrimaryPane(const std::string& key);
   void ShellOpenCompactChat();
   void ShellCloseCompactChat();

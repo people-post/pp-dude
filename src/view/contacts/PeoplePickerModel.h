@@ -61,6 +61,8 @@ struct PeoplePickerState {
   bool show_preview = false;
   std::string preview_text;
   bool choose_mode = false;
+  /** PeoplePickerHasSteps: choose, then name the group; on phones the sheet's own bar is over both steps. */
+  bool has_steps = false;
   bool show_call_video_option = false;
   bool call_video_allowed = false;
 };
