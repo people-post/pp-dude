@@ -30,6 +30,10 @@ logging::Logger& GateLog() {
 }
 } // namespace
 
+bool HoldsLinkReply(const std::string& text) {
+  return FindLinkPayload(kLinkReplyTextPrefix, text).has_value();
+}
+
 PinGateActionPorts MakePinGateActionPorts(PinGateController& controller) {
   PinGateController* gate = &controller;
   PinGateActionPorts ports;
@@ -44,6 +48,7 @@ PinGateActionPorts MakePinGateActionPorts(PinGateController& controller) {
   ports.on_fork_confirm = [gate]() { gate->OnForkConfirm(); };
   ports.on_use_saved_copy = [gate]() { gate->OnUseSavedCopy(); };
   ports.on_scan_reply = [gate]() { gate->OnScanReply(); };
+  ports.holds_link_reply = HoldsLinkReply;
   ports.on_phrase_cell_input = [gate](const int index, const std::string& value) {
     gate->OnPhraseCellInput(index, value);
   };

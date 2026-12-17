@@ -34,6 +34,7 @@ set(_pp_platform_gui_sources
   PlatformEarlyInit.cpp
   PlatformLifecycleEvents.cpp
   ScreenAwake.cpp
+  TouchFingers.cpp
   AiImagePrep.cpp
   ClipboardAttachments.cpp
   ClipboardFiles.cpp

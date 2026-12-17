@@ -1,6 +1,6 @@
 #pragma once
 
-#include "present/settings/UpdatePrefs.h"
+#include "present/UpdatePrefs.h"
 #include "present/RecoveryReminder.h"
 #include "core/net/ClientCompat.h"
 

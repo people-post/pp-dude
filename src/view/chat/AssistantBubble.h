@@ -1,5 +1,7 @@
 #pragma once
 
+#include "view/RmlEscape.h"
+
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -22,6 +24,11 @@ inline std::string AssistantBubbleOpen(const std::optional<std::string>& lang) {
 /** An assistant's answer bubble round `body_rml` (AssistantBubbleOpen). */
 inline std::string AssistantBubbleRml(const std::optional<std::string>& lang, const std::string& body_rml) {
   return AssistantBubbleOpen(lang) + body_rml + "</div>";
+}
+
+/** An assistant's bubble that says its answer could not be read: `text` as one error line. */
+inline std::string AssistantErrorRml(const std::optional<std::string>& lang, const std::string& text) {
+  return AssistantBubbleRml(lang, "<p class=\"error\">" + EscapeRml(text) + "</p>");
 }
 
 /**

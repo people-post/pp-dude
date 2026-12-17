@@ -83,7 +83,7 @@
 #include "view/InputCoordinator.h"
 #include "view/ContextMenuHost.h"
 #include "view/ViewCatalog.h"
-#include "gui/chat/ChatController.h"
+#include "present/chat/ChatController.h"
 #include "product/MessagingTools.h"
 #include "present/settings/AboutSettingsSection.h"
 #include "present/settings/SettingsTools.h"
@@ -135,7 +135,7 @@
 #include "present/ChatSurfaceNotifyPorts.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "present/contacts/PeoplePickerSurfaceNotifyPorts.h"
-#include "present/PinGateActionPorts.h"
+#include "view/pin/PinGateActionPorts.h"
 #include "view/shell/ShellChromeApplyPorts.h"
 #include "present/CallController.h"
 #include "view/BadgeAggregator.h"
@@ -165,9 +165,9 @@
 #include "app/StorageManagerBridge.h"
 #include "view/shell/ShellFeedback.h"
 #include "view/shell/ShellFeedbackPorts.h"
-#include "gui/shell/ShellHost.h"
+#include "view/shell/ShellHost.h"
 #include "view/shell/ShellSetupPorts.h"
-#include "gui/shell/ShellHostPorts.h"
+#include "view/shell/ShellHostPorts.h"
 #include "view/UserFeedback.h"
 #include "core/people/ContactTypes.h"
 #include "core/people/PeerDisplayLabel.h"
@@ -3563,8 +3563,9 @@ void Application::WireHubCallbacks() {
 void Application::WireCloseChoice() {
   DesktopWindowChrome::SetCloseChoiceProvider(
       [this]() { return CloseChoiceFromId(store_.Snapshot().machine_prefs.close_action); });
-  shell_->BindCloseChoice([this](CloseChoice choice) {
-    if (auto saved = SaveCloseAction(store_, CloseChoiceId(choice)); !saved) {
+  shell_->BindCloseChoice([this](const WindowCloseChoice choice) {
+    const CloseChoice chosen = choice == WindowCloseChoice::Quit ? CloseChoice::Quit : CloseChoice::Background;
+    if (auto saved = SaveCloseAction(store_, CloseChoiceId(chosen)); !saved) {
       log().warning << "close choice not saved: " << saved.error().message;
     }
   });

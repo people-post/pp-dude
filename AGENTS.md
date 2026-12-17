@@ -7,7 +7,7 @@ what is specific to this repository.
 
 The PP app ([naming](docs/ui/PRODUCT_BRANDING.md)): a native, AI-centric shell for Linux, Windows, macOS, Android and
 iOS, on SDL3 + OpenGL 3 and a UI engine forked from RmlUi (pp-cpp-ui, changed by pp). It owns the product: the
-window shell and screens (`src/gui/`, `assets/`), the AI client and its turn pipeline (`src/ai/`,
+window shell and screens (`src/view/`, `src/present/`, `assets/`), the AI client and its turn pipeline (`src/ai/`,
 `src/ai/hub/`), the app's storage and platform code, the capabilities still here (`capabilities/<name>/`), the
 app's contracts and the app release. The source is in layers, `app → gui → feature → domain → lib → foundation → common`
 ([SRC_LAYOUT.md](docs/architecture/SRC_LAYOUT.md)). The UI engine, the mesh, the shared capabilities and the comms
@@ -121,22 +121,22 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 | Task | Where to look |
 |------|---------------|
 | A format change (wire, signed bytes, HTTP, the relay's data) | [COMPATIBILITY.md](docs/contracts/COMPATIBILITY.md), [projects/release-compatibility/](projects/release-compatibility/) |
-| Default chat UI | `assets/samples/window_shell.rml`, `assets/views/home.rml`, `assets/views/chat.rml`, `src/gui/chat/ChatController.cpp` |
-| Window shell, layout, theme | `src/gui/shell/ShellHost.*`, `assets/themes/base.rcss`, [WINDOW_SHELL.md](docs/ui/WINDOW_SHELL.md), [WORKING_SET_PANEL.md](docs/ui/WORKING_SET_PANEL.md) |
+| Default chat UI | `assets/samples/window_shell.rml`, `assets/views/home.rml`, `assets/views/chat.rml`, `src/present/chat/ChatController.cpp` |
+| Window shell, layout, theme | `src/view/shell/ShellHost.*`, `assets/themes/base.rcss`, [WINDOW_SHELL.md](docs/ui/WINDOW_SHELL.md), [WORKING_SET_PANEL.md](docs/ui/WORKING_SET_PANEL.md) |
 | App entry, bootstrap, config, profiles | `src/app/Application.cpp`, `src/app/main.cpp`, `src/app/Bootstrap.*`, `src/config/`, [DATA_LAYOUT.md](docs/contracts/DATA_LAYOUT.md), [CONFIGURATION.md](docs/ops/CONFIGURATION.md) |
 | AI turns, structured replies, agent conversation | `src/ai/` (`TurnPlan.*`, `StructuredTextParser.cpp`, `PromptBuilder.cpp`), `src/ai/hub/` (`AgentSession`, `TurnExecutor`), [AGENT_CONVERSATION.md](docs/ui/AGENT_CONVERSATION.md) |
 | Friend search from the AI | `src/product/MessagingTools.cpp`, pp-cpp-comms' account hub; planner rules in `src/ai/PromptBuilder.cpp` |
 | QR scan | `src/view/scan/`, `src/present/scan/`, `src/scan/`, [SCANNING.md](docs/ui/SCANNING.md) |
-| Contacts UI | `src/gui/contacts/`, `assets/views/contacts.rml`; the store is pp-cpp-core's (`people/ContactsStore.h`) |
+| Contacts UI | `src/present/contacts/`, `src/view/contacts/`, `assets/views/contacts.rml`; the store is pp-cpp-core's (`people/ContactsStore.h`) |
 | Messaging | pp-cpp-comms' messaging and delivery modules, [P2P_MESSAGING.md](docs/architecture/P2P_MESSAGING.md), [WIRE_SCHEMAS.md](docs/contracts/WIRE_SCHEMAS.md) |
 | Chat storage | `src/storage/SqliteThreadStore.*`, [projects/chat-storage-and-memory/](projects/chat-storage-and-memory/) |
 | Mesh, Amp, channels | [MESH.md](docs/architecture/MESH.md), [NETWORKING.md](docs/architecture/NETWORKING.md), [L4_PROTOCOL_KINDS.md](docs/contracts/L4_PROTOCOL_KINDS.md); the stack: [pp-cpp-amp's docs](https://github.com/people-post/pp-cpp-amp/blob/main/README.md#docs) |
 | Calls | [CALLS.md](docs/architecture/CALLS.md) (the app's screens), pp-cpp-comms' [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) (the call itself) |
 | Live broadcast viewer | `capabilities/broadcast/` |
 | Relay endpoints, blobs | [SERVICE_ENDPOINTS.md](docs/contracts/SERVICE_ENDPOINTS.md) |
-| Message and at-rest encryption, PIN | [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md), [AT_REST_ENCRYPTION.md](docs/contracts/AT_REST_ENCRYPTION.md), `src/gui/PinGateController.*` |
+| Message and at-rest encryption, PIN | [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md), [AT_REST_ENCRYPTION.md](docs/contracts/AT_REST_ENCRYPTION.md), `src/present/PinGateController.*` |
 | What a user can send as diagnostics | [DIAGNOSTICS.md](docs/contracts/DIAGNOSTICS.md); `ShareableLine`, `Diag`, `Metrics` are pp-cpp-core's (`base/`) |
-| In-app settings (Me tab) | `src/gui/SettingsController.*`, `assets/views/settings.rml` |
+| In-app settings (Me tab) | `src/present/settings/SettingsController.*`, `assets/views/settings.rml` |
 | Threading | [THREADING.md](docs/architecture/THREADING.md) |
 | The node role | [BUILD § Headless mesh node](docs/ops/BUILD.md#headless-mesh-node-pp-node) |
 | Labs and the local test driver | [TEST_STRATEGY.md](docs/ops/TEST_STRATEGY.md), `scripts/test/pp_local_test.sh` |

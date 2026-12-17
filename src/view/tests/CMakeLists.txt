@@ -1,7 +1,7 @@
 include(PpBrowserTesting)
 
 # The view's tests: the view alone, with the fake system ports (PP_VIEW_TEST_SYSTEM) reading the assets folder. A
-# test that needs the app (its catalogs' words, its libraries) belongs in src/gui/tests/.
+# test that needs the app (its catalogs' words, its libraries) belongs in the top-level tests/.
 file(GLOB _pp_view_test_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*_test.cpp")
 add_executable(pp_dude_view_test ${_pp_view_test_sources})
 set_target_properties(pp_dude_view_test PROPERTIES PP_VIEW_TEST_SYSTEM ON)

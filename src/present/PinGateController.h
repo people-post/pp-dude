@@ -2,7 +2,7 @@
 
 #include "view/ShellTypes.h"
 #include "view/pin/PhraseCells.h"
-#include "present/PinGateActionPorts.h"
+#include "view/pin/PinGateActionPorts.h"
 #include "view/shell/ShellPinGatePorts.h"
 #include "present/PinPromptPorts.h"
 #include "present/UnlockGateCompletePorts.h"
@@ -287,5 +287,8 @@ private:
  * button whose port nobody filled -- the link page's Scan did nothing for that reason -- fails a test instead of a device.
  */
 PinGateActionPorts MakePinGateActionPorts(PinGateController& controller);
+
+/** The link page's pasted `text` holds the main device's reply code (PinGateActionPorts::holds_link_reply). */
+bool HoldsLinkReply(const std::string& text);
 
 } // namespace pp::dude::present

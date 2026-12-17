@@ -1,5 +1,5 @@
 // The page table (SettingsPages) of Me: what opening a page does, which handlers its rows save through, and that every
-// row of the checklist (src/gui/tests/data/settings_row_checklist.txt) saves through a handler its page owns.
+// row of the checklist (tests/data/settings_row_checklist.txt) saves through a handler its page owns.
 #include "present/settings/SettingsPages.h"
 #include "present/settings/SettingsSections.h"
 
@@ -75,7 +75,7 @@ TEST(SettingsPagesTest, EveryHandlerAPageNamesExists) {
 }
 
 TEST(SettingsPagesTest, EveryChecklistRowSavesThroughAHandlerItsPageOwns) {
-  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/gui/tests/data/settings_row_checklist.txt");
+  std::ifstream in(std::string(PP_SOURCE_DIR) + "/tests/data/settings_row_checklist.txt");
   ASSERT_TRUE(in.good());
   std::string line;
   size_t checked = 0;
@@ -140,7 +140,7 @@ TEST(SettingsPagesTest, AdvancedFollowsItsSwitchAndTestOptionsFollowTheTesterSwi
 // lists it, so a change there is saved.
 TEST(SettingsPagesTest, TheServiceRowsBelongToTheAdvancedPage) {
   EXPECT_EQ(HandlerIdsOf(Page("advanced")).count("network"), 1u);
-  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/gui/tests/data/settings_row_checklist.txt");
+  std::ifstream in(std::string(PP_SOURCE_DIR) + "/tests/data/settings_row_checklist.txt");
   ASSERT_TRUE(in.good());
   std::string line;
   size_t service_rows = 0;

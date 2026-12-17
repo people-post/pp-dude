@@ -96,7 +96,7 @@ fails there once is a test bug until shown otherwise. Each rule below is one we 
 
 1. **No timing guesses.** Never `sleep` to let work finish. Wait for what the test checks, with a bound: run the
    workers and the UI until the condition holds or a budget passes, and fail on the budget
-   (`RunUntil` in [`settings_advanced_tester_test.cpp`](../../src/gui/tests/settings_advanced_tester_test.cpp),
+   (`RunUntil` in [`settings_advanced_tester_test.cpp`](../../tests/settings_advanced_tester_test.cpp),
    `DrainUntil` in calls' [`call_stack_compose_support.h`](https://github.com/people-post/pp-cpp-comms/blob/main/modules/calls/hub/tests/call_stack_compose_support.h)).
    Where the code takes a clock or a scheduler (`run_after`, `LinkStatus`'s scheduler), inject it instead.
 2. **One drain is one hop.** `AppRuntime::DrainWorkersThenUI()` waits only for work queued before it began, never for
@@ -336,7 +336,7 @@ Every app-lab scenario is declared with its tags in `SCENARIOS` ([`pp_app_lab.py
 | `lab-run.yml`, `lab-smoke.yml`, `lab-nightly.yml` | `smoke` |
 | docs: `docs/`, `projects/`, `design/`, `reports/`, `*.md` | none |
 | unit tests and other suites: `*/tests/*`, `*/testing/*`, other `scripts/test/` | none |
-| GUI and AI: `src/gui/`, `src/view/`, `src/view/`, `src/ai/`, `src/ai/hub/`, `src/scan/`, `assets/` | none |
+| GUI and AI: `src/gui/`, `src/view/`, `src/ai/`, `src/ai/hub/`, `src/scan/`, `assets/` | none |
 | other platforms, tooling, CI: `android/`, `ios/`, `packaging/ios/`, `packaging/macos/`, other `scripts/`, other `.github/` | none |
 | `capabilities/base/`, `cmake/`, `CMakeLists.txt`, `src/CMakeLists.txt`, `third_party/` (the base, the build, the pinned pp-cpp-*) | all |
 | `capabilities/<x>/` | x and the capabilities above it, as CI's capability filters (`build.yml` `changes`): `calls` → calls; `live` → live, calls, broadcast; `media` → media, live, messaging, calls, broadcast; `people` → all but media |

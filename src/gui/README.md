@@ -1,29 +1,11 @@
 # `src/gui`
 
-Product **GUI** layer for pp-browser: Rml/SDL presenters, shell chrome, and screen controllers.
+What is left of the GUI layer after the split (docs/architecture/SRC_LAYOUT.md, step 6): the screens are in
+`src/view/` (their look, data models and DOM work) and `src/present/` (their controllers and presenters).
 
-```
-app → gui → feature → domain → lib → foundation → common → pp_common
-gui    ← you are here
-```
+Here stays the mascot look pack (`pp_gui`): `MascotPackController` fetches, checks and caches a pack
+(`MascotPackHttpSource`, `shell/MascotPackCache`, `shell/MascotPackFile`, `shell/MascotPackRules`); the view draws the
+figure (`view/shell/MascotFigure`, `view/shell/MascotPack`). `tools/MascotPackCheckMain.cpp` is the pack check command
+that `scripts/mascot/pack_mascot.py` runs.
 
-Named **`gui`** (not `ui`) so it does not collide with lib peer `lib/ui` (non-Rml presentation policy). See [F008](../../projects/feature-layer-reorg/DECISIONS.md#f008--gui-layer-above-feature) and [UI_FUNCTIONAL_BOUNDARY.md](../../docs/architecture/UI_FUNCTIONAL_BOUNDARY.md).
-
-**Rule:** dependencies flow downward only. GUI may use `feature/`, `domain/`, `lib/`, `foundation/`, and `common/`; it must not `#include` from `app/`. Feature must not `#include` from `gui/`.
-
-Aggregate library: **`pp_gui`**. Includes use the repo root: `#include "gui/shell/ShellHost.h"`.
-
-## Module map
-
-```
-src/gui/
-├── shell/       ShellHost, mount, gestures, shell ports
-├── contacts/    Contacts + people-picker
-├── chat/        ChatController + screen helpers
-├── *.cpp/h      Shared presenters (settings, call, pin, emoji, badges, flow, …)
-└── tests/
-```
-
-Bands share one CMake target for now; split later only if the include graph warrants.
-
-**Testing:** sparse unit/chrome checks; not the default correctness vehicle. Prefer feature/lib coverage; reserve GUI E2E for rare `B-UI`-style checks. Doctrine: [TESTING.md](../../docs/architecture/TESTING.md).
+`tests/` still holds the screens' wiring tests, which build against the whole app.

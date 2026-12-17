@@ -98,7 +98,7 @@ struct WorkingSetState {
 ```cpp std::vector<WorkingSetCandidate> working_set_candidates;
 ```
 
-Replace `shell_.preview_rml` in [`ChatController::ShellState`](../../src/gui/chat/ChatController.h) with `WorkingSetState working_set` (bind `working_set.body_rml` as `preview_rml` temporarily if needed to minimize RML churn).
+Replace `shell_.preview_rml` in [`ChatController::ShellState`](../../src/present/chat/ChatController.h) with `WorkingSetState working_set` (bind `working_set.body_rml` as `preview_rml` temporarily if needed to minimize RML churn).
 
 ### 2. Two-layer routing: ResponseGoal first, block heuristics second
 
@@ -136,7 +136,7 @@ std::optional<WorkingSetCandidate> BuildCandidate(const Object& block, int block
 ```
 
     Wire `ResponseGoal` into chat
-    : extend[`AgentEvent`](../../ src / ai / hub / AgentSession.h) with `response_goal` and `render_mode`; populate in [`AgentSession::PushAssistantReady`](../../src/ai/hub/AgentSession.cpp) from `state->turn_plan`. Pass through [`HandleAgentEvent`](../../src/gui/chat/ChatController.cpp) → `FinishAssistantReply`.
+    : extend[`AgentEvent`](../../ src / ai / hub / AgentSession.h) with `response_goal` and `render_mode`; populate in [`AgentSession::PushAssistantReady`](../../src/ai/hub/AgentSession.cpp) from `state->turn_plan`. Pass through [`HandleAgentEvent`](../../src/present/chat/ChatController.cpp) → `FinishAssistantReply`.
 
 Mock path: infer goal from mock JSON content (e.g. `long_list` → `PeopleDiscovery`) or default `General`.
 

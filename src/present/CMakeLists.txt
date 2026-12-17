@@ -41,7 +41,15 @@ pp_browser_add_feature_library(pp_dude_present
     CallSystemUiBridge.cpp
     CallUiAttachGuard.cpp
     chat/ActionNoticeText.cpp
+    chat/AgentTurnController.cpp
+    chat/AskAiPanel.cpp
     chat/ChatActionLabel.cpp
+    chat/ChatController.cpp
+    chat/ChatMentionPicker.cpp
+    chat/ChatMenus.cpp
+    chat/ChatPeerSheet.cpp
+    chat/ChatThreadChrome.cpp
+    chat/ChatTranscriptScroller.cpp
     chat/ChatWidgetHost.cpp
     chat/ChatWidgetStateBuilder.cpp
     chat/ContactCardFlow.cpp
@@ -101,12 +109,15 @@ pp_browser_add_feature_library(pp_dude_present
     SupportAsk.cpp
     ThreadSearch.cpp
     ThreadSearchSession.cpp
+    UpdatePrefs.cpp
     ViaNode.cpp
     VoiceSendQueue.cpp
   PUBLIC_LIBS
     pp_dude_view
     pp_dude_scan
     pp_dude_platform
+    pp_dude_ai_hub
+    pp_dude_product
     pp_messaging_hub
     pp_calls_hub)
 # The saved QR picture (QrPng.cpp) encodes with the same library as the view's QR code.
@@ -114,7 +125,7 @@ target_link_libraries(pp_dude_present PRIVATE qrcodegen)
 
 # The view's system ports (view/ViewSystem.h) from i18n and platform: what pp_dude_view_system links in the app
 # (src/view/CMakeLists.txt).
-add_library(pp_dude_view_system_app STATIC ViewSystemFromApp.cpp)
+add_library(pp_dude_view_system_app STATIC ViewSystemFromApp.cpp ViewWindowFromApp.cpp)
 pp_browser_own_include_root(_pp_own_root)
 target_include_directories(pp_dude_view_system_app PUBLIC ${_pp_own_root})
 target_link_libraries(pp_dude_view_system_app PRIVATE pp_dude_i18n pp_dude_platform pp_core_product)
