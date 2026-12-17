@@ -113,6 +113,7 @@
 #include "present/settings/NodeClaim.h"
 #include "present/settings/NodeRelays.h"
 #include "present/settings/OwnDevices.h"
+#include "present/settings/RelayPayment.h"
 #include "present/settings/CasLibraryCommands.h"
 #include "present/settings/SettingsCommands.h"
 #include "present/BadgeNotifyPorts.h"
@@ -154,6 +155,9 @@
 #include "present/LinkDeviceText.h"
 #include "view/QrSvg.h"
 #include "present/contacts/PeoplePickerController.h"
+#include "present/ContactCardShare.h"
+#include "present/ChatPresenter.h" // FacadeContactCardPorts
+#include "view/NameIndex.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
 #include "view/EmojiPicker.h"
 #include "present/EmojiRecents.h"
@@ -578,6 +582,14 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
       const auto seed = facade.Hub().Identity().RecoverySeed();
       view.key_without_backup = seed && !seed->has_value();
     }
+    std::vector<PendingRelayInviteFacts> pending;
+    for (const ReceivedInvite& received : facade.PendingRelayInvites()) {
+      pending.push_back(PendingRelayInviteFacts{.relay_id = received.invite.relay_id,
+                                                .from_account_id = received.invite.provider,
+                                                .from_name = name_of(received.invite.provider),
+                                                .expires_at_ms = received.invite.expires_at});
+    }
+    view.pending = PendingRelayInvitesViewFor(pending);
     return view;
   };
   commands.add_node_relay = [&facade](const std::string& text) { return facade.AddNodeRelay(text); };
@@ -593,6 +605,83 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
   };
   commands.revoke_relay_invites = [&facade](const std::string& account_id, const bool delete_mail) {
     return facade.RevokeRelayInvites(account_id, delete_mail);
+  };
+  // own-node-screens on4: the invite and the join, each by the relay id the page names.
+  const auto with_relay = [](const std::string& relay_id, const std::function<Roe<void>(const RelayId&)>& call) {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    return id ? call(*id) : Roe<void>(Error("relay_not_listed"));
+  };
+  commands.invite_to_node_relay = [&facade, with_relay](const std::string& account_id, const std::string& relay_id) {
+    return with_relay(relay_id, [&](const RelayId& id) { return facade.InviteToMyRelay(account_id, id); });
+  };
+  commands.accept_relay_invite = [&facade, with_relay](const std::string& relay_id) {
+    return with_relay(relay_id, [&](const RelayId& id) { return facade.AcceptRelayInvite(id); });
+  };
+  commands.decline_relay_invite = [&facade, with_relay](const std::string& relay_id) {
+    return with_relay(relay_id, [&](const RelayId& id) { return facade.DeclineRelayInvite(id); });
+  };
+  // first-loop FL003, FL011: the price friends pay, and what to pay on a friend's relay.
+  commands.node_relay_friends_offer = [&facade](const std::string& relay_id) -> Roe<std::optional<RelayOffer>> {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    if (!id) {
+      return Error("relay_not_listed");
+    }
+    auto offers = facade.NodeRelayOffers(*id);
+    if (!offers) {
+      return offers.error();
+    }
+    return FriendsOffer(*offers);
+  };
+  commands.set_node_relay_offer = [&facade](const std::string& relay_id, const RelayOffer& terms,
+                                            const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetOutcome> {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    return id ? facade.SetNodeRelayOffer(*id, terms, pay_to) : Roe<RelayOfferSetOutcome>(Error("relay_not_listed"));
+  };
+  commands.node_relay_pay = [&facade](const std::string& relay_id, const uint64_t periods) -> Roe<NodeRelayPayment> {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    if (!id) {
+      return Error("relay_not_listed");
+    }
+    return periods == 0 ? facade.NodeRelayPayStatus(*id) : facade.NodeRelayPayQuote(*id, periods);
+  };
+}
+
+/**
+ * Invite… on a node of ours (own-node-screens on4): the people picker's choose mode over the saved contacts a contact
+ * card could go to (ContactCardCandidates: an Account ID, not blocked, not us or PP support), in the contacts page's
+ * order; the ticked ones go back as Account IDs.
+ */
+void WireRelayInviteePicker(SettingsCommands& commands, ConversationsFacade& facade, PeoplePickerController& picker) {
+  commands.choose_relay_invitees = [&facade, &picker](const std::string& title, const std::string& button,
+                                                      const std::string& limit, const size_t max,
+                                                      std::function<void(std::vector<std::string>)> done) {
+    const auto people = [&facade]() {
+      std::vector<ForwardTarget> found = ContactCardCandidates(FacadeContactCardPorts(&facade), std::string());
+      std::stable_sort(found.begin(), found.end(),
+                       [](const ForwardTarget& a, const ForwardTarget& b) { return NameIndexLess(a.title, b.title); });
+      return found;
+    };
+    if (people().empty()) {
+      return false;
+    }
+    PeoplePickerChooseOptions options;
+    options.title = title;
+    options.send_label = button;
+    options.limit_message = limit;
+    options.max_targets = max;
+    options.list = people;
+    picker.OpenForResult(std::move(options), [&facade, done = std::move(done)](std::vector<ForwardTarget> chosen) {
+      std::vector<std::string> accounts;
+      for (const ForwardTarget& target : chosen) {
+        auto contact = facade.GetContact(target.contact_id);
+        const std::string account = contact && contact->has_value() ? AccountOfContact(**contact) : std::string();
+        if (!account.empty()) {
+          accounts.push_back(account);
+        }
+      }
+      done(std::move(accounts));
+    });
+    return true;
   };
 }
 
@@ -1794,6 +1883,7 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   settings_commands.make_main_device = [&facade](const std::string& peer_id) { return facade.MakeMainDevice(peer_id); };
   WireMyRelaysCommands(settings_commands, facade);
   WireNodeClaimCommand(settings_commands, facade, *operator_keys_);
+  WireRelayInviteePicker(settings_commands, facade, *people_picker_);
   settings_commands.scan_relay_link = [this](std::function<void(std::string)> done) {
     qr_scan_->Open(std::move(done)); // the in-app scan (SCANNING.md); the page reads the text as a pasted link
   };

@@ -22,8 +22,10 @@
 #include <ui/dom/ElementDocument.h>
 #include <ui/dom/Event.h>
 #include <ui/paint/RenderInterface.h>
+#include <ui/widgets/ElementFormControl.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <functional>
 #include <mutex>
@@ -135,6 +137,46 @@ protected:
       return Roe<void>();
     };
     commands.scan_relay_link = [this](std::function<void(std::string)> done) { scanned = std::move(done); };
+    commands.choose_relay_invitees = [this](const std::string& title, const std::string& button, const std::string&,
+                                            const size_t max, std::function<void(std::vector<std::string>)> done) {
+      picker_words.push_back(title + " | " + button + " | " + std::to_string(max));
+      if (!anyone_to_invite) {
+        return false;
+      }
+      chosen = std::move(done);
+      return true;
+    };
+    commands.invite_to_node_relay = [this](const std::string& account_id, const std::string& relay_id) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      invited.push_back(account_id + "@" + relay_id);
+      return invite_result;
+    };
+    commands.accept_relay_invite = [this](const std::string& relay_id) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      accepted.push_back(relay_id);
+      return Roe<void>();
+    };
+    commands.decline_relay_invite = [this](const std::string& relay_id) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      declined.push_back(relay_id);
+      return Roe<void>();
+    };
+    commands.node_relay_friends_offer = [this](const std::string& relay_id) -> Roe<std::optional<RelayOffer>> {
+      std::lock_guard lock(mutex);
+      offer_reads.push_back(relay_id);
+      return held_offer;
+    };
+    commands.set_node_relay_offer = [this](const std::string& relay_id, const RelayOffer& terms,
+                                           const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetOutcome> {
+      std::lock_guard lock(mutex);
+      offers_set.push_back({relay_id, terms, pay_to});
+      return offer_outcome;
+    };
+    commands.node_relay_pay = [this](const std::string& relay_id, const uint64_t periods) -> Roe<NodeRelayPayment> {
+      std::lock_guard lock(mutex);
+      pay_calls.push_back(relay_id + "/" + std::to_string(periods));
+      return periods == 0 ? pay_status : pay_quote;
+    };
     settings.BindCommands(commands);
 
     ports.show_toast = [this](const std::string& message, ToastDuration) { toasts.push_back(message); };
@@ -177,6 +219,31 @@ protected:
         "<button id=\"scan\" data-event-click=\"scan_my_relay_link()\">x</button>"
         "<button id=\"remove_node\" data-event-click=\"remove_node_relay(0)\">x</button>"
         "<button id=\"revoke\" data-event-click=\"revoke_node_relay_invite(0, 0)\">x</button>"
+        "<button id=\"invite\" data-event-click=\"invite_to_node_relay(0)\">x</button>"
+        "<button id=\"accept\" data-event-click=\"accept_relay_invite(0)\">x</button>"
+        "<button id=\"decline\" data-event-click=\"decline_relay_invite(0)\">x</button>"
+        "<button id=\"price\" data-event-click=\"price_node_relay(0)\">x</button>"
+        "<button id=\"pay\" data-event-click=\"pay_node_relay(0)\">x</button>"
+        "<button id=\"pay_invite\" data-event-click=\"pay_relay_invite(0)\">x</button>"
+        "<button id=\"review\" data-event-click=\"review_relay_offer()\">x</button>"
+        "<button id=\"back\" data-event-click=\"back_relay_offer()\">x</button>"
+        "<button id=\"sign\" data-event-click=\"set_relay_offer()\">x</button>"
+        "<button id=\"copy\" data-event-click=\"copy_relay_pay_request()\">x</button>"
+        "<input id=\"offer_price\" type=\"text\" data-value=\"relay_offer_price\"/>"
+        "<input id=\"offer_network\" type=\"text\" data-value=\"relay_offer_network\"/>"
+        "<input id=\"offer_account\" type=\"text\" data-value=\"relay_offer_account\"/>"
+        "<p id=\"offer_open\">{{relay_offer_open}}</p>"
+        "<p id=\"offer_now\">{{relay_offer_now}}</p>"
+        "<p id=\"offer_reviewing\">{{relay_offer_reviewing}}</p>"
+        "<p id=\"offer_review\">{{relay_offer_review}}</p>"
+        "<p id=\"offer_error\">{{relay_offer_error}}</p>"
+        "<p id=\"pay_open\">{{relay_pay_open}}</p>"
+        "<p id=\"pay_title\">{{relay_pay_title}}</p>"
+        "<p id=\"pay_price\">{{relay_pay_price}}</p>"
+        "<p id=\"pay_state\">{{relay_pay_state}}</p>"
+        "<p id=\"pay_request\">{{relay_pay_request}}</p>"
+        "<p id=\"can_answer\">{{node_relay_invites_can_answer}}</p>"
+        "<p data-for=\"invite : node_relay_invites\" class=\"pending\">{{invite.text}} · {{invite.until}}</p>"
         "<button id=\"all\" data-event-click=\"set_relay_delivery('all')\">x</button>"
         "<button id=\"first\" data-event-click=\"set_relay_delivery('first')\">x</button>"
         "<p id=\"sp\">{{security_page}}</p>"
@@ -236,6 +303,17 @@ protected:
     }
     return texts;
   }
+  /** Types into a field, as the keyboard does (its binding fills the model). */
+  void Type(const char* id, const std::string& text) {
+    auto* input = ui_dynamic_cast<ui::ElementFormControl*>(document->GetElementById(id));
+    ASSERT_NE(input, nullptr);
+    input->SetValue(text.c_str());
+    input->DispatchEvent(ui::EventId::Change, {{"value", ui::Variant(ui::String(text.c_str()))}});
+    context->Update();
+  }
+  std::string Value(const char* id) {
+    return ui_dynamic_cast<ui::ElementFormControl*>(document->GetElementById(id))->GetValue().c_str();
+  }
   /** Me → Advanced → My relays, as the rows open it. */
   void OpenMyRelays() {
     Click("toggle_adv"); // Advanced listed (the Help switch)
@@ -253,6 +331,7 @@ protected:
                             .ours = true,
                             .can_remove = true,
                             .can_invite = true,
+                            .can_price = true,
                             .invitees = {{.account_id = "bobaccountid",
                                           .revoke_question = "Bob can no longer get mail through your relays.",
                                           .text = "Bob · invited until 2027-03-01",
@@ -288,7 +367,53 @@ protected:
   std::vector<std::string> questions;
   std::function<void(bool)> answer;
   std::function<void(bool, bool)> answer_with_box;
+  bool anyone_to_invite = true;
+  std::vector<std::string> picker_words;
+  std::function<void(std::vector<std::string>)> chosen;
+  Roe<void> invite_result;
+  std::vector<std::string> invited;
+  std::vector<std::string> accepted;
+  std::vector<std::string> declined;
+  struct OfferSet {
+    std::string relay_id;
+    RelayOffer terms;
+    std::optional<RelayPayTo> pay_to;
+  };
+  Roe<std::optional<RelayOffer>> held_offer = std::optional<RelayOffer>();
+  std::vector<std::string> offer_reads;
+  Roe<RelayOfferSetOutcome> offer_outcome = RelayOfferSetOutcome::kTaken;
+  std::vector<OfferSet> offers_set;
+  Roe<NodeRelayPayment> pay_status = NodeRelayPayment{};
+  Roe<NodeRelayPayment> pay_quote = NodeRelayPayment{};
+  std::vector<std::string> pay_calls;
 };
+
+/** A friends offer of `price` Credits a month, paid to account 4242 on pp-devnet. */
+RelayOffer FriendsOffer(const uint64_t price) {
+  RelayOffer offer;
+  offer.retention_days = 30;
+  offer.max_records = 5000;
+  offer.max_bytes = 1 << 20;
+  offer.price_minor = price;
+  offer.ext = WithRelayPayTo({}, RelayPayTo{.network_id = "pp-devnet", .account = 4242}).value();
+  return offer;
+}
+
+/** A pending quote for a month of `offer`, nothing paid, with its request. */
+NodeRelayPayment PendingQuote(const RelayOffer& offer) {
+  NodeRelayPayment payment;
+  payment.offer = offer;
+  payment.matches = true;
+  payment.quote = RelayPayQuote{.state = RelayPayState::kPending,
+                                .network = "pp-devnet",
+                                .pay_to = 4242,
+                                .amount = offer.price_minor,
+                                .periods = 1,
+                                .reference = "ref",
+                                .expires_at = INT64_MAX};
+  payment.request_text = "pp-pay-v1:the-request";
+  return payment;
+}
 
 // ON003: the link's kind picks the add. A scanned node link goes to the node add, an https one to the https add; each
 // says so in its own words.
@@ -471,6 +596,227 @@ TEST_F(SettingsNodeRelaysTest, AClaimCodeScannedBesideMeOpensMyRelaysWithItFille
   EXPECT_TRUE(claims.empty()) << "the person sets it up";
   Click("add");
   EXPECT_EQ(claims, std::vector<std::string>{kClaimCode});
+}
+
+// on4 (plain): Invite… on ours opens the people picker in the page's words; each ticked person is invited to that
+// relay, and the page says how many invites went.
+TEST_F(SettingsNodeRelaysTest, InviteOpensThePickerAndInvitesEachChosenPersonToThatNode) {
+  node_view.relays = {OurNode()};
+  OpenMyRelays();
+  Click("invite");
+  ASSERT_EQ(picker_words.size(), 1u);
+  EXPECT_EQ(picker_words[0], "Who may use your relay? | Invite | 10");
+  ASSERT_TRUE(chosen);
+  EXPECT_TRUE(invited.empty()) << "nothing before the picker answers";
+  chosen({"annaccountid", "carlaccountid"});
+  Settle();
+  EXPECT_EQ(invited, (std::vector<std::string>{"annaccountid@relay:ours", "carlaccountid@relay:ours"}));
+  EXPECT_EQ(toasts.back(), "2 invites sent");
+}
+
+// Nobody to invite: no empty picker, a line says so. A picker closed with nobody ticked invites nobody.
+TEST_F(SettingsNodeRelaysTest, InviteWithNobodyToInviteSaysSoAndAnEmptyChoiceInvitesNobody) {
+  node_view.relays = {OurNode()};
+  OpenMyRelays();
+  anyone_to_invite = false;
+  Click("invite");
+  EXPECT_FALSE(chosen);
+  EXPECT_EQ(toasts.back(), "No contacts to invite yet");
+
+  anyone_to_invite = true;
+  Click("invite");
+  ASSERT_TRUE(chosen);
+  chosen({});
+  Settle();
+  EXPECT_TRUE(invited.empty());
+}
+
+// A refused invite is worded, never a raw code.
+TEST_F(SettingsNodeRelaysTest, ARefusedInviteIsWorded) {
+  node_view.relays = {OurNode()};
+  OpenMyRelays();
+  invite_result = Error("relay_list_closed");
+  Click("invite");
+  ASSERT_TRUE(chosen);
+  chosen({"annaccountid"});
+  Settle();
+  EXPECT_EQ(invited.size(), 1u);
+  EXPECT_EQ(std::find(toasts.begin(), toasts.end(), "Invite sent"), toasts.end()) << "no success line";
+  EXPECT_EQ(std::find(toasts.begin(), toasts.end(), "relay_list_closed"), toasts.end()) << "never the raw code";
+}
+
+// A friend's relay that is not ours offers no Invite….
+TEST_F(SettingsNodeRelaysTest, AFriendsRelayOffersNoInvite) {
+  NodeRelayRowView friends = OurNode();
+  friends.ours = false;
+  friends.can_invite = false;
+  node_view.relays = {friends};
+  OpenMyRelays();
+  Click("invite");
+  EXPECT_TRUE(picker_words.empty());
+}
+
+// A waiting invite to a friend's relay: shown with whose it is and until when; Accept takes it at once (the relay is
+// checked and added), Decline asks first.
+TEST_F(SettingsNodeRelaysTest, AWaitingInviteIsAcceptedAtOnceAndDeclinedAfterAsking) {
+  node_view.pending = {{.relay_id = "relay:anns",
+                        .from_account_id = "annaccountid",
+                        .text = "Ann invited you to their relay",
+                        .until = "Valid until 2027-03-01"}};
+  OpenMyRelays();
+  EXPECT_EQ(All(".pending"), std::vector<std::string>{"Ann invited you to their relay · Valid until 2027-03-01"});
+  EXPECT_EQ(Text("can_answer"), "1");
+
+  Click("accept");
+  EXPECT_EQ(accepted, std::vector<std::string>{"relay:anns"});
+  EXPECT_EQ(toasts.back(), "Relay added");
+
+  Click("decline");
+  ASSERT_EQ(questions.size(), 1u);
+  EXPECT_EQ(questions[0], "Decline this invite? | Ann invited you to their relay");
+  EXPECT_TRUE(declined.empty()) << "nothing before the answer";
+  answer(true);
+  Settle();
+  EXPECT_EQ(declined, std::vector<std::string>{"relay:anns"});
+  EXPECT_EQ(toasts.back(), "Invite declined");
+}
+
+// A linked device shows the waiting invite and answers nothing (the main device changes the list).
+TEST_F(SettingsNodeRelaysTest, ALinkedDeviceShowsAWaitingInviteAndAnswersNothing) {
+  node_view.editable = false;
+  node_view.pending = {{.relay_id = "relay:anns", .text = "Ann invited you to their relay", .until = "Valid"}};
+  OpenMyRelays();
+  EXPECT_EQ(Text("can_answer"), "0");
+  Click("accept");
+  Click("decline");
+  EXPECT_TRUE(accepted.empty());
+  EXPECT_TRUE(questions.empty());
+}
+
+// first-loop FL011: Price for friends… on ours reads its offer into the fields, shows the typed price back, and only then
+// signs it: the held limits kept, pay_to beside it. Back returns to the fields with nothing sent.
+TEST_F(SettingsNodeRelaysTest, PriceForFriendsShowsThePriceBackBeforeItIsSigned) {
+  node_view.relays = {OurNode()};
+  held_offer = std::optional<RelayOffer>(FriendsOffer(300));
+  OpenMyRelays();
+  Click("price");
+  EXPECT_EQ(offer_reads, std::vector<std::string>{"relay:ours"});
+  EXPECT_EQ(Text("offer_open"), "1");
+  EXPECT_EQ(Text("offer_now"), "Now: 300 Credits a month");
+  EXPECT_EQ(Value("offer_price"), "300");
+  EXPECT_EQ(Value("offer_network"), "pp-devnet");
+  EXPECT_EQ(Value("offer_account"), "4242");
+
+  Type("offer_price", "500");
+  Type("offer_account", "12 345");
+  Click("review");
+  EXPECT_EQ(Text("offer_reviewing"), "1");
+  EXPECT_EQ(Text("offer_review"),
+            "Friends pay 500 Credits a month to ledger account number 12345 on network "
+            "pp-devnet. Check these against your wallet before you sign.");
+  Click("back");
+  EXPECT_EQ(Text("offer_reviewing"), "0");
+  EXPECT_TRUE(offers_set.empty()) << "nothing signed before Sign and set";
+
+  Click("review");
+  Click("sign");
+  ASSERT_EQ(offers_set.size(), 1u);
+  EXPECT_EQ(offers_set[0].relay_id, "relay:ours");
+  EXPECT_EQ(offers_set[0].terms.price_minor, 500u);
+  EXPECT_EQ(offers_set[0].terms.retention_days, 30u) << "the held limits kept";
+  ASSERT_TRUE(offers_set[0].pay_to);
+  EXPECT_EQ(offers_set[0].pay_to->network_id, "pp-devnet");
+  EXPECT_EQ(offers_set[0].pay_to->account, 12345u);
+  EXPECT_EQ(toasts.back(), "Price set");
+  EXPECT_EQ(Text("offer_open"), "0");
+}
+
+// A field typed wrong is worded before anything is signed; the relay's payment_unavailable points at the network id.
+TEST_F(SettingsNodeRelaysTest, AWrongFieldAndARefusedPriceAreWorded) {
+  node_view.relays = {OurNode()};
+  OpenMyRelays();
+  Click("price");
+  EXPECT_EQ(Value("offer_price"), "") << "no offer yet: free";
+  Type("offer_price", "5");
+  Type("offer_network", "pp-devnet");
+  Type("offer_account", "acct 42");
+  Click("review");
+  EXPECT_EQ(Text("offer_reviewing"), "0");
+  EXPECT_EQ(Text("offer_error"), "Type the ledger account number: digits only.");
+
+  Type("offer_account", "42");
+  Click("review");
+  offer_outcome = RelayOfferSetOutcome::kPaymentUnavailable;
+  Click("sign");
+  ASSERT_EQ(offers_set.size(), 1u);
+  EXPECT_EQ(offers_set[0].terms.retention_days, 7u) << "a first offer states the node's defaults";
+  EXPECT_NE(Text("offer_error").find("network ID is probably wrong"), std::string::npos);
+  EXPECT_EQ(Text("offer_open"), "1") << "the form stays to correct it";
+}
+
+// A linked device, or a friend's relay, offers no price form.
+TEST_F(SettingsNodeRelaysTest, OnlyOursOnTheMainDeviceIsPriced) {
+  NodeRelayRowView friends = OurNode();
+  friends.ours = false;
+  friends.can_price = false;
+  node_view.relays = {friends};
+  OpenMyRelays();
+  Click("price");
+  EXPECT_TRUE(offer_reads.empty());
+  EXPECT_EQ(Text("offer_open"), "0");
+}
+
+// FL003: What to pay… on a friend's relay asks the status first and, with no quote yet, a quote for a month; the
+// request shows as text and Copy copies it.
+TEST_F(SettingsNodeRelaysTest, WhatToPayAsksForAQuoteAndShowsTheRequestAsText) {
+  NodeRelayRowView friends = OurNode();
+  friends.relay_id = "relay:anns";
+  friends.label = "Ann's relay";
+  friends.ours = false;
+  friends.can_pay = true;
+  node_view.relays = {friends};
+  NodeRelayPayment none;
+  none.offer = FriendsOffer(500);
+  pay_status = none;
+  pay_quote = PendingQuote(FriendsOffer(500));
+  OpenMyRelays();
+  Click("pay");
+  EXPECT_EQ(pay_calls, (std::vector<std::string>{"relay:anns/0", "relay:anns/1"}));
+  EXPECT_EQ(Text("pay_open"), "1");
+  EXPECT_EQ(Text("pay_title"), "Ann's relay");
+  EXPECT_EQ(Text("pay_price"), "500 Credits a month");
+  EXPECT_EQ(Text("pay_state"), "Pay 500 Credits for 1 month.");
+  EXPECT_EQ(Text("pay_request"), "pp-pay-v1:the-request");
+}
+
+// A pending quote of the current offer is shown as it is (its reference kept: no new quote); a payment seen is not
+// asked again. On a waiting invite, the price shows before Accept.
+TEST_F(SettingsNodeRelaysTest, APendingQuoteIsKeptAndAnInviteShowsItsPriceBeforeAccept) {
+  node_view.pending = {{.relay_id = "relay:anns", .text = "Ann invited you to their relay", .until = "Valid"}};
+  NodeRelayPayment seen = PendingQuote(FriendsOffer(500));
+  seen.quote.seen = 500;
+  seen.request_text.clear();
+  pay_status = seen;
+  OpenMyRelays();
+  Click("pay_invite");
+  EXPECT_EQ(pay_calls, std::vector<std::string>{"relay:anns/0"});
+  EXPECT_EQ(Text("pay_title"), "Ann invited you to their relay");
+  EXPECT_EQ(Text("pay_state"), "Paid, waiting to settle.");
+  EXPECT_EQ(Text("pay_request"), "");
+}
+
+// A relay that cannot be reached, or a quote that does not match the offer, is worded: never a code, no request.
+TEST_F(SettingsNodeRelaysTest, AFailedPaymentCallIsWorded) {
+  NodeRelayRowView friends = OurNode();
+  friends.ours = false;
+  friends.can_pay = true;
+  node_view.relays = {friends};
+  pay_status = Error("relay_quote_mismatch");
+  OpenMyRelays();
+  Click("pay");
+  EXPECT_EQ(Text("pay_state"),
+            "The relay's quote doesn't match its owner's price, so it isn't shown. Try again later.");
+  EXPECT_EQ(Text("pay_request"), "");
 }
 
 } // namespace
