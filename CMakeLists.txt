@@ -7,9 +7,10 @@ set(PP_APP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
 include(CompilerCache)
 pp_configure_compiler_cache()
 
-# App release 1 is 1.1.0 (release-compatibility RC024). A release build passes both from its tag (release.yml).
-set(PP_VERSION "1.1.0" CACHE STRING "Numeric application version for CMake project()")
-set(PP_RELEASE_VERSION "" CACHE STRING "Full release version (e.g. 1.1.0); empty: PP_VERSION")
+# The release main is heading for: dev builds show it, and it moves to the next X.Y once release/app-X.Y is cut
+# (docs/ops/RELEASE.md). A release build passes both from its tag (release.yml).
+set(PP_VERSION "1.2.0" CACHE STRING "Numeric application version for CMake project()")
+set(PP_RELEASE_VERSION "" CACHE STRING "Full release version (e.g. 1.2.0); empty: PP_VERSION")
 if(PP_RELEASE_VERSION STREQUAL "")
   set(PP_RELEASE_VERSION "${PP_VERSION}")
 endif()

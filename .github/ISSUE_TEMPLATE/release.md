@@ -21,6 +21,7 @@ is Leo's, in pp-relay-apis: link it. -->
 - [ ] Freeze announced; release owner named
 
 ### Release candidate
+- [ ] App: main's version moved to the next X.Y once the branch is cut (docs/ops/RELEASE.md § Maintainer flow, step 2)
 - [ ] `<tag>X.Y.Z-rc.N` tagged on `<branch>`; artifacts built once (iOS, Android, desktop, pp-node image)
 - [ ] Full CI on every shipped platform, frozen-data tests and the app ↔ relay behaviour suite green
 - [ ] Staging: the relay candidate deployed; the store app (N−1) and the candidate tested against it; relay rollback rehearsed

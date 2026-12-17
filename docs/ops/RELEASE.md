@@ -58,6 +58,7 @@ Numbers: `-rc.<n>` counts from 1 within a version. The two iOS apps count separa
 
 1. Land work on **`main`** (PRs; build CI green).
 2. Cut the release branch from main once per X.Y: `git push origin main:release/app-1.1`.
+   Then main heads for the next version: the next PR to main moves `PP_VERSION` to X.(Y+1).0 in [`CMakeLists.txt`](../../CMakeLists.txt), the default in [`android/app/build.gradle`](../../android/app/build.gradle) and `versionName` in [`AndroidManifest.xml`](../../android/app/src/main/AndroidManifest.xml), so dev builds show the release they lead to (after `release/app-1.1`, main is 1.2.0).
 3. Tag a candidate on the branch and push it:
 
 ```bash
@@ -72,7 +73,7 @@ git push origin v1.1.0-rc.1
 
 A hotfix is the same from the affected release branch: `v1.1.1-rc.1`, then `v1.1.1` on its commit. The guard refuses `vX.Y.Z-rc.<n>` once `vX.Y.Z` exists.
 
-The app's version comes from the tag (`-DPP_VERSION` / `PP_RELEASE_VERSION`), so `PP_VERSION` in [`CMakeLists.txt`](../../CMakeLists.txt) matters only to dev builds.
+The app's version comes from the tag (`-DPP_VERSION` / `PP_RELEASE_VERSION`), so `PP_VERSION` in [`CMakeLists.txt`](../../CMakeLists.txt) matters only to dev builds: it names the release main is heading for (step 2).
 
 ### Dev and internal builds
 
