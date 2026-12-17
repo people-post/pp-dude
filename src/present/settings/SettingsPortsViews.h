@@ -87,7 +87,7 @@ struct MyRelayRowView {
   std::string label;
   /** "Registered until …", "Registering…", "Couldn't register: …". */
   std::string state;
-  /** `ok`, `pending` or `error`: the state's colour. */
+  /** `ok`, `pending`, `payment` (a priced relay waiting for a payment) or `error`: the state's colour. */
   std::string state_kind;
   /** Its last poll: "Reachable" / "Couldn't reach it"; empty before the first. */
   std::string reach;
@@ -138,7 +138,7 @@ struct NodeRelayRowView {
   /** "Your relay (Abc123de)", "Ann's relay". */
   std::string label;
   std::string state;
-  /** `ok`, `pending` or `error`. */
+  /** `ok`, `pending`, `payment` or `error`. */
   std::string state_kind;
   std::string reach;
   bool reach_failed = false;

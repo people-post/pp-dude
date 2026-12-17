@@ -60,6 +60,11 @@ RelayStateText MyRelayStateFor(const RelayRegistrationRecord& registration, cons
                   : Tr("settings.relays.state.registered_until", {{"date", Day(registration.expires_at)}}),
               "ok"};
     case RelayRegistrationRecord::State::Failed:
+      if (registration.reason == kRegistrationPayment) {
+        // The relay has a price and holds no paid time for us yet (pp-specs PAYMENT.md, FL012): not an error but
+        // something to pay; once the payment is seen it admits us and the registration is made again.
+        return {Tr("settings.relays.state.payment"), "payment"};
+      }
       return {FailedText(registration.reason), "error"};
     case RelayRegistrationRecord::State::Expired:
       return {Tr("settings.relays.state.expired", {{"date", Day(registration.expires_at)}}), "error"};

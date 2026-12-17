@@ -499,6 +499,7 @@
     "settings.relays.title": "My relays",
     "settings.relays.intro": "Your relays hold your mail while your devices are offline. The first is your preferred relay: it also keeps your photos and files, and your search asks it first.",
     "settings.relays.preferred": "Preferred",
+    "settings.relays.state.payment": "Waiting for a payment to this relay",
     "settings.relays.state.registered": "Registered",
     "settings.relays.state.registered_until": "Registered until {date}",
     "settings.relays.state.registering": "Registering…",

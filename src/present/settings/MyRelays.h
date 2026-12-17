@@ -35,7 +35,7 @@ struct MyRelayFacts {
 MyRelaysView MyRelaysViewFor(const std::vector<MyRelayFacts>& relays, bool editable,
                              const std::string& org_identity_mismatch = "");
 
-/** A registration as the page words it: `text`, and its kind (`ok`, `pending` or `error`). */
+/** A registration as the page words it: `text`, and its kind (`ok`, `pending`, `payment` — a price to pay, never an error — or `error`). */
 struct RelayStateText {
   std::string text;
   std::string kind;

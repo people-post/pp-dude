@@ -495,6 +495,7 @@
     "settings.relays.title": "我的中继",
     "settings.relays.intro": "设备离线时，中继替你保管消息。第一个是你的首选中继：它还保存你的照片和文件，搜索时也最先问它。",
     "settings.relays.preferred": "首选",
+    "settings.relays.state.payment": "等待向此中继付款",
     "settings.relays.state.registered": "已注册",
     "settings.relays.state.registered_until": "已注册，有效期至 {date}",
     "settings.relays.state.registering": "正在注册…",
