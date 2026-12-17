@@ -66,6 +66,8 @@ private:
   std::string ExpandedBase() const;
   std::string CompactBase() const;
   std::string TransientLayer() const;
+  /** One pushed page; `under`: the one the top page covers (TransientUnder), drifted and dimmed. */
+  std::string TransientPage(const PaneState& page, bool under) const;
   std::string Overlays() const;
   const PaneState* FindPane(const std::string& key) const;
   void PinGateFields(std::ostringstream& out) const;

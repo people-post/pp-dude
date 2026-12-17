@@ -128,13 +128,8 @@ TEST(MemberPageRowsTest, CopyIdAndBlockShowOnlyWhenOpenedFromThePersonsOwnChat) 
   EXPECT_EQ(page.find("data-event-click=\"block_member()\"", block + 1), std::string::npos);
 }
 
-TEST(MemberPageRowsTest, TheStrangerPageFromAChatHasItsOwnTitleAndOneLine) {
+TEST(MemberPageRowsTest, TheStrangerPageFromAChatHasItsOwnLine) {
   const std::string rml = ReadAsset("views/contact_detail.rml");
-  EXPECT_NE(rml.find("data-if=\"selected.member_preview && !selected.member_from_dm\">{{i18n:contacts.member_info}}"),
-            std::string::npos)
-      << "'Member info' only for a group member";
-  EXPECT_NE(rml.find("data-if=\"!selected.member_preview || selected.member_from_dm\">{{i18n:contacts.info}}"),
-            std::string::npos);
   // A page opened from a contact card says the same "not in your contacts yet", never "in this group".
   EXPECT_NE(
       rml.find("data-if=\"selected.member_from_dm || selected.member_from_card\">{{i18n:contacts.dm_not_contact}}"),

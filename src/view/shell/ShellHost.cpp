@@ -1038,9 +1038,7 @@ void ShellHost::ClearTabContext(const bool keep_compact_chat) {
     CloseAskSideWhenNoChat();
   }
   state_.auxiliary_open = false;
-  while (!state_.transient_stack.empty()) {
-    PopTransient(); // each pushed page is told it is gone (New chat / Add contact flags), top first
-  }
+  PopAllTransients(); // each pushed page is told it is gone (New chat / Add contact flags), top first
   state_.transient_active = false;
   state_.secret_page_open = false;
   pending_dismiss_.reset();
@@ -1430,16 +1428,42 @@ void ShellHost::ToggleAuxiliary() {
   RequestSyncLayout();
 }
 
-void ShellHost::PushTransient(const PaneSpec& spec) {
+int ShellHost::PushTransient(const PaneSpec& spec) {
   CloseAiDrawer();
   PaneState pane;
   pane.spec = spec;
   pane.spec.role = PaneRole::Transient;
   pane.id = AllocatePaneId();
+  const int page_id = pane.id;
   state_.transient_stack.push_back(std::move(pane));
   state_.transient_active = true;
   page_enter_pending_id_ = "shell-transient-layer";
   RequestSyncLayout();
+  return page_id;
+}
+
+bool ShellHost::HasTransient(const int page_id) const {
+  return std::any_of(state_.transient_stack.begin(), state_.transient_stack.end(),
+                     [page_id](const PaneState& pane) { return pane.id == page_id; });
+}
+
+void ShellHost::CloseTransient(const int page_id) {
+  if (!HasTransient(page_id)) {
+    return;
+  }
+  while (!state_.transient_stack.empty()) {
+    const bool last = state_.transient_stack.back().id == page_id;
+    PopTransient();
+    if (last) {
+      return;
+    }
+  }
+}
+
+void ShellHost::PopAllTransients() {
+  while (!state_.transient_stack.empty()) {
+    PopTransient(); // each pushed page's owner is told it is gone, top first
+  }
 }
 
 void ShellHost::PopTransient() {
@@ -1700,20 +1724,33 @@ void ShellHost::PlayPageEnter(const char* element_id) {
   if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
     return;
   }
-  // The Chats list under a chat drifts left as the chat covers it.
-  ui::Element* under =
-      std::string_view(element_id) == "shell-chat-overlay" ? UnderPageFor(DismissTarget::CompactChatOverlay) : nullptr;
+  // The Chats list under a chat drifts left as the chat covers it; so does what a pushed page covers.
+  const std::string_view id(element_id);
+  ui::Element* under = id == "shell-chat-overlay"      ? UnderPageFor(DismissTarget::CompactChatOverlay)
+                       : id == "shell-transient-layer" ? UnderPageFor(DismissTarget::Transient)
+                                                       : nullptr;
   Slide::Push(context_->GetDocument(0)->GetElementById(element_id), under, state_.shell_width_dp).Play(1.f, 0.f);
 }
 
 ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
-  // A chat pushed over the Chats list (ShellLayoutRml keeps the list under it, marked --under-overlay).
-  if (target != DismissTarget::CompactChatOverlay || state_.layout_mode != LayoutMode::Compact || !context_ ||
-      context_->GetNumDocuments() == 0) {
+  if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
     return nullptr;
   }
-  ui::Element* page = context_->GetDocument(0)->GetElementById("shell-nav-page");
-  return page && page->IsClassSet("shell-nav-page--under-overlay") ? page : nullptr;
+  ui::ElementDocument* doc = context_->GetDocument(0);
+  if (target == DismissTarget::CompactChatOverlay) {
+    // A chat pushed over the Chats list (ShellLayoutRml keeps the list under it, marked --under-overlay).
+    ui::Element* page = doc->GetElementById("shell-nav-page");
+    return page && page->IsClassSet("shell-nav-page--under-overlay") ? page : nullptr;
+  }
+  if (target == DismissTarget::Transient) {
+    // A page pushed over another page (ShellLayout::TransientUnder), or the first page pushed over a chat.
+    if (ui::Element* page = doc->GetElementById("shell-transient-under")) {
+      return page;
+    }
+    ui::Element* chat = doc->GetElementById("shell-chat-overlay");
+    return chat && chat->IsClassSet("shell-chat-overlay--under") ? chat : nullptr;
+  }
+  return nullptr;
 }
 
 void ShellHost::BeginAnimatedDismiss(DismissTarget target) {
@@ -3749,6 +3786,7 @@ void ShellHost::AttachSwipeBackGesture() {
       options.chrome_classes = {"shell-transient-chrome", "shell-back-btn"};
       options.axis_lock = nullptr; // no sheet competition on transient
       options.require_edge = false;
+      options.under = UnderPageFor(DismissTarget::Transient);
       swipe_back_gesture_.Attach(layer, context_, std::move(options),
                                  [slide_out]() { slide_out(DismissTarget::Transient); });
       return;
@@ -3840,6 +3878,10 @@ void ShellHost::MountPaneBodies() {
     mount_key("preview");
   }
 
+  if (const PaneState* under = ShellLayout::TransientUnder(state_);
+      under && !ShellLayout::TransientUnderBlank(state_)) {
+    mount_key(under->spec.key); // the page the top one covers, drawn under it
+  }
   if (!state_.transient_stack.empty()) {
     const std::string& transient_key = state_.transient_stack.back().spec.key;
     if (on_before_transient_mount_) {

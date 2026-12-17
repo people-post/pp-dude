@@ -319,7 +319,7 @@ protected:
 };
 
 TEST_F(CardPageTest, ACardOpensTheMemberPageWithTheNameFromTheCard) {
-  controller_.OnShowCardSheet("acct-newt", Card(), /*same_name_contact=*/"");
+  controller_.OnPushCard("acct-newt", Card(), /*same_name_contact=*/"");
   const ContactsController::ContactDetail& page = controller_.Selected();
   EXPECT_TRUE(page.member_preview);
   EXPECT_TRUE(page.member_from_card);
@@ -331,13 +331,13 @@ TEST_F(CardPageTest, ACardOpensTheMemberPageWithTheNameFromTheCard) {
 }
 
 TEST_F(CardPageTest, ASameNamedContactTurnsOnTheReminderWithTheirName) {
-  controller_.OnShowCardSheet("acct-newt", Card(), "Newt (work)");
+  controller_.OnPushCard("acct-newt", Card(), "Newt (work)");
   EXPECT_EQ(std::string(controller_.Selected().member_same_name.c_str()),
             "You already have a contact named Newt (work). Make sure this is the same person.");
 }
 
 TEST_F(CardPageTest, AddingFromTheCardUsesTheCardAndNeverAsksTheDirectory) {
-  controller_.OnShowCardSheet("acct-newt", Card(), "");
+  controller_.OnPushCard("acct-newt", Card(), "");
   controller_.OnAddMemberFromCard();
   EXPECT_EQ(added_with_, (std::vector<std::string>{R"({"account_id":"acct-newt"})"}));
   EXPECT_TRUE(lookups_.empty()) << "no directory query: it would fail here, and the add still works";
@@ -351,7 +351,7 @@ TEST_F(CardPageTest, AddingFromTheCardUsesTheCardAndNeverAsksTheDirectory) {
 // Account ID takes over.
 TEST_F(CardPageTest, ARefusedCardThatStillChecksOutFallsBackToAddingByAccount) {
   store_refuses_ = true;
-  controller_.OnShowCardSheet("acct-newt", Card(), "");
+  controller_.OnPushCard("acct-newt", Card(), "");
   controller_.OnAddMemberFromCard();
   EXPECT_EQ(LookupsWaitingFor(1), (std::vector<std::string>{"acct-newt"}))
       << "the page's own account, by the directory";
@@ -362,7 +362,7 @@ TEST_F(CardPageTest, ARefusedCardThatStillChecksOutFallsBackToAddingByAccount) {
 TEST_F(CardPageTest, ACardThatNoLongerChecksOutSaysSoAndAddsNothing) {
   store_refuses_ = true;
   card_checks_out_ = false;
-  controller_.OnShowCardSheet("acct-newt", Card(), "");
+  controller_.OnPushCard("acct-newt", Card(), "");
   controller_.OnAddMemberFromCard();
   EXPECT_TRUE(LookupsWaitingFor(1, 300).empty()) << "no fallback lookup";
   ASSERT_FALSE(toasts_.empty());

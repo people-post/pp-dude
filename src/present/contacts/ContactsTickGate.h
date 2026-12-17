@@ -10,8 +10,8 @@ namespace pp::dude::present {
  * contact page's edits, so it must run whenever one of those pages is up, not only on the Contacts tab: the phone's
  * bottom bar has no Contacts tab, and both pages are opened from Chats.
  */
-inline bool ShouldTickContacts(const NavTab nav_tab, const bool detail_sheet_open, const bool add_contact_open) {
-  return nav_tab == NavTab::Contacts || detail_sheet_open || add_contact_open;
+inline bool ShouldTickContacts(const NavTab nav_tab, const bool detail_page_open, const bool add_contact_open) {
+  return nav_tab == NavTab::Contacts || detail_page_open || add_contact_open;
 }
 
 } // namespace pp::dude::present

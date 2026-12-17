@@ -63,7 +63,7 @@ protected:
   void FramesUntilSearched() {
     const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(2);
     while (std::chrono::steady_clock::now() < end) {
-      if (ShouldTickContacts(NavTab::Sessions, controller_.DetailSheetOpen(), controller_.AddContactPageOpen())) {
+      if (ShouldTickContacts(NavTab::Sessions, controller_.DetailPageOpen(), controller_.AddContactPageOpen())) {
         controller_.Tick();
       }
       AppRuntime::RunUITasks();

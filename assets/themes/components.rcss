@@ -4496,6 +4496,19 @@ select selectbox option {
   transform: translateX(-30%);
 }
 
+/* The same for what a pushed page covers on phones (ShellLayout::TransientUnder / ChatUnderTransient): the page under
+   it, or the chat the first page was pushed over. Out of reach while covered. */
+.shell-layer-transient.shell-layer-transient--under {
+  z-index: 29;
+  transform: translateX(-30%);
+  pointer-events: none;
+}
+
+.shell-chat-overlay.shell-chat-overlay--under {
+  transform: translateX(-30%);
+  pointer-events: none;
+}
+
 .shell-under-dim {
   position: absolute;
   top: 0;
@@ -5572,6 +5585,39 @@ select selectbox option {
   padding: 0 36dp;
 }
 
+/* The group's member list and its Add members, pushed as pages on phones (PeoplePickerController::PresentGroupPage):
+   the picker keeps the sheet's 16dp sides, its title row is the bar's (56dp, the title centred clear of the back arrow;
+   the shell's bar over it is clear at rest), and the rows, search and buttons are the sheet's (aliased above). */
+.shell-layer-transient.shell-layer-compact .people-picker {
+  padding: 0 16dp 16dp 16dp;
+}
+
+.shell-layer-transient.shell-layer-compact .people-picker .sheet-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 56dp;
+  margin: 0;
+  padding: 0 48dp;
+  box-sizing: border-box;
+}
+
+.shell-layer-transient.shell-layer-compact .people-picker .sheet-title {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17dp;
+  line-height: 56dp;
+  font-weight: bold;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* A second button left of the X (ask-AI's "Open in AI chat"): the row keeps clear of both. */
 .shell-page-sheet .sheet-header.sheet-header--two-buttons {
   padding: 0 96dp;
@@ -5616,17 +5662,20 @@ select selectbox option {
   height: 12dp;
 }
 
-.shell-page-sheet .people-picker-row {
+.shell-page-sheet .people-picker-row,
+.shell-pane-transient .people-picker-row {
   min-height: 50dp;
   box-sizing: border-box;
 }
 
-.shell-page-sheet .people-picker-row-title {
+.shell-page-sheet .people-picker-row-title,
+.shell-pane-transient .people-picker-row-title {
   font-size: 17dp;
   font-weight: normal;
 }
 
-.shell-page-sheet .people-picker-check {
+.shell-page-sheet .people-picker-check,
+.shell-pane-transient .people-picker-check {
   width: 24dp;
   height: 24dp;
   border-radius: 12dp;
@@ -5634,11 +5683,13 @@ select selectbox option {
   box-sizing: border-box;
 }
 
-.shell-page-sheet .people-picker-check-mark {
+.shell-page-sheet .people-picker-check-mark,
+.shell-pane-transient .people-picker-check-mark {
   display: none;
 }
 
-.shell-page-sheet .people-picker-row--selected .people-picker-check {
+.shell-page-sheet .people-picker-row--selected .people-picker-check,
+.shell-pane-transient .people-picker-row--selected .people-picker-check {
   decorator: svg(../icons/v2/check.svg);
 }
 
@@ -5652,11 +5703,13 @@ select selectbox option {
   display: none;
 }
 
-.shell-page-sheet .people-picker-search {
+.shell-page-sheet .people-picker-search,
+.shell-pane-transient .people-picker-search {
   position: relative;
 }
 
-.shell-page-sheet .people-picker-search-field {
+.shell-page-sheet .people-picker-search-field,
+.shell-pane-transient .people-picker-search-field {
   height: 36dp;
   min-height: 36dp;
   padding: 7dp 12dp;
@@ -5667,7 +5720,8 @@ select selectbox option {
   line-height: 22dp;
 }
 
-.shell-page-sheet .people-picker-search-hint {
+.shell-page-sheet .people-picker-search-hint,
+.shell-pane-transient .people-picker-search-hint {
   display: block;
   position: absolute;
   left: 12dp;
@@ -5679,11 +5733,13 @@ select selectbox option {
   pointer-events: none;
 }
 
-.shell-page-sheet .people-picker-footer-actions {
+.shell-page-sheet .people-picker-footer-actions,
+.shell-pane-transient .people-picker-footer-actions {
   gap: 12dp;
 }
 
-.shell-page-sheet .people-picker-footer .btn {
+.shell-page-sheet .people-picker-footer .btn,
+.shell-pane-transient .people-picker-footer .btn {
   flex: 1;
   height: 50dp;
   min-height: 50dp;
@@ -5904,10 +5960,8 @@ select selectbox option {
 /* New chat in a sheet (Kenneth 2026-11-04): the sheets' title row, the rows edge to edge (the rows pad themselves, so
    the sheet drops its side padding). */
 .shell-page-sheet.shell-page-sheet--new_chat,
-.shell-page-sheet.shell-page-sheet--group_info,
 .shell-page-sheet.shell-page-sheet--group_leave,
-.shell-page-sheet.shell-page-sheet--reactors_sheet,
-.shell-page-sheet.shell-page-sheet--contact_detail {
+.shell-page-sheet.shell-page-sheet--reactors_sheet {
   padding-left: 0;
   padding-right: 0;
 }
@@ -13777,16 +13831,6 @@ input.checkbox {
   line-height: 18dp;
 }
 
-/* The contact page's sheet title row: only in a page sheet (the pushed page and the desktop pane have a title bar). The
-   page under it scrolls on its own, so the row stays put. */
-.cd-sheet-header {
-  display: none;
-}
-
-.shell-page-sheet .cd-sheet-header {
-  display: flex;
-}
-
 .shell-page-sheet .contact-detail-panel {
   flex: 1;
   min-height: 0;
@@ -15568,6 +15612,7 @@ textarea:composing ~ .prompt-composer-label,
 .shell-layer-compact input:composing ~ .group-field-hint,
 .shell-layer-compact input:composing ~ .chat-search-label,
 .shell-layer-compact .shell-page-sheet input:composing ~ .people-picker-search-hint,
+.shell-layer-compact .shell-pane-transient input:composing ~ .people-picker-search-hint,
 .shell-layer-compact textarea:composing ~ .prompt-composer-label {
   display: none;
 }

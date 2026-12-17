@@ -97,7 +97,10 @@ protected:
       return chrome;
     };
     nav.set_primary_pane = [this](const std::string& key) { primary_ = key; };
-    nav.push_transient = [this](const PaneSpec& spec) { pushed_.push_back(spec.key); };
+    nav.push_transient = [this](const PaneSpec& spec) {
+      pushed_.push_back(spec.key);
+      return static_cast<int>(pushed_.size());
+    };
     nav.pop_transient = [this]() {
       if (!pushed_.empty()) {
         pushed_.pop_back();

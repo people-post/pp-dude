@@ -89,15 +89,15 @@ bool ChatPeerSheet::OpenPeerPage(const bool compact) {
       contacts_notify_.select_contact(*contact_id);
       return true;
     case ChatPeerTarget::MemberPage: {
-      if (!contacts_notify_.show_member_sheet) {
+      if (!contacts_notify_.push_member) {
         return false;
       }
       // The same page as a stranger tapped in a group: the chat's own name and the photo the transcript shows.
       const TranscriptFacts facts = facade->TranscriptFactsFor();
       const std::string& account = thread->peer_identity_value;
-      contacts_notify_.show_member_sheet(account, facade->ResolveThreadLabel(*thread).title,
-                                         facts.sender_icon ? facts.sender_icon(account) : std::string(),
-                                         /*from_dm=*/true);
+      contacts_notify_.push_member(account, facade->ResolveThreadLabel(*thread).title,
+                                   facts.sender_icon ? facts.sender_icon(account) : std::string(),
+                                   /*from_dm=*/true);
       return true;
     }
     case ChatPeerTarget::Menu:

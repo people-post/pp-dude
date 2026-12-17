@@ -25,6 +25,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -175,25 +176,25 @@ public:
   void OnShowMember(const std::string& account_id, const std::string& name, const std::string& icon_src,
                     bool from_dm = false);
   /**
-   * Phones, from a group (a sender in the chat, the group info sheet, the member list): the contact's page as a 4/5
-   * page sheet over where the user is (no tab or chat changes); swiped down, the user is back there. Elsewhere (the
-   * desktop) OnSelectContact.
+   * Phones, from where the user is (a chat's title or a sender, a group's info page, its member list): the contact's
+   * page pushed over it (no tab or chat changes); its back returns there. A contact page it covers keeps its own person,
+   * shown again on the way back. Elsewhere (the desktop) OnSelectContact.
    */
-  void OnSelectContactSheet(const std::string& contact_id);
+  void OnPushContact(const std::string& contact_id);
   /** The same for a group member who is not a contact (its member state); elsewhere OnShowMember. */
-  void OnShowMemberSheet(const std::string& account_id, const std::string& name, const std::string& icon_src,
-                         bool from_dm = false);
+  void OnPushMember(const std::string& account_id, const std::string& name, const std::string& icon_src,
+                    bool from_dm = false);
   /**
-   * A tap on a contact card of someone who is not a contact: their page in its member state (as OnShowMemberSheet),
+   * A tap on a contact card of someone who is not a contact: their page in its member state (as OnPushMember),
    * carrying the card; Add makes the contact from it, with no directory involved. `same_name_contact` (a saved
    * contact's name, or empty) turns on the "you already have someone with this name" line.
    */
-  void OnShowCardSheet(const std::string& account_id, const ChatContactCardFields& card,
-                       const std::string& same_name_contact);
+  void OnPushCard(const std::string& account_id, const ChatContactCardFields& card,
+                  const std::string& same_name_contact);
   /** A peer's photo arrived: an open member state shows the new one (`icon_for(account id)` is its photo path). */
   void RefreshMemberIcon(const std::function<std::string(const std::string&)>& icon_for);
-  /** The contact page is open as a page sheet. */
-  bool DetailSheetOpen() const { return detail_sheet_layer_id_ >= 0; }
+  /** A contact page is pushed (phones), wherever it was opened from. */
+  bool DetailPageOpen() const { return !detail_page_ids_.empty(); }
   /** The Add contact page is open (a transient page on phones, a page sheet elsewhere). */
   bool AddContactPageOpen() const { return add_open_; }
   /** Adds the person a directory hit names as a contact and shows their page (what a picked search result does). */
@@ -354,17 +355,33 @@ private:
   void OnNewChatPick(const std::string& contact_id) override;
   void OnNewChatAction(const std::string& action) override;
   void LoadSelectedDetail(const std::string& contact_id);
-  void OpenContactDetailPane();
-  /** Phones with layers: the detail can open as a page sheet. */
-  bool DetailSheetAvailable() const;
-  /** Pushes the contact page as a page sheet (once; a second person replaces the first in it). */
-  void OpenContactDetailSheet();
-  /** Closes every page sheet (this one and the ones under it) before a button leaves for another page. */
-  void CloseSheetsBeforeLeaving();
-  /** The sheet was closed (X, scrim, swipe, or code): its edits are saved, the tab's own page gets its contact back. */
-  void OnDetailSheetClosed();
-  /** OnDetailSheetClosed once the shell no longer has the sheet's layer. */
-  void NoticeDetailSheetClosed();
+  /** A contact page covered by another (phones): what it showed, given back when the one over it is popped. */
+  struct CoveredDetail {
+    ContactDetail selected;
+    GroupAdminCard admin;
+  };
+  /**
+   * Shows the selected person: the wide layout's pane; on phones the contact page on top, else one pushed. `under`:
+   * what a contact page deeper in the stack showed before the selection was loaded (it comes back on the way back).
+   */
+  void OpenContactDetailPane(std::optional<CoveredDetail> under = std::nullopt);
+  /** Phones: contact pages are pushed over where the user is (OnPushContact and its kin). */
+  bool PagesAvailable() const;
+  /** The top pushed page is a contact page. */
+  bool DetailPageOnTop() const;
+  /** What the contact page in the stack shows now, when one is there (taken before another person is loaded). */
+  std::optional<CoveredDetail> CoverDetail() const;
+  /** The covered contact page's person and admin card, back in the shared detail. */
+  void RestoreDetail(const CoveredDetail& under);
+  /** Pushes a contact page; `under` is what the contact page under it showed (none: no contact page under it). */
+  void PushDetailPage(std::optional<CoveredDetail> under);
+  /**
+   * Phones: the selection (`fill` loads it; false when there is nobody to show) on a contact page pushed over where the
+   * user is; the contact page it covers keeps its own.
+   */
+  void PushPersonPage(const std::function<bool()>& fill);
+  /** Pops every pushed page (a contact page, the group's info under it) before a button leaves for a chat. */
+  void LeavePages();
   /** The selected contact cannot be messaged yet: ask for its account's card again (#409). */
   void MaybeRefreshContactCard(const std::string& contact_id);
   bool CloseContactDetailPane();
@@ -439,8 +456,10 @@ private:
   bool add_is_transient_ = false;
   bool blocked_open_ = false;
   bool group_list_open_ = false;
-  /** The contact page shown as a page sheet (OnSelectContactSheet); -1: none. */
-  int detail_sheet_layer_id_ = -1;
+  /** The contact pages in the shell's stack (their page ids), bottom first. */
+  std::vector<int> detail_page_ids_;
+  /** What each contact page under the top one showed, bottom first (one fewer than detail_page_ids_). */
+  std::vector<CoveredDetail> covered_details_;
   RemarkSaveNotice remark_notice_;
   /** When a pause in the typing ends the remark edit (SDL ticks; 0: none pending). */
   uint64_t remark_notice_deadline_ms_ = 0;
@@ -448,8 +467,6 @@ private:
   void WakeForRemarkNotice();
   GroupAdminCard group_admin_;
   void ClearGroupAdminCard();
-  /** The contact the Contacts tab's own page showed when the sheet took the shared detail over (it comes back). */
-  std::string detail_under_sheet_;
   // The Add contact sheet.
   std::vector<mesh::DirectoryHit> add_hits_;
   bool add_open_ = false;

@@ -284,7 +284,7 @@ struct GroupMemberTap {
   enum class Kind {
     /** Our own row. */
     Nothing,
-    /** Their profile sheet, for everyone (Kenneth 2026-11-04: the owner too, no menu first). */
+    /** Their person page, for everyone (Kenneth 2026-11-04: the owner too, no menu first). */
     OpenProfile,
   };
   Kind kind = Kind::Nothing;
@@ -305,7 +305,7 @@ GroupMemberTap DecideGroupMemberTap(const GroupMemberRow& row, bool is_self, Mem
 /** Whether we, at `viewer_role`, may remove `row` from the group (GroupAllows: the owner anyone, an admin members). */
 bool MayRemoveGroupMember(const GroupMemberRow& row, MemberRole viewer_role, GroupPreset preset = GroupPreset::Open);
 
-/** What the phone's group info sheet is built from (ChatPresenter::GroupInfoOf reads it; tests give it). */
+/** What the phone's group info page is built from (ChatPresenter::GroupInfoOf reads it; tests give it). */
 struct GroupInfoFacts {
   std::string thread_id;
   std::string group_id;
@@ -327,7 +327,7 @@ struct GroupInfoFacts {
   int64_t now_ms = 0;
 };
 
-/** The group info sheet (DEV/PLAN-ui-batch8-group-pages.md 1): which rows show, and the first members. */
+/** The group info page (DEV/PLAN-ui-batch8-group-pages.md 1): which rows show, and the first members. */
 struct GroupInfoScreen {
   std::string thread_id;
   std::string group_id;
@@ -536,7 +536,7 @@ public:
    */
   Roe<std::string> BlockStranger(const std::string& peer_id);
   ChatGroupSheet GroupSheetOf(const std::string& group_id);
-  /** The phone's group info sheet for group chat `thread_id` (an empty screen when it is not one). */
+  /** The phone's group info page for group chat `thread_id` (an empty screen when it is not one). */
   GroupInfoScreen GroupInfoOf(const std::string& thread_id);
   /**
    * The peer sheet's group actions. A failure's message is already the localized text to show (the engine's

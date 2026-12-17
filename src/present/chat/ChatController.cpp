@@ -680,15 +680,15 @@ ChatController::ChatController()
   card_ports.problem = [](const std::string& message) { UserFeedback::Fail(message); };
   card_ports.chat_title = [this]() { return std::string(chat_.thread_title.c_str()); };
   card_ports.show_contact = [this](const std::string& contact_id) {
-    // Over the chat as a page sheet on phones, the desktop's pane (as a tap on a group member).
-    if (contacts_notify_.select_contact_sheet) {
-      contacts_notify_.select_contact_sheet(contact_id);
+    // Pushed over the chat on phones, the desktop's pane (as a tap on a group member).
+    if (contacts_notify_.push_contact) {
+      contacts_notify_.push_contact(contact_id);
     }
   };
   card_ports.show_card_page = [this](const std::string& account_id, const ChatContactCardFields& card,
                                      const std::string& same_name_contact) {
-    if (contacts_notify_.show_card_sheet) {
-      contacts_notify_.show_card_sheet(account_id, card, same_name_contact);
+    if (contacts_notify_.push_card) {
+      contacts_notify_.push_card(account_id, card, same_name_contact);
     }
   };
   card_flow_ = std::make_unique<ContactCardFlow>(presenter_, std::move(card_ports));
@@ -5292,17 +5292,17 @@ void ChatController::OpenGroupSender(const std::string& message_id) {
   if (!contact || !*contact) {
     contact = facade_->FindContactByIdentity(sender, mesh::ContactIdKind::Account);
   }
-  // Over the chat as a page sheet on phones (Kenneth 2026-11-04: swiped down, back in the chat); the desktop's pane.
+  // Pushed over the chat on phones (its back, or a swipe, returns to the chat); the desktop's pane.
   if (contact && *contact) {
-    if (contacts_notify_.select_contact_sheet) {
-      contacts_notify_.select_contact_sheet((*contact)->id);
+    if (contacts_notify_.push_contact) {
+      contacts_notify_.push_contact((*contact)->id);
     }
-  } else if (contacts_notify_.show_member_sheet) {
+  } else if (contacts_notify_.push_member) {
     // Not a contact: the same page in its member state (name, photo, Account ID, Add contact).
     const TranscriptFacts facts = facade_->TranscriptFactsFor();
-    contacts_notify_.show_member_sheet(sender, facts.sender_label ? facts.sender_label(sender) : std::string(),
-                                       facts.sender_icon ? facts.sender_icon(sender) : std::string(),
-                                       /*from_dm=*/false);
+    contacts_notify_.push_member(sender, facts.sender_label ? facts.sender_label(sender) : std::string(),
+                                 facts.sender_icon ? facts.sender_icon(sender) : std::string(),
+                                 /*from_dm=*/false);
   }
   // The group's owner finds the "Group admin" card at the bottom, as from the member list.
   if (people_picker_notify_.offer_group_admin) {
@@ -8985,13 +8985,13 @@ void ChatController::AskAiCloseSheet(const int layer_id) {
   }
 }
 
-// --- the group info sheet (DEV/PLAN-ui-batch8-group-pages.md 1) -------------------------------------------------
+// --- the group info page (DEV/PLAN-ui-batch8-group-pages.md 1) --------------------------------------------------
 
 void ChatController::OpenPeerSheet(const ui::Vector2i at) {
   if (messaging_ready_ && facade_ && chat_.show_peer_sheet) {
     auto thread = facade_->GetActiveThread();
     const bool group = thread && thread->kind == ThreadKind::Group && thread->group_id;
-    if (ChooseChatHeaderSheet(AskAiCompact(), group) == ChatHeaderSheet::GroupInfo) {
+    if (ChooseChatHeaderTarget(AskAiCompact(), group) == ChatHeaderTarget::GroupInfo) {
       (void)group_info_.Open(thread->id);
       return;
     }
@@ -9007,17 +9007,31 @@ GroupInfoScreen ChatController::GroupInfoRead(const std::string& thread_id) {
   return messaging_ready_ ? presenter_.GroupInfoOf(thread_id) : GroupInfoScreen{};
 }
 
-int ChatController::GroupInfoPushSheet(const PaneSpec& spec) {
+int ChatController::GroupInfoPushPage(const PaneSpec& spec) {
+  return shell_navigation_.push_transient ? shell_navigation_.push_transient(spec) : -1;
+}
+
+void ChatController::GroupInfoClosePage(const int page_id) {
+  if (shell_navigation_.close_transient && GroupInfoPageOpen(page_id)) {
+    shell_navigation_.close_transient(page_id);
+  }
+}
+
+bool ChatController::GroupInfoPageOpen(const int page_id) const {
+  return page_id >= 0 && shell_navigation_.has_transient && shell_navigation_.has_transient(page_id);
+}
+
+int ChatController::GroupLeavePushSheet(const PaneSpec& spec) {
   return shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
 }
 
-void ChatController::GroupInfoCloseSheet(const int layer_id) {
-  if (shell_navigation_.close_layer && GroupInfoSheetOpen(layer_id)) {
+void ChatController::GroupLeaveCloseSheet(const int layer_id) {
+  if (shell_navigation_.close_layer && GroupLeaveSheetOpen(layer_id)) {
     shell_navigation_.close_layer(layer_id);
   }
 }
 
-bool ChatController::GroupInfoSheetOpen(const int layer_id) const {
+bool ChatController::GroupLeaveSheetOpen(const int layer_id) const {
   return layer_id >= 0 && shell_navigation_.has_layer && shell_navigation_.has_layer(layer_id);
 }
 
@@ -9129,8 +9143,9 @@ void ChatController::RevokeLinkAfterConfirm(const std::string& group_id, const s
 
 GroupLinkSheetPorts ChatController::MakeGroupLinkPorts() {
   GroupLinkSheetPorts ports;
-  ports.push_sheet = [this](const PaneSpec& spec) { return GroupInfoPushSheet(spec); };
-  ports.close_sheet = [this](const int layer_id) { GroupInfoCloseSheet(layer_id); };
+  // A task: a sheet over the group's info page (GroupLeavePushSheet's layer ops).
+  ports.push_sheet = [this](const PaneSpec& spec) { return GroupLeavePushSheet(spec); };
+  ports.close_sheet = [this](const int layer_id) { GroupLeaveCloseSheet(layer_id); };
   ports.watch_closed = [this](const int layer_id, std::function<void()> closed) {
     if (shell_navigation_.watch_layer_closed) {
       shell_navigation_.watch_layer_closed(layer_id, std::move(closed));

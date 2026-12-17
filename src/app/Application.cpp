@@ -305,8 +305,8 @@ void RecordDebugCallTap() {
 }
 
 void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, SettingsController& settings,
-                                 ContactsController& contacts, ChatController& chat, UiPerfTestController* ui_perf,
-                                 QrFullController& qr_full) {
+                                 ContactsController& contacts, PeoplePickerController& people_picker,
+                                 ChatController& chat, UiPerfTestController* ui_perf, QrFullController& qr_full) {
   shell.SetOnNavTabChanged([badges, &shell, &settings, &contacts, &chat](NavTab tab) {
     static NavTab previous = NavTab::Home;
     chat.CancelVoice(); // a recording is not carried to another tab, and a clip stops
@@ -379,12 +379,15 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
       ui_perf->OnMounted();
     }
   });
-  shell.SetOnTransientPopped([&settings, &contacts, ui_perf](const std::string& key) {
+  shell.SetOnTransientPopped([&settings, &contacts, &people_picker, ui_perf](const std::string& key) {
     if (ui_perf && key == "ui_perf_test") {
       ui_perf->OnClosed();
     }
     if (key == "contact_detail") {
       contacts.OnDetailDismissed();
+    }
+    if (key == "people_picker") {
+      people_picker.OnPagePopped(); // a group's member list or its Add members
     }
     if (key == "new_chat") {
       contacts.OnNewChatDismissed();
@@ -3083,14 +3086,14 @@ bool Application::MountPresenters(ui::Context* context) {
   contacts_notify.refresh = [this]() { contacts_->Refresh(); };
   contacts_notify.threads_changed = [this]() { contacts_->OnThreadsChanged(); };
   contacts_notify.select_contact = [this](const std::string& id) { contacts_->OnSelectContact(id); };
-  contacts_notify.select_contact_sheet = [this](const std::string& id) { contacts_->OnSelectContactSheet(id); };
-  contacts_notify.show_member_sheet = [this](const std::string& account_id, const std::string& name,
-                                             const std::string& icon_src, const bool from_dm) {
-    contacts_->OnShowMemberSheet(account_id, name, icon_src, from_dm);
+  contacts_notify.push_contact = [this](const std::string& id) { contacts_->OnPushContact(id); };
+  contacts_notify.push_member = [this](const std::string& account_id, const std::string& name,
+                                       const std::string& icon_src, const bool from_dm) {
+    contacts_->OnPushMember(account_id, name, icon_src, from_dm);
   };
-  contacts_notify.show_card_sheet = [this](const std::string& account_id, const ChatContactCardFields& card,
-                                           const std::string& same_name_contact) {
-    contacts_->OnShowCardSheet(account_id, card, same_name_contact);
+  contacts_notify.push_card = [this](const std::string& account_id, const ChatContactCardFields& card,
+                                     const std::string& same_name_contact) {
+    contacts_->OnPushCard(account_id, card, same_name_contact);
   };
   contacts_notify.set_group_admin = [this](GroupAdminCard card) { contacts_->SetGroupAdminCard(std::move(card)); };
   contacts_notify.open_new_chat = [this]() { contacts_->OpenNewChatPage(); };
@@ -3593,7 +3596,8 @@ void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& 
   contacts_->BindChatPorts(chat_ports);
   people_picker_->BindChatPorts(std::move(chat_ports));
 
-  WireShellPresentationEvents(shell, badges_.get(), *settings_, *contacts_, *chat_, ui_perf_.get(), *qr_full_);
+  WireShellPresentationEvents(shell, badges_.get(), *settings_, *contacts_, *people_picker_, *chat_, ui_perf_.get(),
+                              *qr_full_);
   shell_->SetOnBottomChromeDismissed([this]() {
     if (emoji_picker_) {
       emoji_picker_->Close();
@@ -3831,7 +3835,7 @@ void Application::Run() {
       settings_->Tick();
     }
     // The contact page and the Add contact page also tick while open over another tab (edits, close, the search).
-    if (ShouldTickContacts(shell_->State().nav_tab, contacts_->DetailSheetOpen(), contacts_->AddContactPageOpen())) {
+    if (ShouldTickContacts(shell_->State().nav_tab, contacts_->DetailPageOpen(), contacts_->AddContactPageOpen())) {
       contacts_->Tick();
     }
     {

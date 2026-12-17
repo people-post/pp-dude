@@ -51,7 +51,7 @@ public:
   /** The group's member list (the header's "N members", and a peer sheet item). */
   void OpenGroupMembers();
 
-  // The group's naming, here and in the phone's group info sheet. `after` runs once the name was saved.
+  // The group's naming, here and in the phone's group info page. `after` runs once the name was saved.
   /** A name for the group on this device only (asks for it). */
   void RenameForMe(const std::string& thread_id, std::function<void()> after = {});
   /** The owner: the group's name for everyone (asks for it). */

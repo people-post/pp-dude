@@ -78,7 +78,10 @@ protected:
       chrome.contact_detail_transient = !pages_.empty() && pages_.back() == "contact_detail";
       return chrome;
     };
-    nav.push_transient = [this](const PaneSpec& spec) { pages_.push_back(spec.key); };
+    nav.push_transient = [this](const PaneSpec& spec) {
+      pages_.push_back(spec.key);
+      return static_cast<int>(pages_.size());
+    };
     nav.pop_transient = [this]() {
       if (!pages_.empty()) {
         pages_.pop_back();
@@ -206,7 +209,7 @@ protected:
   void Frames(const int ms) {
     const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
     while (std::chrono::steady_clock::now() < end) {
-      if (ShouldTickContacts(tab_, controller_.DetailSheetOpen(), controller_.AddContactPageOpen())) {
+      if (ShouldTickContacts(tab_, controller_.DetailPageOpen(), controller_.AddContactPageOpen())) {
         controller_.Tick();
       }
       AppRuntime::RunUITasks();

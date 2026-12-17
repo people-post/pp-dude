@@ -71,6 +71,24 @@ bool ShellLayout::HiddenTabShown(const ShellState& state) {
   return state.layout_mode == LayoutMode::Compact && IsHiddenTabOnCompact(state.nav_tab);
 }
 
+const PaneState* ShellLayout::TransientUnder(const ShellState& state) {
+  const std::vector<PaneState>& stack = state.transient_stack;
+  if (state.layout_mode != LayoutMode::Compact || stack.size() < 2) {
+    return nullptr;
+  }
+  return &stack[stack.size() - 2];
+}
+
+bool ShellLayout::TransientUnderBlank(const ShellState& state) {
+  const PaneState* under = TransientUnder(state);
+  return under && under->spec.key == state.transient_stack.back().spec.key;
+}
+
+bool ShellLayout::ChatUnderTransient(const ShellState& state) {
+  return state.layout_mode == LayoutMode::Compact && state.transient_stack.size() == 1 && state.compact_chat_open &&
+         !HiddenTabShown(state);
+}
+
 bool ShellLayout::HiddenTabHasBack(const ShellState& state) {
   return HiddenTabShown(state) && (state.nav_tab == NavTab::Contacts || state.compact_chat_open);
 }

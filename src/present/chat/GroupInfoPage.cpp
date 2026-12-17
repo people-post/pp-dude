@@ -1,4 +1,4 @@
-#include "present/chat/GroupInfoSheet.h"
+#include "present/chat/GroupInfoPage.h"
 #include "view/ViewSystem.h"
 
 #include "core/people/AvatarGlyph.h"
@@ -8,16 +8,16 @@ namespace pp::dude::present {
 
 namespace {
 
-/** The group's rows change underneath the sheet (a member joins, a name changes): read again this often. */
+/** The group's rows change underneath the page (a member joins, a name changes): read again this often. */
 constexpr auto kRereadEvery = std::chrono::seconds(1);
 
 } // namespace
 
-ChatHeaderSheet ChooseChatHeaderSheet(const bool compact, const bool group_chat) {
-  return compact && group_chat ? ChatHeaderSheet::GroupInfo : ChatHeaderSheet::Menu;
+ChatHeaderTarget ChooseChatHeaderTarget(const bool compact, const bool group_chat) {
+  return compact && group_chat ? ChatHeaderTarget::GroupInfo : ChatHeaderTarget::Menu;
 }
 
-bool GroupInfoSheet::Open(const std::string& thread_id) {
+bool GroupInfoPage::Open(const std::string& thread_id) {
   if (!host_.GroupInfoCompact() || thread_id.empty()) {
     return false;
   }
@@ -34,37 +34,36 @@ bool GroupInfoSheet::Open(const std::string& thread_id) {
   if (!IsOpen()) {
     PaneSpec spec;
     spec.key = "group_info";
-    spec.page_sheet = true; // the sheets' one height, handle, centred title and grey X (Kenneth 2026-11-04)
-    layer_id_ = host_.GroupInfoPushSheet(spec);
+    page_id_ = host_.GroupInfoPushPage(spec);
   }
   return IsOpen();
 }
 
-void GroupInfoSheet::Close() {
-  const int layer_id = layer_id_;
-  layer_id_ = -1;
-  if (layer_id >= 0) {
-    host_.GroupInfoCloseSheet(layer_id);
+void GroupInfoPage::Close() {
+  const int page_id = page_id_;
+  page_id_ = -1;
+  if (page_id >= 0) {
+    host_.GroupInfoClosePage(page_id);
   }
 }
 
-void GroupInfoSheet::Refresh() {
+void GroupInfoPage::Refresh() {
   if (!IsOpen()) {
     return;
   }
   Apply(host_.GroupInfoRead(thread_id_));
 }
 
-void GroupInfoSheet::Tick(const std::string& active_thread_id, const std::chrono::steady_clock::time_point now) {
+void GroupInfoPage::Tick(const std::string& active_thread_id, const std::chrono::steady_clock::time_point now) {
   if (!IsOpen()) {
     return;
   }
-  if (!host_.GroupInfoSheetOpen(layer_id_)) {
-    layer_id_ = -1; // closed by its X, the scrim or a swipe
+  if (!host_.GroupInfoPageOpen(page_id_)) {
+    page_id_ = -1; // popped by its back, a swipe or a tab switch
     return;
   }
   if (active_thread_id != thread_id_) {
-    Close(); // the chat was left (Exit group) or another opened (Message from a member): the sheets go with it
+    Close(); // the chat was left (Exit group) or another opened (Message from a member): the pages go with it
     return;
   }
   if (now - last_read_ >= kRereadEvery) {
@@ -73,7 +72,7 @@ void GroupInfoSheet::Tick(const std::string& active_thread_id, const std::chrono
   }
 }
 
-void GroupInfoSheet::Apply(const GroupInfoScreen& screen) {
+void GroupInfoPage::Apply(const GroupInfoScreen& screen) {
   if (screen.thread_id.empty()) {
     Close(); // no longer a group this device can show (the chat was closed)
     return;
@@ -126,75 +125,75 @@ void GroupInfoSheet::Apply(const GroupInfoScreen& screen) {
   model_.DirtyAll();
 }
 
-void GroupInfoSheet::Call(const bool video) {
+void GroupInfoPage::Call(const bool video) {
   if (IsOpen() && screen_.show_calls) {
     host_.GroupInfoCall(thread_id_, video);
   }
 }
 
-void GroupInfoSheet::Mute() {
+void GroupInfoPage::Mute() {
   if (IsOpen()) {
     host_.GroupInfoMute(thread_id_, screen_.muted);
   }
 }
 
-void GroupInfoSheet::Rename() {
+void GroupInfoPage::Rename() {
   if (IsOpen() && screen_.show_rename) {
     host_.GroupInfoRename(thread_id_, screen_.rename_for_everyone);
   }
 }
 
-void GroupInfoSheet::RestoreName() {
+void GroupInfoPage::RestoreName() {
   if (IsOpen() && screen_.show_restore_name) {
     host_.GroupInfoRestoreName(thread_id_);
     Refresh();
   }
 }
 
-void GroupInfoSheet::ViewAll() {
+void GroupInfoPage::ViewAll() {
   if (IsOpen() && screen_.show_members) {
     host_.GroupInfoViewAll(thread_id_);
   }
 }
 
-void GroupInfoSheet::AddMember() {
+void GroupInfoPage::AddMember() {
   if (IsOpen() && screen_.show_add_member) {
     host_.GroupInfoAddMember(thread_id_);
   }
 }
 
-void GroupInfoSheet::ChoosePreset() {
+void GroupInfoPage::ChoosePreset() {
   if (IsOpen() && screen_.show_preset && screen_.preset_editable) {
     host_.GroupInfoChoosePreset(screen_.group_id, screen_.preset);
   }
 }
 
-void GroupInfoSheet::TapMember(const std::string& identity) {
+void GroupInfoPage::TapMember(const std::string& identity) {
   if (!IsOpen() || identity.empty() || identity == screen_.self_identity) {
     return; // our own row does nothing
   }
   host_.GroupInfoTapMember(thread_id_, identity);
 }
 
-void GroupInfoSheet::Leave() {
+void GroupInfoPage::Leave() {
   if (IsOpen() && screen_.show_leave) {
     host_.GroupInfoLeave(thread_id_);
   }
 }
 
-void GroupInfoSheet::Dissolve() {
+void GroupInfoPage::Dissolve() {
   if (IsOpen() && screen_.show_dissolve) {
     host_.GroupInfoDissolve(screen_.group_id);
   }
 }
 
-void GroupInfoSheet::InviteLink() {
+void GroupInfoPage::InviteLink() {
   if (IsOpen() && screen_.show_invite_link) {
     host_.GroupInfoInviteLink(screen_.group_id);
   }
 }
 
-void GroupInfoSheet::RevokeLink(const std::string& link_id) {
+void GroupInfoPage::RevokeLink(const std::string& link_id) {
   if (!IsOpen() || link_id.empty()) {
     return;
   }

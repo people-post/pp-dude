@@ -29,7 +29,10 @@ protected:
           std::find(pages_.begin(), pages_.end(), std::string("contact_detail")) != pages_.end();
       return chrome;
     };
-    nav.push_transient = [this](const PaneSpec& spec) { pages_.push_back(spec.key); };
+    nav.push_transient = [this](const PaneSpec& spec) {
+      pages_.push_back(spec.key);
+      return static_cast<int>(pages_.size());
+    };
     nav.pop_transient = [this]() {
       if (!pages_.empty()) {
         pages_.pop_back();

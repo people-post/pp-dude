@@ -1445,16 +1445,20 @@ select selectbox option:hover {
   image-color: #3c3c4399;
 }
 
-.shell-page-sheet .people-picker-search-field {
+.shell-page-sheet .people-picker-search-field,
+.shell-pane-transient .people-picker-search-field {
   background-color: #f2f2f7;
 }
 
-.shell-page-sheet .people-picker-search-hint {
+.shell-page-sheet .people-picker-search-hint,
+.shell-pane-transient .people-picker-search-hint {
   color: #3c3c434c;
 }
 
 .shell-page-sheet .people-picker-row:hover,
-.shell-page-sheet .people-picker-row--selected {
+.shell-pane-transient .people-picker-row:hover,
+.shell-page-sheet .people-picker-row--selected,
+.shell-pane-transient .people-picker-row--selected {
   background-color: transparent;
 }
 
@@ -2350,11 +2354,9 @@ input.checkbox:checked {
 }
 
 /* Sheets laid out like the contact page (grouped cards on the grouped background). */
-.shell-page-sheet.shell-page-sheet--group_info,
 .shell-page-sheet.shell-page-sheet--group_leave,
 .shell-page-sheet.shell-page-sheet--reactors_sheet,
-.shell-page-sheet.shell-page-sheet--home_edit,
-.shell-page-sheet.shell-page-sheet--contact_detail {
+.shell-page-sheet.shell-page-sheet--home_edit {
   background-color: #f2f2f7;
 }
 

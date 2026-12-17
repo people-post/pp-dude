@@ -1,11 +1,8 @@
-<!-- The phone's group info sheet (DEV/PLAN-ui-batch8-group-pages.md 1, mockup 06-GroupInfo): a page sheet over the
-     group chat, laid out like the contact page (the same avatar block, round buttons, cards and rows). Sheets, menus
-     and dialogs opened from it stack over it. -->
+<!-- The phone's group info page (DEV/PLAN-ui-batch8-group-pages.md 1, mockup 06-GroupInfo): pushed over the group
+     chat, laid out like the contact page (the same bar with only the back arrow, avatar block, round buttons, cards and
+     rows). A member's page and the member list are pushed over it; menus, dialogs and the invite link are sheets. -->
 <div class="ac-page" data-model="group_info">
-  <div class="sheet-header">
-    <p class="sheet-title">{{i18n:group_info.title}}</p>
-  </div>
-  <div class="ac-scroll contact-detail-panel">
+  <div class="ac-scroll contact-detail-panel nav-bar-scroll">
     <div class="contacts-detail-header stack">
       <div class="contact-detail-avatar-row row">
         <div class="contact-detail-avatar-frame chat-row-avatar--group">

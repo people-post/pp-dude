@@ -15,9 +15,7 @@ ShellCallChromePorts MakeShellCallChromePorts(ShellHost& shell) {
   ports.close_all_layers = [&shell]() {
     shell.CloseAllLayers();
     // The pushed pages too: on the wide layout one fills the window over the chat about to open.
-    while (!shell.State().transient_stack.empty()) {
-      shell.PopTransient();
-    }
+    shell.PopAllTransients();
   };
   ports.call_picture_on_screen = [&shell]() { return shell.CallPictureOnScreen(); };
   ports.call_visible_peer_streams = [&shell]() { return shell.CallVisiblePeerStreams(); };

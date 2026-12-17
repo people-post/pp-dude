@@ -232,8 +232,19 @@ public:
   void ClearPrimaryPane();
   void OpenCompactChat();
   void CloseCompactChat();
-  void PushTransient(const PaneSpec& spec);
+  /**
+   * Pushes a page over what shows (on phones it slides in from the right, the page it covers drifting under it); the
+   * back arrow, the edge swipe and the system back pop it. Returns its id (HasTransient, CloseTransient).
+   */
+  int PushTransient(const PaneSpec& spec);
+  /** Pops the top pushed page; its owner hears it through SetOnTransientPopped. */
   void PopTransient();
+  /** Pushed page `page_id` is still in the stack. */
+  bool HasTransient(int page_id) const;
+  /** Pops pushed page `page_id` and every page over it, top first; nothing when it is gone already. */
+  void CloseTransient(int page_id);
+  /** Pops every pushed page, top first. */
+  void PopAllTransients();
   int PushLayer(const PaneSpec& spec);
   void CloseLayer(int layer_id = -1);
   /** Layer `layer_id` (PushLayer) is still open: not closed by its X, the scrim, a swipe or code. */
@@ -621,7 +632,10 @@ private:
   void SetSheetDetent(int layer_id, SheetDetent detent);
   /** Slide the page with this id (just built) in from the right, the page it covers along (Slide::Push). */
   void PlayPageEnter(const char* element_id);
-  /** The page a pushed page covers and that moves with it (Slide::Push): the Chats list under a chat; else null. */
+  /**
+   * The page a pushed page covers and that moves with it (Slide::Push): the Chats list under a chat; the page under a
+   * pushed page (a page with another key) or the chat a first page covers; else null.
+   */
   ui::Element* UnderPageFor(DismissTarget target) const;
   /** The startup logo is wanted: a cold start's first paint or its unlock, never over the PIN gate or a ring. */
   bool StartupLogoWanted() const;

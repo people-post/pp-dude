@@ -376,6 +376,89 @@ TEST(ShellLayoutRmlTest, TheChatsListStaysUnderAPushedChatWithItsDim) {
   EXPECT_EQ(ShellLayoutRml(state, false, "").ShellRoot().find("shell-under-dim"), std::string::npos);
 }
 
+namespace {
+PaneState Pushed(const char* key, const int id) {
+  PaneState page;
+  page.spec.key = key;
+  page.spec.role = PaneRole::Transient;
+  page.id = id;
+  return page;
+}
+} // namespace
+
+// A page pushed over a chat (a person, the group's info) covers it as the chat covers the Chats list: the chat stays
+// drawn under it, drifted and dimmed, so the push and a swipe back show it beside the page.
+TEST(ShellLayoutRmlTest, AChatStaysUnderAPagePushedOverItWithItsDim) {
+  ShellState state = WithChatPane(LayoutMode::Compact);
+  state.compact_chat_open = true;
+  state.transient_stack.push_back(Pushed("group_info", 1));
+  const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
+  const size_t chat = rml.find("shell-chat-overlay--under");
+  ASSERT_NE(chat, std::string::npos);
+  const size_t dim = rml.find("<div class=\"shell-under-dim\"></div>", chat);
+  ASSERT_NE(dim, std::string::npos);
+  EXPECT_LT(dim, rml.find("id=\"shell-transient-layer\"")) << "inside the chat, not over the page";
+  EXPECT_EQ(rml.find("id=\"shell-transient-under\""), std::string::npos) << "one page: nothing pushed under it";
+
+  const std::string css = ReadAsset("themes/components.rcss");
+  char shift[48];
+  std::snprintf(shift, sizeof(shift), "transform: translateX(-%.0f%%);", Slide::kUnderShiftPercent);
+  for (const char* rule :
+       {".shell-chat-overlay.shell-chat-overlay--under {", ".shell-layer-transient.shell-layer-transient--under {"}) {
+    const size_t at = css.find(rule);
+    ASSERT_NE(at, std::string::npos) << rule;
+    EXPECT_EQ(css.find(shift, at), css.find("transform:", at)) << rule << ": the code's shift is the stylesheet's";
+    EXPECT_LT(css.find("pointer-events: none;", at), css.find("}", at)) << rule << ": out of reach while covered";
+  }
+
+  state.compact_chat_open = false; // a page over a tab's page: no chat under it
+  EXPECT_EQ(ShellLayoutRml(state, false, "").ShellRoot().find("shell-chat-overlay--under"), std::string::npos);
+}
+
+// A page pushed over another page (a member's page over the group's info): the one under is drawn with its content,
+// drifted and dimmed, before the top one; the chat further down is not drifted.
+TEST(ShellLayoutRmlTest, ThePageUnderAPushedPageIsDrawnUnderItWithItsDim) {
+  ShellState state = WithChatPane(LayoutMode::Compact);
+  state.compact_chat_open = true;
+  state.transient_stack.push_back(Pushed("group_info", 1));
+  state.transient_stack.push_back(Pushed("contact_detail", 2));
+  const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
+  const size_t under = rml.find("id=\"shell-transient-under\"");
+  const size_t top = rml.find("id=\"shell-transient-layer\"");
+  ASSERT_NE(under, std::string::npos);
+  ASSERT_NE(top, std::string::npos);
+  EXPECT_LT(under, top);
+  EXPECT_NE(rml.rfind("shell-layer-transient--under", under), std::string::npos);
+  const size_t content = rml.find("id=\"pane-body-group_info\"", under);
+  EXPECT_LT(content, top) << "the group's info is drawn in the page under";
+  EXPECT_LT(rml.find("shell-under-dim", under), top);
+  EXPECT_NE(rml.find("id=\"pane-body-contact_detail\"", top), std::string::npos);
+  EXPECT_EQ(rml.find("shell-chat-overlay--under"), std::string::npos) << "two pages: the chat is not the one under";
+  EXPECT_EQ(ShellLayout::TransientUnder(state), &state.transient_stack[0]);
+  EXPECT_FALSE(ShellLayout::TransientUnderBlank(state));
+}
+
+// One view has one model, which shows the top page: Add members over the member list (both the people picker) draws
+// the page under blank, so it never shows the top page's rows or ids twice.
+TEST(ShellLayoutRmlTest, APageUnderOneWithTheSameViewIsDrawnBlank) {
+  ShellState state = WithChatPane(LayoutMode::Compact);
+  state.transient_stack.push_back(Pushed("people_picker", 1));
+  state.transient_stack.push_back(Pushed("people_picker", 2));
+  const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
+  const size_t under = rml.find("id=\"shell-transient-under\"");
+  const size_t top = rml.find("id=\"shell-transient-layer\"");
+  ASSERT_NE(under, std::string::npos);
+  ASSERT_NE(top, std::string::npos);
+  EXPECT_EQ(rml.find("id=\"pane-body-people_picker\""), rml.rfind("id=\"pane-body-people_picker\""))
+      << "one pane for the view";
+  EXPECT_GT(rml.find("id=\"pane-body-people_picker\""), top) << "in the top page";
+  EXPECT_LT(rml.find("shell-under-dim", under), top) << "the blank page still dims as it is covered";
+  EXPECT_TRUE(ShellLayout::TransientUnderBlank(state));
+
+  state.layout_mode = LayoutMode::Expanded; // the wide layout draws only the top page
+  EXPECT_EQ(ShellLayout::TransientUnder(state), nullptr);
+}
+
 // The stylesheet rests what Slide moves (Motion: one place for every slide's time): a sheet's stops move as long as it
 // rises, and no CSS slide is left that would not move or would fight Slide.
 TEST(ShellLayoutRmlTest, TheStylesheetRestsWhatSlideMovesAndRunsNoSlideOfItsOwn) {
