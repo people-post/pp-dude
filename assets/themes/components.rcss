@@ -12594,63 +12594,69 @@ input.checkbox {
   width: 0dp;
 }
 
-/* Four rows scrolling sideways, as on the iPhone (Hongwei 2026-12-17): the categories side by side in one row, each a
-   run of columns of four (EmojiPicker::Column); the name of the one in view stays over them. */
-.shell-emoji-keyboard-body .emoji-picker-body {
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 0 4dp;
-}
-
-.shell-emoji-keyboard-body .emoji-picker-body scrollbarhorizontal {
-  height: 0dp;
-}
-
-.shell-emoji-keyboard-body .emoji-picker-section {
-  display: flex;
-  flex-direction: row;
-  flex-shrink: 0;
-  margin: 0;
-}
-
-.shell-emoji-keyboard-body .emoji-picker-section-label,
-.shell-emoji-keyboard-body .emoji-picker-cells {
-  display: none;
-}
-
-.emoji-keyboard-columns,
+/* Four rows scrolling sideways, as on the iPhone (Hongwei 2026-12-17): one <emoji-grid> draws them (ElementEmojiGrid,
+   46dp columns: EmojiKeyboardGrid::kColumnDp); the name of the category in view stays over them. The list is the
+   desktop's and the reaction sheet's. */
+.emoji-keyboard-body,
 .emoji-keyboard-head {
   display: none;
 }
 
-.shell-emoji-keyboard-body .emoji-keyboard-columns {
+.shell-emoji-keyboard-body .emoji-picker-body {
+  display: none;
+}
+
+.shell-emoji-keyboard-body .emoji-keyboard-body {
   display: flex;
   flex-direction: row;
   align-items: stretch;
-}
-
-/* 46dp: EmojiPicker::kKeyboardColumnDp (it sizes each category from its columns). */
-.emoji-keyboard-column {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  width: 46dp;
-}
-
-/* A quarter of the column each, so a category's last, shorter column keeps the rows. */
-.shell-emoji-keyboard-body .emoji-keyboard-column .emoji-picker-cell {
-  flex: 0 0 25%;
-  width: 100%;
+  flex: 1;
   min-width: 0;
-  height: auto;
   min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  clip: always;
+  padding: 0 4dp;
 }
 
-.shell-emoji-keyboard-body .emoji-picker-cell-glyph {
+.shell-emoji-keyboard-body .emoji-keyboard-body scrollbarhorizontal {
+  height: 0dp;
+}
+
+.emoji-keyboard-grid {
+  display: block;
+  flex-shrink: 0;
   font-size: 34dp;
+  cursor: pointer;
+}
+
+/* The press preview (EmojiPicker::ShowKeyPopup places and sizes it in px): the emoji, bigger, in a bubble rising over
+   its place, as the iPhone's keys show what they type. */
+.shell-emoji-keyboard-body .emoji-picker {
+  position: relative;
+}
+
+.emoji-key-popup {
+  display: none;
+}
+
+.shell-emoji-keyboard-body .emoji-key-popup--shown {
+  display: flex;
+  position: absolute;
+  z-index: 2;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 2dp;
+  box-sizing: border-box;
+  border-radius: 10dp;
+  /* Under the finger: the lift goes through to the grid (the tap's emoji). */
+  pointer-events: none;
+}
+
+.emoji-key-popup-glyph {
+  font-size: 46dp;
+  line-height: 1.2;
 }
 
 .shell-emoji-keyboard-body .emoji-keyboard-head {
@@ -12697,16 +12703,12 @@ input.checkbox {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  opacity: 0.5;
 }
 
-.emoji-keyboard-tab--active {
-  opacity: 1;
-}
-
-.emoji-keyboard-tab-glyph {
-  font-size: 18dp;
-  line-height: 1.2;
+/* Plain icons, as the iPhone's (Hongwei 2026-12-17): the category's colour emoji drew the eye from the emoji. */
+.emoji-keyboard-tab-icon {
+  width: 20dp;
+  height: 20dp;
 }
 
 .emoji-keyboard-delete {
@@ -12786,9 +12788,9 @@ input.checkbox {
   flex-shrink: 0;
 }
 
-.emoji-picker-rail-glyph {
-  font-size: 20dp;
-  line-height: 1.2;
+.emoji-picker-rail-icon {
+  width: 20dp;
+  height: 20dp;
 }
 
 .emoji-picker-body {

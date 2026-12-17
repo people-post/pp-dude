@@ -24,7 +24,7 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | delete-left | PIN gate number pad (backspace key), DEV/PLAN-pin-gate-redesign.md; the emoji keyboard's delete key | drawn | - |
 | face-id | PIN gate number pad (face unlock key, Face ID devices), DEV/PLAN-pin-gate-redesign.md C | drawn | - |
 | fingerprint | PIN gate number pad (fingerprint unlock key, Touch ID / fingerprint devices), DEV/PLAN-pin-gate-redesign.md C | drawn | - |
-| emoji | 01-chat, 05-WideChats, 06-Group, 06-GroupLive (+1 more); §8.5 | drawn | `emoji.svg` |
+| emoji | 01-chat, 05-WideChats, 06-Group, 06-GroupLive (+1 more); §8.5; the emoji picker's smileys tab | drawn | `emoji.svg` |
 | globe | 07-Me | drawn | - |
 | group | 02-chatlist, 03-home, 04-contacts, 04-contacts-add (+12 more); §8.2 / 8.3 / 8.13 | drawn | `contacts.svg`, `group.svg` |
 | help-circle | 07-Me | drawn | - |
@@ -59,7 +59,7 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | tab-home-fill | 03-home, 05-Wide, Wide; §8.2 | drawn (selected tab) | - |
 | tab-me-fill | phone tab bar, the chosen Me segment (Hongwei 2026-12-17) | drawn (selected tab): the circle filled, the person cut out (even-odd) | - |
 | tab-me | 02-chatlist, 03-home, 04-contacts, 04-contacts-add (+7 more); §8.2 | drawn | `me.svg` |
-| user | 03-home-edit | drawn | - |
+| user | 03-home-edit; the emoji picker's people tab | drawn | - |
 | user-plus | 04-contacts, 04-contacts-add, 05-WideContacts, WideContacts | drawn | - |
 | video-incoming | chat transcript call record + chat list preview (video call you received) | drawn | - |
 | video-outgoing | chat transcript call record + chat list preview (video call you made) | drawn | - |
@@ -86,5 +86,11 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | send | 09-sheets-unify; contact page "Group admin" card (Re-invite) | drawn | `send.svg` |
 | user-minus | 09-sheets-unify; contact page "Group admin" card (Remove from group) | drawn | - |
 | unknown-caller | incoming-call page before the caller is known: filled soft silhouette on the blue avatar circle (120x120, translucent white, clipped to the circle) | drawn | - |
-| clock | phone chat window, beside our message while it is being sent (DEV/PLAN-message-send-status.md) | drawn | - |
+| clock | phone chat window, beside our message while it is being sent (DEV/PLAN-message-send-status.md); the emoji picker's recently used tab | drawn | - |
 | alert-circle | phone chat window, beside our message that did not go out (tap: why) (DEV/PLAN-message-send-status.md) | drawn | - |
+| paw | the emoji picker's animals tab (the emoji keyboard's bar, the panel's rail) | drawn | - |
+| apple | the emoji picker's food tab | drawn | - |
+| car | the emoji picker's travel tab | drawn | - |
+| lightbulb | the emoji picker's objects tab | drawn | - |
+| heart | the emoji picker's symbols tab | drawn | - |
+| flag | the emoji picker's flags tab | drawn | - |

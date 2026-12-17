@@ -12,7 +12,7 @@ namespace pp::dude::view {
 struct EmojiCategory {
   std::string id;
   std::string label;
-  std::string rail_glyph; // tab icon in the side rail
+  std::string rail_icon; // the category's tab: assets/icons/v2/<rail_icon>.svg, a plain icon
   std::vector<std::string> glyphs;
 };
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "view/EmojiCatalog.h"
+#include "view/EmojiKeyboardGrid.h"
 #include "view/EmojiRecentsPorts.h"
 #include "common/Module.h"
 #include "view/FlowCoordinatorPorts.h"
@@ -13,9 +14,12 @@
 #include <ui/dom/EventListener.h>
 #include <ui/base/Types.h>
 
+#include <chrono>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 #include "view/types/Names.h"
 
@@ -32,7 +36,8 @@ public:
 
   struct RailTab {
     ui::String id;
-    ui::String glyph;
+    /** The tab's icon, from emoji_picker.rml. */
+    ui::String icon;
     bool active = false;
   };
 
@@ -40,28 +45,13 @@ public:
     ui::String glyph;
   };
 
-  /** The emoji keyboard's column: kKeyboardRows emoji, top to bottom (the last one of a category may have fewer). */
-  struct Column {
-    std::vector<Cell> cells;
-  };
-
-  /** A category. Its emoji are `cells` in the picker's list (rows, scrolling down) or `columns` on the emoji keyboard
-      (scrolling sideways); the other stays empty. */
+  /** A category in the picker's list (the desktop's panel, the reaction sheet). */
   struct Section {
     ui::String id;
     ui::String element_id;
     ui::String label;
     std::vector<Cell> cells;
-    std::vector<Column> columns;
-    /** Its width: the keyboard's columns side by side (the engine gives a flex item no more than the row's width), or
-        "auto" in the list. */
-    ui::String width = "auto";
   };
-
-  /** The emoji keyboard's rows (Hongwei 2026-12-17: as the iPhone's, four rows scrolling left and right). */
-  static constexpr size_t kKeyboardRows = 4;
-  /** A keyboard column's width (.emoji-keyboard-column in components.rcss). */
-  static constexpr int kKeyboardColumnDp = 46;
 
   EmojiPicker();
   ~EmojiPicker() override = default;
@@ -98,9 +88,12 @@ public:
   void Close();
   /** The phone's emoji keyboard: closes it and brings the keyboard up in its field. */
   void CloseToKeyboard();
-  /** After each frame's layout (Application): a tapped category is scrolled to, and the view kept in place when
-      categories were loaded or unloaded before it, once those are laid out. */
+  /** After each frame's layout (Application): the emoji keyboard's grid element gets its emoji; in the list, a tapped
+      category is scrolled to, and the view kept in place when categories were loaded or unloaded before it, once
+      those are laid out. */
   void AfterLayout();
+  /** Keeps the recent emoji tapped so far (the app's move to the background, its quit); closing does it too. */
+  void FlushRecents();
   /** Shown as an overlay or as the keyboard-area panel. */
   bool IsOpen() const { return layer_id_ >= 0 || bottom_chrome_mode_; }
 
@@ -124,17 +117,30 @@ private:
   void OnEmojiPicked(const std::string& glyph);
   void EraseLast();
   void UpdateActiveFromScroll();
+  /** The emoji keyboard's: the category of the column at the view's left edge. */
+  int KeyboardActiveIndex(ui::Element& body);
+  /** The tabs, the category and its name for category `active_index`; true when anything changed. */
+  bool SetActive(int active_index);
   void ScrollToCategory(const std::string& category_id);
   /** The active category's name over the emoji keyboard; true when it changed. */
   bool SetActiveLabel(int active_index);
+  void PickAt(ui::Event& event);
+  /** The emoji keyboard's press preview: the pressed emoji, bigger, in a bubble over its place (as the iPhone's). */
+  void ShowKeyPopup(ui::Event& event);
+  /** Gone when the finger lifts, though a quick tap still shows it kKeyPopupMinimum; `now`: at once (a scroll). */
+  void HideKeyPopup(bool now);
   void EnsureWindowAround(int center_index);
   void ApplyPendingScrollAdjust();
   bool IsBottomChromeEmojiOpen() const;
   ui::Element* FindById(const std::string& id) const;
+  /** The emoji keyboard's scrolling body or the list's. */
   ui::Element* FindScrollBody() const;
   ui::Element* FindSectionElement(const std::string& category_id) const;
 
   static void SelectEmojiCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList& args);
+  static void PickEmojiCallback(ui::DataModelHandle, ui::Event& event, const ui::VariantList&);
+  static void PressEmojiCallback(ui::DataModelHandle, ui::Event& event, const ui::VariantList&);
+  static void ReleaseEmojiCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&);
   static void SelectCategoryCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList& args);
   static void OnScrollCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&);
   static void CancelCallback(ui::DataModelHandle, ui::Event&, const ui::VariantList&);
@@ -171,16 +177,38 @@ private:
   ui::String active_category_;
   ui::String active_label_;
   std::vector<RailTab> rail_tabs_;
+  /** The categories shown, fixed while the picker is up (a pick reorders the recent ones at the next open). */
+  std::vector<EmojiCategory> categories_;
+  /** The list's (the emoji keyboard has none: its grid draws them). */
   std::vector<Section> sections_;
+  /** The emoji keyboard's emoji, drawn by its <emoji-grid>, which is this wide. */
+  std::shared_ptr<const EmojiKeyboardGrid> keyboard_grid_;
+  ui::String keyboard_width_ = "0dp";
+  /** A tapped category and the scroll offset its jump made: it stays the active one there, though the scroll could not
+      bring it to the left edge (the last categories). */
+  std::optional<std::pair<int, float>> keyboard_jump_;
+  /** The press preview (ShowKeyPopup): what it shows and where (px in .emoji-picker). */
+  struct KeyPopup {
+    bool shown = false;
+    ui::String glyph;
+    ui::String left = "0px";
+    ui::String top = "0px";
+    ui::String width = "0px";
+    ui::String height = "0px";
+  };
+  KeyPopup key_popup_;
+  std::chrono::steady_clock::time_point key_popup_since_;
+  /** A quick tap's preview, still up till then (AfterLayout takes it down). */
+  std::optional<std::chrono::steady_clock::time_point> key_popup_until_;
   /** App-side window: cells bound for [window_begin, window_end); grow end on scroll, unload above. */
   int window_begin_ = 0;
   int window_end_ = 0;
-  /** Scroll restore after unloading sections before the viewport (the list's height or the keyboard's width shrinks):
-      the scroll extent and offset before, along the scrolling axis. */
+  /** Scroll restore after unloading sections before the viewport (the list's height shrinks): its scroll height and
+      top before. */
   std::optional<float> pending_scroll_extent_before_;
   std::optional<float> pending_scroll_offset_before_;
-  /** A category tapped, scrolled to once its sections are laid out (AfterLayout); till then the scroll the layout makes
-      is no reader's (UpdateActiveFromScroll waits). */
+  /** In the list, a category tapped, scrolled to once its sections are laid out (AfterLayout); till then the scroll the
+      layout makes is no reader's (UpdateActiveFromScroll waits). */
   std::optional<std::string> jump_to_;
 
   ShellNavigationPorts shell_navigation_;

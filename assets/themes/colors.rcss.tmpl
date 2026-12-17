@@ -1300,8 +1300,23 @@ select selectbox option:hover {
   background-color: {{fill-2}};
 }
 
+.emoji-keyboard-tab-icon,
+.emoji-picker-rail-icon {
+  image-color: {{label-2}};
+}
+
+.emoji-keyboard-tab--active .emoji-keyboard-tab-icon,
+.emoji-picker-rail-tab--active .emoji-picker-rail-icon {
+  image-color: {{label}};
+}
+
 .emoji-keyboard-delete svg {
   image-color: {{label-2}};
+}
+
+.emoji-key-popup {
+  background-color: {{bg-card}};
+  box-shadow: 0 2dp 8dp {{x-float-shadow}};
 }
 
 .shell-page-sheet .shell-page-sheet-close,

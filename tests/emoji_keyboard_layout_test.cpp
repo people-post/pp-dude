@@ -1,11 +1,14 @@
 // The phone's emoji keyboard as the engine lays it out (INPUT.md § Emoji): the real picker opened for a field, in the
 // shell's bottom-chrome markup (ShellLayoutRml) with the real emoji_picker.rml, stylesheets and catalog. No title, no
-// grabber, no side rail; as on the iPhone, four rows of emoji scrolling sideways under the name of the category in view;
-// along the bottom, above the home indicator, the categories (recently used first) and the delete key. A pick goes to
-// the field and the keyboard stays up; the emoji key again closes it and focuses the field.
+// grabber, no side rail; as on the iPhone, four rows of emoji scrolling sideways under the name of the category in view,
+// drawn by one element (no element per emoji); along the bottom, above the home indicator, the categories (recently
+// used first) and the delete key. A pick goes to the field and the keyboard stays up; the emoji key again closes it and
+// focuses the field.
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
+#include "view/ElementEmojiGrid.h"
 #include "view/EmojiCatalog.h"
+#include "view/EmojiKeyboardGrid.h"
 #include "view/EmojiPicker.h"
 #include "view/ShellTypes.h"
 #include "view/shell/DataModelHost.h"
@@ -18,26 +21,37 @@
 #include <ui/paint/RenderInterface.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <regex>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace pbr {
 namespace {
 
 using pp::dude::view::BottomChromeSpec;
+using pp::dude::view::ElementEmojiGrid;
 using pp::dude::view::EmojiCatalog;
+using pp::dude::view::EmojiKeyboardGrid;
 using pp::dude::view::EmojiPicker;
 using pp::dude::view::ShellLayoutRml;
 using pp::dude::view::ShellState;
 
+/** Draws nothing; counts the meshes made and drawn. */
 class NullRender : public ui::RenderInterface {
 public:
-  ui::CompiledGeometryHandle CompileGeometry(ui::Span<const ui::Vertex>, ui::Span<const int>) override { return 1; }
-  void RenderGeometry(ui::CompiledGeometryHandle, ui::Vector2f, ui::TextureHandle) override {}
+  ui::CompiledGeometryHandle CompileGeometry(ui::Span<const ui::Vertex>, ui::Span<const int>) override {
+    ++compiled;
+    return 1;
+  }
+  void RenderGeometry(ui::CompiledGeometryHandle, ui::Vector2f, ui::TextureHandle) override { ++drawn; }
+  int compiled = 0;
+  int drawn = 0;
   void ReleaseGeometry(ui::CompiledGeometryHandle) override {}
   ui::TextureHandle LoadTexture(ui::Vector2i& dimensions, const ui::String&) override {
     dimensions = {24, 24};
@@ -88,6 +102,7 @@ protected:
     ui::SetRenderInterface(&renderer);
     initialized = ui::Initialise();
     ASSERT_TRUE(initialized);
+    pp::dude::view::RegisterEmojiGridElement();
     ASSERT_TRUE(ui::LoadFontFace(AssetPath("fonts/LatoLatin-Regular.ttf")));
     context = ui::CreateContext(kContext, {static_cast<int>(kWidth), static_cast<int>(kHeight)});
     ASSERT_NE(context, nullptr);
@@ -128,8 +143,12 @@ protected:
       document->GetElementById("shell-emoji-keyboard-mount")->SetInnerRML("");
     };
     picker.BindShellNavigation(std::move(navigation));
-    picker.BindRecents(
-        {[] { return std::vector<std::string>{kRecent}; }, [](const std::string& glyph) { return glyph; }});
+    picker.BindRecents({[] { return std::vector<std::string>{kRecent}; },
+                        [this](const std::string& glyph) {
+                          ++remembered;
+                          return glyph;
+                        },
+                        [this] { ++flushed; }});
   }
 
   void TearDown() override {
@@ -186,6 +205,27 @@ protected:
     document->GetElementsByClassName(found, cls);
     return found.empty() ? nullptr : found.front();
   }
+  ui::Element* Body() { return document->GetElementById("emoji-keyboard-body"); }
+  ElementEmojiGrid* Grid() {
+    return ui_dynamic_cast<ElementEmojiGrid*>(document->GetElementById("emoji-keyboard-grid"));
+  }
+  /** The grid's numbers as the picker has them: the catalog with the one recent emoji first. */
+  static EmojiKeyboardGrid Numbers() { return EmojiKeyboardGrid(EmojiCatalog::BuildWithRecent({kRecent})); }
+  static size_t CategoryIndex(const std::string& id) {
+    const std::vector<pp::dude::view::EmojiCategory> categories = EmojiCatalog::BuildWithRecent({kRecent});
+    for (size_t i = 0; i < categories.size(); ++i) {
+      if (categories[i].id == id) {
+        return i;
+      }
+    }
+    return categories.size();
+  }
+  /** A finger's tap at a point. */
+  void Tap(const ui::Vector2f point) {
+    context->ProcessMouseMove(static_cast<int>(point.x), static_cast<int>(point.y), 0);
+    context->ProcessMouseButtonDown(0, 0);
+    context->ProcessMouseButtonUp(0, 0);
+  }
   static ui::Vector2f At(ui::Element* e) { return e->GetAbsoluteOffset(ui::BoxArea::Border); }
   static ui::Vector2f SizeOf(ui::Element* e) { return e->GetBox().GetSize(ui::BoxArea::Border); }
 
@@ -198,6 +238,8 @@ protected:
   std::vector<std::string> inserted;
   bool focus_asked = false;
   int erased = 0;
+  int remembered = 0;
+  int flushed = 0;
 };
 
 TEST_F(EmojiKeyboardLayoutTest, ItIsAKeyboardWithTheCategoriesAndTheDeleteKeyAlongTheBottom) {
@@ -223,14 +265,28 @@ TEST_F(EmojiKeyboardLayoutTest, ItIsAKeyboardWithTheCategoriesAndTheDeleteKeyAlo
   EXPECT_TRUE(head->IsVisible());
   EXPECT_FLOAT_EQ(At(head).y, kHeight - kKeyboard) << "the category's name at the panel's top";
   EXPECT_EQ(Head(), Tr("emoji.category.recently_used"));
-  ui::Element* body = document->GetElementById("emoji-picker-body");
+  ui::Element* body = Body();
   ASSERT_NE(body, nullptr);
+  EXPECT_FALSE(document->GetElementById("emoji-picker-body")->IsVisible()) << "the list is the desktop's";
   EXPECT_FLOAT_EQ(At(body).y, At(head).y + SizeOf(head).y) << "the emoji under it";
   EXPECT_FLOAT_EQ(At(body).y + SizeOf(body).y, At(bar).y) << "down to the bar";
 
   const ui::ElementList tabs = All("emoji-keyboard-tab");
   ASSERT_EQ(tabs.size(), EmojiCatalog::StaticCategories().size() + 1) << "every category, recently used first";
   EXPECT_TRUE(tabs.front()->IsClassSet("emoji-keyboard-tab--active"));
+  // Plain icons, not the categories' colour emoji: the recently used one a clock.
+  for (ui::Element* tab : tabs) {
+    ui::ElementList icon;
+    tab->GetElementsByClassName(icon, "emoji-keyboard-tab-icon");
+    ASSERT_EQ(icon.size(), 1u);
+    const std::string src = icon[0]->GetAttribute<ui::String>("src", "").c_str();
+    EXPECT_EQ(src.rfind("../icons/v2/", 0), 0u) << src;
+  }
+  {
+    ui::ElementList icon;
+    tabs.front()->GetElementsByClassName(icon, "emoji-keyboard-tab-icon");
+    EXPECT_EQ(icon[0]->GetAttribute<ui::String>("src", ""), "../icons/v2/clock.svg");
+  }
   for (size_t i = 1; i < tabs.size(); ++i) {
     EXPECT_FALSE(tabs[i]->IsClassSet("emoji-keyboard-tab--active"));
     EXPECT_GT(At(tabs[i]).x, At(tabs[i - 1]).x) << "in a row";
@@ -243,34 +299,51 @@ TEST_F(EmojiKeyboardLayoutTest, ItIsAKeyboardWithTheCategoriesAndTheDeleteKeyAlo
   EXPECT_GE(SizeOf(erase).y, 44.f) << "a full touch target";
 }
 
-TEST_F(EmojiKeyboardLayoutTest, FourRowsScrollingSideways) {
+TEST_F(EmojiKeyboardLayoutTest, OneElementDrawsFourRowsScrollingSideways) {
   Open();
-  ui::Element* body = document->GetElementById("emoji-picker-body");
-  ASSERT_NE(body, nullptr);
-  const float row = SizeOf(body).y / 4.f;
-  const ui::ElementList cells = All("emoji-picker-cell", document->GetElementById("emoji-section-smileys"));
-  ASSERT_GT(cells.size(), 8u);
-  for (size_t i = 0; i < 8; ++i) {
-    // Down the first column, then down the second.
-    EXPECT_FLOAT_EQ(At(cells[i]).x, At(cells[0]).x + 46.f * static_cast<float>(i / 4)) << "cell " << i;
-    EXPECT_NEAR(At(cells[i]).y, At(body).y + row * static_cast<float>(i % 4), 0.01f) << "cell " << i;
-    EXPECT_NEAR(SizeOf(cells[i]).y, row, 0.01f);
-    EXPECT_FLOAT_EQ(SizeOf(cells[i]).x, 46.f);
-  }
-  // The one recently used emoji: a column of one, keeping the first row's height.
-  const ui::ElementList recent = All("emoji-picker-cell", document->GetElementById("emoji-section-recently_used"));
-  ASSERT_EQ(recent.size(), 1u);
-  EXPECT_FLOAT_EQ(At(recent[0]).y, At(body).y);
-  EXPECT_NEAR(SizeOf(recent[0]).y, row, 0.01f);
-  EXPECT_FLOAT_EQ(At(cells[0]).x, At(recent[0]).x + 46.f) << "the next category straight after it";
+  ui::Element* body = Body();
+  ElementEmojiGrid* grid = Grid();
+  ASSERT_NE(grid, nullptr);
+  ASSERT_NE(grid->Grid(), nullptr) << "it has the emoji";
+  const EmojiKeyboardGrid numbers = Numbers();
+  ASSERT_EQ(grid->Grid()->ColumnCount(), numbers.ColumnCount());
+  EXPECT_EQ(grid->GetNumChildren(), 0) << "no element per emoji";
+  EXPECT_TRUE(All("emoji-picker-cell").empty());
 
+  EXPECT_FLOAT_EQ(At(grid).x, At(body).x + 4.f) << "inside the body's inset";
+  EXPECT_FLOAT_EQ(SizeOf(grid).x, 46.f * static_cast<float>(numbers.ColumnCount())) << "every column, 46dp each";
+  EXPECT_FLOAT_EQ(SizeOf(grid).y, SizeOf(body).y) << "the rows share the body's height";
   EXPECT_GT(body->GetScrollWidth(), body->GetClientWidth() * 3.f) << "it scrolls sideways";
   EXPECT_FLOAT_EQ(body->GetScrollHeight(), body->GetClientHeight()) << "and not down";
+
+  // Down the first column, then down the second: the one recent emoji alone in the first (a column of one keeps the
+  // rows), the smileys straight after it.
+  const float row = SizeOf(grid).y / 4.f;
+  const auto glyph_at = [&](const float column, const float in_row) -> std::string {
+    const std::string* glyph = grid->GlyphAt(At(grid) + ui::Vector2f(46.f * column + 23.f, row * in_row + row / 2.f));
+    return glyph ? *glyph : "";
+  };
+  const std::vector<std::string> smileys = EmojiCatalog::BuildWithRecent({kRecent})[CategoryIndex("smileys")].glyphs;
+  EXPECT_EQ(glyph_at(0, 0), kRecent);
+  EXPECT_EQ(glyph_at(0, 1), "") << "nothing under it";
+  for (size_t i = 0; i < 8; ++i) {
+    EXPECT_EQ(glyph_at(1.f + static_cast<float>(i / 4), static_cast<float>(i % 4)), smileys[i]) << "emoji " << i;
+  }
+
+  // Drawn: only what the view shows (about nine columns of four), each emoji shaped once.
+  context->Render();
+  const int shaped = renderer.compiled;
+  const int drawn = renderer.drawn;
+  EXPECT_GT(drawn, 0);
+  EXPECT_LT(drawn, 400) << "not the ~1,000 emoji";
+  context->Render();
+  EXPECT_EQ(renderer.compiled, shaped) << "a second frame shapes nothing again";
+  EXPECT_LT(shaped, 400);
 }
 
 TEST_F(EmojiKeyboardLayoutTest, TheCategoriesFollowTheScrollAndATapScrollsToOne) {
   Open();
-  ui::Element* body = document->GetElementById("emoji-picker-body");
+  ui::Element* body = Body();
   const ui::ElementList tabs = All("emoji-keyboard-tab");
   const auto active = [&tabs]() {
     for (size_t i = 0; i < tabs.size(); ++i) {
@@ -280,54 +353,56 @@ TEST_F(EmojiKeyboardLayoutTest, TheCategoriesFollowTheScrollAndATapScrollsToOne)
     }
     return -1;
   };
+  const EmojiKeyboardGrid numbers = Numbers();
 
   // Scrolled by hand past the recently used one and into the smileys.
-  ui::Element* smileys = document->GetElementById("emoji-section-smileys");
-  body->SetScrollLeft(At(smileys).x - At(body).x + 100.f);
+  body->SetScrollLeft(46.f + 100.f);
   Step();
   EXPECT_EQ(active(), 1);
   EXPECT_EQ(Head(), Tr("emoji.category.smileys"));
 
-  // A tap on the last category (not loaded yet): its first column at the body's left edge, its name over it.
+  // A tap on a category: its first column at the body's left edge, its name over it, at once.
+  const size_t animals = CategoryIndex("animals");
+  ASSERT_LT(animals, tabs.size());
+  tabs[animals]->Click();
+  EXPECT_FLOAT_EQ(body->GetScrollLeft(), 46.f * static_cast<float>(numbers.FirstColumn(animals)));
+  Step();
+  EXPECT_EQ(active(), static_cast<int>(animals));
+  EXPECT_EQ(Head(), Tr("emoji.category.animals"));
+  const std::string* first = Grid()->GlyphAt(At(body) + ui::Vector2f(4.f + 23.f, 10.f));
+  ASSERT_NE(first, nullptr);
+  EXPECT_EQ(*first, EmojiCatalog::BuildWithRecent({kRecent})[animals].glyphs.front());
+
+  // The last one: there too (or as far as the scroll goes), and it is the one shown as tapped.
   tabs.back()->Click();
   Step();
-  Step();
-  ui::Element* flags = document->GetElementById("emoji-section-flags");
-  ASSERT_FALSE(All("emoji-picker-cell", flags).empty()) << "loaded";
-  EXPECT_NEAR(At(flags).x, At(body).x, 0.5f);
+  EXPECT_FLOAT_EQ(body->GetScrollLeft(), std::min(46.f * static_cast<float>(numbers.FirstColumn(tabs.size() - 1)),
+                                                  body->GetScrollWidth() - body->GetClientWidth()));
   EXPECT_EQ(active(), static_cast<int>(tabs.size()) - 1);
   EXPECT_EQ(Head(), Tr("emoji.category.flags"));
 
-  // Back to the start by hand: the first category still loaded shows; the ones before it load in front of it and it
-  // stays where it is, for the finger to go on into them.
-  ASSERT_TRUE(All("emoji-picker-cell", document->GetElementById("emoji-section-smileys")).empty()) << "unloaded";
+  // Back to the start by hand.
   body->SetScrollLeft(0.f);
   Step();
-  ui::Element* first = nullptr;
-  for (ui::Element* section : All("emoji-picker-section")) {
-    if (!All("emoji-picker-cell", section).empty()) {
-      first = section;
-      break;
-    }
-  }
-  ASSERT_NE(first, nullptr);
-  const float shown_at = At(first).x;
-  Step();
-  EXPECT_FALSE(All("emoji-picker-cell", document->GetElementById("emoji-section-smileys")).empty()) << "loaded again";
-  EXPECT_NEAR(At(first).x, shown_at, 0.5f) << "and nothing moved";
-  EXPECT_GT(body->GetScrollLeft(), 0.f);
+  EXPECT_EQ(active(), 0);
+  EXPECT_EQ(Head(), Tr("emoji.category.recently_used"));
 }
 
 TEST_F(EmojiKeyboardLayoutTest, PicksAndDeletesGoToTheFieldAndTheEmojiKeyTakesTheKeyboardBack) {
   Open();
-  const ui::ElementList cells = All("emoji-picker-cell", document->GetElementById("emoji-section-smileys"));
-  ASSERT_GT(cells.size(), 2u);
-  cells[1]->Click();
-  cells[2]->Click();
+  ElementEmojiGrid* grid = Grid();
+  ASSERT_NE(grid, nullptr);
+  const float row = SizeOf(grid).y / 4.f;
+  const std::vector<std::string> smileys = EmojiCatalog::BuildWithRecent({kRecent})[CategoryIndex("smileys")].glyphs;
+  Tap(At(grid) + ui::Vector2f(46.f + 23.f, row / 2.f));
+  Tap(At(grid) + ui::Vector2f(46.f + 23.f, row + row / 2.f));
+  Tap(At(grid) + ui::Vector2f(23.f, row + row / 2.f)); // under the one recent emoji: nothing
   Step();
-  ASSERT_EQ(inserted.size(), 2u);
+  ASSERT_EQ(inserted, (std::vector<std::string>{smileys[0], smileys[1]}));
   EXPECT_FALSE(focus_asked) << "the field takes no focus: the on-screen keyboard stays down";
   EXPECT_TRUE(picker.IsOpen()) << "the keyboard stays up for the next one";
+  EXPECT_EQ(remembered, 2);
+  EXPECT_EQ(flushed, 0) << "the recent ones are kept once, when it closes";
 
   One("emoji-keyboard-delete")->Click();
   Step();
@@ -339,6 +414,53 @@ TEST_F(EmojiKeyboardLayoutTest, PicksAndDeletesGoToTheFieldAndTheEmojiKeyTakesTh
   EXPECT_FALSE(picker.IsOpen());
   EXPECT_FALSE(chrome_open);
   EXPECT_EQ(context->GetFocusElement(), document->GetElementById("draft-input"));
+  EXPECT_EQ(flushed, 1);
+}
+
+TEST_F(EmojiKeyboardLayoutTest, APressShowsTheEmojiBiggerOverItsPlaceTillTheFingerLifts) {
+  Open();
+  ElementEmojiGrid* grid = Grid();
+  ASSERT_NE(grid, nullptr);
+  ui::Element* popup = document->GetElementById("emoji-key-popup");
+  ASSERT_NE(popup, nullptr);
+  EXPECT_FALSE(popup->IsVisible());
+
+  // The finger down on the smileys' second emoji (first column, second row).
+  const float row = SizeOf(grid).y / 4.f;
+  const ui::Vector2f place = At(grid) + ui::Vector2f(46.f, row);
+  context->ProcessMouseMove(static_cast<int>(place.x + 23.f), static_cast<int>(place.y + row / 2.f), 0);
+  const auto pressed = std::chrono::steady_clock::now();
+  context->ProcessMouseButtonDown(0, 0);
+  Step();
+  ASSERT_TRUE(popup->IsVisible());
+  const std::vector<std::string> smileys = EmojiCatalog::BuildWithRecent({kRecent})[CategoryIndex("smileys")].glyphs;
+  ui::ElementList glyph;
+  popup->GetElementsByClassName(glyph, "emoji-key-popup-glyph");
+  ASSERT_EQ(glyph.size(), 1u);
+  EXPECT_EQ(glyph[0]->GetInnerRML(), smileys[1]);
+  EXPECT_NEAR(At(popup).x + SizeOf(popup).x / 2.f, place.x + 23.f, 1.f) << "centred over the place";
+  EXPECT_NEAR(At(popup).y + SizeOf(popup).y, place.y + row, 1.f) << "its bottom on the place's";
+  EXPECT_GT(SizeOf(popup).y, row + 20.f) << "rising over it";
+  EXPECT_GT(SizeOf(popup).x, 46.f);
+
+  // Lifted at once (a quick tap): still up a moment, then gone; the emoji went in.
+  context->ProcessMouseButtonUp(0, 0);
+  Step();
+  if (std::chrono::steady_clock::now() - pressed < std::chrono::milliseconds(90)) {
+    EXPECT_TRUE(popup->IsVisible()); // (a loaded machine may take longer than the moment itself)
+  }
+  EXPECT_EQ(inserted, (std::vector<std::string>{smileys[1]}));
+  std::this_thread::sleep_for(std::chrono::milliseconds(150));
+  Step();
+  EXPECT_FALSE(popup->IsVisible());
+
+  // A press that turns into a drag: gone as the grid scrolls.
+  context->ProcessMouseButtonDown(0, 0);
+  Step();
+  ASSERT_TRUE(popup->IsVisible());
+  Body()->SetScrollLeft(100.f);
+  Step();
+  EXPECT_FALSE(popup->IsVisible());
 }
 
 } // namespace

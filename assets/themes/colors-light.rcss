@@ -1290,8 +1290,23 @@ select selectbox option:hover {
   background-color: #7878801f;
 }
 
+.emoji-keyboard-tab-icon,
+.emoji-picker-rail-icon {
+  image-color: #3c3c4399;
+}
+
+.emoji-keyboard-tab--active .emoji-keyboard-tab-icon,
+.emoji-picker-rail-tab--active .emoji-picker-rail-icon {
+  image-color: #000000;
+}
+
 .emoji-keyboard-delete svg {
   image-color: #3c3c4399;
+}
+
+.emoji-key-popup {
+  background-color: #ffffff;
+  box-shadow: 0 2dp 8dp #00000029;
 }
 
 .shell-page-sheet .shell-page-sheet-close,

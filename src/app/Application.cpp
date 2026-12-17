@@ -128,6 +128,7 @@
 #include "view/avatar/AvatarViewController.h"
 #include "view/QrFullController.h"
 #include "view/avatar/ElementAvatarCrop.h"
+#include "view/ElementEmojiGrid.h"
 #include "present/scan/QrScanController.h"
 #include "view/scan/ElementScanPreview.h"
 #include "present/contacts/ContactsNotifyPorts.h"
@@ -1454,6 +1455,7 @@ bool Application::InitializeUiHost(const char* window_title, int window_width, i
   RegisterCallVideoTileElement();
   RegisterScanPreviewElement();
   RegisterAvatarCropElement();
+  RegisterEmojiGridElement();
 
 #ifdef PP_ENABLE_DEBUGGER
   ui::Debugger::Initialise(ui::CreateContext("debugger", ui::Vector2i(0, 0)));
@@ -2823,6 +2825,9 @@ void Application::WireUnlockPinAndFlow() {
     if (mascot_packs_) {
       mascot_packs_->OnBackground(); // a clean move away: the look pack's crash guard is cleared
     }
+    if (emoji_picker_) {
+      emoji_picker_->FlushRecents(); // the emoji tapped while the keyboard is up, kept before the app may be ended
+    }
     TouchGrace(); // best effort: a phone already locked keeps the entry unreadable and the touch is skipped
     StopGraceTimer();
     if (badges_) {
@@ -3333,6 +3338,7 @@ bool Application::MountPresenters(ui::Context* context) {
     people_picker_->BindContactsPorts({});
     people_picker_->BindPickerPorts({});
     if (emoji_picker_) {
+      emoji_picker_->FlushRecents();
       emoji_picker_->BindShellNavigation({});
       emoji_picker_->BindShellFeedback({});
       emoji_picker_->BindFlowCoordinator({});
@@ -4080,6 +4086,9 @@ void Application::Shutdown() {
   shutdown_run_ = true;
   if (mascot_packs_) {
     mascot_packs_->OnBackground(); // a normal quit: the look pack's crash guard is cleared
+  }
+  if (emoji_picker_) {
+    emoji_picker_->FlushRecents();
   }
   StartupMark("shutdown_begin");
   StartupPhase shutdown_total("Application::Shutdown");
