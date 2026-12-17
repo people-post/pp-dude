@@ -88,6 +88,7 @@ left, the step's title, Next / Done on the right. Sheets with one step keep thei
 ## 5. What the person sees change
 
 - Back and menu buttons stay put as pages slide; their press shows.
+- Home has no title (NV009).
 - Titles move into the bar: every pushed page has a small centred title (a contact's name, "Group info"…); the blocked
   list and Groups lose the large title in their content (NV004). Kenneth checks the look.
 - Coming back to a tab shows where they were (NV002).
@@ -102,7 +103,7 @@ Today's phone bars (survey of 2026-12-17) and where each item goes. "Bar" is the
 
 | Page (stack) | Left today | Centre today → bar | Right today → block | Notes |
 |---|---|---|---|---|
-| Home (Home, first) | menu → `open_ai_drawer()` (window) | small `nav.home` / `home.title`; large title only on the dynamic Home | sliders → `home_edit_open()` (shell, dynamic Home only) | The menu is a left item of the first page (not a back). The minimal Home's small title probably never shows today (no `root-scroll` on the phone's minimal page): decide with Kenneth whether it has a title. |
+| Home (Home, first) | menu → `open_ai_drawer()` (window) | small `nav.home` / `home.title`; large title only on the dynamic Home → none (NV009) | sliders → `home_edit_open()` (shell, dynamic Home only) | The menu is a left item of the first page (not a back). |
 | Chats (Chats, first) | — | large `nav.sessions` with the link dot and text; small title when collapsed | scan → `open_scan_qr()` (window), compose → `open_new_session_menu()` (shell) | The bar passes touches through except its buttons, as now. |
 | Me / Settings home (Me, first) | back to a chat under it (`hidden_tab_back`, only with a chat) | `settings.title` | — | The back goes (NV007). Gets the large title of a first page (NV004). |
 | Settings section (Me) | `back_to_list()` | `{{selected_title}}` | — | Becomes an entry; back is the stack's. |

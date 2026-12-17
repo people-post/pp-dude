@@ -32,7 +32,7 @@ The back button is the round chevron, with no title of the page it returns to.
 
 **Status:** Accepted (Hongwei, 2026-12-17)
 
-The first page of a tab's stack (Home, Chats, Me) has the large title that collapses into the bar's small title as it
+The first page of a tab's stack (Chats, Me; Home has none, NV009) has the large title that collapses into the bar's small title as it
 scrolls. Every pushed page has a small centred title in the bar (or the chat's own centre) and no large title.
 
 **Consequence:** the blocked list and Groups lose the 28dp large title in their content (the settings pages already
@@ -41,7 +41,7 @@ to check the look (design § 5).
 
 ## NV005 — Each entry can be shown again from its route
 
-**Status:** Proposed
+**Status:** Accepted (Hongwei, 2026-12-17)
 
 A stack entry keeps its route (the view and what it shows: a thread id, a contact id, a settings section and page),
 not a live model. When an entry comes back on the screen (a pop, a tab switch back, the page under a swipe), its owner
@@ -53,7 +53,7 @@ replaces them.
 
 ## NV006 — Contacts is a page pushed on the current stack
 
-**Status:** Proposed
+**Status:** Accepted (Hongwei, 2026-12-17)
 
 Contacts stops being a hidden tab: an invite, the avatar or "Contacts" elsewhere pushes it onto the stack of the tab
 the person is on, and its back is the stack's back.
@@ -63,7 +63,7 @@ HiddenTab dismiss target, the chat kept under it). As a push it needs none of th
 
 ## NV007 — Something that leads to Settings switches to the Me tab
 
-**Status:** Proposed
+**Status:** Accepted (Hongwei, 2026-12-17)
 
 A hint in a chat or the AI that opens a settings page switches to the Me tab with that page pushed on its stack. The
 chat stays on the Chats stack (NV002), so the Chats tab returns to it; Settings home has no back to the chat any more.
@@ -72,8 +72,18 @@ chat stays on the Chats stack (NV002), so the Chats tab returns to it; Settings 
 
 ## NV008 — The page says whether the tab bar shows
 
-**Status:** Proposed
+**Status:** Accepted (Hongwei, 2026-12-17)
 
 Each page's description says whether the tab bar shows over it. As today: hidden on a chat (its composer is at the
 bottom), shown over the other pushed pages (today it is drawn above the pushed pages of Home, Chats and Me, z 35, and
 not on the Contacts pages).
+
+## NV009 — Home has no title
+
+**Status:** Accepted (Hongwei, 2026-12-17)
+
+Home's bar shows its menu (left) and, on the dynamic Home, its edit button (right), and no title, small or large. The
+minimal Home's small title (`nav.home`) goes.
+
+**Why:** Home is the AI's page; the tab bar already names it, and its small title did not show on phones anyway (it
+appears only when a large title collapses, and the minimal Home has none).
