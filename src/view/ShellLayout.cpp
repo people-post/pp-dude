@@ -55,6 +55,22 @@ bool ShellLayout::TabHasSecondary(NavTab tab) {
   return NavContentKey(tab) != nullptr;
 }
 
+std::string ShellLayout::StackBarView(const ShellState& state, const NavEntry* entry) {
+  if (!entry) {
+    const char* first = state.nav_tab == NavTab::Home ? "home" : NavContentKey(state.nav_tab);
+    return first ? first : "";
+  }
+  switch (entry->kind) {
+    case NavEntryKind::Chat:
+      return "chat";
+    case NavEntryKind::Page:
+      return entry->page.spec.key;
+    case NavEntryKind::Section:
+      return entry->section;
+  }
+  return {};
+}
+
 const char* ShellLayout::ExpandedNavContentKey(NavTab tab) {
   return tab == NavTab::Home ? "ai_list" : NavContentKey(tab);
 }

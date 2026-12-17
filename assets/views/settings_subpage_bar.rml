@@ -1,0 +1,11 @@
+<!-- A settings page's item in its stack's bar on phones (projects/nav-stacks § 3): a pick-one page's "?" asks the AI
+     about the setting. -->
+<div class="stack-bar-block" data-model="settings">
+  <div class="stack-bar-items row">
+    <button class="pane-nav-btn settings-subpage-help" type="button"
+            data-if="security_page == 'choice' && choice_help_topic != ''"
+            data-event-click="ask_setting_help(choice_help_topic)">
+      <svg src="../icons/v2/help-circle.svg" width="24" height="24"></svg>
+    </button>
+  </div>
+</div>

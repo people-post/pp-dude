@@ -51,7 +51,16 @@
   pages every small title row of their own (`pane-nav-title` is gone).
   - Visible: Settings opens with a large title; Home has no title; under a first entry the bar's title fades back in
     on a pop only if the large title was away.
-- nv3 done. **Next: nv4** — the bar's buttons and the chat's centre.
+- nv3 done.
+- **nv4a built: the pages' items in the bar (§ 3).** Each page with bar items has a `<key>_bar` view the shell mounts
+  into the stack bar: Home's menu and Edit Home, Chats' scan and compose, Contacts' add, a pick-one settings page's
+  "?". The top page's and the under page's cross-fade with the slide; only the top's take touches. The AI drawer now
+  sits above the bar.
+  - Visible: the buttons stay put while pages slide and cross-fade to the next page's; the settings "?" is a bar button
+    (24dp icon, 12dp from the edge, as the others).
+  - Built differently from § 3's sketch: the block is a view of its own beside the page's (DESIGN § 3, "As built").
+- **Next: nv4b** — the chat's centre (avatar, name, status, call state) and its call / more items in the bar, and the
+  search and forward modes that replace them.
 
 Before it: #1090 (pages instead of stacked sheets, `Motion` / `Slide`, the squeeze of the page under every push) and
 #1097 (`RoundButtonPress`: a round button's quick tap shows its press before the action; kept, since a bar button can

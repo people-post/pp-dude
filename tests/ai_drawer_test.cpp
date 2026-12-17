@@ -660,6 +660,48 @@ TEST_F(ShellDrawerTest, APickedConversationClosesTheDrawerAndOpensOverTheAiPage)
   EXPECT_FALSE(host_.AiDrawerRowSwipesAttached());
 }
 
+// The stack bar holds the shown page's items (projects/nav-stacks § 3, ShellHost::MountStackBarBlocks): Home's menu on
+// its first page; a chat opened over it takes the top slot and Home's items wait in the one under it, to fade back in
+// on the way back.
+TEST_F(ShellDrawerTest, TheStackBarHoldsTheShownPagesItemsAndTheOnesUnderIt) {
+  ui::Element* top = ById("shell-stack-block");
+  ui::Element* under = ById("shell-stack-block-under");
+  ASSERT_NE(top, nullptr);
+  ASSERT_NE(under, nullptr);
+  const auto holds = [](ui::Element* slot, const char* cls) {
+    ui::ElementList found;
+    slot->GetElementsByClassName(found, cls);
+    return !found.empty();
+  };
+  EXPECT_EQ(top->GetAttribute<ui::String>("mounted-bar", ""), "home_bar");
+  ASSERT_TRUE(holds(top, "home-drawer-btn"));
+  EXPECT_EQ(under->GetNumChildren(), 0) << "nothing under a first page";
+  ui::ElementList menu;
+  top->GetElementsByClassName(menu, "home-drawer-btn");
+  // A click (this document's stylesheet gives the button no box; StackBarLayoutTest taps it where it sits).
+  menu.front()->DispatchEvent(ui::EventId::Click, {});
+  context_->Update();
+  EXPECT_TRUE(host_.State().ai_drawer_open) << "the bar's menu opens the drawer";
+  host_.CloseAiDrawer();
+  Settle();
+
+  host_.SetPrimaryPane("chat");
+  host_.OpenCompactChat("chat-1");
+  Settle();
+  top = ById("shell-stack-block");
+  under = ById("shell-stack-block-under");
+  EXPECT_FALSE(holds(top, "home-drawer-btn")) << "the chat's";
+  EXPECT_EQ(under->GetAttribute<ui::String>("mounted-bar", ""), "home_bar");
+  EXPECT_TRUE(holds(under, "home-drawer-btn")) << "Home's, under it";
+
+  ASSERT_TRUE(host_.HandleDismiss());
+  Settle();
+  top = ById("shell-stack-block");
+  under = ById("shell-stack-block-under");
+  EXPECT_TRUE(holds(top, "home-drawer-btn")) << "back on Home's first page";
+  EXPECT_EQ(under->GetNumChildren(), 0);
+}
+
 TEST_F(ShellDrawerTest, OpeningLetsGoOfTheKeyboard) {
   ui::Element* probe = ById("probe");
   ASSERT_NE(probe, nullptr);

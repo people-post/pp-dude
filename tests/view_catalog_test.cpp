@@ -155,3 +155,15 @@ TEST(ViewCatalogKeyTest, TheWideLayoutPicksAPagesWideViewWhenItHasOne) {
   EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("contacts", false), "contacts");
   EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("contact_detail", false), "contact_detail");
 }
+
+// A page's items in its stack's bar on phones are its `<key>_bar` view (projects/nav-stacks § 3); a page without items
+// has none.
+TEST(ViewCatalogBarTest, APagesBarIsItsBarViewWhenItHasOne) {
+  EXPECT_EQ(pbr::ViewCatalog::BarKey("home"), "home_bar");
+  EXPECT_EQ(pbr::ViewCatalog::BarKey("sidebar"), "sidebar_bar");
+  EXPECT_EQ(pbr::ViewCatalog::BarKey("contacts"), "contacts_bar");
+  EXPECT_EQ(pbr::ViewCatalog::BarKey("settings_subpage"), "settings_subpage_bar");
+  EXPECT_EQ(pbr::ViewCatalog::BarKey("blocked_people"), "");
+  EXPECT_EQ(pbr::ViewCatalog::BarKey(""), "");
+  EXPECT_EQ(pbr::ViewCatalog::ResolvePath("home_bar"), "views/home_bar.rml");
+}

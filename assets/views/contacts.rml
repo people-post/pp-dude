@@ -1,14 +1,9 @@
 <div class="contacts-panel" data-model="contacts">
   <!-- Phones: Contacts is a page pushed on the shown tab's stack (projects/nav-stacks NV006): the stack bar above has
-       its back and its title (NV004); this bar keeps the add button on the right. -->
+       its back, its title (NV004) and its add button (contacts_bar.rml); this bar is their material. -->
   <div class="pane-nav">
     <div class="pane-nav-bg"></div>
     <div class="bar-fade"></div>
-    <div class="pane-nav-actions row">
-      <button class="pane-nav-btn" type="button" data-event-click="on_add_contact_menu()">
-        <svg src="../icons/v2/plus.svg" width="24" height="24"></svg>
-      </button>
-    </div>
   </div>
   <div class="contacts-list-view nav-bar-scroll">
     <div class="contacts-header row">

@@ -116,7 +116,7 @@ TEST(ShellLayoutRmlTest, TheRailHasTheFourSectionsAndNoScanEntry) {
   EXPECT_FALSE(Has(rail, "qr-code.svg"));
   EXPECT_FALSE(Has(rail, "scan.title"));
   EXPECT_TRUE(Has(ReadAsset("views/contacts_wide.rml"), "open_scan_qr()")) << "the Contacts page keeps its scan button";
-  EXPECT_TRUE(Has(ReadAsset("views/sidebar.rml"), "open_scan_qr()")) << "the phone's Chats bar is untouched";
+  EXPECT_TRUE(Has(ReadAsset("views/sidebar_bar.rml"), "open_scan_qr()")) << "the phone's Chats bar keeps its scan";
 }
 
 TEST(ShellLayoutRmlTest, ACompactWindowHasTheTabBarAndSettingsIsItsThirdSegment) {
@@ -295,6 +295,10 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
   const std::string page = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_EQ(Count(page, "icons/v2/back.svg"), 1u) << "one back: the bar's";
   EXPECT_FALSE(Has(page, "transient_back()"));
+  // The page's items and those of the one under it, in two slots ShellHost fills (projects/nav-stacks § 3).
+  EXPECT_TRUE(Has(page,
+                  "<div class=\"shell-stack-block shell-stack-block--under\" id=\"shell-stack-block-under\">"
+                  "</div><div class=\"shell-stack-block\" id=\"shell-stack-block\"></div>"));
   // Its title and the one under it cross-fade on a pop (NV004); the pages' own title rows are hidden on the phone.
   EXPECT_TRUE(Has(page,
                   "<p class=\"shell-stack-title\" id=\"shell-stack-title\">{{stack_title}}</p>"

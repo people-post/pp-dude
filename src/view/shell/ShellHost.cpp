@@ -1806,12 +1806,17 @@ std::vector<Slide::Track> ShellHost::StackBarTracks() const {
   }
   ui::ElementDocument* doc = context_->GetDocument(0);
   std::vector<Slide::Track> tracks;
-  // The titles cross-fade: the top one is there while its page is, the one under comes in as the page leaves.
-  if (ui::Element* title = doc->GetElementById("shell-stack-title")) {
-    tracks.push_back({title, Slide::Channel::Opacity, 1.f, 0.f});
+  // The titles and the items cross-fade: the top ones are there while their page is, the ones under come in as the
+  // page leaves.
+  for (const char* id : {"shell-stack-title", "shell-stack-block"}) {
+    if (ui::Element* top = doc->GetElementById(id)) {
+      tracks.push_back({top, Slide::Channel::Opacity, 1.f, 0.f});
+    }
   }
-  if (ui::Element* under = doc->GetElementById("shell-stack-title-under")) {
-    tracks.push_back({under, Slide::Channel::Opacity, 0.f, 1.f});
+  for (const char* id : {"shell-stack-title-under", "shell-stack-block-under"}) {
+    if (ui::Element* under = doc->GetElementById(id)) {
+      tracks.push_back({under, Slide::Channel::Opacity, 0.f, 1.f});
+    }
   }
   // The one entry over the first page: the chevron comes and goes with it.
   if (ShellLayout::Stack(state_).Entries().size() == 1) {
@@ -2093,6 +2098,31 @@ void ShellHost::DirtyNavChrome() {
   SyncStackBar();
 }
 
+void ShellHost::MountStackBarBlocks() {
+  if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
+    return;
+  }
+  ui::ElementDocument* doc = context_->GetDocument(0);
+  const std::vector<NavEntry>& entries = ShellLayout::Stack(state_).Entries();
+  const NavEntry* top = entries.empty() ? nullptr : &entries.back();
+  const NavEntry* under = entries.size() >= 2 ? &entries[entries.size() - 2] : nullptr;
+  const auto mount = [doc](const char* slot_id, const std::string& bar_key) {
+    ui::Element* slot = doc->GetElementById(slot_id);
+    if (!slot || slot->GetAttribute<ui::String>("mounted-bar", "") == bar_key) {
+      return; // a slot keeps what it holds until its view changes; a rebuilt root has empty slots
+    }
+    slot->SetAttribute("mounted-bar", bar_key);
+    if (bar_key.empty()) {
+      slot->SetInnerRML("");
+    } else {
+      RmlMount::MountInner(slot, ViewCatalog::LoadBody(bar_key));
+    }
+  };
+  mount("shell-stack-block", ViewCatalog::BarKey(ShellLayout::StackBarView(state_, top)));
+  // Under the first entry is the tab's first page; under a first page nothing.
+  mount("shell-stack-block-under", top ? ViewCatalog::BarKey(ShellLayout::StackBarView(state_, under)) : std::string());
+}
+
 // A tab's first page names itself in its large title, and in the stack bar once that has scrolled away: Chats and
 // Settings; Home has no title (projects/nav-stacks NV004, NV009).
 ui::String ShellHost::FirstPageTitle(const NavTab tab) {
@@ -2151,11 +2181,13 @@ void ShellHost::SyncStackBar() {
   }
   if (top != stack_bar_top_) {
     stack_bar_top_ = std::move(top);
+    MountStackBarBlocks();
     nav_bar_scroll_.ShowTopBar(entry && entry->kind == NavEntryKind::Chat);
     // A slide that ended hidden (a pop with no remount: a settings section) leaves its values on the bar's parts; the
     // new top's start from the stylesheet. A push about to play sets its own start.
     if (compact && context_ && context_->GetNumDocuments() > 0) {
-      for (const char* id : {"shell-stack-back", "shell-stack-title", "shell-stack-title-under"}) {
+      for (const char* id : {"shell-stack-back", "shell-stack-title", "shell-stack-title-under", "shell-stack-block",
+                             "shell-stack-block-under"}) {
         if (ui::Element* part = context_->GetDocument(0)->GetElementById(id)) {
           part->RemoveProperty("opacity");
         }
@@ -4117,6 +4149,7 @@ void ShellHost::MountPaneBodies() {
     }
   }
 
+  MountStackBarBlocks();
   RemountBottomChromeNow();
   RefreshDismissGestures();
 }

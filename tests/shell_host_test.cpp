@@ -598,6 +598,25 @@ TEST(ShellHostPhoneTabsTest, TheStackBarsChevronFollowsTheShownStack) {
   EXPECT_FALSE(desktop.State().stack_back_shown) << "the desktop's pages keep their own back";
 }
 
+// The view whose items the stack bar shows (projects/nav-stacks § 3): the top entry's, or the tab's first page's.
+TEST(ShellHostPhoneTabsTest, TheStackBarShowsTheTopEntrysViewOrTheFirstPages) {
+  ShellState state;
+  state.layout_mode = LayoutMode::Compact;
+  state.nav_tab = NavTab::Home;
+  EXPECT_EQ(ShellLayout::StackBarView(state, nullptr), "home");
+  state.nav_tab = NavTab::Sessions;
+  EXPECT_EQ(ShellLayout::StackBarView(state, nullptr), "sidebar");
+  state.nav_tab = NavTab::Me;
+  EXPECT_EQ(ShellLayout::StackBarView(state, nullptr), "settings");
+  NavEntry chat{.kind = NavEntryKind::Chat, .thread_id = "t1"};
+  EXPECT_EQ(ShellLayout::StackBarView(state, &chat), "chat");
+  NavEntry page{.kind = NavEntryKind::Page};
+  page.page.spec.key = "contacts";
+  EXPECT_EQ(ShellLayout::StackBarView(state, &page), "contacts");
+  NavEntry section{.kind = NavEntryKind::Section, .section = "settings_subpage"};
+  EXPECT_EQ(ShellLayout::StackBarView(state, &section), "settings_subpage");
+}
+
 // The stack bar's titles (projects/nav-stacks NV004): the top entry's and the one under it, asked of the owners each
 // time the bar syncs, so a changed name shows without telling the shell. A chat has none (its centre is its own); a tab's
 // first page has its large title's, which the bar shows once that has scrolled away (the --first class), and which

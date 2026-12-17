@@ -117,7 +117,12 @@ protected:
         "width: " +
         std::to_string(width) + "dp; height: 800dp;\"><div class=\"sidebar-panel\" data-model=\"shell\">" +
         Translated(sidebar.substr(bar_begin, bar_end - bar_begin)) + "<div class=\"sidebar-sessions root-scroll\">" +
-        Translated(sidebar.substr(title_begin, title_end - title_begin)) + "</div></div></div></body></rml>";
+        Translated(sidebar.substr(title_begin, title_end - title_begin)) +
+        "</div></div>"
+        // The stack bar over it, Chats' items in its top slot, as ShellHost mounts them (projects/nav-stacks § 3).
+        "<div class=\"shell-stack-bar-host shell-layer-compact\" data-model=\"window\"><div class=\"shell-stack-bar\">"
+        "<div class=\"shell-stack-block\" id=\"shell-stack-block\">" +
+        Translated(Asset("views/sidebar_bar.rml")) + "</div></div></div></div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);
     document->Show();

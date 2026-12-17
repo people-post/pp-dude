@@ -4295,13 +4295,6 @@ select selectbox option {
   z-index: 35;
 }
 
-.shell-layer-compact .pane-nav-back {
-  position: absolute;
-  top: 2dp;
-  left: 12dp;
-  z-index: 1;
-}
-
 /* Phone bars (Kenneth 2026-11-04, PLAN-ui-refresh-impl 65-67): no hairline under a top bar; a 16dp fade from the bar
    colour to clear takes its place (colors-*.rcss), on every top bar and over the composer alike. The tab bar has
    none: it is a floating capsule (nav_rail.rml). With Transparency on, the bar that is on top is frosted (a
@@ -4342,19 +4335,7 @@ select selectbox option {
   backdrop-filter: blur(20px);
 }
 
-.pane-nav-actions {
-  position: absolute;
-  top: 2dp;
-  right: 12dp;
-  height: 52dp;
-  align-items: center;
-}
-
-/* Wraps a button whose event lives in the window model (e.g. Scan QR on Contacts). */
-.pane-nav-btn-wrap {
-  display: flex;
-}
-
+/* A bar's text-less button (the stack bar's items, projects/nav-stacks § 3): a 44dp target, a 24dp icon. */
 .pane-nav-btn {
   display: flex;
   align-items: center;
@@ -4371,11 +4352,6 @@ select selectbox option {
 .pane-nav-btn svg {
   width: 24dp;
   height: 24dp;
-}
-
-/* Chats' two buttons (scan, then compose): 4dp between the tap areas, not the row's 8dp. */
-.sidebar-panel .pane-nav-actions {
-  gap: 4dp;
 }
 
 .shell-layer-compact .large-title {
@@ -4579,8 +4555,45 @@ select selectbox option {
   pointer-events: auto;
 }
 
-.shell-stack-bar.shell-stack-bar--hidden .shell-stack-back {
+.shell-stack-bar.shell-stack-bar--hidden .shell-stack-back,
+.shell-stack-bar.shell-stack-bar--hidden #shell-stack-block button {
   pointer-events: none;
+}
+
+/* The pages' items (`<key>_bar` views, ShellHost::MountStackBarBlocks): the top page's and, see-through until a pop or
+   a swipe back fades it in, the one under it. A view's block has its parts where the bar's are: a first page's left
+   item (Home's menu) where the chevron is, its buttons at the right, 4dp apart. Only the top page's buttons take
+   touches; the rest of the bar is the page's under it. */
+.shell-stack-block,
+.stack-bar-block {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56dp;
+}
+
+.shell-stack-block--under {
+  opacity: 0;
+}
+
+#shell-stack-block button {
+  pointer-events: auto;
+}
+
+.stack-bar-left {
+  position: absolute;
+  top: 2dp;
+  left: 12dp;
+}
+
+.stack-bar-items {
+  position: absolute;
+  top: 2dp;
+  right: 12dp;
+  height: 52dp;
+  align-items: center;
+  gap: 4dp;
 }
 
 /* The top entry's small title, centred clear of a round button on either side (12dp + 52dp + 8dp), bold as every phone
@@ -5165,15 +5178,16 @@ select selectbox option {
 
 /* Phone AI drawer (DEV/PLAN-minimal-nav.md C): the AI conversation list slides in from the left over the AI page,
    86% wide and full height, the rest of the page (and the tab bar under it) dimmed by the scrim; a soft shadow on its
-   right edge (colors-*.rcss). Above the tab bar (15) and the chat overlay (25), under pushed pages (30), the call bar
-   (45) and dialogs (50). The empty host takes no taps. */
+   right edge (colors-*.rcss). Above the tab bar (15), the chat overlay (25) and the stack bar (32: Home's menu and
+   Edit go under the scrim), under the status bar's band (35), the call bar (45) and dialogs (50). A pushed page
+   closes it first (ShellHost::PushTransient), so it is never over one. The empty host takes no taps. */
 .shell-drawer-host {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 28;
+  z-index: 33;
   pointer-events: none;
 }
 
@@ -15586,14 +15600,6 @@ input.checkbox {
   height: 20dp;
 }
 
-/* The pushed page's "?" sits at the right end of its bar, a 44dp target like the back arrow. */
-.shell-layer-compact .settings-detail-header .settings-subpage-help {
-  position: absolute;
-  top: 0;
-  right: 4dp;
-  margin: 0;
-}
-
 /* Current value on the right of a row that opens a choice: one size below the 17dp title. */
 .shell-layer-compact .group-row .settings-choice-value-text {
   font-size: 14dp;
@@ -18880,16 +18886,6 @@ textarea:composing ~ .prompt-composer-label,
   height: 56dp;
 }
 
-.shell-layer-compact .pane-nav-actions {
-  top: 2dp;
-  right: 12dp;
-  height: 52dp;
-}
-
-.shell-layer-compact .pane-nav-back {
-  top: 2dp;
-}
-
 .shell-layer-compact .sidebar-sessions,
 .shell-layer-compact .contacts-list-view,
 .shell-layer-compact .settings-list-view {
@@ -18901,17 +18897,12 @@ textarea:composing ~ .prompt-composer-label,
   padding-top: 0;
 }
 
-/* The fixed bar over the title row passes touches through (a drag that starts on the title scrolls the list); only its
-   scan and compose buttons take them. */
+/* The fixed bar's material over the title row passes touches through (a drag that starts on the title scrolls the
+   list); its scan and compose buttons are the stack bar's. */
 .shell-layer-compact .sidebar-panel .pane-nav,
 .shell-layer-compact .sidebar-panel .pane-nav-bg,
 .shell-layer-compact .sidebar-panel .bar-fade {
   pointer-events: none;
-}
-
-.shell-layer-compact .sidebar-panel .pane-nav-actions,
-.shell-layer-compact .sidebar-panel .pane-nav-btn {
-  pointer-events: auto;
 }
 
 .shell-layer-compact .home-scroll {
@@ -18973,19 +18964,14 @@ textarea:composing ~ .prompt-composer-label,
   transition: transform 0.25s cubic-out;
 }
 
-/* Contacts pushed on a tab's stack (projects/nav-stacks NV006): the stack bar has its back and title; the view's own bar
-   keeps the add button, lets taps through elsewhere, and slides away with the page's bar while the list is scrolled
+/* Contacts pushed on a tab's stack (projects/nav-stacks NV006): the stack bar has its back, title and add button; the
+   view's own bar is their material, lets taps through, and slides away with the page's bar while the list is scrolled
    up. The list's end clears no tab bar (a pushed page covers it). */
 
 .shell-layer-transient .contacts-panel .pane-nav,
 .shell-layer-transient .contacts-panel .pane-nav-bg,
 .shell-layer-transient .contacts-panel .bar-fade {
   pointer-events: none;
-}
-
-.shell-layer-transient .contacts-panel .pane-nav-actions,
-.shell-layer-transient .contacts-panel .pane-nav-btn {
-  pointer-events: auto;
 }
 
 .shell-layer-compact.nav-bar-host .contacts-panel .pane-nav {

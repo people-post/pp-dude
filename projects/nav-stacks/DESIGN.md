@@ -72,8 +72,13 @@ Each stack has one bar, drawn above its pages and below sheets, menus and the ca
 </div>
 ```
 
-The shell mounts the block into the bar and the body into the page slot, from the same view file, so the bar's buttons
-keep the page's data model and handlers unchanged. The page's description (C++ side, with the route) says: has a large
+The shell mounts the block into the bar and the body into the page slot, so the bar's buttons keep the page's data
+model and handlers unchanged.
+
+*As built (nv4a):* the block is a view of its own beside the page's, `<key>_bar.rml` (`ViewCatalog::BarKey`, as
+`<key>_wide` is the wide layout's), with the block's root naming the page's data model. Taking a block out of the
+page's file would need an RML parser in the shell; a file of its own needs none and reads the same. The block's parts
+are `.stack-bar-left` (a first page's own left item), `.stack-bar-centre` (a custom centre) and `.stack-bar-items`. The page's description (C++ side, with the route) says: has a large
 title, hides the tab bar (NV008), hides the bar on scroll, search / forward modes (the chat replaces its items).
 
 **Motion.** A push cross-fades the bar's centre and right items (outgoing out, incoming in) along the push slide's

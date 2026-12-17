@@ -978,6 +978,10 @@ std::string ShellLayoutRml::StackBar() const {
   out << "<div class=\"shell-stack-bar-host shell-layer-compact\" id=\"shell-stack-bar-host\" data-model=\"window\">";
   out << "<div class=\"shell-stack-bar\" id=\"shell-stack-bar\" data-class-shell-stack-bar--first=\"stack_first_page\" "
          "data-class-shell-stack-bar--collapsed=\"large_title_collapsed\">";
+  // The items of the page under the top one and of the top one (`<key>_bar` views, ShellHost::MountStackBarBlocks): the
+  // two cross-fade as the pages slide; only the top one's buttons take touches.
+  out << "<div class=\"shell-stack-block shell-stack-block--under\" id=\"shell-stack-block-under\"></div>";
+  out << "<div class=\"shell-stack-block\" id=\"shell-stack-block\"></div>";
   out << "<button class=\"shell-stack-back shell-circle-btn\" id=\"shell-stack-back\" type=\"button\" "
          "data-if=\"stack_back_shown\" data-event-click=\"stack_back()\">"
          "<span class=\"shell-circle-btn-face\"><svg src=\"../icons/v2/back.svg\"></svg></span>"

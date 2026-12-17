@@ -275,9 +275,10 @@ TEST_F(HomeMinimalLayoutTest, BlockReturnsWhenTheKeyboardOrEmojiSheetGoesAway) {
   }
 }
 
-// The Chats header (sidebar.rml's .pane-nav) on a phone: a fixed 56dp bar holding scan and compose at the right (and
-// the centred small title once the list has scrolled), and the scroller starting at the very top with one 56dp title
-// row ("Chats", the link status as a dot and a word) in the band under the bar, then the search box. Bindings stripped.
+// The Chats header on a phone: a fixed 56dp bar (sidebar.rml's .pane-nav, its material) under the stack bar holding
+// scan and compose at the right (sidebar_bar.rml in the top slot, as ShellHost mounts it; and the centred small title
+// once the list has scrolled), and the scroller starting at the very top with one 56dp title row ("Chats", the link
+// status as a dot and a word) in the band under the bar, then the search box. Bindings stripped.
 class ChatsHeaderTest : public HomeMinimalLayoutTest {
 protected:
   void LoadChats(const int top_inset_dp) {
@@ -287,17 +288,19 @@ protected:
     context = ui::CreateContext("home-minimal-layout-test", {390, 844});
     ASSERT_NE(context, nullptr);
     context->ActivateTheme("light", true);
+    const auto stripped = [](std::string rml) {
+      rml = std::regex_replace(rml, std::regex("<!--[\\s\\S]*?-->"), "");
+      rml = std::regex_replace(rml, std::regex("\\s+data-[a-z-]+=\"[^\"]*\""), "");
+      return std::regex_replace(rml, std::regex("\\{\\{[^}]*\\}\\}"), "C");
+    };
     const std::string sidebar = Asset("views/sidebar.rml");
     const size_t bar_begin = sidebar.find("<div class=\"pane-nav\">");
-    std::string bar = sidebar.substr(bar_begin, sidebar.find("<div class=\"sidebar-header row\">") - bar_begin);
-    bar = std::regex_replace(bar, std::regex("<!--[\\s\\S]*?-->"), "");
-    bar = std::regex_replace(bar, std::regex("\\s+data-[a-z-]+=\"[^\"]*\""), "");
-    bar = std::regex_replace(bar, std::regex("\\{\\{[^}]*\\}\\}"), "C");
+    const std::string bar =
+        stripped(sidebar.substr(bar_begin, sidebar.find("<div class=\"sidebar-header row\">") - bar_begin));
     const size_t title_begin = sidebar.find("<div class=\"large-title\" data-model=\"window\">");
-    std::string title = sidebar.substr(title_begin, sidebar.find("<div class=\"chat-search\">") - title_begin);
-    title = std::regex_replace(title, std::regex("<!--[\\s\\S]*?-->"), "");
-    title = std::regex_replace(title, std::regex("\\s+data-[a-z-]+=\"[^\"]*\""), "");
-    title = std::regex_replace(title, std::regex("\\{\\{[^}]*\\}\\}"), "C");
+    const std::string title =
+        stripped(sidebar.substr(title_begin, sidebar.find("<div class=\"chat-search\">") - title_begin));
+    const std::string items = stripped(Asset("views/sidebar_bar.rml"));
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
         Asset("themes/colors-light.rcss") +
@@ -306,7 +309,9 @@ protected:
         std::to_string(top_inset_dp) + "dp;\"><div class=\"sidebar-panel\">" + bar +
         "<div class=\"sidebar-sessions root-scroll\">" + title +
         "<div class=\"chat-search\"><input type=\"text\" class=\"chat-search-input\"/></div>"
-        "</div></div></div></body></rml>";
+        "</div></div><div class=\"shell-stack-bar-host shell-layer-compact\"><div class=\"shell-stack-bar\">"
+        "<div class=\"shell-stack-block\" id=\"shell-stack-block\">" +
+        items + "</div></div></div></div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);
     document->Show();
@@ -331,8 +336,10 @@ TEST_F(ChatsHeaderTest, TitleRowIsOneRowWithTheTitleAndTheStatusDot) {
   EXPECT_EQ(rml.find("open_settings_from_avatar"), std::string::npos);
   EXPECT_EQ(bar.find("pane-nav-title"), std::string::npos)
       << "the small title that fades in once the row has scrolled away is the stack bar's (projects/nav-stacks NV004)";
-  EXPECT_NE(bar.find("open_new_session_menu()"), std::string::npos) << "the compose button is in the fixed bar";
-  EXPECT_NE(bar.find("compose.svg"), std::string::npos);
+  EXPECT_EQ(bar.find("open_new_session_menu()"), std::string::npos) << "the compose button is the stack bar's";
+  const std::string items = Asset("views/sidebar_bar.rml");
+  EXPECT_NE(items.find("open_new_session_menu()"), std::string::npos);
+  EXPECT_NE(items.find("compose.svg"), std::string::npos);
   EXPECT_NE(rml.find("open_new_session_menu()", bar_end), std::string::npos)
       << "the desktop header keeps its own plus button";
 
@@ -400,11 +407,14 @@ TEST_F(ChatsHeaderTest, TheFixedBarLetsTouchesThroughExceptOnItsButton) {
     EXPECT_EQ(e->GetComputedValues().pointer_events(), ui::Style::PointerEvents::None)
         << cls << ": a drag that starts on the title row must reach the list";
   }
-  for (const char* cls : {"pane-nav-actions", "pane-nav-btn"}) {
+  for (const char* cls : {"shell-stack-bar", "stack-bar-block", "stack-bar-items"}) {
     ui::Element* e = One(cls);
     ASSERT_NE(e, nullptr) << cls;
-    EXPECT_EQ(e->GetComputedValues().pointer_events(), ui::Style::PointerEvents::Auto) << cls;
+    EXPECT_EQ(e->GetComputedValues().pointer_events(), ui::Style::PointerEvents::None) << cls;
   }
+  ui::Element* button = One("pane-nav-btn");
+  ASSERT_NE(button, nullptr);
+  EXPECT_EQ(button->GetComputedValues().pointer_events(), ui::Style::PointerEvents::Auto);
   // A press on the title row lands on the list (the scroller's own title row), not on the bar above it.
   ui::Element* title = One("large-title");
   ASSERT_NE(title, nullptr);
@@ -432,7 +442,7 @@ TEST_F(ChatsHeaderTest, ComposeButtonSitsAtTheTopRightAndDoesNotMoveWhenTheTitle
   EXPECT_LT(at.y, 56.f) << "inside the bar";
   // The collapse only fades the bar's background and title in; nothing moves the button.
   const std::string css = Asset("themes/components.rcss");
-  EXPECT_EQ(css.find(".large-title-collapsed .pane-nav-actions"), std::string::npos);
+  EXPECT_EQ(css.find(".large-title-collapsed .stack-bar-items"), std::string::npos);
   EXPECT_EQ(css.find(".large-title-collapsed .pane-nav-btn"), std::string::npos);
 }
 

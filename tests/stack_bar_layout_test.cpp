@@ -76,6 +76,12 @@ protected:
       ctor.BindEventCallback("transient_back",
                              [this](ui::DataModelHandle, ui::Event&, const ui::VariantList&) { ++page_backs_; });
     }));
+    // Home's own model (ChatController's "shell"), for its items in the bar.
+    ASSERT_TRUE(DataModelHost::Instance().Register(context_, "shell", [this](ui::DataModelConstructor& ctor) {
+      ctor.Bind("home_show_dynamic", &home_dynamic_);
+      ctor.BindEventCallback("home_edit_open",
+                             [this](ui::DataModelHandle, ui::Event&, const ui::VariantList&) { ++edits_; });
+    }));
 
     // A blocked-people page pushed over Chats, as ShellHost builds the phone's root: the page, then the stack bar.
     ShellState state;
@@ -158,6 +164,8 @@ protected:
   ui::String title_ = "Blocked";
   ui::String title_under_ = "Contacts";
   bool first_page_ = false;
+  bool home_dynamic_ = true;
+  int edits_ = 0;
   bool collapsed_ = false;
   int backs_ = 0;
   int page_backs_ = 0;
@@ -230,6 +238,46 @@ TEST_F(StackBarLayoutTest, OnAFirstPageTheTitleShowsOnceTheLargeTitleHasScrolled
   Step(0.0);
   EXPECT_FLOAT_EQ(title->GetComputedValues().opacity(), 1.f);
   EXPECT_FLOAT_EQ(At(title).x, 72.f);
+}
+
+// A page's items in the bar (projects/nav-stacks § 3, `<key>_bar` views): a first page's left item where the chevron
+// sits, its buttons at the right edge; the slot under the top one takes no touches, whatever it shows.
+TEST_F(StackBarLayoutTest, APagesItemsSitWhereTheBarsPartsAreAndOnlyTheTopOnesTakeTaps) {
+  ui::Element* top = document_->GetElementById("shell-stack-block");
+  ui::Element* under = document_->GetElementById("shell-stack-block-under");
+  ASSERT_NE(top, nullptr);
+  ASSERT_NE(under, nullptr);
+  back_shown_ = false;
+  DataModelHost::Instance().Dirty("window", "stack_back_shown");
+  top->SetInnerRML(Asset("views/home_bar.rml"));
+  Step(0.0);
+  ui::ElementList found;
+  top->GetElementsByClassName(found, "home-drawer-btn");
+  ASSERT_EQ(found.size(), 1u);
+  ui::Element* menu = found.front();
+  EXPECT_FLOAT_EQ(At(menu).x, 12.f) << "where the chevron is";
+  EXPECT_FLOAT_EQ(At(menu).y, 2.f);
+  found.clear();
+  top->GetElementsByClassName(found, "pane-nav-btn");
+  ASSERT_EQ(found.size(), 1u);
+  ui::Element* edit = found.front();
+  EXPECT_FLOAT_EQ(At(edit).x + SizeOf(edit).x, kWidth - 12.f) << "12dp from the right edge";
+  EXPECT_FLOAT_EQ(SizeOf(edit).x, 44.f);
+  EXPECT_NEAR(At(edit).y + SizeOf(edit).y / 2.f, 28.f, 0.5f) << "centred in the 56dp bar";
+  Tap(At(edit) + SizeOf(edit) * 0.5f);
+  EXPECT_EQ(edits_, 1);
+
+  // The same items under the top slot: seen through until a pop fades them in, never tapped.
+  top->SetInnerRML("");
+  under->SetInnerRML(Asset("views/home_bar.rml"));
+  under->SetProperty("opacity", "1");
+  Step(0.0);
+  found.clear();
+  under->GetElementsByClassName(found, "pane-nav-btn");
+  ASSERT_EQ(found.size(), 1u);
+  EXPECT_EQ(found.front()->GetComputedValues().pointer_events(), ui::Style::PointerEvents::None);
+  Tap(At(found.front()) + SizeOf(found.front()) * 0.5f);
+  EXPECT_EQ(edits_, 1) << "not from under the top slot";
 }
 
 TEST_F(StackBarLayoutTest, OnlyTheChevronTakesTapsTheRestOfTheBarIsThePages) {

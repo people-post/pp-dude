@@ -286,6 +286,8 @@ public:
    * again (a page starts with its bar) and its parts lose what a slide left on them. Dirties only what changed.
    */
   void SyncStackBar();
+  /** Mounts the top entry's bar items and those of the one under it (`<key>_bar` views) into the stack bar's slots. */
+  void MountStackBarBlocks();
   /** The large title of `tab`'s first page, which the stack bar shows once it has scrolled away; empty for Home. */
   static ui::String FirstPageTitle(NavTab tab);
   /**

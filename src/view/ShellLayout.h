@@ -32,6 +32,9 @@ struct ShellLayout {
   static const NavStack& StackOf(const ShellState& state, NavTab tab);
   /** Phones: the shown tab's stack has the chat. */
   static bool ChatOpen(const ShellState& state);
+  /** The view a stack's bar shows the items of (projects/nav-stacks § 3): `entry`'s, or with none the tab's first page's
+   *  (Home: "home", else NavContentKey). A chat is "chat", a pushed page its key, a settings section its name. */
+  static std::string StackBarView(const ShellState& state, const NavEntry* entry);
   /** Phones: the tabs whose stacks hold a chat (Home its AI chat, Chats any); Me has none (projects/nav-stacks NV007). */
   static bool TabHoldsChats(NavTab tab);
   /**

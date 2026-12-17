@@ -217,14 +217,16 @@ TEST(NewChatPageTest, PageIsTheGroupedLookWithTwoCardsAndRoundedGroups) {
 }
 
 // The Chats bar is the large-title layout: one title row ("Chats" and the link status dot) in the scroller, the small bar
-// with the compose button (its centred title, shown once collapsed, is the stack bar's); no avatar and no name.
+// (its material; the compose button and the centred title, shown once collapsed, are the stack bar's); no avatar and no
+// name.
 TEST(NewChatPageTest, ChatsBarIsTheLargeTitleLayout) {
   const std::string rml = ReadAsset("views/sidebar.rml");
   const size_t bar_end = rml.find("<div class=\"sidebar-header row\">");
   const std::string bar = rml.substr(0, bar_end);
   EXPECT_EQ(bar.find("pane-nav-me"), std::string::npos);
   EXPECT_EQ(bar.find("pane-nav-title"), std::string::npos);
-  EXPECT_NE(bar.find("open_new_session_menu()"), std::string::npos);
+  EXPECT_EQ(bar.find("open_new_session_menu()"), std::string::npos) << "the stack bar's (sidebar_bar.rml)";
+  EXPECT_NE(ReadAsset("views/sidebar_bar.rml").find("open_new_session_menu()"), std::string::npos);
   EXPECT_EQ(bar.find("pane-nav-avatar"), std::string::npos);
   EXPECT_EQ(bar.find("{{profile_nickname}}"), std::string::npos);
   EXPECT_NE(rml.find("<div class=\"large-title\" data-model=\"window\">"), std::string::npos);
