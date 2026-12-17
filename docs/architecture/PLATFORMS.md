@@ -123,6 +123,21 @@ Entry point: `ApplyCurlSslDefaults` → `os::ApplyPlatformCurlSsl` (`capabilitie
 
 Build and signing placeholders: [IOS_BUILD.md](../ops/IOS_BUILD.md). Scripts: [`scripts/platform/ios_build.sh`](../../scripts/platform/ios_build.sh), [`scripts/platform/ios_sign.sh`](../../scripts/platform/ios_sign.sh).
 
+## Keyboards
+
+Text comes from the system keyboard only (decided 2026-12-17). A third-party keyboard with full access can send what is
+typed off the device; replacing the system keyboard (pinyin and other input methods, dictation, VoiceOver) was not
+an option. No setting allows other keyboards.
+
+| OS | How |
+|----|-----|
+| iOS | The app delegate refuses `UIApplicationKeyboardExtensionPointIdentifier` (`platform/IosKeyboards.mm`, added to SDL's delegate from `+load`): every custom keyboard is replaced by the system one in the app; its emoji and dictation stay. |
+| Android | Apps cannot refuse an input method. Every keyboard is asked for incognito input, `IME_FLAG_NO_PERSONALIZED_LEARNING` (SDL's `SDLDummyEdit`, an edit marked "pp-browser:"; API 26+, ignored before). |
+| Desktop | The OS's own input methods; nothing to refuse. |
+
+Emoji come from the app's own panel, drawn with the bundled Noto Color Emoji like every emoji the app shows
+([INPUT.md](../ui/INPUT.md) § Emoji); the system keyboard's emoji key stays as a fallback.
+
 ## Deferred
 
 - Android Keystore / iOS Keychain for API keys

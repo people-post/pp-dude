@@ -83,7 +83,7 @@ if(ANDROID)
       "pp-browser: SDL's Java glue is ${_pp_sdl_java} but pp-cpp-sdl's SDL is ${_pp_sdl_native}: the app "
       "would abort at launch. Copy pp-cpp-sdl's sdl3/android-project/app/src/main/java/"
       "org/libsdl/app/ into android/app/src/main/java/org/libsdl/app/ and re-apply the edits marked "
-      "\"pp-browser:\" (SDLSurface: the keyboard in the safe-area insets).")
+      "\"pp-browser:\" (SDLSurface: the keyboard in the safe-area insets; SDLDummyEdit: incognito input).")
   endif()
   message(STATUS "pp-browser: SDL Java glue matches the native SDL (${_pp_sdl_native})")
   unset(_pp_sdl_dir)

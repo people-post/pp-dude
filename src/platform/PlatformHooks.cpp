@@ -11,6 +11,7 @@
 #include "core/product/IPathProvider.h"
 #include "core/types/IPushDeviceRegistrar.h"
 #include "platform/IosAssetLocator.h"
+#include "platform/IosKeyboards.h"
 #include "platform/IosLocalNotifier.h"
 #include "platform/IosPathProvider.h"
 #include "platform/IosPushDeviceRegistrar.h"
@@ -85,6 +86,7 @@ void PlatformHooks::Register() {
     IPushDeviceRegistrar::SetInstance(&IosPushRegistrar());
     ILocalNotifier::SetInstance(&IosNotifier());
     LinkIosApnsAppDelegate();
+    LinkIosKeyboards(); // third-party keyboards refused
 #endif
   } else {
     static SdlAssetFileInterface file_interface;

@@ -354,6 +354,7 @@ if(PP_IS_IOS)
     IosPushDeviceRegistrar.mm
     IosLocalNotifier.mm
     IosApnsAppDelegate.mm
+    IosKeyboards.mm
     SecureScreen_Ios.mm)
   if(PP_BROWSER_IOS_CALLKIT)
     target_sources(pp_dude_platform PRIVATE CallSystemUi_Ios.mm)
