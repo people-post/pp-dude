@@ -709,7 +709,7 @@ select selectbox option:hover {
 }
 
 .shell-titlebar {
-  background-color: #f9f9f9f0;
+  background-color: #f2f2f7;
   border-bottom-color: #3c3c434a;
 }
 
@@ -860,7 +860,7 @@ select selectbox option:hover {
 }
 
 .shell-statusbar {
-  background-color: #f9f9f9f0;
+  background-color: #f2f2f7;
   border-top-color: #3c3c434a;
 }
 
@@ -956,7 +956,7 @@ select selectbox option:hover {
 
 .shell-nav-call-dot {
   background-color: #34c759;
-  border-color: #f9f9f9f0;
+  border-color: #f2f2f7;
 }
 
 .shell-statusbar-label--warn {
@@ -994,7 +994,7 @@ select selectbox option:hover {
 }
 
 .shell-nav-rail {
-  background-color: #f9f9f9f0;
+  background-color: #f2f2f7;
   border-right: 1dp #3c3c434a;
 }
 
@@ -1046,7 +1046,7 @@ select selectbox option:hover {
   background-color: #ededed;
 }
 
-/* A bar's material (the stack bar's, the wide conversation's strips): the phone bar colour, see-through and blurred on
+/* A bar's material (the stack bar's, the wide conversation's strips): the bar colour, see-through and blurred on
    the frosted surface. */
 .bar-material {
   background-color: #f2f2f7;
@@ -1056,8 +1056,8 @@ select selectbox option:hover {
   background-color: #f2f2f7c7;
 }
 
-/* Phone bars: no hairlines; a fade from the bar colour to clear under a top bar and over the composer. Solid bars fade
-   from x-bar, frosted ones from x-bar-blur. */
+/* Phone bars: no hairlines; a fade from the bar colour to clear under a top bar and over the composer. A solid bar fades
+   from the solid colour, a frosted one from the see-through one. */
 .bar-fade {
   decorator: linear-gradient(to bottom, #f2f2f7, #f2f2f700);
 }
@@ -1147,18 +1147,18 @@ select selectbox option:hover {
 }
 
 .shell-sheet-compact-chrome {
-  background-color: #f9f9f9f0;
+  background-color: #f2f2f7;
   border-bottom: 1dp #3c3c434a;
 }
 
 .shell-sheet-compact-chrome.surface-chrome--frost {
-  background-color: #f9f9f9b2;
+  background-color: #f2f2f7c7;
   border-bottom: 1dp #3c3c434a;
   border-top: 1dp #3c3c434a;
 }
 
 .shell-toolbar {
-  background-color: #f9f9f9f0;
+  background-color: #f2f2f7;
   border-top: 1dp #3c3c434a;
 }
 
@@ -1167,14 +1167,14 @@ select selectbox option:hover {
 }
 
 .shell-transient-chrome {
-  background-color: #f9f9f9f0;
+  background-color: #f2f2f7;
   border-bottom: 1dp #3c3c434a;
   border-top: 1dp #3c3c434a;
   box-shadow: 0 2dp 12dp #00000026;
 }
 
 .shell-transient-chrome.surface-chrome--frost {
-  background-color: #f9f9f9b2;
+  background-color: #f2f2f7c7;
 }
 
 .shell-composer-mount.surface-chrome {
@@ -1190,16 +1190,16 @@ select selectbox option:hover {
 
 /* Floating Chrome utilities (compact shell; theme-only). */
 .surface-chrome {
-  background-color: #f9f9f9f0;
+  background-color: #f2f2f7;
   border-top: 1dp #3c3c434a;
 }
 
 .surface-chrome--frost {
-  background-color: #f9f9f9b2;
+  background-color: #f2f2f7c7;
 }
 
 .surface-chrome--solid {
-  background-color: #f9f9f9f0;
+  background-color: #f2f2f7;
 }
 
 .shell-back-btn {
@@ -4753,11 +4753,11 @@ input.checkbox:checked {
 
 /* ---- Chat section (design step 2) ---- */
 .shell-body--wide .chat-header {
-  background-color: #f9f9f9f0;
+  background-color: #f2f2f7;
   border-bottom-color: #3c3c434a;
 }
 
-/* The conversation's header strip is clear; its material child is the phone bar's colour (.bar-material: x-bar, solid
+/* The conversation's header strip is clear; its material child is the bar colour (.bar-material: bg-chrome, solid
    with Transparency off), see-through over the blur on a frosted row, as on the phone's chat bar. The composer strip's
    material is the phone's own (.bar-material / .bar-material--frost). */
 .shell-body--wide .chat-panel .chat-header {
@@ -4769,7 +4769,7 @@ input.checkbox:checked {
 }
 
 /* The floating composer panel (wide.rcss): the phone bar's colour as the panel, see-through at 62% over the blur on a
-   frosted row, solid (x-bar, from .bar-material) with Transparency off; a hairline and a faint, blur-free three-layer shadow
+   frosted row, solid (bg-chrome, from .bar-material) with Transparency off; a hairline and a faint, blur-free three-layer shadow
    (mostly below it) lift it off the messages in both. */
 .shell-body--wide .shell-pane-composer-bar > .bar-material {
   border: 0.5dp #3c3c434a;

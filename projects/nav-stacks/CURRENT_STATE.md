@@ -90,8 +90,10 @@
   - Visible: in New group / Make a group, Next and Create move from the bottom buttons to the top bar (iOS style), the
     ✕ becomes Cancel at the left, and the name step slides in from the right instead of replacing the list; the
     desktop is unchanged.
-- nv6 done: every step of the plan is built. **Next:** rebase on main (after #1099), the lint job and CI, then the
-  PR out of draft when Hongwei says; Kenneth checks the look.
+- **One bar colour, phone and desktop** (Hongwei: unify where the needs do not differ). The desktop chrome's own
+  colour went; every bar uses `bg-chrome` / `bg-chrome-blur` / `bg-chrome-fade`, the phone's values.
+  - Visible: on the desktop the title bar, rail, status bar and toolbar take the phone bars' grey.
+- nv6 done: every step of the plan is built. **Next:** CI on the pushed branch; Kenneth checks the look.
 
 Before it: #1090 (pages instead of stacked sheets, `Motion` / `Slide`, the squeeze of the page under every push) and
 #1097 (`RoundButtonPress`: a round button's quick tap shows its press before the action; kept, since a bar button can

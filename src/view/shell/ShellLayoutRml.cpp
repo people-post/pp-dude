@@ -164,7 +164,7 @@ std::string ShellLayoutRml::PaneSlot(const std::string& key, const char* extra_c
   }
   if (with_composer_slot) {
     // The wide composer strip floats over the transcript's end like the phone's bars: its first child is the bar's
-    // material (the phone's x-bar / x-bar-blur colours and blur), the mount paints above it (wide.rcss).
+    // material (the bar colour, bg-chrome / bg-chrome-blur, and blur), the mount paints above it (wide.rcss).
     const bool frosted = ShellInterruption::ResolveFrost(state_).bottom == CompactChromeFrostSurface::WideComposer &&
                          ChromeFrostEnabled();
     out << "<div class=\"shell-pane-composer-bar\">";

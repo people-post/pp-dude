@@ -236,7 +236,7 @@ Compact layout (`<768dp`) uses **Floating Chrome**: inset floating nav pills, op
 
 | Class | Use |
 |-------|-----|
-| `.surface-chrome` | Default compact chrome fill (~94% opaque); no blur |
+| `.surface-chrome` | Default chrome fill (the bar colour `bg-chrome`, solid); no blur |
 | `.surface-chrome--frost` | Single-surface `backdrop-filter: blur(12px)` tier |
 | `.surface-chrome--solid` | Accessibility / reduce-transparency — disables frost |
 | `.shell-bottom-chrome--frost` | Frost on bottom nav pills when base chrome is top |
@@ -245,7 +245,7 @@ Frost targets are chosen in C++ from the interruption stack (`ShellInterruption:
 
 **Preference:** Me → Appearance → **Transparency** (on by default) is `ProfilePreferences.reduce_transparency` inverted: off forces opaque bars, no blur (the bars still fade instead of a hairline). The AI assistant's `set_reduce_transparency` and profile JSON set the same pref. Phone bars since 2026-11-04: on a tab page the nav bar (once the large title scrolls away) and the tab bar are both frosted, content scrolling under them; a pushed page's bar and the chat header likewise; the chat composer is frosted too since 2026-11-09 (TODO #188). **Frost tier** defaults on (`compact_chrome_frost`); disable via profile JSON for dogfood.
 
-Token values live in `colors-light.rcss` / `colors-dark.rcss` (`chrome-fill`, `chrome-fill-frost`, `chrome-border-highlight`). Do not use these utilities in AI-generated RML.
+One bar colour serves every bar, phone and desktop (title bar, rail, status bar, the stack bar, tab bar, composer, the wide conversation's strips): `bg-chrome` solid, `bg-chrome-blur` frosted (78%), `bg-chrome-fade` where a bar's fade ends (`theme_tokens.tsv`; Hongwei 2026-12-17: one colour where the needs do not differ). Do not use these utilities in AI-generated RML.
 
 See [WINDOW_SHELL.md](WINDOW_SHELL.md) for layout geometry (content scrolls under floating nav).
 

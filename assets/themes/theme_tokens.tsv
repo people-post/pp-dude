@@ -3,8 +3,9 @@ bg	#ffffff	#000000	§2.1
 bg-grouped	#f2f2f7	#000000	§2.1
 bg-card	#ffffff	#1c1c1e	§2.1
 bg-card-2	#f2f2f7	#2c2c2e	§2.1
-bg-chrome	#f9f9f9f0	#1c1c1ef0	§2.1 94%
-bg-chrome-blur	#f9f9f9b2	#1c1c1eb2	§2.1/§6 70% + blur 20dp
+bg-chrome	#f2f2f7	#1a1a1c	§2.1: every bar, phone and desktop (title bar, rail, status bar, top bars, tab bar, composer), solid: Transparency off or under a dialog
+bg-chrome-blur	#f2f2f7c7	#1a1a1cc7	§2.1/§6: the bars frosted (78%, with blur 20): Transparency on
+bg-chrome-fade	#f2f2f700	#1a1a1c00	§2.1: the bar colour at 0%, where a bar's fade ends
 scrim	#00000066	#00000099	§2.1
 label	#000000	#ffffff	§2.2
 label-2	#3c3c4399	#ebebf599	§2.2
@@ -64,10 +65,7 @@ x-video-remote	#1f2937	#1f2937	extra: call remote video backdrop
 x-jump-tint	#ffc40038	#ffc40038	extra: row a jump landed on (develop #482), see-through amber
 x-dock-fade	#ffffff00	#25252700	extra: Home dock fade start (the dock colour at 0%)
 x-dock	#ffffff	#252527	extra: Home ask-AI dock fill
-x-bar	#f2f2f7	#1a1a1c	extra: phone bars (top bars, tab bar, composer), solid: Transparency off or under a dialog; Home's tab bar
-x-bar-blur	#f2f2f7c7	#1a1a1cc7	extra: phone bars frosted (78%, with blur 20): Transparency on
-x-bar-fade	#f2f2f700	#1a1a1c00	extra: the bar colour at 0%, where a bar's fade ends
-x-composer-float	#f2f2f79e	#1a1a1c9e	extra: the wide floating composer panel, frosted (Transparency on): the bar colour at 62%, over the blur, so the messages show through; solid it is x-bar
+x-composer-float	#f2f2f79e	#1a1a1c9e	extra: the wide floating composer panel, frosted (Transparency on): the bar colour at 62%, over the blur, so the messages show through; solid it is bg-chrome
 x-float-shadow	#00000029	#00000099	extra: phone composer: shadow of the floating pill and the round mic / Send button
 x-menu-shadow	#00000005	#00000012	extra: wide floating surfaces (menus, hover bar, popovers): one thin layer of a stacked, blur-free shadow (16 layers, see colors.rcss.tmpl): a blurred shadow on a re-positioned menu was drawn displaced on iOS
 x-jump-glass	#ffffffb8	#2c2c2eb8	extra: phone chat: the round jump-to-latest disc, a translucent glass over the transcript (72%, no blur of its own)

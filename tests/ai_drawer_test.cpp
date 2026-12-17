@@ -624,11 +624,11 @@ TEST(AiDrawerStripTest, TheStripIsAChildlessMaterialWithATextSiblingAndNothingTa
   const std::string css = ReadAsset("themes/components.rcss");
   EXPECT_TRUE(Has(css, ".ai-drawer-strip {\n  position: absolute;"));
   const std::string colors = ReadAsset("themes/colors.rcss.tmpl");
-  EXPECT_TRUE(Has(
-      colors,
-      ".shell-drawer--frost .ai-drawer-strip {\n  background-color: {{x-bar-blur}};\n  backdrop-filter: blur(20px);"))
+  EXPECT_TRUE(Has(colors,
+                  ".shell-drawer--frost .ai-drawer-strip {\n  background-color: {{bg-chrome-blur}};\n  "
+                  "backdrop-filter: blur(20px);"))
       << "the same frosted look as the top bar, following the Transparency setting";
-  EXPECT_TRUE(Has(colors, ".ai-drawer-strip {\n  background-color: {{x-bar}};\n}"))
+  EXPECT_TRUE(Has(colors, ".ai-drawer-strip {\n  background-color: {{bg-chrome}};\n}"))
       << "solid with Transparency off, no line on top";
 }
 
