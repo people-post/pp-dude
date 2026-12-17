@@ -1287,6 +1287,22 @@ void SettingsController::ApplyBackToListUi() {
   });
 }
 
+std::string SettingsController::SectionTitle(const std::string& section) const {
+  if (section == "settings_detail") {
+    return screen().selected_title.c_str();
+  }
+  if (section == "settings_subpage") {
+    // Under an open licence the page is the licences' list (the title field holds the licence's name meanwhile).
+    return licences_.IsOpen() && screen().security_page == "licences"
+               ? ViewText("settings.licences.title")
+               : std::string(screen().security_page_title.c_str());
+  }
+  if (section == "settings_licence") {
+    return licences_.IsOpen() ? licences_.OpenName() : std::string();
+  }
+  return {};
+}
+
 void SettingsController::OnBackToList() {
   log().info << "OnBackToList";
   FlushPending();

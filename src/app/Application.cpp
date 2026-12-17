@@ -412,6 +412,23 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
           settings.OnDetailDismissed();
         }
       });
+  // The stack bar's titles (projects/nav-stacks NV004): each entry's owner names it from what it keeps for it.
+  shell.SetEntryTitles([&settings, &contacts, &people_picker, &chat](const NavEntry& entry) -> std::string {
+    if (entry.kind == NavEntryKind::Section) {
+      return settings.SectionTitle(entry.section);
+    }
+    if (entry.kind != NavEntryKind::Page) {
+      return {}; // the chat's centre is its own header
+    }
+    const std::string& key = entry.page.spec.key;
+    if (key == "people_picker") {
+      return people_picker.PageTitle(entry.page.id);
+    }
+    if (key == "group_info") {
+      return chat.GroupInfoTitle(entry.page.id);
+    }
+    return contacts.PageTitle(key, entry.page.id);
+  });
   // One view, one model: a page that is the top-most of its view again shows what it showed (projects/nav-stacks).
   shell.SetOnPageShown([&contacts, &people_picker](const std::string& key, const int page_id) {
     if (key == "contact_detail") {

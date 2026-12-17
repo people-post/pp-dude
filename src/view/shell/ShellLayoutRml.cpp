@@ -415,10 +415,9 @@ std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool unde
   std::ostringstream out;
   // On phones the pushed page gets the compact class too, so the phone styles of the page it shows apply.
   const char* compact = state_.layout_mode == LayoutMode::Compact ? " shell-layer-compact" : "";
-  // New chat, Add contact (TODO #176 / #177) and Contacts are titled the same way: their title row is the page's, the
-  // list scrolls under the frosted bar. The contact page, the group's info and the blocked list have a bar on phones with only the
-  // back arrow, the colour of every phone bar, no lines; it hides while the page is scrolled away from its top
-  // (ShellNavBarScroll). The group's member list (the people picker) has its own title row under the clear bar.
+  // On phones these pages keep their bar's material under the stack bar (its chevron and title, projects/nav-stacks
+  // NV004; the material moves there in nv5): the colour of every phone bar, no lines; it hides while the page is
+  // scrolled away from its top (ShellNavBarScroll).
   const bool titled = compact[0] != '\0' && (page.spec.key == "contact_detail" || page.spec.key == "group_info" ||
                                              page.spec.key == "blocked_people" || page.spec.key == "group_list" ||
                                              page.spec.key == "new_chat" || page.spec.key == "add_contact" ||
@@ -986,6 +985,10 @@ std::string ShellLayoutRml::StackBar() const {
          "data-if=\"stack_back_shown\" data-event-click=\"stack_back()\">"
          "<span class=\"shell-circle-btn-face\"><svg src=\"../icons/v2/back.svg\"></svg></span>"
          "</button>";
+  // The top entry's title, and the one under it, which shows only while a pop or a swipe back fades it in (NV004).
+  out << "<p class=\"shell-stack-title\" id=\"shell-stack-title\">{{stack_title}}</p>";
+  out << "<p class=\"shell-stack-title shell-stack-title--under\" "
+         "id=\"shell-stack-title-under\">{{stack_title_under}}</p>";
   out << "</div></div>";
   return out.str();
 }

@@ -293,6 +293,11 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
   const std::string page = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_EQ(Count(page, "icons/v2/back.svg"), 1u) << "one back: the bar's";
   EXPECT_FALSE(Has(page, "transient_back()"));
+  // Its title and the one under it cross-fade on a pop (NV004); the pages' own title rows are hidden on the phone.
+  EXPECT_TRUE(Has(page,
+                  "<p class=\"shell-stack-title\" id=\"shell-stack-title\">{{stack_title}}</p>"
+                  "<p class=\"shell-stack-title shell-stack-title--under\" id=\"shell-stack-title-under\">"
+                  "{{stack_title_under}}</p>"));
   state.layout_mode = LayoutMode::Expanded;
   const std::string desktop = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(desktop, "<button class=\"shell-back-btn\" type=\"button\" data-event-click=\"transient_back()\">"));

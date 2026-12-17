@@ -67,6 +67,8 @@ protected:
     context_->ActivateTheme("light", true);
     ASSERT_TRUE(DataModelHost::Instance().Register(context_, "window", [this](ui::DataModelConstructor& ctor) {
       ctor.Bind("stack_back_shown", &back_shown_);
+      ctor.Bind("stack_title", &title_);
+      ctor.Bind("stack_title_under", &title_under_);
       ctor.BindEventCallback("stack_back",
                              [this](ui::DataModelHandle, ui::Event&, const ui::VariantList&) { ++backs_; });
       ctor.BindEventCallback("transient_back",
@@ -84,7 +86,7 @@ protected:
     const ShellLayoutRml layout(state, false, "");
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
                             Asset("themes/colors-light.rcss") +
-                            "</style></head><body style=\"padding: 0;\"><div class=\"shell-root\">" +
+                            "</style></head><body class=\"shell-body shell-body--compact\"><div class=\"shell-root\">" +
                             layout.ShellRoot() + "</div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);
@@ -92,7 +94,8 @@ protected:
     ui::Element* body = document_->GetElementById("pane-body-blocked_people");
     ASSERT_NE(body, nullptr);
     body->SetInnerRML(
-        "<div class=\"nav-bar-scroll\" id=\"list\" style=\"position: absolute; top: 0; bottom: 0; "
+        "<p class=\"page-large-title\" id=\"large-title\">Blocked</p><div class=\"nav-bar-scroll\" id=\"list\" "
+        "style=\"position: absolute; top: 0; bottom: 0; "
         "left: 0; right: 0; overflow-y: auto;\"><div style=\"height: 3000dp;\"></div></div>");
     document_->Show();
     Step(0.0);
@@ -150,6 +153,8 @@ protected:
   ui::ElementDocument* document_ = nullptr;
   pp::dude::view::ShellNavBarScroll scroll_;
   bool back_shown_ = true;
+  ui::String title_ = "Blocked";
+  ui::String title_under_ = "Contacts";
   int backs_ = 0;
   int page_backs_ = 0;
 };
@@ -163,6 +168,24 @@ TEST_F(StackBarLayoutTest, TheChevronSitsWhereThePagesBacksSatAndTakesTheTap) {
   Tap(At(back) + SizeOf(back) * 0.5f);
   EXPECT_EQ(backs_, 1) << "over the page: the bar's";
   EXPECT_EQ(page_backs_, 0) << "the page draws no back of its own";
+}
+
+// The page's name is the bar's, centred between the chevron and the bar's right buttons (NV004); the one under it waits
+// see-through for a pop's cross-fade, and the page draws no title of its own on the phone.
+TEST_F(StackBarLayoutTest, TheTitleIsTheBarsCentredAndThePageHasNone) {
+  ui::Element* title = document_->GetElementById("shell-stack-title");
+  ui::Element* under = document_->GetElementById("shell-stack-title-under");
+  ASSERT_NE(title, nullptr);
+  ASSERT_NE(under, nullptr);
+  EXPECT_EQ(title->GetInnerRML(), "Blocked");
+  EXPECT_FLOAT_EQ(At(title).x, 72.f);
+  EXPECT_FLOAT_EQ(SizeOf(title).x, kWidth - 144.f);
+  EXPECT_FLOAT_EQ(SizeOf(title).y, 56.f) << "the bar's row";
+  EXPECT_FLOAT_EQ(title->GetProperty<float>("opacity"), 1.f);
+  EXPECT_FLOAT_EQ(under->GetProperty<float>("opacity"), 0.f);
+  ui::Element* large = document_->GetElementById("large-title");
+  ASSERT_NE(large, nullptr);
+  EXPECT_FALSE(large->IsVisible()) << "the wide layout's large title";
 }
 
 TEST_F(StackBarLayoutTest, OnlyTheChevronTakesTapsTheRestOfTheBarIsThePages) {

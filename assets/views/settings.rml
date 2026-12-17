@@ -156,8 +156,7 @@
        data-class-settings-detail-view--under="security_page != ''">
     <div class="settings-detail-header row">
       <div class="nav-bar-bg"></div>
-      <!-- The back is the stack bar's chevron, above this bar (projects/nav-stacks NV001). -->
-      <p class="settings-header-title">{{selected_title}}</p>
+      <!-- The back and the title are the stack bar's, above this bar (projects/nav-stacks NV001, NV004). -->
       <div class="bar-fade"></div>
     </div>
 
@@ -175,7 +174,6 @@
        id="settings-subpage-view">
     <div class="settings-detail-header row">
       <div class="nav-bar-bg"></div>
-      <p class="settings-header-title">{{security_page_title}}</p>
       <button class="settings-q-btn settings-subpage-help" type="button" data-if="security_page == 'choice' && choice_help_topic != ''"
               data-event-click="ask_setting_help(choice_help_topic)"><svg class="settings-q-icon" src="../icons/v2/help-circle.svg" width="20" height="20"></svg></button>
       <div class="bar-fade"></div>

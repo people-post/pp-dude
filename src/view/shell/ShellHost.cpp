@@ -136,6 +136,8 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("sidebar_collapsed", &host.state_.sidebar_collapsed);
     ctor.Bind("large_title_collapsed", &host.state_.large_title_collapsed);
     ctor.Bind("stack_back_shown", &host.state_.stack_back_shown);
+    ctor.Bind("stack_title", &host.state_.stack_title);
+    ctor.Bind("stack_title_under", &host.state_.stack_title_under);
     ctor.Bind("chats_link_state", &host.state_.chats_link_state);
     ctor.Bind("chats_link_text", &host.state_.chats_link_text);
     ctor.Bind("chats_receiving", &host.state_.chats_receiving);
@@ -1800,10 +1802,18 @@ std::vector<Slide::Track> ShellHost::StackBarTracks() const {
   if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
     return {};
   }
+  ui::ElementDocument* doc = context_->GetDocument(0);
   std::vector<Slide::Track> tracks;
+  // The titles cross-fade: the top one is there while its page is, the one under comes in as the page leaves.
+  if (ui::Element* title = doc->GetElementById("shell-stack-title")) {
+    tracks.push_back({title, Slide::Channel::Opacity, 1.f, 0.f});
+  }
+  if (ui::Element* under = doc->GetElementById("shell-stack-title-under")) {
+    tracks.push_back({under, Slide::Channel::Opacity, 0.f, 1.f});
+  }
   // The one entry over the first page: the chevron comes and goes with it.
   if (ShellLayout::Stack(state_).Entries().size() == 1) {
-    if (ui::Element* back = context_->GetDocument(0)->GetElementById("shell-stack-back")) {
+    if (ui::Element* back = doc->GetElementById("shell-stack-back")) {
       tracks.push_back({back, Slide::Channel::Opacity, 1.f, 0.f});
     }
   }
@@ -2091,6 +2101,20 @@ void ShellHost::SyncStackBar() {
     state_.stack_back_shown = back;
     DataModelHost::Instance().Dirty("window", "stack_back_shown");
   }
+  const std::vector<NavEntry>& entries = stack.Entries();
+  const auto title_of = [this](const NavEntry& entry) -> ui::String {
+    return entry_titles_ ? ui::String(entry_titles_(entry)) : ui::String();
+  };
+  const ui::String title = compact && !entries.empty() ? title_of(entries.back()) : ui::String();
+  const ui::String under = compact && entries.size() >= 2 ? title_of(entries[entries.size() - 2]) : ui::String();
+  if (state_.stack_title != title) {
+    state_.stack_title = title;
+    DataModelHost::Instance().Dirty("window", "stack_title");
+  }
+  if (state_.stack_title_under != under) {
+    state_.stack_title_under = under;
+    DataModelHost::Instance().Dirty("window", "stack_title_under");
+  }
   std::string top = compact ? std::string(ShellLayout::NavTabString(state_.nav_tab)) : std::string();
   const NavEntry* entry = compact ? stack.Top() : nullptr;
   if (entry) {
@@ -2101,6 +2125,15 @@ void ShellHost::SyncStackBar() {
   if (top != stack_bar_top_) {
     stack_bar_top_ = std::move(top);
     nav_bar_scroll_.ShowTopBar(entry && entry->kind == NavEntryKind::Chat);
+    // A slide that ended hidden (a pop with no remount: a settings section) leaves its values on the bar's parts; the
+    // new top's start from the stylesheet. A push about to play sets its own start.
+    if (compact && context_ && context_->GetNumDocuments() > 0) {
+      for (const char* id : {"shell-stack-back", "shell-stack-title", "shell-stack-title-under"}) {
+        if (ui::Element* part = context_->GetDocument(0)->GetElementById(id)) {
+          part->RemoveProperty("opacity");
+        }
+      }
+    }
   }
 }
 
@@ -2809,6 +2842,11 @@ void ShellHost::SetOnPageShown(std::function<void(const std::string& key, int pa
 
 void ShellHost::SetOnCompactChatShownAgain(std::function<void(const std::string& thread_id)> callback) {
   on_compact_chat_shown_again_ = std::move(callback);
+}
+
+void ShellHost::SetEntryTitles(std::function<std::string(const NavEntry& entry)> titles) {
+  entry_titles_ = std::move(titles);
+  SyncStackBar();
 }
 
 void ShellHost::SetOnNavTabChanged(std::function<void(NavTab tab)> callback) {

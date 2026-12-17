@@ -74,6 +74,8 @@ public:
   bool Open(const std::string& thread_id);
   void Close();
   bool IsOpen() const { return page_id_ >= 0; }
+  /** The stack bar's title for page `page_id`: the group's name while it is this page. */
+  std::string Title(int page_id) const { return page_id >= 0 && page_id == page_id_ ? screen_.title : std::string(); }
   const std::string& ThreadId() const { return thread_id_; }
   /** Reads the group again; dirties the model only when something shows differently. */
   void Refresh();

@@ -146,6 +146,16 @@ TEST_F(GroupListPageTest, ATapOpensTheGroupsChatAndClosesThePages) {
   EXPECT_EQ(pane_, "chat");
 }
 
+// The stack bar names this controller's pages (projects/nav-stacks NV004, ShellHost::SetEntryTitles).
+TEST_F(GroupListPageTest, ThePagesHaveTheirNamesInTheStackBar) {
+  EXPECT_EQ(controller_.PageTitle("contacts", 1), "Contacts");
+  EXPECT_EQ(controller_.PageTitle("group_list", 2), "Groups");
+  EXPECT_EQ(controller_.PageTitle("new_chat", 3), "New chat");
+  EXPECT_EQ(controller_.PageTitle("blocked_people", 4), "Blocked");
+  EXPECT_EQ(controller_.PageTitle("contact_detail", 5), "") << "no person on that page";
+  EXPECT_EQ(controller_.PageTitle("people_picker", 6), "") << "not this controller's";
+}
+
 // Phones have no Contacts tab (projects/nav-stacks NV006): a window narrowed on it shows Chats with Contacts pushed,
 // and widened on that page shows the tab again.
 TEST_F(GroupListPageTest, TheContactsPageAndTheWideTabFollowTheLayout) {

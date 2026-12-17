@@ -758,6 +758,32 @@ void ContactsController::PushContactsPage() {
   }
 }
 
+std::string ContactsController::PageTitle(const std::string& key, const int page_id) const {
+  if (key == "contact_detail") {
+    if (page_id == shown_detail_page_) {
+      return view().selected.title.c_str();
+    }
+    const auto covered = covered_details_.find(page_id);
+    return covered != covered_details_.end() ? std::string(covered->second.selected.title.c_str()) : std::string();
+  }
+  if (key == "contacts") {
+    return ViewText("nav.contacts");
+  }
+  if (key == "new_chat") {
+    return ViewText("new_chat.title");
+  }
+  if (key == "add_contact") {
+    return ViewText("contacts.add");
+  }
+  if (key == "blocked_people") {
+    return ViewText("contacts.blocked.title");
+  }
+  if (key == "group_list") {
+    return ViewText("groups.title");
+  }
+  return {};
+}
+
 void ContactsController::OnContactsPagePopped(const int page_id) {
   std::erase(contacts_page_ids_, page_id);
 }

@@ -1133,7 +1133,7 @@ select selectbox option:hover {
   color: #0a84ff;
 }
 
-.large-title, .pane-nav-title {
+.large-title, .pane-nav-title, .shell-stack-title {
   color: #ffffff;
 }
 
@@ -2897,16 +2897,6 @@ input.checkbox:checked {
   color: #ebebf599;
 }
 
-.shell-chat-overlay-chrome .shell-back-btn,
-.shell-layer-compact .shell-transient-chrome .shell-back-btn {
-  background-color: transparent;
-}
-
-.shell-chat-overlay-chrome .shell-back-btn svg,
-.shell-layer-compact .shell-transient-chrome .shell-back-btn svg {
-  image-color: #0a84ff;
-}
-
 .settings-choice-check {
   image-color: #0a84ff;
 }
@@ -3382,7 +3372,6 @@ input.checkbox:checked {
   color: #ebebf599;
 }
 
-.shell-layer-compact .settings-header-title,
 .shell-layer-compact .me-card-name,
 .shell-layer-compact .group-card-title,
 .shell-layer-compact .group-title {

@@ -4617,6 +4617,36 @@ select selectbox option {
   pointer-events: none;
 }
 
+/* The top entry's small title, centred clear of a round button on either side (12dp + 52dp + 8dp), bold as every phone
+   bar title (Inter: LatoLatin has one weight). The one under it shows only while a pop or a swipe back fades it in. */
+.shell-stack-title {
+  position: absolute;
+  top: 0;
+  left: 72dp;
+  right: 72dp;
+  height: 56dp;
+  margin: 0;
+  font-family: Inter;
+  font-size: 17dp;
+  font-weight: bold;
+  line-height: 56dp;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shell-stack-title--under {
+  opacity: 0;
+}
+
+/* The pushed pages' own title rows give way to the stack bar's title (NV004): kept in their place on phones, so nothing
+   under them moves, but not drawn. The wide layout's sheets (Add contact, the people picker) keep theirs. */
+.shell-layer-transient.shell-layer-compact .nc-bar-title,
+.shell-layer-transient.shell-layer-compact .people-picker-title {
+  visibility: hidden;
+}
+
 .shell-chat-overlay .shell-pane-body {
   flex: 1;
   min-height: 0;
@@ -15230,20 +15260,6 @@ input.checkbox {
   backdrop-filter: blur(20px);
 }
 
-.shell-layer-compact .settings-header-title {
-  position: absolute;
-  top: 0;
-  left: 96dp;
-  right: 96dp;
-  height: 44dp;
-  font-size: 17dp;
-  line-height: 44dp;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .shell-layer-compact .settings-detail-body {
   gap: 0;
   padding-top: 44dp;
@@ -15264,19 +15280,16 @@ input.checkbox {
   padding-bottom: 88dp;
 }
 
-/* Pushed pages (Kenneth 2026-11-04/05, PLAN-ui-refresh-impl 原话 71, 78, 80; NavBarCollapseModel): a settings page,
-   a pushed page over it (Change PIN, a choice page) and the blocked list open with a 28dp title at the top of their
-   content, under a slim, clear bar (back arrow, "?"); the title scrolls with the content (no small title in the bar).
-   The contact / member page has no title at all (原话 80): its bar holds only the back arrow.
-   Scrolled away from the top the bar slides up out of view, back towards the top it slides back
-   (.nav-bar-hidden on the page, .nav-bar-host); shown over content (.nav-bar-scrolled) it has its material and fade.
-   Page sheets keep their centred title row (the large title shows only on the pushed page). */
+/* Pushed pages (Kenneth 2026-11-04/05, PLAN-ui-refresh-impl 原话 71, 78, 80; NavBarCollapseModel): on phones every
+   pushed page, a settings page and a page over it have their small title in the stack bar and no large title
+   (projects/nav-stacks NV004); the 28dp title in the content is the wide layout's pushed page's (the blocked list,
+   Groups). Scrolled away from the top the bar slides up out of view, back towards the top it slides back
+   (.nav-bar-hidden on the page, .nav-bar-host); shown over content (.nav-bar-scrolled) it has its material and fade. */
 .page-large-title {
   display: none;
 }
 
-.shell-layer-compact .settings-detail-view .page-large-title,
-.shell-layer-transient.shell-layer-compact .page-large-title {
+.shell-layer-transient .page-large-title {
   display: block;
   flex-shrink: 0;
   height: 41dp;
@@ -15288,6 +15301,10 @@ input.checkbox {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.shell-layer-transient.shell-layer-compact .page-large-title {
+  display: none;
 }
 
 /* The engine keeps 16dp for an (undrawn) scrollbar once a page overflows; pushed pages scroll by touch, so their cards
@@ -18953,16 +18970,10 @@ textarea:composing ~ .prompt-composer-label,
   padding-top: 64dp;
 }
 
-/* A settings page's one title is centred in its bar (phase 1 of the settings reorganisation); the bar is 56dp. */
-.shell-layer-compact .settings-header-title {
-  height: 56dp;
-  line-height: 56dp;
-}
-
 /* Bold bar titles: LatoLatin (the app's default family) is loaded in one weight, so font-weight: bold changes nothing
    in it, and Chinese follows the weight of the face its primary family resolves to. Inter is loaded in four weights
-   (Application.cpp), so with it the bold reaches Latin (Inter Bold) and Chinese (Noto Sans SC Bold) alike. */
-.shell-layer-compact .settings-header-title,
+   (Application.cpp), so with it the bold reaches Latin (Inter Bold) and Chinese (Noto Sans SC Bold) alike. A settings
+   page's title is the stack bar's (.shell-stack-title, the same face). */
 .shell-layer-compact .settings-panel .pane-nav-title {
   font-family: Inter;
   font-weight: bold;
@@ -19019,22 +19030,13 @@ textarea:composing ~ .prompt-composer-label,
   transition: transform 0.25s cubic-out;
 }
 
-/* Contacts pushed on a tab's stack (projects/nav-stacks NV006): the shell's transient chrome is the bar and holds the
-   round back; the view's own bar keeps the centred title (always shown: no large title on a pushed page) and the add
-   button, lets taps through to the back elsewhere, and slides away with the chrome while the list is scrolled up. The
-   list's end clears no tab bar (a pushed page covers it). */
-.shell-layer-transient .contacts-panel .pane-nav-title {
-  opacity: 1;
-}
-
-.shell-layer-transient .contacts-panel .large-title {
-  display: none;
-}
+/* Contacts pushed on a tab's stack (projects/nav-stacks NV006): the stack bar has its back and title; the view's own bar
+   keeps the add button, lets taps through elsewhere, and slides away with the page's bar while the list is scrolled
+   up. The list's end clears no tab bar (a pushed page covers it). */
 
 .shell-layer-transient .contacts-panel .pane-nav,
 .shell-layer-transient .contacts-panel .pane-nav-bg,
-.shell-layer-transient .contacts-panel .bar-fade,
-.shell-layer-transient .contacts-panel .pane-nav-title {
+.shell-layer-transient .contacts-panel .bar-fade {
   pointer-events: none;
 }
 

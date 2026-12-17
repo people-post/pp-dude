@@ -282,7 +282,8 @@ public:
   void DirtyNavChrome();
   /**
    * Phone: the stack bar (projects/nav-stacks NV001) follows the shown stack: the chevron while an entry is over its
-   * first page; when the top entry changes the bar shows again (a page starts with its bar). Dirties only what changed.
+   * first page, the top entry's title and the one under it (SetEntryTitles); when the top entry changes the bar shows
+   * again (a page starts with its bar) and its parts lose what a slide left on them. Dirties only what changed.
    */
   void SyncStackBar();
   /**
@@ -374,6 +375,12 @@ public:
    * NV005). Not called for a page just pushed: its owner filled the model before pushing it.
    */
   void SetOnPageShown(std::function<void(const std::string& key, int page_id)> callback);
+  /**
+   * Phone stack bar: each entry's title (projects/nav-stacks NV004), asked of the entry's owner from what it keeps for
+   * the entry, whenever the bar syncs (SyncStackBar): a renamed person or another language shows without telling the
+   * shell. Empty: no title (a chat's centre is its own).
+   */
+  void SetEntryTitles(std::function<std::string(const NavEntry& entry)> titles);
   void SetOnNavTabChanged(std::function<void(NavTab tab)> callback);
   /**
    * Phone: a tab picked again whose stack kept a chat (projects/nav-stacks NV002): the chat is on screen again (after
@@ -655,8 +662,9 @@ private:
   /** A stack's push slide: the page, the page under it, and the stack bar's parts that change with it. */
   Slide StackSlide(ui::Element* page, ui::Element* under, float width_dp) const;
   /**
-   * What of the stack bar moves with a push or a pop of the shown stack's top entry: the chevron fades in with the
-   * first push over the first page and out with the pop back to it.
+   * What of the stack bar moves with a push or a pop of the shown stack's top entry: the top title fades out and the
+   * title under it in as the top page slides away (and back as it comes in); the chevron fades in with the first push
+   * over the first page and out with the pop back to it.
    */
   std::vector<Slide::Track> StackBarTracks() const;
   /**
@@ -885,6 +893,7 @@ private:
   std::function<void(const std::string&)> on_transient_mounted_;
   std::function<void(const std::string&, int)> on_transient_popped_;
   std::function<void(const std::string&, int)> on_page_shown_;
+  std::function<std::string(const NavEntry&)> entry_titles_;
   /** The page each view's model shows (by view key): the last pushed or announced (NotifyPagesShown). */
   std::map<std::string, int> page_shown_by_key_;
   std::function<void(NavTab)> on_nav_tab_changed_;

@@ -139,6 +139,11 @@ public:
   void OnDetailDismissed();
   /** Re-reads the "Blocked" row's count (the blocked list closed, or a person was blocked or unblocked). */
   void RefreshBlockedCount();
+  /**
+   * The stack bar's title for a settings section entry (ShellHost::SetEntryTitles, projects/nav-stacks NV004): the
+   * section's, the page's over it, the licence's over the licences.
+   */
+  std::string SectionTitle(const std::string& section) const;
   /** Phones: the open section's mount was emptied by a shell remount (a page pushed over it and popped). */
   bool SheetMountEmpty() const;
   /**

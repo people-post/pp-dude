@@ -144,6 +144,8 @@ public:
    * The clock rewrites one text and dirties only it.
    */
   void OnCallRowsChanged();
+  /** The stack bar's title for the group info page `page_id` (ShellHost::SetEntryTitles): the group's name. */
+  std::string GroupInfoTitle(int page_id) const { return group_info_.Title(page_id); }
   /** The call's clock ticked (ShellHost::SetOnCallClockChanged): the call row's one text, no walk of the rows. */
   void OnCallClockChanged();
   /** An imported account's first sync is running / late (AccountSyncState): the empty Chats list shows it. */

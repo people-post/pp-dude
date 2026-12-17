@@ -42,9 +42,13 @@
     went at once).
   - Kept for nv5: the bar's material stays in each page; the chevron's glass is the opaque one everywhere (a settings
     section's back was the see-through one on a frosted bar).
-- **Next: nv3b** — the titles in the bar: each entry's title with its route, cross-fading with the slide; the pages'
-  title rows go. Then **nv3c**: the large title on Chats' and Settings' first pages collapses into the bar (NV004);
-  Contacts, the blocked list and Groups lose theirs.
+- **nv3b built: the titles in the bar (NV004).** The bar's centred title is the top entry's; on a pop or a swipe back
+  it cross-fades with the title of the entry under it as the pages slide. The owners answer for their entries' titles
+  (`ShellHost::SetEntryTitles`), so a renamed person or a language change shows at once. The pushed pages' and the
+  settings sections' own title rows went, and on the phone the large titles of Contacts, Groups and the blocked list.
+  - Visible: the title stays put while pages slide and fades to the one under it on the way back.
+- **Next: nv3c** — the large title on Chats' and Settings' first pages collapses into the bar on scroll (NV004);
+  Settings' fixed title goes.
 
 Before it: #1090 (pages instead of stacked sheets, `Motion` / `Slide`, the squeeze of the page under every push) and
 #1097 (`RoundButtonPress`: a round button's quick tap shows its press before the action; kept, since a bar button can

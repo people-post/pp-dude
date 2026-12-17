@@ -566,7 +566,6 @@ void OpenChat(ShellHost& host) {
 
 } // namespace
 
-// Settings is the third segment of the phone bar: a root page whose system back lands on the chat list.
 // The stack bar's chevron (projects/nav-stacks NV001, NV003) shows while the shown stack has an entry over its first
 // page: a chat, a pushed page, a settings section; never on a tab's first page, nor on the desktop.
 TEST(ShellHostPhoneTabsTest, TheStackBarsChevronFollowsTheShownStack) {
@@ -597,6 +596,46 @@ TEST(ShellHostPhoneTabsTest, TheStackBarsChevronFollowsTheShownStack) {
   ShellHost& desktop = KeptHost();
   desktop.PushTransient({.key = "contact_detail"});
   EXPECT_FALSE(desktop.State().stack_back_shown) << "the desktop's pages keep their own back";
+}
+
+// The stack bar's titles (projects/nav-stacks NV004): the top entry's and the one under it, asked of the owners each
+// time the bar syncs, so a changed name shows without telling the shell; a chat and a tab's first page have none.
+TEST(ShellHostPhoneTabsTest, TheStackBarsTitlesAreTheTopEntrysAndTheOneUnderIt) {
+  ShellHost& host = PhoneHost(NavTab::Sessions);
+  std::string person = "Ann";
+  host.SetEntryTitles([&person](const NavEntry& entry) -> std::string {
+    if (entry.kind == NavEntryKind::Section) {
+      return "Section " + entry.section;
+    }
+    if (entry.kind != NavEntryKind::Page) {
+      return {};
+    }
+    return entry.page.spec.key == "contact_detail" ? person : "Groups";
+  });
+  EXPECT_EQ(host.State().stack_title, "") << "Chats' first page";
+  OpenChat(host);
+  EXPECT_EQ(host.State().stack_title, "") << "the chat's centre is its own";
+  host.PushTransient({.key = "group_list"});
+  EXPECT_EQ(host.State().stack_title, "Groups");
+  EXPECT_EQ(host.State().stack_title_under, "") << "the chat under it";
+  host.PushTransient({.key = "contact_detail"});
+  EXPECT_EQ(host.State().stack_title, "Ann");
+  EXPECT_EQ(host.State().stack_title_under, "Groups");
+  person = "Ann Lee"; // renamed on the page
+  host.SyncStackBar();
+  EXPECT_EQ(host.State().stack_title, "Ann Lee");
+  host.PopTransient();
+  EXPECT_EQ(host.State().stack_title, "Groups");
+
+  host.SelectNavTab(NavTab::Me);
+  EXPECT_EQ(host.State().stack_title, "") << "Settings' first page";
+  host.PushLocalBack("settings_detail", []() {});
+  EXPECT_EQ(host.State().stack_title, "Section settings_detail");
+  EXPECT_EQ(host.State().stack_title_under, "");
+  host.PushLocalBack("settings_subpage", []() {});
+  EXPECT_EQ(host.State().stack_title, "Section settings_subpage");
+  EXPECT_EQ(host.State().stack_title_under, "Section settings_detail");
+  host.SetEntryTitles(nullptr); // the host is kept across tests
 }
 
 // Settings is a top-level tab (Hongwei 2026-12-17): its first page has no back, like AI's and Chats'; the system back

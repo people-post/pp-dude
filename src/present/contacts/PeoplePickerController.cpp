@@ -317,6 +317,18 @@ void PeoplePickerController::OnPagePopped(const int page_id) {
   NotifySurfaceChanged();
 }
 
+std::string PeoplePickerController::PageTitle(const int page_id) const {
+  if (!page_ids_.empty() && page_ids_.back() == page_id) {
+    return view().title.c_str();
+  }
+  const auto page = group_pages_.find(page_id);
+  if (page == group_pages_.end()) {
+    return {};
+  }
+  return ViewText(page->second.mode == PeoplePickerMode::GroupAddMember ? "people_picker.add_members"
+                                                                        : "people_picker.title_group_members");
+}
+
 void PeoplePickerController::OnPageShown(const int page_id) {
   const auto page = group_pages_.find(page_id);
   if (page == group_pages_.end()) {

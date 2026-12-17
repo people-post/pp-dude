@@ -103,6 +103,9 @@ public:
    * shown again): the picker shows that page's group and list again.
    */
   void OnPageShown(int page_id);
+  /** The stack bar's title for page `page_id` (ShellHost::SetEntryTitles): the top one's as shown, a covered one's by
+   *  its mode. */
+  std::string PageTitle(int page_id) const;
 
   /** Someone tapped on the group info page's member card: the same as a tap in the member list. */
   void TapGroupMember(const std::string& thread_id, const std::string& identity);

@@ -208,6 +208,11 @@ public:
   void RefreshMemberIcon(const std::function<std::string(const std::string&)>& icon_for);
   /** A contact page is pushed (phones), wherever it was opened from. */
   bool DetailPageOpen() const { return !detail_page_ids_.empty(); }
+  /**
+   * The stack bar's title for this controller's page `page_id` with view `key` (ShellHost::SetEntryTitles,
+   * projects/nav-stacks NV004): a contact page's person (a covered one's as it was covered), else the page's name.
+   */
+  std::string PageTitle(const std::string& key, int page_id) const;
   /** The Add contact page is open (a transient page on phones, a page sheet elsewhere). */
   bool AddContactPageOpen() const { return add_open_; }
   /** Adds the person a directory hit names as a contact and shows their page (what a picked search result does). */
