@@ -1375,7 +1375,7 @@ void ChatController::ShellSetPrimaryPane(const std::string& key) {
 
 void ChatController::ShellOpenCompactChat() {
   if (shell_navigation_.open_compact_chat) {
-    shell_navigation_.open_compact_chat();
+    shell_navigation_.open_compact_chat(ActiveThreadId());
   }
 }
 
@@ -1507,9 +1507,18 @@ void ChatController::OnSessionsTabActivated() {
   working_set_.ClearAll();
 }
 
-void ChatController::OnCompactChatShownAgain() {
+void ChatController::OnCompactChatShownAgain(const std::string& route_thread_id) {
   if (!messaging_ready_) {
     return;
+  }
+  if (!route_thread_id.empty() && route_thread_id != ActiveThreadId() && facade_) {
+    // One chat model for every tab (projects/nav-stacks NV005): this tab's thread comes back into it.
+    if (auto opened = facade_->OpenThread(route_thread_id); !opened) {
+      log().warning << "Chat shown again: could not reopen its thread: " << opened.error().message;
+    } else {
+      SyncDraftOwner();
+      FinalizeThreadDisplay();
+    }
   }
   const std::string thread_id = ActiveThreadId();
   if (thread_id.empty()) {

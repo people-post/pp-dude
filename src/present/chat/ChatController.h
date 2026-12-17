@@ -260,11 +260,11 @@ public:
   bool DeviceRemovedNoticeShows() const { return device_removed_.Shows(); }
   void OnSessionsTabActivated();
   /**
-   * Phone: back from Settings / Contacts to the chat overlay left open under them (ShellHost
-   * SetOnCompactChatShownAgain). What arrived meanwhile was not on screen; the chat is read now, refreshed and at
-   * its newest message, as when it is opened.
+   * Phone: a tab's chat is on screen again (ShellHost SetOnCompactChatShownAgain), showing `thread_id`: another tab's
+   * chat may have used the one chat model meanwhile, so that thread is opened again. What arrived meanwhile was not on
+   * screen; the chat is read now, refreshed and at its newest message, as when it is opened.
    */
-  void OnCompactChatShownAgain();
+  void OnCompactChatShownAgain(const std::string& thread_id);
   /**
    * The user may be looking at the app again (phone foreground, desktop restored / focus regained; UI thread). A
    * message that came in while nobody looked counted unread even in the open chat: it is read now (a refresh

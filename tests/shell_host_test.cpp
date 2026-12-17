@@ -563,7 +563,7 @@ ShellHost& PhoneHost(const NavTab tab) {
 void OpenChat(ShellHost& host) {
   host.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
   host.SetPrimaryPane("chat");
-  host.OpenCompactChat();
+  host.OpenCompactChat("chat-1");
 }
 
 } // namespace
@@ -862,13 +862,39 @@ TEST(ShellHostHiddenTabTest, TheTitleStripReadsPpDotNicknameOnceThereIsAName) {
 TEST(ShellHostHiddenTabTest, ATabSwitchTellsEveryPushedPageItWasClosed) {
   ShellHost& host = PhoneHost(NavTab::Sessions);
   std::vector<std::string> popped;
-  host.SetOnTransientPopped([&popped](const std::string& key) { popped.push_back(key); });
+  host.SetOnTransientPopped([&popped](const std::string& key, int) { popped.push_back(key); });
   host.PushTransient({.key = "new_chat"});
   host.PushTransient({.key = "add_contact"});
   host.SelectNavTab(NavTab::Home);
   EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages());
   EXPECT_EQ(popped, (std::vector<std::string>{"add_contact", "new_chat"}));
   host.SetOnTransientPopped(nullptr);
+}
+
+// One view, one model (projects/nav-stacks NV005): when a pop brings another page of a view up to the top-most of that
+// view, its owner is told to show it again; a page just pushed is not announced (its owner filled the model), and a
+// page that stays the top-most of its view is not announced again.
+TEST(ShellHostHiddenTabTest, APopNamesThePageAViewShowsAgain) {
+  ShellHost& host = PhoneHost(NavTab::Sessions);
+  std::vector<std::pair<std::string, int>> shown;
+  host.SetOnPageShown([&shown](const std::string& key, const int page_id) { shown.emplace_back(key, page_id); });
+  const int person = host.PushTransient({.key = "contact_detail"});
+  const int group = host.PushTransient({.key = "group_info"});
+  const int member = host.PushTransient({.key = "contact_detail"});
+  const int other = host.PushTransient({.key = "contact_detail"});
+  EXPECT_TRUE(shown.empty()) << "pushes are not announced";
+  host.PopTransient();
+  EXPECT_EQ(shown, (std::vector<std::pair<std::string, int>>{{"contact_detail", member}}));
+  shown.clear();
+  host.CloseTransient(member); // the member's page: the person's page under the group's is the top-most again
+  EXPECT_EQ(shown, (std::vector<std::pair<std::string, int>>{{"contact_detail", person}})) << "once, after the pops";
+  shown.clear();
+  host.PopTransient(); // the group's info: the person's page was already named
+  EXPECT_TRUE(shown.empty());
+  EXPECT_FALSE(host.HasTransient(group));
+  EXPECT_FALSE(host.HasTransient(other));
+  EXPECT_TRUE(host.HasTransient(person));
+  host.SetOnPageShown(nullptr);
 }
 
 // TODO #200: a tab in the bar on Settings (or a page pushed from it) leaves the whole stack and shows that tab.
@@ -1005,8 +1031,10 @@ TEST(ShellHostHiddenTabTest, BackToAChatLeftOpenUnderAHiddenTabSaysItIsShownAgai
   OpenChat(host);
   int shown_again = 0;
   bool open_when_told = false;
-  host.SetOnCompactChatShownAgain([&]() {
+  std::string thread_told;
+  host.SetOnCompactChatShownAgain([&](const std::string& thread_id) {
     ++shown_again;
+    thread_told = thread_id;
     open_when_told = ShellLayout::WhichPanesVisible(host.State()).compact_chat_overlay;
   });
   host.SelectNavTab(NavTab::Me);
@@ -1015,10 +1043,11 @@ TEST(ShellHostHiddenTabTest, BackToAChatLeftOpenUnderAHiddenTabSaysItIsShownAgai
   host.HiddenTabBack();
   EXPECT_EQ(shown_again, 1) << "the chat's messages are read now (ChatController::OnCompactChatShownAgain)";
   EXPECT_TRUE(open_when_told);
+  EXPECT_EQ(thread_told, "chat-1") << "the chat's route: the thread it showed";
 
   ShellHost& no_chat = PhoneHost(NavTab::Sessions);
   int told = 0;
-  no_chat.SetOnCompactChatShownAgain([&told]() { ++told; });
+  no_chat.SetOnCompactChatShownAgain([&told](const std::string&) { ++told; });
   no_chat.SelectNavTab(NavTab::Me);
   no_chat.HiddenTabBack();
   EXPECT_EQ(told, 0) << "no chat was left open";
@@ -1035,11 +1064,9 @@ TEST(ShellHostHiddenTabTest, TheChatShownAgainIsMarkedRead) {
     std::erase(text, '\r'); // a Windows checkout has CRLF line ends
     return text;
   };
-  EXPECT_NE(read("src/app/Application.cpp")
-                .find("shell.SetOnCompactChatShownAgain([&chat]() { chat.OnCompactChatShownAgain(); });"),
-            std::string::npos);
+  EXPECT_NE(read("src/app/Application.cpp").find("chat.OnCompactChatShownAgain(thread_id);"), std::string::npos);
   const std::string chat = read("src/present/chat/ChatController.cpp");
-  const size_t at = chat.find("void ChatController::OnCompactChatShownAgain() {");
+  const size_t at = chat.find("void ChatController::OnCompactChatShownAgain(const std::string& route_thread_id) {");
   ASSERT_NE(at, std::string::npos);
   const std::string body = chat.substr(at, chat.find("\n}\n", at) - at);
   EXPECT_NE(body.find("presenter_.MarkRead(thread_id);"), std::string::npos);
@@ -1512,7 +1539,7 @@ TEST(ShellHostTapCoverTest, AReleaseDeferredBehindAPendingLayoutIsNotLostWhenThe
 TEST(ShellHostTapCoverTest, EveryPageTheTapClosesIsToldItIsGone) {
   TapCoverHost t(NavTab::Sessions);
   std::vector<std::string> popped;
-  t.host.SetOnTransientPopped([&popped](const std::string& key) { popped.push_back(key); });
+  t.host.SetOnTransientPopped([&popped](const std::string& key, int) { popped.push_back(key); });
   PaneSpec contact;
   contact.key = "add_contact";
   contact.rml_path = "views/dialog.rml";

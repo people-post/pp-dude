@@ -204,7 +204,10 @@ enum class NavEntryKind {
 
 struct NavEntry {
   NavEntryKind kind = NavEntryKind::Page;
-  /** Page: the pushed page. */
+  /** Chat: the thread it shows (its route: the chat model opens it again when the entry shows again). */
+  std::string thread_id;
+  /** Page: the pushed page. Its id is the route's key: the page's owner keeps what the page shows under it and shows it
+   *  again when told (ShellHost::SetOnPageShown). */
   PaneState page;
   /** Section: its id (settings_detail, settings_subpage, …) and what puts the view under it back. */
   std::string section;
@@ -231,8 +234,11 @@ public:
   /** The top entry when it is a section. */
   const NavEntry* TopSection() const;
 
-  /** Puts the chat at the bottom, under any page; false when it is there already. */
-  bool OpenChat();
+  /** The chat's thread ("" with no chat). */
+  std::string ChatThread() const;
+  /** Puts the chat showing `thread_id` at the bottom, under any page (one already there now shows that thread); false
+   *  when it was there already. */
+  bool OpenChat(std::string thread_id = {});
   bool CloseChat();
   void PushPage(PaneState page);
   /** Takes the top page off, with the sections opened inside it (they belong to its view). */

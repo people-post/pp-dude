@@ -455,10 +455,18 @@ protected:
 
   /** The shell pops the top page and tells its owner (Application's hook). */
   void Pop() {
-    const std::string key = pages.back().second;
+    const auto [id, key] = pages.back();
     pages.pop_back();
-    if (key == "people_picker") {
-      picker.OnPagePopped();
+    if (key != "people_picker") {
+      return;
+    }
+    picker.OnPagePopped(id);
+    // The shell names the top-most picker page left (ShellHost::NotifyPagesShown).
+    for (auto it = pages.rbegin(); it != pages.rend(); ++it) {
+      if (it->second == key) {
+        picker.OnPageShown(it->first);
+        break;
+      }
     }
   }
 

@@ -689,6 +689,7 @@ void ShellHost::Initialize(ui::Context* context) {
   next_overlay_id_ = 1;
   elapsed_ms_ = 0.f;
   pending_dismiss_.reset();
+  page_shown_by_key_.clear();
   DetachDismissGestures();
   saved_focus_id_.clear();
   sync_pending_ = false;
@@ -1043,7 +1044,7 @@ void ShellHost::ClearTabContext(const bool keep_compact_chat) {
     // Each pushed page's owner is told it is gone (New chat / Add contact flags), top first; the sections drawn in a
     // tab's view go with it, unasked (the tab's page is built again).
     while (const std::optional<PaneState> page = stack.PopPage()) {
-      NotifyPagePopped(page->spec.key);
+      NotifyPagePopped(*page);
     }
     stack.DropSections();
   }
@@ -1116,7 +1117,7 @@ void ShellHost::SelectNavTab(NavTab tab) {
   }
   if (chat_shown_again && on_compact_chat_shown_again_) {
     // Messages that came while the hidden tab covered the chat were not on screen; they are now.
-    on_compact_chat_shown_again_();
+    on_compact_chat_shown_again_(ShellLayout::Stack(state_).ChatThread());
   }
   RequestSyncLayout();
 }
@@ -1350,7 +1351,7 @@ void ShellHost::ApplyChatsLinkLine() {
   DataModelHost::Instance().Dirty("window", "chats_receiving");
 }
 
-void ShellHost::OpenCompactChat() {
+void ShellHost::OpenCompactChat(const std::string& thread_id) {
   if (state_.layout_mode != LayoutMode::Compact) {
     return;
   }
@@ -1359,7 +1360,7 @@ void ShellHost::OpenCompactChat() {
   // A notification tap's chat (and only that one) is there at once when the cover goes, not sliding in over the page
   // left behind.
   // The chat goes on the shown tab's stack, or under a hidden tab on the stack of the tab it was entered from.
-  const bool opened = ShellLayout::StackOf(state_, ShellLayout::ChatTab(state_)).OpenChat();
+  const bool opened = ShellLayout::StackOf(state_, ShellLayout::ChatTab(state_)).OpenChat(thread_id);
   if (opened && !(tapped_chat_opening_ && tap_cover_.Armed())) {
     page_enter_pending_id_ = "shell-chat-overlay";
   }
@@ -1442,6 +1443,7 @@ int ShellHost::PushTransient(const PaneSpec& spec) {
   pane.spec.role = PaneRole::Transient;
   pane.id = AllocatePaneId();
   const int page_id = pane.id;
+  page_shown_by_key_[pane.spec.key] = page_id; // its owner filled the view's model for it
   ShellLayout::Stack(state_).PushPage(std::move(pane));
   page_enter_pending_id_ = "shell-transient-layer";
   RequestSyncLayout();
@@ -1449,40 +1451,85 @@ int ShellHost::PushTransient(const PaneSpec& spec) {
 }
 
 bool ShellHost::HasTransient(const int page_id) const {
-  return ShellLayout::Stack(state_).HasPage(page_id);
+  return std::any_of(state_.nav_stacks.begin(), state_.nav_stacks.end(),
+                     [page_id](const NavStack& stack) { return stack.HasPage(page_id); });
 }
 
 void ShellHost::CloseTransient(const int page_id) {
-  if (!HasTransient(page_id)) {
+  if (!ShellLayout::Stack(state_).HasPage(page_id)) {
     return;
   }
   while (const PaneState* top = ShellLayout::Stack(state_).TopPage()) {
     const bool last = top->id == page_id;
-    PopTransient();
+    PopPageQuietly();
     if (last) {
-      return;
+      break;
     }
   }
-}
-
-void ShellHost::PopAllTransients() {
-  while (ShellLayout::Stack(state_).HasPages()) {
-    PopTransient(); // each pushed page's owner is told it is gone, top first
-  }
-}
-
-void ShellHost::PopTransient() {
-  const std::optional<PaneState> page = ShellLayout::Stack(state_).PopPage();
-  if (!page) {
-    return;
-  }
-  NotifyPagePopped(page->spec.key);
+  NotifyPagesShown();
   RequestSyncLayout();
 }
 
-void ShellHost::NotifyPagePopped(const std::string& key) {
+void ShellHost::PopAllTransients() {
+  if (!ShellLayout::Stack(state_).HasPages()) {
+    return;
+  }
+  while (PopPageQuietly()) {
+    // each pushed page's owner is told it is gone, top first
+  }
+  NotifyPagesShown();
+  RequestSyncLayout();
+}
+
+void ShellHost::PopTransient() {
+  if (!PopPageQuietly()) {
+    return;
+  }
+  NotifyPagesShown();
+  RequestSyncLayout();
+}
+
+bool ShellHost::PopPageQuietly() {
+  const std::optional<PaneState> page = ShellLayout::Stack(state_).PopPage();
+  if (!page) {
+    return false;
+  }
+  NotifyPagePopped(*page);
+  return true;
+}
+
+void ShellHost::NotifyPagePopped(const PaneState& page) {
+  const auto shown = page_shown_by_key_.find(page.spec.key);
+  if (shown != page_shown_by_key_.end() && shown->second == page.id) {
+    page_shown_by_key_.erase(shown);
+  }
   if (on_transient_popped_) {
-    on_transient_popped_(key);
+    on_transient_popped_(page.spec.key, page.id);
+  }
+}
+
+void ShellHost::NotifyPagesShown() {
+  // Each view's top-most page on the shown stack, read before any owner is told (an owner may push or pop).
+  std::vector<std::pair<std::string, int>> tops;
+  const std::vector<NavEntry>& entries = ShellLayout::Stack(state_).Entries();
+  for (auto it = entries.rbegin(); it != entries.rend(); ++it) {
+    if (it->kind != NavEntryKind::Page) {
+      continue;
+    }
+    const std::string& key = it->page.spec.key;
+    if (std::none_of(tops.begin(), tops.end(), [&key](const auto& top) { return top.first == key; })) {
+      tops.emplace_back(key, it->page.id);
+    }
+  }
+  for (const auto& [key, page_id] : tops) {
+    const auto shown = page_shown_by_key_.find(key);
+    if (shown != page_shown_by_key_.end() && shown->second == page_id) {
+      continue;
+    }
+    page_shown_by_key_[key] = page_id;
+    if (on_page_shown_) {
+      on_page_shown_(key, page_id);
+    }
   }
 }
 
@@ -2701,11 +2748,15 @@ void ShellHost::SetOnTransientMounted(std::function<void(const std::string& key)
   on_transient_mounted_ = std::move(callback);
 }
 
-void ShellHost::SetOnTransientPopped(std::function<void(const std::string& key)> callback) {
+void ShellHost::SetOnTransientPopped(std::function<void(const std::string& key, int page_id)> callback) {
   on_transient_popped_ = std::move(callback);
 }
 
-void ShellHost::SetOnCompactChatShownAgain(std::function<void()> callback) {
+void ShellHost::SetOnPageShown(std::function<void(const std::string& key, int page_id)> callback) {
+  on_page_shown_ = std::move(callback);
+}
+
+void ShellHost::SetOnCompactChatShownAgain(std::function<void(const std::string& thread_id)> callback) {
   on_compact_chat_shown_again_ = std::move(callback);
 }
 

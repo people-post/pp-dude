@@ -129,7 +129,7 @@ TEST_F(LargeTitleTest, TheSettingsBackArrowSeesTheChatThreadOnEveryPath) {
   agrees("start");
   EXPECT_FALSE(shown());
   host.SetPrimaryPane("chat");
-  host.OpenCompactChat();
+  host.OpenCompactChat("chat-1");
   host.SelectNavTab(NavTab::Me); // a hint in the chat opens Settings over it
   EXPECT_TRUE(shown()) << "OpenCompactChat + SelectNavTab(Me)";
   EXPECT_TRUE(ShellLayout::HiddenTabHasBack(host.State()));
@@ -141,7 +141,7 @@ TEST_F(LargeTitleTest, TheSettingsBackArrowSeesTheChatThreadOnEveryPath) {
   EXPECT_FALSE(shown()) << "Settings with no chat under it: no arrow";
   EXPECT_FALSE(ShellLayout::HiddenTabHasBack(host.State()));
   host.SelectNavTab(NavTab::Home); // ClearTabContext
-  host.OpenCompactChat();
+  host.OpenCompactChat("chat-1");
   host.SelectNavTab(NavTab::Me);
   EXPECT_TRUE(shown());
   host.SelectNavTab(NavTab::Sessions);
@@ -150,7 +150,7 @@ TEST_F(LargeTitleTest, TheSettingsBackArrowSeesTheChatThreadOnEveryPath) {
   // The system back on Settings over the thread: the thread shows again, the arrow goes with Settings.
   host.SelectNavTab(NavTab::Sessions);
   host.SetPrimaryPane("chat");
-  host.OpenCompactChat();
+  host.OpenCompactChat("chat-1");
   host.SelectNavTab(NavTab::Me);
   EXPECT_TRUE(shown());
   EXPECT_TRUE(host.RequestDismiss());

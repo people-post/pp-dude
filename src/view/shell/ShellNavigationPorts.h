@@ -133,7 +133,7 @@ struct ShellNavigationPorts {
   std::function<void(int page_id)> close_transient;
   /** Pops every pushed page (leaving for a chat from a page pushed over another chat). */
   std::function<void()> pop_all_transients;
-  std::function<void()> open_compact_chat;
+  std::function<void(const std::string& thread_id)> open_compact_chat;
   std::function<void()> close_compact_chat;
   /** Instant dismiss (Escape / local-back commit). Returns true when consumed. */
   std::function<bool()> request_dismiss_instant;

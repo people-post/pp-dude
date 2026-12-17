@@ -21,6 +21,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <map>
 #include <unordered_set>
 #include <vector>
 #include "present/types/Names.h"
@@ -93,10 +94,15 @@ public:
   void OpenForGroupAddMembers(const std::string& thread_id);
 
   /**
-   * The shell popped a people_picker page (its back, a swipe, a tab switch, leaving for a chat): one of ours goes. Add
-   * members popped, the member list under it shows its group again; the last one popped, the picker is closed.
+   * The shell popped people_picker page `page_id` (its back, a swipe, a tab switch, leaving for a chat): one of ours
+   * goes; the last one popped, the picker is closed.
    */
-  void OnPagePopped();
+  void OnPagePopped(int page_id);
+  /**
+   * People_picker page `page_id` is the top-most one again (ShellHost::SetOnPageShown: Add members popped, or its tab
+   * shown again): the picker shows that page's group and list again.
+   */
+  void OnPageShown(int page_id);
 
   /** Someone tapped on the group info page's member card: the same as a tap in the member list. */
   void TapGroupMember(const std::string& thread_id, const std::string& identity);
@@ -206,6 +212,8 @@ private:
   void RegisterFlow();
   /** The member list's state for the group in group_thread_id_ / group_id_ (its rows, no checks, no button). */
   void EnterGroupMembers();
+  /** Add members' state for that group (its rows, checks, the add button). */
+  void EnterGroupAddMember();
   /** The group's member list or its Add members comes up: a page pushed on phones, else the centred panel. */
   void PresentGroupPage();
   /** Open as a sheet or a panel (layer_id_), or as pages (page_ids_). */
@@ -224,6 +232,13 @@ private:
   int layer_id_ = -1;
   /** Phones: the group's member list and its Add members as pushed pages (their page ids), bottom first. */
   std::vector<int> page_ids_;
+  /** What each of those pages shows: its list and its group (projects/nav-stacks NV005). */
+  struct GroupPage {
+    PeoplePickerMode mode = PeoplePickerMode::GroupMembers;
+    std::string group_id;
+    std::string thread_id;
+  };
+  std::map<int, GroupPage> group_pages_;
   PeoplePickerMode mode_ = PeoplePickerMode::Free;
   std::unordered_set<std::string> locked_ids_;
   std::unordered_set<std::string> selected_ids_;

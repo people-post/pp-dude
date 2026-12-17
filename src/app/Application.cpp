@@ -339,7 +339,7 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     shell.DirtyNavChrome();
   });
 
-  shell.SetOnCompactChatShownAgain([&chat]() { chat.OnCompactChatShownAgain(); });
+  shell.SetOnCompactChatShownAgain([&chat](const std::string& thread_id) { chat.OnCompactChatShownAgain(thread_id); });
 
   // The Chats list marks the rows of the chats a ring / a call belongs to (the wide layout).
   shell.SetOnCallRowsChanged([&chat]() { chat.OnCallRowsChanged(); });
@@ -382,31 +382,41 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
       ui_perf->OnMounted();
     }
   });
-  shell.SetOnTransientPopped([&settings, &contacts, &people_picker, ui_perf](const std::string& key) {
-    if (ui_perf && key == "ui_perf_test") {
-      ui_perf->OnClosed();
-    }
+  shell.SetOnTransientPopped(
+      [&settings, &contacts, &people_picker, ui_perf](const std::string& key, const int page_id) {
+        if (ui_perf && key == "ui_perf_test") {
+          ui_perf->OnClosed();
+        }
+        if (key == "contact_detail") {
+          contacts.OnDetailPagePopped(page_id);
+        }
+        if (key == "people_picker") {
+          people_picker.OnPagePopped(page_id); // a group's member list or its Add members
+        }
+        if (key == "new_chat") {
+          contacts.OnNewChatDismissed();
+        }
+        if (key == "add_contact") {
+          contacts.OnAddContactDismissed();
+        }
+        if (key == "blocked_people") {
+          contacts.OnBlockedPeopleDismissed();
+          settings.RefreshBlockedCount();
+        }
+        if (key == "group_list") {
+          contacts.OnGroupListDismissed();
+        }
+        if (key == "settings_detail") {
+          settings.OnDetailDismissed();
+        }
+      });
+  // One view, one model: a page that is the top-most of its view again shows what it showed (projects/nav-stacks).
+  shell.SetOnPageShown([&contacts, &people_picker](const std::string& key, const int page_id) {
     if (key == "contact_detail") {
-      contacts.OnDetailDismissed();
+      contacts.OnDetailPageShown(page_id);
     }
     if (key == "people_picker") {
-      people_picker.OnPagePopped(); // a group's member list or its Add members
-    }
-    if (key == "new_chat") {
-      contacts.OnNewChatDismissed();
-    }
-    if (key == "add_contact") {
-      contacts.OnAddContactDismissed();
-    }
-    if (key == "blocked_people") {
-      contacts.OnBlockedPeopleDismissed();
-      settings.RefreshBlockedCount();
-    }
-    if (key == "group_list") {
-      contacts.OnGroupListDismissed();
-    }
-    if (key == "settings_detail") {
-      settings.OnDetailDismissed();
+      people_picker.OnPageShown(page_id);
     }
   });
 }

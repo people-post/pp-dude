@@ -25,6 +25,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -220,7 +221,12 @@ public:
   void OnGroupAdminRemove() override;
   void OnGroupAdminSetAdmin() override;
   void OnGroupAdminReinvite() override;
+  /** The person's page is closed (the wide pane, or no page left): the selection and its edits go. */
   void OnDetailDismissed();
+  /** The shell popped contact page `page_id` (ShellHost::SetOnTransientPopped). */
+  void OnDetailPagePopped(int page_id);
+  /** Contact page `page_id` is the top-most one again (ShellHost::SetOnPageShown): it shows its own person. */
+  void OnDetailPageShown(int page_id);
   /** Reset my profile: the open contact, its unsaved edits and the search belong to the old account; nothing is saved. */
   void OnProfileReset();
   /** The page's photo (the view's tap_contact_avatar, and tests): opens it large; a letter avatar does nothing. */
@@ -457,9 +463,12 @@ private:
   bool blocked_open_ = false;
   bool group_list_open_ = false;
   /** The contact pages in the shell's stack (their page ids), bottom first. */
+  /** Every contact page on a stack (any tab's), in the order they were pushed. */
   std::vector<int> detail_page_ids_;
-  /** What each contact page under the top one showed, bottom first (one fewer than detail_page_ids_). */
-  std::vector<CoveredDetail> covered_details_;
+  /** The contact page the one detail model shows now (-1: none). */
+  int shown_detail_page_ = -1;
+  /** What each other contact page showed when it was covered, by page id (projects/nav-stacks NV005). */
+  std::map<int, CoveredDetail> covered_details_;
   RemarkSaveNotice remark_notice_;
   /** When a pause in the typing ends the remark edit (SDL ticks; 0: none pending). */
   uint64_t remark_notice_deadline_ms_ = 0;

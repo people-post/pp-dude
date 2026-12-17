@@ -22,7 +22,7 @@ ShellNavigationPorts MakeShellNavigationPorts(ShellHost& shell) {
   navigation.has_transient = [&shell](const int page_id) { return shell.HasTransient(page_id); };
   navigation.close_transient = [&shell](const int page_id) { shell.CloseTransient(page_id); };
   navigation.pop_all_transients = [&shell]() { shell.PopAllTransients(); };
-  navigation.open_compact_chat = [&shell]() { shell.OpenCompactChat(); };
+  navigation.open_compact_chat = [&shell](const std::string& thread_id) { shell.OpenCompactChat(thread_id); };
   navigation.close_compact_chat = [&shell]() { shell.CloseCompactChat(); };
   navigation.request_dismiss_instant = [&shell]() { return shell.RequestDismiss(DismissStyle::Instant); };
   navigation.refresh_dismiss_gestures = [&shell]() { shell.RefreshDismissGestures(); };

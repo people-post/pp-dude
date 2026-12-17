@@ -46,10 +46,18 @@ struct FakeShell {
     if (pages.empty()) {
       return;
     }
-    const std::string key = pages.back().second;
+    const auto [id, key] = pages.back();
     pages.pop_back();
-    if (key == "contact_detail" && contacts) {
-      contacts->OnDetailDismissed();
+    if (key != "contact_detail" || !contacts) {
+      return;
+    }
+    contacts->OnDetailPagePopped(id);
+    // The shell names the top-most contact page left (ShellHost::NotifyPagesShown).
+    for (auto it = pages.rbegin(); it != pages.rend(); ++it) {
+      if (it->second == key) {
+        contacts->OnDetailPageShown(it->first);
+        break;
+      }
     }
   }
 

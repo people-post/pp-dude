@@ -51,11 +51,16 @@ const NavEntry* NavStack::TopSection() const {
   return !entries_.empty() && entries_.back().kind == NavEntryKind::Section ? &entries_.back() : nullptr;
 }
 
-bool NavStack::OpenChat() {
+std::string NavStack::ChatThread() const {
+  return HasChat() ? entries_.front().thread_id : std::string();
+}
+
+bool NavStack::OpenChat(std::string thread_id) {
   if (HasChat()) {
+    entries_.front().thread_id = std::move(thread_id);
     return false;
   }
-  entries_.insert(entries_.begin(), NavEntry{.kind = NavEntryKind::Chat});
+  entries_.insert(entries_.begin(), NavEntry{.kind = NavEntryKind::Chat, .thread_id = std::move(thread_id)});
   return true;
 }
 

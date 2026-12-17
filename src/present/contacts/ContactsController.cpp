@@ -831,7 +831,7 @@ bool ContactsController::DetailPageOnTop() const {
 }
 
 std::optional<ContactsController::CoveredDetail> ContactsController::CoverDetail() const {
-  if (detail_page_ids_.empty()) {
+  if (shown_detail_page_ < 0) {
     return std::nullopt;
   }
   return CoveredDetail{.selected = view().selected, .admin = group_admin_};
@@ -854,13 +854,14 @@ void ContactsController::PushDetailPage(std::optional<CoveredDetail> under) {
   if (!shell_navigation_.push_transient) {
     return;
   }
-  if (!detail_page_ids_.empty()) {
-    // The contact page under it keeps its person (none was given: it comes back empty).
-    covered_details_.push_back(under ? std::move(*under) : CoveredDetail{});
+  if (shown_detail_page_ >= 0) {
+    // The contact page the model showed keeps its person (none was given: it comes back empty).
+    covered_details_[shown_detail_page_] = under ? std::move(*under) : CoveredDetail{};
   }
   PaneSpec spec;
   spec.key = "contact_detail";
-  detail_page_ids_.push_back(shell_navigation_.push_transient(spec));
+  shown_detail_page_ = shell_navigation_.push_transient(spec);
+  detail_page_ids_.push_back(shown_detail_page_);
 }
 
 void ContactsController::PushPersonPage(const std::function<bool()>& fill) {
@@ -1051,7 +1052,7 @@ void ContactsController::OnGroupAdminRemove() {
     return;
   }
   // Asks first; once the person is out their page closes and the pages under it stay (Kenneth 2026-11-04).
-  const int page = detail_page_ids_.empty() ? -1 : detail_page_ids_.back();
+  const int page = shown_detail_page_;
   const auto remove = group_admin_.remove;
   remove([this, page]() {
     ClearGroupAdminCard();
@@ -1112,18 +1113,35 @@ bool ContactsController::CloseContactDetailPane() {
   return false;
 }
 
-void ContactsController::OnDetailDismissed() {
-  FlushPending(); // its edits are saved
-  if (!detail_page_ids_.empty()) {
-    detail_page_ids_.pop_back();
+void ContactsController::OnDetailPagePopped(const int page_id) {
+  std::erase(detail_page_ids_, page_id);
+  covered_details_.erase(page_id);
+  if (page_id == shown_detail_page_) {
+    shown_detail_page_ = -1;
+    OnDetailDismissed(); // empty until the shell names the contact page under it, if any (OnDetailPageShown)
   }
-  if (!covered_details_.empty() && covered_details_.size() >= detail_page_ids_.size()) {
-    // The contact page under it shows its own person again.
-    CoveredDetail under = std::move(covered_details_.back());
-    covered_details_.pop_back();
-    RestoreDetail(under);
+}
+
+void ContactsController::OnDetailPageShown(const int page_id) {
+  if (page_id == shown_detail_page_) {
     return;
   }
+  if (std::optional<CoveredDetail> covered = CoverDetail()) {
+    FlushPending(); // the page leaving the model keeps its saved person
+    covered_details_[shown_detail_page_] = std::move(*covered);
+  }
+  shown_detail_page_ = page_id;
+  const auto kept = covered_details_.find(page_id);
+  if (kept == covered_details_.end()) {
+    return;
+  }
+  const CoveredDetail detail = std::move(kept->second);
+  covered_details_.erase(kept);
+  RestoreDetail(detail); // read again: it may have changed while covered
+}
+
+void ContactsController::OnDetailDismissed() {
+  FlushPending(); // its edits are saved
   ClearGroupAdminCard();
   view().selected = {};
   contact_dirty_ = false;
