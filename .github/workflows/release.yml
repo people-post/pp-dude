@@ -4,7 +4,7 @@ name: release
 # (people-post/pp-node, release.yml); pp-dude's release/node-X.Y branches keep the old release-pp-node.yml.
 #
 # - vX.Y.Z-rc.<n> on release/app-X.Y: a release candidate. Built once, with its final version X.Y.Z: macOS DMG,
-#   Windows installer, Android APK and the PP TestFlight upload (ios-testflight.yml); a GitHub
+#   Windows installer, Android APK, Linux `.deb` and the PP TestFlight upload (ios-testflight.yml); a GitHub
 #   prerelease holds the files.
 # - vX.Y.Z on the same commit as a candidate: the release. Nothing is rebuilt: the GitHub release gets that
 #   candidate's files (build once, promote the artifact).
@@ -575,6 +575,101 @@ jobs:
           path: dist/android/*.apk
           if-no-files-found: error
 
+  linux:
+    needs: [guard]
+    if: needs.guard.outputs.kind == 'candidate'
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    env:
+      CCACHE_COMPRESSLEVEL: 5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ccache dpkg-dev libx11-dev libxext-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev libxfixes-dev libxrender-dev libxss-dev libgl-dev libdbus-1-dev libssl-dev libpulse-dev libasound2-dev libva-dev
+
+      - name: Ensure ccache directory exists
+        run: |
+          mkdir -p .cache/ccache
+          echo "CCACHE_DIR=${{ github.workspace }}/.cache/ccache" >> "$GITHUB_ENV"
+
+      - name: Runner image (ccache key)
+        shell: bash
+        # ccache misses everything after a compiler change, so a new runner image starts its own cache
+        # (falling back to the newest one); a self-hosted runner has no image version.
+        run: echo "PP_RUNNER_IMAGE=${ImageOS:-self-hosted}-${ImageVersion:-none}" >> "$GITHUB_ENV"
+
+      - name: Restore ccache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: Linux-release-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake', '.github/workflows/release.yml') }}
+          restore-keys: |
+            Linux-release-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-
+            Linux-release-ccache-v1-
+
+      - name: Parse version from tag
+        shell: bash
+        env:
+          GUARD_VERSION: ${{ needs.guard.outputs.version }}
+        run: |
+          # A candidate is built with its final version X.Y.Z, so the release can ship these same files (build once;
+          # the tag itself names the candidate). PB-009: only a version goes on into the build.
+          RELEASE_VERSION="${GUARD_VERSION}"
+          if [[ ! "${RELEASE_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::guard version ${RELEASE_VERSION} is not X.Y.Z"
+            exit 1
+          fi
+          echo "PP_RELEASE_VERSION=${RELEASE_VERSION}" >> "$GITHUB_ENV"
+          echo "Packaging pp-dude ${RELEASE_VERSION} for Linux"
+
+      - name: Configure
+        shell: bash
+        env:
+          PP_API_URL_PROD: ${{ secrets.PP_API_URL_PROD }}
+          PP_RELAY_ID_PROD: ${{ vars.PP_RELAY_ID_PROD || secrets.PP_RELAY_ID_PROD }}
+          PP_RELAY_CONTENT_SHA256: ${{ vars.PP_RELAY_CONTENT_SHA256 }}
+        run: |
+          cmake -B build -S . \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DPP_COMPILER_CACHE=ON \
+            -DPP_VERSION="${PP_RELEASE_VERSION}" \
+            -DPP_RELEASE_VERSION="${PP_RELEASE_VERSION}" \
+            -DPP_PACKAGED_BUILD=ON \
+            -DPP_TESTER_BUILD=OFF \
+            -DPP_API_URL_PROD="${PP_API_URL_PROD}" \
+            -DPP_RELAY_ID_PROD="${PP_RELAY_ID_PROD:-pending}" \
+            -DPP_RELAY_CONTENT_SHA256="${PP_RELAY_CONTENT_SHA256:-OFF}"
+
+      - name: Build
+        run: cmake --build build --target pp-dude -j "$(cmake -P cmake/HostCores.cmake)"
+
+      - name: Package
+        shell: bash
+        run: |
+          # Staged by hand: `cmake --install` also runs the dependencies' install rules, whose libraries this job
+          # does not build (as build.yml's linux-package).
+          stage=stage/pp-dude
+          install -D -s build/src/app/pp-dude "${stage}/bin/pp-dude"
+          mkdir -p "${stage}/share/pp-dude"
+          cp -r assets "${stage}/share/pp-dude/assets"
+          # The licences file the configure joined (cmake/ThirdPartyNotices.cmake), as the install rules place it.
+          cp -r build/generated-assets/. "${stage}/share/pp-dude/assets/"
+          ./packaging/linux/build_deb.sh "${stage}" "${PP_RELEASE_VERSION}" dist/linux
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-deb
+          path: dist/linux/*.deb
+          if-no-files-found: error
+
+      - name: ccache stats (post-build)
+        run: ccache --show-stats || true
+
   # The candidate's TestFlight upload: PP (store, prod only; tags rc-build/<n>). PP Dev is built by hand only.
   ios:
     needs: [guard]
@@ -590,7 +685,7 @@ jobs:
   # A candidate's GitHub prerelease, made only when every platform built and TestFlight took the upload: a release
   # (vX.Y.Z) promotes only a candidate that has one.
   release:
-    needs: [guard, macos, windows, android, ios]
+    needs: [guard, macos, windows, android, linux, ios]
     if: needs.guard.outputs.kind == 'candidate'
     runs-on: ubuntu-24.04
     permissions:
@@ -617,6 +712,12 @@ jobs:
           name: android-release-apk
           path: dist/android
 
+      - name: Download Linux artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-deb
+          path: dist/linux
+
       - name: Create GitHub prerelease
         uses: softprops/action-gh-release@v3
         with:
@@ -628,10 +729,11 @@ jobs:
             dist/macos/*
             dist/windows/*
             dist/android/*
+            dist/linux/*
           body: |
             ## App release candidate
 
-            Release candidate of **${{ needs.guard.outputs.version }}**, built with that version: macOS / Windows / Android installers, and iOS TestFlight build (PP) **${{ needs.guard.outputs.version }} (${{ needs.ios.outputs.build_number }})** (tag `rc-build/${{ needs.ios.outputs.build_number }}`). Tagging `v${{ needs.guard.outputs.version }}` on this commit releases these same files without a rebuild. Headless **`pp-node`** ships on a separate train — see [RELEASE.md](https://github.com/${{ github.repository }}/blob/main/docs/ops/RELEASE.md).
+            Release candidate of **${{ needs.guard.outputs.version }}**, built with that version: macOS / Windows / Android installers, Linux `.deb`, and iOS TestFlight build (PP) **${{ needs.guard.outputs.version }} (${{ needs.ios.outputs.build_number }})** (tag `rc-build/${{ needs.ios.outputs.build_number }}`). Tagging `v${{ needs.guard.outputs.version }}` on this commit releases these same files without a rebuild. Headless **`pp-node`** ships on a separate train — see [RELEASE.md](https://github.com/${{ github.repository }}/blob/main/docs/ops/RELEASE.md).
 
   # vX.Y.Z: no build. The release gets the candidate's files, byte for byte (DESIGN § Builds, tags and deploys).
   # TODO (docs/ops/RELEASE.md § Coming): the store promotion workflow (App Store Connect / Play APIs).
