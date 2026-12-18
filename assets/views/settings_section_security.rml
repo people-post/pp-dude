@@ -28,6 +28,19 @@
           </div>
         </div>
         <p class="text muted settings-help group-foot" data-if="security_biometric_shown">{{i18n:settings.security.biometric.help}}</p>
+        <div class="group-card" data-if="security_screen_protection_shown">
+          <div class="settings-toggle-row row group-row">
+            <span class="group-row-body">
+              <span class="settings-label settings-toggle-label group-row-text">{{i18n:settings.security.screen_protection}}</span>
+              <button class="settings-switch" type="button"
+                      data-class-settings-switch--on="security_screen_protection_on"
+                      data-event-click="toggle_screen_protection()">
+                <div class="settings-switch-knob"></div>
+              </button>
+            </span>
+          </div>
+        </div>
+        <p class="text muted settings-help group-foot" data-if="security_screen_protection_shown">{{security_screen_protection_hint}}</p>
         <!-- PIN grace window (#21): under the PIN; only with an own PIN on a platform with a secure store. -->
         <div class="group-card" data-if="security_grace_shown">
           <button class="settings-toggle-row settings-choice-row row group-row" type="button"

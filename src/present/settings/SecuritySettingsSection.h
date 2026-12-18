@@ -4,6 +4,7 @@
 #include "present/settings/SettingsSectionHandler.h"
 
 #include <string>
+#include <string_view>
 #include <vector>
 #include "present/types/Names.h"
 
@@ -17,6 +18,11 @@ std::string UnlockGraceDisplayLabel(int minutes);
 std::vector<int> OfferedUnlockGraceMinutes();
 /** "Unlock with Face ID" / "… Touch ID" / "… fingerprint" for the sensor `kind` (face / touch / fingerprint). */
 std::string BiometricSwitchLabel(const std::string& kind);
+inline bool ScreenProtectionAvailableForOs(const std::string_view os) {
+  return os != "linux";
+}
+/** Saves the Security switch immediately, touching only the screen-protection preference. */
+Roe<void> ToggleScreenProtectionPreference(SettingsUiState& state, SessionStore& store);
 
 class SecuritySettingsSection final : public SettingsSectionHandler {
 public:

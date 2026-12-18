@@ -14,6 +14,7 @@ struct SecurityActions {
   std::function<void()> change_pin;
   std::function<void()> remove_pin;
   std::function<void()> toggle_biometric;
+  std::function<void()> toggle_screen_protection;
   std::function<void()> save_account_copy;
   std::function<void()> clear_undelivered_older_than;
   std::function<void()> reset_tool_permissions;
