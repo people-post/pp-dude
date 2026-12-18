@@ -235,6 +235,10 @@ public:
   void ClearTabContext(bool keep_compact_chat = false);
   void SetPrimaryPane(const std::string& key);
   void ClearPrimaryPane();
+  /** Routes (ShellNavigationPorts::open_chat, show_page, open_contacts; projects/adaptive-layout AL006). */
+  void OpenChat(const std::string& thread_id, NavTab tab);
+  int ShowPage(const PaneSpec& spec);
+  int OpenContacts();
   /** Phones: the chat showing `thread_id` on the shown tab's stack (ChatController opens the thread first). */
   void OpenCompactChat(const std::string& thread_id);
   void CloseCompactChat();
@@ -891,6 +895,15 @@ private:
   void PopStackToChat(NavStack& stack);
   /** A pushed page is off its stack: its owner hears it (SetOnTransientPopped). */
   void NotifyPagePopped(const PaneState& page);
+  /**
+   * The wide layout's page a list pick shows in the primary pane (ShowPage), until the wide layout holds its pages on
+   * the stacks too (projects/adaptive-layout al1): its owner hears it go as for a pushed page.
+   */
+  std::optional<PaneState> column_page_;
+  /** The column page is gone (another pane, a tab switch): its owner is told. */
+  void LeaveColumnPage();
+  /** The wide layout shows the Me stack's settings section in the primary pane; it goes with the section. */
+  void SyncSettingsSectionPane();
   /** After pops or a tab switch: each view whose top-most page on the shown stack changed shows it (SetOnPageShown). */
   void NotifyPagesShown();
   bool ApplyAskSideFit(ui::ElementDocument* doc, bool opening);

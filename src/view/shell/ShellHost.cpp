@@ -1027,6 +1027,12 @@ bool ShellHost::PlaceFloatingCallCard(ui::ElementDocument* doc) {
 }
 
 void ShellHost::ClearTabContext(const bool keep_compact_chat) {
+  if (column_page_) {
+    if (state_.primary_pane_key == column_page_->spec.key) {
+      state_.primary_pane_key.clear();
+    }
+    LeaveColumnPage();
+  }
   if (!keep_compact_chat) {
     state_.primary_pane_key.clear();
     for (NavStack& stack : state_.nav_stacks) {
@@ -1053,6 +1059,9 @@ void ShellHost::LeaveShownPage() {
 }
 
 void ShellHost::SetPrimaryPane(const std::string& key) {
+  if (column_page_ && column_page_->spec.key != key) {
+    LeaveColumnPage(); // another pane in its place
+  }
   state_.primary_pane_key = key.c_str();
   CloseAskSideWhenNoChat();
   RequestSyncLayout();
@@ -1392,6 +1401,86 @@ void ShellHost::ApplyChatsLinkLine() {
   DataModelHost::Instance().Dirty("window", "chats_receiving");
 }
 
+void ShellHost::OpenChat(const std::string& thread_id, NavTab tab) {
+  if (!ShellLayout::TabHoldsChats(tab)) {
+    tab = NavTab::Sessions;
+  }
+  if (state_.layout_mode == LayoutMode::Compact) {
+    SelectNavTabToOpen(tab); // the tab's stack back to its list
+    if (state_.nav_tab != tab) {
+      return; // refused (the profile is still opening)
+    }
+    SetPrimaryPane("chat");
+    OpenCompactChat(thread_id);
+    return;
+  }
+  // The wide layout until it holds its chats on the stacks too (projects/adaptive-layout al1): the chat is the primary
+  // pane; a tab switch there clears what the tab left showed, on the same tab its pushed pages go.
+  if (state_.nav_tab != tab) {
+    SelectNavTab(tab);
+    if (state_.nav_tab != tab) {
+      return;
+    }
+  } else {
+    PopAllTransients();
+  }
+  SetPrimaryPane("chat");
+}
+
+int ShellHost::ShowPage(const PaneSpec& spec) {
+  // The wide layout shows a pick beside its list when the page is one of its primary panes; elsewhere it is pushed.
+  const PaneState* pane = FindPane(spec.key);
+  const bool beside = state_.layout_mode != LayoutMode::Compact && pane && pane->spec.role == PaneRole::Primary &&
+                      spec.key != "chat" && spec.key != "home";
+  if (!beside) {
+    return PushTransient(spec);
+  }
+  PopAllTransients();
+  LeaveColumnPage(); // the earlier pick's owner hears it go first
+  PaneState page;
+  page.spec = spec;
+  page.spec.role = PaneRole::Primary;
+  page.id = AllocatePaneId();
+  const int page_id = page.id;
+  column_page_ = std::move(page);
+  SetPrimaryPane(spec.key);
+  return page_id;
+}
+
+int ShellHost::OpenContacts() {
+  if (state_.layout_mode != LayoutMode::Compact) {
+    SelectNavTab(NavTab::Contacts);
+    return 0;
+  }
+  // Phones have no Contacts tab: the list is a page pushed over what shows.
+  const PaneState* top = ShellLayout::Stack(state_).TopPage();
+  if (top && top->spec.key == "contacts") {
+    return 0;
+  }
+  return PushTransient(PaneSpec{.key = "contacts", .hides_tab_bar = true});
+}
+
+void ShellHost::LeaveColumnPage() {
+  if (!column_page_) {
+    return;
+  }
+  const PaneState page = std::move(*column_page_);
+  column_page_.reset();
+  NotifyPagePopped(page);
+}
+
+void ShellHost::SyncSettingsSectionPane() {
+  if (state_.layout_mode != LayoutMode::Expanded || state_.nav_tab != NavTab::Me) {
+    return;
+  }
+  const bool section = ShellLayout::Stack(state_).HasSection("settings_detail");
+  if (section && state_.primary_pane_key != "settings_detail") {
+    SetPrimaryPane("settings_detail");
+  } else if (!section && state_.primary_pane_key == "settings_detail") {
+    ClearPrimaryPane();
+  }
+}
+
 void ShellHost::OpenCompactChat(const std::string& thread_id) {
   if (state_.layout_mode != LayoutMode::Compact) {
     return;
@@ -1499,15 +1588,25 @@ int ShellHost::PushTransient(const PaneSpec& spec) {
 }
 
 bool ShellHost::HasTransient(const int page_id) const {
+  if (column_page_ && column_page_->id == page_id) {
+    return true;
+  }
   return std::any_of(state_.nav_stacks.begin(), state_.nav_stacks.end(),
                      [page_id](const NavStack& stack) { return stack.HasPage(page_id); });
 }
 
 bool ShellHost::TransientOnShownStack(const int page_id) const {
+  if (column_page_ && column_page_->id == page_id) {
+    return true; // the wide layout's column is the shown tab's
+  }
   return ShellLayout::Stack(state_).HasPage(page_id);
 }
 
 void ShellHost::CloseTransient(const int page_id) {
+  if (column_page_ && column_page_->id == page_id) {
+    ClearPrimaryPane(); // its owner hears it go
+    return;
+  }
   const auto holder = std::find_if(state_.nav_stacks.begin(), state_.nav_stacks.end(),
                                    [page_id](const NavStack& stack) { return stack.HasPage(page_id); });
   if (holder == state_.nav_stacks.end()) {
@@ -1972,6 +2071,9 @@ void ShellHost::CommitDismiss(DismissTarget target) {
       if (entry->pop_section) {
         entry->pop_section();
       }
+      if (entry->section == "settings_detail") {
+        SyncSettingsSectionPane();
+      }
       // commit schedules RefreshDismissGestures after the detail DOM updates.
       DirtyNavChrome();
       return;
@@ -2093,6 +2195,9 @@ void ShellHost::PushLocalBack(const std::string& id, std::function<void()> commi
     return;
   }
   ShellLayout::Stack(state_).PushSection(id, std::move(commit));
+  if (id == "settings_detail") {
+    SyncSettingsSectionPane();
+  }
   SyncStackBar();
   RefreshDismissGestures();
   if (id == "settings_detail") {
@@ -2108,6 +2213,9 @@ bool ShellHost::ClearLocalBack(const std::string& id) {
     removed = stack.RemoveSection(id) || removed;
   }
   if (removed) {
+    if (id == "settings_detail") {
+      SyncSettingsSectionPane();
+    }
     if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::LocalBack) {
       pending_dismiss_.reset();
     }
@@ -3907,6 +4015,16 @@ void ShellHost::OnLayoutModeChanged() {
     }
     DetachDismissGestures();
     CloseAiDrawer(); // the desktop has no drawer: its list is in the panes
+    if (ShellLayout::Stack(state_).HasSection("settings_detail")) {
+      SyncSettingsSectionPane(); // the section open on the phone shows in the pane
+    }
+  } else {
+    // The phone shows the wide layout's pane pages over their list: the owner pushes them again (al1 adapter; the
+    // stacks keep them in every layout once the wide layout holds its pages there too).
+    column_page_.reset();
+    if (state_.primary_pane_key == "settings_detail") {
+      state_.primary_pane_key.clear(); // the section on the stack shows it
+    }
   }
   if (on_layout_mode_changed_) {
     on_layout_mode_changed_(state_.layout_mode);

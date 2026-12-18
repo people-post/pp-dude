@@ -8,6 +8,10 @@ namespace pp::dude::view {
 ShellNavigationPorts MakeShellNavigationPorts(ShellHost& shell) {
   ShellNavigationPorts navigation;
   navigation.snapshot = [&shell]() { return ProjectShellChromeSnapshot(shell.State()); };
+  navigation.open_chat = [&shell](const std::string& thread_id, const NavTab tab) { shell.OpenChat(thread_id, tab); };
+  navigation.show_page = [&shell](const PaneSpec& spec) { return shell.ShowPage(spec); };
+  navigation.push_page = [&shell](const PaneSpec& spec) { return shell.PushTransient(spec); };
+  navigation.open_contacts = [&shell]() { return shell.OpenContacts(); };
   navigation.clear_local_back = [&shell](const std::string& id) { shell.ClearLocalBack(id); };
   navigation.push_local_back = [&shell](const std::string& id, std::function<void()> commit) {
     shell.PushLocalBack(id, std::move(commit));
