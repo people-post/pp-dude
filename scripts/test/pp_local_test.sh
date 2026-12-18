@@ -212,6 +212,25 @@ HOP_NEEDS_REBUILD=0
 DESKTOP_NODE="${BUILD_DIR}/src/app/node/pp-node"
 STAGED_NODE="${DOCKER_CONTEXT}/pp-node"
 
+# The lab hop image's base: PP_LAB_HOP_BASE, else this host's distribution and release (a slim Debian image on a
+# Debian host), so the host-built pp-node finds a glibc and libstdc++ at least as new as it was built against.
+lab_hop_base() {
+  if [[ -n "${PP_LAB_HOP_BASE:-}" ]]; then
+    echo "${PP_LAB_HOP_BASE}"
+    return 0
+  fi
+  local id="" version=""
+  if [[ -r /etc/os-release ]]; then
+    id="$(. /etc/os-release && echo "${ID:-}")"
+    version="$(. /etc/os-release && echo "${VERSION_ID:-}")"
+  fi
+  case "${id}" in
+    debian) echo "debian:${version}-slim" ;;
+    ubuntu) echo "ubuntu:${version}" ;;
+    *) die "no lab hop base for host '${id:-unknown}' ${version}; set PP_LAB_HOP_BASE (e.g. ubuntu:24.04)" ;;
+  esac
+}
+
 stage_hop_packaging() {
   mkdir -p "${DOCKER_CONTEXT}"
   need_node_root
@@ -223,10 +242,18 @@ stage_hop_packaging() {
     cp -f "${pkg_cfg}" "${staged_cfg}"
     HOP_NEEDS_REBUILD=1
   fi
-  if [[ ! -f "${staged_df}" ]] || ! cmp -s "${pkg_df}" "${staged_df}"; then
-    cp -f "${pkg_df}" "${staged_df}"
+  # pp-node's image is built for its release binary (Debian 12's glibc); the lab stages a pp-node built on this
+  # host, so the lab's image runs on this host's base instead: same Dockerfile, its FROM line swapped.
+  local base
+  base="$(lab_hop_base)"
+  local lab_df
+  lab_df="$(mktemp)"
+  sed "s|^FROM .*|FROM ${base}|" "${pkg_df}" >"${lab_df}"
+  if [[ ! -f "${staged_df}" ]] || ! cmp -s "${lab_df}" "${staged_df}"; then
+    cp -f "${lab_df}" "${staged_df}"
     HOP_NEEDS_REBUILD=1
   fi
+  rm -f "${lab_df}"
   # The image carries the build's third-party notices (the Dockerfile copies them); pp-node-standalone puts them
   # beside the binary.
   local notices="${BUILD_DIR}/src/app/node/THIRD_PARTY_NOTICES.md"
@@ -454,6 +481,11 @@ wait_lab_seeds() {
       curl -fsS -m 2 http://127.0.0.1:18728/healthz >/dev/null 2>&1 && return 0
     sleep 1
   done
+  # A seed that never answers leaves every scenario without its seed: stop here with the seeds' own words.
+  echo "lab seeds not healthy after 60 s (hop :18718, hop2 :18728); their logs:" >&2
+  app_lab_compose ps hop hop2 >&2 || true
+  app_lab_compose logs --no-color --tail 40 hop hop2 >&2 || true
+  die "lab seeds did not come up"
 }
 
 # The app lab's own arguments: --nat for app-nat, PP_APP_LAB_ARGS, then --only / --tags / --changed.
