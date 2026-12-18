@@ -134,7 +134,7 @@ presentations, chosen by what the flow is, not by the layout:
 - **A member's tap** has one decision in every layout: today's phone path, `ShowMemberTap`. The shell shows it as the
   action sheet with the capsule and as a menu at the tap with the rail, the same rule as the sheet.
   - The desktop-only shortcut goes. That shortcut is a member tapping a contact and going straight to the chat.
-  - If Hongwei wants it back, it comes back for every layout.
+  - Hongwei chose the phone way for every layout (2026-12-18).
 
 Its tests target these: the group page as a pushed entry, the choose flows as one sheet spec, and the member tap as
 one decision.
@@ -148,6 +148,8 @@ one decision.
     covers the window.
   - Switching tabs keeps each tab's place.
   - A window crossing a width keeps the place it was in.
+  - Tapping a group member who is a contact shows the member's options, as on phones. It no longer jumps straight to
+    the chat.
 - Phones: nothing changes.
 
 ## 7. Left open
