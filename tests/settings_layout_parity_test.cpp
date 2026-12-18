@@ -315,6 +315,7 @@ TEST(SettingsLayoutParityTest, HighRiskHandlersAreBoundOnBothLayouts) {
       {"remove_my_relay(relay_index)", {1, 1}},
       {"make_relay_preferred(relay_index)", {1, 1}},
       {"toggle_biometric()", {1, 1}},
+      {"toggle_screen_protection()", {1, 1}},
       {"on_choose_unlock_grace()", {1, 1}},
       {"register_profile()", {2, 2}},
   };

@@ -115,6 +115,9 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 - **UI and AI output** follow [UI_DESIGN_SYSTEM.md](docs/ui/UI_DESIGN_SYSTEM.md),
   [RML_PROFILE.md](docs/ui/RML_PROFILE.md) and [RCSS_PROFILE.md](docs/ui/RCSS_PROFILE.md); unsupported RCSS only shows
   as a parse error at runtime. The prompt text is built in `src/ai/PromptBuilder.cpp`.
+- **Settings rows:** adding or moving a control also updates `tests/data/settings_phone_rows.txt`,
+  `tests/data/settings_row_checklist.txt` and the high-risk handler counts in `tests/settings_layout_parity_test.cpp`.
+  Run the screen test binary with `--gtest_filter='*Settings*'` to cover the row and layout contracts.
 
 ## Common tasks
 

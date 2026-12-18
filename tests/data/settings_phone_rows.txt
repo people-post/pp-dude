@@ -450,6 +450,10 @@ settings_section_security	{{security_biometric_label}}
 settings_section_security	data-class-settings-switch--on="security_biometric_on"
 settings_section_security	data-event-click="toggle_biometric()"
 settings_section_security	{{i18n:settings.security.biometric.help}}
+settings_section_security	{{i18n:settings.security.screen_protection}}
+settings_section_security	data-class-settings-switch--on="security_screen_protection_on"
+settings_section_security	data-event-click="toggle_screen_protection()"
+settings_section_security	{{security_screen_protection_hint}}
 settings_section_security	data-event-click="on_choose_unlock_grace()"
 settings_section_security	{{i18n:settings.security.grace.title}}
 settings_section_security	{{unlock_grace_label}}

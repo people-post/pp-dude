@@ -25,5 +25,11 @@ Do not claim screenshot prevention or eight real simultaneous camera streams fro
 - Mac Release app and affected test targets built. Config JSON:30 passed; settings sections/scoped save:7; secure-screen policy:6; rendered settings/security pages:18. Policy suite repeated50 times. Existing presenter video-tile tests:10 passed.
 - All22 app lint workflow steps passed using Bash5 and clang-format23.1.5.
 - Independent privacy review found a failed-swap release path. Fixed by propagating SDL3 swap success through both normal/live-resize calls into the latch; the new regression retains both protection flags on a failed swap. Follow-up independent review accepted the fix.
-- Comms Release:8 focused tests and19 related tests passed; capacity test50 repetitions passed. Actual Mac H264 encode ran; eight physical decoders remain unverified. All9 library lint steps passed. Comms manual cross-platform CI50231632016 passed every job including Linux ASan/UBSan, macOS, Windows, iOS, Android and headless; ready PR CI is running.
+- Comms Release:8 focused tests and19 related tests passed; capacity test50 repetitions passed. Actual Mac H264 encode ran. A subsequent native hardware probe kept eight VideoToolbox decoder sessions alive and decoded48 synthetic640×360 frames; sustained network cadence remains unverified. All9 library lint steps passed. Comms manual cross-platform CI50231632016 passed every job including Linux ASan/UBSan, macOS, Windows, iOS, Android and headless; ready PR CI50266697135 also passed every job; merge is blocked by required human approval.
 - No application was installed or launched, and no real call/microphone/camera was used. OS capture/app-switcher enforcement remains a manual verification boundary.
+
+## CI settings-oracle follow-up
+
+- The first app manual run caught missing phone-row/checklist recordings in its macOS full suite. Updated the exact row tokens, visibility gate and high-risk handler parity; the direct-save toggle has no section-save handler annotation. No scanner or gate checks were weakened.
+- Broader local screen selection `*Settings*`:232 passed,5 expected platform/build-mode skips. All22 lint steps passed again. The affected AGENTS UI index now names the fixture obligations and broader selection.
+- User authorized requesting yhw1630 to review these migration PRs after their CI is green. Comms PR89 already has automatic review requests for yhw1630 and leofreiheit; no duplicate request sent.
