@@ -6,7 +6,7 @@ The app and pp-node ship independently, each from its own repository ([release-c
 
 | Train | Release branch | Tags | Workflow | Publishes |
 |-------|----------------|------|----------|-----------|
-| **App** | `release/app-X.Y` | `vX.Y.Z-rc.<n>`, `vX.Y.Z` | [`release.yml`](../../.github/workflows/release.yml) (+ [`ios-testflight.yml`](../../.github/workflows/ios-testflight.yml)) | macOS DMG, Windows NSIS, Android APK → GitHub Release; iOS → TestFlight |
+| **App** | `release/app-X.Y` | `vX.Y.Z-rc.<n>`, `vX.Y.Z` | [`release.yml`](../../.github/workflows/release.yml) (+ [`ios-testflight.yml`](../../.github/workflows/ios-testflight.yml)) | macOS DMG, Windows NSIS, Android APK, Linux `.deb` → GitHub Release; iOS → TestFlight |
 | **Node** | [pp-node](https://github.com/people-post/pp-node)'s `release/X.Y` | `vX.Y.Z-rc.<n>`, `vX.Y.Z` | pp-node's [`release.yml`](https://github.com/people-post/pp-node/blob/main/.github/workflows/release.yml) | Linux tarball + GHCR image → pp-node's GitHub Release |
 
 **pp-node releases from its own repo** since 2026-11-28 (capability-repos CR027, CR028): its train, workflow, tags
@@ -67,7 +67,7 @@ git tag -a v1.1.0-rc.1 -m "pp-dude 1.1.0 rc.1"
 git push origin v1.1.0-rc.1
 ```
 
-4. [`release.yml`](../../.github/workflows/release.yml) builds it once, with version 1.1.0 (not `1.1.0-rc.1`: only the build number differs between candidates): macOS, Windows and Android, and the PP TestFlight upload through [`ios-testflight.yml`](../../.github/workflows/ios-testflight.yml) (tagging `rc-build/<n>`). When all of them pass, it publishes the GitHub prerelease `pp-dude v1.1.0-rc.1`.
+4. [`release.yml`](../../.github/workflows/release.yml) builds it once, with version 1.1.0 (not `1.1.0-rc.1`: only the build number differs between candidates): macOS, Windows, Android and Linux, and the PP TestFlight upload through [`ios-testflight.yml`](../../.github/workflows/ios-testflight.yml) (tagging `rc-build/<n>`). When all of them pass, it publishes the GitHub prerelease `pp-dude v1.1.0-rc.1`.
 5. Test the candidate: day to day in PP Dev against staging, built by hand from `main` (**ios-testflight**) against the staging relay running the candidate; the final round on production in PP's rc build. A fix lands on main, is backported to `release/app-1.1`, and gets the next candidate (`v1.1.0-rc.2`).
 6. Release the candidate that passed by tagging **its commit**: `git tag -a v1.1.0 <commit of v1.1.0-rc.N> -m "pp-dude 1.1.0" && git push origin v1.1.0`. Nothing is rebuilt: the `promote` job publishes the GitHub release `pp-dude v1.1.0` with that candidate's files (same bytes, their SHA-256 listed) and names its PP TestFlight build. It is marked latest only when it is the newest `vX.Y.Z`.
 
@@ -88,6 +88,7 @@ The app's version comes from the tag (`-DPP_VERSION` / `PP_RELEASE_VERSION`), so
 - macOS (our self-hosted Mac, repo variable `CI_MAC_RELEASE_LABELS`; hosted `macos-15` when unset; built for macOS 14+ — `PP_MACOS_DEPLOYMENT_TARGET`): `PP.app`, optional sign/notarize, `.dmg`
 - Windows (`windows-2022`): NSIS `.exe`
 - Android (`ubuntu-24.04`): release APK
+- Linux (`RUNNER_LABEL`, `ubuntu-24.04` when unset): builds `pp-dude`, then `packaging/linux/build_deb.sh` makes the `.deb`
 - iOS: [`ios-testflight.yml`](../../.github/workflows/ios-testflight.yml) as a called workflow (same Mac runners): one IPA uploaded to TestFlight (PP)
 - `release`: the GitHub prerelease, once all of the above passed
 
@@ -111,6 +112,7 @@ Not in these workflows yet (release-compatibility P2):
 | macOS (Apple Silicon) | `pp-dude-<version>-macos.dmg` | Drag-and-drop `PP.app` |
 | Windows x64 | `pp-dude-<version>-windows-x64.exe` | NSIS installer |
 | Android | `pp-dude-<version>-android.apk` | Universal APK |
+| Linux x86_64 (Debian, Ubuntu) | `pp-dude_<version>_amd64.deb` | App in `/usr/lib/pp-dude`, `/usr/bin/pp-dude` link, menu entry and icon |
 
 ## macOS code signing and notarization
 
@@ -126,6 +128,14 @@ See **[MACOS_SIGNING.md](MACOS_SIGNING.md)**.
 ### Windows
 
 SmartScreen may warn; **More info** → **Run anyway**, or Unblock the file.
+
+### Linux
+
+```bash
+sudo apt install ./pp-dude_<version>_amd64.deb
+```
+
+`apt` pulls the library dependencies; the tray icon library (`libayatana-appindicator3-1`) and the audio backends (PulseAudio or PipeWire, ALSA) are recommended and installed by default. Remove with `sudo apt remove pp-dude`; user data and settings are kept. The package is built on Ubuntu 24.04, so it needs glibc 2.38 or newer. There is no apt repository: download the file from the GitHub release.
 
 ## Local packaging smoke
 
@@ -188,6 +198,6 @@ Each product's release that ships into the field gets a branch cut from `main`, 
 | Item | Notes |
 |------|-------|
 | Intel macOS / universal binary | GHA `macos-15` is arm64 only |
-| Linux `.deb` / AppImage (GUI) | Not targeted |
+| Linux AppImage / apt repository | Not targeted (the `.deb` is a GitHub release download only) |
 | Auto-update channel | Separate effort |
 | iOS IPA on the GitHub Release | Candidates go to TestFlight ([IOS_BUILD.md](IOS_BUILD.md)); the IPA is a 14-day Actions artifact only |

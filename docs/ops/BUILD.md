@@ -264,6 +264,10 @@ Do **not** pass `-DPP_HEADLESS=ON` for the GUI app — that option is for **pp-n
 
 Requires `DISPLAY` (or Wayland session) and X11 dev packages on Linux.
 
+### Linux `.deb`
+
+`packaging/linux/build_deb.sh <stage-dir> <X.Y.Z> <out-dir>` packs a staged tree (`bin/pp-dude` and `share/pp-dude/assets`, the layout of [build.yml](../../.github/workflows/build.yml)'s `linux-package`) into `pp-dude_<X.Y.Z>_amd64.deb`. `Depends` comes from `dpkg-shlibdeps` on the binary, so `dpkg-dev` and the dev packages of the Prerequisites above (with `libva-dev`) must be on the build host. The app is installed under `/usr/lib/pp-dude` because the binary reads `../share/pp-dude/assets` relative to its resolved path; `/usr/bin/pp-dude` is a symlink to it. [release.yml](../../.github/workflows/release.yml) builds and attaches it to each candidate. See [RELEASE.md](RELEASE.md#linux).
+
 ## Lint
 
 Before a pull request, run every step of the `lint` job in [`.github/workflows/build.yml`](../../.github/workflows/build.yml), new files staged; the job is the list. The scripts are in `scripts/check/` and most need [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`; `sudo apt install ripgrep`). Among them:
