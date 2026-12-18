@@ -179,7 +179,7 @@ TEST_F(RoundButtonPressTest, TheWaitIsTheSwellsTimeFromThePress) {
   EXPECT_GE(waited, Motion::kPress.seconds - 1e-6);
   EXPECT_LT(waited, Motion::kPress.seconds + 1.5 / 60.0) << "no longer than the swell, to the frame";
   const std::string css = Asset("themes/components.rcss");
-  const size_t rule = css.find(".shell-circle-btn.shell-circle-btn--pressed .shell-circle-btn-face,");
+  const size_t rule = css.find(".shell-circle-btn.press-held .shell-circle-btn-face,");
   ASSERT_NE(rule, std::string::npos) << "the mark swells as :active does";
   EXPECT_NE(css.find("transition: transform 0.1s cubic-out;", rule), std::string::npos) << "Motion::kPress";
 }

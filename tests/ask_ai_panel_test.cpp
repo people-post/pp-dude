@@ -941,8 +941,8 @@ TEST_F(AskAiInputRowTest, ThePanelPreparesThroughTheChatsOneAndAHalfMegabytePath
 }
 
 // Kenneth 2026-11-04 ("风格不统一…一会儿在左边，一会儿在右边"), 2026-11-07 (one composer everywhere): the chat
-// composer's row, its classes and icons: the pill [input … bold plus], the emoji key at its right end, then Send; no paperclip, no
-// camera of its own (the plus card has it).
+// composer's row, its classes and icons: the bold plus, the pill [input], the emoji key at its right end, then Send; no paperclip,
+// no camera of its own (the plus card has it).
 TEST(AskAiInputRowSourceTest, TheRowIsTheChatComposersPillThenSend) {
   const std::string rml = ReadSource("assets/views/ask_ai.rml");
   const size_t emoji = rml.find("ask_ai_emoji()");
@@ -955,9 +955,9 @@ TEST(AskAiInputRowSourceTest, TheRowIsTheChatComposersPillThenSend) {
   ASSERT_NE(input, std::string::npos);
   ASSERT_NE(attach, std::string::npos);
   ASSERT_NE(send, std::string::npos);
+  EXPECT_LT(attach, pill) << "the plus is left of the pill, as the chat's";
   EXPECT_LT(pill, input);
-  EXPECT_LT(input, attach);
-  EXPECT_LT(attach, emoji);
+  EXPECT_LT(input, emoji);
   EXPECT_LT(emoji, send);
   EXPECT_EQ(rml.find("ask_ai_camera()"), std::string::npos);
   EXPECT_EQ(rml.find("paperclip.svg"), std::string::npos);
@@ -965,7 +965,7 @@ TEST(AskAiInputRowSourceTest, TheRowIsTheChatComposersPillThenSend) {
     return rml.substr(rml.rfind("<button", at), at - rml.rfind("<button", at));
   };
   EXPECT_NE(tag_of(emoji).find("class=\"prompt-emoji-btn\""), std::string::npos);
-  EXPECT_NE(tag_of(attach).find("class=\"prompt-attach-btn\""), std::string::npos);
+  EXPECT_NE(tag_of(attach).find("class=\"prompt-plus-btn press-hold\""), std::string::npos);
   EXPECT_NE(tag_of(send).find("class=\"prompt-send-btn\""), std::string::npos);
   // The plus only where media shows; Send once there is something to send.
   EXPECT_NE(tag_of(attach).find("data-if=\"show_media\""), std::string::npos);

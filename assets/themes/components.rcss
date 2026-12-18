@@ -5055,25 +5055,35 @@ select selectbox option {
 
 /* Press (iOS): what a finger presses answers at once. It swells (0.1s) and, let go, springs back a little past its
    size before it settles (back-out). One rule for every button that does it: a round button's disc, the message
-   box's Send and microphone. The engine runs the transition of the state it goes to, so the press and the release
-   each have their own here. A disabled one does not answer. A round button keeps a quick tap's press for the whole
-   swell (`--pressed`, RoundButtonPress: its action waits as long), since its action mostly takes it away. */
+   box's Send and microphone, the plus before it (and Home's). The engine runs the transition of the state it goes to,
+   so the press and the release each have their own here. A disabled one does not answer. A round button keeps a quick
+   tap's press for the whole swell (`press-held`, RoundButtonPress: its action waits as long), since its action mostly
+   takes it away; so do the pluses (`press-hold`), whose card opens over the screen. */
 .shell-circle-btn-face,
 .prompt-send-btn,
-.prompt-mic-btn {
+.prompt-mic-btn,
+.prompt-plus-btn,
+.prompt-home-plus {
   transform: scale(1);
   transition: transform 0.36s back-out;
 }
 
 .shell-circle-btn:active .shell-circle-btn-face,
-.shell-circle-btn.shell-circle-btn--pressed .shell-circle-btn-face,
+.shell-circle-btn.press-held .shell-circle-btn-face,
 .prompt-send-btn:active,
-.prompt-mic-btn:active {
+.prompt-mic-btn:active,
+.prompt-plus-btn:active,
+.prompt-plus-btn.press-held,
+.prompt-home-plus:active,
+.prompt-home-plus.press-held {
   transform: scale(1.12);
   transition: transform 0.1s cubic-out;
 }
 
-/* The idle Send (nothing to send yet) does not answer. A plain button's disabled attribute is no :disabled here. */
+/* The idle Send (nothing to send yet) does not answer, nor a plus that takes nothing now. A plain button's disabled
+   attribute is no :disabled here. */
+.prompt-plus-btn.prompt-entry-off:active,
+.prompt-home-plus.prompt-entry-off:active,
 .prompt-send-btn--idle:active {
   transform: scale(1);
 }
@@ -15044,36 +15054,41 @@ input.checkbox {
   height: 24dp;
 }
 
-/* Phones: the bold plus (ChatController::OnAttachFile opens the chat's or the AI's floating card). */
-.prompt-icon-plus {
+/* Phones: the bold plus (ChatController::OnAttachFile, the ask-AI panel's attach, open the chat's or the AI's floating
+   card) instead of the desktop's paperclip in the pill: a 44dp filled circle at the row's left end, 10dp before the pill
+   (whose 54dp margin is the circle and the gap). Its bottom is 1dp above the pill's, which centres it on the one-line
+   pill. It swells as the round buttons do (Press, above). */
+.prompt-plus-btn {
   display: none;
 }
 
-.shell-chat-overlay .prompt-attach-btn .prompt-icon-v2 {
+.shell-chat-overlay .prompt-attach-btn {
   display: none;
 }
 
-.shell-chat-overlay .prompt-attach-btn .prompt-icon-plus,
-.ask-ai .prompt-attach-btn .prompt-icon-plus {
-  display: block;
-  flex-shrink: 0;
-  width: 24dp;
-  height: 24dp;
-}
-
-/* The plus: a 44dp filled circle left of the pill (the button sits in the pill's markup; -54dp = the 10dp gap and its
-   44dp, from the pill's border box). Its bottom is 1dp above the pill's, which centres it on the one-line pill. */
-.shell-chat-overlay .prompt-composer-pill .prompt-attach-btn,
-.ask-ai .prompt-composer-pill .prompt-attach-btn {
+.shell-chat-overlay .prompt-composer-row .prompt-plus-btn,
+.ask-ai .prompt-composer-row .prompt-plus-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   position: absolute;
-  left: -54dp;
+  left: 0;
   bottom: 1dp;
+  z-index: 1;
   box-sizing: border-box;
   width: 44dp;
   min-width: 44dp;
   height: 44dp;
   margin: 0;
+  padding: 0;
   border-radius: 22dp;
+  cursor: pointer;
+}
+
+.prompt-plus-icon {
+  flex-shrink: 0;
+  width: 24dp;
+  height: 24dp;
 }
 
 /* The emoji key: the home card's accent-tinted 32dp circle, 7dp inside the pill's right end (Kenneth 2026-11-10; the pill's
@@ -19043,28 +19058,79 @@ textarea:composing ~ .prompt-composer-label,
   line-height: 55dp;
 }
 
-/* Floating plus menu (ContextMenuHost::ShowActionsPopoverLeftAligned): a 150dp card under the button, left edges
-   aligned; 48dp rows of a 28dp round icon tile and a 16dp label, no separators. Its look (grey card, gradient, shadow)
-   is in colors.rcss.tmpl. */
+/* The composer's "+" card (ContextMenuHost::ShowActionsPopoverLeftAligned), after iMessage's: our card colour with 22dp
+   corners, see-through frosted glass while Transparency is on (colors.rcss.tmpl, --frost), its left edge on the
+   button's; 52dp rows of a 32dp round icon tile and an 18dp label, no separators, a pressed row lit inside the card's
+   edge; as wide as its longest label. The colour, the blur and the shadow are on an empty layer under the rows
+   (`context-menu-material`): the engine draws no backdrop blur on an element with children, and the rows are
+   positioned so they paint above it. It grows out of the button's corner (ContextMenuHost sets the transform-origin),
+   swells past its size and settles (Motion::kMenuPop), and shrinks back into the button when it closes
+   (Motion::kMenuClose). */
 .context-menu-layer--popover-left .context-menu-panel {
-  width: 150dp;
-  min-width: 150dp;
-  max-width: 150dp;
-  padding: 0;
+  min-width: 180dp;
+  max-width: 280dp;
+  padding: 6dp;
   border: 0;
-  border-radius: 16dp;
-  overflow: hidden;
+  border-radius: 22dp;
+  animation: 0.4s cubic-out context-menu-pop;
+}
+
+.context-menu-layer--popover-left .context-menu-material {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 22dp;
+  pointer-events: none;
+}
+
+.context-menu-layer--popover-left.context-menu-layer--frost .context-menu-material {
+  backdrop-filter: blur(20px);
+}
+
+.context-menu-layer--popover-left.context-menu-layer--closing .context-menu-panel {
+  opacity: 0; /* where the shrink ends, until the layer goes */
+  animation: 0.16s cubic-in context-menu-pop-out;
+}
+
+/* Fast to a little past its size, then back: the spring of iMessage's menu. */
+@keyframes context-menu-pop {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes context-menu-pop-out {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.2);
+    opacity: 0;
+  }
 }
 
 .context-menu-layer--popover-left .context-menu-item {
+  position: relative;
   flex-direction: row;
   align-items: center;
-  gap: 10dp;
-  height: 48dp;
-  min-height: 48dp;
-  padding: 0 12dp;
+  gap: 12dp;
+  height: 52dp;
+  min-height: 52dp;
+  padding: 0 14dp 0 8dp;
   border: 0;
-  border-radius: 0;
+  border-radius: 16dp;
 }
 
 .context-menu-layer--popover-left .context-menu-item-icon {
@@ -19072,18 +19138,18 @@ textarea:composing ~ .prompt-composer-label,
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28dp;
-  height: 28dp;
-  border-radius: 14dp;
+  width: 32dp;
+  height: 32dp;
+  border-radius: 16dp;
 }
 
 .context-menu-layer--popover-left .context-menu-item-icon svg {
-  width: 16dp;
-  height: 16dp;
+  width: 18dp;
+  height: 18dp;
 }
 
 .context-menu-layer--popover-left .context-menu-item-label {
-  font-size: 16dp;
+  font-size: 18dp;
   white-space: nowrap;
 }
 

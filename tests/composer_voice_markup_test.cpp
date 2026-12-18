@@ -642,8 +642,8 @@ TEST_F(ComposerVoiceMarkupTest, TheToggleKeepsItsSizeWhileTypingALongDraftAndAft
   EXPECT_FLOAT_EQ(toggle_width(), before);
 }
 
-// Phones (Kenneth 2026-11-04, WhatsApp style, the same row as the ask-AI panel's; 2026-11-07 every key inside the
-// pill): DOM order [pill: input | plus] [emoji] [microphone], the microphone giving its place to Send once there is
+// Phones (Kenneth 2026-11-04, WhatsApp style, the same row as the ask-AI panel's; 2026-12-17 the plus its own round
+// button): DOM order [plus] [pill: input] [emoji] [microphone], the microphone giving its place to Send once there is
 // text; voice mode [bar] [keyboard].
 class ComposerPhoneRowTest : public ComposerVoiceMarkupTest {
 protected:
@@ -664,10 +664,11 @@ TEST_F(ComposerPhoneRowTest, WithoutTextTheMicrophoneEndsTheRow) {
   state.show_capture = true;
   Apply();
   const std::vector<std::string> order = RowOrder();
-  ASSERT_EQ(order.size(), 3u);
-  EXPECT_TRUE(Has(order[0], "prompt-composer-pill"));
-  EXPECT_TRUE(Has(order[1], "prompt-emoji-btn"));
-  EXPECT_TRUE(Has(order[2], "prompt-voice-toggle-btn--end")) << "the microphone is on the right";
+  ASSERT_EQ(order.size(), 4u);
+  EXPECT_TRUE(Has(order[0], "prompt-plus-btn")) << "the plus is on the left";
+  EXPECT_TRUE(Has(order[1], "prompt-composer-pill"));
+  EXPECT_TRUE(Has(order[2], "prompt-emoji-btn"));
+  EXPECT_TRUE(Has(order[3], "prompt-voice-toggle-btn--end")) << "the microphone is on the right";
   EXPECT_EQ(Shown("prompt-voice-toggle-btn--start"), 0) << "no microphone on the left";
   EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 1);
   EXPECT_EQ(Shown("prompt-send-btn"), 0);
@@ -692,8 +693,8 @@ TEST_F(ComposerPhoneRowTest, BesideAPictureBubbleTheMicrophoneStaysUsableAndText
   EXPECT_FALSE(locks.voice);
   Apply();
   std::vector<std::string> order = RowOrder();
-  ASSERT_EQ(order.size(), 3u);
-  EXPECT_TRUE(Has(order[2], "prompt-voice-toggle-btn--end")) << "the microphone keeps its place";
+  ASSERT_EQ(order.size(), 4u);
+  EXPECT_TRUE(Has(order[3], "prompt-voice-toggle-btn--end")) << "the microphone keeps its place";
   ui::ElementList mics;
   document->GetElementsByClassName(mics, "prompt-voice-toggle-btn--end");
   ASSERT_FALSE(mics.empty());
@@ -708,8 +709,8 @@ TEST_F(ComposerPhoneRowTest, BesideAPictureBubbleTheMicrophoneStaysUsableAndText
   state.draft = "running late";
   Apply();
   order = RowOrder();
-  ASSERT_EQ(order.size(), 3u);
-  EXPECT_TRUE(Has(order[2], "prompt-send-btn")) << "Send in the microphone's spot";
+  ASSERT_EQ(order.size(), 4u);
+  EXPECT_TRUE(Has(order[3], "prompt-send-btn")) << "Send in the microphone's spot";
   ui::ElementList sends;
   document->GetElementsByClassName(sends, "prompt-send-btn");
   bool enabled_send = false;
@@ -734,14 +735,30 @@ TEST_F(ComposerPhoneRowTest, AFileUploadStillHidesTheMicrophone) {
   EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 0);
 }
 
+// The phone's plus is its own round button now (2026-12-17); a picture going still turns it off and greys it.
+TEST_F(ComposerPhoneRowTest, ThePlusIsOffAndGreyWhileAPictureGoes) {
+  state.show_voice = true;
+  state.show_attach_button = true;
+  Apply();
+  ASSERT_EQ(Shown("prompt-plus-btn"), 1);
+  EXPECT_EQ(Shown("prompt-attach-btn"), 0) << "no paperclip on a phone";
+  state.attach_disabled = true;
+  Apply();
+  ui::ElementList found;
+  document->GetElementsByClassName(found, "prompt-plus-btn");
+  ASSERT_EQ(found.size(), 1u);
+  EXPECT_TRUE(found[0]->HasAttribute("disabled"));
+  EXPECT_LT(found[0]->GetComputedValues().opacity(), 0.5f);
+}
+
 TEST_F(ComposerPhoneRowTest, TextTurnsTheMicrophoneIntoSendInTheSameSpot) {
   state.show_voice = true;
   state.show_attach_button = true;
   state.draft = "hello";
   Apply();
   const std::vector<std::string> order = RowOrder();
-  ASSERT_EQ(order.size(), 3u);
-  EXPECT_TRUE(Has(order[2], "prompt-send-btn"));
+  ASSERT_EQ(order.size(), 4u);
+  EXPECT_TRUE(Has(order[3], "prompt-send-btn"));
   EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 0);
   state.draft = "";
   Apply();
@@ -784,7 +801,7 @@ TEST_F(ComposerPhoneRowTest, ThePillFloatsBetweenTheRoundPlusAndTheRoundMicropho
   const auto [pill_min, pill_max] = box("prompt-composer-pill");
   EXPECT_FLOAT_EQ(pill_max.y - pill_min.y, 46.f) << "the pill is 46dp high";
   EXPECT_FLOAT_EQ(SizeOf("prompt-composer-row").y, 46.f) << "the keys do not grow the row";
-  const auto [plus_min, plus_max] = box("prompt-attach-btn");
+  const auto [plus_min, plus_max] = box("prompt-plus-btn");
   const auto [emoji_min, emoji_max] = box("prompt-emoji-btn");
   const auto [mic_min, mic_max] = box("prompt-mic-btn");
   for (const auto& [lo, hi] : {std::pair{plus_min, plus_max}, std::pair{mic_min, mic_max}}) {

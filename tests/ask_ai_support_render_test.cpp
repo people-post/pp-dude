@@ -337,7 +337,7 @@ TEST_F(AskAiSupportRenderTest, TheSheetIsPPSupportWithNothingOfTheAi) {
   EXPECT_EQ(TextOf(".ask-ai-privacy"), Tr("ask_ai.support.privacy"));
   EXPECT_FALSE(Shows(".ask-ai-intro")) << "the AI privacy card is the AI's";
   EXPECT_FALSE(Shows(".ask-ai-support")) << "no \"Ask PP Support\" under it: this is PP 客服";
-  EXPECT_FALSE(Shows(".prompt-attach-btn"));
+  EXPECT_FALSE(Shows(".prompt-plus-btn"));
   EXPECT_FALSE(Shows(".ask-ai-reminder"));
   EXPECT_FALSE(Shows(".thinking:not(.ask-ai-support-waiting):not(.ask-ai-support-slow)")) << "no AI thinking";
   const std::vector<ui::Element*> open = Drawn(".ask-ai-open-chat");

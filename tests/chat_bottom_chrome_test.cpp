@@ -209,7 +209,7 @@ TEST_F(ChatBottomChromeTest, TheComposerIsAFloatingPillBetweenTwoRoundButtons) {
   DataModelHost::Instance().Dirty("chat", "show_attach_button");
   context->Update();
   ui::Element* pill = ByClass("prompt-composer-pill");
-  ui::Element* plus = ByClass("prompt-attach-btn");
+  ui::Element* plus = ByClass("prompt-plus-btn");
   ui::Element* emoji = ByClass("prompt-emoji-btn");
   ui::Element* mic = ByClass("prompt-mic-btn");
   ASSERT_NE(pill, nullptr);

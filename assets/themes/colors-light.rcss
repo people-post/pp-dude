@@ -3209,11 +3209,19 @@ input.checkbox:checked {
   box-shadow: 0 2dp 10dp #00000029;
 }
 
-.shell-chat-overlay .prompt-composer-pill .prompt-attach-btn,
-.ask-ai .prompt-composer-pill .prompt-attach-btn {
+.shell-chat-overlay .prompt-composer-row .prompt-plus-btn,
+.ask-ai .prompt-composer-row .prompt-plus-btn {
   background-color: #ffffff;
   border: 1dp #3c3c434a;
   box-shadow: 0 2dp 10dp #00000029;
+}
+
+/* Pressed: lifted on a wider shadow while it swells, the plus darkens (as the round buttons light up). */
+.shell-chat-overlay .prompt-composer-row .prompt-plus-btn:active,
+.shell-chat-overlay .prompt-composer-row .prompt-plus-btn.press-held,
+.ask-ai .prompt-composer-row .prompt-plus-btn:active,
+.ask-ai .prompt-composer-row .prompt-plus-btn.press-held {
+  box-shadow: 0 4dp 16dp #00000029;
 }
 
 .shell-chat-overlay .prompt-emoji-btn .prompt-icon-home-emoji,
@@ -3248,10 +3256,17 @@ input.checkbox:checked {
 }
 
 .shell-chat-overlay .prompt-icon-v2,
-.shell-chat-overlay .prompt-icon-plus,
+.shell-chat-overlay .prompt-plus-icon,
 .ask-ai .prompt-icon-v2,
-.ask-ai .prompt-icon-plus {
+.ask-ai .prompt-plus-icon {
   image-color: #3c3c4399;
+}
+
+.shell-chat-overlay .prompt-plus-btn:active .prompt-plus-icon,
+.shell-chat-overlay .prompt-plus-btn.press-held .prompt-plus-icon,
+.ask-ai .prompt-plus-btn:active .prompt-plus-icon,
+.ask-ai .prompt-plus-btn.press-held .prompt-plus-icon {
+  image-color: #000000;
 }
 
 .shell-chat-overlay .prompt-mic-btn .prompt-icon-v2 {
@@ -4120,7 +4135,7 @@ input.checkbox:checked {
 }
 
 .shell-layer-compact .shell-circle-btn:active .shell-circle-btn-face,
-.shell-layer-compact .shell-circle-btn.shell-circle-btn--pressed .shell-circle-btn-face {
+.shell-layer-compact .shell-circle-btn.press-held .shell-circle-btn-face {
   background-color: #ffffff;
   box-shadow: inset 0 0 0 1dp #0000000f, inset 0 1dp 1dp #ffffff, 0 4dp 16dp #0000001a;
 }
@@ -4214,10 +4229,10 @@ input.checkbox:checked {
 /* On the camera the disc is a dark glass with a white chevron, in both themes. */
 .shell-layer-compact .qr-scan-back .shell-circle-btn-face,
 .shell-layer-compact .qr-scan-back:active .shell-circle-btn-face,
-.shell-layer-compact .qr-scan-back.shell-circle-btn--pressed .shell-circle-btn-face,
+.shell-layer-compact .qr-scan-back.press-held .shell-circle-btn-face,
 .shell-layer-computer .qr-scan-back .shell-circle-btn-face,
 .shell-layer-computer .qr-scan-back:active .shell-circle-btn-face,
-.shell-layer-computer .qr-scan-back.shell-circle-btn--pressed .shell-circle-btn-face {
+.shell-layer-computer .qr-scan-back.press-held .shell-circle-btn-face {
   background-color: #00000066;
   decorator: none;
   box-shadow: none;
@@ -4234,10 +4249,19 @@ input.checkbox:checked {
   background-color: #000000b3;
 }
 
+/* The composer's "+" card: our card colour, frosted glass while Transparency is on (as the bars), on its material. */
 .context-menu-layer--popover-left .context-menu-panel {
-  background-color: #e2e2e9;
-  decorator: linear-gradient(to bottom, #ffffff, #e2e2e9);
-  box-shadow: 0 2dp 8dp #00000026;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.context-menu-layer--popover-left .context-menu-material {
+  background-color: #ffffff;
+  box-shadow: 0 6dp 24dp #00000029;
+}
+
+.context-menu-layer--popover-left.context-menu-layer--frost .context-menu-material {
+  background-color: #ffffffc7;
 }
 
 .context-menu-layer--popover-left .context-menu-item,
@@ -4304,10 +4328,10 @@ input.checkbox:checked {
 
 .avatar-view-close .shell-circle-btn-face,
 .avatar-view-close:active .shell-circle-btn-face,
-.shell-layer-compact .avatar-view-close.shell-circle-btn--pressed .shell-circle-btn-face,
+.shell-layer-compact .avatar-view-close.press-held .shell-circle-btn-face,
 .avatar-crop-close .shell-circle-btn-face,
 .avatar-crop-close:active .shell-circle-btn-face,
-.shell-layer-compact .avatar-crop-close.shell-circle-btn--pressed .shell-circle-btn-face {
+.shell-layer-compact .avatar-crop-close.press-held .shell-circle-btn-face {
   background-color: #00000066;
   decorator: none;
   box-shadow: none;

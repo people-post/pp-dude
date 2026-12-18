@@ -115,7 +115,8 @@ protected:
         "dp; display: flex; flex-direction: column;\">"
         // Under the 44dp bar and the status bar.
         "<div style=\"height: 90dp; flex: none;\"></div>"
-        "<div class=\"home-landing home-landing--minimal\"" +
+        // The minimal page as its bindings make it: the phone's root scroller too (home.rml).
+        "<div class=\"home-landing home-landing--minimal root-scroll\"" +
         // Docked: the landing keeps its undocked height (negative bottom margin = the keyboard's lift), as ShellHost does.
         std::string(docked ? " style=\"margin-bottom: -" + std::to_string(keyboard) + "dp;\"" : "") + ">" +
         CentreBlock(mascot) + "</div></div></body></rml>";

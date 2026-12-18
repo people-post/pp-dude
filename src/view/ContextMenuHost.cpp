@@ -640,7 +640,10 @@ void ContextMenuHost::ClampFloatPanel(ui::Vector2i preferred) {
   // The wide layout keeps a menu 8dp (not 8 device pixels) clear of the window edge; the phone's margin is unchanged.
   const float edge =
       compact_layout_ ? kViewportMarginPx : kViewportMarginPx * context_->GetDensityIndependentPixelRatio();
-  float left = float_popover_ ? static_cast<float>(preferred.x) - size.x : static_cast<float>(preferred.x);
+  // A pull-down hangs from its button's right edge (its position is its top-right corner); the "+" card starts at its
+  // button's left edge.
+  float left =
+      float_popover_ && !float_left_ ? static_cast<float>(preferred.x) - size.x : static_cast<float>(preferred.x);
   float top = static_cast<float>(preferred.y);
   // A pull-down keeps clear of the screen edge (its corner and shadow show) even when its button sits at the edge.
   const float side_margin = float_popover_ ? kPopoverEdgeDp * context_->GetDensityIndependentPixelRatio() : edge;
@@ -680,6 +683,15 @@ void ContextMenuHost::ClampFloatPanel(ui::Vector2i preferred) {
   std::snprintf(top_buf, sizeof(top_buf), "%.0fpx", top);
   panel_->SetProperty("left", left_buf);
   panel_->SetProperty("top", top_buf);
+  if (float_left_) {
+    // The "+" card grows out of its button's corner (components.rcss, context-menu-pop): the bottom corner when it
+    // ended above the button, the top one under it; across, at the button's left edge, wherever the clamp put the card.
+    const bool opened_above = top + size.y <= static_cast<float>(preferred.y) + 1.f;
+    char origin_buf[64];
+    std::snprintf(origin_buf, sizeof(origin_buf), "%.0fpx %.0fpx",
+                  std::clamp(static_cast<float>(preferred.x) - left, 0.f, size.x), opened_above ? size.y : 0.f);
+    panel_->SetProperty("transform-origin", origin_buf);
+  }
 }
 
 void ContextMenuHost::LayoutBar(ui::Vector2i touch) {
@@ -893,6 +905,11 @@ void ContextMenuHost::RenderMenu(const ContextMenuRequest& request, const std::v
       out << " min-width: " << float_min_width_dp_ << "dp;";
     }
     out << "\">";
+    if (phone_popover && float_left_) {
+      // The "+" card's colour, blur and shadow (components.rcss): an empty layer under the rows, as the engine draws no
+      // backdrop blur on an element with children.
+      out << "<div class=\"context-menu-material\"></div>";
+    }
     AppendActionButtons(out, actions, anchored ? ActionFilter::List : ActionFilter::All, phone_popover ? 20 : 16);
     out << "</div>";
   }
@@ -911,6 +928,7 @@ void ContextMenuHost::RenderMenu(const ContextMenuRequest& request, const std::v
   }
   if (presentation == Presentation::Float && float_popover_ && float_left_ && compact_layout_) {
     layer_element->SetClass("context-menu-layer--popover-left", true);
+    layer_element->SetClass("context-menu-layer--frost", frost_);
   }
   layer_element->SetInnerRML(out.str());
   layer_ = body->AppendChild(std::move(layer_element));
@@ -1020,9 +1038,8 @@ void ContextMenuHost::ShowActionsPopoverLeftAligned(ui::Element* anchor, std::ve
     const ui::Vector2f offset = anchor->GetAbsoluteOffset(ui::BoxArea::Border);
     const ui::Vector2f size = anchor->GetBox().GetSize(ui::BoxArea::Border);
     const float ratio = context_ ? context_->GetDensityIndependentPixelRatio() : 1.f;
-    // A pull-down is laid out by its right edge; the card is 150dp wide (components.rcss, --popover-left), so that edge
-    // goes 150dp right of the button's left, and the card starts 8dp under the button.
-    position.x = static_cast<int>(offset.x + 150.f * ratio);
+    // The card's top-left corner on the button's left edge, 8dp under the button (or its bottom-left 8dp over it).
+    position.x = static_cast<int>(offset.x);
     position.y = static_cast<int>(above ? offset.y - 8.f * ratio : offset.y + size.y + 8.f * ratio);
   }
   next_show_above_ = above;
@@ -1103,6 +1120,8 @@ void ContextMenuHost::Dismiss() {
   // would otherwise null layer_ mid-function and crash the second RemoveEventListener.
   ui::Element* layer = layer_;
   ui::Element* sheet = presentation_ == Presentation::ActionSheet ? panel_ : nullptr;
+  // The phone's "+" card shrinks back into its button (components.rcss, context-menu-pop-out) before it goes.
+  const bool card = layer && presentation_ == Presentation::Float && float_left_ && compact_layout_;
   const float sheet_from = SheetProgress(std::exchange(sheet_drag_dp_, 0.f));
   EndSheetDrag();
   sheet_swallow_click_ = false;
@@ -1130,6 +1149,15 @@ void ContextMenuHost::Dismiss() {
       layer->SetClass("context-menu-layer--leaving", true);
       DropIds(layer);
       leaving_until_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(Motion::kSheet.CommitDelayMs());
+      RequestViewFrame();
+    } else if (card) {
+      // Likewise the card: it shrinks where it is, taking no taps; Update takes the layer away once it is gone.
+      RemoveLeavingLayers();
+      layer->SetProperty("pointer-events", "none");
+      layer->SetClass("context-menu-layer--leaving", true);
+      layer->SetClass("context-menu-layer--closing", true);
+      DropIds(layer);
+      leaving_until_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(Motion::kMenuClose.CommitDelayMs());
       RequestViewFrame();
     } else if (ui::Element* parent = layer->GetParentNode()) {
       parent->RemoveChild(layer);

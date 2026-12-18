@@ -30,6 +30,12 @@ struct Motion {
   /** A press's swell under the finger (components.rcss, Press, runs it: its :active transition, cubic-out). A round
    *  button's action waits for it on a quick tap (RoundButtonPress), so the press is seen before the button goes. */
   static constexpr MotionSpec kPress{0.1f};
+  /** The phone's "+" card growing out of its button, a little past its size, and settling (components.rcss runs it:
+   *  context-menu-pop). Its own curve: the overshoot is the point. */
+  static constexpr MotionSpec kMenuPop{0.4f};
+  /** The "+" card shrinking back into its button (components.rcss: context-menu-pop-out); ContextMenuHost takes its
+   *  layer away after it. */
+  static constexpr MotionSpec kMenuClose{0.16f};
 
   /** The one curve: fast off the mark, settling at the end. */
   static ui::Tween Curve() { return ui::Tween(ui::Tween::Cubic, ui::Tween::Out); }

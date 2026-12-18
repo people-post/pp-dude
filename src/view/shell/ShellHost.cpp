@@ -3796,6 +3796,7 @@ void ShellHost::SyncChromeMaterialPrefs(bool reduce_transparency, bool compact_c
   }
   state_.reduce_transparency = reduce_transparency;
   state_.compact_chrome_frost = compact_chrome_frost;
+  ContextMenuHost::Instance().SetFrost(ChromeFrostEnabled());
   RequestSyncLayout();
 }
 

@@ -133,7 +133,7 @@ TEST(NewChatPageTest, HomePlaceholderIsNewAndTheConversationOneIsUnchanged) {
   // The Home field's tools sit inside the pill: the bold plus (opens the Camera / Photos menu) is a child of the pill,
   // and the emoji key is positioned inside the row, which is the pill's rectangle.
   const size_t pill = composer.find("class=\"prompt-composer-pill\"");
-  const size_t plus = composer.find("class=\"prompt-home-plus\"");
+  const size_t plus = composer.find("class=\"prompt-home-plus press-hold\"");
   const size_t pill_end = composer.find("<!-- Voice mode (WeChat style)");
   ASSERT_NE(pill, std::string::npos);
   ASSERT_NE(plus, std::string::npos);
