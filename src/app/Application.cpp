@@ -2011,14 +2011,8 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
       return WithSupportWords(opened.error());
     }
 
-    const ShellNavigationPorts nav = MakeShellNavigationPorts(*shell_);
-    if (nav.select_nav_tab_to_open) {
-      nav.select_nav_tab_to_open(NavTab::Sessions);
-    }
-    if (nav.set_primary_pane) {
-      nav.set_primary_pane("chat");
-    }
     if (chat_) {
+      chat_->RouteToHeldChat(*thread_id); // on Chats, in every layout
       chat_->FinalizeThreadDisplay();
       chat_->PrefillDraft(prefilled_text);
     }

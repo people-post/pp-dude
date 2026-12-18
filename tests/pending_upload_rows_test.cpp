@@ -742,8 +742,7 @@ TEST(AttachIntakeSourcePinTest, OnAComputerPlusOpensTheFileAndCardMenuAndNeverBu
       "    ShowCardOn(*button, ComputerAttachActions(pick_file(), open_card), /*above=*/true);");
   ASSERT_NE(computer, std::string::npos) << "a computer gets the File / Contact card menu, its File being pick_file";
   // Everything that builds a menu comes after that early return, so a computer never reaches it.
-  for (const char* menu : {"wide_actions", "std::vector<ContextMenuAction> actions;", "ShowActionsAbove(",
-                           "ShowCardOn(*button, std::move(wide_actions)", "AttachCancelAction()"}) {
+  for (const char* menu : {"std::vector<ContextMenuAction> actions;", "ShowActionsAbove(", "AttachCancelAction()"}) {
     const size_t at = attach.find(menu);
     ASSERT_NE(at, std::string::npos) << menu;
     EXPECT_GT(at, computer) << menu;
@@ -757,16 +756,14 @@ TEST(AttachIntakeSourcePinTest, OnAComputerPlusOpensTheFileAndCardMenuAndNeverBu
   EXPECT_EQ(attach.find("attach_picture"), std::string::npos);
   EXPECT_EQ(attach.find("chat.attach.picture"), std::string::npos);
   EXPECT_EQ(attach.find("pick_computer_photos"), std::string::npos);
-  // Phones and tablets are untouched: the compact card, the wide (iPad) menu and the small menu still have Photos + File.
+  // Phones and tablets are untouched: the card (one for both, whatever the layout) and the small menu still have
+  // Photos + File.
   const std::string mobile = attach.substr(computer);
-  EXPECT_NE(mobile.find("{\"home_attach_photo\", ViewText(\"home.attach.photo\"), nullptr, pick_photo_or_video(),"),
-            std::string::npos);
-  EXPECT_NE(mobile.find("{\"home_attach_file\", ViewText(\"chat.attach.file\"), nullptr, pick_file(),"),
-            std::string::npos);
   EXPECT_NE(mobile.find("{\"attach_photo\", ViewText(\"chat.attach.photo\"), nullptr, pick_photo_or_video(),"),
             std::string::npos);
   EXPECT_NE(mobile.find("{\"attach_file\", ViewText(\"chat.attach.file\"), nullptr, pick_file(),"), std::string::npos);
-  EXPECT_NE(attach.find("AgentTurnController::HomeAttachActions("), std::string::npos) << "the compact phone card";
+  EXPECT_NE(attach.find("AgentTurnController::HomeAttachActions("), std::string::npos)
+      << "the phone's and tablet's card";
   EXPECT_LT(attach.find("AgentTurnController::HomeAttachActions("), computer) << "kept before the computer branch";
   // Android is the one place left that asks "send smaller / original / cancel".
   EXPECT_EQ(Controller().find("ShowPictureSendChoice(std::move(path), *thread);"),

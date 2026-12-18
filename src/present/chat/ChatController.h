@@ -223,6 +223,15 @@ public:
   /** The vault locked, or another tab was opened: a recording is thrown away and a clip stops. */
   void CancelVoice();
   void FinalizeThreadDisplay();
+  /** The tab a chat opens on (adaptive-layout AL006): Home for an AI conversation, Chats for every other; none when
+   *  the thread is not known. */
+  std::optional<NavTab> ChatTabOf(const std::string& thread_id) const;
+  /** Opens the chat's route (open_chat) on its tab, in every layout; call it before the chat model takes the thread
+   *  (a tab change resets the tab's list). False when the thread is not known: nothing opens. */
+  bool RouteToChat(const std::string& thread_id);
+  /** RouteToChat for a chat the model already holds (just created or opened): taken again if the tab change reset
+   *  the model. */
+  void RouteToHeldChat(const std::string& thread_id);
   /**
    * An attachment sent into `thread_id` from outside this page (Settings → Send run logs) finished or failed: when that
    * chat is the open one its rows and its Retry chip are read again.
@@ -1025,7 +1034,6 @@ private:
   /** A chat is about to open on `tab`: on phones the tab shows at its first page (ShellHost::SelectNavTabToOpen). */
   void ShellSelectNavTabToOpen(NavTab tab);
   void ShellSetPrimaryPane(const std::string& key);
-  void ShellOpenCompactChat();
   void ShellCloseCompactChat();
   void ShellSetActivity(bool visible, const ui::String& message = {}) override;
   void ShellRemountNavRail();

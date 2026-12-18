@@ -475,7 +475,7 @@ TEST(AgentTurnHomeSendTest, TheWideAiConversationHasItsOwnDraftAndAFirstSendStay
   ASSERT_NE(ensure, std::string::npos);
   const std::string body = text.substr(ensure, text.find("\n}\n", ensure) - ensure);
   EXPECT_EQ(body.find("ShellSelectNavTab(NavTab::Sessions)"), std::string::npos) << "no jump to the chat list";
-  EXPECT_NE(body.find("ShellSetPrimaryPane(\"chat\")"), std::string::npos);
+  EXPECT_NE(body.find("RouteToHeldChat(ActiveThreadId())"), std::string::npos) << "its route: an AI chat is Home's";
   const size_t allowed = text.find("bool ChatController::ComposerSendAllowed(");
   ASSERT_NE(allowed, std::string::npos);
   EXPECT_NE(text.substr(allowed, 500).find("AiConversationOpenBesideList(ChromeSnapshot())"), std::string::npos);
