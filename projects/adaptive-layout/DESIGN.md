@@ -57,6 +57,7 @@ The names we use for these pieces in talk, docs and, after the build, in code (H
 |---|---|
 | Plus card | The card from the composer's "+" ([INPUT.md](../../docs/ui/INPUT.md)) |
 | Emoji keyboard | The in-app emoji panel standing in for the phone's emoji keyboard |
+| Keyboard | The on-screen keyboard or the emoji keyboard, one at a time; it follows its page ([INPUT.md](../../docs/ui/INPUT.md) § The keyboard, once merged) |
 | Frost | The blurred glass under bars and the plus card |
 | Large title | A root page's big title, folding into its bar on scroll |
 | Rubber band | A root page stretching back when pulled past its end, even when its content fits |
