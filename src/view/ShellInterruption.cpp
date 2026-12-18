@@ -27,14 +27,14 @@ InterruptionKind ShellInterruption::Top(const ShellState& state) {
   if (!state.overlay_stack.empty()) {
     return InterruptionKind::OverlayLayer;
   }
-  if (!state.transient_stack.empty()) {
+  if (ShellLayout::Stack(state).HasPages()) {
     return InterruptionKind::Transient;
   }
   if (state.layout_mode == LayoutMode::Compact && state.auxiliary_open) {
     return InterruptionKind::AuxiliarySheet;
   }
-  // Under a hidden tab's page (phone Me / Contacts) the chat overlay waits: that page is on top, not the overlay.
-  if (state.layout_mode == LayoutMode::Compact && state.compact_chat_open && !ShellLayout::HiddenTabShown(state)) {
+  // A chat kept on another tab's stack is not here: only the shown stack's chat is on top.
+  if (ShellLayout::ChatOpen(state)) {
     return InterruptionKind::CompactChatOverlay;
   }
   return InterruptionKind::None;
@@ -60,58 +60,23 @@ CompactChromeFrost ShellInterruption::ResolveFrost(const ShellState& state) {
       // Compact call bar sits above chrome without a full-screen frost.
       return {};
     case InterruptionKind::Transient:
-      // A page pushed from Settings keeps the tab bar under it: that bottom position is the bar's, the top the page's.
-      if (ShellLayout::SettingsTabBarShown(state)) {
-        return {.top = Surface::TransientHeader, .bottom = Surface::BottomNav};
-      }
-      return {.top = Surface::TransientHeader};
+      // The stack bar is the top bar of every page of a stack; the tab bar the bottom one where it shows over the page.
+      return {.top = Surface::StackBar, .bottom = ShellLayout::TabBarShown(state) ? Surface::BottomNav : Surface::None};
     case InterruptionKind::AuxiliarySheet:
+      // The sheet covers the stack bar (z 34 over 32).
       return {.top = Surface::AuxiliarySheetChrome};
     case InterruptionKind::CompactChatOverlay:
-      // The chat view floats a header over the transcript: one blur. Its composer is a floating pill and two round buttons
-      // on a clear bar (TODO #202): no bottom frost.
-      return {.top = Surface::ChatOverlayHeader};
+      // The chat's header is the stack bar's: one blur. Its composer is a floating pill and two round buttons on a clear
+      // bar (TODO #202): no bottom frost.
+      return {.top = Surface::StackBar};
     case InterruptionKind::None:
-      return {.top = Surface::BottomNav, .bottom = Surface::BottomNav};
+      return {.top = Surface::StackBar, .bottom = ShellLayout::TabBarShown(state) ? Surface::BottomNav : Surface::None};
   }
   return {};
 }
 
 CompactChromeFrostSurface ShellInterruption::ResolveFrostSurface(const ShellState& state) {
   return ResolveFrost(state).top;
-}
-
-bool ShellInterruption::DismissTop(ShellState& state) {
-  switch (Top(state)) {
-    case InterruptionKind::PinGate:
-      // Handled in ShellHost::HandleDismiss (create cancels; unlock blocks).
-      return false;
-    case InterruptionKind::CallRing:
-      // Decline is explicit; Escape does not silently dismiss a ring.
-      return false;
-    case InterruptionKind::LiveSessionOn:
-      return false;
-    case InterruptionKind::Dialog:
-      state.dialog = {};
-      state.transient_active = !state.transient_stack.empty();
-      return true;
-    case InterruptionKind::OverlayLayer:
-      state.overlay_stack.pop_back();
-      return true;
-    case InterruptionKind::Transient:
-      state.transient_stack.pop_back();
-      state.transient_active = !state.transient_stack.empty();
-      return true;
-    case InterruptionKind::AuxiliarySheet:
-      state.auxiliary_open = false;
-      return true;
-    case InterruptionKind::CompactChatOverlay:
-      state.compact_chat_open = false;
-      return true;
-    case InterruptionKind::None:
-      return false;
-  }
-  return false;
 }
 
 } // namespace pp::dude::view

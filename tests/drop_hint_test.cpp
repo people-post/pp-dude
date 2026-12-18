@@ -59,7 +59,7 @@ ShellState DesktopChat(const LayoutMode mode) {
   state.layout_mode = mode;
   state.nav_tab = NavTab::Sessions;
   if (mode == LayoutMode::Compact) {
-    state.compact_chat_open = true;
+    ShellLayout::Stack(state).OpenChat();
   } else {
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
     state.primary_pane_key = "chat";

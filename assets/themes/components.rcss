@@ -88,7 +88,6 @@ select selectbox option {
 .surface-chrome--solid,
 .shell-bottom-chrome--frost.shell-bottom-chrome--solid .shell-nav-capsule-material,
 .surface-chrome--solid.surface-chrome--frost,
-.shell-chat-overlay-chrome.surface-chrome--solid,
 .shell-transient-chrome.surface-chrome--solid,
 .shell-sheet-compact-chrome.surface-chrome--solid,
 .shell-composer-mount.surface-chrome--solid {
@@ -109,11 +108,6 @@ select selectbox option {
 
 .bar-material--frost {
   backdrop-filter: blur(20px);
-}
-
-/* The chat header's and the composer's own surface is clear; the material child carries colour and blur. */
-.shell-chat-overlay-chrome.surface-chrome--frost {
-  backdrop-filter: none;
 }
 
 .chat-body {
@@ -2026,8 +2020,8 @@ select selectbox option {
   pointer-events: none;
 }
 
-/* Phones: the band over the home indicator (ShellHost sets its height to the bottom inset under a hidden tab or a pushed
-   page, 0 elsewhere); clear unless the page above it is grouped (colors.rcss.tmpl). */
+/* Phones: the band over the home indicator (ShellHost sets its height to the bottom inset under a pushed page or the Me
+   tab, 0 elsewhere); clear unless the page above it is grouped (colors.rcss.tmpl). */
 .shell-home-indicator-strip {
   display: none;
 }
@@ -4043,7 +4037,7 @@ select selectbox option {
   box-sizing: border-box;
 }
 
-/* Phone tab bar: equal-width segments in a row (the words' capsule: .shell-nav-rail--text below). */
+/* Phone tab bar: equal-width segments in a row (the words' capsule: .shell-nav-rail--capsule below). */
 .shell-nav-rail--compact .shell-nav-rail-inner {
   flex-direction: row;
   justify-content: space-between;
@@ -4114,31 +4108,36 @@ select selectbox option {
   line-height: 1.1;
 }
 
-/* Phone tab bar (DEV/PLAN-minimal-nav.md A, Kenneth 2026-11-07): words, no icons; the chosen one bold. The Chats
-   unread count sits at the word's top right. The words sit in a floating glass capsule (44dp, centred in the bar's
-   48dp band, so the page insets are unchanged): its material is a layer of its own (the engine draws no backdrop blur
-   on an element with children), the pill under the chosen word slides between the segments (view/shell/TabPill),
-   and the segments paint above both. The material's colours are the round buttons' glass (colors-*.rcss). */
-.shell-nav-rail--text {
-  height: 48dp;
+/* Phone tab bar (Hongwei 2026-12-17; first words only, DEV/PLAN-minimal-nav.md A): a 22dp icon over a 10dp word, the
+   chosen word bold, with 6dp above and below in a 48dp segment. The Chats unread count sits at its icon's top right.
+   The segments sit in a floating glass capsule (56dp, 4dp round the segments) in the bar's 66dp band, 2dp from its top
+   and 8dp from its bottom, so it floats a little above the home indicator (ShellConfig::compact_nav_height_dp, which
+   the page insets count on): its material is a layer of its own (the engine
+   draws no backdrop blur on an element with children), the pill under the chosen segment slides between them and
+   swells when the chosen one is tapped again (view/shell/TabPill), and the segments paint above both. The material's colours are the round buttons' glass
+   (colors-*.rcss). */
+.shell-nav-rail--capsule {
+  height: 66dp;
+  padding: 2dp 0 8dp;
   justify-content: center;
   align-items: center;
 }
 
-.shell-nav-rail--text .shell-nav-rail-inner {
+.shell-nav-rail--capsule .shell-nav-rail-inner {
   position: relative;
   flex: 0 1 auto;
   width: 92%;
   max-width: 330dp;
-  height: 44dp;
+  height: 56dp;
   padding: 4dp;
-  border-radius: 22dp;
+  border-radius: 28dp;
 }
 
-.shell-nav-rail--text .shell-nav-tab {
+.shell-nav-rail--capsule .shell-nav-tab {
   position: relative;
-  height: 36dp;
-  border-radius: 18dp;
+  height: 48dp;
+  border-radius: 24dp;
+  gap: 2dp;
 }
 
 .shell-nav-capsule-material {
@@ -4147,7 +4146,7 @@ select selectbox option {
   right: 0;
   bottom: 0;
   left: 0;
-  border-radius: 22dp;
+  border-radius: 28dp;
   pointer-events: none;
 }
 
@@ -4160,61 +4159,29 @@ select selectbox option {
   pointer-events: none;
 }
 
-/* One place per segment (three equal shares). A new pill starts at the segment it showed last (--from-*, above the
-   --at-* place) until ShellHost drops that class, and the change slides it. */
+/* TabPill places it: its left, width (the chosen segment's share of the track) and press swell are inline, from
+   TabPillMotion, so the motion goes on through the bar's rebuilds. */
 .shell-nav-pill {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0%;
-  width: 33.333%;
-  border-radius: 18dp;
-  transition: left 0.28s cubic-out;
+  left: 0;
+  width: 0;
+  border-radius: 24dp;
 }
 
-.shell-nav-rail--text .shell-nav-pill--at-home {
-  left: 0%;
+.shell-nav-rail--capsule .shell-nav-tab-label {
+  font-size: 10dp;
+  line-height: 12dp;
 }
 
-.shell-nav-rail--text .shell-nav-pill--at-sessions {
-  left: 33.333%;
-}
-
-.shell-nav-rail--text .shell-nav-pill--at-me {
-  left: 66.667%;
-}
-
-.shell-nav-rail--text .shell-nav-pill.shell-nav-pill--from-home {
-  left: 0%;
-}
-
-.shell-nav-rail--text .shell-nav-pill.shell-nav-pill--from-sessions {
-  left: 33.333%;
-}
-
-.shell-nav-rail--text .shell-nav-pill.shell-nav-pill--from-me {
-  left: 66.667%;
-}
-
-.shell-nav-tab-text-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.shell-nav-rail--text .shell-nav-tab-label {
-  font-size: 16dp;
-  line-height: 20dp;
-}
-
-.shell-nav-rail--text .shell-nav-tab--active .shell-nav-tab-label {
+.shell-nav-rail--capsule .shell-nav-tab--active .shell-nav-tab-label {
   font-weight: bold;
 }
 
-.shell-nav-rail--text .badge-count--text {
-  top: -8dp;
-  right: -20dp;
+.shell-nav-rail--capsule .badge-count--nav {
+  top: -4dp;
+  right: -14dp;
 }
 
 .shell-nav-page {
@@ -4237,10 +4204,9 @@ select selectbox option {
   height: auto;
 }
 
-/* Root-page nav bar + large title (DESIGN-pp-ui 4.1 / 8.1). Phone layout only: on desktop the panes keep their own
-   headers and these parts stay hidden. The nav bar floats over the scroller (padding-top clears it), its background
-   and bottom separator fade in once the large title has scrolled away (.large-title-collapsed on the nav page). */
-.pane-nav,
+/* Root pages' large title (DESIGN-pp-ui 4.1 / 8.1). Phone layout only: on desktop the panes keep their own headers.
+   The phone bar over them is the stack bar (projects/nav-stacks NV001), whose material shows once the large title has
+   scrolled away; the scroller's padding-top clears it. */
 .large-title {
   display: none;
 }
@@ -4259,82 +4225,15 @@ select selectbox option {
   padding-top: 0;
 }
 
-.shell-layer-compact .pane-nav {
-  display: block;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 44dp;
-  z-index: 3;
-}
-
-.pane-nav-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 44dp;
-  box-sizing: border-box;
-  opacity: 0;
-  transition: opacity 0.2s cubic-out;
-}
-
-.shell-nav-page.large-title-collapsed .pane-nav-bg {
-  opacity: 1;
-}
-
-.pane-nav-title {
-  position: absolute;
-  top: 0;
-  left: 96dp;
-  right: 96dp;
-  height: 44dp;
-  margin: 0;
-  font-size: 17dp;
-  line-height: 52dp;
-  font-weight: bold;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  opacity: 0;
-  transition: opacity 0.2s cubic-out;
-}
-
-.shell-nav-page.large-title-collapsed .pane-nav-title {
-  opacity: 1;
-}
-
-/* Phone hidden tab's root page (Settings, Contacts; DEV/PLAN-minimal-nav.md A): its bar holds the round back on the
-   left and the title in the middle at all times, so the page has no large title; no tab bar under it, so the spacer
-   at the end of its list only keeps the last row off the screen edge. */
-.shell-nav-page--hidden-tab .pane-nav-title {
-  opacity: 1;
-}
-
-.shell-nav-page--hidden-tab .large-title {
-  display: none;
-}
-
-.shell-nav-page--hidden-tab .tab-bar-clear {
+/* Phone Settings home (Me) under a secret page has no tab bar, so the spacer at the end of its list only keeps the last
+   row off the screen edge; with the tab bar it clears the bar like any tab's page. */
+.shell-nav-page--no-tab-bar .tab-bar-clear {
   height: 16dp;
-}
-
-/* Settings keeps the tab bar (TODO #200): its list clears the bar again like a tab's page. */
-.shell-nav-page--hidden-tab.shell-nav-page--tab-bar .tab-bar-clear {
-  height: 65dp;
 }
 
 /* Over a page pushed from Settings (above the transient layer, z-index 30) so the bar stays put while the page slides. */
 .shell-bottom-chrome--over-page {
   z-index: 35;
-}
-
-.shell-layer-compact .pane-nav-back {
-  position: absolute;
-  top: 2dp;
-  left: 12dp;
-  z-index: 1;
 }
 
 /* Phone bars (Kenneth 2026-11-04, PLAN-ui-refresh-impl 65-67): no hairline under a top bar; a 16dp fade from the bar
@@ -4362,34 +4261,7 @@ select selectbox option {
   bottom: 100%;
 }
 
-/* A tab page's fade shows with its bar, once the large title has scrolled away. */
-.pane-nav .bar-fade {
-  opacity: 0;
-  transition: opacity 0.2s cubic-out;
-}
-
-.shell-nav-page.large-title-collapsed .pane-nav .bar-fade {
-  opacity: 1;
-}
-
-/* Frosted only while the bar shows (at rest it is clear). */
-.shell-nav-page--frost.large-title-collapsed .pane-nav-bg {
-  backdrop-filter: blur(20px);
-}
-
-.pane-nav-actions {
-  position: absolute;
-  top: 2dp;
-  right: 12dp;
-  height: 52dp;
-  align-items: center;
-}
-
-/* Wraps a button whose event lives in the window model (e.g. Scan QR on Contacts). */
-.pane-nav-btn-wrap {
-  display: flex;
-}
-
+/* A bar's text-less button (the stack bar's items, projects/nav-stacks § 3): a 44dp target, a 24dp icon. */
 .pane-nav-btn {
   display: flex;
   align-items: center;
@@ -4408,11 +4280,6 @@ select selectbox option {
   height: 24dp;
 }
 
-/* Chats' two buttons (scan, then compose): 4dp between the tap areas, not the row's 8dp. */
-.sidebar-panel .pane-nav-actions {
-  gap: 4dp;
-}
-
 .shell-layer-compact .large-title {
   display: block;
   flex-shrink: 0;
@@ -4424,10 +4291,11 @@ select selectbox option {
   font-weight: bold;
 }
 
-/* The whole page scrolls (large title, search, rows), not just its list. It runs under the nav bar and the 49dp tab
+/* The whole page scrolls (large title, search, rows), not just its list. It runs under the nav bar and the 66dp tab
    bar (ShellHost pads the nav page by the home-indicator strip only): its top padding keeps the first row clear of
    the bar; the engine leaves a scroller's own bottom padding out of its scroll height, so the last row is kept clear
-   of the tab bar by a spacer at the end of the page (.tab-bar-clear: 49dp + 16dp; Kenneth 2026-11-05 原话 94). */
+   of the tab bar by a spacer at the end of the page (.tab-bar-clear: ShellConfig::compact_nav_height_dp + 16dp;
+   Kenneth 2026-11-05 原话 94). */
 .shell-layer-compact .sidebar-sessions,
 .shell-layer-compact .contacts-list-view,
 .shell-layer-compact .settings-list-view {
@@ -4456,7 +4324,7 @@ select selectbox option {
 .shell-layer-compact .tab-bar-clear {
   display: block;
   flex: none;
-  height: 65dp;
+  height: 82dp;
 }
 
 .shell-layer-compact .contacts-list-view,
@@ -4558,41 +4426,156 @@ select selectbox option {
   transform: translateX(0);
 }
 
-/* Phone chat: ONE nav bar (DESIGN-pp-ui 8.1), 56dp at rest. This row is the bar's material and the back button;
-   the chat pane's own header row is lifted onto it, right of the button (see .chat-header below). */
-.shell-chat-overlay-chrome {
+/* Phones: the shown stack's bar (projects/nav-stacks NV001), above its pages (30) and under the status bar's band (35),
+   the sheets and the call chrome. Its chevron (NV003) sits where the pages' own backs sat: 12dp in, 2dp down in the
+   56dp bar. The host clips the bar as it hides with the top page's bar (ShellNavBarScroll); only the bar's buttons take
+   touches, so the page's own bar buttons under it keep theirs. */
+.shell-stack-bar-host {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 2;
-  flex-shrink: 0;
-  align-items: center;
+  height: 72dp;
+  overflow: hidden;
+  z-index: 32;
+  pointer-events: none;
+}
+
+.shell-stack-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 56dp;
-  padding: 0;
-  box-sizing: border-box;
+  pointer-events: none;
+  transition: transform 0.25s cubic-out;
 }
 
-.shell-layer-compact .shell-chat-overlay-chrome {
-  padding-left: 12dp;
+/* Up by the 56dp bar and its 16dp fade. */
+.shell-stack-bar.shell-stack-bar--hidden {
+  transform: translateY(-72dp);
 }
 
-.shell-chat-overlay-chrome .shell-back-btn {
-  position: relative;
+/* The bar's material (.bar-material: the phone bar colour, colors.rcss.tmpl) and its 16dp fade, the same on every page
+   of the stack (nv5): clear at rest, shown once content is under the bar (.shell-stack-bar--scrolled, ShellNavBarScroll:
+   a first page's large title scrolled away, a page off its top, always over a chat), frosted only then. */
+.shell-stack-bar > .bar-material,
+.shell-stack-bar > .bar-fade {
+  opacity: 0;
+  transition: opacity 0.2s cubic-out;
 }
 
-.shell-chat-overlay-chrome .shell-back-btn,
-.shell-layer-compact .shell-transient-chrome .shell-back-btn {
-  width: 52dp;
+.shell-stack-bar.shell-stack-bar--scrolled > .bar-material,
+.shell-stack-bar.shell-stack-bar--scrolled > .bar-fade {
+  opacity: 1;
+}
+
+.shell-stack-bar > .bar-material--frost {
+  backdrop-filter: none;
+}
+
+.shell-stack-bar.shell-stack-bar--scrolled > .bar-material--frost {
+  backdrop-filter: blur(20px);
+}
+
+.shell-stack-bar .shell-stack-back {
+  position: absolute;
+  top: 2dp;
+  left: 12dp;
+  pointer-events: auto;
+}
+
+.shell-stack-bar.shell-stack-bar--hidden .shell-stack-back,
+.shell-stack-bar.shell-stack-bar--hidden #shell-stack-block button {
+  pointer-events: none;
+}
+
+/* The pages' items (`<key>_bar` views, ShellHost::MountStackBarBlocks): the top page's and, see-through until a pop or
+   a swipe back fades it in, the one under it. A view's block has its parts where the bar's are: a first page's left
+   item (Home's menu) where the chevron is, its buttons at the right, 4dp apart. Only the top page's buttons take
+   touches; the rest of the bar is the page's under it. */
+.shell-stack-block,
+.stack-bar-block {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56dp;
+}
+
+.shell-stack-block--under {
+  opacity: 0;
+}
+
+#shell-stack-block button {
+  pointer-events: auto;
+}
+
+.stack-bar-left {
+  position: absolute;
+  top: 2dp;
+  left: 12dp;
+}
+
+.stack-bar-items {
+  position: absolute;
+  top: 2dp;
+  right: 12dp;
   height: 52dp;
-  min-width: 52dp;
-  border-radius: 0;
+  align-items: center;
+  gap: 4dp;
 }
 
+/* The top entry's small title, centred clear of a round button on either side (12dp + 52dp + 8dp), bold as every phone
+   bar title (Inter: LatoLatin has one weight). The one under it shows only while a pop or a swipe back fades it in. */
+.shell-stack-title {
+  position: absolute;
+  top: 0;
+  left: 72dp;
+  right: 72dp;
+  height: 56dp;
+  margin: 0;
+  font-family: Inter;
+  font-size: 17dp;
+  font-weight: bold;
+  line-height: 56dp;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shell-stack-title--under {
+  opacity: 0;
+}
+
+/* On a tab's first page (Chats, Settings) the title is its large title's, faded in once that has scrolled away
+   (.shell-stack-bar--collapsed) and gone at once when it is back. The fade is the shown state's own, so a pop that lands
+   on a first page with its large title showing cuts to no title rather than fading the name out over the large one.
+   Clear of Chats' two buttons (12dp + 44dp + 4dp + 44dp at the right, and 12dp of air), centred: the same on the
+   left. */
+.shell-stack-bar--first #shell-stack-title {
+  left: 116dp;
+  right: 116dp;
+  opacity: 0;
+}
+
+.shell-stack-bar--first.shell-stack-bar--collapsed #shell-stack-title {
+  opacity: 1;
+  transition: opacity 0.2s cubic-out;
+}
+
+/* The people picker's own title row gives way to the stack bar's title on phones (NV004): kept in its place, so
+   nothing under it moves, but not drawn. The wide layout's sheet keeps it. */
+.shell-layer-transient.shell-layer-compact .people-picker-title {
+  visibility: hidden;
+}
+
+/* The chat's content starts under the bar: the 56dp bar and 7dp of air (the transcript runs up under both). */
 .shell-chat-overlay .shell-pane-body {
   flex: 1;
   min-height: 0;
-  padding-top: 56dp;
+  padding-top: 63dp;
   box-sizing: border-box;
 }
 
@@ -4601,42 +4584,55 @@ select selectbox option {
   padding-bottom: 0;
 }
 
-.shell-chat-overlay .chat-header {
-  position: relative;
-  z-index: 3;
+/* The chat's header in the stack bar (chat_bar.rml): right of the chevron (12dp + 52dp) to the screen's right edge, its
+   buttons 8dp in; an AI conversation's leaves room for its new-conversation button. The whole row takes touches (the
+   avatar and the name open the person's sheet). */
+.chat-bar .chat-header {
+  position: absolute;
+  top: 0;
+  left: 64dp;
+  right: 0;
   height: 55dp;
-  margin: -56dp -12dp 8dp 52dp;
+  margin: 0;
   padding: 0 8dp 0 0;
   border-radius: 0;
   border-left-width: 0;
   overflow: hidden;
 }
 
-.shell-chat-overlay .chat-header-main {
+.chat-bar--ai .chat-header {
+  right: 64dp;
+}
+
+#shell-stack-block .chat-header {
+  pointer-events: auto;
+}
+
+.chat-bar .chat-header-main {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 8dp;
 }
 
-.shell-chat-overlay .chat-header-text {
+.chat-bar .chat-header-text {
   flex: 1;
   min-width: 0;
 }
 
-.shell-chat-overlay .chat-header-type-icon {
+.chat-bar .chat-header-type-icon {
   display: none;
 }
 
 /* The tap box around the avatar: 44dp, the negative margin keeps the avatar where it was. */
-.shell-chat-overlay .chat-header-avatar-hit {
+.chat-bar .chat-header-avatar-hit {
   display: block;
   flex-shrink: 0;
   padding: 2dp;
   margin: 0 -2dp;
 }
 
-.shell-chat-overlay .chat-header-avatar {
+.chat-bar .chat-header-avatar {
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -4647,22 +4643,22 @@ select selectbox option {
   overflow: hidden;
 }
 
-.shell-chat-overlay .chat-header-avatar .avatar-photo {
+.chat-bar .chat-header-avatar .avatar-photo {
   width: 40dp;
   height: 40dp;
 }
 
-.shell-chat-overlay .chat-header-avatar .chat-row-avatar-letter {
+.chat-bar .chat-header-avatar .chat-row-avatar-letter {
   font-size: 17dp;
   line-height: 22dp;
 }
 
-.shell-chat-overlay .chat-header-avatar .chat-row-avatar-icon {
+.chat-bar .chat-header-avatar .chat-row-avatar-icon {
   width: 22dp;
   height: 22dp;
 }
 
-.shell-chat-overlay .chat-header-title {
+.chat-bar .chat-header-title {
   font-size: 18dp;
   line-height: 23dp;
   font-weight: bold;
@@ -4673,23 +4669,23 @@ select selectbox option {
 
 /* Phones: the line under the name is the link path (direct / encrypted relay) of a 1:1 chat; the long encryption
    subtitle stays desktop-only, and a group shows only its member count. */
-.shell-chat-overlay .chat-header-meta-row {
+.chat-bar .chat-header-meta-row {
   margin-top: 0;
 }
 
-.shell-chat-overlay .chat-peer-path--group,
-.shell-chat-overlay .chat-header-meta-row .chat-header-subtitle {
+.chat-bar .chat-peer-path--group,
+.chat-bar .chat-header-meta-row .chat-header-subtitle {
   display: none;
 }
 
-.shell-chat-overlay .chat-peer-link {
+.chat-bar .chat-peer-link {
   font-size: 13dp;
   line-height: 16dp;
   opacity: 1;
   white-space: nowrap;
 }
 
-.shell-chat-overlay .chat-header-phone-subtitle {
+.chat-bar .chat-header-phone-subtitle {
   display: block;
   margin: 0;
   font-size: 12dp;
@@ -4699,7 +4695,7 @@ select selectbox option {
   text-overflow: ellipsis;
 }
 
-.shell-chat-overlay .chat-header-subtitle {
+.chat-bar .chat-header-subtitle {
   font-size: 13dp;
   line-height: 16dp;
   white-space: nowrap;
@@ -4707,25 +4703,25 @@ select selectbox option {
   text-overflow: ellipsis;
 }
 
-.shell-chat-overlay .chat-header-actions {
+.chat-bar .chat-header-actions {
   gap: 0;
 }
 
-.shell-chat-overlay .chat-header-call-btn,
-.shell-chat-overlay .chat-header-more-btn {
+.chat-bar .chat-header-call-btn,
+.chat-bar .chat-header-more-btn {
   width: 44dp;
   height: 44dp;
   min-width: 44dp;
   border-radius: 0;
 }
 
-.shell-chat-overlay .chat-header-call-btn svg,
-.shell-chat-overlay .chat-header-more-btn svg {
+.chat-bar .chat-header-call-btn svg,
+.chat-bar .chat-header-more-btn svg {
   width: 26dp;
   height: 26dp;
 }
 
-.shell-chat-overlay .chat-header-call-btn--join {
+.chat-bar .chat-header-call-btn--join {
   width: auto;
   height: 32dp;
   min-width: 0;
@@ -4744,18 +4740,9 @@ select selectbox option {
    under the clock. Nothing is laid out again: transforms only, the transcript runs under the bar either way and keeps
    its scroll position. A call bar or a banner moves up into the bar's place. ShellNavBarScroll sets .chat-bar-hidden
    (never while searching in the chat: the search field is in the bar). */
-.shell-chat-overlay-chrome,
-.shell-chat-overlay .chat-header,
 .shell-chat-overlay .chat-call-bar,
 .shell-chat-overlay .chat-gap-banner {
   transition: transform 0.25s cubic-out;
-}
-
-/* Up by the 56dp bar and its 16dp fade. Hidden, it takes no taps. */
-.shell-chat-overlay.chat-bar-hidden .shell-chat-overlay-chrome,
-.shell-chat-overlay.chat-bar-hidden .chat-header {
-  transform: translateY(-72dp);
-  pointer-events: none;
 }
 
 .shell-chat-overlay.chat-bar-hidden .chat-call-bar,
@@ -4943,6 +4930,7 @@ select selectbox option {
   overflow: hidden;
 }
 
+/* The drawer's own scrim, inside its host (z 33). */
 .shell-drawer-scrim,
 .shell-sheet-scrim {
   position: absolute;
@@ -4950,10 +4938,19 @@ select selectbox option {
   left: 0;
   right: 0;
   bottom: 0;
-  /* Must sit above .shell-chat-overlay (25) so compact working-set / Details sheet
-     is visible while chat is open (WINDOW_SHELL interruption: aux > chat). */
   z-index: 26;
   focus: none;
+}
+
+/* The phone's working-set sheet over the chat (WINDOW_SHELL interruption: aux > chat): its scrim and the sheet above the
+   chat (25) and the stack bar (32), whose chat header and chevron it dims like the page, under the status bar's band
+   (35). A page pushed on the phone closes it first (ShellHost::PushTransient), so it is never over one. */
+.shell-sheet-scrim {
+  z-index: 33;
+}
+
+.shell-sheet {
+  z-index: 34;
 }
 
 .shell-drawer {
@@ -4973,7 +4970,6 @@ select selectbox option {
   bottom: 0;
   width: 320dp;
   max-width: 90%;
-  z-index: 27;
 }
 
 .shell-toolbar {
@@ -4993,10 +4989,6 @@ select selectbox option {
 .shell-toolbar-title {
   font-size: 14dp;
   text-align: center;
-}
-
-.shell-layer-compact .shell-transient-chrome {
-  padding: 0 0 0 12dp;
 }
 
 .shell-transient-chrome {
@@ -5063,23 +5055,35 @@ select selectbox option {
 
 /* Press (iOS): what a finger presses answers at once. It swells (0.1s) and, let go, springs back a little past its
    size before it settles (back-out). One rule for every button that does it: a round button's disc, the message
-   box's Send and microphone. The engine runs the transition of the state it goes to, so the press and the release
-   each have their own here. A disabled one does not answer. */
+   box's Send and microphone, the plus before it (and Home's). The engine runs the transition of the state it goes to,
+   so the press and the release each have their own here. A disabled one does not answer. A round button keeps a quick
+   tap's press for the whole swell (`press-held`, RoundButtonPress: its action waits as long), since its action mostly
+   takes it away; so do the pluses (`press-hold`), whose card opens over the screen. */
 .shell-circle-btn-face,
 .prompt-send-btn,
-.prompt-mic-btn {
+.prompt-mic-btn,
+.prompt-plus-btn,
+.prompt-home-plus {
   transform: scale(1);
   transition: transform 0.36s back-out;
 }
 
 .shell-circle-btn:active .shell-circle-btn-face,
+.shell-circle-btn.press-held .shell-circle-btn-face,
 .prompt-send-btn:active,
-.prompt-mic-btn:active {
+.prompt-mic-btn:active,
+.prompt-plus-btn:active,
+.prompt-plus-btn.press-held,
+.prompt-home-plus:active,
+.prompt-home-plus.press-held {
   transform: scale(1.12);
   transition: transform 0.1s cubic-out;
 }
 
-/* The idle Send (nothing to send yet) does not answer. A plain button's disabled attribute is no :disabled here. */
+/* The idle Send (nothing to send yet) does not answer, nor a plus that takes nothing now. A plain button's disabled
+   attribute is no :disabled here. */
+.prompt-plus-btn.prompt-entry-off:active,
+.prompt-home-plus.prompt-entry-off:active,
 .prompt-send-btn--idle:active {
   transform: scale(1);
 }
@@ -5124,15 +5128,16 @@ select selectbox option {
 
 /* Phone AI drawer (DEV/PLAN-minimal-nav.md C): the AI conversation list slides in from the left over the AI page,
    86% wide and full height, the rest of the page (and the tab bar under it) dimmed by the scrim; a soft shadow on its
-   right edge (colors-*.rcss). Above the tab bar (15) and the chat overlay (25), under pushed pages (30), the call bar
-   (45) and dialogs (50). The empty host takes no taps. */
+   right edge (colors-*.rcss). Above the tab bar (15), the chat overlay (25) and the stack bar (32: Home's menu and
+   Edit go under the scrim), under the status bar's band (35), the call bar (45) and dialogs (50). A pushed page
+   closes it first (ShellHost::PushTransient), so it is never over one. The empty host takes no taps. */
 .shell-drawer-host {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 28;
+  z-index: 33;
   pointer-events: none;
 }
 
@@ -5314,31 +5319,6 @@ select selectbox option {
 .link-status-text {
   display: block;
   white-space: nowrap;
-}
-
-/* An AI conversation's bar: the new-conversation button on the right; the chat's own header row, lifted onto the bar,
-   leaves it room. */
-.shell-chat-new-slot {
-  display: none;
-}
-
-.shell-layer-compact .shell-chat-new-slot {
-  display: flex;
-  position: absolute;
-  top: 2dp;
-  right: 12dp;
-  z-index: 4;
-}
-
-.shell-chat-overlay .chat-shell--ai .chat-header {
-  margin-right: 36dp;
-}
-
-/* Phone contact page and blocked list: a 48dp bar over the page (which scrolls under it) with the back arrow. */
-.shell-layer-compact .shell-transient-chrome--titled {
-  min-height: 48dp;
-  height: 48dp;
-  padding: 0 0 0 12dp;
 }
 
 .shell-layer-transient {
@@ -11992,16 +11972,12 @@ input.checkbox {
   padding-top: 8dp;
 }
 
-/* The back: a word on the desktop, the round back on phones. */
-.people-picker-back-circle,
-.shell-layer-compact .people-picker-back-text {
-  display: none;
-}
-
-.shell-layer-compact .people-picker-back-circle {
+.people-picker-steps {
+  position: relative;
   display: flex;
-  flex: 0 0 52dp;
-  align-self: center;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
 .people-picker-name,
@@ -12011,6 +11987,119 @@ input.checkbox {
   height: 100%;
   min-height: 0;
   gap: 12dp;
+}
+
+/* One step at a time: on the desktop the other is gone at once; a phone's sheet slides them (below). */
+.people-picker-name,
+.people-picker--at-name .people-picker-select {
+  display: none;
+}
+
+.people-picker--at-name .people-picker-name {
+  display: flex;
+}
+
+/* A sheet with steps on phones (projects/nav-stacks § 4, PaneSpec::own_bar): the picker's own bar over both steps,
+   where the sheet's other title rows are (44dp under the grab handle), and the steps slide under it as a push does
+   (Motion::kSheet's 0.3s): the name step comes in from the right over the pick, which moves 30% to the left. The
+   step not shown is out of reach. The steps' own title rows and buttons give way to the bar. */
+.people-picker-bar {
+  display: none;
+}
+
+.shell-page-sheet .people-picker--steps .people-picker-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  height: 44dp;
+  margin-top: 0;
+}
+
+.people-picker-bar-side {
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+}
+
+.people-picker-bar-side--end {
+  justify-content: flex-end;
+}
+
+.people-picker-bar-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 17dp;
+  line-height: 52dp;
+  font-weight: bold;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.people-picker-bar-text {
+  height: 44dp;
+  padding: 0;
+  font-size: 17dp;
+  line-height: 52dp;
+  white-space: nowrap;
+}
+
+.people-picker-bar-action {
+  font-weight: bold;
+}
+
+.people-picker-bar-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44dp;
+  height: 44dp;
+  margin-left: -7dp;
+}
+
+.people-picker-bar-back svg {
+  width: 16dp;
+  height: 16dp;
+}
+
+.shell-page-sheet .people-picker--steps .people-picker-header,
+.shell-page-sheet .people-picker--steps .people-picker-footer-actions,
+.shell-page-sheet .people-picker--steps .people-picker-name .people-picker-footer {
+  display: none;
+}
+
+.shell-page-sheet .people-picker--steps .people-picker-steps {
+  overflow: hidden;
+}
+
+.shell-page-sheet .people-picker--steps .people-picker-select,
+.shell-page-sheet .people-picker--steps .people-picker-name {
+  display: flex;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transform: translateX(0%);
+  transition: transform 0.3s cubic-out;
+}
+
+.shell-page-sheet .people-picker--steps .people-picker-name {
+  transform: translateX(100%);
+  pointer-events: none;
+}
+
+.shell-page-sheet .people-picker--steps.people-picker--at-name .people-picker-name {
+  transform: translateX(0%);
+  pointer-events: auto;
+}
+
+.shell-page-sheet .people-picker--steps.people-picker--at-name .people-picker-select {
+  transform: translateX(-30%);
+  pointer-events: none;
 }
 
 .people-picker-name-help {
@@ -12446,9 +12535,9 @@ input.checkbox {
   pointer-events: auto;
 }
 
-/* Phones: the composer's emoji sheet (Kenneth 2026-11-05 原话 79, 82): about a third of the screen (ShellHost sets the
-   height), right under the message field. The panel is square and the composer's colour; the rounded sheet on it
-   (.shell-emoji-keyboard-sheet) is a page sheet's colour, so the bar above runs on behind its corners. */
+/* Phones: the emoji keyboard (Hongwei 2026-12-17). It stands in the on-screen keyboard's place at its height (ShellHost
+   sets the height, and a bottom padding as tall as the home indicator), in the composer's colour with no edge: the
+   emoji scroll by category above a bar of the categories and the delete key. */
 .shell-emoji-keyboard-panel {
   position: absolute;
   left: 0;
@@ -12465,22 +12554,9 @@ input.checkbox {
   z-index: 51;
 }
 
-.shell-emoji-keyboard-sheet {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 0 8dp;
-  border-radius: 12dp 12dp 0 0;
-  box-sizing: border-box;
-  overflow: hidden;
-  clip: always;
-}
-
 .shell-emoji-keyboard-body {
   flex: 1;
   min-height: 0;
-  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -12488,18 +12564,19 @@ input.checkbox {
 }
 
 .shell-emoji-keyboard-body .emoji-picker {
-  height: 100%;
+  flex: 1;
+  height: auto;
   min-height: 0;
+  gap: 0;
   overflow: hidden;
 }
 
-/* The phone sheets' top (emoji_picker.rml): the composer's sheet shows its grabber, title and X; a page sheet (the
-   reaction picker) brings its own grabber and X, so only the title row shows. The desktop keeps its header. */
+/* The phone sheets' top (emoji_picker.rml): a page sheet (the reaction picker) shows the title row under its own
+   grabber and X. The emoji keyboard has none; the desktop keeps its header. */
 .emoji-sheet-top {
   display: none;
 }
 
-.shell-emoji-keyboard-body .emoji-sheet-top,
 .shell-page-sheet .emoji-sheet-top {
   display: block;
   position: relative;
@@ -12507,74 +12584,13 @@ input.checkbox {
 }
 
 .shell-emoji-keyboard-body .emoji-picker-header,
-.shell-page-sheet .emoji-picker-header,
-.shell-page-sheet .emoji-sheet-grabber,
-.shell-page-sheet .emoji-sheet-close {
+.shell-emoji-keyboard-body .emoji-picker-rail,
+.shell-page-sheet .emoji-picker-header {
   display: none;
 }
 
-.shell-emoji-keyboard-body .emoji-picker,
 .shell-page-sheet .emoji-picker {
   gap: 0;
-}
-
-.emoji-sheet-grabber {
-  width: 36dp;
-  height: 5dp;
-  margin: 6dp auto 0 auto;
-  border-radius: 2.5dp;
-}
-
-.shell-emoji-keyboard-body .emoji-sheet-header {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  height: 44dp;
-  margin: 0 48dp;
-}
-
-.shell-emoji-keyboard-body .emoji-sheet-header .sheet-title {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 17dp;
-  line-height: 52dp;
-  font-weight: bold;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-/* A 44dp target around the small grey disc, at the right end of the title row (as on the page sheets). */
-.emoji-sheet-close {
-  position: absolute;
-  top: 8dp;
-  right: -4dp;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44dp;
-  height: 44dp;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background-color: transparent;
-  cursor: pointer;
-}
-
-.emoji-sheet-close .sheet-icon-disc {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30dp;
-  height: 30dp;
-  border-radius: 15dp;
-}
-
-.emoji-sheet-close svg {
-  width: 12dp;
-  height: 12dp;
 }
 
 /* Section names scroll with their emoji (a sticky name sat on the first row on the phone). */
@@ -12586,6 +12602,142 @@ input.checkbox {
 .shell-emoji-keyboard-body .emoji-picker-body scrollbarvertical,
 .shell-page-sheet .emoji-picker-body scrollbarvertical {
   width: 0dp;
+}
+
+/* Four rows scrolling sideways, as on the iPhone (Hongwei 2026-12-17): one <emoji-grid> draws them (ElementEmojiGrid,
+   52dp columns: EmojiKeyboardGrid::kColumnDp); the name of the category in view stays over them. The list is the
+   desktop's and the reaction sheet's. */
+.emoji-keyboard-body,
+.emoji-keyboard-head {
+  display: none;
+}
+
+.shell-emoji-keyboard-body .emoji-picker-body {
+  display: none;
+}
+
+.shell-emoji-keyboard-body .emoji-keyboard-body {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  clip: always;
+  padding: 0 4dp;
+}
+
+.shell-emoji-keyboard-body .emoji-keyboard-body scrollbarhorizontal {
+  height: 0dp;
+}
+
+.emoji-keyboard-grid {
+  display: block;
+  flex-shrink: 0;
+  font-size: 38dp;
+  cursor: pointer;
+}
+
+/* The press preview (EmojiPicker::ShowKeyPopup places and sizes it in px): the emoji, bigger, in a bubble rising over
+   its place, as the iPhone's keys show what they type. */
+.shell-emoji-keyboard-body .emoji-picker {
+  position: relative;
+}
+
+.emoji-key-popup {
+  display: none;
+}
+
+.shell-emoji-keyboard-body .emoji-key-popup--shown {
+  display: flex;
+  position: absolute;
+  z-index: 2;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 2dp;
+  box-sizing: border-box;
+  border-radius: 10dp;
+  /* Under the finger: the lift goes through to the grid (the tap's emoji). */
+  pointer-events: none;
+}
+
+.emoji-key-popup-glyph {
+  font-size: 52dp;
+  line-height: 1.2;
+}
+
+.shell-emoji-keyboard-body .emoji-keyboard-head {
+  display: block;
+  flex-shrink: 0;
+  height: 28dp;
+  padding: 8dp 12dp 0 12dp;
+  box-sizing: border-box;
+}
+
+.emoji-keyboard-head-text {
+  margin: 0;
+  font-family: LatoLatin;
+  font-size: 12dp;
+  line-height: 20dp;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.emoji-keyboard-bar {
+  display: none;
+}
+
+.shell-emoji-keyboard-body .emoji-keyboard-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  height: 44dp;
+  padding: 0 4dp;
+}
+
+.emoji-keyboard-tab {
+  flex: 1;
+  min-width: 0;
+  height: 32dp;
+  margin: 0 1dp;
+  padding: 0;
+  border-width: 0;
+  border-radius: 16dp;
+  background-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Plain icons, as the iPhone's (Hongwei 2026-12-17): the category's colour emoji drew the eye from the emoji. */
+.emoji-keyboard-tab-icon {
+  width: 20dp;
+  height: 20dp;
+}
+
+.emoji-keyboard-delete {
+  flex-shrink: 0;
+  width: 52dp;
+  height: 44dp;
+  margin: 0;
+  padding: 0;
+  border-width: 0;
+  background-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.emoji-keyboard-delete svg {
+  width: 24dp;
+  height: 24dp;
 }
 
 /* Emoji picker overlay (expanded desktop modal) */
@@ -12646,9 +12798,9 @@ input.checkbox {
   flex-shrink: 0;
 }
 
-.emoji-picker-rail-glyph {
-  font-size: 20dp;
-  line-height: 1.2;
+.emoji-picker-rail-icon {
+  width: 20dp;
+  height: 20dp;
 }
 
 .emoji-picker-body {
@@ -13028,10 +13180,6 @@ input.checkbox {
   padding: 0;
 }
 
-.shell-layer-compact .contacts-list-view .large-title {
-  padding: 0 16dp;
-}
-
 .shell-layer-compact .contacts-search,
 .shell-layer-compact .contacts-row-subtitle--desktop,
 .shell-layer-compact .contacts-trust-badge,
@@ -13188,23 +13336,9 @@ input.checkbox {
   box-sizing: border-box;
 }
 
-/* The full-screen page's bar (DEV/PLAN-minimal-nav.md E): 48dp, the shell's round back at its left (transient chrome),
-   the title centred on the back's centre line; the A-Z strip sits right of the list under it. */
+/* The full-screen page (DEV/PLAN-minimal-nav.md E) under the stack bar; the A-Z strip sits right of the list. */
 .nc-page {
   position: relative;
-}
-
-.shell-layer-compact .nc-page .nc-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 48dp;
-}
-
-.shell-layer-compact .nc-page .nc-bar-title {
-  top: 2dp;
-  opacity: 1;
 }
 
 .shell-layer-compact .nc-page .contacts-index {
@@ -14034,8 +14168,8 @@ input.checkbox {
   padding-right: 10dp;
 }
 
-/* The transcript runs up under the header bar (the wrap starts 63dp down: the 56dp bar, the header row's 8dp margin
-   less the 1dp it overlaps) and ends at the composer, fading into it; its top padding keeps the first bubble clear at
+/* The transcript runs up under the header bar (the wrap starts 63dp down: the 56dp bar and 7dp of air,
+   .shell-chat-overlay .shell-pane-body) and ends at the composer, fading into it; its top padding keeps the first bubble clear at
    rest. It does not change when the bar collapses (no jump; the shorter bar just shows more). A banner between header
    and transcript covers what runs under it. The engine leaves a scroller's own bottom padding out of its scroll
    height, so the last bubble is kept clear of the composer's 16dp fade by a spacer at the end (.composer-clear:
@@ -14920,36 +15054,41 @@ input.checkbox {
   height: 24dp;
 }
 
-/* Phones: the bold plus (ChatController::OnAttachFile opens the chat's or the AI's floating card). */
-.prompt-icon-plus {
+/* Phones: the bold plus (ChatController::OnAttachFile, the ask-AI panel's attach, open the chat's or the AI's floating
+   card) instead of the desktop's paperclip in the pill: a 44dp filled circle at the row's left end, 10dp before the pill
+   (whose 54dp margin is the circle and the gap). Its bottom is 1dp above the pill's, which centres it on the one-line
+   pill. It swells as the round buttons do (Press, above). */
+.prompt-plus-btn {
   display: none;
 }
 
-.shell-chat-overlay .prompt-attach-btn .prompt-icon-v2 {
+.shell-chat-overlay .prompt-attach-btn {
   display: none;
 }
 
-.shell-chat-overlay .prompt-attach-btn .prompt-icon-plus,
-.ask-ai .prompt-attach-btn .prompt-icon-plus {
-  display: block;
-  flex-shrink: 0;
-  width: 24dp;
-  height: 24dp;
-}
-
-/* The plus: a 44dp filled circle left of the pill (the button sits in the pill's markup; -54dp = the 10dp gap and its
-   44dp, from the pill's border box). Its bottom is 1dp above the pill's, which centres it on the one-line pill. */
-.shell-chat-overlay .prompt-composer-pill .prompt-attach-btn,
-.ask-ai .prompt-composer-pill .prompt-attach-btn {
+.shell-chat-overlay .prompt-composer-row .prompt-plus-btn,
+.ask-ai .prompt-composer-row .prompt-plus-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   position: absolute;
-  left: -54dp;
+  left: 0;
   bottom: 1dp;
+  z-index: 1;
   box-sizing: border-box;
   width: 44dp;
   min-width: 44dp;
   height: 44dp;
   margin: 0;
+  padding: 0;
   border-radius: 22dp;
+  cursor: pointer;
+}
+
+.prompt-plus-icon {
+  flex-shrink: 0;
+  width: 24dp;
+  height: 24dp;
 }
 
 /* The emoji key: the home card's accent-tinted 32dp circle, 7dp inside the pill's right end (Kenneth 2026-11-10; the pill's
@@ -15167,13 +15306,8 @@ input.checkbox {
   text-align: center;
 }
 
-.shell-layer-compact .settings-desktop-only,
-.shell-layer-compact .settings-back-old {
+.shell-layer-compact .settings-desktop-only {
   display: none;
-}
-
-.shell-layer-compact .settings-back-v2 {
-  display: block;
 }
 
 .shell-layer-compact .settings-panel {
@@ -15188,49 +15322,7 @@ input.checkbox {
   padding: 0 16dp;
 }
 
-/* Pushed detail page: 44dp bar, plain accent back arrow, centred title. The bar floats over the body, which scrolls
-   under it (and under the tab bar) from 44dp down. */
-.shell-layer-compact .settings-detail-header {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 3;
-  display: block;
-  height: 44dp;
-  margin: 0;
-}
-
-.shell-nav-page--frost .settings-detail-header {
-  backdrop-filter: blur(20px);
-}
-
-.shell-layer-compact .settings-back-btn {
-  position: absolute;
-  top: 2dp;
-  left: 12dp;
-  width: 52dp;
-  height: 52dp;
-  min-width: 52dp;
-  margin: 0;
-  border-radius: 0;
-  z-index: 1;
-}
-
-.shell-layer-compact .settings-header-title {
-  position: absolute;
-  top: 0;
-  left: 96dp;
-  right: 96dp;
-  height: 44dp;
-  font-size: 17dp;
-  line-height: 44dp;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
+/* A settings page: the body scrolls under the stack bar (and under the tab bar). */
 .shell-layer-compact .settings-detail-body {
   gap: 0;
   padding-top: 44dp;
@@ -15251,19 +15343,15 @@ input.checkbox {
   padding-bottom: 88dp;
 }
 
-/* Pushed pages (Kenneth 2026-11-04/05, PLAN-ui-refresh-impl 原话 71, 78, 80; NavBarCollapseModel): a settings page,
-   a pushed page over it (Change PIN, a choice page) and the blocked list open with a 28dp title at the top of their
-   content, under a slim, clear bar (back arrow, "?"); the title scrolls with the content (no small title in the bar).
-   The contact / member page has no title at all (原话 80): its bar holds only the back arrow.
-   Scrolled away from the top the bar slides up out of view, back towards the top it slides back
-   (.nav-bar-hidden on the page, .nav-bar-host); shown over content (.nav-bar-scrolled) it has its material and fade.
-   Page sheets keep their centred title row (the large title shows only on the pushed page). */
+/* Pushed pages (Kenneth 2026-11-04/05, PLAN-ui-refresh-impl 原话 71, 78, 80; NavBarCollapseModel): on phones every
+   pushed page, a settings page and a page over it have their small title in the stack bar and no large title
+   (projects/nav-stacks NV004); the 28dp title in the content is the wide layout's pushed page's (the blocked list,
+   Groups). The page's scroller (.nav-bar-scroll) sets the stack bar's material and hiding (ShellNavBarScroll). */
 .page-large-title {
   display: none;
 }
 
-.shell-layer-compact .settings-detail-view .page-large-title,
-.shell-layer-transient.shell-layer-compact .page-large-title {
+.shell-layer-transient .page-large-title {
   display: block;
   flex-shrink: 0;
   height: 41dp;
@@ -15277,91 +15365,19 @@ input.checkbox {
   text-overflow: ellipsis;
 }
 
+.shell-layer-transient.shell-layer-compact .page-large-title {
+  display: none;
+}
+
 /* The engine keeps 16dp for an (undrawn) scrollbar once a page overflows; pushed pages scroll by touch, so their cards
    keep their 16dp margins on both sides (the large title makes more pages long enough to scroll). */
 .shell-layer-compact .nav-bar-scroll scrollbarvertical {
   width: 0dp;
 }
 
-/* A page pushed over a settings page has a clear bar at rest too: the page under it hides its own bar meanwhile. */
-.shell-layer-compact .settings-panel--subpage #settings-detail-view .settings-detail-header {
-  visibility: hidden;
-}
-
 /* The pushed contact page starts under its 48dp bar like the blocked list (the phone rule above zeroed its top). */
 .shell-layer-transient.shell-layer-compact .contact-detail-panel {
   padding-top: 48dp;
-}
-
-.shell-layer-compact .nav-bar-host .settings-detail-header .bar-fade,
-.shell-layer-transient.nav-bar-host .shell-transient-chrome .bar-fade {
-  opacity: 0;
-  transition: opacity 0.2s cubic-out;
-}
-
-.shell-layer-compact .nav-bar-host.nav-bar-scrolled .settings-detail-header .bar-fade,
-.shell-layer-transient.nav-bar-host.nav-bar-scrolled .shell-transient-chrome .bar-fade {
-  opacity: 1;
-}
-
-/* The bar's material is its own first child (.nav-bar-bg), like the tab pages' .pane-nav-bg: it shows once content is
-   under the bar and is frosted only then. The engine draws no backdrop blur for a bar that carries a z-index and
-   children itself, so the bar stays clear and the child carries colour and blur. */
-.nav-bar-bg {
-  display: none;
-}
-
-.shell-nav-page--frost .nav-bar-host .settings-detail-header,
-.shell-layer-transient.nav-bar-host .shell-transient-chrome.surface-chrome--frost {
-  backdrop-filter: none;
-}
-
-.shell-layer-compact .nav-bar-host .nav-bar-bg,
-.shell-layer-compact.nav-bar-host .nav-bar-bg {
-  display: block;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  opacity: 0;
-  transition: opacity 0.2s cubic-out;
-}
-
-.shell-layer-compact .nav-bar-host.nav-bar-scrolled .nav-bar-bg,
-.shell-layer-compact.nav-bar-host.nav-bar-scrolled .nav-bar-bg {
-  opacity: 1;
-}
-
-.shell-nav-page--frost .nav-bar-host.nav-bar-scrolled .nav-bar-bg,
-.shell-layer-transient.nav-bar-host.nav-bar-scrolled .surface-chrome--frost .nav-bar-bg {
-  backdrop-filter: blur(20px);
-}
-
-/* Hiding: the bar and its 16dp fade slide up out of view, under the page's top edge (the tab page and the pushed layer
-   clip there, under the status bar); hidden, it takes no taps. */
-.shell-layer-compact .nav-bar-host .settings-detail-header,
-.shell-layer-transient.nav-bar-host .shell-transient-chrome {
-  transition: transform 0.25s cubic-out;
-}
-
-.shell-layer-compact .nav-bar-host.nav-bar-hidden .settings-detail-header {
-  transform: translateY(-60dp);
-  pointer-events: none;
-}
-
-.shell-layer-transient.nav-bar-host.nav-bar-hidden .shell-transient-chrome {
-  transform: translateY(-64dp);
-  pointer-events: none;
-}
-
-.shell-layer-transient.shell-layer-compact.nav-bar-host {
-  overflow: hidden;
-}
-
-/* Above the material (a static button would paint under the positioned child). */
-.shell-layer-transient.nav-bar-host .shell-transient-chrome .shell-back-btn {
-  position: relative;
 }
 
 .shell-layer-compact .settings-section {
@@ -15587,14 +15603,6 @@ input.checkbox {
   flex-shrink: 0;
   width: 20dp;
   height: 20dp;
-}
-
-/* The pushed page's "?" sits at the right end of its bar, a 44dp target like the back arrow. */
-.shell-layer-compact .settings-detail-header .settings-subpage-help {
-  position: absolute;
-  top: 0;
-  right: 4dp;
-  margin: 0;
 }
 
 /* Current value on the right of a row that opens a choice: one size below the 17dp title. */
@@ -16490,10 +16498,6 @@ textarea:composing ~ .prompt-composer-label,
   line-height: 18dp;
 }
 
-.shell-layer-compact .home-scroll .large-title {
-  padding: 0 16dp;
-}
-
 /* The widgets, iPhone style (mockup 10-home-widgets): 20dp corners, 12dp apart; a wide card takes a row, two small
    ones share it. Each slot pads 6dp, so the grid's -6dp edge keeps the cards on the 16dp margins. */
 .shell-layer-compact .home-grid {
@@ -17000,8 +17004,7 @@ textarea:composing ~ .prompt-composer-label,
 }
 
 /* The widgets fade into the dock over 28dp (no divider line); touches pass through. Gradient: colors-*.rcss. */
-.home-dock-fade,
-.home-dock-seam {
+.home-dock-fade {
   display: none;
 }
 
@@ -17012,17 +17015,6 @@ textarea:composing ~ .prompt-composer-label,
   left: 0;
   right: 0;
   height: 28dp;
-  pointer-events: none;
-}
-
-/* The dock's bottom 10dp melt into the tab bar's shade. */
-.shell-layer-compact .home-dock-seam {
-  display: block;
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 10dp;
   pointer-events: none;
 }
 
@@ -18399,6 +18391,25 @@ textarea:composing ~ .prompt-composer-label,
   border-radius: 16dp;
 }
 
+/* The emoji keyboard is up (ShellHost sets .shell-body--emoji-keyboard): the emoji key shows a keyboard in the same
+   tinted circle, and takes the on-screen keyboard back. */
+.prompt-icon-keyboard-key {
+  display: none;
+}
+
+.shell-body--emoji-keyboard .prompt-composer-row .prompt-emoji-btn .prompt-icon-home-emoji {
+  display: none;
+}
+
+.shell-body--emoji-keyboard .prompt-composer-row .prompt-emoji-btn .prompt-icon-keyboard-key {
+  display: block;
+  width: 32dp;
+  height: 32dp;
+  padding: 4dp;
+  box-sizing: border-box;
+  border-radius: 16dp;
+}
+
 .shell-layer-compact .home-composer-mount .prompt-composer-row .prompt-send-btn {
   display: flex;
   position: absolute;
@@ -18882,27 +18893,6 @@ textarea:composing ~ .prompt-composer-label,
 /* Phone top bars are 56dp (Kenneth 2026-11-07, round 3): the 40dp circles sit centred with 8dp clear above and below
    (the status-bar inset is already outside #shell-root), and the pages' scrollers start under the bar, not behind it.
    Compact only; the desktop's 44dp panes and constants are untouched. */
-.shell-layer-compact .pane-nav,
-.shell-layer-compact .pane-nav-bg,
-.shell-layer-compact .pane-nav-title {
-  height: 56dp;
-}
-
-.shell-layer-compact .pane-nav-title {
-  line-height: 56dp;
-}
-
-.shell-layer-compact .pane-nav-actions {
-  top: 2dp;
-  right: 12dp;
-  height: 52dp;
-}
-
-.shell-layer-compact .pane-nav-back,
-.shell-layer-compact .settings-back-btn {
-  top: 2dp;
-}
-
 .shell-layer-compact .sidebar-sessions,
 .shell-layer-compact .contacts-list-view,
 .shell-layer-compact .settings-list-view {
@@ -18914,70 +18904,16 @@ textarea:composing ~ .prompt-composer-label,
   padding-top: 0;
 }
 
-/* The fixed bar over the title row passes touches through (a drag that starts on the title scrolls the list); only its
-   scan and compose buttons take them. */
-.shell-layer-compact .sidebar-panel .pane-nav,
-.shell-layer-compact .sidebar-panel .pane-nav-bg,
-.shell-layer-compact .sidebar-panel .bar-fade,
-.shell-layer-compact .sidebar-panel .pane-nav-title {
-  pointer-events: none;
-}
-
-.shell-layer-compact .sidebar-panel .pane-nav-actions,
-.shell-layer-compact .sidebar-panel .pane-nav-btn {
-  pointer-events: auto;
-}
-
-/* Chats' small title stays clear of its two buttons (116dp at the right), centred: the same margin on the left. */
-.shell-layer-compact .sidebar-panel .pane-nav-title {
-  left: 116dp;
-  right: 116dp;
-}
-
 .shell-layer-compact .home-scroll {
   padding-top: 56dp;
-}
-
-.shell-layer-compact .settings-detail-header {
-  height: 56dp;
 }
 
 .shell-layer-compact .settings-detail-body {
   padding-top: 64dp;
 }
 
-/* A settings page's one title is centred in its bar (phase 1 of the settings reorganisation); the bar is 56dp. */
-.shell-layer-compact .settings-header-title {
-  height: 56dp;
-  line-height: 56dp;
-}
-
-/* Bold bar titles: LatoLatin (the app's default family) is loaded in one weight, so font-weight: bold changes nothing
-   in it, and Chinese follows the weight of the face its primary family resolves to. Inter is loaded in four weights
-   (Application.cpp), so with it the bold reaches Latin (Inter Bold) and Chinese (Noto Sans SC Bold) alike. */
-.shell-layer-compact .settings-header-title,
-.shell-layer-compact .settings-panel .pane-nav-title {
-  font-family: Inter;
-  font-weight: bold;
-}
-
 .shell-layer-compact .contacts-index {
   top: 56dp;
-}
-
-.shell-layer-compact .nav-bar-host.nav-bar-hidden .settings-detail-header,
-.shell-layer-transient.nav-bar-host.nav-bar-hidden .shell-transient-chrome {
-  transform: translateY(-72dp);
-}
-
-.shell-layer-compact .shell-transient-chrome,
-.shell-layer-compact .shell-transient-chrome--titled {
-  min-height: 56dp;
-  padding: 2dp 0 0 12dp;
-}
-
-.shell-layer-compact .shell-transient-chrome--titled {
-  height: 56dp;
 }
 
 .shell-layer-transient.shell-layer-compact .contact-detail-panel,
@@ -18985,18 +18921,8 @@ textarea:composing ~ .prompt-composer-label,
   padding-top: 56dp;
 }
 
-.shell-layer-compact .nc-page .nc-bar {
-  height: 56dp;
-}
-
-.shell-layer-compact .nc-page .nc-bar-title {
-  top: 0;
-}
-
-/* New chat and Add contact scroll under their bar like the other pushed pages (DEV TODO #176 / #177): the list fills the
-   page and starts 56dp down; the shell's transient chrome is the bar (titled: its material child is frosted once
-   content is under it, ShellNavBarScroll sets .nav-bar-scrolled / .nav-bar-hidden), and the title row slides away with
-   it when the list is scrolled up. */
+/* New chat and Add contact scroll under the stack bar like the other pushed pages (DEV TODO #176 / #177): the list
+   fills the page and starts 56dp down. */
 .shell-layer-compact .nc-page .nc-scroll,
 .shell-layer-compact .ac-page .ac-scroll {
   position: absolute;
@@ -19008,12 +18934,10 @@ textarea:composing ~ .prompt-composer-label,
   box-sizing: border-box;
 }
 
-.shell-layer-compact .nav-bar-host .nc-bar {
-  transition: transform 0.25s cubic-out;
-}
-
-.shell-layer-transient.nav-bar-host.nav-bar-hidden .nc-bar {
-  transform: translateY(-64dp);
+/* Contacts pushed on a tab's stack (projects/nav-stacks NV006): the list's end clears no tab bar (a pushed page covers
+   it). */
+.shell-layer-transient .contacts-panel .tab-bar-clear {
+  height: 16dp;
 }
 
 .shell-layer-compact .nc-page .contacts-index {
@@ -19025,12 +18949,6 @@ textarea:composing ~ .prompt-composer-label,
    side margins; the A-Z strip stays on the right edge. Colours: colors.rcss.tmpl. */
 .shell-layer-compact .nc-page .nc-search {
   margin: 0 16dp 12dp 16dp;
-}
-
-/* New chat's and Add contact's bar only shows the title: it sits over the shell's round back (the transient chrome,
-   z-index 2, under this pane-nav's 3), so it lets taps through to it (2026-11-07: the back did nothing). */
-.shell-layer-compact .nc-bar {
-  pointer-events: none;
 }
 
 .shell-layer-compact .nc-page .nc-actions {
@@ -19140,46 +19058,79 @@ textarea:composing ~ .prompt-composer-label,
   line-height: 55dp;
 }
 
-/* The Home root's bar is clear at rest: nothing of the fade or the frost shows as a line round the menu circle. */
-.shell-layer-compact .shell-nav-page--home .pane-nav .bar-fade {
-  display: none;
-}
-
-.shell-layer-compact .shell-nav-page--home .pane-nav-bg {
-  border: 0;
-  box-shadow: none;
-}
-
-/* Phone tab bar: the word's own box, which the Chats unread count hangs off (the pill under the chosen word is the
-   capsule's, .shell-nav-pill). */
-.shell-nav-rail--text .shell-nav-tab-text-wrap {
-  width: 72dp;
-  height: 32dp;
-  border-radius: 16dp;
-}
-
-/* Floating plus menu (ContextMenuHost::ShowActionsPopoverLeftAligned): a 150dp card under the button, left edges
-   aligned; 48dp rows of a 28dp round icon tile and a 16dp label, no separators. Its look (grey card, gradient, shadow)
-   is in colors.rcss.tmpl. */
+/* The composer's "+" card (ContextMenuHost::ShowActionsPopoverLeftAligned), after iMessage's: our card colour with 22dp
+   corners, see-through frosted glass while Transparency is on (colors.rcss.tmpl, --frost), its left edge on the
+   button's; 52dp rows of a 32dp round icon tile and an 18dp label, no separators, a pressed row lit inside the card's
+   edge; as wide as its longest label. The colour, the blur and the shadow are on an empty layer under the rows
+   (`context-menu-material`): the engine draws no backdrop blur on an element with children, and the rows are
+   positioned so they paint above it. It grows out of the button's corner (ContextMenuHost sets the transform-origin),
+   swells past its size and settles (Motion::kMenuPop), and shrinks back into the button when it closes
+   (Motion::kMenuClose). */
 .context-menu-layer--popover-left .context-menu-panel {
-  width: 150dp;
-  min-width: 150dp;
-  max-width: 150dp;
-  padding: 0;
+  min-width: 180dp;
+  max-width: 280dp;
+  padding: 6dp;
   border: 0;
-  border-radius: 16dp;
-  overflow: hidden;
+  border-radius: 22dp;
+  animation: 0.4s cubic-out context-menu-pop;
+}
+
+.context-menu-layer--popover-left .context-menu-material {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 22dp;
+  pointer-events: none;
+}
+
+.context-menu-layer--popover-left.context-menu-layer--frost .context-menu-material {
+  backdrop-filter: blur(20px);
+}
+
+.context-menu-layer--popover-left.context-menu-layer--closing .context-menu-panel {
+  opacity: 0; /* where the shrink ends, until the layer goes */
+  animation: 0.16s cubic-in context-menu-pop-out;
+}
+
+/* Fast to a little past its size, then back: the spring of iMessage's menu. */
+@keyframes context-menu-pop {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes context-menu-pop-out {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.2);
+    opacity: 0;
+  }
 }
 
 .context-menu-layer--popover-left .context-menu-item {
+  position: relative;
   flex-direction: row;
   align-items: center;
-  gap: 10dp;
-  height: 48dp;
-  min-height: 48dp;
-  padding: 0 12dp;
+  gap: 12dp;
+  height: 52dp;
+  min-height: 52dp;
+  padding: 0 14dp 0 8dp;
   border: 0;
-  border-radius: 0;
+  border-radius: 16dp;
 }
 
 .context-menu-layer--popover-left .context-menu-item-icon {
@@ -19187,37 +19138,24 @@ textarea:composing ~ .prompt-composer-label,
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28dp;
-  height: 28dp;
-  border-radius: 14dp;
+  width: 32dp;
+  height: 32dp;
+  border-radius: 16dp;
 }
 
 .context-menu-layer--popover-left .context-menu-item-icon svg {
-  width: 16dp;
-  height: 16dp;
+  width: 18dp;
+  height: 18dp;
 }
 
 .context-menu-layer--popover-left .context-menu-item-label {
-  font-size: 16dp;
+  font-size: 18dp;
   white-space: nowrap;
 }
 
 /* Add contact is a full-screen page on phones, the same bar as New chat. */
 .shell-layer-compact .ac-page {
   position: relative;
-}
-
-.shell-layer-compact .ac-page .nc-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 56dp;
-}
-
-.shell-layer-compact .ac-page .nc-bar-title {
-  top: 0;
-  opacity: 1;
 }
 
 /* Avatar crop page (PLAN-avatar-edit item 9): a dark page, the title on top, the photo under a round viewport

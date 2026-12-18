@@ -73,7 +73,7 @@ TEST(HomeEditMarkupTest, HomeDrawsTheWidgetsInTheUsersOrderAndHasAnEditButton) {
   for (const std::string& id : HomeWidgetIds()) {
     EXPECT_TRUE(Has(rml, "data-if=\"w.id == '" + id + "'\"")) << id;
   }
-  EXPECT_TRUE(Has(rml, "home_edit_open()"));
+  EXPECT_TRUE(Has(ReadAsset("views/home_bar.rml"), "home_edit_open()")) << "in the stack bar (projects/nav-stacks § 3)";
   EXPECT_TRUE(Has(rml, "home_open_favorite(f_index)"));
   EXPECT_TRUE(Has(rml, "home_open_calls()"));
   EXPECT_TRUE(Has(rml, "home_open_mentions()"));

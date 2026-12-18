@@ -11,6 +11,7 @@
 #include "view/chat/PendingUploadDom.h"
 #include "view/chat/ChatMenuTarget.h"
 #include "view/Clipboard.h"
+#include "view/TextErase.h"
 #include "view/chat/ChatPage.h"
 #include "view/chat/ChatScreenModels.h"
 #include "platform/TouchFingers.h"
@@ -1198,6 +1199,21 @@ void ChatController::InsertEmojiIntoDraft(const std::string& emoji, bool restore
   draft_input_.FocusAtEnd();
 }
 
+void ChatController::EraseLastFromDraft() {
+  if (chat_.compose_disabled) {
+    return;
+  }
+  const std::string next = WithoutLastCharacter(chat_.draft.c_str());
+  if (next.size() == chat_.draft.size()) {
+    return;
+  }
+  chat_.draft = next.c_str();
+  DataModelHost::Instance().Dirty("chat", "draft");
+  if (draft_input_.SetText(next)) {
+    draft_input_.CaretToEnd();
+  }
+}
+
 void ChatController::ReactWithEmoji(const std::string& message_id, const std::string& emoji) {
   ToggleReaction(message_id, emoji);
 }
@@ -1367,6 +1383,14 @@ void ChatController::ShellSelectNavTab(const NavTab tab) {
   }
 }
 
+void ChatController::ShellSelectNavTabToOpen(const NavTab tab) {
+  if (shell_navigation_.select_nav_tab_to_open) {
+    shell_navigation_.select_nav_tab_to_open(tab);
+  } else {
+    ShellSelectNavTab(tab);
+  }
+}
+
 void ChatController::ShellSetPrimaryPane(const std::string& key) {
   if (shell_navigation_.set_primary_pane) {
     shell_navigation_.set_primary_pane(key);
@@ -1375,7 +1399,7 @@ void ChatController::ShellSetPrimaryPane(const std::string& key) {
 
 void ChatController::ShellOpenCompactChat() {
   if (shell_navigation_.open_compact_chat) {
-    shell_navigation_.open_compact_chat();
+    shell_navigation_.open_compact_chat(ActiveThreadId());
   }
 }
 
@@ -1507,15 +1531,28 @@ void ChatController::OnSessionsTabActivated() {
   working_set_.ClearAll();
 }
 
-void ChatController::OnCompactChatShownAgain() {
+void ChatController::OnCompactChatShownAgain(const std::string& route_thread_id) {
   if (!messaging_ready_) {
     return;
+  }
+  if (!route_thread_id.empty() && route_thread_id != ActiveThreadId() && facade_) {
+    // One chat model for every tab (projects/nav-stacks NV005): this tab's thread comes back into it.
+    if (auto opened = facade_->OpenThread(route_thread_id); !opened) {
+      // Gone while another tab showed (deleted, left): the tab shows its list instead.
+      log().warning << "Chat shown again: could not reopen its thread: " << opened.error().message;
+      ShellCloseCompactChat();
+      ShellSyncLayout();
+      NotifySurfaceChanged();
+      return;
+    }
+    SyncDraftOwner();
+    FinalizeThreadDisplay();
   }
   const std::string thread_id = ActiveThreadId();
   if (thread_id.empty()) {
     return;
   }
-  // An answer or a message counted unread (and notified) while the hidden tab covered the chat is read now.
+  // An answer or a message counted unread (and notified) while another tab showed is read now.
   presenter_.MarkRead(thread_id);
   ILocalNotifier::Instance().ClearForThread(thread_id);
   RefreshFromMessaging();
@@ -1594,7 +1631,7 @@ void ChatController::OpenTappedThread(std::string thread_id) {
     case TapOpenEnd::Nothing:
       return;
     case TapOpenEnd::ChatListThenRelease:
-      ShellSelectNavTab(NavTab::Sessions); // the chat is gone (deleted, left): the chat list
+      ShellSelectNavTabToOpen(NavTab::Sessions); // the chat is gone (deleted, left): the chat list
       [[fallthrough]];
     case TapOpenEnd::Release:
       if (shell_navigation_.release_tap_cover) {
@@ -1625,7 +1662,7 @@ void ChatController::RouteSyncedTap() {
   }
 }
 
-void ChatController::OnSelectThread(std::string thread_id) { // by value: ShellSelectNavTab below rebuilds Home (B161)
+void ChatController::OnSelectThread(std::string thread_id) { // by value: the tab switch below rebuilds Home (B161)
   if (!messaging_ready_) {
     return;
   }
@@ -1639,8 +1676,10 @@ void ChatController::OnSelectThread(std::string thread_id) { // by value: ShellS
     auto thread = facade_->GetThread(thread_id);
     return thread && *thread && (*thread)->kind == ThreadKind::Ai;
   }();
-  if (!selecting_ai && ShellLayout::OpenChatSwitchesToChats(ChromeSnapshot().layout_mode, ChromeSnapshot().nav_tab)) {
-    ShellSelectNavTab(NavTab::Sessions);
+  const NavTab shown_tab = ChromeSnapshot().nav_tab;
+  if (!(selecting_ai && shown_tab == NavTab::Home) &&
+      ShellLayout::OpenChatSwitchesToChats(ChromeSnapshot().layout_mode, shown_tab)) {
+    ShellSelectNavTabToOpen(NavTab::Sessions); // over the list: Chats' own chat is not shown again first
   }
   if (forward_flow_->Selecting() && presenter_.ForwardSourceThread() != thread_id) {
     // Another chat opens: the choosing, and a picker over it, end with the chat they belonged to.
@@ -5040,7 +5079,7 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
   }
   const auto build_started = std::chrono::steady_clock::now();
   TranscriptFacts facts = facade_->TranscriptFactsFor();
-  facts.voice_supported = VoiceMessagesSupported();
+  facts.voice_supported = VoicePlaybackSupported();
   facts.thread_is_group = chat_.thread_is_group;
   // The menu offers Edit when the message can be edited and no edit is going on (ChatMenus::ForRequest).
   facts.can_edit = [this](const std::string& message_id) {
@@ -5376,7 +5415,7 @@ std::optional<DrawnAttachment> ChatController::LookUpAttachment(const std::strin
   if (!message || !*message || !facts.attachment) {
     return std::nullopt;
   }
-  return DescribeDrawnAttachment(**message, facts.attachment(**message), VoiceMessagesSupported(),
+  return DescribeDrawnAttachment(**message, facts.attachment(**message), VoicePlaybackSupported(),
                                  facade_->CurrentAttachmentLimits().voice_max_seconds);
 }
 
@@ -6192,7 +6231,7 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
                       contacts_notify_.refresh();
                     }
                     if (!ActiveThreadId().empty()) {
-                      ShellSelectNavTab(NavTab::Sessions);
+                      ShellSelectNavTabToOpen(NavTab::Sessions);
                       ShellSetPrimaryPane("chat");
                       if (ChromeSnapshot().layout_mode == LayoutMode::Compact) {
                         ShellOpenCompactChat();
@@ -6233,7 +6272,7 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
         contacts_notify_.refresh();
       }
       if (!ActiveThreadId().empty()) {
-        ShellSelectNavTab(NavTab::Sessions);
+        ShellSelectNavTabToOpen(NavTab::Sessions);
         ShellSetPrimaryPane("chat");
         if (ChromeSnapshot().layout_mode == LayoutMode::Compact) {
           ShellOpenCompactChat();
@@ -8805,9 +8844,9 @@ void ChatController::OnAgentTurnEnded(const std::string& thread_id) {
 
 // --- the ask-AI panel (DEV/PLAN-ui-batch5-ask-ai.md 5a) ---------------------------------------------------
 
-void ChatController::AskAiOpenEmoji(std::function<void(const std::string& emoji)> insert) {
+void ChatController::AskAiOpenEmoji(EmojiField field) {
   if (emoji_picker_notify_.open_insert_into) {
-    emoji_picker_notify_.open_insert_into(std::move(insert));
+    emoji_picker_notify_.open_insert_into(std::move(field));
   }
 }
 
@@ -9019,6 +9058,13 @@ void ChatController::GroupInfoClosePage(const int page_id) {
 
 bool ChatController::GroupInfoPageOpen(const int page_id) const {
   return page_id >= 0 && shell_navigation_.has_transient && shell_navigation_.has_transient(page_id);
+}
+
+bool ChatController::GroupInfoPageShown(const int page_id) const {
+  if (!shell_navigation_.transient_on_shown_stack) {
+    return GroupInfoPageOpen(page_id);
+  }
+  return page_id >= 0 && shell_navigation_.transient_on_shown_stack(page_id);
 }
 
 int ChatController::GroupLeavePushSheet(const PaneSpec& spec) {
@@ -9237,7 +9283,8 @@ void ChatController::ShowThreadInChat(const std::string& thread_id) {
   // An AI conversation belongs to the AI page; on the phone it opens over the Chats list as before.
   const auto opened_thread = facade_->GetThread(thread_id);
   const bool is_ai = opened_thread && *opened_thread && (*opened_thread)->kind == ThreadKind::Ai;
-  ShellSelectNavTab(is_ai && ChromeSnapshot().layout_mode != LayoutMode::Compact ? NavTab::Home : NavTab::Sessions);
+  ShellSelectNavTabToOpen(is_ai && ChromeSnapshot().layout_mode != LayoutMode::Compact ? NavTab::Home
+                                                                                       : NavTab::Sessions);
   ShellSetPrimaryPane("chat");
   FinalizeThreadDisplay();
   NotifySurfaceChanged();

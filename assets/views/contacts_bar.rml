@@ -1,0 +1,8 @@
+<!-- Contacts' item in its stack's bar on phones (projects/nav-stacks § 3): add a contact. -->
+<div class="stack-bar-block" data-model="contacts">
+  <div class="stack-bar-items row">
+    <button class="pane-nav-btn" type="button" data-event-click="on_add_contact_menu()">
+      <svg src="../icons/v2/plus.svg" width="24" height="24"></svg>
+    </button>
+  </div>
+</div>

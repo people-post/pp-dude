@@ -10,6 +10,7 @@
 #include "view/chat/AssistantBubble.h"
 #include "view/Clipboard.h"
 #include "view/ContextMenuHost.h"
+#include "view/TextErase.h"
 #include "common/Utilities.h"
 
 #include <algorithm>
@@ -105,7 +106,10 @@ std::optional<std::vector<ContextMenuAction>> AskAiPanel::TextMenuFor(const Cont
 AskAiActions AskAiPanel::Actions() {
   AskAiActions actions;
   actions.attach_menu = [this] { return AttachMenu(); };
-  actions.emoji = [this] { host_.AskAiOpenEmoji([this](const std::string& emoji) { InsertEmoji(emoji); }); };
+  actions.emoji = [this] {
+    host_.AskAiOpenEmoji(EmojiField{"ask-ai-input", [this](const std::string& emoji) { InsertEmoji(emoji); },
+                                    [this] { EraseLastCharacter(); }});
+  };
   actions.remove_picture = [this] { RemovePicture(); };
   actions.send = [this] { Send(); };
   actions.intro_seen = [this] { DismissIntro(); };
@@ -325,6 +329,16 @@ void AskAiPanel::InsertEmoji(const std::string& emoji) {
   view_.draft = next.c_str();
   model_.Dirty("draft");
   model_.ShowInputText(next); // the field shows it now; the caret goes to its end
+}
+
+void AskAiPanel::EraseLastCharacter() {
+  const std::string next = WithoutLastCharacter(view_.draft.c_str());
+  if (next.size() == view_.draft.size()) {
+    return;
+  }
+  view_.draft = next.c_str();
+  model_.Dirty("draft");
+  model_.ShowInputText(next);
 }
 
 void AskAiPanel::PreparePicture(std::string path) {

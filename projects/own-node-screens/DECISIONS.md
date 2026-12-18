@@ -55,6 +55,11 @@ answered before either is built. Calls are not in this project (FL009).
 **Why:** building the invite in settings and then moving it into the chat would build it twice. Adding a node and its
 list belong on My relays whatever the invite does.
 
+*Amended 2026-12-17 (Hongwei):* the invite and the join are built plain on My relays now, for the first loop: Invite…
+on a node of ours (the people picker over saved contacts), and the friend's waiting invite with Accept / Decline. As
+the fl1 screens (FL007), the behaviour is in the view models and controllers and the markup only places and labels
+them, so moving them (into the chat, say) rearranges markup only. #1047 stays open as the brief for that.
+
 ## ON006 — Messages through the node; calls as today
 
 **Status:** Withdrawn (2026-12-15): cited instead, see the design's Builds on ([first-loop FL009](https://github.com/people-post/pp-specs/blob/main/programs/first-loop/DECISIONS.md#fl009--in-the-first-loop-messages-go-through-the-node-calls-work-as-today)).

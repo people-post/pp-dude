@@ -1,7 +1,9 @@
-// The phone's root pages (Home, Chats, Me: the `root-scroll` scroller) move under a finger and spring back even when
+// The phone's root pages (Home's minimal page, Chats, Me: the `root-scroll` scroller) move under a finger and spring back even when
 // everything on them fits, as Me does on a phone where its list is a little taller than the screen. Real stylesheets
 // and the pages' own markup at a phone's size, a finger driven through the context; a wheel never moves a page that
 // fits, and the desktop keeps plain overflow.
+#include "view/shell/ShellDrawerOpenGesture.h"
+
 #include <ui/core/Core.h>
 #include <ui/base/SystemInterface.h>
 #include <ui/dom/Context.h>
@@ -43,11 +45,14 @@ public:
   double now = 0.0;
 };
 
+/** The asset with its CRs dropped: a Windows checkout has CRLF line ends (core.autocrlf), and `Part` matches "\n". */
 std::string Asset(const std::string& relative) {
   std::ifstream in(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / relative, std::ios::binary);
   std::ostringstream out;
   out << in.rdbuf();
-  return out.str();
+  std::string text = out.str();
+  std::erase(text, '\r');
+  return text;
 }
 
 /** The part of a view from `begin` up to (not including) `end`, its bindings dropped. */
@@ -69,6 +74,16 @@ struct RootPage {
   std::string rml; // the page inside its panel
 };
 
+/** The phone's Home: its minimal page (the only one phones show), with the classes its bindings give it there, and
+ *  `filler` after the chips. */
+std::string HomePage(const std::string& filler) {
+  std::string landing = Part("home.rml", "<div class=\"home-landing\"", "\n</div>\n");
+  const std::string plain = "class=\"home-landing\"";
+  landing.replace(landing.find(plain), plain.size(), "class=\"home-landing home-landing--minimal root-scroll\"");
+  landing.insert(landing.rfind("</div>"), filler);
+  return "<div class=\"home-panel\">" + landing + "</div>";
+}
+
 // Each page's top (its title, and Me's profile card), `filler`, then the spacer that clears the tab bar. With no filler
 // the page fits.
 std::vector<RootPage> Pages(const std::string& filler = "") {
@@ -77,10 +92,7 @@ std::vector<RootPage> Pages(const std::string& filler = "") {
        "<div class=\"sidebar-panel\">" +
            Part("sidebar.rml", "<div id=\"sidebar-sessions\"", "<div class=\"chat-search\">") + filler +
            "<div class=\"tab-bar-clear\"></div></div></div>"},
-      {"Home", "home-scroll",
-       "<div class=\"home-panel\">" +
-           Part("home.rml", "<div class=\"home-scroll root-scroll\"", "<div class=\"home-grid\">") + filler +
-           "</div></div>"},
+      {"Home", "home-landing", HomePage(filler)},
       {"Me", "settings-list-view",
        "<div class=\"settings-panel stack\">" +
            Part("settings.rml", "<div class=\"settings-list-view root-scroll\"", "<div class=\"group-card\">") +
@@ -89,7 +101,7 @@ std::vector<RootPage> Pages(const std::string& filler = "") {
 }
 
 /** Rows enough to overflow any phone, as on a long Chats list or a Me page a little taller than the screen. */
-const std::string kLongFiller = "<div style=\"height: 2000dp;\"></div>";
+const std::string kLongFiller = "<div style=\"height: 2000dp; flex: none;\"></div>";
 
 constexpr const char* kContext = "root-page-scroll-test";
 constexpr int kWidth = 390;
@@ -152,18 +164,18 @@ protected:
     }
   }
 
-  /** A finger from the middle of the page, `distance_dp` down in 8 steps, still on the glass at the end. */
-  void PullDown(const float distance_dp) {
-    const ui::Vector2f start(kWidth / 2.f, kHeight / 2.f);
+  /** A finger from `start` (the middle of the page), `by` in 8 steps, still on the glass at the end. */
+  void Drag(const ui::Vector2f by, const ui::Vector2f start = ui::Vector2f(kWidth / 2.f, kHeight / 2.f)) {
     held = {ui::Touch{1, start}};
     context->ProcessTouchStart(held, 0);
     for (int step = 1; step <= 8; ++step) {
       clock.now += 1.0 / 60.0;
-      held.front().position = start + ui::Vector2f(0.f, distance_dp * static_cast<float>(step) / 8.f);
+      held.front().position = start + by * (static_cast<float>(step) / 8.f);
       context->ProcessTouchMove(held, 0);
       context->Update();
     }
   }
+  void PullDown(const float distance_dp) { Drag(ui::Vector2f(0.f, distance_dp)); }
 
   void Release() {
     context->ProcessTouchEnd(held, 0);
@@ -205,6 +217,48 @@ TEST_F(RootPageScrollTest, APageThatFitsFollowsTheFingerAndSpringsBackLikeALongO
     EXPECT_GT(settled[1], -12.f) << "and springs back to the top";
     EXPECT_LE(settled[1], 0.f);
     EXPECT_FLOAT_EQ(settled[1], settled[0]) << "where a long page comes to rest";
+  }
+}
+
+// Home's binding makes its minimal page the scroller (the test above sets the class as the binding does).
+TEST(RootPageScrollSourceTest, TheMinimalHomeIsTheRootScroller) {
+  const std::string rml = Asset("views/home.rml");
+  const size_t landing = rml.find("id=\"home-landing\"");
+  ASSERT_NE(landing, std::string::npos);
+  const size_t tag_end = rml.find('>', landing);
+  const std::string tag = rml.substr(landing, tag_end - landing);
+  EXPECT_NE(tag.find("data-class-home-landing--minimal=\"!home_show_dynamic\""), std::string::npos);
+  EXPECT_NE(tag.find("data-class-root-scroll=\"!home_show_dynamic\""), std::string::npos);
+}
+
+// Home's page scrolls up and down, and a drag to the right across it still opens the AI drawer (ShellDrawerOpenGesture,
+// as ShellHost attaches it to #home-landing): each takes its own direction and leaves the other alone.
+TEST_F(RootPageScrollTest, OnHomeASidewaysDragStillOpensTheDrawerAndAPullDoesNot) {
+  const RootPage home = Pages()[1];
+  ASSERT_STREQ(home.name, "Home");
+  for (const bool sideways : {true, false}) {
+    SCOPED_TRACE(sideways ? "sideways" : "down");
+    ui::Element* landing = Load(home, /*compact=*/true);
+    ASSERT_NE(landing, nullptr);
+    int opened = 0;
+    pp::dude::view::ShellDrawerOpenGesture gesture;
+    gesture.Attach(landing, context, {}, [] { return true; }, [&opened] { ++opened; });
+    // From the open space above the logo: the gesture leaves the field and the chips alone.
+    const ui::Vector2f start(40.f, 120.f);
+    Drag(sideways ? ui::Vector2f(120.f, 0.f) : ui::Vector2f(0.f, 120.f), start);
+    const float top = landing->Scroll().GetScrollTop();
+    Release();
+    gesture.Detach();
+    if (sideways) {
+      EXPECT_EQ(opened, 1) << "the drawer opens";
+      EXPECT_FLOAT_EQ(top, 0.f) << "the page did not move";
+    } else {
+      EXPECT_EQ(opened, 0) << "a pull is the page's";
+      EXPECT_LT(top, -20.f) << "which follows it";
+    }
+    EXPECT_GT(landing->Scroll().GetScrollTop(), -12.f) << "back at the top, as every root page comes to rest";
+    EXPECT_LE(landing->Scroll().GetScrollTop(), 0.f);
+    Unload();
   }
 }
 

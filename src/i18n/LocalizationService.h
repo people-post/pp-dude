@@ -33,7 +33,10 @@ public:
 
   static LocalizationService& Instance();
 
-  /** Load catalogs from `{assets_root}/locales` (all `.json` files). */
+  /**
+   * Load catalogs from `{assets_root}/locales` (all `.json` files). A value's `{{i18n:key}}` references expand
+   * here, once, per language (`{{i18n:nav.me}} → My profile` reads "Me → My profile" / "我 → 我的资料").
+   */
   Roe<void> LoadFromAssets(const std::string& assets_root);
 
   /** Preferred pref: `system` or a BCP-47 tag we ship. */
@@ -55,7 +58,7 @@ public:
 
   std::vector<LocaleInfo> AvailableLocales() const;
 
-  /** Replace `{{i18n:key}}` tokens in RML/text. Leaves unknown tokens unchanged. */
+  /** Replace `{{i18n:key}}` tokens in RML/text; an unknown key reads as the key itself. */
   std::string LocalizeText(std::string_view input) const;
 
   void AddLanguageChangeListener(std::function<void(const std::string& resolved)> listener);

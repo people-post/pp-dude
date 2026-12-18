@@ -4,6 +4,7 @@
 #include "view/CallStepScroll.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/CallChipDock.h"
+#include "view/ShellLayout.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -999,7 +1000,7 @@ bool CallRingCardCovered(const ShellState& state, const bool photo_viewer_open) 
 }
 
 bool CallPaneCoveredByPage(const ShellState& state) {
-  return state.layout_mode != LayoutMode::Compact && !state.transient_stack.empty();
+  return state.layout_mode != LayoutMode::Compact && ShellLayout::Stack(state).HasPages();
 }
 
 float MinimizedChipTopDp(const ShellState& state) {

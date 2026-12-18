@@ -29,9 +29,14 @@ class DragPressTracker {
 public:
   static constexpr uint32_t kIntervalMs = 500;
   static constexpr float kRadiusPx = 8.f;
+  /** A real second click is never this close behind the first: X11 delivers one press as two events in the same ms. */
+  static constexpr uint32_t kMinGapMs = 30;
 
   /** Record a press; true when it completes a double press. A completed double is consumed: a third press starts anew. */
   bool Press(uint32_t now_ms, float x, float y) {
+    if (has_last_ && (now_ms - last_ms_) < kMinGapMs) {
+      return false; // the same press seen twice
+    }
     const float dx = x - last_x_;
     const float dy = y - last_y_;
     const bool is_double =

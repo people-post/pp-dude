@@ -705,7 +705,7 @@ select selectbox option:hover {
 }
 
 .shell-titlebar {
-  background-color: #1c1c1ef0;
+  background-color: #1a1a1c;
   border-bottom-color: #54545899;
 }
 
@@ -859,7 +859,7 @@ select selectbox option:hover {
 }
 
 .shell-statusbar {
-  background-color: #1c1c1ef0;
+  background-color: #1a1a1c;
   border-top-color: #54545899;
 }
 
@@ -955,7 +955,7 @@ select selectbox option:hover {
 
 .shell-nav-call-dot {
   background-color: #30d158;
-  border-color: #1c1c1ef0;
+  border-color: #1a1a1c;
 }
 
 .shell-statusbar-label--warn {
@@ -993,7 +993,7 @@ select selectbox option:hover {
 }
 
 .shell-nav-rail {
-  background-color: #1c1c1ef0;
+  background-color: #1a1a1c;
   border-right: 1dp #54545899;
 }
 
@@ -1031,31 +1031,26 @@ select selectbox option:hover {
   background-color: transparent;
 }
 
-/* Phone two-word tab bar (DEV/PLAN-minimal-nav.md A): grey words, the chosen one in the label colour. The bar itself is
-   the bottom chrome's material: 78% bar colour over a blur with Transparency on, solid with it off. */
-.shell-nav-rail--text .shell-nav-tab {
+/* Phone tab bar: grey outline icons and words; the chosen segment's icon is filled (nav_rail.rml) and it and its word
+   are the accent blue, as the phones' own tab bars mark the chosen tab. */
+.shell-nav-rail--capsule .shell-nav-tab {
   color: #8e8e93;
 }
 
-.shell-nav-rail--text .shell-nav-tab--active {
-  color: #ffffff;
+.shell-nav-rail--capsule .shell-nav-tab--active {
+  color: #0a84ff;
+}
+
+.shell-nav-rail--capsule .shell-nav-tab--active svg {
+  image-color: #0a84ff;
 }
 
 .shell-chat-overlay {
   background-color: #111111;
 }
 
-.shell-chat-overlay-chrome {
-  background-color: #1a1a1c;
-}
-
-.shell-chat-overlay .shell-chat-overlay-chrome.surface-chrome,
-.shell-chat-overlay .shell-chat-overlay-chrome.surface-chrome--frost {
-  background-color: transparent;
-  border-width: 0;
-}
-
-/* The chat header's and the composer's material: the bar colour, see-through and blurred on the frosted surface. */
+/* A bar's material (the stack bar's, the wide conversation's strips): the bar colour, see-through and blurred on
+   the frosted surface. */
 .bar-material {
   background-color: #1a1a1c;
 }
@@ -1064,8 +1059,8 @@ select selectbox option:hover {
   background-color: #1a1a1cc7;
 }
 
-/* Phone bars: no hairlines; a fade from the bar colour to clear under a top bar and over the composer. Solid bars fade
-   from x-bar, frosted ones from x-bar-blur. */
+/* Phone bars: no hairlines; a fade from the bar colour to clear under a top bar and over the composer. A solid bar fades
+   from the solid colour, a frosted one from the see-through one. */
 .bar-fade {
   decorator: linear-gradient(to bottom, #1a1a1c, #1a1a1c00);
 }
@@ -1074,34 +1069,8 @@ select selectbox option:hover {
   decorator: linear-gradient(to bottom, #1a1a1c00, #1a1a1c);
 }
 
-.shell-nav-page--frost .pane-nav .bar-fade,
-.shell-nav-page--frost .settings-detail-header .bar-fade,
-.surface-chrome--frost .bar-fade {
+.shell-stack-bar--frost .bar-fade {
   decorator: linear-gradient(to bottom, #1a1a1cc7, #1a1a1c00);
-}
-
-.shell-layer-compact .settings-detail-header {
-  background-color: #1a1a1c;
-}
-
-.shell-nav-page--frost .settings-detail-header {
-  background-color: #1a1a1cc7;
-}
-
-/* A pushed page's bar: itself clear; its material child (.nav-bar-bg, shown once content is under the bar) is the bar
-   colour, frosted with Transparency on, solid with it off. */
-.shell-layer-compact .nav-bar-host .settings-detail-header,
-.shell-layer-transient.shell-layer-compact.nav-bar-host .shell-transient-chrome {
-  background-color: transparent;
-}
-
-.nav-bar-bg {
-  background-color: #1a1a1c;
-}
-
-.shell-nav-page--frost .nav-bar-host .nav-bar-bg,
-.shell-layer-transient.nav-bar-host .surface-chrome--frost .nav-bar-bg {
-  background-color: #1a1a1cc7;
 }
 
 .page-large-title {
@@ -1117,14 +1086,6 @@ select selectbox option:hover {
   border-left: 1dp #54545899;
 }
 
-.pane-nav-bg {
-  background-color: #1a1a1c;
-}
-
-.shell-nav-page--frost .pane-nav-bg {
-  background-color: #1a1a1cc7;
-}
-
 .pane-nav-btn svg {
   image-color: #0a84ff;
 }
@@ -1133,7 +1094,7 @@ select selectbox option:hover {
   color: #0a84ff;
 }
 
-.large-title, .pane-nav-title {
+.large-title, .shell-stack-title {
   color: #ffffff;
 }
 
@@ -1189,18 +1150,18 @@ select selectbox option:hover {
 }
 
 .shell-sheet-compact-chrome {
-  background-color: #1c1c1ef0;
+  background-color: #1a1a1c;
   border-bottom: 1dp #54545899;
 }
 
 .shell-sheet-compact-chrome.surface-chrome--frost {
-  background-color: #1c1c1eb2;
+  background-color: #1a1a1cc7;
   border-bottom: 1dp #54545899;
   border-top: 1dp #54545899;
 }
 
 .shell-toolbar {
-  background-color: #1c1c1ef0;
+  background-color: #1a1a1c;
   border-top: 1dp #54545899;
 }
 
@@ -1209,23 +1170,13 @@ select selectbox option:hover {
 }
 
 .shell-transient-chrome {
-  background-color: #1c1c1ef0;
+  background-color: #1a1a1c;
   border-bottom: 1dp #54545899;
   border-top: 1dp #54545899;
   box-shadow: 0 2dp 12dp #00000026;
 }
 
 .shell-transient-chrome.surface-chrome--frost {
-  background-color: #1c1c1eb2;
-}
-
-.shell-layer-compact .shell-transient-chrome {
-  background-color: #1a1a1c;
-  border-width: 0;
-  box-shadow: none;
-}
-
-.shell-layer-compact .shell-transient-chrome.surface-chrome--frost {
   background-color: #1a1a1cc7;
 }
 
@@ -1242,16 +1193,16 @@ select selectbox option:hover {
 
 /* Floating Chrome utilities (compact shell; theme-only). */
 .surface-chrome {
-  background-color: #1c1c1ef0;
+  background-color: #1a1a1c;
   border-top: 1dp #54545899;
 }
 
 .surface-chrome--frost {
-  background-color: #1c1c1eb2;
+  background-color: #1a1a1cc7;
 }
 
 .surface-chrome--solid {
-  background-color: #1c1c1ef0;
+  background-color: #1a1a1c;
 }
 
 .shell-back-btn {
@@ -1316,31 +1267,45 @@ select selectbox option:hover {
   background-color: #1c1c1e;
 }
 
-.shell-page-sheet-grabber,
-.emoji-sheet-grabber {
+.shell-page-sheet-grabber {
   background-color: #ebebf54c;
 }
 
-/* The composer's emoji sheet: the panel is the composer's colour behind the sheet's rounded top. */
+/* The emoji keyboard: the composer's colour, the field's bar running on into it. */
 .shell-emoji-keyboard-panel.surface-chrome {
   background-color: #1a1a1c;
   border-width: 0;
-}
-
-.shell-emoji-keyboard-sheet {
-  background-color: #1c1c1e;
 }
 
 .emoji-sheet-header .sheet-title {
   color: #ffffff;
 }
 
-.emoji-sheet-close .sheet-icon-disc {
+.emoji-keyboard-head-text {
+  color: #ebebf599;
+}
+
+.emoji-keyboard-tab--active {
   background-color: #7878803d;
 }
 
-.emoji-sheet-close svg {
+.emoji-keyboard-tab-icon,
+.emoji-picker-rail-icon {
   image-color: #ebebf599;
+}
+
+.emoji-keyboard-tab--active .emoji-keyboard-tab-icon,
+.emoji-picker-rail-tab--active .emoji-picker-rail-icon {
+  image-color: #ffffff;
+}
+
+.emoji-keyboard-delete svg {
+  image-color: #ebebf599;
+}
+
+.emoji-key-popup {
+  background-color: #1c1c1e;
+  box-shadow: 0 2dp 8dp #00000099;
 }
 
 .shell-page-sheet .shell-page-sheet-close,
@@ -1356,6 +1321,37 @@ select selectbox option:hover {
 
 .shell-page-sheet .sheet-icon-disc {
   background-color: #7878803d;
+}
+
+/* A sheet with steps (the people picker's own bar): its words in the accent, Next greyed until it can go on; the
+   name step covers the pick as it slides in. */
+.people-picker-bar-title {
+  color: #ffffff;
+}
+
+.people-picker-bar-text,
+.people-picker-bar-text:hover,
+.people-picker-bar-text:focus,
+.people-picker-bar-back,
+.people-picker-bar-back:hover,
+.people-picker-bar-back:focus {
+  background-color: transparent;
+}
+
+.people-picker-bar-text {
+  color: #0a84ff;
+}
+
+.people-picker-bar-text.people-picker-bar-action--off {
+  color: #ebebf54c;
+}
+
+.people-picker-bar-back svg {
+  image-color: #ebebf599;
+}
+
+.shell-page-sheet .people-picker--steps .people-picker-name {
+  background-color: #1c1c1e;
 }
 
 .ask-ai-open-chat svg {
@@ -2814,7 +2810,7 @@ input.checkbox:checked {
   image-color: #ebebf599;
 }
 
-.shell-chat-overlay .chat-peer-link {
+.chat-bar .chat-peer-link {
   color: #ebebf599;
 }
 
@@ -2845,27 +2841,27 @@ input.checkbox:checked {
   image-color: #ffffff;
 }
 
-/* Phone chat nav bar: the header row sits on the bar's material; no type bar, tint or round buttons. */
-.shell-chat-overlay .chat-panel .chat-header {
+/* Phone chat: its header row in the stack bar, over the chat's bar material; no type bar, tint or round buttons. */
+.chat-bar .chat-header {
   background-color: transparent;
   border-left-width: 0;
 }
 
-.shell-chat-overlay .chat-header-call-btn,
-.shell-chat-overlay .chat-header-more-btn {
+.chat-bar .chat-header-call-btn,
+.chat-bar .chat-header-more-btn {
   background-color: transparent;
 }
 
-.shell-chat-overlay .chat-header-call-btn svg,
-.shell-chat-overlay .chat-header-more-btn svg {
+.chat-bar .chat-header-call-btn svg,
+.chat-bar .chat-header-more-btn svg {
   image-color: #0a84ff;
 }
 
-.shell-chat-overlay .chat-header-call-btn--join {
+.chat-bar .chat-header-call-btn--join {
   background-color: #30d158;
 }
 
-.shell-chat-overlay .chat-header-call-btn--join svg {
+.chat-bar .chat-header-call-btn--join svg {
   image-color: #ffffff;
 }
 
@@ -2888,23 +2884,13 @@ input.checkbox:checked {
   background-color: transparent;
 }
 
-.shell-chat-overlay .chat-header-title {
+.chat-bar .chat-header-title {
   color: #ffffff;
 }
 
-.shell-chat-overlay .chat-header-subtitle,
-.shell-chat-overlay .chat-header-phone-subtitle {
+.chat-bar .chat-header-subtitle,
+.chat-bar .chat-header-phone-subtitle {
   color: #ebebf599;
-}
-
-.shell-chat-overlay-chrome .shell-back-btn,
-.shell-layer-compact .shell-transient-chrome .shell-back-btn {
-  background-color: transparent;
-}
-
-.shell-chat-overlay-chrome .shell-back-btn svg,
-.shell-layer-compact .shell-transient-chrome .shell-back-btn svg {
-  image-color: #0a84ff;
 }
 
 .settings-choice-check {
@@ -3273,16 +3259,29 @@ input.checkbox:checked {
   box-shadow: 0 2dp 10dp #00000099;
 }
 
-.shell-chat-overlay .prompt-composer-pill .prompt-attach-btn,
-.ask-ai .prompt-composer-pill .prompt-attach-btn {
+.shell-chat-overlay .prompt-composer-row .prompt-plus-btn,
+.ask-ai .prompt-composer-row .prompt-plus-btn {
   background-color: #1c1c1e;
   border: 1dp #54545899;
   box-shadow: 0 2dp 10dp #00000099;
 }
 
+/* Pressed: lifted on a wider shadow while it swells, the plus darkens (as the round buttons light up). */
+.shell-chat-overlay .prompt-composer-row .prompt-plus-btn:active,
+.shell-chat-overlay .prompt-composer-row .prompt-plus-btn.press-held,
+.ask-ai .prompt-composer-row .prompt-plus-btn:active,
+.ask-ai .prompt-composer-row .prompt-plus-btn.press-held {
+  box-shadow: 0 4dp 16dp #00000099;
+}
+
 .shell-chat-overlay .prompt-emoji-btn .prompt-icon-home-emoji,
 .ask-ai .prompt-emoji-btn .prompt-icon-home-emoji,
 .shell-body--wide .prompt-composer--wide .prompt-emoji-btn .prompt-icon-home-emoji {
+  background-color: #0a84ff33;
+  image-color: #0a84ff;
+}
+
+.prompt-emoji-btn .prompt-icon-keyboard-key {
   background-color: #0a84ff33;
   image-color: #0a84ff;
 }
@@ -3307,10 +3306,17 @@ input.checkbox:checked {
 }
 
 .shell-chat-overlay .prompt-icon-v2,
-.shell-chat-overlay .prompt-icon-plus,
+.shell-chat-overlay .prompt-plus-icon,
 .ask-ai .prompt-icon-v2,
-.ask-ai .prompt-icon-plus {
+.ask-ai .prompt-plus-icon {
   image-color: #ebebf599;
+}
+
+.shell-chat-overlay .prompt-plus-btn:active .prompt-plus-icon,
+.shell-chat-overlay .prompt-plus-btn.press-held .prompt-plus-icon,
+.ask-ai .prompt-plus-btn:active .prompt-plus-icon,
+.ask-ai .prompt-plus-btn.press-held .prompt-plus-icon {
+  image-color: #ffffff;
 }
 
 .shell-chat-overlay .prompt-mic-btn .prompt-icon-v2 {
@@ -3360,16 +3366,6 @@ input.checkbox:checked {
   background-color: #000000;
 }
 
-.shell-layer-compact .settings-back-btn,
-.shell-layer-compact .settings-back-btn:hover,
-.shell-layer-compact .settings-back-btn:focus {
-  background-color: transparent;
-}
-
-.shell-layer-compact .settings-back-v2 {
-  image-color: #0a84ff;
-}
-
 .shell-layer-compact .group-id-btn {
   background-color: transparent;
 }
@@ -3392,7 +3388,6 @@ input.checkbox:checked {
   color: #ebebf599;
 }
 
-.shell-layer-compact .settings-header-title,
 .shell-layer-compact .me-card-name,
 .shell-layer-compact .group-card-title,
 .shell-layer-compact .group-title {
@@ -3770,19 +3765,15 @@ input.checkbox:checked {
   decorator: linear-gradient(to bottom, #25252700, #252527);
 }
 
-/* The dock's last 10dp melt into the tab bar's shade; the bar itself is a plain fill, no line. */
-.shell-layer-compact .home-dock-seam {
-  decorator: linear-gradient(to bottom, #25252700, #1a1a1c);
-}
-
 /* The Christmas look's soft glow behind the AI Home mascot (components.rcss .home-xmas-glow; mockup-v14.html's halo). */
 .home-xmas-glow {
   decorator: radial-gradient(circle, #4d7aa859 0%, #3a5f852e 42%, #3a5f8500 70%);
 }
 
+/* Under Home's floating capsule the band, down over the home indicator, is the dock's own colour: one surface. */
 .shell-bottom-chrome--home,
 .shell-bottom-chrome--home.shell-bottom-chrome--frost {
-  background-color: #1a1a1c;
+  background-color: #252527;
   border-top-width: 0;
 }
 
@@ -4188,18 +4179,25 @@ input.checkbox:checked {
   box-shadow: inset 0 0 0 1dp #ffffff26, inset 0 1dp 1dp #ffffff40, 0 2dp 10dp #00000066;
 }
 
-.shell-layer-compact .shell-nav-page--frost .shell-circle-btn-face,
+.shell-layer-compact .shell-stack-bar--frost .shell-circle-btn-face,
 .shell-layer-compact .shell-drawer--frost .shell-circle-btn-face {
   background-color: #ffffff1f;
 }
 
-.shell-layer-compact .shell-circle-btn:active .shell-circle-btn-face {
+.shell-layer-compact .shell-circle-btn:active .shell-circle-btn-face,
+.shell-layer-compact .shell-circle-btn.press-held .shell-circle-btn-face {
   background-color: #3a3a3c;
   box-shadow: inset 0 0 0 1dp #ffffff26, inset 0 1dp 1dp #ffffff40, 0 4dp 16dp #00000066;
 }
 
 .shell-layer-compact .shell-circle-btn .shell-circle-btn-face svg {
   image-color: #ffffff;
+}
+
+/* Home's menu: three full-width lines weigh more than one chevron or cross, so in the label colour the button reads as
+   raised off the bar; in the secondary colour it sits as light as the others. */
+.shell-layer-compact .home-drawer-btn .shell-circle-btn-face svg {
+  image-color: #ebebf599;
 }
 
 /* Phone AI drawer (DEV/PLAN-minimal-nav.md C): the page colour, a soft shadow fading out from its right edge, and the
@@ -4252,7 +4250,7 @@ input.checkbox:checked {
   background-color: transparent;
 }
 
-/* The drawer's top bar: the bar colour, frosted with Transparency on (like .pane-nav-bg). */
+/* The drawer's top bar: the bar colour, frosted with Transparency on (like the stack bar's material). */
 .ai-drawer-top {
   background-color: #1a1a1c;
 }
@@ -4284,8 +4282,10 @@ input.checkbox:checked {
 /* On the camera the disc is a dark glass with a white chevron, in both themes. */
 .shell-layer-compact .qr-scan-back .shell-circle-btn-face,
 .shell-layer-compact .qr-scan-back:active .shell-circle-btn-face,
+.shell-layer-compact .qr-scan-back.press-held .shell-circle-btn-face,
 .shell-layer-computer .qr-scan-back .shell-circle-btn-face,
-.shell-layer-computer .qr-scan-back:active .shell-circle-btn-face {
+.shell-layer-computer .qr-scan-back:active .shell-circle-btn-face,
+.shell-layer-computer .qr-scan-back.press-held .shell-circle-btn-face {
   background-color: #00000066;
   decorator: none;
   box-shadow: none;
@@ -4302,10 +4302,19 @@ input.checkbox:checked {
   background-color: #000000b3;
 }
 
+/* The composer's "+" card: our card colour, frosted glass while Transparency is on (as the bars), on its material. */
 .context-menu-layer--popover-left .context-menu-panel {
-  background-color: #2a2a2d;
-  decorator: linear-gradient(to bottom, #3c3c40, #2a2a2d);
-  box-shadow: 0 2dp 8dp #00000026;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.context-menu-layer--popover-left .context-menu-material {
+  background-color: #1c1c1e;
+  box-shadow: 0 6dp 24dp #00000099;
+}
+
+.context-menu-layer--popover-left.context-menu-layer--frost .context-menu-material {
+  background-color: #1c1c1ec7;
 }
 
 .context-menu-layer--popover-left .context-menu-item,
@@ -4372,8 +4381,10 @@ input.checkbox:checked {
 
 .avatar-view-close .shell-circle-btn-face,
 .avatar-view-close:active .shell-circle-btn-face,
+.shell-layer-compact .avatar-view-close.press-held .shell-circle-btn-face,
 .avatar-crop-close .shell-circle-btn-face,
-.avatar-crop-close:active .shell-circle-btn-face {
+.avatar-crop-close:active .shell-circle-btn-face,
+.shell-layer-compact .avatar-crop-close.press-held .shell-circle-btn-face {
   background-color: #00000099;
   decorator: none;
   box-shadow: none;
@@ -4851,11 +4862,11 @@ input.checkbox:checked {
 
 /* ---- Chat section (design step 2) ---- */
 .shell-body--wide .chat-header {
-  background-color: #1c1c1ef0;
+  background-color: #1a1a1c;
   border-bottom-color: #54545899;
 }
 
-/* The conversation's header strip is clear; its material child is the phone bar's colour (.bar-material: x-bar, solid
+/* The conversation's header strip is clear; its material child is the bar colour (.bar-material: bg-chrome, solid
    with Transparency off), see-through over the blur on a frosted row, as on the phone's chat bar. The composer strip's
    material is the phone's own (.bar-material / .bar-material--frost). */
 .shell-body--wide .chat-panel .chat-header {
@@ -4867,7 +4878,7 @@ input.checkbox:checked {
 }
 
 /* The floating composer panel (wide.rcss): the phone bar's colour as the panel, see-through at 62% over the blur on a
-   frosted row, solid (x-bar, from .bar-material) with Transparency off; a hairline and a faint, blur-free three-layer shadow
+   frosted row, solid (bg-chrome, from .bar-material) with Transparency off; a hairline and a faint, blur-free three-layer shadow
    (mostly below it) lift it off the messages in both. */
 .shell-body--wide .shell-pane-composer-bar > .bar-material {
   border: 0.5dp #54545899;

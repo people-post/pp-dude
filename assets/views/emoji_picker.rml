@@ -1,17 +1,17 @@
 <div class="emoji-picker" data-model="emoji_picker">
-  <!-- Phones: the sheet's top (the composer's emoji sheet: a grabber to drag it down and an X, both back to the
-       keyboard; in a page sheet the sheet brings its own grabber and X, so only the title shows). -->
+  <!-- Phones, the reaction picker's page sheet: its title (the sheet brings its own grabber and X). -->
   <div class="emoji-sheet-top">
-    <div class="emoji-sheet-grabber"></div>
     <div class="sheet-header emoji-sheet-header">
       <p class="sheet-title">{{title}}</p>
     </div>
-    <button class="emoji-sheet-close" type="button" data-event-click="close_to_keyboard()">
-      <span class="sheet-icon-disc"><svg src="../icons/v2/close.svg" width="12" height="12"></svg></span>
-    </button>
   </div>
   <div class="emoji-picker-header row">
     <p class="emoji-picker-title">{{title}}</p>
+  </div>
+
+  <!-- Phones, the emoji keyboard: the name of the category in view, over the emoji. -->
+  <div class="emoji-keyboard-head">
+    <p class="emoji-keyboard-head-text">{{active_label}}</p>
   </div>
 
   <div class="emoji-picker-main row">
@@ -21,7 +21,7 @@
               data-class-emoji-picker-rail-tab--active="tab.active"
               type="button"
               data-event-click="select_category(tab.id)">
-        <span class="emoji-picker-rail-glyph">{{tab.glyph}}</span>
+        <svg class="emoji-picker-rail-icon" data-attr-src="tab.icon" width="20" height="20"></svg>
       </button>
     </div>
 
@@ -42,5 +42,41 @@
         </div>
       </div>
     </div>
+
+    <!-- Phones, the emoji keyboard: four rows scrolling sideways, drawn by one element (ElementEmojiGrid). -->
+    <div id="emoji-keyboard-body" class="emoji-keyboard-body" data-event-scroll="on_scroll()">
+      <emoji-grid id="emoji-keyboard-grid"
+                  class="emoji-keyboard-grid"
+                  data-style-width="keyboard_width"
+                  data-event-mousedown="press_emoji()"
+                  data-event-mouseup="release_emoji()"
+                  data-event-mouseout="release_emoji()"
+                  data-event-click="pick_emoji()"></emoji-grid>
+    </div>
+  </div>
+
+  <!-- Phones, the emoji keyboard: the categories along the bottom (the side rail's) and the delete key. -->
+  <div class="emoji-keyboard-bar">
+    <button data-for="tab : rail_tabs"
+            class="emoji-keyboard-tab"
+            data-class-emoji-keyboard-tab--active="tab.active"
+            type="button"
+            data-event-click="select_category(tab.id)">
+      <svg class="emoji-keyboard-tab-icon" data-attr-src="tab.icon" width="20" height="20"></svg>
+    </button>
+    <button class="emoji-keyboard-delete" type="button" data-event-click="erase_last()" title="{{i18n:emoji.delete}}">
+      <svg src="../icons/v2/delete-left.svg" width="24" height="24"></svg>
+    </button>
+  </div>
+
+  <!-- Phones, the emoji keyboard: the pressed emoji, bigger, over its place (EmojiPicker::ShowKeyPopup). -->
+  <div id="emoji-key-popup"
+       class="emoji-key-popup"
+       data-class-emoji-key-popup--shown="key_popup_shown"
+       data-style-left="key_popup_left"
+       data-style-top="key_popup_top"
+       data-style-width="key_popup_width"
+       data-style-height="key_popup_height">
+    <span class="emoji-key-popup-glyph">{{key_popup_glyph}}</span>
   </div>
 </div>

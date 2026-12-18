@@ -2,6 +2,7 @@
 
 #include "view/ListenerRegistrations.h"
 #include "view/ShellGestureAxis.h"
+#include "view/shell/Slide.h"
 
 #include <ui/dom/Element.h>
 #include <ui/dom/EventListener.h>
@@ -44,6 +45,8 @@ public:
      * lighter as the finger uncovers it, and either way with the release.
      */
     ui::Element* under = nullptr;
+    /** Optional: more that moves with the slide (the stack bar's chevron, ShellHost::StackBarTracks). */
+    std::vector<Slide::Track> also;
     /**
      * Optional: only start when the event target is under this element (or chrome).
      * Useful when listening on a parent that also hosts non-drill-down chrome.

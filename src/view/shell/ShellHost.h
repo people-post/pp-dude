@@ -7,6 +7,7 @@
 #include "view/ShellTypes.h"
 #include "common/Module.h"
 #include "view/shell/CallKeyPress.h"
+#include "view/shell/RoundButtonPress.h"
 #include "view/shell/CallPictureKeys.h"
 #include "view/shell/ShellAiDot.h"
 #include "view/shell/ShellHomeMascot.h"
@@ -64,15 +65,8 @@ enum class DismissTarget {
   AuxiliarySheet,
   Transient,
   OverlayLayer,
-  /** Phone Me / Contacts root page: back to the tab it was entered from (ShellHost::HiddenTabBack). */
-  HiddenTab,
   /** Phone AI drawer, closed by its scrim or its ✕: it slides out first (the system back closes it at once). */
   AiDrawer,
-};
-
-struct LocalBackEntry {
-  std::string id;
-  std::function<void()> commit;
 };
 
 class ShellHost : public Module {
@@ -169,14 +163,21 @@ public:
   /** After the panel's slot opened or closed by any path (the button, its X, Escape, a layout change). */
   void SetOnAskSideChanged(std::function<void(bool open)> callback) { on_ask_side_changed_ = std::move(callback); }
   /**
-   * On phones, moving from a tab in the bar to a hidden tab (ShellLayout::IsHiddenTabOnCompact: Me, Contacts) by any
-   * path remembers the tab left, for HiddenTabBack; a chat overlay open there stays open under the hidden tab's page.
+   * Shows `tab`. On phones every tab keeps its stack (projects/nav-stacks NV002): the tab left stays as it was, the tab
+   * picked shows its own again (its chat's thread back in the chat model, its pages' owners told). Phones have no
+   * Contacts tab (its page is pushed, NV006): picking it there does nothing. The wide layout has no stacks: a tab
+   * switch clears what was open.
    */
   void SelectNavTab(NavTab tab);
+  /**
+   * Something is about to open on `tab` (a chat from a row elsewhere, Message, a notification; a settings section from
+   * a hint): on phones the tab shows at its first page, so it goes over the tab's own page and its back leads there.
+   * Pages and sections go top first, each through its owner; another tab's chat goes too (nothing of it shows first),
+   * the shown tab's chat stays for the opening chat to replace.
+   */
+  void SelectNavTabToOpen(NavTab tab);
   /** A tab-bar click (the select_nav_tab event); a second tap on the AI tab stays put. */
   void OnNavTabClicked(const std::string& tab_name);
-  /** Phone hidden tab's root page (its back, edge swipe, system back): the tab it was entered from (else Chats). */
-  void HiddenTabBack();
   /** Phone Settings: a secret page (Move to a new device) is shown over a section; the tab bar is off while it is. */
   void SetSecretPageOpen(bool open);
   /**
@@ -207,11 +208,9 @@ public:
   bool AiDrawerRowSwipesAttached() const { return drawer_session_swipe_.Attached(); }
   /** Phone layout: the AI page (Home) shows with nothing over it (no chat, pushed page, layer or drawer). */
   bool HomeRootShown() const;
-  /** Phone layout: the hidden tab's own root page is on top (nothing pushed over it, no settings page open). */
-  bool HiddenTabRootShown() const;
   /** What a back (edge swipe, system back, the arrow) closes now: the one resolver they all go through. */
   DismissTarget BackTarget() const { return ResolveDismissTarget(); }
-  /** Phone Settings home with no chat thread under it: a root page of the tab bar (no back arrow, no edge swipe). */
+  /** Phone Settings home with nothing over it: a root page of the tab bar (no back arrow). */
   bool SettingsHomeRootShown() const;
   /** Phone root pages: flips the large-title state; dirties the model only when it changes. */
   void SetLargeTitleCollapsed(bool collapsed);
@@ -226,11 +225,15 @@ public:
    * still asked. One decision with SetChatsLink (ApplyChatsLinkLine). Dirties only on change.
    */
   void SetChatsReceiving(bool receiving);
-  /** `keep_compact_chat`: a chat overlay stays open (under a hidden tab, or again on the way back to it). */
+  /**
+   * Empties every tab's stack (pages and sections; the chats unless `keep_compact_chat`) and closes what goes with
+   * the page shown: a reset of the profile, the wide layout's tab switch, a notification tap's chat.
+   */
   void ClearTabContext(bool keep_compact_chat = false);
   void SetPrimaryPane(const std::string& key);
   void ClearPrimaryPane();
-  void OpenCompactChat();
+  /** Phones: the chat showing `thread_id` on the shown tab's stack (ChatController opens the thread first). */
+  void OpenCompactChat(const std::string& thread_id);
   void CloseCompactChat();
   /**
    * Pushes a page over what shows (on phones it slides in from the right, the page it covers drifting under it); the
@@ -239,11 +242,16 @@ public:
   int PushTransient(const PaneSpec& spec);
   /** Pops the top pushed page; its owner hears it through SetOnTransientPopped. */
   void PopTransient();
-  /** Pushed page `page_id` is still in the stack. */
+  /** Pushed page `page_id` is still on a stack (any tab's). */
   bool HasTransient(int page_id) const;
-  /** Pops pushed page `page_id` and every page over it, top first; nothing when it is gone already. */
+  /** Pushed page `page_id` is on the shown tab's stack (on top or under other pages). */
+  bool TransientOnShownStack(int page_id) const;
+  /**
+   * Pops pushed page `page_id` and every page over it, top first, on whichever tab's stack it is; nothing when it is
+   * gone already.
+   */
   void CloseTransient(int page_id);
-  /** Pops every pushed page, top first. */
+  /** Pops every pushed page of the shown stack, top first. */
   void PopAllTransients();
   int PushLayer(const PaneSpec& spec);
   void CloseLayer(int layer_id = -1);
@@ -272,6 +280,18 @@ public:
   void DirtyWindow();
   /** Nav / layout / sheet / auxiliary / transient binding keys. */
   void DirtyNavChrome();
+  /**
+   * Phone: the stack bar (projects/nav-stacks NV001) follows the shown stack: the chevron while an entry is over its
+   * first page, the top entry's title and the one under it (SetEntryTitles); when the top entry changes the bar shows
+   * again (a page starts with its bar) and its parts lose what a slide left on them. Dirties only what changed.
+   */
+  void SyncStackBar();
+  /** Tells the stack bar's scroll states which page is on top (ShellNavBarScroll::ShowTop). */
+  void ShowStackTopBar();
+  /** Mounts the top entry's bar items and those of the one under it (`<key>_bar` views) into the stack bar's slots. */
+  void MountStackBarBlocks();
+  /** The large title of `tab`'s first page, which the stack bar shows once it has scrolled away; empty for Home. */
+  static ui::String FirstPageTitle(NavTab tab);
   /**
    * The wide layout's call marks outside the call cards: the Chats icon's green dot (a ring or a call is up and another
    * tab shows) and the Chats list's rows through SetOnCallRowsChanged. Reads only the call
@@ -340,7 +360,7 @@ public:
   void SetTappedChatOpening(bool opening) { tapped_chat_opening_ = opening; }
   /**
    * Phone: a tapped notification's chat opens with nothing left over it: every layer (page sheets, the scanner, a
-   * picture; each owner hears its close), the pushed pages and the AI drawer go; on a hidden tab (Settings, Contacts)
+   * picture; each owner hears its close), the pushed pages and the AI drawer go; on Settings
    * the tab goes too, to Chats. The call screen is not a layer: it stays. Only while the tap's cover is armed (the app
    * came up for the tap and nothing showed yet); no-op otherwise and on the desktop.
    */
@@ -353,13 +373,26 @@ public:
   void SetActivity(bool visible, const ui::String& message = {});
   void SetOnBeforeTransientMount(std::function<void(const std::string& key)> callback);
   void SetOnTransientMounted(std::function<void(const std::string& key)> callback);
-  void SetOnTransientPopped(std::function<void(const std::string& key)> callback);
+  /** A pushed page is off its stack (popped, closed, its tab cleared): its owner forgets what it kept for it. */
+  void SetOnTransientPopped(std::function<void(const std::string& key, int page_id)> callback);
+  /**
+   * One view, one model: a view's model shows the top-most of its pages on the shown stack. When a pop (or a tab
+   * switch) brings up another of them, its owner shows that page again from what it keeps for it (projects/nav-stacks
+   * NV005). Not called for a page just pushed: its owner filled the model before pushing it.
+   */
+  void SetOnPageShown(std::function<void(const std::string& key, int page_id)> callback);
+  /**
+   * Phone stack bar: each entry's title (projects/nav-stacks NV004), asked of the entry's owner from what it keeps for
+   * the entry, whenever the bar syncs (SyncStackBar): a renamed person or another language shows without telling the
+   * shell. Empty: no title (a chat's centre is its own).
+   */
+  void SetEntryTitles(std::function<std::string(const NavEntry& entry)> titles);
   void SetOnNavTabChanged(std::function<void(NavTab tab)> callback);
   /**
-   * Phone: back from a hidden tab (Me, Contacts) to the tab it covered, where a chat overlay stayed open: the chat is
-   * on screen again (after the tab-changed callback). Its messages are read now (ChatController).
+   * Phone: a tab picked again whose stack kept a chat (projects/nav-stacks NV002): the chat is on screen again (after
+   * the tab-changed callback), showing `thread_id`. Its messages are read now (ChatController).
    */
-  void SetOnCompactChatShownAgain(std::function<void()> callback);
+  void SetOnCompactChatShownAgain(std::function<void(const std::string& thread_id)> callback);
   void SetOnLayoutModeChanged(std::function<void(LayoutMode mode)> callback);
   /**
    * The chats a ring / a call belongs to, or the call's running time, or the layout changed: the Chats list marks its
@@ -632,6 +665,14 @@ private:
   void SetSheetDetent(int layer_id, SheetDetent detent);
   /** Slide the page with this id (just built) in from the right, the page it covers along (Slide::Push). */
   void PlayPageEnter(const char* element_id);
+  /** A stack's push slide: the page, the page under it, and the stack bar's parts that change with it. */
+  Slide StackSlide(ui::Element* page, ui::Element* under, float width_dp) const;
+  /**
+   * What of the stack bar moves with a push or a pop of the shown stack's top entry: the top title fades out and the
+   * title under it in as the top page slides away (and back as it comes in); the chevron fades in with the first push
+   * over the first page and out with the pop back to it.
+   */
+  std::vector<Slide::Track> StackBarTracks() const;
   /**
    * The page a pushed page covers and that moves with it (Slide::Push): the Chats list under a chat; the page under a
    * pushed page (a page with another key) or the chat a first page covers; else null.
@@ -690,7 +731,7 @@ private:
   void ApplyChatsLinkLine();
   int safe_area_top_from_prefs_dp_ = 0;
   int safe_area_bottom_from_prefs_dp_ = 0;
-  TabPill tab_pill_;                            // the phone bar's pill slides from the segment it showed last
+  TabPill tab_pill_{[]() { return std::chrono::steady_clock::now(); }}; // the phone bar's pill, through its rebuilds
   SafeAreaSettle safe_area_settle_;             // iPad: keeps frames coming while the window controls' inset settles
   int logged_keyboard_dp_ = -1;                 // the keyboard lift last written to the log (RefreshSafeAreaInsets)
   int keyboard_lift_applied_win_ = 0;           // the keyboard lift in the layout now (window units)
@@ -718,10 +759,10 @@ private:
   std::string home_dock_last_cache_diag_;
   /** Last IME-sized bottom inset from SDL (latched while keyboard visible). */
   int last_ime_bottom_dp_ = 0;
+  /** The bottom inset with no keyboard up (the home indicator's; 0 on a phone without one). */
+  int home_indicator_dp_ = 0;
   /** Synthetic bottom inset while bottom chrome (IME replacement) is open. */
   int bottom_chrome_height_dp_ = 0;
-  /** The panel keeps a share of the window's height (BottomChromeSpec::height_share), not the keyboard's. */
-  bool bottom_chrome_fixed_height_ = false;
   bool bottom_chrome_open_ = false;
   std::string bottom_chrome_key_;
   std::string bottom_chrome_rml_path_;
@@ -738,9 +779,6 @@ private:
   std::string sheet_enter_pending_id_;
   /** A swipe-back already started the slide-out; BeginAnimatedDismiss must not restart it. */
   bool slide_out_started_ = false;
-  std::vector<LocalBackEntry> local_back_stack_;
-  /** Phone: the tab-bar tab left for a hidden tab (Me, Contacts); HiddenTabBack returns to it. */
-  NavTab tab_before_hidden_ = NavTab::Sessions;
   ui::String saved_focus_id_;
   bool sync_pending_ = false;
   /** Who asked for the pending / running SyncLayout (first request) and how many requests it merges. */
@@ -823,6 +861,16 @@ private:
   /** The slot's classes, the mounted view and the beside / drawer choice follow `ask_side_open` (UI thread). */
   void RefreshAskSide(bool opening, bool refocus_chat = false);
   void CloseAskSideWhenNoChat();
+  /** Takes the stack's top page off and tells its owner, but not who shows next (NotifyPagesShown). */
+  bool PopPageQuietly(NavStack& stack);
+  /** Closes what belongs to the page shown, not to a stack: the side sheet, a pending back, the gestures, the drawer. */
+  void LeaveShownPage();
+  /** Takes every page and section off the stack, top first, each owner told (pages) or its view put back (sections). */
+  void PopStackToChat(NavStack& stack);
+  /** A pushed page is off its stack: its owner hears it (SetOnTransientPopped). */
+  void NotifyPagePopped(const PaneState& page);
+  /** After pops or a tab switch: each view whose top-most page on the shown stack changed shows it (SetOnPageShown). */
+  void NotifyPagesShown();
   bool ApplyAskSideFit(ui::ElementDocument* doc, bool opening);
   bool AskSideSlotShown() const;
   /** A drawer's inline right / bottom (dp) measured from the conversation and its composer strip; {-1, -1}: none. */
@@ -832,6 +880,10 @@ private:
   ShellLargeTitleScroll large_title_scroll_;
   /** Phone chat header and pushed pages: their bars collapse while the content scrolls. */
   ShellNavBarScroll nav_bar_scroll_;
+  /** A round button's quick tap shows its whole press before its action takes it away. */
+  RoundButtonPress round_button_press_{[]() { return std::chrono::steady_clock::now(); }};
+  /** The shown stack's top entry as SyncStackBar saw it last (its tab, kind and id): a change shows the bar again. */
+  std::string stack_bar_top_;
   /** Home's 关注联系人 row: eases onto a whole person once its scroll is at rest. */
   ShellFavoritesSnap favorites_snap_;
   SessionSwipeGesture session_swipe_;
@@ -840,12 +892,16 @@ private:
   /** The New chat page's contact list (#new-chat-list): attached while that page is the top one, released with it. */
   SessionSwipeGesture new_chat_swipe_{ContactRowSwipeConfig()};
   ShellDrawerOpenGesture drawer_open_gesture_;
-  std::function<void()> on_compact_chat_shown_again_;
+  std::function<void(const std::string& thread_id)> on_compact_chat_shown_again_;
   SessionSwipeGesture::ActionCallback on_session_swipe_action_;
   SessionSwipeGesture::NamedActionCallback on_new_chat_swipe_action_;
   std::function<void(const std::string&)> on_before_transient_mount_;
   std::function<void(const std::string&)> on_transient_mounted_;
-  std::function<void(const std::string&)> on_transient_popped_;
+  std::function<void(const std::string&, int)> on_transient_popped_;
+  std::function<void(const std::string&, int)> on_page_shown_;
+  std::function<std::string(const NavEntry&)> entry_titles_;
+  /** The page each view's model shows (by view key): the last pushed or announced (NotifyPagesShown). */
+  std::map<std::string, int> page_shown_by_key_;
   std::function<void(NavTab)> on_nav_tab_changed_;
   std::function<void(LayoutMode)> on_layout_mode_changed_;
   std::function<void()> on_call_rows_changed_;

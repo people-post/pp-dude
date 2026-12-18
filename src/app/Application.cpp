@@ -113,6 +113,7 @@
 #include "present/settings/NodeClaim.h"
 #include "present/settings/NodeRelays.h"
 #include "present/settings/OwnDevices.h"
+#include "present/settings/RelayPayment.h"
 #include "present/settings/CasLibraryCommands.h"
 #include "present/settings/SettingsCommands.h"
 #include "present/BadgeNotifyPorts.h"
@@ -127,6 +128,7 @@
 #include "view/avatar/AvatarViewController.h"
 #include "view/QrFullController.h"
 #include "view/avatar/ElementAvatarCrop.h"
+#include "view/ElementEmojiGrid.h"
 #include "present/scan/QrScanController.h"
 #include "view/scan/ElementScanPreview.h"
 #include "present/contacts/ContactsNotifyPorts.h"
@@ -154,6 +156,9 @@
 #include "present/LinkDeviceText.h"
 #include "view/QrSvg.h"
 #include "present/contacts/PeoplePickerController.h"
+#include "present/ContactCardShare.h"
+#include "present/ChatPresenter.h" // FacadeContactCardPorts
+#include "view/NameIndex.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
 #include "view/EmojiPicker.h"
 #include "present/EmojiRecents.h"
@@ -312,9 +317,9 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     if (previous == NavTab::Me && tab != NavTab::Me) {
       settings.OnMeSurfaceClosed();
     }
-    // Back from a phone hidden tab (Me, Contacts) to a chat overlay left open under it: the chat is still the one
-    // shown, so Home / Chats are not reset to their lists (DEV/PLAN-minimal-nav.md A).
-    const bool back_to_open_chat = shell.State().compact_chat_open;
+    // A phone tab shown again with its chat on top (projects/nav-stacks NV002): the chat is what shows, so Home / Chats
+    // are not reset to their lists.
+    const bool back_to_open_chat = ShellLayout::ChatOpen(shell.State());
     if (tab == NavTab::Home && !back_to_open_chat) {
       chat.OnHomeTabActivated();
     }
@@ -326,7 +331,8 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
       contacts.OnNavTabActivated();
     }
     if (tab == NavTab::Me) {
-      settings.OnNavTabActivated();
+      // Phones keep the tab's stack (projects/nav-stacks NV002): a section left open shows again.
+      settings.OnNavTabActivated(/*keep_place=*/!ShellLayout::StackOf(shell.State(), NavTab::Me).Empty());
     }
     previous = tab;
     if (badges) {
@@ -335,17 +341,15 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     shell.DirtyNavChrome();
   });
 
-  shell.SetOnCompactChatShownAgain([&chat]() { chat.OnCompactChatShownAgain(); });
+  shell.SetOnCompactChatShownAgain([&chat](const std::string& thread_id) { chat.OnCompactChatShownAgain(thread_id); });
 
   // The Chats list marks the rows of the chats a ring / a call belongs to (the wide layout).
   shell.SetOnCallRowsChanged([&chat]() { chat.OnCallRowsChanged(); });
   shell.SetOnCallClockChanged([&chat]() { chat.OnCallClockChanged(); });
 
   shell.SetOnLayoutModeChanged([&shell, &settings, &contacts, &chat](LayoutMode mode) {
+    contacts.OnLayoutModeChanged(); // the phone's Contacts page and the wide Contacts tab map onto each other
     const ShellChromeSnapshot chrome = ProjectShellChromeSnapshot(shell.State());
-    if (chrome.nav_tab == NavTab::Contacts) {
-      contacts.SyncLayoutMode();
-    }
     settings.SyncLayoutMode();
     if (mode == LayoutMode::Compact && chrome.nav_tab == NavTab::Home) {
       chat.OnHomeTabActivated();
@@ -378,31 +382,61 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
       ui_perf->OnMounted();
     }
   });
-  shell.SetOnTransientPopped([&settings, &contacts, &people_picker, ui_perf](const std::string& key) {
-    if (ui_perf && key == "ui_perf_test") {
-      ui_perf->OnClosed();
+  shell.SetOnTransientPopped(
+      [&settings, &contacts, &people_picker, ui_perf](const std::string& key, const int page_id) {
+        if (ui_perf && key == "ui_perf_test") {
+          ui_perf->OnClosed();
+        }
+        if (key == "contact_detail") {
+          contacts.OnDetailPagePopped(page_id);
+        }
+        if (key == "people_picker") {
+          people_picker.OnPagePopped(page_id); // a group's member list or its Add members
+        }
+        if (key == "new_chat") {
+          contacts.OnNewChatDismissed();
+        }
+        if (key == "add_contact") {
+          contacts.OnAddContactDismissed();
+        }
+        if (key == "blocked_people") {
+          contacts.OnBlockedPeopleDismissed();
+          settings.RefreshBlockedCount();
+        }
+        if (key == "group_list") {
+          contacts.OnGroupListDismissed(page_id);
+        }
+        if (key == "contacts") {
+          contacts.OnContactsPagePopped(page_id);
+        }
+        if (key == "settings_detail") {
+          settings.OnDetailDismissed();
+        }
+      });
+  // The stack bar's titles (projects/nav-stacks NV004): each entry's owner names it from what it keeps for it.
+  shell.SetEntryTitles([&settings, &contacts, &people_picker, &chat](const NavEntry& entry) -> std::string {
+    if (entry.kind == NavEntryKind::Section) {
+      return settings.SectionTitle(entry.section);
     }
+    if (entry.kind != NavEntryKind::Page) {
+      return {}; // the chat's centre is its own header
+    }
+    const std::string& key = entry.page.spec.key;
+    if (key == "people_picker") {
+      return people_picker.PageTitle(entry.page.id);
+    }
+    if (key == "group_info") {
+      return chat.GroupInfoTitle(entry.page.id);
+    }
+    return contacts.PageTitle(key, entry.page.id);
+  });
+  // One view, one model: a page that is the top-most of its view again shows what it showed (projects/nav-stacks).
+  shell.SetOnPageShown([&contacts, &people_picker](const std::string& key, const int page_id) {
     if (key == "contact_detail") {
-      contacts.OnDetailDismissed();
+      contacts.OnDetailPageShown(page_id);
     }
     if (key == "people_picker") {
-      people_picker.OnPagePopped(); // a group's member list or its Add members
-    }
-    if (key == "new_chat") {
-      contacts.OnNewChatDismissed();
-    }
-    if (key == "add_contact") {
-      contacts.OnAddContactDismissed();
-    }
-    if (key == "blocked_people") {
-      contacts.OnBlockedPeopleDismissed();
-      settings.RefreshBlockedCount();
-    }
-    if (key == "group_list") {
-      contacts.OnGroupListDismissed();
-    }
-    if (key == "settings_detail") {
-      settings.OnDetailDismissed();
+      people_picker.OnPageShown(page_id);
     }
   });
 }
@@ -578,6 +612,14 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
       const auto seed = facade.Hub().Identity().RecoverySeed();
       view.key_without_backup = seed && !seed->has_value();
     }
+    std::vector<PendingRelayInviteFacts> pending;
+    for (const ReceivedInvite& received : facade.PendingRelayInvites()) {
+      pending.push_back(PendingRelayInviteFacts{.relay_id = received.invite.relay_id,
+                                                .from_account_id = received.invite.provider,
+                                                .from_name = name_of(received.invite.provider),
+                                                .expires_at_ms = received.invite.expires_at});
+    }
+    view.pending = PendingRelayInvitesViewFor(pending);
     return view;
   };
   commands.add_node_relay = [&facade](const std::string& text) { return facade.AddNodeRelay(text); };
@@ -593,6 +635,83 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
   };
   commands.revoke_relay_invites = [&facade](const std::string& account_id, const bool delete_mail) {
     return facade.RevokeRelayInvites(account_id, delete_mail);
+  };
+  // own-node-screens on4: the invite and the join, each by the relay id the page names.
+  const auto with_relay = [](const std::string& relay_id, const std::function<Roe<void>(const RelayId&)>& call) {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    return id ? call(*id) : Roe<void>(Error("relay_not_listed"));
+  };
+  commands.invite_to_node_relay = [&facade, with_relay](const std::string& account_id, const std::string& relay_id) {
+    return with_relay(relay_id, [&](const RelayId& id) { return facade.InviteToMyRelay(account_id, id); });
+  };
+  commands.accept_relay_invite = [&facade, with_relay](const std::string& relay_id) {
+    return with_relay(relay_id, [&](const RelayId& id) { return facade.AcceptRelayInvite(id); });
+  };
+  commands.decline_relay_invite = [&facade, with_relay](const std::string& relay_id) {
+    return with_relay(relay_id, [&](const RelayId& id) { return facade.DeclineRelayInvite(id); });
+  };
+  // first-loop FL003, FL011: the price friends pay, and what to pay on a friend's relay.
+  commands.node_relay_friends_offer = [&facade](const std::string& relay_id) -> Roe<std::optional<RelayOffer>> {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    if (!id) {
+      return Error("relay_not_listed");
+    }
+    auto offers = facade.NodeRelayOffers(*id);
+    if (!offers) {
+      return offers.error();
+    }
+    return FriendsOffer(*offers);
+  };
+  commands.set_node_relay_offer = [&facade](const std::string& relay_id, const RelayOffer& terms,
+                                            const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetOutcome> {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    return id ? facade.SetNodeRelayOffer(*id, terms, pay_to) : Roe<RelayOfferSetOutcome>(Error("relay_not_listed"));
+  };
+  commands.node_relay_pay = [&facade](const std::string& relay_id, const uint64_t periods) -> Roe<NodeRelayPayment> {
+    const std::optional<RelayId> id = RelayId::Parse(relay_id);
+    if (!id) {
+      return Error("relay_not_listed");
+    }
+    return periods == 0 ? facade.NodeRelayPayStatus(*id) : facade.NodeRelayPayQuote(*id, periods);
+  };
+}
+
+/**
+ * Invite… on a node of ours (own-node-screens on4): the people picker's choose mode over the saved contacts a contact
+ * card could go to (ContactCardCandidates: an Account ID, not blocked, not us or PP support), in the contacts page's
+ * order; the ticked ones go back as Account IDs.
+ */
+void WireRelayInviteePicker(SettingsCommands& commands, ConversationsFacade& facade, PeoplePickerController& picker) {
+  commands.choose_relay_invitees = [&facade, &picker](const std::string& title, const std::string& button,
+                                                      const std::string& limit, const size_t max,
+                                                      std::function<void(std::vector<std::string>)> done) {
+    const auto people = [&facade]() {
+      std::vector<ForwardTarget> found = ContactCardCandidates(FacadeContactCardPorts(&facade), std::string());
+      std::stable_sort(found.begin(), found.end(),
+                       [](const ForwardTarget& a, const ForwardTarget& b) { return NameIndexLess(a.title, b.title); });
+      return found;
+    };
+    if (people().empty()) {
+      return false;
+    }
+    PeoplePickerChooseOptions options;
+    options.title = title;
+    options.send_label = button;
+    options.limit_message = limit;
+    options.max_targets = max;
+    options.list = people;
+    picker.OpenForResult(std::move(options), [&facade, done = std::move(done)](std::vector<ForwardTarget> chosen) {
+      std::vector<std::string> accounts;
+      for (const ForwardTarget& target : chosen) {
+        auto contact = facade.GetContact(target.contact_id);
+        const std::string account = contact && contact->has_value() ? AccountOfContact(**contact) : std::string();
+        if (!account.empty()) {
+          accounts.push_back(account);
+        }
+      }
+      done(std::move(accounts));
+    });
+    return true;
   };
 }
 
@@ -1336,6 +1455,7 @@ bool Application::InitializeUiHost(const char* window_title, int window_width, i
   RegisterCallVideoTileElement();
   RegisterScanPreviewElement();
   RegisterAvatarCropElement();
+  RegisterEmojiGridElement();
 
 #ifdef PP_ENABLE_DEBUGGER
   ui::Debugger::Initialise(ui::CreateContext("debugger", ui::Vector2i(0, 0)));
@@ -1794,6 +1914,7 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   settings_commands.make_main_device = [&facade](const std::string& peer_id) { return facade.MakeMainDevice(peer_id); };
   WireMyRelaysCommands(settings_commands, facade);
   WireNodeClaimCommand(settings_commands, facade, *operator_keys_);
+  WireRelayInviteePicker(settings_commands, facade, *people_picker_);
   settings_commands.scan_relay_link = [this](std::function<void(std::string)> done) {
     qr_scan_->Open(std::move(done)); // the in-app scan (SCANNING.md); the page reads the text as a pasted link
   };
@@ -1892,8 +2013,8 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
 
     const ShellNavigationPorts nav = MakeShellNavigationPorts(*shell_);
-    if (nav.select_nav_tab) {
-      nav.select_nav_tab(NavTab::Sessions);
+    if (nav.select_nav_tab_to_open) {
+      nav.select_nav_tab_to_open(NavTab::Sessions);
     }
     if (nav.set_primary_pane) {
       nav.set_primary_pane("chat");
@@ -2704,6 +2825,9 @@ void Application::WireUnlockPinAndFlow() {
     if (mascot_packs_) {
       mascot_packs_->OnBackground(); // a clean move away: the look pack's crash guard is cleared
     }
+    if (emoji_picker_) {
+      emoji_picker_->FlushRecents(); // the emoji tapped while the keyboard is up, kept before the app may be ended
+    }
     TouchGrace(); // best effort: a phone already locked keeps the entry unreadable and the touch is skipped
     StopGraceTimer();
     if (badges_) {
@@ -3131,11 +3255,16 @@ bool Application::MountPresenters(ui::Context* context) {
 
   EmojiPickerNotifyPorts emoji_notify;
   emoji_notify.open_insert = [this]() {
-    emoji_picker_->OpenInsert(
-        [this](std::string emoji, bool restore_focus) { chat_->InsertEmojiIntoDraft(emoji, restore_focus); });
+    emoji_picker_->OpenInsert({"draft-input",
+                               [this](const std::string& emoji, const bool restore_focus) {
+                                 chat_->InsertEmojiIntoDraft(emoji, restore_focus);
+                               },
+                               [this]() { chat_->EraseLastFromDraft(); }});
   };
-  emoji_notify.open_insert_into = [this](std::function<void(const std::string& emoji)> insert) {
-    emoji_picker_->OpenInsert([insert = std::move(insert)](std::string emoji, bool) { insert(emoji); });
+  emoji_notify.open_insert_into = [this](EmojiField field) {
+    emoji_picker_->OpenInsert({std::move(field.id),
+                               [insert = std::move(field.insert)](const std::string& emoji, bool) { insert(emoji); },
+                               std::move(field.erase_last)});
   };
   emoji_notify.open_react = [this](const std::string& message_id) {
     emoji_picker_->OpenReact(message_id,
@@ -3209,6 +3338,7 @@ bool Application::MountPresenters(ui::Context* context) {
     people_picker_->BindContactsPorts({});
     people_picker_->BindPickerPorts({});
     if (emoji_picker_) {
+      emoji_picker_->FlushRecents();
       emoji_picker_->BindShellNavigation({});
       emoji_picker_->BindShellFeedback({});
       emoji_picker_->BindFlowCoordinator({});
@@ -3797,6 +3927,7 @@ void Application::Run() {
     shell_->Update(ctx);
     ctx->Update();
     chat_->AfterLayout();
+    emoji_picker_->AfterLayout();
     shell_->NotifyFrameEnd(ctx);
     if (!Backend::CanRender())
       return;
@@ -3828,7 +3959,8 @@ void Application::Run() {
       settings_->Tick();
     }
     // The contact page and the Add contact page also tick while open over another tab (edits, close, the search).
-    if (ShouldTickContacts(shell_->State().nav_tab, contacts_->DetailPageOpen(), contacts_->AddContactPageOpen())) {
+    if (ShouldTickContacts(shell_->State().nav_tab, contacts_->ContactsPageOpen() || contacts_->DetailPageOpen(),
+                           contacts_->AddContactPageOpen())) {
       contacts_->Tick();
     }
     {
@@ -3858,6 +3990,7 @@ void Application::Run() {
     }
     const auto layout_done = std::chrono::steady_clock::now();
     chat_->AfterLayout();
+    emoji_picker_->AfterLayout();
     // After Context::Update (which resets next_update_timeout): arm power-save for shell timers.
     shell_->NotifyFrameEnd(context);
     qr_scan_->NotifyFrameEnd();
@@ -3953,6 +4086,9 @@ void Application::Shutdown() {
   shutdown_run_ = true;
   if (mascot_packs_) {
     mascot_packs_->OnBackground(); // a normal quit: the look pack's crash guard is cleared
+  }
+  if (emoji_picker_) {
+    emoji_picker_->FlushRecents();
   }
   StartupMark("shutdown_begin");
   StartupPhase shutdown_total("Application::Shutdown");

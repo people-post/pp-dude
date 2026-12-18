@@ -1,3 +1,8 @@
+/*
+ * Altered by pp from SDL 3.4.16's android-project (the same file in pp-cpp-sdl's sdl3/android-project), as the
+ * zlib licence asks: the lines marked "pp-browser:" are pp's (the keyboard is asked not to learn from what is typed).
+ * SDL's licence is LICENSE.txt in this folder.
+ */
 package org.libsdl.app;
 
 import android.content.*;
@@ -58,7 +63,11 @@ public class SDLDummyEdit extends View implements View.OnKeyListener
 
         outAttrs.inputType = input_type;
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI |
-                              EditorInfo.IME_FLAG_NO_FULLSCREEN /* API 11 */;
+                              EditorInfo.IME_FLAG_NO_FULLSCREEN /* API 11 */ |
+                              // pp-browser: Android cannot refuse other keyboards as iOS does (IosKeyboards.h), so
+                              // every keyboard is asked for incognito input: nothing typed here is learnt or kept
+                              // (API 26; older systems ignore the flag).
+                              EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
 
         return ic;
     }

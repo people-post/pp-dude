@@ -1,8 +1,5 @@
 <div class="ac-page" data-model="contacts">
-  <!-- Full-screen page on phones (Kenneth 2026-11-07), like New chat: the shell's round back at the left of this bar. -->
-  <div class="pane-nav nc-bar ac-bar">
-    <p class="pane-nav-title nc-bar-title">{{i18n:contacts.add}}</p>
-  </div>
+  <!-- Full-screen page on phones (Kenneth 2026-11-07), like New chat: the list runs up under the stack bar. -->
   <div class="ac-scroll nav-bar-scroll">
     <!-- Two big cards side by side (Kenneth 2026-11-07): scan, and my own QR code. Same handlers the tiles used. -->
     <div class="ac-top-cards" data-if="add_query == ''">

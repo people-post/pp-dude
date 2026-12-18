@@ -5,6 +5,8 @@
 #include <ui/dom/Event.h>
 #include "view/types/Names.h"
 
+#include <algorithm>
+
 namespace pp::dude::view {
 
 namespace {
@@ -43,7 +45,10 @@ void ShellLargeTitleScroll::Refresh() {
   }
   ui::ElementList scrollers;
   page_->GetElementsByClassName(scrollers, kScrollerClass);
-  Report(scrollers.empty() ? nullptr : scrollers.front());
+  // The shown one: a view can keep another, hidden (data-if only hides), as Home keeps its widgets' scroller.
+  const auto shown =
+      std::find_if(scrollers.begin(), scrollers.end(), [](ui::Element* scroller) { return scroller->IsVisible(true); });
+  Report(shown != scrollers.end() ? *shown : nullptr);
 }
 
 void ShellLargeTitleScroll::ProcessEvent(ui::Event& event) {

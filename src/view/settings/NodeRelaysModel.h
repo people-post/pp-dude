@@ -19,6 +19,15 @@ struct NodeRelaysActions {
   /** `first` or `all`. */
   std::function<void(const std::string& mode)> set_delivery;
   std::function<void(int relay, int invitee)> revoke;
+  /** Invite… on a node of ours (own-node-screens on4). */
+  std::function<void(int relay)> invite;
+  /** A waiting invite to a friend's relay: take it, or let it go. */
+  std::function<void(int invite)> accept;
+  std::function<void(int invite)> decline;
+  /** Price for friends… on a node of ours; What to pay… on a friend's relay, or on a waiting invite to one. */
+  std::function<void(int relay)> price;
+  std::function<void(int relay)> pay;
+  std::function<void(int invite)> pay_invite;
 };
 
 /**
@@ -38,7 +47,15 @@ public:
     ui::String reach;
     bool reach_failed = false;
     bool can_remove = false;
+    bool can_invite = false;
+    bool can_price = false;
+    bool can_pay = false;
     std::vector<Invitee> invitees;
+  };
+  /** An invite to a friend's relay, waiting for the person. */
+  struct Pending {
+    ui::String text;
+    ui::String until;
   };
   /** What a reading of the list shows. */
   struct Shown {
@@ -50,6 +67,11 @@ public:
     bool can_change_delivery = false;
     /** The account's node key has no backup (no recovery phrase, ON008): Your nodes says so. */
     bool key_without_backup = false;
+    std::vector<Pending> pending;
+    /** The main device: a waiting invite may be accepted or declined (elsewhere it only shows). */
+    bool can_answer = false;
+    /** What to pay… on a waiting invite (the price before Accept). */
+    bool can_pay_invites = false;
   };
 
   explicit NodeRelaysModel(NodeRelaysActions actions);
@@ -71,6 +93,9 @@ private:
   bool can_change_delivery_ = false;
   bool busy_ = false;
   bool key_without_backup_ = false;
+  std::vector<Pending> pending_;
+  bool can_answer_ = false;
+  bool can_pay_invites_ = false;
 };
 
 } // namespace pp::dude::view

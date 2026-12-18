@@ -1,8 +1,10 @@
 // The phone tab bar as the engine lays it out: the real nav_rail.rml phone branch, the real stylesheets and fonts, in
-// the bar's own wrappers (ShellLayoutRml). The three words sit in a glass capsule inside the 48dp band; the pill under
-// the chosen word is as wide as a segment, starts at the segment it showed last and slides to the chosen one (TabPill,
-// driven as ShellHost drives it); the capsule's layers let taps through to the words.
+// the bar's own wrappers (ShellLayoutRml). The three segments (an icon over its word) sit in a glass capsule inside the
+// 66dp band (6dp above each icon and below each word); the pill under the chosen one is as wide as a segment, slides to
+// a newly chosen one from wherever it is, through the bar's rebuilds, and swells when the chosen one is tapped again
+// (TabPill, driven as ShellHost drives it); the capsule's layers let taps through to the segments.
 #include "i18n/LocalizationService.h"
+#include "view/ShellTypes.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/TabPill.h"
 
@@ -14,8 +16,12 @@
 #include <ui/paint/RenderInterface.h>
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <regex>
 #include <sstream>
 #include <string>
@@ -104,7 +110,7 @@ protected:
     // The bindings the phone branch reads (ShellHost's window model has them all).
     ASSERT_TRUE(DataModelHost::Instance().Register(context, "window", [this](ui::DataModelConstructor& ctor) {
       ctor.Bind("layout_mode", &layout_mode);
-      ctor.Bind("nav_bar_tab", &tab);
+      ctor.Bind("nav_tab", &tab);
       ctor.Bind("fonts_ready", &fonts_ready);
       ctor.Bind("nav_sessions_unread", &unread);
       ctor.Bind("nav_sessions_unread_display", &unread_display);
@@ -126,19 +132,28 @@ protected:
         "width: " +
         std::to_string(width) +
         "dp; height: 844dp;\"><div class=\"shell-bottom-chrome shell-bottom-chrome--frost\" id=\"shell-bottom-chrome\">"
-        "<div class=\"shell-nav-rail shell-nav-rail--compact shell-nav-rail--text\" id=\"shell-nav-rail-mount\">"
+        "<div class=\"shell-nav-rail shell-nav-rail--compact shell-nav-rail--capsule\" id=\"shell-nav-rail-mount\">"
         "</div></div></div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);
     document->Show();
     Step(0.0);
     bar = Translated(rail.substr(begin, end - begin));
-    tab_pill = {}; // a new window: no bar drawn before
+    tab_pill = pp::dude::view::TabPill(Now()); // a new window: no bar drawn before
     if (!from.empty()) {
       Mount(from);
       Frames(30); // the first bar settles
     }
     Mount(at);
+  }
+
+  /** The pill's clock: the engine's test clock. */
+  std::function<pp::dude::view::TabPill::Clock::time_point()> Now() {
+    return [this]() {
+      return pp::dude::view::TabPill::Clock::time_point{} +
+             std::chrono::duration_cast<pp::dude::view::TabPill::Clock::duration>(
+                 std::chrono::duration<double>(clock.now));
+    };
   }
 
   /** ShellHost::MountNavRail: the rail's markup set into its mount, then PlaceTabPill, before any update. */
@@ -164,6 +179,24 @@ protected:
       pill_waits = tab_pill.OnFrame(document);
       Step(1.0 / 60.0);
     }
+  }
+
+  /** The segment's icon on screen: each has an outline and a filled one, one of them hidden (`data-if`). */
+  static ui::Element* ShownIcon(ui::Element* segment) {
+    ui::ElementList icons;
+    segment->QuerySelectorAll(icons, "svg");
+    for (ui::Element* icon : icons) {
+      if (icon->IsVisible()) {
+        return icon;
+      }
+    }
+    return nullptr;
+  }
+
+  /** A frame drawn at the clock's time, as Frames draws each one before the clock moves on. */
+  void DrawNow() {
+    pill_waits = tab_pill.OnFrame(document);
+    Step(0.0);
   }
 
   ui::Element* One(const char* cls) {
@@ -192,11 +225,11 @@ protected:
   ui::String unread_display = "3";
   std::string picked;
   std::string bar;
-  pp::dude::view::TabPill tab_pill;
+  pp::dude::view::TabPill tab_pill{Now()};
   bool pill_waits = false;
 };
 
-TEST_F(TabCapsuleLayoutTest, TheWordsSitInACapsuleInsideTheBand) {
+TEST_F(TabCapsuleLayoutTest, TheSegmentsSitInACapsuleInsideTheBand) {
   for (const int width : {320, 390, 430}) {
     SCOPED_TRACE(width);
     if (context) {
@@ -205,15 +238,18 @@ TEST_F(TabCapsuleLayoutTest, TheWordsSitInACapsuleInsideTheBand) {
       initialized = false;
     }
     Load(width, "home");
-    ui::Element* band = One("shell-nav-rail--text");
+    ui::Element* band = One("shell-nav-rail--capsule");
     ui::Element* capsule = One("shell-nav-rail-inner");
     ui::Element* material = One("shell-nav-capsule-material");
     ASSERT_NE(band, nullptr);
     ASSERT_NE(capsule, nullptr);
     ASSERT_NE(material, nullptr);
-    EXPECT_FLOAT_EQ(SizeOf(band).y, 48.f) << "the band the page insets count on";
-    EXPECT_FLOAT_EQ(SizeOf(capsule).y, 44.f);
-    EXPECT_FLOAT_EQ(At(capsule).y - At(band).y, 2.f) << "centred in the band";
+    EXPECT_FLOAT_EQ(SizeOf(band).y, pp::dude::view::ShellConfig{}.compact_nav_height_dp)
+        << "the band the page insets count on";
+    EXPECT_FLOAT_EQ(SizeOf(capsule).y, 56.f);
+    EXPECT_FLOAT_EQ(At(capsule).y - At(band).y, 2.f) << "2dp from the band's top";
+    EXPECT_FLOAT_EQ(At(band).y + SizeOf(band).y - (At(capsule).y + SizeOf(capsule).y), 8.f)
+        << "8dp of space under it, above the home indicator";
     const float expected_width = std::min(width * 0.92f, 330.f);
     EXPECT_NEAR(SizeOf(capsule).x, expected_width, 0.5f);
     EXPECT_NEAR(At(capsule).x, (width - expected_width) / 2.f, 0.5f) << "centred across the window";
@@ -221,15 +257,35 @@ TEST_F(TabCapsuleLayoutTest, TheWordsSitInACapsuleInsideTheBand) {
     EXPECT_EQ(SizeOf(material), SizeOf(capsule)) << "the material covers the capsule";
     EXPECT_TRUE(material->GetComputedValues().has_backdrop_filter()) << "frosted: the blur is on the material";
 
-    const ui::ElementList words = All("shell-nav-tab");
-    ASSERT_EQ(words.size(), 3u);
-    for (ui::Element* word : words) {
-      EXPECT_NEAR(SizeOf(word).x, (SizeOf(capsule).x - 8.f) / 3.f, 0.5f) << "an equal share";
-      EXPECT_FLOAT_EQ(SizeOf(word).y, 36.f);
-      EXPECT_FLOAT_EQ(At(word).y, At(capsule).y + 4.f);
+    const ui::ElementList segments = All("shell-nav-tab");
+    ASSERT_EQ(segments.size(), 3u);
+    for (ui::Element* segment : segments) {
+      EXPECT_NEAR(SizeOf(segment).x, (SizeOf(capsule).x - 8.f) / 3.f, 0.5f) << "an equal share";
+      EXPECT_FLOAT_EQ(SizeOf(segment).y, 48.f);
+      EXPECT_FLOAT_EQ(At(segment).y, At(capsule).y + 4.f);
+      // The icon over its word, both centred across the segment and inside it.
+      ui::Element* icon = ShownIcon(segment); // the outline, or the filled one on the chosen segment
+      ui::Element* word = segment->QuerySelector(".shell-nav-tab-label");
+      ASSERT_TRUE(icon && word);
+      EXPECT_FLOAT_EQ(SizeOf(icon).y, 22.f);
+      EXPECT_LE(At(icon).y + SizeOf(icon).y, At(word).y) << "the icon above the word";
+      EXPECT_GE(At(icon).y, At(segment).y);
+      EXPECT_LE(At(word).y + SizeOf(word).y, At(segment).y + SizeOf(segment).y);
+      EXPECT_NEAR(At(icon).y - At(segment).y, 6.f, 0.5f) << "room above the icon";
+      EXPECT_NEAR(At(segment).y + SizeOf(segment).y - (At(word).y + SizeOf(word).y), 6.f, 0.5f) << "and below the word";
+      const float middle = At(segment).x + SizeOf(segment).x / 2.f;
+      EXPECT_NEAR(At(icon).x + SizeOf(icon).x / 2.f, middle, 0.5f);
+      EXPECT_NEAR(At(word).x + SizeOf(word).x / 2.f, middle, 0.5f);
+      // The chosen one (Home here) filled and in the accent blue, icon and word; the others grey outlines.
+      const bool chosen = segment->IsClassSet("shell-nav-tab--active");
+      const std::string src = icon->GetAttribute<ui::String>("src", "").c_str();
+      EXPECT_EQ(src.find("-fill.svg") != std::string::npos, chosen) << src;
+      const ui::Colourb ink = chosen ? ui::Colourb(0x00, 0x7a, 0xff, 255) : ui::Colourb(0x8e, 0x8e, 0x93, 255);
+      EXPECT_EQ(icon->GetComputedValues().image_color(), ink) << src;
+      EXPECT_EQ(word->GetComputedValues().color(), ink) << src;
     }
-    EXPECT_NEAR(At(words[0]).x, At(capsule).x + 4.f, 0.5f);
-    EXPECT_NEAR(At(words[2]).x + SizeOf(words[2]).x, At(capsule).x + SizeOf(capsule).x - 4.f, 0.5f);
+    EXPECT_NEAR(At(segments[0]).x, At(capsule).x + 4.f, 0.5f);
+    EXPECT_NEAR(At(segments[2]).x + SizeOf(segments[2]).x, At(capsule).x + SizeOf(capsule).x - 4.f, 0.5f);
   }
 }
 
@@ -254,23 +310,99 @@ TEST_F(TabCapsuleLayoutTest, ThePillCoversTheChosenWord) {
 }
 
 TEST_F(TabCapsuleLayoutTest, ANewPillStartsAtTheLastSegmentAndSlides) {
-  Load(390, "sessions", "home"); // AI → Chats
+  // Every switch, either way: the pill leaves the segment it showed, wherever that is (Hongwei 2026-12-17: Me → Chats
+  // slid in from Home).
+  const char* tabs[] = {"home", "sessions", "me"};
+  for (int from = 0; from < 3; ++from) {
+    for (int to = 0; to < 3; ++to) {
+      if (from == to) {
+        continue;
+      }
+      SCOPED_TRACE(std::string(tabs[from]) + " -> " + tabs[to]);
+      if (context) {
+        TearDown();
+        context = nullptr;
+        initialized = false;
+      }
+      Load(390, tabs[to], tabs[from]);
+      ui::Element* pill = One("shell-nav-pill");
+      ASSERT_NE(pill, nullptr);
+      const ui::ElementList words = All("shell-nav-tab");
+      ASSERT_EQ(words.size(), 3u);
+      const float start = At(words[from]).x;
+      const float end = At(words[to]).x;
+      EXPECT_NEAR(At(pill).x, start, 0.5f) << "drawn where the last bar's pill was, no jump to the new one";
+      EXPECT_TRUE(pill_waits) << "the shell keeps frames coming";
+
+      Frames(8);
+      const float along = (At(pill).x - start) / (end - start);
+      EXPECT_GT(along, 0.05f) << "on its way";
+      EXPECT_LT(along, 0.95f) << "not there yet";
+      EXPECT_TRUE(pill_waits);
+      Frames(16); // 0.4 s in all: the 0.28 s slide is over
+      EXPECT_NEAR(At(pill).x, end, 0.5f) << "settled under the chosen segment";
+      EXPECT_FALSE(pill_waits) << "at rest: no more frames asked";
+      EXPECT_NEAR(SizeOf(pill).x, SizeOf(words[to]).x, 0.5f);
+    }
+  }
+}
+
+TEST_F(TabCapsuleLayoutTest, TheBarRebuiltMidSlideGoesOnFromWhereThePillIs) {
+  Load(390, "sessions", "me"); // Me → Chats
+  const auto pill_x = [this]() { return At(One("shell-nav-pill")).x; };
+  const float start = At(All("shell-nav-tab")[2]).x;
+  const float end = At(All("shell-nav-tab")[1]).x;
+  Frames(6);
+  DrawNow();
+  const float before = pill_x();
+  ASSERT_GT(std::abs(before - start), 1.f);
+  ASSERT_GT(std::abs(before - end), 1.f);
+  Mount("sessions"); // the shell rebuilds the bar mid-slide (any SyncLayout)
+  EXPECT_NEAR(pill_x(), before, 1.5f) << "the new pill is drawn where the old one was, not back at a segment";
+  EXPECT_TRUE(pill_waits);
+  Frames(20);
+  EXPECT_NEAR(pill_x(), end, 0.5f);
+
+  // Another tab chosen mid-slide: from where the pill is then, not from a segment.
+  Mount("home");
+  Frames(6);
+  DrawNow();
+  const float midway = pill_x();
+  Mount("me");
+  EXPECT_NEAR(pill_x(), midway, 1.5f) << "turns where it is";
+  Frames(6);
+  EXPECT_GT(pill_x(), midway + 1.f) << "now towards Me";
+  Frames(20);
+  EXPECT_NEAR(pill_x(), At(All("shell-nav-tab")[2]).x, 0.5f);
+}
+
+TEST_F(TabCapsuleLayoutTest, ATapOnTheChosenSegmentSwellsThePillAndItSettles) {
+  Load(390, "sessions");
   ui::Element* pill = One("shell-nav-pill");
   ASSERT_NE(pill, nullptr);
-  const ui::ElementList words = All("shell-nav-tab");
-  ASSERT_EQ(words.size(), 3u);
-  EXPECT_NEAR(At(pill).x, At(words[0]).x, 0.5f) << "drawn where the last bar's pill was, no slide back to it";
-  EXPECT_TRUE(pill_waits) << "the shell keeps frames coming";
-  Frames(1);
-  EXPECT_NEAR(At(pill).x, At(words[0]).x, 0.5f) << "held for its first frames";
+  const ui::Vector2f rest = SizeOf(pill);
+  // The width drawn: the laid-out width times the inline scale TabPill writes.
+  const auto drawn_width = [this]() {
+    ui::Element* now = One("shell-nav-pill");
+    float scale = 1.f;
+    if (const ui::Property* transform = now->GetLocalProperty("transform")) {
+      EXPECT_EQ(std::sscanf(transform->ToString().c_str(), "scale(%f", &scale), 1) << transform->ToString();
+    }
+    return SizeOf(now).x * scale;
+  };
+  EXPECT_FALSE(pill_waits);
+  pill_waits = tab_pill.OnPressedAgain(document);
   EXPECT_TRUE(pill_waits);
-
-  Frames(7);
-  EXPECT_FALSE(pill_waits) << "let go: the transition runs on its own";
-  EXPECT_GT(At(pill).x, At(words[0]).x + 1.f) << "on its way";
-  EXPECT_LT(At(pill).x, At(words[1]).x - 1.f);
-  Frames(16); // 0.4 s in all: the 0.28 s slide is over
-  EXPECT_NEAR(At(pill).x, At(words[1]).x, 0.5f) << "settled under Chats";
+  Frames(6); // 0.1 s: the swell is full
+  EXPECT_NEAR(drawn_width(), rest.x * pp::dude::view::TabPillMotion::kPressScale, 1.f)
+      << "swollen like a pressed button";
+  Mount("sessions"); // the rebuild the tap asks for: the swell stays
+  Step(0.0);
+  EXPECT_GT(drawn_width(), rest.x + 2.f) << "still swollen on the new pill";
+  Frames(16);
+  EXPECT_NEAR(drawn_width(), rest.x, 0.5f) << "settled back";
+  EXPECT_FALSE(pill_waits);
+  EXPECT_EQ(One("shell-nav-pill")->GetLocalProperty("transform"), nullptr) << "at rest it keeps no transform";
 }
 
 TEST_F(TabCapsuleLayoutTest, ATapOnAWordReachesItThroughTheCapsule) {
@@ -294,11 +426,15 @@ TEST_F(TabCapsuleLayoutTest, ATapOnAWordReachesItThroughTheCapsule) {
 
 TEST_F(TabCapsuleLayoutTest, TheChatsCountStaysInTheBand) {
   Load(390, "home");
-  ui::Element* band = One("shell-nav-rail--text");
-  ui::Element* count = One("badge-count--text");
+  ui::Element* band = One("shell-nav-rail--capsule");
+  ui::Element* count = One("badge-count--nav");
   ASSERT_NE(band, nullptr);
   ASSERT_NE(count, nullptr);
   EXPECT_GE(At(count).y, At(band).y) << "not cut by the band's top";
+  ui::Element* icon = ShownIcon(count->GetParentNode());
+  ASSERT_NE(icon, nullptr);
+  EXPECT_GT(At(count).x + SizeOf(count).x, At(icon).x + SizeOf(icon).x) << "at the Chats icon's top right";
+  EXPECT_LT(At(count).y, At(icon).y + SizeOf(icon).y / 2.f);
 }
 
 } // namespace

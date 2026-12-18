@@ -222,8 +222,9 @@ float ChatPage::OverlayTopDp() const {
 
 float ChatPage::HeaderBottomDp() const {
   ui::ElementDocument* document = Document();
+  // The phone chat's header is the stack bar's (projects/nav-stacks NV001), over the overlay.
   ui::Element* overlay = document ? document->GetElementById("shell-chat-overlay") : nullptr;
-  ui::Element* header = overlay ? FirstByClass(overlay, "shell-chat-overlay-chrome") : nullptr;
+  ui::Element* header = overlay ? document->GetElementById("shell-stack-bar") : nullptr;
   if (!header) {
     return 0.f;
   }

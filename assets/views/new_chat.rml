@@ -1,9 +1,5 @@
 <div class="nc-page" data-model="contacts">
-  <!-- Full-screen page (DEV/PLAN-minimal-nav.md E): the shell's round back sits at the left of this bar (transient chrome);
-       the title is centred. The bar does not scroll; the list under it does. -->
-  <div class="pane-nav nc-bar">
-    <p class="pane-nav-title nc-bar-title">{{i18n:new_chat.title}}</p>
-  </div>
+  <!-- Full-screen page (DEV/PLAN-minimal-nav.md E): the list runs up under the stack bar (projects/nav-stacks NV001). -->
   <div class="nc-scroll nav-bar-scroll" id="new-chat-list">
     <div class="chat-search nc-search">
       <svg class="chat-search-icon" src="../icons/v2/search.svg" width="16" height="16"></svg>

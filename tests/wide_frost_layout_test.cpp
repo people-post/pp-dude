@@ -1,10 +1,11 @@
 // The wide layout's frost (owner 2026-11-23): with Settings -> Appearance -> Transparency on (reduce_transparency
 // false, the default) the conversation column's header strip and composer strip carry the phone bars' material (the
-// x-bar-blur colour over a 20px backdrop blur); off, the same bar colour, solid, and no blur anywhere. The shell root
+// bar colour (bg-chrome-blur) over a 20px backdrop blur); off, the same bar colour, solid, and no blur anywhere. The shell root
 // is ShellLayoutRml's, the pages the real views, the stylesheets the real ones. The cost limit: at most two blurred
 // regions on a wide page (never more than three), never a whole column.
 #include "present/chat/ChatController.h"
 #include "view/chat/ChatPage.h"
+#include "view/ShellLayout.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/ShellLayoutRml.h"
@@ -201,7 +202,7 @@ TEST(WideFrostResolveTest, TheWideBaseFrostsItsHeaderAndComposerStripsAndNothing
   ShellState pushed = wide;
   PaneState page;
   page.spec.key = "contact_detail";
-  pushed.transient_stack.push_back(page);
+  ShellLayout::Stack(pushed).PushPage(page);
   EXPECT_EQ(ShellInterruption::ResolveFrost(pushed).top, CompactChromeFrostSurface::None);
 }
 
@@ -254,7 +255,7 @@ TEST_F(WideFrostLayoutTest, TheChatPageFrostsTheHeaderAndComposerStripsAndTheTra
   EXPECT_GT(Height(bar), 40.f) << "the composer is mounted in the strip";
   EXPECT_NEAR(Height(blurred[1]), Height(bar) - 12.f, 0.5f) << "the panel is the strip minus its 12dp bottom margin";
 
-  // The header strip is the phone bar's see-through colour (x-bar-blur, 78%); the floating composer panel is more
+  // The header strip is the phone bar's see-through colour (bg-chrome-blur, 78%); the floating composer panel is more
   // translucent still (x-composer-float, 62%) so the messages read through it.
   EXPECT_LT(blurred[0]->GetComputedValues().background_color().alpha, 255);
   EXPECT_LT(blurred[1]->GetComputedValues().background_color().alpha,
@@ -480,17 +481,22 @@ TEST_F(WideFrostLayoutTest, EveryWidePageKeepsToTwoBlurredRegionsAtMost) {
   }
 }
 
-// Across the breakpoint the chat header keeps its material: the phone chat bar's and the wide header strip's are the
-// same colour, blurred alike with Transparency on, solid alike with it off.
+// Across the breakpoint the chat header keeps its material: the phone's stack bar over a chat (always over content:
+// ShellNavBarScroll sets --scrolled) and the wide header strip are the same colour, blurred alike with Transparency on,
+// solid alike with it off.
 TEST_F(WideFrostLayoutTest, ThePhoneAndWideChatHeadersHaveTheSameMaterialOnBothSidesOfTheBreakpoint) {
   for (const bool reduce : {false, true}) {
     for (const char* theme : {"light", "dark"}) {
       ShellState phone = Wide(NavTab::Sessions, "chat");
       phone.layout_mode = LayoutMode::Compact;
-      phone.compact_chat_open = true;
+      ShellLayout::Stack(phone).OpenChat();
       phone.reduce_transparency = reduce;
       Load(phone, theme);
-      ui::Element* phone_material = First(".shell-chat-overlay-chrome > .bar-material");
+      ui::Element* phone_bar = First("#shell-stack-bar");
+      ASSERT_NE(phone_bar, nullptr);
+      phone_bar->SetClass("shell-stack-bar--scrolled", true);
+      context_->Update();
+      ui::Element* phone_material = First("#shell-stack-bar > .bar-material");
       ASSERT_NE(phone_material, nullptr);
       const ui::Colourb phone_colour = phone_material->GetComputedValues().background_color();
       const bool phone_blur = phone_material->GetComputedValues().has_backdrop_filter();

@@ -70,9 +70,9 @@ PERFORMANCE OF THIS SOFTWARE.
   `sdl3/android-project` at the pinned pp-cpp-sdl
 - **Licence:** `Zlib`
 - **In this repository:** `android/app/src/main/java/org/libsdl/app`
-- **Changed by pp:** yes, `SDLSurface.java` only: the lines marked `pp-browser:` (the activity publishes the
-  safe-area insets, with the on-screen keyboard in them); the file says so in its header. The other files are SDL's,
-  unchanged.
+- **Changed by pp:** yes, `SDLSurface.java` and `SDLDummyEdit.java`: the lines marked `pp-browser:` (the activity
+  publishes the safe-area insets, with the on-screen keyboard in them; every keyboard is asked for incognito input);
+  each file says so in its header. The other files are SDL's, unchanged.
 
 #### `android/app/src/main/java/org/libsdl/app/LICENSE.txt`
 ```text

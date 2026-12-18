@@ -236,16 +236,16 @@ Compact layout (`<768dp`) uses **Floating Chrome**: inset floating nav pills, op
 
 | Class | Use |
 |-------|-----|
-| `.surface-chrome` | Default compact chrome fill (~94% opaque); no blur |
+| `.surface-chrome` | Default chrome fill (the bar colour `bg-chrome`, solid); no blur |
 | `.surface-chrome--frost` | Single-surface `backdrop-filter: blur(12px)` tier |
 | `.surface-chrome--solid` | Accessibility / reduce-transparency — disables frost |
 | `.shell-bottom-chrome--frost` | Frost on bottom nav pills when base chrome is top |
 
-Frost targets are chosen in C++ from the interruption stack (`ShellInterruption::ResolveFrost` returns a `CompactChromeFrost {top, bottom}`: at most one frosted surface per bar position, so two blurs per frame at most). A page declares what it frosts: a tab page its nav bar + tab bar (`BottomNav`), the phone chat view only its header (`ChatOverlayHeader`; its composer is a floating pill on a clear bar, TODO #202), anything else only its top bar. Modals (dialog, overlay, pin gate) never use frost, and a page pushed over the chat takes the frost from it. The blur sits on a `.bar-material` child of the bar (the engine draws none on a bar that has a z-index and children itself); `ShellLayoutRml::BarMaterial` emits it with `--frost` on the frosted surface. New chat and Add contact are titled pushed pages (`nav-bar-host`, `nav-bar-scroll` on the list): the list scrolls under the bar, which is frosted once content is under it and slides away on scroll.
+Frost targets are chosen in C++ from the interruption stack (`ShellInterruption::ResolveFrost` returns a `CompactChromeFrost {top, bottom}`: at most one frosted surface per bar position, so two blurs per frame at most). On phones the top bar of every page of a stack is the stack bar (`StackBar`; projects/nav-stacks NV001): a tab's first page adds the tab bar (`BottomNav`), the chat view adds nothing (its composer is a floating pill on a clear bar, TODO #202), a page pushed from Settings keeps the tab bar under it; the auxiliary sheet's header (`AuxiliarySheetChrome`) takes the top position while the sheet covers the bar. Modals (dialog, overlay, pin gate) never use frost. The blur sits on a `.bar-material` child of the bar (the engine draws none on a bar that has a z-index and children itself); `ShellLayoutRml::BarMaterial` emits it with `--frost` on the frosted surface. The stack bar's material shows only once content is under it and blurs only then (`shell-stack-bar--scrolled`), one colour for every page: the pages draw no bar material of their own.
 
 **Preference:** Me → Appearance → **Transparency** (on by default) is `ProfilePreferences.reduce_transparency` inverted: off forces opaque bars, no blur (the bars still fade instead of a hairline). The AI assistant's `set_reduce_transparency` and profile JSON set the same pref. Phone bars since 2026-11-04: on a tab page the nav bar (once the large title scrolls away) and the tab bar are both frosted, content scrolling under them; a pushed page's bar and the chat header likewise; the chat composer is frosted too since 2026-11-09 (TODO #188). **Frost tier** defaults on (`compact_chrome_frost`); disable via profile JSON for dogfood.
 
-Token values live in `colors-light.rcss` / `colors-dark.rcss` (`chrome-fill`, `chrome-fill-frost`, `chrome-border-highlight`). Do not use these utilities in AI-generated RML.
+One bar colour serves every bar, phone and desktop (title bar, rail, status bar, the stack bar, tab bar, composer, the wide conversation's strips): `bg-chrome` solid, `bg-chrome-blur` frosted (78%), `bg-chrome-fade` where a bar's fade ends (`theme_tokens.tsv`; Hongwei 2026-12-17: one colour where the needs do not differ). Do not use these utilities in AI-generated RML.
 
 See [WINDOW_SHELL.md](WINDOW_SHELL.md) for layout geometry (content scrolls under floating nav).
 

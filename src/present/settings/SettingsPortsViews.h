@@ -87,7 +87,7 @@ struct MyRelayRowView {
   std::string label;
   /** "Registered until …", "Registering…", "Couldn't register: …". */
   std::string state;
-  /** `ok`, `pending` or `error`: the state's colour. */
+  /** `ok`, `pending`, `payment` (a priced relay waiting for a payment) or `error`: the state's colour. */
   std::string state_kind;
   /** Its last poll: "Reachable" / "Couldn't reach it"; empty before the first. */
   std::string reach;
@@ -138,7 +138,7 @@ struct NodeRelayRowView {
   /** "Your relay (Abc123de)", "Ann's relay". */
   std::string label;
   std::string state;
-  /** `ok`, `pending` or `error`. */
+  /** `ok`, `pending`, `payment` or `error`. */
   std::string state_kind;
   std::string reach;
   bool reach_failed = false;
@@ -146,7 +146,21 @@ struct NodeRelayRowView {
   bool ours = false;
   bool can_remove = false;
   bool can_invite = false;
+  /** Price for friends… (ours, the main device; first-loop FL011). */
+  bool can_price = false;
+  /** What to pay… (a friend's relay: FL003). */
+  bool can_pay = false;
   std::vector<NodeRelayInviteeView> invitees;
+};
+
+/** An invite to someone else's relay, waiting for the person (accept: the relay is added; decline: it goes). */
+struct PendingRelayInviteView {
+  std::string relay_id;
+  std::string from_account_id;
+  /** "Ann invited you to their relay". */
+  std::string text;
+  /** "Valid until 2027-03-01". */
+  std::string until;
 };
 
 /** Our node relays, and how contacts deliver to us (NR009). */
@@ -163,16 +177,11 @@ struct NodeRelaysView {
    * nodes it claims, is a random key on this device with no backup (own-node-screens ON008), and Your nodes says so.
    */
   bool key_without_backup = false;
-};
-
-/** An invite to someone else's relay, waiting for the person (accept: the relay is added; decline: it goes). */
-struct PendingRelayInviteView {
-  std::string relay_id;
-  std::string from_account_id;
-  /** "Ann invited you to their relay". */
-  std::string text;
-  /** "Valid until 2027-03-01". */
-  std::string until;
+  /**
+   * Invites to friends' relays waiting for the person (own-node-screens on4): on the main device each is accepted (the
+   * relay is added) or declined; elsewhere they show.
+   */
+  std::vector<PendingRelayInviteView> pending;
 };
 
 } // namespace pp::dude::present

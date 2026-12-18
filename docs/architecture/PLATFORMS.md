@@ -28,7 +28,7 @@ Voice/video capture and playback go through **SDL3 audio/camera** in [`MediaEngi
 | Android | AAudio / OpenSL ES | No | Manifest `RECORD_AUDIO` (calls and voice messages) + `CAMERA` + runtime; link `mediandk` + `camera2ndk` |
 | iOS | CoreAudio | No | `NSMicrophoneUsageDescription` (calls **and voice messages**) + `NSCameraUsageDescription`; `AVAudioSession` VoIP/play-and-record; `UIBackgroundModes` `audio` (+ `voip` on CallKit builds, `PP_BROWSER_IOS_CALLKIT`) |
 
-**Voice messages** (`lib/media`: `VoiceRecorder`, `VoicePlayer`, `OggOpus`): Mac, Windows, iOS and Android record (Opus 24 kbps, Ogg) and play; **Linux has no microphone button and no player** (`VoiceMessagesSupported()` is false, a received voice message is a file row). Both go through `MediaDeviceArbiter` (the microphone is exclusive with calls; playback is refused while a call or ringtone holds the speaker, and a ringing call stops a recording, keeping what was said, and a clip). The first press only asks for the microphone (`MicPermission`: AVCaptureDevice on Apple, `checkSelfPermission` / `SDL_RequestAndroidPermission` on Android; Windows and Linux have no per-app prompt) and then says to press again; a refusal is told as such. iOS uses its own `playback` audio session (`VoiceAudioSession_Ios.mm`, loudspeaker, audible with the silent switch on), separate from `AudioSession`; Android plays at media volume on the speaker (SDL's media role, nothing to switch).
+**Voice messages** (`lib/media`: `VoiceRecorder`, `VoicePlayer`, `OggOpus`): Mac, Windows, iOS and Android record (Opus 24 kbps, Ogg) and play; **Linux plays but does not record** (`VoiceMessagesSupported()`, which gates the microphone button, is false; `VoicePlaybackSupported()`, which gates the voice bubble and playback, is true, so a received voice message is a bubble). Both go through `MediaDeviceArbiter` (the microphone is exclusive with calls; playback is refused while a call or ringtone holds the speaker, and a ringing call stops a recording, keeping what was said, and a clip). The first press only asks for the microphone (`MicPermission`: AVCaptureDevice on Apple, `checkSelfPermission` / `SDL_RequestAndroidPermission` on Android; Windows and Linux have no per-app prompt) and then says to press again; a refusal is told as such. iOS uses its own `playback` audio session (`VoiceAudioSession_Ios.mm`, loudspeaker, audible with the silent switch on), separate from `AudioSession`; Android plays at media volume on the speaker (SDL's media role, nothing to switch).
 
 **Agent traps**
 
@@ -73,7 +73,7 @@ Android still keeps the activity alive across other config changes (`configChang
 
 | Event | App response |
 |-------|----------------|
-| Soft keyboard (IME) | Manifest `windowSoftInputMode=adjustNothing` (do not resize/pan EGL). `MainActivity` publishes **keyboard-only** bottom inset via IMM/`WindowInsets` (never status/nav — those are already window-fitted on API &lt; 30) → SDL safe-area → `ShellHost::RefreshSafeAreaInsets`. Same channel as iOS; moto g(7) play / API 28 verified. In-app emoji **Insert** on mobile/compact uses `ShellHost::SetBottomChrome` (latched IME height, remount-only, no scrim) |
+| Soft keyboard (IME) | Manifest `windowSoftInputMode=adjustNothing` (do not resize/pan EGL). `MainActivity` publishes **keyboard-only** bottom inset via IMM/`WindowInsets` (never status/nav — those are already window-fitted on API &lt; 30) → SDL safe-area → `ShellHost::RefreshSafeAreaInsets`. Same channel as iOS; moto g(7) play / API 28 verified. The in-app emoji keyboard on mobile/compact uses `ShellHost::SetBottomChrome` (latched IME height, remount-only, no scrim; [INPUT.md](../ui/INPUT.md) § Emoji) |
 | `SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED` / display scale / safe area | `Backend::SyncContext` updates RmlUi dimensions, DP ratio, and GL viewport; next frame is forced (no long power-save wait) |
 | UI task posted (`AppRuntime::PostUI`) | `SetUIWakeCallback` → `Backend::RequestForceFrame` (force next poll + always-push wake event). `Application::Run` also forces when `HasPendingUITasks()`. Do **not** use `WakeEventLoop` alone — that left SyncLayout/call chrome pending until mouse move when WaitEventTimeout lied |
 | Call chrome dirty (`Backend::RequestForceFrame`) | Skips the next idle wait so ring/accept overlays Present without waiting for input (also implied by PostTask(UI)) |
@@ -122,6 +122,21 @@ Entry point: `ApplyCurlSslDefaults` → `os::ApplyPlatformCurlSsl` (`capabilitie
 **A/V ([V016](https://github.com/people-post/pp-cpp-comms/blob/main/projects/p2p-av-calls/DECISIONS.md#v016--a3-delivery-slice-lan-video-mobile-wiring-included)):** `NSMicrophoneUsageDescription` + `NSCameraUsageDescription` in [`packaging/ios/Info.plist`](../../packaging/ios/Info.plist); `AVAudioSession` play-and-record / VoIP via `AudioSession` before capture; when an interruption ends (a phone call, Siri, an alarm) or the media services reset, `AudioSession` takes the session back and every capturing `MediaEngine` reopens its audio devices (each engine adds its own handler, `AddInterruptionEndedHandler`); `UIBackgroundModes` → `audio` for in-call background. **Portrait-only** (`UISupportedInterfaceOrientations` + `SDL_HINT_ORIENTATIONS`) — same rotation lock as Android. Physical device dogfood optional.
 
 Build and signing placeholders: [IOS_BUILD.md](../ops/IOS_BUILD.md). Scripts: [`scripts/platform/ios_build.sh`](../../scripts/platform/ios_build.sh), [`scripts/platform/ios_sign.sh`](../../scripts/platform/ios_sign.sh).
+
+## Keyboards
+
+Text comes from the system keyboard only (decided 2026-12-17). A third-party keyboard with full access can send what is
+typed off the device; replacing the system keyboard (pinyin and other input methods, dictation, VoiceOver) was not
+an option. No setting allows other keyboards.
+
+| OS | How |
+|----|-----|
+| iOS | The app delegate refuses `UIApplicationKeyboardExtensionPointIdentifier` (`platform/IosKeyboards.mm`, added to SDL's delegate from `+load`): every custom keyboard is replaced by the system one in the app; its emoji and dictation stay. |
+| Android | Apps cannot refuse an input method. Every keyboard is asked for incognito input, `IME_FLAG_NO_PERSONALIZED_LEARNING` (SDL's `SDLDummyEdit`, an edit marked "pp-browser:"; API 26+, ignored before). |
+| Desktop | The OS's own input methods; nothing to refuse. |
+
+Emoji come from the app's own panel, drawn with the bundled Noto Color Emoji like every emoji the app shows
+([INPUT.md](../ui/INPUT.md) § Emoji); the system keyboard's emoji key stays as a fallback.
 
 ## Deferred
 

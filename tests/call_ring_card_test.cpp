@@ -977,7 +977,7 @@ TEST_F(CallRingCardTest, ClosingForAnAnsweredCallAlsoPopsThePushedPages) {
   ports.close_all_layers();
   Settle();
   EXPECT_TRUE(host_.State().overlay_stack.empty());
-  EXPECT_TRUE(host_.State().transient_stack.empty()) << "the pushed page went too";
+  EXPECT_FALSE(ShellLayout::Stack(host_.State()).HasPages()) << "the pushed page went too";
   EXPECT_EQ(Id("shell-transient-layer"), nullptr);
 }
 

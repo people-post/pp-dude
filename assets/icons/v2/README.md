@@ -3,7 +3,7 @@
 White single-colour sources on a 24x24 canvas; the engine tints them with RCSS `image-color`. Stroke icons use stroke-width 1.75 with round caps/joins (DESIGN-pp-ui.md 11.4); filled variants carry the suffix `-fill`.
 All shapes were drawn for our own mockups (not copied from Lucide or SF Symbols), so no third-party licence applies. Nothing in the app references these files yet; the old icons in `assets/icons/` stay in use until each screen is restyled.
 
-Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause (pause, stop), send, settings, share, sync, trash, video-off, keyboard, archive, chevron-up, chevrons-left/right, sessions, status-*, window-*. Keep using the old ones there.
+Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause (pause, stop), send, settings, share, sync, trash, video-off, archive, chevron-up, chevrons-left/right, sessions, status-*, window-*. Keep using the old ones there.
 
 | name | used on (mockup pages; component section in DESIGN-pp-ui.md) | source | replaces old icon |
 |---|---|---|---|
@@ -21,14 +21,15 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | compose | 02-chatlist, 05-WideChats, WideChats; §8.1 | drawn | - |
 | copy | 04-contact-detail, 05-WideContacts, 07-SetProfile, WideContacts | drawn | `copy.svg` |
 | database | 07-Me | drawn | - |
-| delete-left | PIN gate number pad (backspace key), DEV/PLAN-pin-gate-redesign.md | drawn | - |
+| delete-left | PIN gate number pad (backspace key), DEV/PLAN-pin-gate-redesign.md; the emoji keyboard's delete key | drawn | - |
 | face-id | PIN gate number pad (face unlock key, Face ID devices), DEV/PLAN-pin-gate-redesign.md C | drawn | - |
 | fingerprint | PIN gate number pad (fingerprint unlock key, Touch ID / fingerprint devices), DEV/PLAN-pin-gate-redesign.md C | drawn | - |
-| emoji | 01-chat, 05-WideChats, 06-Group, 06-GroupLive (+1 more); §8.5 | drawn | `emoji.svg` |
+| emoji | 01-chat, 05-WideChats, 06-Group, 06-GroupLive (+1 more); §8.5; the emoji picker's smileys tab | drawn | `emoji.svg` |
 | globe | 07-Me | drawn | - |
 | group | 02-chatlist, 03-home, 04-contacts, 04-contacts-add (+12 more); §8.2 / 8.3 / 8.13 | drawn | `contacts.svg`, `group.svg` |
 | help-circle | 07-Me | drawn | - |
 | info | 07-Me | drawn | - |
+| keyboard | the composer's emoji key while the emoji keyboard is up (back to the on-screen keyboard) | drawn | - |
 | lock | 01-chat, 02-chatlist, 05-WideChats, 06-CallGroupVideo (+5 more); §8.3 | drawn | `lock.svg` |
 | menu | 03-home-edit | drawn | - |
 | mic | 01-chat, 03-home, 05-Wide, 05-WideChats (+9 more); §8.5 / 8.12 | drawn | `mic.svg` |
@@ -56,8 +57,9 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | tab-contacts-fill | 04-contacts, 04-contacts-add, 05-WideContacts, WideContacts; §8.2 | drawn (selected tab) | - |
 | tab-home | 02-chatlist, 04-contacts, 04-contacts-add, 05-WideChats (+4 more); §8.2 | drawn | - |
 | tab-home-fill | 03-home, 05-Wide, Wide; §8.2 | drawn (selected tab) | - |
+| tab-me-fill | phone tab bar, the chosen Me segment (Hongwei 2026-12-17) | drawn (selected tab): the circle filled, the person cut out (even-odd) | - |
 | tab-me | 02-chatlist, 03-home, 04-contacts, 04-contacts-add (+7 more); §8.2 | drawn | `me.svg` |
-| user | 03-home-edit | drawn | - |
+| user | 03-home-edit; the emoji picker's people tab | drawn | - |
 | user-plus | 04-contacts, 04-contacts-add, 05-WideContacts, WideContacts | drawn | - |
 | video-incoming | chat transcript call record + chat list preview (video call you received) | drawn | - |
 | video-outgoing | chat transcript call record + chat list preview (video call you made) | drawn | - |
@@ -84,5 +86,11 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | send | 09-sheets-unify; contact page "Group admin" card (Re-invite) | drawn | `send.svg` |
 | user-minus | 09-sheets-unify; contact page "Group admin" card (Remove from group) | drawn | - |
 | unknown-caller | incoming-call page before the caller is known: filled soft silhouette on the blue avatar circle (120x120, translucent white, clipped to the circle) | drawn | - |
-| clock | phone chat window, beside our message while it is being sent (DEV/PLAN-message-send-status.md) | drawn | - |
+| clock | phone chat window, beside our message while it is being sent (DEV/PLAN-message-send-status.md); the emoji picker's recently used tab | drawn | - |
 | alert-circle | phone chat window, beside our message that did not go out (tap: why) (DEV/PLAN-message-send-status.md) | drawn | - |
+| paw | the emoji picker's animals tab (the emoji keyboard's bar, the panel's rail) | drawn | - |
+| apple | the emoji picker's food tab | drawn | - |
+| car | the emoji picker's travel tab | drawn | - |
+| lightbulb | the emoji picker's objects tab | drawn | - |
+| heart | the emoji picker's symbols tab | drawn | - |
+| flag | the emoji picker's flags tab | drawn | - |

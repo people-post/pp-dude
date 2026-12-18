@@ -67,6 +67,25 @@ TEST(NodeRelaysTest, OursListsWhoIsInvitedAFriendsSaysWhose) {
   EXPECT_TRUE(anns.can_remove);
 }
 
+// A priced relay that holds no paid time for us answers 402 (core's `payment`): not an error row but a payment to make
+// (pp-specs PAYMENT.md, FL012); any other failure is still an error.
+TEST(NodeRelaysTest, ARelayWaitingForAPaymentIsNoError) {
+  LoadLocales();
+  NodeRelayFacts friends{
+      .relay_id = IdOf(0x22),
+      .owner_name = "Ann",
+      .registration = {.state = RelayRegistrationRecord::State::Failed, .reason = pp::core::kRegistrationPayment}};
+  NodeRelayFacts refused{
+      .relay_id = IdOf(0x23),
+      .owner_name = "Bob",
+      .registration = {.state = RelayRegistrationRecord::State::Failed, .reason = pp::core::kRegistrationRefused}};
+  const pp::dude::present::NodeRelaysView view = pp::dude::present::NodeRelaysViewFor({friends, refused}, false, true);
+  ASSERT_EQ(view.relays.size(), 2u);
+  EXPECT_EQ(view.relays[0].state, "Waiting for a payment to this relay");
+  EXPECT_EQ(view.relays[0].state_kind, "payment");
+  EXPECT_EQ(view.relays[1].state_kind, "error");
+}
+
 // RevokeRelayInvites ends every invite of ours to the person, on each node of ours: with two of ours the question says
 // so; a friend's node beside one of ours does not count.
 TEST(NodeRelaysTest, WithTwoNodesOfOursRevokesQuestionSaysItEndsTheirInvitesToAll) {

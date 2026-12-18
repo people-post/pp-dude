@@ -130,7 +130,13 @@ protected:
                             "<div class=\"shell-composer-mount surface-chrome\" id=\"shell-composer-mount\">" +
                             i18n.LocalizeText(Asset("views/composer.rml")) +
                             "</div></div>"
-                            "</div></div></div></body></rml>";
+                            "</div>"
+                            // The chat's header is the stack bar's, as ShellHost mounts it (projects/nav-stacks § 3).
+                            "<div class=\"shell-stack-bar-host shell-layer-compact\"><div class=\"shell-stack-bar\">"
+                            "<div class=\"shell-stack-block\" id=\"shell-stack-block\">" +
+                            i18n.LocalizeText(Asset("views/chat_bar.rml")) +
+                            "</div></div></div>"
+                            "</div></div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);
     document->Show();

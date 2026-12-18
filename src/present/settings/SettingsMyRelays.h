@@ -33,6 +33,7 @@ public:
 
   /** What the settings model binds: My relays', and Your nodes' after them. */
   MyRelaysModel& model() { return model_; }
+  view::RelayPaymentModel& payment_model() { return nodes_.payment_model(); }
   NodeRelaysModel& nodes_model() { return nodes_.model(); }
   /** Reads the list again and shows it (and follows its changes from now on). */
   void Refresh();

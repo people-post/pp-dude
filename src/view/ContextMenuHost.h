@@ -80,6 +80,9 @@ public:
   void SetBottomInsetDp(int inset_dp);
   /// The home-indicator strip at the bottom of a phone screen (0 while the keyboard is up): the sheet's rows stay above it.
   void SetHomeIndicatorDp(int inset_dp) { home_indicator_dp_ = inset_dp; }
+  /// The phone's frosted material is on (Transparency on, Reduce transparency off): the "+" card
+  /// (ShowActionsPopoverLeftAligned) is see-through glass, else solid. Menus open from then on take it.
+  void SetFrost(bool frost) { frost_ = frost; }
   /// The title of the phone sheet a long press opens (a chat message, a chat row), "" for none.
   void SetTitleResolver(std::function<std::string(const ContextMenuRequest&)> resolver) {
     title_resolver_ = std::move(resolver);
@@ -122,9 +125,10 @@ public:
   /// right edge. Compact layout too (no action sheet); there the panel gets the phone pull-down look.
   void ShowActionsPopover(ui::Element* anchor, std::vector<ContextMenuAction> actions,
                           std::function<void()> on_dismissed = {});
-  /// ShowActionsPopover that opens below `anchor` (8dp under it) with its left edge on the button's left edge, a
-  /// narrow 150dp card; it flips above only where there is no room below. The Home composer's plus. `above`: the card
-  /// opens 8dp over the button instead (a chat's composer sits at the screen bottom).
+  /// ShowActionsPopover that opens below `anchor` (8dp under it) with its left edge on the button's left edge; it flips
+  /// above only where there is no room below. The composer's "+" card. `above`: the card opens 8dp over the button
+  /// instead (a chat's composer sits at the screen bottom). On a phone it grows out of the button's corner, swelling a
+  /// little past its size before it settles, and shrinks back into it when it closes.
   void ShowActionsPopoverLeftAligned(ui::Element* anchor, std::vector<ContextMenuAction> actions,
                                      std::function<void()> on_dismissed = {}, bool above = false);
   void Dismiss();
@@ -253,7 +257,7 @@ private:
   /// The open float menu is a pull-down: its position is the top-right corner (ShowActionsPopover).
   bool float_popover_ = false;
   bool next_show_popover_ = false;
-  /// The open pull-down is the left-aligned card (ShowActionsPopoverLeftAligned).
+  /// The open pull-down is the left-aligned card (ShowActionsPopoverLeftAligned): its position is the top-left corner.
   bool float_left_ = false;
   bool next_show_left_ = false;
   /// The open / next float card's minimum width in dp (ShowActionsAbove); 0 = the stylesheet's.
@@ -262,6 +266,7 @@ private:
   std::optional<PendingShow> pending_show_;
   bool restore_focus_on_dismiss_ = false;
   bool compact_layout_ = false;
+  bool frost_ = true;
   int bottom_inset_dp_ = 0;
   int home_indicator_dp_ = 0;
   /// The open sheet's title.
