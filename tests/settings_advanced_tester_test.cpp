@@ -468,7 +468,7 @@ protected:
     ShellNavigationPorts nav;
     nav.snapshot = []() {
       ShellChromeSnapshot chrome;
-      chrome.layout_mode = LayoutMode::Compact;
+      chrome.touch_platform = true; // a phone
       chrome.nav_tab = NavTab::Me;
       return chrome;
     };
@@ -825,7 +825,6 @@ TEST_F(SettingsRealViewTest, PickingAnotherServiceAsksToConfirmThenSavesAndQuits
   settings.BindShellFeedback(ports);
   int quits = 0;
   settings.SetQuitForTest(true, [&quits]() { ++quits; });
-  settings.SyncLayoutMode();
   const auto pick = [&](const char* id) {
     RealClick(ClickTarget("", "on_choose_backend()"));
     ASSERT_EQ(Text("sp"), "choice");
@@ -925,7 +924,6 @@ TEST_F(SettingsRealViewTest, TheHelpMarksOfTheServiceRowAndTheAutoUpdateRowOnlyS
   ports.show_alert = [&alerts](const std::string& title, const std::string&, std::function<void()>,
                                const std::string&) { alerts.push_back(title); };
   settings.BindShellFeedback(ports);
-  settings.SyncLayoutMode(); // a phone: the Service row opens its chooser as a page
 
   // Service: the "?" sits inside the row's own button.
   ui::Element* service_q = ClickTarget("", "show_setting_note('settings.network.backend'");
@@ -977,8 +975,7 @@ TEST_F(SettingsRealViewTest, TheMyRelaysRowIsUnderServiceItsHelpMarkOnlyAsksAndI
     return true;
   };
   settings.BindCommands(commands);
-  settings.SyncLayoutMode(); // a phone
-  Click("sel_adv");          // opening Advanced again
+  Click("sel_adv"); // opening Advanced again
   const size_t stack_before = back_stack.size();
   AppRuntime::DrainWorkersThenUI();
   AppRuntime::RunUITasks();
@@ -1131,7 +1128,6 @@ TEST_F(SettingsRealViewTest, OnALinkedDeviceYourNodesOnlyShowsAndNothingLooksTap
 // chooser page (same four presets, same order). A pick goes through the select's own handler, so the resulting state is
 // identical; dismissing the chooser writes nothing; one pick saves once and never reaches the select's change event.
 TEST_F(SettingsRealViewTest, ThePhonePresetChooserListsTheSelectsOptionsAndAppliesThroughTheSameHandler) {
-  settings.SyncLayoutMode(); // a phone
   Click("toggle_adv");
   ui::ElementList selects;
   real->QuerySelectorAll(selects, "select[data-value=\"llm_preset\"]");

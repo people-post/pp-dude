@@ -164,7 +164,6 @@ protected:
     ASSERT_NE(document, nullptr);
     document->Show();
     context->Update();
-    settings.SyncLayoutMode();
     Click("toggle_adv"); // builds the section list incl. Advanced
     Click("sel_sec");
   }
@@ -187,13 +186,11 @@ protected:
   }
 
   void BindNavigation() {
-    layout_mode = GetParam();
     ShellNavigationPorts nav;
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
-      chrome.layout_mode = layout_mode;
       chrome.nav_tab = nav_tab;
-      chrome.settings_detail_primary = layout_mode != LayoutMode::Compact && !chat_in_pane;
+      chrome.settings_detail_primary = Wide(); // the wide layout shows the section in its column
       return chrome;
     };
     nav.push_local_back = [this](const std::string& id, std::function<void()> commit) {
@@ -216,6 +213,18 @@ protected:
   size_t PagesOnTheBackStack() {
     return static_cast<size_t>(std::count_if(back_stack.begin(), back_stack.end(),
                                              [](const auto& entry) { return entry.first == "settings_subpage"; }));
+  }
+  /** The section goes without its back being pressed (a chat opened over it): the shell drops what is over the
+   *  section's local back and commits it, as for every way the section goes (adaptive-layout AL006). */
+  void SectionTakenAway() {
+    for (size_t i = back_stack.size(); i-- > 0;) {
+      if (back_stack[i].first == "settings_detail") {
+        auto commit = std::move(back_stack[i].second);
+        back_stack.erase(back_stack.begin() + static_cast<long>(i), back_stack.end());
+        commit();
+        return;
+      }
+    }
   }
   bool Escape() {
     if (back_stack.empty()) {
@@ -311,8 +320,6 @@ protected:
   int pin_asks = 0;
   PinGateCheck held_check;
   std::function<void()> held_ok;
-  LayoutMode layout_mode = LayoutMode::Compact;
-  bool chat_in_pane = false; // wide: a chat has replaced the settings pane on the Me tab
   NavTab nav_tab = NavTab::Me;
   std::filesystem::path root;
   std::vector<std::pair<std::string, std::function<void()>>> back_stack;
@@ -411,8 +418,9 @@ TEST_P(SettingsPushedPagesTest, ThePanesSecondLevelGoesUpWithTheArrowAndEscapeAn
   EXPECT_FALSE(mount->IsVisible(true)) << "the page replaces the section in the pane";
   EXPECT_NE(document->GetElementById("settings-section-mount-pane"), nullptr) << "and the section stays mounted";
   EXPECT_EQ(Text("sel"), "security") << "the list's selection is kept";
-  ASSERT_EQ(back_stack.size(), 1u);
-  EXPECT_EQ(back_stack[0].first, "settings_subpage");
+  ASSERT_EQ(back_stack.size(), 2u) << "the section, and the page over it";
+  EXPECT_EQ(back_stack[0].first, "settings_detail");
+  EXPECT_EQ(back_stack[1].first, "settings_subpage");
   // The back arrow in the pane's bar.
   ui::ElementList arrows;
   document->QuerySelectorAll(arrows, ".settings-detail-header--page .settings-back-btn");
@@ -488,10 +496,7 @@ TEST_P(SettingsPushedPagesTest, TheRecoveryWordsAreNotInTheDocumentBeforeThePinO
 // the back arrow would: no page entry stays on the back stack (the next Escape is the chat's), what the page held (a
 // link reply, the recovery words) is gone, and the pane comes back on the section. The PIN page holds no field (the PIN
 // gate keeps them, B2).
-TEST_P(SettingsPushedPagesTest, AChatReplacingTheWidePaneTakesEveryPushedPageWithIt) {
-  if (!Wide()) {
-    GTEST_SKIP() << "the wide right pane";
-  }
+TEST_P(SettingsPushedPagesTest, TheSectionGoingTakesEveryPushedPageWithIt) {
   std::atomic<int> sealed{0};
   commands.scan_link_offer = [](std::function<void(std::string)> done) { done("offer"); };
   commands.link_offer_code = [](const std::string&) -> Roe<std::string> { return std::string("1234"); };
@@ -520,8 +525,6 @@ TEST_P(SettingsPushedPagesTest, AChatReplacingTheWidePaneTakesEveryPushedPageWit
       {"sel_adv", "advanced", "open_security_page('ai_endpoint')", "ai_endpoint"},
       {"sel_adv", "advanced", "open_security_page('integrations')", "integrations"},
   };
-  ui::Element* mount = document->GetElementById("settings-section-mount-pane");
-  ASSERT_NE(mount, nullptr);
   for (const auto& entry : entries) {
     SCOPED_TRACE(entry.page);
     Click(entry.select);
@@ -533,32 +536,25 @@ TEST_P(SettingsPushedPagesTest, AChatReplacingTheWidePaneTakesEveryPushedPageWit
       ASSERT_TRUE(RunUntil([&] { return Actions().LinkReplyShown(); })) << "the link reply is up";
     }
 
-    chat_in_pane = true;
-    settings.OnShellLayoutSynced();
+    SectionTakenAway();
     Settle();
-    EXPECT_EQ(Text("sp"), "") << "the page goes with the pane";
+    EXPECT_EQ(Text("sp"), "") << "the page goes with the section";
     EXPECT_EQ(PagesOnTheBackStack(), 0u) << "the next Escape is the chat's";
     EXPECT_FALSE(secret_page_open);
     EXPECT_FALSE(Actions().LinkReplyShown()) << "the link reply does not wait behind the chat";
     EXPECT_FALSE(Actions().RecoveryPhraseShown());
     EXPECT_FALSE(DocumentHoldsAWord());
     EXPECT_FALSE(Escape()) << "nothing of Settings answers Escape";
-
-    chat_in_pane = false;
-    settings.OnShellLayoutSynced();
-    Settle();
-    EXPECT_EQ(Text("sel"), entry.section) << "back on Settings: the section";
-    EXPECT_EQ(Text("sp"), "");
+    EXPECT_EQ(Text("sel"), "") << "the section went too";
     EXPECT_FALSE(PageShown());
-    EXPECT_TRUE(mount->IsVisible(true));
   }
   EXPECT_EQ(sealed.load(), 1);
 }
 
 // ShowsSecuritySection feeds the app's secret-page protection (SetSecretPage / SetSecretLegible: no screen capture or
 // sharing of the window, the iPad cover while recording, no AI dot). It is on while Account & security or one of its
-// pages is in front of the person, and off on other sections, behind a chat that replaced the wide pane, and on another
-// tab. The phone's values are as before (its tab is checked by Application).
+// pages is in front of the person, and off on other sections and once the section went (a chat opened over it). The
+// tab is checked by Application.
 TEST_P(SettingsPushedPagesTest, TheSecretPageFlagIsOnOnlyWhileTheSecuritySectionIsOnScreen) {
   EXPECT_TRUE(settings.ShowsSecuritySection()) << "the section";
   ClickRow("open_security_page('pin')");
@@ -580,24 +576,15 @@ TEST_P(SettingsPushedPagesTest, TheSecretPageFlagIsOnOnlyWhileTheSecuritySection
   Click("sel_sec");
   EXPECT_TRUE(settings.ShowsSecuritySection());
 
-  if (Wide()) {
-    chat_in_pane = true;
-    settings.OnShellLayoutSynced();
-    Settle();
-    EXPECT_FALSE(settings.ShowsSecuritySection()) << "a chat replaced the pane";
-    chat_in_pane = false;
-    settings.OnShellLayoutSynced();
-    Settle();
-    EXPECT_TRUE(settings.ShowsSecuritySection()) << "the pane is back on the section";
-  }
+  SectionTakenAway();
+  Settle();
+  EXPECT_FALSE(settings.ShowsSecuritySection()) << "the section went (a chat opened over it)";
+  Click("sel_sec");
+  EXPECT_TRUE(settings.ShowsSecuritySection());
 
   nav_tab = NavTab::Sessions;
   settings.OnMeSurfaceClosed();
-  if (Wide()) {
-    EXPECT_FALSE(settings.ShowsSecuritySection()) << "another tab";
-  } else {
-    EXPECT_TRUE(settings.ShowsSecuritySection()) << "the phone's value as before (Application checks the tab)";
-  }
+  EXPECT_TRUE(settings.ShowsSecuritySection()) << "the tab kept its section; Application checks the tab";
 }
 
 INSTANTIATE_TEST_SUITE_P(Layouts, SettingsPushedPagesTest, testing::Values(LayoutMode::Compact, LayoutMode::Expanded),

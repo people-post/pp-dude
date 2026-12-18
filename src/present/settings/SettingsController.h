@@ -133,7 +133,6 @@ public:
   void OnCallUiShown();
   /** The app came back to the foreground: with the same-Wi-Fi switch on, the system's permission is checked once (silently). */
   void OnForegrounded();
-  void SyncLayoutMode();
   /** Clear detail UI without touching the shell local-back stack (used by sheet dismiss). */
   void ApplyBackToListUi();
   void OnDetailDismissed();
@@ -306,8 +305,6 @@ private:
   /** Mount selected section RML into #settings-section-mount (one section at a time). */
   void MountSelectedSettingsSection();
   void OnSelectSection(const std::string& section_id) override;
-  void OpenSettingsDetailPane();
-  bool CloseSettingsDetailPane();
   void OnBackToList() override;
   /**
    * Phones: a page pushed over the section with the local-back stack ("pin" on Security: the rows that start the PIN
@@ -405,7 +402,6 @@ private:
   std::string ai_dot_look_pref_ = "auto";
   uint64_t ai_look_generation_ = UINT64_MAX; ///< ActiveMascotPackGeneration when the look buttons were made (none yet)
   std::string ai_dot_size_ = "m";
-  bool compact_layout_ = false;
   SettingsUiState ui_state_;
   /** Me's screen as the settings model shows it (the parts below bind theirs into the same model). */
   SettingsModel model_{*this};

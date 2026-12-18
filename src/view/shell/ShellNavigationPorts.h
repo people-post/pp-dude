@@ -3,6 +3,7 @@
 #include "view/ShellInterruption.h"
 #include "view/ShellLayout.h"
 #include "view/ShellTypes.h"
+#include "view/ViewSystem.h"
 
 #include <functional>
 #include <string>
@@ -62,6 +63,9 @@ struct ShellChromeSnapshot {
   bool home_shows_widgets = false;
   /** The tabs include Contacts; without it the contacts list is a page pushed on the shown stack. */
   bool contacts_tab = false;
+  /** A phone or a tablet: a choice opens as a page or a card, where a computer shows a small menu (one flow per
+   *  platform, whatever the layout: adaptive-layout DESIGN § 5). */
+  bool touch_platform = false;
 
   bool TabShown(const NavTab tab) const { return tab != NavTab::Contacts || contacts_tab; }
   /** The page `key` is open on the shown tab: on top of its stack or in its column. */
@@ -89,6 +93,7 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   ShellChromeSnapshot snap;
   snap.layout_mode = state.layout_mode;
   snap.nav_tab = state.nav_tab;
+  snap.touch_platform = ViewOnMobile();
   const PaneState* top_page = ShellLayout::Stack(state).TopPage();
   snap.settings_detail_transient = top_page && top_page->spec.key == "settings_detail";
   snap.settings_detail_primary = state.primary_pane_key == "settings_detail";

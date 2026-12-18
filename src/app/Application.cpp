@@ -350,7 +350,6 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
   shell.SetOnLayoutModeChanged([&shell, &settings, &contacts, &chat](LayoutMode mode) {
     contacts.OnLayoutModeChanged(); // the phone's Contacts page and the wide Contacts tab map onto each other
     const ShellChromeSnapshot chrome = ProjectShellChromeSnapshot(shell.State());
-    settings.SyncLayoutMode();
     if (mode == LayoutMode::Compact && chrome.nav_tab == NavTab::Home) {
       chat.OnHomeTabActivated();
     }
