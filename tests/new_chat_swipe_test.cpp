@@ -410,6 +410,7 @@ struct FakeShell {
     ports.snapshot = []() {
       ShellChromeSnapshot snap;
       snap.layout_mode = LayoutMode::Compact;
+      snap.touch_platform = true; // a phone
       snap.nav_tab = NavTab::Sessions;
       return snap;
     };
@@ -417,6 +418,8 @@ struct FakeShell {
       transients.push_back(spec.key);
       return static_cast<int>(transients.size());
     };
+    ports.push_page = ports.push_transient;
+    ports.show_page = ports.push_transient; // a phone pushes a pick
     ports.pop_transient = []() {};
     return ports;
   }

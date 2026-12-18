@@ -52,8 +52,11 @@ protected:
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
       chrome.layout_mode = layout_;
+      chrome.touch_platform = layout_ == LayoutMode::Compact;
+      chrome.contacts_tab = layout_ != LayoutMode::Compact;
       chrome.nav_tab = shown_tab_;
       chrome.top_page_key = pages_.empty() ? "" : pages_.back();
+      chrome.primary_pane_key = pane_;
       return chrome;
     };
     nav.push_transient = [this](const PaneSpec& spec) {
@@ -64,6 +67,26 @@ protected:
       if (!pages_.empty()) {
         pages_.pop_back();
       }
+    };
+    nav.push_page = nav.push_transient;
+    nav.show_page = [this](const PaneSpec& spec) { // ShellHost::ShowPage: beside the list on wide, else pushed
+      if (layout_ == LayoutMode::Compact) {
+        pages_.push_back(spec.key);
+        return static_cast<int>(pages_.size());
+      }
+      pane_ = spec.key;
+      return 100;
+    };
+    nav.open_contacts = [this]() { // ShellHost::OpenContacts: the tab on wide, the list's page on a phone
+      if (layout_ != LayoutMode::Compact) {
+        tab_ = NavTab::Contacts;
+        return 0;
+      }
+      if (!pages_.empty() && pages_.back() == "contacts") {
+        return 0;
+      }
+      pages_.push_back("contacts");
+      return static_cast<int>(pages_.size());
     };
     nav.close_transient = [this](const int page_id) { // that page and the ones over it (ids are 1-based positions)
       if (page_id >= 1 && static_cast<size_t>(page_id) <= pages_.size()) {

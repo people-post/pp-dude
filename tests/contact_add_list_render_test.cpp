@@ -74,12 +74,23 @@ protected:
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
       chrome.layout_mode = LayoutMode::Compact;
+      chrome.touch_platform = true; // a phone
       chrome.nav_tab = tab_;
       chrome.contact_detail_transient = !pages_.empty() && pages_.back() == "contact_detail";
+      chrome.top_page_key = pages_.empty() ? "" : pages_.back();
       return chrome;
     };
     nav.push_transient = [this](const PaneSpec& spec) {
       pages_.push_back(spec.key);
+      return static_cast<int>(pages_.size());
+    };
+    nav.push_page = nav.push_transient;
+    nav.show_page = nav.push_transient; // a phone pushes a pick
+    nav.open_contacts = [this]() {      // a phone: the list's page (ShellHost::OpenContacts)
+      if (!pages_.empty() && pages_.back() == "contacts") {
+        return 0;
+      }
+      pages_.push_back("contacts");
       return static_cast<int>(pages_.size());
     };
     nav.pop_transient = [this]() {

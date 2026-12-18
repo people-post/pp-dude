@@ -66,6 +66,9 @@ struct FakeShell {
     ports.snapshot = [this]() {
       ShellChromeSnapshot snap;
       snap.layout_mode = layout;
+      snap.touch_platform = layout == LayoutMode::Compact;
+      snap.contacts_tab = layout != LayoutMode::Compact;
+      snap.top_page_key = pages.empty() ? "" : pages.back().second;
       snap.nav_tab = NavTab::Sessions;
       snap.contact_detail_transient = !pages.empty() && pages.back().second == "contact_detail";
       return snap;
@@ -76,6 +79,26 @@ struct FakeShell {
     };
     ports.push_transient = [this](const PaneSpec& spec) {
       pages.emplace_back(next_id, spec.key);
+      return next_id++;
+    };
+    ports.push_page = ports.push_transient;
+    ports.show_page = [this](const PaneSpec& spec) { // ShellHost::ShowPage: beside the list on wide, else pushed
+      if (layout == LayoutMode::Compact) {
+        pages.emplace_back(next_id, spec.key);
+        return next_id++;
+      }
+      primary.push_back(spec.key);
+      return next_id++;
+    };
+    ports.open_contacts = [this]() { // ShellHost::OpenContacts: the tab on wide, the list's page on a phone
+      if (layout != LayoutMode::Compact) {
+        ++tab_changes;
+        return 0;
+      }
+      if (!pages.empty() && pages.back().second == "contacts") {
+        return 0;
+      }
+      pages.emplace_back(next_id, "contacts");
       return next_id++;
     };
     ports.pop_transient = [this]() { Pop(); };
@@ -177,13 +200,15 @@ TEST_F(PersonPageTest, AddContactFromChatsOnAPhoneOpensTheAddContactPage) {
   controller.OnAddContactDismissed();
 }
 
-TEST_F(PersonPageTest, TheDesktopKeepsItsPane) {
+// A person tapped in a chat or a group is a page over it in every layout (adaptive-layout AL004): the wide chat stays
+// where it was, under the page.
+TEST_F(PersonPageTest, ThePersonsPageIsPushedInEveryLayout) {
   shell.layout = LayoutMode::Expanded;
   controller.OnPushMember("acct:ann", "Ann", "");
-  EXPECT_TRUE(shell.pages.empty());
-  EXPECT_TRUE(shell.layers.empty());
-  EXPECT_FALSE(controller.DetailPageOpen());
-  EXPECT_EQ(shell.primary, (std::vector<std::string>{"contact_detail"}));
+  ASSERT_EQ(shell.pages.size(), 1u);
+  EXPECT_EQ(shell.pages.back().second, "contact_detail");
+  EXPECT_TRUE(controller.DetailPageOpen());
+  EXPECT_TRUE(shell.primary.empty()) << "the chat's pane is not replaced";
 }
 
 TEST_F(PersonPageTest, ThePageHasNoSheetTitleRow) {

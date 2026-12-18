@@ -90,17 +90,25 @@ protected:
     ASSERT_NE(context_, nullptr);
 
     ShellNavigationPorts nav;
-    nav.snapshot = []() {
+    nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
       chrome.layout_mode = LayoutMode::Expanded;
       chrome.nav_tab = NavTab::Contacts;
+      chrome.contacts_tab = true;
+      chrome.primary_pane_key = primary_;
       return chrome;
     };
     nav.set_primary_pane = [this](const std::string& key) { primary_ = key; };
+    nav.show_page = [this](const PaneSpec& spec) { // wide: the pick beside the list (ShellHost::ShowPage)
+      primary_ = spec.key;
+      return 100 + static_cast<int>(++shown_);
+    };
+    nav.open_contacts = []() { return 0; }; // the tab
     nav.push_transient = [this](const PaneSpec& spec) {
       pushed_.push_back(spec.key);
       return static_cast<int>(pushed_.size());
     };
+    nav.push_page = nav.push_transient;
     nav.pop_transient = [this]() {
       if (!pushed_.empty()) {
         pushed_.pop_back();
@@ -239,6 +247,7 @@ protected:
   std::vector<GroupListEntry> groups_;
   std::vector<std::string> pushed_;
   std::string primary_;
+  size_t shown_ = 0;
 };
 
 TEST_F(ContactsWideLayoutTest, TheListIsThePhonesRowsInsideTheColumnAtEveryWidth) {
