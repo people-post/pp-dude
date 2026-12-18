@@ -10,5 +10,14 @@ settles. The view/present seam (AL006) is agreed before al1.
 | al3 | **One view per piece,** one merge per commit, smallest first: forward_progress, group_list, news_reader, picture_send, people_picker, contacts + contact_detail, the AI list (with home.rml's desktop list and the drawer's rows), settings (settings_wide + settings_detail into settings, the sections' classes), composer, chat. `KeyForLayout` goes with the last. | AL005 |
 | al4 | **Docs:** WINDOW_SHELL.md for the one model and the widths, UI_DESIGN_SYSTEM's wide rules, and nav-stacks DESIGN § 7 marked superseded. | — |
 
+al1's commits, in order, on the branch:
+
+1. The route API: `OpenChat`, `OpenContact`, `OpenSettingsSection`, `PushTransient`, with the shell placing each on its
+   tab's stack and column (view).
+2. One commit per controller, each with its present tests: Contacts, Settings, Chat, then PeoplePicker (present, by the
+   present layer's owner).
+3. The old model goes: `set_primary_pane`, the full-window pushed layer, `ClearTabContext` and the conversion in
+   `OnLayoutModeChanged`. The view side is finished (view).
+
 Each phase leaves both layouts working, with the full ctest and the lint job green. Tests that read a `_wide` view move
 to the merged view in the same commit.

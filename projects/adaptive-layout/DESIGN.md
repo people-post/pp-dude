@@ -101,13 +101,43 @@ today on both sides; see § 7.
 A feature names a route (`OpenChat`, `OpenContact`, `OpenSettingsSection`, `PushTransient(key)`); the shell puts it on
 the right stack and shows it as its column allows. The layout checks in present code go:
 
-- `ContactsController`: `OpenContactDetailPane`, `SyncLayoutMode` / `OnLayoutModeChanged`, and the wide-only row menu.
-  The row menu becomes a pointer-only menu.
+- `ContactsController`: `OpenContactDetailPane`, `SyncLayoutMode` / `OnLayoutModeChanged`, and the wide-only row menu
+  (see Row menus below).
 - `SettingsController`: `OnSelectSection`'s two paths, `SyncLayoutMode` and `compact_layout_`.
 - `ChatController`: `SetPrimaryPane("chat")` plus `ShellOpenCompactChat`, which become one open.
-- `PeoplePickerController`: `CompactLayout()`, and the wide picker chosen by `ViewOnDesktop`.
+- `PeoplePickerController`: `CompactLayout()`, and the wide picker chosen by `ViewOnDesktop` (see The people picker
+  below).
 
 That is the seam between view and present. It changes in one pull request agreed with the present layer's owner.
+
+**Row menus.** Present has no state for the kind of input, and gets none.
+- A controller offers a row's actions without checking any mode: it fills the row's menu actions whenever it has
+  any.
+- The view decides when to show them: on a pointer's secondary press (a right click), at the pointer.
+- Touch shows nothing new; a long press on a touch row is a later, separate choice.
+- The contacts row menu is the first such menu. The same rule holds for any later row menu.
+
+**The people picker** is one controller and one view (`people_picker_wide` merges into `people_picker`). It has two
+presentations, chosen by what the flow is, not by the layout:
+- **A place of the group's** (a group's members, Add members): a page.
+  - `PushTransient("people_picker")` in every layout, onto the stack of the tab it was opened from.
+  - Stacked, it fills the column, as on phones today. Split, it opens in the detail column (AL004).
+  - Today's page sheet for it on the wide layout goes.
+- **A choice that returns a result** (Forward to, new chat, call members): a layer, as today. It is not a page
+  (§ 3).
+  - The controller asks for a sheet layer with one spec (`page_sheet`, `own_bar` when it has steps). It no longer
+    sets `rml_path` or `modal`.
+  - The shell presents the sheet by the top level, because a layer covers the window, not a column. With the capsule
+    it is the phone's page sheet from the bottom. With the rail it is the centred card, as iOS shows a form sheet on an
+    iPad.
+  - The view's width classes fit the card's content.
+- **A member's tap** has one decision in every layout: today's phone path, `ShowMemberTap`. The shell shows it as the
+  action sheet with the capsule and as a menu at the tap with the rail, the same rule as the sheet.
+  - The desktop-only shortcut goes. That shortcut is a member tapping a contact and going straight to the chat.
+  - If Hongwei wants it back, it comes back for every layout.
+
+Its tests target these: the group page as a pushed entry, the choose flows as one sheet spec, and the member tap as
+one decision.
 
 ## 6. What the person sees change
 
