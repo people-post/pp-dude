@@ -186,3 +186,24 @@ TEST(ShellRoutesTest, WhatTheLayoutShowsIsInTheSnapshot) {
   EXPECT_FALSE(wide.home_shows_widgets) << "the centred composer";
   EXPECT_TRUE(wide.side_panel_fits);
 }
+
+// A section goes by one path however it goes (its back, another pane in its place, a tab switch): its own back runs,
+// so what it held (a recovery phrase shown, a reveal pending) is closed there.
+TEST(ShellRoutesTest, ASettingsSectionReplacedOrLeftRunsItsOwnBack) {
+  ShellHost& wide = Host(LayoutMode::Expanded, NavTab::Me);
+  std::vector<std::string> backs;
+  wide.PushLocalBack("settings_detail", [&backs]() { backs.push_back("section"); });
+  wide.PushLocalBack("settings_subpage", [&backs]() { backs.push_back("subpage"); });
+  wide.SetPrimaryPane("chat"); // a tapped chat in the section's place, no tab switch
+  EXPECT_EQ(backs, (std::vector<std::string>{"subpage", "section"})) << "top first";
+  EXPECT_FALSE(wide.HasLocalBack("settings_detail"));
+  EXPECT_EQ(wide.State().primary_pane_key, "chat");
+
+  backs.clear();
+  ShellHost& left = Host(LayoutMode::Expanded, NavTab::Me);
+  left.PushLocalBack("settings_detail", [&backs]() { backs.push_back("section"); });
+  left.OpenChat("t1", NavTab::Sessions);
+  EXPECT_EQ(backs, std::vector<std::string>{"section"}) << "the tab switch";
+  EXPECT_FALSE(left.HasLocalBack("settings_detail"));
+  EXPECT_TRUE(ProjectShellChromeSnapshot(left.State()).chat_shows);
+}

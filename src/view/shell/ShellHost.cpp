@@ -1041,11 +1041,9 @@ void ShellHost::ClearTabContext(const bool keep_compact_chat) {
     CloseAskSideWhenNoChat();
   }
   for (NavStack& stack : state_.nav_stacks) {
-    // Each pushed page's owner is told it is gone (New chat / Add contact flags), top first; the sections drawn in a
-    // tab's view go with it, unasked (the tab's page is built again).
-    while (PopPageQuietly(stack)) {
-    }
-    stack.DropSections();
+    // Top first, each pushed page's owner is told it is gone (New chat / Add contact flags) and each section's own back
+    // runs (a section goes by one path, however it goes).
+    PopStackToChat(stack);
   }
   state_.secret_page_open = false;
   LeaveShownPage();
@@ -1062,7 +1060,22 @@ void ShellHost::SetPrimaryPane(const std::string& key) {
   if (column_page_ && column_page_->spec.key != key) {
     LeaveColumnPage(); // another pane in its place
   }
+  const bool section_replaced = state_.layout_mode == LayoutMode::Expanded &&
+                                state_.primary_pane_key == "settings_detail" && key != "settings_detail";
   state_.primary_pane_key = key.c_str();
+  if (section_replaced) {
+    // Another pane in the settings section's place (a tapped chat): the section goes as by its back, what was opened
+    // over it first.
+    NavStack& me = ShellLayout::StackOf(state_, NavTab::Me);
+    while (me.HasSection("settings_detail") && me.Top()->kind != NavEntryKind::Chat) {
+      if (me.Top()->kind == NavEntryKind::Page) {
+        PopPageQuietly(me);
+      } else if (std::optional<NavEntry> section = me.PopSection(); section && section->pop_section) {
+        section->pop_section();
+      }
+    }
+    SyncStackBar();
+  }
   CloseAskSideWhenNoChat();
   RequestSyncLayout();
 }
