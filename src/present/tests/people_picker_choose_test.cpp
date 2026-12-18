@@ -428,17 +428,13 @@ protected:
     };
     picker.BindPickerPorts(ports);
     ShellNavigationPorts navigation;
-    navigation.snapshot = [this]() {
-      ShellChromeSnapshot snap;
-      snap.layout_mode = layout;
-      return snap;
-    };
+    navigation.snapshot = []() { return ShellChromeSnapshot{}; };
     navigation.push_layer = [this](const PaneSpec& spec) {
       layers.push_back(spec.key);
       return static_cast<int>(layers.size());
     };
     navigation.close_layer = [](int) {};
-    navigation.push_transient = [this](const PaneSpec& spec) {
+    navigation.push_page = [this](const PaneSpec& spec) {
       pages.emplace_back(next_page, spec.key);
       return next_page++;
     };
@@ -482,7 +478,6 @@ protected:
     return keys;
   }
 
-  LayoutMode layout = LayoutMode::Compact;
   PeoplePickerController picker;
   std::vector<std::pair<int, std::string>> pages;
   std::vector<std::string> layers;
@@ -541,11 +536,11 @@ TEST_F(PeoplePickerPagesTest, OpeningAnotherPickerClosesTheListsPages) {
   EXPECT_EQ(layers, (std::vector<std::string>{"people_picker"}));
 }
 
-TEST_F(PeoplePickerPagesTest, TheDesktopKeepsItsPanel) {
-  layout = LayoutMode::Expanded;
+TEST_F(PeoplePickerPagesTest, TheMemberListIsAPageInEveryLayout) {
+  // The picker asks for no layout (adaptive-layout AL006): the shell shows the page on the stack or in the column.
   picker.OpenForGroupMembers("t1");
-  EXPECT_TRUE(pages.empty());
-  EXPECT_EQ(layers, (std::vector<std::string>{"people_picker"}));
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"people_picker"}));
+  EXPECT_TRUE(layers.empty());
 }
 
 } // namespace
