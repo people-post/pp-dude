@@ -109,6 +109,12 @@ void ShellKeyboard::ProcessEvent(ui::Event& event) {
   Take();
 }
 
+void ShellKeyboard::OnDetach(ui::Element* element) {
+  if (element && element == document_) {
+    document_ = nullptr;
+  }
+}
+
 bool ShellKeyboard::TypesText(const ui::Element* element) {
   if (!element) {
     return false;

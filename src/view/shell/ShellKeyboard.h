@@ -53,6 +53,8 @@ public:
   const std::optional<std::string>& Owner() const { return owner_; }
 
   void ProcessEvent(ui::Event& event) override;
+  /** The document went (destroyed before this listener): nothing to detach from any more. */
+  void OnDetach(ui::Element* element) override;
 
   /** A field that types text (and so brings up the on-screen keyboard): a text input of any kind, or a textarea. */
   static bool TypesText(const ui::Element* element);
