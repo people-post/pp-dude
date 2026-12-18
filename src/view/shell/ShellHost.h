@@ -8,6 +8,8 @@
 #include "common/Module.h"
 #include "view/shell/CallKeyPress.h"
 #include "view/shell/RoundButtonPress.h"
+#include "view/shell/ShellKeyboard.h"
+#include "view/ViewSystem.h"
 #include "view/shell/CallPictureKeys.h"
 #include "view/shell/ShellAiDot.h"
 #include "view/shell/ShellHomeMascot.h"
@@ -649,8 +651,25 @@ private:
   void MountAiDrawer();
   /** The AI page's rightward drag (ShellDrawerOpenGesture) on its minimal block, when the AI page shows. */
   void AttachDrawerOpenGesture();
-  /** Composer blurred, keyboard and emoji panel down, the keyboard's inset dropped (OpenAiDrawer). */
+  /**
+   * The keyboard goes: the field blurred, the on-screen keyboard and the emoji keyboard down, the keyboard's inset
+   * dropped. Whenever what holds it leaves the front (ShellKeyboard), and when the AI drawer opens.
+   */
   void ReleaseKeyboard();
+  /** The emoji keyboard (the bottom chrome) goes, through its owner's close when it has one (the picker's recents). */
+  void DismissBottomChrome();
+  /**
+   * What slides away with a page leaving by back while the emoji keyboard is up: the keyboard, as wide as the page
+   * (`width_dp`). The on-screen keyboard cannot be moved: it goes when the page has gone.
+   */
+  std::vector<Slide::Track> KeyboardTracks(float width_dp) const;
+  /** How wide `page` is laid out, in dp (the window's width when it is not laid out yet, or null). */
+  float PageWidthDp(ui::Element* page) const;
+  /**
+   * The pages under the front one (the Chats list under a chat, a chat under a pushed page, a page under another) reach
+   * the window's bottom: only the front page is lifted over the keyboard. What a back uncovers is already in its place.
+   */
+  void UnliftPagesUnder(float keyboard_dp);
   DismissTarget ResolveDismissTarget() const;
   void BeginAnimatedDismiss(DismissTarget target);
   /** Compact only: the element that slides out (and in) for `target`; null when it has no page to slide. */
@@ -882,6 +901,8 @@ private:
   ShellNavBarScroll nav_bar_scroll_;
   /** A round button's quick tap shows its whole press before its action takes it away. */
   RoundButtonPress round_button_press_{[]() { return std::chrono::steady_clock::now(); }};
+  /** What holds the keyboard: a field's focus or the emoji keyboard records it; leaving the front lets it go. */
+  ShellKeyboard keyboard_{[this]() { return ShellKeyboard::FrontOf(state_); }, []() { return ViewOnMobile(); }};
   /** The shown stack's top entry as SyncStackBar saw it last (its tab, kind and id): a change shows the bar again. */
   std::string stack_bar_top_;
   /** Home's 关注联系人 row: eases onto a whole person once its scroll is at rest. */

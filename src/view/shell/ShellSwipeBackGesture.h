@@ -67,6 +67,8 @@ public:
   void Attach(ui::Element* listen_surface, ui::Context* context, AttachOptions options, DismissCallback on_dismiss);
   void Detach();
   void Abort();
+  /** A finger is on it (pressed, or dragging the page). */
+  bool Held() const { return tracking_ || dragging_; }
 
   void ProcessEvent(ui::Event& event) override;
 

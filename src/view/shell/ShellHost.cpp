@@ -1185,6 +1185,16 @@ void ShellHost::CloseAiDrawer() {
   RemountAiDrawer();
 }
 
+void ShellHost::DismissBottomChrome() {
+  if (!bottom_chrome_open_) {
+    return;
+  }
+  if (on_bottom_chrome_dismissed_) {
+    on_bottom_chrome_dismissed_();
+  }
+  ClearBottomChrome(); // nothing if the owner's close cleared it
+}
+
 void ShellHost::ReleaseKeyboard() {
   if (context_) {
     if (ui::Element* focused = context_->GetFocusElement()) {
@@ -1194,9 +1204,8 @@ void ShellHost::ReleaseKeyboard() {
   if (ui::SystemInterface* system = ui::GetSystemInterface()) {
     system->DeactivateKeyboard();
   }
-  if (bottom_chrome_open_) {
-    ClearBottomChrome();
-  }
+  DismissBottomChrome();
+  keyboard_.Forget();
   // The platform reports the keyboard gone a moment later; the page lays out without it now.
   if (state_.safe_area_bottom_dp >= kImeLatchMinDp) {
     state_.safe_area_bottom_dp = safe_area_bottom_from_prefs_dp_;
@@ -1806,11 +1815,30 @@ Slide ShellHost::SlideFor(const DismissTarget target, ui::Element* page) const {
   if (target == DismissTarget::OverlayLayer && TopPageSheet()) {
     return Slide::Sheet(page, WindowHeightDp());
   }
+  const float width_dp = PageWidthDp(page);
+  Slide slide = StackSlide(page, UnderPageFor(target), width_dp);
+  for (const Slide::Track& track : KeyboardTracks(width_dp)) {
+    slide.With(track.element, track.channel, track.shown, track.hidden);
+  }
+  return slide;
+}
+
+float ShellHost::PageWidthDp(ui::Element* page) const {
   // A pushed page: as wide as it is laid out (a settings page beside the list on a tablet), else the window.
   const float ratio = context_ ? context_->GetDensityIndependentPixelRatio() : 1.f;
   const float width_px = page ? page->GetBox().GetSize(ui::BoxArea::Border).x : 0.f;
-  const float width_dp = ratio > 0.f && width_px > 0.f ? width_px / ratio : state_.shell_width_dp;
-  return StackSlide(page, UnderPageFor(target), width_dp);
+  return ratio > 0.f && width_px > 0.f ? width_px / ratio : state_.shell_width_dp;
+}
+
+std::vector<Slide::Track> ShellHost::KeyboardTracks(const float width_dp) const {
+  if (!bottom_chrome_open_ || !context_ || context_->GetNumDocuments() == 0) {
+    return {};
+  }
+  ui::Element* panel = context_->GetDocument(0)->GetElementById("shell-emoji-keyboard-panel");
+  if (!panel) {
+    return {};
+  }
+  return {{panel, Slide::Channel::TranslateX, 0.f, width_dp}};
 }
 
 Slide ShellHost::StackSlide(ui::Element* page, ui::Element* under, const float width_dp) const {
@@ -2042,11 +2070,7 @@ bool ShellHost::HandleDismiss() {
     return true;
   }
   if (bottom_chrome_open_) {
-    if (on_bottom_chrome_dismissed_) {
-      on_bottom_chrome_dismissed_();
-    } else {
-      ClearBottomChrome();
-    }
+    DismissBottomChrome();
     return true;
   }
   if (flow_coordinator_.handle_dismiss && flow_coordinator_.handle_dismiss()) {
@@ -2993,6 +3017,11 @@ void ShellHost::FlushPendingSyncLayout() {
   sync_pending_ = false;
   running_sync_reason_ = std::exchange(pending_sync_reason_, std::string());
   running_sync_requests_ = std::exchange(pending_sync_requests_, 0);
+  if (keyboard_.OwnerLeft()) {
+    // What held the keyboard left the front (a back, a tab, a page or a layer over it): the keyboard goes with it,
+    // before the new front is built (a field it focuses brings a keyboard of its own).
+    ReleaseKeyboard();
+  }
   try {
     SyncLayout();
   } catch (const std::exception& e) {
@@ -3298,6 +3327,7 @@ bool ShellHost::SetBottomChrome(const BottomChromeSpec& spec) {
   // The keyboard's last height, so the field above stays put when the panel takes over from the keyboard.
   bottom_chrome_height_dp_ = last_ime_bottom_dp_ > 0 ? last_ime_bottom_dp_ : kDefaultEmojiKeyboardPanelDp;
   state_.safe_area_bottom_dp = std::max(state_.safe_area_bottom_dp, bottom_chrome_height_dp_);
+  keyboard_.Take();
   RemountBottomChrome();
   ApplySafeAreaLayout();
   RequestViewFrame();
@@ -3590,8 +3620,38 @@ void ShellHost::ApplySafeAreaLayout() {
   // Chat overlay fills shell-root (already lifted); no extra bottom inset.
   set_dp(doc->GetElementById("shell-chat-overlay"), "bottom", 0.f);
   set_dp(doc->GetElementById("shell-chat-overlay"), "padding-bottom", 0.f);
+  UnliftPagesUnder(state_.layout_mode == LayoutMode::Compact && !home_keeps_place
+                       ? bottom_chrome_dp + layout.content_bottom_inset_dp
+                       : 0.f);
   SyncHomeDock(doc, home_keeps_place);
   DiagHomeDock(statusbar_dp + (home_keeps_place ? 0.f : bottom_chrome_dp + layout.content_bottom_inset_dp));
+}
+
+void ShellHost::UnliftPagesUnder(const float keyboard_dp) {
+  if (!context_ || context_->GetNumDocuments() == 0) {
+    return;
+  }
+  ui::ElementDocument* doc = context_->GetDocument(0);
+  // #shell-root is lifted over the keyboard; a page under the front one reaches back down by as much.
+  const std::string reach = std::to_string(-static_cast<int>(keyboard_dp)) + "dp";
+  const auto reach_down = [&](ui::Element* page, const char* property, const bool under) {
+    if (!page) {
+      return;
+    }
+    if (under && keyboard_dp > 0.f) {
+      page->SetProperty(property, reach);
+    } else {
+      page->RemoveProperty(property);
+    }
+  };
+  // The tab's page is a flex item of the base layer (its margin stretches it); the others are layers of their own.
+  ui::Element* nav_page = doc->GetElementById("shell-nav-page");
+  reach_down(nav_page, "margin-bottom", nav_page && nav_page->IsClassSet("shell-nav-page--under"));
+  ui::Element* chat = doc->GetElementById("shell-chat-overlay");
+  if (chat && chat->IsClassSet("shell-chat-overlay--under")) {
+    reach_down(chat, "bottom", true);
+  }
+  reach_down(doc->GetElementById("shell-transient-under"), "bottom", true);
 }
 
 // True when the keyboard / emoji sheet is up over the AI Home page and the unlifted Home layout was measured for this
@@ -4008,6 +4068,9 @@ void ShellHost::AttachSwipeBackGesture() {
   // Under the layers the stack's top entry takes the swipe: a settings section (its view slides), or a pushed page.
   // The stack bar's parts move with it (StackBarTracks).
   options.also = StackBarTracks();
+  for (const Slide::Track& track : KeyboardTracks(PageWidthDp(PageElementFor(ResolveDismissTarget())))) {
+    options.also.push_back(track);
+  }
   const NavEntry* top = ShellLayout::Stack(state_).Top();
   const bool section_on_top = top && top->kind == NavEntryKind::Section;
   if (section_on_top && HasLocalBack("settings_subpage")) {
@@ -4220,6 +4283,10 @@ void ShellHost::RemountBottomChromeNow() {
     }
   }
   ApplySafeAreaLayout();
+  if (!pending_dismiss_ && !swipe_back_gesture_.Held()) {
+    // A back's swipe takes the emoji keyboard along while it is up (KeyboardTracks): attached again with it, or without.
+    RefreshDismissGestures();
+  }
 }
 
 void ShellHost::SyncLayout() {
@@ -4278,6 +4345,7 @@ void ShellHost::SyncLayout() {
   AttachLargeTitleScroll();
   if (context_->GetNumDocuments() > 0) {
     round_button_press_.Attach(context_->GetDocument(0));
+    keyboard_.Attach(context_->GetDocument(0));
   }
   if (state_.layout_mode == LayoutMode::Compact && context_->GetNumDocuments() > 0) {
     nav_bar_scroll_.Attach(context_->GetDocument(0));
@@ -5114,6 +5182,9 @@ void ShellHost::Update(ui::Context* context) {
       CloseAskSide(); // the phone has its own sheet; the side panel does not follow into the narrow layout
     }
     OnLayoutModeChanged();
+    if (keyboard_.Owner()) {
+      keyboard_.Take(); // the same field in front, in the other layout's terms: the keyboard stays
+    }
     SaveFocus();
     SyncLayout();
     RestoreFocus();
