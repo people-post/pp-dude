@@ -49,7 +49,7 @@ Version: ${version}
 Architecture: amd64
 Section: net
 Priority: optional
-Maintainer: People Post <noreply@users.noreply.github.com>
+Maintainer: People Post <support@ppdude.org>
 Installed-Size: ${size_kb}
 Depends: ${depends}
 Recommends: libayatana-appindicator3-1, libpulse0 | pipewire-pulse, libasound2t64 | libasound2
