@@ -91,7 +91,7 @@ A doc moves whole and leaves nothing behind ([RD007](https://github.com/people-p
 | [architecture/LOGGING.md](architecture/LOGGING.md) | Logger obtain rules — Module / static `InitLogging` / free-fn `Logger&` |
 | [architecture/UI_FUNCTIONAL_BOUNDARY.md](architecture/UI_FUNCTIONAL_BOUNDARY.md) | UI vs functional systems; state / config / actions / events; app-owned presenters |
 | [architecture/SERVICE_CAPABILITIES.md](architecture/SERVICE_CAPABILITIES.md) | Coarse readiness flags; early UI vs async mesh; port/service gating |
-| [architecture/PLATFORMS.md](architecture/PLATFORMS.md) | Desktop / Android / path providers |
+| [architecture/PLATFORMS.md](architecture/PLATFORMS.md) | Desktop / Android / path providers / screen capture protection |
 | [architecture/PLATFORM_CODE.md](architecture/PLATFORM_CODE.md) | OS code layout, `#ifdef` policy |
 | [architecture/P2P_MESSAGING.md](architecture/P2P_MESSAGING.md) | Messaging architecture (pointers to wire/crypto) |
 | [architecture/NETWORKING.md](architecture/NETWORKING.md) | **HTTP + Amp mesh** doctrine; settle rails; no WebRTC product path |

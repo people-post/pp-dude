@@ -21,6 +21,7 @@ void SecurityModel::Bind(ui::DataModelConstructor& ctor, const bool show_change_
   ctor.BindEventCallback("change_pin", call(actions_.change_pin));
   ctor.BindEventCallback("remove_pin", call(actions_.remove_pin));
   ctor.BindEventCallback("toggle_biometric", call(actions_.toggle_biometric));
+  ctor.BindEventCallback("toggle_screen_protection", call(actions_.toggle_screen_protection));
   ctor.BindEventCallback("save_account_copy", call(actions_.save_account_copy));
   ctor.BindEventCallback("clear_undelivered_older_than", call(actions_.clear_undelivered_older_than));
   ctor.BindEventCallback("reset_tool_permissions", call(actions_.reset_tool_permissions));

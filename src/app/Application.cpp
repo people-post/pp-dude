@@ -3830,6 +3830,7 @@ void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& 
   });
   shell_->SetSecretPage(
       [this]() { return shell_->State().nav_tab == NavTab::Me && settings_->ShowsSecuritySection(); });
+  shell_->SetScreenProtectionOn([this]() { return store_.Snapshot().profile_prefs.screen_protection; });
   // The chat open in the wide layout's main pane: the call's picture shows only in the call's own chat.
   shell_->SetOpenChatThread(
       [this]() { return messaging_facade_ ? messaging_facade_->ActiveThreadId() : std::string(); });
@@ -3934,6 +3935,7 @@ void Application::Run() {
     Backend::BeginFrame();
     ctx->Render();
     Backend::PresentFrame();
+    shell_->NotifyFramePresented(AppLifecycle::IsForeground());
   });
 #endif
   while (true) {
@@ -4007,6 +4009,7 @@ void Application::Run() {
       // Our own work ends here. Present can block on vsync or an occluded window, which is not jank.
       const auto draw_done = std::chrono::steady_clock::now();
       Backend::PresentFrame();
+      shell_->NotifyFramePresented(AppLifecycle::IsForeground() && !DesktopWindowChrome::IsHidden());
       if (mascot_packs_) {
         mascot_packs_->OnFramePresented(); // the downloaded looks drawn got through a frame: the crash guard clears
       }

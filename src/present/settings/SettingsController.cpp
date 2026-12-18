@@ -421,6 +421,9 @@ void SettingsController::PullBindingsToUiState() {
   ui_state_.security_biometric_shown = bindings().security_biometric_shown;
   ui_state_.security_biometric_on = bindings().security_biometric_on;
   ui_state_.security_biometric_label = bindings().security_biometric_label.c_str();
+  ui_state_.security_screen_protection_shown = bindings().security_screen_protection_shown;
+  ui_state_.security_screen_protection_on = bindings().security_screen_protection_on;
+  ui_state_.security_screen_protection_hint = bindings().security_screen_protection_hint.c_str();
   ui_state_.group_invite_policy = bindings().group_invite_policy.c_str();
   ui_state_.group_invite_policy_label = bindings().group_invite_policy_label.c_str();
   ui_state_.call_invite_policy = bindings().call_invite_policy.c_str();
@@ -554,6 +557,9 @@ void SettingsController::PushUiStateToBindings() {
   bindings().security_biometric_shown = ui_state_.security_biometric_shown;
   bindings().security_biometric_on = ui_state_.security_biometric_on;
   bindings().security_biometric_label = ui_state_.security_biometric_label.c_str();
+  bindings().security_screen_protection_shown = ui_state_.security_screen_protection_shown;
+  bindings().security_screen_protection_on = ui_state_.security_screen_protection_on;
+  bindings().security_screen_protection_hint = ui_state_.security_screen_protection_hint.c_str();
   bindings().group_invite_policy = ui_state_.group_invite_policy.c_str();
   bindings().group_invite_policy_label = ui_state_.group_invite_policy_label.c_str();
   bindings().call_invite_policy = ui_state_.call_invite_policy.c_str();

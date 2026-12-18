@@ -32,6 +32,7 @@
 #include "view/shell/ShellSplitterDrag.h"
 #include "view/shell/SessionSwipeGesture.h"
 #include "view/shell/ShellPageSheetGesture.h"
+#include "view/shell/SecureScreenPolicy.h"
 #include "view/shell/ShellSwipeBackGesture.h"
 
 #include <ui/data/DataModelHandle.h>
@@ -473,11 +474,12 @@ public:
   void SetOnAiDotTap(std::function<void()> callback);
   /** The user dragged the AI dot to a new resting place (persist it). */
   void SetOnAiDotMoved(std::function<void(bool left, int y_permille, bool tucked)> callback);
-  /**
-   * True while a page with secrets on it is up (Me → Account & security: change PIN, recovery phrase). The AI dot does
-   * not sit on it, and neither it nor the PIN gate is in the OS's copies of the screen (SecureScreen).
-   */
+  /** Me → Account & security: eligible for the Screen protection preference; the visible recovery phrase is always protected. */
   void SetSecretPage(std::function<bool()> showing);
+  /** The persisted profile switch; absent callback preserves the secure default. */
+  void SetScreenProtectionOn(std::function<bool()> on);
+  /** Called only after a frame was actually presented; releases protection after a secret-free foreground frame. */
+  void NotifyFramePresented(bool app_in_front);
   /** The chat open in the wide layout's main pane ("" none): the call's picture shows in the call's own chat only. */
   void SetOpenChatThread(std::function<std::string()> thread_id);
   /** True while a secret can be read on screen (the recovery phrase shown): SecureScreen::SetSecretLegible. */
@@ -693,8 +695,9 @@ private:
   bool ChromeFrostEnabled() const;
   /** What is on screen now, for the AI dot (AiDotModel::Shown). */
   AiDotScene AiDotSceneNow() const;
-  /** Tells SecureScreen when a secret comes on screen or goes (the PIN gate, the secret page). */
+  /** Raises SecureScreen immediately when a protected page becomes active; release is deferred to NotifyFramePresented. */
   void SyncSecureScreen();
+  SecureScreenDecision SecureScreenWanted() const;
   /** The AI dot's bound keys (ai_dot_*). */
   void DirtyAiDot();
   /** state_.ai_dot_look from the pref and today; true when it changed. */
@@ -948,9 +951,8 @@ private:
   std::function<void(bool, int, bool)> on_ai_dot_moved_;
   std::function<bool()> secret_page_;
   std::function<bool()> secret_legible_;
-  /** What SecureScreen was last told. */
-  bool secret_on_screen_ = false;
-  bool secret_legible_on_ = false;
+  std::function<bool()> screen_protection_on_;
+  SecureScreenLatch secure_screen_latch_;
 };
 
 } // namespace pp::dude::view

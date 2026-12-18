@@ -1,4 +1,5 @@
 #include "present/settings/SettingsSecurityActions.h"
+#include "present/settings/SecuritySettingsSection.h"
 #include "view/ViewSystem.h"
 #include "present/AccountGate.h"
 
@@ -44,6 +45,7 @@ SettingsSecurityActions::SettingsSecurityActions(SettingsHost& host, const Setti
           .change_pin = [this]() { ChangePin(); },
           .remove_pin = [this]() { RemovePin(); },
           .toggle_biometric = [this]() { ToggleBiometric(); },
+          .toggle_screen_protection = [this]() { ToggleScreenProtection(); },
           .save_account_copy = [this]() { SaveAccountCopy(); },
           .clear_undelivered_older_than = [this]() { ClearUndeliveredOlderThan(); },
           .reset_tool_permissions = [this]() { ResetToolPermissions(); },
@@ -199,6 +201,16 @@ void SettingsSecurityActions::RemovePin() {
           UserFeedback::Ok(ViewText("settings.security.pin_removed"));
         });
   });
+}
+
+void SettingsSecurityActions::ToggleScreenProtection() {
+  host_.PullFromView();
+  SettingsUiState& state = host_.UiState();
+  if (auto saved = ToggleScreenProtectionPreference(state, host_.Store()); !saved) {
+    host_.ReportFailure(saved.error());
+    state.security_screen_protection_on = host_.Store().Snapshot().profile_prefs.screen_protection;
+  }
+  host_.PushToView(false);
 }
 
 void SettingsSecurityActions::ToggleBiometric() {

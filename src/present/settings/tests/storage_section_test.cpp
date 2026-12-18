@@ -2,6 +2,7 @@
 // (no menu) whose tap is stored, the Wi-Fi / mobile-data switches only under "everything" on a phone, and the two
 // bulk buttons are gone.
 #include "present/settings/StorageSettingsSection.h"
+#include "present/settings/SecuritySettingsSection.h"
 
 #include "config/BootstrapTypes.h"
 #include "config/SessionStore.h"
@@ -112,4 +113,27 @@ TEST(StorageSectionTest, TheChosenRowIsStored) {
 
   std::error_code ec;
   std::filesystem::remove_all(profile_dir, ec);
+}
+
+TEST(SecuritySettingsSectionTest, ScreenProtectionToggleSavesOnlyItsProfileField) {
+  const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+  const std::filesystem::path profile_dir =
+      std::filesystem::temp_directory_path() / ("pp_screen_protection_" + std::to_string(stamp));
+  std::filesystem::create_directories(profile_dir);
+
+  pp::dude::present::BootstrapResult bootstrap{};
+  bootstrap.profile_data_dir = profile_dir.string();
+  bootstrap.profile_prefs.show_notifications = false;
+  bootstrap.profile_prefs.screen_protection = true;
+  pp::dude::present::SessionStore store;
+  store.Initialize(bootstrap);
+  pp::dude::present::SettingsUiState state;
+  state.security_screen_protection_on = true;
+
+  ASSERT_TRUE(pp::dude::present::ToggleScreenProtectionPreference(state, store));
+  EXPECT_FALSE(state.security_screen_protection_on);
+  EXPECT_FALSE(store.Snapshot().profile_prefs.screen_protection);
+  EXPECT_FALSE(store.Snapshot().profile_prefs.show_notifications);
+
+  std::filesystem::remove_all(profile_dir);
 }

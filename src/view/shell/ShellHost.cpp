@@ -2448,6 +2448,26 @@ void ShellHost::SetSecretPage(std::function<bool()> showing) {
   secret_page_ = std::move(showing);
 }
 
+void ShellHost::SetScreenProtectionOn(std::function<bool()> on) {
+  screen_protection_on_ = std::move(on);
+}
+
+SecureScreenDecision ShellHost::SecureScreenWanted() const {
+  const bool protection_on = !screen_protection_on_ || screen_protection_on_();
+  return DecideSecureScreen(state_.pin_gate.active, secret_page_ && secret_page_(),
+                            secret_legible_ && secret_legible_(), protection_on);
+}
+
+void ShellHost::NotifyFramePresented(const bool app_in_front) {
+  const SecureScreenUpdate update = secure_screen_latch_.Presented(SecureScreenWanted(), app_in_front);
+  if (update.legible) {
+    SetViewSecretLegible(*update.legible);
+  }
+  if (update.secret) {
+    SetViewSecretOnScreen(*update.secret);
+  }
+}
+
 void ShellHost::DirtyCallChrome() {
   DataModelHost::Instance().Dirty("window", "call_ring_active");
   DataModelHost::Instance().Dirty("window", "call_ring_pulse");
@@ -5163,15 +5183,12 @@ void ShellHost::Update(ui::Context* context) {
 }
 
 void ShellHost::SyncSecureScreen() {
-  const bool secret = state_.pin_gate.active || (secret_page_ && secret_page_());
-  if (secret != secret_on_screen_) {
-    secret_on_screen_ = secret;
-    SetViewSecretOnScreen(secret);
+  const SecureScreenUpdate update = secure_screen_latch_.Update(SecureScreenWanted());
+  if (update.secret) {
+    SetViewSecretOnScreen(*update.secret);
   }
-  const bool legible = secret && secret_legible_ && secret_legible_();
-  if (legible != secret_legible_on_) {
-    secret_legible_on_ = legible;
-    SetViewSecretLegible(legible);
+  if (update.legible) {
+    SetViewSecretLegible(*update.legible);
   }
 }
 

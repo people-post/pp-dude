@@ -2,10 +2,13 @@
 #include "i18n/LocalizationService.h"
 
 #include "core/crypto/CryptoConstants.h"
+#include "core/product/Platform.h"
 
 #include "config/SessionStore.h"
 #include "config/ToolPermissions.h"
 #include "present/types/Names.h"
+
+#include <cstring>
 
 namespace pp::dude::present {
 
@@ -71,6 +74,17 @@ std::string BiometricSwitchLabel(const std::string& kind) {
   return Tr("settings.security.biometric.face");
 }
 
+Roe<void> ToggleScreenProtectionPreference(SettingsUiState& state, SessionStore& store) {
+  ProfilePreferences prefs = store.Snapshot().profile_prefs;
+  prefs.screen_protection = !prefs.screen_protection;
+  prefs.schema_version = ProfilePreferences::kSchemaVersion;
+  if (auto saved = store.SaveProfilePrefs(prefs); !saved) {
+    return saved.error();
+  }
+  state.security_screen_protection_on = prefs.screen_protection;
+  return {};
+}
+
 void SecuritySettingsSection::BindPorts(SettingsCommands* commands) {
   commands_ = commands;
 }
@@ -88,6 +102,18 @@ SettingsFlushMode SecuritySettingsSection::FlushMode() const {
 }
 
 void SecuritySettingsSection::SyncFromSession(const BootstrapResult& bootstrap, SettingsUiState& state) {
+  state.security_screen_protection_on = bootstrap.profile_prefs.screen_protection;
+  const char* os = Platform::OsName();
+  state.security_screen_protection_shown = ScreenProtectionAvailableForOs(os);
+  if (std::strcmp(os, "android") == 0) {
+    state.security_screen_protection_hint = Tr("settings.security.screen_protection_hint_android");
+  } else if (std::strcmp(os, "ios") == 0) {
+    state.security_screen_protection_hint = Tr("settings.security.screen_protection_hint_ios");
+  } else if (std::strcmp(os, "windows") == 0) {
+    state.security_screen_protection_hint = Tr("settings.security.screen_protection_hint_windows");
+  } else {
+    state.security_screen_protection_hint = Tr("settings.security.screen_protection_hint_desktop");
+  }
   state.group_invite_policy = bootstrap.profile_prefs.group_invite_policy;
   state.group_invite_policy_label = GroupInvitePolicyDisplayLabel(state.group_invite_policy);
   state.call_invite_policy = bootstrap.profile_prefs.call_invite_policy;
@@ -147,7 +173,8 @@ bool SecuritySettingsSection::IsPersisted(const SettingsUiState& state, const Bo
   const bool tools_match =
       state.tool_permissions_summary == ToolPermissionsSummaryLabel(bootstrap.profile_prefs.tool_permissions);
   const bool grace_match = state.unlock_grace_minutes == bootstrap.profile_prefs.unlock_grace_minutes;
-  return invites_match && tools_match && grace_match;
+  const bool screen_match = state.security_screen_protection_on == bootstrap.profile_prefs.screen_protection;
+  return invites_match && tools_match && grace_match && screen_match;
 }
 
 Roe<void> SecuritySettingsSection::Flush(SettingsUiState& state, SessionStore& store) {
@@ -155,7 +182,8 @@ Roe<void> SecuritySettingsSection::Flush(SettingsUiState& state, SessionStore& s
   const bool invites_changed = state.group_invite_policy != prefs.group_invite_policy;
   const bool calls_changed = state.call_invite_policy != prefs.call_invite_policy;
   const bool grace_changed = state.unlock_grace_minutes != prefs.unlock_grace_minutes;
-  if (!invites_changed && !calls_changed && !grace_changed) {
+  const bool screen_changed = state.security_screen_protection_on != prefs.screen_protection;
+  if (!invites_changed && !calls_changed && !grace_changed && !screen_changed) {
     return {};
   }
   if (invites_changed) {
@@ -166,6 +194,9 @@ Roe<void> SecuritySettingsSection::Flush(SettingsUiState& state, SessionStore& s
   }
   if (grace_changed) {
     prefs.unlock_grace_minutes = state.unlock_grace_minutes;
+  }
+  if (screen_changed) {
+    prefs.screen_protection = state.security_screen_protection_on;
   }
   prefs.schema_version = ProfilePreferences::kSchemaVersion;
   if (auto saved = store.SaveProfilePrefs(prefs); !saved) {

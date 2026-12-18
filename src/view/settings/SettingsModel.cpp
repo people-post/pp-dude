@@ -239,6 +239,9 @@ void SettingsModel::Bind(ui::DataModelConstructor& ctor) {
   ctor.Bind("security_biometric_shown", &bindings_.security_biometric_shown);
   ctor.Bind("security_biometric_on", &bindings_.security_biometric_on);
   ctor.Bind("security_biometric_label", &bindings_.security_biometric_label);
+  ctor.Bind("security_screen_protection_shown", &bindings_.security_screen_protection_shown);
+  ctor.Bind("security_screen_protection_on", &bindings_.security_screen_protection_on);
+  ctor.Bind("security_screen_protection_hint", &bindings_.security_screen_protection_hint);
   ctor.Bind("group_invite_policy", &bindings_.group_invite_policy);
   ctor.Bind("group_invite_policy_label", &bindings_.group_invite_policy_label);
   ctor.Bind("call_invite_policy_label", &bindings_.call_invite_policy_label);
@@ -486,6 +489,9 @@ void SettingsModel::DirtyAll(const bool include_profile_nickname) {
                           "security_biometric_shown",
                           "security_biometric_on",
                           "security_biometric_label",
+                          "security_screen_protection_shown",
+                          "security_screen_protection_on",
+                          "security_screen_protection_hint",
                           "group_invite_policy",
                           "group_invite_policy_label",
                           "call_invite_policy_label",
