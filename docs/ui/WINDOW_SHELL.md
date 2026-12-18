@@ -132,13 +132,13 @@ Choose the lightest primitive that fits the user task:
 | Style | API | Use when | Examples |
 |-------|-----|----------|----------|
 | **Pane navigation** | `SetPrimaryPane`, `PushTransient` / `PopTransient` | User stays in a tab; back returns within that tab | Sessions→chat, Contacts→detail (compact uses transient) |
-| **Bottom chrome** | `SetBottomChrome` / `ClearBottomChrome` | IME-replacement bottom panel: remount-only, no scrim, latched IME height or a share of the window (`height_share`) | Mobile/compact emoji **Insert** (a third of the window) |
+| **Bottom chrome** | `SetBottomChrome` / `ClearBottomChrome` | IME-replacement bottom panel: remount-only, no scrim, the latched IME height | The phone's emoji keyboard (INPUT.md § Emoji) |
 | **Modal flow** | `PushLayer` + `FlowCoordinator` | Task blocks the app until finished; may have multiple in-overlay steps | New conversation / group create (`PeoplePickerController`); emoji **React** / expanded Insert overlay |
 | **Atomic feedback** | `ShellFeedback` dialog/toast | One-shot confirm/rename/prompt with no surrounding flow | Delete confirm, rename thread |
 
 `PaneSpec.return_focus_id` (optional): when set, `PushLayer` restores that element on close instead of the live focus target (e.g. expanded emoji Insert → `#draft-input`).
 
-Bottom chrome mounts into `#shell-emoji-keyboard-mount` (sibling of `#shell-root`), lifts `#shell-root` by panel height, and dismisses via Back/Escape (`HandleDismiss`) or the composer ☺ toggle — not a dimming scrim. Open/close remounts that mount only (same deferral rule as call chrome); it does not `SyncLayout` the shell tree.
+Bottom chrome mounts into `#shell-emoji-keyboard-mount` (sibling of `#shell-root`), lifts `#shell-root` by panel height, pads its bottom by the keyboard-free inset (the home indicator), and dismisses via Back/Escape (`HandleDismiss`) or the field's emoji key (a keyboard key while the emoji keyboard is up, `.shell-body--emoji-keyboard`) — not a dimming scrim. Open/close remounts that mount only (same deferral rule as call chrome); it does not `SyncLayout` the shell tree.
 
 **Do not** stack `ShellFeedback::ShowPrompt` on top of an active `PushLayer` flow. Keep wizard steps in the same overlay (or push a dedicated step view on the overlay stack).
 

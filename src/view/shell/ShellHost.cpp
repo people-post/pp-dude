@@ -3246,9 +3246,13 @@ void ShellHost::RefreshSafeAreaInsets(ui::Context* context) {
   keyboard_lift_applied_win_ = sdl.lift_win;
   if (sdl.bottom_dp >= kImeLatchMinDp) {
     last_ime_bottom_dp_ = sdl.bottom_dp;
-    if (bottom_chrome_open_ && !bottom_chrome_fixed_height_) {
+    if (bottom_chrome_open_) {
       bottom_chrome_height_dp_ = std::max(bottom_chrome_height_dp_, last_ime_bottom_dp_);
     }
+  } else {
+    // No keyboard: the inset is the home indicator's (or none; the desktop's simulated one, unless it is a keyboard's).
+    home_indicator_dp_ =
+        std::max(sdl.bottom_dp, safe_area_bottom_from_prefs_dp_ < kImeLatchMinDp ? safe_area_bottom_from_prefs_dp_ : 0);
   }
 
   if (ViewOnIpad() &&
@@ -3291,14 +3295,8 @@ bool ShellHost::SetBottomChrome(const BottomChromeSpec& spec) {
   bottom_chrome_open_ = true;
   bottom_chrome_key_ = spec.key;
   bottom_chrome_rml_path_ = spec.rml_path.empty() ? ViewCatalog::ResolvePath(spec.key) : spec.rml_path;
-  bottom_chrome_fixed_height_ = false;
-  bottom_chrome_height_dp_ = std::max(last_ime_bottom_dp_ > 0 ? last_ime_bottom_dp_ : 0, kDefaultEmojiKeyboardPanelDp);
-  if (spec.height_share > 0.f && context_) {
-    const float ratio = context_->GetDensityIndependentPixelRatio();
-    const float window_dp = static_cast<float>(context_->GetDimensions().y) / (ratio > 0.f ? ratio : 1.f);
-    bottom_chrome_height_dp_ = static_cast<int>(std::lround(window_dp * spec.height_share));
-    bottom_chrome_fixed_height_ = true;
-  }
+  // The keyboard's last height, so the field above stays put when the panel takes over from the keyboard.
+  bottom_chrome_height_dp_ = last_ime_bottom_dp_ > 0 ? last_ime_bottom_dp_ : kDefaultEmojiKeyboardPanelDp;
   state_.safe_area_bottom_dp = std::max(state_.safe_area_bottom_dp, bottom_chrome_height_dp_);
   RemountBottomChrome();
   ApplySafeAreaLayout();
@@ -3312,7 +3310,6 @@ void ShellHost::ClearBottomChrome() {
   }
   bottom_chrome_open_ = false;
   bottom_chrome_height_dp_ = 0;
-  bottom_chrome_fixed_height_ = false;
   bottom_chrome_key_.clear();
   bottom_chrome_rml_path_.clear();
   RemountBottomChrome();
@@ -3448,7 +3445,11 @@ void ShellHost::ApplySafeAreaLayout() {
   if (ui::Element* panel = doc->GetElementById("shell-emoji-keyboard-panel")) {
     set_dp(panel, "height",
            bottom_chrome_dp > 0.f ? bottom_chrome_dp : static_cast<float>(kDefaultEmojiKeyboardPanelDp));
+    // The keyboard's height reaches the screen bottom; its keys end above the home indicator, and so do the panel's.
+    set_dp(panel, "padding-bottom", static_cast<float>(home_indicator_dp_));
   }
+  // The emoji keyboard is up: the emoji key in the field shows a keyboard (back to the on-screen keyboard).
+  doc->SetClass("shell-body--emoji-keyboard", bottom_chrome_open_ && bottom_chrome_key_ == "emoji_picker");
 
   if (state_.layout_mode == LayoutMode::Expanded) {
     // The send-preview tray rises from the conversation's own bottom edge, so its layer (the dim and the tray) spans the

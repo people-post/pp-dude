@@ -175,6 +175,8 @@ public:
    *  @param restore_composer_focus When true (popover), focus the composer after insert.
    *         When false (keyboard panel), advance caret only so the OSK stays dismissed. */
   void InsertEmojiIntoDraft(const std::string& emoji, bool restore_composer_focus = true) override;
+  /** The emoji keyboard's delete key: the draft's last character (a whole emoji) goes; the caret stays at the end. */
+  void EraseLastFromDraft();
   /** Toggle a reaction from the emoji picker (public for Application wiring). */
   void ReactWithEmoji(const std::string& message_id, const std::string& emoji);
   void BindShellSetup(ShellSetupPorts ports);
@@ -931,7 +933,7 @@ private:
   // The ask-AI panel's side of the screen (AskAiPanelHost).
   bool AskAiCompact() const override;
   bool AskAiSideAvailable() const override;
-  void AskAiOpenEmoji(std::function<void(const std::string& emoji)> insert) override;
+  void AskAiOpenEmoji(EmojiField field) override;
   std::string AskAiSharedThread(bool create) override;
   std::string AskAiNewThread() override;
   std::vector<AskAiRow> AskAiRecentRows(const std::string& thread_id, size_t limit) override;

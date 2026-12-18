@@ -514,10 +514,9 @@ std::string ShellLayoutRml::BottomChrome() const {
     out << " surface-chrome--solid";
   }
   out << "\" id=\"shell-emoji-keyboard-panel\">";
-  // The rounded sheet stands on the panel, which is the composer's colour, so the bar above runs on behind its corners.
-  out << "<div class=\"shell-emoji-keyboard-sheet\">";
+  // A keyboard, not a sheet: the composer's colour runs on into it with no edge.
   out << "<div class=\"shell-emoji-keyboard-body\" id=\"shell-bottom-chrome-body\"></div>";
-  out << "</div></div></div>";
+  out << "</div></div>";
   return out.str();
 }
 

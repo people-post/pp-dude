@@ -128,6 +128,7 @@
 #include "view/avatar/AvatarViewController.h"
 #include "view/QrFullController.h"
 #include "view/avatar/ElementAvatarCrop.h"
+#include "view/ElementEmojiGrid.h"
 #include "present/scan/QrScanController.h"
 #include "view/scan/ElementScanPreview.h"
 #include "present/contacts/ContactsNotifyPorts.h"
@@ -1454,6 +1455,7 @@ bool Application::InitializeUiHost(const char* window_title, int window_width, i
   RegisterCallVideoTileElement();
   RegisterScanPreviewElement();
   RegisterAvatarCropElement();
+  RegisterEmojiGridElement();
 
 #ifdef PP_ENABLE_DEBUGGER
   ui::Debugger::Initialise(ui::CreateContext("debugger", ui::Vector2i(0, 0)));
@@ -2823,6 +2825,9 @@ void Application::WireUnlockPinAndFlow() {
     if (mascot_packs_) {
       mascot_packs_->OnBackground(); // a clean move away: the look pack's crash guard is cleared
     }
+    if (emoji_picker_) {
+      emoji_picker_->FlushRecents(); // the emoji tapped while the keyboard is up, kept before the app may be ended
+    }
     TouchGrace(); // best effort: a phone already locked keeps the entry unreadable and the touch is skipped
     StopGraceTimer();
     if (badges_) {
@@ -3250,11 +3255,16 @@ bool Application::MountPresenters(ui::Context* context) {
 
   EmojiPickerNotifyPorts emoji_notify;
   emoji_notify.open_insert = [this]() {
-    emoji_picker_->OpenInsert(
-        [this](std::string emoji, bool restore_focus) { chat_->InsertEmojiIntoDraft(emoji, restore_focus); });
+    emoji_picker_->OpenInsert({"draft-input",
+                               [this](const std::string& emoji, const bool restore_focus) {
+                                 chat_->InsertEmojiIntoDraft(emoji, restore_focus);
+                               },
+                               [this]() { chat_->EraseLastFromDraft(); }});
   };
-  emoji_notify.open_insert_into = [this](std::function<void(const std::string& emoji)> insert) {
-    emoji_picker_->OpenInsert([insert = std::move(insert)](std::string emoji, bool) { insert(emoji); });
+  emoji_notify.open_insert_into = [this](EmojiField field) {
+    emoji_picker_->OpenInsert({std::move(field.id),
+                               [insert = std::move(field.insert)](const std::string& emoji, bool) { insert(emoji); },
+                               std::move(field.erase_last)});
   };
   emoji_notify.open_react = [this](const std::string& message_id) {
     emoji_picker_->OpenReact(message_id,
@@ -3328,6 +3338,7 @@ bool Application::MountPresenters(ui::Context* context) {
     people_picker_->BindContactsPorts({});
     people_picker_->BindPickerPorts({});
     if (emoji_picker_) {
+      emoji_picker_->FlushRecents();
       emoji_picker_->BindShellNavigation({});
       emoji_picker_->BindShellFeedback({});
       emoji_picker_->BindFlowCoordinator({});
@@ -3916,6 +3927,7 @@ void Application::Run() {
     shell_->Update(ctx);
     ctx->Update();
     chat_->AfterLayout();
+    emoji_picker_->AfterLayout();
     shell_->NotifyFrameEnd(ctx);
     if (!Backend::CanRender())
       return;
@@ -3978,6 +3990,7 @@ void Application::Run() {
     }
     const auto layout_done = std::chrono::steady_clock::now();
     chat_->AfterLayout();
+    emoji_picker_->AfterLayout();
     // After Context::Update (which resets next_update_timeout): arm power-save for shell timers.
     shell_->NotifyFrameEnd(context);
     qr_scan_->NotifyFrameEnd();
@@ -4073,6 +4086,9 @@ void Application::Shutdown() {
   shutdown_run_ = true;
   if (mascot_packs_) {
     mascot_packs_->OnBackground(); // a normal quit: the look pack's crash guard is cleared
+  }
+  if (emoji_picker_) {
+    emoji_picker_->FlushRecents();
   }
   StartupMark("shutdown_begin");
   StartupPhase shutdown_total("Application::Shutdown");

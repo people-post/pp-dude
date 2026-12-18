@@ -189,13 +189,11 @@ struct PaneSpec {
   bool modal = false;
 };
 
-/** IME-replacement bottom panel (mobile/compact); not a modal overlay. */
+/** IME-replacement bottom panel (mobile/compact); not a modal overlay. It takes the on-screen keyboard's last height
+ *  (ShellHost), like the keyboard it stands in for. */
 struct BottomChromeSpec {
   std::string key;
   std::string rml_path;
-  /** > 0: the panel is this share of the window's height (a sheet, Kenneth 2026-11-05: about a third) and keeps it;
-   *  0: it takes the on-screen keyboard's height, like the keyboard it stands in for. */
-  float height_share = 0.f;
 };
 
 struct PaneState {

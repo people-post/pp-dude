@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ai/hub/AgentSession.h"
+#include "present/EmojiPickerNotifyPorts.h"
 #include "present/SupportAsk.h"
 #include "present/chat/AgentTurnController.h"
 #include "present/chat/AgentBusyRules.h"
@@ -84,8 +85,8 @@ public:
   virtual bool AskAiIntroSeen() const = 0;
   virtual void AskAiMarkIntroSeen() = 0;
   virtual void AskAiToast(const std::string& text) = 0;
-  /** The emoji sheet for the panel's input: `insert` runs with each emoji picked. */
-  virtual void AskAiOpenEmoji(std::function<void(const std::string& emoji)> insert) { (void)insert; }
+  /** The emoji picker for the panel's input. */
+  virtual void AskAiOpenEmoji(EmojiField field) { (void)field; }
 
   // --- the PP 客服 mode (a settings "?") -------------------------------------------------------------------
   /** Messaging is up (just after unlocking it is not yet: nothing can be found or sent). */
@@ -153,8 +154,10 @@ public:
   void PickPicture(bool camera);
   /** The bold plus (Kenneth 2026-11-07): the chat composer's floating Camera / Photos / File card; none in PP 客服 mode. */
   std::vector<ContextMenuAction> AttachMenu();
-  /** The emoji key: an emoji picked in the sheet goes at the end of the draft. */
+  /** The emoji key: an emoji picked goes at the end of the draft; the emoji keyboard's delete key takes off the last
+      character. */
   void InsertEmoji(const std::string& emoji);
+  void EraseLastCharacter();
   void RemovePicture();
 
   // --- from the chat screen -------------------------------------------------------------------------

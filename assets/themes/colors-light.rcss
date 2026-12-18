@@ -1268,31 +1268,45 @@ select selectbox option:hover {
   background-color: #ffffff;
 }
 
-.shell-page-sheet-grabber,
-.emoji-sheet-grabber {
+.shell-page-sheet-grabber {
   background-color: #3c3c434c;
 }
 
-/* The composer's emoji sheet: the panel is the composer's colour behind the sheet's rounded top. */
+/* The emoji keyboard: the composer's colour, the field's bar running on into it. */
 .shell-emoji-keyboard-panel.surface-chrome {
   background-color: #f2f2f7;
   border-width: 0;
-}
-
-.shell-emoji-keyboard-sheet {
-  background-color: #ffffff;
 }
 
 .emoji-sheet-header .sheet-title {
   color: #000000;
 }
 
-.emoji-sheet-close .sheet-icon-disc {
+.emoji-keyboard-head-text {
+  color: #3c3c4399;
+}
+
+.emoji-keyboard-tab--active {
   background-color: #7878801f;
 }
 
-.emoji-sheet-close svg {
+.emoji-keyboard-tab-icon,
+.emoji-picker-rail-icon {
   image-color: #3c3c4399;
+}
+
+.emoji-keyboard-tab--active .emoji-keyboard-tab-icon,
+.emoji-picker-rail-tab--active .emoji-picker-rail-icon {
+  image-color: #000000;
+}
+
+.emoji-keyboard-delete svg {
+  image-color: #3c3c4399;
+}
+
+.emoji-key-popup {
+  background-color: #ffffff;
+  box-shadow: 0 2dp 8dp #00000029;
 }
 
 .shell-page-sheet .shell-page-sheet-close,
@@ -3205,6 +3219,11 @@ input.checkbox:checked {
 .shell-chat-overlay .prompt-emoji-btn .prompt-icon-home-emoji,
 .ask-ai .prompt-emoji-btn .prompt-icon-home-emoji,
 .shell-body--wide .prompt-composer--wide .prompt-emoji-btn .prompt-icon-home-emoji {
+  background-color: #007aff1f;
+  image-color: #007aff;
+}
+
+.prompt-emoji-btn .prompt-icon-keyboard-key {
   background-color: #007aff1f;
   image-color: #007aff;
 }

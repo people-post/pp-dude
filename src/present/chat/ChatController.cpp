@@ -11,6 +11,7 @@
 #include "view/chat/PendingUploadDom.h"
 #include "view/chat/ChatMenuTarget.h"
 #include "view/Clipboard.h"
+#include "view/TextErase.h"
 #include "view/chat/ChatPage.h"
 #include "view/chat/ChatScreenModels.h"
 #include "platform/TouchFingers.h"
@@ -1196,6 +1197,21 @@ void ChatController::InsertEmojiIntoDraft(const std::string& emoji, bool restore
   // Popover close remounts via SyncLayout; place caret after remount too.
   focus_draft_after_sync_ = true;
   draft_input_.FocusAtEnd();
+}
+
+void ChatController::EraseLastFromDraft() {
+  if (chat_.compose_disabled) {
+    return;
+  }
+  const std::string next = WithoutLastCharacter(chat_.draft.c_str());
+  if (next.size() == chat_.draft.size()) {
+    return;
+  }
+  chat_.draft = next.c_str();
+  DataModelHost::Instance().Dirty("chat", "draft");
+  if (draft_input_.SetText(next)) {
+    draft_input_.CaretToEnd();
+  }
 }
 
 void ChatController::ReactWithEmoji(const std::string& message_id, const std::string& emoji) {
@@ -8828,9 +8844,9 @@ void ChatController::OnAgentTurnEnded(const std::string& thread_id) {
 
 // --- the ask-AI panel (DEV/PLAN-ui-batch5-ask-ai.md 5a) ---------------------------------------------------
 
-void ChatController::AskAiOpenEmoji(std::function<void(const std::string& emoji)> insert) {
+void ChatController::AskAiOpenEmoji(EmojiField field) {
   if (emoji_picker_notify_.open_insert_into) {
-    emoji_picker_notify_.open_insert_into(std::move(insert));
+    emoji_picker_notify_.open_insert_into(std::move(field));
   }
 }
 

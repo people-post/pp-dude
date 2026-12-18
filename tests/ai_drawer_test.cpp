@@ -826,6 +826,34 @@ TEST_F(ShellDrawerTest, TheShellRootLiftIsGoneWhenTheKeyboardOrEmojiSheetGoes) {
   EXPECT_EQ(bottom(), rest_chats) << "emoji sheet gone: the lift is dropped";
 }
 
+// The emoji keyboard (INPUT.md § Emoji): at the keyboard's height (280dp before any keyboard was up), its keys above the
+// home indicator; while it is up the document says so, for the field's emoji key to show a keyboard.
+TEST_F(ShellDrawerTest, TheEmojiKeyboardEndsAboveTheHomeIndicatorAndTheDocumentSaysItIsUp) {
+  host_.SetSafeAreaInsetsFromPrefs(59, 34);
+  host_.RefreshSafeAreaInsets(context_);
+  host_.SelectNavTab(NavTab::Sessions);
+  host_.SyncLayout();
+  Settle();
+  ui::ElementDocument* document = context_->GetDocument(0);
+  ui::ElementPtr mount = document->CreateElement("div"); // as in the app's shell page, beside #shell-root
+  mount->SetId("shell-emoji-keyboard-mount");
+  document->AppendChild(std::move(mount));
+  EXPECT_FALSE(document->IsClassSet("shell-body--emoji-keyboard"));
+  BottomChromeSpec spec;
+  spec.key = "emoji_picker";
+  host_.SetBottomChrome(spec);
+  Settle();
+  ui::Element* panel = ById("shell-emoji-keyboard-panel");
+  ASSERT_NE(panel, nullptr);
+  EXPECT_EQ(panel->GetProperty<float>("height"), 280.f);
+  EXPECT_EQ(panel->GetProperty<float>("padding-bottom"), 34.f);
+  EXPECT_TRUE(document->IsClassSet("shell-body--emoji-keyboard"));
+  host_.ClearBottomChrome();
+  Settle();
+  EXPECT_EQ(ById("shell-emoji-keyboard-panel"), nullptr);
+  EXPECT_FALSE(document->IsClassSet("shell-body--emoji-keyboard"));
+}
+
 // iPad: the on-screen keyboard lifts #shell-root by its cover in both layouts — the phone layout in a narrow window and
 // the wide one full screen — so a chat's composer sits right above it.
 TEST_F(ShellDrawerTest, TheKeyboardLiftsTheShellInBothLayouts) {
