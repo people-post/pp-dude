@@ -1,0 +1,14 @@
+# Adaptive layout — phases
+
+One branch and one draft pull request for the project, with a commit per step. The build starts after the 1.2 cut
+settles. The view/present seam (AL006) is agreed before al1.
+
+| Phase | What | Decisions |
+|---|---|---|
+| al1 | **One model in the rail layout.** The wide layout uses the tab's `NavStack`: the main pane is the stack's top, pushed pages open in the detail column, and tabs keep their stacks. Features open routes. `ClearTabContext`, the conversion on a mode change, and the controllers' layout branches go. The window switch stays at 768dp for this phase. | AL002, AL004, AL006 |
+| al2 | **The widths.** The window switches capsule/rail at 600dp, and the tablet rule and `ForDevice` go. The column picks split or stacked from its own width (700dp), with hysteresis. The rail gets the stacked presentation for 600–763dp. One tab list feeds the capsule and the rail. | AL001, AL003, AL007 |
+| al3 | **One view per piece,** one merge per commit, smallest first: forward_progress, group_list, news_reader, picture_send, people_picker, contacts + contact_detail, the AI list (with home.rml's desktop list and the drawer's rows), settings (settings_wide + settings_detail into settings, the sections' classes), composer, chat. `KeyForLayout` goes with the last. | AL005 |
+| al4 | **Docs:** WINDOW_SHELL.md for the one model and the widths, UI_DESIGN_SYSTEM's wide rules, and nav-stacks DESIGN § 7 marked superseded. | — |
+
+Each phase leaves both layouts working, with the full ctest and the lint job green. Tests that read a `_wide` view move
+to the merged view in the same commit.
