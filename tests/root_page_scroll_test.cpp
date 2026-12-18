@@ -45,11 +45,14 @@ public:
   double now = 0.0;
 };
 
+/** The asset with its CRs dropped: a Windows checkout has CRLF line ends (core.autocrlf), and `Part` matches "\n". */
 std::string Asset(const std::string& relative) {
   std::ifstream in(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / relative, std::ios::binary);
   std::ostringstream out;
   out << in.rdbuf();
-  return out.str();
+  std::string text = out.str();
+  std::erase(text, '\r');
+  return text;
 }
 
 /** The part of a view from `begin` up to (not including) `end`, its bindings dropped. */
