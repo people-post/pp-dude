@@ -478,8 +478,8 @@ public:
   void SetSecretPage(std::function<bool()> showing);
   /** The persisted profile switch; absent callback preserves the secure default. */
   void SetScreenProtectionOn(std::function<bool()> on);
-  /** Called only after a frame was actually presented; releases protection after a secret-free foreground frame. */
-  void NotifyFramePresented(bool app_in_front);
+  /** Reports the swap result; releases protection only after a successful secret-free foreground frame. */
+  void NotifyFramePresented(bool present_succeeded, bool app_in_front);
   /** The chat open in the wide layout's main pane ("" none): the call's picture shows in the call's own chat only. */
   void SetOpenChatThread(std::function<std::string()> thread_id);
   /** True while a secret can be read on screen (the recovery phrase shown): SecureScreen::SetSecretLegible. */

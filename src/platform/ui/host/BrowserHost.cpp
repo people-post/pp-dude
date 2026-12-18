@@ -805,7 +805,7 @@ void Backend::BeginFrame() {
   data->render_interface.BeginFrame();
 }
 
-void Backend::PresentFrame() {
+bool Backend::PresentFrame() {
   UI_ASSERT(data);
 
   data->render_interface.EndFrame();
@@ -821,8 +821,14 @@ void Backend::PresentFrame() {
 
   MobileGlLifecycle::BindIosPresentTargets(data->uikit_framebuffer, data->uikit_renderbuffer);
 
+#if SDL_MAJOR_VERSION >= 3
+  const bool presented = SDL_GL_SwapWindow(data->window);
+#else
   SDL_GL_SwapWindow(data->window);
+  const bool presented = false; // SDL2 cannot report success: retain capture protection conservatively.
+#endif
 
   // Optional, used to mark frames during performance profiling.
   UI_FrameMark;
+  return presented;
 }

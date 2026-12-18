@@ -2458,8 +2458,9 @@ SecureScreenDecision ShellHost::SecureScreenWanted() const {
                             secret_legible_ && secret_legible_(), protection_on);
 }
 
-void ShellHost::NotifyFramePresented(const bool app_in_front) {
-  const SecureScreenUpdate update = secure_screen_latch_.Presented(SecureScreenWanted(), app_in_front);
+void ShellHost::NotifyFramePresented(const bool present_succeeded, const bool app_in_front) {
+  const SecureScreenUpdate update =
+      secure_screen_latch_.Presented(SecureScreenWanted(), present_succeeded, app_in_front);
   if (update.legible) {
     SetViewSecretLegible(*update.legible);
   }

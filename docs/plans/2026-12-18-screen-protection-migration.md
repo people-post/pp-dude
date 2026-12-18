@@ -16,3 +16,7 @@ Add the P012 user switch to the current settings and shell architecture. It cont
 - Depends on current `SecureScreen` platform adapters and `Application::Run` present points.
 - Parent agent owns builds and hardware checks. Required follow-up: focused config, settings, and view tests, then desktop/Android/iOS validation of the actual OS exclusion mechanisms.
 - Deliberately omit the old local-only `PP_BROWSER_DEV_SCREEN_PROTECTION_OFF` option; the accepted product default remains on in every build.
+
+## Implemented and verified
+
+Mac Release app build passed. Config JSON30, settings7, pure protection policy6 and rendered settings/security18 tests passed; policy suite repeated50 times. All app lint checks passed. Independent review's failed-swap issue was fixed by returning SDL3 swap success from the backend, passing it through both draw paths, and retaining protection on failure; a regression covers that path. Final review accepted the correction. Platform capture/app-switcher enforcement has not been verified on devices. CI/merge tracked in the integration plan.

@@ -77,6 +77,7 @@ struct ProcessEventsCounts {
 ProcessEventsCounts TakeProcessEventsCounts();
 
 void BeginFrame();
-void PresentFrame();
+// True only when the window's swap succeeded; callers must keep capture protection on after a failed swap.
+bool PresentFrame();
 
 } // namespace Backend

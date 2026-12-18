@@ -3934,8 +3934,8 @@ void Application::Run() {
       return;
     Backend::BeginFrame();
     ctx->Render();
-    Backend::PresentFrame();
-    shell_->NotifyFramePresented(AppLifecycle::IsForeground());
+    const bool presented = Backend::PresentFrame();
+    shell_->NotifyFramePresented(presented, AppLifecycle::IsForeground());
   });
 #endif
   while (true) {
@@ -4008,8 +4008,8 @@ void Application::Run() {
       context->Render();
       // Our own work ends here. Present can block on vsync or an occluded window, which is not jank.
       const auto draw_done = std::chrono::steady_clock::now();
-      Backend::PresentFrame();
-      shell_->NotifyFramePresented(AppLifecycle::IsForeground() && !DesktopWindowChrome::IsHidden());
+      const bool presented = Backend::PresentFrame();
+      shell_->NotifyFramePresented(presented, AppLifecycle::IsForeground() && !DesktopWindowChrome::IsHidden());
       if (mascot_packs_) {
         mascot_packs_->OnFramePresented(); // the downloaded looks drawn got through a frame: the crash guard clears
       }

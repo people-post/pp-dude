@@ -31,9 +31,10 @@ public:
     return update;
   }
 
-  SecureScreenUpdate Presented(const SecureScreenDecision wanted, const bool app_in_front) {
+  SecureScreenUpdate Presented(const SecureScreenDecision wanted, const bool present_succeeded,
+                               const bool app_in_front) {
     SecureScreenUpdate update;
-    if (!app_in_front) {
+    if (!present_succeeded || !app_in_front) {
       return update;
     }
     if (!wanted.legible && legible_) {

@@ -33,8 +33,8 @@ TEST(SecureScreenPolicyTest, ProtectionLowersOnlyAfterASecretFreeForegroundFrame
   EXPECT_TRUE(*raised.secret);
 
   EXPECT_FALSE(latch.Update({.secret = false, .legible = false}).secret.has_value());
-  EXPECT_FALSE(latch.Presented({.secret = false, .legible = false}, false).secret.has_value());
-  const auto released = latch.Presented({.secret = false, .legible = false}, true);
+  EXPECT_FALSE(latch.Presented({.secret = false, .legible = false}, true, false).secret.has_value());
+  const auto released = latch.Presented({.secret = false, .legible = false}, true, true);
   ASSERT_TRUE(released.secret.has_value());
   EXPECT_FALSE(*released.secret);
 }
@@ -42,9 +42,22 @@ TEST(SecureScreenPolicyTest, ProtectionLowersOnlyAfterASecretFreeForegroundFrame
 TEST(SecureScreenPolicyTest, VisiblePhraseKeepsProtectionRaisedWhenTheSwitchIsOff) {
   pp::dude::view::SecureScreenLatch latch;
   EXPECT_TRUE(latch.Update({.secret = true, .legible = true}).secret.value_or(false));
-  EXPECT_FALSE(latch.Presented({.secret = true, .legible = true}, true).secret.has_value());
-  EXPECT_FALSE(latch.Presented({.secret = true, .legible = false}, true).secret.has_value());
-  const auto released = latch.Presented({.secret = false, .legible = false}, true);
+  EXPECT_FALSE(latch.Presented({.secret = true, .legible = true}, true, true).secret.has_value());
+  EXPECT_FALSE(latch.Presented({.secret = true, .legible = false}, true, true).secret.has_value());
+  const auto released = latch.Presented({.secret = false, .legible = false}, true, true);
   ASSERT_TRUE(released.secret.has_value());
   EXPECT_FALSE(*released.secret);
+}
+
+TEST(SecureScreenPolicyTest, FailedPresentKeepsTheLastSecretFrameProtected) {
+  pp::dude::view::SecureScreenLatch latch;
+  latch.Update({.secret = true, .legible = true});
+  const auto failed = latch.Presented({.secret = false, .legible = false}, false, true);
+  EXPECT_FALSE(failed.secret.has_value());
+  EXPECT_FALSE(failed.legible.has_value());
+  const auto successful = latch.Presented({.secret = false, .legible = false}, true, true);
+  ASSERT_TRUE(successful.secret.has_value());
+  ASSERT_TRUE(successful.legible.has_value());
+  EXPECT_FALSE(*successful.secret);
+  EXPECT_FALSE(*successful.legible);
 }
