@@ -3,8 +3,12 @@
 #include "media/AudioSession.h"
 #include "media/types/IMediaView.h"
 
+#include "view/ShellTypes.h"
+
 #include <cstdint>
 #include <optional>
+#include <string>
+#include <vector>
 #include "present/types/Names.h"
 
 namespace pp::dude::present {
@@ -106,6 +110,55 @@ inline const char* AudioOutputName(const AudioSession::AudioOutput output) {
       break;
   }
   return "unknown";
+}
+
+/** AudioOutputName's inverse, for the Audio menu's choice; nothing for a word that names no output. */
+inline std::optional<AudioSession::AudioOutput> AudioOutputFromName(const std::string& name) {
+  using Output = AudioSession::AudioOutput;
+  for (const Output output : {Output::Earpiece, Output::Speaker, Output::Wired, Output::Bluetooth, Output::Other}) {
+    if (name == AudioOutputName(output)) {
+      return output;
+    }
+  }
+  return std::nullopt;
+}
+
+/**
+ * The call's output control from the outputs the device has now (the audio owner's, read from the OS): none with one
+ * output (a tablet with no earpiece), the Audio menu when a headset, Bluetooth or another output is among them, else
+ * the speaker toggle. A platform that lists no outputs keeps the toggle where it has one (`supports_toggle`).
+ */
+inline CallOutputControl CallOutputControlFor(const std::vector<AudioSession::AudioOutput>& outputs,
+                                              const bool supports_toggle) {
+  using Output = AudioSession::AudioOutput;
+  if (outputs.empty()) {
+    return supports_toggle ? CallOutputControl::Toggle : CallOutputControl::None;
+  }
+  int known = 0;
+  bool other = false;
+  for (const Output output : outputs) {
+    if (output == Output::Unknown) {
+      continue;
+    }
+    ++known;
+    other = other || (output != Output::Earpiece && output != Output::Speaker);
+  }
+  if (known <= 1) {
+    return CallOutputControl::None;
+  }
+  return other ? CallOutputControl::Menu : CallOutputControl::Toggle;
+}
+
+/** The Audio menu's entries: each output there is, in the OS's order, `current` where the call is heard now. */
+inline std::vector<CallOutputEntry> CallOutputEntriesFor(const std::vector<AudioSession::AudioOutput>& outputs,
+                                                         const AudioSession::AudioOutput current) {
+  std::vector<CallOutputEntry> entries;
+  for (const AudioSession::AudioOutput output : outputs) {
+    if (output != AudioSession::AudioOutput::Unknown) {
+      entries.push_back({.kind = AudioOutputName(output), .current = output == current});
+    }
+  }
+  return entries;
 }
 
 /** How a speaker tap changes the route (CallPresenter::ToggleSpeaker). */

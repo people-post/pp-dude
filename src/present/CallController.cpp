@@ -4,6 +4,7 @@
 
 #include <chrono>
 
+#include "media/AudioOwner.h"
 #include "media/AudioSession.h"
 #include "live/LiveAdaptation.h"
 #include "media/types/IMediaView.h"
@@ -73,6 +74,29 @@
 
 namespace pp::dude::present {
 
+namespace {
+
+/** The phone's call screen's system call, as the audio owner's hint (AudioOwner::NoteSystemCall). Never waits. */
+void NoteSystemCall(const ICallSystemUi::SystemCall call) {
+  using SystemCall = ICallSystemUi::SystemCall;
+  switch (call) {
+    case SystemCall::None:
+      AudioOwner::Instance().NoteSystemCallEnded();
+      return;
+    case SystemCall::EndsAtOnce:
+      AudioOwner::Instance().NoteSystemCall(AudioOwner::SystemCallKind::EndsAtOnce);
+      return;
+    case SystemCall::ShownPending:
+      AudioOwner::Instance().NoteSystemCall(AudioOwner::SystemCallKind::ShownPending);
+      return;
+    case SystemCall::CallsOwn:
+      AudioOwner::Instance().NoteSystemCall(AudioOwner::SystemCallKind::CallsOwn);
+      return;
+  }
+}
+
+} // namespace
+
 CallController::CallController()
     : system_call_screen_(
           ICallSystemUi::Instance(),
@@ -90,6 +114,7 @@ CallController::CallController()
               .pin_locked = [this]() { return pin_locked_ && pin_locked_(); },
               .audio_managed = [](const bool managed) { AudioSession::SetSystemManaged(managed); },
               .audio_activated = [](const bool active) { AudioSession::NotifySystemActivation(active); },
+              .system_call = [](const ICallSystemUi::SystemCall call) { NoteSystemCall(call); },
           }),
       local_hold_(LocalHoldPorts()) {
   redirectLogger("CallController");
@@ -493,7 +518,8 @@ CallChromeLayer CaptureCallChrome(const CallRingState& ring, const CallInProgres
       .in_call_guests = GuestActionsKey(in_call.guest_actions),
       .in_call_show_retry = in_call.show_retry,
       .in_call_calling = in_call.calling,
-      .in_call_show_speaker = in_call.show_speaker,
+      .in_call_output_control = in_call.output_control,
+      .in_call_outputs = in_call.outputs,
       .in_call_show_camera = in_call.show_camera,
       .in_call_show_flip = in_call.show_flip,
       .in_call_participant_count = in_call.participant_count,
@@ -557,6 +583,7 @@ CallChromeLayer CaptureCallChrome(const CallRingState& ring, const CallInProgres
       .in_call_reconnect_ok = in_call.reconnect_ok,
       .in_call_reconnect_fading = in_call.reconnect_fading,
       .in_call_reconnect_dim = in_call.reconnect_dim,
+      .in_call_mic_silent = in_call.mic_silent,
   };
 }
 
@@ -1506,7 +1533,8 @@ void CallController::RenderFailedPage(const CallFailedPage& page, const int64_t 
   in_call.quality_hint = "";
   in_call.show_retry = !page.dropped; // the desktop bar's icon: Call again (a dropped call's page closes by itself)
   in_call.show_invite = false;
-  in_call.show_speaker = false;
+  in_call.output_control = CallOutputControl::None;
+  in_call.outputs.clear();
   in_call.show_camera = false;
   in_call.show_flip = false;
   in_call.calling = false;
@@ -1532,7 +1560,7 @@ void CallController::RenderAnswering(const CallScreen& screen, const CallMediaSc
   in_call_.stage_visible = screen.answered_video;
   in_call_.remote_video = false;
   in_call_.remote_placeholder = screen.answered_video ? ViewText("call.placeholder.starting_video").c_str() : "";
-  in_call_.show_speaker = screen.show_speaker;
+  ApplyOutputControl(screen.show_speaker);
   ApplySpeakerView(presenter_.SpeakerView()); // the choice may be made before media opens
   in_call_.thread_id = screen.thread_id.c_str();
   // The answer's story from here ("You answered", setting up the encrypted line), in the layout the call will keep: a
@@ -1691,7 +1719,7 @@ void CallController::FillInCallFromScreen(const CallScreen& screen, const int64_
   in_call.call_id = screen.call_id;
   in_call.thread_id = screen.thread_id.c_str();
   in_call.muted = screen.muted;
-  in_call.show_speaker = screen.show_speaker;
+  ApplyOutputControl(screen.show_speaker);
   in_call.speaker_on = screen.speaker_on;
   in_call.speaker_pending = false;
   in_call.speaker_label = ViewText("call.control.speaker").c_str();
@@ -1982,6 +2010,12 @@ void CallController::ToggleSpeaker() {
   presenter_.ToggleSpeaker();
 }
 
+void CallController::ChooseOutput(const std::string& kind) {
+  if (const auto output = AudioOutputFromName(kind)) {
+    presenter_.ChooseOutput(*output);
+  }
+}
+
 void CallController::SetDevRouteReorderSkip(std::function<bool()> skip) {
   presenter_.SetDevRouteReorderSkip(std::move(skip));
 }
@@ -2066,13 +2100,27 @@ void CallController::ApplyLocalMedia(IMediaView& media, const CallMediaScreen& f
   // while the front camera is in use (#83).
   in_call.camera_front = camera_engine_on_ && media.CameraFrontFacing();
   SyncCameraRotation(media, camera_engine_on_);
-  in_call.show_speaker = AudioSession::SupportsSpeakerToggle();
-  ApplySpeakerView(presenter_.SpeakerView()); // each refresh: the OS may move the sound without a tap
+  ApplyOutputControl(AudioSession::SupportsSpeakerToggle()); // a headset plugged in or out shows at the next refresh
+  ApplySpeakerView(presenter_.SpeakerView());                // each refresh: the OS may move the sound without a tap
+  in_call.mic_silent = frame.media.mic_silent;
   in_call.show_camera = frame.media.show_camera;
   in_call.show_flip = ShowsCameraFlip(ViewOnMobile(), in_call.show_camera, camera_engine_on_);
   in_call.on_hold = frame.media.on_hold;
   in_call.peer_reconnecting = frame.media.peer_reconnecting;
   in_call.video_paused = frame.media.video_send_paused;
+}
+
+void CallController::ApplyOutputControl(const bool can_toggle) {
+  // The outputs as the audio owner last read them from the OS; a demo scene's device lists none (the toggle).
+  std::vector<AudioSession::AudioOutput> outputs;
+  AudioSession::AudioOutput current = AudioSession::AudioOutput::Unknown;
+  if (demo_started_ms_ == 0) {
+    const std::shared_ptr<const AudioOwner::Published> audio = AudioOwner::Instance().Read();
+    outputs = audio->outputs;
+    current = audio->output;
+  }
+  in_call_.output_control = CallOutputControlFor(outputs, can_toggle);
+  in_call_.outputs = CallOutputEntriesFor(outputs, current);
 }
 
 void CallController::ApplySpeakerView(const CallSpeakerView& view) {
@@ -2473,6 +2521,7 @@ void CallController::RenderDemoInCall(const DemoCallFrame& f, const int64_t now_
   in_call_.remote_placeholder = "";
   in_call_.on_hold = frame.media.on_hold;
   in_call_.peer_reconnecting = frame.media.peer_reconnecting;
+  in_call_.mic_silent = frame.media.mic_silent;
   ApplyStatusLine(f.screen, frame, now_ms);
   ApplyConnectStory(frame);
   ApplyCardLine(frame);

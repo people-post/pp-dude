@@ -7,6 +7,7 @@
 #include "calls/types/CallLifecycleTypes.h"
 #include "calls/CallMediaErrorText.h"
 #include "calls/CallTypes.h"
+#include "media/AudioOwner.h"
 #include "media/AudioSession.h"
 #include "live/LiveAdaptation.h"
 #include "media/types/IMediaView.h"
@@ -25,6 +26,11 @@
 namespace pp::dude::present {
 
 namespace {
+
+/** The speaker button's choice as the audio owner's output choice (as AudioSession::SetSpeakerphoneOn chose it). */
+AudioOwner::Output SpeakerChoice(const bool on) {
+  return on ? AudioOwner::Output::Speaker : AudioOwner::Output::Earpiece;
+}
 
 /** Remote frames this fresh mean the peer's camera is on, whatever its roster row says (B58). */
 constexpr int64_t kPeerVideoLiveMs = 500;
@@ -642,7 +648,8 @@ void CallPresenter::Refresh() {
     // No call left: the speaker choice was that call's (AudioSession keeps it across a media rebuild). Forgotten, not
     // routed from here: on Android the call's mic may still be open (its engine closes it on its own thread), and a
     // route change under an open recording stream loses the mic for the process; the last hold's release routes back.
-    AudioSession::ForgetSpeakerChoice();
+    // Posted (UI thread: never a waiting form, the audio owner may be waiting for CallKit's activation).
+    AudioOwner::Instance().SetOutputChoice(std::nullopt);
   }
   screen_ = std::move(next);
   if (dev_detach_ui_ && !active_call_id_.empty() && dev_detach_ui_()) {
@@ -1953,28 +1960,40 @@ void CallPresenter::ToggleSpeaker() {
   if (!AudioSession::SupportsSpeakerToggle() || screen_.kind == CallScreen::Kind::None) {
     return;
   }
+  RouteTo(SpeakerChoice(!SpeakerShownOn()), "ToggleSpeaker");
+}
+
+void CallPresenter::ChooseOutput(const AudioSession::AudioOutput output) {
+  if (output == AudioSession::AudioOutput::Unknown || screen_.kind == CallScreen::Kind::None) {
+    return;
+  }
+  RouteTo(output, "ChooseOutput");
+}
+
+void CallPresenter::RouteTo(const AudioSession::AudioOutput output, const char* why) {
   BindToMessaging();
   auto* backend = Backend();
-  const bool on = !SpeakerShownOn();
+  const bool on = output == AudioSession::AudioOutput::Speaker; // what the speaker button shows while it applies
   speaker_toggled_ms_ =
       util::MonotonicNowMs(); // the route change refills the jitter buffer: no weak-signal flash (B231)
-  // Speaker = route only (not mute). Android: with media up the route changes around the mic — the engine closes it,
-  // the route changes, it reopens — or the OS disconnects the open recording stream and SDL never gives it back.
+  // A route only (not mute). Android: with media up the route changes around the mic — the engine closes it, the route
+  // changes, it reopens — or the OS disconnects the open recording stream and SDL never gives it back.
   const bool reopen =
       AudioSession::SpeakerToggleNeedsDeviceReopen() && backend && backend->Available() && backend->Media().IsActive();
   const CallSpeakerTapPlan plan =
       PlanCallSpeakerTap(reopen, reopen && dev_route_reorder_skip_ && dev_route_reorder_skip_());
   if (plan.around_the_mic) {
     speaker_tap_ = CallSpeakerTap{.on = on, .at_ms = util::MonotonicNowMs()};
-    backend->Media().RequestAudioRouteChange([on]() { AudioSession::SetSpeakerphoneOn(on); });
+    // Applied before the apply returns (the mic is closed for it): the waiting form, on the engine's thread.
+    backend->Media().RequestAudioRouteChange([output]() { AudioOwner::Instance().SetOutputChoiceAndWait(output); });
   } else {
     speaker_tap_.reset();
-    AudioSession::SetSpeakerphoneOn(on);
+    AudioOwner::Instance().SetOutputChoice(output); // posted: the UI thread never waits on the owner
     if (plan.reopen_after) {
       backend->Media().RequestAudioDeviceReopen();
     }
   }
-  log().info << "ToggleSpeaker speaker_on=" << (on ? 1 : 0) << " reopen=" << (reopen ? 1 : 0)
+  log().info << why << " output=" << AudioOutputName(output) << " reopen=" << (reopen ? 1 : 0)
              << " mic_first=" << (plan.around_the_mic ? 1 : 0);
   Refresh();
 }

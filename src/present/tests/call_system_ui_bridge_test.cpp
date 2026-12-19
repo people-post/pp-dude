@@ -86,6 +86,7 @@ protected:
                     .audio_managed = [this](const bool managed) { audio.push_back(managed ? "managed" : "unmanaged"); },
                     .audio_activated =
                         [this](const bool active) { audio.push_back(active ? "audio active" : "audio inactive"); },
+                    .system_call = [this](const ICallSystemUi::SystemCall call) { system_calls.push_back(call); },
                 }) {}
 
   static CallScreen Ring(const std::string& call_id, bool video = false) {
@@ -120,6 +121,7 @@ protected:
   std::vector<std::string> did;
   std::vector<std::string> audio; // audio-session ownership events, apart from the user choices in `did`
   std::vector<std::string> accepted_ids;
+  std::vector<ICallSystemUi::SystemCall> system_calls; // the audio owner's hint, as the platform told it
   std::function<void()> on_accept;
   std::function<void()> on_ring_moved;
   int64_t now = 1'000'000;
@@ -716,9 +718,33 @@ TEST_F(CallSystemUiBridgeTest, ACallAnsweredOnTheSystemScreenOwnsItsAudioSession
   ui_.callbacks_.answer("c1");
   EXPECT_EQ(did, std::vector<std::string>{"accept voice"});
   EXPECT_EQ(audio, std::vector<std::string>{"managed"}) << "its audio waits for the system";
+  // As the platform tells it: the activation first, on its own thread, then the UI thread's note of it.
+  ui_.callbacks_.audio_activation(true);
   ui_.callbacks_.audio_session(true);
+  ui_.callbacks_.audio_activation(false);
   ui_.callbacks_.audio_session(false);
   EXPECT_EQ(audio, (std::vector<std::string>{"managed", "audio active", "audio inactive", "unmanaged"}));
+}
+
+// The audio session hears an activation on the platform's thread (iOS: CallKit's queue), never through the UI thread's
+// note of it: the UI thread may be waiting for that very activation (the audio owner's step).
+TEST_F(CallSystemUiBridgeTest, TheActivationReachesTheAudioSessionOnThePlatformsThreadNotThroughTheUiThread) {
+  ASSERT_TRUE(ui_.callbacks_.audio_activation);
+  ui_.callbacks_.audio_session(true);
+  EXPECT_TRUE(audio.empty()) << "the UI thread's note tells the audio session nothing";
+  ui_.callbacks_.audio_activation(true);
+  EXPECT_EQ(audio, std::vector<std::string>{"audio active"});
+}
+
+// The phone's call screen's system call reaches the audio owner's hint as the platform tells it (no bridge state
+// in between): shown, answered there, gone.
+TEST_F(CallSystemUiBridgeTest, ThePlatformsSystemCallGoesToTheAudioOwnersHintAsTold) {
+  ASSERT_TRUE(ui_.callbacks_.system_call);
+  using SystemCall = ICallSystemUi::SystemCall;
+  ui_.callbacks_.system_call(SystemCall::ShownPending);
+  ui_.callbacks_.system_call(SystemCall::CallsOwn);
+  ui_.callbacks_.system_call(SystemCall::None);
+  EXPECT_EQ(system_calls, (std::vector<SystemCall>{SystemCall::ShownPending, SystemCall::CallsOwn, SystemCall::None}));
 }
 
 TEST_F(CallSystemUiBridgeTest, ThePushsCallGoingWithoutARingLeavesNoManagedAudio) {

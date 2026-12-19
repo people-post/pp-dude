@@ -11,6 +11,7 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | back | 01-chat, 04-contact-detail, 05-WideChats, 05-WideContacts (+18 more); §8.1 | drawn | `back.svg` |
 | bell | 07-Me | drawn | - |
 | bell-off | 02-chatlist, 05-WideChats, 06-GroupInfo, 06-GroupLeave (+1 more); §8.3 | drawn | `bell-off.svg` |
+| bluetooth | the call's Audio key and menu (a Bluetooth output) | drawn | - |
 | bubble-tail-left | phone chat window, tail of the last received bubble of a run | drawn | - |
 | bubble-tail-right | phone chat window, tail of the last sent bubble of a run | drawn | - |
 | camera | 03-home, 05-Wide, 07-SetPrivacyHelp; §8.5 | drawn | `camera.svg` |
@@ -27,6 +28,7 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | emoji | 01-chat, 05-WideChats, 06-Group, 06-GroupLive (+1 more); §8.5; the emoji picker's smileys tab | drawn | `emoji.svg` |
 | globe | 07-Me | drawn | - |
 | group | 02-chatlist, 03-home, 04-contacts, 04-contacts-add (+12 more); §8.2 / 8.3 / 8.13 | drawn | `contacts.svg`, `group.svg` |
+| headphones | the call's Audio key and menu (wired headphones) | drawn | - |
 | help-circle | 07-Me | drawn | - |
 | info | 07-Me | drawn | - |
 | keyboard | the composer's emoji key while the emoji keyboard is up (back to the on-screen keyboard) | drawn | - |

@@ -2414,6 +2414,7 @@ void Application::WireCalls() {
     call_actions.toggle_camera = [this]() { call_->ToggleCamera(); };
     call_actions.flip_camera = [this]() { call_->FlipCamera(); };
     call_actions.toggle_speaker = [this]() { call_->ToggleSpeaker(); };
+    call_actions.choose_output = [this](const std::string& kind) { call_->ChooseOutput(kind); };
     call_actions.open_mid_call_invite_picker = [this]() { call_->OpenMidCallInvitePicker(); };
     call_actions.make_group_from_call = [this]() { call_->OpenMakeGroup(); };
     call_actions.join_call_group_invite = [this]() { call_->JoinGroupInvite(); };

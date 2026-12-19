@@ -2,6 +2,7 @@
 #include "view/ViewSystem.h"
 
 #include "view/CallStepScroll.h"
+#include "view/shell/CallOutputs.h"
 #include "view/shell/ShellLayoutRml.h"
 #include "view/CallChipDock.h"
 #include "view/ShellLayout.h"
@@ -48,6 +49,17 @@ void AppendCantHearPill(std::ostringstream& out, const char* when, const char* e
   out << "<div class=\"call-hold-pill call-reconnect-pill" << extra_class << "\" data-if=\"" << when << "\">"
       << "<svg src=\"../icons/sync.svg\" width=\"14\" height=\"14\" crop-to-content=\"true\"></svg>"
       << "<span class=\"call-hold-pill-text\">" << ViewText("call.placeholder.cant_hear") << "</span></div>";
+}
+
+/**
+ * Our own mic has picked up no sound for a while, unmuted and not on hold (CallInProgressState::mic_silent): the hold
+ * pill's amber with the mic-off icon, under the status on the phone pages and on the desktop's card and picture.
+ */
+void AppendMicSilentPill(std::ostringstream& out, const char* extra_class) {
+  out << "<div class=\"call-hold-pill call-mic-silent-pill" << extra_class
+      << "\" data-if=\"call_in_progress_mic_silent\">"
+      << "<svg src=\"../icons/v2/mic-off.svg\" width=\"14\" height=\"14\" crop-to-content=\"true\"></svg>"
+      << "<span class=\"call-hold-pill-text\">" << ViewText("call.placeholder.mic_silent") << "</span></div>";
 }
 
 /**
@@ -261,6 +273,7 @@ void AppendSignalSlot(std::ostringstream& out, const char* extra_class) {
  * line. Under the status on every phone page.
  */
 void AppendHints(std::ostringstream& out) {
+  AppendMicSilentPill(out, " call-hold-pill--hint");
   out << "<p class=\"call-phone-hint\" data-if=\"call_in_progress_status_hint != ''\">"
          "{{call_in_progress_status_hint}}</p>";
   out << "<p class=\"call-phone-hint\" data-if=\"call_in_progress_status_hint == '' && "
@@ -406,13 +419,17 @@ void AppendControls(std::ostringstream& out, const CallInProgressState& call, co
                   ViewText("call.control.mute"));
   };
   const auto speaker = [&]() {
-    if (call.show_speaker) {
+    if (call.output_control == CallOutputControl::Toggle) {
       // Lit while the call is heard on the loudspeaker; the label names a headset heard instead, or a switch that did
       // not take (CallSpeakerView).
       AppendControl(out, "call_speaker()", "call_in_progress_speaker_on",
                     "data-attr-src=\"call_in_progress_speaker_on ? '../icons/v2/speaker.svg' : "
                     "'../icons/v2/speaker-off.svg'\"",
                     "{{call_in_progress_speaker_label}}", "", "call_in_progress_speaker_pending");
+    } else if (call.output_control == CallOutputControl::Menu) {
+      // A headset or Bluetooth is there too: "Audio" with the output heard now, a tap opens the outputs to choose from.
+      AppendControl(out, "call_audio()", nullptr, std::string{"src=\""} + CallAudioKeyIcon(call) + "\"",
+                    ViewText("call.control.audio"), CallAudioKeyLit(call) ? "call-phone-control--on" : "");
     }
   };
   const auto camera = [&]() {
@@ -1073,8 +1090,8 @@ bool CallHasMore(const CallInProgressState& call) {
 
 /**
  * The wide card's / picture bar's keys, left to right (mockup call-desktop-2026-12-02, 通话卡): Show video (when it
- * applies), Mute, Speaker (where there is an earpiece to switch from), Camera, Add people, More, Try again (a call that could not
- * connect), and End, the one red key, always the right-most (Cancel while it still rings the others, Leave in a group).
+ * applies), Mute, Speaker or Audio (where there is an output to choose: CallOutputControl), Camera, Add people, More,
+ * Try again (a call that could not connect), and End, the one red key, always the right-most (Cancel while it still rings the others, Leave in a group).
  * The kept failed page has nothing to mute: Call again and Close only.
  */
 /** The keys that fold into More when the pane is too narrow for them (CallCardFit::Folded). */
@@ -1082,8 +1099,8 @@ constexpr const char* kFoldKey = "call-live-key--fold";
 
 /** A key AppendLiveKeys writes that a fit can fold into More. */
 bool HasFoldingKeys(const CallInProgressState& call, const bool show_video_key) {
-  return show_video_key ||
-         (!call.failed_kept && (call.show_speaker || call.show_camera || call.show_invite || CallHasMore(call)));
+  return show_video_key || CallShowsOutputKey(call) ||
+         (!call.failed_kept && (call.show_camera || call.show_invite || CallHasMore(call)));
 }
 
 void AppendLiveKeys(std::ostringstream& out, const CallInProgressState& call, const std::string& prefix,
@@ -1098,11 +1115,15 @@ void AppendLiveKeys(std::ostringstream& out, const CallInProgressState& call, co
     AppendLiveKey(out, prefix + "mute", "call_mute()", "call_in_progress_muted",
                   "data-attr-src=\"call_in_progress_muted ? '../icons/v2/mic-off.svg' : '../icons/v2/mic.svg'\"",
                   ViewText("call.control.mute"), "", false);
-    if (call.show_speaker) {
+    if (call.output_control == CallOutputControl::Toggle) {
       AppendLiveKey(out, prefix + "speaker", "call_speaker()", "call_in_progress_speaker_on",
                     "data-attr-src=\"call_in_progress_speaker_on ? '../icons/v2/speaker.svg' : "
                     "'../icons/v2/speaker-off.svg'\"",
                     "{{call_in_progress_speaker_label}}", "", false, kFoldKey, "", "call_in_progress_speaker_pending");
+    } else if (call.output_control == CallOutputControl::Menu) {
+      AppendLiveKey(out, prefix + "audio", "call_audio()", nullptr,
+                    std::string{"src=\""} + CallAudioKeyIcon(call) + "\"", ViewText("call.control.audio"),
+                    CallAudioKeyLit(call) ? "call-live-btn--on" : "", true, kFoldKey);
     }
     if (call.show_camera) {
       AppendLiveKey(out, prefix + "camera", "call_camera()", "call_in_progress_camera_on",
@@ -1235,7 +1256,10 @@ void AppendLiveCard(std::ostringstream& out, const CallInProgressState& call, co
   out << "<svg class=\"call-live-status-video\" src=\"../icons/video.svg\" width=\"14\" height=\"14\" "
          "crop-to-content=\"true\" data-if=\"call_in_progress_has_video\"></svg>";
   out << "<p class=\"call-card-line\">{{call_in_progress_card_status}}</p></div>";
-  out << "<p class=\"call-card-hint\" data-if=\"call_in_progress_card_note != ''\">{{call_in_progress_card_note}}</p>";
+  // A silent mic takes the note's line (the card keeps its height): what we can act on first.
+  out << "<p class=\"call-card-hint\" data-if=\"call_in_progress_card_note != '' && !call_in_progress_mic_silent\">"
+         "{{call_in_progress_card_note}}</p>";
+  AppendMicSilentPill(out, " call-hold-pill--card");
   out << "</div>";
   AppendLiveKeys(out, call, "call-live-", show_video_key);
   out << "</div>";
@@ -1326,7 +1350,9 @@ void AppendPictureChip(std::ostringstream& out, const bool window) {
   // The network holds our video back while the camera is on: said in plain words (CallMediaFrame decides).
   out << "<p id=\"" << (window ? "call-window-paused" : "call-picture-paused")
       << "\" class=\"call-picture-chip-note\" data-if=\"call_in_progress_video_paused\">"
-      << ViewText("call.card.video_paused") << "</p></div>";
+      << ViewText("call.card.video_paused") << "</p>";
+  AppendMicSilentPill(out, " call-hold-pill--card");
+  out << "</div>";
 }
 
 /** The toggles top right: back to the grid, and the picture's sizes (the full window's: Restore alone, no chat). */
@@ -1487,7 +1513,7 @@ int LiveKeysDp(const int count, const int key_dp) {
 int LiveKeyCount(const CallInProgressState& call, const bool show_video_key) {
   int count = (show_video_key ? 1 : 0) + (call.show_retry ? 1 : 0) + 1; // End
   if (!call.failed_kept) {
-    count += 1 + (call.show_speaker ? 1 : 0) + (call.show_camera ? 1 : 0) + (call.show_invite ? 1 : 0) +
+    count += 1 + (CallShowsOutputKey(call) ? 1 : 0) + (call.show_camera ? 1 : 0) + (call.show_invite ? 1 : 0) +
              (CallHasMore(call) ? 1 : 0);
   }
   return count;

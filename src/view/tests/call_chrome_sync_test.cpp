@@ -333,7 +333,7 @@ TEST(CallChromeSyncTest, SpeakerPendingAndLabelDirty) {
   pp::dude::view::CallChromeLayer synced;
   synced.in_call_active = true;
   synced.in_call_id = "c1";
-  synced.in_call_show_speaker = true;
+  synced.in_call_output_control = pp::dude::view::CallOutputControl::Toggle;
   synced.in_call_speaker_label = "Speaker";
   pp::dude::view::CallChromeLayer pending = synced;
   pending.in_call_speaker_pending = true;
@@ -634,4 +634,34 @@ TEST(CallChromeSyncTest, ASpeakingRingIsPartsOnlyAndDirtiesOnlyItsRows) {
   std::vector<std::string> names(changed.begin(), changed.end());
   EXPECT_EQ(names, (std::vector<std::string>{"call_in_progress_roster", "call_in_progress_spotlight_rows"}))
       << "the strip's rows did not change";
+}
+
+// The output control and the outputs are written into the markup (the Audio key's icon and lit state): a change
+// remounts. Our mic's silence is a bound pill: parts only, and that variable alone.
+TEST(CallChromeSyncTest, TheOutputsRemountAndASilentMicIsPartsOnly) {
+  using pp::dude::view::CallChromeLayer;
+  using pp::dude::view::CallChromeUpdate;
+  using pp::dude::view::CallOutputControl;
+  CallChromeLayer toggle;
+  toggle.in_call_active = true;
+  toggle.in_call_id = "c1";
+  toggle.in_call_output_control = CallOutputControl::Toggle;
+  CallChromeLayer menu = toggle;
+  menu.in_call_output_control = CallOutputControl::Menu;
+  menu.in_call_outputs = {{.kind = "earpiece", .current = true}, {.kind = "speaker"}, {.kind = "wired"}};
+  EXPECT_EQ(pp::dude::view::ClassifyCallChromeUpdate(toggle, menu), CallChromeUpdate::Remount);
+  CallChromeLayer moved = menu;
+  moved.in_call_outputs[0].current = false;
+  moved.in_call_outputs[2].current = true;
+  EXPECT_EQ(pp::dude::view::ClassifyCallChromeUpdate(menu, moved), CallChromeUpdate::Remount)
+      << "the key's icon is the output heard now";
+  CallChromeLayer silent = toggle;
+  silent.in_call_mic_silent = true;
+  EXPECT_EQ(pp::dude::view::ClassifyCallChromeUpdate(toggle, silent), CallChromeUpdate::PartsOnly);
+  pp::dude::view::CallInProgressState before;
+  pp::dude::view::CallInProgressState after = before;
+  after.mic_silent = true;
+  const std::vector<const char*> changed = pp::dude::view::CallChromeChangedVariables(before, after);
+  EXPECT_EQ(std::vector<std::string>(changed.begin(), changed.end()),
+            std::vector<std::string>{"call_in_progress_mic_silent"});
 }

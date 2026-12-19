@@ -112,6 +112,11 @@ struct CallMediaDecision {
    * on hold. The page marks them "Reconnecting…" as a group's tile does; a lost link is the call's own Reconnecting.
    */
   bool peer_reconnecting = false;
+  /**
+   * The call's mic has picked up no sound for kMicSilentMs (engine.mic_silent_ms: open, unmuted, not interrupted) and
+   * the call is not on hold: the page says "Your mic isn't picking up sound" until sound returns.
+   */
+  bool mic_silent = false;
   /** A video call waits for the peer's first frame: the stage shows "Starting video…" (at most kVideoStartMs). */
   bool starting_video = false;
   /** The video stage shows (the GUI adds its local preview to it). */
@@ -223,6 +228,8 @@ std::string CallAudioUnmendedKey(const std::string& device);
  * and a mic opening or a route change (Bluetooth) leaves a short gap in sending.
  */
 inline constexpr int64_t kOneWayPillAfterMs = 4'000;
+/** The mic's silence (MediaEngineHealth::mic_silent_ms) the page tells of (CallMediaDecision::mic_silent). */
+inline constexpr int64_t kMicSilentMs = 3'000;
 /** The same pill at most this often in one call; still so after it, it is said again. */
 inline constexpr int64_t kHintPillEveryMs = 30'000;
 

@@ -188,6 +188,22 @@ TEST(CallMediaFrameTest, AQuietOneToOnePeerReadsReconnectingUntilHeardAgain) {
   EXPECT_EQ(v.media.placeholder, CallStagePlaceholder::CameraOff);
 }
 
+// comms v0.40.0's mic level: a mic that picks up no sound for 3 s, unmuted and not interrupted (the engine counts only
+// then), reads "Your mic isn't picking up sound" until sound returns; on hold the silence is by design.
+TEST(CallMediaFrameTest, AMicSilentForThreeSecondsIsToldUntilSoundReturnsAndNeverOnHold) {
+  CallMediaFrame frame;
+  CallMediaFrameFacts f = LiveFacts(160'000);
+  f.engine.mic_silent_ms = kMicSilentMs - 1;
+  EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).media.mic_silent) << "not yet";
+  f.engine.mic_silent_ms = kMicSilentMs;
+  EXPECT_TRUE(frame.Step(InCallScreen(), f, Health()).media.mic_silent);
+  f.local_on_hold = true;
+  EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).media.mic_silent) << "on hold: silence by design";
+  f.local_on_hold = false;
+  f.engine.mic_silent_ms = 0;
+  EXPECT_FALSE(frame.Step(InCallScreen(), f, Health()).media.mic_silent) << "sound again";
+}
+
 TEST(CallMediaFrameTest, OnlyALiveOneToOneCallMarksItsQuietPeer) {
   CallMediaFrameFacts f = LiveFacts(160'000);
   f.peer_quiet = true;

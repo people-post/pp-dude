@@ -136,5 +136,38 @@ TEST(CallSpeakerButtonTest, ATapIsShownOnlyWhileItIsBeingApplied) {
   EXPECT_FALSE(CallSpeakerTapShown(tap, Change::None, false, 1'000));
 }
 
+// The speaker toggle with the built-in earpiece and loudspeaker; the Audio menu once a headset,
+// Bluetooth or another output is there; nothing with one output (a tablet with no earpiece).
+TEST(CallOutputControlTest, TheControlFollowsTheOutputsTheDeviceHasNow) {
+  using Output = AudioSession::AudioOutput;
+  EXPECT_EQ(CallOutputControlFor({Output::Earpiece, Output::Speaker}, true), CallOutputControl::Toggle);
+  EXPECT_EQ(CallOutputControlFor({Output::Earpiece, Output::Speaker, Output::Bluetooth}, true),
+            CallOutputControl::Menu);
+  EXPECT_EQ(CallOutputControlFor({Output::Speaker, Output::Wired}, true), CallOutputControl::Menu);
+  EXPECT_EQ(CallOutputControlFor({Output::Speaker}, false), CallOutputControl::None) << "one output: no choice";
+  EXPECT_EQ(CallOutputControlFor({Output::Speaker, Output::Unknown}, true), CallOutputControl::None);
+}
+
+TEST(CallOutputControlTest, APlatformThatListsNoOutputsKeepsItsToggle) {
+  EXPECT_EQ(CallOutputControlFor({}, true), CallOutputControl::Toggle);
+  EXPECT_EQ(CallOutputControlFor({}, false), CallOutputControl::None) << "a computer";
+}
+
+TEST(CallOutputControlTest, TheMenuListsEachOutputWithTheOneHeardChecked) {
+  using Output = AudioSession::AudioOutput;
+  const std::vector<CallOutputEntry> entries =
+      CallOutputEntriesFor({Output::Earpiece, Output::Speaker, Output::Unknown, Output::Bluetooth}, Output::Bluetooth);
+  EXPECT_EQ(entries, (std::vector<CallOutputEntry>{
+                         {.kind = "earpiece", .current = false},
+                         {.kind = "speaker", .current = false},
+                         {.kind = "bluetooth", .current = true},
+                     }));
+  for (const CallOutputEntry& entry : entries) {
+    EXPECT_EQ(AudioOutputFromName(entry.kind).has_value(), true) << entry.kind << ": the menu's choice routes there";
+  }
+  EXPECT_FALSE(AudioOutputFromName("unknown").has_value());
+  EXPECT_FALSE(AudioOutputFromName("").has_value());
+}
+
 } // namespace
 } // namespace pp::dude::present

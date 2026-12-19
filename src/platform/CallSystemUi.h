@@ -16,14 +16,42 @@ namespace pp::dude::platform {
  */
 class ICallSystemUi {
 public:
+  /**
+   * The system call on the phone's call screen as the platform reports it (iOS: CallKit), for the audio owner's hint
+   * (pp-cpp-comms AudioOwner::NoteSystemCall): one that is ended at once (a push's call the app rings itself, or too old
+   * to ring), one shown and not answered, or one answered there (the call's own: the system gives it the session).
+   * None: no system call is up any more.
+   */
+  enum class SystemCall { None, EndsAtOnce, ShownPending, CallsOwn };
+  /**
+   * The system call up, from the system screen's calls: one answered there (`own`) first, then one shown and not
+   * answered (`shown`), then a push's call still being ended at once (`ending_at_once`).
+   */
+  static constexpr SystemCall SystemCallOf(const bool own, const bool shown, const bool ending_at_once) {
+    if (own) {
+      return SystemCall::CallsOwn;
+    }
+    if (shown) {
+      return SystemCall::ShownPending;
+    }
+    return ending_at_once ? SystemCall::EndsAtOnce : SystemCall::None;
+  }
+
   struct Callbacks {
     /** The user answered on the system screen; `call_id` empty: the push's call, its ring not known yet. */
     std::function<void(const std::string& call_id)> answer;
     /** The user ended (declined, hung up) on the system screen; the push's call: as for `answer`. */
     std::function<void(const std::string& call_id)> end;
     std::function<void(const std::string& call_id, bool muted)> set_muted;
-    /** The system activated (true) or deactivated (false) the audio session of a call it owns. */
+    /** The system activated (true) or deactivated (false) the audio session of a call it owns. UI thread. */
     std::function<void(bool active)> audio_session;
+    /**
+     * The same, told at once on the platform's own thread (iOS: CallKit's queue, never the UI thread), before
+     * `audio_session`: the audio session hears its activation while the UI thread may be waiting for it. Must not wait.
+     */
+    std::function<void(bool active)> audio_activation;
+    /** The system call up changed (SystemCall; None: it ended). UI thread; only on a change. */
+    std::function<void(SystemCall call)> system_call;
     /** The push's call left the system screen without a ring found (timeout, reset, ended by us). */
     std::function<void()> pending_gone;
   };

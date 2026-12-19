@@ -61,7 +61,7 @@ CallChromeUpdate ClassifyCallChromeUpdate(const CallChromeLayer& synced, const C
   // Icon toggles (muted / speaker_on / camera_on) use DirtyOnly — DataViewIf + MountInner
   // model flush keep those in sync.
   // Mode / the minimized chip's place change the markup tree → Remount (V031, #166).
-  if (synced.in_call_show_speaker != next.in_call_show_speaker ||
+  if (synced.in_call_output_control != next.in_call_output_control || synced.in_call_outputs != next.in_call_outputs ||
       synced.in_call_show_camera != next.in_call_show_camera || synced.in_call_show_flip != next.in_call_show_flip ||
       synced.in_call_show_invite != next.in_call_show_invite ||
       synced.in_call_show_make_group != next.in_call_show_make_group ||
@@ -161,6 +161,7 @@ CallChromeUpdate ClassifyCallChromeUpdate(const CallChromeLayer& synced, const C
       synced.in_call_reconnect_ok != next.in_call_reconnect_ok ||
       synced.in_call_reconnect_fading != next.in_call_reconnect_fading ||
       synced.in_call_reconnect_dim != next.in_call_reconnect_dim ||
+      synced.in_call_mic_silent != next.in_call_mic_silent ||
       synced.in_call_show_debug_subtitle != next.in_call_show_debug_subtitle ||
       synced.in_call_debug_subtitle != next.in_call_debug_subtitle ||
       synced.in_call_speaking != next.in_call_speaking || synced.in_call_card_status != next.in_call_card_status ||
@@ -229,6 +230,7 @@ std::vector<const char*> CallChromeChangedVariables(const CallInProgressState& b
   add(before.card_step3 != after.card_step3, "call_in_progress_card_step3");
   add(before.card_step_current != after.card_step_current, "call_in_progress_card_step_current");
   add(before.video_paused != after.video_paused, "call_in_progress_video_paused");
+  add(before.mic_silent != after.mic_silent, "call_in_progress_mic_silent");
   // The phone page's speaking rings: only the arrays whose rows' ring changed.
   add(SpeakingChanged(before.roster, after.roster), "call_in_progress_roster");
   add(SpeakingChanged(before.spotlight_rows, after.spotlight_rows), "call_in_progress_spotlight_rows");

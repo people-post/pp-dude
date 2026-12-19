@@ -331,6 +331,7 @@ CallMediaDecision CallMediaFrame::Decide(const CallScreen& screen, const CallMed
   d.reconnect = d.path_lost || (!d.on_hold && (d.remote_stalling || d.video_missing || d.media_dropped));
   d.peer_reconnecting = !screen.group && screen.status == Status::Connected && !d.path_lost && !d.on_hold &&
                         facts.have_peer_row && facts.peer_quiet;
+  d.mic_silent = !d.on_hold && facts.engine.mic_silent_ms >= kMicSilentMs;
 
   // A reconnect keeps the stage only when video was part of the call; a voice call's reconnect must not open an empty
   // "camera off" stage (Kenneth 2026-10-23).

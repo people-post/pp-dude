@@ -532,6 +532,10 @@ private:
   void CallCamera();
   void CallFlipCamera();
   void CallSpeaker();
+  /** The Audio key (CallOutputControl::Menu): the outputs to choose from, the one heard now checked. */
+  void CallAudio(ui::Event& event);
+  /** The Audio menu's items, one per output (CallInProgressState::outputs); a tap chooses it (choose_output). */
+  std::vector<ContextMenuAction> CallOutputActions();
   void CallInvite();
   void CallMinimize();
   void CallRestore();

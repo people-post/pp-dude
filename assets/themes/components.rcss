@@ -7661,6 +7661,24 @@ call-video-tile {
   display: block;
 }
 
+/* Our own mic picks up no sound (CallInProgressState::mic_silent): the hold pill's amber and shape with the mic-off
+   icon and its words. On the phone pages it sits under the status with the hints; on the desktop's card it takes the
+   note's line (18dp, so the card keeps its height), and on the picture's chip it sits under the status. */
+.call-hold-pill--hint {
+  margin: 8dp 0 0 0;
+}
+
+.call-hold-pill--card {
+  margin: 2dp 0 0 0;
+  padding: 1dp 8dp;
+  border-radius: 10dp;
+}
+
+.call-hold-pill--card .call-hold-pill-text {
+  font-size: 12dp;
+  line-height: 16dp;
+}
+
 /* V067: "Reconnecting…" (nothing has come from them for a few seconds) uses the hold pill's shape, in a neutral
    tint; the person dims the same way. */
 .call-phone-tile--on-hold .call-phone-avatar,

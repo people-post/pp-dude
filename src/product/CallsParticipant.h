@@ -7,6 +7,7 @@
 
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -16,6 +17,13 @@
 namespace pp::dude::product {
 
 class ProductStack;
+
+/**
+ * The call stack's `own_account_device` (pp-cpp-comms V070 4): `peer_id` is one of this account's devices, so a leg from
+ * it is never the callee's arrival. `devices` is the account's device list as this device keeps it; none (not known or
+ * not readable) answers true for every PeerId, which fails closed: no leg is an arrival and the CallAccept decides.
+ */
+bool OwnAccountDeviceOrUnknown(const std::optional<std::vector<std::string>>& devices, const std::string& peer_id);
 
 /**
  * Calls riding the profile session: owns the call stack and drives it from the session's lifecycle (the points
