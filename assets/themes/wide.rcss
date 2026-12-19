@@ -859,8 +859,8 @@
 .shell-body--wide .contact-detail-scroll scrollbarvertical,
 .shell-body--wide .blocked-page scrollbarvertical,
 .shell-body--wide .news-reader-scroll scrollbarvertical,
-.shell-body--wide .people-picker-wide-list scrollbarvertical,
-.shell-body--wide .people-picker-wide-preview scrollbarvertical {
+.shell-body--wide .shell-modal-stage .people-picker-list scrollbarvertical,
+.shell-body--wide .shell-modal-stage .people-picker-preview scrollbarvertical {
   width: 12dp;
   margin-right: 0;
   pointer-events: auto;
@@ -891,8 +891,8 @@
 .shell-body--wide .contact-detail-scroll scrollbarvertical sliderbar,
 .shell-body--wide .blocked-page scrollbarvertical sliderbar,
 .shell-body--wide .news-reader-scroll scrollbarvertical sliderbar,
-.shell-body--wide .people-picker-wide-list scrollbarvertical sliderbar,
-.shell-body--wide .people-picker-wide-preview scrollbarvertical sliderbar {
+.shell-body--wide .shell-modal-stage .people-picker-list scrollbarvertical sliderbar,
+.shell-body--wide .shell-modal-stage .people-picker-preview scrollbarvertical sliderbar {
   width: 3dp;
   min-height: 24dp;
   border-left: 4dp transparent;
@@ -906,8 +906,8 @@
 .shell-body--wide .contact-detail-scroll scrollbarvertical sliderarrowdec,
 .shell-body--wide .blocked-page scrollbarvertical sliderarrowdec,
 .shell-body--wide .news-reader-scroll scrollbarvertical sliderarrowdec,
-.shell-body--wide .people-picker-wide-list scrollbarvertical sliderarrowdec,
-.shell-body--wide .people-picker-wide-preview scrollbarvertical sliderarrowdec,
+.shell-body--wide .shell-modal-stage .people-picker-list scrollbarvertical sliderarrowdec,
+.shell-body--wide .shell-modal-stage .people-picker-preview scrollbarvertical sliderarrowdec,
 .shell-body--wide .messages scrollbarvertical sliderarrowinc,
 .shell-body--wide .sidebar-sessions scrollbarvertical sliderarrowinc,
 .shell-body--wide .settings-wide-scroll scrollbarvertical sliderarrowinc,
@@ -915,8 +915,8 @@
 .shell-body--wide .contact-detail-scroll scrollbarvertical sliderarrowinc,
 .shell-body--wide .blocked-page scrollbarvertical sliderarrowinc,
 .shell-body--wide .news-reader-scroll scrollbarvertical sliderarrowinc,
-.shell-body--wide .people-picker-wide-list scrollbarvertical sliderarrowinc,
-.shell-body--wide .people-picker-wide-preview scrollbarvertical sliderarrowinc {
+.shell-body--wide .shell-modal-stage .people-picker-list scrollbarvertical sliderarrowinc,
+.shell-body--wide .shell-modal-stage .people-picker-preview scrollbarvertical sliderarrowinc {
   width: 0;
   height: 0;
 }
@@ -928,8 +928,8 @@
 .shell-body--wide .contact-detail-scroll scrollbarvertical slidertrack,
 .shell-body--wide .blocked-page scrollbarvertical slidertrack,
 .shell-body--wide .news-reader-scroll scrollbarvertical slidertrack,
-.shell-body--wide .people-picker-wide-list scrollbarvertical slidertrack,
-.shell-body--wide .people-picker-wide-preview scrollbarvertical slidertrack {
+.shell-body--wide .shell-modal-stage .people-picker-list scrollbarvertical slidertrack,
+.shell-body--wide .shell-modal-stage .people-picker-preview scrollbarvertical slidertrack {
   background-color: transparent;
 }
 
@@ -3339,74 +3339,12 @@
   z-index: 7;
 }
 
-/* ---- Forward to (people_picker_wide.rml): a centred card in the modal frame, 480dp wide and 640dp high at most, the
-   window less 96dp when that is less. The title (clear of the frame's close button) and the search stay on top, the
-   chats scroll, Cancel and Send stay at the bottom. ---- */
+/* ---- Forward to (people_picker.rml in the modal frame): a centred card, 480dp wide and 640dp high at most, the window
+   less 96dp when that is less. The card's content: components.rcss (.shell-modal-stage .people-picker). ---- */
 .shell-body--wide .shell-modal-stage .shell-frame--people_picker {
   flex: 0 1 480dp;
   max-width: 480dp;
   max-height: 640dp;
-}
-
-.shell-body--wide .people-picker--wide {
-  gap: 0;
-  padding: 0;
-}
-
-.shell-body--wide .people-picker-wide-head {
-  flex-shrink: 0;
-  padding: 20dp 64dp 8dp 24dp;
-}
-
-.shell-body--wide .people-picker-wide-search {
-  flex-shrink: 0;
-  padding: 4dp 24dp 8dp 24dp;
-}
-
-.shell-body--wide .people-picker-wide-preview {
-  flex-shrink: 0;
-  margin: 0 24dp 8dp 24dp;
-}
-
-.shell-body--wide .people-picker-wide-refusal {
-  flex-shrink: 0;
-  margin: 0 24dp 8dp 24dp;
-}
-
-.shell-body--wide .people-picker-wide-preview {
-  max-height: 188dp;
-  overflow-y: auto;
-}
-
-.shell-body--wide .people-picker-wide-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0 16dp 0 16dp;
-}
-
-.shell-body--wide .people-picker--wide .people-picker-row {
-  min-height: 48dp;
-  box-sizing: border-box;
-}
-
-.shell-body--wide .people-picker-wide-foot {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-end;
-  gap: 12dp;
-  padding: 12dp 24dp 20dp 24dp;
-}
-
-.shell-body--wide .people-picker-wide-foot .btn {
-  height: 44dp;
-  min-height: 44dp;
-  margin: 0;
-  padding: 0 24dp;
-  border-radius: 22dp;
-  line-height: 44dp;
-  white-space: nowrap;
 }
 
 /* The "Forwarding 2/7" page (forward_progress.rml in a split column): a small centred card (340dp wide, as tall as its

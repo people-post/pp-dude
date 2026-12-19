@@ -56,9 +56,14 @@
 - al3 is in progress: one view per piece.
   - The shell puts the column's class on everything the views mount in (`#shell-columns`: `column--narrow` /
     `column--wide`; the list pane adds `column--list`), and the window model has `pointer` (on a computer).
-  - One view now: forward_progress, group_list, news_reader, picture_send. Their `_wide` files and catalog entries are
-    gone; their split-column rules moved from wide.rcss into components.rcss under `.column--wide`.
+  - One view now: forward_progress, group_list, news_reader, picture_send, people_picker. Their `_wide` files and
+    catalog entries are gone; their split-column rules moved from wide.rcss into components.rcss under `.column--wide`.
+  - A part whose place differs by width is written twice and `.only-narrow` / `.only-wide` show one (DESIGN § 4).
+  - The people picker's Forward to card takes its look from the modal frame it is in (`.shell-modal-stage
+    .people-picker`); what is about to be sent is one include (`people_picker_preview.rml`) placed twice. The
+    controller still asks for the modal card on a computer (`ViewOnDesktop`); the shell takes that choice (by the
+    top level, DESIGN § 5) when the sheets move off the column's presentation.
   - Fixes on the way: the shell set `desktop_computer` only before `Initialize` reset its state, so a computer's link
     page never put Paste before Scan; the blocked list's large title was hidden in a split column page (al1).
-  - Next: people_picker, contacts + contact_detail, the AI list, settings, composer, chat; `KeyForLayout` goes with the
+  - Next: contacts + contact_detail, the AI list, settings, composer, chat; `KeyForLayout` goes with the
     last.

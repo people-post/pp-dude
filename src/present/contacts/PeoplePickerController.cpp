@@ -505,9 +505,7 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
 
   PaneSpec spec;
   if (mode_ == PeoplePickerMode::ChooseTargets && ViewOnDesktop()) {
-    // Forward to, on a computer: a centred card (people_picker_wide) in the modal frame. The other pickers keep the
-    // phone's page, which a file path in rml_path keeps from being swapped for a `_wide` view.
-    spec.rml_path = "people_picker_wide";
+    // Forward to, on a computer: a centred card in the modal frame (the view's card look is the frame's).
     spec.modal = true;
   }
   PushSheet(std::move(spec));

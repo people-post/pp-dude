@@ -1,7 +1,7 @@
 // Forwarding on the desktop (DEV/PLAN-message-forward-text.md, step 5): choosing messages in the wide chat (the top bar
 // "N selected / Cancel" and the bottom Forward bar stay inside the conversation column) and the "Forward to" card
-// (people_picker_wide.rml) staying inside its window. The real views and stylesheets, the real shell markup; the
-// catalog is loaded in each language directly, not through the app's language choice.
+// (people_picker.rml in the modal frame) staying inside its window. The real views and stylesheets, the real shell
+// markup; the catalog is loaded in each language directly, not through the app's language choice.
 #include "view/ShellLayout.h"
 #include "present/ChatPresenter.h"
 #include "present/MessageForward.h"
@@ -54,6 +54,18 @@ std::string Asset(const std::string& relative) {
   std::string text = out.str();
   text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
   return text;
+}
+
+/** A view as the catalog gives it: its `{{include:key}}` parts in place (ViewCatalog::LoadBody). */
+std::string View(const std::string& key) {
+  std::string body = Asset("views/" + key + ".rml");
+  const std::string prefix = "{{include:";
+  for (size_t at = body.find(prefix); at != std::string::npos; at = body.find(prefix, at)) {
+    const size_t end = body.find("}}", at);
+    body.replace(at, end + 2 - at,
+                 Asset("views/" + body.substr(at + prefix.size(), end - at - prefix.size()) + ".rml"));
+  }
+  return body;
 }
 
 /** Puts `body` into the empty element `id` of `root`. */
@@ -168,8 +180,14 @@ protected:
     document_->GetElementsByClassName(found, cls);
     return found;
   }
+  /** The first one drawn (a part a view writes twice has one copy hidden), else the first. */
   ui::Element* First(const char* cls) {
     ui::ElementList found = All(cls);
+    for (ui::Element* element : found) {
+      if (Drawn(element)) {
+        return element;
+      }
+    }
     return found.empty() ? nullptr : found[0];
   }
 
@@ -458,7 +476,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideKeepsEveryButtonAndRowInsideTheCard) {
       picker.OpenForResult(std::move(options), [](std::vector<ForwardTarget>) {});
       EXPECT_EQ(opened.key, "people_picker") << where;
       EXPECT_TRUE(opened.modal) << "the desktop shows it as a modal card: " << where;
-      EXPECT_EQ(opened.rml_path, "people_picker_wide") << where;
+      EXPECT_TRUE(opened.rml_path.empty()) << "one view, by its key: " << where;
 
       ShellState state;
       state.column_layout = ColumnLayout::Split;
@@ -475,8 +493,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideKeepsEveryButtonAndRowInsideTheCard) {
       layer.page_sheet = opened.page_sheet;
       layer.modal = opened.modal;
       state.overlay_stack.push_back(layer);
-      LoadShell(window, state,
-                [](std::string& root) { Fill(root, "overlay-body-7", Asset("views/people_picker_wide.rml")); });
+      LoadShell(window, state, [](std::string& root) { Fill(root, "overlay-body-7", View("people_picker")); });
 
       ui::Element* frame = First("shell-frame--people_picker");
       ASSERT_NE(frame, nullptr) << where;
@@ -489,10 +506,10 @@ TEST_F(ForwardWideTest, PeoplePickerWideKeepsEveryButtonAndRowInsideTheCard) {
       EXPECT_GE(card.W(), 400.f) << where;
       EXPECT_NEAR((card.left + card.right) / 2, window.w / 2.f, 1.5f) << "centred: " << where;
 
-      ui::Element* picker_root = First("people-picker--wide");
+      ui::Element* picker_root = First("people-picker");
       ASSERT_NE(picker_root, nullptr) << where;
       for (const char* cls : {"people-picker-title", "people-picker-search-field", "people-picker-preview",
-                              "people-picker-wide-cancel", "people-picker-wide-send"}) {
+                              "people-picker-cancel", "people-picker-send"}) {
         ui::Element* element = First(cls);
         ASSERT_NE(element, nullptr) << cls << " " << where;
         ASSERT_TRUE(Drawn(element)) << cls << " " << where;
@@ -502,13 +519,13 @@ TEST_F(ForwardWideTest, PeoplePickerWideKeepsEveryButtonAndRowInsideTheCard) {
         EXPECT_GE(b.top, card.top + kMargin) << cls << " " << where;
         EXPECT_LE(b.bottom, card.bottom - kMargin) << cls << " " << where;
       }
-      EXPECT_LE(BoxOf(First("people-picker-wide-cancel")).right, BoxOf(First("people-picker-wide-send")).left) << where;
+      EXPECT_LE(BoxOf(First("people-picker-cancel")).right, BoxOf(First("people-picker-send")).left) << where;
       // The rows sit in the scrolling list, which sits between the strip and the buttons; each row is inside the card.
-      ui::Element* list = First("people-picker-wide-list");
+      ui::Element* list = First("people-picker-list");
       ASSERT_NE(list, nullptr) << where;
       const Box list_box = BoxOf(list);
       EXPECT_GT(list_box.H(), 90.f) << "the list keeps room at the smallest window: " << where;
-      EXPECT_LE(list_box.bottom, BoxOf(First("people-picker-wide-send")).top) << where;
+      EXPECT_LE(list_box.bottom, BoxOf(First("people-picker-send")).top) << where;
       EXPECT_GE(list_box.top, BoxOf(First("people-picker-preview")).bottom - 0.5f) << where;
       ui::ElementList rows; // the data-for keeps its template element, not shown
       for (ui::Element* row : All("people-picker-row")) {
@@ -711,8 +728,8 @@ TEST_F(ForwardWideTest, TheDesktopMenusOfferNoCopyOnAnAttachment) {
 // The "Forward to" card with attachments: the same three tiles as the phone (a picture's thumbnail, a video's icon, a
 // file's name and size, a voice message's length; grey where this device has nothing), "N messages", the note, and the
 // reason Send is off above the strip, with Send greyed; everything inside the card with room to spare, English and Chinese.
-TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
-  const std::string markup = Asset("views/people_picker_wide.rml");
+TEST_F(ForwardWideTest, ThePeoplePickersCardShowsThePreviewTilesAndTheRefusalLine) {
+  const std::string markup = View("people_picker");
   for (const char* part :
        {"preview_items", "item.thumb", "item.label", "item.grey", "preview_note", "choose_refusal"}) {
     EXPECT_NE(markup.find(part), std::string::npos) << part;
@@ -759,7 +776,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
       options.limit_message = "limit";
       options.list = []() { return Targets(); };
       picker.OpenForResult(std::move(options), [](std::vector<ForwardTarget>) {});
-      EXPECT_EQ(opened.rml_path, "people_picker_wide") << where;
+      EXPECT_TRUE(opened.rml_path.empty()) << "one view, by its key: " << where;
 
       ShellState state;
       state.column_layout = ColumnLayout::Split;
@@ -776,8 +793,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
       layer.page_sheet = opened.page_sheet;
       layer.modal = opened.modal;
       state.overlay_stack.push_back(layer);
-      LoadShell(window, state,
-                [](std::string& root) { Fill(root, "overlay-body-7", Asset("views/people_picker_wide.rml")); });
+      LoadShell(window, state, [](std::string& root) { Fill(root, "overlay-body-7", View("people_picker")); });
 
       ui::Element* frame = First("shell-frame--people_picker");
       ASSERT_NE(frame, nullptr) << where;
@@ -788,8 +804,8 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
       ui::Element* refusal = First("people-picker-refusal");
       ui::Element* strip = First("people-picker-preview");
       ui::Element* note = First("people-picker-preview-note");
-      ui::Element* list = First("people-picker-wide-list");
-      ui::Element* send = First("people-picker-wide-send");
+      ui::Element* list = First("people-picker-list");
+      ui::Element* send = First("people-picker-send");
       ASSERT_TRUE(refusal && strip && note && list && send) << where;
       for (ui::Element* element : {refusal, strip, note, send}) {
         ASSERT_TRUE(Drawn(element)) << where;
@@ -842,7 +858,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
       EXPECT_TRUE(tiles[2]->IsClassSet("people-picker-preview-item--grey")) << "no bytes here: " << where;
       EXPECT_FALSE(tiles[0]->IsClassSet("people-picker-preview-item--grey")) << where;
       EXPECT_LT(tiles[2]->GetComputedValues().opacity(), 1.f) << where;
-      for (const char* cls : {"people-picker-wide-cancel", "people-picker-wide-send"}) {
+      for (const char* cls : {"people-picker-cancel", "people-picker-send"}) {
         EXPECT_TRUE(Drawn(First(cls))) << cls << " " << where;
       }
     }

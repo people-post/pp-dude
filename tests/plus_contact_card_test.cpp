@@ -115,11 +115,9 @@ TEST(PlusContactCardMenusTest, ThePhoneAndTabletMenusEndWithTheContactCardEntry)
 // "Send" of a choose-and-return picker looks off until something is ticked (a bound class: this engine's <button> never
 // takes the :disabled look); the tap is ignored by PeoplePickerController::OnConfirm, whose cta_enabled_ is false then.
 TEST(PlusContactCardPickerTest, SendLooksOffUntilSomeoneIsTicked) {
-  for (const char* view : {"views/people_picker.rml", "views/people_picker_wide.rml"}) {
-    EXPECT_NE(ReadAsset(view).find("data-class-people-picker-cta--off=\"choose_mode && !cta_enabled\""),
-              std::string::npos)
-        << view;
-  }
+  EXPECT_NE(
+      ReadAsset("views/people_picker.rml").find("data-class-people-picker-cta--off=\"choose_mode && !cta_enabled\""),
+      std::string::npos);
   EXPECT_NE(ReadAsset("themes/components.rcss").find(".people-picker-cta--off {\n  opacity: 0.4;"), std::string::npos);
   EXPECT_EQ(ComputePeoplePickerCta(PeoplePickerMode::ChooseTargets, 0), PeoplePickerCta::Disabled);
   EXPECT_EQ(ComputePeoplePickerCta(PeoplePickerMode::ChooseTargets, 1), PeoplePickerCta::Send);
