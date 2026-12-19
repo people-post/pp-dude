@@ -868,7 +868,7 @@
 
 /* The contacts list has the A-Z index to get around by (wheel and trackpad still scroll), so it has no bar: no opt-in
    above, so it takes no input (foundation.rcss), and no width. */
-.shell-body--wide .contacts-wide-scroll scrollbarvertical {
+.shell-body--wide .contacts-list-view scrollbarvertical {
   width: 0dp;
 }
 
@@ -2759,63 +2759,9 @@
 }
 /* END phone page rules */
 
-/* ================= Contacts (design step 3, page A; contacts_wide.rml, contact_detail_wide.rml) =================
-   Hand rules that follow the generated phone page rules above: the list column's layout, the rounded row, the detail
-   column's width. The look of the avatar, name, star, A-Z strip and the contact page's cards is the phone's (generated). */
-.shell-body--wide .contacts-panel--wide {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 0;
-}
-
-.shell-body--wide .contacts-wide-scroll {
-  /* Block, as on the phone: the page scrolls as one, so the inner .contacts-list (flex, overflow-y: auto in
-     components.rcss) is as tall as its rows and this is the one scroller the A-Z index drives. */
-  display: block;
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 0 8dp;
-  box-sizing: border-box;
-}
-
-.shell-body--wide .contacts-panel--wide .contacts-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  height: 60dp;
-  min-height: 60dp;
-  margin: 0 0 2dp 0;
-  padding: 0 12dp;
-  gap: 12dp;
-  border-width: 0;
-  border-radius: 10dp;
-}
-
-.shell-body--wide .contacts-panel--wide .contacts-row-body {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-}
-
-.shell-body--wide .contacts-panel--wide .contacts-section-header {
-  padding: 8dp 12dp 4dp 12dp;
-}
-
-.shell-body--wide .contacts-panel--wide .contacts-empty {
-  padding: 8dp 12dp;
-}
-
-/* The A-Z strip rides the list's right edge, between the search field and the bottom of the column. */
-.shell-body--wide .contacts-panel--wide .contacts-index {
-  top: 112dp;
-  bottom: 12dp;
-}
+/* ================= Contacts (design step 3, page A; contact_detail_wide.rml) =================
+   The detail column's width; the look of the contact page's cards is the phone's (generated above). The list column's
+   rules are with contacts.rml in components.rcss (.column--wide .contacts-panel). */
 
 /* The selected contact: the phone's page in a centred column, not stretched across the window. The pane-wide
    .contact-detail-scroll is the scroller (its scrollbar sits at the pane's right edge); the column is just content. */
@@ -2834,84 +2780,6 @@
   margin: 0 auto;
   padding: 24dp 16dp 32dp 16dp;
   overflow: visible;
-}
-
-/* The New chat tiles (New group, Add contact) at the top of the list, as on the phone's New chat page. */
-.shell-body--wide .contacts-panel--wide .nc-actions {
-  display: flex;
-  flex-direction: row;
-  gap: 8dp;
-  padding: 4dp 0 8dp 0;
-}
-
-.shell-body--wide .contacts-panel--wide .nc-action {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 56dp;
-  min-height: 56dp;
-  padding: 0 10dp;
-  gap: 8dp;
-  border-radius: 14dp;
-}
-
-.shell-body--wide .contacts-panel--wide .nc-action-icon {
-  width: 36dp;
-  height: 36dp;
-  border-radius: 10dp;
-}
-
-.shell-body--wide .contacts-panel--wide .nc-action-label {
-  font-size: 15dp;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* The scan button beside the plus: the phone's Chats bar has it; round, 36dp like the plus. */
-.shell-body--wide .contacts-wide-scan-wrap {
-  display: block;
-  margin-right: 8dp;
-}
-
-.shell-body--wide .contacts-wide-scan {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36dp;
-  height: 36dp;
-  padding: 0;
-  border: 0;
-  border-radius: 18dp;
-}
-
-/* Hover buttons (the phone's swipe: Voice, Video, More; Info is the click). Out of the way until the pointer is over
-   the row; 44dp targets that take the width from the name, which clips. */
-.shell-body--wide .contacts-row-actions {
-  display: none;
-  flex: none;
-  flex-direction: row;
-  align-items: center;
-}
-
-.shell-body--wide .contacts-row:hover .contacts-row-actions {
-  display: flex;
-}
-
-.shell-body--wide .contacts-row-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44dp;
-  height: 44dp;
-  padding: 0;
-  border: 0;
-  border-radius: 22dp;
-}
-
-.shell-body--wide .contacts-panel--wide .contacts-row-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ================= Settings (design step 3, page B; settings_wide.rml) =================

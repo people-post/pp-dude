@@ -285,8 +285,8 @@ bool ContactsModel::RegisterModel(ui::Context* context) {
                                  OnIndexAt(ev, EventArgAsString(args, 0).value_or("contacts"));
                                });
         ctor.BindEventCallback("contacts_index_end", DataEventAt([this](ui::Event&) { OnIndexEnd(); }));
-        // The wide Contacts list's hover buttons (contacts_wide.rml): what a left swipe does on the phone's New chat
-        // rows (Info, Voice, Video, More), as `contact_row_action('voice', contact.id)`.
+        // The hover buttons of a split column's contacts rows (contacts.rml): what a left swipe does on the phone's
+        // New chat rows (Info, Voice, Video, More), as `contact_row_action('voice', contact.id)`.
         ctor.BindEventCallback("contact_row_action",
                                [&actions](ui::DataModelHandle, ui::Event& ev, const ui::VariantList& args) {
                                  const std::optional<std::string> action = EventArgAsString(args, 0);

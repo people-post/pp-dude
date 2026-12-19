@@ -47,7 +47,6 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
       {"composer_wide", "views/composer_wide.rml"},
       {"nav_rail", "views/nav_rail.rml"},
       {"contacts", "views/contacts.rml"},
-      {"contacts_wide", "views/contacts_wide.rml"},
       {"contact_detail", "views/contact_detail.rml"},
       {"contact_detail_wide", "views/contact_detail_wide.rml"},
       {"new_chat", "views/new_chat.rml"},

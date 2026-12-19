@@ -123,7 +123,7 @@ TEST(ShellLayoutRmlTest, TheRailHasTheFourSectionsAndNoScanEntry) {
   EXPECT_FALSE(Has(rail, "open_scan_qr")) << "the rail has no scan entry";
   EXPECT_FALSE(Has(rail, "qr-code.svg"));
   EXPECT_FALSE(Has(rail, "scan.title"));
-  EXPECT_TRUE(Has(ReadAsset("views/contacts_wide.rml"), "open_scan_qr()")) << "the Contacts page keeps its scan button";
+  EXPECT_TRUE(Has(ReadAsset("views/contacts.rml"), "open_scan_qr()")) << "the Contacts page keeps its scan button";
   EXPECT_TRUE(Has(ReadAsset("views/sidebar_bar.rml"), "open_scan_qr()")) << "the phone's Chats bar keeps its scan";
 }
 

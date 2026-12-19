@@ -1,4 +1,4 @@
-// The Contacts page in the wide layout (design step 3, page A): contacts_wide.rml (the list column) and
+// The Contacts page in the wide layout (design step 3, page A): contacts.rml in a split's list column and
 // contact_detail_wide.rml (the selected contact) over the controller's real data model and the real stylesheets, at the
 // widths the window gives them at 768 / 900 / 1280. The rows are the phone's (44dp avatar, bold name, star), the page is the
 // phone's contact page in a centred column, and nothing is clipped.
@@ -169,13 +169,32 @@ protected:
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div class=\"shell-layer shell-layer-base\">"
-        "<div id=\"list\" class=\"shell-pane shell-pane-secondary\" style=\"position: absolute; left: " +
+        "dp; height: 700dp;\"><div class=\"shell-columns column--wide\"><div class=\"shell-layer shell-layer-base\">"
+        "<div id=\"list\" class=\"shell-pane shell-pane-secondary column--list\" style=\"position: absolute; left: " +
         std::to_string(kRail) + "dp; width: " + std::to_string(list) +
         "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View("contacts") +
         "</div></div><div id=\"detail\" class=\"shell-pane shell-pane-primary\" style=\"position: absolute; left: " +
         std::to_string(kRail + list) + "dp; width: " + std::to_string(detail) +
         "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View("contact_detail") +
+        "</div></div></div></div></div></body></rml>";
+    document_ = context_->LoadDocumentFromMemory(rml);
+    ASSERT_NE(document_, nullptr);
+    document_->Show();
+    context_->Update();
+    context_->Update();
+  }
+  /** The list as a stacked page `window_dp` wide (a phone's pushed page: the compact layer in a narrow column). */
+  void LoadStacked(const int window_dp) {
+    const std::string rml =
+        "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
+        Asset("themes/colors-light.rcss") +
+        "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
+        "<div class=\"shell-body shell-body--compact\" style=\"position: absolute; top: 0; left: 0; width: " +
+        std::to_string(window_dp) +
+        "dp; height: 700dp;\"><div class=\"shell-columns column--narrow\">"
+        "<div class=\"shell-layer shell-layer-transient shell-layer-compact\" style=\"position: absolute; left: 0; "
+        "width: " +
+        std::to_string(window_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View("contacts") +
         "</div></div></div></div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);
@@ -357,7 +376,7 @@ TEST_F(ContactsWideLayoutTest, AnAccountStillSyncingShowsTheSpinnerAndLineInstea
     SCOPED_TRACE(window);
     Load(window);
     const Box column = BoxOf(One("#list"));
-    ui::Element* pending = One(".contacts-panel--wide .sync-pending");
+    ui::Element* pending = One(".contacts-panel .sync-pending");
     ASSERT_NE(pending, nullptr) << "the indicator is drawn in the wide list column";
     EXPECT_GE(BoxOf(pending).left, column.left);
     EXPECT_LE(BoxOf(pending).right, column.right);
@@ -427,14 +446,26 @@ TEST_F(ContactsWideLayoutTest, TheGroupsCardIsUnderTheTwoTilesWithItsCountAndOpe
   controller_.OnGroupListDismissed(1);
 }
 
-// The phone's pages are untouched: its Groups row is on contacts.rml, the wide page has the card instead.
-TEST_F(ContactsWideLayoutTest, ThePhonePagesKeepTheirGroupsRowAndTheWideOnesMapToTheirOwnViews) {
-  EXPECT_EQ(ViewCatalog::KeyForLayout("group_list", true), "group_list") << "one view (adaptive-layout AL005)";
-  const std::string phone = ViewCatalog::LoadBody(ViewCatalog::KeyForLayout("contacts", false));
-  EXPECT_NE(phone.find("contacts-groups-row"), std::string::npos);
-  EXPECT_EQ(phone.find("nc-actions--groups"), std::string::npos);
-  EXPECT_EQ(View("contacts").find("contacts-groups-row"), std::string::npos);
-  EXPECT_NE(View("contacts").find("open_group_list()"), std::string::npos);
+// One view: a stacked page shows the Groups row in the list, a split's list column the card above it (only-narrow /
+// only-wide); the header and the search above the scroll are the split's, the search in the scroll the stacked page's.
+TEST_F(ContactsWideLayoutTest, OneViewShowsTheGroupsRowStackedAndTheCardInASplit) {
+  EXPECT_EQ(ViewCatalog::KeyForLayout("contacts", true), "contacts") << "one view (adaptive-layout AL005)";
+  EXPECT_EQ(ViewCatalog::KeyForLayout("group_list", true), "group_list");
+  Load(900);
+  EXPECT_EQ(All(".contacts-groups-row").size(), 0u);
+  EXPECT_EQ(All(".nc-actions--groups").size(), 1u);
+  EXPECT_EQ(All(".contacts-wide-header").size(), 1u);
+  EXPECT_EQ(All(".contacts-wide-search").size(), 1u);
+  EXPECT_EQ(All(".contacts-phone-search").size(), 0u);
+  document_->Close();
+  context_->Update();
+  LoadStacked(390);
+  EXPECT_EQ(All(".contacts-groups-row").size(), 1u);
+  EXPECT_EQ(All(".nc-actions").size(), 0u) << "no New chat tiles and no Groups card";
+  EXPECT_EQ(All(".contacts-wide-header").size(), 0u) << "the stack bar has the title and the plus";
+  EXPECT_EQ(All(".contacts-wide-search").size(), 0u);
+  EXPECT_EQ(All(".contacts-phone-search").size(), 1u);
+  EXPECT_EQ(All(".contacts-row-action").size(), 0u);
   EXPECT_NE(ViewCatalog::LoadBody("group_list").find("page-large-title"), std::string::npos) << "phone page as it was";
 }
 
@@ -491,7 +522,7 @@ TEST_F(ContactsWideLayoutTest, AClickOnALetterOfTheIndexScrollsTheListToItsSecti
   }
   controller_.Refresh();
   Load(1280);
-  ui::Element* scroller = One(".contacts-wide-scroll");
+  ui::Element* scroller = One(".contacts-list-view");
   ASSERT_NE(scroller, nullptr);
   ui::ElementList all_rows = All(".contacts-row");
   ASSERT_GT(all_rows.size(), 10u);

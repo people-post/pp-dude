@@ -4305,8 +4305,7 @@ select selectbox option {
 }
 
 .shell-layer-compact .sidebar-header,
-.shell-layer-compact .settings-header,
-.shell-layer-compact .contacts-header {
+.shell-layer-compact .settings-header {
   display: none;
 }
 
@@ -5186,8 +5185,7 @@ select selectbox option {
    of it is as much movement. A mouse selects text in a field, so not on computers. The pill keeps its border's own
    transition beside it. A message box that takes nothing does not answer. */
 .shell-layer-compact .chat-search,
-.shell-layer-compact .people-picker-search-field,
-.shell-layer-compact .contacts-search-field {
+.shell-layer-compact .people-picker-search-field {
   transform: scale(1);
   transition: transform 0.36s back-out;
 }
@@ -5198,8 +5196,7 @@ select selectbox option {
 }
 
 .shell-layer-compact .chat-search:active,
-.shell-layer-compact .people-picker-search-field:active,
-.shell-layer-compact .contacts-search-field:active {
+.shell-layer-compact .people-picker-search-field:active {
   transform: scale(1.03);
   transition: transform 0.1s cubic-out;
 }
@@ -11689,15 +11686,9 @@ input.checkbox {
   min-height: 0;
 }
 
-.contacts-header,
 .contacts-detail-header {
   flex-shrink: 0;
   margin-bottom: 8dp;
-}
-
-.contacts-header {
-  align-items: center;
-  justify-content: space-between;
 }
 
 .contacts-detail-header {
@@ -11709,41 +11700,6 @@ input.checkbox {
   margin-bottom: 0;
   font-size: 14dp;
   font-weight: bold;
-}
-
-.contacts-header-actions {
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4dp;
-}
-
-.contacts-find-btn {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32dp;
-  height: 32dp;
-  min-width: 32dp;
-  margin-bottom: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 16dp;
-  font-family: LatoLatin;
-  cursor: pointer;
-}
-
-.contacts-find-btn svg {
-  flex-shrink: 0;
-}
-
-.contacts-search {
-  flex-shrink: 0;
-  margin-bottom: 8dp;
-}
-
-.contacts-search-field {
-  margin-bottom: 0;
 }
 
 .contacts-list {
@@ -13350,6 +13306,142 @@ input.checkbox {
   padding: 8dp 32dp 16dp 32dp;
 }
 
+/* ---- The contacts list in a split's list column (contacts.rml): the header and the search above the scroll, the
+   rounded rows, the New chat tiles and the Groups card, the hover buttons. The avatar, name, star and A-Z strip keep
+   the phone's look (wide.rcss, generated phone page rules). ---- */
+.column--wide .contacts-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+
+.column--wide .contacts-list-view {
+  /* Block, as on the phone: the page scrolls as one, so the inner .contacts-list (flex, overflow-y: auto in
+     components.rcss) is as tall as its rows and this is the one scroller the A-Z index drives. */
+  display: block;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 8dp;
+  box-sizing: border-box;
+}
+
+.column--wide .contacts-panel .contacts-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 60dp;
+  min-height: 60dp;
+  margin: 0 0 2dp 0;
+  padding: 0 12dp;
+  gap: 12dp;
+  border-width: 0;
+  border-radius: 10dp;
+}
+
+.column--wide .contacts-panel .contacts-row-body {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.column--wide .contacts-panel .contacts-section-header {
+  padding: 8dp 12dp 4dp 12dp;
+}
+
+.column--wide .contacts-panel .contacts-empty {
+  padding: 8dp 12dp;
+}
+
+/* The A-Z strip rides the list's right edge, between the search field and the bottom of the column. */
+.column--wide .contacts-panel .contacts-index {
+  top: 112dp;
+  bottom: 12dp;
+}
+
+/* The New chat tiles (New group, Add contact) at the top of the list, as on the phone's New chat page. */
+.column--wide .contacts-panel .nc-actions {
+  display: flex;
+  flex-direction: row;
+  gap: 8dp;
+  padding: 4dp 0 8dp 0;
+}
+
+.column--wide .contacts-panel .nc-action {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 56dp;
+  min-height: 56dp;
+  padding: 0 10dp;
+  gap: 8dp;
+  border-radius: 14dp;
+}
+
+.column--wide .contacts-panel .nc-action-icon {
+  width: 36dp;
+  height: 36dp;
+  border-radius: 10dp;
+}
+
+.column--wide .contacts-panel .nc-action-label {
+  font-size: 15dp;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The scan button beside the plus: the phone's Chats bar has it; round, 36dp like the plus. */
+.column--wide .contacts-wide-scan-wrap {
+  display: block;
+  margin-right: 8dp;
+}
+
+.column--wide .contacts-wide-scan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36dp;
+  height: 36dp;
+  padding: 0;
+  border: 0;
+  border-radius: 18dp;
+}
+
+/* Hover buttons (the phone's swipe: Voice, Video, More; Info is the click). Out of the way until the pointer is over
+   the row (a split column only); 44dp targets that take the width from the name, which clips. */
+.contacts-row-actions {
+  display: none;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+}
+
+.column--wide .contacts-row:hover .contacts-row-actions {
+  display: flex;
+}
+
+.column--wide .contacts-row-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44dp;
+  height: 44dp;
+  padding: 0;
+  border: 0;
+  border-radius: 22dp;
+}
+
+.column--wide .contacts-panel .contacts-row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Phone Contacts (DESIGN-pp-ui 8.6 / 8.7 / 8.8): full-width 60dp rows with a 40dp avatar and the last 6 characters of the
    account id; the detail page is a centred 96dp avatar, round action button and grouped cards. Desktop keeps its layout;
    the phone-only elements are hidden until the compact layer. */
@@ -13364,7 +13456,6 @@ input.checkbox {
   padding: 0;
 }
 
-.shell-layer-compact .contacts-search,
 .shell-layer-compact .contacts-row-subtitle--desktop,
 .shell-layer-compact .contacts-trust-badge,
 .shell-layer-compact .contacts-unread {

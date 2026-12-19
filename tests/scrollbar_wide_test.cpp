@@ -484,10 +484,10 @@ TEST_F(ScrollbarWideTest, ContactsListWithTheIndexHasNoScrollbar) {
   Show("<rml><head><style>" + Sheets() +
        "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: 320dp; "
-       "height: 700dp;\"><div class=\"contacts-panel contacts-panel--wide\">"
-       "<div class=\"contacts-list-view contacts-wide-scroll root-scroll\">" +
-       rows + "</div><div class=\"contacts-index\">" + letters + "</div></div></div></body></rml>");
-  ui::Element* scroller = First("contacts-wide-scroll");
+       "height: 700dp;\"><div class=\"shell-columns column--wide\"><div class=\"contacts-panel\">"
+       "<div class=\"contacts-list-view nav-bar-scroll\">" +
+       rows + "</div><div class=\"contacts-index\">" + letters + "</div></div></div></div></body></rml>");
+  ui::Element* scroller = First("contacts-list-view");
   ASSERT_NE(scroller, nullptr);
   ASSERT_GT(scroller->Scroll().GetScrollHeight(), scroller->GetClientHeight()) << "the list has to overflow";
   const Box s = BoxOf(scroller);

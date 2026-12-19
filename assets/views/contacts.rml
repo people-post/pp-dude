@@ -1,26 +1,62 @@
+<!-- The contacts list (ContactsModel). Stacked (a phone, a narrow window): a page pushed on the shown tab's stack
+     (projects/nav-stacks NV006), the stack bar above it with its back, its title (NV004), its add button
+     (contacts_bar.rml) and the material; the search and the Groups row scroll with the rows. A split's list column:
+     the header (title, scan, plus) and the search stay above the scroll; the phone's New chat entries (New group, Add
+     contact) and the Groups card come first; what a left swipe does on a phone row (Info, Voice, Video, More) is the
+     row's hover buttons and its right-click menu (Info is the click itself). Both: the same rows (avatar, name, star),
+     the same A-Z sections and index. Parts whose place differs are written twice (.only-narrow / .only-wide). -->
 <div class="contacts-panel" data-model="contacts">
-  <!-- Phones: Contacts is a page pushed on the shown tab's stack (projects/nav-stacks NV006): the stack bar above has
-       its back, its title (NV004), its add button (contacts_bar.rml) and the material. -->
-  <div class="contacts-list-view nav-bar-scroll">
-    <div class="contacts-header row">
-      <p class="contacts-header-title">{{i18n:contacts.title}}</p>
-      <div class="contacts-header-actions row">
-        <button class="contacts-find-btn" type="button" data-event-click="on_add_contact_menu()">
-          <svg src="../icons/plus.svg" width="14" height="14" crop-to-content="true"></svg>
+  <div class="sidebar-header contacts-wide-header row only-wide">
+    <p class="sidebar-header-title">{{i18n:nav.contacts}}</p>
+    <div class="sidebar-header-actions row">
+      <div class="contacts-wide-scan-wrap" data-model="window">
+        <button class="contacts-wide-scan" type="button" data-event-click="open_scan_qr()">
+          <svg src="../icons/v2/scan.svg" width="20" height="20"></svg>
         </button>
       </div>
+      <button class="sidebar-new-chat" type="button" data-event-click="on_add_contact_menu()">
+        <svg src="../icons/plus.svg" width="14" height="14" crop-to-content="true"></svg>
+      </button>
     </div>
-
-    <div class="chat-search contacts-phone-search">
+  </div>
+  <div class="chat-search contacts-wide-search only-wide">
+    <svg class="chat-search-icon" src="../icons/v2/search.svg" width="16" height="16"></svg>
+    <input class="chat-search-input" type="text" data-value="search_query"
+           data-event-change="on_search_changed()"/>
+    <p class="chat-search-label" data-if="search_query == ''">{{i18n:contacts.search_placeholder}}</p>
+  </div>
+  <div class="contacts-list-view nav-bar-scroll">
+    <div class="chat-search contacts-phone-search only-narrow">
       <svg class="chat-search-icon" src="../icons/v2/search.svg" width="16" height="16"></svg>
       <input class="chat-search-input" type="text" data-value="search_query"
              data-event-change="on_search_changed()"/>
       <p class="chat-search-label" data-if="search_query == ''">{{i18n:contacts.search_placeholder}}</p>
     </div>
 
-    <div class="contacts-search">
-      <input class="field contacts-search-field" type="text" data-value="search_query"
-             data-event-change="on_search_changed()" placeholder="{{i18n:contacts.search_placeholder}}"/>
+    <div class="nc-actions only-wide" data-if="search_query == ''">
+      <div class="nc-action" data-event-click="new_chat_action('group')">
+        <div class="nc-action-icon nc-action-icon--group">
+          <svg src="../icons/v2/group.svg" width="20" height="20"></svg>
+        </div>
+        <p class="nc-action-label">{{i18n:new_chat.group}}</p>
+      </div>
+      <div class="nc-action" data-event-click="new_chat_action('add')">
+        <div class="nc-action-icon nc-action-icon--add">
+          <svg src="../icons/v2/user-plus.svg" width="20" height="20"></svg>
+        </div>
+        <p class="nc-action-label">{{i18n:new_chat.add}}</p>
+      </div>
+    </div>
+    <!-- The groups this account is in (view group_list): a linked device finds its groups here too. A split column has
+         a card of its own under the two entries, the count on its right, as on the phone's New chat page. -->
+    <div class="nc-actions nc-actions--groups only-wide" data-if="search_query == ''">
+      <div class="nc-action" data-event-click="open_group_list()">
+        <div class="nc-action-icon nc-action-icon--groups">
+          <svg src="../icons/v2/group.svg" width="20" height="20"></svg>
+        </div>
+        <p class="nc-action-label">{{i18n:groups.title}}</p>
+        <p class="nc-action-count text muted">{{group_list_count}}</p>
+      </div>
     </div>
 
     <!-- No account yet (DEV/DESIGN-register-later.md § 2): the choice card in place of the list (AccountGate). -->
@@ -28,8 +64,9 @@
     <div data-model="account" data-if="view == ''">
     <div data-model="contacts">
       <div class="contacts-list">
-        <!-- The groups this account is in (view group_list): a linked device finds its groups here too. -->
-        <div class="nc-action contacts-groups-row" data-if="search_query == ''" data-event-click="open_group_list()">
+        <!-- A stacked page's Groups row (a split column has the card above). -->
+        <div class="nc-action contacts-groups-row only-narrow" data-if="search_query == ''"
+             data-event-click="open_group_list()">
           <div class="nc-action-icon nc-action-icon--groups">
             <svg src="../icons/v2/group.svg" width="20" height="20"></svg>
           </div>
@@ -40,6 +77,7 @@
           <p class="nc-section-header contacts-section-header">{{section.letter}}</p>
           <div data-for="contact : section.rows"
                class="contacts-row"
+               data-attr-contact-id="contact.id"
                data-class-contacts-row--active="contact.id == selected.id && selected.id != ''"
                data-event-click="select_contact(contact.id)">
             <div class="contacts-row-avatar-frame"
@@ -59,14 +97,19 @@
                 <p class="contacts-row-title" data-class-contacts-row-title--starred="contact.starred">{{contact.title}}</p>
                 <svg class="contacts-row-star" src="../icons/v2/star-fill.svg" width="14" height="14"
                      data-if="contact.starred"></svg>
-                <span class="contacts-trust-badge contacts-trust-badge--friendly"
-                      data-if="contact.trust == 'friendly'">{{i18n:contacts.trust.friendly}}</span>
-                <span class="contacts-trust-badge contacts-trust-badge--blocked"
-                      data-if="contact.trust == 'blocked'">{{i18n:contacts.trust.blocked}}</span>
-                <span class="badge-count contacts-unread"
-                      data-if="contact.unread_count > 0">{{contact.unread_display}}</span>
               </div>
-              <p class="contacts-row-subtitle contacts-row-subtitle--desktop text muted" data-if="contact.subtitle != ''">{{contact.subtitle}}</p>
+            </div>
+            <!-- A split column's hover buttons: drawn while the pointer is over the row (components.rcss). -->
+            <div class="contacts-row-actions">
+              <button class="contacts-row-action" type="button" data-event-click="contact_row_action('voice', contact.id)">
+                <svg src="../icons/v2/phone.svg" width="20" height="20"></svg>
+              </button>
+              <button class="contacts-row-action" type="button" data-event-click="contact_row_action('video', contact.id)">
+                <svg src="../icons/v2/video.svg" width="20" height="20"></svg>
+              </button>
+              <button class="contacts-row-action" type="button" data-event-click="contact_row_action('more', contact.id)">
+                <svg src="../icons/v2/more.svg" width="20" height="20"></svg>
+              </button>
             </div>
           </div>
         </div>
