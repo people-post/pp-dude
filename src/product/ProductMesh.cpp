@@ -214,6 +214,16 @@ std::shared_ptr<const MeshConfig> ProductMesh::MeshConfigSnapshot() const {
 }
 
 void ProductMesh::PublishAddressDisclosure(mesh::AddressDisclosurePolicy policy) {
+  // Logged on a change only (it is republished on every contacts or settings change): which audience, and how many
+  // keys it is judged against — the inputs a direct-or-relay answer was decided on.
+  const std::shared_ptr<const mesh::AddressDisclosurePolicy> before = address_disclosure_.Snapshot();
+  const bool changed = !before || before->audience != policy.audience || before->contacts != policy.contacts ||
+                       before->friendly != policy.friendly || before->blocked != policy.blocked;
+  if (changed) {
+    log().info << "address disclosure: audience=" << mesh::DirectAudienceName(policy.audience)
+               << " contacts=" << policy.contacts.size() << " friendly=" << policy.friendly.size()
+               << " blocked=" << policy.blocked.size();
+  }
   address_disclosure_.Publish(std::move(policy));
 }
 
