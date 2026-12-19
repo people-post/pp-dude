@@ -1,5 +1,5 @@
-// The phone's root pages (Home's minimal page, Chats, Me: the `root-scroll` scroller) move under a finger and spring back even when
-// everything on them fits, as Me does on a phone where its list is a little taller than the screen. Real stylesheets
+// The phone's root pages (Home's minimal page, Chats, Me: the `root-scroll` scroller) and a chat's transcript move
+// under a finger and spring back even when everything on them fits, as Me does on a phone where its list is a little taller than the screen. Real stylesheets
 // and the pages' own markup at a phone's size, a finger driven through the context; a wheel never moves a page that
 // fits, and the desktop keeps plain overflow.
 #include "view/shell/ShellDrawerOpenGesture.h"
@@ -97,6 +97,12 @@ std::vector<RootPage> Pages(const std::string& filler = "") {
        "<div class=\"settings-panel stack\">" +
            Part("settings.rml", "<div class=\"settings-list-view root-scroll\"", "<div class=\"group-card\">") +
            "</div>" + filler + "<div class=\"tab-bar-clear\"></div></div></div>"},
+      // A chat pushed over Chats: its transcript in the phone's chat overlay (ShellLayoutRml), a few messages or many.
+      {"Chat", "messages",
+       "<div class=\"shell-chat-overlay\"><div class=\"shell-pane-body\"><div class=\"chat-panel stack\">"
+       "<div class=\"chat-messages-wrap\"><div id=\"chat-messages\" class=\"messages\">"
+       "<div class=\"message-row\"><p>Words</p></div>" +
+           filler + "</div></div></div></div></div>"},
   };
 }
 

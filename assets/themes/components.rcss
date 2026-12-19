@@ -14802,6 +14802,14 @@ input.checkbox {
   width: 0dp;
 }
 
+/* A chat's transcript follows a vertical drag and springs back even when its few messages fit, as the root pages do
+   (`root-scroll`): `scroll` keeps touch scrolling and the rubber band on with nothing to scroll, `contain` lets a touch
+   on a short transcript pick it as its scroller. A wheel still moves only a transcript that overflows. */
+.shell-chat-overlay .chat-messages-wrap .messages {
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+}
+
 /* A video card is a plain block on phones (a flex column would take the card's full 240dp). */
 .shell-chat-overlay .chat-attachment-video {
   display: block;

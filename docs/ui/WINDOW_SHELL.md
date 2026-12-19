@@ -75,7 +75,7 @@ The names for these pieces in talk, docs and code (Hongwei, 2026-12-18; adaptive
 | Keyboard | The on-screen keyboard or the emoji keyboard, one at a time; it follows its page ([INPUT.md](INPUT.md) § The keyboard) |
 | Frost | The blurred glass under bars and the plus card |
 | Large title | A root page's big title, folding into its bar on scroll |
-| Rubber band | A root page stretching back when pulled past its end, even when its content fits |
+| Rubber band | A root page or a chat's transcript stretching back when pulled past its end, even when its content fits |
 | Press | A round button's pressed look ([INPUT.md](INPUT.md)) |
 
 ## Widths
