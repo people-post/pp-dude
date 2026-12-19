@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace pp::dude::present {
@@ -46,7 +47,10 @@ void Inflate(const std::string_view in, std::string& out, size_t& budget) {
   inflateEnd(&z);
 }
 
-void AppendUtf8(std::string& out, const uint32_t code) {
+void AppendUtf8(std::string& out, uint32_t code) {
+  if ((code >= 0xD800 && code < 0xE000) || code > 0x10FFFF) {
+    code = 0xFFFD; // a lone surrogate, or past Unicode: the replacement character
+  }
   if (code < 0x80) {
     out += static_cast<char>(code);
   } else if (code < 0x800) {
@@ -76,10 +80,12 @@ std::string DecodeString(const std::string& bytes) {
       uint32_t code = (static_cast<unsigned char>(bytes[i]) << 8) | static_cast<unsigned char>(bytes[i + 1]);
       if (code >= 0xD800 && code < 0xDC00 && i + 3 < bytes.size()) {
         const uint32_t low = (static_cast<unsigned char>(bytes[i + 2]) << 8) | static_cast<unsigned char>(bytes[i + 3]);
-        code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
-        i += 2;
+        if (low >= 0xDC00 && low < 0xE000) {
+          code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+          i += 2;
+        }
       }
-      AppendUtf8(out, code);
+      AppendUtf8(out, code); // an unpaired surrogate comes out as U+FFFD
     }
     return out;
   }
@@ -95,7 +101,11 @@ std::string DecodeString(const std::string& bytes) {
   return out;
 }
 
-/** One content stream's text: its strings in drawing order, a line break where the text moves down. */
+/**
+ * One content stream's text: its strings in drawing order, a line break where the text moves down. Operators take at
+ * most 6 operands, so only the last few are kept, and a TJ array keeps its first kMaxArray parts: a stream of operands
+ * with no operator stays small.
+ */
 class ContentText {
 public:
   explicit ContentText(const std::string_view stream) : s_(stream) {}
@@ -108,11 +118,11 @@ public:
       } else if (c == '%') {
         SkipLine();
       } else if (c == '(') {
-        operands_.push_back(Operand{Operand::Kind::String, LiteralString(), 0});
+        Push(Operand{Operand::Kind::String, LiteralString(), 0});
       } else if ((c == '<' && Peek(1) == '<') || (c == '>' && Peek(1) == '>')) {
         pos_ += 2; // a dictionary's edges (marked content's properties): its names and numbers go with the operator
       } else if (c == '<') {
-        operands_.push_back(Operand{Operand::Kind::String, HexString(), 0});
+        Push(Operand{Operand::Kind::String, HexString(), 0});
       } else if (c == '[') {
         ++pos_;
         array_.clear();
@@ -120,17 +130,15 @@ public:
       } else if (c == ']') {
         ++pos_;
         in_array_ = false;
-        operands_.push_back(Operand{Operand::Kind::Array, {}, 0});
+        Push(Operand{Operand::Kind::Array, {}, 0});
       } else if (c == '/') {
         ++pos_;
         Word(); // a name
       } else if (std::isdigit(static_cast<unsigned char>(c)) || c == '-' || c == '+' || c == '.') {
         const std::string word(Word());
         const Operand number{Operand::Kind::Number, {}, std::strtod(word.c_str(), nullptr)};
-        operands_.push_back(number);
-        if (in_array_) {
-          array_.push_back(number); // a kern between a TJ's strings
-        }
+        PushToArray(number); // a kern between a TJ's strings
+        Push(number);
       } else {
         const std::string_view op = Word();
         if (op.empty()) {
@@ -150,6 +158,22 @@ private:
     std::string bytes;
     double number;
   };
+
+  static constexpr size_t kMaxOperands = 8;
+  static constexpr size_t kMaxArray = 4096;
+
+  void Push(Operand operand) {
+    if (operands_.size() == kMaxOperands) {
+      operands_.erase(operands_.begin());
+    }
+    operands_.push_back(std::move(operand));
+  }
+
+  void PushToArray(const Operand& operand) {
+    if (in_array_ && array_.size() < kMaxArray) {
+      array_.push_back(operand);
+    }
+  }
 
   char Peek(const size_t ahead) const { return pos_ + ahead < s_.size() ? s_[pos_ + ahead] : '\0'; }
 
@@ -215,9 +239,7 @@ private:
       }
       out += c;
     }
-    if (in_array_) {
-      array_.push_back(Operand{Operand::Kind::String, out, 0});
-    }
+    PushToArray(Operand{Operand::Kind::String, out, 0});
     return out;
   }
 
@@ -249,9 +271,7 @@ private:
       out += static_cast<char>(high << 4);
     }
     ++pos_; // >
-    if (in_array_) {
-      array_.push_back(Operand{Operand::Kind::String, out, 0});
-    }
+    PushToArray(Operand{Operand::Kind::String, out, 0});
     return out;
   }
 
@@ -362,6 +382,7 @@ std::vector<DocumentBlock> PdfBlocks(const std::string_view bytes) {
   }
   size_t budget = kPdfMaxInflatedBytes;
   size_t at = 0;
+  size_t previous_end = 0; // a stream's dictionary is looked for after the stream before it, so the scan stays linear
   while (budget > 0) {
     const size_t keyword = bytes.find("stream", at);
     if (keyword == std::string_view::npos) {
@@ -383,10 +404,11 @@ std::vector<DocumentBlock> PdfBlocks(const std::string_view bytes) {
       break;
     }
     at = end + 9;
-    // The stream's dictionary: from its object's start to the keyword.
-    const size_t object = bytes.rfind(" obj", keyword);
-    const std::string_view dictionary = bytes.substr(object == std::string_view::npos ? 0 : object,
-                                                     keyword - (object == std::string_view::npos ? 0 : object));
+    // The stream's dictionary: from its object's start (or the stream before it) to the keyword.
+    const std::string_view before = bytes.substr(previous_end, keyword - previous_end);
+    previous_end = at;
+    const size_t object = before.rfind(" obj");
+    const std::string_view dictionary = object == std::string_view::npos ? before : before.substr(object);
     std::string_view data = bytes.substr(start, end - start);
     while (!data.empty() && (data.back() == '\n' || data.back() == '\r')) {
       data.remove_suffix(1);

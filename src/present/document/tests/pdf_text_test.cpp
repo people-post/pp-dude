@@ -59,5 +59,38 @@ TEST(PdfTextTest, NoTextOrNoPdfGivesNothing) {
   EXPECT_TRUE(PdfBlocks("%PDF-1.4\n1 0 obj << >> stream\nBT (cut off) Tj").empty()) << "no endstream";
 }
 
+TEST(PdfTextTest, UnpairedSurrogatesBecomeTheReplacementCharacter) {
+  const std::string pdf = "%PDF-1.4\n" + Object(1, "", "BT <FEFFD83DDE00> Tj T* <FEFFD8000041> Tj T* <FEFFDC00> Tj ET");
+  EXPECT_EQ(PdfBlocks(pdf), (std::vector<DocumentBlock>{{Kind::Lines, 0, "",
+                                                         "\xF0\x9F\x98\x80\n\xEF\xBF\xBD"
+                                                         "A\n\xEF\xBF\xBD"}}));
+}
+
+// Hostile files stay cheap: each would take minutes or gigabytes if read naively.
+TEST(PdfTextTest, ManyStreamsWithNoObjectsAreReadInOnePass) {
+  std::string pdf = "%PDF-1.4\n";
+  for (int i = 0; i < 300000; ++i) {
+    pdf += "stream\nendstream\n";
+  }
+  pdf += Object(1, "", "BT (last) Tj ET");
+  EXPECT_EQ(PdfBlocks(pdf), (std::vector<DocumentBlock>{{Kind::Lines, 0, "", "last"}}));
+}
+
+TEST(PdfTextTest, OperandsWithNoOperatorAndLongArraysKeepOnlyWhatIsUsed) {
+  std::string content = "BT ";
+  for (int i = 0; i < 1000000; ++i) {
+    content += "1 ";
+  }
+  content += "(after) Tj T* [";
+  for (int i = 0; i < 5000; ++i) {
+    content += "(a) ";
+  }
+  content += "] TJ ET";
+  const std::vector<DocumentBlock> blocks =
+      PdfBlocks("%PDF-1.4\n" + Object(1, " /Filter /FlateDecode", Deflate(content)));
+  ASSERT_EQ(blocks.size(), 1u);
+  EXPECT_EQ(blocks[0].text, "after\n" + std::string(4096, 'a')) << "a TJ array keeps its first 4096 parts";
+}
+
 } // namespace
 } // namespace pp::dude::present
