@@ -126,7 +126,7 @@ selection {
   background-color: #0a84ff;
 }
 
-.btn-primary svg, .prompt-send-btn svg, .prompt-stop-btn svg, .sidebar-new-chat svg, .contacts-action-secure svg {
+.btn-primary svg, .prompt-send-btn svg, .prompt-stop-btn svg, .sidebar-new-chat svg {
   image-color: #ffffff;
 }
 
@@ -2596,7 +2596,7 @@ input.checkbox:checked {
   image-color: #ebebf54c;
 }
 
-.contacts-row, .contacts-thread-row {
+.contacts-row {
   background-color: #1c1c1e;
   border: 1dp #54545899;
 }
@@ -2628,15 +2628,6 @@ input.checkbox:checked {
 
 .contacts-back-btn:hover {
   background-color: #7878803d;
-}
-
-.contacts-action-secure {
-  background-color: #40c8e0;
-  color: #ffffff;
-}
-
-.contacts-action-secure:hover {
-  background-color: #40c8e0;
 }
 
 .people-picker-row:hover {
@@ -4782,15 +4773,13 @@ input.checkbox:checked {
 .shell-body--wide .sidebar-session,
 .shell-body--wide .settings-row,
 .shell-body--wide .contacts-row,
-.shell-body--wide .contacts-thread-row,
 .shell-body--wide .sidebar-session--pinned {
   background-color: transparent;
 }
 
 .shell-body--wide .sidebar-session:hover,
 .shell-body--wide .settings-row:hover,
-.shell-body--wide .contacts-row:hover,
-.shell-body--wide .contacts-thread-row:hover {
+.shell-body--wide .contacts-row:hover {
   background-color: #7878803d;
 }
 

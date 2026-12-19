@@ -2759,19 +2759,13 @@
 }
 /* END phone page rules */
 
-/* ================= Contacts (design step 3, page A; contact_detail_wide.rml) =================
+/* ================= Contacts (design step 3, page A; contact_detail.rml in a split column) =================
    The detail column's width; the look of the contact page's cards is the phone's (generated above). The list column's
    rules are with contacts.rml in components.rcss (.column--wide .contacts-panel). */
 
 /* The selected contact: the phone's page in a centred column, not stretched across the window. The pane-wide
-   .contact-detail-scroll is the scroller (its scrollbar sits at the pane's right edge); the column is just content. */
-.shell-body--wide .contact-detail-scroll {
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  overflow-y: auto;
-}
-
+   .contact-detail-scroll is the scroller (components.rcss: its scrollbar sits at the pane's right edge); the column is
+   just content. */
 .shell-body--wide .contact-detail-panel {
   box-sizing: border-box;
   width: 100%;

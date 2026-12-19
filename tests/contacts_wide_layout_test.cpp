@@ -1,5 +1,5 @@
 // The Contacts page in the wide layout (design step 3, page A): contacts.rml in a split's list column and
-// contact_detail_wide.rml (the selected contact) over the controller's real data model and the real stylesheets, at the
+// contact_detail.rml (the selected contact) in its detail column over the controller's real data model and the real stylesheets, at the
 // widths the window gives them at 768 / 900 / 1280. The rows are the phone's (44dp avatar, bold name, star), the page is the
 // phone's contact page in a centred column, and nothing is clipped.
 #include "common/runtime/AppRuntime.h"
@@ -183,8 +183,8 @@ protected:
     context_->Update();
     context_->Update();
   }
-  /** The list as a stacked page `window_dp` wide (a phone's pushed page: the compact layer in a narrow column). */
-  void LoadStacked(const int window_dp) {
+  /** A view as a stacked page `window_dp` wide (a phone's pushed page: the compact layer in a narrow column). */
+  void LoadStacked(const char* key, const int window_dp) {
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
         Asset("themes/colors-light.rcss") +
@@ -194,7 +194,7 @@ protected:
         "dp; height: 700dp;\"><div class=\"shell-columns column--narrow\">"
         "<div class=\"shell-layer shell-layer-transient shell-layer-compact\" style=\"position: absolute; left: 0; "
         "width: " +
-        std::to_string(window_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View("contacts") +
+        std::to_string(window_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View(key) +
         "</div></div></div></div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);
@@ -321,19 +321,28 @@ TEST_F(ContactsWideLayoutTest, TheSelectedContactIsThePhonesPageInACentredColumn
   }
 }
 
-// One page body, two files: the wide page's cards are the phone page's `cd-phone` block, character for character.
-TEST_F(ContactsWideLayoutTest, TheWideContactPageHasTheSameCardsAsThePhonePage) {
-  const std::string phone = Asset("views/contact_detail.rml");
-  const std::string wide = Asset("views/contact_detail_wide.rml");
-  const std::string open = "<div class=\"cd-phone\">\n";
-  const size_t phone_at = phone.find(open);
-  const size_t wide_at = wide.find(open);
-  ASSERT_NE(phone_at, std::string::npos);
-  ASSERT_NE(wide_at, std::string::npos);
-  const std::string phone_cards = phone.substr(
-      phone_at + open.size(), phone.find("\n  <div class=\"contacts-detail-body stack\">") - phone_at - open.size());
-  EXPECT_NE(wide.find(phone_cards.substr(0, phone_cards.rfind("  </div>"))), std::string::npos)
-      << "contact_detail_wide.rml's cards drifted from contact_detail.rml's cd-phone block";
+// One page for both: a split column scrolls the full-width scroller around the 640dp page, a stacked page the page
+// itself (contact_detail.rml); the older desktop blocks (the edit field, the directory lines, Message) are gone.
+TEST_F(ContactsWideLayoutTest, TheContactPageIsOneViewInItsScroller) {
+  EXPECT_EQ(ViewCatalog::KeyForLayout("contact_detail", true), "contact_detail") << "one view (adaptive-layout AL005)";
+  const std::string page = View("contact_detail");
+  EXPECT_EQ(page.find("contacts-detail-body"), std::string::npos);
+  EXPECT_EQ(page.find("contacts-actions"), std::string::npos);
+  Load(1280);
+  Pick(0);
+  ui::Element* scroller = One(".contact-detail-scroll");
+  ASSERT_NE(scroller, nullptr);
+  EXPECT_NEAR(BoxOf(scroller).W(), BoxOf(One("#detail")).W(), 0.5f) << "the scroller is the pane's width";
+  EXPECT_EQ(scroller->GetComputedValues().overflow_y(), ui::Style::Overflow::Auto);
+  EXPECT_EQ(One(".contact-detail-panel")->GetParentNode(), scroller);
+  document_->Close();
+  context_->Update();
+  LoadStacked("contact_detail", 390);
+  ui::Element* stacked = One(".contact-detail-panel");
+  ASSERT_NE(stacked, nullptr);
+  EXPECT_EQ(stacked->GetComputedValues().overflow_y(), ui::Style::Overflow::Auto) << "a stacked page scrolls itself";
+  EXPECT_NEAR(BoxOf(stacked).H(), BoxOf(One(".contact-detail-scroll")).H(), 0.5f);
+  EXPECT_NEAR(BoxOf(stacked).H(), 700.f, 0.5f) << "the whole page's height";
 }
 
 // What a left swipe does on a phone contact row (Info, Voice, Video, More) is reachable here without a swipe: the row's
@@ -459,7 +468,7 @@ TEST_F(ContactsWideLayoutTest, OneViewShowsTheGroupsRowStackedAndTheCardInASplit
   EXPECT_EQ(All(".contacts-phone-search").size(), 0u);
   document_->Close();
   context_->Update();
-  LoadStacked(390);
+  LoadStacked("contacts", 390);
   EXPECT_EQ(All(".contacts-groups-row").size(), 1u);
   EXPECT_EQ(All(".nc-actions").size(), 0u) << "no New chat tiles and no Groups card";
   EXPECT_EQ(All(".contacts-wide-header").size(), 0u) << "the stack bar has the title and the plus";

@@ -210,8 +210,8 @@ TEST_F(PersonPageTest, ThePersonsPageIsPushedInEveryLayout) {
 }
 
 TEST_F(PersonPageTest, ThePageHasNoSheetTitleRow) {
-  // A pushed page's bar has only the back arrow; the wide pane has its own header.
-  for (const char* view : {"views/contact_detail.rml", "views/contact_detail_wide.rml"}) {
+  // A pushed page's bar has only the back arrow; a split column's page has none either.
+  for (const char* view : {"views/contact_detail.rml"}) {
     const std::string rml = ReadAsset(view);
     EXPECT_EQ(rml.find("sheet-header"), std::string::npos) << view;
   }

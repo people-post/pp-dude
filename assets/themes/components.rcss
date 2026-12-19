@@ -11708,8 +11708,7 @@ input.checkbox {
   overflow-y: auto;
 }
 
-.contacts-row,
-.contacts-thread-row {
+.contacts-row {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -11720,19 +11719,6 @@ input.checkbox {
   box-sizing: border-box;
   cursor: pointer;
   gap: 8dp;
-}
-
-.contacts-row-icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18dp;
-  height: 18dp;
-}
-
-.contacts-row-icon svg {
-  flex-shrink: 0;
 }
 
 .contacts-row-body {
@@ -11801,34 +11787,12 @@ input.checkbox {
   flex-shrink: 0;
 }
 
-.contacts-detail-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  gap: 12dp;
-}
-
 .contact-profile-card {
   flex-shrink: 0;
   padding: 10dp;
   border-radius: 8dp;
   box-sizing: border-box;
   gap: 6dp;
-}
-
-.contact-detail-section {
-  flex-shrink: 0;
-  gap: 6dp;
-}
-
-.contact-detail-danger {
-  margin-top: 8dp;
-  margin-bottom: 4dp;
-}
-
-.contacts-edit-field {
-  width: 100%;
-  gap: 4dp;
 }
 
 .contacts-multiaddrs-field {
@@ -11839,27 +11803,6 @@ input.checkbox {
   margin-top: 4dp;
   gap: 8dp;
   flex-wrap: wrap;
-}
-
-.contacts-threads {
-  gap: 4dp;
-}
-
-.contacts-actions {
-  flex-shrink: 0;
-  margin-top: 16dp;
-  gap: 8dp;
-}
-
-.contacts-action-buttons {
-  gap: 8dp;
-  flex-wrap: wrap;
-}
-
-.contacts-actions-hint {
-  margin-top: 0;
-  margin-bottom: 0;
-  font-size: 12dp;
 }
 
 .people-picker {
@@ -14038,6 +13981,18 @@ input.checkbox {
   cursor: pointer;
 }
 
+/* A contact's page (contact_detail.rml) sits in its scroller: a stacked page scrolls the page itself (below), a split
+   column the full-width scroller around the 640dp page (wide.rcss), so its scrollbar is at the pane's edge. */
+.contact-detail-scroll {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.column--wide .contact-detail-scroll {
+  overflow-y: auto;
+}
+
 /* Contact detail, phone. */
 .shell-layer-compact .contact-detail-panel {
   display: block;
@@ -14045,8 +14000,6 @@ input.checkbox {
   overflow-y: auto;
 }
 
-.shell-layer-compact .contacts-detail-body,
-.shell-layer-compact .contacts-actions,
 .shell-layer-compact .contact-detail-panel .contacts-trust-badge,
 .shell-layer-compact .contact-detail-panel .contacts-row-subtitle--desktop {
   display: none;
@@ -14103,12 +14056,6 @@ input.checkbox {
 
 .shell-layer-compact .cd-phone {
   display: block;
-}
-
-/* A contact's Refresh while it runs (its label reads "Refreshing…"): dimmed, and a press does nothing. */
-.contacts-refresh-busy {
-  opacity: 0.45;
-  pointer-events: none;
 }
 
 .cd-acts {

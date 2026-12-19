@@ -48,7 +48,6 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
       {"nav_rail", "views/nav_rail.rml"},
       {"contacts", "views/contacts.rml"},
       {"contact_detail", "views/contact_detail.rml"},
-      {"contact_detail_wide", "views/contact_detail_wide.rml"},
       {"new_chat", "views/new_chat.rml"},
       {"add_contact", "views/add_contact.rml"},
       {"my_qr", "views/my_qr.rml"},

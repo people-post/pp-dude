@@ -78,8 +78,8 @@ TEST_F(PlusContactCardTest, EveryNewStringIsInBothLanguages) {
   EXPECT_EQ(Tr("chat.attach.contact_card.sent_n", {{"count", "3"}}), "Sent 3 contact cards");
 }
 
-TEST(PlusContactCardPageTest, BothContactPagesCarryTheTwoReminderLines) {
-  for (const char* view : {"views/contact_detail.rml", "views/contact_detail_wide.rml"}) {
+TEST(PlusContactCardPageTest, TheContactPageCarriesTheTwoReminderLines) {
+  for (const char* view : {"views/contact_detail.rml"}) {
     const std::string rml = ReadAsset(view);
     EXPECT_NE(rml.find("data-if=\"selected.member_from_card\">{{i18n:contacts.member.from_card}}"), std::string::npos)
         << view;
