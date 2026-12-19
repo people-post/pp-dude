@@ -452,8 +452,8 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPhoneScreensEachHaveOneSentenceAndTheRi
         g_gate_expired = sc.expired;
         g_gate_text_open = sc.text_open;
         ShellState state;
-        state.layout_mode = compact ? LayoutMode::Compact : LayoutMode::Expanded;
-        state.rail = state.layout_mode == LayoutMode::Expanded;
+        state.column_layout = compact ? ColumnLayout::Stacked : ColumnLayout::Split;
+        state.rail = state.column_layout == ColumnLayout::Split;
         state.pin_gate.active = true;
         state.pin_gate.link_paste_mode = true;
         const QrDisplay display = LinkQrDisplayFor(compact, static_cast<float>(width), static_cast<float>(height), 1.f);
@@ -537,7 +537,7 @@ TEST_F(LinkPagesLayoutTest, ThePhoneScreensHaveOneColumnOfFullWidthButtonsWithFi
                                     std::to_string(height) + " screen " + std::to_string(screen);
           g_gate_screen = screen;
           ShellState state;
-          state.layout_mode = LayoutMode::Compact;
+          state.column_layout = ColumnLayout::Stacked;
           state.rail = false;
           state.pin_gate.active = true;
           state.pin_gate.link_paste_mode = true;
@@ -635,7 +635,7 @@ TEST_F(LinkPagesLayoutTest, GateButtonColumnsAreTwelveApartAndEveryBackIsTheNeut
       const std::string where = "link screen " + std::to_string(screen) + theme;
       g_gate_screen = screen;
       ShellState state;
-      state.layout_mode = LayoutMode::Compact;
+      state.column_layout = ColumnLayout::Stacked;
       state.rail = false;
       state.pin_gate.active = true;
       state.pin_gate.link_paste_mode = true;
@@ -655,7 +655,7 @@ TEST_F(LinkPagesLayoutTest, GateButtonColumnsAreTwelveApartAndEveryBackIsTheNeut
     for (const char* page : {"fork", "chooser"}) {
       const std::string where = std::string(page) + theme;
       ShellState state;
-      state.layout_mode = LayoutMode::Compact;
+      state.column_layout = ColumnLayout::Stacked;
       state.rail = false;
       state.pin_gate.active = true;
       Vars vars = GateVars(display.css, true, false, "");
@@ -832,8 +832,8 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPageOnAComputerFitsTheWindowInEveryStat
         ShellState state;
         state.desktop_computer = true;
         state.link_two_columns = layout.two_columns;
-        state.layout_mode = window.width < 600 ? LayoutMode::Compact : LayoutMode::Expanded;
-        state.rail = state.layout_mode == LayoutMode::Expanded;
+        state.column_layout = window.width < 600 ? ColumnLayout::Stacked : ColumnLayout::Split;
+        state.rail = state.column_layout == ColumnLayout::Split;
         state.pin_gate.active = true;
         state.pin_gate.link_paste_mode = true;
         const std::string rml = ShellLayoutRml(state, false, "").PinGate();
@@ -952,7 +952,7 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPageOnAComputerKeepsEveryBoxInsideTheCa
           ShellState state;
           state.desktop_computer = true;
           state.link_two_columns = layout.two_columns;
-          state.layout_mode = window.width < 600 ? LayoutMode::Compact : LayoutMode::Expanded;
+          state.column_layout = window.width < 600 ? ColumnLayout::Stacked : ColumnLayout::Split;
           state.pin_gate.active = true;
           state.pin_gate.link_paste_mode = true;
           const Vars vars = GateVars(std::to_string(layout.side_dp) + "dp", state_case.can_scan,
@@ -1201,7 +1201,7 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesReplyScreenOnAComputerPastesFirst) {
       ShellState state;
       state.desktop_computer = true;
       state.link_two_columns = layout.two_columns;
-      state.layout_mode = window.width < 600 ? LayoutMode::Compact : LayoutMode::Expanded;
+      state.column_layout = window.width < 600 ? ColumnLayout::Stacked : ColumnLayout::Split;
       state.pin_gate.active = true;
       state.pin_gate.link_paste_mode = true;
       g_gate_screen = 2;

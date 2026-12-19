@@ -409,7 +409,7 @@ struct FakeShell {
     ShellNavigationPorts ports;
     ports.snapshot = []() {
       ShellChromeSnapshot snap;
-      snap.layout_mode = LayoutMode::Compact;
+      snap.column_layout = ColumnLayout::Stacked;
       snap.touch_platform = true; // a phone
       snap.nav_tab = NavTab::Sessions;
       return snap;

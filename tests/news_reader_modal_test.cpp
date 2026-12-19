@@ -111,7 +111,7 @@ protected:
         context_, "chat", [this](ui::DataModelConstructor& ctor) { BindChatScreenState(ctor, state_); }));
 
     ShellState shell;
-    shell.layout_mode = LayoutMode::Expanded;
+    shell.column_layout = ColumnLayout::Split;
     shell.rail = true;
     shell.nav_tab = NavTab::Sessions;
     shell.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
@@ -362,9 +362,9 @@ TEST_F(NewsReaderModalTest, TheCloseButtonSitsWhereTheOtherWideFramesHaveIt) {
 
 // The phone keeps its page sheet: a modal-flagged layer in a compact window is the sheet, with no stage.
 TEST(NewsReaderModalMarkupTest, ACompactWindowStillGetsThePageSheetAndAWideOneTheModalStage) {
-  for (const LayoutMode mode : {LayoutMode::Compact, LayoutMode::Expanded}) {
+  for (const ColumnLayout mode : {ColumnLayout::Stacked, ColumnLayout::Split}) {
     ShellState shell;
-    shell.layout_mode = mode;
+    shell.column_layout = mode;
     OverlayEntry reader;
     reader.id = 3;
     reader.key = "news_reader";
@@ -372,7 +372,7 @@ TEST(NewsReaderModalMarkupTest, ACompactWindowStillGetsThePageSheetAndAWideOneTh
     reader.modal = true;
     shell.overlay_stack.push_back(reader);
     const std::string rml = ShellLayoutRml(shell, false, "").ShellRoot();
-    const bool wide = mode == LayoutMode::Expanded;
+    const bool wide = mode == ColumnLayout::Split;
     EXPECT_EQ(rml.find("shell-modal-stage") != std::string::npos, wide);
     EXPECT_EQ(rml.find("shell-layer-modal") != std::string::npos, wide);
     EXPECT_EQ(rml.find("shell-page-sheet--news_reader") != std::string::npos, !wide);

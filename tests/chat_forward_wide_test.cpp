@@ -214,7 +214,7 @@ TEST_F(ForwardWideTest, WideSelectionModeKeepsTheTopAndBottomBarsInsideTheChatCo
       ASSERT_TRUE(DataModelHost::Instance().Register(
           context_, "chat", [&chat](ui::DataModelConstructor& ctor) { BindChatScreenState(ctor, chat); }));
       ShellState state;
-      state.layout_mode = LayoutMode::Expanded;
+      state.column_layout = ColumnLayout::Split;
       state.rail = true;
       state.nav_tab = NavTab::Sessions;
       state.panes.push_back(
@@ -296,7 +296,7 @@ TEST_F(ForwardWideTest, WideForwardBarTakesItsOwnClicksAndKeepsTheLastRowClear) 
       ctor.BindEventCallback("messages_scroll", [](ui::DataModelHandle, ui::Event&, const ui::VariantList&) {});
     }));
     ShellState state;
-    state.layout_mode = LayoutMode::Expanded;
+    state.column_layout = ColumnLayout::Split;
     state.rail = true;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
@@ -461,7 +461,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideKeepsEveryButtonAndRowInsideTheCard) {
       EXPECT_EQ(opened.rml_path, "people_picker_wide") << where;
 
       ShellState state;
-      state.layout_mode = LayoutMode::Expanded;
+      state.column_layout = ColumnLayout::Split;
       state.rail = true;
       state.nav_tab = NavTab::Sessions;
       state.desktop_computer = true;
@@ -620,7 +620,7 @@ TEST_F(ForwardWideTest, WideAttachmentRowsHaveCheckboxesInSelectionMode) {
     ASSERT_TRUE(DataModelHost::Instance().Register(
         context_, "chat", [&chat](ui::DataModelConstructor& ctor) { BindChatScreenState(ctor, chat); }));
     ShellState state;
-    state.layout_mode = LayoutMode::Expanded;
+    state.column_layout = ColumnLayout::Split;
     state.rail = true;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
@@ -762,7 +762,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
       EXPECT_EQ(opened.rml_path, "people_picker_wide") << where;
 
       ShellState state;
-      state.layout_mode = LayoutMode::Expanded;
+      state.column_layout = ColumnLayout::Split;
       state.rail = true;
       state.nav_tab = NavTab::Sessions;
       state.desktop_computer = true;
@@ -892,7 +892,7 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
         }
         progress.Show(view);
         ShellState state;
-        state.layout_mode = LayoutMode::Expanded;
+        state.column_layout = ColumnLayout::Split;
         state.rail = true;
         state.nav_tab = NavTab::Sessions;
         state.desktop_computer = true;

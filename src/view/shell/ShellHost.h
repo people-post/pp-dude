@@ -399,7 +399,7 @@ public:
    * the tab-changed callback), showing `thread_id`. Its messages are read now (ChatController).
    */
   void SetOnCompactChatShownAgain(std::function<void(const std::string& thread_id)> callback);
-  void SetOnLayoutModeChanged(std::function<void(LayoutMode mode)> callback);
+  void SetOnLayoutChanged(std::function<void(ColumnLayout mode)> callback);
   /**
    * The chats a ring / a call belongs to, or the call's running time, or the layout changed: the Chats list marks its
    * rows again (ChatController::OnCallRowsChanged). Not fired for the level meters and the other call updates that
@@ -571,9 +571,9 @@ private:
   void AttachCallChromeGesture();
   void AttachCallStorySheetGesture();
   void ApplyCallStorySheetDetent();
-  void ApplyLayoutModeFromContext(ui::Context* context);
+  void ApplyWindowWidthFromContext(ui::Context* context);
   /** After the rail or the column's presentation changed; `rail_before`: the rail before it. */
-  void OnLayoutModeChanged(bool rail_before);
+  void OnLayoutChanged(bool rail_before);
   int AllocatePaneId();
   int AllocateOverlayId();
   const PaneState* FindPane(const std::string& key) const;
@@ -769,7 +769,7 @@ private:
     const ui::Element* bar = nullptr; // compared only
     int keyboard_top = -1;
     int bar_h = -1;
-    LayoutMode mode = LayoutMode::Compact;
+    ColumnLayout mode = ColumnLayout::Stacked;
     int window_w = 0;
     int window_h = 0;
   };
@@ -794,7 +794,7 @@ private:
   std::string bottom_chrome_rml_path_;
   bool remount_bottom_chrome_pending_ = false;
   std::function<void()> on_bottom_chrome_dismissed_;
-  LayoutMode last_synced_mode_ = LayoutMode::Expanded;
+  ColumnLayout last_synced_mode_ = ColumnLayout::Split;
   int next_pane_id_ = 1;
   int next_overlay_id_ = 1;
   float elapsed_ms_ = 0.f;
@@ -933,7 +933,7 @@ private:
   /** The page each view's model shows (by view key): the last pushed or announced (NotifyPagesShown). */
   std::map<std::string, int> page_shown_by_key_;
   std::function<void(NavTab)> on_nav_tab_changed_;
-  std::function<void(LayoutMode)> on_layout_mode_changed_;
+  std::function<void(ColumnLayout)> on_layout_changed_;
   std::function<void()> on_call_rows_changed_;
   std::function<void()> on_call_clock_changed_;
   /** What on_call_rows_changed_ last fired for (chat ids and time as one string, never logged). */

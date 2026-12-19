@@ -14,7 +14,7 @@ namespace pp::dude::view {
 
 /** Read-only shell chrome fields settings (and other surfaces) need without ShellHost. */
 struct ShellChromeSnapshot {
-  LayoutMode layout_mode = LayoutMode::Expanded;
+  ColumnLayout column_layout = ColumnLayout::Split;
   NavTab nav_tab = NavTab::Home;
   /** Top transient pane is `settings_detail`. */
   bool settings_detail_transient = false;
@@ -82,7 +82,7 @@ struct ShellChromeSnapshot {
  * overlay: `compact_chat_open` is never set there; the open conversation is the primary pane "chat").
  */
 inline bool AiConversationOpenBesideList(const ShellChromeSnapshot& chrome) {
-  return chrome.layout_mode == LayoutMode::Expanded && chrome.nav_tab == NavTab::Home &&
+  return chrome.column_layout == ColumnLayout::Split && chrome.nav_tab == NavTab::Home &&
          chrome.primary_pane_key == "chat";
 }
 
@@ -92,12 +92,12 @@ inline bool SendStartsHomeConversation(const ShellChromeSnapshot& chrome) {
 
 inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   ShellChromeSnapshot snap;
-  snap.layout_mode = state.layout_mode;
+  snap.column_layout = state.column_layout;
   snap.nav_tab = state.nav_tab;
   snap.touch_platform = ViewOnMobile();
   const PaneState* top_page = ShellLayout::Stack(state).TopPage();
   snap.settings_detail_transient = top_page && top_page->spec.key == "settings_detail";
-  const bool wide = state.layout_mode != LayoutMode::Compact;
+  const bool wide = state.column_layout != ColumnLayout::Stacked;
   snap.primary_pane_key = wide ? ShellLayout::ColumnKey(state) : std::string();
   snap.settings_detail_primary = snap.primary_pane_key == "settings_detail";
   snap.contact_detail_transient = top_page && top_page->spec.key == "contact_detail";
@@ -109,7 +109,7 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   snap.compact_chat_open = ShellLayout::ChatOpen(state);
   snap.call_shown = state.call_ring.active || state.call_in_progress.active;
   snap.call_in_progress = state.call_in_progress.active;
-  snap.call_picture_covers_chat = state.layout_mode != LayoutMode::Compact && state.call_in_progress.active &&
+  snap.call_picture_covers_chat = state.column_layout != ColumnLayout::Stacked && state.call_in_progress.active &&
                                   !state.call_in_progress.failed_kept && state.call_picture == CallPicture::FillWindow;
   if (state.call_ring.active) {
     snap.call_ring_thread = state.call_ring.thread_id.c_str();
@@ -130,8 +130,8 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   }
   // Phones on Settings: the chat model may hold a chat kept on another tab's stack, which is not on screen.
   snap.layer_over_chat = (top != InterruptionKind::None && top != InterruptionKind::CompactChatOverlay) ||
-                         (state.layout_mode == LayoutMode::Compact && state.nav_tab == NavTab::Me);
-  const bool compact = state.layout_mode == LayoutMode::Compact;
+                         (state.column_layout == ColumnLayout::Stacked && state.nav_tab == NavTab::Me);
+  const bool compact = state.column_layout == ColumnLayout::Stacked;
   snap.chat_shows =
       compact ? snap.compact_chat_open : snap.primary_pane_key == "chat" && !snap.call_picture_covers_chat;
   snap.side_panel_fits = !compact;

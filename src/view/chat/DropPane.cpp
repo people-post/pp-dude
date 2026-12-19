@@ -6,14 +6,14 @@
 
 namespace pp::dude::view {
 
-bool DropPaneContains(ui::ElementDocument* document, const LayoutMode layout_mode, const int x, const int y) {
+bool DropPaneContains(ui::ElementDocument* document, const ColumnLayout column_layout, const int x, const int y) {
   if (!document) {
     return false;
   }
   // The wide layout's open conversation, or its AI home page (the AI tab with no conversation yet, a picture goes to
   // the assistant there); the phone's chat overlay.
   ui::Element* pane = nullptr;
-  if (layout_mode == LayoutMode::Expanded) {
+  if (column_layout == ColumnLayout::Split) {
     pane = document->GetElementById("pane-chat");
     if (!pane || !pane->IsVisible()) {
       pane = document->GetElementById("pane-home");

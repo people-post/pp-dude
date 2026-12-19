@@ -1207,7 +1207,7 @@ void SettingsController::RefreshBlockedCount() {
 }
 
 std::string SettingsController::LinkQrSide() const {
-  return model_.LinkQrSide(ChromeSnapshot().layout_mode == LayoutMode::Compact);
+  return model_.LinkQrSide(ChromeSnapshot().column_layout == ColumnLayout::Stacked);
 }
 
 void SettingsController::OpenSecurityPage(const std::string& page) {

@@ -92,9 +92,9 @@ protected:
         context_, "shell", [this](ui::DataModelConstructor& ctor) { BindChatShellState(ctor, shell_); }));
     document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
     ASSERT_NE(document_, nullptr);
-    host_.State().layout_mode = LayoutMode::Compact;
+    host_.State().column_layout = ColumnLayout::Stacked;
     host_.State().rail = false;
-    ShellLayout::SyncLayoutModeString(host_.State());
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.State().titlebar_visible = false;
     // Each reading of the clock a second later: a choice is never "the same tap again".
     controller_.SetClockForTest([this]() { return clock_ += std::chrono::seconds(1); });

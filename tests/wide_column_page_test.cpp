@@ -71,9 +71,9 @@ protected:
     ASSERT_TRUE(host_.RegisterWindowModel(context_));
     document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
     ASSERT_NE(document_, nullptr);
-    host_.State().layout_mode = LayoutMode::Expanded;
+    host_.State().column_layout = ColumnLayout::Split;
     host_.State().rail = true;
-    ShellLayout::SyncLayoutModeString(host_.State());
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.State().titlebar_visible = false;
     host_.RegisterPane({.key = "sidebar", .rml_path = "views/sidebar.rml", .role = PaneRole::Secondary});
     host_.RegisterPane({.key = "contacts", .rml_path = "views/contacts.rml", .role = PaneRole::Secondary});
@@ -206,7 +206,7 @@ TEST_F(WideColumnPageTest, AListsPickHasNoBackAndStartsAtTheColumnsTop) {
 TEST_F(WideColumnPageTest, From600To763dpTheRailIsBesideAStackedColumn) {
   Resize(700);
   ASSERT_TRUE(host_.State().rail);
-  ASSERT_EQ(host_.State().layout_mode, LayoutMode::Compact) << "a 636dp column is stacked";
+  ASSERT_EQ(host_.State().column_layout, ColumnLayout::Stacked) << "a 636dp column is stacked";
   ui::Element* rail = Id("shell-nav-rail-mount");
   ASSERT_NE(rail, nullptr);
   EXPECT_NEAR(BoxOf(rail).left, 0.f, 1.f);
@@ -260,7 +260,7 @@ TEST_F(WideColumnPageTest, TheRailsContactsTabMapsOntoTheCapsulesContactsPageAnd
   EXPECT_EQ(ShellLayout::Stack(host_.State()).TopPage()->id, person);
 
   Resize(1280);
-  EXPECT_EQ(host_.State().layout_mode, LayoutMode::Expanded);
+  EXPECT_EQ(host_.State().column_layout, ColumnLayout::Split);
   EXPECT_EQ(host_.State().nav_tab, NavTab::Contacts) << "split: the tab is the same";
   EXPECT_EQ(ShellLayout::ColumnKey(host_.State()), "contact_detail") << "beside the list";
 }

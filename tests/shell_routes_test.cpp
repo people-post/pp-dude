@@ -18,12 +18,12 @@ using namespace pbr;
 
 // RequestSyncLayout queues a UI task that holds the host; the UI queue is not run here, so the hosts made here live
 // until the process ends (a freed one would leave that task dangling), kept reachable so leak checkers stay quiet.
-ShellHost& Host(const LayoutMode mode, const NavTab tab) {
+ShellHost& Host(const ColumnLayout mode, const NavTab tab) {
   static std::vector<std::unique_ptr<ShellHost>> hosts;
   ShellHost& host = *hosts.emplace_back(std::make_unique<ShellHost>());
-  host.State().layout_mode = mode;
-  host.State().rail = host.State().layout_mode == LayoutMode::Expanded;
-  ShellLayout::SyncLayoutModeString(host.State());
+  host.State().column_layout = mode;
+  host.State().rail = host.State().column_layout == ColumnLayout::Split;
+  ShellLayout::SyncColumnLayoutString(host.State());
   host.SelectNavTab(tab);
   host.RegisterPane({.key = "home", .rml_path = "views/home.rml"});
   host.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
@@ -43,7 +43,7 @@ std::string Column(ShellHost& host) {
 } // namespace
 
 TEST(ShellRoutesTest, AChatOpensOnItsTabOverTheListInEveryLayout) {
-  for (const LayoutMode mode : {LayoutMode::Compact, LayoutMode::Expanded}) {
+  for (const ColumnLayout mode : {ColumnLayout::Stacked, ColumnLayout::Split}) {
     ShellHost& host = Host(mode, NavTab::Home);
     host.PushTransient({.key = "contact_detail"});
     host.OpenChat("t1", NavTab::Sessions);
@@ -55,7 +55,7 @@ TEST(ShellRoutesTest, AChatOpensOnItsTabOverTheListInEveryLayout) {
 }
 
 TEST(ShellRoutesTest, AChatOnTheSameTabTakesThePagesOverTheListAway) {
-  for (const LayoutMode mode : {LayoutMode::Compact, LayoutMode::Expanded}) {
+  for (const ColumnLayout mode : {ColumnLayout::Stacked, ColumnLayout::Split}) {
     ShellHost& host = Host(mode, NavTab::Sessions);
     std::vector<std::string> popped;
     host.SetOnTransientPopped([&popped](const std::string& key, int) { popped.push_back(key); });
@@ -70,19 +70,19 @@ TEST(ShellRoutesTest, AChatOnTheSameTabTakesThePagesOverTheListAway) {
 
 TEST(ShellRoutesTest, TabsWithoutChatsOpenTheChatOnChats) {
   for (const NavTab tab : {NavTab::Me, NavTab::Contacts}) {
-    ShellHost& host = Host(LayoutMode::Expanded, NavTab::Me);
+    ShellHost& host = Host(ColumnLayout::Split, NavTab::Me);
     host.OpenChat("t1", tab);
     EXPECT_EQ(host.State().nav_tab, NavTab::Sessions);
     EXPECT_TRUE(Snap(host).chat_shows);
   }
-  ShellHost& phone = Host(LayoutMode::Compact, NavTab::Me);
+  ShellHost& phone = Host(ColumnLayout::Stacked, NavTab::Me);
   phone.OpenChat("t1", NavTab::Me);
   EXPECT_EQ(phone.State().nav_tab, NavTab::Sessions);
   EXPECT_EQ(ShellLayout::Stack(phone.State()).ChatThread(), "t1");
 }
 
 TEST(ShellRoutesTest, AnAiChatStaysOnHome) {
-  for (const LayoutMode mode : {LayoutMode::Compact, LayoutMode::Expanded}) {
+  for (const ColumnLayout mode : {ColumnLayout::Stacked, ColumnLayout::Split}) {
     ShellHost& host = Host(mode, NavTab::Sessions);
     host.OpenChat("ai", NavTab::Home);
     EXPECT_EQ(host.State().nav_tab, NavTab::Home);
@@ -91,27 +91,27 @@ TEST(ShellRoutesTest, AnAiChatStaysOnHome) {
 }
 
 TEST(ShellRoutesTest, TheChatDoesNotShowUnderTheCallsPictureOrOnAnotherTab) {
-  ShellHost& wide = Host(LayoutMode::Expanded, NavTab::Sessions);
+  ShellHost& wide = Host(ColumnLayout::Split, NavTab::Sessions);
   wide.OpenChat("t1", NavTab::Sessions);
   wide.State().call_in_progress.active = true;
   wide.State().call_picture = CallPicture::FillWindow;
   EXPECT_FALSE(Snap(wide).chat_shows) << "the picture fills the window";
 
-  ShellHost& phone = Host(LayoutMode::Compact, NavTab::Sessions);
+  ShellHost& phone = Host(ColumnLayout::Stacked, NavTab::Sessions);
   phone.OpenChat("t1", NavTab::Sessions);
   phone.SelectNavTab(NavTab::Me);
   EXPECT_FALSE(Snap(phone).chat_shows) << "Chats keeps it, Settings shows";
 }
 
 TEST(ShellRoutesTest, APickShowsBesideTheListOnTheWideLayoutAndOverItOnThePhone) {
-  ShellHost& phone = Host(LayoutMode::Compact, NavTab::Sessions);
+  ShellHost& phone = Host(ColumnLayout::Stacked, NavTab::Sessions);
   phone.OpenContacts();
   const int on_phone = phone.ShowPage({.key = "contact_detail"});
   EXPECT_TRUE(phone.HasTransient(on_phone));
   EXPECT_EQ(ShellLayout::Stack(phone.State()).TopPage()->id, on_phone) << "pushed over the list";
   EXPECT_TRUE(Snap(phone).PageShows("contact_detail"));
 
-  ShellHost& wide = Host(LayoutMode::Expanded, NavTab::Contacts);
+  ShellHost& wide = Host(ColumnLayout::Split, NavTab::Contacts);
   std::vector<int> popped;
   wide.SetOnTransientPopped([&popped](const std::string&, const int id) { popped.push_back(id); });
   const int first = wide.ShowPage({.key = "contact_detail"});
@@ -141,7 +141,7 @@ TEST(ShellRoutesTest, APickShowsBesideTheListOnTheWideLayoutAndOverItOnThePhone)
 }
 
 TEST(ShellRoutesTest, AWidePagePushedOverAPickHasItsBack) {
-  ShellHost& wide = Host(LayoutMode::Expanded, NavTab::Sessions);
+  ShellHost& wide = Host(ColumnLayout::Split, NavTab::Sessions);
   wide.OpenChat("t1", NavTab::Sessions);
   const int id = wide.PushTransient({.key = "group_list"});
   EXPECT_EQ(ShellLayout::Stack(wide.State()).TopPage()->id, id);
@@ -152,12 +152,12 @@ TEST(ShellRoutesTest, AWidePagePushedOverAPickHasItsBack) {
 }
 
 TEST(ShellRoutesTest, ContactsIsItsTabWhereTheTabsHaveOneElseAPushedPage) {
-  ShellHost& wide = Host(LayoutMode::Expanded, NavTab::Sessions);
+  ShellHost& wide = Host(ColumnLayout::Split, NavTab::Sessions);
   EXPECT_TRUE(Snap(wide).TabShown(NavTab::Contacts));
   EXPECT_EQ(wide.OpenContacts(), 0);
   EXPECT_EQ(wide.State().nav_tab, NavTab::Contacts);
 
-  ShellHost& phone = Host(LayoutMode::Compact, NavTab::Sessions);
+  ShellHost& phone = Host(ColumnLayout::Stacked, NavTab::Sessions);
   EXPECT_FALSE(Snap(phone).TabShown(NavTab::Contacts));
   EXPECT_TRUE(Snap(phone).TabShown(NavTab::Me));
   const int page = phone.OpenContacts();
@@ -171,7 +171,7 @@ TEST(ShellRoutesTest, ContactsIsItsTabWhereTheTabsHaveOneElseAPushedPage) {
 }
 
 TEST(ShellRoutesTest, ASettingsSectionShowsInTheWidePaneAndGoesWithIt) {
-  ShellHost& wide = Host(LayoutMode::Expanded, NavTab::Me);
+  ShellHost& wide = Host(ColumnLayout::Split, NavTab::Me);
   int backs = 0;
   wide.PushLocalBack("settings_detail", [&backs]() { ++backs; });
   EXPECT_EQ(Column(wide), "settings_detail");
@@ -184,17 +184,17 @@ TEST(ShellRoutesTest, ASettingsSectionShowsInTheWidePaneAndGoesWithIt) {
   wide.ClearLocalBack("settings_detail");
   EXPECT_TRUE(Column(wide).empty());
 
-  ShellHost& phone = Host(LayoutMode::Compact, NavTab::Me);
+  ShellHost& phone = Host(ColumnLayout::Stacked, NavTab::Me);
   phone.PushLocalBack("settings_detail", []() {});
   EXPECT_TRUE(Snap(phone).primary_pane_key.empty()) << "the phone draws the section in the settings page";
   EXPECT_TRUE(phone.HasLocalBack("settings_detail"));
 }
 
 TEST(ShellRoutesTest, WhatTheLayoutShowsIsInTheSnapshot) {
-  const ShellChromeSnapshot phone = Snap(Host(LayoutMode::Compact, NavTab::Home));
+  const ShellChromeSnapshot phone = Snap(Host(ColumnLayout::Stacked, NavTab::Home));
   EXPECT_TRUE(phone.home_shows_widgets);
   EXPECT_FALSE(phone.side_panel_fits);
-  const ShellChromeSnapshot wide = Snap(Host(LayoutMode::Expanded, NavTab::Home));
+  const ShellChromeSnapshot wide = Snap(Host(ColumnLayout::Split, NavTab::Home));
   EXPECT_FALSE(wide.home_shows_widgets) << "the centred composer";
   EXPECT_TRUE(wide.side_panel_fits);
 }
@@ -202,7 +202,7 @@ TEST(ShellRoutesTest, WhatTheLayoutShowsIsInTheSnapshot) {
 // A chat opened from Settings shows on Chats; Me keeps its section for the way back, as every tab keeps its stack
 // (AL002). Only a reset of the profile empties the stacks, and then each section's own back runs, top first.
 TEST(ShellRoutesTest, ASettingsSectionStaysOnMeAndOnlyAResetRunsItsBack) {
-  for (const LayoutMode mode : {LayoutMode::Compact, LayoutMode::Expanded}) {
+  for (const ColumnLayout mode : {ColumnLayout::Stacked, ColumnLayout::Split}) {
     ShellHost& host = Host(mode, NavTab::Me);
     std::vector<std::string> backs;
     host.PushLocalBack("settings_detail", [&backs]() { backs.push_back("section"); });

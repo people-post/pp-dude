@@ -33,7 +33,7 @@
   - The ask-AI side panel closes whenever the column stops showing the chat (one check before each layout sync).
 - al2 step 1 is built: the widths (DESIGN § 2).
   - `ShellLayout::ApplyWindowWidth`: the rail from 600dp (`ShellState::rail`), the column beside the 64dp rail split
-    from 700dp (`layout_mode`, `column_width_dp`), each edge with the 8dp hysteresis. `ForDevice`, the iPad's 900dp
+    from 700dp (`column_layout`, `column_width_dp`), each edge with the 8dp hysteresis. `ForDevice`, the iPad's 900dp
     rule and `compact_breakpoint_dp` are gone.
   - 600–763dp: the rail beside a stacked column (`ShellLayoutRml::ShellRoot` puts the stack's layers in
     `#shell-stacked-column`). The stacked slides and the swipe back measure the column, not the window.
@@ -49,4 +49,8 @@
     platform; al3 sorts these out with the views.
   - Tests: `ShellLayoutWidthsTest`, and in `tests/wide_column_page_test.cpp` the rail beside a stacked column and the
     Contacts mapping through window resizes.
-- Next: al2 step 2, the names (`LayoutMode` to the terms' names). Then al3.
+- al2 step 2 is built: the code takes the terms' names. `LayoutMode` {Compact, Expanded} is `ColumnLayout`
+  {Stacked, Split}; the field and the window binding are `column_layout` ("stacked" / "split"); the layout-change hooks
+  are `OnLayoutChanged` / `SetOnLayoutChanged`. The rail is `ShellState::rail`. Prose that still says "compact" or
+  "the wide layout", and docs/ui, change with al3 and al4.
+- Next: al3, one view per piece.

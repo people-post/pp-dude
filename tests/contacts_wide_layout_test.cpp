@@ -92,7 +92,7 @@ protected:
     ShellNavigationPorts nav;
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
-      chrome.layout_mode = LayoutMode::Expanded;
+      chrome.column_layout = ColumnLayout::Split;
       chrome.nav_tab = NavTab::Contacts;
       chrome.contacts_tab = true;
       chrome.primary_pane_key = primary_;

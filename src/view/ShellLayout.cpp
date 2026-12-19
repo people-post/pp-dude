@@ -18,8 +18,8 @@ bool ShellLayout::RailAt(const float window_dp, const bool rail_now) {
   return PastEdge(window_dp, kRailFromDp, rail_now);
 }
 
-LayoutMode ShellLayout::ColumnLayoutAt(const float column_dp, const LayoutMode now) {
-  return PastEdge(column_dp, kSplitFromDp, now == LayoutMode::Expanded) ? LayoutMode::Expanded : LayoutMode::Compact;
+ColumnLayout ShellLayout::ColumnLayoutAt(const float column_dp, const ColumnLayout now) {
+  return PastEdge(column_dp, kSplitFromDp, now == ColumnLayout::Split) ? ColumnLayout::Split : ColumnLayout::Stacked;
 }
 
 void ShellLayout::ApplyWindowWidth(ShellState& state, const float window_dp) {
@@ -27,12 +27,12 @@ void ShellLayout::ApplyWindowWidth(ShellState& state, const float window_dp) {
   state.rail = RailAt(window_dp, state.rail);
   state.column_width_dp = state.rail ? window_dp - kRailWidthDp : window_dp;
   // Under the rail's edge the column is always under the split's: the capsule is always stacked.
-  state.layout_mode = ColumnLayoutAt(state.column_width_dp, state.layout_mode);
-  SyncLayoutModeString(state);
+  state.column_layout = ColumnLayoutAt(state.column_width_dp, state.column_layout);
+  SyncColumnLayoutString(state);
 }
 
-const char* ShellLayout::LayoutModeString(LayoutMode mode) {
-  return mode == LayoutMode::Compact ? "compact" : "expanded";
+const char* ShellLayout::ColumnLayoutString(ColumnLayout mode) {
+  return mode == ColumnLayout::Stacked ? "stacked" : "split";
 }
 
 const char* ShellLayout::NavTabString(NavTab tab) {
@@ -48,8 +48,8 @@ const char* ShellLayout::NavTabString(NavTab tab) {
   return "home";
 }
 
-void ShellLayout::SyncLayoutModeString(ShellState& state) {
-  state.layout_mode_str = LayoutModeString(state.layout_mode);
+void ShellLayout::SyncColumnLayoutString(ShellState& state) {
+  state.column_layout_str = ColumnLayoutString(state.column_layout);
 }
 
 void ShellLayout::SyncNavTabString(ShellState& state) {
@@ -118,7 +118,7 @@ bool ShellLayout::ContactsTabShown(const ShellState& state) {
 }
 
 bool ShellLayout::ChatOpen(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Compact && Stack(state).HasChat();
+  return state.column_layout == ColumnLayout::Stacked && Stack(state).HasChat();
 }
 
 std::string ShellLayout::ColumnKey(const ShellState& state) {
@@ -146,7 +146,7 @@ bool ShellLayout::TabHoldsChats(const NavTab tab) {
 }
 
 const PaneState* ShellLayout::TransientUnder(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Compact ? Stack(state).PageUnderTopPage() : nullptr;
+  return state.column_layout == ColumnLayout::Stacked ? Stack(state).PageUnderTopPage() : nullptr;
 }
 
 bool ShellLayout::TransientUnderBlank(const ShellState& state) {
@@ -155,11 +155,11 @@ bool ShellLayout::TransientUnderBlank(const ShellState& state) {
 }
 
 bool ShellLayout::ChatUnderTransient(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Compact && Stack(state).PageCount() == 1 && ChatOpen(state);
+  return state.column_layout == ColumnLayout::Stacked && Stack(state).PageCount() == 1 && ChatOpen(state);
 }
 
 bool ShellLayout::NavPageUnderTransient(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Compact && Stack(state).PageCount() == 1 && !ChatOpen(state);
+  return state.column_layout == ColumnLayout::Stacked && Stack(state).PageCount() == 1 && !ChatOpen(state);
 }
 
 bool ShellLayout::EntryHidesTabBar(const NavEntry& entry) {
@@ -203,7 +203,7 @@ int ShellLayout::ClampAuxiliaryWidthDp(int width_dp) {
 }
 
 bool ShellLayout::SecondaryPaneShown(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Expanded && ExpandedTabHasSecondary(state.nav_tab) &&
+  return state.column_layout == ColumnLayout::Split && ExpandedTabHasSecondary(state.nav_tab) &&
          !state.sidebar_collapsed;
 }
 
@@ -211,15 +211,15 @@ bool ShellLayout::SidebarCollapsedAfterNavSelect(bool collapsed, NavTab tab) {
   return ExpandedTabHasSecondary(tab) ? false : collapsed;
 }
 
-bool ShellLayout::OpenChatSwitchesToChats(const LayoutMode mode, const NavTab tab) {
-  return mode == LayoutMode::Compact && (tab == NavTab::Home || tab == NavTab::Me);
+bool ShellLayout::OpenChatSwitchesToChats(const ColumnLayout mode, const NavTab tab) {
+  return mode == ColumnLayout::Stacked && (tab == NavTab::Home || tab == NavTab::Me);
 }
 
 PaneVisibility ShellLayout::WhichPanesVisible(const ShellState& state) {
   PaneVisibility vis{};
   vis.primary = true;
 
-  if (state.layout_mode == LayoutMode::Expanded) {
+  if (state.column_layout == ColumnLayout::Split) {
     vis.secondary = true;
     vis.auxiliary = state.auxiliary_open;
     return vis;

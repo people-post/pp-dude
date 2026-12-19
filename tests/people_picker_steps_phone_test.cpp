@@ -144,7 +144,7 @@ protected:
   /** The shell as ShellLayoutRml draws it on a phone with the picker's sheet open, the picker's view in the sheet. */
   void LoadShell() {
     ShellState state;
-    state.layout_mode = LayoutMode::Compact;
+    state.column_layout = ColumnLayout::Stacked;
     state.rail = false;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "sidebar", .rml_path = "views/sidebar.rml"}, .id = 1});

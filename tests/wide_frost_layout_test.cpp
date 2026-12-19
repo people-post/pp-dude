@@ -61,7 +61,7 @@ void Fill(std::string& root, const std::string& id, const std::string& body) {
 
 ShellState Wide(const NavTab tab, const char* primary) {
   ShellState state;
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
   state.rail = true;
   state.nav_tab = tab;
   if (primary[0] != '\0') {
@@ -134,7 +134,7 @@ protected:
       document_ = nullptr;
       context_->Update();
     }
-    const bool wide = state.layout_mode == LayoutMode::Expanded;
+    const bool wide = state.column_layout == ColumnLayout::Split;
     std::string root = ShellLayoutRml(state, false, "").ShellRoot();
     Fill(root, "pane-body-chat", Asset(wide ? "views/chat_wide.rml" : "views/chat.rml"));
     Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
@@ -495,7 +495,7 @@ TEST_F(WideFrostLayoutTest, ThePhoneAndWideChatHeadersHaveTheSameMaterialOnBothS
   for (const bool reduce : {false, true}) {
     for (const char* theme : {"light", "dark"}) {
       ShellState phone = Wide(NavTab::Sessions, "chat");
-      phone.layout_mode = LayoutMode::Compact;
+      phone.column_layout = ColumnLayout::Stacked;
       phone.rail = false;
       ShellLayout::Stack(phone).OpenChat();
       phone.reduce_transparency = reduce;

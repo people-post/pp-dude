@@ -26,7 +26,7 @@ std::string ReadAsset(const std::string& relative) {
 
 /** The shell's pushed pages, as ShellHost keeps them: a pop tells the contact page's owner (Application's hook). */
 struct FakeShell {
-  LayoutMode layout = LayoutMode::Compact;
+  ColumnLayout layout = ColumnLayout::Stacked;
   ContactsController* contacts = nullptr;
   std::vector<std::pair<int, std::string>> pages;
   std::vector<PaneSpec> layers;
@@ -65,9 +65,9 @@ struct FakeShell {
     ShellNavigationPorts ports;
     ports.snapshot = [this]() {
       ShellChromeSnapshot snap;
-      snap.layout_mode = layout;
-      snap.touch_platform = layout == LayoutMode::Compact;
-      snap.contacts_tab = layout != LayoutMode::Compact;
+      snap.column_layout = layout;
+      snap.touch_platform = layout == ColumnLayout::Stacked;
+      snap.contacts_tab = layout != ColumnLayout::Stacked;
       snap.top_page_key = pages.empty() ? "" : pages.back().second;
       snap.nav_tab = NavTab::Sessions;
       snap.contact_detail_transient = !pages.empty() && pages.back().second == "contact_detail";
@@ -83,7 +83,7 @@ struct FakeShell {
     };
     ports.push_page = ports.push_transient;
     ports.show_page = [this](const PaneSpec& spec) { // ShellHost::ShowPage: beside the list on wide, else pushed
-      if (layout == LayoutMode::Compact) {
+      if (layout == ColumnLayout::Stacked) {
         pages.emplace_back(next_id, spec.key);
         return next_id++;
       }
@@ -91,7 +91,7 @@ struct FakeShell {
       return next_id++;
     };
     ports.open_contacts = [this]() { // ShellHost::OpenContacts: the tab on wide, the list's page on a phone
-      if (layout != LayoutMode::Compact) {
+      if (layout != ColumnLayout::Stacked) {
         ++tab_changes;
         return 0;
       }
@@ -201,7 +201,7 @@ TEST_F(PersonPageTest, AddContactFromChatsOnAPhoneOpensTheAddContactPage) {
 // A person tapped in a chat or a group is a page over it in every layout (adaptive-layout AL004): the wide chat stays
 // where it was, under the page.
 TEST_F(PersonPageTest, ThePersonsPageIsPushedInEveryLayout) {
-  shell.layout = LayoutMode::Expanded;
+  shell.layout = ColumnLayout::Split;
   controller.OnPushMember("acct:ann", "Ann", "");
   ASSERT_EQ(shell.pages.size(), 1u);
   EXPECT_EQ(shell.pages.back().second, "contact_detail");

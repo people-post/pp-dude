@@ -73,7 +73,7 @@ protected:
     ShellNavigationPorts nav;
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
-      chrome.layout_mode = LayoutMode::Compact;
+      chrome.column_layout = ColumnLayout::Stacked;
       chrome.touch_platform = true; // a phone
       chrome.nav_tab = tab_;
       chrome.contact_detail_transient = !pages_.empty() && pages_.back() == "contact_detail";

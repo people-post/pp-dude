@@ -109,7 +109,7 @@ protected:
     tab = at;
     // The bindings the phone branch reads (ShellHost's window model has them all).
     ASSERT_TRUE(DataModelHost::Instance().Register(context, "window", [this](ui::DataModelConstructor& ctor) {
-      ctor.Bind("layout_mode", &layout_mode);
+      ctor.Bind("column_layout", &column_layout);
       ctor.Bind("rail", &rail);
       ctor.Bind("sidebar_collapsed", &sidebar_collapsed);
       ctor.Bind("nav_sessions_call", &sessions_call);
@@ -229,7 +229,7 @@ protected:
   bool initialized = false;
   ui::Context* context = nullptr;
   ui::ElementDocument* document = nullptr;
-  ui::String layout_mode = "compact";
+  ui::String column_layout = "stacked";
   bool rail = false;
   bool sidebar_collapsed = false;
   bool sessions_call = false;

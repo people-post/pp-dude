@@ -20,13 +20,13 @@ struct ShellLayout {
   static constexpr float kLayoutHysteresisDp = 8.f;
   /** The window has the rail at `window_dp`; `rail_now`: it has it now. */
   static bool RailAt(float window_dp, bool rail_now);
-  /** The column's presentation at `column_dp`: Expanded is split, Compact stacked; `now`: the presentation now. */
-  static LayoutMode ColumnLayoutAt(float column_dp, LayoutMode now);
+  /** The column's presentation at `column_dp`; `now`: the presentation now. */
+  static ColumnLayout ColumnLayoutAt(float column_dp, ColumnLayout now);
   /** The window's rail and its column's presentation, and the column's width, from the window's width. */
   static void ApplyWindowWidth(ShellState& state, float window_dp);
-  static const char* LayoutModeString(LayoutMode mode);
+  static const char* ColumnLayoutString(ColumnLayout mode);
   static const char* NavTabString(NavTab tab);
-  static void SyncLayoutModeString(ShellState& state);
+  static void SyncColumnLayoutString(ShellState& state);
   static void SyncNavTabString(ShellState& state);
   static PaneVisibility WhichPanesVisible(const ShellState& state);
   static const char* NavContentKey(NavTab tab);
@@ -111,7 +111,7 @@ struct ShellLayout {
   /** A chat picked on the phone's Home (the "New messages" widget) or Settings opens from the Chats tab, as if picked in
    *  the Chats list: the chat overlay only opens over Chats, and its back lands on that list (an AI chat picked on Home
    *  stays there: the caller's choice). */
-  static bool OpenChatSwitchesToChats(LayoutMode mode, NavTab tab);
+  static bool OpenChatSwitchesToChats(ColumnLayout mode, NavTab tab);
   /** B166/B167: a paste too big to render freezes the RmlUi textarea, so it is kept in the model but hidden. A
    *  transfer code (the !phrase flow) is always hidden once pasted; the phrase box hides only an over-long paste and
    *  keeps a normal 24-word recovery phrase visible. `payload_len` is the pasted length in bytes. */

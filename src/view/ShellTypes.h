@@ -20,7 +20,9 @@ enum class ChatsLink { Unknown, Offline, Connecting, Online };
 
 enum class PaneRole { Primary, Secondary, Auxiliary, Transient };
 
-enum class LayoutMode { Compact, Expanded };
+/** How a tab's column shows its stack (projects/adaptive-layout AL003): split from 700dp (the first page beside the top
+ *  one), stacked under it (one page at a time). */
+enum class ColumnLayout { Stacked, Split };
 
 enum class NavTab { Home, Sessions, Contacts, Me };
 inline constexpr std::size_t kNavTabCount = 4;
@@ -812,9 +814,9 @@ struct ShellState {
   bool link_two_columns = false;
   /** The window has the tab rail; the capsule without (ShellLayout::ApplyWindowWidth, AL001). */
   bool rail = true;
-  /** The column's presentation: Expanded is split, Compact stacked (AL003). */
-  LayoutMode layout_mode = LayoutMode::Expanded;
-  ui::String layout_mode_str = "expanded";
+  /** The column's presentation (AL003). */
+  ColumnLayout column_layout = ColumnLayout::Split;
+  ui::String column_layout_str = "split";
   NavTab nav_tab = NavTab::Home;
   ui::String nav_tab_str = "home";
   /** Phone Settings: a secret page is pushed over a section (Security > Move to a new device). It keeps the tab bar

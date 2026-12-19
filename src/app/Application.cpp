@@ -347,11 +347,12 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
   shell.SetOnCallRowsChanged([&chat]() { chat.OnCallRowsChanged(); });
   shell.SetOnCallClockChanged([&chat]() { chat.OnCallClockChanged(); });
 
-  shell.SetOnLayoutModeChanged([&shell, &contacts, &chat](LayoutMode mode) {
-    contacts.OnLayoutModeChanged();
+  shell.SetOnLayoutChanged([&shell, &contacts, &chat](ColumnLayout mode) {
+    contacts.OnLayoutChanged();
     const ShellChromeSnapshot chrome = ProjectShellChromeSnapshot(shell.State());
     // The phone's Home has its widgets: filled when it shows them (not while Home's chat is on top).
-    if (mode == LayoutMode::Compact && chrome.nav_tab == NavTab::Home && !ShellLayout::Stack(shell.State()).HasChat()) {
+    if (mode == ColumnLayout::Stacked && chrome.nav_tab == NavTab::Home &&
+        !ShellLayout::Stack(shell.State()).HasChat()) {
       chat.OnHomeTabActivated();
     }
   });

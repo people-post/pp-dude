@@ -169,7 +169,7 @@
          滑动菜单（右滑：置顶、重命名；左滑：更多、归档、删除）复用聊天行的 sidebar-session 样式和 SessionSwipeGesture。 -->
     <!-- Phones list these in the AI drawer (ai_drawer.rml, its own id: data-if only hides, so these rows stay in the
          DOM); this inline list is the desktop's. -->
-    <div class="home-ai-list-desktop" data-model="window" data-if="layout_mode == 'expanded'">
+    <div class="home-ai-list-desktop" data-model="window" data-if="column_layout == 'split'">
     <div class="home-ai-list root-scroll" id="home-ai-sessions" data-model="shell" data-if="!home_show_dynamic"
          data-event-scroll="ai_sessions_scroll()">
       <div class="sidebar-archived-entry row" data-if="archived_count_ai &gt; 0" data-event-click="toggle_archived_ai()">

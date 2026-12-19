@@ -15,6 +15,6 @@ namespace pp::dude::view {
  * list shows). The left / top edge is inside, the right / bottom edge is not. False: no document, no such pane, or it
  * is not shown.
  */
-bool DropPaneContains(ui::ElementDocument* document, LayoutMode layout_mode, int x, int y);
+bool DropPaneContains(ui::ElementDocument* document, ColumnLayout column_layout, int x, int y);
 
 } // namespace pp::dude::view

@@ -256,7 +256,7 @@ TEST_F(AiWideLayoutTest, TheAiHomeHasNoHeadingInTheWideRoot) {
 // AI gets the list column in the wide layout; Chats' list is the people and groups one; the phone's AI tab has no list.
 TEST(AiWideShellTest, AiHasItsConversationListBesideItAndChatsKeepsThePeopleList) {
   ShellState state;
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
   state.rail = true;
   state.nav_tab = NavTab::Home;
   const std::string ai = ShellLayoutRml(state, false, "").ShellRoot();
@@ -267,7 +267,7 @@ TEST(AiWideShellTest, AiHasItsConversationListBesideItAndChatsKeepsThePeopleList
   const std::string chats = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(chats, "id=\"pane-body-sidebar\""));
   EXPECT_FALSE(Has(chats, "ai_list"));
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
   state.rail = false;
   state.nav_tab = NavTab::Home;
   EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "ai_list")) << "the phone's AI page has its drawer";

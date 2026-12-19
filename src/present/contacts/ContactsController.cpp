@@ -750,7 +750,7 @@ void ContactsController::OnContactsPageShown(const int page_id) {
   }
 }
 
-void ContactsController::OnLayoutModeChanged() {
+void ContactsController::OnLayoutChanged() {
   // The shell keeps every page and maps the Contacts tab and the capsule's contacts page onto each other (adaptive-layout
   // AL002); the views are mounted again, with the model as it is.
   DirtyAll();
@@ -2881,7 +2881,7 @@ void ContactsController::OpenQrPage(const QrOwner owner, const std::string& name
   QrShape shape;
   auto qr = QrSvgContent(locator, &shape);
   view().my_qr_svg_rml = qr ? qr.value().c_str() : "";
-  const QrDisplay display = model_.QrSide(ChromeSnapshot().layout_mode == LayoutMode::Compact);
+  const QrDisplay display = model_.QrSide(ChromeSnapshot().column_layout == ColumnLayout::Stacked);
   view().qr_size = display.css.c_str();
   if (qr) {
     ReportQrShown(shape, display);
@@ -2923,7 +2923,7 @@ void ContactsController::OnViewportResized() {
   if (!my_qr_open_) {
     return;
   }
-  const QrDisplay display = model_.QrSide(ChromeSnapshot().layout_mode == LayoutMode::Compact);
+  const QrDisplay display = model_.QrSide(ChromeSnapshot().column_layout == ColumnLayout::Stacked);
   if (view().qr_size != display.css.c_str()) {
     view().qr_size = display.css.c_str();
     model_.Dirty("qr_size");

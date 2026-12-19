@@ -135,9 +135,9 @@ protected:
         context_, "shell", [this](ui::DataModelConstructor& ctor) { BindChatShellState(ctor, shell_); }));
     document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
     ASSERT_NE(document_, nullptr);
-    host_.State().layout_mode = LayoutMode::Expanded;
+    host_.State().column_layout = ColumnLayout::Split;
     host_.State().rail = true;
-    ShellLayout::SyncLayoutModeString(host_.State());
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.State().titlebar_visible = false;
     // The wide chat page as a conversation shows it.
     chat_.use_messages_layout = true;
@@ -797,14 +797,14 @@ TEST_F(CallRingCardTest, ACardShownByALayoutSwitchDuringARingGetsTheGuard) {
   context_->SetDimensions({390, 800});
   host_.Update(context_);
   Settle();
-  ASSERT_EQ(host_.State().layout_mode, LayoutMode::Compact) << "the premise: the phone layout";
+  ASSERT_EQ(host_.State().column_layout, ColumnLayout::Stacked) << "the premise: the phone layout";
   StartRing();
   Later(2000);
   EXPECT_FALSE(ShellHostRingCardAccess::Guarded(host_));
   context_->SetDimensions({1280, 800});
   host_.Update(context_);
   Settle();
-  ASSERT_NE(host_.State().layout_mode, LayoutMode::Compact);
+  ASSERT_NE(host_.State().column_layout, ColumnLayout::Stacked);
   ASSERT_NE(Card(), nullptr);
   EXPECT_TRUE(ShellHostRingCardAccess::Guarded(host_)) << "the card just appeared";
   EXPECT_TRUE(Card()->IsClassSet("call-card--locked"));
@@ -1023,9 +1023,9 @@ TEST_F(CallRingCardTest, TheCardsMountsAreBelowThePinGate) {
 // --- The phone is as it was ---------------------------------------------------------------------------------------
 
 TEST_F(CallRingCardTest, OnThePhoneLayoutTheRingIsTheRingPageWithNoCardAndNoGuard) {
-  host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().column_layout = ColumnLayout::Stacked;
   host_.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();

@@ -8,11 +8,11 @@ The names we use for these pieces in talk, docs and, after the build, in code (H
 
 **The window**
 
-| Name | Meaning | In code today |
+| Name | Meaning | In code (since al2) |
 |---|---|---|
-| Capsule layout | The tab capsule at the bottom; a window under 600dp | `LayoutMode::Compact` |
-| Rail layout | Tabs on a 64dp rail on the left; a window of 600dp and more | `LayoutMode::Expanded` |
-| Column | The area beside the rail or above the capsule, where a tab's pages show | the panes |
+| Capsule layout | The tab capsule at the bottom; a window under 600dp | `ShellState::rail` false |
+| Rail layout | Tabs on a 64dp rail on the left; a window of 600dp and more | `ShellState::rail` |
+| Column | The area beside the rail or above the capsule, where a tab's pages show | `ShellState::column_width_dp` |
 
 **A tab's pages**
 
@@ -22,8 +22,8 @@ The names we use for these pieces in talk, docs and, after the build, in code (H
 | Root page | A tab's first page: the chats, the contacts, the settings home, the AI list |
 | Top page | The page on top of the stack |
 | Push / Back | Open a page onto the stack / return to the one under it |
-| Split | A column of 700dp and more: the root page on the left, the top page beside it |
-| Stacked | A column under 700dp: one page at a time, with back |
+| Split | A column of 700dp and more: the root page on the left, the top page beside it (`ColumnLayout::Split`) |
+| Stacked | A column under 700dp: one page at a time, with back (`ColumnLayout::Stacked`) |
 | List side / Detail side | The two sides of a split column |
 | Empty detail | The detail side with nothing open |
 | Stack bar | The bar over the top page: the back chevron, the title, the buttons. A split column also has the list side's bar |

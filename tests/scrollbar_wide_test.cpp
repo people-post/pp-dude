@@ -607,7 +607,7 @@ protected:
       state.messages.push_back(row);
     }
     ShellState shell;
-    shell.layout_mode = LayoutMode::Expanded;
+    shell.column_layout = ColumnLayout::Split;
     shell.rail = true;
     shell.nav_tab = ai ? NavTab::Home : NavTab::Sessions;
     shell.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});

@@ -49,7 +49,7 @@ void ShellFeedback::ShowToast(ShellState& state, const std::string& message, Toa
   ToastEntry entry;
   entry.id = NextToastId(state);
   entry.message = ui::String(message.c_str());
-  const bool compact = state.layout_mode == LayoutMode::Compact;
+  const bool compact = state.column_layout == ColumnLayout::Stacked;
   entry.expires_at_ms = ResolveNowMs(now_ms) + (compact ? kCompactToastMs : DurationMs(duration));
   if (compact) {
     state.toasts.clear(); // one pill at a time: a new one replaces the old and restarts the clock
@@ -98,7 +98,7 @@ float ShellFeedback::NowMs() {
 }
 
 void ShellFeedback::ShowBanner(ShellState& state, const std::string& message, const float now_ms) {
-  if (state.layout_mode == LayoutMode::Compact) {
+  if (state.column_layout == ColumnLayout::Stacked) {
     // Phones: every result and error is the bottom pill, never a top banner (Kenneth 2026-11-07).
     ShowToast(state, message, ToastDuration::Long, now_ms);
     return;

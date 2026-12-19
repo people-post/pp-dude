@@ -976,14 +976,14 @@ std::string CallRingRml(const ShellState& state) {
   if (!state.call_ring.active) {
     return {};
   }
-  if (state.layout_mode == LayoutMode::Compact) {
+  if (state.column_layout == ColumnLayout::Stacked) {
     return CallRingPhoneRml(state);
   }
   return CallRingCardRml();
 }
 
 std::string CallRingFloatRml(const ShellState& state) {
-  if (!state.call_ring.active || state.layout_mode == LayoutMode::Compact) {
+  if (!state.call_ring.active || state.column_layout == ColumnLayout::Stacked) {
     return {};
   }
   // No scrim and no layer of its own (a layer would take every click in the window): a strip along the top that takes
@@ -992,7 +992,7 @@ std::string CallRingFloatRml(const ShellState& state) {
 }
 
 bool CallRingCardCovered(const ShellState& state, const bool photo_viewer_open) {
-  if (state.layout_mode == LayoutMode::Compact) {
+  if (state.column_layout == ColumnLayout::Stacked) {
     return false;
   }
   return CallPaneCoveredByPage(state) || !state.overlay_stack.empty() || state.dialog.active ||
@@ -1001,7 +1001,7 @@ bool CallRingCardCovered(const ShellState& state, const bool photo_viewer_open) 
 
 bool CallPaneCoveredByPage(const ShellState& state) {
   // A list's pick in the column is its own page, with a call slot; a page pushed over anything covers it.
-  return state.layout_mode != LayoutMode::Compact && ShellLayout::ColumnBackShown(state);
+  return state.column_layout != ColumnLayout::Stacked && ShellLayout::ColumnBackShown(state);
 }
 
 float MinimizedChipTopDp(const ShellState& state) {
@@ -1401,13 +1401,13 @@ bool CallHasVideo(const CallInProgressState& call) {
 
 bool CallPictureFillsWindow(const ShellState& state) {
   const CallInProgressState& call = state.call_in_progress;
-  return state.layout_mode != LayoutMode::Compact && call.active && !call.failed_kept &&
+  return state.column_layout != ColumnLayout::Stacked && call.active && !call.failed_kept &&
          state.call_picture == CallPicture::FillWindow;
 }
 
 CallSlotContent CallSlotContentFor(const ShellState& state, const bool in_call_chat) {
   const CallInProgressState& call = state.call_in_progress;
-  if (state.layout_mode == LayoutMode::Compact || !call.active) {
+  if (state.column_layout == ColumnLayout::Stacked || !call.active) {
     return CallSlotContent::None;
   }
   const bool picture_here =
@@ -1558,7 +1558,7 @@ std::string CallInProgressRml(const ShellState& state) {
     return {};
   }
   const auto& call = state.call_in_progress;
-  if (state.layout_mode != LayoutMode::Compact) {
+  if (state.column_layout != ColumnLayout::Stacked) {
     // The wide layout's card and picture are in the main pane's call slot (CallLiveSlotRml); here only the picture
     // filling the window, the former full-window call layer, with its own keys (End among them).
     if (!CallPictureFillsWindow(state)) {

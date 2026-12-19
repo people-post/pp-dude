@@ -1,7 +1,7 @@
 /* Wide-screen (desktop and wide iPad) structure and sizes — DEV/DESIGN-desktop-ui.md step 1.
  *
  * RULES (checked by src/gui/tests/wide_stylesheet_test.cpp):
- *   1. Every selector starts with `.shell-body--wide`, which window_shell.rml sets while layout_mode == 'expanded'
+ *   1. Every selector starts with `.shell-body--wide`, which window_shell.rml sets while column_layout == 'split'
  *      (RCSS has no :not(), so "wide only" needs a wide root of its own). Nothing here can match under the phone's
  *      `.shell-body--compact`.
  *   2. No colours. Colours of wide-only things live in colors.rcss.tmpl / theme_tokens.tsv (generated into

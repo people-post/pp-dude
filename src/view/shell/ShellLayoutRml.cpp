@@ -115,7 +115,7 @@ bool ShellLayoutRml::ChromeFrostEnabled() const {
 }
 
 std::string ShellLayoutRml::CallSlotKey(const ShellState& state) {
-  if (state.layout_mode != LayoutMode::Expanded) {
+  if (state.column_layout != ColumnLayout::Split) {
     return {};
   }
   if (ShellLayout::ColumnBackShown(state)) {
@@ -407,7 +407,7 @@ std::string ShellLayoutRml::ColumnPage(const PaneState& page) const {
 
 std::string ShellLayoutRml::TransientLayer() const {
   const PaneState* top = ShellLayout::Stack(state_).TopPage();
-  if (!top || state_.layout_mode != LayoutMode::Compact) {
+  if (!top || state_.column_layout != ColumnLayout::Stacked) {
     return {}; // the wide layout's pages are in its detail column (ColumnPage)
   }
   std::string out;
@@ -442,7 +442,7 @@ std::string ShellLayoutRml::Overlays() const {
     // The scanner is also edge to edge on a desktop computer, in any window width (the camera shows larger; an iPad's
     // expanded layout keeps the framed panel). Its own class: the phone's rules do not apply there.
     const bool computer_scan = overlay.full_screen && overlay.key == "qr_scan" && state_.desktop_computer;
-    if (overlay.full_screen && (state_.layout_mode == LayoutMode::Compact || computer_scan)) {
+    if (overlay.full_screen && (state_.column_layout == ColumnLayout::Stacked || computer_scan)) {
       // Phone full-screen page (the scanner): no scrim, frame or close button; the view has its own back. ShellHost
       // lifts the layer under the status bar and pads the body by the safe areas.
       out << "<div class=\"shell-layer shell-layer-overlay shell-layer-full-screen\" id=\"shell-full-screen-"
@@ -452,7 +452,7 @@ std::string ShellLayoutRml::Overlays() const {
       out << "</div>";
       continue;
     }
-    if (overlay.page_sheet && state_.layout_mode == LayoutMode::Compact) {
+    if (overlay.page_sheet && state_.column_layout == ColumnLayout::Stacked) {
       // Phone page sheet: the scrim dims the page behind; ShellHost slides the sheet in and attaches its drag
       // (ShellPageSheetGesture). The view keeps its own Cancel and its title row (.sheet-header); the close button
       // sits at the right end of that row: a 44dp target around a small grey disc with the X. A sheet with its own bar
@@ -492,7 +492,7 @@ std::string ShellLayoutRml::Overlays() const {
     // A modal desktop panel (PaneSpec::modal): the scrim covers the whole window (over the rail, the lists, the status
     // bar; ShellHost::ApplySafeAreaLayout reaches both it and the stage out of #shell-root), and the frame sits in a
     // stage that centres it in the window; clicks pass the stage to the scrim.
-    const bool modal = overlay.modal && state_.layout_mode == LayoutMode::Expanded;
+    const bool modal = overlay.modal && state_.column_layout == ColumnLayout::Split;
     out << "<div class=\"shell-layer shell-layer-overlay" << (modal ? " shell-layer-modal" : "")
         << "\" data-model=\"window\">";
     // The scrim class is emitted once: for every modal layer (the forward progress card) and for the send-preview tray.
@@ -672,7 +672,8 @@ std::string ShellLayoutRml::PinGate() const {
   const bool frost = ChromeFrostEnabled();
   out << "<div class=\"shell-dialog shell-pin-gate" << (frost ? " shell-pin-gate--frost" : "")
       << (link_page ? " shell-pin-gate--link" : "")
-      << (link_page && !computer_link && state_.layout_mode == LayoutMode::Compact ? " shell-pin-gate--compact" : "")
+      << (link_page && !computer_link && state_.column_layout == ColumnLayout::Stacked ? " shell-pin-gate--compact"
+                                                                                       : "")
       << (computer_link ? " shell-pin-gate--computer" : "") << (two_columns ? " shell-pin-gate--two-columns" : "")
       << "\">";
   if (frost) {
@@ -947,7 +948,7 @@ void ShellLayoutRml::PinGateKeypad(std::ostringstream& out) const {
 }
 
 std::string ShellLayoutRml::AiDrawer() const {
-  if (state_.layout_mode != LayoutMode::Compact || !state_.ai_drawer_open) {
+  if (state_.column_layout != ColumnLayout::Stacked || !state_.ai_drawer_open) {
     return {};
   }
   std::ostringstream out;
@@ -964,7 +965,7 @@ std::string ShellLayoutRml::AiDrawer() const {
 }
 
 std::string ShellLayoutRml::StackBar() const {
-  if (state_.layout_mode != LayoutMode::Compact) {
+  if (state_.column_layout != ColumnLayout::Stacked) {
     return {};
   }
   // The host clips the bar as it hides upward (shell-stack-bar--hidden, ShellNavBarScroll) and takes no touches:
@@ -1001,13 +1002,13 @@ std::string ShellLayoutRml::ShellRoot() const {
   std::ostringstream out;
   // The rail beside a stacked column (adaptive-layout AL003, a window of 600-763dp): the stack's layers are laid out in
   // a column of their own beside it; what is over the window (Overlays and the mounts below) stays over all of it.
-  const bool rail_beside_stack = state_.rail && state_.layout_mode == LayoutMode::Compact;
+  const bool rail_beside_stack = state_.rail && state_.column_layout == ColumnLayout::Stacked;
   if (rail_beside_stack) {
     out << "<div class=\"shell-nav-rail shell-nav-rail--beside-stack\" id=\"shell-nav-rail-mount\" "
            "data-model=\"window\"></div>";
     out << "<div class=\"shell-stacked-column\" id=\"shell-stacked-column\">";
   }
-  if (state_.layout_mode == LayoutMode::Expanded) {
+  if (state_.column_layout == ColumnLayout::Split) {
     out << ExpandedBase();
   } else {
     out << CompactBase();

@@ -1,5 +1,5 @@
 <!-- The chat page in the wide layout (desktop, wide iPad): the same data model and events as chat.rml, with the desktop's
-     header (call, search, more) and the hover bar on a message. Mounted instead of chat.rml when layout_mode is expanded
+     header (call, search, more) and the hover bar on a message. Mounted instead of chat.rml when the column is split
      (ViewCatalog::KeyForLayout); styles: assets/themes/wide.rcss. Keep the two in step when a binding is added. -->
 <div class="chat-panel stack" data-model="chat"
      data-class-chat-shell--ai="thread_is_ai"

@@ -82,9 +82,9 @@ const std::vector<std::string> kWords = {"alpha",  "bravo",    "charlie", "delta
                                          "mike",   "november", "oscar",   "papa",   "quebec",  "romeo",
                                          "sierra", "tango",    "uniform", "victor", "whiskey", "xray"};
 
-class SettingsPushedPagesTest : public testing::TestWithParam<LayoutMode> {
+class SettingsPushedPagesTest : public testing::TestWithParam<ColumnLayout> {
 protected:
-  bool Wide() const { return GetParam() != LayoutMode::Compact; }
+  bool Wide() const { return GetParam() != ColumnLayout::Stacked; }
 
   void SetUp() override {
     AppRuntime::Initialize();
@@ -587,9 +587,9 @@ TEST_P(SettingsPushedPagesTest, TheSecretPageFlagIsOnOnlyWhileTheSecuritySection
   EXPECT_TRUE(settings.ShowsSecuritySection()) << "the tab kept its section; Application checks the tab";
 }
 
-INSTANTIATE_TEST_SUITE_P(Layouts, SettingsPushedPagesTest, testing::Values(LayoutMode::Compact, LayoutMode::Expanded),
-                         [](const testing::TestParamInfo<LayoutMode>& info) {
-                           return info.param == LayoutMode::Compact ? "Phone" : "Wide";
+INSTANTIATE_TEST_SUITE_P(Layouts, SettingsPushedPagesTest, testing::Values(ColumnLayout::Stacked, ColumnLayout::Split),
+                         [](const testing::TestParamInfo<ColumnLayout>& info) {
+                           return info.param == ColumnLayout::Stacked ? "Phone" : "Wide";
                          });
 
 } // namespace

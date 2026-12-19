@@ -22,9 +22,9 @@ namespace {
 ShellHost& PhoneShell() {
   static std::vector<std::unique_ptr<ShellHost>> hosts;
   ShellHost& host = *hosts.emplace_back(std::make_unique<ShellHost>());
-  host.State().layout_mode = LayoutMode::Compact;
+  host.State().column_layout = ColumnLayout::Stacked;
   host.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host.State());
+  ShellLayout::SyncColumnLayoutString(host.State());
   host.SelectNavTab(NavTab::Sessions);
   host.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
   return host;
@@ -41,7 +41,7 @@ protected:
     ShellNavigationPorts nav;
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
-      chrome.layout_mode = LayoutMode::Compact;
+      chrome.column_layout = ColumnLayout::Stacked;
       chrome.touch_platform = true; // a phone
       chrome.top_page_key = pages_.empty() ? "" : pages_.back();
       chrome.contact_detail_transient =

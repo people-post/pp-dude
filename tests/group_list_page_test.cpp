@@ -51,9 +51,9 @@ protected:
     ShellNavigationPorts nav;
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
-      chrome.layout_mode = layout_;
-      chrome.touch_platform = layout_ == LayoutMode::Compact;
-      chrome.contacts_tab = layout_ != LayoutMode::Compact;
+      chrome.column_layout = layout_;
+      chrome.touch_platform = layout_ == ColumnLayout::Stacked;
+      chrome.contacts_tab = layout_ != ColumnLayout::Stacked;
       chrome.nav_tab = shown_tab_;
       chrome.top_page_key = pages_.empty() ? "" : pages_.back();
       chrome.primary_pane_key = pane_;
@@ -70,7 +70,7 @@ protected:
     };
     nav.push_page = nav.push_transient;
     nav.show_page = [this](const PaneSpec& spec) { // ShellHost::ShowPage: beside the list on wide, else pushed
-      if (layout_ == LayoutMode::Compact) {
+      if (layout_ == ColumnLayout::Stacked) {
         pages_.push_back(spec.key);
         return static_cast<int>(pages_.size());
       }
@@ -78,7 +78,7 @@ protected:
       return 100;
     };
     nav.open_contacts = [this]() { // ShellHost::OpenContacts: the tab on wide, the list's page on a phone
-      if (layout_ != LayoutMode::Compact) {
+      if (layout_ != ColumnLayout::Stacked) {
         tab_ = NavTab::Contacts;
         return 0;
       }
@@ -138,7 +138,7 @@ protected:
   NavTab tab_ = NavTab::Sessions;
   std::string pane_;
   NavTab shown_tab_ = NavTab::Sessions; // the tab the shell shows (the snapshot's)
-  LayoutMode layout_ = LayoutMode::Compact;
+  ColumnLayout layout_ = ColumnLayout::Stacked;
   int group_reads_ = 0; // list_groups calls: each reads every group from the store
 };
 
@@ -190,8 +190,8 @@ TEST_F(GroupListPageTest, ThePagesHaveTheirNamesInTheStackBar) {
 // controller pushes and switches nothing itself; it learns of a contacts page the shell pushed and of its pop.
 TEST_F(GroupListPageTest, TheShellMapsTheContactsPageAndTheControllerKnowsIt) {
   shown_tab_ = NavTab::Contacts;
-  layout_ = LayoutMode::Compact;
-  controller_.OnLayoutModeChanged();
+  layout_ = ColumnLayout::Stacked;
+  controller_.OnLayoutChanged();
   EXPECT_TRUE(pages_.empty()) << "the shell's mapping, not the controller's";
   EXPECT_EQ(tab_, NavTab::Sessions) << "no tab switch from the controller";
   EXPECT_FALSE(controller_.ContactsPageOpen());

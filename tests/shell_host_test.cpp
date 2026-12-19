@@ -27,12 +27,12 @@ namespace {
 /** The window's rail and its column's presentation after the window narrows or widens to each of `widths_dp`. */
 using namespace pbr;
 
-std::vector<std::pair<bool, LayoutMode>> WidthsWalk(const std::vector<float>& widths_dp) {
+std::vector<std::pair<bool, ColumnLayout>> WidthsWalk(const std::vector<float>& widths_dp) {
   ShellState state{};
-  std::vector<std::pair<bool, LayoutMode>> out;
+  std::vector<std::pair<bool, ColumnLayout>> out;
   for (const float width_dp : widths_dp) {
     ShellLayout::ApplyWindowWidth(state, width_dp);
-    out.emplace_back(state.rail, state.layout_mode);
+    out.emplace_back(state.rail, state.column_layout);
   }
   return out;
 }
@@ -42,9 +42,9 @@ std::vector<std::pair<bool, LayoutMode>> WidthsWalk(const std::vector<float>& wi
 // adaptive-layout AL001 / AL003: the capsule under 600dp, the rail from it; the column beside the 64dp rail is split
 // from 700dp (a 764dp window). Each edge switches at once on the way down, 8dp past it on the way up.
 TEST(ShellLayoutWidthsTest, TheWindowPicksTheRailAndTheColumnPicksSplit) {
-  constexpr auto kSplit = LayoutMode::Expanded;
-  constexpr auto kStacked = LayoutMode::Compact;
-  using Walk = std::vector<std::pair<bool, LayoutMode>>;
+  constexpr auto kSplit = ColumnLayout::Split;
+  constexpr auto kStacked = ColumnLayout::Stacked;
+  using Walk = std::vector<std::pair<bool, ColumnLayout>>;
   EXPECT_EQ(
       WidthsWalk({1280.f, 764.f, 763.f, 600.f, 599.f, 390.f}),
       (Walk{{true, kSplit}, {true, kSplit}, {true, kStacked}, {true, kStacked}, {false, kStacked}, {false, kStacked}}))
@@ -63,7 +63,7 @@ TEST(ShellLayoutWidthsTest, TheWindowPicksTheRailAndTheColumnPicksSplit) {
   ShellState state{};
   ShellLayout::ApplyWindowWidth(state, 700.f);
   EXPECT_FLOAT_EQ(state.column_width_dp, 636.f) << "the window beside the rail";
-  EXPECT_EQ(state.layout_mode_str, ui::String("compact"));
+  EXPECT_EQ(state.column_layout_str, ui::String("stacked"));
   ShellLayout::ApplyWindowWidth(state, 390.f);
   EXPECT_FLOAT_EQ(state.column_width_dp, 390.f) << "the whole window over the capsule";
 }
@@ -79,7 +79,7 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   EXPECT_EQ(ShellLayout::NavContentKey(NavTab::Contacts), std::string("contacts"));
 
   ShellState expanded{};
-  expanded.layout_mode = LayoutMode::Expanded;
+  expanded.column_layout = ColumnLayout::Split;
   expanded.rail = true;
   expanded.auxiliary_open = true;
   const PaneVisibility expanded_vis = ShellLayout::WhichPanesVisible(expanded);
@@ -91,7 +91,7 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   EXPECT_FALSE(expanded_vis.auxiliary_sheet);
 
   ShellState compact{};
-  compact.layout_mode = LayoutMode::Compact;
+  compact.column_layout = ColumnLayout::Stacked;
   compact.rail = false;
   ShellLayout::Stack(compact).OpenChat();
   compact.auxiliary_open = true;
@@ -104,7 +104,7 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   EXPECT_TRUE(compact_vis.auxiliary_sheet);
 
   ShellState compact_nav{};
-  compact_nav.layout_mode = LayoutMode::Compact;
+  compact_nav.column_layout = ColumnLayout::Stacked;
   compact_nav.rail = false;
   const PaneVisibility compact_nav_vis = ShellLayout::WhichPanesVisible(compact_nav);
   EXPECT_TRUE(compact_nav_vis.compact_nav_page);
@@ -126,13 +126,13 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   EXPECT_EQ(ShellInterruption::Top(transient_state), InterruptionKind::Transient);
 
   ShellState chat_overlay_state{};
-  chat_overlay_state.layout_mode = LayoutMode::Compact;
+  chat_overlay_state.column_layout = ColumnLayout::Stacked;
   chat_overlay_state.rail = false;
   ShellLayout::Stack(chat_overlay_state).OpenChat();
   EXPECT_EQ(ShellInterruption::Top(chat_overlay_state), InterruptionKind::CompactChatOverlay);
 
   ShellState compact_me_tab{};
-  compact_me_tab.layout_mode = LayoutMode::Compact;
+  compact_me_tab.column_layout = ColumnLayout::Stacked;
   compact_me_tab.rail = false;
   compact_me_tab.nav_tab = NavTab::Me;
   EXPECT_EQ(ShellInterruption::Top(compact_me_tab), InterruptionKind::None);
@@ -148,7 +148,7 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   EXPECT_FALSE(ProjectShellChromeSnapshot(chat_under_me).compact_chat_open) << "not on screen";
 
   ShellState compact_base{};
-  compact_base.layout_mode = LayoutMode::Compact;
+  compact_base.column_layout = ColumnLayout::Stacked;
   compact_base.rail = false;
   EXPECT_EQ(ShellInterruption::ResolveFrostSurface(compact_base), CompactChromeFrostSurface::StackBar);
 
@@ -205,7 +205,7 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   EXPECT_EQ(ShellInterruption::ResolveFrostSurface(compact_dialog_frost), CompactChromeFrostSurface::None);
 
   ShellState expanded_base{};
-  expanded_base.layout_mode = LayoutMode::Expanded;
+  expanded_base.column_layout = ColumnLayout::Split;
   expanded_base.rail = true;
   EXPECT_EQ(ShellInterruption::ResolveFrostSurface(expanded_base), CompactChromeFrostSurface::WidePaneHeader)
       << "the wide layout frosts its conversation header strip (wide_frost_layout_test)";
@@ -228,7 +228,7 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   ShellFeedback::ShowToast(desk_toasts, "Desk long", ToastDuration::Long, 1000.f);
   EXPECT_FLOAT_EQ(desk_toasts.toasts.back().expires_at_ms, 7000.f);
   ShellState phone_toasts{};
-  phone_toasts.layout_mode = LayoutMode::Compact;
+  phone_toasts.column_layout = ColumnLayout::Stacked;
   phone_toasts.rail = false;
   ShellFeedback::ShowToast(phone_toasts, "One", ToastDuration::Long, 1000.f);
   EXPECT_FLOAT_EQ(phone_toasts.toasts.back().expires_at_ms, 3000.f);
@@ -432,7 +432,7 @@ TEST(ShellHostTest, ProjectShellChromeSnapshot) {
   using namespace pbr;
 
   ShellState state{};
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
   state.rail = false;
   state.nav_tab = NavTab::Me;
 
@@ -441,12 +441,12 @@ TEST(ShellHostTest, ProjectShellChromeSnapshot) {
   ShellLayout::Stack(state).PushPage(detail_pane);
 
   const ShellChromeSnapshot snap = ProjectShellChromeSnapshot(state);
-  EXPECT_EQ(snap.layout_mode, LayoutMode::Compact);
+  EXPECT_EQ(snap.column_layout, ColumnLayout::Stacked);
   EXPECT_EQ(snap.nav_tab, NavTab::Me);
   EXPECT_TRUE(snap.settings_detail_transient);
   EXPECT_FALSE(snap.settings_detail_primary) << "the phone has no detail column";
 
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
   state.rail = true;
   EXPECT_TRUE(ProjectShellChromeSnapshot(state).settings_detail_primary) << "the wide column shows the stack's top";
 }
@@ -493,7 +493,7 @@ TEST(ShellHostTest, TheChromeSnapshotSaysWhetherALayerIsOverTheChat) {
   // The phone's call page covers the chat; shrunk to the chip it does not.
   ShellState phone_call = call;
   phone_call.dialog.active = false;
-  phone_call.layout_mode = LayoutMode::Compact;
+  phone_call.column_layout = ColumnLayout::Stacked;
   phone_call.rail = false;
   EXPECT_TRUE(ProjectShellChromeSnapshot(phone_call).layer_over_chat) << "a call's page";
   phone_call.call_in_progress.mode = CallChromeMode::Minimized;
@@ -505,7 +505,7 @@ TEST(ShellHostTest, TheChromeSnapshotSaysWhetherALayerIsOverTheChat) {
 
   // The narrow window: the chat page itself is the top, and not "a layer over it".
   ShellState chat_page{};
-  chat_page.layout_mode = LayoutMode::Compact;
+  chat_page.column_layout = ColumnLayout::Stacked;
   chat_page.rail = false;
   ShellLayout::Stack(chat_page).OpenChat();
   EXPECT_FALSE(ProjectShellChromeSnapshot(chat_page).layer_over_chat);
@@ -545,7 +545,7 @@ TEST(ShellHostTest, SidebarWidthClampAndVisibility) {
   EXPECT_FALSE(ShellState{}.sidebar_collapsed);
 
   ShellState state{};
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
   state.rail = true;
   state.nav_tab = NavTab::Sessions;
   EXPECT_TRUE(ShellLayout::SecondaryPaneShown(state));
@@ -558,7 +558,7 @@ TEST(ShellHostTest, SidebarWidthClampAndVisibility) {
   EXPECT_EQ(ShellLayout::NavContentKey(NavTab::Home), nullptr) << "the phone's Home has no list column";
   state.nav_tab = NavTab::Me;
   EXPECT_TRUE(ShellLayout::SecondaryPaneShown(state));
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
   state.rail = false;
   EXPECT_FALSE(ShellLayout::SecondaryPaneShown(state));
 
@@ -573,11 +573,11 @@ TEST(ShellHostTest, SidebarWidthClampAndVisibility) {
 TEST(ShellHostTest, AChatPickedOnThePhonesHomeOpensFromChats) {
   // Kenneth 2026-11-04 (PLAN-ui-refresh-impl 62.5): a tap on Home's "New messages" row only made it vanish.
   using namespace pbr;
-  EXPECT_TRUE(ShellLayout::OpenChatSwitchesToChats(LayoutMode::Compact, NavTab::Home));
-  EXPECT_FALSE(ShellLayout::OpenChatSwitchesToChats(LayoutMode::Compact, NavTab::Sessions));
-  EXPECT_TRUE(ShellLayout::OpenChatSwitchesToChats(LayoutMode::Compact, NavTab::Me))
+  EXPECT_TRUE(ShellLayout::OpenChatSwitchesToChats(ColumnLayout::Stacked, NavTab::Home));
+  EXPECT_FALSE(ShellLayout::OpenChatSwitchesToChats(ColumnLayout::Stacked, NavTab::Sessions));
+  EXPECT_TRUE(ShellLayout::OpenChatSwitchesToChats(ColumnLayout::Stacked, NavTab::Me))
       << "Settings holds no chat (NV007)";
-  EXPECT_FALSE(ShellLayout::OpenChatSwitchesToChats(LayoutMode::Expanded, NavTab::Home))
+  EXPECT_FALSE(ShellLayout::OpenChatSwitchesToChats(ColumnLayout::Split, NavTab::Home))
       << "the desktop keeps its panes";
 }
 
@@ -610,9 +610,9 @@ ShellHost& KeptHost() {
 
 ShellHost& PhoneHost(const NavTab tab) {
   ShellHost& host = KeptHost();
-  host.State().layout_mode = LayoutMode::Compact;
+  host.State().column_layout = ColumnLayout::Stacked;
   host.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host.State());
+  ShellLayout::SyncColumnLayoutString(host.State());
   host.SelectNavTab(tab);
   return host;
 }
@@ -661,7 +661,7 @@ TEST(ShellHostPhoneTabsTest, TheStackBarsChevronFollowsTheShownStack) {
 // The view whose items the stack bar shows (projects/nav-stacks § 3): the top entry's, or the tab's first page's.
 TEST(ShellHostPhoneTabsTest, TheStackBarShowsTheTopEntrysViewOrTheFirstPages) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
   state.rail = false;
   state.nav_tab = NavTab::Home;
   EXPECT_EQ(ShellLayout::StackBarView(state, nullptr), "home");
@@ -920,9 +920,9 @@ TEST(ShellHostPhoneTabsTest, TheDesktopIsUnchangedByTheSettingsSegment) {
 // tab is reported as activated, which resets the page); in the phone layout a second tap is the drawer's, untouched.
 TEST(ShellHostPhoneTabsTest, ASecondPickOfAiOnTheWideLayoutLeavesTheConversationForTheAiHome) {
   ShellHost& wide = KeptHost();
-  wide.State().layout_mode = LayoutMode::Expanded;
+  wide.State().column_layout = ColumnLayout::Split;
   wide.State().rail = true;
-  ShellLayout::SyncLayoutModeString(wide.State());
+  ShellLayout::SyncColumnLayoutString(wide.State());
   wide.SelectNavTab(NavTab::Home);
   wide.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
   std::vector<NavTab> activated;
@@ -951,9 +951,9 @@ TEST(ShellHostPhoneTabsTest, ASecondPickOfAiOnTheWideLayoutLeavesTheConversation
 // goes to the AI tab with nothing of the old account beside the list, nothing pushed and no layer over the first-run page.
 TEST(ShellHostPhoneTabsTest, AProfileResetOnTheWideLayoutLeavesNoPaneOrLayerOfTheOldAccount) {
   ShellHost& wide = KeptHost();
-  wide.State().layout_mode = LayoutMode::Expanded;
+  wide.State().column_layout = ColumnLayout::Split;
   wide.State().rail = true;
-  ShellLayout::SyncLayoutModeString(wide.State());
+  ShellLayout::SyncColumnLayoutString(wide.State());
   wide.SelectNavTab(NavTab::Me);
   wide.RegisterPane({.key = "settings_detail", .rml_path = "views/settings_detail.rml"});
   wide.PushLocalBack("settings_detail", []() {});
@@ -979,9 +979,9 @@ TEST(ShellHostPhoneTabsTest, AProfileResetOnTheWideLayoutLeavesNoPaneOrLayerOfTh
 // system back, through its own commit, and leaves the section (and the pane) as they are.
 TEST(ShellHostPhoneTabsTest, EscapeOnTheWideLayoutClosesAPushedSettingsPageAndNothingElse) {
   ShellHost& wide = KeptHost();
-  wide.State().layout_mode = LayoutMode::Expanded;
+  wide.State().column_layout = ColumnLayout::Split;
   wide.State().rail = true;
-  ShellLayout::SyncLayoutModeString(wide.State());
+  ShellLayout::SyncColumnLayoutString(wide.State());
   wide.SelectNavTab(NavTab::Me);
   wide.RegisterPane({.key = "settings_detail", .rml_path = "views/settings_detail.rml"});
   wide.PushLocalBack("settings_detail", []() {});
@@ -1228,9 +1228,9 @@ TEST(ShellHostPhoneTabsTest, SettingsEnteredOnTheDesktopIsARootPageAfterTheWindo
   ShellHost& host = KeptHost();
   host.SelectNavTab(NavTab::Home);
   host.SelectNavTab(NavTab::Me); // the desktop rail's Me
-  host.State().layout_mode = LayoutMode::Compact;
+  host.State().column_layout = ColumnLayout::Stacked;
   host.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host.State());
+  ShellLayout::SyncColumnLayoutString(host.State());
   EXPECT_TRUE(host.SettingsHomeRootShown());
   EXPECT_FALSE(host.HandleDismiss()) << "Settings is a tab's first page: the platform's back";
   EXPECT_EQ(host.State().nav_tab, NavTab::Me);
@@ -1353,7 +1353,7 @@ struct ShellHostTestAccess {
   static void ResizeTo(ShellHost& host, const float window_dp) {
     const bool rail_before = host.state_.rail;
     ShellLayout::ApplyWindowWidth(host.state_, window_dp);
-    host.OnLayoutModeChanged(rail_before);
+    host.OnLayoutChanged(rail_before);
   }
 };
 
@@ -1567,7 +1567,7 @@ TEST(ShellHostFailedPageTest, UnderTheKeptPageALayerIsTheTopNotACall) {
   state.call_in_progress.failed_kept = false;
   EXPECT_EQ(ShellInterruption::Top(state), InterruptionKind::OverlayLayer)
       << "the desktop: a layer over a call going on is the top";
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
   state.rail = false;
   EXPECT_EQ(ShellInterruption::Top(state), InterruptionKind::LiveSessionOn) << "the phone: a call going on, as before";
 }
@@ -1575,7 +1575,7 @@ TEST(ShellHostFailedPageTest, UnderTheKeptPageALayerIsTheTopNotACall) {
 // The desktop's call covers the window only while its picture fills it, and nothing is open over that.
 TEST(ShellHostFailedPageTest, OnTheDesktopACallIsTheTopOnlyWhileItsPictureFillsTheWindow) {
   ShellState state;
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
   state.rail = true;
   state.call_in_progress.active = true;
   EXPECT_EQ(ShellInterruption::Top(state), InterruptionKind::None);

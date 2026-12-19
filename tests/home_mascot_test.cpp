@@ -1310,8 +1310,8 @@ protected:
     context = ui::CreateContext("xmas-cap-layout-test", {width, height});
     ASSERT_NE(context, nullptr);
     ShellState state;
-    state.layout_mode = wide ? LayoutMode::Expanded : LayoutMode::Compact;
-    state.rail = state.layout_mode == LayoutMode::Expanded;
+    state.column_layout = wide ? ColumnLayout::Split : ColumnLayout::Stacked;
+    state.rail = state.column_layout == ColumnLayout::Split;
     state.nav_tab = NavTab::Home;
     PaneState home_pane;
     home_pane.spec.key = "home";

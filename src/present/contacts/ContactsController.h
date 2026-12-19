@@ -135,7 +135,7 @@ public:
   /** A Contacts page is pushed (phones), on any tab's stack. */
   bool ContactsPageOpen() const { return !contacts_page_ids_.empty(); }
   /** The layout changed: the views are mounted again (the shell keeps the pages). */
-  void OnLayoutModeChanged();
+  void OnLayoutChanged();
   /** A contacts page the shell pushed itself (a layout change from the Contacts tab) is this list's too. */
   void OnContactsPageShown(int page_id);
   /** Reload list from store (e.g. after AI add_contact while tab is open). */

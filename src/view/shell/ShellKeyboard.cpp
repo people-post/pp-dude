@@ -21,7 +21,7 @@ std::string ShellKeyboard::FrontOf(const ShellState& state) {
   }
   // The call page over everything: on phones while it is full screen (not the bar), in the wide layout while its picture
   // fills the window.
-  const bool call_covers = state.layout_mode == LayoutMode::Compact
+  const bool call_covers = state.column_layout == ColumnLayout::Stacked
                                ? ShellBaseHide::ShouldHide(state)
                                : ShellInterruption::Top(state) == InterruptionKind::LiveSessionOn;
   if (call_covers) {
@@ -35,7 +35,7 @@ std::string ShellKeyboard::FrontOf(const ShellState& state) {
   }
   std::string front = "tab:";
   front += state.nav_tab_str.c_str();
-  if (state.layout_mode == LayoutMode::Compact && state.ai_drawer_open) {
+  if (state.column_layout == ColumnLayout::Stacked && state.ai_drawer_open) {
     return front + "/drawer";
   }
   const NavStack& stack = ShellLayout::Stack(state);
@@ -53,7 +53,7 @@ std::string ShellKeyboard::FrontOf(const ShellState& state) {
         break;
     }
   }
-  if (state.layout_mode == LayoutMode::Compact && state.auxiliary_open && !stack.HasPages()) {
+  if (state.column_layout == ColumnLayout::Stacked && state.auxiliary_open && !stack.HasPages()) {
     front += "/sheet"; // the chat's sheet, over the chat
   }
   return front;

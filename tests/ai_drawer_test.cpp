@@ -50,9 +50,9 @@ ShellHost& KeptHost() {
 
 ShellHost& PhoneHost(const NavTab tab = NavTab::Home) {
   ShellHost& host = KeptHost();
-  host.State().layout_mode = LayoutMode::Compact;
+  host.State().column_layout = ColumnLayout::Stacked;
   host.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host.State());
+  ShellLayout::SyncColumnLayoutString(host.State());
   host.SelectNavTab(tab);
   return host;
 }
@@ -140,14 +140,14 @@ TEST(AiDrawerTest, ResetsWhenARingOrTheCallScreenRises) {
 TEST(AiDrawerTest, TheDesktopNeverHasIt) {
   ShellHost& desktop = KeptHost();
   desktop.SelectNavTab(NavTab::Home);
-  ASSERT_EQ(desktop.State().layout_mode, LayoutMode::Expanded);
+  ASSERT_EQ(desktop.State().column_layout, ColumnLayout::Split);
   desktop.OpenAiDrawer();
   EXPECT_FALSE(desktop.State().ai_drawer_open);
   desktop.OnNavTabClicked("home");
   EXPECT_FALSE(desktop.State().ai_drawer_open);
 
   ShellState state;
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
   state.rail = true;
   state.nav_tab = NavTab::Home;
   state.ai_drawer_open = true; // even if set
@@ -186,7 +186,7 @@ TEST(AiDrawerTest, ItsCloseAndScrimSlideItOutFirst) {
 
 TEST(AiDrawerTest, TheLayerIsAboveTheTabBarWithAScrimThatCloses) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
   state.rail = false;
   state.nav_tab = NavTab::Home;
   EXPECT_TRUE(ShellLayoutRml(state, false, "").AiDrawer().empty()) << "closed";
@@ -204,7 +204,7 @@ TEST(AiDrawerTest, TheLayerIsAboveTheTabBarWithAScrimThatCloses) {
 // Its bar is the chat's in the stack bar (chat_bar.rml, projects/nav-stacks § 3); the shell's chrome is its material.
 TEST(AiDrawerTest, AnAiConversationsBarHasANewConversationButton) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
   state.rail = false;
   state.nav_tab = NavTab::Home;
   ShellLayout::Stack(state).OpenChat();
@@ -479,9 +479,9 @@ protected:
     ASSERT_NE(document_, nullptr);
     document_->Show();
     host_.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
-    host_.State().layout_mode = LayoutMode::Compact;
+    host_.State().column_layout = ColumnLayout::Stacked;
     host_.State().rail = false;
-    ShellLayout::SyncLayoutModeString(host_.State());
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.SelectNavTab(NavTab::Home);
     host_.SyncLayout();
     Settle();
@@ -863,10 +863,10 @@ TEST_F(ShellDrawerTest, TheKeyboardLiftsTheShellInBothLayouts) {
   ASSERT_NE(root, nullptr);
   const auto bottom = [root]() { return root->GetProperty<float>("bottom"); };
   host_.SelectNavTab(NavTab::Sessions);
-  for (const LayoutMode mode : {LayoutMode::Compact, LayoutMode::Expanded}) {
-    host_.State().layout_mode = mode;
-    host_.State().rail = host_.State().layout_mode == LayoutMode::Expanded;
-    ShellLayout::SyncLayoutModeString(host_.State());
+  for (const ColumnLayout mode : {ColumnLayout::Stacked, ColumnLayout::Split}) {
+    host_.State().column_layout = mode;
+    host_.State().rail = host_.State().column_layout == ColumnLayout::Split;
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.SetSafeAreaInsetsFromPrefs(0, 0);
     host_.RefreshSafeAreaInsets(context_);
     host_.SyncLayout();
@@ -874,7 +874,7 @@ TEST_F(ShellDrawerTest, TheKeyboardLiftsTheShellInBothLayouts) {
     const float rest = bottom();
     host_.SetSafeAreaInsetsFromPrefs(0, 400); // a landscape iPad keyboard
     Settle();
-    EXPECT_EQ(bottom(), rest + 400.f) << ShellLayout::LayoutModeString(mode);
+    EXPECT_EQ(bottom(), rest + 400.f) << ShellLayout::ColumnLayoutString(mode);
   }
 }
 
@@ -1031,7 +1031,7 @@ TEST_F(ShellDrawerTest, TheLayoutBecomingTheDesktopsClosesIt) {
   Settle();
   context_->SetDimensions({1200, 800});
   host_.Update(context_);
-  EXPECT_EQ(host_.State().layout_mode, LayoutMode::Expanded);
+  EXPECT_EQ(host_.State().column_layout, ColumnLayout::Split);
   EXPECT_FALSE(host_.State().ai_drawer_open);
   Settle();
   EXPECT_EQ(ById("ai-drawer-sessions"), nullptr);

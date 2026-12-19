@@ -105,7 +105,7 @@ protected:
       ShellFeedback::ShowToast(compact_toasts, message, duration, 1000.f);
     };
     ports.dismiss_toast = [this]() { ++dismissals; };
-    compact_toasts.layout_mode = LayoutMode::Compact;
+    compact_toasts.column_layout = ColumnLayout::Stacked;
     compact_toasts.rail = false;
     UserFeedback::BindPorts(ports);
   }

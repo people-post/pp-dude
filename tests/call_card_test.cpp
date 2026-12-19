@@ -209,9 +209,9 @@ protected:
         context_, "shell", [this](ui::DataModelConstructor& ctor) { BindChatShellState(ctor, shell_); }));
     document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
     ASSERT_NE(document_, nullptr);
-    host_.State().layout_mode = LayoutMode::Expanded;
+    host_.State().column_layout = ColumnLayout::Split;
     host_.State().rail = true;
-    ShellLayout::SyncLayoutModeString(host_.State());
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.State().titlebar_visible = false;
     chat_.use_messages_layout = true;
     chat_.has_turns = true;
@@ -1083,9 +1083,9 @@ TEST_F(CallAnsweredEndGuardTest, ThePicturesEndAndThePhonesEndAreNotGuarded) {
   RingAndWait();
   Click(Id("call-ring-accept"));
   Answered();
-  host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().column_layout = ColumnLayout::Stacked;
   host_.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SyncLayout();
   Apply(Call("t2", false, "c1"));
   ui::Element* phone_end = nullptr;
@@ -2203,9 +2203,9 @@ TEST_F(CallCardTest, ARingDuringTheFullWindowFloatsOverIt) {
 
 // The phone layout's call page and chip are not touched by any of this.
 TEST_F(CallCardTest, OnThePhoneLayoutThereIsNoCardAndNoPicture) {
-  host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().column_layout = ColumnLayout::Stacked;
   host_.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -2268,9 +2268,9 @@ TEST_F(CallCardTest, TheChatsListIsToldWhenTheRingOrTheCallOrItsClockChangesAndO
 
 // The phone's Chats list has no call marks: its call's clock ticking walks no row and tells no one.
 TEST_F(CallCardTest, OnThePhoneTheCallsClockTellsTheChatsListNothing) {
-  host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().column_layout = ColumnLayout::Stacked;
   host_.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -2314,9 +2314,9 @@ TEST_F(CallCardTest, TheChatsListIsToldWhenTheLayoutCrossesBetweenPhoneAndDeskto
   Show("chat");
   Apply(Call("t1"));
   const int before = told;
-  host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().column_layout = ColumnLayout::Stacked;
   host_.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.RefreshCallIndicators();
   EXPECT_EQ(told, before + 1) << "narrowed to the phone: the marks go";
   host_.RefreshCallIndicators();
@@ -2402,9 +2402,9 @@ TEST_F(CallCardTest, TheDotSitsOnTheChatsIconAndTheUnreadCountsAreStillSetByTheA
 }
 
 TEST_F(CallCardTest, ThePhoneHasNoCallDot) {
-  host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().column_layout = ColumnLayout::Stacked;
   host_.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -2965,9 +2965,9 @@ TEST_F(CallCardFlappingPathTest, AfterTheCameraGoesOffAFlappingPathRebuildsNoKey
 // instead of coming and going with the path's per-frame pressure: the same fix, intended for the phone too (a key that
 // vanishes under the finger is the bug). Pinned on the phone's call page.
 TEST_F(CallCardFlappingPathTest, OnThePhoneTooTheCameraKeyStaysWhileThePathFlaps) {
-  host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().column_layout = ColumnLayout::Stacked;
   host_.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -3071,9 +3071,9 @@ TEST_F(CallCardTest, OurVideoPausedByTheNetworkIsSaidOnThePictureAndTheCameraKey
 // video the user may turn the camera on and see the self-view with every frame held back. The phone's call page says
 // so too, in its hint line, as the desktop's card and picture do; it goes when the video goes out again.
 TEST_F(CallCardTest, OnThePhoneOurVideoHeldBackIsSaidOnTheCallPage) {
-  host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().column_layout = ColumnLayout::Stacked;
   host_.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -3164,9 +3164,9 @@ TEST_F(CallCardTest, TheFirstToggleChoosesTheOppositeOfWhatTheFrameShowsThenTogg
 
 // The phone's pages are not part of this: a phone tile keeps fill / fit as before.
 TEST_F(CallCardTest, ThePhonesTilesKeepFillOrFitAsBefore) {
-  host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().column_layout = ColumnLayout::Stacked;
   host_.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -3182,9 +3182,9 @@ TEST_F(CallCardTest, ThePhonesTilesKeepFillOrFitAsBefore) {
 // --- The phone's 1:1 video page: the connection pill on the timer's row (device screenshot 2026-12-02) -------------
 
 TEST_F(CallCardTest, OnThePhonesCallPagesTheConnectionPillSitsOnTheTimersRowRightAfterIt) {
-  host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().column_layout = ColumnLayout::Stacked;
   host_.State().rail = false;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();

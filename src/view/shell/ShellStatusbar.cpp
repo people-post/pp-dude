@@ -144,7 +144,7 @@ void ShellStatusbar::DirtyPopover() {
 }
 
 void ShellStatusbar::RefreshVisibility() {
-  const bool visible = ViewOnDesktop() && state_.layout_mode == LayoutMode::Expanded;
+  const bool visible = ViewOnDesktop() && state_.column_layout == ColumnLayout::Split;
   if (visible == state_.statusbar_visible) {
     return;
   }

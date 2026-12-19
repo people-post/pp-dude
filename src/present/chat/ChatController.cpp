@@ -2144,7 +2144,7 @@ SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from) {
 
 namespace {
 SessionCallInputs CallRowInputs(const ShellChromeSnapshot& chrome) {
-  return {.wide = chrome.layout_mode != LayoutMode::Compact,
+  return {.wide = chrome.column_layout != ColumnLayout::Stacked,
           .ring_thread = chrome.call_ring_thread,
           .ring_video = chrome.call_ring_video,
           .call_thread = chrome.call_thread,
@@ -4351,7 +4351,7 @@ AttachIntakePorts ChatController::MakeAttachIntakePorts() {
 }
 
 bool ChatController::ChatPaneContains(const DropUiPoint point) const {
-  return DropPaneContains(page_.Document(), ChromeSnapshot().layout_mode, point.x, point.y);
+  return DropPaneContains(page_.Document(), ChromeSnapshot().column_layout, point.x, point.y);
 }
 
 void ChatController::HideDropHint() {
@@ -9188,7 +9188,7 @@ GroupLinkSheetPorts ChatController::MakeGroupLinkPorts() {
     ShowToast(ViewText("group_link.copied"));
   };
   ports.changed = [this]() { group_info_.Refresh(); };
-  ports.compact = [this]() { return ChromeSnapshot().layout_mode == LayoutMode::Compact; };
+  ports.compact = [this]() { return ChromeSnapshot().column_layout == ColumnLayout::Stacked; };
   return ports;
 }
 

@@ -434,7 +434,7 @@ TEST_F(AgentTurnBusyTest, ThePreviewPagesSendWaitsWhileTheAssistantAnswersThatCo
 // (primary pane "home", nothing picked) starts a new one, and it stays on the AI page.
 TEST(AgentTurnHomeSendTest, OnTheWideAiTabAnOpenConversationKeepsTheSendAndTheAiHomeStartsANewOne) {
   ShellChromeSnapshot chrome;
-  chrome.layout_mode = LayoutMode::Expanded;
+  chrome.column_layout = ColumnLayout::Split;
   chrome.nav_tab = NavTab::Home;
   chrome.primary_pane_key = "home";
   EXPECT_FALSE(AiConversationOpenBesideList(chrome));
@@ -446,7 +446,7 @@ TEST(AgentTurnHomeSendTest, OnTheWideAiTabAnOpenConversationKeepsTheSendAndTheAi
   chrome.nav_tab = NavTab::Sessions;
   EXPECT_FALSE(AiConversationOpenBesideList(chrome));
   EXPECT_FALSE(SendStartsHomeConversation(chrome));
-  chrome.layout_mode = LayoutMode::Compact;
+  chrome.column_layout = ColumnLayout::Stacked;
   chrome.nav_tab = NavTab::Home;
   chrome.primary_pane_key = "chat";
   chrome.compact_chat_open = false;
@@ -459,7 +459,7 @@ TEST(AgentTurnHomeSendTest, OnTheWideAiTabAnOpenConversationKeepsTheSendAndTheAi
 // The open conversation keeps its own draft, and a first send from the AI home stays on the AI page.
 TEST(AgentTurnHomeSendTest, TheWideAiConversationHasItsOwnDraftAndAFirstSendStaysOnTheAiPage) {
   ShellChromeSnapshot chrome;
-  chrome.layout_mode = LayoutMode::Expanded;
+  chrome.column_layout = ColumnLayout::Split;
   chrome.nav_tab = NavTab::Home;
   chrome.primary_pane_key = "chat";
   // The controller keys its draft and its busy checks on the same helper, and a first send from the AI home stays on
