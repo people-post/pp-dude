@@ -134,9 +134,6 @@ public:
   void OnContactsPagePopped(int page_id);
   /** A Contacts page is pushed (phones), on any tab's stack. */
   bool ContactsPageOpen() const { return !contacts_page_ids_.empty(); }
-  /** The layout changed: the phone's Contacts page and the wide layout's tab map onto each other. */
-  /** Until adaptive-layout al1 step 3 keeps the stacks across a layout change: the wide layout's contact column and the
-   *  phone's contact page are mapped onto each other here. */
   /** The layout changed: the view's hint follows (the shell keeps the pages). */
   void OnLayoutModeChanged();
   /** A contacts page the shell pushed itself (a layout change from the Contacts tab) is this list's too. */

@@ -1349,7 +1349,8 @@ TEST(ShellHostPhoneTabsTest, TheContactsTabAndThePhonesContactsPageMapOntoEachOt
   EXPECT_EQ(popped, std::vector<std::string>{"contacts"}) << "the tab shows the list now";
   EXPECT_FALSE(ShellLayout::StackOf(host.State(), NavTab::Sessions).HasPages());
   EXPECT_EQ(ShellLayout::ColumnKey(host.State()), "contact_detail");
-  EXPECT_TRUE(host.HasTransient(person));
+  EXPECT_TRUE(host.HasTransient(person)) << "the same page, its id kept both ways";
+  EXPECT_FALSE(ShellLayout::ColumnBackShown(host.State())) << "a pick again, beside the list";
   host.SetOnTransientPopped(nullptr);
   host.SetOnPageShown(nullptr);
 }
