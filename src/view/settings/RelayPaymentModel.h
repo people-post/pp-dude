@@ -40,6 +40,13 @@ public:
     ui::String offer_price;
     ui::String offer_network;
     ui::String offer_account;
+    /** Under the network field: the networks the relay takes payments on ("" when it didn't say). */
+    ui::String offer_networks;
+    /** What the relay keeps (RelayTermsView): messages, storage, the grace period, its end. "" is not shown. */
+    ui::String offer_mailbox;
+    ui::String offer_store;
+    ui::String offer_grace;
+    ui::String offer_end;
     /** The fields read, shown back: Sign and set, or Back. */
     bool offer_reviewing = false;
     ui::String offer_review;
@@ -52,6 +59,11 @@ public:
     ui::String pay_state;
     ui::String pay_request;
     ui::String pay_before;
+    /** What the relay keeps for the friend, as the price panel's lines (the relay's own where lower). */
+    ui::String pay_mailbox;
+    ui::String pay_store;
+    ui::String pay_grace;
+    ui::String pay_end;
 
     /** A call to the relay is under way (the buttons wait). */
     bool busy = false;

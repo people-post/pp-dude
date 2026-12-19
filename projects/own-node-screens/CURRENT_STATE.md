@@ -41,6 +41,15 @@ gave every node one relay id), is fixed in the app by
 account with no seed, derived with the node's PeerId by pp-cpp-core v7.4.0 (`DeriveRelayOperatorSeed`) for one with a
 seed.
 
+**What a relay says of itself** (pp-specs NODE_RELAY_RECORDS.md § What the relay says of itself; pp-cpp-comms
+v0.42.0's `NodeRelayOffersAnswer`): Price for friends… fills the network with the one the relay takes payments on,
+words one it doesn't take (and a price where it takes none) before anything is signed, and signs within the relay's
+limits; a refusal for limits above its own brings them, and the next Sign keeps to them. A refusal says why: the network,
+the account, the ledger out of reach. Both panels show what the relay keeps (messages, storage while the store is on,
+the grace period) and its end notice, a friend's the offer's limits lowered to the relay's own where those are lower.
+Rules in `src/present/settings/RelayPayment.{h,cpp}`; the lines are model fields (`relay_offer_networks`,
+`relay_*_mailbox` / `_store` / `_grace` / `_end`) for the panels' markup.
+
 **Open: a restored device lists none of the owner's nodes.** Node relays live in the profile's `our_node_relays.json`,
 which nothing syncs or backs up (the account locker keeps only the https relays), so after a restore My relays shows no
 nodes until each is added again. What would close it: on restore, rebuild the list from the account card's

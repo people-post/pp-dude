@@ -161,16 +161,16 @@ protected:
       declined.push_back(relay_id);
       return Roe<void>();
     };
-    commands.node_relay_friends_offer = [this](const std::string& relay_id) -> Roe<std::optional<RelayOffer>> {
+    commands.node_relay_offers = [this](const std::string& relay_id) -> Roe<RelayOffersAnswer> {
       std::lock_guard lock(mutex);
       offer_reads.push_back(relay_id);
-      return held_offer;
+      return offers_answer;
     };
     commands.set_node_relay_offer = [this](const std::string& relay_id, const RelayOffer& terms,
-                                           const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetOutcome> {
+                                           const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetResult> {
       std::lock_guard lock(mutex);
       offers_set.push_back({relay_id, terms, pay_to});
-      return offer_outcome;
+      return offer_result;
     };
     commands.node_relay_pay = [this](const std::string& relay_id, const uint64_t periods) -> Roe<NodeRelayPayment> {
       std::lock_guard lock(mutex);
@@ -378,9 +378,10 @@ protected:
     RelayOffer terms;
     std::optional<RelayPayTo> pay_to;
   };
-  Roe<std::optional<RelayOffer>> held_offer = std::optional<RelayOffer>();
+  /** What `offers` answers: no offer and nothing of the relay's own (a relay from before the store) by default. */
+  Roe<RelayOffersAnswer> offers_answer = RelayOffersAnswer{};
   std::vector<std::string> offer_reads;
-  Roe<RelayOfferSetOutcome> offer_outcome = RelayOfferSetOutcome::kTaken;
+  Roe<RelayOfferSetResult> offer_result = RelayOfferSetResult{};
   std::vector<OfferSet> offers_set;
   Roe<NodeRelayPayment> pay_status = NodeRelayPayment{};
   Roe<NodeRelayPayment> pay_quote = NodeRelayPayment{};
@@ -696,7 +697,7 @@ TEST_F(SettingsNodeRelaysTest, ALinkedDeviceShowsAWaitingInviteAndAnswersNothing
 // signs it: the held limits kept, pay_to beside it. Back returns to the fields with nothing sent.
 TEST_F(SettingsNodeRelaysTest, PriceForFriendsShowsThePriceBackBeforeItIsSigned) {
   node_view.relays = {OurNode()};
-  held_offer = std::optional<RelayOffer>(FriendsOffer(300));
+  offers_answer = RelayOffersAnswer{.offers = {FriendsOffer(300)}};
   OpenMyRelays();
   Click("price");
   EXPECT_EQ(offer_reads, std::vector<std::string>{"relay:ours"});
@@ -745,12 +746,65 @@ TEST_F(SettingsNodeRelaysTest, AWrongFieldAndARefusedPriceAreWorded) {
 
   Type("offer_account", "42");
   Click("review");
-  offer_outcome = RelayOfferSetOutcome::kPaymentUnavailable;
+  offer_result = RelayOfferSetResult{.outcome = RelayOfferSetOutcome::kPaymentUnavailable};
   Click("sign");
   ASSERT_EQ(offers_set.size(), 1u);
   EXPECT_EQ(offers_set[0].terms.retention_days, 7u) << "a first offer states the node's defaults";
   EXPECT_NE(Text("offer_error").find("network ID is probably wrong"), std::string::npos);
   EXPECT_EQ(Text("offer_open"), "1") << "the form stays to correct it";
+}
+
+// NODE_RELAY_RECORDS.md § What the relay says of itself: the network the relay takes payments on fills the field, one
+// it doesn't take is worded before anything is signed, and the offer keeps to the relay's limits.
+TEST_F(SettingsNodeRelaysTest, ThePriceFormKeepsToTheNetworksAndLimitsTheRelaySays) {
+  node_view.relays = {OurNode()};
+  RelayOffer held = FriendsOffer(0);
+  held.retention_days = 30;
+  held.max_records = 5000;
+  offers_answer = RelayOffersAnswer{
+      .offers = {held},
+      .payment_networks = {"pp-testnet"},
+      .limits = RelayLimits{.grace_s = 30 * 86400,
+                            .mailbox = {.retention_days = 14, .max_records = 8000, .max_bytes = 1 << 20}}};
+  OpenMyRelays();
+  Click("price");
+  EXPECT_EQ(Value("offer_network"), "pp-testnet") << "the one network the relay reads";
+
+  Type("offer_price", "5");
+  Type("offer_network", "pp-devnet");
+  Type("offer_account", "42");
+  Click("review");
+  EXPECT_EQ(Text("offer_error"), "Type one of the networks your relay takes payments on: pp-testnet.");
+
+  Type("offer_network", "pp-testnet");
+  Click("review");
+  Click("sign");
+  ASSERT_EQ(offers_set.size(), 1u);
+  EXPECT_EQ(offers_set[0].terms.retention_days, 14u) << "the held 30 days lowered to the relay's 14";
+  EXPECT_EQ(offers_set[0].terms.max_records, 5000u) << "the held 5000, under the relay's 8000";
+}
+
+// A refusal for limits above the relay's brings its limits: the next Sign keeps to them.
+TEST_F(SettingsNodeRelaysTest, AnOfferAboveTheRelaysLimitsIsSignedAgainWithinThem) {
+  node_view.relays = {OurNode()};
+  offer_result = RelayOfferSetResult{
+      .outcome = RelayOfferSetOutcome::kRefused,
+      .limits = RelayLimits{.mailbox = {.retention_days = 3, .max_records = 100, .max_bytes = 4096}}};
+  OpenMyRelays();
+  Click("price");
+  Click("review");
+  Click("sign");
+  EXPECT_NE(Text("offer_error").find("keeps less than this offer promised"), std::string::npos);
+  EXPECT_EQ(Text("offer_open"), "1");
+
+  offer_result = RelayOfferSetResult{};
+  Click("review");
+  Click("sign");
+  ASSERT_EQ(offers_set.size(), 2u);
+  EXPECT_EQ(offers_set[0].terms.retention_days, 7u) << "the node's defaults first: the relay said no limits";
+  EXPECT_EQ(offers_set[1].terms.retention_days, 3u);
+  EXPECT_EQ(offers_set[1].terms.max_records, 100u);
+  EXPECT_EQ(offers_set[1].terms.max_bytes, 4096u);
 }
 
 // A linked device, or a friend's relay, offers no price form.
@@ -781,6 +835,7 @@ TEST_F(SettingsNodeRelaysTest, WhatToPayAsksForAQuoteAndShowsTheRequestAsText) {
   OpenMyRelays();
   Click("pay");
   EXPECT_EQ(pay_calls, (std::vector<std::string>{"relay:anns/0", "relay:anns/1"}));
+  EXPECT_EQ(offer_reads, std::vector<std::string>{"relay:anns"}) << "what the relay keeps, read beside the quote";
   EXPECT_EQ(Text("pay_open"), "1");
   EXPECT_EQ(Text("pay_title"), "Ann's relay");
   EXPECT_EQ(Text("pay_price"), "500 Credits a month");

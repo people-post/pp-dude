@@ -655,21 +655,15 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
     return with_relay(relay_id, [&](const RelayId& id) { return facade.DeclineRelayInvite(id); });
   };
   // first-loop FL003, FL011: the price friends pay, and what to pay on a friend's relay.
-  commands.node_relay_friends_offer = [&facade](const std::string& relay_id) -> Roe<std::optional<RelayOffer>> {
+  commands.node_relay_offers = [&facade](const std::string& relay_id) -> Roe<RelayOffersAnswer> {
     const std::optional<RelayId> id = RelayId::Parse(relay_id);
-    if (!id) {
-      return Error("relay_not_listed");
-    }
-    auto offers = facade.NodeRelayOffers(*id);
-    if (!offers) {
-      return offers.error();
-    }
-    return FriendsOffer(*offers);
+    return id ? facade.NodeRelayOffersAnswer(*id) : Roe<RelayOffersAnswer>(Error("relay_not_listed"));
   };
   commands.set_node_relay_offer = [&facade](const std::string& relay_id, const RelayOffer& terms,
-                                            const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetOutcome> {
+                                            const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetResult> {
     const std::optional<RelayId> id = RelayId::Parse(relay_id);
-    return id ? facade.SetNodeRelayOffer(*id, terms, pay_to) : Roe<RelayOfferSetOutcome>(Error("relay_not_listed"));
+    return id ? facade.SetNodeRelayOfferResult(*id, terms, pay_to)
+              : Roe<RelayOfferSetResult>(Error("relay_not_listed"));
   };
   commands.node_relay_pay = [&facade](const std::string& relay_id, const uint64_t periods) -> Roe<NodeRelayPayment> {
     const std::optional<RelayId> id = RelayId::Parse(relay_id);
