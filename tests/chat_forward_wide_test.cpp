@@ -853,9 +853,8 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
 // window sizes and in each state the page has (a percent bar; a spinner with the elapsed seconds; the rate-limit wait;
 // finishing; Close after 15 s).
 TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
-  EXPECT_EQ(ViewCatalog::KeyForLayout("forward_progress", true), "forward_progress_wide")
-      << "the wide window mounts the card; the phone page is the compact layout's";
-  EXPECT_EQ(ViewCatalog::KeyForLayout("forward_progress", false), "forward_progress");
+  EXPECT_EQ(ViewCatalog::KeyForLayout("forward_progress", true), "forward_progress")
+      << "one view for every width (adaptive-layout AL005): the split column's class makes it the card";
   struct Page {
     const char* name;
     ForwardProgressView view;
@@ -867,6 +866,7 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
       {"finishing", {"Forwarding 3/5", "Finishing — the current item will still go through…", -1, true, false}},
       {"close", {"Forwarding 3/5", "Finishing — the current item will still go through…", -1, true, true}},
   };
+  bool pointer = true; // a computer (the window model's `pointer`)
   for (const char* language : {"en", "zh-Hans"}) {
     LocalizationService::Instance().SetPreferredLanguage(language);
     LocalizationService& tr = LocalizationService::Instance();
@@ -879,6 +879,8 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
         NewContext(window);
         ForwardProgressController progress;
         ASSERT_TRUE(progress.RegisterModel(context_)) << where;
+        ASSERT_TRUE(DataModelHost::Instance().Register(
+            context_, "window", [&pointer](ui::DataModelConstructor& ctor) { ctor.Bind("pointer", &pointer); }));
         ForwardProgressView view = page.view;
         if (std::string(language) == "zh-Hans") {
           view.title = tr.Tr("chat.forward.progress_title", {{"done", "12"}, {"total", "30"}});
@@ -907,9 +909,9 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
         layer.modal = true;
         state.overlay_stack.push_back(layer);
         LoadShell(window, state,
-                  [](std::string& root) { Fill(root, "overlay-body-7", Asset("views/forward_progress_wide.rml")); });
+                  [](std::string& root) { Fill(root, "overlay-body-7", Asset("views/forward_progress.rml")); });
 
-        ui::Element* card_element = First("forward-progress-card");
+        ui::Element* card_element = First("forward-progress-body");
         ASSERT_NE(card_element, nullptr) << where;
         ASSERT_TRUE(Drawn(card_element)) << where;
         const Box card = BoxOf(card_element);
@@ -959,7 +961,7 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
           parts.push_back("forward-progress-line"); // a figure's page has none: it is in the ring
         }
         if (!view.finishing) {
-          parts.push_back("forward-progress-stay");
+          parts.push_back("forward-progress-stay-box"); // the line the platform says
         }
         for (const char* cls : parts) {
           ui::Element* element = First(cls);
@@ -986,9 +988,12 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
           buttons += Drawn(button) ? 1u : 0u;
         }
         EXPECT_EQ(buttons, view.finishing ? (view.can_close ? 1u : 0u) : (view.can_close ? 2u : 1u)) << where;
-        // The line under the title in a window's words, not the phone's.
-        const std::string words = card_element->GetInnerRML().c_str();
-        EXPECT_EQ(words.find(tr.Tr("chat.forward.progress_stay").c_str()), std::string::npos) << where;
+        // The line under the title in a computer's words, not the phone's.
+        for (ui::Element* line : All("forward-progress-stay")) {
+          if (Drawn(line)) {
+            EXPECT_EQ(std::string(line->GetInnerRML().c_str()), tr.Tr("chat.forward.progress_stay_desktop")) << where;
+          }
+        }
         // The ring (with the percentage in it) or the spinner, one of them, inside the card; never a bar.
         ui::Element* ring = First("forward-progress-ring");
         ui::Element* spinner = First("forward-progress-spinner");
@@ -1069,15 +1074,17 @@ TEST_F(ForwardWideTest, ForwardProgressCardSurfaceIsTranslucentInBothThemes) {
   }
 }
 
-// Words and spelling of the desktop line, and that it is the one the wide page shows.
-TEST_F(ForwardWideTest, TheWideProgressPageSaysToKeepPPOpen) {
+// Words and spelling of the computer's line, and that a computer's page shows it.
+TEST_F(ForwardWideTest, AComputersProgressPageSaysToKeepPPOpen) {
   LocalizationService& tr = LocalizationService::Instance();
   LocalizationService::Instance().SetPreferredLanguage("en");
   EXPECT_EQ(tr.Tr("chat.forward.progress_stay_desktop"), "Keep PP open until this finishes.");
   LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
   EXPECT_EQ(tr.Tr("chat.forward.progress_stay_desktop"), "发完之前请不要退出 PP。");
-  EXPECT_NE(Asset("views/forward_progress_wide.rml").find("chat.forward.progress_stay_desktop"), std::string::npos);
-  EXPECT_EQ(Asset("views/forward_progress_wide.rml").find("chat.forward.progress_stay}"), std::string::npos);
+  // The words follow the input, not the width (adaptive-layout DESIGN § 4): a computer's line, a phone's line.
+  const std::string page = Asset("views/forward_progress.rml");
+  EXPECT_NE(page.find("data-if=\"pointer\">{{i18n:chat.forward.progress_stay_desktop}}"), std::string::npos);
+  EXPECT_NE(page.find("data-if=\"!pointer\">{{i18n:chat.forward.progress_stay}}"), std::string::npos);
 }
 
 // A computer never gets the phone's "really in the background": the flow's stop is registered only on a phone, and no
@@ -1142,7 +1149,7 @@ TEST_F(ForwardWideTest, EscOnTheWideProgressPageCancels) {
   EXPECT_EQ(spec.key, "forward_progress");
   EXPECT_TRUE(spec.full_screen);
   EXPECT_TRUE(spec.modal) << "a card over a dimmed scrim that takes the clicks (the phone ignores it)";
-  EXPECT_EQ(ViewCatalog::KeyForLayout(spec.rml_path, true), "forward_progress_wide") << "a window gets the card";
+  EXPECT_EQ(spec.rml_path, "forward_progress") << "one view: a split column makes it a card";
   EXPECT_TRUE(coordinator.HandleDismiss()) << "Esc is taken";
   EXPECT_EQ(cancels, 1) << "as Cancel";
   EXPECT_EQ(closed_layers, 0) << "the page waits for the item under way";

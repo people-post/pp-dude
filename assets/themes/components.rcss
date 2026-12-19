@@ -20379,6 +20379,42 @@ textarea:composing ~ .ps-placeholder {
   min-height: 50dp;
 }
 
+/* A split column: the page is the card inside the modal frame (wide.rcss, .shell-frame--forward_progress), an ordinary
+   block as tall as its content, the words closer together. */
+.column--wide .forward-progress {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.column--wide .forward-progress-body {
+  max-width: none;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 40dp 28dp 28dp 28dp;
+}
+
+.column--wide .forward-progress-title {
+  margin-bottom: 20dp;
+}
+
+.column--wide .forward-progress-stay {
+  margin-top: 16dp;
+}
+
+.column--wide .forward-progress-actions {
+  margin-top: 20dp;
+}
+
+.column--wide .forward-progress-btn {
+  min-height: 44dp;
+}
+
 /* Files dragged over the chat (ShellLayoutRml::DropHintRml; colours in colors.rcss.tmpl): a very light tint over the
    whole chat, a soft rounded ring inset 10dp from its edges, and in the middle a round badge with the words under it
    ("Drop to send to <name>", the name in bold) and the limit. A refusal (.drop-hint--no) has the same shape in grey. It

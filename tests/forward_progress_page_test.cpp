@@ -50,6 +50,8 @@ protected:
     context = ui::CreateContext("forward-progress-page-test", {390, 844});
     ASSERT_NE(context, nullptr);
     ASSERT_TRUE(controller.RegisterModel(context));
+    ASSERT_TRUE(DataModelHost::Instance().Register(
+        context, "window", [this](ui::DataModelConstructor& ctor) { ctor.Bind("pointer", &pointer); }));
     ForwardProgressController::Handlers handlers;
     handlers.cancel = [this]() { ++cancels; };
     handlers.close = [this]() { ++closes; };
@@ -103,6 +105,7 @@ protected:
   ui::Context* context = nullptr;
   ui::ElementDocument* document = nullptr;
   ForwardProgressController controller;
+  bool pointer = false; // a phone (the window model's `pointer`)
   int cancels = 0;
   int closes = 0;
 };
@@ -117,7 +120,10 @@ TEST_F(ForwardProgressPageTest, ShowsTheTitleAnActivityRingAndCancelWhileAnItemU
   EXPECT_EQ(Shown("forward-progress-spinner").size(), 1u) << "no figure yet: activity";
   EXPECT_TRUE(Shown("forward-progress-bar").empty());
   EXPECT_TRUE(Shown("forward-progress-ring").empty());
-  EXPECT_EQ(Shown("forward-progress-stay").size(), 1u) << "the line that says leaving stops it";
+  ASSERT_EQ(Shown("forward-progress-stay").size(), 1u) << "the line that says leaving stops it";
+  EXPECT_EQ(std::string(Shown("forward-progress-stay")[0]->GetInnerRML().c_str()),
+            LocalizationService::Instance().Tr("chat.forward.progress_stay"))
+      << "a phone's words";
   ASSERT_EQ(Shown("forward-progress-btn").size(), 1u) << "Cancel only";
   Tap(Shown("forward-progress-btn")[0]);
   EXPECT_EQ(cancels, 1);

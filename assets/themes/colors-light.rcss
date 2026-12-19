@@ -5566,11 +5566,7 @@ input.checkbox:checked {
   border-color: #ffffff #ffffff #ffffff transparent;
 }
 
-.shell-body--wide .forward-progress--wide {
-  background-color: transparent;
-}
-
-.shell-body--wide .forward-progress-card {
+.column--wide .forward-progress {
   background-color: transparent;
 }
 
