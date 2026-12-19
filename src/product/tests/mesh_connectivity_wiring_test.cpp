@@ -2,6 +2,8 @@
 
 #include "core/people/ContactsStore.h"
 #include "core/people/MeshHopPolicy.h"
+#include "core/product/DeploymentProfile.h"
+#include "core/product/MeshRole.h"
 #include "core/types/MeshConfig.h"
 #include "common/runtime/AppRuntime.h"
 #include "product/types/Names.h"
@@ -135,6 +137,27 @@ TEST_F(MeshConnectivityWiringTest, UnreachableSeedsAreNoParkTarget) {
   EXPECT_EQ(Ids(unreachable.Seeds()), std::vector<std::string>{kVolunteer}) << "the directory's still count";
   const auto surface = Ids(unreachable.Rendezvous());
   for (const std::string& seed : seeds) {
+    EXPECT_EQ(std::find(surface.begin(), surface.end(), seed), surface.end()) << seed;
+  }
+}
+
+// A dev or staging backend has no compiled seeds (pp-cpp-core v7.11): its normalized config dials none, and the mesh
+// gets in through the directory's nodes alone — they are its seeds and its rendezvous surface.
+TEST_F(MeshConnectivityWiringTest, ABackendWithoutCompiledSeedsGetsInThroughTheDirectorysNodes) {
+  MeshConfig dev;
+  NormalizeMeshConfig(dev); // a config written by a production run: the compiled seeds, which are not this backend's
+  const std::vector<std::string> compiled = dev.bootstrap_peers;
+  ASSERT_FALSE(compiled.empty());
+  NormalizeMeshConfig(dev, BackendEnv::Dev);
+  ASSERT_TRUE(dev.bootstrap_peers.empty());
+
+  MeshConnectivityWiringInputs in = Inputs(false);
+  in.mesh_config = [dev]() { return std::make_shared<const MeshConfig>(dev); };
+  const mesh::MeshHopPolicy policy = ComputeMeshHopPolicy(in);
+  EXPECT_EQ(Ids(policy.Seeds()), std::vector<std::string>{kVolunteer});
+  const auto surface = Ids(policy.Rendezvous());
+  EXPECT_NE(std::find(surface.begin(), surface.end(), kVolunteer), surface.end());
+  for (const std::string& seed : Ids(CollectSeedHopCandidates(compiled))) {
     EXPECT_EQ(std::find(surface.begin(), surface.end(), seed), surface.end()) << seed;
   }
 }

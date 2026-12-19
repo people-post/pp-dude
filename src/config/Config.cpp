@@ -69,7 +69,7 @@ namespace {
 AppConfig FinishDefaults(AppConfig config, const bool ui_demo) {
   // With no saved choice a build runs its fallback: prod in a store build, never prod in a tester build.
   config.backend.env = BackendEnvName(FallbackBackendIn(BuildCompiledOrigins()));
-  NormalizeMeshConfig(config.mesh);
+  NormalizeMeshConfig(config.mesh, ParseBackendEnv(config.backend.env)); // compiled seeds only where they serve it
   if (ui_demo) {
     ApplyUiDemoConfig(config);
   }
@@ -200,7 +200,8 @@ Roe<AppConfig> Config::LoadFromFile(const std::string& path, const bool ui_demo)
   }
   ResolveConfigCredentials(config);
   NormalizeLlmConfig(config);
-  NormalizeMeshConfig(config.mesh);
+  // The backend this run uses: a dev or staging config keeps no production seed (its own node list feeds the mesh).
+  NormalizeMeshConfig(config.mesh, ParseBackendEnv(config.backend.env));
   if (ui_demo) {
     ApplyUiDemoConfig(config);
   }
