@@ -713,17 +713,6 @@ std::optional<AttachmentFetch> NotReadyCardFetch(const AttachmentDownloadState s
   return std::nullopt;
 }
 
-std::string DownloadStateInnerRml(const std::string& message_id, const AttachmentDownloadState state,
-                                  const std::string& key, const int percent, const bool percent_in_disc,
-                                  const std::string& failed_note_key) {
-  return DownloadStateCardInnerRml(message_id, FetchOf(state), key, percent, percent_in_disc, failed_note_key);
-}
-
-std::string DownloadStateRml(const std::string& message_id, const AttachmentDownloadState state, const std::string& key,
-                             const int percent, const bool percent_in_disc) {
-  return DownloadStateCardRml(message_id, FetchOf(state), key, percent, percent_in_disc);
-}
-
 std::string PendingPictureRml(const PendingUpload& upload) {
   return PendingPictureCardRml(CardOf(upload));
 }
