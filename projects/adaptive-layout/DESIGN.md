@@ -148,6 +148,10 @@ today on both sides; see § 7.
   - `column--narrow` when it is stacked;
   - `column--wide` for the detail column in split;
   - `column--list` for the list column.
+
+  A size or a look that differs is a rule under the class. A part whose place differs (the order of a row, which bar
+  holds a button) is written twice, and `only-narrow` / `only-wide` show one copy (components.rcss). They key on the
+  root's class, so in the list column of a split the wide copy shows. A part written twice never carries an id.
 - **Platform chrome stays on the root class.** The phone's frosted bars and the desktop's flat productivity chrome are
   the platform's look, not a width. So `shell-body--compact` / `--wide` stays, set from the top level (AL001).
 - **Settings becomes one container:** the settings home as the first page and sections as entries. Its own phone stack

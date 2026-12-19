@@ -4077,6 +4077,14 @@ select selectbox option {
   right: 0;
 }
 
+/* A part a view writes twice because its place differs by width (a view is one file, adaptive-layout AL005): the
+   column's class shows one copy. Only where the order differs; a size or a look is a rule under the class instead. Ids
+   never go on such a part. */
+.shell-columns.column--narrow .only-wide,
+.shell-columns.column--wide .only-narrow {
+  display: none;
+}
+
 /* The rail beside a stacked column (a window of 600-763dp, ShellLayoutRml::ShellRoot): the rail on the left, the stack's
    layers in the column beside it. */
 .shell-nav-rail--beside-stack {
@@ -20175,7 +20183,7 @@ textarea:composing ~ .ps-placeholder {
 
 /* The pill text field with the round Send inside its right end, the "original" chip, in the tray and the narrow window. */
 .picture-send--desktop .ps-field,
-.picture-send--wide .ps-field {
+.column--wide .picture-send .ps-field {
   min-height: 44dp;
   padding: 0 6dp 0 16dp;
   border: 0;
@@ -20183,14 +20191,14 @@ textarea:composing ~ .ps-placeholder {
 }
 
 .picture-send--desktop .ps-input,
-.picture-send--wide .ps-input {
+.column--wide .picture-send .ps-input {
   padding: 12dp 0;
   font-size: 15dp;
   line-height: 20dp;
 }
 
 .picture-send--desktop .ps-placeholder,
-.picture-send--wide .ps-placeholder {
+.column--wide .picture-send .ps-placeholder {
   font-size: 15dp;
 }
 
@@ -20209,7 +20217,7 @@ textarea:composing ~ .ps-placeholder {
 }
 
 .picture-send--desktop .ps-original,
-.picture-send--wide .ps-original {
+.column--wide .picture-send .ps-original {
   width: auto;
   min-height: 36dp;
   height: 36dp;
@@ -20222,18 +20230,18 @@ textarea:composing ~ .ps-placeholder {
 }
 
 .picture-send--desktop .ps-original-label,
-.picture-send--wide .ps-original-label {
+.column--wide .picture-send .ps-original-label {
   font-size: 13dp;
 }
 
 .picture-send--desktop .ps-original-size,
-.picture-send--wide .ps-original-size {
+.column--wide .picture-send .ps-original-size {
   margin-left: 6dp;
   font-size: 13dp;
 }
 
 .picture-send--desktop .ps-original-check,
-.picture-send--wide .ps-original-check {
+.column--wide .picture-send .ps-original-check {
   width: 16dp;
   height: 16dp;
   margin-right: 6dp;
@@ -20241,10 +20249,174 @@ textarea:composing ~ .ps-placeholder {
 }
 
 .picture-send--desktop .ps-original-hole,
-.picture-send--wide .ps-original-hole {
+.column--wide .picture-send .ps-original-hole {
   width: 12dp;
   height: 12dp;
   border-radius: 6dp;
+}
+
+/* The picture's box: its size, so a split column can round its corners (below). */
+.ps-image-clip {
+  flex-shrink: 0;
+}
+
+/* The round Send: a computer's in either column, a split column's on any device; a phone's stacked page has the
+   full-width Send below the field instead. */
+.column--narrow .picture-send .ps-send-round {
+  display: none;
+}
+
+.column--narrow .picture-send--desktop .ps-send-round {
+  display: flex;
+}
+
+/* ---- picture_send in a split column: the tray (placement: wide.rcss .shell-frame--picture_send). ---- */
+.column--wide .picture-send {
+  flex: none;
+  height: auto;
+  padding: 16dp 24dp 18dp 24dp;
+}
+
+.column--wide .picture-send .ps-top {
+  flex-shrink: 0;
+  height: 32dp;
+  padding: 0;
+}
+
+.column--wide .picture-send .ps-recipient {
+  margin: 0;
+}
+
+.column--wide .picture-send .ps-title {
+  flex: none;
+  margin: 0 0 0 10dp;
+  font-size: 13dp;
+  font-weight: normal;
+  text-align: left;
+}
+
+.column--wide .picture-send .ps-top-fill {
+  flex: 1;
+  min-width: 0;
+}
+
+.column--wide .picture-send .ps-x {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28dp;
+  height: 28dp;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14dp;
+  cursor: pointer;
+}
+
+.column--wide .picture-send .ps-stage {
+  flex: none;
+  height: 28vh;
+  max-height: 300dp;
+  margin: 14dp 0 0 0;
+  border-radius: 14dp;
+}
+
+/* One file alone: no picture to make room for, the tray is as tall as the tile. */
+.column--wide .picture-send .ps-stage--tile {
+  height: auto;
+  max-height: none;
+}
+
+.column--wide .picture-send .ps-image-clip {
+  flex-shrink: 0;
+  border-radius: 14dp;
+  overflow: hidden;
+}
+
+.column--wide .picture-send .ps-file {
+  width: 360dp;
+  max-width: 100%;
+}
+
+.column--wide .picture-send .ps-strip {
+  flex-shrink: 0;
+  height: 76dp;
+  gap: 10dp;
+  padding: 12dp 12dp 4dp 4dp;
+  margin-top: 2dp;
+}
+
+.column--wide .picture-send .ps-cell,
+.column--wide .picture-send .ps-cell-clip {
+  width: 56dp;
+  height: 56dp;
+}
+
+.column--wide .picture-send .ps-cell:first-child {
+  margin-left: auto;
+}
+
+.column--wide .picture-send .ps-cell:last-child {
+  margin-right: auto;
+}
+
+.column--wide .picture-send .ps-cell-clip {
+  border-radius: 12dp;
+}
+
+/* The thumbnail's offsets are worked out for a 64dp box: shift it so the 52dp window inside the 2dp ring shows its middle. */
+.column--wide .picture-send .ps-cell-image {
+  position: relative;
+  left: -6dp;
+  top: -6dp;
+}
+
+.column--wide .picture-send .ps-badge-dot {
+  width: 18dp;
+  height: 18dp;
+  border-radius: 9dp;
+}
+
+/* The bottom row, where the composer sits: the "original" chip, then the pill field taking the rest. */
+.column--wide .picture-send .ps-bottom {
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 10dp;
+  padding: 14dp 0 0 0;
+}
+
+.column--wide .picture-send .ps-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.column--wide .picture-send .ps-original {
+  flex-shrink: 0;
+  align-self: flex-end;
+  margin: 0 0 4dp 0;
+}
+
+/* Cancel is quiet: small grey words under the row (the x at the top does the same). */
+.column--wide .picture-send .ps-cancel {
+  flex-shrink: 0;
+  align-self: center;
+  height: auto;
+  margin: 8dp 0 0 0;
+  padding: 6dp 14dp;
+  border: 0;
+  border-radius: 16dp;
+  line-height: 20dp;
+  font-size: 14dp;
+  text-align: center;
+  cursor: pointer;
+}
+
+.column--wide .picture-send .ps-badge-dot svg,
+.column--wide .picture-send .ps-original-tick {
+  width: 10dp;
+  height: 10dp;
 }
 
 /* The send time of an attachment bubble (phones; the desktop has the meta line). A file, music or unready card carries

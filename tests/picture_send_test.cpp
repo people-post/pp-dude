@@ -688,6 +688,16 @@ bool IsShown(ui::Element* element) {
   return element->GetBox().GetSize(ui::BoxArea::Border).x > 0.f;
 }
 
+ui::Element* ShownOrFirst(ui::ElementDocument* document, const char* selector) {
+  ui::ElementList found;
+  document->QuerySelectorAll(found, selector);
+  const auto shown = std::find_if(found.begin(), found.end(), IsShown);
+  if (shown != found.end()) {
+    return *shown;
+  }
+  return found.empty() ? nullptr : found.front();
+}
+
 struct Edges {
   float left, top, right, bottom;
 };
@@ -720,9 +730,11 @@ protected:
     const std::string rml = "<rml><head><style>" + ReadAll(AssetPath("themes/components.rcss")) +
                             ReadAll(AssetPath("themes/colors-light.rcss")) +
                             "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-                            "<div style=\"position: absolute; top: 0; left: 0; width: " +
+                            "<div class=\"shell-columns column--narrow\"><div style=\"position: absolute; top: 0; "
+                            "left: 0; width: " +
                             std::to_string(width()) + "dp; height: " + std::to_string(kHeight) +
-                            "dp; padding: 47dp 0 34dp 0; box-sizing: border-box;\">" + body + "</div></body></rml>";
+                            "dp; padding: 47dp 0 34dp 0; box-sizing: border-box;\">" + body +
+                            "</div></div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);
     document_->Show();
@@ -746,11 +758,8 @@ protected:
       context_->Update();
     }
   }
-  ui::Element* One(const char* selector) {
-    ui::ElementList found;
-    document_->QuerySelectorAll(found, selector);
-    return found.empty() ? nullptr : found.front();
-  }
+  /** The shown one (a part the view writes twice has one copy hidden by the column's class), else the first. */
+  ui::Element* One(const char* selector) { return ShownOrFirst(document_, selector); }
   /** The elements of the page that are shown (a data-if / data-for template that is hidden has no box). */
   size_t Count(const char* selector) {
     ui::ElementList found;
@@ -1074,6 +1083,9 @@ TEST_P(PictureSendPageTest, TheOriginalControlIsOnThePageForAChatAndNotForTheAss
   Frames();
   EXPECT_EQ(Count(".ps-original"), 1U);
   EXPECT_EQ(Count(".ps-send"), 1U);
+  EXPECT_EQ(Count(".ps-send-round"), 0U) << "a phone's stacked page has the full-width Send, not the round one";
+  EXPECT_EQ(Count(".ps-cancel"), 0U) << "nor a split column's Cancel";
+  EXPECT_EQ(Count(".ps-x"), 0U);
   queue_ = std::make_unique<PictureSendQueue>("ai-origin", AttachmentLimits{}, QueuePorts(fakes_));
   controller_.CloseForExit();
   fakes_.allow_original = false;
@@ -1168,7 +1180,7 @@ std::string BodyOf(const std::string& source, const std::string& signature) {
   return source.substr(start, end == std::string::npos ? std::string::npos : end - start);
 }
 
-// The wide window (views/picture_send_wide.rml): a tray rising from the composer's place at the bottom of the
+// A split column (views/picture_send.rml under .column--wide): a tray rising from the composer's place at the bottom of the
 // conversation column. The real page, the real stylesheets, in the shell's frame at computer-window sizes. The harness
 // has what the shell has around it: a conversation column (`#chat-pane`) to the right of the rail and the list, and the
 // frame placed over exactly that column (ShellHost::ApplySafeAreaLayout sets its left and right).
@@ -1178,12 +1190,14 @@ std::string WideTrayPage(const std::string& body, const int width, const int hei
   const std::string size = "width: " + std::to_string(width) + "dp; height: " + std::to_string(height) + "dp;";
   const std::string left = std::to_string(kRailAndListDp) + "dp";
   return "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; " + size +
-         "\"><div id=\"chat-pane\" style=\"position: absolute; top: 0; bottom: 0; right: 0; left: " + left +
+         "\"><div class=\"shell-columns column--wide\"><div id=\"chat-pane\" style=\"position: absolute; top: 0; "
+         "bottom: 0; right: 0; left: " +
+         left +
          ";\"></div><div class=\"shell-layer shell-layer-overlay\"><div class=\"shell-scrim "
          "shell-scrim--picture_send\">"
          "</div><div class=\"shell-frame shell-frame--picture_send" +
          std::string(frost ? " shell-frame--frost" : "") + "\" style=\"left: " + left +
-         "; right: 0dp;\"><div class=\"shell-overlay-body\">" + body + "</div></div></div></div>";
+         "; right: 0dp;\"><div class=\"shell-overlay-body\">" + body + "</div></div></div></div></div>";
 }
 
 class PictureSendWidePageTest : public PictureSendControllerTest,
@@ -1203,9 +1217,7 @@ protected:
     context_ = ui::CreateContext("picture-send-wide-test", {width(), height()});
     ASSERT_NE(context_, nullptr);
     ASSERT_TRUE(controller_.RegisterModel(context_));
-    ASSERT_NE(ViewCatalog::KeyForLayout("picture_send", true), "picture_send") << "the wide page is registered";
-    const std::string body = LocalizationService::Instance().LocalizeText(
-        ViewCatalog::LoadBody(ViewCatalog::KeyForLayout("picture_send", true)));
+    const std::string body = LocalizationService::Instance().LocalizeText(ViewCatalog::LoadBody("picture_send"));
     ASSERT_FALSE(body.empty());
     ASSERT_EQ(body.find("{{include:"), std::string::npos);
     const std::string rml = "<rml><head><style>" + ReadAll(AssetPath("themes/components.rcss")) +
@@ -1235,11 +1247,8 @@ protected:
       context_->Update();
     }
   }
-  ui::Element* One(const char* selector) {
-    ui::ElementList found;
-    document_->QuerySelectorAll(found, selector);
-    return found.empty() ? nullptr : found.front();
-  }
+  /** The shown one (a part the view writes twice has one copy hidden by the column's class), else the first. */
+  ui::Element* One(const char* selector) { return ShownOrFirst(document_, selector); }
   void Fill(const int count) {
     for (int i = 0; i < count; ++i) {
       Arrive("p" + std::to_string(i) + ".jpg", 2 * kMb);
@@ -1457,16 +1466,16 @@ protected:
     context_ = ui::CreateContext("picture-send-desktop-test", {width(), height()});
     ASSERT_NE(context_, nullptr);
     ASSERT_TRUE(controller_.RegisterModel(context_));
-    const std::string key = GetParam().wide ? ViewCatalog::KeyForLayout("picture_send", true) : "picture_send";
-    const std::string body = LocalizationService::Instance().LocalizeText(ViewCatalog::LoadBody(key));
+    const std::string body = LocalizationService::Instance().LocalizeText(ViewCatalog::LoadBody("picture_send"));
     ASSERT_FALSE(body.empty());
     ASSERT_EQ(body.find("{{include:"), std::string::npos);
     const std::string sheets = ReadAll(AssetPath("themes/components.rcss")) + ReadAll(AssetPath("themes/wide.rcss")) +
                                ReadAll(AssetPath("themes/colors-light.rcss"));
     const std::string size = "width: " + std::to_string(width()) + "dp; height: " + std::to_string(height()) + "dp;";
     const std::string page = GetParam().wide ? WideTrayPage(body, width(), height(), /*frost=*/false)
-                                             : "<div style=\"position: absolute; top: 0; left: 0; " + size +
-                                                   " box-sizing: border-box;\">" + body + "</div>";
+                                             : "<div class=\"shell-columns column--narrow\"><div style=\"position: "
+                                               "absolute; top: 0; left: 0; " +
+                                                   size + " box-sizing: border-box;\">" + body + "</div></div>";
     document_ = context_->LoadDocumentFromMemory(
         "<rml><head><style>" + sheets +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">" + page + "</body></rml>");
@@ -1492,11 +1501,8 @@ protected:
       context_->Update();
     }
   }
-  ui::Element* One(const char* selector) {
-    ui::ElementList found;
-    document_->QuerySelectorAll(found, selector);
-    return found.empty() ? nullptr : found.front();
-  }
+  /** The shown one (a part the view writes twice has one copy hidden by the column's class), else the first. */
+  ui::Element* One(const char* selector) { return ShownOrFirst(document_, selector); }
   size_t Count(const char* selector) {
     ui::ElementList found;
     document_->QuerySelectorAll(found, selector);

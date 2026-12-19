@@ -53,4 +53,12 @@
   {Stacked, Split}; the field and the window binding are `column_layout` ("stacked" / "split"); the layout-change hooks
   are `OnLayoutChanged` / `SetOnLayoutChanged`. The rail is `ShellState::rail`. Prose that still says "compact" or
   "the wide layout", and docs/ui, change with al3 and al4.
-- Next: al3, one view per piece.
+- al3 is in progress: one view per piece.
+  - The shell puts the column's class on everything the views mount in (`#shell-columns`: `column--narrow` /
+    `column--wide`; the list pane adds `column--list`), and the window model has `pointer` (on a computer).
+  - One view now: forward_progress, group_list, news_reader, picture_send. Their `_wide` files and catalog entries are
+    gone; their split-column rules moved from wide.rcss into components.rcss under `.column--wide`.
+  - Fixes on the way: the shell set `desktop_computer` only before `Initialize` reset its state, so a computer's link
+    page never put Paste before Scan; the blocked list's large title was hidden in a split column page (al1).
+  - Next: people_picker, contacts + contact_detail, the AI list, settings, composer, chat; `KeyForLayout` goes with the
+    last.
