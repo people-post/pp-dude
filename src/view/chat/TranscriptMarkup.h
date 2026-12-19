@@ -281,6 +281,10 @@ struct TranscriptWaitingCard {
   std::string download_key;
   int download_percent = -1;
   bool percent_in_disc = true;
+  /** Failed: the line's locale key in place of the generic one (the file ask's); empty: the generic line. */
+  std::string failed_note_key;
+  /** Failed: "Ask for it" (ask_for_file) beside Retry. */
+  bool offer_ask = false;
   TranscriptTime time;
 };
 /** One tappable or highlighted piece of a message's text. */

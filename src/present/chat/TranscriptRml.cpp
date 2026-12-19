@@ -1,4 +1,6 @@
 #include "present/chat/TranscriptRml.h"
+
+#include "present/AttachmentRetryNote.h"
 #include "view/ViewSystem.h"
 
 #include "present/chat/ChatActionLabel.h"
@@ -464,6 +466,12 @@ TranscriptBody AttachmentBody(const ThreadMessage& message, const TranscriptFact
   card.download_percent = view.download_percent;
   // A picture or video has its percent under the disc, a file in the disc's middle.
   card.percent_in_disc = !fields || (!IsAttachmentImageMime(fields->mime) && !IsAttachmentVideoMime(fields->mime));
+  if (state == AttachmentDownloadState::Failed) {
+    // The file ask (pp-cpp-comms' facts, filled on a received file whose fetch failed).
+    const FileAskNote ask = DecideFileAskNote(view.ask);
+    card.failed_note_key = ask.note_key != nullptr ? ask.note_key : "";
+    card.offer_ask = ask.offer_ask;
+  }
   card.time = TimeOf(message, marks);
   return card;
 }

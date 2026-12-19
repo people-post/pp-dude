@@ -91,6 +91,8 @@ struct ChatActions {
   std::function<void(const std::string& message_id)> download_attachment;
   std::function<void(const std::string& message_id)> cancel_attachment_download;
   std::function<void(const std::string& message_id)> retry_attachment;
+  /** "Ask for it" on a failed card of a received file: ask its sender for the file again. */
+  std::function<void(const std::string& message_id)> ask_for_file;
   std::function<void()> clear_history;
   std::function<void()> forget_memory;
   std::function<void()> open_search;

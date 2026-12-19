@@ -1,5 +1,10 @@
 #pragma once
 
+#include "messaging/types/FileAskBlocked.h"  // AskForFile's error codes
+#include "messaging/types/TranscriptViews.h" // TranscriptFileAsk
+
+#include <cstdint>
+#include <string>
 #include "present/types/Names.h"
 
 namespace pp::dude::present {
@@ -34,5 +39,24 @@ const char* RetryNoteKey(RetryNote note);
 
 /** A fixed word for the log (no file or contact names), "none" for None. */
 const char* RetryNoteWord(RetryNote note);
+
+/**
+ * What a failed card of a received file says and offers about asking its sender for it (pp-cpp-comms
+ * projects/file-delivery § The file ask): the sender's last answer that gave no place, else that we asked, in place of
+ * the generic line and of a retry's note; and "Ask for it" whenever an ask may go now.
+ */
+struct FileAskNote {
+  /** Locale key of the line; nullptr: none (the generic line, or a retry's note). */
+  const char* note_key = nullptr;
+  /** "Ask for it" shows. */
+  bool offer_ask = false;
+};
+FileAskNote DecideFileAskNote(const TranscriptFileAsk& ask);
+
+/**
+ * What a refused ask says, from AskForFile's error code (pp-cpp-comms FileAskBlocked): the sender's app can't answer
+ * one, asked today already, or (any other code) it couldn't be asked now.
+ */
+std::string FileAskErrorText(int32_t error_code);
 
 } // namespace pp::dude::present
