@@ -32,6 +32,7 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include "platform/types/Names.h"
 
@@ -201,16 +202,21 @@ public:
     if (pending_ != nil) {
       // The push's call is this ring: it takes the caller's name (and pending_'s retain).
       NSUUID* uuid = pending_;
+      if (pending_answered_) {
+        answered_.insert(call_id); // answered on the system screen before its ring was known
+      }
       pending_ = nil;
       pending_answered_ = false;
       ++pending_generation_;
       calls_[call_id] = uuid;
       NotifyPendingChanged();
       [provider_ reportCallWithUUID:uuid updated:update];
+      NoteSystemCall();
       return;
     }
     NSUUID* uuid = [[NSUUID alloc] init];
     calls_[call_id] = uuid;
+    NoteSystemCall();
     const std::string reported = call_id;
     [provider_ reportNewIncomingCallWithUUID:uuid
                                       update:update
@@ -267,6 +273,10 @@ public:
     }
     const double reported_at = UptimeSec();
     CallKitDiag(stale ? "push_call_reported_stale" : (app_rings ? "shadow_call_reported" : "push_call_reported"));
+    const bool ends_at_once = stale || busy;
+    if (ends_at_once) {
+      ++ending_at_once_; // until its completion has ended it (or it was not shown)
+    }
     [provider_
         reportNewIncomingCallWithUUID:uuid
                                update:Update({}, false)
@@ -293,6 +303,10 @@ public:
                                  CallKitDiag("shadow_call_ended", reported_at,
                                              stale ? "unanswered" : (app_rings ? "answered_elsewhere" : "failed"));
                                }
+                               if (ends_at_once) {
+                                 --ending_at_once_;
+                                 NoteSystemCall();
+                               }
                                [uuid release];
                                if (completion) {
                                  completion();
@@ -306,6 +320,7 @@ public:
       RearmPending();
       NotifyPendingChanged();
     }
+    NoteSystemCall();
     BackgroundSyncScheduler::Instance().RequestUrgentWakeSync();
   }
 
@@ -316,7 +331,9 @@ public:
       [entry.second release];
     }
     calls_.clear();
+    answered_.clear();
     ClearPending();
+    NoteSystemCall();
   }
 
   void OnAnswer(CXAnswerCallAction* action) {
@@ -324,8 +341,11 @@ public:
     if (pending_ != nil && [action.callUUID isEqual:pending_]) {
       pending_answered_ = true;
       RearmPending();
+      NoteSystemCall();                       // the call's own before the accept: the system gives it the session
       Call(callbacks_.answer, std::string()); // empty: the push's call, its ring not known yet
     } else if (const std::string call_id = IdOf(action.callUUID); !call_id.empty()) {
+      answered_.insert(call_id);
+      NoteSystemCall();
       Call(callbacks_.answer, call_id);
     }
     [action fulfill];
@@ -410,6 +430,26 @@ private:
       [it->second release];
       calls_.erase(it);
     }
+    answered_.erase(call_id);
+    NoteSystemCall();
+  }
+
+  /** The system call up now, from what is on the system screen: the call's own first, then one shown, then a push's. */
+  SystemCall CurrentSystemCall() const {
+    return SystemCallOf(!answered_.empty() || (pending_ != nil && pending_answered_),
+                        !calls_.empty() || pending_ != nil, ending_at_once_ > 0);
+  }
+
+  /** Tells the audio owner's hint (Callbacks::system_call) when the system call up changed. */
+  void NoteSystemCall() {
+    const SystemCall now = CurrentSystemCall();
+    if (now == noted_system_call_) {
+      return;
+    }
+    noted_system_call_ = now;
+    if (callbacks_.system_call) {
+      callbacks_.system_call(now);
+    }
   }
 
   void ClearPending() {
@@ -424,6 +464,7 @@ private:
         callbacks_.pending_gone();
       }
     }
+    NoteSystemCall();
   }
 
   void NotifyPendingChanged() {
@@ -468,6 +509,12 @@ private:
   std::function<void(bool active)> audio_activation_;
   /** Calls on the CallKit screen, by call id (retained). */
   std::unordered_map<std::string, NSUUID*> calls_;
+  /** Those of calls_ answered on the system screen (the call's own). */
+  std::unordered_set<std::string> answered_;
+  /** Push calls reported to end at once whose completion has not run yet. */
+  int ending_at_once_ = 0;
+  /** The system call last told (NoteSystemCall). */
+  SystemCall noted_system_call_ = SystemCall::None;
   /** The push's call, its ring not found yet (retained); nil: none. */
   NSUUID* pending_ = nil;
   bool pending_answered_ = false;

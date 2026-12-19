@@ -7,6 +7,7 @@
 #include "calls/types/CallLifecycleTypes.h"
 #include "calls/CallMediaErrorText.h"
 #include "calls/CallTypes.h"
+#include "media/AudioOwner.h"
 #include "media/AudioSession.h"
 #include "live/LiveAdaptation.h"
 #include "media/types/IMediaView.h"
@@ -25,6 +26,11 @@
 namespace pp::dude::present {
 
 namespace {
+
+/** The speaker button's choice as the audio owner's output choice (as AudioSession::SetSpeakerphoneOn chose it). */
+AudioOwner::Output SpeakerChoice(const bool on) {
+  return on ? AudioOwner::Output::Speaker : AudioOwner::Output::Earpiece;
+}
 
 /** Remote frames this fresh mean the peer's camera is on, whatever its roster row says (B58). */
 constexpr int64_t kPeerVideoLiveMs = 500;
@@ -642,7 +648,8 @@ void CallPresenter::Refresh() {
     // No call left: the speaker choice was that call's (AudioSession keeps it across a media rebuild). Forgotten, not
     // routed from here: on Android the call's mic may still be open (its engine closes it on its own thread), and a
     // route change under an open recording stream loses the mic for the process; the last hold's release routes back.
-    AudioSession::ForgetSpeakerChoice();
+    // Posted (UI thread: never a waiting form, the audio owner may be waiting for CallKit's activation).
+    AudioOwner::Instance().SetOutputChoice(std::nullopt);
   }
   screen_ = std::move(next);
   if (dev_detach_ui_ && !active_call_id_.empty() && dev_detach_ui_()) {
@@ -1966,10 +1973,12 @@ void CallPresenter::ToggleSpeaker() {
       PlanCallSpeakerTap(reopen, reopen && dev_route_reorder_skip_ && dev_route_reorder_skip_());
   if (plan.around_the_mic) {
     speaker_tap_ = CallSpeakerTap{.on = on, .at_ms = util::MonotonicNowMs()};
-    backend->Media().RequestAudioRouteChange([on]() { AudioSession::SetSpeakerphoneOn(on); });
+    // Applied before the apply returns (the mic is closed for it): the waiting form, on the engine's thread.
+    backend->Media().RequestAudioRouteChange(
+        [on]() { AudioOwner::Instance().SetOutputChoiceAndWait(SpeakerChoice(on)); });
   } else {
     speaker_tap_.reset();
-    AudioSession::SetSpeakerphoneOn(on);
+    AudioOwner::Instance().SetOutputChoice(SpeakerChoice(on)); // posted: the UI thread never waits on the owner
     if (plan.reopen_after) {
       backend->Media().RequestAudioDeviceReopen();
     }

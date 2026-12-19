@@ -4,6 +4,7 @@
 
 #include <chrono>
 
+#include "media/AudioOwner.h"
 #include "media/AudioSession.h"
 #include "live/LiveAdaptation.h"
 #include "media/types/IMediaView.h"
@@ -73,6 +74,29 @@
 
 namespace pp::dude::present {
 
+namespace {
+
+/** The phone's call screen's system call, as the audio owner's hint (AudioOwner::NoteSystemCall). Never waits. */
+void NoteSystemCall(const ICallSystemUi::SystemCall call) {
+  using SystemCall = ICallSystemUi::SystemCall;
+  switch (call) {
+    case SystemCall::None:
+      AudioOwner::Instance().NoteSystemCallEnded();
+      return;
+    case SystemCall::EndsAtOnce:
+      AudioOwner::Instance().NoteSystemCall(AudioOwner::SystemCallKind::EndsAtOnce);
+      return;
+    case SystemCall::ShownPending:
+      AudioOwner::Instance().NoteSystemCall(AudioOwner::SystemCallKind::ShownPending);
+      return;
+    case SystemCall::CallsOwn:
+      AudioOwner::Instance().NoteSystemCall(AudioOwner::SystemCallKind::CallsOwn);
+      return;
+  }
+}
+
+} // namespace
+
 CallController::CallController()
     : system_call_screen_(
           ICallSystemUi::Instance(),
@@ -90,6 +114,7 @@ CallController::CallController()
               .pin_locked = [this]() { return pin_locked_ && pin_locked_(); },
               .audio_managed = [](const bool managed) { AudioSession::SetSystemManaged(managed); },
               .audio_activated = [](const bool active) { AudioSession::NotifySystemActivation(active); },
+              .system_call = [](const ICallSystemUi::SystemCall call) { NoteSystemCall(call); },
           }),
       local_hold_(LocalHoldPorts()) {
   redirectLogger("CallController");

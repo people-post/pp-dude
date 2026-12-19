@@ -67,6 +67,8 @@ public:
      * UI thread, so it must not wait and must not touch the UI's state.
      */
     std::function<void(bool active)> audio_activated;
+    /** The system call up changed (the audio owner's hint); None: it ended. UI thread. */
+    std::function<void(ICallSystemUi::SystemCall call)> system_call;
   };
   static constexpr int64_t kPendingChoiceMs = 60'000;
   static constexpr int64_t kPendingMaxMs = 180'000;
