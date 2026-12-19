@@ -16,6 +16,7 @@
 #include "view/RmlVariantHelpers.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/CallChromeActions.h"
+#include "view/shell/CallOutputs.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "view/pin/PhraseCells.h"
 #include "view/pin/PinGateActionPorts.h"
@@ -238,6 +239,7 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("call_in_progress_subtitle", &host.state_.call_in_progress.subtitle);
     ctor.Bind("call_in_progress_on_hold", &host.state_.call_in_progress.on_hold);
     ctor.Bind("call_in_progress_peer_reconnecting", &host.state_.call_in_progress.peer_reconnecting);
+    ctor.Bind("call_in_progress_mic_silent", &host.state_.call_in_progress.mic_silent);
     ctor.Bind("call_in_progress_status_hint", &host.state_.call_in_progress.status_hint);
     ctor.Bind("call_in_progress_mic_level", &host.state_.call_in_progress.mic_level);
     ctor.Bind("call_in_progress_peer_level", &host.state_.call_in_progress.peer_level);
@@ -261,7 +263,6 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("call_in_progress_show_invite", &host.state_.call_in_progress.show_invite);
     ctor.Bind("call_in_progress_show_retry", &host.state_.call_in_progress.show_retry);
     ctor.Bind("call_in_progress_calling", &host.state_.call_in_progress.calling);
-    ctor.Bind("call_in_progress_show_speaker", &host.state_.call_in_progress.show_speaker);
     ctor.Bind("call_in_progress_show_camera", &host.state_.call_in_progress.show_camera);
     ctor.Bind("call_in_progress_show_flip", &host.state_.call_in_progress.show_flip);
     ctor.Bind("call_in_progress_participant_count", &host.state_.call_in_progress.participant_count);
@@ -607,6 +608,8 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.BindEventCallback("call_camera", DataEvent<>([this]() { CallCamera(); }));
     ctor.BindEventCallback("call_flip_camera", DataEvent<>([this]() { CallFlipCamera(); }));
     ctor.BindEventCallback("call_speaker", DataEvent<>([this]() { CallSpeaker(); }));
+    ctor.BindEventCallback("call_audio",
+                           [this](ui::DataModelHandle, ui::Event& event, const ui::VariantList&) { CallAudio(event); });
     ctor.BindEventCallback("call_invite", DataEvent<>([this]() { CallInvite(); }));
     // G022: "Make a group…"; the group banner's Join / Not now.
     ctor.BindEventCallback("call_make_group", DataEvent<>([this]() {
@@ -2550,6 +2553,7 @@ void ShellHost::DirtyCallChrome() {
   DataModelHost::Instance().Dirty("window", "call_in_progress_subtitle_warning");
   DataModelHost::Instance().Dirty("window", "call_in_progress_on_hold");
   DataModelHost::Instance().Dirty("window", "call_in_progress_peer_reconnecting");
+  DataModelHost::Instance().Dirty("window", "call_in_progress_mic_silent");
   DataModelHost::Instance().Dirty("window", "call_in_progress_status_hint");
   for (const char* name : kCallLevelVariables) { // the same list LevelsOnly dirties
     DataModelHost::Instance().Dirty("window", name);
@@ -2572,7 +2576,6 @@ void ShellHost::DirtyCallChrome() {
   DataModelHost::Instance().Dirty("window", "call_in_progress_show_invite");
   DataModelHost::Instance().Dirty("window", "call_in_progress_show_retry");
   DataModelHost::Instance().Dirty("window", "call_in_progress_calling");
-  DataModelHost::Instance().Dirty("window", "call_in_progress_show_speaker");
   DataModelHost::Instance().Dirty("window", "call_in_progress_show_camera");
   DataModelHost::Instance().Dirty("window", "call_in_progress_show_flip");
   DataModelHost::Instance().Dirty("window", "call_in_progress_participant_count");
@@ -5788,6 +5791,30 @@ void ShellHost::CallSpeaker() {
   }
 }
 
+std::vector<ContextMenuAction> ShellHost::CallOutputActions() {
+  std::vector<ContextMenuAction> actions;
+  for (const CallOutputEntry& entry : state_.call_in_progress.outputs) {
+    const std::string kind = entry.kind;
+    ContextMenuAction action{"call_output_" + kind, ViewText(CallOutputTextKey(kind)), nullptr, [this, kind]() {
+                               if (call_actions_.choose_output) {
+                                 call_actions_.choose_output(kind);
+                               }
+                             }};
+    action.icon = CallOutputIcon(kind);
+    action.selected = entry.current;
+    actions.push_back(std::move(action));
+  }
+  return actions;
+}
+
+void ShellHost::CallAudio(ui::Event& event) {
+  std::vector<ContextMenuAction> actions = CallOutputActions();
+  if (actions.empty()) {
+    return;
+  }
+  ContextMenuHost::Instance().ShowActions(MenuPositionBelowEvent(event), std::move(actions));
+}
+
 void ShellHost::CallInvite() {
   if (call_actions_.open_mid_call_invite_picker) {
     call_actions_.open_mid_call_invite_picker();
@@ -5843,10 +5870,15 @@ std::vector<ContextMenuAction> ShellHost::CallMoreActions(const ui::Element* key
                            SetCallPicture(InCallChat() ? CallPicture::TwoThirds : CallPicture::FillWindow);
                          }});
     }
-    if (!call.failed_kept && call.show_speaker) {
+    if (!call.failed_kept && call.output_control == CallOutputControl::Toggle) {
       const std::string label =
           call.speaker_label.empty() ? ViewText("call.control.speaker") : call.speaker_label.c_str();
       actions.push_back({"call_more_speaker", label, nullptr, [this]() { CallSpeaker(); }});
+    } else if (!call.failed_kept && call.output_control == CallOutputControl::Menu) {
+      // The Audio key folded: its outputs are More's items, the one heard now checked.
+      for (ContextMenuAction& action : CallOutputActions()) {
+        actions.push_back(std::move(action));
+      }
     }
     if (!call.failed_kept && call.show_camera) {
       actions.push_back({"call_more_camera",

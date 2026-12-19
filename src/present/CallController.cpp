@@ -518,7 +518,8 @@ CallChromeLayer CaptureCallChrome(const CallRingState& ring, const CallInProgres
       .in_call_guests = GuestActionsKey(in_call.guest_actions),
       .in_call_show_retry = in_call.show_retry,
       .in_call_calling = in_call.calling,
-      .in_call_show_speaker = in_call.show_speaker,
+      .in_call_output_control = in_call.output_control,
+      .in_call_outputs = in_call.outputs,
       .in_call_show_camera = in_call.show_camera,
       .in_call_show_flip = in_call.show_flip,
       .in_call_participant_count = in_call.participant_count,
@@ -582,6 +583,7 @@ CallChromeLayer CaptureCallChrome(const CallRingState& ring, const CallInProgres
       .in_call_reconnect_ok = in_call.reconnect_ok,
       .in_call_reconnect_fading = in_call.reconnect_fading,
       .in_call_reconnect_dim = in_call.reconnect_dim,
+      .in_call_mic_silent = in_call.mic_silent,
   };
 }
 
@@ -1533,7 +1535,6 @@ void CallController::RenderFailedPage(const CallFailedPage& page, const int64_t 
   in_call.show_invite = false;
   in_call.output_control = CallOutputControl::None;
   in_call.outputs.clear();
-  in_call.show_speaker = false;
   in_call.show_camera = false;
   in_call.show_flip = false;
   in_call.calling = false;
@@ -2120,7 +2121,6 @@ void CallController::ApplyOutputControl(const bool can_toggle) {
   }
   in_call_.output_control = CallOutputControlFor(outputs, can_toggle);
   in_call_.outputs = CallOutputEntriesFor(outputs, current);
-  in_call_.show_speaker = in_call_.output_control != CallOutputControl::None;
 }
 
 void CallController::ApplySpeakerView(const CallSpeakerView& view) {

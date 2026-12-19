@@ -212,7 +212,8 @@ TEST(ShellCallChromeRmlTest, ThePhoneRingPageMarkupIsUnchangedByteForByte) {
 // with the group tile's "Reconnecting…" pill (V067, bound); the group page and the chip are unchanged. And again: the
 // group page's tiles read their membership label, bound ("Guest of Bob", "Unverified"; MC002 7, 34 bytes). And again:
 // the three pages' Speaker key reads its label and pending state, bound (CallSpeakerView, 101 bytes); the chip is
-// unchanged.
+// unchanged. And again: the three pages' hints start with our silent mic's pill, bound (mic_silent, 273 bytes); the
+// chip is unchanged.
 TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByte) {
   ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
   LocalizationService::Instance().SetPreferredLanguage("en");
@@ -220,7 +221,7 @@ TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByt
   voice.column_layout = ColumnLayout::Stacked;
   voice.rail = false;
   voice.call_in_progress.active = true;
-  voice.call_in_progress.show_speaker = true;
+  voice.call_in_progress.output_control = CallOutputControl::Toggle;
   ShellState group = voice;
   group.call_in_progress.show_roster = true;
   group.call_in_progress.roster.resize(2);
@@ -231,12 +232,12 @@ TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByt
   chip.call_in_progress.mode = CallChromeMode::Minimized;
   const std::string markups[] = {CallInProgressRml(voice), CallInProgressRml(group), CallInProgressRml(video),
                                  CallInProgressRml(chip)};
-  EXPECT_EQ(markups[0].size(), 6344u);
-  EXPECT_EQ(Fnv(markups[0]), 18255383758309144058ull);
-  EXPECT_EQ(markups[1].size(), 8640u); // MC004 4: the tile's "Can't hear" pill
-  EXPECT_EQ(Fnv(markups[1]), 5436138065482294670ull);
-  EXPECT_EQ(markups[2].size(), 6883u);
-  EXPECT_EQ(Fnv(markups[2]), 10867460546454755826ull);
+  EXPECT_EQ(markups[0].size(), 6617u);
+  EXPECT_EQ(Fnv(markups[0]), 10487688613935111004ull);
+  EXPECT_EQ(markups[1].size(), 8913u); // MC004 4: the tile's "Can't hear" pill
+  EXPECT_EQ(Fnv(markups[1]), 1195204424172654524ull);
+  EXPECT_EQ(markups[2].size(), 7156u);
+  EXPECT_EQ(Fnv(markups[2]), 4778392857689386346ull);
   EXPECT_EQ(markups[3].size(), 2059u);
   EXPECT_EQ(Fnv(markups[3]), 17107853565059271447ull);
 }
@@ -599,11 +600,11 @@ TEST(ShellCallChromeRmlTest, EveryCallKeyTheDesktopSharesWithThePhoneUsesThePhon
   ShellState phone = WideCall(true);
   phone.column_layout = ColumnLayout::Stacked;
   phone.rail = false;
-  phone.call_in_progress.show_speaker = true;
+  phone.call_in_progress.output_control = CallOutputControl::Toggle;
   phone.call_in_progress.show_invite = true;
   phone.call_in_progress.mode = CallChromeMode::Expanded;
   ShellState wide = WideCall(true);
-  wide.call_in_progress.show_speaker = true;
+  wide.call_in_progress.output_control = CallOutputControl::Toggle;
   wide.call_in_progress.show_invite = true;
   const std::string phone_page = CallInProgressRml(phone);
   ShellState calling = wide;
@@ -757,7 +758,9 @@ TEST(ShellCallChromeRmlTest, TheWideCardsRedKeyReadsCancelEndOrLeave) {
 TEST(ShellCallChromeRmlTest, TheWideCardIsBoundAndItsBlankAreaOpensTheChat) {
   const std::string rml = CallLiveSlotRml(WideCall(), false);
   EXPECT_TRUE(Has(rml, "{{call_in_progress_card_status}}"));
-  EXPECT_TRUE(Has(rml, "data-if=\"call_in_progress_card_note != ''\">{{call_in_progress_card_note}}"));
+  EXPECT_TRUE(Has(rml,
+                  "data-if=\"call_in_progress_card_note != '' && !call_in_progress_mic_silent\">"
+                  "{{call_in_progress_card_note}}"));
   EXPECT_TRUE(Has(rml, "data-class-call-live-card--dim=\"call_in_progress_card_dim\""));
   EXPECT_TRUE(Has(rml, "data-event-click=\"call_card_open()\""));
   EXPECT_EQ(Count(rml, "data-model=\"window\""), 1u) << "one model scope";
@@ -1355,7 +1358,7 @@ TEST(ShellCallChromeRmlTest, PhoneVideoFlipButtonIsLitOnTheFrontCamera) {
 TEST(ShellCallChromeRmlTest, TheSpeakerKeyBindsItsLabelAndPendingState) {
   ShellState phone = PhoneGroupCall();
   phone.call_in_progress.show_roster = false;
-  phone.call_in_progress.show_speaker = true;
+  phone.call_in_progress.output_control = CallOutputControl::Toggle;
   const std::string page = CallInProgressRml(phone);
   EXPECT_TRUE(Has(page,
                   "data-event-click=\"call_speaker()\" "
@@ -1363,12 +1366,79 @@ TEST(ShellCallChromeRmlTest, TheSpeakerKeyBindsItsLabelAndPendingState) {
                   "data-class-call-phone-control--pending=\"call_in_progress_speaker_pending\""));
   EXPECT_TRUE(Has(page, "<span class=\"call-phone-control-label\">{{call_in_progress_speaker_label}}</span>"));
   ShellState wide = WideCall(true);
-  wide.call_in_progress.show_speaker = true;
+  wide.call_in_progress.output_control = CallOutputControl::Toggle;
   const std::string card = CallLiveSlotRml(wide, false);
   EXPECT_TRUE(Has(card,
                   "data-class-call-live-btn--on=\"call_in_progress_speaker_on\" "
                   "data-class-call-live-btn--pending=\"call_in_progress_speaker_pending\""));
   EXPECT_TRUE(Has(card, "<p class=\"call-live-key-label\">{{call_in_progress_speaker_label}}</p>"));
+}
+
+// A headset or Bluetooth is there too (CallOutputControl::Menu): the Speaker button's place is the Audio button, its
+// icon the output heard now, lit off the earpiece; a tap opens the outputs (ShellHost::CallAudio). With only the earpiece
+// and the loudspeaker the toggle stays; with one output there is neither. The phone's round button and the desktop's
+// key alike.
+TEST(ShellCallChromeRmlTest, TheAudioButtonTakesTheSpeakersPlaceWhenThereIsMoreToChoose) {
+  ShellState phone = PhoneGroupCall();
+  phone.call_in_progress.show_roster = false;
+  phone.call_in_progress.output_control = CallOutputControl::Menu;
+  phone.call_in_progress.outputs = {{.kind = "earpiece"}, {.kind = "speaker"}, {.kind = "wired", .current = true}};
+  std::string page = CallInProgressRml(phone);
+  EXPECT_TRUE(Has(page,
+                  "<button class=\"call-phone-control call-phone-control--on\" type=\"button\" "
+                  "data-event-click=\"call_audio()\"><span class=\"call-phone-control-circle\"><svg "
+                  "src=\"../icons/v2/headphones.svg\""));
+  EXPECT_FALSE(Has(page, "call_speaker()"));
+  phone.call_in_progress.outputs[2].current = false;
+  phone.call_in_progress.outputs[0].current = true;
+  page = CallInProgressRml(phone);
+  EXPECT_TRUE(Has(page,
+                  "<button class=\"call-phone-control \" type=\"button\" data-event-click=\"call_audio()\"><span "
+                  "class=\"call-phone-control-circle\"><svg src=\"../icons/v2/phone.svg\""))
+      << "the earpiece heard: not lit";
+  ShellState wide = WideCall(true);
+  wide.call_in_progress.output_control = CallOutputControl::Menu;
+  wide.call_in_progress.outputs = phone.call_in_progress.outputs;
+  wide.call_in_progress.outputs[0].current = false;
+  wide.call_in_progress.outputs[1].current = true;
+  const std::string card = CallLiveSlotRml(wide, false);
+  EXPECT_TRUE(Has(card,
+                  "id=\"call-live-audio\" class=\"call-live-btn call-live-btn--on\" type=\"button\" "
+                  "data-event-click=\"call_audio()\"><svg src=\"../icons/v2/speaker.svg\""));
+  EXPECT_FALSE(Has(card, "call_speaker()"));
+  for (const CallOutputControl control : {CallOutputControl::Toggle, CallOutputControl::None}) {
+    phone.call_in_progress.output_control = control;
+    wide.call_in_progress.output_control = control;
+    page = CallInProgressRml(phone);
+    const std::string keys = CallLiveSlotRml(wide, false);
+    EXPECT_FALSE(Has(page, "call_audio()"));
+    EXPECT_FALSE(Has(keys, "call_audio()"));
+    EXPECT_EQ(Has(page, "call_speaker()"), control == CallOutputControl::Toggle);
+    EXPECT_EQ(Has(keys, "call_speaker()"), control == CallOutputControl::Toggle);
+  }
+}
+
+// Our mic picks up no sound (CallInProgressState::mic_silent): one bound pill on every page of a call, under the status
+// on the phone's pages and on the desktop's card (in its note's place) and picture.
+TEST(ShellCallChromeRmlTest, ASilentMicHasItsBoundPillOnEveryCallPage) {
+  ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+  LocalizationService::Instance().SetPreferredLanguage("en");
+  ShellState voice = PhoneGroupCall();
+  voice.call_in_progress.show_roster = false;
+  ShellState video = voice;
+  video.call_in_progress.stage_visible = true;
+  ShellState window = WideCall(true);
+  window.call_picture = CallPicture::FillWindow;
+  const std::string pill = "data-if=\"call_in_progress_mic_silent\"";
+  for (const std::string& rml :
+       {CallInProgressRml(voice), CallInProgressRml(PhoneGroupCall()), CallInProgressRml(video),
+        CallLiveSlotRml(WideCall(), false), CallInProgressRml(window)}) {
+    EXPECT_EQ(Count(rml, pill), 1u);
+    EXPECT_TRUE(Has(rml, "Your mic isn't picking up sound"));
+  }
+  EXPECT_TRUE(Has(CallLiveSlotRml(WideCall(), false),
+                  "data-if=\"call_in_progress_card_note != '' && !call_in_progress_mic_silent\""))
+      << "the pill takes the note's line";
 }
 
 // #189: the minimised chip is the full bar (title, timer, quality, mute, hang-up) ...

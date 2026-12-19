@@ -74,7 +74,10 @@ struct CallChromeLayer {
   std::string in_call_guests;
   bool in_call_show_retry = false;
   bool in_call_calling = false;
-  bool in_call_show_speaker = false;
+  /** The speaker toggle, the Audio key or neither, and the outputs (written into the markup: the Audio key's icon and
+   *  lit state are the output heard now). A change remounts. */
+  CallOutputControl in_call_output_control = CallOutputControl::None;
+  std::vector<CallOutputEntry> in_call_outputs;
   bool in_call_show_camera = true;
   bool in_call_show_flip = false;
   int in_call_participant_count = 0;
@@ -146,6 +149,8 @@ struct CallChromeLayer {
   bool in_call_reconnect_ok = false;
   bool in_call_reconnect_fading = false;
   bool in_call_reconnect_dim = false;
+  /** Our mic picks up no sound (the pill's data-if): bound, part-dirtied. */
+  bool in_call_mic_silent = false;
 };
 
 enum class CallChromeUpdate {

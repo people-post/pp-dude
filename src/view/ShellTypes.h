@@ -662,8 +662,6 @@ struct CallInProgressState {
   bool show_retry = false;
   /** An outgoing call still ringing: the phone shows a labelled Cancel (ShowsCancelCall). */
   bool calling = false;
-  /** Phone-like devices: earpiece / speakerphone toggle. */
-  bool show_speaker = false;
   /** Which output control shows (CallOutputControlFor); `outputs` lists the Audio menu's entries, the OS's order. */
   CallOutputControl output_control = CallOutputControl::None;
   std::vector<CallOutputEntry> outputs;

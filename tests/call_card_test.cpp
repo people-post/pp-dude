@@ -40,6 +40,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The class befriends this name in its own namespace.
@@ -62,6 +63,16 @@ struct ShellHostRingCardAccess {
     }
     return labels;
   }
+  /** The Audio key's menu: each output's label and whether it is checked. */
+  static std::vector<std::pair<std::string, bool>> OutputItems(ShellHost& host) {
+    std::vector<std::pair<std::string, bool>> items;
+    for (const ContextMenuAction& action : host.CallOutputActions()) {
+      items.emplace_back(action.label, action.selected);
+    }
+    return items;
+  }
+  /** Taps the Audio menu's item `index`. */
+  static void ChooseOutput(ShellHost& host, const size_t index) { host.CallOutputActions().at(index).run(); }
 };
 
 } // namespace pp::dude::view
@@ -261,6 +272,7 @@ protected:
     ports.spotlight_participant = [this](const std::string& stream) { spots_.push_back(stream); };
     ports.accept_incoming = [this]() { ++accepts_; };
     ports.decline_incoming = [this]() { ++declines_; };
+    ports.choose_output = [this](const std::string& kind) { outputs_chosen_.push_back(kind); };
     return ports;
   }
 
@@ -449,7 +461,17 @@ protected:
   std::vector<std::string> spots_;
   int accepts_ = 0;
   int declines_ = 0;
+  std::vector<std::string> outputs_chosen_;
 };
+
+/** The Audio key's case: the earpiece, the loudspeaker and Bluetooth, the call heard on `current`. */
+void WithOutputs(CallInProgressState& call, const std::string& current) {
+  call.output_control = CallOutputControl::Menu;
+  call.outputs.clear();
+  for (const char* kind : {"earpiece", "speaker", "bluetooth"}) {
+    call.outputs.push_back({.kind = kind, .current = kind == current});
+  }
+}
 
 // --- C-1: the card ---------------------------------------------------------------------------------------------------
 
@@ -1165,6 +1187,63 @@ TEST_F(CallCardTest, InANarrowWindowTheKeysStayOnBothCards) {
   EXPECT_LE(BoxOf(Id("call-ring-accept")).right, ring.right);
   EXPECT_GE(BoxOf(Id("call-ring-decline")).left, ring.left);
   EXPECT_LE(ring.right, BoxOf(Id("pane-chat")).right) << "the ring card stays in its pane";
+}
+
+// A headset or Bluetooth is there: the card's Speaker key is the Audio key, lit while the call is heard off the earpiece;
+// its menu lists every output with the one heard checked, and a choice goes to the call. Only the earpiece and the
+// loudspeaker: the Speaker key; one output: neither.
+TEST_F(CallCardTest, TheAudioKeyListsTheOutputsAndAChoiceGoesToTheCall) {
+  Show("chat");
+  CallChromeSnapshot call = Call();
+  WithOutputs(call.in_progress, "bluetooth");
+  Apply(call);
+  ASSERT_NE(Id("call-live-audio"), nullptr);
+  EXPECT_EQ(Id("call-live-speaker"), nullptr);
+  EXPECT_TRUE(Id("call-live-audio")->IsClassSet("call-live-btn--on"));
+  EXPECT_LE(BoxOf(Id("call-live-audio")).right, BoxOf(Card()).right);
+  EXPECT_EQ(ShellHostRingCardAccess::OutputItems(host_),
+            (std::vector<std::pair<std::string, bool>>{{Tr("call.output.earpiece"), false},
+                                                       {Tr("call.output.speaker"), false},
+                                                       {Tr("call.output.bluetooth"), true}}));
+  ShellHostRingCardAccess::ChooseOutput(host_, 1);
+  EXPECT_EQ(outputs_chosen_, std::vector<std::string>{"speaker"});
+  WithOutputs(call.in_progress, "earpiece");
+  Apply(call);
+  EXPECT_FALSE(Id("call-live-audio")->IsClassSet("call-live-btn--on")) << "heard on the earpiece";
+  call.in_progress.output_control = CallOutputControl::Toggle;
+  Apply(call);
+  EXPECT_NE(Id("call-live-speaker"), nullptr);
+  EXPECT_EQ(Id("call-live-audio"), nullptr);
+  call.in_progress.output_control = CallOutputControl::None;
+  Apply(call);
+  EXPECT_EQ(Id("call-live-speaker"), nullptr);
+  EXPECT_EQ(Id("call-live-audio"), nullptr);
+}
+
+// Our mic picks up no sound: the card says so in its note's line, inside the card, and the card keeps its height.
+TEST_F(CallCardTest, ASilentMicSaysSoOnTheCardInItsNotesPlace) {
+  Show("chat");
+  CallChromeSnapshot call = Call();
+  Apply(call);
+  ASSERT_NE(Card(), nullptr);
+  const float height = BoxOf(Card()).H();
+  EXPECT_TRUE(ShownIn(Card(), "call-mic-silent-pill").empty());
+  EXPECT_EQ(ShownIn(Card(), "call-card-hint").size(), 1u);
+  CallChromeSnapshot silent = call;
+  silent.in_progress.mic_silent = true;
+  host_.ApplyCallChromeSnapshot(silent, CallChromeUpdate::PartsOnly);
+  Settle();
+  const std::vector<ui::Element*> pills = ShownIn(Card(), "call-mic-silent-pill");
+  ASSERT_EQ(pills.size(), 1u);
+  EXPECT_TRUE(ShownIn(Card(), "call-card-hint").empty()) << "the pill takes the note's line";
+  const Box card = BoxOf(Card());
+  const Box pill = BoxOf(pills[0]);
+  EXPECT_NEAR(card.H(), height, 0.5f);
+  EXPECT_LE(pill.bottom, card.bottom);
+  EXPECT_LE(pill.right, card.right);
+  host_.ApplyCallChromeSnapshot(call, CallChromeUpdate::PartsOnly);
+  Settle();
+  EXPECT_TRUE(ShownIn(Card(), "call-mic-silent-pill").empty()) << "sound came back";
 }
 
 // --- C-2: the picture ------------------------------------------------------------------------------------------------
@@ -3605,6 +3684,20 @@ TEST_F(CallCardWidthTest, AFoldedCardsMoreHoldsTheFoldedKeys) {
             (std::vector<std::string>{Tr("call.card.show_video"), Tr("call.control.camera_off"),
                                       Tr("call.card.add_people"), Tr("call.make_group")}))
       << "what folded, in the keys' order, then More's own";
+}
+
+// A folded Audio key: its outputs are More's items in its place, the one heard checked.
+TEST_F(CallCardWidthTest, AFoldedAudioKeysOutputsAreMoresItems) {
+  Show("contact_detail", NavTab::Contacts);
+  CallChromeSnapshot call = Busiest();
+  WithOutputs(call.in_progress, "speaker");
+  Apply(call);
+  PaneWidth(240.f);
+  ASSERT_TRUE(Id("call-live-overflow")->IsVisible(true));
+  EXPECT_EQ(ShellHostRingCardAccess::MoreLabels(host_, Id("call-live-overflow")),
+            (std::vector<std::string>{Tr("call.card.show_video"), Tr("call.output.earpiece"), Tr("call.output.speaker"),
+                                      Tr("call.output.bluetooth"), Tr("call.control.camera_off"),
+                                      Tr("call.card.add_people"), Tr("call.make_group")}));
 }
 
 // The fold is remembered while the slot holds the card; a pushed page (the card floats) or the picture
