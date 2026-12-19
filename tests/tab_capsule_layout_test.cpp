@@ -452,5 +452,43 @@ TEST_F(TabCapsuleLayoutTest, TheChatsCountStaysInTheBand) {
   EXPECT_LT(At(count).y, At(icon).y + SizeOf(icon).y / 2.f);
 }
 
+// The rail beside a stacked column (adaptive-layout AL003, a 600-763dp window): a push slides the page under it to the
+// left, past the column's edge, and the rail stays over it (Hongwei 2026-12-18: the page was drawn over the rail). The
+// page carries a layer's z-index, as the stack's pages do.
+TEST(RailBesideStackTest, APageSlidingLeftGoesUnderTheRail) {
+  NullRender renderer;
+  TestClock clock;
+  ui::SetRenderInterface(&renderer);
+  ui::SetSystemInterface(&clock);
+  ASSERT_TRUE(ui::Initialise());
+  ui::Context* context = ui::CreateContext("rail-beside-stack-test", {700, 500});
+  ASSERT_NE(context, nullptr);
+  ui::ElementDocument* document = context->LoadDocumentFromMemory(
+      "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
+      "</style></head><body style=\"padding: 0; width: 700px; height: 500px;\">"
+      "<div id=\"shell-columns\" class=\"shell-columns column--narrow input--touch\" style=\"position: absolute; "
+      "top: 0; left: 0; width: 700px; height: 500px;\">"
+      "<div id=\"rail\" class=\"shell-nav-rail shell-nav-rail--beside-stack\"></div>"
+      "<div class=\"shell-stacked-column\"><div id=\"page\" style=\"position: absolute; top: 0; bottom: 0; "
+      "left: -120px; width: 500px; z-index: 5;\"></div></div></div></body></rml>");
+  ASSERT_NE(document, nullptr);
+  document->Show();
+  context->Update();
+  const auto hit = [&](float x) {
+    for (ui::Element* at = context->GetElementAtPoint({x, 250.f}); at; at = at->GetParentNode()) {
+      if (at->GetId() == "rail" || at->GetId() == "page") {
+        return at->GetId();
+      }
+    }
+    return ui::String();
+  };
+  EXPECT_EQ(hit(30.f), "rail") << "the page's slid-out part is under the rail";
+  EXPECT_EQ(hit(300.f), "page");
+  ui::RemoveContext("rail-beside-stack-test");
+  ui::Shutdown();
+  ui::SetRenderInterface(nullptr);
+  ui::SetSystemInterface(nullptr);
+}
+
 } // namespace
 } // namespace pbr

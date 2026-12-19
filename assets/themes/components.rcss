@@ -4094,11 +4094,15 @@ select selectbox option {
 
 /* The rail beside a stacked column (a window of 600-763dp, ShellLayoutRml::ShellRoot): the rail on the left, the stack's
    layers in the column beside it. */
+/* The rail stays over the stacked column beside it: a push slides the page under it to the left, past the column's
+   edge. The column is a stacking context of its own (z-index 0), so its layers' z-indexes rank only among themselves,
+   and the rail is one above it. What covers the window (Overlays) comes later and stays over both. */
 .shell-nav-rail--beside-stack {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
+  z-index: 1;
   width: 64dp;
 }
 
@@ -4108,6 +4112,7 @@ select selectbox option {
   bottom: 0;
   left: 64dp;
   right: 0;
+  z-index: 0;
 }
 
 .shell-nav-rail--compact {
