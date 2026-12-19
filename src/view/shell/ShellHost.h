@@ -917,7 +917,7 @@ private:
   /** Home's 关注联系人 row: eases onto a whole person once its scroll is at rest. */
   ShellFavoritesSnap favorites_snap_;
   SessionSwipeGesture session_swipe_;
-  /** The AI drawer's list (#ai-drawer-sessions): attached while the drawer is mounted, released when it closes. */
+  /** The AI drawer's list (#ai-list-sessions): attached while the drawer is mounted, released when it closes. */
   SessionSwipeGesture drawer_session_swipe_;
   /** The New chat page's contact list (#new-chat-list): attached while that page is the top one, released with it. */
   SessionSwipeGesture new_chat_swipe_{ContactRowSwipeConfig()};

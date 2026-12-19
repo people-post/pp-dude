@@ -133,9 +133,10 @@ protected:
                             "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
                             "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; "
                             "width: " +
-                            std::to_string(width_dp) + "dp; height: 600dp;\"><div class=\"" + css_class +
+                            std::to_string(width_dp) +
+                            "dp; height: 600dp;\"><div class=\"shell-columns column--wide\"><div class=\"" + css_class +
                             "\" style=\"width: " + std::to_string(width_dp) + "dp; height: 600dp;\">" + items +
-                            "</div></div></body></rml>";
+                            "</div></div></div></body></rml>";
     Show(rml);
   }
 
@@ -551,9 +552,28 @@ TEST_F(ScrollbarWideTest, PhoneZeroedPageScrollbarTakesNoPointerInput) {
   ExpectInertStrip(First("settings-list-view"));
 }
 
+// A desktop scroller with no slider look (the engine's invisible default bar) takes none either.
 TEST_F(ScrollbarWideTest, UnstyledDesktopListScrollbarTakesNoPointerInput) {
+  std::string items;
+  for (int i = 0; i < 40; ++i) {
+    items += "<div style=\"height: 56dp;\">Row " + std::to_string(i) + "</div>";
+  }
+  Show("<rml><head><style>" + Sheets() +
+       "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
+       "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: 320dp; height: "
+       "600dp;\"><div class=\"shell-columns column--wide\"><div class=\"plain-list\" style=\"width: 320dp; height: "
+       "600dp; overflow-y: auto;\">" +
+       items + "</div></div></div></body></rml>");
+  ExpectInertStrip(First("plain-list"));
+}
+
+// The AI list column has the Chats list's thin bar (one look for the two lists; adaptive-layout al3).
+TEST_F(ScrollbarWideTest, TheAiListHasTheChatsListBar) {
   LoadList("ai-list-sessions", 320, 40);
-  ExpectInertStrip(First("ai-list-sessions"));
+  ui::Element* list = First("ai-list-sessions");
+  ASSERT_NE(list, nullptr);
+  ASSERT_GT(list->Scroll().GetScrollHeight(), list->GetClientHeight());
+  EXPECT_NE(BarOf(list).slider, nullptr);
 }
 
 TEST_F(ScrollbarWideTest, ComposerBarStillTakesHover) {

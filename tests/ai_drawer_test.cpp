@@ -429,7 +429,7 @@ div, p, button, span { display: block; }
 .shell-drawer { position: absolute; top: 0; left: 0; bottom: 0; width: 86%; }
 .shell-drawer-body { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
 .ai-drawer-head { height: 44px; }
-#ai-drawer-sessions { height: 600px; overflow-x: hidden; }
+#ai-list-sessions { height: 600px; overflow-x: hidden; }
 .sidebar-session { position: relative; height: 60px; }
 .session-swipe { display: none; }
 .sidebar-session.session-swipe-shown .session-swipe { display: flex; flex-direction: row; position: absolute; top: 0; bottom: 0; }
@@ -506,7 +506,7 @@ protected:
   ui::Element* ById(const char* id) const { return document_->GetElementById(id); }
 
   ui::Element* Row(const char* session_id) const {
-    ui::Element* list = ById("ai-drawer-sessions");
+    ui::Element* list = ById("ai-list-sessions");
     if (!list) {
       return nullptr;
     }
@@ -534,7 +534,7 @@ TEST_F(ShellDrawerTest, TheRealViewMountsAndItsRowsSwipe) {
   host_.OpenAiDrawer();
   Settle();
   ASSERT_NE(ById("shell-ai-drawer-mount"), nullptr);
-  ASSERT_NE(ById("ai-drawer-sessions"), nullptr) << "the ai_drawer view is mounted";
+  ASSERT_NE(ById("ai-list-sessions"), nullptr) << "the ai_drawer view is mounted";
   EXPECT_TRUE(host_.AiDrawerRowSwipesAttached());
   ui::Element* row = Row("ai1");
   ASSERT_NE(row, nullptr);
@@ -560,7 +560,7 @@ TEST_F(ShellDrawerTest, TheDrawerHasNoMeBlockAndTheListEndsIt) {
   host_.OpenAiDrawer();
   Settle();
   EXPECT_EQ(ById("ai-drawer-me"), nullptr);
-  ASSERT_NE(ById("ai-drawer-sessions"), nullptr);
+  ASSERT_NE(ById("ai-list-sessions"), nullptr);
   ui::Element* mount = ById("shell-ai-drawer-mount");
   ASSERT_NE(mount, nullptr);
   for (const char* cls :
@@ -569,11 +569,11 @@ TEST_F(ShellDrawerTest, TheDrawerHasNoMeBlockAndTheListEndsIt) {
     mount->GetElementsByClassName(found, cls);
     EXPECT_TRUE(found.empty()) << cls;
   }
-  const std::string rml = ReadAsset("views/ai_drawer.rml");
+  const std::string rml = ReadAsset("views/ai_list.rml");
   EXPECT_FALSE(Has(rml, "ai-drawer-me"));
   EXPECT_FALSE(Has(rml, "profile_nickname"));
   EXPECT_FALSE(Has(rml, "chats_link_"));
-  const size_t list = rml.find("id=\"ai-drawer-sessions\"");
+  const size_t list = rml.find("id=\"ai-list-sessions\"");
   const size_t spacer = rml.find("id=\"ai-drawer-list-end\"");
   ASSERT_NE(list, std::string::npos);
   ASSERT_NE(spacer, std::string::npos);
@@ -612,9 +612,9 @@ TEST(AiDrawerStripTest, TheCountLineIsTheWholeListsNotTheSearchsAndEmptyWhenTher
 }
 
 TEST(AiDrawerStripTest, TheStripIsAChildlessMaterialWithATextSiblingAndNothingTappable) {
-  const std::string rml = ReadAsset("views/ai_drawer.rml");
+  const std::string rml = ReadAsset("views/ai_list.rml");
   const size_t list_end = rml.find("id=\"ai-drawer-list-end\"");
-  const size_t strip = rml.find("<div class=\"ai-drawer-strip\" id=\"ai-drawer-strip\"></div>");
+  const size_t strip = rml.find("<div class=\"ai-drawer-strip only-narrow\" id=\"ai-drawer-strip\"></div>");
   const size_t count = rml.find("id=\"ai-drawer-count\"");
   ASSERT_NE(strip, std::string::npos) << "the material element has no children (the engine draws no blur otherwise)";
   ASSERT_NE(count, std::string::npos);
@@ -661,7 +661,7 @@ TEST_F(ShellDrawerTest, APickedConversationClosesTheDrawerAndOpensOverTheAiPage)
   EXPECT_FALSE(host_.State().ai_drawer_open);
   EXPECT_EQ(host_.State().nav_tab, NavTab::Home) << "an AI conversation stays on the AI page";
   Settle();
-  EXPECT_EQ(ById("ai-drawer-sessions"), nullptr) << "the drawer is gone";
+  EXPECT_EQ(ById("ai-list-sessions"), nullptr) << "the drawer is gone";
   EXPECT_NE(ById("shell-chat-overlay"), nullptr) << "the conversation is open";
   EXPECT_FALSE(host_.AiDrawerRowSwipesAttached());
 }
@@ -735,7 +735,7 @@ TEST_F(ShellDrawerTest, ADragAcrossTheAiPageOpensIt) {
   Drag(30, y, 130, y);
   EXPECT_TRUE(host_.State().ai_drawer_open);
   Settle();
-  EXPECT_NE(ById("ai-drawer-sessions"), nullptr);
+  EXPECT_NE(ById("ai-list-sessions"), nullptr);
 }
 
 // The phone's status-bar strip takes the colour of the page under it: one class per surface (colors.rcss.tmpl), so the
@@ -1034,7 +1034,7 @@ TEST_F(ShellDrawerTest, TheLayoutBecomingTheDesktopsClosesIt) {
   EXPECT_EQ(host_.State().column_layout, ColumnLayout::Split);
   EXPECT_FALSE(host_.State().ai_drawer_open);
   Settle();
-  EXPECT_EQ(ById("ai-drawer-sessions"), nullptr);
+  EXPECT_EQ(ById("shell-ai-drawer-mount"), nullptr) << "the drawer is gone; the split's list column has the AI list";
 }
 
 // The pill through the real host (TabPill): a new bar is drawn with the pill where it was, every switch; a tap on the

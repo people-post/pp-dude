@@ -101,8 +101,8 @@ TEST(RmlBindingGuardTest, NewChatAndAddContactBackReachTheShellsTransientBack) {
 // padding out of its scroll height): an end spacer, sized by ShellHost for the home indicator. The list
 // draws 20 conversations and 20 more near its end (SessionListWindow, like the chats list).
 TEST(RmlBindingGuardTest, TheAiDrawerListEndsWithASpacerAndGrowsOnScroll) {
-  const std::string rml = ReadAll(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views" / "ai_drawer.rml");
-  const size_t list = rml.find("id=\"ai-drawer-sessions\"");
+  const std::string rml = ReadAll(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views" / "ai_list.rml");
+  const size_t list = rml.find("id=\"ai-list-sessions\"");
   const size_t rows = rml.find("data-for=\"session : ai_sessions\"");
   const size_t spacer = rml.find("id=\"ai-drawer-list-end\"");
   ASSERT_NE(list, std::string::npos);

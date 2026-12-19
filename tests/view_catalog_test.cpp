@@ -88,9 +88,9 @@ TEST_F(ViewCatalogTest, OnboardingIsAKnownView) {
   EXPECT_EQ(pbr::ViewCatalog::LoadBody("onboarding"), "<div>wizard</div>");
 }
 
-// The phone AI drawer (DEV/PLAN-minimal-nav.md C): ShellHost::MountAiDrawer loads it by key.
-TEST_F(ViewCatalogTest, TheAiDrawerIsAKnownView) {
-  EXPECT_EQ(pbr::ViewCatalog::ResolvePath("ai_drawer"), "views/ai_drawer.rml");
+// The AI list, one view for the phone drawer and the split list column: ShellHost::MountAiDrawer loads it by key.
+TEST_F(ViewCatalogTest, TheAiListIsAKnownView) {
+  EXPECT_EQ(pbr::ViewCatalog::ResolvePath("ai_list"), "views/ai_list.rml");
 }
 
 // Every registered key points at a real file, and every file under assets/views is registered

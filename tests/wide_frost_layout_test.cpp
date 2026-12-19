@@ -140,7 +140,7 @@ protected:
     Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
     Fill(root, "shell-composer-mount", Asset("views/composer.rml"));
     Fill(root, "pane-body-sidebar", Asset("views/sidebar.rml"));
-    Fill(root, "pane-body-ai_list", Asset("views/ai_list_wide.rml"));
+    Fill(root, "pane-body-ai_list", Asset("views/ai_list.rml"));
     Fill(root, "pane-body-home", Asset("views/home.rml"));
     Fill(root, "pane-body-settings", Asset("views/settings_wide.rml"));
     Fill(root, "pane-body-settings_detail", Asset("views/settings_detail.rml"));

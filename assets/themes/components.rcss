@@ -5265,7 +5265,8 @@ select selectbox option {
   overflow: hidden;
 }
 
-.ai-drawer {
+/* The AI list (ai_list.rml) as the drawer of a stacked Home; a split's list column: below (.column--wide .ai-list). */
+.column--narrow .ai-list {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -5331,10 +5332,15 @@ select selectbox option {
   flex: 0 0 44dp;
 }
 
+.ai-drawer-close-wrap {
+  flex: none;
+  display: block;
+}
+
 /* The swipe buttons sit outside the row (SessionSwipeGesture), so the list clips sideways. It runs the drawer's full
    height under the two bars; its top padding keeps the first row clear of the top bar at rest, its end spacer
    (.ai-drawer-list-end) the last row clear of the home indicator. */
-.ai-drawer-list {
+.column--narrow .ai-list-sessions {
   display: block;
   flex: 1 1 auto;
   min-height: 0;
@@ -5383,6 +5389,44 @@ select selectbox option {
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
+}
+
+/* ---- The AI list in a split's list column (ai_list.rml): the header and the search above the list, the count line
+   at the foot; the rows are the Chats list's (wide.rcss). ---- */
+.column--wide .ai-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.column--wide .ai-list-sessions {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 8dp;
+  box-sizing: border-box;
+}
+
+.column--wide .ai-list-count {
+  flex: none;
+  padding: 8dp 16dp 12dp 16dp;
+  text-align: center;
+}
+
+.column--wide .ai-list-count .ai-drawer-count-text {
+  margin: 0;
+  font-size: 13dp;
+  line-height: 18dp;
+}
+
+/* Its header is "Conversation history": a little smaller than the other columns' one-word titles. */
+.column--wide .ai-list-header .sidebar-header-title {
+  font-size: 22dp;
 }
 
 .link-dot {
@@ -17191,19 +17235,6 @@ textarea:composing ~ .prompt-composer-label,
   display: none;
 }
 
-/* The AI conversation list fills the page and scrolls (its "PP 助手" title scrolls with it); the ask-AI field + chips
-   sink to the bottom (Kenneth 2026-11-05). */
-.home-ai-list {
-  display: none;
-}
-.shell-layer-compact .home-landing--minimal .home-ai-list {
-  display: block;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden; /* the swipe buttons sit outside the row (SessionSwipeGesture) */
-  width: 100%;
-}
 .shell-layer-compact .home-landing--minimal .home-landing-inner {
   flex: none;
   /* Anchors the composer frost fade (.home-composer-fade sits just above this dock's top edge). */

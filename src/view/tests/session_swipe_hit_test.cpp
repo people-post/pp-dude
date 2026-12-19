@@ -48,7 +48,7 @@ div { display: block; }
 .session-swipe--end { left: 100%; }
 .session-swipe--start { right: 100%; }
 .session-swipe-btn { width: 74px; height: 60px; }
-#home-ai-sessions { width: 400px; height: 100px; overflow-x: hidden; }
+#ai-list-sessions { width: 400px; height: 100px; overflow-x: hidden; }
 </style></head><body><div id="page"><div id="sidebar-sessions">
 <div class="sidebar-session" id="row" session-id="t1">
   <div class="session-swipe session-swipe--end">
@@ -62,7 +62,7 @@ div { display: block; }
   </div>
 </div>
 </div>
-<div id="home-ai-sessions">
+<div id="ai-list-sessions">
 <div class="sidebar-session" id="ai_row" session-id="ai1">
   <div class="session-swipe session-swipe--end">
     <div class="session-swipe-btn" swipe-action="more"></div>
@@ -180,7 +180,7 @@ TEST_F(SessionSwipeHitTest, EachStartButtonGetsItsTap) {
   }
 }
 
-// The PP助手 page's AI list (#home-ai-sessions, below the 600px chats list): its rows swipe the same way, and the start
+// The AI list (#ai-list-sessions, the drawer's; below the 600px chats list): its rows swipe the same way, and the start
 // side's second button is Rename.
 TEST_F(SessionSwipeHitTest, AiListRowsSwipeAndTheStartSideOffersPinAndRename) {
   constexpr int kAiY = 630;

@@ -1261,13 +1261,13 @@ void ShellHost::MountAiDrawer() {
   if (!target) {
     return;
   }
-  const std::string body = ViewCatalog::LoadBody("ai_drawer");
+  const std::string body = ViewCatalog::LoadBody("ai_list");
   if (body.empty()) {
     return;
   }
   RmlMount::MountInner(target, body);
-  // The drawer's list has its own id (the AI page's inline list stays in the DOM, hidden): its rows swipe the same.
-  if (ui::Element* list = doc->GetElementById("ai-drawer-sessions")) {
+  // The drawer is the AI list (ai_list.rml, as a split's list column is): its rows swipe as the Chats list's do.
+  if (ui::Element* list = doc->GetElementById("ai-list-sessions")) {
     drawer_session_swipe_.Attach(list, context_, [this](const std::string& thread_id, SessionSwipeAction action) {
       if (on_session_swipe_action_) {
         on_session_swipe_action_(thread_id, action);

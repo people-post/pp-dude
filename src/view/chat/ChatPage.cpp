@@ -143,10 +143,9 @@ std::optional<ListScroll> ChatPage::AiSessionListScroll() const {
   if (!document) {
     return std::nullopt;
   }
-  for (const char* id : {"ai-drawer-sessions", "ai-list-sessions", "home-ai-sessions"}) {
-    if (ui::Element* el = document->GetElementById(id); el && el->GetClientHeight() > 0.5f) {
-      return ScrollOf(el); // the one laid out (the desktop list stays in the DOM, hidden, on a phone)
-    }
+  // The AI list (ai_list.rml): a split's list column, or a stacked Home's drawer while it is open.
+  if (ui::Element* el = document->GetElementById("ai-list-sessions"); el && el->GetClientHeight() > 0.5f) {
+    return ScrollOf(el);
   }
   return std::nullopt;
 }

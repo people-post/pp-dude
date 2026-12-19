@@ -56,8 +56,9 @@
 - al3 is in progress: one view per piece.
   - The shell puts the column's class on everything the views mount in (`#shell-columns`: `column--narrow` /
     `column--wide`; the list pane adds `column--list`), and the window model has `pointer` (on a computer).
-  - One view now: forward_progress, group_list, news_reader, picture_send, people_picker, contacts, contact_detail.
-    Their `_wide` files and catalog entries are gone; their split-column rules moved from wide.rcss into
+  - One view now: forward_progress, group_list, news_reader, picture_send, people_picker, contacts, contact_detail,
+    ai_list (the phone drawer and the split column's list; it was `ai_drawer` and `ai_list_wide`). Their `_wide` files
+    and catalog entries are gone; their split-column rules moved from wide.rcss into
     components.rcss under `.column--wide`.
   - A part whose place differs by width is written twice and `.only-narrow` / `.only-wide` show one (DESIGN § 4).
   - The people picker's Forward to card takes its look from the modal frame it is in (`.shell-modal-stage
@@ -69,4 +70,6 @@
   - The contacts list and the contact page dropped the parts no layout showed: the list's own header and field search,
     the rows' badges, unread count and account line; the page's older desktop blocks (a second name field, the
     directory lines, the conversations, Message). Their model bindings stay until the present side is next touched.
-  - Next: the AI list, settings, composer, chat; `KeyForLayout` goes with the last.
+    home.rml's own desktop AI list, hidden everywhere since the list column came, went too. The AI list column now has
+    the Chats list's thin desktop scrollbar.
+  - Next: settings, composer, chat; `KeyForLayout` goes with the last.

@@ -854,6 +854,7 @@
    the header. ---- */
 .shell-body--wide .messages scrollbarvertical,
 .shell-body--wide .sidebar-sessions scrollbarvertical,
+.shell-body--wide .ai-list-sessions scrollbarvertical,
 .shell-body--wide .settings-wide-scroll scrollbarvertical,
 .shell-body--wide .settings-detail-body scrollbarvertical,
 .shell-body--wide .contact-detail-scroll scrollbarvertical,
@@ -886,6 +887,7 @@
 }
 
 .shell-body--wide .sidebar-sessions scrollbarvertical sliderbar,
+.shell-body--wide .ai-list-sessions scrollbarvertical sliderbar,
 .shell-body--wide .settings-wide-scroll scrollbarvertical sliderbar,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderbar,
 .shell-body--wide .contact-detail-scroll scrollbarvertical sliderbar,
@@ -901,6 +903,7 @@
 
 .shell-body--wide .messages scrollbarvertical sliderarrowdec,
 .shell-body--wide .sidebar-sessions scrollbarvertical sliderarrowdec,
+.shell-body--wide .ai-list-sessions scrollbarvertical sliderarrowdec,
 .shell-body--wide .settings-wide-scroll scrollbarvertical sliderarrowdec,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderarrowdec,
 .shell-body--wide .contact-detail-scroll scrollbarvertical sliderarrowdec,
@@ -910,6 +913,7 @@
 .shell-body--wide .shell-modal-stage .people-picker-preview scrollbarvertical sliderarrowdec,
 .shell-body--wide .messages scrollbarvertical sliderarrowinc,
 .shell-body--wide .sidebar-sessions scrollbarvertical sliderarrowinc,
+.shell-body--wide .ai-list-sessions scrollbarvertical sliderarrowinc,
 .shell-body--wide .settings-wide-scroll scrollbarvertical sliderarrowinc,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderarrowinc,
 .shell-body--wide .contact-detail-scroll scrollbarvertical sliderarrowinc,
@@ -923,6 +927,7 @@
 
 .shell-body--wide .messages scrollbarvertical slidertrack,
 .shell-body--wide .sidebar-sessions scrollbarvertical slidertrack,
+.shell-body--wide .ai-list-sessions scrollbarvertical slidertrack,
 .shell-body--wide .settings-wide-scroll scrollbarvertical slidertrack,
 .shell-body--wide .settings-detail-body scrollbarvertical slidertrack,
 .shell-body--wide .contact-detail-scroll scrollbarvertical slidertrack,
@@ -2968,36 +2973,10 @@
   display: none;
 }
 
-/* ================= AI (design step 3, page C; ai_list_wide.rml, the AI home in home.rml) =================
-   The list column is the phone's "Conversation history" drawer; the right column is the AI home (the mascot over the
-   phone's two-line ask-AI card, then the chips) or the picked conversation. The composer card itself is the phone's
-   (generated above). */
-.shell-body--wide .ai-list-panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 0;
-}
-
-.shell-body--wide .ai-list-sessions {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.shell-body--wide .ai-list-count {
-  flex: none;
-  padding: 8dp 16dp 12dp 16dp;
-  text-align: center;
-}
-
-.shell-body--wide .ai-list-count .ai-drawer-count-text {
-  margin: 0;
-  font-size: 13dp;
-  line-height: 18dp;
-}
-
+/* ================= AI (design step 3, page C; ai_list.rml as the list column, the AI home in home.rml) =========
+   The list column is the phone's "Conversation history" drawer, one view (its rules: components.rcss); the right column
+   is the AI home (the mascot over the phone's two-line ask-AI card, then the chips) or the picked conversation. The
+   composer card itself is the phone's (generated above). */
 /* The AI home: no "PP" heading (the phone has none); the mascot, the card, the chips, as a centred column. */
 .shell-body--wide .home-header {
   display: none;
@@ -3056,11 +3035,6 @@
 
 .shell-body--wide .home-composer-mount {
   padding: 0;
-}
-
-/* The AI list's own header is "Conversation history": a little smaller than the other columns' one-word titles. */
-.shell-body--wide .ai-list-header .sidebar-header-title {
-  font-size: 22dp;
 }
 
 /* The tail of a picture card (the last picture of a run): the phone draws it behind the card (z-index -1) so its inner

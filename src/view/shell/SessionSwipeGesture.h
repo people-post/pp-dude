@@ -22,12 +22,12 @@ namespace pp::dude::view {
 
 /**
  * Where a swipe list is and how its rows look to the gesture. The defaults are the phone Chats lists (the Chats page,
- * the AI page's list, the AI drawer's): `sidebar-session` rows with a `session-id`, 74dp buttons, three on the right
- * and two on the left. Another list (New chat's contacts) gives its own.
+ * the AI list in its drawer): `sidebar-session` rows with a `session-id`, 74dp buttons, three on the right and two on
+ * the left. Another list (New chat's contacts) gives its own.
  */
 struct SessionSwipeGestureConfig {
   /** Ids of the elements that hold the rows: a row counts only inside one of them. */
-  std::vector<std::string> list_ids = {"sidebar-sessions", "home-ai-sessions", "ai-drawer-sessions"};
+  std::vector<std::string> list_ids = {"sidebar-sessions", "ai-list-sessions"};
   std::string row_class = "sidebar-session";
   /** The row's attribute that names it (given back to the action callback). */
   std::string id_attribute = "session-id";
