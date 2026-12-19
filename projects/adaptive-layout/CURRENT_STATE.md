@@ -114,6 +114,18 @@
     600–763dp, the rail beside a stacked column, now has the rail's look and its layers; the picture preview's tray
     spans the stacked column there. The people picker's Forward to asks for `modal` in every layout (it asked on a
     computer only); the capsule's sheet ignores it.
-  - Still on the column: the result pill and the banner (`ShellFeedback`), the desktop status bar, the QR sides
-    (present). Rules in rail.rcss that are the input's move under `input--pointer` over time (AL008).
-  - Next: al4, the docs.
+  - The result pill and the banner (`ShellFeedback`: one short pill at a time and no top banner with the capsule) and
+    the desktop status bar (`ShellStatusbar`: a computer with the rail) follow the top level too; beside the rail the
+    stacked column's pill centres on the column.
+  - Still on the column: the QR sides (present, its owner's next touch). The status bar is still a computer's only:
+    whether a tablet's rail shows it is open. Rules in rail.rcss that are the input's move under `input--pointer` over
+    time (AL008).
+- al4 is built: the docs.
+  - docs/ui/WINDOW_SHELL.md speaks the one model: the terms (moved here from DESIGN), the widths, one stack in two
+    presentations, the routes, the layers by the top level, the views and the looks (AL008); its sections no longer say
+    expanded or compact, the 768dp switch, `SetPrimaryPane` or the pushed layer over the window.
+  - docs/ui/UI_DESIGN_SYSTEM.md: the widths, the rail's rules, menus and pickers by display or input.
+  - projects/nav-stacks DESIGN § 7 (the wide layout) is marked superseded.
+- Left for later: the hover bars and right-click menus by the input (DESIGN § 4; the message hover bar is `.only-wide`
+  today, so the phone's rows carry it hidden), the rail.rcss rules that are the input's, the input detected instead of
+  taken from being on a computer, and the open questions of DESIGN § 7.

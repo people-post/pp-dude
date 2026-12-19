@@ -4,64 +4,8 @@ Decisions: [DECISIONS.md](DECISIONS.md) (AL001–AL008). This file says how they
 
 ## Terms
 
-The names we use for these pieces in talk, docs and, after the build, in code (Hongwei, 2026-12-18).
-
-**The window**
-
-| Name | Meaning | In code (since al2) |
-|---|---|---|
-| Capsule layout | The tab capsule at the bottom; a window under 600dp | `ShellState::rail` false |
-| Rail layout | Tabs on a 64dp rail on the left; a window of 600dp and more | `ShellState::rail` |
-| Column | The area beside the rail or above the capsule, where a tab's pages show | `ShellState::column_width_dp` |
-
-**A tab's pages**
-
-| Name | Meaning |
-|---|---|
-| Stack | A tab's pages, from its root page up; every tab keeps its own |
-| Root page | A tab's first page: the chats, the contacts, the settings home, the AI list |
-| Top page | The page on top of the stack |
-| Push / Back | Open a page onto the stack / return to the one under it |
-| Split | A column of 700dp and more: the root page on the left, the top page beside it (`ColumnLayout::Split`) |
-| Stacked | A column under 700dp: one page at a time, with back (`ColumnLayout::Stacked`) |
-| List side / Detail side | The two sides of a split column |
-| Empty detail | The detail side with nothing open |
-| Stack bar | The bar over the top page: the back chevron, the title, the buttons. A split column also has the list side's bar |
-
-**Over the window** (never in a stack)
-
-| Name | Meaning |
-|---|---|
-| Layer | Anything over the window: a sheet, a card, a dialog, a menu, the call screens |
-| Sheet | A task (Forward to, new chat) rising from the bottom, in the capsule layout |
-| Card | The same task centred, in the rail layout |
-| Action sheet | Options from the bottom, in the capsule layout |
-| Menu | The same options at the pointer or the tap, in the rail layout |
-| Row menu | A row's options on a right click |
-| Drawer | Home's AI list sliding in from the left, when Home is stacked |
-| Side panel | Ask AI beside the column |
-
-**Pieces and looks**
-
-| Name | Meaning |
-|---|---|
-| View | One screen piece, one file, for every width |
-| Width class | The class the shell puts on a column for its views: narrow, wide or list side |
-| Capsule look / Rail look | The window's chrome and what goes over it, by the display (AL008); never the device |
-| Pointer / Touch | The kind of input; hover and the right click belong to the pointer, never to a width |
-| Route | What a feature asks to open (a chat, a contact, a settings section, a page); the shell decides where it shows |
-
-**Elsewhere in the UI**
-
-| Name | Meaning |
-|---|---|
-| Plus card | The card from the composer's "+" ([INPUT.md](../../docs/ui/INPUT.md)) |
-| Emoji keyboard | The in-app emoji panel standing in for the phone's emoji keyboard |
-| Keyboard | The on-screen keyboard or the emoji keyboard, one at a time; it follows its page ([INPUT.md](../../docs/ui/INPUT.md) § The keyboard, once merged) |
-| Frost | The blurred glass under bars and the plus card |
-| Large title | A root page's big title, folding into its bar on scroll |
-| Rubber band | A root page stretching back when pulled past its end, even when its content fits |
-| Press | A round button's pressed look ([INPUT.md](../../docs/ui/INPUT.md)) |
+The names for these pieces, agreed with Hongwei on 2026-12-18, are in
+[docs/ui/WINDOW_SHELL.md § Terms](../../docs/ui/WINDOW_SHELL.md#terms).
 
 ## 1. Today (2026-12-18, main at #1107)
 
