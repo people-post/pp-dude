@@ -4818,6 +4818,28 @@ input.checkbox:checked {
   border-color: {{bg}};
 }
 
+/* The node mark on an avatar (components.rcss): an accent disc, a white server, a ring in the colour behind the avatar. */
+.node-mark {
+  background-color: {{accent}};
+  border-color: {{bg}};
+}
+
+.node-mark svg {
+  image-color: {{label-on-accent}};
+}
+
+.shell-layer-compact .sidebar-session--pinned .node-mark {
+  border-color: {{bg-card-2}};
+}
+
+.contact-detail-panel .node-mark {
+  border-color: {{bg-grouped}};
+}
+
+.chat-header-avatar-hit .node-mark {
+  border-color: {{bg-chrome}};
+}
+
 .shell-body--rail .sidebar-session-call {
   color: {{success}};
 }

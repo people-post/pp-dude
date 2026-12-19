@@ -1,4 +1,5 @@
 #include "app/Application.h"
+#include "present/NodeUsers.h"
 #include "present/ErrorText.h"
 #include "platform/ui/PlatformNavigation.h"
 #include "platform/CallSystemUi.h"
@@ -22,6 +23,7 @@
 #include "platform/PlatformUserHints.h"
 #include "core/types/Localized.h"
 #include "core/net/BackendGuestLlmClient.h"
+#include "core/people/AccountKeyResolver.h"
 #include "core/net/HttpClient.h"
 #include "core/net/BackendLlmKeyRenewal.h"
 
@@ -2178,6 +2180,19 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   chat_->BindMessagingUi(std::move(messaging_ui));
 
   contacts_->BindContactsPorts(MakeMessagingContactsPorts(messaging));
+  // The avatar mark of someone who receives on a node: from the cards this device keeps, read through the session (its
+  // resolver is there only while the profile is open). One memo per bring-up, so a profile switch starts afresh.
+  auto node_users = std::make_shared<NodeUsers>([this](const std::string& account_id) -> std::optional<PeerCardRecord> {
+    AccountKeyResolver* account_keys = product_ ? product_->Runtimes().account_keys.get() : nullptr;
+    if (account_keys == nullptr) {
+      return std::nullopt;
+    }
+    auto kept = account_keys->Kept(account_id);
+    return kept ? std::move(*kept) : std::nullopt;
+  });
+  const auto uses_node = [node_users](const std::string& account_id) { return node_users->UsesNode(account_id); };
+  contacts_->BindNodeUsers(uses_node);
+  chat_->BindNodeUsers(uses_node);
   // A failed message's "update their card" is the contact page's refresh (the same hub call).
   chat_->BindRefreshContact(MakeMessagingContactsPorts(messaging).refresh_contact);
   call_->BindCallPorts(MakeCallFunctionalPorts(*call_ui_, messaging, store_.IsInitialized() ? &store_ : nullptr));
@@ -3306,6 +3321,8 @@ bool Application::MountPresenters(ui::Context* context) {
       contacts_shell_bridge_->Clear();
     }
     contacts_->BindContactsPorts({});
+    contacts_->BindNodeUsers(nullptr);
+    chat_->BindNodeUsers(nullptr);
     chat_->BindRefreshContact({});
     contacts_->BindSessionStore(nullptr);
     settings_->BindShowMyQr({});
@@ -4173,6 +4190,8 @@ void Application::Shutdown() {
     contacts_shell_bridge_->Clear();
   }
   contacts_->BindContactsPorts({});
+  contacts_->BindNodeUsers(nullptr);
+  chat_->BindNodeUsers(nullptr);
   chat_->BindShellNavigation({});
   chat_->BindShellFeedback({});
   chat_->BindSurfaceNotify({});

@@ -201,6 +201,29 @@ TEST_F(ChatWideLayoutTest, TheHeaderHasCallSearchAndMoreInsideItAtEveryWidth) {
   }
 }
 
+// The node mark (Hongwei 2026-12-19): a direct chat with someone who receives on an independent node marks the header's
+// avatar; the model's thread_uses_node is all that shows it.
+TEST_F(ChatWideLayoutTest, TheHeadersAvatarIsMarkedForSomeoneWhoUsesANode) {
+  ShowChat();
+  Load(ConversationWidth(1280));
+  ui::Element* mark = First("node-mark");
+  ASSERT_NE(mark, nullptr);
+  EXPECT_EQ(mark->GetComputedValues().display(), ui::Style::Display::None) << "no node, no mark";
+  state.thread_uses_node = true;
+  DataModelHost::Instance().Dirty("chat", "thread_uses_node");
+  context->Update();
+  context->Update();
+  mark = First("node-mark");
+  ASSERT_NE(mark, nullptr);
+  ASSERT_NE(mark->GetComputedValues().display(), ui::Style::Display::None);
+  const Box avatar = BoxOf(First("chat-header-avatar"));
+  EXPECT_FLOAT_EQ(BoxOf(mark).right, avatar.right + 2.f) << "on the avatar's lower-right corner";
+  EXPECT_FLOAT_EQ(BoxOf(mark).bottom, avatar.bottom + 2.f);
+  document->Close();
+  state.thread_uses_node = false;
+  context->Update();
+}
+
 // The top bar's "Ask AI" (DEV/DESIGN-desktop-ui.md step 3): a pill between search and More that toggles the ask-AI side
 // panel; wide layout only (the phone's chat.rml has none: its ask-AI stays in "More"); shown for chats with people.
 TEST_F(ChatWideLayoutTest, TheHeaderHasAskAiBetweenSearchAndMoreAndItShowsTheOpenState) {

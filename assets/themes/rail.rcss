@@ -499,6 +499,7 @@
 
 .shell-body--rail .chat-header-avatar-hit {
   display: block;
+  position: relative;
   flex-shrink: 0;
   padding: 2dp;
   margin: 0 -2dp;
@@ -1657,8 +1658,6 @@
   overflow-y: auto;
 }
 
-.shell-body--rail .contacts-detail-body,
-.shell-body--rail .contacts-actions,
 .shell-body--rail .contact-detail-panel .contacts-trust-badge,
 .shell-body--rail .contact-detail-panel .contacts-row-subtitle--desktop {
   display: none;
@@ -1688,6 +1687,20 @@
 
 .shell-body--rail .contact-detail-avatar-frame .avatar-letter {
   font-size: 40dp;
+}
+
+.shell-body--rail .contact-detail-avatar-row .node-mark {
+  right: 0;
+  bottom: 0;
+  width: 28dp;
+  height: 28dp;
+  border-width: 3dp;
+  border-radius: 14dp;
+}
+
+.shell-body--rail .contact-detail-avatar-row .node-mark svg {
+  width: 14dp;
+  height: 14dp;
 }
 
 .shell-body--rail .contact-detail-title-block {

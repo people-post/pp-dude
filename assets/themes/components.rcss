@@ -4834,6 +4834,7 @@ select selectbox option {
 /* The tap box around the avatar: 44dp, the negative margin keeps the avatar where it was. */
 .shell-stack-bar .chat-bar .chat-header-avatar-hit {
   display: block;
+  position: relative;
   flex-shrink: 0;
   padding: 2dp;
   margin: 0 -2dp;
@@ -10999,6 +11000,53 @@ input.checkbox {
   font-size: 13dp;
 }
 
+/* The node mark (Hongwei 2026-12-19): a person who receives on an independent node, their own or a friend's, has a small
+   round mark on the avatar's lower right: a server on a disc, ringed in the colour behind the avatar (colors.rcss.tmpl).
+   The avatar clips (overflow: hidden), so the mark sits beside it in a host the avatar's size: the chats and contacts
+   rows, the contact page and the chat header. 16dp on a 40-48dp avatar; the contact page's is larger, below. */
+.avatar-mark-host {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+}
+
+.node-mark {
+  display: flex;
+  position: absolute;
+  right: -2dp;
+  bottom: -2dp;
+  width: 16dp;
+  height: 16dp;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border-width: 2dp;
+  border-radius: 8dp;
+}
+
+.node-mark svg {
+  width: 8dp;
+  height: 8dp;
+}
+
+/* The header's avatar sits in a 2dp tap margin: the mark keeps the same place on the avatar. */
+.chat-header-avatar-hit .node-mark {
+  right: 0;
+  bottom: 0;
+}
+
+/* The contact page's 64dp avatar (96dp on a phone and in the wide layout, below). */
+.contact-detail-avatar-row .node-mark {
+  width: 22dp;
+  height: 22dp;
+  border-radius: 11dp;
+}
+
+.contact-detail-avatar-row .node-mark svg {
+  width: 12dp;
+  height: 12dp;
+}
+
 .contact-detail-avatar-row {
   align-items: center;
   gap: 12dp;
@@ -14244,6 +14292,20 @@ input.checkbox {
 
 .shell-layer-compact .contact-detail-avatar-frame .avatar-letter {
   font-size: 40dp;
+}
+
+.shell-layer-compact .contact-detail-avatar-row .node-mark {
+  right: 0;
+  bottom: 0;
+  width: 28dp;
+  height: 28dp;
+  border-width: 3dp;
+  border-radius: 14dp;
+}
+
+.shell-layer-compact .contact-detail-avatar-row .node-mark svg {
+  width: 14dp;
+  height: 14dp;
 }
 
 .shell-layer-compact .contact-detail-title-block {

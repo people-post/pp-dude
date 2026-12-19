@@ -987,6 +987,7 @@
     "contacts.relay.reach.not_registered": "Doesn't have this account",
     "contacts.relay.reach.unreachable": "Couldn't reach",
     "contacts.relay.reach.identity_mismatch": "Not used: it doesn't match this contact's card",
+    "people.uses_node": "Uses an independent node",
     "contacts.conversations": "Conversations",
     "contacts.remove_button": "Remove contact…",
     "contacts.actions_hint": "A private encrypted chat adds a key only the two of you hold; an encrypted chat is end-to-end encrypted too.",

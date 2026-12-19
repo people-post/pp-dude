@@ -979,6 +979,7 @@
     "contacts.relay.reach.not_registered": "没有这个账号",
     "contacts.relay.reach.unreachable": "连不上",
     "contacts.relay.reach.identity_mismatch": "未使用：与这位联系人的名片不符",
+    "people.uses_node": "使用独立节点",
     "contacts.conversations": "对话",
     "contacts.remove_button": "移除联系人…",
     "contacts.actions_hint": "隐私加密聊天多一层只有你们两人才有的密钥；普通加密聊天也是端到端加密的。",

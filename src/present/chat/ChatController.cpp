@@ -386,6 +386,7 @@ ChatController::ChatController()
               .thread_avatar_tone = chat_.thread_avatar_tone,
               .thread_icon_src = chat_.thread_icon_src,
               .thread_has_icon = chat_.thread_has_icon,
+              .thread_uses_node = chat_.thread_uses_node,
               .compose_disabled = chat_.compose_disabled,
               .show_attach_button = chat_.show_attach_button,
               .show_thread_actions = chat_.show_thread_actions,
@@ -768,7 +769,9 @@ ChatController::ChatController()
       .on_changed = [this]() { ApplySessionList(); },
       .prefs_failed = []() { UserFeedback::Fail(ViewText("sidebar.error.prefs_failed")); },
       .prose = [](const std::string& text) { return StructuredTextParser::PlainText(text); },
+      .uses_node = [this](const std::string& account_id) { return uses_node_ && uses_node_(account_id); },
   });
+  chrome_.SetUsesNode([this](const std::string& account_id) { return uses_node_ && uses_node_(account_id); });
   // Measurement (chat.window): a page of older rows loaded; read the memory a second later, once they are drawn.
   scroller_.SetOnOlderLoaded([this]() { ScheduleChatWindowMetric(std::chrono::seconds(1), /*exited=*/false); });
   scroller_.SetDirtyTurns([this]() {
@@ -2124,6 +2127,7 @@ SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from) {
   row.avatar_letter = from.avatar_letter.c_str();
   row.avatar_tone = from.avatar_tone;
   row.has_icon = !from.icon_path.empty();
+  row.uses_node = from.uses_node;
   row.icon_src = from.icon_path.c_str();
   row.kind = from.kind.c_str();
   row.unread_count = from.unread_count;

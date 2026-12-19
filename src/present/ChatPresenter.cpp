@@ -1,5 +1,6 @@
 #include "conversation/types/GroupSendErrors.h"
 #include "present/ChatPresenter.h"
+#include "present/NodeUsers.h"
 
 #include "conversation/GroupPermissions.h"
 
@@ -464,6 +465,9 @@ void ChatPresenter::Refresh() {
       const AvatarGlyph glyph = MakeAvatarGlyph(row.from_stranger ? label.title : row.title, label.stable_id);
       row.avatar_letter = glyph.letter;
       row.avatar_tone = glyph.tone;
+    }
+    if (const std::string account = DirectChatAccount(thread); callbacks_.uses_node && !account.empty()) {
+      row.uses_node = callbacks_.uses_node(account);
     }
     if (thread.kind == ThreadKind::Direct && label.contact_id) {
       row.contact_id = *label.contact_id;

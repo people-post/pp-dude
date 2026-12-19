@@ -178,9 +178,13 @@ std::string ThreadKindClass(const ThreadChannel channel) {
   return "ai";
 }
 
-ContactsController::ContactListRow ToContactListRow(const Contact& contact, const MessagingContactsPorts& ports) {
+ContactsController::ContactListRow ToContactListRow(const Contact& contact, const MessagingContactsPorts& ports,
+                                                    const std::function<bool(const std::string&)>& uses_node) {
   ContactsController::ContactListRow row;
   row.id = contact.id.c_str();
+  if (uses_node) {
+    row.uses_node = uses_node(PrimaryIdOfKind(contact, mesh::ContactIdKind::Account));
+  }
   const std::string title = ContactEffectiveTitle(contact);
   row.title = title.empty() ? ViewText("people_picker.unnamed").c_str() : title.c_str();
   row.subtitle = PrimaryIdentityValue(contact).c_str();
@@ -644,7 +648,7 @@ void ContactsController::SyncFromStore() {
   rows.reserve(stored->size());
   for (const Contact& contact : *stored) {
     if (ContactMatchesQuery(contact, query)) {
-      rows.push_back(ToContactListRow(contact, contacts_ports_));
+      rows.push_back(ToContactListRow(contact, contacts_ports_, uses_node_));
       rows.back().starred = StarRank(starred, contact.id) >= 0;
     }
   }
@@ -796,6 +800,9 @@ void ContactsController::LoadSelectedDetail(const std::string& contact_id) {
     return;
   }
   view().selected = ToContactDetail(**contact, contacts_ports_);
+  if (uses_node_) {
+    view().selected.uses_node = uses_node_(view().selected.account_id.c_str());
+  }
   view().selected.starred = StarRank(Starred(), contact_id) >= 0;
   view().selected.refreshing = refreshing_contacts_.count(contact_id) > 0;
   ApplyMessagingEligibility(view().selected, **contact, contacts_ports_);
@@ -1222,7 +1229,7 @@ void ContactsController::SyncNewChat() {
   std::vector<NewChatContact> input;
   std::vector<ContactListRow> rows;
   for (const Contact& contact : *stored) {
-    ContactListRow row = ToContactListRow(contact, contacts_ports_);
+    ContactListRow row = ToContactListRow(contact, contacts_ports_, uses_node_);
     row.starred = StarRank(starred, contact.id) >= 0;
     input.push_back(
         {contact.id, row.title.c_str(), contact.trust == TrustLevel::Blocked, StarRank(starred, contact.id)});
@@ -2332,7 +2339,7 @@ void ContactsController::SyncBlocked() {
     return;
   }
   for (const Contact& contact : BlockedContactsByName(*stored)) {
-    view().blocked_rows.push_back(ToContactListRow(contact, contacts_ports_));
+    view().blocked_rows.push_back(ToContactListRow(contact, contacts_ports_, uses_node_));
   }
 }
 

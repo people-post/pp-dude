@@ -66,6 +66,7 @@ bool ContactsModel::RegisterModel(ui::Context* context) {
           list_handle.RegisterMember("icon_src", &ContactListRow::icon_src);
           list_handle.RegisterMember("avatar_letter", &ContactListRow::avatar_letter);
           list_handle.RegisterMember("avatar_tone", &ContactListRow::avatar_tone);
+          list_handle.RegisterMember("uses_node", &ContactListRow::uses_node);
           list_handle.RegisterMember("starred", &ContactListRow::starred);
         }
         if (auto identity_handle = ctor.RegisterStruct<ContactIdentityRow>()) {
@@ -134,6 +135,7 @@ bool ContactsModel::RegisterModel(ui::Context* context) {
           detail_handle.RegisterMember("refreshing", &ContactDetail::refreshing);
           detail_handle.RegisterMember("relay_host", &ContactDetail::relay_host);
           detail_handle.RegisterMember("relay_reach", &ContactDetail::relay_reach);
+          detail_handle.RegisterMember("uses_node", &ContactDetail::uses_node);
           detail_handle.RegisterMember("has_icon", &ContactDetail::has_icon);
           detail_handle.RegisterMember("icon_src", &ContactDetail::icon_src);
           detail_handle.RegisterMember("avatar_letter", &ContactDetail::avatar_letter);
