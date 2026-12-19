@@ -151,7 +151,7 @@ struct ChatScreenState {
   bool show_thread_menu = false;
   /** The "⋯" menu offers "Search" (a chat is open and messaging is ready). */
   bool show_search = false;
-  /** Wide layout only (chat_wide.rml): the top bar's "Ask AI" button shows (a chat with people, messaging ready), and
+  /** A split only (chat_bar.rml's .only-wide key): the header's "Ask AI" button shows (a chat with people, messaging ready), and
    *  the side panel it toggles is open. */
   bool show_ask_ai_side = false;
   bool ask_ai_side_open = false;

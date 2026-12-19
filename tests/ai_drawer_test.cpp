@@ -211,7 +211,8 @@ TEST(AiDrawerTest, AnAiConversationsBarHasANewConversationButton) {
   EXPECT_EQ(ViewCatalog::BarKey(ShellLayout::StackBarView(state, ShellLayout::Stack(state).Top())), "chat_bar");
   EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "new_chat()"));
   const std::string bar = ViewCatalog::LoadFile(std::string(PP_BROWSER_ASSETS_DIR) + "/views/chat_bar.rml");
-  EXPECT_TRUE(Has(bar, "<div class=\"stack-bar-items row\" data-if=\"thread_is_ai\">"));
+  EXPECT_TRUE(Has(bar, "<div class=\"stack-bar-items row only-narrow\" data-if=\"thread_is_ai\">"))
+      << "the stack bar's; a split has the AI list's own";
   EXPECT_TRUE(Has(bar, "data-model=\"shell\" data-event-click=\"new_chat()\""));
 }
 

@@ -5,8 +5,18 @@
      data-class-chat-shell--group="thread_is_group"
      data-class-chat-shell--e2e="thread_is_private"
      data-class-chat-panel--searching="search_open">
-  <!-- The header (avatar, name, path line; call and more; the search and forward rows) is the stack bar's
-       (chat_bar.rml, projects/nav-stacks § 3). -->
+  <!-- The header (avatar, name, path line; call, search, Ask AI and more; the search and forward rows) is one view,
+       chat_bar.rml: stacked, the shell mounts it in the stack bar (projects/nav-stacks § 3); in a split's detail column,
+       in this strip (ShellHost::MountPaneBodies, #pane-bar-chat). The strip floats over the transcript; its first child
+       (.bar-material, childless) carries the bar colour and, while the shell row is frosted (Transparency on), the
+       blur (wide.rcss). -->
+  <div class="chat-header-strip only-wide">
+    <div class="bar-material"></div>
+    <div class="chat-header-bar-mount" id="pane-bar-chat"></div>
+  </div>
+  <!-- A split: the call cards' place, empty (no height) until a call shows its card here, under the header and above
+       the banners; ShellHost mounts it (#pane-call-slot-chat). Other pages get theirs from ShellLayoutRml. -->
+  <div class="shell-pane-call-slot only-wide" id="pane-call-slot-chat"><div class="shell-pane-call-ring" id="pane-call-ring-chat"></div><div class="shell-pane-call-live" id="pane-call-live-chat"></div></div>
   <!-- Phones: a group call goes on here (DEV/PLAN-ui-batch8-group-pages.md 4, mockup 06-GroupLive). -->
   <div class="chat-call-bar" data-if="call_bar_text != '' && !search_open">
     <span class="chat-call-bar-dot"></span>
@@ -77,8 +87,8 @@
            data-class-message-row-search-current="row.search_current"
            data-class-message-row-forward-mode="row.forward_mode"
            data-attr-message-id="row.message_id">
-        <!-- Choosing messages to forward: a tick on the rows that can go, and a cover over the whole row so that a tap
-             anywhere (a link, a phone number, a card) only ticks or unticks it. -->
+        <!-- Choosing messages to forward: a tick on the rows that can go, and a cover over the whole row so that a tap or
+             a click anywhere (a link, a phone number, a card, a selection) only ticks or unticks it. -->
         <div class="message-forward-check" data-if="row.forward_mode && row.forward_ok"
              data-class-message-forward-check--on="row.forward_ticked"></div>
         <div class="message-forward-cover" data-if="row.forward_mode"
@@ -116,7 +126,35 @@
         <p class="sender-label muted" data-if="row.sender_label != ''">
           <span>{{row.sender_label}}</span><span class="chat-time-inline muted" data-if="row.time_label != ''"> · <span>{{row.time_label}}</span></span>
         </p>
-        <div selectable="text" data-model="chat" data-rml="row.content_rml"></div>
+        <div class="msg-hover">
+          <div selectable="text" data-model="chat" data-rml="row.content_rml"></div>
+          <!-- A split: the pointer over a message BUBBLE (not the row's empty space, the avatar or the name; wide.rcss
+               .msg-hover) shows its bar: five used reactions (the message menu's own row, bar_emojis), "+" (the full
+               emoji picker), Edit (where the menu offers it), Forward (text and cards), Reply, and "..." (the whole
+               message menu). Same items and handlers as ChatMenus. -->
+          <div class="msg-bar only-wide" data-if="row.has_actions && !row.forward_mode">
+            <button class="msg-bar-emoji" type="button" data-for="e : bar_emojis" data-if="row.bar_react"
+                    data-event-click="msg_bar_emoji(row.message_id, e.emoji)"><span class="msg-bar-emoji-glyph">{{e.emoji}}</span></button>
+            <button class="msg-bar-btn" type="button" data-if="row.bar_react" data-event-click="msg_bar_react()">
+              <svg src="../icons/v2/plus.svg" width="18" height="18"></svg>
+            </button>
+            <span class="msg-bar-sep" data-if="row.bar_react"></span>
+            <!-- Edit: only where the message menu offers it (own text within the edit window), the same action. -->
+            <button class="msg-bar-btn msg-bar-edit" type="button" data-if="row.can_edit" data-event-click="msg_bar_edit(row.message_id)">
+              <svg src="../icons/v2/pencil.svg" width="18" height="18"></svg>
+            </button>
+            <!-- Forward: text and contact cards (the menu's forward_message), between Edit and Reply. -->
+            <button class="msg-bar-btn msg-bar-forward" type="button" data-if="row.bar_forward" data-event-click="msg_bar_forward()">
+              <svg src="../icons/v2/forward.svg" width="18" height="18"></svg>
+            </button>
+            <button class="msg-bar-btn" type="button" data-if="row.bar_reply" data-event-click="msg_bar_reply()">
+              <svg src="../icons/v2/reply.svg" width="18" height="18"></svg>
+            </button>
+            <button class="msg-bar-btn" type="button" data-event-click="msg_bar_more()">
+              <svg src="../icons/v2/more.svg" width="18" height="18"></svg>
+            </button>
+          </div>
+        </div>
         </div>
         </div>
       </div>

@@ -439,6 +439,19 @@
   padding: 0;
 }
 
+/* The conversation's header strip (chat.rml): the chat's bar view (chat_bar.rml, mounted in #pane-bar-chat) over the
+   strip's material. */
+.shell-body--wide .chat-header-strip {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: 64dp;
+}
+
+.shell-body--wide .chat-header-strip .stack-bar-block {
+  height: 64dp;
+}
+
 .shell-body--wide .chat-header {
   position: relative;
   z-index: 3;
@@ -452,15 +465,15 @@
 /* The header strip floats over the transcript like the phone chat's bar (the transcript's scroller reaches up under
    it, see .messages below). The strip itself is clear: the engine draws no backdrop blur on an element with a z-index
    and children, so its first child (.bar-material, childless) carries the bar colour and, while the shell row is
-   frosted (Transparency on, ShellInterruption::ResolveFrost), the phone bars' blur. Its rows are positioned so they
-   paint above that child. At most two blurs in the wide frame: this strip and the composer strip. */
+   frosted (Transparency on, ShellInterruption::ResolveFrost), the phone bars' blur. The header's rows are positioned so
+   they paint above that child. At most two blurs in the wide frame: this strip and the composer strip. */
 .shell-body--wide .chat-header > .chat-search-bar,
 .shell-body--wide .chat-header > .chat-header-main,
 .shell-body--wide .chat-header > .chat-header-actions {
   position: relative;
 }
 
-.shell-body--wide .shell-pane-row--frost .chat-header > .bar-material {
+.shell-body--wide .shell-pane-row--frost .chat-header-strip > .bar-material {
   backdrop-filter: blur(20px);
 }
 
@@ -739,7 +752,7 @@
 }
 
 /* The message BUBBLE under the pointer: a small row at its top (the used reactions, +, reply, more). The hover target is
-   .msg-hover (chat_wide.rml): it holds the message's content and the bar, and is hovered only while the pointer is over a
+   .msg-hover (chat.rml): it holds the message's content and the bar, and is hovered only while the pointer is over a
    bubble or the bar. The empty row space beside a bubble, the avatar and the name are not under it: the wrapper and the
    content's own full-width block take no pointer events (a hover still counts for them while a bubble below is under the
    pointer), everything inside the content takes them again, so a bubble keeps its clicks, selection and right click. */
@@ -2944,7 +2957,7 @@
   cursor: pointer;
 }
 
-/* ---- Choosing messages to forward (chat_wide.rml, composer.rml): the phone's bars, in the conversation column.
+/* ---- Choosing messages to forward (chat_bar.rml, composer.rml): the phone's bars, in the conversation column.
    The top bar takes the header's place (the strip's material stays under it); the Forward button takes the composer's
    place, one 160dp pill on the strip's centre line; a row makes room for its tick, and its cover (above the
    hover bar and the content, whose own clicks it takes) turns every click on the row into a tick. ---- */

@@ -139,19 +139,15 @@ TEST(ViewCatalogAssetsTest, TheRecoveryGridIsExpandedIntoThePageHost) {
   pbr::IAssetLocator::SetInstance(nullptr);
 }
 
-// The wide layout mounts a page's own wide view when it has one; every other page, and the phone, keep their view.
-TEST(ViewCatalogKeyTest, TheWideLayoutPicksAPagesWideViewWhenItHasOne) {
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("chat", true), "chat_wide");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("composer", true), "composer") << "one view (adaptive-layout AL005)";
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("chat", false), "chat");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("sidebar", true), "sidebar");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("chat_wide", false), "chat_wide");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("contacts", true), "contacts") << "one view (adaptive-layout AL005)";
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("contact_detail", true), "contact_detail");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("settings", true), "settings");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("settings", false), "settings");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("contacts", false), "contacts");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("contact_detail", false), "contact_detail");
+// One view file per piece (adaptive-layout AL005): no view has a wide copy, and none is registered.
+TEST(ViewCatalogKeyTest, NoViewHasAWideCopy) {
+  for (const std::string& path : pbr::ViewCatalog::KnownViewPaths()) {
+    EXPECT_EQ(path.find("_wide."), std::string::npos) << path;
+  }
+  for (const auto& entry :
+       std::filesystem::directory_iterator(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views")) {
+    EXPECT_EQ(entry.path().filename().string().find("_wide."), std::string::npos) << entry.path();
+  }
 }
 
 // A page's items in its stack's bar on phones are its `<key>_bar` view (projects/nav-stacks § 3); a page without items

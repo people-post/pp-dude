@@ -53,7 +53,7 @@
   {Stacked, Split}; the field and the window binding are `column_layout` ("stacked" / "split"); the layout-change hooks
   are `OnLayoutChanged` / `SetOnLayoutChanged`. The rail is `ShellState::rail`. Prose that still says "compact" or
   "the wide layout", and docs/ui, change with al3 and al4.
-- al3 is in progress: one view per piece.
+- al3 is built: one view per piece.
   - The shell puts the column's class on everything the views mount in (`#shell-columns`: `column--narrow` /
     `column--wide`; the list pane adds `column--list`), and the window model has `pointer` (on a computer).
   - One view now: forward_progress, group_list, news_reader, picture_send, people_picker, contacts, contact_detail,
@@ -98,4 +98,12 @@
     microphone in the phone's chat. The guard test tries every marked part in a settings page and in a composer row.
   - The rail beside a stacked column (AL003) stays over it: the column is a stacking context (z-index 0) and the rail
     one above, so a page a push slides left goes under the rail.
-  - Next: chat; `KeyForLayout` goes with it.
+  - The chat is one view: `chat_wide` merged into `chat.rml`, and its header is one view too, `chat_bar.rml`. Stacked,
+    the stack bar mounts it as before; a split mounts it in the chat page's header strip (`.chat-header-strip
+    .only-wide`, `#pane-bar-chat`; ShellHost::MountPaneBodies mounts a page's `<key>_bar` there when the page has the
+    place). The bar's search and Ask AI keys are `.only-wide`, the AI conversation's new-conversation key
+    `.only-narrow`; the phone bar's rules name the stack bar (`.shell-stack-bar .chat-bar`) so they stay out of the
+    strip. The split's call slot and the message hover bar are `.only-wide` parts of the page; every row now carries
+    the hover wrapper, and the phone's rows carry the hidden bar too.
+  - `ViewCatalog::KeyForLayout` is gone: no view has a `_wide` copy (a test holds it).
+  - Next: al4, the docs.

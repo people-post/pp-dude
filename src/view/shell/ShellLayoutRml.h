@@ -54,7 +54,7 @@ public:
    */
   static std::string CallSlotKey(const ShellState& state);
   /** The call slot `#pane-call-slot-<key>` with its two mounts: the ring's card (`#pane-call-ring-<key>`) above the call
-   *  going on (`#pane-call-live-<key>`). chat_wide.rml writes the same for its own. */
+   *  going on (`#pane-call-live-<key>`). chat.rml writes the same for its own (in a split). */
   static std::string CallSlotRml(const std::string& key, const char* extra_class);
   /** The PIN gate's field (field mode), focused when the gate is mounted. */
   static constexpr const char* kPinGateFieldId = "shell-pin-gate-pin";

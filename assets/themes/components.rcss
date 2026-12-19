@@ -4690,8 +4690,9 @@ select selectbox option {
 
 /* The chat's header in the stack bar (chat_bar.rml): right of the chevron (12dp + 52dp) to the screen's right edge, its
    buttons 8dp in; an AI conversation's leaves room for its new-conversation button. The whole row takes touches (the
-   avatar and the name open the person's sheet). */
-.chat-bar .chat-header {
+   avatar and the name open the person's sheet). The rules name the stack bar: the same view is a split's conversation
+   header (wide.rcss), which these must not reach. */
+.shell-stack-bar .chat-bar .chat-header {
   position: absolute;
   top: 0;
   left: 64dp;
@@ -4704,7 +4705,7 @@ select selectbox option {
   overflow: hidden;
 }
 
-.chat-bar--ai .chat-header {
+.shell-stack-bar .chat-bar--ai .chat-header {
   right: 64dp;
 }
 
@@ -4712,31 +4713,31 @@ select selectbox option {
   pointer-events: auto;
 }
 
-.chat-bar .chat-header-main {
+.shell-stack-bar .chat-bar .chat-header-main {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 8dp;
 }
 
-.chat-bar .chat-header-text {
+.shell-stack-bar .chat-bar .chat-header-text {
   flex: 1;
   min-width: 0;
 }
 
-.chat-bar .chat-header-type-icon {
+.shell-stack-bar .chat-bar .chat-header-type-icon {
   display: none;
 }
 
 /* The tap box around the avatar: 44dp, the negative margin keeps the avatar where it was. */
-.chat-bar .chat-header-avatar-hit {
+.shell-stack-bar .chat-bar .chat-header-avatar-hit {
   display: block;
   flex-shrink: 0;
   padding: 2dp;
   margin: 0 -2dp;
 }
 
-.chat-bar .chat-header-avatar {
+.shell-stack-bar .chat-bar .chat-header-avatar {
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -4747,22 +4748,22 @@ select selectbox option {
   overflow: hidden;
 }
 
-.chat-bar .chat-header-avatar .avatar-photo {
+.shell-stack-bar .chat-bar .chat-header-avatar .avatar-photo {
   width: 40dp;
   height: 40dp;
 }
 
-.chat-bar .chat-header-avatar .chat-row-avatar-letter {
+.shell-stack-bar .chat-bar .chat-header-avatar .chat-row-avatar-letter {
   font-size: 17dp;
   line-height: 22dp;
 }
 
-.chat-bar .chat-header-avatar .chat-row-avatar-icon {
+.shell-stack-bar .chat-bar .chat-header-avatar .chat-row-avatar-icon {
   width: 22dp;
   height: 22dp;
 }
 
-.chat-bar .chat-header-title {
+.shell-stack-bar .chat-bar .chat-header-title {
   font-size: 18dp;
   line-height: 23dp;
   font-weight: bold;
@@ -4773,23 +4774,23 @@ select selectbox option {
 
 /* Phones: the line under the name is the link path (direct / encrypted relay) of a 1:1 chat; the long encryption
    subtitle stays desktop-only, and a group shows only its member count. */
-.chat-bar .chat-header-meta-row {
+.shell-stack-bar .chat-bar .chat-header-meta-row {
   margin-top: 0;
 }
 
-.chat-bar .chat-peer-path--group,
-.chat-bar .chat-header-meta-row .chat-header-subtitle {
+.shell-stack-bar .chat-bar .chat-peer-path--group,
+.shell-stack-bar .chat-bar .chat-header-meta-row .chat-header-subtitle {
   display: none;
 }
 
-.chat-bar .chat-peer-link {
+.shell-stack-bar .chat-bar .chat-peer-link {
   font-size: 13dp;
   line-height: 16dp;
   opacity: 1;
   white-space: nowrap;
 }
 
-.chat-bar .chat-header-phone-subtitle {
+.shell-stack-bar .chat-bar .chat-header-phone-subtitle {
   display: block;
   margin: 0;
   font-size: 12dp;
@@ -4799,7 +4800,7 @@ select selectbox option {
   text-overflow: ellipsis;
 }
 
-.chat-bar .chat-header-subtitle {
+.shell-stack-bar .chat-bar .chat-header-subtitle {
   font-size: 13dp;
   line-height: 16dp;
   white-space: nowrap;
@@ -4807,25 +4808,25 @@ select selectbox option {
   text-overflow: ellipsis;
 }
 
-.chat-bar .chat-header-actions {
+.shell-stack-bar .chat-bar .chat-header-actions {
   gap: 0;
 }
 
-.chat-bar .chat-header-call-btn,
-.chat-bar .chat-header-more-btn {
+.shell-stack-bar .chat-bar .chat-header-call-btn,
+.shell-stack-bar .chat-bar .chat-header-more-btn {
   width: 44dp;
   height: 44dp;
   min-width: 44dp;
   border-radius: 0;
 }
 
-.chat-bar .chat-header-call-btn svg,
-.chat-bar .chat-header-more-btn svg {
+.shell-stack-bar .chat-bar .chat-header-call-btn svg,
+.shell-stack-bar .chat-bar .chat-header-more-btn svg {
   width: 26dp;
   height: 26dp;
 }
 
-.chat-bar .chat-header-call-btn--join {
+.shell-stack-bar .chat-bar .chat-header-call-btn--join {
   width: auto;
   height: 32dp;
   min-width: 0;

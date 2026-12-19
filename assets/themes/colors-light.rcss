@@ -2744,7 +2744,7 @@ input.checkbox:checked {
   image-color: #3c3c4399;
 }
 
-.chat-bar .chat-peer-link {
+.shell-stack-bar .chat-bar .chat-peer-link {
   color: #3c3c4399;
 }
 
@@ -2776,26 +2776,26 @@ input.checkbox:checked {
 }
 
 /* Phone chat: its header row in the stack bar, over the chat's bar material; no type bar, tint or round buttons. */
-.chat-bar .chat-header {
+.shell-stack-bar .chat-bar .chat-header {
   background-color: transparent;
   border-left-width: 0;
 }
 
-.chat-bar .chat-header-call-btn,
-.chat-bar .chat-header-more-btn {
+.shell-stack-bar .chat-bar .chat-header-call-btn,
+.shell-stack-bar .chat-bar .chat-header-more-btn {
   background-color: transparent;
 }
 
-.chat-bar .chat-header-call-btn svg,
-.chat-bar .chat-header-more-btn svg {
+.shell-stack-bar .chat-bar .chat-header-call-btn svg,
+.shell-stack-bar .chat-bar .chat-header-more-btn svg {
   image-color: #007aff;
 }
 
-.chat-bar .chat-header-call-btn--join {
+.shell-stack-bar .chat-bar .chat-header-call-btn--join {
   background-color: #34c759;
 }
 
-.chat-bar .chat-header-call-btn--join svg {
+.shell-stack-bar .chat-bar .chat-header-call-btn--join svg {
   image-color: #ffffff;
 }
 
@@ -2818,12 +2818,12 @@ input.checkbox:checked {
   background-color: transparent;
 }
 
-.chat-bar .chat-header-title {
+.shell-stack-bar .chat-bar .chat-header-title {
   color: #000000;
 }
 
-.chat-bar .chat-header-subtitle,
-.chat-bar .chat-header-phone-subtitle {
+.shell-stack-bar .chat-bar .chat-header-subtitle,
+.shell-stack-bar .chat-bar .chat-header-phone-subtitle {
   color: #3c3c4399;
 }
 
@@ -4780,7 +4780,7 @@ input.checkbox:checked {
   background-color: transparent;
 }
 
-.shell-body--wide .shell-pane-row--frost .chat-header > .bar-material {
+.shell-body--wide .shell-pane-row--frost .chat-header-strip > .bar-material {
   background-color: #f2f2f7c7;
 }
 

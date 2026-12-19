@@ -397,7 +397,7 @@ protected:
 TEST_F(CallRingCardTest, InTheChatPageTheCardSitsUnderTheHeaderAndPushesTheTranscriptDown) {
   Show("chat");
   ui::Element* slot = Id("pane-call-slot-chat");
-  ASSERT_NE(slot, nullptr) << "chat_wide.rml has a call slot";
+  ASSERT_NE(slot, nullptr) << "the chat page has a call slot in a split";
   ui::Element* header = First("chat-header");
   ui::Element* wrap = First("chat-messages-wrap");
   ASSERT_NE(header, nullptr);
@@ -1018,6 +1018,33 @@ TEST_F(CallRingCardTest, TheCardsMountsAreBelowThePinGate) {
   const float gate = Id("shell-pin-gate-mount")->GetProperty<float>("z-index");
   EXPECT_GT(gate, Id("shell-call-ring-mount")->GetProperty<float>("z-index"));
   EXPECT_GT(gate, Id("shell-dialog-mount")->GetProperty<float>("z-index"));
+}
+
+// The chat's header is one view (adaptive-layout AL005): a split mounts chat_bar.rml in the chat page's header strip,
+// stacked the stack bar has it and the strip stays empty, so the search field's id is in the window once either way.
+TEST_F(CallRingCardTest, TheChatsHeaderIsItsBarViewInTheStripInASplitAndInTheStackBarStacked) {
+  const auto search_fields = [this]() {
+    ui::ElementList found;
+    document_->QuerySelectorAll(found, "#search-input");
+    return found.size();
+  };
+  Show("chat");
+  ui::Element* strip = Id("pane-bar-chat");
+  ASSERT_NE(strip, nullptr);
+  EXPECT_NE(strip->QuerySelector(".chat-bar .chat-header"), nullptr) << "the split's strip holds the bar";
+  EXPECT_EQ(Count("chat-bar"), 1);
+  EXPECT_EQ(search_fields(), 1u);
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
+  host_.SyncLayout();
+  Settle();
+  ASSERT_TRUE(ShellLayout::ChatOpen(host_.State())) << "the premise: the chat stays open";
+  ASSERT_NE(Id("pane-bar-chat"), nullptr) << "the page keeps its strip, hidden";
+  EXPECT_EQ(Id("pane-bar-chat")->GetNumChildren(), 0) << "stacked, the strip is empty";
+  ASSERT_NE(Id("shell-stack-block"), nullptr);
+  EXPECT_NE(Id("shell-stack-block")->QuerySelector(".chat-bar"), nullptr) << "the stack bar holds it";
+  EXPECT_EQ(search_fields(), 1u);
 }
 
 // --- The phone is as it was ---------------------------------------------------------------------------------------

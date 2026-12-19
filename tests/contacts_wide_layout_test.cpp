@@ -67,7 +67,7 @@ std::string Asset(const char* relative) {
 
 /** A view as the shell mounts it: includes and words expanded (ViewCatalog::LoadBody). */
 std::string View(const char* key) {
-  return ViewCatalog::LoadBody(ViewCatalog::KeyForLayout(key, true));
+  return ViewCatalog::LoadBody(key);
 }
 
 constexpr const char* kContext = "contacts-wide-layout-test";
@@ -325,7 +325,6 @@ TEST_F(ContactsWideLayoutTest, TheSelectedContactIsThePhonesPageInACentredColumn
 // One page for both: a split column scrolls the full-width scroller around the 640dp page, a stacked page the page
 // itself (contact_detail.rml); the older desktop blocks (the edit field, the directory lines, Message) are gone.
 TEST_F(ContactsWideLayoutTest, TheContactPageIsOneViewInItsScroller) {
-  EXPECT_EQ(ViewCatalog::KeyForLayout("contact_detail", true), "contact_detail") << "one view (adaptive-layout AL005)";
   const std::string page = View("contact_detail");
   EXPECT_EQ(page.find("contacts-detail-body"), std::string::npos);
   EXPECT_EQ(page.find("contacts-actions"), std::string::npos);
@@ -459,8 +458,6 @@ TEST_F(ContactsWideLayoutTest, TheGroupsCardIsUnderTheTwoTilesWithItsCountAndOpe
 // One view: a stacked page shows the Groups row in the list, a split's list column the card above it (only-narrow /
 // only-wide); the header and the search above the scroll are the split's, the search in the scroll the stacked page's.
 TEST_F(ContactsWideLayoutTest, OneViewShowsTheGroupsRowStackedAndTheCardInASplit) {
-  EXPECT_EQ(ViewCatalog::KeyForLayout("contacts", true), "contacts") << "one view (adaptive-layout AL005)";
-  EXPECT_EQ(ViewCatalog::KeyForLayout("group_list", true), "group_list");
   Load(900);
   EXPECT_EQ(All(".contacts-groups-row").size(), 0u);
   EXPECT_EQ(All(".nc-actions--groups").size(), 1u);

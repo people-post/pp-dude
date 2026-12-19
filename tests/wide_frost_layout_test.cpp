@@ -136,7 +136,10 @@ protected:
     }
     const bool wide = state.column_layout == ColumnLayout::Split;
     std::string root = ShellLayoutRml(state, false, "").ShellRoot();
-    Fill(root, "pane-body-chat", Asset(wide ? "views/chat_wide.rml" : "views/chat.rml"));
+    Fill(root, "pane-body-chat", Asset("views/chat.rml"));
+    if (wide) {
+      Fill(root, "pane-bar-chat", Asset("views/chat_bar.rml"));
+    }
     Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
     Fill(root, "shell-composer-mount", Asset("views/composer.rml"));
     Fill(root, "pane-body-sidebar", Asset("views/sidebar.rml"));
@@ -244,7 +247,7 @@ TEST_F(WideFrostLayoutTest, TheChatPageFrostsTheHeaderAndComposerStripsAndTheTra
   Load(Wide(NavTab::Sessions, "chat"));
   const std::vector<ui::Element*> blurred = Blurred();
   ASSERT_EQ(blurred.size(), 2U) << "two blurred regions: the header strip and the composer strip";
-  ui::Element* header = First(".chat-header");
+  ui::Element* header = First(".chat-header-strip");
   ui::Element* bar = First(".shell-pane-composer-bar");
   ASSERT_TRUE(header && bar);
   EXPECT_EQ(blurred[0]->GetParentNode(), header);
@@ -275,7 +278,7 @@ TEST_F(WideFrostLayoutTest, TransparencyOffLeavesTheSameBarColourSolidAndNoBlurO
   state.reduce_transparency = true;
   Load(state);
   EXPECT_TRUE(Blurred().empty());
-  ui::Element* header_material = First(".chat-header > .bar-material");
+  ui::Element* header_material = First(".chat-header-strip > .bar-material");
   ui::Element* composer_material = First(".shell-pane-composer-bar > .bar-material");
   ASSERT_TRUE(header_material && composer_material);
   EXPECT_EQ(header_material->GetComputedValues().background_color().alpha, 255) << "solid";
@@ -518,7 +521,7 @@ TEST_F(WideFrostLayoutTest, ThePhoneAndWideChatHeadersHaveTheSameMaterialOnBothS
       ShellState wide = Wide(NavTab::Sessions, "chat");
       wide.reduce_transparency = reduce;
       Load(wide, theme);
-      ui::Element* wide_material = First(".chat-header > .bar-material");
+      ui::Element* wide_material = First(".chat-header-strip > .bar-material");
       ASSERT_NE(wide_material, nullptr);
       EXPECT_EQ(wide_material->GetComputedValues().background_color(), phone_colour) << theme << " reduce=" << reduce;
       EXPECT_EQ(wide_material->GetComputedValues().has_backdrop_filter(), phone_blur) << theme << " reduce=" << reduce;

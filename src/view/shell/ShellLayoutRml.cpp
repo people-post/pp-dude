@@ -197,7 +197,7 @@ std::string ShellLayoutRml::ExpandedBase() const {
   out << "<div class=\"shell-layer shell-layer-base\" data-model=\"window\">";
   // `shell-pane-row--aux`: the auxiliary pane is open; wide.rcss keeps the older column floors for such a row.
   // `shell-pane-row--frost`: Transparency on and nothing over the base: the conversation's header strip is frosted
-  // (its material child, chat_wide.rml), as the phone chat's header is (ShellInterruption::ResolveFrost).
+  // (its material child, chat.rml), as the phone chat's header is (ShellInterruption::ResolveFrost).
   const bool header_frost =
       ChromeFrostEnabled() && ShellInterruption::ResolveFrost(state_).top == CompactChromeFrostSurface::WidePaneHeader;
   out << "<div class=\"shell-pane-row" << (state_.auxiliary_open ? " shell-pane-row--aux" : "")
@@ -228,7 +228,7 @@ std::string ShellLayoutRml::ExpandedBase() const {
     out << ColumnPage(*top_page);
   } else if (!primary_key.empty()) {
     if (const PaneState* pane = FindPane(primary_key)) {
-      // The chat page carries its call slot itself (chat_wide.rml: under the header, which is part of that page).
+      // The chat page carries its call slot itself (chat.rml: under the header strip, which is part of that page).
       out << PaneSlot(pane->spec.key, "shell-pane-primary", pane->spec.provides_composer, 0,
                       /*with_call_slot=*/pane->spec.key != "chat");
       if (pane->spec.key == "chat") {

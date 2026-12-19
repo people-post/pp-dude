@@ -129,7 +129,7 @@ TEST(MessageMenuIconsTest, TheMessageMenuUsesThem) {
 }
 
 TEST(MessageMenuIconsTest, TheDesktopHoverBarForwardButtonUsesTheForwardIcon) {
-  std::ifstream in(std::string(PP_BROWSER_ASSETS_DIR) + "/views/chat_wide.rml", std::ios::binary);
+  std::ifstream in(std::string(PP_BROWSER_ASSETS_DIR) + "/views/chat.rml", std::ios::binary);
   std::ostringstream out;
   out << in.rdbuf();
   const std::string view = out.str();

@@ -239,7 +239,8 @@ TEST_F(ForwardWideTest, WideSelectionModeKeepsTheTopAndBottomBarsInsideTheChatCo
           {.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
       ShellLayout::Stack(state).OpenChat("t1");
       LoadShell(window, state, [](std::string& root) {
-        Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
+        Fill(root, "pane-body-chat", Asset("views/chat.rml"));
+        Fill(root, "pane-bar-chat", Asset("views/chat_bar.rml"));
         Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
       });
       ui::Element* column = document_->QuerySelector("#pane-chat");
@@ -320,7 +321,8 @@ TEST_F(ForwardWideTest, WideForwardBarTakesItsOwnClicksAndKeepsTheLastRowClear) 
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
     ShellLayout::Stack(state).OpenChat("t1");
     LoadShell(window, state, [](std::string& root) {
-      Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
+      Fill(root, "pane-body-chat", Asset("views/chat.rml"));
+      Fill(root, "pane-bar-chat", Asset("views/chat_bar.rml"));
       Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
     });
     ui::Element* messages = document_->QuerySelector("#chat-messages");
@@ -643,7 +645,8 @@ TEST_F(ForwardWideTest, WideAttachmentRowsHaveCheckboxesInSelectionMode) {
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
     ShellLayout::Stack(state).OpenChat("t1");
     LoadShell(window, state, [](std::string& root) {
-      Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
+      Fill(root, "pane-body-chat", Asset("views/chat.rml"));
+      Fill(root, "pane-bar-chat", Asset("views/chat_bar.rml"));
       Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
     });
     const Box col = BoxOf(document_->QuerySelector("#pane-chat"));
@@ -689,8 +692,8 @@ TEST_F(ForwardWideTest, TheDesktopMenusOfferNoCopyOnAnAttachment) {
   EXPECT_NE(menus.find("\"forward_message\"", for_request), std::string::npos);
   EXPECT_NE(menus.find("\"select_messages\"", for_request), std::string::npos);
   // The hover bar has no Copy button of its own and its "..." opens that list.
-  const std::string page = Asset("views/chat_wide.rml");
-  const size_t bar = page.find("class=\"msg-bar\"");
+  const std::string page = Asset("views/chat.rml");
+  const size_t bar = page.find("class=\"msg-bar only-wide\"");
   ASSERT_NE(bar, std::string::npos);
   const std::string bar_markup = page.substr(bar, page.find("class=\"message-group\"", bar) - bar);
   EXPECT_EQ(bar_markup.find("copy"), std::string::npos);
@@ -869,8 +872,6 @@ TEST_F(ForwardWideTest, ThePeoplePickersCardShowsThePreviewTilesAndTheRefusalLin
 // window sizes and in each state the page has (a percent bar; a spinner with the elapsed seconds; the rate-limit wait;
 // finishing; Close after 15 s).
 TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
-  EXPECT_EQ(ViewCatalog::KeyForLayout("forward_progress", true), "forward_progress")
-      << "one view for every width (adaptive-layout AL005): the split column's class makes it the card";
   struct Page {
     const char* name;
     ForwardProgressView view;

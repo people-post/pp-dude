@@ -110,16 +110,20 @@ protected:
       row.has_actions = true;
       state.messages.push_back(row);
     }
-    const std::string page = LocalizationService::Instance().LocalizeText(Asset("views/chat_wide.rml"));
+    std::string page = Asset("views/chat.rml");
+    const std::string bar_mount = "id=\"pane-bar-chat\">";
+    page.insert(page.find(bar_mount) + bar_mount.size(), Asset("views/chat_bar.rml"));
+    page = LocalizationService::Instance().LocalizeText(page);
     const std::string rml =
         "<rml><head><style>" + Sheets() +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(column_dp) +
-        "dp; height: 700dp;\"><div class=\"shell-layer shell-layer-base\">"
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide input--pointer\">"
+        "<div class=\"shell-layer shell-layer-base\">"
         "<div id=\"col\" class=\"shell-pane shell-pane-primary\" style=\"width: " +
         std::to_string(column_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + page +
-        "</div></div></div></div></body></rml>";
+        "</div></div></div></div></div></body></rml>";
     Show(rml);
   }
 
@@ -636,7 +640,8 @@ protected:
     shell.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
     ShellLayout::Stack(shell).OpenChat("t1");
     std::string root = ShellLayoutRml(shell, false, "").ShellRoot();
-    Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
+    Fill(root, "pane-body-chat", Asset("views/chat.rml"));
+    Fill(root, "pane-bar-chat", Asset("views/chat_bar.rml"));
     std::string composer = Asset("views/composer.rml");
     if (all_keys) { // no data model here: the keys that show only on a bound flag (+, camera, microphone) are made plain
       for (const char* gate : {"data-if=\"show_attach_button && !voice_recording && !voice_finishing\"",

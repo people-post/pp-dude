@@ -4015,8 +4015,7 @@ void ShellHost::MountNavContent() {
   if (!target) {
     return;
   }
-  const std::string body =
-      ViewCatalog::LoadBody(ViewCatalog::KeyForLayout(key, state_.column_layout == ColumnLayout::Split));
+  const std::string body = ViewCatalog::LoadBody(key);
   if (!body.empty()) {
     RmlMount::MountInner(target, body);
   }
@@ -4231,14 +4230,22 @@ void ShellHost::MountPaneBodies() {
     if (!target) {
       return;
     }
-    const std::string body =
-        ViewCatalog::LoadBody(ViewCatalog::KeyForLayout(key, state_.column_layout == ColumnLayout::Split));
+    const std::string body = ViewCatalog::LoadBody(key);
     if (body.empty()) {
       // Avoid silent blank panes (common when packaged asset reads fail).
       ui::Log::Message(ui::Log::LT_ERROR, "ShellHost: failed to load view body for '%s'", key.c_str());
       return;
     }
     RmlMount::MountInner(target, body);
+    // A split has no stack bar: a page that carries its bar's place (#pane-bar-<key>, the chat's header strip) gets its
+    // `<key>_bar` view there, the one the stack bar mounts when stacked.
+    if (state_.column_layout == ColumnLayout::Split) {
+      if (ui::Element* bar = target->GetElementById(("pane-bar-" + key).c_str())) {
+        if (const std::string bar_key = ViewCatalog::BarKey(key); !bar_key.empty()) {
+          RmlMount::MountInner(bar, ViewCatalog::LoadBody(bar_key));
+        }
+      }
+    }
   };
 
   DetachDismissGestures();
@@ -4307,10 +4314,7 @@ void ShellHost::MountPaneBodies() {
     if (!target) {
       continue;
     }
-    // A page with its own layout for the wide window (the send-preview and the news reader: a card centred over the
-    // conversation) has a `<key>_wide` view; same model, same events. An rml_path that is a file path has none.
-    const std::string body =
-        ViewCatalog::LoadBody(ViewCatalog::KeyForLayout(overlay.rml_path, state_.column_layout == ColumnLayout::Split));
+    const std::string body = ViewCatalog::LoadBody(overlay.rml_path);
     if (!body.empty()) {
       RmlMount::MountInner(target, body);
     }

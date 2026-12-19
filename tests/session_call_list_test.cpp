@@ -82,7 +82,7 @@ protected:
   static std::string Path(const char* relative) { return std::string(PP_BROWSER_ASSETS_DIR) + "/" + relative; }
 
   void Load() {
-    const std::string list = ViewCatalog::LoadBody(ViewCatalog::KeyForLayout("sidebar", /*wide=*/true));
+    const std::string list = ViewCatalog::LoadBody("sidebar");
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
         Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
