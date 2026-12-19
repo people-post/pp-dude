@@ -29,6 +29,8 @@
 #include <filesystem>
 #include <functional>
 #include <mutex>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -871,6 +873,30 @@ TEST_F(SettingsNodeRelaysTest, AFailedPaymentCallIsWorded) {
   EXPECT_EQ(Text("pay_state"),
             "The relay's quote doesn't match its owner's price, so it isn't shown. Try again later.");
   EXPECT_EQ(Text("pay_request"), "");
+}
+
+// The panels place the lines the relay says of itself (RelayPaymentModel): the price panel's networks under the network
+// field while it is typed, and in both panels what the relay keeps and its end notice, a wrapping line each, each shown
+// only when it says something ("" is not shown) and the card only when one does.
+TEST(SettingsNodeRelaysMarkupTest, ThePanelsShowWhatTheRelaySaysALineEachAndNothingEmpty) {
+  std::ifstream in(std::string(PP_BROWSER_ASSETS_DIR) + "/views/settings_section_advanced_relays.rml");
+  ASSERT_TRUE(in.good());
+  std::stringstream read;
+  read << in.rdbuf();
+  const std::string rml = read.str();
+  const auto has = [&rml](const std::string& part) { return rml.find(part) != std::string::npos; };
+  EXPECT_TRUE(has("data-if=\"!relay_offer_reviewing && relay_offer_networks != ''\">{{relay_offer_networks}}</p>"));
+  for (const char* panel : {"relay_offer", "relay_pay"}) {
+    const std::string p = panel;
+    EXPECT_TRUE(has("<div class=\"group-card\" data-if=\"" + p + "_mailbox != '' || " + p + "_store != '' || " + p +
+                    "_grace != '' || " + p + "_end != ''\">"))
+        << p;
+    for (const char* line : {"mailbox", "store", "grace", "end"}) {
+      const std::string field = p + "_" + line;
+      EXPECT_TRUE(has("<div class=\"group-row group-row--static\" data-if=\"" + field + " != ''\">")) << field;
+      EXPECT_TRUE(has("<span class=\"group-row-text settings-row-sentence\">{{" + field + "}}</span>")) << field;
+    }
+  }
 }
 
 } // namespace

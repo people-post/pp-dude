@@ -48,7 +48,8 @@ limits; a refusal for limits above its own brings them, and the next Sign keeps 
 the account, the ledger out of reach. Both panels show what the relay keeps (messages, storage while the store is on,
 the grace period) and its end notice, a friend's the offer's limits lowered to the relay's own where those are lower.
 Rules in `src/present/settings/RelayPayment.{h,cpp}`; the lines are model fields (`relay_offer_networks`,
-`relay_*_mailbox` / `_store` / `_grace` / `_end`) for the panels' markup.
+`relay_*_mailbox` / `_store` / `_grace` / `_end`), placed plain in both panels: the networks under the price
+form, and what the relay keeps as a card of wrapping lines, each shown only when it says something (until #1047).
 
 **Open: a restored device lists none of the owner's nodes.** Node relays live in the profile's `our_node_relays.json`,
 which nothing syncs or backs up (the account locker keeps only the https relays), so after a restore My relays shows no

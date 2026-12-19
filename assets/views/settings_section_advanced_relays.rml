@@ -161,10 +161,27 @@
                 </span>
               </label>
             </div>
+            <!-- The networks the relay takes payments on, under the network field (plain: no picker until #1047). -->
+            <p class="text muted group-foot" data-if="!relay_offer_reviewing && relay_offer_networks != ''">{{relay_offer_networks}}</p>
             <p class="text muted group-foot" data-if="!relay_offer_reviewing && relay_offer_error == ''">{{i18n:settings.relay_offer.hint}}</p>
             <p class="text group-foot" data-if="relay_offer_reviewing">{{relay_offer_review}}</p>
             <p class="text error group-foot" data-if="relay_offer_error != ''">{{relay_offer_error}}</p>
             <p class="text muted group-foot" data-if="relay_payment_busy">{{i18n:settings.relay_pay.asking}}</p>
+            <!-- What the relay keeps and its end notice, a line each (NODE_RELAY_RECORDS.md § What the relay says of itself). -->
+            <div class="group-card" data-if="relay_offer_mailbox != '' || relay_offer_store != '' || relay_offer_grace != '' || relay_offer_end != ''">
+              <div class="group-row group-row--static" data-if="relay_offer_mailbox != ''">
+                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_offer_mailbox}}</span></span></span>
+              </div>
+              <div class="group-row group-row--static" data-if="relay_offer_store != ''">
+                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_offer_store}}</span></span></span>
+              </div>
+              <div class="group-row group-row--static" data-if="relay_offer_grace != ''">
+                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_offer_grace}}</span></span></span>
+              </div>
+              <div class="group-row group-row--static" data-if="relay_offer_end != ''">
+                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_offer_end}}</span></span></span>
+              </div>
+            </div>
             <div class="settings-actions row">
               <button class="btn" type="button" data-if="!relay_offer_reviewing && !relay_payment_busy" data-event-click="review_relay_offer()">{{i18n:settings.relay_offer.review}}</button>
               <button class="btn" type="button" data-if="relay_offer_reviewing && !relay_payment_busy" data-event-click="set_relay_offer()">{{i18n:settings.relay_offer.sign}}</button>
@@ -191,6 +208,21 @@
                     <span class="group-row-sub">{{relay_pay_before}}</span>
                   </span>
                 </span>
+              </div>
+            </div>
+            <!-- What the relay keeps for the friend and its end notice, a line each (the offer's, lowered to the relay's own). -->
+            <div class="group-card" data-if="relay_pay_mailbox != '' || relay_pay_store != '' || relay_pay_grace != '' || relay_pay_end != ''">
+              <div class="group-row group-row--static" data-if="relay_pay_mailbox != ''">
+                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_pay_mailbox}}</span></span></span>
+              </div>
+              <div class="group-row group-row--static" data-if="relay_pay_store != ''">
+                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_pay_store}}</span></span></span>
+              </div>
+              <div class="group-row group-row--static" data-if="relay_pay_grace != ''">
+                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_pay_grace}}</span></span></span>
+              </div>
+              <div class="group-row group-row--static" data-if="relay_pay_end != ''">
+                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_pay_end}}</span></span></span>
               </div>
             </div>
             <p class="text muted group-foot" data-if="relay_pay_request != ''">{{i18n:settings.relay_pay.hint}}</p>
