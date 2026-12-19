@@ -88,6 +88,8 @@
            data-class-sidebar-session--ringing="session.call_state == 1"
            data-class-sidebar-session--in-call="session.call_state == 2"
            data-event-click="select_thread(session.id)">
+        <!-- The node mark: they receive on an independent node, their own or a friend's (NodeUsers). The wide layout's call dot takes that corner while a call rings or runs. -->
+        <div class="avatar-mark-host">
         <div class="chat-row-avatar"
              data-class-chat-row-avatar--ai="session.kind == 'ai'"
              data-class-chat-row-avatar--group="session.kind == 'group'"
@@ -103,6 +105,10 @@
           <p class="chat-row-avatar-letter" data-if="session.kind != 'ai' && session.kind != 'group' && !session.has_icon">{{session.avatar_letter}}</p>
           <svg class="chat-row-avatar-icon" src="../icons/v2/sparkle-fill.svg" width="28" height="28" data-if="session.kind == 'ai'"></svg>
           <svg class="chat-row-avatar-icon" src="../icons/v2/group.svg" width="28" height="28" data-if="session.kind == 'group'"></svg>
+        </div>
+        <span class="node-mark" data-if="session.uses_node && session.call_state == 0" title="{{i18n:people.uses_node}}">
+          <svg src="../icons/v2/server-fill.svg" width="8" height="8"></svg>
+        </span>
         </div>
         <!-- The wide layout's ring / call mark (SessionCallRows.h): a green dot on the avatar's corner; the row's preview
              line gives way to the words below. The phone's rows never carry a call_state. -->

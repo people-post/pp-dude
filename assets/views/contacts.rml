@@ -80,6 +80,8 @@
                data-attr-contact-id="contact.id"
                data-class-contacts-row--active="contact.id == selected.id && selected.id != ''"
                data-event-click="select_contact(contact.id)">
+            <!-- The node mark: they receive on an independent node, their own or a friend's (NodeUsers). -->
+            <div class="avatar-mark-host">
             <div class="contacts-row-avatar-frame"
                  data-class-avatar-tone-0="!contact.has_icon && contact.avatar_tone == 0"
                  data-class-avatar-tone-1="!contact.has_icon && contact.avatar_tone == 1"
@@ -91,6 +93,10 @@
                  data-class-avatar-tone-7="!contact.has_icon && contact.avatar_tone == 7">
               <img class="contacts-row-avatar-image" data-if="contact.has_icon" data-attr-src="contact.icon_src"/>
               <p class="avatar-letter" data-if="!contact.has_icon">{{contact.avatar_letter}}</p>
+            </div>
+            <span class="node-mark" data-if="contact.uses_node" title="{{i18n:people.uses_node}}">
+              <svg src="../icons/v2/server-fill.svg" width="8" height="8"></svg>
+            </span>
             </div>
             <div class="contacts-row-body">
               <div class="contacts-row-title-line row">

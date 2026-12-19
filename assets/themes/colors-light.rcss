@@ -4728,6 +4728,28 @@ input.checkbox:checked {
   border-color: #ffffff;
 }
 
+/* The node mark on an avatar (components.rcss): an accent disc, a white server, a ring in the colour behind the avatar. */
+.node-mark {
+  background-color: #007aff;
+  border-color: #ffffff;
+}
+
+.node-mark svg {
+  image-color: #ffffff;
+}
+
+.shell-layer-compact .sidebar-session--pinned .node-mark {
+  border-color: #f2f2f7;
+}
+
+.contact-detail-panel .node-mark {
+  border-color: #f2f2f7;
+}
+
+.chat-header-avatar-hit .node-mark {
+  border-color: #f2f2f7;
+}
+
 .shell-body--rail .sidebar-session-call {
   color: #34c759;
 }

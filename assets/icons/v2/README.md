@@ -47,6 +47,7 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | plus | 01-chat, 04-contacts, 04-contacts-add, 05-WideChats (+10 more); §8.5 / 8.1 | drawn | `plus.svg` |
 | qr-code | 07-Me | drawn | `qr-scan.svg` |
 | search | 02-chatlist, 04-contacts, 04-contacts-add, 05-WideChats (+3 more); §8.8 | drawn | `search.svg` |
+| server-fill | the node mark on a person's avatar (they receive on an independent node) | drawn | - |
 | shield | 07-Me | drawn | - |
 | sparkle | 02-chatlist, 03-home, 05-Wide, 05-WideChats (+2 more); §8.14 | drawn (outline of sparkle-fill) | `sparkle.svg` |
 | sparkle-fill | 02-chatlist, 03-home, 05-Wide, 05-WideChats (+4 more); §8.14 | drawn | `sparkle.svg` |

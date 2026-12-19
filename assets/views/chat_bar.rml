@@ -45,6 +45,10 @@
         <p class="chat-row-avatar-letter" data-if="!thread_is_group && !thread_has_icon">{{thread_avatar_letter}}</p>
         <svg class="chat-row-avatar-icon" src="../icons/v2/group.svg" width="20" height="20" data-if="thread_is_group"></svg>
       </div>
+      <!-- The node mark: they receive on an independent node, their own or a friend's (NodeUsers); direct chats only. -->
+      <span class="node-mark" data-if="thread_uses_node" title="{{i18n:people.uses_node}}">
+        <svg src="../icons/v2/server-fill.svg" width="8" height="8"></svg>
+      </span>
       </div>
       <div class="chat-header-text">
       <div class="chat-header-title-row">
