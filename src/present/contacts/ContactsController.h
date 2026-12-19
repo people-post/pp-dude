@@ -106,6 +106,10 @@ public:
   void BindStrangerAdder(std::function<Roe<std::string>(const std::string& account_id)> add) {
     add_stranger_ = std::move(add);
   }
+  /** Whether a person receives on a node (NodeUsers): the small mark on their avatar, on the list and the page. */
+  void BindNodeUsers(std::function<bool(const std::string& account_id)> uses_node) {
+    uses_node_ = std::move(uses_node);
+  }
   /** The contact page's photo opens large: the avatar viewer (`image_src` is the photo's local path). */
   void BindAvatarViewer(std::function<void(const std::string& image_src)> open) {
     open_avatar_viewer_ = std::move(open);
@@ -527,6 +531,7 @@ private:
   std::function<void(const std::string& image_src)> open_avatar_viewer_;
   std::function<Roe<std::string>(const std::string& account_id)> block_stranger_;
   std::function<Roe<std::string>(const std::string& account_id)> add_stranger_;
+  std::function<bool(const std::string& account_id)> uses_node_;
   SessionStore* session_store_ = nullptr;
   /** Contacts whose Refresh runs. */
   std::set<std::string> refreshing_contacts_;

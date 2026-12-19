@@ -32,6 +32,8 @@ struct ContactListRow {
   int avatar_tone = 0;
   /** Starred as a favourite: the phone Contacts list shows a small star after the name. */
   bool starred = false;
+  /** They receive on a node, their own or a friend's: a small mark on the avatar (NodeUsers). */
+  bool uses_node = false;
 };
 
 /** One row of the Groups page (view `group_list`, binding `group_list_rows`): a group this account is in. */
@@ -142,6 +144,8 @@ struct ContactDetail {
   ui::String relay_host;
   /** Whether that relay answered for it at the last refresh; empty when no relay is listed. */
   ui::String relay_reach;
+  /** They receive on a node, their own or a friend's: a small mark on the avatar (NodeUsers). */
+  bool uses_node = false;
 };
 
 /** What the "contacts" data model binds: the Contacts tab, the contact page, New chat, Add contact, QR, Groups. */

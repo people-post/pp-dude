@@ -47,6 +47,7 @@ public:
     int& thread_avatar_tone;
     ui::String& thread_icon_src;
     bool& thread_has_icon;
+    bool& thread_uses_node;
     bool& compose_disabled;
     bool& show_attach_button;
     bool& show_thread_actions;
@@ -93,6 +94,8 @@ public:
   void SetAiAttachInfo(std::function<AiAttachInfo()> info) { ai_attach_info_ = std::move(info); }
 
   void SetRefreshFromMessaging(std::function<void()> refresh) { refresh_ = std::move(refresh); }
+  /** Whether a person (by Account ID) receives on a node (NodeUsers): the header avatar's mark. */
+  void SetUsesNode(std::function<bool(const std::string& account_id)> uses_node) { uses_node_ = std::move(uses_node); }
   void SetWithSecrets(std::function<void(std::function<void()>)> with_secrets) {
     with_secrets_ = std::move(with_secrets);
   }
@@ -128,6 +131,7 @@ public:
   bool& messaging_ready_;
   bool& mesh_ready_;
   std::function<void()> refresh_;
+  std::function<bool(const std::string& account_id)> uses_node_;
   std::function<AiAttachInfo()> ai_attach_info_;
   std::function<void(std::function<void()>)> with_secrets_;
   std::function<void()> on_scroller_reset_;

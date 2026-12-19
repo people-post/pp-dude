@@ -308,6 +308,10 @@ public:
    * A failed message's "update their card": the contact page's refresh (contacts_ports_.refresh_contact, one hub call),
    * `done` once on the UI thread; false when one already runs for that contact.
    */
+  /** Whether a person (by Account ID) receives on a node (NodeUsers): the avatar mark on the chats list and header. */
+  void BindNodeUsers(std::function<bool(const std::string& account_id)> uses_node) {
+    uses_node_ = std::move(uses_node);
+  }
   void BindRefreshContact(
       std::function<bool(const std::string& contact_id, std::function<void(const ContactRefreshResult&)> done)>
           refresh) {
@@ -1098,6 +1102,7 @@ private:
   RegistrationRecovery recovery_;
   std::function<void(std::function<void(bool ok)> done)> reconnect_account_;
   std::function<bool(const std::string&, std::function<void(const ContactRefreshResult&)>)> refresh_contact_;
+  std::function<bool(const std::string& account_id)> uses_node_;
   /** The choice made on a failed message's red mark: update their card or ours, then send it again (in memory only). */
   SendFailureFix send_fix_;
   void MakeSendFixPorts();

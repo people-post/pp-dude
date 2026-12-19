@@ -1,4 +1,5 @@
 #include "present/chat/ChatThreadChrome.h"
+#include "present/NodeUsers.h"
 #include "present/ChatPresenter.h"
 #include "view/ViewSystem.h"
 
@@ -111,6 +112,7 @@ void ChatThreadChrome::ResetPanelState() {
   view_.thread_avatar_tone = 0;
   view_.thread_icon_src = "";
   view_.thread_has_icon = false;
+  view_.thread_uses_node = false;
   view_.compose_disabled = false;
   view_.show_attach_button = ShowAttachWithoutThread();
   view_.show_thread_actions = false;
@@ -240,6 +242,7 @@ void ChatThreadChrome::Update() {
     // The person's own photo when it is cached here, else the letter.
     view_.thread_icon_src = "";
     view_.thread_has_icon = false;
+    view_.thread_uses_node = uses_node_ && uses_node_(DirectChatAccount(*thread));
     if (thread->kind == ThreadKind::Direct && label.contact_id) {
       const std::string icon_path = facade_->ContactIconPath(*label.contact_id);
       view_.thread_icon_src = icon_path.c_str();
@@ -448,6 +451,7 @@ void ChatThreadChrome::Update() {
     view_.thread_avatar_tone = 0;
     view_.thread_icon_src = "";
     view_.thread_has_icon = false;
+    view_.thread_uses_node = false;
     view_.compose_disabled = false;
     view_.show_attach_button = ShowAttachWithoutThread();
     view_.show_thread_actions = false;
