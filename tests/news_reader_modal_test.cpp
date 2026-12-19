@@ -113,6 +113,7 @@ protected:
     ShellState shell;
     shell.column_layout = ColumnLayout::Split;
     shell.rail = true;
+    shell.desktop_computer = true; // a pointer: the messages' hover bar
     shell.nav_tab = NavTab::Sessions;
     shell.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
     ShellLayout::Stack(shell).OpenChat("t1");

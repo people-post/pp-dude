@@ -693,7 +693,7 @@ TEST_F(ForwardWideTest, TheDesktopMenusOfferNoCopyOnAnAttachment) {
   EXPECT_NE(menus.find("\"select_messages\"", for_request), std::string::npos);
   // The hover bar has no Copy button of its own and its "..." opens that list.
   const std::string page = Asset("views/chat.rml");
-  const size_t bar = page.find("class=\"msg-bar only-wide\"");
+  const size_t bar = page.find("class=\"msg-bar only-pointer\"");
   ASSERT_NE(bar, std::string::npos);
   const std::string bar_markup = page.substr(bar, page.find("class=\"message-group\"", bar) - bar);
   EXPECT_EQ(bar_markup.find("copy"), std::string::npos);

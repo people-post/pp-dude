@@ -2,8 +2,8 @@
      (projects/nav-stacks NV006), the stack bar above it with its back, its title (NV004), its add button
      (contacts_bar.rml) and the material; the search and the Groups row scroll with the rows. A split's list column:
      the header (title, scan, plus) and the search stay above the scroll; the phone's New chat entries (New group, Add
-     contact) and the Groups card come first; what a left swipe does on a phone row (Info, Voice, Video, More) is the
-     row's hover buttons and its right-click menu (Info is the click itself). Both: the same rows (avatar, name, star),
+     contact) and the Groups card come first; what a left swipe does on a touch row (Info, Voice, Video, More) is, with a
+     pointer, the row's hover buttons and its right-click menu (Info is the click itself), in any layout. Both: the same rows (avatar, name, star),
      the same A-Z sections and index. Parts whose place differs are written twice (.only-narrow / .only-wide). -->
 <div class="contacts-panel" data-model="contacts">
   <div class="sidebar-header contacts-wide-header row only-wide">
@@ -99,7 +99,7 @@
                      data-if="contact.starred"></svg>
               </div>
             </div>
-            <!-- A split column's hover buttons: drawn while the pointer is over the row (components.rcss). -->
+            <!-- The pointer's hover buttons, in any layout: drawn while the pointer is over the row (components.rcss). -->
             <div class="contacts-row-actions">
               <button class="contacts-row-action" type="button" data-event-click="contact_row_action('voice', contact.id)">
                 <svg src="../icons/v2/phone.svg" width="20" height="20"></svg>

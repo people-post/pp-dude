@@ -86,8 +86,9 @@ protected:
   }
   static std::string Path(const char* relative) { return std::string(PP_BROWSER_ASSETS_DIR) + "/" + relative; }
 
-  /** The wide chat page in a column `column_dp` wide inside a wide-root window. */
-  void Load(const int column_dp) {
+  /** The chat page in a column `column_dp` wide inside a rail-root window; `columns` is the shell root's width and
+   *  input classes. */
+  void Load(const int column_dp, const std::string& columns = "column--wide input--pointer") {
     std::string page = Asset("views/chat.rml");
     const std::string bar_mount = "id=\"pane-bar-chat\">";
     page.insert(page.find(bar_mount) + bar_mount.size(), Asset("views/chat_bar.rml"));
@@ -97,8 +98,8 @@ protected:
         Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
-        std::to_string(column_dp) +
-        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide input--pointer\">"
+        std::to_string(column_dp) + "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns " + columns +
+        "\">"
         "<div class=\"shell-layer shell-layer-base\">"
         "<div id=\"col\" class=\"shell-pane shell-pane-primary\" style=\"width: " +
         std::to_string(column_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + page +
@@ -373,6 +374,31 @@ TEST_F(ChatWideLayoutTest, TheHoverBarFollowsTheBubbleNotTheRowAndNotWhileScroll
   EXPECT_TRUE(shown()) << "back when the scroll has been quiet";
 }
 
+// The hover bar is the pointer's, not the width's (adaptive-layout DESIGN § 4): a narrow column with a pointer shows it
+// on the bubble; a split by touch never does, even where a tap leaves the bubble hovered.
+TEST_F(ChatWideLayoutTest, TheHoverBarFollowsThePointerNotTheWidth) {
+  struct Case {
+    const char* columns;
+    bool shown;
+  };
+  for (const Case c : {Case{"column--narrow input--pointer", true}, Case{"column--wide input--touch", false}}) {
+    SCOPED_TRACE(c.columns);
+    ShowChat();
+    Load(ConversationWidth(900), c.columns);
+    ui::ElementList wraps;
+    document->GetElementsByClassName(wraps, "msg-hover");
+    ASSERT_FALSE(wraps.empty());
+    ui::ElementList bars;
+    wraps[0]->GetElementsByClassName(bars, "msg-bar");
+    ASSERT_FALSE(bars.empty());
+    EXPECT_EQ(bars[0]->GetComputedValues().display(), ui::Style::Display::None) << "nothing hovered";
+    wraps[0]->SetPseudoClass("hover", true);
+    context->Update();
+    EXPECT_EQ(bars[0]->GetComputedValues().display() != ui::Style::Display::None, c.shown);
+    document->Close();
+  }
+}
+
 // The hover target holds the message's content and its bar only: the name above and the avatar beside it are outside.
 TEST_F(ChatWideLayoutTest, TheHoverTargetHoldsTheContentAndTheBarButNotTheNameOrTheAvatar) {
   const std::string page = Asset("views/chat.rml");
@@ -380,13 +406,14 @@ TEST_F(ChatWideLayoutTest, TheHoverTargetHoldsTheContentAndTheBarButNotTheNameOr
   ASSERT_NE(at, std::string::npos);
   const std::string wrapped = page.substr(at, page.find("class=\"message-group\"", at) - at);
   EXPECT_NE(wrapped.find("data-rml=\"row.content_rml\""), std::string::npos);
-  EXPECT_NE(wrapped.find("class=\"msg-bar only-wide\""), std::string::npos);
+  EXPECT_NE(wrapped.find("class=\"msg-bar only-pointer\""), std::string::npos);
   EXPECT_EQ(wrapped.find("chat-group-name"), std::string::npos);
   EXPECT_EQ(wrapped.find("chat-row-avatar"), std::string::npos);
   EXPECT_EQ(wrapped.find("sender-label"), std::string::npos);
   // The scroll class is the transcript's own, and the bar rule that it hides is more specific than the one that shows it.
-  const std::string css = Asset("themes/rail.rcss");
-  EXPECT_NE(css.find(".shell-body--rail .messages--scrolling .msg-hover:hover > .msg-bar"), std::string::npos);
+  const std::string css = Asset("themes/components.rcss");
+  EXPECT_NE(css.find("#shell-columns.input--pointer .messages--scrolling .msg-hover:hover > .msg-bar"),
+            std::string::npos);
 }
 
 // The bar draws what the menu offers (MessageMenuSlots.h): by conversation kind, and by the message.
@@ -512,7 +539,7 @@ TEST_F(ChatWideLayoutTest, TheHoverBarOffersExactlyTheMessageMenusItems) {
   // The used reactions (one button repeated over bar_emojis), "+" (the full picker), Edit, Forward, Reply and More: the
   // reactions, Forward and Reply run the message menu's own items, More opens that whole menu.
   const std::string page = Asset("views/chat.rml");
-  const size_t bar = page.find("class=\"msg-bar only-wide\"");
+  const size_t bar = page.find("class=\"msg-bar only-pointer\"");
   ASSERT_NE(bar, std::string::npos);
   const std::string bar_markup = page.substr(bar, page.find("class=\"message-group\"", bar) - bar);
   EXPECT_NE(bar_markup.find("msg_bar_emoji(row.message_id, e.emoji)"), std::string::npos);
@@ -561,7 +588,7 @@ TEST_F(ChatWideLayoutTest, TheHoverBarOffersExactlyTheMessageMenusItems) {
 // not a bar button: it is in the right-click menu and in the bar's "..." menu, which are the same list, right after Forward.
 TEST_F(ChatWideLayoutTest, TheHoverBarForwardButtonForwardsOneMessageAndSelectIsInTheMenus) {
   const std::string page = Asset("views/chat.rml");
-  const size_t bar = page.find("class=\"msg-bar only-wide\"");
+  const size_t bar = page.find("class=\"msg-bar only-pointer\"");
   ASSERT_NE(bar, std::string::npos);
   const std::string bar_markup = page.substr(bar, page.find("class=\"message-group\"", bar) - bar);
   EXPECT_EQ(bar_markup.find("select"), std::string::npos) << "no extra hover-bar button";
@@ -855,7 +882,7 @@ TEST_F(ChatWideLayoutTest, OnePageAndOneHeaderServeEveryColumn) {
   EXPECT_NE(page.find("<div class=\"chat-header-strip only-wide\">"), std::string::npos);
   EXPECT_NE(page.find("id=\"pane-bar-chat\""), std::string::npos);
   EXPECT_NE(page.find("class=\"shell-pane-call-slot only-wide\" id=\"pane-call-slot-chat\""), std::string::npos);
-  EXPECT_NE(page.find("class=\"msg-bar only-wide\""), std::string::npos);
+  EXPECT_NE(page.find("class=\"msg-bar only-pointer\""), std::string::npos);
   EXPECT_NE(bar.find("class=\"chat-header-search-btn only-wide\""), std::string::npos);
   EXPECT_NE(bar.find("class=\"chat-header-ask-btn only-wide\""), std::string::npos);
   EXPECT_NE(bar.find("class=\"stack-bar-items row only-narrow\""), std::string::npos);

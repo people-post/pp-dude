@@ -128,11 +128,11 @@
         </p>
         <div class="msg-hover">
           <div selectable="text" data-model="chat" data-rml="row.content_rml"></div>
-          <!-- A split: the pointer over a message BUBBLE (not the row's empty space, the avatar or the name; rail.rcss
-               .msg-hover) shows its bar: five used reactions (the message menu's own row, bar_emojis), "+" (the full
+          <!-- With a pointer, in any layout: the pointer over a message BUBBLE (not the row's empty space, the avatar or
+               the name; components.rcss .msg-hover) shows its bar: five used reactions (the message menu's own row, bar_emojis), "+" (the full
                emoji picker), Edit (where the menu offers it), Forward (text and cards), Reply, and "..." (the whole
                message menu). Same items and handlers as ChatMenus. -->
-          <div class="msg-bar only-wide" data-if="row.has_actions && !row.forward_mode">
+          <div class="msg-bar only-pointer" data-if="row.has_actions && !row.forward_mode">
             <button class="msg-bar-emoji" type="button" data-for="e : bar_emojis" data-if="row.bar_react"
                     data-event-click="msg_bar_emoji(row.message_id, e.emoji)"><span class="msg-bar-emoji-glyph">{{e.emoji}}</span></button>
             <button class="msg-bar-btn" type="button" data-if="row.bar_react" data-event-click="msg_bar_react()">

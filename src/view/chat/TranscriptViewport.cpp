@@ -26,9 +26,9 @@ void TranscriptScrollBox::SetScrollTop(const float top) const {
   el_->SetScrollTop(top);
 }
 
-bool TranscriptScrollBox::InWideLayout() const {
+bool TranscriptScrollBox::HasHoverBar() const {
   for (ui::Element* up = el_; up != nullptr; up = up->GetParentNode()) {
-    if (up->IsClassSet("shell-body--rail")) {
+    if (up->IsClassSet("input--pointer")) {
       return true;
     }
   }

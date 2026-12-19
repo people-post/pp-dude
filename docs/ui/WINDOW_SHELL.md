@@ -141,7 +141,9 @@ panel) and the options a menu.
   - the display: the root is `shell-body--capsule` or `shell-body--rail` (window_shell.rml, from `rail`). rail.rcss
     holds the rail's look; every selector in it starts with `.shell-body--rail`;
   - the input: `input--touch` / `input--pointer` on `#shell-columns`, with `.only-touch` / `.only-pointer` for parts
-    that differ: hover, the right click, density, scrollbars. It comes from being on a computer until the input is
+    that differ: hover, the right click, density, scrollbars. The message hover bar and the contacts row's hover
+    buttons are the pointer's in any layout; a row menu opens on a right click, never on a touch's long press, unless
+    its owner offers one for touch. It comes from being on a computer until the input is
     detected.
   - What the device can or cannot do is not a look: the camera, the clipboard, the window's frame and corners.
 

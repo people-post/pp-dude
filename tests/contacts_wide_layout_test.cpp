@@ -6,6 +6,7 @@
 #include "i18n/LocalizationService.h"
 #include "present/contacts/ContactsController.h"
 #include "view/shell/DataModelHost.h"
+#include "view/ContextMenuHost.h"
 #include "view/ViewCatalog.h"
 
 #include <ui/base/SystemInterface.h>
@@ -169,7 +170,8 @@ protected:
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"shell-layer "
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide input--pointer\">"
+        "<div class=\"shell-layer "
         "shell-layer-base\">"
         "<div id=\"list\" class=\"shell-pane shell-pane-secondary column--list\" style=\"position: absolute; left: " +
         std::to_string(kRail) + "dp; width: " + std::to_string(list) +
@@ -192,7 +194,7 @@ protected:
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body shell-body--capsule\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--narrow\">"
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--narrow input--touch\">"
         "<div class=\"shell-layer shell-layer-transient shell-layer-compact\" style=\"position: absolute; left: 0; "
         "width: " +
         std::to_string(window_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View(key) +
@@ -211,7 +213,7 @@ protected:
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\">"
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide input--pointer\">"
         "<div id=\"page\" class=\"shell-pane shell-pane-transient\" style=\"position: absolute; left: 0; width: " +
         std::to_string(window_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View(key) +
         "</div></div></div></div></body></rml>";
@@ -373,6 +375,26 @@ TEST_F(ContactsWideLayoutTest, TheSwipeActionsAreHoverButtonsAndARightClickMenu)
   }
   EXPECT_EQ(ids, (std::vector<std::string>{"contact_info", "contact_voice", "contact_video", "block", "remove"}));
   EXPECT_TRUE(controller_.ContactRowMenuActions("").empty());
+}
+
+// The row menu is the pointer's (adaptive-layout DESIGN § 5): the controller offers it in every layout, the view opens it
+// on a right click and never on a touch's long press, which keeps doing nothing on a contact row.
+TEST_F(ContactsWideLayoutTest, ARightClickOnARowOpensItsMenuAndATouchsLongPressDoesNot) {
+  Load(768);
+  ContextMenuHost::Instance().Install(context_);
+  ui::Element* row = nullptr;
+  for (ui::Element* candidate : All(".contacts-row")) {
+    if (candidate->HasAttribute("contact-id")) {
+      row = candidate;
+      break;
+    }
+  }
+  ASSERT_NE(row, nullptr);
+  for (const bool touch : {false, true}) {
+    ContextMenuHost::Instance().ShowAt({.position = {100, 100}, .target = row, .context = context_, .touch = touch});
+    EXPECT_EQ(ContextMenuHost::Instance().IsOpen(), !touch) << (touch ? "a long press" : "a right click");
+    ContextMenuHost::Instance().Dismiss();
+  }
 }
 
 // A linked or restored account whose contacts have not come over yet: the list column shows the phone's spinner and line

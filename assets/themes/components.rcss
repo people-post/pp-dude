@@ -4094,6 +4094,108 @@ select selectbox option {
   display: none;
 }
 
+/* The message BUBBLE under the pointer: a small row at its top (the used reactions, +, reply, more). The pointer's, in
+   any layout (adaptive-layout DESIGN § 4): chat.rml marks it .only-pointer, so touch never shows it. The hover target is
+   .msg-hover (chat.rml): it holds the message's content and the bar, and is hovered only while the pointer is over a
+   bubble or the bar. The empty row space beside a bubble, the avatar and the name are not under it: the wrapper and the
+   content's own full-width block take no pointer events (a hover still counts for them while a bubble below is under the
+   pointer), everything inside the content takes them again, so a bubble keeps its clicks, selection and right click. */
+#shell-columns.input--pointer .msg-hover {
+  position: relative;
+  display: block;
+  pointer-events: none;
+}
+
+#shell-columns.input--pointer .msg-hover * {
+  pointer-events: auto;
+}
+
+#shell-columns.input--pointer .msg-hover > div {
+  pointer-events: none;
+}
+
+#shell-columns.input--pointer .msg-hover .msg-bar {
+  pointer-events: auto;
+}
+
+#shell-columns.input--pointer .msg-bar {
+  display: none;
+  position: absolute;
+  top: -14dp;
+  z-index: 6;
+  flex-direction: row;
+  align-items: center;
+  gap: 2dp;
+  padding: 3dp;
+  border-radius: 14dp;
+}
+
+#shell-columns.input--pointer .message-row-user .msg-bar {
+  right: 12dp;
+}
+
+#shell-columns.input--pointer .message-row-peer .msg-bar,
+#shell-columns.input--pointer .message-row-ai .msg-bar {
+  left: 8dp;
+}
+
+#shell-columns.input--pointer .msg-hover:hover > .msg-bar {
+  display: flex;
+}
+
+/* While the transcript is scrolled (and for 200 ms after; ChatTranscriptScroller) no bar is drawn: one class on the
+   transcript, nothing per row per scroll event. */
+#shell-columns.input--pointer .messages--scrolling .msg-hover:hover > .msg-bar {
+  display: none;
+}
+
+#shell-columns.input--pointer .msg-bar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34dp;
+  height: 28dp;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7dp;
+  cursor: pointer;
+}
+
+#shell-columns.input--pointer .msg-bar-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30dp;
+  height: 28dp;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7dp;
+  cursor: pointer;
+}
+
+/* The emoji sits in a span of its own, as the message menu's quick row (.context-menu-item-label) does: text straight
+   in the flex button was not drawn. */
+#shell-columns.input--pointer .msg-bar-emoji-glyph {
+  flex: 0 0 auto;
+  font-size: 18dp;
+  line-height: 24dp;
+  white-space: nowrap;
+}
+
+#shell-columns.input--pointer .msg-bar-sep {
+  width: 1dp;
+  height: 18dp;
+  margin: 0 3dp;
+}
+
+#shell-columns.input--pointer .msg-bar-btn svg {
+  flex-shrink: 0;
+  width: 18dp;
+  height: 18dp;
+}
+
 /* The rail beside a stacked column (a window of 600-763dp, ShellLayoutRml::ShellRoot): the rail on the left, the stack's
    layers in the column beside it. */
 /* The rail stays over the stacked column beside it: a push slides the page under it to the left, past the column's
@@ -13450,7 +13552,8 @@ input.checkbox {
 }
 
 /* Hover buttons (the phone's swipe: Voice, Video, More; Info is the click). Out of the way until the pointer is over
-   the row (a split column only); 44dp targets that take the width from the name, which clips. */
+   the row (a pointer's, in any layout: adaptive-layout DESIGN § 4; a tap never shows them); 44dp targets that take
+   the width from the name, which clips. */
 .contacts-row-actions {
   display: none;
   flex: none;
@@ -13458,11 +13561,11 @@ input.checkbox {
   align-items: center;
 }
 
-.column--wide .contacts-row:hover .contacts-row-actions {
+#shell-columns.input--pointer .contacts-row:hover .contacts-row-actions {
   display: flex;
 }
 
-.column--wide .contacts-row-action {
+#shell-columns.input--pointer .contacts-row-action {
   display: flex;
   align-items: center;
   justify-content: center;

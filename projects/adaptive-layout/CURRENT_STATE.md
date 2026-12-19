@@ -126,6 +126,12 @@
     expanded or compact, the 768dp switch, `SetPrimaryPane` or the pushed layer over the window.
   - docs/ui/UI_DESIGN_SYSTEM.md: the widths, the rail's rules, menus and pickers by display or input.
   - projects/nav-stacks DESIGN § 7 (the wide layout) is marked superseded.
-- Left for later: the hover bars and right-click menus by the input (DESIGN § 4; the message hover bar is `.only-wide`
-  today, so the phone's rows carry it hidden), the rail.rcss rules that are the input's, the input detected instead of
-  taken from being on a computer, and the open questions of DESIGN § 7.
+- Hover and the right click follow the input (DESIGN § 4, § 5): the message hover bar is `.only-pointer` and its rules
+  key on `#shell-columns.input--pointer` (moved from rail.rcss to components.rcss), so a narrow window with a mouse has
+  it and a tablet's split by touch does not; the transcript's scrolling mark follows it
+  (`TranscriptScrollBox::HasHoverBar`). The contacts row's hover buttons are the pointer's too, and its row menu opens
+  on a right click only: the provider refuses a touch's long press (the controller offers the actions in every layout
+  since al1, so a long press on a contact row opened them).
+- Left for later: the rail.rcss rules that are the input's (density, scrollbars, row hovers), the input detected
+  instead of taken from being on a computer, and the open questions of DESIGN § 7. Every row still carries the hover
+  bar's markup, hidden by touch.

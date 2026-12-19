@@ -301,11 +301,12 @@ bool ContactsModel::RegisterModel(ui::Context* context) {
 
   if (registered && !row_menu_registered_) {
     row_menu_registered_ = true;
-    // A right click on a wide Contacts row opens the swipe's four actions as a menu (the actions say when there is
-    // none, e.g. on a phone, where the long press keeps doing nothing on a contact row).
+    // A pointer's right click on a Contacts row opens the swipe's four actions as a menu, in any layout; a touch's long
+    // press keeps doing nothing on a contact row (adaptive-layout DESIGN § 5: the controller offers the actions, the
+    // view decides when they show).
     ContextMenuHost::Instance().RegisterProvider(
         [this, token = lifetime_.token(), snapshot = lifetime_.Snapshot()](const ContextMenuRequest& request) {
-          if (!pp::Lifetime::Alive(token, snapshot)) {
+          if (!pp::Lifetime::Alive(token, snapshot) || request.touch) {
             return std::vector<ContextMenuAction>{};
           }
           for (ui::Element* cur = request.target; cur != nullptr; cur = cur->GetParentNode()) {

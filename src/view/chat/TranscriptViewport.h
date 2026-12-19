@@ -24,8 +24,9 @@ public:
   bool IsVisible() const;
   /** Moves it at once; the scroll event this raises arrives before the call returns. */
   void SetScrollTop(float top) const;
-  /** Under the rail layout's root (`shell-body--rail`), the only one with a hover bar to hide while scrolling. */
-  bool InWideLayout() const;
+  /** With a pointer (`input--pointer` on the shell's root, any layout): its rows have a hover bar to hide while
+   *  scrolling. */
+  bool HasHoverBar() const;
   /** The `messages--scrolling` class, which hides the hover bar. */
   void SetScrolling(bool scrolling) const;
 
