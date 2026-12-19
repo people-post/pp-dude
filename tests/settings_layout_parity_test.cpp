@@ -245,12 +245,12 @@ TEST(SettingsLayoutParityTest, TheStylesheetsHideMarkedPartsAndHeadingsAsAssumed
             std::string::npos);
   EXPECT_NE(components.find(".shell-layer-compact .settings-section--grouped .group-head {\n  display: none;"),
             std::string::npos);
-  EXPECT_NE(ReadAsset("themes/wide.rcss")
-                .find(".shell-body--wide .settings-section--grouped .group-head {\n  display: none;"),
+  EXPECT_NE(ReadAsset("themes/rail.rcss")
+                .find(".shell-body--rail .settings-section--grouped .group-head {\n  display: none;"),
             std::string::npos);
   for (const char* gone : {"settings-phone-only", "settings-desktop-only", "settings-wide-too"}) {
     EXPECT_EQ(components.find(gone), std::string::npos) << gone;
-    EXPECT_EQ(ReadAsset("themes/wide.rcss").find(gone), std::string::npos) << gone;
+    EXPECT_EQ(ReadAsset("themes/rail.rcss").find(gone), std::string::npos) << gone;
   }
 }
 

@@ -1483,7 +1483,7 @@ select selectbox option {
   box-sizing: border-box;
 }
 
-/* A split column: the modal frame (wide.rcss), 720dp wide at most and the window less 96dp. The header (the title,
+/* A split column: the modal frame (rail.rcss), 720dp wide at most and the window less 96dp. The header (the title,
    three lines at most, clear of the frame's close button) and the bar stay; the digest scrolls; the pills are 44dp. */
 .column--wide .news-reader {
   box-sizing: border-box;
@@ -2059,7 +2059,7 @@ select selectbox option {
   display: none;
 }
 
-.shell-body--compact .shell-statusbar-strip {
+.shell-body--capsule .shell-statusbar-strip {
   display: block;
   position: absolute;
   top: 0;
@@ -2076,7 +2076,7 @@ select selectbox option {
   display: none;
 }
 
-.shell-body--compact .shell-home-indicator-strip {
+.shell-body--capsule .shell-home-indicator-strip {
   display: block;
   position: absolute;
   bottom: 0;
@@ -3865,7 +3865,7 @@ select selectbox option {
 /* Phone toast (Kenneth 2026-11-04: the dark slab top right looked stuck on): a centred pill near the bottom,
    above the tab bar / composer. The chrome box fills the body (it lets taps through) so ShellHost can set the
    stack's `bottom` (CompactChromeLayout::toast_bottom_dp); the pills let taps through too. */
-.shell-body--compact .shell-chrome {
+.shell-body--capsule .shell-chrome {
   position: absolute;
   top: 0;
   left: 0;
@@ -3873,7 +3873,7 @@ select selectbox option {
   bottom: 0;
 }
 
-.shell-body--compact .shell-toast-stack {
+.shell-body--capsule .shell-toast-stack {
   left: 0;
   right: 0;
   display: block;
@@ -3881,7 +3881,7 @@ select selectbox option {
   pointer-events: none;
 }
 
-.shell-body--compact .shell-chrome .shell-toast {
+.shell-body--capsule .shell-chrome .shell-toast {
   display: inline-block;
   max-width: 80%;
   border-width: 1dp;
@@ -3892,7 +3892,7 @@ select selectbox option {
   pointer-events: none;
 }
 
-.shell-body--compact .shell-toast-text {
+.shell-body--capsule .shell-toast-text {
   font-size: 15dp;
   line-height: 20dp;
   text-align: center;
@@ -4691,7 +4691,7 @@ select selectbox option {
 /* The chat's header in the stack bar (chat_bar.rml): right of the chevron (12dp + 52dp) to the screen's right edge, its
    buttons 8dp in; an AI conversation's leaves room for its new-conversation button. The whole row takes touches (the
    avatar and the name open the person's sheet). The rules name the stack bar: the same view is a split's conversation
-   header (wide.rcss), which these must not reach. */
+   header (rail.rcss), which these must not reach. */
 .shell-stack-bar .chat-bar .chat-header {
   position: absolute;
   top: 0;
@@ -5405,7 +5405,7 @@ select selectbox option {
 }
 
 /* ---- The AI list in a split's list column (ai_list.rml): the header and the search above the list, the count line
-   at the foot; the rows are the Chats list's (wide.rcss). ---- */
+   at the foot; the rows are the Chats list's (rail.rcss). ---- */
 .column--wide .ai-list {
   position: relative;
   display: flex;
@@ -8772,7 +8772,7 @@ input.checkbox {
 
 /* Phone checkboxes (DESIGN-pp-ui §8): an iOS circle, outlined when off, accent-filled with a white tick when on.
    The row around it (a label) is at least 44dp tall so the whole row is the tap target. */
-.shell-body--compact input.checkbox {
+.shell-body--capsule input.checkbox {
   width: 24dp;
   height: 24dp;
   border-width: 2dp;
@@ -8782,12 +8782,12 @@ input.checkbox {
   flex-shrink: 0;
 }
 
-.shell-body--compact input.checkbox:checked {
+.shell-body--capsule input.checkbox:checked {
   decorator: svg(../icons/v2/check.svg);
 }
 
-.shell-body--compact .shell-dialog-checkbox,
-.shell-body--compact .people-picker-video-option {
+.shell-body--capsule .shell-dialog-checkbox,
+.shell-body--capsule .people-picker-video-option {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -8807,7 +8807,7 @@ input.checkbox {
 /* Phone alerts look like a UIAlertController (DESIGN-pp-ui §9): a 270dp rounded card, centred 17dp title and 13dp
    message, a prompt field, then a flush button area under a hairline: two buttons side by side split by a vertical
    hairline, a longer pair stacked (the confirm on top). Text-only buttons, 44dp tall; the confirm is bold. */
-.shell-body--compact .shell-dialog--alert {
+.shell-body--capsule .shell-dialog--alert {
   width: 270dp;
   max-width: 270dp;
   padding: 0;
@@ -8815,12 +8815,12 @@ input.checkbox {
   overflow: hidden;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-body {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-body {
   display: block;
   padding: 20dp 16dp;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-title {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-title {
   margin: 0;
   font-size: 17dp;
   line-height: 22dp;
@@ -8828,14 +8828,14 @@ input.checkbox {
   text-align: center;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-message {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-message {
   margin: 4dp 0 0 0;
   font-size: 13dp;
   line-height: 18dp;
   text-align: center;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-prompt {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-prompt {
   height: 38dp;
   min-height: 38dp;
   margin: 14dp 0 0 0;
@@ -8846,7 +8846,7 @@ input.checkbox {
   line-height: 38dp;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-checkbox {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-checkbox {
   gap: 10dp;
   min-height: 44dp;
   margin: 10dp 0 -10dp 0;
@@ -8854,13 +8854,13 @@ input.checkbox {
   text-align: left;
 }
 
-.shell-body--compact .shell-dialog--alert input.checkbox {
+.shell-body--capsule .shell-dialog--alert input.checkbox {
   width: 20dp;
   height: 20dp;
   border-radius: 10dp;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions {
   display: flex;
   flex-direction: row;
   gap: 0;
@@ -8868,11 +8868,11 @@ input.checkbox {
   border-top-width: 1dp;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions--stack {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions--stack {
   flex-direction: column-reverse;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions .btn {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions .btn {
   display: block;
   flex: 1 1 0;
   width: auto;
@@ -8887,19 +8887,19 @@ input.checkbox {
   font-weight: normal;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-ok {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-ok {
   font-weight: bold;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-ok--split {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-ok--split {
   border-left-width: 1dp;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions--stack .shell-dialog-ok--split {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions--stack .shell-dialog-ok--split {
   border-left-width: 0;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions--stack .shell-dialog-cancel {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions--stack .shell-dialog-cancel {
   border-top-width: 1dp;
 }
 
@@ -12086,7 +12086,7 @@ input.checkbox {
 }
 
 /* ---- Forward to on a computer: a centred card in the shell's modal frame (PaneSpec::modal; the frame's size and
-   place: wide.rcss, .shell-frame--people_picker). The title (clear of the frame's close button) and the search stay on
+   place: rail.rcss, .shell-frame--people_picker). The title (clear of the frame's close button) and the search stay on
    top with what is about to be sent, the chats scroll, Cancel and Send stay at the bottom. ---- */
 .shell-modal-stage .people-picker,
 .shell-modal-stage .people-picker-select {
@@ -13345,7 +13345,7 @@ input.checkbox {
 
 /* ---- The contacts list in a split's list column (contacts.rml): the header and the search above the scroll, the
    rounded rows, the New chat tiles and the Groups card, the hover buttons. The avatar, name, star and A-Z strip keep
-   the phone's look (wide.rcss, generated phone page rules). ---- */
+   the phone's look (rail.rcss, generated phone page rules). ---- */
 .column--wide .contacts-panel {
   position: relative;
   display: flex;
@@ -14076,7 +14076,7 @@ input.checkbox {
 }
 
 /* A contact's page (contact_detail.rml) sits in its scroller: a stacked page scrolls the page itself (below), a split
-   column the full-width scroller around the 640dp page (wide.rcss), so its scrollbar is at the pane's edge. */
+   column the full-width scroller around the 640dp page (rail.rcss), so its scrollbar is at the pane's edge. */
 .contact-detail-scroll {
   width: 100%;
   height: 100%;
@@ -17400,7 +17400,7 @@ textarea:composing ~ .prompt-composer-label,
    with mask-image, which RmlUi has not: here each flake falls only along its own chord of that circle and fades in and
    out); on the composer's top edge a snow cap with small drips (in the composer's mount, below), the mascot on its
    heap. The mascot blinks twice every 4.8 s and wiggles with a hop every 9 s, the mockup's endless loops, and its hat
-   sways (home-mascot--live). The mascot stands where it stands every day (the logo rules above, wide.rcss). The logo
+   sways (home-mascot--live). The mascot stands where it stands every day (the logo rules above, rail.rcss). The logo
    box lets the scene spill over it (the glow and the flakes above). Sizes in dp, the glow and the snow centred 38dp
    over the mascot's middle; all of it is narrower than the composer column. */
 /* (Selector one class stronger than the phone's and the desktop's logo rules it overrides.) */
@@ -17437,9 +17437,9 @@ textarea:composing ~ .prompt-composer-label,
 /* The snow cap is the composer's own: ShellHomeMascot puts it into #home-composer-mount (home-composer-mount--xmas), so
    it follows the composer when the keyboard moves it, and draws over it. Its box is the strip round the composer's top
    edge, exactly the composer's width (the mount pads the composer 40dp each side on phones, not at all on the desktop,
-   wide.rcss), 20dp over the edge and 14dp under it (the mascot's squeeze line and the sleigh act's stage are measured
+   rail.rcss), 20dp over the edge and 14dp under it (the mascot's squeeze line and the sleigh act's stage are measured
    from it). The snow is one whole picture that spills out of that box: h-snowcap.png on phones, h-snowcap-wide.png
-   (drawn for the desktop's 560dp composer) on the wide layout, chosen by width (wide.rcss); ShellHomeMascot::PlaceCap
+   (drawn for the desktop's 560dp composer) on the wide layout, chosen by width (rail.rcss); ShellHomeMascot::PlaceCap
    scales it uniformly so the composer drawn into it lies on the real one, its heap in the middle, under the mascot
    (until then it has no size). The other layout's picture is display: none, so it is never decoded. Nothing in it
    takes a tap. */
@@ -18699,7 +18699,7 @@ textarea:composing ~ .prompt-composer-label,
   display: none;
 }
 
-/* The wide chat composer's "Enter to send" hint shows only in the split's pane composer (wide.rcss), not on the Home
+/* The wide chat composer's "Enter to send" hint shows only in the split's pane composer (rail.rcss), not on the Home
    card in the same column. */
 .prompt-composer-label--wide {
   display: none;
@@ -20204,7 +20204,7 @@ textarea:composing ~ .ps-placeholder {
 /* Send-preview page on a computer (DEV/PLAN-desktop-drop-paste.md): .picture-send--desktop is on the page's root only
    when ps_desktop is true (a computer window, the wide tray and the narrow window alike); a phone never has it, so
    nothing below changes a phone. The soft look (a chip for the recipient, a soft tile for a file, a pill field with the
-   round Send inside it, coloured type badges) is shared by the wide tray (wide.rcss adds the tray itself) and the
+   round Send inside it, coloured type badges) is shared by the wide tray (rail.rcss adds the tray itself) and the
    narrow window. Colours: colors.rcss.tmpl. */
 
 /* Who it goes to: a small chip, the recipient's initial in a round avatar and the sentence with the name in bold. */
@@ -20408,7 +20408,7 @@ textarea:composing ~ .ps-placeholder {
   display: flex;
 }
 
-/* ---- picture_send in a split column: the tray (placement: wide.rcss .shell-frame--picture_send). ---- */
+/* ---- picture_send in a split column: the tray (placement: rail.rcss .shell-frame--picture_send). ---- */
 .column--wide .picture-send {
   flex: none;
   height: auto;
@@ -20755,7 +20755,7 @@ textarea:composing ~ .ps-placeholder {
   min-height: 50dp;
 }
 
-/* A split column: the page is the card inside the modal frame (wide.rcss, .shell-frame--forward_progress), an ordinary
+/* A split column: the page is the card inside the modal frame (rail.rcss, .shell-frame--forward_progress), an ordinary
    block as tall as its content, the words closer together. */
 .column--wide .forward-progress {
   position: relative;

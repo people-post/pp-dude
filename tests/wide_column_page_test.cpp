@@ -240,6 +240,34 @@ TEST_F(WideColumnPageTest, From600To763dpTheRailIsBesideAStackedColumn) {
   EXPECT_GE(BoxOf(Id("shell-stack-back")).left, 64.f);
 }
 
+TEST_F(WideColumnPageTest, TheLookAndTheLayersFollowTheRailNotTheColumn) {
+  // The display picks the look and what goes over the window (AL008): the rail beside a stacked column (700dp) has the
+  // rail's body class and shows a task as the centred card, as a split does; the capsule shows the page sheet.
+  struct Case {
+    int width_dp;
+    bool rail;
+    ColumnLayout column;
+  };
+  for (const Case c : {Case{500, false, ColumnLayout::Stacked}, Case{700, true, ColumnLayout::Stacked},
+                       Case{1000, true, ColumnLayout::Split}}) {
+    SCOPED_TRACE(c.width_dp);
+    Resize(c.width_dp);
+    ASSERT_EQ(host_.State().rail, c.rail);
+    ASSERT_EQ(host_.State().column_layout, c.column);
+    EXPECT_EQ(document_->IsClassSet("shell-body--rail"), c.rail);
+    EXPECT_EQ(document_->IsClassSet("shell-body--capsule"), !c.rail);
+
+    const int layer = host_.PushLayer({.key = "people_picker", .page_sheet = true, .modal = true});
+    Settle();
+    const std::string id = std::to_string(layer);
+    EXPECT_EQ(Id(("shell-modal-stage-" + id).c_str()) != nullptr, c.rail);
+    EXPECT_EQ(Id(("shell-page-sheet-" + id).c_str()) != nullptr, !c.rail);
+    EXPECT_EQ(document_->IsClassSet("shell-body--modal"), c.rail);
+    host_.CloseLayer(layer);
+    Settle();
+  }
+}
+
 TEST_F(WideColumnPageTest, TheRailsContactsTabMapsOntoTheCapsulesContactsPageAndBack) {
   Resize(390);
   EXPECT_EQ(TabsShown(), (std::vector<std::string>{"home", "sessions", "me"})) << "the capsule's three";

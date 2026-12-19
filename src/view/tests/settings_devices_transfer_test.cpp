@@ -75,7 +75,7 @@ protected:
     EXPECT_NE(context, nullptr);
     context->ActivateTheme("light", true);
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-                            (wide_sheet ? Asset("themes/wide.rcss") : std::string()) +
+                            (wide_sheet ? Asset("themes/rail.rcss") : std::string()) +
                             Asset("themes/colors-light.rcss") + "</style></head><body style=\"padding: 0;\">" + body +
                             "</body></rml>";
     ui::ElementDocument* document = context->LoadDocumentFromMemory(rml);
@@ -123,7 +123,7 @@ TEST_F(DevicesStyleTest, APartForOneWidthOrInputStaysHiddenInTheOtherWhateverEls
       "<div class=\"shell-chat-overlay\"><div class=\"prompt-composer\"><div "
       "class=\"prompt-composer-row\">";
   const std::string wide =
-      "<div class=\"shell-body shell-body--wide\"><div id=\"shell-columns\" class=\"shell-columns column--wide "
+      "<div class=\"shell-body shell-body--rail\"><div id=\"shell-columns\" class=\"shell-columns column--wide "
       "input--pointer\"><div class=\"settings-section settings-section--grouped stack\">";
   const std::string wide_row =
       "<div class=\"shell-pane-composer\"><div class=\"prompt-composer\"><div "

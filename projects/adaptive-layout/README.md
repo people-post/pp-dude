@@ -22,7 +22,7 @@ Why it is needed: the screens already look like this model, but the code speaks 
 Also, a window that narrows jumps straight from list-and-detail to the phone layout. It should first drop the list.
 
 - [DESIGN.md](DESIGN.md): the widths, the stack in a column, the views, what changes for the person.
-- [DECISIONS.md](DECISIONS.md): AL001…
+- [DECISIONS.md](DECISIONS.md): AL001–AL008.
 - [PHASES.md](PHASES.md): the order.
 - [CURRENT_STATE.md](CURRENT_STATE.md): what is built.
 

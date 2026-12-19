@@ -1189,7 +1189,7 @@ constexpr int kRailAndListDp = 320;
 std::string WideTrayPage(const std::string& body, const int width, const int height, const bool frost) {
   const std::string size = "width: " + std::to_string(width) + "dp; height: " + std::to_string(height) + "dp;";
   const std::string left = std::to_string(kRailAndListDp) + "dp";
-  return "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; " + size +
+  return "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; " + size +
          "\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div id=\"chat-pane\" style=\"position: "
          "absolute; top: 0; "
          "bottom: 0; right: 0; left: " +
@@ -1222,7 +1222,7 @@ protected:
     ASSERT_FALSE(body.empty());
     ASSERT_EQ(body.find("{{include:"), std::string::npos);
     const std::string rml = "<rml><head><style>" + ReadAll(AssetPath("themes/components.rcss")) +
-                            ReadAll(AssetPath("themes/wide.rcss")) + ReadAll(AssetPath("themes/colors-light.rcss")) +
+                            ReadAll(AssetPath("themes/rail.rcss")) + ReadAll(AssetPath("themes/colors-light.rcss")) +
                             "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">" +
                             WideTrayPage(body, width(), height(), /*frost=*/true) + "</body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
@@ -1470,7 +1470,7 @@ protected:
     const std::string body = LocalizationService::Instance().LocalizeText(ViewCatalog::LoadBody("picture_send"));
     ASSERT_FALSE(body.empty());
     ASSERT_EQ(body.find("{{include:"), std::string::npos);
-    const std::string sheets = ReadAll(AssetPath("themes/components.rcss")) + ReadAll(AssetPath("themes/wide.rcss")) +
+    const std::string sheets = ReadAll(AssetPath("themes/components.rcss")) + ReadAll(AssetPath("themes/rail.rcss")) +
                                ReadAll(AssetPath("themes/colors-light.rcss"));
     const std::string size = "width: " + std::to_string(width()) + "dp; height: " + std::to_string(height()) + "dp;";
     const std::string page =

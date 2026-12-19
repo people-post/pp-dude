@@ -28,7 +28,7 @@ void TranscriptScrollBox::SetScrollTop(const float top) const {
 
 bool TranscriptScrollBox::InWideLayout() const {
   for (ui::Element* up = el_; up != nullptr; up = up->GetParentNode()) {
-    if (up->IsClassSet("shell-body--wide")) {
+    if (up->IsClassSet("shell-body--rail")) {
       return true;
     }
   }

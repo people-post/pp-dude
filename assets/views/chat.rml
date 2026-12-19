@@ -9,7 +9,7 @@
        chat_bar.rml: stacked, the shell mounts it in the stack bar (projects/nav-stacks § 3); in a split's detail column,
        in this strip (ShellHost::MountPaneBodies, #pane-bar-chat). The strip floats over the transcript; its first child
        (.bar-material, childless) carries the bar colour and, while the shell row is frosted (Transparency on), the
-       blur (wide.rcss). -->
+       blur (rail.rcss). -->
   <div class="chat-header-strip only-wide">
     <div class="bar-material"></div>
     <div class="chat-header-bar-mount" id="pane-bar-chat"></div>
@@ -128,7 +128,7 @@
         </p>
         <div class="msg-hover">
           <div selectable="text" data-model="chat" data-rml="row.content_rml"></div>
-          <!-- A split: the pointer over a message BUBBLE (not the row's empty space, the avatar or the name; wide.rcss
+          <!-- A split: the pointer over a message BUBBLE (not the row's empty space, the avatar or the name; rail.rcss
                .msg-hover) shows its bar: five used reactions (the message menu's own row, bar_emojis), "+" (the full
                emoji picker), Edit (where the menu offers it), Forward (text and cards), Reply, and "..." (the whole
                message menu). Same items and handlers as ChatMenus. -->

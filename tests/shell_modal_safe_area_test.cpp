@@ -1,6 +1,6 @@
 // A modal desktop panel (the forward-progress card, the news reader) dims the whole window: through the real
 // ShellHost::ApplySafeAreaLayout its scrim and stage reach out of #shell-root over the title bar's strip and the
-// status bar (wide.rcss promises both). The layout fixtures of the forward and news tests copy that step; this one
+// status bar (rail.rcss promises both). The layout fixtures of the forward and news tests copy that step; this one
 // runs the host's own.
 #include "common/runtime/AppRuntime.h"
 #include "platform/IAssetLocator.h"

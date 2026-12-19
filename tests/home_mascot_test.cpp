@@ -1247,7 +1247,7 @@ TEST(HomeMarkupTest, TheSleighActsPiecesAllShipAndAreStyled) {
     EXPECT_EQ(selector.find_first_not_of(" \n"), selector.find(".xmas-reindeer-")) << selector;
   }
   EXPECT_EQ(reindeer_rules, 8) << "head, hind legs, front legs and bob of each reindeer";
-  EXPECT_NE(ReadAsset("themes/wide.rcss").find(".shell-body--wide .home-logo--xmas .home-xmas-act {"),
+  EXPECT_NE(ReadAsset("themes/rail.rcss").find(".shell-body--rail .home-logo--xmas .home-xmas-act {"),
             std::string::npos)
       << "the desktop's stage is its column";
   // No percentage in a translate: RmlUi fixes a transform's percentages when the animation starts, and the act's
@@ -1320,10 +1320,10 @@ protected:
     const std::string rml = std::string(
                                 "<rml><head><link type=\"text/rcss\" href=\"../themes/foundation.rcss\"/>"
                                 "<link type=\"text/rcss\" href=\"../themes/components.rcss\"/>"
-                                "<link type=\"text/rcss\" href=\"../themes/wide.rcss\"/>"
+                                "<link type=\"text/rcss\" href=\"../themes/rail.rcss\"/>"
                                 "<link type=\"text/rcss\" href=\"../themes/colors-light.rcss\"/></head>"
                                 "<body class=\"shell-body ") +
-                            (wide ? "shell-body--wide" : "shell-body--compact") +
+                            (wide ? "shell-body--rail" : "shell-body--capsule") +
                             "\"><div id=\"shell-root\" class=\"shell-root\">" + root + "</div></body></rml>";
     document = context->LoadDocumentFromMemory(rml, std::string(PP_BROWSER_ASSETS_DIR) + "/views/xmas_cap_test.rml");
     ASSERT_NE(document, nullptr);

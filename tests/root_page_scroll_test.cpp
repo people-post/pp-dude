@@ -126,9 +126,9 @@ protected:
       return nullptr;
     }
     context->ActivateTheme("light", true);
-    const std::string layer = compact ? "shell-layer-compact" : "shell-body--wide";
+    const std::string layer = compact ? "shell-layer-compact" : "shell-body--rail";
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-                            Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+                            Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
                             "</style></head><body style=\"padding: 0;\"><div class=\"" + layer +
                             "\" style=\"position: absolute; top: 0; left: 0; width: " + std::to_string(kWidth) +
                             "dp; height: " + std::to_string(kHeight) + "dp;\">" + page.rml + "</div></body></rml>";

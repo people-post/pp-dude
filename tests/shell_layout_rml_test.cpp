@@ -655,7 +655,7 @@ TEST(ShellLayoutRmlTest, OnlyHomeMarksTheTabBarToBlendWithTheDock) {
   EXPECT_EQ(ReadAsset("views/home.rml").find("home-dock-seam"), std::string::npos);
 }
 
-// The send-preview tray (wide.rcss): its layer is a scrim with the page's own class (so the whole-window scrim can be
+// The send-preview tray (rail.rcss): its layer is a scrim with the page's own class (so the whole-window scrim can be
 // left clear), and a frame ShellHost can find by id to put over the conversation column; frosted only while
 // Transparency is on.
 TEST(ShellLayoutRmlTest, TheWideSendPreviewLayerHasItsOwnScrimClassAFrameIdAndFrostOnlyWithTransparency) {

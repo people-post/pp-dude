@@ -176,13 +176,13 @@ protected:
     const std::string marker = "{{include:settings_security_recovery}}";
     block.replace(block.find(marker), marker.size(), ReadAll("views/settings_security_recovery.rml"));
     const std::string frame =
-        wide ? "<div class=\"shell-body shell-body--wide\"><div id=\"shell-columns\" class=\"shell-columns "
+        wide ? "<div class=\"shell-body shell-body--rail\"><div id=\"shell-columns\" class=\"shell-columns "
                "column--wide\">"
                "<div class=\"settings-detail-panel\" data-model=\"settings\">"
                "<div class=\"settings-detail-view settings-subpage-view stack\">"
              : "<div class=\"shell-layer shell-layer-base shell-layer-compact\">"
                "<div class=\"settings-detail-view settings-subpage-view\" data-model=\"settings\">";
-    const std::string page = "<rml><head><style>" + ReadAll("themes/components.rcss") + ReadAll("themes/wide.rcss") +
+    const std::string page = "<rml><head><style>" + ReadAll("themes/components.rcss") + ReadAll("themes/rail.rcss") +
                              ReadAll(dark ? "themes/colors-dark.rcss" : "themes/colors-light.rcss") +
                              "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
                              "<div style=\"position: absolute; top: " +

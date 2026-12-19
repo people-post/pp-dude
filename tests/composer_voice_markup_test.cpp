@@ -68,7 +68,7 @@ public:
     const auto localized = LocalizationService::Instance().LocalizeText(body.str());
     document = context->LoadDocumentFromMemory(
         "<rml><head><style>" + ReadAll(std::string(PP_BROWSER_ASSETS_DIR) + "/themes/components.rcss") +
-        (wide_sheet_ ? ReadAll(std::string(PP_BROWSER_ASSETS_DIR) + "/themes/wide.rcss") : std::string()) +
+        (wide_sheet_ ? ReadAll(std::string(PP_BROWSER_ASSETS_DIR) + "/themes/rail.rcss") : std::string()) +
         "</style></head><body><div id=\"shell-columns\" class=\"shell-columns " + column_ + "\">" + wrap_open_ +
         localized + wrap_close_ + "</div></body></rml>");
     ASSERT_NE(document, nullptr);
@@ -186,7 +186,7 @@ public:
   std::string view_ = "composer.rml";
   /** The column the composer is in (adaptive-layout DESIGN § 4): narrow is the stacked chat's, wide the split pane's. */
   std::string column_ = "column--narrow input--touch";
-  bool wide_sheet_ = false; // wide.rcss too (the split's composer rules)
+  bool wide_sheet_ = false; // rail.rcss too (the split's composer rules)
   NullRender renderer;
   bool initialized = false;
   ui::Context* context = nullptr;
@@ -202,7 +202,7 @@ protected:
   ComposerWideTest() {
     column_ = "column--wide input--pointer";
     wide_sheet_ = true;
-    wrap_open_ = "<div class=\"shell-body shell-body--wide\"><div class=\"shell-pane-composer\">";
+    wrap_open_ = "<div class=\"shell-body shell-body--rail\"><div class=\"shell-pane-composer\">";
     wrap_close_ = "</div></div>";
   }
 };

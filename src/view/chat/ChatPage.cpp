@@ -239,7 +239,7 @@ void ChatPage::KeepComposerClear() const {
   if (ui::Element* overlay = document->GetElementById("shell-chat-overlay")) {
     KeepClearOfComposer(overlay);
   } else if (ui::Element* pane = document->GetElementById("pane-chat")) {
-    // The wide layout: the composer strip floats over the conversation column's end (wide.rcss).
+    // The wide layout: the composer strip floats over the conversation column's end (rail.rcss).
     KeepClearOfComposer(pane, "pane-composer-chat");
   }
 }

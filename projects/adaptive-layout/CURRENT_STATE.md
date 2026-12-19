@@ -1,7 +1,7 @@
 # Adaptive layout — current state
 
 2026-12-18:
-- The design is accepted (AL001–AL007, Hongwei).
+- The design is accepted (AL001–AL008, Hongwei).
 - The view/present seam (AL006, DESIGN § 5) and al1's commit order are agreed with the present layer's owner.
 - The branch `adaptive-layout` is pushed after each step, so the app can be tried while the next one is built. There
   is no pull request yet.
@@ -45,7 +45,7 @@
     `DropPaneContains`, `OpenChatSwitchesToChats`) read the column's presentation, which is what they need. The
     contacts view's `compact_layout` was read by nothing and is gone.
   - Kept on the column's presentation for now: the sheets and cards, the action sheet and the menu, and the phone or
-    desktop look (`shell-body--compact` / `--wide`). The terms put the first two on capsule or rail and the look on the
+    desktop look (`shell-body--capsule` / `--wide`). The terms put the first two on capsule or rail and the look on the
     platform; al3 sorts these out with the views.
   - Tests: `ShellLayoutWidthsTest`, and in `tests/wide_column_page_test.cpp` the rail beside a stacked column and the
     Contacts mapping through window resizes.
@@ -58,7 +58,7 @@
     `column--wide`; the list pane adds `column--list`), and the window model has `pointer` (on a computer).
   - One view now: forward_progress, group_list, news_reader, picture_send, people_picker, contacts, contact_detail,
     ai_list (the phone drawer and the split column's list; it was `ai_drawer` and `ai_list_wide`), settings. Their
-    `_wide` files and catalog entries are gone; their split-column rules moved from wide.rcss into
+    `_wide` files and catalog entries are gone; their split-column rules moved from rail.rcss into
     components.rcss under `.column--wide`.
   - A part whose place differs by width is written twice and `.only-narrow` / `.only-wide` show one (DESIGN § 4).
   - The people picker's Forward to card takes its look from the modal frame it is in (`.shell-modal-stage
@@ -106,4 +106,14 @@
     strip. The split's call slot and the message hover bar are `.only-wide` parts of the page; every row now carries
     the hover wrapper, and the phone's rows carry the hidden bar too.
   - `ViewCatalog::KeyForLayout` is gone: no view has a `_wide` copy (a test holds it).
+  - The look follows the display (AL008, Hongwei): the shell's root is `shell-body--capsule` / `shell-body--rail` from
+    the top level (it was `--compact` / `--wide` from the column), and `wide.rcss` is `rail.rcss`
+    (`scripts/ui/gen_rail_phone_rules.py`). What goes over the window follows the top level too: the page sheet with
+    the capsule and the modal card with the rail (`PaneSpec::modal`), the full-screen pages (scanner, photo viewer,
+    picture preview), the action sheet or the menu (`ContextMenuHost`), the PIN gate's phone form. So a window of
+    600–763dp, the rail beside a stacked column, now has the rail's look and its layers; the picture preview's tray
+    spans the stacked column there. The people picker's Forward to asks for `modal` in every layout (it asked on a
+    computer only); the capsule's sheet ignores it.
+  - Still on the column: the result pill and the banner (`ShellFeedback`), the desktop status bar, the QR sides
+    (present). Rules in rail.rcss that are the input's move under `input--pointer` over time (AL008).
   - Next: al4, the docs.

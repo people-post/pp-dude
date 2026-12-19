@@ -504,8 +504,9 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
   DirtyAll();
 
   PaneSpec spec;
-  if (mode_ == PeoplePickerMode::ChooseTargets && ViewOnDesktop()) {
-    // Forward to, on a computer: a centred card in the modal frame (the view's card look is the frame's).
+  if (mode_ == PeoplePickerMode::ChooseTargets) {
+    // Forward to: the rail layout shows it as the centred card in the modal frame (the view's card look is the
+    // frame's); the capsule's page sheet ignores `modal` (adaptive-layout DESIGN § 5).
     spec.modal = true;
   }
   PushSheet(std::move(spec));
@@ -513,7 +514,7 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
 
 void PeoplePickerController::PushSheet(PaneSpec spec) {
   spec.key = "people_picker";
-  // On the phone every picker is an iOS page sheet (Kenneth 2026-11-04); desktop keeps the centred panel. One with steps
+  // With the capsule every picker is an iOS page sheet (Kenneth 2026-11-04); the rail keeps the panel. One with steps
   // has its own bar, with its Cancel, instead of the sheet's X (projects/nav-stacks § 4).
   spec.page_sheet = true;
   spec.own_bar = PeoplePickerHasSteps(mode_);

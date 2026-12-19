@@ -113,3 +113,25 @@ them.
 The capsule and the rail share one list of tabs and mark which they show. Their markup is not written twice.
 
 **Why:** the rail has room for Contacts and the capsule does not. Unifying the sets is a separate question.
+
+## AL008 — The look follows the display and the input, never the device
+
+**Status:** Accepted (Hongwei, 2026-12-18)
+
+There is no phone look or desktop look. Two axes decide how things look, and the kind of device decides none of it:
+
+- **The display** (capsule or rail, AL001) decides the window's chrome and what goes over the window: a page sheet or
+  a centred card, an action sheet or a menu, the alerts and the result pill. The shell's root carries it
+  (`shell-body--capsule` / `shell-body--rail`; rail.rcss is the rail's).
+- **The input** (touch or pointer) decides what the hand needs: target sizes and density, hover, the right click,
+  thin scrollbars, keyboard hints (`input--touch` / `input--pointer` on `#shell-columns`).
+
+What the device can or cannot do is not a look and stays the device's: the camera, the clipboard, the window's own
+frame and corners.
+
+**Why:** a phone, a tablet and a computer each show a narrow or a wide window and take touch or a pointer; the box
+around the screen tells neither. Supersedes DESIGN § 4's "the platform's chrome stays on the root class".
+
+**For now:** `input--pointer` comes from being on a computer, until the input is detected. Rules in rail.rcss that
+are the input's (density, hover, scrollbars) move under `input--pointer` one by one; an iPad in the rail layout shows
+which.

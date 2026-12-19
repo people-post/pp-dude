@@ -55,7 +55,7 @@ std::string Asset(const char* relative) {
 constexpr int kRail = 64;
 constexpr int kList = 320;
 
-/** The conversation column's width at a window width: the list gives way first, down to 280 (wide.rcss). */
+/** The conversation column's width at a window width: the list gives way first, down to 280 (rail.rcss). */
 int ConversationWidth(const int window) {
   const int list = std::max(280, std::min(kList, window - kRail - 420));
   return window - kRail - list;
@@ -94,9 +94,9 @@ protected:
     page = LocalizationService::Instance().LocalizeText(page);
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(column_dp) +
         "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide input--pointer\">"
         "<div class=\"shell-layer shell-layer-base\">"
@@ -385,8 +385,8 @@ TEST_F(ChatWideLayoutTest, TheHoverTargetHoldsTheContentAndTheBarButNotTheNameOr
   EXPECT_EQ(wrapped.find("chat-row-avatar"), std::string::npos);
   EXPECT_EQ(wrapped.find("sender-label"), std::string::npos);
   // The scroll class is the transcript's own, and the bar rule that it hides is more specific than the one that shows it.
-  const std::string css = Asset("themes/wide.rcss");
-  EXPECT_NE(css.find(".shell-body--wide .messages--scrolling .msg-hover:hover > .msg-bar"), std::string::npos);
+  const std::string css = Asset("themes/rail.rcss");
+  EXPECT_NE(css.find(".shell-body--rail .messages--scrolling .msg-hover:hover > .msg-bar"), std::string::npos);
 }
 
 // The bar draws what the menu offers (MessageMenuSlots.h): by conversation kind, and by the message.
@@ -724,8 +724,8 @@ TEST_F(ChatWideLayoutTest, TheHoverBarShowsTheUsedReactionsBeforeThePlus) {
   // The family is compared in a plain document (the app's body font), the bar's glyph beside the phone's menu label.
   const std::string probe_rml =
       "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-      Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
-      "</style></head><body><div class=\"shell-body shell-body--wide column--wide\"><div class=\"context-menu-quick\">"
+      Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
+      "</style></head><body><div class=\"shell-body shell-body--rail column--wide\"><div class=\"context-menu-quick\">"
       "<div class=\"context-menu-item\"><span id=\"phone-label\" class=\"context-menu-item-label\">\xF0\x9F\x91\x8D"
       "</span></div></div><div class=\"msg-bar\"><button class=\"msg-bar-emoji\"><span id=\"bar-glyph\" "
       "class=\"msg-bar-emoji-glyph\">\xF0\x9F\x91\x8D</span></button></div></div></body></rml>";
@@ -755,8 +755,8 @@ TEST_F(ChatWideLayoutTest, TheHoverBarShowsTheUsedReactionsBeforeThePlus) {
 TEST_F(ChatWideLayoutTest, TheFloatingMenuIsOneRaisedCardWithOneLineAboveTheDestructiveGroup) {
   const std::string menu_rml =
       "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-      Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
-      "</style></head><body><div class=\"shell-body shell-body--wide column--wide\"><div class=\"context-menu-layer\">"
+      Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
+      "</style></head><body><div class=\"shell-body shell-body--rail column--wide\"><div class=\"context-menu-layer\">"
       "<div class=\"context-menu-panel\" id=\"context-menu-panel\" style=\"left: 40px; top: 40px;\">"
       "<button class=\"context-menu-item\" id=\"m-plain\"><span "
       "class=\"context-menu-item-label\">Search</span></button>"
@@ -791,14 +791,14 @@ TEST_F(ChatWideLayoutTest, TheFloatingMenuIsOneRaisedCardWithOneLineAboveTheDest
 
 // The full emoji picker (the plus in the reaction row) opens in the shell's frame with the key emoji_picker: on the wide
 // layout it is the same raised card as the floating menus (large corners, a shadow, a raised surface in dark); under
-// the phone root the frame is left alone.
+// the capsule root the frame is left alone.
 TEST_F(ChatWideLayoutTest, TheEmojiPickerFrameIsARaisedCardOnTheWideLayoutOnly) {
   auto frame_of = [&](const char* root_class, const char* theme) {
     context->ActivateTheme("light", theme == std::string("light")); // the colours live under @media (theme: ...)
     context->ActivateTheme("dark", theme == std::string("dark"));
     const std::string colors = std::string("themes/colors-") + theme + ".rcss";
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-                            Asset("themes/wide.rcss") + Asset(colors.c_str()) + "</style></head><body><div class=\"" +
+                            Asset("themes/rail.rcss") + Asset(colors.c_str()) + "</style></head><body><div class=\"" +
                             root_class +
                             "\" style=\"width: 900px; height: 600px;\"><div class=\"shell-layer shell-layer-overlay\">"
                             "<div class=\"shell-frame shell-frame--emoji_picker\" id=\"frame\"></div></div></div>"
@@ -810,7 +810,7 @@ TEST_F(ChatWideLayoutTest, TheEmojiPickerFrameIsARaisedCardOnTheWideLayoutOnly) 
     return doc;
   };
   const float dp = context->GetDensityIndependentPixelRatio();
-  ui::ElementDocument* wide = frame_of("shell-body shell-body--wide", "light");
+  ui::ElementDocument* wide = frame_of("shell-body shell-body--rail", "light");
   ASSERT_NE(wide, nullptr);
   ui::Element* wide_frame = wide->GetElementById("frame");
   ASSERT_NE(wide_frame, nullptr);
@@ -820,7 +820,7 @@ TEST_F(ChatWideLayoutTest, TheEmojiPickerFrameIsARaisedCardOnTheWideLayoutOnly) 
   const ui::Colourb light_bg = wide_frame->GetComputedValues().background_color();
   wide->Close();
 
-  ui::ElementDocument* dark = frame_of("shell-body shell-body--wide", "dark");
+  ui::ElementDocument* dark = frame_of("shell-body shell-body--rail", "dark");
   ASSERT_NE(dark, nullptr);
   const ui::Colourb dark_bg = dark->GetElementById("frame")->GetComputedValues().background_color();
   EXPECT_NE(dark_bg, light_bg);
@@ -831,9 +831,9 @@ TEST_F(ChatWideLayoutTest, TheEmojiPickerFrameIsARaisedCardOnTheWideLayoutOnly) 
   ui::Element* phone_frame = phone->GetElementById("frame");
   ASSERT_NE(phone_frame, nullptr);
   EXPECT_LT(phone_frame->GetComputedValues().border_top_left_radius(), 16.f * dp - 0.5f)
-      << "unchanged under the phone root";
+      << "unchanged under the capsule root";
   const ui::String phone_shadow = phone_frame->GetProperty<ui::String>("box-shadow");
-  EXPECT_TRUE(phone_shadow.empty() || phone_shadow == "none") << "no shadow under the phone root";
+  EXPECT_TRUE(phone_shadow.empty() || phone_shadow == "none") << "no shadow under the capsule root";
   phone->Close();
 }
 
@@ -864,9 +864,9 @@ TEST_F(ChatWideLayoutTest, OnePageAndOneHeaderServeEveryColumn) {
 TEST_F(ChatWideLayoutTest, TheChatsListRowIsAnAvatarAndTwoLinesAndTheSelectedRowIsFilled) {
   const std::string rml =
       "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-      Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+      Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
       "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-      "<div class=\"shell-body shell-body--wide column--wide\" style=\"position: absolute; width: 320dp; height: "
+      "<div class=\"shell-body shell-body--rail column--wide\" style=\"position: absolute; width: 320dp; height: "
       "600dp;\">"
       "<div class=\"sidebar-panel\"><div class=\"sidebar-sessions\">"
       "<div id=\"r1\" class=\"sidebar-session sidebar-session-active sidebar-session--private\">"
@@ -944,10 +944,10 @@ TEST_F(ChatWideLayoutTest, EveryBubbleKindHasItsTailAnchoredToTheBubblesBottomCo
     }
   }
   const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-                          Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+                          Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
                           Asset("themes/colors-dark.rcss") +
                           "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-                          "<div class=\"shell-body shell-body--wide column--wide\" style=\"position: absolute; width: "
+                          "<div class=\"shell-body shell-body--rail column--wide\" style=\"position: absolute; width: "
                           "700dp; height: 900dp;\">" +
                           body + "</div></body></rml>";
   for (const bool dark : {false, true}) {
@@ -1009,7 +1009,7 @@ TEST_F(ChatWideLayoutTest, TheMacWindowEdgeIsDrawnByTheSystemLayerNotTheShell) {
             std::string::npos);
   const std::string rml =
       "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-      Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+      Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
       "</style></head><body style=\"padding: 0;\">"
       "<div id=\"mac\" class=\"shell-body shell-body--framed shell-body--round\" style=\"width: 400dp; height: "
       "300dp;\"></div>"
@@ -1053,7 +1053,7 @@ TEST_F(ChatWideLayoutTest, TheWindows11OutlineFollowsTheSystemsSmallCorner) {
             std::string::npos);
   const std::string rml =
       "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-      Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+      Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
       "</style></head><body style=\"padding: 0;\">"
       "<div id=\"win11\" class=\"shell-body shell-body--framed shell-body--round-small\" style=\"width: 400dp; "
       "height: 300dp;\"></div>"
@@ -1085,9 +1085,9 @@ TEST_F(ChatWideLayoutTest, SystemLinesAndDatePillsAreSmallPillsSizedToTheirTextA
       "<div class=\"chat-system-line muted\"><p id=\"long\">" +
       std::string(400, 'x') + "</p></div></div>";
   const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-                          Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+                          Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
                           "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-                          "<div class=\"shell-body shell-body--wide column--wide\" style=\"position: absolute; width: "
+                          "<div class=\"shell-body shell-body--rail column--wide\" style=\"position: absolute; width: "
                           "800dp; height: 600dp;\">" +
                           body + "</div></body></rml>";
   document = context->LoadDocumentFromMemory(rml);
@@ -1188,9 +1188,9 @@ TEST_F(ChatWideLayoutTest, TheChatsColumnShowsTheSyncIndicatorWhileTheAccountIsS
     const std::string list = ViewCatalog::LoadBody("sidebar");
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide column--wide\" style=\"position: absolute; width: 1280dp; height: "
+        "<div class=\"shell-body shell-body--rail column--wide\" style=\"position: absolute; width: 1280dp; height: "
         "700dp;\">"
         "<div class=\"shell-layer shell-layer-base\"><div id=\"list\" class=\"shell-pane shell-pane-secondary\" "
         "style=\"position: absolute; left: 64dp; width: 320dp; height: 700dp;\"><div class=\"shell-pane-body\">" +
@@ -1246,9 +1246,9 @@ TEST_F(ChatWideLayoutTest, TheChatsColumnShowsTheDeviceRemovedNoticeAboveTheOthe
   const std::string list = ViewCatalog::LoadBody("sidebar");
   const std::string rml =
       "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-      Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+      Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
       "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-      "<div class=\"shell-body shell-body--wide column--wide\" style=\"position: absolute; width: 1280dp; height: "
+      "<div class=\"shell-body shell-body--rail column--wide\" style=\"position: absolute; width: 1280dp; height: "
       "700dp;\">"
       "<div class=\"shell-layer shell-layer-base\"><div id=\"list\" class=\"shell-pane shell-pane-secondary\" "
       "style=\"position: absolute; left: 64dp; width: 320dp; height: 700dp;\"><div class=\"shell-pane-body\">" +
@@ -1305,9 +1305,9 @@ TEST_F(ChatWideLayoutTest, TheNewsReaderIsACentredPanelWithItsTitleBodyAndBar) {
     SCOPED_TRACE(window);
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide column--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail column--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window) +
         "dp; height: 700dp;\"><div class=\"shell-layer shell-layer-overlay shell-layer-modal\" style=\"position: "
         "absolute; "
@@ -1366,8 +1366,8 @@ TEST_F(ChatWideLayoutTest, TheNewsReaderIsACentredPanelWithItsTitleBodyAndBar) {
   DataModelHost::Instance().Dirty("chat", "news_reader_loading");
   DataModelHost::Instance().Dirty("chat", "news_reader_body_rml");
   const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-                          Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
-                          "</style></head><body><div class=\"shell-body shell-body--wide column--wide\" style=\"width: "
+                          Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
+                          "</style></head><body><div class=\"shell-body shell-body--rail column--wide\" style=\"width: "
                           "900dp; height: 700dp;\">" +
                           wide + "</div></body></rml>";
   document = context->LoadDocumentFromMemory(rml);
@@ -1414,9 +1414,9 @@ TEST_F(ChatWideLayoutTest, TheWideNewsReaderOffersTryAgainOnlyInTheFailedState) 
     DataModelHost::Instance().Dirty("chat", "news_reader_can_retry");
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide column--wide\" style=\"position: absolute; top: 0; left: 0; width: "
+        "<div class=\"shell-body shell-body--rail column--wide\" style=\"position: absolute; top: 0; left: 0; width: "
         "1280dp; "
         "height: 700dp;\"><div class=\"shell-layer shell-layer-overlay\" style=\"position: absolute; top: 0; left: "
         "0; right: 0; bottom: 0;\"><div class=\"shell-scrim\"></div>"
@@ -1464,8 +1464,8 @@ TEST_F(ChatWideLayoutTest, TheWideNewsReaderOffersTryAgainOnlyInTheFailedState) 
 TEST_F(ChatWideLayoutTest, ANewsLinkHoversOnTheWideLayoutOnly) {
   for (const char* theme : {"light", "dark"}) {
     const std::string colors = Asset((std::string("themes/colors-") + theme + ".rcss").c_str());
-    EXPECT_NE(colors.find(".shell-body--wide .chat-link.news-link:hover"), std::string::npos) << theme;
-    EXPECT_NE(colors.find(".shell-body--wide .bubble-user .chat-link.news-link:hover"), std::string::npos) << theme;
+    EXPECT_NE(colors.find(".shell-body--rail .chat-link.news-link:hover"), std::string::npos) << theme;
+    EXPECT_NE(colors.find(".shell-body--rail .bubble-user .chat-link.news-link:hover"), std::string::npos) << theme;
     EXPECT_NE(colors.find(".chat-link.news-read"), std::string::npos) << "read items stay grey (the phone's rule)";
   }
 }

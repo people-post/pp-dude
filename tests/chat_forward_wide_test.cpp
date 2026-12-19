@@ -151,8 +151,8 @@ protected:
     fill(root);
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
-        "</style></head><body id=\"body\" class=\"shell-body shell-body--wide" +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
+        "</style></head><body id=\"body\" class=\"shell-body shell-body--rail" +
         std::string(state.overlay_stack.empty() ? "" : " shell-body--modal") +
         "\" style=\"padding: 0; font-family: Inter; font-size: 15dp; position: absolute; top: 0; left: 0; width: " +
         std::to_string(window.w) + "dp; height: " + std::to_string(window.h) +
@@ -1047,10 +1047,10 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
 }
 
 // The wide progress card is frosted glass in both themes: a translucent surface (about 58%) over a backdrop blur on its
-// rule in wide.rcss, a lighter scrim of its own, and the ring's disc and white figure stay readable on that surface.
+// rule in rail.rcss, a lighter scrim of its own, and the ring's disc and white figure stay readable on that surface.
 TEST_F(ForwardWideTest, ForwardProgressCardSurfaceIsTranslucentInBothThemes) {
   const std::regex frame(
-      "\\.shell-body--wide \\.shell-frame--forward_progress \\{\\s*background-color: #[0-9a-f]{6}([0-9a-f]{2});");
+      "\\.shell-body--rail \\.shell-frame--forward_progress \\{\\s*background-color: #[0-9a-f]{6}([0-9a-f]{2});");
   const std::regex disc(
       "\\.forward-progress-ring,\\s*\\.forward-progress-spinner \\{\\s*background-color: "
       "#[0-9a-f]{6}([0-9a-f]{2});");
@@ -1068,9 +1068,9 @@ TEST_F(ForwardWideTest, ForwardProgressCardSurfaceIsTranslucentInBothThemes) {
     EXPECT_NE(css.find(".forward-progress-ring-text {\n  color: #ffffff;"), std::string::npos)
         << "a white figure on the dark core: " << theme;
   }
-  const std::string wide = Asset("themes/wide.rcss");
+  const std::string wide = Asset("themes/rail.rcss");
   const std::regex blur(
-      "\\.shell-body--wide \\.shell-modal-stage \\.shell-frame--forward_progress \\{\\s*backdrop-filter: "
+      "\\.shell-body--rail \\.shell-modal-stage \\.shell-frame--forward_progress \\{\\s*backdrop-filter: "
       "blur\\(([0-9]+)px\\);");
   std::smatch blurred;
   ASSERT_TRUE(std::regex_search(wide, blurred, blur)) << "the card rule carries the backdrop blur";

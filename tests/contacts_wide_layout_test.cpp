@@ -165,9 +165,9 @@ protected:
     const int detail = window_dp - kRail - list;
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
         "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"shell-layer "
         "shell-layer-base\">"
@@ -190,7 +190,7 @@ protected:
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
         Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--compact\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--capsule\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
         "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--narrow\">"
         "<div class=\"shell-layer shell-layer-transient shell-layer-compact\" style=\"position: absolute; left: 0; "
@@ -207,9 +207,9 @@ protected:
   void LoadPage(const char* key, const int window_dp) {
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
         "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\">"
         "<div id=\"page\" class=\"shell-pane shell-pane-transient\" style=\"position: absolute; left: 0; width: " +

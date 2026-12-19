@@ -117,7 +117,7 @@ public:
    * same) and the one in front of the snow cap (flash, sparkles, gifts). Public for the markup tests. */
   static std::string ActBackRml(std::string_view look);
   /** The snow cap, put into the composer's mount (#home-composer-mount) while the scene is on: the phone's picture and
-   * the desktop's, one shown by width (components.rcss, wide.rcss). Public for the markup tests. */
+   * the desktop's, one shown by width (components.rcss, rail.rcss). Public for the markup tests. */
   static std::string CapRml();
   /** The snow cap's pictures: the phone's, and the desktop's (drawn for its 560dp composer). */
   static constexpr SnowCapPicture kCapPhone{"home-xmas-cap-phone", "h-snowcap.png", 1034.f, 640.f, 125.f, 934.f, 343.f};

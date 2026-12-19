@@ -175,7 +175,7 @@ protected:
                  "id=\"overlay-body-" + std::to_string(kLayer) + "\">" + View("people_picker") + "</div>");
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
                             Asset("themes/colors-light.rcss") +
-                            "</style></head><body class=\"shell-body shell-body--compact\" style=\"padding: 0; "
+                            "</style></head><body class=\"shell-body shell-body--capsule\" style=\"padding: 0; "
                             "font-family: Inter; font-size: 15dp; width: " +
                             std::to_string(kWidth) + "dp; height: " + std::to_string(kHeight) +
                             "dp;\"><div id=\"shell-root\" class=\"shell-root\">" +

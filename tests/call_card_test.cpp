@@ -2720,7 +2720,7 @@ TEST_F(CallFullWindowTest, TheChatHeaderSubtitleIsNeverInAColumnNarrowerThanItsM
       Settle();
       ui::Element* pane = Id("pane-chat");
       ASSERT_NE(pane, nullptr);
-      EXPECT_GE(BoxOf(pane).W(), 420.f - 0.5f) << "the main pane keeps its floor (wide.rcss), covered or not";
+      EXPECT_GE(BoxOf(pane).W(), 420.f - 0.5f) << "the main pane keeps its floor (rail.rcss), covered or not";
       if (ui::Element* subtitle = First("chat-header-subtitle"); subtitle && subtitle->IsVisible(true)) {
         EXPECT_GE(BoxOf(subtitle).W(), 120.f) << "not one syllable per line";
       }
@@ -3220,7 +3220,7 @@ TEST_F(CallCardTest, OnThePhonesCallPagesTheConnectionPillSitsOnTheTimersRowRigh
 
 // --- The keys at every main-pane width ------------------------------------------------------------------
 // The main pane can be 420dp (the list at its widest in the narrowest wide window) and 240dp with the side panel open
-// (wide.rcss). Whatever the width, End and Mute (a call) and Decline and the answers (a ring) are wholly on the card,
+// (rail.rcss). Whatever the width, End and Mute (a call) and Decline and the answers (a ring) are wholly on the card,
 // inside the pane, and take a click. The cards follow the PANE's width, not the window's: ShellHost measures the pane
 // after each layout and sets a fit class on the slot's mounts (CallCardFitFor, with hysteresis): a class, never a
 // remount, and no flapping when the width sits on a boundary.

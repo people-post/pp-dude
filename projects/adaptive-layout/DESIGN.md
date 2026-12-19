@@ -1,6 +1,6 @@
 # Adaptive layout — design
 
-Decisions: [DECISIONS.md](DECISIONS.md) (AL001–AL007). This file says how they fit together and what they replace.
+Decisions: [DECISIONS.md](DECISIONS.md) (AL001–AL008). This file says how they fit together and what they replace.
 
 ## Terms
 
@@ -47,7 +47,7 @@ The names we use for these pieces in talk, docs and, after the build, in code (H
 |---|---|
 | View | One screen piece, one file, for every width |
 | Width class | The class the shell puts on a column for its views: narrow, wide or list side |
-| Phone look / Desktop look | Frosted bars or flat chrome: the platform's look, never a width |
+| Capsule look / Rail look | The window's chrome and what goes over it, by the display (AL008); never the device |
 | Pointer / Touch | The kind of input; hover and the right click belong to the pointer, never to a width |
 | Route | What a feature asks to open (a chat, a contact, a settings section, a page); the shell decides where it shows |
 
@@ -154,8 +154,8 @@ today on both sides; see § 7.
   root's class, so in the list column of a split the wide copy shows; the rule names the root by its id
   (`#shell-columns`), so no class-only rule that shows the part outweighs it. A part written twice never carries an
   id.
-- **Platform chrome stays on the root class.** The phone's frosted bars and the desktop's flat productivity chrome are
-  the platform's look, not a width. So `shell-body--compact` / `--wide` stays, set from the top level (AL001).
+- **The look is the display's and the input's** (AL008), never the device's. The root class is the display's
+  (`shell-body--capsule` / `shell-body--rail`, from the top level); `input--touch` / `input--pointer` is the input's.
 - **Settings becomes one container:** the settings home as the first page and sections as entries. Its own phone stack
   and the wide pair (`settings_wide`, `settings_detail`) go. The section views' phone-only / desktop-only classes become
   width classes, or platform classes where the difference is the platform (hover, right click).

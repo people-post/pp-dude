@@ -180,11 +180,11 @@ protected:
     }
     const std::string rml =
         "<rml><head><style>" + ReadAll(AssetPath("themes/components.rcss")) +
-        ReadAll(AssetPath("themes/colors-light.rcss")) + ReadAll(AssetPath("themes/wide.rcss")) +
+        ReadAll(AssetPath("themes/colors-light.rcss")) + ReadAll(AssetPath("themes/rail.rcss")) +
         "</style></head><body" + (data_model.empty() ? std::string() : " data-model=\"" + data_model + "\"") +
         " style=\"padding: 0; font-family: Inter; font-size: 15dp;" +
         (data_model.empty() ? std::string() : " height: 900dp;") + "\"><div class=\"" +
-        std::string(wide ? "shell-body--wide" : "shell-body--compact") + "\" style=\"width: " + (wide ? "700" : "390") +
+        std::string(wide ? "shell-body--rail" : "shell-body--capsule") + "\" style=\"width: " + (wide ? "700" : "390") +
         "dp;\"><div class=\"shell-chat-overlay\">" + body + "</div></div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);

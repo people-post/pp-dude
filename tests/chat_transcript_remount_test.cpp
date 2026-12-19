@@ -229,12 +229,12 @@ TEST_F(ChatTranscriptRemountTest, AScrollMarksTheTranscriptForTheHoverBarOnlyInT
   scroller->OnMessagesScroll();
   EXPECT_FALSE(messages->IsClassSet("messages--scrolling")) << "the phone's transcript is left as it was";
 
-  // The wide root: the window's body gets shell-body--wide.
+  // The rail root: the window's body gets shell-body--rail.
   ui::Element* root = messages;
   while (root->GetParentNode() != nullptr && root->GetParentNode() != document) {
     root = root->GetParentNode();
   }
-  root->SetClass("shell-body--wide", true);
+  root->SetClass("shell-body--rail", true);
   const auto t0 = std::chrono::steady_clock::now();
   scroller->OnMessagesScroll();
   EXPECT_TRUE(messages->IsClassSet("messages--scrolling"));

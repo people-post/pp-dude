@@ -151,10 +151,10 @@ protected:
     const std::string width = wide ? std::to_string(window_w_) + "dp" : "390dp";
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") + Asset("themes/colors-dark.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") + Asset("themes/colors-dark.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body " +
-        std::string(wide ? "shell-body--wide" : "shell-body--compact") +
+        std::string(wide ? "shell-body--rail" : "shell-body--capsule") +
         "\" style=\"position: absolute; top: 0; left: 0; width: " + width + "; height: " + std::to_string(window_h_) +
         "dp;\">" + LocalizationService::Instance().LocalizeText(root) + "</div></body></rml>";
     context_->ActivateTheme("light", std::string(theme) == "light");

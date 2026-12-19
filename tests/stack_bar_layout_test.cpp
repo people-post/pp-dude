@@ -95,7 +95,7 @@ protected:
     const ShellLayoutRml layout(state, false, "");
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
                             Asset("themes/colors-light.rcss") +
-                            "</style></head><body class=\"shell-body shell-body--compact\"><div class=\"shell-root\">" +
+                            "</style></head><body class=\"shell-body shell-body--capsule\"><div class=\"shell-root\">" +
                             layout.ShellRoot() + "</div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);

@@ -85,9 +85,9 @@ protected:
     const std::string list = ViewCatalog::LoadBody("sidebar");
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; width: 1280dp; height: 700dp;\">"
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; width: 1280dp; height: 700dp;\">"
         "<div class=\"shell-layer shell-layer-base\"><div id=\"list\" class=\"shell-pane shell-pane-secondary\" "
         "style=\"position: absolute; left: 64dp; width: 320dp; height: 700dp;\"><div class=\"shell-pane-body\">" +
         LocalizationService::Instance().LocalizeText(list) + "</div></div></div></div></body></rml>";

@@ -100,7 +100,7 @@
     </button>
     <!-- The input is one pill: the text grows from one line to five (then scrolls). Narrow, the emoji key sits at its
          right end and the microphone (Send once there is text) right of it, as round 44dp buttons; wide, the camera sits
-         inside its right end. components.rcss and wide.rcss place them. -->
+         inside its right end. components.rcss and rail.rcss place them. -->
     <div class="prompt-composer-pill" data-if="!voice_mode && !voice_recording && !voice_finishing">
       <textarea id="draft-input" class="prompt-composer-input" placeholder="Ask anything…" rows="1" max-rows="5"
                 maxlength="65536"

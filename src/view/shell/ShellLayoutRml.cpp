@@ -164,7 +164,7 @@ std::string ShellLayoutRml::PaneSlot(const std::string& key, const char* extra_c
   }
   if (with_composer_slot) {
     // The wide composer strip floats over the transcript's end like the phone's bars: its first child is the bar's
-    // material (the bar colour, bg-chrome / bg-chrome-blur, and blur), the mount paints above it (wide.rcss).
+    // material (the bar colour, bg-chrome / bg-chrome-blur, and blur), the mount paints above it (rail.rcss).
     const bool frosted = ShellInterruption::ResolveFrost(state_).bottom == CompactChromeFrostSurface::WideComposer &&
                          ChromeFrostEnabled();
     out << "<div class=\"shell-pane-composer-bar\">";
@@ -195,7 +195,7 @@ std::string ShellLayoutRml::AskSideSlot() const {
 std::string ShellLayoutRml::ExpandedBase() const {
   std::ostringstream out;
   out << "<div class=\"shell-layer shell-layer-base\" data-model=\"window\">";
-  // `shell-pane-row--aux`: the auxiliary pane is open; wide.rcss keeps the older column floors for such a row.
+  // `shell-pane-row--aux`: the auxiliary pane is open; rail.rcss keeps the older column floors for such a row.
   // `shell-pane-row--frost`: Transparency on and nothing over the base: the conversation's header strip is frosted
   // (its material child, chat.rml), as the phone chat's header is (ShellInterruption::ResolveFrost).
   const bool header_frost =
@@ -442,7 +442,7 @@ std::string ShellLayoutRml::Overlays() const {
     // The scanner is also edge to edge on a desktop computer, in any window width (the camera shows larger; an iPad's
     // expanded layout keeps the framed panel). Its own class: the phone's rules do not apply there.
     const bool computer_scan = overlay.full_screen && overlay.key == "qr_scan" && state_.desktop_computer;
-    if (overlay.full_screen && (state_.column_layout == ColumnLayout::Stacked || computer_scan)) {
+    if (overlay.full_screen && (!state_.rail || computer_scan)) {
       // Phone full-screen page (the scanner): no scrim, frame or close button; the view has its own back. ShellHost
       // lifts the layer under the status bar and pads the body by the safe areas.
       out << "<div class=\"shell-layer shell-layer-overlay shell-layer-full-screen\" id=\"shell-full-screen-"
@@ -452,7 +452,7 @@ std::string ShellLayoutRml::Overlays() const {
       out << "</div>";
       continue;
     }
-    if (overlay.page_sheet && state_.column_layout == ColumnLayout::Stacked) {
+    if (overlay.page_sheet && !state_.rail) {
       // Phone page sheet: the scrim dims the page behind; ShellHost slides the sheet in and attaches its drag
       // (ShellPageSheetGesture). The view keeps its own Cancel and its title row (.sheet-header); the close button
       // sits at the right end of that row: a 44dp target around a small grey disc with the X. A sheet with its own bar
@@ -492,7 +492,7 @@ std::string ShellLayoutRml::Overlays() const {
     // A modal desktop panel (PaneSpec::modal): the scrim covers the whole window (over the rail, the lists, the status
     // bar; ShellHost::ApplySafeAreaLayout reaches both it and the stage out of #shell-root), and the frame sits in a
     // stage that centres it in the window; clicks pass the stage to the scrim.
-    const bool modal = overlay.modal && state_.column_layout == ColumnLayout::Split;
+    const bool modal = overlay.modal && state_.rail;
     out << "<div class=\"shell-layer shell-layer-overlay" << (modal ? " shell-layer-modal" : "")
         << "\" data-model=\"window\">";
     // The scrim class is emitted once: for every modal layer (the forward progress card) and for the send-preview tray.
@@ -503,7 +503,7 @@ std::string ShellLayoutRml::Overlays() const {
       out << "<div class=\"shell-modal-stage shell-modal-stage--" << overlay.key << "\" id=\"shell-modal-stage-"
           << overlay.id << "\">";
     }
-    // The send-preview tray (picture_send) is frosted while Transparency is on (wide.rcss: the tray's own material).
+    // The send-preview tray (picture_send) is frosted while Transparency is on (rail.rcss: the tray's own material).
     out << "<div class=\"shell-frame shell-frame--" << overlay.key
         << (overlay.key == "picture_send" && ChromeFrostEnabled() ? " shell-frame--frost" : "")
         << (modal && !ChromeFrostEnabled() ? " shell-frame--solid" : "") << "\" id=\"shell-frame-" << overlay.id
@@ -672,8 +672,7 @@ std::string ShellLayoutRml::PinGate() const {
   const bool frost = ChromeFrostEnabled();
   out << "<div class=\"shell-dialog shell-pin-gate" << (frost ? " shell-pin-gate--frost" : "")
       << (link_page ? " shell-pin-gate--link" : "")
-      << (link_page && !computer_link && state_.column_layout == ColumnLayout::Stacked ? " shell-pin-gate--compact"
-                                                                                       : "")
+      << (link_page && !computer_link && !state_.rail ? " shell-pin-gate--compact" : "")
       << (computer_link ? " shell-pin-gate--computer" : "") << (two_columns ? " shell-pin-gate--two-columns" : "")
       << "\">";
   if (frost) {

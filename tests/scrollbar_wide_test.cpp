@@ -1,4 +1,4 @@
-// The desktop scrollbars (wide.rcss "Scrollbars (desktop)"): the thin bar has to be grabbable. Real stylesheets, the
+// The desktop scrollbars (rail.rcss "Scrollbars (desktop)"): the thin bar has to be grabbable. Real stylesheets, the
 // real wide chat view, a mouse driven through the context (move, press on the bar, move down, release).
 #include "view/ShellLayout.h"
 #include "present/chat/ChatController.h"
@@ -89,7 +89,7 @@ protected:
   static std::string Path(const char* relative) { return std::string(PP_BROWSER_ASSETS_DIR) + "/" + relative; }
 
   static std::string Sheets() {
-    return Asset("themes/foundation.rcss") + Asset("themes/components.rcss") + Asset("themes/wide.rcss") +
+    return Asset("themes/foundation.rcss") + Asset("themes/components.rcss") + Asset("themes/rail.rcss") +
            Asset("themes/colors-light.rcss");
   }
 
@@ -117,7 +117,7 @@ protected:
     const std::string rml =
         "<rml><head><style>" + Sheets() +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(column_dp) +
         "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide input--pointer\">"
         "<div class=\"shell-layer shell-layer-base\">"
@@ -137,7 +137,7 @@ protected:
     const std::string rml =
         "<rml><head><style>" + Sheets() +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; "
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; "
         "width: " +
         std::to_string(width_dp) +
         "dp; height: 600dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"" +
@@ -336,7 +336,7 @@ TEST_F(ScrollbarWideTest, EngineHoverNeverLandsOnAScrollbarEvenTheDefaultOne) {
       << "(fact, not a failure) with the bar ignored, what is left under the thumb is the scroller itself";
 }
 
-// Control (opted in to pointer input, since foundation.rcss makes bars inert): the same mouse sequence on the engine's default 16dp bar (no wide.rcss) and on a 3dp bar made by hand.
+// Control (opted in to pointer input, since foundation.rcss makes bars inert): the same mouse sequence on the engine's default 16dp bar (no rail.rcss) and on a 3dp bar made by hand.
 TEST_F(ScrollbarWideTest, ControlDefaultAndHandMadeBarsDrag) {
   for (const char* style :
        {"",
@@ -490,7 +490,7 @@ TEST_F(ScrollbarWideTest, ContactsListWithTheIndexHasNoScrollbar) {
   }
   Show("<rml><head><style>" + Sheets() +
        "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-       "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: 320dp; "
+       "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: 320dp; "
        "height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"contacts-panel\">"
        "<div class=\"contacts-list-view nav-bar-scroll\">" +
        rows + "</div><div class=\"contacts-index\">" + letters + "</div></div></div></div></body></rml>");
@@ -566,7 +566,7 @@ TEST_F(ScrollbarWideTest, UnstyledDesktopListScrollbarTakesNoPointerInput) {
   }
   Show("<rml><head><style>" + Sheets() +
        "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-       "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: 320dp; height: "
+       "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: 320dp; height: "
        "600dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"plain-list\" "
        "style=\"width: 320dp; height: "
        "600dp; overflow-y: auto;\">" +
@@ -656,7 +656,7 @@ protected:
     const std::string rml =
         "<rml><head><style>" + Sheets() +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_w) + "dp; height: 800dp;\">" + LocalizationService::Instance().LocalizeText(root) +
         "</div></body></rml>";
     Show(rml);

@@ -142,8 +142,8 @@ protected:
     }
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
-        "</style></head><body id=\"body\" class=\"shell-body shell-body--wide" +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
+        "</style></head><body id=\"body\" class=\"shell-body shell-body--rail" +
         std::string(with_reader ? " shell-body--modal" : "") +
         "\" style=\"padding: 0; font-size: 15dp;\">"
         "<div id=\"shell-titlebar\" class=\"shell-titlebar\"><button id=\"hit-titlebtn\" "
@@ -360,10 +360,18 @@ TEST_F(NewsReaderModalTest, TheCloseButtonSitsWhereTheOtherWideFramesHaveIt) {
 }
 
 // The phone keeps its page sheet: a modal-flagged layer in a compact window is the sheet, with no stage.
-TEST(NewsReaderModalMarkupTest, ACompactWindowStillGetsThePageSheetAndAWideOneTheModalStage) {
-  for (const ColumnLayout mode : {ColumnLayout::Stacked, ColumnLayout::Split}) {
+TEST(NewsReaderModalMarkupTest, TheCapsuleGetsThePageSheetAndTheRailTheModalStageInEitherColumn) {
+  // A layer covers the window, so the top level picks its look, not the column (adaptive-layout DESIGN § 5): the rail
+  // beside a stacked column shows the modal stage too.
+  struct Case {
+    bool rail;
+    ColumnLayout column;
+  };
+  for (const Case c :
+       {Case{false, ColumnLayout::Stacked}, Case{true, ColumnLayout::Stacked}, Case{true, ColumnLayout::Split}}) {
     ShellState shell;
-    shell.column_layout = mode;
+    shell.rail = c.rail;
+    shell.column_layout = c.column;
     OverlayEntry reader;
     reader.id = 3;
     reader.key = "news_reader";
@@ -371,10 +379,9 @@ TEST(NewsReaderModalMarkupTest, ACompactWindowStillGetsThePageSheetAndAWideOneTh
     reader.modal = true;
     shell.overlay_stack.push_back(reader);
     const std::string rml = ShellLayoutRml(shell, false, "").ShellRoot();
-    const bool wide = mode == ColumnLayout::Split;
-    EXPECT_EQ(rml.find("shell-modal-stage") != std::string::npos, wide);
-    EXPECT_EQ(rml.find("shell-layer-modal") != std::string::npos, wide);
-    EXPECT_EQ(rml.find("shell-page-sheet--news_reader") != std::string::npos, !wide);
+    EXPECT_EQ(rml.find("shell-modal-stage") != std::string::npos, c.rail);
+    EXPECT_EQ(rml.find("shell-layer-modal") != std::string::npos, c.rail);
+    EXPECT_EQ(rml.find("shell-page-sheet--news_reader") != std::string::npos, !c.rail);
   }
 }
 

@@ -1,6 +1,6 @@
 // The AI section in the wide layout (design step 3, page C): ai_list.rml (the phone's "Conversation history" drawer as
 // the list column) over the real shell data model and stylesheets at 768 / 900 / 1280, the shell layout that gives AI its
-// list column while Chats keeps only people and groups, and the phone's AI home look (no heading) in the wide root.
+// list column while Chats keeps only people and groups, and the phone's AI home look (no heading) in the rail root.
 #include "i18n/LocalizationService.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/chat/ChatScreenState.h"
@@ -101,9 +101,9 @@ protected:
     const std::string page = LocalizationService::Instance().LocalizeText(Asset("views/ai_list.rml"));
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
         "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"shell-layer "
         "shell-layer-base\">"
@@ -246,7 +246,7 @@ TEST_F(AiWideLayoutTest, TheDeviceRemovedNoticeIsTheCardAtTheTopOfTheList) {
   EXPECT_EQ(All(".sidebar-tip").size(), 0u);
 }
 
-// The phone's AI home has no "PP" heading above the mascot; in the wide root the older heading is hidden as well.
+// The phone's AI home has no "PP" heading above the mascot; in the rail root the older heading is hidden as well.
 TEST_F(AiWideLayoutTest, TheAiHomeHasNoHeadingInTheWideRoot) {
   Load(900);
   ui::Element* heading = document_->GetElementById("home");

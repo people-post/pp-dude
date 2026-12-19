@@ -8,7 +8,7 @@
      the "original" chip, the pill field with the round Send at its right end; a quiet Cancel under it. Enter in the text
      sends, Shift+Enter is a new line, Esc closes. Where the two differ in order, the part is written twice:
      .only-narrow / .only-wide pick one (components.rcss). Styles: components.rcss (.picture-send--desktop,
-     .column--wide .picture-send), wide.rcss (placement and the tray). -->
+     .column--wide .picture-send), rail.rcss (placement and the tray). -->
 <div class="picture-send" data-model="picture_send" data-class-picture-send--desktop="ps_desktop">
   <div class="ps-top">
     <button class="ps-top-btn only-narrow" type="button" data-event-click="ps_back()" title="{{i18n:common.back}}">

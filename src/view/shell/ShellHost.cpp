@@ -75,7 +75,7 @@ NavTab NavTabFromString(const ui::String& value) {
 
 /** Bottom inset at or above this is treated as IME (not home-indicator only). */
 constexpr int kImeLatchMinDp = ShellLayout::kImeLatchMinDp;
-/** Wide layout: the icon rail's width (wide.rcss .shell-nav-rail) and the result pill's distance above the status bar. */
+/** Wide layout: the icon rail's width (rail.rcss .shell-nav-rail) and the result pill's distance above the status bar. */
 constexpr float kWideRailDp = 64.f;
 constexpr float kWideToastBottomDp = 96.f;
 
@@ -1266,8 +1266,9 @@ void ShellHost::MountAiDrawer() {
     return;
   }
   RmlMount::MountInner(target, body);
-  // The drawer is the AI list (ai_list.rml, as a split's list column is): its rows swipe as the Chats list's do.
-  if (ui::Element* list = doc->GetElementById("ai-list-sessions")) {
+  // The drawer is the AI list (ai_list.rml, as a split's list column is): its rows swipe as the Chats list's do. The
+  // list's id is the split's list column's too, so the lookup stays inside the drawer.
+  if (ui::Element* list = target->GetElementById("ai-list-sessions")) {
     drawer_session_swipe_.Attach(list, context_, [this](const std::string& thread_id, SessionSwipeAction action) {
       if (on_session_swipe_action_) {
         on_session_swipe_action_(thread_id, action);
@@ -1628,7 +1629,7 @@ int ShellHost::PushLayer(const PaneSpec& spec) {
   entry.own_bar = spec.own_bar;
   entry.sheet_detent = spec.sheet_detent;
   entry.modal = spec.modal;
-  if (entry.page_sheet && state_.column_layout == ColumnLayout::Stacked) {
+  if (entry.page_sheet && !state_.rail) {
     sheet_enter_pending_id_ = "shell-page-sheet-" + std::to_string(entry.id);
   }
   state_.overlay_stack.push_back(std::move(entry));
@@ -1913,8 +1914,7 @@ float ShellHost::WindowHeightDp() const {
 }
 
 bool ShellHost::TopPageSheet() const {
-  return state_.column_layout == ColumnLayout::Stacked && !state_.overlay_stack.empty() &&
-         state_.overlay_stack.back().page_sheet;
+  return !state_.rail && !state_.overlay_stack.empty() && state_.overlay_stack.back().page_sheet;
 }
 
 void ShellHost::PlayPageEnter(const char* element_id) {
@@ -3095,7 +3095,7 @@ void ShellHost::ApplyWindowWidthFromContext(ui::Context* context) {
   }
   const float dp_ratio = context->GetDensityIndependentPixelRatio();
   ShellLayout::ApplyWindowWidth(state_, static_cast<float>(context->GetDimensions().x) / dp_ratio);
-  ContextMenuHost::Instance().SetCompactLayout(state_.column_layout == ColumnLayout::Stacked);
+  ContextMenuHost::Instance().SetCompactLayout(!state_.rail);
 }
 
 void ShellHost::SetOnLayoutChanged(std::function<void(ColumnLayout mode)> callback) {
@@ -3458,10 +3458,10 @@ void ShellHost::ApplySafeAreaLayout() {
   set_dp(doc->GetElementById("shell-root"), "bottom", root_bottom_dp);
   set_dp(doc->GetElementById("shell-chrome"), "padding-top", layout.content_top_dp);
   set_dp(doc->GetElementById("shell-statusbar-strip"), "height", layout.content_top_dp);
-  // A modal desktop panel is up: the status bar drops under its window-wide scrim (wide.rcss, .shell-body--modal).
-  doc->SetClass("shell-body--modal", state_.column_layout == ColumnLayout::Split &&
-                                         std::any_of(state_.overlay_stack.begin(), state_.overlay_stack.end(),
-                                                     [](const OverlayEntry& overlay) { return overlay.modal; }));
+  // A modal desktop panel is up: the status bar drops under its window-wide scrim (rail.rcss, .shell-body--modal).
+  doc->SetClass("shell-body--modal",
+                state_.rail && std::any_of(state_.overlay_stack.begin(), state_.overlay_stack.end(),
+                                           [](const OverlayEntry& overlay) { return overlay.modal; }));
   if (ui::Element* strip = doc->GetElementById("shell-statusbar-strip")) {
     // The strip takes the colour of the page under it, so the inset does not end in a line: the Home root's dock, the
     // grouped Me page, New chat's grouped page, Add contact's bar (one rule each, colors.rcss.tmpl). Anything else (the
@@ -3496,7 +3496,7 @@ void ShellHost::ApplySafeAreaLayout() {
       toasts->SetProperty("top", "auto");
       set_dp(toasts, "bottom", layout.toast_bottom_dp);
     } else if (state_.column_layout == ColumnLayout::Split) {
-      // Wide: a centred pill at the bottom of the content area (wide.rcss), over the status bar and the composer.
+      // Wide: a centred pill at the bottom of the content area (rail.rcss), over the status bar and the composer.
       // The columns to its left (icon rail, list) move its left edge so it centres on the conversation.
       float left_dp = kWideRailDp;
       if (ShellLayout::SecondaryPaneShown(state_)) {
@@ -3529,10 +3529,11 @@ void ShellHost::ApplySafeAreaLayout() {
   // The emoji keyboard is up: the emoji key in the field shows a keyboard (back to the on-screen keyboard).
   doc->SetClass("shell-body--emoji-keyboard", bottom_chrome_open_ && bottom_chrome_key_ == "emoji_picker");
 
-  if (state_.column_layout == ColumnLayout::Split) {
+  if (state_.rail) {
     // The send-preview tray rises from the conversation's own bottom edge, so its layer (the dim and the tray) spans the
-    // conversation column only: the frame takes the column's left and right edges. The scrim under it still covers the
-    // window, so the rail and the lists stay out of reach while the page is open.
+    // conversation only: the frame takes the left and right edges of the split's chat column, or of the stacked column
+    // beside the rail. The scrim under it still covers the window, so the rail and the lists stay out of reach while the
+    // page is open.
     for (const OverlayEntry& overlay : state_.overlay_stack) {
       if (overlay.modal) {
         // A modal desktop panel covers the whole window: its scrim and the stage that centres the frame reach out of
@@ -3548,7 +3549,8 @@ void ShellHost::ApplySafeAreaLayout() {
         continue;
       }
       ui::Element* frame = doc->GetElementById(("shell-frame-" + std::to_string(overlay.id)).c_str());
-      ui::Element* pane = doc->GetElementById("pane-chat");
+      ui::Element* pane =
+          doc->GetElementById(state_.column_layout == ColumnLayout::Split ? "pane-chat" : "shell-stacked-column");
       ui::Element* layer = frame ? frame->GetParentNode() : nullptr;
       if (!frame || !pane || !layer) {
         continue;
@@ -4127,8 +4129,7 @@ void ShellHost::AttachSwipeBackGesture() {
     return;
   }
 
-  if (state_.column_layout == ColumnLayout::Stacked && !state_.overlay_stack.empty() &&
-      state_.overlay_stack.back().full_screen &&
+  if (!state_.rail && !state_.overlay_stack.empty() && state_.overlay_stack.back().full_screen &&
       (state_.overlay_stack.back().key == "avatar_view" || state_.overlay_stack.back().key == "picture_send" ||
        state_.overlay_stack.back().key == "qr_full")) {
     // The photo viewer (a picture opened large from a profile or a contact page), the picture preview page (pictures

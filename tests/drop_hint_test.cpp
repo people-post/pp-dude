@@ -212,13 +212,13 @@ protected:
     root = std::regex_replace(root, std::regex("\\{\\{(?!drop_hint_)[^}]*\\}\\}"), ""); // other models' words
     const bool wide = GetParam() == ColumnLayout::Split;
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-                            (wide ? Asset("themes/wide.rcss") : std::string()) + Asset("themes/colors-light.rcss") +
+                            (wide ? Asset("themes/rail.rcss") : std::string()) + Asset("themes/colors-light.rcss") +
                             "#frame { position: absolute; top: 0dp; left: 0dp; width: 1000dp; height: 700dp; }"
                             ".shell-layer { position: absolute; top: 0dp; left: 0dp; right: 0dp; bottom: 0dp; }"
                             ".shell-pane-row { display: flex; flex-direction: row; width: 100%; height: 100%; }"
                             ".shell-pane-chat { flex: 1; }"
                             "</style></head><body><div id=\"frame\" class=\"" +
-                            std::string(wide ? "shell-body--wide" : "shell-body--compact") + "\">" + root +
+                            std::string(wide ? "shell-body--rail" : "shell-body--capsule") + "\">" + root +
                             "</div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);
