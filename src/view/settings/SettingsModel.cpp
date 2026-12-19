@@ -4,7 +4,6 @@
 #include "view/DataEvent.h"
 #include "view/QrDisplay.h"
 #include "view/UiEditSession.h"
-#include "view/UserFeedback.h"
 #include "view/ViewSystem.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/RmlMount.h"
@@ -322,9 +321,8 @@ void SettingsModel::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("toggle_advanced_settings", DataEvent<>([&a]() { a.ToggleShowAdvancedSettings(); }));
   ctor.BindEventCallback("on_choose_close_action", at_row(&SettingsActions::OnChooseCloseAction, a));
   ctor.BindEventCallback("quit_app", DataEvent<>([&a]() { a.QuitIfAllowed(); }));
-  ctor.BindEventCallback("open_terms", DataEvent<>([]() { UserFeedback::Ok(ViewText("settings.help.coming_soon")); }));
-  ctor.BindEventCallback("open_privacy_policy",
-                         DataEvent<>([]() { UserFeedback::Ok(ViewText("settings.help.coming_soon")); }));
+  ctor.BindEventCallback("open_terms", DataEvent<>([&a]() { a.OpenLegalText("terms"); }));
+  ctor.BindEventCallback("open_privacy_policy", DataEvent<>([&a]() { a.OpenLegalText("privacy"); }));
   ctor.BindEventCallback("toggle_ai_dot", DataEvent<>([&a]() { a.ToggleAiDot(); }));
   ctor.BindEventCallback("set_ai_dot_look",
                          DataEvent<std::string>([&a](const std::string& look) { a.SetAiDotLook(look); }));

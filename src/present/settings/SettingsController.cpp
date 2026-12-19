@@ -1265,6 +1265,17 @@ void SettingsController::OpenLicence(const int index) {
   }
 }
 
+void SettingsController::OpenLegalText(const std::string& name) {
+  if (!commands_.open_document) {
+    return;
+  }
+  const char* title_key = name == "terms" ? "settings.help.terms" : "settings.help.privacy_policy";
+  if (std::optional<Document> text =
+          legal_texts_.Open(name, LocalizationService::Instance().ResolvedLanguage(), ViewText(title_key))) {
+    commands_.open_document(std::move(*text));
+  }
+}
+
 void SettingsController::OnCloseSecurityPage() {
   if (shell_navigation_.has_local_back && shell_navigation_.has_local_back("settings_subpage")) {
     if (shell_navigation_.request_dismiss_instant) {

@@ -232,6 +232,8 @@ public:
   virtual void OnPickChoice(const std::string& id) = 0;
   virtual void OnResetSection(const std::string& section_id) = 0;
   virtual void OpenLicence(int index) = 0;
+  /** Help → Terms of Use ("terms") or Privacy Policy ("privacy"), on a document page. */
+  virtual void OpenLegalText(const std::string& name) = 0;
   virtual void OpenBlockedPeople() = 0;
   virtual void OnOpenSupportChat() = 0;
   virtual void OnAskSettingHelp(const std::string& label_key) = 0;

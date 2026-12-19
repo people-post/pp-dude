@@ -108,6 +108,8 @@ protected:
         "<button id=\"licences\" data-event-click=\"open_security_page('licences')\">x</button>"
         "<button id=\"first\" data-event-click=\"open_licence(0)\">x</button>"
         "<button id=\"none\" data-event-click=\"open_licence(100000)\">x</button>"
+        "<button id=\"terms\" data-event-click=\"open_terms()\">x</button>"
+        "<button id=\"privacy\" data-event-click=\"open_privacy_policy()\">x</button>"
         "<p id=\"page\">{{security_page}}</p>"
         "</div></body></rml>");
     ASSERT_NE(document_, nullptr);
@@ -175,6 +177,18 @@ TEST_F(SettingsLicencesPageTest, ALicenceOpensOnADocumentPageOfItsOwn) {
   EXPECT_EQ(std::string(document_->GetElementById("page")->GetInnerRML().c_str()), "licences") << "the list stays";
   Click("none");
   EXPECT_EQ(opened_.size(), 1u) << "no such row: nothing opens";
+}
+
+TEST_F(SettingsLicencesPageTest, TheTermsAndThePrivacyPolicyOpenAsDocumentPagesToo) {
+  Click("terms");
+  Click("privacy");
+  ASSERT_EQ(opened_.size(), 2u) << "no \"coming soon\" note: each opens a page";
+  EXPECT_EQ(opened_[0].title, "Terms of Use");
+  EXPECT_EQ(opened_[1].title, "Privacy Policy");
+  for (const Document& text : opened_) {
+    EXPECT_EQ(text.format, DocumentFormat::Markdown) << text.title;
+    EXPECT_NE(text.bytes.find("# " + text.title), std::string::npos) << "the shipped file, " << text.title;
+  }
 }
 
 TEST(SettingsLicencesMarkupTest, TheListNoLongerShowsATextInPlace) {

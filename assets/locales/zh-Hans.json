@@ -129,7 +129,6 @@
     "settings.licences.missing": "此版本缺少许可文件。",
     "document.empty": "此文件没有可显示的内容。",
     "document.pdf_no_text": "此 PDF 没有可在此显示的文字。",
-    "settings.help.coming_soon": "内容准备中，稍后提供",
     "settings.help.tap_open": "再点 {n} 次打开测试选项",
     "settings.help.tap_close": "再点 {n} 次收起测试选项",
     "settings.help.tester_on": "已显示测试选项",

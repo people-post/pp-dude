@@ -6,6 +6,7 @@ pp_browser_add_feature_library(pp_dude_present_settings
     BackendServiceEntries.cpp
     CasLibraryCommands.cpp
     IntegrationsSettingsSection.cpp
+    LegalTexts.cpp
     LlmSettingsSection.cpp
     NetworkSettingsSection.cpp
     MyRelays.cpp
