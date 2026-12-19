@@ -1,5 +1,5 @@
 // Settings > Devices & transfer, layout and wording only (Kenneth 2026-11-14): the "?" after the title, the disabled
-// transfer row on a linked phone, and the specificity fix that keeps a desktop-only block off phones (the real
+// transfer row on a linked phone, and that a part marked for one width or input stays hidden in the other (the real
 // stylesheets are loaded). Which captions show per device is pinned in settings_row_checklist_test.cpp; every event is
 // unchanged, except that the transfer row has none on a linked phone.
 #include <ui/core/Core.h>
@@ -14,6 +14,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 #include "view/types/Names.h"
 
@@ -66,7 +67,7 @@ protected:
     ui::SetRenderInterface(nullptr);
   }
 
-  ui::ElementDocument* Load(const std::string& body) {
+  ui::ElementDocument* Load(const std::string& body, const bool wide_sheet = false) {
     ui::SetRenderInterface(&renderer);
     initialized = ui::Initialise();
     EXPECT_TRUE(initialized);
@@ -74,6 +75,7 @@ protected:
     EXPECT_NE(context, nullptr);
     context->ActivateTheme("light", true);
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
+                            (wide_sheet ? Asset("themes/wide.rcss") : std::string()) +
                             Asset("themes/colors-light.rcss") + "</style></head><body style=\"padding: 0;\">" + body +
                             "</body></rml>";
     ui::ElementDocument* document = context->LoadDocumentFromMemory(rml);
@@ -89,32 +91,54 @@ protected:
   ui::Context* context = nullptr;
 };
 
-TEST_F(DevicesStyleTest, ADesktopOnlyBlockStaysHiddenOnPhonesWhateverElseItCarries) {
-  // The leak: .settings-section--grouped .settings-actions (display:block) out-weighed .settings-desktop-only, so the
-  // desktop caption under the actions group showed on phones. Every class set the views combine with it is checked.
-  const std::vector<std::string> combos = {
-      "stack settings-actions settings-desktop-only",
-      "settings-toggle-row row group-actions settings-desktop-only",
-      "btn settings-desktop-only",
-      "btn btn-secondary btn-icon settings-desktop-only",
-      "me-profile-actions settings-desktop-only",
-      "settings-action-bar settings-desktop-only",
-      "group-card settings-desktop-only",
-      "text muted settings-help group-foot settings-desktop-only",
-  };
-  std::string items;
-  for (size_t i = 0; i < combos.size(); ++i) {
-    items += "<div id=\"d" + std::to_string(i) + "\" class=\"" + combos[i] + "\">x</div>";
+// A part a view marks for one width or one input (only-narrow / only-wide / only-touch / only-pointer, adaptive-layout
+// DESIGN § 4) stays hidden where it does not belong whatever else it carries: every tag and class set the views give
+// such a part, inside a settings page of the other column. (The leak this replaces: .settings-section--grouped
+// .settings-actions out-weighed the old desktop-only class, so a desktop caption showed on phones.)
+TEST_F(DevicesStyleTest, APartForOneWidthOrInputStaysHiddenInTheOtherWhateverElseItCarries) {
+  std::vector<std::pair<std::string, std::string>> parts; // tag, class
+  for (const auto& entry :
+       std::filesystem::directory_iterator(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views")) {
+    std::ifstream in(entry.path(), std::ios::binary);
+    std::ostringstream text;
+    text << in.rdbuf();
+    const std::string rml = text.str();
+    for (size_t at = rml.find(" class=\""); at != std::string::npos; at = rml.find(" class=\"", at + 1)) {
+      const size_t from = at + 8;
+      const std::string classes = rml.substr(from, rml.find('"', from) - from);
+      if (classes.find("only-") == std::string::npos || classes.find("{{") != std::string::npos) {
+        continue;
+      }
+      const size_t open = rml.rfind('<', at);
+      parts.emplace_back(rml.substr(open + 1, at - open - 1), classes);
+    }
+  }
+  ASSERT_GT(parts.size(), 10u) << "the views mark parts";
+  // Where each mark hides: a narrow column on a phone (touch), a wide column on a computer (pointer).
+  const std::string narrow =
+      "<div class=\"shell-columns column--narrow input--touch\"><div class=\"shell-layer "
+      "shell-layer-compact\"><div class=\"settings-section settings-section--grouped stack\">";
+  const std::string wide =
+      "<div class=\"shell-body shell-body--wide\"><div class=\"shell-columns column--wide "
+      "input--pointer\"><div class=\"settings-section settings-section--grouped stack\">";
+  std::string in_narrow;
+  std::string in_wide;
+  for (size_t i = 0; i < parts.size(); ++i) {
+    const auto& [tag, classes] = parts[i];
+    const std::string element =
+        "<" + tag + " id=\"p" + std::to_string(i) + "\" class=\"" + classes + "\">x</" + tag + ">";
+    const bool hidden_narrow =
+        classes.find("only-wide") != std::string::npos || classes.find("only-pointer") != std::string::npos;
+    (hidden_narrow ? in_narrow : in_wide) += element;
   }
   ui::ElementDocument* document =
-      Load("<div class=\"shell-layer-compact\"><div class=\"settings-section settings-section--grouped stack\">" +
-           items + "<div id=\"shown\" class=\"settings-phone-only\">y</div></div></div>");
-  for (size_t i = 0; i < combos.size(); ++i) {
-    ui::Element* element = document->GetElementById(("d" + std::to_string(i)).c_str());
-    ASSERT_NE(element, nullptr);
-    EXPECT_EQ(element->GetComputedValues().display(), ui::Style::Display::None) << combos[i];
+      Load(narrow + in_narrow + "</div></div></div>" + wide + in_wide + "</div></div></div>", /*wide_sheet=*/true);
+  for (size_t i = 0; i < parts.size(); ++i) {
+    ui::Element* element = document->GetElementById(("p" + std::to_string(i)).c_str());
+    ASSERT_NE(element, nullptr) << parts[i].second;
+    EXPECT_EQ(element->GetComputedValues().display(), ui::Style::Display::None)
+        << "<" << parts[i].first << " class=\"" << parts[i].second << "\">";
   }
-  EXPECT_NE(document->GetElementById("shown")->GetComputedValues().display(), ui::Style::Display::None);
 }
 
 TEST_F(DevicesStyleTest, TheHelpMarkFollowsTheTitleAndHasA44dpTarget) {
@@ -159,7 +183,7 @@ TEST_F(DevicesStyleTest, TheHeroButtonIs50dpTheHelpMarkIs44dpAndTheSentenceStays
   ui::ElementDocument* document = Load(
       "<div class=\"shell-layer-compact\" style=\"position: absolute; left: 0dp; top: 0dp; width: 390dp;\">"
       "<div class=\"settings-section settings-section--grouped settings-mock stack\">"
-      "<div class=\"settings-phone-only settings-dev-hero\">"
+      "<div class=\"settings-dev-hero\">"
       "<div id=\"row\" class=\"settings-dev-sentence-row\"><span id=\"s\" "
       "class=\"settings-dev-sentence\">在其他设备上使用同一个账号</span>"
       "<button id=\"q\" class=\"settings-q-btn\" type=\"button\"></button></div>"

@@ -78,5 +78,13 @@
     before; in a split the slot stays empty and the detail column has it. The section has one mount,
     `#settings-section-mount` (it was `-sheet` and `-pane`): `SettingsModel` and `SettingsController` (present) lost the
     sheet/pane choice. The home's older desktop list (identity row, Preferences) was hidden everywhere and went, with
-    its CSS. The sections' phone-only / desktop-only classes are next.
-  - Next: the settings sections' classes, composer, chat; `KeyForLayout` goes with the last.
+    its CSS.
+  - The settings sections lost `settings-phone-only` / `settings-desktop-only` / `settings-wide-too`. A part that
+    differs by width takes `.only-narrow` / `.only-wide`; one that differs by how the person points takes
+    `.only-touch` / `.only-pointer`, from the shell's new `input--touch` / `input--pointer` class on `#shell-columns`
+    (`desktop_computer`). The AI preset's chooser button and select now follow the input, not the width. My profile is
+    the phone's rows everywhere: its older desktop parts (the nickname field, copy / share / QR, the share hint, the
+    auto-renew card, the notes pad) went, with their CSS; the Me card on the home keeps copy / share / QR. Their model
+    bindings (`on_profile_nickname_commit`, `toggle_profile_qr`, `profile_qr_svg_rml`, `profile_show_qr`, …) stay
+    until the present side is next touched. One test holds every `only-*` part hidden in the other width or input.
+  - Next: composer, chat; `KeyForLayout` goes with the last.

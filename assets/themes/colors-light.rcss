@@ -3345,8 +3345,7 @@ input.checkbox:checked {
 }
 
 .shell-layer-compact .group-row-text,
-.shell-layer-compact .group-card .field,
-.shell-layer-compact .group-note {
+.shell-layer-compact .group-card .field {
   color: #000000;
 }
 
@@ -5348,8 +5347,7 @@ input.checkbox:checked {
 }
 
 .shell-body--wide .group-row-text,
-.shell-body--wide .group-card .field,
-.shell-body--wide .group-note {
+.shell-body--wide .group-card .field {
   color: #000000;
 }
 

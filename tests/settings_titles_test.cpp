@@ -156,22 +156,13 @@ TEST(SettingsTitlesTest, TheMeCardTextIsLabelledInBothLanguages) {
 TEST(SettingsTitlesTest, TheProfilePageFollowsTheMockupAndKeepsItsAccountGates) {
   const std::string rml = ReadAsset("views/settings_section_profile.rml");
   EXPECT_NE(rml.find("settings-section--grouped settings-mock stack"), std::string::npos);
-  // The approved phone profile contains no inline sharing block. My card on Settings home owns those actions.
-  const size_t desktop = rml.find("<div class=\"me-profile-actions row\">");
-  ASSERT_NE(desktop, std::string::npos);
-  const std::string phone_part = rml.substr(0, desktop);
-  EXPECT_EQ(phone_part.find("copy_profile_id()"), std::string::npos);
-  EXPECT_EQ(phone_part.find("share_profile()"), std::string::npos);
-  EXPECT_EQ(phone_part.find("toggle_profile_qr()"), std::string::npos);
-  EXPECT_EQ(phone_part.find("profile_qr_svg_rml"), std::string::npos);
+  // The approved profile contains no inline sharing block, in every column. My card on Settings home owns those
+  // actions.
+  EXPECT_EQ(rml.find("copy_profile_id()"), std::string::npos);
+  EXPECT_EQ(rml.find("share_profile()"), std::string::npos);
+  EXPECT_EQ(rml.find("toggle_profile_qr()"), std::string::npos);
+  EXPECT_EQ(rml.find("profile_qr_svg_rml"), std::string::npos);
   EXPECT_EQ(rml.find("me-profile-share"), std::string::npos);
-  const size_t d_copy = rml.find("copy_profile_id()", desktop);
-  const size_t d_share = rml.find("share_profile()", d_copy);
-  const size_t d_qr = rml.find("toggle_profile_qr()", d_share);
-  ASSERT_NE(d_copy, std::string::npos);
-  EXPECT_LT(d_copy, d_share);
-  EXPECT_LT(d_share, d_qr);
-  EXPECT_NE(rml.find("settings-desktop-only", d_qr - 300), std::string::npos);
   EXPECT_EQ(rml.find("group-id-btn"), std::string::npos);
   EXPECT_EQ(rml.find("settings.profile.id_foot"), std::string::npos);
   EXPECT_EQ(rml.find("settings.profile.id_help"), std::string::npos);
@@ -179,7 +170,7 @@ TEST(SettingsTitlesTest, TheProfilePageFollowsTheMockupAndKeepsItsAccountGates) 
   // the register button behind its own binding; nothing was un-gated.
   EXPECT_NE(rml.find("data-if=\"advanced && profile_registration_expires != ''\""), std::string::npos);
   EXPECT_NE(rml.find("<div class=\"settings-toggle-row row group-row\" data-if=\"advanced\">"), std::string::npos);
-  EXPECT_NE(rml.find("data-if=\"profile_show_register\""), std::string::npos);
+  EXPECT_NE(rml.find("data-if=\"profile_show_register && profile_register_primary\""), std::string::npos);
   // Not here any more / not shown: the AI credential row, delete account, switch account.
   EXPECT_EQ(rml.find("rotate_brief_llm_key"), std::string::npos);
   EXPECT_EQ(rml.find("delete_account"), std::string::npos);

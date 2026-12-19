@@ -10,7 +10,7 @@ its own.
 
 A second block does the same for the phone's page components (contact rows and card, settings cards and rows: the
 rules under `.shell-layer-compact` whose first class is in PAGE_KEEP), so the Contacts and Settings pages of the wide
-layout look like the phone's. Page layout, the bars and the visibility classes (`settings-phone-only`) are not copied.
+layout look like the phone's. Page layout and the bars are not copied.
 
   python3 -I scripts/ui/gen_wide_phone_rules.py            rewrite the generated blocks
   python3 -I scripts/ui/gen_wide_phone_rules.py --check    exit 1 if they are out of date

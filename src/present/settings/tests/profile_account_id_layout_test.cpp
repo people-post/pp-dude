@@ -53,10 +53,8 @@ protected:
     model.Bind("profile_account_id", &account_id_);
     model.Bind("profile_account_id_display", &display_);
     const std::string rml = AccountAsset("views/settings_section_profile.rml");
-    const size_t from =
-        rml.find("<div class=\"group-card settings-phone-only\">", rml.find("settings.profile.account_group"));
-    const size_t to =
-        rml.find("<p class=\"text group-head settings-phone-only\">{{i18n:settings.profile.card_group}}", from);
+    const size_t from = rml.find("<div class=\"group-card\">", rml.find("settings.profile.account_group"));
+    const size_t to = rml.find("<p class=\"text group-head\">{{i18n:settings.profile.card_group}}", from);
     ASSERT_NE(from, std::string::npos);
     ASSERT_NE(to, std::string::npos);
     const std::string page = "<rml><head><style>" + AccountAsset("themes/components.rcss") +

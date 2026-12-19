@@ -5,10 +5,8 @@
      are two pages, the page pushed over the section, which stays under it dimmed; the titles are the stack bar's.
      Split: the detail column; the page takes the section's place (its mount stays in the DOM while a page is open, so
      nothing it holds is lost) under a header with a back arrow. Back / Escape (a local back,
-     SettingsController::OpenSecurityPage) and picking another section go up to the section.
-     `settings-detail--profile`: My profile shows the phone's rows in a split too (wide.rcss). -->
-<div class="settings-detail-panel stack" data-model="settings"
-     data-class-settings-detail--profile="selected_id == 'profile'">
+     SettingsController::OpenSecurityPage) and picking another section go up to the section. -->
+<div class="settings-detail-panel stack" data-model="settings">
   <div class="settings-detail-header row only-wide" data-if="security_page == ''">
     <p class="settings-header-title">{{selected_title}}</p>
   </div>

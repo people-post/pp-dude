@@ -108,7 +108,7 @@ TEST(TransferPageMarkupTest, TheScanAndPasteButtonsAndTheReplyBoxAreOnThePage) {
   }
   EXPECT_EQ(rml.find("{{i18n:settings.security.link_device.reset_hint}}"), std::string::npos);
   EXPECT_EQ(rml.find("{{i18n:settings.security.link_device.help}}"), std::string::npos);
-  EXPECT_EQ(rml.find("settings-desktop-only"), std::string::npos);
+  EXPECT_EQ(rml.find("only-wide"), std::string::npos);
   EXPECT_EQ(rml.find("{{recovery"), std::string::npos);
   EXPECT_EQ(rml.find("{{export"), std::string::npos);
   // The grey note with its one "?" (same event as the main device's hero); the three steps over the buttons.

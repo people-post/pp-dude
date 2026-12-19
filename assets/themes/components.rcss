@@ -4085,6 +4085,13 @@ select selectbox option {
   display: none;
 }
 
+/* The same for a part whose form follows the input, not the width (adaptive-layout DESIGN § 4): a native select with a
+   mouse, a chooser row by touch. */
+.shell-columns.input--touch .only-pointer,
+.shell-columns.input--pointer .only-touch {
+  display: none;
+}
+
 /* The rail beside a stacked column (a window of 600-763dp, ShellLayoutRml::ShellRoot): the rail on the left, the stack's
    layers in the column beside it. */
 .shell-nav-rail--beside-stack {
@@ -10672,24 +10679,10 @@ input.checkbox {
   font-weight: bold;
 }
 
-.me-profile-meta {
-  margin-top: 0;
-  margin-bottom: 0;
-  font-size: 12dp;
-  word-break: break-all;
-}
-
 .me-profile-actions {
   margin-top: 4dp;
   gap: 8dp;
   flex-wrap: wrap;
-}
-
-.me-invite-qr {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8dp;
-  margin-top: 12dp;
 }
 
 .me-invite-qr-code {
@@ -15585,17 +15578,12 @@ input.checkbox {
   height: 20dp;
 }
 
-.settings-phone-only,
 .settings-back-v2 {
   display: none;
 }
 
-.shell-layer-compact .settings-phone-only {
-  display: block;
-}
-
 /* Me → AI assistant → Assistant look: "Daily" and the seven looks, four to a row (two rows), the chosen one ringed. */
-.shell-layer-compact .ai-look-picker.settings-phone-only {
+.ai-look-picker {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -15639,10 +15627,6 @@ input.checkbox {
   font-size: 13dp;
   line-height: 18dp;
   text-align: center;
-}
-
-.shell-layer-compact .settings-desktop-only {
-  display: none;
 }
 
 .shell-layer-compact .settings-panel {
@@ -15744,12 +15728,6 @@ input.checkbox {
   margin: 0 0 4dp 0;
   font-size: 17dp;
   line-height: 22dp;
-}
-
-.shell-layer-compact .group-note {
-  margin: 0;
-  font-size: 15dp;
-  line-height: 20dp;
 }
 
 .shell-layer-compact .group-head {
@@ -16548,7 +16526,7 @@ textarea:composing ~ .prompt-composer-label,
 
 /* The Advanced page's technical-users note on a phone: a full-width strip under the title bar, the triangle at the
    left, the words in normal body size. */
-.shell-layer-compact .settings-banner.settings-phone-only {
+.shell-layer-compact .settings-banner {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
@@ -16569,11 +16547,6 @@ textarea:composing ~ .prompt-composer-label,
   margin: 0;
   font-size: 15dp;
   line-height: 21dp;
-}
-
-/* A "?" shown on phones only (the desktop keeps the sentence it replaces). */
-.shell-layer-compact .settings-q-btn.settings-phone-only {
-  display: flex;
 }
 
 /* A plain action row inside a card ("Regenerate AI access credential", "Reset ...", "Restore defaults..."): a 50dp
@@ -16699,13 +16672,6 @@ textarea:composing ~ .prompt-composer-label,
   display: flex;
 }
 
-/* Desktop-only buttons (the profile page's Copy / Share / QR live in the Account ID row on phones; Send problem logs
-   lives in About on phones). */
-.shell-layer-compact .settings-section--grouped .btn.settings-desktop-only,
-.shell-layer-compact .settings-section--grouped .group-actions.settings-desktop-only {
-  display: none;
-}
-
 /* A small tinted pill at the right end of a row ("Send" of Send run logs): the button is a 44dp tap area, the pill
    inside it 32dp tall. It greys out while the action runs. */
 .shell-layer-compact .settings-pill-btn {
@@ -16760,13 +16726,6 @@ textarea:composing ~ .prompt-composer-label,
   width: auto;
   margin: 16dp 16dp 0 16dp;
   gap: 8dp;
-}
-
-/* Desktop-only wins on phones whatever else the element carries: the rules above (.settings-actions, .me-profile-actions,
-   .group-actions, .btn) are as specific as the general "hide" and come later, so a desktop-only caption block
-   (class settings-actions) showed on phones. Keep this rule after them. */
-.shell-layer-compact .settings-section--grouped .settings-desktop-only {
-  display: none;
 }
 
 .shell-layer-compact .settings-section--grouped .group-card .btn,

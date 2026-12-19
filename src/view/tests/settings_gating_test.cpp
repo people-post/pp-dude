@@ -155,8 +155,7 @@ TEST(SettingsGatingTest, TheServiceRowsMovedToAdvancedUnchangedAndAreGatedOnlyOn
   for (const char* line : {
            "<div class=\"group-card\" data-if=\"show_backend_switch\">",
            "data-event-click=\"on_choose_backend()\"",
-           "{{i18n:settings.network.backend}}</span><button class=\"settings-q-btn settings-phone-only "
-           "settings-wide-too\"",
+           "{{i18n:settings.network.backend}}</span><button class=\"settings-q-btn\"",
            "<span class=\"settings-choice-value-text\">{{backend_label}}</span>",
            "<p class=\"text settings-help group-foot\" data-if=\"show_backend_switch && backend_restart_pending\">"
            "{{i18n:settings.network.backend.restart}}</p>",
@@ -193,10 +192,10 @@ TEST(SettingsGatingTest, TheServiceRowsMovedToAdvancedUnchangedAndAreGatedOnlyOn
     triangle = rml.find("icons/v2/alert-triangle.svg", triangle + 1);
   }
   EXPECT_EQ(rml.find('#'), std::string::npos) << "no hard-coded colour";
-  const size_t banner = rml.find("<div class=\"settings-banner settings-phone-only\">");
+  const size_t banner = rml.find("<div class=\"settings-banner only-narrow\">");
   ASSERT_NE(banner, std::string::npos);
   EXPECT_LT(banner, card) << "the banner is the first thing on the page";
-  EXPECT_NE(rml.find("<div class=\"settings-warn-row settings-desktop-only\">"), std::string::npos);
+  EXPECT_NE(rml.find("<div class=\"settings-warn-row only-wide\">"), std::string::npos) << "a split's line";
   const std::string colors = ReadAsset("themes/colors.rcss.tmpl");
   EXPECT_EQ(CountOf(colors, ".settings-warn-icon svg {\n  image-color: {{warn}};"), 1u);
   // The banner strip.

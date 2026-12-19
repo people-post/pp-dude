@@ -683,12 +683,13 @@ TEST(SettingsProfileRegisteringViewTest, EveryUpdateButtonIsGreyedAndSwitchesIts
     }
     return found;
   };
-  EXPECT_EQ(count("data-event-click=\"register_profile()\""), 3);
-  EXPECT_EQ(count("data-attrif-disabled=\"profile_registering\""), 3);
-  EXPECT_EQ(count("data-class-settings-registering=\"profile_registering\""), 3)
+  // The big button and the Status row's Update now.
+  EXPECT_EQ(count("data-event-click=\"register_profile()\""), 2);
+  EXPECT_EQ(count("data-attrif-disabled=\"profile_registering\""), 2);
+  EXPECT_EQ(count("data-class-settings-registering=\"profile_registering\""), 2)
       << ":disabled does not grey a button here";
-  EXPECT_EQ(count("{{i18n:settings.profile.updating}}"), 3);
-  EXPECT_EQ(count("data-if=\"!profile_registering\""), 3);
+  EXPECT_EQ(count("{{i18n:settings.profile.updating}}"), 2);
+  EXPECT_EQ(count("data-if=\"!profile_registering\""), 2);
   std::ifstream css_in(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "themes" / "components.rcss");
   std::stringstream css;
   css << css_in.rdbuf();

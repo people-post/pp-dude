@@ -153,18 +153,27 @@ TEST(ShellLayoutRmlTest, ACompactWindowHasTheTabBarAndSettingsIsItsThirdSegment)
 }
 
 // The views tell their widths apart by the column's class (adaptive-layout DESIGN § 4), on everything in the shell's root:
-// narrow when stacked, wide when split, and the split's list column adds column--list.
+// narrow when stacked, wide when split, and the split's list column adds column--list. The same root says how the
+// person points: input--pointer on a desktop computer, input--touch elsewhere, whatever the width.
 TEST(ShellLayoutRmlTest, TheColumnsWidthClassIsOnEverythingTheViewsMountIn) {
   const ShellState stacked_state = WithChatPane(ColumnLayout::Stacked);
   const std::string stacked = ShellLayoutRml(stacked_state, false, "").ShellRoot();
-  EXPECT_EQ(stacked.rfind("<div class=\"shell-columns column--narrow\" id=\"shell-columns\">", 0), 0u) << stacked;
+  EXPECT_EQ(stacked.rfind("<div class=\"shell-columns column--narrow input--touch\" id=\"shell-columns\">", 0), 0u)
+      << stacked;
   EXPECT_FALSE(Has(stacked, "column--wide"));
   EXPECT_FALSE(Has(stacked, "column--list"));
   const ShellState split_state = WithChatPane(ColumnLayout::Split);
   const std::string split = ShellLayoutRml(split_state, false, "").ShellRoot();
-  EXPECT_EQ(split.rfind("<div class=\"shell-columns column--wide\" id=\"shell-columns\">", 0), 0u) << split;
+  EXPECT_EQ(split.rfind("<div class=\"shell-columns column--wide input--touch\" id=\"shell-columns\">", 0), 0u)
+      << "an iPad's split is touch: " << split;
   EXPECT_TRUE(Has(split, "shell-pane shell-pane-secondary column--list"));
   EXPECT_EQ(split.substr(split.size() - 6), "</div>") << "it closes after the last mount";
+  ShellState desktop_state = split_state;
+  desktop_state.desktop_computer = true;
+  const std::string desktop = ShellLayoutRml(desktop_state, false, "").ShellRoot();
+  EXPECT_EQ(desktop.rfind("<div class=\"shell-columns column--wide input--pointer\" id=\"shell-columns\">", 0), 0u)
+      << desktop;
+  EXPECT_FALSE(Has(desktop, "input--touch"));
 }
 
 // The capsule and the rail are one list of tabs (adaptive-layout AL007): the capsule shows three segments, each an icon

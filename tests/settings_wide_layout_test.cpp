@@ -260,36 +260,5 @@ TEST_F(SettingsWideLayoutTest, TheHomeIsOneViewForEveryColumn) {
   EXPECT_EQ(home.find("{{include:"), std::string::npos) << "the section is mounted, not included";
 }
 
-// Where a phone page needs its pushed-page stack (a PIN row that opens a page, the transfer page, the pickers' sheets)
-// the wide page keeps the desktop's inline version; the pieces marked settings-wide-too have nothing page-like in them,
-// and My profile shows the phone's rows (the page's wrapper carries settings-detail--profile).
-TEST_F(SettingsWideLayoutTest, PhoneOnlyPiecesAreHiddenInTheWideLayoutUnlessMarkedWideTooOrOnMyProfile) {
-  const std::string rml =
-      "<rml><head><style>" + Asset("themes/components.rcss") + Asset("themes/wide.rcss") +
-      "</style></head><body><div class=\"shell-body shell-body--wide\"><div class=\"settings-section--grouped\">"
-      "<div id=\"pin\" class=\"group-row settings-phone-only\">PIN</div>"
-      "<div id=\"dot\" class=\"group-card settings-phone-only settings-wide-too\">Dot</div>"
-      "<div class=\"settings-detail-panel settings-detail--profile\">"
-      "<div id=\"nick\" class=\"group-card settings-phone-only\">Nickname</div>"
-      "<p id=\"head\" class=\"group-head settings-phone-only\">Account</p>"
-      "<div id=\"field\" class=\"group-card settings-desktop-only\">field</div>"
-      "<button id=\"copy\" class=\"btn settings-desktop-only\">Copy</button></div>"
-      "</div></div></body></rml>";
-  ui::ElementDocument* doc = context_->LoadDocumentFromMemory(rml);
-  ASSERT_NE(doc, nullptr);
-  doc->Show();
-  context_->Update();
-  auto none = [&](const char* id) {
-    return doc->GetElementById(id)->GetComputedValues().display() == ui::Style::Display::None;
-  };
-  EXPECT_TRUE(none("pin")) << "a phone-only row that opens a page stays out";
-  EXPECT_FALSE(none("dot")) << "marked wide-too";
-  EXPECT_FALSE(none("nick")) << "My profile: the phone's rows";
-  EXPECT_TRUE(none("head")) << "the phone has no headings in a grouped page";
-  EXPECT_TRUE(none("field")) << "My profile: the desktop's field and buttons give way";
-  EXPECT_TRUE(none("copy"));
-  doc->Close();
-}
-
 } // namespace
 } // namespace pbr

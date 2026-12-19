@@ -1001,10 +1001,11 @@ std::string ShellLayoutRml::StackBar() const {
 std::string ShellLayoutRml::ShellRoot() const {
   std::ostringstream out;
   // The column's width class, for the views mounted in it (adaptive-layout DESIGN § 4): column--narrow when stacked,
-  // column--wide when split, where the list column adds column--list (ExpandedBase).
+  // column--wide when split, where the list column adds column--list (ExpandedBase). Beside it the input, a separate
+  // axis: input--pointer on a computer, input--touch on a phone or a tablet.
   out << "<div class=\"shell-columns "
       << (state_.column_layout == ColumnLayout::Split ? "column--wide" : "column--narrow")
-      << "\" id=\"shell-columns\">";
+      << (state_.desktop_computer ? " input--pointer" : " input--touch") << "\" id=\"shell-columns\">";
   // The rail beside a stacked column (adaptive-layout AL003, a window of 600-763dp): the stack's layers are laid out in
   // a column of their own beside it; what is over the window (Overlays and the mounts below) stays over all of it.
   const bool rail_beside_stack = state_.rail && state_.column_layout == ColumnLayout::Stacked;
