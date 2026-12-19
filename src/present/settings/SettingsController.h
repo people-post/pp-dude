@@ -320,11 +320,10 @@ private:
   void SelectMeToOpen();
   void OnCloseSecurityPage() override;
   /**
-   * Help → Open-source licences: row `index` opens that component's text over the list, titled with its name; back
-   * (a local-back step of its own) returns to the list.
+   * Help → Open-source licences: row `index` opens that component's text on a document page of its own (open_document),
+   * titled with its name; its back and swipe are the stack's.
    */
   void OpenLicence(int index) override;
-  void CloseLicence();
   /** Drops the open security page (state only; the local-back entry is the caller's). */
   void ApplyCloseSecurityPage();
   /** Closes the security page with no animation and forgets its local-back entry (the detail is going away). */

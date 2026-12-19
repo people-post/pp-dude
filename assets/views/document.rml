@@ -1,0 +1,15 @@
+<!-- A file on a page of its own (DocumentPages, model "document"): its blocks top to bottom, as DocumentBlocks reads
+     text, Markdown and PDF; a note in their place when there are none. Pushed like any page: its title is in the bar,
+     its back and swipe are the stack's. Very simple for now: one look per kind of block. -->
+<div class="document-page nav-bar-scroll" data-model="document">
+  <p class="document-note" data-if="document_note != ''">{{document_note}}</p>
+  <p data-for="block : document_blocks" class="document-block"
+     data-class-document-block--h1="block.kind == 'h1'"
+     data-class-document-block--h2="block.kind == 'h2'"
+     data-class-document-block--h3="block.kind == 'h3'"
+     data-class-document-block--lines="block.kind == 'lines'"
+     data-class-document-block--item="block.kind == 'item'"
+     data-class-document-block--quote="block.kind == 'quote'"
+     data-class-document-block--code="block.kind == 'code'"
+     data-class-document-block--rule="block.kind == 'rule'"><span class="document-marker" data-if="block.marker != ''">{{block.marker}}</span>{{block.text}}</p>
+</div>

@@ -329,8 +329,6 @@ public:
   void MountSection(const std::string& body);
   /** The open section's mount was emptied by a shell remount (a page pushed over it and popped). */
   bool SectionMountEmpty() const;
-  /** An open licence's text starts at its top, wherever the list was scrolled. */
-  void ScrollLicenceToTop();
   /** The link page's QR code side as CSS ("340dp") on this window, beside the settings list on a desktop. */
   std::string LinkQrSide(bool compact) const;
 

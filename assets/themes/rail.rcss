@@ -772,6 +772,7 @@
 .shell-body--rail .settings-detail-body scrollbarvertical,
 .shell-body--rail .contact-detail-scroll scrollbarvertical,
 .shell-body--rail .blocked-page scrollbarvertical,
+.shell-body--rail .document-page scrollbarvertical,
 .shell-body--rail .news-reader-scroll scrollbarvertical,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical {
@@ -805,6 +806,7 @@
 .shell-body--rail .settings-detail-body scrollbarvertical sliderbar,
 .shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar,
 .shell-body--rail .blocked-page scrollbarvertical sliderbar,
+.shell-body--rail .document-page scrollbarvertical sliderbar,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderbar,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderbar,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderbar {
@@ -821,6 +823,7 @@
 .shell-body--rail .settings-detail-body scrollbarvertical sliderarrowdec,
 .shell-body--rail .contact-detail-scroll scrollbarvertical sliderarrowdec,
 .shell-body--rail .blocked-page scrollbarvertical sliderarrowdec,
+.shell-body--rail .document-page scrollbarvertical sliderarrowdec,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderarrowdec,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderarrowdec,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderarrowdec,
@@ -831,6 +834,7 @@
 .shell-body--rail .settings-detail-body scrollbarvertical sliderarrowinc,
 .shell-body--rail .contact-detail-scroll scrollbarvertical sliderarrowinc,
 .shell-body--rail .blocked-page scrollbarvertical sliderarrowinc,
+.shell-body--rail .document-page scrollbarvertical sliderarrowinc,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderarrowinc,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderarrowinc,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderarrowinc {
@@ -845,6 +849,7 @@
 .shell-body--rail .settings-detail-body scrollbarvertical slidertrack,
 .shell-body--rail .contact-detail-scroll scrollbarvertical slidertrack,
 .shell-body--rail .blocked-page scrollbarvertical slidertrack,
+.shell-body--rail .document-page scrollbarvertical slidertrack,
 .shell-body--rail .news-reader-scroll scrollbarvertical slidertrack,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical slidertrack,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical slidertrack {

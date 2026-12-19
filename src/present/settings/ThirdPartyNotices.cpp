@@ -44,26 +44,6 @@ std::string Trim(std::string_view text) {
   return std::string(text.substr(first, last - first + 1));
 }
 
-/** Outside a fence: a list line or a "#### `file`" heading without its Markdown marks. */
-std::string Plain(std::string_view line) {
-  if (StartsWith(line, "#### ")) {
-    line.remove_prefix(5);
-  }
-  std::string out;
-  out.reserve(line.size());
-  for (size_t i = 0; i < line.size(); ++i) {
-    if (line[i] == '`') {
-      continue;
-    }
-    if (line[i] == '*' && i + 1 < line.size() && line[i + 1] == '*') {
-      ++i;
-      continue;
-    }
-    out.push_back(line[i]);
-  }
-  return out;
-}
-
 } // namespace
 
 std::vector<ThirdPartyNotice> IndexThirdPartyNotices(const std::string_view joined) {
@@ -107,40 +87,6 @@ std::vector<ThirdPartyNotice> IndexThirdPartyNotices(const std::string_view join
       open = true;
     }
   });
-  return out;
-}
-
-std::vector<std::string> ThirdPartyNoticeParagraphs(const std::string_view section) {
-  std::vector<std::string> out;
-  std::string current;
-  bool fenced = false;
-  const auto flush = [&]() {
-    if (!current.empty()) {
-      out.push_back(std::move(current));
-      current.clear();
-    }
-  };
-  ForEachLine(section, [&](const std::string_view line, size_t, size_t) {
-    if (IsFence(line)) {
-      flush();
-      fenced = !fenced;
-      return;
-    }
-    if (line.find_first_not_of(" \t") == std::string_view::npos) {
-      flush();
-      return;
-    }
-    if (!fenced && StartsWith(line, "#### ")) {
-      flush();
-      out.push_back(Plain(line));
-      return;
-    }
-    if (!current.empty()) {
-      current.push_back('\n');
-    }
-    current += fenced ? std::string(line) : Plain(line);
-  });
-  flush();
   return out;
 }
 

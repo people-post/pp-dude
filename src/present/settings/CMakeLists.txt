@@ -38,6 +38,7 @@ pp_browser_add_feature_library(pp_dude_present_settings
     VersionTapCounter.cpp
   PUBLIC_LIBS
     pp_dude_view
+    pp_dude_present_document
     pp_messaging_attachments
     pp_messaging
     pp_content

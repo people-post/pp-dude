@@ -9,7 +9,6 @@ settings_subpages	{{i18n:settings.licences.missing}}
 settings_subpages	data-event-click="open_licence(row_index)"
 settings_subpages	{{row.name}}
 settings_subpages	{{row.part}}
-settings_subpages	{{paragraph.text}}
 settings_subpages	data-event-click="pick_choice(option.id)"
 settings_subpages	{{option.label}}
 settings_subpages	{{choice_foot}}

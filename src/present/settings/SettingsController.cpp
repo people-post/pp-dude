@@ -1177,13 +1177,7 @@ std::string SettingsController::SectionTitle(const std::string& section) const {
     return screen().selected_title.c_str();
   }
   if (section == "settings_subpage") {
-    // Under an open licence the page is the licences' list (the title field holds the licence's name meanwhile).
-    return licences_.IsOpen() && screen().security_page == "licences"
-               ? ViewText("settings.licences.title")
-               : std::string(screen().security_page_title.c_str());
-  }
-  if (section == "settings_licence") {
-    return licences_.IsOpen() ? licences_.OpenName() : std::string();
+    return screen().security_page_title.c_str();
   }
   return {};
 }
@@ -1263,33 +1257,12 @@ void SettingsController::OpenSecurityPage(const std::string& page) {
 }
 
 void SettingsController::OpenLicence(const int index) {
-  if (screen().security_page != "licences" || !licences_.Open(index)) {
+  if (screen().security_page != "licences" || !commands_.open_document) {
     return;
   }
-  screen().security_page_title = licences_.OpenName().c_str();
-  DirtyAll();
-  model_.Update();
-  model_.ScrollLicenceToTop(); // the text starts at its top, wherever the list was scrolled
-  if (shell_navigation_.push_local_back) {
-    shell_navigation_.push_local_back("settings_licence", [this] { CloseLicence(); });
+  if (std::optional<Document> licence = licences_.Open(index)) {
+    commands_.open_document(std::move(*licence));
   }
-}
-
-void SettingsController::CloseLicence() {
-  if (!licences_.IsOpen()) {
-    return;
-  }
-  licences_.Close();
-  if (screen().security_page == "licences") {
-    screen().security_page_title = ViewText("settings.licences.title").c_str();
-  }
-  AppRuntime::PostUI([this]() {
-    DirtyAll();
-    model_.Update();
-    if (shell_navigation_.refresh_dismiss_gestures) {
-      shell_navigation_.refresh_dismiss_gestures();
-    }
-  });
 }
 
 void SettingsController::OnCloseSecurityPage() {
@@ -1307,10 +1280,6 @@ void SettingsController::ApplyCloseSecurityPage() {
     shell_navigation_.set_secret_page_open(false);
   }
   security_actions_.ClearLinkReply();
-  if (shell_navigation_.clear_local_back) {
-    shell_navigation_.clear_local_back("settings_licence");
-  }
-  licences_.Close();
   const bool was_recovery = screen().security_page == "recovery";
   screen().security_page = "";
   screen().security_page_title = "";
@@ -1332,10 +1301,8 @@ void SettingsController::ApplyCloseSecurityPage() {
 
 void SettingsController::ResetSecurityPage() {
   if (shell_navigation_.clear_local_back) {
-    shell_navigation_.clear_local_back("settings_licence");
     shell_navigation_.clear_local_back("settings_subpage");
   }
-  licences_.Close();
   if (shell_navigation_.set_secret_page_open) {
     shell_navigation_.set_secret_page_open(false);
   }

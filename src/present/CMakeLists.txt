@@ -1,5 +1,8 @@
 include(PpBrowserFeature)
 
+# Document pages (document/): a file on a page of its own; settings' licences open in them.
+add_subdirectory(document)
+
 # The settings commands and models (settings/): what the settings pages show and what their rows do, GUI-free.
 add_subdirectory(settings)
 

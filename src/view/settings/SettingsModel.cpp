@@ -525,17 +525,6 @@ bool SettingsModel::SectionMountEmpty() const {
   return mount && mount->GetNumChildren() == 0;
 }
 
-void SettingsModel::ScrollLicenceToTop() {
-  if (!context_) {
-    return;
-  }
-  if (ui::ElementDocument* doc = context_->GetDocument(0)) {
-    if (ui::Element* top = doc->GetElementById("licence-top")) {
-      top->ScrollIntoView(true);
-    }
-  }
-}
-
 std::string SettingsModel::LinkQrSide(const bool compact) const {
   return LinkQrDisplayFor(compact, context_, kLinkQrDesktopSettingsReservedWidthDp).css;
 }

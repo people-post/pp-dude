@@ -158,6 +158,7 @@
 #include "present/LinkDeviceText.h"
 #include "view/QrSvg.h"
 #include "present/contacts/PeoplePickerController.h"
+#include "present/document/DocumentPages.h"
 #include "present/ContactCardShare.h"
 #include "present/ChatPresenter.h" // FacadeContactCardPorts
 #include "view/NameIndex.h"
@@ -312,7 +313,8 @@ void RecordDebugCallTap() {
 
 void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, SettingsController& settings,
                                  ContactsController& contacts, PeoplePickerController& people_picker,
-                                 ChatController& chat, UiPerfTestController* ui_perf, QrFullController& qr_full) {
+                                 DocumentPages& documents, ChatController& chat, UiPerfTestController* ui_perf,
+                                 QrFullController& qr_full) {
   shell.SetOnNavTabChanged([badges, &shell, &settings, &contacts, &chat](NavTab tab) {
     static NavTab previous = NavTab::Home;
     chat.CancelVoice(); // a recording is not carried to another tab, and a clip stops
@@ -386,9 +388,12 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     }
   });
   shell.SetOnTransientPopped(
-      [&settings, &contacts, &people_picker, ui_perf](const std::string& key, const int page_id) {
+      [&settings, &contacts, &people_picker, &documents, ui_perf](const std::string& key, const int page_id) {
         if (ui_perf && key == "ui_perf_test") {
           ui_perf->OnClosed();
+        }
+        if (key == DocumentPages::kKey) {
+          documents.OnPagePopped(page_id);
         }
         if (key == "contact_detail") {
           contacts.OnDetailPagePopped(page_id);
@@ -417,7 +422,7 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
         }
       });
   // The stack bar's titles (projects/nav-stacks NV004): each entry's owner names it from what it keeps for it.
-  shell.SetEntryTitles([&settings, &contacts, &people_picker, &chat](const NavEntry& entry) -> std::string {
+  shell.SetEntryTitles([&settings, &contacts, &people_picker, &documents, &chat](const NavEntry& entry) -> std::string {
     if (entry.kind == NavEntryKind::Section) {
       return settings.SectionTitle(entry.section);
     }
@@ -431,10 +436,13 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     if (key == "group_info") {
       return chat.GroupInfoTitle(entry.page.id);
     }
+    if (key == DocumentPages::kKey) {
+      return documents.PageTitle(entry.page.id);
+    }
     return contacts.PageTitle(key, entry.page.id);
   });
   // One view, one model: a page that is the top-most of its view again shows what it showed (projects/nav-stacks).
-  shell.SetOnPageShown([&contacts, &people_picker](const std::string& key, const int page_id) {
+  shell.SetOnPageShown([&contacts, &people_picker, &documents](const std::string& key, const int page_id) {
     if (key == "contact_detail") {
       contacts.OnDetailPageShown(page_id);
     }
@@ -443,6 +451,9 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     }
     if (key == "contacts") {
       contacts.OnContactsPageShown(page_id); // a layout change pushed the list (the phone has no Contacts tab)
+    }
+    if (key == DocumentPages::kKey) {
+      documents.OnPageShown(page_id);
     }
   });
 }
@@ -854,6 +865,7 @@ Application::Application() {
   people_picker_shell_bridge_ = std::make_unique<PeoplePickerShellBridge>();
   people_picker_ = std::make_unique<PeoplePickerController>();
   PeoplePickerController::InstallInstance(*people_picker_);
+  documents_ = std::make_unique<DocumentPages>();
   emoji_picker_ = std::make_unique<EmojiPicker>();
   EmojiPicker::InstallInstance(*emoji_picker_);
   if constexpr (kDevToolsBuild) {
@@ -1936,6 +1948,11 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
       contacts_->OpenBlockedPeople();
     }
   };
+  settings_commands.open_document = [this](Document document) {
+    if (documents_) {
+      documents_->Open(std::move(document));
+    }
+  };
   // The PP 客服 chat, found or made, not opened: the page under it stays (the settings "?" panel shows it there).
   // PP Support is a person at the relay: nothing is sent, no support thread is made, without an account. The card opens
   // (nothing waits); unknown state waits, as everywhere.
@@ -2287,6 +2304,7 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   people_picker_->BindPickerPorts(std::move(picker_ports));
   people_picker_->BindShellNavigation(shell_navigation);
   people_picker_->BindShellFeedback(shared_feedback);
+  documents_->BindShellNavigation(shell_navigation);
   people_picker_shell_bridge_->BindApply(MakeShellChromeApplyPorts(shell, "people_picker_chrome"));
   people_picker_->BindSurfaceNotify(PeoplePickerSurfaceNotifyPorts{
       .push_surface = [this](const PeoplePickerSurfaceSnapshot& snap) { people_picker_shell_bridge_->OnSurface(snap); },
@@ -3199,6 +3217,10 @@ bool Application::MountPresenters(ui::Context* context) {
     log().error << "PeoplePickerController RegisterModel failed";
     return false;
   }
+  if (!documents_->RegisterModel(context)) {
+    log().error << "DocumentPages RegisterModel failed";
+    return false;
+  }
 
   if (!emoji_picker_->RegisterModel(context)) {
     log().error << "EmojiPicker RegisterModel failed";
@@ -3737,8 +3759,8 @@ void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& 
   contacts_->BindChatPorts(chat_ports);
   people_picker_->BindChatPorts(std::move(chat_ports));
 
-  WireShellPresentationEvents(shell, badges_.get(), *settings_, *contacts_, *people_picker_, *chat_, ui_perf_.get(),
-                              *qr_full_);
+  WireShellPresentationEvents(shell, badges_.get(), *settings_, *contacts_, *people_picker_, *documents_, *chat_,
+                              ui_perf_.get(), *qr_full_);
   shell_->SetOnBottomChromeDismissed([this]() {
     if (emoji_picker_) {
       emoji_picker_->Close();
