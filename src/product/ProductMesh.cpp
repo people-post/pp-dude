@@ -6,6 +6,7 @@
 
 #include "node/hosting/NodeMeshServices.h"
 #include "product/MeshNetworkReaction.h"
+#include "core/product/DeploymentProfile.h"
 #include "core/product/MeshRole.h"
 #include "core/runtime/AppRuntimeMeshExecutors.h"
 #include "common/Logger.h"
@@ -111,11 +112,15 @@ ProductMesh::ProductMesh()
       media_relay_(std::make_unique<mesh::MeshMediaRelay>(*connectivity_)),
       hop_feed_(std::make_unique<MeshHopPolicyFeed>(*connectivity_)) {
   redirectLogger("ProductMesh");
-  // The one slot, for the owner's lifetime (connectivity keeps it across mesh restarts).
+  // The one slot each, for the owner's lifetime (connectivity keeps them across mesh restarts).
   connectivity_->SetOnRelayChosen([this](const std::string& relay_peer_id) { OnRelayChosen(relay_peer_id); });
+  // A device that only parks (no circuit dialled through a relay) remembers where it parked too: the next launch parks
+  // there first. A new reservation is told; a renewal is not.
+  connectivity_->SetOnRelayParked([this](const std::string& relay_peer_id) { NoteGoodRelay(relay_peer_id); });
 }
 
 ProductMesh::~ProductMesh() {
+  connectivity_->SetOnRelayParked({});
   connectivity_->SetOnRelayChosen({});
   StayReachable(false);
   StopDirectoryCache();
@@ -136,7 +141,7 @@ Roe<mesh::MeshHost*> ProductMesh::Start(StartRequest request) {
     return Error(last_error_);
   }
   MeshConfig product_mesh_cfg = request.mesh;
-  NormalizeMeshConfig(product_mesh_cfg);
+  NormalizeMeshConfig(product_mesh_cfg, ActiveBackend()); // the compiled seeds only where they serve this backend
   const bool node = ResolveMeshRole(product_mesh_cfg) == MeshRole::Node;
   LoadLastGoodRelays(request.profile_data_dir); // the hop policy hands them to the park from its first push
 
@@ -383,7 +388,7 @@ void ProductMesh::ConfigureDirectory(const QueryInputs& inputs, const bool node_
     return;
   }
   MeshConfig mesh_cfg = inputs.mesh;
-  NormalizeMeshConfig(mesh_cfg);
+  NormalizeMeshConfig(mesh_cfg, ActiveBackend());
   // A node tells its peers what it runs (N032); a client keeps its version to itself.
   mesh_->SetAdvertisedNodeInfo(AppVersionString(), {});
   // The twin lists this node (its addresses current at each request), then the nodes the directory knows.
@@ -420,7 +425,7 @@ void ProductMesh::Release() {
 
 mesh::MeshRole ProductMesh::StartRole(const MeshConfig& mesh, const bool mobile) {
   MeshConfig normalized = mesh;
-  NormalizeMeshConfig(normalized);
+  NormalizeMeshConfig(normalized, ActiveBackend());
   mesh::MeshHostConfig host_cfg;
   ::pp::node::ApplyNodeHosting(host_cfg, mesh, ResolveMeshRole(normalized) == MeshRole::Node); // as Start does
   return MeshRoleServing(host_cfg.services, mobile);
@@ -593,12 +598,21 @@ void ProductMesh::SetOnRelayChosen(std::function<void(const std::string& relay_p
   on_relay_chosen_ = std::move(hook);
 }
 
-void ProductMesh::OnRelayChosen(const std::string& relay_peer_id) {
-  std::lock_guard lock(relay_memory_mu_);
+void ProductMesh::NoteGoodRelayLocked(const std::string& relay_peer_id) {
   if (last_good_relays_->Note(relay_peer_id)) {
     // A file write: never on connectivity's lane.
     AppRuntime::PostWorkerNormal([store = last_good_relays_]() { store->Save(); });
   }
+}
+
+void ProductMesh::NoteGoodRelay(const std::string& relay_peer_id) {
+  std::lock_guard lock(relay_memory_mu_);
+  NoteGoodRelayLocked(relay_peer_id);
+}
+
+void ProductMesh::OnRelayChosen(const std::string& relay_peer_id) {
+  std::lock_guard lock(relay_memory_mu_);
+  NoteGoodRelayLocked(relay_peer_id);
   if (on_relay_chosen_) {
     on_relay_chosen_(relay_peer_id); // under the lock: a hook replaced or cleared never runs after
   }
@@ -635,6 +649,12 @@ void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const s
   directory_cache_->SetPersistPath(MeshDirectoryNodesPath(profile_data_dir));
   directory_cache_->SetSource(source); // a list saved from another directory is not loaded (pp-cpp-mesh 10.2.0)
   directory_cache_->LoadPersisted();
+  // With no node at hand (a first launch; a backend with no compiled seeds), the directory is the mesh's only way in:
+  // a failed fetch is retried sooner until the first nodes arrive (MaybeRefreshDirectory restores the usual pause).
+  directory_retry_fast_ = directory_cache_->Snapshot().empty();
+  if (directory_retry_fast_) {
+    directory_cache_->SetFailureBackoff(kDirectoryRetryWithoutNodes);
+  }
   // N029 nd4: the Amp directory twin first (no worker park), then HTTP on Normal.
   directory_cache_->SetAsyncFetcher(
       [this, client](std::function<void(Roe<std::vector<mesh::MeshDirectoryNode>>)> done) {
@@ -682,13 +702,19 @@ void ProductMesh::RefreshDirectory() {
 }
 
 void ProductMesh::MaybeRefreshDirectory() {
-  if (directory_cache_) {
-    directory_cache_->MaybeRefresh();
+  if (!directory_cache_) {
+    return;
   }
+  if (directory_retry_fast_ && !directory_cache_->Snapshot().empty()) {
+    directory_retry_fast_ = false;
+    directory_cache_->SetFailureBackoff(kDirectoryRetry);
+  }
+  directory_cache_->MaybeRefresh();
 }
 
 void ProductMesh::StopDirectoryCache() {
   directory_cache_.reset();
+  directory_retry_fast_ = false;
   std::lock_guard lock(reputation_mu_);
   node_reputation_ = std::make_shared<MeshNodeReputation>(); // the closed profile's stays on its disk
 }
