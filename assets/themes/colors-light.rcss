@@ -5165,10 +5165,6 @@ input.checkbox:checked {
   background-color: #7878801f;
 }
 
-.shell-body--wide .group-list-wide-title {
-  color: #000000;
-}
-
 /* A news item of an AI answer: hovered it takes the text colour (the underline stays); in our own bubble it dims. */
 .shell-body--wide .chat-link.news-link:hover {
   color: #000000;

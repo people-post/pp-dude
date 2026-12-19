@@ -3498,27 +3498,6 @@
   cursor: pointer;
 }
 
-/* ---- The Groups list (group_list_wide.rml): the phone's page in a centred column, like the contact page ---- */
-.shell-body--wide .group-list-wide {
-  box-sizing: border-box;
-  padding-bottom: 32dp;
-}
-
-.shell-body--wide .group-list-column {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 640dp;
-  margin: 0 auto;
-  padding: 0 16dp;
-}
-
-.shell-body--wide .group-list-wide-title {
-  margin: 8dp 0 12dp 0;
-  font-size: 28dp;
-  line-height: 34dp;
-  font-weight: bold;
-}
-
 .shell-body--wide .group-list-row {
   cursor: pointer;
 }

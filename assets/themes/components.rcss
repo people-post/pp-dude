@@ -13768,6 +13768,26 @@ input.checkbox {
 
 /* Groups page (view group_list, Contacts / New chat → Groups): the Blocked list's card of 60dp rows (avatar, name), each
    row's member count on its right; a tap opens the chat, a long press the Chats list's menu. */
+/* The Groups list in a split column (group_list.rml): the phone's card in a centred column, like the contact page. */
+.column--wide .group-list-page {
+  box-sizing: border-box;
+  padding-bottom: 32dp;
+}
+
+.column--wide .group-list-column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640dp;
+  margin: 0 auto;
+  padding: 0 16dp;
+}
+
+.column--wide .group-list-column .page-large-title {
+  height: auto;
+  margin: 8dp 0 12dp 0;
+  padding: 0;
+}
+
 .group-list-members {
   flex-shrink: 0;
   margin: 0;
@@ -15400,13 +15420,13 @@ input.checkbox {
 
 /* Pushed pages (Kenneth 2026-11-04/05, PLAN-ui-refresh-impl 原话 71, 78, 80; NavBarCollapseModel): on phones every
    pushed page, a settings page and a page over it have their small title in the stack bar and no large title
-   (projects/nav-stacks NV004); the 28dp title in the content is the wide layout's pushed page's (the blocked list,
+   (projects/nav-stacks NV004); the 28dp title in the content is a split column's pushed page's (the blocked list,
    Groups). The page's scroller (.nav-bar-scroll) sets the stack bar's material and hiding (ShellNavBarScroll). */
 .page-large-title {
   display: none;
 }
 
-.shell-layer-transient .page-large-title {
+.column--wide .page-large-title {
   display: block;
   flex-shrink: 0;
   height: 41dp;
@@ -15418,10 +15438,6 @@ input.checkbox {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.shell-layer-transient.shell-layer-compact .page-large-title {
-  display: none;
 }
 
 /* The engine keeps 16dp for an (undrawn) scrollbar once a page overflows; pushed pages scroll by touch, so their cards

@@ -184,6 +184,10 @@ TEST_F(WideColumnPageTest, APagePushedOverTheChatFillsTheColumnBesideTheListWith
   EXPECT_GE(body_box.left, column.left - 1.f);
   EXPECT_LE(body_box.right, column.right + 1.f);
   EXPECT_NEAR(body_box.bottom, column.bottom, 1.f) << "and fills the rest of the column";
+  ui::Element* title = page->QuerySelector(".page-large-title");
+  ASSERT_NE(title, nullptr);
+  EXPECT_TRUE(title->IsVisible()) << "a split column's page has its large title (a phone's is in the stack bar)";
+  EXPECT_NEAR(BoxOf(title).bottom - BoxOf(title).top, 34.f, 1.f);
 }
 
 TEST_F(WideColumnPageTest, AListsPickHasNoBackAndStartsAtTheColumnsTop) {

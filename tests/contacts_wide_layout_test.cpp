@@ -191,7 +191,7 @@ protected:
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div class=\"shell-layer shell-layer-transient\">"
+        "dp; height: 700dp;\"><div class=\"shell-columns column--wide\">"
         "<div id=\"page\" class=\"shell-pane shell-pane-transient\" style=\"position: absolute; left: 0; width: " +
         std::to_string(window_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View(key) +
         "</div></div></div></div></body></rml>";
@@ -429,8 +429,7 @@ TEST_F(ContactsWideLayoutTest, TheGroupsCardIsUnderTheTwoTilesWithItsCountAndOpe
 
 // The phone's pages are untouched: its Groups row is on contacts.rml, the wide page has the card instead.
 TEST_F(ContactsWideLayoutTest, ThePhonePagesKeepTheirGroupsRowAndTheWideOnesMapToTheirOwnViews) {
-  EXPECT_EQ(ViewCatalog::KeyForLayout("group_list", true), "group_list_wide");
-  EXPECT_EQ(ViewCatalog::KeyForLayout("group_list", false), "group_list");
+  EXPECT_EQ(ViewCatalog::KeyForLayout("group_list", true), "group_list") << "one view (adaptive-layout AL005)";
   const std::string phone = ViewCatalog::LoadBody(ViewCatalog::KeyForLayout("contacts", false));
   EXPECT_NE(phone.find("contacts-groups-row"), std::string::npos);
   EXPECT_EQ(phone.find("nc-actions--groups"), std::string::npos);
@@ -454,8 +453,9 @@ TEST_F(ContactsWideLayoutTest, TheWideGroupListIsACentredColumnOfRowsWithTheirSe
     EXPECT_LE(BoxOf(column).W(), 640.f);
     EXPECT_GE(BoxOf(column).left, page.left);
     EXPECT_LE(BoxOf(column).right, page.right);
-    EXPECT_EQ(All(".page-large-title").size(), 0u);
-    ASSERT_NE(One(".group-list-wide-title"), nullptr);
+    ASSERT_EQ(All(".page-large-title").size(), 1u) << "its own large title, the stack bar's on a phone";
+    EXPECT_NEAR(BoxOf(All(".page-large-title")[0]).left, BoxOf(column).left + 16.f, 1.f);
+    EXPECT_NEAR(BoxOf(All(".page-large-title")[0]).H(), 34.f, 1.f);
     const ui::ElementList rows = All(".group-list-row");
     ASSERT_EQ(rows.size(), 2u);
     for (ui::Element* row : rows) {
