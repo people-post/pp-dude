@@ -23,6 +23,7 @@ CallSystemUiBridge::CallSystemUiBridge(ICallSystemUi& ui, Actions actions) : ui_
   callbacks.end = [this](const std::string& call_id) { OnEnd(call_id); };
   callbacks.set_muted = [this](const std::string& call_id, const bool muted) { OnSetMuted(call_id, muted); };
   callbacks.audio_session = [this](const bool active) { OnAudioSession(active); };
+  callbacks.audio_activation = actions_.audio_activated; // straight to the audio session, on the platform's thread
   callbacks.pending_gone = [this]() { OnPendingGone(); };
   ui_.SetCallbacks(std::move(callbacks));
 }
@@ -299,9 +300,6 @@ void CallSystemUiBridge::OnMessagingReady() {
 }
 
 void CallSystemUiBridge::OnAudioSession(const bool active) {
-  if (actions_.audio_activated) {
-    actions_.audio_activated(active);
-  }
   if (active) {
     Note("audio_on");
   } else {

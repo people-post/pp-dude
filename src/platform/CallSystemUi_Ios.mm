@@ -139,7 +139,12 @@ NSData* CallKitIconData() {
   return path != nil ? [NSData dataWithContentsOfFile:path] : nil;
 }
 
-/** Main thread only (CallKit's and PushKit's delegate queue, and the app's UI thread). */
+/**
+ * Main thread only (the app's UI thread, PushKit's delegate queue), but for OnAudioActivation. CallKit's delegate runs
+ * on a queue of its own (callkit_queue_): the audio owner may wait on the main thread for CallKit's didActivate, which
+ * that queue then still delivers; every delegate callback but the activation hops to main without waiting (no
+ * dispatch_sync: an answer's fulfill is what lets CallKit activate).
+ */
 class IosCallSystemUi final : public ICallSystemUi {
 public:
   void Start(id<CXProviderDelegate> delegate) {
@@ -154,12 +159,20 @@ public:
       config.iconTemplateImageData = icon; // the app's mark on the call screen's button to open the app
     }
     provider_ = [[CXProvider alloc] initWithConfiguration:config];
-    [provider_ setDelegate:delegate queue:nil];
+    // Not the main queue: see the class comment.
+    callkit_queue_ = dispatch_queue_create("org.peoplepost.callkit", DISPATCH_QUEUE_SERIAL);
+    [provider_ setDelegate:delegate queue:callkit_queue_];
   }
 
   /** A custom PIN rings by alert (P019): the background has no key there. */
   bool Available() const override { return provider_ != nil && IPushDeviceRegistrar::VoipPushWanted(); }
-  void SetCallbacks(Callbacks callbacks) override { callbacks_ = std::move(callbacks); }
+  void SetCallbacks(Callbacks callbacks) override {
+    {
+      std::lock_guard lock(activation_mu_);
+      audio_activation_ = callbacks.audio_activation; // read on CallKit's queue
+    }
+    callbacks_ = std::move(callbacks);
+  }
   bool HasPendingPushCall() const override { return pending_ != nil; }
   void SetPendingChangedHandler(std::function<void()> fn) override { pending_changed_ = std::move(fn); }
 
@@ -202,11 +215,15 @@ public:
     [provider_ reportNewIncomingCallWithUUID:uuid
                                       update:update
                                   completion:^(NSError* error) {
-                                    if (error != nil) {
-                                      // Do Not Disturb, a blocked number, a call already up…
-                                      NSLog(@"CallKit: incoming call not shown: %@", error);
-                                      Forget(reported);
+                                    // CallKit's queue: the calls are the main thread's.
+                                    if (error == nil) {
+                                      return;
                                     }
+                                    // Do Not Disturb, a blocked number, a call already up…
+                                    NSLog(@"CallKit: incoming call not shown: %@", error);
+                                    dispatch_async(dispatch_get_main_queue(), ^{
+                                      Forget(reported);
+                                    });
                                   }];
   }
 
@@ -250,34 +267,38 @@ public:
     }
     const double reported_at = UptimeSec();
     CallKitDiag(stale ? "push_call_reported_stale" : (app_rings ? "shadow_call_reported" : "push_call_reported"));
-    [provider_ reportNewIncomingCallWithUUID:uuid
-                                      update:Update({}, false)
-                                  completion:^(NSError* error) {
-                                    if (error != nil) {
-                                      NSLog(@"CallKit: push call not shown: %@", error);
-                                      if (pending_ != nil && [pending_ isEqual:uuid]) {
-                                        ClearPending();
-                                      }
-                                    }
-                                    if ((stale || busy) && error == nil) {
-                                      // Too old to ring, the app rings the call itself, or a call is
-                                      // already on the screen (an earlier push, the ring itself): this
-                                      // push's call goes at once.
-                                      CXCallEndedReason reason = CXCallEndedReasonFailed;
-                                      if (stale) {
-                                        reason = CXCallEndedReasonUnanswered;
-                                      } else if (app_rings) {
-                                        reason = CXCallEndedReasonAnsweredElsewhere;
-                                      }
-                                      [provider_ reportCallWithUUID:uuid endedAtDate:nil reason:reason];
-                                      CallKitDiag("shadow_call_ended", reported_at,
-                                                  stale ? "unanswered" : (app_rings ? "answered_elsewhere" : "failed"));
-                                    }
-                                    [uuid release];
-                                    if (completion) {
-                                      completion();
-                                    }
-                                  }];
+    [provider_
+        reportNewIncomingCallWithUUID:uuid
+                               update:Update({}, false)
+                           completion:^(NSError* error) {
+                             // CallKit's queue: the push's call is the main thread's (and its state below).
+                             dispatch_async(dispatch_get_main_queue(), ^{
+                               if (error != nil) {
+                                 NSLog(@"CallKit: push call not shown: %@", error);
+                                 if (pending_ != nil && [pending_ isEqual:uuid]) {
+                                   ClearPending();
+                                 }
+                               }
+                               if ((stale || busy) && error == nil) {
+                                 // Too old to ring, the app rings the call itself, or a call is
+                                 // already on the screen (an earlier push, the ring itself): this
+                                 // push's call goes at once.
+                                 CXCallEndedReason reason = CXCallEndedReasonFailed;
+                                 if (stale) {
+                                   reason = CXCallEndedReasonUnanswered;
+                                 } else if (app_rings) {
+                                   reason = CXCallEndedReasonAnsweredElsewhere;
+                                 }
+                                 [provider_ reportCallWithUUID:uuid endedAtDate:nil reason:reason];
+                                 CallKitDiag("shadow_call_ended", reported_at,
+                                             stale ? "unanswered" : (app_rings ? "answered_elsewhere" : "failed"));
+                               }
+                               [uuid release];
+                               if (completion) {
+                                 completion();
+                               }
+                             });
+                           }];
     if (!stale && !busy) {
       pending_ = [uuid retain];
       pending_since_ = UptimeSec();
@@ -324,6 +345,14 @@ public:
   void OnAudioSession(const bool active) {
     if (callbacks_.audio_session) {
       callbacks_.audio_session(active);
+    }
+  }
+
+  /** CallKit's queue: the audio session hears it now, while the main thread may be waiting for it. */
+  void OnAudioActivation(const bool active) {
+    std::lock_guard lock(activation_mu_);
+    if (audio_activation_) {
+      audio_activation_(active);
     }
   }
 
@@ -431,7 +460,12 @@ private:
   }
 
   CXProvider* provider_ = nil;
+  /** CallKit's delegate queue (serial; kept for the process). */
+  dispatch_queue_t callkit_queue_ = nil;
   Callbacks callbacks_;
+  /** callbacks_.audio_activation, for CallKit's queue. */
+  std::mutex activation_mu_;
+  std::function<void(bool active)> audio_activation_;
   /** Calls on the CallKit screen, by call id (retained). */
   std::unordered_map<std::string, NSUUID*> calls_;
   /** The push's call, its ring not found yet (retained); nil: none. */
@@ -458,24 +492,33 @@ IosCallSystemUi& Ui() {
 
 @implementation PpCallKitDelegate
 
+// CallKit's queue (IosCallSystemUi's class comment): each hops to main without waiting; the action is fulfilled there.
 - (void)providerDidReset:(CXProvider*)provider {
   (void)provider;
-  pp::dude::platform::Ui().OnReset();
+  dispatch_async(dispatch_get_main_queue(), ^{
+    pp::dude::platform::Ui().OnReset();
+  });
 }
 
 - (void)provider:(CXProvider*)provider performAnswerCallAction:(CXAnswerCallAction*)action {
   (void)provider;
-  pp::dude::platform::Ui().OnAnswer(action);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    pp::dude::platform::Ui().OnAnswer(action);
+  });
 }
 
 - (void)provider:(CXProvider*)provider performEndCallAction:(CXEndCallAction*)action {
   (void)provider;
-  pp::dude::platform::Ui().OnEnd(action);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    pp::dude::platform::Ui().OnEnd(action);
+  });
 }
 
 - (void)provider:(CXProvider*)provider performSetMutedCallAction:(CXSetMutedCallAction*)action {
   (void)provider;
-  pp::dude::platform::Ui().OnSetMuted(action);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    pp::dude::platform::Ui().OnSetMuted(action);
+  });
 }
 
 - (void)provider:(CXProvider*)provider performSetHeldCallAction:(CXSetHeldCallAction*)action {
@@ -488,7 +531,10 @@ IosCallSystemUi& Ui() {
   (void)audioSession;
   NSLog(@"CallKit: audio session activated");
   pp::dude::platform::CallKitDiag("audio_session_activated");
-  pp::dude::platform::Ui().OnAudioSession(true);
+  pp::dude::platform::Ui().OnAudioActivation(true); // here: the main thread may be waiting for it
+  dispatch_async(dispatch_get_main_queue(), ^{
+    pp::dude::platform::Ui().OnAudioSession(true);
+  });
 }
 
 - (void)provider:(CXProvider*)provider didDeactivateAudioSession:(AVAudioSession*)audioSession {
@@ -496,7 +542,10 @@ IosCallSystemUi& Ui() {
   (void)audioSession;
   NSLog(@"CallKit: audio session deactivated");
   pp::dude::platform::CallKitDiag("audio_session_deactivated");
-  pp::dude::platform::Ui().OnAudioSession(false);
+  pp::dude::platform::Ui().OnAudioActivation(false);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    pp::dude::platform::Ui().OnAudioSession(false);
+  });
 }
 
 - (void)pushRegistry:(PKPushRegistry*)registry

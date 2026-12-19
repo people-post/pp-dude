@@ -22,8 +22,13 @@ public:
     /** The user ended (declined, hung up) on the system screen; the push's call: as for `answer`. */
     std::function<void(const std::string& call_id)> end;
     std::function<void(const std::string& call_id, bool muted)> set_muted;
-    /** The system activated (true) or deactivated (false) the audio session of a call it owns. */
+    /** The system activated (true) or deactivated (false) the audio session of a call it owns. UI thread. */
     std::function<void(bool active)> audio_session;
+    /**
+     * The same, told at once on the platform's own thread (iOS: CallKit's queue, never the UI thread), before
+     * `audio_session`: the audio session hears its activation while the UI thread may be waiting for it. Must not wait.
+     */
+    std::function<void(bool active)> audio_activation;
     /** The push's call left the system screen without a ring found (timeout, reset, ended by us). */
     std::function<void()> pending_gone;
   };
