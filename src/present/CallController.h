@@ -208,6 +208,9 @@ private:
   /** Mute, camera (its buttons, rotation), speaker and the hold, from the engine and the frame. */
   void ApplyLocalMedia(IMediaView& media, const CallMediaScreen& frame);
   /** The speaker button: lit, pending and its label (the presenter's SpeakerView, worded). */
+  /** The call screen's output control and the Audio menu's entries, the one place they are set (the failure page aside:
+   * none). `can_toggle`: the platform routes the call's sound between earpiece and loudspeaker. */
+  void ApplyOutputControl(bool can_toggle);
   void ApplySpeakerView(const CallSpeakerView& view);
   void SyncCameraRotation(IMediaView& media, bool camera_open);
   /** The video stage, its placeholder and the tiles' pictures; key frames asked for a stalled picture. */
