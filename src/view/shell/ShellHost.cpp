@@ -3491,8 +3491,13 @@ void ShellHost::ApplySafeAreaLayout() {
   }
   if (ui::Element* toasts = doc->GetElementById("shell-toast-stack")) {
     if (bottom_surface != CompactBottomSurface::None) {
-      // Phone: a centred pill above the tab bar / composer (the chrome fills the body, see components.rcss).
-      toasts->RemoveProperty("left"); // the wide layout's offset, left over after a resize across the breakpoint
+      // A stacked column: a centred pill above the tab bar / composer (the chrome fills the body, see components.rcss),
+      // centred on the column beside the rail; with the capsule no offset (a split's is left over after a resize).
+      if (state_.rail) {
+        set_dp(toasts, "left", kWideRailDp);
+      } else {
+        toasts->RemoveProperty("left");
+      }
       toasts->SetProperty("top", "auto");
       set_dp(toasts, "bottom", layout.toast_bottom_dp);
     } else if (state_.column_layout == ColumnLayout::Split) {

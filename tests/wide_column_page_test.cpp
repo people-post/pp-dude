@@ -241,8 +241,9 @@ TEST_F(WideColumnPageTest, From600To763dpTheRailIsBesideAStackedColumn) {
 }
 
 TEST_F(WideColumnPageTest, TheLookAndTheLayersFollowTheRailNotTheColumn) {
-  // The display picks the look and what goes over the window (AL008): the rail beside a stacked column (700dp) has the
-  // rail's body class and shows a task as the centred card, as a split does; the capsule shows the page sheet.
+  // The display picks the look, the window's chrome and what goes over the window (AL008): the rail beside a stacked
+  // column (700dp) has the rail's body class and status bar and shows a task as the centred card, as a split does; the
+  // capsule shows the page sheet.
   struct Case {
     int width_dp;
     bool rail;
@@ -256,6 +257,7 @@ TEST_F(WideColumnPageTest, TheLookAndTheLayersFollowTheRailNotTheColumn) {
     ASSERT_EQ(host_.State().column_layout, c.column);
     EXPECT_EQ(document_->IsClassSet("shell-body--rail"), c.rail);
     EXPECT_EQ(document_->IsClassSet("shell-body--capsule"), !c.rail);
+    EXPECT_EQ(host_.State().statusbar_visible, c.rail && ViewOnDesktop()) << "the rail's status bar, at any column";
 
     const int layer = host_.PushLayer({.key = "people_picker", .page_sheet = true, .modal = true});
     Settle();

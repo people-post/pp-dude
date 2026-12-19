@@ -221,7 +221,7 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   ShellFeedback::ExpireToasts(toast_state, 5000.f);
   EXPECT_TRUE(toast_state.toasts.empty());
 
-  // Desktop keeps 3 s (Short) / 6 s (Long); phones: 2 s for both, and a new pill replaces the old one.
+  // The rail keeps 3 s (Short) / 6 s (Long); the capsule: 2 s for both, and a new pill replaces the old one.
   ShellState desk_toasts{};
   ShellFeedback::ShowToast(desk_toasts, "Desk", ToastDuration::Short, 1000.f);
   EXPECT_FLOAT_EQ(desk_toasts.toasts.back().expires_at_ms, 4000.f);
@@ -236,7 +236,18 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   ASSERT_EQ(phone_toasts.toasts.size(), 1U);
   EXPECT_FLOAT_EQ(phone_toasts.toasts.back().expires_at_ms, 4500.f);
 
-  // Phones: an app-level error is the bottom pill, never a top banner.
+  // The rail beside a stacked column (600-763dp) keeps the rail's feedback: the display picks it (AL008).
+  ShellState rail_stacked{};
+  rail_stacked.rail = true;
+  rail_stacked.column_layout = ColumnLayout::Stacked;
+  ShellFeedback::ShowToast(rail_stacked, "One", ToastDuration::Long, 1000.f);
+  ShellFeedback::ShowToast(rail_stacked, "Two", ToastDuration::Short, 1000.f);
+  EXPECT_EQ(rail_stacked.toasts.size(), 2U);
+  EXPECT_FLOAT_EQ(rail_stacked.toasts.front().expires_at_ms, 7000.f);
+  ShellFeedback::ShowBanner(rail_stacked, "Offline", 1000.f);
+  EXPECT_STREQ(rail_stacked.banner_message.c_str(), "Offline");
+
+  // The capsule: an app-level error is the bottom pill, never a top banner.
   ShellFeedback::ShowBanner(phone_toasts, "Invalid API key", 1000.f);
   EXPECT_TRUE(phone_toasts.banner_message.empty());
   EXPECT_STREQ(phone_toasts.toasts.back().message.c_str(), "Invalid API key");

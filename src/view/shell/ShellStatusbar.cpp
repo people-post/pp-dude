@@ -144,7 +144,9 @@ void ShellStatusbar::DirtyPopover() {
 }
 
 void ShellStatusbar::RefreshVisibility() {
-  const bool visible = ViewOnDesktop() && state_.column_layout == ColumnLayout::Split;
+  // The window's chrome is the display's (adaptive-layout AL008): the rail's, at any column. Still a computer's only
+  // (the network status for a desktop's node), until it is decided whether a tablet's rail shows it.
+  const bool visible = ViewOnDesktop() && state_.rail;
   if (visible == state_.statusbar_visible) {
     return;
   }
