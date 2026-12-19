@@ -4304,8 +4304,7 @@ select selectbox option {
   display: none;
 }
 
-.shell-layer-compact .sidebar-header,
-.shell-layer-compact .settings-header {
+.shell-layer-compact .sidebar-header {
   display: none;
 }
 
@@ -4424,8 +4423,7 @@ select selectbox option {
   display: block;
 }
 
-.shell-layer-compact .contacts-list,
-.shell-layer-compact .settings-list {
+.shell-layer-compact .contacts-list {
   flex: none;
   overflow-y: visible;
 }
@@ -10641,9 +10639,18 @@ input.checkbox {
   padding-top: 14dp;
 }
 
-/* Phones: a page pushed over a settings section (Security > Change PIN): it covers the section, which stays
+/* Stacked: settings_detail.rml sits in the settings home's slot (ShellHost::MountNavContent) and its pages are laid over
+   the home (against .settings-panel), so the slot and the panel around them take no room. */
+.shell-layer-compact .settings-detail-panel {
+  display: block;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+}
+
+/* Stacked: a page pushed over a settings section (Security > Change PIN): it covers the section, which stays
    underneath so a swipe back shows it. */
-.settings-subpage-view {
+.shell-layer-compact .settings-subpage-view {
   position: absolute;
   top: 0;
   left: 0;
@@ -10652,7 +10659,6 @@ input.checkbox {
   z-index: 2;
 }
 
-.settings-header,
 .settings-detail-header {
   flex-shrink: 0;
   align-items: center;
@@ -10664,68 +10670,6 @@ input.checkbox {
   margin-bottom: 0;
   font-size: 14dp;
   font-weight: bold;
-}
-
-.me-profile-card {
-  flex-shrink: 0;
-  margin-bottom: 12dp;
-  padding: 10dp;
-  border-radius: 8dp;
-  box-sizing: border-box;
-  gap: 6dp;
-}
-
-/* Expanded/compact Me index: single-row identity (avatar | name | actions). */
-.me-identity-header {
-  align-items: center;
-  gap: 10dp;
-  padding: 8dp 10dp;
-  margin-bottom: 8dp;
-}
-
-.me-identity-main {
-  flex: 1;
-  min-width: 0;
-  gap: 2dp;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background-color: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.me-identity-name {
-  margin: 0;
-  font-size: 15dp;
-  font-weight: bold;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.me-identity-actions {
-  flex-shrink: 0;
-  gap: 6dp;
-  align-items: center;
-}
-
-.me-identity-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36dp;
-  height: 36dp;
-  min-width: 36dp;
-  min-height: 36dp;
-  padding: 0;
-  border-radius: 8dp;
-}
-
-.me-identity-status {
-  flex-shrink: 0;
-  margin: 0 0 8dp 0;
-  font-size: 12dp;
 }
 
 .me-profile-meta {
@@ -10806,12 +10750,6 @@ input.checkbox {
   cursor: pointer;
 }
 
-.me-profile-avatar-frame--compact {
-  width: 48dp;
-  height: 48dp;
-  border-radius: 24dp;
-}
-
 .me-profile-avatar-frame--disabled {
   cursor: auto;
   opacity: 0.6;
@@ -10823,17 +10761,8 @@ input.checkbox {
   height: 64dp;
 }
 
-.me-profile-avatar-image--compact {
-  width: 48dp;
-  height: 48dp;
-}
-
 .me-profile-avatar-frame .avatar-letter {
   font-size: 24dp;
-}
-
-.me-profile-avatar-frame--compact .avatar-letter {
-  font-size: 18dp;
 }
 
 /* The camera badge: the visible way to change the photo. 24dp on the desktop's 64dp photo, 36dp on the phone's 112dp one. */
@@ -11413,18 +11342,6 @@ input.checkbox {
   opacity: 0.8;
 }
 
-.me-preferences-label {
-  flex-shrink: 0;
-  margin-top: 4dp;
-  margin-bottom: 6dp;
-}
-
-.settings-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
 /* Support (and similar): content-sized; do not share flex growth with Preferences. */
 .settings-list--pinned {
   flex: 0 0 auto;
@@ -11447,31 +11364,6 @@ input.checkbox {
   box-sizing: border-box;
   cursor: pointer;
   text-align: left;
-}
-
-.settings-row-text {
-  flex: 1;
-  min-width: 0;
-  gap: 2dp;
-}
-
-.settings-row-title {
-  margin-top: 0;
-  margin-bottom: 0;
-  font-size: 15dp;
-  font-weight: bold;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.settings-row-subtitle {
-  margin-top: 0;
-  margin-bottom: 0;
-  font-size: 12dp;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .settings-row-chevron {
@@ -11514,6 +11406,163 @@ input.checkbox {
   padding: 24dp;
   box-sizing: border-box;
   overflow: hidden;
+}
+
+/* Settings in a split column (design step 3, page B): the list column is the settings home (card, three groups) under a
+   title like the other lists; the picked row's section (settings_detail.rml) is in the detail column, as wide as the
+   phone's page, centred. */
+.column--wide .settings-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+
+.column--wide .settings-home-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.column--wide .settings-list-view {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 0 24dp 0;
+  box-sizing: border-box;
+}
+
+.column--wide .settings-panel .group-row {
+  border-radius: 10dp;
+}
+
+/* The phone's card puts the name and Copy / Share / QR code on one row (390dp); the list column is narrower, so the
+   three buttons go on a row of their own under the name. */
+.column--wide .settings-panel .me-home .me-card-row {
+  flex-direction: column;
+  align-items: stretch;
+  padding-bottom: 8dp;
+}
+
+.column--wide .settings-panel .me-home .me-card-main {
+  flex: none;
+}
+
+.column--wide .settings-panel .me-home .me-card-acts {
+  justify-content: space-around;
+  margin: 0 8dp;
+}
+
+.column--wide .settings-detail-panel {
+  align-items: center;
+  padding: 0;
+}
+
+/* The section and the page a row opened from it take the column's width (their bodies centre their content); the page
+   takes the section's place. */
+.column--wide .settings-detail-view {
+  width: 100%;
+}
+
+.column--wide .settings-detail-view--under {
+  display: none;
+}
+
+.column--wide .settings-detail-panel .settings-detail-header {
+  flex: none;
+  width: 100%;
+  max-width: 640dp;
+  height: 64dp;
+  margin: 0;
+  padding: 0 16dp;
+  box-sizing: border-box;
+}
+
+.column--wide .settings-detail-panel .settings-header-title {
+  font-size: 22dp;
+  line-height: 28dp;
+}
+
+/* The body is the full-width scroller (its scrollbar sits at the pane's right edge, not at a centred column's); the
+   640dp column is its children, centred inside it. Also the body of a pushed page (settings_subpages.rml). */
+.column--wide .settings-detail-panel .settings-detail-body {
+  flex: 1 1 0;
+  width: 100%;
+  padding: 0 16dp 32dp 16dp;
+  box-sizing: border-box;
+  gap: 0;
+}
+
+/* Not `> *`: the scroller's own scrollbar elements (scrollbarvertical …) are its children too, and giving them a width
+   and auto margins put the bar at the left and squeezed the content to one letter per line. */
+.column--wide .settings-detail-panel .settings-detail-body > div,
+.column--wide .settings-detail-panel .settings-detail-body > p {
+  width: 100%;
+  max-width: 608dp;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* The second level of the column: the page a row opened (settings_subpages.rml, stacked a pushed page) in place of the
+   section, under a bar with a back arrow. The bar is the section's bar with the arrow in front. */
+.column--wide .settings-subpage-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+}
+
+.column--wide .settings-detail-header--page .settings-back-btn {
+  margin-right: 8dp;
+}
+
+/* The recovery phrase's page (the phone's compact rules, components.rcss, without its absolute placement): the lead on
+   top, the grid scrolls, the one button stays at the bottom. */
+.column--wide .settings-subpage-view .recovery-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.column--wide .settings-subpage-view .recovery-lead {
+  flex-shrink: 0;
+  margin: 8dp 16dp 16dp 16dp;
+  font-size: 15dp;
+  line-height: 21dp;
+}
+
+.column--wide .settings-subpage-view .recovery-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0 16dp 4dp 16dp;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.column--wide .settings-subpage-view .recovery-scroll .recovery-grid {
+  max-width: none;
+}
+
+.column--wide .settings-subpage-view .recovery-bottom {
+  flex-shrink: 0;
+  padding: 12dp 16dp 16dp 16dp;
+}
+
+.column--wide .settings-subpage-view .recovery-bottom .recovery-done {
+  display: block;
+  width: auto;
+  height: 50dp;
+  min-height: 50dp;
+  margin: 0;
+  padding: 0 16dp;
+  font-size: 17dp;
+  line-height: 50dp;
+  font-weight: bold;
+  text-align: center;
 }
 
 .settings-section {
@@ -15618,15 +15667,11 @@ input.checkbox {
 
 /* The engine leaves a scroller's own bottom padding out of its scroll height, so the clearance above the tab bar
    goes on the section inside it: with the large title on top, the end of a longer page (Security) would otherwise
-   stay under the tab bar where it cannot be scrolled to. */
-.shell-layer-compact #settings-section-mount-sheet {
+   stay under the tab bar where it cannot be scrolled to. Plus the floating AI button's footprint (76dp, the largest
+   size, and 12dp of air): every settings page can scroll its last rows clear of the button, which rests over the
+   page's right edge and covers a switch or the end of a caption. */
+.shell-layer-compact #settings-section-mount {
   padding-bottom: 169dp;
-}
-
-/* Plus the floating AI button's footprint (76dp, the largest size, and 12dp of air): every settings page can scroll its
-   last rows clear of the button, which rests over the page's right edge and covers a switch or the end of a caption. */
-.shell-layer-compact #settings-section-mount-pane {
-  padding-bottom: 88dp;
 }
 
 /* Pushed pages (Kenneth 2026-11-04/05, PLAN-ui-refresh-impl 原话 71, 78, 80; NavBarCollapseModel): on phones every

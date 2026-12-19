@@ -57,8 +57,8 @@
   - The shell puts the column's class on everything the views mount in (`#shell-columns`: `column--narrow` /
     `column--wide`; the list pane adds `column--list`), and the window model has `pointer` (on a computer).
   - One view now: forward_progress, group_list, news_reader, picture_send, people_picker, contacts, contact_detail,
-    ai_list (the phone drawer and the split column's list; it was `ai_drawer` and `ai_list_wide`). Their `_wide` files
-    and catalog entries are gone; their split-column rules moved from wide.rcss into
+    ai_list (the phone drawer and the split column's list; it was `ai_drawer` and `ai_list_wide`), settings. Their
+    `_wide` files and catalog entries are gone; their split-column rules moved from wide.rcss into
     components.rcss under `.column--wide`.
   - A part whose place differs by width is written twice and `.only-narrow` / `.only-wide` show one (DESIGN § 4).
   - The people picker's Forward to card takes its look from the modal frame it is in (`.shell-modal-stage
@@ -72,4 +72,11 @@
     directory lines, the conversations, Message). Their model bindings stay until the present side is next touched.
     home.rml's own desktop AI list, hidden everywhere since the list column came, went too. The AI list column now has
     the Chats list's thin desktop scrollbar.
-  - Next: settings, composer, chat; `KeyForLayout` goes with the last.
+  - Settings is two views, the stack's two kinds of entry: `settings` (the home, the tab's first page; it was also
+    `settings_wide`) and `settings_detail` (a section and the page a row opens from it). Stacked, ShellHost mounts
+    `settings_detail` into the home's slot (`MountNavContent`), so the section and its page are laid over the home as
+    before; in a split the slot stays empty and the detail column has it. The section has one mount,
+    `#settings-section-mount` (it was `-sheet` and `-pane`): `SettingsModel` and `SettingsController` (present) lost the
+    sheet/pane choice. The home's older desktop list (identity row, Preferences) was hidden everywhere and went, with
+    its CSS. The sections' phone-only / desktop-only classes are next.
+  - Next: the settings sections' classes, composer, chat; `KeyForLayout` goes with the last.

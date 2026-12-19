@@ -4020,6 +4020,13 @@ void ShellHost::MountNavContent() {
   if (!body.empty()) {
     RmlMount::MountInner(target, body);
   }
+  // Stacked, the settings home has the open section laid over it (settings_detail.rml in its slot); a split shows the
+  // section in the detail column (MountPaneBodies), and the slot stays empty.
+  if (state_.column_layout == ColumnLayout::Stacked) {
+    if (ui::Element* slot = target->GetElementById("settings-detail-slot")) {
+      RmlMount::MountInner(slot, ViewCatalog::LoadBody("settings_detail"));
+    }
+  }
 }
 
 void ShellHost::MountComposer() {

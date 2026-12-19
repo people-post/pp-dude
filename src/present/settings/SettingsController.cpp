@@ -698,17 +698,16 @@ void SettingsController::FinishPaneResync() {
   });
 }
 
-bool SettingsController::SheetMountEmpty() const {
-  return model_.SheetMountEmpty();
+bool SettingsController::SectionMountEmpty() const {
+  return model_.SectionMountEmpty();
 }
 
 void SettingsController::MountSelectedSettingsSection() {
-  const bool use_sheet_mount = screen().show_detail;
-  if (!model_.HasSectionMount(use_sheet_mount)) {
+  if (!model_.HasSectionMount()) {
     return;
   }
   if (screen().selected_id.empty()) {
-    model_.MountSection(use_sheet_mount, {});
+    model_.MountSection({});
     return;
   }
   const SettingsPage* page = FindSettingsPage(screen().selected_id);
@@ -722,7 +721,7 @@ void SettingsController::MountSelectedSettingsSection() {
     log().error << "Failed to load settings section body for '" << key << "'";
     return;
   }
-  model_.MountSection(use_sheet_mount, body);
+  model_.MountSection(body);
   DirtyAll();
 }
 
@@ -739,7 +738,7 @@ void SettingsController::OnShellLayoutSynced() {
     // Phones too: a page pushed over the open section (Security > Blocked) and popped again remounts the shell.
     if (!screen().selected_id.empty() &&
         (chrome.settings_detail_primary ||
-         (screen().show_detail && chrome.nav_tab == NavTab::Me && SheetMountEmpty()))) {
+         (screen().show_detail && chrome.nav_tab == NavTab::Me && SectionMountEmpty()))) {
       suppress_auto_save_ = true;
       UiEditSession::Instance().BeginRemount();
       FinishPaneResync();

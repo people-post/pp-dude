@@ -698,6 +698,17 @@ std::string ExpandedView(const std::string& key, int depth = 0) {
   return text;
 }
 
+// Stacked: the settings home with the section in its slot, as ShellHost::MountNavContent mounts it.
+std::string StackedSettings() {
+  const std::string slot = "id=\"settings-detail-slot\">";
+  std::string home = ExpandedView("settings");
+  const size_t at = home.find(slot);
+  if (at != std::string::npos) {
+    home.insert(at + slot.size(), ExpandedView("settings_detail"));
+  }
+  return home;
+}
+
 // Counts the "change" events that reach an input, by the binding it carries.
 class ChangeCounter : public ui::EventListener {
 public:
@@ -720,8 +731,9 @@ class SettingsRealViewTest : public SettingsAdvancedSubpageTest {
 protected:
   void SetUp() override {
     SettingsAdvancedSubpageTest::SetUp();
-    // The phone's settings view with the sections beside it, both bound to the settings model.
-    real = context->LoadDocumentFromMemory("<rml><body>" + ExpandedView("settings") + "<div data-model=\"settings\">" +
+    // The phone's settings view (the home with the section over it) with the sections beside it, both bound to the
+    // settings model.
+    real = context->LoadDocumentFromMemory("<rml><body>" + StackedSettings() + "<div data-model=\"settings\">" +
                                            ExpandedView("settings_sections") + "</div></body></rml>");
     ASSERT_NE(real, nullptr);
     real->Show();

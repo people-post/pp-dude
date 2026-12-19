@@ -36,9 +36,12 @@ TEST(SettingsTitlesTest, HomeHasTheLargeTitleAndPagesTheBarsOnly) {
   // A section's and a page's titles are the stack bar's on phones (projects/nav-stacks NV004,
   // SettingsController::SectionTitle): the view draws none.
   EXPECT_EQ(rml.find("settings-header-title"), std::string::npos);
-  // The desktop list keeps its own heading, the page's name (the tab's word is "Me"; the phone hides .settings-header);
-  // the detail pane's title is in its header.
-  EXPECT_NE(rml.find("<h2 class=\"heading-2\">{{i18n:settings.title}}</h2>"), std::string::npos);
+  // A split's list keeps its own heading, the page's name (the tab's word is "Me"; stacked it is not shown); the
+  // detail column's title is in its header.
+  const size_t header = rml.find("<div class=\"sidebar-header settings-list-header row only-wide\">");
+  ASSERT_NE(header, std::string::npos);
+  EXPECT_LT(header, list) << "above the scroller";
+  EXPECT_NE(rml.find("<p class=\"sidebar-header-title\">{{i18n:settings.title}}</p>", header), std::string::npos);
   EXPECT_NE(ReadAsset("views/settings_detail.rml").find("<p class=\"settings-header-title\">{{selected_title}}</p>"),
             std::string::npos);
 }
@@ -84,9 +87,9 @@ TEST(SettingsTitlesTest, PhoneHomeIsTextRowsWithTheCardCaptionAndNoVersionLine) 
   // Follows logs/mockups/settings-reorg-1110.html: no icon tiles on the entry rows, the card caption under the name, no app
   // version line (the version and its five taps live on the help page).
   const std::string rml = ReadAsset("views/settings.rml");
-  const size_t phone = rml.find("<div class=\"settings-phone-only me-home\">");
+  const size_t phone = rml.find("<div class=\"me-home\">");
   ASSERT_NE(phone, std::string::npos);
-  const size_t phone_end = rml.find("settings-desktop-only", phone);
+  const size_t phone_end = rml.find("<div class=\"tab-bar-clear\">", phone);
   ASSERT_NE(phone_end, std::string::npos);
   const std::string home = rml.substr(phone, phone_end - phone);
   EXPECT_EQ(home.find("group-icon"), std::string::npos);
@@ -266,15 +269,11 @@ TEST(SettingsTitlesTest, ResetMyDataBringsUpTheFirstRunPageInTheRunningApp) {
 }
 
 TEST(SettingsTitlesTest, SettingsPagesScrollTheirLastRowsClearOfTheFloatingAiButton) {
-  // The button is up to 76dp; both mounts (the page sheet and the pushed pane) keep that much (plus air) at the end.
+  // The button is up to 76dp; a stacked section keeps that much (plus air) at its end, above the tab bar.
   const std::string css = ReadAsset("themes/components.rcss");
-  const size_t sheet = css.find(".shell-layer-compact #settings-section-mount-sheet {");
-  const size_t pane = css.find(".shell-layer-compact #settings-section-mount-pane {");
-  ASSERT_NE(sheet, std::string::npos);
-  ASSERT_NE(pane, std::string::npos);
-  EXPECT_NE(css.find("padding-bottom: 169dp;", sheet), std::string::npos) << "81dp tab bar + 88dp";
-  EXPECT_LT(css.find("padding-bottom: 169dp;", sheet), css.find('}', sheet));
-  EXPECT_LT(css.find("padding-bottom: 88dp;", pane), css.find('}', pane));
+  const size_t mount = css.find(".shell-layer-compact #settings-section-mount {");
+  ASSERT_NE(mount, std::string::npos);
+  EXPECT_LT(css.find("padding-bottom: 169dp;", mount), css.find('}', mount)) << "81dp tab bar + 88dp";
 }
 
 TEST(SettingsTitlesTest, HomeTitleIsSettings) {

@@ -164,8 +164,7 @@ std::vector<std::string> Views() {
   for (const auto& entry :
        std::filesystem::directory_iterator(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views")) {
     const std::string name = entry.path().stem().string();
-    if (name.rfind("settings_", 0) == 0 && name != "settings_wide" && name != "settings_detail" &&
-        name != "settings_sections") {
+    if (name.rfind("settings_", 0) == 0 && name != "settings_detail" && name != "settings_sections") {
       names.push_back(name);
     }
   }
@@ -335,15 +334,15 @@ TEST(SettingsLayoutParityTest, HighRiskHandlersAreBoundOnBothLayouts) {
   }
 }
 
-// The pages a row pushes are one markup, included by the phone's page stack and by the wide pane, and by nothing else.
-TEST(SettingsLayoutParityTest, TheTwoHostsIncludeTheSamePushedPagesOnce) {
+// The pages a row pushes are one markup, included once by the one page host (settings_detail.rml, stacked and in a
+// split), and by nothing else.
+TEST(SettingsLayoutParityTest, TheOneHostIncludesThePushedPagesOnce) {
   const std::string include = "{{include:settings_subpages}}";
-  for (const char* host : {"settings", "settings_detail"}) {
-    const std::string text = ReadAsset(std::string("views/") + host + ".rml");
-    const size_t at = text.find(include);
-    ASSERT_NE(at, std::string::npos) << host;
-    EXPECT_EQ(text.find(include, at + 1), std::string::npos) << host << " includes it twice";
-  }
+  const std::string host = ReadAsset("views/settings_detail.rml");
+  const size_t at = host.find(include);
+  ASSERT_NE(at, std::string::npos);
+  EXPECT_EQ(host.find(include, at + 1), std::string::npos) << "included twice";
+  EXPECT_EQ(ReadAsset("views/settings.rml").find(include), std::string::npos) << "the home has a slot for the host";
   for (const char* page : {"settings_section_security", "settings_section_devices", "settings_section_advanced"}) {
     EXPECT_EQ(ReadAsset(std::string("views/") + page + ".rml").find("{{include:settings_security_"), std::string::npos)
         << page << ": a pushed page is not also shown inline";

@@ -67,7 +67,7 @@ selection {
 .shell-body--wide .messages scrollbarvertical sliderbar,
 .shell-body--wide .sidebar-sessions scrollbarvertical sliderbar,
 .shell-body--wide .ai-list-sessions scrollbarvertical sliderbar,
-.shell-body--wide .settings-wide-scroll scrollbarvertical sliderbar,
+.shell-body--wide .settings-list-view scrollbarvertical sliderbar,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderbar,
 .shell-body--wide .contact-detail-scroll scrollbarvertical sliderbar,
 .shell-body--wide .blocked-page scrollbarvertical sliderbar,
@@ -83,8 +83,8 @@ selection {
 .shell-body--wide .sidebar-sessions scrollbarvertical sliderbar:active,
 .shell-body--wide .ai-list-sessions scrollbarvertical sliderbar:hover,
 .shell-body--wide .ai-list-sessions scrollbarvertical sliderbar:active,
-.shell-body--wide .settings-wide-scroll scrollbarvertical sliderbar:hover,
-.shell-body--wide .settings-wide-scroll scrollbarvertical sliderbar:active,
+.shell-body--wide .settings-list-view scrollbarvertical sliderbar:hover,
+.shell-body--wide .settings-list-view scrollbarvertical sliderbar:active,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderbar:hover,
 .shell-body--wide .settings-detail-body scrollbarvertical sliderbar:active,
 .shell-body--wide .contact-detail-scroll scrollbarvertical sliderbar:hover,
@@ -2548,19 +2548,6 @@ input.checkbox:checked {
   color: #0a84ff;
 }
 
-.me-profile-card {
-  background-color: #1c1c1e;
-  border: 1dp #54545899;
-}
-
-.me-identity-name {
-  color: #ffffff;
-}
-
-.me-identity-action {
-  color: #0a84ff;
-}
-
 .settings-row {
   background-color: #1c1c1e;
   border: 1dp #54545899;
@@ -2584,15 +2571,6 @@ input.checkbox:checked {
 
 .settings-choice-row:hover, .settings-choice-row:focus {
   background-color: #7878803d;
-}
-
-.settings-row--active {
-  background-color: #0a84ff2e;
-  border-color: #0a84ff2e;
-}
-
-.settings-row-title {
-  color: #ffffff;
 }
 
 .settings-row-chevron {
@@ -4791,7 +4769,6 @@ input.checkbox:checked {
 .shell-body--wide .sidebar-session--private.sidebar-session-active,
 .shell-body--wide .sidebar-session--public.sidebar-session-active,
 .shell-body--wide .sidebar-session--group.sidebar-session-active,
-.shell-body--wide .settings-row.settings-row--active,
 .shell-body--wide .contacts-row.contacts-row--active {
   background-color: #0a84ff2e;
   box-shadow: none;
@@ -4817,7 +4794,6 @@ input.checkbox:checked {
 }
 
 .shell-body--wide .card,
-.shell-body--wide .me-profile-card,
 .shell-body--wide .contact-profile-card,
 .shell-body--wide .chat-form,
 .shell-body--wide .chat-empty {
@@ -5183,27 +5159,27 @@ input.checkbox:checked {
 
 /* Settings (design step 3, page B): the list column is the phone's grey grouped page with white cards; the picked row
    and card; the detail column's title. */
-.shell-body--wide .settings-panel--wide {
+.column--wide .settings-panel {
   background-color: #000000;
 }
 
-.shell-body--wide .settings-panel--wide .group-row--active {
+.column--wide .settings-panel .group-row--active {
   background-color: #0a84ff2e;
 }
 
-.shell-body--wide .settings-panel--wide .group-row:hover {
+.column--wide .settings-panel .group-row:hover {
   background-color: #7878803d;
 }
 
-.shell-body--wide .settings-panel--wide .group-row--active:hover {
+.column--wide .settings-panel .group-row--active:hover {
   background-color: #0a84ff2e;
 }
 
-.shell-body--wide .settings-panel--wide .me-card-main--active .me-card-name {
+.column--wide .settings-panel .me-card-main--active .me-card-name {
   color: #0a84ff;
 }
 
-.shell-body--wide .settings-detail-panel .settings-header-title {
+.column--wide .settings-detail-panel .settings-header-title {
   color: #ffffff;
 }
 

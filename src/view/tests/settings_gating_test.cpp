@@ -110,12 +110,12 @@ TEST(SettingsGatingTest, NoViewOfTheTwoPagesBindsACodeAPhraseOrAKeyOutsideTheSho
   EXPECT_EQ(security.find("{{brief_llm_key}}"), std::string::npos);
 }
 
-TEST(SettingsGatingTest, HomeAndTheDesktopListNameNoPageDirectly) {
+TEST(SettingsGatingTest, TheHomeNamesNoPageDirectly) {
   const std::string home = ReadAsset("views/settings.rml");
-  // Both lists loop over `sections`, which leaves Advanced and Test options out while the flag is off.
+  // Its groups loop over `sections`, which leaves Advanced and Test options out while the flag is off.
   EXPECT_EQ(home.find("select_section('advanced')"), std::string::npos);
   EXPECT_EQ(home.find("select_section('tester')"), std::string::npos);
-  EXPECT_EQ(CountOf(home, "data-for=\"section : sections\""), 4u) << "three phone groups and the desktop list";
+  EXPECT_EQ(CountOf(home, "data-for=\"section : sections\""), 3u) << "three groups, in every column";
 }
 
 TEST(SettingsGatingTest, AdvancedIsSwitchedOnlyByTheHelpSwitchAndTestOptionsOnlyByTheVersionRow) {

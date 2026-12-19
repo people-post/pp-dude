@@ -1,6 +1,6 @@
-// The Settings page in the wide layout (design step 3, page B): settings_wide.rml (the list column) with the real
-// stylesheets, at the widths the window gives it at 768 / 900 / 1280, over a small stand-in for the settings data model
-// (the page binds only a handful of fields); and the page's names, order and groups checked against the phone's page.
+// The settings home in a split's list column (design step 3, page B): settings.rml, the one view for every column, with
+// the real stylesheets, at the widths the window gives it at 768 / 900 / 1280, over a small stand-in for the settings
+// data model (the page binds only a handful of fields); and the view's names, order and groups.
 #include "i18n/LocalizationService.h"
 #include "view/shell/DataModelHost.h"
 #include "view/ViewCatalog.h"
@@ -89,6 +89,7 @@ protected:
       ctor.Bind("profile_avatar_tone", &tone_);
       ctor.Bind("profile_nickname", &nickname_);
       ctor.Bind("selected_title", &selected_title_);
+      ctor.Bind("show_detail", &show_detail_);
       for (const char* name : {"select_section", "copy_profile_id", "share_profile", "show_my_qr"}) {
         ctor.BindEventCallback(name, [this, name](ui::DataModelHandle, ui::Event&, const ui::VariantList& args) {
           calls_.push_back(std::string(name) +
@@ -106,17 +107,17 @@ protected:
 
   void Load(const int window_dp) {
     const int list = std::max(280, std::min(kList, window_dp - kRail - 420));
-    const std::string page = LocalizationService::Instance().LocalizeText(Asset("views/settings_wide.rml"));
+    const std::string page = LocalizationService::Instance().LocalizeText(Asset("views/settings.rml"));
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
         Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div class=\"shell-layer shell-layer-base\">"
-        "<div id=\"list\" class=\"shell-pane shell-pane-secondary\" style=\"position: absolute; left: " +
+        "dp; height: 700dp;\"><div class=\"shell-columns column--wide\"><div class=\"shell-layer shell-layer-base\">"
+        "<div id=\"list\" class=\"shell-pane shell-pane-secondary column--list\" style=\"position: absolute; left: " +
         std::to_string(kRail) + "dp; width: " + std::to_string(list) +
-        "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + page + "</div></div></div></div></body></rml>";
+        "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + page + "</div></div></div></div></div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);
     document_->Show();
@@ -157,6 +158,7 @@ protected:
   int tone_ = 3;
   ui::String nickname_ = "user";
   ui::String selected_title_;
+  bool show_detail_ = false; // the list column: no section laid over it
   std::vector<std::string> calls_;
 };
 
@@ -231,38 +233,31 @@ TEST_F(SettingsWideLayoutTest, ARowOpensItsPageAndThePickedRowIsMarked) {
   EXPECT_EQ(std::string(text[0]->GetInnerRML().c_str()), "Storage");
 }
 
-// The page's names, order and groups are the phone's: the same sections through the same groups, the same card.
-TEST_F(SettingsWideLayoutTest, TheWideListHasTheSameCardRowsAndEventsAsThePhonePage) {
-  const std::string phone = Asset("views/settings.rml");
-  const std::string wide = Asset("views/settings_wide.rml");
-  auto events = [](const std::string& text) {
-    std::vector<std::string> found;
-    for (size_t at = text.find("data-event-click=\""); at != std::string::npos;
-         at = text.find("data-event-click=\"", at + 1)) {
-      const size_t from = at + 18;
-      found.push_back(text.substr(from, text.find('"', from) - from));
-    }
-    return found;
-  };
-  // The phone block is the one marked settings-phone-only; the desktop block after it is the older list.
-  const size_t begin = phone.find("<div class=\"settings-phone-only me-home\">");
-  const size_t end = phone.find("class=\"me-profile-card me-identity-header");
-  ASSERT_NE(begin, std::string::npos);
-  ASSERT_NE(end, std::string::npos);
-  const std::vector<std::string> phone_events = events(phone.substr(begin, end - begin));
-  const std::vector<std::string> wide_events = events(wide);
-  EXPECT_EQ(phone_events, wide_events) << "the same handlers in the same order";
-  for (const char* group : {"section.group == 1", "section.group == 2", "section.group == 3"}) {
-    EXPECT_NE(phone.find(group), std::string::npos);
-    EXPECT_NE(wide.find(group), std::string::npos);
+// One view for every column (adaptive-layout AL005): the card, then the sections through the three groups in order; the
+// older desktop list (My profile, Preferences) is gone; the split's own heading and the stacked section's slot are the
+// only parts one width shows, and the slot is empty (ShellHost fills it when stacked).
+TEST_F(SettingsWideLayoutTest, TheHomeIsOneViewForEveryColumn) {
+  const std::string home = Asset("views/settings.rml");
+  std::vector<std::string> events;
+  for (size_t at = home.find("data-event-click=\""); at != std::string::npos;
+       at = home.find("data-event-click=\"", at + 1)) {
+    const size_t from = at + 18;
+    events.push_back(home.substr(from, home.find('"', from) - from));
   }
-  EXPECT_LT(wide.find("section.group == 1"), wide.find("section.group == 2"));
-  EXPECT_LT(wide.find("section.group == 2"), wide.find("section.group == 3"));
+  EXPECT_EQ(events, (std::vector<std::string>{"select_section('profile')", "copy_profile_id()", "share_profile()",
+                                              "show_my_qr()", "select_section(section.id)",
+                                              "select_section(section.id)", "select_section(section.id)"}));
+  EXPECT_LT(home.find("section.group == 1"), home.find("section.group == 2"));
+  EXPECT_LT(home.find("section.group == 2"), home.find("section.group == 3"));
   for (const char* word : {"settings.card.caption", "settings.card.copy", "settings.card.share", "settings.card.qr"}) {
-    EXPECT_NE(wide.find(word), std::string::npos) << word;
+    EXPECT_NE(home.find(word), std::string::npos) << word;
   }
-  EXPECT_EQ(wide.find("settings.preferences"), std::string::npos) << "the old \"Preferences\" list is not used";
-  EXPECT_EQ(wide.find("settings-phone-only"), std::string::npos);
+  EXPECT_EQ(home.find("settings.preferences"), std::string::npos) << "the old \"Preferences\" list is gone";
+  EXPECT_EQ(home.find("settings-phone-only"), std::string::npos);
+  EXPECT_EQ(home.find("settings-desktop-only"), std::string::npos);
+  EXPECT_NE(home.find("<div class=\"settings-detail-slot only-narrow\" id=\"settings-detail-slot\"></div>"),
+            std::string::npos);
+  EXPECT_EQ(home.find("{{include:"), std::string::npos) << "the section is mounted, not included";
 }
 
 // Where a phone page needs its pushed-page stack (a PIN row that opens a page, the transfer page, the pickers' sheets)

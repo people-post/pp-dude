@@ -127,7 +127,8 @@ protected:
   void LoadList(const char* css_class, const int width_dp, const int rows) {
     std::string items;
     for (int i = 0; i < rows; ++i) {
-      items += "<div style=\"height: 56dp;\">Row " + std::to_string(i) + "</div>";
+      // Not shrunk where the list is a flex column (the settings home's scroller).
+      items += "<div style=\"height: 56dp; flex: none;\">Row " + std::to_string(i) + "</div>";
     }
     const std::string rml = "<rml><head><style>" + Sheets() +
                             "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
@@ -401,8 +402,8 @@ TEST_F(ScrollbarWideTest, TranscriptBarAtTheWindowEdgeIsOutsideTheResizeBand) {
 
 TEST_F(ScrollbarWideTest, ListBarAtTheWindowEdgeIsOutsideTheResizeBand) {
   constexpr int kWindowRight = 600;
-  LoadList("settings-wide-scroll", kWindowRight, 40);
-  ui::Element* list = First("settings-wide-scroll");
+  LoadList("settings-list-view", kWindowRight, 40);
+  ui::Element* list = First("settings-list-view");
   ASSERT_NE(list, nullptr);
   const Bar bar = BarOf(list);
   ASSERT_NE(bar.slider, nullptr);

@@ -142,9 +142,9 @@ protected:
     Fill(root, "pane-body-sidebar", Asset("views/sidebar.rml"));
     Fill(root, "pane-body-ai_list", Asset("views/ai_list.rml"));
     Fill(root, "pane-body-home", Asset("views/home.rml"));
-    Fill(root, "pane-body-settings", Asset("views/settings_wide.rml"));
+    Fill(root, "pane-body-settings", Asset("views/settings.rml"));
     Fill(root, "pane-body-settings_detail", Asset("views/settings_detail.rml"));
-    Fill(root, "settings-section-mount-pane", Asset("views/settings_section_appearance.rml"));
+    Fill(root, "settings-section-mount", Asset("views/settings_section_appearance.rml"));
     const std::string width = wide ? std::to_string(window_w_) + "dp" : "390dp";
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
@@ -533,7 +533,7 @@ TEST_F(WideFrostLayoutTest, TheTransparencyRowIsOnTheWideAppearancePageInThePhon
 
   Load(Wide(NavTab::Me, "settings_detail"));
   ui::ElementList switches;
-  document_->QuerySelectorAll(switches, "#settings-section-mount-pane .settings-switch");
+  document_->QuerySelectorAll(switches, "#settings-section-mount .settings-switch");
   ui::Element* row = nullptr;
   for (ui::Element* candidate : switches) {
     if (candidate->GetAttribute<ui::String>("data-event-click", "") == "toggle_transparency()") {

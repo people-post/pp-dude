@@ -143,8 +143,8 @@ public:
    * section's, the page's over it, the licence's over the licences.
    */
   std::string SectionTitle(const std::string& section) const;
-  /** Phones: the open section's mount was emptied by a shell remount (a page pushed over it and popped). */
-  bool SheetMountEmpty() const;
+  /** The open section's mount was emptied by a shell remount (a page pushed over it and popped). */
+  bool SectionMountEmpty() const;
   /**
    * Account & security (or one of its pages) is on screen: the phone's open section, or the wide right pane on the Me
    * tab showing it - not a chat that replaced the pane. Feeds the secret-page protection (Application: SetSecretPage).

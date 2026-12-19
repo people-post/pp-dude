@@ -176,11 +176,11 @@ protected:
     const std::string marker = "{{include:settings_security_recovery}}";
     block.replace(block.find(marker), marker.size(), ReadAll("views/settings_security_recovery.rml"));
     const std::string frame =
-        wide
-            ? "<div class=\"shell-body shell-body--wide\"><div class=\"settings-detail-panel\" data-model=\"settings\">"
-              "<div class=\"settings-subpage-pane stack\">"
-            : "<div class=\"shell-layer shell-layer-base shell-layer-compact\">"
-              "<div class=\"settings-detail-view settings-subpage-view\" data-model=\"settings\">";
+        wide ? "<div class=\"shell-body shell-body--wide\"><div class=\"shell-columns column--wide\">"
+               "<div class=\"settings-detail-panel\" data-model=\"settings\">"
+               "<div class=\"settings-detail-view settings-subpage-view stack\">"
+             : "<div class=\"shell-layer shell-layer-base shell-layer-compact\">"
+               "<div class=\"settings-detail-view settings-subpage-view\" data-model=\"settings\">";
     const std::string page = "<rml><head><style>" + ReadAll("themes/components.rcss") + ReadAll("themes/wide.rcss") +
                              ReadAll(dark ? "themes/colors-dark.rcss" : "themes/colors-light.rcss") +
                              "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
@@ -188,7 +188,7 @@ protected:
                              std::to_string(safe_top) + "dp; left: 0; width: " + std::to_string(width) +
                              "dp; height: " + std::to_string(height - safe_top - safe_bottom) + "dp;\">" + frame +
                              LocalizationService::Instance().LocalizeText(block) +
-                             (wide ? "</div></div></div>" : "</div></div>") + "</div></body></rml>";
+                             (wide ? "</div></div></div></div>" : "</div></div>") + "</div></body></rml>";
     document = context->LoadDocumentFromMemory(page);
     ASSERT_NE(document, nullptr);
     document->Show();
@@ -334,7 +334,7 @@ TEST_F(RecoveryPhrasePageTest, OnTheWideLayoutThePageIsTheSamePageWithTheSameGat
   EXPECT_TRUE(All(".recovery-card").empty()) << "nothing before the PIN";
   ShowFromSettings();
   EXPECT_EQ(host->opened, 1) << "the row opens the page, as on the phone";
-  EXPECT_EQ(All(".settings-subpage-pane .recovery-page .recovery-card").size(), 24u);
+  EXPECT_EQ(All(".settings-subpage-view .recovery-page .recovery-card").size(), 24u);
   EXPECT_FALSE(PageHoldsAWord()) << "covered: no word text anywhere in the document";
   Tap(".recovery-reveal");
   EXPECT_EQ(actions->RecoveryWordsForTest(), kWords);
@@ -522,9 +522,8 @@ TEST(RecoveryPhraseMarkupTest, TheEntryAndBothLayoutsUseTheSharedGridAndTheDarkT
   EXPECT_EQ(security.find("{{include:settings_security_recovery}}"), std::string::npos) << "never on the section";
   EXPECT_NE(pages.find("{{include:settings_security_recovery}}"), std::string::npos) << "the page, in both layouts";
   EXPECT_NE(pages.find("security_page == 'recovery'"), std::string::npos);
-  for (const char* host : {"views/settings.rml", "views/settings_detail.rml"}) {
-    EXPECT_NE(ReadAll(host).find("{{include:settings_subpages}}"), std::string::npos) << host;
-  }
+  EXPECT_NE(ReadAll("views/settings_detail.rml").find("{{include:settings_subpages}}"), std::string::npos)
+      << "one page host for both layouts";
   for (const char* theme : {"themes/colors-light.rcss", "themes/colors-dark.rcss"}) {
     const std::string css = ReadAll(theme);
     EXPECT_NE(css.find(".recovery-card"), std::string::npos) << theme;

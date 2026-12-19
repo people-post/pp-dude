@@ -1,29 +1,42 @@
-<!-- `settings-detail--profile`: the wide stylesheet shows My profile as the phone does (its phone-only rows), where the
-     desktop's own blocks differ (wide.rcss).
-     The pane has two levels, as the phone has a page pushed over a section: the section (its mount stays in the DOM while
-     a page is open, so nothing it holds is lost) and, in its place, the page a row opened (security_page; the PIN page,
-     Link a new device, the recovery phrase, the Advanced pages), the same markup the phone pushes (settings_subpages.rml)
-     under a bar with a back arrow. Back / Escape (a local back, SettingsController::OpenSecurityPage) and picking another
-     section go up to the section. -->
+<!-- A settings section and the page a row opens from it (security_page: the PIN page, Link a new device, the recovery
+     phrase, the Advanced pages, a pick-one page), in every column (adaptive-layout AL005). The section is the Me tab's
+     local back (SettingsController::OnSelectSection).
+     Stacked: mounted over the settings home (settings.rml's slot, ShellHost::MountNavContent); the section and the page
+     are two pages, the page pushed over the section, which stays under it dimmed; the titles are the stack bar's.
+     Split: the detail column; the page takes the section's place (its mount stays in the DOM while a page is open, so
+     nothing it holds is lost) under a header with a back arrow. Back / Escape (a local back,
+     SettingsController::OpenSecurityPage) and picking another section go up to the section.
+     `settings-detail--profile`: My profile shows the phone's rows in a split too (wide.rcss). -->
 <div class="settings-detail-panel stack" data-model="settings"
      data-class-settings-detail--profile="selected_id == 'profile'">
-  <div class="settings-detail-header row" data-if="security_page == ''">
+  <div class="settings-detail-header row only-wide" data-if="security_page == ''">
     <p class="settings-header-title">{{selected_title}}</p>
   </div>
-  <div class="settings-detail-header settings-detail-header--page row" data-if="security_page != ''">
+  <div class="settings-detail-header settings-detail-header--page row only-wide" data-if="security_page != ''">
     <button class="settings-back-btn" type="button" data-event-click="close_security_page()">
       <svg class="settings-back-old" src="../icons/back.svg" width="18" height="18"></svg>
     </button>
     <p class="settings-header-title">{{security_page_title}}</p>
-    <button class="settings-q-btn settings-subpage-help" type="button" data-if="security_page == 'choice' && choice_help_topic != ''"
+    <button class="settings-q-btn settings-subpage-help" type="button"
+            data-if="security_page == 'choice' && choice_help_topic != ''"
             data-event-click="ask_setting_help(choice_help_topic)"><svg class="settings-q-icon" src="../icons/v2/help-circle.svg" width="20" height="20"></svg></button>
   </div>
 
-  <div class="settings-detail-body stack" data-if="security_page == ''">
-    <div id="settings-section-mount-pane"></div>
-    <p class="text muted" data-if="status != ''">{{status}}</p>
+  <!-- The section. Its scroller is marked nav-bar-scroll: stacked, the stack bar reads it (ShellNavBarScroll: material
+       once content is under it, hidden while scrolled away from the top). -->
+  <div data-if="show_detail" class="settings-detail-view stack" id="settings-detail-view"
+       data-class-settings-detail-view--under="security_page != ''">
+    <div class="settings-detail-body nav-bar-scroll stack">
+      <div id="settings-section-mount"></div>
+      <p class="text muted group-foot" data-if="status != ''">{{status}}</p>
+    </div>
+    <!-- Stacked: under a page pushed over it, dimmed like the home under it. -->
+    <div class="shell-under-dim only-narrow" data-if="security_page != ''"></div>
   </div>
-  <div class="settings-subpage-pane stack" data-if="security_page != ''">
+
+  <!-- The page a row opened; stacked, the stack bar has its "?" (settings_subpage_bar.rml), back and swipe-back. -->
+  <div data-if="show_detail && security_page != ''" class="settings-detail-view settings-subpage-view stack"
+       id="settings-subpage-view">
 {{include:settings_subpages}}
   </div>
 </div>
