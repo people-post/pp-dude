@@ -349,7 +349,7 @@ Root document: `assets/samples/window_shell.rml` with `data-model="window"`.
 | `dialog_ok()` / `dialog_cancel()` | Dialog buttons |
 | `titlebar_minimize()` / `titlebar_toggle_maximize()` / `titlebar_close()` | Desktop custom title bar window controls (macOS traffic lights or Win/Linux icon strip). On Windows / Linux the close button follows `MachinePreferences::close_action` (`ShellHost::TitlebarClose`, `CloseRequestPolicy.h`): `ask` (default) shows a dialog with "Keep running" / "Quit" / Cancel and a "Remember my choice" box (Cancel does nothing; ticked stores the choice), `background` hides the window into the tray icon (minimizes to the taskbar during a call, or when no tray could be created), `quit` quits; Alt+F4 always quits; Settings → Help → "When closing the window" changes the choice. The tray icon (`TrayIcon`, SDL tray API; a static icon with "Show window" and "Quit", the menu opens on click) is optional: on Linux it needs GTK 3 and libayatana-appindicator3 / libappindicator3 at runtime, and without them or a tray host the app behaves as if there were no tray, silently. Ctrl+Q and Settings → Help → Quit PP quit through `DesktopWindowChrome::Quit` |
 
-The desktop status bar binds `statusbar_visible`, cluster fields (`statusbar_brief_*`, `statusbar_direct_*`, `statusbar_help_visible`, `statusbar_inbound_*`, `statusbar_label*`), and `statusbar_activity` (no click callbacks — display-only). Product work: [network-status-chrome](../../projects/network-status-chrome/).
+The status bar binds `statusbar_visible`, cluster fields (`statusbar_brief_*`, `statusbar_direct_*`, `statusbar_help_visible`, `statusbar_inbound_*`, `statusbar_label*`), and `statusbar_activity` (no click callbacks — display-only). Product work: [network-status-chrome](../../projects/network-status-chrome/).
 
 Nav rail badges bind to `window.nav_badges` (`sessions_unread`, `contacts_unread`, and a split column's `sessions_call`: a green dot on the Chats icon, `.shell-nav-call-dot`, while a ring or a call is up and another tab than Chats shows — set only by `ShellHost::RefreshCallIndicators`; `set_nav_badges` keeps it when `BadgeAggregator` sends its copy). `sessions_unread` is aggregate chat unread; `contacts_unread` is reserved for future contacts-tab queues (not chat unread — currently always 0). There is no attention dot on the Me tab or on Settings rows: the network reachability state shows only as text (status bar, Network page), never as a dot (owner decision 2026-11-27). Refreshed by `BadgeAggregator` on messaging events.
 
@@ -424,22 +424,22 @@ A double press on the draggable title-bar area also calls it (`DecideTitlebarDou
 
 `content_top_dp` includes `titlebar_height_dp` (36dp) on desktop so `#shell-root` and banners sit below the bar. The title bar is a **platform** feature (present at every width, the capsule's too), not the rail's.
 
-## Desktop status bar
+## Status bar
 
-On a computer with the rail (`ViewOnDesktop() && rail`, `ShellStatusbar::RefreshVisibility`; the window's chrome is the display's, AL008, so a stacked column beside the rail has it too), `#shell-statusbar` is a thin (24dp) read-only bar at the bottom of the document (sibling of `#shell-root`). Spec: [network-status-chrome](../../projects/network-status-chrome/).
+With the rail and a pointer (`ShellStatusbar::RefreshVisibility`, AL008, Hongwei 2026-12-18: the rail gives it room, at any column; a 24dp bar is too small for a finger, so touch has none; the pointer is `desktop_computer` until the input is detected), `#shell-statusbar` is a thin (24dp) read-only bar at the bottom of the document (sibling of `#shell-root`). Spec: [network-status-chrome](../../projects/network-status-chrome/).
 
 | Side | Content |
 |------|---------|
 | Left cluster | **Brief** · **Direct** · divider · **Help** · **Inbound** · **Load** pills (`circuit N` / `media N` when helping and count > 0) · sparse label. Click opens hybrid network-status popover. |
 | Right | `statusbar_activity` — ephemeral busy text (Thinking…, tool labels, Preparing…) via `ShellHost::SetActivity` |
 
-Data comes from `MessagingShellPorts::statusbar_cluster` (facts, polled in `ShellHost::RefreshStatusbarCluster`), worded by `BuildStatusbarClusterSnapshot` (`gui/shell/StatusbarText`). Adaptive: Client shows Brief+Direct; Node adds Help+Inbound; Load only when count > 0. Circuit/media aggregates from `RelayRuntimeStats` (`CircuitRelayService` / `MediaRelayService`).
+Data comes from `MessagingShellPorts::statusbar_cluster` (facts, polled in `ShellHost::RefreshStatusbarCluster`), worded by `BuildStatusbarClusterSnapshot` (`gui/shell/StatusbarText`). What it shows follows the facts: every device shows Brief+Direct; a node (Help the network on) adds Help+Inbound; Load only when count > 0. More status can join the bar later. Circuit/media aggregates from `RelayRuntimeStats` (`CircuitRelayService` / `MediaRelayService`).
 
 **Click → hybrid popover (s2):** Left cluster is a hit target (`toggle_statusbar_popover`). Opens `#shell-statusbar-popover` above the bar (inspect Brief/Direct/reachability summary, help echo, UPnP when helping, mesh traffic — links, relays parked on (or none, when behind NAT), up / down rate, round trip, resend % — helper load aggregates plus the rate relayed for others, last libp2p error) with **Test again** and **Open Network settings…**. No capability toggles. Escape / scrim dismiss.
 
-`#shell-root` is inset with `bottom = statusbar_height_dp` while visible. The capsule omits the bar; so do phones and tablets for now (whether a tablet's rail shows it is open).
+`#shell-root` is inset with `bottom = statusbar_height_dp` while visible. The bar owns the screen's bottom edge: it runs under the home indicator (its height grows by the inset, its content above it) and the column above takes no inset of its own; a keyboard or the emoji keyboard covers it, and the column lifts above that alone (`ShellHost::ApplySafeAreaLayout`). The capsule and touch omit the bar (Settings → Network has the same facts).
 
-The top `.shell-activity-strip` (3dp progress pulse) remains for the capsule and phones / tablets when `activity_visible`; it is hidden while the status bar is showing (`activity_visible && !statusbar_visible`) so busy state is not duplicated.
+The top `.shell-activity-strip` (3dp progress pulse) remains where the bar is not (the capsule, touch) when `activity_visible`; it is hidden while the status bar is showing (`activity_visible && !statusbar_visible`) so busy state is not duplicated.
 
 ## Stacked column chrome
 
@@ -462,4 +462,4 @@ The rail's look (rail.rcss, AL008) keeps flat productivity chrome (no frost tier
 
 - **Batch A:** Layout, navigation, Chat migration, DOM slots for feedback
 - **Batch B:** Full interruption, feedback channels, confirm/banner in Chat
-- **Batch C:** Activity strip → desktop status bar; focus restore; docs
+- **Batch C:** Activity strip → status bar; focus restore; docs

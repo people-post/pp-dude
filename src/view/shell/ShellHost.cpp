@@ -3404,7 +3404,12 @@ void ShellHost::ApplySafeAreaLayout() {
   // Bottom chrome paints in a sibling of #shell-root. Keep the document
   // full-bleed and lift #shell-root by the panel height so nav stays above it
   // (same visual as OSK document-bottom inset).
-  const int layout_bottom = bottom_chrome_open_ ? 0 : state_.safe_area_bottom_dp;
+  // The status bar (the rail's, any device) owns the screen's bottom edge while it shows: it runs under the home
+  // indicator with its content above it, so the column above it takes no inset of its own. A keyboard or the emoji
+  // keyboard covers it: the column then lifts above that alone.
+  const bool ime_up = state_.safe_area_bottom_dp >= kImeLatchMinDp;
+  const bool statusbar_shown = state_.statusbar_visible && !ime_up && !bottom_chrome_open_;
+  const int layout_bottom = bottom_chrome_open_ || statusbar_shown ? 0 : state_.safe_area_bottom_dp;
   // Only a keyboard-sized inset: the home-indicator inset is already part of the menus' own margins.
   ContextMenuHost::Instance().SetBottomInsetDp(state_.safe_area_bottom_dp >= kImeLatchMinDp ? state_.safe_area_bottom_dp
                                                                                             : 0);
@@ -3446,7 +3451,13 @@ void ShellHost::ApplySafeAreaLayout() {
   set_dp(doc, "top", layout.shell_top_dp);
   set_dp(doc, "bottom", layout.shell_bottom_dp);
   set_dp(doc->GetElementById("shell-root"), "top", layout.content_top_dp);
-  const float statusbar_dp = state_.statusbar_visible ? config_.statusbar_height_dp : 0.f;
+  const float statusbar_inset_dp = statusbar_shown ? static_cast<float>(std::max(0, state_.safe_area_bottom_dp)) : 0.f;
+  const float statusbar_dp = statusbar_shown ? config_.statusbar_height_dp + statusbar_inset_dp : 0.f;
+  if (ui::Element* bar = doc->GetElementById("shell-statusbar")) {
+    set_dp(bar, "height", config_.statusbar_height_dp + statusbar_inset_dp);
+    set_dp(bar, "padding-bottom", statusbar_inset_dp);
+  }
+  set_dp(doc->GetElementById("shell-statusbar-popover"), "bottom", statusbar_dp + 8.f);
   const float bottom_chrome_dp = bottom_chrome_open_ ? static_cast<float>(bottom_chrome_height_dp_) : 0.f;
   // Lift shell-root above the bottom chrome (nav chrome lives inside shell-root) and, with a keyboard up, above the
   // keyboard — the body itself stays full-bleed so its background paints behind the keyboard's rounded corners.
@@ -4384,6 +4395,7 @@ void ShellHost::SyncLayout() {
   if (!root) {
     return;
   }
+  statusbar_.RefreshVisibility(); // the rail's: read from the state this sync draws, however it was set
   // The whole shell DOM is rebuilt here, on the UI thread. Report the slow ones with who asked, so the
   // requests that did not need a full rebuild can be found (device logs: 75-230 ms each on a phone).
   const auto started = std::chrono::steady_clock::now();

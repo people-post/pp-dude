@@ -873,9 +873,11 @@ TEST_F(ShellDrawerTest, TheKeyboardLiftsTheShellInBothLayouts) {
     host_.SyncLayout();
     Settle();
     const float rest = bottom();
+    // The rail's status bar (24dp) goes under the keyboard: the shell lifts above the keyboard alone.
+    const float bar = host_.State().statusbar_visible ? ShellConfig{}.statusbar_height_dp : 0.f;
     host_.SetSafeAreaInsetsFromPrefs(0, 400); // a landscape iPad keyboard
     Settle();
-    EXPECT_EQ(bottom(), rest + 400.f) << ShellLayout::ColumnLayoutString(mode);
+    EXPECT_EQ(bottom(), rest - bar + 400.f) << ShellLayout::ColumnLayoutString(mode);
   }
 }
 

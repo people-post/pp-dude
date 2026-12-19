@@ -115,11 +115,11 @@
     spans the stacked column there. The people picker's Forward to asks for `modal` in every layout (it asked on a
     computer only); the capsule's sheet ignores it.
   - The result pill and the banner (`ShellFeedback`: one short pill at a time and no top banner with the capsule) and
-    the desktop status bar (`ShellStatusbar`: a computer with the rail) follow the top level too; beside the rail the
-    stacked column's pill centres on the column.
-  - Still on the column: the QR sides (present, its owner's next touch). The status bar is still a computer's only:
-    whether a tablet's rail shows it is open. Rules in rail.rcss that are the input's move under `input--pointer` over
-    time (AL008).
+    the status bar (`ShellStatusbar`) follow the top level too; beside the rail the stacked column's pill centres on
+    the column. The status bar is the rail's with a pointer (Hongwei: the width gives it room, the pointer makes it
+    usable, the node decides its node parts); it runs under a home indicator and a keyboard covers it.
+  - Still on the column: the QR sides (present, its owner's next touch). Rules in rail.rcss that are the input's move
+    under `input--pointer` over time (AL008).
 - al4 is built: the docs.
   - docs/ui/WINDOW_SHELL.md speaks the one model: the terms (moved here from DESIGN), the widths, one stack in two
     presentations, the routes, the layers by the top level, the views and the looks (AL008); its sections no longer say

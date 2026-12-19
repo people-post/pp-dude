@@ -144,9 +144,11 @@ void ShellStatusbar::DirtyPopover() {
 }
 
 void ShellStatusbar::RefreshVisibility() {
-  // The window's chrome is the display's (adaptive-layout AL008): the rail's, at any column. Still a computer's only
-  // (the network status for a desktop's node), until it is decided whether a tablet's rail shows it.
-  const bool visible = ViewOnDesktop() && state_.rail;
+  // The display gives it room and the input makes it usable (adaptive-layout AL008, Hongwei 2026-12-18): the rail's, at
+  // any column, with a pointer (a 24dp bar is too small for a finger; `desktop_computer` stands for the pointer until
+  // the input is detected, as `input--pointer` does). What it shows follows the facts: the node's parts (Help, Inbound,
+  // Load) only while this device helps the network (StatusbarText).
+  const bool visible = state_.rail && state_.desktop_computer;
   if (visible == state_.statusbar_visible) {
     return;
   }

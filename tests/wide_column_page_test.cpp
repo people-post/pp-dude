@@ -257,7 +257,8 @@ TEST_F(WideColumnPageTest, TheLookAndTheLayersFollowTheRailNotTheColumn) {
     ASSERT_EQ(host_.State().column_layout, c.column);
     EXPECT_EQ(document_->IsClassSet("shell-body--rail"), c.rail);
     EXPECT_EQ(document_->IsClassSet("shell-body--capsule"), !c.rail);
-    EXPECT_EQ(host_.State().statusbar_visible, c.rail && ViewOnDesktop()) << "the rail's status bar, at any column";
+    EXPECT_EQ(host_.State().statusbar_visible, c.rail && host_.State().desktop_computer)
+        << "the rail's status bar, at any column, with a pointer";
 
     const int layer = host_.PushLayer({.key = "people_picker", .page_sheet = true, .modal = true});
     Settle();
@@ -268,6 +269,26 @@ TEST_F(WideColumnPageTest, TheLookAndTheLayersFollowTheRailNotTheColumn) {
     host_.CloseLayer(layer);
     Settle();
   }
+}
+
+TEST_F(WideColumnPageTest, TheStatusBarRunsUnderTheHomeIndicatorAndTheColumnEndsAboveIt) {
+  // A tablet with the rail and a pointer: the bar owns the screen's bottom edge, its content above the home indicator
+  // (20dp here), and the column above the bar takes no inset of its own. A keyboard covers the bar: the column lifts
+  // above it alone.
+  host_.State().desktop_computer = true; // the pointer
+  Resize(1000);
+  ASSERT_TRUE(host_.State().statusbar_visible);
+  host_.State().safe_area_bottom_dp = 20;
+  Settle();
+  ui::Element* bar = Id("shell-statusbar");
+  ASSERT_NE(bar, nullptr);
+  EXPECT_NEAR(BoxOf(bar).bottom, 800.f, 1.f);
+  EXPECT_NEAR(BoxOf(bar).top, 800.f - 44.f, 1.f) << "24dp of bar over the 20dp inset";
+  EXPECT_NEAR(BoxOf(Id("shell-root")).bottom, 800.f - 44.f, 1.f);
+
+  host_.State().safe_area_bottom_dp = 300; // a keyboard
+  Settle();
+  EXPECT_NEAR(BoxOf(Id("shell-root")).bottom, 500.f, 1.f) << "the keyboard alone, no bar between";
 }
 
 TEST_F(WideColumnPageTest, TheRailsContactsTabMapsOntoTheCapsulesContactsPageAndBack) {
