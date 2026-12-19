@@ -365,6 +365,8 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("window_maximized", &host.state_.window_maximized);
     ctor.Bind("window_corners_small", &host.state_.window_corners_small);
     ctor.Bind("fonts_ready", &host.state_.fonts_ready);
+    // A computer: the pointer's words and controls (adaptive-layout DESIGN § 4: the input, not the width).
+    ctor.Bind("pointer", &host.state_.desktop_computer);
     ctor.Bind("unlock_in_progress", &host.state_.unlock_in_progress);
     ctor.Bind("startup_cover_visible", &host.state_.startup_cover_visible);
     ctor.Bind("ai_dot_shown", &host.state_.ai_dot_shown);
@@ -672,6 +674,7 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
 void ShellHost::Initialize(ui::Context* context) {
   context_ = context;
   state_ = {};
+  state_.desktop_computer = ViewOnDesktop(); // the reset above cleared the constructor's
   state_.column_layout = ColumnLayout::Split;
   state_.titlebar_visible = WindowChromeEnabled();
   state_.window_title = ViewText("app.name").c_str();

@@ -4017,6 +4017,16 @@ select selectbox option {
   box-sizing: border-box;
 }
 
+/* Everything in #shell-root, with the column's width class on it (ShellLayoutRml::ShellRoot): views tell their widths
+   apart by .column--narrow / .column--wide / .column--list, never by the layout's name (adaptive-layout DESIGN § 4). */
+.shell-columns {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+
 /* The rail beside a stacked column (a window of 600-763dp, ShellLayoutRml::ShellRoot): the rail on the left, the stack's
    layers in the column beside it. */
 .shell-nav-rail--beside-stack {

@@ -13,6 +13,7 @@
 #include "view/shell/ShellHostPorts.h"
 #include "view/ShellLayout.h"
 #include "view/ViewCatalog.h"
+#include "view/ViewSystem.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -263,6 +264,12 @@ TEST_F(WideColumnPageTest, TheRailsContactsTabMapsOntoTheCapsulesContactsPageAnd
   EXPECT_EQ(host_.State().column_layout, ColumnLayout::Split);
   EXPECT_EQ(host_.State().nav_tab, NavTab::Contacts) << "split: the tab is the same";
   EXPECT_EQ(ShellLayout::ColumnKey(host_.State()), "contact_detail") << "beside the list";
+}
+
+// ShellHost::Initialize starts from a fresh state: the computer flag the link pages and the views' pointer words read
+// is set again there (it was the constructor's alone, so the app always had it false).
+TEST_F(WideColumnPageTest, TheHostKnowsItIsOnAComputerOnceSetUp) {
+  EXPECT_EQ(host_.State().desktop_computer, ViewOnDesktop());
 }
 
 } // namespace pbr

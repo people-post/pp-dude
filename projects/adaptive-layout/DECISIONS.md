@@ -53,7 +53,7 @@ Together with AL001 this makes three window ranges:
 A narrowing window drops the list first and only then turns into the phone layout. The column reads its own width
 (with the 8dp hysteresis), not the window's, so a future column narrows it the same way.
 
-*Build note (al2, 2026-12-18):* the ask-AI side panel does not narrow the column. Where the conversation is too narrow
+*Build note (al2, 2026-12-18; Hongwei agreed the same day):* the ask-AI side panel does not narrow the column. Where the conversation is too narrow
 for it, the panel is already a drawer over the conversation (`ShellLayout::AskSideIsDrawer`). If the panel narrowed the
 column, opening it could make the column stacked, and a stacked column closes the panel.
 

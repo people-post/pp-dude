@@ -94,6 +94,7 @@ protected:
     ASSERT_NE(document_, nullptr);
     host_.State().column_layout = ColumnLayout::Stacked;
     host_.State().rail = false;
+    host_.State().desktop_computer = false; // a phone's pages
     ShellLayout::SyncColumnLayoutString(host_.State());
     host_.State().titlebar_visible = false;
     // Each reading of the clock a second later: a choice is never "the same tap again".

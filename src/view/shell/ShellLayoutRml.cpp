@@ -206,7 +206,7 @@ std::string ShellLayoutRml::ExpandedBase() const {
   if (ShellLayout::ExpandedTabHasSecondary(state_.nav_tab)) {
     const char* nav_content = ShellLayout::ExpandedNavContentKey(state_.nav_tab);
     const bool collapsed = state_.sidebar_collapsed;
-    out << "<div class=\"shell-pane shell-pane-secondary";
+    out << "<div class=\"shell-pane shell-pane-secondary column--list";
     if (collapsed) {
       out << " shell-pane-secondary--collapsed";
     }
@@ -1000,6 +1000,11 @@ std::string ShellLayoutRml::StackBar() const {
 
 std::string ShellLayoutRml::ShellRoot() const {
   std::ostringstream out;
+  // The column's width class, for the views mounted in it (adaptive-layout DESIGN § 4): column--narrow when stacked,
+  // column--wide when split, where the list column adds column--list (ExpandedBase).
+  out << "<div class=\"shell-columns "
+      << (state_.column_layout == ColumnLayout::Split ? "column--wide" : "column--narrow")
+      << "\" id=\"shell-columns\">";
   // The rail beside a stacked column (adaptive-layout AL003, a window of 600-763dp): the stack's layers are laid out in
   // a column of their own beside it; what is over the window (Overlays and the mounts below) stays over all of it.
   const bool rail_beside_stack = state_.rail && state_.column_layout == ColumnLayout::Stacked;
@@ -1037,6 +1042,7 @@ std::string ShellLayoutRml::ShellRoot() const {
          "shell-overlay-chrome-mount--pin\"></div>";
   out << "<div id=\"shell-onboarding-mount\" class=\"shell-overlay-chrome-mount "
          "shell-overlay-chrome-mount--pin\"></div>";
+  out << "</div>";
   return out.str();
 }
 
