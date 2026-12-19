@@ -99,6 +99,26 @@ bool ShellLayout::ChatOpen(const ShellState& state) {
   return state.layout_mode == LayoutMode::Compact && Stack(state).HasChat();
 }
 
+std::string ShellLayout::ColumnKey(const ShellState& state) {
+  if (const NavEntry* top = Stack(state).Top()) {
+    switch (top->kind) {
+      case NavEntryKind::Chat:
+        return "chat";
+      case NavEntryKind::Page:
+        return top->page.spec.key;
+      case NavEntryKind::Section:
+        return "settings_detail"; // a section's own pages are drawn in it (settings_detail.rml)
+    }
+  }
+  return state.nav_tab == NavTab::Home ? "home" : "";
+}
+
+bool ShellLayout::ColumnBackShown(const ShellState& state) {
+  const NavStack& stack = Stack(state);
+  const NavEntry* top = stack.Top();
+  return top && top->kind == NavEntryKind::Page && !(top->page.picked && stack.Entries().size() == 1);
+}
+
 bool ShellLayout::TabHoldsChats(const NavTab tab) {
   return tab == NavTab::Home || tab == NavTab::Sessions;
 }

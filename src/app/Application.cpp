@@ -317,9 +317,9 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     if (previous == NavTab::Me && tab != NavTab::Me) {
       settings.OnMeSurfaceClosed();
     }
-    // A phone tab shown again with its chat on top (projects/nav-stacks NV002): the chat is what shows, so Home / Chats
-    // are not reset to their lists.
-    const bool back_to_open_chat = ShellLayout::ChatOpen(shell.State());
+    // A tab shown again with its chat on its stack (projects/nav-stacks NV002, adaptive-layout AL002): the chat is what
+    // shows, so Home / Chats are not reset to their lists.
+    const bool back_to_open_chat = ShellLayout::Stack(shell.State()).HasChat();
     if (tab == NavTab::Home && !back_to_open_chat) {
       chat.OnHomeTabActivated();
     }
@@ -347,10 +347,11 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
   shell.SetOnCallRowsChanged([&chat]() { chat.OnCallRowsChanged(); });
   shell.SetOnCallClockChanged([&chat]() { chat.OnCallClockChanged(); });
 
-  shell.SetOnLayoutModeChanged([&shell, &settings, &contacts, &chat](LayoutMode mode) {
-    contacts.OnLayoutModeChanged(); // the phone's Contacts page and the wide Contacts tab map onto each other
+  shell.SetOnLayoutModeChanged([&shell, &contacts, &chat](LayoutMode mode) {
+    contacts.OnLayoutModeChanged();
     const ShellChromeSnapshot chrome = ProjectShellChromeSnapshot(shell.State());
-    if (mode == LayoutMode::Compact && chrome.nav_tab == NavTab::Home) {
+    // The phone's Home has its widgets: filled when it shows them (not while Home's chat is on top).
+    if (mode == LayoutMode::Compact && chrome.nav_tab == NavTab::Home && !ShellLayout::Stack(shell.State()).HasChat()) {
       chat.OnHomeTabActivated();
     }
   });
@@ -436,6 +437,9 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     }
     if (key == "people_picker") {
       people_picker.OnPageShown(page_id);
+    }
+    if (key == "contacts") {
+      contacts.OnContactsPageShown(page_id); // a layout change pushed the list (the phone has no Contacts tab)
     }
   });
 }

@@ -99,8 +99,7 @@ TEST(AiDrawerTest, ResetsOnATabPick) {
 TEST(AiDrawerTest, ResetsWhenAChatOverlayOpens) {
   ShellHost& host = PhoneHostWithDrawerOpen();
   host.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
-  host.SetPrimaryPane("chat");
-  host.OpenCompactChat("chat-1");
+  host.OpenChatHere("chat-1");
   EXPECT_FALSE(host.State().ai_drawer_open);
   EXPECT_TRUE(ShellLayout::ChatOpen(host.State()));
 }
@@ -393,7 +392,7 @@ TEST(AiDrawerTest, TheDragIsOfferedOnlyOnTheBareAiPage) {
   EXPECT_FALSE(open.HomeRootShown()) << "already open";
   ShellHost& chat = PhoneHost();
   chat.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
-  chat.OpenCompactChat("chat-1");
+  chat.OpenChatHere("chat-1");
   EXPECT_FALSE(chat.HomeRootShown()) << "a chat over the AI page";
   EXPECT_FALSE(PhoneHost(NavTab::Sessions).HomeRootShown()) << "not the AI page";
 }
@@ -463,8 +462,7 @@ protected:
       // As ChatController: an AI conversation picked opens the chat overlay over the AI page.
       ctor.BindEventCallback("select_thread", DataEvent<std::string>([this](const std::string& id) {
                                selected_ = id;
-                               host_.SetPrimaryPane("chat");
-                               host_.OpenCompactChat("chat-1");
+                               host_.OpenChatHere("chat-1");
                                attached_after_pick_ = host_.AiDrawerRowSwipesAttached();
                              }));
       ctor.BindEventCallback("toggle_archived_ai", DataEvent([] {}));
@@ -688,8 +686,7 @@ TEST_F(ShellDrawerTest, TheStackBarHoldsTheShownPagesItemsAndTheOnesUnderIt) {
   host_.CloseAiDrawer();
   Settle();
 
-  host_.SetPrimaryPane("chat");
-  host_.OpenCompactChat("chat-1");
+  host_.OpenChatHere("chat-1");
   Settle();
   top = ById("shell-stack-block");
   under = ById("shell-stack-block-under");
@@ -1014,8 +1011,7 @@ TEST_F(HomeKeyboardDockTest, AtDensityTwoTheLandingKeepsItsNaturalHeightAcrossKe
 }
 
 TEST_F(HomeKeyboardDockTest, AChatPageKeepsTheFullLift) {
-  host_.SetPrimaryPane("chat");
-  host_.OpenCompactChat("chat-1");
+  host_.OpenChatHere("chat-1");
   Settle();
   const float rest = root_->GetProperty<float>("bottom");
   KeyboardUp(300);

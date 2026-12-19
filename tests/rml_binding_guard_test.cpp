@@ -77,12 +77,15 @@ TEST(RmlBindingGuardTest, TheChatListLinkStatusStillResolves) {
 // bar once took the back's taps (2026-11-07).
 TEST(RmlBindingGuardTest, NewChatAndAddContactBackReachTheShellsTransientBack) {
   const std::string layout = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/view/shell/ShellLayoutRml.cpp");
-  // The pushed page's layer (and the page drawn under it) is on the window model: "shell-transient-layer" ... "window".
-  const size_t layer = layout.find("\"shell-transient-layer\") << \"\\\" data-model=\\\"window\\\"");
-  const size_t back = layout.find("data-event-click=\\\"transient_back()\\\"");
-  ASSERT_NE(layer, std::string::npos);
+  // The desktop's pushed page is in the detail column (ColumnPage), inside the base layer on the window model.
+  const size_t base = layout.find("<div class=\\\"shell-layer shell-layer-base\\\" data-model=\\\"window\\\">");
+  const size_t column = layout.find("out << ColumnPage(*top_page);");
+  const size_t page = layout.find("std::string ShellLayoutRml::ColumnPage(");
+  const size_t back = layout.find("data-event-click=\\\"transient_back()\\\"", page);
+  ASSERT_NE(base, std::string::npos);
+  ASSERT_NE(column, std::string::npos);
   ASSERT_NE(back, std::string::npos);
-  EXPECT_LT(layer, back) << "the back button sits in the window-model layer";
+  EXPECT_LT(base, column) << "the column page is drawn in the window-model layer";
   const std::string host = ReadAll(std::filesystem::path(PP_SOURCE_DIR) / "src/view/shell/ShellHost.cpp");
   const size_t window_model = host.find("Register(context, \"window\"");
   const size_t event = host.find("BindEventCallback(\"transient_back\"");

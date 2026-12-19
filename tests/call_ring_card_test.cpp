@@ -189,14 +189,28 @@ protected:
     }
   }
 
+  /** The wide column shows `key` on the shown tab: its stack holds just that (none: the tab's first page). */
+  void ShowInColumn(const std::string& key) {
+    while (ShellLayout::Stack(host_.State()).HasPages()) {
+      host_.PopTransient();
+    }
+    host_.ClearLocalBack("settings_detail");
+    host_.CloseChat();
+    if (key == "chat") {
+      host_.OpenChatHere("t1");
+    } else if (key == "settings_detail") {
+      host_.PushLocalBack("settings_detail", []() {});
+    } else if (key == "contact_detail") {
+      (void)host_.ShowPage({.key = key});
+    } else if (!key.empty() && key != "home") {
+      (void)host_.PushTransient({.key = key});
+    }
+  }
+
   /** The wide window showing `key` as the main pane (or the nav tab's empty state for ""). */
   void Show(const std::string& key, const NavTab tab = NavTab::Sessions) {
     host_.SelectNavTab(tab);
-    if (key.empty()) {
-      host_.ClearPrimaryPane();
-    } else {
-      host_.SetPrimaryPane(key);
-    }
+    ShowInColumn(key);
     host_.SyncLayout();
     Settle();
   }
@@ -914,17 +928,17 @@ TEST_F(CallRingCardTest, ARingUnderAPushedPageFloatsOverItAndComesBackWhenItIsPo
     Show("settings_detail", NavTab::Me);
     host_.PushTransient({.key = key, .rml_path = std::string("views/") + key + ".rml"});
     Settle();
-    ASSERT_NE(Id("shell-transient-layer"), nullptr);
+    ASSERT_NE(Id("shell-column-page"), nullptr);
     StartRing(Ring(key)); // a new ring each time: its own guard
     ASSERT_NE(Card(), nullptr);
     EXPECT_EQ(Holder(), "float") << "over the page, not in the slot under it";
-    EXPECT_EQ(Id("pane-call-ring-settings_detail")->GetNumChildren(), 0);
+    EXPECT_EQ(Id("pane-call-ring-settings_detail"), nullptr) << "the section is under the page in its column";
     const Box card = BoxOf(Card());
     EXPECT_LT(card.top, 40.f);
     EXPECT_GE(card.left, 0.f);
     EXPECT_LE(card.right, 1280.f);
     EXPECT_GT(Id("shell-call-ring-mount")->GetProperty<float>("z-index"),
-              Id("shell-transient-layer")->GetProperty<float>("z-index"));
+              Id("shell-column-page")->GetProperty<float>("z-index"));
     Later(700);
     ShellHostRingCardAccess::Tick(host_);
     Settle();
@@ -978,7 +992,7 @@ TEST_F(CallRingCardTest, ClosingForAnAnsweredCallAlsoPopsThePushedPages) {
   Settle();
   EXPECT_TRUE(host_.State().overlay_stack.empty());
   EXPECT_FALSE(ShellLayout::Stack(host_.State()).HasPages()) << "the pushed page went too";
-  EXPECT_EQ(Id("shell-transient-layer"), nullptr);
+  EXPECT_EQ(Id("shell-column-page"), nullptr);
 }
 
 // A notification tap (and a profile reset) closes the layers; the ring is not a layer and stays.

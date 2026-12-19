@@ -1391,12 +1391,6 @@ void ChatController::ShellSelectNavTabToOpen(const NavTab tab) {
   }
 }
 
-void ChatController::ShellSetPrimaryPane(const std::string& key) {
-  if (shell_navigation_.set_primary_pane) {
-    shell_navigation_.set_primary_pane(key);
-  }
-}
-
 std::optional<NavTab> ChatController::ChatTabOf(const std::string& thread_id) const {
   if (!facade_ || thread_id.empty()) {
     return std::nullopt;
@@ -1432,9 +1426,9 @@ void ChatController::RouteToHeldChat(const std::string& thread_id) {
   SyncDraftOwner();
 }
 
-void ChatController::ShellCloseCompactChat() {
-  if (shell_navigation_.close_compact_chat) {
-    shell_navigation_.close_compact_chat();
+void ChatController::ShellCloseChat() {
+  if (shell_navigation_.close_chat) {
+    shell_navigation_.close_chat();
   }
 }
 
@@ -1541,7 +1535,6 @@ void ChatController::OnHomeTabActivated() {
   }
   presenter_.ShowHome();
   working_set_.ClearAll();
-  ShellSetPrimaryPane("home");
   SyncDraftOwner();
   RefreshFromMessaging();
   ShellSyncLayout();
@@ -1562,7 +1555,7 @@ void ChatController::OnCompactChatShownAgain(const std::string& route_thread_id)
     if (auto opened = facade_->OpenThread(route_thread_id); !opened) {
       // Gone while another tab showed (deleted, left): the tab shows its list instead.
       log().warning << "Chat shown again: could not reopen its thread: " << opened.error().message;
-      ShellCloseCompactChat();
+      ShellCloseChat();
       ShellSyncLayout();
       NotifySurfaceChanged();
       return;
@@ -1754,7 +1747,7 @@ void ChatController::CloseChatWith(const std::string& thread_id, const std::func
   RefreshFromMessaging();
   if (shell_.sessions.empty()) {
     ShellSelectNavTab(NavTab::Home);
-    ShellCloseCompactChat();
+    ShellCloseChat();
   }
   ShellSyncLayout();
   NotifySurfaceChanged();

@@ -782,7 +782,7 @@ void ShellHost::CloseAuxiliary() {
 }
 
 bool ShellHost::AskSideSlotShown() const {
-  return state_.layout_mode == LayoutMode::Expanded && state_.primary_pane_key == "chat";
+  return state_.layout_mode == LayoutMode::Expanded && ShellLayout::ColumnKey(state_) == "chat";
 }
 
 bool ShellHost::OpenAskSide() {
@@ -1027,14 +1027,7 @@ bool ShellHost::PlaceFloatingCallCard(ui::ElementDocument* doc) {
 }
 
 void ShellHost::ClearTabContext(const bool keep_compact_chat) {
-  if (column_page_) {
-    if (state_.primary_pane_key == column_page_->spec.key) {
-      state_.primary_pane_key.clear();
-    }
-    LeaveColumnPage();
-  }
   if (!keep_compact_chat) {
-    state_.primary_pane_key.clear();
     for (NavStack& stack : state_.nav_stacks) {
       stack.CloseChat();
     }
@@ -1056,41 +1049,13 @@ void ShellHost::LeaveShownPage() {
   CloseAiDrawer();
 }
 
-void ShellHost::SetPrimaryPane(const std::string& key) {
-  if (column_page_ && column_page_->spec.key != key) {
-    LeaveColumnPage(); // another pane in its place
-  }
-  const bool section_replaced = state_.layout_mode == LayoutMode::Expanded &&
-                                state_.primary_pane_key == "settings_detail" && key != "settings_detail";
-  state_.primary_pane_key = key.c_str();
-  if (section_replaced) {
-    // Another pane in the settings section's place (a tapped chat): the section goes as by its back, what was opened
-    // over it first.
-    NavStack& me = ShellLayout::StackOf(state_, NavTab::Me);
-    while (me.HasSection("settings_detail") && me.Top()->kind != NavEntryKind::Chat) {
-      if (me.Top()->kind == NavEntryKind::Page) {
-        PopPageQuietly(me);
-      } else if (std::optional<NavEntry> section = me.PopSection(); section && section->pop_section) {
-        section->pop_section();
-      }
-    }
-    SyncStackBar();
-  }
-  CloseAskSideWhenNoChat();
-  RequestSyncLayout();
-}
-
 void ShellHost::CloseAskSideWhenNoChat() {
-  // The side panel belongs to the chat pane: with Home, Contacts or Settings in its place nobody can see it, so it
-  // closes (the phone's dot panel is a sheet that must be closed before leaving). Its owner hears it closed, so
-  // nothing keeps treating it as on screen (an unread mark held back for an answer nobody sees).
-  if (state_.ask_side_open && state_.layout_mode == LayoutMode::Expanded && state_.primary_pane_key != "chat") {
+  // The side panel belongs to the chat column: with anything else in its place nobody can see it, so it closes (the
+  // phone's dot panel is a sheet that must be closed before leaving). Its owner hears it closed, so nothing keeps
+  // treating it as on screen (an unread mark held back for an answer nobody sees).
+  if (state_.ask_side_open && state_.layout_mode == LayoutMode::Expanded && ShellLayout::ColumnKey(state_) != "chat") {
     CloseAskSide();
   }
-}
-
-void ShellHost::ClearPrimaryPane() {
-  SetPrimaryPane("");
 }
 
 void ShellHost::SelectNavTab(NavTab tab) {
@@ -1101,52 +1066,50 @@ void ShellHost::SelectNavTab(NavTab tab) {
   }
   const bool compact = state_.layout_mode == LayoutMode::Compact;
   if (compact && tab == NavTab::Contacts) {
-    return; // phones have no Contacts tab: its page is pushed on the shown stack (ContactsController::ShowContacts)
+    return; // phones have no Contacts tab: its page is pushed on the shown stack (OpenContacts)
   }
   // The AI drawer never outlives a tab pick, whichever tab (DEV/PLAN-minimal-nav.md C).
   CloseAiDrawer();
   const bool tab_changed = state_.nav_tab != tab;
   if (tab_changed) {
-    if (compact) {
-      // Every tab keeps its stack (projects/nav-stacks NV002): the one left stays as it was; only what belongs to the
-      // page on screen goes.
-      LeaveShownPage();
-    } else {
-      ClearTabContext();
-    }
+    // Every tab keeps its stack (projects/nav-stacks NV002, adaptive-layout AL002): the one left stays as it was; only
+    // what belongs to the page on screen goes.
+    LeaveShownPage();
     // The new root page opens at its top, large title showing.
     SetLargeTitleCollapsed(false);
   }
-  // The wide layout's AI tab with a conversation open: picking AI again goes back to the AI home (the phone's second tap
-  // on AI opens its conversation drawer; here the list is always beside the page, so the tap leaves the conversation).
-  const bool back_to_ai_home = !tab_changed && tab == NavTab::Home && state_.layout_mode == LayoutMode::Expanded &&
-                               !state_.primary_pane_key.empty() && state_.primary_pane_key != "home";
-  state_.nav_tab = tab;
-  const bool stack_shown_again = tab_changed && compact;
-  if (stack_shown_again) {
-    state_.primary_pane_key = ShellLayout::Stack(state_).HasChat() ? "chat" : ""; // the picked tab's own chat
+  // The wide layout's AI tab with something open beside the AI list: picking AI again goes back to the AI home (the
+  // phone's second tap on AI opens its conversation drawer; here the list is always beside, so the tap leaves it).
+  const bool back_to_ai_home =
+      !tab_changed && tab == NavTab::Home && !compact && !ShellLayout::StackOf(state_, NavTab::Home).Empty();
+  if (back_to_ai_home) {
+    NavStack& home = ShellLayout::StackOf(state_, NavTab::Home);
+    PopStackToChat(home);
+    home.CloseChat();
+    CloseAskSideWhenNoChat();
   }
+  state_.nav_tab = tab;
   ShellLayout::SyncNavTabString(state_);
   RefreshCallIndicators(); // the Chats icon's call dot is for the other tabs
   DataModelHost::Instance().Dirty("window", "nav_tab");
   if ((tab_changed || back_to_ai_home) && on_nav_tab_changed_) {
     on_nav_tab_changed_(tab);
   }
-  if (stack_shown_again) {
-    if (ShellLayout::ChatOpen(state_) && on_compact_chat_shown_again_) {
+  if (tab_changed) {
+    if (ShellLayout::Stack(state_).HasChat() && on_compact_chat_shown_again_) {
       // The tab's chat is on screen again: its thread comes back into the one chat model, and what came while it was
       // covered is read now.
       on_compact_chat_shown_again_(ShellLayout::Stack(state_).ChatThread());
     }
     NotifyPagesShown(); // the tab's pages come back into their views' models
   }
+  CloseAskSideWhenNoChat();
   RequestSyncLayout();
 }
 
 void ShellHost::SelectNavTabToOpen(const NavTab tab) {
-  const bool compact = state_.layout_mode == LayoutMode::Compact;
   const bool allowed = !state_.unlock_in_progress || tab == NavTab::Home;
-  if (compact && allowed) {
+  if (allowed) {
     LeaveShownPage();
     NavStack& stack = ShellLayout::StackOf(state_, tab);
     PopStackToChat(stack);
@@ -1155,7 +1118,7 @@ void ShellHost::SelectNavTabToOpen(const NavTab tab) {
     }
   }
   SelectNavTab(tab);
-  if (compact && allowed) {
+  if (allowed) {
     NotifyPagesShown();
     DirtyNavChrome();
   }
@@ -1418,46 +1381,23 @@ void ShellHost::OpenChat(const std::string& thread_id, NavTab tab) {
   if (!ShellLayout::TabHoldsChats(tab)) {
     tab = NavTab::Sessions;
   }
-  if (state_.layout_mode == LayoutMode::Compact) {
-    SelectNavTabToOpen(tab); // the tab's stack back to its list
-    if (state_.nav_tab != tab) {
-      return; // refused (the profile is still opening)
-    }
-    SetPrimaryPane("chat");
-    OpenCompactChat(thread_id);
-    return;
-  }
-  // The wide layout until it holds its chats on the stacks too (projects/adaptive-layout al1): the chat is the primary
-  // pane; a tab switch there clears what the tab left showed, on the same tab its pushed pages go.
+  SelectNavTabToOpen(tab); // the tab's stack back to its list
   if (state_.nav_tab != tab) {
-    SelectNavTab(tab);
-    if (state_.nav_tab != tab) {
-      return;
-    }
-  } else {
-    PopAllTransients();
+    return; // refused (the profile is still opening)
   }
-  SetPrimaryPane("chat");
+  OpenChatHere(thread_id);
 }
 
 int ShellHost::ShowPage(const PaneSpec& spec) {
-  // The wide layout shows a pick beside its list when the page is one of its primary panes; elsewhere it is pushed.
-  const PaneState* pane = FindPane(spec.key);
-  const bool beside = state_.layout_mode != LayoutMode::Compact && pane && pane->spec.role == PaneRole::Primary &&
-                      spec.key != "chat" && spec.key != "home";
-  if (!beside) {
-    return PushTransient(spec);
+  if (state_.layout_mode == LayoutMode::Compact) {
+    return PushTransient(spec); // over the list
   }
-  PopAllTransients();
-  LeaveColumnPage(); // the earlier pick's owner hears it go first
-  PaneState page;
-  page.spec = spec;
-  page.spec.role = PaneRole::Primary;
-  page.id = AllocatePaneId();
-  const int page_id = page.id;
-  column_page_ = std::move(page);
-  SetPrimaryPane(spec.key);
-  return page_id;
+  // Beside the list (adaptive-layout AL004): the column holds this pick alone, in place of what was there.
+  NavStack& stack = ShellLayout::Stack(state_);
+  PopStackToChat(stack);
+  stack.CloseChat();
+  CloseAskSideWhenNoChat();
+  return PushPage(spec, /*picked=*/true);
 }
 
 int ShellHost::OpenContacts() {
@@ -1473,31 +1413,7 @@ int ShellHost::OpenContacts() {
   return PushTransient(PaneSpec{.key = "contacts", .hides_tab_bar = true});
 }
 
-void ShellHost::LeaveColumnPage() {
-  if (!column_page_) {
-    return;
-  }
-  const PaneState page = std::move(*column_page_);
-  column_page_.reset();
-  NotifyPagePopped(page);
-}
-
-void ShellHost::SyncSettingsSectionPane() {
-  if (state_.layout_mode != LayoutMode::Expanded || state_.nav_tab != NavTab::Me) {
-    return;
-  }
-  const bool section = ShellLayout::Stack(state_).HasSection("settings_detail");
-  if (section && state_.primary_pane_key != "settings_detail") {
-    SetPrimaryPane("settings_detail");
-  } else if (!section && state_.primary_pane_key == "settings_detail") {
-    ClearPrimaryPane();
-  }
-}
-
-void ShellHost::OpenCompactChat(const std::string& thread_id) {
-  if (state_.layout_mode != LayoutMode::Compact) {
-    return;
-  }
+void ShellHost::OpenChatHere(const std::string& thread_id) {
   // A conversation picked in the AI drawer (or opened any other way) closes it.
   CloseAiDrawer();
   // A notification tap's chat (and only that one) is there at once when the cover goes, not sliding in over the page
@@ -1517,7 +1433,7 @@ void ShellHost::OpenCompactChat(const std::string& thread_id) {
   RequestSyncLayout();
 }
 
-void ShellHost::CloseCompactChat() {
+void ShellHost::CloseChat() {
   if (!ShellLayout::Stack(state_).CloseChat()) {
     return;
   }
@@ -1584,6 +1500,10 @@ void ShellHost::ToggleAuxiliary() {
 }
 
 int ShellHost::PushTransient(const PaneSpec& spec) {
+  return PushPage(spec, /*picked=*/false);
+}
+
+int ShellHost::PushPage(const PaneSpec& spec, const bool picked) {
   CloseAiDrawer();
   if (state_.layout_mode == LayoutMode::Compact) {
     state_.auxiliary_open = false; // the working-set sheet is above the pages (and the stack bar): never over one
@@ -1592,6 +1512,7 @@ int ShellHost::PushTransient(const PaneSpec& spec) {
   pane.spec = spec;
   pane.spec.role = PaneRole::Transient;
   pane.id = AllocatePaneId();
+  pane.picked = picked;
   const int page_id = pane.id;
   page_shown_by_key_[pane.spec.key] = page_id; // its owner filled the view's model for it
   ShellLayout::Stack(state_).PushPage(std::move(pane));
@@ -1601,25 +1522,15 @@ int ShellHost::PushTransient(const PaneSpec& spec) {
 }
 
 bool ShellHost::HasTransient(const int page_id) const {
-  if (column_page_ && column_page_->id == page_id) {
-    return true;
-  }
   return std::any_of(state_.nav_stacks.begin(), state_.nav_stacks.end(),
                      [page_id](const NavStack& stack) { return stack.HasPage(page_id); });
 }
 
 bool ShellHost::TransientOnShownStack(const int page_id) const {
-  if (column_page_ && column_page_->id == page_id) {
-    return true; // the wide layout's column is the shown tab's
-  }
   return ShellLayout::Stack(state_).HasPage(page_id);
 }
 
 void ShellHost::CloseTransient(const int page_id) {
-  if (column_page_ && column_page_->id == page_id) {
-    ClearPrimaryPane(); // its owner hears it go
-    return;
-  }
   const auto holder = std::find_if(state_.nav_stacks.begin(), state_.nav_stacks.end(),
                                    [page_id](const NavStack& stack) { return stack.HasPage(page_id); });
   if (holder == state_.nav_stacks.end()) {
@@ -2084,15 +1995,12 @@ void ShellHost::CommitDismiss(DismissTarget target) {
       if (entry->pop_section) {
         entry->pop_section();
       }
-      if (entry->section == "settings_detail") {
-        SyncSettingsSectionPane();
-      }
       // commit schedules RefreshDismissGestures after the detail DOM updates.
       DirtyNavChrome();
       return;
     }
     case DismissTarget::CompactChatOverlay:
-      CloseCompactChat();
+      CloseChat();
       return;
     case DismissTarget::AuxiliarySheet:
       CloseAuxiliary();
@@ -2208,9 +2116,6 @@ void ShellHost::PushLocalBack(const std::string& id, std::function<void()> commi
     return;
   }
   ShellLayout::Stack(state_).PushSection(id, std::move(commit));
-  if (id == "settings_detail") {
-    SyncSettingsSectionPane();
-  }
   SyncStackBar();
   RefreshDismissGestures();
   if (id == "settings_detail") {
@@ -2226,9 +2131,6 @@ bool ShellHost::ClearLocalBack(const std::string& id) {
     removed = stack.RemoveSection(id) || removed;
   }
   if (removed) {
-    if (id == "settings_detail") {
-      SyncSettingsSectionPane();
-    }
     if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::LocalBack) {
       pending_dismiss_.reset();
     }
@@ -3164,6 +3066,7 @@ void ShellHost::FlushPendingSyncLayout() {
     // before the new front is built (a field it focuses brings a keyboard of its own).
     ReleaseKeyboard();
   }
+  CloseAskSideWhenNoChat(); // whatever took the chat column's place (a page, a back, a tab)
   try {
     SyncLayout();
   } catch (const std::exception& e) {
@@ -4011,34 +3914,46 @@ void ShellHost::Apply(const ChromePrefs& prefs) {
 void ShellHost::OnLayoutModeChanged() {
   statusbar_.RefreshVisibility();
   RefreshCallIndicators();
-  if (state_.layout_mode == LayoutMode::Expanded) {
-    // The wide layout has no stacks (projects/nav-stacks § 7): the shown tab's pages become its pushed-page layer, the
-    // other tabs' stacks go.
-    const NavStack* shown = &ShellLayout::Stack(state_);
-    for (NavStack& stack : state_.nav_stacks) {
-      stack.CloseChat(); // the wide layout's chat is the primary pane
-      if (&stack != shown) {
-        while (PopPageQuietly(stack)) {
-        }
-        stack.DropSections();
+  // Every tab keeps its stack across a layout change (adaptive-layout AL002); only the Contacts tab, which the phone
+  // does not have, maps onto the contacts page pushed on a stack and back.
+  if (state_.layout_mode == LayoutMode::Compact) {
+    if (state_.nav_tab == NavTab::Contacts) {
+      // Chats, with the list pushed over its stack and what was beside the list over that.
+      std::vector<NavEntry> over_list = ShellLayout::StackOf(state_, NavTab::Contacts).Split(0);
+      state_.nav_tab = NavTab::Sessions;
+      ShellLayout::SyncNavTabString(state_);
+      PushPage(PaneSpec{.key = "contacts", .hides_tab_bar = true}, /*picked=*/false);
+      page_shown_by_key_.erase("contacts"); // pushed by the shell: its owner is told below (SetOnPageShown)
+      ShellLayout::Stack(state_).Append(std::move(over_list));
+      NotifyPagesShown();
+    }
+  } else {
+    // A contacts page on the shown stack becomes the Contacts tab, with what was over it; the stack keeps what was
+    // under it.
+    NavStack& shown = ShellLayout::Stack(state_);
+    const std::vector<NavEntry>& entries = shown.Entries();
+    const auto list = std::find_if(entries.begin(), entries.end(), [](const NavEntry& entry) {
+      return entry.kind == NavEntryKind::Page && entry.page.spec.key == "contacts";
+    });
+    if (list != entries.end()) {
+      const std::size_t at = static_cast<std::size_t>(list - entries.begin());
+      std::vector<NavEntry> over_list = shown.Split(at + 1);
+      PopPageQuietly(shown); // the list itself: its owner hears it go, the tab shows it now
+      NavStack& contacts = ShellLayout::StackOf(state_, NavTab::Contacts);
+      while (PopPageQuietly(contacts)) {
       }
+      contacts.Append(std::move(over_list));
+      state_.nav_tab = NavTab::Contacts;
+      ShellLayout::SyncNavTabString(state_);
+      NotifyPagesShown();
     }
     if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::CompactChatOverlay) {
       pending_dismiss_.reset();
     }
     DetachDismissGestures();
     CloseAiDrawer(); // the desktop has no drawer: its list is in the panes
-    if (ShellLayout::Stack(state_).HasSection("settings_detail")) {
-      SyncSettingsSectionPane(); // the section open on the phone shows in the pane
-    }
-  } else {
-    // The phone shows the wide layout's pane pages over their list: the owner pushes them again (al1 adapter; the
-    // stacks keep them in every layout once the wide layout holds its pages there too).
-    column_page_.reset();
-    if (state_.primary_pane_key == "settings_detail") {
-      state_.primary_pane_key.clear(); // the section on the stack shows it
-    }
   }
+  DataModelHost::Instance().Dirty("window", "nav_tab");
   if (on_layout_mode_changed_) {
     on_layout_mode_changed_(state_.layout_mode);
   }
@@ -4116,8 +4031,9 @@ void ShellHost::MountComposer() {
 
   // The Home landing mounts the composer inside the home view, centered above the chips (desktop and phone).
   // In the wide layout an AI conversation opened from the AI list is the primary pane; its composer is that pane's.
-  const bool wide_ai_chat_open = state_.layout_mode == LayoutMode::Expanded && state_.primary_pane_key == "chat";
-  if (state_.nav_tab == NavTab::Home && !ShellLayout::ChatOpen(state_) && !wide_ai_chat_open) {
+  const bool wide = state_.layout_mode == LayoutMode::Expanded;
+  const std::string column = ShellLayout::ColumnKey(state_);
+  if (state_.nav_tab == NavTab::Home && (wide ? column == "home" : !ShellLayout::ChatOpen(state_))) {
     if (ui::Element* target = doc->GetElementById("home-composer-mount")) {
       RmlMount::MountInner(target, body);
     }
@@ -4125,9 +4041,9 @@ void ShellHost::MountComposer() {
   }
 
   const PaneState* composer_pane = nullptr;
-  if (state_.layout_mode == LayoutMode::Expanded) {
-    if (!state_.primary_pane_key.empty()) {
-      composer_pane = FindPane(state_.primary_pane_key.c_str());
+  if (wide) {
+    if (!column.empty()) {
+      composer_pane = FindPane(column);
     }
   } else {
     composer_pane = FindPane("chat");
@@ -4321,12 +4237,12 @@ void ShellHost::MountPaneBodies() {
   MountNavContent();
 
   if (state_.layout_mode == LayoutMode::Expanded) {
-    ui::String primary_key = state_.primary_pane_key;
-    if (primary_key.empty() && state_.nav_tab == NavTab::Home) {
-      primary_key = "home";
-    }
+    // The detail column: a pushed page on top is mounted below with the other pages.
+    const NavEntry* top = ShellLayout::Stack(state_).Top();
+    const std::string primary_key =
+        top && top->kind == NavEntryKind::Page ? std::string() : ShellLayout::ColumnKey(state_);
     if (!primary_key.empty()) {
-      mount_key(primary_key.c_str());
+      mount_key(primary_key);
       if (primary_key == "chat" && state_.ask_side_open && context_ && context_->GetNumDocuments() > 0) {
         if (ui::Element* mount = context_->GetDocument(0)->GetElementById("shell-ask-side-mount")) {
           const std::string body = ViewCatalog::LoadBody("ask_ai");
@@ -4337,7 +4253,7 @@ void ShellHost::MountPaneBodies() {
       }
       if (primary_key == "home") {
         MountComposer();
-      } else if (const PaneState* pane = FindPane(primary_key.c_str())) {
+      } else if (const PaneState* pane = FindPane(primary_key)) {
         if (pane->spec.provides_composer) {
           MountComposer();
         }

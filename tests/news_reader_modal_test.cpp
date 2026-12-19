@@ -4,6 +4,7 @@
 // other layer, a pointer over the rail, the list, the transcript and the composer lands on the scrim / panel and never
 // hovers what is behind, the panel is min(720, window - 96) wide and at most window - 96 high with the body scrolling
 // inside and the bottom row pinned, the title keeps to three lines. The phone's sheet is untouched (its own test).
+#include "view/ShellLayout.h"
 #include "i18n/LocalizationService.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/shell/DataModelHost.h"
@@ -113,7 +114,7 @@ protected:
     shell.layout_mode = LayoutMode::Expanded;
     shell.nav_tab = NavTab::Sessions;
     shell.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-    shell.primary_pane_key = "chat";
+    ShellLayout::Stack(shell).OpenChat("t1");
     if (with_reader) {
       OverlayEntry reader;
       reader.id = 7;

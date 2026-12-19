@@ -62,7 +62,7 @@ ShellState DesktopChat(const LayoutMode mode) {
     ShellLayout::Stack(state).OpenChat();
   } else {
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-    state.primary_pane_key = "chat";
+    ShellLayout::Stack(state).OpenChat("t1");
   }
   return state;
 }
@@ -95,7 +95,7 @@ TEST(DropHintMarkupTest, NoOtherPaneHasIt) {
   state.layout_mode = LayoutMode::Expanded;
   state.nav_tab = NavTab::Contacts;
   state.panes.push_back({.spec = {.key = "contact_detail", .rml_path = "views/contact_detail.rml"}, .id = 1});
-  state.primary_pane_key = "contact_detail";
+  ShellLayout::Stack(state).PushPage({.spec = state.panes.back().spec, .id = 2, .picked = true});
   EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "drop-hint"));
   ShellState list_only;
   list_only.layout_mode = LayoutMode::Compact;

@@ -118,10 +118,10 @@ std::string ShellLayoutRml::CallSlotKey(const ShellState& state) {
   if (state.layout_mode != LayoutMode::Expanded) {
     return {};
   }
-  std::string key = state.primary_pane_key.c_str();
-  if (key.empty() && state.nav_tab == NavTab::Home) {
-    key = "home";
+  if (ShellLayout::ColumnBackShown(state)) {
+    return {}; // a page pushed over the column's own has no call slot: the call's card floats (CallPaneCoveredByPage)
   }
+  const std::string key = ShellLayout::ColumnKey(state);
   if (!key.empty()) {
     for (const PaneState& pane : state.panes) {
       if (pane.spec.key == key) {
@@ -218,12 +218,16 @@ std::string ShellLayoutRml::ExpandedBase() const {
       out << "<div class=\"shell-splitter\" id=\"shell-pane-splitter\"></div>";
     }
   }
-  ui::String primary_key = state_.primary_pane_key;
-  if (primary_key.empty() && state_.nav_tab == NavTab::Home) {
-    primary_key = "home";
-  }
-  if (!primary_key.empty()) {
-    if (const PaneState* pane = FindPane(primary_key.c_str())) {
+  // The detail column shows the shown stack's top (adaptive-layout AL002): a pushed page, the chat, the settings
+  // section, else the tab's first page or its empty state.
+  const std::string primary_key = ShellLayout::ColumnKey(state_);
+  const PaneState* top_page =
+      ShellLayout::Stack(state_).Top() == nullptr ? nullptr : ShellLayout::Stack(state_).TopPage();
+  const bool page_on_top = top_page && ShellLayout::Stack(state_).Top()->kind == NavEntryKind::Page;
+  if (page_on_top) {
+    out << ColumnPage(*top_page);
+  } else if (!primary_key.empty()) {
+    if (const PaneState* pane = FindPane(primary_key)) {
       // The chat page carries its call slot itself (chat_wide.rml: under the header, which is part of that page).
       out << PaneSlot(pane->spec.key, "shell-pane-primary", pane->spec.provides_composer, 0,
                       /*with_call_slot=*/pane->spec.key != "chat");
@@ -377,10 +381,33 @@ std::string ShellLayoutRml::CompactBase() const {
   return out.str();
 }
 
+std::string ShellLayoutRml::ColumnPage(const PaneState& page) const {
+  // A pushed page in the wide layout's detail column, with a bar of its own and its back (none for a list's pick with
+  // nothing under it: the list is beside it).
+  std::ostringstream out;
+  const bool back = ShellLayout::ColumnBackShown(state_);
+  out << "<div class=\"shell-pane shell-pane-primary shell-column-page" << (back ? " shell-column-page--back" : "")
+      << "\" id=\"shell-column-page\">";
+  if (back) {
+    out << "<div class=\"shell-transient-chrome surface-chrome"
+        << (state_.reduce_transparency ? " surface-chrome--solid" : "") << "\">";
+    out << "<button class=\"shell-back-btn\" type=\"button\" data-event-click=\"transient_back()\">"
+           "<svg src=\"../icons/v2/back.svg\"></svg>"
+           "</button>";
+    out << "</div>";
+  }
+  // A list's pick is the column's own page, with the call's place at its top as the chat has; a page pushed over
+  // something covers it, and the call's card floats (CallPaneCoveredByPage).
+  out << PaneSlot(page.spec.key, back ? "shell-pane-transient" : "shell-pane-picked", false, 0,
+                  /*with_call_slot=*/!back);
+  out << "</div>";
+  return out.str();
+}
+
 std::string ShellLayoutRml::TransientLayer() const {
   const PaneState* top = ShellLayout::Stack(state_).TopPage();
-  if (!top) {
-    return {};
+  if (!top || state_.layout_mode != LayoutMode::Compact) {
+    return {}; // the wide layout's pages are in its detail column (ColumnPage)
   }
   std::string out;
   if (const PaneState* under = ShellLayout::TransientUnder(state_)) {
@@ -392,21 +419,12 @@ std::string ShellLayoutRml::TransientLayer() const {
 
 std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool under) const {
   std::ostringstream out;
-  // On phones the pushed page gets the compact class too, so the phone styles of the page it shows apply. Its bar is
-  // the stack bar (chevron, title, items and material: projects/nav-stacks NV001), above this layer; the page runs up
-  // under it. The desktop's page keeps a bar of its own with its back.
-  const bool compact = state_.layout_mode == LayoutMode::Compact;
-  out << "<div class=\"shell-layer shell-layer-transient" << (compact ? " shell-layer-compact" : "")
+  // The phone's pushed page (the wide layout's are in its column: ColumnPage) gets the compact class too, so the phone
+  // styles of the page it shows apply. Its bar is the stack bar (chevron, title, items and material: projects/nav-stacks
+  // NV001), above this layer; the page runs up under it.
+  out << "<div class=\"shell-layer shell-layer-transient shell-layer-compact"
       << (under ? " shell-layer-transient--under" : "") << "\" id=\""
       << (under ? "shell-transient-under" : "shell-transient-layer") << "\" data-model=\"window\">";
-  if (!compact) {
-    out << "<div class=\"shell-transient-chrome surface-chrome"
-        << (state_.reduce_transparency ? " surface-chrome--solid" : "") << "\">";
-    out << "<button class=\"shell-back-btn\" type=\"button\" data-event-click=\"transient_back()\">"
-           "<svg src=\"../icons/v2/back.svg\"></svg>"
-           "</button>";
-    out << "</div>";
-  }
   if (!under || !ShellLayout::TransientUnderBlank(state_)) {
     out << PaneSlot(page.spec.key, "shell-pane-transient");
   }

@@ -67,7 +67,6 @@ protected:
     };
     nav.push_layer = [](const PaneSpec&) { return 1; };
     nav.select_nav_tab = [this](NavTab tab) { tab_ = tab; };
-    nav.set_primary_pane = [this](const std::string& key) { pane_ = key; };
     controller_.BindShellNavigation(nav);
     // The chat controller's OnSelectThread: a person's chat opens by its route on Chats (ShellHost::OpenChat), which
     // takes the pages over that tab's list with it.

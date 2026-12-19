@@ -122,8 +122,6 @@ struct FakeShell {
         Pop();
       }
     };
-    ports.set_primary_pane = [this](const std::string& key) { primary.push_back(key); };
-    ports.clear_primary_pane = []() {};
     ports.select_nav_tab = [this](NavTab) { ++tab_changes; };
     return ports;
   }

@@ -1000,7 +1000,8 @@ bool CallRingCardCovered(const ShellState& state, const bool photo_viewer_open) 
 }
 
 bool CallPaneCoveredByPage(const ShellState& state) {
-  return state.layout_mode != LayoutMode::Compact && ShellLayout::Stack(state).HasPages();
+  // A list's pick in the column is its own page, with a call slot; a page pushed over anything covers it.
+  return state.layout_mode != LayoutMode::Compact && ShellLayout::ColumnBackShown(state);
 }
 
 float MinimizedChipTopDp(const ShellState& state) {

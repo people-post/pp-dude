@@ -98,7 +98,6 @@ protected:
       chrome.primary_pane_key = primary_;
       return chrome;
     };
-    nav.set_primary_pane = [this](const std::string& key) { primary_ = key; };
     nav.show_page = [this](const PaneSpec& spec) { // wide: the pick beside the list (ShellHost::ShowPage)
       primary_ = spec.key;
       return 100 + static_cast<int>(++shown_);
@@ -114,7 +113,6 @@ protected:
         pushed_.pop_back();
       }
     };
-    nav.clear_primary_pane = [this]() { primary_.clear(); };
     controller_.BindShellNavigation(nav);
 
     MessagingContactsPorts ports;

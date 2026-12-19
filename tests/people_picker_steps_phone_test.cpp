@@ -147,7 +147,6 @@ protected:
     state.layout_mode = LayoutMode::Compact;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "sidebar", .rml_path = "views/sidebar.rml"}, .id = 1});
-    state.primary_pane_key = "sidebar";
     OverlayEntry layer;
     layer.id = kLayer;
     layer.key = opened_.key;

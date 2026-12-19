@@ -35,6 +35,10 @@ ShellChromeSnapshot Snap(ShellHost& host) {
   return ProjectShellChromeSnapshot(host.State());
 }
 
+std::string Column(ShellHost& host) {
+  return ShellLayout::ColumnKey(host.State());
+}
+
 } // namespace
 
 TEST(ShellRoutesTest, AChatOpensOnItsTabOverTheListInEveryLayout) {
@@ -110,8 +114,9 @@ TEST(ShellRoutesTest, APickShowsBesideTheListOnTheWideLayoutAndOverItOnThePhone)
   std::vector<int> popped;
   wide.SetOnTransientPopped([&popped](const std::string&, const int id) { popped.push_back(id); });
   const int first = wide.ShowPage({.key = "contact_detail"});
-  EXPECT_EQ(wide.State().primary_pane_key, "contact_detail") << "beside the list";
-  EXPECT_FALSE(ShellLayout::Stack(wide.State()).HasPages());
+  EXPECT_EQ(Column(wide), "contact_detail") << "beside the list";
+  EXPECT_EQ(ShellLayout::Stack(wide.State()).PageCount(), 1u) << "the column holds the pick alone";
+  EXPECT_FALSE(ShellLayout::ColumnBackShown(wide.State())) << "the list is beside it: no back";
   EXPECT_TRUE(wide.HasTransient(first));
   EXPECT_TRUE(wide.TransientOnShownStack(first));
   EXPECT_TRUE(Snap(wide).PageShows("contact_detail"));
@@ -123,20 +128,26 @@ TEST(ShellRoutesTest, APickShowsBesideTheListOnTheWideLayoutAndOverItOnThePhone)
 
   wide.CloseTransient(second);
   EXPECT_EQ(popped, (std::vector<int>{first, second}));
-  EXPECT_TRUE(wide.State().primary_pane_key.empty()) << "the column's empty state";
+  EXPECT_TRUE(Column(wide).empty()) << "the column's empty state";
 
   const int third = wide.ShowPage({.key = "contact_detail"});
   wide.SelectNavTab(NavTab::Sessions);
-  EXPECT_EQ(popped.back(), third) << "a tab switch closes it";
-  EXPECT_FALSE(wide.HasTransient(third));
+  EXPECT_EQ(popped.back(), second) << "a tab switch keeps the tab's stack (AL002)";
+  EXPECT_TRUE(wide.HasTransient(third));
+  wide.SelectNavTab(NavTab::Contacts);
+  EXPECT_EQ(Column(wide), "contact_detail") << "shown again with its tab";
   wide.SetOnTransientPopped(nullptr);
 }
 
-TEST(ShellRoutesTest, APageThatIsNoPaneIsPushedOnTheWideLayoutToo) {
+TEST(ShellRoutesTest, AWidePagePushedOverAPickHasItsBack) {
   ShellHost& wide = Host(LayoutMode::Expanded, NavTab::Sessions);
-  const int id = wide.ShowPage({.key = "group_list"});
+  wide.OpenChat("t1", NavTab::Sessions);
+  const int id = wide.PushTransient({.key = "group_list"});
   EXPECT_EQ(ShellLayout::Stack(wide.State()).TopPage()->id, id);
-  EXPECT_TRUE(wide.State().primary_pane_key.empty());
+  EXPECT_EQ(Column(wide), "group_list") << "in the detail column, over the chat";
+  EXPECT_TRUE(ShellLayout::ColumnBackShown(wide.State()));
+  EXPECT_TRUE(wide.HandleDismiss());
+  EXPECT_EQ(Column(wide), "chat") << "its back shows the chat again";
 }
 
 TEST(ShellRoutesTest, ContactsIsItsTabWhereTheTabsHaveOneElseAPushedPage) {
@@ -162,19 +173,19 @@ TEST(ShellRoutesTest, ASettingsSectionShowsInTheWidePaneAndGoesWithIt) {
   ShellHost& wide = Host(LayoutMode::Expanded, NavTab::Me);
   int backs = 0;
   wide.PushLocalBack("settings_detail", [&backs]() { ++backs; });
-  EXPECT_EQ(wide.State().primary_pane_key, "settings_detail");
+  EXPECT_EQ(Column(wide), "settings_detail");
   EXPECT_TRUE(Snap(wide).PageShows("settings_detail"));
   EXPECT_TRUE(wide.HandleDismiss()) << "Escape goes back to the list";
   EXPECT_EQ(backs, 1);
-  EXPECT_TRUE(wide.State().primary_pane_key.empty());
+  EXPECT_TRUE(Column(wide).empty());
 
   wide.PushLocalBack("settings_detail", []() {});
   wide.ClearLocalBack("settings_detail");
-  EXPECT_TRUE(wide.State().primary_pane_key.empty());
+  EXPECT_TRUE(Column(wide).empty());
 
   ShellHost& phone = Host(LayoutMode::Compact, NavTab::Me);
   phone.PushLocalBack("settings_detail", []() {});
-  EXPECT_TRUE(phone.State().primary_pane_key.empty()) << "the phone draws the section in the settings page";
+  EXPECT_TRUE(Snap(phone).primary_pane_key.empty()) << "the phone draws the section in the settings page";
   EXPECT_TRUE(phone.HasLocalBack("settings_detail"));
 }
 
@@ -187,23 +198,20 @@ TEST(ShellRoutesTest, WhatTheLayoutShowsIsInTheSnapshot) {
   EXPECT_TRUE(wide.side_panel_fits);
 }
 
-// A section goes by one path however it goes (its back, another pane in its place, a tab switch): its own back runs,
-// so what it held (a recovery phrase shown, a reveal pending) is closed there.
-TEST(ShellRoutesTest, ASettingsSectionReplacedOrLeftRunsItsOwnBack) {
-  ShellHost& wide = Host(LayoutMode::Expanded, NavTab::Me);
-  std::vector<std::string> backs;
-  wide.PushLocalBack("settings_detail", [&backs]() { backs.push_back("section"); });
-  wide.PushLocalBack("settings_subpage", [&backs]() { backs.push_back("subpage"); });
-  wide.SetPrimaryPane("chat"); // a tapped chat in the section's place, no tab switch
-  EXPECT_EQ(backs, (std::vector<std::string>{"subpage", "section"})) << "top first";
-  EXPECT_FALSE(wide.HasLocalBack("settings_detail"));
-  EXPECT_EQ(wide.State().primary_pane_key, "chat");
-
-  backs.clear();
-  ShellHost& left = Host(LayoutMode::Expanded, NavTab::Me);
-  left.PushLocalBack("settings_detail", [&backs]() { backs.push_back("section"); });
-  left.OpenChat("t1", NavTab::Sessions);
-  EXPECT_EQ(backs, std::vector<std::string>{"section"}) << "the tab switch";
-  EXPECT_FALSE(left.HasLocalBack("settings_detail"));
-  EXPECT_TRUE(ProjectShellChromeSnapshot(left.State()).chat_shows);
+// A chat opened from Settings shows on Chats; Me keeps its section for the way back, as every tab keeps its stack
+// (AL002). Only a reset of the profile empties the stacks, and then each section's own back runs, top first.
+TEST(ShellRoutesTest, ASettingsSectionStaysOnMeAndOnlyAResetRunsItsBack) {
+  for (const LayoutMode mode : {LayoutMode::Compact, LayoutMode::Expanded}) {
+    ShellHost& host = Host(mode, NavTab::Me);
+    std::vector<std::string> backs;
+    host.PushLocalBack("settings_detail", [&backs]() { backs.push_back("section"); });
+    host.PushLocalBack("settings_subpage", [&backs]() { backs.push_back("subpage"); });
+    host.OpenChat("t1", NavTab::Sessions);
+    EXPECT_TRUE(backs.empty());
+    EXPECT_TRUE(host.HasLocalBack("settings_detail"));
+    EXPECT_TRUE(Snap(host).chat_shows);
+    host.ClearTabContext();
+    EXPECT_EQ(backs, (std::vector<std::string>{"subpage", "section"})) << "top first";
+    EXPECT_FALSE(host.HasLocalBack("settings_detail"));
+  }
 }

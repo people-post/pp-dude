@@ -39,7 +39,9 @@ ShellState WithChatPane(const LayoutMode mode) {
   state.layout_mode = mode;
   state.nav_tab = NavTab::Sessions;
   state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-  state.primary_pane_key = "chat";
+  if (mode == LayoutMode::Expanded) {
+    ShellLayout::Stack(state).OpenChat("t1"); // the wide column shows the stack's chat
+  }
   return state;
 }
 
@@ -98,7 +100,11 @@ TEST(ShellLayoutRmlTest, AWideContactsAndSettingsPageSayWhatToDoUntilSomethingIs
     state.panes.push_back({.spec = {.key = tab == NavTab::Contacts ? "contact_detail" : "settings_detail",
                                     .rml_path = "views/contact_detail.rml"},
                            .id = 1});
-    state.primary_pane_key = state.panes.back().spec.key.c_str();
+    if (tab == NavTab::Contacts) {
+      ShellLayout::Stack(state).PushPage({.spec = state.panes.back().spec, .id = 2, .picked = true});
+    } else {
+      ShellLayout::Stack(state).PushSection("settings_detail", {});
+    }
     const std::string picked = ShellLayoutRml(state, false, "").ShellRoot();
     EXPECT_FALSE(Has(picked, "shell-empty-state"));
   }

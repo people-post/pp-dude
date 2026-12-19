@@ -66,7 +66,13 @@ ShellState Wide(const NavTab tab, const char* primary) {
   if (primary[0] != '\0') {
     const bool chat = std::string(primary) == "chat";
     state.panes.push_back({.spec = {.key = primary, .rml_path = "views/chat.rml", .provides_composer = chat}, .id = 1});
-    state.primary_pane_key = primary;
+    if (chat) {
+      ShellLayout::Stack(state).OpenChat("t1");
+    } else if (std::string(primary) == "settings_detail") {
+      ShellLayout::Stack(state).PushSection("settings_detail", {});
+    } else {
+      ShellLayout::Stack(state).PushPage({.spec = state.panes.back().spec, .id = 2, .picked = true});
+    }
   }
   return state;
 }

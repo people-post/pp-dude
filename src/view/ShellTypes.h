@@ -199,6 +199,8 @@ struct BottomChromeSpec {
 struct PaneState {
   PaneSpec spec;
   int id = 0;
+  /** Shown for a pick in a list (ShellHost::ShowPage): beside the list, it needs no back of its own. */
+  bool picked = false;
 };
 
 /** What a tab's stack holds over the tab's own page (projects/nav-stacks DESIGN § 2). */
@@ -252,6 +254,10 @@ public:
   bool OpenChat(std::string thread_id = {});
   bool CloseChat();
   void PushPage(PaneState page);
+  /** Takes entries `from` to the top off, bottom first (a layout change moves them to another tab's stack). */
+  std::vector<NavEntry> Split(std::size_t from);
+  /** Puts `entries` on top, bottom first. */
+  void Append(std::vector<NavEntry> entries);
   /** Takes the top page off, with the sections opened inside it (they belong to its view). */
   std::optional<PaneState> PopPage();
   /** Pushes a section on top; one with this id already on the stack moves there. */
@@ -857,8 +863,6 @@ struct ShellState {
   bool chats_receiving = false;
   /** Expanded layout only: auxiliary pane width (dp, clamped by ShellLayout). */
   int auxiliary_width_dp = 320;
-
-  ui::String primary_pane_key;
 
   ui::String banner_message;
   /** Files are being dragged over the chat: the overlay on the chat pane says what dropping would do (ShellHost::SetDropHint). */

@@ -1,5 +1,6 @@
 // The desktop scrollbars (wide.rcss "Scrollbars (desktop)"): the thin bar has to be grabbable. Real stylesheets, the
 // real wide chat view, a mouse driven through the context (move, press on the bar, move down, release).
+#include "view/ShellLayout.h"
 #include "present/chat/ChatController.h"
 #include "view/chat/ChatPage.h"
 #include "view/chat/ChatDataModel.h"
@@ -609,7 +610,7 @@ protected:
     shell.layout_mode = LayoutMode::Expanded;
     shell.nav_tab = ai ? NavTab::Home : NavTab::Sessions;
     shell.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-    shell.primary_pane_key = "chat";
+    ShellLayout::Stack(shell).OpenChat("t1");
     std::string root = ShellLayoutRml(shell, false, "").ShellRoot();
     Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
     std::string composer = Asset("views/composer_wide.rml");

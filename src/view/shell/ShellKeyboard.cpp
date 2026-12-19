@@ -38,10 +38,6 @@ std::string ShellKeyboard::FrontOf(const ShellState& state) {
   if (state.layout_mode == LayoutMode::Compact && state.ai_drawer_open) {
     return front + "/drawer";
   }
-  if (state.layout_mode == LayoutMode::Expanded) {
-    front += "/pane:";
-    front += state.primary_pane_key.c_str();
-  }
   const NavStack& stack = ShellLayout::Stack(state);
   if (const NavEntry* top = stack.Top()) {
     switch (top->kind) {

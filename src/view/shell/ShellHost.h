@@ -186,7 +186,7 @@ public:
   /**
    * Phone AI page: the AI conversation list slides in from the left (DEV/PLAN-minimal-nav.md C). Opening first lets
    * go of the composer (keyboard down, its inset back to the home indicator's). No-op on the desktop. The drawer is
-   * closed again by its ✕ / scrim, a picked conversation (OpenCompactChat), a tab switch, the desktop layout, a call
+   * closed again by its ✕ / scrim, a picked conversation (OpenChatHere), a tab switch, the desktop layout, a call
    * screen or ring, a pushed page or layer, and the system back (HandleDismiss, before anything under it). Closing
    * lets go of the drawer's row swipes at once; its DOM goes on the next UI turn (RemountAiDrawer), never inside the
    * click that closed it.
@@ -233,15 +233,14 @@ public:
    * the page shown: a reset of the profile, the wide layout's tab switch, a notification tap's chat.
    */
   void ClearTabContext(bool keep_compact_chat = false);
-  void SetPrimaryPane(const std::string& key);
-  void ClearPrimaryPane();
   /** Routes (ShellNavigationPorts::open_chat, show_page, open_contacts; projects/adaptive-layout AL006). */
   void OpenChat(const std::string& thread_id, NavTab tab);
   int ShowPage(const PaneSpec& spec);
   int OpenContacts();
-  /** Phones: the chat showing `thread_id` on the shown tab's stack (ChatController opens the thread first). */
-  void OpenCompactChat(const std::string& thread_id);
-  void CloseCompactChat();
+  /** The chat showing `thread_id` on the shown tab's stack, as it is (OpenChat takes the stack back to its list first). */
+  void OpenChatHere(const std::string& thread_id);
+  /** The shown stack's chat goes (its back), the list shows. */
+  void CloseChat();
   /**
    * Pushes a page over what shows (on phones it slides in from the right, the page it covers drifting under it); the
    * back arrow, the edge swipe and the system back pop it. Returns its id (HasTransient, CloseTransient).
@@ -869,7 +868,7 @@ private:
   std::function<bool()> tap_cover_foreground_;
   /** A system modal is up (PlatformSystemModalUp by default); tests replace it. */
   std::function<bool()> tap_cover_os_modal_;
-  /** Between OpenTappedThread's brackets: the next OpenCompactChat is the tapped chat's. */
+  /** Between OpenTappedThread's brackets: the next OpenChatHere is the tapped chat's. */
   bool tapped_chat_opening_ = false;
   bool restore_focus_after_sync_ = false;
   ShellGestureAxisLock gesture_axis_lock_;
@@ -895,15 +894,8 @@ private:
   void PopStackToChat(NavStack& stack);
   /** A pushed page is off its stack: its owner hears it (SetOnTransientPopped). */
   void NotifyPagePopped(const PaneState& page);
-  /**
-   * The wide layout's page a list pick shows in the primary pane (ShowPage), until the wide layout holds its pages on
-   * the stacks too (projects/adaptive-layout al1): its owner hears it go as for a pushed page.
-   */
-  std::optional<PaneState> column_page_;
-  /** The column page is gone (another pane, a tab switch): its owner is told. */
-  void LeaveColumnPage();
-  /** The wide layout shows the Me stack's settings section in the primary pane; it goes with the section. */
-  void SyncSettingsSectionPane();
+  /** Pushes a page on the shown stack; `picked`: a list's pick (ShowPage), which needs no back beside the list. */
+  int PushPage(const PaneSpec& spec, bool picked);
   /** After pops or a tab switch: each view whose top-most page on the shown stack changed shows it (SetOnPageShown). */
   void NotifyPagesShown();
   bool ApplyAskSideFit(ui::ElementDocument* doc, bool opening);

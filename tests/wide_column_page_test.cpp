@@ -1,0 +1,182 @@
+// The wide layout's detail column shows the shown stack's top (projects/adaptive-layout AL002): a page pushed there
+// fills the column beside the list, with its back at its top and its content below that bar; a list's pick (a person
+// from the contacts list) has no back, the list being beside it.
+
+#include "common/runtime/AppRuntime.h"
+#include "i18n/LocalizationService.h"
+#include "platform/IAssetLocator.h"
+#include "view/shell/DataModelHost.h"
+#include "view/shell/DocumentLoader.h"
+#include "view/shell/ShellHost.h"
+#include "view/shell/ShellHostPorts.h"
+#include "view/ShellLayout.h"
+#include "view/ViewCatalog.h"
+
+#include <ui/core/Core.h>
+#include <ui/dom/Context.h>
+#include <ui/dom/Element.h>
+#include <ui/dom/ElementDocument.h>
+#include <ui/paint/RenderInterface.h>
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <string>
+
+namespace pbr {
+
+namespace {
+
+class NullRender : public ui::RenderInterface {
+public:
+  ui::CompiledGeometryHandle CompileGeometry(ui::Span<const ui::Vertex>, ui::Span<const int>) override { return 1; }
+  void RenderGeometry(ui::CompiledGeometryHandle, ui::Vector2f, ui::TextureHandle) override {}
+  void ReleaseGeometry(ui::CompiledGeometryHandle) override {}
+  ui::TextureHandle LoadTexture(ui::Vector2i&, const ui::String&) override { return 0; }
+  ui::TextureHandle GenerateTexture(ui::Span<const ui::byte>, ui::Vector2i) override { return 1; }
+  void ReleaseTexture(ui::TextureHandle) override {}
+  void EnableScissorRegion(bool) override {}
+  void SetScissorRegion(ui::Rectanglei) override {}
+};
+
+class AssetsLocator : public IAssetLocator {
+public:
+  std::string Resolve(const std::string& relative) const override {
+    return (std::filesystem::path(PP_BROWSER_ASSETS_DIR) / relative).string();
+  }
+};
+
+struct Box {
+  float left, top, right, bottom;
+};
+
+class WideColumnPageTest : public testing::Test {
+protected:
+  void SetUp() override {
+    ui::SetRenderInterface(&renderer_);
+    ASSERT_TRUE(ui::Initialise());
+    ASSERT_TRUE(ui::LoadFontFace(Path("fonts/LatoLatin-Regular.ttf")));
+    ASSERT_TRUE(ui::LoadFontFace(Path("fonts/Inter-Regular.ttf"), /*fallback_face=*/true));
+    ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+    LocalizationService::Instance().SetPreferredLanguage("en");
+    context_ = ui::CreateContext("wide-column-page-test", {1280, 800});
+    ASSERT_NE(context_, nullptr);
+    AppRuntime::ShutdownUI();
+    AppRuntime::InitializeUI();
+    IAssetLocator::SetInstance(&locator_);
+    ViewCatalog::ClearCache();
+    host_.Initialize(context_);
+    ASSERT_TRUE(host_.RegisterWindowModel(context_));
+    document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
+    ASSERT_NE(document_, nullptr);
+    host_.State().layout_mode = LayoutMode::Expanded;
+    ShellLayout::SyncLayoutModeString(host_.State());
+    host_.State().titlebar_visible = false;
+    host_.RegisterPane({.key = "sidebar", .rml_path = "views/sidebar.rml", .role = PaneRole::Secondary});
+    host_.RegisterPane({.key = "contacts", .rml_path = "views/contacts.rml", .role = PaneRole::Secondary});
+    host_.RegisterPane(
+        {.key = "chat", .rml_path = "views/chat.rml", .role = PaneRole::Primary, .provides_composer = true});
+    host_.RegisterPane({.key = "contact_detail", .rml_path = "views/contact_detail.rml"});
+    host_.SettleStartupCoverArm();
+  }
+
+  void TearDown() override {
+    Settle();
+    AppRuntime::ShutdownUI();
+    AppRuntime::InitializeUI();
+    IAssetLocator::SetInstance(nullptr);
+    ViewCatalog::ClearCache();
+    DocumentLoader::CloseActive(context_);
+    DataModelHost::Instance().Clear();
+    ui::RemoveContext("wide-column-page-test");
+    ui::Shutdown();
+    ui::SetRenderInterface(nullptr);
+  }
+
+  static std::string Path(const char* relative) { return std::string(PP_BROWSER_ASSETS_DIR) + "/" + relative; }
+
+  void Settle() {
+    host_.SyncLayout();
+    for (int i = 0; i < 4; ++i) {
+      AppRuntime::RunUITasks();
+      context_->Update();
+    }
+  }
+
+  ui::Element* Id(const char* id) { return document_->GetElementById(id); }
+
+  static Box BoxOf(ui::Element* element) {
+    const ui::Vector2f at = element->GetAbsoluteOffset(ui::BoxArea::Border);
+    const ui::Vector2f size = element->GetBox().GetSize(ui::BoxArea::Border);
+    return {at.x, at.y, at.x + size.x, at.y + size.y};
+  }
+
+  /** The column page's back button (null: none). */
+  ui::Element* Back() {
+    ui::Element* page = Id("shell-column-page");
+    return page ? page->QuerySelector(".shell-back-btn") : nullptr;
+  }
+
+  NullRender renderer_;
+  AssetsLocator locator_;
+  ShellHost host_;
+  ui::Context* context_ = nullptr;
+  ui::ElementDocument* document_ = nullptr;
+};
+
+} // namespace
+
+TEST_F(WideColumnPageTest, APagePushedOverTheChatFillsTheColumnBesideTheListWithItsBackOnTop) {
+  host_.SelectNavTab(NavTab::Sessions);
+  host_.OpenChatHere("t1");
+  Settle();
+  ui::Element* list = Id("shell-nav-content-mount");
+  ASSERT_NE(list, nullptr);
+  const Box list_box = BoxOf(list);
+  ASSERT_NE(Id("pane-chat"), nullptr);
+  const Box chat_box = BoxOf(Id("pane-chat"));
+
+  host_.PushTransient({.key = "group_list", .rml_path = "views/group_list.rml"});
+  Settle();
+  ui::Element* page = Id("shell-column-page");
+  ASSERT_NE(page, nullptr);
+  EXPECT_NE(list, nullptr) << "the list stays beside";
+  const Box column = BoxOf(page);
+  EXPECT_GE(column.left, list_box.right - 1.f) << "right of the list";
+  EXPECT_NEAR(column.left, chat_box.left, 1.f) << "where the chat was";
+  EXPECT_NEAR(column.right, chat_box.right, 1.f);
+  EXPECT_NEAR(column.top, chat_box.top, 1.f);
+  EXPECT_NEAR(column.bottom, chat_box.bottom, 1.f) << "the column's full height";
+
+  ui::Element* back = Back();
+  ASSERT_NE(back, nullptr) << "over the chat: a back";
+  const Box back_box = BoxOf(back);
+  EXPECT_GE(back_box.left, column.left);
+  EXPECT_LT(back_box.top, column.top + 48.f) << "at the column's top";
+  ui::Element* body = Id("pane-body-group_list");
+  ASSERT_NE(body, nullptr);
+  const Box body_box = BoxOf(body);
+  EXPECT_GE(body_box.top, BoxOf(back->GetParentNode()).bottom - 1.f) << "the page starts below its bar";
+  EXPECT_GE(body_box.left, column.left - 1.f);
+  EXPECT_LE(body_box.right, column.right + 1.f);
+  EXPECT_NEAR(body_box.bottom, column.bottom, 1.f) << "and fills the rest of the column";
+}
+
+TEST_F(WideColumnPageTest, AListsPickHasNoBackAndStartsAtTheColumnsTop) {
+  host_.SelectNavTab(NavTab::Contacts);
+  (void)host_.ShowPage({.key = "contact_detail"});
+  Settle();
+  ui::Element* page = Id("shell-column-page");
+  ASSERT_NE(page, nullptr);
+  EXPECT_EQ(Back(), nullptr) << "the list is beside it";
+  const Box column = BoxOf(page);
+  EXPECT_GE(column.left, BoxOf(Id("shell-nav-content-mount")).right - 1.f);
+  ui::Element* body = Id("pane-body-contact_detail");
+  ASSERT_NE(body, nullptr);
+  EXPECT_NEAR(BoxOf(body).top, column.top, 1.f) << "no bar to clear";
+  ASSERT_NE(body->GetFirstChild(), nullptr);
+  EXPECT_NEAR(body->GetFirstChild()->GetAbsoluteOffset(ui::BoxArea::Content).y, column.top, 1.f)
+      << "as the wide pane showed it: no room kept for a bar";
+  EXPECT_NEAR(BoxOf(body).bottom, column.bottom, 1.f);
+}
+
+} // namespace pbr

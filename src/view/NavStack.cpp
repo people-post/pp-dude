@@ -76,6 +76,22 @@ void NavStack::PushPage(PaneState page) {
   entries_.push_back(NavEntry{.kind = NavEntryKind::Page, .page = std::move(page)});
 }
 
+std::vector<NavEntry> NavStack::Split(const std::size_t from) {
+  if (from >= entries_.size()) {
+    return {};
+  }
+  std::vector<NavEntry> taken(std::make_move_iterator(entries_.begin() + static_cast<std::ptrdiff_t>(from)),
+                              std::make_move_iterator(entries_.end()));
+  entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(from), entries_.end());
+  return taken;
+}
+
+void NavStack::Append(std::vector<NavEntry> entries) {
+  for (NavEntry& entry : entries) {
+    entries_.push_back(std::move(entry));
+  }
+}
+
 std::optional<PaneState> NavStack::PopPage() {
   const auto top = std::find_if(entries_.rbegin(), entries_.rend(), IsPage);
   if (top == entries_.rend()) {

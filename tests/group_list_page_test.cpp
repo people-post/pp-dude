@@ -94,7 +94,6 @@ protected:
       }
     };
     nav.select_nav_tab = [this](NavTab tab) { tab_ = tab; };
-    nav.set_primary_pane = [this](const std::string& key) { pane_ = key; };
     controller_.BindShellNavigation(nav);
 
     MessagingContactsPorts ports;
@@ -186,27 +185,22 @@ TEST_F(GroupListPageTest, ThePagesHaveTheirNamesInTheStackBar) {
   EXPECT_EQ(controller_.PageTitle("people_picker", 6), "") << "not this controller's";
 }
 
-// Phones have no Contacts tab (projects/nav-stacks NV006): a window narrowed on it shows Chats with Contacts pushed,
-// and widened on that page shows the tab again.
-TEST_F(GroupListPageTest, TheContactsPageAndTheWideTabFollowTheLayout) {
-  layout_ = LayoutMode::Expanded;
-  controller_.OnLayoutModeChanged();
-  EXPECT_TRUE(pages_.empty()) << "wide on Chats: nothing to do";
-  EXPECT_EQ(tab_, NavTab::Sessions);
-
+// Phones have no Contacts tab (projects/nav-stacks NV006): the shell maps the tab and the pushed contacts page onto
+// each other on a layout change (ShellHostPhoneTabsTest.TheContactsTabAndThePhonesContactsPageMapOntoEachOther). The
+// controller pushes and switches nothing itself; it learns of a contacts page the shell pushed and of its pop.
+TEST_F(GroupListPageTest, TheShellMapsTheContactsPageAndTheControllerKnowsIt) {
   shown_tab_ = NavTab::Contacts;
   layout_ = LayoutMode::Compact;
   controller_.OnLayoutModeChanged();
-  EXPECT_EQ(tab_, NavTab::Sessions);
-  EXPECT_EQ(pages_, (std::vector<std::string>{"contacts"}));
-  EXPECT_TRUE(controller_.ContactsPageOpen());
-
-  shown_tab_ = NavTab::Sessions;
-  layout_ = LayoutMode::Expanded;
-  controller_.OnLayoutModeChanged();
-  EXPECT_TRUE(pages_.empty());
+  EXPECT_TRUE(pages_.empty()) << "the shell's mapping, not the controller's";
+  EXPECT_EQ(tab_, NavTab::Sessions) << "no tab switch from the controller";
   EXPECT_FALSE(controller_.ContactsPageOpen());
-  EXPECT_EQ(tab_, NavTab::Contacts);
+
+  controller_.OnContactsPageShown(7); // the page the shell pushed for the list
+  EXPECT_TRUE(controller_.ContactsPageOpen());
+  controller_.OnContactsPageShown(7);
+  controller_.OnContactsPagePopped(7);
+  EXPECT_FALSE(controller_.ContactsPageOpen()) << "known once, gone with its pop";
 }
 
 // A contacts refresh runs at every incoming message: with neither the Groups page, New chat nor the Contacts page on

@@ -18,14 +18,15 @@ struct ShellChromeSnapshot {
   NavTab nav_tab = NavTab::Home;
   /** Top transient pane is `settings_detail`. */
   bool settings_detail_transient = false;
-  /** Expanded Me primary pane shows settings detail. */
+  /** The wide column shows the settings section. */
   bool settings_detail_primary = false;
   /** Top transient pane is `contact_detail`. */
   bool contact_detail_transient = false;
   /** The shown stack's top pushed page's view key ("" none). */
   std::string top_page_key;
-  /** Expanded Contacts primary pane shows contact detail. */
+  /** The wide column shows a person's page. */
   bool contact_detail_primary = false;
+  /** The wide layout's detail column: the view it shows (ShellLayout::ColumnKey); "" on the phone. */
   std::string primary_pane_key;
   NavBadgeState nav_badges{};
   std::string banner_message;
@@ -96,11 +97,12 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   snap.touch_platform = ViewOnMobile();
   const PaneState* top_page = ShellLayout::Stack(state).TopPage();
   snap.settings_detail_transient = top_page && top_page->spec.key == "settings_detail";
-  snap.settings_detail_primary = state.primary_pane_key == "settings_detail";
+  const bool wide = state.layout_mode != LayoutMode::Compact;
+  snap.primary_pane_key = wide ? ShellLayout::ColumnKey(state) : std::string();
+  snap.settings_detail_primary = snap.primary_pane_key == "settings_detail";
   snap.contact_detail_transient = top_page && top_page->spec.key == "contact_detail";
   snap.top_page_key = top_page ? top_page->spec.key : std::string();
-  snap.contact_detail_primary = state.primary_pane_key == "contact_detail";
-  snap.primary_pane_key = state.primary_pane_key.c_str();
+  snap.contact_detail_primary = snap.primary_pane_key == "contact_detail";
   snap.nav_badges = state.nav_badges;
   snap.banner_message = state.banner_message.c_str();
   snap.auxiliary_open = state.auxiliary_open;
@@ -131,7 +133,7 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
                          (state.layout_mode == LayoutMode::Compact && state.nav_tab == NavTab::Me);
   const bool compact = state.layout_mode == LayoutMode::Compact;
   snap.chat_shows =
-      compact ? snap.compact_chat_open : state.primary_pane_key == "chat" && !snap.call_picture_covers_chat;
+      compact ? snap.compact_chat_open : snap.primary_pane_key == "chat" && !snap.call_picture_covers_chat;
   snap.side_panel_fits = !compact;
   snap.home_shows_widgets = compact;
   snap.contacts_tab = !compact;
@@ -172,8 +174,6 @@ struct ShellNavigationPorts {
   std::function<void(NavTab tab)> select_nav_tab;
   /** Something is about to open on `tab` (a chat, a settings section): shown at its first page (ShellHost::SelectNavTabToOpen). */
   std::function<void(NavTab tab)> select_nav_tab_to_open;
-  std::function<void()> clear_primary_pane;
-  std::function<void(const std::string& key)> set_primary_pane;
   /** A page pushed over what shows (ShellHost::PushTransient); returns its id. */
   std::function<int(const PaneSpec& spec)> push_transient;
   std::function<void()> pop_transient;
@@ -185,8 +185,8 @@ struct ShellNavigationPorts {
   std::function<void(int page_id)> close_transient;
   /** Pops every pushed page of the shown stack (leaving for a chat from a page pushed over another chat). */
   std::function<void()> pop_all_transients;
-  std::function<void(const std::string& thread_id)> open_compact_chat;
-  std::function<void()> close_compact_chat;
+  /** The shown stack's chat goes: its list shows (ShellHost::CloseChat). */
+  std::function<void()> close_chat;
   /** Instant dismiss (Escape / local-back commit). Returns true when consumed. */
   std::function<bool()> request_dismiss_instant;
   std::function<void()> refresh_dismiss_gestures;

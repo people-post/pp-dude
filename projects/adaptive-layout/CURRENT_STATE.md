@@ -20,18 +20,19 @@
     again, as today, until step 3.
 - Step 2 is in: the people picker, Settings, Contacts and Chat take the routes and the snapshot facts, plus
   `touch_platform` (one flow per platform). A Settings section goes by its own back however it goes.
-- Step 3, the plan (view, one commit with its tests):
-  - The wide column shows the shown stack's top: the chat, a page (with a back, except a list pick at the bottom),
-    the settings section, else the tab's first page (Home) or the empty state. `ShellLayout::ColumnKey` replaces
-    `primary_pane_key`; `set_primary_pane`, `clear_primary_pane`, the column-page adapter and the full-window pushed
-    layer go.
-  - Routes act the same in both layouts; `open_compact_chat` goes and `close_compact_chat` becomes `close_chat`.
-  - Tabs keep their stacks on wide; `ClearTabContext` stays only for a profile reset.
-  - A layout change keeps every stack. The shell maps the Contacts tab and the phone's contacts page onto each other
-    (the list and what is over it move between the Contacts stack and the shown stack), and the contacts controller's
-    layout code goes; it asks the shell whether a contacts page is open.
-  - The view-side leftovers: the QR sides, the contacts view's `compact_layout`, `CallRowInputs.wide`, the group info's
-    `compact` port, `DropPaneContains`, `OpenChatSwitchesToChats`, Home's `set_primary_pane("home")`.
+- Step 3 is built: the wide layout runs on the tabs' stacks.
+  - The detail column shows the shown stack's top (`ShellLayout::ColumnKey`): the chat, a pushed page with its back
+    (`ShellLayoutRml::ColumnPage`; a list's pick has none), the settings section, else Home's first page or the empty
+    state. `primary_pane_key`, `set_primary_pane`, `clear_primary_pane`, `open_compact_chat` and the full-window
+    pushed layer are gone; `close_compact_chat` is `close_chat`.
+  - Tabs keep their stacks on wide; a second pick of AI empties Home's stack. `ClearTabContext` is only the profile
+    reset's, and runs each section's back.
+  - A layout change keeps every stack. The shell maps the Contacts tab and the phone's contacts page onto each other;
+    the contacts controller only follows the view hint.
+  - The ask-AI side panel closes whenever the column stops showing the chat (one check before each layout sync).
+- Moved to al2, where a column is split or stacked of its own: the QR sides, the contacts view's `compact_layout`,
+  `CallRowInputs.wide`, the group info's `compact` port, `DropPaneContains`, `OpenChatSwitchesToChats`.
+- Next: al2, the widths.
 
-Until al1 ends, the code is as § 1 of [DESIGN.md](DESIGN.md) describes. [WINDOW_SHELL.md](../../docs/ui/WINDOW_SHELL.md)
+Until al2 ends, the widths are as § 1 of [DESIGN.md](DESIGN.md) describes. [WINDOW_SHELL.md](../../docs/ui/WINDOW_SHELL.md)
 is the reference for what runs.

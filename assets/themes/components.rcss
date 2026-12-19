@@ -5339,6 +5339,26 @@ select selectbox option {
   box-sizing: border-box;
 }
 
+/* The wide layout's detail column holding a pushed page (ShellLayoutRml::ColumnPage, adaptive-layout AL002): the page
+   fills the column beside the list; its back bar sits over the column's top and the page starts below it. A list's
+   pick has no bar and starts at the top. */
+.shell-column-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.shell-column-page > .shell-pane {
+  flex: 1;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.shell-column-page.shell-column-page--back > .shell-pane-transient {
+  padding-top: 48dp;
+}
+
 /* Phones: the pushed pages start under their bar and keep their first row clear of it at rest. */
 .shell-layer-transient.shell-layer-compact .shell-pane-transient {
   padding-top: 0;

@@ -1,3 +1,4 @@
+#include "view/ShellLayout.h"
 #include "view/shell/ShellCallChromeRml.h"
 #include "view/CallChromeSync.h"
 #include "i18n/LocalizationService.h"
@@ -655,7 +656,7 @@ TEST(ShellCallChromeRmlTest, EachPlaceHasItsOwnChromeAndEachCanHangUp) {
 // hang-up key.
 TEST(ShellCallChromeRmlTest, WithNoCallSlotTheWideCardFloatsAtTheWindowsTop) {
   ShellState wide = WideCall(true);
-  wide.primary_pane_key = "not_a_registered_pane";
+  ShellLayout::Stack(wide).PushPage({.spec = {.key = "not_a_registered_pane"}, .id = 99});
   const std::string rml = CallInProgressRml(wide);
   EXPECT_TRUE(Has(rml, "call-ring-float"));
   EXPECT_TRUE(Has(rml, "id=\"call-live-card\""));

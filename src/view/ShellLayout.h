@@ -3,6 +3,7 @@
 #include "view/ShellTypes.h"
 
 #include <optional>
+#include <string>
 #include "view/types/Names.h"
 
 namespace pp::dude::view {
@@ -32,6 +33,13 @@ struct ShellLayout {
   static const NavStack& StackOf(const ShellState& state, NavTab tab);
   /** Phones: the shown tab's stack has the chat. */
   static bool ChatOpen(const ShellState& state);
+  /**
+   * The wide layout's detail column: the view of the shown stack's top entry (a pushed page's key, "settings_detail" for
+   * a settings section, "chat"), else the tab's first page ("home" on Home; "" is the empty state of the other tabs).
+   */
+  static std::string ColumnKey(const ShellState& state);
+  /** The wide column has a back: its top is a pushed page, unless it is a list's pick with nothing under it. */
+  static bool ColumnBackShown(const ShellState& state);
   /** The view a stack's bar shows the items of (projects/nav-stacks § 3): `entry`'s, or with none the tab's first page's
    *  (Home: "home", else NavContentKey). A chat is "chat", a pushed page its key, a settings section its name. */
   static std::string StackBarView(const ShellState& state, const NavEntry* entry);

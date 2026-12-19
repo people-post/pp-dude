@@ -137,8 +137,10 @@ public:
   /** The layout changed: the phone's Contacts page and the wide layout's tab map onto each other. */
   /** Until adaptive-layout al1 step 3 keeps the stacks across a layout change: the wide layout's contact column and the
    *  phone's contact page are mapped onto each other here. */
+  /** The layout changed: the view's hint follows (the shell keeps the pages). */
   void OnLayoutModeChanged();
-  void SyncLayoutMode();
+  /** A contacts page the shell pushed itself (a layout change from the Contacts tab) is this list's too. */
+  void OnContactsPageShown(int page_id);
   /** Reload list from store (e.g. after AI add_contact while tab is open). */
   void Refresh();
   /**
@@ -405,8 +407,6 @@ private:
    * user is; the contact page it covers keeps its own.
    */
   void PushPersonPage(const std::function<bool()>& fill);
-  /** Phones: pushes a Contacts page on the shown stack and keeps its id. */
-  void PushContactsPage();
   /** The selected contact cannot be messaged yet: ask for its account's card again (#409). */
   void MaybeRefreshContactCard(const std::string& contact_id);
   bool CloseContactDetailPane();

@@ -1033,8 +1033,7 @@ private:
   void ShellSelectNavTab(NavTab tab);
   /** A chat is about to open on `tab`: on phones the tab shows at its first page (ShellHost::SelectNavTabToOpen). */
   void ShellSelectNavTabToOpen(NavTab tab);
-  void ShellSetPrimaryPane(const std::string& key);
-  void ShellCloseCompactChat();
+  void ShellCloseChat();
   void ShellSetActivity(bool visible, const ui::String& message = {}) override;
   void ShellRemountNavRail();
   void ShowToast(const std::string& message, ToastDuration duration = ToastDuration::Short) override;

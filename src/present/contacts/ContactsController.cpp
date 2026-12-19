@@ -622,34 +622,6 @@ void ContactsController::SetShowAdvanced(const bool advanced) {
   model_.Dirty("advanced");
 }
 
-void ContactsController::SyncLayoutMode() {
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  const bool compact = chrome.layout_mode == LayoutMode::Compact;
-  if (view().compact_layout == compact) {
-    return;
-  }
-
-  view().compact_layout = compact;
-  if (!compact) {
-    if (IsContactDetailTransientActive(chrome) && shell_navigation_.pop_transient) {
-      shell_navigation_.pop_transient();
-    }
-    if (!view().selected.id.empty() && shell_navigation_.set_primary_pane) {
-      shell_navigation_.set_primary_pane("contact_detail");
-    }
-  } else if (!view().selected.id.empty()) {
-    if (shell_navigation_.clear_primary_pane) {
-      shell_navigation_.clear_primary_pane();
-    }
-    if (!IsContactDetailTransientActive(chrome)) {
-      PushDetailPage(std::nullopt);
-    }
-  } else if (IsContactDetailTransientActive(chrome) && shell_navigation_.pop_transient) {
-    shell_navigation_.pop_transient();
-  }
-  DirtyAll();
-}
-
 void ContactsController::SyncFromStore() {
   view().contacts.clear();
   view().contact_sections.clear();
@@ -742,12 +714,6 @@ void ContactsController::ShowContacts() {
   }
 }
 
-void ContactsController::PushContactsPage() {
-  if (shell_navigation_.push_page) {
-    contacts_page_ids_.push_back(shell_navigation_.push_page(PaneSpec{.key = "contacts", .hides_tab_bar = true}));
-  }
-}
-
 std::string ContactsController::PageTitle(const std::string& key, const int page_id) const {
   if (key == "contact_detail") {
     if (page_id == shown_detail_page_) {
@@ -778,35 +744,17 @@ void ContactsController::OnContactsPagePopped(const int page_id) {
   std::erase(contacts_page_ids_, page_id);
 }
 
-void ContactsController::OnLayoutModeChanged() {
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  if (chrome.layout_mode == LayoutMode::Compact) {
-    if (chrome.nav_tab != NavTab::Contacts) {
-      return;
-    }
-    // Phones have no Contacts tab: Chats, with the list pushed over it and the contact the wide pane showed over that.
-    if (shell_navigation_.select_nav_tab) {
-      shell_navigation_.select_nav_tab(NavTab::Sessions);
-    }
-    PushContactsPage();
-    SyncLayoutMode();
-  } else {
-    // The wide layout has the Contacts tab: a Contacts page on the shown stack (the shell dropped the other tabs')
-    // becomes it, with what was over it.
-    const bool was_shown = !contacts_page_ids_.empty();
-    for (const int page_id : std::vector<int>(contacts_page_ids_)) {
-      if (shell_navigation_.close_transient) {
-        shell_navigation_.close_transient(page_id);
-      }
-    }
-    contacts_page_ids_.clear();
-    if (was_shown && shell_navigation_.select_nav_tab) {
-      shell_navigation_.select_nav_tab(NavTab::Contacts);
-    }
-    if (ChromeSnapshot().nav_tab == NavTab::Contacts) {
-      SyncLayoutMode();
-    }
+void ContactsController::OnContactsPageShown(const int page_id) {
+  if (std::find(contacts_page_ids_.begin(), contacts_page_ids_.end(), page_id) == contacts_page_ids_.end()) {
+    contacts_page_ids_.push_back(page_id);
   }
+}
+
+void ContactsController::OnLayoutModeChanged() {
+  // The shell keeps every page and maps the Contacts tab and the phone's contacts page onto each other (adaptive-layout
+  // AL002). The view's hint follows the layout until the view takes it from its column (al2).
+  view().compact_layout = ChromeSnapshot().layout_mode == LayoutMode::Compact;
+  DirtyAll();
 }
 
 void ContactsController::OnNavTabActivated() {

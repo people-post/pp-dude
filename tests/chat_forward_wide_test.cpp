@@ -2,6 +2,7 @@
 // "N selected / Cancel" and the bottom Forward bar stay inside the conversation column) and the "Forward to" card
 // (people_picker_wide.rml) staying inside its window. The real views and stylesheets, the real shell markup; the
 // catalog is loaded in each language directly, not through the app's language choice.
+#include "view/ShellLayout.h"
 #include "present/ChatPresenter.h"
 #include "present/MessageForward.h"
 #include "i18n/LocalizationService.h"
@@ -217,7 +218,7 @@ TEST_F(ForwardWideTest, WideSelectionModeKeepsTheTopAndBottomBarsInsideTheChatCo
       state.nav_tab = NavTab::Sessions;
       state.panes.push_back(
           {.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-      state.primary_pane_key = "chat";
+      ShellLayout::Stack(state).OpenChat("t1");
       LoadShell(window, state, [](std::string& root) {
         Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
         Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
@@ -297,7 +298,7 @@ TEST_F(ForwardWideTest, WideForwardBarTakesItsOwnClicksAndKeepsTheLastRowClear) 
     state.layout_mode = LayoutMode::Expanded;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-    state.primary_pane_key = "chat";
+    ShellLayout::Stack(state).OpenChat("t1");
     LoadShell(window, state, [](std::string& root) {
       Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
       Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
@@ -463,7 +464,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideKeepsEveryButtonAndRowInsideTheCard) {
       state.desktop_computer = true;
       state.panes.push_back(
           {.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-      state.primary_pane_key = "chat";
+      ShellLayout::Stack(state).OpenChat("t1");
       OverlayEntry layer;
       layer.id = 7;
       layer.key = opened.key;
@@ -619,7 +620,7 @@ TEST_F(ForwardWideTest, WideAttachmentRowsHaveCheckboxesInSelectionMode) {
     state.layout_mode = LayoutMode::Expanded;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-    state.primary_pane_key = "chat";
+    ShellLayout::Stack(state).OpenChat("t1");
     LoadShell(window, state, [](std::string& root) {
       Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
       Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
@@ -762,7 +763,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
       state.desktop_computer = true;
       state.panes.push_back(
           {.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-      state.primary_pane_key = "chat";
+      ShellLayout::Stack(state).OpenChat("t1");
       OverlayEntry layer;
       layer.id = 7;
       layer.key = opened.key;
@@ -891,7 +892,7 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
         state.desktop_computer = true;
         state.panes.push_back(
             {.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-        state.primary_pane_key = "chat";
+        ShellLayout::Stack(state).OpenChat("t1");
         OverlayEntry layer;
         layer.id = 7;
         layer.key = "forward_progress";

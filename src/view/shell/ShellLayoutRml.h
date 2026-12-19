@@ -72,6 +72,8 @@ private:
   std::string ExpandedBase() const;
   std::string CompactBase() const;
   std::string TransientLayer() const;
+  /** The wide layout: a pushed page in the detail column, with its back. */
+  std::string ColumnPage(const PaneState& page) const;
   /** One pushed page; `under`: the one the top page covers (TransientUnder), drifted and dimmed. */
   std::string TransientPage(const PaneState& page, bool under) const;
   std::string Overlays() const;

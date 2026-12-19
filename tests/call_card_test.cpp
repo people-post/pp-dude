@@ -270,15 +270,29 @@ protected:
     }
   }
 
+  /** The wide column shows `key` on the shown tab: its stack holds just that (none: the tab's first page). */
+  void ShowInColumn(const std::string& key) {
+    while (ShellLayout::Stack(host_.State()).HasPages()) {
+      host_.PopTransient();
+    }
+    host_.ClearLocalBack("settings_detail");
+    host_.CloseChat();
+    if (key == "chat") {
+      host_.OpenChatHere("t1");
+    } else if (key == "settings_detail") {
+      host_.PushLocalBack("settings_detail", []() {});
+    } else if (key == "contact_detail") {
+      (void)host_.ShowPage({.key = key});
+    } else if (!key.empty() && key != "home") {
+      (void)host_.PushTransient({.key = key});
+    }
+  }
+
   /** The wide window showing `key` as the main pane (or the nav tab's empty state for ""); `thread` is the open chat. */
   void Show(const std::string& key, const NavTab tab = NavTab::Sessions, const char* thread = "t1") {
     open_thread_ = key == "chat" ? thread : "";
     host_.SelectNavTab(tab);
-    if (key.empty()) {
-      host_.ClearPrimaryPane();
-    } else {
-      host_.SetPrimaryPane(key);
-    }
+    ShowInColumn(key);
     host_.SyncLayout();
     Settle();
   }
@@ -1543,7 +1557,7 @@ TEST_F(CallCardTest, ShowVideoIsRightAfterAChatToChatSwitchWithThePictureCollaps
 // hang-up key, floating at the window's top in the root mount.
 TEST_F(CallCardTest, WithNoCallSlotTheCardFloatsAtTheWindowsTopWithItsHangUpKey) {
   Show("chat");
-  host_.SetPrimaryPane("not_a_registered_pane");
+  ShowInColumn("not_a_registered_pane");
   host_.SyncLayout();
   Settle();
   ASSERT_TRUE(ShellLayoutRml::CallSlotKey(host_.State()).empty()) << "the premise: no slot here";
@@ -1570,12 +1584,12 @@ TEST_F(CallCardTest, APushedPageFloatsTheCardWithItsHangUpOverItAndPoppingPutsIt
       ASSERT_EQ(video ? Picture() != nullptr : Card() != nullptr, true) << "the premise: in the pane first";
       host_.PushTransient({.key = key, .rml_path = std::string("views/") + key + ".rml"});
       Settle();
-      ASSERT_NE(Id("shell-transient-layer"), nullptr);
+      ASSERT_NE(Id("shell-column-page"), nullptr);
       ASSERT_NE(Card(), nullptr) << "a pushed page never hides the call";
       EXPECT_TRUE(Within(Card(), Id("shell-call-in-progress-mount"))) << "in the root mount";
       EXPECT_EQ(Picture(), nullptr) << "nothing left under the page";
       EXPECT_FALSE(host_.CallPictureOnScreen()) << "no frames for a picture nobody can see";
-      EXPECT_EQ(Id("pane-call-live-chat")->GetNumChildren(), 0) << "the pane's slot is empty";
+      EXPECT_EQ(Id("pane-call-live-chat"), nullptr) << "the chat is under the page in its column: no slot shows";
       const Box card = BoxOf(Card());
       EXPECT_GE(card.left, 0.f);
       EXPECT_GE(card.top, 0.f);
@@ -1584,7 +1598,7 @@ TEST_F(CallCardTest, APushedPageFloatsTheCardWithItsHangUpOverItAndPoppingPutsIt
       EXPECT_LT(card.top, 40.f) << "at the top of the window";
       EXPECT_FLOAT_EQ(card.H(), static_cast<float>(kCallCardHeightDp)) << "the same card, its own height";
       EXPECT_GT(Id("shell-call-in-progress-mount")->GetProperty<float>("z-index"),
-                Id("shell-transient-layer")->GetProperty<float>("z-index"))
+                Id("shell-column-page")->GetProperty<float>("z-index"))
           << "above the page";
       ASSERT_NE(Id("call-live-end"), nullptr);
       EXPECT_TRUE(Reachable(Id("call-live-end")));
@@ -1594,7 +1608,7 @@ TEST_F(CallCardTest, APushedPageFloatsTheCardWithItsHangUpOverItAndPoppingPutsIt
 
       host_.PopTransient();
       Settle();
-      EXPECT_EQ(Id("shell-transient-layer"), nullptr);
+      EXPECT_EQ(Id("shell-column-page"), nullptr);
       EXPECT_EQ(Id("shell-call-in-progress-mount")->GetNumChildren(), 0) << "nothing floats any more";
       ui::Element* back = video ? Picture() : Card();
       ASSERT_NE(back, nullptr) << "back in the pane";
@@ -1758,7 +1772,7 @@ TEST_P(CallCardBothFloatTest, TheCallCardSitsUnderTheRingCardWithMuteAndEndReach
     host_.PushTransient({.key = "blocked_people", .rml_path = "views/blocked_people.rml"});
   } else {
     Show("chat");
-    host_.SetPrimaryPane("not_a_registered_pane");
+    ShowInColumn("not_a_registered_pane");
     host_.SyncLayout();
   }
   Settle();
@@ -1997,9 +2011,9 @@ TEST_F(CallCardTest, EscapeClosesAPushedPageBeforeTheSpotlightOrTheFilledPicture
   Apply(GroupCall("g1", "11"));
   host_.PushTransient({.key = "blocked_people", .rml_path = "views/blocked_people.rml"});
   Settle();
-  ASSERT_NE(Id("shell-transient-layer"), nullptr);
+  ASSERT_NE(Id("shell-column-page"), nullptr);
   Escape();
-  EXPECT_EQ(Id("shell-transient-layer"), nullptr) << "the page closes first";
+  EXPECT_EQ(Id("shell-column-page"), nullptr) << "the page closes first";
   EXPECT_EQ(grids_, 0) << "the spotlight stays";
   Escape();
   EXPECT_EQ(grids_, 1) << "then the spotlight";
@@ -2012,7 +2026,7 @@ TEST_F(CallCardTest, EscapeClosesAPushedPageBeforeTheSpotlightOrTheFilledPicture
   host_.PushTransient({.key = "blocked_people", .rml_path = "views/blocked_people.rml"});
   Settle();
   Escape();
-  EXPECT_EQ(Id("shell-transient-layer"), nullptr) << "the page closes first";
+  EXPECT_EQ(Id("shell-column-page"), nullptr) << "the page closes first";
   EXPECT_EQ(host_.State().call_picture, CallPicture::FillColumn) << "the picture as it was";
 }
 
