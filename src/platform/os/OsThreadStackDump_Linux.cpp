@@ -53,9 +53,29 @@ void DumpAllThreadStacks() {
   std::this_thread::sleep_for(std::chrono::milliseconds(300));
 }
 
+std::vector<std::string> CurrentThreadStack(const std::size_t skip, const std::size_t max_frames) {
+  std::vector<std::string> out;
+  void* frames[64];
+  const int n = backtrace(frames, 64);
+  char** symbols = backtrace_symbols(frames, n);
+  if (symbols == nullptr) {
+    return out;
+  }
+  // Frame 0 is this function.
+  for (std::size_t i = 1 + skip; i < static_cast<std::size_t>(n) && out.size() < max_frames; ++i) {
+    out.emplace_back(symbols[i]);
+  }
+  std::free(symbols); // backtrace_symbols' one malloc'd block
+  return out;
+}
+
 #else
 
 void DumpAllThreadStacks() {}
+
+std::vector<std::string> CurrentThreadStack(std::size_t /*skip*/, std::size_t /*max_frames*/) {
+  return {};
+}
 
 #endif
 

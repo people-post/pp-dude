@@ -737,13 +737,22 @@ void ReportIoLockInSdlWatch() {
 /**
  * Debug builds: each place a thread off the mesh's io lane still waits for its turn (#816, step 5), logged the first
  * time and then at each power of two, with its count. Setup and teardown calls are marked and not told; this lists
- * what is left. Runs before the lock is taken, on any thread: it takes no lock but its own.
+ * what is left. A call inside Amp names no site: its top frames do (where the platform has a backtrace). Runs before
+ * the lock is taken, on any thread: it takes no lock but its own.
  */
 void ReportOffLaneLock(const pp::amp::IoLaneMutex::CallSite where) {
   static std::mutex mu;
   static std::unordered_map<std::string, uint64_t> seen;
-  const std::string site =
-      where.file != nullptr ? std::string(where.file) + ":" + std::to_string(where.line) : "a call inside Amp";
+  std::string site;
+  if (where.file != nullptr) {
+    site = std::string(where.file) + ":" + std::to_string(where.line);
+  } else {
+    site = "a call inside Amp";
+    constexpr std::size_t kFrames = 8; // past the lock's own frames, to the caller that waits
+    for (const std::string& frame : os::CurrentThreadStack(/*skip=*/1, kFrames)) {
+      site += "\n    " + frame;
+    }
+  }
   uint64_t count = 0;
   {
     std::lock_guard lock(mu);

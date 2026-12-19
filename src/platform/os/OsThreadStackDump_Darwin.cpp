@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <csignal>
+#include <cstdlib>
 #include <cstdio>
 #include <execinfo.h>
 #include <mach/mach.h>
@@ -62,6 +63,22 @@ void DumpAllThreadStacks() {
   mach_port_deallocate(mach_task_self(), self);
   vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(threads), count * sizeof(thread_act_t));
   std::this_thread::sleep_for(std::chrono::milliseconds(300));
+}
+
+std::vector<std::string> CurrentThreadStack(const std::size_t skip, const std::size_t max_frames) {
+  std::vector<std::string> out;
+  void* frames[64];
+  const int n = backtrace(frames, 64);
+  char** symbols = backtrace_symbols(frames, n);
+  if (symbols == nullptr) {
+    return out;
+  }
+  // Frame 0 is this function.
+  for (std::size_t i = 1 + skip; i < static_cast<std::size_t>(n) && out.size() < max_frames; ++i) {
+    out.emplace_back(symbols[i]);
+  }
+  std::free(symbols); // backtrace_symbols' one malloc'd block
+  return out;
 }
 
 } // namespace pp::dude::platform::os
