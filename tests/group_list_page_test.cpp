@@ -111,7 +111,14 @@ protected:
     controller_.BindContactsPorts(ports);
 
     ChatSessionPorts chat;
-    chat.select_thread = [this](const std::string& thread_id) { opened_.push_back(thread_id); };
+    // The chat controller's OnSelectThread: the chat opens by its route on Chats (ShellHost::OpenChat), which takes the
+    // pages over that tab's list with it.
+    chat.select_thread = [this](const std::string& thread_id) {
+      opened_.push_back(thread_id);
+      tab_ = NavTab::Sessions;
+      pages_.clear();
+      pane_ = "chat";
+    };
     controller_.BindChatPorts(chat);
     controller_.OnNavTabActivated();
   }

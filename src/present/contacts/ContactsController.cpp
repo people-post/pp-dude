@@ -527,18 +527,13 @@ void ContactsController::ShowConfirm(const std::string& title, const std::string
   }
 }
 
-void ContactsController::NavigateToChatSession() {
-  // On a phone the contact's page is pushed over a chat, a group's info, Add contact or New chat: they all go, or the
-  // chat opens underneath and "Message" looks dead. Top of the stack first.
-  LeavePages();
+void ContactsController::NavigateToChatSession(const std::string& thread_id) {
+  // The flow that led here (Add contact, New chat) is done; the chat's route takes the pages over its tab's list with
+  // it (open_chat), so the chat is what shows and "Message" never looks dead.
   CloseAddContactPage();
   CloseNewChatPage();
-  SelectChatsToOpen();
-  if (shell_navigation_.set_primary_pane) {
-    shell_navigation_.set_primary_pane("chat");
-  }
-  if (chat_ports_.finalize_thread_display) {
-    chat_ports_.finalize_thread_display();
+  if (chat_ports_.select_thread) {
+    chat_ports_.select_thread(thread_id);
   }
 }
 
@@ -1018,22 +1013,6 @@ void ContactsController::RefreshMemberIcon(const std::function<std::string(const
   view().selected.icon_src = icon.c_str();
   DirtyAll();
   NotifySurfaceChanged();
-}
-
-void ContactsController::SelectChatsToOpen() {
-  if (shell_navigation_.select_nav_tab_to_open) {
-    shell_navigation_.select_nav_tab_to_open(NavTab::Sessions); // Chats' own chat is not shown again first
-  } else if (shell_navigation_.select_nav_tab) {
-    shell_navigation_.select_nav_tab(NavTab::Sessions);
-  }
-}
-
-void ContactsController::LeavePages() {
-  if (shell_navigation_.pop_all_transients) {
-    shell_navigation_.pop_all_transients(); // each page's owner hears it go (OnDetailDismissed for a contact page)
-  } else if (DetailPageOnTop() && shell_navigation_.pop_transient) {
-    shell_navigation_.pop_transient();
-  }
 }
 
 void ContactsController::SetGroupAdminCard(GroupAdminCard card) {
@@ -1953,7 +1932,7 @@ void ContactsController::OnStartChat() {
   if (contacts_ports_.warm_peer_for_thread) {
     contacts_ports_.warm_peer_for_thread(thread->id);
   }
-  NavigateToChatSession();
+  NavigateToChatSession(thread->id);
 }
 
 void ContactsController::OnCallContact(const std::string& contact_id, const bool video) {
@@ -2112,7 +2091,7 @@ void ContactsController::OnSecureMessage() {
     if (contacts_ports_.warm_peer_for_thread) {
       contacts_ports_.warm_peer_for_thread(thread->id);
     }
-    NavigateToChatSession();
+    NavigateToChatSession(thread->id);
   });
 }
 
@@ -2675,12 +2654,7 @@ void ContactsController::OnOpenThread(const std::string& thread_id) {
   if (thread_id.empty()) {
     return;
   }
-  LeavePages();
-  SelectChatsToOpen();
-  if (shell_navigation_.set_primary_pane) {
-    shell_navigation_.set_primary_pane("chat");
-  }
-  if (chat_ports_.select_thread) {
+  if (chat_ports_.select_thread) { // the chat's route takes the pages over its tab's list with it
     chat_ports_.select_thread(thread_id);
   }
 }

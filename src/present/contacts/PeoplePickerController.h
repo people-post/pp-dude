@@ -203,7 +203,8 @@ private:
   void OnStartCall();
   void AdvanceToNameStep(const std::vector<std::string>& member_contact_ids);
   void GoBackToSelect();
-  void FinishOpenThread();
+  /** The direct message or the new group `thread_id` opens by its route; the picker and the sheets over each other go. */
+  void FinishOpenThread(const std::string& thread_id);
   void StartDirectMessage(const std::string& contact_id);
   void CreateGroupWithTitle(const std::vector<std::string>& member_contact_ids, std::string title);
   void ResetState();

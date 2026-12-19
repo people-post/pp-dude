@@ -1916,21 +1916,13 @@ void PeoplePickerController::OnCreateGroup() {
   CreateGroupWithTitle(pending_member_ids_, view().group_title.c_str());
 }
 
-void PeoplePickerController::FinishOpenThread() {
+void PeoplePickerController::FinishOpenThread(const std::string& thread_id) {
   Close();
   if (shell_navigation_.close_page_sheets) {
     shell_navigation_.close_page_sheets(); // a chat opened from sheets stacked over each other: all of them go
   }
-  if (shell_navigation_.select_nav_tab_to_open) {
-    shell_navigation_.select_nav_tab_to_open(NavTab::Sessions); // Chats' own chat is not shown again first
-  } else if (shell_navigation_.select_nav_tab) {
-    shell_navigation_.select_nav_tab(NavTab::Sessions);
-  }
-  if (shell_navigation_.set_primary_pane) {
-    shell_navigation_.set_primary_pane("chat");
-  }
-  if (chat_ports_.finalize_thread_display) {
-    chat_ports_.finalize_thread_display();
+  if (chat_ports_.select_thread) {
+    chat_ports_.select_thread(thread_id); // its route: on Chats over its list, in every layout
   }
   NotifySurfaceChanged();
 }
@@ -1953,7 +1945,7 @@ void PeoplePickerController::StartDirectMessage(const std::string& contact_id) {
   if (contacts_ports_.warm_peer_for_thread) {
     contacts_ports_.warm_peer_for_thread(thread->id);
   }
-  FinishOpenThread();
+  FinishOpenThread(thread->id);
 }
 
 void PeoplePickerController::CreateGroupWithTitle(const std::vector<std::string>& member_contact_ids,
@@ -1981,7 +1973,7 @@ void PeoplePickerController::CreateGroupWithTitle(const std::vector<std::string>
           NotifySurfaceChanged();
           return;
         }
-        FinishOpenThread();
+        FinishOpenThread(thread->id);
       });
 }
 

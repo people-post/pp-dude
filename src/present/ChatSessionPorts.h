@@ -11,7 +11,8 @@ namespace pp::dude::present {
  * Application fills from ChatController. Not a singleton.
  */
 struct ChatSessionPorts {
-  std::function<void()> finalize_thread_display;
+  /** Opens the chat as a tap in the Chats list does (ChatController::OnSelectThread): its route first, on its tab, in
+   *  every layout (adaptive-layout AL006), then the chat model takes it. */
   std::function<void(const std::string& thread_id)> select_thread;
   /** Contacts "+" menu, "New group": opens the people picker (one pick = chat, two or more = group). */
   std::function<void()> open_new_group;

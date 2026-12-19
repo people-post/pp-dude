@@ -405,12 +405,8 @@ private:
    * user is; the contact page it covers keeps its own.
    */
   void PushPersonPage(const std::function<bool()>& fill);
-  /** Pops every pushed page (a contact page, the group's info under it) before a button leaves for a chat. */
-  void LeavePages();
   /** Phones: pushes a Contacts page on the shown stack and keeps its id. */
   void PushContactsPage();
-  /** Chats about to show a chat opened from here: at its first page (ShellHost::SelectNavTabToOpen). */
-  void SelectChatsToOpen();
   /** The selected contact cannot be messaged yet: ask for its account's card again (#409). */
   void MaybeRefreshContactCard(const std::string& contact_id);
   bool CloseContactDetailPane();
@@ -479,7 +475,8 @@ private:
   void ShowToast(const std::string& message, ToastDuration duration = ToastDuration::Short);
   void ShowConfirm(const std::string& title, const std::string& message, std::function<void(bool)> on_result,
                    bool destructive = false);
-  void NavigateToChatSession();
+  /** "Message" (and the safety-code chat): the chat with the selected contact opens by its route. */
+  void NavigateToChatSession(const std::string& thread_id);
 
   bool new_chat_open_ = false;
   /** The Add contact page is a full-screen transient (phones), not a page sheet layer. */
