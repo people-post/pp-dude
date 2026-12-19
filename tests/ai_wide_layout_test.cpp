@@ -257,6 +257,7 @@ TEST_F(AiWideLayoutTest, TheAiHomeHasNoHeadingInTheWideRoot) {
 TEST(AiWideShellTest, AiHasItsConversationListBesideItAndChatsKeepsThePeopleList) {
   ShellState state;
   state.layout_mode = LayoutMode::Expanded;
+  state.rail = true;
   state.nav_tab = NavTab::Home;
   const std::string ai = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(ai, "shell-nav-content-mount"));
@@ -267,6 +268,7 @@ TEST(AiWideShellTest, AiHasItsConversationListBesideItAndChatsKeepsThePeopleList
   EXPECT_TRUE(Has(chats, "id=\"pane-body-sidebar\""));
   EXPECT_FALSE(Has(chats, "ai_list"));
   state.layout_mode = LayoutMode::Compact;
+  state.rail = false;
   state.nav_tab = NavTab::Home;
   EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "ai_list")) << "the phone's AI page has its drawer";
 

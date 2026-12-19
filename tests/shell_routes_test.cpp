@@ -22,6 +22,7 @@ ShellHost& Host(const LayoutMode mode, const NavTab tab) {
   static std::vector<std::unique_ptr<ShellHost>> hosts;
   ShellHost& host = *hosts.emplace_back(std::make_unique<ShellHost>());
   host.State().layout_mode = mode;
+  host.State().rail = host.State().layout_mode == LayoutMode::Expanded;
   ShellLayout::SyncLayoutModeString(host.State());
   host.SelectNavTab(tab);
   host.RegisterPane({.key = "home", .rml_path = "views/home.rml"});

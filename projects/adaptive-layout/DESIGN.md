@@ -94,7 +94,9 @@ The names we use for these pieces in talk, docs and, after the build, in code (H
 
 - **The window decides only capsule or rail** (AL001).
 - **The column decides split or stacked from its own width** (AL003): split from 700dp. The column is the content
-  area beside the rail, minus the ask-AI side panel while that is open.
+  area beside the rail. The ask-AI side panel does not narrow it: beside a conversation too narrow for the panel, the
+  panel is a drawer over the conversation (`ShellLayout::AskSideIsDrawer`). Opening the panel therefore never turns the
+  column stacked, which would close the panel again.
 - **Hysteresis:** both edges switch at once on the way down, and only 8dp past the edge on the way up.
 
 Where devices fall:

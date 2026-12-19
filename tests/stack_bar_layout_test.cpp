@@ -86,6 +86,7 @@ protected:
     // A blocked-people page pushed over Chats, as ShellHost builds the phone's root: the page, then the stack bar.
     ShellState state;
     state.layout_mode = LayoutMode::Compact;
+    state.rail = false;
     state.nav_tab = NavTab::Sessions;
     PaneState page;
     page.spec.key = "blocked_people";

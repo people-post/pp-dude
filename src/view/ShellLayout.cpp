@@ -5,12 +5,30 @@
 
 namespace pp::dude::view {
 
-LayoutMode ShellLayout::FromWidth(float width_dp, float breakpoint) {
-  return width_dp < breakpoint ? LayoutMode::Compact : LayoutMode::Expanded;
+namespace {
+
+/** At or past `edge`: from below, only kLayoutHysteresisDp past it. */
+bool PastEdge(const float width_dp, const float edge_dp, const bool past_now) {
+  return width_dp >= (past_now ? edge_dp : edge_dp + ShellLayout::kLayoutHysteresisDp);
 }
 
-LayoutMode ShellLayout::ForDevice(float width_dp, bool is_tablet, float breakpoint) {
-  return FromWidth(width_dp, is_tablet ? kTabletExpandedBreakpointDp : breakpoint);
+} // namespace
+
+bool ShellLayout::RailAt(const float window_dp, const bool rail_now) {
+  return PastEdge(window_dp, kRailFromDp, rail_now);
+}
+
+LayoutMode ShellLayout::ColumnLayoutAt(const float column_dp, const LayoutMode now) {
+  return PastEdge(column_dp, kSplitFromDp, now == LayoutMode::Expanded) ? LayoutMode::Expanded : LayoutMode::Compact;
+}
+
+void ShellLayout::ApplyWindowWidth(ShellState& state, const float window_dp) {
+  state.shell_width_dp = window_dp;
+  state.rail = RailAt(window_dp, state.rail);
+  state.column_width_dp = state.rail ? window_dp - kRailWidthDp : window_dp;
+  // Under the rail's edge the column is always under the split's: the capsule is always stacked.
+  state.layout_mode = ColumnLayoutAt(state.column_width_dp, state.layout_mode);
+  SyncLayoutModeString(state);
 }
 
 const char* ShellLayout::LayoutModeString(LayoutMode mode) {
@@ -95,6 +113,10 @@ const NavStack& ShellLayout::Stack(const ShellState& state) {
   return StackOf(state, state.nav_tab);
 }
 
+bool ShellLayout::ContactsTabShown(const ShellState& state) {
+  return state.rail;
+}
+
 bool ShellLayout::ChatOpen(const ShellState& state) {
   return state.layout_mode == LayoutMode::Compact && Stack(state).HasChat();
 }
@@ -153,7 +175,7 @@ bool ShellLayout::EntryHidesTabBar(const NavEntry& entry) {
 }
 
 bool ShellLayout::TabBarShown(const ShellState& state) {
-  if (state.layout_mode != LayoutMode::Compact || (state.nav_tab == NavTab::Me && state.secret_page_open)) {
+  if (state.rail || (state.nav_tab == NavTab::Me && state.secret_page_open)) {
     return false;
   }
   const std::vector<NavEntry>& entries = Stack(state).Entries();

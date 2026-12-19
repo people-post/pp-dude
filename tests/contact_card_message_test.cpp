@@ -23,6 +23,7 @@ ShellHost& PhoneShell() {
   static std::vector<std::unique_ptr<ShellHost>> hosts;
   ShellHost& host = *hosts.emplace_back(std::make_unique<ShellHost>());
   host.State().layout_mode = LayoutMode::Compact;
+  host.State().rail = false;
   ShellLayout::SyncLayoutModeString(host.State());
   host.SelectNavTab(NavTab::Sessions);
   host.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});

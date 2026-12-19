@@ -3,7 +3,8 @@
 2026-12-18:
 - The design is accepted (AL001–AL007, Hongwei).
 - The view/present seam (AL006, DESIGN § 5) and al1's commit order are agreed with the present layer's owner.
-- Work stays on the local branch until a milestone; nothing is pushed.
+- The branch `adaptive-layout` is pushed after each step, so the app can be tried while the next one is built. There
+  is no pull request yet.
 - al1 step 1 is built: the route API in `src/view/shell/ShellNavigationPorts.h`, as adapters on today's model
   (`ShellHost::OpenChat`, `ShowPage`, `OpenContacts`; tests in `tests/shell_routes_test.cpp`):
   - `open_chat(thread, tab)`: the tab shows, its stack goes back to its list, the chat opens (Settings and Contacts
@@ -28,11 +29,24 @@
   - Tabs keep their stacks on wide; a second pick of AI empties Home's stack. `ClearTabContext` is only the profile
     reset's, and runs each section's back.
   - A layout change keeps every stack. The shell maps the Contacts tab and the phone's contacts page onto each other;
-    the contacts controller only follows the view hint.
+    the contacts controller only marks its views changed.
   - The ask-AI side panel closes whenever the column stops showing the chat (one check before each layout sync).
-- Moved to al2, where a column is split or stacked of its own: the QR sides, the contacts view's `compact_layout`,
-  `CallRowInputs.wide`, the group info's `compact` port, `DropPaneContains`, `OpenChatSwitchesToChats`.
-- Next: al2, the widths.
-
-Until al2 ends, the widths are as § 1 of [DESIGN.md](DESIGN.md) describes. [WINDOW_SHELL.md](../../docs/ui/WINDOW_SHELL.md)
-is the reference for what runs.
+- al2 step 1 is built: the widths (DESIGN § 2).
+  - `ShellLayout::ApplyWindowWidth`: the rail from 600dp (`ShellState::rail`), the column beside the 64dp rail split
+    from 700dp (`layout_mode`, `column_width_dp`), each edge with the 8dp hysteresis. `ForDevice`, the iPad's 900dp
+    rule and `compact_breakpoint_dp` are gone.
+  - 600–763dp: the rail beside a stacked column (`ShellLayoutRml::ShellRoot` puts the stack's layers in
+    `#shell-stacked-column`). The stacked slides and the swipe back measure the column, not the window.
+  - The Contacts tab is the rail's (`ShellLayout::ContactsTabShown`); the shell maps it onto the capsule's contacts
+    page when the rail comes or goes, not when the column changes.
+  - One list of tabs for the capsule and the rail (`nav_rail.rml`; Contacts is `capsule="no"`). The rail is 64dp in
+    every layout, and the capsule's icons stay 22dp.
+  - The leftovers moved here from al1 (the QR sides, `CallRowInputs.wide`, the group info's `compact` port,
+    `DropPaneContains`, `OpenChatSwitchesToChats`) read the column's presentation, which is what they need. The
+    contacts view's `compact_layout` was read by nothing and is gone.
+  - Kept on the column's presentation for now: the sheets and cards, the action sheet and the menu, and the phone or
+    desktop look (`shell-body--compact` / `--wide`). The terms put the first two on capsule or rail and the look on the
+    platform; al3 sorts these out with the views.
+  - Tests: `ShellLayoutWidthsTest`, and in `tests/wide_column_page_test.cpp` the rail beside a stacked column and the
+    Contacts mapping through window resizes.
+- Next: al2 step 2, the names (`LayoutMode` to the terms' names). Then al3.

@@ -62,6 +62,7 @@ void Fill(std::string& root, const std::string& id, const std::string& body) {
 ShellState Wide(const NavTab tab, const char* primary) {
   ShellState state;
   state.layout_mode = LayoutMode::Expanded;
+  state.rail = true;
   state.nav_tab = tab;
   if (primary[0] != '\0') {
     const bool chat = std::string(primary) == "chat";
@@ -495,6 +496,7 @@ TEST_F(WideFrostLayoutTest, ThePhoneAndWideChatHeadersHaveTheSameMaterialOnBothS
     for (const char* theme : {"light", "dark"}) {
       ShellState phone = Wide(NavTab::Sessions, "chat");
       phone.layout_mode = LayoutMode::Compact;
+      phone.rail = false;
       ShellLayout::Stack(phone).OpenChat();
       phone.reduce_transparency = reduce;
       Load(phone, theme);

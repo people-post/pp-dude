@@ -210,6 +210,7 @@ protected:
     document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
     ASSERT_NE(document_, nullptr);
     host_.State().layout_mode = LayoutMode::Expanded;
+    host_.State().rail = true;
     ShellLayout::SyncLayoutModeString(host_.State());
     host_.State().titlebar_visible = false;
     chat_.use_messages_layout = true;
@@ -1083,6 +1084,7 @@ TEST_F(CallAnsweredEndGuardTest, ThePicturesEndAndThePhonesEndAreNotGuarded) {
   Click(Id("call-ring-accept"));
   Answered();
   host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().rail = false;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.SyncLayout();
   Apply(Call("t2", false, "c1"));
@@ -2202,6 +2204,7 @@ TEST_F(CallCardTest, ARingDuringTheFullWindowFloatsOverIt) {
 // The phone layout's call page and chip are not touched by any of this.
 TEST_F(CallCardTest, OnThePhoneLayoutThereIsNoCardAndNoPicture) {
   host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().rail = false;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
@@ -2266,6 +2269,7 @@ TEST_F(CallCardTest, TheChatsListIsToldWhenTheRingOrTheCallOrItsClockChangesAndO
 // The phone's Chats list has no call marks: its call's clock ticking walks no row and tells no one.
 TEST_F(CallCardTest, OnThePhoneTheCallsClockTellsTheChatsListNothing) {
   host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().rail = false;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
@@ -2311,6 +2315,7 @@ TEST_F(CallCardTest, TheChatsListIsToldWhenTheLayoutCrossesBetweenPhoneAndDeskto
   Apply(Call("t1"));
   const int before = told;
   host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().rail = false;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.RefreshCallIndicators();
   EXPECT_EQ(told, before + 1) << "narrowed to the phone: the marks go";
@@ -2398,6 +2403,7 @@ TEST_F(CallCardTest, TheDotSitsOnTheChatsIconAndTheUnreadCountsAreStillSetByTheA
 
 TEST_F(CallCardTest, ThePhoneHasNoCallDot) {
   host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().rail = false;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
@@ -2960,6 +2966,7 @@ TEST_F(CallCardFlappingPathTest, AfterTheCameraGoesOffAFlappingPathRebuildsNoKey
 // vanishes under the finger is the bug). Pinned on the phone's call page.
 TEST_F(CallCardFlappingPathTest, OnThePhoneTooTheCameraKeyStaysWhileThePathFlaps) {
   host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().rail = false;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
@@ -3065,6 +3072,7 @@ TEST_F(CallCardTest, OurVideoPausedByTheNetworkIsSaidOnThePictureAndTheCameraKey
 // so too, in its hint line, as the desktop's card and picture do; it goes when the video goes out again.
 TEST_F(CallCardTest, OnThePhoneOurVideoHeldBackIsSaidOnTheCallPage) {
   host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().rail = false;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
@@ -3157,6 +3165,7 @@ TEST_F(CallCardTest, TheFirstToggleChoosesTheOppositeOfWhatTheFrameShowsThenTogg
 // The phone's pages are not part of this: a phone tile keeps fill / fit as before.
 TEST_F(CallCardTest, ThePhonesTilesKeepFillOrFitAsBefore) {
   host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().rail = false;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
@@ -3174,6 +3183,7 @@ TEST_F(CallCardTest, ThePhonesTilesKeepFillOrFitAsBefore) {
 
 TEST_F(CallCardTest, OnThePhonesCallPagesTheConnectionPillSitsOnTheTimersRowRightAfterIt) {
   host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().rail = false;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();

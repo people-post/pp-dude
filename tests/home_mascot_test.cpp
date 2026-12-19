@@ -1311,6 +1311,7 @@ protected:
     ASSERT_NE(context, nullptr);
     ShellState state;
     state.layout_mode = wide ? LayoutMode::Expanded : LayoutMode::Compact;
+    state.rail = state.layout_mode == LayoutMode::Expanded;
     state.nav_tab = NavTab::Home;
     PaneState home_pane;
     home_pane.spec.key = "home";

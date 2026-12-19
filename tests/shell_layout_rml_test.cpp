@@ -37,6 +37,7 @@ std::string ReadAsset(const char* relative) {
 ShellState WithChatPane(const LayoutMode mode) {
   ShellState state;
   state.layout_mode = mode;
+  state.rail = state.layout_mode == LayoutMode::Expanded;
   state.nav_tab = NavTab::Sessions;
   state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
   if (mode == LayoutMode::Expanded) {
@@ -90,6 +91,7 @@ TEST(ShellLayoutRmlTest, AWideContactsAndSettingsPageSayWhatToDoUntilSomethingIs
   for (const NavTab tab : {NavTab::Contacts, NavTab::Me}) {
     ShellState state;
     state.layout_mode = LayoutMode::Expanded;
+    state.rail = true;
     state.nav_tab = tab;
     const std::string empty = ShellLayoutRml(state, false, "").ShellRoot();
     EXPECT_TRUE(Has(empty, "shell-nav-content-mount")) << "the list column";
@@ -150,52 +152,52 @@ TEST(ShellLayoutRmlTest, ACompactWindowHasTheTabBarAndSettingsIsItsThirdSegment)
   EXPECT_FALSE(Has(rml, "close_account_sheet"));
 }
 
-// The phone bar is three segments, each an icon over its word (Home, Chats, Me; Hongwei 2026-12-17); the desktop rail
-// keeps its four tabs.
-TEST(ShellLayoutRmlTest, ThePhoneTabBarHasThreeIconsWithWordsAndTheDesktopRailFourTabs) {
-  const std::string rail = ReadAsset("views/nav_rail.rml");
-  const size_t desktop = rail.find("<div class=\"shell-nav-rail-inner\" data-if=\"layout_mode != 'compact'\">");
-  ASSERT_NE(desktop, std::string::npos);
-  const size_t phone = rail.find("<div class=\"shell-nav-rail-inner\" data-if=\"layout_mode == 'compact'\">");
-  ASSERT_NE(phone, std::string::npos);
-  ASSERT_LT(phone, desktop);
-  const std::string phone_bar = rail.substr(phone, desktop - phone);
-  const std::string desktop_rail = rail.substr(desktop);
-  EXPECT_EQ(Count(phone_bar, "<button class=\"shell-nav-tab\" type=\"button\""), 3u);
-  EXPECT_EQ(Count(phone_bar, "select_nav_tab("), 3u);
-  EXPECT_TRUE(Has(phone_bar, "select_nav_tab('home')"));
-  EXPECT_TRUE(Has(phone_bar, "select_nav_tab('sessions')"));
-  EXPECT_TRUE(Has(phone_bar, "select_nav_tab('me')"));
-  EXPECT_TRUE(Has(phone_bar, "data-class-shell-nav-tab--active=\"nav_tab == 'me'\""));
-  EXPECT_TRUE(Has(phone_bar, "{{i18n:nav.home}}"));
-  EXPECT_TRUE(Has(phone_bar, "{{i18n:nav.sessions}}"));
-  EXPECT_TRUE(Has(phone_bar, "{{i18n:nav.me}}"));
-  EXPECT_LT(phone_bar.find("select_nav_tab('sessions')"), phone_bar.find("select_nav_tab('me')")) << "Me is last";
-  // Each segment: a grey outline, or filled while chosen (colors-*.rcss tints it and its word the accent blue).
-  EXPECT_EQ(Count(phone_bar, "<svg "), 6u) << "an outline and a filled icon each";
-  for (const char* tab : {"home", "sessions", "me"}) {
-    const std::string icon = std::string(tab) == "sessions" ? "tab-chats" : std::string("tab-") + tab;
+// The capsule and the rail are one list of tabs (adaptive-layout AL007): the capsule shows three segments, each an icon
+// over its word (Home, Chats, Me; Hongwei 2026-12-17), and the rail the four tabs.
+TEST(ShellLayoutRmlTest, TheCapsuleAndTheRailShareOneListOfTabs) {
+  const std::string tabs = ReadAsset("views/nav_rail.rml");
+  EXPECT_EQ(Count(tabs, "class=\"shell-nav-rail-inner\""), 1u) << "written once";
+  EXPECT_EQ(Count(tabs, "<button class=\"shell-nav-tab\" type=\"button\""), 4u);
+  for (const char* tab : {"home", "sessions", "contacts", "me"}) {
+    EXPECT_EQ(Count(tabs, "select_nav_tab('" + std::string(tab) + "')"), 1u) << tab;
+    EXPECT_TRUE(Has(tabs, "data-class-shell-nav-tab--active=\"nav_tab == '" + std::string(tab) + "'\"")) << tab;
+  }
+  EXPECT_TRUE(Has(tabs, "tab=\"contacts\" capsule=\"no\" data-if=\"rail\"")) << "Contacts: the rail's only (NV006)";
+  EXPECT_EQ(Count(tabs, "capsule=\"no\" data-if"), 1u);
+  EXPECT_TRUE(Has(tabs, "<div class=\"shell-nav-capsule-material\" data-if=\"!rail\">"));
+  EXPECT_TRUE(Has(tabs, "<div class=\"shell-nav-pill-track\" data-if=\"!rail\">"));
+  for (const char* word : {"{{i18n:nav.home}}", "{{i18n:nav.sessions}}", "{{i18n:nav.contacts}}", "{{i18n:nav.me}}"}) {
+    EXPECT_TRUE(Has(tabs, word)) << word;
+  }
+  EXPECT_LT(tabs.find("select_nav_tab('sessions')"), tabs.find("select_nav_tab('contacts')"));
+  EXPECT_LT(tabs.find("select_nav_tab('contacts')"), tabs.find("select_nav_tab('me')")) << "Me is last";
+  // Each tab: a grey outline, or filled while chosen (colors-*.rcss tints it and its word the accent blue).
+  for (const char* tab : {"home", "sessions", "contacts", "me"}) {
+    const std::string name(tab);
+    const std::string outline_icon = name == "sessions" ? "tab-chats" : name == "contacts" ? "group" : "tab-" + name;
+    const std::string filled_icon = name == "sessions" ? "tab-chats-fill" : "tab-" + name + "-fill";
     const std::string outline =
-        "<svg data-if=\"nav_tab != '" + std::string(tab) + "'\" src=\"../icons/v2/" + icon + ".svg\"";
-    const std::string filled =
-        "<svg data-if=\"nav_tab == '" + std::string(tab) + "'\" src=\"../icons/v2/" + icon + "-fill.svg\"";
-    EXPECT_TRUE(Has(phone_bar, outline)) << tab;
-    EXPECT_TRUE(Has(phone_bar, filled)) << tab;
-    EXPECT_LT(phone_bar.find(filled), phone_bar.find("shell-nav-tab-label", phone_bar.find(filled))) << tab << " above";
+        "<svg data-if=\"nav_tab != '" + name + "'\" src=\"../icons/v2/" + outline_icon + ".svg\"";
+    const std::string filled = "<svg data-if=\"nav_tab == '" + name + "'\" src=\"../icons/v2/" + filled_icon + ".svg\"";
+    EXPECT_TRUE(Has(tabs, outline)) << tab;
+    EXPECT_TRUE(Has(tabs, filled)) << tab;
+    EXPECT_LT(tabs.find(filled), tabs.find("shell-nav-tab-label", tabs.find(filled))) << tab << " above";
     EXPECT_TRUE(
-        std::filesystem::exists(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "icons/v2" / (icon + "-fill.svg")))
-        << icon;
+        std::filesystem::exists(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "icons/v2" / (filled_icon + ".svg")))
+        << filled_icon;
   }
   const std::string colors = ReadAsset("themes/colors.rcss.tmpl");
   for (const char* rule : {".shell-nav-rail--capsule .shell-nav-tab--active {\n  color: {{accent}};",
                            ".shell-nav-rail--capsule .shell-nav-tab--active svg {\n  image-color: {{accent}};"}) {
     EXPECT_TRUE(Has(colors, rule)) << rule;
   }
-  EXPECT_TRUE(Has(desktop_rail, "tab-home.svg")) << "the desktop's Home has the same house";
-  EXPECT_TRUE(Has(phone_bar, "nav_sessions_unread > 0")) << "the Chats unread count stays";
-  EXPECT_EQ(Count(desktop_rail, "select_nav_tab("), 4u);
-  EXPECT_TRUE(Has(desktop_rail, "select_nav_tab('me')"));
-  EXPECT_TRUE(Has(desktop_rail, "select_nav_tab('contacts')"));
+  EXPECT_TRUE(Has(tabs, "nav_sessions_unread > 0")) << "the Chats unread count";
+  EXPECT_TRUE(Has(tabs, "data-if=\"layout_mode == 'expanded' && !sidebar_collapsed\""))
+      << "the list's fold button only beside a split column's list";
+  const std::string components = ReadAsset("themes/components.rcss");
+  EXPECT_TRUE(
+      Has(components, ".shell-nav-rail--capsule .shell-nav-tab-icon-wrap svg {\n  width: 22dp;\n  height: 22dp;"))
+      << "the capsule's icons are 22dp, the rail's 24dp";
 }
 
 // The tab bar is drawn on the two tabs' own pages only (DEV/PLAN-minimal-nav.md 目标 8).
@@ -228,6 +230,7 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
   EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-bottom-chrome--over-page"));
   PopAllPages(state);
   state.layout_mode = LayoutMode::Expanded;
+  state.rail = true;
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "the desktop has its rail";
   EXPECT_EQ(ShellConfig{}.compact_nav_height_dp, 66.f);
 }
@@ -285,6 +288,7 @@ TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBarUntilAPageHidesIt
 
   state.nav_tab = NavTab::Me;
   state.layout_mode = LayoutMode::Expanded;
+  state.rail = true;
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "the desktop has its rail";
   EXPECT_FALSE(Has(root(), "shell-nav-page--no-tab-bar"));
 }
@@ -337,6 +341,7 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
                   "<p class=\"shell-stack-title shell-stack-title--under\" id=\"shell-stack-title-under\">"
                   "{{stack_title_under}}</p>"));
   state.layout_mode = LayoutMode::Expanded;
+  state.rail = true;
   const std::string desktop = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(desktop, "<button class=\"shell-back-btn\" type=\"button\" data-event-click=\"transient_back()\">"));
   EXPECT_FALSE(Has(desktop, "shell-circle-btn"));
@@ -402,12 +407,7 @@ TEST(ShellLayoutRmlTest, ThePhoneTabBarIs66dpWith10dpWordsUnderTheIcons) {
 // pill under the chosen word is the capsule's own (one per bar, so it can slide), not a fill on each word. TabPill
 // places it by the segments' `tab`: no per-segment rule or binding is left in the markup or the stylesheet.
 TEST(ShellLayoutRmlTest, ThePhoneTabBarIsAGlassCapsuleWithASlidingPill) {
-  const std::string rail = ReadAsset("views/nav_rail.rml");
-  const size_t compact = rail.find("data-if=\"layout_mode == 'compact'\"");
-  const size_t wide = rail.find("data-if=\"layout_mode != 'compact'\"");
-  ASSERT_NE(compact, std::string::npos);
-  ASSERT_NE(wide, std::string::npos);
-  const std::string phone = rail.substr(compact, wide - compact);
+  const std::string phone = ReadAsset("views/nav_rail.rml");
   EXPECT_TRUE(Has(phone, "class=\"shell-nav-capsule-material\""));
   EXPECT_TRUE(Has(phone, "id=\"shell-nav-pill\""));
   EXPECT_LT(phone.find("shell-nav-pill-track"), phone.find("shell-nav-tab ")) << "the pill paints under the words";
@@ -543,6 +543,7 @@ TEST(ShellLayoutRmlTest, TheTabsPageStaysUnderTheFirstPagePushedOverItWithItsDim
   EXPECT_TRUE(ShellLayout::NavPageUnderTransient(state));
   EXPECT_FALSE(ShellLayout::ChatUnderTransient(state));
   state.layout_mode = LayoutMode::Expanded;
+  state.rail = true;
   EXPECT_FALSE(ShellLayout::NavPageUnderTransient(state)) << "phones only";
 }
 
@@ -714,6 +715,7 @@ TEST(ShellLayoutRmlTest, AFullScreenLayerHasNoScrimFrameOrCloseButtonOnPhones) {
   EXPECT_FALSE(Has(rml, "close_layer(9)")) << "no scrim tap or X closes it: the view's back does";
   EXPECT_FALSE(Has(rml, "shell-frame"));
   state.layout_mode = LayoutMode::Expanded;
+  state.rail = true;
   rml = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_FALSE(Has(rml, "shell-layer-full-screen"));
   EXPECT_TRUE(Has(rml, "shell-frame"));
@@ -733,6 +735,7 @@ TEST(ShellLayoutRmlTest, TheScannerFillsTheWindowOnADesktopComputerOnly) {
   state.desktop_computer = true;
   for (const LayoutMode mode : {LayoutMode::Expanded, LayoutMode::Compact}) {
     state.layout_mode = mode;
+    state.rail = state.layout_mode == LayoutMode::Expanded;
     const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
     EXPECT_TRUE(Has(rml, "shell-layer-full-screen\" id=\"shell-full-screen-9\""));
     EXPECT_TRUE(Has(rml, "<div class=\"shell-overlay-body shell-layer-computer\" id=\"overlay-body-9\">"));
@@ -740,6 +743,7 @@ TEST(ShellLayoutRmlTest, TheScannerFillsTheWindowOnADesktopComputerOnly) {
   }
   state.overlay_stack.back().key = "avatar_view";
   state.layout_mode = LayoutMode::Expanded;
+  state.rail = true;
   EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-layer-full-screen"));
   state.overlay_stack.back().key = "qr_scan";
   state.desktop_computer = false; // an iPad
@@ -851,6 +855,7 @@ TEST(ShellLayoutRmlTest, PushedPagesDrawNoBarOfTheirOwnOnPhones) {
     EXPECT_TRUE(Has(rml, "class=\"shell-stack-bar shell-stack-bar--frost\"")) << key;
 
     state.layout_mode = LayoutMode::Expanded;
+    state.rail = true;
     const std::string wide = ShellLayoutRml(state, false, "").ShellRoot();
     EXPECT_TRUE(Has(wide, "shell-transient-chrome")) << key;
     EXPECT_TRUE(Has(wide, "transient_back()")) << key;

@@ -215,6 +215,7 @@ TEST_F(ForwardWideTest, WideSelectionModeKeepsTheTopAndBottomBarsInsideTheChatCo
           context_, "chat", [&chat](ui::DataModelConstructor& ctor) { BindChatScreenState(ctor, chat); }));
       ShellState state;
       state.layout_mode = LayoutMode::Expanded;
+      state.rail = true;
       state.nav_tab = NavTab::Sessions;
       state.panes.push_back(
           {.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
@@ -296,6 +297,7 @@ TEST_F(ForwardWideTest, WideForwardBarTakesItsOwnClicksAndKeepsTheLastRowClear) 
     }));
     ShellState state;
     state.layout_mode = LayoutMode::Expanded;
+    state.rail = true;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
     ShellLayout::Stack(state).OpenChat("t1");
@@ -460,6 +462,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideKeepsEveryButtonAndRowInsideTheCard) {
 
       ShellState state;
       state.layout_mode = LayoutMode::Expanded;
+      state.rail = true;
       state.nav_tab = NavTab::Sessions;
       state.desktop_computer = true;
       state.panes.push_back(
@@ -618,6 +621,7 @@ TEST_F(ForwardWideTest, WideAttachmentRowsHaveCheckboxesInSelectionMode) {
         context_, "chat", [&chat](ui::DataModelConstructor& ctor) { BindChatScreenState(ctor, chat); }));
     ShellState state;
     state.layout_mode = LayoutMode::Expanded;
+    state.rail = true;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
     ShellLayout::Stack(state).OpenChat("t1");
@@ -759,6 +763,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
 
       ShellState state;
       state.layout_mode = LayoutMode::Expanded;
+      state.rail = true;
       state.nav_tab = NavTab::Sessions;
       state.desktop_computer = true;
       state.panes.push_back(
@@ -888,6 +893,7 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
         progress.Show(view);
         ShellState state;
         state.layout_mode = LayoutMode::Expanded;
+        state.rail = true;
         state.nav_tab = NavTab::Sessions;
         state.desktop_computer = true;
         state.panes.push_back(

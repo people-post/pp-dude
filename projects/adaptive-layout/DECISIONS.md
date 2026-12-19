@@ -51,7 +51,11 @@ Together with AL001 this makes three window ranges:
 - **764dp and up:** rail, split.
 
 A narrowing window drops the list first and only then turns into the phone layout. The column reads its own width
-(with the 8dp hysteresis), not the window's, so a side panel or a future column narrows it the same way.
+(with the 8dp hysteresis), not the window's, so a future column narrows it the same way.
+
+*Build note (al2, 2026-12-18):* the ask-AI side panel does not narrow the column. Where the conversation is too narrow
+for it, the panel is already a drawer over the conversation (`ShellLayout::AskSideIsDrawer`). If the panel narrowed the
+column, opening it could make the column stacked, and a stacked column closes the panel.
 
 **Why:** Hongwei 2026-12-18: drop the list before the capsule. 700dp is today's 280dp list plus the 420dp conversation
 minimum (UI_DESIGN_SYSTEM); with the 64dp rail that is the 764dp the window switch sits at now.

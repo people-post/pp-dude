@@ -183,7 +183,6 @@ bool ContactsModel::RegisterModel(ui::Context* context) {
         ctor.Bind("blocked_rows", &state_.blocked_rows);
         ctor.Bind("group_list_rows", &state_.group_list_rows);
         ctor.Bind("group_list_count", &state_.group_list_count);
-        ctor.Bind("compact_layout", &state_.compact_layout);
         ctor.Bind("advanced", &state_.advanced);
         ctor.Bind("selected", &state_.selected);
         ctor.Bind("admin_shown", &state_.admin_shown);
@@ -325,26 +324,11 @@ void ContactsModel::Dirty(const char* key) {
 }
 
 void ContactsModel::DirtyAll() {
-  for (const char* key : {"contacts",
-                          "contact_sections",
-                          "contact_index",
-                          "contact_index_bubble",
-                          "search_query",
-                          "compact_layout",
-                          "advanced",
-                          "selected",
-                          "admin_shown",
-                          "group_role_shown",
-                          "group_role_text",
-                          "admin_can_reinvite",
-                          "admin_can_remove",
-                          "admin_can_set_admin",
-                          "admin_is_admin",
-                          "admin_reinvite_note",
-                          "admin_can_remove_added",
-                          "admin_remove_added_label",
-                          "admin_can_reinvite_removed",
-                          "admin_reinvite_removed_label"}) {
+  for (const char* key :
+       {"contacts", "contact_sections", "contact_index", "contact_index_bubble", "search_query", "advanced", "selected",
+        "admin_shown", "group_role_shown", "group_role_text", "admin_can_reinvite", "admin_can_remove",
+        "admin_can_set_admin", "admin_is_admin", "admin_reinvite_note", "admin_can_remove_added",
+        "admin_remove_added_label", "admin_can_reinvite_removed", "admin_reinvite_removed_label"}) {
     Dirty(key);
   }
 }

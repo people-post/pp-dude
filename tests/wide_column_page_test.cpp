@@ -1,6 +1,8 @@
 // The wide layout's detail column shows the shown stack's top (projects/adaptive-layout AL002): a page pushed there
 // fills the column beside the list, with its back at its top and its content below that bar; a list's pick (a person
 // from the contacts list) has no back, the list being beside it.
+// The widths (AL001, AL003), through the host's frame as a window resize reaches it: from 600dp to 763dp the rail is
+// beside a stacked column; the Contacts tab is the rail's, so it maps onto the capsule's contacts page and back.
 
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
@@ -21,6 +23,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace pbr {
 
@@ -69,6 +72,7 @@ protected:
     document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
     ASSERT_NE(document_, nullptr);
     host_.State().layout_mode = LayoutMode::Expanded;
+    host_.State().rail = true;
     ShellLayout::SyncLayoutModeString(host_.State());
     host_.State().titlebar_visible = false;
     host_.RegisterPane({.key = "sidebar", .rml_path = "views/sidebar.rml", .role = PaneRole::Secondary});
@@ -103,6 +107,26 @@ protected:
   }
 
   ui::Element* Id(const char* id) { return document_->GetElementById(id); }
+
+  /** The window turns `width_dp` wide: the next frame finds it (ShellHost::OnFrame). */
+  void Resize(const int width_dp) {
+    context_->SetDimensions({width_dp, 800});
+    host_.Update(context_);
+    Settle();
+  }
+
+  /** The tabs the rail or the capsule shows. */
+  std::vector<std::string> TabsShown() {
+    std::vector<std::string> tabs;
+    ui::ElementList found;
+    document_->GetElementsByClassName(found, "shell-nav-tab");
+    for (ui::Element* tab : found) {
+      if (tab->IsVisible() && tab->HasAttribute("tab")) {
+        tabs.push_back(tab->GetAttribute<ui::String>("tab", "").c_str());
+      }
+    }
+    return tabs;
+  }
 
   static Box BoxOf(ui::Element* element) {
     const ui::Vector2f at = element->GetAbsoluteOffset(ui::BoxArea::Border);
@@ -177,6 +201,68 @@ TEST_F(WideColumnPageTest, AListsPickHasNoBackAndStartsAtTheColumnsTop) {
   EXPECT_NEAR(body->GetFirstChild()->GetAbsoluteOffset(ui::BoxArea::Content).y, column.top, 1.f)
       << "as the wide pane showed it: no room kept for a bar";
   EXPECT_NEAR(BoxOf(body).bottom, column.bottom, 1.f);
+}
+
+TEST_F(WideColumnPageTest, From600To763dpTheRailIsBesideAStackedColumn) {
+  Resize(700);
+  ASSERT_TRUE(host_.State().rail);
+  ASSERT_EQ(host_.State().layout_mode, LayoutMode::Compact) << "a 636dp column is stacked";
+  ui::Element* rail = Id("shell-nav-rail-mount");
+  ASSERT_NE(rail, nullptr);
+  EXPECT_NEAR(BoxOf(rail).left, 0.f, 1.f);
+  EXPECT_NEAR(BoxOf(rail).right, 64.f, 1.f);
+  EXPECT_EQ(Id("shell-bottom-chrome"), nullptr) << "no capsule beside the rail";
+  EXPECT_EQ(TabsShown(), (std::vector<std::string>{"home", "sessions", "contacts", "me"}));
+  EXPECT_EQ(Id("shell-nav-content-mount"), nullptr) << "no list column";
+
+  host_.SelectNavTab(NavTab::Contacts);
+  Settle();
+  ASSERT_EQ(host_.State().nav_tab, NavTab::Contacts) << "the rail's Contacts tab";
+  ui::Element* page = Id("shell-nav-page");
+  ASSERT_NE(page, nullptr);
+  EXPECT_NEAR(BoxOf(page).left, 64.f, 1.f) << "the list fills the column beside the rail";
+  EXPECT_NEAR(BoxOf(page).right, 700.f, 1.f);
+  ASSERT_NE(Id("pane-body-contacts"), nullptr);
+
+  host_.ShowPage({.key = "contact_detail"});
+  Settle();
+  ASSERT_NE(Id("pane-body-contact_detail"), nullptr) << "pushed, one page at a time";
+  EXPECT_EQ(Id("shell-column-page"), nullptr);
+  const Box pushed = BoxOf(Id("pane-body-contact_detail"));
+  EXPECT_NEAR(pushed.left, 64.f, 1.f);
+  EXPECT_NEAR(pushed.right, 700.f, 1.f);
+  ASSERT_NE(Id("shell-stack-back"), nullptr) << "with the stack's back";
+  EXPECT_GE(BoxOf(Id("shell-stack-back")).left, 64.f);
+}
+
+TEST_F(WideColumnPageTest, TheRailsContactsTabMapsOntoTheCapsulesContactsPageAndBack) {
+  Resize(390);
+  EXPECT_EQ(TabsShown(), (std::vector<std::string>{"home", "sessions", "me"})) << "the capsule's three";
+  Resize(700);
+  host_.SelectNavTab(NavTab::Contacts);
+  const int person = host_.ShowPage({.key = "contact_detail"});
+  Settle();
+
+  Resize(390);
+  ASSERT_FALSE(host_.State().rail);
+  EXPECT_EQ(host_.State().nav_tab, NavTab::Sessions) << "the capsule has no Contacts tab";
+  EXPECT_EQ(Id("shell-nav-rail-mount"), nullptr) << "nor a capsule over the contacts page (NV008)";
+  const std::vector<NavEntry>& chats = ShellLayout::Stack(host_.State()).Entries();
+  ASSERT_EQ(chats.size(), 2u);
+  EXPECT_EQ(chats[0].page.spec.key, "contacts") << "the list pushed on Chats";
+  EXPECT_EQ(chats[1].page.id, person) << "the person over it, the same page";
+
+  Resize(700);
+  ASSERT_TRUE(host_.State().rail);
+  EXPECT_EQ(host_.State().nav_tab, NavTab::Contacts) << "the Contacts tab again";
+  EXPECT_TRUE(ShellLayout::StackOf(host_.State(), NavTab::Sessions).Empty());
+  ASSERT_NE(ShellLayout::Stack(host_.State()).TopPage(), nullptr);
+  EXPECT_EQ(ShellLayout::Stack(host_.State()).TopPage()->id, person);
+
+  Resize(1280);
+  EXPECT_EQ(host_.State().layout_mode, LayoutMode::Expanded);
+  EXPECT_EQ(host_.State().nav_tab, NavTab::Contacts) << "split: the tab is the same";
+  EXPECT_EQ(ShellLayout::ColumnKey(host_.State()), "contact_detail") << "beside the list";
 }
 
 } // namespace pbr

@@ -70,8 +70,6 @@ struct CompactChromeFrost {
 enum class ToastDuration { Short, Long };
 
 struct ShellConfig {
-  float compact_breakpoint_dp = 768.f;
-  float nav_rail_width_dp = 72.f;
   float secondary_width_dp = 240.f;
   float auxiliary_width_dp = 320.f;
   float toolbar_height_dp = 48.f;
@@ -812,6 +810,9 @@ struct ShellState {
   /** The new device's link page on a desktop computer: the window is wide enough for the code beside the steps
    *  (QrDisplay.h LinkComputerLayoutFor; ShellHost refreshes it when the window is resized). */
   bool link_two_columns = false;
+  /** The window has the tab rail; the capsule without (ShellLayout::ApplyWindowWidth, AL001). */
+  bool rail = true;
+  /** The column's presentation: Expanded is split, Compact stacked (AL003). */
   LayoutMode layout_mode = LayoutMode::Expanded;
   ui::String layout_mode_str = "expanded";
   NavTab nav_tab = NavTab::Home;
@@ -959,6 +960,8 @@ struct ShellState {
   NavBadgeState nav_badges;
 
   float shell_width_dp = 1280.f;
+  /** The column's width: the window beside the rail (ShellLayout::ApplyWindowWidth). */
+  float column_width_dp = 1280.f - 64.f;
   /**
    * #166: the dropped call chip's last top, the place it was for, and the layer / chip heights in dp (ShellHost, from
    * ShellCallChromeGesture and the laid-out elements; each kept until a newer one is known). The chip's markup puts a

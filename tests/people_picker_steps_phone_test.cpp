@@ -145,6 +145,7 @@ protected:
   void LoadShell() {
     ShellState state;
     state.layout_mode = LayoutMode::Compact;
+    state.rail = false;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "sidebar", .rml_path = "views/sidebar.rml"}, .id = 1});
     OverlayEntry layer;

@@ -453,6 +453,7 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPhoneScreensEachHaveOneSentenceAndTheRi
         g_gate_text_open = sc.text_open;
         ShellState state;
         state.layout_mode = compact ? LayoutMode::Compact : LayoutMode::Expanded;
+        state.rail = state.layout_mode == LayoutMode::Expanded;
         state.pin_gate.active = true;
         state.pin_gate.link_paste_mode = true;
         const QrDisplay display = LinkQrDisplayFor(compact, static_cast<float>(width), static_cast<float>(height), 1.f);
@@ -537,6 +538,7 @@ TEST_F(LinkPagesLayoutTest, ThePhoneScreensHaveOneColumnOfFullWidthButtonsWithFi
           g_gate_screen = screen;
           ShellState state;
           state.layout_mode = LayoutMode::Compact;
+          state.rail = false;
           state.pin_gate.active = true;
           state.pin_gate.link_paste_mode = true;
           const QrDisplay display = LinkQrDisplayFor(true, static_cast<float>(width), static_cast<float>(height), 1.f);
@@ -634,6 +636,7 @@ TEST_F(LinkPagesLayoutTest, GateButtonColumnsAreTwelveApartAndEveryBackIsTheNeut
       g_gate_screen = screen;
       ShellState state;
       state.layout_mode = LayoutMode::Compact;
+      state.rail = false;
       state.pin_gate.active = true;
       state.pin_gate.link_paste_mode = true;
       const std::string rml = ShellLayoutRml(state, false, "").PinGate();
@@ -653,6 +656,7 @@ TEST_F(LinkPagesLayoutTest, GateButtonColumnsAreTwelveApartAndEveryBackIsTheNeut
       const std::string where = std::string(page) + theme;
       ShellState state;
       state.layout_mode = LayoutMode::Compact;
+      state.rail = false;
       state.pin_gate.active = true;
       Vars vars = GateVars(display.css, true, false, "");
       vars["pin_gate_link_paste_mode"] = "0";
@@ -829,6 +833,7 @@ TEST_F(LinkPagesLayoutTest, TheNewDevicesPageOnAComputerFitsTheWindowInEveryStat
         state.desktop_computer = true;
         state.link_two_columns = layout.two_columns;
         state.layout_mode = window.width < 600 ? LayoutMode::Compact : LayoutMode::Expanded;
+        state.rail = state.layout_mode == LayoutMode::Expanded;
         state.pin_gate.active = true;
         state.pin_gate.link_paste_mode = true;
         const std::string rml = ShellLayoutRml(state, false, "").PinGate();

@@ -93,6 +93,7 @@ protected:
 TEST_F(ShellModalSafeAreaTest, AModalLayerOnTheWideWindowReachesOverTheTitleBarAndTheStatusBar) {
   const ShellConfig config{};
   host_.State().layout_mode = LayoutMode::Expanded;
+  host_.State().rail = true;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.State().titlebar_visible = true;
   host_.State().statusbar_visible = true;
@@ -114,6 +115,7 @@ TEST_F(ShellModalSafeAreaTest, AModalLayerOnTheWideWindowReachesOverTheTitleBarA
 
 TEST_F(ShellModalSafeAreaTest, ALayerThatIsNotModalLeavesTheScrimAlone) {
   host_.State().layout_mode = LayoutMode::Expanded;
+  host_.State().rail = true;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.State().titlebar_visible = true;
   host_.State().statusbar_visible = true;

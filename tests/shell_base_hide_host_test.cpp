@@ -77,6 +77,7 @@ protected:
     ASSERT_NE(document_, nullptr);
     document_->Show();
     host_.State().layout_mode = LayoutMode::Compact;
+    host_.State().rail = false;
     ShellLayout::SyncLayoutModeString(host_.State());
     host_.SelectNavTab(NavTab::Home);
     host_.SyncLayout();
@@ -189,6 +190,7 @@ TEST_F(ShellBaseHideHostTest, TheRingAndThePinPageOverTheCallStayVisible) {
 
 TEST_F(ShellBaseHideHostTest, TheDesktopLayoutNeverHides) {
   host_.State().layout_mode = LayoutMode::Expanded;
+  host_.State().rail = true;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.SyncLayout();
   Settle();

@@ -106,6 +106,7 @@ protected:
     };
     ports.dismiss_toast = [this]() { ++dismissals; };
     compact_toasts.layout_mode = LayoutMode::Compact;
+    compact_toasts.rail = false;
     UserFeedback::BindPorts(ports);
   }
   void TearDown() override {

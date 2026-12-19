@@ -130,6 +130,7 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.RegisterArray<std::vector<ToastEntry>>();
 
     ctor.Bind("layout_mode", &host.state_.layout_mode_str);
+    ctor.Bind("rail", &host.state_.rail);
     ctor.Bind("nav_tab", &host.state_.nav_tab_str);
     ctor.Bind("ai_drawer_open", &host.state_.ai_drawer_open);
     ctor.Bind("auxiliary_open", &host.state_.auxiliary_open);
@@ -1065,8 +1066,8 @@ void ShellHost::SelectNavTab(NavTab tab) {
     return;
   }
   const bool compact = state_.layout_mode == LayoutMode::Compact;
-  if (compact && tab == NavTab::Contacts) {
-    return; // phones have no Contacts tab: its page is pushed on the shown stack (OpenContacts)
+  if (tab == NavTab::Contacts && !ShellLayout::ContactsTabShown(state_)) {
+    return; // the capsule has no Contacts tab: its page is pushed on the shown stack (OpenContacts)
   }
   // The AI drawer never outlives a tab pick, whichever tab (DEV/PLAN-minimal-nav.md C).
   CloseAiDrawer();
@@ -1401,11 +1402,11 @@ int ShellHost::ShowPage(const PaneSpec& spec) {
 }
 
 int ShellHost::OpenContacts() {
-  if (state_.layout_mode != LayoutMode::Compact) {
+  if (ShellLayout::ContactsTabShown(state_)) {
     SelectNavTab(NavTab::Contacts);
     return 0;
   }
-  // Phones have no Contacts tab: the list is a page pushed over what shows.
+  // The capsule has no Contacts tab: the list is a page pushed over what shows.
   const PaneState* top = ShellLayout::Stack(state_).TopPage();
   if (top && top->spec.key == "contacts") {
     return 0;
@@ -1833,7 +1834,7 @@ Slide ShellHost::SlideFor(const DismissTarget target, ui::Element* page) const {
     if (layer) {
       layer->GetElementsByClassName(scrims, "shell-drawer-scrim");
     }
-    return Slide::Drawer(page, scrims.empty() ? nullptr : scrims.front(), state_.shell_width_dp);
+    return Slide::Drawer(page, scrims.empty() ? nullptr : scrims.front(), state_.column_width_dp);
   }
   if (target == DismissTarget::OverlayLayer && TopPageSheet()) {
     return Slide::Sheet(page, WindowHeightDp());
@@ -1847,10 +1848,10 @@ Slide ShellHost::SlideFor(const DismissTarget target, ui::Element* page) const {
 }
 
 float ShellHost::PageWidthDp(ui::Element* page) const {
-  // A pushed page: as wide as it is laid out (a settings page beside the list on a tablet), else the window.
+  // A pushed page: as wide as it is laid out, else the column.
   const float ratio = context_ ? context_->GetDensityIndependentPixelRatio() : 1.f;
   const float width_px = page ? page->GetBox().GetSize(ui::BoxArea::Border).x : 0.f;
-  return ratio > 0.f && width_px > 0.f ? width_px / ratio : state_.shell_width_dp;
+  return ratio > 0.f && width_px > 0.f ? width_px / ratio : state_.column_width_dp;
 }
 
 std::vector<Slide::Track> ShellHost::KeyboardTracks(const float width_dp) const {
@@ -1924,7 +1925,7 @@ void ShellHost::PlayPageEnter(const char* element_id) {
                        : id == "settings-detail-view" || id == "settings-subpage-view"
                            ? UnderPageFor(DismissTarget::LocalBack)
                            : nullptr;
-  StackSlide(context_->GetDocument(0)->GetElementById(element_id), under, state_.shell_width_dp).Play(1.f, 0.f);
+  StackSlide(context_->GetDocument(0)->GetElementById(element_id), under, state_.column_width_dp).Play(1.f, 0.f);
 }
 
 ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
@@ -2152,6 +2153,7 @@ void ShellHost::RefreshDismissGestures() {
 
 void ShellHost::DirtyNavChrome() {
   DataModelHost::Instance().Dirty("window", "layout_mode");
+  DataModelHost::Instance().Dirty("window", "rail");
   DataModelHost::Instance().Dirty("window", "nav_tab");
   DataModelHost::Instance().Dirty("window", "nav_badges");
   DataModelHost::Instance().Dirty("window", "nav_sessions_unread");
@@ -3088,10 +3090,7 @@ void ShellHost::ApplyLayoutModeFromContext(ui::Context* context) {
     return;
   }
   const float dp_ratio = context->GetDensityIndependentPixelRatio();
-  const float width_dp = static_cast<float>(context->GetDimensions().x) / dp_ratio;
-  state_.shell_width_dp = width_dp;
-  state_.layout_mode = ShellLayout::ForDevice(width_dp, ViewOnIpad(), config_.compact_breakpoint_dp);
-  ShellLayout::SyncLayoutModeString(state_);
+  ShellLayout::ApplyWindowWidth(state_, static_cast<float>(context->GetDimensions().x) / dp_ratio);
   ContextMenuHost::Instance().SetCompactLayout(state_.layout_mode == LayoutMode::Compact);
 }
 
@@ -3911,12 +3910,12 @@ void ShellHost::Apply(const ChromePrefs& prefs) {
   SetHomeAnimatedLogo(prefs.home_animated_logo);
 }
 
-void ShellHost::OnLayoutModeChanged() {
+void ShellHost::OnLayoutModeChanged(const bool rail_before) {
   statusbar_.RefreshVisibility();
   RefreshCallIndicators();
-  // Every tab keeps its stack across a layout change (adaptive-layout AL002); only the Contacts tab, which the phone
+  // Every tab keeps its stack across a layout change (adaptive-layout AL002); only the Contacts tab, which the capsule
   // does not have, maps onto the contacts page pushed on a stack and back.
-  if (state_.layout_mode == LayoutMode::Compact) {
+  if (rail_before && !state_.rail) {
     if (state_.nav_tab == NavTab::Contacts) {
       // Chats, with the list pushed over its stack and what was beside the list over that.
       std::vector<NavEntry> over_list = ShellLayout::StackOf(state_, NavTab::Contacts).Split(0);
@@ -3927,7 +3926,7 @@ void ShellHost::OnLayoutModeChanged() {
       ShellLayout::Stack(state_).Append(std::move(over_list));
       NotifyPagesShown();
     }
-  } else {
+  } else if (!rail_before && state_.rail) {
     // A contacts page on the shown stack becomes the Contacts tab, with what was over it; the stack keeps what was
     // under it.
     NavStack& shown = ShellLayout::Stack(state_);
@@ -3947,11 +3946,13 @@ void ShellHost::OnLayoutModeChanged() {
       ShellLayout::SyncNavTabString(state_);
       NotifyPagesShown();
     }
+  }
+  if (state_.layout_mode == LayoutMode::Expanded) {
     if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::CompactChatOverlay) {
       pending_dismiss_.reset();
     }
     DetachDismissGestures();
-    CloseAiDrawer(); // the desktop has no drawer: its list is in the panes
+    CloseAiDrawer(); // a split column has no drawer: Home's list is beside
   }
   DataModelHost::Instance().Dirty("window", "nav_tab");
   if (on_layout_mode_changed_) {
@@ -3984,7 +3985,7 @@ void ShellHost::MountNavRail() {
 }
 
 void ShellHost::PlaceTabPill() {
-  if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
+  if (state_.rail || !context_ || context_->GetNumDocuments() == 0) {
     return;
   }
   if (tab_pill_.OnBarMounted(context_->GetDocument(0), state_.nav_tab_str.c_str())) {
@@ -4082,7 +4083,7 @@ void ShellHost::AttachSwipeBackGesture() {
   }
   ui::ElementDocument* doc = context_->GetDocument(0);
   ShellSwipeBackGesture::AttachOptions options;
-  options.width_dp_fallback = state_.shell_width_dp;
+  options.width_dp_fallback = state_.column_width_dp;
   options.dragging_class = "shell-swipe-dragging";
   options.axis_lock = &gesture_axis_lock_;
   // Chat overlay keeps the 28dp edge strip (horizontal swipes on messages are reserved for reply-quote);
@@ -5232,6 +5233,7 @@ void ShellHost::Update(ui::Context* context) {
   TickPictureKeys();
 
   const LayoutMode previous = state_.layout_mode;
+  const bool rail_before = state_.rail;
   ApplyLayoutModeFromContext(context);
   RefreshSafeAreaInsets(context);
   if (context->GetDimensions().x != viewport_width_px_ || context->GetDimensions().y != viewport_height_px_) {
@@ -5242,14 +5244,14 @@ void ShellHost::Update(ui::Context* context) {
     }
     ResizeComputerLinkPage(context);
   }
-  if (previous != state_.layout_mode) {
-    if (previous == LayoutMode::Compact && state_.call_ring.active) {
+  if (previous != state_.layout_mode || rail_before != state_.rail) {
+    if (previous == LayoutMode::Compact && state_.layout_mode == LayoutMode::Expanded && state_.call_ring.active) {
       StartRingTapGuard(); // the ring's card shows for the first time (the window widened, an iPad turned)
     }
     if (state_.layout_mode == LayoutMode::Compact && state_.ask_side_open) {
       CloseAskSide(); // the phone has its own sheet; the side panel does not follow into the narrow layout
     }
-    OnLayoutModeChanged();
+    OnLayoutModeChanged(rail_before);
     if (keyboard_.Owner()) {
       keyboard_.Take(); // the same field in front, in the other layout's terms: the keyboard stays
     }

@@ -93,6 +93,7 @@ protected:
     document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
     ASSERT_NE(document_, nullptr);
     host_.State().layout_mode = LayoutMode::Compact;
+    host_.State().rail = false;
     ShellLayout::SyncLayoutModeString(host_.State());
     host_.State().titlebar_visible = false;
     // Each reading of the clock a second later: a choice is never "the same tap again".

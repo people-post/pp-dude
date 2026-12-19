@@ -9,12 +9,21 @@
 namespace pp::dude::view {
 
 struct ShellLayout {
-  static LayoutMode FromWidth(float width_dp, float breakpoint = ShellConfig{}.compact_breakpoint_dp);
-  /** A tablet (iPad) window is wider than a phone, so it switches at its own, larger breakpoint: below it the phone
-   *  layout (split view half, a narrow window), from it the wide one. */
-  static constexpr float kTabletExpandedBreakpointDp = 900.f;
-  /** Like FromWidth, but a tablet uses kTabletExpandedBreakpointDp; `breakpoint` applies to every other device. */
-  static LayoutMode ForDevice(float width_dp, bool is_tablet, float breakpoint = ShellConfig{}.compact_breakpoint_dp);
+  /**
+   * The widths (projects/adaptive-layout AL001, AL003). The window has the tab rail from kRailFromDp, the capsule under
+   * it; the column (the window beside the rail) is split from kSplitFromDp, stacked under it. Each edge switches at
+   * once on the way down and only kLayoutHysteresisDp past it on the way up, so a width on an edge does not flap.
+   */
+  static constexpr float kRailFromDp = 600.f;
+  static constexpr float kRailWidthDp = 64.f;
+  static constexpr float kSplitFromDp = 700.f;
+  static constexpr float kLayoutHysteresisDp = 8.f;
+  /** The window has the rail at `window_dp`; `rail_now`: it has it now. */
+  static bool RailAt(float window_dp, bool rail_now);
+  /** The column's presentation at `column_dp`: Expanded is split, Compact stacked; `now`: the presentation now. */
+  static LayoutMode ColumnLayoutAt(float column_dp, LayoutMode now);
+  /** The window's rail and its column's presentation, and the column's width, from the window's width. */
+  static void ApplyWindowWidth(ShellState& state, float window_dp);
   static const char* LayoutModeString(LayoutMode mode);
   static const char* NavTabString(NavTab tab);
   static void SyncLayoutModeString(ShellState& state);
@@ -33,6 +42,8 @@ struct ShellLayout {
   static const NavStack& StackOf(const ShellState& state, NavTab tab);
   /** Phones: the shown tab's stack has the chat. */
   static bool ChatOpen(const ShellState& state);
+  /** The Contacts tab is there: with the rail (AL007); the capsule pushes the contacts page instead (NV006). */
+  static bool ContactsTabShown(const ShellState& state);
   /**
    * The wide layout's detail column: the view of the shown stack's top entry (a pushed page's key, "settings_detail" for
    * a settings section, "chat"), else the tab's first page ("home" on Home; "" is the empty state of the other tabs).
@@ -63,8 +74,8 @@ struct ShellLayout {
   /** Whether the tab bar shows over this entry and over anything pushed on it (projects/nav-stacks NV008): not over a
    *  chat (its composer is at the bottom), nor over a page whose description says so (`PaneSpec::hides_tab_bar`). */
   static bool EntryHidesTabBar(const NavEntry& entry);
-  /** Phones: the tab bar shows over the shown stack: no entry on it hides the bar (EntryHidesTabBar) and Settings has no
-   *  secret page open. Over a pushed page it is drawn above the page, which ends above it. False on desktop. */
+  /** The capsule shows over the shown stack: no entry on it hides the bar (EntryHidesTabBar) and Settings has no secret
+   *  page open. Over a pushed page it is drawn above the page, which ends above it. False with the rail. */
   static bool TabBarShown(const ShellState& state);
   /** Height of the phone tab bar now: `bar_height_dp` where it shows (TabBarShown), else 0. */
   static float CompactTabBarDp(const ShellState& state, float bar_height_dp = ShellConfig{}.compact_nav_height_dp);

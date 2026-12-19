@@ -136,7 +136,7 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
       compact ? snap.compact_chat_open : snap.primary_pane_key == "chat" && !snap.call_picture_covers_chat;
   snap.side_panel_fits = !compact;
   snap.home_shows_widgets = compact;
-  snap.contacts_tab = !compact;
+  snap.contacts_tab = ShellLayout::ContactsTabShown(state);
   return snap;
 }
 

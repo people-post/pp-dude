@@ -51,6 +51,7 @@ ShellHost& KeptHost() {
 ShellHost& PhoneHost(const NavTab tab = NavTab::Home) {
   ShellHost& host = KeptHost();
   host.State().layout_mode = LayoutMode::Compact;
+  host.State().rail = false;
   ShellLayout::SyncLayoutModeString(host.State());
   host.SelectNavTab(tab);
   return host;
@@ -147,6 +148,7 @@ TEST(AiDrawerTest, TheDesktopNeverHasIt) {
 
   ShellState state;
   state.layout_mode = LayoutMode::Expanded;
+  state.rail = true;
   state.nav_tab = NavTab::Home;
   state.ai_drawer_open = true; // even if set
   EXPECT_TRUE(ShellLayoutRml(state, false, "").AiDrawer().empty());
@@ -185,6 +187,7 @@ TEST(AiDrawerTest, ItsCloseAndScrimSlideItOutFirst) {
 TEST(AiDrawerTest, TheLayerIsAboveTheTabBarWithAScrimThatCloses) {
   ShellState state;
   state.layout_mode = LayoutMode::Compact;
+  state.rail = false;
   state.nav_tab = NavTab::Home;
   EXPECT_TRUE(ShellLayoutRml(state, false, "").AiDrawer().empty()) << "closed";
   state.ai_drawer_open = true;
@@ -202,6 +205,7 @@ TEST(AiDrawerTest, TheLayerIsAboveTheTabBarWithAScrimThatCloses) {
 TEST(AiDrawerTest, AnAiConversationsBarHasANewConversationButton) {
   ShellState state;
   state.layout_mode = LayoutMode::Compact;
+  state.rail = false;
   state.nav_tab = NavTab::Home;
   ShellLayout::Stack(state).OpenChat();
   EXPECT_EQ(ViewCatalog::BarKey(ShellLayout::StackBarView(state, ShellLayout::Stack(state).Top())), "chat_bar");
@@ -476,6 +480,7 @@ protected:
     document_->Show();
     host_.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
     host_.State().layout_mode = LayoutMode::Compact;
+    host_.State().rail = false;
     ShellLayout::SyncLayoutModeString(host_.State());
     host_.SelectNavTab(NavTab::Home);
     host_.SyncLayout();
@@ -860,6 +865,7 @@ TEST_F(ShellDrawerTest, TheKeyboardLiftsTheShellInBothLayouts) {
   host_.SelectNavTab(NavTab::Sessions);
   for (const LayoutMode mode : {LayoutMode::Compact, LayoutMode::Expanded}) {
     host_.State().layout_mode = mode;
+    host_.State().rail = host_.State().layout_mode == LayoutMode::Expanded;
     ShellLayout::SyncLayoutModeString(host_.State());
     host_.SetSafeAreaInsetsFromPrefs(0, 0);
     host_.RefreshSafeAreaInsets(context_);

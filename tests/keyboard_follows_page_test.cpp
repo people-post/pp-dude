@@ -41,6 +41,7 @@ ShellHost& KeptHost() {
 ShellHost& PhoneHost(const NavTab tab) {
   ShellHost& host = KeptHost();
   host.State().layout_mode = LayoutMode::Compact;
+  host.State().rail = false;
   ShellLayout::SyncLayoutModeString(host.State());
   host.SelectNavTab(tab);
   return host;
@@ -229,6 +230,7 @@ protected:
     document_->Show();
     host_.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
     host_.State().layout_mode = LayoutMode::Compact;
+    host_.State().rail = false;
     ShellLayout::SyncLayoutModeString(host_.State());
     host_.SelectNavTab(NavTab::Sessions);
     host_.OpenChatHere("chat-1");

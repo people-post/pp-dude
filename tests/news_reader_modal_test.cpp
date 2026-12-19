@@ -112,6 +112,7 @@ protected:
 
     ShellState shell;
     shell.layout_mode = LayoutMode::Expanded;
+    shell.rail = true;
     shell.nav_tab = NavTab::Sessions;
     shell.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
     ShellLayout::Stack(shell).OpenChat("t1");

@@ -572,7 +572,8 @@ private:
   void AttachCallStorySheetGesture();
   void ApplyCallStorySheetDetent();
   void ApplyLayoutModeFromContext(ui::Context* context);
-  void OnLayoutModeChanged();
+  /** After the rail or the column's presentation changed; `rail_before`: the rail before it. */
+  void OnLayoutModeChanged(bool rail_before);
   int AllocatePaneId();
   int AllocateOverlayId();
   const PaneState* FindPane(const std::string& key) const;

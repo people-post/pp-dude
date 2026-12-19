@@ -134,7 +134,7 @@ public:
   void OnContactsPagePopped(int page_id);
   /** A Contacts page is pushed (phones), on any tab's stack. */
   bool ContactsPageOpen() const { return !contacts_page_ids_.empty(); }
-  /** The layout changed: the view's hint follows (the shell keeps the pages). */
+  /** The layout changed: the views are mounted again (the shell keeps the pages). */
   void OnLayoutModeChanged();
   /** A contacts page the shell pushed itself (a layout change from the Contacts tab) is this list's too. */
   void OnContactsPageShown(int page_id);

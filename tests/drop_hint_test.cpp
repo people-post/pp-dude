@@ -57,6 +57,7 @@ bool Has(const std::string& text, const std::string& part) {
 ShellState DesktopChat(const LayoutMode mode) {
   ShellState state;
   state.layout_mode = mode;
+  state.rail = state.layout_mode == LayoutMode::Expanded;
   state.nav_tab = NavTab::Sessions;
   if (mode == LayoutMode::Compact) {
     ShellLayout::Stack(state).OpenChat();
@@ -93,12 +94,14 @@ TEST(DropHintMarkupTest, TheWideChatPaneAndTheNarrowChatPageEachCarryTheHint) {
 TEST(DropHintMarkupTest, NoOtherPaneHasIt) {
   ShellState state;
   state.layout_mode = LayoutMode::Expanded;
+  state.rail = true;
   state.nav_tab = NavTab::Contacts;
   state.panes.push_back({.spec = {.key = "contact_detail", .rml_path = "views/contact_detail.rml"}, .id = 1});
   ShellLayout::Stack(state).PushPage({.spec = state.panes.back().spec, .id = 2, .picked = true});
   EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "drop-hint"));
   ShellState list_only;
   list_only.layout_mode = LayoutMode::Compact;
+  list_only.rail = false;
   list_only.nav_tab = NavTab::Sessions;
   EXPECT_FALSE(Has(ShellLayoutRml(list_only, false, "").ShellRoot(), "drop-hint")) << "the list shows, no chat open";
 }

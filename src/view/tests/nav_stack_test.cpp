@@ -86,6 +86,7 @@ TEST(NavStackTest, ASectionPushedAgainMovesToTheTopAndOnlyTheTopOnePops) {
 TEST(NavStackTest, EachTabHasItsOwnStackAndOnlyHomeAndChatsHoldAChat) {
   ShellState state;
   state.layout_mode = LayoutMode::Compact;
+  state.rail = false;
   state.nav_tab = NavTab::Sessions;
   ShellLayout::Stack(state).OpenChat();
   EXPECT_TRUE(ShellLayout::ChatOpen(state));
@@ -99,6 +100,7 @@ TEST(NavStackTest, EachTabHasItsOwnStackAndOnlyHomeAndChatsHoldAChat) {
   EXPECT_FALSE(ShellLayout::TabHoldsChats(NavTab::Me)) << "projects/nav-stacks NV007";
 
   state.layout_mode = LayoutMode::Expanded;
+  state.rail = true;
   state.nav_tab = NavTab::Sessions;
   EXPECT_FALSE(ShellLayout::ChatOpen(state)) << "the wide layout's chat is a pane";
 }

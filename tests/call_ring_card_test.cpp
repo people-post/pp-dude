@@ -136,6 +136,7 @@ protected:
     document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
     ASSERT_NE(document_, nullptr);
     host_.State().layout_mode = LayoutMode::Expanded;
+    host_.State().rail = true;
     ShellLayout::SyncLayoutModeString(host_.State());
     host_.State().titlebar_visible = false;
     // The wide chat page as a conversation shows it.
@@ -1023,6 +1024,7 @@ TEST_F(CallRingCardTest, TheCardsMountsAreBelowThePinGate) {
 
 TEST_F(CallRingCardTest, OnThePhoneLayoutTheRingIsTheRingPageWithNoCardAndNoGuard) {
   host_.State().layout_mode = LayoutMode::Compact;
+  host_.State().rail = false;
   ShellLayout::SyncLayoutModeString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();

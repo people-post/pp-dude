@@ -281,8 +281,9 @@ std::string ShellLayoutRml::CompactBase() const {
     if (home_inline) {
       out << " shell-nav-page--home";
     }
-    // Settings' list clears the tab bar only while it shows (a secret page pushed over it hides the bar).
-    if (state_.nav_tab == NavTab::Me && !ShellLayout::TabBarShown(state_)) {
+    // A list clears no capsule beside the rail; Settings' list clears it only while it shows (a secret page pushed over
+    // it hides the capsule).
+    if (state_.rail || (state_.nav_tab == NavTab::Me && !ShellLayout::TabBarShown(state_))) {
       out << " shell-nav-page--no-tab-bar";
     }
     // Under the first page pushed over it: drifted left and dimmed, and it moves with the page (Slide::Push).
@@ -998,6 +999,14 @@ std::string ShellLayoutRml::StackBar() const {
 
 std::string ShellLayoutRml::ShellRoot() const {
   std::ostringstream out;
+  // The rail beside a stacked column (adaptive-layout AL003, a window of 600-763dp): the stack's layers are laid out in
+  // a column of their own beside it; what is over the window (Overlays and the mounts below) stays over all of it.
+  const bool rail_beside_stack = state_.rail && state_.layout_mode == LayoutMode::Compact;
+  if (rail_beside_stack) {
+    out << "<div class=\"shell-nav-rail shell-nav-rail--beside-stack\" id=\"shell-nav-rail-mount\" "
+           "data-model=\"window\"></div>";
+    out << "<div class=\"shell-stacked-column\" id=\"shell-stacked-column\">";
+  }
   if (state_.layout_mode == LayoutMode::Expanded) {
     out << ExpandedBase();
   } else {
@@ -1007,6 +1016,9 @@ std::string ShellLayoutRml::ShellRoot() const {
   out << "<div id=\"shell-ai-drawer-host\" class=\"shell-drawer-host\"></div>";
   out << TransientLayer();
   out << StackBar();
+  if (rail_beside_stack) {
+    out << "</div>";
+  }
   out << Overlays();
   // The dialog lives only in its mount below: SyncLayout fills the mount right after this root is
   // built, so an inline copy here would leave a second dialog that dialog_close never removes

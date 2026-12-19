@@ -39,14 +39,10 @@
 /* Nothing clickable is lower than 32dp. */
 .shell-body--wide .w-target { min-height: 32dp; box-sizing: border-box; }
 
-/* ---- Columns: icon rail 64 | list 280..480 (default 320) | conversation >= 420 ----
-   64 + 280 + 420 = 764, so the 768 window keeps two columns. The list column gives way first (flex-shrink), the
+/* ---- Columns: icon rail 64 (components.rcss) | list 280..480 (default 320) | conversation >= 420 ----
+   64 + 280 + 420 = 764, the narrowest window that is split (ShellLayout::kSplitFromDp). The list column gives way first (flex-shrink), the
    conversation never goes below its floor. With the auxiliary (Ask-AI) pane open the three-column arithmetic does not
    fit below ~1100; until step 3 turns that pane into an overlay drawer, such a row keeps the old floors (200 / 240). */
-.shell-body--wide .shell-nav-rail {
-  flex: 0 0 64dp;
-}
-
 .shell-body--wide .shell-pane-secondary {
   min-width: 280dp;
 }

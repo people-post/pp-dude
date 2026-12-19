@@ -70,7 +70,7 @@ TEST(SessionCallRowsWiringTest, TheShellFiresItFromTheCallChromeAndFromTheNavTab
   const size_t select = host.find("void ShellHost::SelectNavTab(");
   ASSERT_NE(select, std::string::npos);
   EXPECT_NE(host.substr(select, 3500).find("RefreshCallIndicators();"), std::string::npos);
-  const size_t layout = host.find("void ShellHost::OnLayoutModeChanged()");
+  const size_t layout = host.find("void ShellHost::OnLayoutModeChanged(");
   ASSERT_NE(layout, std::string::npos);
   EXPECT_NE(host.substr(layout, 200).find("RefreshCallIndicators();"), std::string::npos);
 }

@@ -751,9 +751,8 @@ void ContactsController::OnContactsPageShown(const int page_id) {
 }
 
 void ContactsController::OnLayoutModeChanged() {
-  // The shell keeps every page and maps the Contacts tab and the phone's contacts page onto each other (adaptive-layout
-  // AL002). The view's hint follows the layout until the view takes it from its column (al2).
-  view().compact_layout = ChromeSnapshot().layout_mode == LayoutMode::Compact;
+  // The shell keeps every page and maps the Contacts tab and the capsule's contacts page onto each other (adaptive-layout
+  // AL002); the views are mounted again, with the model as it is.
   DirtyAll();
 }
 
@@ -766,8 +765,6 @@ void ContactsController::OnNavTabActivated() {
   contact_dirty_ = false;
   debounce_deadline_ms_ = 0;
   view().search_query = "";
-  // The view's own hint until adaptive-layout al1 step 3, where the view takes it from the column it is in.
-  view().compact_layout = ChromeSnapshot().layout_mode == LayoutMode::Compact;
   SyncFromStore();
   SyncGroupList();
   DirtyGroupList();
@@ -896,7 +893,6 @@ void ContactsController::PushPersonPage(const std::function<bool()>& fill) {
     }
     return;
   }
-  view().compact_layout = true;
   PushDetailPage(std::move(under));
   DirtyAll();
   NotifySurfaceChanged();

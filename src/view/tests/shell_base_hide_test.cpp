@@ -40,6 +40,7 @@ public:
 ShellState PhoneStateWithCall(const CallChromeMode mode, const bool active = true) {
   ShellState state;
   state.layout_mode = LayoutMode::Compact;
+  state.rail = false;
   state.call_in_progress.active = active;
   state.call_in_progress.mode = mode;
   PaneState page;
@@ -58,6 +59,7 @@ TEST(ShellBaseHideTest, HidesOnlyWhileThePhoneCallPageIsFullScreen) {
   EXPECT_FALSE(ShellBaseHide::ShouldHide(ShellState{})) << "call state cleared";
   ShellState desktop = PhoneStateWithCall(CallChromeMode::Expanded);
   desktop.layout_mode = LayoutMode::Expanded;
+  desktop.rail = true;
   EXPECT_FALSE(ShellBaseHide::ShouldHide(desktop)) << "desktop / tablet: the call bar covers nothing";
 }
 
@@ -76,6 +78,7 @@ TEST(ShellBaseHideTest, TheKeptFailedPageHidesWhatItCoversUntilItCloses) {
 TEST(ShellBaseHideTest, WhatShowsAboveTheCallPageDoesNotChangeIt) {
   ShellState ring_only;
   ring_only.layout_mode = LayoutMode::Compact;
+  ring_only.rail = false;
   ring_only.call_ring.active = true;
   EXPECT_FALSE(ShellBaseHide::ShouldHide(ring_only)) << "an incoming call page alone: no call page under it";
   ShellState ring_over_call = PhoneStateWithCall(CallChromeMode::Expanded);
