@@ -51,6 +51,12 @@ Rules in `src/present/settings/RelayPayment.{h,cpp}`; the lines are model fields
 `relay_*_mailbox` / `_store` / `_grace` / `_end`), placed plain in both panels: the networks under the price
 form, and what the relay keeps as a card of wrapping lines, each shown only when it says something (until #1047).
 
+**Not built yet: the file screens** of pp-cpp-comms' file delivery (v0.39.0, its projects/file-delivery): a received
+file the fetch could not get offers "Ask for it" (`AskForFile`, once a day per file), the sender's answer that gives no
+place shows as not available (`FileAskRefusal`), and the attachment's states read as fetching, asked, or not available.
+The fetch itself, its ladder through the node, and "update the app to view" for an older app are pp-cpp-comms'. Next,
+in its own change.
+
 **Open: a restored device lists none of the owner's nodes.** Node relays live in the profile's `our_node_relays.json`,
 which nothing syncs or backs up (the account locker keeps only the https relays), so after a restore My relays shows no
 nodes until each is added again. What would close it: on restore, rebuild the list from the account card's
