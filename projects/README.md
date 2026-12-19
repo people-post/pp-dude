@@ -47,6 +47,7 @@ One-line intent only. **Phase detail → each folder’s CURRENT_STATE.md.**
 |---------|--------|
 | [ai-centric-interface](ai-centric-interface/) | Intent taxonomy, agency, planner/tools |
 | [own-node-screens](own-node-screens/) | A person's own node: add it by link or QR, invite a friend and join, "via your node" on messages (first loop fl1) |
+| [in-app-reader](in-app-reader/) | Received files read in the app, not handed to another app: text, Markdown and PDF on the document page, pictures in a viewer (IR001…) |
 | [nav-stacks](nav-stacks/) | Phone navigation as iOS: one stack per tab, one bar per stack above its pages (NV001…) |
 | [adaptive-layout](adaptive-layout/) | One view set and one stack model for every width: capsule under 600dp, rail from 600dp, list beside the page from a 700dp column (AL001…) |
 | [qr-scanning](qr-scanning/) | In-app friend QR scanning and reusable scan entry |

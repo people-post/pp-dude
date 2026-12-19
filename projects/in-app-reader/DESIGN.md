@@ -1,0 +1,93 @@
+# In-app reader — design
+
+## Goal
+
+A received file the app can show is shown in the app. Its plaintext goes to no other app on the device unless the
+user asks for that, each time. This extends [privacy](../privacy/DESIGN.md) to one more party: the other apps on the
+device.
+
+## Today
+
+A tap on an attachment card (`ChatController::TapAttachment` → `OpenAttachment`) decrypts the file to its view file
+under `blobs_view/` ([AT_REST_ENCRYPTION](../../docs/contracts/AT_REST_ENCRYPTION.md)) and hands that file to the
+system (`PlatformOpenFile`):
+
+| Platform | What happens | What leaves the app |
+|---|---|---|
+| Windows, macOS, Linux | The default app for the type opens the view file (a `file://` URL) | The file, to whatever app is the default: it can keep it, list it in recent files, index it (Spotlight, Windows Search), make thumbnails, sync it, report it |
+| Android | `ACTION_VIEW` with a FileProvider link (`cache/open/`) | The same, to the app the user or the system picks |
+| iOS, iPadOS | QuickLook inside the app (`PlatformOpenFile_Ios.mm`); "Open in…" for a type it cannot preview | QuickLook's own system process; another app only from "Open in…" |
+
+Pictures and videos go the same way. On a computer a click on a plain file saves it (`AttachmentExit`,
+`AttachmentTap::Save`). "Save as…" and "Share…" are explicit ways out, and stay.
+
+## Shape
+
+**One path for a file the app can read** (IR001). A tap on an attachment the app has a reader for opens it in the
+app, on every platform:
+
+- Text, Markdown and PDF: the document page (`present/document`, the page the licences and the Help texts open on).
+  The title is the sender's file name.
+- Pictures: a picture viewer (ir3), the picture fit to the screen, pinch and double tap to zoom.
+- Everything else (videos, sound files the app does not play, archives, office files, a picture format the decoder
+  lacks): as today, until it has a reader.
+
+**Another app only when asked** (IR002). The reader's bar has "Open in another app" (iOS: QuickLook, under the same
+item). The first use says, once, what it means: the other app gets a copy it can keep. When the reader cannot show a
+file (a PDF with no readable text, a file over the size limit, bytes that are not what the name says), the page says
+so and offers the same item. Nothing falls back to another app by itself.
+
+**Size first, then bytes in memory** (IR003, IR006). The size limit is checked before anything is decrypted, from
+the declared size (`AttachmentInfoForMessage`) and the stored copy's size (`AttachmentStoredBytes`): a 2 GB video
+renamed `.txt` is refused without reading it. Then the reader reads the plaintext with `StoredAttachmentPlaintext`
+(comms' `ConversationsFacade`: decrypted into memory, not written anywhere) and parses it on a worker, once. The bytes
+are dropped there; the UI thread gets only the parsed blocks, and the document page keeps those blocks as the page's
+route (NV005), so a page shown again is refilled without parsing and without the plaintext. No view file is made for
+a read: a file over 4 MiB, which today gets a plaintext view file on its first open, never gets one when it is read
+in the app. (The licences and the Help texts, small and shipped with the app, keep opening from their bytes.)
+
+**Nothing outlives the lock** (IR008). A document read from an attachment is plaintext in memory, as a view file is
+plaintext on disk: the profile's lock, a sign-out and a profile switch pop every attachment's page and clear the
+document model, as they wipe `blobs_view/`.
+
+**Type from the name, checked against the bytes** (IR004). The sender's mime and file extension pick the reader
+(`DocumentFormatOfName`, the picture mimes `AttachmentExit` uses); the bytes must agree: a PDF starts with `%PDF-`
+within its first 1024 bytes; text is UTF-8 (a byte order mark allowed) with no NUL, or UTF-16 LE or BE after its byte
+order mark (as Notepad saves it), converted; a picture decodes. A file that does not agree is shown as unreadable
+(IR002's offer).
+
+**Readers parse untrusted input** (IR005). Each reader bounds its work and memory whatever the bytes (the PDF reader's
+limits: an inflate budget, operands kept, linear scans), gets a fuzz target, and runs in the sanitizer job. Size
+limits per format (defaults, IR006): text and Markdown 8 MiB, PDF 64 MiB; a picture is decoded scaled to what the
+screen and the zoom can show (ir3), never at full size when larger.
+
+**Long documents** (ir2). The document page draws every block today. A long PDF (hundreds of pages) is shown a page
+at a time as the reader scrolls, so the page never holds more than a few hundred blocks.
+
+## PDF: how far text gets
+
+The reader built for the licences page reads the text of plain and Flate content streams in file order, with strings
+in simple fonts. Most PDFs made by word processors, browsers and LaTeX use subset fonts whose strings are glyph codes:
+their text needs the font's ToUnicode map, which the reader does not read yet. For those it says "no text". ir2 makes
+it read real files:
+
+- the cross-reference table and streams, object streams (PDF 1.5) and indirect references;
+- pages in the page tree's order, each page's content streams and resources;
+- fonts: ToUnicode maps (`bfchar`, `bfrange`), the standard encodings and `Differences` for simple fonts;
+- filters: ASCII85, ASCIIHex, LZW and the PNG predictors beside Flate;
+- a block per page, a rule between pages.
+
+Not in ir2: layout (columns, tables) beyond line order, pictures inside a PDF, forms, and encrypted PDFs (even with an
+empty password). Those would need RC4, AES-CBC, MD5 and SHA-256 from pp-cpp-crypto (its BoringSSL has them; there is no
+app-facing API for them): out of scope, and the third-party and crypto owner's call if wanted later. An encrypted PDF
+is shown as unreadable, with IR002's offer.
+
+How a page looks (fonts, drawings, pictures) needs a renderer. pdfium (BSD-style licence) is the candidate; MuPDF is
+not (AGPL). Adding one is its own decision (IR007), with the third-party repository's owner, after ir2 shows how far
+text gets.
+
+## What changes for the user
+
+- A text, Markdown or PDF file and a picture open in the app on every platform, not in another app.
+- On a computer a click on such a file opens it instead of asking where to save it; "Save as…" stays in its menu.
+- Another app gets the file only from "Open in another app", "Share…" or a saved copy.
