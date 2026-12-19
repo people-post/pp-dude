@@ -1,19 +1,27 @@
-<!-- The news reader (DEV/PLAN-news-inline-digest.md): a tap on a news item of an AI answer opens this page sheet over
-     the chat. The item's title on top (from the list, never from the model), then "Getting the article…" with a spinner
-     until the first of the digest arrives; the digest then grows as it is written (redrawn at most ten times a second)
-     and is replaced by the final text, or by the fixed "Couldn't get the article text. Try opening the original." with
-     "Try again" under it (reads the same item again, in place); under it all "Open original" (the system browser) and, for a list, Previous / Next (off at the ends and while a read
-     runs). The digest is bound only while it shows. The desktop's panel is a separate view (desktop branch); state and events:
-     news_reader_title, news_reader_translated, news_reader_loading, news_reader_failed, news_reader_can_retry,
-     news_reader_body_rml, news_reader_has_nav, news_reader_can_prev, news_reader_can_next; news_reader_prev(),
-     news_reader_next(), news_reader_open_original(), news_reader_retry(). -->
+<!-- The news reader (DEV/PLAN-news-inline-digest.md; ChatController): a tap on a news item of an AI answer opens it over
+     the chat. The item's title (from the list, never from the model) and, for a translated digest, the "AI translation of
+     the original" line; then "Getting the article..." with a spinner until the first of the digest arrives; the digest
+     then grows as it is written (redrawn at most ten times a second) and is replaced by the final text, or by the fixed
+     "Couldn't get the article text. Try opening the original." with "Try again" under it (reads the same item again, in
+     place); under it all "Open original" (the system browser) and, for a list, Previous / Next (off at the ends and while
+     a read runs). The digest is bound only while it shows.
+     Stacked, a page sheet: the title scrolls with the digest. In a split column, a modal panel centred in the window in
+     the shell's frame, like the send-preview page (its x, Escape and a click on the dimmed window close it; PaneSpec::modal):
+     the title (three lines at most) stays in a header above the digest (components.rcss, .column--wide). The title is
+     written in both places; the column's class shows one. -->
 <div class="news-reader" data-model="chat">
   <div class="sheet-header">
     <p class="sheet-title"></p>
   </div>
-  <div class="news-reader-scroll">
+  <div class="news-reader-head">
     <h2 class="news-reader-title" selectable="text">{{news_reader_title}}</h2>
     <p class="news-reader-translated" data-if="news_reader_translated">{{i18n:chat.news.translated}}</p>
+  </div>
+  <div class="news-reader-scroll">
+    <div class="news-reader-scroll-head">
+      <h2 class="news-reader-title" selectable="text">{{news_reader_title}}</h2>
+      <p class="news-reader-translated" data-if="news_reader_translated">{{i18n:chat.news.translated}}</p>
+    </div>
     <div class="news-reader-loading" data-if="news_reader_loading">
       <div class="news-reader-spin"></div>
       <p class="news-reader-note">{{i18n:chat.news.loading}}</p>

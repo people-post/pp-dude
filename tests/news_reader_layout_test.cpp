@@ -130,9 +130,15 @@ protected:
     document_->GetElementsByClassName(found, cls);
     return {found.begin(), found.end()};
   }
+  /** The first one in a part that shows: the title is written twice (news_reader.rml), and the split column's copy
+   *  (in .news-reader-head) is hidden here. */
   ui::Element* First(const char* cls) {
-    const std::vector<ui::Element*> found = All(cls);
-    return found.empty() ? nullptr : found[0];
+    for (ui::Element* element : All(cls)) {
+      if (!element->GetParentNode() || element->GetParentNode()->IsVisible(/*include_ancestors=*/true)) {
+        return element;
+      }
+    }
+    return nullptr;
   }
   /** A tap at the centre of `element` lands on it (or inside it). */
   bool HitsItsCentre(ui::Element* element) {

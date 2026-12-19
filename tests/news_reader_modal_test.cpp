@@ -120,7 +120,7 @@ protected:
       OverlayEntry reader;
       reader.id = 7;
       reader.key = "news_reader";
-      reader.rml_path = "views/news_reader_wide.rml";
+      reader.rml_path = "views/news_reader.rml";
       reader.page_sheet = true; // phones only: ignored on the desktop
       reader.modal = true;
       shell.overlay_stack.push_back(reader);
@@ -138,8 +138,7 @@ protected:
     root = Fill(root, "pane-composer-chat",
                 "<textarea id=\"draft-input\" style=\"width: 300dp; height: 40dp;\"></textarea>");
     if (with_reader) {
-      root = Fill(root, "overlay-body-7",
-                  LocalizationService::Instance().LocalizeText(Asset("views/news_reader_wide.rml")));
+      root = Fill(root, "overlay-body-7", LocalizationService::Instance().LocalizeText(Asset("views/news_reader.rml")));
     }
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +

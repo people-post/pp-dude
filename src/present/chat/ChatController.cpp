@@ -5838,7 +5838,7 @@ void ChatController::OpenNewsReader(const std::string& thread_id, const std::str
   }
   PaneSpec spec;
   spec.key = "news_reader";
-  spec.rml_path = "news_reader"; // a key, so the wide window mounts news_reader_wide
+  spec.rml_path = "news_reader"; // a key (ViewCatalog)
   spec.page_sheet = true;
   spec.modal = true; // the desktop panel blocks the whole window (phones: the page sheet above)
   news_reader_layer_ = shell_navigation_.push_layer(spec);

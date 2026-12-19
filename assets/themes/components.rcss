@@ -1355,6 +1355,11 @@ select selectbox option {
   box-sizing: border-box;
 }
 
+/* The title above the digest is a split column's (below); stacked, it scrolls with the digest. */
+.news-reader-head {
+  display: none;
+}
+
 .news-reader-title {
   margin: 4dp 0 12dp 0;
   font-size: 20dp;
@@ -1476,6 +1481,51 @@ select selectbox option {
   text-align: center;
   font-size: 15dp;
   box-sizing: border-box;
+}
+
+/* A split column: the modal frame (wide.rcss), 720dp wide at most and the window less 96dp. The header (the title,
+   three lines at most, clear of the frame's close button) and the bar stay; the digest scrolls; the pills are 44dp. */
+.column--wide .news-reader {
+  box-sizing: border-box;
+}
+
+.column--wide .news-reader .sheet-header,
+.column--wide .news-reader-scroll-head {
+  display: none;
+}
+
+.column--wide .news-reader-head {
+  display: block;
+  flex-shrink: 0;
+  padding: 24dp 64dp 4dp 32dp;
+  box-sizing: border-box;
+}
+
+.column--wide .news-reader-head .news-reader-title {
+  max-height: 78dp;
+  margin: 0 0 12dp 0;
+  overflow: hidden;
+}
+
+.column--wide .news-reader-head .news-reader-translated {
+  margin: -4dp 0 8dp 0;
+}
+
+.column--wide .news-reader-scroll {
+  padding: 4dp 32dp 16dp 32dp;
+}
+
+.column--wide .news-reader-bar {
+  padding: 12dp 32dp 24dp 32dp;
+}
+
+.column--wide .news-reader-open,
+.column--wide .news-reader-step,
+.column--wide .news-reader-retry {
+  height: 44dp;
+  border-radius: 22dp;
+  line-height: 44dp;
+  cursor: pointer;
 }
 
 /* A mention / @everyone in a group message (group-chat G015): a tinted chip, bold; a member's opens them. */
