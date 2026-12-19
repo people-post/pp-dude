@@ -54,7 +54,7 @@ public:
    */
   static std::string CallSlotKey(const ShellState& state);
   /** The call slot `#pane-call-slot-<key>` with its two mounts: the ring's card (`#pane-call-ring-<key>`) above the call
-   *  going on (`#pane-call-live-<key>`). chat_wide.rml writes the same for its own. */
+   *  going on (`#pane-call-live-<key>`). chat.rml writes the same for its own (in a split). */
   static std::string CallSlotRml(const std::string& key, const char* extra_class);
   /** The PIN gate's field (field mode), focused when the gate is mounted. */
   static constexpr const char* kPinGateFieldId = "shell-pin-gate-pin";
@@ -72,6 +72,8 @@ private:
   std::string ExpandedBase() const;
   std::string CompactBase() const;
   std::string TransientLayer() const;
+  /** The wide layout: a pushed page in the detail column, with its back. */
+  std::string ColumnPage(const PaneState& page) const;
   /** One pushed page; `under`: the one the top page covers (TransientUnder), drifted and dimmed. */
   std::string TransientPage(const PaneState& page, bool under) const;
   std::string Overlays() const;

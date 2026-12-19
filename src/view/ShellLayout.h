@@ -3,20 +3,30 @@
 #include "view/ShellTypes.h"
 
 #include <optional>
+#include <string>
 #include "view/types/Names.h"
 
 namespace pp::dude::view {
 
 struct ShellLayout {
-  static LayoutMode FromWidth(float width_dp, float breakpoint = ShellConfig{}.compact_breakpoint_dp);
-  /** A tablet (iPad) window is wider than a phone, so it switches at its own, larger breakpoint: below it the phone
-   *  layout (split view half, a narrow window), from it the wide one. */
-  static constexpr float kTabletExpandedBreakpointDp = 900.f;
-  /** Like FromWidth, but a tablet uses kTabletExpandedBreakpointDp; `breakpoint` applies to every other device. */
-  static LayoutMode ForDevice(float width_dp, bool is_tablet, float breakpoint = ShellConfig{}.compact_breakpoint_dp);
-  static const char* LayoutModeString(LayoutMode mode);
+  /**
+   * The widths (projects/adaptive-layout AL001, AL003). The window has the tab rail from kRailFromDp, the capsule under
+   * it; the column (the window beside the rail) is split from kSplitFromDp, stacked under it. Each edge switches at
+   * once on the way down and only kLayoutHysteresisDp past it on the way up, so a width on an edge does not flap.
+   */
+  static constexpr float kRailFromDp = 600.f;
+  static constexpr float kRailWidthDp = 64.f;
+  static constexpr float kSplitFromDp = 700.f;
+  static constexpr float kLayoutHysteresisDp = 8.f;
+  /** The window has the rail at `window_dp`; `rail_now`: it has it now. */
+  static bool RailAt(float window_dp, bool rail_now);
+  /** The column's presentation at `column_dp`; `now`: the presentation now. */
+  static ColumnLayout ColumnLayoutAt(float column_dp, ColumnLayout now);
+  /** The window's rail and its column's presentation, and the column's width, from the window's width. */
+  static void ApplyWindowWidth(ShellState& state, float window_dp);
+  static const char* ColumnLayoutString(ColumnLayout mode);
   static const char* NavTabString(NavTab tab);
-  static void SyncLayoutModeString(ShellState& state);
+  static void SyncColumnLayoutString(ShellState& state);
   static void SyncNavTabString(ShellState& state);
   static PaneVisibility WhichPanesVisible(const ShellState& state);
   static const char* NavContentKey(NavTab tab);
@@ -32,6 +42,15 @@ struct ShellLayout {
   static const NavStack& StackOf(const ShellState& state, NavTab tab);
   /** Phones: the shown tab's stack has the chat. */
   static bool ChatOpen(const ShellState& state);
+  /** The Contacts tab is there: with the rail (AL007); the capsule pushes the contacts page instead (NV006). */
+  static bool ContactsTabShown(const ShellState& state);
+  /**
+   * The wide layout's detail column: the view of the shown stack's top entry (a pushed page's key, "settings_detail" for
+   * a settings section, "chat"), else the tab's first page ("home" on Home; "" is the empty state of the other tabs).
+   */
+  static std::string ColumnKey(const ShellState& state);
+  /** The wide column has a back: its top is a pushed page, unless it is a list's pick with nothing under it. */
+  static bool ColumnBackShown(const ShellState& state);
   /** The view a stack's bar shows the items of (projects/nav-stacks § 3): `entry`'s, or with none the tab's first page's
    *  (Home: "home", else NavContentKey). A chat is "chat", a pushed page its key, a settings section its name. */
   static std::string StackBarView(const ShellState& state, const NavEntry* entry);
@@ -55,8 +74,8 @@ struct ShellLayout {
   /** Whether the tab bar shows over this entry and over anything pushed on it (projects/nav-stacks NV008): not over a
    *  chat (its composer is at the bottom), nor over a page whose description says so (`PaneSpec::hides_tab_bar`). */
   static bool EntryHidesTabBar(const NavEntry& entry);
-  /** Phones: the tab bar shows over the shown stack: no entry on it hides the bar (EntryHidesTabBar) and Settings has no
-   *  secret page open. Over a pushed page it is drawn above the page, which ends above it. False on desktop. */
+  /** The capsule shows over the shown stack: no entry on it hides the bar (EntryHidesTabBar) and Settings has no secret
+   *  page open. Over a pushed page it is drawn above the page, which ends above it. False with the rail. */
   static bool TabBarShown(const ShellState& state);
   /** Height of the phone tab bar now: `bar_height_dp` where it shows (TabBarShown), else 0. */
   static float CompactTabBarDp(const ShellState& state, float bar_height_dp = ShellConfig{}.compact_nav_height_dp);
@@ -92,7 +111,7 @@ struct ShellLayout {
   /** A chat picked on the phone's Home (the "New messages" widget) or Settings opens from the Chats tab, as if picked in
    *  the Chats list: the chat overlay only opens over Chats, and its back lands on that list (an AI chat picked on Home
    *  stays there: the caller's choice). */
-  static bool OpenChatSwitchesToChats(LayoutMode mode, NavTab tab);
+  static bool OpenChatSwitchesToChats(ColumnLayout mode, NavTab tab);
   /** B166/B167: a paste too big to render freezes the RmlUi textarea, so it is kept in the model but hidden. A
    *  transfer code (the !phrase flow) is always hidden once pasted; the phrase box hides only an over-long paste and
    *  keeps a normal 24-word recovery phrase visible. `payload_len` is the pasted length in bytes. */

@@ -4,6 +4,7 @@
 // other layer, a pointer over the rail, the list, the transcript and the composer lands on the scrim / panel and never
 // hovers what is behind, the panel is min(720, window - 96) wide and at most window - 96 high with the body scrolling
 // inside and the bottom row pinned, the title keeps to three lines. The phone's sheet is untouched (its own test).
+#include "view/ShellLayout.h"
 #include "i18n/LocalizationService.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/shell/DataModelHost.h"
@@ -110,15 +111,17 @@ protected:
         context_, "chat", [this](ui::DataModelConstructor& ctor) { BindChatScreenState(ctor, state_); }));
 
     ShellState shell;
-    shell.layout_mode = LayoutMode::Expanded;
+    shell.column_layout = ColumnLayout::Split;
+    shell.rail = true;
+    shell.desktop_computer = true; // a pointer: the messages' hover bar
     shell.nav_tab = NavTab::Sessions;
     shell.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-    shell.primary_pane_key = "chat";
+    ShellLayout::Stack(shell).OpenChat("t1");
     if (with_reader) {
       OverlayEntry reader;
       reader.id = 7;
       reader.key = "news_reader";
-      reader.rml_path = "views/news_reader_wide.rml";
+      reader.rml_path = "views/news_reader.rml";
       reader.page_sheet = true; // phones only: ignored on the desktop
       reader.modal = true;
       shell.overlay_stack.push_back(reader);
@@ -136,13 +139,12 @@ protected:
     root = Fill(root, "pane-composer-chat",
                 "<textarea id=\"draft-input\" style=\"width: 300dp; height: 40dp;\"></textarea>");
     if (with_reader) {
-      root = Fill(root, "overlay-body-7",
-                  LocalizationService::Instance().LocalizeText(Asset("views/news_reader_wide.rml")));
+      root = Fill(root, "overlay-body-7", LocalizationService::Instance().LocalizeText(Asset("views/news_reader.rml")));
     }
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
-        "</style></head><body id=\"body\" class=\"shell-body shell-body--wide" +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
+        "</style></head><body id=\"body\" class=\"shell-body shell-body--rail" +
         std::string(with_reader ? " shell-body--modal" : "") +
         "\" style=\"padding: 0; font-size: 15dp;\">"
         "<div id=\"shell-titlebar\" class=\"shell-titlebar\"><button id=\"hit-titlebtn\" "
@@ -359,10 +361,18 @@ TEST_F(NewsReaderModalTest, TheCloseButtonSitsWhereTheOtherWideFramesHaveIt) {
 }
 
 // The phone keeps its page sheet: a modal-flagged layer in a compact window is the sheet, with no stage.
-TEST(NewsReaderModalMarkupTest, ACompactWindowStillGetsThePageSheetAndAWideOneTheModalStage) {
-  for (const LayoutMode mode : {LayoutMode::Compact, LayoutMode::Expanded}) {
+TEST(NewsReaderModalMarkupTest, TheCapsuleGetsThePageSheetAndTheRailTheModalStageInEitherColumn) {
+  // A layer covers the window, so the top level picks its look, not the column (adaptive-layout DESIGN § 5): the rail
+  // beside a stacked column shows the modal stage too.
+  struct Case {
+    bool rail;
+    ColumnLayout column;
+  };
+  for (const Case c :
+       {Case{false, ColumnLayout::Stacked}, Case{true, ColumnLayout::Stacked}, Case{true, ColumnLayout::Split}}) {
     ShellState shell;
-    shell.layout_mode = mode;
+    shell.rail = c.rail;
+    shell.column_layout = c.column;
     OverlayEntry reader;
     reader.id = 3;
     reader.key = "news_reader";
@@ -370,10 +380,9 @@ TEST(NewsReaderModalMarkupTest, ACompactWindowStillGetsThePageSheetAndAWideOneTh
     reader.modal = true;
     shell.overlay_stack.push_back(reader);
     const std::string rml = ShellLayoutRml(shell, false, "").ShellRoot();
-    const bool wide = mode == LayoutMode::Expanded;
-    EXPECT_EQ(rml.find("shell-modal-stage") != std::string::npos, wide);
-    EXPECT_EQ(rml.find("shell-layer-modal") != std::string::npos, wide);
-    EXPECT_EQ(rml.find("shell-page-sheet--news_reader") != std::string::npos, !wide);
+    EXPECT_EQ(rml.find("shell-modal-stage") != std::string::npos, c.rail);
+    EXPECT_EQ(rml.find("shell-layer-modal") != std::string::npos, c.rail);
+    EXPECT_EQ(rml.find("shell-page-sheet--news_reader") != std::string::npos, !c.rail);
   }
 }
 

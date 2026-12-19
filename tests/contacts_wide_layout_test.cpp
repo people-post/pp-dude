@@ -1,11 +1,12 @@
-// The Contacts page in the wide layout (design step 3, page A): contacts_wide.rml (the list column) and
-// contact_detail_wide.rml (the selected contact) over the controller's real data model and the real stylesheets, at the
+// The Contacts page in the wide layout (design step 3, page A): contacts.rml in a split's list column and
+// contact_detail.rml (the selected contact) in its detail column over the controller's real data model and the real stylesheets, at the
 // widths the window gives them at 768 / 900 / 1280. The rows are the phone's (44dp avatar, bold name, star), the page is the
 // phone's contact page in a centred column, and nothing is clipped.
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
 #include "present/contacts/ContactsController.h"
 #include "view/shell/DataModelHost.h"
+#include "view/ContextMenuHost.h"
 #include "view/ViewCatalog.h"
 
 #include <ui/base/SystemInterface.h>
@@ -67,7 +68,7 @@ std::string Asset(const char* relative) {
 
 /** A view as the shell mounts it: includes and words expanded (ViewCatalog::LoadBody). */
 std::string View(const char* key) {
-  return ViewCatalog::LoadBody(ViewCatalog::KeyForLayout(key, true));
+  return ViewCatalog::LoadBody(key);
 }
 
 constexpr const char* kContext = "contacts-wide-layout-test";
@@ -90,23 +91,29 @@ protected:
     ASSERT_NE(context_, nullptr);
 
     ShellNavigationPorts nav;
-    nav.snapshot = []() {
+    nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
-      chrome.layout_mode = LayoutMode::Expanded;
+      chrome.column_layout = ColumnLayout::Split;
       chrome.nav_tab = NavTab::Contacts;
+      chrome.contacts_tab = true;
+      chrome.primary_pane_key = primary_;
       return chrome;
     };
-    nav.set_primary_pane = [this](const std::string& key) { primary_ = key; };
+    nav.show_page = [this](const PaneSpec& spec) { // wide: the pick beside the list (ShellHost::ShowPage)
+      primary_ = spec.key;
+      return 100 + static_cast<int>(++shown_);
+    };
+    nav.open_contacts = []() { return 0; }; // the tab
     nav.push_transient = [this](const PaneSpec& spec) {
       pushed_.push_back(spec.key);
       return static_cast<int>(pushed_.size());
     };
+    nav.push_page = nav.push_transient;
     nav.pop_transient = [this]() {
       if (!pushed_.empty()) {
         pushed_.pop_back();
       }
     };
-    nav.clear_primary_pane = [this]() { primary_.clear(); };
     controller_.BindShellNavigation(nav);
 
     MessagingContactsPorts ports;
@@ -159,17 +166,38 @@ protected:
     const int detail = window_dp - kRail - list;
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div class=\"shell-layer shell-layer-base\">"
-        "<div id=\"list\" class=\"shell-pane shell-pane-secondary\" style=\"position: absolute; left: " +
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide input--pointer\">"
+        "<div class=\"shell-layer "
+        "shell-layer-base\">"
+        "<div id=\"list\" class=\"shell-pane shell-pane-secondary column--list\" style=\"position: absolute; left: " +
         std::to_string(kRail) + "dp; width: " + std::to_string(list) +
         "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View("contacts") +
         "</div></div><div id=\"detail\" class=\"shell-pane shell-pane-primary\" style=\"position: absolute; left: " +
         std::to_string(kRail + list) + "dp; width: " + std::to_string(detail) +
         "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View("contact_detail") +
+        "</div></div></div></div></div></body></rml>";
+    document_ = context_->LoadDocumentFromMemory(rml);
+    ASSERT_NE(document_, nullptr);
+    document_->Show();
+    context_->Update();
+    context_->Update();
+  }
+  /** A view as a stacked page `window_dp` wide (a phone's pushed page: the compact layer in a narrow column). */
+  void LoadStacked(const char* key, const int window_dp) {
+    const std::string rml =
+        "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
+        Asset("themes/colors-light.rcss") +
+        "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
+        "<div class=\"shell-body shell-body--capsule\" style=\"position: absolute; top: 0; left: 0; width: " +
+        std::to_string(window_dp) +
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--narrow input--touch\">"
+        "<div class=\"shell-layer shell-layer-transient shell-layer-compact\" style=\"position: absolute; left: 0; "
+        "width: " +
+        std::to_string(window_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View(key) +
         "</div></div></div></div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);
@@ -181,11 +209,11 @@ protected:
   void LoadPage(const char* key, const int window_dp) {
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div class=\"shell-layer shell-layer-transient\">"
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide input--pointer\">"
         "<div id=\"page\" class=\"shell-pane shell-pane-transient\" style=\"position: absolute; left: 0; width: " +
         std::to_string(window_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View(key) +
         "</div></div></div></div></body></rml>";
@@ -239,6 +267,7 @@ protected:
   std::vector<GroupListEntry> groups_;
   std::vector<std::string> pushed_;
   std::string primary_;
+  size_t shown_ = 0;
 };
 
 TEST_F(ContactsWideLayoutTest, TheListIsThePhonesRowsInsideTheColumnAtEveryWidth) {
@@ -295,19 +324,27 @@ TEST_F(ContactsWideLayoutTest, TheSelectedContactIsThePhonesPageInACentredColumn
   }
 }
 
-// One page body, two files: the wide page's cards are the phone page's `cd-phone` block, character for character.
-TEST_F(ContactsWideLayoutTest, TheWideContactPageHasTheSameCardsAsThePhonePage) {
-  const std::string phone = Asset("views/contact_detail.rml");
-  const std::string wide = Asset("views/contact_detail_wide.rml");
-  const std::string open = "<div class=\"cd-phone\">\n";
-  const size_t phone_at = phone.find(open);
-  const size_t wide_at = wide.find(open);
-  ASSERT_NE(phone_at, std::string::npos);
-  ASSERT_NE(wide_at, std::string::npos);
-  const std::string phone_cards = phone.substr(
-      phone_at + open.size(), phone.find("\n  <div class=\"contacts-detail-body stack\">") - phone_at - open.size());
-  EXPECT_NE(wide.find(phone_cards.substr(0, phone_cards.rfind("  </div>"))), std::string::npos)
-      << "contact_detail_wide.rml's cards drifted from contact_detail.rml's cd-phone block";
+// One page for both: a split column scrolls the full-width scroller around the 640dp page, a stacked page the page
+// itself (contact_detail.rml); the older desktop blocks (the edit field, the directory lines, Message) are gone.
+TEST_F(ContactsWideLayoutTest, TheContactPageIsOneViewInItsScroller) {
+  const std::string page = View("contact_detail");
+  EXPECT_EQ(page.find("contacts-detail-body"), std::string::npos);
+  EXPECT_EQ(page.find("contacts-actions"), std::string::npos);
+  Load(1280);
+  Pick(0);
+  ui::Element* scroller = One(".contact-detail-scroll");
+  ASSERT_NE(scroller, nullptr);
+  EXPECT_NEAR(BoxOf(scroller).W(), BoxOf(One("#detail")).W(), 0.5f) << "the scroller is the pane's width";
+  EXPECT_EQ(scroller->GetComputedValues().overflow_y(), ui::Style::Overflow::Auto);
+  EXPECT_EQ(One(".contact-detail-panel")->GetParentNode(), scroller);
+  document_->Close();
+  context_->Update();
+  LoadStacked("contact_detail", 390);
+  ui::Element* stacked = One(".contact-detail-panel");
+  ASSERT_NE(stacked, nullptr);
+  EXPECT_EQ(stacked->GetComputedValues().overflow_y(), ui::Style::Overflow::Auto) << "a stacked page scrolls itself";
+  EXPECT_NEAR(BoxOf(stacked).H(), BoxOf(One(".contact-detail-scroll")).H(), 0.5f);
+  EXPECT_NEAR(BoxOf(stacked).H(), 700.f, 0.5f) << "the whole page's height";
 }
 
 // What a left swipe does on a phone contact row (Info, Voice, Video, More) is reachable here without a swipe: the row's
@@ -340,6 +377,26 @@ TEST_F(ContactsWideLayoutTest, TheSwipeActionsAreHoverButtonsAndARightClickMenu)
   EXPECT_TRUE(controller_.ContactRowMenuActions("").empty());
 }
 
+// The row menu is the pointer's (adaptive-layout DESIGN § 5): the controller offers it in every layout, the view opens it
+// on a right click and never on a touch's long press, which keeps doing nothing on a contact row.
+TEST_F(ContactsWideLayoutTest, ARightClickOnARowOpensItsMenuAndATouchsLongPressDoesNot) {
+  Load(768);
+  ContextMenuHost::Instance().Install(context_);
+  ui::Element* row = nullptr;
+  for (ui::Element* candidate : All(".contacts-row")) {
+    if (candidate->HasAttribute("contact-id")) {
+      row = candidate;
+      break;
+    }
+  }
+  ASSERT_NE(row, nullptr);
+  for (const bool touch : {false, true}) {
+    ContextMenuHost::Instance().ShowAt({.position = {100, 100}, .target = row, .context = context_, .touch = touch});
+    EXPECT_EQ(ContextMenuHost::Instance().IsOpen(), !touch) << (touch ? "a long press" : "a right click");
+    ContextMenuHost::Instance().Dismiss();
+  }
+}
+
 // A linked or restored account whose contacts have not come over yet: the list column shows the phone's spinner and line
 // in place of the empty state (AccountSyncState), then "Still syncing" once it is late, and the empty state again after.
 TEST_F(ContactsWideLayoutTest, AnAccountStillSyncingShowsTheSpinnerAndLineInsteadOfTheEmptyState) {
@@ -350,7 +407,7 @@ TEST_F(ContactsWideLayoutTest, AnAccountStillSyncingShowsTheSpinnerAndLineInstea
     SCOPED_TRACE(window);
     Load(window);
     const Box column = BoxOf(One("#list"));
-    ui::Element* pending = One(".contacts-panel--wide .sync-pending");
+    ui::Element* pending = One(".contacts-panel .sync-pending");
     ASSERT_NE(pending, nullptr) << "the indicator is drawn in the wide list column";
     EXPECT_GE(BoxOf(pending).left, column.left);
     EXPECT_LE(BoxOf(pending).right, column.right);
@@ -420,15 +477,24 @@ TEST_F(ContactsWideLayoutTest, TheGroupsCardIsUnderTheTwoTilesWithItsCountAndOpe
   controller_.OnGroupListDismissed(1);
 }
 
-// The phone's pages are untouched: its Groups row is on contacts.rml, the wide page has the card instead.
-TEST_F(ContactsWideLayoutTest, ThePhonePagesKeepTheirGroupsRowAndTheWideOnesMapToTheirOwnViews) {
-  EXPECT_EQ(ViewCatalog::KeyForLayout("group_list", true), "group_list_wide");
-  EXPECT_EQ(ViewCatalog::KeyForLayout("group_list", false), "group_list");
-  const std::string phone = ViewCatalog::LoadBody(ViewCatalog::KeyForLayout("contacts", false));
-  EXPECT_NE(phone.find("contacts-groups-row"), std::string::npos);
-  EXPECT_EQ(phone.find("nc-actions--groups"), std::string::npos);
-  EXPECT_EQ(View("contacts").find("contacts-groups-row"), std::string::npos);
-  EXPECT_NE(View("contacts").find("open_group_list()"), std::string::npos);
+// One view: a stacked page shows the Groups row in the list, a split's list column the card above it (only-narrow /
+// only-wide); the header and the search above the scroll are the split's, the search in the scroll the stacked page's.
+TEST_F(ContactsWideLayoutTest, OneViewShowsTheGroupsRowStackedAndTheCardInASplit) {
+  Load(900);
+  EXPECT_EQ(All(".contacts-groups-row").size(), 0u);
+  EXPECT_EQ(All(".nc-actions--groups").size(), 1u);
+  EXPECT_EQ(All(".contacts-wide-header").size(), 1u);
+  EXPECT_EQ(All(".contacts-wide-search").size(), 1u);
+  EXPECT_EQ(All(".contacts-phone-search").size(), 0u);
+  document_->Close();
+  context_->Update();
+  LoadStacked("contacts", 390);
+  EXPECT_EQ(All(".contacts-groups-row").size(), 1u);
+  EXPECT_EQ(All(".nc-actions").size(), 0u) << "no New chat tiles and no Groups card";
+  EXPECT_EQ(All(".contacts-wide-header").size(), 0u) << "the stack bar has the title and the plus";
+  EXPECT_EQ(All(".contacts-wide-search").size(), 0u);
+  EXPECT_EQ(All(".contacts-phone-search").size(), 1u);
+  EXPECT_EQ(All(".contacts-row-action").size(), 0u);
   EXPECT_NE(ViewCatalog::LoadBody("group_list").find("page-large-title"), std::string::npos) << "phone page as it was";
 }
 
@@ -447,8 +513,9 @@ TEST_F(ContactsWideLayoutTest, TheWideGroupListIsACentredColumnOfRowsWithTheirSe
     EXPECT_LE(BoxOf(column).W(), 640.f);
     EXPECT_GE(BoxOf(column).left, page.left);
     EXPECT_LE(BoxOf(column).right, page.right);
-    EXPECT_EQ(All(".page-large-title").size(), 0u);
-    ASSERT_NE(One(".group-list-wide-title"), nullptr);
+    ASSERT_EQ(All(".page-large-title").size(), 1u) << "its own large title, the stack bar's on a phone";
+    EXPECT_NEAR(BoxOf(All(".page-large-title")[0]).left, BoxOf(column).left + 16.f, 1.f);
+    EXPECT_NEAR(BoxOf(All(".page-large-title")[0]).H(), 34.f, 1.f);
     const ui::ElementList rows = All(".group-list-row");
     ASSERT_EQ(rows.size(), 2u);
     for (ui::Element* row : rows) {
@@ -484,7 +551,7 @@ TEST_F(ContactsWideLayoutTest, AClickOnALetterOfTheIndexScrollsTheListToItsSecti
   }
   controller_.Refresh();
   Load(1280);
-  ui::Element* scroller = One(".contacts-wide-scroll");
+  ui::Element* scroller = One(".contacts-list-view");
   ASSERT_NE(scroller, nullptr);
   ui::ElementList all_rows = All(".contacts-row");
   ASSERT_GT(all_rows.size(), 10u);

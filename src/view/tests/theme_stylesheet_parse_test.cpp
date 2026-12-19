@@ -61,7 +61,7 @@ TEST(ThemeStylesheetParseTest, EveryShippedSheetParsesWithoutAnEngineMessage) {
   ASSERT_NE(context, nullptr);
 
   const char* const kSheets[] = {"base.rcss", "foundation.rcss",   "components.rcss",
-                                 "wide.rcss", "colors-light.rcss", "colors-dark.rcss"};
+                                 "rail.rcss", "colors-light.rcss", "colors-dark.rcss"};
   for (const char* sheet : kSheets) {
     system.messages.clear();
     const std::string css = ReadAll(std::string(PP_BROWSER_ASSETS_DIR) + "/themes/" + sheet);

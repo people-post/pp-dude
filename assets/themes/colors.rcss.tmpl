@@ -67,36 +67,39 @@ selection {
   background-color: {{x-scrollbar}};
 }
 
-.shell-body--wide .messages scrollbarvertical sliderbar,
-.shell-body--wide .sidebar-sessions scrollbarvertical sliderbar,
-.shell-body--wide .settings-wide-scroll scrollbarvertical sliderbar,
-.shell-body--wide .settings-detail-body scrollbarvertical sliderbar,
-.shell-body--wide .contact-detail-scroll scrollbarvertical sliderbar,
-.shell-body--wide .blocked-page scrollbarvertical sliderbar,
-.shell-body--wide .news-reader-scroll--wide scrollbarvertical sliderbar,
-.shell-body--wide .people-picker-wide-list scrollbarvertical sliderbar,
-.shell-body--wide .people-picker-wide-preview scrollbarvertical sliderbar {
+.shell-body--rail .messages scrollbarvertical sliderbar,
+.shell-body--rail .sidebar-sessions scrollbarvertical sliderbar,
+.shell-body--rail .ai-list-sessions scrollbarvertical sliderbar,
+.shell-body--rail .settings-list-view scrollbarvertical sliderbar,
+.shell-body--rail .settings-detail-body scrollbarvertical sliderbar,
+.shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar,
+.shell-body--rail .blocked-page scrollbarvertical sliderbar,
+.shell-body--rail .news-reader-scroll scrollbarvertical sliderbar,
+.shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderbar,
+.shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderbar {
   background-color: {{x-scrollbar}};
 }
 
-.shell-body--wide .messages scrollbarvertical sliderbar:hover,
-.shell-body--wide .messages scrollbarvertical sliderbar:active,
-.shell-body--wide .sidebar-sessions scrollbarvertical sliderbar:hover,
-.shell-body--wide .sidebar-sessions scrollbarvertical sliderbar:active,
-.shell-body--wide .settings-wide-scroll scrollbarvertical sliderbar:hover,
-.shell-body--wide .settings-wide-scroll scrollbarvertical sliderbar:active,
-.shell-body--wide .settings-detail-body scrollbarvertical sliderbar:hover,
-.shell-body--wide .settings-detail-body scrollbarvertical sliderbar:active,
-.shell-body--wide .contact-detail-scroll scrollbarvertical sliderbar:hover,
-.shell-body--wide .contact-detail-scroll scrollbarvertical sliderbar:active,
-.shell-body--wide .blocked-page scrollbarvertical sliderbar:hover,
-.shell-body--wide .blocked-page scrollbarvertical sliderbar:active,
-.shell-body--wide .news-reader-scroll--wide scrollbarvertical sliderbar:hover,
-.shell-body--wide .news-reader-scroll--wide scrollbarvertical sliderbar:active,
-.shell-body--wide .people-picker-wide-list scrollbarvertical sliderbar:hover,
-.shell-body--wide .people-picker-wide-list scrollbarvertical sliderbar:active,
-.shell-body--wide .people-picker-wide-preview scrollbarvertical sliderbar:hover,
-.shell-body--wide .people-picker-wide-preview scrollbarvertical sliderbar:active {
+.shell-body--rail .messages scrollbarvertical sliderbar:hover,
+.shell-body--rail .messages scrollbarvertical sliderbar:active,
+.shell-body--rail .sidebar-sessions scrollbarvertical sliderbar:hover,
+.shell-body--rail .sidebar-sessions scrollbarvertical sliderbar:active,
+.shell-body--rail .ai-list-sessions scrollbarvertical sliderbar:hover,
+.shell-body--rail .ai-list-sessions scrollbarvertical sliderbar:active,
+.shell-body--rail .settings-list-view scrollbarvertical sliderbar:hover,
+.shell-body--rail .settings-list-view scrollbarvertical sliderbar:active,
+.shell-body--rail .settings-detail-body scrollbarvertical sliderbar:hover,
+.shell-body--rail .settings-detail-body scrollbarvertical sliderbar:active,
+.shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar:hover,
+.shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar:active,
+.shell-body--rail .blocked-page scrollbarvertical sliderbar:hover,
+.shell-body--rail .blocked-page scrollbarvertical sliderbar:active,
+.shell-body--rail .news-reader-scroll scrollbarvertical sliderbar:hover,
+.shell-body--rail .news-reader-scroll scrollbarvertical sliderbar:active,
+.shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderbar:hover,
+.shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderbar:active,
+.shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderbar:hover,
+.shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderbar:active {
   background-color: {{x-scrollbar-hover}};
 }
 
@@ -120,16 +123,16 @@ selection {
   color: {{label}};
 }
 
-.btn-primary, .prompt-send-btn, .prompt-stop-btn, .sidebar-new-chat, .contacts-find-btn, .chat-suggestion-primary {
+.btn-primary, .prompt-send-btn, .prompt-stop-btn, .sidebar-new-chat, .chat-suggestion-primary {
   background-color: {{accent}};
   color: {{label-on-accent}};
 }
 
-.btn-primary:hover, .btn-primary:focus, .prompt-send-btn:hover, .prompt-stop-btn:hover, .sidebar-new-chat:hover, .contacts-find-btn:hover, .chat-suggestion-primary:hover {
+.btn-primary:hover, .btn-primary:focus, .prompt-send-btn:hover, .prompt-stop-btn:hover, .sidebar-new-chat:hover, .chat-suggestion-primary:hover {
   background-color: {{accent}};
 }
 
-.btn-primary svg, .prompt-send-btn svg, .prompt-stop-btn svg, .sidebar-new-chat svg, .contacts-find-btn svg, .contacts-action-secure svg {
+.btn-primary svg, .prompt-send-btn svg, .prompt-stop-btn svg, .sidebar-new-chat svg {
   image-color: {{label-on-accent}};
 }
 
@@ -849,18 +852,18 @@ select selectbox option:hover {
 
 /* No shadow (DESIGN-pp-ui §6; a shadow here also drew a grey block on the simulator): a hairline keeps the white
    pill apart from a white page. */
-.shell-body--compact .shell-toast {
+.shell-body--capsule .shell-toast {
   background-color: {{bg-card}};
   border-color: {{separator}};
   box-shadow: none;
 }
 
-.shell-body--compact .shell-toast-text {
+.shell-body--capsule .shell-toast-text {
   color: {{label}};
 }
 
 /* @only dark */
-.shell-body--compact .shell-toast {
+.shell-body--capsule .shell-toast {
   background-color: {{bg-card-2}};
 }
 /* @end */
@@ -1497,23 +1500,23 @@ input.checkbox:checked {
 }
 
 /* Phone alert buttons (DESIGN-pp-ui §9): no pills, accent text, hairlines; a destructive confirm in the danger colour. */
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions .btn {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions .btn {
   background-color: transparent;
   color: {{accent}};
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions .btn:hover,
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions .btn:focus {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions .btn:hover,
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions .btn:focus {
   background-color: {{fill-2}};
 }
 
-.shell-body--compact .shell-dialog--destructive .shell-dialog-actions .shell-dialog-ok {
+.shell-body--capsule .shell-dialog--destructive .shell-dialog-actions .shell-dialog-ok {
   color: {{danger}};
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions,
-.shell-body--compact .shell-dialog--alert .shell-dialog-ok,
-.shell-body--compact .shell-dialog--alert .shell-dialog-cancel {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions,
+.shell-body--capsule .shell-dialog--alert .shell-dialog-ok,
+.shell-body--capsule .shell-dialog--alert .shell-dialog-cancel {
   border-color: {{separator}};
 }
 
@@ -2560,19 +2563,6 @@ input.checkbox:checked {
   color: {{accent}};
 }
 
-.me-profile-card {
-  background-color: {{bg-card}};
-  border: 1dp {{separator}};
-}
-
-.me-identity-name {
-  color: {{label}};
-}
-
-.me-identity-action {
-  color: {{accent}};
-}
-
 .settings-row {
   background-color: {{bg-card}};
   border: 1dp {{separator}};
@@ -2598,20 +2588,11 @@ input.checkbox:checked {
   background-color: {{fill-2}};
 }
 
-.settings-row--active {
-  background-color: {{accent-tint}};
-  border-color: {{accent-tint}};
-}
-
-.settings-row-title {
-  color: {{label}};
-}
-
 .settings-row-chevron {
   image-color: {{label-3}};
 }
 
-.contacts-row, .contacts-thread-row {
+.contacts-row {
   background-color: {{bg-card}};
   border: 1dp {{separator}};
 }
@@ -2643,15 +2624,6 @@ input.checkbox:checked {
 
 .contacts-back-btn:hover {
   background-color: {{fill-2}};
-}
-
-.contacts-action-secure {
-  background-color: {{secure}};
-  color: {{label-on-accent}};
-}
-
-.contacts-action-secure:hover {
-  background-color: {{secure}};
 }
 
 .people-picker-row:hover {
@@ -2825,7 +2797,7 @@ input.checkbox:checked {
   image-color: {{label-2}};
 }
 
-.chat-bar .chat-peer-link {
+.shell-stack-bar .chat-bar .chat-peer-link {
   color: {{label-2}};
 }
 
@@ -2857,26 +2829,26 @@ input.checkbox:checked {
 }
 
 /* Phone chat: its header row in the stack bar, over the chat's bar material; no type bar, tint or round buttons. */
-.chat-bar .chat-header {
+.shell-stack-bar .chat-bar .chat-header {
   background-color: transparent;
   border-left-width: 0;
 }
 
-.chat-bar .chat-header-call-btn,
-.chat-bar .chat-header-more-btn {
+.shell-stack-bar .chat-bar .chat-header-call-btn,
+.shell-stack-bar .chat-bar .chat-header-more-btn {
   background-color: transparent;
 }
 
-.chat-bar .chat-header-call-btn svg,
-.chat-bar .chat-header-more-btn svg {
+.shell-stack-bar .chat-bar .chat-header-call-btn svg,
+.shell-stack-bar .chat-bar .chat-header-more-btn svg {
   image-color: {{accent}};
 }
 
-.chat-bar .chat-header-call-btn--join {
+.shell-stack-bar .chat-bar .chat-header-call-btn--join {
   background-color: {{success}};
 }
 
-.chat-bar .chat-header-call-btn--join svg {
+.shell-stack-bar .chat-bar .chat-header-call-btn--join svg {
   image-color: {{label-on-accent}};
 }
 
@@ -2899,12 +2871,12 @@ input.checkbox:checked {
   background-color: transparent;
 }
 
-.chat-bar .chat-header-title {
+.shell-stack-bar .chat-bar .chat-header-title {
   color: {{label}};
 }
 
-.chat-bar .chat-header-subtitle,
-.chat-bar .chat-header-phone-subtitle {
+.shell-stack-bar .chat-bar .chat-header-subtitle,
+.shell-stack-bar .chat-bar .chat-header-phone-subtitle {
   color: {{label-2}};
 }
 
@@ -3295,7 +3267,7 @@ input.checkbox:checked {
 
 .shell-chat-overlay .prompt-emoji-btn .prompt-icon-home-emoji,
 .ask-ai .prompt-emoji-btn .prompt-icon-home-emoji,
-.shell-body--wide .prompt-composer--wide .prompt-emoji-btn .prompt-icon-home-emoji {
+.shell-pane-composer .prompt-composer .prompt-emoji-btn .prompt-icon-home-emoji {
   background-color: {{x-home-emoji-fill}};
   image-color: {{accent}};
 }
@@ -3442,8 +3414,7 @@ input.checkbox:checked {
 }
 
 .shell-layer-compact .group-row-text,
-.shell-layer-compact .group-card .field,
-.shell-layer-compact .group-note {
+.shell-layer-compact .group-card .field {
   color: {{label}};
 }
 
@@ -4639,7 +4610,7 @@ input.checkbox:checked {
 }
 
 .picture-send--desktop .ps-field,
-.picture-send--wide .ps-field {
+.column--wide .picture-send .ps-field {
   background-color: {{fill-2}};
 }
 
@@ -4662,31 +4633,31 @@ input.checkbox:checked {
 }
 
 .picture-send--desktop .ps-original,
-.picture-send--wide .ps-original {
+.column--wide .picture-send .ps-original {
   background-color: {{fill-2}};
 }
 
 .picture-send--desktop .ps-original-label,
-.picture-send--wide .ps-original-label,
+.column--wide .picture-send .ps-original-label,
 .picture-send--desktop .ps-original-size,
-.picture-send--wide .ps-original-size {
+.column--wide .picture-send .ps-original-size {
   color: {{label-2}};
 }
 
 .picture-send--desktop .ps-original--on,
-.picture-send--wide .ps-original--on {
+.column--wide .picture-send .ps-original--on {
   background-color: {{accent-tint}};
 }
 
 .picture-send--desktop .ps-original--on .ps-original-label,
-.picture-send--wide .ps-original--on .ps-original-label,
+.column--wide .picture-send .ps-original--on .ps-original-label,
 .picture-send--desktop .ps-original--on .ps-original-size,
-.picture-send--wide .ps-original--on .ps-original-size {
+.column--wide .picture-send .ps-original--on .ps-original-size {
   color: {{accent}};
 }
 
 .picture-send--desktop .ps-original-hole,
-.picture-send--wide .ps-original-hole {
+.column--wide .picture-send .ps-original-hole {
   background-color: {{x-tray-solid}};
 }
 
@@ -4729,29 +4700,29 @@ input.checkbox:checked {
   color: {{label-2}};
 }
 
-/* ---- Wide layout (wide.rcss, DEV/DESIGN-desktop-ui.md step 1): every rule is rooted at .shell-body--wide ---- */
+/* ---- Wide layout (rail.rcss, DEV/DESIGN-desktop-ui.md step 1): every rule is rooted at .shell-body--rail ---- */
 
 /* The result pill: the phone's white pill (above), a hairline instead of a shadow. */
-.shell-body--wide .shell-toast {
+.shell-body--rail .shell-toast {
   background-color: {{bg-card}};
   border-color: {{separator}};
   box-shadow: none;
 }
 
-.shell-body--wide .shell-toast-text {
+.shell-body--rail .shell-toast-text {
   color: {{label}};
 }
 
 /* @only dark */
-.shell-body--wide .shell-toast {
+.shell-body--rail .shell-toast {
   background-color: {{bg-card-2}};
 }
 /* @end */
 
 /* Floating menu: a card with a soft shadow; the row under the pointer turns accent blue (red for a destructive
    one) with white text and icon. */
-.shell-body--wide #context-menu-panel,
-.shell-body--wide .context-menu-quick {
+.shell-body--rail #context-menu-panel,
+.shell-body--rail .context-menu-quick {
   background-color: {{bg-card}};
   border-color: {{separator}};
   box-shadow: 0 3.9dp 0 0.85dp {{x-menu-shadow}}, 0 4.8dp 0 1.7dp {{x-menu-shadow}}, 0 5.7dp 0 2.55dp {{x-menu-shadow}}, 0 6.6dp 0 3.4dp {{x-menu-shadow}}, 0 7.5dp 0 4.25dp {{x-menu-shadow}}, 0 8.4dp 0 5.1dp {{x-menu-shadow}}, 0 9.3dp 0 5.95dp {{x-menu-shadow}}, 0 10.2dp 0 6.8dp {{x-menu-shadow}}, 0 11.1dp 0 7.65dp {{x-menu-shadow}}, 0 12dp 0 8.5dp {{x-menu-shadow}}, 0 12.9dp 0 9.35dp {{x-menu-shadow}}, 0 13.8dp 0 10.2dp {{x-menu-shadow}}, 0 14.7dp 0 11.05dp {{x-menu-shadow}}, 0 15.6dp 0 11.9dp {{x-menu-shadow}}, 0 16.5dp 0 12.75dp {{x-menu-shadow}}, 0 17.4dp 0 13.6dp {{x-menu-shadow}};
@@ -4759,139 +4730,135 @@ input.checkbox:checked {
 
 /* Dark: raised a step above the page (the page is black / bg-card), like the phone's page sheets. */
 /* @only dark */
-.shell-body--wide #context-menu-panel,
-.shell-body--wide .context-menu-quick {
+.shell-body--rail #context-menu-panel,
+.shell-body--rail .context-menu-quick {
   background-color: {{bg-card-2}};
 }
 /* @end */
 
-.shell-body--wide .context-menu-layer--bar #context-menu-panel {
+.shell-body--rail .context-menu-layer--bar #context-menu-panel {
   box-shadow: 0 4dp 16dp {{shadow}};
 }
 
-.shell-body--wide #context-menu-panel .context-menu-item--danger {
+.shell-body--rail #context-menu-panel .context-menu-item--danger {
   border-top-color: {{separator}};
 }
 
-.shell-body--wide #context-menu-panel .context-menu-item--danger:hover {
+.shell-body--rail #context-menu-panel .context-menu-item--danger:hover {
   border-top-color: transparent;
 }
 
-.shell-body--wide #context-menu-panel .context-menu-item:hover {
+.shell-body--rail #context-menu-panel .context-menu-item:hover {
   background-color: {{accent}};
   color: {{label-on-accent}};
 }
 
-.shell-body--wide #context-menu-panel .context-menu-item:hover .context-menu-item-icon svg,
-.shell-body--wide #context-menu-panel .context-menu-item--danger:hover svg {
+.shell-body--rail #context-menu-panel .context-menu-item:hover .context-menu-item-icon svg,
+.shell-body--rail #context-menu-panel .context-menu-item--danger:hover svg {
   image-color: {{label-on-accent}};
 }
 
-.shell-body--wide #context-menu-panel .context-menu-item--danger:hover {
+.shell-body--rail #context-menu-panel .context-menu-item--danger:hover {
   background-color: {{danger}};
   color: {{label-on-accent}};
 }
 
-.shell-body--wide #context-menu-panel .context-menu-item:hover .context-menu-item-check {
+.shell-body--rail #context-menu-panel .context-menu-item:hover .context-menu-item-check {
   color: {{label-on-accent}};
 }
 
 /* Base look. Placed last so that, at equal specificity, these win over the phone-and-desktop rules above. */
-.shell-body--wide .shell-pane-primary {
+.shell-body--rail .shell-pane-primary {
   background-color: {{bg-grouped}};
 }
 
-.shell-body--wide .shell-pane-home {
+.shell-body--rail .shell-pane-home {
   background-color: {{bg}};
 }
 
-.shell-body--wide .shell-nav-tab--active {
+.shell-body--rail .shell-nav-tab--active {
   background-color: {{accent-tint}};
 }
 
-.shell-body--wide .sidebar-session,
-.shell-body--wide .settings-row,
-.shell-body--wide .contacts-row,
-.shell-body--wide .contacts-thread-row,
-.shell-body--wide .sidebar-session--pinned {
+.shell-body--rail .sidebar-session,
+.shell-body--rail .settings-row,
+.shell-body--rail .contacts-row,
+.shell-body--rail .sidebar-session--pinned {
   background-color: transparent;
 }
 
-.shell-body--wide .sidebar-session:hover,
-.shell-body--wide .settings-row:hover,
-.shell-body--wide .contacts-row:hover,
-.shell-body--wide .contacts-thread-row:hover {
+.shell-body--rail .sidebar-session:hover,
+.shell-body--rail .settings-row:hover,
+.shell-body--rail .contacts-row:hover {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .sidebar-session.sidebar-session-active,
-.shell-body--wide .sidebar-session--ai.sidebar-session-active,
-.shell-body--wide .sidebar-session--private.sidebar-session-active,
-.shell-body--wide .sidebar-session--public.sidebar-session-active,
-.shell-body--wide .sidebar-session--group.sidebar-session-active,
-.shell-body--wide .settings-row.settings-row--active,
-.shell-body--wide .contacts-row.contacts-row--active {
+.shell-body--rail .sidebar-session.sidebar-session-active,
+.shell-body--rail .sidebar-session--ai.sidebar-session-active,
+.shell-body--rail .sidebar-session--private.sidebar-session-active,
+.shell-body--rail .sidebar-session--public.sidebar-session-active,
+.shell-body--rail .sidebar-session--group.sidebar-session-active,
+.shell-body--rail .contacts-row.contacts-row--active {
   background-color: {{accent-tint}};
   box-shadow: none;
 }
 
 /* Ringing: the whole row is tinted green and the avatar ringed, even when it is the open chat; in a call the row keeps
    its fill and only the words and the dot are green. */
-.shell-body--wide .sidebar-session.sidebar-session--ringing {
+.shell-body--rail .sidebar-session.sidebar-session--ringing {
   background-color: {{success-tint}};
 }
 
-.shell-body--wide .sidebar-session--ringing .chat-row-avatar {
+.shell-body--rail .sidebar-session--ringing .chat-row-avatar {
   border-color: {{success}};
 }
 
-.shell-body--wide .chat-row-livedot {
+.shell-body--rail .chat-row-livedot {
   background-color: {{success}};
   border-color: {{bg}};
 }
 
-.shell-body--wide .sidebar-session-call {
+.shell-body--rail .sidebar-session-call {
   color: {{success}};
 }
 
-.shell-body--wide .card,
-.shell-body--wide .me-profile-card,
-.shell-body--wide .contact-profile-card,
-.shell-body--wide .chat-form,
-.shell-body--wide .chat-empty {
+.shell-body--rail .card,
+.shell-body--rail .contact-profile-card,
+.shell-body--rail .chat-form,
+.shell-body--rail .chat-empty {
   background-color: {{bg-card}};
 }
 
-.shell-body--wide .field,
-.shell-body--wide .chat-form-field {
+.shell-body--rail .field,
+.shell-body--rail .chat-form-field {
   background-color: {{bg-field}};
   border-color: transparent;
 }
 
-.shell-body--wide .field:focus,
-.shell-body--wide .chat-form-field:focus {
+.shell-body--rail .field:focus,
+.shell-body--rail .chat-form-field:focus {
   border-color: {{accent}};
 }
 
-.shell-body--wide .chat-search {
+.shell-body--rail .chat-search {
   background-color: {{bg-field}};
 }
 
-.shell-body--wide .prompt-composer-pill,
-.shell-body--wide .shell-composer-mount.surface-chrome .prompt-composer-pill {
+.shell-body--rail .prompt-composer-pill,
+.shell-body--rail .shell-composer-mount.surface-chrome .prompt-composer-pill {
   background-color: {{bg-card}};
   box-shadow: none;
 }
 
-.shell-body--wide .chat-shell--e2e .chat-header,
-.shell-body--wide .chat-shell--ai .chat-header,
-.shell-body--wide .chat-shell--public .chat-header,
-.shell-body--wide .chat-shell--group .chat-header {
+.shell-body--rail .chat-shell--e2e .chat-header,
+.shell-body--rail .chat-shell--ai .chat-header,
+.shell-body--rail .chat-shell--public .chat-header,
+.shell-body--rail .chat-shell--group .chat-header {
   background-color: transparent;
 }
 
 /* ---- Chat section (design step 2) ---- */
-.shell-body--wide .chat-header {
+.shell-body--rail .chat-header {
   background-color: {{bg-chrome}};
   border-bottom-color: {{separator}};
 }
@@ -4899,737 +4866,732 @@ input.checkbox:checked {
 /* The conversation's header strip is clear; its material child is the bar colour (.bar-material: bg-chrome, solid
    with Transparency off), see-through over the blur on a frosted row, as on the phone's chat bar. The composer strip's
    material is the phone's own (.bar-material / .bar-material--frost). */
-.shell-body--wide .chat-panel .chat-header {
+.shell-body--rail .chat-panel .chat-header {
   background-color: transparent;
 }
 
-.shell-body--wide .shell-pane-row--frost .chat-header > .bar-material {
+.shell-body--rail .shell-pane-row--frost .chat-header-strip > .bar-material {
   background-color: {{bg-chrome-blur}};
 }
 
-/* The floating composer panel (wide.rcss): the phone bar's colour as the panel, see-through at 62% over the blur on a
+/* The floating composer panel (rail.rcss): the phone bar's colour as the panel, see-through at 62% over the blur on a
    frosted row, solid (bg-chrome, from .bar-material) with Transparency off; a hairline and a faint, blur-free three-layer shadow
    (mostly below it) lift it off the messages in both. */
-.shell-body--wide .shell-pane-composer-bar > .bar-material {
+.shell-body--rail .shell-pane-composer-bar > .bar-material {
   border: 0.5dp {{separator}};
   box-shadow: 0 2dp 0 0.5dp {{x-menu-shadow}}, 0 3dp 0 1dp {{x-menu-shadow}}, 0 4dp 0 1.5dp {{x-menu-shadow}};
 }
 
-.shell-body--wide .shell-pane-composer-bar > .bar-material--frost {
+.shell-body--rail .shell-pane-composer-bar > .bar-material--frost {
   background-color: {{x-composer-float}};
 }
 
 /* What runs under the header strip stays under a banner. */
-.shell-body--wide .chat-gap-banner {
+.shell-body--rail .chat-gap-banner {
   background-color: {{bg-grouped}};
 }
 
-.shell-body--wide .chat-header-call-btn,
-.shell-body--wide .chat-header-more-btn,
-.shell-body--wide .chat-header-search-btn {
+.shell-body--rail .chat-header-call-btn,
+.shell-body--rail .chat-header-more-btn,
+.shell-body--rail .chat-header-search-btn {
   background-color: transparent;
   color: {{label}};
 }
 
-.shell-body--wide .chat-header-call-btn:hover,
-.shell-body--wide .chat-header-more-btn:hover,
-.shell-body--wide .chat-header-search-btn:hover {
+.shell-body--rail .chat-header-call-btn:hover,
+.shell-body--rail .chat-header-more-btn:hover,
+.shell-body--rail .chat-header-search-btn:hover {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .chat-header-call-btn--join {
+.shell-body--rail .chat-header-call-btn--join {
   background-color: {{success}};
   color: {{label-on-accent}};
 }
 
-.shell-body--wide .chat-header-search-btn svg {
+.shell-body--rail .chat-header-search-btn svg {
   image-color: {{label}};
 }
 
-/* The top bar's "Ask AI" pill, and the ask-AI side panel's surface (wide.rcss). */
-.shell-body--wide .chat-header-ask-btn {
+/* The top bar's "Ask AI" pill, and the ask-AI side panel's surface (rail.rcss). */
+.shell-body--rail .chat-header-ask-btn {
   background-color: {{accent-tint}};
   color: {{accent}};
 }
 
-.shell-body--wide .chat-header-ask-btn svg {
+.shell-body--rail .chat-header-ask-btn svg {
   image-color: {{accent}};
 }
 
-.shell-body--wide .chat-header-ask-btn:hover {
+.shell-body--rail .chat-header-ask-btn:hover {
   background-color: {{accent-tint}};
 }
 
-.shell-body--wide .chat-header-ask-btn--on,
-.shell-body--wide .chat-header-ask-btn--on:hover {
+.shell-body--rail .chat-header-ask-btn--on,
+.shell-body--rail .chat-header-ask-btn--on:hover {
   background-color: {{accent}};
   color: {{label-on-accent}};
 }
 
-.shell-body--wide .chat-header-ask-btn--on svg {
+.shell-body--rail .chat-header-ask-btn--on svg {
   image-color: {{label-on-accent}};
 }
 
-.shell-body--wide .shell-ask-side {
+.shell-body--rail .shell-ask-side {
   background-color: {{bg}};
   border-left-color: {{separator}};
 }
 
-.shell-body--wide .shell-ask-side .sheet-header {
+.shell-body--rail .shell-ask-side .sheet-header {
   border-bottom-color: {{separator}};
 }
 
-.shell-body--wide .shell-ask-side .sheet-header .sheet-title {
+.shell-body--rail .shell-ask-side .sheet-header .sheet-title {
   color: {{label}};
 }
 
-.shell-body--wide .shell-ask-side .sheet-icon-disc {
+.shell-body--rail .shell-ask-side .sheet-icon-disc {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .shell-ask-side-close,
-.shell-body--wide .shell-ask-side-close:hover,
-.shell-body--wide .shell-ask-side-close:focus {
+.shell-body--rail .shell-ask-side-close,
+.shell-body--rail .shell-ask-side-close:hover,
+.shell-body--rail .shell-ask-side-close:focus {
   background-color: transparent;
 }
 
-.shell-body--wide .shell-ask-side-close svg {
+.shell-body--rail .shell-ask-side-close svg {
   image-color: {{label-2}};
 }
 
-.shell-body--wide .shell-statusbar-popover {
+.shell-body--rail .shell-statusbar-popover {
   box-shadow: 0 3.9dp 0 0.85dp {{x-menu-shadow}}, 0 4.8dp 0 1.7dp {{x-menu-shadow}}, 0 5.7dp 0 2.55dp {{x-menu-shadow}}, 0 6.6dp 0 3.4dp {{x-menu-shadow}}, 0 7.5dp 0 4.25dp {{x-menu-shadow}}, 0 8.4dp 0 5.1dp {{x-menu-shadow}}, 0 9.3dp 0 5.95dp {{x-menu-shadow}}, 0 10.2dp 0 6.8dp {{x-menu-shadow}}, 0 11.1dp 0 7.65dp {{x-menu-shadow}}, 0 12dp 0 8.5dp {{x-menu-shadow}}, 0 12.9dp 0 9.35dp {{x-menu-shadow}}, 0 13.8dp 0 10.2dp {{x-menu-shadow}}, 0 14.7dp 0 11.05dp {{x-menu-shadow}}, 0 15.6dp 0 11.9dp {{x-menu-shadow}}, 0 16.5dp 0 12.75dp {{x-menu-shadow}}, 0 17.4dp 0 13.6dp {{x-menu-shadow}};
 }
 
 /* @only dark */
-.shell-body--wide .shell-statusbar-popover {
+.shell-body--rail .shell-statusbar-popover {
   background-color: {{bg-card-2}};
 }
 /* @end */
 
-.shell-body--wide .shell-frame--emoji_picker {
+.shell-body--rail .shell-frame--emoji_picker {
   box-shadow: 0 3.9dp 0 0.85dp {{x-menu-shadow}}, 0 4.8dp 0 1.7dp {{x-menu-shadow}}, 0 5.7dp 0 2.55dp {{x-menu-shadow}}, 0 6.6dp 0 3.4dp {{x-menu-shadow}}, 0 7.5dp 0 4.25dp {{x-menu-shadow}}, 0 8.4dp 0 5.1dp {{x-menu-shadow}}, 0 9.3dp 0 5.95dp {{x-menu-shadow}}, 0 10.2dp 0 6.8dp {{x-menu-shadow}}, 0 11.1dp 0 7.65dp {{x-menu-shadow}}, 0 12dp 0 8.5dp {{x-menu-shadow}}, 0 12.9dp 0 9.35dp {{x-menu-shadow}}, 0 13.8dp 0 10.2dp {{x-menu-shadow}}, 0 14.7dp 0 11.05dp {{x-menu-shadow}}, 0 15.6dp 0 11.9dp {{x-menu-shadow}}, 0 16.5dp 0 12.75dp {{x-menu-shadow}}, 0 17.4dp 0 13.6dp {{x-menu-shadow}};
 }
 
 /* @only dark */
-.shell-body--wide .shell-frame--emoji_picker {
+.shell-body--rail .shell-frame--emoji_picker {
   background-color: {{bg-card-2}};
 }
 /* @end */
 
 /* The send-preview tray: the light dim on the frame (the conversation column), the tray the overlay body: solid, or
    frosted with the glass colour and a blur while Transparency is on (shell-frame--frost). An upward stacked shadow. */
-.shell-body--wide .shell-frame--picture_send {
+.shell-body--rail .shell-frame--picture_send {
   background-color: {{x-tray-dim}};
 }
 
-.shell-body--wide .shell-scrim--picture_send {
+.shell-body--rail .shell-scrim--picture_send {
   background-color: transparent;
 }
 
-.shell-body--wide .shell-frame--picture_send .shell-overlay-body {
+.shell-body--rail .shell-frame--picture_send .shell-overlay-body {
   background-color: {{x-tray-solid}};
   border-color: {{x-tray-hair}};
   box-shadow: 0 -3.9dp 0 -0.85dp {{x-menu-shadow}}, 0 -4.8dp 0 -1.7dp {{x-menu-shadow}}, 0 -5.7dp 0 -2.55dp {{x-menu-shadow}}, 0 -6.6dp 0 -3.4dp {{x-menu-shadow}}, 0 -7.5dp 0 -4.25dp {{x-menu-shadow}}, 0 -8.4dp 0 -5.1dp {{x-menu-shadow}}, 0 -9.3dp 0 -5.95dp {{x-menu-shadow}}, 0 -10.2dp 0 -6.8dp {{x-menu-shadow}}, 0 -11.1dp 0 -7.65dp {{x-menu-shadow}}, 0 -12dp 0 -8.5dp {{x-menu-shadow}}, 0 -12.9dp 0 -9.35dp {{x-menu-shadow}}, 0 -13.8dp 0 -10.2dp {{x-menu-shadow}}, 0 -14.7dp 0 -11.05dp {{x-menu-shadow}}, 0 -15.6dp 0 -11.9dp {{x-menu-shadow}}, 0 -16.5dp 0 -12.75dp {{x-menu-shadow}}, 0 -17.4dp 0 -13.6dp {{x-menu-shadow}};
 }
 
-.shell-body--wide .shell-frame--picture_send.shell-frame--frost .shell-overlay-body {
+.shell-body--rail .shell-frame--picture_send.shell-frame--frost .shell-overlay-body {
   background-color: {{x-tray-glass}};
   backdrop-filter: blur(20px);
 }
 
-.shell-body--wide .picture-send--wide {
+.column--wide .picture-send {
   background-color: transparent;
 }
 
-.shell-body--wide .picture-send--wide .ps-title {
+.column--wide .picture-send .ps-title {
   color: {{label-2}};
 }
 
-.shell-body--wide .picture-send--wide .ps-x {
+.column--wide .picture-send .ps-x {
   background-color: transparent;
 }
 
-.shell-body--wide .picture-send--wide .ps-x:hover {
+.column--wide .picture-send .ps-x:hover {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .picture-send--wide .ps-x svg {
+.column--wide .picture-send .ps-x svg {
   image-color: {{label-2}};
 }
 
-.shell-body--wide .picture-send--wide .ps-badge-dot {
+.column--wide .picture-send .ps-badge-dot {
   background-color: {{x-tray-x}};
 }
 
-.shell-body--wide .picture-send--wide .ps-cancel {
+.column--wide .picture-send .ps-cancel {
   background-color: transparent;
   color: {{label-2}};
 }
 
-.shell-body--wide .picture-send--wide .ps-cancel:hover {
+.column--wide .picture-send .ps-cancel:hover {
   background-color: {{fill-2}};
   color: {{label}};
 }
 
-.shell-body--wide .msg-bar {
+#shell-columns.input--pointer .msg-bar {
   background-color: {{bg-card}};
   box-shadow: 0 3.9dp 0 0.85dp {{x-menu-shadow}}, 0 4.8dp 0 1.7dp {{x-menu-shadow}}, 0 5.7dp 0 2.55dp {{x-menu-shadow}}, 0 6.6dp 0 3.4dp {{x-menu-shadow}}, 0 7.5dp 0 4.25dp {{x-menu-shadow}}, 0 8.4dp 0 5.1dp {{x-menu-shadow}}, 0 9.3dp 0 5.95dp {{x-menu-shadow}}, 0 10.2dp 0 6.8dp {{x-menu-shadow}}, 0 11.1dp 0 7.65dp {{x-menu-shadow}}, 0 12dp 0 8.5dp {{x-menu-shadow}}, 0 12.9dp 0 9.35dp {{x-menu-shadow}}, 0 13.8dp 0 10.2dp {{x-menu-shadow}}, 0 14.7dp 0 11.05dp {{x-menu-shadow}}, 0 15.6dp 0 11.9dp {{x-menu-shadow}}, 0 16.5dp 0 12.75dp {{x-menu-shadow}}, 0 17.4dp 0 13.6dp {{x-menu-shadow}};
 }
 
 /* @only dark */
-.shell-body--wide .msg-bar {
+#shell-columns.input--pointer .msg-bar {
   background-color: {{bg-card-2}};
 }
 /* @end */
 
-.shell-body--wide .msg-bar-btn {
+#shell-columns.input--pointer .msg-bar-btn {
   background-color: transparent;
 }
 
-.shell-body--wide .msg-bar-emoji {
+#shell-columns.input--pointer .msg-bar-emoji {
   background-color: transparent;
   color: {{label}};
 }
 
-.shell-body--wide .msg-bar-emoji:hover {
+#shell-columns.input--pointer .msg-bar-emoji:hover {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .msg-bar-sep {
+#shell-columns.input--pointer .msg-bar-sep {
   background-color: {{separator}};
 }
 
-.shell-body--wide .msg-bar-btn:hover {
+#shell-columns.input--pointer .msg-bar-btn:hover {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .msg-bar-btn svg {
+#shell-columns.input--pointer .msg-bar-btn svg {
   image-color: {{label-2}};
 }
 
-.shell-body--wide .msg-bar-btn:hover svg {
+#shell-columns.input--pointer .msg-bar-btn:hover svg {
   image-color: {{accent}};
 }
 
-.shell-body--wide .shell-empty-title {
+.shell-body--rail .shell-empty-title {
   color: {{label}};
 }
 
-.shell-body--wide .shell-empty-body {
+.shell-body--rail .shell-empty-body {
   color: {{label-2}};
 }
 
-.shell-body--wide .chat-search-label {
+.shell-body--rail .chat-search-label {
   color: {{label-3}};
 }
 
 /* The composer's keys under the pointer: the header buttons' soft fill (fill-2), stronger (fill) while pressed; the emoji
    key's tint gets stronger. Before the live-microphone rule below, which wins while recording; a greyed key shows none. */
-.shell-body--wide .prompt-composer--wide .prompt-attach-btn:hover,
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn:hover,
-.shell-body--wide .prompt-composer--wide .prompt-capture-btn:hover {
+.shell-pane-composer .prompt-composer .prompt-attach-btn:hover,
+.shell-pane-composer .prompt-composer .prompt-mic-btn:hover,
+.shell-pane-composer .prompt-composer .prompt-capture-btn:hover {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-attach-btn:active,
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn:active,
-.shell-body--wide .prompt-composer--wide .prompt-capture-btn:active {
+.shell-pane-composer .prompt-composer .prompt-attach-btn:active,
+.shell-pane-composer .prompt-composer .prompt-mic-btn:active,
+.shell-pane-composer .prompt-composer .prompt-capture-btn:active {
   background-color: {{fill}};
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-emoji-btn:hover .prompt-icon-home-emoji {
+.shell-pane-composer .prompt-composer .prompt-emoji-btn:hover .prompt-icon-home-emoji {
   background-color: {{x-home-emoji-fill-hover}};
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-emoji-btn:active .prompt-icon-home-emoji {
+.shell-pane-composer .prompt-composer .prompt-emoji-btn:active .prompt-icon-home-emoji {
   background-color: {{x-home-emoji-fill-active}};
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-attach-btn.prompt-entry-off:hover,
-.shell-body--wide .prompt-composer--wide .prompt-attach-btn.prompt-entry-off:active,
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn.prompt-entry-off:hover,
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn.prompt-entry-off:active,
-.shell-body--wide .prompt-composer--wide .prompt-capture-btn.prompt-entry-off:hover,
-.shell-body--wide .prompt-composer--wide .prompt-capture-btn.prompt-entry-off:active {
+.shell-pane-composer .prompt-composer .prompt-attach-btn.prompt-entry-off:hover,
+.shell-pane-composer .prompt-composer .prompt-attach-btn.prompt-entry-off:active,
+.shell-pane-composer .prompt-composer .prompt-mic-btn.prompt-entry-off:hover,
+.shell-pane-composer .prompt-composer .prompt-mic-btn.prompt-entry-off:active,
+.shell-pane-composer .prompt-composer .prompt-capture-btn.prompt-entry-off:hover,
+.shell-pane-composer .prompt-composer .prompt-capture-btn.prompt-entry-off:active {
   background-color: transparent;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-live-pill {
+.shell-pane-composer .prompt-composer .prompt-voice-live-pill {
   background-color: {{bg-card}};
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-level {
+.shell-pane-composer .prompt-composer .prompt-voice-level {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-level-fill {
+.shell-pane-composer .prompt-composer .prompt-voice-level-fill {
   background-color: {{accent}};
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-cancel-x {
+.shell-pane-composer .prompt-composer .prompt-voice-cancel-x {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-cancel-x svg {
+.shell-pane-composer .prompt-composer .prompt-voice-cancel-x svg {
   image-color: {{label}};
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn.prompt-voice-live {
+.shell-pane-composer .prompt-composer .prompt-mic-btn.prompt-voice-live {
   background-color: {{accent}};
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn.prompt-voice-live svg,
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn.prompt-voice-live:hover svg {
+.shell-pane-composer .prompt-composer .prompt-mic-btn.prompt-voice-live svg,
+.shell-pane-composer .prompt-composer .prompt-mic-btn.prompt-voice-live:hover svg {
   image-color: {{label-on-accent}};
 }
 
 /* Contacts list column (design step 3, page A): the New chat tiles on the white column, the hover buttons, the scan button. */
-.shell-body--wide .contacts-panel--wide .nc-section-header {
+.column--wide .contacts-panel .nc-section-header {
   background-color: transparent;
 }
 
-.shell-body--wide .contacts-panel--wide .nc-action {
+.column--wide .contacts-panel .nc-action {
   background-color: {{bg-grouped}};
 }
 
-.shell-body--wide .contacts-panel--wide .nc-action:hover {
+.column--wide .contacts-panel .nc-action:hover {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .contacts-wide-scan {
+.column--wide .contacts-wide-scan {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .contacts-wide-scan svg {
+.column--wide .contacts-wide-scan svg {
   image-color: {{label}};
 }
 
-.shell-body--wide .contacts-wide-scan:hover {
+.column--wide .contacts-wide-scan:hover {
   background-color: {{fill}};
 }
 
-.shell-body--wide .contacts-row-action {
+#shell-columns.input--pointer .contacts-row-action {
   background-color: transparent;
 }
 
-.shell-body--wide .contacts-row-action svg {
+#shell-columns.input--pointer .contacts-row-action svg {
   image-color: {{label-2}};
 }
 
-.shell-body--wide .contacts-row-action:hover {
+#shell-columns.input--pointer .contacts-row-action:hover {
   background-color: {{fill}};
 }
 
-.shell-body--wide .contacts-row-action:hover svg {
+#shell-columns.input--pointer .contacts-row-action:hover svg {
   image-color: {{accent}};
 }
 
 /* Settings (design step 3, page B): the list column is the phone's grey grouped page with white cards; the picked row
    and card; the detail column's title. */
-.shell-body--wide .settings-panel--wide {
+.column--wide .settings-panel {
   background-color: {{bg-grouped}};
 }
 
-.shell-body--wide .settings-panel--wide .group-row--active {
+.column--wide .settings-panel .group-row--active {
   background-color: {{accent-tint}};
 }
 
-.shell-body--wide .settings-panel--wide .group-row:hover {
+.column--wide .settings-panel .group-row:hover {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .settings-panel--wide .group-row--active:hover {
+.column--wide .settings-panel .group-row--active:hover {
   background-color: {{accent-tint}};
 }
 
-.shell-body--wide .settings-panel--wide .me-card-main--active .me-card-name {
+.column--wide .settings-panel .me-card-main--active .me-card-name {
   color: {{accent}};
 }
 
-.shell-body--wide .settings-detail-panel .settings-header-title {
+.column--wide .settings-detail-panel .settings-header-title {
   color: {{label}};
 }
 
 /* The news reader panel (news_reader_wide.rml) and the Groups list (group_list_wide.rml). */
-.shell-body--wide .shell-frame--news_reader {
+.shell-body--rail .shell-frame--news_reader {
   box-shadow: 0 3.9dp 0 0.85dp {{x-menu-shadow}}, 0 4.8dp 0 1.7dp {{x-menu-shadow}}, 0 5.7dp 0 2.55dp {{x-menu-shadow}}, 0 6.6dp 0 3.4dp {{x-menu-shadow}}, 0 7.5dp 0 4.25dp {{x-menu-shadow}}, 0 8.4dp 0 5.1dp {{x-menu-shadow}}, 0 9.3dp 0 5.95dp {{x-menu-shadow}}, 0 10.2dp 0 6.8dp {{x-menu-shadow}}, 0 11.1dp 0 7.65dp {{x-menu-shadow}}, 0 12dp 0 8.5dp {{x-menu-shadow}}, 0 12.9dp 0 9.35dp {{x-menu-shadow}}, 0 13.8dp 0 10.2dp {{x-menu-shadow}}, 0 14.7dp 0 11.05dp {{x-menu-shadow}}, 0 15.6dp 0 11.9dp {{x-menu-shadow}}, 0 16.5dp 0 12.75dp {{x-menu-shadow}}, 0 17.4dp 0 13.6dp {{x-menu-shadow}};
 }
 
-.shell-body--wide .news-reader--wide .news-reader-open:hover {
+.shell-body--rail .news-reader .news-reader-open:hover {
   background-color: {{accent}};
   opacity: 0.88;
 }
 
-.shell-body--wide .news-reader--wide .news-reader-step:hover,
-.shell-body--wide .news-reader--wide .news-reader-retry:hover {
+.shell-body--rail .news-reader .news-reader-step:hover,
+.shell-body--rail .news-reader .news-reader-retry:hover {
   background-color: {{fill}};
 }
 
-.shell-body--wide .group-list-row:hover {
+.shell-body--rail .group-list-row:hover {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .group-list-wide-title {
-  color: {{label}};
-}
-
 /* A news item of an AI answer: hovered it takes the text colour (the underline stays); in our own bubble it dims. */
-.shell-body--wide .chat-link.news-link:hover {
+.shell-body--rail .chat-link.news-link:hover {
   color: {{label}};
 }
 
-.shell-body--wide .bubble-user .chat-link.news-link:hover {
+.shell-body--rail .bubble-user .chat-link.news-link:hover {
   color: {{x-link-out-pressed}};
 }
 
-/* BEGIN phone message rules (generated by scripts/ui/gen_wide_phone_rules.py, do not edit) */
-.shell-body--wide .chat-date-pill,
-.shell-body--wide .chat-system-line p {
+/* BEGIN phone message rules (generated by scripts/ui/gen_rail_phone_rules.py, do not edit) */
+.shell-body--rail .chat-date-pill,
+.shell-body--rail .chat-system-line p {
   background-color: {{fill-2}};
   color: {{label-2}};
 }
 
-.shell-body--wide .bubble-assistant .chat-quote {
+.shell-body--rail .bubble-assistant .chat-quote {
   border-left: 3dp {{quote-bar}};
   background-color: {{quote-bg-in}};
 }
 
-.shell-body--wide .bubble-user .chat-quote {
+.shell-body--rail .bubble-user .chat-quote {
   border-left: 3dp {{label-on-accent}};
   background-color: {{quote-bg-out}};
 }
 
-.shell-body--wide .chat-attachment-card {
+.shell-body--rail .chat-attachment-card {
   background-color: {{bubble-in}};
 }
 
-.shell-body--wide .message-row-user .chat-attachment-card,
-.shell-body--wide .message-row-user .chat-voice-card {
+.shell-body--rail .message-row-user .chat-attachment-card,
+.shell-body--rail .message-row-user .chat-voice-card {
   background-color: {{bubble-out}};
   color: {{label-on-accent}};
 }
 
-.shell-body--wide .message-row-user .chat-attachment-card .muted,
-.shell-body--wide .message-row-user .chat-attachment-card .heading-3,
-.shell-body--wide .message-row-user .chat-voice-time {
+.shell-body--rail .message-row-user .chat-attachment-card .muted,
+.shell-body--rail .message-row-user .chat-attachment-card .heading-3,
+.shell-body--rail .message-row-user .chat-voice-time {
   color: {{label-on-accent}};
 }
 
-.shell-body--wide .message-row-user .chat-voice-card .route-icon {
+.shell-body--rail .message-row-user .chat-voice-card .route-icon {
   image-color: {{label-on-accent}};
 }
 
-.shell-body--wide .message-row-user .chat-voice-play {
+.shell-body--rail .message-row-user .chat-voice-play {
   background-color: {{label-on-accent}};
 }
 
-.shell-body--wide .message-row-user .chat-voice-play svg {
+.shell-body--rail .message-row-user .chat-voice-play svg {
   image-color: {{bubble-out}};
 }
 
-.shell-body--wide .chat-reaction-row--overlay .chat-reaction-pill {
+.shell-body--rail .chat-reaction-row--overlay .chat-reaction-pill {
   border-color: {{chat-bg}};
 }
 
-.shell-body--wide .chat-attachment-card .chat-suggestion {
+.shell-body--rail .chat-attachment-card .chat-suggestion {
   background-color: transparent;
   color: {{accent}};
 }
 
-.shell-body--wide .chat-group-invite {
+.shell-body--rail .chat-group-invite {
   background-color: {{bubble-in}};
   color: {{label}};
 }
 
-.shell-body--wide .chat-group-invite .chat-suggestion {
+.shell-body--rail .chat-group-invite .chat-suggestion {
   border-top: 1dp {{fill-2}};
   background-color: transparent;
   color: {{accent}};
 }
 
-.shell-body--wide .message-row-user .chat-attachment-card .chat-suggestion {
+.shell-body--rail .message-row-user .chat-attachment-card .chat-suggestion {
   color: {{label-on-accent}};
 }
 
-.shell-body--wide .bubble-tail-in {
+.shell-body--rail .bubble-tail-in {
   image-color: {{bubble-in}};
 }
 
-.shell-body--wide .bubble-tail-out {
+.shell-body--rail .bubble-tail-out {
   image-color: {{bubble-out}};
 }
 
-.shell-body--wide .message-row-user .chat-voice-card .chat-voice-play {
+.shell-body--rail .message-row-user .chat-voice-card .chat-voice-play {
   background-color: transparent;
 }
 
-.shell-body--wide .message-row-user .chat-voice-card .chat-voice-play svg {
+.shell-body--rail .message-row-user .chat-voice-card .chat-voice-play svg {
   image-color: {{label-on-accent}};
 }
 
-.shell-body--wide .message-row-user .chat-voice-card .chat-voice-bar {
+.shell-body--rail .message-row-user .chat-voice-card .chat-voice-bar {
   background-color: {{x-voice-bar-out}};
 }
 
-.shell-body--wide .message-row-user .chat-voice-card .chat-voice-bars--played .chat-voice-bar {
+.shell-body--rail .message-row-user .chat-voice-card .chat-voice-bars--played .chat-voice-bar {
   background-color: {{label-on-accent}};
 }
 
-.shell-body--wide .message-row-user .chat-voice-card .chat-voice-knob {
+.shell-body--rail .message-row-user .chat-voice-card .chat-voice-knob {
   background-color: {{label-on-accent}};
 }
 
-.shell-body--wide .message-row-user .chat-voice-card .chat-voice-badge {
+.shell-body--rail .message-row-user .chat-voice-card .chat-voice-badge {
   background-color: {{label-on-accent}};
   border: 1.5dp {{bubble-out}};
 }
 
-.shell-body--wide .message-row-user .chat-voice-card .chat-voice-badge-mic {
+.shell-body--rail .message-row-user .chat-voice-card .chat-voice-badge-mic {
   image-color: {{bubble-out}};
 }
 
-.shell-body--wide .message-row-user .chat-voice-fill {
+.shell-body--rail .message-row-user .chat-voice-fill {
   background-color: {{label-on-accent}};
 }
 
-.shell-body--wide .message-row-user .chat-audio-knob {
+.shell-body--rail .message-row-user .chat-audio-knob {
   background-color: {{label-on-accent}};
   border: 1dp rgba(0, 0, 0, 0.2);
 }
 /* END phone message rules */
 
-/* BEGIN phone page rules (generated by scripts/ui/gen_wide_phone_rules.py, do not edit) */
-.shell-body--wide .group-row--danger .group-row-text {
+/* BEGIN phone page rules (generated by scripts/ui/gen_rail_phone_rules.py, do not edit) */
+.shell-body--rail .group-row--danger .group-row-text {
   color: {{danger}};
 }
 
-.shell-body--wide .contacts-row-title {
+.shell-body--rail .contacts-row-title {
   color: {{label}};
 }
 
-.shell-body--wide .contact-detail-panel {
+.shell-body--rail .contact-detail-panel {
   background-color: {{bg-grouped}};
 }
 
-.shell-body--wide .home-composer-mount .prompt-composer {
+.shell-body--rail .home-composer-mount .prompt-composer {
   background-color: {{bg-card-2}};
   border: 1dp {{separator}};
   box-shadow: 0 2dp 8dp {{shadow}};
 }
 
-.shell-body--wide .home-composer-mount .prompt-composer-pill {
+.shell-body--rail .home-composer-mount .prompt-composer-pill {
   background-color: transparent;
   border-width: 0;
   box-shadow: none;
 }
 
-.shell-body--wide .home-composer-mount .prompt-icon-home {
+.shell-body--rail .home-composer-mount .prompt-icon-home {
   image-color: {{label-2}};
 }
 
-.shell-body--wide .home-composer-mount .prompt-emoji-btn .prompt-icon-home-emoji {
+.shell-body--rail .home-composer-mount .prompt-emoji-btn .prompt-icon-home-emoji {
   background-color: {{x-home-emoji-fill}};
 }
 
-.shell-body--wide .home-composer-mount .prompt-emoji-btn svg {
+.shell-body--rail .home-composer-mount .prompt-emoji-btn svg {
   image-color: {{accent}};
 }
 
-.shell-body--wide .home-composer-mount .prompt-composer-row .prompt-send-btn {
+.shell-body--rail .home-composer-mount .prompt-composer-row .prompt-send-btn {
   background-color: transparent;
 }
 
-.shell-body--wide .home-composer-mount .prompt-send-disc {
+.shell-body--rail .home-composer-mount .prompt-send-disc {
   background-color: {{accent}};
 }
 
-.shell-body--wide .home-composer-mount .prompt-send-btn--idle .prompt-send-disc {
+.shell-body--rail .home-composer-mount .prompt-send-btn--idle .prompt-send-disc {
   background-color: {{x-send-disabled}};
 }
 
-.shell-body--wide .group-id-btn {
+.shell-body--rail .group-id-btn {
   background-color: transparent;
 }
 
-.shell-body--wide .group-id-label {
+.shell-body--rail .group-id-label {
   color: {{label-2}};
 }
 
-.shell-body--wide .me-card-name,
-.shell-body--wide .group-card-title,
-.shell-body--wide .group-title {
+.shell-body--rail .me-card-name,
+.shell-body--rail .group-card-title,
+.shell-body--rail .group-title {
   color: {{label}};
 }
 
-.shell-body--wide .group-card {
+.shell-body--rail .group-card {
   background-color: {{bg-card}};
 }
 
-.shell-body--wide .group-row,
-.shell-body--wide .me-card-main {
+.shell-body--rail .group-row,
+.shell-body--rail .me-card-main {
   background-color: transparent;
   color: {{label}};
 }
 
-.shell-body--wide .group-row:active {
+.shell-body--rail .group-row:active {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .group-row--off:active {
+.shell-body--rail .group-row--off:active {
   background-color: transparent;
 }
 
-.shell-body--wide .group-row--off .group-row-text {
+.shell-body--rail .group-row--off .group-row-text {
   color: {{label-3}};
 }
 
-.shell-body--wide .group-row-body {
+.shell-body--rail .group-row-body {
   border-top: 1dp {{separator}};
 }
 
-.shell-body--wide .group-row-text,
-.shell-body--wide .group-card .field,
-.shell-body--wide .group-note {
+.shell-body--rail .group-row-text,
+.shell-body--rail .group-card .field {
   color: {{label}};
 }
 
-.shell-body--wide .group-card .field,
-.shell-body--wide .cd-field {
+.shell-body--rail .group-card .field,
+.shell-body--rail .cd-field {
   background-color: {{bg-card-2}};
 }
 
-.shell-body--wide .group-field-hint {
+.shell-body--rail .group-field-hint {
   color: {{label-2}};
 }
 
-.shell-body--wide .group-row--static:active {
+.shell-body--rail .group-row--static:active {
   background-color: transparent;
 }
 
-.shell-body--wide .settings-label.group-row-text {
+.shell-body--rail .settings-label.group-row-text {
   color: {{label}};
 }
 
-.shell-body--wide .settings-text-btn,
-.shell-body--wide .settings-text-btn:hover,
-.shell-body--wide .settings-text-btn:focus {
+.shell-body--rail .settings-text-btn,
+.shell-body--rail .settings-text-btn:hover,
+.shell-body--rail .settings-text-btn:focus {
   background-color: transparent;
   color: {{accent}};
 }
 
-.shell-body--wide .settings-text-btn:active {
+.shell-body--rail .settings-text-btn:active {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .settings-copied-box {
+.shell-body--rail .settings-copied-box {
   background-color: {{success-tint}};
   border-color: {{success}};
 }
 
-.shell-body--wide .settings-copied-title {
+.shell-body--rail .settings-copied-title {
   color: {{label}};
 }
 
-.shell-body--wide .settings-copied-sub {
+.shell-body--rail .settings-copied-sub {
   color: {{label-2}};
 }
 
-.shell-body--wide .settings-dev-ill {
+.shell-body--rail .settings-dev-ill {
   image-color: {{label-3}};
 }
 
-.shell-body--wide .settings-dev-sentence,
-.shell-body--wide .settings-dev-note-title {
+.shell-body--rail .settings-dev-sentence,
+.shell-body--rail .settings-dev-note-title {
   color: {{label}};
 }
 
-.shell-body--wide .settings-dev-sub,
-.shell-body--wide .settings-dev-note-line {
+.shell-body--rail .settings-dev-sub,
+.shell-body--rail .settings-dev-note-line {
   color: {{label-2}};
 }
 
-.shell-body--wide .settings-section--grouped .group-card .btn.settings-action-row,
-.shell-body--wide .settings-section--grouped .group-card .btn.settings-action-row:hover,
-.shell-body--wide .settings-section--grouped .group-card .btn.settings-action-row:focus {
+.shell-body--rail .settings-section--grouped .group-card .btn.settings-action-row,
+.shell-body--rail .settings-section--grouped .group-card .btn.settings-action-row:hover,
+.shell-body--rail .settings-section--grouped .group-card .btn.settings-action-row:focus {
   background-color: transparent;
   color: {{accent}};
   border: 0;
   border-top: 1dp {{separator}};
 }
 
-.shell-body--wide .settings-section--grouped .group-card .btn.settings-action-row:active {
+.shell-body--rail .settings-section--grouped .group-card .btn.settings-action-row:active {
   background-color: {{fill-2}};
 }
 
-.shell-body--wide .settings-pill-btn,
-.shell-body--wide .settings-pill-btn:hover,
-.shell-body--wide .settings-pill-btn:focus {
+.shell-body--rail .settings-pill-btn,
+.shell-body--rail .settings-pill-btn:hover,
+.shell-body--rail .settings-pill-btn:focus {
   background-color: transparent;
 }
 
-.shell-body--wide .settings-pill {
+.shell-body--rail .settings-pill {
   background-color: {{accent-tint}};
   color: {{accent}};
 }
 
-.shell-body--wide .settings-pill-btn:disabled .settings-pill {
+.shell-body--rail .settings-pill-btn:disabled .settings-pill {
   background-color: {{fill-2}};
   color: {{label-2}};
 }
 
-.shell-body--wide .settings-improve-send .group-row-text {
+.shell-body--rail .settings-improve-send .group-row-text {
   color: {{accent}};
 }
 
-.shell-body--wide .group-row-sub,
-.shell-body--wide .group-row-value,
-.shell-body--wide .group-row .settings-choice-value-text,
-.shell-body--wide .group-head,
-.shell-body--wide .group-foot,
-.shell-body--wide .me-card-meta,
-.shell-body--wide .group-card .muted {
+.shell-body--rail .group-row-sub,
+.shell-body--rail .group-row-value,
+.shell-body--rail .group-row .settings-choice-value-text,
+.shell-body--rail .group-head,
+.shell-body--rail .group-foot,
+.shell-body--rail .me-card-meta,
+.shell-body--rail .group-card .muted {
   color: {{label-2}};
 }
 
-.shell-body--wide .group-chevron {
+.shell-body--rail .group-chevron {
   image-color: {{label-3}};
 }
 
-.shell-body--wide .group-icon svg {
+.shell-body--rail .group-icon svg {
   image-color: {{label-on-accent}};
 }
 
-.shell-body--wide .group-icon--accent { background-color: {{avatar-0}}; }
+.shell-body--rail .group-icon--accent { background-color: {{avatar-0}}; }
 
-.shell-body--wide .group-icon--success { background-color: {{avatar-1}}; }
+.shell-body--rail .group-icon--success { background-color: {{avatar-1}}; }
 
-.shell-body--wide .group-icon--orange { background-color: {{avatar-2}}; }
+.shell-body--rail .group-icon--orange { background-color: {{avatar-2}}; }
 
-.shell-body--wide .group-icon--purple { background-color: {{avatar-4}}; }
+.shell-body--rail .group-icon--purple { background-color: {{avatar-4}}; }
 
-.shell-body--wide .group-icon--teal { background-color: {{avatar-5}}; }
+.shell-body--rail .group-icon--teal { background-color: {{avatar-5}}; }
 
-.shell-body--wide .group-icon--indigo { background-color: {{avatar-6}}; }
+.shell-body--rail .group-icon--indigo { background-color: {{avatar-6}}; }
 
-.shell-body--wide .group-icon--gray { background-color: {{gray}}; }
+.shell-body--rail .group-icon--gray { background-color: {{gray}}; }
 
-.shell-body--wide .me-card-avatar .avatar-letter {
+.shell-body--rail .me-card-avatar .avatar-letter {
   color: {{label-on-accent}};
 }
 
-.shell-body--wide .settings-section--grouped .btn,
-.shell-body--wide .settings-section--grouped .btn-secondary {
+.shell-body--rail .settings-section--grouped .btn,
+.shell-body--rail .settings-section--grouped .btn-secondary {
   background-color: {{accent-tint}};
   color: {{accent}};
 }
 
-.shell-body--wide .settings-section--grouped .btn-primary {
+.shell-body--rail .settings-section--grouped .btn-primary {
   background-color: {{accent}};
   color: {{label-on-accent}};
 }
 
-.shell-body--wide .settings-section--grouped .btn:active {
+.shell-body--rail .settings-section--grouped .btn:active {
   opacity: 0.6;
 }
 /* END phone page rules */
@@ -5671,25 +5633,21 @@ input.checkbox:checked {
   border-color: {{x-ring-ink}} {{x-ring-ink}} {{x-ring-ink}} transparent;
 }
 
-.shell-body--wide .forward-progress--wide {
+.column--wide .forward-progress {
   background-color: transparent;
 }
 
-.shell-body--wide .forward-progress-card {
-  background-color: transparent;
-}
-
-.shell-body--wide .shell-frame--forward_progress {
+.shell-body--rail .shell-frame--forward_progress {
   box-shadow: 0 3.9dp 0 0.85dp {{x-menu-shadow}}, 0 4.8dp 0 1.7dp {{x-menu-shadow}}, 0 5.7dp 0 2.55dp {{x-menu-shadow}}, 0 6.6dp 0 3.4dp {{x-menu-shadow}}, 0 7.5dp 0 4.25dp {{x-menu-shadow}}, 0 8.4dp 0 5.1dp {{x-menu-shadow}}, 0 9.3dp 0 5.95dp {{x-menu-shadow}}, 0 10.2dp 0 6.8dp {{x-menu-shadow}}, 0 11.1dp 0 7.65dp {{x-menu-shadow}}, 0 12dp 0 8.5dp {{x-menu-shadow}}, 0 12.9dp 0 9.35dp {{x-menu-shadow}}, 0 13.8dp 0 10.2dp {{x-menu-shadow}}, 0 14.7dp 0 11.05dp {{x-menu-shadow}}, 0 15.6dp 0 11.9dp {{x-menu-shadow}}, 0 16.5dp 0 12.75dp {{x-menu-shadow}}, 0 17.4dp 0 13.6dp {{x-menu-shadow}};
 }
 
-.shell-body--wide .shell-frame--forward_progress {
+.shell-body--rail .shell-frame--forward_progress {
   background-color: {{x-fwd-card}};
   border: 1dp {{separator}};
 }
 
 /* Transparency off (Reduce transparency, or the frost switch off): no blur, so the surface is the opaque card colour. */
-.shell-body--wide .shell-frame--forward_progress.shell-frame--solid {
+.shell-body--rail .shell-frame--forward_progress.shell-frame--solid {
   background-color: {{bg-card-2}};
 }
 

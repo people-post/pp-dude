@@ -1355,6 +1355,11 @@ select selectbox option {
   box-sizing: border-box;
 }
 
+/* The title above the digest is a split column's (below); stacked, it scrolls with the digest. */
+.news-reader-head {
+  display: none;
+}
+
 .news-reader-title {
   margin: 4dp 0 12dp 0;
   font-size: 20dp;
@@ -1476,6 +1481,51 @@ select selectbox option {
   text-align: center;
   font-size: 15dp;
   box-sizing: border-box;
+}
+
+/* A split column: the modal frame (rail.rcss), 720dp wide at most and the window less 96dp. The header (the title,
+   three lines at most, clear of the frame's close button) and the bar stay; the digest scrolls; the pills are 44dp. */
+.column--wide .news-reader {
+  box-sizing: border-box;
+}
+
+.column--wide .news-reader .sheet-header,
+.column--wide .news-reader-scroll-head {
+  display: none;
+}
+
+.column--wide .news-reader-head {
+  display: block;
+  flex-shrink: 0;
+  padding: 24dp 64dp 4dp 32dp;
+  box-sizing: border-box;
+}
+
+.column--wide .news-reader-head .news-reader-title {
+  max-height: 78dp;
+  margin: 0 0 12dp 0;
+  overflow: hidden;
+}
+
+.column--wide .news-reader-head .news-reader-translated {
+  margin: -4dp 0 8dp 0;
+}
+
+.column--wide .news-reader-scroll {
+  padding: 4dp 32dp 16dp 32dp;
+}
+
+.column--wide .news-reader-bar {
+  padding: 12dp 32dp 24dp 32dp;
+}
+
+.column--wide .news-reader-open,
+.column--wide .news-reader-step,
+.column--wide .news-reader-retry {
+  height: 44dp;
+  border-radius: 22dp;
+  line-height: 44dp;
+  cursor: pointer;
 }
 
 /* A mention / @everyone in a group message (group-chat G015): a tinted chip, bold; a member's opens them. */
@@ -2009,7 +2059,7 @@ select selectbox option {
   display: none;
 }
 
-.shell-body--compact .shell-statusbar-strip {
+.shell-body--capsule .shell-statusbar-strip {
   display: block;
   position: absolute;
   top: 0;
@@ -2026,7 +2076,7 @@ select selectbox option {
   display: none;
 }
 
-.shell-body--compact .shell-home-indicator-strip {
+.shell-body--capsule .shell-home-indicator-strip {
   display: block;
   position: absolute;
   bottom: 0;
@@ -3815,7 +3865,7 @@ select selectbox option {
 /* Phone toast (Kenneth 2026-11-04: the dark slab top right looked stuck on): a centred pill near the bottom,
    above the tab bar / composer. The chrome box fills the body (it lets taps through) so ShellHost can set the
    stack's `bottom` (CompactChromeLayout::toast_bottom_dp); the pills let taps through too. */
-.shell-body--compact .shell-chrome {
+.shell-body--capsule .shell-chrome {
   position: absolute;
   top: 0;
   left: 0;
@@ -3823,7 +3873,7 @@ select selectbox option {
   bottom: 0;
 }
 
-.shell-body--compact .shell-toast-stack {
+.shell-body--capsule .shell-toast-stack {
   left: 0;
   right: 0;
   display: block;
@@ -3831,7 +3881,7 @@ select selectbox option {
   pointer-events: none;
 }
 
-.shell-body--compact .shell-chrome .shell-toast {
+.shell-body--capsule .shell-chrome .shell-toast {
   display: inline-block;
   max-width: 80%;
   border-width: 1dp;
@@ -3842,7 +3892,7 @@ select selectbox option {
   pointer-events: none;
 }
 
-.shell-body--compact .shell-toast-text {
+.shell-body--capsule .shell-toast-text {
   font-size: 15dp;
   line-height: 20dp;
   text-align: center;
@@ -4007,13 +4057,166 @@ select selectbox option {
   box-sizing: border-box;
 }
 
+/* The tab rail: 64dp in every rail layout (ShellLayout::kRailWidthDp). */
 .shell-nav-rail {
-  flex: 0 0 72dp;
+  flex: 0 0 64dp;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
   box-sizing: border-box;
+}
+
+/* Everything in #shell-root, with the column's width class on it (ShellLayoutRml::ShellRoot): views tell their widths
+   apart by .column--narrow / .column--wide / .column--list, never by the layout's name (adaptive-layout DESIGN § 4). */
+.shell-columns {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+
+/* A part a view writes twice because its place differs by width (a view is one file, adaptive-layout AL005): the
+   column's class shows one copy. Only where the order differs; a size or a look is a rule under the class instead. Ids
+   never go on such a part. The rule keys on the shell root's id so that it outweighs every class-only rule that shows
+   the part's own kind (the engine has no !important): .shell-chat-overlay .prompt-composer-row
+   .prompt-voice-toggle-btn--end would otherwise show the wide composer's microphone in the narrow chat. */
+#shell-columns.column--narrow .only-wide,
+#shell-columns.column--wide .only-narrow {
+  display: none;
+}
+
+/* The same for a part whose form follows the input, not the width (adaptive-layout DESIGN § 4): a native select with a
+   mouse, a chooser row by touch. */
+#shell-columns.input--touch .only-pointer,
+#shell-columns.input--pointer .only-touch {
+  display: none;
+}
+
+/* The message BUBBLE under the pointer: a small row at its top (the used reactions, +, reply, more). The pointer's, in
+   any layout (adaptive-layout DESIGN § 4): chat.rml marks it .only-pointer, so touch never shows it. The hover target is
+   .msg-hover (chat.rml): it holds the message's content and the bar, and is hovered only while the pointer is over a
+   bubble or the bar. The empty row space beside a bubble, the avatar and the name are not under it: the wrapper and the
+   content's own full-width block take no pointer events (a hover still counts for them while a bubble below is under the
+   pointer), everything inside the content takes them again, so a bubble keeps its clicks, selection and right click. */
+#shell-columns.input--pointer .msg-hover {
+  position: relative;
+  display: block;
+  pointer-events: none;
+}
+
+#shell-columns.input--pointer .msg-hover * {
+  pointer-events: auto;
+}
+
+#shell-columns.input--pointer .msg-hover > div {
+  pointer-events: none;
+}
+
+#shell-columns.input--pointer .msg-hover .msg-bar {
+  pointer-events: auto;
+}
+
+#shell-columns.input--pointer .msg-bar {
+  display: none;
+  position: absolute;
+  top: -14dp;
+  z-index: 6;
+  flex-direction: row;
+  align-items: center;
+  gap: 2dp;
+  padding: 3dp;
+  border-radius: 14dp;
+}
+
+#shell-columns.input--pointer .message-row-user .msg-bar {
+  right: 12dp;
+}
+
+#shell-columns.input--pointer .message-row-peer .msg-bar,
+#shell-columns.input--pointer .message-row-ai .msg-bar {
+  left: 8dp;
+}
+
+#shell-columns.input--pointer .msg-hover:hover > .msg-bar {
+  display: flex;
+}
+
+/* While the transcript is scrolled (and for 200 ms after; ChatTranscriptScroller) no bar is drawn: one class on the
+   transcript, nothing per row per scroll event. */
+#shell-columns.input--pointer .messages--scrolling .msg-hover:hover > .msg-bar {
+  display: none;
+}
+
+#shell-columns.input--pointer .msg-bar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34dp;
+  height: 28dp;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7dp;
+  cursor: pointer;
+}
+
+#shell-columns.input--pointer .msg-bar-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30dp;
+  height: 28dp;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7dp;
+  cursor: pointer;
+}
+
+/* The emoji sits in a span of its own, as the message menu's quick row (.context-menu-item-label) does: text straight
+   in the flex button was not drawn. */
+#shell-columns.input--pointer .msg-bar-emoji-glyph {
+  flex: 0 0 auto;
+  font-size: 18dp;
+  line-height: 24dp;
+  white-space: nowrap;
+}
+
+#shell-columns.input--pointer .msg-bar-sep {
+  width: 1dp;
+  height: 18dp;
+  margin: 0 3dp;
+}
+
+#shell-columns.input--pointer .msg-bar-btn svg {
+  flex-shrink: 0;
+  width: 18dp;
+  height: 18dp;
+}
+
+/* The rail beside a stacked column (a window of 600-763dp, ShellLayoutRml::ShellRoot): the rail on the left, the stack's
+   layers in the column beside it. */
+/* The rail stays over the stacked column beside it: a push slides the page under it to the left, past the column's
+   edge. The column is a stacking context of its own (z-index 0), so its layers' z-indexes rank only among themselves,
+   and the rail is one above it. What covers the window (Overlays) comes later and stays over both. */
+.shell-nav-rail--beside-stack {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 64dp;
+}
+
+.shell-stacked-column {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 64dp;
+  right: 0;
+  z-index: 0;
 }
 
 .shell-nav-rail--compact {
@@ -4140,6 +4343,12 @@ select selectbox option {
   gap: 2dp;
 }
 
+/* The capsule's icons are 22dp; the rail's 24dp (nav_rail.rml, one list for both). */
+.shell-nav-rail--capsule .shell-nav-tab-icon-wrap svg {
+  width: 22dp;
+  height: 22dp;
+}
+
 .shell-nav-capsule-material {
   position: absolute;
   top: 0;
@@ -4211,9 +4420,7 @@ select selectbox option {
   display: none;
 }
 
-.shell-layer-compact .sidebar-header,
-.shell-layer-compact .settings-header,
-.shell-layer-compact .contacts-header {
+.shell-layer-compact .sidebar-header {
   display: none;
 }
 
@@ -4332,8 +4539,7 @@ select selectbox option {
   display: block;
 }
 
-.shell-layer-compact .contacts-list,
-.shell-layer-compact .settings-list {
+.shell-layer-compact .contacts-list {
   flex: none;
   overflow-y: visible;
 }
@@ -4586,8 +4792,9 @@ select selectbox option {
 
 /* The chat's header in the stack bar (chat_bar.rml): right of the chevron (12dp + 52dp) to the screen's right edge, its
    buttons 8dp in; an AI conversation's leaves room for its new-conversation button. The whole row takes touches (the
-   avatar and the name open the person's sheet). */
-.chat-bar .chat-header {
+   avatar and the name open the person's sheet). The rules name the stack bar: the same view is a split's conversation
+   header (rail.rcss), which these must not reach. */
+.shell-stack-bar .chat-bar .chat-header {
   position: absolute;
   top: 0;
   left: 64dp;
@@ -4600,7 +4807,7 @@ select selectbox option {
   overflow: hidden;
 }
 
-.chat-bar--ai .chat-header {
+.shell-stack-bar .chat-bar--ai .chat-header {
   right: 64dp;
 }
 
@@ -4608,31 +4815,31 @@ select selectbox option {
   pointer-events: auto;
 }
 
-.chat-bar .chat-header-main {
+.shell-stack-bar .chat-bar .chat-header-main {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 8dp;
 }
 
-.chat-bar .chat-header-text {
+.shell-stack-bar .chat-bar .chat-header-text {
   flex: 1;
   min-width: 0;
 }
 
-.chat-bar .chat-header-type-icon {
+.shell-stack-bar .chat-bar .chat-header-type-icon {
   display: none;
 }
 
 /* The tap box around the avatar: 44dp, the negative margin keeps the avatar where it was. */
-.chat-bar .chat-header-avatar-hit {
+.shell-stack-bar .chat-bar .chat-header-avatar-hit {
   display: block;
   flex-shrink: 0;
   padding: 2dp;
   margin: 0 -2dp;
 }
 
-.chat-bar .chat-header-avatar {
+.shell-stack-bar .chat-bar .chat-header-avatar {
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -4643,22 +4850,22 @@ select selectbox option {
   overflow: hidden;
 }
 
-.chat-bar .chat-header-avatar .avatar-photo {
+.shell-stack-bar .chat-bar .chat-header-avatar .avatar-photo {
   width: 40dp;
   height: 40dp;
 }
 
-.chat-bar .chat-header-avatar .chat-row-avatar-letter {
+.shell-stack-bar .chat-bar .chat-header-avatar .chat-row-avatar-letter {
   font-size: 17dp;
   line-height: 22dp;
 }
 
-.chat-bar .chat-header-avatar .chat-row-avatar-icon {
+.shell-stack-bar .chat-bar .chat-header-avatar .chat-row-avatar-icon {
   width: 22dp;
   height: 22dp;
 }
 
-.chat-bar .chat-header-title {
+.shell-stack-bar .chat-bar .chat-header-title {
   font-size: 18dp;
   line-height: 23dp;
   font-weight: bold;
@@ -4669,23 +4876,23 @@ select selectbox option {
 
 /* Phones: the line under the name is the link path (direct / encrypted relay) of a 1:1 chat; the long encryption
    subtitle stays desktop-only, and a group shows only its member count. */
-.chat-bar .chat-header-meta-row {
+.shell-stack-bar .chat-bar .chat-header-meta-row {
   margin-top: 0;
 }
 
-.chat-bar .chat-peer-path--group,
-.chat-bar .chat-header-meta-row .chat-header-subtitle {
+.shell-stack-bar .chat-bar .chat-peer-path--group,
+.shell-stack-bar .chat-bar .chat-header-meta-row .chat-header-subtitle {
   display: none;
 }
 
-.chat-bar .chat-peer-link {
+.shell-stack-bar .chat-bar .chat-peer-link {
   font-size: 13dp;
   line-height: 16dp;
   opacity: 1;
   white-space: nowrap;
 }
 
-.chat-bar .chat-header-phone-subtitle {
+.shell-stack-bar .chat-bar .chat-header-phone-subtitle {
   display: block;
   margin: 0;
   font-size: 12dp;
@@ -4695,7 +4902,7 @@ select selectbox option {
   text-overflow: ellipsis;
 }
 
-.chat-bar .chat-header-subtitle {
+.shell-stack-bar .chat-bar .chat-header-subtitle {
   font-size: 13dp;
   line-height: 16dp;
   white-space: nowrap;
@@ -4703,25 +4910,25 @@ select selectbox option {
   text-overflow: ellipsis;
 }
 
-.chat-bar .chat-header-actions {
+.shell-stack-bar .chat-bar .chat-header-actions {
   gap: 0;
 }
 
-.chat-bar .chat-header-call-btn,
-.chat-bar .chat-header-more-btn {
+.shell-stack-bar .chat-bar .chat-header-call-btn,
+.shell-stack-bar .chat-bar .chat-header-more-btn {
   width: 44dp;
   height: 44dp;
   min-width: 44dp;
   border-radius: 0;
 }
 
-.chat-bar .chat-header-call-btn svg,
-.chat-bar .chat-header-more-btn svg {
+.shell-stack-bar .chat-bar .chat-header-call-btn svg,
+.shell-stack-bar .chat-bar .chat-header-more-btn svg {
   width: 26dp;
   height: 26dp;
 }
 
-.chat-bar .chat-header-call-btn--join {
+.shell-stack-bar .chat-bar .chat-header-call-btn--join {
   width: auto;
   height: 32dp;
   min-width: 0;
@@ -5093,8 +5300,7 @@ select selectbox option {
    of it is as much movement. A mouse selects text in a field, so not on computers. The pill keeps its border's own
    transition beside it. A message box that takes nothing does not answer. */
 .shell-layer-compact .chat-search,
-.shell-layer-compact .people-picker-search-field,
-.shell-layer-compact .contacts-search-field {
+.shell-layer-compact .people-picker-search-field {
   transform: scale(1);
   transition: transform 0.36s back-out;
 }
@@ -5105,8 +5311,7 @@ select selectbox option {
 }
 
 .shell-layer-compact .chat-search:active,
-.shell-layer-compact .people-picker-search-field:active,
-.shell-layer-compact .contacts-search-field:active {
+.shell-layer-compact .people-picker-search-field:active {
   transform: scale(1.03);
   transition: transform 0.1s cubic-out;
 }
@@ -5175,7 +5380,8 @@ select selectbox option {
   overflow: hidden;
 }
 
-.ai-drawer {
+/* The AI list (ai_list.rml) as the drawer of a stacked Home; a split's list column: below (.column--wide .ai-list). */
+.column--narrow .ai-list {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -5241,10 +5447,15 @@ select selectbox option {
   flex: 0 0 44dp;
 }
 
+.ai-drawer-close-wrap {
+  flex: none;
+  display: block;
+}
+
 /* The swipe buttons sit outside the row (SessionSwipeGesture), so the list clips sideways. It runs the drawer's full
    height under the two bars; its top padding keeps the first row clear of the top bar at rest, its end spacer
    (.ai-drawer-list-end) the last row clear of the home indicator. */
-.ai-drawer-list {
+.column--narrow .ai-list-sessions {
   display: block;
   flex: 1 1 auto;
   min-height: 0;
@@ -5295,6 +5506,44 @@ select selectbox option {
   overflow: hidden;
 }
 
+/* ---- The AI list in a split's list column (ai_list.rml): the header and the search above the list, the count line
+   at the foot; the rows are the Chats list's (rail.rcss). ---- */
+.column--wide .ai-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.column--wide .ai-list-sessions {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 8dp;
+  box-sizing: border-box;
+}
+
+.column--wide .ai-list-count {
+  flex: none;
+  padding: 8dp 16dp 12dp 16dp;
+  text-align: center;
+}
+
+.column--wide .ai-list-count .ai-drawer-count-text {
+  margin: 0;
+  font-size: 13dp;
+  line-height: 18dp;
+}
+
+/* Its header is "Conversation history": a little smaller than the other columns' one-word titles. */
+.column--wide .ai-list-header .sidebar-header-title {
+  font-size: 22dp;
+}
+
 .link-dot {
   flex: none;
   display: block;
@@ -5337,6 +5586,26 @@ select selectbox option {
   min-height: 0;
   padding-top: 48dp;
   box-sizing: border-box;
+}
+
+/* The wide layout's detail column holding a pushed page (ShellLayoutRml::ColumnPage, adaptive-layout AL002): the page
+   fills the column beside the list; its back bar sits over the column's top and the page starts below it. A list's
+   pick has no bar and starts at the top. */
+.shell-column-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.shell-column-page > .shell-pane {
+  flex: 1;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.shell-column-page.shell-column-page--back > .shell-pane-transient {
+  padding-top: 48dp;
 }
 
 /* Phones: the pushed pages start under their bar and keep their first row clear of it at rest. */
@@ -8605,7 +8874,7 @@ input.checkbox {
 
 /* Phone checkboxes (DESIGN-pp-ui §8): an iOS circle, outlined when off, accent-filled with a white tick when on.
    The row around it (a label) is at least 44dp tall so the whole row is the tap target. */
-.shell-body--compact input.checkbox {
+.shell-body--capsule input.checkbox {
   width: 24dp;
   height: 24dp;
   border-width: 2dp;
@@ -8615,12 +8884,12 @@ input.checkbox {
   flex-shrink: 0;
 }
 
-.shell-body--compact input.checkbox:checked {
+.shell-body--capsule input.checkbox:checked {
   decorator: svg(../icons/v2/check.svg);
 }
 
-.shell-body--compact .shell-dialog-checkbox,
-.shell-body--compact .people-picker-video-option {
+.shell-body--capsule .shell-dialog-checkbox,
+.shell-body--capsule .people-picker-video-option {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -8640,7 +8909,7 @@ input.checkbox {
 /* Phone alerts look like a UIAlertController (DESIGN-pp-ui §9): a 270dp rounded card, centred 17dp title and 13dp
    message, a prompt field, then a flush button area under a hairline: two buttons side by side split by a vertical
    hairline, a longer pair stacked (the confirm on top). Text-only buttons, 44dp tall; the confirm is bold. */
-.shell-body--compact .shell-dialog--alert {
+.shell-body--capsule .shell-dialog--alert {
   width: 270dp;
   max-width: 270dp;
   padding: 0;
@@ -8648,12 +8917,12 @@ input.checkbox {
   overflow: hidden;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-body {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-body {
   display: block;
   padding: 20dp 16dp;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-title {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-title {
   margin: 0;
   font-size: 17dp;
   line-height: 22dp;
@@ -8661,14 +8930,14 @@ input.checkbox {
   text-align: center;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-message {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-message {
   margin: 4dp 0 0 0;
   font-size: 13dp;
   line-height: 18dp;
   text-align: center;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-prompt {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-prompt {
   height: 38dp;
   min-height: 38dp;
   margin: 14dp 0 0 0;
@@ -8679,7 +8948,7 @@ input.checkbox {
   line-height: 38dp;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-checkbox {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-checkbox {
   gap: 10dp;
   min-height: 44dp;
   margin: 10dp 0 -10dp 0;
@@ -8687,13 +8956,13 @@ input.checkbox {
   text-align: left;
 }
 
-.shell-body--compact .shell-dialog--alert input.checkbox {
+.shell-body--capsule .shell-dialog--alert input.checkbox {
   width: 20dp;
   height: 20dp;
   border-radius: 10dp;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions {
   display: flex;
   flex-direction: row;
   gap: 0;
@@ -8701,11 +8970,11 @@ input.checkbox {
   border-top-width: 1dp;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions--stack {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions--stack {
   flex-direction: column-reverse;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions .btn {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions .btn {
   display: block;
   flex: 1 1 0;
   width: auto;
@@ -8720,19 +8989,19 @@ input.checkbox {
   font-weight: normal;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-ok {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-ok {
   font-weight: bold;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-ok--split {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-ok--split {
   border-left-width: 1dp;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions--stack .shell-dialog-ok--split {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions--stack .shell-dialog-ok--split {
   border-left-width: 0;
 }
 
-.shell-body--compact .shell-dialog--alert .shell-dialog-actions--stack .shell-dialog-cancel {
+.shell-body--capsule .shell-dialog--alert .shell-dialog-actions--stack .shell-dialog-cancel {
   border-top-width: 1dp;
 }
 
@@ -10487,9 +10756,18 @@ input.checkbox {
   padding-top: 14dp;
 }
 
-/* Phones: a page pushed over a settings section (Security > Change PIN): it covers the section, which stays
+/* Stacked: settings_detail.rml sits in the settings home's slot (ShellHost::MountNavContent) and its pages are laid over
+   the home (against .settings-panel), so the slot and the panel around them take no room. */
+.shell-layer-compact .settings-detail-panel {
+  display: block;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+}
+
+/* Stacked: a page pushed over a settings section (Security > Change PIN): it covers the section, which stays
    underneath so a swipe back shows it. */
-.settings-subpage-view {
+.shell-layer-compact .settings-subpage-view {
   position: absolute;
   top: 0;
   left: 0;
@@ -10498,7 +10776,6 @@ input.checkbox {
   z-index: 2;
 }
 
-.settings-header,
 .settings-detail-header {
   flex-shrink: 0;
   align-items: center;
@@ -10512,86 +10789,10 @@ input.checkbox {
   font-weight: bold;
 }
 
-.me-profile-card {
-  flex-shrink: 0;
-  margin-bottom: 12dp;
-  padding: 10dp;
-  border-radius: 8dp;
-  box-sizing: border-box;
-  gap: 6dp;
-}
-
-/* Expanded/compact Me index: single-row identity (avatar | name | actions). */
-.me-identity-header {
-  align-items: center;
-  gap: 10dp;
-  padding: 8dp 10dp;
-  margin-bottom: 8dp;
-}
-
-.me-identity-main {
-  flex: 1;
-  min-width: 0;
-  gap: 2dp;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background-color: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.me-identity-name {
-  margin: 0;
-  font-size: 15dp;
-  font-weight: bold;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.me-identity-actions {
-  flex-shrink: 0;
-  gap: 6dp;
-  align-items: center;
-}
-
-.me-identity-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36dp;
-  height: 36dp;
-  min-width: 36dp;
-  min-height: 36dp;
-  padding: 0;
-  border-radius: 8dp;
-}
-
-.me-identity-status {
-  flex-shrink: 0;
-  margin: 0 0 8dp 0;
-  font-size: 12dp;
-}
-
-.me-profile-meta {
-  margin-top: 0;
-  margin-bottom: 0;
-  font-size: 12dp;
-  word-break: break-all;
-}
-
 .me-profile-actions {
   margin-top: 4dp;
   gap: 8dp;
   flex-wrap: wrap;
-}
-
-.me-invite-qr {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8dp;
-  margin-top: 12dp;
 }
 
 .me-invite-qr-code {
@@ -10652,12 +10853,6 @@ input.checkbox {
   cursor: pointer;
 }
 
-.me-profile-avatar-frame--compact {
-  width: 48dp;
-  height: 48dp;
-  border-radius: 24dp;
-}
-
 .me-profile-avatar-frame--disabled {
   cursor: auto;
   opacity: 0.6;
@@ -10669,17 +10864,8 @@ input.checkbox {
   height: 64dp;
 }
 
-.me-profile-avatar-image--compact {
-  width: 48dp;
-  height: 48dp;
-}
-
 .me-profile-avatar-frame .avatar-letter {
   font-size: 24dp;
-}
-
-.me-profile-avatar-frame--compact .avatar-letter {
-  font-size: 18dp;
 }
 
 /* The camera badge: the visible way to change the photo. 24dp on the desktop's 64dp photo, 36dp on the phone's 112dp one. */
@@ -11259,18 +11445,6 @@ input.checkbox {
   opacity: 0.8;
 }
 
-.me-preferences-label {
-  flex-shrink: 0;
-  margin-top: 4dp;
-  margin-bottom: 6dp;
-}
-
-.settings-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
 /* Support (and similar): content-sized; do not share flex growth with Preferences. */
 .settings-list--pinned {
   flex: 0 0 auto;
@@ -11293,31 +11467,6 @@ input.checkbox {
   box-sizing: border-box;
   cursor: pointer;
   text-align: left;
-}
-
-.settings-row-text {
-  flex: 1;
-  min-width: 0;
-  gap: 2dp;
-}
-
-.settings-row-title {
-  margin-top: 0;
-  margin-bottom: 0;
-  font-size: 15dp;
-  font-weight: bold;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.settings-row-subtitle {
-  margin-top: 0;
-  margin-bottom: 0;
-  font-size: 12dp;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .settings-row-chevron {
@@ -11360,6 +11509,163 @@ input.checkbox {
   padding: 24dp;
   box-sizing: border-box;
   overflow: hidden;
+}
+
+/* Settings in a split column (design step 3, page B): the list column is the settings home (card, three groups) under a
+   title like the other lists; the picked row's section (settings_detail.rml) is in the detail column, as wide as the
+   phone's page, centred. */
+.column--wide .settings-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+
+.column--wide .settings-home-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.column--wide .settings-list-view {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 0 24dp 0;
+  box-sizing: border-box;
+}
+
+.column--wide .settings-panel .group-row {
+  border-radius: 10dp;
+}
+
+/* The phone's card puts the name and Copy / Share / QR code on one row (390dp); the list column is narrower, so the
+   three buttons go on a row of their own under the name. */
+.column--wide .settings-panel .me-home .me-card-row {
+  flex-direction: column;
+  align-items: stretch;
+  padding-bottom: 8dp;
+}
+
+.column--wide .settings-panel .me-home .me-card-main {
+  flex: none;
+}
+
+.column--wide .settings-panel .me-home .me-card-acts {
+  justify-content: space-around;
+  margin: 0 8dp;
+}
+
+.column--wide .settings-detail-panel {
+  align-items: center;
+  padding: 0;
+}
+
+/* The section and the page a row opened from it take the column's width (their bodies centre their content); the page
+   takes the section's place. */
+.column--wide .settings-detail-view {
+  width: 100%;
+}
+
+.column--wide .settings-detail-view--under {
+  display: none;
+}
+
+.column--wide .settings-detail-panel .settings-detail-header {
+  flex: none;
+  width: 100%;
+  max-width: 640dp;
+  height: 64dp;
+  margin: 0;
+  padding: 0 16dp;
+  box-sizing: border-box;
+}
+
+.column--wide .settings-detail-panel .settings-header-title {
+  font-size: 22dp;
+  line-height: 28dp;
+}
+
+/* The body is the full-width scroller (its scrollbar sits at the pane's right edge, not at a centred column's); the
+   640dp column is its children, centred inside it. Also the body of a pushed page (settings_subpages.rml). */
+.column--wide .settings-detail-panel .settings-detail-body {
+  flex: 1 1 0;
+  width: 100%;
+  padding: 0 16dp 32dp 16dp;
+  box-sizing: border-box;
+  gap: 0;
+}
+
+/* Not `> *`: the scroller's own scrollbar elements (scrollbarvertical …) are its children too, and giving them a width
+   and auto margins put the bar at the left and squeezed the content to one letter per line. */
+.column--wide .settings-detail-panel .settings-detail-body > div,
+.column--wide .settings-detail-panel .settings-detail-body > p {
+  width: 100%;
+  max-width: 608dp;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* The second level of the column: the page a row opened (settings_subpages.rml, stacked a pushed page) in place of the
+   section, under a bar with a back arrow. The bar is the section's bar with the arrow in front. */
+.column--wide .settings-subpage-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+}
+
+.column--wide .settings-detail-header--page .settings-back-btn {
+  margin-right: 8dp;
+}
+
+/* The recovery phrase's page (the phone's compact rules, components.rcss, without its absolute placement): the lead on
+   top, the grid scrolls, the one button stays at the bottom. */
+.column--wide .settings-subpage-view .recovery-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.column--wide .settings-subpage-view .recovery-lead {
+  flex-shrink: 0;
+  margin: 8dp 16dp 16dp 16dp;
+  font-size: 15dp;
+  line-height: 21dp;
+}
+
+.column--wide .settings-subpage-view .recovery-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0 16dp 4dp 16dp;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.column--wide .settings-subpage-view .recovery-scroll .recovery-grid {
+  max-width: none;
+}
+
+.column--wide .settings-subpage-view .recovery-bottom {
+  flex-shrink: 0;
+  padding: 12dp 16dp 16dp 16dp;
+}
+
+.column--wide .settings-subpage-view .recovery-bottom .recovery-done {
+  display: block;
+  width: auto;
+  height: 50dp;
+  min-height: 50dp;
+  margin: 0;
+  padding: 0 16dp;
+  font-size: 17dp;
+  line-height: 50dp;
+  font-weight: bold;
+  text-align: center;
 }
 
 .settings-section {
@@ -11576,15 +11882,9 @@ input.checkbox {
   min-height: 0;
 }
 
-.contacts-header,
 .contacts-detail-header {
   flex-shrink: 0;
   margin-bottom: 8dp;
-}
-
-.contacts-header {
-  align-items: center;
-  justify-content: space-between;
 }
 
 .contacts-detail-header {
@@ -11598,49 +11898,13 @@ input.checkbox {
   font-weight: bold;
 }
 
-.contacts-header-actions {
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4dp;
-}
-
-.contacts-find-btn {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32dp;
-  height: 32dp;
-  min-width: 32dp;
-  margin-bottom: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 16dp;
-  font-family: LatoLatin;
-  cursor: pointer;
-}
-
-.contacts-find-btn svg {
-  flex-shrink: 0;
-}
-
-.contacts-search {
-  flex-shrink: 0;
-  margin-bottom: 8dp;
-}
-
-.contacts-search-field {
-  margin-bottom: 0;
-}
-
 .contacts-list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
 }
 
-.contacts-row,
-.contacts-thread-row {
+.contacts-row {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -11651,19 +11915,6 @@ input.checkbox {
   box-sizing: border-box;
   cursor: pointer;
   gap: 8dp;
-}
-
-.contacts-row-icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18dp;
-  height: 18dp;
-}
-
-.contacts-row-icon svg {
-  flex-shrink: 0;
 }
 
 .contacts-row-body {
@@ -11732,34 +11983,12 @@ input.checkbox {
   flex-shrink: 0;
 }
 
-.contacts-detail-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  gap: 12dp;
-}
-
 .contact-profile-card {
   flex-shrink: 0;
   padding: 10dp;
   border-radius: 8dp;
   box-sizing: border-box;
   gap: 6dp;
-}
-
-.contact-detail-section {
-  flex-shrink: 0;
-  gap: 6dp;
-}
-
-.contact-detail-danger {
-  margin-top: 8dp;
-  margin-bottom: 4dp;
-}
-
-.contacts-edit-field {
-  width: 100%;
-  gap: 4dp;
 }
 
 .contacts-multiaddrs-field {
@@ -11770,27 +11999,6 @@ input.checkbox {
   margin-top: 4dp;
   gap: 8dp;
   flex-wrap: wrap;
-}
-
-.contacts-threads {
-  gap: 4dp;
-}
-
-.contacts-actions {
-  flex-shrink: 0;
-  margin-top: 16dp;
-  gap: 8dp;
-}
-
-.contacts-action-buttons {
-  gap: 8dp;
-  flex-wrap: wrap;
-}
-
-.contacts-actions-hint {
-  margin-top: 0;
-  margin-bottom: 0;
-  font-size: 12dp;
 }
 
 .people-picker {
@@ -11970,6 +12178,77 @@ input.checkbox {
   justify-content: flex-end;
   gap: 8dp;
   padding-top: 8dp;
+}
+
+/* What is about to be sent is written twice (people_picker_preview.rml): a page shows the footer's copy, the computer's
+   card the one under the search (below). */
+.people-picker-select > .people-picker-refusal,
+.people-picker-select > .people-picker-preview {
+  display: none;
+}
+
+/* ---- Forward to on a computer: a centred card in the shell's modal frame (PaneSpec::modal; the frame's size and
+   place: rail.rcss, .shell-frame--people_picker). The title (clear of the frame's close button) and the search stay on
+   top with what is about to be sent, the chats scroll, Cancel and Send stay at the bottom. ---- */
+.shell-modal-stage .people-picker,
+.shell-modal-stage .people-picker-select {
+  gap: 0;
+  padding: 0;
+}
+
+.shell-modal-stage .people-picker-header {
+  flex-shrink: 0;
+  padding: 20dp 64dp 8dp 24dp;
+}
+
+.shell-modal-stage .people-picker-search {
+  padding: 4dp 24dp 8dp 24dp;
+}
+
+.shell-modal-stage .people-picker-select > .people-picker-refusal,
+.shell-modal-stage .people-picker-select > .people-picker-preview {
+  display: block;
+  flex-shrink: 0;
+  margin: 0 24dp 8dp 24dp;
+}
+
+.shell-modal-stage .people-picker-select > .people-picker-preview {
+  max-height: 188dp;
+  overflow-y: auto;
+}
+
+.shell-modal-stage .people-picker-footer .people-picker-refusal,
+.shell-modal-stage .people-picker-footer .people-picker-preview {
+  display: none;
+}
+
+.shell-modal-stage .people-picker-list {
+  overflow-y: auto;
+  padding: 0 16dp 0 16dp;
+}
+
+.shell-modal-stage .people-picker-row {
+  min-height: 48dp;
+  box-sizing: border-box;
+}
+
+.shell-modal-stage .people-picker-footer {
+  padding: 12dp 24dp 20dp 24dp;
+}
+
+.shell-modal-stage .people-picker-footer-actions {
+  justify-content: flex-end;
+  gap: 12dp;
+}
+
+.shell-modal-stage .people-picker-footer .btn {
+  height: 44dp;
+  min-height: 44dp;
+  margin: 0;
+  padding: 0 24dp;
+  border-radius: 22dp;
+  line-height: 44dp;
+  white-space: nowrap;
 }
 
 .people-picker-steps {
@@ -13166,6 +13445,143 @@ input.checkbox {
   padding: 8dp 32dp 16dp 32dp;
 }
 
+/* ---- The contacts list in a split's list column (contacts.rml): the header and the search above the scroll, the
+   rounded rows, the New chat tiles and the Groups card, the hover buttons. The avatar, name, star and A-Z strip keep
+   the phone's look (rail.rcss, generated phone page rules). ---- */
+.column--wide .contacts-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+
+.column--wide .contacts-list-view {
+  /* Block, as on the phone: the page scrolls as one, so the inner .contacts-list (flex, overflow-y: auto in
+     components.rcss) is as tall as its rows and this is the one scroller the A-Z index drives. */
+  display: block;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 8dp;
+  box-sizing: border-box;
+}
+
+.column--wide .contacts-panel .contacts-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 60dp;
+  min-height: 60dp;
+  margin: 0 0 2dp 0;
+  padding: 0 12dp;
+  gap: 12dp;
+  border-width: 0;
+  border-radius: 10dp;
+}
+
+.column--wide .contacts-panel .contacts-row-body {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.column--wide .contacts-panel .contacts-section-header {
+  padding: 8dp 12dp 4dp 12dp;
+}
+
+.column--wide .contacts-panel .contacts-empty {
+  padding: 8dp 12dp;
+}
+
+/* The A-Z strip rides the list's right edge, between the search field and the bottom of the column. */
+.column--wide .contacts-panel .contacts-index {
+  top: 112dp;
+  bottom: 12dp;
+}
+
+/* The New chat tiles (New group, Add contact) at the top of the list, as on the phone's New chat page. */
+.column--wide .contacts-panel .nc-actions {
+  display: flex;
+  flex-direction: row;
+  gap: 8dp;
+  padding: 4dp 0 8dp 0;
+}
+
+.column--wide .contacts-panel .nc-action {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 56dp;
+  min-height: 56dp;
+  padding: 0 10dp;
+  gap: 8dp;
+  border-radius: 14dp;
+}
+
+.column--wide .contacts-panel .nc-action-icon {
+  width: 36dp;
+  height: 36dp;
+  border-radius: 10dp;
+}
+
+.column--wide .contacts-panel .nc-action-label {
+  font-size: 15dp;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The scan button beside the plus: the phone's Chats bar has it; round, 36dp like the plus. */
+.column--wide .contacts-wide-scan-wrap {
+  display: block;
+  margin-right: 8dp;
+}
+
+.column--wide .contacts-wide-scan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36dp;
+  height: 36dp;
+  padding: 0;
+  border: 0;
+  border-radius: 18dp;
+}
+
+/* Hover buttons (the phone's swipe: Voice, Video, More; Info is the click). Out of the way until the pointer is over
+   the row (a pointer's, in any layout: adaptive-layout DESIGN § 4; a tap never shows them); 44dp targets that take
+   the width from the name, which clips. */
+.contacts-row-actions {
+  display: none;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+}
+
+#shell-columns.input--pointer .contacts-row:hover .contacts-row-actions {
+  display: flex;
+}
+
+#shell-columns.input--pointer .contacts-row-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44dp;
+  height: 44dp;
+  padding: 0;
+  border: 0;
+  border-radius: 22dp;
+}
+
+.column--wide .contacts-panel .contacts-row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Phone Contacts (DESIGN-pp-ui 8.6 / 8.7 / 8.8): full-width 60dp rows with a 40dp avatar and the last 6 characters of the
    account id; the detail page is a centred 96dp avatar, round action button and grouped cards. Desktop keeps its layout;
    the phone-only elements are hidden until the compact layer. */
@@ -13180,7 +13596,6 @@ input.checkbox {
   padding: 0;
 }
 
-.shell-layer-compact .contacts-search,
 .shell-layer-compact .contacts-row-subtitle--desktop,
 .shell-layer-compact .contacts-trust-badge,
 .shell-layer-compact .contacts-unread {
@@ -13713,6 +14128,26 @@ input.checkbox {
 
 /* Groups page (view group_list, Contacts / New chat → Groups): the Blocked list's card of 60dp rows (avatar, name), each
    row's member count on its right; a tap opens the chat, a long press the Chats list's menu. */
+/* The Groups list in a split column (group_list.rml): the phone's card in a centred column, like the contact page. */
+.column--wide .group-list-page {
+  box-sizing: border-box;
+  padding-bottom: 32dp;
+}
+
+.column--wide .group-list-column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640dp;
+  margin: 0 auto;
+  padding: 0 16dp;
+}
+
+.column--wide .group-list-column .page-large-title {
+  height: auto;
+  margin: 8dp 0 12dp 0;
+  padding: 0;
+}
+
 .group-list-members {
   flex-shrink: 0;
   margin: 0;
@@ -13743,6 +14178,18 @@ input.checkbox {
   cursor: pointer;
 }
 
+/* A contact's page (contact_detail.rml) sits in its scroller: a stacked page scrolls the page itself (below), a split
+   column the full-width scroller around the 640dp page (rail.rcss), so its scrollbar is at the pane's edge. */
+.contact-detail-scroll {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.column--wide .contact-detail-scroll {
+  overflow-y: auto;
+}
+
 /* Contact detail, phone. */
 .shell-layer-compact .contact-detail-panel {
   display: block;
@@ -13750,8 +14197,6 @@ input.checkbox {
   overflow-y: auto;
 }
 
-.shell-layer-compact .contacts-detail-body,
-.shell-layer-compact .contacts-actions,
 .shell-layer-compact .contact-detail-panel .contacts-trust-badge,
 .shell-layer-compact .contact-detail-panel .contacts-row-subtitle--desktop {
   display: none;
@@ -13808,12 +14253,6 @@ input.checkbox {
 
 .shell-layer-compact .cd-phone {
   display: block;
-}
-
-/* A contact's Refresh while it runs (its label reads "Refreshing…"): dimmed, and a press does nothing. */
-.contacts-refresh-busy {
-  opacity: 0.45;
-  pointer-events: none;
 }
 
 .cd-acts {
@@ -15041,11 +15480,6 @@ input.checkbox {
   pointer-events: none;
 }
 
-.shell-chat-overlay .prompt-icon-classic,
-.ask-ai .prompt-icon-classic {
-  display: none;
-}
-
 .shell-chat-overlay .prompt-icon-v2,
 .ask-ai .prompt-icon-v2 {
   display: block;
@@ -15059,10 +15493,6 @@ input.checkbox {
    (whose 54dp margin is the circle and the gap). Its bottom is 1dp above the pill's, which centres it on the one-line
    pill. It swells as the round buttons do (Press, above). */
 .prompt-plus-btn {
-  display: none;
-}
-
-.shell-chat-overlay .prompt-attach-btn {
   display: none;
 }
 
@@ -15106,14 +15536,9 @@ input.checkbox {
   border-radius: 16dp;
 }
 
-.shell-chat-overlay .prompt-emoji-btn .prompt-icon-v2,
-.ask-ai .prompt-emoji-btn .prompt-icon-v2 {
-  display: none;
-}
-
 .shell-chat-overlay .prompt-emoji-btn .prompt-icon-home-emoji,
 .ask-ai .prompt-emoji-btn .prompt-icon-home-emoji,
-.shell-body--wide .prompt-composer--wide .prompt-emoji-btn .prompt-icon-home-emoji {
+.shell-pane-composer .prompt-composer .prompt-emoji-btn .prompt-icon-home-emoji {
   display: block;
   width: 32dp;
   height: 32dp;
@@ -15122,7 +15547,6 @@ input.checkbox {
   border-radius: 16dp;
 }
 
-.shell-chat-overlay .prompt-composer-pill .prompt-capture-btn,
 .ask-ai .prompt-composer-pill .prompt-capture-btn {
   display: none;
 }
@@ -15178,10 +15602,6 @@ input.checkbox {
 .shell-chat-overlay .prompt-composer-row .prompt-voice-toggle-btn--end svg {
   width: 26dp;
   height: 26dp;
-}
-
-.shell-chat-overlay .prompt-voice-toggle-btn--start {
-  display: none;
 }
 
 .shell-chat-overlay .prompt-voice-toggle-btn--end {
@@ -15250,17 +15670,12 @@ input.checkbox {
   height: 20dp;
 }
 
-.settings-phone-only,
 .settings-back-v2 {
   display: none;
 }
 
-.shell-layer-compact .settings-phone-only {
-  display: block;
-}
-
 /* Me → AI assistant → Assistant look: "Daily" and the seven looks, four to a row (two rows), the chosen one ringed. */
-.shell-layer-compact .ai-look-picker.settings-phone-only {
+.ai-look-picker {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -15306,10 +15721,6 @@ input.checkbox {
   text-align: center;
 }
 
-.shell-layer-compact .settings-desktop-only {
-  display: none;
-}
-
 .shell-layer-compact .settings-panel {
   padding: 0;
 }
@@ -15332,26 +15743,22 @@ input.checkbox {
 
 /* The engine leaves a scroller's own bottom padding out of its scroll height, so the clearance above the tab bar
    goes on the section inside it: with the large title on top, the end of a longer page (Security) would otherwise
-   stay under the tab bar where it cannot be scrolled to. */
-.shell-layer-compact #settings-section-mount-sheet {
+   stay under the tab bar where it cannot be scrolled to. Plus the floating AI button's footprint (76dp, the largest
+   size, and 12dp of air): every settings page can scroll its last rows clear of the button, which rests over the
+   page's right edge and covers a switch or the end of a caption. */
+.shell-layer-compact #settings-section-mount {
   padding-bottom: 169dp;
-}
-
-/* Plus the floating AI button's footprint (76dp, the largest size, and 12dp of air): every settings page can scroll its
-   last rows clear of the button, which rests over the page's right edge and covers a switch or the end of a caption. */
-.shell-layer-compact #settings-section-mount-pane {
-  padding-bottom: 88dp;
 }
 
 /* Pushed pages (Kenneth 2026-11-04/05, PLAN-ui-refresh-impl 原话 71, 78, 80; NavBarCollapseModel): on phones every
    pushed page, a settings page and a page over it have their small title in the stack bar and no large title
-   (projects/nav-stacks NV004); the 28dp title in the content is the wide layout's pushed page's (the blocked list,
+   (projects/nav-stacks NV004); the 28dp title in the content is a split column's pushed page's (the blocked list,
    Groups). The page's scroller (.nav-bar-scroll) sets the stack bar's material and hiding (ShellNavBarScroll). */
 .page-large-title {
   display: none;
 }
 
-.shell-layer-transient .page-large-title {
+.column--wide .page-large-title {
   display: block;
   flex-shrink: 0;
   height: 41dp;
@@ -15363,10 +15770,6 @@ input.checkbox {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.shell-layer-transient.shell-layer-compact .page-large-title {
-  display: none;
 }
 
 /* The engine keeps 16dp for an (undrawn) scrollbar once a page overflows; pushed pages scroll by touch, so their cards
@@ -15417,12 +15820,6 @@ input.checkbox {
   margin: 0 0 4dp 0;
   font-size: 17dp;
   line-height: 22dp;
-}
-
-.shell-layer-compact .group-note {
-  margin: 0;
-  font-size: 15dp;
-  line-height: 20dp;
 }
 
 .shell-layer-compact .group-head {
@@ -16221,7 +16618,7 @@ textarea:composing ~ .prompt-composer-label,
 
 /* The Advanced page's technical-users note on a phone: a full-width strip under the title bar, the triangle at the
    left, the words in normal body size. */
-.shell-layer-compact .settings-banner.settings-phone-only {
+.shell-layer-compact .settings-banner {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
@@ -16242,11 +16639,6 @@ textarea:composing ~ .prompt-composer-label,
   margin: 0;
   font-size: 15dp;
   line-height: 21dp;
-}
-
-/* A "?" shown on phones only (the desktop keeps the sentence it replaces). */
-.shell-layer-compact .settings-q-btn.settings-phone-only {
-  display: flex;
 }
 
 /* A plain action row inside a card ("Regenerate AI access credential", "Reset ...", "Restore defaults..."): a 50dp
@@ -16372,13 +16764,6 @@ textarea:composing ~ .prompt-composer-label,
   display: flex;
 }
 
-/* Desktop-only buttons (the profile page's Copy / Share / QR live in the Account ID row on phones; Send problem logs
-   lives in About on phones). */
-.shell-layer-compact .settings-section--grouped .btn.settings-desktop-only,
-.shell-layer-compact .settings-section--grouped .group-actions.settings-desktop-only {
-  display: none;
-}
-
 /* A small tinted pill at the right end of a row ("Send" of Send run logs): the button is a 44dp tap area, the pill
    inside it 32dp tall. It greys out while the action runs. */
 .shell-layer-compact .settings-pill-btn {
@@ -16433,13 +16818,6 @@ textarea:composing ~ .prompt-composer-label,
   width: auto;
   margin: 16dp 16dp 0 16dp;
   gap: 8dp;
-}
-
-/* Desktop-only wins on phones whatever else the element carries: the rules above (.settings-actions, .me-profile-actions,
-   .group-actions, .btn) are as specific as the general "hide" and come later, so a desktop-only caption block
-   (class settings-actions) showed on phones. Keep this rule after them. */
-.shell-layer-compact .settings-section--grouped .settings-desktop-only {
-  display: none;
 }
 
 .shell-layer-compact .settings-section--grouped .group-card .btn,
@@ -16953,19 +17331,6 @@ textarea:composing ~ .prompt-composer-label,
   display: none;
 }
 
-/* The AI conversation list fills the page and scrolls (its "PP 助手" title scrolls with it); the ask-AI field + chips
-   sink to the bottom (Kenneth 2026-11-05). */
-.home-ai-list {
-  display: none;
-}
-.shell-layer-compact .home-landing--minimal .home-ai-list {
-  display: block;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden; /* the swipe buttons sit outside the row (SessionSwipeGesture) */
-  width: 100%;
-}
 .shell-layer-compact .home-landing--minimal .home-landing-inner {
   flex: none;
   /* Anchors the composer frost fade (.home-composer-fade sits just above this dock's top edge). */
@@ -17138,7 +17503,7 @@ textarea:composing ~ .prompt-composer-label,
    with mask-image, which RmlUi has not: here each flake falls only along its own chord of that circle and fades in and
    out); on the composer's top edge a snow cap with small drips (in the composer's mount, below), the mascot on its
    heap. The mascot blinks twice every 4.8 s and wiggles with a hop every 9 s, the mockup's endless loops, and its hat
-   sways (home-mascot--live). The mascot stands where it stands every day (the logo rules above, wide.rcss). The logo
+   sways (home-mascot--live). The mascot stands where it stands every day (the logo rules above, rail.rcss). The logo
    box lets the scene spill over it (the glow and the flakes above). Sizes in dp, the glow and the snow centred 38dp
    over the mascot's middle; all of it is narrower than the composer column. */
 /* (Selector one class stronger than the phone's and the desktop's logo rules it overrides.) */
@@ -17175,9 +17540,9 @@ textarea:composing ~ .prompt-composer-label,
 /* The snow cap is the composer's own: ShellHomeMascot puts it into #home-composer-mount (home-composer-mount--xmas), so
    it follows the composer when the keyboard moves it, and draws over it. Its box is the strip round the composer's top
    edge, exactly the composer's width (the mount pads the composer 40dp each side on phones, not at all on the desktop,
-   wide.rcss), 20dp over the edge and 14dp under it (the mascot's squeeze line and the sleigh act's stage are measured
+   rail.rcss), 20dp over the edge and 14dp under it (the mascot's squeeze line and the sleigh act's stage are measured
    from it). The snow is one whole picture that spills out of that box: h-snowcap.png on phones, h-snowcap-wide.png
-   (drawn for the desktop's 560dp composer) on the wide layout, chosen by width (wide.rcss); ShellHomeMascot::PlaceCap
+   (drawn for the desktop's 560dp composer) on the wide layout, chosen by width (rail.rcss); ShellHomeMascot::PlaceCap
    scales it uniformly so the composer drawn into it lies on the real one, its heap in the middle, under the mascot
    (until then it has no size). The other layout's picture is display: none, so it is never decoded. Nothing in it
    takes a tap. */
@@ -18319,7 +18684,6 @@ textarea:composing ~ .prompt-composer-label,
   position: relative;
 }
 
-.shell-layer-compact .home-composer-mount .prompt-icon-classic,
 .shell-layer-compact .home-composer-mount .prompt-icon-v2,
 .shell-layer-compact .home-composer-mount .prompt-capture-btn,
 .shell-layer-compact .home-composer-mount .prompt-voice-toggle-btn {
@@ -18435,6 +18799,12 @@ textarea:composing ~ .prompt-composer-label,
 .prompt-composer-label--home,
 .shell-chat-overlay .prompt-composer-label--home,
 .ask-ai .prompt-composer-label--home {
+  display: none;
+}
+
+/* The wide chat composer's "Enter to send" hint shows only in the split's pane composer (rail.rcss), not on the Home
+   card in the same column. */
+.prompt-composer-label--wide {
   display: none;
 }
 
@@ -19937,7 +20307,7 @@ textarea:composing ~ .ps-placeholder {
 /* Send-preview page on a computer (DEV/PLAN-desktop-drop-paste.md): .picture-send--desktop is on the page's root only
    when ps_desktop is true (a computer window, the wide tray and the narrow window alike); a phone never has it, so
    nothing below changes a phone. The soft look (a chip for the recipient, a soft tile for a file, a pill field with the
-   round Send inside it, coloured type badges) is shared by the wide tray (wide.rcss adds the tray itself) and the
+   round Send inside it, coloured type badges) is shared by the wide tray (rail.rcss adds the tray itself) and the
    narrow window. Colours: colors.rcss.tmpl. */
 
 /* Who it goes to: a small chip, the recipient's initial in a round avatar and the sentence with the name in bold. */
@@ -20054,7 +20424,7 @@ textarea:composing ~ .ps-placeholder {
 
 /* The pill text field with the round Send inside its right end, the "original" chip, in the tray and the narrow window. */
 .picture-send--desktop .ps-field,
-.picture-send--wide .ps-field {
+.column--wide .picture-send .ps-field {
   min-height: 44dp;
   padding: 0 6dp 0 16dp;
   border: 0;
@@ -20062,14 +20432,14 @@ textarea:composing ~ .ps-placeholder {
 }
 
 .picture-send--desktop .ps-input,
-.picture-send--wide .ps-input {
+.column--wide .picture-send .ps-input {
   padding: 12dp 0;
   font-size: 15dp;
   line-height: 20dp;
 }
 
 .picture-send--desktop .ps-placeholder,
-.picture-send--wide .ps-placeholder {
+.column--wide .picture-send .ps-placeholder {
   font-size: 15dp;
 }
 
@@ -20088,7 +20458,7 @@ textarea:composing ~ .ps-placeholder {
 }
 
 .picture-send--desktop .ps-original,
-.picture-send--wide .ps-original {
+.column--wide .picture-send .ps-original {
   width: auto;
   min-height: 36dp;
   height: 36dp;
@@ -20101,18 +20471,18 @@ textarea:composing ~ .ps-placeholder {
 }
 
 .picture-send--desktop .ps-original-label,
-.picture-send--wide .ps-original-label {
+.column--wide .picture-send .ps-original-label {
   font-size: 13dp;
 }
 
 .picture-send--desktop .ps-original-size,
-.picture-send--wide .ps-original-size {
+.column--wide .picture-send .ps-original-size {
   margin-left: 6dp;
   font-size: 13dp;
 }
 
 .picture-send--desktop .ps-original-check,
-.picture-send--wide .ps-original-check {
+.column--wide .picture-send .ps-original-check {
   width: 16dp;
   height: 16dp;
   margin-right: 6dp;
@@ -20120,10 +20490,174 @@ textarea:composing ~ .ps-placeholder {
 }
 
 .picture-send--desktop .ps-original-hole,
-.picture-send--wide .ps-original-hole {
+.column--wide .picture-send .ps-original-hole {
   width: 12dp;
   height: 12dp;
   border-radius: 6dp;
+}
+
+/* The picture's box: its size, so a split column can round its corners (below). */
+.ps-image-clip {
+  flex-shrink: 0;
+}
+
+/* The round Send: a computer's in either column, a split column's on any device; a phone's stacked page has the
+   full-width Send below the field instead. */
+.column--narrow .picture-send .ps-send-round {
+  display: none;
+}
+
+.column--narrow .picture-send--desktop .ps-send-round {
+  display: flex;
+}
+
+/* ---- picture_send in a split column: the tray (placement: rail.rcss .shell-frame--picture_send). ---- */
+.column--wide .picture-send {
+  flex: none;
+  height: auto;
+  padding: 16dp 24dp 18dp 24dp;
+}
+
+.column--wide .picture-send .ps-top {
+  flex-shrink: 0;
+  height: 32dp;
+  padding: 0;
+}
+
+.column--wide .picture-send .ps-recipient {
+  margin: 0;
+}
+
+.column--wide .picture-send .ps-title {
+  flex: none;
+  margin: 0 0 0 10dp;
+  font-size: 13dp;
+  font-weight: normal;
+  text-align: left;
+}
+
+.column--wide .picture-send .ps-top-fill {
+  flex: 1;
+  min-width: 0;
+}
+
+.column--wide .picture-send .ps-x {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28dp;
+  height: 28dp;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14dp;
+  cursor: pointer;
+}
+
+.column--wide .picture-send .ps-stage {
+  flex: none;
+  height: 28vh;
+  max-height: 300dp;
+  margin: 14dp 0 0 0;
+  border-radius: 14dp;
+}
+
+/* One file alone: no picture to make room for, the tray is as tall as the tile. */
+.column--wide .picture-send .ps-stage--tile {
+  height: auto;
+  max-height: none;
+}
+
+.column--wide .picture-send .ps-image-clip {
+  flex-shrink: 0;
+  border-radius: 14dp;
+  overflow: hidden;
+}
+
+.column--wide .picture-send .ps-file {
+  width: 360dp;
+  max-width: 100%;
+}
+
+.column--wide .picture-send .ps-strip {
+  flex-shrink: 0;
+  height: 76dp;
+  gap: 10dp;
+  padding: 12dp 12dp 4dp 4dp;
+  margin-top: 2dp;
+}
+
+.column--wide .picture-send .ps-cell,
+.column--wide .picture-send .ps-cell-clip {
+  width: 56dp;
+  height: 56dp;
+}
+
+.column--wide .picture-send .ps-cell:first-child {
+  margin-left: auto;
+}
+
+.column--wide .picture-send .ps-cell:last-child {
+  margin-right: auto;
+}
+
+.column--wide .picture-send .ps-cell-clip {
+  border-radius: 12dp;
+}
+
+/* The thumbnail's offsets are worked out for a 64dp box: shift it so the 52dp window inside the 2dp ring shows its middle. */
+.column--wide .picture-send .ps-cell-image {
+  position: relative;
+  left: -6dp;
+  top: -6dp;
+}
+
+.column--wide .picture-send .ps-badge-dot {
+  width: 18dp;
+  height: 18dp;
+  border-radius: 9dp;
+}
+
+/* The bottom row, where the composer sits: the "original" chip, then the pill field taking the rest. */
+.column--wide .picture-send .ps-bottom {
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 10dp;
+  padding: 14dp 0 0 0;
+}
+
+.column--wide .picture-send .ps-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.column--wide .picture-send .ps-original {
+  flex-shrink: 0;
+  align-self: flex-end;
+  margin: 0 0 4dp 0;
+}
+
+/* Cancel is quiet: small grey words under the row (the x at the top does the same). */
+.column--wide .picture-send .ps-cancel {
+  flex-shrink: 0;
+  align-self: center;
+  height: auto;
+  margin: 8dp 0 0 0;
+  padding: 6dp 14dp;
+  border: 0;
+  border-radius: 16dp;
+  line-height: 20dp;
+  font-size: 14dp;
+  text-align: center;
+  cursor: pointer;
+}
+
+.column--wide .picture-send .ps-badge-dot svg,
+.column--wide .picture-send .ps-original-tick {
+  width: 10dp;
+  height: 10dp;
 }
 
 /* The send time of an attachment bubble (phones; the desktop has the meta line). A file, music or unready card carries
@@ -20322,6 +20856,42 @@ textarea:composing ~ .ps-placeholder {
 .forward-progress-btn {
   min-width: 120dp;
   min-height: 50dp;
+}
+
+/* A split column: the page is the card inside the modal frame (rail.rcss, .shell-frame--forward_progress), an ordinary
+   block as tall as its content, the words closer together. */
+.column--wide .forward-progress {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.column--wide .forward-progress-body {
+  max-width: none;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 40dp 28dp 28dp 28dp;
+}
+
+.column--wide .forward-progress-title {
+  margin-bottom: 20dp;
+}
+
+.column--wide .forward-progress-stay {
+  margin-top: 16dp;
+}
+
+.column--wide .forward-progress-actions {
+  margin-top: 20dp;
+}
+
+.column--wide .forward-progress-btn {
+  min-height: 44dp;
 }
 
 /* Files dragged over the chat (ShellLayoutRml::DropHintRml; colours in colors.rcss.tmpl): a very light tint over the

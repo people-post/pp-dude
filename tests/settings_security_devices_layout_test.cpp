@@ -141,7 +141,7 @@ TEST(DevicesLayoutTest, TheMainDevicesButtonIsAPrimaryButtonWithTheOldEventAndTh
   // The main device's (as the row it replaces), and not while no list of ours is here yet: one being got back, or
   // none found (then "Start a new device list…" shows instead).
   const size_t hero = rml.rfind(
-      "<div class=\"settings-phone-only settings-wide-too settings-dev-hero\" data-if=\"!own_devices_not_main && "
+      "<div class=\"settings-dev-hero\" data-if=\"!own_devices_not_main && "
       "!own_list_getting && !own_list_missing\">",
       at);
   ASSERT_NE(hero, std::string::npos) << "same gate as the row it replaces, and no list pending";

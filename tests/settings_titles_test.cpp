@@ -36,9 +36,12 @@ TEST(SettingsTitlesTest, HomeHasTheLargeTitleAndPagesTheBarsOnly) {
   // A section's and a page's titles are the stack bar's on phones (projects/nav-stacks NV004,
   // SettingsController::SectionTitle): the view draws none.
   EXPECT_EQ(rml.find("settings-header-title"), std::string::npos);
-  // The desktop list keeps its own heading, the page's name (the tab's word is "Me"; the phone hides .settings-header);
-  // the detail pane's title is in its header.
-  EXPECT_NE(rml.find("<h2 class=\"heading-2\">{{i18n:settings.title}}</h2>"), std::string::npos);
+  // A split's list keeps its own heading, the page's name (the tab's word is "Me"; stacked it is not shown); the
+  // detail column's title is in its header.
+  const size_t header = rml.find("<div class=\"sidebar-header settings-list-header row only-wide\">");
+  ASSERT_NE(header, std::string::npos);
+  EXPECT_LT(header, list) << "above the scroller";
+  EXPECT_NE(rml.find("<p class=\"sidebar-header-title\">{{i18n:settings.title}}</p>", header), std::string::npos);
   EXPECT_NE(ReadAsset("views/settings_detail.rml").find("<p class=\"settings-header-title\">{{selected_title}}</p>"),
             std::string::npos);
 }
@@ -84,9 +87,9 @@ TEST(SettingsTitlesTest, PhoneHomeIsTextRowsWithTheCardCaptionAndNoVersionLine) 
   // Follows logs/mockups/settings-reorg-1110.html: no icon tiles on the entry rows, the card caption under the name, no app
   // version line (the version and its five taps live on the help page).
   const std::string rml = ReadAsset("views/settings.rml");
-  const size_t phone = rml.find("<div class=\"settings-phone-only me-home\">");
+  const size_t phone = rml.find("<div class=\"me-home\">");
   ASSERT_NE(phone, std::string::npos);
-  const size_t phone_end = rml.find("settings-desktop-only", phone);
+  const size_t phone_end = rml.find("<div class=\"tab-bar-clear\">", phone);
   ASSERT_NE(phone_end, std::string::npos);
   const std::string home = rml.substr(phone, phone_end - phone);
   EXPECT_EQ(home.find("group-icon"), std::string::npos);
@@ -153,22 +156,13 @@ TEST(SettingsTitlesTest, TheMeCardTextIsLabelledInBothLanguages) {
 TEST(SettingsTitlesTest, TheProfilePageFollowsTheMockupAndKeepsItsAccountGates) {
   const std::string rml = ReadAsset("views/settings_section_profile.rml");
   EXPECT_NE(rml.find("settings-section--grouped settings-mock stack"), std::string::npos);
-  // The approved phone profile contains no inline sharing block. My card on Settings home owns those actions.
-  const size_t desktop = rml.find("<div class=\"me-profile-actions row\">");
-  ASSERT_NE(desktop, std::string::npos);
-  const std::string phone_part = rml.substr(0, desktop);
-  EXPECT_EQ(phone_part.find("copy_profile_id()"), std::string::npos);
-  EXPECT_EQ(phone_part.find("share_profile()"), std::string::npos);
-  EXPECT_EQ(phone_part.find("toggle_profile_qr()"), std::string::npos);
-  EXPECT_EQ(phone_part.find("profile_qr_svg_rml"), std::string::npos);
+  // The approved profile contains no inline sharing block, in every column. My card on Settings home owns those
+  // actions.
+  EXPECT_EQ(rml.find("copy_profile_id()"), std::string::npos);
+  EXPECT_EQ(rml.find("share_profile()"), std::string::npos);
+  EXPECT_EQ(rml.find("toggle_profile_qr()"), std::string::npos);
+  EXPECT_EQ(rml.find("profile_qr_svg_rml"), std::string::npos);
   EXPECT_EQ(rml.find("me-profile-share"), std::string::npos);
-  const size_t d_copy = rml.find("copy_profile_id()", desktop);
-  const size_t d_share = rml.find("share_profile()", d_copy);
-  const size_t d_qr = rml.find("toggle_profile_qr()", d_share);
-  ASSERT_NE(d_copy, std::string::npos);
-  EXPECT_LT(d_copy, d_share);
-  EXPECT_LT(d_share, d_qr);
-  EXPECT_NE(rml.find("settings-desktop-only", d_qr - 300), std::string::npos);
   EXPECT_EQ(rml.find("group-id-btn"), std::string::npos);
   EXPECT_EQ(rml.find("settings.profile.id_foot"), std::string::npos);
   EXPECT_EQ(rml.find("settings.profile.id_help"), std::string::npos);
@@ -176,7 +170,7 @@ TEST(SettingsTitlesTest, TheProfilePageFollowsTheMockupAndKeepsItsAccountGates) 
   // the register button behind its own binding; nothing was un-gated.
   EXPECT_NE(rml.find("data-if=\"advanced && profile_registration_expires != ''\""), std::string::npos);
   EXPECT_NE(rml.find("<div class=\"settings-toggle-row row group-row\" data-if=\"advanced\">"), std::string::npos);
-  EXPECT_NE(rml.find("data-if=\"profile_show_register\""), std::string::npos);
+  EXPECT_NE(rml.find("data-if=\"profile_show_register && profile_register_primary\""), std::string::npos);
   // Not here any more / not shown: the AI credential row, delete account, switch account.
   EXPECT_EQ(rml.find("rotate_brief_llm_key"), std::string::npos);
   EXPECT_EQ(rml.find("delete_account"), std::string::npos);
@@ -266,15 +260,11 @@ TEST(SettingsTitlesTest, ResetMyDataBringsUpTheFirstRunPageInTheRunningApp) {
 }
 
 TEST(SettingsTitlesTest, SettingsPagesScrollTheirLastRowsClearOfTheFloatingAiButton) {
-  // The button is up to 76dp; both mounts (the page sheet and the pushed pane) keep that much (plus air) at the end.
+  // The button is up to 76dp; a stacked section keeps that much (plus air) at its end, above the tab bar.
   const std::string css = ReadAsset("themes/components.rcss");
-  const size_t sheet = css.find(".shell-layer-compact #settings-section-mount-sheet {");
-  const size_t pane = css.find(".shell-layer-compact #settings-section-mount-pane {");
-  ASSERT_NE(sheet, std::string::npos);
-  ASSERT_NE(pane, std::string::npos);
-  EXPECT_NE(css.find("padding-bottom: 169dp;", sheet), std::string::npos) << "81dp tab bar + 88dp";
-  EXPECT_LT(css.find("padding-bottom: 169dp;", sheet), css.find('}', sheet));
-  EXPECT_LT(css.find("padding-bottom: 88dp;", pane), css.find('}', pane));
+  const size_t mount = css.find(".shell-layer-compact #settings-section-mount {");
+  ASSERT_NE(mount, std::string::npos);
+  EXPECT_LT(css.find("padding-bottom: 169dp;", mount), css.find('}', mount)) << "81dp tab bar + 88dp";
 }
 
 TEST(SettingsTitlesTest, HomeTitleIsSettings) {

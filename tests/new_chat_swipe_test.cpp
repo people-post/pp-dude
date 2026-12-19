@@ -87,7 +87,7 @@ TEST(NewChatSwipeModelTest, AnOpenRowCanBeDraggedBackRight) {
 
 TEST(NewChatSwipeModelTest, TheDefaultsAreTheChatsOnesAndARightDragStillClaims) {
   const SessionSwipeGestureConfig chats;
-  EXPECT_EQ(chats.list_ids, (std::vector<std::string>{"sidebar-sessions", "home-ai-sessions", "ai-drawer-sessions"}));
+  EXPECT_EQ(chats.list_ids, (std::vector<std::string>{"sidebar-sessions", "ai-list-sessions"}));
   EXPECT_EQ(chats.row_class, "sidebar-session");
   EXPECT_EQ(chats.id_attribute, "session-id");
   EXPECT_FLOAT_EQ(chats.swipe.button_dp, 74.f);
@@ -409,7 +409,8 @@ struct FakeShell {
     ShellNavigationPorts ports;
     ports.snapshot = []() {
       ShellChromeSnapshot snap;
-      snap.layout_mode = LayoutMode::Compact;
+      snap.column_layout = ColumnLayout::Stacked;
+      snap.touch_platform = true; // a phone
       snap.nav_tab = NavTab::Sessions;
       return snap;
     };
@@ -417,6 +418,8 @@ struct FakeShell {
       transients.push_back(spec.key);
       return static_cast<int>(transients.size());
     };
+    ports.push_page = ports.push_transient;
+    ports.show_page = ports.push_transient; // a phone pushes a pick
     ports.pop_transient = []() {};
     return ports;
   }

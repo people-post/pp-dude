@@ -117,7 +117,7 @@ TEST(ChatRowAvatarTest, APlaceholderPreviewMarksTheRowAndTheTemplateKeepsTheType
        {"chat-row-type--ai", "chat-row-type--private", "chat-row-type--public", "chat-row-type--group"}) {
     EXPECT_NE(rml.find(type), std::string::npos) << type;
   }
-  EXPECT_NE(ReadAsset("views/ai_drawer.rml").find("data-class-sidebar-session--empty=\"session.preview_empty\""),
+  EXPECT_NE(ReadAsset("views/ai_list.rml").find("data-class-sidebar-session--empty=\"session.preview_empty\""),
             std::string::npos);
   EXPECT_NE(ReadAsset("themes/components.rcss").find("height: 64dp;\n  min-height: 64dp;"), std::string::npos)
       << "rows are 64dp";

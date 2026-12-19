@@ -78,8 +78,8 @@ TEST_F(PlusContactCardTest, EveryNewStringIsInBothLanguages) {
   EXPECT_EQ(Tr("chat.attach.contact_card.sent_n", {{"count", "3"}}), "Sent 3 contact cards");
 }
 
-TEST(PlusContactCardPageTest, BothContactPagesCarryTheTwoReminderLines) {
-  for (const char* view : {"views/contact_detail.rml", "views/contact_detail_wide.rml"}) {
+TEST(PlusContactCardPageTest, TheContactPageCarriesTheTwoReminderLines) {
+  for (const char* view : {"views/contact_detail.rml"}) {
     const std::string rml = ReadAsset(view);
     EXPECT_NE(rml.find("data-if=\"selected.member_from_card\">{{i18n:contacts.member.from_card}}"), std::string::npos)
         << view;
@@ -93,7 +93,7 @@ TEST(PlusContactCardPageTest, BothContactPagesCarryTheTwoReminderLines) {
   }
 }
 
-// ChatController cannot be built in a unit test, so the phone card and the iPad / small menus (which need a tap's
+// ChatController cannot be built in a unit test, so the phone's and tablet's card and the small menu (which need a tap's
 // element) are pinned in its source: each ends with the same Contact card entry, before the Cancel row where there is one.
 TEST(PlusContactCardMenusTest, ThePhoneAndTabletMenusEndWithTheContactCardEntry) {
   std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
@@ -104,9 +104,7 @@ TEST(PlusContactCardMenusTest, ThePhoneAndTabletMenusEndWithTheContactCardEntry)
   ASSERT_NE(begin, std::string::npos);
   const std::string attach = source.substr(begin, source.find("void ChatController::ShowPictureSendChoice(") - begin);
   EXPECT_NE(attach.find("phone_actions.push_back(ContactCardAttachAction(open_card));"), std::string::npos)
-      << "the compact phone card";
-  EXPECT_NE(attach.find("wide_actions.push_back(ContactCardAttachAction(open_card));"), std::string::npos)
-      << "the iPad / expanded menu";
+      << "the phone's and tablet's card";
   EXPECT_NE(
       attach.find("actions.push_back(ContactCardAttachAction(open_card));\n  actions.push_back(AttachCancelAction());"),
       std::string::npos)
@@ -117,11 +115,9 @@ TEST(PlusContactCardMenusTest, ThePhoneAndTabletMenusEndWithTheContactCardEntry)
 // "Send" of a choose-and-return picker looks off until something is ticked (a bound class: this engine's <button> never
 // takes the :disabled look); the tap is ignored by PeoplePickerController::OnConfirm, whose cta_enabled_ is false then.
 TEST(PlusContactCardPickerTest, SendLooksOffUntilSomeoneIsTicked) {
-  for (const char* view : {"views/people_picker.rml", "views/people_picker_wide.rml"}) {
-    EXPECT_NE(ReadAsset(view).find("data-class-people-picker-cta--off=\"choose_mode && !cta_enabled\""),
-              std::string::npos)
-        << view;
-  }
+  EXPECT_NE(
+      ReadAsset("views/people_picker.rml").find("data-class-people-picker-cta--off=\"choose_mode && !cta_enabled\""),
+      std::string::npos);
   EXPECT_NE(ReadAsset("themes/components.rcss").find(".people-picker-cta--off {\n  opacity: 0.4;"), std::string::npos);
   EXPECT_EQ(ComputePeoplePickerCta(PeoplePickerMode::ChooseTargets, 0), PeoplePickerCta::Disabled);
   EXPECT_EQ(ComputePeoplePickerCta(PeoplePickerMode::ChooseTargets, 1), PeoplePickerCta::Send);

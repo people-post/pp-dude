@@ -5,16 +5,34 @@
 
 namespace pp::dude::view {
 
-LayoutMode ShellLayout::FromWidth(float width_dp, float breakpoint) {
-  return width_dp < breakpoint ? LayoutMode::Compact : LayoutMode::Expanded;
+namespace {
+
+/** At or past `edge`: from below, only kLayoutHysteresisDp past it. */
+bool PastEdge(const float width_dp, const float edge_dp, const bool past_now) {
+  return width_dp >= (past_now ? edge_dp : edge_dp + ShellLayout::kLayoutHysteresisDp);
 }
 
-LayoutMode ShellLayout::ForDevice(float width_dp, bool is_tablet, float breakpoint) {
-  return FromWidth(width_dp, is_tablet ? kTabletExpandedBreakpointDp : breakpoint);
+} // namespace
+
+bool ShellLayout::RailAt(const float window_dp, const bool rail_now) {
+  return PastEdge(window_dp, kRailFromDp, rail_now);
 }
 
-const char* ShellLayout::LayoutModeString(LayoutMode mode) {
-  return mode == LayoutMode::Compact ? "compact" : "expanded";
+ColumnLayout ShellLayout::ColumnLayoutAt(const float column_dp, const ColumnLayout now) {
+  return PastEdge(column_dp, kSplitFromDp, now == ColumnLayout::Split) ? ColumnLayout::Split : ColumnLayout::Stacked;
+}
+
+void ShellLayout::ApplyWindowWidth(ShellState& state, const float window_dp) {
+  state.shell_width_dp = window_dp;
+  state.rail = RailAt(window_dp, state.rail);
+  state.column_width_dp = state.rail ? window_dp - kRailWidthDp : window_dp;
+  // Under the rail's edge the column is always under the split's: the capsule is always stacked.
+  state.column_layout = ColumnLayoutAt(state.column_width_dp, state.column_layout);
+  SyncColumnLayoutString(state);
+}
+
+const char* ShellLayout::ColumnLayoutString(ColumnLayout mode) {
+  return mode == ColumnLayout::Stacked ? "stacked" : "split";
 }
 
 const char* ShellLayout::NavTabString(NavTab tab) {
@@ -30,8 +48,8 @@ const char* ShellLayout::NavTabString(NavTab tab) {
   return "home";
 }
 
-void ShellLayout::SyncLayoutModeString(ShellState& state) {
-  state.layout_mode_str = LayoutModeString(state.layout_mode);
+void ShellLayout::SyncColumnLayoutString(ShellState& state) {
+  state.column_layout_str = ColumnLayoutString(state.column_layout);
 }
 
 void ShellLayout::SyncNavTabString(ShellState& state) {
@@ -95,8 +113,32 @@ const NavStack& ShellLayout::Stack(const ShellState& state) {
   return StackOf(state, state.nav_tab);
 }
 
+bool ShellLayout::ContactsTabShown(const ShellState& state) {
+  return state.rail;
+}
+
 bool ShellLayout::ChatOpen(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Compact && Stack(state).HasChat();
+  return state.column_layout == ColumnLayout::Stacked && Stack(state).HasChat();
+}
+
+std::string ShellLayout::ColumnKey(const ShellState& state) {
+  if (const NavEntry* top = Stack(state).Top()) {
+    switch (top->kind) {
+      case NavEntryKind::Chat:
+        return "chat";
+      case NavEntryKind::Page:
+        return top->page.spec.key;
+      case NavEntryKind::Section:
+        return "settings_detail"; // a section's own pages are drawn in it (settings_detail.rml)
+    }
+  }
+  return state.nav_tab == NavTab::Home ? "home" : "";
+}
+
+bool ShellLayout::ColumnBackShown(const ShellState& state) {
+  const NavStack& stack = Stack(state);
+  const NavEntry* top = stack.Top();
+  return top && top->kind == NavEntryKind::Page && !(top->page.picked && stack.Entries().size() == 1);
 }
 
 bool ShellLayout::TabHoldsChats(const NavTab tab) {
@@ -104,7 +146,7 @@ bool ShellLayout::TabHoldsChats(const NavTab tab) {
 }
 
 const PaneState* ShellLayout::TransientUnder(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Compact ? Stack(state).PageUnderTopPage() : nullptr;
+  return state.column_layout == ColumnLayout::Stacked ? Stack(state).PageUnderTopPage() : nullptr;
 }
 
 bool ShellLayout::TransientUnderBlank(const ShellState& state) {
@@ -113,11 +155,11 @@ bool ShellLayout::TransientUnderBlank(const ShellState& state) {
 }
 
 bool ShellLayout::ChatUnderTransient(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Compact && Stack(state).PageCount() == 1 && ChatOpen(state);
+  return state.column_layout == ColumnLayout::Stacked && Stack(state).PageCount() == 1 && ChatOpen(state);
 }
 
 bool ShellLayout::NavPageUnderTransient(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Compact && Stack(state).PageCount() == 1 && !ChatOpen(state);
+  return state.column_layout == ColumnLayout::Stacked && Stack(state).PageCount() == 1 && !ChatOpen(state);
 }
 
 bool ShellLayout::EntryHidesTabBar(const NavEntry& entry) {
@@ -133,7 +175,7 @@ bool ShellLayout::EntryHidesTabBar(const NavEntry& entry) {
 }
 
 bool ShellLayout::TabBarShown(const ShellState& state) {
-  if (state.layout_mode != LayoutMode::Compact || (state.nav_tab == NavTab::Me && state.secret_page_open)) {
+  if (state.rail || (state.nav_tab == NavTab::Me && state.secret_page_open)) {
     return false;
   }
   const std::vector<NavEntry>& entries = Stack(state).Entries();
@@ -161,7 +203,7 @@ int ShellLayout::ClampAuxiliaryWidthDp(int width_dp) {
 }
 
 bool ShellLayout::SecondaryPaneShown(const ShellState& state) {
-  return state.layout_mode == LayoutMode::Expanded && ExpandedTabHasSecondary(state.nav_tab) &&
+  return state.column_layout == ColumnLayout::Split && ExpandedTabHasSecondary(state.nav_tab) &&
          !state.sidebar_collapsed;
 }
 
@@ -169,15 +211,15 @@ bool ShellLayout::SidebarCollapsedAfterNavSelect(bool collapsed, NavTab tab) {
   return ExpandedTabHasSecondary(tab) ? false : collapsed;
 }
 
-bool ShellLayout::OpenChatSwitchesToChats(const LayoutMode mode, const NavTab tab) {
-  return mode == LayoutMode::Compact && (tab == NavTab::Home || tab == NavTab::Me);
+bool ShellLayout::OpenChatSwitchesToChats(const ColumnLayout mode, const NavTab tab) {
+  return mode == ColumnLayout::Stacked && (tab == NavTab::Home || tab == NavTab::Me);
 }
 
 PaneVisibility ShellLayout::WhichPanesVisible(const ShellState& state) {
   PaneVisibility vis{};
   vis.primary = true;
 
-  if (state.layout_mode == LayoutMode::Expanded) {
+  if (state.column_layout == ColumnLayout::Split) {
     vis.secondary = true;
     vis.auxiliary = state.auxiliary_open;
     return vis;

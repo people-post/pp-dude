@@ -64,7 +64,8 @@ protected:
     const LocalizationService& i18n = LocalizationService::Instance();
     const std::string rml = "<rml><head><style>" + Asset("themes/components.rcss") + Asset("themes/colors-light.rcss") +
                             "</style></head><body style=\"padding: 0;\">"
-                            "<div style=\"position: absolute; top: 0; left: 0; width: " +
+                            "<div id=\"shell-columns\" class=\"shell-columns column--narrow input--touch\" "
+                            "style=\"position: absolute; top: 0; left: 0; width: " +
                             std::to_string(kWidth) + "dp; height: " + std::to_string(kHeight) +
                             "dp;\">"
                             "<div class=\"shell-layer shell-layer-base shell-layer-compact\">"

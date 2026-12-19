@@ -196,7 +196,7 @@ protected:
     ShellNavigationPorts nav;
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
-      chrome.layout_mode = LayoutMode::Compact;
+      chrome.touch_platform = true; // a phone
       chrome.nav_tab = nav_tab;
       return chrome;
     };
@@ -259,7 +259,6 @@ protected:
     ASSERT_NE(document, nullptr);
     document->Show();
     context->Update();
-    settings.SyncLayoutMode(); // a phone
   }
   void TearDown() override {
     settings.BindShellNavigation({});

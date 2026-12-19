@@ -34,7 +34,7 @@ struct Harness {
   std::function<void()> cancel;
   ShellChromeSnapshot chrome; // a phone, upright, no call
   Harness() {
-    chrome.layout_mode = LayoutMode::Compact;
+    chrome.column_layout = ColumnLayout::Stacked;
     ShellNavigationPorts navigation;
     navigation.push_layer = [this](const PaneSpec& spec) {
       ++pushed;
@@ -92,10 +92,11 @@ TEST(QrFullTest, TheHostClosingItTellsNoOneAndClosesTheLayerOnce) {
 
 TEST(QrFullTest, ItOpensOnlyInTheCompactLayoutWithNoCallOnScreen) {
   Harness h;
-  h.chrome.layout_mode = LayoutMode::Expanded; // a desktop window, an iPad's wide layout: a framed panel clips the code
+  h.chrome.column_layout =
+      ColumnLayout::Split; // a desktop window, an iPad's wide layout: a framed panel clips the code
   EXPECT_FALSE(h.controller.Open("<rect/>", "0427"));
   EXPECT_EQ(h.pushed, 0);
-  h.chrome.layout_mode = LayoutMode::Compact;
+  h.chrome.column_layout = ColumnLayout::Stacked;
   h.chrome.call_shown = true; // a ring or a call screen: its hang-up and answer controls must stay in view
   EXPECT_FALSE(h.controller.Open("<rect/>", "0427"));
   EXPECT_EQ(h.pushed, 0);
@@ -124,7 +125,7 @@ TEST(QrFullTest, ALayerTheWindowNoLongerFitsClosesAtTheNextLayoutSyncAndTellsIts
   ASSERT_TRUE(h.controller.Open("<rect/>", "0427", [&told]() { ++told; }, QrFullController::Owner::Settings));
   h.controller.OnShellLayoutSynced();
   EXPECT_TRUE(h.controller.IsOpen()) << "still fits";
-  h.chrome.layout_mode = LayoutMode::Expanded; // the window grew
+  h.chrome.column_layout = ColumnLayout::Split; // the window grew
   h.controller.OnShellLayoutSynced();
   EXPECT_FALSE(h.controller.IsOpen());
   EXPECT_EQ(told, 1);

@@ -186,7 +186,7 @@ public:
   /**
    * Phone AI page: the AI conversation list slides in from the left (DEV/PLAN-minimal-nav.md C). Opening first lets
    * go of the composer (keyboard down, its inset back to the home indicator's). No-op on the desktop. The drawer is
-   * closed again by its ✕ / scrim, a picked conversation (OpenCompactChat), a tab switch, the desktop layout, a call
+   * closed again by its ✕ / scrim, a picked conversation (OpenChatHere), a tab switch, the desktop layout, a call
    * screen or ring, a pushed page or layer, and the system back (HandleDismiss, before anything under it). Closing
    * lets go of the drawer's row swipes at once; its DOM goes on the next UI turn (RemountAiDrawer), never inside the
    * click that closed it.
@@ -233,11 +233,14 @@ public:
    * the page shown: a reset of the profile, the wide layout's tab switch, a notification tap's chat.
    */
   void ClearTabContext(bool keep_compact_chat = false);
-  void SetPrimaryPane(const std::string& key);
-  void ClearPrimaryPane();
-  /** Phones: the chat showing `thread_id` on the shown tab's stack (ChatController opens the thread first). */
-  void OpenCompactChat(const std::string& thread_id);
-  void CloseCompactChat();
+  /** Routes (ShellNavigationPorts::open_chat, show_page, open_contacts; projects/adaptive-layout AL006). */
+  void OpenChat(const std::string& thread_id, NavTab tab);
+  int ShowPage(const PaneSpec& spec);
+  int OpenContacts();
+  /** The chat showing `thread_id` on the shown tab's stack, as it is (OpenChat takes the stack back to its list first). */
+  void OpenChatHere(const std::string& thread_id);
+  /** The shown stack's chat goes (its back), the list shows. */
+  void CloseChat();
   /**
    * Pushes a page over what shows (on phones it slides in from the right, the page it covers drifting under it); the
    * back arrow, the edge swipe and the system back pop it. Returns its id (HasTransient, CloseTransient).
@@ -396,7 +399,7 @@ public:
    * the tab-changed callback), showing `thread_id`. Its messages are read now (ChatController).
    */
   void SetOnCompactChatShownAgain(std::function<void(const std::string& thread_id)> callback);
-  void SetOnLayoutModeChanged(std::function<void(LayoutMode mode)> callback);
+  void SetOnLayoutChanged(std::function<void(ColumnLayout mode)> callback);
   /**
    * The chats a ring / a call belongs to, or the call's running time, or the layout changed: the Chats list marks its
    * rows again (ChatController::OnCallRowsChanged). Not fired for the level meters and the other call updates that
@@ -568,8 +571,9 @@ private:
   void AttachCallChromeGesture();
   void AttachCallStorySheetGesture();
   void ApplyCallStorySheetDetent();
-  void ApplyLayoutModeFromContext(ui::Context* context);
-  void OnLayoutModeChanged();
+  void ApplyWindowWidthFromContext(ui::Context* context);
+  /** After the rail or the column's presentation changed; `rail_before`: the rail before it. */
+  void OnLayoutChanged(bool rail_before);
   int AllocatePaneId();
   int AllocateOverlayId();
   const PaneState* FindPane(const std::string& key) const;
@@ -765,7 +769,7 @@ private:
     const ui::Element* bar = nullptr; // compared only
     int keyboard_top = -1;
     int bar_h = -1;
-    LayoutMode mode = LayoutMode::Compact;
+    ColumnLayout mode = ColumnLayout::Stacked;
     int window_w = 0;
     int window_h = 0;
   };
@@ -790,7 +794,7 @@ private:
   std::string bottom_chrome_rml_path_;
   bool remount_bottom_chrome_pending_ = false;
   std::function<void()> on_bottom_chrome_dismissed_;
-  LayoutMode last_synced_mode_ = LayoutMode::Expanded;
+  ColumnLayout last_synced_mode_ = ColumnLayout::Split;
   int next_pane_id_ = 1;
   int next_overlay_id_ = 1;
   float elapsed_ms_ = 0.f;
@@ -865,7 +869,7 @@ private:
   std::function<bool()> tap_cover_foreground_;
   /** A system modal is up (PlatformSystemModalUp by default); tests replace it. */
   std::function<bool()> tap_cover_os_modal_;
-  /** Between OpenTappedThread's brackets: the next OpenCompactChat is the tapped chat's. */
+  /** Between OpenTappedThread's brackets: the next OpenChatHere is the tapped chat's. */
   bool tapped_chat_opening_ = false;
   bool restore_focus_after_sync_ = false;
   ShellGestureAxisLock gesture_axis_lock_;
@@ -891,6 +895,8 @@ private:
   void PopStackToChat(NavStack& stack);
   /** A pushed page is off its stack: its owner hears it (SetOnTransientPopped). */
   void NotifyPagePopped(const PaneState& page);
+  /** Pushes a page on the shown stack; `picked`: a list's pick (ShowPage), which needs no back beside the list. */
+  int PushPage(const PaneSpec& spec, bool picked);
   /** After pops or a tab switch: each view whose top-most page on the shown stack changed shows it (SetOnPageShown). */
   void NotifyPagesShown();
   bool ApplyAskSideFit(ui::ElementDocument* doc, bool opening);
@@ -911,7 +917,7 @@ private:
   /** Home's 关注联系人 row: eases onto a whole person once its scroll is at rest. */
   ShellFavoritesSnap favorites_snap_;
   SessionSwipeGesture session_swipe_;
-  /** The AI drawer's list (#ai-drawer-sessions): attached while the drawer is mounted, released when it closes. */
+  /** The AI drawer's list (#ai-list-sessions): attached while the drawer is mounted, released when it closes. */
   SessionSwipeGesture drawer_session_swipe_;
   /** The New chat page's contact list (#new-chat-list): attached while that page is the top one, released with it. */
   SessionSwipeGesture new_chat_swipe_{ContactRowSwipeConfig()};
@@ -927,7 +933,7 @@ private:
   /** The page each view's model shows (by view key): the last pushed or announced (NotifyPagesShown). */
   std::map<std::string, int> page_shown_by_key_;
   std::function<void(NavTab)> on_nav_tab_changed_;
-  std::function<void(LayoutMode)> on_layout_mode_changed_;
+  std::function<void(ColumnLayout)> on_layout_changed_;
   std::function<void()> on_call_rows_changed_;
   std::function<void()> on_call_clock_changed_;
   /** What on_call_rows_changed_ last fired for (chat ids and time as one string, never logged). */

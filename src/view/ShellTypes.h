@@ -20,7 +20,9 @@ enum class ChatsLink { Unknown, Offline, Connecting, Online };
 
 enum class PaneRole { Primary, Secondary, Auxiliary, Transient };
 
-enum class LayoutMode { Compact, Expanded };
+/** How a tab's column shows its stack (projects/adaptive-layout AL003): split from 700dp (the first page beside the top
+ *  one), stacked under it (one page at a time). */
+enum class ColumnLayout { Stacked, Split };
 
 enum class NavTab { Home, Sessions, Contacts, Me };
 inline constexpr std::size_t kNavTabCount = 4;
@@ -70,8 +72,6 @@ struct CompactChromeFrost {
 enum class ToastDuration { Short, Long };
 
 struct ShellConfig {
-  float compact_breakpoint_dp = 768.f;
-  float nav_rail_width_dp = 72.f;
   float secondary_width_dp = 240.f;
   float auxiliary_width_dp = 320.f;
   float toolbar_height_dp = 48.f;
@@ -199,6 +199,8 @@ struct BottomChromeSpec {
 struct PaneState {
   PaneSpec spec;
   int id = 0;
+  /** Shown for a pick in a list (ShellHost::ShowPage): beside the list, it needs no back of its own. */
+  bool picked = false;
 };
 
 /** What a tab's stack holds over the tab's own page (projects/nav-stacks DESIGN § 2). */
@@ -252,6 +254,10 @@ public:
   bool OpenChat(std::string thread_id = {});
   bool CloseChat();
   void PushPage(PaneState page);
+  /** Takes entries `from` to the top off, bottom first (a layout change moves them to another tab's stack). */
+  std::vector<NavEntry> Split(std::size_t from);
+  /** Puts `entries` on top, bottom first. */
+  void Append(std::vector<NavEntry> entries);
   /** Takes the top page off, with the sections opened inside it (they belong to its view). */
   std::optional<PaneState> PopPage();
   /** Pushes a section on top; one with this id already on the stack moves there. */
@@ -806,8 +812,11 @@ struct ShellState {
   /** The new device's link page on a desktop computer: the window is wide enough for the code beside the steps
    *  (QrDisplay.h LinkComputerLayoutFor; ShellHost refreshes it when the window is resized). */
   bool link_two_columns = false;
-  LayoutMode layout_mode = LayoutMode::Expanded;
-  ui::String layout_mode_str = "expanded";
+  /** The window has the tab rail; the capsule without (ShellLayout::ApplyWindowWidth, AL001). */
+  bool rail = true;
+  /** The column's presentation (AL003). */
+  ColumnLayout column_layout = ColumnLayout::Split;
+  ui::String column_layout_str = "split";
   NavTab nav_tab = NavTab::Home;
   ui::String nav_tab_str = "home";
   /** Phone Settings: a secret page is pushed over a section (Security > Move to a new device). It keeps the tab bar
@@ -857,8 +866,6 @@ struct ShellState {
   bool chats_receiving = false;
   /** Expanded layout only: auxiliary pane width (dp, clamped by ShellLayout). */
   int auxiliary_width_dp = 320;
-
-  ui::String primary_pane_key;
 
   ui::String banner_message;
   /** Files are being dragged over the chat: the overlay on the chat pane says what dropping would do (ShellHost::SetDropHint). */
@@ -955,6 +962,8 @@ struct ShellState {
   NavBadgeState nav_badges;
 
   float shell_width_dp = 1280.f;
+  /** The column's width: the window beside the rail (ShellLayout::ApplyWindowWidth). */
+  float column_width_dp = 1280.f - 64.f;
   /**
    * #166: the dropped call chip's last top, the place it was for, and the layer / chip heights in dp (ShellHost, from
    * ShellCallChromeGesture and the laid-out elements; each kept until a newer one is known). The chip's markup puts a

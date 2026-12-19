@@ -134,9 +134,10 @@ public:
   void OnContactsPagePopped(int page_id);
   /** A Contacts page is pushed (phones), on any tab's stack. */
   bool ContactsPageOpen() const { return !contacts_page_ids_.empty(); }
-  /** The layout changed: the phone's Contacts page and the wide layout's tab map onto each other. */
-  void OnLayoutModeChanged();
-  void SyncLayoutMode();
+  /** The layout changed: the views are mounted again (the shell keeps the pages). */
+  void OnLayoutChanged();
+  /** A contacts page the shell pushed itself (a layout change from the Contacts tab) is this list's too. */
+  void OnContactsPageShown(int page_id);
   /** Reload list from store (e.g. after AI add_contact while tab is open). */
   void Refresh();
   /**
@@ -340,7 +341,7 @@ public:
   static std::vector<ContextMenuAction> AddContactMenuActions();
   /** "Add contact" (New chat's card, the Contacts "+") opens the Add contact page on a phone; the old paste-an-ID prompt
    *  is the desktop's. */
-  static constexpr bool AddContactUsesPage(const bool compact) { return compact; }
+  static constexpr bool AddContactUsesPage(const bool touch_platform) { return touch_platform; }
 
 private:
   /** False once this controller is gone: a reply that comes back from a worker after that is dropped. */
@@ -387,8 +388,8 @@ private:
    * Shows the selected person: the wide layout's pane; on phones the contact page on top, else one pushed. `under`:
    * what a contact page deeper in the stack showed before the selection was loaded (it comes back on the way back).
    */
-  void OpenContactDetailPane(std::optional<CoveredDetail> under = std::nullopt);
-  /** Phones: contact pages are pushed over where the user is (OnPushContact and its kin). */
+  void ShowDetailPage(std::optional<CoveredDetail> under = std::nullopt);
+  /** Contact pages are pushed over where the user is (OnPushContact and its kin), in every layout. */
   bool PagesAvailable() const;
   /** The top pushed page is a contact page. */
   bool DetailPageOnTop() const;
@@ -403,12 +404,6 @@ private:
    * user is; the contact page it covers keeps its own.
    */
   void PushPersonPage(const std::function<bool()>& fill);
-  /** Pops every pushed page (a contact page, the group's info under it) before a button leaves for a chat. */
-  void LeavePages();
-  /** Phones: pushes a Contacts page on the shown stack and keeps its id. */
-  void PushContactsPage();
-  /** Chats about to show a chat opened from here: at its first page (ShellHost::SelectNavTabToOpen). */
-  void SelectChatsToOpen();
   /** The selected contact cannot be messaged yet: ask for its account's card again (#409). */
   void MaybeRefreshContactCard(const std::string& contact_id);
   bool CloseContactDetailPane();
@@ -422,10 +417,11 @@ private:
   void OnCopyId() override;
   void OnShareContact(const MenuAnchor& at) override;
   /**
-   * The invite's person is asked about, then added. `show_contacts_tab`: the Contacts tab is selected first (an invite
-   * the OS opened, a scan on the desktop); a phone's scan stays on the page it came from (New chat under it).
+   * The invite's person is asked about, then added. `show_contacts`: the contacts list is shown first (an invite the
+   * OS opened: its tab or its page; a scan where the tabs have Contacts); a phone's scan stays on the page it came from
+   * (New chat under it).
    */
-  void AskToAddInvite(const std::string& link, bool show_contacts_tab);
+  void AskToAddInvite(const std::string& link, bool show_contacts);
   /** "Add contact" with a pasted or scanned invite: the contact is stored, shown and confirmed at once (UI thread). */
   void OnAddedFromInvite(const Roe<std::string>& added);
   /** Its account's card was asked for (seconds later): an open page says whether the person can be messaged now. */
@@ -476,7 +472,8 @@ private:
   void ShowToast(const std::string& message, ToastDuration duration = ToastDuration::Short);
   void ShowConfirm(const std::string& title, const std::string& message, std::function<void(bool)> on_result,
                    bool destructive = false);
-  void NavigateToChatSession();
+  /** "Message" (and the safety-code chat): the chat with the selected contact opens by its route. */
+  void NavigateToChatSession(const std::string& thread_id);
 
   bool new_chat_open_ = false;
   /** The Add contact page is a full-screen transient (phones), not a page sheet layer. */

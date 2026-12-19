@@ -202,7 +202,6 @@ struct ContactsState {
   bool qr_can_share_file = false;
   /** The second button's words ("Save to Photos", "Save image…"); empty: not shown. */
   ui::String qr_save_label;
-  bool compact_layout = false;
   bool advanced = false;
   ContactDetail selected;
 };

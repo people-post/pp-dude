@@ -22,8 +22,7 @@ namespace pp::dude::view {
 namespace {
 
 constexpr const char* kModel = "settings";
-constexpr const char* kSheetMount = "settings-section-mount-sheet";
-constexpr const char* kPaneMount = "settings-section-mount-pane";
+constexpr const char* kSectionMount = "settings-section-mount";
 
 std::string EventValue(ui::Event& ev) {
   return ev.GetParameter<ui::String>("value", ui::String());
@@ -52,20 +51,12 @@ MenuAnchor ChoiceRowAnchor(ui::Event& ev) {
   return {at.x, at.y};
 }
 
-ui::Element* FindMount(ui::Context* context, const bool sheet) {
+ui::Element* FindMount(ui::Context* context) {
   if (!context || context->GetNumDocuments() == 0) {
     return nullptr;
   }
   ui::ElementDocument* doc = context->GetDocument(0);
-  if (!doc) {
-    return nullptr;
-  }
-  ui::Element* mount = doc->GetElementById(sheet ? kSheetMount : kPaneMount);
-  if (!mount) {
-    // Fallback: try the other mount if layout migration left only one present.
-    mount = doc->GetElementById(sheet ? kPaneMount : kSheetMount);
-  }
-  return mount;
+  return doc ? doc->GetElementById(kSectionMount) : nullptr;
 }
 
 } // namespace
@@ -519,21 +510,18 @@ void SettingsModel::Update() {
   }
 }
 
-bool SettingsModel::HasSectionMount(const bool sheet) const {
-  return FindMount(context_, sheet) != nullptr;
+bool SettingsModel::HasSectionMount() const {
+  return FindMount(context_) != nullptr;
 }
 
-void SettingsModel::MountSection(const bool sheet, const std::string& body) {
-  if (ui::Element* mount = FindMount(context_, sheet)) {
+void SettingsModel::MountSection(const std::string& body) {
+  if (ui::Element* mount = FindMount(context_)) {
     RmlMount::MountInner(mount, body);
   }
 }
 
-bool SettingsModel::SheetMountEmpty() const {
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return false;
-  }
-  ui::Element* mount = context_->GetDocument(0)->GetElementById(kSheetMount);
+bool SettingsModel::SectionMountEmpty() const {
+  ui::Element* mount = FindMount(context_);
   return mount && mount->GetNumChildren() == 0;
 }
 

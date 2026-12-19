@@ -40,8 +40,9 @@ ShellHost& KeptHost() {
 
 ShellHost& PhoneHost(const NavTab tab) {
   ShellHost& host = KeptHost();
-  host.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host.State());
+  host.State().column_layout = ColumnLayout::Stacked;
+  host.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host.State());
   host.SelectNavTab(tab);
   return host;
 }
@@ -58,7 +59,7 @@ TEST(KeyboardFrontTest, EverythingThatComesToTheFrontChangesItAndGoingBackGivesT
   const auto fresh = [&seen](const std::string& front) { return seen.insert(front).second; };
   const std::string chats = Front(host);
   EXPECT_TRUE(fresh(chats)) << chats;
-  host.OpenCompactChat("chat-1");
+  host.OpenChatHere("chat-1");
   const std::string chat = Front(host);
   EXPECT_TRUE(fresh(chat)) << chat;
   host.PushTransient({.key = "contacts"});
@@ -81,9 +82,9 @@ TEST(KeyboardFrontTest, EverythingThatComesToTheFrontChangesItAndGoingBackGivesT
 
 TEST(KeyboardFrontTest, ANewChatGettingItsThreadIsTheSameChatInFront) {
   ShellHost& host = PhoneHost(NavTab::Sessions);
-  host.OpenCompactChat("");
+  host.OpenChatHere("");
   const std::string before = Front(host);
-  host.OpenCompactChat("thread-made-by-the-first-message");
+  host.OpenChatHere("thread-made-by-the-first-message");
   EXPECT_EQ(Front(host), before);
 }
 
@@ -228,10 +229,11 @@ protected:
     ASSERT_NE(document_, nullptr);
     document_->Show();
     host_.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
-    host_.State().layout_mode = LayoutMode::Compact;
-    ShellLayout::SyncLayoutModeString(host_.State());
+    host_.State().column_layout = ColumnLayout::Stacked;
+    host_.State().rail = false;
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.SelectNavTab(NavTab::Sessions);
-    host_.OpenCompactChat("chat-1");
+    host_.OpenChatHere("chat-1");
     host_.SyncLayout();
     Settle();
   }
@@ -270,7 +272,7 @@ protected:
 
 TEST_F(KeyboardFollowsPageTest, TheChatsBackTakesTheEmojiKeyboardWithIt) {
   EmojiKeyboardUp();
-  host_.CloseCompactChat();
+  host_.CloseChat();
   Settle();
   EXPECT_FALSE(host_.BottomChromeOpen());
   EXPECT_EQ(emoji_closed_, 1) << "through its owner's close";

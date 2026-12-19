@@ -33,8 +33,8 @@ float DurationMs(ToastDuration duration) {
   return duration == ToastDuration::Long ? 6000.f : 3000.f;
 }
 
-/** Phones: every pill is gone after two seconds, Short or Long (Kenneth 2026-11-04). */
-constexpr float kCompactToastMs = 2000.f;
+/** The capsule: every pill is gone after two seconds, Short or Long (Kenneth 2026-11-04). */
+constexpr float kCapsuleToastMs = 2000.f;
 
 /** Default ShowToast now_ms is 0; treat that as "use wall clock" so callers that omit
  *  timing still expire correctly under power-save (idle frames can be seconds apart). */
@@ -49,9 +49,10 @@ void ShellFeedback::ShowToast(ShellState& state, const std::string& message, Toa
   ToastEntry entry;
   entry.id = NextToastId(state);
   entry.message = ui::String(message.c_str());
-  const bool compact = state.layout_mode == LayoutMode::Compact;
-  entry.expires_at_ms = ResolveNowMs(now_ms) + (compact ? kCompactToastMs : DurationMs(duration));
-  if (compact) {
+  // The result pill is the display's (adaptive-layout AL008): with the capsule one short pill at a time.
+  const bool capsule = !state.rail;
+  entry.expires_at_ms = ResolveNowMs(now_ms) + (capsule ? kCapsuleToastMs : DurationMs(duration));
+  if (capsule) {
     state.toasts.clear(); // one pill at a time: a new one replaces the old and restarts the clock
   }
   state.toasts.push_back(std::move(entry));
@@ -98,8 +99,8 @@ float ShellFeedback::NowMs() {
 }
 
 void ShellFeedback::ShowBanner(ShellState& state, const std::string& message, const float now_ms) {
-  if (state.layout_mode == LayoutMode::Compact) {
-    // Phones: every result and error is the bottom pill, never a top banner (Kenneth 2026-11-07).
+  if (!state.rail) {
+    // The capsule: every result and error is the bottom pill, never a top banner (Kenneth 2026-11-07).
     ShowToast(state, message, ToastDuration::Long, now_ms);
     return;
   }

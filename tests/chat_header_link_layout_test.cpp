@@ -199,14 +199,12 @@ TEST_F(ChatHeaderLinkLayoutTest, NoSettingsGroupHeadingShowsOnThePhoneAndTheCard
   Load(
       "<div class=\"settings-section settings-section--grouped settings-mock stack\" id=\"page1\">"
       "<p class=\"text group-head\">Plain</p>" +
-          card + "<p class=\"text group-head settings-phone-only\">Phone only</p>" + card +
+          card + "<p class=\"text group-head only-narrow\">Phone only</p>" + card +
           "<div class=\"stack\"><p class=\"text group-head\">Wrapped</p><div class=\"stack\">" + card +
           "</div></div></div>"
           "<div class=\"settings-section settings-section--grouped stack\" id=\"page2\">"
           "<p class=\"text group-head\">Above</p>" +
-          card +
-          "<div class=\"settings-q-head settings-desktop-only row\"><p class=\"text group-head\">Name</p></div>" +
-          card +
+          card + "<div class=\"settings-q-head only-wide row\"><p class=\"text group-head\">Name</p></div>" + card +
           "</div>"
           "<div class=\"settings-section settings-section--grouped stack\">"
           "<span class=\"settings-label group-head group-head--field\" id=\"field\">Field label</span>"

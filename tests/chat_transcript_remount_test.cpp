@@ -218,23 +218,23 @@ TEST_F(ChatTranscriptRemountTest, AScrollToTheLatestQueuedWhileHiddenReachesTheB
   ShellBaseHide::Apply(context, document, false);
 }
 
-// The wide layout's hover bar is hidden while the transcript scrolls: one class on the transcript from the first scroll
-// event until 200 ms of quiet, set once per scroll (not per event), and never on the phone's transcript.
-TEST_F(ChatTranscriptRemountTest, AScrollMarksTheTranscriptForTheHoverBarOnlyInTheWideLayoutAndClearsAfter200Ms) {
+// The pointer's hover bar is hidden while the transcript scrolls: one class on the transcript from the first scroll
+// event until 200 ms of quiet, set once per scroll (not per event), and never on a touch transcript.
+TEST_F(ChatTranscriptRemountTest, AScrollMarksTheTranscriptForTheHoverBarOnlyWithAPointerAndClearsAfter200Ms) {
   MakeScroller();
   ui::Element* messages = Messages();
   ASSERT_NE(messages, nullptr);
   messages->SetScrollTop(500.f);
   context->Update();
   scroller->OnMessagesScroll();
-  EXPECT_FALSE(messages->IsClassSet("messages--scrolling")) << "the phone's transcript is left as it was";
+  EXPECT_FALSE(messages->IsClassSet("messages--scrolling")) << "a touch transcript is left as it was";
 
-  // The wide root: the window's body gets shell-body--wide.
+  // A pointer: the shell's root (#shell-columns) gets input--pointer; any layout.
   ui::Element* root = messages;
   while (root->GetParentNode() != nullptr && root->GetParentNode() != document) {
     root = root->GetParentNode();
   }
-  root->SetClass("shell-body--wide", true);
+  root->SetClass("input--pointer", true);
   const auto t0 = std::chrono::steady_clock::now();
   scroller->OnMessagesScroll();
   EXPECT_TRUE(messages->IsClassSet("messages--scrolling"));

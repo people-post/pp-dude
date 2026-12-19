@@ -33,10 +33,13 @@ bool TabPill::OnBarMounted(ui::Element* document, const std::string& tab) {
   int chosen = -1;
   for (int i = 0; i < capsule->GetNumChildren(); ++i) {
     ui::Element* child = capsule->GetChild(i);
-    if (!child->IsClassSet("shell-nav-tab")) {
+    // A segment is a tab (`tab`), unless it is the rail's only (Contacts, `capsule="no"`): the list of tabs is one for
+    // the capsule and the rail (AL007), and keeps what the capsule does not show hidden in it.
+    const ui::String tab_of = child->GetAttribute<ui::String>("tab", "");
+    if (tab_of.empty() || child->GetAttribute<ui::String>("capsule", "") == "no") {
       continue;
     }
-    if (child->GetAttribute<ui::String>("tab", "") == tab) {
+    if (tab_of == tab) {
       chosen = count;
     }
     ++count;

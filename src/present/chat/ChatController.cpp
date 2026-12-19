@@ -1391,21 +1391,44 @@ void ChatController::ShellSelectNavTabToOpen(const NavTab tab) {
   }
 }
 
-void ChatController::ShellSetPrimaryPane(const std::string& key) {
-  if (shell_navigation_.set_primary_pane) {
-    shell_navigation_.set_primary_pane(key);
+std::optional<NavTab> ChatController::ChatTabOf(const std::string& thread_id) const {
+  if (!facade_ || thread_id.empty()) {
+    return std::nullopt;
   }
+  const auto thread = facade_->GetThread(thread_id);
+  if (!thread || !*thread) {
+    return std::nullopt;
+  }
+  return (*thread)->kind == ThreadKind::Ai ? NavTab::Home : NavTab::Sessions;
 }
 
-void ChatController::ShellOpenCompactChat() {
-  if (shell_navigation_.open_compact_chat) {
-    shell_navigation_.open_compact_chat(ActiveThreadId());
+bool ChatController::RouteToChat(const std::string& thread_id) {
+  const std::optional<NavTab> tab = ChatTabOf(thread_id);
+  if (!tab) {
+    return false;
   }
+  if (shell_navigation_.open_chat) {
+    shell_navigation_.open_chat(thread_id, *tab);
+  }
+  return true;
 }
 
-void ChatController::ShellCloseCompactChat() {
-  if (shell_navigation_.close_compact_chat) {
-    shell_navigation_.close_compact_chat();
+void ChatController::RouteToHeldChat(const std::string& thread_id) {
+  if (!RouteToChat(thread_id) || !facade_ || ActiveThreadId() == thread_id) {
+    return;
+  }
+  // The tab change reset the chat model (its owner showed the tab's list): the chat is taken again, with its own
+  // unsent text in the box.
+  if (auto opened = facade_->OpenThread(thread_id); !opened) {
+    log().warning << "Could not take the chat again after its tab showed: " << opened.error().message;
+    return;
+  }
+  SyncDraftOwner();
+}
+
+void ChatController::ShellCloseChat() {
+  if (shell_navigation_.close_chat) {
+    shell_navigation_.close_chat();
   }
 }
 
@@ -1504,13 +1527,6 @@ void ChatController::FinalizeThreadDisplay() {
   RestoreWorkingSetsFromActiveThread();
   // Always land on latest when opening/showing a thread (incl. re-open same id).
   scroller_.RequestScrollToLatest();
-  // The phone's chat overlay opens over the Chats tab, and over the AI 助手 page (Home) for an AI conversation —
-  // so an AI chat opened/started there stays on that page and Back returns to it (not to the Chats list).
-  if (ChromeSnapshot().layout_mode == LayoutMode::Compact &&
-      (ChromeSnapshot().nav_tab == NavTab::Sessions ||
-       (ChromeSnapshot().nav_tab == NavTab::Home && InAiComposerContext()))) {
-    ShellOpenCompactChat();
-  }
 }
 
 void ChatController::OnHomeTabActivated() {
@@ -1519,7 +1535,6 @@ void ChatController::OnHomeTabActivated() {
   }
   presenter_.ShowHome();
   working_set_.ClearAll();
-  ShellSetPrimaryPane("home");
   SyncDraftOwner();
   RefreshFromMessaging();
   ShellSyncLayout();
@@ -1540,7 +1555,7 @@ void ChatController::OnCompactChatShownAgain(const std::string& route_thread_id)
     if (auto opened = facade_->OpenThread(route_thread_id); !opened) {
       // Gone while another tab showed (deleted, left): the tab shows its list instead.
       log().warning << "Chat shown again: could not reopen its thread: " << opened.error().message;
-      ShellCloseCompactChat();
+      ShellCloseChat();
       ShellSyncLayout();
       NotifySurfaceChanged();
       return;
@@ -1669,17 +1684,11 @@ void ChatController::OnSelectThread(std::string thread_id) { // by value: the ta
   if (thread_id != search_thread_) {
     CloseSearch(); // another chat: the search and its index belong to the one left
   }
-  // A row of Home's "New messages" widget (a human chat) goes to Chats first, as a tap in the Chats list would, so
-  // the chat overlay opens there. An AI conversation tapped on the AI 助手 page stays on that page (the overlay
-  // opens over Home in FinalizeThreadDisplay), so Back returns to the AI list.
-  const bool selecting_ai = facade_ && [&] {
-    auto thread = facade_->GetThread(thread_id);
-    return thread && *thread && (*thread)->kind == ThreadKind::Ai;
-  }();
-  const NavTab shown_tab = ChromeSnapshot().nav_tab;
-  if (!(selecting_ai && shown_tab == NavTab::Home) &&
-      ShellLayout::OpenChatSwitchesToChats(ChromeSnapshot().layout_mode, shown_tab)) {
-    ShellSelectNavTabToOpen(NavTab::Sessions); // over the list: Chats' own chat is not shown again first
+  // The chat's route first (a tab change resets the tab's list): an AI conversation on the AI page (Home), so Back
+  // returns to the AI list; every other chat on Chats, a row of Home's "New messages" widget too. A chat not known
+  // opens nothing.
+  if (!RouteToChat(thread_id)) {
+    return;
   }
   if (forward_flow_->Selecting() && presenter_.ForwardSourceThread() != thread_id) {
     // Another chat opens: the choosing, and a picker over it, end with the chat they belonged to.
@@ -1687,7 +1696,6 @@ void ChatController::OnSelectThread(std::string thread_id) { // by value: the ta
   }
   OnForwardChanged(); // the bars follow what the flow is now, whatever the presenter dropped on the way
   if (presenter_.SelectThread(thread_id)) {
-    ShellSetPrimaryPane("chat");
     FinalizeThreadDisplay();
     forward_flow_->OnChatEntered(); // a forward that stopped part-way says so, once
     mentions_.OnChatOpened();
@@ -1739,7 +1747,7 @@ void ChatController::CloseChatWith(const std::string& thread_id, const std::func
   RefreshFromMessaging();
   if (shell_.sessions.empty()) {
     ShellSelectNavTab(NavTab::Home);
-    ShellCloseCompactChat();
+    ShellCloseChat();
   }
   ShellSyncLayout();
   NotifySurfaceChanged();
@@ -2136,7 +2144,7 @@ SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from) {
 
 namespace {
 SessionCallInputs CallRowInputs(const ShellChromeSnapshot& chrome) {
-  return {.wide = chrome.layout_mode != LayoutMode::Compact,
+  return {.wide = chrome.column_layout != ColumnLayout::Stacked,
           .ring_thread = chrome.call_ring_thread,
           .ring_video = chrome.call_ring_video,
           .call_thread = chrome.call_thread,
@@ -2407,12 +2415,12 @@ void ChatController::OnHomeEditDragEnd() {
 }
 
 void ChatController::RefreshHomeCalls() {
-  // The widgets exist only on phones and are read while Home shows; a removed Calls widget is not read.
+  // The widgets are read only while Home shows them; a removed Calls widget is not read.
   if (home_calls_reading_) {
     home_calls_again_ = true; // a call may have been stored after that read began
     return;
   }
-  if (ChromeSnapshot().layout_mode != LayoutMode::Compact || ChromeSnapshot().nav_tab != NavTab::Home ||
+  if (!ChromeSnapshot().home_shows_widgets || ChromeSnapshot().nav_tab != NavTab::Home ||
       !HomeLayout().Kept(kHomeWidgetCalls) || !call_actions_.recent_calls_reader) {
     return;
   }
@@ -2664,8 +2672,8 @@ std::string ChatController::HomeBriefFeed() {
 }
 
 void ChatController::RefreshHomeBrief() {
-  // The widgets exist only on phones; the desktop's Home is the centred composer.
-  if (!facade_ || ChromeSnapshot().layout_mode != LayoutMode::Compact) {
+  // Only where Home shows its widgets; elsewhere Home is the centred composer.
+  if (!facade_ || !ChromeSnapshot().home_shows_widgets) {
     return;
   }
   const std::string profile_dir = facade_->ProfileDataDir();
@@ -3201,8 +3209,9 @@ void ChatController::OnAttachFile(const MenuButton* button) {
     attach_menu_y_ = button->above.y;
   }
   if (InAiComposerContext()) {
-    // A phone's AI conversation (Kenneth 2026-11-07): the bold plus opens the Home composer's floating card above it.
-    if (button && ViewOnMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
+    // A phone's or a tablet's AI conversation (Kenneth 2026-11-07): the bold plus opens the Home composer's floating
+    // card above it.
+    if (button && ChromeSnapshot().touch_platform) {
       ShowCardOn(*button, agent_.HomeAttachMenu(), /*above=*/true);
       return;
     }
@@ -3337,9 +3346,10 @@ void ChatController::OnAttachFile(const MenuButton* button) {
   // "Contact card": the picker of saved contacts; what is picked goes into this chat.
   const auto open_card = [this, thread_id]() { OpenContactCardPicker(thread_id); };
 
-  // A phone's chat (Kenneth 2026-11-07): the bold plus opens the Home composer's floating card over it, Camera / Photos /
-  // File, each the chat's own path (the camera capture, the library with the send-smaller choice, the file picker).
-  if (button && ViewOnMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
+  // A phone's or a tablet's chat (Kenneth 2026-11-07): the bold plus opens the Home composer's floating card over it,
+  // Camera / Photos / File, each the chat's own path (the camera capture, the library with the send-smaller choice, the
+  // file picker). One flow per platform, whatever the layout (adaptive-layout DESIGN § 5).
+  if (button && ChromeSnapshot().touch_platform) {
     std::vector<ContextMenuAction> phone_actions =
         AgentTurnController::HomeAttachActions([this]() { OnAttachCapture(); }, pick_photo_or_video(), pick_file());
     phone_actions.push_back(ContactCardAttachAction(open_card));
@@ -3355,22 +3365,6 @@ void ChatController::OnAttachFile(const MenuButton* button) {
       return;
     }
     ShowCardOn(*button, ComputerAttachActions(pick_file(), open_card), /*above=*/true);
-    return;
-  }
-  // The wide layout (an iPad window): the same "+" and the same choices as the phone's card, those that apply
-  // here: the camera only where the composer offers one (ShowCaptureEntry), Photos and videos, File.
-  if (button && ChromeSnapshot().layout_mode == LayoutMode::Expanded) {
-    std::vector<ContextMenuAction> wide_actions;
-    if (chat_.show_capture) {
-      wide_actions.push_back({"home_attach_camera", ViewText("home.attach.camera"), nullptr,
-                              [this]() { OnAttachCapture(); }, "../icons/v2/camera.svg"});
-    }
-    wide_actions.push_back(
-        {"home_attach_photo", ViewText("home.attach.photo"), nullptr, pick_photo_or_video(), "../icons/v2/photo.svg"});
-    wide_actions.push_back(
-        {"home_attach_file", ViewText("chat.attach.file"), nullptr, pick_file(), "../icons/v2/file.svg"});
-    wide_actions.push_back(ContactCardAttachAction(open_card));
-    ShowCardOn(*button, std::move(wide_actions), /*above=*/true);
     return;
   }
   std::vector<ContextMenuAction> actions;
@@ -4357,7 +4351,7 @@ AttachIntakePorts ChatController::MakeAttachIntakePorts() {
 }
 
 bool ChatController::ChatPaneContains(const DropUiPoint point) const {
-  return DropPaneContains(page_.Document(), ChromeSnapshot().layout_mode, point.x, point.y);
+  return DropPaneContains(page_.Document(), ChromeSnapshot().column_layout, point.x, point.y);
 }
 
 void ChatController::HideDropHint() {
@@ -5844,7 +5838,7 @@ void ChatController::OpenNewsReader(const std::string& thread_id, const std::str
   }
   PaneSpec spec;
   spec.key = "news_reader";
-  spec.rml_path = "news_reader"; // a key, so the wide window mounts news_reader_wide
+  spec.rml_path = "news_reader"; // a key (ViewCatalog)
   spec.page_sheet = true;
   spec.modal = true; // the desktop panel blocks the whole window (phones: the page sheet above)
   news_reader_layer_ = shell_navigation_.push_layer(spec);
@@ -6231,11 +6225,7 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
                       contacts_notify_.refresh();
                     }
                     if (!ActiveThreadId().empty()) {
-                      ShellSelectNavTabToOpen(NavTab::Sessions);
-                      ShellSetPrimaryPane("chat");
-                      if (ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-                        ShellOpenCompactChat();
-                      }
+                      RouteToHeldChat(ActiveThreadId());
                     }
                     NotifySurfaceChanged();
                   });
@@ -6272,11 +6262,7 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
         contacts_notify_.refresh();
       }
       if (!ActiveThreadId().empty()) {
-        ShellSelectNavTabToOpen(NavTab::Sessions);
-        ShellSetPrimaryPane("chat");
-        if (ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-          ShellOpenCompactChat();
-        }
+        RouteToHeldChat(ActiveThreadId());
       }
     });
     return;
@@ -6450,7 +6436,7 @@ void ChatController::OnNewChat() {
   // A turn running in another thread keeps running: its answer lands in its own thread (B112).
   working_set_.ClearAll();
   widgets_.ClearAll();
-  ShellSetPrimaryPane("chat");
+  RouteToHeldChat(new_thread);
   focus_draft_after_sync_ = true;
   FinalizeThreadDisplay();
   NotifySurfaceChanged();
@@ -6929,12 +6915,8 @@ bool ChatController::EnsureHomeOutboundSession(const std::string& chip_message) 
     log().warning << "Home: could not create an AI thread: " << created.error().message;
     return false;
   }
-  // The AI conversation stays on the AI page (Home): on the phone the chat overlay opens over it and Back returns to the
-  // AI list; in the wide layout it opens in the right column beside the AI list. Neither goes to the Chats list.
-  if (ChromeSnapshot().layout_mode != LayoutMode::Compact && ChromeSnapshot().nav_tab != NavTab::Home) {
-    ShellSelectNavTab(NavTab::Home);
-  }
-  ShellSetPrimaryPane("chat");
+  // The AI conversation stays on the AI page (Home), over or beside the AI list, and Back returns to that list.
+  RouteToHeldChat(ActiveThreadId());
   FinalizeThreadDisplay();
   NotifySurfaceChanged();
   return true;
@@ -7876,8 +7858,8 @@ ChatShellActions ChatController::MakeChatShellActions() {
     }
   };
   a.open_new_session_menu = [this](const ui::Vector2i at) {
-    // The phone goes straight to a full-screen page; the desktop keeps its small menu.
-    if (ChromeSnapshot().layout_mode == LayoutMode::Compact && contacts_notify_.open_new_chat) {
+    // A phone or a tablet goes straight to the New chat page; a computer keeps its small menu.
+    if (ChromeSnapshot().touch_platform && contacts_notify_.open_new_chat) {
       contacts_notify_.open_new_chat();
       return;
     }
@@ -7982,18 +7964,16 @@ bool ChatController::Setup(ui::Context* context) {
                                                          [this]() { OnSendMessage(); })));
   }
   InstallPasteTriggers();
-  // The send-preview page on the wide layout: Enter in its text sends the pictures with a hardware keyboard; the
-  // on-screen keyboard's Return and Shift+Enter are a new line (a phone's Enter key stays a new line there).
+  // The send-preview page: Enter in its text sends the pictures with a hardware keyboard, as in the message box; the
+  // on-screen keyboard's Return and Shift+Enter are a new line.
   for (const ui::Input::KeyIdentifier key : {ui::Input::KI_RETURN, ui::Input::KI_NUMPADENTER}) {
     if (!input_) {
       break;
     }
-    input_->Register(ComposerReturnBinding(key, composer_return_ports(
-                                                    [this](ui::Context* ctx) {
-                                                      return FocusIs(ctx, "ps-text") && picture_send_.IsOpen() &&
-                                                             ChromeSnapshot().layout_mode == LayoutMode::Expanded;
-                                                    },
-                                                    [this]() { picture_send_.OnSend(); })));
+    input_->Register(ComposerReturnBinding(
+        key,
+        composer_return_ports([this](ui::Context* ctx) { return FocusIs(ctx, "ps-text") && picture_send_.IsOpen(); },
+                              [this]() { picture_send_.OnSend(); })));
   }
   RegisterMentionPickerKeys();
   RegisterNewsReaderKeys();
@@ -8293,8 +8273,7 @@ bool ChatController::ChatShowing() const {
   if (!messaging_ready_ || ActiveThreadId().empty()) {
     return false;
   }
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  return chrome.primary_pane_key == "chat" && (chrome.layout_mode != LayoutMode::Compact || chrome.compact_chat_open);
+  return ChromeSnapshot().chat_shows;
 }
 
 void ChatController::PollChatShowing() {
@@ -8851,7 +8830,7 @@ void ChatController::AskAiOpenEmoji(EmojiField field) {
 }
 
 bool ChatController::AskAiCompact() const {
-  return ChromeSnapshot().layout_mode == LayoutMode::Compact;
+  return !ChromeSnapshot().side_panel_fits;
 }
 
 std::string ChatController::AskAiSharedThread(const bool create) {
@@ -8951,7 +8930,7 @@ std::string ChatController::AskAiStoreQuestion(const std::string& thread_id, con
 }
 
 bool ChatController::AskAiSideAvailable() const {
-  return ChromeSnapshot().layout_mode == LayoutMode::Expanded && shell_navigation_.open_ask_side != nullptr;
+  return ChromeSnapshot().side_panel_fits && shell_navigation_.open_ask_side != nullptr;
 }
 
 void ChatController::ToggleAskAiSide() {
@@ -9209,7 +9188,7 @@ GroupLinkSheetPorts ChatController::MakeGroupLinkPorts() {
     ShowToast(ViewText("group_link.copied"));
   };
   ports.changed = [this]() { group_info_.Refresh(); };
-  ports.compact = [this]() { return ChromeSnapshot().layout_mode == LayoutMode::Compact; };
+  ports.compact = [this]() { return ChromeSnapshot().column_layout == ColumnLayout::Stacked; };
   return ports;
 }
 
@@ -9280,12 +9259,8 @@ void ChatController::ShowThreadInChat(const std::string& thread_id) {
     log().warning << "Ask AI: could not open the AI chat: " << opened.error().message;
     return;
   }
-  // An AI conversation belongs to the AI page; on the phone it opens over the Chats list as before.
-  const auto opened_thread = facade_->GetThread(thread_id);
-  const bool is_ai = opened_thread && *opened_thread && (*opened_thread)->kind == ThreadKind::Ai;
-  ShellSelectNavTabToOpen(is_ai && ChromeSnapshot().layout_mode != LayoutMode::Compact ? NavTab::Home
-                                                                                       : NavTab::Sessions);
-  ShellSetPrimaryPane("chat");
+  // An AI conversation belongs to the AI page (Home), in every layout.
+  RouteToHeldChat(thread_id);
   FinalizeThreadDisplay();
   NotifySurfaceChanged();
 }

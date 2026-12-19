@@ -1,5 +1,6 @@
-// The desktop scrollbars (wide.rcss "Scrollbars (desktop)"): the thin bar has to be grabbable. Real stylesheets, the
+// The desktop scrollbars (rail.rcss "Scrollbars (desktop)"): the thin bar has to be grabbable. Real stylesheets, the
 // real wide chat view, a mouse driven through the context (move, press on the bar, move down, release).
+#include "view/ShellLayout.h"
 #include "present/chat/ChatController.h"
 #include "view/chat/ChatPage.h"
 #include "view/chat/ChatDataModel.h"
@@ -88,7 +89,7 @@ protected:
   static std::string Path(const char* relative) { return std::string(PP_BROWSER_ASSETS_DIR) + "/" + relative; }
 
   static std::string Sheets() {
-    return Asset("themes/foundation.rcss") + Asset("themes/components.rcss") + Asset("themes/wide.rcss") +
+    return Asset("themes/foundation.rcss") + Asset("themes/components.rcss") + Asset("themes/rail.rcss") +
            Asset("themes/colors-light.rcss");
   }
 
@@ -109,16 +110,20 @@ protected:
       row.has_actions = true;
       state.messages.push_back(row);
     }
-    const std::string page = LocalizationService::Instance().LocalizeText(Asset("views/chat_wide.rml"));
+    std::string page = Asset("views/chat.rml");
+    const std::string bar_mount = "id=\"pane-bar-chat\">";
+    page.insert(page.find(bar_mount) + bar_mount.size(), Asset("views/chat_bar.rml"));
+    page = LocalizationService::Instance().LocalizeText(page);
     const std::string rml =
         "<rml><head><style>" + Sheets() +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(column_dp) +
-        "dp; height: 700dp;\"><div class=\"shell-layer shell-layer-base\">"
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide input--pointer\">"
+        "<div class=\"shell-layer shell-layer-base\">"
         "<div id=\"col\" class=\"shell-pane shell-pane-primary\" style=\"width: " +
         std::to_string(column_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + page +
-        "</div></div></div></div></body></rml>";
+        "</div></div></div></div></div></body></rml>";
     Show(rml);
   }
 
@@ -126,15 +131,18 @@ protected:
   void LoadList(const char* css_class, const int width_dp, const int rows) {
     std::string items;
     for (int i = 0; i < rows; ++i) {
-      items += "<div style=\"height: 56dp;\">Row " + std::to_string(i) + "</div>";
+      // Not shrunk where the list is a flex column (the settings home's scroller).
+      items += "<div style=\"height: 56dp; flex: none;\">Row " + std::to_string(i) + "</div>";
     }
-    const std::string rml = "<rml><head><style>" + Sheets() +
-                            "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-                            "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; "
-                            "width: " +
-                            std::to_string(width_dp) + "dp; height: 600dp;\"><div class=\"" + css_class +
-                            "\" style=\"width: " + std::to_string(width_dp) + "dp; height: 600dp;\">" + items +
-                            "</div></div></body></rml>";
+    const std::string rml =
+        "<rml><head><style>" + Sheets() +
+        "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; "
+        "width: " +
+        std::to_string(width_dp) +
+        "dp; height: 600dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"" +
+        css_class + "\" style=\"width: " + std::to_string(width_dp) + "dp; height: 600dp;\">" + items +
+        "</div></div></div></body></rml>";
     Show(rml);
   }
 
@@ -328,7 +336,7 @@ TEST_F(ScrollbarWideTest, EngineHoverNeverLandsOnAScrollbarEvenTheDefaultOne) {
       << "(fact, not a failure) with the bar ignored, what is left under the thumb is the scroller itself";
 }
 
-// Control (opted in to pointer input, since foundation.rcss makes bars inert): the same mouse sequence on the engine's default 16dp bar (no wide.rcss) and on a 3dp bar made by hand.
+// Control (opted in to pointer input, since foundation.rcss makes bars inert): the same mouse sequence on the engine's default 16dp bar (no rail.rcss) and on a 3dp bar made by hand.
 TEST_F(ScrollbarWideTest, ControlDefaultAndHandMadeBarsDrag) {
   for (const char* style :
        {"",
@@ -399,8 +407,8 @@ TEST_F(ScrollbarWideTest, TranscriptBarAtTheWindowEdgeIsOutsideTheResizeBand) {
 
 TEST_F(ScrollbarWideTest, ListBarAtTheWindowEdgeIsOutsideTheResizeBand) {
   constexpr int kWindowRight = 600;
-  LoadList("settings-wide-scroll", kWindowRight, 40);
-  ui::Element* list = First("settings-wide-scroll");
+  LoadList("settings-list-view", kWindowRight, 40);
+  ui::Element* list = First("settings-list-view");
   ASSERT_NE(list, nullptr);
   const Bar bar = BarOf(list);
   ASSERT_NE(bar.slider, nullptr);
@@ -482,11 +490,11 @@ TEST_F(ScrollbarWideTest, ContactsListWithTheIndexHasNoScrollbar) {
   }
   Show("<rml><head><style>" + Sheets() +
        "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-       "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: 320dp; "
-       "height: 700dp;\"><div class=\"contacts-panel contacts-panel--wide\">"
-       "<div class=\"contacts-list-view contacts-wide-scroll root-scroll\">" +
-       rows + "</div><div class=\"contacts-index\">" + letters + "</div></div></div></body></rml>");
-  ui::Element* scroller = First("contacts-wide-scroll");
+       "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: 320dp; "
+       "height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"contacts-panel\">"
+       "<div class=\"contacts-list-view nav-bar-scroll\">" +
+       rows + "</div><div class=\"contacts-index\">" + letters + "</div></div></div></div></body></rml>");
+  ui::Element* scroller = First("contacts-list-view");
   ASSERT_NE(scroller, nullptr);
   ASSERT_GT(scroller->Scroll().GetScrollHeight(), scroller->GetClientHeight()) << "the list has to overflow";
   const Box s = BoxOf(scroller);
@@ -550,9 +558,29 @@ TEST_F(ScrollbarWideTest, PhoneZeroedPageScrollbarTakesNoPointerInput) {
   ExpectInertStrip(First("settings-list-view"));
 }
 
+// A desktop scroller with no slider look (the engine's invisible default bar) takes none either.
 TEST_F(ScrollbarWideTest, UnstyledDesktopListScrollbarTakesNoPointerInput) {
+  std::string items;
+  for (int i = 0; i < 40; ++i) {
+    items += "<div style=\"height: 56dp;\">Row " + std::to_string(i) + "</div>";
+  }
+  Show("<rml><head><style>" + Sheets() +
+       "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
+       "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: 320dp; height: "
+       "600dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"plain-list\" "
+       "style=\"width: 320dp; height: "
+       "600dp; overflow-y: auto;\">" +
+       items + "</div></div></div></body></rml>");
+  ExpectInertStrip(First("plain-list"));
+}
+
+// The AI list column has the Chats list's thin bar (one look for the two lists; adaptive-layout al3).
+TEST_F(ScrollbarWideTest, TheAiListHasTheChatsListBar) {
   LoadList("ai-list-sessions", 320, 40);
-  ExpectInertStrip(First("ai-list-sessions"));
+  ui::Element* list = First("ai-list-sessions");
+  ASSERT_NE(list, nullptr);
+  ASSERT_GT(list->Scroll().GetScrollHeight(), list->GetClientHeight());
+  EXPECT_NE(BarOf(list).slider, nullptr);
 }
 
 TEST_F(ScrollbarWideTest, ComposerBarStillTakesHover) {
@@ -606,13 +634,15 @@ protected:
       state.messages.push_back(row);
     }
     ShellState shell;
-    shell.layout_mode = LayoutMode::Expanded;
+    shell.column_layout = ColumnLayout::Split;
+    shell.rail = true;
     shell.nav_tab = ai ? NavTab::Home : NavTab::Sessions;
     shell.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-    shell.primary_pane_key = "chat";
+    ShellLayout::Stack(shell).OpenChat("t1");
     std::string root = ShellLayoutRml(shell, false, "").ShellRoot();
-    Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
-    std::string composer = Asset("views/composer_wide.rml");
+    Fill(root, "pane-body-chat", Asset("views/chat.rml"));
+    Fill(root, "pane-bar-chat", Asset("views/chat_bar.rml"));
+    std::string composer = Asset("views/composer.rml");
     if (all_keys) { // no data model here: the keys that show only on a bound flag (+, camera, microphone) are made plain
       for (const char* gate : {"data-if=\"show_attach_button && !voice_recording && !voice_finishing\"",
                                "data-if=\"show_capture && !voice_recording\"",
@@ -626,7 +656,7 @@ protected:
     const std::string rml =
         "<rml><head><style>" + Sheets() +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_w) + "dp; height: 800dp;\">" + LocalizationService::Instance().LocalizeText(root) +
         "</div></body></rml>";
     Show(rml);
@@ -675,14 +705,14 @@ TEST_F(ScrollbarShellTest, ComposerAndJumpButtonLeaveTheTranscriptScrollbarLaneC
   }
 }
 
-// Feedback: the desktop emoji button should be like the phone's (composer.rml): the accent-tinted round key, right of the
+// Feedback: the desktop emoji button should be like the phone's (the narrow column's): the accent-tinted round key, right of the
 // text field. The phone's key carries the .prompt-icon-home-emoji icon (components.rcss, tinted in colors.rcss.tmpl).
 TEST_F(ScrollbarShellTest, WideComposerEmojiButtonIsRightOfTheFieldAndWearsThePhonesLook) {
   context->ActivateTheme("light", true);
   LoadShell(1280, false);
-  ui::Element* emoji = document->QuerySelector(".prompt-composer--wide .prompt-emoji-btn");
+  ui::Element* emoji = document->QuerySelector(".shell-pane-composer .prompt-composer .prompt-emoji-btn");
   ui::Element* input = document->QuerySelector("#draft-input");
-  ui::Element* pill = document->QuerySelector(".prompt-composer--wide .prompt-composer-pill");
+  ui::Element* pill = document->QuerySelector(".shell-pane-composer .prompt-composer .prompt-composer-pill");
   ASSERT_NE(emoji, nullptr);
   ASSERT_NE(input, nullptr);
   ASSERT_NE(pill, nullptr);
@@ -713,12 +743,12 @@ TEST_F(ScrollbarShellTest, WideComposerMicIconIsLargerAndKeysShowAHoverFill) {
     EXPECT_NE(e, nullptr) << selector;
     return e;
   };
-  ui::Element* mic = find(".prompt-composer--wide .prompt-mic-btn");
-  ui::Element* micIcon = find(".prompt-composer--wide .prompt-mic-btn svg");
-  ui::Element* emoji = find(".prompt-composer--wide .prompt-emoji-btn");
-  ui::Element* emojiIcon = find(".prompt-composer--wide .prompt-emoji-btn .prompt-icon-home-emoji");
-  ui::Element* plus = find(".prompt-composer--wide .prompt-attach-btn");
-  ui::Element* camera = find(".prompt-composer--wide .prompt-capture-btn");
+  ui::Element* mic = find(".shell-pane-composer .prompt-mic-btn.only-wide");
+  ui::Element* micIcon = find(".shell-pane-composer .prompt-mic-btn.only-wide svg");
+  ui::Element* emoji = find(".shell-pane-composer .prompt-composer .prompt-emoji-btn");
+  ui::Element* emojiIcon = find(".shell-pane-composer .prompt-composer .prompt-emoji-btn .prompt-icon-home-emoji");
+  ui::Element* plus = find(".shell-pane-composer .prompt-composer .prompt-attach-btn");
+  ui::Element* camera = find(".shell-pane-composer .prompt-composer .prompt-capture-btn");
   ASSERT_TRUE(mic && micIcon && emoji && emojiIcon && plus && camera);
   EXPECT_FLOAT_EQ(micIcon->GetBox().GetSize(ui::BoxArea::Content).y, 24.f) << "as large as the emoji key's glyph";
   EXPECT_FLOAT_EQ(mic->GetBox().GetSize(ui::BoxArea::Border).x, 40.f) << "the key's hit box is unchanged";

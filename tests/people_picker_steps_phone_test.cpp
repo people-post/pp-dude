@@ -56,6 +56,18 @@ std::string Asset(const std::string& relative) {
   return text;
 }
 
+/** A view as the catalog gives it: its `{{include:key}}` parts in place (ViewCatalog::LoadBody). */
+std::string View(const std::string& key) {
+  std::string body = Asset("views/" + key + ".rml");
+  const std::string prefix = "{{include:";
+  for (size_t at = body.find(prefix); at != std::string::npos; at = body.find(prefix, at)) {
+    const size_t end = body.find("}}", at);
+    body.replace(at, end + 2 - at,
+                 Asset("views/" + body.substr(at + prefix.size(), end - at - prefix.size()) + ".rml"));
+  }
+  return body;
+}
+
 constexpr int kWidth = 390;
 constexpr int kHeight = 844;
 constexpr int kLayer = 7;
@@ -144,10 +156,10 @@ protected:
   /** The shell as ShellLayoutRml draws it on a phone with the picker's sheet open, the picker's view in the sheet. */
   void LoadShell() {
     ShellState state;
-    state.layout_mode = LayoutMode::Compact;
+    state.column_layout = ColumnLayout::Stacked;
+    state.rail = false;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "sidebar", .rml_path = "views/sidebar.rml"}, .id = 1});
-    state.primary_pane_key = "sidebar";
     OverlayEntry layer;
     layer.id = kLayer;
     layer.key = opened_.key;
@@ -160,10 +172,10 @@ protected:
     const size_t at = root.find(empty);
     ASSERT_NE(at, std::string::npos);
     root.replace(at, empty.size(),
-                 "id=\"overlay-body-" + std::to_string(kLayer) + "\">" + Asset("views/people_picker.rml") + "</div>");
+                 "id=\"overlay-body-" + std::to_string(kLayer) + "\">" + View("people_picker") + "</div>");
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
                             Asset("themes/colors-light.rcss") +
-                            "</style></head><body class=\"shell-body shell-body--compact\" style=\"padding: 0; "
+                            "</style></head><body class=\"shell-body shell-body--capsule\" style=\"padding: 0; "
                             "font-family: Inter; font-size: 15dp; width: " +
                             std::to_string(kWidth) + "dp; height: " + std::to_string(kHeight) +
                             "dp;\"><div id=\"shell-root\" class=\"shell-root\">" +

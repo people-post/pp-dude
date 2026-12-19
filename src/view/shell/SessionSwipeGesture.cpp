@@ -14,8 +14,8 @@ namespace pp::dude::view {
 
 namespace {
 
-// The default lists and rows are in SessionSwipeGestureConfig: the Chats page, the PP助手 page's AI conversations list
-// and the phone AI drawer's list (ai_drawer.rml; DEV/PLAN-minimal-nav.md C).
+// The default lists and rows are in SessionSwipeGestureConfig: the Chats page and the AI list in its drawer (ai_list.rml;
+// DEV/PLAN-minimal-nav.md C).
 constexpr const char* kDraggingClass = "session-swipe-dragging";
 // Set while the row is moved off its rest position: the buttons outside the row are only drawn then, so they never
 // peek into the strip the list keeps on its right edge.

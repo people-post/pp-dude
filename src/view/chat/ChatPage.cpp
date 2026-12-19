@@ -143,10 +143,9 @@ std::optional<ListScroll> ChatPage::AiSessionListScroll() const {
   if (!document) {
     return std::nullopt;
   }
-  for (const char* id : {"ai-drawer-sessions", "ai-list-sessions", "home-ai-sessions"}) {
-    if (ui::Element* el = document->GetElementById(id); el && el->GetClientHeight() > 0.5f) {
-      return ScrollOf(el); // the one laid out (the desktop list stays in the DOM, hidden, on a phone)
-    }
+  // The AI list (ai_list.rml): a split's list column, or a stacked Home's drawer while it is open.
+  if (ui::Element* el = document->GetElementById("ai-list-sessions"); el && el->GetClientHeight() > 0.5f) {
+    return ScrollOf(el);
   }
   return std::nullopt;
 }
@@ -240,7 +239,7 @@ void ChatPage::KeepComposerClear() const {
   if (ui::Element* overlay = document->GetElementById("shell-chat-overlay")) {
     KeepClearOfComposer(overlay);
   } else if (ui::Element* pane = document->GetElementById("pane-chat")) {
-    // The wide layout: the composer strip floats over the conversation column's end (wide.rcss).
+    // The wide layout: the composer strip floats over the conversation column's end (rail.rcss).
     KeepClearOfComposer(pane, "pane-composer-chat");
   }
 }

@@ -1,6 +1,6 @@
-// The wide-screen stylesheet (assets/themes/wide.rcss, desktop foundation step 1): it can only act under the wide root
-// `.shell-body--wide`, so the phone's `.shell-body--compact` renders exactly as it did without the file; and under the
-// wide root the three columns give way as designed (rail 64, list 280..., conversation >= 420) at 768 / 900 / 1280.
+// The rail stylesheet (assets/themes/rail.rcss): it can only act under the rail's root `.shell-body--rail`, so the
+// capsule's `.shell-body--capsule` renders exactly as it did without the file; and under the rail's root the three
+// columns give way as designed (rail 64, list 280..., conversation >= 420) at 768 / 900 / 1280.
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
 #include <ui/dom/ElementDocument.h>
@@ -97,7 +97,7 @@ protected:
   /** "id left top width height display font-size" for every scene element, laid out with the real sheets. */
   std::string Measure(const std::string& root_class, int width_dp, bool with_wide) {
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-                            (with_wide ? Asset("themes/wide.rcss") : std::string()) +
+                            (with_wide ? Asset("themes/rail.rcss") : std::string()) +
                             Asset("themes/colors-light.rcss") +
                             "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">" +
                             Scene(root_class, width_dp) + "</body></rml>";
@@ -144,9 +144,9 @@ protected:
   Look LookOf(const char* id, float dp_ratio = 1.f) {
     context->SetDensityIndependentPixelRatio(dp_ratio);
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-                            Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+                            Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
                             "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">" +
-                            Scene("shell-body--wide", 1280) + "</body></rml>";
+                            Scene("shell-body--rail", 1280) + "</body></rml>";
     ui::ElementDocument* document = context->LoadDocumentFromMemory(rml);
     Look look;
     if (!document) {
@@ -171,7 +171,7 @@ protected:
 };
 
 TEST(WideStylesheetSelectorsTest, EverySelectorIsRootedAtTheWideRoot) {
-  std::string css = Asset("themes/wide.rcss");
+  std::string css = Asset("themes/rail.rcss");
   ASSERT_FALSE(css.empty());
   css = std::regex_replace(css, std::regex("/\\*[\\s\\S]*?\\*/"), "");
   int rules = 0;
@@ -182,34 +182,34 @@ TEST(WideStylesheetSelectorsTest, EverySelectorIsRootedAtTheWideRoot) {
     while (std::getline(selectors, one, ',')) {
       const size_t first = one.find_first_not_of(" \n\t");
       ASSERT_NE(first, std::string::npos);
-      EXPECT_EQ(one.compare(first, 17, ".shell-body--wide"), 0) << "not wide-rooted: " << one;
+      EXPECT_EQ(one.compare(first, 17, ".shell-body--rail"), 0) << "not wide-rooted: " << one;
       ++rules;
     }
-    EXPECT_EQ((*it)[2].str().find('#'), std::string::npos) << "a colour in wide.rcss: " << (*it)[1].str();
+    EXPECT_EQ((*it)[2].str().find('#'), std::string::npos) << "a colour in rail.rcss: " << (*it)[1].str();
   }
   EXPECT_GT(rules, 20);
 }
 
 TEST_F(WideStylesheetTest, UnderThePhonesRootTheWideSheetChangesNothing) {
   for (const int width : {375, 393}) {
-    const std::string without = Measure("shell-body--compact", width, /*with_wide=*/false);
-    const std::string with = Measure("shell-body--compact", width, /*with_wide=*/true);
+    const std::string without = Measure("shell-body--capsule", width, /*with_wide=*/false);
+    const std::string with = Measure("shell-body--capsule", width, /*with_wide=*/true);
     ASSERT_FALSE(without.empty());
     EXPECT_EQ(with, without) << "the wide sheet leaked into the compact root at " << width;
   }
 }
 
 TEST_F(WideStylesheetTest, UnderTheWideRootTheSheetDoesApply) {
-  // The control for the test above: the same scene with the wide root does differ.
-  const std::string compact = Measure("shell-body--compact", 1280, /*with_wide=*/true);
-  const std::string wide = Measure("shell-body--wide", 1280, /*with_wide=*/true);
+  // The control for the test above: the same scene with the rail root does differ.
+  const std::string compact = Measure("shell-body--capsule", 1280, /*with_wide=*/true);
+  const std::string wide = Measure("shell-body--rail", 1280, /*with_wide=*/true);
   EXPECT_NE(wide, compact);
   EXPECT_FLOAT_EQ(measured_width_[0], 64.f) << "the icon rail is 64dp wide";
 }
 
 TEST_F(WideStylesheetTest, TheColumnsGiveWayAt768And900And1280) {
   for (const int width : {768, 900, 1280}) {
-    Measure("shell-body--wide", width, /*with_wide=*/true);
+    Measure("shell-body--rail", width, /*with_wide=*/true);
     const float rail = measured_width_[0];
     const float list = measured_width_[1];
     const float conv = measured_width_[2];
@@ -219,9 +219,9 @@ TEST_F(WideStylesheetTest, TheColumnsGiveWayAt768And900And1280) {
     EXPECT_NEAR(rail + list + conv, static_cast<float>(width), 1.f) << "the three columns fill " << width;
     EXPECT_LE(list, 320.f) << width;
   }
-  Measure("shell-body--wide", 900, true);
+  Measure("shell-body--rail", 900, true);
   EXPECT_FLOAT_EQ(measured_width_[1], 320.f) << "at 900 the list keeps its default 320";
-  Measure("shell-body--wide", 768, true);
+  Measure("shell-body--rail", 768, true);
   EXPECT_LT(measured_width_[1], 320.f) << "at 768 the list is the one that gives way";
 }
 
@@ -244,14 +244,14 @@ TEST_F(WideStylesheetTest, TheBaseLookIsSoftSurfacesLargeCornersAndHairlines) {
 }
 
 // The profile-problem page and the start-over confirm are the PIN gate's card (markup: ShellLayoutRml::PinGate); under
-// the wide root it stays one centred card of 360dp at most with its full-width buttons of at least 44dp.
+// the rail root it stays one centred card of 360dp at most with its full-width buttons of at least 44dp.
 TEST_F(WideStylesheetTest, TheProfileProblemCardStaysCentredWithFullWidthButtonsOnTheWideWindow) {
   for (const int width : {768, 1280}) {
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(width) +
         "dp; height: 700dp;\"><div class=\"shell-layer shell-layer-dialog\" style=\"position: absolute; top: 0; left: "
         "0; right: 0; bottom: 0;\"><div class=\"shell-dialog shell-pin-gate\" id=\"card\">"

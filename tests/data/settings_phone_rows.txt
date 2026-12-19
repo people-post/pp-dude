@@ -1,4 +1,4 @@
-# The phone's rendered row sequence of every Settings view: file<TAB>token (events, labels, bindings in document order, minus what the phone hides: settings-desktop-only and ungrouped-section headings). Snapshot of origin/main as of the settings desktop-mirror change; regenerate only when a phone row is meant to change.
+# The phone's rendered row sequence of every Settings view: file<TAB>token (events, labels, bindings in document order, minus what the phone hides: only-wide / only-pointer parts and ungrouped-section headings). Snapshot of origin/main as of the settings desktop-mirror change; regenerate only when a phone row is meant to change.
 settings_section_advanced	{{i18n:settings.advanced.intro}}
 settings_section_advanced	data-event-click="on_choose_backend()"
 settings_section_advanced	{{i18n:settings.network.backend}}

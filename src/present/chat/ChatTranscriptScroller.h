@@ -73,7 +73,7 @@ public:
   void RequestScrollToLatest();
   void ApplyPolicy();
   void OnMessagesScroll();
-  /** The wide layout's hover bar is not drawn while the transcript scrolls: `messages--scrolling` is on the transcript
+  /** The pointer's hover bar is not drawn while the transcript scrolls: `messages--scrolling` is on the transcript
    *  from a scroll event until this much quiet (200 ms). OnMessagesScroll marks it; Tick (every frame) takes it off. */
   static constexpr std::chrono::milliseconds kScrollQuiet{200};
   void TickScrolling(std::chrono::steady_clock::time_point now);

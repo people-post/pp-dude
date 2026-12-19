@@ -148,6 +148,10 @@ hides on scroll.
 
 ## 7. The wide layout
 
+**Superseded** by [adaptive-layout](../adaptive-layout/) (AL002, 2026-12-18): every layout runs on these stacks; a
+split column shows the first page on the left and the top page beside it, and a layout change keeps every stack. The
+text below is what this project left as it was.
+
 Unchanged: panes, the sidebar, the pane headers. The stacks exist in phone layout only. A switch from phone to wide
 (a window widened, an iPad turned) maps the current tab's stack as today's switch does: its chat to the primary pane,
 the other entries to the wide pushed-page layer, settings to the settings pane; other tabs' stacks are dropped. A switch

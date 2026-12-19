@@ -115,7 +115,7 @@ bool CallShowsVideoKey(const ShellState& state, bool in_call_chat);
 
 /**
  * The wide call cards in a main pane's slot follow the PANE's width, not the window's (the main pane can be
- * 420dp, or 240dp with the side panel open: wide.rcss). As it narrows they give way in this order - the avatars (the
+ * 420dp, or 240dp with the side panel open: rail.rcss). As it narrows they give way in this order - the avatars (the
  * pair, the caller's, ours), then the keys' words (icon-only keys, still 44dp targets), then the secondary keys fold
  * into More (Show video, Speaker, Camera, Add people, More's own items; a video ring's voice answer becomes a small
  * key) with the tall cards' words above their keys - and never Mute and End (a call) or Decline and the answer (a

@@ -88,9 +88,9 @@ TEST_F(ViewCatalogTest, OnboardingIsAKnownView) {
   EXPECT_EQ(pbr::ViewCatalog::LoadBody("onboarding"), "<div>wizard</div>");
 }
 
-// The phone AI drawer (DEV/PLAN-minimal-nav.md C): ShellHost::MountAiDrawer loads it by key.
-TEST_F(ViewCatalogTest, TheAiDrawerIsAKnownView) {
-  EXPECT_EQ(pbr::ViewCatalog::ResolvePath("ai_drawer"), "views/ai_drawer.rml");
+// The AI list, one view for the phone drawer and the split list column: ShellHost::MountAiDrawer loads it by key.
+TEST_F(ViewCatalogTest, TheAiListIsAKnownView) {
+  EXPECT_EQ(pbr::ViewCatalog::ResolvePath("ai_list"), "views/ai_list.rml");
 }
 
 // Every registered key points at a real file, and every file under assets/views is registered
@@ -116,10 +116,10 @@ TEST(ViewCatalogAssetsTest, KeysAndViewFilesMatch) {
   }
 }
 
-// The recovery phrase's grid is a fragment the phone page (settings) and the desktop block (settings_section_security)
-// include by key. Without the key the include expanded to nothing on a device: the page showed its lead and button and
-// no cards (2026-11-19). The page tests inline the fragment themselves, so only the real catalog sees this.
-TEST(ViewCatalogAssetsTest, TheRecoveryGridIsExpandedIntoTheTwoLayoutsPageHosts) {
+// The recovery phrase's grid is a fragment the page host (settings_detail, through settings_subpages) includes by key.
+// Without the key the include expanded to nothing on a device: the page showed its lead and button and no cards
+// (2026-11-19). The page tests inline the fragment themselves, so only the real catalog sees this.
+TEST(ViewCatalogAssetsTest, TheRecoveryGridIsExpandedIntoThePageHost) {
   const std::filesystem::path assets(PP_BROWSER_ASSETS_DIR);
   pbr::ViewCatalog::ClearCache();
   pbr::IAssetLocator::SetInstance(nullptr);
@@ -132,28 +132,22 @@ TEST(ViewCatalogAssetsTest, TheRecoveryGridIsExpandedIntoTheTwoLayoutsPageHosts)
     std::filesystem::path root_;
   } locator(assets);
   pbr::IAssetLocator::SetInstance(&locator);
-  for (const char* host : {"settings", "settings_detail"}) {
-    const std::string body = pbr::ViewCatalog::LoadBody(host);
-    EXPECT_NE(body.find("recovery-grid"), std::string::npos) << host << " lost the recovery grid";
-    EXPECT_EQ(body.find("{{include:"), std::string::npos) << host << " has an include left";
-  }
+  const std::string body = pbr::ViewCatalog::LoadBody("settings_detail");
+  EXPECT_NE(body.find("recovery-grid"), std::string::npos) << "the page host lost the recovery grid";
+  EXPECT_EQ(body.find("{{include:"), std::string::npos) << "an include is left";
   pbr::ViewCatalog::ClearCache();
   pbr::IAssetLocator::SetInstance(nullptr);
 }
 
-// The wide layout mounts a page's own wide view when it has one; every other page, and the phone, keep their view.
-TEST(ViewCatalogKeyTest, TheWideLayoutPicksAPagesWideViewWhenItHasOne) {
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("chat", true), "chat_wide");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("composer", true), "composer_wide");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("chat", false), "chat");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("sidebar", true), "sidebar");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("chat_wide", false), "chat_wide");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("contacts", true), "contacts_wide");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("contact_detail", true), "contact_detail_wide");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("settings", true), "settings_wide");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("settings", false), "settings");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("contacts", false), "contacts");
-  EXPECT_EQ(pbr::ViewCatalog::KeyForLayout("contact_detail", false), "contact_detail");
+// One view file per piece (adaptive-layout AL005): no view has a wide copy, and none is registered.
+TEST(ViewCatalogKeyTest, NoViewHasAWideCopy) {
+  for (const std::string& path : pbr::ViewCatalog::KnownViewPaths()) {
+    EXPECT_EQ(path.find("_wide."), std::string::npos) << path;
+  }
+  for (const auto& entry :
+       std::filesystem::directory_iterator(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views")) {
+    EXPECT_EQ(entry.path().filename().string().find("_wide."), std::string::npos) << entry.path();
+  }
 }
 
 // A page's items in its stack's bar on phones are its `<key>_bar` view (projects/nav-stacks § 3); a page without items

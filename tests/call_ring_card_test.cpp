@@ -135,8 +135,9 @@ protected:
         context_, "shell", [this](ui::DataModelConstructor& ctor) { BindChatShellState(ctor, shell_); }));
     document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
     ASSERT_NE(document_, nullptr);
-    host_.State().layout_mode = LayoutMode::Expanded;
-    ShellLayout::SyncLayoutModeString(host_.State());
+    host_.State().column_layout = ColumnLayout::Split;
+    host_.State().rail = true;
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.State().titlebar_visible = false;
     // The wide chat page as a conversation shows it.
     chat_.use_messages_layout = true;
@@ -189,14 +190,28 @@ protected:
     }
   }
 
+  /** The wide column shows `key` on the shown tab: its stack holds just that (none: the tab's first page). */
+  void ShowInColumn(const std::string& key) {
+    while (ShellLayout::Stack(host_.State()).HasPages()) {
+      host_.PopTransient();
+    }
+    host_.ClearLocalBack("settings_detail");
+    host_.CloseChat();
+    if (key == "chat") {
+      host_.OpenChatHere("t1");
+    } else if (key == "settings_detail") {
+      host_.PushLocalBack("settings_detail", []() {});
+    } else if (key == "contact_detail") {
+      (void)host_.ShowPage({.key = key});
+    } else if (!key.empty() && key != "home") {
+      (void)host_.PushTransient({.key = key});
+    }
+  }
+
   /** The wide window showing `key` as the main pane (or the nav tab's empty state for ""). */
   void Show(const std::string& key, const NavTab tab = NavTab::Sessions) {
     host_.SelectNavTab(tab);
-    if (key.empty()) {
-      host_.ClearPrimaryPane();
-    } else {
-      host_.SetPrimaryPane(key);
-    }
+    ShowInColumn(key);
     host_.SyncLayout();
     Settle();
   }
@@ -382,7 +397,7 @@ protected:
 TEST_F(CallRingCardTest, InTheChatPageTheCardSitsUnderTheHeaderAndPushesTheTranscriptDown) {
   Show("chat");
   ui::Element* slot = Id("pane-call-slot-chat");
-  ASSERT_NE(slot, nullptr) << "chat_wide.rml has a call slot";
+  ASSERT_NE(slot, nullptr) << "the chat page has a call slot in a split";
   ui::Element* header = First("chat-header");
   ui::Element* wrap = First("chat-messages-wrap");
   ASSERT_NE(header, nullptr);
@@ -782,14 +797,14 @@ TEST_F(CallRingCardTest, ACardShownByALayoutSwitchDuringARingGetsTheGuard) {
   context_->SetDimensions({390, 800});
   host_.Update(context_);
   Settle();
-  ASSERT_EQ(host_.State().layout_mode, LayoutMode::Compact) << "the premise: the phone layout";
+  ASSERT_EQ(host_.State().column_layout, ColumnLayout::Stacked) << "the premise: the phone layout";
   StartRing();
   Later(2000);
   EXPECT_FALSE(ShellHostRingCardAccess::Guarded(host_));
   context_->SetDimensions({1280, 800});
   host_.Update(context_);
   Settle();
-  ASSERT_NE(host_.State().layout_mode, LayoutMode::Compact);
+  ASSERT_NE(host_.State().column_layout, ColumnLayout::Stacked);
   ASSERT_NE(Card(), nullptr);
   EXPECT_TRUE(ShellHostRingCardAccess::Guarded(host_)) << "the card just appeared";
   EXPECT_TRUE(Card()->IsClassSet("call-card--locked"));
@@ -914,17 +929,17 @@ TEST_F(CallRingCardTest, ARingUnderAPushedPageFloatsOverItAndComesBackWhenItIsPo
     Show("settings_detail", NavTab::Me);
     host_.PushTransient({.key = key, .rml_path = std::string("views/") + key + ".rml"});
     Settle();
-    ASSERT_NE(Id("shell-transient-layer"), nullptr);
+    ASSERT_NE(Id("shell-column-page"), nullptr);
     StartRing(Ring(key)); // a new ring each time: its own guard
     ASSERT_NE(Card(), nullptr);
     EXPECT_EQ(Holder(), "float") << "over the page, not in the slot under it";
-    EXPECT_EQ(Id("pane-call-ring-settings_detail")->GetNumChildren(), 0);
+    EXPECT_EQ(Id("pane-call-ring-settings_detail"), nullptr) << "the section is under the page in its column";
     const Box card = BoxOf(Card());
     EXPECT_LT(card.top, 40.f);
     EXPECT_GE(card.left, 0.f);
     EXPECT_LE(card.right, 1280.f);
     EXPECT_GT(Id("shell-call-ring-mount")->GetProperty<float>("z-index"),
-              Id("shell-transient-layer")->GetProperty<float>("z-index"));
+              Id("shell-column-page")->GetProperty<float>("z-index"));
     Later(700);
     ShellHostRingCardAccess::Tick(host_);
     Settle();
@@ -978,7 +993,7 @@ TEST_F(CallRingCardTest, ClosingForAnAnsweredCallAlsoPopsThePushedPages) {
   Settle();
   EXPECT_TRUE(host_.State().overlay_stack.empty());
   EXPECT_FALSE(ShellLayout::Stack(host_.State()).HasPages()) << "the pushed page went too";
-  EXPECT_EQ(Id("shell-transient-layer"), nullptr);
+  EXPECT_EQ(Id("shell-column-page"), nullptr);
 }
 
 // A notification tap (and a profile reset) closes the layers; the ring is not a layer and stays.
@@ -1005,11 +1020,39 @@ TEST_F(CallRingCardTest, TheCardsMountsAreBelowThePinGate) {
   EXPECT_GT(gate, Id("shell-dialog-mount")->GetProperty<float>("z-index"));
 }
 
+// The chat's header is one view (adaptive-layout AL005): a split mounts chat_bar.rml in the chat page's header strip,
+// stacked the stack bar has it and the strip stays empty, so the search field's id is in the window once either way.
+TEST_F(CallRingCardTest, TheChatsHeaderIsItsBarViewInTheStripInASplitAndInTheStackBarStacked) {
+  const auto search_fields = [this]() {
+    ui::ElementList found;
+    document_->QuerySelectorAll(found, "#search-input");
+    return found.size();
+  };
+  Show("chat");
+  ui::Element* strip = Id("pane-bar-chat");
+  ASSERT_NE(strip, nullptr);
+  EXPECT_NE(strip->QuerySelector(".chat-bar .chat-header"), nullptr) << "the split's strip holds the bar";
+  EXPECT_EQ(Count("chat-bar"), 1);
+  EXPECT_EQ(search_fields(), 1u);
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
+  host_.SyncLayout();
+  Settle();
+  ASSERT_TRUE(ShellLayout::ChatOpen(host_.State())) << "the premise: the chat stays open";
+  ASSERT_NE(Id("pane-bar-chat"), nullptr) << "the page keeps its strip, hidden";
+  EXPECT_EQ(Id("pane-bar-chat")->GetNumChildren(), 0) << "stacked, the strip is empty";
+  ASSERT_NE(Id("shell-stack-block"), nullptr);
+  EXPECT_NE(Id("shell-stack-block")->QuerySelector(".chat-bar"), nullptr) << "the stack bar holds it";
+  EXPECT_EQ(search_fields(), 1u);
+}
+
 // --- The phone is as it was ---------------------------------------------------------------------------------------
 
 TEST_F(CallRingCardTest, OnThePhoneLayoutTheRingIsTheRingPageWithNoCardAndNoGuard) {
-  host_.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();

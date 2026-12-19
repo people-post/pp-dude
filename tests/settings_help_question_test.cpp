@@ -116,7 +116,7 @@ TEST_F(SettingsHelpQuestionTest, TheHelpPageHasNoCrashReportSwitch) {
                            "settings.about.improve.title", "ask_setting_help("}) {
     EXPECT_EQ(about.find(gone), std::string::npos) << gone;
   }
-  EXPECT_EQ(about.find("settings-phone-only\">{{i18n:settings.about.improve"), std::string::npos);
+  EXPECT_EQ(about.find("{{i18n:settings.about.improve"), std::string::npos);
 }
 
 TEST_F(SettingsHelpQuestionTest, TheQuestionMarkIsABigEnoughTarget) {
