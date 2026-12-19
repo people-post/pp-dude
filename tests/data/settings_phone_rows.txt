@@ -230,10 +230,15 @@ settings_section_advanced_relays	{{i18n:settings.relay_offer.network}}
 settings_section_advanced_relays	data-value="relay_offer_network"
 settings_section_advanced_relays	{{i18n:settings.relay_offer.account}}
 settings_section_advanced_relays	data-value="relay_offer_account"
+settings_section_advanced_relays	{{relay_offer_networks}}
 settings_section_advanced_relays	{{i18n:settings.relay_offer.hint}}
 settings_section_advanced_relays	{{relay_offer_review}}
 settings_section_advanced_relays	{{relay_offer_error}}
 settings_section_advanced_relays	{{i18n:settings.relay_pay.asking}}
+settings_section_advanced_relays	{{relay_offer_mailbox}}
+settings_section_advanced_relays	{{relay_offer_store}}
+settings_section_advanced_relays	{{relay_offer_grace}}
+settings_section_advanced_relays	{{relay_offer_end}}
 settings_section_advanced_relays	data-event-click="review_relay_offer()"
 settings_section_advanced_relays	{{i18n:settings.relay_offer.review}}
 settings_section_advanced_relays	data-event-click="set_relay_offer()"
@@ -246,6 +251,10 @@ settings_section_advanced_relays	{{relay_pay_price}}
 settings_section_advanced_relays	{{relay_pay_state}}
 settings_section_advanced_relays	{{relay_pay_request}}
 settings_section_advanced_relays	{{relay_pay_before}}
+settings_section_advanced_relays	{{relay_pay_mailbox}}
+settings_section_advanced_relays	{{relay_pay_store}}
+settings_section_advanced_relays	{{relay_pay_grace}}
+settings_section_advanced_relays	{{relay_pay_end}}
 settings_section_advanced_relays	{{i18n:settings.relay_pay.hint}}
 settings_section_advanced_relays	{{i18n:settings.relay_pay.asking}}
 settings_section_advanced_relays	data-event-click="copy_relay_pay_request()"

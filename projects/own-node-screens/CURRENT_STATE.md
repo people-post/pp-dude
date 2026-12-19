@@ -41,6 +41,24 @@ gave every node one relay id), is fixed in the app by
 account with no seed, derived with the node's PeerId by pp-cpp-core v7.4.0 (`DeriveRelayOperatorSeed`) for one with a
 seed.
 
+**What a relay says of itself** (pp-specs NODE_RELAY_RECORDS.md § What the relay says of itself; pp-cpp-comms
+v0.42.0's `NodeRelayOffersAnswer`): Price for friends… fills the network with the one the relay takes payments on,
+words one it doesn't take (and a price where it takes none) before anything is signed, and signs within the relay's
+limits; a refusal for limits above its own brings them, and the next Sign keeps to them. A refusal says why: the network,
+the account, the ledger out of reach. Both panels show what the relay keeps (messages, storage while the store is on,
+the grace period) and its end notice, a friend's the offer's limits lowered to the relay's own where those are lower.
+Rules in `src/present/settings/RelayPayment.{h,cpp}`; the lines are model fields (`relay_offer_networks`,
+`relay_*_mailbox` / `_store` / `_grace` / `_end`), placed plain in both panels: the networks under the price
+form, and what the relay keeps as a card of wrapping lines, each shown only when it says something (until #1047).
+
+**The file screens** of pp-cpp-comms' file delivery (v0.44.0, its projects/file-delivery § The file ask): a received
+file the fetch could not get offers "Ask for it" on its failed card (`ConversationsFacade::AskForFile` on a worker,
+once a day per file), and the card's line says what the sender answered (not available, busy, cannot place it), else
+that we asked, before any retry line. The rule is `DecideFileAskNote` in `src/present/AttachmentRetryNote.{h,cpp}`,
+filled into the transcript's waiting card and the download card. "Asked" stays on the device that asked (sending it to
+the others would change the wire). The fetch itself, its ladder through the node, and "update the app to view" for an
+older app are pp-cpp-comms'.
+
 **Open: a restored device lists none of the owner's nodes.** Node relays live in the profile's `our_node_relays.json`,
 which nothing syncs or backs up (the account locker keeps only the https relays), so after a restore My relays shows no
 nodes until each is added again. What would close it: on restore, rebuild the list from the account card's

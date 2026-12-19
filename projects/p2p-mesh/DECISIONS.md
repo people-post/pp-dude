@@ -458,7 +458,7 @@ See [V027](https://github.com/people-post/pp-cpp-comms/blob/main/projects/p2p-av
 
 **Date:** 2026-09-02  
 **Status:** Accepted (implemented through **n2-hard**)  
-**Spec:** [MESH_DHT.md](../../docs/contracts/MESH_DHT.md), [DISCOVERY_ROADMAP.md](DISCOVERY_ROADMAP.md)  
+**Spec:** pp-cpp-mesh [docs/DHT.md](https://github.com/people-post/pp-cpp-mesh/blob/main/docs/DHT.md) (here as `MESH_DHT.md` until 2026-12-19), [DISCOVERY_ROADMAP.md](DISCOVERY_ROADMAP.md)  
 **Amends:** N015 (n2 after n-dir); N027 (bootstrap ∪ directory)
 
 **Decision:**

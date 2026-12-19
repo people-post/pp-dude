@@ -259,9 +259,10 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
   EXPECT_EQ(ShellConfig{}.compact_nav_height_dp, 66.f);
 }
 
-// The page says whether the tab bar shows over it (projects/nav-stacks NV008): it stays over Settings and the pages
-// pushed on it, above them, until a page that hides it (Contacts, the people picker's group pages) or a secret page.
-TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBarUntilAPageHidesIt) {
+// Settings shows the tab bar on its first page only, as Chats does on its list (projects/nav-stacks NV008, amended
+// 2026-12-19): a section, any page pushed over Settings or a secret page hides it. On Chats it stays over a pushed page,
+// above it, until a page that hides it (Contacts, the people picker's group pages).
+TEST(ShellLayoutRmlTest, SettingsKeepsTheTabBarOnItsFirstPageOnly) {
   ShellState state = WithChatPane(ColumnLayout::Stacked);
   SetChat(state, false);
   state.nav_tab = NavTab::Me;
@@ -279,19 +280,25 @@ TEST(ShellLayoutRmlTest, SettingsAndItsPushedPagesKeepTheTabBarUntilAPageHidesIt
   for (const char* key : {"settings_detail", "contact_detail", "blocked_people"}) {
     PopAllPages(state);
     push(key);
-    EXPECT_EQ(ShellLayout::CompactTabBarDp(state), ShellConfig{}.compact_nav_height_dp) << key;
-    EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\"")) << key;
-    EXPECT_TRUE(Has(root(), "shell-bottom-chrome--over-page")) << key << ": drawn above the pushed page";
+    EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << key;
+    EXPECT_FALSE(Has(root(), "id=\"shell-bottom-chrome\"")) << key;
+    EXPECT_TRUE(Has(root(), "shell-nav-page--no-tab-bar")) << key << ": Settings' page under clears no bar";
   }
-  // A page that hides it, and every page pushed on that one.
   PopAllPages(state);
+  EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\"")) << "back on its first page";
+
+  // Chats keeps it over a pushed page, drawn above it; a page that hides it hides it over every page pushed on that one.
+  state.nav_tab = NavTab::Sessions;
   push("contact_detail");
+  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), ShellConfig{}.compact_nav_height_dp);
+  EXPECT_TRUE(Has(root(), "shell-bottom-chrome--over-page")) << "drawn above the pushed page";
   push("people_picker", true);
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f);
   EXPECT_FALSE(Has(root(), "id=\"shell-bottom-chrome\""));
   push("contact_detail");
   EXPECT_FALSE(ShellLayout::TabBarShown(state)) << "a page over the one that hides it";
   PopAllPages(state);
+  state.nav_tab = NavTab::Me;
 
   // A secret page (the transfer code) is bare.
   state.secret_page_open = true;

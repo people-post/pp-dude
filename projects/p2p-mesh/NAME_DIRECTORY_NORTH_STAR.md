@@ -3,7 +3,7 @@
 **Status:** Accepted design (N029)  
 **Date:** 2026-09-02  
 **ADR:** [N029](DECISIONS.md#n029--name-directory-north-star-chain-later-http-now)  
-**Related:** [MESH_DIRECTORY.md](MESH_DIRECTORY.md) (N027), [DISCOVERY_ROADMAP.md](DISCOVERY_ROADMAP.md), [MESH_DHT.md](../../docs/contracts/MESH_DHT.md) (N028), [platform-integration](../../../pp-ledger/docs/architecture/PLATFORM_INTEGRATION.md)
+**Related:** [MESH_DIRECTORY.md](MESH_DIRECTORY.md) (N027), [DISCOVERY_ROADMAP.md](DISCOVERY_ROADMAP.md), pp-cpp-mesh [docs/DHT.md](https://github.com/people-post/pp-cpp-mesh/blob/main/docs/DHT.md) (N028), [platform-integration](../../../pp-ledger/docs/architecture/PLATFORM_INTEGRATION.md)
 
 ## North star (one paragraph)
 

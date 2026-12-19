@@ -1,6 +1,7 @@
 #include "present/settings/RelayPayment.h"
 
 #include "present/settings/NodeRelays.h"
+#include "present/settings/StorageManagerModel.h" // FormatByteSize
 #include "i18n/LocalizationService.h"
 
 #include <algorithm>
@@ -42,7 +43,40 @@ std::string Credits(const uint64_t amount) {
   return Tr("settings.relay_pay.credits", {{"amount", std::to_string(amount)}});
 }
 
+/** Whole days for `seconds`, a part day counted as one. */
+uint64_t Days(const uint64_t seconds) {
+  constexpr uint64_t kDay = 24ULL * 60 * 60;
+  return seconds / kDay + (seconds % kDay != 0 ? 1 : 0);
+}
+
+std::string Joined(const std::vector<std::string>& parts) {
+  std::string out;
+  for (const std::string& part : parts) {
+    out += out.empty() ? part : ", " + part;
+  }
+  return out;
+}
+
+/** `offer`'s three limits, each lowered to `relay`'s where that is lower. */
+RelayMailboxLimits Lowered(RelayMailboxLimits limits, const RelayMailboxLimits& relay) {
+  limits.retention_days = std::min(limits.retention_days, relay.retention_days);
+  limits.max_records = std::min(limits.max_records, relay.max_records);
+  limits.max_bytes = std::min(limits.max_bytes, relay.max_bytes);
+  return limits;
+}
+
+RelayMailboxLimits LimitsOf(const RelayOffer& offer) {
+  return {.retention_days = offer.retention_days, .max_records = offer.max_records, .max_bytes = offer.max_bytes};
+}
+
 } // namespace
+
+RelayReadableNetworks ReadableNetworksOf(const RelayOffersAnswer& answer) {
+  if (!answer.limits && answer.payment_networks.empty()) {
+    return std::nullopt;
+  }
+  return answer.payment_networks;
+}
 
 Roe<uint64_t> ReadLedgerAccountNumber(const std::string& text) {
   std::string digits;
@@ -57,7 +91,7 @@ Roe<uint64_t> ReadLedgerAccountNumber(const std::string& text) {
   return Error(Tr("settings.relay_offer.error.account"));
 }
 
-Roe<RelayOfferTerms> ReadRelayOfferDraft(const RelayOfferDraft& draft) {
+Roe<RelayOfferTerms> ReadRelayOfferDraft(const RelayOfferDraft& draft, const RelayReadableNetworks& readable) {
   const std::string price = Trimmed(draft.price);
   RelayOfferTerms terms;
   if (!price.empty()) {
@@ -70,11 +104,17 @@ Roe<RelayOfferTerms> ReadRelayOfferDraft(const RelayOfferDraft& draft) {
   if (terms.price == 0) {
     return terms; // free: nowhere to pay
   }
+  if (readable && readable->empty()) {
+    return Error(Tr("settings.relay_offer.error.no_network")); // the relay would refuse any price (no_network)
+  }
   const std::string network = Trimmed(draft.network);
   const bool control =
       std::any_of(network.begin(), network.end(), [](const unsigned char c) { return c < 0x20 || c == 0x7f; });
   if (network.empty() || network.size() > 256 || control) {
     return Error(Tr("settings.relay_offer.error.network"));
+  }
+  if (readable && std::find(readable->begin(), readable->end(), network) == readable->end()) {
+    return Error(Tr("settings.relay_offer.error.network_listed", {{"networks", Joined(*readable)}}));
   }
   auto account = ReadLedgerAccountNumber(draft.account);
   if (!account) {
@@ -90,31 +130,49 @@ std::optional<RelayOffer> FriendsOffer(const std::vector<RelayOffer>& offers) {
   return friends == offers.end() ? std::nullopt : std::optional<RelayOffer>(*friends);
 }
 
-RelayOfferDraft RelayOfferDraftOf(const std::optional<RelayOffer>& offer) {
+RelayOfferDraft RelayOfferDraftOf(const std::optional<RelayOffer>& offer, const RelayReadableNetworks& readable) {
   RelayOfferDraft draft;
-  if (!offer || !RelayOfferIsPriced(*offer)) {
-    return draft;
+  if (offer && RelayOfferIsPriced(*offer)) {
+    draft.price = std::to_string(offer->price_minor);
+    if (const auto pay_to = RelayOfferPayTo(*offer)) {
+      draft.network = pay_to->network_id;
+      draft.account = std::to_string(pay_to->account);
+    }
   }
-  draft.price = std::to_string(offer->price_minor);
-  if (const auto pay_to = RelayOfferPayTo(*offer)) {
-    draft.network = pay_to->network_id;
-    draft.account = std::to_string(pay_to->account);
+  if (draft.network.empty() && readable && readable->size() == 1) {
+    draft.network = readable->front();
   }
   return draft;
 }
 
-RelayOffer RelayOfferFor(const RelayOfferTerms& terms, const std::optional<RelayOffer>& held) {
+std::string RelayOfferNetworksText(const RelayReadableNetworks& readable) {
+  if (!readable) {
+    return {};
+  }
+  if (readable->empty()) {
+    return Tr("settings.relay_offer.networks.none");
+  }
+  if (readable->size() == 1) {
+    return Tr("settings.relay_offer.networks.one", {{"network", readable->front()}});
+  }
+  return Tr("settings.relay_offer.networks.several", {{"networks", Joined(*readable)}});
+}
+
+RelayOffer RelayOfferFor(const RelayOfferTerms& terms, const std::optional<RelayOffer>& held,
+                         const std::optional<RelayMailboxLimits>& relay) {
+  RelayMailboxLimits limits = held    ? LimitsOf(*held)
+                              : relay ? *relay
+                                      : RelayMailboxLimits{.retention_days = kDefaultOfferRetentionDays,
+                                                           .max_records = kDefaultOfferMaxRecords,
+                                                           .max_bytes = kDefaultOfferMaxBytes};
+  if (relay) {
+    limits = Lowered(limits, *relay);
+  }
   RelayOffer offer;
   offer.who = RelayOfferWho::Friends;
-  if (held) {
-    offer.retention_days = held->retention_days;
-    offer.max_records = held->max_records;
-    offer.max_bytes = held->max_bytes;
-  } else {
-    offer.retention_days = kDefaultOfferRetentionDays;
-    offer.max_records = kDefaultOfferMaxRecords;
-    offer.max_bytes = kDefaultOfferMaxBytes;
-  }
+  offer.retention_days = limits.retention_days;
+  offer.max_records = limits.max_records;
+  offer.max_bytes = limits.max_bytes;
   offer.price_minor = terms.price;
   offer.period = RelayOfferPeriod::Month;
   return offer;
@@ -136,17 +194,58 @@ std::string RelayOfferPriceText(const std::optional<RelayOffer>& offer) {
   return Tr("settings.relay_pay.per_month", {{"price", Credits(offer->price_minor)}});
 }
 
-std::string RelayOfferRefusalText(const RelayOfferSetOutcome outcome) {
-  switch (outcome) {
+std::string RelayOfferRefusalText(const RelayOfferSetResult& result) {
+  switch (result.outcome) {
     case RelayOfferSetOutcome::kTaken:
       return {};
     case RelayOfferSetOutcome::kPaymentUnavailable:
-      // The relay cannot read that ledger network: almost always a network id typed wrong.
-      return Tr("settings.relay_offer.refused.network");
+      switch (result.payment_reason) {
+        case RelayPaymentUnavailableReason::kNoAccount:
+          return Tr("settings.relay_offer.refused.account");
+        case RelayPaymentUnavailableReason::kLedgerUnreachable:
+          return Tr("settings.relay_offer.refused.ledger");
+        default:
+          // The relay cannot read that ledger network (a relay from before the reasons says none): almost always a
+          // network id typed wrong.
+          return Tr("settings.relay_offer.refused.network");
+      }
     case RelayOfferSetOutcome::kRefused:
+      if (result.limits) {
+        return Tr("settings.relay_offer.refused.limits");
+      }
       break;
   }
   return Tr("settings.relay_offer.refused.other");
+}
+
+RelayTermsView RelayTermsViewFor(const RelayOffersAnswer& answer, const std::optional<RelayOffer>& offer,
+                                 const int64_t now_ms) {
+  RelayTermsView view;
+  std::optional<RelayMailboxLimits> mailbox;
+  if (offer) {
+    mailbox = answer.limits ? Lowered(LimitsOf(*offer), answer.limits->mailbox) : LimitsOf(*offer);
+  } else if (answer.limits) {
+    mailbox = answer.limits->mailbox;
+  }
+  if (mailbox) {
+    view.mailbox = Tr("settings.relay_terms.mailbox", {{"days", std::to_string(mailbox->retention_days)},
+                                                       {"records", std::to_string(mailbox->max_records)},
+                                                       {"size", FormatByteSize(mailbox->max_bytes)}});
+  }
+  if (answer.limits && answer.limits->store) {
+    const RelayStoreLimits& store = *answer.limits->store;
+    view.store = Tr("settings.relay_terms.store",
+                    {{"quota", FormatByteSize(store.quota_bytes)}, {"size", FormatByteSize(store.max_blob_bytes)}});
+  }
+  if (answer.limits && answer.limits->grace_s > 0) {
+    view.grace = Tr("settings.relay_terms.grace", {{"days", std::to_string(Days(answer.limits->grace_s))}});
+  }
+  if (answer.end && answer.end->ends_at > 0) {
+    view.end = answer.end->ends_at > now_ms
+                   ? Tr("settings.relay_terms.end", {{"date", NodeRelayDay(answer.end->ends_at)}})
+                   : Tr("settings.relay_terms.ended");
+  }
+  return view;
 }
 
 RelayPayView RelayPayViewFor(const NodeRelayPayment& payment, const int64_t now_ms) {

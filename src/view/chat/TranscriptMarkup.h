@@ -120,7 +120,8 @@ bool DropPictureImages(std::string& rml);
 
 // ---- Downloads and uploads.
 
-/** Where a card that is not downloaded stands: its ring, its Download button, or its failed line with Retry. */
+/** Where a card that is not downloaded stands: its ring, its Download button, or its failed line with Retry (and "Ask
+ *  for it" where the file ask offers it). */
 enum class AttachmentFetch { Downloading, Pending, Failed };
 /**
  * The state part of a card that is not downloaded as the element a tap on it redraws on its own: `dl-card` is the
@@ -128,9 +129,12 @@ enum class AttachmentFetch { Downloading, Pending, Failed };
  * file's percent sits. The inner markup alone is what a download's progress puts in the element (no row is rebuilt).
  */
 std::string DownloadStateCardRml(const std::string& message_id, AttachmentFetch fetch, const std::string& key,
-                                 int percent, bool percent_in_disc);
+                                 int percent, bool percent_in_disc, const std::string& failed_note_key = {},
+                                 bool offer_ask = false);
+/** `failed_note_key`: a failed card's line in place of the generic one; `offer_ask`: "Ask for it" beside Retry. */
 std::string DownloadStateCardInnerRml(const std::string& message_id, AttachmentFetch fetch, const std::string& key,
-                                      int percent, bool percent_in_disc, const std::string& failed_note_key = {});
+                                      int percent, bool percent_in_disc, const std::string& failed_note_key = {},
+                                      bool offer_ask = false);
 
 /**
  * The one switch between the two ways of showing progress: true, the ring filled clockwise from 12 o'clock by the
@@ -281,6 +285,10 @@ struct TranscriptWaitingCard {
   std::string download_key;
   int download_percent = -1;
   bool percent_in_disc = true;
+  /** Failed: the line's locale key in place of the generic one (the file ask's); empty: the generic line. */
+  std::string failed_note_key;
+  /** Failed: "Ask for it" (ask_for_file) beside Retry. */
+  bool offer_ask = false;
   TranscriptTime time;
 };
 /** One tappable or highlighted piece of a message's text. */

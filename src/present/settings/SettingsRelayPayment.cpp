@@ -16,6 +16,12 @@ namespace {
 /** A quote buys one month: the friend pays again when it runs out (the plain screen asks for no count). */
 constexpr uint64_t kQuotePeriods = 1;
 
+/** What Check again brings back: the payment, and what the relay says of itself (none when it could not be read). */
+struct PayAnswer {
+  Roe<NodeRelayPayment> payment;
+  std::optional<RelayOffersAnswer> offers;
+};
+
 } // namespace
 
 SettingsRelayPayment::SettingsRelayPayment(const SettingsCommands& commands, std::function<int64_t()> now_ms)
@@ -72,14 +78,25 @@ void SettingsRelayPayment::Close() {
   ++opened_;
   relay_id_.clear();
   held_.reset();
+  answer_ = {};
   terms_.reset();
   request_.clear();
   model_.state() = view::RelayPaymentModel::State{.busy = busy_};
   model_.Changed();
 }
 
+void SettingsRelayPayment::ShowOfferTerms() {
+  auto& state = model_.state();
+  const RelayTermsView terms = RelayTermsViewFor(answer_, std::nullopt, Now()); // the relay's own: what it enforces
+  state.offer_networks = RelayOfferNetworksText(ReadableNetworksOf(answer_)).c_str();
+  state.offer_mailbox = terms.mailbox.c_str();
+  state.offer_store = terms.store.c_str();
+  state.offer_grace = terms.grace.c_str();
+  state.offer_end = terms.end.c_str();
+}
+
 void SettingsRelayPayment::OpenPrice(const std::string& relay_id, const std::string& title) {
-  auto read = commands_.node_relay_friends_offer;
+  auto read = commands_.node_relay_offers;
   if (relay_id.empty() || busy_ || !read || !commands_.set_node_relay_offer) {
     return;
   }
@@ -89,21 +106,23 @@ void SettingsRelayPayment::OpenPrice(const std::string& relay_id, const std::str
   state.offer_open = true;
   state.offer_title = title.c_str();
   model_.Changed();
-  Run<Roe<std::optional<RelayOffer>>>(
-      [read, relay_id]() { return read(relay_id); },
-      [this](Roe<std::optional<RelayOffer>> offer) {
-        auto& state = model_.state();
-        if (!offer) {
-          state.offer_error = RelayPaymentFailureText(offer.error()).c_str();
-          return;
-        }
-        held_ = *offer;
-        const RelayOfferDraft draft = RelayOfferDraftOf(held_);
-        state.offer_now = Tr("settings.relay_offer.now", {{"price", RelayOfferPriceText(held_)}}).c_str();
-        state.offer_price = draft.price.c_str();
-        state.offer_network = draft.network.c_str();
-        state.offer_account = draft.account.c_str();
-      });
+  Run<Roe<RelayOffersAnswer>>([read, relay_id]() { return read(relay_id); },
+                              [this](Roe<RelayOffersAnswer> answer) {
+                                auto& state = model_.state();
+                                if (!answer) {
+                                  state.offer_error = RelayPaymentFailureText(answer.error()).c_str();
+                                  return;
+                                }
+                                answer_ = std::move(*answer);
+                                held_ = FriendsOffer(answer_.offers);
+                                ShowOfferTerms();
+                                const RelayOfferDraft draft = RelayOfferDraftOf(held_, ReadableNetworksOf(answer_));
+                                state.offer_now =
+                                    Tr("settings.relay_offer.now", {{"price", RelayOfferPriceText(held_)}}).c_str();
+                                state.offer_price = draft.price.c_str();
+                                state.offer_network = draft.network.c_str();
+                                state.offer_account = draft.account.c_str();
+                              });
 }
 
 void SettingsRelayPayment::Review() {
@@ -113,7 +132,8 @@ void SettingsRelayPayment::Review() {
   }
   auto terms = ReadRelayOfferDraft(RelayOfferDraft{.price = state.offer_price.c_str(),
                                                    .network = state.offer_network.c_str(),
-                                                   .account = state.offer_account.c_str()});
+                                                   .account = state.offer_account.c_str()},
+                                   ReadableNetworksOf(answer_));
   if (!terms) {
     state.offer_error = terms.error().message.c_str();
     model_.Changed();
@@ -141,17 +161,24 @@ void SettingsRelayPayment::Set() {
     return;
   }
   // Each Set signs anew as of now (the hub's issued_at): a newer offer the relay takes (pp-specs #89).
-  const RelayOffer offer = RelayOfferFor(*terms_, held_);
-  Run<Roe<RelayOfferSetOutcome>>(
+  const std::optional<RelayMailboxLimits> relay =
+      answer_.limits ? std::optional<RelayMailboxLimits>(answer_.limits->mailbox) : std::nullopt;
+  const RelayOffer offer = RelayOfferFor(*terms_, held_, relay);
+  Run<Roe<RelayOfferSetResult>>(
       [set, relay_id = relay_id_, offer, pay_to = terms_->pay_to]() { return set(relay_id, offer, pay_to); },
-      [this](Roe<RelayOfferSetOutcome> outcome) {
+      [this](Roe<RelayOfferSetResult> result) {
         auto& state = model_.state();
         state.offer_reviewing = false;
-        if (!outcome) {
-          state.offer_error = RelayPaymentFailureText(outcome.error()).c_str();
+        if (!result) {
+          state.offer_error = RelayPaymentFailureText(result.error()).c_str();
           return;
         }
-        if (const std::string refused = RelayOfferRefusalText(*outcome); !refused.empty()) {
+        if (result->limits) {
+          // Promised more than the relay keeps now: the next Sign keeps to its limits (NODE_RELAY_RECORDS.md).
+          answer_.limits = result->limits;
+          ShowOfferTerms();
+        }
+        if (const std::string refused = RelayOfferRefusalText(*result); !refused.empty()) {
           state.offer_error = refused.c_str();
           return;
         }
@@ -178,17 +205,33 @@ void SettingsRelayPayment::CheckPay() {
   if (!model_.state().pay_open || busy_ || !pay) {
     return;
   }
-  Run<Roe<NodeRelayPayment>>(
-      [pay, relay_id = relay_id_, now = Now()]() -> Roe<NodeRelayPayment> {
+  Run<PayAnswer>(
+      [pay, offers = commands_.node_relay_offers, relay_id = relay_id_, now = Now()]() -> PayAnswer {
         // The status first: a pending quote keeps its reference, so a payment already sent to it is not lost.
         auto status = pay(relay_id, 0);
-        if (!status || RelayPayStatusSuffices(*status, now)) {
-          return status;
+        PayAnswer answer{.payment = (!status || RelayPayStatusSuffices(*status, now)) ? std::move(status)
+                                                                                      : pay(relay_id, kQuotePeriods)};
+        if (offers) {
+          if (auto read = offers(relay_id)) {
+            answer.offers = std::move(*read);
+          }
         }
-        return pay(relay_id, kQuotePeriods);
+        return answer;
       },
-      [this](Roe<NodeRelayPayment> payment) {
+      [this](PayAnswer answer) {
         auto& state = model_.state();
+        // What the relay keeps for us: the owner's offer as the payment checked it, else as the offers say.
+        RelayTermsView terms;
+        if (answer.offers) {
+          const std::optional<RelayOffer> offer =
+              answer.payment && answer.payment->offer ? answer.payment->offer : FriendsOffer(answer.offers->offers);
+          terms = RelayTermsViewFor(*answer.offers, offer, Now());
+        }
+        state.pay_mailbox = terms.mailbox.c_str();
+        state.pay_store = terms.store.c_str();
+        state.pay_grace = terms.grace.c_str();
+        state.pay_end = terms.end.c_str();
+        const Roe<NodeRelayPayment>& payment = answer.payment;
         if (!payment) {
           request_.clear();
           state.pay_price = "";

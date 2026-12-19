@@ -235,7 +235,7 @@ The serving node's link table is measured ([pp-node STRESS_LAB.md](https://githu
 
 ### Mesh DHT (n2)
 
-Spec: [MESH_DHT.md](../contracts/MESH_DHT.md), ADR [N028](../../projects/p2p-mesh/DECISIONS.md#n028--amp-native-mesh-dht-find_peer-v1). Implemented through **n2-hard**.
+Spec: pp-cpp-mesh [docs/DHT.md](https://github.com/people-post/pp-cpp-mesh/blob/main/docs/DHT.md), ADR [N028](../../projects/p2p-mesh/DECISIONS.md#n028--amp-native-mesh-dht-find_peer-v1). Implemented through **n2-hard**.
 
 | Field | Default | Notes |
 |-------|---------|-------|
@@ -243,7 +243,7 @@ Spec: [MESH_DHT.md](../contracts/MESH_DHT.md), ADR [N028](../../projects/p2p-mes
 | `mesh.dht.record_ttl_seconds` | `3600` | Self `peer_routing` record TTL; re-publish at ttl/2 when enabled. |
 | `mesh.dht.find_peer_timeout_ms` | `5000` | Consumer FIND_PEER timeout. |
 | `mesh.dht.max_concurrent_lookups` | `4` | In-flight lookup cap. |
-| `mesh.dht.k_bucket_size` | `20` | Kademlia *k*; wire default matches [MESH_DHT.md](../contracts/MESH_DHT.md). |
+| `mesh.dht.k_bucket_size` | `20` | Kademlia *k*; wire default matches pp-cpp-mesh [docs/DHT.md](https://github.com/people-post/pp-cpp-mesh/blob/main/docs/DHT.md). |
 | `mesh.dht.inbound_ops_per_peer_per_window` | `60` | Inbound FIND_PEER/STORE grants per remote peer per window. |
 | `mesh.dht.inbound_rate_window_seconds` | `60` | Sliding window for inbound rate limit. |
 | `mesh.dht.soft_reputation_penalty_threshold` | `3` | Bad FIND_PEER replies before cooldown. |

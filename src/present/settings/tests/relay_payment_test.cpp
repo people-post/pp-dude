@@ -129,10 +129,25 @@ TEST(RelayPaymentTest, TheFieldsStartFromTheFriendsOffer) {
 
 TEST(RelayPaymentTest, ARefusedOfferIsWordedAndAnUnknownNetworkPointsAtTheNetworkId) {
   LoadLocales();
-  EXPECT_EQ(RelayOfferRefusalText(RelayOfferSetOutcome::kTaken), "");
-  EXPECT_NE(RelayOfferRefusalText(RelayOfferSetOutcome::kPaymentUnavailable).find("network ID is probably wrong"),
+  EXPECT_EQ(RelayOfferRefusalText({.outcome = RelayOfferSetOutcome::kTaken}), "");
+  EXPECT_NE(RelayOfferRefusalText({.outcome = RelayOfferSetOutcome::kPaymentUnavailable})
+                .find("network ID is probably wrong"),
+            std::string::npos)
+      << "a relay from before the reasons";
+  EXPECT_NE(RelayOfferRefusalText({.outcome = RelayOfferSetOutcome::kPaymentUnavailable,
+                                   .payment_reason = RelayPaymentUnavailableReason::kNoNetwork})
+                .find("network ID is probably wrong"),
             std::string::npos);
-  EXPECT_FALSE(RelayOfferRefusalText(RelayOfferSetOutcome::kRefused).empty());
+  EXPECT_EQ(RelayOfferRefusalText({.outcome = RelayOfferSetOutcome::kPaymentUnavailable,
+                                   .payment_reason = RelayPaymentUnavailableReason::kNoAccount}),
+            "The ledger has no account with that number on this network. Check it against your wallet.");
+  EXPECT_EQ(RelayOfferRefusalText({.outcome = RelayOfferSetOutcome::kPaymentUnavailable,
+                                   .payment_reason = RelayPaymentUnavailableReason::kLedgerUnreachable}),
+            "Your relay couldn't reach the ledger to check the account. Try again in a while.");
+  EXPECT_FALSE(RelayOfferRefusalText({.outcome = RelayOfferSetOutcome::kRefused}).empty());
+  EXPECT_NE(RelayOfferRefusalText({.outcome = RelayOfferSetOutcome::kRefused, .limits = RelayLimits{}})
+                .find("keeps less than this offer promised"),
+            std::string::npos);
 }
 
 TEST(RelayPaymentTest, APendingQuoteAsksForTheAmountWithTheRequestToCopy) {
@@ -219,4 +234,74 @@ TEST(RelayPaymentTest, TheStatusAnswersUnlessANewQuoteIsNeeded) {
   EXPECT_FALSE(RelayPayStatusSuffices(expired, now));
   expired.quote.seen = 500; // a late payment on it still counts: shown
   EXPECT_TRUE(RelayPayStatusSuffices(expired, now));
+}
+
+// NODE_RELAY_RECORDS.md § What the relay says of itself: the networks it reads bound the price form (none said: a
+// relay from before them, typed freely; said and empty: free only).
+TEST(RelayPaymentTest, TheNetworksTheRelayReadsFillAndBoundTheNetworkField) {
+  LoadLocales();
+  EXPECT_FALSE(ReadableNetworksOf({}));
+  EXPECT_EQ(ReadableNetworksOf({.limits = RelayLimits{}}), std::vector<std::string>{}) << "said: reads none";
+  EXPECT_EQ(ReadableNetworksOf({.payment_networks = {"a"}}), std::vector<std::string>{"a"});
+
+  EXPECT_EQ(RelayOfferNetworksText(std::nullopt), "");
+  EXPECT_EQ(RelayOfferNetworksText(std::vector<std::string>{"pp-testnet"}), "Your relay takes payments on pp-testnet.");
+  EXPECT_EQ(RelayOfferNetworksText(std::vector<std::string>{"a", "b"}),
+            "Your relay takes payments on these networks: a, b.");
+  EXPECT_FALSE(RelayOfferNetworksText(std::vector<std::string>{}).empty());
+
+  EXPECT_EQ(RelayOfferDraftOf(std::nullopt, std::vector<std::string>{"pp-testnet"}).network, "pp-testnet");
+  EXPECT_EQ(RelayOfferDraftOf(std::nullopt, std::vector<std::string>{"a", "b"}).network, "") << "a choice to make";
+  EXPECT_EQ(RelayOfferDraftOf(Priced(5), std::vector<std::string>{"pp-testnet"}).network, "pp-devnet")
+      << "the offer's own network stays (the relay refuses it at Sign if it reads it no more)";
+
+  const RelayOfferDraft priced{.price = "5", .network = "pp-devnet", .account = "42"};
+  EXPECT_TRUE(ReadRelayOfferDraft(priced, std::vector<std::string>{"pp-testnet", "pp-devnet"}));
+  EXPECT_EQ(ReadRelayOfferDraft(priced, std::vector<std::string>{"pp-testnet"}).error().message,
+            "Type one of the networks your relay takes payments on: pp-testnet.");
+  EXPECT_FALSE(ReadRelayOfferDraft(priced, std::vector<std::string>{})) << "a price where no network is read";
+  EXPECT_TRUE(ReadRelayOfferDraft({.price = "0"}, std::vector<std::string>{})) << "free needs no network";
+}
+
+TEST(RelayPaymentTest, TheOfferKeepsWithinTheRelaysOwnLimits) {
+  const RelayOfferTerms terms{.price = 0};
+  const RelayMailboxLimits relay{.retention_days = 14, .max_records = 8000, .max_bytes = 1 << 19};
+  const RelayOffer held = RelayOfferFor(terms, Priced(9), relay);
+  EXPECT_EQ(held.retention_days, 14u) << "30 lowered";
+  EXPECT_EQ(held.max_records, 5000u);
+  EXPECT_EQ(held.max_bytes, 1u << 19) << "1 MiB lowered";
+
+  const RelayOffer first = RelayOfferFor(terms, std::nullopt, relay);
+  EXPECT_EQ(first.retention_days, 14u) << "no offer held: the relay's own";
+  EXPECT_EQ(first.max_records, 8000u);
+}
+
+// What a relay keeps, in lines: a friend sees the offer's mailbox lowered to the relay's own, the store while it is on,
+// the grace period and the end notice.
+TEST(RelayPaymentTest, TheRelaysTermsAreLinesAndAFriendSeesTheLowerOfOfferAndRelay) {
+  LoadLocales();
+  EXPECT_EQ(RelayTermsViewFor({}, std::nullopt, kMarch1st2027).mailbox, "") << "nothing said";
+
+  RelayOffersAnswer answer{
+      .limits = RelayLimits{
+          .grace_s = 30 * 86400,
+          .mailbox = {.retention_days = 3, .max_records = 1000, .max_bytes = 16 * 1024 * 1024},
+          .store = RelayStoreLimits{.quota_bytes = 256ULL * 1024 * 1024, .max_blob_bytes = 64ULL * 1024 * 1024}}};
+  answer.end = RelayEndNotice{.ends_at = kMarch1st2027 + 10 * kDay};
+  const RelayTermsView friend_view = RelayTermsViewFor(answer, Priced(5), kMarch1st2027);
+  EXPECT_EQ(friend_view.mailbox, "Keeps messages for 3 days: up to 1000 messages, 1.0 MB.")
+      << "the offer's 30 days lowered to the relay's 3; its 5000 records to 1000";
+  EXPECT_EQ(friend_view.store, "Storage: 256 MB for each person, files up to 64 MB.");
+  EXPECT_EQ(friend_view.grace, "If you stop using it, you have 30 days to take your things out.");
+  EXPECT_EQ(friend_view.end, "This relay stops on 2027-03-11.");
+
+  EXPECT_EQ(RelayTermsViewFor(answer, std::nullopt, kMarch1st2027 + 11 * kDay).end, "This relay has stopped.");
+  answer.end->ends_at = 0;
+  EXPECT_EQ(RelayTermsViewFor(answer, std::nullopt, kMarch1st2027).end, "") << "a notice withdrawn";
+  answer.limits->store.reset();
+  answer.limits->grace_s = 0;
+  const RelayTermsView own = RelayTermsViewFor(answer, std::nullopt, kMarch1st2027);
+  EXPECT_EQ(own.mailbox, "Keeps messages for 3 days: up to 1000 messages, 16 MB.");
+  EXPECT_EQ(own.store, "") << "the store off";
+  EXPECT_EQ(own.grace, "");
 }

@@ -174,8 +174,8 @@ bytes, product types stay in pp-browser; its threads and rules are its
 
 Left for later, each its own change:
 
-- **Mesh wire contracts** (`MESH_DHT.md`, the mesh parts of `L4_PROTOCOL_KINDS.md` / `WIRE_SCHEMAS.md`) move to
-  pp-cpp-mesh's `docs/`; this repo links them. The media channels and frames are already in pp-specs
+- **Mesh wire contracts** (the mesh parts of `L4_PROTOCOL_KINDS.md` / `WIRE_SCHEMAS.md`) move to pp-cpp-mesh's `docs/`;
+  this repo links them. The DHT's has: pp-cpp-mesh [docs/DHT.md](https://github.com/people-post/pp-cpp-mesh/blob/main/docs/DHT.md). The media channels and frames are already in pp-specs
   ([contracts/media](https://github.com/people-post/pp-specs/tree/main/contracts/media)).
 - **App protocol policies still in the mesh:** `l4/shared/ProductChannelPolicies.h` names pp-browser's
   realtime and blob protocols — they belong with the app, which hands its policies in with

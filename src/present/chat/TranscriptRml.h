@@ -41,15 +41,6 @@ std::string EditedTimeLabel(const ThreadMessage& message, const std::string& tim
  */
 std::string PictureBubbleClipRml(const std::string& message_id, const std::string& hash_hex,
                                  const TranscriptAttachmentView& view);
-/**
- * The state part of a card that is not downloaded (Downloading: the ring; Pending: the Download button; any other: the
- * failed line and Retry): DownloadStateCardRml. The inner markup alone is what DownloadCards puts in the element when
- * the state changes (no row is rebuilt).
- */
-std::string DownloadStateRml(const std::string& message_id, AttachmentDownloadState state, const std::string& key,
-                             int percent, bool percent_in_disc);
-std::string DownloadStateInnerRml(const std::string& message_id, AttachmentDownloadState state, const std::string& key,
-                                  int percent, bool percent_in_disc, const std::string& failed_note_key = {});
 /** What a not-ready card shows for `state`: its ring, its Download button or its failed line; none for a state no
  *  not-ready card shows (Ready, TooLarge). */
 std::optional<AttachmentFetch> NotReadyCardFetch(AttachmentDownloadState state);

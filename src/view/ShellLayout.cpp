@@ -175,7 +175,12 @@ bool ShellLayout::EntryHidesTabBar(const NavEntry& entry) {
 }
 
 bool ShellLayout::TabBarShown(const ShellState& state) {
-  if (state.rail || (state.nav_tab == NavTab::Me && state.secret_page_open)) {
+  if (state.rail) {
+    return false;
+  }
+  // Settings shows the capsule on its first page only, as Chats does on its list (NV008, Hongwei 2026-12-19): a section
+  // or a page pushed over it hides it, and so does a secret page.
+  if (state.nav_tab == NavTab::Me && (state.secret_page_open || Stack(state).HasPages())) {
     return false;
   }
   const std::vector<NavEntry>& entries = Stack(state).Entries();

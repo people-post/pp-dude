@@ -183,13 +183,14 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
   EXPECT_EQ(ShellInterruption::ResolveFrost(page_over_chat).bottom, CompactChromeFrostSurface::None)
       << "a page pushed over a chat has no tab bar; the composer under it does not blur";
 
-  // Settings keeps the tab bar, also under its pushed pages: top = the stack bar, bottom = the tab bar.
+  // Settings keeps the tab bar on its first page only (NV008, amended): a page pushed on it has the stack bar on top and
+  // nothing at the bottom.
   PaneState settings_page;
   settings_page.spec.key = "contact_detail";
   ShellState compact_settings_frost = compact_me_frost;
   ShellLayout::Stack(compact_settings_frost).PushPage(settings_page);
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).top, CompactChromeFrostSurface::StackBar);
-  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).bottom, CompactChromeFrostSurface::BottomNav);
+  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).bottom, CompactChromeFrostSurface::None);
   compact_settings_frost.secret_page_open = true;
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).bottom, CompactChromeFrostSurface::None)
       << "a secret page has no bar";
@@ -1147,7 +1148,7 @@ TEST(ShellHostPhoneTabsTest, ATabTapOnSettingsKeepsItsStackForTheWayBack) {
   host.PushTransient({.key = "contact_detail"});
   host.PushTransient({.key = "blocked_people"});
   ASSERT_EQ(ShellLayout::Stack(host.State()).PageCount(), 2u);
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), ShellConfig{}.compact_nav_height_dp);
+  EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), 0.f) << "the bar is on Settings' first page only";
 
   host.OnNavTabClicked("home");
   EXPECT_EQ(host.State().nav_tab, NavTab::Home);

@@ -685,6 +685,11 @@ private:
   /** A tap on a download's ring (cancel_attachment_download): it stops and becomes a Download row. */
   void CancelAttachmentDownload(const std::string& message_id);
   void RetryAttachmentDownload(const std::string& message_id);
+  /**
+   * "Ask for it" on a failed card of a received file (pp-cpp-comms projects/file-delivery § The file ask): asks the
+   * sender on a worker; a refusal to ask says why. The card shows "asked" when the hub tells the change.
+   */
+  void AskForFile(const std::string& message_id);
   void SyncComposerInputState() override;
   void DeleteMessageForMe(const std::string& message_id) override;
   void DeleteMessageForEveryone(const std::string& message_id) override;

@@ -5570,6 +5570,30 @@ void ChatController::RetryAttachmentDownload(const std::string& message_id) {
   ShowDownloadCard(message_id);
 }
 
+void ChatController::AskForFile(const std::string& message_id) {
+  if (!messaging_ready_ || !facade_ || message_id.empty()) {
+    return;
+  }
+  log().info << "file ask: tapped";
+  AppRuntime::PostWorkerNormal(
+      [facade = facade_, thread_id = ActiveThreadId(), message_id, alive = std::weak_ptr<int>(chat_window_alive_)]() {
+        if (!alive.lock()) {
+          return;
+        }
+        const Roe<void> asked = facade->AskForFile(thread_id, message_id); // a lane send: blocks briefly
+        if (asked) {
+          return; // the hub tells the change: the card redraws to "asked"
+        }
+        const std::string why = FileAskErrorText(asked.error().code);
+        AppRuntime::PostUI([alive, why]() {
+          if (!alive.lock()) {
+            return;
+          }
+          UserFeedback::Fail(why); // nothing changed: the card stays as it was
+        });
+      });
+}
+
 void ChatController::DownloadAttachment(const std::string& message_id) {
   if (!messaging_ready_ || !facade_ || message_id.empty()) {
     return;
@@ -5613,6 +5637,14 @@ std::optional<DownloadRings::CardState> ChatController::DownloadCardState(const 
       card.note_key = key;
       log().info << "attachment retry: not downloaded, reason=" << RetryNoteWord(note);
     }
+  }
+  if (view.state == AttachmentDownloadState::Failed) {
+    // The file ask's line (the sender's answer, or that we asked) comes before a retry's.
+    const FileAskNote ask = DecideFileAskNote(view.ask);
+    if (ask.note_key != nullptr) {
+      card.note_key = ask.note_key;
+    }
+    card.offer_ask = ask.offer_ask;
   }
   if (!fetch) {
     return std::nullopt; // no not-ready card shows this state
@@ -7789,6 +7821,12 @@ ChatActions ChatController::MakeChatActions() {
       return;
     }
     RetryAttachmentDownload(message_id);
+  };
+  a.ask_for_file = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    AskForFile(message_id);
   };
   a.clear_history = [this] { OnClearHistory(); };
   a.forget_memory = [this] { OnForgetMemory(); };
