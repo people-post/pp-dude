@@ -172,8 +172,9 @@ protected:
         "<button id=\"sel_adv\" data-event-click=\"select_section('advanced')\">x</button>"
         "<p id=\"sp\">{{security_page}}</p><p id=\"spt\">{{security_page_title}}</p><p id=\"sel\">{{selected_id}}</p>"
         "</div>" +
-        (Wide() ? "<div class=\"shell-columns column--wide\">" + ExpandedView("settings_detail")
-                : "<div class=\"shell-columns column--narrow\"><div class=\"shell-layer shell-layer-compact\">" +
+        (Wide() ? "<div id=\"shell-columns\" class=\"shell-columns column--wide\">" + ExpandedView("settings_detail")
+                : "<div id=\"shell-columns\" class=\"shell-columns column--narrow\"><div class=\"shell-layer "
+                  "shell-layer-compact\">" +
                       StackedSettings() + "</div>") +
         "</div><div id=\"sections\" data-model=\"settings\">" + ExpandedView("settings_sections") +
         "</div></body></rml>");

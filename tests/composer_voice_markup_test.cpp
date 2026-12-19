@@ -68,7 +68,9 @@ public:
     const auto localized = LocalizationService::Instance().LocalizeText(body.str());
     document = context->LoadDocumentFromMemory(
         "<rml><head><style>" + ReadAll(std::string(PP_BROWSER_ASSETS_DIR) + "/themes/components.rcss") +
-        "</style></head><body>" + wrap_open_ + localized + wrap_close_ + "</body></rml>");
+        (wide_sheet_ ? ReadAll(std::string(PP_BROWSER_ASSETS_DIR) + "/themes/wide.rcss") : std::string()) +
+        "</style></head><body><div id=\"shell-columns\" class=\"shell-columns " + column_ + "\">" + wrap_open_ +
+        localized + wrap_close_ + "</div></body></rml>");
     ASSERT_NE(document, nullptr);
     document->Show();
   }
@@ -182,6 +184,9 @@ public:
   std::string wrap_open_;
   std::string wrap_close_;
   std::string view_ = "composer.rml";
+  /** The column the composer is in (adaptive-layout DESIGN § 4): narrow is the stacked chat's, wide the split pane's. */
+  std::string column_ = "column--narrow input--touch";
+  bool wide_sheet_ = false; // wide.rcss too (the split's composer rules)
   NullRender renderer;
   bool initialized = false;
   ui::Context* context = nullptr;
@@ -189,9 +194,21 @@ public:
   ChatScreenState state;
 };
 
-// Desktop layout (Kenneth 2026-10-31, emoji moved right 2026-11-10): [toggle] [pill: input | clip | camera] [emoji] [send, only with text]; voice
-// mode [toggle] [bar]; a status row above the pill only when something needs saying. Phones: see ComposerPhoneRowTest.
-TEST_F(ComposerVoiceMarkupTest, TextModeWithoutADraftShowsTheToggleThePillAndNoSend) {
+// The composer in the wide column (the split's pane composer, adaptive-layout AL005; mockup 50-desktop-main.html page
+// 2): [plus] [pill: input | camera] [emoji] [microphone, Send once there is text]; the microphone records on a click.
+// The narrow column's row: see ComposerPhoneRowTest.
+class ComposerWideTest : public ComposerVoiceMarkupTest {
+protected:
+  ComposerWideTest() {
+    column_ = "column--wide input--pointer";
+    wide_sheet_ = true;
+    wrap_open_ = "<div class=\"shell-body shell-body--wide\"><div class=\"shell-pane-composer\">";
+    wrap_close_ = "</div></div>";
+  }
+};
+
+// A status row above the pill only when something needs saying.
+TEST_F(ComposerWideTest, TextModeWithoutADraftShowsTheMicrophoneThePillAndNoSend) {
   state.show_voice = true;
   state.show_attach_button = true;
   state.voice_mode = false;
@@ -206,34 +223,18 @@ TEST_F(ComposerVoiceMarkupTest, TextModeWithoutADraftShowsTheToggleThePillAndNoS
   EXPECT_EQ(Shown("prompt-composer-status"), 0) << "nothing to say: no status row";
 }
 
-TEST_F(ComposerVoiceMarkupTest, ADraftBringsTheSendButton) {
+TEST_F(ComposerWideTest, ADraftBringsTheSendButtonInTheMicrophonesPlace) {
   state.show_voice = true;
   state.show_attach_button = true;
   state.draft = "hello";
   Apply();
-  EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 1);
+  EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 0);
   EXPECT_EQ(Shown("prompt-send-btn"), 1);
   state.loading = true;
   Apply();
   EXPECT_EQ(Shown("prompt-send-btn"), 0) << "an AI answer is running: the stop key replaces Send";
   EXPECT_EQ(Shown("prompt-stop-btn"), 1);
   EXPECT_EQ(Shown("prompt-composer-status"), 1);
-}
-
-TEST_F(ComposerVoiceMarkupTest, VoiceModeShowsTheBarAndTheToggleOnly) {
-  state.show_voice = true;
-  state.show_attach_button = true;
-  state.show_capture = true;
-  state.voice_mode = true;
-  state.draft = "left over";
-  Apply();
-  EXPECT_EQ(Shown("prompt-voice-bar"), 1);
-  EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 1); // the keyboard one, to go back
-  EXPECT_EQ(Shown("prompt-composer-pill"), 0);
-  EXPECT_FALSE(InputShown());
-  EXPECT_EQ(Shown("prompt-attach-btn"), 0);
-  EXPECT_EQ(Shown("prompt-capture-btn"), 0);
-  EXPECT_EQ(Shown("prompt-send-btn"), 0);
 }
 
 TEST_F(ComposerVoiceMarkupTest, TheBarSaysHoldOnAPhoneAndClickOnTheDesktop) {
@@ -249,7 +250,7 @@ TEST_F(ComposerVoiceMarkupTest, TheBarSaysHoldOnAPhoneAndClickOnTheDesktop) {
   EXPECT_EQ(Shown("prompt-voice-bar-click"), 1);
 }
 
-TEST_F(ComposerVoiceMarkupTest, NoVoiceHidesTheToggleAndTheBar) {
+TEST_F(ComposerWideTest, NoVoiceHidesTheMicrophone) {
   state.show_voice = false;
   state.show_attach_button = true;
   state.voice_mode = false;
@@ -442,7 +443,7 @@ TEST_F(ComposerVoiceMarkupTest, APictureBubbleInTheTranscriptHidesTheCardAndTheC
 
 // With the picture bubble (uploading or failed) the text input, emoji and send stay on; the plus, the camera and the
 // microphone are off, so no second attachment starts in that chat. A card send keeps everything off.
-TEST_F(ComposerVoiceMarkupTest, APictureBubbleKeepsTheTextInputOnAndTheAttachEntriesOff) {
+TEST_F(ComposerWideTest, APictureBubbleKeepsTheTextInputOnAndTheAttachEntriesOff) {
   state.show_voice = true;
   state.show_attach_button = true;
   state.show_capture = true;
@@ -559,21 +560,21 @@ TEST_F(ComposerVoiceMarkupTest, TheAiPictureThumbnailSitsInTheStatusRow) {
   EXPECT_EQ(Shown("prompt-composer-status"), 0);
 }
 
-TEST_F(ComposerVoiceMarkupTest, TheCameraFollowsShowCaptureAndSitsInThePill) {
+TEST_F(ComposerWideTest, TheCameraFollowsShowCaptureAndSitsInThePill) {
   state.show_voice = true;
   state.show_attach_button = true;
   state.show_capture = true;
   Apply();
   EXPECT_EQ(Shown("prompt-capture-btn"), 1);
   EXPECT_TRUE(InsideClass("prompt-capture-btn", "prompt-composer-pill"));
-  EXPECT_TRUE(InsideClass("prompt-attach-btn", "prompt-composer-pill"));
+  EXPECT_FALSE(InsideClass("prompt-attach-btn", "prompt-composer-pill")) << "the plus leads the row";
   state.show_capture = false;
   Apply();
   EXPECT_EQ(Shown("prompt-capture-btn"), 0);
-  EXPECT_EQ(Shown("prompt-attach-btn"), 1) << "the paperclip does not depend on the camera";
+  EXPECT_EQ(Shown("prompt-attach-btn"), 1) << "the plus does not depend on the camera";
 }
 
-TEST_F(ComposerVoiceMarkupTest, TheCameraGoesWhileRecording) {
+TEST_F(ComposerWideTest, TheCameraGoesWhileRecording) {
   state.show_voice = true;
   state.show_attach_button = true;
   state.show_capture = true;
@@ -583,8 +584,8 @@ TEST_F(ComposerVoiceMarkupTest, TheCameraGoesWhileRecording) {
   EXPECT_EQ(Shown("prompt-capture-btn"), 0);
 }
 
-// An AI composer: the paperclip alone (the AI picture flow), no camera, no microphone toggle.
-TEST_F(ComposerVoiceMarkupTest, AnAiComposerHasOnlyThePaperclip) {
+// An AI composer: the plus alone (the AI picture flow), no camera, no microphone.
+TEST_F(ComposerWideTest, AnAiComposerHasOnlyThePlus) {
   state.show_voice = false;
   state.show_capture = false;
   state.show_attach_button = true;
@@ -594,52 +595,6 @@ TEST_F(ComposerVoiceMarkupTest, AnAiComposerHasOnlyThePaperclip) {
   EXPECT_EQ(Shown("prompt-capture-btn"), 0);
   EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 0);
   EXPECT_EQ(Shown("prompt-send-btn"), 1);
-}
-
-// Reported on a device: after typing and sending, the toggle was gone until the chat was reopened.
-TEST_F(ComposerVoiceMarkupTest, TheToggleKeepsItsSizeWhileTypingALongDraftAndAfterSending) {
-  state.show_voice = true;
-  state.voice_mode = false;
-  state.draft = "";
-  Apply();
-  const auto toggle_width = [this]() {
-    ui::ElementList found;
-    document->GetElementsByClassName(found, "prompt-voice-toggle-btn");
-    float width = 0;
-    for (ui::Element* element : found) {
-      if (element->IsVisible(true)) {
-        width = element->GetClientWidth();
-      }
-    }
-    return width;
-  };
-  const float before = toggle_width();
-  EXPECT_FLOAT_EQ(before, 32.f);
-  std::string long_draft;
-  for (int line = 0; line < 12; ++line) {
-    long_draft += "a long line of text that wraps over the width of the composer when typed, number " +
-                  std::to_string(line) + "\n";
-  }
-  state.draft = long_draft.c_str();
-  Apply();
-  EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 1);
-  EXPECT_FLOAT_EQ(toggle_width(), before);
-  // Send: the draft is cleared, the reply starts (loading) and ends.
-  state.draft = "";
-  state.loading = true;
-  Apply();
-  state.loading = false;
-  Apply();
-  EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 1);
-  EXPECT_FLOAT_EQ(toggle_width(), before);
-  // The shell may mount the composer again (RmlMount::MountInner) while the chat stays open.
-  document->SetInnerRML(
-      ui::String(LocalizationService::Instance()
-                     .LocalizeText(ReadAll(std::string(PP_BROWSER_ASSETS_DIR) + "/views/composer.rml"))
-                     .c_str()));
-  Apply();
-  EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 1);
-  EXPECT_FLOAT_EQ(toggle_width(), before);
 }
 
 // Phones (Kenneth 2026-11-04, WhatsApp style, the same row as the ask-AI panel's; 2026-12-17 the plus its own round
@@ -655,6 +610,81 @@ protected:
 
 bool Has(const std::string& classes, const char* cls) {
   return (" " + classes + " ").find(std::string(" ") + cls + " ") != std::string::npos;
+}
+
+TEST_F(ComposerPhoneRowTest, VoiceModeShowsTheBarAndTheKeyboardKeyOnly) {
+  state.show_voice = true;
+  state.show_attach_button = true;
+  state.show_capture = true;
+  state.voice_mode = true;
+  state.draft = "left over";
+  Apply();
+  EXPECT_EQ(Shown("prompt-voice-bar"), 1);
+  EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 1); // the keyboard one, to go back
+  EXPECT_EQ(Shown("prompt-composer-pill"), 0);
+  EXPECT_FALSE(InputShown());
+  EXPECT_EQ(Shown("prompt-plus-btn"), 0);
+  EXPECT_EQ(Shown("prompt-capture-btn"), 0);
+  EXPECT_EQ(Shown("prompt-send-btn"), 0);
+}
+
+// Reported on a device: after typing and sending, the microphone was gone until the chat was reopened. Send takes its
+// place while there is text; once the draft is sent it comes back at its size, and after a remount too.
+TEST_F(ComposerPhoneRowTest, TheMicrophoneComesBackAtItsSizeAfterSending) {
+  state.show_voice = true;
+  state.thread_is_private = true;
+  state.voice_mode = false;
+  state.draft = "";
+  Apply();
+  const auto mic_width = [this]() {
+    ui::ElementList found;
+    document->GetElementsByClassName(found, "prompt-mic-btn");
+    float width = 0;
+    for (ui::Element* element : found) {
+      if (element->IsVisible(true)) {
+        width = element->GetClientWidth();
+      }
+    }
+    return width;
+  };
+  const float before = mic_width();
+  EXPECT_FLOAT_EQ(before, 44.f);
+  std::string long_draft;
+  for (int line = 0; line < 12; ++line) {
+    long_draft += "a long line of text that wraps over the width of the composer when typed, number " +
+                  std::to_string(line) + "\n";
+  }
+  state.draft = long_draft.c_str();
+  Apply();
+  EXPECT_EQ(Shown("prompt-mic-btn"), 0) << "Send is in its place";
+  EXPECT_EQ(Shown("prompt-send-btn"), 1);
+  // Send: the draft is cleared, the reply starts (loading) and ends.
+  state.draft = "";
+  state.loading = true;
+  Apply();
+  state.loading = false;
+  Apply();
+  EXPECT_EQ(Shown("prompt-mic-btn"), 1);
+  EXPECT_FLOAT_EQ(mic_width(), before);
+  // The shell may mount the composer again (RmlMount::MountInner) while the chat stays open.
+  ui::Element* overlay = document->QuerySelector(".shell-chat-overlay");
+  ASSERT_NE(overlay, nullptr);
+  overlay->SetInnerRML(ui::String(LocalizationService::Instance()
+                                      .LocalizeText(ReadAll(std::string(PP_BROWSER_ASSETS_DIR) + "/views/composer.rml"))
+                                      .c_str()));
+  Apply();
+  EXPECT_EQ(Shown("prompt-mic-btn"), 1);
+  EXPECT_FLOAT_EQ(mic_width(), before);
+}
+
+// The narrow column has no camera in the pill: the plus card has it.
+TEST_F(ComposerPhoneRowTest, ThereIsNoCameraInThePill) {
+  state.show_voice = true;
+  state.show_attach_button = true;
+  state.show_capture = true;
+  Apply();
+  EXPECT_EQ(Shown("prompt-capture-btn"), 0);
+  EXPECT_EQ(Shown("prompt-plus-btn"), 1);
 }
 
 TEST_F(ComposerPhoneRowTest, WithoutTextTheMicrophoneEndsTheRow) {
@@ -835,12 +865,16 @@ TEST_F(ComposerPhoneRowTest, ThePillFloatsBetweenTheRoundPlusAndTheRoundMicropho
   EXPECT_FLOAT_EQ(SizeOf("prompt-composer-row").y, 46.f) << "Send does not grow the row";
 }
 
-TEST_F(ComposerVoiceMarkupTest, TheDesktopKeepsTheMicrophoneOnTheLeft) {
+TEST_F(ComposerWideTest, ThePlusLeadsTheRowAndTheMicrophoneEndsIt) {
   state.show_voice = true;
   state.show_attach_button = true;
   Apply();
-  EXPECT_TRUE(Has(RowOrder().front(), "prompt-voice-toggle-btn--start"));
-  EXPECT_EQ(Shown("prompt-voice-toggle-btn--end"), 0);
+  const std::vector<std::string> order = RowOrder();
+  ASSERT_GE(order.size(), 3u);
+  EXPECT_TRUE(Has(order.front(), "prompt-attach-btn"));
+  EXPECT_TRUE(Has(order.back(), "prompt-mic-btn"));
+  EXPECT_EQ(Shown("prompt-plus-btn"), 0) << "the narrow column's round plus";
+  EXPECT_EQ(Shown("prompt-voice-bar"), 0) << "no voice mode: the microphone records on a click";
 }
 
 // The cause of the missing microphone on devices: the markup above is fine, but `show_voice` is only set by
@@ -1041,11 +1075,7 @@ TEST_F(VoiceBubbleMarkupTest, EachStateShowsItsOwnFirstAndSecondLine) {
 }
 
 // The upload card's box, pinned before the bar became a ring (2026-11-27): the same height and width whatever the
-// state (amount known, not known yet, cancelling), phone and desktop. The values must not change with the ring.
-class ComposerWideUploadTest : public ComposerVoiceMarkupTest {
-protected:
-  ComposerWideUploadTest() { view_ = "composer_wide.rml"; }
-};
+// state (amount known, not known yet, cancelling), narrow and wide. The values must not change with the ring.
 
 void CheckUploadCardSize(ComposerVoiceMarkupTest& t, ChatScreenState& state) {
   state.attachment_uploading = true;
@@ -1104,13 +1134,13 @@ void CheckUploadRing(ComposerVoiceMarkupTest& t, ChatScreenState& state) {
 TEST_F(ComposerVoiceMarkupTest, TheUploadCardKeepsItsSizeInEveryState) {
   CheckUploadCardSize(*this, state);
 }
-TEST_F(ComposerWideUploadTest, TheUploadCardKeepsItsSizeInEveryState) {
+TEST_F(ComposerWideTest, TheUploadCardKeepsItsSizeInEveryState) {
   CheckUploadCardSize(*this, state);
 }
 TEST_F(ComposerVoiceMarkupTest, TheUploadRingReplacesTheBar) {
   CheckUploadRing(*this, state);
 }
-TEST_F(ComposerWideUploadTest, TheUploadRingReplacesTheBar) {
+TEST_F(ComposerWideTest, TheUploadRingReplacesTheBar) {
   CheckUploadRing(*this, state);
 }
 

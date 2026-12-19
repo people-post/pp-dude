@@ -972,7 +972,8 @@ TEST(AskAiInputRowSourceTest, TheRowIsTheChatComposersPillThenSend) {
   EXPECT_NE(tag_of(send).find("data-if=\"draft != '' || has_picture\""), std::string::npos);
   // The same icons as the chat's.
   const std::string composer = ReadSource("assets/views/composer.rml");
-  for (const char* icon : {"<svg class=\"prompt-icon-v2\" src=\"../icons/v2/emoji.svg\" width=\"20\" height=\"20\">",
+  for (const char* icon : {"<svg class=\"prompt-icon-home-emoji\" src=\"../icons/v2/emoji-round.svg\" width=\"24\" "
+                           "height=\"24\">",
                            "src=\"../icons/v2/plus-bold.svg\" width=\"24\" height=\"24\">",
                            "<span class=\"prompt-send-disc\"><svg src=\"../icons/send.svg\" width=\"14\" height=\"14\" "
                            "crop-to-content=\"true\">"}) {

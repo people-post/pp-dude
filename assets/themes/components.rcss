@@ -4079,16 +4079,18 @@ select selectbox option {
 
 /* A part a view writes twice because its place differs by width (a view is one file, adaptive-layout AL005): the
    column's class shows one copy. Only where the order differs; a size or a look is a rule under the class instead. Ids
-   never go on such a part. */
-.shell-columns.column--narrow .only-wide,
-.shell-columns.column--wide .only-narrow {
+   never go on such a part. The rule keys on the shell root's id so that it outweighs every class-only rule that shows
+   the part's own kind (the engine has no !important): .shell-chat-overlay .prompt-composer-row
+   .prompt-voice-toggle-btn--end would otherwise show the wide composer's microphone in the narrow chat. */
+#shell-columns.column--narrow .only-wide,
+#shell-columns.column--wide .only-narrow {
   display: none;
 }
 
 /* The same for a part whose form follows the input, not the width (adaptive-layout DESIGN § 4): a native select with a
    mouse, a chooser row by touch. */
-.shell-columns.input--touch .only-pointer,
-.shell-columns.input--pointer .only-touch {
+#shell-columns.input--touch .only-pointer,
+#shell-columns.input--pointer .only-touch {
   display: none;
 }
 
@@ -15374,11 +15376,6 @@ input.checkbox {
   pointer-events: none;
 }
 
-.shell-chat-overlay .prompt-icon-classic,
-.ask-ai .prompt-icon-classic {
-  display: none;
-}
-
 .shell-chat-overlay .prompt-icon-v2,
 .ask-ai .prompt-icon-v2 {
   display: block;
@@ -15392,10 +15389,6 @@ input.checkbox {
    (whose 54dp margin is the circle and the gap). Its bottom is 1dp above the pill's, which centres it on the one-line
    pill. It swells as the round buttons do (Press, above). */
 .prompt-plus-btn {
-  display: none;
-}
-
-.shell-chat-overlay .prompt-attach-btn {
   display: none;
 }
 
@@ -15439,14 +15432,9 @@ input.checkbox {
   border-radius: 16dp;
 }
 
-.shell-chat-overlay .prompt-emoji-btn .prompt-icon-v2,
-.ask-ai .prompt-emoji-btn .prompt-icon-v2 {
-  display: none;
-}
-
 .shell-chat-overlay .prompt-emoji-btn .prompt-icon-home-emoji,
 .ask-ai .prompt-emoji-btn .prompt-icon-home-emoji,
-.shell-body--wide .prompt-composer--wide .prompt-emoji-btn .prompt-icon-home-emoji {
+.shell-pane-composer .prompt-composer .prompt-emoji-btn .prompt-icon-home-emoji {
   display: block;
   width: 32dp;
   height: 32dp;
@@ -15455,7 +15443,6 @@ input.checkbox {
   border-radius: 16dp;
 }
 
-.shell-chat-overlay .prompt-composer-pill .prompt-capture-btn,
 .ask-ai .prompt-composer-pill .prompt-capture-btn {
   display: none;
 }
@@ -15511,10 +15498,6 @@ input.checkbox {
 .shell-chat-overlay .prompt-composer-row .prompt-voice-toggle-btn--end svg {
   width: 26dp;
   height: 26dp;
-}
-
-.shell-chat-overlay .prompt-voice-toggle-btn--start {
-  display: none;
 }
 
 .shell-chat-overlay .prompt-voice-toggle-btn--end {
@@ -18597,7 +18580,6 @@ textarea:composing ~ .prompt-composer-label,
   position: relative;
 }
 
-.shell-layer-compact .home-composer-mount .prompt-icon-classic,
 .shell-layer-compact .home-composer-mount .prompt-icon-v2,
 .shell-layer-compact .home-composer-mount .prompt-capture-btn,
 .shell-layer-compact .home-composer-mount .prompt-voice-toggle-btn {
@@ -18713,6 +18695,12 @@ textarea:composing ~ .prompt-composer-label,
 .prompt-composer-label--home,
 .shell-chat-overlay .prompt-composer-label--home,
 .ask-ai .prompt-composer-label--home {
+  display: none;
+}
+
+/* The wide chat composer's "Enter to send" hint shows only in the split's pane composer (wide.rcss), not on the Home
+   card in the same column. */
+.prompt-composer-label--wide {
   display: none;
 }
 

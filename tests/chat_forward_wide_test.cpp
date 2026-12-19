@@ -240,7 +240,7 @@ TEST_F(ForwardWideTest, WideSelectionModeKeepsTheTopAndBottomBarsInsideTheChatCo
       ShellLayout::Stack(state).OpenChat("t1");
       LoadShell(window, state, [](std::string& root) {
         Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
-        Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
+        Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
       });
       ui::Element* column = document_->QuerySelector("#pane-chat");
       ASSERT_NE(column, nullptr) << where;
@@ -321,7 +321,7 @@ TEST_F(ForwardWideTest, WideForwardBarTakesItsOwnClicksAndKeepsTheLastRowClear) 
     ShellLayout::Stack(state).OpenChat("t1");
     LoadShell(window, state, [](std::string& root) {
       Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
-      Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
+      Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
     });
     ui::Element* messages = document_->QuerySelector("#chat-messages");
     ASSERT_NE(messages, nullptr) << where;
@@ -644,7 +644,7 @@ TEST_F(ForwardWideTest, WideAttachmentRowsHaveCheckboxesInSelectionMode) {
     ShellLayout::Stack(state).OpenChat("t1");
     LoadShell(window, state, [](std::string& root) {
       Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
-      Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
+      Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
     });
     const Box col = BoxOf(document_->QuerySelector("#pane-chat"));
     size_t checks = 0;

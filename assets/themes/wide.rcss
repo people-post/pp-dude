@@ -979,7 +979,7 @@
   min-height: 44dp;
 }
 
-.shell-body--wide .shell-pane-composer .prompt-composer--wide {
+.shell-body--wide .shell-pane-composer .prompt-composer {
   margin: 0;
 }
 
@@ -997,16 +997,16 @@
   gap: 6dp;
 }
 
-/* Wide row (composer_wide.rml): the paperclip, emoji, microphone and Send sit on the row's centre line; the microphone
+/* Wide row (composer.rml in the pane composer): the paperclip, emoji, microphone and Send sit on the row's centre line; the microphone
    (the phone's end key, hidden by default) shows here. */
-.shell-body--wide .prompt-composer--wide .prompt-composer-row .prompt-voice-toggle-btn,
-.shell-body--wide .prompt-composer--wide .prompt-composer-row .prompt-emoji-btn,
-.shell-body--wide .prompt-composer--wide .prompt-composer-row .prompt-attach-btn,
-.shell-body--wide .prompt-composer--wide .prompt-composer-row .prompt-send-btn {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-composer-row .prompt-voice-toggle-btn,
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-composer-row .prompt-emoji-btn,
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-composer-row .prompt-attach-btn,
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-composer-row .prompt-send-btn {
   margin-bottom: 0;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-composer-row .prompt-voice-toggle-btn--end {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-composer-row .prompt-voice-toggle-btn--end {
   display: flex;
   width: 40dp;
   min-width: 40dp;
@@ -1014,8 +1014,8 @@
   border-radius: 20dp;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-composer-row > .prompt-attach-btn,
-.shell-body--wide .prompt-composer--wide .prompt-composer-row > .prompt-emoji-btn {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-composer-row > .prompt-attach-btn,
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-composer-row > .prompt-emoji-btn {
   width: 40dp;
   min-width: 40dp;
   height: 40dp;
@@ -1023,17 +1023,17 @@
 }
 
 /* The microphone's glyph is 24dp, as large as the emoji key's (it was 18dp, which looked small); the 40dp key is unchanged. */
-.shell-body--wide .prompt-composer--wide .prompt-composer-row .prompt-mic-btn svg {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-composer-row .prompt-mic-btn svg {
   width: 24dp;
   height: 24dp;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-composer-pill .prompt-capture-btn {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-composer-pill .prompt-capture-btn {
   margin-bottom: 0;
   align-self: center;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-composer-row {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-composer-row {
   margin-right: 0;
 }
 
@@ -1043,7 +1043,7 @@
 
 /* The hint over the empty field (the engine draws no placeholder): the input's own text line, one line, ellipsized before
    the camera key; clicks fall through to the field. Hidden while an IME composes. */
-.shell-body--wide .prompt-composer--wide .prompt-composer-label--wide {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-composer-label--wide {
   display: block;
   position: absolute;
   top: 3dp;
@@ -1059,7 +1059,7 @@
   pointer-events: none;
 }
 
-.shell-body--wide .prompt-composer--wide textarea:composing ~ .prompt-composer-label--wide {
+.shell-body--wide .shell-pane-composer .prompt-composer textarea:composing ~ .prompt-composer-label--wide {
   display: none;
 }
 
@@ -1115,18 +1115,18 @@
 }
 
 /* ---- Voice recording in the wide composer: click the microphone (lit while it records), click again to send ---- */
-.shell-body--wide .prompt-composer--wide .prompt-voice-live-pill {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-voice-live-pill {
   align-items: center;
   gap: 10dp;
   padding: 0 16dp;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-live-pill .prompt-voice-timer {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-voice-live-pill .prompt-voice-timer {
   min-width: 36dp;
   font-size: 15dp;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-level {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-voice-level {
   flex: 1;
   min-width: 40dp;
   height: 6dp;
@@ -1134,17 +1134,17 @@
   overflow: hidden;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-level-fill {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-voice-level-fill {
   width: 0%;
   height: 6dp;
   border-radius: 3dp;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-live-pill .prompt-voice-bar-sending {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-voice-live-pill .prompt-voice-bar-sending {
   font-size: 15dp;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-cancel-x {
+.shell-body--wide .shell-pane-composer .prompt-composer .prompt-voice-cancel-x {
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -2640,7 +2640,6 @@
   position: relative;
 }
 
-.shell-body--wide .home-composer-mount .prompt-icon-classic,
 .shell-body--wide .home-composer-mount .prompt-icon-v2,
 .shell-body--wide .home-composer-mount .prompt-capture-btn,
 .shell-body--wide .home-composer-mount .prompt-voice-toggle-btn {
@@ -2945,7 +2944,7 @@
   cursor: pointer;
 }
 
-/* ---- Choosing messages to forward (chat_wide.rml, composer_wide.rml): the phone's bars, in the conversation column.
+/* ---- Choosing messages to forward (chat_wide.rml, composer.rml): the phone's bars, in the conversation column.
    The top bar takes the header's place (the strip's material stays under it); the Forward button takes the composer's
    place, one 160dp pill on the strip's centre line; a row makes room for its tick, and its cover (above the
    hover bar and the content, whose own clicks it takes) turns every click on the row into a tick. ---- */

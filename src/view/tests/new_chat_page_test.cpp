@@ -124,7 +124,8 @@ TEST(NewChatPageTest, HomePlaceholderIsNewAndTheConversationOneIsUnchanged) {
   EXPECT_NE(zh.find("\"chat.ai_thread.placeholder\": \"随便问点什么…\""), std::string::npos);
   const std::string composer = ReadAsset("views/composer.rml");
   EXPECT_NE(
-      composer.find("prompt-composer-label--thread\" data-if=\"draft == '' && thread_is_ai\">{{draft_placeholder}}"),
+      composer.find(
+          "prompt-composer-label--thread only-narrow\" data-if=\"draft == '' && thread_is_ai\">{{draft_placeholder}}"),
       std::string::npos);
   EXPECT_NE(composer.find("{{i18n:home.composer.placeholder}}"), std::string::npos);
   // The Home-root label must not wait for a thread: no thread is open there, thread_is_ai is false.

@@ -87,4 +87,15 @@
     auto-renew card, the notes pad) went, with their CSS; the Me card on the home keeps copy / share / QR. Their model
     bindings (`on_profile_nickname_commit`, `toggle_profile_qr`, `profile_qr_svg_rml`, `profile_show_qr`, …) stay
     until the present side is next touched. One test holds every `only-*` part hidden in the other width or input.
-  - Next: composer, chat; `KeyForLayout` goes with the last.
+  - The composer is one view: `composer_wide` merged into `composer.rml`. The chat's composer bar keeps both rows: the
+    narrow one (the round plus, voice mode with its hold or click bar, the phone's microphone) is `.only-narrow`, the
+    wide one (the leading plus, the "Enter to send" hint, the camera in the pill, the click-to-record microphone and
+    its live pill) `.only-wide`; the Home card is the narrow structure in either width under its own rules. Parts no
+    place showed went (the old desktop's leading microphone / keyboard pair, the pill's paperclip, the classic icons).
+    The split's composer rules key on `.shell-pane-composer .prompt-composer` instead of `.prompt-composer--wide`.
+  - The `only-*` rules name the shell root by its id (`#shell-columns`): a class-only rule such as
+    `.shell-chat-overlay .prompt-composer-row .prompt-voice-toggle-btn--end` outweighed them and showed the wide
+    microphone in the phone's chat. The guard test tries every marked part in a settings page and in a composer row.
+  - The rail beside a stacked column (AL003) stays over it: the column is a stacking context (z-index 0) and the rail
+    one above, so a page a push slides left goes under the rail.
+  - Next: chat; `KeyForLayout` goes with it.

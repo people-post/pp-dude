@@ -137,7 +137,7 @@ protected:
     const bool wide = state.column_layout == ColumnLayout::Split;
     std::string root = ShellLayoutRml(state, false, "").ShellRoot();
     Fill(root, "pane-body-chat", Asset(wide ? "views/chat_wide.rml" : "views/chat.rml"));
-    Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
+    Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
     Fill(root, "shell-composer-mount", Asset("views/composer.rml"));
     Fill(root, "pane-body-sidebar", Asset("views/sidebar.rml"));
     Fill(root, "pane-body-ai_list", Asset("views/ai_list.rml"));
@@ -354,7 +354,7 @@ TEST_F(WideFrostLayoutTest, TheComposerIsOneFloatingRoundedPanelInTheColumnsMarg
 
 // The engine draws no placeholder, so the "Enter to send" hint is a label over the empty field: shown while the draft is
 // empty, gone with any text and while recording, inside the input pill and clear of the camera key, one ellipsized line
-// at the narrowest window; the phone's markup does not get it.
+// at the narrowest window; the phone's chat does not draw it.
 TEST_F(WideFrostLayoutTest, TheWideComposerShowsItsHintOverTheEmptyFieldOnly) {
   const std::string hint = LocalizationService::Instance().LocalizeText("{{i18n:chat.composer.hint_wide}}");
   const auto drawn = [&](ui::Element* e) {
@@ -395,9 +395,15 @@ TEST_F(WideFrostLayoutTest, TheWideComposerShowsItsHintOverTheEmptyFieldOnly) {
     EXPECT_FALSE(drawn(First(".prompt-composer-label--wide"))) << "recording hides it";
     chat_.voice_recording = false;
   }
-  std::string phone = Asset("views/composer.rml");
-  EXPECT_EQ(phone.find("prompt-composer-label--wide"), std::string::npos);
-  EXPECT_EQ(phone.find("hint_wide"), std::string::npos);
+  // The same composer in the phone's chat (the narrow column) does not draw it.
+  ShellState phone = Wide(NavTab::Sessions, "chat");
+  phone.column_layout = ColumnLayout::Stacked;
+  phone.rail = false;
+  ShellLayout::Stack(phone).OpenChat();
+  Load(phone);
+  ui::Element* phone_label = First("#shell-composer-mount .prompt-composer-label--wide");
+  ASSERT_NE(phone_label, nullptr) << "one composer, the hint in its markup";
+  EXPECT_FALSE(drawn(phone_label));
 }
 
 // Every state of the composer stays inside the panel (the mount is the panel's padding): the reply / edit strip, the

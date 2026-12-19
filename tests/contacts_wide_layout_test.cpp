@@ -169,7 +169,8 @@ protected:
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div class=\"shell-columns column--wide\"><div class=\"shell-layer shell-layer-base\">"
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"shell-layer "
+        "shell-layer-base\">"
         "<div id=\"list\" class=\"shell-pane shell-pane-secondary column--list\" style=\"position: absolute; left: " +
         std::to_string(kRail) + "dp; width: " + std::to_string(list) +
         "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View("contacts") +
@@ -191,7 +192,7 @@ protected:
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body shell-body--compact\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div class=\"shell-columns column--narrow\">"
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--narrow\">"
         "<div class=\"shell-layer shell-layer-transient shell-layer-compact\" style=\"position: absolute; left: 0; "
         "width: " +
         std::to_string(window_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View(key) +
@@ -210,7 +211,7 @@ protected:
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div class=\"shell-columns column--wide\">"
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\">"
         "<div id=\"page\" class=\"shell-pane shell-pane-transient\" style=\"position: absolute; left: 0; width: " +
         std::to_string(window_dp) + "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + View(key) +
         "</div></div></div></div></body></rml>";

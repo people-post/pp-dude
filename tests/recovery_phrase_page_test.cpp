@@ -176,7 +176,8 @@ protected:
     const std::string marker = "{{include:settings_security_recovery}}";
     block.replace(block.find(marker), marker.size(), ReadAll("views/settings_security_recovery.rml"));
     const std::string frame =
-        wide ? "<div class=\"shell-body shell-body--wide\"><div class=\"shell-columns column--wide\">"
+        wide ? "<div class=\"shell-body shell-body--wide\"><div id=\"shell-columns\" class=\"shell-columns "
+               "column--wide\">"
                "<div class=\"settings-detail-panel\" data-model=\"settings\">"
                "<div class=\"settings-detail-view settings-subpage-view stack\">"
              : "<div class=\"shell-layer shell-layer-base shell-layer-compact\">"

@@ -114,30 +114,44 @@ TEST_F(DevicesStyleTest, APartForOneWidthOrInputStaysHiddenInTheOtherWhateverEls
     }
   }
   ASSERT_GT(parts.size(), 10u) << "the views mark parts";
-  // Where each mark hides: a narrow column on a phone (touch), a wide column on a computer (pointer).
+  // Where each mark hides: a narrow column on a phone (touch), a wide column on a computer (pointer); each part is tried
+  // in a settings page and in the chat's composer row of that column.
   const std::string narrow =
-      "<div class=\"shell-columns column--narrow input--touch\"><div class=\"shell-layer "
+      "<div id=\"shell-columns\" class=\"shell-columns column--narrow input--touch\"><div class=\"shell-layer "
       "shell-layer-compact\"><div class=\"settings-section settings-section--grouped stack\">";
+  const std::string narrow_row =
+      "<div class=\"shell-chat-overlay\"><div class=\"prompt-composer\"><div "
+      "class=\"prompt-composer-row\">";
   const std::string wide =
-      "<div class=\"shell-body shell-body--wide\"><div class=\"shell-columns column--wide "
+      "<div class=\"shell-body shell-body--wide\"><div id=\"shell-columns\" class=\"shell-columns column--wide "
       "input--pointer\"><div class=\"settings-section settings-section--grouped stack\">";
-  std::string in_narrow;
-  std::string in_wide;
+  const std::string wide_row =
+      "<div class=\"shell-pane-composer\"><div class=\"prompt-composer\"><div "
+      "class=\"prompt-composer-row\">";
+  std::string in_narrow[2];
+  std::string in_wide[2];
   for (size_t i = 0; i < parts.size(); ++i) {
     const auto& [tag, classes] = parts[i];
-    const std::string element =
-        "<" + tag + " id=\"p" + std::to_string(i) + "\" class=\"" + classes + "\">x</" + tag + ">";
     const bool hidden_narrow =
         classes.find("only-wide") != std::string::npos || classes.find("only-pointer") != std::string::npos;
-    (hidden_narrow ? in_narrow : in_wide) += element;
+    for (int place = 0; place < 2; ++place) {
+      const std::string element = "<" + tag + " id=\"p" + std::to_string(i) + "-" + std::to_string(place) +
+                                  "\" class=\"" + classes + "\">x</" + tag + ">";
+      (hidden_narrow ? in_narrow : in_wide)[place] += element;
+    }
   }
   ui::ElementDocument* document =
-      Load(narrow + in_narrow + "</div></div></div>" + wide + in_wide + "</div></div></div>", /*wide_sheet=*/true);
+      Load(narrow + in_narrow[0] + "</div>" + narrow_row + in_narrow[1] + "</div></div></div></div></div>" + wide +
+               in_wide[0] + "</div>" + wide_row + in_wide[1] + "</div></div></div></div></div>",
+           /*wide_sheet=*/true);
   for (size_t i = 0; i < parts.size(); ++i) {
-    ui::Element* element = document->GetElementById(("p" + std::to_string(i)).c_str());
-    ASSERT_NE(element, nullptr) << parts[i].second;
-    EXPECT_EQ(element->GetComputedValues().display(), ui::Style::Display::None)
-        << "<" << parts[i].first << " class=\"" << parts[i].second << "\">";
+    for (int place = 0; place < 2; ++place) {
+      ui::Element* element = document->GetElementById(("p" + std::to_string(i) + "-" + std::to_string(place)).c_str());
+      ASSERT_NE(element, nullptr) << parts[i].second;
+      EXPECT_EQ(element->GetComputedValues().display(), ui::Style::Display::None)
+          << "<" << parts[i].first << " class=\"" << parts[i].second << "\"> in "
+          << (place == 0 ? "a settings page" : "the composer row");
+    }
   }
 }
 

@@ -4038,9 +4038,6 @@ void ShellHost::MountComposer() {
   if (body.empty()) {
     return;
   }
-  // A pane in the wide layout gets the desktop composer; the Home landing keeps the shared one.
-  const std::string wide_body = ViewCatalog::LoadBody(ViewCatalog::KeyForLayout("composer", true));
-
   // The Home landing mounts the composer inside the home view, centered above the chips (desktop and phone).
   // In the wide layout an AI conversation opened from the AI list is the primary pane; its composer is that pane's.
   const bool wide = state_.column_layout == ColumnLayout::Split;
@@ -4067,7 +4064,7 @@ void ShellHost::MountComposer() {
   if (state_.column_layout == ColumnLayout::Split) {
     ui::Element* target = doc->GetElementById(("pane-composer-" + composer_pane->spec.key).c_str());
     if (target) {
-      RmlMount::MountInner(target, wide_body);
+      RmlMount::MountInner(target, body);
     }
     return;
   }

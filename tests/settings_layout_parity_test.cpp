@@ -237,10 +237,10 @@ TEST(SettingsLayoutParityTest, EveryViewShowsTheSameRowsInTheSameOrderOnBothLayo
 // DevicesStyleTest's).
 TEST(SettingsLayoutParityTest, TheStylesheetsHideMarkedPartsAndHeadingsAsAssumed) {
   const std::string components = ReadAsset("themes/components.rcss");
-  EXPECT_NE(components.find(".shell-columns.column--narrow .only-wide,\n.shell-columns.column--wide .only-narrow {\n"
+  EXPECT_NE(components.find("#shell-columns.column--narrow .only-wide,\n#shell-columns.column--wide .only-narrow {\n"
                             "  display: none;"),
             std::string::npos);
-  EXPECT_NE(components.find(".shell-columns.input--touch .only-pointer,\n.shell-columns.input--pointer .only-touch {\n"
+  EXPECT_NE(components.find("#shell-columns.input--touch .only-pointer,\n#shell-columns.input--pointer .only-touch {\n"
                             "  display: none;"),
             std::string::npos);
   EXPECT_NE(components.find(".shell-layer-compact .settings-section--grouped .group-head {\n  display: none;"),

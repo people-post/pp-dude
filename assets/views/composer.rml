@@ -1,3 +1,10 @@
+<!-- The composer, in every column (adaptive-layout AL005). The chat's composer bar differs by the column's width:
+     narrow (the stacked chat, shell-chat-overlay), the plus leads the row, a people chat's microphone switches to voice
+     mode (a hold-to-talk bar; a computer clicks it, then Cancel / Send), and the emoji key sits over the pill's end;
+     wide (the split's detail column, shell-pane-composer; mockup 50-desktop-main.html page 2), the attach plus leads,
+     an "Enter to send" hint sits over the empty field, and the microphone records on a click and sends on the next.
+     .only-narrow / .only-wide show one copy of each such part. The Home card (home-composer-mount) is the narrow
+     structure in either width, laid out by its own rules. -->
 <!-- The bar above the box: the message being replied to, or "Edit message" while one of ours is edited (a pencil before
      it; DEV/PLAN-message-edit.md). × ends either. -->
 <div class="prompt-quote" data-model="chat" data-if="(quote_reply || editing_message) && !forward_selecting"
@@ -76,76 +83,72 @@
       <svg src="../icons/stop.svg" width="14" height="14" crop-to-content="true"></svg>
     </button>
   </div>
-  <!-- Desktop: the microphone / keyboard toggle leads the row (the --end copies are the phone's, components.rcss). -->
   <div class="prompt-composer-row">
-    <button class="prompt-voice-toggle-btn prompt-voice-toggle-btn--start" type="button"
-            data-if="(show_voice || voice_entry_off) && !voice_mode && !voice_recording"
-            data-event-click="voice_mode_toggle()" data-attrif-disabled="voice_toggle_disabled" data-class-prompt-entry-off="voice_toggle_disabled"
-            title="{{i18n:chat.voice.mode_voice}}">
-      <svg class="prompt-icon-classic" src="../icons/mic.svg" width="18" height="18" crop-to-content="true"></svg>
+    <!-- Wide: the attach plus leads the row. -->
+    <button class="prompt-attach-btn only-wide" type="button"
+            data-if="show_attach_button && !voice_recording && !voice_finishing"
+            data-event-click="attach_file()" data-attrif-disabled="attach_disabled" data-class-prompt-entry-off="attach_disabled"
+            title="{{i18n:chat.attach_file}}">
+      <svg src="../icons/v2/plus-bold.svg" width="20" height="20"></svg>
     </button>
-    <button class="prompt-voice-toggle-btn prompt-voice-toggle-btn--start" type="button"
-            data-if="show_voice && voice_mode && !voice_recording"
-            data-event-click="voice_mode_toggle()" title="{{i18n:chat.voice.mode_keyboard}}">
-      <svg src="../icons/keyboard.svg" width="18" height="18" crop-to-content="true"></svg>
-    </button>
-    <!-- Phones: the bold plus, a round 44dp button left of the pill (TODO #202). It opens its floating card (Camera /
+    <!-- Narrow (TODO #202): the bold plus, a round 44dp button left of the pill. It opens its floating card (Camera /
          Photos / File: the chat's, or the AI's) and keeps its press as the round buttons do (press-hold). -->
-    <button class="prompt-plus-btn press-hold" type="button" data-if="show_attach_button && !voice_mode"
+    <button class="prompt-plus-btn press-hold only-narrow" type="button" data-if="show_attach_button && !voice_mode"
             data-event-click="attach_file()" data-attrif-disabled="attach_disabled" data-class-prompt-entry-off="attach_disabled"
             title="{{i18n:chat.attach_file}}">
       <svg class="prompt-plus-icon" src="../icons/v2/plus-bold.svg" width="24" height="24"></svg>
     </button>
-    <!-- The input is one pill: the text grows from one line to five (then scrolls). Desktop: the paperclip and the
-         camera sit inside its right end. Phones (TODO #202): the emoji key sits at the pill's right end, the plus
-         (above) left of the pill and the microphone (Send once there is text) right of it, as round 44dp buttons; no
-         camera (the plus card has it). components.rcss places them. -->
-    <div class="prompt-composer-pill" data-if="!voice_mode">
+    <!-- The input is one pill: the text grows from one line to five (then scrolls). Narrow, the emoji key sits at its
+         right end and the microphone (Send once there is text) right of it, as round 44dp buttons; wide, the camera sits
+         inside its right end. components.rcss and wide.rcss place them. -->
+    <div class="prompt-composer-pill" data-if="!voice_mode && !voice_recording && !voice_finishing">
       <textarea id="draft-input" class="prompt-composer-input" placeholder="Ask anything…" rows="1" max-rows="5"
                 maxlength="65536"
                 data-value="draft" data-event-change="draft_changed()" data-attr-placeholder="draft_placeholder"
                 data-attrif-disabled="composer_input_disabled"></textarea>
-      <!-- Phones: the engine draws no placeholder, so a label sits over the empty input (hidden on the desktop). -->
-      <p class="prompt-composer-label prompt-composer-label--thread" data-if="draft == '' && thread_is_ai">{{draft_placeholder}}</p>
-      <!-- Only the Home-root field (inside #home-composer-mount) shows this one; inside a conversation the thread label above
-           (draft_placeholder) stays (Kenneth 2026-11-07: 我能为你做点什么？). -->
+      <!-- The engine draws no placeholder, so a label sits over the empty input. Narrow: the thread's (draft_placeholder)
+           or the chat's. Wide: the "Enter to send" hint. -->
+      <p class="prompt-composer-label prompt-composer-label--thread only-narrow" data-if="draft == '' && thread_is_ai">{{draft_placeholder}}</p>
+      <p class="prompt-composer-label only-narrow" data-if="draft == '' && !thread_is_ai">{{i18n:chat.composer.placeholder}}</p>
+      <p class="prompt-composer-label prompt-composer-label--wide only-wide" data-if="draft == ''">{{i18n:chat.composer.hint_wide}}</p>
+      <!-- Only the Home card (inside #home-composer-mount) shows this one (Kenneth 2026-11-07: 我能为你做点什么？). -->
       <p class="prompt-composer-label prompt-composer-label--home" data-if="draft == ''">{{i18n:home.composer.placeholder}}</p>
-      <p class="prompt-composer-label" data-if="draft == '' && !thread_is_ai">{{i18n:chat.composer.placeholder}}</p>
-      <!-- The desktop's paperclip (phones show the plus left of the pill instead). -->
-      <button class="prompt-attach-btn" type="button" data-if="show_attach_button"
-              data-event-click="attach_file()" data-attrif-disabled="attach_disabled" data-class-prompt-entry-off="attach_disabled"
-              title="{{i18n:chat.attach_file}}">
-        <svg class="prompt-icon-classic" src="../icons/attach.svg" width="18" height="18" crop-to-content="true"></svg>
-        <svg class="prompt-icon-v2" src="../icons/v2/paperclip.svg" width="20" height="20"></svg>
-      </button>
-      <!-- The Home-root field only (hidden elsewhere by CSS): a bold plus inside the box that opens a floating menu with
+      <!-- The Home card only (hidden elsewhere by CSS): a bold plus inside the box that opens a floating menu with
            Camera and Photos. -->
       <button class="prompt-home-plus press-hold" type="button" data-if="show_attach_button"
               data-event-click="home_attach_menu()" data-attrif-disabled="attach_disabled" data-class-prompt-entry-off="attach_disabled"
               title="{{i18n:chat.attach_file}}">
         <svg class="prompt-icon-home" src="../icons/v2/plus-bold.svg" width="26" height="26"></svg>
       </button>
-      <button class="prompt-capture-btn" type="button" data-if="show_capture && !voice_mode && !voice_recording"
+      <button class="prompt-capture-btn only-wide" type="button" data-if="show_capture && !voice_recording"
               data-event-click="attach_capture()" data-attrif-disabled="attach_disabled" data-class-prompt-entry-off="attach_disabled"
               title="{{i18n:chat.attach.capture}}">
-        <svg class="prompt-icon-classic" src="../icons/camera.svg" width="18" height="18" crop-to-content="true"></svg>
-        <svg class="prompt-icon-v2" src="../icons/v2/camera.svg" width="20" height="20"></svg>
+        <svg src="../icons/v2/camera.svg" width="20" height="20"></svg>
       </button>
     </div>
-    <!-- The emoji key follows the pill (Kenneth 2026-11-10: right side of every input): the desktop shows it right of the pill,
-         phones draw it over the pill's right end (components.rcss). -->
-    <button class="prompt-emoji-btn" type="button" data-if="!voice_mode" data-event-click="open_emoji_insert()"
-            data-attrif-disabled="composer_input_disabled" title="{{i18n:chat.insert_emoji}}">
-      <svg class="prompt-icon-classic" src="../icons/emoji.svg" width="18" height="18" crop-to-content="true"></svg>
-        <svg class="prompt-icon-v2" src="../icons/v2/emoji.svg" width="20" height="20"></svg>
-        <svg class="prompt-icon-home-emoji" src="../icons/v2/emoji-round.svg" width="24" height="24"></svg>
-        <svg class="prompt-icon-keyboard-key" src="../icons/v2/keyboard.svg" width="24" height="24"></svg>
+    <!-- Wide, a recording (click the microphone to start, click it again to send): the pill is the live row, the red
+         dot, the time, a bar that moves with the voice, and "Sending..." while the file is written. -->
+    <div class="prompt-composer-pill prompt-voice-live-pill only-wide" data-if="voice_recording || voice_finishing">
+      <div class="prompt-voice-dot" data-if="voice_recording && !voice_finishing"></div>
+      <span class="prompt-voice-timer" data-if="!voice_finishing"
+            data-class-prompt-voice-timer--countdown="voice_countdown">{{voice_timer}}</span>
+      <div class="prompt-voice-level" data-if="!voice_finishing"><div class="prompt-voice-level-fill" data-style-width="voice_level_width"></div></div>
+      <span class="prompt-voice-hint" data-if="!voice_finishing && voice_countdown">{{voice_hint}}</span>
+      <span class="prompt-voice-bar-sending" data-if="voice_finishing">{{i18n:chat.attachment.sending}}</span>
+    </div>
+    <!-- The emoji key follows the pill (Kenneth 2026-11-10: right side of every input), the same round accent-tinted key
+         in every column; under the phone's emoji keyboard it shows the keyboard key instead. -->
+    <button class="prompt-emoji-btn" type="button" data-if="!voice_mode && !voice_recording && !voice_finishing"
+            data-event-click="open_emoji_insert()" data-attrif-disabled="composer_input_disabled"
+            title="{{i18n:chat.insert_emoji}}">
+      <svg class="prompt-icon-home-emoji" src="../icons/v2/emoji-round.svg" width="24" height="24"></svg>
+      <svg class="prompt-icon-keyboard-key" src="../icons/v2/keyboard.svg" width="24" height="24"></svg>
     </button>
-    <!-- Voice mode (WeChat style): one wide bar takes the pill's place. A phone presses and holds on it (mousedown
-         starts, the document sees the release); the desktop clicks, then uses Cancel / Send beside it. On a phone the
-         bar says what releasing does and the floating bubble (shell-chat-overlay, ShellLayoutRml) shows the rest; the
-         desktop's bar shows the dot, the timer and the hint itself. -->
-    <button class="prompt-voice-bar" type="button" data-if="voice_mode && show_voice"
+    <!-- Narrow, voice mode (WeChat style): one wide bar takes the pill's place. A phone presses and holds on it
+         (mousedown starts, the document sees the release); a computer clicks, then uses Cancel / Send beside it. On a
+         phone the bar says what releasing does and the floating bubble (shell-chat-overlay, ShellLayoutRml) shows the
+         rest; a computer's bar shows the dot, the timer and the hint itself. -->
+    <button class="prompt-voice-bar only-narrow" type="button" data-if="voice_mode && show_voice"
             data-class-prompt-voice-bar--blocked="voice_blocked"
             data-class-prompt-voice-bar--active="voice_recording"
             data-class-prompt-voice-bar--armed="voice_recording &amp;&amp; voice_cancel_zone"
@@ -164,16 +167,20 @@
         <span class="prompt-voice-hint">{{voice_hint}}</span>
       </div>
     </button>
-    <!-- Desktop recording (started by a click on the voice bar): Cancel / Send. -->
-    <button class="prompt-voice-cancel-btn" type="button" data-if="voice_recording && voice_click_mode"
+    <!-- A computer's recording in the narrow column (started by a click on the voice bar): Cancel / Send. -->
+    <button class="prompt-voice-cancel-btn only-narrow" type="button" data-if="voice_recording && voice_click_mode"
             data-event-click="voice_cancel()">{{i18n:common.cancel}}</button>
-    <button class="prompt-send-btn" type="button" data-if="voice_recording && voice_click_mode"
+    <button class="prompt-send-btn only-narrow" type="button" data-if="voice_recording && voice_click_mode"
             data-event-click="voice_send()" title="{{i18n:chat.voice.send}}">
       <svg src="../icons/send.svg" width="14" height="14" crop-to-content="true"></svg>
     </button>
+    <button class="prompt-voice-cancel-x only-wide" type="button" data-if="voice_recording && !voice_finishing"
+            data-event-click="voice_cancel()" title="{{i18n:common.cancel}}">
+      <svg src="../icons/close.svg" width="12" height="12" crop-to-content="true"></svg>
+    </button>
     <!-- Send appears only when there is something to send; it and the microphone grow in as they take turns
          (prompt-pop-in, components.rcss). -->
-    <button class="prompt-send-btn" type="button" data-if="!voice_mode && draft != '' && !loading"
+    <button class="prompt-send-btn" type="button" data-if="!voice_mode && !voice_recording && draft != '' && !loading"
             data-class-prompt-pop-in="draft != ''"
             data-event-click="send_message()" data-attrif-disabled="composer_input_disabled">
       <span class="prompt-send-disc"><svg src="../icons/send.svg" width="14" height="14" crop-to-content="true"></svg></span>
@@ -184,15 +191,25 @@
             data-if="!thread_is_private &amp;&amp; !thread_is_public &amp;&amp; !thread_is_group &amp;&amp; !voice_mode &amp;&amp; draft == '' &amp;&amp; !loading">
       <span class="prompt-send-disc"><svg src="../icons/send.svg" width="14" height="14" crop-to-content="true"></svg></span>
     </button>
-    <!-- Phones (WhatsApp, Kenneth 2026-11-04): the microphone ends the row and gives its place to Send once there is
-         text; in voice mode the keyboard key takes it. Same buttons and handlers as the desktop's leading pair. -->
-    <button class="prompt-voice-toggle-btn prompt-voice-toggle-btn--end prompt-mic-btn" type="button"
+    <!-- Narrow (WhatsApp, Kenneth 2026-11-04): the microphone ends the row and gives its place to Send once there is
+         text; it switches to voice mode. -->
+    <button class="prompt-voice-toggle-btn prompt-voice-toggle-btn--end prompt-mic-btn only-narrow" type="button"
             data-if="(show_voice || voice_entry_off) && !voice_mode && !voice_recording && draft == ''"
             data-class-prompt-pop-in="draft == ''"
             data-event-click="voice_mode_toggle()" data-attrif-disabled="voice_toggle_disabled" data-class-prompt-entry-off="voice_toggle_disabled"
             title="{{i18n:chat.voice.mode_voice}}">
       <svg class="prompt-icon-v2" src="../icons/v2/mic.svg" width="20" height="20"></svg>
     </button>
+    <!-- Wide: one click records, the next click sends. Lit (accent) while it records. -->
+    <button class="prompt-voice-toggle-btn prompt-voice-toggle-btn--end prompt-mic-btn only-wide" type="button"
+            data-if="(show_voice || voice_entry_off) && (draft == '' || voice_recording)"
+            data-class-prompt-pop-in="draft == ''"
+            data-class-prompt-voice-live="voice_recording" data-attrif-disabled="voice_finishing"
+            data-event-click="voice_toggle()" data-class-prompt-entry-off="(attach_disabled || voice_blocked) &amp;&amp; !voice_recording"
+            title="{{i18n:chat.voice.title}}">
+      <svg src="../icons/mic.svg" width="18" height="18" crop-to-content="true"></svg>
+    </button>
+    <!-- Voice mode's way back to the keyboard, in every column (a window widened in voice mode keeps it). -->
     <button class="prompt-voice-toggle-btn prompt-voice-toggle-btn--end" type="button"
             data-if="show_voice && voice_mode && !voice_recording"
             data-event-click="voice_mode_toggle()" title="{{i18n:chat.voice.mode_keyboard}}">

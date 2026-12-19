@@ -727,14 +727,14 @@ protected:
     const std::string body = LocalizationService::Instance().LocalizeText(ViewCatalog::LoadBody("picture_send"));
     ASSERT_FALSE(body.empty());
     ASSERT_EQ(body.find("{{include:"), std::string::npos);
-    const std::string rml = "<rml><head><style>" + ReadAll(AssetPath("themes/components.rcss")) +
-                            ReadAll(AssetPath("themes/colors-light.rcss")) +
-                            "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-                            "<div class=\"shell-columns column--narrow\"><div style=\"position: absolute; top: 0; "
-                            "left: 0; width: " +
-                            std::to_string(width()) + "dp; height: " + std::to_string(kHeight) +
-                            "dp; padding: 47dp 0 34dp 0; box-sizing: border-box;\">" + body +
-                            "</div></div></body></rml>";
+    const std::string rml =
+        "<rml><head><style>" + ReadAll(AssetPath("themes/components.rcss")) +
+        ReadAll(AssetPath("themes/colors-light.rcss")) +
+        "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
+        "<div id=\"shell-columns\" class=\"shell-columns column--narrow\"><div style=\"position: absolute; top: 0; "
+        "left: 0; width: " +
+        std::to_string(width()) + "dp; height: " + std::to_string(kHeight) +
+        "dp; padding: 47dp 0 34dp 0; box-sizing: border-box;\">" + body + "</div></div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);
     document_->Show();
@@ -1190,7 +1190,8 @@ std::string WideTrayPage(const std::string& body, const int width, const int hei
   const std::string size = "width: " + std::to_string(width) + "dp; height: " + std::to_string(height) + "dp;";
   const std::string left = std::to_string(kRailAndListDp) + "dp";
   return "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; " + size +
-         "\"><div class=\"shell-columns column--wide\"><div id=\"chat-pane\" style=\"position: absolute; top: 0; "
+         "\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div id=\"chat-pane\" style=\"position: "
+         "absolute; top: 0; "
          "bottom: 0; right: 0; left: " +
          left +
          ";\"></div><div class=\"shell-layer shell-layer-overlay\"><div class=\"shell-scrim "
@@ -1472,10 +1473,11 @@ protected:
     const std::string sheets = ReadAll(AssetPath("themes/components.rcss")) + ReadAll(AssetPath("themes/wide.rcss")) +
                                ReadAll(AssetPath("themes/colors-light.rcss"));
     const std::string size = "width: " + std::to_string(width()) + "dp; height: " + std::to_string(height()) + "dp;";
-    const std::string page = GetParam().wide ? WideTrayPage(body, width(), height(), /*frost=*/false)
-                                             : "<div class=\"shell-columns column--narrow\"><div style=\"position: "
-                                               "absolute; top: 0; left: 0; " +
-                                                   size + " box-sizing: border-box;\">" + body + "</div></div>";
+    const std::string page =
+        GetParam().wide ? WideTrayPage(body, width(), height(), /*frost=*/false)
+                        : "<div id=\"shell-columns\" class=\"shell-columns column--narrow\"><div style=\"position: "
+                          "absolute; top: 0; left: 0; " +
+                              size + " box-sizing: border-box;\">" + body + "</div></div>";
     document_ = context_->LoadDocumentFromMemory(
         "<rml><head><style>" + sheets +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">" + page + "</body></rml>");

@@ -3198,7 +3198,7 @@ input.checkbox:checked {
 
 .shell-chat-overlay .prompt-emoji-btn .prompt-icon-home-emoji,
 .ask-ai .prompt-emoji-btn .prompt-icon-home-emoji,
-.shell-body--wide .prompt-composer--wide .prompt-emoji-btn .prompt-icon-home-emoji {
+.shell-pane-composer .prompt-composer .prompt-emoji-btn .prompt-icon-home-emoji {
   background-color: #007aff1f;
   image-color: #007aff;
 }
@@ -4988,61 +4988,61 @@ input.checkbox:checked {
 
 /* The composer's keys under the pointer: the header buttons' soft fill (fill-2), stronger (fill) while pressed; the emoji
    key's tint gets stronger. Before the live-microphone rule below, which wins while recording; a greyed key shows none. */
-.shell-body--wide .prompt-composer--wide .prompt-attach-btn:hover,
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn:hover,
-.shell-body--wide .prompt-composer--wide .prompt-capture-btn:hover {
+.shell-pane-composer .prompt-composer .prompt-attach-btn:hover,
+.shell-pane-composer .prompt-composer .prompt-mic-btn:hover,
+.shell-pane-composer .prompt-composer .prompt-capture-btn:hover {
   background-color: #7878801f;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-attach-btn:active,
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn:active,
-.shell-body--wide .prompt-composer--wide .prompt-capture-btn:active {
+.shell-pane-composer .prompt-composer .prompt-attach-btn:active,
+.shell-pane-composer .prompt-composer .prompt-mic-btn:active,
+.shell-pane-composer .prompt-composer .prompt-capture-btn:active {
   background-color: #78788033;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-emoji-btn:hover .prompt-icon-home-emoji {
+.shell-pane-composer .prompt-composer .prompt-emoji-btn:hover .prompt-icon-home-emoji {
   background-color: #007aff33;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-emoji-btn:active .prompt-icon-home-emoji {
+.shell-pane-composer .prompt-composer .prompt-emoji-btn:active .prompt-icon-home-emoji {
   background-color: #007aff4d;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-attach-btn.prompt-entry-off:hover,
-.shell-body--wide .prompt-composer--wide .prompt-attach-btn.prompt-entry-off:active,
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn.prompt-entry-off:hover,
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn.prompt-entry-off:active,
-.shell-body--wide .prompt-composer--wide .prompt-capture-btn.prompt-entry-off:hover,
-.shell-body--wide .prompt-composer--wide .prompt-capture-btn.prompt-entry-off:active {
+.shell-pane-composer .prompt-composer .prompt-attach-btn.prompt-entry-off:hover,
+.shell-pane-composer .prompt-composer .prompt-attach-btn.prompt-entry-off:active,
+.shell-pane-composer .prompt-composer .prompt-mic-btn.prompt-entry-off:hover,
+.shell-pane-composer .prompt-composer .prompt-mic-btn.prompt-entry-off:active,
+.shell-pane-composer .prompt-composer .prompt-capture-btn.prompt-entry-off:hover,
+.shell-pane-composer .prompt-composer .prompt-capture-btn.prompt-entry-off:active {
   background-color: transparent;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-live-pill {
+.shell-pane-composer .prompt-composer .prompt-voice-live-pill {
   background-color: #ffffff;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-level {
+.shell-pane-composer .prompt-composer .prompt-voice-level {
   background-color: #7878801f;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-level-fill {
+.shell-pane-composer .prompt-composer .prompt-voice-level-fill {
   background-color: #007aff;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-cancel-x {
+.shell-pane-composer .prompt-composer .prompt-voice-cancel-x {
   background-color: #7878801f;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-voice-cancel-x svg {
+.shell-pane-composer .prompt-composer .prompt-voice-cancel-x svg {
   image-color: #000000;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn.prompt-voice-live {
+.shell-pane-composer .prompt-composer .prompt-mic-btn.prompt-voice-live {
   background-color: #007aff;
 }
 
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn.prompt-voice-live svg,
-.shell-body--wide .prompt-composer--wide .prompt-mic-btn.prompt-voice-live:hover svg {
+.shell-pane-composer .prompt-composer .prompt-mic-btn.prompt-voice-live svg,
+.shell-pane-composer .prompt-composer .prompt-mic-btn.prompt-voice-live:hover svg {
   image-color: #ffffff;
 }
 
