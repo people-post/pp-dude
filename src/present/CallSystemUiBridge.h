@@ -67,6 +67,8 @@ public:
      * UI thread, so it must not wait and must not touch the UI's state.
      */
     std::function<void(bool active)> audio_activated;
+    /** A call answered on the system screen is about to take the session: shape it (platform's thread; never waits). */
+    std::function<void()> prepare_call_session;
     /** The system call up changed (the audio owner's hint); None: it ended. UI thread. */
     std::function<void(ICallSystemUi::SystemCall call)> system_call;
   };

@@ -50,6 +50,12 @@ public:
      * `audio_session`: the audio session hears its activation while the UI thread may be waiting for it. Must not wait.
      */
     std::function<void(bool active)> audio_activation;
+    /**
+     * A call of the app's own is about to take the audio session (the answer, before it is fulfilled): the audio owner
+     * sets the call's session settings, never activating. On the platform's own thread, like `audio_activation`; must not
+     * wait.
+     */
+    std::function<void()> prepare_call_session;
     /** The system call up changed (SystemCall; None: it ended). UI thread; only on a change. */
     std::function<void(SystemCall call)> system_call;
     /** The push's call left the system screen without a ring found (timeout, reset, ended by us). */

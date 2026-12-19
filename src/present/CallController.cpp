@@ -114,6 +114,7 @@ CallController::CallController()
               .pin_locked = [this]() { return pin_locked_ && pin_locked_(); },
               .audio_managed = [](const bool managed) { AudioSession::SetSystemManaged(managed); },
               .audio_activated = [](const bool active) { AudioSession::NotifySystemActivation(active); },
+              .prepare_call_session = []() { AudioOwner::Instance().PrepareSystemCallSession(); },
               .system_call = [](const ICallSystemUi::SystemCall call) { NoteSystemCall(call); },
           }),
       local_hold_(LocalHoldPorts()) {

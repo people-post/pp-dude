@@ -337,7 +337,11 @@ public:
   }
 
   void OnAnswer(CXAnswerCallAction* action) {
-    ConfigureAudioSession();
+    // CallKit activates the session after this: the audio owner shapes it for the call first (never activating, and
+    // nothing when a call already holds it): in pp-cpp-comms only the audio owner reshapes the shared session.
+    if (callbacks_.prepare_call_session) {
+      callbacks_.prepare_call_session();
+    }
     if (pending_ != nil && [action.callUUID isEqual:pending_]) {
       pending_answered_ = true;
       RearmPending();
@@ -395,19 +399,6 @@ private:
     update.supportsUngrouping = NO;
     update.supportsDTMF = NO;
     return update;
-  }
-
-  /** CallKit activates the session after an answer: it must already be a voice call's. */
-  static void ConfigureAudioSession() {
-    AVAudioSession* session = [AVAudioSession sharedInstance];
-    NSError* error = nil;
-    [session setCategory:AVAudioSessionCategoryPlayAndRecord
-                    mode:AVAudioSessionModeVoiceChat
-                 options:AVAudioSessionCategoryOptionAllowBluetoothA2DP
-                   error:&error];
-    if (error != nil) {
-      NSLog(@"CallKit: audio session: %@", error);
-    }
   }
 
   static void Call(const std::function<void(const std::string&)>& fn, const std::string& call_id) {
