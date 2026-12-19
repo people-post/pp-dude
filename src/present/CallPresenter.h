@@ -378,6 +378,8 @@ public:
   /** Phones: front / rear camera while it is on. */
   void FlipCamera();
   void ToggleSpeaker();
+  /** The Audio menu's choice (a headset, Bluetooth, the loudspeaker…): routed as a speaker tap is. */
+  void ChooseOutput(AudioSession::AudioOutput output);
   /**
    * What the speaker button shows (CallSpeakerViewFor): the choice (a tap being applied, else the stored one) beside
    * where the call is heard (AudioSession::CurrentOutput), read afresh at each refresh of the call screen.
@@ -489,6 +491,8 @@ private:
   std::set<std::string> missed_line_asked_;
   /** The last speaker tap handed to the media engine as a route change (CallSpeakerButtonOn). */
   std::optional<CallSpeakerTap> speaker_tap_;
+  /** The speaker toggle's and the Audio menu's route change: posted, or around the mic (Android with media up). */
+  void RouteTo(AudioSession::AudioOutput output, const char* why);
   /** When the speaker was last toggled (util::MonotonicNowMs; 0: never): the call's quality reads it (B231). */
   int64_t speaker_toggled_ms_ = 0;
   /** The speaker button's last logged state (SpeakerView: one log line per change). */

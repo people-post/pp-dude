@@ -140,6 +140,8 @@ public:
   void ToggleCamera();
   void FlipCamera();
   void ToggleSpeaker();
+  /** The Audio menu's choice, by its kind (CallOutputEntry::kind); a word that names no output does nothing. */
+  void ChooseOutput(const std::string& kind);
   /** Developer builds only: CallPresenter::SetDevRouteReorderSkip. */
   void SetDevRouteReorderSkip(std::function<bool()> skip);
   /** Developer builds only: CallPresenter::SetDevDetachUi. */

@@ -2007,6 +2007,12 @@ void CallController::ToggleSpeaker() {
   presenter_.ToggleSpeaker();
 }
 
+void CallController::ChooseOutput(const std::string& kind) {
+  if (const auto output = AudioOutputFromName(kind)) {
+    presenter_.ChooseOutput(*output);
+  }
+}
+
 void CallController::SetDevRouteReorderSkip(std::function<bool()> skip) {
   presenter_.SetDevRouteReorderSkip(std::move(skip));
 }
@@ -2093,6 +2099,11 @@ void CallController::ApplyLocalMedia(IMediaView& media, const CallMediaScreen& f
   SyncCameraRotation(media, camera_engine_on_);
   in_call.show_speaker = AudioSession::SupportsSpeakerToggle();
   ApplySpeakerView(presenter_.SpeakerView()); // each refresh: the OS may move the sound without a tap
+  // The outputs as the audio owner last read them from the OS (a headset plugged in or out shows at the next refresh).
+  const std::shared_ptr<const AudioOwner::Published> audio = AudioOwner::Instance().Read();
+  in_call.output_control = CallOutputControlFor(audio->outputs, in_call.show_speaker);
+  in_call.outputs = CallOutputEntriesFor(audio->outputs, audio->output);
+  in_call.mic_silent = frame.media.mic_silent;
   in_call.show_camera = frame.media.show_camera;
   in_call.show_flip = ShowsCameraFlip(ViewOnMobile(), in_call.show_camera, camera_engine_on_);
   in_call.on_hold = frame.media.on_hold;
@@ -2498,6 +2509,7 @@ void CallController::RenderDemoInCall(const DemoCallFrame& f, const int64_t now_
   in_call_.remote_placeholder = "";
   in_call_.on_hold = frame.media.on_hold;
   in_call_.peer_reconnecting = frame.media.peer_reconnecting;
+  in_call_.mic_silent = frame.media.mic_silent;
   ApplyStatusLine(f.screen, frame, now_ms);
   ApplyConnectStory(frame);
   ApplyCardLine(frame);

@@ -595,6 +595,19 @@ enum class CallPicture {
   FillWindow = 3,
 };
 
+/**
+ * The call's audio output control: none (the device has one output), the speaker toggle (the built-in earpiece and
+ * loudspeaker only), or the Audio menu (a headset, Bluetooth or another output is there too).
+ */
+enum class CallOutputControl { None, Toggle, Menu };
+
+/** One output in the Audio menu: its kind (earpiece, speaker, wired, bluetooth, other) and whether the call is heard there. */
+struct CallOutputEntry {
+  std::string kind;
+  bool current = false;
+  bool operator==(const CallOutputEntry&) const = default;
+};
+
 /** Active in-call chrome. */
 struct CallInProgressState {
   bool active = false;
@@ -651,6 +664,11 @@ struct CallInProgressState {
   bool calling = false;
   /** Phone-like devices: earpiece / speakerphone toggle. */
   bool show_speaker = false;
+  /** Which output control shows (CallOutputControlFor); `outputs` lists the Audio menu's entries, the OS's order. */
+  CallOutputControl output_control = CallOutputControl::None;
+  std::vector<CallOutputEntry> outputs;
+  /** The call's mic has picked up no sound for a while, unmuted and not on hold (CallMediaDecision::mic_silent). */
+  bool mic_silent = false;
   /** Hide Camera when video disallowed, encoder missing, or hop A↑ too small for video_lo. */
   bool show_camera = true;
   /** Phones with the camera on: switch front / rear camera. */
