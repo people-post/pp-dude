@@ -81,6 +81,9 @@ Each page's description says whether the tab bar shows over it. As today: hidden
 bottom), shown over the other pushed pages (today it is drawn above the pushed pages of Home, Chats and Me, z 35, and
 not on the Contacts pages).
 
+**Amended (Hongwei, 2026-12-19):** Settings shows the tab bar on its first page only, as Chats does on its list: a
+section, or any page pushed over Settings, hides it.
+
 ## NV009 — Home has no title
 
 **Status:** Accepted (Hongwei, 2026-12-17)

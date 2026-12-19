@@ -74,8 +74,9 @@ struct ShellLayout {
   /** Whether the tab bar shows over this entry and over anything pushed on it (projects/nav-stacks NV008): not over a
    *  chat (its composer is at the bottom), nor over a page whose description says so (`PaneSpec::hides_tab_bar`). */
   static bool EntryHidesTabBar(const NavEntry& entry);
-  /** The capsule shows over the shown stack: no entry on it hides the bar (EntryHidesTabBar) and Settings has no secret
-   *  page open. Over a pushed page it is drawn above the page, which ends above it. False with the rail. */
+  /** The capsule shows over the shown stack: no entry on it hides the bar (EntryHidesTabBar), and on Settings only its
+   *  first page (no section, no page pushed, no secret page open). Over a pushed page it is drawn above the page, which
+   *  ends above it. False with the rail. */
   static bool TabBarShown(const ShellState& state);
   /** Height of the phone tab bar now: `bar_height_dp` where it shows (TabBarShown), else 0. */
   static float CompactTabBarDp(const ShellState& state, float bar_height_dp = ShellConfig{}.compact_nav_height_dp);
