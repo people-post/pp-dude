@@ -64,7 +64,8 @@ zoom can show), never kept at full size when larger.
 
 **Long documents** (ir2). The document page draws a long document a window at a time (`DocumentWindow`, view). Its
 blocks are cut into chunks of 16 KiB of text or 50 blocks (a PDF page is one block), and at most four chunks are
-drawn: never more than 200 blocks or about 64 KiB of text. The next chunk is drawn a viewport before the reader gets
+drawn: never more than 200 blocks or about 96 KiB of text, as the readers cut any block over 8 KiB
+(`SplitLongBlocks`: a text with no empty line, a long table, a dense page) at a line break or a space. The next chunk is drawn a viewport before the reader gets
 to the end of what is. When the window is full its first chunk goes, and a space as tall as it was, measured before it
 goes, takes its place, so nothing on the screen moves; scrolling back draws it again in the space's place. The blocks
 stay in memory as the page's route (NV005); only what is drawn is windowed. The same document shown again (its page

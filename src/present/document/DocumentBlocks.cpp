@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <optional>
 
@@ -451,18 +452,122 @@ std::vector<DocumentBlock> MarkdownBlocks(const std::string_view text) {
   return MarkdownReader().Read(text);
 }
 
+namespace {
+
+bool IsContinuationByte(const char c) {
+  return (static_cast<unsigned char>(c) & 0xC0) == 0x80;
+}
+
+/** The code point starting at `text[at]` (a lead byte of well-formed UTF-8). */
+uint32_t CodePointAt(const std::string_view text, const size_t at) {
+  const auto lead = static_cast<unsigned char>(text[at]);
+  const size_t length = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4;
+  uint32_t point = length == 1 ? lead : lead & (0xFF >> (length + 1));
+  for (size_t k = 1; k < length && at + k < text.size(); ++k) {
+    point = (point << 6) | (static_cast<unsigned char>(text[at + k]) & 0x3F);
+  }
+  return point;
+}
+
+/** A code point that belongs with the one before it: a combining mark, a variation selector, a joiner, a skin tone. */
+bool JoinsTheOneBefore(const uint32_t point) {
+  return (point >= 0x0300 && point <= 0x036F) || (point >= 0x1AB0 && point <= 0x1AFF) ||
+         (point >= 0x1DC0 && point <= 0x1DFF) || (point >= 0x20D0 && point <= 0x20FF) ||
+         (point >= 0xFE00 && point <= 0xFE0F) || (point >= 0xFE20 && point <= 0xFE2F) || point == 0x200D ||
+         (point >= 0x1F3FB && point <= 0x1F3FF) || (point >= 0xE0020 && point <= 0xE007F) ||
+         (point >= 0xE0100 && point <= 0xE01EF);
+}
+
+/**
+ * Where to cut `text` at or before `limit` (> `at`) with no line break or space to cut at: on a code point boundary,
+ * and, looking back a few code points, not inside a character made of several (a letter and its marks, an emoji
+ * joined by U+200D).
+ */
+size_t CharacterCut(const std::string_view text, const size_t at, size_t limit) {
+  while (limit > at + 1 && IsContinuationByte(text[limit])) {
+    --limit;
+  }
+  constexpr int kLookBack = 32; // code points; a longer cluster is cut on a code point boundary
+  size_t cut = limit;
+  for (int k = 0; k < kLookBack && cut > at + 1; ++k) {
+    size_t before = cut - 1;
+    while (before > at && IsContinuationByte(text[before])) {
+      --before;
+    }
+    const bool joined = JoinsTheOneBefore(CodePointAt(text, cut)) || CodePointAt(text, before) == 0x200D;
+    if (!joined) {
+      return cut;
+    }
+    cut = before;
+  }
+  return limit;
+}
+
+} // namespace
+
+std::vector<DocumentBlock> SplitLongBlocks(std::vector<DocumentBlock> blocks) {
+  const bool any_long = std::any_of(blocks.begin(), blocks.end(), [](const DocumentBlock& block) {
+    return block.text.size() > kDocumentBlockMaxBytes;
+  });
+  if (!any_long) {
+    return blocks;
+  }
+  std::vector<DocumentBlock> out;
+  out.reserve(blocks.size());
+  for (DocumentBlock& block : blocks) {
+    if (block.text.size() <= kDocumentBlockMaxBytes) {
+      out.push_back(std::move(block));
+      continue;
+    }
+    const std::string_view text = block.text;
+    size_t at = 0;
+    bool first = true;
+    while (at < text.size()) {
+      size_t end = text.size();
+      size_t next = end;
+      if (end - at > kDocumentBlockMaxBytes) {
+        const std::string_view window = text.substr(at, kDocumentBlockMaxBytes);
+        size_t cut = window.rfind('\n');
+        if (cut == std::string_view::npos || cut == 0) {
+          cut = window.rfind(' ');
+        }
+        if (cut != std::string_view::npos && cut > 0) {
+          end = at + cut;
+          next = end + 1; // the break itself goes
+        } else {
+          end = CharacterCut(text, at, at + kDocumentBlockMaxBytes);
+          next = end;
+        }
+      }
+      DocumentBlock part;
+      const bool continues =
+          !first && (block.kind == DocumentBlock::Kind::Item || block.kind == DocumentBlock::Kind::Heading);
+      part.kind = continues ? DocumentBlock::Kind::Paragraph : block.kind;
+      part.level = continues ? 0 : block.level;
+      part.marker = first ? block.marker : std::string();
+      part.text = std::string(text.substr(at, end - at));
+      if (!part.text.empty()) {
+        out.push_back(std::move(part));
+      }
+      first = false;
+      at = next;
+    }
+  }
+  return out;
+}
+
 std::vector<DocumentBlock> DocumentBlocksOf(const DocumentFormat format, const std::string_view bytes) {
   switch (format) {
     case DocumentFormat::Markdown:
-      return MarkdownBlocks(bytes);
+      return SplitLongBlocks(MarkdownBlocks(bytes));
     case DocumentFormat::Pdf:
-      return PdfBlocks(bytes);
+      return SplitLongBlocks(PdfBlocks(bytes));
     case DocumentFormat::Html:
-      return HtmlBlocks(bytes);
+      return SplitLongBlocks(HtmlBlocks(bytes));
     case DocumentFormat::Text:
       break;
   }
-  return TextBlocks(bytes);
+  return SplitLongBlocks(TextBlocks(bytes));
 }
 
 ReadDocument ReadDocumentOf(std::string title, const DocumentFormat format, const std::string_view bytes) {
