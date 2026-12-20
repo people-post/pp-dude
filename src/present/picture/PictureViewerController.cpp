@@ -53,7 +53,34 @@ bool PictureViewerController::RegisterModel(ui::Context* context) {
   return page_.RegisterModel(context);
 }
 
+void PictureViewerController::BindPhotoPorts(ProfilePhotoPorts ports) {
+  photo_ports_ = std::move(ports);
+}
+
 void PictureViewerController::Open(ReadPicture picture, PictureViewCallbacks callbacks) {
+  ++seq_;
+  Show(std::move(picture), std::move(callbacks));
+}
+
+void PictureViewerController::OpenPhoto(const std::string& path, std::string title) {
+  const uint64_t seq = ++seq_;
+  if (path.empty() || !photo_ports_.post_worker || !photo_ports_.post_ui) {
+    ViewerLog().warning << "OpenPhoto ignored: " << (path.empty() ? "no path" : "ports are not bound");
+    return;
+  }
+  photo_ports_.post_worker(
+      [ports = photo_ports_, path, title = std::move(title), seq, alive = std::weak_ptr<bool>(alive_), this]() mutable {
+        ReadPicture picture = ReadProfilePhoto(path, std::move(title), ports);
+        ports.post_ui([picture = std::move(picture), seq, alive = std::move(alive), this]() mutable {
+          if (alive.expired() || seq != seq_) {
+            return; // the viewer was closed, or something else opened, while the photo was read
+          }
+          Show(std::move(picture), PictureViewCallbacks{});
+        });
+      });
+}
+
+void PictureViewerController::Show(ReadPicture picture, PictureViewCallbacks callbacks) {
   if (!page_.CanOpen()) {
     ViewerLog().warning << "Open ignored: push_layer is not bound";
     return;
@@ -77,6 +104,7 @@ void PictureViewerController::Open(ReadPicture picture, PictureViewCallbacks cal
 }
 
 void PictureViewerController::Close() {
+  ++seq_;
   page_.Close();
   EndView();
 }

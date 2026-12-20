@@ -27,6 +27,9 @@ class ShellSwipeBackGesture : public ui::EventListener {
 public:
   using DismissCallback = std::function<void()>;
 
+  /** The edge strip a swipe back starts in (require_edge), from the listen surface's left edge. */
+  static constexpr float kEdgeSwipeWidthDp = 28.f;
+
   struct AttachOptions {
     float width_dp_fallback = 0.f;
     /** Class names that count as chrome (back starts from anywhere on these). */

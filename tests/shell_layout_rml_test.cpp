@@ -728,8 +728,8 @@ TEST(ShellLayoutRmlTest, AFullScreenLayerHasNoScrimFrameOrCloseButtonOnPhones) {
 }
 
 // A desktop computer's scanner is edge to edge too, in any window width and with its own class (the phone's rules do
-// not apply); an iPad's expanded layout keeps the framed panel, and another full-screen page (a photo) keeps its frame
-// on a computer.
+// not apply); an iPad's expanded layout keeps the framed panel, and another full-screen page (a link code) keeps its
+// frame on a computer.
 TEST(ShellLayoutRmlTest, TheScannerFillsTheWindowOnADesktopComputerOnly) {
   ShellState state = WithChatPane(ColumnLayout::Split);
   OverlayEntry scan;
@@ -746,7 +746,7 @@ TEST(ShellLayoutRmlTest, TheScannerFillsTheWindowOnADesktopComputerOnly) {
     EXPECT_TRUE(Has(rml, "<div class=\"shell-overlay-body shell-layer-computer\" id=\"overlay-body-9\">"));
     EXPECT_FALSE(Has(rml, "close_layer(9)"));
   }
-  state.overlay_stack.back().key = "avatar_view";
+  state.overlay_stack.back().key = "qr_full";
   state.column_layout = ColumnLayout::Split;
   state.rail = true;
   EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-layer-full-screen"));

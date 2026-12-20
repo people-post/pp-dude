@@ -6,6 +6,7 @@
 #include "view/ViewCatalog.h"
 #include "view/picture/ElementPictureViewer.h"
 #include "view/picture/PictureViewerPage.h"
+#include "view/shell/ShellSwipeBackGesture.h"
 #include "view/shell/DataModelHost.h"
 
 #include <ui/core/Core.h>
@@ -151,6 +152,7 @@ protected:
     const std::string view = LocalizationService::Instance().LocalizeText(ReadView());
     const std::string rml =
         "<rml><head><style>" + ReadAll(std::string(PP_BROWSER_ASSETS_DIR) + "/themes/components.rcss") +
+        ReadAll(std::string(PP_BROWSER_ASSETS_DIR) + "/themes/colors-light.rcss") +
         "body { width: 390px; height: 844px; }</style></head><body>"
         "<div id=\"shell-root\" style=\"position:absolute; top:47dp; left:0; right:0; bottom:0;\">"
         "<div class=\"shell-layer shell-layer-overlay shell-layer-full-screen\" style=\"top:-47dp\">"
@@ -392,6 +394,119 @@ TEST_F(PictureViewerPageTest, OnAPhoneTheBarIsInsideTheSafeAreaAndTheButtonsRece
   const float stage_bottom = stage->GetAbsoluteOffset(ui::BoxArea::Border).y + stage->GetBox().GetSize().y;
   EXPECT_FLOAT_EQ(stage_bottom, 844.f - kBottom);
   EXPECT_FLOAT_EQ(surface->GetBox().GetSize().x, 390.f);
+}
+
+// In the light theme too the bar's icons are white on the dark page (the phone's round buttons are in the label colour,
+// black here, by a three-class rule the viewer's must beat).
+TEST_F(PictureViewerPageTest, InTheLightThemeTheBarIconsAreWhite) {
+  ASSERT_TRUE(page.Open(Picture(40, 20), {.open_elsewhere = []() {}, .share = [](ui::Vector2i) {}}));
+  ASSERT_NE(Mount(), nullptr);
+  const std::vector<ui::Element*> buttons = Buttons();
+  ASSERT_EQ(buttons.size(), 3u);
+  for (ui::Element* button : buttons) {
+    ui::ElementList icons;
+    button->GetElementsByTagName(icons, "svg");
+    ASSERT_EQ(icons.size(), 1u);
+    EXPECT_EQ(icons.front()->GetComputedValues().image_color(), ui::Colourb(255, 255, 255, 255));
+  }
+}
+
+// One finger at the fit pulls the picture up or down: let go short of kPullClosesDp it springs back; past it the page
+// closes and tells the owner, like the close button. A pinch below the fit springs back to it.
+TEST_F(PictureViewerPageTest, APullFarEnoughClosesAndAShortPullOrASmallPinchSpringsBack) {
+  int dismissed = 0;
+  ASSERT_TRUE(page.Open(Picture(40, 20), {.dismissed = [&dismissed]() { ++dismissed; }}));
+  ASSERT_NE(Mount(), nullptr);
+  const auto feed = [this](const SDL_Event& e) {
+    return FeedSurfaceTouch(page.touch(), e, page.CurrentTouchSpace(context));
+  };
+  const float cx = 195.f;
+  const float cy = 400.f;
+  const double fitted_y = page.frame()->Shown().y;
+  const auto drag = [&](const uint64_t id, const float dy) {
+    EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_DOWN, id, cx, cy, id * 1000)));
+    for (int i = 1; i <= 4; ++i) {
+      feed(Finger(SDL_EVENT_FINGER_MOTION, id, cx, cy + dy * i / 4, id * 1000 + i * 16));
+      Frame();
+    }
+    EXPECT_NEAR(page.frame()->Shown().y, fitted_y + dy, 1e-3) << "the picture follows the finger";
+    feed(Finger(SDL_EVENT_FINGER_UP, id, cx, cy + dy, id * 1000 + 80));
+    Frame();
+  };
+  const auto settle = [&]() {
+    for (int i = 0; i < 400 && page.frame() && page.frame()->Loose(); ++i) {
+      Frame();
+    }
+  };
+
+  drag(1, 60.f);
+  EXPECT_TRUE(page.IsOpen());
+  settle();
+  EXPECT_FALSE(page.frame()->Loose());
+  EXPECT_DOUBLE_EQ(page.frame()->Shown().y, fitted_y) << "back in place";
+
+  // Two fingers pinch in: below the fit while held, back to it once let go.
+  EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_DOWN, 2, cx - 100, cy, 2000)));
+  EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_DOWN, 3, cx + 100, cy, 2000)));
+  for (int i = 1; i <= 4; ++i) {
+    feed(Finger(SDL_EVENT_FINGER_MOTION, 2, cx - 100 + i * 15, cy, 2000 + i * 16));
+    feed(Finger(SDL_EVENT_FINGER_MOTION, 3, cx + 100 - i * 15, cy, 2000 + i * 16));
+    Frame();
+  }
+  EXPECT_LT(page.frame()->zoom(), 1.0) << "smaller than the fit while held";
+  EXPECT_GE(page.frame()->zoom(), PictureViewFrame::kLeastHeldZoom);
+  feed(Finger(SDL_EVENT_FINGER_UP, 2, cx - 40, cy, 2100));
+  feed(Finger(SDL_EVENT_FINGER_UP, 3, cx + 40, cy, 2100));
+  Frame();
+  EXPECT_TRUE(page.IsOpen()) << "a pinch never closes";
+  settle();
+  EXPECT_DOUBLE_EQ(page.frame()->zoom(), 1.0);
+
+  // A pinch that drifts down past kPullClosesDp while it shrinks the picture springs back too.
+  const float drift = static_cast<float>(PictureViewFrame::kPullClosesDp) + 40.f;
+  EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_DOWN, 5, cx - 100, cy, 3000)));
+  EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_DOWN, 6, cx + 100, cy, 3000)));
+  for (int i = 1; i <= 4; ++i) {
+    feed(Finger(SDL_EVENT_FINGER_MOTION, 5, cx - 100 + i * 10, cy + drift * i / 4, 3000 + i * 16));
+    feed(Finger(SDL_EVENT_FINGER_MOTION, 6, cx + 100 - i * 10, cy + drift * i / 4, 3000 + i * 16));
+    Frame();
+  }
+  ASSERT_GE(page.frame()->pull(), PictureViewFrame::kPullClosesDp) << "the premise: pulled as far as a closing drag";
+  feed(Finger(SDL_EVENT_FINGER_UP, 5, cx - 60, cy + drift, 3100));
+  feed(Finger(SDL_EVENT_FINGER_UP, 6, cx + 60, cy + drift, 3100));
+  Frame();
+  EXPECT_TRUE(page.IsOpen()) << "a drifting pinch does not close";
+  settle();
+  EXPECT_FALSE(page.frame()->Loose());
+
+  drag(4, -(PictureViewFrame::kPullClosesDp + 10));
+  EXPECT_FALSE(page.IsOpen());
+  EXPECT_EQ(closed, std::vector<int>{5});
+  EXPECT_EQ(dismissed, 1);
+}
+
+// A finger down in the left edge strip is the shell's swipe back: the touch side passes it, and the mouse press the UI
+// library makes of it does not drag the picture.
+TEST_F(PictureViewerPageTest, TheLeftEdgeStripIsLeftToTheSwipeBack) {
+  ASSERT_TRUE(page.Open(Picture(40, 20), {}));
+  ASSERT_NE(Mount(), nullptr);
+  const auto feed = [this](const SDL_Event& e) {
+    return FeedSurfaceTouch(page.touch(), e, page.CurrentTouchSpace(context));
+  };
+  EXPECT_FALSE(feed(Finger(SDL_EVENT_FINGER_DOWN, 1, ShellSwipeBackGesture::kEdgeSwipeWidthDp - 4, 400, 1000)));
+  const double fitted_y = page.frame()->Shown().y;
+  ui::Touch touch;
+  touch.identifier = 1;
+  touch.position = ui::Vector2f(10, 400);
+  context->ProcessTouchStart(ui::TouchList{touch}, 0);
+  touch.position = ui::Vector2f(14, 520);
+  context->ProcessTouchMove(ui::TouchList{touch}, 0);
+  Frame();
+  EXPECT_DOUBLE_EQ(page.frame()->Shown().y, fitted_y);
+  context->ProcessTouchEnd(ui::TouchList{touch}, 0);
+  Frame();
+  EXPECT_TRUE(page.IsOpen());
+  EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_DOWN, 2, ShellSwipeBackGesture::kEdgeSwipeWidthDp + 4, 400, 2000)));
 }
 
 } // namespace

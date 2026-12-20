@@ -1,4 +1,5 @@
-// Tapping a person's photo on their page opens it large (the avatar viewer); a letter avatar does nothing.
+// Tapping a person's photo on their page opens it in the picture viewer, titled with their name; a letter avatar
+// does nothing.
 #include "present/contacts/ContactsController.h"
 
 #include "core/people/ContactTypes.h"
@@ -49,11 +50,15 @@ protected:
       return contact.id == "c-photo" ? std::string("/tmp/photo.jpg") : std::string();
     };
     controller_.BindContactsPorts(ports);
-    controller_.BindAvatarViewer([this](const std::string& src) { opened_.push_back(src); });
+    controller_.BindProfilePhotoViewer([this](const std::string& path, const std::string& name) {
+      opened_.push_back(path);
+      names_.push_back(name);
+    });
   }
 
   std::vector<Contact> contacts_;
   std::vector<std::string> opened_;
+  std::vector<std::string> names_;
   ContactsController controller_;
 };
 
@@ -62,6 +67,8 @@ TEST_F(ContactAvatarTapTest, ThePhotoOpensInTheViewer) {
   ASSERT_TRUE(controller_.Selected().has_icon);
   controller_.OnTapAvatar();
   EXPECT_EQ(opened_, std::vector<std::string>{"/tmp/photo.jpg"});
+  EXPECT_EQ(names_, std::vector<std::string>{controller_.Selected().title.c_str()}) << "titled with the page's name";
+  EXPECT_FALSE(names_.front().empty());
 }
 
 TEST_F(ContactAvatarTapTest, ALetterAvatarDoesNothing) {
@@ -75,6 +82,7 @@ TEST_F(ContactAvatarTapTest, AGroupMemberWithAPhotoOpensItToo) {
   controller_.OnShowMember("acct-1", "Zed", "/tmp/member.jpg");
   controller_.OnTapAvatar();
   EXPECT_EQ(opened_, std::vector<std::string>{"/tmp/member.jpg"});
+  EXPECT_EQ(names_, std::vector<std::string>{"Zed"});
 }
 
 TEST(ContactAvatarTapMarkupTest, TheAvatarFrameCallsTheHandlerInTheContactsModel) {

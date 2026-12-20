@@ -128,7 +128,6 @@
 #include "present/contacts/ContactsController.h"
 #include "present/avatar/AvatarCropController.h"
 #include "present/picture/PictureViewerController.h"
-#include "view/avatar/AvatarViewController.h"
 #include "view/QrFullController.h"
 #include "view/avatar/ElementAvatarCrop.h"
 #include "view/picture/ElementPictureViewer.h"
@@ -858,7 +857,6 @@ Application::Application() {
   qr_scan_ = std::make_unique<QrScanController>(MediaDeviceArbiter::Default());
   avatar_crop_ = std::make_unique<AvatarCropController>();
   picture_viewer_ = std::make_unique<PictureViewerController>();
-  avatar_view_ = std::make_unique<AvatarViewController>();
   qr_full_ = std::make_unique<QrFullController>();
   ContactsController::InstallInstance(*contacts_);
   contacts_shell_bridge_ = std::make_unique<ContactsShellBridge>();
@@ -1210,8 +1208,8 @@ Roe<void> Application::StopMessagingForReset(const bool with_secrets) {
   }
   qr_scan_->Close();
   avatar_crop_->Close();
-  avatar_view_->Close();
-  qr_full_->Close(); // a link code on screen is not kept across a profile reset or a sign-out
+  picture_viewer_->Close(); // a profile photo or a chat picture on screen
+  qr_full_->Close();        // a link code on screen is not kept across a profile reset or a sign-out
   if (product_) {
     product_->RequestShutdown(); // the session: messaging's flag, its participants unblocked, the mesh stopping
   }
@@ -1587,7 +1585,9 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   settings_commands.open_avatar_crop = [this](std::shared_ptr<PickedFileLease> file, AvatarCropCommit commit) {
     avatar_crop_->Open(std::move(file), std::move(commit));
   };
-  settings_commands.open_avatar_viewer = [this](const std::string& image_src) { avatar_view_->Open(image_src); };
+  settings_commands.open_profile_photo = [this](const std::string& path, const std::string& name) {
+    picture_viewer_->OpenPhoto(path, name);
+  };
   settings_commands.upload_profile_icon_file = [&facade](const std::string& path,
                                                          std::optional<ProfileIconCrop> crop) -> Roe<void> {
     // The image is the app's to decode and size; the hub uploads what comes out.
@@ -2138,11 +2138,18 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
 
   contacts_->BindShellNavigation(shell_navigation);
   contacts_->BindShellFeedback(shared_feedback);
-  contacts_->BindAvatarViewer([this](const std::string& image_src) { avatar_view_->Open(image_src); });
+  // A profile photo (the user's own, a contact's) opens in the picture viewer, as a chat's pictures do.
+  contacts_->BindProfilePhotoViewer(
+      [this](const std::string& path, const std::string& name) { picture_viewer_->OpenPhoto(path, name); });
   qr_scan_->BindShellNavigation(shell_navigation);
   avatar_crop_->BindShellNavigation(shell_navigation);
   picture_viewer_->BindShellNavigation(shell_navigation);
-  avatar_view_->BindShellNavigation(shell_navigation);
+  picture_viewer_->BindPhotoPorts(ProfilePhotoPorts{
+      .post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); },
+      .post_ui = [](std::function<void()> task) { AppRuntime::PostUI(std::move(task)); },
+      .read_file = ReadFileWithin,
+      .decode = DecodeViewerPicture,
+  });
   qr_full_->BindShellNavigation(shell_navigation);
   qr_scan_->BindShowMyQr([this]() { contacts_->OpenMyQr(); });
   contacts_->BindScanPorts(ScanPorts{
@@ -3032,7 +3039,6 @@ void Application::WireUnlockPinAndFlow() {
     qr_scan_->BindFlowCoordinator(flow_ports);
     avatar_crop_->BindFlowCoordinator(flow_ports);
     picture_viewer_->BindFlowCoordinator(flow_ports);
-    avatar_view_->BindFlowCoordinator(flow_ports);
     qr_full_->BindFlowCoordinator(flow_ports);
     emoji_picker_->BindFlowCoordinator(std::move(flow_ports));
   }
@@ -3231,10 +3237,6 @@ bool Application::MountPresenters(ui::Context* context) {
 
   if (!qr_full_->RegisterModel(context)) {
     log().error << "QrFullController RegisterModel failed";
-  }
-  if (!avatar_view_->RegisterModel(context)) {
-    log().error << "AvatarViewController RegisterModel failed";
-    return false;
   }
 
   if (!people_picker_->RegisterModel(context)) {
@@ -4200,11 +4202,6 @@ void Application::Shutdown() {
     qr_full_->Shutdown();
     qr_full_->BindShellNavigation({});
     qr_full_->BindFlowCoordinator({});
-  }
-  if (avatar_view_) {
-    avatar_view_->Shutdown();
-    avatar_view_->BindShellNavigation({});
-    avatar_view_->BindFlowCoordinator({});
   }
   if (avatar_crop_) {
     avatar_crop_->Shutdown();

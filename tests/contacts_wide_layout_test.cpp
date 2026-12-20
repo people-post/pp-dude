@@ -342,7 +342,8 @@ TEST_F(ContactsWideLayoutTest, TheContactPageIsOneViewInItsScroller) {
   LoadStacked("contact_detail", 390);
   ui::Element* stacked = One(".contact-detail-panel");
   ASSERT_NE(stacked, nullptr);
-  EXPECT_EQ(stacked->GetComputedValues().overflow_y(), ui::Style::Overflow::Auto) << "a stacked page scrolls itself";
+  EXPECT_EQ(stacked->GetComputedValues().overflow_y(), ui::Style::Overflow::Scroll)
+      << "a stacked page scrolls itself, and springs back even when it fits (a pushed page's nav-bar-scroll)";
   EXPECT_NEAR(BoxOf(stacked).H(), BoxOf(One(".contact-detail-scroll")).H(), 0.5f);
   EXPECT_NEAR(BoxOf(stacked).H(), 700.f, 0.5f) << "the whole page's height";
 }

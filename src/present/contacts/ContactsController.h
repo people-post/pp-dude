@@ -110,9 +110,9 @@ public:
   void BindNodeUsers(std::function<bool(const std::string& account_id)> uses_node) {
     uses_node_ = std::move(uses_node);
   }
-  /** The contact page's photo opens large: the avatar viewer (`image_src` is the photo's local path). */
-  void BindAvatarViewer(std::function<void(const std::string& image_src)> open) {
-    open_avatar_viewer_ = std::move(open);
+  /** The contact page's photo opens in the picture viewer (`path`: the photo's local file; `name`: the page's title). */
+  void BindProfilePhotoViewer(std::function<void(const std::string& path, const std::string& name)> open) {
+    open_profile_photo_ = std::move(open);
   }
   /** Where the stars ("常用联系人") are kept: the profile's preferences (device-only). */
   void BindSessionStore(SessionStore* store);
@@ -528,7 +528,7 @@ private:
   std::function<bool(const std::string& text)> offer_relay_link_;
   ContactsAccountPorts account_ports_;
   CallActionsPorts call_actions_;
-  std::function<void(const std::string& image_src)> open_avatar_viewer_;
+  std::function<void(const std::string& path, const std::string& name)> open_profile_photo_;
   std::function<Roe<std::string>(const std::string& account_id)> block_stranger_;
   std::function<Roe<std::string>(const std::string& account_id)> add_stranger_;
   std::function<bool(const std::string& account_id)> uses_node_;

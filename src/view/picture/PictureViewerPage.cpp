@@ -2,12 +2,14 @@
 
 #include "view/picture/ElementPictureViewer.h"
 #include "view/shell/DataModelHost.h"
+#include "view/shell/ShellSwipeBackGesture.h"
 #include "view/touch/WheelZoom.h"
 
 #include <ui/data/DataModelHandle.h>
 #include <ui/dom/Context.h>
 #include <ui/dom/ElementDocument.h>
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 #include "view/types/Names.h"
@@ -181,6 +183,8 @@ TouchSpace PictureViewerPage::CurrentTouchSpace(ui::Context* context) {
     space.box_w = size.x / ratio;
     space.box_h = size.y / ratio;
   }
+  // The page's left edge strip is the shell's swipe back (the picture starts at the screen's left).
+  space.edge_pass_dp = ShellSwipeBackGesture::kEdgeSwipeWidthDp;
   return space;
 }
 
@@ -211,14 +215,32 @@ void PictureViewerPage::Tick() {
   if (!SyncViewport()) {
     return;
   }
+  const bool held = touch_.Tracking() || dragging_;
   if (const std::optional<FingerGestureDelta> moved = touch_.Take()) {
     // As the gesture header says: the pan, then the zoom about the fingers' midpoint (two fingers do not turn it).
-    frame_->Pan(moved->pan_dx, moved->pan_dy);
+    frame_->Pan(moved->pan_dx, moved->pan_dy, true);
+    pinched_ = pinched_ || moved->HasPinch();
     if (moved->scale != 1.0) {
-      frame_->ZoomAt(moved->focus_x, moved->focus_y, moved->scale);
+      frame_->ZoomAt(moved->focus_x, moved->focus_y, moved->scale, true);
     }
     view_dirty_ = true;
   }
+  if (held_ && !held && !pinched_ && frame_->PullCloses()) {
+    UserClosed(); // pulled far enough by one finger: let go, the page closes
+    return;
+  }
+  if (!held) {
+    pinched_ = false; // a pinch's drift never closes; the next hold starts clean
+  }
+  held_ = held;
+  const auto now = std::chrono::steady_clock::now();
+  if (!held && frame_->Loose()) {
+    // Below the fit or pulled, let go: it springs back. At least a 240th of a second a frame, so it always ends.
+    const double seconds = std::chrono::duration<double>(now - last_tick_).count();
+    frame_->Settle(std::max(1.0 / 240.0, seconds));
+    view_dirty_ = true;
+  }
+  last_tick_ = now;
   if (const std::optional<DoubleTap::Point> tapped = touch_.TakeDoubleTap()) {
     frame_->DoubleTap(tapped->x, tapped->y);
     view_dirty_ = true;
@@ -237,7 +259,7 @@ void PictureViewerPage::PushView() {
 }
 
 void PictureViewerPage::NotifyFrameEnd() {
-  if (IsOpen() && context_ && (touch_.Tracking() || dragging_ || pending_)) {
+  if (IsOpen() && context_ && (touch_.Tracking() || dragging_ || pending_ || (frame_ && frame_->Loose()))) {
     context_->RequestNextUpdate(1.0 / 60.0);
   }
 }
@@ -264,7 +286,8 @@ void PictureViewerPage::ProcessEvent(ui::Event& event) {
   const float y = event.GetParameter<float>("mouse_y", 0.0f);
   switch (event.GetId()) {
     case ui::EventId::Mousedown: {
-      if (event.GetParameter<int>("button", 0) != 0 || dragging_) {
+      // A finger's press here is one the touch side passed (the edge strip): the shell's swipe back takes it.
+      if (event.GetParameter<int>("button", 0) != 0 || dragging_ || context_->HasActiveTouch()) {
         return;
       }
       ui::Element* target = event.GetTargetElement();
@@ -282,7 +305,7 @@ void PictureViewerPage::ProcessEvent(ui::Event& event) {
     }
     case ui::EventId::Mousemove:
       if (dragging_) {
-        frame_->Pan((x - drag_x_) / ratio, (y - drag_y_) / ratio);
+        frame_->Pan((x - drag_x_) / ratio, (y - drag_y_) / ratio, true);
         drag_x_ = x;
         drag_y_ = y;
         PushView();
@@ -355,6 +378,8 @@ void PictureViewerPage::Reset() {
   rgba_.reset();
   pending_ = false;
   view_dirty_ = false;
+  held_ = false;
+  pinched_ = false;
   layer_id_ = -1;
   actions_ = {};
   title_ = "";

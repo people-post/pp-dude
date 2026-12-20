@@ -235,12 +235,36 @@ TEST(ChatPictureWiringTest, APictureOpensInTheAppsViewerAndTheLockClosesIt) {
   EXPECT_NE(wire.find("picture_viewer_->BindShellNavigation(shell_navigation)"), std::string::npos);
 
   const char* viewer = "src/present/picture/PictureViewerController.cpp";
-  const std::string opened = Body(viewer, "void PictureViewerController::Open(");
-  EXPECT_LT(opened.find("page_.Open("), opened.find("SdlAppEvents::SetFingerHandler("))
+  // Open (a chat's picture) and OpenPhoto's answer (a profile photo) both show through Show.
+  EXPECT_NE(Body(viewer, "void PictureViewerController::Open(").find("Show("), std::string::npos);
+  const std::string shown = Body(viewer, "void PictureViewerController::Show(");
+  ASSERT_NE(shown.find("page_.Open("), std::string::npos);
+  EXPECT_LT(shown.find("page_.Open("), shown.find("SdlAppEvents::SetFingerHandler("))
       << "fingers are taken only once the page is up";
   EXPECT_NE(Body(viewer, "void PictureViewerController::EndView(").find("SdlAppEvents::SetFingerHandler({})"),
             std::string::npos);
   EXPECT_NE(Body(viewer, "void PictureViewerController::Close(").find("EndView()"), std::string::npos);
+}
+
+// A profile photo (the user's own, a contact's) opens in the same viewer (projects/in-app-reader), read off the UI
+// thread; the avatar view it replaced is gone.
+TEST(ChatPictureWiringTest, ProfilePhotosOpenInTheSameViewer) {
+  const std::string wire = Body("src/app/Application.cpp", "void Application::WireShellPresenters(");
+  EXPECT_NE(wire.find("contacts_->BindProfilePhotoViewer("), std::string::npos);
+  EXPECT_NE(wire.find("picture_viewer_->BindPhotoPorts(ProfilePhotoPorts{"), std::string::npos);
+  EXPECT_NE(wire.find(".post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal("),
+            std::string::npos)
+      << "the photo is read on a worker";
+  const std::string app = ReadFile(std::string(PP_SOURCE_DIR) + "/src/app/Application.cpp");
+  const size_t settings = app.find("settings_commands.open_profile_photo = ");
+  ASSERT_NE(settings, std::string::npos);
+  size_t opens = 0;
+  for (size_t at = app.find("picture_viewer_->OpenPhoto(path, name)"); at != std::string::npos;
+       at = app.find("picture_viewer_->OpenPhoto(path, name)", at + 1)) {
+    ++opens;
+  }
+  EXPECT_EQ(opens, 2u) << "the Me page's photo and a contact's";
+  EXPECT_EQ(app.find("AvatarView"), std::string::npos);
 }
 
 TEST(ChatPictureWiringTest, ShareOfAMessageNotDrawnLooksItUpToo) {

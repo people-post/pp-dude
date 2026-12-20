@@ -309,8 +309,8 @@ void SettingsProfileActions::TapAvatar(const MenuAnchor at) {
   const std::string& icon = host_.UiState().profile_icon_src;
   if (PlanProfileAvatarTap(host_.UiState().profile_has_icon && !icon.empty(), ViewOnMobile()) ==
           ProfileAvatarTapAction::ViewPhoto &&
-      commands_.open_avatar_viewer) {
-    commands_.open_avatar_viewer(icon);
+      commands_.open_profile_photo) {
+    commands_.open_profile_photo(icon, host_.UiState().profile_nickname);
     return;
   }
   PickIcon(at);

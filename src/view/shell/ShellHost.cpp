@@ -4054,10 +4054,11 @@ void ShellHost::AttachSwipeBackGesture() {
   }
 
   if (!state_.rail && !state_.overlay_stack.empty() && state_.overlay_stack.back().full_screen &&
-      (state_.overlay_stack.back().key == "avatar_view" || state_.overlay_stack.back().key == "picture_send" ||
+      (state_.overlay_stack.back().key == "picture_viewer" || state_.overlay_stack.back().key == "picture_send" ||
        state_.overlay_stack.back().key == "qr_full")) {
-    // The photo viewer (a picture opened large from a profile or a contact page), the picture preview page (pictures
-    // picked to send) and a link code full screen: an edge swipe closes it (the preview page's close is its Back).
+    // The picture viewer (a chat's picture or a profile photo; its touch side leaves the edge strip to this swipe), the
+    // picture preview page (pictures picked to send) and a link code full screen: an edge swipe closes it (the preview
+    // page's close is its Back).
     const std::string viewer_id = "shell-full-screen-" + std::to_string(state_.overlay_stack.back().id);
     if (ui::Element* viewer = doc->GetElementById(viewer_id.c_str())) {
       swipe_back_gesture_.Attach(viewer, context_, std::move(options),

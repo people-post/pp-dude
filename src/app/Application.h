@@ -96,7 +96,6 @@ struct SettingsToolPorts;
 } // namespace pp::dude::present
 
 namespace pp::dude::view {
-class AvatarViewController;
 class BadgeAggregator;
 class FlowCoordinator;
 class InputCoordinator;
@@ -310,7 +309,6 @@ private:
   std::unique_ptr<AvatarCropController> avatar_crop_;
   /** A chat's picture read in the app (projects/in-app-reader ir3). */
   std::unique_ptr<PictureViewerController> picture_viewer_;
-  std::unique_ptr<AvatarViewController> avatar_view_;
   /** A link code full screen (the new device's offer, the main device's reply). */
   std::unique_ptr<QrFullController> qr_full_;
   std::unique_ptr<ContactsShellBridge> contacts_shell_bridge_;

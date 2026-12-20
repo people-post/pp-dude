@@ -62,7 +62,6 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
       {"people_picker_preview", "views/people_picker_preview.rml"},
       {"qr_scan", "views/qr_scan.rml"},
       {"avatar_crop", "views/avatar_crop.rml"},
-      {"avatar_view", "views/avatar_view.rml"},
       {"picture_viewer", "views/picture_viewer.rml"},
       {"qr_full", "views/qr_full.rml"},
       {"picture_send", "views/picture_send.rml"},

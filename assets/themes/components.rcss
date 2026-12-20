@@ -15934,6 +15934,14 @@ input.checkbox {
   width: 0dp;
 }
 
+/* A pushed page follows a vertical drag and springs back even when everything fits, like a root page (.root-scroll
+   above): `scroll` keeps the touch scrolling and rubber band on with nothing to scroll, `contain` lets a touch on a
+   page that fits pick it as its scroller. Later than the pages' own `overflow-y: auto`, which a computer keeps. */
+.shell-layer-compact .nav-bar-scroll {
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+}
+
 /* The pushed contact page starts under its 48dp bar like the blocked list (the phone rule above zeroed its top). */
 .shell-layer-transient.shell-layer-compact .contact-detail-panel {
   padding-top: 48dp;
@@ -19849,54 +19857,6 @@ textarea:composing ~ .prompt-composer-label,
   border-radius: 24dp;
   font-size: 16dp;
   white-space: nowrap;
-}
-
-/* The profile photo viewer (a full-screen layer, like the scanner): the stored square centred, as wide as the screen up
-   to 512dp, the close button top left inside the safe area. Colours: colors.rcss.tmpl. */
-.avatar-view {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-
-.avatar-view-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
-
-.avatar-view-close {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  align-self: flex-start;
-  width: 52dp;
-  height: 52dp;
-  margin: 0 0 0 12dp;
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-}
-
-.avatar-view-stage {
-  position: relative;
-  z-index: 1; /* above the absolute black behind it, which would otherwise cover the picture */
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.avatar-view-image {
-  width: 100vw;
-  max-width: 512dp;
-  height: 100vw;
-  max-height: 512dp;
 }
 
 /* The picture viewer (projects/in-app-reader ir3): a dark full-screen page, the bar on top (close, the file's name,
