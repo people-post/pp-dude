@@ -1631,12 +1631,7 @@ void ChatController::CloseChatWith(const std::string& thread_id, const std::func
     picture_queue_->ChatDeleted(); // never revived in its draft
     SettlePictureQueue();
   }
-  if (news_reader_ && news_reader_->thread_id == thread_id) {
-    CloseNewsReader(); // its digest went with the chat
-  }
-  news_reading_url_.erase(thread_id);
-  news_reads_.erase(thread_id);
-  news_streams_.erase(thread_id);
+  news_.OnChatDeleted(thread_id);
   if (was_open) {
     search_.Close();
     chat_.draft = "";
@@ -1848,10 +1843,7 @@ void ChatController::ClearHistoryOf(const std::string& thread_id) {
 
 void ChatController::AfterHistoryCleared(const std::string& thread_id) {
   ForgetComposerExtras(thread_id);
-  if (news_reader_ && news_reader_->thread_id == thread_id) {
-    CloseNewsReader(); // its digest was cleared with the chat
-  }
-  news_reads_.erase(thread_id);
+  news_.OnChatCleared(thread_id);
   // A thread cleared from the sessions list may not be the open one; only the open chat has state to reset.
   if (thread_id == ActiveThreadId()) {
     chat_.draft = "";
@@ -1949,10 +1941,7 @@ void ChatController::OnProfileDataReset() {
   pending_uploads_.Drop(); // the lock check never sees this teardown: the plaintext thumbnail goes here
   AbandonPick();
   picture_send_.CloseForExit();
-  CloseNewsReader();
-  news_reading_url_.clear();
-  news_reads_.clear();
-  news_streams_.clear();
+  news_.ForgetAll();
   if (picture_queue_) {
     picture_queue_->SignedOut(); // the rest released, the text dropped; an item in flight releases its own copy
     picture_queue_.reset();
@@ -4507,7 +4496,7 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
       pending_uploads_.Render(std::move(transcript), facts, presenter_.MentionRosterOf(thread_id), thread_id,
                               !newest_inclusive.has_value(), presenter_.ViaNodeLabels());
   agent_.DecorateAiImageRows(rows, thread_id);
-  MarkReadNewsItems(rows, thread_id, news_texts);
+  news_.MarkReadItems(rows, thread_id, news_texts);
   ArmSendMarkRedraw(next_mark_change);
   TellResentTurnedRed(thread_id, red_ids);
   row_build_ns_ +=
@@ -5163,283 +5152,10 @@ void ChatController::OpenChatLinkIn(const std::string& thread_id, const std::str
     return;
   }
   if (link->news && news_reader) {
-    OpenNewsReader(thread_id, entry_id, *links, *link);
+    news_.Open(thread_id, entry_id, *links, *link);
     return;
   }
   OpenTrustedUrl(link->url); // chat_links_ holds the AI assistant's answers only (articles, sources)
-}
-
-void ChatController::OpenNewsReader(const std::string& thread_id, const std::string& entry_id,
-                                    const std::vector<MarkdownLink>& links, const MarkdownLink& tapped) {
-  if (!messaging_ready_ || !facade_ || !shell_navigation_.push_layer) {
-    return;
-  }
-  if (news_reader_layer_ < 0 && flow_coordinator_.is_modal_active && flow_coordinator_.is_modal_active()) {
-    return; // another modal panel holds the modal slot (Escape / Back): the reader waits for it to close
-  }
-  NewsReaderOpen reader;
-  reader.thread_id = thread_id;
-  for (const MarkdownLink& item : NewsItemsOf(links)) {
-    if (item.news_ordinal == tapped.news_ordinal) {
-      reader.index = reader.items.size();
-    }
-    reader.items.push_back({item.url, item.label});
-  }
-  if (reader.items.empty()) {
-    return;
-  }
-  if (reader.items.size() == 1) {
-    // A news pick: its link says "View details"; the title is the pick's own headline.
-    auto message = facade_->GetMessage(thread_id, entry_id);
-    reader.items[0].title = NewsPickTitle(message && *message ? (*message)->text : std::string(), reader.items[0].url);
-  }
-  const size_t index = reader.index;
-  news_reader_ = std::move(reader);
-  ShowNewsItem(index);
-  if (!news_reader_ || news_reader_layer_ >= 0) {
-    return; // "wait for this answer" (the sheet does not open), or the sheet is already up
-  }
-  PaneSpec spec;
-  spec.key = "news_reader";
-  spec.rml_path = "news_reader"; // a key (ViewCatalog)
-  spec.page_sheet = true;
-  spec.modal = true; // the desktop panel blocks the whole window (phones: the page sheet above)
-  news_reader_layer_ = shell_navigation_.push_layer(spec);
-  if (news_reader_layer_ < 0) {
-    news_reader_.reset(); // no sheet: a read that started goes on and is stored, the reader state goes
-    ApplyNewsReader();
-    return;
-  }
-  if (flow_coordinator_.begin_modal) {
-    // Closed by a swipe, its X or a notification tap: the read goes on and is stored; only the sheet goes.
-    flow_coordinator_.begin_modal(news_reader_layer_, {}, [this]() {
-      news_reader_layer_ = -1;
-      news_reader_.reset();
-      ApplyNewsReader();
-    });
-  }
-}
-
-void ChatController::ShowNewsItem(const size_t index, const bool retry) {
-  if (!news_reader_ || index >= news_reader_->items.size()) {
-    return;
-  }
-  const std::string thread_id = news_reader_->thread_id;
-  const NewsItem item = news_reader_->items[index];
-  const auto reading = news_reading_url_.find(thread_id);
-  switch (DecideNewsTapFor(NewsReadsOf(thread_id), item.url,
-                           reading == news_reading_url_.end() ? std::string() : reading->second,
-                           agent_.NewsReadMustWait(thread_id))) {
-    case NewsTap::Wait:
-      ShowToast(ViewText("chat.news.wait")); // nothing is asked; an open sheet stays on the item it shows
-      if (news_reader_layer_ < 0) {
-        news_reader_.reset(); // never opened
-      }
-      return;
-    case NewsTap::StartRead:
-      if (agent_.StartNewsRead(thread_id,
-                               NewsReadRequestText(item.url, LocalizationService::Instance().ResolvedLanguage()),
-                               item.title, retry) != SubmitOutcome::Started) {
-        ShowToast(ViewText("chat.news.wait"));
-        if (news_reader_layer_ < 0) {
-          news_reader_.reset(); // never opened
-        }
-        return;
-      }
-      news_reading_url_[thread_id] = item.url;
-      break;
-    case NewsTap::ShowStored:
-    case NewsTap::ShowReading:
-      break;
-  }
-  news_reader_->index = index;
-  ApplyNewsReader();
-}
-
-void ChatController::StepNewsReader(const int step) {
-  if (!news_reader_ || !chat_.news_reader_has_nav) {
-    return;
-  }
-  if ((step < 0 && !chat_.news_reader_can_prev) || (step > 0 && !chat_.news_reader_can_next)) {
-    return;
-  }
-  ShowNewsItem(step < 0 ? news_reader_->index - 1 : news_reader_->index + 1);
-}
-
-void ChatController::RetryNewsItem() {
-  if (!news_reader_ || !chat_.news_reader_can_retry) {
-    return;
-  }
-  if (!NewsRetryTakesTap(news_failed_since_, std::chrono::steady_clock::now())) {
-    log().debug << "news retry tap ignored: the failure showed less than 1 s ago";
-    return;
-  }
-  // The decision a tap on an unread item takes: read it now, or the "wait" pill (nothing asked, the sheet stays).
-  ShowNewsItem(news_reader_->index, /*retry=*/true);
-}
-
-void ChatController::OpenNewsOriginal() {
-  if (!news_reader_ || news_reader_->index >= news_reader_->items.size()) {
-    return;
-  }
-  OpenTrustedUrl(news_reader_->items[news_reader_->index].url); // a news item of the AI assistant's own answer
-}
-
-void ChatController::CloseNewsReader() {
-  news_reader_.reset();
-  if (news_reader_layer_ >= 0) {
-    const int layer = news_reader_layer_;
-    news_reader_layer_ = -1;
-    if (flow_coordinator_.end_modal) {
-      flow_coordinator_.end_modal();
-    }
-    if (shell_navigation_.close_layer) {
-      shell_navigation_.close_layer(layer);
-    }
-  }
-  ApplyNewsReader();
-}
-
-void ChatController::ApplyNewsReader() {
-  const bool was_failed = chat_.news_reader_failed;
-  chat_.news_reader_title = "";
-  chat_.news_reader_translated = false;
-  chat_.news_reader_loading = false;
-  chat_.news_reader_failed = false;
-  chat_.news_reader_can_retry = false;
-  chat_.news_reader_body_rml = ""; // the digest is bound only while it shows (and never kept under a lock)
-  chat_.news_reader_has_nav = false;
-  chat_.news_reader_can_prev = false;
-  chat_.news_reader_can_next = false;
-  if (news_reader_ && news_reader_->index < news_reader_->items.size()) {
-    const NewsItem& item = news_reader_->items[news_reader_->index];
-    chat_.news_reader_title = item.title.c_str();
-    const auto reading = news_reading_url_.find(news_reader_->thread_id);
-    const auto stream = news_streams_.find(news_reader_->thread_id);
-    const NewsReaderShows shows =
-        NewsReaderShowsFor(NewsReadsOf(news_reader_->thread_id), item.url,
-                           reading == news_reading_url_.end() ? std::string() : reading->second,
-                           stream == news_streams_.end() ? std::string_view() : std::string_view(stream->second.text));
-    if (stream != news_streams_.end()) {
-      stream->second.Drawn(std::chrono::steady_clock::now()); // the sheet is up to date with this read
-    }
-    // The digest is untrusted web text: nothing in it is tappable ("Open original" is the way to the article). The
-    // text a read streams is shown the same way, and replaced by the stored digest (done's text) when the read ends.
-    if (shows.digest) {
-      chat_.news_reader_body_rml = MarkdownToRml(shows.digest->text, MarkdownOptions{.links = false}).rml.c_str();
-    } else if (!shows.partial.empty()) {
-      chat_.news_reader_body_rml = MarkdownToRml(shows.partial, MarkdownOptions{.links = false}).rml.c_str();
-    }
-    chat_.news_reader_translated = shows.translated;
-    chat_.news_reader_loading = shows.loading;
-    chat_.news_reader_failed = shows.failed;
-    chat_.news_reader_can_retry = shows.can_retry;
-    const NewsNav nav = NewsNavFor(news_reader_->index, news_reader_->items.size(), shows.reading);
-    chat_.news_reader_has_nav = nav.shown;
-    chat_.news_reader_can_prev = nav.can_prev;
-    chat_.news_reader_can_next = nav.can_next;
-  }
-  if (!chat_.news_reader_failed) {
-    news_failed_since_.reset();
-  } else if (!was_failed || !news_failed_since_) {
-    news_failed_since_ = std::chrono::steady_clock::now(); // "Try again" takes taps 1 s from now
-  }
-  for (const char* field : {"news_reader_title", "news_reader_translated", "news_reader_loading", "news_reader_failed",
-                            "news_reader_can_retry", "news_reader_body_rml", "news_reader_has_nav",
-                            "news_reader_can_prev", "news_reader_can_next"}) {
-    DataModelHost::Instance().Dirty("chat", field);
-  }
-}
-
-const NewsReads& ChatController::NewsReadsOf(const std::string& thread_id) {
-  static const NewsReads kNone;
-  auto found = news_reads_.find(thread_id);
-  if (found != news_reads_.end()) {
-    return found->second;
-  }
-  if (!messaging_ready_ || !facade_ || !MessagingReady() || thread_id.empty()) {
-    return kNone; // locked or not set up: nothing is read, and nothing is remembered as "none read"
-  }
-  // Once per chat (until it is locked, cleared or deleted): only its hidden news rows are read and decrypted.
-  auto rows = facade_->GetMessagesByGeneration(thread_id, {kNewsRequestGeneration, kNewsDigestGeneration,
-                                                           kNewsDigestTranslatedGeneration, kNewsFailedGeneration});
-  if (!rows) {
-    return kNone;
-  }
-  return news_reads_.emplace(thread_id, ScanNewsReads(*rows)).first->second;
-}
-
-void ChatController::MarkReadNewsItems(std::vector<MessageDisplayRow>& rows, const std::string& thread_id,
-                                       const std::map<std::string, std::string>& news_texts) {
-  if (thread_id.empty() || news_texts.empty()) {
-    return;
-  }
-  const NewsReads& reads = NewsReadsOf(thread_id);
-  if (reads.digests.empty()) {
-    return;
-  }
-  for (MessageDisplayRow& row : rows) {
-    const auto text = news_texts.find(row.message_id.c_str());
-    if (text == news_texts.end()) {
-      continue;
-    }
-    // The link table the click uses when it is known; else parsed from the stored text (a bubble drawn with news
-    // items was stored as one; only the class changes here, a click still goes through ChatLinksOf).
-    const auto cached = chat_links_.find(text->first);
-    const std::vector<MarkdownLink> parsed =
-        cached == chat_links_.end() ? RecoverChatLinks(text->second, /*news_links=*/true) : std::vector<MarkdownLink>{};
-    const std::vector<MarkdownLink>& links = cached == chat_links_.end() ? parsed : cached->second;
-    row.content_rml = MarkNewsLinksRead(std::string(row.content_rml.c_str()), links, [&reads](const std::string& url) {
-                        return reads.IsRead(url);
-                      }).c_str();
-  }
-}
-
-void ChatController::OnNewsReadText(const std::string& thread_id, const std::string& text_so_far) {
-  if (news_reading_url_.count(thread_id) == 0) {
-    return; // no read of this screen runs there (it ended, or the chat was deleted)
-  }
-  news_streams_[thread_id].Grow(text_so_far);
-  DrawNewsStream();
-}
-
-void ChatController::DrawNewsStream() {
-  if (!news_reader_) {
-    return; // the sheet is closed: the text gathers, and shows when it opens on that item again
-  }
-  const auto stream = news_streams_.find(news_reader_->thread_id);
-  if (stream != news_streams_.end() && stream->second.DrawDue(std::chrono::steady_clock::now())) {
-    ApplyNewsReader();
-  }
-}
-
-void ChatController::OnNewsReadEnded(const std::string& thread_id) {
-  const auto reading = news_reading_url_.find(thread_id);
-  if (reading == news_reading_url_.end()) {
-    return;
-  }
-  news_reading_url_.erase(reading);
-  // What was streamed is never kept: the stored answer (done's text, or none) is what the reader shows now.
-  news_streams_.erase(thread_id);
-  // What the read stored is among the newest rows (its request, then the answer): added to what the chat has read,
-  // with no rescan. A failed read adds nothing (the item stays unread).
-  if (const auto known = news_reads_.find(thread_id); known != news_reads_.end() && facade_ && MessagingReady()) {
-    constexpr size_t kTurnRows = 8;
-    if (auto newest = facade_->GetMessagesPage(thread_id, std::nullopt, kTurnRows)) {
-      for (auto& [url, digest] : ScanNewsReads(*newest).digests) {
-        known->second.digests.insert_or_assign(url, std::move(digest));
-      }
-    } else {
-      news_reads_.erase(known); // read again when next needed
-    }
-  }
-  if (news_reader_ && news_reader_->thread_id == thread_id) {
-    ApplyNewsReader(); // the digest, or the fixed "couldn't get the article text" line
-  }
-  if (thread_id == ActiveThreadId()) {
-    SyncDisplayFromThread(); // the item turns grey in its list ...
-    DirtyChatTurns();        // ... drawn now, also with the sheet closed (nothing else redraws the rows then)
-  }
 }
 
 bool ChatController::MessageFromAssistant(const std::string& thread_id, const std::string& entry_id) {
@@ -5728,7 +5444,7 @@ void ChatController::RegisterNewsReaderKeys() {
         .key = ui::Input::KI_TAB,
         .required_modifiers = backwards ? ui::Input::KM_SHIFT : 0,
         .forbidden_modifiers = backwards ? 0 : ui::Input::KM_SHIFT,
-        .when = [this](ui::Context*) { return news_reader_layer_ >= 0; },
+        .when = [this](ui::Context*) { return news_.IsUp(); },
         .action = [this, backwards]() { return !CycleNewsReaderFocus(backwards); },
         .priority = 80, // before the mention picker's Tab and the page's own tabbing
     });
@@ -6996,10 +6712,10 @@ ChatActions ChatController::MakeChatActions() {
   a.send_suggestion_action = [this](const std::string& id) { SendSuggestionAction(id); };
   a.open_chat_link = [this](const std::string& entry_id, int link) { OpenChatLink(entry_id, link); };
   a.stop_turn = [this] { agent_.OnStopTurn(); };
-  a.news_reader_prev = [this] { StepNewsReader(-1); };
-  a.news_reader_next = [this] { StepNewsReader(1); };
-  a.news_reader_open_original = [this] { OpenNewsOriginal(); };
-  a.news_reader_retry = [this] { RetryNewsItem(); };
+  a.news_reader_prev = [this] { news_.Step(-1); };
+  a.news_reader_next = [this] { news_.Step(1); };
+  a.news_reader_open_original = [this] { news_.OpenOriginal(); };
+  a.news_reader_retry = [this] { news_.Retry(); };
   a.cancel_queued = [this] { CancelQueuedHere(); };
   a.toggle_reaction = [this](const std::string& message_id, const std::string& emoji) {
     if (IsPendingUploadRowId(message_id)) {
@@ -7579,8 +7295,8 @@ void ChatController::Update() {
 
   scroller_.TickScrolling(std::chrono::steady_clock::now()); // the hover bar is back 200 ms after the last scroll
   agent_.Tick();                                             // the streamed row, a held send, the agent's events
-  DrawNewsStream(); // a news read's text that came within the reader's last redraw interval
-  ask_ai_.Tick();   // the panel's streamed answer, a one-off waiting to start, focus and scroll
+  news_.DrawStream(); // a news read's text that came within the reader's last redraw interval
+  ask_ai_.Tick();     // the panel's streamed answer, a one-off waiting to start, focus and scroll
   group_info_.Tick(messaging_ready_ ? ActiveThreadId() : std::string(), std::chrono::steady_clock::now());
   group_leave_.Tick(std::chrono::steady_clock::now());
   join_prompt_->Tick(std::chrono::steady_clock::now());
@@ -7604,11 +7320,7 @@ void ChatController::Update() {
   }
   if (messaging_ready_ && !MessagingReady()) {
     picture_send_.CloseForExit(); // an open preview page closes by itself (nothing else closes layers on a lock)
-    if (news_reader_layer_ >= 0 || news_reader_) {
-      CloseNewsReader(); // the digest on screen is plaintext: it goes with the lock
-    }
-    news_reads_.clear();
-    news_streams_.clear(); // so is a read's text streamed so far
+    news_.OnLocked(); // the digest on screen and what was read or streamed are plaintext: they go with the lock
   }
   if (messaging_ready_ && !MessagingReady()) {
     DropWaitingVoice(); // recordings that have not started are plaintext under the lock: they go, as the lock wipes them
@@ -7937,10 +7649,7 @@ void ChatController::Shutdown() {
   pending_uploads_.Drop(); // the lock check never sees this teardown: the plaintext thumbnail goes here
   AbandonPick();
   picture_send_.CloseForExit();
-  CloseNewsReader();
-  news_reading_url_.clear();
-  news_reads_.clear();
-  news_streams_.clear();
+  news_.ForgetAll();
   if (picture_queue_) {
     picture_queue_->SignedOut(); // the rest released, the text dropped; an item in flight releases its own copy
     picture_queue_.reset();
@@ -8028,7 +7737,7 @@ void ChatController::OnForwardChanged() {
 }
 
 void ChatController::OnAgentTurnEnded(const std::string& thread_id) {
-  OnNewsReadEnded(thread_id);
+  news_.OnReadEnded(thread_id);
   if (!thread_id.empty() && thread_id == search_.Thread()) {
     search_.OnMessagesChanged(); // the answer is stored now
   }
