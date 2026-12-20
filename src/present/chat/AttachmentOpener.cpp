@@ -9,6 +9,7 @@
 #include "messaging/voice/VoiceSupport.h"
 #include "platform/NativeFileDialog.h"
 #include "platform/PlatformOpenFile.h"
+#include "platform/PictureDecode.h"
 #include "platform/PlatformShareFile.h"
 #include "platform/SavedFileCopy.h"
 #include "platform/os/OsDownloadMark.h"
@@ -26,8 +27,8 @@
 namespace pp::dude::present {
 
 AttachmentOpener::AttachmentOpener(AttachmentOpenerHost& host, const ShellFeedbackPorts& feedback,
-                                   const DocumentPagePorts& documents)
-    : host_(host), feedback_(feedback), documents_(documents) {
+                                   const ReaderPagePorts& readers)
+    : host_(host), feedback_(feedback), readers_(readers) {
   redirectLogger("ChatController"); // its lines stay where they were before the opener was its own part
 
   // Desktop "Save as" of a received attachment (DEV/PLAN-received-file-save-as.md): AttachmentSaveFlow decides, these
@@ -124,14 +125,50 @@ AttachmentOpener::AttachmentOpener(AttachmentOpenerHost& host, const ShellFeedba
     }
     return facade->StoredAttachmentPlaintext(content_hash);
   };
+  read_ports.decode_picture = [](const ByteVector& bytes, const std::string& type_hint) {
+    PictureDecodeResult decoded = DecodePictureBytes(bytes.data(), bytes.size(), type_hint.c_str(),
+                                                     kPictureViewerMaxEdge, kPictureMaxPixels, /*premultiply=*/true);
+    PictureDecodeAnswer answer;
+    answer.too_large = decoded.failure == PictureDecodeFailure::TooLarge;
+    if (decoded.picture) {
+      answer.pixels = ReadPicturePixels{decoded.picture->width, decoded.picture->height, decoded.picture->full_width,
+                                        decoded.picture->full_height, std::move(decoded.picture->rgba)};
+    }
+    return answer;
+  };
   read_ports.show = [this](ReadDocument document) {
     log().info << "attachment read: " << document.blocks.size() << " blocks"
                << (document.note_key.empty() ? "" : ", note ") << document.note_key;
-    if (documents_.open) {
-      documents_.open(std::move(document));
+    if (readers_.open_document) {
+      readers_.open_document(std::move(document));
     }
   };
-  read_ports.fail = [](const std::string& text) { UserFeedback::Fail(text); };
+  read_ports.show_picture = [this](ReadPicture picture) {
+    const DocumentSource source = picture.source;
+    if (picture.pixels) {
+      log().info << "picture read: " << picture.pixels->width << "x" << picture.pixels->height << " of "
+                 << picture.pixels->full_width << "x" << picture.pixels->full_height;
+    } else {
+      log().info << "picture read: note " << picture.note_key;
+    }
+    PictureViewCallbacks callbacks;
+    callbacks.open_elsewhere = [this, source]() { OpenElsewhere(source); };
+    if (PlatformCanShareFile()) {
+      callbacks.share = [this, source](const int x, const int y) {
+        if (source.thread_id == host_.ActiveThreadId()) {
+          Share(source.message_id, ui::Vector2i(x, y));
+        }
+      };
+    }
+    if (readers_.open_picture) {
+      readers_.open_picture(std::move(picture), std::move(callbacks));
+    }
+    EndPictureSpinner(source.message_id); // the viewer is up over it
+  };
+  read_ports.fail = [this](const std::string& message_id, const std::string& text) {
+    EndPictureSpinner(message_id);
+    UserFeedback::Fail(text);
+  };
   read_flow_ = std::make_unique<AttachmentReadFlow>(std::move(read_ports));
 }
 
@@ -154,12 +191,39 @@ void AttachmentOpener::OpenPicture(const std::string& message_id) {
   if (host_.OpenerOpensAiPicture(message_id)) {
     return;
   }
-  // A spinner in this frame (B203: no picture under it, the bubble only has the small preview); the system viewer
-  // opens over it with the full picture, which OpenAttachment finds from the message.
+  if (!readers_.open_picture) {
+    // No viewer (a build or a host without one): the system viewer, as before ir3.
+    if (feedback_.mount_photo_preview && photo_preview_.Begin(message_id)) {
+      feedback_.mount_photo_preview(PhotoPreviewRml());
+    }
+    Open(message_id);
+    return;
+  }
+  if (read_flow_->Reading(message_id)) {
+    return; // a second tap waits for the first
+  }
+  // A spinner in this frame (B203: no picture under it, the bubble only has the small preview); the viewer opens over
+  // it with the full picture, read from the message's stored copy and decoded on a worker (ir3).
   if (feedback_.mount_photo_preview && photo_preview_.Begin(message_id)) {
     feedback_.mount_photo_preview(PhotoPreviewRml());
   }
-  Open(message_id);
+  if (!read_flow_->Begin(host_.ActiveThreadId(), message_id, AttachmentReadKind::Picture)) {
+    EndPictureSpinner(message_id);
+  }
+}
+
+void AttachmentOpener::EndPictureSpinner(const std::string& message_id) {
+  if (photo_preview_.Finish(message_id) && feedback_.mount_photo_preview) {
+    // On the next frame, so what opened over it is already presenting.
+    AppRuntime::PostUI([this]() { feedback_.mount_photo_preview(std::string()); });
+  }
+}
+
+void AttachmentOpener::ForgetReads() {
+  read_flow_->Forget();
+  if (photo_preview_.Clear() && feedback_.mount_photo_preview) {
+    feedback_.mount_photo_preview(std::string());
+  }
 }
 
 namespace {
@@ -222,6 +286,10 @@ void AttachmentOpener::Tap(const std::string& message_id) {
       Read(message_id);
       return;
     }
+    if (looked && looked->kind == AttachmentExitKind::Picture && looked->ready) {
+      OpenPicture(message_id);
+      return;
+    }
     Open(message_id);
     return;
   }
@@ -229,6 +297,9 @@ void AttachmentOpener::Tap(const std::string& message_id) {
                               save_flow_->Busy())) {
     case AttachmentTap::Read:
       Read(message_id);
+      return;
+    case AttachmentTap::ViewPicture:
+      OpenPicture(message_id);
       return;
     case AttachmentTap::Open:
     case AttachmentTap::PlayInApp: // a sound card drawn as a file row: today's path, never a save dialog

@@ -73,6 +73,8 @@ enum class AttachmentTap {
   PlayInApp,
   /** A file the app reads, read on a document page (AttachmentReadFlow; projects/in-app-reader IR001). */
   Read,
+  /** A picture, in the app's viewer (AttachmentOpener::OpenPicture; projects/in-app-reader ir3). */
+  ViewPicture,
   /** Not downloaded (or failed): "Attachment isn't ready yet". */
   NotReady,
   /** A save is being chosen or written: nothing happens. */
@@ -80,9 +82,9 @@ enum class AttachmentTap {
 };
 
 /**
- * A tap on an attachment card. A file the app reads: Read on every platform when `ready`, else NotReady (another app
- * gets it only when asked, IR002). Otherwise, phone: always Open (as before). Desktop: pictures, videos and voice
- * messages Open, a sound file the app plays (`plays_in_app`) PlayInApp, whatever a save dialog is up or a save runs
+ * A tap on an attachment card. A file the app reads: Read on every platform when `ready`, a picture ViewPicture, else
+ * NotReady (another app gets it only when asked, IR002). Otherwise, phone: always Open (as before). Desktop: videos and
+ * voice messages Open, a sound file the app plays (`plays_in_app`) PlayInApp, whatever a save dialog is up or a save runs
  * (they save nothing); any other file is Ignored while a save is busy, else NotReady when not `ready`, else Save.
  */
 AttachmentTap DecideAttachmentTap(AttachmentLayout layout, AttachmentExitKind kind, bool ready, bool plays_in_app,

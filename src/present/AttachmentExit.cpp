@@ -85,11 +85,14 @@ AttachmentTap DecideAttachmentTap(const AttachmentLayout layout, const Attachmen
   if (kind == AttachmentExitKind::Document) {
     return ready ? AttachmentTap::Read : AttachmentTap::NotReady; // every platform: no save dialog, no other app
   }
+  if (kind == AttachmentExitKind::Picture) {
+    return ready ? AttachmentTap::ViewPicture : AttachmentTap::NotReady; // the app's viewer, every platform
+  }
   if (layout == AttachmentLayout::Phone) {
     return AttachmentTap::Open;
   }
   switch (kind) {
-    case AttachmentExitKind::Picture:
+    case AttachmentExitKind::Picture: // viewed above
     case AttachmentExitKind::Video:
     case AttachmentExitKind::Voice:
       return AttachmentTap::Open;

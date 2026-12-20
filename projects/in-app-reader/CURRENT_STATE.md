@@ -12,5 +12,16 @@ item on phones (`document_bar`) and the page's own row in a split column; its fi
 (`open_elsewhere_note_seen`, a profile preference). The lock, a sign-out and a profile switch drop the attachment pages
 (`DocumentPages::DropAttachmentPages`) and any read still on its worker (`AttachmentReadFlow::Forget`).
 
-Not yet: ir2 (PDF text from real files, fuzz targets), ir3 (pictures), ir4. Today's PDF reader says "no text" for most
+**Fuzz targets built (IR005).** `PP_FUZZ` (clang) builds a libFuzzer target per reader in
+`src/present/document/fuzz` with a seed corpus; the sanitizer job runs each for 60 s (docs/ops/BUILD.md, Fuzzing).
+
+**ir3 present side built; the viewer page is next.** A tap on a ready picture is `AttachmentTap::ViewPicture` on
+every platform. `AttachmentReadFlow` (`AttachmentReadKind::Picture`) checks the sizes before decrypting (64 MiB),
+decrypts into memory on a worker and decodes there (`DecodePictureBytes`: EXIF upright, refused above 64 MP from the
+header, scaled to a 4096 px long side, premultiplied RGBA); the bytes are dropped there and only the pixels reach the
+viewer (`ReaderPagePorts::open_picture`), with "Open in another app" and "Share…" (`PictureViewCallbacks`). A format
+the decoder lacks (HEIC, WebP) or a picture over the limits opens the viewer with its note and the offer. The lock
+closes the viewer (`close_all`). Until the viewer page is bound, a tap keeps today's system viewer.
+
+Not yet: ir2 (PDF text from real files), the ir3 viewer page, ir4. Today's PDF reader says "no text" for most
 real PDFs (subset fonts), with the page's "Open in another app".

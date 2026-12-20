@@ -5,6 +5,7 @@
 #include "core/types/Localized.h"
 #include "platform/ImageEncode.h"
 #include "platform/ImageSampleAffine.h"
+#include "platform/PictureDecode.h"
 
 #include <SDL3/SDL.h>
 
@@ -62,23 +63,13 @@ Roe<SDL_Surface*> LoadUpright(const std::string& path, const ProfilePhotoLimits&
     SDL_free(file);
     return TooLarge("Image file is too large: " + std::to_string(size) + " bytes");
   }
-  // The size is in the head of the file: refuse a huge picture before it is decoded to memory.
-  const uint8_t* bytes = static_cast<const uint8_t*>(file);
-  const std::vector<uint8_t> head(bytes, bytes + std::min(size, kImageHeaderReadBytes));
-  if (const auto header = ReadImageHeaderBytes(head);
-      header && static_cast<int64_t>(header->width) * header->height > limits.max_pixels) {
-    SDL_free(file);
-    return TooLarge("Image is too large: " + std::to_string(header->width) + "x" + std::to_string(header->height));
-  }
-  SDL_Surface* upright = DecodeImageUpright(bytes, size, TypeHint(path).c_str());
+  PictureDecodeFailure failure = PictureDecodeFailure::None;
+  std::string detail;
+  SDL_Surface* upright = DecodeUprightWithin(static_cast<const uint8_t*>(file), size, TypeHint(path).c_str(),
+                                             limits.max_pixels, &failure, &detail);
   SDL_free(file);
   if (!upright) {
-    return Unreadable(std::string("Failed to decode image: ") + (SDL_GetError() ? SDL_GetError() : "unknown error"));
-  }
-  if (static_cast<int64_t>(upright->w) * upright->h > limits.max_pixels) { // the head said nothing, or less
-    const std::string detail = "Image is too large: " + std::to_string(upright->w) + "x" + std::to_string(upright->h);
-    SDL_DestroySurface(upright);
-    return TooLarge(detail);
+    return failure == PictureDecodeFailure::TooLarge ? TooLarge(detail) : Unreadable(detail);
   }
   return upright;
 }
@@ -94,27 +85,17 @@ Roe<ProfilePhotoPreview> DecodeProfilePhotoPreview(const std::string& path, cons
   if (!upright) {
     return upright.error();
   }
-  ProfilePhotoPreview preview;
-  preview.full_width = upright.value()->w;
-  preview.full_height = upright.value()->h;
-  SDL_Surface* scaled = ScaleToMaxDimension(upright.value(), max_edge);
+  std::optional<DecodedPicture> rgba = ScaledRgba(upright.value(), max_edge, /*premultiply=*/false);
   SDL_DestroySurface(upright.value());
-  if (!scaled) {
-    return Unreadable("Failed to scale the preview");
-  }
-  SDL_Surface* rgba = SDL_ConvertSurface(scaled, SDL_PIXELFORMAT_RGBA32);
-  SDL_DestroySurface(scaled);
   if (!rgba) {
-    return Unreadable("Failed to convert the preview");
+    return Unreadable("Failed to scale or convert the preview");
   }
-  preview.width = rgba->w;
-  preview.height = rgba->h;
-  preview.rgba.resize(static_cast<size_t>(rgba->w) * rgba->h * 4);
-  for (int y = 0; y < rgba->h; ++y) {
-    std::copy_n(static_cast<const uint8_t*>(rgba->pixels) + static_cast<size_t>(y) * rgba->pitch,
-                static_cast<size_t>(rgba->w) * 4, preview.rgba.begin() + static_cast<size_t>(y) * rgba->w * 4);
-  }
-  SDL_DestroySurface(rgba);
+  ProfilePhotoPreview preview;
+  preview.full_width = rgba->full_width;
+  preview.full_height = rgba->full_height;
+  preview.width = rgba->width;
+  preview.height = rgba->height;
+  preview.rgba = std::move(rgba->rgba);
   return preview;
 }
 

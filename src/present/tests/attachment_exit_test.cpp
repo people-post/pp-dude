@@ -52,6 +52,11 @@ TEST(AttachmentExitTest, AFileTheAppReadsIsReadInTheAppOnEveryPlatform) {
           << "no save dialog, no other app";
       EXPECT_EQ(DecideAttachmentTap(layout, AttachmentExitKind::Document, false, true, save_busy),
                 AttachmentTap::NotReady);
+      EXPECT_EQ(DecideAttachmentTap(layout, AttachmentExitKind::Picture, true, true, save_busy),
+                AttachmentTap::ViewPicture)
+          << "the app's viewer, not the system's";
+      EXPECT_EQ(DecideAttachmentTap(layout, AttachmentExitKind::Picture, false, true, save_busy),
+                AttachmentTap::NotReady);
     }
   }
 }
@@ -59,7 +64,6 @@ TEST(AttachmentExitTest, AFileTheAppReadsIsReadInTheAppOnEveryPlatform) {
 TEST(AttachmentExitTest, ADesktopClickOnAFileSavesAndPicturesAndVideosOpenAsBefore) {
   EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::File, true, true, false), AttachmentTap::Save);
   EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::File, false, true, false), AttachmentTap::NotReady);
-  EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::Picture, true, true, false), AttachmentTap::Open);
   EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::Video, true, true, false), AttachmentTap::Open);
   EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::Voice, true, true, false), AttachmentTap::Open);
   EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::AudioFile, false, false, false), AttachmentTap::NotReady);
@@ -73,9 +77,8 @@ TEST(AttachmentExitTest, AnOctetStreamMp3ClickedOnADesktopThatPlaysItOpensNoDial
 }
 
 TEST(AttachmentExitTest, EveryPhoneTapButAReadIsAsBefore) {
-  for (const AttachmentExitKind kind :
-       {AttachmentExitKind::Picture, AttachmentExitKind::Video, AttachmentExitKind::AudioFile,
-        AttachmentExitKind::Voice, AttachmentExitKind::File}) {
+  for (const AttachmentExitKind kind : {AttachmentExitKind::Video, AttachmentExitKind::AudioFile,
+                                        AttachmentExitKind::Voice, AttachmentExitKind::File}) {
     for (const bool ready : {true, false}) {
       EXPECT_EQ(DecideAttachmentTap(kPhone, kind, ready, true, false), AttachmentTap::Open);
       EXPECT_EQ(DecideAttachmentTap(kPhone, kind, ready, false, true), AttachmentTap::Open);
@@ -87,8 +90,7 @@ TEST(AttachmentExitTest, WhileASaveIsBusyOnlyATapThatWouldSaveIsIgnored) {
   EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::File, true, true, /*save_busy=*/true),
             AttachmentTap::Ignore);
   EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::File, false, true, true), AttachmentTap::Ignore);
-  for (const AttachmentExitKind kind :
-       {AttachmentExitKind::Picture, AttachmentExitKind::Video, AttachmentExitKind::Voice}) {
+  for (const AttachmentExitKind kind : {AttachmentExitKind::Video, AttachmentExitKind::Voice}) {
     EXPECT_EQ(DecideAttachmentTap(kDesktop, kind, true, true, true), AttachmentTap::Open) << "saves nothing";
   }
   EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::AudioFile, true, true, true), AttachmentTap::PlayInApp);
@@ -407,7 +409,8 @@ TEST_F(SaveFlowTest, ASecondSaveOrClickIsIgnoredWhileTheDialogIsUpOrTheCopyRuns)
   EXPECT_EQ(flow.Begin("t1", "m1", "report.gz", true), AttachmentSaveFlow::Start::Ignored);
   EXPECT_EQ(flow.Begin("t1", "m2", "other.pdf", true), AttachmentSaveFlow::Start::Ignored);
   EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::File, true, true, flow.Busy()), AttachmentTap::Ignore);
-  EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::Picture, true, true, flow.Busy()), AttachmentTap::Open)
+  EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::Picture, true, true, flow.Busy()),
+            AttachmentTap::ViewPicture)
       << "a picture opens while the dialog is up";
   EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::Video, true, true, flow.Busy()), AttachmentTap::Open);
   EXPECT_EQ(dialogs_, 1);
@@ -424,7 +427,8 @@ TEST_F(SaveFlowTest, ASecondSaveOrClickIsIgnoredWhileTheDialogIsUpOrTheCopyRuns)
   }
   EXPECT_TRUE(flow.Busy());
   EXPECT_EQ(flow.Begin("t1", "m2", "other.pdf", true), AttachmentSaveFlow::Start::Ignored);
-  EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::Picture, true, true, flow.Busy()), AttachmentTap::Open)
+  EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::Picture, true, true, flow.Busy()),
+            AttachmentTap::ViewPicture)
       << "a picture opens even while a copy runs";
   Pump();
   EXPECT_FALSE(flow.Busy());
@@ -542,7 +546,8 @@ TEST_F(SaveFlowTest, ADialogThatNeverAnsweredIsLostAfterTheStaleTime) {
 // and it neither reads nor clears that set (ChatController wiring, chat_picture_wiring_test).
 TEST_F(SaveFlowTest, ASaveDependsOnNothingButItsOwnState) {
   AttachmentSaveFlow flow(Ports());
-  EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::Picture, true, true, flow.Busy()), AttachmentTap::Open);
+  EXPECT_EQ(DecideAttachmentTap(kDesktop, AttachmentExitKind::Picture, true, true, flow.Busy()),
+            AttachmentTap::ViewPicture);
   ASSERT_EQ(flow.Begin("t1", "m1", "report.gz", true), AttachmentSaveFlow::Start::Started)
       << "an open of m1 in progress elsewhere is no part of the save";
   Answer({SaveChoice::Kind::Cancelled, {}});

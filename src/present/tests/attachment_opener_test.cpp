@@ -56,8 +56,8 @@ class AttachmentOpenerTest : public ::testing::Test {
 protected:
   FakeOpenerHost host_;
   ShellFeedbackPorts feedback_;
-  DocumentPagePorts documents_;
-  AttachmentOpener opener_{host_, feedback_, documents_};
+  ReaderPagePorts readers_;
+  AttachmentOpener opener_{host_, feedback_, readers_};
 };
 
 TEST_F(AttachmentOpenerTest, TheRowsRememberedAreTheOpenChatsAndEachDrawRebuildsThem) {

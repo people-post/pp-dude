@@ -51,7 +51,22 @@ protected:
       return ByteVector(plain_.begin(), plain_.end());
     };
     ports.show = [this](ReadDocument document) { shown_.push_back(std::move(document)); };
-    ports.fail = [this](const std::string& text) { fails_.push_back(text); };
+    ports.decode_picture = [this](const ByteVector& bytes, const std::string& type_hint) {
+      ++decodes_;
+      hints_.push_back(type_hint);
+      PictureDecodeAnswer answer;
+      answer.too_large = decode_too_large_;
+      if (decode_ok_) {
+        answer.pixels =
+            ReadPicturePixels{2, 1, 4000, 2000, std::vector<uint8_t>(8, static_cast<uint8_t>(bytes.size()))};
+      }
+      return answer;
+    };
+    ports.show_picture = [this](ReadPicture picture) { pictures_.push_back(std::move(picture)); };
+    ports.fail = [this](const std::string& message_id, const std::string& text) {
+      failed_ids_.push_back(message_id);
+      fails_.push_back(text);
+    };
     return ports;
   }
 
@@ -78,6 +93,12 @@ protected:
   std::deque<std::function<void()>> ui_;
   std::vector<ReadDocument> shown_;
   std::vector<std::string> fails_;
+  std::vector<std::string> failed_ids_;
+  bool decode_ok_ = true;
+  bool decode_too_large_ = false;
+  int decodes_ = 0;
+  std::vector<std::string> hints_;
+  std::vector<ReadPicture> pictures_;
 };
 
 TEST_F(AttachmentReadTest, AFileIsReadOnTheWorkerAndOpensWithItsSource) {
@@ -145,6 +166,7 @@ TEST_F(AttachmentReadTest, AFileNotHereOrNotReadableSaysSoAndOpensNoPage) {
   EXPECT_TRUE(shown_.empty());
   ASSERT_EQ(fails_.size(), 1u);
   EXPECT_EQ(fails_[0], "Attachment isn't ready yet");
+  EXPECT_EQ(failed_ids_, (std::vector<std::string>{"m1"})) << "the spinner of that message goes";
 
   stored_ = 100;
   plaintext_ok_ = false;
@@ -178,6 +200,79 @@ TEST_F(AttachmentReadTest, AReadThatComesBackAfterTheFlowIsGoneDoesNothing) {
   }
   RunAll();
   EXPECT_TRUE(shown_.empty());
+}
+
+TEST_F(AttachmentReadTest, APictureIsDecodedOnTheWorkerAndOnlyItsPixelsComeBack) {
+  facts_.mime = "image/jpeg";
+  facts_.filename = "Photos/IMG_0001.JPG";
+  AttachmentReadFlow flow(Ports());
+  ASSERT_TRUE(flow.Begin("t1", "m1", AttachmentReadKind::Picture));
+  Run(worker_);
+  EXPECT_EQ(plaintext_reads_, 1);
+  EXPECT_EQ(decodes_, 1);
+  EXPECT_EQ(hints_, (std::vector<std::string>{"jpg"})) << "the decoder's hint, from the name";
+  EXPECT_TRUE(pictures_.empty()) << "it opens on the UI thread";
+  Run(ui_);
+  ASSERT_EQ(pictures_.size(), 1u);
+  EXPECT_TRUE(shown_.empty()) << "no document page";
+  const ReadPicture& picture = pictures_[0];
+  EXPECT_EQ(picture.title, "IMG_0001.JPG");
+  ASSERT_TRUE(picture.pixels);
+  EXPECT_EQ(picture.pixels->width, 2);
+  EXPECT_EQ(picture.pixels->full_width, 4000);
+  EXPECT_EQ(picture.note_key, "");
+  EXPECT_EQ(picture.source, (DocumentSource{"t1", "m1"}));
+}
+
+TEST_F(AttachmentReadTest, APictureOverTheLimitIsNeitherReadNorDecoded) {
+  facts_.mime = "image/png";
+  facts_.declared_bytes = kPictureReadLimitBytes + 1;
+  AttachmentReadFlow flow(Ports());
+  ASSERT_TRUE(flow.Begin("t1", "m1", AttachmentReadKind::Picture));
+  RunAll();
+  EXPECT_EQ(plaintext_reads_, 0);
+  EXPECT_EQ(decodes_, 0);
+  ASSERT_EQ(pictures_.size(), 1u);
+  EXPECT_FALSE(pictures_[0].pixels);
+  EXPECT_EQ(pictures_[0].note_key, kDocumentTooLargeNote) << "the viewer says so and offers another app";
+
+  pictures_.clear();
+  facts_.declared_bytes = 20;
+  stored_ = kPictureReadLimitBytes + kReadStoredOverheadSlack + 1;
+  ASSERT_TRUE(flow.Begin("t1", "m2", AttachmentReadKind::Picture));
+  RunAll();
+  EXPECT_EQ(plaintext_reads_, 0) << "the stored copy decides too";
+  ASSERT_EQ(pictures_.size(), 1u);
+  EXPECT_EQ(pictures_[0].note_key, kDocumentTooLargeNote);
+}
+
+TEST_F(AttachmentReadTest, APictureTheDecoderCannotShowSaysSo) {
+  facts_.mime = "image/heic";
+  facts_.filename = "IMG_0002.HEIC";
+  decode_ok_ = false;
+  AttachmentReadFlow flow(Ports());
+  ASSERT_TRUE(flow.Begin("t1", "m1", AttachmentReadKind::Picture));
+  RunAll();
+  ASSERT_EQ(pictures_.size(), 1u);
+  EXPECT_FALSE(pictures_[0].pixels);
+  EXPECT_EQ(pictures_[0].note_key, kDocumentUnreadableNote);
+
+  decode_too_large_ = true; // more pixels than kPictureMaxPixels
+  pictures_.clear();
+  ASSERT_TRUE(flow.Begin("t1", "m1", AttachmentReadKind::Picture));
+  RunAll();
+  ASSERT_EQ(pictures_.size(), 1u);
+  EXPECT_EQ(pictures_[0].note_key, kDocumentTooLargeNote);
+}
+
+TEST_F(AttachmentReadTest, ThePictureReadByTheLockShowsNothing) {
+  facts_.mime = "image/png";
+  AttachmentReadFlow flow(Ports());
+  ASSERT_TRUE(flow.Begin("t1", "m1", AttachmentReadKind::Picture));
+  Run(worker_);
+  flow.Forget();
+  Run(ui_);
+  EXPECT_TRUE(pictures_.empty());
 }
 
 TEST_F(AttachmentReadTest, ANameWithNoFileNameIsAnAttachment) {

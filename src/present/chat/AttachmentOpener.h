@@ -44,12 +44,28 @@ public:
   virtual void OpenerMarkElsewhereNoteSeen() = 0;
 };
 
-/** The document pages a file read in the app opens on (DocumentPages, the app's). UI thread. */
-struct DocumentPagePorts {
+/** What the picture viewer's bar does with the picture it shows (the viewer is the view's). */
+struct PictureViewCallbacks {
+  /** "Open in another app" (IR002): the once-only question, then the system viewer. */
+  std::function<void()> open_elsewhere;
+  /** "Share…" at (`x`, `y`); empty where the platform has no file share sheet (no item). */
+  std::function<void(int x, int y)> share;
+};
+
+/**
+ * Where a file read in the app is shown (projects/in-app-reader): the app's document pages (DocumentPages) and its
+ * picture viewer. UI thread.
+ */
+struct ReaderPagePorts {
   /** DocumentPages::OpenRead. */
-  std::function<void(ReadDocument document)> open;
-  /** DocumentPages::DropAttachmentPages: the lock, a sign-out, a profile switch (projects/in-app-reader IR008). */
-  std::function<void()> drop_attachment_pages;
+  std::function<void(ReadDocument document)> open_document;
+  /** The picture viewer, opened (or its picture replaced) with `picture`; its bar's items call `callbacks`. */
+  std::function<void(ReadPicture picture, PictureViewCallbacks callbacks)> open_picture;
+  /**
+   * The lock, a sign-out, a profile switch (IR008): every page read from an attachment and the viewer close, and the
+   * pixels and blocks they held go (DocumentPages::DropAttachmentPages, the viewer's Close).
+   */
+  std::function<void()> close_all;
 };
 
 /**
@@ -64,14 +80,15 @@ struct DocumentPagePorts {
 class AttachmentOpener : public Module {
 public:
   /**
-   * `feedback`: ChatController's shell feedback ports (the picture spinner's mount); `documents`: the document pages a
-   * read opens on. Both read when used.
+   * `feedback`: ChatController's shell feedback ports (the picture spinner's mount); `readers`: where a file read in
+   * the app is shown. Both read when used.
    */
-  AttachmentOpener(AttachmentOpenerHost& host, const ShellFeedbackPorts& feedback, const DocumentPagePorts& documents);
+  AttachmentOpener(AttachmentOpenerHost& host, const ShellFeedbackPorts& feedback, const ReaderPagePorts& readers);
 
   /**
-   * A tap on a picture (or its placeholder): a spinner now, then the system viewer with the full picture (found from
-   * the message, never the bubble's preview); its own share / save are the way out.
+   * A tap on a picture (or its placeholder): a spinner now, then the in-app viewer with the full picture read from the
+   * message's stored copy (never the bubble's preview), decoded on a worker (projects/in-app-reader ir3); another app
+   * only from the viewer's "Open in another app". An AI question's picture keeps the system viewer.
    */
   void OpenPicture(const std::string& message_id);
   /** Opens a message's attachment in the system viewer (decrypted on a worker; a second tap waits for the first). */
@@ -88,8 +105,8 @@ public:
    * means (the other app gets a copy it can keep).
    */
   void OpenElsewhere(const DocumentSource& source);
-  /** The lock, a sign-out, a profile switch: reads under way open nothing (IR008). */
-  void ForgetReads() { read_flow_->Forget(); }
+  /** The lock, a sign-out, a profile switch: reads under way open nothing, and their spinner goes (IR008). */
+  void ForgetReads();
   /** Desktop "Save as…" of a received attachment. */
   void SaveAs(const std::string& message_id);
   /** Phones' "Share…" of a received attachment, anchored at `position`. */
@@ -107,12 +124,14 @@ public:
 private:
   /** One message's attachment as a draw would describe it, looked up now (UI thread, one read); none: not one. */
   std::optional<DrawnAttachment> LookUp(const std::string& message_id);
+  /** The picture spinner for `message_id` goes (its read ended, whatever the outcome). */
+  void EndPictureSpinner(const std::string& message_id);
   /** Open, for a message of chat `thread_id` (a read page's chat may not be the open one). */
   void OpenIn(const std::string& thread_id, const std::string& message_id);
 
   AttachmentOpenerHost& host_;
   const ShellFeedbackPorts& feedback_;
-  const DocumentPagePorts& documents_;
+  const ReaderPagePorts& readers_;
   /** Attachments being opened right now (an Open decrypts on a worker; a second tap waits for the first). */
   std::unordered_set<std::string> opening_message_ids_;
   /**

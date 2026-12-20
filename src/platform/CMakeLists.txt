@@ -41,6 +41,7 @@ set(_pp_platform_gui_sources
   PastedFiles.cpp
   ImageEncode.cpp
   ImageSampleAffine.cpp
+  PictureDecode.cpp
   ProfileIconImagePrep.cpp
   VideoPosterExtractor_Common.cpp
   PlatformLogSink.cpp

@@ -58,8 +58,9 @@ order mark (as Notepad saves it), converted; a picture decodes. A file that does
 
 **Readers parse untrusted input** (IR005). Each reader bounds its work and memory whatever the bytes (the PDF reader's
 limits: an inflate budget, operands kept, linear scans), gets a fuzz target, and runs in the sanitizer job. Size
-limits per format (defaults, IR006): text and Markdown 8 MiB, PDF 64 MiB; a picture is decoded scaled to what the
-screen and the zoom can show (ir3), never at full size when larger.
+limits per format (defaults, IR006): text and Markdown 8 MiB, PDF 64 MiB, a picture 64 MiB; a picture of more than 64 million pixels is refused (from
+its header before decoding when it says), and one is decoded scaled to a long side of 4096 px (what the screen and the
+zoom can show), never kept at full size when larger.
 
 **Long documents** (ir2). The document page draws every block today. A long PDF (hundreds of pages) is shown a page
 at a time as the reader scrolls, so the page never holds more than a few hundred blocks.

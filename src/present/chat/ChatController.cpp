@@ -1460,8 +1460,8 @@ void ChatController::OnPeerIconsChanged() {
 
 void ChatController::DropReadDocuments() {
   opener_.ForgetReads();
-  if (document_pages_.drop_attachment_pages) {
-    document_pages_.drop_attachment_pages();
+  if (reader_pages_.close_all) {
+    reader_pages_.close_all();
   }
 }
 

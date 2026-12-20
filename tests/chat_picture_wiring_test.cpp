@@ -101,6 +101,14 @@ TEST(ChatPictureWiringTest, ATapOpensTheFullPictureFoundFromTheMessage) {
   EXPECT_NE(open_picture.find("Open(message_id)"), std::string::npos);
   EXPECT_EQ(open_picture.find("poster"), std::string::npos);
   EXPECT_EQ(open_picture.find("local_path"), std::string::npos);
+  // With the app's viewer bound (ir3) the full picture is read from the message's stored copy, never a view file.
+  const size_t viewer = open_picture.find("if (!readers_.open_picture)");
+  const size_t read =
+      open_picture.find("read_flow_->Begin(host_.ActiveThreadId(), message_id, AttachmentReadKind::Picture)");
+  ASSERT_NE(viewer, std::string::npos);
+  ASSERT_NE(read, std::string::npos);
+  EXPECT_LT(viewer, read);
+  EXPECT_LT(open_picture.find("Open(message_id)"), read) << "the system viewer only without the app's";
 
   const std::string open = Body(kOpener, "void AttachmentOpener::OpenIn(");
   const size_t path = open.find("host_.Facade()->AttachmentOpenPathForMessage(thread_id, message_id, &made_view)");
@@ -210,7 +218,7 @@ TEST(ChatPictureWiringTest, AFileTheAppReadsIsReadAndTheLockDropsIt) {
   }
   const std::string drop = Body(kController, "void ChatController::DropReadDocuments(");
   EXPECT_NE(drop.find("opener_.ForgetReads()"), std::string::npos);
-  EXPECT_NE(drop.find("document_pages_.drop_attachment_pages()"), std::string::npos);
+  EXPECT_NE(drop.find("reader_pages_.close_all()"), std::string::npos);
 }
 
 TEST(ChatPictureWiringTest, ShareOfAMessageNotDrawnLooksItUpToo) {
