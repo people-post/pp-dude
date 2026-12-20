@@ -52,6 +52,7 @@ std::string Body(const std::string& file, const std::string& signature) {
 }
 
 constexpr const char* kController = "src/present/chat/ChatController.cpp";
+constexpr const char* kOpener = "src/present/chat/AttachmentOpener.cpp";
 
 // The lock: the rows lose their pictures, posters and covers (and are drawn again) before their textures are queued
 // for release; the release itself runs a frame later (ReleaseQueuedTextures).
@@ -95,14 +96,14 @@ TEST(ChatPictureWiringTest, APreviewForAChatNotShownIsNotDrawnOrCounted) {
 // A tap on a picture (its preview or its placeholder): the spinner, then the open of the full picture found from the
 // message; the bubble's preview path never reaches the open.
 TEST(ChatPictureWiringTest, ATapOpensTheFullPictureFoundFromTheMessage) {
-  const std::string open_picture = Body(kController, "void ChatController::OpenPicture(");
+  const std::string open_picture = Body(kOpener, "void AttachmentOpener::OpenPicture(");
   EXPECT_NE(open_picture.find("PhotoPreviewRml()"), std::string::npos);
-  EXPECT_NE(open_picture.find("OpenAttachment(message_id)"), std::string::npos);
+  EXPECT_NE(open_picture.find("Open(message_id)"), std::string::npos);
   EXPECT_EQ(open_picture.find("poster"), std::string::npos);
   EXPECT_EQ(open_picture.find("local_path"), std::string::npos);
 
-  const std::string open = Body(kController, "void ChatController::OpenAttachment(");
-  const size_t path = open.find("facade_->AttachmentOpenPathForMessage(thread_id, message_id, &made_view)");
+  const std::string open = Body(kOpener, "void AttachmentOpener::Open(");
+  const size_t path = open.find("host_.Facade()->AttachmentOpenPathForMessage(thread_id, message_id, &made_view)");
   const size_t file = open.find("PlatformOpenFile(path)");
   ASSERT_NE(path, std::string::npos);
   ASSERT_NE(file, std::string::npos) << "the open file is no longer called";
@@ -122,9 +123,9 @@ TEST(ChatPictureWiringTest, ATapOpensTheFullPictureFoundFromTheMessage) {
   EXPECT_EQ(named.find("AttachmentPosterPath"), std::string::npos);
 }
 
-/** The text of ChatController's constructor from `from` to `to` (both must be in it, in that order). */
-std::string ControllerSlice(const std::string& from, const std::string& to) {
-  const std::string ctor = Body(kController, "ChatController::ChatController()");
+/** The text of AttachmentOpener's constructor from `from` to `to` (both must be in it, in that order). */
+std::string OpenerSlice(const std::string& from, const std::string& to) {
+  const std::string ctor = Body(kOpener, "AttachmentOpener::AttachmentOpener(");
   const size_t begin = ctor.find(from);
   const size_t end = begin == std::string::npos ? std::string::npos : ctor.find(to, begin);
   EXPECT_NE(begin, std::string::npos) << from;
@@ -133,78 +134,80 @@ std::string ControllerSlice(const std::string& from, const std::string& to) {
 }
 
 // DEV/PLAN-received-file-save-as.md step 4: a tap on an attachment card goes through AttachmentExit. On a computer a
-// file goes to the save flow, never to PlatformOpenFile; everything else (every phone tap) is today's OpenAttachment.
+// file goes to the save flow, never to PlatformOpenFile; everything else (every phone tap) is today's open.
 TEST(ChatPictureWiringTest, AnAttachmentTapIsDecidedThenSavedOrOpenedAsBefore) {
   const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/" + kController);
   const size_t event = source.find("a.open_attachment = ");
   ASSERT_NE(event, std::string::npos);
   const std::string handler = source.substr(event, source.find("};", event) - event);
-  EXPECT_NE(handler.find("TapAttachment(message_id)"), std::string::npos);
-  EXPECT_EQ(handler.find("OpenAttachment("), std::string::npos) << "the tap is decided first";
+  EXPECT_NE(handler.find("opener_.Tap(message_id)"), std::string::npos);
+  EXPECT_EQ(handler.find("opener_.Open("), std::string::npos) << "the tap is decided first";
 
-  const std::string tap = Body(kController, "void ChatController::TapAttachment(");
+  const std::string tap = Body(kOpener, "void AttachmentOpener::Tap(");
   EXPECT_NE(tap.find("DecideAttachmentTap(CurrentAttachmentLayout()"), std::string::npos);
-  EXPECT_NE(tap.find("DrawnAttachmentOf(message_id)"), std::string::npos) << "decided with the row as drawn";
+  EXPECT_NE(tap.find("DrawnOf(message_id)"), std::string::npos) << "decided with the row as drawn";
   EXPECT_EQ(tap.find("PlatformOpenFile"), std::string::npos) << "a desktop file is never opened";
-  EXPECT_EQ(tap.find("facade_->"), std::string::npos) << "nothing read or decrypted on the UI thread to decide";
+  EXPECT_EQ(tap.find("Facade()->"), std::string::npos) << "nothing read or decrypted on the UI thread to decide";
   const size_t save = tap.find("case AttachmentTap::Save:");
   ASSERT_NE(save, std::string::npos);
-  EXPECT_NE(tap.find("SaveAttachmentAs(message_id)", save), std::string::npos);
+  EXPECT_NE(tap.find("SaveAs(message_id)", save), std::string::npos);
   const size_t open = tap.find("case AttachmentTap::Open:");
   ASSERT_NE(open, std::string::npos);
-  EXPECT_LT(tap.find("OpenAttachment(message_id)", open), save) << "Open is today's path, unchanged";
+  EXPECT_LT(tap.find("Open(message_id)", open), save) << "Open is today's path, unchanged";
 
   // A picture's tap never waits for a save (a dialog that never answers must not make pictures dead).
   const size_t picture = source.find("a.open_picture = ");
   ASSERT_NE(picture, std::string::npos);
   const std::string picture_handler = source.substr(picture, source.find("};", picture) - picture);
   EXPECT_EQ(picture_handler.find("save_flow_"), std::string::npos);
-  EXPECT_NE(picture_handler.find("OpenPicture(message_id)"), std::string::npos);
+  EXPECT_NE(picture_handler.find("opener_.OpenPicture(message_id)"), std::string::npos);
 }
 
 // A message that was not drawn (the chat just switched, outside the rebuilt rows): a tap opens it as it always did, and
 // "Save as…" looks that one message up instead of assuming a generic file that is not ready.
 TEST(ChatPictureWiringTest, AMessageNotDrawnOpensOnTapAndIsLookedUpToSave) {
-  const std::string tap = Body(kController, "void ChatController::TapAttachment(");
+  const std::string tap = Body(kOpener, "void AttachmentOpener::Tap(");
   const size_t none = tap.find("if (!drawn) {");
   const size_t decide = tap.find("DecideAttachmentTap(");
   ASSERT_NE(none, std::string::npos);
   ASSERT_LT(none, decide);
-  EXPECT_NE(tap.find("OpenAttachment(message_id);", none), std::string::npos);
-  EXPECT_LT(tap.find("OpenAttachment(message_id);", none), decide);
+  EXPECT_NE(tap.find("Open(message_id);", none), std::string::npos);
+  EXPECT_LT(tap.find("Open(message_id);", none), decide);
   EXPECT_EQ(tap.find("AttachmentExitKind::File"), std::string::npos) << "no invented generic file";
 
-  const std::string save = Body(kController, "void ChatController::SaveAttachmentAs(");
-  EXPECT_NE(save.find("LookUpAttachment(message_id)"), std::string::npos);
+  const std::string save = Body(kOpener, "void AttachmentOpener::SaveAs(");
+  EXPECT_NE(save.find("LookUp(message_id)"), std::string::npos);
   EXPECT_EQ(save.find("drawn && drawn->ready"), std::string::npos) << "an unknown row is not assumed not ready";
 
-  const std::string lookup = Body(kController, "std::optional<DrawnAttachment> ChatController::LookUpAttachment(");
-  EXPECT_NE(lookup.find("facade_->GetMessage(ActiveThreadId(), message_id)"), std::string::npos);
+  const std::string lookup = Body(kOpener, "std::optional<DrawnAttachment> AttachmentOpener::LookUp(");
+  EXPECT_NE(lookup.find("host_.Facade()->GetMessage(host_.ActiveThreadId(), message_id)"), std::string::npos);
   EXPECT_NE(lookup.find("facts.attachment(**message)"), std::string::npos) << "ready as the card would say";
 }
 
 TEST(ChatPictureWiringTest, ShareOfAMessageNotDrawnLooksItUpToo) {
-  const std::string share = Body(kController, "void ChatController::ShareAttachment(");
-  EXPECT_NE(share.find("LookUpAttachment(message_id)"), std::string::npos);
+  const std::string share = Body(kOpener, "void AttachmentOpener::Share(");
+  EXPECT_NE(share.find("LookUp(message_id)"), std::string::npos);
   EXPECT_EQ(share.find("drawn && drawn->ready"), std::string::npos) << "an unknown row is not assumed not ready";
 }
 
 // The save keeps its own state (AttachmentSaveFlow), apart from the taps' opening_message_ids_: neither reads or clears
 // the other's.
 TEST(ChatPictureWiringTest, TheSaveAndTheOpenKeepTheirOwnState) {
-  const std::string save = Body(kController, "void ChatController::SaveAttachmentAs(");
-  EXPECT_NE(save.find("save_flow_->Begin(ActiveThreadId(), message_id"), std::string::npos);
+  const std::string save = Body(kOpener, "void AttachmentOpener::SaveAs(");
+  EXPECT_NE(save.find("save_flow_->Begin(host_.ActiveThreadId(), message_id"), std::string::npos);
   EXPECT_EQ(save.find("opening_message_ids_"), std::string::npos);
-  const std::string open = Body(kController, "void ChatController::OpenAttachment(");
+  const std::string open = Body(kOpener, "void AttachmentOpener::Open(");
   EXPECT_EQ(open.find("save_flow_"), std::string::npos);
 }
 
 // Opening another chat drops a save dialog that never answered.
 TEST(ChatPictureWiringTest, SwitchingChatsReleasesAWaitingSaveDialog) {
   const std::string rows = Body(kController, "std::vector<MessageDisplayRow> ChatController::BuildMessageRows(");
-  const size_t switched = rows.find("drawn_attachments_thread_ != thread_id");
+  EXPECT_NE(rows.find("opener_.BeginDrawing(thread_id)"), std::string::npos);
+  const std::string begin = Body(kOpener, "void AttachmentOpener::BeginDrawing(");
+  const size_t switched = begin.find("drawn_attachments_thread_ != thread_id");
   ASSERT_NE(switched, std::string::npos);
-  EXPECT_NE(rows.find("save_flow_->ReleaseChoosing()", switched), std::string::npos);
+  EXPECT_NE(begin.find("save_flow_->ReleaseChoosing()", switched), std::string::npos);
 }
 
 // The map of drawn attachments is rebuilt from the rows each build of the chat view makes (a message no longer drawn
@@ -213,10 +216,12 @@ TEST(ChatPictureWiringTest, TheDrawnAttachmentsAreRebuiltFromTheRowsJustBuilt) {
   const std::string rows = Body(kController, "std::vector<MessageDisplayRow> ChatController::BuildMessageRows(");
   const size_t guard = rows.find("remember_drawn && thread_id == ActiveThreadId()");
   ASSERT_NE(guard, std::string::npos);
-  const size_t clear = rows.find("drawn_attachments_.clear()", guard);
+  const size_t clear = rows.find("opener_.BeginDrawing(thread_id)", guard);
   const size_t wrap = rows.find("facts.attachment = [this", guard);
   ASSERT_NE(clear, std::string::npos);
   EXPECT_LT(clear, wrap) << "emptied before the rows are built, whatever the chat";
+  EXPECT_NE(Body(kOpener, "void AttachmentOpener::BeginDrawing(").find("drawn_attachments_.clear()"),
+            std::string::npos);
   const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/" + kController);
   EXPECT_NE(source.find("return BuildMessageRows(thread_id, oldest, newest, /*remember_drawn=*/true);"),
             std::string::npos);
@@ -227,9 +232,9 @@ TEST(ChatPictureWiringTest, TheDrawnAttachmentsAreRebuiltFromTheRowsJustBuilt) {
 // The save flow's ports: the dialog (Downloads by default), the message's own view, the chunked copy, the downloaded
 // mark on the saved file — and no delete of any kind.
 TEST(ChatPictureWiringTest, TheSavePortsCopyTheViewAndDeleteNothing) {
-  const std::string ports = ControllerSlice("AttachmentSavePorts save_ports;", "save_flow_ = std::make_unique");
+  const std::string ports = OpenerSlice("AttachmentSavePorts save_ports;", "save_flow_ = std::make_unique");
   EXPECT_NE(ports.find("ChooseSavePath(Backend::GetWindow(), suggested_name, DefaultSaveFolder()"), std::string::npos);
-  EXPECT_NE(ports.find("facade_->AttachmentOpenPathForMessage(thread_id, message_id)"), std::string::npos);
+  EXPECT_NE(ports.find("facade->AttachmentOpenPathForMessage(thread_id, message_id)"), std::string::npos);
   EXPECT_NE(ports.find("CopyFileInChunks(from, to)"), std::string::npos);
   EXPECT_NE(ports.find("os::MarkFileAsDownloaded(path)"), std::string::npos);
   EXPECT_NE(ports.find("UserFeedback::Ok(text)"), std::string::npos) << "results are the bottom pill";
@@ -241,16 +246,16 @@ TEST(ChatPictureWiringTest, TheSavePortsCopyTheViewAndDeleteNothing) {
 // Phones' "Share…": the view goes to the system sheet through the injected share_file_ (PlatformShareFile by
 // default), and nothing is deleted.
 TEST(ChatPictureWiringTest, ShareGoesThroughTheInjectedShareSheetAndDeletesNothing) {
-  const std::string ports = ControllerSlice("share_file_ = [](", "share_flow_ = std::make_unique");
+  const std::string ports = OpenerSlice("share_file_ = [](", "share_flow_ = std::make_unique");
   EXPECT_NE(ports.find("return PlatformShareFile(Backend::GetWindow(), path, mime, anchor)"), std::string::npos);
-  EXPECT_NE(ports.find("facade_->AttachmentOpenPathForMessage(thread_id, message_id)"), std::string::npos);
+  EXPECT_NE(ports.find("facade->AttachmentOpenPathForMessage(thread_id, message_id)"), std::string::npos);
   EXPECT_NE(ports.find("share_file_(path, mime, ShareAnchor{"), std::string::npos) << "through the injected function";
   EXPECT_NE(ports.find("UserFeedback::Fail(text)"), std::string::npos) << "a failure is the bottom pill";
   for (const char* gone : {"remove(", "Remove", "unlink", "Delete", "PlatformOpenFile"}) {
     EXPECT_EQ(ports.find(gone), std::string::npos) << gone;
   }
-  const std::string share = Body(kController, "void ChatController::ShareAttachment(");
-  EXPECT_NE(share.find("share_flow_->Begin(ActiveThreadId(), message_id"), std::string::npos);
+  const std::string share = Body(kOpener, "void AttachmentOpener::Share(");
+  EXPECT_NE(share.find("share_flow_->Begin(host_.ActiveThreadId(), message_id"), std::string::npos);
   EXPECT_EQ(share.find("PlatformShareFile"), std::string::npos) << "never the hook directly";
 }
 

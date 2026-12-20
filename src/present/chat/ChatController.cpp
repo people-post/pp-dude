@@ -591,61 +591,6 @@ ChatController::ChatController()
   progress_handlers.closed = [this]() { forward_flow_->OnProgressLayerClosed(); };
   forward_progress_.SetHandlers(std::move(progress_handlers));
 
-  // Desktop "Save as" of a received attachment (DEV/PLAN-received-file-save-as.md): AttachmentSaveFlow decides, these
-  // are its ports. Only "saved / cancelled / failed" and the size go to the log, never a name or a path.
-  AttachmentSavePorts save_ports;
-  save_ports.choose_path = [](const std::string& suggested_name, std::function<void(SaveChoice)> done) {
-    ChooseSavePath(Backend::GetWindow(), suggested_name, DefaultSaveFolder(),
-                   [done = std::move(done)](const SavePathResult& result) {
-                     SaveChoice choice;
-                     choice.path = result.path;
-                     choice.kind = result.kind == SavePathResult::Kind::Chosen      ? SaveChoice::Kind::Chosen
-                                   : result.kind == SavePathResult::Kind::Cancelled ? SaveChoice::Kind::Cancelled
-                                                                                    : SaveChoice::Kind::Unavailable;
-                     done(std::move(choice));
-                   });
-  };
-  save_ports.post_ui = [](std::function<void()> task) { AppRuntime::PostUI(std::move(task)); };
-  save_ports.post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); };
-  save_ports.view_path = [this](const std::string& thread_id,
-                                const std::string& message_id) -> std::optional<std::string> {
-    return facade_ ? facade_->AttachmentOpenPathForMessage(thread_id, message_id) : std::nullopt;
-  };
-  save_ports.copy = [this](const std::string& from, const std::string& to) {
-    const auto copied = CopyFileInChunks(from, to);
-    if (copied) {
-      std::error_code ec;
-      log().info << "attachment save: copied " << std::filesystem::file_size(PathFromUtf8(to), ec) << " bytes";
-    }
-    return static_cast<bool>(copied);
-  };
-  save_ports.mark_downloaded = [this](const std::string& path) {
-    if (!os::MarkFileAsDownloaded(path)) {
-      log().warning << "attachment save: the downloaded mark was not set";
-    }
-  };
-  save_ports.folder_name = [](const std::string& folder) { return os::FolderDisplayName(folder); };
-  save_ports.ok = [](const std::string& text) { UserFeedback::Ok(text); };
-  save_ports.fail = [](const std::string& text) { UserFeedback::Fail(text); };
-  save_flow_ = std::make_unique<AttachmentSaveFlow>(std::move(save_ports));
-
-  // Phones' "Share…": the view handed to the system share sheet through share_file_ (deletes nothing).
-  share_file_ = [](const std::string& path, const std::string& mime, const ShareAnchor anchor) {
-    return PlatformShareFile(Backend::GetWindow(), path, mime, anchor);
-  };
-  AttachmentSharePorts share_ports;
-  share_ports.post_ui = [](std::function<void()> task) { AppRuntime::PostUI(std::move(task)); };
-  share_ports.post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); };
-  share_ports.view_path = [this](const std::string& thread_id,
-                                 const std::string& message_id) -> std::optional<std::string> {
-    return facade_ ? facade_->AttachmentOpenPathForMessage(thread_id, message_id) : std::nullopt;
-  };
-  share_ports.share = [this](const std::string& path, const std::string& mime, const int x, const int y) {
-    return share_file_ && share_file_(path, mime, ShareAnchor{static_cast<float>(x), static_cast<float>(y), 1.f, 1.f});
-  };
-  share_ports.fail = [](const std::string& text) { UserFeedback::Fail(text); };
-  share_flow_ = std::make_unique<AttachmentShareFlow>(std::move(share_ports));
-
   presenter_.BindCallbacks({
       .on_changed = [this]() { ApplySessionList(); },
       .prefs_failed = []() { UserFeedback::Fail(ViewText("sidebar.error.prefs_failed")); },
@@ -3233,7 +3178,7 @@ PictureSendHost ChatController::MakePictureSendHost() {
     return ViewText(PictureSendItemsTitleKey(items), {{"n", std::to_string(items)}});
   };
   host.play_video = [](const std::string& path) {
-    // The system player a chat video opens in (OpenAttachment): QuickLook on the iPhone, over the page.
+    // The system player a chat video opens in (AttachmentOpener::Open): QuickLook on the iPhone, over the page.
     if (!PlatformOpenFile(path)) {
       UserFeedback::Fail(ViewText("chat.attachment.video_unplayable"));
       return false;
@@ -4135,18 +4080,13 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
   facts.voice_state = [this](const std::string& message_id) { return voice_playback_->State(message_id); };
   facts.audio_files_play = voice_playback_->PlaysFiles();
   if (remember_drawn && thread_id == ActiveThreadId() && facts.attachment) {
-    // Each attachment row of the open chat is remembered as drawn: a tap or a menu decides with it (TapAttachment).
+    // Each attachment row of the open chat is remembered as drawn: a tap or a menu decides with it (AttachmentOpener::Tap).
     // The map is rebuilt from the rows built here, so a message no longer drawn leaves it.
-    const bool another_chat = drawn_attachments_thread_ != thread_id;
-    drawn_attachments_.clear();
-    drawn_attachments_thread_ = thread_id;
-    if (another_chat) {
-      save_flow_->ReleaseChoosing(); // a save dialog that never answered must not outlive the chat it was for
-    }
+    opener_.BeginDrawing(thread_id); // another chat drops a save dialog that never answered
     facts.attachment = [this, drawn = std::move(facts.attachment), voice_bubbles = facts.voice_supported,
                         voice_max_seconds = facts.voice_max_seconds](const ThreadMessage& message) {
       TranscriptAttachmentView view = drawn(message);
-      RememberDrawnAttachment(message, view, voice_bubbles, voice_max_seconds);
+      opener_.Remember(message, view, voice_bubbles, voice_max_seconds);
       return view;
     };
   }
@@ -4395,209 +4335,6 @@ void ChatController::OpenContactCard(const std::string& message_id) {
     return;
   }
   card_flow_->OpenCard(message_id);
-}
-
-void ChatController::OpenPicture(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty() || opening_message_ids_.count(message_id) != 0) {
-    return;
-  }
-  // An AI question's picture: its stored copy opens in the same system viewer (the chat's picture path below finds a
-  // received or sent attachment, which an AI question is not).
-  if (InAiComposerContext() && agent_.OpenAiPicture(message_id)) {
-    return;
-  }
-  // A spinner in this frame (B203: no picture under it, the bubble only has the small preview); the system viewer
-  // opens over it with the full picture, which OpenAttachment finds from the message.
-  if (shell_feedback_.mount_photo_preview && photo_preview_.Begin(message_id)) {
-    shell_feedback_.mount_photo_preview(PhotoPreviewRml());
-  }
-  OpenAttachment(message_id);
-}
-
-namespace {
-
-std::optional<DrawnAttachment> DescribeDrawnAttachment(const ThreadMessage& message,
-                                                       const TranscriptAttachmentView& view, const bool voice_bubbles,
-                                                       const int voice_max_seconds) {
-  auto fields = ChatPayloadCodec::DecodeAttachmentJson(message.payload_json);
-  if (!fields) {
-    return std::nullopt;
-  }
-  DrawnAttachment drawn;
-  drawn.kind = KindOfAttachment(fields->mime, fields->filename, fields->byte_length, voice_max_seconds, voice_bubbles);
-  drawn.ready = view.state == AttachmentDownloadState::Ready;
-  drawn.mime = fields->mime;
-  drawn.suggested_name = SuggestedSaveName(fields->filename, fields->mime);
-  return drawn;
-}
-
-} // namespace
-
-void ChatController::RememberDrawnAttachment(const ThreadMessage& message, const TranscriptAttachmentView& view,
-                                             const bool voice_bubbles, const int voice_max_seconds) {
-  if (auto drawn = DescribeDrawnAttachment(message, view, voice_bubbles, voice_max_seconds)) {
-    drawn_attachments_[message.id] = std::move(*drawn);
-  }
-}
-
-std::optional<DrawnAttachment> ChatController::LookUpAttachment(const std::string& message_id) {
-  if (!facade_) {
-    return std::nullopt;
-  }
-  const auto message = facade_->GetMessage(ActiveThreadId(), message_id);
-  const TranscriptFacts facts = facade_->TranscriptFactsFor();
-  if (!message || !*message || !facts.attachment) {
-    return std::nullopt;
-  }
-  return DescribeDrawnAttachment(**message, facts.attachment(**message), VoicePlaybackSupported(),
-                                 facade_->CurrentAttachmentLimits().voice_max_seconds);
-}
-
-std::optional<DrawnAttachment> ChatController::DrawnAttachmentOf(const std::string& message_id) const {
-  if (drawn_attachments_thread_.empty() || drawn_attachments_thread_ != ActiveThreadId()) {
-    return std::nullopt;
-  }
-  const auto found = drawn_attachments_.find(message_id);
-  return found == drawn_attachments_.end() ? std::nullopt : std::optional<DrawnAttachment>(found->second);
-}
-
-void ChatController::TapAttachment(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  const std::optional<DrawnAttachment> drawn = DrawnAttachmentOf(message_id);
-  if (!drawn) {
-    OpenAttachment(message_id); // not drawn (chat just switched): nothing is known to decide with, as before
-    return;
-  }
-  switch (DecideAttachmentTap(CurrentAttachmentLayout(), drawn->kind, drawn->ready, voice_playback_->PlaysFiles(),
-                              save_flow_->Busy())) {
-    case AttachmentTap::Open:
-    case AttachmentTap::PlayInApp: // a sound card drawn as a file row: today's path, never a save dialog
-      OpenAttachment(message_id);
-      return;
-    case AttachmentTap::Save:
-      SaveAttachmentAs(message_id);
-      return;
-    case AttachmentTap::NotReady:
-      UserFeedback::Fail(ViewText("chat.attachment.not_ready"));
-      return;
-    case AttachmentTap::Ignore:
-      return;
-  }
-}
-
-void ChatController::SaveAttachmentAs(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  std::optional<DrawnAttachment> drawn = DrawnAttachmentOf(message_id);
-  if (!drawn) {
-    drawn = LookUpAttachment(message_id); // not drawn (chat just switched): look this one message up, assume nothing
-  }
-  if (!drawn) {
-    return; // no such attachment any more
-  }
-  (void)save_flow_->Begin(ActiveThreadId(), message_id, drawn->suggested_name, drawn->ready);
-}
-
-void ChatController::ShareAttachment(const std::string& message_id, const ui::Vector2i position) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  std::optional<DrawnAttachment> drawn = DrawnAttachmentOf(message_id);
-  if (!drawn) {
-    drawn = LookUpAttachment(message_id); // not drawn (chat just switched): look this one message up, assume nothing
-  }
-  if (!drawn) {
-    return; // no such attachment any more
-  }
-  (void)share_flow_->Begin(ActiveThreadId(), message_id, drawn->mime, drawn->ready, position.x, position.y);
-}
-
-void ChatController::OpenAttachment(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  // Once: a second tap while the first is still making the file does nothing.
-  if (!opening_message_ids_.insert(message_id).second) {
-    return;
-  }
-  const std::string thread_id = ActiveThreadId();
-  const auto tapped = std::chrono::steady_clock::now();
-  // The lookup, the decrypt of a stored copy and the checks are blocking work: off the UI thread.
-  AppRuntime::PostWorkerNormal([this, thread_id, message_id, tapped]() {
-    const auto ms_since = [](const std::chrono::steady_clock::time_point from) {
-      return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - from).count();
-    };
-    const auto info = facade_->AttachmentInfoForMessage(thread_id, message_id);
-    const int64_t lookup_ms = ms_since(tapped);
-    const bool is_video = info && IsAttachmentVideoMime(info->mime);
-    if (info && OpenShowsOpeningToast(/*picture_preview=*/false, info->byte_length)) {
-      AppRuntime::PostUI([this, message_id]() {
-        if (opening_message_ids_.count(message_id) != 0 && !photo_preview_.Up()) {
-          UserFeedback::Ok(ViewText("chat.attachment.opening")); // decrypting a large file takes a moment
-        }
-      });
-    }
-    bool made_view = false;
-    auto path = facade_->AttachmentOpenPathForMessage(thread_id, message_id, &made_view);
-    const bool needs_confirm = path && facade_->AttachmentOpenNeedsConfirmForMessage(thread_id, message_id);
-    // The open path carries the sender's name, so its extension types a sound file sent as octet-stream too.
-    const bool is_sound = info && path && IsAudioFileAttachment(info->mime, *path);
-    const int64_t worker_ms = ms_since(tapped);
-    AppRuntime::PostUI([this, thread_id, message_id, is_video, is_sound, made_view, tapped, lookup_ms, worker_ms,
-                        path = std::move(path), needs_confirm]() {
-      opening_message_ids_.erase(message_id);
-      // Result in (ready or not): the preview goes, on the next frame so the viewer is already presenting.
-      const bool clear_preview = photo_preview_.Finish(message_id);
-      const auto dismiss_preview = [this, clear_preview]() {
-        if (clear_preview && shell_feedback_.mount_photo_preview) {
-          AppRuntime::PostUI([this]() { shell_feedback_.mount_photo_preview(std::string()); });
-        }
-      };
-      if (!path) {
-        dismiss_preview();
-        UserFeedback::Fail(ViewText("chat.attachment.not_ready"));
-        return;
-      }
-      if (made_view) {
-        SyncDisplayFromThread(); // the card now has its view (a large video, its poster)
-      }
-      const auto open_file = [path = *path, is_video, dismiss_preview, needs_confirm]() {
-        const bool opened = PlatformOpenFile(path);
-        if (!needs_confirm) {
-          dismiss_preview(); // a confirmed open already dismissed it before the question
-        }
-        if (!opened) {
-          // A video this device has no player for (an iPhone's HEVC .mov on an Android phone or a Windows PC,
-          // a codec the system lacks): say so plainly instead of a generic failure.
-          UserFeedback::Fail(ViewText(is_video ? "chat.attachment.video_unplayable" : "chat.attachment.open_failed"));
-        }
-      };
-      log().info
-          << "Attachment tap: lookup " << lookup_ms << " ms, worker " << worker_ms << " ms, to open call "
-          << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - tapped).count()
-          << " ms" << (made_view ? " (made view)" : "");
-      if (is_sound) {
-        // A sound file reaches the system preview only when its card was not drawn as the in-app player (#111).
-        log().info << "sound attachment tap: route=system-preview reason="
-                   << (voice_playback_->PlaysFiles() ? "card drawn as a file (not ready when drawn)"
-                                                     : "no in-app player on this platform");
-      }
-      if (needs_confirm) {
-        dismiss_preview();
-        ShowConfirm(ViewText("chat.attachment.open_confirm_title"), ViewText("chat.attachment.open_confirm_body"),
-                    [open_file](const bool ok) {
-                      if (ok) {
-                        open_file();
-                      }
-                    });
-        return;
-      }
-      open_file();
-    });
-  });
 }
 
 ui::Element* ChatController::ShownChatRoot() const {
@@ -6442,13 +6179,13 @@ ChatActions ChatController::MakeChatActions() {
     if (IsPendingUploadRowId(message_id)) {
       return;
     }
-    TapAttachment(message_id);
+    opener_.Tap(message_id);
   };
   a.open_picture = [this](const std::string& message_id) {
     if (IsPendingUploadRowId(message_id)) {
       return;
     }
-    OpenPicture(message_id);
+    opener_.OpenPicture(message_id);
   };
   a.download_attachment = [this](const std::string& message_id) {
     if (IsPendingUploadRowId(message_id)) {
