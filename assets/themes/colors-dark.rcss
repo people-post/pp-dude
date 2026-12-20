@@ -557,7 +557,8 @@ select selectbox option:hover {
   color: #ffffff;
 }
 
-.chat-forward-cancel {
+.chat-forward-cancel,
+.stack-bar-text-btn {
   color: #0a84ff;
 }
 
@@ -4096,13 +4097,8 @@ input.checkbox:checked {
   image-color: #0a84ff;
 }
 
-.storage-nav-back,
 .storage-nav-action {
   color: #0a84ff;
-}
-
-.storage-nav-back-icon {
-  image-color: #0a84ff;
 }
 
 .storage-seg {

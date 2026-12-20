@@ -449,18 +449,19 @@ TEST(ShellHostTest, ProjectShellChromeSnapshot) {
   state.nav_tab = NavTab::Me;
 
   PaneState detail_pane;
-  detail_pane.spec.key = "settings_detail";
+  detail_pane.spec.key = "settings_section";
   ShellLayout::Stack(state).PushPage(detail_pane);
 
   const ShellChromeSnapshot snap = ProjectShellChromeSnapshot(state);
   EXPECT_EQ(snap.column_layout, ColumnLayout::Stacked);
   EXPECT_EQ(snap.nav_tab, NavTab::Me);
-  EXPECT_TRUE(snap.settings_detail_transient);
-  EXPECT_FALSE(snap.settings_detail_primary) << "the phone has no detail column";
+  EXPECT_EQ(snap.top_page_key, "settings_section");
+  EXPECT_EQ(snap.primary_pane_key, "") << "the phone has no detail column";
 
   state.column_layout = ColumnLayout::Split;
   state.rail = true;
-  EXPECT_TRUE(ProjectShellChromeSnapshot(state).settings_detail_primary) << "the wide column shows the stack's top";
+  EXPECT_EQ(ProjectShellChromeSnapshot(state).primary_pane_key, "settings_section")
+      << "the wide column shows the stack's top";
 }
 
 TEST(ShellHostTest, TheChromeSnapshotSaysWhetherALayerIsOverTheChat) {

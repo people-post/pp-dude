@@ -1,10 +1,9 @@
 <!-- The Me tab's first page, the settings home, in every column (adaptive-layout AL005): the card with the avatar, name
-     and Copy / Share / QR code, then three groups of rows. A row opens its section (settings_detail.rml): stacked, over
-     this page; in a split, in the detail column, and the row stays marked. -->
+     and Copy / Share / QR code, then three groups of rows. A row opens its section, a page of its own
+     (settings_section.rml): stacked, pushed over this page; in a split, in the detail column, and the row stays
+     marked. -->
 <div class="settings-panel stack" data-model="settings">
-  <!-- Stacked: the page under a section (or a page over it) stays here, 30% to the left and dimmed, and moves with it
-       (Slide::Push, ShellHost::UnderPageFor). -->
-  <div class="settings-home-view stack" id="settings-home-view" data-class-settings-home-view--under="show_detail">
+  <div class="settings-home-view stack" id="settings-home-view">
     <!-- A split column's list has its own title; stacked, the page's large title, which the stack bar's small one
          takes over as it scrolls away (projects/nav-stacks NV004). Settings is a root page with no back (NV007). -->
     <div class="sidebar-header settings-list-header row only-wide">
@@ -102,10 +101,5 @@
       </div>
       <div class="tab-bar-clear"></div>
     </div>
-    <div class="shell-under-dim only-narrow" data-if="show_detail"></div>
   </div>
-
-  <!-- Stacked: the open section and a page over it (settings_detail.rml), laid over this page; ShellHost mounts them
-       here. A split shows them in the detail column instead, and this stays empty. -->
-  <div class="settings-detail-slot only-narrow" id="settings-detail-slot"></div>
 </div>

@@ -16,10 +16,6 @@ namespace pp::dude::view {
 struct ShellChromeSnapshot {
   ColumnLayout column_layout = ColumnLayout::Split;
   NavTab nav_tab = NavTab::Home;
-  /** Top transient pane is `settings_detail`. */
-  bool settings_detail_transient = false;
-  /** The wide column shows the settings section. */
-  bool settings_detail_primary = false;
   /** Top transient pane is `contact_detail`. */
   bool contact_detail_transient = false;
   /** The shown stack's top pushed page's view key ("" none). */
@@ -96,10 +92,8 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   snap.nav_tab = state.nav_tab;
   snap.touch_platform = ViewOnMobile();
   const PaneState* top_page = ShellLayout::Stack(state).TopPage();
-  snap.settings_detail_transient = top_page && top_page->spec.key == "settings_detail";
   const bool wide = state.column_layout != ColumnLayout::Stacked;
   snap.primary_pane_key = wide ? ShellLayout::ColumnKey(state) : std::string();
-  snap.settings_detail_primary = snap.primary_pane_key == "settings_detail";
   snap.contact_detail_transient = top_page && top_page->spec.key == "contact_detail";
   snap.top_page_key = top_page ? top_page->spec.key : std::string();
   snap.contact_detail_primary = snap.primary_pane_key == "contact_detail";

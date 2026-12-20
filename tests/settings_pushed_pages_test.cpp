@@ -1,9 +1,8 @@
 // The pages a Settings row pushes (the PIN page, Link a new device, the recovery phrase, Service addresses, My relays,
-// the custom endpoint, integrations) on both layouts: the real settings views over the real controller, stacked with
-// the page over the section (settings_detail.rml in the settings home's slot), in a split with the page in the detail
-// column in place of the section (settings_detail.rml). The same row opens the same page through the same handler; the
-// split's second level goes up with its arrow and with Escape (the local back), picking another section starts at the
-// section again, and the recovery words are not in the document before the PIN passes and not after the page is left.
+// the custom endpoint, integrations) on both layouts: the real settings views over the real controller, each section
+// and page a pushed page (settings_section.rml, settings_page.rml) mounted as the shell mounts it, stacked over the
+// settings home, in a split in the detail column. The same row opens the same page through the same handler; the
+// split's second level goes up with the stack's back, picking another section starts at the section again, and the recovery words are not in the document before the PIN passes and not after the page is left.
 #include "common/runtime/AppRuntime.h"
 #include "present/settings/SettingsCommands.h"
 #include "config/Config.h"
@@ -14,6 +13,8 @@
 #include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/UiEditSession.h"
+
+#include "FakePageStack.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>
@@ -74,17 +75,6 @@ std::string ExpandedView(const std::string& key, int depth = 0) {
     text.replace(at, end + 2 - at, ExpandedView(name, depth + 1));
   }
   return text;
-}
-
-// Stacked: the settings home with the section in its slot, as ShellHost::MountNavContent mounts it.
-std::string StackedSettings() {
-  const std::string slot = "id=\"settings-detail-slot\">";
-  std::string home = ExpandedView("settings");
-  const size_t at = home.find(slot);
-  if (at != std::string::npos) {
-    home.insert(at + slot.size(), ExpandedView("settings_detail"));
-  }
-  return home;
 }
 
 constexpr const char* kContext = "settings-pushed-pages-test";
@@ -161,8 +151,8 @@ protected:
     host.UiState().backend_prod_available = true;
     host.PushToView(false);
     ASSERT_TRUE(settings.RegisterModel(context));
-    // The real page host (the stacked home with the section over it, or the split's detail column) and every section
-    // beside it, bound to the model, under the real stylesheets.
+    // The real page host (the stacked home with the pushed pages over it, or the split's detail column; SyncPages
+    // mounts the pages) and every section beside it, bound to the model, under the real stylesheets.
     document = context->LoadDocumentFromMemory(
         "<rml><head><style>" + ReadAsset("themes/foundation.rcss") + ReadAsset("themes/components.rcss") +
         "</style></head><body style=\"width: 900px; height: 800px;\"><div data-model=\"settings\">"
@@ -172,10 +162,11 @@ protected:
         "<button id=\"sel_adv\" data-event-click=\"select_section('advanced')\">x</button>"
         "<p id=\"sp\">{{security_page}}</p><p id=\"spt\">{{security_page_title}}</p><p id=\"sel\">{{selected_id}}</p>"
         "</div>" +
-        (Wide() ? "<div id=\"shell-columns\" class=\"shell-columns column--wide\">" + ExpandedView("settings_detail")
+        (Wide() ? std::string("<div id=\"shell-columns\" class=\"shell-columns column--wide\"><div id=\"page-host\" "
+                              "class=\"stack\"></div>")
                 : "<div id=\"shell-columns\" class=\"shell-columns column--narrow\"><div class=\"shell-layer "
                   "shell-layer-compact\">" +
-                      StackedSettings() + "</div>") +
+                      ExpandedView("settings") + "<div id=\"page-host\" class=\"stack\"></div></div>") +
         "</div><div id=\"sections\" data-model=\"settings\">" + ExpandedView("settings_sections") +
         "</div></body></rml>");
     ASSERT_NE(document, nullptr);
@@ -207,55 +198,50 @@ protected:
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
       chrome.nav_tab = nav_tab;
-      chrome.settings_detail_primary = Wide(); // the wide layout shows the section in its column
       return chrome;
     };
-    nav.push_local_back = [this](const std::string& id, std::function<void()> commit) {
-      back_stack.push_back({id, std::move(commit)});
-    };
-    nav.has_local_back = [this](const std::string& id) {
-      return std::any_of(back_stack.begin(), back_stack.end(), [&id](const auto& entry) { return entry.first == id; });
-    };
-    nav.clear_local_back = [this](const std::string& id) {
-      back_stack.erase(
-          std::remove_if(back_stack.begin(), back_stack.end(), [&id](const auto& entry) { return entry.first == id; }),
-          back_stack.end());
-    };
-    // The arrow, the system back and Escape all end here: the top entry's commit (ShellHost::CommitDismiss).
+    pages.wide = Wide(); // a section picked beside the list replaces the column's pages
+    pages.Bind(nav);
+    pages.on_popped = [this](const std::string& key, const int page_id) { settings.OnShellPagePopped(key, page_id); };
+    // The arrow, the system back and Escape all end here: the top page goes (ShellHost::CommitDismiss).
     nav.request_dismiss_instant = [this]() { return Escape(); };
     nav.set_secret_page_open = [this](const bool open) { secret_page_open = open; };
     settings.BindShellNavigation(std::move(nav));
   }
-  /** Entries of the local back stack that are pages pushed over a section (the phone's section itself is one too). */
-  size_t PagesOnTheBackStack() {
-    return static_cast<size_t>(std::count_if(back_stack.begin(), back_stack.end(),
-                                             [](const auto& entry) { return entry.first == "settings_subpage"; }));
-  }
-  /** The section goes without its back being pressed (a chat opened over it): the shell drops what is over the
-   *  section's local back and commits it, as for every way the section goes (adaptive-layout AL006). */
-  void SectionTakenAway() {
-    for (size_t i = back_stack.size(); i-- > 0;) {
-      if (back_stack[i].first == "settings_detail") {
-        auto commit = std::move(back_stack[i].second);
-        back_stack.erase(back_stack.begin() + static_cast<long>(i), back_stack.end());
-        commit();
-        return;
-      }
+  /** Settings pages pushed over a section (the open section is a page of its own). */
+  size_t PagesOnTheBackStack() const { return pages.Count("settings_page"); }
+  /** The section goes without its back being pressed (a chat opened over it): the shell pops its page and the pages
+   *  over it and tells their owner, as for every way a page goes (adaptive-layout AL006). */
+  void SectionTakenAway() { pages.CloseTopmost("settings_section"); }
+  bool Escape() { return pages.Back(); }
+  /**
+   * The shell's page host: the views of the pages on the stack as it mounts them, the phone's top page and the one
+   * under it, the split column's top page alone. A change remounts them, and the layout-synced notice follows
+   * (SettingsController::OnShellLayoutSynced puts the open section's rows back in its emptied mount).
+   */
+  void SyncPages() {
+    const std::vector<std::string> keys = pages.Keys();
+    const size_t shown = std::min<size_t>(keys.size(), Wide() ? 1u : 2u);
+    const std::vector<std::string> top(keys.end() - static_cast<long>(shown), keys.end());
+    if (top == mounted) {
+      return;
     }
-  }
-  bool Escape() {
-    if (back_stack.empty()) {
-      return false;
+    mounted = top;
+    std::string rml;
+    for (const std::string& key : top) {
+      rml += ExpandedView(key);
     }
-    auto commit = std::move(back_stack.back().second);
-    back_stack.pop_back();
-    commit();
-    return true;
+    document->GetElementById("page-host")->SetInnerRML(rml.c_str());
+    context->Update();
+    settings.OnShellLayoutSynced();
+    AppRuntime::RunUITasks();
+    context->Update();
   }
   void Settle() {
     AppRuntime::DrainWorkersThenUI();
     AppRuntime::RunUITasks();
     context->Update();
+    SyncPages();
     AppRuntime::RunUITasks();
     context->Update();
   }
@@ -339,7 +325,8 @@ protected:
   std::function<void()> held_ok;
   NavTab nav_tab = NavTab::Me;
   std::filesystem::path root;
-  std::vector<std::pair<std::string, std::function<void()>>> back_stack;
+  FakePageStack pages;
+  std::vector<std::string> mounted; // the page views in the page host
 };
 
 // Each row that pushes a page opens it, on both layouts, through the same handler with the same argument; the page
@@ -370,7 +357,7 @@ TEST_P(SettingsPushedPagesTest, EveryPushingRowOpensItsPageWithTheSameRowsInside
     const std::string selector =
         inside.rfind("data-value", 0) == 0 ? "[" + inside + "]" : "[data-event-click^=\"" + inside + "\"]";
     EXPECT_GT(InPage(selector), 0u) << "the page holds " << inside;
-    ASSERT_TRUE(Escape()) << "one level, on the local back";
+    ASSERT_TRUE(Escape()) << "one level, the stack's back";
     Settle();
     EXPECT_EQ(Text("sp"), "");
     EXPECT_FALSE(PageShown());
@@ -378,97 +365,43 @@ TEST_P(SettingsPushedPagesTest, EveryPushingRowOpensItsPageWithTheSameRowsInside
   }
 }
 
-// Phones: what a settings push covers stays under it, marked to sit 30% left and dimmed (Slide::Push,
-// ShellHost::UnderPageFor): the Me page under a section, the section under a page pushed over it. Going back takes
-// the marks and dims away again.
-TEST_P(SettingsPushedPagesTest, ThePhoneKeepsWhatAPushCoversUnderItDimmed) {
-  if (Wide()) {
-    GTEST_SKIP() << "the phone's page stack";
-  }
-  // Shown dims (data-if hides an element, it stays in the document).
-  const auto dims = [](ui::Element* element) {
-    ui::ElementList found;
-    element->GetElementsByClassName(found, "shell-under-dim");
-    return static_cast<size_t>(
-        std::count_if(found.begin(), found.end(), [](ui::Element* dim) { return dim->IsVisible(true); }));
-  };
-  ui::Element* home = document->GetElementById("settings-home-view");
-  ASSERT_NE(home, nullptr);
-  ASSERT_NE(document->GetElementById("settings-detail-view"), nullptr) << "SetUp opened Security";
-  EXPECT_TRUE(home->IsClassSet("settings-home-view--under"));
-  EXPECT_EQ(dims(home), 1u);
-  EXPECT_FALSE(document->GetElementById("settings-detail-view")->IsClassSet("settings-detail-view--under"));
-  EXPECT_EQ(dims(document->GetElementById("settings-detail-view")), 0u);
-  // The section's host sits in the home's slot and takes no room there: a tap lands on the section laid over the home.
-  ui::Element* hit = context->GetElementAtPoint({450.f, 400.f});
-  ASSERT_NE(hit, nullptr);
-  EXPECT_NE(hit->Closest("#settings-detail-view"), nullptr)
-      << "a tap lands on " << hit->GetTagName() << "." << hit->GetClassNames();
+// Phones: the page a push covers stays under it on the shell's transient layer (the section under its page, Settings'
+// home under the section), as for every pushed page: ShellHost's own tests pin that.
 
-  ClickRow("open_security_page('pin')");
-  ASSERT_TRUE(PageShown());
-  EXPECT_TRUE(document->GetElementById("settings-detail-view")->IsClassSet("settings-detail-view--under"));
-  EXPECT_EQ(dims(document->GetElementById("settings-detail-view")), 1u);
-  EXPECT_EQ(dims(home), 1u) << "the Me page stays under both";
-
-  ASSERT_TRUE(Escape());
-  Settle();
-  EXPECT_FALSE(document->GetElementById("settings-detail-view")->IsClassSet("settings-detail-view--under"));
-  EXPECT_EQ(dims(document->GetElementById("settings-detail-view")), 0u);
-
-  ASSERT_TRUE(Escape());
-  Settle();
-  EXPECT_FALSE(document->GetElementById("settings-detail-view")->IsVisible(true));
-  ASSERT_EQ(document->GetElementById("settings-home-view"), home) << "the Me page was there all along";
-  EXPECT_FALSE(home->IsClassSet("settings-home-view--under"));
-  EXPECT_EQ(dims(home), 0u);
-}
-
-// The wide pane's second level: the section stays mounted under the page, the left list keeps its selection, the arrow
-// and Escape go up one level, and picking another section starts at that section.
-TEST_P(SettingsPushedPagesTest, ThePanesSecondLevelGoesUpWithTheArrowAndEscapeAndASectionPickResetsIt) {
+// The wide column's second level: the page shows in the column in place of the section, the left list keeps its
+// selection, the column's back (Escape, its arrow) shows the section again with its rows, and picking another section
+// starts at that section.
+TEST_P(SettingsPushedPagesTest, TheColumnsSecondLevelGoesUpWithItsBackAndASectionPickResetsIt) {
   if (!Wide()) {
     GTEST_SKIP() << "the phone's page stack is covered by the settings page tests";
   }
-  ui::Element* mount = document->GetElementById("settings-section-mount");
-  ASSERT_NE(mount, nullptr);
-  EXPECT_TRUE(mount->IsVisible(true)) << "the section";
+  const auto section_rows = [this]() -> size_t {
+    ui::Element* mount = document->GetElementById("settings-section-mount");
+    return mount ? static_cast<size_t>(mount->GetNumChildren()) : 0u;
+  };
+  ASSERT_GT(section_rows(), 0u) << "the section";
   EXPECT_FALSE(PageShown());
   ClickRow("open_security_page('pin')");
   ASSERT_EQ(Text("sp"), "pin");
   EXPECT_TRUE(PageShown());
-  EXPECT_FALSE(mount->IsVisible(true)) << "the page replaces the section in the pane";
-  EXPECT_NE(document->GetElementById("settings-section-mount"), nullptr) << "and the section stays mounted";
+  EXPECT_EQ(document->GetElementById("settings-section-mount"), nullptr) << "the page is in the column in its place";
   EXPECT_EQ(Text("sel"), "security") << "the list's selection is kept";
-  ASSERT_EQ(back_stack.size(), 2u) << "the section, and the page over it";
-  EXPECT_EQ(back_stack[0].first, "settings_detail");
-  EXPECT_EQ(back_stack[1].first, "settings_subpage");
-  // The back arrow in the pane's bar.
-  ui::ElementList arrows;
-  document->QuerySelectorAll(arrows, ".settings-detail-header--page .settings-back-btn");
-  ASSERT_EQ(arrows.size(), 1u);
-  arrows[0]->DispatchEvent(ui::EventId::Click, {});
-  context->Update();
-  Settle();
-  EXPECT_EQ(Text("sp"), "");
-  EXPECT_TRUE(mount->IsVisible(true));
-  EXPECT_EQ(Text("sel"), "security");
-  EXPECT_EQ(PagesOnTheBackStack(), 0u);
-  // Escape (the shell's back): the same commit.
-  ClickRow("open_security_page('pin')");
-  ASSERT_EQ(Text("sp"), "pin");
+  EXPECT_EQ(pages.Keys(), (std::vector<std::string>{"settings_section", "settings_page"}))
+      << "the section, and the page over it";
   ASSERT_TRUE(Escape());
   Settle();
   EXPECT_EQ(Text("sp"), "");
-  EXPECT_TRUE(mount->IsVisible(true));
+  EXPECT_GT(section_rows(), 0u) << "the section again, with its rows";
+  EXPECT_EQ(Text("sel"), "security");
+  EXPECT_EQ(PagesOnTheBackStack(), 0u);
   // Picking another section while a page is open starts that section at its rows.
   ClickRow("open_security_page('pin')");
   ASSERT_EQ(Text("sp"), "pin");
   Click("sel_dev");
   EXPECT_EQ(Text("sp"), "");
   EXPECT_EQ(Text("sel"), "devices");
-  EXPECT_TRUE(mount->IsVisible(true));
-  EXPECT_EQ(PagesOnTheBackStack(), 0u) << "no page left on the back stack";
+  EXPECT_GT(section_rows(), 0u);
+  EXPECT_EQ(pages.Keys(), (std::vector<std::string>{"settings_section"})) << "no page left on the stack";
 }
 
 // The recovery words: not in the document before the PIN passes, covered on the page, in the page only once revealed

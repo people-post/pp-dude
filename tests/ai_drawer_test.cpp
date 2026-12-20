@@ -1068,12 +1068,11 @@ TEST_F(ShellDrawerTest, ThePillStartsWhereItWasAndATapOnTheChosenSegmentSwellsIt
   EXPECT_NE(ById("shell-nav-pill")->GetLocalProperty("transform"), nullptr) << "swollen, on the new pill too";
 }
 
-// The settings views through the real shell (this file's shell fixture): stacked, the settings home has the section's
-// host (settings_detail.rml) mounted in its slot, so a section opens over it; in a split the home's slot stays empty
-// and the section's host is the detail column, so the section's mount is in the document once.
-TEST_F(ShellDrawerTest, TheSettingsSectionIsInTheHomesSlotStackedAndInTheDetailColumnInASplit) {
+// The settings views through the real shell (this file's shell fixture): a section is a page picked in the list, so the
+// shell shows it the way it shows every pick (ShellHost::ShowPage), over the settings home stacked and in the detail
+// column in a split; either way the section's mount is in the document once, in its page.
+TEST_F(ShellDrawerTest, TheSettingsSectionIsAPageOverTheHomeStackedAndInTheDetailColumnInASplit) {
   host_.RegisterPane({.key = "settings", .rml_path = "views/settings.rml", .role = PaneRole::Secondary});
-  host_.RegisterPane({.key = "settings_detail", .rml_path = "views/settings_detail.rml", .role = PaneRole::Primary});
   host_.SelectNavTab(NavTab::Me);
   host_.SyncLayout();
   Settle();
@@ -1082,22 +1081,24 @@ TEST_F(ShellDrawerTest, TheSettingsSectionIsInTheHomesSlotStackedAndInTheDetailC
     document_->QuerySelectorAll(found, "#settings-section-mount");
     return found;
   };
-  ui::Element* slot = ById("settings-detail-slot");
-  ASSERT_NE(slot, nullptr) << "the settings home";
+  ASSERT_NE(ById("settings-home-view"), nullptr) << "the settings home";
+  EXPECT_TRUE(mounts().empty()) << "no section before one is picked";
+
+  host_.ShowPage({.key = "settings_section"});
+  host_.SyncLayout();
+  Settle();
   ASSERT_EQ(mounts().size(), 1u);
-  EXPECT_TRUE(mounts()[0]->Closest("#settings-detail-slot") == slot) << "stacked: in the home's slot";
+  EXPECT_NE(mounts()[0]->Closest("#pane-body-settings_section"), nullptr) << "stacked: in its page";
+  EXPECT_EQ(ShellLayout::Stack(host_.State()).TopPage()->spec.key, "settings_section");
 
   context_->SetDimensions({1200, 800});
   host_.Update(context_);
   ASSERT_EQ(host_.State().column_layout, ColumnLayout::Split);
-  host_.PushLocalBack("settings_detail", []() {});
   host_.SyncLayout();
   Settle();
-  slot = ById("settings-detail-slot");
-  ASSERT_NE(slot, nullptr) << "the list column";
-  EXPECT_EQ(slot->GetNumChildren(), 0) << "a split leaves the slot empty";
   ASSERT_EQ(mounts().size(), 1u);
-  EXPECT_NE(mounts()[0]->Closest("#pane-body-settings_detail"), nullptr) << "split: in the detail column";
+  EXPECT_NE(mounts()[0]->Closest("#pane-body-settings_section"), nullptr) << "split: in its page";
+  EXPECT_EQ(ShellLayout::ColumnKey(host_.State()), "settings_section") << "the detail column shows it";
 }
 
 } // namespace

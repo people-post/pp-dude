@@ -13,8 +13,8 @@
     owner hears it go); elsewhere it is pushed. Its id works with `has_transient` and `close_transient`.
   - `push_page(spec)`: a page over what shows.
   - `open_contacts()`: the Contacts tab, or the list pushed on the phone.
-  - Settings sections stay `push_local_back("settings_detail", …)` in every layout; the wide layout shows the section
-    in the primary pane and clears it when the section goes.
+  - Settings sections are list picks too (`show_page("settings_section")`), and a row's page is pushed over the
+    section (`push_page("settings_page")`), as are Storage's Manage and items pages; the local backs they used went.
   - Snapshot facts in place of layout reads: `chat_shows`, `side_panel_fits`, `home_shows_widgets`, `TabShown`,
     `PageShows`.
   - Going to the phone layout drops the wide column's page without a notice: the owner's layout-change code pushes it
@@ -78,7 +78,8 @@
     before; in a split the slot stays empty and the detail column has it. The section has one mount,
     `#settings-section-mount` (it was `-sheet` and `-pane`): `SettingsModel` and `SettingsController` (present) lost the
     sheet/pane choice. The home's older desktop list (identity row, Preferences) was hidden everywhere and went, with
-    its CSS.
+    its CSS. Later the section and its page became pushed pages of their own (`settings_section`, `settings_page`),
+    and the home's slot went.
   - The settings sections lost `settings-phone-only` / `settings-desktop-only` / `settings-wide-too`. A part that
     differs by width takes `.only-narrow` / `.only-wide`; one that differs by how the person points takes
     `.only-touch` / `.only-pointer`, from the shell's new `input--touch` / `input--pointer` class on `#shell-columns`

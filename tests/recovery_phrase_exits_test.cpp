@@ -11,6 +11,7 @@
 #include "present/CallController.h"
 #include "present/settings/SettingsController.h"
 #include "CallControllerTestAccess.h"
+#include "FakePageStack.h"
 #include "view/UserFeedback.h"
 #include "view/shell/DataModelHost.h"
 #include "view/UiEditSession.h"
@@ -163,34 +164,10 @@ protected:
       chrome.nav_tab = nav_tab;
       return chrome;
     };
-    nav.push_local_back = [this](const std::string& id, std::function<void()> commit) {
-      back_stack.push_back({id, std::move(commit)});
-    };
-    nav.has_local_back = [this](const std::string& id) {
-      for (const auto& entry : back_stack) {
-        if (entry.first == id) {
-          return true;
-        }
-      }
-      return false;
-    };
-    nav.clear_local_back = [this](const std::string& id) {
-      for (size_t i = back_stack.size(); i-- > 0;) {
-        if (back_stack[i].first == id) {
-          back_stack.erase(back_stack.begin() + static_cast<long>(i));
-        }
-      }
-    };
-    // The arrow, the system back and the edge swipe all end here: the top entry's commit.
-    nav.request_dismiss_instant = [this]() {
-      if (back_stack.empty()) {
-        return false;
-      }
-      auto commit = std::move(back_stack.back().second);
-      back_stack.pop_back();
-      commit();
-      return true;
-    };
+    pages.Bind(nav);
+    pages.on_popped = [this](const std::string& key, const int page_id) { settings.OnShellPagePopped(key, page_id); };
+    // The arrow, the system back and the edge swipe all end here: the top page goes.
+    nav.request_dismiss_instant = [this]() { return pages.Back(); };
     nav.set_secret_page_open = [this](const bool open) { secret_page_open = open; };
     settings.BindShellNavigation(std::move(nav));
   }
@@ -209,18 +186,9 @@ protected:
   std::string Text(const char* id) { return document->GetElementById(id)->GetInnerRML().c_str(); }
   SettingsSecurityActions& Actions() { return settings.SecurityActionsForTest(); }
   /** Opens the covered page through the real row action (PIN stubbed). */
-  /** The section goes without its back being pressed (a chat opened over it from a notification): the shell commits
-   *  its local back, as it does for every way the section goes (adaptive-layout AL006). */
-  void SectionTakenAway() {
-    for (size_t i = back_stack.size(); i-- > 0;) {
-      if (back_stack[i].first == "settings_detail") {
-        auto commit = std::move(back_stack[i].second);
-        back_stack.erase(back_stack.begin() + static_cast<long>(i), back_stack.end());
-        commit();
-        return;
-      }
-    }
-  }
+  /** The section goes without its back being pressed (a chat opened over it from a notification): the shell pops its
+   *  page and the pages over it, and tells their owner, as it does for every way a page goes (adaptive-layout AL006). */
+  void SectionTakenAway() { pages.CloseTopmost("settings_section"); }
   void Open() {
     Click("show");
     ASSERT_EQ(Text("sp"), "recovery");
@@ -255,18 +223,11 @@ protected:
       }
       exit();
       ExpectGone();
-      back_stack.clear();
     }
   }
 
-  /** Pages pushed over a section that are on the local back stack (the phone's open section is an entry of its own). */
-  size_t PagesOnTheBackStack() const {
-    size_t pages = 0;
-    for (const auto& entry : back_stack) {
-      pages += entry.first == "settings_subpage" ? 1 : 0;
-    }
-    return pages;
-  }
+  /** Settings pages pushed over a section (the open section is a page of its own). */
+  size_t PagesOnTheBackStack() const { return pages.Count("settings_page"); }
   /** The PIN gate holds the check until the test lets the PIN pass (`PassHeldPin`). */
   void HoldThePin() {
     PinPromptPorts pin;
@@ -331,7 +292,7 @@ protected:
   PinGateCheck held_check;
   std::function<void()> held_ok;
   std::filesystem::path root;
-  std::vector<std::pair<std::string, std::function<void()>>> back_stack;
+  FakePageStack pages;
 };
 
 TEST_F(RecoveryPhraseExitsTest, TheBottomButtonClearsTheWords) {
@@ -343,12 +304,10 @@ TEST_F(RecoveryPhraseExitsTest, TheBackArrowClearsTheWords) {
 }
 
 TEST_F(RecoveryPhraseExitsTest, TheSystemBackAndTheEdgeSwipeClearTheWords) {
-  // Both end in the top local-back entry's commit (ApplyCloseSecurityPage, the was-recovery branch).
+  // Both pop the top page; its notice closes it here (ApplyCloseSecurityPage, the was-recovery branch).
   ExpectGoneWhenRevealedOrCovered([this]() {
-    ASSERT_FALSE(back_stack.empty());
-    auto commit = std::move(back_stack.back().second);
-    back_stack.pop_back();
-    commit();
+    ASSERT_EQ(pages.TopKey(), "settings_page");
+    pages.Back();
   });
 }
 
@@ -445,7 +404,6 @@ TEST_F(RecoveryPhraseExitsTest, AfterACallScreenTheNextLookAsksForThePinAgain) {
   settings.OnCallUiShown();
   ExpectGone();
   EXPECT_EQ(pin_asks, 1) << "closing never asks";
-  back_stack.clear();
   Open(); // the only way to the words again: the row, which asks for the PIN
   EXPECT_EQ(pin_asks, 2);
 }
@@ -456,7 +414,7 @@ TEST_F(RecoveryPhraseExitsTest, ACallScreenWithoutThePhraseOpenLeavesOtherPagesA
   settings.OnCallUiShown();
   Settle();
   EXPECT_EQ(Text("sp"), "pin") << "only the recovery phrase is closed by a call screen";
-  EXPECT_FALSE(back_stack.empty());
+  EXPECT_EQ(pages.TopKey(), "settings_page");
 }
 
 TEST_F(RecoveryPhraseExitsTest, ARevealStillBeingCheckedIsVoidWhenACallScreenAppears) {
@@ -548,7 +506,6 @@ TEST_F(RecoveryPhraseExitsTest, EveryCallScreenIncludingASecondRingOverACallClos
     reveal ? OpenAndReveal() : Open();
     ring("c2");
     ExpectGone();
-    back_stack.clear();
 
     // A ring replacing a kept failed page.
     CallControllerTestAccess::EndCall(call);
@@ -561,7 +518,6 @@ TEST_F(RecoveryPhraseExitsTest, EveryCallScreenIncludingASecondRingOverACallClos
     reveal ? OpenAndReveal() : Open();
     ring("c1");
     ExpectGone();
-    back_stack.clear();
 
     // Answering the ring: another notification with the page already closed changes nothing, no error.
     answer();

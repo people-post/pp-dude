@@ -116,7 +116,7 @@ TEST(ViewCatalogAssetsTest, KeysAndViewFilesMatch) {
   }
 }
 
-// The recovery phrase's grid is a fragment the page host (settings_detail, through settings_subpages) includes by key.
+// The recovery phrase's grid is a fragment the page view (settings_page, through settings_subpages) includes by key.
 // Without the key the include expanded to nothing on a device: the page showed its lead and button and no cards
 // (2026-11-19). The page tests inline the fragment themselves, so only the real catalog sees this.
 TEST(ViewCatalogAssetsTest, TheRecoveryGridIsExpandedIntoThePageHost) {
@@ -132,7 +132,7 @@ TEST(ViewCatalogAssetsTest, TheRecoveryGridIsExpandedIntoThePageHost) {
     std::filesystem::path root_;
   } locator(assets);
   pbr::IAssetLocator::SetInstance(&locator);
-  const std::string body = pbr::ViewCatalog::LoadBody("settings_detail");
+  const std::string body = pbr::ViewCatalog::LoadBody("settings_page");
   EXPECT_NE(body.find("recovery-grid"), std::string::npos) << "the page host lost the recovery grid";
   EXPECT_EQ(body.find("{{include:"), std::string::npos) << "an include is left";
   pbr::ViewCatalog::ClearCache();
@@ -156,7 +156,9 @@ TEST(ViewCatalogBarTest, APagesBarIsItsBarViewWhenItHasOne) {
   EXPECT_EQ(pbr::ViewCatalog::BarKey("home"), "home_bar");
   EXPECT_EQ(pbr::ViewCatalog::BarKey("sidebar"), "sidebar_bar");
   EXPECT_EQ(pbr::ViewCatalog::BarKey("contacts"), "contacts_bar");
-  EXPECT_EQ(pbr::ViewCatalog::BarKey("settings_subpage"), "settings_subpage_bar");
+  EXPECT_EQ(pbr::ViewCatalog::BarKey("settings_page"), "settings_page_bar");
+  EXPECT_EQ(pbr::ViewCatalog::BarKey("storage_items"), "storage_items_bar");
+  EXPECT_EQ(pbr::ViewCatalog::BarKey("settings_section"), "") << "a section's bar holds its title only";
   EXPECT_EQ(pbr::ViewCatalog::BarKey("blocked_people"), "");
   EXPECT_EQ(pbr::ViewCatalog::BarKey(""), "");
   EXPECT_EQ(pbr::ViewCatalog::ResolvePath("home_bar"), "views/home_bar.rml");

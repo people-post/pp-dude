@@ -102,9 +102,6 @@ protected:
       return hash.front() == 50 ? std::string() : std::string("tall.png");
     };
     ports.run_later = [](std::chrono::milliseconds, std::function<void()> task) { task(); };
-    navigation.push_local_back = [](const std::string&, std::function<void()>) {};
-    navigation.clear_local_back = [](const std::string&) {};
-    navigation.has_local_back = [](const std::string&) { return false; };
     controller = std::make_unique<StorageManagerController>(commands, navigation, feedback, []() { return true; });
 
     ASSERT_TRUE(DataModelHost::Instance().Register(context, "settings",
@@ -113,8 +110,8 @@ protected:
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
                             Asset("themes/colors-light.rcss") +
                             "</style></head><body style=\"padding: 0;\"><div style=\"width: " + std::to_string(kWidth) +
-                            "dp; padding: 0 16dp; box-sizing: border-box;\" data-model=\"settings\">" +
-                            LocalizationService::Instance().LocalizeText(Asset("views/settings_section_storage.rml")) +
+                            "dp; height: 2000dp; padding: 0 16dp; box-sizing: border-box;\">" +
+                            LocalizationService::Instance().LocalizeText(Asset("views/storage_items.rml")) +
                             "</div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);

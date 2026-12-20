@@ -256,9 +256,8 @@ TEST_F(SettingsWideLayoutTest, TheHomeIsOneViewForEveryColumn) {
   EXPECT_EQ(home.find("settings.preferences"), std::string::npos) << "the old \"Preferences\" list is gone";
   EXPECT_EQ(home.find("settings-phone-only"), std::string::npos);
   EXPECT_EQ(home.find("settings-desktop-only"), std::string::npos);
-  EXPECT_NE(home.find("<div class=\"settings-detail-slot only-narrow\" id=\"settings-detail-slot\"></div>"),
-            std::string::npos);
-  EXPECT_EQ(home.find("{{include:"), std::string::npos) << "the section is mounted, not included";
+  EXPECT_EQ(home.find("settings-detail-slot"), std::string::npos) << "a section is a page of its own, pushed";
+  EXPECT_EQ(home.find("{{include:"), std::string::npos);
 }
 
 } // namespace

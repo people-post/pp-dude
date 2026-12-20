@@ -34,7 +34,7 @@ TEST(SettingsTitlesTest, HomeHasTheLargeTitleAndPagesTheBarsOnly) {
   EXPECT_EQ(rml.find("page-large-title"), std::string::npos) << "no big heading inside a page";
   EXPECT_EQ(rml.find("pane-nav-title"), std::string::npos) << "the small title is the stack bar's";
   // A section's and a page's titles are the stack bar's on phones (projects/nav-stacks NV004,
-  // SettingsController::SectionTitle): the view draws none.
+  // SettingsController::PageTitle): the view draws none.
   EXPECT_EQ(rml.find("settings-header-title"), std::string::npos);
   // A split's list keeps its own heading, the page's name (the tab's word is "Me"; stacked it is not shown); the
   // detail column's title is in its header.
@@ -42,7 +42,9 @@ TEST(SettingsTitlesTest, HomeHasTheLargeTitleAndPagesTheBarsOnly) {
   ASSERT_NE(header, std::string::npos);
   EXPECT_LT(header, list) << "above the scroller";
   EXPECT_NE(rml.find("<p class=\"sidebar-header-title\">{{i18n:settings.title}}</p>", header), std::string::npos);
-  EXPECT_NE(ReadAsset("views/settings_detail.rml").find("<p class=\"settings-header-title\">{{selected_title}}</p>"),
+  EXPECT_NE(ReadAsset("views/settings_section.rml").find("<p class=\"settings-header-title\">{{selected_title}}</p>"),
+            std::string::npos);
+  EXPECT_NE(ReadAsset("views/settings_page.rml").find("<p class=\"settings-header-title\">{{security_page_title}}</p>"),
             std::string::npos);
 }
 

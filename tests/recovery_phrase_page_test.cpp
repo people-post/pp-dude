@@ -523,8 +523,8 @@ TEST(RecoveryPhraseMarkupTest, TheEntryAndBothLayoutsUseTheSharedGridAndTheDarkT
   EXPECT_EQ(security.find("{{include:settings_security_recovery}}"), std::string::npos) << "never on the section";
   EXPECT_NE(pages.find("{{include:settings_security_recovery}}"), std::string::npos) << "the page, in both layouts";
   EXPECT_NE(pages.find("security_page == 'recovery'"), std::string::npos);
-  EXPECT_NE(ReadAll("views/settings_detail.rml").find("{{include:settings_subpages}}"), std::string::npos)
-      << "one page host for both layouts";
+  EXPECT_NE(ReadAll("views/settings_page.rml").find("{{include:settings_subpages}}"), std::string::npos)
+      << "one page view for both layouts";
   for (const char* theme : {"themes/colors-light.rcss", "themes/colors-dark.rcss"}) {
     const std::string css = ReadAll(theme);
     EXPECT_NE(css.find(".recovery-card"), std::string::npos) << theme;

@@ -1,0 +1,16 @@
+<!-- A settings section (SettingsController::OnSelectSection), a pushed page of its own in every column
+     (adaptive-layout AL005): stacked, over the settings home with the stack bar's back and title; in a split, the list's
+     pick in the detail column, under its title. The section's rows are mounted in it (settings_section_<id>.rml). -->
+<div class="settings-detail-panel stack" data-model="settings">
+  <div class="settings-detail-header row only-wide">
+    <p class="settings-header-title">{{selected_title}}</p>
+  </div>
+  <!-- Its scroller is marked nav-bar-scroll: stacked, the stack bar reads it (ShellNavBarScroll: material once content is
+       under it, hidden while scrolled away from the top). -->
+  <div class="settings-detail-view stack" id="settings-detail-view">
+    <div class="settings-detail-body nav-bar-scroll stack">
+      <div id="settings-section-mount"></div>
+      <p class="text muted group-foot" data-if="status != ''">{{status}}</p>
+    </div>
+  </div>
+</div>

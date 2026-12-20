@@ -186,10 +186,11 @@ Home's AI conversation list, when Home is stacked, is a drawer that slides in fr
 
 The AI conversation's own bar (the stacked chat, an AI thread: `thread_is_ai` in the chat model) has a ✎ round button on the right → `new_chat()`.
 
-**Me / account settings** is a normal tab in every layout, its first page the settings home (`settings.rml`) and
-a section and its pages the stack's entries (`settings_detail.rml`): stacked, the shell mounts the section into the
-home's slot (`#settings-section-mount`), laid over the home with its back; split, the detail column has it. There is no
-account sheet.
+**Me / account settings** is a normal tab in every layout, its first page the settings home (`settings.rml`). A
+section is a page picked in its list (`settings_section.rml`, the section's rows mounted in `#settings-section-mount`),
+and a row in it pushes the settings page over it (`settings_page.rml`), as Storage pushes its Manage and items pages
+(`storage_manage.rml`, `storage_items.rml`): pushed pages like any other, over the home stacked, in the detail column
+split, with the stack's back and swipe. There is no account sheet.
 
 **Scan QR code** is a direct action in the Chats list's bar (`sidebar_bar.rml`) and the contacts list's header
 (`open_scan_qr()`). It opens a transient scan surface without switching tabs; [SCANNING.md](SCANNING.md) owns the

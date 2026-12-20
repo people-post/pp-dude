@@ -417,15 +417,10 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
         if (key == "contacts") {
           contacts.OnContactsPagePopped(page_id);
         }
-        if (key == "settings_detail") {
-          settings.OnDetailDismissed();
-        }
+        settings.OnShellPagePopped(key, page_id); // a section, its page, a Storage step
       });
   // The stack bar's titles (projects/nav-stacks NV004): each entry's owner names it from what it keeps for it.
   shell.SetEntryTitles([&settings, &contacts, &people_picker, &documents, &chat](const NavEntry& entry) -> std::string {
-    if (entry.kind == NavEntryKind::Section) {
-      return settings.SectionTitle(entry.section);
-    }
     if (entry.kind != NavEntryKind::Page) {
       return {}; // the chat's centre is its own header
     }
@@ -438,6 +433,9 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     }
     if (key == DocumentPages::kKey) {
       return documents.PageTitle(entry.page.id);
+    }
+    if (std::string title = settings.PageTitle(key); !title.empty()) {
+      return title;
     }
     return contacts.PageTitle(key, entry.page.id);
   });

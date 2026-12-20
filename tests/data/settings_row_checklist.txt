@@ -364,87 +364,77 @@ data-event-click="toggle_transparency()"	1	appearance	appearance	-	appearance
 {{i18n:settings.transparency.help}}	1	-	appearance	-	appearance	
 {{i18n:settings.appearance.reset_help}}	1	-	appearance	-	appearance	
 {{i18n:settings.transparency.label}}	1	-	appearance	-	appearance	
-data-class-settings-switch--on="attachment_auto_on_cellular == 'on'"	1	-	storage	storage_page == 'main';;attachment_auto_toggles_visible	storage	
-data-class-settings-switch--on="attachment_auto_on_wifi == 'on'"	1	-	storage	storage_page == 'main';;attachment_auto_toggles_visible	storage	
-data-event-click="choose_attachment_download_policy('always_auto')"	1	storage	storage	storage_page == 'main'	storage	
-data-event-click="choose_attachment_download_policy('on_demand')"	1	storage	storage	storage_page == 'main'	storage	
-data-event-click="choose_attachment_download_policy('smart')"	1	storage	storage	storage_page == 'main'	storage	
-data-event-click="reset_chats()"	1	-	storage	storage_page == 'main'	storage	
-data-event-click="reset_profile()"	1	-	storage	storage_page == 'main'	storage	
-data-event-click="storage_back()"	1	-	storage	storage_page == 'items';;!show_detail	storage	
-data-event-click="storage_back()"	1	-	storage	storage_page == 'manage';;!show_detail	storage	
-data-event-click="storage_delete()"	1	-	storage	storage_page == 'items';;storage_selecting && !show_detail	storage	
-data-event-click="storage_delete()"	1	-	storage	storage_page == 'items';;storage_selecting && show_detail	storage	
-data-event-click="storage_load_more()"	1	-	storage	storage_page == 'items';;storage_has_more	storage	
-data-event-click="storage_open_chat(chat_index)"	1	-	storage	storage_page == 'manage';;storage_chats.size > 0	storage	
-data-event-click="storage_open_large()"	1	-	storage	storage_page == 'manage';;storage_large_visible	storage	
-data-event-click="storage_open_manage()"	1	-	storage	storage_page == 'main'	storage	
-data-event-click="storage_set_tab('all')"	1	-	storage	storage_page == 'items'	storage	
-data-event-click="storage_set_tab('file')"	1	-	storage	storage_page == 'items'	storage	
-data-event-click="storage_set_tab('picture')"	1	-	storage	storage_page == 'items'	storage	
-data-event-click="storage_set_tab('video')"	1	-	storage	storage_page == 'items'	storage	
-data-event-click="storage_tap_cell(cell_index)"	1	-	storage	storage_page == 'items';;storage_cells.size > 0 || (storage_tab == 'all' && storage_files.size > 0)	storage	
-data-event-click="storage_tap_file(file_index)"	1	-	storage	storage_page == 'items';;storage_cells.size > 0 || (storage_tab == 'all' && storage_files.size > 0);;storage_tab == 'all'	storage	
-data-event-click="storage_tap_file(file_index)"	1	-	storage	storage_page == 'items';;storage_files.size > 0 && storage_tab != 'all'	storage	
-data-event-click="storage_toggle_select()"	1	-	storage	storage_page == 'items';;!storage_selecting && !storage_list_empty	storage	
-data-event-click="storage_toggle_select()"	1	-	storage	storage_page == 'items';;storage_selecting	storage	
-data-event-click="toggle_attachment_auto_cellular()"	1	storage	storage	storage_page == 'main';;attachment_auto_toggles_visible	storage	
-data-event-click="toggle_attachment_auto_wifi()"	1	storage	storage	storage_page == 'main';;attachment_auto_toggles_visible	storage	
-{{cell.size}}	1	-	storage	storage_page == 'items';;storage_cells.size > 0 || (storage_tab == 'all' && storage_files.size > 0)	storage	
-{{chat.letter}}	1	-	storage	storage_page == 'manage';;storage_chats.size > 0	storage	
-{{chat.name}}	1	-	storage	storage_page == 'manage';;storage_chats.size > 0	storage	
-{{chat.size}}	1	-	storage	storage_page == 'manage';;storage_chats.size > 0	storage	
-{{chat.summary}}	1	-	storage	storage_page == 'manage';;storage_chats.size > 0	storage	
-{{file.detail}}	1	-	storage	storage_page == 'items';;storage_files.size > 0 && storage_tab != 'all'	storage	
-{{file.ext}}	1	-	storage	storage_page == 'items';;storage_files.size > 0 && storage_tab != 'all';;!file.audio	storage	
-{{file.name}}	1	-	storage	storage_page == 'items';;storage_files.size > 0 && storage_tab != 'all'	storage	
-{{file.size}}	1	-	storage	storage_page == 'items';;storage_cells.size > 0 || (storage_tab == 'all' && storage_files.size > 0);;storage_tab == 'all'	storage	
-{{file.size}}	1	-	storage	storage_page == 'items';;storage_files.size > 0 && storage_tab != 'all'	storage	
-{{file.tile_name}}	1	-	storage	storage_page == 'items';;storage_cells.size > 0 || (storage_tab == 'all' && storage_files.size > 0);;storage_tab == 'all'	storage	
-{{i18n:common.cancel}}	1	-	storage	storage_page == 'items';;storage_selecting	storage	
-{{i18n:settings.storage.attachment_policy.always_auto}}	1	-	storage	storage_page == 'main'	storage	
-{{i18n:settings.storage.attachment_policy.label}}	1	-	storage	storage_page == 'main'	storage	
-{{i18n:settings.storage.attachment_policy.on_cellular}}	1	-	storage	storage_page == 'main';;attachment_auto_toggles_visible	storage	
-{{i18n:settings.storage.attachment_policy.on_demand}}	1	-	storage	storage_page == 'main'	storage	
-{{i18n:settings.storage.attachment_policy.on_wifi}}	1	-	storage	storage_page == 'main';;attachment_auto_toggles_visible	storage	
-{{i18n:settings.storage.attachment_policy.smart}}	1	-	storage	storage_page == 'main'	storage	
-{{i18n:settings.storage.manage.back}}	1	-	storage	storage_page == 'items';;!show_detail	storage	
-{{i18n:settings.storage.manage.chats_head}}	1	-	storage	storage_page == 'manage';;storage_chats.size > 0	storage	
-{{i18n:settings.storage.manage.counting}}	1	-	storage	storage_page == 'main';;!storage_ready	storage	
-{{i18n:settings.storage.manage.counting}}	1	-	storage	storage_page == 'manage';;!storage_ready	storage	
-{{i18n:settings.storage.manage.delete}}	1	-	storage	storage_page == 'items';;storage_selecting && !show_detail	storage	
-{{i18n:settings.storage.manage.delete}}	1	-	storage	storage_page == 'items';;storage_selecting && show_detail	storage	
-{{i18n:settings.storage.manage.empty}}	1	-	storage	storage_page == 'manage';;storage_ready && storage_media_empty	storage	
-{{i18n:settings.storage.manage.foot}}	1	-	storage	storage_page == 'main'	storage	
-{{i18n:settings.storage.manage.large}}	1	-	storage	storage_page == 'manage';;storage_large_visible	storage	
-{{i18n:settings.storage.manage.media_total}}	1	-	storage	storage_page == 'manage';;storage_ready	storage	
-{{i18n:settings.storage.manage.nothing}}	1	-	storage	storage_page == 'items';;storage_list_empty	storage	
-{{i18n:settings.storage.manage.policy_foot.always_auto_desktop}}	1	-	storage	storage_page == 'main';;attachment_download_policy == 'always_auto' && !attachment_auto_toggles_visible	storage	
-{{i18n:settings.storage.manage.policy_foot.always_auto}}	1	-	storage	storage_page == 'main';;attachment_download_policy == 'always_auto' && attachment_auto_toggles_visible	storage	
-{{i18n:settings.storage.manage.policy_foot.on_demand}}	1	-	storage	storage_page == 'main';;attachment_download_policy == 'on_demand'	storage	
-{{i18n:settings.storage.manage.policy_foot.smart}}	1	-	storage	storage_page == 'main';;attachment_download_policy == 'smart'	storage	
-{{i18n:settings.storage.manage.row}}	1	-	storage	storage_page == 'main'	storage	
-{{i18n:settings.storage.manage.row}}	1	-	storage	storage_page == 'manage'	storage	
-{{i18n:settings.storage.manage.select}}	1	-	storage	storage_page == 'items';;!storage_selecting && !storage_list_empty	storage	
-{{i18n:settings.storage.manage.show_more}}	1	-	storage	storage_page == 'items';;storage_has_more	storage	
-{{i18n:settings.storage.manage.used}}	1	-	storage	storage_page == 'main';;storage_ready	storage	
-{{i18n:settings.storage.reset_chats}}	1	-	storage	storage_page == 'main'	storage	
-{{i18n:settings.storage.reset_profile}}	1	-	storage	storage_page == 'main'	storage	
-{{i18n:settings.storage.reset_warning}}	1	-	storage	storage_page == 'main'	storage	
-{{i18n:settings.storage.title}}	1	-	storage	storage_page == 'manage';;!show_detail	storage	
-{{seg.label}}	1	-	storage	storage_page == 'main';;storage_ready	storage	
-{{storage_items_title}}	1	-	storage	storage_page == 'items'	storage	
-{{storage_large_count_label}}	1	-	storage	storage_page == 'manage';;storage_large_visible	storage	
-{{storage_large_size_label}}	1	-	storage	storage_page == 'manage';;storage_large_visible	storage	
-{{storage_manage_label}}	1	-	storage	storage_page == 'main';;storage_ready	storage	
-{{storage_manage_label}}	1	-	storage	storage_page == 'manage';;storage_ready	storage	
-{{storage_selection_label}}	1	-	storage	storage_page == 'items';;storage_selecting && !show_detail	storage	
-{{storage_selection_label}}	1	-	storage	storage_page == 'items';;storage_selecting && show_detail	storage	
-{{storage_tab_all_label}}	1	-	storage	storage_page == 'items'	storage	
-{{storage_tab_file_label}}	1	-	storage	storage_page == 'items'	storage	
-{{storage_tab_picture_label}}	1	-	storage	storage_page == 'items'	storage	
-{{storage_tab_video_label}}	1	-	storage	storage_page == 'items'	storage	
-{{storage_total_label}}	1	-	storage	storage_page == 'main';;storage_ready	storage	
+data-class-settings-switch--on="attachment_auto_on_cellular == 'on'"	1	-	storage	attachment_auto_toggles_visible	storage	
+data-class-settings-switch--on="attachment_auto_on_wifi == 'on'"	1	-	storage	attachment_auto_toggles_visible	storage	
+data-event-click="choose_attachment_download_policy('always_auto')"	1	storage	storage	-	storage	
+data-event-click="choose_attachment_download_policy('on_demand')"	1	storage	storage	-	storage	
+data-event-click="choose_attachment_download_policy('smart')"	1	storage	storage	-	storage	
+data-event-click="reset_chats()"	1	-	storage	-	storage	
+data-event-click="reset_profile()"	1	-	storage	-	storage	
+data-event-click="storage_delete()"	1	-	storage	storage_selecting	storage	
+data-event-click="storage_load_more()"	1	-	storage	storage_has_more	storage	
+data-event-click="storage_open_chat(chat_index)"	1	-	storage	storage_chats.size > 0	storage	
+data-event-click="storage_open_large()"	1	-	storage	storage_large_visible	storage	
+data-event-click="storage_open_manage()"	1	-	storage	-	storage	
+data-event-click="storage_set_tab('all')"	1	-	storage	-	storage	
+data-event-click="storage_set_tab('file')"	1	-	storage	-	storage	
+data-event-click="storage_set_tab('picture')"	1	-	storage	-	storage	
+data-event-click="storage_set_tab('video')"	1	-	storage	-	storage	
+data-event-click="storage_tap_cell(cell_index)"	1	-	storage	storage_cells.size > 0 || (storage_tab == 'all' && storage_files.size > 0)	storage	
+data-event-click="storage_tap_file(file_index)"	1	-	storage	storage_cells.size > 0 || (storage_tab == 'all' && storage_files.size > 0);;storage_tab == 'all'	storage	
+data-event-click="storage_tap_file(file_index)"	1	-	storage	storage_files.size > 0 && storage_tab != 'all'	storage	
+data-event-click="storage_toggle_select()"	1	-	storage	!storage_selecting && !storage_list_empty	storage	
+data-event-click="storage_toggle_select()"	1	-	storage	storage_selecting	storage	
+data-event-click="toggle_attachment_auto_cellular()"	1	storage	storage	attachment_auto_toggles_visible	storage	
+data-event-click="toggle_attachment_auto_wifi()"	1	storage	storage	attachment_auto_toggles_visible	storage	
+{{cell.size}}	1	-	storage	storage_cells.size > 0 || (storage_tab == 'all' && storage_files.size > 0)	storage	
+{{chat.letter}}	1	-	storage	storage_chats.size > 0	storage	
+{{chat.name}}	1	-	storage	storage_chats.size > 0	storage	
+{{chat.size}}	1	-	storage	storage_chats.size > 0	storage	
+{{chat.summary}}	1	-	storage	storage_chats.size > 0	storage	
+{{file.detail}}	1	-	storage	storage_files.size > 0 && storage_tab != 'all'	storage	
+{{file.ext}}	1	-	storage	storage_files.size > 0 && storage_tab != 'all';;!file.audio	storage	
+{{file.name}}	1	-	storage	storage_files.size > 0 && storage_tab != 'all'	storage	
+{{file.size}}	1	-	storage	storage_cells.size > 0 || (storage_tab == 'all' && storage_files.size > 0);;storage_tab == 'all'	storage	
+{{file.size}}	1	-	storage	storage_files.size > 0 && storage_tab != 'all'	storage	
+{{file.tile_name}}	1	-	storage	storage_cells.size > 0 || (storage_tab == 'all' && storage_files.size > 0);;storage_tab == 'all'	storage	
+{{i18n:common.cancel}}	1	-	storage	storage_selecting	storage	
+{{i18n:settings.storage.attachment_policy.always_auto}}	1	-	storage	-	storage	
+{{i18n:settings.storage.attachment_policy.label}}	1	-	storage	-	storage	
+{{i18n:settings.storage.attachment_policy.on_cellular}}	1	-	storage	attachment_auto_toggles_visible	storage	
+{{i18n:settings.storage.attachment_policy.on_demand}}	1	-	storage	-	storage	
+{{i18n:settings.storage.attachment_policy.on_wifi}}	1	-	storage	attachment_auto_toggles_visible	storage	
+{{i18n:settings.storage.attachment_policy.smart}}	1	-	storage	-	storage	
+{{i18n:settings.storage.manage.chats_head}}	1	-	storage	storage_chats.size > 0	storage	
+{{i18n:settings.storage.manage.counting}}	2	-	storage	!storage_ready	storage	
+{{i18n:settings.storage.manage.delete}}	1	-	storage	storage_selecting	storage	
+{{i18n:settings.storage.manage.empty}}	1	-	storage	storage_ready && storage_media_empty	storage	
+{{i18n:settings.storage.manage.foot}}	1	-	storage	-	storage	
+{{i18n:settings.storage.manage.large}}	1	-	storage	storage_large_visible	storage	
+{{i18n:settings.storage.manage.media_total}}	1	-	storage	storage_ready	storage	
+{{i18n:settings.storage.manage.nothing}}	1	-	storage	storage_list_empty	storage	
+{{i18n:settings.storage.manage.policy_foot.always_auto_desktop}}	1	-	storage	attachment_download_policy == 'always_auto' && !attachment_auto_toggles_visible	storage	
+{{i18n:settings.storage.manage.policy_foot.always_auto}}	1	-	storage	attachment_download_policy == 'always_auto' && attachment_auto_toggles_visible	storage	
+{{i18n:settings.storage.manage.policy_foot.on_demand}}	1	-	storage	attachment_download_policy == 'on_demand'	storage	
+{{i18n:settings.storage.manage.policy_foot.smart}}	1	-	storage	attachment_download_policy == 'smart'	storage	
+{{i18n:settings.storage.manage.row}}	2	-	storage	-	storage	
+{{i18n:settings.storage.manage.select}}	1	-	storage	!storage_selecting && !storage_list_empty	storage	
+{{i18n:settings.storage.manage.show_more}}	1	-	storage	storage_has_more	storage	
+{{i18n:settings.storage.manage.used}}	1	-	storage	storage_ready	storage	
+{{i18n:settings.storage.reset_chats}}	1	-	storage	-	storage	
+{{i18n:settings.storage.reset_profile}}	1	-	storage	-	storage	
+{{i18n:settings.storage.reset_warning}}	1	-	storage	-	storage	
+{{seg.label}}	1	-	storage	storage_ready	storage	
+{{storage_items_title}}	1	-	storage	-	storage	
+{{storage_large_count_label}}	1	-	storage	storage_large_visible	storage	
+{{storage_large_size_label}}	1	-	storage	storage_large_visible	storage	
+{{storage_manage_label}}	2	-	storage	storage_ready	storage	
+{{storage_selection_label}}	1	-	storage	storage_selecting	storage	
+{{storage_tab_all_label}}	1	-	storage	-	storage	
+{{storage_tab_file_label}}	1	-	storage	-	storage	
+{{storage_tab_picture_label}}	1	-	storage	-	storage	
+{{storage_tab_video_label}}	1	-	storage	-	storage	
+{{storage_total_label}}	1	-	storage	storage_ready	storage	
 data-class-settings-switch--on="show_advanced_settings == 'on'"	1	-	help	-	-	
 data-event-click="open_privacy_policy()"	1	-	help	-	-	
 data-event-click="open_security_page('licences')"	1	-	help	-	-	

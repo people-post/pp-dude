@@ -134,16 +134,20 @@ public:
   void OnCallUiShown();
   /** The app came back to the foreground: with the same-Wi-Fi switch on, the system's permission is checked once (silently). */
   void OnForegrounded();
-  /** Clear detail UI without touching the shell local-back stack (used by sheet dismiss). */
+  /** The open section's view goes back to the list (its page went, or the section closes another way). */
   void ApplyBackToListUi();
-  void OnDetailDismissed();
+  /** A pushed page went (ShellHost::SetOnTransientPopped): a section, its page or a Storage step puts the view back. */
+  void OnShellPagePopped(const std::string& key, int page_id);
   /** Re-reads the "Blocked" row's count (the blocked list closed, or a person was blocked or unblocked). */
   void RefreshBlockedCount();
   /**
-   * The stack bar's title for a settings section entry (ShellHost::SetEntryTitles, projects/nav-stacks NV004): the
-   * section's, the page's over it, the licence's over the licences.
+   * The stack bar's title for a settings page (ShellHost::SetEntryTitles, projects/nav-stacks NV004): the section's,
+   * the page's over it, a Storage step's; "" for a view that is not Settings'.
    */
-  std::string SectionTitle(const std::string& section) const;
+  std::string PageTitle(const std::string& key) const;
+  /** The pushed pages' views: an open section, and the page a row in it pushes (one at a time). */
+  static constexpr const char* kSectionPageKey = "settings_section";
+  static constexpr const char* kSettingsPageKey = "settings_page";
   /** The open section's mount was emptied by a shell remount (a page pushed over it and popped). */
   bool SectionMountEmpty() const;
   /**
@@ -326,10 +330,16 @@ private:
    */
   void OpenLicence(int index) override;
   void OpenLegalText(const std::string& name) override;
-  /** Drops the open security page (state only; the local-back entry is the caller's). */
+  /** Drops the open security page (state only; its pushed page is the caller's). */
   void ApplyCloseSecurityPage();
-  /** Closes the security page with no animation and forgets its local-back entry (the detail is going away). */
+  /** Closes the security page and its pushed page with no notice back here (the detail is going away). */
   void ResetSecurityPage();
+  /** Pushes the settings page (settings_page.rml) unless it is already on a stack. */
+  void PushSettingsPage();
+  /** Pushed page `page_id` is still on a tab's stack. */
+  bool ShellPageOpen(int page_id) const;
+  /** Closes pushed page `page_id` (and the pages over it) and forgets it first: its notice is not taken for a back. */
+  void CloseShellPage(int& page_id);
   void OnResetSection(const std::string& section_id) override;
   void PerformResetSection(const std::string& section_id);
   /** `show_toast=false` for switches: the knob moving is the feedback (Kenneth 2026-10-14). */
@@ -427,6 +437,9 @@ private:
   uint64_t last_toast_at_ms_ = 0;
   SettingsCommands commands_;
   ShellNavigationPorts shell_navigation_;
+  /** The pushed pages: the open section's and the page over it (-1 none). */
+  int section_page_id_ = -1;
+  int settings_page_id_ = -1;
   ShellFeedbackPorts shell_feedback_;
   struct QuitOverride {
     bool can_quit = true;

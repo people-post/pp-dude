@@ -16,6 +16,8 @@
 #include "view/shell/DataModelHost.h"
 #include "view/UiEditSession.h"
 
+#include "FakePageStack.h"
+
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -472,35 +474,14 @@ protected:
       chrome.nav_tab = NavTab::Me;
       return chrome;
     };
-    nav.push_local_back = [this](const std::string& id, std::function<void()> commit) {
-      pushed.push_back(id);
-      back_stack.push_back({id, std::move(commit)});
+    pages.Bind(nav);
+    pages.on_popped = [this](const std::string& key, const int page_id) { settings.OnShellPagePopped(key, page_id); };
+    nav.push_page = [this](const PaneSpec& spec) {
+      pushed.push_back(spec.key);
+      return pages.Push(spec.key);
     };
-    nav.has_local_back = [this](const std::string& id) {
-      for (const auto& entry : back_stack) {
-        if (entry.first == id) {
-          return true;
-        }
-      }
-      return false;
-    };
-    nav.clear_local_back = [this](const std::string& id) {
-      for (size_t i = back_stack.size(); i-- > 0;) {
-        if (back_stack[i].first == id) {
-          back_stack.erase(back_stack.begin() + static_cast<long>(i));
-        }
-      }
-    };
-    // The arrow, the system back and the edge swipe all end here: the top entry's commit.
-    nav.request_dismiss_instant = [this]() {
-      if (back_stack.empty()) {
-        return false;
-      }
-      auto commit = std::move(back_stack.back().second);
-      back_stack.pop_back();
-      commit();
-      return true;
-    };
+    // The arrow, the system back and the edge swipe all end here: the top page goes.
+    nav.request_dismiss_instant = [this]() { return pages.Back(); };
     settings.BindShellNavigation(std::move(nav));
     Click("toggle_adv");
     Click("sel_adv"); // the Advanced page, as a phone opens it
@@ -513,7 +494,7 @@ protected:
     AppRuntime::InitializeUI();
   }
   std::vector<std::string> pushed;
-  std::vector<std::pair<std::string, std::function<void()>>> back_stack;
+  FakePageStack pages;
 };
 
 TEST_F(SettingsAdvancedSubpageTest, EachEntryOpensItsPageOnTheLocalBackStackAndBackClosesIt) {
@@ -541,12 +522,12 @@ TEST_F(SettingsAdvancedSubpageTest, EachEntryOpensItsPageOnTheLocalBackStackAndB
       // One level on the same back stack entry the transfer and choice pages use, so the arrow, the system back and
       // the edge swipe (ShellHost::BackTarget, pinned in shell_host_test) close it.
       ASSERT_EQ(pushed.size(), 1u);
-      EXPECT_EQ(pushed[0], "settings_subpage");
+      EXPECT_EQ(pushed[0], "settings_page");
       Click("close_sub");       // the arrow: goes through the back stack
       AppRuntime::RunUITasks(); // the page's redraw is posted
       context->Update();
-      ASSERT_EQ(back_stack.size(), 1u) << "only the section page itself is left";
-      EXPECT_EQ(back_stack.back().first, "settings_detail");
+      ASSERT_EQ(pages.pages.size(), 1u) << "only the section page itself is left";
+      EXPECT_EQ(pages.TopKey(), "settings_section");
       EXPECT_EQ(Text("sp"), "") << "the page is closed";
     }
   }
@@ -698,15 +679,10 @@ std::string ExpandedView(const std::string& key, int depth = 0) {
   return text;
 }
 
-// Stacked: the settings home with the section in its slot, as ShellHost::MountNavContent mounts it.
+// Stacked: the settings home, the section's page pushed over it and the settings page over that, each view as the shell
+// mounts it (ViewCatalog::LoadBody).
 std::string StackedSettings() {
-  const std::string slot = "id=\"settings-detail-slot\">";
-  std::string home = ExpandedView("settings");
-  const size_t at = home.find(slot);
-  if (at != std::string::npos) {
-    home.insert(at + slot.size(), ExpandedView("settings_detail"));
-  }
-  return home;
+  return ExpandedView("settings") + ExpandedView("settings_section") + ExpandedView("settings_page");
 }
 
 // Counts the "change" events that reach an input, by the binding it carries.
@@ -784,7 +760,7 @@ TEST_F(SettingsRealViewTest, ResettingTheCustomAddressesClosesThePageAndCancelli
 
   Click("open_be");
   ASSERT_EQ(Text("sp"), "backend_custom");
-  ASSERT_EQ(back_stack.size(), 2u) << "the section page and the sub-page";
+  ASSERT_EQ(pages.pages.size(), 2u) << "the section page and the sub-page";
   RealClick(ClickTarget("#settings-subpage-view", "reset_section('network')"));
   ASSERT_TRUE(static_cast<bool>(answer)) << "the reset asks first";
 
@@ -792,15 +768,15 @@ TEST_F(SettingsRealViewTest, ResettingTheCustomAddressesClosesThePageAndCancelli
   AppRuntime::RunUITasks();
   context->Update();
   EXPECT_EQ(Text("sp"), "backend_custom") << "cancelled: still on the sub-page";
-  EXPECT_EQ(back_stack.size(), 2u);
+  EXPECT_EQ(pages.pages.size(), 2u);
   EXPECT_EQ(store.Snapshot().config.backend.env, "custom");
 
   answer(true);
   AppRuntime::RunUITasks();
   context->Update();
   EXPECT_EQ(Text("sp"), "") << "no longer Custom: the page is closed";
-  ASSERT_EQ(back_stack.size(), 1u);
-  EXPECT_EQ(back_stack.back().first, "settings_detail") << "the Advanced page is current";
+  ASSERT_EQ(pages.pages.size(), 1u);
+  EXPECT_EQ(pages.TopKey(), "settings_section") << "the Advanced page is current";
   EXPECT_NE(store.Snapshot().config.backend.env, "custom");
 }
 
@@ -988,7 +964,7 @@ TEST_F(SettingsRealViewTest, TheMyRelaysRowIsUnderServiceItsHelpMarkOnlyAsksAndI
   };
   settings.BindCommands(commands);
   Click("sel_adv"); // opening Advanced again
-  const size_t stack_before = back_stack.size();
+  const size_t stack_before = pages.pages.size();
   AppRuntime::DrainWorkersThenUI();
   AppRuntime::RunUITasks();
   EXPECT_EQ(reads.load(), 0) << "opening Advanced does not read the relays on a phone";
@@ -1012,8 +988,8 @@ TEST_F(SettingsRealViewTest, TheMyRelaysRowIsUnderServiceItsHelpMarkOnlyAsksAndI
   AppRuntime::RunUITasks();
   context->Update();
   EXPECT_EQ(Text("sp"), "");
-  EXPECT_EQ(back_stack.size(), stack_before) << "back returns to Advanced, not out of Settings";
-  EXPECT_EQ(back_stack.back().first, "settings_detail");
+  EXPECT_EQ(pages.pages.size(), stack_before) << "back returns to Advanced, not out of Settings";
+  EXPECT_EQ(pages.TopKey(), "settings_section");
   AppRuntime::Shutdown();
 }
 

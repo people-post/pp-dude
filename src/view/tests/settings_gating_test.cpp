@@ -80,7 +80,7 @@ TEST(SettingsGatingTest, TheRecoveryPhraseIsBoundOnlyInItsShownBlock) {
   EXPECT_EQ(security.find("recovery_inline"), std::string::npos);
   EXPECT_EQ(security.find("recovery_shown"), std::string::npos);
   EXPECT_EQ(CountOf(ReadAsset("views/settings.rml"), "settings_security_recovery"), 0u);
-  EXPECT_EQ(CountOf(ReadAsset("views/settings_detail.rml"), "settings_security_recovery"), 0u);
+  EXPECT_EQ(CountOf(ReadAsset("views/settings_section.rml"), "settings_security_recovery"), 0u);
   const std::string pages = ReadAsset("views/settings_subpages.rml");
   ASSERT_EQ(CountOf(pages, "{{include:settings_security_recovery}}"), 1u);
   const size_t include = pages.find("{{include:settings_security_recovery}}");
