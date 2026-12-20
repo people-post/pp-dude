@@ -4041,10 +4041,6 @@ input.checkbox:checked {
   image-color: #007aff;
 }
 
-.storage-nav-action {
-  color: #007aff;
-}
-
 .storage-seg {
   background-color: #7878801f;
 }

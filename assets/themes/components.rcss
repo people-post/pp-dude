@@ -14114,7 +14114,8 @@ input.checkbox {
   box-sizing: border-box;
 }
 
-/* "Open in another app" in a split column, the bar's own button (on phones it is in the stack bar, document_bar.rml). */
+/* "Open in another app" in a split column, in words as a bar's text button (on phones a round button in the stack bar,
+   document_bar.rml). */
 .document-actions {
   justify-content: flex-end;
   min-height: 44dp;
@@ -19121,23 +19122,12 @@ textarea:composing ~ .prompt-composer-label,
   font-size: 14dp;
 }
 
-/* The deeper pages' own header in a split column (their back is the column's): title, Select / Cancel. */
+/* The deeper pages' own header in a split column (their back is the column's): title, Select / Cancel, the bar's text
+   buttons as on phones (.stack-bar-text-btn). */
 .storage-nav {
   align-items: center;
   min-height: 40dp;
   margin-bottom: 10dp;
-}
-
-.storage-nav-action {
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4dp;
-  margin: 0;
-  padding: 4dp 6dp;
-  border: 0;
-  background-color: transparent;
-  font-size: 15dp;
-  cursor: pointer;
 }
 
 .storage-nav-title {

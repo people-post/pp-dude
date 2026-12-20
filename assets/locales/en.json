@@ -133,7 +133,7 @@
     "document.too_large": "This file is too large to show here.",
     "document.unreadable": "This file can't be shown here.",
     "document.open_elsewhere_title": "Open in another app?",
-    "document.open_elsewhere_body": "The other app gets a copy of this file, which it can keep. Files the app can show open in the app.",
+    "document.open_elsewhere_body": "The other app gets a copy of this file and can keep it.",
     "settings.help.tap_open": "{n} more taps to show Test options",
     "settings.help.tap_close": "{n} more taps to hide Test options",
     "settings.help.tester_on": "Test options are on",

@@ -133,7 +133,7 @@
     "document.too_large": "此文件太大，无法在此显示。",
     "document.unreadable": "此文件无法在此显示。",
     "document.open_elsewhere_title": "在其他应用中打开？",
-    "document.open_elsewhere_body": "其他应用会得到此文件的副本，并可以保留它。本应用能显示的文件会在本应用中打开。",
+    "document.open_elsewhere_body": "其他应用会得到此文件的副本，并可以保留它。",
     "settings.help.tap_open": "再点 {n} 次打开测试选项",
     "settings.help.tap_close": "再点 {n} 次收起测试选项",
     "settings.help.tester_on": "已显示测试选项",

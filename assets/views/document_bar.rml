@@ -1,8 +1,11 @@
 <!-- A document page's item in its stack's bar on phones (projects/nav-stacks § 3): "Open in another app" on a chat's
-     attachment read in the app (projects/in-app-reader IR002); document.rml has it in its own row in a split column. -->
+     attachment read in the app (projects/in-app-reader IR002), a round button so the file's name keeps the title's room;
+     document.rml has it in words in its own row in a split column. -->
 <div class="stack-bar-block" data-model="document">
   <div class="stack-bar-items row">
-    <button class="stack-bar-text-btn" type="button" data-if="document_open_elsewhere"
-            data-event-click="document_open_elsewhere()">{{i18n:document.open_elsewhere}}</button>
+    <button class="pane-nav-btn" type="button" title="{{i18n:document.open_elsewhere}}"
+            data-if="document_open_elsewhere" data-event-click="document_open_elsewhere()">
+      <svg src="../icons/v2/share.svg" width="24" height="24"></svg>
+    </button>
   </div>
 </div>
