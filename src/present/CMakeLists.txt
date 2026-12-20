@@ -49,6 +49,7 @@ pp_browser_add_feature_library(pp_dude_present
     chat/AskAiSideSlot.cpp
     chat/AskAiThreads.cpp
     chat/AttachDropPaste.cpp
+    chat/AttachPickers.cpp
     chat/AttachmentSends.cpp
     chat/PictureSends.cpp
     chat/AttachmentDownloads.cpp

@@ -29,7 +29,8 @@ std::string ReadAll(const std::string& path) {
 std::string Controller() {
   return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
          ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp") +
-         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/PictureSends.cpp");
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/PictureSends.cpp") +
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachPickers.cpp");
 }
 
 std::string Header() {
@@ -199,8 +200,8 @@ TEST(AttachmentUploadExit, PictureQueueOneBusyCheckHoldsTheSlotForTheQueue) {
       {"void AttachmentSends::BeginAttachmentPreparing(", "if (host_.SendSlotBusy() || !preparing_.Begin("},
       {"void ChatController::SyncComposerInputState() {", "chat_.attachment_in_transcript, AttachmentBusy(),"},
       {"void ChatController::SyncComposerInputState() {", "const bool voice_off = AttachmentBusy() &&"},
-      {"void ChatController::OnAttachFile(", "chat_.composer_input_disabled || AttachmentBusy() ||"},
-      {"void ChatController::OnAttachCapture(", "chat_.composer_input_disabled || AttachmentBusy() ||"},
+      {"void AttachPickers::OnAttachFile(", "chat_.composer_input_disabled || host_.SendSlotBusy() ||"},
+      {"void AttachPickers::OnAttachCapture(", "chat_.composer_input_disabled ||\n      host_.SendSlotBusy() ||"},
       {"void AttachmentSends::RefreshPendingAttachmentChip(", "!host_.MessagingIsReady() || host_.SendSlotBusy()) {"},
       {"void AttachmentSends::OnRetryAttachmentSend(", "if (host_.SendSlotBusy() || chat_.voice_recording) {"},
       {"a.home_attach_menu = ", "AttachmentBusy() ||\n        !chat_.show_attach_button"},

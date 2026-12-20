@@ -64,6 +64,7 @@
 #include "present/chat/AttachmentOpener.h"
 #include "present/chat/AttachDropPaste.h"
 #include "present/chat/AttachmentSends.h"
+#include "present/chat/AttachPickers.h"
 #include "present/chat/PictureSends.h"
 #include "view/chat/SessionListWindow.h"
 #include "present/chat/ThreadDrafts.h"
@@ -131,7 +132,8 @@ class ChatController : public Module,
                        private AttachmentOpenerHost,
                        private AttachDropPasteHost,
                        private AttachmentSendsHost,
-                       private PictureSendsHost {
+                       private PictureSendsHost,
+                       private AttachPickersHost {
 public:
   using AgentConfig = AgentTurnController::AgentConfig;
 
@@ -451,16 +453,8 @@ private:
   void ToggleReaction(const std::string& message_id, const std::string& emoji) override;
   std::vector<std::string> RecentEmojis() const override;
   void RememberEmoji(const std::string& emoji) override;
-  void OnAttachFile(const MenuButton* button = nullptr);
-  /** The camera icon: iOS opens the system camera at once; Android first asks "Take a photo / Record a video". */
-  void OnAttachCapture(const MenuButton* button = nullptr);
-  void OpenCameraCapture(CameraCaptureKind kind);
-  /** `pick_serial`: the camera's pick (a video sent from it carries it on until its bubble). */
-  CaptureFlowPorts MakeCaptureFlowPorts(uint64_t pick_serial, const std::string& thread_id);
   /** Recompute `show_capture` (call, upload, chat kind); dirty only on a change. */
   void RefreshShowCapture();
-  /** After a picture is picked: "Send" (shrunk), "Send original", Cancel. */
-  void ShowPictureSendChoice(std::string path, const std::string& thread_id);
   void ToggleVoiceMode();
   float VoiceTopLimitDp() const;
   float VoiceOverlayTopDp() const;
@@ -491,7 +485,9 @@ private:
   /** The composer sends to an AI thread: an open AI thread, or Home (its first send opens one). */
   bool InAiComposerContext() const override;
   /** Phones: "Photo / File / Cancel" before a picker (both composers). */
-  void ShowAttachChoice(std::function<void()> photo, std::function<void()> file) override;
+  void ShowAttachChoice(std::function<void()> photo, std::function<void()> file) override {
+    pickers_.ShowAttachChoice(std::move(photo), std::move(file));
+  }
   /**
    * A thread's transcript window drawn as bound rows, AI question images decorated. Our messages carry their send mark
    * (#210); when a clock shown now turns red on its own, the chat is redrawn then (ArmSendMarkRedraw).
@@ -505,7 +501,7 @@ private:
    * The "+" menu's Contact card: the picker (several contacts can be ticked) for chat `thread_id`; Send sends each one's
    * card at once, no second question (DEV/PLAN-plus-share-contact-card.md). One pill says how it went.
    */
-  void OpenContactCardPicker(const std::string& thread_id);
+  void OpenContactCardPicker(const std::string& thread_id) override;
   /** A tap on a contact card in the transcript: the person's page, or why there is none (the presenter decides). */
   void OpenContactCard(const std::string& message_id);
   void SyncComposerInputState() override;
@@ -595,9 +591,6 @@ private:
   void RefreshBarEmojis();
   void ResetChatPanelState();
   std::chrono::steady_clock::time_point last_voice_call_check_{};
-  /** Where the attach menu ends: just above the attach button (B90), refreshed on each tap. */
-  int attach_menu_x_ = 12;
-  int attach_menu_y_ = 120;
   void UpdateSidebarPreview(const std::string& preview_text) override;
   void HandleLocalAction(const std::string& message, const std::optional<std::string>& payload,
                          const std::string& entry_id) override {
@@ -821,6 +814,8 @@ private:
   AttachmentSends sends_{*this, chat_};
   /** The pictures of one pick (a queue) and their send-preview page. */
   PictureSends pictures_{*this, sends_};
+  /** The ways a file comes in: the "+" menus, the pickers, the camera and the picture choice. */
+  AttachPickers pickers_{*this, chat_, sends_, pictures_, intake_};
   ShellState shell_;
   HomeFeed home_{*this, shell_};       // the phone Home page's widgets and Edit Home
   ChatListCards cards_{*this, shell_}; // the recovery-phrase and update cards over the chats list
@@ -933,6 +928,10 @@ private:
   bool SendsPreviewOpen() const override { return pictures_.Page().IsOpen(); }
   void SendsVoiceRefresh() override;
   ui::Element* SendsPageRoot() const override;
+  // AttachPickersHost
+  bool PickersTouchPlatform() const override { return ChromeSnapshot().touch_platform; }
+  std::vector<ContextMenuAction> PickersAiAttachMenu() override { return agent_.HomeAttachMenu(); }
+  void PickersAttachAiImage() override { agent_.OnAttachAiImage(); }
   // PictureSendsHost
   void PicturesToast(const std::string& text) override { ShowToast(text); }
   void PicturesPutTextBack(const std::string& thread_id, const std::string& text) override {

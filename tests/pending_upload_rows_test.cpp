@@ -492,7 +492,8 @@ std::string ReadAll(const std::string& path) {
 std::string Controller() {
   return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
          ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp") +
-         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/PictureSends.cpp");
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/PictureSends.cpp") +
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachPickers.cpp");
 }
 
 /** The body of the function whose definition starts with `signature` (to its closing brace at column 0). */
@@ -632,16 +633,16 @@ TEST(PendingPictureSourcePinTest, VideoPosterFirstLatePosterDeletedVoiceHasItsOw
 // done with it; the picture choice, the lock and a refused pick end the pick; a refused pick says why.
 TEST(PendingPictureSourcePinTest, PickResultsCarryTheirSerialAndEveryEndClosesTheOverlay) {
   const std::string source = Controller();
-  const std::string attach = Body(source, "void ChatController::OnAttachFile(");
+  const std::string attach = Body(source, "void AttachPickers::OnAttachFile(");
   size_t taken = 0;
   for (size_t at = attach.find("= sends_.TakePickResult(serial, paths);"); at != std::string::npos;
        at = attach.find("= sends_.TakePickResult(serial, paths);", at + 1)) {
     ++taken;
   }
   EXPECT_EQ(taken, 3u) << "the file picker's, the library's (Android) and the computer pickers' results";
-  EXPECT_NE(Body(source, "void ChatController::OpenCameraCapture(").find("= sends_.TakePickResult(serial, paths);"),
+  EXPECT_NE(Body(source, "void AttachPickers::OpenCameraCapture(").find("= sends_.TakePickResult(serial, paths);"),
             std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::ShowPictureSendChoice(").find("sends_.EndCurrentPick();"),
+  EXPECT_NE(Body(source, "void AttachPickers::ShowPictureSendChoice(").find("sends_.EndCurrentPick();"),
             std::string::npos);
   const std::string start = Body(source, "void AttachmentSends::StartAttachmentUpload(");
   EXPECT_NE(start.find("UserFeedback::Fail(ViewText(\"chat.attach.previous_still_sending\"))"), std::string::npos);
@@ -653,13 +654,14 @@ TEST(PendingPictureSourcePinTest, PickResultsCarryTheirSerialAndEveryEndClosesTh
 // pickers go into the send-preview page since the drop / paste work).
 TEST(PendingPictureSourcePinTest, ACameraPictureGoesStraightOnWithoutTheSendChoice) {
   const std::string source = Controller();
-  const std::string ports = Body(source, "CaptureFlowPorts ChatController::MakeCaptureFlowPorts(");
+  const std::string ports = Body(source, "CaptureFlowPorts AttachPickers::MakeCaptureFlowPorts(");
   ASSERT_FALSE(ports.empty());
   const size_t at = ports.find("ports.ask_picture = ");
   ASSERT_NE(at, std::string::npos);
   const std::string ask = ports.substr(at, ports.find("ports.send_video", at) - at);
   EXPECT_EQ(ask.find("ShowPictureSendChoice"), std::string::npos) << "no second prompt after the camera";
-  EXPECT_NE(ask.find("thread_id != ActiveThreadId()"), std::string::npos) << "the chat changed meanwhile: not sent";
+  EXPECT_NE(ask.find("thread_id != host_.ActiveThreadId()"), std::string::npos)
+      << "the chat changed meanwhile: not sent";
   EXPECT_NE(ask.find("ViewText(\"chat.attach.not_sent_left_chat\")"), std::string::npos);
   std::string squeezed;
   for (const char c : ask) {
@@ -672,7 +674,7 @@ TEST(PendingPictureSourcePinTest, ACameraPictureGoesStraightOnWithoutTheSendChoi
             std::string::npos)
       << "shrunk, to the armed chat";
   // The library pick of Android still asks.
-  EXPECT_NE(Body(source, "void ChatController::OnAttachFile(").find("ShowPictureSendChoice(std::move(path), *thread);"),
+  EXPECT_NE(Body(source, "void AttachPickers::OnAttachFile(").find("ShowPictureSendChoice(std::move(path), *thread);"),
             std::string::npos);
 }
 
@@ -685,13 +687,13 @@ TEST(PendingPictureSourcePinTest, APickIsSentOnlyToTheChatItWasArmedIn) {
   EXPECT_NE(start.find("const std::string& thread_id = to_thread;"), std::string::npos);
   EXPECT_EQ(start.find("thread_id = ActiveThreadId()"), std::string::npos);
   EXPECT_EQ(start.find("? voice_thread_id : ActiveThreadId()"), std::string::npos);
-  const std::string attach = Body(source, "void ChatController::OnAttachFile(");
+  const std::string attach = Body(source, "void AttachPickers::OnAttachFile(");
   EXPECT_NE(attach.find("/*voice_file=*/false, *thread,"), std::string::npos) << "files and library videos";
   EXPECT_NE(attach.find("ShowPictureSendChoice(std::move(path), *thread);"), std::string::npos);
-  const std::string choice = Body(source, "void ChatController::ShowPictureSendChoice(");
-  EXPECT_NE(choice.find("thread_id != ActiveThreadId()"), std::string::npos) << "left the chat: nothing is sent";
+  const std::string choice = Body(source, "void AttachPickers::ShowPictureSendChoice(");
+  EXPECT_NE(choice.find("thread_id != host_.ActiveThreadId()"), std::string::npos) << "left the chat: nothing is sent";
   EXPECT_NE(choice.find("/*voice_file=*/false, thread_id, PendingUploadKind::Picture"), std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::OpenCameraCapture(").find("MakeCaptureFlowPorts(serial, *thread)"),
+  EXPECT_NE(Body(source, "void AttachPickers::OpenCameraCapture(").find("MakeCaptureFlowPorts(serial, *thread)"),
             std::string::npos);
   EXPECT_NE(Body(source, "std::optional<std::string> AttachmentSends::TakePickResult(")
                 .find("picks_.TakeResult(serial, host_.ActiveThreadId(), files"),
@@ -714,7 +716,7 @@ std::string Between(const std::string& source, const std::string& from, const st
 TEST(AttachIntakeSourcePinTest, TheComputersPickersGoOnlyThroughOpenAttachPreview) {
   const std::string source = Controller();
   EXPECT_EQ(source.find("OpenPictureSendWithPaths"), std::string::npos) << "replaced by the one intake";
-  const std::string attach = Body(source, "void ChatController::OnAttachFile(");
+  const std::string attach = Body(source, "void AttachPickers::OnAttachFile(");
   ASSERT_FALSE(attach.empty());
   EXPECT_EQ(attach.find("ShowOpenImageFileDialog"), std::string::npos)
       << "no single-image dialog on a computer any more";
@@ -744,7 +746,7 @@ TEST(AttachIntakeSourcePinTest, TheComputersPickersGoOnlyThroughOpenAttachPrevie
 // "picture" and "file" entries is built for phones and tablets only. Kenneth 2026-11-29: "+" is now a small menu of
 // File (which opens that dialog) and Contact card (ComputerAttachActions, run-time tests in plus_contact_card_test.cpp).
 TEST(AttachIntakeSourcePinTest, OnAComputerPlusOpensTheFileAndCardMenuAndNeverBuildsThePictureFileMenu) {
-  const std::string attach = Body(Controller(), "void ChatController::OnAttachFile(");
+  const std::string attach = Body(Controller(), "void AttachPickers::OnAttachFile(");
   ASSERT_FALSE(attach.empty());
   const size_t computer = attach.find(
       "if (!ViewOnMobile()) {\n    if (!button) {\n      pick_file()();\n      return;\n    }\n"
@@ -918,7 +920,7 @@ TEST(PendingPictureSourcePinTest, OfflineRetriesStayFailedFailFastAndSayNoConnec
                 .find("ViewText(\"chat.attach.not_sent_left_chat\")"),
             std::string::npos);
   EXPECT_NE(
-      Body(source, "void ChatController::ShowPictureSendChoice(").find("ViewText(\"chat.attach.not_sent_left_chat\")"),
+      Body(source, "void AttachPickers::ShowPictureSendChoice(").find("ViewText(\"chat.attach.not_sent_left_chat\")"),
       std::string::npos);
 }
 
