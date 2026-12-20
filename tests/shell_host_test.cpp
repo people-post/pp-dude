@@ -853,7 +853,7 @@ TEST(ShellHostPhoneTabsTest, BackClosesTheTopOfTheStackWhateverItIs) {
   EXPECT_EQ(ShellLayout::Stack(host.State()).TopPage()->spec.key, "settings_section")
       << "the section under the page stays";
 
-  host.PushLayer({.key = "avatar_view", .full_screen = true});
+  host.PushLayer({.key = "picture_viewer", .full_screen = true});
   EXPECT_EQ(host.BackTarget(), DismissTarget::OverlayLayer);
   EXPECT_TRUE(host.HandleDismiss());
   EXPECT_TRUE(host.State().overlay_stack.empty());
@@ -955,7 +955,7 @@ TEST(ShellHostPhoneTabsTest, AProfileResetOnTheWideLayoutLeavesNoPaneOrLayerOfTh
   ShellLayout::SyncColumnLayoutString(wide.State());
   wide.SelectNavTab(NavTab::Me);
   wide.ShowPage({.key = "settings_section"});
-  wide.PushLayer({.key = "avatar_view", .full_screen = true});
+  wide.PushLayer({.key = "picture_viewer", .full_screen = true});
   ASSERT_EQ(wide.State().nav_tab, NavTab::Me);
   ASSERT_FALSE(wide.State().overlay_stack.empty());
 
