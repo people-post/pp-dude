@@ -15,7 +15,7 @@ item on phones (`document_bar`) and the page's own row in a split column; its fi
 **Fuzz targets built (IR005).** `PP_FUZZ` (clang) builds a libFuzzer target per reader in
 `src/present/document/fuzz` with a seed corpus; the sanitizer job runs each for 60 s (docs/ops/BUILD.md, Fuzzing).
 
-**ir3 viewer page built; binding it in the app is next.** `view/picture/PictureViewerPage` is a full-screen dark
+**ir3 built: pictures open in the app's viewer.** `view/picture/PictureViewerPage` is a full-screen dark
 page (`picture_viewer.rml`, edge to edge on phones and on a desktop computer; an iPad's expanded layout keeps the framed
 panel): the bar has close, the file's name, "Open in another app" and Share (each shown only when offered); the picture
 is fitted (`PictureViewFrame`) and drawn by `ElementPictureViewer` from the shared pixels, never copied, with a note in
@@ -24,13 +24,15 @@ the tap or back (the shared `view/touch` module: `SurfaceTouch` with `DoubleTap`
 the wheel zooms at the pointer, a double click zooms in or back. The close button, the back key and a swipe tell the
 owner (`dismissed`); `Close` and a replacing `Open` do not.
 
-**ir3 present side built.** A tap on a ready picture is `AttachmentTap::ViewPicture` on
+**ir3 present side.** A tap on a ready picture is `AttachmentTap::ViewPicture` on
 every platform. `AttachmentReadFlow` (`AttachmentReadKind::Picture`) checks the sizes before decrypting (64 MiB),
 decrypts into memory on a worker and decodes there (`DecodePictureBytes`: EXIF upright, refused above 64 MP from the
 header, scaled to a 4096 px long side, premultiplied RGBA); the bytes are dropped there and only the pixels reach the
 viewer (`ReaderPagePorts::open_picture`), with "Open in another app" and "Share…" (`PictureViewCallbacks`). A format
 the decoder lacks (HEIC, WebP) or a picture over the limits opens the viewer with its note and the offer. The lock
-closes the viewer (`close_all`). Until the viewer page is bound in the app, a tap keeps today's system viewer.
+closes the viewer (`close_all`). `PictureViewerController` (present/picture) binds the page in the app: it hands it
+the pixels shared, the note in the user's language, the bar's items, and the fingers (`FeedSurfaceTouch`) only while
+it is open. An AI question's picture keeps the system viewer.
 
 **ir2 PDF reader built.** The reader reads a file's structure
 (`PdfObjects`: cross-reference tables and streams, /Prev, object streams, a scan for `n g obj` where those are missing
@@ -58,4 +60,4 @@ tall as the chunks left above stands in their place, so the view does not jump. 
 Markdown, HTML and PDF. Tests: the rule alone, and the real page on the real stylesheets scrolled down and back up
 with the line in view kept in place.
 
-Not yet: the viewer page bound in the app (ir3), ir4.
+Not yet: ir4 (the renderer decision). Not tried here: real fingers and trackpads on devices (pinch, double tap).

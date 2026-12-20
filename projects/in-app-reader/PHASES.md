@@ -14,7 +14,7 @@ every step leaves the app working. Builds on the document page (`present/documen
 - [x] **ir2 PDF text from real files.** Cross-references, object streams, the page tree, ToUnicode maps and the
   simple encodings, the other filters (design § PDF); a block per page; long documents shown a page at a time. Fuzz
   targets for the PDF, Markdown and text readers (IR005).
-- [ ] **ir3 Pictures in the app.** A picture viewer over the chat: fit, pinch and double tap to zoom, "Open in another
+- [x] **ir3 Pictures in the app.** A picture viewer over the chat: fit, pinch and double tap to zoom, "Open in another
   app" and "Share…" on its bar. Decoded from memory, scaled to what the screen and the zoom can show (IR006); a format
   the decoder lacks keeps today's path behind the explicit item; IR008 holds for it too.
 - [ ] **ir4 The renderer decision** (IR007). With what ir2 reads from real files in hand.

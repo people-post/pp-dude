@@ -221,6 +221,28 @@ TEST(ChatPictureWiringTest, AFileTheAppReadsIsReadAndTheLockDropsIt) {
   EXPECT_NE(drop.find("reader_pages_.close_all()"), std::string::npos);
 }
 
+// The app shows a chat's pictures in its own viewer (projects/in-app-reader ir3) and closes it with the read pages at
+// the lock (IR008); the viewer takes the fingers only while it is open.
+TEST(ChatPictureWiringTest, APictureOpensInTheAppsViewerAndTheLockClosesIt) {
+  const std::string wire = Body("src/app/Application.cpp", "void Application::WireShellPresenters(");
+  const size_t ports = wire.find("chat_->BindReaderPages(ReaderPagePorts{");
+  ASSERT_NE(ports, std::string::npos);
+  const size_t open = wire.find("picture_viewer_->Open(std::move(picture), std::move(callbacks))", ports);
+  const size_t close_all = wire.find(".close_all", ports);
+  ASSERT_NE(open, std::string::npos);
+  ASSERT_NE(close_all, std::string::npos);
+  EXPECT_NE(wire.find("picture_viewer_->Close()", close_all), std::string::npos) << "the lock closes the viewer";
+  EXPECT_NE(wire.find("picture_viewer_->BindShellNavigation(shell_navigation)"), std::string::npos);
+
+  const char* viewer = "src/present/picture/PictureViewerController.cpp";
+  const std::string opened = Body(viewer, "void PictureViewerController::Open(");
+  EXPECT_LT(opened.find("page_.Open("), opened.find("SdlAppEvents::SetFingerHandler("))
+      << "fingers are taken only once the page is up";
+  EXPECT_NE(Body(viewer, "void PictureViewerController::EndView(").find("SdlAppEvents::SetFingerHandler({})"),
+            std::string::npos);
+  EXPECT_NE(Body(viewer, "void PictureViewerController::Close(").find("EndView()"), std::string::npos);
+}
+
 TEST(ChatPictureWiringTest, ShareOfAMessageNotDrawnLooksItUpToo) {
   const std::string share = Body(kOpener, "void AttachmentOpener::Share(");
   EXPECT_NE(share.find("LookUp(message_id)"), std::string::npos);

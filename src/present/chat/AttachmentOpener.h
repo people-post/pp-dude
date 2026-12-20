@@ -71,7 +71,7 @@ struct ReaderPagePorts {
 /**
  * A chat's attachments, opened, read, saved or shared (DEV/PLAN-received-file-save-as.md): what a tap does
  * (AttachmentExit decides with the row as it was drawn), the open of a message's file off the UI thread (once per
- * message at a time), a picture's spinner until the system viewer opens, a text, Markdown or PDF file read on a
+ * message at a time), a picture's spinner until the viewer opens, a text, Markdown, HTML or PDF file read on a
  * document page (AttachmentReadFlow, projects/in-app-reader), the desktop "Save as" and the phones' "Share…" (their
  * own flows). Remembers how the open chat's attachment rows were last drawn.
  *
