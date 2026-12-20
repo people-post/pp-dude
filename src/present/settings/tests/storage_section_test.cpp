@@ -13,6 +13,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <sstream>
 #include <string>
 #include "present/types/Names.h"
@@ -84,7 +85,8 @@ TEST(StorageSectionTest, TheChosenRowIsStored) {
   pp::dude::present::LocalizationService::Instance().SetPreferredLanguage("en");
   const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
   const std::filesystem::path profile_dir =
-      std::filesystem::temp_directory_path() / ("pp_storage_section_" + std::to_string(stamp));
+      std::filesystem::temp_directory_path() /
+      ("pp_storage_section_" + std::to_string(stamp) + "_" + std::to_string(std::random_device{}()));
   std::filesystem::create_directories(profile_dir);
 
   pp::dude::present::BootstrapResult bootstrap{};
@@ -118,7 +120,8 @@ TEST(StorageSectionTest, TheChosenRowIsStored) {
 TEST(SecuritySettingsSectionTest, ScreenProtectionToggleSavesOnlyItsProfileField) {
   const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
   const std::filesystem::path profile_dir =
-      std::filesystem::temp_directory_path() / ("pp_screen_protection_" + std::to_string(stamp));
+      std::filesystem::temp_directory_path() /
+      ("pp_screen_protection_" + std::to_string(stamp) + "_" + std::to_string(std::random_device{}()));
   std::filesystem::create_directories(profile_dir);
 
   pp::dude::present::BootstrapResult bootstrap{};

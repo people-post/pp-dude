@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <random>
 #include <string>
 #include "config/types/Names.h"
 
@@ -17,7 +18,8 @@ namespace {
 
 std::string UniqueDir(const char* prefix) {
   const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
-  const auto dir = std::filesystem::temp_directory_path() / (std::string(prefix) + std::to_string(now));
+  const auto dir = std::filesystem::temp_directory_path() /
+                   (std::string(prefix) + std::to_string(now) + "_" + std::to_string(std::random_device{}()));
   std::filesystem::create_directories(dir);
   return dir.string();
 }

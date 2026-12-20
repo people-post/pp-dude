@@ -12,6 +12,7 @@
 #include <deque>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <string>
 #include <vector>
 #include "present/types/Names.h"
@@ -167,7 +168,7 @@ protected:
     static std::atomic<int> counter{0};
     root_ = fs::temp_directory_path() /
             ("pp_paste_attach_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_" +
-             std::to_string(counter++));
+             std::to_string(counter++) + "_" + std::to_string(std::random_device{}()));
     pasted_ = root_ / "cache" / "pasted";
     fs::create_directories(root_);
     clipboard_ = Summary(false, false, "image/png", false);
@@ -539,7 +540,7 @@ protected:
     static std::atomic<int> counter{0};
     root_ = fs::temp_directory_path() /
             ("pp_owned_exit_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_" +
-             std::to_string(counter++));
+             std::to_string(counter++) + "_" + std::to_string(std::random_device{}()));
     pasted_ = root_ / "cache" / "pasted";
     fs::create_directories(root_ / "mine");
   }
