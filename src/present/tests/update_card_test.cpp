@@ -1,9 +1,9 @@
 // The Chats list's "new version" card: when it shows (the recovery card's rhythm, per announced version), what "Later"
-// remembers on the device, and that ChatController draws and answers it from the advice client-compat gives.
+// remembers on the device, and that ChatListCards draws and answers it from the advice client-compat gives.
 #include "present/UpdatePrefs.h"
 #include "config/SessionStore.h"
 #include "present/UpdateCard.h"
-#include "present/chat/ChatController.h"
+#include "present/chat/ChatListCards.h"
 
 #include "common/Logger.h"
 #include <gtest/gtest.h>
@@ -95,6 +95,19 @@ TEST(UpdateCardTest, AClockThatWentBackwardsCountsAsTheSevenDaysHavingPassed) {
   EXPECT_FALSE(ShouldShowUpdateCard("1.2.0", last, kNow - 1)) << "the second tap is still final";
 }
 
+/** The cards' host: a profile store and no messaging (the update card reads neither the vault nor a chat). */
+class FakeCardsHost : public ChatListCardsHost {
+public:
+  explicit FakeCardsHost(SessionStore& store) : store_(store) {}
+  const SessionStore* ProfileStore() const override { return &store_; }
+  SessionStore* ProfileStore() override { return &store_; }
+  ConversationsFacade* Facade() const override { return nullptr; }
+  bool MessagingIsReady() const override { return false; }
+
+private:
+  SessionStore& store_;
+};
+
 class UpdateCardControllerTest : public ::testing::Test {
 protected:
   void SetUp() override {
@@ -105,7 +118,6 @@ protected:
     BootstrapResult boot;
     boot.profile_prefs.onboarding_completed = true;
     store_.Initialize(boot);
-    chat_.BindSessionStore(store_);
     chat_.BindUpdateCard(UpdateCardPorts{
         .advice = [this]() { return advice_; },
         .machine_dir = [this]() { return dir_.string(); },
@@ -117,7 +129,9 @@ protected:
 
   std::filesystem::path dir_;
   SessionStore store_;
-  ChatController chat_;
+  FakeCardsHost host_{store_};
+  ChatShellState shell_;
+  ChatListCards chat_{host_, shell_};
   std::optional<UpdateAdvice> advice_;
   int64_t now_ms_ = kNow;
   std::vector<std::string> opened_;
@@ -125,70 +139,70 @@ protected:
 
 // DEV/DESIGN-register-later.md § 5: an install with no account (setup never finished) sees it too.
 TEST_F(UpdateCardControllerTest, ShowsWithAdviceWithAnAccountOrNot) {
-  EXPECT_FALSE(chat_.UpdateCardShows());
+  EXPECT_FALSE(chat_.UpdateShows());
   advice_ = UpdateAdvice{"1.2.0", "https://apps.apple.com/app/id1"};
-  EXPECT_TRUE(chat_.UpdateCardShows());
+  EXPECT_TRUE(chat_.UpdateShows());
   store_.Mutable().profile_prefs.onboarding_completed = false;
-  EXPECT_TRUE(chat_.UpdateCardShows()) << "no account yet: the card still shows";
+  EXPECT_TRUE(chat_.UpdateShows()) << "no account yet: the card still shows";
 }
 
 TEST_F(UpdateCardControllerTest, UpdateOpensTheLinkAndNothingWithoutOne) {
   advice_ = UpdateAdvice{"1.2.0", "https://apps.apple.com/app/id1"};
-  chat_.OnUpdateCardOpen();
+  chat_.OnUpdateOpen();
   EXPECT_EQ(opened_, std::vector<std::string>{"https://apps.apple.com/app/id1"});
   advice_ = UpdateAdvice{"1.2.0", ""};
-  chat_.OnUpdateCardOpen();
+  chat_.OnUpdateOpen();
   EXPECT_EQ(opened_.size(), 1u);
-  EXPECT_TRUE(chat_.UpdateCardShows()) << "the card does not depend on the link";
+  EXPECT_TRUE(chat_.UpdateShows()) << "the card does not depend on the link";
 }
 
 // RefreshUpdateCard runs on every session-list apply: the memory is read once, not each time.
 TEST_F(UpdateCardControllerTest, ARefreshDoesNotReadThePrefsFileAgain) {
   advice_ = UpdateAdvice{"1.2.0", ""};
-  ASSERT_TRUE(chat_.UpdateCardShows()); // reads the file once
+  ASSERT_TRUE(chat_.UpdateShows()); // reads the file once
   // Another writer changes the file behind the controller's back: refreshes keep using what was read.
   ASSERT_TRUE(UpdatePrefs::Write(dir_.string(), UpdateCardState{"1.2.0", 2, kNow}));
   for (int i = 0; i < 3; ++i) {
-    chat_.RefreshUpdateCard();
-    EXPECT_TRUE(chat_.UpdateCardShows()) << "the cached state, not the file";
+    chat_.RefreshUpdate();
+    EXPECT_TRUE(chat_.UpdateShows()) << "the cached state, not the file";
   }
   advice_ = UpdateAdvice{"1.3.0", ""};
-  EXPECT_TRUE(chat_.UpdateCardShows());
+  EXPECT_TRUE(chat_.UpdateShows());
   advice_ = UpdateAdvice{"1.2.0", ""};
-  EXPECT_FALSE(chat_.UpdateCardShows()) << "the announced version changed: the file is read again";
+  EXPECT_FALSE(chat_.UpdateShows()) << "the announced version changed: the file is read again";
 }
 
 TEST_F(UpdateCardControllerTest, LaterIsRememberedOnTheDeviceAndFollowsTheRhythm) {
   advice_ = UpdateAdvice{"1.2.0", ""};
-  chat_.OnUpdateCardLater();
-  EXPECT_FALSE(chat_.UpdateCardShows());
+  chat_.OnUpdateLater();
+  EXPECT_FALSE(chat_.UpdateShows());
   EXPECT_EQ(UpdatePrefs::Read(dir_.string()).dismissals, 1) << "in machine.json, not the profile";
   now_ms_ = kNow + kRecoveryReminderRepeatMs;
-  EXPECT_TRUE(chat_.UpdateCardShows());
-  chat_.OnUpdateCardLater();
+  EXPECT_TRUE(chat_.UpdateShows());
+  chat_.OnUpdateLater();
   now_ms_ = kNow + 90 * kRecoveryReminderRepeatMs;
-  EXPECT_FALSE(chat_.UpdateCardShows());
+  EXPECT_FALSE(chat_.UpdateShows());
   advice_ = UpdateAdvice{"1.3.0", ""};
-  EXPECT_TRUE(chat_.UpdateCardShows());
+  EXPECT_TRUE(chat_.UpdateShows());
 }
 
 // T14: the org's relay refusing this app holds the card up: shown whatever "Later" was tapped, with no Later (a tap
 // does nothing), and with no announced version too; the Update button opens the link as ever.
 TEST_F(UpdateCardControllerTest, AHeldCardStaysUpAndHasNoLater) {
   advice_ = UpdateAdvice{"1.2.0", ""};
-  chat_.OnUpdateCardLater();
-  ASSERT_FALSE(chat_.UpdateCardShows());
+  chat_.OnUpdateLater();
+  ASSERT_FALSE(chat_.UpdateShows());
   advice_ = UpdateAdvice{.latest_version = "1.2.0", .url = "https://apps.apple.com/app/id1", .held = true};
-  EXPECT_TRUE(chat_.UpdateCardShows()) << "held: \"Later\" before does not hide it";
-  chat_.OnUpdateCardLater();
-  EXPECT_TRUE(chat_.UpdateCardShows()) << "a held card has no Later";
+  EXPECT_TRUE(chat_.UpdateShows()) << "held: \"Later\" before does not hide it";
+  chat_.OnUpdateLater();
+  EXPECT_TRUE(chat_.UpdateShows()) << "a held card has no Later";
   EXPECT_EQ(UpdatePrefs::Read(dir_.string()).dismissals, 1) << "nothing remembered for it";
-  chat_.OnUpdateCardOpen();
+  chat_.OnUpdateOpen();
   EXPECT_EQ(opened_, std::vector<std::string>{"https://apps.apple.com/app/id1"});
   advice_ = UpdateAdvice{.latest_version = "", .url = "", .held = true};
-  EXPECT_TRUE(chat_.UpdateCardShows()) << "the relay's 426 needs no announced version";
+  EXPECT_TRUE(chat_.UpdateShows()) << "the relay's 426 needs no announced version";
   store_.Mutable().profile_prefs.onboarding_completed = false;
-  EXPECT_TRUE(chat_.UpdateCardShows()) << "a forced update reaches an install with no account too";
+  EXPECT_TRUE(chat_.UpdateShows()) << "a forced update reaches an install with no account too";
 }
 
 } // namespace
@@ -216,17 +230,17 @@ TEST_F(UpdateCardControllerTest, ALaterThatCannotBeSavedIsLoggedWithoutAPath) {
     bad << "{ not json";
   }
   advice_ = UpdateAdvice{"1.2.0", ""};
-  chat_.OnUpdateCardLater();
+  chat_.OnUpdateLater();
   EXPECT_EQ(capture->Count("update card: \"Later\" was not remembered"), 1u);
   EXPECT_EQ(capture->Count(dir_.string()), 0u) << "no path in the line";
-  EXPECT_FALSE(chat_.UpdateCardShows()) << "the card is hidden for now: the state in memory says so";
+  EXPECT_FALSE(chat_.UpdateShows()) << "the card is hidden for now: the state in memory says so";
 }
 
 TEST_F(UpdateCardControllerTest, ALaterThatIsSavedLogsNothing) {
   auto capture = std::make_shared<ControllerLogCapture>();
   logging::getLogger("ChatController").addHandler(capture);
   advice_ = UpdateAdvice{"1.2.0", ""};
-  chat_.OnUpdateCardLater();
+  chat_.OnUpdateLater();
   EXPECT_EQ(capture->Count("was not remembered"), 0u);
 }
 

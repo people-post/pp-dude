@@ -48,6 +48,7 @@ pp_browser_add_feature_library(pp_dude_present
     chat/AskAiPanel.cpp
     chat/ChatActionLabel.cpp
     chat/ChatController.cpp
+    chat/ChatListCards.cpp
     chat/ChatMentionPicker.cpp
     chat/ChatMenus.cpp
     chat/ChatPeerSheet.cpp
@@ -63,6 +64,8 @@ pp_browser_add_feature_library(pp_dude_present
     chat/GroupJoinPrompt.cpp
     chat/GroupLinkSheet.cpp
     chat/GroupLeaveSheet.cpp
+    chat/HomeFeed.cpp
+    chat/SessionRowDisplay.cpp
     chat/MessagingReadyTasks.cpp
     chat/OutgoingAttachmentPrep.cpp
     chat/PendingUploadRows.cpp

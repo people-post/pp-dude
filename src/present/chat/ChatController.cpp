@@ -810,8 +810,8 @@ void ChatController::MakeReadyTasks() {
   };
   ports.brief_key_done = [this](const BriefKeyMintEnd& end) { agent_.OnBriefKeyMintEnded(end); };
   ports.after_identity_changed = [this]() {
-    recovery_phrase_present_.reset(); // a restore / link can bring a phrase
-    agent_.ReloadAgentConfig();       // runtime.llm.api_key takes the key now in the identity
+    cards_.ForgetRecoveryPhrase(); // a restore / link can bring a phrase
+    agent_.ReloadAgentConfig();    // runtime.llm.api_key takes the key now in the identity
     agent_.RefreshLlmSetupBanner();
   };
   ready_tasks_ = std::make_unique<MessagingReadyTasks>(std::move(ports), agent_.BriefKeyRun());
@@ -1426,7 +1426,25 @@ void ChatController::OnHomeTabActivated() {
   RefreshFromMessaging();
   ShellSyncLayout();
   NotifySurfaceChanged();
-  RefreshHomeBrief();
+  home_.RefreshBrief();
+}
+
+std::optional<float> ChatController::HomePageWidthDp() const {
+  if (!page_.HasDocument()) {
+    return std::nullopt;
+  }
+  return page_.WidthDp(0.f);
+}
+
+int ChatController::HomeOpenSheet(const PaneSpec& spec, std::function<void()> closed) {
+  if (!shell_navigation_.push_layer) {
+    return -1;
+  }
+  const int layer = shell_navigation_.push_layer(spec);
+  if (layer >= 0 && flow_coordinator_.begin_modal) {
+    flow_coordinator_.begin_modal(layer, {}, std::move(closed));
+  }
+  return layer;
 }
 
 void ChatController::OnSessionsTabActivated() {
@@ -1944,7 +1962,7 @@ void ChatController::OnProfileDataReset() {
   }
   video_bubble_thread_.clear();
   messaging_ready_ = false;
-  recovery_phrase_present_.reset();
+  cards_.ForgetRecoveryPhrase();
   device_removed_.Forget();
   ++messaging_session_; // a task result of the old profile never reaches the new one
   if (ready_tasks_) {
@@ -1998,37 +2016,6 @@ std::string LowerAscii(std::string s) {
 }
 
 } // namespace
-
-// One chats-list row as the RML binds it. Both texts are bound as text ({{session.title}}), so names and message text
-// need no escaping here.
-SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from) {
-  SessionDisplayRow row;
-  row.id = from.id.c_str();
-  row.title = from.title_is_default_ai ? ViewText("chat.new_chat").c_str() : from.title.c_str();
-  row.preview = from.preview.c_str();
-  row.preview_icon = from.preview_icon.c_str();
-  row.preview_empty = from.preview_empty;
-  row.avatar_letter = from.avatar_letter.c_str();
-  row.avatar_tone = from.avatar_tone;
-  row.has_icon = !from.icon_path.empty();
-  row.uses_node = from.uses_node;
-  row.icon_src = from.icon_path.c_str();
-  row.kind = from.kind.c_str();
-  row.unread_count = from.unread_count;
-  row.unread_display = FormatBadgeCount(from.unread_count).c_str();
-  row.date_label = from.date_label.c_str();
-  row.active = from.active;
-  row.pinned = from.pinned;
-  row.muted = from.muted;
-  row.unread_dot = from.unread_dot;
-  row.mentioned = from.mentioned;
-  row.blocked = from.blocked;
-  if (from.blocked) {
-    row.preview = ViewText("sidebar.blocked_preview").c_str();
-    row.preview_icon = "";
-  }
-  return row;
-}
 
 namespace {
 SessionCallInputs CallRowInputs(const ShellChromeSnapshot& chrome) {
@@ -2114,270 +2101,14 @@ void ChatController::ApplySessionList() {
       shell_.ai_sessions.push_back(std::move(row));
     }
   }
-  ApplyHomeToday(list);
-}
-
-void ChatController::ApplyHomeToday(const ChatListScreen& list) {
-  std::tm now{};
-  if (pp::civil_time::LocalTime(static_cast<std::time_t>(util::NowUnixMs() / 1000), &now)) {
-    shell_.home_date_label = HomeDateLabel(now).c_str();
-  }
-  // The archived list replaces the rows while it shows: the Today widgets keep what the main list said.
-  if (list.showing_archived) {
-    return;
-  }
-  const HomeWidgetLayout layout = HomeLayout();
-  // The newest mention, read or not, keeps the Mentions widget while it is recent (only read when it is kept).
-  const std::optional<IThreadMentionsStore::Mention> latest_mention =
-      layout.Kept(kHomeWidgetMentions) && messaging_ready_ && facade_ ? facade_->LatestMention() : std::nullopt;
-  home_summary_ = SummarizeHomeToday(list.rows, layout, latest_mention, util::NowUnixMs());
-  shell_.home_recent.clear();
-  for (const ChatSessionRow& from : home_summary_.recent) {
-    shell_.home_recent.push_back(ToSessionDisplayRow(from));
-  }
-  shell_.home_mentions = home_summary_.mentions.count;
-  shell_.home_mentions_where = home_summary_.mentions.preview.empty()
-                                   ? home_summary_.mentions.title.c_str()
-                                   : (home_summary_.mentions.title + " · " + home_summary_.mentions.preview).c_str();
-  shell_.home_new_people = home_summary_.new_contacts;
-  shell_.home_security_ok = session_store_ && Store().Snapshot().profile_prefs.recovery_phrase_seen;
-  shell_.recovery_reminder = RecoveryReminderShows();
-  RefreshUpdateCard();
-  // The widgets page is off until it gets its own page: the stored preference is kept but never read here.
-  constexpr bool kWidgetsPageOnHome = false;
-  shell_.home_show_dynamic = kWidgetsPageOnHome && session_store_ && Store().Snapshot().profile_prefs.home_show_dynamic;
-  if (layout.Kept(kHomeWidgetFavorites)) {
-    ApplyHomeFavorites(list.rows);
-  } else {
-    home_favorites_.clear();
-    shell_.home_favorites.clear();
-  }
-  ApplyHomeWidgets();
-  RefreshHomeCalls(); // a missed call arrives as a chat change
-}
-
-void ChatController::ApplyHomeFavorites(const std::vector<ChatSessionRow>& rows) {
-  const std::vector<std::string> starred =
-      session_store_ ? Store().Snapshot().profile_prefs.starred_contacts : std::vector<std::string>{};
-  // A starred contact with no chat yet is looked up (the contacts store; a handful at most).
-  std::vector<HomeFavorite> without_chat;
-  if (facade_) {
-    for (const std::string& id : StarredWithoutChat(rows, starred)) {
-      auto contact = facade_->GetContact(id);
-      if (!contact || !*contact || (*contact)->trust == TrustLevel::Blocked) {
-        continue;
-      }
-      std::string title = ContactEffectiveTitle(**contact);
-      if (title.empty()) {
-        title = ViewText("people_picker.unnamed");
-      }
-      const AvatarGlyph glyph = MakeAvatarGlyph(title, ContactAvatarStableId(**contact));
-      without_chat.push_back({.contact_id = id,
-                              .thread_id = {},
-                              .title = title,
-                              .avatar_letter = glyph.letter,
-                              .avatar_tone = glyph.tone,
-                              .icon_path = facade_->ContactIconPath(id)});
-    }
-  }
-  home_favorites_ = HomeFavorites(rows, starred, without_chat);
-  SyncHomeFavoriteSize();
-  shell_.home_favorites.clear();
-  for (const HomeFavorite& favorite : home_favorites_) {
-    shell_.home_favorites.push_back({.contact_id = favorite.contact_id.c_str(),
-                                     .title = favorite.title.c_str(),
-                                     .avatar_letter = favorite.avatar_letter.c_str(),
-                                     .avatar_tone = favorite.avatar_tone,
-                                     .has_icon = !favorite.icon_path.empty(),
-                                     .icon_src = favorite.icon_path.c_str(),
-                                     .suggested = favorite.suggested});
-  }
-}
-
-void ChatController::SyncHomeFavoriteSize() {
-  if (!page_.HasDocument()) {
-    return;
-  }
-  const float width_dp = page_.WidthDp(0.f);
-  const int avatar = FavoritesRowModel::AvatarDp(width_dp);
-  const ui::String size = (std::to_string(avatar) + "dp").c_str();
-  if (size == shell_.home_fav_avatar) {
-    return;
-  }
-  shell_.home_fav_avatar = size;
-  shell_.home_fav_avatar_radius = (std::to_string((avatar + 1) / 2) + "dp").c_str();
-  DataModelHost::Instance().Dirty("shell", "home_fav_avatar");
-  DataModelHost::Instance().Dirty("shell", "home_fav_avatar_radius");
-}
-
-void ChatController::ApplyHomeWidgets() {
-  const int64_t now_ms = util::NowUnixMs();
-  const HomeWidgetLayout layout = HomeLayout();
-  const std::vector<HomeBriefItem> top =
-      layout.Kept(kHomeWidgetBrief) ? HomeBriefTop(home_brief_, HomeBriefFeed()) : std::vector<HomeBriefItem>{};
-  shell_.home_brief.clear();
-  for (const HomeBriefItem& item : top) {
-    shell_.home_brief.push_back({.title = item.title.c_str(), .meta = HomeBriefMeta(item, now_ms).c_str()});
-  }
-  const HomeCalls calls =
-      layout.Kept(kHomeWidgetCalls) ? SummarizeHomeCalls(home_calls_, LocalMidnightMs(now_ms), now_ms) : HomeCalls{};
-  shell_.home_missed_calls = calls.missed_today;
-  shell_.home_calls_latest = "";
-  if (calls.latest) {
-    // The chat's name as the Chats list shows it (the DM or the group); none when the chat is gone.
-    std::string name;
-    for (const SessionDisplayRow& row : shell_.sessions) {
-      if (row.id.c_str() == calls.latest->thread_id) {
-        name = row.title.c_str();
-        break;
-      }
-    }
-    std::string line = ViewText(calls.latest->video ? "home.calls.video" : "home.calls.voice");
-    if (!name.empty()) {
-      line = name + " · " + line;
-    }
-    line += " · " + SessionDateLabel(calls.latest->at_ms, now_ms);
-    shell_.home_calls_latest = ViewText("home.calls.latest", {{"call", line}}).c_str();
-  }
-  shell_.home_widgets.clear();
-  for (const std::string& id : ShownHomeWidgets(layout, HomeWidgetDataOf(home_summary_, calls, top.size()))) {
-    shell_.home_widgets.push_back({.id = id.c_str(), .wide = HomeWidgetWide(id)});
-  }
-  ApplyHomeEditRows(home_edit_drag_ ? *home_edit_drag_ : layout);
-}
-
-void ChatController::ApplyHomeEditRows(const HomeWidgetLayout& layout) {
-  shell_.home_edit_on.clear();
-  shell_.home_edit_off.clear();
-  for (const std::string& id : layout.order) {
-    HomeEditRow row{.id = id.c_str(),
-                    .name = ViewText("home.widget." + id).c_str(),
-                    .size = ViewText(HomeWidgetWide(id) ? "home_edit.wide" : "home_edit.small").c_str()};
-    (layout.Kept(id) ? shell_.home_edit_on : shell_.home_edit_off).push_back(std::move(row));
-  }
-  shell_.home_edit_dragging = home_edit_drag_ ? home_edit_drag_id_.c_str() : "";
-}
-
-void ChatController::OnHomeEditDragStart(const std::string& id) {
-  const HomeWidgetLayout layout = HomeLayout();
-  if (!layout.Kept(id)) {
-    return;
-  }
-  home_edit_drag_ = layout;
-  home_edit_drag_id_ = id;
-  ApplyHomeEditRows(*home_edit_drag_);
-  DirtyShell();
-}
-
-std::optional<size_t> ChatController::HomeEditHeldSlot() const {
-  if (!home_edit_drag_) {
-    return std::nullopt;
-  }
-  const std::vector<std::string> on_home = home_edit_drag_->OnHome();
-  const auto at = std::find(on_home.begin(), on_home.end(), home_edit_drag_id_);
-  if (at == on_home.end()) {
-    return std::nullopt;
-  }
-  return static_cast<size_t>(at - on_home.begin());
-}
-
-void ChatController::OnHomeEditMove(const size_t slot) {
-  if (!home_edit_drag_) {
-    return;
-  }
-  home_edit_drag_ = MoveHomeWidget(*home_edit_drag_, home_edit_drag_id_, slot);
-  ApplyHomeEditRows(*home_edit_drag_);
-  DirtyShell();
-}
-
-void ChatController::OnHomeEditDragEnd() {
-  if (!home_edit_drag_) {
-    return;
-  }
-  const HomeWidgetLayout dragged = *home_edit_drag_;
-  home_edit_drag_.reset();
-  home_edit_drag_id_.clear();
-  SaveHomeLayout(dragged);
-  ApplyHomeWidgets(); // the lifted row comes down even when the order did not change
-  DirtyShell();
-}
-
-void ChatController::RefreshHomeCalls() {
-  // The widgets are read only while Home shows them; a removed Calls widget is not read.
-  if (home_calls_reading_) {
-    home_calls_again_ = true; // a call may have been stored after that read began
-    return;
-  }
-  if (!ChromeSnapshot().home_shows_widgets || ChromeSnapshot().nav_tab != NavTab::Home ||
-      !HomeLayout().Kept(kHomeWidgetCalls) || !call_actions_.recent_calls_reader) {
-    return;
-  }
-  std::function<std::vector<call_queries::RecentCall>()> read = call_actions_.recent_calls_reader(kHomeCallsRead);
-  if (!read) {
-    return;
-  }
-  home_calls_reading_ = true;
-  AppRuntime::PostWorkerAndReplyOnUI<std::vector<call_queries::RecentCall>>(
-      WorkerLane::Background, [read = std::move(read)]() { return read(); },
-      [this](std::vector<call_queries::RecentCall> calls) {
-        home_calls_reading_ = false;
-        if (calls != home_calls_) {
-          home_calls_ = std::move(calls);
-          ApplyHomeWidgets();
-          DirtyShell();
-        }
-        if (std::exchange(home_calls_again_, false)) {
-          RefreshHomeCalls();
-        }
-      });
-}
-
-bool ChatController::RecoveryReminderShows() {
-  if (!session_store_) {
-    return false;
-  }
-  const ProfilePreferences& prefs = Store().Snapshot().profile_prefs;
-  RecoveryReminderInput in;
-  in.registered = account_registered_;
-  in.phrase_seen = prefs.recovery_phrase_seen;
-  in.dismissals = prefs.recovery_reminder_dismissals;
-  in.dismissed_ms = prefs.recovery_reminder_dismissed_ms;
-  in.now_ms = util::NowUnixMs();
-  // A linked (non-admin) device has no phrase to show; asked last because it reads the vault.
-  in.can_view_phrase = true;
-  if (!ShouldShowRecoveryReminder(in)) {
-    return false;
-  }
-  if (!recovery_phrase_present_.has_value() && facade_ != nullptr && messaging_ready_) {
-    recovery_phrase_present_ = facade_->HasRecoveryPhrase(); // one vault read per session, yes or no
-  }
-  return recovery_phrase_present_.value_or(false);
-}
-
-void ChatController::SetAccountRegistered(const bool registered) {
-  if (account_registered_ == registered) {
-    return;
-  }
-  account_registered_ = registered;
-  const bool shows = RecoveryReminderShows();
-  if (shell_.recovery_reminder != shows) {
-    shell_.recovery_reminder = shows;
-    DataModelHost::Instance().Dirty("shell", "recovery_reminder");
+  home_.ApplyToday(list);
+  if (!list.showing_archived) {
+    cards_.Refresh(); // the archived list replaces the rows while it shows: the cards keep what they said
   }
 }
 
 bool ChatController::HasUnsentWork() const {
   return !std::string(chat_.draft.c_str()).empty() || !drafts_.Empty() || agent_.HasPendingImage();
-}
-
-void ChatController::OnRecoveryReminderLater() {
-  if (!session_store_) {
-    return;
-  }
-  ProfilePreferences prefs = Store().Snapshot().profile_prefs;
-  prefs.recovery_reminder_dismissals = std::min(2, prefs.recovery_reminder_dismissals + 1);
-  prefs.recovery_reminder_dismissed_ms = util::NowUnixMs();
-  (void)Store().SaveProfilePrefs(prefs); // the prefs listener refreshes the card
 }
 
 void ChatController::BindDeviceRemovedNotice(DeviceRemovedNoticePorts ports) {
@@ -2390,113 +2121,6 @@ void ChatController::BindDeviceRemovedNotice(DeviceRemovedNoticePorts ports) {
 void ChatController::OnDeviceRemovedNoticeChanged() {
   shell_.device_removed_notice = device_removed_.Shows();
   DataModelHost::Instance().Dirty("shell", "device_removed_notice");
-}
-
-void ChatController::BindUpdateCard(UpdateCardPorts ports) {
-  update_card_ = std::move(ports);
-  update_card_state_for_.reset();
-  RefreshUpdateCard();
-}
-
-namespace {
-int64_t UpdateCardNowMs(const UpdateCardPorts& ports) {
-  return ports.now_ms ? ports.now_ms() : util::NowUnixMs();
-}
-} // namespace
-
-bool ChatController::UpdateCardShows() {
-  if (!session_store_ || !update_card_.advice || !update_card_.machine_dir) {
-    return false;
-  }
-  const std::optional<UpdateAdvice> advice = update_card_.advice();
-  // Everyone sees it, with an account or not (DEV/DESIGN-register-later.md § 5): an update must reach a new install.
-  if (!advice) {
-    return false;
-  }
-  if (advice->held) {
-    return true; // the org's relay refuses this app (T14): up until the app is updated, "Later" or not
-  }
-  if (update_card_state_for_ != advice->latest_version) {
-    update_card_state_ = UpdatePrefs::Read(update_card_.machine_dir()); // once per announced version
-    update_card_state_for_ = advice->latest_version;
-  }
-  return ShouldShowUpdateCard(advice->latest_version, update_card_state_, UpdateCardNowMs(update_card_));
-}
-
-void ChatController::RefreshUpdateCard() {
-  const bool shows = UpdateCardShows();
-  const bool link = shows && !update_card_.advice()->url.empty();
-  const std::string note = shows ? UpdateServerNote(update_card_.advice()->message) : std::string();
-  const bool held = shows && update_card_.advice()->held;
-  if (shell_.update_card == shows && shell_.update_card_link == link && shell_.update_card_note == note &&
-      shell_.update_card_held == held) {
-    return;
-  }
-  shell_.update_card = shows;
-  shell_.update_card_link = link;
-  shell_.update_card_note_shown = !note.empty();
-  shell_.update_card_note = note;
-  shell_.update_card_held = held;
-  DataModelHost::Instance().Dirty("shell", "update_card_held");
-  DataModelHost::Instance().Dirty("shell", "update_card");
-  DataModelHost::Instance().Dirty("shell", "update_card_link");
-  DataModelHost::Instance().Dirty("shell", "update_card_note_shown");
-  DataModelHost::Instance().Dirty("shell", "update_card_note");
-}
-
-void ChatController::OnUpdateCardOpen() {
-  const std::optional<UpdateAdvice> advice = update_card_.advice ? update_card_.advice() : std::nullopt;
-  if (advice && !advice->url.empty() && update_card_.open_url) {
-    update_card_.open_url(advice->url);
-  }
-}
-
-void ChatController::OnUpdateCardLater() {
-  const std::optional<UpdateAdvice> advice = update_card_.advice ? update_card_.advice() : std::nullopt;
-  if (!advice || advice->held || !update_card_.machine_dir) {
-    return; // a held card has no "Later" (T14)
-  }
-  const std::string dir = update_card_.machine_dir();
-  if (update_card_state_for_ != advice->latest_version) {
-    update_card_state_ = UpdatePrefs::Read(dir);
-    update_card_state_for_ = advice->latest_version;
-  }
-  update_card_state_ = UpdateCardAfterLater(advice->latest_version, update_card_state_, UpdateCardNowMs(update_card_));
-  if (!UpdatePrefs::Write(dir, update_card_state_)) {
-    // No error text and no path: both carry the user's folder names. Write fails when machine.json cannot be read
-    // (its other settings would be lost) as well as when it cannot be written; the card hides until the next start.
-    log().warning
-        << "update card: \"Later\" was not remembered (the device preferences file could not be read or written)";
-  }
-  RefreshUpdateCard();
-}
-
-void ChatController::OnHomePrefsChanged() {
-  ApplyHomeToday(presenter_.List());
-  DirtyShell();
-}
-
-HomeWidgetLayout ChatController::HomeLayout() const {
-  if (!session_store_) {
-    return HomeWidgetLayoutFrom({}, {});
-  }
-  const ProfilePreferences& prefs = Store().Snapshot().profile_prefs;
-  return HomeWidgetLayoutFrom(prefs.home_widgets_order, prefs.home_widgets_hidden);
-}
-
-void ChatController::OpenHomeEdit() {
-  if (home_edit_layer_ >= 0 || !shell_navigation_.push_layer) {
-    return;
-  }
-  ApplyHomeWidgets();
-  DirtyShell();
-  PaneSpec spec;
-  spec.key = "home_edit";
-  spec.page_sheet = true;
-  home_edit_layer_ = shell_navigation_.push_layer(spec);
-  if (home_edit_layer_ >= 0 && flow_coordinator_.begin_modal) {
-    flow_coordinator_.begin_modal(home_edit_layer_, {}, [this]() { home_edit_layer_ = -1; });
-  }
 }
 
 void ChatController::OpenReactors(const std::string& message_id) {
@@ -2533,162 +2157,6 @@ void ChatController::OpenReactors(const std::string& message_id) {
       chat_.reactor_rows.clear();
       DataModelHost::Instance().Dirty("chat", "reactor_rows");
     });
-  }
-}
-
-void ChatController::SaveHomeLayout(const HomeWidgetLayout& layout) {
-  if (!session_store_ || layout == HomeLayout()) {
-    return;
-  }
-  ProfilePreferences prefs = Store().Snapshot().profile_prefs;
-  prefs.schema_version = ProfilePreferences::kSchemaVersion;
-  prefs.home_widgets_hidden = HiddenHomeWidgets(layout);
-  prefs.home_widgets_order = layout.order;
-  if (auto saved = Store().SaveProfilePrefs(prefs); !saved) {
-    log().warning << "Edit Home: could not save the choice: " << saved.error().message;
-    ShowToast(FailWithError(saved.error()));
-    return;
-  }
-  // A widget put back is computed again; Calls and Today's briefs read / fetch when they need to.
-  ApplyHomeToday(presenter_.List());
-  DirtyShell();
-  RefreshHomeBrief();
-}
-
-std::string ChatController::HomeBriefFeed() {
-  return ArticleFeedName(LocalizationService::Instance().ResolvedLanguage());
-}
-
-void ChatController::RefreshHomeBrief() {
-  // Only where Home shows its widgets; elsewhere Home is the centred composer.
-  if (!facade_ || !ChromeSnapshot().home_shows_widgets) {
-    return;
-  }
-  const std::string profile_dir = facade_->ProfileDataDir();
-  if (profile_dir.empty()) {
-    return;
-  }
-  if (profile_dir != home_brief_dir_) {
-    home_brief_dir_ = profile_dir;
-    home_brief_ = LoadHomeBriefCache(profile_dir);
-    home_brief_failed_ms_ = 0;
-    ApplyHomeWidgets();
-    DirtyShell();
-  }
-  const std::string feed = HomeBriefFeed();
-  const int64_t now_ms = util::NowUnixMs();
-  // The demo app has no network: DemoDataSeeder's made-up headlines stand in for the feed.
-  if constexpr (kUiDemoBuild) {
-    if (home_brief_.feed != feed) {
-      // As the feed would send them, so the items go through the same reading as a real answer.
-      std::vector<Value> articles;
-      for (const DemoHeadline& line : DemoBriefHeadlines(feed == "cn")) {
-        Object article;
-        article.set("title", std::string(line.title));
-        article.set("link_to", std::string(line.url));
-        article.set("created_at", now_ms - int64_t{line.minutes_ago} * 60 * 1000);
-        articles.push_back(ObjectValue(std::move(article)));
-      }
-      Object doc;
-      doc.set("articles", ArrayValue(std::move(articles)));
-      home_brief_ = {.fetched_at_ms = now_ms,
-                     .feed = feed,
-                     .items = ParseHomeBriefArticles(DumpJson(doc)).value_or(std::vector<HomeBriefItem>{})};
-      ApplyHomeWidgets();
-      DirtyShell();
-    }
-    return;
-  }
-  // A widget the user removed is not fetched.
-  if (!ShouldFetchHomeBrief(HomeLayout().Kept(kHomeWidgetBrief), home_brief_fetching_, home_brief_failed_ms_,
-                            home_brief_, feed, now_ms, util::MonotonicNowMs())) {
-    return;
-  }
-  home_brief_fetching_ = true;
-  const AppConfig config = Store().Snapshot().config;
-  const Object arguments = ArticleFeedArguments(LocalizationService::Instance().ResolvedLanguage());
-  // The worker's answer: the new cache, or why there is none.
-  using Fetched = std::pair<std::optional<HomeBriefCache>, std::string>;
-  AppRuntime::PostWorkerAndReplyOnUI<Fetched>(
-      WorkerLane::Background,
-      [config, arguments, feed, profile_dir]() -> Fetched {
-        auto answer = FetchArticleFeed(config, arguments);
-        if (!answer) {
-          return {std::nullopt, answer.error().message};
-        }
-        auto items = ParseHomeBriefArticles(*answer);
-        if (!items) {
-          return {std::nullopt, "the feed answer is not an article list"};
-        }
-        HomeBriefCache cache;
-        cache.fetched_at_ms = util::NowUnixMs();
-        cache.feed = feed;
-        cache.items = std::move(*items);
-        std::string note;
-        if (auto saved = SaveHomeBriefCache(profile_dir, cache); !saved) {
-          note = "cache not saved: " + saved.error().message;
-        }
-        return {std::move(cache), std::move(note)};
-      },
-      [this, profile_dir](Fetched fetched) {
-        home_brief_fetching_ = false;
-        if (!fetched.second.empty()) {
-          log().info << "Home briefs: " << fetched.second;
-        }
-        if (profile_dir != home_brief_dir_) {
-          return; // another profile is open now
-        }
-        if (!fetched.first) {
-          home_brief_failed_ms_ = util::MonotonicNowMs();
-          return;
-        }
-        home_brief_failed_ms_ = 0;
-        home_brief_ = std::move(*fetched.first);
-        ApplyHomeWidgets();
-        DirtyShell();
-      });
-}
-
-void ChatController::OpenHomeBrief(const int index) {
-  const std::vector<HomeBriefItem> top = HomeBriefTop(home_brief_, HomeBriefFeed());
-  if (index < 0 || static_cast<size_t>(index) >= top.size()) {
-    return;
-  }
-  if (!top[static_cast<size_t>(index)].url.empty()) {
-    OpenTrustedUrl(top[static_cast<size_t>(index)].url); // our own brief feed
-    return;
-  }
-  SendSuggestionAction("articles");
-}
-
-void ChatController::OpenHomeNewPeople() {
-  if (!home_summary_.first_stranger_thread_id.empty()) {
-    OnSelectThread(home_summary_.first_stranger_thread_id);
-  }
-}
-
-void ChatController::OpenHomeFavorite(const int index) {
-  if (index < 0 || static_cast<size_t>(index) >= home_favorites_.size()) {
-    return;
-  }
-  const HomeFavorite& favorite = home_favorites_[static_cast<size_t>(index)];
-  if (!favorite.thread_id.empty()) {
-    OnSelectThread(favorite.thread_id);
-  } else if (contacts_notify_.message_contact) {
-    contacts_notify_.message_contact(favorite.contact_id);
-  }
-}
-
-void ChatController::OpenHomeCalls() {
-  const HomeCalls calls = SummarizeHomeCalls(home_calls_, LocalMidnightMs(util::NowUnixMs()), util::NowUnixMs());
-  if (calls.latest && !calls.latest->thread_id.empty()) {
-    OnSelectThread(calls.latest->thread_id);
-  }
-}
-
-void ChatController::OpenHomeMentions() {
-  if (!home_summary_.mentions.thread_id.empty()) {
-    OnSelectThread(home_summary_.mentions.thread_id); // opens at its oldest unread mention (G015)
   }
 }
 
@@ -6813,8 +6281,8 @@ void ChatController::OnViewportResized() {
 void ChatController::OnShellLayoutSynced() {
   // SyncLayout remounts the shell DOM and resets scroll offsets — re-arm follow-tail.
   scroller_.OnShellRemounted();
-  SyncHomeFavoriteSize(); // a turn or a resize changes the width the row divides
-  SyncAskAiSide();        // the layout changed: the top bar's Ask AI button is there on the wide layout only
+  home_.SyncFavoriteSize(); // a turn or a resize changes the width the row divides
+  SyncAskAiSide();          // the layout changed: the top bar's Ask AI button is there on the wide layout only
   if (!focus_draft_after_sync_) {
     return;
   }
@@ -7328,7 +6796,7 @@ void ChatController::WireMessagingBindings() {
   }
   messaging_ready_ = true;
   SweepPastedFilesOnce();
-  recovery_phrase_present_.reset();
+  cards_.ForgetRecoveryPhrase();
   device_removed_.Check(); // still on the account's device list? (also listens for the next change)
   // A new session: results of tasks the last one sent off are dropped when they come back. A run still out keeps its
   // slot (one at a time); what is triggered below runs once more after it.
@@ -7807,9 +7275,9 @@ ChatShellActions ChatController::MakeChatShellActions() {
     menus_.OpenNewSession(at);
   };
   a.select_thread = [this](const std::string& thread_id) { OnSelectThread(thread_id); };
-  a.home_open_brief = [this](const int index) { OpenHomeBrief(index); };
+  a.home_open_brief = [this](const int index) { home_.OpenBrief(index); };
   a.home_brief_all = [this] { SendSuggestionAction("articles"); };
-  a.home_open_new_people = [this] { OpenHomeNewPeople(); };
+  a.home_open_new_people = [this] { home_.OpenNewPeople(); };
   a.home_open_security = [this] {
     if (open_settings_section_) {
       open_settings_section_("security");
@@ -7820,22 +7288,22 @@ ChatShellActions ChatController::MakeChatShellActions() {
       open_settings_section_("security");
     }
   };
-  a.recovery_reminder_later = [this] { OnRecoveryReminderLater(); };
+  a.recovery_reminder_later = [this] { cards_.OnReminderLater(); };
   a.device_removed_relink = [this] { device_removed_.Relink(); };
   a.device_removed_ok = [this] { device_removed_.Ok(); };
-  a.update_card_open = [this] { OnUpdateCardOpen(); };
-  a.update_card_later = [this] { OnUpdateCardLater(); };
-  a.home_open_favorite = [this](const int index) { OpenHomeFavorite(index); };
-  a.home_open_calls = [this] { OpenHomeCalls(); };
+  a.update_card_open = [this] { cards_.OnUpdateOpen(); };
+  a.update_card_later = [this] { cards_.OnUpdateLater(); };
+  a.home_open_favorite = [this](const int index) { home_.OpenFavorite(index); };
+  a.home_open_calls = [this] { home_.OpenCalls(); };
   a.home_open_chats = [this] { ShellSelectNavTab(NavTab::Sessions); };
-  a.home_open_mentions = [this] { OpenHomeMentions(); };
-  a.home_edit_open = [this] { OpenHomeEdit(); };
-  a.home_widget_remove = [this](const std::string& id) { SaveHomeLayout(RemoveHomeWidget(HomeLayout(), id)); };
-  a.home_widget_add = [this](const std::string& id) { SaveHomeLayout(AddHomeWidget(HomeLayout(), id)); };
-  a.home_edit_drag_start = [this](const std::string& id) { OnHomeEditDragStart(id); };
-  a.home_edit_held_slot = [this]() { return HomeEditHeldSlot(); };
-  a.home_edit_move = [this](const size_t slot) { OnHomeEditMove(slot); };
-  a.home_edit_drag_end = [this] { OnHomeEditDragEnd(); };
+  a.home_open_mentions = [this] { home_.OpenMentions(); };
+  a.home_edit_open = [this] { home_.OpenEdit(); };
+  a.home_widget_remove = [this](const std::string& id) { home_.RemoveWidget(id); };
+  a.home_widget_add = [this](const std::string& id) { home_.AddWidget(id); };
+  a.home_edit_drag_start = [this](const std::string& id) { home_.OnEditDragStart(id); };
+  a.home_edit_held_slot = [this]() { return home_.EditHeldSlot(); };
+  a.home_edit_move = [this](const size_t slot) { home_.OnEditMove(slot); };
+  a.home_edit_drag_end = [this] { home_.OnEditDragEnd(); };
   return a;
 }
 
@@ -7962,7 +7430,7 @@ bool ChatController::Setup(ui::Context* context) {
     ask_ai_.SetFakeAnswers(DemoAskAiAnswer); // the demo app has no AI backend
   }
 
-  if (!RegisterChatShellModel(context, shell_, MakeChatShellActions(), MakeChatAnswerActions(), home_edit_)) {
+  if (!RegisterChatShellModel(context, shell_, MakeChatShellActions(), MakeChatAnswerActions(), home_.EditDrag())) {
     return false;
   }
 
@@ -8518,7 +7986,7 @@ void ChatController::Shutdown() {
   }
   video_bubble_thread_.clear();
   messaging_ready_ = false;
-  recovery_phrase_present_.reset();
+  cards_.ForgetRecoveryPhrase();
   device_removed_.Forget();
   ++messaging_session_; // a task result still on its way is dropped
   if (ready_tasks_) {

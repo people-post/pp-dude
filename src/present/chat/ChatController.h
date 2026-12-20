@@ -17,6 +17,9 @@
 #include "platform/ui/DropCollector.h"
 #include "present/chat/AgentTurnController.h"
 #include "present/chat/AskAiPanel.h"
+#include "present/chat/ChatListCards.h"
+#include "present/chat/HomeFeed.h"
+#include "present/chat/SessionRowDisplay.h"
 #include "core/runtime/BackgroundActivity.h"
 #include "view/chat/AttachmentPreparing.h"
 #include "present/chat/CameraCaptureFlow.h"
@@ -107,15 +110,14 @@ class Element;
 
 namespace pp::dude::present {
 
-/** One chats-list row as the RML binds it (letter avatar, or the person's photo when `icon_path` is set). */
-SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from);
-
 class ChatController : public Module,
                        private AgentTurnHost,
                        private ChatMenusHost,
                        private AskAiPanelHost,
                        private GroupInfoPageHost,
-                       private GroupLeaveSheetHost {
+                       private GroupLeaveSheetHost,
+                       private HomeFeedHost,
+                       private ChatListCardsHost {
 public:
   using AgentConfig = AgentTurnController::AgentConfig;
 
@@ -243,16 +245,16 @@ public:
   void PrefillDraft(const std::string& text);
   void OnHomeTabActivated();
   /** Edit Home (DESIGN-pp-ui 8.16): the Home widgets on and off Home; Home's "Edit" and Me → Appearance. */
-  void OpenHomeEdit();
+  void OpenHomeEdit() { home_.OpenEdit(); }
   /** A tap on a message's emoji: the sheet that lists who reacted (grouped by emoji). */
   void OpenReactors(const std::string& message_id);
   /** The profile preferences changed (a contact starred, Edit Home): Home's widgets are drawn again. */
-  void OnHomePrefsChanged();
+  void OnHomePrefsChanged() { home_.OnPrefsChanged(); }
   /** The Chats page card "save your recovery phrase" (RecoveryReminder.h); "Later" counts toward its one repeat. */
-  bool RecoveryReminderShows();
-  void OnRecoveryReminderLater();
+  bool RecoveryReminderShows() { return cards_.ReminderShows(); }
+  void OnRecoveryReminderLater() { cards_.OnReminderLater(); }
   /** The account state (AccountGate): the recovery-phrase card shows only for a registered identity. */
-  void SetAccountRegistered(bool registered);
+  void SetAccountRegistered(bool registered) { cards_.SetAccountRegistered(registered); }
   /** Unsent work only this session holds (the composer's text, another chat's draft, a picture waiting). */
   bool HasUnsentWork() const;
   /**
@@ -260,11 +262,11 @@ public:
    * (when there is a usable one), "Later" hides it on the recovery card's rhythm. RefreshUpdateCard draws it anew
    * (the advice changed).
    */
-  void BindUpdateCard(UpdateCardPorts ports);
-  bool UpdateCardShows();
-  void RefreshUpdateCard();
-  void OnUpdateCardOpen();
-  void OnUpdateCardLater();
+  void BindUpdateCard(UpdateCardPorts ports) { cards_.BindUpdateCard(std::move(ports)); }
+  bool UpdateCardShows() { return cards_.UpdateShows(); }
+  void RefreshUpdateCard() { cards_.RefreshUpdate(); }
+  void OnUpdateCardOpen() { cards_.OnUpdateOpen(); }
+  void OnUpdateCardLater() { cards_.OnUpdateLater(); }
   /**
    * The Chats page notice that this device was taken off its account (DeviceRemovedNotice): checked at every messaging
    * start and whenever the device list changes; "Link again" hands over to the reset flow, "OK" hides it this launch.
@@ -331,7 +333,7 @@ public:
     forward_progress_.BindFlowCoordinator(ports);
     flow_coordinator_ = std::move(ports);
   }
-  // By value, not by reference: Home callers pass a reference into home_favorites_ / home_summary_, and selecting
+  // By value, not by reference: Home callers pass a reference into HomeFeed's favourites / summary, and selecting
   // from Home first switches to the Chats tab, which rebuilds those containers -- the reference would dangle before
   // SelectThread hashes it (B161: SIGSEGV in PrefsOf's hash lookup, phones only).
   void OnSelectThread(std::string thread_id);
@@ -407,48 +409,6 @@ private:
                      bool show_error_text = false);
   /** Copy the presenter's chats list into the shell's data model. */
   void ApplySessionList();
-  /** The phone Home widgets' data from the chats list (Recent chats, Mentions, New people, Favorites). */
-  void ApplyHomeToday(const ChatListScreen& list);
-  /** Which Home widgets show and in which order, the calls' and briefs' lines, and Edit Home's rows. */
-  void ApplyHomeWidgets();
-  /** Favorites: starred contacts (the star order) then recent chats with contacts; a starred one is looked up here. */
-  void ApplyHomeFavorites(const std::vector<ChatSessionRow>& rows);
-  /** Sizes the 关注联系人 avatars from the window width (four across the card); dirties them when they change. */
-  void SyncHomeFavoriteSize();
-  /** Phones, Home shown, Calls kept: reads the newest calls on a worker and draws the Calls widget. */
-  void RefreshHomeCalls();
-  /**
-   * Phones, Home shown: reads the profile's briefs cache once and, when it is over a day old (or for another
-   * language), fetches the article feed again on a worker (DESIGN-pp-ui 8.16).
-   */
-  void RefreshHomeBrief();
-  /** The article feed of the UI language ("cn" / "en"). */
-  static std::string HomeBriefFeed();
-  /** A tap on a headline: its article through the usual open-link confirm; with no link, the feed in the AI chat. */
-  void OpenHomeBrief(int index);
-  /** A tap on the "New people" line: the first chat with unread messages from someone who is not a contact. */
-  void OpenHomeNewPeople();
-  /** A favourite's avatar: their newest chat, or (none yet) a new one as the contact page's Message starts. */
-  void OpenHomeFavorite(int index);
-  /** The Calls widget: the chat of the newest call. */
-  void OpenHomeCalls();
-  /** The Mentions widget: the chat, at its oldest unread mention. */
-  void OpenHomeMentions();
-  /** The widgets the user keeps on Home and their order (profile preferences; device-only). */
-  HomeWidgetLayout HomeLayout() const;
-  /** Saves an Edit Home change, redraws Home, and reads / fetches what a widget put back needs. */
-  void SaveHomeLayout(const HomeWidgetLayout& layout);
-  /**
-   * Edit Home's drag handles: a press on `id`'s handle lifts its row; while the finger moves the row takes the place
-   * of the row nearest the finger (the list redraws in that order); let go, the order is saved.
-   */
-  void OnHomeEditDragStart(const std::string& id);
-  /** The held widget's slot on Edit Home (none: no drag), and its move to `slot`. */
-  std::optional<size_t> HomeEditHeldSlot() const;
-  void OnHomeEditMove(size_t slot);
-  void OnHomeEditDragEnd();
-  /** Edit Home's rows from `layout` (the drag's working order while a handle is held). */
-  void ApplyHomeEditRows(const HomeWidgetLayout& layout);
   void OnToggleArchived();
   void OnToggleArchivedAi();
   void OnSessionsSearchChanged();
@@ -1085,15 +1045,11 @@ private:
   MessagingUiPorts messaging_ui_;
   ChatState chat_;
   ShellState shell_;
+  HomeFeed home_{*this, shell_};       // the phone Home page's widgets and Edit Home
+  ChatListCards cards_{*this, shell_}; // the recovery-phrase and update cards over the chats list
   bool messaging_ready_ = false;
-  /** Whether this device holds a recovery phrase: one vault read per messaging session / identity change. */
-  std::optional<bool> recovery_phrase_present_;
-  UpdateCardPorts update_card_;
   DeviceRemovedNotice device_removed_{[this] { OnDeviceRemovedNoticeChanged(); }};
   void OnDeviceRemovedNoticeChanged();
-  /** machine.json's memory of "Later", read when the announced version changes (not on every list refresh). */
-  UpdateCardState update_card_state_;
-  std::optional<std::string> update_card_state_for_;
   /**
    * One up per WireMessagingBindings (and when messaging goes away): a messaging-ready task's result is stored only
    * when the session it started in is still this one (MessagingReadyTasks).
@@ -1281,6 +1237,24 @@ private:
   // AgentTurnHost, ChatMenusHost
   ConversationsFacade* Facade() const override { return facade_; }
   bool MessagingIsReady() const override { return messaging_ready_; }
+  // HomeFeedHost / ChatListCardsHost
+  const SessionStore* ProfileStore() const override { return session_store_; }
+  SessionStore* ProfileStore() override { return session_store_; }
+  const ChatListScreen& HomeChatList() const override { return presenter_.List(); }
+  std::function<std::vector<call_queries::RecentCall>()> HomeRecentCallsReader(size_t limit) override {
+    return call_actions_.recent_calls_reader ? call_actions_.recent_calls_reader(limit) : nullptr;
+  }
+  std::optional<float> HomePageWidthDp() const override;
+  void HomeOpenChat(std::string thread_id) override { OnSelectThread(std::move(thread_id)); }
+  void HomeMessageContact(const std::string& contact_id) override {
+    if (contacts_notify_.message_contact) {
+      contacts_notify_.message_contact(contact_id);
+    }
+  }
+  void HomeOpenTrustedUrl(const std::string& url) override { OpenTrustedUrl(url); }
+  void HomeAskBriefs() override { SendSuggestionAction("articles"); }
+  void HomeToast(const std::string& text) override { ShowToast(text); }
+  int HomeOpenSheet(const PaneSpec& spec, std::function<void()> closed) override;
   void MintBriefGuestKey(const std::string& llm_base_url) override {
     if (ready_tasks_) {
       ready_tasks_->MintBriefKey(llm_base_url);
@@ -1292,24 +1266,8 @@ private:
     }
   }
   bool skip_link_confirm_this_run_ = false; // set from the confirm dialog's checkbox; never persisted
-  // Phone Today page (DESIGN-pp-ui 8.16): the last unread summary and the Today's briefs cache.
-  HomeTodaySummary home_summary_;
-  std::vector<HomeFavorite> home_favorites_;
-  /** The newest calls as last read (RefreshHomeCalls), and whether a read is running. */
-  std::vector<call_queries::RecentCall> home_calls_;
-  bool home_calls_reading_ = false;
-  bool home_calls_again_ = false; // asked again while a read ran: read once more when it ends
-  /** The order being dragged in Edit Home (saved when the handle is let go); none while no handle is held. */
-  std::optional<HomeWidgetLayout> home_edit_drag_;
-  std::string home_edit_drag_id_;
-  /** The held row on the page: it follows the finger, the rows it passes slide, it settles on release. */
-  ::pp::dude::view::HomeEditDrag home_edit_;
-  HomeBriefCache home_brief_;
-  std::string home_brief_dir_; // the profile directory the cache was read from
-  bool home_brief_fetching_ = false;
-  int64_t home_brief_failed_ms_ = 0; // the last fetch that failed (util::MonotonicNowMs); 0 none
-  int reactors_layer_ = -1;          // the reactions sheet while it is open
-  std::string reactors_message_id_;  // the message it lists
+  int reactors_layer_ = -1;                 // the reactions sheet while it is open
+  std::string reactors_message_id_;         // the message it lists
   /** The news reader while it is open: its chat, the list it walks (one item for a news pick) and where it is. */
   struct NewsReaderOpen {
     std::string thread_id;
@@ -1322,7 +1280,6 @@ private:
   std::map<std::string, std::string> news_reading_url_; // AI thread -> the URL its running news read reads
   std::map<std::string, NewsReads> news_reads_;         // AI thread -> its read items (NewsReadsOf)
   std::map<std::string, NewsStreamText> news_streams_;  // AI thread -> its running read's text so far (never stored)
-  int home_edit_layer_ = -1;                            // the Edit Home sheet while it is open
   bool local_action_in_flight_ = false; // a row action (Add / Message) is waiting on its directory lookup
   bool focus_draft_after_sync_ = false;
   std::optional<int64_t> last_escape_ms_;          // a second Escape within kDoubleEscapeWindowMs stops the turn
@@ -1339,7 +1296,6 @@ private:
   SessionListWindow session_window_;             // how many rows of the chats list the sidebar draws
   SessionListWindow ai_session_window_;       // how many AI conversations the drawer (or the desktop's AI list) draws
   ThreadDrafts drafts_;                       // unsent text per conversation; the composer widget is shared
-  bool account_registered_ = false;           // AccountGate's state (SetAccountRegistered)
   std::map<std::string, std::string> quotes_; // a quote being replied to, per conversation, while another is shown
   void StashComposerExtras(const std::string& key);
   void RestoreComposerExtras(const std::string& key);

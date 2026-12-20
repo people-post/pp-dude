@@ -53,13 +53,21 @@ TEST(OpenLinkSourceTest, OwnFeedLinksOpenWithoutAPrompt) {
   ASSERT_FALSE(source.empty()) << "ChatController.cpp not found under PP_SOURCE_DIR";
   // Home's brief and an AI answer's link: the trusted path, never the confirm.
   // The news reader's "Open original" is the item's own URL from the AI assistant's answer.
-  for (const char* signature : {"void ChatController::OpenHomeBrief(", "void ChatController::OpenChatLinkIn(",
-                                "void ChatController::OpenNewsOriginal("}) {
+  for (const char* signature : {"void ChatController::OpenChatLinkIn(", "void ChatController::OpenNewsOriginal("}) {
     const auto body = FunctionBody(source, signature);
     ASSERT_TRUE(body.has_value()) << signature << " not found";
     EXPECT_NE(body->find("OpenTrustedUrl("), std::string::npos) << signature;
     EXPECT_EQ(body->find("ConfirmAndOpenUrl("), std::string::npos) << signature;
   }
+  const auto brief = FunctionBody(ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/HomeFeed.cpp"),
+                                  "void HomeFeed::OpenBrief(");
+  ASSERT_TRUE(brief.has_value()) << "HomeFeed::OpenBrief not found";
+  EXPECT_NE(brief->find("host_.HomeOpenTrustedUrl("), std::string::npos);
+  EXPECT_EQ(brief->find("ConfirmAndOpenUrl("), std::string::npos);
+  // The host's side: the trusted path, never the confirm.
+  EXPECT_NE(ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.h")
+                .find("void HomeOpenTrustedUrl(const std::string& url) override { OpenTrustedUrl(url); }"),
+            std::string::npos);
   // An article card's button is trusted only when the AI assistant wrote the message.
   const auto action = FunctionBody(source, "void ChatController::HandleLocalActionIn(");
   ASSERT_TRUE(action.has_value());
