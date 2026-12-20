@@ -102,5 +102,9 @@ block of its own (DESIGN § PDF): our two Chinese documents, a Chrome-printed pa
 with tables, short lines, indented starts and two-line labels kept as drawn, and the gaps between paragraphs drawn
 (`scripts/dev/page_shot.sh`). Chrome's files have their paragraph gaps read too (their page is turned over).
 
+**A simple view says so.** An attachment's HTML or PDF page says above its text that it is a simple view kept in the app
+for privacy, and that another app shows everything but gets a copy (DESIGN, "A simple view says so"); English and
+Chinese drawn (`scripts/dev/page_shot.sh ... attachment FILE`, `--language`).
+
 Not yet: ir4 (the renderer decision, IR007: a decision, not code). Tried on an iPhone: pinch zoom (2026-12-20); the pull
 and the edge swipe are not yet tried on a device. Not tried: trackpads.

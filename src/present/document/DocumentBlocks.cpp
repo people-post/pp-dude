@@ -984,6 +984,7 @@ std::vector<DocumentBlock> DocumentBlocksOf(const DocumentFormat format, const s
 ReadDocument ReadDocumentOf(std::string title, const DocumentFormat format, const std::string_view bytes) {
   ReadDocument read;
   read.title = std::move(title);
+  read.simple_view = format == DocumentFormat::Html || format == DocumentFormat::Pdf;
   if (format == DocumentFormat::Pdf) {
     PdfText pdf = PdfReadText(bytes);
     read.blocks = SplitLongBlocks(std::move(pdf.blocks));

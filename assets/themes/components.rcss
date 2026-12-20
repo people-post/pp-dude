@@ -14128,6 +14128,13 @@ input.checkbox {
   padding-top: 1px;
 }
 
+/* A simple view says so above the document (an attachment's HTML or PDF): quiet, one short paragraph. */
+.document-lead {
+  margin: 0 0 16dp 0;
+  font-size: 13dp;
+  line-height: 18dp;
+}
+
 .document-note {
   margin-top: 48dp;
   font-size: 15dp;

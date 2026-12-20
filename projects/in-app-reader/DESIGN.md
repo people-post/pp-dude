@@ -42,6 +42,13 @@ item). The first use says, once, what it means: the other app gets a copy it can
 file (a PDF with no readable text, a file over the size limit, bytes that are not what the name says), the page says
 so and offers the same item. Nothing falls back to another app by itself.
 
+**A simple view says so** (added 2026-12-20 at Hongwei's suggestion). An attachment's HTML or PDF page says above
+its blocks, in a quiet line, why it looks plain: a simple view kept inside the app so the file stays private, its text
+and structure but not its full look, and that another app shows everything but gets a copy (`document.simple_view`,
+`ReadDocument::simple_view`). Full support of either format would mean a web engine or a PDF renderer (IR007, IR009):
+the trade is privacy and a small, bounded reader against the file's look. Text and Markdown are shown whole and say
+nothing; the app's own pages (licences, Help) have no other app to offer and say nothing.
+
 **Size first, then bytes in memory** (IR003, IR006). The size limit is checked before anything is decrypted, from
 the declared size (`AttachmentInfoForMessage`) and the stored copy's size (`AttachmentStoredBytes`): a 2 GB video
 renamed `.txt` is refused without reading it. Then the reader reads the plaintext with `StoredAttachmentPlaintext`

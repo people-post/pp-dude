@@ -171,7 +171,10 @@ void DocumentPages::Show(const ReadDocument& document) {
   }
   shown_source_ = document.source;
   const std::string note = document.note_key.empty() ? std::string() : view::ViewText(document.note_key);
-  model_.Show(std::move(rows), note.c_str(), document.source.has_value());
+  // Only an attachment's page says it is a simple view: its "Open in another app" is the other choice.
+  const std::string lead =
+      document.source && document.simple_view ? view::ViewText(kDocumentSimpleViewLead) : std::string();
+  model_.Show(std::move(rows), note.c_str(), document.source.has_value(), lead.c_str());
 }
 
 void DocumentPages::OpenElsewhere() {

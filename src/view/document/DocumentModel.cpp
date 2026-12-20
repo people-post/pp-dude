@@ -46,6 +46,7 @@ void DocumentModel::Bind(ui::DataModelConstructor& ctor) {
   ctor.RegisterArray<std::vector<Row>>();
   ctor.Bind("document_blocks", &rows_);
   ctor.Bind("document_note", &note_);
+  ctor.Bind("document_lead", &lead_);
   ctor.Bind("document_open_elsewhere", &open_elsewhere_);
   ctor.Bind("document_top_space", &top_space_);
   ctor.BindEventCallback("document_scroll", [this](ui::DataModelHandle, ui::Event& event, const ui::VariantList&) {
@@ -58,7 +59,7 @@ void DocumentModel::Bind(ui::DataModelConstructor& ctor) {
   });
 }
 
-void DocumentModel::Show(std::vector<Row> rows, ui::String note, const bool open_elsewhere) {
+void DocumentModel::Show(std::vector<Row> rows, ui::String note, const bool open_elsewhere, ui::String lead) {
   if (rows.empty() || rows != all_rows_) {
     all_rows_ = std::move(rows);
     std::vector<size_t> sizes;
@@ -75,10 +76,12 @@ void DocumentModel::Show(std::vector<Row> rows, ui::String note, const bool open
     window_.Reset(sizes);
   }
   note_ = all_rows_.empty() ? std::move(note) : ui::String();
+  lead_ = all_rows_.empty() ? ui::String() : std::move(lead);
   open_elsewhere_ = open_elsewhere;
   ApplyWindow();
   DataModelHost& host = DataModelHost::Instance();
   host.Dirty(kModel, "document_note");
+  host.Dirty(kModel, "document_lead");
   host.Dirty(kModel, "document_open_elsewhere");
 }
 

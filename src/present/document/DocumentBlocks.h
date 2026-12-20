@@ -158,6 +158,11 @@ struct ReadDocument {
   std::string note_key;
   /** Read from a chat's attachment: popped at the lock (IR008), and "Open in another app" offered (IR002). */
   std::optional<DocumentSource> source;
+  /**
+   * A simple view: the format holds more than the reader shows (HTML's look, a PDF's pages as drawn; IR007, IR009).
+   * An attachment's page says so above its blocks (kDocumentSimpleViewLead), beside the offer of another app.
+   */
+  bool simple_view = false;
 };
 
 /** The note keys a page says with no blocks. */
@@ -166,6 +171,8 @@ inline constexpr const char* kDocumentPdfNoTextNote = "document.pdf_no_text";
 inline constexpr const char* kDocumentHtmlNeedsScriptsNote = "document.html_needs_scripts";
 inline constexpr const char* kDocumentTooLargeNote = "document.too_large";
 inline constexpr const char* kDocumentUnreadableNote = "document.unreadable";
+/** Said above a simple view's blocks (ReadDocument::simple_view): why it is simple, and what another app costs. */
+inline constexpr const char* kDocumentSimpleViewLead = "document.simple_view";
 
 /** `format`'s `bytes` read: its blocks, and with none the note that says why (a PDF with bytes has no text). */
 ReadDocument ReadDocumentOf(std::string title, DocumentFormat format, std::string_view bytes);

@@ -2135,6 +2135,7 @@ input.checkbox:checked {
   color: #000000;
 }
 
+.document-lead,
 .document-note,
 .document-marker {
   color: #3c3c4399;
