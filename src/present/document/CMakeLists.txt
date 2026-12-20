@@ -12,3 +12,8 @@ pp_browser_add_feature_library(pp_dude_present_document
     ZLIB::ZLIB)
 
 pp_add_test_subdirectory(tests)
+
+# The readers' libFuzzer targets (-DPP_FUZZ=ON, cmake/Fuzz.cmake; IR005).
+if(PP_FUZZ)
+  add_subdirectory(fuzz)
+endif()
