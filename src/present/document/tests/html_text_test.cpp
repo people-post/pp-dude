@@ -105,6 +105,29 @@ TEST(HtmlTextTest, WhiteSpaceIsCollapsedOutsidePre) {
 
 // What browsers forgive is read too: no html, head or body, unclosed elements, a head never closed, a lone '<', end
 // tags with nothing open, upper case and attributes with or without quotes.
+// A heading's number label, which the page's style set apart, gets a space before the title. Sibling spans stay
+// joined, though a flex row would set them apart: rich-text exports cut sentences and words into spans, and the markup
+// cannot tell the two apart without the style.
+TEST(HtmlTextTest, AHeadingsLabelIsKeptApartAndSiblingSpansStayJoined) {
+  EXPECT_EQ(HtmlBlocks("<h2><span class=\"no\">一</span>账本是什么</h2><h3><span>2.</span> <b>Two</b></h3>"),
+            (std::vector<DocumentBlock>{{Kind::Heading, 2, "", "一 账本是什么"}, {Kind::Heading, 3, "", "2. Two"}}));
+  EXPECT_EQ(HtmlBlocks("<h1>Title <span>v2</span>beta</h1>"),
+            (std::vector<DocumentBlock>{{Kind::Heading, 1, "", "Title v2beta"}}))
+      << "only a span that starts the heading is a label";
+  EXPECT_EQ(HtmlBlocks("<h2><span class=\"c1\">账本</span><span class=\"c2\">是什么</span></h2>"),
+            (std::vector<DocumentBlock>{{Kind::Heading, 2, "", "账本是什么"}}))
+      << "a heading of rich-text runs: a span after the first is no title";
+  EXPECT_EQ(HtmlBlocks("<p><span>重要</span><span>的事情</span></p><p><span class=c1>Ex</span><span class=c2>ample"
+                       "</span></p>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "重要的事情"}, {Kind::Paragraph, 0, "", "Example"}}))
+      << "a rich-text export's runs";
+  EXPECT_EQ(HtmlBlocks("<div class=\"meta\"><span>用户简介</span><span>2026 年 12 月</span></div>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "用户简介2026 年 12 月"}}))
+      << "a flex row's pieces too: only a block between them breaks them apart";
+  EXPECT_EQ(HtmlBlocks("<p>Un<span>believ</span>able, <b>bold</b><i>italic</i></p>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "Unbelievable, bolditalic"}}));
+}
+
 TEST(HtmlTextTest, ATolerantReaderReadsUntidyPages) {
   EXPECT_EQ(HtmlBlocks("just text"), (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "just text"}}));
   EXPECT_EQ(HtmlBlocks("<HTML><HEAD><TITLE>t</TITLE><BODY><P CLASS=x>One<P>Two</div></span>"),

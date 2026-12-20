@@ -1,5 +1,6 @@
 #include "present/document/PdfText.h"
 
+#include "present/document/CjkRadicals.h"
 #include "present/document/PdfFonts.h"
 #include "present/document/PdfObjects.h"
 
@@ -477,14 +478,22 @@ std::vector<Page> PagesOf(PdfDocument& document) {
   return pages;
 }
 
-void AddPage(std::vector<DocumentBlock>& blocks, std::string text) {
+/** The document's language (the catalog's /Lang) as the forms its Han characters take. */
+HanRegion RegionOf(PdfDocument& document) {
+  const PdfObject root = document.Resolve(document.Trailer().Get("Root"));
+  const PdfObject lang = document.Resolve(root.Get("Lang"));
+  return lang.Is(PdfObject::Type::String) ? HanRegionOfLanguage(PlainString(lang.text.str())) : HanRegion::Unicode;
+}
+
+/** A page's text as read, its CJK radicals as the ideographs they were drawn as (WithUnifiedIdeographs). */
+void AddPage(std::vector<DocumentBlock>& blocks, const std::string& text, const HanRegion region) {
   if (text.empty()) {
     return;
   }
   if (!blocks.empty()) {
     blocks.push_back({DocumentBlock::Kind::Rule, 0, {}, {}});
   }
-  blocks.push_back({DocumentBlock::Kind::Lines, 0, {}, std::move(text)});
+  blocks.push_back({DocumentBlock::Kind::Lines, 0, {}, WithUnifiedIdeographs(text, region)});
 }
 
 } // namespace
@@ -508,6 +517,7 @@ PdfText PdfReadText(const std::string_view bytes) {
   }
   Spend spend;
   TextReader reader(document, spend);
+  const HanRegion region = RegionOf(document);
   const std::vector<Page> pages = PagesOf(document);
   for (const Page& page : pages) {
     // Each part is decoded once (PdfDocument::StreamData keeps it), so a part listed 200000 times is shared, and
@@ -525,7 +535,7 @@ PdfText PdfReadText(const std::string_view bytes) {
         }
       }
     }
-    AddPage(read.blocks, reader.Read(contents, page.resources));
+    AddPage(read.blocks, reader.Read(contents, page.resources), region);
   }
   if (pages.empty()) {
     // No page tree: every stream that draws text, in file order, as a page of its own.
@@ -536,7 +546,7 @@ PdfText PdfReadText(const std::string_view bytes) {
       }
       std::vector<std::shared_ptr<const PdfStreamBytes>> contents;
       contents.push_back(std::move(data));
-      AddPage(read.blocks, reader.Read(contents, PdfObject{}));
+      AddPage(read.blocks, reader.Read(contents, PdfObject{}), region);
     }
   }
   return read;

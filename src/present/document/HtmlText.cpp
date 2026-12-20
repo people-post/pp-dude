@@ -432,6 +432,7 @@ private:
     const Tag tag = TagOf(name);
     Attributes attributes;
     at = ReadAttributes(at, tag, attributes);
+    Spans(name == "span", closing);
     if (closing) {
       EndTag(tag);
       return at;
@@ -705,11 +706,37 @@ private:
     return negative ? -number : number;
   }
 
+  /**
+   * A heading's number label (`<h2><span class="no">1</span>Title</h2>`) is set apart by the page's style; with the
+   * style gone, a space keeps it from the title. Only a span that starts the heading's text and is followed by text
+   * outside a span counts (a heading made of spans is runs: no space). Sibling spans stay joined: rich-text exports
+   * (word processors, saved articles) cut a sentence, even a word, into spans.
+   */
+  void Spans(const bool span, const bool closing) {
+    if (!span || skip_ > 0 || pre_ > 0) {
+      return;
+    }
+    if (!closing) {
+      if (label_ended_) {
+        label_ended_ = false; // a second span: the heading is runs of text, not a label and a title
+        return;
+      }
+      label_span_ = heading_ > 0 && buffer_.empty();
+    } else if (label_span_) {
+      label_ended_ = true;
+      label_span_ = false;
+    }
+  }
+
   // Text.
 
   void Text(const std::string& text) {
     if (skip_ > 0 || text.empty()) {
       return;
+    }
+    if (label_ended_ && text.find_first_not_of(" \t\n\r\f") != std::string::npos) {
+      label_ended_ = false;
+      Space(); // a heading's label before its title
     }
     if (pre_ > 0 && table_ == 0) {
       for (size_t k = 0; k < text.size(); ++k) {
@@ -792,6 +819,8 @@ private:
 
   /** The text so far as a block of the kind its place says. */
   void Flush() {
+    label_span_ = false;
+    label_ended_ = false;
     if (table_ > 0) {
       return; // a table's text goes into its cells
     }
@@ -875,6 +904,8 @@ private:
   int table_ = 0;
   std::string buffer_;
   bool pending_space_ = false;
+  bool label_span_ = false;  ///< the open span started a heading's text
+  bool label_ended_ = false; ///< that span ended; the heading's text that follows gets a space before it
   std::vector<std::string> cells_;
   std::string rows_;
 };

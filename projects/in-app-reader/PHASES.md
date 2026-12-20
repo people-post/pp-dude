@@ -22,12 +22,13 @@ every step leaves the app working. Builds on the document page (`present/documen
   `.htm`, `.xhtml`, text/html and application/xhtml+xml read on the document page; the encodings; a page with nothing
   without its scripts says so. Fuzz target and seed corpus. Tests: scripts, styles and remote pictures leave nothing;
   deep nesting and unclosed tags stay bounded.
-- [ ] **ir6 Our own documents read cleanly.** PDF: CJK radical and stroke code points in a page's text become the
+- [x] **ir6 Our own documents read cleanly.** PDF: CJK radical and stroke code points in a page's text become the
   unified ideographs they stand for (`CjkRadicals`: Unicode's EquivalentUnifiedIdeograph, and the door radical's
   regional form by the catalog's `/Lang`: 户 zh, 戸 ja), so search and copy get them too (Chrome's PDFs map about one
-  Chinese character in seven there; both of our documents now read as poppler reads them). HTML: a space where two
-  side-by-side pieces would run together (sibling `span`s, a heading's number label). Tests: a small PDF made the way
-  Chrome makes them (Type 3 fonts, radicals in the ToUnicode map); the glued cases from our documents.
+  Chinese character in seven there; both of our documents now read as poppler reads them). HTML: a space between a
+  heading's number label and its title; sibling `span`s stay joined (rich-text exports cut words into spans), so a
+  document of ours that wants two pieces apart puts them in blocks. Tests: a small PDF made the way Chrome makes them
+  (Type 3 fonts, radicals in the ToUnicode map); the label, and the spans that must stay joined.
 - [ ] **ir7 Inline marks and tables** (IR010). Blocks gain inline runs (bold, italic, code) and a table kind (rows,
   cells, header cells, clamped spans); the HTML and Markdown readers fill them; the view writes the markup for them
   with every text escaped. Fuzz targets cover the new kinds. Tests: a hostile table stays bounded; `{{` in a file

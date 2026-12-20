@@ -2,6 +2,7 @@
 # Markdown, HTML, PDF) are plain functions; the PDF's compressed streams are inflated with pp-cpp-third-party's zlib.
 pp_browser_add_feature_library(pp_dude_present_document
   SOURCES
+    CjkRadicals.cpp
     DocumentBlocks.cpp
     DocumentBytes.cpp
     DocumentPages.cpp

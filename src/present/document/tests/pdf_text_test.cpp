@@ -630,5 +630,30 @@ TEST(PdfTextTest, CodesOfMixedLengthsAreSplitByTheirCodespaceRanges) {
             "ABA\xE3\x81\x84");
 }
 
+// Chrome's PDFs (Skia) draw text in Type 3 fonts whose ToUnicode map names a CJK radical's code point where the glyph
+// is the ideograph (the font maps both to one glyph): ⽤ U+2F64 for 用, ⼾ U+2F3E for 户, ⻚ U+2EDA for 页, a stroke ㇒
+// U+31D2 for 丿. Read back they are the ideographs, in the forms of the catalog's /Lang (户 in Simplified Chinese, 戶
+// by Unicode's table with no language).
+TEST(PdfTextTest, ChromesRadicalCodePointsReadAsTheIdeographsOfTheDocumentsLanguage) {
+  const std::string cmap =
+      "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n"
+      "1 begincodespacerange <00> <FF> endcodespacerange\n"
+      "5 beginbfchar <01> <2F64> <02> <2F3E> <03> <2EDA> <04> <31D2> <05> <0041> endbfchar\n"
+      "endcmap CMapName currentdict /CMap defineresource pop end end";
+  const std::string type3 =
+      "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 "
+      "0] /CharProcs << >> /Encoding << /Differences [1 /g1 /g2 /g3 /g4 /g5] >> /FirstChar 1 "
+      "/LastChar 5 /Widths [1000 1000 1000 1000 1000] /ToUnicode 6 0 R >>";
+  const auto read = [&](const std::string& catalog) {
+    std::vector<std::string> objects = Pages({"BT /F1 10 Tf <0102030405> Tj ET"}, type3);
+    objects[0] = catalog;
+    objects.push_back(Stream("", cmap));
+    return Text(PdfBlocks(BuildPdf(objects)));
+  };
+  EXPECT_EQ(read("<< /Type /Catalog /Pages 2 0 R /Lang (zh-CN) >>"), "用户页丿A");
+  EXPECT_EQ(read("<< /Type /Catalog /Pages 2 0 R /Lang (ja) >>"), "用戸页丿A");
+  EXPECT_EQ(read("<< /Type /Catalog /Pages 2 0 R >>"), "用戶页丿A") << "no language: Unicode's table";
+}
+
 } // namespace
 } // namespace pp::dude::present
