@@ -102,7 +102,7 @@ TEST(ChatPictureWiringTest, ATapOpensTheFullPictureFoundFromTheMessage) {
   EXPECT_EQ(open_picture.find("poster"), std::string::npos);
   EXPECT_EQ(open_picture.find("local_path"), std::string::npos);
 
-  const std::string open = Body(kOpener, "void AttachmentOpener::Open(");
+  const std::string open = Body(kOpener, "void AttachmentOpener::OpenIn(");
   const size_t path = open.find("host_.Facade()->AttachmentOpenPathForMessage(thread_id, message_id, &made_view)");
   const size_t file = open.find("PlatformOpenFile(path)");
   ASSERT_NE(path, std::string::npos);
@@ -184,6 +184,35 @@ TEST(ChatPictureWiringTest, AMessageNotDrawnOpensOnTapAndIsLookedUpToSave) {
   EXPECT_NE(lookup.find("facts.attachment(**message)"), std::string::npos) << "ready as the card would say";
 }
 
+// projects/in-app-reader ir1: a text, Markdown or PDF file is read in the app (no save dialog, no other app), also
+// when its row was not drawn; another app only from the page's item; the lock drops what was read.
+TEST(ChatPictureWiringTest, AFileTheAppReadsIsReadAndTheLockDropsIt) {
+  const std::string tap = Body(kOpener, "void AttachmentOpener::Tap(");
+  const size_t read = tap.find("case AttachmentTap::Read:");
+  ASSERT_NE(read, std::string::npos);
+  EXPECT_LT(tap.find("Read(message_id)", read), tap.find("case AttachmentTap::Open:"));
+  const size_t none = tap.find("if (!drawn) {");
+  EXPECT_LT(tap.find("looked->kind == AttachmentExitKind::Document", none), tap.find("DecideAttachmentTap("))
+      << "a row not drawn is looked up before it could go to another app";
+
+  const std::string open = Body(kOpener, "void AttachmentOpener::Open(");
+  EXPECT_NE(open.find("OpenIn(host_.ActiveThreadId(), message_id)"), std::string::npos);
+  const std::string elsewhere = Body(kOpener, "void AttachmentOpener::OpenElsewhere(");
+  EXPECT_NE(elsewhere.find("host_.OpenerElsewhereNoteSeen()"), std::string::npos);
+  EXPECT_NE(elsewhere.find("host_.OpenerMarkElsewhereNoteSeen()"), std::string::npos) << "said once";
+
+  const std::string update = Body(kController, "void ChatController::Update(");
+  const size_t locked = update.find("sends_.DropThumbnailsOnLock(SendsPageRoot())");
+  ASSERT_NE(locked, std::string::npos);
+  EXPECT_NE(update.find("DropReadDocuments()", locked), std::string::npos) << "the lock drops the read pages";
+  for (const char* gone : {"void ChatController::OnProfileDataReset(", "void ChatController::Shutdown("}) {
+    EXPECT_NE(Body(kController, gone).find("DropReadDocuments()"), std::string::npos) << gone;
+  }
+  const std::string drop = Body(kController, "void ChatController::DropReadDocuments(");
+  EXPECT_NE(drop.find("opener_.ForgetReads()"), std::string::npos);
+  EXPECT_NE(drop.find("document_pages_.drop_attachment_pages()"), std::string::npos);
+}
+
 TEST(ChatPictureWiringTest, ShareOfAMessageNotDrawnLooksItUpToo) {
   const std::string share = Body(kOpener, "void AttachmentOpener::Share(");
   EXPECT_NE(share.find("LookUp(message_id)"), std::string::npos);
@@ -196,7 +225,7 @@ TEST(ChatPictureWiringTest, TheSaveAndTheOpenKeepTheirOwnState) {
   const std::string save = Body(kOpener, "void AttachmentOpener::SaveAs(");
   EXPECT_NE(save.find("save_flow_->Begin(host_.ActiveThreadId(), message_id"), std::string::npos);
   EXPECT_EQ(save.find("opening_message_ids_"), std::string::npos);
-  const std::string open = Body(kOpener, "void AttachmentOpener::Open(");
+  const std::string open = Body(kOpener, "void AttachmentOpener::OpenIn(");
   EXPECT_EQ(open.find("save_flow_"), std::string::npos);
 }
 

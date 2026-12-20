@@ -17,6 +17,7 @@ pp_browser_add_feature_library(pp_dude_present
     AttachIntake.cpp
     AttachmentExit.cpp
     AttachmentPicks.cpp
+    AttachmentRead.cpp
     AttachmentRetryNote.cpp
     AvatarCropOutput.cpp
     avatar/AvatarCropController.cpp
@@ -132,6 +133,7 @@ pp_browser_add_feature_library(pp_dude_present
     VoiceSendQueue.cpp
   PUBLIC_LIBS
     pp_dude_view
+    pp_dude_present_document
     pp_dude_scan
     pp_dude_platform
     pp_dude_ai_hub

@@ -2,6 +2,8 @@
 
 #include <ui/base/Types.h>
 
+#include <functional>
+#include <utility>
 #include <vector>
 
 namespace ui {
@@ -30,15 +32,22 @@ public:
   /** Binds the fields into `ctor` (RegisterModel's, or a test's own model). */
   void Bind(ui::DataModelConstructor& ctor);
 
-  /** Shows `rows`; with none, `note` says why. */
-  void Show(std::vector<Row> rows, ui::String note);
+  /** Shows `rows`; with none, `note` says why. `open_elsewhere`: the page offers "Open in another app". */
+  void Show(std::vector<Row> rows, ui::String note, bool open_elsewhere = false);
+  /** "Open in another app" was pressed (document_open_elsewhere). */
+  void SetOnOpenElsewhere(std::function<void()> on_open_elsewhere) {
+    on_open_elsewhere_ = std::move(on_open_elsewhere);
+  }
 
   const std::vector<Row>& rows() const { return rows_; }
   const ui::String& note() const { return note_; }
+  bool open_elsewhere() const { return open_elsewhere_; }
 
 private:
   std::vector<Row> rows_;
   ui::String note_;
+  bool open_elsewhere_ = false;
+  std::function<void()> on_open_elsewhere_;
 };
 
 } // namespace pp::dude::view

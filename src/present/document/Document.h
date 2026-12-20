@@ -17,7 +17,7 @@ DocumentFormat DocumentFormatOfName(std::string_view file_name);
 
 /**
  * A file to show on a document page (DocumentPages): its title in the bar, how to read it, and its bytes. The page
- * keeps it as its route (projects/nav-stacks NV005), so a page shown again reads it again.
+ * reads it once and keeps the blocks (ReadDocument), not the bytes.
  */
 struct Document {
   std::string title;

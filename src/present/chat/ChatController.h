@@ -213,6 +213,10 @@ public:
   void BindUnlockEnsure(UnlockEnsurePorts ports);
   void BindShellNavigation(ShellNavigationPorts ports);
   void BindShellFeedback(ShellFeedbackPorts ports);
+  /** The document pages a text, Markdown or PDF attachment is read on (projects/in-app-reader). */
+  void BindDocumentPages(DocumentPagePorts ports) { document_pages_ = std::move(ports); }
+  /** A read attachment's "Open in another app" (its document page's bar): the system viewer, said once (IR002). */
+  void OpenAttachmentElsewhere(const DocumentSource& source) { opener_.OpenElsewhere(source); }
   /** Push surface snapshot to app ChatShellBridge. Clear via BindSurfaceNotify({}). */
   void BindSurfaceNotify(ChatSurfaceNotifyPorts ports);
   void BindMessagingUi(MessagingUiPorts ports);
@@ -798,13 +802,19 @@ private:
   UnlockEnsurePorts unlock_ensure_;
   ShellNavigationPorts shell_navigation_;
   ShellFeedbackPorts shell_feedback_;
-  /** A chat's attachments opened, saved or shared; how the open chat's attachment rows were last drawn. */
-  AttachmentOpener opener_{*this, shell_feedback_};
+  /** The app's document pages: a file read in the app opens on one (projects/in-app-reader). */
+  DocumentPagePorts document_pages_;
+  /** A chat's attachments opened, read, saved or shared; how the open chat's attachment rows were last drawn. */
+  AttachmentOpener opener_{*this, shell_feedback_, document_pages_};
   // AttachmentOpenerHost
   bool OpenerOpensAiPicture(const std::string& message_id) override {
     return InAiComposerContext() && agent_.OpenAiPicture(message_id);
   }
   bool OpenerPlaysSoundFiles() const override { return voice_playback_->PlaysFiles(); }
+  bool OpenerElsewhereNoteSeen() const override;
+  void OpenerMarkElsewhereNoteSeen() override;
+  /** The lock, a sign-out, a profile switch: what was read in the app goes (IR008). */
+  void DropReadDocuments();
   ChatSurfaceNotifyPorts surface_notify_;
   MessagingUiPorts messaging_ui_;
   ChatState chat_;

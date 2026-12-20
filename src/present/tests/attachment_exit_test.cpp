@@ -38,6 +38,22 @@ TEST(AttachmentExitTest, KindsFollowTheTranscriptsRules) {
             AttachmentExitKind::AudioFile)
       << "the sender's name types a sound file sent as octet-stream";
   EXPECT_EQ(KindOfAttachment("application/gzip", "pp-logs.gz", 30'000, 120, true), AttachmentExitKind::File);
+  EXPECT_EQ(KindOfAttachment("application/pdf", "paper.pdf", 30'000, 120, true), AttachmentExitKind::Document);
+  EXPECT_EQ(KindOfAttachment("text/plain", "notes.txt", 300, 120, true), AttachmentExitKind::Document);
+  EXPECT_EQ(KindOfAttachment("application/octet-stream", "README.md", 300, 120, true), AttachmentExitKind::Document)
+      << "the sender's name types a file the app reads";
+  EXPECT_EQ(KindOfAttachment("text/html", "page.html", 300, 120, true), AttachmentExitKind::File);
+}
+
+TEST(AttachmentExitTest, AFileTheAppReadsIsReadInTheAppOnEveryPlatform) {
+  for (const AttachmentLayout layout : {kDesktop, kPhone}) {
+    for (const bool save_busy : {false, true}) {
+      EXPECT_EQ(DecideAttachmentTap(layout, AttachmentExitKind::Document, true, true, save_busy), AttachmentTap::Read)
+          << "no save dialog, no other app";
+      EXPECT_EQ(DecideAttachmentTap(layout, AttachmentExitKind::Document, false, true, save_busy),
+                AttachmentTap::NotReady);
+    }
+  }
 }
 
 TEST(AttachmentExitTest, ADesktopClickOnAFileSavesAndPicturesAndVideosOpenAsBefore) {
@@ -56,7 +72,7 @@ TEST(AttachmentExitTest, AnOctetStreamMp3ClickedOnADesktopThatPlaysItOpensNoDial
   EXPECT_EQ(DecideAttachmentTap(kDesktop, kind, true, /*plays_in_app=*/true, false), AttachmentTap::PlayInApp);
 }
 
-TEST(AttachmentExitTest, EveryPhoneTapIsAsBefore) {
+TEST(AttachmentExitTest, EveryPhoneTapButAReadIsAsBefore) {
   for (const AttachmentExitKind kind :
        {AttachmentExitKind::Picture, AttachmentExitKind::Video, AttachmentExitKind::AudioFile,
         AttachmentExitKind::Voice, AttachmentExitKind::File}) {
@@ -97,8 +113,9 @@ TEST(AttachmentExitTest, AnAttachmentNotDownloadedYetHasNoWayOutInItsMenu) {
 }
 
 TEST(AttachmentExitTest, SaveAsIsOfferedOnTheDesktopForEveryAttachmentButAVoiceMessage) {
-  for (const AttachmentExitKind kind : {AttachmentExitKind::Picture, AttachmentExitKind::Video,
-                                        AttachmentExitKind::AudioFile, AttachmentExitKind::File}) {
+  for (const AttachmentExitKind kind :
+       {AttachmentExitKind::Picture, AttachmentExitKind::Video, AttachmentExitKind::AudioFile,
+        AttachmentExitKind::Document, AttachmentExitKind::File}) {
     EXPECT_TRUE(DecideMenuEntries(kDesktop, false, kind).save_as);
     EXPECT_FALSE(DecideMenuEntries(kDesktop, false, kind).share);
     EXPECT_FALSE(DecideMenuEntries(kPhone, true, kind).save_as);
@@ -108,8 +125,9 @@ TEST(AttachmentExitTest, SaveAsIsOfferedOnTheDesktopForEveryAttachmentButAVoiceM
 }
 
 TEST(AttachmentExitTest, ShareIsOfferedOnlyWhereThePlatformHasAFileShareSheet) {
-  for (const AttachmentExitKind kind : {AttachmentExitKind::Picture, AttachmentExitKind::Video,
-                                        AttachmentExitKind::AudioFile, AttachmentExitKind::File}) {
+  for (const AttachmentExitKind kind :
+       {AttachmentExitKind::Picture, AttachmentExitKind::Video, AttachmentExitKind::AudioFile,
+        AttachmentExitKind::Document, AttachmentExitKind::File}) {
     EXPECT_TRUE(DecideMenuEntries(kPhone, /*can_share_file=*/true, kind).share);
     EXPECT_FALSE(DecideMenuEntries(kPhone, /*can_share_file=*/false, kind).share);
   }

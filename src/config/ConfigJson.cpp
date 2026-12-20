@@ -531,6 +531,7 @@ Object ProfilePrefsToObject(const ProfilePreferences& prefs) {
   object.set("show_advanced_settings", prefs.show_advanced_settings);
   object.set("onboarding_completed", prefs.onboarding_completed);
   object.set("ai_panel_intro_seen", prefs.ai_panel_intro_seen);
+  object.set("open_elsewhere_note_seen", prefs.open_elsewhere_note_seen);
   object.set("ai_dot_shown", prefs.ai_dot_shown);
   object.set("ai_dot_look", prefs.ai_dot_look);
   object.set("ai_dot_size", prefs.ai_dot_size);
@@ -636,6 +637,7 @@ void ProfilePrefsFromObject(const Object& object, ProfilePreferences& prefs) {
   prefs.show_advanced_settings = object.getIf<bool>("show_advanced_settings").value_or(false);
   prefs.onboarding_completed = object.getIf<bool>("onboarding_completed").value_or(false);
   prefs.ai_panel_intro_seen = object.getIf<bool>("ai_panel_intro_seen").value_or(false);
+  prefs.open_elsewhere_note_seen = object.getIf<bool>("open_elsewhere_note_seen").value_or(false);
   prefs.ai_dot_shown = object.getIf<bool>("ai_dot_shown").value_or(true);
   if (auto look = object.getString("ai_dot_look")) {
     prefs.ai_dot_look = *look;

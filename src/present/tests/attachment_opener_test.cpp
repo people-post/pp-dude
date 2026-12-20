@@ -28,8 +28,11 @@ public:
     return true;
   }
   bool OpenerPlaysSoundFiles() const override { return false; }
+  bool OpenerElsewhereNoteSeen() const override { return note_seen; }
+  void OpenerMarkElsewhereNoteSeen() override { note_seen = true; }
 
   std::string active = "chat-1";
+  bool note_seen = false;
   int syncs = 0;
   std::vector<std::string> confirms, ai_pictures;
 };
@@ -53,7 +56,8 @@ class AttachmentOpenerTest : public ::testing::Test {
 protected:
   FakeOpenerHost host_;
   ShellFeedbackPorts feedback_;
-  AttachmentOpener opener_{host_, feedback_};
+  DocumentPagePorts documents_;
+  AttachmentOpener opener_{host_, feedback_, documents_};
 };
 
 TEST_F(AttachmentOpenerTest, TheRowsRememberedAreTheOpenChatsAndEachDrawRebuildsThem) {

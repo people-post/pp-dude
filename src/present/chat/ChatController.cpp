@@ -1458,6 +1458,29 @@ void ChatController::OnPeerIconsChanged() {
   NotifySurfaceChanged();
 }
 
+void ChatController::DropReadDocuments() {
+  opener_.ForgetReads();
+  if (document_pages_.drop_attachment_pages) {
+    document_pages_.drop_attachment_pages();
+  }
+}
+
+bool ChatController::OpenerElsewhereNoteSeen() const {
+  return session_store_ && session_store_->Snapshot().profile_prefs.open_elsewhere_note_seen;
+}
+
+void ChatController::OpenerMarkElsewhereNoteSeen() {
+  if (!session_store_) {
+    return;
+  }
+  ProfilePreferences prefs = session_store_->Snapshot().profile_prefs;
+  prefs.schema_version = ProfilePreferences::kSchemaVersion;
+  prefs.open_elsewhere_note_seen = true;
+  if (auto saved = session_store_->SaveProfilePrefs(prefs); !saved) {
+    log().warning << "attachment read: could not remember the open-elsewhere note: " << saved.error().message;
+  }
+}
+
 void ChatController::OnProfileDataReset() {
   search_.Close();                                     // nothing decrypted from the old profile stays in memory
   QueueTextureRelease(picture_textures_.UnmountAll()); // the old profile's pictures leave video memory
@@ -1467,6 +1490,7 @@ void ChatController::OnProfileDataReset() {
   sends_.ForgetAll();    // waiting recordings, the bubbles (and their plaintext thumbnails), the pick
   pictures_.ForgetAll(); // the page closes; the queue's rest is released, an item in flight releases its own copy
   news_.ForgetAll();
+  DropReadDocuments(); // a file read in the app is plaintext in memory
   messaging_ready_ = false;
   cards_.ForgetRecoveryPhrase();
   device_removed_.Forget();
@@ -4579,6 +4603,7 @@ void ChatController::Update() {
   }
   if (messaging_ready_ && !MessagingReady()) {
     sends_.DropThumbnailsOnLock(SendsPageRoot());
+    DropReadDocuments(); // a file read in the app is plaintext in memory: its pages go with the lock (IR008)
   }
   if (voice_playback_->Active() && now - last_voice_call_check_ >= std::chrono::milliseconds(250)) {
     last_voice_call_check_ = now;
@@ -4870,6 +4895,7 @@ void ChatController::Shutdown() {
   sends_.ForgetAll();    // waiting recordings, the bubbles (and their plaintext thumbnails), the pick
   pictures_.ForgetAll(); // the page closes; the queue's rest is released, an item in flight releases its own copy
   news_.ForgetAll();
+  DropReadDocuments(); // a file read in the app is plaintext in memory
   messaging_ready_ = false;
   cards_.ForgetRecoveryPhrase();
   device_removed_.Forget();

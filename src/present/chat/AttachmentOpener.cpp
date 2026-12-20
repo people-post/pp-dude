@@ -25,8 +25,9 @@
 
 namespace pp::dude::present {
 
-AttachmentOpener::AttachmentOpener(AttachmentOpenerHost& host, const ShellFeedbackPorts& feedback)
-    : host_(host), feedback_(feedback) {
+AttachmentOpener::AttachmentOpener(AttachmentOpenerHost& host, const ShellFeedbackPorts& feedback,
+                                   const DocumentPagePorts& documents)
+    : host_(host), feedback_(feedback), documents_(documents) {
   redirectLogger("ChatController"); // its lines stay where they were before the opener was its own part
 
   // Desktop "Save as" of a received attachment (DEV/PLAN-received-file-save-as.md): AttachmentSaveFlow decides, these
@@ -85,6 +86,53 @@ AttachmentOpener::AttachmentOpener(AttachmentOpenerHost& host, const ShellFeedba
   };
   share_ports.fail = [](const std::string& text) { UserFeedback::Fail(text); };
   share_flow_ = std::make_unique<AttachmentShareFlow>(std::move(share_ports));
+
+  // A text, Markdown or PDF file read in the app (projects/in-app-reader): the message's declared facts, the stored
+  // copy's size and its plaintext in memory, all on a worker; never a view file. Only sizes and outcomes are logged.
+  AttachmentReadPorts read_ports;
+  read_ports.post_ui = [](std::function<void()> task) { AppRuntime::PostUI(std::move(task)); };
+  read_ports.post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); };
+  read_ports.facts = [this](const std::string& thread_id,
+                            const std::string& message_id) -> std::optional<AttachmentReadFacts> {
+    ConversationsFacade* facade = host_.Facade();
+    if (!facade) {
+      return std::nullopt;
+    }
+    const auto message = facade->GetMessage(thread_id, message_id);
+    if (!message || !*message) {
+      return std::nullopt;
+    }
+    auto fields = ChatPayloadCodec::DecodeAttachmentJson((*message)->payload_json);
+    if (!fields || fields->content_hash.empty()) {
+      return std::nullopt;
+    }
+    AttachmentReadFacts facts;
+    facts.mime = fields->mime;
+    facts.filename = fields->filename;
+    facts.declared_bytes = fields->byte_length;
+    facts.content_hash = std::move(fields->content_hash);
+    return facts;
+  };
+  read_ports.stored_bytes = [this](const std::vector<uint8_t>& content_hash) -> uint64_t {
+    ConversationsFacade* facade = host_.Facade();
+    return facade ? facade->AttachmentStoredBytes(content_hash) : 0;
+  };
+  read_ports.plaintext = [this](const std::vector<uint8_t>& content_hash) -> Roe<ByteVector> {
+    ConversationsFacade* facade = host_.Facade();
+    if (!facade) {
+      return Error("messaging is not ready");
+    }
+    return facade->StoredAttachmentPlaintext(content_hash);
+  };
+  read_ports.show = [this](ReadDocument document) {
+    log().info << "attachment read: " << document.blocks.size() << " blocks"
+               << (document.note_key.empty() ? "" : ", note ") << document.note_key;
+    if (documents_.open) {
+      documents_.open(std::move(document));
+    }
+  };
+  read_ports.fail = [](const std::string& text) { UserFeedback::Fail(text); };
+  read_flow_ = std::make_unique<AttachmentReadFlow>(std::move(read_ports));
 }
 
 void AttachmentOpener::BeginDrawing(const std::string& thread_id) {
@@ -167,11 +215,21 @@ void AttachmentOpener::Tap(const std::string& message_id) {
   }
   const std::optional<DrawnAttachment> drawn = DrawnOf(message_id);
   if (!drawn) {
-    Open(message_id); // not drawn (chat just switched): nothing is known to decide with, as before
+    // Not drawn (chat just switched): a file the app reads is looked up (it never goes to another app by itself);
+    // for anything else nothing is known to decide with, as before.
+    const std::optional<DrawnAttachment> looked = LookUp(message_id);
+    if (looked && looked->kind == AttachmentExitKind::Document && looked->ready) {
+      Read(message_id);
+      return;
+    }
+    Open(message_id);
     return;
   }
   switch (DecideAttachmentTap(CurrentAttachmentLayout(), drawn->kind, drawn->ready, host_.OpenerPlaysSoundFiles(),
                               save_flow_->Busy())) {
+    case AttachmentTap::Read:
+      Read(message_id);
+      return;
     case AttachmentTap::Open:
     case AttachmentTap::PlayInApp: // a sound card drawn as a file row: today's path, never a save dialog
       Open(message_id);
@@ -215,7 +273,36 @@ void AttachmentOpener::Share(const std::string& message_id, const ui::Vector2i p
   (void)share_flow_->Begin(host_.ActiveThreadId(), message_id, drawn->mime, drawn->ready, position.x, position.y);
 }
 
+void AttachmentOpener::Read(const std::string& message_id) {
+  if (!host_.MessagingIsReady() || !host_.Facade() || message_id.empty()) {
+    return;
+  }
+  (void)read_flow_->Begin(host_.ActiveThreadId(), message_id);
+}
+
+void AttachmentOpener::OpenElsewhere(const DocumentSource& source) {
+  if (!host_.MessagingIsReady() || !host_.Facade() || source.message_id.empty()) {
+    return;
+  }
+  if (host_.OpenerElsewhereNoteSeen()) {
+    OpenIn(source.thread_id, source.message_id);
+    return;
+  }
+  host_.ShowConfirm(ViewText("document.open_elsewhere_title"), ViewText("document.open_elsewhere_body"),
+                    [this, source](const bool ok) {
+                      if (!ok) {
+                        return; // said again next time: nothing was opened
+                      }
+                      host_.OpenerMarkElsewhereNoteSeen();
+                      OpenIn(source.thread_id, source.message_id);
+                    });
+}
+
 void AttachmentOpener::Open(const std::string& message_id) {
+  OpenIn(host_.ActiveThreadId(), message_id);
+}
+
+void AttachmentOpener::OpenIn(const std::string& thread_id, const std::string& message_id) {
   if (!host_.MessagingIsReady() || !host_.Facade() || message_id.empty()) {
     return;
   }
@@ -223,7 +310,6 @@ void AttachmentOpener::Open(const std::string& message_id) {
   if (!opening_message_ids_.insert(message_id).second) {
     return;
   }
-  const std::string thread_id = host_.ActiveThreadId();
   const auto tapped = std::chrono::steady_clock::now();
   // The lookup, the decrypt of a stored copy and the checks are blocking work: off the UI thread.
   AppRuntime::PostWorkerNormal([this, thread_id, message_id, tapped]() {
@@ -261,7 +347,7 @@ void AttachmentOpener::Open(const std::string& message_id) {
         UserFeedback::Fail(ViewText("chat.attachment.not_ready"));
         return;
       }
-      if (made_view) {
+      if (made_view && thread_id == host_.ActiveThreadId()) {
         host_.SyncDisplayFromThread(); // the card now has its view (a large video, its poster)
       }
       const auto open_file = [path = *path, is_video, dismiss_preview, needs_confirm]() {

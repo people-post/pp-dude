@@ -14114,6 +14114,13 @@ input.checkbox {
   box-sizing: border-box;
 }
 
+/* "Open in another app" in a split column, the bar's own button (on phones it is in the stack bar, document_bar.rml). */
+.document-actions {
+  justify-content: flex-end;
+  min-height: 44dp;
+  margin-bottom: 10dp;
+}
+
 .document-note {
   margin-top: 48dp;
   font-size: 15dp;

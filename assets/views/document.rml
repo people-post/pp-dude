@@ -1,7 +1,13 @@
 <!-- A file on a page of its own (DocumentPages, model "document"): its blocks top to bottom, as DocumentBlocks reads
      text, Markdown and PDF; a note in their place when there are none. Pushed like any page: its title is in the bar,
-     its back and swipe are the stack's. Very simple for now: one look per kind of block. -->
+     its back and swipe are the stack's. Very simple for now: one look per kind of block. A chat's attachment read here
+     offers "Open in another app" (projects/in-app-reader IR002): on phones in the stack bar (document_bar.rml), in a
+     split column in its own row. -->
 <div class="document-page nav-bar-scroll" data-model="document">
+  <div class="document-actions row only-wide" data-if="document_open_elsewhere">
+    <button class="stack-bar-text-btn" type="button"
+            data-event-click="document_open_elsewhere()">{{i18n:document.open_elsewhere}}</button>
+  </div>
   <p class="document-note" data-if="document_note != ''">{{document_note}}</p>
   <p data-for="block : document_blocks" class="document-block"
      data-class-document-block--h1="block.kind == 'h1'"

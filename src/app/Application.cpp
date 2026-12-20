@@ -2303,6 +2303,13 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   people_picker_->BindShellNavigation(shell_navigation);
   people_picker_->BindShellFeedback(shared_feedback);
   documents_->BindShellNavigation(shell_navigation);
+  // A chat's text, Markdown and PDF files are read on document pages (projects/in-app-reader): the chat opens them and
+  // drops them at the lock; a page's "Open in another app" goes back to the chat.
+  documents_->BindOpenElsewhere([this](const DocumentSource& source) { chat_->OpenAttachmentElsewhere(source); });
+  chat_->BindDocumentPages(DocumentPagePorts{
+      .open = [this](ReadDocument document) { documents_->OpenRead(std::move(document)); },
+      .drop_attachment_pages = [this]() { documents_->DropAttachmentPages(); },
+  });
   people_picker_shell_bridge_->BindApply(MakeShellChromeApplyPorts(shell, "people_picker_chrome"));
   people_picker_->BindSurfaceNotify(PeoplePickerSurfaceNotifyPorts{
       .push_surface = [this](const PeoplePickerSurfaceSnapshot& snap) { people_picker_shell_bridge_->OnSurface(snap); },
@@ -3349,6 +3356,8 @@ bool Application::MountPresenters(ui::Context* context) {
     settings_->BindOpenHomeEdit({});
     chat_->BindShellNavigation({});
     chat_->BindShellFeedback({});
+    chat_->BindDocumentPages({});
+    documents_->BindOpenElsewhere({});
     chat_->BindSurfaceNotify({});
     if (chat_shell_bridge_) {
       chat_shell_bridge_->Clear();

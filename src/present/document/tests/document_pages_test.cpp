@@ -1,12 +1,14 @@
 // Document pages (DocumentPages): a file opens on a page pushed like any page ("document"), titled with its document;
 // the one model shows the top page's blocks and is filled again from a page's document when it comes back on top
-// (projects/nav-stacks NV005); a popped page is forgotten; with nothing to show the page says why.
+// (projects/nav-stacks NV005); a popped page is forgotten; with nothing to show the page says why. An attachment read in
+// the app (projects/in-app-reader) keeps its blocks, offers "Open in another app" and goes at the lock.
 #include "present/document/DocumentPages.h"
 
 #include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 #include "present/types/Names.h"
@@ -23,9 +25,34 @@ protected:
     view::ShellNavigationPorts shell;
     shell.push_page = [this](const view::PaneSpec& spec) {
       pushed_.push_back(spec.key);
+      on_stack_.push_back(next_id_);
       return next_id_++;
     };
+    shell.has_transient = [this](const int page_id) {
+      return std::find(on_stack_.begin(), on_stack_.end(), page_id) != on_stack_.end();
+    };
+    shell.close_transient = [this](const int page_id) {
+      // Pops the page and those over it, each with its popped notice, as ShellHost::CloseTransient.
+      while (!on_stack_.empty()) {
+        const int top = on_stack_.back();
+        on_stack_.pop_back();
+        closed_.push_back(top);
+        pages_.OnPagePopped(top);
+        if (top == page_id) {
+          break;
+        }
+      }
+    };
     pages_.BindShellNavigation(shell);
+    pages_.BindOpenElsewhere([this](const DocumentSource& source) { elsewhere_.push_back(source); });
+  }
+
+  static ReadDocument Read(const std::string& title, const std::string& text, const std::string& message_id) {
+    ReadDocument read;
+    read.title = title;
+    read.blocks.push_back({DocumentBlock::Kind::Lines, 0, "", text});
+    read.source = DocumentSource{"t1", message_id};
+    return read;
   }
 
   std::string Text(const size_t row) const { return pages_.ModelForTest().rows().at(row).text.c_str(); }
@@ -33,6 +60,9 @@ protected:
 
   DocumentPages pages_;
   std::vector<std::string> pushed_;
+  std::vector<int> on_stack_;
+  std::vector<int> closed_;
+  std::vector<DocumentSource> elsewhere_;
   int next_id_ = 7;
 };
 
@@ -68,6 +98,53 @@ TEST_F(DocumentPagesTest, NothingToShowSaysWhy) {
   EXPECT_EQ(std::string(pages_.ModelForTest().note().c_str()), "There is nothing to show in this file.");
   pages_.Open({"Scan", DocumentFormat::Pdf, "%PDF-1.4\n%%EOF\n"});
   EXPECT_EQ(std::string(pages_.ModelForTest().note().c_str()), "This PDF has no text that can be shown here.");
+}
+
+TEST_F(DocumentPagesTest, AReadPageShownAgainIsFilledFromItsBlocks) {
+  // The page keeps blocks only (no bytes to read again): shown again, it is filled from them.
+  const int read = pages_.OpenRead(Read("notes.txt", "kept blocks", "m1"));
+  pages_.Open({"Licence", DocumentFormat::Text, "licence text"});
+  EXPECT_EQ(Text(0), "licence text");
+  pages_.OnPageShown(read);
+  ASSERT_EQ(pages_.ModelForTest().rows().size(), 1u);
+  EXPECT_EQ(Text(0), "kept blocks");
+  EXPECT_EQ(pages_.PageTitle(read), "notes.txt");
+}
+
+TEST_F(DocumentPagesTest, OnlyAnAttachmentsPageOffersAnotherApp) {
+  pages_.Open({"Licence", DocumentFormat::Text, "licence text"});
+  EXPECT_FALSE(pages_.ModelForTest().open_elsewhere());
+  pages_.PressOpenElsewhereForTest();
+  EXPECT_TRUE(elsewhere_.empty());
+
+  ReadDocument too_large;
+  too_large.title = "huge.pdf";
+  too_large.note_key = kDocumentTooLargeNote;
+  too_large.source = DocumentSource{"t1", "m9"};
+  pages_.OpenRead(too_large);
+  EXPECT_TRUE(pages_.ModelForTest().open_elsewhere());
+  EXPECT_EQ(std::string(pages_.ModelForTest().note().c_str()), "This file is too large to show here.");
+  pages_.PressOpenElsewhereForTest();
+  ASSERT_EQ(elsewhere_.size(), 1u);
+  EXPECT_EQ(elsewhere_[0], (DocumentSource{"t1", "m9"}));
+}
+
+TEST_F(DocumentPagesTest, TheLockPopsEveryAttachmentsPageAndClearsTheModel) {
+  const int licence = pages_.Open({"Licence", DocumentFormat::Text, "licence text"});
+  const int first = pages_.OpenRead(Read("a.txt", "secret a", "m1"));
+  const int second = pages_.OpenRead(Read("b.txt", "secret b", "m2"));
+  EXPECT_EQ(Text(0), "secret b");
+  pages_.DropAttachmentPages();
+  EXPECT_EQ(on_stack_, (std::vector<int>{licence})) << "the app's own text stays";
+  EXPECT_TRUE(std::find(closed_.begin(), closed_.end(), first) != closed_.end());
+  EXPECT_TRUE(std::find(closed_.begin(), closed_.end(), second) != closed_.end());
+  EXPECT_TRUE(pages_.ModelForTest().rows().empty()) << "nothing read stays in the model";
+  EXPECT_FALSE(pages_.ModelForTest().open_elsewhere());
+  EXPECT_EQ(pages_.PageTitle(first), "");
+  pages_.OnPageShown(second);
+  EXPECT_TRUE(pages_.ModelForTest().rows().empty()) << "a dropped page shows nothing again";
+  pages_.OnPageShown(licence);
+  EXPECT_EQ(Text(0), "licence text");
 }
 
 TEST_F(DocumentPagesTest, WithNoShellNothingOpens) {

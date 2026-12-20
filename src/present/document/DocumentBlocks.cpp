@@ -459,4 +459,14 @@ std::vector<DocumentBlock> DocumentBlocksOf(const DocumentFormat format, const s
   return TextBlocks(bytes);
 }
 
+ReadDocument ReadDocumentOf(std::string title, const DocumentFormat format, const std::string_view bytes) {
+  ReadDocument read;
+  read.title = std::move(title);
+  read.blocks = DocumentBlocksOf(format, bytes);
+  if (read.blocks.empty()) {
+    read.note_key = format == DocumentFormat::Pdf && !bytes.empty() ? kDocumentPdfNoTextNote : kDocumentEmptyNote;
+  }
+  return read;
+}
+
 } // namespace pp::dude::present

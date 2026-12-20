@@ -3,6 +3,7 @@
 pp_browser_add_feature_library(pp_dude_present_document
   SOURCES
     DocumentBlocks.cpp
+    DocumentBytes.cpp
     DocumentPages.cpp
     PdfText.cpp
   PUBLIC_LIBS

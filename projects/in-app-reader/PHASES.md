@@ -3,7 +3,7 @@
 Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md). One branch, a commit per step (one PR per project);
 every step leaves the app working. Builds on the document page (`present/document`) from the licences page change.
 
-- [ ] **ir1 Text, Markdown and PDF attachments open on the document page.** The tap's decision (`AttachmentExit`)
+- [x] **ir1 Text, Markdown and PDF attachments open on the document page.** The tap's decision (`AttachmentExit`)
   gains "read in the app" for those types (IR001); the size is checked first (IR006), then the bytes come from
   `StoredAttachmentPlaintext` on a worker, are checked (IR004, the text encodings with it) and parsed there, and the
   page opens with the blocks, which it keeps instead of the bytes (IR003). The page's bar gets "Open in another app"
