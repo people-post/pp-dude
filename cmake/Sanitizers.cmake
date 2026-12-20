@@ -23,13 +23,15 @@ function(pp_configure_sanitizers)
   endif()
   if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     # Code outside this repo whose reports are with its owner (sanitizer-ignorelist.txt says what, and until when).
-    # A compiler cache hashes the flags, not the list's text (ccache 4.7 gave a changed list's objects from the cache,
-    # unfiltered): the text's hash, as a define, makes a changed list rebuild what it covers.
+    # A compiler cache hashes the list's path, not its text, so a changed list could come back from the cache unfiltered
+    # (ccache 4.7 and 4.9 did). The build reads a copy named by the text's hash: a changed list is a new path, which
+    # rebuilds what it covers. Not a define: ccache's preprocessor mode leaves out -D, and an unused one changes nothing.
     set(ignorelist "${CMAKE_CURRENT_LIST_DIR}/sanitizer-ignorelist.txt")
     file(SHA256 "${ignorelist}" ignorelist_hash)
     string(SUBSTRING "${ignorelist_hash}" 0 16 ignorelist_hash)
-    list(APPEND flags "-fsanitize-ignorelist=${ignorelist}" "-DPP_SANITIZER_IGNORELIST_SHA=${ignorelist_hash}")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ignorelist}")
+    set(ignorelist_copy "${CMAKE_BINARY_DIR}/sanitizer-ignorelist-${ignorelist_hash}.txt")
+    configure_file("${ignorelist}" "${ignorelist_copy}" COPYONLY)
+    list(APPEND flags "-fsanitize-ignorelist=${ignorelist_copy}")
   else()
     message(STATUS "pp-dude: sanitizer-ignorelist.txt is Clang only: GCC also reports the library entries it lists")
   endif()
