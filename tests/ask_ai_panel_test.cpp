@@ -227,13 +227,16 @@ protected:
   static void SetUpTestSuite() { ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR)); }
 
   AskAiPanelTest() {
-    // An assistant that answers (no base_url: ready once the session exists).
+    // An assistant that answers: a model of the user's own, with no key needed.
     turn_host_.store.Initialize(BootstrapResult{});
-    turn_host_.store.Mutable().config.llm.base_url.clear();
+    turn_host_.store.Mutable().config.llm.base_url = "https://llm.example/v1";
+    turn_host_.store.Mutable().config.llm.preset = "custom";
+    turn_host_.store.Mutable().config.llm.require_api_key = false;
     turn_host_.panel = &panel_;
     agent_.SetUseLlm(true);
     AgentUiPorts ports;
     ports.has_session = [] { return true; };
+    ports.snapshot = [] { return AgentView{.configured = true, .cloud_ready = true}; };
     ports.can_start = [this](const std::string& thread_id) { return can_start_(thread_id); };
     ports.max_thread_turns = [this] { return max_turns_; };
     ports.cancel = [this](const std::string& thread_id) { cancels_.push_back(thread_id); };

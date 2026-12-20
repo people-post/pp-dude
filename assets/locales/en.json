@@ -1848,7 +1848,7 @@
     "chat.hint.brief_unavailable_temp": "The PP free tier is temporarily unavailable — try again later.",
     "chat.hint.assistant_not_connected": "The assistant did not finish connecting. Try again in a moment.",
     "chat.hint.brief_key_save_failed": "Couldn't save the assistant's access right now — try again later.",
-    "chat.hint.mock_replies": "Using mock replies — LLM is not configured.",
+    "chat.hint.no_model": "No AI model is set up. To add one, turn on {{i18n:settings.help.show_advanced}} in {{i18n:nav.me}} → {{i18n:settings.help.title}}, then open {{i18n:settings.advanced.title}} → {{i18n:settings.advanced.group.ai}}.",
     "chat.hint.api_key_needed":
         "The assistant isn't ready yet. With PP, set up your account; for your own model, fill in {{i18n:nav.me}} → Advanced.",
     "chat.hint.registration_expires": "Your card is about to expire. Go to {{i18n:nav.me}} → My profile and tap \"Update my card\".",

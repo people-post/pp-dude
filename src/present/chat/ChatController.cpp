@@ -217,122 +217,6 @@ std::string LocalActionFailureText(const Error& error) {
   return ViewText("contacts.err.add");
 }
 
-std::string MockAssistantRespond(const std::string& query) {
-  const std::string lower = util::ToLowerAscii(query);
-
-  if (lower.find("find someone") != std::string::npos || lower.find("search people") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Here are people on the network (mock directory):" },
-        { "type": "long_list", "title": "Search results", "items": [
-          { "title": "Alice Example", "subtitle": "@alice", "meta": "relay:alice123",
-            "actions": [
-              { "label": "Message", "message": "Start chat with Alice", "payload": "{\"type\":\"start_conversation\",\"account_id\":\"account:alice123\",\"hit_id\":\"hit_alice\",\"nickname\":\"alice\",\"display_name\":\"Alice Example\"}" },
-              { "label": "Add contact", "message": "Add Alice", "payload": "{\"type\":\"add_contact\",\"account_id\":\"account:alice123\",\"hit_id\":\"hit_alice\",\"nickname\":\"alice\",\"display_name\":\"Alice Example\"}" }
-            ]
-          }
-        ]}
-      ]
-    })JSON";
-  }
-
-  if (lower.find("contacts") != std::string::npos || lower.find("conversations") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Ask me to find someone on the network, or open a person thread from the sidebar." }
-      ]
-    })JSON";
-  }
-
-  if (lower.find("help") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "heading", "level": 2, "text": "Help" },
-        { "type": "paragraph", "text": "pp-browser renders structured JSON blocks with reactive widgets." },
-        { "type": "list", "ordered": false, "items": [
-          "Type a message and press Enter to send",
-          "Try help, list, code, button, form, calendar, card, or poll",
-          "Press Escape to quit"
-        ]}
-      ]
-    })JSON";
-  }
-
-  if (lower.find("list") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Here is an ordered list:" },
-        { "type": "list", "ordered": true, "items": ["First item", "Second item", "Third item"] }
-      ]
-    })JSON";
-  }
-
-  if (lower.find("code") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Example code block:" },
-        { "type": "code", "text": "auto result = StructuredTextParser::ParseBlocksJson(json);\nif (result.ok) { /* render */ }" }
-      ]
-    })JSON";
-  }
-
-  if (lower.find("form") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Fill out the booking form below and click Submit." },
-        { "type": "form", "id": "booking", "title": "Booking form (mock)", "submit_label": "Submit",
-          "submit_template": "Book for {{name}} on {{date}}",
-          "fields": [
-            { "id": "name", "label": "Name", "field_type": "text" },
-            { "id": "date", "label": "Date", "field_type": "date" }
-          ]
-        }
-      ]
-    })JSON";
-  }
-
-  if (lower.find("calendar") != std::string::npos) {
-    return MockCalendarReplyJson();
-  }
-
-  if (lower.find("card") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "card", "title": "Sample card", "subtitle": "Reactive templates", "variant": "highlight",
-          "body": "Static card blocks render inline inside the assistant bubble." }
-      ]
-    })JSON";
-  }
-
-  if (lower.find("poll") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "poll", "question": "Which topic next?", "options": [
-          { "label": "Calendar", "message": "Show me the calendar widget again." },
-          { "label": "Forms", "message": "Show me the booking form again." }
-        ]}
-      ]
-    })JSON";
-  }
-
-  if (lower.find("button") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Click a suggestion to send it as your next message:" },
-        { "type": "button", "label": "Explain more", "message": "Can you explain that in simpler terms?" },
-        { "type": "button", "label": "Give an example", "message": "Can you give a concrete example?" }
-      ]
-    })JSON";
-  }
-
-  return R"JSON({
-    "blocks": [
-      { "type": "paragraph", "text": "Thanks for your message. This is a mock assistant response." },
-      { "type": "paragraph", "text": "Try help, list, code, button, form, calendar, card, or poll." }
-    ]
-  })JSON";
-}
-
 } // namespace
 
 ChatController::ChatController()
@@ -6427,13 +6311,33 @@ void ChatController::RegisterMentionPickerKeys() {
   }
 }
 
+bool ChatController::NoAiModel() const {
+  return !kUiDemoBuild && !agent_.UseLlm();
+}
+
+bool ChatController::DemoAnswersLocally() const {
+  return kUiDemoBuild && !agent_.UseLlm();
+}
+
 bool ChatController::ComposerSendAllowed(const std::string& text) {
-  if (!messaging_ready_ || !facade_ || !facade_->HasRouter() ||
-      (ChromeSnapshot().nav_tab == NavTab::Home && !AiConversationOpenBesideList(ChromeSnapshot()))) {
+  if (!messaging_ready_ || !facade_ || !facade_->HasRouter()) {
+    return true; // SendUserText decides once messaging is up
+  }
+  // No AI model: a question for the AI stays in the composer and the hint says where to set one up.
+  const bool no_model = NoAiModel();
+  if (ChromeSnapshot().nav_tab == NavTab::Home && !AiConversationOpenBesideList(ChromeSnapshot())) {
+    if (no_model) {
+      agent_.RefreshLlmSetupBanner();
+      return false;
+    }
     return true; // a Home question opens its own thread; SendUserText decides there
   }
   const std::string thread_id = ActiveThreadId();
-  const bool is_ai_send = !agent_.UseLlm() || facade_->ExpectsAgentWork(thread_id, text, std::nullopt);
+  const bool is_ai_send = DemoAnswersLocally() || facade_->ExpectsAgentWork(thread_id, text, std::nullopt);
+  if (is_ai_send && no_model) {
+    agent_.RefreshLlmSetupBanner();
+    return false;
+  }
   switch (DecideSend(is_ai_send, agent_.CanStart(thread_id), agent_.Busy().BusyIn(thread_id),
                      agent_.HasQueued(thread_id))) {
     case SendDecision::BlockedHere:
@@ -6985,6 +6889,13 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
     }
   }
 
+  // No AI model: the app gives no AI answers (the hint says where to set one up). Checked before Home opens a thread.
+  if (NoAiModel() && SendStartsHomeConversation(ChromeSnapshot())) {
+    log().info << "Send ignored: no AI model is set up";
+    agent_.RefreshLlmSetupBanner();
+    return;
+  }
+
   bool home_thread_was_empty = false;
   // The composer on the PP 助手 page (the list, no chat overlay) starts a NEW conversation each send. Once a
   // conversation is open (the overlay), the same Home tab keeps sending into that thread — continue, don't re-create.
@@ -7000,12 +6911,12 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
   widgets_.ExpireOpenForms();
   DirtyChatTurns();
 
-  const bool use_mock_reply = !agent_.UseLlm();
-  bool expect_agent_work = use_mock_reply;
-  if (!expect_agent_work && messaging_ready_ && facade_ && facade_->HasRouter()) {
-    expect_agent_work = facade_->ExpectsAgentWork(ActiveThreadId(), trimmed, user_payload);
-  } else if (!expect_agent_work) {
-    expect_agent_work = true;
+  const bool expect_agent_work = DemoAnswersLocally() || !facade_ || !facade_->HasRouter() ||
+                                 facade_->ExpectsAgentWork(ActiveThreadId(), trimmed, user_payload);
+  if (expect_agent_work && NoAiModel()) {
+    log().info << "Send ignored: no AI model is set up";
+    agent_.RefreshLlmSetupBanner();
+    return;
   }
 
   // As many turns as the sessions allow: past that an AI send waits in the queue; a plain message always goes (B112).
@@ -7025,7 +6936,7 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
       return;
   }
 
-  // Peer relay send only needs messaging_ready; AI / Brief / mock turns need agent_cloud_ready.
+  // Peer relay send only needs messaging_ready; AI / Brief turns need agent_cloud_ready.
   if (expect_agent_work && !agent_.AgentCloudReady()) {
     // Right after launch (and after unlock applies the Brief key) the agent is reconfiguring for about a
     // second: hold the send and show that it is connecting, instead of dropping the tap.
@@ -7052,7 +6963,7 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
   UpdateSidebarPreview(trimmed);
   DirtyChatChrome();
 
-  if (!agent_.UseLlm()) {
+  if (DemoAnswersLocally()) {
     const std::string thread_id = ActiveThreadId();
     ThreadMessage user_message;
     user_message.id = util::GenerateUuid();
@@ -7064,43 +6975,31 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
     (void)facade_->AppendMessage(user_message);
     SyncDisplayFromThread();
     DirtyChatTurns();
-    if constexpr (kUiDemoBuild) {
-      // The demo app: my message stays on the right and the answer comes from the other side, on the left. (The
-      // mock reply below is keyed to my message's id, so it was written over my message, as if I had sent it.)
-      std::optional<Thread> thread;
-      if (auto found = facade_->GetThread(thread_id); found && *found) {
-        thread = **found;
-      }
-      if (thread && thread->kind != ThreadKind::Ai && !thread->participant_contact_ids.empty()) {
-        ThreadMessage reply;
-        reply.id = util::GenerateUuid();
-        reply.thread_id = thread_id;
-        reply.sender_contact_id = thread->participant_contact_ids.front();
-        reply.text = DemoPeerReply(trimmed);
-        reply.timestamp = user_message.timestamp + 1;
-        reply.transport = MessageTransport::Relay;
-        reply.delivery = MessageDelivery::Relayed;
-        (void)facade_->AppendMessage(reply);
-        (void)facade_->UpdatePreview(thread_id, reply.text);
-        SyncDisplayFromThread();
-        SyncShellSessions();
-        DirtyChatTurns();
-        return;
-      }
-      // An AI chat: the mock answer as a new message from the assistant.
-      agent_.MarkAgentBusy(thread_id);
-      pending_reply_ = PendingReply{.entry_id = std::string(),
-                                    .thread_id = thread_id,
-                                    .output = MockAssistantRespond(trimmed),
-                                    .from_llm = false};
+    // The demo app has no network and no AI: my message stays on the right and the answer comes from the other side.
+    std::optional<Thread> thread;
+    if (auto found = facade_->GetThread(thread_id); found && *found) {
+      thread = **found;
+    }
+    if (thread && thread->kind != ThreadKind::Ai && !thread->participant_contact_ids.empty()) {
+      ThreadMessage reply;
+      reply.id = util::GenerateUuid();
+      reply.thread_id = thread_id;
+      reply.sender_contact_id = thread->participant_contact_ids.front();
+      reply.text = DemoPeerReply(trimmed);
+      reply.timestamp = user_message.timestamp + 1;
+      reply.transport = MessageTransport::Relay;
+      reply.delivery = MessageDelivery::Relayed;
+      (void)facade_->AppendMessage(reply);
+      (void)facade_->UpdatePreview(thread_id, reply.text);
+      SyncDisplayFromThread();
+      SyncShellSessions();
+      DirtyChatTurns();
       return;
     }
-    log().debug << "Using mock assistant response";
+    // An AI chat: the demo's sample answer as a new message from the assistant.
     agent_.MarkAgentBusy(thread_id);
-    pending_reply_ = PendingReply{.entry_id = user_message.id,
-                                  .thread_id = thread_id,
-                                  .output = MockAssistantRespond(trimmed),
-                                  .from_llm = false};
+    pending_reply_ = PendingReply{
+        .entry_id = std::string(), .thread_id = thread_id, .output = DemoAskAiAnswer(trimmed), .from_llm = false};
     return;
   }
 

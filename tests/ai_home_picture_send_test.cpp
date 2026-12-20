@@ -73,9 +73,13 @@ protected:
             ::testing::UnitTest::GetInstance()->current_test_info()->name());
     std::filesystem::create_directories(dir_);
     host_.store.Initialize(BootstrapResult{});
-    host_.store.Mutable().config.llm.base_url.clear(); // mock replies: ready once the session exists
+    // A model of the user's own, with no key needed: ready once the agent says so.
+    host_.store.Mutable().config.llm.base_url = "https://llm.example/v1";
+    host_.store.Mutable().config.llm.preset = "custom";
+    host_.store.Mutable().config.llm.require_api_key = false;
     AgentUiPorts ports;
     ports.has_session = [] { return true; };
+    ports.snapshot = [] { return AgentView{.configured = true, .cloud_ready = true}; };
     ports.can_start = [this](const std::string&) { return can_start_; };
     ports.submit_image_to_thread = [this](const std::string&, const std::string&, AgentImageTurn) {
       ++submits_;

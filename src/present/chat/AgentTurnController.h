@@ -169,12 +169,12 @@ public:
   void OnBriefKeyMintEnded(const BriefKeyMintEnd& end);
   /** The Brief key changed off the UI thread (a 401 renewed it, B183): ReloadAgentConfig once no turn runs. */
   void ReloadAgentConfigWhenIdle() { reload_when_idle_ = true; }
-  /** An LLM is configured (else replies are the mock assistant's). */
+  /** An LLM is configured (else no AI answers; the demo app answers locally). */
   bool UseLlm() const { return use_llm_; }
   void SetUseLlm(bool use) { use_llm_ = use; }
   bool AgentReady() const;
   bool AgentConfigured() const;
-  /** Agent session + cloud/mock LLM usable (Brief/API key resolved). Peer relay ignores this. */
+  /** Agent session + LLM usable (Brief/API key resolved). Peer relay ignores this. */
   bool AgentCloudReady() const;
   /** The Brief / API key the agent needs is there (AgentCloudReady minus the configured check). */
   bool AgentHasCredentials() const;
@@ -224,7 +224,7 @@ public:
   const AgentBusyState& Busy() const { return busy_; }
   /**
    * May an AI send start in `thread_id` now: BusyHere while the screen shows a turn there, else the sessions' answer
-   * (the mock assistant answers one at a time).
+   * (the demo app answers one at a time).
    */
   TurnStart CanStart(const std::string& thread_id) const;
   /** A send was handed to the AI for `thread_id`: busy now, before LoadingChanged comes back. */

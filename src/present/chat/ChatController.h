@@ -908,6 +908,10 @@ private:
   void CancelQueuedHere();
   /** Same decision SendUserText makes, before the composer is cleared: false = keep the draft. */
   bool ComposerSendAllowed(const std::string& text);
+  /** No AI model is set up: the app gives no AI answers (not in the demo app, see DemoAnswersLocally). */
+  bool NoAiModel() const;
+  /** The demo app with no model: its sample answers stand in for the AI and for peers (it has no network). */
+  bool DemoAnswersLocally() const;
   /** The composer's send of a group text with mentions (`reply`: the typed text; `out`: with any quote). */
   void SendWithMentions(const std::string& thread_id, const std::string& reply, const std::string& out,
                         std::vector<TextSpan> spans);
