@@ -121,13 +121,8 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
     snap.call_elapsed = state.call_in_progress.elapsed.c_str();
     snap.call_calling = state.call_in_progress.calling;
   }
-  InterruptionKind top = ShellInterruption::Top(state);
-  if (top == InterruptionKind::LiveSessionOn && state.call_in_progress.mode == CallChromeMode::Minimized) {
-    // Only the chip: what is over the chat is whatever the call was hiding in the order of layers.
-    ShellState without_call = state;
-    without_call.call_in_progress.active = false;
-    top = ShellInterruption::Top(without_call);
-  }
+  // A phone's call minimised to its chip is not the top (ShellInterruption::Top): what is over the chat is the rest.
+  const InterruptionKind top = ShellInterruption::Top(state);
   // Phones on Settings: the chat model may hold a chat kept on another tab's stack, which is not on screen.
   snap.layer_over_chat = (top != InterruptionKind::None && top != InterruptionKind::CompactChatOverlay) ||
                          (state.column_layout == ColumnLayout::Stacked && state.nav_tab == NavTab::Me);

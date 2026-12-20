@@ -13,12 +13,15 @@ InterruptionKind ShellInterruption::Top(const ShellState& state) {
     return InterruptionKind::CallRing;
   }
   // The failure page kept with no call behind it is a page, not a call going on (its back is Try later: ShellHost).
-  // The wide layout's call lives in its card and its chat's picture: it covers the
-  // window only while its picture fills it (no chat beside it), and a dialog or a layer opened over that is the top.
-  const bool wide_call_covers =
-      state.column_layout == ColumnLayout::Stacked ||
-      (state.call_picture == CallPicture::FillWindow && !state.dialog.active && state.overlay_stack.empty());
-  if (state.call_in_progress.active && !state.call_in_progress.failed_kept && wide_call_covers) {
+  // A phone's call covers the app while its page is full screen; minimised to its chip it covers nothing, and the
+  // page under it is the top (its back, its swipe, its bars: ShellBaseHide::ShouldHide is the same test). The wide
+  // layout's call lives in its card and its chat's picture: it covers the window only while its picture fills it (no
+  // chat beside it), and a dialog or a layer opened over that is the top.
+  const bool call_covers =
+      state.column_layout == ColumnLayout::Stacked
+          ? state.call_in_progress.mode != CallChromeMode::Minimized
+          : state.call_picture == CallPicture::FillWindow && !state.dialog.active && state.overlay_stack.empty();
+  if (state.call_in_progress.active && !state.call_in_progress.failed_kept && call_covers) {
     return InterruptionKind::LiveSessionOn;
   }
   if (state.dialog.active) {

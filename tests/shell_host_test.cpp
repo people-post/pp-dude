@@ -1597,6 +1597,30 @@ TEST(ShellHostFailedPageTest, OnTheDesktopACallIsTheTopOnlyWhileItsPictureFillsT
   EXPECT_EQ(ShellInterruption::Top(state), InterruptionKind::Dialog);
 }
 
+// A phone's call minimised to its chip covers nothing: the stack bar's back (and the system's) closes the page under
+// it. Full screen (expanded or immersive), the call is the top as before, and back leaves the pages alone.
+TEST(ShellHostCallBackTest, OnAPhoneAMinimisedCallLeavesTheBackToThePageUnderIt) {
+  ShellHost& host = PhoneHost(NavTab::Sessions);
+  host.PushTransient({.key = "contact_detail"});
+  CallChromeSnapshot call;
+  call.in_progress.active = true;
+  for (const CallChromeMode mode : {CallChromeMode::Expanded, CallChromeMode::Immersive}) {
+    SCOPED_TRACE(CallChromeModeName(mode));
+    call.in_progress.mode = mode;
+    host.ApplyCallChromeSnapshot(call, CallChromeUpdate::Remount);
+    EXPECT_EQ(ShellInterruption::Top(host.State()), InterruptionKind::LiveSessionOn) << "the call is full screen";
+    EXPECT_FALSE(host.RequestDismiss(DismissStyle::Instant));
+    EXPECT_EQ(ShellLayout::Stack(host.State()).PageCount(), 1u) << "the page under the call stays";
+  }
+  call.in_progress.mode = CallChromeMode::Minimized;
+  host.ApplyCallChromeSnapshot(call, CallChromeUpdate::Remount);
+  EXPECT_EQ(ShellInterruption::Top(host.State()), InterruptionKind::Transient) << "the chip covers nothing";
+  EXPECT_TRUE(host.State().stack_back_shown);
+  EXPECT_TRUE(host.RequestDismiss(DismissStyle::Instant)) << "the stack bar's back";
+  EXPECT_EQ(ShellLayout::Stack(host.State()).PageCount(), 0u);
+  host.ApplyCallChromeSnapshot(CallChromeSnapshot{}, CallChromeUpdate::Remount);
+}
+
 TEST(ShellHostCallRingTest, TheAnswersDoNothingWhileAwaitingTheInviteAndActOtherwise) {
   ShellHost& host = PhoneHost(NavTab::Home);
   int accepts = 0;
