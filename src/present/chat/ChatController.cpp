@@ -728,7 +728,7 @@ void ChatController::BindConversationsFacade(ConversationsFacade* facade) {
     facade_->SetOnAttachmentProgress(
         [this, alive = std::weak_ptr<int>(chat_window_alive_)](const std::map<std::string, int>& percents) {
           if (alive.lock()) {
-            DrawDownloadProgress(percents);
+            downloads_.DrawProgress(percents);
           }
         });
     facade_->SetOnChatPreviewDone([this, alive = std::weak_ptr<int>(chat_window_alive_)](
@@ -4600,117 +4600,8 @@ void ChatController::OpenAttachment(const std::string& message_id) {
   });
 }
 
-void ChatController::RetryAttachmentDownload(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  retried_downloads_.insert(message_id);
-  log().info << "attachment retry: tapped";
-  facade_->RetryAttachmentDownload(ActiveThreadId(), message_id);
-  ShowDownloadCard(message_id);
-}
-
-void ChatController::AskForFile(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  log().info << "file ask: tapped";
-  AppRuntime::PostWorkerNormal(
-      [facade = facade_, thread_id = ActiveThreadId(), message_id, alive = std::weak_ptr<int>(chat_window_alive_)]() {
-        if (!alive.lock()) {
-          return;
-        }
-        const Roe<void> asked = facade->AskForFile(thread_id, message_id); // a lane send: blocks briefly
-        if (asked) {
-          return; // the hub tells the change: the card redraws to "asked"
-        }
-        const std::string why = FileAskErrorText(asked.error().code);
-        AppRuntime::PostUI([alive, why]() {
-          if (!alive.lock()) {
-            return;
-          }
-          UserFeedback::Fail(why); // nothing changed: the card stays as it was
-        });
-      });
-}
-
-void ChatController::DownloadAttachment(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  facade_->RequestAttachmentDownload(ActiveThreadId(), message_id);
-  ShowDownloadCard(message_id);
-}
-
-void ChatController::CancelAttachmentDownload(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  facade_->CancelAttachmentDownload(ActiveThreadId(), message_id);
-  ShowDownloadCard(message_id);
-}
-
-std::optional<DownloadRings::CardState> ChatController::DownloadCardState(const std::string& message_id) {
-  if (!facade_) {
-    return std::nullopt;
-  }
-  auto message = facade_->GetMessage(ActiveThreadId(), message_id); // the one message, not the transcript
-  const TranscriptFacts facts = facade_->TranscriptFactsFor();
-  if (!message || !*message || !facts.attachment) {
-    return std::nullopt;
-  }
-  const TranscriptAttachmentView view = facts.attachment(**message);
-  const std::optional<AttachmentFetch> fetch = NotReadyCardFetch(view.state);
-  DownloadRings::CardState card{fetch.value_or(AttachmentFetch::Failed), view.download_percent};
-  if (view.state == AttachmentDownloadState::Ready) {
-    retried_downloads_.erase(message_id);
-  } else if (retried_downloads_.count(message_id) != 0) {
-    // After a Retry a failed card says why, so it never looks as it did before the tap.
-    RetryFacts retry;
-    retry.retried = true;
-    retry.failed = view.state == AttachmentDownloadState::Failed;
-    retry.device_offline = facade_->DeviceOffline();
-    const auto fields = ChatPayloadCodec::DecodeAttachmentJson((*message)->payload_json);
-    retry.has_server_copy = !fields || !fields->url.empty(); // undecodable: no claim about the sender
-    const RetryNote note = DecideRetryNote(retry);
-    if (const char* key = RetryNoteKey(note)) {
-      card.note_key = key;
-      log().info << "attachment retry: not downloaded, reason=" << RetryNoteWord(note);
-    }
-  }
-  if (view.state == AttachmentDownloadState::Failed) {
-    // The file ask's line (the sender's answer, or that we asked) comes before a retry's.
-    const FileAskNote ask = DecideFileAskNote(view.ask);
-    if (ask.note_key != nullptr) {
-      card.note_key = ask.note_key;
-    }
-    card.offer_ask = ask.offer_ask;
-  }
-  if (!fetch) {
-    return std::nullopt; // no not-ready card shows this state
-  }
-  return card;
-}
-
-void ChatController::ShowDownloadCard(const std::string& message_id) {
-  // Called from a tap handler, i.e. inside the click's dispatch, and the tapped button lives in the markup the redraw
-  // replaces: drawing here frees the button's data-event controller while it still runs (a use-after-free). So only
-  // note the tap; the posted task runs in the same loop turn once ProcessEvents has returned (Application::Run:
-  // ProcessEvents, RunUITasks, then layout and the frame), so the card still changes before the next frame is drawn.
-  if (!download_rings_.NoteTapped(message_id)) {
-    return; // a draw is already posted for this dispatch
-  }
-  AppRuntime::PostUI([this, alive = std::weak_ptr<int>(chat_window_alive_)]() {
-    if (!alive.lock()) {
-      return; // the controller is gone
-    }
-    // Not showing (or no document): the notes are dropped, the rows are drawn from the true state when the chat is shown.
-    const bool showing = messaging_ready_ && ChatShowing() && page_.HasDocument();
-    // A tap shows its result on its own card(s) now, whatever the full sync does and whenever it comes (the state change
-    // still reaches it: it draws the rows from the true state and RedrawCards then makes sure of this card).
-    (void)download_rings_.ShowNoted(showing ? page_.Document() : nullptr,
-                                    [this](const std::string& id) { return DownloadCardState(id); });
-  });
+ui::Element* ChatController::ShownChatRoot() const {
+  return messaging_ready_ && ChatShowing() && page_.HasDocument() ? page_.Document() : nullptr;
 }
 
 void ChatController::UpdatePeerLinkChrome() {
@@ -4805,8 +4696,8 @@ void ChatController::SyncDisplayFromThread() {
     // chat.previews: from the open (the sync started then) until the placeholders drawn now have their previews.
     previews_probe_.Start(PicturePlaceholderHashes(chat_.messages), sync_started, UiFrameStats::SlowFrames());
   }
-  SyncPictureTextures();          // rows gone (deleted, another chat, trimmed): their pictures' textures go
-  download_rings_.FullSyncDone(); // rings drawn directly since the last sync are drawn again after the layout
+  SyncPictureTextures();     // rows gone (deleted, another chat, trimmed): their pictures' textures go
+  downloads_.FullSyncDone(); // rings drawn directly since the last sync are drawn again after the layout
   if (sync_ms >= kSlowDisplaySyncMs) {
     ChatSyncSlowLine({.ms = static_cast<int64_t>(sync_ms),
                       .backfill_ms = backfill_ms,
@@ -6563,25 +6454,25 @@ ChatActions ChatController::MakeChatActions() {
     if (IsPendingUploadRowId(message_id)) {
       return;
     }
-    DownloadAttachment(message_id);
+    downloads_.Download(message_id);
   };
   a.cancel_attachment_download = [this](const std::string& message_id) {
     if (IsPendingUploadRowId(message_id)) {
       return;
     }
-    CancelAttachmentDownload(message_id);
+    downloads_.Cancel(message_id);
   };
   a.retry_attachment = [this](const std::string& message_id) {
     if (IsPendingUploadRowId(message_id)) {
       return;
     }
-    RetryAttachmentDownload(message_id);
+    downloads_.Retry(message_id);
   };
   a.ask_for_file = [this](const std::string& message_id) {
     if (IsPendingUploadRowId(message_id)) {
       return;
     }
-    AskForFile(message_id);
+    downloads_.AskForFile(message_id);
   };
   a.clear_history = [this] { OnClearHistory(); };
   a.forget_memory = [this] { OnForgetMemory(); };
@@ -7189,13 +7080,6 @@ void ChatController::RedrawPreviews() {
   }
 }
 
-void ChatController::DrawDownloadProgress(const std::map<std::string, int>& percents) {
-  if (!messaging_ready_ || !ChatShowing() || !page_.HasDocument()) {
-    return; // not showing: the rows are drawn from the true state when the chat is shown
-  }
-  (void)download_rings_.Apply(page_.Document(), percents);
-}
-
 void ChatController::FinishPreviewsProbe() {
   if (!previews_probe_.Active()) {
     return;
@@ -7269,13 +7153,8 @@ void ChatController::AfterLayout() {
     page_.Focus(focus->c_str());
     search_.FocusMoved();
   }
-  if (download_rings_.RedrawDue() && facade_ && page_.HasDocument()) {
-    // The rows of the sync before this layout are on the screen: the rings drawn directly show the true value again.
-    download_rings_.Redraw(page_.Document(),
-                           [this](const std::string& key) { return facade_->AttachmentProgressForKey(key); });
-    download_rings_.RedrawCards(page_.Document(),
-                                [this](const std::string& message_id) { return DownloadCardState(message_id); });
-  }
+  // The rings and tapped cards drawn directly show the true state again.
+  downloads_.AfterLayout(page_.HasDocument() ? static_cast<ui::Element*>(page_.Document()) : nullptr);
   SyncComposerOverlay();
   scroller_.ApplyPolicy();
   MeasureVisiblePreviews();

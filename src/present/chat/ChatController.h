@@ -26,7 +26,6 @@
 #include "core/runtime/BackgroundActivity.h"
 #include "view/chat/AttachmentPreparing.h"
 #include "present/chat/CameraCaptureFlow.h"
-#include "view/chat/DownloadRings.h"
 #include "present/chat/OutgoingAttachmentPrep.h"
 #include "present/chat/PendingUploadRows.h"
 #include "present/chat/PictureSendController.h"
@@ -61,6 +60,7 @@
 #include "present/chat/ChatWidgetHost.h"
 #include "view/chat/HeldAgentSend.h"
 #include "present/chat/MessagingUpkeep.h"
+#include "present/chat/AttachmentDownloads.h"
 #include "view/chat/SessionListWindow.h"
 #include "present/chat/ThreadDrafts.h"
 #include "present/chat/WorkingSetController.h"
@@ -122,7 +122,8 @@ class ChatController : public Module,
                        private AskAiThreadsHost,
                        private ChatSearchHost,
                        private NewsReaderHost,
-                       private MessagingUpkeepHost {
+                       private MessagingUpkeepHost,
+                       private AttachmentDownloadsHost {
 public:
   using AgentConfig = AgentTurnController::AgentConfig;
 
@@ -652,15 +653,6 @@ private:
   void OpenContactCardPicker(const std::string& thread_id);
   /** A tap on a contact card in the transcript: the person's page, or why there is none (the presenter decides). */
   void OpenContactCard(const std::string& message_id);
-  void DownloadAttachment(const std::string& message_id);
-  /** A tap on a download's ring (cancel_attachment_download): it stops and becomes a Download row. */
-  void CancelAttachmentDownload(const std::string& message_id);
-  void RetryAttachmentDownload(const std::string& message_id);
-  /**
-   * "Ask for it" on a failed card of a received file (pp-cpp-comms projects/file-delivery § The file ask): asks the
-   * sender on a worker; a refusal to ask says why. The card shows "asked" when the hub tells the change.
-   */
-  void AskForFile(const std::string& message_id);
   void SyncComposerInputState() override;
   void DeleteMessageForMe(const std::string& message_id) override;
   void DeleteMessageForEveryone(const std::string& message_id) override;
@@ -1131,18 +1123,13 @@ private:
   bool vault_locked_seen_ = false;
   /** B203: previews arriving are drawn into their rows at most every 250 ms, only the picture clips replaced. */
   PreviewRedrawBatcher preview_batcher_;
-  /** The download rings of the open chat: progress redraws them in place; after a full sync the drawn ones are redrawn. */
-  DownloadRings download_rings_;
-  /** Messages whose Retry was tapped in this run and that are not ready yet: their failed card says why. */
-  std::unordered_set<std::string> retried_downloads_;
+  /** A received attachment's download card and its ring (Download, cancel, Retry, "Ask for it"). */
+  AttachmentDownloads downloads_{*this};
+  // AttachmentDownloadsHost
+  ui::Element* ShownChatRoot() const override;
   std::unordered_set<std::string> previews_failed_;
   void OnChatPreviewDone(const std::string& thread_id, const std::vector<uint8_t>& content_hash, bool made);
   void RedrawPreviews();
-  /** The tapped message's download card(s) show the workflow's current state now (DownloadRings::ShowTapped). */
-  void ShowDownloadCard(const std::string& message_id);
-  std::optional<DownloadRings::CardState> DownloadCardState(const std::string& message_id);
-  /** Download percents moved (JobKeyFor key -> percent): the rings of those keys in the open chat are redrawn. */
-  void DrawDownloadProgress(const std::map<std::string, int>& percents);
   /** chat.previews: the open's placeholders until their previews are drawn (or the chat is left). */
   ChatPreviewsProbe previews_probe_;
   void FinishPreviewsProbe();
