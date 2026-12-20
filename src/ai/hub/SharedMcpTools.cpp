@@ -122,19 +122,13 @@ void SharedMcpTools::RunConnect(std::shared_ptr<State> state, std::shared_ptr<Fl
   auto connection = std::make_shared<McpConnection>();
   try {
     const bool started_all = connection->runtime.Start(config, Config::DefaultAppConfig(), kConnectRequestTimeoutS);
-    std::vector<std::string> custom_prefixes;
-    custom_prefixes.reserve(config.mcp_servers.size());
-    for (const McpConfig& entry : config.mcp_servers) {
-      custom_prefixes.push_back(entry.id);
-    }
     McpClient* promoted = connection->runtime.PromotedPtr();
-    const std::vector<McpClient*> custom = connection->runtime.CustomPtrs();
-    const bool listed_all =
-        RegisterMcpServerTools(connection->tools, promoted, custom, custom_prefixes, kConnectRequestTimeoutS);
+    const std::vector<McpServerRef> custom = connection->runtime.Custom();
+    const bool listed_all = RegisterMcpServerTools(connection->tools, promoted, custom, kConnectRequestTimeoutS);
     connection->complete = started_all && listed_all;
     connection->unreachable = promoted && !promoted->LastRequestAnswered();
-    for (McpClient* client : custom) {
-      connection->unreachable = connection->unreachable || !client->LastRequestAnswered();
+    for (const McpServerRef& server : custom) {
+      connection->unreachable = connection->unreachable || !server.client->LastRequestAnswered();
     }
   } catch (const std::exception& e) {
     state->Log().error << "MCP connect failed: " << e.what();
