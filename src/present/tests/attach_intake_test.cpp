@@ -15,6 +15,7 @@
 #include <map>
 #include <memory>
 #include <chrono>
+#include <random>
 #include <string>
 #include <vector>
 #include "present/types/Names.h"
@@ -619,7 +620,8 @@ TEST(AttachIntakeTest, AnIntakeGoneBeforeTheWorkerRunsIsNeverTouchedAndTheOwnedF
   namespace fs = std::filesystem;
   const fs::path dir =
       fs::temp_directory_path() /
-      ("pp_intake_gone_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+      ("pp_intake_gone_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_" +
+       std::to_string(std::random_device{}()));
   fs::create_directories(dir);
   const fs::path owned = dir / "pasted.png";
   const fs::path mine = dir / "mine.png";

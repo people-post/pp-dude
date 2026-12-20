@@ -37,6 +37,7 @@
 #include <functional>
 #include <iterator>
 #include <map>
+#include <random>
 #include <set>
 #include <memory>
 #include <mutex>
@@ -713,7 +714,8 @@ class MascotPackDiskTest : public testing::Test {
 protected:
   void SetUp() override {
     dir_ = fs::temp_directory_path() / ("pp_mascot_pack_" + std::to_string(reinterpret_cast<uintptr_t>(this)) + "_" +
-                                        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+                                        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) +
+                                        "_" + std::to_string(std::random_device{}()));
     fs::create_directories(dir_);
   }
   void TearDown() override {
