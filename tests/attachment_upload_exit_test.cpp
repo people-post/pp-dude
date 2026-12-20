@@ -271,7 +271,7 @@ TEST(AttachmentUploadExit, PictureQueueIsWiredToTheExitsAndTheOriginChat) {
   // Its queue is gone: the copy it held is released here, once — a pasted picture (owned) by the folder-bound release,
   // anything else (the user's own file, a picked copy) as before.
   EXPECT_NE(ports.find("its queue is gone (sign-out, teardown)"), std::string::npos);
-  EXPECT_NE(ports.find("ReleasePastedFile(path, PastedDir());"), std::string::npos);
+  EXPECT_NE(ports.find("ReleasePastedFile(path, AttachDropPaste::PastedDir());"), std::string::npos);
   EXPECT_NE(ports.find("release_pick_(path);"), std::string::npos);
   EXPECT_NE(Body(source, "void ChatController::Update(").find("picture_queue_->Locked();"), std::string::npos);
   EXPECT_NE(Body(source, "void ChatController::OnProfileDataReset(").find("picture_queue_->SignedOut();"),

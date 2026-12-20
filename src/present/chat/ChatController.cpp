@@ -2246,7 +2246,7 @@ void ChatController::OnAttachFile(const MenuButton* button) {
         for (std::string& path : paths) {
           candidates.push_back({std::move(path), /*owned=*/false});
         }
-        OpenAttachPreview(std::move(candidates), AttachSource::Picker);
+        intake_.OpenPreview(std::move(candidates), AttachSource::Picker);
       });
     };
   };
@@ -2969,7 +2969,7 @@ PictureSendQueue* ChatController::BeginPictureQueue(const std::string& thread_id
     // Its queue is gone (sign-out, lock): the copy it held is released here, as the peer path does.
     deps.release_gone = [this](const std::string& path, const bool owned) {
       if (owned) {
-        ReleasePastedFile(path, PastedDir());
+        ReleasePastedFile(path, AttachDropPaste::PastedDir());
       } else {
         release_pick_(path);
       }
@@ -3009,7 +3009,7 @@ bool ChatController::OpenAiPicturePreview(std::string path) {
   }
   std::vector<AttachCandidate> candidates;
   candidates.push_back(AttachCandidate{std::move(path), false});
-  OpenAttachPreview(std::move(candidates), AttachSource::Picker);
+  intake_.OpenPreview(std::move(candidates), AttachSource::Picker);
   return true;
 }
 
@@ -3039,7 +3039,7 @@ PictureSendPorts ChatController::MakePictureSendPorts(const uint64_t serial) {
         if (!current()) {
           // its queue is gone (sign-out, teardown): the copy it held is released here, once
           if (owned) {
-            ReleasePastedFile(path, PastedDir());
+            ReleasePastedFile(path, AttachDropPaste::PastedDir());
           } else {
             release_pick_(path);
           }
@@ -3087,7 +3087,7 @@ PictureSendPorts ChatController::MakePictureSendPorts(const uint64_t serial) {
     PutTextBack(thread_id, text, DraftPutBack::Append);
   };
   ports.release = [this](const std::string& path) { release_pick_(path); };
-  ports.release_owned = [dir = PastedDir()](const std::string& path) { ReleasePastedFile(path, dir); };
+  ports.release_owned = [dir = AttachDropPaste::PastedDir()](const std::string& path) { ReleasePastedFile(path, dir); };
   ports.remove_file = [](const std::string& path) {
     std::error_code ec;
     std::filesystem::remove(PathFromUtf8(path), ec);
@@ -3314,160 +3314,13 @@ AttachState ChatController::CurrentAttachState() const {
   state.send_held = state.chat_open && presenter_.SendHeld(thread_id);
   state.preview_open = picture_send_.IsOpen();
   state.layer_above = ChromeSnapshot().layer_over_chat;
-  state.paste_in_flight = paste_attach_ && paste_attach_->InFlight();
+  state.paste_in_flight = intake_.PasteInFlight();
   state.attachment_busy = AttachmentBusy();
   return state;
 }
 
-AttachIntakePorts ChatController::MakeAttachIntakePorts() {
-  AttachIntakePorts ports;
-  ports.state = [this]() { return CurrentAttachState(); };
-  ports.chat_id = [this]() { return AttachChatId(); };
-  ports.session = [this]() { return messaging_session_; };
-  ports.post_worker = [](std::function<void()> work) { AppRuntime::PostWorkerNormal(std::move(work)); };
-  ports.post_ui = [](std::function<void()> work) { AppRuntime::PostUI(std::move(work)); };
-  ports.say = [this](const char* key, const int n) { ShowToast(ViewText(key, {{"n", std::to_string(n)}})); };
-  // A pasted picture is the one file we write for an attachment: it is deleted when it is not used.
-  ports.release_owned = [dir = PastedDir()](const std::string& path) { ReleasePastedFile(path, dir); };
-  ports.open_page = [this](const std::string& thread_id, std::vector<AttachPlannedItem> items) {
-    return OpenAttachItems(thread_id, std::move(items));
-  };
-  return ports;
-}
-
-bool ChatController::ChatPaneContains(const DropUiPoint point) const {
+bool ChatController::IntakeChatPaneContains(const DropUiPoint point) const {
   return DropPaneContains(page_.Document(), ChromeSnapshot().column_layout, point.x, point.y);
-}
-
-void ChatController::HideDropHint() {
-  drop_hint_shown_ = false;
-  if (set_drop_hint_) {
-    set_drop_hint_({}, std::nullopt);
-  }
-}
-
-void ChatController::OnDropHover(const std::optional<DropUiPoint> point) {
-  if (!point) {
-    HideDropHint();
-    return;
-  }
-  const AttachState attach = CurrentAttachState();
-  const char* key = DropHintKey(ChatPaneContains(*point), RefusalFor(attach));
-  if (!key) {
-    HideDropHint();
-    return;
-  }
-  const std::string name(chat_.thread_title.c_str());
-  const std::string text = ViewText(key, {{"name", name}});
-  // Dropping would send: the same sentence cut at the name, so the hint sets the name in bold wherever it falls.
-  std::optional<NameWords> words;
-  if (RefusalFor(attach) == AttachRefusal::None) {
-    words = SplitAtNameMarker(ViewText(key, {{"name", std::string(1, kNameMarker)}}), name);
-  }
-  drop_hint_shown_ = !text.empty();
-  drop_hint_preview_open_ = attach.preview_open;
-  if (set_drop_hint_) {
-    set_drop_hint_(text, words);
-  }
-}
-
-void ChatController::OnFilesDropped(std::vector<std::string> paths, const std::optional<DropUiPoint> position) {
-  HideDropHint();
-  const AttachState attach = CurrentAttachState();
-  const AttachRefusal refusal = RefusalFor(attach);
-  if (refusal == AttachRefusal::NotReady) {
-    return; // locked: the files are not taken and nothing is said
-  }
-  const bool inside = position && ChatPaneContains(*position);
-  switch (DecideDrop(position.has_value(), inside, refusal)) {
-    case DropVerdict::NoPosition:
-      ShowToast(ViewText("chat.drop.no_position"));
-      return;
-    case DropVerdict::Outside:
-      ShowToast(ViewText("chat.drop.outside"));
-      return;
-    case DropVerdict::Take:
-    case DropVerdict::Refuse: // OpenAttachPreview refuses with the same pill the hint showed
-      break;
-  }
-  std::vector<AttachCandidate> candidates;
-  candidates.reserve(paths.size());
-  for (std::string& path : paths) {
-    candidates.push_back(AttachCandidate{std::move(path), false});
-  }
-  OpenAttachPreview(std::move(candidates), AttachSource::Drop);
-}
-
-void ChatController::OpenAttachPreview(std::vector<AttachCandidate> candidates, const AttachSource source) {
-  if (!attach_intake_) {
-    attach_intake_ = std::make_unique<AttachIntake>(MakeAttachIntakePorts());
-  }
-  attach_intake_->Open(std::move(candidates), source);
-}
-
-std::filesystem::path ChatController::PastedRoot() const {
-  return PathFromUtf8(AppPaths::CacheDir()) / "pasted";
-}
-
-std::filesystem::path ChatController::PastedDir() const {
-  // The cache folder is shared by every running instance and profile on this machine: each process writes (and deletes)
-  // only inside its own random folder under the shared root.
-  static const std::string run_id = NewPastedRunId();
-  return PastedRoot() / run_id;
-}
-
-void ChatController::SweepPastedFilesOnce() {
-  if (pasted_swept_) {
-    return;
-  }
-  pasted_swept_ = true;
-  // Only other runs' stale folders under <cache>/pasted: a second instance's live files are not ours to delete.
-  SweepStalePastedRuns(PastedRoot(), PastedDir());
-}
-
-bool ChatController::TryPasteAttachment() {
-  if (ViewOnMobile() || !facade_) {
-    return false;
-  }
-  if (!paste_attach_) {
-    PastePorts ports;
-    ports.state = [this]() { return CurrentAttachState(); };
-    ports.peek = []() { return PeekClipboard(); };
-    ports.read_files = []() { return ReadClipboardFileList(); };
-    ports.has_text = []() { return ClipboardHasText(); };
-    ports.read_image = [this]() {
-      return ReadClipboardImage(static_cast<size_t>(facade_->CurrentAttachmentLimits().max_file_bytes));
-    };
-    ports.chat_id = [this]() { return ActiveThreadId(); };
-    ports.session = [this]() { return messaging_session_; };
-    ports.post_worker = [](std::function<void()> work) { AppRuntime::PostWorkerNormal(std::move(work)); };
-    ports.post_ui = [](std::function<void()> work) { AppRuntime::PostUI(std::move(work)); };
-    ports.write = [dir = PastedDir()](const std::string& bytes, const std::string& extension) {
-      return WritePastedFile(dir, bytes, extension);
-    };
-    ports.say = [this](const char* key, const int n) { ShowToast(ViewText(key, {{"n", std::to_string(n)}})); };
-    ports.release_owned = [dir = PastedDir()](const std::string& path) { ReleasePastedFile(path, dir); };
-    ports.open_preview = [this](std::vector<AttachCandidate> candidates) {
-      OpenAttachPreview(std::move(candidates), AttachSource::Paste);
-    };
-    paste_attach_ = std::make_unique<PasteAttach>(std::move(ports));
-  }
-  return paste_attach_->TryPaste();
-}
-
-void ChatController::InstallPasteTriggers() {
-  if (ViewOnMobile()) {
-    return; // no keyboard paste, no desktop menu
-  }
-  PasteTriggerPorts ports;
-  ports.in_chat_composer_context = [this]() {
-    return !InAiComposerContext() && !chat_.editing_message && !ActiveThreadId().empty();
-  };
-  ports.paste = [this]() { return TryPasteAttachment(); };
-  if (input_) {
-    input_->Register(PasteKeyBinding(ports, PasteKeyModifier()));
-  }
-  ContextMenuHost::Instance().SetPasteInterceptor(PasteMenuInterceptor(ports));
 }
 
 std::string ChatController::ThreadTitleFor(const std::string& thread_id) {
@@ -3490,10 +3343,10 @@ std::string ChatController::ThreadTitleFor(const std::string& thread_id) {
 bool ChatController::OpenAttachItems(const std::string& thread_id, std::vector<AttachPlannedItem> items) {
   // Every item has exactly one owner from here: the queue once it took it (Add / Back release what it holds), this
   // function for the ones it never handed over. AttachIntake releases nothing after this call (N1).
-  const auto release_from = [this, &items](const size_t from) {
+  const auto release_from = [&items](const size_t from) {
     for (size_t i = from; i < items.size(); ++i) {
       if (items[i].owned) {
-        ReleasePastedFile(items[i].path, PastedDir());
+        ReleasePastedFile(items[i].path, AttachDropPaste::PastedDir());
       }
     }
   };
@@ -5809,7 +5662,7 @@ void ChatController::WireMessagingBindings() {
     return;
   }
   messaging_ready_ = true;
-  SweepPastedFilesOnce();
+  intake_.SweepPastedFilesOnce();
   cards_.ForgetRecoveryPhrase();
   device_removed_.Check(); // still on the account's device list? (also listens for the next change)
   // A new session: results of tasks the last one sent off are dropped when they come back. A run still out keeps its
@@ -6384,7 +6237,7 @@ bool ChatController::Setup(ui::Context* context) {
         ComposerReturnBinding(key, composer_return_ports([](ui::Context* ctx) { return FocusIs(ctx, "draft-input"); },
                                                          [this]() { OnSendMessage(); })));
   }
-  InstallPasteTriggers();
+  intake_.InstallPasteTriggers(input_);
   // The send-preview page: Enter in its text sends the pictures with a hardware keyboard, as in the message box; the
   // on-screen keyboard's Return and Shift+Enter are a new line.
   for (const ui::Input::KeyIdentifier key : {ui::Input::KI_RETURN, ui::Input::KI_NUMPADENTER}) {
@@ -6565,13 +6418,7 @@ void ChatController::OnApplicationPause() {
 
 void ChatController::Update() {
   picture_send_.Update();
-  if (drop_hint_shown_) {
-    // Locked, or the preview page opened under it: the hint goes.
-    const AttachState attach = CurrentAttachState();
-    if (!attach.ready || (attach.preview_open && !drop_hint_preview_open_)) {
-      HideDropHint();
-    }
-  }
+  intake_.Update(); // the drop hint goes when locked or under the preview page
   // The "Forwarding" page: its numbers; and its leaving when a call starts (the call's controls sit under it).
   if (forward_flow_->ProgressOpen() && ChromeSnapshot().call_in_progress) {
     forward_flow_->OnCallStarted();
@@ -6982,7 +6829,7 @@ void ChatController::Shutdown() {
   shell_ = {};
   // Last: every pasted file has been released above. This run's folder (pasted pictures are the one place chat content
   // sits unencrypted outside the profile) goes with the process; another run's folder is never touched.
-  RemovePastedRunDir(PastedRoot(), PastedDir());
+  RemovePastedRunDir(AttachDropPaste::PastedRoot(), AttachDropPaste::PastedDir());
 }
 
 // --- Search inside the open chat -------------------------------------------------------------------------------

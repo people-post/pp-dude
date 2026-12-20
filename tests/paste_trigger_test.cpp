@@ -281,7 +281,8 @@ std::string Body(const std::string& source, const std::string& signature) {
 
 TEST(PasteWiringTest, TheTriggersAreInstalledOnAComputerOnlyAndShareOneFunction) {
   const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
-  const std::string install = Body(source, "void ChatController::InstallPasteTriggers()");
+  const std::string intake = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp");
+  const std::string install = Body(intake, "void AttachDropPaste::InstallPasteTriggers(");
   ASSERT_FALSE(install.empty());
   EXPECT_NE(install.find("ViewOnMobile()"), std::string::npos);
   EXPECT_LT(install.find("ViewOnMobile()"), install.find("PasteKeyBinding"));
@@ -289,14 +290,14 @@ TEST(PasteWiringTest, TheTriggersAreInstalledOnAComputerOnlyAndShareOneFunction)
   EXPECT_NE(install.find("TryPasteAttachment()"), std::string::npos);
   EXPECT_NE(install.find("InAiComposerContext()"), std::string::npos);
   EXPECT_NE(install.find("chat_.editing_message"), std::string::npos);
-  EXPECT_NE(source.find("  InstallPasteTriggers();"), std::string::npos);
+  EXPECT_NE(source.find("  intake_.InstallPasteTriggers(input_);"), std::string::npos);
   EXPECT_NE(Body(source, "void ChatController::Shutdown()").find("SetPasteInterceptor({})"), std::string::npos)
       << "the interceptor holds the controller: cleared at shutdown";
 }
 
 TEST(PasteWiringTest, ThePasteIsReadOnTheUiThreadAndWrittenOnAWorker) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
-  const std::string paste = Body(source, "bool ChatController::TryPasteAttachment()");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp");
+  const std::string paste = Body(source, "bool AttachDropPaste::TryPasteAttachment()");
   ASSERT_FALSE(paste.empty());
   EXPECT_NE(paste.find("ReadClipboardImage("), std::string::npos);
   EXPECT_NE(paste.find("max_file_bytes"), std::string::npos) << "the size limit is the existing one";
@@ -307,12 +308,13 @@ TEST(PasteWiringTest, ThePasteIsReadOnTheUiThreadAndWrittenOnAWorker) {
 
 TEST(PasteWiringTest, EveryOwnedFileExitIsWiredToTheFolderBoundRelease) {
   const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
-  const std::string intake = Body(source, "AttachIntakePorts ChatController::MakeAttachIntakePorts()");
+  const std::string intake = Body(ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp"),
+                                  "AttachIntakePorts AttachDropPaste::MakeAttachIntakePorts()");
   EXPECT_NE(intake.find("ports.release_owned = [dir = PastedDir()]"), std::string::npos);
   EXPECT_NE(intake.find("ReleasePastedFile(path, dir)"), std::string::npos);
   const std::string queue = Body(source, "PictureSendPorts ChatController::MakePictureSendPorts(");
-  EXPECT_NE(queue.find("ports.release_owned = [dir = PastedDir()]"), std::string::npos);
-  EXPECT_NE(queue.find("ReleasePastedFile(path, PastedDir())"), std::string::npos)
+  EXPECT_NE(queue.find("ports.release_owned = [dir = AttachDropPaste::PastedDir()]"), std::string::npos);
+  EXPECT_NE(queue.find("ReleasePastedFile(path, AttachDropPaste::PastedDir())"), std::string::npos)
       << "an item that ends after its queue is gone";
   // The user's own files keep going through ReleasePickedFile only; it is not widened.
   const std::string dialog = ReadAll(std::string(PP_SOURCE_DIR) + "/src/platform/NativeFileDialog_Default.cpp");
@@ -322,7 +324,11 @@ TEST(PasteWiringTest, EveryOwnedFileExitIsWiredToTheFolderBoundRelease) {
 TEST(PasteWiringTest, ThePasteFlagIsReadFromThePasteAndTheNameReachesTheQueue) {
   const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   const std::string state = Body(source, "AttachState ChatController::CurrentAttachState() const");
-  EXPECT_NE(state.find("paste_attach_->InFlight()"), std::string::npos);
+  EXPECT_NE(state.find("intake_.PasteInFlight()"), std::string::npos);
+  EXPECT_NE(Body(ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp"),
+                 "bool AttachDropPaste::PasteInFlight() const")
+                .find("paste_attach_->InFlight()"),
+            std::string::npos);
   const std::string items = Body(source, "bool ChatController::OpenAttachItems(");
   EXPECT_NE(items.find("std::move(item.display_name)"), std::string::npos);
 }
@@ -331,17 +337,18 @@ TEST(PasteWiringTest, TheStartUpSweepRunsOnceAfterTheFirstUnlockAndOnlyEmptiesTh
   const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   const std::string wire = Body(source, "void ChatController::WireMessagingBindings()");
   ASSERT_FALSE(wire.empty());
-  EXPECT_NE(wire.find("SweepPastedFilesOnce();"), std::string::npos);
-  EXPECT_GT(wire.find("SweepPastedFilesOnce();"), wire.find("messaging_ready_ = true;"));
-  const std::string sweep = Body(source, "void ChatController::SweepPastedFilesOnce()");
+  EXPECT_NE(wire.find("intake_.SweepPastedFilesOnce();"), std::string::npos);
+  EXPECT_GT(wire.find("intake_.SweepPastedFilesOnce();"), wire.find("messaging_ready_ = true;"));
+  const std::string intake = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp");
+  const std::string sweep = Body(intake, "void AttachDropPaste::SweepPastedFilesOnce()");
   EXPECT_NE(sweep.find("pasted_swept_"), std::string::npos);
   EXPECT_NE(sweep.find("SweepStalePastedRuns(PastedRoot(), PastedDir())"), std::string::npos)
       << "other runs' folders only, and only stale ones; never this run's";
   EXPECT_EQ(sweep.find("SweepPastedDir("), std::string::npos);
-  const std::string root = Body(source, "std::filesystem::path ChatController::PastedRoot() const");
+  const std::string root = Body(intake, "std::filesystem::path AttachDropPaste::PastedRoot()");
   EXPECT_NE(root.find("AppPaths::CacheDir()"), std::string::npos);
   EXPECT_NE(root.find("\"pasted\""), std::string::npos);
-  const std::string dir = Body(source, "std::filesystem::path ChatController::PastedDir() const");
+  const std::string dir = Body(intake, "std::filesystem::path AttachDropPaste::PastedDir()");
   EXPECT_NE(dir.find("PastedRoot()"), std::string::npos);
   EXPECT_NE(dir.find("NewPastedRunId()"), std::string::npos) << "this process's own folder under the shared root";
 }
@@ -349,14 +356,14 @@ TEST(PasteWiringTest, TheStartUpSweepRunsOnceAfterTheFirstUnlockAndOnlyEmptiesTh
 // ChatController cannot be built in a unit test (a started messaging hub, the shell): OnFilesDropped, the state and the
 // recipient line are checked from the source, as the tests above do; the decisions themselves are tested purely.
 TEST(DropWiringTest, ADropGoesToTheIntakeAsTheUsersOwnFilesFromTheDropSource) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
-  const std::string drop = Body(source, "void ChatController::OnFilesDropped(");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp");
+  const std::string drop = Body(source, "void AttachDropPaste::OnFilesDropped(");
   ASSERT_FALSE(drop.empty());
   EXPECT_NE(drop.find("AttachCandidate{std::move(path), false}"), std::string::npos)
       << "not owned: never deleted by us";
-  EXPECT_NE(drop.find("OpenAttachPreview(std::move(candidates), AttachSource::Drop)"), std::string::npos);
+  EXPECT_NE(drop.find("OpenPreview(std::move(candidates), AttachSource::Drop)"), std::string::npos);
   EXPECT_NE(drop.find("RefusalFor(attach)"), std::string::npos);
-  const std::string preview = Body(source, "void ChatController::OpenAttachPreview(");
+  const std::string preview = Body(source, "void AttachDropPaste::OpenPreview(");
   EXPECT_NE(preview.find("attach_intake_->Open(std::move(candidates), source)"), std::string::npos);
 }
 
@@ -387,7 +394,7 @@ TEST(DropWiringTest, AnItemTheQueueNeverTookIsReleasedByTheFunctionThatOpensTheP
   const size_t no_queue = items.find("if (!queue)");
   ASSERT_NE(no_queue, std::string::npos);
   EXPECT_NE(items.substr(no_queue, 200).find("release_from(0)"), std::string::npos);
-  EXPECT_NE(items.find("ReleasePastedFile(items[i].path, PastedDir())"), std::string::npos);
+  EXPECT_NE(items.find("ReleasePastedFile(items[i].path, AttachDropPaste::PastedDir())"), std::string::npos);
   EXPECT_NE(items.find("release_from(index + 1)"), std::string::npos)
       << "the items after a failed one never reached the queue";
 }

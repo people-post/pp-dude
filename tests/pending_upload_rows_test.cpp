@@ -716,7 +716,7 @@ TEST(AttachIntakeSourcePinTest, TheComputersPickersGoOnlyThroughOpenAttachPrevie
   const std::string result = Between(attach, "const auto picked_for_preview", "// A picture is asked about");
   ASSERT_FALSE(result.empty());
   EXPECT_NE(result.find("= TakePickResult(serial, paths);"), std::string::npos) << "the pick serial is checked";
-  EXPECT_NE(result.find("OpenAttachPreview("), std::string::npos);
+  EXPECT_NE(result.find("intake_.OpenPreview("), std::string::npos);
   EXPECT_NE(result.find("AttachSource::Picker"), std::string::npos);
   EXPECT_EQ(result.find("ShowPictureSendChoice"), std::string::npos);
   EXPECT_EQ(result.find("StartAttachmentUpload"), std::string::npos);
@@ -780,7 +780,8 @@ TEST(AttachPathsUtf8PinTest, NoNarrowStringBecomesAPathInTheAttachCodeOutsideThe
   const std::vector<std::string> files = {
       "src/present/AttachIntake.cpp",         "src/present/PictureSendQueue.cpp",
       "src/platform/PastedFiles.cpp",         "src/present/chat/OutgoingAttachmentPrep.cpp",
-      "core:src/core/base/ImageMetadata.cpp", "src/present/chat/PictureSendController.cpp"};
+      "core:src/core/base/ImageMetadata.cpp", "src/present/chat/PictureSendController.cpp",
+      "src/present/chat/AttachDropPaste.cpp", "src/present/chat/AttachmentOpener.cpp"};
   const std::regex direct(R"((?:filesystem|fs)::path\(\s*[A-Za-z_])");
   const std::regex narrow_call(
       R"((?:filesystem|fs)::(?:status|symlink_status|file_size|weakly_canonical|create_directories)\((?:path|scratch_dir|root)\b|ifstream\s+\w+\((?:path|file)\b)");
@@ -799,13 +800,16 @@ TEST(AttachPathsUtf8PinTest, NoNarrowStringBecomesAPathInTheAttachCodeOutsideThe
   EXPECT_NE(controller.find("std::filesystem::remove(PathFromUtf8(file), ec);"), std::string::npos);
   EXPECT_NE(controller.find("PathToUtf8(PathFromUtf8(facade_->ProfileDataDir()) / \"picked\" / \"preview\")"),
             std::string::npos);
-  EXPECT_NE(controller.find("return PathFromUtf8(AppPaths::CacheDir()) / \"pasted\";"), std::string::npos);
+  EXPECT_NE(ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp")
+                .find("return PathFromUtf8(AppPaths::CacheDir()) / \"pasted\";"),
+            std::string::npos);
   EXPECT_EQ(controller.find("std::filesystem::path(AppPaths::CacheDir())"), std::string::npos);
 }
 
 TEST(AttachIntakeSourcePinTest, TheIntakeIsWiredToTheRealStateThePresenterTheWorkerAndTheQueue) {
   const std::string source = Controller();
-  const std::string open = Body(source, "void ChatController::OpenAttachPreview(");
+  const std::string intake = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp");
+  const std::string open = Body(intake, "void AttachDropPaste::OpenPreview(");
   ASSERT_FALSE(open.empty());
   EXPECT_NE(open.find("AttachIntake"), std::string::npos);
   const std::string state = Body(source, "AttachState ChatController::CurrentAttachState(");
@@ -814,16 +818,19 @@ TEST(AttachIntakeSourcePinTest, TheIntakeIsWiredToTheRealStateThePresenterTheWor
                            "presenter_.SendHeld(", "picture_send_.IsOpen()", "layer_over_chat", "AttachmentBusy()"}) {
     EXPECT_NE(state.find(part), std::string::npos) << part;
   }
-  const std::string ports = Body(source, "AttachIntakePorts ChatController::MakeAttachIntakePorts(");
+  const std::string ports = Body(intake, "AttachIntakePorts AttachDropPaste::MakeAttachIntakePorts(");
   ASSERT_FALSE(ports.empty());
   EXPECT_NE(ports.find("AppRuntime::PostWorkerNormal("), std::string::npos)
       << "the file system is asked off the UI thread";
   EXPECT_NE(ports.find("AppRuntime::PostUI("), std::string::npos);
   EXPECT_NE(ports.find("ports.release_owned"), std::string::npos);
-  EXPECT_NE(ports.find("ShowToast("), std::string::npos) << "the bottom pill";
+  EXPECT_NE(ports.find("host_.IntakeToast("), std::string::npos) << "the bottom pill";
+  EXPECT_NE(ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.h")
+                .find("void IntakeToast(const std::string& text) override { ShowToast(text); }"),
+            std::string::npos);
   const std::string page = Body(source, "bool ChatController::OpenAttachItems(");
   ASSERT_FALSE(page.empty());
-  EXPECT_NE(ports.find("OpenAttachItems("), std::string::npos);
+  EXPECT_NE(ports.find("host_.IntakeOpenItems("), std::string::npos);
   EXPECT_NE(page.find("BeginPictureQueue("), std::string::npos);
   EXPECT_NE(page.find("queue->Add("), std::string::npos);
   EXPECT_NE(page.find("picture_send_.OnItemAdded("), std::string::npos);
